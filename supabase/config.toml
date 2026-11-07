@@ -1,0 +1,24 @@
+# Supabase CLI local development config. See https://supabase.com/docs/guides/cli
+project_id = "jariya"
+
+[db]
+port = 54322
+major_version = 15
+
+[api]
+port = 54321
+schemas = ["public"]
+
+[auth]
+site_url = "http://localhost:3000"
+enable_signup = true
+
+[auth.email]
+enable_signup = true
+enable_confirmations = true
+
+[studio]
+enabled = false
+
+[analytics]
+enabled = false

@@ -1,0 +1,18 @@
+name: db
+on:
+  push:
+    paths: ['supabase/**', '.github/workflows/ci-db.yml']
+  pull_request:
+    paths: ['supabase/**', '.github/workflows/ci-db.yml']
+permissions:
+  contents: read
+jobs:
+  rls-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - run: supabase db start
+      - run: supabase test db
