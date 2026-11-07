@@ -1,10 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:jariya/features/account/domain/account_state.dart';
 import 'package:jariya/features/account/ui/consent_panel.dart';
 import 'package:jariya/features/account/ui/profiles_screen.dart';
 import 'package:jariya/features/hifz/ui/hifz_screen.dart';
 import 'package:jariya/features/home/home_shell.dart';
+import 'package:jariya/features/kids/ui/kids_screens.dart';
+import 'package:jariya/features/lessons/ui/learn_screen.dart';
+import 'package:jariya/features/lessons/ui/lesson_screen.dart';
 import 'package:jariya/features/onboarding/domain/onboarding.dart';
 import 'package:jariya/features/onboarding/ui/onboarding_screen.dart';
 import 'package:jariya/features/reader/ui/reader_screen.dart';
@@ -16,6 +20,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
   final refresh = ValueNotifier<int>(0);
   ref
     ..listen(onboardingStatusProvider, (_, _) => refresh.value++)
+    ..listen(childModeProvider, (_, _) => refresh.value++)
     ..onDispose(refresh.dispose);
 
   return GoRouter(
@@ -25,10 +30,31 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       final status = ref.read(onboardingStatusProvider);
       final atOnboarding = state.matchedLocation.startsWith('/onboarding');
       if (status == OnboardingStatus.needed && !atOnboarding) return '/onboarding';
-      return null;
+      return childModeRedirect(
+        childMode: ref.read(childModeProvider),
+        location: state.matchedLocation,
+      );
     },
     routes: [
       GoRoute(path: '/onboarding', builder: (_, _) => const OnboardingScreen()),
+      GoRoute(
+        path: '/kids',
+        builder: (_, _) => const KidsHomeScreen(),
+        routes: [
+          GoRoute(path: 'listen', builder: (_, _) => const KidsListenScreen()),
+          GoRoute(path: 'stars', builder: (_, _) => const KidsStarsScreen()),
+          GoRoute(
+            path: 'learn',
+            builder: (_, _) => const LearnScreen(basePath: '/kids/learn'),
+            routes: [
+              GoRoute(
+                path: 'lesson/:id',
+                builder: (_, state) => LessonScreen(lessonId: state.pathParameters['id']!),
+              ),
+            ],
+          ),
+        ],
+      ),
       GoRoute(
         path: '/profiles',
         builder: (_, _) => const ProfilesScreen(),
@@ -85,7 +111,20 @@ final appRouterProvider = Provider<GoRouter>((ref) {
               ),
             ],
           ),
-          _branch('/learn', 'Learn to read'),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/learn',
+                builder: (_, _) => const LearnScreen(),
+                routes: [
+                  GoRoute(
+                    path: 'lesson/:id',
+                    builder: (_, state) => LessonScreen(lessonId: state.pathParameters['id']!),
+                  ),
+                ],
+              ),
+            ],
+          ),
           _branch('/more', 'More'),
         ],
       ),
@@ -101,3 +140,12 @@ StatefulShellBranch _branch(String path, String title) => StatefulShellBranch(
     ),
   ],
 );
+
+/// Child profiles stay inside the child-mode screens. Profiles (behind the parent gate)
+/// is the only way out.
+String? childModeRedirect({required bool childMode, required String location}) {
+  final inKids = location == '/kids' || location.startsWith('/kids/');
+  if (childMode && !inKids && location != '/profiles') return '/kids';
+  if (!childMode && inKids) return '/read';
+  return null;
+}

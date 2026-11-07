@@ -99,7 +99,9 @@ void main() {
 
     expect(accounts.learners.single.nickname, 'Little star');
     expect(accounts.learners.single.childMode, isTrue);
-    expect(find.byType(NavigationBar), findsOneWidget);
+    // The new child profile is active, so the app opens in child mode.
+    expect(find.text('Assalamu alaikum, Little star!'), findsOneWidget);
+    expect(find.byType(NavigationBar), findsNothing);
   });
 
   testWidgets('adult path creates the account and own profile', (tester) async {

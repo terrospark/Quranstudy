@@ -7,6 +7,8 @@ import 'package:jariya/features/account/domain/account_models.dart';
 import 'package:jariya/features/audio/data/audio_engine.dart';
 import 'package:jariya/features/hifz/data/hifz_repository.dart';
 import 'package:jariya/features/hifz/domain/hifz_models.dart';
+import 'package:jariya/features/lessons/data/lesson_repository.dart';
+import 'package:jariya/features/lessons/domain/lesson_models.dart';
 import 'package:jariya/features/reader/data/content_repository.dart';
 import 'package:jariya/features/reader/domain/models.dart';
 import 'package:jariya/features/wird/data/reminders.dart';
@@ -390,6 +392,68 @@ FakeAccountRepository adultWithProfile() {
       level: ReadingLevel.memorizing,
       goal: LearningGoal.memorize,
       childMode: false,
+    ),
+  );
+  return repo;
+}
+
+class FakeLessonRepository implements LessonRepository {
+  final stars = <String, int>{};
+  final badges = <String>[];
+
+  static const sample = LessonCatalog(
+    placeholder: true,
+    units: [
+      LessonUnit(
+        id: 'letters',
+        title: 'Letters',
+        description: 'PLACEHOLDER',
+        lessons: [
+          Lesson(
+            id: 'letters.1',
+            title: 'First letters',
+            description: '',
+            items: [
+              LessonItem(id: 'a', glyph: 'ا', name: 'Alif', transliteration: 'a'),
+              LessonItem(id: 'b', glyph: 'ب', name: 'Ba', transliteration: 'b'),
+              LessonItem(id: 't', glyph: 'ت', name: 'Ta', transliteration: 't'),
+            ],
+          ),
+        ],
+      ),
+    ],
+  );
+
+  @override
+  Future<LessonCatalog> catalog() async => sample;
+
+  @override
+  Future<LessonProgress> progress(String learnerId) async =>
+      LessonProgress(stars: Map.of(stars), badges: List.of(badges));
+
+  @override
+  Future<List<String>> complete(String learnerId, String lessonId, int s) async {
+    stars[lessonId] = s;
+    if (badges.contains('first_lesson')) return [];
+    badges.add('first_lesson');
+    return ['first_lesson'];
+  }
+}
+
+/// A parent whose only profile is a child in child mode.
+FakeAccountRepository parentWithChild() {
+  final repo = FakeAccountRepository()
+    ..account = const Account(id: 'u1', role: 'parent')
+    ..consent = ConsentStatus.confirmed;
+  repo.learners.add(
+    const Learner(
+      id: 'c1',
+      kind: 'child',
+      nickname: 'Little star',
+      ageBand: AgeBand.under13,
+      level: ReadingLevel.cannotRead,
+      goal: LearningGoal.learnToRead,
+      childMode: true,
     ),
   );
   return repo;
