@@ -83,6 +83,10 @@ select pg_temp.expect_error(
   $q$insert into public.ayah_progress (learner_id, verse_key, chapter, juz, status)
      values ('10000000-0000-0000-0000-000000000001', '1:2', 1, 1, 'new')$q$,
   'B cannot write progress for A''s child');
+select pg_temp.expect_error(
+  $q$insert into public.wird_ayah_done (learner_id, local_date, verse_key)
+     values ('10000000-0000-0000-0000-000000000001', '2026-11-08', '1:1')$q$,
+  'B cannot record done ayahs for A''s child');
 update public.learners set nickname = 'hacked' where id = '10000000-0000-0000-0000-000000000001';
 delete from public.ayah_progress where learner_id = '10000000-0000-0000-0000-000000000001';
 

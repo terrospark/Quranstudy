@@ -7,11 +7,26 @@ import { applyReview, applyStatus } from './revision.js';
 import { computeStreak, type Streak } from './streak.js';
 import { streakBadges } from '../lessons/catalog.js';
 import { awardBadges } from '../lessons/routes.js';
+import { ayahPortion, nextPosition, normalizePosition, pagePortion } from './portion.js';
+import type { QuranMeta } from './quranMeta.js';
 
 export interface ProgressRouteDeps {
   db: Db;
   now?: () => Date;
+  /** Quran structure for wird portions. null = content API not configured. */
+  meta?: QuranMeta | null;
 }
+
+type WirdSettings = {
+  unit: string;
+  amount: number;
+  reminder_time: string | null;
+  timezone: string;
+  start_position: string | null;
+  position: string | null;
+};
+
+type DayPortion = { from: string; to: string; keys: string[]; pages: string[][] | null };
 
 const learnerParams = z.object({ id: z.uuid() });
 const verseKey = z
@@ -46,6 +61,7 @@ const wirdBody = z
 export async function progressRoutes(app: FastifyInstance, deps: ProgressRouteDeps) {
   const { db } = deps;
   const now = deps.now ?? (() => new Date());
+  const meta = deps.meta ?? null;
 
   /** Ensures the learner belongs to the caller (RLS hides others' rows). */
   async function ownLearner(q: Queryable, id: string) {
@@ -54,14 +70,9 @@ export async function progressRoutes(app: FastifyInstance, deps: ProgressRouteDe
   }
 
   async function wirdSettings(q: Queryable, learnerId: string) {
-    const { rows } = await q.query<{
-      unit: string;
-      amount: number;
-      reminder_time: string | null;
-      timezone: string;
-      start_position: string | null;
-    }>(
-      `select unit, amount, to_char(reminder_time, 'HH24:MI') as reminder_time, timezone, start_position
+    const { rows } = await q.query<WirdSettings>(
+      `select unit, amount, to_char(reminder_time, 'HH24:MI') as reminder_time, timezone,
+              start_position, position
          from wird_settings where learner_id = $1`,
       [learnerId],
     );
@@ -109,20 +120,166 @@ export async function progressRoutes(app: FastifyInstance, deps: ProgressRouteDe
       await ownLearner(q, id);
       const settings = await wirdSettings(q, id);
       const today = resolveToday(q0.date, settings?.timezone);
-      const { rows } = await q.query(
-        `select amount_done, completed from wird_days where learner_id = $1 and local_date = $2`,
+      const streak = await recomputeStreak(q, id, today);
+      return wirdView(q, id, settings, today, streak);
+    });
+  });
+
+  /** Settings, today's progress, streak and (when it can be computed) today's portion. */
+  async function wirdView(
+    q: Queryable,
+    id: string,
+    settings: WirdSettings | null,
+    today: string,
+    streak: Streak,
+  ) {
+    const { rows } = await q.query<{ amount_done: number; completed: boolean }>(
+      `select amount_done, completed from wird_days where learner_id = $1 and local_date = $2`,
+      [id, today],
+    );
+    let portion: Awaited<ReturnType<typeof portionView>> | null = null;
+    let portion_error: 'content_unavailable' | undefined;
+    if (settings && settings.unit !== 'minutes') {
+      try {
+        const dp = meta ? await dayPortion(q, id, settings, today, meta) : null;
+        if (!dp) portion_error = 'content_unavailable';
+        else portion = await portionView(q, id, today, dp);
+      } catch (err) {
+        app.log.warn({ err }, 'wird portion unavailable');
+        portion_error = 'content_unavailable';
+      }
+    }
+    return {
+      settings,
+      today: {
+        date: today,
+        amount_done: rows[0]?.amount_done ?? 0,
+        completed: rows[0]?.completed ?? false,
+      },
+      streak,
+      portion,
+      ...(portion_error ? { portion_error } : {}),
+    };
+  }
+
+  async function portionView(q: Queryable, id: string, today: string, dp: DayPortion) {
+    const { rows } = await q.query<{ verse_key: string }>(
+      `select verse_key from wird_ayah_done where learner_id = $1 and local_date = $2`,
+      [id, today],
+    );
+    const inPortion = new Set(dp.keys);
+    const done = dp.keys.filter((k) => rows.some((r) => r.verse_key === k) && inPortion.has(k));
+    return {
+      from: dp.from,
+      to: dp.to,
+      keys: dp.keys,
+      total: dp.keys.length,
+      done,
+      remaining: dp.keys.length - done.length,
+    };
+  }
+
+  /**
+   * The portion for a date. The start is anchored on the day's row once the learner has
+   * started it, so advancing `position` on completion does not change a finished day.
+   */
+  async function dayPortion(
+    q: Queryable,
+    id: string,
+    s: WirdSettings,
+    date: string,
+    m: QuranMeta,
+  ): Promise<DayPortion | null> {
+    if (s.unit === 'minutes') return null;
+    const counts = await m.verseCounts();
+    const { rows } = await q.query<{ portion_from: string | null }>(
+      `select portion_from from wird_days where learner_id = $1 and local_date = $2`,
+      [id, date],
+    );
+    let raw = rows[0]?.portion_from ?? s.position ?? s.start_position;
+    const pageStart = raw ? /^p:(\d{1,3})$/.exec(raw) : null;
+    if (pageStart) {
+      const page = Number(pageStart[1]);
+      raw = page >= 1 && page <= 604 ? ((await m.pageKeys(page))[0] ?? null) : null;
+    }
+    const start = normalizePosition(raw, counts);
+    if (s.unit === 'ayahs') {
+      const p = ayahPortion(start, s.amount, counts);
+      return { ...p, pages: null };
+    }
+    const first = await m.pageOf(start);
+    const pages: string[][] = [];
+    for (let i = 0; i < s.amount; i++) pages.push(await m.pageKeys(((first - 1 + i) % 604) + 1));
+    return { ...pagePortion(pages), pages };
+  }
+
+  app.post('/learners/:id/wird/done', async (req) => {
+    const user = currentUser(req);
+    const { id } = parseInput(app, learnerParams, req.params);
+    const b = parseInput(
+      app,
+      z.object({ verse_key: verseKey, date: localDate.optional() }).strict(),
+      req.body,
+    );
+    const [c, v] = b.verse_key.split(':').map(Number);
+    const key = `${c}:${v}`;
+    return db.asUser(user.id, async (q) => {
+      await ownLearner(q, id);
+      const settings = await wirdSettings(q, id);
+      if (!settings) throw app.httpErrors.conflict('Set a daily wird first');
+      const today = resolveToday(b.date, settings.timezone);
+      if (settings.unit === 'minutes') {
+        throw app.httpErrors.badRequest("verse_key not in today's portion");
+      }
+      let dp: DayPortion | null = null;
+      try {
+        dp = meta ? await dayPortion(q, id, settings, today, meta) : null;
+      } catch (err) {
+        app.log.warn({ err }, 'wird portion unavailable');
+      }
+      if (!dp) throw app.httpErrors.serviceUnavailable('Quran content is unavailable');
+      if (!dp.keys.includes(key)) {
+        throw app.httpErrors.badRequest("verse_key not in today's portion");
+      }
+      await q.query(
+        `insert into wird_ayah_done (learner_id, local_date, verse_key) values ($1, $2, $3)
+         on conflict do nothing`,
+        [id, today, key],
+      );
+      const { rows: doneRows } = await q.query<{ verse_key: string }>(
+        `select verse_key from wird_ayah_done where learner_id = $1 and local_date = $2`,
         [id, today],
       );
+      const doneSet = new Set(doneRows.map((r) => r.verse_key));
+      const doneCount = dp.keys.filter((k) => doneSet.has(k)).length;
+      const allDone = doneCount === dp.keys.length;
+      const amountDone = dp.pages
+        ? dp.pages.filter((p) => p.every((k) => doneSet.has(k))).length
+        : doneCount;
+      const { rows: prev } = await q.query<{ completed: boolean }>(
+        `select completed from wird_days where learner_id = $1 and local_date = $2`,
+        [id, today],
+      );
+      const wasCompleted = prev[0]?.completed ?? false;
+      await q.query(
+        `insert into wird_days (learner_id, local_date, amount_done, completed, portion_from)
+         values ($1, $2, $3, $4, $5)
+         on conflict (learner_id, local_date) do update set amount_done = $3,
+           completed = wird_days.completed or $4,
+           portion_from = coalesce(wird_days.portion_from, $5)`,
+        [id, today, amountDone, allDone, dp.from],
+      );
       const streak = await recomputeStreak(q, id, today);
-      return {
-        settings,
-        today: {
-          date: today,
-          amount_done: rows[0]?.amount_done ?? 0,
-          completed: rows[0]?.completed ?? false,
-        },
-        streak,
-      };
+      const newBadges = allDone ? await awardBadges(q, id, streakBadges(streak.current)) : [];
+      if (allDone && !wasCompleted) {
+        const counts = await meta!.verseCounts();
+        await q.query(
+          `update wird_settings set position = $2, updated_at = now() where learner_id = $1`,
+          [id, nextPosition(dp.to, counts)],
+        );
+        settings.position = nextPosition(dp.to, counts);
+      }
+      return { ...(await wirdView(q, id, settings, today, streak)), new_badges: newBadges };
     });
   });
 
@@ -134,11 +291,15 @@ export async function progressRoutes(app: FastifyInstance, deps: ProgressRouteDe
       throw app.httpErrors.badRequest('unknown time zone');
     return db.asUser(user.id, async (q) => {
       await ownLearner(q, id);
+      // A new start position restarts the reading position; otherwise it is left alone.
       await q.query(
         `insert into wird_settings (learner_id, unit, amount, reminder_time, timezone, start_position, updated_at)
          values ($1, $2, $3, $4, coalesce($5, 'Africa/Lagos'), $6, now())
          on conflict (learner_id) do update set unit = $2, amount = $3, reminder_time = $4,
-           timezone = coalesce($5, wird_settings.timezone), start_position = $6, updated_at = now()`,
+           timezone = coalesce($5, wird_settings.timezone), start_position = $6,
+           position = case when wird_settings.start_position is distinct from $6
+                           then null else wird_settings.position end,
+           updated_at = now()`,
         [
           id,
           b.unit,

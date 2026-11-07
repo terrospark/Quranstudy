@@ -8,6 +8,7 @@ import type { TokenVerifier } from './auth/verifier.js';
 import { pgErrorStatus } from './db/db.js';
 import { requireAuth } from './http.js';
 import { progressRoutes } from './progress/routes.js';
+import { createQuranMeta, type QuranMeta } from './progress/quranMeta.js';
 import { loadCatalog, type LessonCatalog } from './lessons/catalog.js';
 import { lessonProgressRoutes, publicLessonRoutes } from './lessons/routes.js';
 
@@ -17,6 +18,8 @@ export interface AppDeps {
   content?: ContentRouteDeps | null;
   /** User data API. null = database/auth not configured. */
   userData?: (AccountRouteDeps & { verifyToken: TokenVerifier }) | null;
+  /** Quran structure for wird portions; defaults to one backed by `content`. */
+  meta?: QuranMeta | null;
   /** Qaida lesson catalog; defaults to server/content/qaida.json. */
   catalog?: LessonCatalog;
 }
@@ -92,7 +95,10 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       async (scope) => {
         requireAuth(scope, userData.verifyToken);
         await accountRoutes(scope, userData);
-        await progressRoutes(scope, userData);
+        await progressRoutes(scope, {
+          ...userData,
+          meta: deps.meta ?? (content ? createQuranMeta(content) : null),
+        });
         await lessonProgressRoutes(scope, { db: userData.db, catalog });
       },
       { prefix: '/v1' },
