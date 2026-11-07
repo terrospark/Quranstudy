@@ -1,6 +1,6 @@
 # Jariya — Phase 1 Plan
 
-> Status: **DRAFT, awaiting approval.** No application code is written until this plan is approved.
+> Status: **Approved 2026-11-07** with the recommended answers to the open questions (§8).
 > Owner: Alameen Foundation · Jariya is a waqf: free forever, no ads, no paywalls, no data sold.
 
 ---
@@ -186,7 +186,7 @@ badges (learner_id uuid fk, badge_key text, awarded_at timestamptz, primary key 
 
 All responses are JSON. Errors use `{error:{code,message}}`. Input is validated with Zod/TypeBox schemas. Rate limiting uses `@fastify/rate-limit`. CORS is closed (mobile clients only). Logs contain no PII or bodies.
 
-**Content (auth required: any signed-in user; cached, ≤ 7 days)**
+**Content (public, no account needed, rate-limited; cached ≤ 7 days)** — changed during M2 so people can read before signing up; no secrets are exposed since the server holds the QF credentials.
 | Route | Upstream (QF Content v4) |
 |---|---|
 | `GET /v1/content/chapters?language=` | `/chapters` |
@@ -194,7 +194,8 @@ All responses are JSON. Errors use `{error:{code,message}}`. Input is validated 
 | `GET /v1/content/juzs` | `/juzs` |
 | `GET /v1/content/pages/:page/verses?translation=&words=` | `/verses/by_page/{page}` |
 | `GET /v1/content/chapters/:id/verses?translation=&words=&page=&per_page=` | `/verses/by_chapter/{id}` |
-| `GET /v1/content/verses/:key?translation=&words=` | `/verses/by_key/{key}` |
+| `GET /v1/content/juzs/:juz/verses?translations=&page=&per_page=` | `/verses/by_juz/{juz}` |
+| `GET /v1/content/verses/:key?translations=` | `/verses/by_key/{key}` (response shape `{verse}`) |
 | `GET /v1/content/translations?language=` | `/resources/translations` |
 | `GET /v1/content/reciters` | `/resources/recitations` |
 | `GET /v1/content/recitations/:id/chapters/:chapter` | `/recitations/{id}/by_chapter/{chapter}` (ayah-level audio files) |

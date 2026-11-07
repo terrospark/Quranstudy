@@ -15,7 +15,8 @@
     "lint": "eslint . && prettier --check .",
     "format": "prettier --write .",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "test:live": "QF_LIVE=1 vitest run --config vitest.live.config.ts"
   },
   "dependencies": {
     "@fastify/rate-limit": "^11.2.2",
@@ -37,7 +38,6 @@
     "tsx": "^4.23.15",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.72.1",
-    "undici": "^8.12.4",
     "vitest": "^5.1.0"
   }
 }

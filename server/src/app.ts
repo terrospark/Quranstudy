@@ -2,9 +2,12 @@ import Fastify, { type FastifyInstance } from 'fastify';
 import sensible from '@fastify/sensible';
 import rateLimit from '@fastify/rate-limit';
 import type { Config } from './config.js';
+import { contentRoutes, type ContentRouteDeps } from './content/routes.js';
 
 export interface AppDeps {
   config: Config;
+  /** Quran Foundation content proxy. null = credentials not configured. */
+  content?: ContentRouteDeps | null;
 }
 
 export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
@@ -18,7 +21,6 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
             // Never log request bodies, auth headers or query strings that could carry tokens.
             redact: ['req.headers.authorization', 'req.headers.cookie'],
           },
-    disableRequestLogging: config.NODE_ENV === 'production',
   });
 
   await app.register(sensible);
@@ -38,6 +40,22 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   );
 
   app.get('/health', async () => ({ status: 'ok' }));
+
+  const content = deps.content;
+  await app.register(
+    async (scope) => {
+      if (content) {
+        await contentRoutes(scope, content);
+      } else {
+        scope.all('/*', async (_req, reply) =>
+          reply.status(503).send({
+            error: { code: 'content_not_configured', message: 'Quran content is not configured' },
+          }),
+        );
+      }
+    },
+    { prefix: '/v1/content' },
+  );
 
   return app;
 }
