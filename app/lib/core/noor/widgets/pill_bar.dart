@@ -1,0 +1,74 @@
+import 'package:flutter/material.dart';
+import 'package:jariya/core/noor/tokens.dart';
+
+class PillBarItem {
+  const PillBarItem({
+    required this.icon,
+    required this.tooltip,
+    required this.onTap,
+    this.raised = false,
+  });
+
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback? onTap;
+  final bool raised;
+}
+
+/// Floating rounded bar of icon buttons; the raised item is a white circle.
+class PillBar extends StatelessWidget {
+  const PillBar({required this.items, super.key});
+
+  final List<PillBarItem> items;
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: BoxDecoration(
+      color: NoorColors.surface,
+      borderRadius: BorderRadius.circular(NoorRadii.r32),
+      border: Border.all(color: NoorColors.glassLine),
+      boxShadow: const [BoxShadow(color: Color(0x66000000), blurRadius: 20, offset: Offset(0, 8))],
+    ),
+    child: Padding(
+      padding: const EdgeInsets.all(6),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (var i = 0; i < items.length; i++)
+            _PillButton(key: ValueKey('pill-$i'), item: items[i]),
+        ],
+      ),
+    ),
+  );
+}
+
+class _PillButton extends StatelessWidget {
+  const _PillButton({required this.item, super.key});
+
+  final PillBarItem item;
+
+  @override
+  Widget build(BuildContext context) {
+    final size = item.raised ? 52.0 : 48.0;
+    return Tooltip(
+      message: item.tooltip,
+      child: Material(
+        color: item.raised ? NoorColors.white : Colors.transparent,
+        shape: const CircleBorder(),
+        child: InkWell(
+          customBorder: const CircleBorder(),
+          onTap: item.onTap,
+          child: SizedBox(
+            width: size,
+            height: size,
+            child: Icon(
+              item.icon,
+              size: 24,
+              color: item.raised ? NoorColors.charcoal : NoorColors.silver,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
