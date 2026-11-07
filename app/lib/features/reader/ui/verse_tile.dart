@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jariya/core/theme/app_theme.dart';
+import 'package:jariya/features/account/domain/account_state.dart';
 import 'package:jariya/features/audio/domain/audio_controller.dart';
+import 'package:jariya/features/hifz/domain/hifz_models.dart';
+import 'package:jariya/features/hifz/domain/hifz_state.dart';
 import 'package:jariya/features/reader/domain/display_text.dart';
 import 'package:jariya/features/reader/domain/models.dart';
 import 'package:jariya/features/reader/domain/reader_settings.dart';
@@ -35,6 +38,7 @@ class VerseTile extends ConsumerWidget {
               Chip(label: Text(verse.verseKey), visualDensity: VisualDensity.compact),
               const Spacer(),
               ...trailingActions,
+              if (ref.watch(activeLearnerProvider) != null) _HifzStatusButton(verse: verse),
               IconButton(
                 tooltip: 'Play from this ayah',
                 icon: const Icon(Icons.play_arrow),
@@ -98,6 +102,29 @@ class _WordButton extends StatelessWidget {
         label: '${word.transliteration.text}: ${word.translation.text}',
         child: text,
       ),
+    );
+  }
+}
+
+/// Shows and cycles this ayah's memorization status (new → learning → memorized).
+class _HifzStatusButton extends ConsumerWidget {
+  const _HifzStatusButton({required this.verse});
+  final Verse verse;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final progress = ref.watch(chapterHifzProvider(verse.chapter)).value;
+    final status = progress?[verse.verseKey]?.status ?? AyahStatus.newAyah;
+    final icon = switch (status) {
+      AyahStatus.newAyah => Icons.bookmark_border,
+      AyahStatus.learning => Icons.bookmark_added_outlined,
+      AyahStatus.memorized => Icons.bookmark_added,
+    };
+    return IconButton(
+      tooltip: 'Memorization: ${status.label} (tap to change)',
+      icon: Icon(icon),
+      onPressed: () =>
+          ref.read(chapterHifzProvider(verse.chapter).notifier).setStatus([verse], status.next),
     );
   }
 }

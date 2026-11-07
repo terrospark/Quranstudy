@@ -3,11 +3,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:jariya/features/account/ui/consent_panel.dart';
 import 'package:jariya/features/account/ui/profiles_screen.dart';
+import 'package:jariya/features/hifz/ui/hifz_screen.dart';
 import 'package:jariya/features/home/home_shell.dart';
 import 'package:jariya/features/onboarding/domain/onboarding.dart';
 import 'package:jariya/features/onboarding/ui/onboarding_screen.dart';
 import 'package:jariya/features/reader/ui/reader_screen.dart';
 import 'package:jariya/features/reader/ui/surah_list_screen.dart';
+import 'package:jariya/features/wird/ui/wird_screen.dart';
 
 final appRouterProvider = Provider<GoRouter>((ref) {
   // Re-run redirects when onboarding status changes.
@@ -65,8 +67,24 @@ final appRouterProvider = Provider<GoRouter>((ref) {
               ),
             ],
           ),
-          _branch('/wird', 'Daily wird'),
-          _branch('/hifz', 'Memorization'),
+          StatefulShellBranch(
+            routes: [GoRoute(path: '/wird', builder: (_, _) => const WirdScreen())],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/hifz',
+                builder: (_, _) => const HifzScreen(),
+                routes: [
+                  GoRoute(
+                    path: 'surah/:id',
+                    builder: (_, state) =>
+                        SurahHifzScreen(chapterId: int.parse(state.pathParameters['id']!)),
+                  ),
+                ],
+              ),
+            ],
+          ),
           _branch('/learn', 'Learn to read'),
           _branch('/more', 'More'),
         ],

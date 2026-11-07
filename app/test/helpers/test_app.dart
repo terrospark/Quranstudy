@@ -5,7 +5,11 @@ import 'package:jariya/core/providers.dart';
 import 'package:jariya/features/account/data/account_repository.dart';
 import 'package:jariya/features/account/data/auth_service.dart';
 import 'package:jariya/features/audio/domain/audio_controller.dart';
+import 'package:jariya/features/hifz/data/hifz_repository.dart';
 import 'package:jariya/features/reader/data/content_repository.dart';
+import 'package:jariya/features/wird/data/reminders.dart';
+import 'package:jariya/features/wird/data/wird_repository.dart';
+import 'package:jariya/features/wird/domain/wird_controller.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fakes.dart';
@@ -16,6 +20,9 @@ Future<List<Override>> testOverrides({
   ContentRepository? content,
   AuthService? auth,
   AccountRepository? accounts,
+  WirdRepository? wird,
+  ReminderScheduler? reminders,
+  HifzRepository? hifz,
   List<Override> extra = const [],
 }) async {
   SharedPreferences.setMockInitialValues(prefs);
@@ -27,6 +34,11 @@ Future<List<Override>> testOverrides({
     wordAudioEngineProvider.overrideWithValue(FakeAudioEngine()),
     authServiceProvider.overrideWithValue(auth ?? FakeAuthService()),
     accountRepositoryProvider.overrideWithValue(accounts ?? FakeAccountRepository()),
+    wirdRepositoryProvider.overrideWithValue(wird ?? FakeWirdRepository()),
+    reminderSchedulerProvider.overrideWithValue(reminders ?? FakeReminderScheduler()),
+    deviceTimezoneProvider.overrideWithValue(() async => 'Africa/Lagos'),
+    hifzRepositoryProvider.overrideWithValue(hifz ?? FakeHifzRepository()),
+    clockProvider.overrideWithValue(() => DateTime(2026, 11, 7, 9)),
     ...extra,
   ];
 }

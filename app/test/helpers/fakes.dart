@@ -5,8 +5,13 @@ import 'package:jariya/features/account/data/account_repository.dart';
 import 'package:jariya/features/account/data/auth_service.dart';
 import 'package:jariya/features/account/domain/account_models.dart';
 import 'package:jariya/features/audio/data/audio_engine.dart';
+import 'package:jariya/features/hifz/data/hifz_repository.dart';
+import 'package:jariya/features/hifz/domain/hifz_models.dart';
 import 'package:jariya/features/reader/data/content_repository.dart';
 import 'package:jariya/features/reader/domain/models.dart';
+import 'package:jariya/features/wird/data/reminders.dart';
+import 'package:jariya/features/wird/data/wird_repository.dart';
+import 'package:jariya/features/wird/domain/wird_models.dart';
 
 class FakeAudioEngine implements AudioEngine {
   final loaded = <String>[];
@@ -267,4 +272,125 @@ class FakeAccountRepository implements AccountRepository {
 class AuthUserFixture {
   const AuthUserFixture();
   AuthUser get user => const AuthUser(id: 'u1', email: 'adult@example.org');
+}
+
+class FakeWirdRepository implements WirdRepository {
+  WirdSettings? settings;
+  final days = <String, int>{};
+
+  WirdState _state(String date) {
+    final done = days[date] ?? 0;
+    final completed = settings != null && done >= settings!.amount;
+    final completedDays = days.entries.where((e) => e.value >= (settings?.amount ?? 1)).length;
+    return WirdState(
+      settings: settings,
+      today: WirdToday(date: date, amountDone: done, completed: completed),
+      streak: StreakInfo(current: completedDays, longest: completedDays, graceAvailable: true),
+    );
+  }
+
+  @override
+  Future<WirdState> load(String learnerId, String date) async => _state(date);
+
+  @override
+  Future<WirdSettings> save(String learnerId, WirdSettings s) async => settings = s;
+
+  @override
+  Future<WirdState> log(String learnerId, String date, int amount, WirdSettings s) async {
+    days[date] = ((days[date] ?? 0) + amount).clamp(0, 10000);
+    return _state(date);
+  }
+
+  @override
+  Future<Map<String, bool>> history(String learnerId, String from, String to) async => {
+    for (final e in days.entries) e.key: e.value >= (settings?.amount ?? 1),
+  };
+}
+
+class FakeReminderScheduler implements ReminderScheduler {
+  final scheduled = <String, String>{};
+  @override
+  Future<void> scheduleDaily({
+    required String learnerKey,
+    required String hhmm,
+    required String name,
+  }) async => scheduled[learnerKey] = hhmm;
+  @override
+  Future<void> cancel(String learnerKey) async => scheduled.remove(learnerKey);
+}
+
+class FakeHifzRepository implements HifzRepository {
+  final ayahs = <String, AyahProgress>{};
+  bool failNext = false;
+  final reviews = <String, bool>{};
+
+  @override
+  Future<Map<String, AyahProgress>> chapter(String learnerId, int chapter) async => {
+    for (final a in ayahs.values.where((a) => a.chapter == chapter)) a.verseKey: a,
+  };
+
+  @override
+  Future<void> setStatus(
+    String learnerId,
+    AyahStatus status,
+    List<({String verseKey, int juz})> items,
+    String date,
+  ) async {
+    if (failNext) {
+      failNext = false;
+      throw ApiException(500, 'internal_error', 'boom');
+    }
+    for (final i in items) {
+      ayahs[i.verseKey] = AyahProgress(
+        verseKey: i.verseKey,
+        chapter: int.parse(i.verseKey.split(':').first),
+        juz: i.juz,
+        status: status,
+        nextReviewOn: status == AyahStatus.memorized ? date : null,
+      );
+    }
+  }
+
+  @override
+  Future<List<AyahProgress>> due(String learnerId, String date) async =>
+      ayahs.values.where((a) => a.status == AyahStatus.memorized).toList();
+
+  @override
+  Future<void> review(
+    String learnerId,
+    String verseKey, {
+    required bool good,
+    required String date,
+  }) async => reviews[verseKey] = good;
+
+  @override
+  Future<HifzSummary> summary(String learnerId) async {
+    final chapters = <int, ProgressCount>{};
+    for (final a in ayahs.values) {
+      final c = chapters[a.chapter];
+      chapters[a.chapter] = ProgressCount(
+        key: a.chapter,
+        learning: (c?.learning ?? 0) + (a.status == AyahStatus.learning ? 1 : 0),
+        memorized: (c?.memorized ?? 0) + (a.status == AyahStatus.memorized ? 1 : 0),
+      );
+    }
+    return HifzSummary(chapters: chapters, juzs: const {});
+  }
+}
+
+/// A signed-in adult with one personal profile.
+FakeAccountRepository adultWithProfile() {
+  final repo = FakeAccountRepository()..account = const Account(id: 'u1', role: 'learner');
+  repo.learners.add(
+    const Learner(
+      id: 'l1',
+      kind: 'self',
+      nickname: 'Aisha',
+      ageBand: AgeBand.adult,
+      level: ReadingLevel.memorizing,
+      goal: LearningGoal.memorize,
+      childMode: false,
+    ),
+  );
+  return repo;
 }
