@@ -34,7 +34,8 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
-    - assets/lessons/
+    - assets/legal/
+    - assets/fonts/AmiriQuran-OFL.txt
   fonts:
     # Quran script font. Amiri Quran (SIL OFL 1.1). To switch to KFGQPC Uthmanic Script
     # HAFS, add the file here and update quranFontFamily in lib/core/theme/app_theme.dart.

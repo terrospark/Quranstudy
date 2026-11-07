@@ -1,6 +1,14 @@
 # Jariya — Phase 1 Plan
 
 > Status: **Approved 2026-11-07** with the recommended answers to the open questions (§8).
+> **M1–M7 implemented** on branch `claude/awesome-bohr-8in0iu`. Decisions taken: legacy `content`
+> scope by default (configurable); single Hafs-style font for the Mushaf view (Amiri Quran, OFL,
+> until KFGQPC HAFS is bundled); audio streamed from QF's public audio CDN; all user data through
+> the API with RLS enforced via the user's JWT claims; one forgiven missed day per 7 completed
+> days; SMTP for consent email; teens are child profiles; Dockerfile for any host; bundle id
+> `org.alameenfoundation.jariya`; English UI. Changes during build: content routes are public
+> (no account needed to read); the server connects to Postgres directly (`DATABASE_URL`) and
+> runs user queries as the `authenticated` role.
 > Owner: Alameen Foundation · Jariya is a waqf: free forever, no ads, no paywalls, no data sold.
 
 ---

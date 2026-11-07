@@ -6,6 +6,7 @@ import 'package:jariya/features/account/ui/consent_panel.dart';
 import 'package:jariya/features/account/ui/profiles_screen.dart';
 import 'package:jariya/features/hifz/ui/hifz_screen.dart';
 import 'package:jariya/features/home/home_shell.dart';
+import 'package:jariya/features/info/info_screens.dart';
 import 'package:jariya/features/kids/ui/kids_screens.dart';
 import 'package:jariya/features/lessons/ui/learn_screen.dart';
 import 'package:jariya/features/lessons/ui/lesson_screen.dart';
@@ -125,21 +126,25 @@ final appRouterProvider = Provider<GoRouter>((ref) {
               ),
             ],
           ),
-          _branch('/more', 'More'),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/more',
+                builder: (_, _) => const MoreScreen(),
+                routes: [
+                  GoRoute(path: 'support', builder: (_, _) => const SupportScreen()),
+                  GoRoute(path: 'settings', builder: (_, _) => const SettingsScreen()),
+                  GoRoute(path: 'privacy', builder: (_, _) => const PrivacyPolicyScreen()),
+                  GoRoute(path: 'about', builder: (_, _) => const AboutCreditsScreen()),
+                ],
+              ),
+            ],
+          ),
         ],
       ),
     ],
   );
 });
-
-StatefulShellBranch _branch(String path, String title) => StatefulShellBranch(
-  routes: [
-    GoRoute(
-      path: path,
-      builder: (context, state) => PlaceholderScreen(title: title),
-    ),
-  ],
-);
 
 /// Child profiles stay inside the child-mode screens. Profiles (behind the parent gate)
 /// is the only way out.
