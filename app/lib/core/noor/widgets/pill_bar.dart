@@ -7,12 +7,16 @@ class PillBarItem {
     required this.tooltip,
     required this.onTap,
     this.raised = false,
+    this.onLongPress,
   });
 
   final IconData icon;
   final String tooltip;
   final VoidCallback? onTap;
   final bool raised;
+
+  /// Optional long-press action (e.g. extra options for a play button).
+  final VoidCallback? onLongPress;
 }
 
 /// Floating rounded bar of icon buttons; the raised item is a white circle.
@@ -58,6 +62,7 @@ class _PillButton extends StatelessWidget {
         child: InkWell(
           customBorder: const CircleBorder(),
           onTap: item.onTap,
+          onLongPress: item.onLongPress,
           child: SizedBox(
             width: size,
             height: size,

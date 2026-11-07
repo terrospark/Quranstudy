@@ -98,7 +98,7 @@ class _MushafLine extends StatelessWidget {
                   child: Text(
                     w.textUthmani,
                     textDirection: TextDirection.rtl,
-                    style: TextStyle(fontFamily: quranFontFamily, fontSize: fontSize, height: 2),
+                    style: TextStyle(fontFamily: quranFontFamily, fontSize: fontSize, height: 2.1),
                   ),
                 ),
               ),

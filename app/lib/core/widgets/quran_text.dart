@@ -31,7 +31,7 @@ class QuranText extends StatelessWidget {
         style: TextStyle(
           fontFamily: quranFontFamily,
           fontSize: fontSize,
-          height: 1.9,
+          height: 2.1,
           color: color,
         ),
       ),

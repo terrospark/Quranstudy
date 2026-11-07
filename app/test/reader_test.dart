@@ -76,19 +76,22 @@ void main() {
     await tester.tap(find.text('بِسْمِ'));
     await tester.pumpAndSettle();
     expect(find.byType(WordSheet), findsOneWidget);
-    expect(find.text('In (the) name'), findsOneWidget);
-    expect(find.text('Listen'), findsOneWidget);
+    expect(find.text('In (the) name'), findsNWidgets(2)); // grid + sheet
+    expect(find.text('Hear it'), findsOneWidget);
   });
 
   testWidgets('reader screen lists verses and switches to Mushaf view', (tester) async {
     final overrides = await testOverrides();
     await tester.pumpWidget(wrap(const ReaderScreen(chapterId: 1), overrides));
     await tester.pumpAndSettle();
-    expect(find.text('1. Al-Fatihah'), findsOneWidget);
+    expect(find.text('الفاتحة'), findsOneWidget);
     expect(find.byType(VerseTile), findsWidgets);
-    await tester.tap(find.byIcon(Icons.auto_stories_outlined));
+    await tester.tap(find.byTooltip('Mushaf page'));
     await tester.pumpAndSettle();
     expect(find.byType(VerseTile), findsNothing);
     expect(find.text('1'), findsWidgets); // page number footer
+    await tester.tap(find.byTooltip('Verse by verse'));
+    await tester.pumpAndSettle();
+    expect(find.byType(VerseTile), findsWidgets);
   });
 }

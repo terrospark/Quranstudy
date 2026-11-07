@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:jariya/core/noor/tokens.dart';
+import 'package:jariya/core/noor/widgets.dart';
 import 'package:jariya/features/reader/data/reader_providers.dart';
 import 'package:jariya/features/reader/domain/reader_settings.dart';
 
@@ -7,6 +9,7 @@ Future<void> showReaderSettings(BuildContext context) => showModalBottomSheet<vo
   context: context,
   isScrollControlled: true,
   showDragHandle: true,
+  backgroundColor: NoorColors.surface,
   builder: (_) => const FractionallySizedBox(heightFactor: 0.8, child: ReaderSettingsSheet()),
 );
 
@@ -23,7 +26,7 @@ class ReaderSettingsSheet extends ConsumerWidget {
     return ListView(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       children: [
-        Text('Text size', style: Theme.of(context).textTheme.titleMedium),
+        const SectionLabel('Text size'),
         Slider(
           value: s.fontScale,
           min: 0.8,
@@ -37,8 +40,8 @@ class ReaderSettingsSheet extends ConsumerWidget {
           value: s.showTranslation,
           onChanged: (v) => n.setShowTranslation(show: v),
         ),
-        const Divider(),
-        Text('Translation', style: Theme.of(context).textTheme.titleMedium),
+        const Divider(color: NoorColors.line),
+        const SectionLabel('Translation'),
         translations.when(
           data: (list) => DropdownButton<int>(
             isExpanded: true,
@@ -57,7 +60,7 @@ class ReaderSettingsSheet extends ConsumerWidget {
           error: (_, _) => const Text('Translations could not be loaded'),
         ),
         const SizedBox(height: 16),
-        Text('Reciter', style: Theme.of(context).textTheme.titleMedium),
+        const SectionLabel('Reciter'),
         reciters.when(
           data: (list) => DropdownButton<int>(
             isExpanded: true,

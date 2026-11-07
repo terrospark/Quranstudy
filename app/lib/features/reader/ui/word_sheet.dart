@@ -1,12 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:jariya/core/widgets/quran_text.dart';
+import 'package:jariya/core/noor/tokens.dart';
+import 'package:jariya/core/noor/widgets.dart';
+import 'package:jariya/core/theme/app_theme.dart';
 import 'package:jariya/features/audio/domain/audio_controller.dart';
 import 'package:jariya/features/reader/domain/models.dart';
 
 Future<void> showWordSheet(BuildContext context, Word word) => showModalBottomSheet<void>(
   context: context,
   showDragHandle: true,
+  isScrollControlled: true,
+  backgroundColor: NoorColors.surface,
   builder: (_) => WordSheet(word: word),
 );
 
@@ -16,33 +20,78 @@ class WordSheet extends ConsumerWidget {
 
   final Word word;
 
+  /// "1:2:3" -> ("1:2", position 3); falls back to the word's own position.
+  (String, int) get _where {
+    final parts = word.location.split(':');
+    if (parts.length == 3) return ('${parts[0]}:${parts[1]}', int.tryParse(parts[2]) ?? 0);
+    return (word.location, word.position);
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context);
+    final (verseKey, position) = _where;
     return SafeArea(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
         child: Column(
           mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            QuranText(word.textUthmani, fontSize: 44, textAlign: TextAlign.center),
-            const SizedBox(height: 8),
-            if (word.transliteration.text.isNotEmpty)
+            SectionLabel('Word $position · Ayah $verseKey'),
+            const SizedBox(height: 12),
+            Text(
+              word.translation.text,
+              style: const TextStyle(
+                fontFamily: NoorFonts.sora,
+                fontWeight: FontWeight.w600,
+                fontSize: 24,
+                color: NoorColors.white,
+              ),
+            ),
+            if (word.transliteration.text.isNotEmpty) ...[
+              const SizedBox(height: 4),
               Text(
                 word.transliteration.text,
-                style: theme.textTheme.titleMedium?.copyWith(fontStyle: FontStyle.italic),
+                style: const TextStyle(
+                  fontFamily: NoorFonts.inter,
+                  fontStyle: FontStyle.italic,
+                  fontSize: 16,
+                  color: NoorColors.grey,
+                ),
               ),
-            const SizedBox(height: 4),
-            Text(word.translation.text, style: theme.textTheme.titleLarge),
-            const SizedBox(height: 4),
-            Text('Word ${word.location}', style: theme.textTheme.bodySmall),
+            ],
+            const SizedBox(height: 16),
+            Align(
+              child: Directionality(
+                textDirection: TextDirection.rtl,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    word.textUthmani,
+                    locale: const Locale('ar'),
+                    style: const TextStyle(
+                      fontFamily: quranFontFamily,
+                      fontSize: 48,
+                      height: 2.1,
+                      color: NoorColors.white,
+                    ),
+                  ),
+                ),
+              ),
+            ),
             const SizedBox(height: 16),
             if (word.audioUrl != null)
-              FilledButton.icon(
-                icon: const Icon(Icons.volume_up),
-                label: const Text('Listen'),
+              NoorButton(
+                label: 'Hear it',
+                kind: NoorButtonKind.secondary,
+                icon: Icons.volume_up,
                 onPressed: () => ref.read(wordAudioProvider)(word.audioUrl!),
               ),
+            const SizedBox(height: 16),
+            const Text(
+              'Word data from Quran Foundation',
+              style: TextStyle(fontFamily: NoorFonts.inter, fontSize: 12, color: NoorColors.grey),
+            ),
           ],
         ),
       ),

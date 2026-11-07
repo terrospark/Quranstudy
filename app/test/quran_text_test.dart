@@ -9,6 +9,7 @@ void main() {
     final text = tester.widget<Text>(find.byType(Text));
     expect(text.data, ayah);
     expect(text.textDirection, TextDirection.rtl);
+    expect(text.style!.height, 2.1);
     final dir = tester.widget<Directionality>(
       find.ancestor(of: find.byType(Text), matching: find.byType(Directionality)).first,
     );
