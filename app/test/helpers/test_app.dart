@@ -27,6 +27,7 @@ Future<List<Override>> testOverrides({
   HifzRepository? hifz,
   ReflectionRepository? reflection,
   LessonRepository? lessons,
+  DateTime? now,
   List<Override> extra = const [],
 }) async {
   SharedPreferences.setMockInitialValues(prefs);
@@ -44,7 +45,7 @@ Future<List<Override>> testOverrides({
     hifzRepositoryProvider.overrideWithValue(hifz ?? FakeHifzRepository()),
     reflectionRepositoryProvider.overrideWithValue(reflection ?? FakeReflectionRepository()),
     lessonRepositoryProvider.overrideWithValue(lessons ?? FakeLessonRepository()),
-    clockProvider.overrideWithValue(() => DateTime(2026, 11, 7, 9)),
+    clockProvider.overrideWithValue(() => now ?? DateTime(2026, 11, 7, 9)),
     ...extra,
   ];
 }
