@@ -355,6 +355,9 @@ class FakeHifzRepository implements HifzRepository {
   bool failNext = false;
   final reviews = <String, bool>{};
 
+  /// Per-chapter last review time reported by [summary].
+  final lastReviewed = <int, DateTime>{};
+
   @override
   Future<Map<String, AyahProgress>> chapter(String learnerId, int chapter) async => {
     for (final a in ayahs.values.where((a) => a.chapter == chapter)) a.verseKey: a,
@@ -383,8 +386,13 @@ class FakeHifzRepository implements HifzRepository {
   }
 
   @override
-  Future<List<AyahProgress>> due(String learnerId, String date) async =>
-      ayahs.values.where((a) => a.status == AyahStatus.memorized).toList();
+  Future<List<AyahProgress>> due(String learnerId, String date) async => ayahs.values
+      .where(
+        (a) =>
+            a.status == AyahStatus.memorized &&
+            (a.nextReviewOn == null || a.nextReviewOn!.compareTo(date) <= 0),
+      )
+      .toList();
 
   @override
   Future<void> review(
@@ -403,6 +411,7 @@ class FakeHifzRepository implements HifzRepository {
         key: a.chapter,
         learning: (c?.learning ?? 0) + (a.status == AyahStatus.learning ? 1 : 0),
         memorized: (c?.memorized ?? 0) + (a.status == AyahStatus.memorized ? 1 : 0),
+        lastReviewedAt: lastReviewed[a.chapter],
       );
     }
     return HifzSummary(chapters: chapters, juzs: const {});

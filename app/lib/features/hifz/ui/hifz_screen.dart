@@ -17,7 +17,10 @@ import 'package:jariya/features/reader/domain/models.dart';
 import 'package:jariya/features/wird/domain/wird_controller.dart';
 
 class HifzScreen extends ConsumerWidget {
-  const HifzScreen({super.key});
+  const HifzScreen({this.initialTab, super.key});
+
+  /// 'review', 'surahs' or 'juz'; defaults to review.
+  final String? initialTab;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -29,6 +32,11 @@ class HifzScreen extends ConsumerWidget {
     }
     return DefaultTabController(
       length: 3,
+      initialIndex: switch (initialTab) {
+        'surahs' => 1,
+        'juz' => 2,
+        _ => 0,
+      },
       child: Scaffold(
         appBar: AppBar(
           title: const Text('Memorization'),

@@ -6,6 +6,7 @@ import 'package:jariya/features/account/ui/consent_panel.dart';
 import 'package:jariya/features/account/ui/profiles_screen.dart';
 import 'package:jariya/features/family/ui/family_screen.dart';
 import 'package:jariya/features/hifz/ui/hifz_screen.dart';
+import 'package:jariya/features/hifz/ui/memorize_screen.dart';
 import 'package:jariya/features/home/home_shell.dart';
 import 'package:jariya/features/info/info_screens.dart';
 import 'package:jariya/features/kids/ui/kids_screens.dart';
@@ -134,8 +135,12 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: '/memorize',
-                builder: (_, _) => const HifzScreen(),
+                builder: (_, _) => const MemorizeScreen(),
                 routes: [
+                  GoRoute(
+                    path: 'list',
+                    builder: (_, state) => HifzScreen(initialTab: state.uri.queryParameters['tab']),
+                  ),
                   GoRoute(
                     path: 'surah/:id',
                     builder: (_, state) =>

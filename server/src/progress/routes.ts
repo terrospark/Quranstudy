@@ -380,7 +380,8 @@ export async function progressRoutes(app: FastifyInstance, deps: ProgressRouteDe
     return db.asUser(user.id, async (q) => {
       await ownLearner(q, id);
       const { rows } = await q.query(
-        `select verse_key, chapter, juz, status, box, to_char(next_review_on, 'YYYY-MM-DD') as next_review_on
+        `select verse_key, chapter, juz, status, box, to_char(next_review_on, 'YYYY-MM-DD') as next_review_on,
+              to_char(last_reviewed_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as last_reviewed_at
            from ayah_progress
           where learner_id = $1 and ($2::int is null or chapter = $2) and ($3::int is null or juz = $3)`,
         [id, f.chapter ?? null, f.juz ?? null],
@@ -478,7 +479,8 @@ export async function progressRoutes(app: FastifyInstance, deps: ProgressRouteDe
       await ownLearner(q, id);
       const byChapter = await q.query(
         `select chapter, count(*) filter (where status = 'learning')::int as learning,
-                count(*) filter (where status = 'memorized')::int as memorized
+                count(*) filter (where status = 'memorized')::int as memorized,
+                to_char(max(last_reviewed_at) at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as last_reviewed_at
            from ayah_progress where learner_id = $1 group by chapter order by chapter`,
         [id],
       );

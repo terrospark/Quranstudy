@@ -82,6 +82,7 @@ class ApiHifzRepository implements HifzRepository {
       key: (m[key] as num).toInt(),
       learning: (m['learning'] as num).toInt(),
       memorized: (m['memorized'] as num).toInt(),
+      lastReviewedAt: DateTime.tryParse(m['last_reviewed_at'] as String? ?? ''),
     );
     return HifzSummary(
       chapters: {

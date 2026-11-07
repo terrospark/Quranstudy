@@ -39,10 +39,18 @@ class AyahProgress {
 }
 
 class ProgressCount {
-  const ProgressCount({required this.key, required this.learning, required this.memorized});
+  const ProgressCount({
+    required this.key,
+    required this.learning,
+    required this.memorized,
+    this.lastReviewedAt,
+  });
   final int key;
   final int learning;
   final int memorized;
+
+  /// When any ayah in this group was last reviewed (null when never).
+  final DateTime? lastReviewedAt;
 }
 
 class HifzSummary {

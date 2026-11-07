@@ -125,9 +125,26 @@ describe.skipIf(!TEST_DATABASE_URL)('wird, streaks and memorization (Postgres + 
     expect(hard.statusCode).toBe(404); // only memorized ayahs are reviewed
   });
 
+  it('reports when an ayah was last reviewed', async () => {
+    const list = (await call('GET', '/hifz?chapter=112')).json().ayahs as {
+      verse_key: string;
+      last_reviewed_at: string | null;
+    }[];
+    const byKey = Object.fromEntries(list.map((a) => [a.verse_key, a.last_reviewed_at]));
+    expect(byKey['112:1']).toMatch(/^\d{4}-\d{2}-\d{2}T/);
+    expect(byKey['112:2']).toBeNull();
+  });
+
   it('summarises progress by surah and juz', async () => {
     const s = (await call('GET', '/hifz/summary')).json();
-    expect(s.chapters).toEqual([{ chapter: 112, learning: 1, memorized: 2 }]);
+    expect(s.chapters).toEqual([
+      {
+        chapter: 112,
+        learning: 1,
+        memorized: 2,
+        last_reviewed_at: expect.stringMatching(/^\d{4}-/),
+      },
+    ]);
     expect(s.juzs).toEqual([{ juz: 30, learning: 1, memorized: 2 }]);
   });
 
