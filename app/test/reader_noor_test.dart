@@ -159,5 +159,11 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
+    // The text-size setting is applied: 28 x 2.0 on the Amiri words.
+    final sizes = tester
+        .widgetList<Text>(find.text('ٱلرَّحْمَـٰنِ'))
+        .map((t) => t.style!.fontSize)
+        .toSet();
+    expect(sizes, {56.0});
   });
 }

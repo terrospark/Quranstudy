@@ -167,15 +167,19 @@ class _ReaderPillBar extends ConsumerWidget {
     final loading = audio.status == AudioStatus.loading;
     final inVerse = mode == ReaderMode.verse;
     final learner = ref.watch(activeLearnerProvider);
+    final verses = ref.watch(chapterVersesProvider(chapterId)).value;
+    final bismillah = ref.watch(chapterProvider(chapterId)).value?.bismillahPre ?? false;
+    final hifz = ref.watch(chapterHifzProvider(chapterId)).value;
 
     return ValueListenableBuilder<Iterable<ItemPosition>>(
       valueListenable: positions.itemPositions,
       builder: (context, visible, _) {
-        final verse = learner == null ? null : _focusVerse(ref, visible);
+        final verse = learner == null
+            ? null
+            : _focusVerse(verses, bismillah, audio.currentVerseKey, visible);
         final status = verse == null
             ? AyahStatus.newAyah
-            : ref.watch(chapterHifzProvider(chapterId)).value?[verse.verseKey]?.status ??
-                  AyahStatus.newAyah;
+            : hifz?[verse.verseKey]?.status ?? AyahStatus.newAyah;
         return PillBar(
           items: [
             PillBarItem(
@@ -228,17 +232,19 @@ class _ReaderPillBar extends ConsumerWidget {
   }
 
   /// The playing ayah, else the first ayah on screen.
-  Verse? _focusVerse(WidgetRef ref, Iterable<ItemPosition> visible) {
-    final verses = ref.watch(chapterVersesProvider(chapterId)).value;
+  Verse? _focusVerse(
+    List<Verse>? verses,
+    bool bismillah,
+    String? playingKey,
+    Iterable<ItemPosition> visible,
+  ) {
     if (verses == null || verses.isEmpty) return null;
-    final playingKey = ref.read(audioControllerProvider).currentVerseKey;
     if (playingKey != null) {
       for (final v in verses) {
         if (v.verseKey == playingKey) return v;
       }
     }
-    final showBismillah = ref.watch(chapterProvider(chapterId)).value?.bismillahPre ?? false;
-    final offset = showBismillah ? 1 : 0;
+    final offset = bismillah ? 1 : 0;
     var first = visible.isEmpty ? 0 : visible.map((p) => p.index).reduce((a, b) => a < b ? a : b);
     first = (first - offset).clamp(0, verses.length - 1);
     return verses[first];

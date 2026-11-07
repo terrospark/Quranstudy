@@ -56,7 +56,8 @@ class VerseTile extends ConsumerWidget {
                 runSpacing: 8,
                 children: [
                   for (final w in verse.words)
-                    if (!w.isAyahEnd) _WordCell(word: w, fontSize: fontSize),
+                    if (!w.isAyahEnd)
+                      _WordCell(word: w, fontSize: fontSize, fontScale: settings.fontScale),
                   _AyahMarker(number: verse.verseNumber),
                 ],
               ),
@@ -134,6 +135,7 @@ class _Actions extends ConsumerWidget {
           IconButton(
             tooltip: done ? 'Done' : 'Mark ayah done',
             color: done ? NoorColors.sky : NoorColors.silver,
+            disabledColor: NoorColors.sky,
             icon: Icon(done ? Icons.check_circle : Icons.check_circle_outline),
             onPressed: done ? null : () => _markDone(context, ref),
           ),
@@ -176,10 +178,11 @@ class _AyahMarker extends StatelessWidget {
 
 /// One word: Arabic over its meaning, tappable for the word sheet.
 class _WordCell extends StatelessWidget {
-  const _WordCell({required this.word, required this.fontSize});
+  const _WordCell({required this.word, required this.fontSize, required this.fontScale});
 
   final Word word;
   final double fontSize;
+  final double fontScale;
 
   @override
   Widget build(BuildContext context) {
@@ -203,9 +206,17 @@ class _WordCell extends StatelessWidget {
       textDirection: TextDirection.ltr,
       style: const TextStyle(fontFamily: NoorFonts.inter, fontSize: 12, color: NoorColors.grey),
     );
-    final cell = ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: _wordMaxWidth),
-      child: Column(mainAxisSize: MainAxisSize.min, children: [arabic, if (word.isWord) meaning]),
+    // The cap follows the text size; a single word only shrinks when it alone
+    // is wider than the line.
+    final cell = LayoutBuilder(
+      builder: (context, box) => ConstrainedBox(
+        constraints: BoxConstraints(
+          minWidth: 44,
+          minHeight: 44,
+          maxWidth: (_wordMaxWidth * fontScale).clamp(44, box.maxWidth),
+        ),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [arabic, if (word.isWord) meaning]),
+      ),
     );
     if (!word.isWord) return cell;
     return InkWell(
