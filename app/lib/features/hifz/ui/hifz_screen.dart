@@ -164,7 +164,7 @@ class _SurahProgressTab extends ConsumerWidget {
             title: Text('${c.id}. ${c.nameSimple}'),
             subtitle: LinearProgressIndicator(value: memorized / c.versesCount),
             trailing: Text('$memorized/${c.versesCount}'),
-            onTap: () => context.push('/hifz/surah/${c.id}'),
+            onTap: () => context.push('/memorize/surah/${c.id}'),
           );
         },
       ),

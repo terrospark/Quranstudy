@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jariya/core/network/api_client.dart';
+import 'package:jariya/core/noor/tokens.dart';
+import 'package:jariya/core/noor/widgets.dart';
 
 /// Standard loading / error / data rendering for AsyncValue.
 class AsyncView<T> extends StatelessWidget {
@@ -21,15 +23,25 @@ class AsyncView<T> extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.cloud_off, size: 48),
+              const Icon(Icons.cloud_off, size: 48, color: NoorColors.grey),
               const SizedBox(height: 12),
               Text(
                 e is ApiException ? e.message : 'Something went wrong.',
                 textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontFamily: NoorFonts.inter,
+                  fontSize: 14,
+                  color: NoorColors.grey,
+                ),
               ),
               if (onRetry != null) ...[
                 const SizedBox(height: 12),
-                FilledButton(onPressed: onRetry, child: const Text('Try again')),
+                NoorButton(
+                  label: 'Try again',
+                  kind: NoorButtonKind.secondary,
+                  expand: false,
+                  onPressed: onRetry,
+                ),
               ],
             ],
           ),

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:jariya/core/noor/widgets.dart';
 
 /// Bottom-navigation shell for the adult/teen experience.
 class HomeShell extends StatelessWidget {
@@ -7,23 +8,27 @@ class HomeShell extends StatelessWidget {
 
   final StatefulNavigationShell navigationShell;
 
-  static const destinations = <NavigationDestination>[
-    NavigationDestination(icon: Icon(Icons.menu_book_outlined), label: 'Read'),
-    NavigationDestination(icon: Icon(Icons.today_outlined), label: 'Wird'),
-    NavigationDestination(icon: Icon(Icons.psychology_outlined), label: 'Hifz'),
-    NavigationDestination(icon: Icon(Icons.school_outlined), label: 'Learn'),
-    NavigationDestination(icon: Icon(Icons.more_horiz), label: 'More'),
+  static const items = <({IconData icon, String label})>[
+    (icon: Icons.home_outlined, label: 'Today'),
+    (icon: Icons.menu_book_outlined, label: 'Read'),
+    (icon: Icons.star_outline, label: 'Memorize'),
+    (icon: Icons.people_outline, label: 'Family'),
   ];
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       body: navigationShell,
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: navigationShell.currentIndex,
-        destinations: destinations,
-        onDestinationSelected: (i) =>
-            navigationShell.goBranch(i, initialLocation: i == navigationShell.currentIndex),
+      bottomNavigationBar: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+          child: NoorNavBar(
+            index: navigationShell.currentIndex,
+            items: items,
+            onSelect: (i) =>
+                navigationShell.goBranch(i, initialLocation: i == navigationShell.currentIndex),
+          ),
+        ),
       ),
     );
   }

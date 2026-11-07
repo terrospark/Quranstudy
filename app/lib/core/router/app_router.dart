@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:jariya/features/account/domain/account_state.dart';
 import 'package:jariya/features/account/ui/consent_panel.dart';
 import 'package:jariya/features/account/ui/profiles_screen.dart';
+import 'package:jariya/features/family/ui/family_screen.dart';
 import 'package:jariya/features/hifz/ui/hifz_screen.dart';
 import 'package:jariya/features/home/home_shell.dart';
 import 'package:jariya/features/info/info_screens.dart';
@@ -14,6 +15,7 @@ import 'package:jariya/features/onboarding/domain/onboarding.dart';
 import 'package:jariya/features/onboarding/ui/onboarding_screen.dart';
 import 'package:jariya/features/reader/ui/reader_screen.dart';
 import 'package:jariya/features/reader/ui/surah_list_screen.dart';
+import 'package:jariya/features/today/ui/today_screen.dart';
 import 'package:jariya/features/wird/ui/wird_screen.dart';
 
 final appRouterProvider = Provider<GoRouter>((ref) {
@@ -22,21 +24,52 @@ final appRouterProvider = Provider<GoRouter>((ref) {
   ref
     ..listen(onboardingStatusProvider, (_, _) => refresh.value++)
     ..listen(childModeProvider, (_, _) => refresh.value++)
+    ..listen(meProvider, (_, _) => refresh.value++)
     ..onDispose(refresh.dispose);
 
   return GoRouter(
-    initialLocation: '/read',
+    initialLocation: '/',
     refreshListenable: refresh,
     redirect: (context, state) {
       final status = ref.read(onboardingStatusProvider);
       final atOnboarding = state.matchedLocation.startsWith('/onboarding');
       if (status == OnboardingStatus.needed && !atOnboarding) return '/onboarding';
-      return childModeRedirect(
+      final location = state.matchedLocation;
+      if (location == '/hifz' || location.startsWith('/hifz/')) {
+        return state.uri.toString().replaceFirst('/hifz', '/memorize');
+      }
+      final childRedirect = childModeRedirect(
         childMode: ref.read(childModeProvider),
-        location: state.matchedLocation,
+        location: location,
       );
+      if (childRedirect != null) return childRedirect;
+      if (location == '/') {
+        // Wait for the account to load, then pick the landing tab.
+        if (ref.read(meProvider).isLoading) return null;
+        return ref.read(activeLearnerProvider) != null ? '/today' : '/read';
+      }
+      return null;
     },
     routes: [
+      GoRoute(
+        path: '/',
+        builder: (_, _) => const Scaffold(body: Center(child: CircularProgressIndicator())),
+      ),
+      GoRoute(path: '/wird', builder: (_, _) => const WirdScreen()),
+      GoRoute(
+        path: '/learn',
+        builder: (_, _) => const LearnScreen(),
+        routes: [
+          GoRoute(
+            path: 'lesson/:id',
+            builder: (_, state) => LessonScreen(lessonId: state.pathParameters['id']!),
+          ),
+        ],
+      ),
+      GoRoute(path: '/account/support', builder: (_, _) => const SupportScreen()),
+      GoRoute(path: '/account/settings', builder: (_, _) => const SettingsScreen()),
+      GoRoute(path: '/account/privacy', builder: (_, _) => const PrivacyPolicyScreen()),
+      GoRoute(path: '/account/about', builder: (_, _) => const AboutCreditsScreen()),
       GoRoute(path: '/onboarding', builder: (_, _) => const OnboardingScreen()),
       GoRoute(
         path: '/kids',
@@ -78,6 +111,9 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         builder: (context, state, shell) => HomeShell(navigationShell: shell),
         branches: [
           StatefulShellBranch(
+            routes: [GoRoute(path: '/today', builder: (_, _) => const TodayScreen())],
+          ),
+          StatefulShellBranch(
             routes: [
               GoRoute(
                 path: '/read',
@@ -95,12 +131,9 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             ],
           ),
           StatefulShellBranch(
-            routes: [GoRoute(path: '/wird', builder: (_, _) => const WirdScreen())],
-          ),
-          StatefulShellBranch(
             routes: [
               GoRoute(
-                path: '/hifz',
+                path: '/memorize',
                 builder: (_, _) => const HifzScreen(),
                 routes: [
                   GoRoute(
@@ -113,32 +146,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             ],
           ),
           StatefulShellBranch(
-            routes: [
-              GoRoute(
-                path: '/learn',
-                builder: (_, _) => const LearnScreen(),
-                routes: [
-                  GoRoute(
-                    path: 'lesson/:id',
-                    builder: (_, state) => LessonScreen(lessonId: state.pathParameters['id']!),
-                  ),
-                ],
-              ),
-            ],
-          ),
-          StatefulShellBranch(
-            routes: [
-              GoRoute(
-                path: '/more',
-                builder: (_, _) => const MoreScreen(),
-                routes: [
-                  GoRoute(path: 'support', builder: (_, _) => const SupportScreen()),
-                  GoRoute(path: 'settings', builder: (_, _) => const SettingsScreen()),
-                  GoRoute(path: 'privacy', builder: (_, _) => const PrivacyPolicyScreen()),
-                  GoRoute(path: 'about', builder: (_, _) => const AboutCreditsScreen()),
-                ],
-              ),
-            ],
+            routes: [GoRoute(path: '/family', builder: (_, _) => const FamilyScreen())],
           ),
         ],
       ),

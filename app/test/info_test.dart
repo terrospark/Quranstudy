@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:jariya/app.dart';
 import 'package:jariya/core/retry.dart';
 import 'package:jariya/features/account/data/auth_service.dart';
+import 'package:jariya/features/account/ui/profile_button.dart';
 import 'package:jariya/features/info/info_screens.dart';
 
 import 'helpers/fakes.dart';
@@ -11,13 +12,17 @@ import 'helpers/test_app.dart';
 void main() {
   const adult = AuthUser(id: 'u1', email: 'a@example.org');
 
+  Future<void> openSheet(WidgetTester tester) async {
+    await tester.tap(find.byType(ProfileButton));
+    await tester.pumpAndSettle();
+  }
+
   Future<void> openMore(WidgetTester tester, List<Object> overrides) async {
     tester.view.physicalSize = const Size(1080, 2400);
     addTearDown(tester.view.resetPhysicalSize);
     await tester.pumpWidget(jariyaScope(overrides: overrides.cast(), child: const JariyaApp()));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('More').last);
-    await tester.pumpAndSettle();
+    await openSheet(tester);
   }
 
   testWidgets('Support Jariya explains the waqf and only links out, with no payments', (
@@ -57,6 +62,7 @@ void main() {
     expect(find.textContaining('Nigeria Data Protection Act 2023'), findsOneWidget);
     await tester.pageBack();
     await tester.pumpAndSettle();
+    await openSheet(tester);
     await tester.tap(find.text('About & credits'));
     await tester.pumpAndSettle();
     expect(find.textContaining('provided by Quran Foundation'), findsWidgets);

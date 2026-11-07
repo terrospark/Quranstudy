@@ -3,14 +3,12 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:jariya/core/network/api_client.dart';
 import 'package:jariya/core/providers.dart';
 import 'package:jariya/features/account/data/account_repository.dart';
 import 'package:jariya/features/account/data/auth_service.dart';
 import 'package:jariya/features/account/domain/account_models.dart';
 import 'package:jariya/features/account/domain/account_state.dart';
-import 'package:jariya/features/account/ui/profile_button.dart';
 import 'package:jariya/features/info/simple_markdown.dart';
 import 'package:jariya/features/onboarding/domain/onboarding.dart';
 import 'package:jariya/features/reader/ui/reader_settings_sheet.dart';
@@ -21,47 +19,6 @@ final linkOpenerProvider = Provider<Future<bool> Function(Uri)>(
   (_) =>
       (uri) => launchUrl(uri, mode: LaunchMode.externalApplication),
 );
-
-class MoreScreen extends ConsumerWidget {
-  const MoreScreen({super.key});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('More'), actions: const [ProfileButton()]),
-      body: ListView(
-        children: [
-          ListTile(
-            leading: const Icon(Icons.volunteer_activism_outlined),
-            title: const Text('Support Jariya'),
-            subtitle: const Text('Why Jariya is free, and how to help'),
-            onTap: () => context.push('/more/support'),
-          ),
-          ListTile(
-            leading: const Icon(Icons.people_outline),
-            title: const Text('Profiles'),
-            onTap: () => context.push('/profiles'),
-          ),
-          ListTile(
-            leading: const Icon(Icons.settings_outlined),
-            title: const Text('Settings'),
-            onTap: () => context.push('/more/settings'),
-          ),
-          ListTile(
-            leading: const Icon(Icons.privacy_tip_outlined),
-            title: const Text('Privacy policy'),
-            onTap: () => context.push('/more/privacy'),
-          ),
-          ListTile(
-            leading: const Icon(Icons.info_outline),
-            title: const Text('About & credits'),
-            onTap: () => context.push('/more/about'),
-          ),
-        ],
-      ),
-    );
-  }
-}
 
 class SupportScreen extends ConsumerWidget {
   const SupportScreen({super.key});
