@@ -7,6 +7,7 @@ import { accountRoutes, consentConfirmRoute, type AccountRouteDeps } from './acc
 import type { TokenVerifier } from './auth/verifier.js';
 import { pgErrorStatus } from './db/db.js';
 import { requireAuth } from './http.js';
+import { progressRoutes } from './progress/routes.js';
 
 export interface AppDeps {
   config: Config;
@@ -84,6 +85,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       async (scope) => {
         requireAuth(scope, userData.verifyToken);
         await accountRoutes(scope, userData);
+        await progressRoutes(scope, userData);
       },
       { prefix: '/v1' },
     );
