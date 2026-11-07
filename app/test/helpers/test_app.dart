@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:jariya/core/providers.dart';
+import 'package:jariya/core/retry.dart';
 import 'package:jariya/features/account/data/account_repository.dart';
 import 'package:jariya/features/account/data/auth_service.dart';
 import 'package:jariya/features/audio/domain/audio_controller.dart';
@@ -46,7 +46,7 @@ Future<List<Override>> testOverrides({
   ];
 }
 
-Widget wrap(Widget child, List<Override> overrides) => ProviderScope(
+Widget wrap(Widget child, List<Override> overrides) => jariyaScope(
   overrides: overrides,
   child: MaterialApp(home: child),
 );

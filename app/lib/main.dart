@@ -3,12 +3,12 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:jariya/app.dart';
 import 'package:jariya/core/config/app_config.dart';
 import 'package:jariya/core/network/response_cache.dart';
 import 'package:jariya/core/providers.dart';
+import 'package:jariya/core/retry.dart';
 import 'package:jariya/features/account/data/auth_service.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -42,5 +42,5 @@ Future<void> main() async {
     ]);
   }
 
-  runApp(ProviderScope(overrides: overrides, child: const JariyaApp()));
+  runApp(jariyaScope(overrides: overrides, child: const JariyaApp()));
 }

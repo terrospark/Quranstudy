@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jariya/app.dart';
+import 'package:jariya/core/retry.dart';
 import 'package:jariya/core/router/app_router.dart';
 import 'package:jariya/core/widgets/parent_gate.dart';
 import 'package:jariya/features/account/data/auth_service.dart';
@@ -35,7 +35,7 @@ void main() {
       accounts: parentWithChild(),
       lessons: lessons,
     );
-    await tester.pumpWidget(ProviderScope(overrides: overrides, child: const JariyaApp()));
+    await tester.pumpWidget(jariyaScope(overrides: overrides, child: const JariyaApp()));
     await tester.pumpAndSettle();
   }
 

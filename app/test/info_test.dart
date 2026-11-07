@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jariya/app.dart';
+import 'package:jariya/core/retry.dart';
 import 'package:jariya/features/account/data/auth_service.dart';
 import 'package:jariya/features/info/info_screens.dart';
 
@@ -14,7 +14,7 @@ void main() {
   Future<void> openMore(WidgetTester tester, List<Object> overrides) async {
     tester.view.physicalSize = const Size(1080, 2400);
     addTearDown(tester.view.resetPhysicalSize);
-    await tester.pumpWidget(ProviderScope(overrides: overrides.cast(), child: const JariyaApp()));
+    await tester.pumpWidget(jariyaScope(overrides: overrides.cast(), child: const JariyaApp()));
     await tester.pumpAndSettle();
     await tester.tap(find.text('More').last);
     await tester.pumpAndSettle();
