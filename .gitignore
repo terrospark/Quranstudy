@@ -19,3 +19,6 @@ GoogleService-Info.plist
 # Supabase local state
 supabase/.branches
 supabase/.temp
+
+# Local agent workspaces
+.superpowers/
