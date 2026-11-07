@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
 
-/// Font family for Quran text. The font file is bundled under assets/fonts
-/// (see docs/CREDITS.md). Falls back to the platform Arabic font if missing.
-const quranFontFamily = 'UthmanicHafs';
+/// Font family for Quran text, bundled under assets/fonts (see docs/CREDITS.md).
+const quranFontFamily = 'AmiriQuran';
 
 class AppTheme {
   static const _seed = Color(0xFF1F6F5C); // calm green
