@@ -8,6 +8,7 @@ import 'package:jariya/features/audio/domain/audio_controller.dart';
 import 'package:jariya/features/hifz/data/hifz_repository.dart';
 import 'package:jariya/features/lessons/data/lesson_repository.dart';
 import 'package:jariya/features/reader/data/content_repository.dart';
+import 'package:jariya/features/today/data/reflection_repository.dart';
 import 'package:jariya/features/wird/data/reminders.dart';
 import 'package:jariya/features/wird/data/wird_repository.dart';
 import 'package:jariya/features/wird/domain/wird_controller.dart';
@@ -24,6 +25,7 @@ Future<List<Override>> testOverrides({
   WirdRepository? wird,
   ReminderScheduler? reminders,
   HifzRepository? hifz,
+  ReflectionRepository? reflection,
   LessonRepository? lessons,
   List<Override> extra = const [],
 }) async {
@@ -40,6 +42,7 @@ Future<List<Override>> testOverrides({
     reminderSchedulerProvider.overrideWithValue(reminders ?? FakeReminderScheduler()),
     deviceTimezoneProvider.overrideWithValue(() async => 'Africa/Lagos'),
     hifzRepositoryProvider.overrideWithValue(hifz ?? FakeHifzRepository()),
+    reflectionRepositoryProvider.overrideWithValue(reflection ?? FakeReflectionRepository()),
     lessonRepositoryProvider.overrideWithValue(lessons ?? FakeLessonRepository()),
     clockProvider.overrideWithValue(() => DateTime(2026, 11, 7, 9)),
     ...extra,

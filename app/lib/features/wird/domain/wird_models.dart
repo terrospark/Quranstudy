@@ -74,11 +74,75 @@ class WirdToday {
   final bool completed;
 }
 
+/// Today's slice of the Quran for the wird, as chosen by the server.
+class WirdPortion {
+  const WirdPortion({
+    required this.from,
+    required this.to,
+    required this.keys,
+    required this.total,
+    required this.done,
+    required this.remaining,
+  });
+
+  factory WirdPortion.fromJson(Map<String, dynamic> j) => WirdPortion(
+    from: j['from'] as String? ?? '',
+    to: j['to'] as String? ?? '',
+    keys: _strings(j['keys']),
+    total: (j['total'] as num?)?.toInt() ?? 0,
+    done: _strings(j['done']),
+    remaining: (j['remaining'] as num?)?.toInt() ?? 0,
+  );
+
+  static List<String> _strings(Object? v) => [
+    for (final e in (v as List? ?? const [])) e.toString(),
+  ];
+
+  final String from;
+  final String to;
+  final List<String> keys;
+  final int total;
+  final List<String> done;
+  final int remaining;
+
+  bool contains(String key) => keys.contains(key);
+  bool isDone(String key) => done.contains(key);
+
+  WirdPortion copyWith({List<String>? done, int? remaining}) => WirdPortion(
+    from: from,
+    to: to,
+    keys: keys,
+    total: total,
+    done: done ?? this.done,
+    remaining: remaining ?? this.remaining,
+  );
+}
+
 class WirdState {
-  const WirdState({required this.settings, required this.today, required this.streak});
+  const WirdState({
+    required this.settings,
+    required this.today,
+    required this.streak,
+    this.portion,
+    this.portionError,
+  });
   final WirdSettings? settings;
   final WirdToday today;
   final StreakInfo streak;
+
+  /// Null when no wird is set or the portion could not be worked out.
+  final WirdPortion? portion;
+
+  /// `content_unavailable` when Quran Foundation could not be reached.
+  final String? portionError;
+
+  WirdState copyWith({WirdPortion? portion}) => WirdState(
+    settings: settings,
+    today: today,
+    streak: streak,
+    portion: portion ?? this.portion,
+    portionError: portionError,
+  );
 
   double get progress {
     final s = settings;

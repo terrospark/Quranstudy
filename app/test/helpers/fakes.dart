@@ -11,6 +11,7 @@ import 'package:jariya/features/lessons/data/lesson_repository.dart';
 import 'package:jariya/features/lessons/domain/lesson_models.dart';
 import 'package:jariya/features/reader/data/content_repository.dart';
 import 'package:jariya/features/reader/domain/models.dart';
+import 'package:jariya/features/today/data/reflection_repository.dart';
 import 'package:jariya/features/wird/data/reminders.dart';
 import 'package:jariya/features/wird/data/wird_repository.dart';
 import 'package:jariya/features/wird/domain/wird_models.dart';
@@ -280,6 +281,13 @@ class FakeWirdRepository implements WirdRepository {
   WirdSettings? settings;
   final days = <String, int>{};
 
+  /// Today's portion keys (null = no portion). `done` is tracked in [doneKeys].
+  List<String>? portionKeys;
+  final doneKeys = <String>[];
+
+  /// When set, the next [markDone] throws this.
+  Exception? failNext;
+
   WirdState _state(String date) {
     final done = days[date] ?? 0;
     final completed = settings != null && done >= settings!.amount;
@@ -288,7 +296,28 @@ class FakeWirdRepository implements WirdRepository {
       settings: settings,
       today: WirdToday(date: date, amountDone: done, completed: completed),
       streak: StreakInfo(current: completedDays, longest: completedDays, graceAvailable: true),
+      portion: portionKeys == null
+          ? null
+          : WirdPortion(
+              from: portionKeys!.first,
+              to: portionKeys!.last,
+              keys: portionKeys!,
+              total: portionKeys!.length,
+              done: List.of(doneKeys),
+              remaining: portionKeys!.length - doneKeys.length,
+            ),
     );
+  }
+
+  @override
+  Future<WirdState> markDone(String learnerId, String date, String verseKey) async {
+    final err = failNext;
+    if (err != null) {
+      failNext = null;
+      throw err;
+    }
+    if (!doneKeys.contains(verseKey)) doneKeys.add(verseKey);
+    return _state(date);
   }
 
   @override
@@ -457,4 +486,13 @@ FakeAccountRepository parentWithChild() {
     ),
   );
   return repo;
+}
+
+class FakeReflectionRepository implements ReflectionRepository {
+  FakeReflectionRepository({this.from = '94:5', this.to = '94:6'});
+  final String from;
+  final String to;
+
+  @override
+  Future<({String from, String to})> today(String date) async => (from: from, to: to);
 }

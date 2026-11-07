@@ -56,6 +56,29 @@ class WirdController extends AsyncNotifier<WirdState?> {
     final next = await ref.read(wirdRepositoryProvider).log(id, _today, amount, current!.settings!);
     state = AsyncData(next);
   }
+
+  /// Marks one ayah of today's portion as read. Updates the card at once and
+  /// puts it back (rethrowing) if the server refuses.
+  Future<void> markDone(String verseKey) async {
+    final id = _learnerId;
+    final before = state.value;
+    final portion = before?.portion;
+    if (id == null || before == null || portion == null || portion.isDone(verseKey)) return;
+    state = AsyncData(
+      before.copyWith(
+        portion: portion.copyWith(
+          done: [...portion.done, verseKey],
+          remaining: portion.remaining > 0 ? portion.remaining - 1 : 0,
+        ),
+      ),
+    );
+    try {
+      state = AsyncData(await ref.read(wirdRepositoryProvider).markDone(id, _today, verseKey));
+    } on Object {
+      state = AsyncData(before);
+      rethrow;
+    }
+  }
 }
 
 final wirdControllerProvider = AsyncNotifierProvider<WirdController, WirdState?>(

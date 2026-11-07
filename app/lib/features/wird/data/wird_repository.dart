@@ -8,6 +8,9 @@ abstract class WirdRepository {
   Future<WirdSettings> save(String learnerId, WirdSettings settings);
   Future<WirdState> log(String learnerId, String date, int amount, WirdSettings settings);
   Future<Map<String, bool>> history(String learnerId, String from, String to);
+
+  /// Marks one ayah of today's portion as read.
+  Future<WirdState> markDone(String learnerId, String date, String verseKey);
 }
 
 class ApiWirdRepository implements WirdRepository {
@@ -19,13 +22,31 @@ class ApiWirdRepository implements WirdRepository {
   @override
   Future<WirdState> load(String learnerId, String date) async {
     final j = _m(await _api.request('GET', '/v1/learners/$learnerId/wird', query: {'date': date}));
+    return _state(j);
+  }
+
+  WirdState _state(Map<String, dynamic> j) {
     final s = j['settings'];
+    final p = j['portion'];
     return WirdState(
       settings: s == null ? null : WirdSettings.fromJson(_m(s)),
       today: WirdToday.fromJson(_m(j['today'])),
       streak: StreakInfo.fromJson(_m(j['streak'])),
+      portion: p == null ? null : WirdPortion.fromJson(_m(p)),
+      portionError: j['portion_error'] as String?,
     );
   }
+
+  @override
+  Future<WirdState> markDone(String learnerId, String date, String verseKey) async => _state(
+    _m(
+      await _api.request(
+        'POST',
+        '/v1/learners/$learnerId/wird/done',
+        body: {'verse_key': verseKey, 'date': date},
+      ),
+    ),
+  );
 
   @override
   Future<WirdSettings> save(String learnerId, WirdSettings settings) async {
