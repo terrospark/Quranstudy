@@ -1,0 +1,371 @@
+{
+  "version": 1,
+  "placeholder": true,
+  "note": "PLACEHOLDER CONTENT. Replace titles, descriptions and audio URLs. Keep ids stable once released (progress is stored by id).",
+  "units": [
+    {
+      "id": "letters",
+      "title": "Letters",
+      "description": "PLACEHOLDER: The Arabic alphabet.",
+      "lessons": [
+        {
+          "id": "letters.1",
+          "title": "Letters Alif to Kha",
+          "description": "PLACEHOLDER: Learn to recognise and say these letters.",
+          "items": [
+            {
+              "id": "letter_01",
+              "glyph": "ا",
+              "name": "Alif",
+              "transliteration": "a",
+              "audio": null
+            },
+            {
+              "id": "letter_02",
+              "glyph": "ب",
+              "name": "Ba",
+              "transliteration": "b",
+              "audio": null
+            },
+            {
+              "id": "letter_03",
+              "glyph": "ت",
+              "name": "Ta",
+              "transliteration": "t",
+              "audio": null
+            },
+            {
+              "id": "letter_04",
+              "glyph": "ث",
+              "name": "Tha",
+              "transliteration": "th",
+              "audio": null
+            },
+            {
+              "id": "letter_05",
+              "glyph": "ج",
+              "name": "Jim",
+              "transliteration": "j",
+              "audio": null
+            },
+            {
+              "id": "letter_06",
+              "glyph": "ح",
+              "name": "Ha",
+              "transliteration": "ḥ",
+              "audio": null
+            },
+            {
+              "id": "letter_07",
+              "glyph": "خ",
+              "name": "Kha",
+              "transliteration": "kh",
+              "audio": null
+            }
+          ]
+        },
+        {
+          "id": "letters.2",
+          "title": "Letters Dal to Sad",
+          "description": "PLACEHOLDER: Learn to recognise and say these letters.",
+          "items": [
+            {
+              "id": "letter_08",
+              "glyph": "د",
+              "name": "Dal",
+              "transliteration": "d",
+              "audio": null
+            },
+            {
+              "id": "letter_09",
+              "glyph": "ذ",
+              "name": "Dhal",
+              "transliteration": "dh",
+              "audio": null
+            },
+            {
+              "id": "letter_10",
+              "glyph": "ر",
+              "name": "Ra",
+              "transliteration": "r",
+              "audio": null
+            },
+            {
+              "id": "letter_11",
+              "glyph": "ز",
+              "name": "Zay",
+              "transliteration": "z",
+              "audio": null
+            },
+            {
+              "id": "letter_12",
+              "glyph": "س",
+              "name": "Sin",
+              "transliteration": "s",
+              "audio": null
+            },
+            {
+              "id": "letter_13",
+              "glyph": "ش",
+              "name": "Shin",
+              "transliteration": "sh",
+              "audio": null
+            },
+            {
+              "id": "letter_14",
+              "glyph": "ص",
+              "name": "Sad",
+              "transliteration": "ṣ",
+              "audio": null
+            }
+          ]
+        },
+        {
+          "id": "letters.3",
+          "title": "Letters Dad to Qaf",
+          "description": "PLACEHOLDER: Learn to recognise and say these letters.",
+          "items": [
+            {
+              "id": "letter_15",
+              "glyph": "ض",
+              "name": "Dad",
+              "transliteration": "ḍ",
+              "audio": null
+            },
+            {
+              "id": "letter_16",
+              "glyph": "ط",
+              "name": "Ta (heavy)",
+              "transliteration": "ṭ",
+              "audio": null
+            },
+            {
+              "id": "letter_17",
+              "glyph": "ظ",
+              "name": "Dha (heavy)",
+              "transliteration": "ẓ",
+              "audio": null
+            },
+            {
+              "id": "letter_18",
+              "glyph": "ع",
+              "name": "Ayn",
+              "transliteration": "ʿ",
+              "audio": null
+            },
+            {
+              "id": "letter_19",
+              "glyph": "غ",
+              "name": "Ghayn",
+              "transliteration": "gh",
+              "audio": null
+            },
+            {
+              "id": "letter_20",
+              "glyph": "ف",
+              "name": "Fa",
+              "transliteration": "f",
+              "audio": null
+            },
+            {
+              "id": "letter_21",
+              "glyph": "ق",
+              "name": "Qaf",
+              "transliteration": "q",
+              "audio": null
+            }
+          ]
+        },
+        {
+          "id": "letters.4",
+          "title": "Letters Kaf to Ya",
+          "description": "PLACEHOLDER: Learn to recognise and say these letters.",
+          "items": [
+            {
+              "id": "letter_22",
+              "glyph": "ك",
+              "name": "Kaf",
+              "transliteration": "k",
+              "audio": null
+            },
+            {
+              "id": "letter_23",
+              "glyph": "ل",
+              "name": "Lam",
+              "transliteration": "l",
+              "audio": null
+            },
+            {
+              "id": "letter_24",
+              "glyph": "م",
+              "name": "Mim",
+              "transliteration": "m",
+              "audio": null
+            },
+            {
+              "id": "letter_25",
+              "glyph": "ن",
+              "name": "Nun",
+              "transliteration": "n",
+              "audio": null
+            },
+            {
+              "id": "letter_26",
+              "glyph": "ه",
+              "name": "Ha (light)",
+              "transliteration": "h",
+              "audio": null
+            },
+            {
+              "id": "letter_27",
+              "glyph": "و",
+              "name": "Waw",
+              "transliteration": "w",
+              "audio": null
+            },
+            {
+              "id": "letter_28",
+              "glyph": "ي",
+              "name": "Ya",
+              "transliteration": "y",
+              "audio": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sounds",
+      "title": "Sounds",
+      "description": "PLACEHOLDER: Vowel marks and how they sound.",
+      "lessons": [
+        {
+          "id": "sounds.1",
+          "title": "Short vowels (harakat)",
+          "description": "PLACEHOLDER: How fatha, kasra and damma change a letter's sound.",
+          "items": [
+            {
+              "id": "haraka_01",
+              "glyph": "بَ",
+              "name": "Fatha",
+              "transliteration": "ba",
+              "audio": null
+            },
+            {
+              "id": "haraka_02",
+              "glyph": "بِ",
+              "name": "Kasra",
+              "transliteration": "bi",
+              "audio": null
+            },
+            {
+              "id": "haraka_03",
+              "glyph": "بُ",
+              "name": "Damma",
+              "transliteration": "bu",
+              "audio": null
+            },
+            {
+              "id": "haraka_04",
+              "glyph": "بْ",
+              "name": "Sukun",
+              "transliteration": "b",
+              "audio": null
+            }
+          ]
+        },
+        {
+          "id": "sounds.2",
+          "title": "Tanwin and shadda",
+          "description": "PLACEHOLDER: Doubled vowels and doubled letters.",
+          "items": [
+            {
+              "id": "haraka_05",
+              "glyph": "بً",
+              "name": "Tanwin fath",
+              "transliteration": "ban",
+              "audio": null
+            },
+            {
+              "id": "haraka_06",
+              "glyph": "بٍ",
+              "name": "Tanwin kasr",
+              "transliteration": "bin",
+              "audio": null
+            },
+            {
+              "id": "haraka_07",
+              "glyph": "بٌ",
+              "name": "Tanwin damm",
+              "transliteration": "bun",
+              "audio": null
+            },
+            {
+              "id": "haraka_08",
+              "glyph": "بّ",
+              "name": "Shadda",
+              "transliteration": "bb",
+              "audio": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "joining",
+      "title": "Joining",
+      "description": "PLACEHOLDER: How letters connect.",
+      "lessons": [
+        {
+          "id": "joining.1",
+          "title": "Letter shapes and joining",
+          "description": "PLACEHOLDER: The same letter changes shape at the start, middle and end of a word.",
+          "items": [
+            {
+              "id": "join_01",
+              "glyph": "بـ",
+              "name": "Ba at the start",
+              "transliteration": "b-",
+              "audio": null
+            },
+            {
+              "id": "join_02",
+              "glyph": "ـبـ",
+              "name": "Ba in the middle",
+              "transliteration": "-b-",
+              "audio": null
+            },
+            {
+              "id": "join_03",
+              "glyph": "ـب",
+              "name": "Ba at the end",
+              "transliteration": "-b",
+              "audio": null
+            },
+            {
+              "id": "join_04",
+              "glyph": "بب",
+              "name": "Ba joined to Ba",
+              "transliteration": "bb",
+              "audio": null
+            },
+            {
+              "id": "join_05",
+              "glyph": "بت",
+              "name": "Ba joined to Ta",
+              "transliteration": "bt",
+              "audio": null
+            },
+            {
+              "id": "join_06",
+              "glyph": "لا",
+              "name": "Lam-Alif",
+              "transliteration": "la",
+              "audio": null
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

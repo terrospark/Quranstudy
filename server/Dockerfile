@@ -13,6 +13,7 @@ WORKDIR /srv
 COPY --from=build /srv/node_modules ./node_modules
 COPY --from=build /srv/dist ./dist
 COPY package.json ./
+COPY content ./content
 USER node
 EXPOSE 3000
 CMD ["node", "dist/index.js"]

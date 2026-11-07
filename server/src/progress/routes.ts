@@ -5,6 +5,8 @@ import { currentUser, parseInput } from '../http.js';
 import { addDays, isValidDate, localToday } from './dates.js';
 import { applyReview, applyStatus } from './revision.js';
 import { computeStreak, type Streak } from './streak.js';
+import { streakBadges } from '../lessons/catalog.js';
+import { awardBadges } from '../lessons/routes.js';
 
 export interface ProgressRouteDeps {
   db: Db;
@@ -175,7 +177,8 @@ export async function progressRoutes(app: FastifyInstance, deps: ProgressRouteDe
         [id, today, b.amount, settings.amount],
       );
       const streak = await recomputeStreak(q, id, today);
-      return { today: { date: today, ...rows[0] }, streak };
+      const newBadges = await awardBadges(q, id, streakBadges(streak.current));
+      return { today: { date: today, ...rows[0] }, streak, new_badges: newBadges };
     });
   });
 
@@ -253,7 +256,9 @@ export async function progressRoutes(app: FastifyInstance, deps: ProgressRouteDe
           [id, item.verse_key, chapter, item.juz, b.status, schedule.box, schedule.next_review_on],
         );
       }
-      return { updated: b.items.length };
+      const newBadges =
+        b.status === 'memorized' ? await awardBadges(q, id, ['first_memorized']) : [];
+      return { updated: b.items.length, new_badges: newBadges };
     });
   });
 

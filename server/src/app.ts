@@ -8,6 +8,8 @@ import type { TokenVerifier } from './auth/verifier.js';
 import { pgErrorStatus } from './db/db.js';
 import { requireAuth } from './http.js';
 import { progressRoutes } from './progress/routes.js';
+import { loadCatalog, type LessonCatalog } from './lessons/catalog.js';
+import { lessonProgressRoutes, publicLessonRoutes } from './lessons/routes.js';
 
 export interface AppDeps {
   config: Config;
@@ -15,6 +17,8 @@ export interface AppDeps {
   content?: ContentRouteDeps | null;
   /** User data API. null = database/auth not configured. */
   userData?: (AccountRouteDeps & { verifyToken: TokenVerifier }) | null;
+  /** Qaida lesson catalog; defaults to server/content/qaida.json. */
+  catalog?: LessonCatalog;
 }
 
 export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
@@ -78,6 +82,9 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     { prefix: '/v1/content' },
   );
 
+  const catalog = deps.catalog ?? loadCatalog();
+  await app.register(async (scope) => publicLessonRoutes(scope, catalog), { prefix: '/v1' });
+
   const userData = deps.userData;
   if (userData) {
     await app.register(async (scope) => consentConfirmRoute(scope, userData), { prefix: '/v1' });
@@ -86,6 +93,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
         requireAuth(scope, userData.verifyToken);
         await accountRoutes(scope, userData);
         await progressRoutes(scope, userData);
+        await lessonProgressRoutes(scope, { db: userData.db, catalog });
       },
       { prefix: '/v1' },
     );
