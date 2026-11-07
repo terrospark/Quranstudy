@@ -153,11 +153,31 @@ describe.skipIf(!TEST_DATABASE_URL)('wird portion and per-ayah done (Postgres + 
     expect((await call(id, 'GET', `/wird?date=${D2}`)).json().portion.from).toBe('2:1');
   });
 
-  it('changing start_position resets the reading position', async () => {
-    const id = await withWird('ayahs', 5);
+  it('PUT without start_position keeps position and start_position', async () => {
+    const id = await newLearner();
+    await call(id, 'PUT', '/wird', { unit: 'ayahs', amount: 5, start_position: '1:1' });
     for (const k of ['1:1', '1:2', '1:3', '1:4', '1:5']) await done(id, k);
-    await call(id, 'PUT', '/wird', { unit: 'ayahs', amount: 5 });
-    expect((await call(id, 'GET', `/wird?date=${D2}`)).json().portion.from).toBe('1:6');
+    const res = await call(id, 'PUT', '/wird', {
+      unit: 'ayahs',
+      amount: 3,
+      reminder_time: '06:00',
+    });
+    expect(res.json().settings.start_position).toBe('1:1');
+    expect(res.json().settings.position).toBe('1:6');
+    const p = (await call(id, 'GET', `/wird?date=${D2}`)).json().portion;
+    expect(p.keys).toEqual(['1:6', '1:7', '2:1']);
+  });
+
+  it('PUT with a different start_position resets the reading position', async () => {
+    const id = await newLearner();
+    await call(id, 'PUT', '/wird', { unit: 'ayahs', amount: 5, start_position: '1:1' });
+    for (const k of ['1:1', '1:2', '1:3', '1:4', '1:5']) await done(id, k);
+    const same = await call(id, 'PUT', '/wird', {
+      unit: 'ayahs',
+      amount: 5,
+      start_position: '1:1',
+    });
+    expect(same.json().settings.position).toBe('1:6');
     await call(id, 'PUT', '/wird', { unit: 'ayahs', amount: 2, start_position: 'p:2' });
     const p = (await call(id, 'GET', `/wird?date=${D2}`)).json().portion;
     expect(p.keys).toEqual(['2:1', '2:2']);

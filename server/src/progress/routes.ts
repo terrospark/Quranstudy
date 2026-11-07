@@ -291,13 +291,15 @@ export async function progressRoutes(app: FastifyInstance, deps: ProgressRouteDe
       throw app.httpErrors.badRequest('unknown time zone');
     return db.asUser(user.id, async (q) => {
       await ownLearner(q, id);
-      // A new start position restarts the reading position; otherwise it is left alone.
+      // A provided start_position that differs from the stored one restarts the reading
+      // position; an omitted one leaves both start_position and position alone.
       await q.query(
         `insert into wird_settings (learner_id, unit, amount, reminder_time, timezone, start_position, updated_at)
          values ($1, $2, $3, $4, coalesce($5, 'Africa/Lagos'), $6, now())
          on conflict (learner_id) do update set unit = $2, amount = $3, reminder_time = $4,
-           timezone = coalesce($5, wird_settings.timezone), start_position = $6,
-           position = case when wird_settings.start_position is distinct from $6
+           timezone = coalesce($5, wird_settings.timezone),
+           start_position = case when $7 then $6 else wird_settings.start_position end,
+           position = case when $7 and wird_settings.start_position is distinct from $6
                            then null else wird_settings.position end,
            updated_at = now()`,
         [
@@ -307,6 +309,7 @@ export async function progressRoutes(app: FastifyInstance, deps: ProgressRouteDe
           b.reminder_time ?? null,
           b.timezone ?? null,
           b.start_position ?? null,
+          b.start_position !== undefined,
         ],
       );
       return { settings: await wirdSettings(q, id) };
