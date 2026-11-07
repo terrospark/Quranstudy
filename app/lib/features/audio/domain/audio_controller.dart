@@ -32,8 +32,7 @@ class AudioState {
     return items[p.index].verseKey;
   }
 
-  bool get isActive =>
-      status == AudioStatus.playing || status == AudioStatus.loading;
+  bool get isActive => status == AudioStatus.playing || status == AudioStatus.loading;
 
   AudioState copyWith({
     AudioStatus? status,
@@ -88,14 +87,9 @@ class AudioController extends Notifier<AudioState> {
     state = state.copyWith(status: AudioStatus.loading, chapter: chapter);
     try {
       final reciterId = ref.read(readerSettingsProvider).reciterId;
-      final items = await ref
-          .read(contentRepositoryProvider)
-          .chapterAudio(reciterId, chapter);
+      final items = await ref.read(contentRepositoryProvider).chapterAudio(reciterId, chapter);
       if (items.isEmpty) {
-        state = state.copyWith(
-          status: AudioStatus.error,
-          errorMessage: 'No audio available',
-        );
+        state = state.copyWith(status: AudioStatus.error, errorMessage: 'No audio available');
         return;
       }
       int indexOf(String? key, int fallback) {
@@ -185,9 +179,7 @@ class AudioController extends Notifier<AudioState> {
   }
 }
 
-final audioControllerProvider = NotifierProvider<AudioController, AudioState>(
-  AudioController.new,
-);
+final audioControllerProvider = NotifierProvider<AudioController, AudioState>(AudioController.new);
 
 /// Plays one word's pronunciation (word-by-word study).
 final wordAudioProvider = Provider<Future<void> Function(String url)>((ref) {

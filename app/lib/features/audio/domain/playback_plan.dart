@@ -61,6 +61,5 @@ class PlaybackPlan {
   }
 
   /// Jump to a specific ayah (clamped into the range) and restart its repetitions.
-  PlaybackPlan jumpTo(int i) =>
-      copyWith(index: i.clamp(rangeStart, rangeEnd), repetition: 0);
+  PlaybackPlan jumpTo(int i) => copyWith(index: i.clamp(rangeStart, rangeEnd), repetition: 0);
 }

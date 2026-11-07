@@ -39,12 +39,7 @@ void main() {
   });
 
   test('repeats one ayah N times then stops', () async {
-    await ctrl().playChapter(
-      1,
-      fromVerseKey: '1:3',
-      toVerseKey: '1:3',
-      repeatEach: 3,
-    );
+    await ctrl().playChapter(1, fromVerseKey: '1:3', toVerseKey: '1:3', repeatEach: 3);
     await engine.finishTrack();
     await engine.finishTrack();
     expect(engine.loaded, List.filled(3, 'https://audio.test/7/1/3.mp3'));
@@ -54,22 +49,12 @@ void main() {
   });
 
   test('loops a range', () async {
-    await ctrl().playChapter(
-      1,
-      fromVerseKey: '1:2',
-      toVerseKey: '1:3',
-      loopRange: true,
-    );
+    await ctrl().playChapter(1, fromVerseKey: '1:2', toVerseKey: '1:3', loopRange: true);
     for (var i = 0; i < 3; i++) {
       await engine.finishTrack();
     }
     expect(state().currentVerseKey, '1:3');
-    expect(engine.loaded.map((u) => u.split('/').last), [
-      '2.mp3',
-      '3.mp3',
-      '2.mp3',
-      '3.mp3',
-    ]);
+    expect(engine.loaded.map((u) => u.split('/').last), ['2.mp3', '3.mp3', '2.mp3', '3.mp3']);
   });
 
   test('slow playback is clamped and remembered', () async {

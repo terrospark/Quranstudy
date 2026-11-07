@@ -10,10 +10,7 @@ class AppConfig {
   });
 
   factory AppConfig.fromEnvironment() => const AppConfig(
-    apiBaseUrl: String.fromEnvironment(
-      'JARIYA_API_BASE_URL',
-      defaultValue: 'http://10.0.2.2:3000',
-    ),
+    apiBaseUrl: String.fromEnvironment('JARIYA_API_BASE_URL', defaultValue: 'http://10.0.2.2:3000'),
     supabaseUrl: String.fromEnvironment('SUPABASE_URL'),
     supabaseAnonKey: String.fromEnvironment('SUPABASE_ANON_KEY'),
     foundationWebsiteUrl: String.fromEnvironment(

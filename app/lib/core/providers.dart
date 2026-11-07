@@ -5,19 +5,14 @@ import 'package:jariya/core/network/api_client.dart';
 import 'package:jariya/core/network/response_cache.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-final appConfigProvider = Provider<AppConfig>(
-  (_) => AppConfig.fromEnvironment(),
-);
+final appConfigProvider = Provider<AppConfig>((_) => AppConfig.fromEnvironment());
 
 /// Overridden in main() with a file-backed cache.
-final responseCacheProvider = Provider<ResponseCache>(
-  (_) => MemoryResponseCache(),
-);
+final responseCacheProvider = Provider<ResponseCache>((_) => MemoryResponseCache());
 
 /// Overridden in main() after SharedPreferences has loaded.
 final sharedPreferencesProvider = Provider<SharedPreferences>(
-  (_) =>
-      throw UnimplementedError('sharedPreferencesProvider must be overridden'),
+  (_) => throw UnimplementedError('sharedPreferencesProvider must be overridden'),
 );
 
 /// Supplies the current access token. Overridden once auth is configured (M4).

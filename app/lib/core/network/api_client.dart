@@ -27,16 +27,11 @@ class ApiClient {
     String path, {
     Map<String, String> query = const {},
   }) async {
-    final key = Uri(
-      path: path,
-      queryParameters: query.isEmpty ? null : query,
-    ).toString();
+    final key = Uri(path: path, queryParameters: query.isEmpty ? null : query).toString();
     final hit = await cache.get(key);
     if (hit != null) return hit.body! as Map<String, dynamic>;
 
-    final res = await _send(
-      () => _dio.get<Map<String, dynamic>>(path, queryParameters: query),
-    );
+    final res = await _send(() => _dio.get<Map<String, dynamic>>(path, queryParameters: query));
     final body = res.data ?? const <String, dynamic>{};
     final header = res.headers.value('cache-control') ?? '';
     final m = _maxAge.firstMatch(header);
@@ -77,9 +72,7 @@ class ApiClient {
       throw ApiException(
         e.response?.statusCode,
         err is Map ? '${err['code']}' : 'network_error',
-        err is Map
-            ? '${err['message']}'
-            : 'Could not reach Jariya. Check your connection.',
+        err is Map ? '${err['message']}' : 'Could not reach Jariya. Check your connection.',
       );
     }
   }

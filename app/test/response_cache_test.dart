@@ -29,12 +29,8 @@ void main() {
     final dir = await Directory.systemTemp.createTemp('jariya_cache');
     addTearDown(() => dir.delete(recursive: true));
     final cache = FileResponseCache(dir, now: clock);
-    await cache.put('/v1/content/chapters', {
-      'chapters': <Object>[],
-    }, const Duration(days: 1));
-    await cache.put('/v1/content/juzs', {
-      'juzs': <Object>[],
-    }, const Duration(days: 9));
+    await cache.put('/v1/content/chapters', {'chapters': <Object>[]}, const Duration(days: 1));
+    await cache.put('/v1/content/juzs', {'juzs': <Object>[]}, const Duration(days: 9));
     expect(dir.listSync(), hasLength(2));
     now = now.add(const Duration(days: 7, seconds: 1));
     await cache.purgeExpired();

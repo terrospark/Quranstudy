@@ -6,10 +6,8 @@ import 'helpers/test_app.dart';
 
 void main() {
   testWidgets('shows the five main tabs and the surah list', (tester) async {
-    final overrides = await testOverrides();
-    await tester.pumpWidget(
-      ProviderScope(overrides: overrides, child: const JariyaApp()),
-    );
+    final overrides = await testOverrides(prefs: {'onboarding.status': 'skipped'});
+    await tester.pumpWidget(ProviderScope(overrides: overrides, child: const JariyaApp()));
     await tester.pumpAndSettle();
     for (final label in ['Read', 'Wird', 'Hifz', 'Learn', 'More']) {
       expect(find.text(label), findsWidgets);

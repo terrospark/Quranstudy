@@ -63,8 +63,7 @@ class MushafPage extends ConsumerWidget {
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
           child: Column(
             children: [
-              for (final line in lines)
-                _MushafLine(words: line, fontSize: 22 * scale),
+              for (final line in lines) _MushafLine(words: line, fontSize: 22 * scale),
               const SizedBox(height: 12),
               Text('$page', style: Theme.of(context).textTheme.labelLarge),
             ],
@@ -99,11 +98,7 @@ class _MushafLine extends StatelessWidget {
                   child: Text(
                     w.textUthmani,
                     textDirection: TextDirection.rtl,
-                    style: TextStyle(
-                      fontFamily: quranFontFamily,
-                      fontSize: fontSize,
-                      height: 2,
-                    ),
+                    style: TextStyle(fontFamily: quranFontFamily, fontSize: fontSize, height: 2),
                   ),
                 ),
               ),

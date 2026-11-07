@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:jariya/core/widgets/async_view.dart';
+import 'package:jariya/features/account/ui/profile_button.dart';
 import 'package:jariya/features/reader/data/reader_providers.dart';
 
 class SurahListScreen extends ConsumerWidget {
@@ -14,6 +15,7 @@ class SurahListScreen extends ConsumerWidget {
       child: Scaffold(
         appBar: AppBar(
           title: const Text('Read the Quran'),
+          actions: const [ProfileButton()],
           bottom: const TabBar(
             tabs: [
               Tab(text: 'Surah'),
@@ -70,21 +72,15 @@ class _JuzTab extends ConsumerWidget {
         separatorBuilder: (_, _) => const Divider(height: 1),
         itemBuilder: (context, i) {
           final j = juzs[i];
-          final first = j.verseMapping.entries.isEmpty
-              ? null
-              : j.verseMapping.entries.first;
+          final first = j.verseMapping.entries.isEmpty ? null : j.verseMapping.entries.first;
           final startVerse = first?.value.split('-').first ?? '1';
           return ListTile(
             leading: CircleAvatar(child: Text('${j.number}')),
             title: Text('Juz ${j.number}'),
-            subtitle: first == null
-                ? null
-                : Text('Starts at ${first.key}:$startVerse'),
+            subtitle: first == null ? null : Text('Starts at ${first.key}:$startVerse'),
             onTap: first == null
                 ? null
-                : () => context.push(
-                    '/read/surah/${first.key}?verse=$startVerse',
-                  ),
+                : () => context.push('/read/surah/${first.key}?verse=$startVerse'),
           );
         },
       ),

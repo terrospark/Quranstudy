@@ -28,10 +28,7 @@ void main() {
             'audio_url': 'https://verses.quran.com/wbw/001_001_001.mp3',
             'line_number': 2,
             'page_number': 1,
-            'translation': {
-              'text': 'In (the) name',
-              'language_name': 'english',
-            },
+            'translation': {'text': 'In (the) name', 'language_name': 'english'},
             'transliteration': {'text': "bis'mi", 'language_name': 'english'},
           },
         ],
@@ -60,9 +57,7 @@ void main() {
 
   test('translationForDisplay hides footnote markup only', () {
     expect(
-      translationForDisplay(
-        'Guidance for the righteous<sup foot_note="1">1</sup>.',
-      ),
+      translationForDisplay('Guidance for the righteous<sup foot_note="1">1</sup>.'),
       'Guidance for the righteous.',
     );
   });
@@ -71,19 +66,12 @@ void main() {
     final verses = [sampleVerse(1, 1), sampleVerse(1, 2)];
     final lines = mushafLines(verses);
     expect(lines, hasLength(1));
-    expect(lines.single.map((w) => w.location), [
-      '1:1:1',
-      '1:1:2',
-      '1:2:1',
-      '1:2:2',
-    ]);
+    expect(lines.single.map((w) => w.location), ['1:1:1', '1:1:2', '1:2:1', '1:2:2']);
   });
 
   testWidgets('tapping a word opens the word-by-word sheet', (tester) async {
     final overrides = await testOverrides();
-    await tester.pumpWidget(
-      wrap(Scaffold(body: VerseTile(verse: sampleVerse(1, 1))), overrides),
-    );
+    await tester.pumpWidget(wrap(Scaffold(body: VerseTile(verse: sampleVerse(1, 1))), overrides));
     expect(find.text('In the Name of Allah'), findsOneWidget);
     await tester.tap(find.text('بِسْمِ'));
     await tester.pumpAndSettle();
@@ -92,9 +80,7 @@ void main() {
     expect(find.text('Listen'), findsOneWidget);
   });
 
-  testWidgets('reader screen lists verses and switches to Mushaf view', (
-    tester,
-  ) async {
+  testWidgets('reader screen lists verses and switches to Mushaf view', (tester) async {
     final overrides = await testOverrides();
     await tester.pumpWidget(wrap(const ReaderScreen(chapterId: 1), overrides));
     await tester.pumpAndSettle();

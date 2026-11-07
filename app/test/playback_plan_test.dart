@@ -17,24 +17,11 @@ void main() {
   });
 
   test('repeats each ayah N times', () {
-    expect(drain(const PlaybackPlan(length: 2, repeatEach: 3)), [
-      0,
-      0,
-      0,
-      1,
-      1,
-      1,
-    ]);
+    expect(drain(const PlaybackPlan(length: 2, repeatEach: 3)), [0, 0, 0, 1, 1, 1]);
   });
 
   test('repeat forever (0) never advances', () {
-    expect(drain(const PlaybackPlan(length: 3, repeatEach: 0), max: 5), [
-      0,
-      0,
-      0,
-      0,
-      0,
-    ]);
+    expect(drain(const PlaybackPlan(length: 3, repeatEach: 0), max: 5), [0, 0, 0, 0, 0]);
   });
 
   test('plays only the chosen range', () {
@@ -55,13 +42,7 @@ void main() {
   });
 
   test('jumpTo clamps into the range and resets repetitions', () {
-    const p = PlaybackPlan(
-      length: 7,
-      rangeStart: 2,
-      rangeEnd: 4,
-      index: 3,
-      repetition: 1,
-    );
+    const p = PlaybackPlan(length: 7, rangeStart: 2, rangeEnd: 4, index: 3, repetition: 1);
     expect(p.jumpTo(10).index, 4);
     expect(p.jumpTo(0).index, 2);
     expect(p.jumpTo(3).repetition, 0);
@@ -69,14 +50,6 @@ void main() {
 
   test('validity check', () {
     expect(const PlaybackPlan(length: 3).isValid, isTrue);
-    expect(
-      const PlaybackPlan(
-        length: 3,
-        rangeStart: 2,
-        rangeEnd: 1,
-        index: 2,
-      ).isValid,
-      isFalse,
-    );
+    expect(const PlaybackPlan(length: 3, rangeStart: 2, rangeEnd: 1, index: 2).isValid, isFalse);
   });
 }

@@ -48,8 +48,7 @@ class MemoryResponseCache implements ResponseCache {
   }
 
   @override
-  Future<void> purgeExpired() async =>
-      _entries.removeWhere((_, e) => !e.expiresAt.isAfter(_now()));
+  Future<void> purgeExpired() async => _entries.removeWhere((_, e) => !e.expiresAt.isAfter(_now()));
 
   @override
   Future<void> clear() async => _entries.clear();
@@ -57,14 +56,12 @@ class MemoryResponseCache implements ResponseCache {
 
 /// File-backed cache in the OS cache directory (the OS may also clear it).
 class FileResponseCache implements ResponseCache {
-  FileResponseCache(this.directory, {DateTime Function()? now})
-    : _now = now ?? DateTime.now;
+  FileResponseCache(this.directory, {DateTime Function()? now}) : _now = now ?? DateTime.now;
 
   final Directory directory;
   final DateTime Function() _now;
 
-  File _file(String key) =>
-      File('${directory.path}/${sha256.convert(utf8.encode(key))}.json');
+  File _file(String key) => File('${directory.path}/${sha256.convert(utf8.encode(key))}.json');
 
   @override
   Future<CachedResponse?> get(String key) async {

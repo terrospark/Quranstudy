@@ -4,12 +4,7 @@ import 'package:jariya/core/network/api_client.dart';
 
 /// Standard loading / error / data rendering for AsyncValue.
 class AsyncView<T> extends StatelessWidget {
-  const AsyncView({
-    required this.value,
-    required this.builder,
-    this.onRetry,
-    super.key,
-  });
+  const AsyncView({required this.value, required this.builder, this.onRetry, super.key});
 
   final AsyncValue<T> value;
   final Widget Function(T data) builder;
@@ -34,10 +29,7 @@ class AsyncView<T> extends StatelessWidget {
               ),
               if (onRetry != null) ...[
                 const SizedBox(height: 12),
-                FilledButton(
-                  onPressed: onRetry,
-                  child: const Text('Try again'),
-                ),
+                FilledButton(onPressed: onRetry, child: const Text('Try again')),
               ],
             ],
           ),

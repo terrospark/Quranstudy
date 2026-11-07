@@ -18,10 +18,7 @@ class AudioBar extends ConsumerWidget {
         color: Theme.of(context).colorScheme.errorContainer,
         child: ListTile(
           title: Text(s.errorMessage ?? 'Audio could not be played'),
-          trailing: IconButton(
-            icon: const Icon(Icons.close),
-            onPressed: ctrl.stop,
-          ),
+          trailing: IconButton(icon: const Icon(Icons.close), onPressed: ctrl.stop),
         ),
       );
     }
@@ -48,20 +45,12 @@ class AudioBar extends ConsumerWidget {
                         dimension: 20,
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
-                    : Icon(
-                        s.status == AudioStatus.playing
-                            ? Icons.pause
-                            : Icons.play_arrow,
-                      ),
-                onPressed: s.status == AudioStatus.playing
-                    ? ctrl.pause
-                    : ctrl.resume,
+                    : Icon(s.status == AudioStatus.playing ? Icons.pause : Icons.play_arrow),
+                onPressed: s.status == AudioStatus.playing ? ctrl.pause : ctrl.resume,
               ),
               Expanded(
                 child: Text(
-                  s.currentVerseKey == null
-                      ? 'Recitation'
-                      : 'Ayah ${s.currentVerseKey}',
+                  s.currentVerseKey == null ? 'Recitation' : 'Ayah ${s.currentVerseKey}',
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
@@ -71,46 +60,29 @@ class AudioBar extends ConsumerWidget {
                 onSelected: (n) => ctrl.configure(repeatEach: n),
                 itemBuilder: (_) => [
                   for (final n in [1, 3, 5, 10, 0])
-                    PopupMenuItem(
-                      value: n,
-                      child: Text(n == 0 ? 'Repeat forever' : 'Play ×$n'),
-                    ),
+                    PopupMenuItem(value: n, child: Text(n == 0 ? 'Repeat forever' : 'Play ×$n')),
                 ],
                 child: Padding(
                   padding: const EdgeInsets.all(8),
-                  child: Row(
-                    children: [
-                      const Icon(Icons.repeat, size: 20),
-                      Text(repeatLabel),
-                    ],
-                  ),
+                  child: Row(children: [const Icon(Icons.repeat, size: 20), Text(repeatLabel)]),
                 ),
               ),
               IconButton(
                 tooltip: 'Loop range',
                 isSelected: plan?.loopRange ?? false,
                 icon: const Icon(Icons.all_inclusive),
-                onPressed: () =>
-                    ctrl.configure(loopRange: !(plan?.loopRange ?? false)),
+                onPressed: () => ctrl.configure(loopRange: !(plan?.loopRange ?? false)),
               ),
               PopupMenuButton<double>(
                 tooltip: 'Speed',
                 initialValue: s.speed,
                 onSelected: ctrl.setSpeed,
                 itemBuilder: (_) => [
-                  for (final v in speeds)
-                    PopupMenuItem(value: v, child: Text('${v}x')),
+                  for (final v in speeds) PopupMenuItem(value: v, child: Text('${v}x')),
                 ],
-                child: Padding(
-                  padding: const EdgeInsets.all(8),
-                  child: Text('${s.speed}x'),
-                ),
+                child: Padding(padding: const EdgeInsets.all(8), child: Text('${s.speed}x')),
               ),
-              IconButton(
-                tooltip: 'Stop',
-                icon: const Icon(Icons.stop),
-                onPressed: ctrl.stop,
-              ),
+              IconButton(tooltip: 'Stop', icon: const Icon(Icons.stop), onPressed: ctrl.stop),
             ],
           ),
         ),

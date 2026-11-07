@@ -3,16 +3,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jariya/features/reader/data/reader_providers.dart';
 import 'package:jariya/features/reader/domain/reader_settings.dart';
 
-Future<void> showReaderSettings(BuildContext context) =>
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      builder: (_) => const FractionallySizedBox(
-        heightFactor: 0.8,
-        child: ReaderSettingsSheet(),
-      ),
-    );
+Future<void> showReaderSettings(BuildContext context) => showModalBottomSheet<void>(
+  context: context,
+  isScrollControlled: true,
+  showDragHandle: true,
+  builder: (_) => const FractionallySizedBox(heightFactor: 0.8, child: ReaderSettingsSheet()),
+);
 
 class ReaderSettingsSheet extends ConsumerWidget {
   const ReaderSettingsSheet({super.key});
@@ -46,18 +42,13 @@ class ReaderSettingsSheet extends ConsumerWidget {
         translations.when(
           data: (list) => DropdownButton<int>(
             isExpanded: true,
-            value: list.any((t) => t.id == s.translationId)
-                ? s.translationId
-                : null,
+            value: list.any((t) => t.id == s.translationId) ? s.translationId : null,
             hint: const Text('Choose a translation'),
             items: [
               for (final t in list)
                 DropdownMenuItem(
                   value: t.id,
-                  child: Text(
-                    '${t.name} (${t.languageName})',
-                    overflow: TextOverflow.ellipsis,
-                  ),
+                  child: Text('${t.name} (${t.languageName})', overflow: TextOverflow.ellipsis),
                 ),
             ],
             onChanged: (id) => id == null ? null : n.setTranslation(id),

@@ -7,8 +7,7 @@ int _int(Object? v, [int fallback = 0]) =>
     v is int ? v : (v is num ? v.toInt() : int.tryParse('$v') ?? fallback);
 String _str(Object? v) => v is String ? v : '';
 String? _strOrNull(Object? v) => v is String ? v : null;
-List<Json> _list(Object? v) =>
-    v is List ? v.whereType<Map<String, dynamic>>().toList() : const [];
+List<Json> _list(Object? v) => v is List ? v.whereType<Map<String, dynamic>>().toList() : const [];
 
 class Chapter {
   const Chapter({
@@ -69,9 +68,8 @@ class Juz {
 
 class WordText {
   const WordText(this.text, this.languageName);
-  factory WordText.fromJson(Object? j) => j is Map
-      ? WordText(_str(j['text']), _str(j['language_name']))
-      : const WordText('', '');
+  factory WordText.fromJson(Object? j) =>
+      j is Map ? WordText(_str(j['text']), _str(j['language_name'])) : const WordText('', '');
   final String text;
   final String languageName;
 }
@@ -158,9 +156,7 @@ class Verse {
     pageNumber: _int(j['page_number']),
     juzNumber: _int(j['juz_number']),
     words: _list(j['words']).map(Word.fromJson).toList(),
-    translations: _list(j['translations'])
-        .map(VerseTranslation.fromJson)
-        .toList(),
+    translations: _list(j['translations']).map(VerseTranslation.fromJson).toList(),
   );
 
   final int id;
@@ -176,11 +172,7 @@ class Verse {
 }
 
 class Pagination {
-  const Pagination({
-    required this.currentPage,
-    required this.nextPage,
-    required this.totalPages,
-  });
+  const Pagination({required this.currentPage, required this.nextPage, required this.totalPages});
   factory Pagination.fromJson(Object? j) => j is Map
       ? Pagination(
           currentPage: _int(j['current_page'], 1),
@@ -224,11 +216,8 @@ class TranslationResource {
 
 class Reciter {
   const Reciter({required this.id, required this.name, required this.style});
-  factory Reciter.fromJson(Json j) => Reciter(
-    id: _int(j['id']),
-    name: _str(j['reciter_name']),
-    style: _strOrNull(j['style']),
-  );
+  factory Reciter.fromJson(Json j) =>
+      Reciter(id: _int(j['id']), name: _str(j['reciter_name']), style: _strOrNull(j['style']));
   final int id;
   final String name;
   final String? style;

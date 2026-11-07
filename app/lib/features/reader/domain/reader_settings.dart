@@ -53,15 +53,10 @@ class ReaderSettingsNotifier extends Notifier<ReaderSettings> {
   ReaderSettings build() {
     final p = ref.watch(sharedPreferencesProvider);
     return ReaderSettings(
-      translationId:
-          p.getInt('${_prefix}translationId') ??
-          ReaderSettings.defaultTranslationId,
-      reciterId:
-          p.getInt('${_prefix}reciterId') ?? ReaderSettings.defaultReciterId,
+      translationId: p.getInt('${_prefix}translationId') ?? ReaderSettings.defaultTranslationId,
+      reciterId: p.getInt('${_prefix}reciterId') ?? ReaderSettings.defaultReciterId,
       fontScale: p.getDouble('${_prefix}fontScale') ?? 1.0,
-      mode:
-          ReaderMode.values.asNameMap()[p.getString('${_prefix}mode')] ??
-          ReaderMode.verse,
+      mode: ReaderMode.values.asNameMap()[p.getString('${_prefix}mode')] ?? ReaderMode.verse,
       showTranslation: p.getBool('${_prefix}showTranslation') ?? true,
       playbackRate: p.getDouble('${_prefix}playbackRate') ?? 1.0,
     );
@@ -100,7 +95,6 @@ class ReaderSettingsNotifier extends Notifier<ReaderSettings> {
   }
 }
 
-final readerSettingsProvider =
-    NotifierProvider<ReaderSettingsNotifier, ReaderSettings>(
-      ReaderSettingsNotifier.new,
-    );
+final readerSettingsProvider = NotifierProvider<ReaderSettingsNotifier, ReaderSettings>(
+  ReaderSettingsNotifier.new,
+);

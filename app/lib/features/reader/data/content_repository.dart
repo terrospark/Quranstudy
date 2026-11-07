@@ -14,11 +14,7 @@ abstract class ContentRepository {
     int? translationId,
     String language = 'en',
   });
-  Future<List<Verse>> pageVerses(
-    int page, {
-    int? translationId,
-    String language = 'en',
-  });
+  Future<List<Verse>> pageVerses(int page, {int? translationId, String language = 'en'});
   Future<Verse> verse(String key, {int? translationId, String language = 'en'});
   Future<List<TranslationResource>> translations({String language = 'en'});
   Future<List<Reciter>> reciters({String language = 'en'});
@@ -39,10 +35,7 @@ class ApiContentRepository implements ContentRepository {
 
   @override
   Future<List<Chapter>> chapters({String language = 'en'}) async {
-    final body = await _api.getContent(
-      '/v1/content/chapters',
-      query: {'language': language},
-    );
+    final body = await _api.getContent('/v1/content/chapters', query: {'language': language});
     return _list(body, 'chapters').map(Chapter.fromJson).toList();
   }
 
@@ -51,10 +44,7 @@ class ApiContentRepository implements ContentRepository {
     final body = await _api.getContent('/v1/content/juzs');
     // The API may list a juz more than once; keep the first of each number.
     final seen = <int>{};
-    return _list(
-      body,
-      'juzs',
-    ).map(Juz.fromJson).where((j) => seen.add(j.number)).toList();
+    return _list(body, 'juzs').map(Juz.fromJson).where((j) => seen.add(j.number)).toList();
   }
 
   @override
@@ -66,21 +56,13 @@ class ApiContentRepository implements ContentRepository {
   }) async {
     final body = await _api.getContent(
       '/v1/content/chapters/$chapter/verses',
-      query: {
-        ..._q(language, translationId),
-        'page': '$page',
-        'per_page': '50',
-      },
+      query: {..._q(language, translationId), 'page': '$page', 'per_page': '50'},
     );
     return VersePage.fromJson(body);
   }
 
   @override
-  Future<List<Verse>> pageVerses(
-    int page, {
-    int? translationId,
-    String language = 'en',
-  }) async {
+  Future<List<Verse>> pageVerses(int page, {int? translationId, String language = 'en'}) async {
     final body = await _api.getContent(
       '/v1/content/pages/$page/verses',
       query: _q(language, translationId),
@@ -89,11 +71,7 @@ class ApiContentRepository implements ContentRepository {
   }
 
   @override
-  Future<Verse> verse(
-    String key, {
-    int? translationId,
-    String language = 'en',
-  }) async {
+  Future<Verse> verse(String key, {int? translationId, String language = 'en'}) async {
     final body = await _api.getContent(
       '/v1/content/verses/$key',
       query: _q(language, translationId),
@@ -102,25 +80,14 @@ class ApiContentRepository implements ContentRepository {
   }
 
   @override
-  Future<List<TranslationResource>> translations({
-    String language = 'en',
-  }) async {
-    final body = await _api.getContent(
-      '/v1/content/translations',
-      query: {'language': language},
-    );
-    return _list(
-      body,
-      'translations',
-    ).map(TranslationResource.fromJson).toList();
+  Future<List<TranslationResource>> translations({String language = 'en'}) async {
+    final body = await _api.getContent('/v1/content/translations', query: {'language': language});
+    return _list(body, 'translations').map(TranslationResource.fromJson).toList();
   }
 
   @override
   Future<List<Reciter>> reciters({String language = 'en'}) async {
-    final body = await _api.getContent(
-      '/v1/content/reciters',
-      query: {'language': language},
-    );
+    final body = await _api.getContent('/v1/content/reciters', query: {'language': language});
     return _list(body, 'recitations').map(Reciter.fromJson).toList();
   }
 

@@ -22,10 +22,8 @@ class HomeShell extends StatelessWidget {
       bottomNavigationBar: NavigationBar(
         selectedIndex: navigationShell.currentIndex,
         destinations: destinations,
-        onDestinationSelected: (i) => navigationShell.goBranch(
-          i,
-          initialLocation: i == navigationShell.currentIndex,
-        ),
+        onDestinationSelected: (i) =>
+            navigationShell.goBranch(i, initialLocation: i == navigationShell.currentIndex),
       ),
     );
   }

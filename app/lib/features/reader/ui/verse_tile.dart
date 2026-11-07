@@ -9,11 +9,7 @@ import 'package:jariya/features/reader/ui/word_sheet.dart';
 
 /// One ayah: tappable Arabic words (right-to-left), translation and actions.
 class VerseTile extends ConsumerWidget {
-  const VerseTile({
-    required this.verse,
-    this.trailingActions = const [],
-    super.key,
-  });
+  const VerseTile({required this.verse, this.trailingActions = const [], super.key});
 
   final Verse verse;
 
@@ -23,27 +19,20 @@ class VerseTile extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final settings = ref.watch(readerSettingsProvider);
-    final playingKey = ref.watch(
-      audioControllerProvider.select((s) => s.currentVerseKey),
-    );
+    final playingKey = ref.watch(audioControllerProvider.select((s) => s.currentVerseKey));
     final theme = Theme.of(context);
     final highlighted = playingKey == verse.verseKey;
     final fontSize = 28 * settings.fontScale;
 
     return Container(
-      color: highlighted
-          ? theme.colorScheme.primaryContainer.withValues(alpha: 0.35)
-          : null,
+      color: highlighted ? theme.colorScheme.primaryContainer.withValues(alpha: 0.35) : null,
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
             children: [
-              Chip(
-                label: Text(verse.verseKey),
-                visualDensity: VisualDensity.compact,
-              ),
+              Chip(label: Text(verse.verseKey), visualDensity: VisualDensity.compact),
               const Spacer(),
               ...trailingActions,
               IconButton(
@@ -72,20 +61,14 @@ class VerseTile extends ConsumerWidget {
             child: Wrap(
               spacing: 6,
               runSpacing: 4,
-              children: [
-                for (final w in verse.words)
-                  _WordButton(word: w, fontSize: fontSize),
-              ],
+              children: [for (final w in verse.words) _WordButton(word: w, fontSize: fontSize)],
             ),
           ),
           if (settings.showTranslation)
             for (final t in verse.translations)
               Padding(
                 padding: const EdgeInsets.only(top: 8),
-                child: Text(
-                  translationForDisplay(t.text),
-                  style: theme.textTheme.bodyLarge,
-                ),
+                child: Text(translationForDisplay(t.text), style: theme.textTheme.bodyLarge),
               ),
         ],
       ),
@@ -104,11 +87,7 @@ class _WordButton extends StatelessWidget {
     final text = Text(
       word.textUthmani,
       textDirection: TextDirection.rtl,
-      style: TextStyle(
-        fontFamily: quranFontFamily,
-        fontSize: fontSize,
-        height: 1.9,
-      ),
+      style: TextStyle(fontFamily: quranFontFamily, fontSize: fontSize, height: 1.9),
     );
     if (!word.isWord) return text;
     return InkWell(

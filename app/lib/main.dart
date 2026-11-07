@@ -2,27 +2,39 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart';
 import 'package:jariya/app.dart';
+import 'package:jariya/core/config/app_config.dart';
 import 'package:jariya/core/network/response_cache.dart';
 import 'package:jariya/core/providers.dart';
+import 'package:jariya/features/account/data/auth_service.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  final config = AppConfig.fromEnvironment();
   final prefs = await SharedPreferences.getInstance();
   final cacheDir = await getApplicationCacheDirectory();
   final cache = FileResponseCache(Directory('${cacheDir.path}/content'));
   // Content older than 7 days is deleted at every start (QF Developer Terms).
   await cache.purgeExpired();
 
-  runApp(
-    ProviderScope(
-      overrides: [
-        sharedPreferencesProvider.overrideWithValue(prefs),
-        responseCacheProvider.overrideWithValue(cache),
-      ],
-      child: const JariyaApp(),
-    ),
-  );
+  final overrides = <Override>[
+    sharedPreferencesProvider.overrideWithValue(prefs),
+    responseCacheProvider.overrideWithValue(cache),
+  ];
+
+  if (config.hasSupabase) {
+    // Supabase is used for sign-in only; all data goes through the Jariya API.
+    await Supabase.initialize(url: config.supabaseUrl, publishableKey: config.supabaseAnonKey);
+    final auth = SupabaseAuthService(Supabase.instance.client);
+    overrides.addAll([
+      authServiceProvider.overrideWithValue(auth),
+      accessTokenProvider.overrideWithValue(auth.accessToken),
+    ]);
+  }
+
+  runApp(ProviderScope(overrides: overrides, child: const JariyaApp()));
 }

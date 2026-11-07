@@ -25,9 +25,7 @@ class ReaderScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final chapter = ref.watch(chapterProvider(chapterId));
     final mode = ref.watch(readerSettingsProvider.select((s) => s.mode));
-    final title =
-        chapter.whenOrNull(data: (c) => '${c.id}. ${c.nameSimple}') ??
-        'Surah $chapterId';
+    final title = chapter.whenOrNull(data: (c) => '${c.id}. ${c.nameSimple}') ?? 'Surah $chapterId';
 
     return Scaffold(
       appBar: AppBar(
@@ -48,8 +46,7 @@ class ReaderScreen extends ConsumerWidget {
               ),
             ],
             selected: {mode},
-            onSelectionChanged: (s) =>
-                ref.read(readerSettingsProvider.notifier).setMode(s.first),
+            onSelectionChanged: (s) => ref.read(readerSettingsProvider.notifier).setMode(s.first),
           ),
           IconButton(
             tooltip: 'Reading settings',
@@ -76,15 +73,12 @@ class _PlaySurahButton extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final active = ref.watch(
-      audioControllerProvider.select((s) => s.plan != null),
-    );
+    final active = ref.watch(audioControllerProvider.select((s) => s.plan != null));
     if (active) return const SizedBox.shrink();
     return FloatingActionButton.extended(
       icon: const Icon(Icons.headphones),
       label: const Text('Listen'),
-      onPressed: () =>
-          ref.read(audioControllerProvider.notifier).playChapter(chapterId),
+      onPressed: () => ref.read(audioControllerProvider.notifier).playChapter(chapterId),
     );
   }
 }
@@ -105,8 +99,10 @@ class _VerseList extends ConsumerWidget {
         final offset = showBismillah ? 1 : 0;
         final initialIndex = initialVerse == null
             ? 0
-            : (verses.indexWhere((v) => v.verseNumber == initialVerse) + offset)
-                  .clamp(0, verses.length);
+            : (verses.indexWhere((v) => v.verseNumber == initialVerse) + offset).clamp(
+                0,
+                verses.length,
+              );
         return ScrollablePositionedList.separated(
           initialScrollIndex: initialIndex,
           padding: const EdgeInsets.only(bottom: 96),
