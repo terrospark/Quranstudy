@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "placeholder": true,
+  "note": "PLACEHOLDER: the foundation replaces these references.",
+  "entries": [
+    { "from": "73:4" },
+    { "from": "94:5", "to": "94:6" },
+    { "from": "2:286" },
+    { "from": "13:28" },
+    { "from": "20:114" }
+  ]
+}

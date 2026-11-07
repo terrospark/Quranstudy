@@ -10,6 +10,8 @@ import { requireAuth } from './http.js';
 import { progressRoutes } from './progress/routes.js';
 import { createQuranMeta, type QuranMeta } from './progress/quranMeta.js';
 import { loadCatalog, type LessonCatalog } from './lessons/catalog.js';
+import { loadReflections, type Reflections } from './reflections/reflections.js';
+import { publicReflectionRoutes } from './reflections/routes.js';
 import { lessonProgressRoutes, publicLessonRoutes } from './lessons/routes.js';
 
 export interface AppDeps {
@@ -22,6 +24,8 @@ export interface AppDeps {
   meta?: QuranMeta | null;
   /** Qaida lesson catalog; defaults to server/content/qaida.json. */
   catalog?: LessonCatalog;
+  /** Curated reflection-of-the-day list; defaults to server/content/reflections.json. */
+  reflections?: Reflections;
 }
 
 export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
@@ -87,6 +91,11 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
 
   const catalog = deps.catalog ?? loadCatalog();
   await app.register(async (scope) => publicLessonRoutes(scope, catalog), { prefix: '/v1' });
+
+  const reflections = deps.reflections ?? loadReflections();
+  await app.register(async (scope) => publicReflectionRoutes(scope, reflections), {
+    prefix: '/v1',
+  });
 
   const userData = deps.userData;
   if (userData) {
