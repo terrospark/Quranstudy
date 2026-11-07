@@ -20,6 +20,16 @@ Future<void> main() async {
     final text = await rootBundle.loadString('assets/fonts/AmiriQuran-OFL.txt');
     yield LicenseEntryWithLineBreaks(['Amiri Quran font'], text);
   });
+  for (final (name, file) in const [
+    ('Sora font', 'OFL-Sora.txt'),
+    ('Inter font', 'OFL-Inter.txt'),
+    ('Noto Kufi Arabic font', 'OFL-NotoKufiArabic.txt'),
+  ]) {
+    LicenseRegistry.addLicense(() async* {
+      final text = await rootBundle.loadString('assets/fonts/$file');
+      yield LicenseEntryWithLineBreaks([name], text);
+    });
+  }
   final config = AppConfig.fromEnvironment();
   final prefs = await SharedPreferences.getInstance();
   final cacheDir = await getApplicationCacheDirectory();
