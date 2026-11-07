@@ -26,9 +26,11 @@ const envSchema = z.object({
     .default(24 * 60 * 60),
   CONTENT_CACHE_MAX_ENTRIES: z.coerce.number().int().positive().default(5000),
 
-  // Supabase
+  // Supabase (Auth) + Postgres
+  /** Direct Postgres connection string (Supabase: Project Settings → Database). */
+  DATABASE_URL: z.preprocess(emptyToUndefined, z.string().optional()),
   SUPABASE_URL: z.preprocess(emptyToUndefined, z.url().optional()),
-  SUPABASE_ANON_KEY: z.preprocess(emptyToUndefined, z.string().optional()),
+  /** Used only for the Auth admin API (deleting a user's login on account deletion). */
   SUPABASE_SERVICE_ROLE_KEY: z.preprocess(emptyToUndefined, z.string().optional()),
   /** Legacy HS256 JWT secret. If unset, tokens are verified against the project's JWKS. */
   SUPABASE_JWT_SECRET: z.preprocess(emptyToUndefined, z.string().optional()),

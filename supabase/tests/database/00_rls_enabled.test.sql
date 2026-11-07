@@ -1,15 +1,11 @@
 -- Every table in the public schema must have row-level security enabled.
-begin;
-select plan(1);
-
-select is(
-  (select count(*)::int
-     from pg_tables
-    where schemaname = 'public'
-      and rowsecurity = false),
-  0,
-  'all public tables have RLS enabled'
-);
-
-select * from finish();
-rollback;
+-- Plain SQL (no pgTAP): any failed check raises an exception.
+do $$
+declare missing text;
+begin
+  select string_agg(tablename, ', ') into missing
+    from pg_tables where schemaname = 'public' and rowsecurity = false;
+  if missing is not null then
+    raise exception 'RLS is not enabled on: %', missing;
+  end if;
+end $$;

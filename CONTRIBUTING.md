@@ -5,7 +5,7 @@
 3. Before pushing:
    - server: `npm run lint && npm run typecheck && npm test`
    - app: `dart format lib test && flutter analyze && flutter test`
-   - database: `supabase test db`
+   - database: `./supabase/run-tests.sh <db-url>` (see README)
 4. Quran content: do not add any code path that edits, normalises, auto-corrects or
    machine-translates Quran text or its translations. Display exactly what the
    Quran Foundation API returns.

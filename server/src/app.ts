@@ -3,11 +3,17 @@ import sensible from '@fastify/sensible';
 import rateLimit from '@fastify/rate-limit';
 import type { Config } from './config.js';
 import { contentRoutes, type ContentRouteDeps } from './content/routes.js';
+import { accountRoutes, consentConfirmRoute, type AccountRouteDeps } from './account/routes.js';
+import type { TokenVerifier } from './auth/verifier.js';
+import { pgErrorStatus } from './db/db.js';
+import { requireAuth } from './http.js';
 
 export interface AppDeps {
   config: Config;
   /** Quran Foundation content proxy. null = credentials not configured. */
   content?: ContentRouteDeps | null;
+  /** User data API. null = database/auth not configured. */
+  userData?: (AccountRouteDeps & { verifyToken: TokenVerifier }) | null;
 }
 
 export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
@@ -26,18 +32,32 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   await app.register(sensible);
   await app.register(rateLimit, { max: config.RATE_LIMIT_PER_MINUTE, timeWindow: '1 minute' });
 
-  app.setErrorHandler(
-    (err: { statusCode?: number; code?: string; message: string }, req, reply) => {
-      const status = err.statusCode && err.statusCode >= 400 ? err.statusCode : 500;
-      if (status >= 500) req.log.error({ err }, 'request failed');
-      void reply.status(status).send({
-        error: {
-          code: err.code ?? (status >= 500 ? 'internal_error' : 'bad_request'),
-          message: status >= 500 ? 'Something went wrong' : err.message,
-        },
+  const codeForStatus: Record<number, string> = {
+    400: 'bad_request',
+    401: 'unauthorized',
+    403: 'forbidden',
+    404: 'not_found',
+    409: 'conflict',
+    413: 'payload_too_large',
+    415: 'unsupported_media_type',
+    429: 'too_many_requests',
+  };
+  app.setErrorHandler((err: { statusCode?: number; message: string }, req, reply) => {
+    const pgErr = pgErrorStatus(err);
+    if (pgErr) {
+      return reply.status(pgErr.status).send({
+        error: { code: pgErr.code, message: pgErr.status === 403 ? 'Not allowed' : 'Invalid data' },
       });
-    },
-  );
+    }
+    const status = err.statusCode && err.statusCode >= 400 ? err.statusCode : 500;
+    if (status >= 500) req.log.error({ err }, 'request failed');
+    return reply.status(status).send({
+      error: {
+        code: codeForStatus[status] ?? (status >= 500 ? 'internal_error' : 'bad_request'),
+        message: status >= 500 ? 'Something went wrong' : err.message,
+      },
+    });
+  });
 
   app.get('/health', async () => ({ status: 'ok' }));
 
@@ -56,6 +76,26 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     },
     { prefix: '/v1/content' },
   );
+
+  const userData = deps.userData;
+  if (userData) {
+    await app.register(async (scope) => consentConfirmRoute(scope, userData), { prefix: '/v1' });
+    await app.register(
+      async (scope) => {
+        requireAuth(scope, userData.verifyToken);
+        await accountRoutes(scope, userData);
+      },
+      { prefix: '/v1' },
+    );
+  } else {
+    for (const path of ['/v1/me', '/v1/me/*', '/v1/learners', '/v1/learners/*', '/v1/consent/*']) {
+      app.all(path, async (_req, reply) =>
+        reply.status(503).send({
+          error: { code: 'accounts_not_configured', message: 'Accounts are not configured' },
+        }),
+      );
+    }
+  }
 
   return app;
 }

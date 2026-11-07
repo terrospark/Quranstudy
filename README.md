@@ -27,7 +27,7 @@ See [`docs/PLAN.md`](docs/PLAN.md) for the architecture, data model, API and mil
 # 1. Database (local Supabase)
 supabase start            # prints the local anon + service_role keys
 supabase db reset         # applies supabase/migrations
-supabase test db          # runs RLS tests
+./supabase/run-tests.sh postgresql://postgres:postgres@127.0.0.1:54322/postgres  # RLS tests
 
 # 2. Server
 cd server

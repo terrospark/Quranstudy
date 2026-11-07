@@ -1,0 +1,115 @@
+-- RLS behaviour tests. Runs inside a transaction that is rolled back.
+-- Users: A (parent, consent confirmed), B (other adult), C (parent, no consent).
+begin;
+
+insert into auth.users (id, email) values
+  ('00000000-0000-0000-0000-00000000000a', 'a@example.org'),
+  ('00000000-0000-0000-0000-00000000000b', 'b@example.org'),
+  ('00000000-0000-0000-0000-00000000000c', 'c@example.org');
+
+-- Test helper: act as a given user (role authenticated + JWT sub), or as nobody (anon).
+create function pg_temp.act_as(uid text) returns void language plpgsql as $$
+begin
+  if uid is null then
+    perform set_config('request.jwt.claims', '', true);
+    execute 'set local role anon';
+  else
+    perform set_config('request.jwt.claims', json_build_object('sub', uid, 'role', 'authenticated')::text, true);
+    execute 'set local role authenticated';
+  end if;
+end $$;
+
+create function pg_temp.expect_error(sql text, label text) returns void language plpgsql as $$
+begin
+  execute sql;
+  raise exception 'FAIL: expected an error for: %', label;
+exception
+  when insufficient_privilege or check_violation or with_check_option_violation then
+    null; -- expected
+  when others then
+    if sqlerrm like 'FAIL:%' then raise; end if;
+    if sqlstate = '42501' or sqlerrm like '%row-level security%' then null; else raise; end if;
+end $$;
+
+create function pg_temp.check(ok boolean, label text) returns void language plpgsql as $$
+begin
+  if not coalesce(ok, false) then raise exception 'FAIL: %', label; end if;
+end $$;
+
+-- Each user creates their own account row.
+select pg_temp.act_as('00000000-0000-0000-0000-00000000000a');
+insert into public.accounts (id, role) values ('00000000-0000-0000-0000-00000000000a', 'parent');
+select pg_temp.expect_error(
+  $q$insert into public.accounts (id, role) values ('00000000-0000-0000-0000-00000000000b', 'learner')$q$,
+  'A cannot create an account row for B');
+select pg_temp.act_as('00000000-0000-0000-0000-00000000000b');
+insert into public.accounts (id, role) values ('00000000-0000-0000-0000-00000000000b', 'learner');
+select pg_temp.act_as('00000000-0000-0000-0000-00000000000c');
+insert into public.accounts (id, role) values ('00000000-0000-0000-0000-00000000000c', 'parent');
+
+-- Users cannot write consent records themselves.
+select pg_temp.expect_error(
+  $q$insert into public.parental_consents (account_id, policy_version, token_hash, expires_at)
+     values ('00000000-0000-0000-0000-00000000000c', 'v1', 'x', now() + interval '1 day')$q$,
+  'users cannot insert consent rows');
+
+-- Server (service role) records A's confirmed consent.
+reset role;
+insert into public.parental_consents (account_id, policy_version, token_hash, expires_at, confirmed_at)
+values ('00000000-0000-0000-0000-00000000000a', 'v1', 'hash-a', now() + interval '2 days', now());
+
+-- A (consent confirmed) can add children; C (no consent) cannot.
+select pg_temp.act_as('00000000-0000-0000-0000-00000000000a');
+insert into public.learners (id, account_id, kind, nickname, age_band, level, goal, child_mode)
+values ('10000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-00000000000a', 'child', 'Little star', 'under_13', 'cannot_read', 'learn_to_read', true);
+insert into public.ayah_progress (learner_id, verse_key, chapter, juz, status)
+values ('10000000-0000-0000-0000-000000000001', '1:1', 1, 1, 'learning');
+
+select pg_temp.act_as('00000000-0000-0000-0000-00000000000c');
+select pg_temp.expect_error(
+  $q$insert into public.learners (account_id, kind, nickname, age_band, level, goal)
+     values ('00000000-0000-0000-0000-00000000000c', 'child', 'Kid', 'under_13', 'cannot_read', 'learn_to_read')$q$,
+  'C cannot add a child without consent');
+insert into public.learners (account_id, kind, nickname, age_band, level, goal)
+values ('00000000-0000-0000-0000-00000000000c', 'self', 'Me', '18_plus', 'reads_slowly', 'daily_reading');
+
+-- B sees nothing of A, and cannot write into A's learner.
+select pg_temp.act_as('00000000-0000-0000-0000-00000000000b');
+select pg_temp.check((select count(*) from public.accounts) = 1, 'B sees only own account');
+select pg_temp.check((select count(*) from public.learners) = 0, 'B sees no learners of others');
+select pg_temp.check((select count(*) from public.ayah_progress) = 0, 'B sees no progress of others');
+select pg_temp.check((select count(*) from public.parental_consents) = 0, 'B sees no consents of others');
+select pg_temp.expect_error(
+  $q$insert into public.ayah_progress (learner_id, verse_key, chapter, juz, status)
+     values ('10000000-0000-0000-0000-000000000001', '1:2', 1, 1, 'new')$q$,
+  'B cannot write progress for A''s child');
+update public.learners set nickname = 'hacked' where id = '10000000-0000-0000-0000-000000000001';
+delete from public.ayah_progress where learner_id = '10000000-0000-0000-0000-000000000001';
+
+-- Anonymous users see nothing.
+select pg_temp.act_as(null);
+select pg_temp.expect_error($q$select count(*) from public.learners$q$, 'anon cannot read learners');
+
+-- A still has their data untouched, and sees their own consent.
+select pg_temp.act_as('00000000-0000-0000-0000-00000000000a');
+select pg_temp.check((select nickname from public.learners where id = '10000000-0000-0000-0000-000000000001') = 'Little star', 'A''s child unchanged');
+select pg_temp.check((select count(*) from public.ayah_progress) = 1, 'A''s progress intact');
+select pg_temp.check((select count(*) from public.parental_consents) = 1, 'A sees own consent');
+
+-- Constraints: a self profile must be 18+, a child cannot be 18+.
+select pg_temp.expect_error(
+  $q$insert into public.learners (account_id, kind, nickname, age_band, level, goal)
+     values ('00000000-0000-0000-0000-00000000000a', 'child', 'Grown', '18_plus', 'cannot_read', 'learn_to_read')$q$,
+  'child profile cannot be 18+');
+
+-- Revoking consent deletes child profiles and their progress.
+reset role;
+update public.parental_consents set revoked_at = now() where account_id = '00000000-0000-0000-0000-00000000000a';
+select pg_temp.check((select count(*) from public.learners where account_id = '00000000-0000-0000-0000-00000000000a' and kind = 'child') = 0, 'children deleted on revoke');
+select pg_temp.check((select count(*) from public.ayah_progress where learner_id = '10000000-0000-0000-0000-000000000001') = 0, 'child progress deleted on revoke');
+
+-- Deleting the auth user deletes everything.
+delete from auth.users where id = '00000000-0000-0000-0000-00000000000c';
+select pg_temp.check((select count(*) from public.learners where account_id = '00000000-0000-0000-0000-00000000000c') = 0, 'account deletion cascades');
+
+rollback;
