@@ -218,6 +218,17 @@ export async function progressRoutes(app: FastifyInstance, deps: ProgressRouteDe
     return normalizePosition(raw, counts);
   }
 
+  /** The first key of the portion a stored position would produce (page start for pages). */
+  async function portionStartFor(
+    raw: string | null,
+    s: WirdSettings,
+    m: QuranMeta,
+  ): Promise<string> {
+    const start = await resolveStart(raw, m);
+    if (s.unit !== 'pages') return start;
+    return (await m.pageKeys(await m.pageOf(start)))[0] ?? start;
+  }
+
   app.post('/learners/:id/wird/done', async (req) => {
     const user = currentUser(req);
     const { id } = parseInput(app, learnerParams, req.params);
@@ -273,12 +284,14 @@ export async function progressRoutes(app: FastifyInstance, deps: ProgressRouteDe
       );
       const streak = await recomputeStreak(q, id, today);
       const newBadges = allDone ? await awardBadges(q, id, streakBadges(streak.current)) : [];
-      // Advance only while the stored position is still at this portion's start, so a
+      // Advance only while the stored position still yields this portion's start, so a
       // finished portion advances once even if the day was already completed via /wird/log,
-      // and a re-tap on an older day never moves the position back.
+      // and a re-tap on an older day never moves the position back. For page wirds the
+      // position may sit mid-page, so compare the start of its page.
       const notAdvanced =
         allDone &&
-        (await resolveStart(settings.position ?? settings.start_position, meta!)) === dp.from;
+        (await portionStartFor(settings.position ?? settings.start_position, settings, meta!)) ===
+          dp.from;
       if (notAdvanced) {
         const counts = await meta!.verseCounts();
         await q.query(

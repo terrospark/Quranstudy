@@ -185,6 +185,22 @@ describe.skipIf(!TEST_DATABASE_URL)('wird portion and per-ayah done (Postgres + 
     expect((await call(id, 'GET', `/wird?date=${D2}`)).json().portion.from).toBe('2:1');
   });
 
+  it('pages unit advances when the saved position is mid-page', async () => {
+    // An ayah wird leaves the position at 1:4, part-way through page 1.
+    const id = await withWird('ayahs', 3);
+    for (const k of ['1:1', '1:2', '1:3']) await done(id, k);
+    expect((await call(id, 'GET', `/wird?date=${D1}`)).json().settings.position).toBe('1:4');
+    // Switching to pages keeps the position; today's portion is the whole of page 1.
+    await call(id, 'PUT', '/wird', { unit: 'pages', amount: 1 });
+    const day2 = (await call(id, 'GET', `/wird?date=${D2}`)).json().portion;
+    expect(day2.from).toBe('1:1');
+    let last;
+    for (const k of PAGES[1]!) last = await done(id, k, D2);
+    expect(last!.json().today.completed).toBe(true);
+    expect(last!.json().settings.position).toBe('2:1');
+    expect((await call(id, 'GET', `/wird?date=${D3}`)).json().portion.from).toBe('2:1');
+  });
+
   it('PUT without start_position keeps position and start_position', async () => {
     const id = await newLearner();
     await call(id, 'PUT', '/wird', { unit: 'ayahs', amount: 5, start_position: '1:1' });
