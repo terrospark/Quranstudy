@@ -110,7 +110,7 @@ class _PreviewOverlay extends StatelessWidget {
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTap: () => Navigator.of(context).pop(),
-            child: glass
+            child: glass && liveBlurSupported
                 ? BackdropFilter(filter: ui.ImageFilter.blur(sigmaX: 14, sigmaY: 14), child: dim)
                 : dim,
           ),

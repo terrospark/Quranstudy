@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/misc.dart';
@@ -120,6 +121,20 @@ void main() {
     testWidgets('no inner highlight on the solid fallback', (tester) async {
       await _pumpSurface(tester, reduceGlass: true);
       expect(find.byKey(const ValueKey('glass-highlight')), findsNothing);
+    });
+
+    testWidgets('without live blur (web): no BackdropFilter, a near-opaque frosted fill', (tester) async {
+      liveBlurSupported = false;
+      addTearDown(() => liveBlurSupported = !kIsWeb);
+      await _pumpSurface(tester);
+      expect(find.byType(BackdropFilter), findsNothing);
+      final d = _decoration(tester);
+      expect(d.gradient, isNotNull);
+      final top = (d.gradient! as LinearGradient).colors.first;
+      // Opaque enough that text scrolling underneath doesn't show through.
+      expect(top.a, greaterThanOrEqualTo(0.9));
+      expect(Color.alphaBlend(top, noor.bg).computeLuminance(), lessThan(0.1));
+      expect(find.byKey(const ValueKey('glass-highlight')), findsOneWidget);
     });
 
     testWidgets('sheen animates only when motion is on', (tester) async {

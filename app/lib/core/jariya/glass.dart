@@ -1,5 +1,6 @@
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jariya/core/jariya/jariya_theme.dart';
@@ -39,6 +40,12 @@ class JariyaEffectsGate extends ConsumerWidget {
     );
   }
 }
+
+/// Whether glass may use a live backdrop blur. Off on the web, where re-blurring
+/// the page behind every bar, card and sheet on each frame makes mobile Safari
+/// stutter; glass there keeps its look with a near-opaque frosted fill instead.
+/// Tests may override it.
+bool liveBlurSupported = !kIsWeb;
 
 enum GlassStrength {
   bar(20, 1.6),
@@ -132,7 +139,9 @@ class _GlassSurfaceState extends State<GlassSurface> with SingleTickerProviderSt
           ? LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
-              colors: [t.glassTop, t.glassBottom],
+              colors: liveBlurSupported
+                  ? [t.glassTop, t.glassBottom]
+                  : [_frosted(t, t.glassTop), _frosted(t, t.glassBottom)],
             )
           : null,
       border: Border.all(color: t.glassEdge),
@@ -173,11 +182,18 @@ class _GlassSurfaceState extends State<GlassSurface> with SingleTickerProviderSt
       decoration: BoxDecoration(borderRadius: radius, boxShadow: t.glassShadow),
       child: ClipRRect(
         borderRadius: radius,
-        child: glass ? BackdropFilter(filter: _filter(widget.strength), child: panel) : panel,
+        child: glass && liveBlurSupported
+            ? BackdropFilter(filter: _filter(widget.strength), child: panel)
+            : panel,
       ),
     );
   }
 }
+
+/// Without a live blur, a glass stop becomes the glass laid over the page colour at
+/// 94% so content scrolling underneath only faintly shows through.
+Color _frosted(JariyaTheme t, Color stop) =>
+    Color.alphaBlend(stop, t.bg).withValues(alpha: 0.94);
 
 /// The glass's inner top highlight: a [width] line along the top edge, inset by the
 /// 1 px border; the parent clip rounds its ends into the corners.
