@@ -3,6 +3,18 @@ import { renderRouter } from 'expo-router/testing-library';
 
 import RootLayout from '../../app/_layout';
 
+jest.mock('@react-native-async-storage/async-storage', () =>
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
+);
+jest.mock('../../src/api/supabase', () => ({
+  supabase: {
+    auth: {
+      getSession: jest.fn(async () => ({ data: { session: { access_token: 't' } } })),
+      onAuthStateChange: jest.fn(() => ({ data: { subscription: { unsubscribe: jest.fn() } } })),
+    },
+  },
+}));
 jest.mock('expo-font', () => ({
   ...jest.requireActual('expo-font'),
   useFonts: () => [true, null],

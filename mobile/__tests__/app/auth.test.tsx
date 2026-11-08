@@ -1,0 +1,108 @@
+import { fireEvent, screen } from '@testing-library/react-native';
+import { waitFor } from '../../src/test-utils/waitFor';
+import { renderRouter } from 'expo-router/testing-library';
+import { Linking } from 'react-native';
+import { supabase } from '../../src/api/supabase';
+import { api } from '../../src/api/client';
+import RootLayout from '../../app/_layout';
+import SignIn from '../../app/sign-in';
+import TabsLayout from '../../app/(tabs)/_layout';
+import Today from '../../app/(tabs)/today';
+import Read from '../../app/(tabs)/read';
+import Memorize from '../../app/(tabs)/memorize';
+import Family from '../../app/(tabs)/family';
+import Settings from '../../app/settings';
+
+jest.mock('expo-font', () => ({
+  ...jest.requireActual('expo-font'),
+  useFonts: () => [true, null],
+}));
+jest.mock('@react-native-async-storage/async-storage', () =>
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
+);
+jest.mock('../../src/api/supabase', () => ({
+  supabase: {
+    auth: {
+      getSession: jest.fn(),
+      onAuthStateChange: jest.fn(),
+      signInWithPassword: jest.fn(),
+      signOut: jest.fn(),
+    },
+  },
+}));
+jest.mock('../../src/api/client', () => {
+  class ApiError extends Error {}
+  return { api: jest.fn(), ApiError };
+});
+
+const auth = supabase.auth as unknown as {
+  getSession: jest.Mock;
+  onAuthStateChange: jest.Mock;
+  signInWithPassword: jest.Mock;
+};
+let emit: (session: unknown) => void;
+
+async function until<T>(get: () => T): Promise<T> {
+  let out!: T;
+  await waitFor(() => {
+    out = get();
+  });
+  return out;
+}
+
+const routes = {
+  _layout: RootLayout,
+  'sign-in': SignIn,
+  '(tabs)/_layout': TabsLayout,
+  '(tabs)/today': Today,
+  '(tabs)/read': Read,
+  '(tabs)/memorize': Memorize,
+  '(tabs)/family': Family,
+  settings: Settings,
+};
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  auth.getSession.mockResolvedValue({ data: { session: null } });
+  auth.onAuthStateChange.mockImplementation((cb: (e: string, s: unknown) => void) => {
+    emit = (s) => cb('SIGNED_IN', s);
+    return { data: { subscription: { unsubscribe: jest.fn() } } };
+  });
+  (api as jest.Mock).mockResolvedValue({ learners: [] });
+});
+
+it('shows Sign in when there is no session', async () => {
+  await renderRouter(routes, { initialUrl: '/today' });
+  expect(await until(() => screen.getByRole('button', { name: 'Sign in' }))).toBeTruthy();
+});
+
+it('signs in with the typed credentials and lands on Today', async () => {
+  auth.signInWithPassword.mockImplementation(async () => {
+    emit({ access_token: 't' });
+    return { data: {}, error: null };
+  });
+  await renderRouter(routes, { initialUrl: '/today' });
+  await fireEvent.changeText(await until(() => screen.getByPlaceholderText('Email')), 'a@b.co');
+  await fireEvent.changeText(screen.getByPlaceholderText('Password'), 'pw12345');
+  await fireEvent.press(screen.getByRole('button', { name: 'Sign in' }));
+  expect((await until(() => screen.getAllByText('Today'))).length).toBeGreaterThan(0);
+  expect(auth.signInWithPassword).toHaveBeenCalledWith({ email: 'a@b.co', password: 'pw12345' });
+  expect(screen).toHavePathname('/today');
+});
+
+it('renders a sign-in error inline', async () => {
+  auth.signInWithPassword.mockResolvedValue({ data: {}, error: { message: 'Invalid login credentials' } });
+  await renderRouter(routes, { initialUrl: '/today' });
+  await fireEvent.changeText(await until(() => screen.getByPlaceholderText('Email')), 'a@b.co');
+  await fireEvent.changeText(screen.getByPlaceholderText('Password'), 'nope');
+  await fireEvent.press(screen.getByRole('button', { name: 'Sign in' }));
+  expect(await until(() => screen.getByText('Invalid login credentials'))).toBeTruthy();
+});
+
+it('opens the web preview from the create-account link', async () => {
+  const open = jest.spyOn(Linking, 'openURL').mockResolvedValue();
+  await renderRouter(routes, { initialUrl: '/today' });
+  await fireEvent.press(await until(() => screen.getByText(/Create your account on the web/)));
+  expect(open).toHaveBeenCalledWith('http://192.168.68.164:8081');
+});
