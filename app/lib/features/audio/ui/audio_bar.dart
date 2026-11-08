@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:jariya/core/noor/tokens.dart';
+import 'package:jariya/core/jariya/jariya_theme.dart';
 import 'package:jariya/features/audio/domain/audio_controller.dart';
 
 /// Mini player shown while recitation is active.
@@ -16,7 +16,10 @@ class AudioBar extends ConsumerWidget {
     if (s.status == AudioStatus.idle) return const SizedBox.shrink();
     if (s.status == AudioStatus.error) {
       return Material(
-        color: const Color(0xFF3A1F1E),
+        color: Color.alphaBlend(
+          Theme.of(context).colorScheme.error.withValues(alpha: 0.2),
+          context.jariya.surface,
+        ),
         child: ListTile(
           title: Text(s.errorMessage ?? 'Audio could not be played'),
           trailing: IconButton(icon: const Icon(Icons.close), onPressed: ctrl.stop),
@@ -31,8 +34,8 @@ class AudioBar extends ConsumerWidget {
         : '×${plan.repeatEach}';
 
     return Material(
-      color: NoorColors.surface,
-      shape: const Border(top: BorderSide(color: NoorColors.line)),
+      color: context.jariya.surface,
+      shape: Border(top: BorderSide(color: context.jariya.glassEdge)),
       child: SafeArea(
         top: false,
         child: Padding(

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:jariya/core/jariya/jariya_theme.dart';
 import 'package:jariya/core/network/api_client.dart';
 import 'package:jariya/core/noor/tokens.dart';
 import 'package:jariya/core/noor/widgets.dart';
@@ -23,15 +24,15 @@ class AsyncView<T> extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.cloud_off, size: 48, color: NoorColors.grey),
+              Icon(Icons.cloud_off, size: 48, color: context.jariya.muted),
               const SizedBox(height: 12),
               Text(
                 e is ApiException ? e.message : 'Something went wrong.',
                 textAlign: TextAlign.center,
-                style: const TextStyle(
+                style: TextStyle(
                   fontFamily: NoorFonts.inter,
                   fontSize: 14,
-                  color: NoorColors.grey,
+                  color: context.jariya.muted,
                 ),
               ),
               if (onRetry != null) ...[

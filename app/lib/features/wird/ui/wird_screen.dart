@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:jariya/core/dates.dart';
-import 'package:jariya/core/noor/tokens.dart';
+import 'package:jariya/core/jariya/jariya_theme.dart';
 import 'package:jariya/core/noor/widgets.dart';
 import 'package:jariya/core/widgets/async_view.dart';
 import 'package:jariya/core/widgets/needs_profile.dart';
@@ -104,7 +104,7 @@ class _WirdToday extends ConsumerWidget {
                           ? 0
                           : portion.done.length / portion.total,
                       strokeWidth: 10,
-                      backgroundColor: NoorColors.line,
+                      backgroundColor: context.jariya.glassEdge,
                     ),
                     Center(
                       child: completed
@@ -188,7 +188,7 @@ class _StreakCard extends StatelessWidget {
     return NoorCard(
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: ListTile(
-        leading: const Icon(Icons.local_fire_department, size: 36, color: NoorColors.sky),
+        leading: Icon(Icons.local_fire_department, size: 36, color: context.jariya.accent),
         title: Text('${streak.current}-day streak'),
         subtitle: Text(
           streak.graceUsedOn != null && !streak.graceAvailable
@@ -224,7 +224,7 @@ class _CalendarStrip extends ConsumerWidget {
                     width: 18,
                     height: 18,
                     decoration: BoxDecoration(
-                      color: done ? NoorColors.sky : NoorColors.line,
+                      color: done ? context.jariya.accent : context.jariya.glassEdge,
                       borderRadius: BorderRadius.circular(4),
                     ),
                   ),

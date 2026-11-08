@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:jariya/core/noor/tokens.dart';
+import 'package:jariya/core/jariya/jariya_theme.dart';
 import 'package:jariya/core/noor/widgets.dart';
 import 'package:jariya/features/hifz/domain/hifz_state.dart';
 import 'package:jariya/features/reader/data/reader_providers.dart';
@@ -39,7 +39,7 @@ class MemorizeCard extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const SectionLabel('Memorize', color: NoorColors.sky),
+          SectionLabel('Memorize', color: context.jariya.accent),
           const SizedBox(height: 8),
           Text(total == null ? '$memorized' : '$memorized / $total', style: t.headlineMedium),
           const SizedBox(height: 4),

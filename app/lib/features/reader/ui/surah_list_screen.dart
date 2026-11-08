@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:jariya/core/jariya/jariya_theme.dart';
 import 'package:jariya/core/noor/tokens.dart';
 import 'package:jariya/core/widgets/async_view.dart';
 import 'package:jariya/features/account/ui/profile_button.dart';
@@ -40,31 +41,27 @@ class _SurahTab extends ConsumerWidget {
       onRetry: () => ref.invalidate(chaptersProvider),
       builder: (chapters) => ListView.separated(
         itemCount: chapters.length,
-        separatorBuilder: (_, _) => const Divider(height: 1, color: NoorColors.line),
+        separatorBuilder: (_, _) => Divider(height: 1, color: context.jariya.glassEdge),
         itemBuilder: (context, i) {
           final c = chapters[i];
           return ListTile(
             leading: _NumberRing('${c.id}'),
             title: Text(
               c.nameSimple,
-              style: const TextStyle(
+              style: TextStyle(
                 fontFamily: NoorFonts.sora,
                 fontWeight: FontWeight.w600,
-                color: NoorColors.white,
+                color: context.jariya.ink,
               ),
             ),
             subtitle: Text(
               '${c.translatedName} · ${c.versesCount} ayahs',
-              style: const TextStyle(fontFamily: NoorFonts.inter, color: NoorColors.grey),
+              style: TextStyle(fontFamily: NoorFonts.inter, color: context.jariya.muted),
             ),
             trailing: Text(
               c.nameArabic,
               textDirection: TextDirection.rtl,
-              style: const TextStyle(
-                fontFamily: NoorFonts.kufi,
-                fontSize: 20,
-                color: NoorColors.white,
-              ),
+              style: TextStyle(fontFamily: NoorFonts.kufi, fontSize: 20, color: context.jariya.ink),
             ),
             onTap: () => context.push('/read/surah/${c.id}'),
           );
@@ -84,7 +81,7 @@ class _JuzTab extends ConsumerWidget {
       onRetry: () => ref.invalidate(juzsProvider),
       builder: (juzs) => ListView.separated(
         itemCount: juzs.length,
-        separatorBuilder: (_, _) => const Divider(height: 1, color: NoorColors.line),
+        separatorBuilder: (_, _) => Divider(height: 1, color: context.jariya.glassEdge),
         itemBuilder: (context, i) {
           final j = juzs[i];
           final first = j.verseMapping.entries.isEmpty ? null : j.verseMapping.entries.first;
@@ -114,11 +111,11 @@ class _NumberRing extends StatelessWidget {
     alignment: Alignment.center,
     decoration: BoxDecoration(
       shape: BoxShape.circle,
-      border: Border.all(color: NoorColors.grey),
+      border: Border.all(color: context.jariya.muted),
     ),
     child: Text(
       label,
-      style: const TextStyle(fontFamily: NoorFonts.inter, fontSize: 13, color: NoorColors.silver),
+      style: TextStyle(fontFamily: NoorFonts.inter, fontSize: 13, color: context.jariya.soft),
     ),
   );
 }

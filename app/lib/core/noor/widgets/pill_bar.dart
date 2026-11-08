@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:jariya/core/jariya/jariya_theme.dart';
 import 'package:jariya/core/noor/tokens.dart';
 
 class PillBarItem {
@@ -32,10 +33,18 @@ class PillBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) => DecoratedBox(
     decoration: BoxDecoration(
-      color: NoorColors.surface,
+      color: context.jariya.surface,
       borderRadius: BorderRadius.circular(NoorRadii.r32),
-      border: Border.all(color: NoorColors.glassLine),
-      boxShadow: const [BoxShadow(color: Color(0x66000000), blurRadius: 20, offset: Offset(0, 8))],
+      border: Border.all(color: context.jariya.glassEdge),
+      boxShadow: [
+        BoxShadow(
+          color: context.jariya.brightness == Brightness.dark
+              ? Colors.black.withValues(alpha: 0.4)
+              : context.jariya.ink.withValues(alpha: 0.12),
+          blurRadius: 20,
+          offset: const Offset(0, 8),
+        ),
+      ],
     ),
     child: Padding(
       padding: const EdgeInsets.all(6),
@@ -59,7 +68,7 @@ class _PillButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final size = item.raised ? 52.0 : 48.0;
     final button = Material(
-      color: item.raised ? NoorColors.white : Colors.transparent,
+      color: item.raised ? context.jariya.buttonFill : Colors.transparent,
       shape: const CircleBorder(),
       child: InkWell(
         customBorder: const CircleBorder(),
@@ -71,7 +80,7 @@ class _PillButton extends StatelessWidget {
           child: Icon(
             item.icon,
             size: 24,
-            color: item.raised ? NoorColors.charcoal : NoorColors.silver,
+            color: item.raised ? context.jariya.buttonInk : context.jariya.soft,
           ),
         ),
       ),
@@ -81,9 +90,11 @@ class _PillButton extends StatelessWidget {
       child: item.raised && item.glow
           ? DecoratedBox(
               key: const Key('pill-glow'),
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                boxShadow: [BoxShadow(color: Color(0x42FFFFFF), blurRadius: 24)],
+                boxShadow: [
+                  BoxShadow(color: context.jariya.ink.withValues(alpha: 0.26), blurRadius: 24),
+                ],
               ),
               child: button,
             )

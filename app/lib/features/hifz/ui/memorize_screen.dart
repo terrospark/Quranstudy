@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:jariya/core/jariya/jariya_theme.dart';
 import 'package:jariya/core/noor/tokens.dart';
 import 'package:jariya/core/noor/widgets.dart';
 import 'package:jariya/core/widgets/async_view.dart';
@@ -206,7 +207,9 @@ class _Stat extends StatelessWidget {
         children: [
           Text(
             '$value',
-            style: t.titleLarge?.copyWith(color: accent ? NoorColors.sky : NoorColors.white),
+            style: t.titleLarge?.copyWith(
+              color: accent ? context.jariya.accent : context.jariya.ink,
+            ),
           ),
           const SizedBox(height: 2),
           Text(label, style: t.bodySmall, maxLines: 1, overflow: TextOverflow.ellipsis),
@@ -262,7 +265,7 @@ class _SelectedCard extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                SectionLabel(isDue ? '$label · Revise today' : label, color: NoorColors.silver),
+                SectionLabel(isDue ? '$label · Revise today' : label, color: context.jariya.soft),
                 const SizedBox(height: 4),
                 Text(chapter?.nameSimple ?? 'Surah $number', style: t.titleLarge),
                 const SizedBox(height: 4),

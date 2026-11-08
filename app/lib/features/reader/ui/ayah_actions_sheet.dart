@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:jariya/core/jariya/jariya_theme.dart';
 import 'package:jariya/core/noor/tokens.dart';
 import 'package:jariya/features/account/domain/account_state.dart';
 import 'package:jariya/features/audio/domain/audio_controller.dart';
@@ -15,7 +16,7 @@ Future<void> showAyahActions(BuildContext context, Verse verse) => showModalBott
   context: context,
   showDragHandle: true,
   isScrollControlled: true,
-  backgroundColor: NoorColors.surface,
+  backgroundColor: context.jariya.surface,
   builder: (_) => AyahActionsSheet(verse: verse),
 );
 
@@ -51,11 +52,11 @@ class AyahActionsSheet extends ConsumerWidget {
               padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
               child: Text(
                 'Ayah ${verse.verseKey}',
-                style: const TextStyle(
+                style: TextStyle(
                   fontFamily: NoorFonts.sora,
                   fontWeight: FontWeight.w600,
                   fontSize: 20,
-                  color: NoorColors.white,
+                  color: context.jariya.ink,
                 ),
               ),
             ),
@@ -96,7 +97,7 @@ class AyahActionsSheet extends ConsumerWidget {
               _Item(
                 icon: done ? Icons.check_circle : Icons.check_circle_outline,
                 label: done ? 'Done' : 'Mark done',
-                color: done ? NoorColors.sky : null,
+                color: done ? context.jariya.accent : null,
                 onTap: done ? null : () => markAyahDone(context, ref, verse.verseKey),
               ),
           ],
@@ -135,10 +136,14 @@ class _Item extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ListTile(
-    leading: Icon(icon, color: color ?? NoorColors.silver),
+    leading: Icon(icon, color: color ?? context.jariya.soft),
     title: Text(
       label,
-      style: TextStyle(fontFamily: NoorFonts.inter, fontSize: 16, color: color ?? NoorColors.white),
+      style: TextStyle(
+        fontFamily: NoorFonts.inter,
+        fontSize: 16,
+        color: color ?? context.jariya.ink,
+      ),
     ),
     onTap: onTap,
   );

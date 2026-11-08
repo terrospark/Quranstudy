@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:jariya/core/jariya/jariya_theme.dart';
 import 'package:jariya/core/noor/tokens.dart';
 
 /// Floating bottom navigation bar.
@@ -12,10 +13,18 @@ class NoorNavBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) => DecoratedBox(
     decoration: BoxDecoration(
-      color: NoorColors.surface,
+      color: context.jariya.surface,
       borderRadius: BorderRadius.circular(28),
-      border: Border.all(color: NoorColors.glassLine),
-      boxShadow: const [BoxShadow(color: Color(0x66000000), blurRadius: 20, offset: Offset(0, 8))],
+      border: Border.all(color: context.jariya.glassEdge),
+      boxShadow: [
+        BoxShadow(
+          color: context.jariya.brightness == Brightness.dark
+              ? Colors.black.withValues(alpha: 0.4)
+              : context.jariya.ink.withValues(alpha: 0.12),
+          blurRadius: 20,
+          offset: const Offset(0, 8),
+        ),
+      ],
     ),
     child: Padding(
       padding: const EdgeInsets.all(6),
@@ -53,7 +62,7 @@ class _NavItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fg = selected ? NoorColors.charcoal : NoorColors.grey;
+    final fg = selected ? context.jariya.buttonInk : context.jariya.muted;
     final radius = BorderRadius.circular(22);
     return Tooltip(
       message: label,
@@ -63,7 +72,7 @@ class _NavItem extends StatelessWidget {
         label: label,
         excludeSemantics: true,
         child: Material(
-          color: selected ? NoorColors.white : Colors.transparent,
+          color: selected ? context.jariya.buttonFill : Colors.transparent,
           borderRadius: radius,
           child: InkWell(
             borderRadius: radius,

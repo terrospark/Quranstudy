@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:jariya/core/noor/tokens.dart';
+import 'package:jariya/core/jariya/jariya_theme.dart';
 import 'package:jariya/core/noor/widgets.dart';
 import 'package:jariya/features/reader/data/reader_providers.dart';
 import 'package:jariya/features/reader/domain/reader_settings.dart';
@@ -10,7 +10,7 @@ Future<void> showReaderSettings(BuildContext context) => showModalBottomSheet<vo
   context: context,
   isScrollControlled: true,
   showDragHandle: true,
-  backgroundColor: NoorColors.surface,
+  backgroundColor: context.jariya.surface,
   builder: (_) => const FractionallySizedBox(heightFactor: 0.8, child: ReaderSettingsSheet()),
 );
 
@@ -41,7 +41,7 @@ class ReaderSettingsSheet extends ConsumerWidget {
           value: s.showTranslation,
           onChanged: (v) => n.setShowTranslation(show: v),
         ),
-        const Divider(color: NoorColors.line),
+        Divider(color: context.jariya.glassEdge),
         const SectionLabel('Translation'),
         translations.when(
           data: (list) => DropdownButton<int>(

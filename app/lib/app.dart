@@ -5,7 +5,6 @@ import 'package:jariya/core/jariya/jariya_theme.dart';
 import 'package:jariya/core/jariya/palettes.dart';
 import 'package:jariya/core/jariya/theme_settings.dart';
 import 'package:jariya/core/noor/effects.dart';
-import 'package:jariya/core/noor/noor_theme.dart';
 import 'package:jariya/core/router/app_router.dart';
 
 class JariyaApp extends ConsumerStatefulWidget {
@@ -56,15 +55,11 @@ class _JariyaAppState extends ConsumerState<JariyaApp> {
   Widget build(BuildContext context) {
     final effects = ref.watch(effectsEnabledProvider);
     final settings = ref.watch(themeSettingsProvider);
-    // The legacy NoorTheme extension rides along until the screens migrate.
-    ThemeData variant(Brightness b) {
-      final base = buildJariyaTheme(
-        jariyaPalette(settings.family, b).copyWith(effects: !settings.reduceGlass),
-      );
-      return base.copyWith(
-        extensions: [...base.extensions.values, NoorTheme(effects: effects)],
-      );
-    }
+    // Effects need the device to afford them, the user not to have reduced glass,
+    // and (below) motion not to be reduced.
+    ThemeData variant(Brightness b) => buildJariyaTheme(
+      jariyaPalette(settings.family, b).copyWith(effects: effects && !settings.reduceGlass),
+    );
 
     return MaterialApp.router(
       title: 'Jariya',
@@ -74,17 +69,12 @@ class _JariyaAppState extends ConsumerState<JariyaApp> {
       routerConfig: ref.watch(appRouterProvider),
       debugShowCheckedModeBanner: false,
       builder: (context, child) {
-        // Reduced motion also switches effects off, without touching the saved decision.
-        final reduced = MediaQuery.disableAnimationsOf(context);
-        if (!reduced || !effects) return child!;
+        // Reduced motion forces effects off, without touching the saved decision.
         final theme = Theme.of(context);
+        final t = theme.extension<JariyaTheme>()!;
+        if (!MediaQuery.disableAnimationsOf(context) || !t.effects) return child!;
         return Theme(
-          data: theme.copyWith(
-            extensions: [
-              theme.extension<JariyaTheme>()!.copyWith(effects: false),
-              const NoorTheme(effects: false),
-            ],
-          ),
+          data: theme.copyWith(extensions: [t.copyWith(effects: false)]),
           child: child!,
         );
       },

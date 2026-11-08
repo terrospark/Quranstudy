@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:jariya/core/noor/noor_theme.dart';
+import 'package:jariya/core/jariya/jariya_theme.dart';
 import 'package:jariya/core/noor/tokens.dart';
 
 /// Glass card: white 5% fill, 1 px hairline, optional soft glow.
@@ -22,20 +22,20 @@ class NoorCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final borderRadius = BorderRadius.circular(radius);
-    final showGlow = glow && NoorTheme.of(context).effects;
+    final showGlow = glow && context.jariya.effects;
     final content = Padding(padding: padding, child: child);
     return DecoratedBox(
       decoration: BoxDecoration(
         borderRadius: borderRadius,
         boxShadow: showGlow
-            ? [BoxShadow(color: NoorColors.sky.withValues(alpha: 0.10), blurRadius: 24)]
+            ? [BoxShadow(color: context.jariya.accent.withValues(alpha: 0.10), blurRadius: 24)]
             : null,
       ),
       child: Material(
-        color: NoorColors.glassFill,
+        color: context.jariya.glassTop,
         shape: RoundedRectangleBorder(
           borderRadius: borderRadius,
-          side: const BorderSide(color: NoorColors.glassLine),
+          side: BorderSide(color: context.jariya.glassEdge),
         ),
         clipBehavior: Clip.antiAlias,
         child: onTap == null

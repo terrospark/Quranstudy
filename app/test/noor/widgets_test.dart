@@ -3,9 +3,11 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:jariya/core/noor/noor_theme.dart';
-import 'package:jariya/core/noor/tokens.dart';
+import 'package:jariya/core/jariya/jariya_theme.dart';
+import 'package:jariya/core/jariya/palettes.dart';
 import 'package:jariya/core/noor/widgets.dart';
+
+final JariyaTheme _noor = jariyaPalette(JariyaFamily.noor, Brightness.dark);
 
 Future<void> _loadFont(String family, List<String> files, {String dir = 'assets/fonts'}) async {
   final loader = FontLoader(family);
@@ -23,13 +25,13 @@ Future<void> _pump(WidgetTester tester, Widget child, {double height = 200}) asy
   await tester.pumpWidget(
     MaterialApp(
       debugShowCheckedModeBanner: false,
-      theme: noorTheme(),
+      theme: buildJariyaTheme(jariyaPalette(JariyaFamily.noor, Brightness.dark)),
       home: Scaffold(
-        backgroundColor: NoorColors.charcoal,
+        backgroundColor: _noor.bg,
         body: RepaintBoundary(
           key: const ValueKey('shot'),
           child: ColoredBox(
-            color: NoorColors.charcoal,
+            color: _noor.bg,
             child: Center(child: child),
           ),
         ),
@@ -81,7 +83,7 @@ void main() {
       final box = tester.widget<Ink>(
         find.descendant(of: find.byType(NoorButton), matching: find.byType(Ink)),
       );
-      expect((box.decoration! as BoxDecoration).color, NoorColors.white);
+      expect((box.decoration! as BoxDecoration).color, _noor.buttonFill);
       await tester.tap(find.text('Go'));
       expect(taps, 1);
 
@@ -199,14 +201,14 @@ void main() {
     testWidgets('progress_ring', (tester) async {
       await _pump(
         tester,
-        const Row(
+        Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            ProgressRing(value: 2 / 7, label: '2/7'),
-            SizedBox(width: 24),
-            ProgressRing(value: 1, label: '7/7', color: NoorColors.sky),
-            SizedBox(width: 24),
-            ProgressRing(value: 0, label: '0/7'),
+            const ProgressRing(value: 2 / 7, label: '2/7'),
+            const SizedBox(width: 24),
+            ProgressRing(value: 1, label: '7/7', color: _noor.accent),
+            const SizedBox(width: 24),
+            const ProgressRing(value: 0, label: '0/7'),
           ],
         ),
       );

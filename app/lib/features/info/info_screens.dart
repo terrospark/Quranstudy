@@ -36,7 +36,7 @@ class SupportScreen extends ConsumerWidget {
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [
-          const Icon(Icons.volunteer_activism, size: 56, color: NoorColors.sky),
+          Icon(Icons.volunteer_activism, size: 56, color: context.jariya.accent),
           const SizedBox(height: 12),
           Text('Jariya is a waqf', style: t.headlineSmall, textAlign: TextAlign.center),
           const SizedBox(height: 12),
@@ -173,10 +173,7 @@ class SettingsScreen extends ConsumerWidget {
               _ChoiceRow<JariyaFamily>(
                 title: 'Theme',
                 value: theme.family,
-                options: const {
-                  JariyaFamily.noor: 'Noor',
-                  JariyaFamily.nightGold: 'Night & Gold',
-                },
+                options: const {JariyaFamily.noor: 'Noor', JariyaFamily.nightGold: 'Night & Gold'},
                 onChanged: notifier.setFamily,
               ),
               _ChoiceRow<Appearance>(
@@ -249,7 +246,7 @@ class SettingsScreen extends ConsumerWidget {
                     ),
                   ),
                 ListTile(
-                  leading: const Icon(Icons.delete_forever, color: Color(0xFFF28B82)),
+                  leading: Icon(Icons.delete_forever, color: Theme.of(context).colorScheme.error),
                   title: const Text('Delete my account'),
                   subtitle: const Text('Deletes your login, all profiles and all progress'),
                   onTap: () => _confirm(

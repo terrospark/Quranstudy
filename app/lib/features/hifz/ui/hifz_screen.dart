@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:jariya/core/dates.dart';
+import 'package:jariya/core/jariya/jariya_theme.dart';
 import 'package:jariya/core/noor/tokens.dart';
 import 'package:jariya/core/noor/widgets.dart';
 import 'package:jariya/core/widgets/async_view.dart';
@@ -43,12 +44,12 @@ class HifzScreen extends ConsumerWidget {
         appBar: AppBar(
           title: const Text('Memorization'),
           actions: const [ProfileButton()],
-          bottom: const TabBar(
-            labelColor: NoorColors.white,
-            unselectedLabelColor: NoorColors.grey,
-            indicatorColor: NoorColors.sky,
-            dividerColor: NoorColors.line,
-            tabs: [
+          bottom: TabBar(
+            labelColor: context.jariya.ink,
+            unselectedLabelColor: context.jariya.muted,
+            indicatorColor: context.jariya.accent,
+            dividerColor: context.jariya.glassEdge,
+            tabs: const [
               Tab(text: 'Review'),
               Tab(text: 'Surahs'),
               Tab(text: 'Juz'),
@@ -228,9 +229,9 @@ class SurahHifzScreen extends ConsumerWidget {
     final chapter = ref.watch(chapterProvider(chapterId)).value;
 
     Color colorFor(AyahStatus s) => switch (s) {
-      AyahStatus.newAyah => NoorColors.line,
-      AyahStatus.learning => const Color(0xFF3F5F94),
-      AyahStatus.memorized => NoorColors.sky,
+      AyahStatus.newAyah => context.jariya.glassEdge,
+      AyahStatus.learning => context.jariya.accent.withValues(alpha: 0.55),
+      AyahStatus.memorized => context.jariya.accent,
     };
 
     return Scaffold(
@@ -297,8 +298,8 @@ class SurahHifzScreen extends ConsumerWidget {
                               fontFamily: NoorFonts.inter,
                               fontWeight: FontWeight.w600,
                               color: status == AyahStatus.memorized
-                                  ? NoorColors.charcoal
-                                  : NoorColors.white,
+                                  ? context.jariya.bg
+                                  : context.jariya.ink,
                             ),
                           ),
                         ),

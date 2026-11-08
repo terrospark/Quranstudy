@@ -2,7 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:jariya/core/noor/tokens.dart';
+import 'package:jariya/core/jariya/jariya_theme.dart';
+import 'package:jariya/core/jariya/palettes.dart';
 import 'package:jariya/core/noor/widgets.dart';
 import 'package:jariya/features/account/data/auth_service.dart';
 import 'package:jariya/features/audio/domain/audio_controller.dart';
@@ -194,7 +195,10 @@ void main() {
     await tester.pumpAndSettle();
     Color? fill(String key) =>
         (tester.widget<AnimatedContainer>(find.byKey(Key(key))).decoration! as BoxDecoration).color;
-    expect(fill('word-1:1:2'), NoorColors.white.withValues(alpha: 0.12));
+    expect(
+      fill('word-1:1:2'),
+      jariyaPalette(JariyaFamily.noor, Brightness.dark).ink.withValues(alpha: 0.12),
+    );
     expect(fill('word-1:1:1'), const Color(0x00000000));
   });
 

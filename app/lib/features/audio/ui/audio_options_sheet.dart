@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:jariya/core/noor/tokens.dart';
+import 'package:jariya/core/jariya/jariya_theme.dart';
 import 'package:jariya/core/noor/widgets.dart';
 import 'package:jariya/features/audio/domain/audio_controller.dart';
 
@@ -12,7 +12,7 @@ Future<void> showAudioOptions(BuildContext context) => showModalBottomSheet<void
   context: context,
   showDragHandle: true,
   isScrollControlled: true,
-  backgroundColor: NoorColors.surface,
+  backgroundColor: context.jariya.surface,
   builder: (_) => const AudioOptionsSheet(),
 );
 

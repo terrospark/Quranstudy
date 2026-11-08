@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:jariya/core/jariya/jariya_theme.dart';
+import 'package:jariya/core/jariya/palettes.dart';
 import 'package:jariya/core/retry.dart';
 import 'package:jariya/features/account/data/auth_service.dart';
 import 'package:jariya/features/account/domain/account_models.dart';
@@ -60,7 +62,7 @@ void main() {
   ];
 
   Future<void> pumpToday(WidgetTester tester, List<Override> o) async {
-    tester.view.physicalSize = const Size(780, 2400);
+    tester.view.physicalSize = const Size(780, 3000);
     tester.view.devicePixelRatio = 2;
     addTearDown(tester.view.reset);
     final router = GoRouter(
@@ -81,7 +83,10 @@ void main() {
     await tester.pumpWidget(
       jariyaScope(
         overrides: o,
-        child: MaterialApp.router(routerConfig: router),
+        child: MaterialApp.router(
+          routerConfig: router,
+          theme: buildJariyaTheme(jariyaPalette(JariyaFamily.noor, Brightness.dark)),
+        ),
       ),
     );
     await tester.pumpAndSettle();

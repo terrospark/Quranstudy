@@ -3,8 +3,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:jariya/core/jariya/jariya_theme.dart';
 import 'package:jariya/core/noor/effects.dart';
-import 'package:jariya/core/noor/tokens.dart';
 import 'package:jariya/core/noor/widgets.dart';
 import 'package:jariya/core/theme/app_theme.dart';
 import 'package:jariya/core/widgets/async_view.dart';
@@ -54,7 +54,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     });
 
     return Scaffold(
-      backgroundColor: NoorColors.charcoal,
+      backgroundColor: context.jariya.bg,
       body: SafeArea(
         child: Stack(
           children: [
@@ -104,8 +104,8 @@ class _TopBar extends ConsumerWidget {
     final modeNotifier = ref.read(readerSettingsProvider.notifier);
     final inVerse = mode == ReaderMode.verse;
     return DecoratedBox(
-      decoration: const BoxDecoration(
-        border: Border(bottom: BorderSide(color: NoorColors.line)),
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: context.jariya.glassEdge)),
       ),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 8, 12, 8),
@@ -123,10 +123,10 @@ class _TopBar extends ConsumerWidget {
                     child: Text(
                       chapter == null ? '' : 'سُورَةُ ${chapter!.nameArabic}',
                       textDirection: TextDirection.rtl,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontFamily: quranFontFamily,
                         fontSize: 24,
-                        color: NoorColors.white,
+                        color: context.jariya.ink,
                       ),
                     ),
                   ),
@@ -136,7 +136,7 @@ class _TopBar extends ConsumerWidget {
             if (audioActive)
               IconButton(
                 tooltip: 'Audio options',
-                color: NoorColors.silver,
+                color: context.jariya.soft,
                 icon: const Icon(Icons.tune),
                 onPressed: () => showAudioOptions(context),
               ),
@@ -181,12 +181,12 @@ class _CircleButton extends StatelessWidget {
           child: DecoratedBox(
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              border: Border.all(color: const Color(0xFF333333)),
+              border: Border.all(color: context.jariya.glassEdge),
             ),
             child: SizedBox(
               width: 40,
               height: 40,
-              child: Icon(icon, size: 20, color: NoorColors.silver),
+              child: Icon(icon, size: 20, color: context.jariya.soft),
             ),
           ),
         ),

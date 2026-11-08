@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:jariya/core/noor/tokens.dart';
+import 'package:jariya/core/jariya/jariya_theme.dart';
 
 /// Number of concentric rings drawn for a streak of [days] (0..12).
 int streakRings(int days) => days.clamp(0, 12);
@@ -20,15 +20,16 @@ class StreakPattern extends StatelessWidget {
     child: SizedBox(
       width: size,
       height: size,
-      child: CustomPaint(painter: _StreakPainter(streakRings(days))),
+      child: CustomPaint(painter: _StreakPainter(streakRings(days), context.jariya)),
     ),
   );
 }
 
 class _StreakPainter extends CustomPainter {
-  _StreakPainter(this.rings);
+  _StreakPainter(this.rings, this.theme);
 
   final int rings;
+  final JariyaTheme theme;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -37,14 +38,14 @@ class _StreakPainter extends CustomPainter {
     final ringPaint = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1
-      ..color = NoorColors.silver.withValues(alpha: 0.6);
+      ..color = theme.soft.withValues(alpha: 0.6);
     for (var i = 1; i <= rings; i++) {
       canvas.drawCircle(c, maxR * i / 12, ringPaint);
     }
     final squarePaint = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1
-      ..color = NoorColors.sky;
+      ..color = theme.accent;
     final half = maxR * 0.62;
     for (final angle in [0.0, math.pi / 4]) {
       canvas
@@ -57,9 +58,9 @@ class _StreakPainter extends CustomPainter {
         )
         ..restore();
     }
-    canvas.drawCircle(c, math.max(2, maxR * 0.06), Paint()..color = NoorColors.white);
+    canvas.drawCircle(c, math.max(2, maxR * 0.06), Paint()..color = theme.ink);
   }
 
   @override
-  bool shouldRepaint(_StreakPainter old) => old.rings != rings;
+  bool shouldRepaint(_StreakPainter old) => old.rings != rings || old.theme != theme;
 }

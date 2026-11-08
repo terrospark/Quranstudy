@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:jariya/core/jariya/jariya_theme.dart';
 import 'package:jariya/core/noor/effects.dart';
 import 'package:jariya/core/noor/tokens.dart';
 import 'package:jariya/core/theme/app_theme.dart';
@@ -13,10 +14,6 @@ import 'package:jariya/features/wird/domain/wird_controller.dart';
 
 const _wordMaxWidth = 110.0;
 const _wordRadius = 12.0;
-const _divider = Color(0xFF262626);
-const _translation = Color(0xFFE6E6E6);
-const _numberGrey = Color(0xFF8F8F8F);
-const _ringGrey = Color(0xFF6B6B6B);
 
 /// Eastern Arabic-Indic digits for the ayah marker.
 String arabicIndic(int n) =>
@@ -53,7 +50,7 @@ class VerseTile extends ConsumerWidget {
             curve: Curves.easeOut,
             padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
             decoration: BoxDecoration(
-              color: playing ? NoorColors.white.withValues(alpha: 0.045) : const Color(0x00000000),
+              color: playing ? context.jariya.ink.withValues(alpha: 0.045) : Colors.transparent,
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -87,11 +84,11 @@ class VerseTile extends ConsumerWidget {
                           children: [
                             TextSpan(
                               text: translationForDisplay(t.text),
-                              style: const TextStyle(color: _translation),
+                              style: TextStyle(color: context.jariya.soft),
                             ),
                             TextSpan(
                               text: ' (${verse.verseNumber})',
-                              style: const TextStyle(color: _numberGrey),
+                              style: TextStyle(color: context.jariya.muted),
                             ),
                           ],
                         ),
@@ -106,10 +103,10 @@ class VerseTile extends ConsumerWidget {
             ),
           ),
           // Flat 1 px divider, outside the playing band.
-          const SizedBox(
+          SizedBox(
             height: 1,
             width: double.infinity,
-            child: ColoredBox(color: _divider),
+            child: ColoredBox(color: context.jariya.glassEdge),
           ),
         ],
       ),
@@ -135,7 +132,7 @@ class _AyahMarker extends ConsumerWidget {
         return p != null && p.contains(verse.verseKey) ? p.isDone(verse.verseKey) : null;
       }),
     );
-    final color = playing ? NoorColors.white : _ringGrey;
+    final color = playing ? context.jariya.ink : context.jariya.muted;
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -175,8 +172,8 @@ class _AyahMarker extends ConsumerWidget {
             tooltip: done ? 'Done' : 'Mark ayah done',
             constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
             iconSize: 20,
-            color: done ? NoorColors.sky : NoorColors.grey,
-            disabledColor: NoorColors.sky,
+            color: done ? context.jariya.accent : context.jariya.muted,
+            disabledColor: context.jariya.accent,
             icon: Icon(done ? Icons.check_circle : Icons.check_circle_outline),
             onPressed: done ? null : () => markAyahDone(context, ref, verse.verseKey),
           ),
@@ -213,7 +210,7 @@ class _WordCell extends StatelessWidget {
           fontFamily: quranFontFamily,
           fontSize: fontSize,
           height: 2.1,
-          color: active ? const Color(0xFFFFFFFF) : NoorColors.white,
+          color: context.jariya.ink,
         ),
       ),
     );
@@ -224,7 +221,7 @@ class _WordCell extends StatelessWidget {
       style: TextStyle(
         fontFamily: NoorFonts.inter,
         fontSize: 12.5,
-        color: active ? const Color(0xFFF2F2F2) : NoorColors.grey,
+        color: active ? context.jariya.ink : context.jariya.muted,
       ),
     );
     // The cap follows the text size; a single word only shrinks when it alone
@@ -250,7 +247,7 @@ class _WordCell extends StatelessWidget {
           key: Key('word-${word.location}'),
           duration: fade,
           decoration: BoxDecoration(
-            color: active ? NoorColors.white.withValues(alpha: 0.12) : const Color(0x00000000),
+            color: active ? context.jariya.ink.withValues(alpha: 0.12) : Colors.transparent,
             borderRadius: BorderRadius.circular(_wordRadius),
           ),
           child: cell,

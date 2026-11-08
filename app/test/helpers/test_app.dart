@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/misc.dart';
+import 'package:jariya/core/jariya/jariya_theme.dart';
+import 'package:jariya/core/jariya/palettes.dart';
 import 'package:jariya/core/providers.dart';
 import 'package:jariya/core/retry.dart';
 import 'package:jariya/features/account/data/account_repository.dart';
@@ -53,5 +55,8 @@ Future<List<Override>> testOverrides({
 
 Widget wrap(Widget child, List<Override> overrides) => jariyaScope(
   overrides: overrides,
-  child: MaterialApp(home: child),
+  child: MaterialApp(
+    theme: buildJariyaTheme(jariyaPalette(JariyaFamily.noor, Brightness.dark)),
+    home: child,
+  ),
 );

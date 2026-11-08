@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:jariya/core/jariya/jariya_theme.dart';
 import 'package:jariya/core/noor/tokens.dart';
 import 'package:jariya/core/noor/widgets.dart';
 import 'package:jariya/core/widgets/async_view.dart';
@@ -273,8 +274,8 @@ class _PracticeState extends ConsumerState<_Practice> {
                         borderRadius: BorderRadius.circular(NoorRadii.r24),
                       ),
                       backgroundColor: _wrongId == o.id
-                          ? const Color(0x33F28B82)
-                          : NoorColors.glassFill,
+                          ? Theme.of(context).colorScheme.error.withValues(alpha: 0.2)
+                          : context.jariya.glassTop,
                     ),
                     onPressed: () => _answer(o),
                     child: Text(

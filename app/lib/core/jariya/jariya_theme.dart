@@ -46,6 +46,9 @@ class JariyaTheme extends ThemeExtension<JariyaTheme> {
   /// False when glass should fall back to solid surfaces.
   final bool effects;
 
+  /// Opaque card/sheet colour: the glass fill laid over [bg].
+  Color get surface => Color.alphaBlend(glassTop, bg);
+
   @override
   JariyaTheme copyWith({
     JariyaFamily? family,
@@ -106,9 +109,7 @@ class JariyaTheme extends ThemeExtension<JariyaTheme> {
       glassEdge: c(glassEdge, other.glassEdge),
       glassHighlight: c(glassHighlight, other.glassHighlight),
       glassShadow: BoxShadow.lerpList(glassShadow, other.glassShadow, t) ?? const [],
-      skyTints: {
-        for (final b in DayBand.values) b: c(skyTints[b]!, other.skyTints[b]!),
-      },
+      skyTints: {for (final b in DayBand.values) b: c(skyTints[b]!, other.skyTints[b]!)},
       effects: near ? effects : other.effects,
     );
   }
@@ -150,9 +151,7 @@ ThemeData buildJariyaTheme(JariyaTheme t) {
     onSurfaceVariant: t.muted,
     outline: t.glassEdge,
     outlineVariant: t.glassEdge,
-    error: t.brightness == Brightness.dark
-        ? const Color(0xFFF28B82)
-        : const Color(0xFFB3261E),
+    error: t.brightness == Brightness.dark ? const Color(0xFFF28B82) : const Color(0xFFB3261E),
     onError: t.brightness == Brightness.dark ? t.bg : const Color(0xFFFFFFFF),
   );
   final textTheme = TextTheme(
@@ -169,7 +168,7 @@ ThemeData buildJariyaTheme(JariyaTheme t) {
     labelMedium: _inter(12, FontWeight.w500, t.soft),
     labelSmall: _inter(11, FontWeight.w500, t.muted),
   );
-  final glassFill = Color.alphaBlend(t.glassTop, t.bg);
+  final glassFill = t.surface;
   return ThemeData(
     useMaterial3: true,
     brightness: t.brightness,

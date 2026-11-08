@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:jariya/core/noor/tokens.dart';
+import 'package:jariya/core/jariya/jariya_theme.dart';
 import 'package:jariya/core/noor/widgets.dart';
 import 'package:jariya/core/widgets/async_view.dart';
 import 'package:jariya/core/widgets/parent_gate.dart';
@@ -114,12 +114,12 @@ class _LearnerCard extends ConsumerWidget {
                 ),
                 if (stats != null) ...[
                   const SizedBox(height: 4),
-                  Text(stats, style: t.bodySmall?.copyWith(color: NoorColors.silver)),
+                  Text(stats, style: t.bodySmall?.copyWith(color: context.jariya.soft)),
                 ],
               ],
             ),
           ),
-          if (active) const Icon(Icons.check, color: NoorColors.sky),
+          if (active) Icon(Icons.check, color: context.jariya.accent),
         ],
       ),
     );
