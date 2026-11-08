@@ -195,6 +195,7 @@ describe.skipIf(!TEST_DATABASE_URL)('accounts, consent and learners (Postgres + 
     expect(body.learners).toHaveLength(1);
     expect(body.parental_consents.length).toBeGreaterThan(0);
     expect(JSON.stringify(body)).not.toContain('token_hash');
+    expect(Array.isArray(body.wird_ayah_done)).toBe(true);
   });
 
   it('revoking consent deletes child profiles', async () => {

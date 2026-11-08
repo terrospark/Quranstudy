@@ -127,6 +127,38 @@ describe.skipIf(!TEST_DATABASE_URL)('wird portion and per-ayah done (Postgres + 
     expect(next.to).toBe('2:3');
   });
 
+  it('a day completed via /wird/log still advances once when every ayah is tapped', async () => {
+    const id = await withWird('ayahs', 5);
+    const log = await call(id, 'POST', '/wird/log', { amount: 5, date: D1 });
+    expect(log.json().today.completed).toBe(true);
+    let res;
+    for (const k of ['1:1', '1:2', '1:3', '1:4', '1:5']) res = await done(id, k);
+    expect(res!.json().today.completed).toBe(true);
+    expect(res!.json().settings.position).toBe('1:6');
+    // Re-tapping a finished day does not advance again.
+    expect((await done(id, '1:5')).json().settings.position).toBe('1:6');
+    expect((await call(id, 'GET', `/wird?date=${D2}`)).json().portion.from).toBe('1:6');
+  });
+
+  it('concurrent last taps still complete the day and advance position', async () => {
+    const id = await withWird('ayahs', 5);
+    // Repeat the race over three days to make a lost update likely without the lock.
+    const days: [string, string[], string][] = [
+      [D1, ['1:1', '1:2', '1:3', '1:4', '1:5'], '1:6'],
+      [D2, ['1:6', '1:7', '2:1', '2:2', '2:3'], '2:4'],
+      [D3, ['2:4', '2:5', '2:6', '2:7', '2:8'], '2:9'],
+    ];
+    for (const [date, keys, next] of days) {
+      const first = await done(id, keys[0]!, date);
+      expect(first.json().portion.keys).toEqual(keys);
+      const rest = await Promise.all(keys.slice(1).map((k) => done(id, k, date)));
+      for (const r of rest) expect(r.statusCode).toBe(200);
+      const res = await call(id, 'GET', `/wird?date=${date}`);
+      expect(res.json().today.completed).toBe(true);
+      expect(res.json().settings.position).toBe(next);
+    }
+  });
+
   it('unfinished portion carries over', async () => {
     const id = await withWird('ayahs', 5);
     for (const k of ['1:1', '1:2', '1:3', '1:4', '1:5']) await done(id, k);

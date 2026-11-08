@@ -196,13 +196,7 @@ export async function progressRoutes(app: FastifyInstance, deps: ProgressRouteDe
       `select portion_from from wird_days where learner_id = $1 and local_date = $2`,
       [id, date],
     );
-    let raw = rows[0]?.portion_from ?? s.position ?? s.start_position;
-    const pageStart = raw ? /^p:(\d{1,3})$/.exec(raw) : null;
-    if (pageStart) {
-      const page = Number(pageStart[1]);
-      raw = page >= 1 && page <= 604 ? ((await m.pageKeys(page))[0] ?? null) : null;
-    }
-    const start = normalizePosition(raw, counts);
+    const start = await resolveStart(rows[0]?.portion_from ?? s.position ?? s.start_position, m);
     if (s.unit === 'ayahs') {
       const p = ayahPortion(start, s.amount, counts);
       return { ...p, pages: null };
@@ -211,6 +205,17 @@ export async function progressRoutes(app: FastifyInstance, deps: ProgressRouteDe
     const pages: string[][] = [];
     for (let i = 0; i < s.amount; i++) pages.push(await m.pageKeys(((first - 1 + i) % 604) + 1));
     return { ...pagePortion(pages), pages };
+  }
+
+  /** A stored position (`c:v`, `p:N` or null) as a valid `c:v` start key. */
+  async function resolveStart(raw: string | null, m: QuranMeta): Promise<string> {
+    const counts = await m.verseCounts();
+    const pageStart = raw ? /^p:(\d{1,3})$/.exec(raw) : null;
+    if (pageStart) {
+      const page = Number(pageStart[1]);
+      raw = page >= 1 && page <= 604 ? ((await m.pageKeys(page))[0] ?? null) : null;
+    }
+    return normalizePosition(raw, counts);
   }
 
   app.post('/learners/:id/wird/done', async (req) => {
@@ -225,6 +230,8 @@ export async function progressRoutes(app: FastifyInstance, deps: ProgressRouteDe
     const key = `${c}:${v}`;
     return db.asUser(user.id, async (q) => {
       await ownLearner(q, id);
+      // Serialize done taps per learner so concurrent last taps see each other's rows.
+      await q.query('select pg_advisory_xact_lock(hashtext($1))', [id]);
       const settings = await wirdSettings(q, id);
       if (!settings) throw app.httpErrors.conflict('Set a daily wird first');
       const today = resolveToday(b.date, settings.timezone);
@@ -256,11 +263,6 @@ export async function progressRoutes(app: FastifyInstance, deps: ProgressRouteDe
       const amountDone = dp.pages
         ? dp.pages.filter((p) => p.every((k) => doneSet.has(k))).length
         : doneCount;
-      const { rows: prev } = await q.query<{ completed: boolean }>(
-        `select completed from wird_days where learner_id = $1 and local_date = $2`,
-        [id, today],
-      );
-      const wasCompleted = prev[0]?.completed ?? false;
       await q.query(
         `insert into wird_days (learner_id, local_date, amount_done, completed, portion_from)
          values ($1, $2, $3, $4, $5)
@@ -271,7 +273,13 @@ export async function progressRoutes(app: FastifyInstance, deps: ProgressRouteDe
       );
       const streak = await recomputeStreak(q, id, today);
       const newBadges = allDone ? await awardBadges(q, id, streakBadges(streak.current)) : [];
-      if (allDone && !wasCompleted) {
+      // Advance only while the stored position is still at this portion's start, so a
+      // finished portion advances once even if the day was already completed via /wird/log,
+      // and a re-tap on an older day never moves the position back.
+      const notAdvanced =
+        allDone &&
+        (await resolveStart(settings.position ?? settings.start_position, meta!)) === dp.from;
+      if (notAdvanced) {
         const counts = await meta!.verseCounts();
         await q.query(
           `update wird_settings set position = $2, updated_at = now() where learner_id = $1`,
