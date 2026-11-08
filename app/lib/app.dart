@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:jariya/core/jariya/glass.dart';
 import 'package:jariya/core/jariya/jariya_theme.dart';
 import 'package:jariya/core/jariya/palettes.dart';
 import 'package:jariya/core/jariya/theme_settings.dart';
@@ -53,13 +55,8 @@ class _JariyaAppState extends ConsumerState<JariyaApp> {
 
   @override
   Widget build(BuildContext context) {
-    final effects = ref.watch(effectsEnabledProvider);
     final settings = ref.watch(themeSettingsProvider);
-    // Effects need the device to afford them, the user not to have reduced glass,
-    // and (below) motion not to be reduced.
-    ThemeData variant(Brightness b) => buildJariyaTheme(
-      jariyaPalette(settings.family, b).copyWith(effects: effects && !settings.reduceGlass),
-    );
+    ThemeData variant(Brightness b) => buildJariyaTheme(jariyaPalette(settings.family, b));
 
     return MaterialApp.router(
       title: 'Jariya',
@@ -69,16 +66,14 @@ class _JariyaAppState extends ConsumerState<JariyaApp> {
       routerConfig: ref.watch(appRouterProvider),
       debugShowCheckedModeBanner: false,
       scrollBehavior: const JariyaScrollBehavior(),
-      builder: (context, child) {
-        // Reduced motion forces effects off, without touching the saved decision.
-        final theme = Theme.of(context);
-        final t = theme.extension<JariyaTheme>()!;
-        if (!MediaQuery.disableAnimationsOf(context) || !t.effects) return child!;
-        return Theme(
-          data: theme.copyWith(extensions: [t.copyWith(effects: false)]),
+      // Effects gating (reduced motion, high contrast, Reduce glass, low-end) lives in
+      // one place; the status and navigation bars follow the resolved theme.
+      builder: (context, child) => JariyaEffectsGate(
+        child: AnnotatedRegion<SystemUiOverlayStyle>(
+          value: jariyaOverlayStyle(context.jariya),
           child: child!,
-        );
-      },
+        ),
+      ),
     );
   }
 }

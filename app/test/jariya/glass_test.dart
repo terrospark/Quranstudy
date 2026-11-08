@@ -2,7 +2,6 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jariya/app.dart';
@@ -35,7 +34,7 @@ Future<void> _pumpSurface(
         builder: (context, child) => MediaQuery(
           data: MediaQuery.of(context)
               .copyWith(highContrast: highContrast, disableAnimations: disableAnimations),
-          child: child!,
+          child: JariyaEffectsGate(child: child!),
         ),
         home: Scaffold(
           backgroundColor: t.bg,
@@ -90,22 +89,38 @@ void main() {
       ('reduced motion', {'disableAnimations': true}),
       ('low-end device', {'effects': false}),
     ]) {
-      testWidgets('falls back to the solid surface (glass over bg, never white in dark) under $name', (tester) async {
-        await _pumpSurface(
-          tester,
-          reduceGlass: args['reduceGlass'] ?? false,
-          highContrast: args['highContrast'] ?? false,
-          disableAnimations: args['disableAnimations'] ?? false,
-          effects: args['effects'] ?? true,
-        );
-        expect(find.byType(BackdropFilter), findsNothing);
-        final d = _decoration(tester);
-        expect(d.gradient, isNull);
-        expect(d.color, noor.surface);
-        expect(d.color!.computeLuminance(), lessThan(0.1));
-        expect(d.color!.a, 1.0);
-      });
+      testWidgets(
+        'falls back to the solid surface (glass over bg, never white in dark) under $name',
+        (tester) async {
+          await _pumpSurface(
+            tester,
+            reduceGlass: args['reduceGlass'] ?? false,
+            highContrast: args['highContrast'] ?? false,
+            disableAnimations: args['disableAnimations'] ?? false,
+            effects: args['effects'] ?? true,
+          );
+          expect(find.byType(BackdropFilter), findsNothing);
+          final d = _decoration(tester);
+          expect(d.gradient, isNull);
+          expect(d.color, noor.surface);
+          expect(d.color!.computeLuminance(), lessThan(0.1));
+          expect(d.color!.a, 1.0);
+        },
+      );
     }
+
+    testWidgets('glass on paints the 1 px inner top highlight in glassHighlight', (tester) async {
+      await _pumpSurface(tester);
+      final paint = tester.widget<CustomPaint>(find.byKey(const ValueKey('glass-highlight')));
+      final painter = paint.foregroundPainter! as GlassHighlightPainter;
+      expect(painter.color, noor.glassHighlight);
+      expect(painter.width, 1);
+    });
+
+    testWidgets('no inner highlight on the solid fallback', (tester) async {
+      await _pumpSurface(tester, reduceGlass: true);
+      expect(find.byKey(const ValueKey('glass-highlight')), findsNothing);
+    });
 
     testWidgets('sheen animates only when motion is on', (tester) async {
       await _pumpSurface(tester, sheen: true);
@@ -164,13 +179,14 @@ void main() {
           jariyaScope(
             overrides: await _overrides(effects: effects, reduceGlass: reduceGlass),
             child: MaterialApp(
+              theme: buildJariyaTheme(noor),
               builder: (context, child) => MediaQuery(
                 data: MediaQuery.of(context).copyWith(disableAnimations: motion),
-                child: child!,
+                child: JariyaEffectsGate(child: child!),
               ),
-              home: Consumer(
-                builder: (context, ref, _) {
-                  result = glassOn(context, ref);
+              home: Builder(
+                builder: (context) {
+                  result = glassOn(context);
                   return const SizedBox();
                 },
               ),
@@ -187,13 +203,14 @@ void main() {
         jariyaScope(
           overrides: await _overrides(),
           child: MaterialApp(
+            theme: buildJariyaTheme(noor),
             builder: (context, child) => MediaQuery(
               data: MediaQuery.of(context).copyWith(highContrast: true),
-              child: child!,
+              child: JariyaEffectsGate(child: child!),
             ),
-            home: Consumer(
-              builder: (context, ref, _) {
-                result = glassOn(context, ref);
+            home: Builder(
+              builder: (context) {
+                result = glassOn(context);
                 return const SizedBox();
               },
             ),

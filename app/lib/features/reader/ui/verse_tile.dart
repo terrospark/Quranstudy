@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:jariya/core/jariya/glass.dart';
 import 'package:jariya/core/jariya/jariya_theme.dart';
-import 'package:jariya/core/noor/effects.dart';
 import 'package:jariya/core/noor/tokens.dart';
 import 'package:jariya/core/theme/app_theme.dart';
 import 'package:jariya/features/audio/domain/audio_controller.dart';
@@ -37,7 +37,7 @@ class VerseTile extends ConsumerWidget {
       ),
     );
     final (playing, playingWord) = audio;
-    final fade = effectsOn(context, ref) ? NoorMotion.highlight : Duration.zero;
+    final fade = glassOn(context) ? NoorMotion.highlight : Duration.zero;
     final fontSize = 27 * settings.fontScale;
 
     return Padding(

@@ -46,7 +46,7 @@ class TodayScreen extends ConsumerWidget {
       leadingTitle: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SectionLabel(dayBandLabel(band)),
+          SectionLabel(dayBandLabel(band), color: skyCaption(context.jariya)),
           const SizedBox(height: 4),
           Text('Assalamu alaikum', style: t.headlineSmall),
         ],

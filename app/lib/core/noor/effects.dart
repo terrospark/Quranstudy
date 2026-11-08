@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jariya/core/providers.dart';
 
@@ -27,8 +26,3 @@ class EffectsNotifier extends Notifier<bool> {
     state = on;
   }
 }
-
-/// Effects are off under reduced motion or after a slow-device decision.
-/// Kept for existing callers; glass uses `glassOn` (jariya/glass.dart).
-bool effectsOn(BuildContext context, WidgetRef ref) =>
-    !MediaQuery.disableAnimationsOf(context) && ref.watch(effectsEnabledProvider);

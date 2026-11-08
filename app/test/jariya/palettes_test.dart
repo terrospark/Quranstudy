@@ -41,6 +41,38 @@ void main() {
         test('button text on fill', () {
           expect(contrast(p.buttonInk, p.buttonFill), greaterThanOrEqualTo(4.5));
         });
+        test('outline (control edges) contrast on bg >= 3:1; outlineVariant is the hairline', () {
+          final scheme = buildJariyaTheme(p).colorScheme;
+          expect(contrast(scheme.outline, p.bg), greaterThanOrEqualTo(3));
+          expect(scheme.outlineVariant, p.glassEdge);
+        });
+        test('outlined button and text field edges contrast on bg >= 3:1', () {
+          final theme = buildJariyaTheme(p);
+          final side = theme.outlinedButtonTheme.style!.side!.resolve({})!;
+          expect(contrast(Color.alphaBlend(side.color, p.bg), p.bg), greaterThanOrEqualTo(3));
+          final field = theme.inputDecorationTheme.enabledBorder!.borderSide.color;
+          expect(contrast(Color.alphaBlend(field, p.bg), p.bg), greaterThanOrEqualTo(3));
+        });
+        test('switch off-state thumb stands out from its track and bg (>= 3:1)', () {
+          final theme = buildJariyaTheme(p);
+          final sw = theme.switchTheme;
+          const off = <WidgetState>{};
+          final thumb = sw.thumbColor!.resolve(off)!;
+          final track = Color.alphaBlend(sw.trackColor!.resolve(off)!, p.bg);
+          final edge = sw.trackOutlineColor!.resolve(off)!;
+          expect(contrast(thumb, track), greaterThanOrEqualTo(3));
+          expect(contrast(thumb, p.bg), greaterThanOrEqualTo(3));
+          expect(contrast(Color.alphaBlend(edge, p.bg), p.bg), greaterThanOrEqualTo(3));
+          expect(theme.colorScheme.surfaceContainerHighest, track);
+        });
+        for (final band in DayBand.values) {
+          test('text used on the ${band.name} sky (ink, soft) >= 4.5:1', () {
+            final sky = p.skyTints[band]!;
+            expect(contrast(p.ink, sky), greaterThanOrEqualTo(4.5));
+            expect(contrast(p.soft, sky), greaterThanOrEqualTo(4.5));
+            expect(contrast(skyCaption(p), sky), greaterThanOrEqualTo(4.5));
+          });
+        }
         test('has all four sky tints', () {
           expect(p.skyTints.keys, unorderedEquals(DayBand.values));
         });
@@ -57,6 +89,14 @@ void main() {
     );
     final p = jariyaPalette(JariyaFamily.noor, Brightness.light);
     expect(jariyaSkyTint(p, DayBand.maghrib), const Color(0xFFF6DCC4));
+  });
+
+  test('buildJariyaTheme is value-equal across builds (MaterialApp never re-animates it)', () {
+    for (final f in JariyaFamily.values) {
+      for (final b in Brightness.values) {
+        expect(buildJariyaTheme(jariyaPalette(f, b)), buildJariyaTheme(jariyaPalette(f, b)));
+      }
+    }
   });
 
   test('buildJariyaTheme carries the palette', () {

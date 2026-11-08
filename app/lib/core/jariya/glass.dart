@@ -9,13 +9,36 @@ import 'package:jariya/core/noor/effects.dart';
 /// Motion (springs, sheens) is allowed unless the platform asks for reduced motion.
 bool motionOn(BuildContext context) => !MediaQuery.disableAnimationsOf(context);
 
-/// Glass (blur, gradients) is on unless reduced motion, high contrast, the
-/// "Reduce glass effects" setting, or the low-end device decision turns it off.
-bool glassOn(BuildContext context, WidgetRef ref) =>
-    motionOn(context) &&
-    !MediaQuery.highContrastOf(context) &&
-    !ref.watch(themeSettingsProvider.select((s) => s.reduceGlass)) &&
-    ref.watch(effectsEnabledProvider);
+/// Glass and glow effects (blur, gradients, glows, sheen, highlight fades) are on.
+///
+/// Reads [JariyaTheme.effects], the single source of truth that [JariyaEffectsGate]
+/// sets from reduced motion, high contrast, Reduce glass and the low-end decision.
+bool glassOn(BuildContext context) => context.jariya.effects;
+
+/// Turns [JariyaTheme.effects] off below it when the platform reports reduced motion
+/// or high contrast, the user turned on "Reduce glass effects", or the low-end
+/// frame-time check tripped. The app installs it in `MaterialApp.builder`.
+class JariyaEffectsGate extends ConsumerWidget {
+  const JariyaEffectsGate({required this.child, super.key});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final t = theme.extension<JariyaTheme>()!;
+    final on =
+        motionOn(context) &&
+        !MediaQuery.highContrastOf(context) &&
+        !ref.watch(themeSettingsProvider.select((s) => s.reduceGlass)) &&
+        ref.watch(effectsEnabledProvider);
+    // Always wrapped, so toggling effects never changes the tree shape above [child].
+    return Theme(
+      data: t.effects == on ? theme : theme.copyWith(extensions: [t.copyWith(effects: on)]),
+      child: child,
+    );
+  }
+}
 
 enum GlassStrength {
   bar(20, 1.6),
@@ -44,7 +67,7 @@ ui.ImageFilter _filter(GlassStrength s) {
 }
 
 /// A frosted-glass panel that falls back to the solid [JariyaTheme.surface] fill.
-class GlassSurface extends ConsumerStatefulWidget {
+class GlassSurface extends StatefulWidget {
   const GlassSurface({
     required this.child,
     this.strength = GlassStrength.card,
@@ -61,10 +84,10 @@ class GlassSurface extends ConsumerStatefulWidget {
   final bool sheen;
 
   @override
-  ConsumerState<GlassSurface> createState() => _GlassSurfaceState();
+  State<GlassSurface> createState() => _GlassSurfaceState();
 }
 
-class _GlassSurfaceState extends ConsumerState<GlassSurface> with SingleTickerProviderStateMixin {
+class _GlassSurfaceState extends State<GlassSurface> with SingleTickerProviderStateMixin {
   late final AnimationController _sheen = AnimationController(
     vsync: this,
     duration: const Duration(seconds: 6),
@@ -83,7 +106,7 @@ class _GlassSurfaceState extends ConsumerState<GlassSurface> with SingleTickerPr
   }
 
   void _syncSheen() {
-    final run = widget.sheen && motionOn(context);
+    final run = widget.sheen && glassOn(context);
     if (run && !_sheen.isAnimating) {
       _sheen.repeat();
     } else if (!run && _sheen.isAnimating) {
@@ -100,7 +123,7 @@ class _GlassSurfaceState extends ConsumerState<GlassSurface> with SingleTickerPr
   @override
   Widget build(BuildContext context) {
     final t = context.jariya;
-    final glass = glassOn(context, ref);
+    final glass = glassOn(context);
     final radius = widget.radius ?? BorderRadius.circular(20);
     final decoration = BoxDecoration(
       borderRadius: radius,
@@ -117,7 +140,7 @@ class _GlassSurfaceState extends ConsumerState<GlassSurface> with SingleTickerPr
     );
 
     Widget content = Padding(padding: widget.padding ?? EdgeInsets.zero, child: widget.child);
-    if (widget.sheen && motionOn(context)) {
+    if (widget.sheen && glass) {
       content = Stack(
         children: [
           content,
@@ -134,10 +157,18 @@ class _GlassSurfaceState extends ConsumerState<GlassSurface> with SingleTickerPr
     }
 
     // Shadow stays outside the clip; the fill (and blur, when on) is clipped to the radius.
-    final panel = DecoratedBox(
+    Widget panel = DecoratedBox(
       decoration: decoration.copyWith(boxShadow: const []),
       child: content,
     );
+    if (glass) {
+      // Spec 4.1: a 1 px inner top highlight, clipped to the radius with the fill.
+      panel = CustomPaint(
+        key: const ValueKey('glass-highlight'),
+        foregroundPainter: GlassHighlightPainter(t.glassHighlight),
+        child: panel,
+      );
+    }
     return DecoratedBox(
       decoration: BoxDecoration(borderRadius: radius, boxShadow: t.glassShadow),
       child: ClipRRect(
@@ -146,6 +177,22 @@ class _GlassSurfaceState extends ConsumerState<GlassSurface> with SingleTickerPr
       ),
     );
   }
+}
+
+/// The glass's inner top highlight: a [width] line along the top edge, inset by the
+/// 1 px border; the parent clip rounds its ends into the corners.
+class GlassHighlightPainter extends CustomPainter {
+  const GlassHighlightPainter(this.color, {this.width = 1});
+  final Color color;
+  final double width;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.drawRect(Rect.fromLTWH(0, 1, size.width, width), Paint()..color = color);
+  }
+
+  @override
+  bool shouldRepaint(GlassHighlightPainter old) => old.color != color || old.width != width;
 }
 
 /// A diagonal white 10% band sweeping left to right; clipped by the parent.

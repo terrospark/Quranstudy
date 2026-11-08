@@ -1,7 +1,6 @@
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jariya/core/jariya/glass.dart';
 import 'package:jariya/core/jariya/haptics.dart';
 import 'package:jariya/core/jariya/jariya_theme.dart';
@@ -87,16 +86,16 @@ class _LongPressPreviewState extends State<LongPressPreview> {
   }
 }
 
-class _PreviewOverlay extends ConsumerWidget {
+class _PreviewOverlay extends StatelessWidget {
   const _PreviewOverlay({required this.preview, required this.actions});
 
   final Widget preview;
   final List<PreviewAction> actions;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final t = context.jariya;
-    final glass = glassOn(context, ref);
+    final glass = glassOn(context);
     final dim = ColoredBox(color: Colors.black.withValues(alpha: glass ? 0.4 : 0.7));
     return Stack(
       children: [

@@ -77,6 +77,24 @@ void main() {
     expect(tester.widget<Text>(find.text('Read the Quran')).style!.fontSize, 32);
   });
 
+  // The variant sets the platform override and resets it before the invariant check
+  // (an addTearDown reset runs too late for that check).
+  testWidgets(
+    'collapses on macOS, where the primary controller is not inherited by default',
+    variant: TargetPlatformVariant.only(TargetPlatform.macOS),
+    (tester) async {
+      await _pump(tester);
+      expect(find.byKey(const ValueKey('large-title-bar')), findsNothing);
+      await tester.drag(find.byType(CustomScrollView), const Offset(0, -300));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('large-title-bar')), findsOneWidget);
+      final sizes = tester
+          .widgetList<Text>(find.text('Read the Quran'))
+          .map((t) => t.style!.fontSize);
+      expect(sizes, contains(17));
+    },
+  );
+
   testWidgets('iOS uses Cupertino transitions and bouncing scroll', (tester) async {
     debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
     final theme = buildJariyaTheme(jariyaPalette(JariyaFamily.noor, Brightness.dark));

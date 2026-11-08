@@ -472,6 +472,32 @@ void main() {
       expect(find.byKey(const Key('pill-glow')), findsOneWidget);
     });
 
+    for (final (label, highContrast, reduceGlass) in [
+      ('high contrast', true, false),
+      ('Reduce glass', false, true),
+    ]) {
+      testWidgets('$label: no play glow and the verse highlight does not fade', (tester) async {
+        phone(tester);
+        tester.platformDispatcher.accessibilityFeaturesTestValue = FakeAccessibilityFeatures(
+          highContrast: highContrast,
+        );
+        addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+        final (o, _) = await setup(prefs: {'jariya.reduceGlass': reduceGlass});
+        await tester.pumpWidget(wrap(const ReaderScreen(chapterId: 1), o));
+        await tester.pumpAndSettle();
+        expect(find.byKey(const Key('pill-glow')), findsNothing);
+        final band = tester.widget<AnimatedContainer>(
+          find
+              .descendant(
+                of: find.byType(VerseTile).first,
+                matching: find.byType(AnimatedContainer),
+              )
+              .first,
+        );
+        expect(band.duration, Duration.zero);
+      });
+    }
+
     testWidgets('no glow when effects are off', (tester) async {
       phone(tester);
       final (o, _) = await setup(prefs: {'noor.effects': false});

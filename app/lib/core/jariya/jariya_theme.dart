@@ -1,5 +1,6 @@
 import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:jariya/core/noor/time_of_day.dart';
 import 'package:jariya/core/noor/tokens.dart';
 
@@ -128,6 +129,27 @@ extension JariyaContext on BuildContext {
 /// Top-of-Today sky tint for [band] in theme [t].
 Color jariyaSkyTint(JariyaTheme t, DayBand band) => t.skyTints[band]!;
 
+/// Caption colour for text drawn over the sky tint. `muted` falls below 4.5:1 on some
+/// light tints, so captions there use `soft`.
+Color skyCaption(JariyaTheme t) => t.soft;
+
+/// Status and navigation bar style for [t]: transparent status bar with icons that
+/// contrast with `bg`, and an Android navigation bar matching `bg`.
+SystemUiOverlayStyle jariyaOverlayStyle(JariyaTheme t) {
+  final dark = t.brightness == Brightness.dark;
+  final icons = dark ? Brightness.light : Brightness.dark;
+  return SystemUiOverlayStyle(
+    statusBarColor: const Color(0x00000000),
+    statusBarIconBrightness: icons,
+    // iOS reads the bar's background brightness instead of the icon brightness.
+    statusBarBrightness: t.brightness,
+    systemNavigationBarColor: t.bg,
+    systemNavigationBarDividerColor: t.bg,
+    systemNavigationBarIconBrightness: icons,
+    systemNavigationBarContrastEnforced: false,
+  );
+}
+
 TextStyle _sora(JariyaTheme t, double size, {double? height}) => TextStyle(
   fontFamily: NoorFonts.sora,
   fontWeight: FontWeight.w600,
@@ -138,6 +160,13 @@ TextStyle _sora(JariyaTheme t, double size, {double? height}) => TextStyle(
 
 TextStyle _inter(double size, FontWeight w, Color color) =>
     TextStyle(fontFamily: NoorFonts.inter, fontWeight: w, fontSize: size, color: color);
+
+/// [off] for an enabled, unselected control; Material's defaults otherwise.
+WidgetStateProperty<Color?> _offOnly(Color off) => WidgetStateProperty<Color?>.fromMap({
+  WidgetState.selected: null,
+  WidgetState.disabled: null,
+  WidgetState.any: off,
+});
 
 /// Material theme for one palette, with [t] installed as an extension.
 ThemeData buildJariyaTheme(JariyaTheme t) {
@@ -150,8 +179,12 @@ ThemeData buildJariyaTheme(JariyaTheme t) {
     surface: t.bg,
     onSurface: t.ink,
     onSurfaceVariant: t.muted,
-    outline: t.glassEdge,
+    // Control edges (switch, segmented and outlined buttons, fields) need >= 3:1 on bg;
+    // the faint glass edge is kept for hairlines and dividers.
+    outline: t.muted,
     outlineVariant: t.glassEdge,
+    // The off-switch track and similar containers: the opaque glass surface.
+    surfaceContainerHighest: t.surface,
     error: t.brightness == Brightness.dark ? const Color(0xFFF28B82) : const Color(0xFFB3261E),
     onError: t.brightness == Brightness.dark ? t.bg : const Color(0xFFFFFFFF),
   );
@@ -192,6 +225,14 @@ ThemeData buildJariyaTheme(JariyaTheme t) {
       elevation: 0,
       scrolledUnderElevation: 0,
       titleTextStyle: _sora(t, 18),
+      systemOverlayStyle: jariyaOverlayStyle(t),
+    ),
+    switchTheme: SwitchThemeData(
+      // Off state: muted thumb and edge on the glass surface track, both >= 3:1. Maps
+      // (not closures) keep ThemeData equal across rebuilds, so the theme never re-animates.
+      thumbColor: _offOnly(t.muted),
+      trackColor: _offOnly(t.surface),
+      trackOutlineColor: _offOnly(t.muted),
     ),
     cardTheme: CardThemeData(
       color: glassFill,
@@ -219,7 +260,7 @@ ThemeData buildJariyaTheme(JariyaTheme t) {
         foregroundColor: t.ink,
         minimumSize: const Size(52, 52),
         padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
-        side: BorderSide(color: t.glassEdge),
+        side: BorderSide(color: t.muted),
         shape: const StadiumBorder(),
         textStyle: _inter(16, FontWeight.w600, t.ink),
       ),
@@ -264,11 +305,11 @@ ThemeData buildJariyaTheme(JariyaTheme t) {
       labelStyle: _inter(14, FontWeight.w400, t.muted),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(NoorRadii.r16),
-        borderSide: BorderSide(color: t.glassEdge),
+        borderSide: BorderSide(color: t.muted),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(NoorRadii.r16),
-        borderSide: BorderSide(color: t.glassEdge),
+        borderSide: BorderSide(color: t.muted),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(NoorRadii.r16),

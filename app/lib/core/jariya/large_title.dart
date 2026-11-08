@@ -90,7 +90,9 @@ class _LargeTitleScaffoldState extends State<LargeTitleScaffold> {
     final j = context.jariya;
     final pinned = widget.pinned != null;
     Widget scroll = CustomScrollView(
-      primary: _attached == _fallback ? false : null,
+      // Explicit: desktop platforms (macOS, Windows, Linux, desktop web) do not inherit
+      // the primary controller automatically, so the title would never collapse.
+      primary: _attached != _fallback,
       controller: _attached == _fallback ? _fallback : null,
       physics: widget.onRefresh == null ? null : const AlwaysScrollableScrollPhysics(),
       slivers: [

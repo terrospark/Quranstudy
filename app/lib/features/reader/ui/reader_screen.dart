@@ -3,8 +3,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:jariya/core/jariya/glass.dart';
 import 'package:jariya/core/jariya/jariya_theme.dart';
-import 'package:jariya/core/noor/effects.dart';
 import 'package:jariya/core/noor/widgets.dart';
 import 'package:jariya/core/theme/app_theme.dart';
 import 'package:jariya/core/widgets/async_view.dart';
@@ -240,7 +240,7 @@ class _ReaderPillBar extends ConsumerWidget {
                   ? 'Pause'
                   : 'Play',
               raised: true,
-              glow: effectsOn(context, ref),
+              glow: glassOn(context),
               onTap: loading
                   ? null
                   : () => playing

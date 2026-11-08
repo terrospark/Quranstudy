@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:jariya/core/jariya/glass.dart';
+import 'package:jariya/core/jariya/jariya_theme.dart';
+import 'package:jariya/core/jariya/palettes.dart';
 import 'package:jariya/core/noor/effects.dart';
 import 'package:jariya/core/providers.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -50,11 +53,15 @@ void main() {
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: c,
-        child: MediaQuery(
-          data: const MediaQueryData(disableAnimations: true),
-          child: Consumer(
-            builder: (context, ref, _) {
-              on = effectsOn(context, ref);
+        child: MaterialApp(
+          theme: buildJariyaTheme(jariyaPalette(JariyaFamily.noor, Brightness.dark)),
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(disableAnimations: true),
+            child: JariyaEffectsGate(child: child!),
+          ),
+          home: Builder(
+            builder: (context) {
+              on = glassOn(context);
               return const SizedBox();
             },
           ),

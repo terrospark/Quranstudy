@@ -70,4 +70,26 @@ void main() {
     expect(find.text('Surah 1'), findsNothing);
     expect(_offset(tester), closeTo(surahOffset, 1));
   });
+
+  testWidgets(
+    'macOS: Surah and Juz keep separate offsets',
+    variant: TargetPlatformVariant.only(TargetPlatform.macOS),
+    (tester) async {
+      await _pump(tester);
+      await tester.drag(find.byType(CustomScrollView), const Offset(0, -1500));
+      await tester.pumpAndSettle();
+      final surahOffset = _offset(tester);
+      expect(surahOffset, greaterThan(1000));
+
+      await tester.tap(find.text('Juz'));
+      await tester.pumpAndSettle();
+      expect(find.text('Juz 1'), findsOneWidget);
+      expect(_offset(tester), lessThan(surahOffset));
+
+      await tester.tap(find.text('Surah'));
+      await tester.pumpAndSettle();
+      expect(find.text('Surah 1'), findsNothing);
+      expect(_offset(tester), closeTo(surahOffset, 1));
+    },
+  );
 }

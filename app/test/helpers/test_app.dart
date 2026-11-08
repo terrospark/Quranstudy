@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/misc.dart';
+import 'package:jariya/core/jariya/glass.dart';
 import 'package:jariya/core/jariya/jariya_theme.dart';
 import 'package:jariya/core/jariya/palettes.dart';
 import 'package:jariya/core/providers.dart';
@@ -57,6 +58,8 @@ Widget wrap(Widget child, List<Override> overrides) => jariyaScope(
   overrides: overrides,
   child: MaterialApp(
     theme: buildJariyaTheme(jariyaPalette(JariyaFamily.noor, Brightness.dark)),
+    // The same effects gating the app applies (reduced motion, high contrast, ...).
+    builder: (context, child) => JariyaEffectsGate(child: child!),
     home: child,
   ),
 );

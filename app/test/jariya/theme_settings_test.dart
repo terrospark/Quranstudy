@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jariya/app.dart';
 import 'package:jariya/core/jariya/jariya_theme.dart';
+import 'package:jariya/core/jariya/palettes.dart';
 import 'package:jariya/core/jariya/theme_settings.dart';
 import 'package:jariya/core/providers.dart';
 import 'package:jariya/core/retry.dart';
@@ -53,6 +55,49 @@ void main() {
     tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
     await tester.pumpAndSettle();
     expect(ctx().jariya.bg, const Color(0xFF0A0C10));
+  });
+
+  testWidgets('status bar and nav bar follow the appearance', (tester) async {
+    await tester.pumpWidget(
+      jariyaScope(
+        overrides: (await testOverrides(prefs: {'jariya.appearance': 'light'})).cast(),
+        child: const JariyaApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    var style = SystemChrome.latestStyle!;
+    expect(style.statusBarColor, Colors.transparent);
+    expect(style.statusBarIconBrightness, Brightness.dark);
+    expect(style.statusBarBrightness, Brightness.light);
+    expect(style.systemNavigationBarColor, const Color(0xFFF4F6F9));
+    expect(style.systemNavigationBarIconBrightness, Brightness.dark);
+
+    final ctx = tester.element(find.byType(Scaffold).first);
+    ProviderScope.containerOf(ctx).read(themeSettingsProvider.notifier)
+      ..setFamily(JariyaFamily.nightGold)
+      ..setAppearance(Appearance.dark);
+    await tester.pumpAndSettle();
+    style = SystemChrome.latestStyle!;
+    expect(style.statusBarColor, Colors.transparent);
+    expect(style.statusBarIconBrightness, Brightness.light);
+    expect(style.statusBarBrightness, Brightness.dark);
+    expect(style.systemNavigationBarColor, const Color(0xFF0B1020));
+    expect(style.systemNavigationBarIconBrightness, Brightness.light);
+  });
+
+  test('app bars use the same overlay style as the app', () {
+    for (final family in JariyaFamily.values) {
+      for (final b in Brightness.values) {
+        final t = jariyaPalette(family, b);
+        final style = buildJariyaTheme(t).appBarTheme.systemOverlayStyle!;
+        expect(style, jariyaOverlayStyle(t));
+        expect(
+          style.statusBarIconBrightness,
+          b == Brightness.dark ? Brightness.light : Brightness.dark,
+        );
+        expect(style.systemNavigationBarColor, t.bg);
+      }
+    }
   });
 
   testWidgets('settings screen exposes theme rows and updates the provider', (tester) async {
