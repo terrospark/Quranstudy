@@ -1,18 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jariya/core/jariya/jariya_theme.dart';
+import 'package:jariya/core/jariya/sheets.dart';
 import 'package:jariya/core/noor/widgets.dart';
 import 'package:jariya/features/reader/data/reader_providers.dart';
 import 'package:jariya/features/reader/domain/reader_settings.dart';
 
-Future<void> showReaderSettings(BuildContext context) => showModalBottomSheet<void>(
-  useRootNavigator: true,
-  context: context,
-  isScrollControlled: true,
-  showDragHandle: true,
-  backgroundColor: context.jariya.surface,
-  builder: (_) => const FractionallySizedBox(heightFactor: 0.8, child: ReaderSettingsSheet()),
-);
+Future<void> showReaderSettings(BuildContext context) =>
+    showJariyaSheet<void>(context, builder: (_) => const ReaderSettingsSheet());
 
 class ReaderSettingsSheet extends ConsumerWidget {
   const ReaderSettingsSheet({super.key});

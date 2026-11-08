@@ -1,20 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jariya/core/jariya/jariya_theme.dart';
+import 'package:jariya/core/jariya/sheets.dart';
 import 'package:jariya/core/noor/tokens.dart';
 import 'package:jariya/core/noor/widgets.dart';
 import 'package:jariya/core/theme/app_theme.dart';
 import 'package:jariya/features/audio/domain/audio_controller.dart';
 import 'package:jariya/features/reader/domain/models.dart';
 
-Future<void> showWordSheet(BuildContext context, Word word) => showModalBottomSheet<void>(
-  useRootNavigator: true,
-  context: context,
-  showDragHandle: true,
-  isScrollControlled: true,
-  backgroundColor: context.jariya.surface,
-  builder: (_) => WordSheet(word: word),
-);
+Future<void> showWordSheet(BuildContext context, Word word) =>
+    showJariyaSheet<void>(context, builder: (_) => WordSheet(word: word));
 
 /// Word-by-word study: meaning, transliteration and pronunciation of one word.
 class WordSheet extends ConsumerWidget {

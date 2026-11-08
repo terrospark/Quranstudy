@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:jariya/core/dates.dart';
 import 'package:jariya/core/jariya/jariya_theme.dart';
+import 'package:jariya/core/jariya/sheets.dart';
 import 'package:jariya/core/noor/widgets.dart';
 import 'package:jariya/core/widgets/async_view.dart';
 import 'package:jariya/core/widgets/needs_profile.dart';
@@ -240,12 +241,7 @@ class _CalendarStrip extends ConsumerWidget {
 }
 
 Future<void> showWirdSetup(BuildContext context, WirdSettings? current) =>
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      builder: (_) => WirdSetupSheet(current: current),
-    );
+    showJariyaSheet<void>(context, builder: (_) => WirdSetupSheet(current: current));
 
 class WirdSetupSheet extends ConsumerStatefulWidget {
   const WirdSetupSheet({this.current, super.key});

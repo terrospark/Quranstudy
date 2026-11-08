@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jariya/core/jariya/jariya_theme.dart';
+import 'package:jariya/core/jariya/sheets.dart';
 import 'package:jariya/core/noor/tokens.dart';
 import 'package:jariya/features/account/domain/account_state.dart';
 import 'package:jariya/features/audio/domain/audio_controller.dart';
@@ -11,14 +12,8 @@ import 'package:jariya/features/hifz/domain/hifz_state.dart';
 import 'package:jariya/features/reader/domain/models.dart';
 import 'package:jariya/features/wird/domain/wird_controller.dart';
 
-Future<void> showAyahActions(BuildContext context, Verse verse) => showModalBottomSheet<void>(
-  useRootNavigator: true,
-  context: context,
-  showDragHandle: true,
-  isScrollControlled: true,
-  backgroundColor: context.jariya.surface,
-  builder: (_) => AyahActionsSheet(verse: verse),
-);
+Future<void> showAyahActions(BuildContext context, Verse verse) =>
+    showJariyaSheet<void>(context, builder: (_) => AyahActionsSheet(verse: verse));
 
 /// What can be done with one ayah: play, repeat, memorization, wird.
 class AyahActionsSheet extends ConsumerWidget {
