@@ -61,33 +61,98 @@ void main() {
     });
   });
 
-  testWidgets('Haptics.complete fires medium then light', (tester) async {
-    final calls = <String>[];
-    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (
-      call,
-    ) async {
-      if (call.method == 'HapticFeedback.vibrate') calls.add(call.arguments as String);
-      return null;
+  group('Haptics', () {
+    late List<String> calls;
+    void capture(WidgetTester tester) {
+      calls = <String>[];
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (
+        call,
+      ) async {
+        if (call.method == 'HapticFeedback.vibrate') calls.add(call.arguments as String);
+        return null;
+      });
+      addTearDown(
+        () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          SystemChannels.platform,
+          null,
+        ),
+      );
+    }
+
+    testWidgets('complete fires medium, then light only after 120 ms', (tester) async {
+      capture(tester);
+      Haptics.complete();
+      await tester.pump(const Duration(milliseconds: 60));
+      expect(calls, ['HapticFeedbackType.mediumImpact']);
+      await tester.pump(const Duration(milliseconds: 80));
+      expect(calls, ['HapticFeedbackType.mediumImpact', 'HapticFeedbackType.lightImpact']);
     });
-    addTearDown(
-      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-        SystemChannels.platform,
-        null,
-      ),
-    );
-    Haptics.complete();
-    await tester.pump(const Duration(milliseconds: 150));
-    expect(calls, ['HapticFeedbackType.mediumImpact', 'HapticFeedbackType.lightImpact']);
+
+    testWidgets('each semantic maps to its platform call', (tester) async {
+      capture(tester);
+      final cases = <void Function(), String>{
+        Haptics.select: 'HapticFeedbackType.selectionClick',
+        Haptics.tick: 'HapticFeedbackType.lightImpact',
+        Haptics.reveal: 'HapticFeedbackType.lightImpact',
+        Haptics.refresh: 'HapticFeedbackType.selectionClick',
+        Haptics.warn: 'HapticFeedbackType.heavyImpact',
+      };
+      for (final e in cases.entries) {
+        calls.clear();
+        e.key();
+        await tester.pump();
+        expect(calls, [e.value]);
+      }
+    });
   });
 
-  testWidgets('shimmer renders in motion and reduced motion', (tester) async {
-    await tester.pumpWidget(_app(const SizedBox(height: 300, child: ShimmerList())));
-    await tester.pump(const Duration(milliseconds: 300));
-    expect(find.byType(ShimmerPlaceholder), findsNWidgets(4));
-    await tester.pumpWidget(
-      _app(const SizedBox(height: 300, child: ShimmerList(count: 2)), reduce: true),
-    );
-    expect(find.byType(ShimmerPlaceholder), findsNWidgets(2));
+  group('ShimmerPlaceholder', () {
+    testWidgets('animates with motion, static under disableAnimations', (tester) async {
+      await tester.pumpWidget(_app(const ShimmerPlaceholder(width: 100)));
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(tester.hasRunningAnimations, isTrue);
+      await tester.pumpWidget(_app(const ShimmerPlaceholder(width: 100), reduce: true));
+      await tester.pumpAndSettle();
+      expect(tester.hasRunningAnimations, isFalse);
+    });
+
+    testWidgets('list renders count rows', (tester) async {
+      await tester.pumpWidget(_app(const SizedBox(height: 300, child: ShimmerList())));
+      expect(find.byType(ShimmerPlaceholder), findsNWidgets(4));
+    });
+
+    for (final family in JariyaFamily.values) {
+      for (final b in Brightness.values) {
+        testWidgets('base reads on bg: ${family.name} ${b.name}', (tester) async {
+          final t = jariyaPalette(family, b);
+          await tester.pumpWidget(
+            MaterialApp(
+              theme: buildJariyaTheme(t),
+              builder: (context, c) => MediaQuery(
+                data: MediaQuery.of(context).copyWith(disableAnimations: true),
+                child: c!,
+              ),
+              home: const Scaffold(body: Center(child: ShimmerPlaceholder(width: 100))),
+            ),
+          );
+          final box = tester.widget<DecoratedBox>(
+            find.descendant(
+              of: find.byType(ShimmerPlaceholder),
+              matching: find.byType(DecoratedBox),
+            ),
+          );
+          final base = (box.decoration as BoxDecoration).color!;
+          final over = Color.alphaBlend(base, t.bg);
+          double dist(Color x, Color y) =>
+              (x.r - y.r).abs() + (x.g - y.g).abs() + (x.b - y.b).abs();
+          expect(dist(over, t.bg), greaterThan(0.06));
+          if (b == Brightness.dark) {
+            expect(base, isNot(const Color(0xFFFFFFFF)));
+            expect(over.computeLuminance(), lessThan(0.5));
+          }
+        });
+      }
+    }
   });
 
   test('no CircularProgressIndicator remains under lib/', () {

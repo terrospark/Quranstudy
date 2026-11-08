@@ -41,7 +41,8 @@ class _ShimmerPlaceholderState extends State<ShimmerPlaceholder>
   Widget build(BuildContext context) {
     final t = context.jariya;
     final radius = widget.radius ?? BorderRadius.circular(10);
-    final base = t.glassTop.withValues(alpha: 1);
+    final base = t.ink.withValues(alpha: 0.08);
+    final highlight = t.ink.withValues(alpha: 0.14);
     final moving = motionOn(context);
     return Semantics(
       label: 'Loading',
@@ -60,7 +61,7 @@ class _ShimmerPlaceholderState extends State<ShimmerPlaceholder>
                     ? LinearGradient(
                         begin: Alignment(x - 1, 0),
                         end: Alignment(x + 1, 0),
-                        colors: [base, t.glassEdge, base],
+                        colors: [base, highlight, base],
                       )
                     : null,
                 color: moving ? null : base,
