@@ -269,4 +269,40 @@ describe('usePlayer', () => {
     expect(main.playCalls).toBe(plays);
     expect(usePlayer.getState().playing).toBe(false);
   });
+
+  it('fires warn once for repeated error statuses and still allows a new chapter', async () => {
+    await usePlayer.getState().playChapter(1, [a1, a2]);
+    main.emit({ error: 'x' });
+    main.emit({ error: 'x' });
+    expect(haptics.warn).toHaveBeenCalledTimes(1);
+    await usePlayer.getState().playChapter(1, [a1, a2]);
+    expect(usePlayer.getState().playing).toBe(true);
+    expect(main.loads).toEqual(['u1', 'u1']);
+  });
+
+  it('warns once for repeated word errors', async () => {
+    await usePlayer.getState().playChapter(1, [a1]);
+    await usePlayer.getState().playWord('w1');
+    word.emit({ error: 'x' });
+    word.emit({ error: 'x' });
+    expect(haptics.warn).toHaveBeenCalledTimes(1);
+  });
+
+  it('trusts the next status after 1000 ms without a sync', async () => {
+    jest.useFakeTimers();
+    try {
+      await usePlayer.getState().playChapter(1, [a1, a2]);
+      main.emit({ positionMs: 2000 });
+      expect(usePlayer.getState().word).toBeNull();
+      jest.advanceTimersByTime(1100);
+      main.emit({ positionMs: 450 });
+      expect(usePlayer.getState().word).toBe(2);
+      main.emit({ didJustFinish: true });
+      await Promise.resolve();
+      await Promise.resolve();
+      expect(usePlayer.getState().verseKey).toBe('1:2');
+    } finally {
+      jest.useRealTimers();
+    }
+  });
 });

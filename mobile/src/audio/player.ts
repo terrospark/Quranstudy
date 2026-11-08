@@ -39,6 +39,17 @@ let resumeAfterWord = false;
  */
 let synced = false;
 const SYNC_WINDOW_MS = 500;
+/** If nothing synced this long after play(), the next status is trusted anyway. */
+const SYNC_TIMEOUT_MS = 1000;
+let syncTimer: ReturnType<typeof setTimeout> | null = null;
+/** Latches after an error so repeated error ticks do not repeat fail(). Reset by startAyah and stop. */
+let failed = false;
+let wordFailed = false;
+
+function clearSyncTimer(): void {
+  if (syncTimer !== null) clearTimeout(syncTimer);
+  syncTimer = null;
+}
 
 /** Injects engines (tests). `word` defaults to a second engine of the same kind. */
 export function setEngine(chapter: AudioEngine, word?: AudioEngine): void {
@@ -51,6 +62,9 @@ export function setEngine(chapter: AudioEngine, word?: AudioEngine): void {
   index = -1;
   loaded = false;
   synced = false;
+  failed = false;
+  wordFailed = false;
+  clearSyncTimer();
   resumeAfterWord = false;
   token += 1;
   usePlayer.setState(IDLE);
@@ -83,6 +97,8 @@ function ensureAppStateListener(): void {
 }
 
 function fail(): void {
+  failed = true;
+  clearSyncTimer();
   token += 1;
   loaded = false;
   resumeAfterWord = false;
@@ -96,12 +112,18 @@ async function startAyah(i: number): Promise<void> {
   const ayah = ayahs[i];
   index = i;
   synced = false;
+  failed = false;
+  clearSyncTimer();
   usePlayer.setState({ verseKey: ayah.verseKey, word: null, loading: true });
   try {
     const engine = chapterAudio();
     await engine.load(ayah.url);
     if (mine !== token) return;
     engine.play();
+    syncTimer = setTimeout(() => {
+      synced = true;
+      syncTimer = null;
+    }, SYNC_TIMEOUT_MS);
     loaded = true;
     usePlayer.setState({ playing: true, loading: false });
   } catch {
@@ -113,18 +135,21 @@ function onChapterStatus(s: EngineStatus): void {
   const { verseKey, loading } = usePlayer.getState();
   if (verseKey === null || loading || index < 0) return;
   if (s.error !== null) {
-    fail();
+    if (!failed) fail();
     return;
   }
+  if (failed) return;
   if (!synced) {
     if (s.didJustFinish || s.positionMs > SYNC_WINDOW_MS) return;
     synced = true;
+    clearSyncTimer();
   }
   if (s.didJustFinish) {
     if (index + 1 < ayahs.length) {
       void startAyah(index + 1);
     } else {
       token += 1;
+      clearSyncTimer();
       loaded = false;
       usePlayer.setState({ playing: false, verseKey: null, word: null });
     }
@@ -143,6 +168,8 @@ function resumeChapterAfterWord(): void {
 
 function onWordStatus(s: EngineStatus): void {
   if (s.error !== null) {
+    if (wordFailed) return;
+    wordFailed = true;
     wordEngine?.pause();
     resumeChapterAfterWord();
     void haptics.warn();
@@ -191,6 +218,8 @@ export const usePlayer = create<PlayerState>()((set, get) => ({
 
   stop() {
     token += 1;
+    failed = false;
+    clearSyncTimer();
     resumeAfterWord = false;
     loaded = false;
     ayahs = [];
@@ -208,6 +237,7 @@ export const usePlayer = create<PlayerState>()((set, get) => ({
       set({ playing: false });
     }
     resumeAfterWord = resumeAfterWord || wasPlaying;
+    wordFailed = false;
     const mine = token;
     const engine = wordAudio();
     try {
