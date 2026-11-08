@@ -1,6 +1,7 @@
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:jariya/core/jariya/glass.dart';
 import 'package:jariya/core/jariya/haptics.dart';
 import 'package:jariya/core/jariya/jariya_theme.dart';
@@ -72,15 +73,21 @@ class _LongPressPreviewState extends State<LongPressPreview> {
   @override
   Widget build(BuildContext context) {
     final scale = _lifted && motionOn(context) ? 1.03 : 1.0;
-    return GestureDetector(
-      onLongPressDown: (_) => _lift(true),
-      onLongPressCancel: () => _lift(false),
-      onLongPress: _open,
-      child: AnimatedScale(
-        scale: scale,
-        duration: const Duration(milliseconds: 200),
-        curve: Curves.easeOutCubic,
-        child: widget.child,
+    // Screen readers reach the actions directly, without the long-press gesture.
+    return Semantics(
+      customSemanticsActions: {
+        for (final a in widget.actions) CustomSemanticsAction(label: a.label): a.onTap,
+      },
+      child: GestureDetector(
+        onLongPressDown: (_) => _lift(true),
+        onLongPressCancel: () => _lift(false),
+        onLongPress: _open,
+        child: AnimatedScale(
+          scale: scale,
+          duration: const Duration(milliseconds: 200),
+          curve: Curves.easeOutCubic,
+          child: widget.child,
+        ),
       ),
     );
   }

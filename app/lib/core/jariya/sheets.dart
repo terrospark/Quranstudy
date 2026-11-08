@@ -191,16 +191,26 @@ class _PhoneSheetState extends State<_PhoneSheet> {
                 ),
                 if (widget.title != null) _Title(widget.title!),
                 Flexible(
-                  // Drags on non-scrolling content, or pulls past the top of
-                  // scrolling content, move the sheet like the grabber does.
-                  child: NotificationListener<ScrollNotification>(
-                    onNotification: _onScroll,
-                    child: GestureDetector(
-                      behavior: HitTestBehavior.translucent,
-                      onVerticalDragUpdate: (d) => _drag += d.delta.dy,
-                      onVerticalDragEnd: (_) => _end(),
-                      onVerticalDragCancel: () => _drag = 0,
-                      child: widget.child,
+                  // The glass reaches the screen edge; the content clears the home
+                  // indicator. Removing the inset below means sheets that use their
+                  // own SafeArea are not padded twice.
+                  child: Padding(
+                    padding: EdgeInsets.only(bottom: mq.padding.bottom),
+                    child: MediaQuery.removePadding(
+                      context: context,
+                      removeBottom: true,
+                      // Drags on non-scrolling content, or pulls past the top of
+                      // scrolling content, move the sheet like the grabber does.
+                      child: NotificationListener<ScrollNotification>(
+                        onNotification: _onScroll,
+                        child: GestureDetector(
+                          behavior: HitTestBehavior.translucent,
+                          onVerticalDragUpdate: (d) => _drag += d.delta.dy,
+                          onVerticalDragEnd: (_) => _end(),
+                          onVerticalDragCancel: () => _drag = 0,
+                          child: widget.child,
+                        ),
+                      ),
                     ),
                   ),
                 ),

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jariya/app.dart';
 import 'package:jariya/core/jariya/jariya_theme.dart';
@@ -151,6 +152,53 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  group('home indicator', () {
+    Future<void> pumpWithInset(WidgetTester tester) async {
+      tester.view.padding = const FakeViewPadding(bottom: 34);
+      addTearDown(tester.view.resetPadding);
+      await _pumpApp(tester, const Size(390, 844));
+    }
+
+    testWidgets('phone sheet content clears the bottom safe area', (tester) async {
+      await pumpWithInset(tester);
+      unawaited(
+        showJariyaSheet<void>(
+          tester.element(find.byType(HomeShell)),
+          builder: (_) => const SizedBox(height: 60, child: Text('bottom row')),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.getBottomLeft(find.text('bottom row')).dy, lessThanOrEqualTo(844 - 34));
+      // The glass still reaches the screen edge.
+      expect(tester.getBottomLeft(find.byKey(const ValueKey('jariya-sheet'))).dy, 844);
+    });
+
+    testWidgets('a sheet that already uses SafeArea is not padded twice', (tester) async {
+      await pumpWithInset(tester);
+      unawaited(
+        showJariyaSheet<void>(
+          tester.element(find.byType(HomeShell)),
+          builder: (_) => const SafeArea(child: SizedBox(key: ValueKey('safe'), height: 60)),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.getBottomLeft(find.byKey(const ValueKey('safe'))).dy, 844 - 34);
+    });
+
+    testWidgets('wird setup Save clears the home indicator', (tester) async {
+      await pumpWithInset(tester);
+      unawaited(showWirdSetup(tester.element(find.byType(HomeShell)), null));
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.text('Save'),
+        100,
+        scrollable: find.byType(Scrollable).last,
+      );
+      await tester.pumpAndSettle();
+      expect(tester.getRect(find.text('Save')).bottom, lessThanOrEqualTo(844 - 34));
+    });
+  });
+
   group('LongPressPreview', () {
     Future<void> pump(
       WidgetTester tester, {
@@ -216,6 +264,31 @@ void main() {
       await tester.pumpAndSettle();
       expect(ran, 0);
       expect(find.text('Star it'), findsNothing);
+    });
+
+    testWidgets('actions are exposed as custom semantics actions on the child', (tester) async {
+      final handle = tester.ensureSemantics();
+      var ran = 0;
+      await pump(tester, onTap: () => ran++);
+      final node = tester.getSemantics(find.text('the child'));
+      final ids = node.getSemanticsData().customSemanticsActionIds ?? const <int>[];
+      const star = CustomSemanticsAction(label: 'Star it');
+      const remove = CustomSemanticsAction(label: 'Remove');
+      expect(
+        ids,
+        containsAll([
+          CustomSemanticsAction.getIdentifier(star),
+          CustomSemanticsAction.getIdentifier(remove),
+        ]),
+      );
+      node.owner!.performAction(
+        node.id,
+        SemanticsAction.customAction,
+        CustomSemanticsAction.getIdentifier(star),
+      );
+      await tester.pumpAndSettle();
+      expect(ran, 1);
+      handle.dispose();
     });
 
     testWidgets('reduced motion still opens the preview', (tester) async {

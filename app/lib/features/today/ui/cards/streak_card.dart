@@ -69,7 +69,10 @@ class _StreakCardState extends ConsumerState<StreakCard> {
     return NoorCard(
       child: Row(
         children: [
-          RippleStreak(days: streak.current, celebrate: _celebrate),
+          // The title below already says "N-day streak"; the mark would repeat it.
+          ExcludeSemantics(
+            child: RippleStreak(days: streak.current, celebrate: _celebrate),
+          ),
           const SizedBox(width: 20),
           Expanded(
             child: Column(

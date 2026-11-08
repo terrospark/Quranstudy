@@ -150,6 +150,11 @@ void main() {
     expect(html, contains('@media (prefers-color-scheme: dark){html,body{background:#0A0C10}}'));
   });
 
+  test('web manifest allows any orientation (iPad landscape)', () {
+    final m = jsonDecode(read('web/manifest.json')) as Map<String, dynamic>;
+    expect(m['orientation'], 'any');
+  });
+
   test('iOS AppIcon Contents.json lists every icon file and each exists', () {
     const dir = 'ios/Runner/Assets.xcassets/AppIcon.appiconset';
     final json = jsonDecode(File('$dir/Contents.json').readAsStringSync()) as Map<String, dynamic>;

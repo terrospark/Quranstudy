@@ -145,6 +145,25 @@ void main() {
     expect(find.text('One grace day left this week.'), findsOneWidget);
   });
 
+  testWidgets('streak card announces the streak once (the Ripple mark is excluded)', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    final wird = wirdWith()..days['2026-11-07'] = 5;
+    await pumpToday(tester, await overrides(wird: wird));
+    final labels = find
+        .bySemanticsLabel(RegExp('1-day streak'))
+        .evaluate()
+        .map((e) => tester.getSemantics(find.byElementPredicate((x) => x == e)).label)
+        .toSet();
+    expect(labels, isNotEmpty);
+    final count = labels
+        .map((l) => RegExp('1-day streak').allMatches(l).length)
+        .fold(0, (a, b) => a + b);
+    expect(count, 1);
+    handle.dispose();
+  });
+
   testWidgets('reflection card shows Arabic and translator', (tester) async {
     await pumpToday(tester, await overrides());
     expect(find.text('REFLECTION OF THE DAY'), findsOneWidget);
