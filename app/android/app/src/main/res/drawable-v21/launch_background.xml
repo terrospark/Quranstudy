@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Noor dark bg #0A0C10 with the static ج centred. -->
+<!-- Noor light bg #F4F6F9 with the static charcoal ج centred. -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:drawable="@color/launch_background" />
     <item>

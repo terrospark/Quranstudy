@@ -19,11 +19,135 @@ Widget _app(Widget child, {Brightness brightness = Brightness.light, bool reduce
     );
 
 void main() {
-  test('Android launch background uses Noor bg #0A0C10', () {
-    final xml = File('android/app/src/main/res/drawable/launch_background.xml').readAsStringSync();
-    final colors = File('android/app/src/main/res/values/colors.xml').readAsStringSync();
-    expect(xml, contains('@color/launch_background'));
-    expect(colors.toUpperCase(), contains('#0A0C10'));
+  // The native splash follows the system appearance: Noor light bg with the charcoal ج,
+  // Noor dark bg with the white ج, so light-mode users see no dark flash.
+  const res = 'android/app/src/main/res';
+  String read(String path) => File(path).readAsStringSync();
+  int pngWidth(String path) => ByteData.sublistView(File(path).readAsBytesSync()).getUint32(16);
+
+  test('Android launch colour: light #F4F6F9 by default, dark #0A0C10 at night', () {
+    expect(read('$res/values/colors.xml').toUpperCase(), contains('"LAUNCH_BACKGROUND">#F4F6F9'));
+    expect(
+      read('$res/values-night/colors.xml').toUpperCase(),
+      contains('"LAUNCH_BACKGROUND">#0A0C10'),
+    );
+  });
+
+  for (final dir in ['drawable', 'drawable-v21']) {
+    test('Android $dir launch background: light colour with the charcoal ج', () {
+      final xml = read('$res/$dir/launch_background.xml');
+      expect(xml, contains('@color/launch_background'));
+      expect(xml, contains('@drawable/launch_jeem"'));
+    });
+    test(
+      'Android ${dir.replaceFirst('drawable', 'drawable-night')} launch background: white ج',
+      () {
+        final xml = read(
+          '$res/${dir.replaceFirst('drawable', 'drawable-night')}/launch_background.xml',
+        );
+        expect(xml, contains('@color/launch_background'));
+        expect(xml, contains('@drawable/launch_jeem_night"'));
+      },
+    );
+  }
+
+  test('Android 12+ splash background follows the launch colour', () {
+    for (final dir in ['values-v31', 'values-night-v31']) {
+      expect(
+        read('$res/$dir/styles.xml'),
+        contains(
+          '<item name="android:windowSplashScreenBackground">@color/launch_background</item>',
+        ),
+        reason: dir,
+      );
+    }
+  });
+
+  test('splash glyphs: charcoal for light, white for dark', () {
+    // Only meaningful where ImageMagick is installed (it is on the dev machine).
+    final hasMagick = Process.runSync('which', ['magick']).exitCode == 0;
+    for (final (path, dark) in [
+      ('$res/drawable-nodpi/launch_jeem.png', true),
+      ('$res/drawable-nodpi/launch_jeem_night.png', false),
+      ('ios/Runner/Assets.xcassets/LaunchImage.imageset/LaunchImage@3x.png', true),
+      ('ios/Runner/Assets.xcassets/LaunchImage.imageset/LaunchImageDark@3x.png', false),
+    ]) {
+      expect(File(path).existsSync(), isTrue, reason: path);
+      expect(pngWidth(path), 288, reason: path);
+      if (hasMagick) {
+        // Glyph pixels only (transparent ones carry no colour that matters).
+        final r = Process.runSync('magick', [
+          path,
+          '-background',
+          dark ? 'white' : 'black',
+          '-alpha',
+          'remove',
+          '-colorspace',
+          'gray',
+          '-format',
+          '%[fx:minima]|%[fx:maxima]',
+          'info:',
+        ]);
+        final parts = (r.stdout as String).trim().split('|').map(double.parse).toList();
+        if (dark) {
+          expect(parts[0], lessThan(0.3), reason: '$path should hold a charcoal glyph');
+        } else {
+          expect(parts[1], greaterThan(0.7), reason: '$path should hold a white glyph');
+        }
+      }
+    }
+  });
+
+  test('iOS launch colour asset has Any (light) and Dark appearances', () {
+    final json = jsonDecode(
+      read('ios/Runner/Assets.xcassets/LaunchBackground.colorset/Contents.json'),
+    ) as Map<String, dynamic>;
+    final colors = (json['colors'] as List).cast<Map<String, dynamic>>();
+    String hex(Map<String, dynamic> c) {
+      final comp = (c['color'] as Map)['components'] as Map;
+      return [
+        'red',
+        'green',
+        'blue',
+      ].map((k) => (comp[k] as String).replaceFirst('0x', '').toUpperCase()).join();
+    }
+
+    final any = colors.singleWhere((c) => c['appearances'] == null);
+    final dark = colors.singleWhere(
+      (c) => (c['appearances'] as List?)?.any((a) => (a as Map)['value'] == 'dark') ?? false,
+    );
+    expect(hex(any), 'F4F6F9');
+    expect(hex(dark), '0A0C10');
+  });
+
+  test('iOS LaunchImage has dark-appearance variants and the storyboard uses the named colour', () {
+    const dir = 'ios/Runner/Assets.xcassets/LaunchImage.imageset';
+    final json = jsonDecode(read('$dir/Contents.json')) as Map<String, dynamic>;
+    final images = (json['images'] as List).cast<Map<String, dynamic>>();
+    final dark = images.where(
+      (i) => (i['appearances'] as List?)?.any((a) => (a as Map)['value'] == 'dark') ?? false,
+    );
+    expect(dark.map((i) => i['scale']), unorderedEquals(['1x', '2x', '3x']));
+    for (final i in images) {
+      expect(File('$dir/${i['filename']}').existsSync(), isTrue, reason: '${i['filename']}');
+    }
+    final storyboard = read('ios/Runner/Base.lproj/LaunchScreen.storyboard');
+    expect(storyboard, contains('<color key="backgroundColor" name="LaunchBackground"/>'));
+    expect(storyboard, contains('<namedColor name="LaunchBackground">'));
+  });
+
+  test('web splash follows prefers-color-scheme (background and theme-color)', () {
+    final html = read('web/index.html');
+    expect(
+      html,
+      contains('<meta name="theme-color" media="(prefers-color-scheme: light)" content="#F4F6F9">'),
+    );
+    expect(
+      html,
+      contains('<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0A0C10">'),
+    );
+    expect(html, contains('html,body{background:#F4F6F9'));
+    expect(html, contains('@media (prefers-color-scheme: dark){html,body{background:#0A0C10}}'));
   });
 
   test('iOS AppIcon Contents.json lists every icon file and each exists', () {

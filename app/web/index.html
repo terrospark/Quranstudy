@@ -26,14 +26,16 @@
   <meta name="apple-mobile-web-app-title" content="Jariya">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 
-  <meta name="theme-color" content="#0A0C10">
+  <!-- Splash follows the system appearance (Noor light / Noor dark). -->
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#F4F6F9">
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0A0C10">
 
   <!-- Favicon -->
   <link rel="icon" type="image/png" href="favicon.png"/>
 
   <title>Jariya</title>
   <link rel="manifest" href="manifest.json">
-  <style>html,body{background:#0A0C10;margin:0}</style>
+  <style>html,body{background:#F4F6F9;margin:0}@media (prefers-color-scheme: dark){html,body{background:#0A0C10}}</style>
 </head>
 <body>
   <!--
