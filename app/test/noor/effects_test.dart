@@ -25,25 +25,31 @@ void main() {
   test('fresh prefs: effects on, undecided', () async {
     final (c, prefs) = await _make();
     expect(c.read(effectsEnabledProvider), isTrue);
-    expect(prefs.getBool('noor.effects'), isNull);
+    expect(prefs.getBool('jariya.effects.v2'), isNull);
+  });
+
+  test('a decision saved by an older build is ignored and the device is re-sampled', () async {
+    final (c, prefs) = await _make({'noor.effects': false});
+    expect(c.read(effectsEnabledProvider), isTrue);
+    expect(c.read(effectsEnabledProvider.notifier).needsSample, isTrue);
   });
 
   test('slow frames turn effects off and persist', () async {
     final (c, prefs) = await _make();
     c.read(effectsEnabledProvider.notifier).reportFrameTimes(_sample(25));
     expect(c.read(effectsEnabledProvider), isFalse);
-    expect(prefs.getBool('noor.effects'), isFalse);
+    expect(prefs.getBool('jariya.effects.v2'), isFalse);
   });
 
   test('fast frames keep effects on', () async {
     final (c, prefs) = await _make();
     c.read(effectsEnabledProvider.notifier).reportFrameTimes(_sample(12));
     expect(c.read(effectsEnabledProvider), isTrue);
-    expect(prefs.getBool('noor.effects'), isTrue);
+    expect(prefs.getBool('jariya.effects.v2'), isTrue);
   });
 
   test('persisted decision is restored', () async {
-    final (c, _) = await _make({'noor.effects': false});
+    final (c, _) = await _make({'jariya.effects.v2': false});
     expect(c.read(effectsEnabledProvider), isFalse);
   });
 

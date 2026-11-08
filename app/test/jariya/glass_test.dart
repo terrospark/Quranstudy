@@ -14,7 +14,7 @@ import 'package:jariya/core/retry.dart';
 import '../helpers/test_app.dart';
 
 Future<List<Override>> _overrides({bool effects = true, bool reduceGlass = false}) async =>
-    (await testOverrides(prefs: {'noor.effects': effects, 'jariya.reduceGlass': reduceGlass}))
+    (await testOverrides(prefs: {'jariya.effects.v2': effects, 'jariya.reduceGlass': reduceGlass}))
         .cast<Override>();
 
 Future<void> _pumpSurface(

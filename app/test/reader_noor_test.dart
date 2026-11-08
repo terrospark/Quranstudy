@@ -516,7 +516,7 @@ void main() {
 
     testWidgets('no glow when effects are off', (tester) async {
       phone(tester);
-      final (o, _) = await setup(prefs: {'noor.effects': false});
+      final (o, _) = await setup(prefs: {'jariya.effects.v2': false});
       await tester.pumpWidget(wrap(const ReaderScreen(chapterId: 1), o));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('pill-glow')), findsNothing);
