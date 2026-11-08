@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:jariya/core/jariya/jariya_theme.dart';
+import 'package:jariya/core/jariya/large_title.dart';
 import 'package:jariya/core/jariya/tab_bar.dart';
 import 'package:jariya/core/noor/widgets.dart';
 import 'package:jariya/core/widgets/async_view.dart';
@@ -21,65 +22,78 @@ class FamilyScreen extends ConsumerWidget {
     final meAsync = ref.watch(meProvider);
     final active = ref.watch(activeLearnerProvider);
     final t = Theme.of(context).textTheme;
-    return Scaffold(
-      appBar: AppBar(title: const Text('Family'), actions: const [ProfileButton()]),
-      body: AsyncView<MeState?>(
-        value: meAsync,
-        onRetry: () => ref.read(meProvider.notifier).refresh(),
-        builder: (me) {
-          if (me == null) {
-            return ListView(
-              padding: EdgeInsets.fromLTRB(20, 20, 20, shellBottomInset(context)),
-              children: [
-                NoorCard(
-                  onTap: () => context.go('/onboarding'),
-                  child: Text('Create a family account', style: t.titleMedium),
-                ),
-              ],
-            );
-          }
-          return ListView(
-            padding: EdgeInsets.fromLTRB(20, 8, 20, shellBottomInset(context)),
-            children: [
-              for (final l in me.learners) ...[
-                _LearnerCard(learner: l, active: l.id == active?.id),
-                const SizedBox(height: 12),
-              ],
-              const SizedBox(height: 4),
-              NoorButton(
-                label: 'Add a child',
-                kind: NoorButtonKind.secondary,
-                icon: Icons.child_care,
-                onPressed: () async {
-                  if (!await showParentGate(context) || !context.mounted) return;
-                  await context.push(
-                    me.consent == ConsentStatus.confirmed ? '/profiles/add?kind=child' : '/consent',
-                  );
-                },
-              ),
-              const SizedBox(height: 16),
-              NoorCard(
-                onTap: () => context.go('/learn'),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text('Learn to read', style: t.titleMedium),
-                          const SizedBox(height: 4),
-                          Text('Short lessons on the Arabic letters.', style: t.bodySmall),
-                        ],
-                      ),
-                    ),
-                    const Icon(Icons.arrow_forward),
-                  ],
-                ),
-              ),
-            ],
+    return LargeTitleScaffold(
+      title: 'Family',
+      actions: const [ProfileButton()],
+      onRefresh: () => ref.read(meProvider.notifier).refresh(),
+      slivers: [
+        SliverPadding(
+          padding: EdgeInsets.fromLTRB(20, 8, 20, shellBottomInset(context)),
+          sliver: _body(context, ref, meAsync, active, t),
+        ),
+      ],
+    );
+  }
+
+  Widget _body(
+    BuildContext context,
+    WidgetRef ref,
+    AsyncValue<MeState?> meAsync,
+    Learner? active,
+    TextTheme t,
+  ) {
+    return SliverAsyncView<MeState?>(
+      value: meAsync,
+      onRetry: () => ref.read(meProvider.notifier).refresh(),
+      builder: (me) {
+        if (me == null) {
+          return SliverToBoxAdapter(
+            child: NoorCard(
+              onTap: () => context.go('/onboarding'),
+              child: Text('Create a family account', style: t.titleMedium),
+            ),
           );
-        },
-      ),
+        }
+        return SliverList.list(
+          children: [
+            for (final l in me.learners) ...[
+              _LearnerCard(learner: l, active: l.id == active?.id),
+              const SizedBox(height: 12),
+            ],
+            const SizedBox(height: 4),
+            NoorButton(
+              label: 'Add a child',
+              kind: NoorButtonKind.secondary,
+              icon: Icons.child_care,
+              onPressed: () async {
+                if (!await showParentGate(context) || !context.mounted) return;
+                await context.push(
+                  me.consent == ConsentStatus.confirmed ? '/profiles/add?kind=child' : '/consent',
+                );
+              },
+            ),
+            const SizedBox(height: 16),
+            NoorCard(
+              onTap: () => context.go('/learn'),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('Learn to read', style: t.titleMedium),
+                        const SizedBox(height: 4),
+                        Text('Short lessons on the Arabic letters.', style: t.bodySmall),
+                      ],
+                    ),
+                  ),
+                  const Icon(Icons.arrow_forward),
+                ],
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 }

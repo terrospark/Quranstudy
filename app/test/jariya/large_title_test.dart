@@ -1,0 +1,120 @@
+import 'package:flutter/cupertino.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:jariya/app.dart';
+import 'package:jariya/core/jariya/glass.dart';
+import 'package:jariya/core/jariya/jariya_theme.dart';
+import 'package:jariya/core/jariya/large_title.dart';
+import 'package:jariya/core/jariya/palettes.dart';
+import 'package:jariya/core/retry.dart';
+
+import '../helpers/test_app.dart';
+
+Future<void> _pump(
+  WidgetTester tester, {
+  String title = 'Read the Quran',
+  double textScale = 1,
+  Size size = const Size(390, 844),
+}) async {
+  tester.view
+    ..physicalSize = size
+    ..devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(
+    jariyaScope(
+      overrides: await testOverrides(),
+      child: MaterialApp(
+        theme: buildJariyaTheme(jariyaPalette(JariyaFamily.noor, Brightness.dark)),
+        scrollBehavior: const JariyaScrollBehavior(),
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(textScale)),
+          child: child!,
+        ),
+        home: LargeTitleScaffold(
+          title: title,
+          actions: const [Icon(Icons.person, key: ValueKey('action'))],
+          slivers: [
+            SliverList.builder(
+              itemCount: 60,
+              itemBuilder: (_, i) => SizedBox(height: 56, child: Text('row $i')),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+  await tester.pump();
+}
+
+void main() {
+  testWidgets('large title at offset 0, glass bar with small title after 80px', (tester) async {
+    await _pump(tester);
+    expect(find.byType(GlassSurface), findsNothing);
+    final large = tester.widget<Text>(find.text('Read the Quran'));
+    expect(large.style!.fontSize, 32);
+    expect(large.style!.fontWeight, FontWeight.w600);
+
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -80));
+    await tester.pumpAndSettle();
+    final bar = tester.widget<GlassSurface>(find.byType(GlassSurface));
+    expect(bar.strength, GlassStrength.bar);
+    final sizes = tester
+        .widgetList<Text>(find.text('Read the Quran'))
+        .map((t) => t.style!.fontSize);
+    expect(sizes, contains(17));
+    expect(find.byKey(const ValueKey('action')), findsOneWidget);
+
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, 400));
+    await tester.pumpAndSettle();
+    expect(find.byType(GlassSurface), findsNothing);
+    expect(tester.widget<Text>(find.text('Read the Quran')).style!.fontSize, 32);
+  });
+
+  testWidgets('iOS uses Cupertino transitions and bouncing scroll', (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    final theme = buildJariyaTheme(jariyaPalette(JariyaFamily.noor, Brightness.dark));
+    final b = theme.pageTransitionsTheme.builders;
+    expect(b[TargetPlatform.iOS], isA<CupertinoPageTransitionsBuilder>());
+    expect(b[TargetPlatform.macOS], isA<CupertinoPageTransitionsBuilder>());
+    expect(b[TargetPlatform.android], isA<PredictiveBackPageTransitionsBuilder>());
+
+    await tester.pumpWidget(
+      MaterialApp(
+        scrollBehavior: const JariyaScrollBehavior(),
+        home: ListView(children: const [SizedBox(height: 2000)]),
+      ),
+    );
+    final state = tester.state<ScrollableState>(find.byType(Scrollable));
+    expect('${state.position.physics}', contains('BouncingScrollPhysics'));
+    debugDefaultTargetPlatformOverride = null;
+  });
+
+  testWidgets('android scrolls with clamping physics', (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    await tester.pumpWidget(
+      MaterialApp(
+        scrollBehavior: const JariyaScrollBehavior(),
+        home: ListView(children: const [SizedBox(height: 2000)]),
+      ),
+    );
+    final state = tester.state<ScrollableState>(find.byType(Scrollable));
+    expect('${state.position.physics}', contains('ClampingScrollPhysics'));
+    debugDefaultTargetPlatformOverride = null;
+  });
+
+  testWidgets('large title wraps at text scale 1.6 without overflow', (tester) async {
+    await _pump(
+      tester,
+      title: 'A considerably long screen title that must wrap',
+      textScale: 1.6,
+      size: const Size(320, 640),
+    );
+    expect(tester.takeException(), isNull);
+    expect(find.text('A considerably long screen title that must wrap'), findsOneWidget);
+    expect(
+      tester.getSize(find.text('A considerably long screen title that must wrap')).height,
+      greaterThan(32 * 1.6 * 1.5),
+    );
+  });
+}

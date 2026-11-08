@@ -2,32 +2,59 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:jariya/core/jariya/jariya_theme.dart';
+import 'package:jariya/core/jariya/large_title.dart';
 import 'package:jariya/core/jariya/tab_bar.dart';
 import 'package:jariya/core/noor/tokens.dart';
 import 'package:jariya/core/widgets/async_view.dart';
 import 'package:jariya/features/account/ui/profile_button.dart';
 import 'package:jariya/features/reader/data/reader_providers.dart';
 
-class SurahListScreen extends ConsumerWidget {
+class SurahListScreen extends ConsumerStatefulWidget {
   const SurahListScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    return DefaultTabController(
-      length: 2,
-      child: Scaffold(
-        appBar: AppBar(
-          title: const Text('Read the Quran'),
-          actions: const [ProfileButton()],
-          bottom: const TabBar(
-            tabs: [
+  ConsumerState<SurahListScreen> createState() => _SurahListScreenState();
+}
+
+class _SurahListScreenState extends ConsumerState<SurahListScreen>
+    with SingleTickerProviderStateMixin {
+  late final TabController _tabs = TabController(length: 2, vsync: this);
+
+  @override
+  void dispose() {
+    _tabs.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return LargeTitleScaffold(
+      title: 'Read the Quran',
+      actions: const [ProfileButton()],
+      onRefresh: () async {
+        ref
+          ..invalidate(chaptersProvider)
+          ..invalidate(juzsProvider);
+        await Future.wait([ref.read(chaptersProvider.future), ref.read(juzsProvider.future)]);
+      },
+      slivers: [
+        SliverToBoxAdapter(
+          child: TabBar(
+            controller: _tabs,
+            tabs: const [
               Tab(text: 'Surah'),
               Tab(text: 'Juz'),
             ],
           ),
         ),
-        body: const TabBarView(children: [_SurahTab(), _JuzTab()]),
-      ),
+        ListenableBuilder(
+          listenable: _tabs,
+          builder: (context, _) => SliverPadding(
+            padding: EdgeInsets.only(bottom: shellBottomInset(context)),
+            sliver: _tabs.index == 0 ? const _SurahTab() : const _JuzTab(),
+          ),
+        ),
+      ],
     );
   }
 }
@@ -37,11 +64,10 @@ class _SurahTab extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return AsyncView(
+    return SliverAsyncView(
       value: ref.watch(chaptersProvider),
       onRetry: () => ref.invalidate(chaptersProvider),
-      builder: (chapters) => ListView.separated(
-        padding: EdgeInsets.only(bottom: shellBottomInset(context)),
+      builder: (chapters) => SliverList.separated(
         itemCount: chapters.length,
         separatorBuilder: (_, _) => Divider(height: 1, color: context.jariya.glassEdge),
         itemBuilder: (context, i) {
@@ -78,11 +104,10 @@ class _JuzTab extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return AsyncView(
+    return SliverAsyncView(
       value: ref.watch(juzsProvider),
       onRetry: () => ref.invalidate(juzsProvider),
-      builder: (juzs) => ListView.separated(
-        padding: EdgeInsets.only(bottom: shellBottomInset(context)),
+      builder: (juzs) => SliverList.separated(
         itemCount: juzs.length,
         separatorBuilder: (_, _) => Divider(height: 1, color: context.jariya.glassEdge),
         itemBuilder: (context, i) {

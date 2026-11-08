@@ -64,7 +64,7 @@ void main() {
 
   testWidgets('scrolling down tucks the bar, scrolling up expands it', (tester) async {
     await _pumpApp(tester);
-    await tester.drag(find.byType(ListView).first, const Offset(0, -300));
+    await tester.drag(find.byType(CustomScrollView).first, const Offset(0, -300));
     await tester.pumpAndSettle();
     expect(_container(tester).read(shellTuckedProvider), isTrue);
     expect(_inBar(find.text('Today')), findsOneWidget);
@@ -72,7 +72,7 @@ void main() {
     expect(_inBar(find.text('Family')), findsNothing);
     expect(find.byKey(const ValueKey('tab-continue')), findsOneWidget);
 
-    await tester.drag(find.byType(ListView).first, const Offset(0, 200));
+    await tester.drag(find.byType(CustomScrollView).first, const Offset(0, 200));
     await tester.pumpAndSettle();
     expect(_container(tester).read(shellTuckedProvider), isFalse);
     expect(_inBar(find.text('Read')), findsOneWidget);
@@ -81,7 +81,7 @@ void main() {
 
   testWidgets('tapping the tucked pill expands the bar', (tester) async {
     await _pumpApp(tester);
-    await tester.drag(find.byType(ListView).first, const Offset(0, -300));
+    await tester.drag(find.byType(CustomScrollView).first, const Offset(0, -300));
     await tester.pumpAndSettle();
     await tester.tap(_inBar(find.text('Today')));
     await tester.pumpAndSettle();
@@ -91,7 +91,7 @@ void main() {
 
   testWidgets('the continue button opens the wird reader position', (tester) async {
     await _pumpApp(tester);
-    await tester.drag(find.byType(ListView).first, const Offset(0, -300));
+    await tester.drag(find.byType(CustomScrollView).first, const Offset(0, -300));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('tab-continue')));
     await tester.pumpAndSettle();
@@ -175,7 +175,7 @@ void main() {
   Future<void> openFromToday(WidgetTester tester, {required bool viaButton}) async {
     await _pumpApp(tester);
     if (viaButton) {
-      await tester.drag(find.byType(ListView).first, const Offset(0, -300));
+      await tester.drag(find.byType(CustomScrollView).first, const Offset(0, -300));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('tab-continue')));
     } else {
@@ -245,16 +245,16 @@ void main() {
   testWidgets('text scale 1.6 does not overflow the tab bar', (tester) async {
     await _pumpApp(tester, textScale: 1.6);
     expect(tester.takeException(), isNull);
-    await tester.drag(find.byType(ListView).first, const Offset(0, -300));
+    await tester.drag(find.byType(CustomScrollView).first, const Offset(0, -300));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
   });
 
   testWidgets('the last Today item clears the expanded bar', (tester) async {
     await _pumpApp(tester);
-    await tester.drag(find.byType(ListView).first, const Offset(0, -3000));
+    await tester.drag(find.byType(CustomScrollView).first, const Offset(0, -3000));
     await tester.pumpAndSettle();
-    await tester.drag(find.byType(ListView).first, const Offset(0, 4));
+    await tester.drag(find.byType(CustomScrollView).first, const Offset(0, 4));
     await tester.pumpAndSettle();
     expect(find.byType(LearnCard), findsOneWidget);
     expect(

@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:flutter/material.dart';
 import 'package:jariya/core/noor/time_of_day.dart';
 import 'package:jariya/core/noor/tokens.dart';
@@ -178,6 +179,13 @@ ThemeData buildJariyaTheme(JariyaTheme t) {
     fontFamily: NoorFonts.inter,
     textTheme: textTheme,
     dividerColor: t.glassEdge,
+    pageTransitionsTheme: const PageTransitionsTheme(
+      builders: {
+        TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+        TargetPlatform.macOS: CupertinoPageTransitionsBuilder(),
+        TargetPlatform.android: PredictiveBackPageTransitionsBuilder(),
+      },
+    ),
     appBarTheme: AppBarTheme(
       backgroundColor: t.bg,
       foregroundColor: t.ink,

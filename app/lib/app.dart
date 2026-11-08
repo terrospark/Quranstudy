@@ -68,6 +68,7 @@ class _JariyaAppState extends ConsumerState<JariyaApp> {
       themeMode: settings.appearance.themeMode,
       routerConfig: ref.watch(appRouterProvider),
       debugShowCheckedModeBanner: false,
+      scrollBehavior: const JariyaScrollBehavior(),
       builder: (context, child) {
         // Reduced motion forces effects off, without touching the saved decision.
         final theme = Theme.of(context);
@@ -80,4 +81,15 @@ class _JariyaAppState extends ConsumerState<JariyaApp> {
       },
     );
   }
+}
+
+/// Bounce on Apple platforms, clamping elsewhere.
+class JariyaScrollBehavior extends MaterialScrollBehavior {
+  const JariyaScrollBehavior();
+
+  @override
+  ScrollPhysics getScrollPhysics(BuildContext context) => switch (getPlatform(context)) {
+    TargetPlatform.iOS || TargetPlatform.macOS => const BouncingScrollPhysics(),
+    _ => const ClampingScrollPhysics(),
+  };
 }
