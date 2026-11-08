@@ -187,11 +187,7 @@ class FakeContentRepository implements ContentRepository {
           url: 'https://audio.test/$reciterId/$chapter/$i.mp3',
           segments: withSegments
               ? const [
-                  WordSegment(
-                    position: 1,
-                    start: Duration.zero,
-                    end: Duration(milliseconds: 500),
-                  ),
+                  WordSegment(position: 1, start: Duration.zero, end: Duration(milliseconds: 500)),
                   WordSegment(
                     position: 2,
                     start: Duration(milliseconds: 500),

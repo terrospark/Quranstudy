@@ -23,9 +23,6 @@ void main() {
 
     await engine.load('https://example.org/002.mp3');
 
-    verifyInOrder([
-      () => player.stop(),
-      () => player.setUrl('https://example.org/002.mp3'),
-    ]);
+    verifyInOrder([() => player.stop(), () => player.setUrl('https://example.org/002.mp3')]);
   });
 }

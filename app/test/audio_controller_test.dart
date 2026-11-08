@@ -121,7 +121,9 @@ void main() {
         overrides: [
           sharedPreferencesProvider.overrideWithValue(container.read(sharedPreferencesProvider)),
           ayahAudioEngineProvider.overrideWithValue(engine),
-          contentRepositoryProvider.overrideWithValue(FakeContentRepository()..withSegments = false),
+          contentRepositoryProvider.overrideWithValue(
+            FakeContentRepository()..withSegments = false,
+          ),
         ],
       );
       addTearDown(noTimings.dispose);

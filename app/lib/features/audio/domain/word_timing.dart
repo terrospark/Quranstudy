@@ -1,10 +1,6 @@
 /// When one word of an ayah is recited within that ayah's audio file.
 class WordSegment {
-  const WordSegment({
-    required this.position,
-    required this.start,
-    required this.end,
-  });
+  const WordSegment({required this.position, required this.start, required this.end});
 
   /// 1-based word position within the ayah.
   final int position;

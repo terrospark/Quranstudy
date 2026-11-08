@@ -48,11 +48,9 @@ void main() {
       expect(a.segments.first.end, const Duration(milliseconds: 960));
     });
     test('missing or null segments are empty', () {
-      expect(AyahAudio.fromJson({'verse_key': '1:2', 'url': 'u'}).segments,
-          isEmpty);
+      expect(AyahAudio.fromJson({'verse_key': '1:2', 'url': 'u'}).segments, isEmpty);
       expect(
-        AyahAudio.fromJson({'verse_key': '1:2', 'url': 'u', 'segments': null})
-            .segments,
+        AyahAudio.fromJson({'verse_key': '1:2', 'url': 'u', 'segments': null}).segments,
         isEmpty,
       );
     });

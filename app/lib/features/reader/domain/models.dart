@@ -228,11 +228,7 @@ class Reciter {
 }
 
 class AyahAudio {
-  const AyahAudio({
-    required this.verseKey,
-    required this.url,
-    this.segments = const [],
-  });
+  const AyahAudio({required this.verseKey, required this.url, this.segments = const []});
   factory AyahAudio.fromJson(Json j) => AyahAudio(
     verseKey: _str(j['verse_key']),
     url: _str(j['url']),

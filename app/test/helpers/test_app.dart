@@ -28,6 +28,7 @@ Future<List<Override>> testOverrides({
   ReflectionRepository? reflection,
   LessonRepository? lessons,
   DateTime? now,
+  FakeAudioEngine? ayahEngine,
   List<Override> extra = const [],
 }) async {
   SharedPreferences.setMockInitialValues(prefs);
@@ -35,7 +36,7 @@ Future<List<Override>> testOverrides({
   return [
     sharedPreferencesProvider.overrideWithValue(p),
     contentRepositoryProvider.overrideWithValue(content ?? FakeContentRepository()),
-    ayahAudioEngineProvider.overrideWithValue(FakeAudioEngine()),
+    ayahAudioEngineProvider.overrideWithValue(ayahEngine ?? FakeAudioEngine()),
     wordAudioEngineProvider.overrideWithValue(FakeAudioEngine()),
     authServiceProvider.overrideWithValue(auth ?? FakeAuthService()),
     accountRepositoryProvider.overrideWithValue(accounts ?? FakeAccountRepository()),

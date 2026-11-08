@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:jariya/core/noor/tokens.dart';
 import 'package:jariya/core/noor/widgets.dart';
 import 'package:jariya/features/account/data/auth_service.dart';
 import 'package:jariya/features/audio/domain/audio_controller.dart';
@@ -16,6 +17,7 @@ import 'helpers/test_app.dart';
 
 void main() {
   Future<(List<Override>, FakeWirdRepository)> setup({
+    FakeAudioEngine? engine,
     List<String> portion = const ['1:1', '1:2'],
     List<String> done = const ['1:2'],
     Map<String, Object> prefs = const {},
@@ -31,6 +33,7 @@ void main() {
       ),
       accounts: adultWithProfile(),
       wird: wird,
+      ayahEngine: engine,
     );
     return (overrides, wird);
   }
@@ -68,6 +71,84 @@ void main() {
     expect(wird.doneKeys, contains('1:1'));
     expect(find.byTooltip('Done'), findsNWidgets(2));
     expect(find.byTooltip('Mark ayah done'), findsNothing);
+  });
+
+  testWidgets('ayah block has no action row', (tester) async {
+    phone(tester);
+    final (o, _) = await setup();
+    await tester.pumpWidget(wrap(const ReaderScreen(chapterId: 1), o));
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Play from this ayah'), findsNothing);
+    expect(find.byTooltip('Repeat this ayah'), findsNothing);
+  });
+
+  testWidgets('ayah number opens the actions sheet', (tester) async {
+    phone(tester);
+    final engine = FakeAudioEngine();
+    final (o, _) = await setup(engine: engine);
+    await tester.pumpWidget(wrap(const ReaderScreen(chapterId: 1), o));
+    await tester.pumpAndSettle();
+    await tester.tap(find.bySemanticsLabel('Ayah 1, actions'));
+    await tester.pumpAndSettle();
+    expect(find.text('Ayah 1:1'), findsOneWidget);
+    expect(find.text('Play from here'), findsOneWidget);
+    expect(find.text('Repeat this ayah'), findsOneWidget);
+    expect(find.textContaining('Memorization:'), findsWidgets);
+    await tester.tap(find.text('Play from here'));
+    await tester.pumpAndSettle();
+    expect(engine.loaded, contains('https://audio.test/7/1/1.mp3'));
+  });
+
+  testWidgets('signed-out sheet hides learner actions', (tester) async {
+    phone(tester);
+    final o = await testOverrides(prefs: {'onboarding.status': 'skipped'});
+    await tester.pumpWidget(wrap(const ReaderScreen(chapterId: 1), o));
+    await tester.pumpAndSettle();
+    await tester.tap(find.bySemanticsLabel('Ayah 1, actions'));
+    await tester.pumpAndSettle();
+    expect(find.text('Play from here'), findsOneWidget);
+    expect(find.textContaining('Memorization:'), findsNothing);
+    expect(find.text('Mark done'), findsNothing);
+  });
+
+  testWidgets('playing word is highlighted', (tester) async {
+    phone(tester);
+    final engine = FakeAudioEngine();
+    final (o, _) = await setup(engine: engine);
+    final base = sampleVerse(1, 1);
+    Word word(int i) => Word(
+      position: i,
+      charType: 'word',
+      textUthmani: 'كلمة',
+      translation: const WordText('word', 'english'),
+      transliteration: const WordText('kalima', 'english'),
+      audioUrl: null,
+      pageNumber: 1,
+      lineNumber: 1,
+      location: '1:1:$i',
+    );
+    final verse = Verse(
+      id: base.id,
+      verseKey: '1:1',
+      verseNumber: 1,
+      textUthmani: base.textUthmani,
+      pageNumber: 1,
+      juzNumber: 1,
+      words: [word(1), word(2), base.words.last],
+      translations: base.translations,
+    );
+    await tester.pumpWidget(wrap(Scaffold(body: VerseTile(verse: verse)), o));
+    await tester.pumpAndSettle();
+    final container = ProviderScope.containerOf(tester.element(find.byType(VerseTile)));
+    await tester.runAsync(() async {
+      await container.read(audioControllerProvider.notifier).playChapter(1);
+      await engine.emitPosition(const Duration(milliseconds: 700));
+    });
+    await tester.pumpAndSettle();
+    Color? fill(String key) =>
+        (tester.widget<AnimatedContainer>(find.byKey(Key(key))).decoration! as BoxDecoration).color;
+    expect(fill('word-1:1:2'), NoorColors.white.withValues(alpha: 0.12));
+    expect(fill('word-1:1:1'), const Color(0x00000000));
   });
 
   testWidgets('the memorization pill item is hidden in Mushaf mode', (tester) async {
@@ -178,11 +259,11 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
-    // The text-size setting is applied: 28 x 2.0 on the Amiri words.
+    // The text-size setting is applied: 27 x 2.0 on the Amiri words.
     final sizes = tester
         .widgetList<Text>(find.text('ٱلرَّحْمَـٰنِ'))
         .map((t) => t.style!.fontSize)
         .toSet();
-    expect(sizes, {56.0});
+    expect(sizes, {54.0});
   });
 }
