@@ -138,7 +138,7 @@ Future<void> switchToLearner(BuildContext context, WidgetRef ref, Learner target
   if (current?.id == target.id) return;
   if ((current?.childMode ?? false) && !await showParentGate(context)) return;
   ref.read(activeLearnerIdProvider.notifier).select(target.id);
-  if (context.mounted) context.go('/read');
+  if (context.mounted) context.go('/'); // the landing redirect picks Today, Read or child mode
 }
 
 class AddLearnerScreen extends ConsumerStatefulWidget {

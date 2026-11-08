@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:jariya/core/dates.dart';
 import 'package:jariya/core/noor/tokens.dart';
 import 'package:jariya/core/noor/widgets.dart';
@@ -80,6 +81,11 @@ class _WirdToday extends ConsumerWidget {
     final t = Theme.of(context).textTheme;
     final ctrl = ref.read(wirdControllerProvider.notifier);
     final steps = s.unit == WirdUnit.pages ? [1, 2] : [1, 5, 10];
+    // Ayah and page wirds are read in the reader, ayah by ayah; logging counts is only for
+    // minutes, or when today's passage could not be loaded.
+    final portion = s.unit == WirdUnit.minutes ? null : state.portion;
+    final completed = state.today.completed || (portion != null && portion.remaining == 0);
+    final nextKey = portion?.keys.where((k) => !portion.isDone(k)).firstOrNull;
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
@@ -92,38 +98,65 @@ class _WirdToday extends ConsumerWidget {
                   fit: StackFit.expand,
                   children: [
                     CircularProgressIndicator(
-                      value: state.progress,
+                      value: portion == null
+                          ? state.progress
+                          : portion.total == 0
+                          ? 0
+                          : portion.done.length / portion.total,
                       strokeWidth: 10,
                       backgroundColor: NoorColors.line,
                     ),
                     Center(
-                      child: state.today.completed
+                      child: completed
                           ? const Icon(Icons.check_circle, size: 56)
-                          : Text('${state.today.amountDone}/${s.amount}', style: t.headlineSmall),
+                          : Text(
+                              portion == null
+                                  ? '${state.today.amountDone}/${s.amount}'
+                                  : '${portion.done.length}/${portion.total}',
+                              style: t.headlineSmall,
+                            ),
                     ),
                   ],
                 ),
               ),
               const SizedBox(height: 12),
               Text(
-                state.today.completed
+                completed
                     ? 'MashaAllah, today’s wird is done.'
                     : 'Today: ${s.amount} ${s.unit.label}',
                 style: t.titleMedium,
               ),
               const SizedBox(height: 12),
-              Wrap(
-                spacing: 8,
-                children: [
-                  for (final n in steps)
-                    OutlinedButton(
-                      onPressed: () => ctrl.log(n),
-                      child: Text('+$n ${s.unit.label}'),
-                    ),
-                  if (state.today.amountDone > 0)
-                    TextButton(onPressed: () => ctrl.log(-1), child: const Text('Undo 1')),
+              if (portion != null) ...[
+                if (!completed) ...[
+                  Text('${portion.remaining} ayat left', style: t.bodySmall),
+                  const SizedBox(height: 12),
                 ],
-              ),
+                if (nextKey != null)
+                  NoorButton(
+                    label: 'Continue reading',
+                    trailingIcon: Icons.arrow_forward,
+                    onPressed: () => context.go(_readerPath(nextKey)),
+                  )
+                else if (portion.keys.isNotEmpty)
+                  NoorButton(
+                    label: 'Read more',
+                    kind: NoorButtonKind.secondary,
+                    onPressed: () => context.go(_readerPath(portion.keys.last)),
+                  ),
+              ] else
+                Wrap(
+                  spacing: 8,
+                  children: [
+                    for (final n in steps)
+                      OutlinedButton(
+                        onPressed: () => ctrl.log(n),
+                        child: Text('+$n ${s.unit.label}'),
+                      ),
+                    if (state.today.amountDone > 0)
+                      TextButton(onPressed: () => ctrl.log(-1), child: const Text('Undo 1')),
+                  ],
+                ),
             ],
           ),
         ),
@@ -139,6 +172,11 @@ class _WirdToday extends ConsumerWidget {
       ],
     );
   }
+}
+
+String _readerPath(String key) {
+  final p = key.split(':');
+  return '/read/surah/${p[0]}?verse=${p[1]}';
 }
 
 class _StreakCard extends StatelessWidget {

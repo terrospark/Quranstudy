@@ -77,7 +77,7 @@ class OnboardingScreen extends ConsumerWidget {
     }
     ref.read(onboardingStatusProvider.notifier).set(OnboardingStatus.done);
     ref.read(onboardingDraftProvider.notifier).reset();
-    if (context.mounted) context.go('/read');
+    if (context.mounted) context.go('/'); // the landing redirect picks Today, Read or child mode
   }
 }
 

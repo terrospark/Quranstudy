@@ -1,5 +1,8 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:jariya/app.dart';
+import 'package:jariya/core/retry.dart';
 import 'package:jariya/features/account/data/auth_service.dart';
 import 'package:jariya/features/account/domain/account_state.dart';
 import 'package:jariya/features/today/domain/reading_estimate.dart';
@@ -78,5 +81,45 @@ void main() {
     expect(readingMinutes(40), 1);
     expect(readingMinutes(41), 2);
     expect(readingMinutes(200), 5);
+  });
+
+  testWidgets('done-tap flow: Today, reader, tap every ayah, back on Today the day is done', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1170, 2532);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    final wird = FakeWirdRepository()
+      ..settings = const WirdSettings(unit: WirdUnit.ayahs, amount: 3)
+      ..portionKeys = ['1:1', '1:2', '1:3'];
+    final overrides = await testOverrides(
+      prefs: {'onboarding.status': 'done'},
+      auth: FakeAuthService(
+        user: const AuthUser(id: 'u1', email: 'a@example.org'),
+      ),
+      accounts: adultWithProfile(),
+      wird: wird,
+    );
+    await tester.pumpWidget(jariyaScope(overrides: overrides, child: const JariyaApp()));
+    await tester.pumpAndSettle();
+    expect(find.text('0-day streak'), findsOneWidget);
+
+    await tester.tap(find.text('Continue reading'));
+    await tester.pumpAndSettle();
+    for (var i = 0; i < 3; i++) {
+      final pending = find.byTooltip('Mark ayah done');
+      if (pending.evaluate().isEmpty) {
+        await tester.scrollUntilVisible(pending, 200, scrollable: find.byType(Scrollable).last);
+      }
+      await tester.tap(pending.first);
+      await tester.pumpAndSettle();
+    }
+    expect(find.byTooltip('Mark ayah done'), findsNothing);
+    expect(wird.doneKeys, ['1:1', '1:2', '1:3']);
+
+    await tester.tap(find.text('Today'));
+    await tester.pumpAndSettle();
+    expect(find.text("Today's wird is done"), findsOneWidget);
+    expect(find.text('1-day streak'), findsOneWidget);
   });
 }

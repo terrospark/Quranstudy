@@ -119,6 +119,7 @@ class _PortionView extends ConsumerWidget {
                 ],
               ),
             ),
+            const _EditWird(),
           ],
         ),
         const SizedBox(height: 16),
@@ -181,6 +182,7 @@ class _CountView extends ConsumerWidget {
                 ],
               ),
             ),
+            const _EditWird(),
           ],
         ),
         const SizedBox(height: 16),
@@ -205,6 +207,19 @@ class _CountView extends ConsumerWidget {
       ],
     );
   }
+}
+
+/// Opens the wird screen, where the daily portion can be changed.
+class _EditWird extends StatelessWidget {
+  const _EditWird();
+
+  @override
+  Widget build(BuildContext context) => IconButton(
+    tooltip: 'Edit daily wird',
+    constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+    icon: const Icon(Icons.edit_outlined, size: 20),
+    onPressed: () => context.push('/wird'),
+  );
 }
 
 class _TryAgain extends StatelessWidget {

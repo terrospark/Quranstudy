@@ -288,10 +288,18 @@ class FakeWirdRepository implements WirdRepository {
   /// When set, the next [markDone] throws this.
   Exception? failNext;
 
+  /// Days completed by marking every portion ayah done (like the server's done route).
+  final portionCompletedDays = <String>{};
+
+  Set<String> get _completedDays => {
+    ...days.entries.where((e) => e.value >= (settings?.amount ?? 1)).map((e) => e.key),
+    ...portionCompletedDays,
+  };
+
   WirdState _state(String date) {
     final done = days[date] ?? 0;
-    final completed = settings != null && done >= settings!.amount;
-    final completedDays = days.entries.where((e) => e.value >= (settings?.amount ?? 1)).length;
+    final completed = settings != null && _completedDays.contains(date);
+    final completedDays = _completedDays.length;
     return WirdState(
       settings: settings,
       today: WirdToday(date: date, amountDone: done, completed: completed),
@@ -317,6 +325,8 @@ class FakeWirdRepository implements WirdRepository {
       throw err;
     }
     if (!doneKeys.contains(verseKey)) doneKeys.add(verseKey);
+    final keys = portionKeys;
+    if (keys != null && keys.every(doneKeys.contains)) portionCompletedDays.add(date);
     return _state(date);
   }
 
@@ -326,16 +336,21 @@ class FakeWirdRepository implements WirdRepository {
   @override
   Future<WirdSettings> save(String learnerId, WirdSettings s) async => settings = s;
 
+  /// Like the API, the log response carries no portion.
   @override
   Future<WirdState> log(String learnerId, String date, int amount, WirdSettings s) async {
     days[date] = ((days[date] ?? 0) + amount).clamp(0, 10000);
-    return _state(date);
+    final full = _state(date);
+    return WirdState(settings: s, today: full.today, streak: full.streak);
   }
 
+  int historyCalls = 0;
+
   @override
-  Future<Map<String, bool>> history(String learnerId, String from, String to) async => {
-    for (final e in days.entries) e.key: e.value >= (settings?.amount ?? 1),
-  };
+  Future<Map<String, bool>> history(String learnerId, String from, String to) async {
+    historyCalls++;
+    return {for (final d in _completedDays) d: true};
+  }
 }
 
 class FakeReminderScheduler implements ReminderScheduler {
@@ -400,7 +415,10 @@ class FakeHifzRepository implements HifzRepository {
     String verseKey, {
     required bool good,
     required String date,
-  }) async => reviews[verseKey] = good;
+  }) async {
+    reviews[verseKey] = good;
+    lastReviewed[int.parse(verseKey.split(':').first)] = DateTime.utc(2026, 11, 7);
+  }
 
   @override
   Future<HifzSummary> summary(String learnerId) async {

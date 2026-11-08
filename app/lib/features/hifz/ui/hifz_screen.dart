@@ -112,7 +112,9 @@ class _ReviewCard extends ConsumerWidget {
     await ref
         .read(hifzRepositoryProvider)
         .review(learner.id, item.verseKey, good: good, date: isoDate(ref.read(clockProvider)()));
-    ref.invalidate(hifzDueProvider);
+    ref
+      ..invalidate(hifzDueProvider)
+      ..invalidate(hifzSummaryProvider); // the sky's "last revised"
   }
 
   @override

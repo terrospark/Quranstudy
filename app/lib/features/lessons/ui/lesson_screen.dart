@@ -5,6 +5,7 @@ import 'package:jariya/core/noor/widgets.dart';
 import 'package:jariya/core/widgets/async_view.dart';
 import 'package:jariya/features/account/domain/account_state.dart';
 import 'package:jariya/features/audio/domain/audio_controller.dart';
+import 'package:jariya/features/family/domain/family_providers.dart';
 import 'package:jariya/features/lessons/data/lesson_repository.dart';
 import 'package:jariya/features/lessons/domain/lesson_models.dart';
 import 'package:jariya/features/lessons/domain/practice.dart';
@@ -201,7 +202,9 @@ class _PracticeState extends ConsumerState<_Practice> {
       final badges = await ref
           .read(lessonRepositoryProvider)
           .complete(learner.id, widget.lesson.id, stars);
-      ref.invalidate(lessonProgressProvider);
+      ref
+        ..invalidate(lessonProgressProvider)
+        ..invalidate(learnerSummaryProvider(learner.id));
       if (mounted) setState(() => _newBadges = badges);
     }
   }

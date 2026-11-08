@@ -73,9 +73,15 @@ void main() {
     await tester.pumpWidget(wrap(const HifzScreen(), overrides));
     await tester.pumpAndSettle();
     expect(find.text('1 ayahs to revise today'), findsOneWidget);
+    final c = ProviderScope.containerOf(tester.element(find.byType(HifzScreen)))
+      ..listen(hifzSummaryProvider, (_, _) {});
+    await tester.pumpAndSettle();
+    expect(c.read(hifzSummaryProvider).value!.chapters[1]!.lastReviewedAt, isNull);
     await tester.tap(find.text('I remembered'));
     await tester.pumpAndSettle();
     expect(hifz.reviews, {'1:3': true});
     expect(find.byType(NoorCard), findsWidgets);
+    // The sky's "last revised" comes from the summary, which is refreshed too.
+    expect(c.read(hifzSummaryProvider).value!.chapters[1]!.lastReviewedAt, isNotNull);
   });
 }

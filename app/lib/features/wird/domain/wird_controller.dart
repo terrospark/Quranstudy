@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jariya/core/dates.dart';
 import 'package:jariya/features/account/domain/account_state.dart';
+import 'package:jariya/features/family/domain/family_providers.dart';
 import 'package:jariya/features/wird/data/reminders.dart';
 import 'package:jariya/features/wird/data/wird_repository.dart';
 import 'package:jariya/features/wird/domain/wird_models.dart';
@@ -54,7 +55,25 @@ class WirdController extends AsyncNotifier<WirdState?> {
     final current = state.value;
     if (id == null || current?.settings == null) return;
     final next = await ref.read(wirdRepositoryProvider).log(id, _today, amount, current!.settings!);
-    state = AsyncData(next);
+    // The log response has no portion; logging does not change it, so keep the one we have.
+    state = AsyncData(
+      WirdState(
+        settings: next.settings,
+        today: next.today,
+        streak: next.streak,
+        portion: next.portion ?? current.portion,
+        portionError: next.portion == null ? current.portionError : next.portionError,
+      ),
+    );
+    _refreshSummary(id, current, next);
+  }
+
+  /// Family shows each learner's streak; refresh it when this learner's streak changes.
+  void _refreshSummary(String id, WirdState before, WirdState after) {
+    if (before.streak.current != after.streak.current ||
+        before.today.completed != after.today.completed) {
+      ref.invalidate(learnerSummaryProvider(id));
+    }
   }
 
   /// Marks one ayah of today's portion as read. Updates the card at once and
@@ -73,7 +92,9 @@ class WirdController extends AsyncNotifier<WirdState?> {
       ),
     );
     try {
-      state = AsyncData(await ref.read(wirdRepositoryProvider).markDone(id, _today, verseKey));
+      final next = await ref.read(wirdRepositoryProvider).markDone(id, _today, verseKey);
+      state = AsyncData(next);
+      _refreshSummary(id, before, next);
     } on Object {
       state = AsyncData(before);
       rethrow;
@@ -88,7 +109,10 @@ final wirdControllerProvider = AsyncNotifierProvider<WirdController, WirdState?>
 /// Completed days over the last 5 weeks, for the calendar strip.
 final wirdHistoryProvider = FutureProvider<Map<String, bool>>((ref) async {
   final learner = ref.watch(activeLearnerProvider);
-  ref.watch(wirdControllerProvider); // refresh after logging
+  // Refresh after logging or completing the day, not on every optimistic done tap.
+  ref.watch(
+    wirdControllerProvider.select((s) => (s.value?.today.amountDone, s.value?.today.completed)),
+  );
   if (learner == null) return {};
   final today = ref.read(clockProvider)();
   return await ref

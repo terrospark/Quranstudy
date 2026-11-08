@@ -1,6 +1,6 @@
 # Credits
 
-Shown in the app under **More → About & credits**. Keep this file and
+Shown in the app under **profile button → About & credits**. Keep this file and
 `app/lib/features/info/info_screens.dart` in sync.
 
 ## Quran content

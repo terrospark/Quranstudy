@@ -122,6 +122,7 @@ void main() {
     await tester.tap(find.text('Continue'));
     await tester.pumpAndSettle();
     expect(accounts.learners.single.kind, 'self');
-    expect(find.text('Read the Quran'), findsOneWidget);
+    // A new learner lands on Today.
+    expect(find.text('Assalamu alaikum'), findsOneWidget);
   });
 }

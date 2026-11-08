@@ -98,6 +98,18 @@ void main() {
     expect(find.text('reader 1 verse 1'), findsOneWidget);
   });
 
+  testWidgets('wird card has an edit action that opens the wird screen', (tester) async {
+    await pumpToday(tester, await overrides());
+    final edit = find.byTooltip('Edit daily wird');
+    expect(edit, findsOneWidget);
+    final size = tester.getSize(edit);
+    expect(size.width, greaterThanOrEqualTo(44));
+    expect(size.height, greaterThanOrEqualTo(44));
+    await tester.tap(edit);
+    await tester.pumpAndSettle();
+    expect(find.text('wird screen'), findsOneWidget);
+  });
+
   testWidgets('continue reading goes to the first undone ayah', (tester) async {
     final wird = wirdWith()..doneKeys.addAll(['1:1', '1:2']);
     await pumpToday(tester, await overrides(wird: wird));

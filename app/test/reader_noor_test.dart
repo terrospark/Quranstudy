@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:jariya/core/noor/widgets.dart';
 import 'package:jariya/features/account/data/auth_service.dart';
 import 'package:jariya/features/audio/domain/audio_controller.dart';
 import 'package:jariya/features/reader/domain/models.dart';
@@ -67,6 +68,24 @@ void main() {
     expect(wird.doneKeys, contains('1:1'));
     expect(find.byTooltip('Done'), findsNWidgets(2));
     expect(find.byTooltip('Mark ayah done'), findsNothing);
+  });
+
+  testWidgets('the memorization pill item is hidden in Mushaf mode', (tester) async {
+    phone(tester);
+    final (o, _) = await setup();
+    await tester.pumpWidget(wrap(const ReaderScreen(chapterId: 1), o));
+    await tester.pumpAndSettle();
+    final memo = find.descendant(
+      of: find.byType(PillBar),
+      matching: find.byTooltip(RegExp('^Memorization:')),
+    );
+    expect(memo, findsOneWidget);
+    await tester.tap(find.byTooltip('Mushaf view'));
+    await tester.pumpAndSettle();
+    expect(memo, findsNothing);
+    await tester.tap(find.byTooltip('Verse view'));
+    await tester.pumpAndSettle();
+    expect(memo, findsOneWidget);
   });
 
   testWidgets('a failed done tap shows a snackbar', (tester) async {

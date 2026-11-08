@@ -206,7 +206,8 @@ class _ReaderPillBar extends ConsumerWidget {
                         : ctrl.resume(),
               onLongPress: () => showAudioOptions(context),
             ),
-            if (learner != null)
+            // Mushaf mode has no visible-ayah focus, so the item would act on an unseen ayah.
+            if (learner != null && inVerse)
               PillBarItem(
                 icon: switch (status) {
                   AyahStatus.newAyah => Icons.bookmark_border,

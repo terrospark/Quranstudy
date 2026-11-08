@@ -1,5 +1,9 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:jariya/core/retry.dart';
 import 'package:jariya/features/account/data/auth_service.dart';
 import 'package:jariya/features/account/domain/account_state.dart';
 import 'package:jariya/features/wird/data/reminders.dart';
@@ -102,5 +106,91 @@ void main() {
     await tester.pumpWidget(wrap(const WirdScreen(), overrides));
     await tester.pumpAndSettle();
     expect(find.text('Create a profile'), findsOneWidget);
+  });
+
+  test('logging keeps the portion', () async {
+    final wird = FakeWirdRepository()
+      ..settings = const WirdSettings(unit: WirdUnit.ayahs, amount: 3)
+      ..portionKeys = ['2:1', '2:2', '2:3'];
+    final c = await container(wird: wird);
+    await c.read(wirdControllerProvider.future);
+    await c.read(wirdControllerProvider.notifier).log(1);
+    final state = c.read(wirdControllerProvider).value!;
+    expect(state.today.amountDone, 1);
+    expect(state.portion?.keys, ['2:1', '2:2', '2:3']);
+  });
+
+  test('a done tap that does not complete the day does not refetch history', () async {
+    final wird = FakeWirdRepository()
+      ..settings = const WirdSettings(unit: WirdUnit.ayahs, amount: 3)
+      ..portionKeys = ['2:1', '2:2', '2:3'];
+    final c = await container(wird: wird);
+    await c.read(wirdControllerProvider.future);
+    c.listen(wirdHistoryProvider, (_, _) {});
+    await c.read(wirdHistoryProvider.future);
+    expect(wird.historyCalls, 1);
+    await c.read(wirdControllerProvider.notifier).markDone('2:1');
+    await c.read(wirdHistoryProvider.future);
+    expect(wird.historyCalls, 1);
+  });
+
+  Future<void> pumpWirdScreen(WidgetTester tester, List<Override> overrides) async {
+    final router = GoRouter(
+      initialLocation: '/wird',
+      routes: [
+        GoRoute(path: '/wird', builder: (_, _) => const WirdScreen()),
+        GoRoute(
+          path: '/read/surah/:id',
+          builder: (_, s) =>
+              Text('reader ${s.pathParameters['id']} verse ${s.uri.queryParameters['verse']}'),
+        ),
+      ],
+    );
+    await tester.pumpWidget(
+      jariyaScope(
+        overrides: overrides,
+        child: MaterialApp.router(routerConfig: router),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('an ayahs wird shows the portion and Continue reading, not log buttons', (
+    tester,
+  ) async {
+    final wird = FakeWirdRepository()
+      ..settings = const WirdSettings(unit: WirdUnit.ayahs, amount: 3)
+      ..portionKeys = ['2:1', '2:2', '2:3']
+      ..doneKeys.add('2:1');
+    await pumpWirdScreen(
+      tester,
+      await testOverrides(
+        auth: FakeAuthService(user: signedIn),
+        accounts: adultWithProfile(),
+        wird: wird,
+      ),
+    );
+    expect(find.text('1/3'), findsOneWidget);
+    expect(find.text('2 ayat left'), findsOneWidget);
+    expect(find.textContaining('+1'), findsNothing);
+    expect(find.text('Undo 1'), findsNothing);
+    await tester.tap(find.text('Continue reading'));
+    await tester.pumpAndSettle();
+    expect(find.text('reader 2 verse 2'), findsOneWidget);
+  });
+
+  testWidgets('a minutes wird keeps the log buttons', (tester) async {
+    final wird = FakeWirdRepository()
+      ..settings = const WirdSettings(unit: WirdUnit.minutes, amount: 10);
+    await pumpWirdScreen(
+      tester,
+      await testOverrides(
+        auth: FakeAuthService(user: signedIn),
+        accounts: adultWithProfile(),
+        wird: wird,
+      ),
+    );
+    expect(find.text('+5 minutes'), findsOneWidget);
+    expect(find.text('Continue reading'), findsNothing);
   });
 }
