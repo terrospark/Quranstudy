@@ -1,8 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:jariya/core/noor/effects.dart';
 import 'package:jariya/core/noor/tokens.dart';
 import 'package:jariya/core/noor/widgets.dart';
+import 'package:jariya/core/theme/app_theme.dart';
 import 'package:jariya/core/widgets/async_view.dart';
 import 'package:jariya/core/widgets/quran_text.dart';
 import 'package:jariya/features/account/domain/account_state.dart';
@@ -99,57 +103,88 @@ class _TopBar extends ConsumerWidget {
     final audioActive = ref.watch(audioControllerProvider.select((s) => s.plan != null));
     final modeNotifier = ref.read(readerSettingsProvider.notifier);
     final inVerse = mode == ReaderMode.verse;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 4, 0),
-      child: Row(
-        children: [
-          NoorChip(icon: Icons.star_rounded, label: '$stars'),
-          Expanded(
-            child: Semantics(
-              header: true,
-              label: chapter?.nameSimple ?? 'Surah $chapterId',
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 8),
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(
-                    chapter?.nameArabic ?? '',
-                    textDirection: TextDirection.rtl,
-                    style: const TextStyle(
-                      fontFamily: NoorFonts.kufi,
-                      fontWeight: FontWeight.w600,
-                      fontSize: 22,
-                      color: NoorColors.white,
+    return DecoratedBox(
+      decoration: const BoxDecoration(
+        border: Border(bottom: BorderSide(color: NoorColors.line)),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 8, 12, 8),
+        child: Row(
+          children: [
+            NoorChip(icon: Icons.star_rounded, label: '$stars'),
+            Expanded(
+              child: Semantics(
+                header: true,
+                label: chapter?.nameSimple ?? 'Surah $chapterId',
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      chapter == null ? '' : 'سُورَةُ ${chapter!.nameArabic}',
+                      textDirection: TextDirection.rtl,
+                      style: const TextStyle(
+                        fontFamily: quranFontFamily,
+                        fontSize: 24,
+                        color: NoorColors.white,
+                      ),
                     ),
                   ),
                 ),
               ),
             ),
-          ),
-          if (audioActive)
-            IconButton(
-              tooltip: 'Audio options',
-              color: NoorColors.silver,
-              icon: const Icon(Icons.tune),
-              onPressed: () => showAudioOptions(context),
+            if (audioActive)
+              IconButton(
+                tooltip: 'Audio options',
+                color: NoorColors.silver,
+                icon: const Icon(Icons.tune),
+                onPressed: () => showAudioOptions(context),
+              ),
+            _CircleButton(
+              tooltip: inVerse ? 'Mushaf page' : 'Verse by verse',
+              icon: inVerse ? Icons.auto_stories_outlined : Icons.view_agenda_outlined,
+              onTap: () => modeNotifier.setMode(inVerse ? ReaderMode.mushaf : ReaderMode.verse),
             ),
-          IconButton(
-            tooltip: inVerse ? 'Mushaf page' : 'Verse by verse',
-            color: NoorColors.silver,
-            icon: Icon(inVerse ? Icons.auto_stories_outlined : Icons.view_agenda_outlined),
-            onPressed: () => modeNotifier.setMode(inVerse ? ReaderMode.mushaf : ReaderMode.verse),
-          ),
-          IconButton(
-            tooltip: 'Close',
-            color: NoorColors.silver,
-            icon: const Icon(Icons.close),
-            onPressed: () =>
-                Navigator.of(context).canPop() ? Navigator.of(context).pop() : context.go('/read'),
-          ),
-        ],
+            const SizedBox(width: 8),
+            _CircleButton(
+              tooltip: 'Close',
+              icon: Icons.close,
+              onTap: () => Navigator.of(context).canPop()
+                  ? Navigator.of(context).pop()
+                  : context.go('/read'),
+            ),
+          ],
+        ),
       ),
     );
   }
+}
+
+/// 40 px outlined circle icon button used in the reader header.
+class _CircleButton extends StatelessWidget {
+  const _CircleButton({required this.tooltip, required this.icon, required this.onTap});
+
+  final String tooltip;
+  final IconData icon;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Tooltip(
+    message: tooltip,
+    child: Material(
+      color: Colors.transparent,
+      shape: const CircleBorder(side: BorderSide(color: Color(0xFF333333))),
+      child: InkWell(
+        customBorder: const CircleBorder(),
+        onTap: onTap,
+        child: SizedBox(
+          width: 40,
+          height: 40,
+          child: Icon(icon, size: 20, color: NoorColors.silver),
+        ),
+      ),
+    ),
+  );
 }
 
 class _ReaderPillBar extends ConsumerWidget {
@@ -197,6 +232,7 @@ class _ReaderPillBar extends ConsumerWidget {
                   ? 'Pause'
                   : 'Play',
               raised: true,
+              glow: effectsOn(context, ref),
               onTap: loading
                   ? null
                   : () => playing
@@ -252,42 +288,88 @@ class _ReaderPillBar extends ConsumerWidget {
   }
 }
 
-class _VerseList extends ConsumerWidget {
+class _VerseList extends ConsumerStatefulWidget {
   const _VerseList({required this.chapterId, required this.positions, this.initialVerse});
   final int chapterId;
   final int? initialVerse;
   final ItemPositionsListener positions;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final chapter = ref.watch(chapterProvider(chapterId)).value;
+  ConsumerState<_VerseList> createState() => _VerseListState();
+}
+
+class _VerseListState extends ConsumerState<_VerseList> {
+  static const _followPause = Duration(seconds: 4);
+
+  final _scroll = ItemScrollController();
+  // A timer rather than timestamps, so fake time drives it in tests.
+  Timer? _pauseFollow;
+
+  @override
+  void dispose() {
+    _pauseFollow?.cancel();
+    super.dispose();
+  }
+
+  void _follow(String? key) {
+    if (key == null || !_scroll.isAttached) return;
+    if (_pauseFollow?.isActive ?? false) return;
+    final verses = ref.read(chapterVersesProvider(widget.chapterId)).value;
+    if (verses == null) return;
+    final i = verses.indexWhere((v) => v.verseKey == key);
+    if (i < 0) return;
+    final offset = (ref.read(chapterProvider(widget.chapterId)).value?.bismillahPre ?? false)
+        ? 1
+        : 0;
+    unawaited(
+      _scroll.scrollTo(
+        index: i + offset,
+        alignment: 0.1,
+        duration: const Duration(milliseconds: 400),
+        curve: Curves.easeInOut,
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    ref.listen(audioControllerProvider.select((s) => s.currentVerseKey), (_, key) => _follow(key));
+    final chapter = ref.watch(chapterProvider(widget.chapterId)).value;
     return AsyncView<List<Verse>>(
-      value: ref.watch(chapterVersesProvider(chapterId)),
-      onRetry: () => ref.invalidate(chapterVersesProvider(chapterId)),
+      value: ref.watch(chapterVersesProvider(widget.chapterId)),
+      onRetry: () => ref.invalidate(chapterVersesProvider(widget.chapterId)),
       builder: (verses) {
         final showBismillah = chapter?.bismillahPre ?? false;
         final offset = showBismillah ? 1 : 0;
-        final initialIndex = initialVerse == null
+        final initialIndex = widget.initialVerse == null
             ? 0
-            : (verses.indexWhere((v) => v.verseNumber == initialVerse) + offset).clamp(
+            : (verses.indexWhere((v) => v.verseNumber == widget.initialVerse) + offset).clamp(
                 0,
                 verses.length,
               );
-        return ScrollablePositionedList.separated(
-          initialScrollIndex: initialIndex,
-          itemPositionsListener: positions,
-          padding: const EdgeInsets.only(bottom: 120),
-          itemCount: verses.length + offset,
-          separatorBuilder: (_, _) => const SizedBox(height: 4),
-          itemBuilder: (_, i) {
-            if (showBismillah && i == 0) {
-              return const Padding(
-                padding: EdgeInsets.all(16),
-                child: QuranText(_bismillah, textAlign: TextAlign.center),
-              );
-            }
-            return VerseTile(verse: verses[i - offset]);
+        return NotificationListener<UserScrollNotification>(
+          onNotification: (_) {
+            _pauseFollow?.cancel();
+            _pauseFollow = Timer(_followPause, () {});
+            return false;
           },
+          child: ScrollablePositionedList.separated(
+            itemScrollController: _scroll,
+            initialScrollIndex: initialIndex,
+            itemPositionsListener: widget.positions,
+            padding: const EdgeInsets.only(bottom: 120),
+            itemCount: verses.length + offset,
+            separatorBuilder: (_, _) => const SizedBox(height: 4),
+            itemBuilder: (_, i) {
+              if (showBismillah && i == 0) {
+                return const Padding(
+                  padding: EdgeInsets.all(16),
+                  child: QuranText(_bismillah, textAlign: TextAlign.center),
+                );
+              }
+              return VerseTile(verse: verses[i - offset]);
+            },
+          ),
         );
       },
     );

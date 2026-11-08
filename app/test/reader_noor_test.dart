@@ -276,4 +276,86 @@ void main() {
         .toSet();
     expect(sizes, {54.0});
   });
+
+  group('header and follow-along scroll', () {
+    void shortPhone(WidgetTester tester) {
+      tester.view.physicalSize = const Size(1200, 900);
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.reset);
+    }
+
+    Finder tile(String key) =>
+        find.byWidgetPredicate((w) => w is VerseTile && w.verse.verseKey == key);
+
+    bool onScreen(WidgetTester tester, String key) {
+      final f = tile(key);
+      if (f.evaluate().isEmpty) return false;
+      final r = tester.getRect(f);
+      return r.top < 300 && r.bottom > 0;
+    }
+
+    Future<ProviderContainer> startPlaying(WidgetTester tester, FakeAudioEngine engine) async {
+      final (o, _) = await setup(engine: engine);
+      await tester.pumpWidget(wrap(const ReaderScreen(chapterId: 1), o));
+      await tester.pumpAndSettle();
+      final container = ProviderScope.containerOf(tester.element(find.byType(ReaderScreen)));
+      await tester.runAsync(() => container.read(audioControllerProvider.notifier).playChapter(1));
+      await tester.pumpAndSettle();
+      return container;
+    }
+
+    testWidgets('header shows the surah name in the mockup style', (tester) async {
+      phone(tester);
+      final (o, _) = await setup();
+      await tester.pumpWidget(wrap(const ReaderScreen(chapterId: 1), o));
+      await tester.pumpAndSettle();
+      expect(find.text('سُورَةُ الفاتحة'), findsOneWidget);
+      expect(find.byTooltip('Mushaf page'), findsOneWidget);
+      expect(find.byTooltip('Close'), findsOneWidget);
+    });
+
+    testWidgets('list follows the playing ayah', (tester) async {
+      shortPhone(tester);
+      final engine = FakeAudioEngine();
+      await startPlaying(tester, engine);
+      expect(onScreen(tester, '1:3'), isFalse);
+      for (var i = 0; i < 2; i++) {
+        await tester.runAsync(engine.finishTrack);
+        await tester.pumpAndSettle();
+      }
+      expect(onScreen(tester, '1:3'), isTrue);
+    });
+
+    testWidgets('manual scroll pauses following', (tester) async {
+      shortPhone(tester);
+      final engine = FakeAudioEngine();
+      await startPlaying(tester, engine);
+      await tester.drag(find.byType(VerseTile).first, const Offset(0, -30));
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 1));
+      await tester.runAsync(engine.finishTrack);
+      await tester.pumpAndSettle();
+      expect(onScreen(tester, '1:3'), isFalse);
+      await tester.pump(const Duration(seconds: 4));
+      await tester.runAsync(engine.finishTrack);
+      await tester.pumpAndSettle();
+      expect(onScreen(tester, '1:3'), isTrue);
+    });
+
+    testWidgets('play button glows only when effects are on', (tester) async {
+      phone(tester);
+      final (o, _) = await setup();
+      await tester.pumpWidget(wrap(const ReaderScreen(chapterId: 1), o));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('pill-glow')), findsOneWidget);
+    });
+
+    testWidgets('no glow when effects are off', (tester) async {
+      phone(tester);
+      final (o, _) = await setup(prefs: {'noor.effects': false});
+      await tester.pumpWidget(wrap(const ReaderScreen(chapterId: 1), o));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('pill-glow')), findsNothing);
+    });
+  });
 }

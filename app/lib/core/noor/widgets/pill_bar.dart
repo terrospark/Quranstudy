@@ -7,6 +7,7 @@ class PillBarItem {
     required this.tooltip,
     required this.onTap,
     this.raised = false,
+    this.glow = false,
     this.onLongPress,
   });
 
@@ -14,6 +15,9 @@ class PillBarItem {
   final String tooltip;
   final VoidCallback? onTap;
   final bool raised;
+
+  /// Soft white glow behind a raised item (callers pass it only when effects are on).
+  final bool glow;
 
   /// Optional long-press action (e.g. extra options for a play button).
   final VoidCallback? onLongPress;
@@ -54,26 +58,36 @@ class _PillButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final size = item.raised ? 52.0 : 48.0;
-    return Tooltip(
-      message: item.tooltip,
-      child: Material(
-        color: item.raised ? NoorColors.white : Colors.transparent,
-        shape: const CircleBorder(),
-        child: InkWell(
-          customBorder: const CircleBorder(),
-          onTap: item.onTap,
-          onLongPress: item.onLongPress,
-          child: SizedBox(
-            width: size,
-            height: size,
-            child: Icon(
-              item.icon,
-              size: 24,
-              color: item.raised ? NoorColors.charcoal : NoorColors.silver,
-            ),
+    final button = Material(
+      color: item.raised ? NoorColors.white : Colors.transparent,
+      shape: const CircleBorder(),
+      child: InkWell(
+        customBorder: const CircleBorder(),
+        onTap: item.onTap,
+        onLongPress: item.onLongPress,
+        child: SizedBox(
+          width: size,
+          height: size,
+          child: Icon(
+            item.icon,
+            size: 24,
+            color: item.raised ? NoorColors.charcoal : NoorColors.silver,
           ),
         ),
       ),
+    );
+    return Tooltip(
+      message: item.tooltip,
+      child: item.raised && item.glow
+          ? DecoratedBox(
+              key: const Key('pill-glow'),
+              decoration: const BoxDecoration(
+                shape: BoxShape.circle,
+                boxShadow: [BoxShadow(color: Color(0x42FFFFFF), blurRadius: 24)],
+              ),
+              child: button,
+            )
+          : button,
     );
   }
 }
