@@ -90,7 +90,7 @@ void main() {
       ('reduced motion', {'disableAnimations': true}),
       ('low-end device', {'effects': false}),
     ]) {
-      testWidgets('falls back to solid glassTop under $name', (tester) async {
+      testWidgets('falls back to the solid surface (glass over bg, never white in dark) under $name', (tester) async {
         await _pumpSurface(
           tester,
           reduceGlass: args['reduceGlass'] ?? false,
@@ -101,7 +101,8 @@ void main() {
         expect(find.byType(BackdropFilter), findsNothing);
         final d = _decoration(tester);
         expect(d.gradient, isNull);
-        expect(d.color, noor.glassTop.withValues(alpha: 1));
+        expect(d.color, noor.surface);
+        expect(d.color!.computeLuminance(), lessThan(0.1));
         expect(d.color!.a, 1.0);
       });
     }

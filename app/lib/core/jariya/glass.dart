@@ -43,7 +43,7 @@ ui.ImageFilter _filter(GlassStrength s) {
   return ui.ImageFilter.compose(outer: blur, inner: ColorFilter.matrix(matrix));
 }
 
-/// A frosted-glass panel that falls back to a solid [JariyaTheme.glassTop] fill.
+/// A frosted-glass panel that falls back to the solid [JariyaTheme.surface] fill.
 class GlassSurface extends ConsumerStatefulWidget {
   const GlassSurface({
     required this.child,
@@ -104,7 +104,7 @@ class _GlassSurfaceState extends ConsumerState<GlassSurface> with SingleTickerPr
     final radius = widget.radius ?? BorderRadius.circular(20);
     final decoration = BoxDecoration(
       borderRadius: radius,
-      color: glass ? null : t.glassTop.withValues(alpha: 1),
+      color: glass ? null : t.surface,
       gradient: glass
           ? LinearGradient(
               begin: Alignment.topCenter,
