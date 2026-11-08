@@ -29,5 +29,6 @@ class EffectsNotifier extends Notifier<bool> {
 }
 
 /// Effects are off under reduced motion or after a slow-device decision.
+/// Kept for existing callers; glass uses `glassOn` (jariya/glass.dart).
 bool effectsOn(BuildContext context, WidgetRef ref) =>
     !MediaQuery.disableAnimationsOf(context) && ref.watch(effectsEnabledProvider);
