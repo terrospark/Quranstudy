@@ -8,6 +8,9 @@ const kLargeTitleCollapseAt = 52.0;
 
 const _kTopRow = 44.0;
 
+/// Height reserved for [LargeTitleScaffold.pinned].
+const kPinnedHeight = 48.0;
+
 /// A tab root screen with an iOS-style large title.
 ///
 /// Expanded, the title is Sora 600 32 px, left-aligned under the status bar. After
@@ -23,6 +26,8 @@ class LargeTitleScaffold extends StatefulWidget {
     this.actions = const [],
     this.onRefresh,
     this.background,
+    this.pinned,
+    this.onHorizontalSwipe,
     super.key,
   });
 
@@ -37,30 +42,43 @@ class LargeTitleScaffold extends StatefulWidget {
   /// Painted behind the content (Today's sky gradient).
   final Widget? background;
 
+  /// A [kPinnedHeight] control (e.g. a tab switcher) that stays pinned under the top bar.
+  final Widget? pinned;
+
+  /// Called with -1 (swipe right) or 1 (swipe left) on a horizontal fling.
+  final ValueChanged<int>? onHorizontalSwipe;
+
   @override
   State<LargeTitleScaffold> createState() => _LargeTitleScaffoldState();
 }
 
 class _LargeTitleScaffoldState extends State<LargeTitleScaffold> {
-  final _controller = ScrollController();
+  final _fallback = ScrollController();
+  ScrollController? _attached;
   bool _collapsed = false;
 
   @override
-  void initState() {
-    super.initState();
-    _controller.addListener(_onScroll);
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // The route's primary controller, so the iOS status-bar tap scrolls to the top.
+    final c = PrimaryScrollController.maybeOf(context) ?? _fallback;
+    if (c != _attached) {
+      _attached?.removeListener(_onScroll);
+      _attached = c..addListener(_onScroll);
+    }
   }
 
   void _onScroll() {
-    final collapsed = _controller.offset > kLargeTitleCollapseAt;
+    final c = _attached!;
+    if (!c.hasClients || c.positions.length != 1) return;
+    final collapsed = c.offset > kLargeTitleCollapseAt;
     if (collapsed != _collapsed) setState(() => _collapsed = collapsed);
   }
 
   @override
   void dispose() {
-    _controller
-      ..removeListener(_onScroll)
-      ..dispose();
+    _attached?.removeListener(_onScroll);
+    _fallback.dispose();
     super.dispose();
   }
 
@@ -68,13 +86,15 @@ class _LargeTitleScaffoldState extends State<LargeTitleScaffold> {
   Widget build(BuildContext context) {
     final top = MediaQuery.paddingOf(context).top;
     final j = context.jariya;
+    final pinned = widget.pinned != null;
     Widget scroll = CustomScrollView(
-      controller: _controller,
+      primary: _attached == _fallback ? false : null,
+      controller: _attached == _fallback ? _fallback : null,
       physics: widget.onRefresh == null ? null : const AlwaysScrollableScrollPhysics(),
       slivers: [
         SliverToBoxAdapter(
           child: Padding(
-            padding: EdgeInsets.fromLTRB(20, top + _kTopRow, 20, 12),
+            padding: EdgeInsets.fromLTRB(20, pinned ? 0 : top + _kTopRow, 20, 12),
             child:
                 widget.leadingTitle ??
                 Semantics(
@@ -92,9 +112,28 @@ class _LargeTitleScaffoldState extends State<LargeTitleScaffold> {
                 ),
           ),
         ),
+        if (pinned)
+          SliverPersistentHeader(pinned: true, delegate: _PinnedDelegate(widget.pinned!, j.bg)),
         ...widget.slivers,
       ],
     );
+    // The viewport starts under the top bar so the pinned control docks beneath it.
+    if (pinned) {
+      scroll = Padding(
+        padding: EdgeInsets.only(top: top + _kTopRow),
+        child: scroll,
+      );
+    }
+    if (widget.onHorizontalSwipe != null) {
+      scroll = GestureDetector(
+        behavior: HitTestBehavior.translucent,
+        onHorizontalDragEnd: (d) {
+          final v = d.primaryVelocity ?? 0;
+          if (v.abs() > 300) widget.onHorizontalSwipe!(v < 0 ? 1 : -1);
+        },
+        child: scroll,
+      );
+    }
     if (widget.onRefresh != null) {
       scroll = RefreshIndicator(
         onRefresh: widget.onRefresh!,
@@ -164,4 +203,22 @@ class _LargeTitleScaffoldState extends State<LargeTitleScaffold> {
       ),
     );
   }
+}
+
+class _PinnedDelegate extends SliverPersistentHeaderDelegate {
+  const _PinnedDelegate(this.child, this.color);
+  final Widget child;
+  final Color color;
+
+  @override
+  double get minExtent => kPinnedHeight;
+  @override
+  double get maxExtent => kPinnedHeight;
+
+  @override
+  Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) =>
+      ColoredBox(color: color, child: child);
+
+  @override
+  bool shouldRebuild(_PinnedDelegate old) => old.child != child || old.color != color;
 }

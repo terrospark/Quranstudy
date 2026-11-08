@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -16,6 +18,7 @@ Future<void> _pump(
   String title = 'Read the Quran',
   double textScale = 1,
   Size size = const Size(390, 844),
+  double statusBar = 0,
 }) async {
   tester.view
     ..physicalSize = size
@@ -28,7 +31,10 @@ Future<void> _pump(
         theme: buildJariyaTheme(jariyaPalette(JariyaFamily.noor, Brightness.dark)),
         scrollBehavior: const JariyaScrollBehavior(),
         builder: (context, child) => MediaQuery(
-          data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(textScale)),
+          data: MediaQuery.of(context).copyWith(
+            textScaler: TextScaler.linear(textScale),
+            padding: EdgeInsets.only(top: statusBar),
+          ),
           child: child!,
         ),
         home: LargeTitleScaffold(
@@ -116,5 +122,24 @@ void main() {
       tester.getSize(find.text('A considerably long screen title that must wrap')).height,
       greaterThan(32 * 1.6 * 1.5),
     );
+  });
+
+  testWidgets('iOS status-bar tap scrolls the primary controller back to the top', (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    await _pump(tester, statusBar: 47);
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -400));
+    await tester.pumpAndSettle();
+    final pos = tester.state<ScrollableState>(find.byType(Scrollable).first).position;
+    expect(pos.pixels, greaterThan(100));
+    // The iOS embedder reports a status-bar tap through this binding callback.
+    tester.state<ScaffoldState>(find.byType(Scaffold)).handleStatusBarTap();
+    await tester.pumpAndSettle();
+    expect(pos.pixels, 0);
+    debugDefaultTargetPlatformOverride = null;
+  });
+
+  test('Android manifest opts in to predictive back', () {
+    final manifest = File('android/app/src/main/AndroidManifest.xml').readAsStringSync();
+    expect(manifest, contains('android:enableOnBackInvokedCallback="true"'));
   });
 }

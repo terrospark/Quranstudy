@@ -18,12 +18,28 @@ class SurahListScreen extends ConsumerStatefulWidget {
 
 class _SurahListScreenState extends ConsumerState<SurahListScreen>
     with SingleTickerProviderStateMixin {
-  late final TabController _tabs = TabController(length: 2, vsync: this);
+  late final TabController _tabs = TabController(length: 2, vsync: this)..addListener(_onTab);
+  final _offsets = [0.0, 0.0];
+  int _shown = 0;
 
   @override
   void dispose() {
-    _tabs.dispose();
+    _tabs
+      ..removeListener(_onTab)
+      ..dispose();
     super.dispose();
+  }
+
+  /// Swaps the list and restores that list's own scroll position.
+  void _onTab() {
+    if (_tabs.index == _shown) return;
+    final c = PrimaryScrollController.maybeOf(context);
+    if (c != null && c.hasClients) _offsets[_shown] = c.offset;
+    setState(() => _shown = _tabs.index);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || c == null || !c.hasClients) return;
+      c.jumpTo(_offsets[_shown].clamp(0, c.position.maxScrollExtent));
+    });
   }
 
   @override
@@ -31,28 +47,27 @@ class _SurahListScreenState extends ConsumerState<SurahListScreen>
     return LargeTitleScaffold(
       title: 'Read the Quran',
       actions: const [ProfileButton()],
+      onHorizontalSwipe: (dir) {
+        final next = _tabs.index + dir;
+        if (next >= 0 && next < _tabs.length) _tabs.animateTo(next);
+      },
       onRefresh: () async {
         ref
           ..invalidate(chaptersProvider)
           ..invalidate(juzsProvider);
         await Future.wait([ref.read(chaptersProvider.future), ref.read(juzsProvider.future)]);
       },
+      pinned: TabBar(
+        controller: _tabs,
+        tabs: const [
+          Tab(text: 'Surah'),
+          Tab(text: 'Juz'),
+        ],
+      ),
       slivers: [
-        SliverToBoxAdapter(
-          child: TabBar(
-            controller: _tabs,
-            tabs: const [
-              Tab(text: 'Surah'),
-              Tab(text: 'Juz'),
-            ],
-          ),
-        ),
-        ListenableBuilder(
-          listenable: _tabs,
-          builder: (context, _) => SliverPadding(
-            padding: EdgeInsets.only(bottom: shellBottomInset(context)),
-            sliver: _tabs.index == 0 ? const _SurahTab() : const _JuzTab(),
-          ),
+        SliverPadding(
+          padding: EdgeInsets.only(bottom: shellBottomInset(context)),
+          sliver: _shown == 0 ? const _SurahTab() : const _JuzTab(),
         ),
       ],
     );
