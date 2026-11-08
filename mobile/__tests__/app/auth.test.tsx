@@ -43,6 +43,7 @@ const auth = supabase.auth as unknown as {
   signInWithPassword: jest.Mock;
 };
 let emit: (session: unknown) => void;
+const OFFLINE = "Can't reach Jariya. Check your Wi-Fi and try again.";
 
 async function until<T>(get: () => T): Promise<T> {
   let out!: T;
@@ -127,4 +128,24 @@ it('mounts no signed-in screen and calls no API on a signed-out cold start', asy
   expect(screen).toHavePathname('/sign-in');
   expect(screen.queryByText('Today')).toBeNull();
   expect(api).not.toHaveBeenCalled();
+});
+
+it('re-enables Sign in and says offline when sign-in hangs for 15 s', async () => {
+  auth.signInWithPassword.mockReturnValue(new Promise(() => undefined));
+  await renderRouter(routes, { initialUrl: '/today' });
+  await fireEvent.changeText(await until(() => screen.getByPlaceholderText('Email')), 'a@b.co');
+  await fireEvent.changeText(screen.getByPlaceholderText('Password'), 'pw12345');
+  // The press's act scope stays open until the handler settles, so drive the clock from outside it.
+  let settled = false;
+  const pressing = fireEvent.press(screen.getByRole('button', { name: 'Sign in' })).then(() => {
+    settled = true;
+  });
+  jest.advanceTimersByTime(14_900);
+  await Promise.resolve();
+  expect(settled).toBe(false);
+  jest.advanceTimersByTime(100);
+  await pressing;
+  expect(screen.getByText(OFFLINE)).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Sign in' })).toBeEnabled();
+  expect(auth.signInWithPassword).toHaveBeenCalledTimes(1);
 });

@@ -11,20 +11,32 @@ export interface ApiInit {
   signal?: AbortSignal;
 }
 
+/** A request with no answer by then is treated as offline. */
+const TIMEOUT_MS = 10_000;
+
 async function send(path: string, init: ApiInit, token: string | null): Promise<Response> {
   const headers: Record<string, string> = { Accept: 'application/json' };
   if (init.body !== undefined) headers['Content-Type'] = 'application/json';
   if (token) headers.Authorization = `Bearer ${token}`;
+  // One signal for both the caller's abort and our timeout.
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+  const onCallerAbort = () => controller.abort();
+  if (init.signal?.aborted) controller.abort();
+  else init.signal?.addEventListener('abort', onCallerAbort);
   try {
     return await fetch(`${config.apiBaseUrl}${path}`, {
       method: init.method ?? 'GET',
       headers,
       body: init.body === undefined ? undefined : JSON.stringify(init.body),
-      signal: init.signal,
+      signal: controller.signal,
     });
   } catch (e) {
     if (init.signal?.aborted) throw e;
     throw new ApiError(0, 'offline', OFFLINE_MESSAGE);
+  } finally {
+    clearTimeout(timer);
+    init.signal?.removeEventListener('abort', onCallerAbort);
   }
 }
 

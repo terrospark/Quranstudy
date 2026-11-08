@@ -1,10 +1,14 @@
 import { useState } from 'react';
 import { Linking, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { OFFLINE_MESSAGE } from '../src/api/errors';
 import { supabase } from '../src/api/supabase';
+import { config } from '../src/config';
 import { useJariya } from '../src/theme/theme';
 
-const WEB_PREVIEW = 'http://192.168.68.164:8081';
+/** If Supabase has not answered by then, let the user try again. */
+const SIGN_IN_TIMEOUT_MS = 15_000;
+const TIMED_OUT = Symbol('timed out');
 
 export default function SignIn() {
   const j = useJariya();
@@ -17,13 +21,21 @@ export default function SignIn() {
   const submit = async () => {
     setBusy(true);
     setError(null);
+    let timer: ReturnType<typeof setTimeout> | undefined;
     try {
-      const { error: err } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+      const result = await Promise.race([
+        supabase.auth.signInWithPassword({ email: email.trim(), password }),
+        new Promise<typeof TIMED_OUT>((resolve) => {
+          timer = setTimeout(() => resolve(TIMED_OUT), SIGN_IN_TIMEOUT_MS);
+        }),
+      ]);
       // On success the session listener swaps the protected route groups to Today.
-      if (err) setError(err.message);
+      if (result === TIMED_OUT) setError(OFFLINE_MESSAGE);
+      else if (result.error) setError(result.error.message);
     } catch {
-      setError("Can't reach Jariya. Check your Wi-Fi and try again.");
+      setError(OFFLINE_MESSAGE);
     } finally {
+      clearTimeout(timer);
       setBusy(false);
     }
   };
@@ -67,7 +79,7 @@ export default function SignIn() {
       >
         <Text style={[styles.buttonText, { color: j.buttonInk }]}>Sign in</Text>
       </Pressable>
-      <Pressable accessibilityRole="link" onPress={() => Linking.openURL(WEB_PREVIEW)} style={styles.link}>
+      <Pressable accessibilityRole="link" onPress={() => Linking.openURL(config.webUrl)} style={styles.link}>
         <Text style={[styles.linkText, { color: j.soft }]}>
           New to Jariya? <Text style={{ color: j.accent }}>Create your account on the web</Text> for now.
         </Text>

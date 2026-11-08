@@ -1,4 +1,5 @@
 import { ApiError, api } from '../client';
+import { queryClient, shouldRetry } from '../queryClient';
 import { supabase } from '../supabase';
 import { resetSignedOutState } from '../../state/reset';
 
@@ -133,5 +134,70 @@ describe('api()', () => {
       status: 500,
       message: 'Something went wrong. Please try again.',
     });
+  });
+
+  describe('timeout', () => {
+    /** A fetch that never answers on its own and rejects like RN's fetch when aborted. */
+    const hang = (_url: string, init: { signal: AbortSignal }) =>
+      new Promise((_resolve, reject) => {
+        init.signal.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')));
+      });
+
+    beforeEach(() => jest.useFakeTimers());
+    afterEach(() => jest.useRealTimers());
+
+    it('gives up on a hung request after 10 s as offline', async () => {
+      fetchMock.mockImplementation(hang);
+      const result = api('/v1/me').catch((e: unknown) => e);
+      await jest.advanceTimersByTimeAsync(9_999);
+      expect(fetchMock.mock.calls[0][1].signal.aborted).toBe(false);
+      await jest.advanceTimersByTimeAsync(1);
+      const err = await result;
+      expect(err).toBeInstanceOf(ApiError);
+      expect(err).toMatchObject({ status: 0, code: 'offline', message: "Can't reach Jariya. Check your Wi-Fi and try again." });
+    });
+
+    it('still reports a caller abort as an abort, not offline', async () => {
+      fetchMock.mockImplementation(hang);
+      const caller = new AbortController();
+      const result = api('/v1/me', { signal: caller.signal }).catch((e: unknown) => e);
+      await jest.advanceTimersByTimeAsync(0);
+      caller.abort();
+      const err = await result;
+      expect(err).not.toBeInstanceOf(ApiError);
+      expect(err).toMatchObject({ name: 'AbortError' });
+    });
+  });
+});
+
+describe('query retry policy', () => {
+  it('never retries a 4xx', () => {
+    expect(shouldRetry(0, new ApiError(400, 'bad_input'))).toBe(false);
+    expect(shouldRetry(0, new ApiError(404))).toBe(false);
+    expect(shouldRetry(0, new ApiError(401, 'unauthorized'))).toBe(false);
+  });
+
+  it('retries offline and 5xx twice, then stops', () => {
+    for (const e of [new ApiError(0, 'offline'), new ApiError(503), new Error('boom')]) {
+      expect(shouldRetry(0, e)).toBe(true);
+      expect(shouldRetry(1, e)).toBe(true);
+      expect(shouldRetry(2, e)).toBe(false);
+    }
+  });
+
+  it('is the default for queries', async () => {
+    const run = async (error: Error) => {
+      const fn = jest.fn(async () => {
+        throw error;
+      });
+      await queryClient
+        .fetchQuery({ queryKey: ['retry', error.message, Math.random()], queryFn: fn, retryDelay: 0 })
+        .catch(() => undefined);
+      return fn.mock.calls.length;
+    };
+    expect(await run(new ApiError(422, 'invalid', 'four'))).toBe(1);
+    expect(await run(new ApiError(500, 'boom', 'five'))).toBe(3);
+    expect(await run(new ApiError(0, 'offline', 'off'))).toBe(3);
+    queryClient.clear();
   });
 });
