@@ -26,6 +26,28 @@ describe('normaliseSegments', () => {
     ]);
   });
 
+  it('sorts by start time even when position order differs', () => {
+    expect(
+      normaliseSegments([
+        [1, 900, 1200],
+        [2, 100, 400],
+      ]),
+    ).toEqual([
+      [2, 100, 400],
+      [1, 900, 1200],
+    ]);
+  });
+
+  it('drops fractional entries', () => {
+    expect(
+      normaliseSegments([
+        [1, 0.5, 900],
+        [1.5, 0, 9],
+        [1, 0, 9.2],
+      ]),
+    ).toEqual([]);
+  });
+
   it('drops malformed segments', () => {
     expect(
       normaliseSegments([

@@ -7,11 +7,11 @@ export interface AudioFile {
   segments: Segment[];
 }
 
-const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
+const isNum = (v: unknown): v is number => Number.isInteger(v);
 
 /**
  * Upstream segments are either [index, position, start, end] or [position, start, end].
- * Returns valid [position, start, end] triples sorted by position; anything malformed is dropped.
+ * Returns valid [position, start, end] triples sorted by start time; anything malformed is dropped.
  */
 export function normaliseSegments(raw: unknown): Segment[] {
   if (!Array.isArray(raw)) return [];
@@ -23,7 +23,7 @@ export function normaliseSegments(raw: unknown): Segment[] {
     if (position < 1 || start < 0 || start >= end) continue;
     out.push([position, start, end]);
   }
-  return out.sort((a, b) => a[0] - b[0]);
+  return out.sort((a, b) => a[1] - b[1]);
 }
 
 /** Converts a verses/by_chapter?audio=… response into the audio_files shape the app consumes. */
