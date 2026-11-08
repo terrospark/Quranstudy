@@ -12,6 +12,9 @@ abstract class AudioEngine {
 
   /// Emits each time the loaded track finishes.
   Stream<void> get completed;
+
+  /// Playback position of the loaded track.
+  Stream<Duration> get position;
   Future<void> dispose();
 }
 
@@ -50,6 +53,9 @@ class JustAudioEngine implements AudioEngine {
 
   @override
   Stream<void> get completed => _completed.stream;
+
+  @override
+  Stream<Duration> get position => _player.positionStream;
 
   @override
   Future<void> dispose() async {
