@@ -1,0 +1,165 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { haptics } from '../haptics';
+import { useCelebration } from '../state/learner';
+import { api } from './client';
+import {
+  parseAyahAudio,
+  parseChapter,
+  parseHifzSummary,
+  parseJuz,
+  parseMe,
+  parsePagination,
+  parseReciter,
+  parseReflection,
+  parseVersePage,
+  parseWird,
+} from './parse';
+import type { AyahAudio, Chapter, HifzSummary, Juz, Me, Reciter, Reflection, Verse, WirdState } from './types';
+
+type Json = Record<string, unknown>;
+const list = (body: unknown, key: string): unknown[] => {
+  const v = (body as Json | null | undefined)?.[key];
+  return Array.isArray(v) ? v : [];
+};
+
+/** The learner's local calendar date as YYYY-MM-DD. */
+export function localDate(d: Date = new Date()): string {
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+
+export const useMe = () =>
+  useQuery<Me>({ queryKey: ['me'], queryFn: async () => parseMe(await api('/v1/me')) });
+
+export const useChapters = () =>
+  useQuery<Chapter[]>({
+    queryKey: ['chapters'],
+    staleTime: Infinity,
+    queryFn: async () =>
+      list(await api('/v1/content/chapters?language=en'), 'chapters').map(parseChapter),
+  });
+
+export const useJuzs = () =>
+  useQuery<Juz[]>({
+    queryKey: ['juzs'],
+    staleTime: Infinity,
+    queryFn: async () => {
+      // The API may list a juz more than once; keep the first of each number.
+      const seen = new Set<number>();
+      return list(await api('/v1/content/juzs'), 'juzs')
+        .map(parseJuz)
+        .filter((j) => !seen.has(j.number) && !!seen.add(j.number));
+    },
+  });
+
+export const useVerses = (chapter: number) =>
+  useQuery<Verse[]>({
+    queryKey: ['verses', chapter],
+    staleTime: Infinity,
+    queryFn: async ({ signal }) => {
+      const verses: Verse[] = [];
+      let page: number | null = 1;
+      while (page !== null) {
+        const res = parseVersePage(
+          await api(
+            `/v1/content/chapters/${chapter}/verses?language=en&translations=20&page=${page}&per_page=50`,
+            { signal },
+          ),
+        );
+        verses.push(...res.verses);
+        const next: number | null = res.pagination.nextPage;
+        page = next !== null && next > page ? next : null;
+      }
+      return verses;
+    },
+  });
+
+export const useReciters = () =>
+  useQuery<Reciter[]>({
+    queryKey: ['reciters'],
+    staleTime: Infinity,
+    queryFn: async () =>
+      list(await api('/v1/content/reciters?language=en'), 'recitations').map(parseReciter),
+  });
+
+export const useRecitation = (reciterId: number, chapter: number) =>
+  useQuery<AyahAudio[]>({
+    queryKey: ['recitation', reciterId, chapter],
+    staleTime: Infinity,
+    queryFn: async ({ signal }) => {
+      const files: AyahAudio[] = [];
+      let page: number | null = 1;
+      while (page !== null) {
+        const body: unknown = await api(
+          `/v1/content/recitations/${reciterId}/chapters/${chapter}?page=${page}&per_page=50`,
+          { signal },
+        );
+        files.push(...list(body, 'audio_files').map(parseAyahAudio));
+        const next: number | null = parsePagination((body as Json | null)?.pagination).nextPage;
+        page = next !== null && next > page ? next : null;
+      }
+      return files;
+    },
+  });
+
+export const useWird = (learnerId: string | null) =>
+  useQuery<WirdState>({
+    queryKey: ['wird', learnerId],
+    enabled: !!learnerId,
+    queryFn: async ({ signal }) =>
+      parseWird(await api(`/v1/learners/${learnerId}/wird?date=${localDate()}`, { signal })),
+  });
+
+export const useHifzSummary = (learnerId: string | null) =>
+  useQuery<HifzSummary>({
+    queryKey: ['hifz-summary', learnerId],
+    enabled: !!learnerId,
+    queryFn: async ({ signal }) =>
+      parseHifzSummary(await api(`/v1/learners/${learnerId}/hifz/summary`, { signal })),
+  });
+
+export const useReflection = () =>
+  useQuery<Reflection>({
+    queryKey: ['reflection', localDate()],
+    queryFn: async ({ signal }) =>
+      parseReflection(await api(`/v1/reflection?date=${localDate()}`, { signal })),
+  });
+
+/** Marks one ayah of today's portion as read, updating the cache optimistically. */
+export function useMarkDone(learnerId: string | null) {
+  const qc = useQueryClient();
+  const key = ['wird', learnerId];
+  return useMutation({
+    mutationFn: async (verseKey: string) =>
+      parseWird(
+        await api(`/v1/learners/${learnerId}/wird/done`, {
+          method: 'POST',
+          body: { verse_key: verseKey, date: localDate() },
+        }),
+      ),
+    onMutate: async (verseKey: string) => {
+      await qc.cancelQueries({ queryKey: key });
+      const previous = qc.getQueryData<WirdState>(key);
+      if (previous?.portion && !previous.portion.done.includes(verseKey)) {
+        qc.setQueryData<WirdState>(key, {
+          ...previous,
+          portion: {
+            ...previous.portion,
+            done: [...previous.portion.done, verseKey],
+            remaining: Math.max(0, previous.portion.remaining - 1),
+          },
+        });
+      }
+      return { previous };
+    },
+    onError: (_err, _key, ctx) => {
+      if (ctx?.previous) qc.setQueryData(key, ctx.previous);
+      void haptics.warn();
+    },
+    onSuccess: (state, _key, ctx) => {
+      qc.setQueryData(key, state);
+      const before = ctx?.previous?.portion?.remaining ?? 0;
+      if (before > 0 && state.portion?.remaining === 0) useCelebration.getState().mark();
+    },
+  });
+}

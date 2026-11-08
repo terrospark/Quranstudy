@@ -1,0 +1,127 @@
+import {
+  parseAyahAudio,
+  parseHifzSummary,
+  parseMe,
+  parseVerse,
+  parseVersePage,
+  parseWird,
+} from '../parse';
+
+describe('parseAyahAudio', () => {
+  it('keeps only well-formed segment tuples', () => {
+    const a = parseAyahAudio({
+      verse_key: '1:1',
+      url: 'u',
+      segments: [[1, 0, 500], [2, 'x', 9], [3, 600]],
+    });
+    expect(a.segments).toEqual([{ position: 1, startMs: 0, endMs: 500 }]);
+  });
+
+  it('defaults missing segments to []', () => {
+    expect(parseAyahAudio({ verse_key: '1:1', url: 'u' }).segments).toEqual([]);
+    expect(parseAyahAudio(null).segments).toEqual([]);
+  });
+});
+
+describe('parseWird', () => {
+  it('defaults an empty payload', () => {
+    const w = parseWird({});
+    expect(w.portion).toBeNull();
+    expect(w.settings).toBeNull();
+    expect(w.streak).toEqual({ current: 0, longest: 0, graceAvailable: true, graceUsedOn: null });
+    expect(parseWird('junk').portion).toBeNull();
+  });
+
+  it('parses a portion', () => {
+    const w = parseWird({
+      settings: { unit: 'pages', amount: 2 },
+      portion: { from: '1:1', to: '1:3', keys: ['1:1', '1:2', '1:3'], total: 3, done: ['1:1'], remaining: 2 },
+      portion_error: 'content_unavailable',
+    });
+    expect(w.settings).toMatchObject({ unit: 'pages', amount: 2, timezone: 'Africa/Lagos' });
+    expect(w.portion?.remaining).toBe(2);
+    expect(w.portionError).toBe('content_unavailable');
+  });
+});
+
+describe('parseVerse', () => {
+  const fixture = {
+    id: 1001,
+    verse_key: '1:1',
+    verse_number: 1,
+    text_uthmani: 'بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ',
+    page_number: 1,
+    juz_number: 1,
+    words: [
+      {
+        position: 1,
+        char_type_name: 'word',
+        text_uthmani: 'بِسْمِ',
+        translation: { text: 'In (the) name', language_name: 'english' },
+        transliteration: { text: 'bismi', language_name: 'english' },
+        audio_url: 'https://audio.test/wbw/1-1-1.mp3',
+        page_number: 1,
+        line_number: 2,
+        location: '1:1:1',
+      },
+      {
+        position: 2,
+        char_type_name: 'end',
+        text_uthmani: '١',
+        translation: { text: '(1)', language_name: 'english' },
+        transliteration: { text: '', language_name: 'english' },
+        page_number: 1,
+        line_number: 2,
+        location: '1:1:2',
+      },
+    ],
+    translations: [{ resource_id: 20, text: 'In the name of Allah', resource_name: 'Saheeh International' }],
+  };
+
+  it('keeps word order, char types and text exactly', () => {
+    const v = parseVerse(fixture);
+    expect(v.words.map((w) => w.position)).toEqual([1, 2]);
+    expect(v.words.map((w) => w.charType)).toEqual(['word', 'end']);
+    expect(v.words[0].textUthmani).toBe('بِسْمِ');
+    expect(v.words[1].audioUrl).toBeNull();
+    expect(v.textUthmani).toBe(fixture.text_uthmani);
+    expect(v.translations[0]).toEqual({ resourceId: 20, text: 'In the name of Allah', resourceName: 'Saheeh International' });
+  });
+
+  it('parses pagination with defaults', () => {
+    const p = parseVersePage({ verses: [fixture], pagination: { current_page: 1, next_page: 2, total_pages: 3 } });
+    expect(p.verses).toHaveLength(1);
+    expect(p.pagination).toEqual({ currentPage: 1, nextPage: 2, totalPages: 3 });
+    expect(parseVersePage({}).pagination).toEqual({ currentPage: 1, nextPage: null, totalPages: 1 });
+  });
+});
+
+describe('parseMe', () => {
+  it('puts the adult own profile first and maps nickname to displayName', () => {
+    const me = parseMe({
+      learners: [
+        { id: 'k', kind: 'child', nickname: 'Sara', age_band: 'under_13', child_mode: true, avatar_key: 'owl' },
+        { id: 'a', kind: 'self', nickname: 'Omar', age_band: '18_plus', level: 'memorizing', goal: 'memorize' },
+      ],
+    });
+    expect(me.learners.map((l) => l.id)).toEqual(['a', 'k']);
+    expect(me.learners[0]).toMatchObject({ displayName: 'Omar', level: 'memorizing', goal: 'memorize', childMode: false, avatarKey: null });
+    expect(me.learners[1]).toMatchObject({ ageBand: 'under_13', childMode: true, avatarKey: 'owl' });
+  });
+
+  it('defaults an empty payload', () => {
+    expect(parseMe(undefined)).toEqual({ account: null, learners: [], consent: 'none', email: null });
+  });
+});
+
+describe('parseHifzSummary', () => {
+  it('totals memorized ayahs', () => {
+    const s = parseHifzSummary({
+      chapters: [{ chapter: 1, learning: 1, memorized: 4 }, { chapter: 2, learning: 0, memorized: 6 }],
+      juzs: [{ juz: 1, learning: 1, memorized: 10 }],
+    });
+    expect(s.memorized).toBe(10);
+    expect(s.chapters[2].memorized).toBe(6);
+    expect(s.juzs[1].key).toBe(1);
+  });
+});

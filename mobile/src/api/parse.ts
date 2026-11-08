@@ -1,0 +1,291 @@
+// Parsers never throw: anything missing or of the wrong type falls back to the
+// same default the Flutter app used. Quran text is kept exactly as received.
+import type {
+  AgeBand,
+  AyahAudio,
+  Chapter,
+  ConsentStatus,
+  HifzSummary,
+  Juz,
+  Learner,
+  LearningGoal,
+  Me,
+  Pagination,
+  ProgressCount,
+  ReadingLevel,
+  Reciter,
+  Reflection,
+  Streak,
+  Verse,
+  VersePage,
+  VerseTranslation,
+  Word,
+  WirdPortion,
+  WirdSettings,
+  WirdState,
+  WirdToday,
+  WirdUnit,
+  WordSegment,
+  WordText,
+} from './types';
+
+type Json = Record<string, unknown>;
+
+const isObj = (v: unknown): v is Json => typeof v === 'object' && v !== null && !Array.isArray(v);
+const obj = (v: unknown): Json => (isObj(v) ? v : {});
+const objs = (v: unknown): Json[] => (Array.isArray(v) ? v.filter(isObj) : []);
+
+function int(v: unknown, fallback = 0): number {
+  if (typeof v === 'number' && Number.isFinite(v)) return Math.trunc(v);
+  if (typeof v === 'string' && /^\s*-?\d+\s*$/.test(v)) return parseInt(v, 10);
+  return fallback;
+}
+const str = (v: unknown): string => (typeof v === 'string' ? v : '');
+const strOrNull = (v: unknown): string | null => (typeof v === 'string' ? v : null);
+const strings = (v: unknown): string[] => (Array.isArray(v) ? v.map(String) : []);
+const oneOf = <T extends string>(v: unknown, all: readonly T[], fallback: T): T =>
+  all.find((a) => a === v) ?? fallback;
+
+export function parseChapter(json: unknown): Chapter {
+  const j = obj(json);
+  const pages = j.pages;
+  return {
+    id: int(j.id),
+    nameSimple: str(j.name_simple),
+    nameArabic: str(j.name_arabic),
+    translatedName: str(obj(j.translated_name).name),
+    versesCount: int(j.verses_count),
+    revelationPlace: str(j.revelation_place),
+    firstPage: int(Array.isArray(pages) ? pages[0] : undefined, 1),
+    bismillahPre: j.bismillah_pre === true,
+  };
+}
+
+export function parseJuz(json: unknown): Juz {
+  const j = obj(json);
+  const verseMapping: Record<number, string> = {};
+  for (const [k, v] of Object.entries(obj(j.verse_mapping))) verseMapping[int(k)] = String(v);
+  return { number: int(j.juz_number), verseMapping };
+}
+
+function parseWordText(json: unknown): WordText {
+  const j = obj(json);
+  return { text: str(j.text), languageName: str(j.language_name) };
+}
+
+export function parseWord(json: unknown): Word {
+  const j = obj(json);
+  return {
+    position: int(j.position),
+    charType: str(j.char_type_name),
+    textUthmani: str(j.text_uthmani ?? j.text),
+    translation: parseWordText(j.translation),
+    transliteration: parseWordText(j.transliteration),
+    audioUrl: strOrNull(j.audio_url),
+    pageNumber: int(j.page_number),
+    lineNumber: int(j.line_number),
+    location: str(j.location),
+  };
+}
+
+function parseTranslation(json: unknown): VerseTranslation {
+  const j = obj(json);
+  return { resourceId: int(j.resource_id), text: str(j.text), resourceName: str(j.resource_name) };
+}
+
+export function parseVerse(json: unknown): Verse {
+  const j = obj(json);
+  return {
+    id: int(j.id),
+    verseKey: str(j.verse_key),
+    verseNumber: int(j.verse_number),
+    textUthmani: str(j.text_uthmani),
+    pageNumber: int(j.page_number),
+    juzNumber: int(j.juz_number),
+    words: objs(j.words).map(parseWord),
+    translations: objs(j.translations).map(parseTranslation),
+  };
+}
+
+export function parsePagination(json: unknown): Pagination {
+  const j = obj(json);
+  return {
+    currentPage: int(j.current_page, 1),
+    nextPage: j.next_page == null ? null : int(j.next_page),
+    totalPages: int(j.total_pages, 1),
+  };
+}
+
+export function parseVersePage(json: unknown): VersePage {
+  const j = obj(json);
+  return { verses: objs(j.verses).map(parseVerse), pagination: parsePagination(j.pagination) };
+}
+
+export function parseReciter(json: unknown): Reciter {
+  const j = obj(json);
+  return { id: int(j.id), name: str(j.reciter_name), style: strOrNull(j.style) };
+}
+
+/** Keeps only well-formed `[position, startMs, endMs]` integer tuples. */
+function parseSegments(v: unknown): WordSegment[] {
+  if (!Array.isArray(v)) return [];
+  const out: WordSegment[] = [];
+  for (const e of v) {
+    if (!Array.isArray(e) || e.length < 3) continue;
+    const [position, startMs, endMs] = e as unknown[];
+    if (
+      Number.isInteger(position) &&
+      Number.isInteger(startMs) &&
+      Number.isInteger(endMs)
+    ) {
+      out.push({ position: position as number, startMs: startMs as number, endMs: endMs as number });
+    }
+  }
+  return out;
+}
+
+export function parseAyahAudio(json: unknown): AyahAudio {
+  const j = obj(json);
+  return { verseKey: str(j.verse_key), url: str(j.url), segments: parseSegments(j.segments) };
+}
+
+const UNITS: readonly WirdUnit[] = ['ayahs', 'pages', 'minutes'];
+
+export function parseWirdSettings(json: unknown): WirdSettings {
+  const j = obj(json);
+  return {
+    unit: oneOf(j.unit, UNITS, 'ayahs'),
+    amount: int(j.amount, 1),
+    reminderTime: strOrNull(j.reminder_time),
+    timezone: typeof j.timezone === 'string' ? j.timezone : 'Africa/Lagos',
+  };
+}
+
+export function parseWirdToday(json: unknown): WirdToday {
+  const j = obj(json);
+  return { date: str(j.date), amountDone: int(j.amount_done), completed: j.completed === true };
+}
+
+export function parseStreak(json: unknown): Streak {
+  const j = obj(json);
+  return {
+    current: int(j.current),
+    longest: int(j.longest),
+    graceAvailable: j.graceAvailable !== false,
+    graceUsedOn: strOrNull(j.graceUsedOn),
+  };
+}
+
+export function parseWirdPortion(json: unknown): WirdPortion {
+  const j = obj(json);
+  return {
+    from: str(j.from),
+    to: str(j.to),
+    keys: strings(j.keys),
+    total: int(j.total),
+    done: strings(j.done),
+    remaining: int(j.remaining),
+  };
+}
+
+export function parseWird(json: unknown): WirdState {
+  const j = obj(json);
+  return {
+    settings: isObj(j.settings) ? parseWirdSettings(j.settings) : null,
+    today: parseWirdToday(j.today),
+    streak: parseStreak(j.streak),
+    portion: isObj(j.portion) ? parseWirdPortion(j.portion) : null,
+    portionError: strOrNull(j.portion_error),
+  };
+}
+
+const AGE_BANDS: readonly AgeBand[] = ['under_13', '13_17', '18_plus'];
+const LEVELS: readonly ReadingLevel[] = [
+  'cannot_read',
+  'learning_letters',
+  'reads_slowly',
+  'reads_fluently',
+  'memorizing',
+];
+const GOALS: readonly LearningGoal[] = [
+  'learn_to_read',
+  'understand',
+  'memorize',
+  'daily_reading',
+];
+const CONSENTS: readonly ConsentStatus[] = ['none', 'pending', 'confirmed', 'revoked'];
+
+export function parseLearner(json: unknown): Learner {
+  const j = obj(json);
+  return {
+    id: str(j.id),
+    kind: str(j.kind),
+    displayName: str(j.nickname),
+    ageBand: oneOf(j.age_band, AGE_BANDS, '18_plus'),
+    level: oneOf(j.level, LEVELS, 'cannot_read'),
+    goal: oneOf(j.goal, GOALS, 'daily_reading'),
+    childMode: j.child_mode === true,
+    avatarKey: strOrNull(j.avatar_key),
+  };
+}
+
+/**
+ * The learner to use when none is chosen: the account's own (non-child)
+ * profile, otherwise the first one. Mirrors Flutter's `pickActiveLearner`.
+ */
+export function pickDefaultLearner(learners: Learner[], preferredId?: string | null): Learner | null {
+  if (learners.length === 0) return null;
+  return (
+    learners.find((l) => l.id === preferredId) ??
+    learners.find((l) => l.kind !== 'child') ??
+    learners[0]
+  );
+}
+
+/** Learners are ordered with the default learner first. */
+export function parseMe(json: unknown): Me {
+  const j = obj(json);
+  const learners = objs(j.learners).map(parseLearner);
+  const first = pickDefaultLearner(learners);
+  const ordered = first ? [first, ...learners.filter((l) => l !== first)] : learners;
+  const a = j.account;
+  return {
+    account: isObj(a)
+      ? { id: str(a.id), role: str(a.role), displayName: strOrNull(a.display_name) }
+      : null,
+    learners: ordered,
+    consent: oneOf(obj(j.consent).status, CONSENTS, 'none'),
+    email: strOrNull(j.email),
+  };
+}
+
+export function parseReflection(json: unknown): Reflection {
+  const j = obj(json);
+  return { from: str(j.from), to: str(j.to) };
+}
+
+function parseProgressCount(j: Json, key: string): ProgressCount {
+  return {
+    key: int(j[key]),
+    learning: int(j.learning),
+    memorized: int(j.memorized),
+    lastReviewedAt: strOrNull(j.last_reviewed_at),
+  };
+}
+
+export function parseHifzSummary(json: unknown): HifzSummary {
+  const j = obj(json);
+  const chapters: Record<number, ProgressCount> = {};
+  const juzs: Record<number, ProgressCount> = {};
+  let memorized = 0;
+  for (const c of objs(j.chapters)) {
+    const p = parseProgressCount(c, 'chapter');
+    chapters[p.key] = p;
+    memorized += p.memorized;
+  }
+  for (const c of objs(j.juzs)) {
+    const p = parseProgressCount(c, 'juz');
+    juzs[p.key] = p;
+  }
+  return { memorized, chapters, juzs };
+}
