@@ -49,9 +49,15 @@ async function readJson(res: Response): Promise<unknown> {
 async function failure(res: Response): Promise<ApiError> {
   const body = await readJson(res);
   const j = typeof body === 'object' && body !== null ? (body as Record<string, unknown>) : {};
-  const code = typeof j.error === 'string' ? j.error : undefined;
+  // Server shape is { error: { code, message } }; flat { error, message } is a fallback.
+  const nested = typeof j.error === 'object' && j.error !== null ? (j.error as Record<string, unknown>) : null;
+  const code =
+    typeof nested?.code === 'string' ? nested.code : typeof j.error === 'string' ? j.error : undefined;
+  const serverMessage = typeof nested?.message === 'string' ? nested.message : j.message;
   const message =
-    res.status < 500 && typeof j.message === 'string' && j.message ? j.message : GENERIC_MESSAGE;
+    res.status < 500 && typeof serverMessage === 'string' && serverMessage
+      ? serverMessage
+      : GENERIC_MESSAGE;
   return new ApiError(res.status, code, message);
 }
 

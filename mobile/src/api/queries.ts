@@ -52,9 +52,9 @@ export const useJuzs = () =>
     },
   });
 
-export const useVerses = (chapter: number) =>
+export const useVerses = (chapter: number, translationId = 20) =>
   useQuery<Verse[]>({
-    queryKey: ['verses', chapter],
+    queryKey: ['verses', chapter, translationId],
     staleTime: Infinity,
     queryFn: async ({ signal }) => {
       const verses: Verse[] = [];
@@ -62,7 +62,7 @@ export const useVerses = (chapter: number) =>
       while (page !== null) {
         const res = parseVersePage(
           await api(
-            `/v1/content/chapters/${chapter}/verses?language=en&translations=20&page=${page}&per_page=50`,
+            `/v1/content/chapters/${chapter}/verses?language=en&translations=${translationId}&page=${page}&per_page=50`,
             { signal },
           ),
         );

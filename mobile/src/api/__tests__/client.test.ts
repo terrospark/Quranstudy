@@ -73,8 +73,10 @@ describe('api()', () => {
     });
   });
 
-  it('uses the server message for 4xx', async () => {
-    fetchMock.mockResolvedValue(reply(400, { error: 'bad_input', message: 'Amount too large' }));
+  it('uses the server message for 4xx (nested shape)', async () => {
+    fetchMock.mockResolvedValue(
+      reply(400, { error: { code: 'bad_input', message: 'Amount too large' } }),
+    );
     await expect(api('/x', { method: 'PUT', body: { a: 1 } })).rejects.toMatchObject({
       status: 400,
       code: 'bad_input',
@@ -83,8 +85,13 @@ describe('api()', () => {
     expect(fetchMock.mock.calls[0][1].body).toBe('{"a":1}');
   });
 
+  it('accepts the flat error shape as a fallback', async () => {
+    fetchMock.mockResolvedValue(reply(400, { error: 'bad_input', message: 'Amount too large' }));
+    await expect(api('/x')).rejects.toMatchObject({ code: 'bad_input', message: 'Amount too large' });
+  });
+
   it('uses a generic message for 5xx', async () => {
-    fetchMock.mockResolvedValue(reply(500, { error: 'boom', message: 'stack trace' }));
+    fetchMock.mockResolvedValue(reply(500, { error: { code: 'boom', message: 'stack trace' } }));
     await expect(api('/x')).rejects.toMatchObject({
       status: 500,
       message: 'Something went wrong. Please try again.',
