@@ -1,6 +1,8 @@
 // Read-only models for Quran Foundation content, as proxied by the Jariya server.
 // Text fields are kept exactly as received: never trimmed, normalised or edited.
 
+import 'package:jariya/features/audio/domain/word_timing.dart';
+
 typedef Json = Map<String, dynamic>;
 
 int _int(Object? v, [int fallback = 0]) =>
@@ -226,9 +228,39 @@ class Reciter {
 }
 
 class AyahAudio {
-  const AyahAudio({required this.verseKey, required this.url});
-  factory AyahAudio.fromJson(Json j) =>
-      AyahAudio(verseKey: _str(j['verse_key']), url: _str(j['url']));
+  const AyahAudio({
+    required this.verseKey,
+    required this.url,
+    this.segments = const [],
+  });
+  factory AyahAudio.fromJson(Json j) => AyahAudio(
+    verseKey: _str(j['verse_key']),
+    url: _str(j['url']),
+    segments: _segments(j['segments']),
+  );
   final String verseKey;
   final String url;
+  final List<WordSegment> segments;
+}
+
+List<WordSegment> _segments(Object? v) {
+  if (v is! List) return const [];
+  final out = <WordSegment>[];
+  for (final e in v) {
+    if (e is List && e.length >= 3) {
+      final p = e[0];
+      final s = e[1];
+      final end = e[2];
+      if (p is int && s is int && end is int) {
+        out.add(
+          WordSegment(
+            position: p,
+            start: Duration(milliseconds: s),
+            end: Duration(milliseconds: end),
+          ),
+        );
+      }
+    }
+  }
+  return out;
 }
