@@ -25,6 +25,7 @@ export default function Settings() {
   return (
     <LargeTitle
       title="Settings"
+      tabBarScroll={false}
       right={
         <Pressable accessibilityRole="button" onPress={() => router.back()} style={styles.done}>
           <Text style={[styles.doneText, { color: j.accent }]}>Done</Text>

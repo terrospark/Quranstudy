@@ -4,6 +4,7 @@ import { renderRouter } from 'expo-router/testing-library';
 import { supabase } from '../../src/api/supabase';
 import { api } from '../../src/api/client';
 import RootLayout from '../../app/_layout';
+import Index from '../../app/index';
 import SignIn from '../../app/sign-in';
 import TabsLayout from '../../app/(tabs)/_layout';
 import Today from '../../app/(tabs)/today';
@@ -50,8 +51,11 @@ async function until<T>(get: () => T): Promise<T> {
   return out;
 }
 
+let emit: (session: unknown) => void;
+
 const routes = {
   _layout: RootLayout,
+  index: Index,
   'sign-in': SignIn,
   '(tabs)/_layout': TabsLayout,
   '(tabs)/today': Today,
@@ -65,8 +69,14 @@ beforeEach(() => {
   jest.clearAllMocks();
   useThemeSettings.setState({ family: 'noor', appearance: 'system', reduceGlass: false });
   auth.getSession.mockResolvedValue({ data: { session: { access_token: 't' } } });
-  auth.onAuthStateChange.mockReturnValue({ data: { subscription: { unsubscribe: jest.fn() } } });
-  auth.signOut.mockResolvedValue({ error: null });
+  auth.onAuthStateChange.mockImplementation((cb: (e: string, s: unknown) => void) => {
+    emit = (s) => cb(s ? 'SIGNED_IN' : 'SIGNED_OUT', s);
+    return { data: { subscription: { unsubscribe: jest.fn() } } };
+  });
+  auth.signOut.mockImplementation(async () => {
+    emit(null);
+    return { error: null };
+  });
   (api as jest.Mock).mockResolvedValue({
     learners: [{ id: 'l1', kind: 'self', nickname: 'Omar', ageBand: '18_plus' }],
   });
@@ -93,4 +103,5 @@ it('signs out', async () => {
   await renderRouter(routes, { initialUrl: '/settings' });
   await fireEvent.press(await until(() => screen.getByText('Sign out')));
   expect(auth.signOut).toHaveBeenCalled();
+  expect(await until(() => screen.getByRole('button', { name: 'Sign in' }))).toBeTruthy();
 });

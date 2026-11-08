@@ -5,6 +5,7 @@ import { Linking } from 'react-native';
 import { supabase } from '../../src/api/supabase';
 import { api } from '../../src/api/client';
 import RootLayout from '../../app/_layout';
+import Index from '../../app/index';
 import SignIn from '../../app/sign-in';
 import TabsLayout from '../../app/(tabs)/_layout';
 import Today from '../../app/(tabs)/today';
@@ -53,6 +54,7 @@ async function until<T>(get: () => T): Promise<T> {
 
 const routes = {
   _layout: RootLayout,
+  index: Index,
   'sign-in': SignIn,
   '(tabs)/_layout': TabsLayout,
   '(tabs)/today': Today,
@@ -105,4 +107,16 @@ it('opens the web preview from the create-account link', async () => {
   await renderRouter(routes, { initialUrl: '/today' });
   await fireEvent.press(await until(() => screen.getByText(/Create your account on the web/)));
   expect(open).toHaveBeenCalledWith('http://192.168.68.164:8081');
+});
+
+it('sends a signed-in user from / to Today', async () => {
+  auth.getSession.mockResolvedValue({ data: { session: { access_token: 't' } } });
+  await renderRouter(routes, { initialUrl: '/' });
+  await until(() => expect(screen).toHavePathname('/today'));
+});
+
+it('sends a signed-in user away from /sign-in', async () => {
+  auth.getSession.mockResolvedValue({ data: { session: { access_token: 't' } } });
+  await renderRouter(routes, { initialUrl: '/sign-in' });
+  await until(() => expect(screen).toHavePathname('/today'));
 });

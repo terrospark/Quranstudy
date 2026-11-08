@@ -75,13 +75,23 @@ export function TabBar({
   const expandedWidth = screenWidth - 2 * FLOAT;
   const tuckedWidth = PILL_WIDTH + (lastReaderPath ? GAP + CONTINUE_SIZE : 0);
   const progress = useSharedValue(tucked ? 1 : 0);
+  const opacity = useSharedValue(1);
   useEffect(() => {
-    progress.value = reduceMotion
-      ? withTiming(tucked ? 1 : 0, { duration: FADE_MS })
-      : withSpring(tucked ? 1 : 0, springs.snappy);
-  }, [tucked, reduceMotion, progress]);
+    // The incoming layout fades in while the row width springs; Reduce Motion
+    // swaps the width spring for a plain 200 ms opacity fade.
+    if (reduceMotion) {
+      progress.value = tucked ? 1 : 0;
+      opacity.value = 0;
+      opacity.value = withTiming(1, { duration: FADE_MS });
+    } else {
+      progress.value = withSpring(tucked ? 1 : 0, springs.snappy);
+      opacity.value = 0;
+      opacity.value = withSpring(1, springs.snappy);
+    }
+  }, [tucked, reduceMotion, progress, opacity]);
 
   const widthStyle = useAnimatedStyle(() => ({
+    opacity: opacity.value,
     width: expandedWidth + (tuckedWidth - expandedWidth) * progress.value,
   }));
 

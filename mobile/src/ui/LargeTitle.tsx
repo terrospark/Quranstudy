@@ -25,20 +25,22 @@ interface Props {
   refreshControl?: ReactElement<RefreshControlProps>;
   /** Extra space under the content, e.g. to clear the tab bar. */
   bottomInset?: number;
+  /** Feed scroll position to the shared tab bar tuck state. Default true. */
+  tabBarScroll?: boolean;
   children?: ReactNode;
 }
 
-export function LargeTitle({ title, right, onScroll, refreshControl, bottomInset = 0, children }: Props) {
+export function LargeTitle({ title, right, onScroll, refreshControl, bottomInset = 0, tabBarScroll = true, children }: Props) {
   const j = useJariya();
   const insets = useSafeAreaInsets();
   const ref = useRef<ScrollViewInstance>(null);
   const [collapsed, setCollapsed] = useState(false);
-  const tabBarScroll = useTabBar((s) => s.onScroll);
+  const feedTabBar = useTabBar((s) => s.onScroll);
 
   const handleScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
     const y = e.nativeEvent.contentOffset.y;
     setCollapsed(y > COLLAPSE_Y);
-    tabBarScroll(y);
+    if (tabBarScroll) feedTabBar(y);
     onScroll?.(y);
   };
   const toTop = () => ref.current?.scrollTo({ y: 0, animated: true });
@@ -47,13 +49,20 @@ export function LargeTitle({ title, right, onScroll, refreshControl, bottomInset
     <View style={[styles.root, { backgroundColor: j.bg }]}>
       <ScrollView
         ref={ref}
+        testID="large-title-scroll"
         onScroll={handleScroll}
         scrollEventThrottle={16}
         refreshControl={refreshControl}
         contentContainerStyle={{ paddingTop: insets.top + 8, paddingBottom: bottomInset + 24 }}
       >
         <View style={styles.titleRow}>
-          <Pressable accessibilityRole="header" onPress={toTop} style={styles.titlePress}>
+          <Pressable
+            accessibilityRole="header"
+            accessibilityElementsHidden={collapsed}
+            importantForAccessibility={collapsed ? 'no-hide-descendants' : 'auto'}
+            onPress={toTop}
+            style={styles.titlePress}
+          >
             <Text
               maxFontSizeMultiplier={1.3}
               numberOfLines={1}
@@ -73,7 +82,7 @@ export function LargeTitle({ title, right, onScroll, refreshControl, bottomInset
           testID="collapsed-title"
           style={[styles.bar, { height: insets.top + BAR_HEIGHT, paddingTop: insets.top }]}
         >
-          <Pressable onPress={toTop} style={styles.barPress}>
+          <Pressable accessibilityRole="header" onPress={toTop} style={styles.barPress}>
             <Text maxFontSizeMultiplier={1.3} numberOfLines={1} style={[styles.small, { color: j.ink }]}>
               {title}
             </Text>

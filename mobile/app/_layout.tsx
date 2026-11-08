@@ -43,6 +43,7 @@ function Gate() {
         }}
       />
       {!session && !onSignIn && <Redirect href="/sign-in" />}
+      {session && onSignIn && <Redirect href="/today" />}
     </View>
   );
 }

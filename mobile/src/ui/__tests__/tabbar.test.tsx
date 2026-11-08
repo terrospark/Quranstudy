@@ -3,8 +3,15 @@ import { fireEvent, render } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import { haptics } from '../../haptics';
 import { useTabBar } from '../../state/tabBar';
+import { withTiming } from 'react-native-reanimated';
+import { useA11y } from '../a11y';
 import { TabBar } from '../TabBar';
 
+jest.mock('react-native-reanimated', () => {
+  const actual = jest.requireActual('react-native-reanimated');
+  return { __esModule: true, ...actual, default: actual.default, withTiming: jest.fn(actual.withTiming) };
+});
+jest.mock('../a11y', () => ({ useA11y: jest.fn(() => ({ reduceMotion: false, reduceTransparency: false })), useGlassOn: () => true }));
 jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
 jest.mock('../../haptics', () => ({ haptics: { select: jest.fn() } }));
 jest.mock('@react-native-async-storage/async-storage', () => ({
@@ -84,5 +91,13 @@ describe('TabBar', () => {
   it('caps label scaling at 1.3', async () => {
     const { getByText } = await render(<TabBar {...props(0)} continuePath={null} />);
     expect(getByText('Today').props.maxFontSizeMultiplier).toBe(1.3);
+  });
+
+  it('fades over 200 ms under Reduce Motion', async () => {
+    (useA11y as jest.Mock).mockReturnValue({ reduceMotion: true, reduceTransparency: false });
+    useTabBar.setState({ tucked: true, anchor: 200 });
+    await render(<TabBar {...props(0)} continuePath={null} />);
+    expect(withTiming).toHaveBeenCalledWith(1, { duration: 200 });
+    (useA11y as jest.Mock).mockReturnValue({ reduceMotion: false, reduceTransparency: false });
   });
 });
