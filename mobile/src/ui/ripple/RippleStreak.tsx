@@ -31,7 +31,11 @@ export function RippleStreak({ days, size = 76, celebrate = false }: Props) {
     if (reduceMotion) return;
     t.value = 0;
     t.value = withSpring(1, springs.gentle);
-    return () => cancelAnimation(t);
+    return () => {
+      cancelAnimation(t);
+      // Fully faded: a cancelled spring would leave a half-grown ring frozen on screen.
+      t.value = 1;
+    };
   }, [celebrate, reduceMotion, t]);
 
   const grow = useAnimatedProps(() => {

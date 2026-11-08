@@ -1,4 +1,4 @@
-import { RefreshControl } from 'react-native';
+import { RefreshControl, type RefreshControlProps } from 'react-native';
 import type { ReactElement } from 'react';
 import { haptics } from '../../haptics';
 
@@ -9,7 +9,7 @@ import { haptics } from '../../haptics';
 export function rippleRefreshControl(
   onRefresh: () => void | Promise<unknown>,
   refreshing = false,
-): ReactElement {
+): ReactElement<RefreshControlProps> {
   const handle = async () => {
     haptics.refresh();
     try {

@@ -16,7 +16,24 @@ jest.mock('../../haptics', () => ({
   haptics: { complete: jest.fn(), refresh: jest.fn() },
 }));
 
-beforeEach(() => jest.clearAllMocks());
+// Records the shared values components create, so a test can read the ring's progress.
+const shared: { value: number }[] = [];
+jest.mock('react-native-reanimated', () => {
+  const actual = jest.requireActual<typeof import('react-native-reanimated')>('react-native-reanimated');
+  return {
+    ...actual,
+    useSharedValue: <T,>(initial: T) => {
+      const value = actual.useSharedValue(initial);
+      shared.push(value as unknown as { value: number });
+      return value;
+    },
+  };
+});
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  shared.length = 0;
+});
 
 describe('streakRings', () => {
   it('draws one ring per day, up to seven', () => {
@@ -45,6 +62,27 @@ describe('RippleStreak', () => {
     await rerender(<RippleStreak days={3} celebrate={false} />);
     await rerender(<RippleStreak days={3} celebrate />);
     expect(haptics.complete).toHaveBeenCalledTimes(2);
+  });
+
+  it('fades the growing ring out when celebrate turns off mid-animation', async () => {
+    jest.useFakeTimers();
+    try {
+      const { rerender } = await render(<RippleStreak days={2} celebrate={false} />);
+      await rerender(<RippleStreak days={2} celebrate />);
+      await act(async () => {
+        jest.advanceTimersByTime(80);
+      });
+      const progress = shared[shared.length - 1];
+      expect(progress.value).toBeGreaterThan(0);
+      expect(progress.value).toBeLessThan(1);
+      await rerender(<RippleStreak days={2} celebrate={false} />);
+      await act(async () => {
+        jest.advanceTimersByTime(80);
+      });
+      expect(progress.value).toBe(1);
+    } finally {
+      jest.useRealTimers();
+    }
   });
 });
 

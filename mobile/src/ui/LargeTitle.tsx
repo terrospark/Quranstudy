@@ -21,6 +21,10 @@ const BAR_HEIGHT = 44;
 
 interface Props {
   title: string;
+  /** Replaces the large title text (the collapsed bar still shows `title`). */
+  header?: ReactNode;
+  /** Drawn behind the scroll content, e.g. a sky tint. */
+  background?: ReactNode;
   right?: ReactNode;
   onScroll?: (y: number) => void;
   refreshControl?: ReactElement<RefreshControlProps>;
@@ -39,6 +43,8 @@ interface Props {
 
 export function LargeTitle({
   title,
+  header,
+  background,
   right,
   onScroll,
   refreshControl,
@@ -66,6 +72,11 @@ export function LargeTitle({
 
   return (
     <View style={[styles.root, { backgroundColor: j.bg }]}>
+      {background !== undefined && (
+        <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+          {background}
+        </View>
+      )}
       <ScrollView
         ref={ref}
         testID="large-title-scroll"
@@ -75,21 +86,31 @@ export function LargeTitle({
         contentContainerStyle={{ paddingTop: insets.top + 8, paddingBottom: bottomInset + 24 }}
       >
         <View style={styles.titleRow}>
-          <Pressable
-            accessibilityRole="header"
-            accessibilityElementsHidden={collapsed}
-            importantForAccessibility={collapsed ? 'no-hide-descendants' : 'auto'}
-            onPress={toTop}
-            style={styles.titlePress}
-          >
-            <Text
-              maxFontSizeMultiplier={1.3}
-              numberOfLines={1}
-              style={[styles.large, { color: j.ink, opacity: collapsed ? 0 : 1 }]}
+          {header !== undefined ? (
+            <View
+              accessibilityElementsHidden={collapsed}
+              importantForAccessibility={collapsed ? 'no-hide-descendants' : 'auto'}
+              style={[styles.titlePress, { opacity: collapsed ? 0 : 1 }]}
             >
-              {title}
-            </Text>
-          </Pressable>
+              {header}
+            </View>
+          ) : (
+            <Pressable
+              accessibilityRole="header"
+              accessibilityElementsHidden={collapsed}
+              importantForAccessibility={collapsed ? 'no-hide-descendants' : 'auto'}
+              onPress={toTop}
+              style={styles.titlePress}
+            >
+              <Text
+                maxFontSizeMultiplier={1.3}
+                numberOfLines={1}
+                style={[styles.large, { color: j.ink, opacity: collapsed ? 0 : 1 }]}
+              >
+                {title}
+              </Text>
+            </Pressable>
+          )}
           {right}
         </View>
         {pinned !== undefined && (
