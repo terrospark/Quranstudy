@@ -1,0 +1,50 @@
+import type { FastifyInstance } from 'fastify';
+import { buildApp } from '../../src/app.js';
+import { loadConfig } from '../../src/config.js';
+import { AuthError, type TokenVerifier } from '../../src/auth/verifier.js';
+import type { Email } from '../../src/email/mailer.js';
+import type { QuranMeta } from '../../src/progress/quranMeta.js';
+import type { Db } from '../../src/db/db.js';
+
+export const USER_A = { id: '00000000-0000-4000-8000-00000000000a', email: 'a@example.org' };
+export const USER_B = { id: '00000000-0000-4000-8000-00000000000b', email: 'b@example.org' };
+
+/** Test tokens look like "test:<uuid>:<email>". */
+export const fakeVerifier: TokenVerifier = async (token) => {
+  const [kind, id, email] = token.split(':');
+  if (kind !== 'test' || !id) throw new AuthError('bad token');
+  return { id, email: email ?? null };
+};
+
+export const auth = (u: { id: string; email: string }) => ({
+  authorization: `Bearer test:${u.id}:${u.email}`,
+});
+
+export async function buildUserDataApp(
+  db: Db,
+  opts: { now?: () => Date; meta?: QuranMeta | null } = {},
+) {
+  const sent: Email[] = [];
+  const deletedUsers: string[] = [];
+  const app: FastifyInstance = await buildApp({
+    config: loadConfig({ NODE_ENV: 'test', RATE_LIMIT_PER_MINUTE: '10000' }),
+    content: null,
+    ...(opts.meta !== undefined ? { meta: opts.meta } : {}),
+    userData: {
+      db,
+      verifyToken: fakeVerifier,
+      mailer: { send: async (e) => void sent.push(e) },
+      authAdmin: { deleteUser: async (id) => void deletedUsers.push(id) },
+      publicBaseUrl: 'https://api.jariya.test',
+      policyVersion: 'test-v1',
+      ...(opts.now ? { now: opts.now } : {}),
+    },
+  });
+  return { app, sent, deletedUsers };
+}
+
+export function tokenFromEmail(email: Email): string {
+  const m = /token=([A-Za-z0-9_-]+)/.exec(email.text);
+  if (!m) throw new Error('no token in email');
+  return m[1]!;
+}

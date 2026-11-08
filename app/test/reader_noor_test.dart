@@ -1,0 +1,188 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:jariya/core/noor/widgets.dart';
+import 'package:jariya/features/account/data/auth_service.dart';
+import 'package:jariya/features/audio/domain/audio_controller.dart';
+import 'package:jariya/features/reader/domain/models.dart';
+import 'package:jariya/features/reader/ui/reader_screen.dart';
+import 'package:jariya/features/reader/ui/verse_tile.dart';
+import 'package:jariya/features/reader/ui/word_sheet.dart';
+import 'package:jariya/features/wird/domain/wird_models.dart';
+
+import 'helpers/fakes.dart';
+import 'helpers/test_app.dart';
+
+void main() {
+  Future<(List<Override>, FakeWirdRepository)> setup({
+    List<String> portion = const ['1:1', '1:2'],
+    List<String> done = const ['1:2'],
+    Map<String, Object> prefs = const {},
+  }) async {
+    final wird = FakeWirdRepository()
+      ..settings = const WirdSettings(unit: WirdUnit.ayahs, amount: 2)
+      ..portionKeys = portion
+      ..doneKeys.addAll(done);
+    final overrides = await testOverrides(
+      prefs: {'onboarding.status': 'skipped', ...prefs},
+      auth: FakeAuthService(
+        user: const AuthUser(id: 'u1', email: 'a@example.org'),
+      ),
+      accounts: adultWithProfile(),
+      wird: wird,
+    );
+    return (overrides, wird);
+  }
+
+  void phone(WidgetTester tester) {
+    tester.view.physicalSize = const Size(1170, 2400);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+  }
+
+  testWidgets('word tap opens the Noor word sheet', (tester) async {
+    phone(tester);
+    final (o, _) = await setup();
+    await tester.pumpWidget(wrap(const ReaderScreen(chapterId: 1), o));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('بِسْمِ').first);
+    await tester.pumpAndSettle();
+    expect(find.byType(WordSheet), findsOneWidget);
+    expect(find.text('WORD 1 · AYAH 1:1'), findsOneWidget);
+    expect(find.text('In (the) name'), findsWidgets);
+    expect(find.text('Hear it'), findsOneWidget);
+    expect(find.text('Word data from Quran Foundation'), findsOneWidget);
+  });
+
+  testWidgets('done button only inside the portion, calls markDone, shows Done', (tester) async {
+    phone(tester);
+    final (o, wird) = await setup();
+    await tester.pumpWidget(wrap(const ReaderScreen(chapterId: 1), o));
+    await tester.pumpAndSettle();
+    // 1:1 pending, 1:2 done, 1:3 outside the portion.
+    expect(find.byTooltip('Mark ayah done'), findsOneWidget);
+    expect(find.byTooltip('Done'), findsOneWidget);
+    await tester.tap(find.byTooltip('Mark ayah done'));
+    await tester.pumpAndSettle();
+    expect(wird.doneKeys, contains('1:1'));
+    expect(find.byTooltip('Done'), findsNWidgets(2));
+    expect(find.byTooltip('Mark ayah done'), findsNothing);
+  });
+
+  testWidgets('the memorization pill item is hidden in Mushaf mode', (tester) async {
+    phone(tester);
+    final (o, _) = await setup();
+    await tester.pumpWidget(wrap(const ReaderScreen(chapterId: 1), o));
+    await tester.pumpAndSettle();
+    final memo = find.descendant(
+      of: find.byType(PillBar),
+      matching: find.byTooltip(RegExp('^Memorization:')),
+    );
+    expect(memo, findsOneWidget);
+    await tester.tap(find.byTooltip('Mushaf view'));
+    await tester.pumpAndSettle();
+    expect(memo, findsNothing);
+    await tester.tap(find.byTooltip('Verse view'));
+    await tester.pumpAndSettle();
+    expect(memo, findsOneWidget);
+  });
+
+  testWidgets('a failed done tap shows a snackbar', (tester) async {
+    phone(tester);
+    final (o, wird) = await setup(done: const []);
+    wird.failNext = Exception('down');
+    await tester.pumpWidget(wrap(const ReaderScreen(chapterId: 1), o));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Mark ayah done').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Could not save. Try again.'), findsOneWidget);
+  });
+
+  testWidgets('audio options sheet sets repeat to forever', (tester) async {
+    phone(tester);
+    final (o, _) = await setup();
+    await tester.pumpWidget(wrap(const ReaderScreen(chapterId: 1), o));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Play'));
+    await tester.pumpAndSettle();
+    final container = ProviderScope.containerOf(tester.element(find.byType(ReaderScreen)));
+    expect(container.read(audioControllerProvider).plan, isNotNull);
+    await tester.tap(find.byTooltip('Audio options'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('∞'));
+    await tester.pumpAndSettle();
+    expect(container.read(audioControllerProvider).plan!.repeatEach, 0);
+    await tester.tap(find.text('0.75x'));
+    await tester.pumpAndSettle();
+    expect(container.read(audioControllerProvider).speed, 0.75);
+  });
+
+  testWidgets('long press on play opens the audio options sheet', (tester) async {
+    phone(tester);
+    final (o, _) = await setup();
+    await tester.pumpWidget(wrap(const ReaderScreen(chapterId: 1), o));
+    await tester.pumpAndSettle();
+    await tester.longPress(find.byTooltip('Play'));
+    await tester.pumpAndSettle();
+    expect(find.text('Loop range'), findsOneWidget);
+  });
+
+  testWidgets('12-word verse at font scale 2.0 on 320 px wide has no overflow', (tester) async {
+    tester.view.physicalSize = const Size(960, 2400);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    final (o, _) = await setup(prefs: {'reader.fontScale': 2.0});
+    final base = sampleVerse(1, 1);
+    final verse = Verse(
+      id: base.id,
+      verseKey: '1:1',
+      verseNumber: 1,
+      textUthmani: base.textUthmani,
+      pageNumber: 1,
+      juzNumber: 1,
+      words: [
+        for (var i = 1; i <= 12; i++)
+          Word(
+            position: i,
+            charType: 'word',
+            textUthmani: 'ٱلرَّحْمَـٰنِ',
+            translation: const WordText('the Most Gracious, the Most Merciful', 'english'),
+            transliteration: const WordText('ar-rahmani', 'english'),
+            audioUrl: null,
+            pageNumber: 1,
+            lineNumber: 1,
+            location: '1:1:$i',
+          ),
+        const Word(
+          position: 13,
+          charType: 'end',
+          textUthmani: '١',
+          translation: WordText('(1)', 'english'),
+          transliteration: WordText('', 'english'),
+          audioUrl: null,
+          pageNumber: 1,
+          lineNumber: 1,
+          location: '1:1:13',
+        ),
+      ],
+      translations: base.translations,
+    );
+    await tester.pumpWidget(
+      wrap(
+        Scaffold(
+          body: SingleChildScrollView(child: VerseTile(verse: verse)),
+        ),
+        o,
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    // The text-size setting is applied: 28 x 2.0 on the Amiri words.
+    final sizes = tester
+        .widgetList<Text>(find.text('ٱلرَّحْمَـٰنِ'))
+        .map((t) => t.style!.fontSize)
+        .toSet();
+    expect(sizes, {56.0});
+  });
+}

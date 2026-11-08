@@ -1,0 +1,56 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/misc.dart';
+import 'package:jariya/core/providers.dart';
+import 'package:jariya/core/retry.dart';
+import 'package:jariya/features/account/data/account_repository.dart';
+import 'package:jariya/features/account/data/auth_service.dart';
+import 'package:jariya/features/audio/domain/audio_controller.dart';
+import 'package:jariya/features/hifz/data/hifz_repository.dart';
+import 'package:jariya/features/lessons/data/lesson_repository.dart';
+import 'package:jariya/features/reader/data/content_repository.dart';
+import 'package:jariya/features/today/data/reflection_repository.dart';
+import 'package:jariya/features/wird/data/reminders.dart';
+import 'package:jariya/features/wird/data/wird_repository.dart';
+import 'package:jariya/features/wird/domain/wird_controller.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'fakes.dart';
+
+/// Standard provider overrides for widget tests: no network, no real audio.
+Future<List<Override>> testOverrides({
+  Map<String, Object> prefs = const {},
+  ContentRepository? content,
+  AuthService? auth,
+  AccountRepository? accounts,
+  WirdRepository? wird,
+  ReminderScheduler? reminders,
+  HifzRepository? hifz,
+  ReflectionRepository? reflection,
+  LessonRepository? lessons,
+  DateTime? now,
+  List<Override> extra = const [],
+}) async {
+  SharedPreferences.setMockInitialValues(prefs);
+  final p = await SharedPreferences.getInstance();
+  return [
+    sharedPreferencesProvider.overrideWithValue(p),
+    contentRepositoryProvider.overrideWithValue(content ?? FakeContentRepository()),
+    ayahAudioEngineProvider.overrideWithValue(FakeAudioEngine()),
+    wordAudioEngineProvider.overrideWithValue(FakeAudioEngine()),
+    authServiceProvider.overrideWithValue(auth ?? FakeAuthService()),
+    accountRepositoryProvider.overrideWithValue(accounts ?? FakeAccountRepository()),
+    wirdRepositoryProvider.overrideWithValue(wird ?? FakeWirdRepository()),
+    reminderSchedulerProvider.overrideWithValue(reminders ?? FakeReminderScheduler()),
+    deviceTimezoneProvider.overrideWithValue(() async => 'Africa/Lagos'),
+    hifzRepositoryProvider.overrideWithValue(hifz ?? FakeHifzRepository()),
+    reflectionRepositoryProvider.overrideWithValue(reflection ?? FakeReflectionRepository()),
+    lessonRepositoryProvider.overrideWithValue(lessons ?? FakeLessonRepository()),
+    clockProvider.overrideWithValue(() => now ?? DateTime(2026, 11, 7, 9)),
+    ...extra,
+  ];
+}
+
+Widget wrap(Widget child, List<Override> overrides) => jariyaScope(
+  overrides: overrides,
+  child: MaterialApp(home: child),
+);

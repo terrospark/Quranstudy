@@ -1,0 +1,31 @@
+name: db
+on:
+  push:
+    paths: ['supabase/**', '.github/workflows/ci-db.yml']
+  pull_request:
+    paths: ['supabase/**', '.github/workflows/ci-db.yml']
+permissions:
+  contents: read
+jobs:
+  rls-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - run: supabase db start   # applies supabase/migrations
+      - run: ./supabase/run-tests.sh postgresql://postgres:postgres@127.0.0.1:54322/postgres
+  plain-postgres:
+    # Same tests on plain PostgreSQL with a small Supabase auth shim (fast feedback).
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: SHIM=1 ./supabase/run-tests.sh postgresql://postgres:postgres@localhost:5432/postgres
