@@ -1,10 +1,21 @@
-import { AccessibilityInfo, Text } from 'react-native';
+import { AccessibilityInfo, AppState, Text } from 'react-native';
 import { render, screen, act, waitFor } from '@testing-library/react-native';
+import { cancelAnimation, withRepeat } from 'react-native-reanimated';
 import { Glass } from '../Glass';
 import { Shimmer, ShimmerList } from '../Shimmer';
 import { palette } from '../../theme/palettes';
 import { useThemeSettings } from '../../theme/settings';
 
+jest.mock('react-native-reanimated', () => {
+  const actual = jest.requireActual('react-native-reanimated');
+  return {
+    __esModule: true,
+    ...actual,
+    default: actual.default,
+    cancelAnimation: jest.fn(actual.cancelAnimation),
+    withRepeat: jest.fn(actual.withRepeat),
+  };
+});
 jest.mock('@react-native-async-storage/async-storage', () =>
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
@@ -82,5 +93,38 @@ describe('Shimmer', () => {
   it('renders a single block', async () => {
     await render(<Shimmer width={100} height={12} radius={6} testID="s" />);
     expect(screen.getByTestId('s')).toBeTruthy();
+  });
+
+  it('stops the loop when the app goes to background', async () => {
+    let onChange: (s: 'active' | 'background') => void = () => {};
+    jest.spyOn(AppState, 'addEventListener').mockImplementation((_t, cb) => {
+      onChange = cb as typeof onChange;
+      return { remove: jest.fn() };
+    });
+    const state = AppState as { currentState: string };
+    const original = state.currentState;
+    state.currentState = 'active';
+    const cancel = jest.mocked(cancelAnimation);
+    const repeat = jest.mocked(withRepeat);
+    repeat.mockClear();
+    await render(<Shimmer width={100} height={12} />);
+    const starts = repeat.mock.calls.length;
+    expect(starts).toBeGreaterThan(0);
+    cancel.mockClear();
+    await act(async () => onChange('background'));
+    expect(cancel).toHaveBeenCalled();
+    expect(repeat.mock.calls.length).toBe(starts);
+    await act(async () => onChange('active'));
+    expect(repeat.mock.calls.length).toBeGreaterThan(starts);
+    state.currentState = original;
+  });
+
+  it('renders no sweep under Reduce Motion', async () => {
+    await render(<Shimmer width={100} height={12} testID="s" />);
+    expect(screen.getByTestId('s-sweep')).toBeTruthy();
+    mockA11y(true, false);
+    await screen.unmount();
+    await render(<Shimmer width={100} height={12} testID="s" />);
+    await waitFor(() => expect(screen.queryByTestId('s-sweep')).toBeNull());
   });
 });

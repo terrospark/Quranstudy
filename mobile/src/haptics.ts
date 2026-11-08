@@ -12,7 +12,11 @@ async function gated(kind: Kind, fire: () => Promise<void>): Promise<void> {
   const prev = last[kind];
   if (prev !== undefined && now - prev < THROTTLE_MS) return;
   last[kind] = now;
-  await fire();
+  try {
+    await fire();
+  } catch {
+    // Devices without a haptic engine reject; that is not an error for callers.
+  }
 }
 
 export const haptics = {

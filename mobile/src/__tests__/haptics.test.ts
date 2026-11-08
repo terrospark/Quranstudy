@@ -61,4 +61,19 @@ describe('haptics', () => {
     await haptics.tick();
     expect(Haptics.impactAsync).toHaveBeenCalledTimes(2);
   });
+
+  it('throttles per kind: tick then select 50 ms apart both fire', async () => {
+    gap();
+    await haptics.tick();
+    jest.advanceTimersByTime(50);
+    await haptics.select();
+    expect(Haptics.impactAsync).toHaveBeenCalledTimes(1);
+    expect(Haptics.selectionAsync).toHaveBeenCalledTimes(1);
+  });
+
+  it('swallows a rejected haptic call', async () => {
+    gap();
+    jest.mocked(Haptics.impactAsync).mockRejectedValueOnce(new Error('no engine'));
+    await expect(haptics.reveal()).resolves.toBeUndefined();
+  });
 });

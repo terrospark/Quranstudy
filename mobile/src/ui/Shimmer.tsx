@@ -10,7 +10,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { useJariya } from '../theme/theme';
-import { useA11y } from './a11y';
+import { useA11y, useIsActive } from './a11y';
 
 const LOOP_MS = 1200;
 
@@ -25,6 +25,7 @@ interface ShimmerProps {
 export function Shimmer({ width, height, radius = 8, testID }: ShimmerProps) {
   const { ink } = useJariya();
   const { reduceMotion } = useA11y();
+  const active = useIsActive();
   const [measured, setMeasured] = useState(typeof width === 'number' ? width : 0);
   const w = typeof width === 'number' ? width : measured;
   const x = useSharedValue(-w);
@@ -32,10 +33,10 @@ export function Shimmer({ width, height, radius = 8, testID }: ShimmerProps) {
   useEffect(() => {
     cancelAnimation(x);
     x.value = -w;
-    if (reduceMotion || w === 0) return;
+    if (reduceMotion || !active || w === 0) return;
     x.value = withRepeat(withTiming(w, { duration: LOOP_MS, easing: Easing.linear }), -1);
     return () => cancelAnimation(x);
-  }, [reduceMotion, w, x]);
+  }, [reduceMotion, active, w, x]);
 
   const sweep = useAnimatedStyle(() => ({ transform: [{ translateX: x.value }] }));
 
@@ -47,7 +48,11 @@ export function Shimmer({ width, height, radius = 8, testID }: ShimmerProps) {
     >
       <View style={[StyleSheet.absoluteFill, { backgroundColor: ink, opacity: 0.08 }]} />
       {!reduceMotion && w > 0 && (
-        <Animated.View style={[{ width: w, height }, sweep]} pointerEvents="none">
+        <Animated.View
+          testID={testID ? `${testID}-sweep` : undefined}
+          style={[{ width: w, height }, sweep]}
+          pointerEvents="none"
+        >
           <Svg width={w} height={height}>
             <Defs>
               <LinearGradient id="sweep" x1="0" y1="0" x2="1" y2="0">
