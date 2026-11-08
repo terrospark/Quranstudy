@@ -1,0 +1,201 @@
+import { AppState } from 'react-native';
+import { create } from 'zustand';
+
+import type { AyahAudio } from '../api/types';
+import { haptics } from '../haptics';
+import { createExpoEngine, type AudioEngine, type EngineStatus } from './engine';
+import { wordAt } from './wordTiming';
+
+interface PlayerState {
+  chapter: number | null;
+  verseKey: string | null;
+  word: number | null;
+  playing: boolean;
+  loading: boolean;
+  playChapter: (chapter: number, ayahs: AyahAudio[], fromKey?: string) => Promise<void>;
+  toggle: () => void;
+  stop: () => void;
+  playWord: (url: string) => Promise<void>;
+}
+
+const IDLE = { chapter: null, verseKey: null, word: null, playing: false, loading: false };
+
+let chapterEngine: AudioEngine | null = null;
+let wordEngine: AudioEngine | null = null;
+let unsubscribe: (() => void)[] = [];
+let appStateSub: { remove: () => void } | null = null;
+
+let ayahs: AyahAudio[] = [];
+let index = -1;
+/** Bumped by every playChapter, stop and ayah load; a load that finds a newer token drops out. */
+let token = 0;
+/** False after an error or before the first load, so toggle reloads instead of resuming. */
+let loaded = false;
+/** Set while a word plays over a chapter that was playing. */
+let resumeAfterWord = false;
+
+/** Injects engines (tests). `word` defaults to a second engine of the same kind. */
+export function setEngine(chapter: AudioEngine, word?: AudioEngine): void {
+  unsubscribe.forEach((u) => u());
+  chapterEngine = chapter;
+  wordEngine = word ?? null;
+  unsubscribe = [chapter.onStatus(onChapterStatus)];
+  if (word) unsubscribe.push(word.onStatus(onWordStatus));
+  ayahs = [];
+  index = -1;
+  loaded = false;
+  resumeAfterWord = false;
+  token += 1;
+  usePlayer.setState(IDLE);
+}
+
+function chapterAudio(): AudioEngine {
+  if (!chapterEngine) setEngine(createExpoEngine(), createExpoEngine());
+  return chapterEngine as AudioEngine;
+}
+
+function wordAudio(): AudioEngine {
+  chapterAudio();
+  if (!wordEngine) {
+    wordEngine = createExpoEngine();
+    unsubscribe.push(wordEngine.onStatus(onWordStatus));
+  }
+  return wordEngine;
+}
+
+function ensureAppStateListener(): void {
+  if (appStateSub) return;
+  appStateSub = AppState.addEventListener('change', (state) => {
+    if (state === 'background' && usePlayer.getState().playing) {
+      resumeAfterWord = false;
+      chapterEngine?.pause();
+      wordEngine?.pause();
+      usePlayer.setState({ playing: false });
+    }
+  });
+}
+
+function fail(): void {
+  token += 1;
+  loaded = false;
+  resumeAfterWord = false;
+  chapterEngine?.pause();
+  usePlayer.setState({ playing: false, loading: false, word: null });
+  void haptics.warn();
+}
+
+async function startAyah(i: number): Promise<void> {
+  const mine = ++token;
+  const ayah = ayahs[i];
+  index = i;
+  usePlayer.setState({ verseKey: ayah.verseKey, word: null, loading: true });
+  try {
+    const engine = chapterAudio();
+    await engine.load(ayah.url);
+    if (mine !== token) return;
+    engine.play();
+    loaded = true;
+    usePlayer.setState({ playing: true, loading: false });
+  } catch {
+    if (mine === token) fail();
+  }
+}
+
+function onChapterStatus(s: EngineStatus): void {
+  const { verseKey, loading } = usePlayer.getState();
+  if (verseKey === null || loading || index < 0) return;
+  if (s.didJustFinish) {
+    if (index + 1 < ayahs.length) {
+      void startAyah(index + 1);
+    } else {
+      token += 1;
+      loaded = false;
+      usePlayer.setState({ playing: false, verseKey: null, word: null });
+    }
+    return;
+  }
+  const word = wordAt(ayahs[index].segments, s.positionMs);
+  if (word !== usePlayer.getState().word) usePlayer.setState({ word });
+}
+
+function onWordStatus(s: EngineStatus): void {
+  if (!s.didJustFinish || !resumeAfterWord) return;
+  resumeAfterWord = false;
+  chapterEngine?.play();
+  usePlayer.setState({ playing: true });
+}
+
+export const usePlayer = create<PlayerState>()((set, get) => ({
+  ...IDLE,
+
+  async playChapter(chapter, list, fromKey) {
+    ensureAppStateListener();
+    resumeAfterWord = false;
+    const found = fromKey ? list.findIndex((a) => a.verseKey === fromKey) : 0;
+    const start = Math.max(found, 0);
+    token += 1;
+    if (list.length === 0) {
+      ayahs = [];
+      index = -1;
+      loaded = false;
+      set({ ...IDLE, chapter });
+      return;
+    }
+    ayahs = list;
+    set({ chapter, verseKey: list[start].verseKey, word: null, playing: false, loading: true });
+    await startAyah(start);
+  },
+
+  toggle() {
+    if (ayahs.length === 0) return;
+    if (get().playing) {
+      resumeAfterWord = false;
+      chapterEngine?.pause();
+      set({ playing: false });
+      return;
+    }
+    if (get().loading) return;
+    if (get().verseKey !== null && loaded) {
+      chapterAudio().play();
+      set({ playing: true });
+      return;
+    }
+    void startAyah(get().verseKey !== null && index >= 0 ? index : 0);
+  },
+
+  stop() {
+    token += 1;
+    resumeAfterWord = false;
+    loaded = false;
+    ayahs = [];
+    index = -1;
+    chapterEngine?.pause();
+    wordEngine?.pause();
+    set(IDLE);
+  },
+
+  async playWord(url) {
+    const chapter = chapterAudio();
+    const wasPlaying = get().playing;
+    if (wasPlaying) {
+      chapter.pause();
+      set({ playing: false });
+    }
+    resumeAfterWord = wasPlaying;
+    const mine = token;
+    const engine = wordAudio();
+    try {
+      await engine.load(url);
+      if (mine !== token) return;
+      engine.play();
+    } catch {
+      if (mine !== token) return;
+      resumeAfterWord = false;
+      if (wasPlaying) {
+        chapter.play();
+        set({ playing: true });
+      }
+      void haptics.warn();
+    }
+  },
+}));

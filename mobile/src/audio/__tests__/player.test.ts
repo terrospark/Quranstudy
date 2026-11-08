@@ -1,0 +1,199 @@
+import { AppState } from 'react-native';
+
+import type { AyahAudio } from '../../api/types';
+import type { AudioEngine, EngineStatus } from '../engine';
+import { usePlayer, setEngine } from '../player';
+
+jest.mock('../../haptics', () => ({ haptics: { warn: jest.fn() } }));
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const { haptics } = require('../../haptics') as { haptics: { warn: jest.Mock } };
+
+class FakeEngine implements AudioEngine {
+  loads: string[] = [];
+  playCalls = 0;
+  pauseCalls = 0;
+  failNext = false;
+  gates: (() => void)[] = [];
+  gated = false;
+  private cb: ((s: EngineStatus) => void) | null = null;
+  async load(url: string): Promise<void> {
+    this.loads.push(url);
+    if (this.gated) await new Promise<void>((r) => this.gates.push(r));
+    if (this.failNext) {
+      this.failNext = false;
+      throw new Error('boom');
+    }
+  }
+  play(): void {
+    this.playCalls += 1;
+  }
+  pause(): void {
+    this.pauseCalls += 1;
+  }
+  async seekTo(): Promise<void> {}
+  onStatus(cb: (s: EngineStatus) => void): () => void {
+    this.cb = cb;
+    return () => {
+      this.cb = null;
+    };
+  }
+  release(): void {}
+  emit(s: Partial<EngineStatus>): void {
+    this.cb?.({ positionMs: 0, playing: true, didJustFinish: false, ...s });
+  }
+}
+
+const a1: AyahAudio = {
+  verseKey: '1:1',
+  url: 'u1',
+  segments: [
+    { position: 1, startMs: 0, endMs: 400 },
+    { position: 2, startMs: 400, endMs: 900 },
+  ],
+};
+const a2: AyahAudio = { verseKey: '1:2', url: 'u2', segments: [] };
+
+let main: FakeEngine;
+let word: FakeEngine;
+let appStateHandler: (s: string) => void;
+
+beforeEach(() => {
+  jest.spyOn(AppState, 'addEventListener').mockImplementation((_t, h) => {
+    appStateHandler = h as (s: string) => void;
+    return { remove: jest.fn() };
+  });
+  main = new FakeEngine();
+  word = new FakeEngine();
+  haptics.warn.mockClear();
+  setEngine(main, word);
+});
+
+describe('usePlayer', () => {
+  it('loads the first ayah', async () => {
+    await usePlayer.getState().playChapter(1, [a1, a2]);
+    expect(main.loads).toEqual(['u1']);
+    expect(usePlayer.getState().verseKey).toBe('1:1');
+    expect(usePlayer.getState().playing).toBe(true);
+    expect(usePlayer.getState().loading).toBe(false);
+  });
+
+  it('tracks the current word from status', async () => {
+    await usePlayer.getState().playChapter(1, [a1, a2]);
+    main.emit({ positionMs: 450 });
+    expect(usePlayer.getState().word).toBe(2);
+  });
+
+  it('advances on finish and ends after the last ayah', async () => {
+    await usePlayer.getState().playChapter(1, [a1, a2]);
+    main.emit({ didJustFinish: true });
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(main.loads).toEqual(['u1', 'u2']);
+    expect(usePlayer.getState().verseKey).toBe('1:2');
+    main.emit({ didJustFinish: true });
+    const s = usePlayer.getState();
+    expect(s.playing).toBe(false);
+    expect(s.verseKey).toBeNull();
+    expect(s.word).toBeNull();
+  });
+
+  it('starts from the given key', async () => {
+    await usePlayer.getState().playChapter(1, [a1, a2], '1:2');
+    expect(main.loads).toEqual(['u2']);
+    expect(usePlayer.getState().verseKey).toBe('1:2');
+  });
+
+  it('sets verseKey but no word when an ayah has no segments', async () => {
+    await usePlayer.getState().playChapter(1, [a2]);
+    main.emit({ positionMs: 500 });
+    expect(usePlayer.getState().verseKey).toBe('1:2');
+    expect(usePlayer.getState().word).toBeNull();
+  });
+
+  it('plays a word on a second engine and resumes the chapter after it', async () => {
+    await usePlayer.getState().playChapter(1, [a1, a2]);
+    await usePlayer.getState().playWord('w1');
+    expect(main.pauseCalls).toBe(1);
+    expect(word.loads).toEqual(['w1']);
+    expect(word.playCalls).toBe(1);
+    const playsBefore = main.playCalls;
+    word.emit({ didJustFinish: true });
+    expect(main.playCalls).toBe(playsBefore + 1);
+    expect(main.loads).toEqual(['u1']);
+    expect(usePlayer.getState().playing).toBe(true);
+  });
+
+  it('does not resume the chapter after a word if it was paused', async () => {
+    await usePlayer.getState().playChapter(1, [a1]);
+    usePlayer.getState().toggle();
+    const plays = main.playCalls;
+    await usePlayer.getState().playWord('w1');
+    word.emit({ didJustFinish: true });
+    expect(main.playCalls).toBe(plays);
+    expect(usePlayer.getState().playing).toBe(false);
+  });
+
+  it('pauses when the app goes to the background', async () => {
+    await usePlayer.getState().playChapter(1, [a1, a2]);
+    appStateHandler('background');
+    expect(usePlayer.getState().playing).toBe(false);
+    expect(main.pauseCalls).toBe(1);
+  });
+
+  it('toggle after the end restarts from the first ayah', async () => {
+    await usePlayer.getState().playChapter(1, [a1, a2]);
+    main.emit({ didJustFinish: true });
+    await Promise.resolve();
+    await Promise.resolve();
+    main.emit({ didJustFinish: true });
+    usePlayer.getState().toggle();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(main.loads).toEqual(['u1', 'u2', 'u1']);
+    expect(usePlayer.getState().playing).toBe(true);
+    expect(usePlayer.getState().verseKey).toBe('1:1');
+  });
+
+  it('toggle resumes a paused ayah without reloading', async () => {
+    await usePlayer.getState().playChapter(1, [a1, a2]);
+    usePlayer.getState().toggle();
+    expect(usePlayer.getState().playing).toBe(false);
+    usePlayer.getState().toggle();
+    expect(usePlayer.getState().playing).toBe(true);
+    expect(main.loads).toEqual(['u1']);
+  });
+
+  it('stops and warns when the engine fails to load', async () => {
+    main.failNext = true;
+    await usePlayer.getState().playChapter(1, [a1]);
+    const s = usePlayer.getState();
+    expect(s.playing).toBe(false);
+    expect(s.loading).toBe(false);
+    expect(haptics.warn).toHaveBeenCalled();
+  });
+
+  it('lets only the newest playChapter win when loads overlap', async () => {
+    main.gated = true;
+    const first = usePlayer.getState().playChapter(1, [a1, a2]);
+    const second = usePlayer.getState().playChapter(2, [{ ...a2, verseKey: '2:1', url: 'v1' }]);
+    main.gates[1]();
+    await second;
+    main.gates[0]();
+    await first;
+    const s = usePlayer.getState();
+    expect(s.chapter).toBe(2);
+    expect(s.verseKey).toBe('2:1');
+    expect(s.playing).toBe(true);
+    expect(main.playCalls).toBe(1);
+  });
+
+  it('stop clears everything', async () => {
+    await usePlayer.getState().playChapter(1, [a1]);
+    usePlayer.getState().stop();
+    expect(usePlayer.getState()).toMatchObject({
+      chapter: null,
+      verseKey: null,
+      word: null,
+      playing: false,
+    });
+  });
+});
