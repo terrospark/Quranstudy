@@ -1,5 +1,5 @@
 import { Profiler, type ReactElement } from 'react';
-import { StyleSheet } from 'react-native';
+import { AppState, StyleSheet, type AppStateStatus } from 'react-native';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
@@ -333,6 +333,79 @@ describe('reader screen', () => {
     useReaderSettings.setState({ translationId: 85 });
     await render(wrap(<ReaderScreen chapter={1} />));
     expect(useVerses).toHaveBeenCalledWith(1, 85);
+  });
+});
+
+describe('leaving the reader', () => {
+  const BISMILLAH = 'بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ';
+
+  it('stops this surah’s recitation when the reader closes', async () => {
+    usePlayer.setState({ chapter: 1, verseKey: '1:2', playing: true });
+    await render(wrap(<ReaderScreen chapter={1} />));
+    await screen.unmount();
+    expect(actions.stop).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves another surah’s recitation alone', async () => {
+    usePlayer.setState({ chapter: 2, verseKey: '2:5', playing: true });
+    await render(wrap(<ReaderScreen chapter={1} />));
+    await screen.unmount();
+    expect(actions.stop).not.toHaveBeenCalled();
+  });
+
+  it('saves the playing ayah as the place to continue from on close', async () => {
+    usePlayer.setState({ chapter: 1, verseKey: '1:3', playing: true });
+    await render(wrap(<ReaderScreen chapter={1} />));
+    await screen.unmount();
+    expect(useReaderPosition.getState().lastReaderPath).toBe('/reader/1?verse=3');
+  });
+
+  it('saves the first ayah on screen on close when nothing plays', async () => {
+    await render(wrap(<ReaderScreen chapter={1} />));
+    await fireEvent(screen.getByTestId('reader-list'), 'viewableItemsChanged', { viewableItems: [{ item: verses[1] }] });
+    await screen.unmount();
+    expect(useReaderPosition.getState().lastReaderPath).toBe('/reader/1?verse=2');
+  });
+
+  it('saves the position when the app goes to the background', async () => {
+    const listeners: ((s: AppStateStatus) => void)[] = [];
+    const original = AppState.addEventListener;
+    AppState.addEventListener = ((_type: string, cb: (s: AppStateStatus) => void) => {
+      listeners.push(cb);
+      return { remove: jest.fn() };
+    }) as typeof AppState.addEventListener;
+    try {
+      await render(wrap(<ReaderScreen chapter={1} />));
+      await fireEvent(screen.getByTestId('reader-list'), 'viewableItemsChanged', { viewableItems: [{ item: verses[2] }] });
+      await act(async () => listeners.forEach((l) => l('background')));
+      expect(useReaderPosition.getState().lastReaderPath).toBe('/reader/1?verse=3');
+    } finally {
+      AppState.addEventListener = original;
+    }
+  });
+
+  it('does not bring back a position cleared by sign-out', async () => {
+    await render(wrap(<ReaderScreen chapter={1} />));
+    await act(async () => useReaderPosition.setState({ lastReaderPath: null }));
+    await screen.unmount();
+    expect(useReaderPosition.getState().lastReaderPath).toBeNull();
+  });
+
+  it('falls back to “Surah N” and the basmala when the chapter list fails', async () => {
+    (useChapters as jest.Mock).mockReturnValue({ data: undefined, isLoading: false, error: new Error('Offline'), refetch: jest.fn() });
+    await render(wrap(<ReaderScreen chapter={2} />));
+    expect(screen.getByText('Surah 2')).toBeTruthy();
+    expect(screen.getByText(BISMILLAH)).toBeTruthy();
+  });
+
+  it('shows no basmala for surahs 1 and 9 when the chapter list fails', async () => {
+    (useChapters as jest.Mock).mockReturnValue({ data: undefined, isLoading: false, error: new Error('Offline'), refetch: jest.fn() });
+    for (const chapter of [1, 9]) {
+      await render(wrap(<ReaderScreen chapter={chapter} />));
+      expect(screen.getByText(`Surah ${chapter}`)).toBeTruthy();
+      expect(screen.queryByText(BISMILLAH)).toBeNull();
+      await screen.unmount();
+    }
   });
 });
 

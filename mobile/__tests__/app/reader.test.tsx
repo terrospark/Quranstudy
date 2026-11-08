@@ -1,4 +1,5 @@
 import { fireEvent, screen } from '@testing-library/react-native';
+import { Text } from 'react-native';
 import { renderRouter } from 'expo-router/testing-library';
 import { api } from '../../src/api/client';
 import type { AudioEngine } from '../../src/audio/engine';
@@ -72,6 +73,7 @@ const routes = {
   'reader/word': WordRoute,
   'reader/ayah': AyahRoute,
   'reader/settings': ReaderSettingsRoute,
+  read: () => <Text>Read list</Text>,
 };
 
 const fakeEngine = (): AudioEngine => ({
@@ -127,4 +129,13 @@ it('never fetches chapter 0 for an empty word location', async () => {
   expect(await until(() => screen.getByText('This word couldn’t be found'))).toBeTruthy();
   const paths = (api as jest.Mock).mock.calls.map((c) => String(c[0]));
   expect(paths.some((p) => p.includes('/chapters/0/'))).toBe(false);
+});
+
+it.each(['abc', '0', '115', '2.5'])('sends an invalid surah number (%s) back to Read', async (chapter) => {
+  (api as jest.Mock).mockClear();
+  await renderRouter(routes, { initialUrl: `/reader/${chapter}` });
+  expect(await until(() => screen.getByText('Read list'))).toBeTruthy();
+  expect(screen).toHavePathname('/read');
+  const paths = (api as jest.Mock).mock.calls.map((c) => String(c[0]));
+  expect(paths.some((p) => p.includes('/verses'))).toBe(false);
 });

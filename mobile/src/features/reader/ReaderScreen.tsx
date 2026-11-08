@@ -1,9 +1,10 @@
 import { router } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef } from 'react';
-import { FlatList, Pressable, StyleSheet, Text, View, type ListRenderItem } from 'react-native';
+import { AppState, FlatList, Pressable, StyleSheet, Text, View, type ListRenderItem } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useActiveLearnerId, useChapters, useMarkDone, useVerses, useWird } from '../../api/queries';
 import type { Verse } from '../../api/types';
+import { usePlayer } from '../../audio/player';
 import { haptics } from '../../haptics';
 import { useReaderPosition } from '../../state/readerPosition';
 import { HIGHLIGHT_MS } from '../../theme/motion';
@@ -44,8 +45,11 @@ export function ReaderScreen({ chapter, initialVerse }: Props) {
   const showTranslation = useReaderSettings((s) => s.showTranslation);
   const translationId = useReaderSettings((s) => s.translationId);
 
-  const { data: chapters } = useChapters();
+  const { data: chapters, error: chaptersError } = useChapters();
   const meta = chapters?.find((c) => c.id === chapter);
+  // Without the chapter list, fall back to a plain title and the usual basmala rule.
+  const noMeta = !meta && !!chaptersError;
+  const showBismillah = meta ? meta.bismillahPre : noMeta && chapter !== 1 && chapter !== 9;
   const verses = useVerses(chapter, translationId);
   const learnerId = useActiveLearnerId();
   const portion = useWird(learnerId).data?.portion ?? null;
@@ -84,6 +88,28 @@ export function ReaderScreen({ chapter, initialVerse }: Props) {
   }, []);
   const visibleVerse = useCallback(() => firstVisible.current, []);
 
+  // Remember where the reader stopped (playing ayah, else first on screen) and
+  // stop this surah's recitation when the reader closes.
+  useEffect(() => {
+    const save = () => {
+      // Null means sign-out cleared it; never bring a previous user's place back.
+      if (useReaderPosition.getState().lastReaderPath === null) return;
+      const { chapter: playingChapter, verseKey } = usePlayer.getState();
+      const playingVerse = playingChapter === chapter && verseKey ? Number(verseKey.split(':')[1]) : null;
+      const verse = playingVerse ?? visibleVerse() ?? initialVerse;
+      useReaderPosition.getState().set(`/reader/${chapter}${verse ? `?verse=${verse}` : ''}`);
+    };
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'background') save();
+    });
+    return () => {
+      sub.remove();
+      save();
+      const player = usePlayer.getState();
+      if (player.chapter === chapter) player.stop();
+    };
+  }, [chapter, initialVerse, visibleVerse]);
+
   const inChapter = (portion?.keys ?? []).filter((k) => k.startsWith(`${chapter}:`));
   const wirdMark = useCallback(
     (key: string): WirdMark =>
@@ -108,12 +134,12 @@ export function ReaderScreen({ chapter, initialVerse }: Props) {
 
   const bismillah = useMemo(
     () =>
-      meta?.bismillahPre ? (
+      showBismillah ? (
         <Text style={[styles.bismillah, { color: j.ink, fontSize: 27 * fontScale, lineHeight: 27 * fontScale * 2.1 }]}>
           {BISMILLAH}
         </Text>
       ) : undefined,
-    [meta?.bismillahPre, j.ink, fontScale],
+    [showBismillah, j.ink, fontScale],
   );
 
   const top = headerBottom + 8;
@@ -134,6 +160,7 @@ export function ReaderScreen({ chapter, initialVerse }: Props) {
     body = (
       <FlatList
         ref={list}
+        testID="reader-list"
         data={verses.data}
         extraData={renderItem}
         keyExtractor={keyOf}
@@ -169,9 +196,9 @@ export function ReaderScreen({ chapter, initialVerse }: Props) {
           accessibilityLabel={meta?.nameSimple ?? `Surah ${chapter}`}
           maxFontSizeMultiplier={1.3}
           numberOfLines={1}
-          style={[styles.title, { color: j.ink }]}
+          style={[styles.title, noMeta && styles.titleLatin, { color: j.ink }]}
         >
-          {meta?.nameArabic ?? ''}
+          {meta?.nameArabic ?? (noMeta ? `Surah ${chapter}` : '')}
         </Text>
         <View style={[styles.side, styles.sideEnd]}>
           <Pressable accessibilityRole="button" accessibilityLabel="Settings" onPress={() => router.push('/reader/settings')} style={styles.headerButton}>
@@ -207,6 +234,7 @@ const styles = StyleSheet.create({
   side: { flex: 1, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 4 },
   sideEnd: { justifyContent: 'flex-end' },
   title: { flex: 2, textAlign: 'center', fontFamily: 'NotoKufiArabic-SemiBold', fontSize: 18, writingDirection: 'rtl' },
+  titleLatin: { fontFamily: 'Inter-SemiBold', fontSize: 17, writingDirection: 'ltr' },
   chip: { borderWidth: 1, borderRadius: 14, paddingHorizontal: 10, minHeight: 28, justifyContent: 'center' },
   chipText: { fontFamily: 'Inter-SemiBold', fontSize: 13 },
   headerButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
