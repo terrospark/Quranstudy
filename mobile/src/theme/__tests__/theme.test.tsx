@@ -2,8 +2,10 @@ import { renderHook, act } from '@testing-library/react-native';
 import { useColorScheme } from 'react-native';
 import { useJariya } from '../theme';
 import { useThemeSettings } from '../settings';
+import { palette } from '../palettes';
 
 jest.mock('@react-native-async-storage/async-storage', () =>
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
   require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
 );
 jest.mock('react-native/Libraries/Utilities/useColorScheme', () => ({
@@ -13,11 +15,22 @@ jest.mock('react-native/Libraries/Utilities/useColorScheme', () => ({
 
 const mockScheme = jest.mocked(useColorScheme);
 
+const resetTheme = () =>
+  act(async () => {
+    useThemeSettings.setState({ family: 'noor', appearance: 'system', reduceGlass: false });
+  });
+
 describe('useJariya', () => {
-  beforeEach(async () => {
-    await act(async () => {
-      useThemeSettings.setState({ family: 'noor', appearance: 'system', reduceGlass: false });
-    });
+  beforeEach(resetTheme);
+  afterEach(resetTheme);
+
+  it('returns a stable palette identity across renders', async () => {
+    mockScheme.mockReturnValue('dark');
+    const { result, rerender } = await renderHook(() => useJariya());
+    const first = result.current;
+    await rerender({});
+    expect(result.current).toBe(first);
+    expect(palette('noor', true)).toBe(palette('noor', true));
   });
 
   it('follows the system scheme when appearance is system', async () => {
@@ -37,11 +50,14 @@ describe('useJariya', () => {
 });
 
 describe('persistence', () => {
+  afterEach(resetTheme);
+
   it('persists the family across a re-import', async () => {
     useThemeSettings.getState().setFamily('nightGold');
     await new Promise((r) => setTimeout(r, 0));
     let reloaded: typeof useThemeSettings | undefined;
     jest.isolateModules(() => {
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
       reloaded = require('../settings').useThemeSettings;
     });
     await new Promise((r) => setTimeout(r, 0));

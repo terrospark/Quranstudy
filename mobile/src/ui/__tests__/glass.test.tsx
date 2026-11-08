@@ -1,0 +1,86 @@
+import { AccessibilityInfo, Text } from 'react-native';
+import { render, screen, act, waitFor } from '@testing-library/react-native';
+import { Glass } from '../Glass';
+import { Shimmer, ShimmerList } from '../Shimmer';
+import { palette } from '../../theme/palettes';
+import { useThemeSettings } from '../../theme/settings';
+
+jest.mock('@react-native-async-storage/async-storage', () =>
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
+);
+
+function mockA11y(motion: boolean, transparency: boolean) {
+  jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(motion);
+  jest.spyOn(AccessibilityInfo, 'isReduceTransparencyEnabled').mockResolvedValue(transparency);
+  jest
+    .spyOn(AccessibilityInfo, 'addEventListener')
+    .mockReturnValue({ remove: jest.fn() });
+}
+
+beforeEach(async () => {
+  mockA11y(false, false);
+  await act(async () => {
+    useThemeSettings.setState({ family: 'noor', appearance: 'dark', reduceGlass: false });
+  });
+});
+afterEach(() => jest.restoreAllMocks());
+
+describe('Glass', () => {
+  it('renders a BlurView when glass is on', async () => {
+    await render(
+      <Glass testID="g" strength="card">
+        <Text>hi</Text>
+      </Glass>,
+    );
+    expect(screen.getByTestId('g-blur')).toBeTruthy();
+    expect(screen.getByTestId('g')).toBeTruthy();
+  });
+
+  it('falls back to a plain surface when reduceGlass is set', async () => {
+    await act(async () => {
+      useThemeSettings.setState({ reduceGlass: true });
+    });
+    await render(<Glass testID="g" />);
+    expect(screen.queryByTestId('g-blur')).toBeNull();
+    expect(screen.getByTestId('g')).toHaveStyle({
+      backgroundColor: palette('noor', true).surface,
+    });
+  });
+
+  it('falls back when Reduce Transparency is on', async () => {
+    mockA11y(false, true);
+    await render(<Glass testID="g" />);
+    await waitFor(() => expect(screen.queryByTestId('g-blur')).toBeNull());
+  });
+
+  it('falls back when Reduce Motion is on', async () => {
+    mockA11y(true, false);
+    await render(<Glass testID="g" />);
+    await waitFor(() => expect(screen.queryByTestId('g-blur')).toBeNull());
+  });
+
+  it('uses the light glass shadow tokens', async () => {
+    await act(async () => {
+      useThemeSettings.setState({ appearance: 'light' });
+    });
+    await render(<Glass testID="g" />);
+    expect(screen.getByTestId('g')).toHaveStyle({
+      shadowRadius: 13,
+      shadowOffset: { width: 0, height: 8 },
+      shadowOpacity: 1,
+    });
+  });
+});
+
+describe('Shimmer', () => {
+  it('labels the list once, not per row', async () => {
+    await render(<ShimmerList rows={4} />);
+    expect(screen.getAllByLabelText('Loading')).toHaveLength(1);
+  });
+
+  it('renders a single block', async () => {
+    await render(<Shimmer width={100} height={12} radius={6} testID="s" />);
+    expect(screen.getByTestId('s')).toBeTruthy();
+  });
+});

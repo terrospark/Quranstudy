@@ -4,6 +4,12 @@ export type Family = 'noor' | 'nightGold';
 export type Appearance = 'system' | 'light' | 'dark';
 export type DayBand = 'afterFajr' | 'midday' | 'maghrib' | 'night';
 
+export interface GlassShadow {
+  color: string;
+  blur: number;
+  y: number;
+}
+
 export interface Jariya {
   family: Family;
   dark: boolean;
@@ -20,7 +26,7 @@ export interface Jariya {
   glassBottom: string;
   glassEdge: string;
   glassHighlight: string;
-  glassShadow: string | null;
+  glassShadow: GlassShadow | null;
   surface: string;
   error: string;
   sky: Record<DayBand, string>;
@@ -70,7 +76,7 @@ const noorLight: Base = {
   buttonInk: '#F4F6F9',
   ringTrack: 'rgba(13,17,23,0.08)',
   glassEdge: 'rgba(13,17,23,0.07)',
-  glassShadow: 'rgba(13,17,23,0.10)',
+  glassShadow: { color: 'rgba(13,17,23,0.10)', blur: 26, y: 8 },
   ...lightGlass,
   sky: { afterFajr: '#D3E4FA', midday: '#ECEDEF', maghrib: '#F6DCC4', night: '#D9DCF2' },
 };
@@ -103,15 +109,22 @@ const goldLight: Base = {
   buttonInk: '#F7F1E6',
   ringTrack: 'rgba(27,26,23,0.08)',
   glassEdge: 'rgba(27,26,23,0.07)',
-  glassShadow: 'rgba(27,26,23,0.10)',
+  glassShadow: { color: 'rgba(27,26,23,0.10)', blur: 26, y: 8 },
   ...lightGlass,
   sky: { afterFajr: '#F3DDB3', midday: '#EFE9DD', maghrib: '#F2D2B0', night: '#DED9EC' },
 };
 
+const cache = new Map<string, Jariya>();
+
 export function palette(family: Family, dark: boolean): Jariya {
+  const key = `${family}:${dark}`;
+  const hit = cache.get(key);
+  if (hit) return hit;
   const base =
     family === 'noor' ? (dark ? noorDark : noorLight) : dark ? goldDark : goldLight;
-  return { ...base, outline: base.muted, surface: blend(base.glassTop, base.bg) };
+  const built: Jariya = { ...base, outline: base.muted, surface: blend(base.glassTop, base.bg) };
+  cache.set(key, built);
+  return built;
 }
 
 export function dayBand(date: Date): DayBand {

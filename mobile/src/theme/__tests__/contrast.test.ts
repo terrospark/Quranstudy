@@ -55,3 +55,14 @@ describe('dayBand', () => {
     expect(dayBand(at(20, 0))).toBe('night');
   });
 });
+
+describe('glassShadow', () => {
+  it('is blur 26 at y 8 in light and absent in dark', () => {
+    expect(palette('noor', false).glassShadow).toEqual({
+      color: 'rgba(13,17,23,0.10)',
+      blur: 26,
+      y: 8,
+    });
+    expect(palette('nightGold', true).glassShadow).toBeNull();
+  });
+});

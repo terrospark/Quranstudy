@@ -1,0 +1,34 @@
+import * as Haptics from 'expo-haptics';
+
+const THROTTLE_MS = 120;
+
+type Kind = 'select' | 'tick' | 'reveal' | 'complete' | 'refresh' | 'warn';
+
+const last: Partial<Record<Kind, number>> = {};
+
+/** Runs `fire` unless the same kind fired less than 120 ms ago. */
+async function gated(kind: Kind, fire: () => Promise<void>): Promise<void> {
+  const now = Date.now();
+  const prev = last[kind];
+  if (prev !== undefined && now - prev < THROTTLE_MS) return;
+  last[kind] = now;
+  await fire();
+}
+
+export const haptics = {
+  select: (): Promise<void> => gated('select', () => Haptics.selectionAsync()),
+  tick: (): Promise<void> =>
+    gated('tick', () => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)),
+  reveal: (): Promise<void> =>
+    gated('reveal', () => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Soft)),
+  complete: (): Promise<void> =>
+    gated('complete', async () => {
+      await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+      await new Promise<void>((resolve) => setTimeout(resolve, THROTTLE_MS));
+      await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    }),
+  refresh: (): Promise<void> =>
+    gated('refresh', () => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Rigid)),
+  warn: (): Promise<void> =>
+    gated('warn', () => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning)),
+};
