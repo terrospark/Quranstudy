@@ -304,3 +304,33 @@ After each milestone I'll post: what changed, how to run it, what's next.
 - **Q8 — Hosting.** Where will the server run (Fly.io, Render, Railway, a VPS in Nigeria/EU)? This matters for NDPA cross-border transfer notes in the privacy policy, and for the Supabase project region.
 - **Q9 — App identity.** Bundle id / package name (e.g. `org.alameenfoundation.jariya`), foundation website URL for Support Jariya, and the languages to support at launch (English only, or also Hausa/Yoruba/Arabic UI?).
 - **Environment note:** this build session can't reach `api-docs.quran.foundation`. To follow your "read the docs first" rule for M2, please allow that host (and `oauth2.quran.foundation`, `apis.quran.foundation` for opt-in live tests) in the session's network settings, or confirm that the SDK-derived details above are acceptable.
+
+---
+
+## 9. Noor UI (2026-11)
+
+A dark-only redesign ("Noor": charcoal surfaces, sky accent, Sora / Inter / Noto Kufi Arabic,
+Amiri Quran for Quran text only) built on a shared widget kit in `app/lib/core/noor`.
+
+**Shipped**
+- Four-tab navigation: **Today · Read · Memorize · Family**.
+- **Today:** time-of-day greeting band, the day's wird portion with a reading estimate, streak,
+  and "Try again" fallback when Quran Foundation content is unreachable.
+- **Reader:** ayah-focus reading with a pill bar and per-ayah **done taps** that advance the
+  saved reading position; word grid follows the text-size setting.
+- **Quran sky (Memorize):** the whole Quran as a sky of surahs showing memorization progress,
+  next to the review list.
+- **Family:** parent view of every profile, with each learner's progress.
+- **Child home:** letter of the day, letter path and stars, with large child-mode targets.
+- **Server:** saved reading position, the wird *done* route (day-boundary safe, idempotent key),
+  and reflections. Quran text is still never stored server-side.
+- Remaining screens (onboarding, profiles, consent, settings, support, about, lessons,
+  memorize lists, child Listen / Stars) restyled with the kit; no copy or behaviour changes.
+- Fonts bundled under the SIL OFL 1.1 (see `docs/CREDITS.md`).
+
+**Deferred**
+- **B1 Words deck:** a Words tab and "Add to my words".
+- **B2 Word anatomy:** word parts and roots. The Quran Foundation Content API offers no
+  permitted root / morphology data source, so this is blocked on a data source.
+- **B3 Wird Lock:** locking other apps until the wird is done.
+- **B4 Letter tracing and in-reader search.**

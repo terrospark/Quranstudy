@@ -52,13 +52,13 @@ The Android emulator reaches your computer at `10.0.2.2`. The iOS simulator uses
 | Feature | Where |
 |---|---|
 | Onboarding (age group, level, goal), parent accounts, emailed parental consent, child profiles | `app/lib/features/onboarding`, `features/account`, `server/src/account` |
-| Quran reader: verse-by-verse and Mushaf page views, translations, RTL Uthmani text | `app/lib/features/reader`, `server/src/content` |
+| Quran reader (**Read** tab): verse-by-verse and Mushaf page views, translations, RTL Uthmani text | `app/lib/features/reader`, `server/src/content` |
 | Recitation: reciter choice, repeat an ayah or range, loop, slow playback | `app/lib/features/audio` |
 | Word-by-word: tap a word for meaning, transliteration and audio | `app/lib/features/reader/ui/word_sheet.dart` |
-| Daily wird with gentle on-device reminders and forgiving streaks | `app/lib/features/wird`, `server/src/progress` |
-| Memorization tracker with revision schedule, progress by surah and juz | `app/lib/features/hifz`, `server/src/progress` |
+| **Today** tab: daily wird with gentle on-device reminders and forgiving streaks | `app/lib/features/wird`, `server/src/progress` |
+| **Memorize** tab: Quran sky, memorization tracker with revision schedule, progress by surah and juz | `app/lib/features/hifz`, `server/src/progress` |
 | Qaida lessons (placeholder content, audio slots) | `server/content/qaida.json`, `app/lib/features/lessons` |
-| Child mode (audio first, stars and badges, parent gate) | `app/lib/features/kids` |
+| **Family** tab and child mode (audio first, stars and badges, parent gate) | `app/lib/features/kids` |
 | Support Jariya, settings, data export/deletion, credits, privacy policy | `app/lib/features/info` |
 
 ## Configuration you must provide
