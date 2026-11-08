@@ -1,4 +1,3 @@
-import { router } from 'expo-router';
 import { useState } from 'react';
 import { Linking, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -20,8 +19,8 @@ export default function SignIn() {
     setError(null);
     try {
       const { error: err } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+      // On success the session listener swaps the protected route groups to Today.
       if (err) setError(err.message);
-      else router.replace('/today');
     } catch {
       setError("Can't reach Jariya. Check your Wi-Fi and try again.");
     } finally {

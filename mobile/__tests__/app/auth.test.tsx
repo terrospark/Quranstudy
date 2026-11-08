@@ -120,3 +120,11 @@ it('sends a signed-in user away from /sign-in', async () => {
   await renderRouter(routes, { initialUrl: '/sign-in' });
   await until(() => expect(screen).toHavePathname('/today'));
 });
+
+it('mounts no signed-in screen and calls no API on a signed-out cold start', async () => {
+  await renderRouter(routes, { initialUrl: '/' });
+  expect(await until(() => screen.getByRole('button', { name: 'Sign in' }))).toBeTruthy();
+  expect(screen).toHavePathname('/sign-in');
+  expect(screen.queryByText('Today')).toBeNull();
+  expect(api).not.toHaveBeenCalled();
+});

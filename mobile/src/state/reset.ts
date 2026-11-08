@@ -1,0 +1,13 @@
+import { queryClient } from '../api/queryClient';
+import { usePlayer } from '../audio/player';
+import { useCelebration, useLearner } from './learner';
+import { useReaderPosition } from './readerPosition';
+
+/** Drops everything the signed-out user left behind (shared family phone). */
+export function resetSignedOutState(): void {
+  queryClient.clear();
+  usePlayer.getState().stop();
+  useLearner.getState().setLearner(null);
+  useCelebration.setState({ pending: false });
+  useReaderPosition.setState({ lastReaderPath: null });
+}

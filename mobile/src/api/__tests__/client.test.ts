@@ -1,6 +1,8 @@
 import { ApiError, api } from '../client';
 import { supabase } from '../supabase';
+import { resetSignedOutState } from '../../state/reset';
 
+jest.mock('../../state/reset', () => ({ resetSignedOutState: jest.fn() }));
 jest.mock('../supabase', () => ({
   supabase: {
     auth: { getSession: jest.fn(), refreshSession: jest.fn(), signOut: jest.fn() },
@@ -52,6 +54,7 @@ describe('api()', () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
     expect(auth.refreshSession).toHaveBeenCalledTimes(1);
     expect(auth.signOut).toHaveBeenCalledTimes(1);
+    expect(resetSignedOutState).toHaveBeenCalledTimes(1);
   });
 
   it('signs out once when the refresh token is rejected (400)', async () => {

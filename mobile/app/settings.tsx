@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 import { supabase } from '../src/api/supabase';
 import type { Appearance, Family } from '../src/theme/palettes';
 import { useThemeSettings } from '../src/theme/settings';
@@ -17,6 +17,13 @@ const APPEARANCES: readonly { value: Appearance; label: string }[] = [
   { value: 'light', label: 'Light' },
   { value: 'dark', label: 'Dark' },
 ];
+
+function confirmSignOut() {
+  Alert.alert('Sign out?', 'You’ll need your email and password to sign in again.', [
+    { text: 'Cancel', style: 'cancel' },
+    { text: 'Sign out', style: 'destructive', onPress: () => void supabase.auth.signOut() },
+  ]);
+}
 
 export default function Settings() {
   const j = useJariya();
@@ -47,7 +54,7 @@ export default function Settings() {
       </Glass>
       <Pressable
         accessibilityRole="button"
-        onPress={() => void supabase.auth.signOut()}
+        onPress={confirmSignOut}
         style={[styles.signOut, { borderColor: j.outline }]}
       >
         <Text style={[styles.signOutText, { color: j.error }]}>Sign out</Text>

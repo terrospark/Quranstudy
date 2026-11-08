@@ -1,9 +1,10 @@
-import { QueryClient, QueryClientProvider, focusManager } from '@tanstack/react-query';
+import { QueryClientProvider, focusManager } from '@tanstack/react-query';
 import { useFonts } from 'expo-font';
-import { Redirect, Stack, useSegments } from 'expo-router';
+import { Stack } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { AppState, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { queryClient } from '../src/api/queryClient';
 import { useSession } from '../src/state/session';
 import { JeemIntro } from '../src/ui/brand/JeemIntro';
 import { ThemeStatusBar, useJariya } from '../src/theme/theme';
@@ -21,8 +22,6 @@ const fonts = {
 // Module-level so a remount of the root does not replay the opening.
 let introShown = false;
 
-const queryClient = new QueryClient({ defaultOptions: { queries: { retry: 2 } } });
-
 function useAppStateFocus() {
   useEffect(() => {
     const sub = AppState.addEventListener('change', (s) => focusManager.setFocused(s === 'active'));
@@ -36,12 +35,14 @@ const sheet = {
   sheetGrabberVisible: true,
 };
 
+/**
+ * Signed-in and signed-out routes are separate protected groups, so signing out
+ * drops every signed-in screen from the history instead of stacking Sign in on top.
+ */
 function Gate() {
   const j = useJariya();
   const { session, loading } = useSession();
-  const segments = useSegments();
   if (loading) return <View style={{ flex: 1, backgroundColor: j.bg }} />;
-  const onSignIn = (segments as string[])[0] === 'sign-in';
   return (
     <View style={{ flex: 1, backgroundColor: j.bg }}>
       <Stack
@@ -52,13 +53,19 @@ function Gate() {
           contentStyle: { backgroundColor: j.bg },
         }}
       >
-        <Stack.Screen name="reader/[chapter]" />
-        <Stack.Screen name="reader/word" options={sheet} />
-        <Stack.Screen name="reader/ayah" options={sheet} />
-        <Stack.Screen name="reader/settings" options={sheet} />
+        <Stack.Protected guard={!!session}>
+          <Stack.Screen name="index" />
+          <Stack.Screen name="(tabs)" />
+          <Stack.Screen name="settings" />
+          <Stack.Screen name="reader/[chapter]" />
+          <Stack.Screen name="reader/word" options={sheet} />
+          <Stack.Screen name="reader/ayah" options={sheet} />
+          <Stack.Screen name="reader/settings" options={sheet} />
+        </Stack.Protected>
+        <Stack.Protected guard={!session}>
+          <Stack.Screen name="sign-in" />
+        </Stack.Protected>
       </Stack>
-      {!session && !onSignIn && <Redirect href="/sign-in" />}
-      {session && onSignIn && <Redirect href="/today" />}
     </View>
   );
 }

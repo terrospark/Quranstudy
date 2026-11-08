@@ -1,6 +1,7 @@
 import type { Session } from '@supabase/supabase-js';
 import { useEffect, useState } from 'react';
 import { supabase } from '../api/supabase';
+import { resetSignedOutState } from './reset';
 
 const LOAD_TIMEOUT_MS = 4000;
 
@@ -18,7 +19,8 @@ export function useSession(): { session: Session | null; loading: boolean } {
         setLoading(false);
       })
       .catch(() => alive && setLoading(false));
-    const { data } = supabase.auth.onAuthStateChange((_event, next) => {
+    const { data } = supabase.auth.onAuthStateChange((event, next) => {
+      if (event === 'SIGNED_OUT') resetSignedOutState();
       if (!alive) return;
       setSession(next);
       setLoading(false);

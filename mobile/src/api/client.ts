@@ -1,19 +1,9 @@
 import { config } from '../config';
+import { ApiError, GENERIC_MESSAGE, OFFLINE_MESSAGE } from './errors';
 import { supabase } from './supabase';
+import { resetSignedOutState } from '../state/reset';
 
-export class ApiError extends Error {
-  status: number;
-  code?: string;
-  constructor(status: number, code?: string, message?: string) {
-    super(message ?? GENERIC_MESSAGE);
-    this.name = 'ApiError';
-    this.status = status;
-    this.code = code;
-  }
-}
-
-const GENERIC_MESSAGE = 'Something went wrong. Please try again.';
-const OFFLINE_MESSAGE = "Can't reach Jariya. Check your Wi-Fi and try again.";
+export { ApiError };
 
 export interface ApiInit {
   method?: 'GET' | 'POST' | 'PUT' | 'DELETE';
@@ -72,7 +62,11 @@ function refreshRejected(error: { status?: number; name?: string; message?: stri
 }
 
 async function signOutAndThrow(): Promise<never> {
-  await supabase.auth.signOut();
+  try {
+    await supabase.auth.signOut();
+  } finally {
+    resetSignedOutState();
+  }
   throw new ApiError(401, 'unauthorized', 'Please sign in again.');
 }
 

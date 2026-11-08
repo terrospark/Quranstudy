@@ -1,6 +1,6 @@
-import { fireEvent, screen } from '@testing-library/react-native';
+import { act, fireEvent, screen } from '@testing-library/react-native';
 import { waitFor } from '../../src/test-utils/waitFor';
-import { renderRouter } from 'expo-router/testing-library';
+import { renderRouter, type RenderRouterResult } from 'expo-router/testing-library';
 import { supabase } from '../../src/api/supabase';
 import { api } from '../../src/api/client';
 import RootLayout from '../../app/_layout';
@@ -13,6 +13,11 @@ import Memorize from '../../app/(tabs)/memorize';
 import Family from '../../app/(tabs)/family';
 import Settings from '../../app/settings';
 import { useThemeSettings } from '../../src/theme/settings';
+import { Alert, type AlertButton } from 'react-native';
+import { usePlayer } from '../../src/audio/player';
+import { useCelebration, useLearner } from '../../src/state/learner';
+import { useReaderPosition } from '../../src/state/readerPosition';
+import { queryClient } from '../../src/api/queryClient';
 
 jest.mock('expo-font', () => ({
   ...jest.requireActual('expo-font'),
@@ -99,9 +104,78 @@ it('switches theme, appearance and reduce glass', async () => {
   expect(useThemeSettings.getState().reduceGlass).toBe(true);
 });
 
-it('signs out', async () => {
+/** Presses Sign out and confirms in the alert. */
+async function confirmSignOut() {
+  const alert = jest.spyOn(Alert, 'alert');
+  await fireEvent.press(await until(() => screen.getByText('Sign out')));
+  const buttons = alert.mock.calls[0][2] as AlertButton[];
+  await act(async () => buttons.find((b) => b.text === 'Sign out')?.onPress?.());
+  alert.mockRestore();
+}
+
+/** Route names anywhere in the navigation state. */
+function routeNames(router: RenderRouterResult): string[] {
+  const names: string[] = [];
+  const walk = (state: { routes?: { name: string; state?: unknown }[] } | undefined) => {
+    for (const r of state?.routes ?? []) {
+      names.push(r.name);
+      walk(r.state as typeof state);
+    }
+  };
+  walk(router.getRouterState() as Parameters<typeof walk>[0]);
+  return names;
+}
+
+it('asks before signing out and does nothing on Cancel', async () => {
+  const alert = jest.spyOn(Alert, 'alert');
   await renderRouter(routes, { initialUrl: '/settings' });
   await fireEvent.press(await until(() => screen.getByText('Sign out')));
+  expect(alert).toHaveBeenCalledWith('Sign out?', expect.any(String), [
+    expect.objectContaining({ text: 'Cancel', style: 'cancel' }),
+    expect.objectContaining({ text: 'Sign out', style: 'destructive' }),
+  ]);
+  const buttons = alert.mock.calls[0][2] as AlertButton[];
+  await act(async () => buttons.find((b) => b.text === 'Cancel')?.onPress?.());
+  expect(auth.signOut).not.toHaveBeenCalled();
+  alert.mockRestore();
+});
+
+it('signs out after confirming', async () => {
+  await renderRouter(routes, { initialUrl: '/settings' });
+  await confirmSignOut();
   expect(auth.signOut).toHaveBeenCalled();
   expect(await until(() => screen.getByRole('button', { name: 'Sign in' }))).toBeTruthy();
+});
+
+it('leaves no signed-in screen behind after signing out from Today → Settings', async () => {
+  const router = await renderRouter(routes, { initialUrl: '/today' });
+  await fireEvent.press(await until(() => screen.getByRole('button', { name: 'Settings' })));
+  await confirmSignOut();
+  expect(await until(() => screen.getByRole('button', { name: 'Sign in' }))).toBeTruthy();
+  expect(screen).toHavePathname('/sign-in');
+  const names = routeNames(router);
+  expect(names).toContain('sign-in');
+  for (const gone of ['(tabs)', 'today', 'settings', 'index']) expect(names).not.toContain(gone);
+  expect(screen.queryByText('Today')).toBeNull();
+});
+
+it('clears the cache, player and per-user state on sign-out', async () => {
+  const stop = jest.fn(usePlayer.getState().stop);
+  usePlayer.setState({ stop });
+  await renderRouter(routes, { initialUrl: '/today' });
+  await until(() => screen.getByText('O'));
+  expect(queryClient.getQueryCache().getAll().length).toBeGreaterThan(0);
+  await act(async () => {
+    useLearner.getState().setLearner('l1');
+    useCelebration.getState().mark();
+    useReaderPosition.getState().set('/reader/2?verse=5');
+  });
+  await fireEvent.press(screen.getByRole('button', { name: 'Settings' }));
+  await confirmSignOut();
+  await until(() => screen.getByRole('button', { name: 'Sign in' }));
+  expect(queryClient.getQueryCache().getAll()).toHaveLength(0);
+  expect(stop).toHaveBeenCalled();
+  expect(useLearner.getState().learnerId).toBeNull();
+  expect(useCelebration.getState().pending).toBe(false);
+  expect(useReaderPosition.getState().lastReaderPath).toBeNull();
 });
