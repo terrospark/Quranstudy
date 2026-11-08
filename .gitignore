@@ -22,3 +22,8 @@ supabase/.temp
 
 # Local agent workspaces
 .superpowers/
+
+# Expo app
+mobile/.env
+mobile/node_modules
+mobile/.expo
