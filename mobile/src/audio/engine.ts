@@ -2,6 +2,7 @@ export interface EngineStatus {
   positionMs: number;
   playing: boolean;
   didJustFinish: boolean;
+  error: string | null;
 }
 
 export interface AudioEngine {
@@ -45,6 +46,7 @@ export function createExpoEngine(): AudioEngine {
           positionMs: Math.round(s.currentTime * 1000),
           playing: s.playing,
           didJustFinish: s.didJustFinish,
+          error: s.error ?? null,
         }),
       );
       return () => sub.remove();

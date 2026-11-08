@@ -33,6 +33,12 @@ let token = 0;
 let loaded = false;
 /** Set while a word plays over a chapter that was playing. */
 let resumeAfterWord = false;
+/**
+ * False from the moment an ayah is loaded until a status reports a position near the start.
+ * Until then statuses may still belong to the previous source (stale position or finish).
+ */
+let synced = false;
+const SYNC_WINDOW_MS = 500;
 
 /** Injects engines (tests). `word` defaults to a second engine of the same kind. */
 export function setEngine(chapter: AudioEngine, word?: AudioEngine): void {
@@ -44,6 +50,7 @@ export function setEngine(chapter: AudioEngine, word?: AudioEngine): void {
   ayahs = [];
   index = -1;
   loaded = false;
+  synced = false;
   resumeAfterWord = false;
   token += 1;
   usePlayer.setState(IDLE);
@@ -66,11 +73,11 @@ function wordAudio(): AudioEngine {
 function ensureAppStateListener(): void {
   if (appStateSub) return;
   appStateSub = AppState.addEventListener('change', (state) => {
-    if (state === 'background' && usePlayer.getState().playing) {
+    if (state === 'background') {
       resumeAfterWord = false;
       chapterEngine?.pause();
       wordEngine?.pause();
-      usePlayer.setState({ playing: false });
+      if (usePlayer.getState().playing) usePlayer.setState({ playing: false });
     }
   });
 }
@@ -88,6 +95,7 @@ async function startAyah(i: number): Promise<void> {
   const mine = ++token;
   const ayah = ayahs[i];
   index = i;
+  synced = false;
   usePlayer.setState({ verseKey: ayah.verseKey, word: null, loading: true });
   try {
     const engine = chapterAudio();
@@ -104,6 +112,14 @@ async function startAyah(i: number): Promise<void> {
 function onChapterStatus(s: EngineStatus): void {
   const { verseKey, loading } = usePlayer.getState();
   if (verseKey === null || loading || index < 0) return;
+  if (s.error !== null) {
+    fail();
+    return;
+  }
+  if (!synced) {
+    if (s.didJustFinish || s.positionMs > SYNC_WINDOW_MS) return;
+    synced = true;
+  }
   if (s.didJustFinish) {
     if (index + 1 < ayahs.length) {
       void startAyah(index + 1);
@@ -118,11 +134,21 @@ function onChapterStatus(s: EngineStatus): void {
   if (word !== usePlayer.getState().word) usePlayer.setState({ word });
 }
 
-function onWordStatus(s: EngineStatus): void {
-  if (!s.didJustFinish || !resumeAfterWord) return;
+function resumeChapterAfterWord(): void {
+  if (!resumeAfterWord) return;
   resumeAfterWord = false;
   chapterEngine?.play();
   usePlayer.setState({ playing: true });
+}
+
+function onWordStatus(s: EngineStatus): void {
+  if (s.error !== null) {
+    wordEngine?.pause();
+    resumeChapterAfterWord();
+    void haptics.warn();
+    return;
+  }
+  if (s.didJustFinish) resumeChapterAfterWord();
 }
 
 export const usePlayer = create<PlayerState>()((set, get) => ({
@@ -181,7 +207,7 @@ export const usePlayer = create<PlayerState>()((set, get) => ({
       chapter.pause();
       set({ playing: false });
     }
-    resumeAfterWord = wasPlaying;
+    resumeAfterWord = resumeAfterWord || wasPlaying;
     const mine = token;
     const engine = wordAudio();
     try {
