@@ -10,6 +10,10 @@ import 'helpers/test_app.dart';
 
 void main() {
   testWidgets('profile button opens a sheet with the account items', (tester) async {
+    tester.view
+      ..physicalSize = const Size(390, 844)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     final overrides = await testOverrides(prefs: {'onboarding.status': 'skipped'});
     await tester.pumpWidget(jariyaScope(overrides: overrides, child: const JariyaApp()));
     await tester.pumpAndSettle();

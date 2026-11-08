@@ -93,13 +93,6 @@ void main() {
       );
       expect(inkWell.onTap, isNull);
     });
-
-    testWidgets('NoorNavBar calls onSelect(2)', (tester) async {
-      int? got;
-      await _pump(tester, _nav(0, (i) => got = i));
-      await tester.tap(find.byTooltip('Memorize'));
-      expect(got, 2);
-    });
   });
 
   group('touch targets >= 44', () {
@@ -108,17 +101,12 @@ void main() {
       expect(s.height, greaterThanOrEqualTo(44));
     }
 
-    testWidgets('button, chip, nav items, pill items, card', (tester) async {
+    testWidgets('button, chip, pill items, card', (tester) async {
       await _pump(tester, NoorButton(label: 'Go', expand: false, onPressed: () {}));
       expectBig(tester.getSize(find.byType(NoorButton)));
 
       await _pump(tester, NoorChip(label: 'A', onTap: () {}));
       expectBig(tester.getSize(find.byType(NoorChip)));
-
-      await _pump(tester, _nav(0, (_) {}));
-      for (final t in ['Today', 'Read', 'Memorize', 'Family']) {
-        expectBig(tester.getSize(find.byKey(ValueKey('nav-$t'))));
-      }
 
       await _pump(tester, _pill());
       for (var i = 0; i < 3; i++) {
@@ -236,11 +224,6 @@ void main() {
       await _pump(tester, _pill());
       await _golden(tester, 'pill_bar');
     });
-
-    testWidgets('noor_nav_bar', (tester) async {
-      await _pump(tester, _nav(1, (_) {}));
-      await _golden(tester, 'noor_nav_bar');
-    });
   });
 }
 
@@ -250,18 +233,4 @@ Widget _pill() => PillBar(
     PillBarItem(icon: Icons.play_arrow, tooltip: 'Play', raised: true, onTap: () {}),
     PillBarItem(icon: Icons.skip_next, tooltip: 'Next', onTap: () {}),
   ],
-);
-
-Widget _nav(int index, ValueChanged<int> onSelect) => Padding(
-  padding: const EdgeInsets.symmetric(horizontal: 16),
-  child: NoorNavBar(
-    index: index,
-    onSelect: onSelect,
-    items: const [
-      (icon: Icons.today, label: 'Today'),
-      (icon: Icons.menu_book, label: 'Read'),
-      (icon: Icons.psychology, label: 'Memorize'),
-      (icon: Icons.family_restroom, label: 'Family'),
-    ],
-  ),
 );

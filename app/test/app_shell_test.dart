@@ -7,7 +7,7 @@ import 'helpers/fakes.dart';
 import 'helpers/test_app.dart';
 
 void main() {
-  testWidgets('shows exactly the four Noor tabs and starts on Read without a learner', (
+  testWidgets('shows exactly the four visible tabs and starts on Read without a learner', (
     tester,
   ) async {
     final overrides = await testOverrides(prefs: {'onboarding.status': 'skipped'});
@@ -16,7 +16,7 @@ void main() {
     for (final label in ['Today', 'Read', 'Memorize', 'Family']) {
       expect(find.text(label), findsWidgets);
     }
-    for (final label in ['Wird', 'Hifz', 'Learn', 'More']) {
+    for (final label in ['Wird', 'Hifz', 'Learn', 'More', 'Words']) {
       expect(find.text(label), findsNothing);
     }
     expect(find.text('Al-Fatihah'), findsOneWidget);

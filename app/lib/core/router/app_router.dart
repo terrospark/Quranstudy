@@ -29,7 +29,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     ..listen(meProvider, (_, _) => refresh.value++)
     ..onDispose(refresh.dispose);
 
+  // Full-screen routes (reader, reviews) open on this navigator so they cover the shell.
+  final rootKey = GlobalKey<NavigatorState>(debugLabel: 'root');
+
   return GoRouter(
+    navigatorKey: rootKey,
     initialLocation: '/',
     refreshListenable: refresh,
     redirect: (context, state) {
@@ -124,6 +128,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                 routes: [
                   GoRoute(
                     path: 'surah/:id',
+                    parentNavigatorKey: rootKey,
                     builder: (_, state) => ReaderScreen(
                       chapterId: int.parse(state.pathParameters['id']!),
                       initialVerse: int.tryParse(state.uri.queryParameters['verse'] ?? ''),
@@ -145,6 +150,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                   ),
                   GoRoute(
                     path: 'surah/:id',
+                    parentNavigatorKey: rootKey,
                     builder: (_, state) =>
                         SurahHifzScreen(chapterId: int.parse(state.pathParameters['id']!)),
                   ),

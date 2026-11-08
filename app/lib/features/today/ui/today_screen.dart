@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:jariya/core/jariya/jariya_theme.dart';
+import 'package:jariya/core/jariya/tab_bar.dart';
 import 'package:jariya/core/noor/time_of_day.dart';
 import 'package:jariya/core/noor/widgets.dart';
 import 'package:jariya/features/account/domain/account_state.dart';
@@ -43,7 +44,7 @@ class TodayScreen extends ConsumerWidget {
           ),
           SafeArea(
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+              padding: EdgeInsets.fromLTRB(20, 16, 20, shellBottomInset(context)),
               children: [
                 Row(
                   children: [

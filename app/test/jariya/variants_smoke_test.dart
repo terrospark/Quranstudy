@@ -62,7 +62,7 @@ void main() {
 
         check('Today');
         for (final tab in ['Read', 'Memorize', 'Family']) {
-          await tester.tap(find.byTooltip(tab));
+          await tester.tap(find.byKey(ValueKey('tab-$tab')));
           await tester.pumpAndSettle();
           check(tab);
         }

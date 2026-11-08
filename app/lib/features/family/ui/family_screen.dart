@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:jariya/core/jariya/jariya_theme.dart';
+import 'package:jariya/core/jariya/tab_bar.dart';
 import 'package:jariya/core/noor/widgets.dart';
 import 'package:jariya/core/widgets/async_view.dart';
 import 'package:jariya/core/widgets/parent_gate.dart';
@@ -28,7 +29,7 @@ class FamilyScreen extends ConsumerWidget {
         builder: (me) {
           if (me == null) {
             return ListView(
-              padding: const EdgeInsets.all(20),
+              padding: EdgeInsets.fromLTRB(20, 20, 20, shellBottomInset(context)),
               children: [
                 NoorCard(
                   onTap: () => context.go('/onboarding'),
@@ -38,7 +39,7 @@ class FamilyScreen extends ConsumerWidget {
             );
           }
           return ListView(
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+            padding: EdgeInsets.fromLTRB(20, 8, 20, shellBottomInset(context)),
             children: [
               for (final l in me.learners) ...[
                 _LearnerCard(learner: l, active: l.id == active?.id),

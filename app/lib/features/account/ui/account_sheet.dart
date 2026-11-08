@@ -10,6 +10,8 @@ Future<void> showAccountSheet(BuildContext context) async {
   final router = GoRouter.of(context);
   await showModalBottomSheet<void>(
     context: context,
+    // Root navigator so the sheet covers the floating tab bar.
+    useRootNavigator: true,
     backgroundColor: context.jariya.surface,
     showDragHandle: true,
     isScrollControlled: true,

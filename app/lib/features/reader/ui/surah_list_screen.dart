@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:jariya/core/jariya/jariya_theme.dart';
+import 'package:jariya/core/jariya/tab_bar.dart';
 import 'package:jariya/core/noor/tokens.dart';
 import 'package:jariya/core/widgets/async_view.dart';
 import 'package:jariya/features/account/ui/profile_button.dart';
@@ -40,6 +41,7 @@ class _SurahTab extends ConsumerWidget {
       value: ref.watch(chaptersProvider),
       onRetry: () => ref.invalidate(chaptersProvider),
       builder: (chapters) => ListView.separated(
+        padding: EdgeInsets.only(bottom: shellBottomInset(context)),
         itemCount: chapters.length,
         separatorBuilder: (_, _) => Divider(height: 1, color: context.jariya.glassEdge),
         itemBuilder: (context, i) {
@@ -80,6 +82,7 @@ class _JuzTab extends ConsumerWidget {
       value: ref.watch(juzsProvider),
       onRetry: () => ref.invalidate(juzsProvider),
       builder: (juzs) => ListView.separated(
+        padding: EdgeInsets.only(bottom: shellBottomInset(context)),
         itemCount: juzs.length,
         separatorBuilder: (_, _) => Divider(height: 1, color: context.jariya.glassEdge),
         itemBuilder: (context, i) {
