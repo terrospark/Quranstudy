@@ -3,6 +3,7 @@ import { z } from 'zod';
 import type { ContentCache } from '../cache/contentCache.js';
 import { UpstreamError, type QfContentClient } from '../qf/contentClient.js';
 import { resolveAudioUrls } from './audioUrls.js';
+import { versesToAudioFiles } from './recitationTimings.js';
 
 export interface ContentRouteDeps {
   client: QfContentClient;
@@ -56,11 +57,16 @@ function verseQuery(q: { language: string; translations?: string | undefined }) 
 export async function contentRoutes(app: FastifyInstance, deps: ContentRouteDeps) {
   const { client, cache } = deps;
 
-  async function proxy(reply: FastifyReply, path: string, query: Record<string, string> = {}) {
+  async function proxy(
+    reply: FastifyReply,
+    path: string,
+    query: Record<string, string> = {},
+    transform: (body: unknown) => unknown = (b) => b,
+  ) {
     const key = client.buildUrl(path, query);
     try {
       const { value, remainingSeconds } = await cache.getOrLoad(key, async () =>
-        resolveAudioUrls(await client.get(path, query)),
+        transform(resolveAudioUrls(await client.get(path, query))),
       );
       void reply.header('cache-control', `public, max-age=${remainingSeconds}`);
       return value;
@@ -159,10 +165,18 @@ export async function contentRoutes(app: FastifyInstance, deps: ContentRouteDeps
   app.get('/recitations/:id/chapters/:chapter', async (req, reply) => {
     const { id, chapter } = parse(z.object({ id: resourceId, chapter: chapterId }), req.params);
     const q = parse(z.object(pagination).strict(), req.query);
-    return proxy(reply, `/recitations/${id}/by_chapter/${chapter}`, {
-      page: String(q.page),
-      per_page: String(q.per_page),
-    });
+    return proxy(
+      reply,
+      `/verses/by_chapter/${chapter}`,
+      {
+        audio: String(id),
+        words: 'false',
+        fields: 'verse_key',
+        page: String(q.page),
+        per_page: String(q.per_page),
+      },
+      versesToAudioFiles,
+    );
   });
 
   app.get('/recitations/:id/ayahs/:key', async (req, reply) => {

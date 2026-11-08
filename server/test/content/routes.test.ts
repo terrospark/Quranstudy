@@ -92,16 +92,37 @@ describe('content routes', () => {
   it('makes recitation audio file URLs absolute and keeps absolute ones', async () => {
     await setup(() =>
       json({
-        audio_files: [
-          { verse_key: '1:1', url: 'Alafasy/mp3/001001.mp3' },
-          { verse_key: '1:2', url: 'https://cdn.example/001002.mp3' },
+        verses: [
+          {
+            verse_key: '1:1',
+            audio: { url: 'Alafasy/mp3/001001.mp3', segments: [[0, 1, 0, 500]] },
+          },
+          { verse_key: '1:2', audio: { url: 'https://cdn.example/001002.mp3', segments: [] } },
         ],
+        pagination: { per_page: 50, current_page: 1, next_page: null, total_pages: 1 },
       }),
     );
     const res = await app.inject('/v1/content/recitations/7/chapters/1');
     const files = res.json().audio_files;
-    expect(files[0].url).toBe('https://verses.quran.com/Alafasy/mp3/001001.mp3');
+    expect(files[0]).toEqual({
+      verse_key: '1:1',
+      url: 'https://verses.quran.com/Alafasy/mp3/001001.mp3',
+      segments: [[1, 0, 500]],
+    });
     expect(files[1].url).toBe('https://cdn.example/001002.mp3');
+  });
+
+  it('requests verses by chapter with audio for the reciter', async () => {
+    const { upstream } = await setup(() => json({ verses: [], pagination: {} }));
+    await app.inject('/v1/content/recitations/7/chapters/2?page=2&per_page=50');
+    expect(upstream()).toHaveLength(1);
+    const url = new URL(upstream()[0]!.url);
+    expect(url.pathname.endsWith('/verses/by_chapter/2')).toBe(true);
+    expect(url.searchParams.get('audio')).toBe('7');
+    expect(url.searchParams.get('page')).toBe('2');
+    expect(url.searchParams.get('per_page')).toBe('50');
+    expect(url.searchParams.get('words')).toBe('false');
+    expect(url.searchParams.get('fields')).toBe('verse_key');
   });
 
   it('caches responses and sets Cache-Control no longer than the TTL', async () => {
