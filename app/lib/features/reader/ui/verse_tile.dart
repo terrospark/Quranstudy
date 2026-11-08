@@ -15,6 +15,14 @@ import 'package:jariya/features/wird/domain/wird_controller.dart';
 const _wordMaxWidth = 110.0;
 const _wordRadius = 12.0;
 
+/// Follow-along highlight colours: a tinted pill on the current word and a
+/// softer band behind the current ayah, in the theme accent so they stay
+/// visible in light and dark. The Quran text itself keeps its ink colour.
+({Color word, Color band}) verseHighlight(JariyaTheme t) => (
+  word: t.accent.withValues(alpha: 0.26),
+  band: t.accent.withValues(alpha: 0.09),
+);
+
 /// Eastern Arabic-Indic digits for the ayah marker.
 String arabicIndic(int n) =>
     '$n'.split('').map((d) => String.fromCharCode(0x0660 + int.parse(d))).join();
@@ -37,7 +45,9 @@ class VerseTile extends ConsumerWidget {
       ),
     );
     final (playing, playingWord) = audio;
-    final fade = glassOn(context) ? NoorMotion.highlight : Duration.zero;
+    // The fade is motion, not glass: only reduced motion turns it off.
+    final fade = motionOn(context) ? NoorMotion.highlight : Duration.zero;
+    final highlight = verseHighlight(context.jariya);
     final fontSize = 27 * settings.fontScale;
 
     return Padding(
@@ -50,7 +60,8 @@ class VerseTile extends ConsumerWidget {
             curve: Curves.easeOut,
             padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
             decoration: BoxDecoration(
-              color: playing ? context.jariya.ink.withValues(alpha: 0.045) : Colors.transparent,
+              color: playing ? highlight.band : Colors.transparent,
+              borderRadius: BorderRadius.circular(18),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -132,7 +143,7 @@ class _AyahMarker extends ConsumerWidget {
         return p != null && p.contains(verse.verseKey) ? p.isDone(verse.verseKey) : null;
       }),
     );
-    final color = playing ? context.jariya.ink : context.jariya.muted;
+    final color = playing ? context.jariya.accent : context.jariya.muted;
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -247,7 +258,7 @@ class _WordCell extends StatelessWidget {
           key: Key('word-${word.location}'),
           duration: fade,
           decoration: BoxDecoration(
-            color: active ? context.jariya.ink.withValues(alpha: 0.12) : Colors.transparent,
+            color: active ? verseHighlight(context.jariya).word : Colors.transparent,
             borderRadius: BorderRadius.circular(_wordRadius),
           ),
           child: cell,

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jariya/core/jariya/jariya_theme.dart';
 import 'package:jariya/core/jariya/palettes.dart';
+import 'package:jariya/core/noor/tokens.dart';
 import 'package:jariya/core/noor/widgets.dart';
 import 'package:jariya/features/account/data/auth_service.dart';
 import 'package:jariya/features/audio/domain/audio_controller.dart';
@@ -195,11 +196,26 @@ void main() {
     await tester.pumpAndSettle();
     Color? fill(String key) =>
         (tester.widget<AnimatedContainer>(find.byKey(Key(key))).decoration! as BoxDecoration).color;
-    expect(
-      fill('word-1:1:2'),
-      jariyaPalette(JariyaFamily.noor, Brightness.dark).ink.withValues(alpha: 0.12),
-    );
+    final noor = jariyaPalette(JariyaFamily.noor, Brightness.dark);
+    // A clearly visible accent pill on the current word, not a faint grey.
+    expect(fill('word-1:1:2'), verseHighlight(noor).word);
+    expect(verseHighlight(noor).word, noor.accent.withValues(alpha: 0.26));
     expect(fill('word-1:1:1'), const Color(0x00000000));
+  });
+
+  test('highlight stays visible in every theme variant', () {
+    for (final f in JariyaFamily.values) {
+      for (final b in Brightness.values) {
+        final t = jariyaPalette(f, b);
+        final h = verseHighlight(t);
+        final pill = Color.alphaBlend(h.word, t.bg);
+        final band = Color.alphaBlend(h.band, t.bg);
+        // The pill must stand out from the page (non-text contrast) and the ink on it stays readable.
+        expect(_contrast(pill, t.bg), greaterThanOrEqualTo(1.25), reason: '$f $b pill vs bg');
+        expect(_contrast(t.ink, pill), greaterThanOrEqualTo(7), reason: '$f $b ink on pill');
+        expect(_contrast(band, t.bg), greaterThanOrEqualTo(1.08), reason: '$f $b band vs bg');
+      }
+    }
   });
 
   testWidgets('the memorization pill item is hidden in Mushaf mode', (tester) async {
@@ -476,7 +492,7 @@ void main() {
       ('high contrast', true, false),
       ('Reduce glass', false, true),
     ]) {
-      testWidgets('$label: no play glow and the verse highlight does not fade', (tester) async {
+      testWidgets('$label: no play glow, but the verse highlight still fades', (tester) async {
         phone(tester);
         tester.platformDispatcher.accessibilityFeaturesTestValue = FakeAccessibilityFeatures(
           highContrast: highContrast,
@@ -494,7 +510,7 @@ void main() {
               )
               .first,
         );
-        expect(band.duration, Duration.zero);
+        expect(band.duration, NoorMotion.highlight);
       });
     }
 
@@ -537,4 +553,10 @@ class _LongAyahContent extends FakeContentRepository {
       ],
     ),
   ];
+}
+
+double _contrast(Color a, Color b) {
+  final hi = a.computeLuminance() > b.computeLuminance() ? a : b;
+  final lo = identical(hi, a) ? b : a;
+  return (hi.computeLuminance() + 0.05) / (lo.computeLuminance() + 0.05);
 }
