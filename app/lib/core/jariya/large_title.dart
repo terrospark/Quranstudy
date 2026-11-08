@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:jariya/core/jariya/glass.dart';
 import 'package:jariya/core/jariya/jariya_theme.dart';
+import 'package:jariya/core/jariya/ripple.dart';
 import 'package:jariya/core/noor/tokens.dart';
 
 /// Scroll distance after which the large title has collapsed into the glass top bar.
@@ -36,7 +37,8 @@ class LargeTitleScaffold extends StatefulWidget {
   final List<Widget> actions;
   final List<Widget> slivers;
 
-  /// Pull-to-refresh hook; null disables refreshing.
+  /// Pull-to-refresh hook; null disables refreshing. Drawn by [RippleRefresh], a wrapper
+  /// listening to scroll notifications, so iOS keeps its bouncing overscroll.
   final Future<void> Function()? onRefresh;
 
   /// Painted behind the content (Today's sky gradient).
@@ -135,7 +137,7 @@ class _LargeTitleScaffoldState extends State<LargeTitleScaffold> {
       );
     }
     if (widget.onRefresh != null) {
-      scroll = RefreshIndicator(
+      scroll = RippleRefresh(
         onRefresh: widget.onRefresh!,
         edgeOffset: top + _kTopRow,
         child: scroll,

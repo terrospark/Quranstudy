@@ -4,4 +4,3 @@ export 'widgets/noor_chip.dart';
 export 'widgets/pill_bar.dart';
 export 'widgets/progress_ring.dart';
 export 'widgets/section_label.dart';
-export 'widgets/streak_pattern.dart';

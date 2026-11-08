@@ -56,24 +56,10 @@ void main() {
   });
 
   group('logic', () {
-    test('streakRings clamps to 0..12', () {
-      expect(streakRings(0), 0);
-      expect(streakRings(5), 5);
-      expect(streakRings(40), 12);
-      expect(streakRings(-3), 0);
-    });
-
     testWidgets('ProgressRing exposes semantics label', (tester) async {
       final handle = tester.ensureSemantics();
       await _pump(tester, const ProgressRing(value: 2 / 7, label: '2/7'));
       expect(find.bySemanticsLabel('2/7 done'), findsOneWidget);
-      handle.dispose();
-    });
-
-    testWidgets('StreakPattern exposes semantics label', (tester) async {
-      final handle = tester.ensureSemantics();
-      await _pump(tester, const StreakPattern(days: 9));
-      expect(find.bySemanticsLabel('9-day streak'), findsOneWidget);
       handle.dispose();
     });
 
@@ -201,23 +187,6 @@ void main() {
         ),
       );
       await _golden(tester, 'progress_ring');
-    });
-
-    testWidgets('streak_pattern', (tester) async {
-      await _pump(
-        tester,
-        const Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            StreakPattern(days: 0),
-            SizedBox(width: 20),
-            StreakPattern(days: 5),
-            SizedBox(width: 20),
-            StreakPattern(days: 40),
-          ],
-        ),
-      );
-      await _golden(tester, 'streak_pattern');
     });
 
     testWidgets('pill_bar', (tester) async {
