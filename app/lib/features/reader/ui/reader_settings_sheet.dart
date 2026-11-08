@@ -6,6 +6,7 @@ import 'package:jariya/features/reader/data/reader_providers.dart';
 import 'package:jariya/features/reader/domain/reader_settings.dart';
 
 Future<void> showReaderSettings(BuildContext context) => showModalBottomSheet<void>(
+  useRootNavigator: true,
   context: context,
   isScrollControlled: true,
   showDragHandle: true,

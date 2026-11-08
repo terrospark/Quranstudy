@@ -7,6 +7,7 @@ import 'package:jariya/features/audio/domain/audio_controller.dart';
 import 'package:jariya/features/reader/domain/models.dart';
 
 Future<void> showWordSheet(BuildContext context, Word word) => showModalBottomSheet<void>(
+  useRootNavigator: true,
   context: context,
   showDragHandle: true,
   isScrollControlled: true,

@@ -8,6 +8,7 @@ const _repeatChoices = [1, 3, 5, 10, 0];
 const _speedChoices = [0.5, 0.75, 1.0, 1.25];
 
 Future<void> showAudioOptions(BuildContext context) => showModalBottomSheet<void>(
+  useRootNavigator: true,
   context: context,
   showDragHandle: true,
   isScrollControlled: true,

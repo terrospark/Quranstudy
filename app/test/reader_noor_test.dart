@@ -6,6 +6,9 @@ import 'package:jariya/core/noor/tokens.dart';
 import 'package:jariya/core/noor/widgets.dart';
 import 'package:jariya/features/account/data/auth_service.dart';
 import 'package:jariya/features/audio/domain/audio_controller.dart';
+import 'package:jariya/features/audio/domain/word_timing.dart';
+import 'package:jariya/features/hifz/data/hifz_repository.dart';
+import 'package:jariya/features/reader/data/content_repository.dart';
 import 'package:jariya/features/reader/domain/models.dart';
 import 'package:jariya/features/reader/ui/reader_screen.dart';
 import 'package:jariya/features/reader/ui/verse_tile.dart';
@@ -21,6 +24,8 @@ void main() {
     List<String> portion = const ['1:1', '1:2'],
     List<String> done = const ['1:2'],
     Map<String, Object> prefs = const {},
+    ContentRepository? content,
+    HifzRepository? hifz,
   }) async {
     final wird = FakeWirdRepository()
       ..settings = const WirdSettings(unit: WirdUnit.ayahs, amount: 2)
@@ -34,6 +39,8 @@ void main() {
       accounts: adultWithProfile(),
       wird: wird,
       ayahEngine: engine,
+      content: content,
+      hifz: hifz,
     );
     return (overrides, wird);
   }
@@ -107,6 +114,36 @@ void main() {
     await tester.tap(find.text('Play from here'));
     await tester.pumpAndSettle();
     expect(engine.loaded, contains('https://audio.test/7/1/1.mp3'));
+  });
+
+  testWidgets('Repeat this ayah plays the same ayah again', (tester) async {
+    phone(tester);
+    final engine = FakeAudioEngine();
+    final (o, _) = await setup(engine: engine);
+    await tester.pumpWidget(wrap(const ReaderScreen(chapterId: 1), o));
+    await tester.pumpAndSettle();
+    await tester.tap(find.bySemanticsLabel('Ayah 1, actions'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Repeat this ayah'));
+    await tester.pumpAndSettle();
+    const url = 'https://audio.test/7/1/1.mp3';
+    expect(engine.loaded, [url]);
+    await tester.runAsync(engine.finishTrack);
+    await tester.pumpAndSettle();
+    expect(engine.loaded, [url, url]);
+  });
+
+  testWidgets('a failed memorization save shows a snackbar', (tester) async {
+    phone(tester);
+    final hifz = FakeHifzRepository()..failNext = true;
+    final (o, _) = await setup(hifz: hifz);
+    await tester.pumpWidget(wrap(const ReaderScreen(chapterId: 1), o));
+    await tester.pumpAndSettle();
+    await tester.tap(find.bySemanticsLabel('Ayah 1, actions'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.textContaining('Memorization:'));
+    await tester.pumpAndSettle();
+    expect(find.text('Could not save. Try again.'), findsOneWidget);
   });
 
   testWidgets('signed-out sheet hides learner actions', (tester) async {
@@ -314,6 +351,18 @@ void main() {
       expect(find.byTooltip('Close'), findsOneWidget);
     });
 
+    testWidgets('header buttons meet the 44 px touch target', (tester) async {
+      phone(tester);
+      final (o, _) = await setup();
+      await tester.pumpWidget(wrap(const ReaderScreen(chapterId: 1), o));
+      await tester.pumpAndSettle();
+      for (final t in ['Close', 'Mushaf page']) {
+        final size = tester.getSize(find.byTooltip(t));
+        expect(size.width, greaterThanOrEqualTo(44), reason: t);
+        expect(size.height, greaterThanOrEqualTo(44), reason: t);
+      }
+    });
+
     testWidgets('list follows the playing ayah', (tester) async {
       shortPhone(tester);
       final engine = FakeAudioEngine();
@@ -332,14 +381,83 @@ void main() {
       await startPlaying(tester, engine);
       await tester.drag(find.byType(VerseTile).first, const Offset(0, -30));
       await tester.pumpAndSettle();
+      final before = tester.getTopLeft(tile('1:1')).dy;
       await tester.pump(const Duration(seconds: 1));
       await tester.runAsync(engine.finishTrack);
       await tester.pumpAndSettle();
+      expect(tester.getTopLeft(tile('1:1')).dy, before);
       expect(onScreen(tester, '1:3'), isFalse);
       await tester.pump(const Duration(seconds: 4));
       await tester.runAsync(engine.finishTrack);
       await tester.pumpAndSettle();
       expect(onScreen(tester, '1:3'), isTrue);
+    });
+
+    group('word follow', () {
+      Future<(FakeAudioEngine, ProviderContainer)> longAyah(WidgetTester tester) async {
+        final engine = FakeAudioEngine();
+        final base = sampleVerse(1, 1);
+        final words = [
+          for (var i = 1; i <= 40; i++)
+            Word(
+              position: i,
+              charType: 'word',
+              textUthmani: 'كلمة',
+              translation: const WordText('word', 'english'),
+              transliteration: const WordText('kalima', 'english'),
+              audioUrl: null,
+              pageNumber: 1,
+              lineNumber: 1,
+              location: '1:1:$i',
+            ),
+          base.words.last,
+        ];
+        final verse = Verse(
+          id: base.id,
+          verseKey: '1:1',
+          verseNumber: 1,
+          textUthmani: base.textUthmani,
+          pageNumber: 1,
+          juzNumber: 1,
+          words: words,
+          translations: base.translations,
+        );
+        final (o, _) = await setup(engine: engine, content: _LongAyahContent(verse));
+        shortPhone(tester);
+        await tester.pumpWidget(wrap(const ReaderScreen(chapterId: 1), o));
+        await tester.pumpAndSettle();
+        final container = ProviderScope.containerOf(tester.element(find.byType(ReaderScreen)));
+        await tester.runAsync(
+          () => container.read(audioControllerProvider.notifier).playChapter(1),
+        );
+        await tester.pumpAndSettle();
+        return (engine, container);
+      }
+
+      bool inViewport(WidgetTester tester, String key) {
+        final r = tester.getRect(find.byKey(Key(key)));
+        return r.top >= 0 && r.bottom <= 300;
+      }
+
+      testWidgets('a late word is scrolled into view', (tester) async {
+        final (engine, _) = await longAyah(tester);
+        expect(inViewport(tester, 'word-1:1:40'), isFalse);
+        await tester.runAsync(() => engine.emitPosition(const Duration(milliseconds: 19600)));
+        await tester.pumpAndSettle();
+        expect(inViewport(tester, 'word-1:1:40'), isTrue);
+      });
+
+      testWidgets('a recent manual scroll keeps the list still', (tester) async {
+        final (engine, _) = await longAyah(tester);
+        await tester.drag(find.byKey(const Key('word-1:1:1')), const Offset(0, -30));
+        await tester.pumpAndSettle();
+        final before = tester.getTopLeft(find.byKey(const Key('word-1:1:1'))).dy;
+        await tester.pump(const Duration(seconds: 1));
+        await tester.runAsync(() => engine.emitPosition(const Duration(milliseconds: 19600)));
+        await tester.pumpAndSettle();
+        expect(tester.getTopLeft(find.byKey(const Key('word-1:1:1'))).dy, before);
+        expect(inViewport(tester, 'word-1:1:40'), isFalse);
+      });
     });
 
     testWidgets('play button glows only when effects are on', (tester) async {
@@ -358,4 +476,35 @@ void main() {
       expect(find.byKey(const Key('pill-glow')), findsNothing);
     });
   });
+}
+
+/// One 40-word ayah with a timing segment per word (0.5 s each).
+class _LongAyahContent extends FakeContentRepository {
+  _LongAyahContent(this.longVerse);
+  final Verse longVerse;
+
+  @override
+  Future<VersePage> chapterVerses(
+    int chapter, {
+    int page = 1,
+    int? translationId,
+    String language = 'en',
+  }) async =>
+      VersePage([longVerse], const Pagination(currentPage: 1, nextPage: null, totalPages: 1));
+
+  @override
+  Future<List<AyahAudio>> chapterAudio(int reciterId, int chapter) async => [
+    AyahAudio(
+      verseKey: '1:1',
+      url: 'https://audio.test/$reciterId/$chapter/1.mp3',
+      segments: [
+        for (var i = 1; i <= 40; i++)
+          WordSegment(
+            position: i,
+            start: Duration(milliseconds: (i - 1) * 500),
+            end: Duration(milliseconds: i * 500),
+          ),
+      ],
+    ),
+  ];
 }

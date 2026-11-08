@@ -40,70 +40,78 @@ class VerseTile extends ConsumerWidget {
       ),
     );
     final (playing, playingWord) = audio;
-    final fade = ref.watch(effectsEnabledProvider) ? NoorMotion.highlight : Duration.zero;
+    final fade = effectsOn(context, ref) ? NoorMotion.highlight : Duration.zero;
     final fontSize = 27 * settings.fontScale;
 
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-      child: AnimatedContainer(
-        // Only the band behind the text fades; the Quran text itself never animates.
-        duration: fade,
-        curve: Curves.easeOut,
-        padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
-        decoration: BoxDecoration(
-          color: playing ? NoorColors.white.withValues(alpha: 0.045) : const Color(0x00000000),
-          borderRadius: BorderRadius.circular(NoorRadii.r20),
-          border: const Border(bottom: BorderSide(color: _divider)),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Directionality(
-              textDirection: TextDirection.rtl,
-              child: Wrap(
-                spacing: 14,
-                runSpacing: 8,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  for (final w in verse.words)
-                    if (!w.isAyahEnd)
-                      _WordCell(
-                        word: w,
-                        fontSize: fontSize,
-                        fontScale: settings.fontScale,
-                        active: w.isWord && w.position == playingWord,
-                        fade: fade,
-                      ),
-                  _AyahMarker(verse: verse, playing: playing, fade: fade),
-                ],
-              ),
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      child: Column(
+        children: [
+          AnimatedContainer(
+            // Only the band behind the text fades; the Quran text itself never animates.
+            duration: fade,
+            curve: Curves.easeOut,
+            padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
+            decoration: BoxDecoration(
+              color: playing ? NoorColors.white.withValues(alpha: 0.045) : const Color(0x00000000),
             ),
-            if (settings.showTranslation)
-              for (final t in verse.translations)
-                Padding(
-                  padding: const EdgeInsets.only(top: 12),
-                  child: Text.rich(
-                    TextSpan(
-                      children: [
-                        TextSpan(
-                          text: translationForDisplay(t.text),
-                          style: const TextStyle(color: _translation),
-                        ),
-                        TextSpan(
-                          text: ' (${verse.verseNumber})',
-                          style: const TextStyle(color: _numberGrey),
-                        ),
-                      ],
-                    ),
-                    style: const TextStyle(
-                      fontFamily: NoorFonts.inter,
-                      fontSize: 14.5,
-                      height: 1.5,
-                    ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Directionality(
+                  textDirection: TextDirection.rtl,
+                  child: Wrap(
+                    spacing: 14,
+                    runSpacing: 8,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      for (final w in verse.words)
+                        if (!w.isAyahEnd)
+                          _WordCell(
+                            word: w,
+                            fontSize: fontSize,
+                            fontScale: settings.fontScale,
+                            active: w.isWord && w.position == playingWord,
+                            fade: fade,
+                          ),
+                      _AyahMarker(verse: verse, playing: playing, fade: fade),
+                    ],
                   ),
                 ),
-          ],
-        ),
+                if (settings.showTranslation)
+                  for (final t in verse.translations)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 12),
+                      child: Text.rich(
+                        TextSpan(
+                          children: [
+                            TextSpan(
+                              text: translationForDisplay(t.text),
+                              style: const TextStyle(color: _translation),
+                            ),
+                            TextSpan(
+                              text: ' (${verse.verseNumber})',
+                              style: const TextStyle(color: _numberGrey),
+                            ),
+                          ],
+                        ),
+                        style: const TextStyle(
+                          fontFamily: NoorFonts.inter,
+                          fontSize: 14.5,
+                          height: 1.5,
+                        ),
+                      ),
+                    ),
+              ],
+            ),
+          ),
+          // Flat 1 px divider, outside the playing band.
+          const SizedBox(
+            height: 1,
+            width: double.infinity,
+            child: ColoredBox(color: _divider),
+          ),
+        ],
       ),
     );
   }

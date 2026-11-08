@@ -11,6 +11,7 @@ import 'package:jariya/features/reader/domain/models.dart';
 import 'package:jariya/features/wird/domain/wird_controller.dart';
 
 Future<void> showAyahActions(BuildContext context, Verse verse) => showModalBottomSheet<void>(
+  useRootNavigator: true,
   context: context,
   showDragHandle: true,
   isScrollControlled: true,
@@ -89,9 +90,7 @@ class AyahActionsSheet extends ConsumerWidget {
                   AyahStatus.memorized => Icons.bookmark_added,
                 },
                 label: 'Memorization: ${status.label}',
-                onTap: () => ref.read(chapterHifzProvider(verse.chapter).notifier).setStatus([
-                  verse,
-                ], status.next),
+                onTap: () => unawaited(_setStatus(context, ref, verse, status.next)),
               ),
             if (done != null)
               _Item(
@@ -104,6 +103,15 @@ class AyahActionsSheet extends ConsumerWidget {
         ),
       ),
     );
+  }
+}
+
+Future<void> _setStatus(BuildContext context, WidgetRef ref, Verse verse, AyahStatus next) async {
+  final messenger = ScaffoldMessenger.of(context);
+  try {
+    await ref.read(chapterHifzProvider(verse.chapter).notifier).setStatus([verse], next);
+  } on Object {
+    messenger.showSnackBar(const SnackBar(content: Text('Could not save. Try again.')));
   }
 }
 

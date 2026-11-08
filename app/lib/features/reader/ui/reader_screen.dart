@@ -160,7 +160,7 @@ class _TopBar extends ConsumerWidget {
   }
 }
 
-/// 40 px outlined circle icon button used in the reader header.
+/// 40 px outlined circle icon button used in the reader header, with a 44 px hit area.
 class _CircleButton extends StatelessWidget {
   const _CircleButton({required this.tooltip, required this.icon, required this.onTap});
 
@@ -171,16 +171,24 @@ class _CircleButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Tooltip(
     message: tooltip,
-    child: Material(
-      color: Colors.transparent,
-      shape: const CircleBorder(side: BorderSide(color: Color(0xFF333333))),
-      child: InkWell(
-        customBorder: const CircleBorder(),
-        onTap: onTap,
-        child: SizedBox(
-          width: 40,
-          height: 40,
-          child: Icon(icon, size: 20, color: NoorColors.silver),
+    child: InkResponse(
+      onTap: onTap,
+      radius: 22,
+      child: SizedBox(
+        width: 44,
+        height: 44,
+        child: Center(
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(color: const Color(0xFF333333)),
+            ),
+            child: SizedBox(
+              width: 40,
+              height: 40,
+              child: Icon(icon, size: 20, color: NoorColors.silver),
+            ),
+          ),
         ),
       ),
     ),
@@ -300,6 +308,7 @@ class _VerseList extends ConsumerStatefulWidget {
 
 class _VerseListState extends ConsumerState<_VerseList> {
   static const _followPause = Duration(seconds: 4);
+  static const _pillClearance = 88.0;
 
   final _scroll = ItemScrollController();
   // A timer rather than timestamps, so fake time drives it in tests.
@@ -331,9 +340,55 @@ class _VerseListState extends ConsumerState<_VerseList> {
     );
   }
 
+  /// Keeps the recited word on screen in long ayahs, unless the user scrolled lately.
+  void _followWord(String? verseKey, int? word) {
+    if (verseKey == null || word == null) return;
+    if (_pauseFollow?.isActive ?? false) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || (_pauseFollow?.isActive ?? false)) return;
+      final target = _findWord(context as Element, Key('word-$verseKey:$word'));
+      final box = target?.renderObject;
+      final list = context.findRenderObject();
+      if (target == null || box is! RenderBox || !box.attached) return;
+      if (list is! RenderBox || !list.attached) return;
+      final top = box.localToGlobal(Offset.zero).dy;
+      final listTop = list.localToGlobal(Offset.zero).dy;
+      // The bottom margin keeps the word clear of the floating pill bar.
+      if (top >= listTop && top + box.size.height <= listTop + list.size.height - _pillClearance) {
+        return;
+      }
+      Scrollable.ensureVisible(
+        target,
+        alignment: 0.2,
+        duration: const Duration(milliseconds: 300),
+        curve: Curves.easeInOut,
+      );
+    });
+  }
+
+  Element? _findWord(Element root, Key key) {
+    Element? found;
+    void visit(Element e) {
+      if (found != null) return;
+      if (e.widget.key == key) {
+        found = e;
+        return;
+      }
+      e.visitChildren(visit);
+    }
+
+    root.visitChildren(visit);
+    return found;
+  }
+
   @override
   Widget build(BuildContext context) {
-    ref.listen(audioControllerProvider.select((s) => s.currentVerseKey), (_, key) => _follow(key));
+    ref
+      ..listen(audioControllerProvider.select((s) => s.currentVerseKey), (_, key) => _follow(key))
+      ..listen(
+        audioControllerProvider.select((s) => (s.currentVerseKey, s.currentWord)),
+        (_, w) => _followWord(w.$1, w.$2),
+      );
     final chapter = ref.watch(chapterProvider(widget.chapterId)).value;
     return AsyncView<List<Verse>>(
       value: ref.watch(chapterVersesProvider(widget.chapterId)),
