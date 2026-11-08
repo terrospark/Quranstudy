@@ -7,8 +7,7 @@ import 'package:jariya/core/jariya/palettes.dart';
 import 'package:jariya/core/noor/time_of_day.dart';
 
 double _lum(Color c) {
-  double ch(double v) =>
-      v <= 0.03928 ? v / 12.92 : math.pow((v + 0.055) / 1.055, 2.4).toDouble();
+  double ch(double v) => v <= 0.03928 ? v / 12.92 : math.pow((v + 0.055) / 1.055, 2.4).toDouble();
   return 0.2126 * ch(c.r) + 0.7152 * ch(c.g) + 0.0722 * ch(c.b);
 }
 
@@ -51,10 +50,7 @@ void main() {
 
   test('spot values', () {
     expect(jariyaPalette(JariyaFamily.noor, Brightness.dark).bg, const Color(0xFF0A0C10));
-    expect(
-      jariyaPalette(JariyaFamily.nightGold, Brightness.light).accent,
-      const Color(0xFF845A0A),
-    );
+    expect(jariyaPalette(JariyaFamily.nightGold, Brightness.light).accent, const Color(0xFF845A0A));
     expect(
       jariyaPalette(JariyaFamily.noor, Brightness.light).skyTints[DayBand.maghrib],
       const Color(0xFFF6DCC4),

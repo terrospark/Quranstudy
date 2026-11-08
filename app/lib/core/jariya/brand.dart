@@ -128,6 +128,8 @@ class JeemIntro extends StatefulWidget {
 
 class _JeemIntroState extends State<JeemIntro> with SingleTickerProviderStateMixin {
   static const _draw = 900;
+  static const _fillStart = 600;
+  static const _fillLength = 300;
   static const _pulse = 300;
   static const _fade = 250;
   static const int _total = _draw + _pulse + _fade;
@@ -183,7 +185,7 @@ class _JeemIntroState extends State<JeemIntro> with SingleTickerProviderStateMix
                     painter: _IntroPainter(
                       color: t.ink,
                       draw: Curves.easeInOut.transform((ms / _draw).clamp(0.0, 1.0)),
-                      fill: ((ms - 600) / 300).clamp(0.0, 1.0),
+                      fill: ((ms - _fillStart) / _fillLength).clamp(0.0, 1.0),
                       pulse: ((ms - _draw) / _pulse).clamp(0.0, 1.0),
                       opacity: 1 - ((ms - _draw - _pulse) / _fade).clamp(0.0, 1.0),
                     ),

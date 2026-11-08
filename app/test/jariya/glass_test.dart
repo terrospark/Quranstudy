@@ -14,9 +14,8 @@ import 'package:jariya/core/retry.dart';
 import '../helpers/test_app.dart';
 
 Future<List<Override>> _overrides({bool effects = true, bool reduceGlass = false}) async =>
-    (await testOverrides(
-      prefs: {'noor.effects': effects, 'jariya.reduceGlass': reduceGlass},
-    )).cast<Override>();
+    (await testOverrides(prefs: {'noor.effects': effects, 'jariya.reduceGlass': reduceGlass}))
+        .cast<Override>();
 
 Future<void> _pumpSurface(
   WidgetTester tester, {
@@ -34,9 +33,8 @@ Future<void> _pumpSurface(
       child: MaterialApp(
         theme: buildJariyaTheme(t),
         builder: (context, child) => MediaQuery(
-          data: MediaQuery.of(
-            context,
-          ).copyWith(highContrast: highContrast, disableAnimations: disableAnimations),
+          data: MediaQuery.of(context)
+              .copyWith(highContrast: highContrast, disableAnimations: disableAnimations),
           child: child!,
         ),
         home: Scaffold(
@@ -58,9 +56,10 @@ BoxDecoration _decoration(WidgetTester tester) {
   final boxes = tester.widgetList<DecoratedBox>(
     find.descendant(of: find.byType(GlassSurface), matching: find.byType(DecoratedBox)),
   );
-  return boxes.map((b) => b.decoration).whereType<BoxDecoration>().firstWhere(
-    (d) => d.border != null,
-  );
+  return boxes
+      .map((b) => b.decoration)
+      .whereType<BoxDecoration>()
+      .firstWhere((d) => d.border != null);
 }
 
 Future<void> _loadFont(String family, List<String> files) async {
@@ -234,7 +233,10 @@ void main() {
                           height: 100,
                           child: GlassSurface(
                             padding: const EdgeInsets.all(16),
-                            child: Text('Glass card', style: TextStyle(color: t.ink, fontFamily: 'Inter')),
+                            child: Text(
+                              'Glass card',
+                              style: TextStyle(color: t.ink, fontFamily: 'Inter'),
+                            ),
                           ),
                         ),
                       ),
