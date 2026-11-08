@@ -1,7 +1,96 @@
+import { useCallback, useMemo, useRef, useState } from 'react';
+import { PanResponder, Pressable, StyleSheet, Text, View, type ScrollViewInstance } from 'react-native';
+import { JuzList } from '../../src/features/reader/JuzList';
+import { SurahList } from '../../src/features/reader/SurahList';
+import { haptics } from '../../src/haptics';
+import { useJariya } from '../../src/theme/theme';
+import { Glass } from '../../src/ui/Glass';
 import { LargeTitle } from '../../src/ui/LargeTitle';
 import { ProfileButton } from '../../src/ui/ProfileButton';
 
-// Placeholder until the real screen lands.
-export default function Read() {
-  return <LargeTitle title="Read" right={<ProfileButton />} bottomInset={110} />;
+type Tab = 'surah' | 'juz';
+const TABS: readonly { value: Tab; label: string }[] = [
+  { value: 'surah', label: 'Surah' },
+  { value: 'juz', label: 'Juz' },
+];
+const SWIPE_PX = 50;
+
+function Switcher({ value, onChange }: { value: Tab; onChange: (t: Tab) => void }) {
+  const j = useJariya();
+  return (
+    <Glass strength="bar" radius={22} style={styles.switch}>
+      <View accessibilityRole="tablist" style={styles.switchRow}>
+        {TABS.map((t) => {
+          const selected = t.value === value;
+          return (
+            <Pressable
+              key={t.value}
+              accessibilityRole="tab"
+              accessibilityState={{ selected }}
+              onPress={() => onChange(t.value)}
+              style={[styles.segment, selected && { backgroundColor: j.buttonFill }]}
+            >
+              <Text maxFontSizeMultiplier={1.3} style={[styles.segmentText, { color: selected ? j.buttonInk : j.ink }]}>
+                {t.label}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
+    </Glass>
+  );
 }
+
+export default function Read() {
+  const [tab, setTab] = useState<Tab>('surah');
+  const current = useRef<Tab>('surah');
+  const scrollRef = useRef<ScrollViewInstance>(null);
+  const y = useRef(0);
+  // Each list keeps its own scroll offset.
+  const offsets = useRef<Record<Tab, number>>({ surah: 0, juz: 0 });
+
+  const show = useCallback((next: Tab) => {
+    if (next === current.current) return;
+    void haptics.select();
+    offsets.current[current.current] = y.current;
+    current.current = next;
+    setTab(next);
+    requestAnimationFrame(() => scrollRef.current?.scrollTo({ y: offsets.current[next], animated: false }));
+  }, []);
+
+  const swipe = useMemo(
+    () =>
+      // The handlers only run on touch, never during render.
+      // eslint-disable-next-line react-hooks/refs
+      PanResponder.create({
+        onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dx) > 24 && Math.abs(g.dx) > 2 * Math.abs(g.dy),
+        onPanResponderRelease: (_, g) => {
+          if (g.dx <= -SWIPE_PX) show('juz');
+          else if (g.dx >= SWIPE_PX) show('surah');
+        },
+      }),
+    [show],
+  );
+
+  return (
+    <LargeTitle
+      title="Read the Quran"
+      right={<ProfileButton />}
+      bottomInset={110}
+      scrollRef={scrollRef}
+      onScroll={(v) => {
+        y.current = v;
+      }}
+      pinned={<Switcher value={tab} onChange={show} />}
+    >
+      <View {...swipe.panHandlers}>{tab === 'surah' ? <SurahList /> : <JuzList />}</View>
+    </LargeTitle>
+  );
+}
+
+const styles = StyleSheet.create({
+  switch: { padding: 3 },
+  switchRow: { flexDirection: 'row', gap: 3 },
+  segment: { flex: 1, minHeight: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
+  segmentText: { fontFamily: 'Inter-SemiBold', fontSize: 14 },
+});

@@ -1,0 +1,117 @@
+import { fireEvent, screen } from '@testing-library/react-native';
+import { renderRouter } from 'expo-router/testing-library';
+import { api } from '../../src/api/client';
+import type { AudioEngine } from '../../src/audio/engine';
+import { setEngine } from '../../src/audio/player';
+import RootLayout from '../../app/_layout';
+import Reader from '../../app/reader/[chapter]';
+import AyahRoute from '../../app/reader/ayah';
+import ReaderSettingsRoute from '../../app/reader/settings';
+import WordRoute from '../../app/reader/word';
+import { useReaderPosition } from '../../src/state/readerPosition';
+import { waitFor } from '../../src/test-utils/waitFor';
+
+jest.mock('expo-font', () => ({
+  ...jest.requireActual('expo-font'),
+  useFonts: () => [true, null],
+}));
+jest.mock('@react-native-async-storage/async-storage', () =>
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
+);
+jest.mock('../../src/api/supabase', () => ({
+  supabase: {
+    auth: {
+      getSession: jest.fn(async () => ({ data: { session: { access_token: 't' } } })),
+      onAuthStateChange: jest.fn(() => ({ data: { subscription: { unsubscribe: jest.fn() } } })),
+    },
+  },
+}));
+jest.mock('../../src/api/client', () => {
+  class ApiError extends Error {}
+  return { api: jest.fn(), ApiError };
+});
+
+const word = (key: string, position: number, text: string, gloss: string) => ({
+  position,
+  char_type_name: 'word',
+  text_uthmani: text,
+  translation: { text: gloss },
+  transliteration: { text: `tr-${gloss}` },
+  audio_url: `https://audio/${key}:${position}.mp3`,
+  location: `${key}:${position}`,
+});
+
+const responses: Record<string, unknown> = {
+  '/v1/content/chapters': {
+    chapters: [{ id: 2, name_simple: 'Al-Baqarah', name_arabic: 'البقرة', translated_name: { name: 'The Cow' }, verses_count: 286, bismillah_pre: true }],
+  },
+  '/v1/content/chapters/2/verses': {
+    verses: [1, 2].map((n) => ({
+      verse_key: `2:${n}`,
+      verse_number: n,
+      words: [word(`2:${n}`, 1, n === 1 ? 'الٓمٓ' : 'ذَٰلِكَ', n === 1 ? 'Alif Laam Meem' : 'That')],
+      translations: [{ resource_id: 20, text: `Ayah ${n} meaning` }],
+    })),
+    pagination: { current_page: 1, next_page: null },
+  },
+  '/v1/me': { learners: [] },
+};
+
+async function until<T>(get: () => T): Promise<T> {
+  let out!: T;
+  await waitFor(() => {
+    out = get();
+  });
+  return out;
+}
+
+const routes = {
+  _layout: RootLayout,
+  'reader/[chapter]': Reader,
+  'reader/word': WordRoute,
+  'reader/ayah': AyahRoute,
+  'reader/settings': ReaderSettingsRoute,
+};
+
+const fakeEngine = (): AudioEngine => ({
+  load: jest.fn(async () => undefined),
+  play: jest.fn(),
+  pause: jest.fn(),
+  seekTo: jest.fn(async () => undefined),
+  onStatus: () => () => undefined,
+  release: jest.fn(),
+});
+const wordEngine = fakeEngine();
+
+beforeEach(() => {
+  setEngine(fakeEngine(), wordEngine);
+  useReaderPosition.setState({ lastReaderPath: null });
+  (api as jest.Mock).mockImplementation(async (path: string) => {
+    const hit = Object.keys(responses).find((p) => path.split('?')[0] === p);
+    return hit ? responses[hit] : {};
+  });
+});
+
+it('opens a surah with its basmala heading and remembers it', async () => {
+  await renderRouter(routes, { initialUrl: '/reader/2' });
+  expect(await until(() => screen.getByText('البقرة'))).toBeTruthy();
+  expect(await until(() => screen.getByText('Alif Laam Meem'))).toBeTruthy();
+  expect(screen.getByText('بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ')).toBeTruthy();
+  expect(useReaderPosition.getState().lastReaderPath).toBe('/reader/2');
+});
+
+it('opens the word sheet route with the word from the cached verses', async () => {
+  await renderRouter(routes, { initialUrl: '/reader/2' });
+  await fireEvent.press(await until(() => screen.getByText('ذَٰلِكَ')));
+  expect(await until(() => screen.getByText('tr-That'))).toBeTruthy();
+  expect(wordEngine.load).toHaveBeenCalledWith('https://audio/2:2:1.mp3');
+  expect(screen.getByText('Word 1 · Ayah 2:2')).toBeTruthy();
+});
+
+it('opens the ayah actions route from the ring', async () => {
+  await renderRouter(routes, { initialUrl: '/reader/2' });
+  await fireEvent.press(await until(() => screen.getByRole('button', { name: 'Ayah 1, actions' })));
+  expect(await until(() => screen.getByText('Ayah 2:1'))).toBeTruthy();
+  expect(screen.getByText('Play from here')).toBeTruthy();
+});

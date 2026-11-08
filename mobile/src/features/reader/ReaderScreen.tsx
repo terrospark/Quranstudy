@@ -1,0 +1,198 @@
+import { router } from 'expo-router';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
+import { FlatList, Pressable, StyleSheet, Text, View, type ListRenderItem } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useActiveLearnerId, useChapters, useVerses, useWird } from '../../api/queries';
+import type { Verse } from '../../api/types';
+import { useReaderPosition } from '../../state/readerPosition';
+import { HIGHLIGHT_MS } from '../../theme/motion';
+import { useJariya } from '../../theme/theme';
+import { useA11y } from '../../ui/a11y';
+import { ErrorCard } from '../../ui/ErrorCard';
+import { Glass } from '../../ui/Glass';
+import { ShimmerList } from '../../ui/Shimmer';
+import { Icon } from './icons';
+import { PillBar } from './PillBar';
+import { useReaderSettings } from './readerSettings';
+import { useAutoScroll } from './useAutoScroll';
+import { VerseTile, type WirdMark } from './VerseTile';
+
+/** Shown above surahs whose first ayah is not the basmala itself (not part of the ayah text). */
+const BISMILLAH = 'بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ';
+const HEADER_HEIGHT = 44;
+const PILL_CLEARANCE = 120;
+
+interface Props {
+  chapter: number;
+  /** Ayah number to open at (from a juz row or a bookmark). */
+  initialVerse?: number;
+}
+
+function close() {
+  if (router.canGoBack()) router.back();
+  else router.replace('/read');
+}
+
+export function ReaderScreen({ chapter, initialVerse }: Props) {
+  const j = useJariya();
+  const insets = useSafeAreaInsets();
+  const { reduceMotion } = useA11y();
+  const fontScale = useReaderSettings((s) => s.fontScale);
+  const showTranslation = useReaderSettings((s) => s.showTranslation);
+  const translationId = useReaderSettings((s) => s.translationId);
+
+  const { data: chapters } = useChapters();
+  const meta = chapters?.find((c) => c.id === chapter);
+  const verses = useVerses(chapter, translationId);
+  const learnerId = useActiveLearnerId();
+  const portion = useWird(learnerId).data?.portion ?? null;
+
+  useEffect(() => {
+    useReaderPosition.getState().set(`/reader/${chapter}`);
+  }, [chapter]);
+
+  const keys = useMemo(() => verses.data?.map((v) => v.verseKey), [verses.data]);
+  const list = useRef<FlatList<Verse>>(null);
+  const { onScrollBeginDrag, onScrollToIndexFailed } = useAutoScroll(list, chapter, keys);
+
+  // Open at the requested ayah once the verses are in.
+  const opened = useRef(false);
+  useEffect(() => {
+    if (opened.current || !initialVerse || !verses.data) return;
+    const index = verses.data.findIndex((v) => v.verseNumber === initialVerse);
+    if (index <= 0) return;
+    opened.current = true;
+    const id = setTimeout(() => list.current?.scrollToIndex({ index, viewPosition: 0, animated: false }), 0);
+    return () => clearTimeout(id);
+  }, [initialVerse, verses.data]);
+
+  const firstVisible = useRef<number | null>(null);
+  const onViewableItemsChanged = useCallback(({ viewableItems }: { viewableItems: { item: Verse }[] }) => {
+    firstVisible.current = viewableItems[0]?.item.verseNumber ?? null;
+  }, []);
+  const visibleVerse = useCallback(() => firstVisible.current, []);
+
+  const inChapter = (portion?.keys ?? []).filter((k) => k.startsWith(`${chapter}:`));
+  const wirdMark = useCallback(
+    (key: string): WirdMark =>
+      !portion?.keys.includes(key) ? 'none' : portion.done.includes(key) ? 'done' : 'todo',
+    [portion],
+  );
+
+  const fadeMs = reduceMotion ? 0 : HIGHLIGHT_MS;
+  const renderItem = useCallback<ListRenderItem<Verse>>(
+    ({ item }) => (
+      <VerseTile
+        verse={item}
+        fontScale={fontScale}
+        showTranslation={showTranslation}
+        wird={wirdMark(item.verseKey)}
+        fadeMs={fadeMs}
+      />
+    ),
+    [fontScale, showTranslation, wirdMark, fadeMs],
+  );
+
+  const top = insets.top + HEADER_HEIGHT + 8;
+  let body;
+  if (verses.error) {
+    body = (
+      <View style={{ paddingTop: top }}>
+        <ErrorCard error={verses.error} onRetry={() => void verses.refetch()} />
+      </View>
+    );
+  } else if (verses.isLoading || !verses.data) {
+    body = (
+      <View style={[styles.loading, { paddingTop: top }]}>
+        <ShimmerList rows={6} rowHeight={120} gap={16} />
+      </View>
+    );
+  } else {
+    body = (
+      <FlatList
+        ref={list}
+        data={verses.data}
+        extraData={renderItem}
+        keyExtractor={(v) => v.verseKey}
+        renderItem={renderItem}
+        onScrollBeginDrag={onScrollBeginDrag}
+        onScrollToIndexFailed={onScrollToIndexFailed}
+        onViewableItemsChanged={onViewableItemsChanged}
+        contentContainerStyle={{ paddingTop: top, paddingBottom: insets.bottom + PILL_CLEARANCE }}
+        ListHeaderComponent={
+          meta?.bismillahPre ? (
+            <Text style={[styles.bismillah, { color: j.ink, fontSize: 27 * fontScale, lineHeight: 27 * fontScale * 2.1 }]}>
+              {BISMILLAH}
+            </Text>
+          ) : undefined
+        }
+      />
+    );
+  }
+
+  return (
+    <View style={[styles.root, { backgroundColor: j.bg }]}>
+      {body}
+      <Glass strength="bar" radius={0} style={[styles.header, { paddingTop: insets.top, height: insets.top + HEADER_HEIGHT }]}>
+        <View style={styles.side}>
+          {inChapter.length > 0 && portion && (
+            <View
+              accessible
+              accessibilityLabel={`Today’s portion: ${portion.done.length} of ${portion.total} ayahs`}
+              style={[styles.chip, { borderColor: j.outline }]}
+            >
+              <Text maxFontSizeMultiplier={1.3} style={[styles.chipText, { color: j.ink }]}>
+                {`${portion.done.length}/${portion.total}`}
+              </Text>
+            </View>
+          )}
+        </View>
+        <Text
+          accessibilityRole="header"
+          accessibilityLabel={meta?.nameSimple ?? `Surah ${chapter}`}
+          maxFontSizeMultiplier={1.3}
+          numberOfLines={1}
+          style={[styles.title, { color: j.ink }]}
+        >
+          {meta?.nameArabic ?? ''}
+        </Text>
+        <View style={[styles.side, styles.sideEnd]}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Settings" onPress={() => router.push('/reader/settings')} style={styles.headerButton}>
+            <Icon name="settings" color={j.soft} size={20} />
+          </Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={close} style={styles.headerButton}>
+            <Icon name="close" color={j.soft} size={20} />
+          </Pressable>
+        </View>
+      </Glass>
+      <View pointerEvents="box-none" style={[styles.pill, { bottom: insets.bottom + 16 }]}>
+        <PillBar chapter={chapter} visibleVerse={visibleVerse} />
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: { flex: 1 },
+  loading: { paddingHorizontal: 20 },
+  header: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 8,
+    borderTopWidth: 0,
+    borderLeftWidth: 0,
+    borderRightWidth: 0,
+  },
+  side: { flex: 1, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 4 },
+  sideEnd: { justifyContent: 'flex-end' },
+  title: { flex: 2, textAlign: 'center', fontFamily: 'NotoKufiArabic-SemiBold', fontSize: 18, writingDirection: 'rtl' },
+  chip: { borderWidth: 1, borderRadius: 14, paddingHorizontal: 10, minHeight: 28, justifyContent: 'center' },
+  chipText: { fontFamily: 'Inter-SemiBold', fontSize: 13 },
+  headerButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  bismillah: { fontFamily: 'AmiriQuran', textAlign: 'center', writingDirection: 'rtl', paddingVertical: 16 },
+  pill: { position: 'absolute', left: 0, right: 0, height: 64 },
+});

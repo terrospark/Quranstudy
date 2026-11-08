@@ -1,0 +1,57 @@
+import { router } from 'expo-router';
+import { Pressable, ScrollView, Text } from 'react-native';
+import { useActiveLearnerId, useMarkDone, useRecitation, useWird } from '../../api/queries';
+import { usePlayer } from '../../audio/player';
+import { haptics } from '../../haptics';
+import { useJariya } from '../../theme/theme';
+import { Icon, type IconName } from './icons';
+import { useReaderSettings } from './readerSettings';
+import { sheet } from './sheetStyles';
+import { chapterOf } from './useVerse';
+
+/** What can be done with one ayah: play from it, and mark it done in today's portion. */
+export function AyahActions({ verseKey }: { verseKey: string }) {
+  const j = useJariya();
+  const chapter = chapterOf(verseKey);
+  const reciterId = useReaderSettings((s) => s.reciterId);
+  const { data: ayahs } = useRecitation(reciterId, chapter);
+  const learnerId = useActiveLearnerId();
+  const portion = useWird(learnerId).data?.portion;
+  const markDone = useMarkDone(learnerId);
+  const canMark = !!portion?.keys.includes(verseKey) && !portion.done.includes(verseKey);
+
+  const playFromHere = () => {
+    if (!ayahs) return;
+    router.back();
+    void usePlayer.getState().playChapter(chapter, ayahs, verseKey);
+  };
+  const mark = () => {
+    markDone.mutate(verseKey);
+    void haptics.tick();
+    router.back();
+  };
+
+  return (
+    <ScrollView contentContainerStyle={sheet.body}>
+      <Text accessibilityRole="header" style={[sheet.heading, { color: j.ink }]}>{`Ayah ${verseKey}`}</Text>
+      <Item icon="play" label="Play from here" disabled={!ayahs} onPress={playFromHere} />
+      {canMark && <Item icon="check" label="Mark done" onPress={mark} />}
+    </ScrollView>
+  );
+}
+
+function Item({ icon, label, onPress, disabled = false }: { icon: IconName; label: string; onPress: () => void; disabled?: boolean }) {
+  const j = useJariya();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ disabled }}
+      disabled={disabled}
+      onPress={onPress}
+      style={[sheet.row, { opacity: disabled ? 0.5 : 1 }]}
+    >
+      <Icon name={icon} color={j.soft} />
+      <Text style={[sheet.rowText, { color: j.ink }]}>{label}</Text>
+    </Pressable>
+  );
+}

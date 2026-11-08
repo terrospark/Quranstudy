@@ -1,0 +1,86 @@
+import { router } from 'expo-router';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { useShallow } from 'zustand/react/shallow';
+import { useRecitation } from '../../api/queries';
+import { usePlayer } from '../../audio/player';
+import { haptics } from '../../haptics';
+import { useReaderPosition } from '../../state/readerPosition';
+import { useJariya } from '../../theme/theme';
+import { Glass } from '../../ui/Glass';
+import { Icon, type IconName } from './icons';
+import { useReaderSettings } from './readerSettings';
+
+interface Props {
+  chapter: number;
+  /** The ayah number to bookmark when nothing of this chapter is playing (first on screen). */
+  visibleVerse: () => number | null;
+}
+
+/** The reader's floating glass pill: layout, play/pause, bookmark and settings. */
+export function PillBar({ chapter, visibleVerse }: Props) {
+  const j = useJariya();
+  const reciterId = useReaderSettings((s) => s.reciterId);
+  const showTranslation = useReaderSettings((s) => s.showTranslation);
+  const setShowTranslation = useReaderSettings((s) => s.setShowTranslation);
+  const { data: ayahs } = useRecitation(reciterId, chapter);
+  const { mine, playing, loading } = usePlayer(
+    useShallow((s) => {
+      const here = s.chapter === chapter && s.verseKey !== null;
+      return { mine: here, playing: here && s.playing, loading: here && s.loading };
+    }),
+  );
+
+  const play = () => {
+    const player = usePlayer.getState();
+    if (mine) player.toggle();
+    else if (ayahs) void player.playChapter(chapter, ayahs);
+  };
+
+  const bookmark = () => {
+    const { chapter: playingChapter, verseKey } = usePlayer.getState();
+    const playingVerse = playingChapter === chapter && verseKey ? Number(verseKey.split(':')[1]) : null;
+    const verse = playingVerse ?? visibleVerse();
+    useReaderPosition.getState().set(`/reader/${chapter}${verse ? `?verse=${verse}` : ''}`);
+    void haptics.tick();
+  };
+
+  return (
+    <View pointerEvents="box-none" style={styles.anchor}>
+      <Glass strength="bar" radius={30} style={styles.pill}>
+        <Item
+          icon="layout"
+          label={showTranslation ? 'Hide translation' : 'Show translation'}
+          color={j.soft}
+          onPress={() => setShowTranslation(!showTranslation)}
+        />
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={loading ? 'Loading' : playing ? 'Pause' : 'Play'}
+          accessibilityState={{ disabled: !mine && !ayahs }}
+          disabled={!mine && !ayahs}
+          onPress={play}
+          style={[styles.play, { backgroundColor: j.buttonFill, opacity: !mine && !ayahs ? 0.5 : 1 }]}
+        >
+          <Icon name={playing ? 'pause' : 'play'} color={j.buttonInk} />
+        </Pressable>
+        <Item icon="bookmark" label="Bookmark" color={j.soft} onPress={bookmark} />
+        <Item icon="settings" label="Reader settings" color={j.soft} onPress={() => router.push('/reader/settings')} />
+      </Glass>
+    </View>
+  );
+}
+
+function Item({ icon, label, color, onPress }: { icon: IconName; label: string; color: string; onPress: () => void }) {
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={styles.item}>
+      <Icon name={icon} color={color} />
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  anchor: { alignItems: 'center' },
+  pill: { flexDirection: 'row', alignItems: 'center', gap: 6, padding: 6 },
+  item: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
+  play: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center' },
+});

@@ -38,3 +38,9 @@ export function contrast(a: string, b: string): number {
   const lb = luminance(fb);
   return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
 }
+
+/** `color` (#RRGGBB) at the given opacity, as rgba(). */
+export function withAlpha(color: string, alpha: number): string {
+  const { r, g, b } = parse(color);
+  return `rgba(${r},${g},${b},${alpha})`;
+}

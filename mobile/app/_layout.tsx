@@ -30,6 +30,12 @@ function useAppStateFocus() {
   }, []);
 }
 
+const sheet = {
+  presentation: 'formSheet' as const,
+  sheetAllowedDetents: [0.5, 1],
+  sheetGrabberVisible: true,
+};
+
 function Gate() {
   const j = useJariya();
   const { session, loading } = useSession();
@@ -45,7 +51,12 @@ function Gate() {
           animation: 'default',
           contentStyle: { backgroundColor: j.bg },
         }}
-      />
+      >
+        <Stack.Screen name="reader/[chapter]" />
+        <Stack.Screen name="reader/word" options={sheet} />
+        <Stack.Screen name="reader/ayah" options={sheet} />
+        <Stack.Screen name="reader/settings" options={sheet} />
+      </Stack>
       {!session && !onSignIn && <Redirect href="/sign-in" />}
       {session && onSignIn && <Redirect href="/today" />}
     </View>

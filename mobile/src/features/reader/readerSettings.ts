@@ -1,0 +1,44 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { create } from 'zustand';
+import { createJSONStorage, persist } from 'zustand/middleware';
+
+export const FONT_SCALE_MIN = 0.85;
+export const FONT_SCALE_MAX = 1.6;
+export const FONT_SCALE_STEP = 0.1;
+
+interface ReaderSettings {
+  fontScale: number;
+  showTranslation: boolean;
+  reciterId: number;
+  translationId: number;
+  setFontScale: (scale: number) => void;
+  setShowTranslation: (show: boolean) => void;
+  setReciter: (id: number) => void;
+}
+
+const clampScale = (s: number) =>
+  Math.round(Math.min(FONT_SCALE_MAX, Math.max(FONT_SCALE_MIN, s)) * 100) / 100;
+
+export const useReaderSettings = create<ReaderSettings>()(
+  persist(
+    (set) => ({
+      fontScale: 1,
+      showTranslation: true,
+      reciterId: 7,
+      translationId: 20,
+      setFontScale: (scale) => set({ fontScale: clampScale(scale) }),
+      setShowTranslation: (showTranslation) => set({ showTranslation }),
+      setReciter: (reciterId) => set({ reciterId }),
+    }),
+    {
+      name: 'jariya.reader',
+      storage: createJSONStorage(() => AsyncStorage),
+      partialize: ({ fontScale, showTranslation, reciterId, translationId }) => ({
+        fontScale,
+        showTranslation,
+        reciterId,
+        translationId,
+      }),
+    },
+  ),
+);

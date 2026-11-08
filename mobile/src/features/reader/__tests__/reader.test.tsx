@@ -1,0 +1,337 @@
+import { Profiler, type ReactElement } from 'react';
+import { StyleSheet } from 'react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { router } from 'expo-router';
+import {
+  useActiveLearnerId,
+  useChapters,
+  useMarkDone,
+  useRecitation,
+  useReciters,
+  useVerses,
+  useWird,
+} from '../../../api/queries';
+import type { AyahAudio, Chapter, Verse, Word, WirdState } from '../../../api/types';
+import { usePlayer } from '../../../audio/player';
+import { haptics } from '../../../haptics';
+import { useReaderPosition } from '../../../state/readerPosition';
+import { palette } from '../../../theme/palettes';
+import { useThemeSettings } from '../../../theme/settings';
+import { AyahActions } from '../AyahActions';
+import { verseHighlight } from '../highlight';
+import { ReaderScreen } from '../ReaderScreen';
+import { ReaderSettingsSheet } from '../ReaderSettingsSheet';
+import { useReaderSettings } from '../readerSettings';
+import { VerseTile } from '../VerseTile';
+import { WordSheet } from '../WordSheet';
+
+jest.mock('expo-router', () => ({
+  router: { push: jest.fn(), back: jest.fn(), replace: jest.fn(), canGoBack: jest.fn(() => false) },
+}));
+jest.mock('../../../haptics', () => ({
+  haptics: { select: jest.fn(), tick: jest.fn(), warn: jest.fn() },
+}));
+jest.mock('../../../api/queries', () => ({
+  useActiveLearnerId: jest.fn(),
+  useChapters: jest.fn(),
+  useMarkDone: jest.fn(),
+  useRecitation: jest.fn(),
+  useReciters: jest.fn(),
+  useVerses: jest.fn(),
+  useWird: jest.fn(),
+}));
+jest.mock('../../../ui/a11y', () => ({
+  useA11y: () => ({ reduceMotion: false, reduceTransparency: false }),
+  useGlassOn: () => true,
+  useIsActive: () => true,
+}));
+jest.mock('@react-native-async-storage/async-storage', () =>
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
+);
+
+const t = palette('noor', false);
+const hl = verseHighlight(t);
+
+const word = (key: string, position: number, text: string, gloss: string, charType = 'word'): Word => ({
+  position,
+  charType,
+  textUthmani: text,
+  translation: { text: gloss, languageName: 'english' },
+  transliteration: { text: `tr-${gloss}`, languageName: 'english' },
+  audioUrl: charType === 'word' ? `https://audio/${key}:${position}.mp3` : null,
+  pageNumber: 1,
+  lineNumber: 1,
+  location: `${key}:${position}`,
+});
+
+const verse = (n: number, words: [string, string][]): Verse => {
+  const key = `1:${n}`;
+  return {
+    id: n,
+    verseKey: key,
+    verseNumber: n,
+    textUthmani: words.map((w) => w[0]).join(' '),
+    pageNumber: 1,
+    juzNumber: 1,
+    words: [
+      ...words.map(([a, g], i) => word(key, i + 1, a, g)),
+      word(key, words.length + 1, String(n), '', 'end'),
+    ],
+    translations: [{ resourceId: 20, text: `Translation ${n}<sup foot_note=1>1</sup>`, resourceName: 'Sahih' }],
+  };
+};
+
+const verses = [
+  verse(1, [['بِسْمِ', 'In (the) name'], ['ٱللَّهِ', '(of) Allah']]),
+  verse(2, [['ٱلْحَمْدُ', 'All praises'], ['لِلَّهِ', '(be) to Allah']]),
+  verse(3, [['ٱلرَّحْمَـٰنِ', 'The Most Gracious']]),
+];
+
+const fatihah: Chapter = {
+  id: 1,
+  nameSimple: 'Al-Fatihah',
+  nameArabic: 'الفاتحة',
+  translatedName: 'The Opener',
+  versesCount: 7,
+  revelationPlace: 'makkah',
+  firstPage: 1,
+  bismillahPre: false,
+};
+
+const wird = (done: string[] = []): WirdState => ({
+  settings: { unit: 'ayahs', amount: 3, reminderTime: null, timezone: 'UTC' },
+  today: { date: '2026-11-08', amountDone: done.length, completed: false },
+  streak: { current: 1, longest: 1, graceAvailable: false, graceUsedOn: null },
+  portion: { from: '1:1', to: '1:3', keys: ['1:1', '1:2', '1:3'], total: 3, done, remaining: 3 - done.length },
+  portionError: null,
+});
+
+const recitation: AyahAudio[] = verses.map((v) => ({ verseKey: v.verseKey, url: `https://r/${v.verseKey}`, segments: [] }));
+
+const markDone = jest.fn();
+const actions = {
+  playWord: jest.fn(async () => undefined),
+  playChapter: jest.fn(async () => undefined),
+  toggle: jest.fn(),
+  stop: jest.fn(),
+};
+
+const frame = { x: 0, y: 0, width: 390, height: 844 };
+const insets = { top: 0, bottom: 0, left: 0, right: 0 };
+const wrap = (el: ReactElement) => <SafeAreaProvider initialMetrics={{ frame, insets }}>{el}</SafeAreaProvider>;
+
+const bg = (testID: string) => StyleSheet.flatten(screen.getByTestId(testID).props.style).backgroundColor;
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  useThemeSettings.setState({ family: 'noor', appearance: 'light', reduceGlass: false });
+  useReaderSettings.setState({ fontScale: 1, showTranslation: true, reciterId: 7, translationId: 20 });
+  useReaderPosition.setState({ lastReaderPath: null });
+  usePlayer.setState({ chapter: null, verseKey: null, word: null, playing: false, loading: false, ...actions });
+  (useActiveLearnerId as jest.Mock).mockReturnValue('l1');
+  (useChapters as jest.Mock).mockReturnValue({ data: [fatihah], isLoading: false, error: null, refetch: jest.fn() });
+  (useVerses as jest.Mock).mockReturnValue({ data: verses, isLoading: false, error: null, refetch: jest.fn() });
+  (useWird as jest.Mock).mockReturnValue({ data: wird(['1:1']) });
+  (useMarkDone as jest.Mock).mockReturnValue({ mutate: markDone });
+  (useRecitation as jest.Mock).mockReturnValue({ data: recitation });
+  (useReciters as jest.Mock).mockReturnValue({
+    data: [
+      { id: 7, name: 'Mishari Rashid al-`Afasy', style: null },
+      { id: 2, name: 'AbdulBaset AbdulSamad', style: 'Murattal' },
+    ],
+    isLoading: false,
+    error: null,
+    refetch: jest.fn(),
+  });
+});
+
+describe('follow-along highlight', () => {
+  it('highlights the current word in accent and bands the current ayah', async () => {
+    usePlayer.setState({ chapter: 1, verseKey: '1:1', word: 2, playing: true });
+    await render(wrap(<ReaderScreen chapter={1} />));
+    expect(bg('word-1:1:2')).toBe(hl.word);
+    expect(bg('word-1:1:1')).toBe('transparent');
+    expect(bg('band-1:1')).toBe(hl.band);
+    expect(bg('band-1:2')).toBe('transparent');
+  });
+
+  it('still bands the ayah when word timings are missing', async () => {
+    usePlayer.setState({ chapter: 1, verseKey: '1:1', word: null, playing: true });
+    await render(wrap(<ReaderScreen chapter={1} />));
+    expect(bg('band-1:1')).toBe(hl.band);
+    for (const id of ['word-1:1:1', 'word-1:1:2', 'word-1:2:1', 'word-1:2:2']) {
+      expect(bg(id)).toBe('transparent');
+    }
+  });
+
+  it('fades only the background views, never the Quran text', async () => {
+    usePlayer.setState({ chapter: 1, verseKey: '1:1', word: 2, playing: true });
+    await render(wrap(<ReaderScreen chapter={1} />));
+    expect(bg('word-1:1:2')).toBe(hl.word);
+    for (const text of ['ٱللَّهِ', 'بِسْمِ', 'ٱلْحَمْدُ']) {
+      const style = StyleSheet.flatten(screen.getByText(text).props.style);
+      expect(style.color).toBe(t.ink);
+      expect(style.backgroundColor).toBeUndefined();
+      expect(style.transitionProperty).toBeUndefined();
+    }
+  });
+
+  it('re-renders only the playing tile when the word changes', async () => {
+    usePlayer.setState({ chapter: 1, verseKey: '1:2', word: 1, playing: true });
+    const renders: Record<string, number> = {};
+    const count = (id: string) => {
+      renders[id] = (renders[id] ?? 0) + 1;
+    };
+    await render(
+      wrap(
+        <>
+          {verses.map((v) => (
+            <Profiler key={v.verseKey} id={v.verseKey} onRender={count}>
+              <VerseTile verse={v} fontScale={1} showTranslation wird="none" fadeMs={600} />
+            </Profiler>
+          ))}
+        </>,
+      ),
+    );
+    const before = { ...renders };
+    await act(async () => usePlayer.setState({ word: 2 }));
+    expect(renders['1:2']).toBe(before['1:2'] + 1);
+    expect(renders['1:1']).toBe(before['1:1']);
+    expect(renders['1:3']).toBe(before['1:3']);
+  });
+});
+
+describe('reader screen', () => {
+  it('shows the surah name, words, glosses and the translation without footnotes', async () => {
+    await render(wrap(<ReaderScreen chapter={1} />));
+    expect(screen.getByText('الفاتحة')).toBeTruthy();
+    expect(screen.getByText('In (the) name')).toBeTruthy();
+    expect(screen.getByText('Translation 1')).toBeTruthy();
+  });
+
+  it('remembers the reader as the last position on open', async () => {
+    await render(wrap(<ReaderScreen chapter={1} />));
+    expect(useReaderPosition.getState().lastReaderPath).toBe('/reader/1');
+  });
+
+  it('plays the word and opens the word sheet when a word is pressed', async () => {
+    await render(wrap(<ReaderScreen chapter={1} />));
+    await fireEvent.press(screen.getByText('ٱللَّهِ'));
+    expect(actions.playWord).toHaveBeenCalledWith('https://audio/1:1:2.mp3');
+    expect(router.push).toHaveBeenCalledWith('/reader/word?loc=1:1:2');
+  });
+
+  it('opens ayah actions from the ring, where Mark done marks that ayah', async () => {
+    await render(wrap(<ReaderScreen chapter={1} />));
+    await fireEvent.press(screen.getByTestId('ring-1:2'));
+    expect(router.push).toHaveBeenCalledWith('/reader/ayah?key=1:2');
+
+    await render(wrap(<AyahActions verseKey="1:2" />));
+    await fireEvent.press(screen.getByText('Mark done'));
+    expect(useMarkDone).toHaveBeenCalledWith('l1');
+    expect(markDone).toHaveBeenCalledWith('1:2');
+    expect(haptics.tick).toHaveBeenCalled();
+  });
+
+  it('hides Mark done for done ayahs and ayahs outside the portion', async () => {
+    await render(wrap(<AyahActions verseKey="1:1" />));
+    expect(screen.queryByText('Mark done')).toBeNull();
+    (useWird as jest.Mock).mockReturnValue({ data: { ...wird(), portion: null } });
+    await render(wrap(<AyahActions verseKey="1:2" />));
+    expect(screen.queryByText('Mark done')).toBeNull();
+  });
+
+  it('plays from the chosen ayah', async () => {
+    await render(wrap(<AyahActions verseKey="1:2" />));
+    await fireEvent.press(screen.getByText('Play from here'));
+    expect(actions.playChapter).toHaveBeenCalledWith(1, recitation, '1:2');
+    expect(router.back).toHaveBeenCalled();
+  });
+
+  it('shows the wird chip when this surah is in today’s portion', async () => {
+    await render(wrap(<ReaderScreen chapter={1} />));
+    expect(screen.getByText('1/3')).toBeTruthy();
+  });
+
+  it('marks portion ayahs, accent once done', async () => {
+    await render(wrap(<ReaderScreen chapter={1} />));
+    expect(screen.getByLabelText('Ayah 1 of today’s portion, done')).toBeTruthy();
+    expect(screen.getByLabelText('Ayah 2 of today’s portion')).toBeTruthy();
+  });
+
+  it('closes to the Read tab when there is no history', async () => {
+    await render(wrap(<ReaderScreen chapter={1} />));
+    await fireEvent.press(screen.getByRole('button', { name: 'Close' }));
+    expect(router.replace).toHaveBeenCalledWith('/read');
+    (router.canGoBack as jest.Mock).mockReturnValueOnce(true);
+    await fireEvent.press(screen.getByRole('button', { name: 'Close' }));
+    expect(router.back).toHaveBeenCalled();
+  });
+
+  it('starts the chapter on the first play, then toggles', async () => {
+    await render(wrap(<ReaderScreen chapter={1} />));
+    await fireEvent.press(screen.getByRole('button', { name: 'Play' }));
+    expect(actions.playChapter).toHaveBeenCalledWith(1, recitation);
+    await act(async () => usePlayer.setState({ chapter: 1, verseKey: '1:1', playing: true }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Pause' }));
+    expect(actions.toggle).toHaveBeenCalled();
+  });
+
+  it('bookmarks the playing ayah', async () => {
+    usePlayer.setState({ chapter: 1, verseKey: '1:2', playing: true });
+    await render(wrap(<ReaderScreen chapter={1} />));
+    await fireEvent.press(screen.getByRole('button', { name: 'Bookmark' }));
+    expect(useReaderPosition.getState().lastReaderPath).toBe('/reader/1?verse=2');
+  });
+
+  it('shows the retry card when the verses fail to load', async () => {
+    const refetch = jest.fn();
+    (useVerses as jest.Mock).mockReturnValue({ data: undefined, isLoading: false, error: new Error('Offline'), refetch });
+    await render(wrap(<ReaderScreen chapter={1} />));
+    await fireEvent.press(screen.getByText('Try again'));
+    expect(refetch).toHaveBeenCalled();
+  });
+
+  it('reads the verses with the chosen translation', async () => {
+    useReaderSettings.setState({ translationId: 85 });
+    await render(wrap(<ReaderScreen chapter={1} />));
+    expect(useVerses).toHaveBeenCalledWith(1, 85);
+  });
+});
+
+describe('word sheet', () => {
+  it('shows the word with its transliteration and meaning, and plays it', async () => {
+    await render(wrap(<WordSheet loc="1:1:2" />));
+    expect(screen.getByText('ٱللَّهِ')).toBeTruthy();
+    expect(screen.getByText('tr-(of) Allah')).toBeTruthy();
+    expect(screen.getByText('(of) Allah')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Play' }));
+    expect(actions.playWord).toHaveBeenCalledWith('https://audio/1:1:2.mp3');
+  });
+});
+
+describe('reader settings sheet', () => {
+  it('steps the text size within 0.85–1.6 and toggles the translation', async () => {
+    await render(wrap(<ReaderSettingsSheet />));
+    await fireEvent.press(screen.getByRole('button', { name: 'Larger text' }));
+    expect(useReaderSettings.getState().fontScale).toBeCloseTo(1.1);
+    await act(async () => useReaderSettings.setState({ fontScale: 1.6 }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Larger text' }));
+    expect(useReaderSettings.getState().fontScale).toBeCloseTo(1.6);
+    await act(async () => useReaderSettings.setState({ fontScale: 0.9 }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Smaller text' }));
+    expect(useReaderSettings.getState().fontScale).toBeCloseTo(0.85);
+    await fireEvent(screen.getByRole('switch', { name: 'Show translation' }), 'valueChange', false);
+    expect(useReaderSettings.getState().showTranslation).toBe(false);
+  });
+
+  it('switches reciter and stops playback of the old one', async () => {
+    usePlayer.setState({ chapter: 1, verseKey: '1:1', playing: true });
+    await render(wrap(<ReaderSettingsSheet />));
+    await fireEvent.press(screen.getByText('AbdulBaset AbdulSamad'));
+    expect(useReaderSettings.getState().reciterId).toBe(2);
+    expect(actions.stop).toHaveBeenCalled();
+  });
+});

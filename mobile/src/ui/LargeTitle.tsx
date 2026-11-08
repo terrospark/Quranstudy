@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactElement, type ReactNode } from 'react';
+import { useRef, useState, type ReactElement, type ReactNode, type RefObject } from 'react';
 import {
   Pressable,
   ScrollView,
@@ -30,13 +30,29 @@ interface Props {
   bottomInset?: number;
   /** Feed scroll position to the shared tab bar tuck state. Default true. */
   tabBarScroll?: boolean;
+  /** Shown under the title; stays pinned under the collapsed bar once the title scrolls away. */
+  pinned?: ReactNode;
+  /** Gives the caller the scroll view, e.g. to restore an offset. */
+  scrollRef?: RefObject<ScrollViewInstance | null>;
   children?: ReactNode;
 }
 
-export function LargeTitle({ title, right, onScroll, refreshControl, refreshing = false, bottomInset = 0, tabBarScroll = true, children }: Props) {
+export function LargeTitle({
+  title,
+  right,
+  onScroll,
+  refreshControl,
+  refreshing = false,
+  bottomInset = 0,
+  tabBarScroll = true,
+  pinned,
+  scrollRef,
+  children,
+}: Props) {
   const j = useJariya();
   const insets = useSafeAreaInsets();
-  const ref = useRef<ScrollViewInstance>(null);
+  const ownRef = useRef<ScrollViewInstance>(null);
+  const ref = scrollRef ?? ownRef;
   const [collapsed, setCollapsed] = useState(false);
   const feedTabBar = useTabBar((s) => s.onScroll);
 
@@ -76,6 +92,12 @@ export function LargeTitle({ title, right, onScroll, refreshControl, refreshing 
           </Pressable>
           {right}
         </View>
+        {pinned !== undefined && (
+          // Hidden once collapsed: the copy under the bar takes over.
+          <View style={[styles.pinned, { opacity: collapsed ? 0 : 1 }]} importantForAccessibility={collapsed ? 'no-hide-descendants' : 'auto'} accessibilityElementsHidden={collapsed}>
+            {pinned}
+          </View>
+        )}
         {children}
       </ScrollView>
       {refreshing && (
@@ -97,6 +119,11 @@ export function LargeTitle({ title, right, onScroll, refreshControl, refreshing 
           </Pressable>
         </Glass>
       )}
+      {collapsed && pinned !== undefined && (
+        <View testID="pinned-collapsed" style={[styles.pinned, styles.pinnedCollapsed, { top: insets.top + BAR_HEIGHT }]}>
+          {pinned}
+        </View>
+      )}
     </View>
   );
 }
@@ -117,4 +144,6 @@ const styles = StyleSheet.create({
   bar: { position: 'absolute', top: 0, left: 0, right: 0 },
   barPress: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   small: { fontFamily: 'Sora-SemiBold', fontSize: 17 },
+  pinned: { paddingHorizontal: 20, paddingVertical: 8 },
+  pinnedCollapsed: { position: 'absolute', left: 0, right: 0 },
 });

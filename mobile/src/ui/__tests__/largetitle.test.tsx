@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { Text } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useTabBar } from '../../state/tabBar';
 import { LargeTitle } from '../LargeTitle';
@@ -47,4 +48,12 @@ it('shows the ripple loader only while refreshing', async () => {
   await screen.unmount();
   await render(wrap(<LargeTitle title="Today" refreshing />));
   expect(screen.getByTestId('refresh-loader')).toBeTruthy();
+});
+
+it('keeps the pinned content under the collapsed bar', async () => {
+  await render(wrap(<LargeTitle title="Read" pinned={<Text>Switch</Text>} />));
+  expect(screen.getAllByText('Switch')).toHaveLength(1);
+  expect(screen.queryByTestId('pinned-collapsed')).toBeNull();
+  await act(async () => scroll(100));
+  expect(screen.getByTestId('pinned-collapsed')).toBeTruthy();
 });
