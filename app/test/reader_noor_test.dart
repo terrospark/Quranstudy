@@ -82,6 +82,16 @@ void main() {
     expect(find.byTooltip('Repeat this ayah'), findsNothing);
   });
 
+  testWidgets('wird check meets the 44 px touch target', (tester) async {
+    phone(tester);
+    final (o, _) = await setup();
+    await tester.pumpWidget(wrap(const ReaderScreen(chapterId: 1), o));
+    await tester.pumpAndSettle();
+    final size = tester.getSize(find.byTooltip('Mark ayah done').first);
+    expect(size.width, greaterThanOrEqualTo(44));
+    expect(size.height, greaterThanOrEqualTo(44));
+  });
+
   testWidgets('ayah number opens the actions sheet', (tester) async {
     phone(tester);
     final engine = FakeAudioEngine();

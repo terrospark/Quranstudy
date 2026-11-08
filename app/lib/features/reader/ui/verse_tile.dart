@@ -165,7 +165,7 @@ class _AyahMarker extends ConsumerWidget {
         if (done != null)
           IconButton(
             tooltip: done ? 'Done' : 'Mark ayah done',
-            visualDensity: VisualDensity.compact,
+            constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
             iconSize: 20,
             color: done ? NoorColors.sky : NoorColors.grey,
             disabledColor: NoorColors.sky,
