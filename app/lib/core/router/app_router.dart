@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:jariya/core/jariya/brand.dart';
 import 'package:jariya/core/jariya/shimmer.dart';
 import 'package:jariya/features/account/domain/account_state.dart';
 import 'package:jariya/features/account/ui/consent_panel.dart';
@@ -32,6 +33,9 @@ final appRouterProvider = Provider<GoRouter>((ref) {
   // Full-screen routes (reader, reviews) open on this navigator so they cover the shell.
   final rootKey = GlobalKey<NavigatorState>(debugLabel: 'root');
 
+  // The drawn-in ج opening plays once per app launch, not on every visit to `/`.
+  var introDone = false;
+
   return GoRouter(
     navigatorKey: rootKey,
     initialLocation: '/',
@@ -51,7 +55,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       if (childRedirect != null) return childRedirect;
       if (location == '/') {
         // Wait for the account to load, then pick the landing tab.
-        if (ref.read(meProvider).isLoading) return null;
+        if (!introDone || ref.read(meProvider).isLoading) return null;
         return ref.read(activeLearnerProvider) != null ? '/today' : '/read';
       }
       return null;
@@ -59,8 +63,16 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     routes: [
       GoRoute(
         path: '/',
-        builder: (_, _) =>
-            const Scaffold(body: Center(child: ShimmerPlaceholder(width: 160, height: 24))),
+        builder: (_, _) => introDone
+            ? const Scaffold(body: Center(child: ShimmerPlaceholder(width: 160, height: 24)))
+            : Scaffold(
+                body: JeemIntro(
+                  onDone: () {
+                    introDone = true;
+                    refresh.value++;
+                  },
+                ),
+              ),
       ),
       GoRoute(path: '/wird', builder: (_, _) => const WirdScreen()),
       GoRoute(

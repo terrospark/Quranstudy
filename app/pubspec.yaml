@@ -35,6 +35,7 @@ flutter:
   uses-material-design: true
   assets:
     - assets/legal/
+    - assets/brand/
     - assets/fonts/AmiriQuran-OFL.txt
     - assets/fonts/OFL-Sora.txt
     - assets/fonts/OFL-Inter.txt
