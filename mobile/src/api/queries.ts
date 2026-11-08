@@ -57,6 +57,8 @@ export const useVerses = (chapter: number, translationId = 20) =>
   useQuery<Verse[]>({
     queryKey: ['verses', chapter, translationId],
     staleTime: Infinity,
+    // A malformed key gives chapter 0; never ask the API for it.
+    enabled: chapter > 0,
     queryFn: async ({ signal }) => {
       const verses: Verse[] = [];
       let page: number | null = 1;

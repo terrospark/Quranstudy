@@ -4,6 +4,7 @@ import { useActiveLearnerId, useMarkDone, useRecitation, useWird } from '../../a
 import { usePlayer } from '../../audio/player';
 import { haptics } from '../../haptics';
 import { useJariya } from '../../theme/theme';
+import { ErrorCard } from '../../ui/ErrorCard';
 import { Icon, type IconName } from './icons';
 import { useReaderSettings } from './readerSettings';
 import { sheet } from './sheetStyles';
@@ -14,7 +15,7 @@ export function AyahActions({ verseKey }: { verseKey: string }) {
   const j = useJariya();
   const chapter = chapterOf(verseKey);
   const reciterId = useReaderSettings((s) => s.reciterId);
-  const { data: ayahs } = useRecitation(reciterId, chapter);
+  const { data: ayahs, error, refetch } = useRecitation(reciterId, chapter);
   const learnerId = useActiveLearnerId();
   const portion = useWird(learnerId).data?.portion;
   const markDone = useMarkDone(learnerId);
@@ -35,6 +36,7 @@ export function AyahActions({ verseKey }: { verseKey: string }) {
     <ScrollView contentContainerStyle={sheet.body}>
       <Text accessibilityRole="header" style={[sheet.heading, { color: j.ink }]}>{`Ayah ${verseKey}`}</Text>
       <Item icon="play" label="Play from here" disabled={!ayahs} onPress={playFromHere} />
+      {error && !ayahs && <ErrorCard error={error} onRetry={() => void refetch()} />}
       {canMark && <Item icon="check" label="Mark done" onPress={mark} />}
     </ScrollView>
   );

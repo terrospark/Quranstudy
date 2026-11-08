@@ -6,6 +6,7 @@ import { usePlayer } from '../../audio/player';
 import { haptics } from '../../haptics';
 import { useReaderPosition } from '../../state/readerPosition';
 import { useJariya } from '../../theme/theme';
+import { ErrorCard } from '../../ui/ErrorCard';
 import { Glass } from '../../ui/Glass';
 import { Icon, type IconName } from './icons';
 import { useReaderSettings } from './readerSettings';
@@ -22,7 +23,7 @@ export function PillBar({ chapter, visibleVerse }: Props) {
   const reciterId = useReaderSettings((s) => s.reciterId);
   const showTranslation = useReaderSettings((s) => s.showTranslation);
   const setShowTranslation = useReaderSettings((s) => s.setShowTranslation);
-  const { data: ayahs } = useRecitation(reciterId, chapter);
+  const { data: ayahs, error, refetch } = useRecitation(reciterId, chapter);
   const { mine, playing, loading } = usePlayer(
     useShallow((s) => {
       const here = s.chapter === chapter && s.verseKey !== null;
@@ -46,6 +47,12 @@ export function PillBar({ chapter, visibleVerse }: Props) {
 
   return (
     <View pointerEvents="box-none" style={styles.anchor}>
+      {/* Play stays disabled without audio; a failed fetch says why and offers a retry. */}
+      {error && !mine && (
+        <View style={styles.error}>
+          <ErrorCard error={error} onRetry={() => void refetch()} />
+        </View>
+      )}
       <Glass strength="bar" radius={30} style={styles.pill}>
         <Item
           icon="layout"
@@ -79,7 +86,8 @@ function Item({ icon, label, color, onPress }: { icon: IconName; label: string; 
 }
 
 const styles = StyleSheet.create({
-  anchor: { alignItems: 'center' },
+  anchor: { alignItems: 'center', gap: 10 },
+  error: { alignSelf: 'stretch' },
   pill: { flexDirection: 'row', alignItems: 'center', gap: 6, padding: 6 },
   item: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
   play: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center' },

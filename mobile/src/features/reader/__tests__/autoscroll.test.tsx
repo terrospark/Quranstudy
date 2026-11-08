@@ -7,10 +7,14 @@ jest.mock('../../../ui/a11y', () => ({ useA11y: () => ({ reduceMotion: false, re
 
 const keys = ['1:1', '1:2', '1:3'];
 
+const scrollToIndex = jest.fn();
+const scrollToOffset = jest.fn();
+const fakeList = { scrollToIndex, scrollToOffset } as unknown as FlatList<unknown>;
+
 async function setup() {
-  const scrollToIndex = jest.fn();
-  const ref = { current: { scrollToIndex } as unknown as FlatList<unknown> };
-  const hook = await renderHook(() => useAutoScroll(ref, 1, keys));
+  scrollToIndex.mockClear();
+  const hook = await renderHook(() => useAutoScroll<unknown>(1, keys, 52));
+  hook.result.current.list.current = fakeList;
   return { scrollToIndex, hook };
 }
 
@@ -23,7 +27,7 @@ afterEach(() => jest.useRealTimers());
 it('scrolls the playing ayah to 30% of the list', async () => {
   const { scrollToIndex } = await setup();
   await act(async () => usePlayer.setState({ verseKey: '1:3', playing: true }));
-  expect(scrollToIndex).toHaveBeenCalledWith({ index: 2, viewPosition: 0.3, animated: true });
+  expect(scrollToIndex).toHaveBeenCalledWith({ index: 2, viewPosition: 0.3, viewOffset: 52, animated: true });
 });
 
 it('does not follow for 4 s after the user drags', async () => {
@@ -34,7 +38,15 @@ it('does not follow for 4 s after the user drags', async () => {
   expect(scrollToIndex).not.toHaveBeenCalled();
   jest.setSystemTime(1_000_000 + 4001);
   await act(async () => usePlayer.setState({ verseKey: '1:3' }));
-  expect(scrollToIndex).toHaveBeenCalledWith({ index: 2, viewPosition: 0.3, animated: true });
+  expect(scrollToIndex).toHaveBeenCalledWith({ index: 2, viewPosition: 0.3, viewOffset: 52, animated: true });
+});
+
+it('retries a failed scroll with the same placement', async () => {
+  const { scrollToIndex, hook } = await setup();
+  await act(async () => hook.result.current.onScrollToIndexFailed({ index: 2, averageItemLength: 100 }));
+  expect(scrollToOffset).toHaveBeenCalledWith({ offset: 200, animated: false });
+  await act(async () => jest.advanceTimersByTime(60));
+  expect(scrollToIndex).toHaveBeenCalledWith({ index: 2, viewPosition: 0.3, viewOffset: 52, animated: false });
 });
 
 it('ignores another chapter playing', async () => {

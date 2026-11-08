@@ -2,12 +2,29 @@ import { useVerses } from '../../api/queries';
 import type { Verse } from '../../api/types';
 import { useReaderSettings } from './readerSettings';
 
-/** Chapter of a verse key ("2:255") or word location ("2:255:3"). */
-export const chapterOf = (key: string) => Number(key.split(':')[0]) || 0;
+/** Chapter of a verse key ("2:255") or word location ("2:255:3"); 0 when malformed. */
+export const chapterOf = (key: string) => {
+  const n = Number(key.split(':')[0]);
+  return Number.isInteger(n) && n > 0 ? n : 0;
+};
+
+export interface VerseLookup {
+  verse: Verse | undefined;
+  /** The chapter's verses are in (or the key is malformed): a missing verse is really missing. */
+  settled: boolean;
+  error: Error | null;
+  refetch: () => void;
+}
 
 /** The verse from the reader's (already cached) verses query for its chapter. */
-export function useVerse(verseKey: string): Verse | undefined {
+export function useVerse(verseKey: string): VerseLookup {
   const translationId = useReaderSettings((s) => s.translationId);
-  const { data } = useVerses(chapterOf(verseKey), translationId);
-  return data?.find((v) => v.verseKey === verseKey);
+  const chapter = chapterOf(verseKey);
+  const { data, error, refetch } = useVerses(chapter, translationId);
+  return {
+    verse: data?.find((v) => v.verseKey === verseKey),
+    settled: chapter === 0 || data !== undefined,
+    error: error ?? null,
+    refetch: () => void refetch(),
+  };
 }

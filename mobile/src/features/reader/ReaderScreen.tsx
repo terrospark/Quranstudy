@@ -2,8 +2,9 @@ import { router } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, View, type ListRenderItem } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useActiveLearnerId, useChapters, useVerses, useWird } from '../../api/queries';
+import { useActiveLearnerId, useChapters, useMarkDone, useVerses, useWird } from '../../api/queries';
 import type { Verse } from '../../api/types';
+import { haptics } from '../../haptics';
 import { useReaderPosition } from '../../state/readerPosition';
 import { HIGHLIGHT_MS } from '../../theme/motion';
 import { useJariya } from '../../theme/theme';
@@ -28,6 +29,8 @@ interface Props {
   initialVerse?: number;
 }
 
+const keyOf = (v: Verse) => v.verseKey;
+
 function close() {
   if (router.canGoBack()) router.back();
   else router.replace('/read');
@@ -46,14 +49,23 @@ export function ReaderScreen({ chapter, initialVerse }: Props) {
   const verses = useVerses(chapter, translationId);
   const learnerId = useActiveLearnerId();
   const portion = useWird(learnerId).data?.portion ?? null;
+  const { mutate: markDone } = useMarkDone(learnerId);
+  const onMarkDone = useCallback(
+    (key: string) => {
+      markDone(key);
+      void haptics.tick();
+    },
+    [markDone],
+  );
 
+  // Keep a bookmarked ayah (`?verse=`) in the stored path rather than overwrite it.
   useEffect(() => {
-    useReaderPosition.getState().set(`/reader/${chapter}`);
-  }, [chapter]);
+    useReaderPosition.getState().set(`/reader/${chapter}${initialVerse ? `?verse=${initialVerse}` : ''}`);
+  }, [chapter, initialVerse]);
 
+  const headerBottom = insets.top + HEADER_HEIGHT;
   const keys = useMemo(() => verses.data?.map((v) => v.verseKey), [verses.data]);
-  const list = useRef<FlatList<Verse>>(null);
-  const { onScrollBeginDrag, onScrollToIndexFailed } = useAutoScroll(list, chapter, keys);
+  const { list, onScrollBeginDrag, onScrollToIndexFailed, scrollTo } = useAutoScroll<Verse>(chapter, keys, headerBottom);
 
   // Open at the requested ayah once the verses are in.
   const opened = useRef(false);
@@ -62,9 +74,9 @@ export function ReaderScreen({ chapter, initialVerse }: Props) {
     const index = verses.data.findIndex((v) => v.verseNumber === initialVerse);
     if (index <= 0) return;
     opened.current = true;
-    const id = setTimeout(() => list.current?.scrollToIndex({ index, viewPosition: 0, animated: false }), 0);
+    const id = setTimeout(() => scrollTo(index, false), 0);
     return () => clearTimeout(id);
-  }, [initialVerse, verses.data]);
+  }, [initialVerse, verses.data, scrollTo]);
 
   const firstVisible = useRef<number | null>(null);
   const onViewableItemsChanged = useCallback(({ viewableItems }: { viewableItems: { item: Verse }[] }) => {
@@ -88,12 +100,23 @@ export function ReaderScreen({ chapter, initialVerse }: Props) {
         showTranslation={showTranslation}
         wird={wirdMark(item.verseKey)}
         fadeMs={fadeMs}
+        onMarkDone={onMarkDone}
       />
     ),
-    [fontScale, showTranslation, wirdMark, fadeMs],
+    [fontScale, showTranslation, wirdMark, fadeMs, onMarkDone],
   );
 
-  const top = insets.top + HEADER_HEIGHT + 8;
+  const bismillah = useMemo(
+    () =>
+      meta?.bismillahPre ? (
+        <Text style={[styles.bismillah, { color: j.ink, fontSize: 27 * fontScale, lineHeight: 27 * fontScale * 2.1 }]}>
+          {BISMILLAH}
+        </Text>
+      ) : undefined,
+    [meta?.bismillahPre, j.ink, fontScale],
+  );
+
+  const top = headerBottom + 8;
   let body;
   if (verses.error) {
     body = (
@@ -113,19 +136,13 @@ export function ReaderScreen({ chapter, initialVerse }: Props) {
         ref={list}
         data={verses.data}
         extraData={renderItem}
-        keyExtractor={(v) => v.verseKey}
+        keyExtractor={keyOf}
         renderItem={renderItem}
         onScrollBeginDrag={onScrollBeginDrag}
         onScrollToIndexFailed={onScrollToIndexFailed}
         onViewableItemsChanged={onViewableItemsChanged}
         contentContainerStyle={{ paddingTop: top, paddingBottom: insets.bottom + PILL_CLEARANCE }}
-        ListHeaderComponent={
-          meta?.bismillahPre ? (
-            <Text style={[styles.bismillah, { color: j.ink, fontSize: 27 * fontScale, lineHeight: 27 * fontScale * 2.1 }]}>
-              {BISMILLAH}
-            </Text>
-          ) : undefined
-        }
+        ListHeaderComponent={bismillah}
       />
     );
   }

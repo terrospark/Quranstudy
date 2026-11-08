@@ -115,3 +115,16 @@ it('opens the ayah actions route from the ring', async () => {
   expect(await until(() => screen.getByText('Ayah 2:1'))).toBeTruthy();
   expect(screen.getByText('Play from here')).toBeTruthy();
 });
+
+it('keeps a bookmarked ayah when the reader opens at it', async () => {
+  await renderRouter(routes, { initialUrl: '/reader/2?verse=2' });
+  expect(await until(() => screen.getByText('Alif Laam Meem'))).toBeTruthy();
+  expect(useReaderPosition.getState().lastReaderPath).toBe('/reader/2?verse=2');
+});
+
+it('never fetches chapter 0 for an empty word location', async () => {
+  await renderRouter(routes, { initialUrl: '/reader/word?loc=' });
+  expect(await until(() => screen.getByText('This word couldn’t be found'))).toBeTruthy();
+  const paths = (api as jest.Mock).mock.calls.map((c) => String(c[0]));
+  expect(paths.some((p) => p.includes('/chapters/0/'))).toBe(false);
+});

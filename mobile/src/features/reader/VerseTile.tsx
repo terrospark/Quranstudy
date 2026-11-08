@@ -28,16 +28,18 @@ const fadeStyle = (backgroundColor: string, fadeMs: number) => ({
   transitionDuration: fadeMs,
 });
 
+type Highlight = ReturnType<typeof verseHighlight>;
+
 interface WordCellProps {
   word: Word;
   active: boolean;
   fontScale: number;
   fadeMs: number;
+  hl: Highlight;
 }
 
-function WordCell({ word, active, fontScale, fadeMs }: WordCellProps) {
+function WordCell({ word, active, fontScale, fadeMs, hl }: WordCellProps) {
   const j = useJariya();
-  const hl = verseHighlight(j);
   const onPress = () => {
     if (word.audioUrl) void usePlayer.getState().playWord(word.audioUrl);
     router.push(`/reader/word?loc=${word.location}`);
@@ -51,10 +53,7 @@ function WordCell({ word, active, fontScale, fadeMs }: WordCellProps) {
       {/* Only this background fades; the Quran text inside never animates. */}
       <Animated.View
         testID={`word-${word.location}`}
-        style={[
-          styles.word,
-          fadeStyle(active ? hl.word : 'transparent', fadeMs),
-        ]}
+        style={[styles.word, fadeStyle(active ? hl.word : hl.clear, fadeMs)]}
       >
         <Text style={[styles.arabic, { fontSize: 27 * fontScale, lineHeight: 27 * fontScale * 2.1, color: j.ink }]}>
           {word.textUthmani}
@@ -72,10 +71,12 @@ interface VerseTileProps {
   wird: WirdMark;
   /** HIGHLIGHT_MS, or 0 under Reduce Motion. */
   fadeMs: number;
+  /** Marks a portion ayah done (the check beside the ring). Keep it stable for memo. */
+  onMarkDone: (verseKey: string) => void;
 }
 
 /** One ayah: a right-to-left wrap of word cells, the ayah ring and the translation. */
-export const VerseTile = memo(function VerseTile({ verse, fontScale, showTranslation, wird, fadeMs }: VerseTileProps) {
+export const VerseTile = memo(function VerseTile({ verse, fontScale, showTranslation, wird, fadeMs, onMarkDone }: VerseTileProps) {
   const j = useJariya();
   const hl = verseHighlight(j);
   // Only this ayah's slice of the player, so a word change re-renders the playing tile alone.
@@ -89,12 +90,12 @@ export const VerseTile = memo(function VerseTile({ verse, fontScale, showTransla
 
   return (
     <View style={styles.tile}>
-      <Animated.View testID={`band-${verse.verseKey}`} style={[styles.band, fadeStyle(active ? hl.band : 'transparent', fadeMs)]}>
+      <Animated.View testID={`band-${verse.verseKey}`} style={[styles.band, fadeStyle(active ? hl.band : hl.clear, fadeMs)]}>
         <View style={styles.wrap}>
           {verse.words
             .filter((w) => w.charType === 'word')
             .map((w) => (
-              <WordCell key={w.location} word={w} active={w.position === word} fontScale={fontScale} fadeMs={fadeMs} />
+              <WordCell key={w.location} word={w} active={w.position === word} fontScale={fontScale} fadeMs={fadeMs} hl={hl} />
             ))}
           <View style={styles.marker}>
             <Pressable
@@ -110,13 +111,20 @@ export const VerseTile = memo(function VerseTile({ verse, fontScale, showTransla
                 </Text>
               </View>
             </Pressable>
-            {wird !== 'none' && (
-              <View
-                accessible
-                accessibilityLabel={`Ayah ${verse.verseNumber} of today’s portion${wird === 'done' ? ', done' : ''}`}
-              >
-                <Icon name="check" size={20} color={wird === 'done' ? j.accent : j.muted} />
+            {wird === 'done' && (
+              <View accessible accessibilityLabel={`Ayah ${verse.verseNumber} done`} style={styles.checkHit}>
+                <Icon name="check" size={20} color={j.accent} />
               </View>
+            )}
+            {wird === 'todo' && (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`Mark ayah ${verse.verseNumber} done`}
+                onPress={() => onMarkDone(verse.verseKey)}
+                style={styles.checkHit}
+              >
+                <Icon name="check" size={20} color={j.muted} />
+              </Pressable>
             )}
           </View>
         </View>
@@ -142,6 +150,7 @@ const styles = StyleSheet.create({
   marker: { flexDirection: 'row-reverse', alignItems: 'center' },
   ringHit: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   ring: { width: 30, height: 30, borderRadius: 15, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  checkHit: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   ringText: { fontFamily: 'NotoKufiArabic-Regular', fontSize: 12 },
   translation: { fontFamily: 'Inter-Regular', fontSize: 14.5, lineHeight: 22 },
   divider: { height: StyleSheet.hairlineWidth, marginTop: 4 },

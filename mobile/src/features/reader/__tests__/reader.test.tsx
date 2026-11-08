@@ -111,6 +111,7 @@ const wird = (done: string[] = []): WirdState => ({
 const recitation: AyahAudio[] = verses.map((v) => ({ verseKey: v.verseKey, url: `https://r/${v.verseKey}`, segments: [] }));
 
 const markDone = jest.fn();
+const noop = () => undefined;
 const actions = {
   playWord: jest.fn(async () => undefined),
   playChapter: jest.fn(async () => undefined),
@@ -152,9 +153,9 @@ describe('follow-along highlight', () => {
     usePlayer.setState({ chapter: 1, verseKey: '1:1', word: 2, playing: true });
     await render(wrap(<ReaderScreen chapter={1} />));
     expect(bg('word-1:1:2')).toBe(hl.word);
-    expect(bg('word-1:1:1')).toBe('transparent');
+    expect(bg('word-1:1:1')).toBe(hl.clear);
     expect(bg('band-1:1')).toBe(hl.band);
-    expect(bg('band-1:2')).toBe('transparent');
+    expect(bg('band-1:2')).toBe(hl.clear);
   });
 
   it('still bands the ayah when word timings are missing', async () => {
@@ -162,7 +163,7 @@ describe('follow-along highlight', () => {
     await render(wrap(<ReaderScreen chapter={1} />));
     expect(bg('band-1:1')).toBe(hl.band);
     for (const id of ['word-1:1:1', 'word-1:1:2', 'word-1:2:1', 'word-1:2:2']) {
-      expect(bg(id)).toBe('transparent');
+      expect(bg(id)).toBe(hl.clear);
     }
   });
 
@@ -189,7 +190,7 @@ describe('follow-along highlight', () => {
         <>
           {verses.map((v) => (
             <Profiler key={v.verseKey} id={v.verseKey} onRender={count}>
-              <VerseTile verse={v} fontScale={1} showTranslation wird="none" fadeMs={600} />
+              <VerseTile verse={v} fontScale={1} showTranslation wird="none" fadeMs={600} onMarkDone={noop} />
             </Profiler>
           ))}
         </>,
@@ -243,6 +244,15 @@ describe('reader screen', () => {
     expect(screen.queryByText('Mark done')).toBeNull();
   });
 
+  it('shows a failed recitation in the ayah sheet with a retry', async () => {
+    const refetch = jest.fn();
+    (useRecitation as jest.Mock).mockReturnValue({ data: undefined, error: new Error('Audio unavailable'), refetch });
+    await render(wrap(<AyahActions verseKey="1:2" />));
+    expect(screen.getByText('Audio unavailable')).toBeTruthy();
+    await fireEvent.press(screen.getByText('Try again'));
+    expect(refetch).toHaveBeenCalled();
+  });
+
   it('plays from the chosen ayah', async () => {
     await render(wrap(<AyahActions verseKey="1:2" />));
     await fireEvent.press(screen.getByText('Play from here'));
@@ -255,10 +265,35 @@ describe('reader screen', () => {
     expect(screen.getByText('1/3')).toBeTruthy();
   });
 
-  it('marks portion ayahs, accent once done', async () => {
+  it('marks a portion ayah done from its check; a done check is not a button', async () => {
     await render(wrap(<ReaderScreen chapter={1} />));
-    expect(screen.getByLabelText('Ayah 1 of today’s portion, done')).toBeTruthy();
-    expect(screen.getByLabelText('Ayah 2 of today’s portion')).toBeTruthy();
+    expect(screen.getByLabelText('Ayah 1 done')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Mark ayah 1 done' })).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Mark ayah 2 done' }));
+    expect(useMarkDone).toHaveBeenCalledWith('l1');
+    expect(markDone).toHaveBeenCalledWith('1:2');
+    expect(haptics.tick).toHaveBeenCalled();
+  });
+
+  it('keeps a bookmarked ayah in the stored position', async () => {
+    await render(wrap(<ReaderScreen chapter={1} initialVerse={2} />));
+    expect(useReaderPosition.getState().lastReaderPath).toBe('/reader/1?verse=2');
+  });
+
+  it('explains a failed recitation fetch and retries it', async () => {
+    const refetch = jest.fn();
+    (useRecitation as jest.Mock).mockReturnValue({ data: undefined, error: new Error('Audio unavailable'), refetch });
+    await render(wrap(<ReaderScreen chapter={1} />));
+    expect(screen.getByText('Audio unavailable')).toBeTruthy();
+    await fireEvent.press(screen.getByText('Try again'));
+    expect(refetch).toHaveBeenCalled();
+  });
+
+  it('keeps Play disabled with no error while the recitation loads', async () => {
+    (useRecitation as jest.Mock).mockReturnValue({ data: undefined, error: null, refetch: jest.fn() });
+    await render(wrap(<ReaderScreen chapter={1} />));
+    expect(screen.getByRole('button', { name: 'Play' })).toBeDisabled();
+    expect(screen.queryByText('Try again')).toBeNull();
   });
 
   it('closes to the Read tab when there is no history', async () => {
@@ -309,6 +344,29 @@ describe('word sheet', () => {
     expect(screen.getByText('(of) Allah')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Play' }));
     expect(actions.playWord).toHaveBeenCalledWith('https://audio/1:1:2.mp3');
+  });
+});
+
+describe('word sheet states', () => {
+  it('shows the verses error with a retry', async () => {
+    const refetch = jest.fn();
+    (useVerses as jest.Mock).mockReturnValue({ data: undefined, error: new Error('Offline'), refetch });
+    await render(wrap(<WordSheet loc="1:1:2" />));
+    expect(screen.getByText('Offline')).toBeTruthy();
+    await fireEvent.press(screen.getByText('Try again'));
+    expect(refetch).toHaveBeenCalled();
+  });
+
+  it('says so when the word is not in the loaded verses', async () => {
+    await render(wrap(<WordSheet loc="1:1:9" />));
+    expect(screen.getByText('This word couldn’t be found')).toBeTruthy();
+  });
+
+  it('treats an empty location as not found', async () => {
+    (useVerses as jest.Mock).mockReturnValue({ data: undefined, error: null, refetch: jest.fn() });
+    await render(wrap(<WordSheet loc="" />));
+    expect(useVerses).toHaveBeenCalledWith(0, 20);
+    expect(screen.getByText('This word couldn’t be found')).toBeTruthy();
   });
 });
 

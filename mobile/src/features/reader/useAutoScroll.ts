@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, type RefObject } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import type { FlatList } from 'react-native';
 import { usePlayer } from '../../audio/player';
 import { useA11y } from '../../ui/a11y';
@@ -7,24 +7,44 @@ import { useA11y } from '../../ui/a11y';
 export const FOLLOW_PAUSE_MS = 4000;
 const MAX_RETRIES = 3;
 
+/** Where a target ayah lands: 30% down the list, below `viewOffset` (the overlaid header). */
+export const VIEW_POSITION = 0.3;
+
 /**
  * Keeps the playing ayah of `chapter` at 30% from the top of the list, unless the user
- * dragged the list within the last 4 s. Spread the returned handlers onto the FlatList.
+ * dragged the list within the last 4 s. Give the FlatList the returned `list` ref and
+ * handlers; `scrollTo` places any ayah the same way (used for the initial ayah).
  */
-export function useAutoScroll<T>(list: RefObject<FlatList<T> | null>, chapter: number, keys: readonly string[] | undefined) {
+export function useAutoScroll<T>(
+  chapter: number,
+  keys: readonly string[] | undefined,
+  viewOffset = 0,
+) {
+  const list = useRef<FlatList<T>>(null);
   const { reduceMotion } = useA11y();
   const verseKey = usePlayer((s) => (s.chapter === chapter ? s.verseKey : null));
   const lastDrag = useRef(-Infinity);
   const retries = useRef(0);
+  const offset = useRef(viewOffset);
+  useEffect(() => {
+    offset.current = viewOffset;
+  }, [viewOffset]);
+
+  const scrollTo = useCallback(
+    (index: number, animated: boolean) => {
+      retries.current = 0;
+      list.current?.scrollToIndex({ index, viewPosition: VIEW_POSITION, viewOffset: offset.current, animated });
+    },
+    [],
+  );
 
   useEffect(() => {
     if (!verseKey || !keys) return;
     if (Date.now() - lastDrag.current < FOLLOW_PAUSE_MS) return;
     const index = keys.indexOf(verseKey);
     if (index < 0) return;
-    retries.current = 0;
-    list.current?.scrollToIndex({ index, viewPosition: 0.3, animated: !reduceMotion });
-  }, [verseKey, keys, list, reduceMotion]);
+    scrollTo(index, !reduceMotion);
+  }, [verseKey, keys, scrollTo, reduceMotion]);
 
   const onScrollBeginDrag = useCallback(() => {
     lastDrag.current = Date.now();
@@ -37,10 +57,13 @@ export function useAutoScroll<T>(list: RefObject<FlatList<T> | null>, chapter: n
       if (!target || retries.current >= MAX_RETRIES) return;
       retries.current += 1;
       target.scrollToOffset({ offset: info.averageItemLength * info.index, animated: false });
-      setTimeout(() => list.current?.scrollToIndex({ index: info.index, viewPosition: 0.3, animated: false }), 50);
+      setTimeout(
+        () => list.current?.scrollToIndex({ index: info.index, viewPosition: VIEW_POSITION, viewOffset: offset.current, animated: false }),
+        50,
+      );
     },
-    [list],
+    [],
   );
 
-  return { onScrollBeginDrag, onScrollToIndexFailed };
+  return { list, onScrollBeginDrag, onScrollToIndexFailed, scrollTo };
 }
