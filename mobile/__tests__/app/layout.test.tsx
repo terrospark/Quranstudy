@@ -1,7 +1,7 @@
 import { Text } from 'react-native';
 import { renderRouter } from 'expo-router/testing-library';
 
-import RootLayout from '../_layout';
+import RootLayout from '../../app/_layout';
 
 jest.mock('expo-font', () => ({
   ...jest.requireActual('expo-font'),
