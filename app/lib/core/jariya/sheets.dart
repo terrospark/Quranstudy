@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
+import 'package:flutter/semantics.dart';
 import 'package:jariya/core/jariya/glass.dart';
 import 'package:jariya/core/jariya/jariya_theme.dart';
 import 'package:jariya/core/jariya/motion.dart';
@@ -106,6 +107,24 @@ class _PhoneSheetState extends State<_PhoneSheet> {
   late bool _full = widget.startFull;
   double _drag = 0;
 
+  void _toggle() => setState(() => _full = !_full);
+
+  bool _onScroll(ScrollNotification n) {
+    if (n.metrics.axis != Axis.vertical) return false;
+    if (n is ScrollStartNotification) {
+      _drag = 0;
+    } else if (n is OverscrollNotification && n.dragDetails != null) {
+      _drag += n.dragDetails!.delta.dy;
+    } else if (n is ScrollUpdateNotification &&
+        n.dragDetails != null &&
+        n.metrics.pixels < n.metrics.minScrollExtent) {
+      _drag += n.dragDetails!.delta.dy;
+    } else if (n is ScrollEndNotification) {
+      _end();
+    }
+    return false;
+  }
+
   void _end() {
     final d = _drag;
     _drag = 0;
@@ -140,28 +159,51 @@ class _PhoneSheetState extends State<_PhoneSheet> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onVerticalDragUpdate: (d) => _drag += d.delta.dy,
-                  onVerticalDragEnd: (_) => _end(),
-                  onVerticalDragCancel: () => _drag = 0,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 12),
-                    child: Center(
-                      child: Container(
-                        key: const ValueKey('sheet-grabber'),
-                        width: 36,
-                        height: 5,
-                        decoration: BoxDecoration(
-                          color: context.jariya.muted.withValues(alpha: 0.5),
-                          borderRadius: BorderRadius.circular(3),
+                Semantics(
+                  button: true,
+                  label: _full ? 'Collapse sheet' : 'Expand sheet',
+                  onTap: _toggle,
+                  customSemanticsActions: {
+                    const CustomSemanticsAction(label: 'Dismiss sheet'): () =>
+                        Navigator.of(context).maybePop(),
+                  },
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: _toggle,
+                    onVerticalDragUpdate: (d) => _drag += d.delta.dy,
+                    onVerticalDragEnd: (_) => _end(),
+                    onVerticalDragCancel: () => _drag = 0,
+                    child: SizedBox(
+                      height: 44,
+                      child: Center(
+                        child: Container(
+                          key: const ValueKey('sheet-grabber'),
+                          width: 36,
+                          height: 5,
+                          decoration: BoxDecoration(
+                            color: context.jariya.muted.withValues(alpha: 0.5),
+                            borderRadius: BorderRadius.circular(3),
+                          ),
                         ),
                       ),
                     ),
                   ),
                 ),
                 if (widget.title != null) _Title(widget.title!),
-                Flexible(child: widget.child),
+                Flexible(
+                  // Drags on non-scrolling content, or pulls past the top of
+                  // scrolling content, move the sheet like the grabber does.
+                  child: NotificationListener<ScrollNotification>(
+                    onNotification: _onScroll,
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.translucent,
+                      onVerticalDragUpdate: (d) => _drag += d.delta.dy,
+                      onVerticalDragEnd: (_) => _end(),
+                      onVerticalDragCancel: () => _drag = 0,
+                      child: widget.child,
+                    ),
+                  ),
+                ),
               ],
             ),
           ),

@@ -11,6 +11,7 @@ import 'package:jariya/core/jariya/tab_bar.dart';
 import 'package:jariya/core/retry.dart';
 import 'package:jariya/features/account/data/auth_service.dart';
 import 'package:jariya/features/home/home_shell.dart';
+import 'package:jariya/features/wird/ui/wird_screen.dart';
 
 import '../helpers/fakes.dart';
 import '../helpers/test_app.dart';
@@ -90,6 +91,64 @@ void main() {
     await tester.tapAt(const Offset(100, 600));
     await tester.pumpAndSettle();
     expect(find.text('sheet body'), findsNothing);
+  });
+
+  testWidgets('dragging the body down at half height dismisses', (tester) async {
+    await _pumpApp(tester, const Size(390, 844));
+    await _open(tester);
+    await tester.drag(find.text('sheet body'), const Offset(0, 200));
+    await tester.pumpAndSettle();
+    expect(find.text('sheet body'), findsNothing);
+  });
+
+  testWidgets('dragging the body up expands, then down collapses', (tester) async {
+    await _pumpApp(tester, const Size(390, 844));
+    await _open(tester);
+    final sheet = find.byKey(const ValueKey('jariya-sheet'));
+    final half = tester.getSize(sheet).height;
+    await tester.drag(find.text('sheet body'), const Offset(0, -200));
+    await tester.pumpAndSettle();
+    expect(tester.getSize(sheet).height, greaterThan(half));
+    await tester.drag(find.text('sheet body'), const Offset(0, 200));
+    await tester.pumpAndSettle();
+    expect(tester.getSize(sheet).height, half);
+    expect(find.text('sheet body'), findsOneWidget);
+  });
+
+  testWidgets('tapping the grabber toggles height; it has semantics', (tester) async {
+    final handle = tester.ensureSemantics();
+    await _pumpApp(tester, const Size(390, 844));
+    await _open(tester);
+    final sheet = find.byKey(const ValueKey('jariya-sheet'));
+    final grabber = find.byKey(const ValueKey('sheet-grabber'));
+    final half = tester.getSize(sheet).height;
+    expect(find.bySemanticsLabel('Expand sheet'), findsOneWidget);
+    await tester.tap(grabber);
+    await tester.pumpAndSettle();
+    expect(tester.getSize(sheet).height, greaterThan(half));
+    expect(find.bySemanticsLabel('Collapse sheet'), findsOneWidget);
+    await tester.tap(grabber);
+    await tester.pumpAndSettle();
+    expect(tester.getSize(sheet).height, half);
+    handle.dispose();
+  });
+
+  testWidgets('wird setup sheet stays reachable on a small phone at 1.6x text', (tester) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 1.6;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await _pumpApp(tester, const Size(375, 667));
+    final context = tester.element(find.byType(HomeShell));
+    unawaited(showWirdSetup(context, null));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    await tester.scrollUntilVisible(
+      find.text('Save'),
+      100,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tester.tap(find.text('Save'));
+    await tester.pump();
+    expect(tester.takeException(), isNull);
   });
 
   group('LongPressPreview', () {

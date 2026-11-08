@@ -7,7 +7,7 @@ import 'package:jariya/features/reader/data/reader_providers.dart';
 import 'package:jariya/features/reader/domain/reader_settings.dart';
 
 Future<void> showReaderSettings(BuildContext context) =>
-    showJariyaSheet<void>(context, builder: (_) => const ReaderSettingsSheet());
+    showJariyaSheet<void>(context, fullHeight: true, builder: (_) => const ReaderSettingsSheet());
 
 class ReaderSettingsSheet extends ConsumerWidget {
   const ReaderSettingsSheet({super.key});
