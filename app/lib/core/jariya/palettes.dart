@@ -19,11 +19,7 @@ const _lightGlassTop = Color(0xF2FFFFFF); // white 95%
 const _lightGlassBottom = Color(0xA8FFFFFF); // white 66%
 
 List<BoxShadow> _lightShadow(Color ink) => [
-  BoxShadow(
-    color: ink.withValues(alpha: 0.10),
-    blurRadius: 26,
-    offset: const Offset(0, 8),
-  ),
+  BoxShadow(color: ink.withValues(alpha: 0.10), blurRadius: 26, offset: const Offset(0, 8)),
 ];
 
 const _noorDark = JariyaTheme(

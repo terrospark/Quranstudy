@@ -97,14 +97,16 @@ class _WirdToday extends ConsumerWidget {
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
-                    CircularProgressIndicator(
-                      value: portion == null
-                          ? state.progress
-                          : portion.total == 0
-                          ? 0
-                          : portion.done.length / portion.total,
-                      strokeWidth: 10,
-                      backgroundColor: context.jariya.glassEdge,
+                    CustomPaint(
+                      painter: _RingPainter(
+                        value: portion == null
+                            ? state.progress
+                            : portion.total == 0
+                            ? 0
+                            : portion.done.length / portion.total,
+                        track: context.jariya.glassEdge,
+                        color: context.jariya.accent,
+                      ),
                     ),
                     Center(
                       child: completed
@@ -352,4 +354,31 @@ class _WirdSetupSheetState extends ConsumerState<WirdSetupSheet> {
       ),
     );
   }
+}
+
+/// A determinate progress ring (replaces the Material indicator).
+class _RingPainter extends CustomPainter {
+  _RingPainter({required this.value, required this.track, required this.color});
+
+  final double value;
+  final Color track;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const w = 10.0;
+    final rect = Offset.zero & size;
+    final arc = rect.deflate(w / 2);
+    final paint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = w
+      ..strokeCap = StrokeCap.round;
+    canvas
+      ..drawArc(arc, 0, 6.2831853, false, paint..color = track)
+      ..drawArc(arc, -1.5707963, 6.2831853 * value.clamp(0, 1), false, paint..color = color);
+  }
+
+  @override
+  bool shouldRepaint(_RingPainter old) =>
+      old.value != value || old.track != track || old.color != color;
 }

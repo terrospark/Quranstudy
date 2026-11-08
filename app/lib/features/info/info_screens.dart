@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jariya/core/jariya/jariya_theme.dart';
+import 'package:jariya/core/jariya/shimmer.dart';
 import 'package:jariya/core/jariya/theme_settings.dart';
 import 'package:jariya/core/network/api_client.dart';
 import 'package:jariya/core/noor/tokens.dart';
@@ -95,7 +96,7 @@ class PrivacyPolicyScreen extends ConsumerWidget {
       body: text.when(
         data: (s) =>
             SingleChildScrollView(padding: const EdgeInsets.all(20), child: SimpleMarkdown(s)),
-        loading: () => const Center(child: CircularProgressIndicator()),
+        loading: () => const ShimmerList(),
         error: (_, _) => const Center(child: Text('Could not load the privacy policy.')),
       ),
     );

@@ -134,7 +134,10 @@ class _GlassSurfaceState extends ConsumerState<GlassSurface> with SingleTickerPr
     }
 
     // Shadow stays outside the clip; the fill (and blur, when on) is clipped to the radius.
-    final panel = DecoratedBox(decoration: decoration.copyWith(boxShadow: const []), child: content);
+    final panel = DecoratedBox(
+      decoration: decoration.copyWith(boxShadow: const []),
+      child: content,
+    );
     return DecoratedBox(
       decoration: BoxDecoration(borderRadius: radius, boxShadow: t.glassShadow),
       child: ClipRRect(
