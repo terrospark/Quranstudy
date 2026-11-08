@@ -39,12 +39,12 @@ class _JariyaSidebarState extends State<JariyaSidebar> {
       child: SafeArea(
         right: false,
         child: Padding(
-          padding: const EdgeInsets.all(12),
+          padding: EdgeInsets.all(_collapsed ? 8 : 12),
           child: GlassSurface(
             strength: GlassStrength.bar,
             radius: radius,
             child: Padding(
-              padding: const EdgeInsets.all(8),
+              padding: EdgeInsets.all(_collapsed ? 4 : 8),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [

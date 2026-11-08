@@ -119,8 +119,6 @@ void main() {
 
     await tester.tap(find.byTooltip('Close'));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('tab-Today')));
-    await tester.pumpAndSettle();
     expect(find.text("Today's wird is done"), findsOneWidget);
     expect(find.text('1-day streak'), findsOneWidget);
   });

@@ -151,7 +151,9 @@ void main() {
     expect(sel.items[sel.index].label, 'Memorize');
   });
 
-  testWidgets('the reader hides navigation and back returns to Read', (tester) async {
+  testWidgets('the reader opened from the Read list hides navigation and Close returns to Read', (
+    tester,
+  ) async {
     await _pumpApp(tester, signedIn: false);
     await tester.tap(find.text('Al-Fatihah'));
     await tester.pumpAndSettle();
@@ -163,6 +165,81 @@ void main() {
     expect(find.text('Al-Fatihah'), findsOneWidget);
     final bar = tester.widget<TuckingTabBar>(find.byType(TuckingTabBar));
     expect(bar.items[bar.index].label, 'Read');
+  });
+
+  String selected(WidgetTester tester) {
+    final bar = tester.widget<TuckingTabBar>(find.byType(TuckingTabBar));
+    return bar.items[bar.index].label;
+  }
+
+  Future<void> openFromToday(WidgetTester tester, {required bool viaButton}) async {
+    await _pumpApp(tester);
+    if (viaButton) {
+      await tester.drag(find.byType(ListView).first, const Offset(0, -300));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('tab-continue')));
+    } else {
+      await tester.tap(find.text('Continue reading'));
+    }
+    await tester.pumpAndSettle();
+    expect(find.byType(TuckingTabBar), findsNothing);
+  }
+
+  testWidgets('Today wird card -> reader -> Close returns to Today', (tester) async {
+    await openFromToday(tester, viaButton: false);
+    await tester.tap(find.byTooltip('Close'));
+    await tester.pumpAndSettle();
+    expect(selected(tester), 'Today');
+  });
+
+  testWidgets('Today continue button -> reader -> Close returns to Today', (tester) async {
+    await openFromToday(tester, viaButton: true);
+    await tester.tap(find.byTooltip('Close'));
+    await tester.pumpAndSettle();
+    expect(selected(tester), 'Today');
+  });
+
+  testWidgets('Read list -> surah -> Close returns to Read', (tester) async {
+    await _pumpApp(tester, signedIn: false);
+    await tester.tap(find.text('Al-Fatihah'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Close'));
+    await tester.pumpAndSettle();
+    expect(selected(tester), 'Read');
+  });
+
+  testWidgets('Android system back from the reader opened on Today returns to Today', (
+    tester,
+  ) async {
+    await openFromToday(tester, viaButton: false);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(selected(tester), 'Today');
+  });
+
+  testWidgets('Android system back from the reader opened on Read returns to Read', (tester) async {
+    await _pumpApp(tester, signedIn: false);
+    await tester.tap(find.text('Al-Fatihah'));
+    await tester.pumpAndSettle();
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(selected(tester), 'Read');
+  });
+
+  testWidgets('sidebar items are at least 44x44, collapsed and expanded', (tester) async {
+    await _pumpApp(tester, size: const Size(820, 1180));
+    void check() {
+      for (final l in ['Today', 'Read', 'Memorize', 'Family']) {
+        final size = tester.getSize(find.byKey(ValueKey('side-$l')));
+        expect(size.width, greaterThanOrEqualTo(44), reason: l);
+        expect(size.height, greaterThanOrEqualTo(44), reason: l);
+      }
+    }
+
+    check();
+    await tester.tap(find.byTooltip('Collapse sidebar'));
+    await tester.pumpAndSettle();
+    check();
   });
 
   testWidgets('text scale 1.6 does not overflow the tab bar', (tester) async {

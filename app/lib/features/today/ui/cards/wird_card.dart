@@ -123,13 +123,13 @@ class _PortionView extends ConsumerWidget {
           NoorButton(
             label: 'Read more',
             kind: NoorButtonKind.secondary,
-            onPressed: () => context.go(readerPathForKey(to)),
+            onPressed: () => context.push(readerPathForKey(to)),
           )
         else
           NoorButton(
             label: 'Continue reading',
             trailingIcon: Icons.arrow_forward,
-            onPressed: () => context.go(continuePath ?? readerPathForKey(to)),
+            onPressed: () => context.push(continuePath ?? readerPathForKey(to)),
           ),
       ],
     );

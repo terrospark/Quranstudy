@@ -105,7 +105,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
               onSelect: _select,
               tucked: ref.watch(shellTuckedProvider),
               onExpand: ref.read(shellTuckedProvider.notifier).expand,
-              onContinue: continuePath == null ? null : () => context.go(continuePath),
+              onContinue: continuePath == null ? null : () => context.push(continuePath),
             ),
           ),
         ],
