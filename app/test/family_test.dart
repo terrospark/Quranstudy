@@ -98,7 +98,7 @@ void main() {
     await tester.tap(find.text('Little star'));
     await tester.pumpAndSettle();
     expect(container.read(activeLearnerIdProvider), 'c1');
-    expect(find.text('Assalamu alaikum, Little star!'), findsOneWidget);
+    expect(find.text('Letter of the day'), findsOneWidget);
   });
 
   testWidgets('Add a child asks the parent gate first', (tester) async {

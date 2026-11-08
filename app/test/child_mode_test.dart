@@ -39,18 +39,21 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('child mode home has big tiles and no tab bar or settings', (tester) async {
+  testWidgets('child mode home shows the letter of the day and no tab bar or settings', (
+    tester,
+  ) async {
     await pumpApp(tester);
-    expect(find.text('Assalamu alaikum, Little star!'), findsOneWidget);
-    expect(find.text('Listen'), findsOneWidget);
-    expect(find.text('Learn letters'), findsOneWidget);
+    expect(find.text('Letter of the day'), findsOneWidget);
+    expect(find.text('Your letter path'), findsOneWidget);
+    expect(find.text('Listen and repeat'), findsOneWidget);
+    expect(find.text('0 stars'), findsOneWidget);
     expect(find.byType(NavigationBar), findsNothing);
     expect(find.text('Support Jariya'), findsNothing);
   });
 
   testWidgets('leaving child mode asks a grown-up question', (tester) async {
     await pumpApp(tester);
-    await tester.tap(find.byTooltip('For parents'));
+    await tester.tap(find.text('Grown-ups'));
     await tester.pumpAndSettle();
     expect(find.byType(ParentGateDialog), findsOneWidget);
     await tester.enterText(find.byKey(const Key('parentGateAnswer')), '0');
@@ -65,11 +68,9 @@ void main() {
   testWidgets('a child completes a lesson and earns stars and a badge', (tester) async {
     final lessons = FakeLessonRepository();
     await pumpApp(tester, lessons: lessons);
-    await tester.tap(find.text('Learn letters'));
+    await tester.tap(find.byKey(const Key('letterTile')));
     await tester.pumpAndSettle();
-    expect(find.text('First letters'), findsOneWidget);
-    await tester.tap(find.text('First letters'));
-    await tester.pumpAndSettle();
+    expect(find.byType(LessonScreen), findsOneWidget);
 
     // Meet each letter. Audio slots are placeholders for now.
     expect(find.text('Audio coming soon'), findsOneWidget);
