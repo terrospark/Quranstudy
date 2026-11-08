@@ -23,12 +23,10 @@ export function Glass({ strength = 'card', radius = 20, style, children, testID 
     borderRadius: radius,
     borderWidth: 1,
     borderColor: j.glassEdge,
+    // boxShadow (New Architecture) is drawn from the border box, so iOS does not
+    // recompute the shadow from the BlurView's contents every frame.
     ...(j.glassShadow && {
-      shadowColor: j.glassShadow.color,
-      shadowRadius: j.glassShadow.blur / 2,
-      shadowOffset: { width: 0, height: j.glassShadow.y },
-      shadowOpacity: 1,
-      elevation: 4,
+      boxShadow: [{ offsetX: 0, offsetY: j.glassShadow.y, blurRadius: j.glassShadow.blur, color: j.glassShadow.color }],
     }),
   };
 

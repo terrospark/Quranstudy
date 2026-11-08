@@ -1,4 +1,4 @@
-import { AccessibilityInfo, AppState, Text } from 'react-native';
+import { AccessibilityInfo, AppState, StyleSheet, Text } from 'react-native';
 import { render, screen, act, waitFor } from '@testing-library/react-native';
 import { cancelAnimation, withRepeat } from 'react-native-reanimated';
 import { Glass } from '../Glass';
@@ -71,16 +71,24 @@ describe('Glass', () => {
     await waitFor(() => expect(screen.queryByTestId('g-blur')).toBeNull());
   });
 
-  it('uses the light glass shadow tokens', async () => {
+  it('draws the light glass shadow as a boxShadow from the outline', async () => {
     await act(async () => {
       useThemeSettings.setState({ appearance: 'light' });
     });
     await render(<Glass testID="g" />);
-    expect(screen.getByTestId('g')).toHaveStyle({
-      shadowRadius: 13,
-      shadowOffset: { width: 0, height: 8 },
-      shadowOpacity: 1,
-    });
+    const style = StyleSheet.flatten(screen.getByTestId('g').props.style);
+    expect(style.boxShadow).toEqual([
+      { offsetX: 0, offsetY: 8, blurRadius: 26, color: palette('noor', false).glassShadow?.color },
+    ]);
+    // The legacy shadow props make iOS recompute the shadow from the blurred contents every frame.
+    for (const legacy of ['shadowColor', 'shadowRadius', 'shadowOffset', 'shadowOpacity', 'elevation']) {
+      expect(style).not.toHaveProperty(legacy);
+    }
+  });
+
+  it('casts no shadow in dark mode', async () => {
+    await render(<Glass testID="g" />);
+    expect(StyleSheet.flatten(screen.getByTestId('g').props.style).boxShadow).toBeUndefined();
   });
 });
 

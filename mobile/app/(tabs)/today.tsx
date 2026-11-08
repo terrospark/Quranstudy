@@ -8,11 +8,13 @@ import { StreakCard } from '../../src/features/today/StreakCard';
 import { TodayHeader } from '../../src/features/today/TodayHeader';
 import { WirdCard } from '../../src/features/today/WirdCard';
 import { dayBand } from '../../src/theme/palettes';
+import { useJariya } from '../../src/theme/theme';
 import { LargeTitle } from '../../src/ui/LargeTitle';
 import { ProfileButton } from '../../src/ui/ProfileButton';
 import { rippleRefreshControl } from '../../src/ui/ripple/RippleRefresh';
 
 export default function Today() {
+  const j = useJariya();
   const band = dayBand(new Date());
   const me = useMe();
   const learnerId = useActiveLearnerId();
@@ -44,7 +46,7 @@ export default function Today() {
       right={<ProfileButton />}
       bottomInset={110}
       refreshing={refreshing}
-      refreshControl={rippleRefreshControl(refresh, refreshing)}
+      refreshControl={rippleRefreshControl(j, refresh, refreshing)}
     >
       <View style={styles.cards}>
         <WirdCard />

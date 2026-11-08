@@ -6,6 +6,8 @@ import { RippleLoader } from '../ripple/RippleLoader';
 import { rippleRefreshControl } from '../ripple/RippleRefresh';
 import { RippleStreak } from '../ripple/RippleStreak';
 import { streakRings } from '../ripple/rings';
+import { withAlpha } from '../../theme/contrast';
+import { palette } from '../../theme/palettes';
 
 jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
 jest.mock('@react-native-async-storage/async-storage', () =>
@@ -94,10 +96,12 @@ describe('RippleLoader', () => {
 });
 
 describe('rippleRefreshControl', () => {
-  it('has a transparent tint, buzzes first and swallows errors', async () => {
+  it('hides the native spinner with a clear theme colour, buzzes first and swallows errors', async () => {
     const onRefresh = jest.fn().mockRejectedValue(new Error('offline'));
-    const el = rippleRefreshControl(onRefresh) as ReactElement<RefreshControlProps>;
-    expect(el.props.tintColor).toBe('transparent');
+    const j = palette('noor', false);
+    const el = rippleRefreshControl(j, onRefresh) as ReactElement<RefreshControlProps>;
+    expect(el.props.tintColor).toBe(withAlpha(j.bg, 0));
+    expect(el.props.colors).toEqual([withAlpha(j.bg, 0)]);
     await act(async () => {
       await el.props.onRefresh?.();
     });
