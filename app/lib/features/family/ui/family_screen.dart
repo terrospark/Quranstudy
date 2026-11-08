@@ -49,7 +49,7 @@ class FamilyScreen extends ConsumerWidget {
         if (me == null) {
           return SliverToBoxAdapter(
             child: NoorCard(
-              onTap: () => context.go('/onboarding'),
+              onTap: () => context.push('/onboarding'),
               child: Text('Create a family account', style: t.titleMedium),
             ),
           );
@@ -74,7 +74,7 @@ class FamilyScreen extends ConsumerWidget {
             ),
             const SizedBox(height: 16),
             NoorCard(
-              onTap: () => context.go('/learn'),
+              onTap: () => context.push('/learn'),
               child: Row(
                 children: [
                   Expanded(

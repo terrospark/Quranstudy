@@ -24,11 +24,21 @@ class _JariyaAppState extends ConsumerState<JariyaApp> {
   @override
   void initState() {
     super.initState();
-    // Measure the first frames once per device; the result is persisted.
-    if (ref.read(effectsEnabledProvider.notifier).needsSample) {
-      _sampling = true;
-      SchedulerBinding.instance.addTimingsCallback(_onTimings);
+    // Measure frames once per device, after the opening (its first frames are not
+    // typical); the result is persisted.
+    if (ref.read(introDoneProvider)) {
+      _startSampling();
+    } else {
+      ref.listenManual(introDoneProvider, (_, done) {
+        if (done) _startSampling();
+      });
     }
+  }
+
+  void _startSampling() {
+    if (_sampling || !ref.read(effectsEnabledProvider.notifier).needsSample) return;
+    _sampling = true;
+    SchedulerBinding.instance.addTimingsCallback(_onTimings);
   }
 
   void _onTimings(List<FrameTiming> timings) {

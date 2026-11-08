@@ -55,4 +55,38 @@ void main() {
     expect(router.state.matchedLocation, '/read');
     expect(find.byType(JeemIntro), findsNothing);
   });
+
+  testWidgets('cold start on another route marks the intro done: a later go(/) skips it', (
+    tester,
+  ) async {
+    tester.platformDispatcher.defaultRouteNameTestValue = '/read';
+    addTearDown(tester.platformDispatcher.clearDefaultRouteNameTestValue);
+    final router = await _boot(tester);
+    await tester.pumpAndSettle();
+    expect(router.state.matchedLocation, '/read');
+    expect(find.byType(JeemIntro), findsNothing);
+    final container = ProviderScope.containerOf(tester.element(find.byType(JariyaApp)));
+    expect(container.read(introDoneProvider), isTrue);
+
+    // A profile switch or the end of onboarding goes to / later in the session.
+    router.go('/');
+    await tester.pump();
+    expect(find.byType(JeemIntro), findsNothing);
+    await tester.pumpAndSettle();
+    expect(router.state.matchedLocation, '/today');
+    expect(find.byType(JeemIntro), findsNothing);
+  });
+
+  testWidgets('an intro left before it finishes counts as done', (tester) async {
+    final router = await _boot(tester);
+    await tester.pump();
+    expect(find.byType(JeemIntro), findsOneWidget);
+    router.go('/read');
+    await tester.pumpAndSettle();
+    router.go('/');
+    await tester.pump();
+    expect(find.byType(JeemIntro), findsNothing);
+    await tester.pumpAndSettle();
+    expect(router.state.matchedLocation, '/today');
+  });
 }

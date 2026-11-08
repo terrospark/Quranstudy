@@ -23,7 +23,7 @@ class NeedsProfile extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           NoorButton(
-            onPressed: () => context.go('/onboarding'),
+            onPressed: () => context.push('/onboarding'),
             label: 'Create a profile',
             expand: false,
           ),

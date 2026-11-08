@@ -32,7 +32,7 @@ class ProfilesScreen extends ConsumerWidget {
           if (me == null) {
             return Center(
               child: NoorButton(
-                onPressed: () => context.go('/onboarding'),
+                onPressed: () => context.push('/onboarding'),
                 label: 'Sign in or create an account',
                 expand: false,
               ),

@@ -79,7 +79,7 @@ void main() {
         final r = Process.runSync('magick', [
           path,
           '-background',
-          dark ? 'white' : 'black',
+          if (dark) 'white' else 'black',
           '-alpha',
           'remove',
           '-colorspace',
@@ -204,12 +204,20 @@ void main() {
     expect(done, 1);
   });
 
-  testWidgets('JeemIntro calls onDone after 300 ms with disableAnimations', (tester) async {
+  testWidgets('JeemIntro is skipped under reduced motion: onDone on the next frame', (
+    tester,
+  ) async {
     var done = 0;
+    // pumpWidget draws one frame; its post-frame callback ends the intro, no hold.
     await tester.pumpWidget(_app(JeemIntro(onDone: () => done++), reduce: true));
-    await tester.pump(const Duration(milliseconds: 250));
-    expect(done, 0);
-    await tester.pump(const Duration(milliseconds: 100));
     expect(done, 1);
+    expect(tester.hasRunningAnimations, isFalse);
+    await tester.pump(const Duration(seconds: 2));
+    expect(done, 1);
+  });
+
+  test('the glyph and ring paths are parsed once and cached', () {
+    expect(identical(jeemGlyphPath(), jeemGlyphPath()), isTrue);
+    expect(identical(jeemRingPath(), jeemRingPath()), isTrue);
   });
 }

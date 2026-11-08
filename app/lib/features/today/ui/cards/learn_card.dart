@@ -17,7 +17,7 @@ class LearnCard extends ConsumerWidget {
     }
     final t = Theme.of(context).textTheme;
     return NoorCard(
-      onTap: () => context.go('/learn'),
+      onTap: () => context.push('/learn'),
       child: Row(
         children: [
           Expanded(

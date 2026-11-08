@@ -59,7 +59,7 @@ class TodayScreen extends ConsumerWidget {
             children: [
               if (learner == null)
                 NoorCard(
-                  onTap: () => context.go('/onboarding'),
+                  onTap: () => context.push('/onboarding'),
                   child: Text('Create a profile', style: t.titleMedium),
                 )
               else ...[

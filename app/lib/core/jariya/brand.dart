@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:ui' show PathMetric;
 
 import 'package:flutter/material.dart';
 import 'package:jariya/core/jariya/glass.dart';
@@ -50,13 +51,19 @@ Path parseSvgPath(String d) {
   return path;
 }
 
-/// The ج outline in group coordinates.
-Path jeemGlyphPath() => parseSvgPath(_glyphData);
-
-/// The Ripple ring arc in group coordinates.
-Path jeemRingPath() => Path()
+// Parsed once; painters run every frame of the intro and must not re-parse.
+final Path _glyph = parseSvgPath(_glyphData);
+final Path _ring = Path()
   ..moveTo(_ringFrom.dx, _ringFrom.dy)
   ..arcToPoint(_ringTo, radius: const Radius.circular(_ringRadius), largeArc: true);
+final List<PathMetric> _glyphMetrics = _glyph.computeMetrics().toList();
+final List<PathMetric> _ringMetrics = _ring.computeMetrics().toList();
+
+/// The ج outline in group coordinates. Shared and cached: do not mutate it.
+Path jeemGlyphPath() => _glyph;
+
+/// The Ripple ring arc in group coordinates. Shared and cached: do not mutate it.
+Path jeemRingPath() => _ring;
 
 void _applyGroup(Canvas canvas, Size size) {
   final s = math.min(size.width, size.height) / _viewBox;
@@ -114,8 +121,8 @@ class JeemMarkPainter extends CustomPainter {
 }
 
 /// Opening animation: the ج is drawn in (900 ms), its dot pulses once (300 ms),
-/// then the mark fades out (250 ms) and [onDone] fires. With reduced motion it
-/// shows the static mark for 300 ms.
+/// then the mark fades out (250 ms) and [onDone] fires. With reduced motion the
+/// opening is skipped: [onDone] fires on the next frame.
 class JeemIntro extends StatefulWidget {
   const JeemIntro({required this.onDone, super.key, this.size = 140});
 
@@ -158,7 +165,7 @@ class _JeemIntroState extends State<JeemIntro> with SingleTickerProviderStateMix
       });
       _c.forward();
     } else {
-      Future<void>.delayed(const Duration(milliseconds: 300), _done);
+      WidgetsBinding.instance.addPostFrameCallback((_) => _done());
     }
   }
 
@@ -213,9 +220,9 @@ class _IntroPainter extends CustomPainter {
   final double pulse;
   final double opacity;
 
-  static Path _partial(Path path, double t) {
+  static Path _partial(List<PathMetric> metrics, double t) {
     final out = Path();
-    for (final m in path.computeMetrics()) {
+    for (final m in metrics) {
       out.addPath(m.extractPath(0, m.length * t), Offset.zero);
     }
     return out;
@@ -232,12 +239,12 @@ class _IntroPainter extends CustomPainter {
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round;
     // Outline progressively stroked, then the fill fades in over it.
-    canvas.drawPath(_partial(jeemGlyphPath(), draw), stroke..strokeWidth = 3);
+    canvas.drawPath(_partial(_glyphMetrics, draw), stroke..strokeWidth = 3);
     if (fill > 0) {
       canvas.drawPath(jeemGlyphPath(), Paint()..color = color.withValues(alpha: opacity * fill));
     }
     // The ring draws in together with the glyph.
-    canvas.drawPath(_partial(jeemRingPath(), draw), stroke..strokeWidth = _ringStroke);
+    canvas.drawPath(_partial(_ringMetrics, draw), stroke..strokeWidth = _ringStroke);
     if (fill > 0) {
       final scale = 1 + 0.25 * math.sin(pulse * math.pi);
       canvas

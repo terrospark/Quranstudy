@@ -7,9 +7,13 @@ import 'package:jariya/core/jariya/sidebar.dart';
 import 'package:jariya/core/jariya/tab_bar.dart';
 import 'package:jariya/core/retry.dart';
 import 'package:jariya/features/account/data/auth_service.dart';
+import 'package:jariya/features/account/domain/account_models.dart';
 import 'package:jariya/features/home/home_shell.dart';
+import 'package:jariya/features/lessons/ui/learn_screen.dart';
+import 'package:jariya/features/reader/ui/reader_screen.dart';
 import 'package:jariya/features/today/ui/cards/learn_card.dart';
 import 'package:jariya/features/wird/domain/wird_models.dart';
+import 'package:jariya/features/wird/ui/wird_screen.dart';
 
 import '../helpers/fakes.dart';
 import '../helpers/test_app.dart';
@@ -19,6 +23,7 @@ Future<void> _pumpApp(
   Size size = const Size(390, 844),
   bool signedIn = true,
   double textScale = 1,
+  FakeAccountRepository? accounts,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -32,7 +37,7 @@ Future<void> _pumpApp(
             user: const AuthUser(id: 'u1', email: 'a@example.org'),
           )
         : null,
-    accounts: signedIn ? adultWithProfile() : null,
+    accounts: signedIn ? (accounts ?? adultWithProfile()) : null,
     wird: FakeWirdRepository()
       ..settings = const WirdSettings(unit: WirdUnit.ayahs, amount: 5)
       ..portionKeys = const ['1:1', '1:2', '1:3', '1:4', '1:5'],
@@ -224,6 +229,68 @@ void main() {
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     expect(selected(tester), 'Read');
+  });
+
+  FakeAccountRepository learnerLearningLetters() {
+    final repo = FakeAccountRepository()..account = const Account(id: 'u1', role: 'learner');
+    repo.learners.add(
+      const Learner(
+        id: 'l1',
+        kind: 'self',
+        nickname: 'Aisha',
+        ageBand: AgeBand.adult,
+        level: ReadingLevel.cannotRead,
+        goal: LearningGoal.memorize,
+        childMode: false,
+      ),
+    );
+    return repo;
+  }
+
+  testWidgets('Today -> Learn -> back returns to Today', (tester) async {
+    await _pumpApp(tester, accounts: learnerLearningLetters());
+    await tester.scrollUntilVisible(find.byType(LearnCard), 200);
+    await tester.tap(find.byType(LearnCard));
+    await tester.pumpAndSettle();
+    expect(find.byType(LearnScreen), findsOneWidget);
+    expect(find.byType(TuckingTabBar), findsNothing);
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    expect(find.byType(LearnScreen), findsNothing);
+    expect(selected(tester), 'Today');
+  });
+
+  testWidgets('Family -> Learn -> back returns to Family', (tester) async {
+    await _pumpApp(tester);
+    await tester.tap(_inBar(find.text('Family')));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Learn to read'), 200);
+    await tester.tap(find.text('Learn to read'));
+    await tester.pumpAndSettle();
+    expect(find.byType(LearnScreen), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byType(LearnScreen), findsNothing);
+    expect(selected(tester), 'Family');
+  });
+
+  testWidgets('Today -> wird -> Continue reading -> reader Close returns to the wird', (
+    tester,
+  ) async {
+    await _pumpApp(tester);
+    await tester.tap(find.byTooltip('Edit daily wird'));
+    await tester.pumpAndSettle();
+    expect(find.byType(WirdScreen), findsOneWidget);
+    await tester.tap(find.text('Continue reading'));
+    await tester.pumpAndSettle();
+    expect(find.byType(ReaderScreen), findsOneWidget);
+    await tester.tap(find.byTooltip('Close'));
+    await tester.pumpAndSettle();
+    expect(find.byType(ReaderScreen), findsNothing);
+    expect(find.byType(WirdScreen), findsOneWidget);
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    expect(selected(tester), 'Today');
   });
 
   testWidgets('sidebar items are at least 44x44, collapsed and expanded', (tester) async {

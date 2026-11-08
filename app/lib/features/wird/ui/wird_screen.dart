@@ -8,6 +8,7 @@ import 'package:jariya/core/noor/widgets.dart';
 import 'package:jariya/core/widgets/async_view.dart';
 import 'package:jariya/core/widgets/needs_profile.dart';
 import 'package:jariya/features/account/ui/profile_button.dart';
+import 'package:jariya/features/wird/domain/continue_reading.dart';
 import 'package:jariya/features/wird/domain/wird_controller.dart';
 import 'package:jariya/features/wird/domain/wird_models.dart';
 
@@ -139,13 +140,13 @@ class _WirdToday extends ConsumerWidget {
                   NoorButton(
                     label: 'Continue reading',
                     trailingIcon: Icons.arrow_forward,
-                    onPressed: () => context.go(_readerPath(nextKey)),
+                    onPressed: () => context.push(readerPathForKey(nextKey)),
                   )
                 else if (portion.keys.isNotEmpty)
                   NoorButton(
                     label: 'Read more',
                     kind: NoorButtonKind.secondary,
-                    onPressed: () => context.go(_readerPath(portion.keys.last)),
+                    onPressed: () => context.push(readerPathForKey(portion.keys.last)),
                   ),
               ] else
                 Wrap(
@@ -175,11 +176,6 @@ class _WirdToday extends ConsumerWidget {
       ],
     );
   }
-}
-
-String _readerPath(String key) {
-  final p = key.split(':');
-  return '/read/surah/${p[0]}?verse=${p[1]}';
 }
 
 class _StreakCard extends StatelessWidget {
