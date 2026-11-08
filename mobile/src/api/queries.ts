@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { haptics } from '../haptics';
-import { useCelebration } from '../state/learner';
-import { api } from './client';
+import { useCelebration, useLearner } from '../state/learner';
+import { ApiError, api } from './client';
 import {
   parseAyahAudio,
   parseChapter,
@@ -11,6 +11,7 @@ import {
   parsePagination,
   parseReciter,
   parseReflection,
+  pickDefaultLearner,
   parseVersePage,
   parseWird,
 } from './parse';
@@ -125,18 +126,31 @@ export const useReflection = () =>
       parseReflection(await api(`/v1/reflection?date=${localDate()}`, { signal })),
   });
 
+/**
+ * The learner in use: the stored choice if it is still in /v1/me, otherwise the
+ * default (own adult profile, then first). Null while /v1/me has not loaded.
+ */
+export function useActiveLearnerId(): string | null {
+  const { data: me } = useMe();
+  const stored = useLearner((s) => s.learnerId);
+  if (!me) return null;
+  return pickDefaultLearner(me.learners, stored)?.id ?? null;
+}
+
 /** Marks one ayah of today's portion as read, updating the cache optimistically. */
 export function useMarkDone(learnerId: string | null) {
   const qc = useQueryClient();
   const key = ['wird', learnerId];
   return useMutation({
-    mutationFn: async (verseKey: string) =>
-      parseWird(
+    mutationFn: async (verseKey: string) => {
+      if (!learnerId) throw new ApiError(0, 'no_learner', 'Choose a learner first.');
+      return parseWird(
         await api(`/v1/learners/${learnerId}/wird/done`, {
           method: 'POST',
           body: { verse_key: verseKey, date: localDate() },
         }),
-      ),
+      );
+    },
     onMutate: async (verseKey: string) => {
       await qc.cancelQueries({ queryKey: key });
       const previous = qc.getQueryData<WirdState>(key);

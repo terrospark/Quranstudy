@@ -61,18 +61,43 @@ async function failure(res: Response): Promise<ApiError> {
   return new ApiError(res.status, code, message);
 }
 
+/**
+ * True only when the auth server definitively rejected the refresh token.
+ * Network drops, timeouts and 5xx are retryable and must not end the session.
+ */
+function refreshRejected(error: { status?: number; name?: string; message?: string }): boolean {
+  if (error.name === 'AuthRetryableFetchError') return false;
+  if (error.status === 400 || error.status === 401) return true;
+  return error.name === 'AuthApiError' && /refresh token|not found/i.test(error.message ?? '');
+}
+
+async function signOutAndThrow(): Promise<never> {
+  await supabase.auth.signOut();
+  throw new ApiError(401, 'unauthorized', 'Please sign in again.');
+}
+
 export async function api<T>(path: string, init: ApiInit = {}): Promise<T> {
   const { data } = await supabase.auth.getSession();
-  let res = await send(path, init, data.session?.access_token ?? null);
+  const sentToken = data.session?.access_token ?? null;
+  let res = await send(path, init, sentToken);
 
   if (res.status === 401) {
-    const refreshed = await supabase.auth.refreshSession();
-    const token = refreshed.error ? null : (refreshed.data.session?.access_token ?? null);
-    if (token) res = await send(path, init, token);
-    if (!token || res.status === 401) {
-      await supabase.auth.signOut();
-      throw new ApiError(401, 'unauthorized', 'Please sign in again.');
+    let token: string | null = null;
+    // Another request may already have refreshed while this one was in flight.
+    const current = (await supabase.auth.getSession()).data.session?.access_token ?? null;
+    if (current && current !== sentToken) {
+      token = current;
+    } else {
+      const refreshed = await supabase.auth.refreshSession();
+      if (refreshed.error) {
+        if (refreshRejected(refreshed.error)) return signOutAndThrow();
+        throw new ApiError(0, 'offline', OFFLINE_MESSAGE);
+      }
+      token = refreshed.data.session?.access_token ?? null;
+      if (!token) return signOutAndThrow();
     }
+    res = await send(path, init, token);
+    if (res.status === 401) return signOutAndThrow();
   }
 
   if (!res.ok) throw await failure(res);

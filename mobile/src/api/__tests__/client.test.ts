@@ -54,12 +54,46 @@ describe('api()', () => {
     expect(auth.signOut).toHaveBeenCalledTimes(1);
   });
 
-  it('signs out when the refresh itself fails', async () => {
-    auth.refreshSession.mockResolvedValue({ data: { session: null }, error: new Error('bad') });
+  it('signs out once when the refresh token is rejected (400)', async () => {
+    auth.refreshSession.mockResolvedValue({
+      data: { session: null },
+      error: { name: 'AuthApiError', status: 400, message: 'Invalid Refresh Token: Refresh Token Not Found' },
+    });
     fetchMock.mockResolvedValue(reply(401, {}));
     await expect(api('/v1/me')).rejects.toMatchObject({ status: 401 });
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(auth.signOut).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the session when the refresh fails with a retryable error', async () => {
+    auth.refreshSession.mockResolvedValue({
+      data: { session: null },
+      error: { name: 'AuthRetryableFetchError', status: 0, message: 'fetch failed' },
+    });
+    fetchMock.mockResolvedValue(reply(401, {}));
+    await expect(api('/v1/me')).rejects.toMatchObject({ status: 0, code: 'offline' });
+    expect(auth.signOut).not.toHaveBeenCalled();
+  });
+
+  it('keeps the session when the auth server answers 5xx', async () => {
+    auth.refreshSession.mockResolvedValue({
+      data: { session: null },
+      error: { name: 'AuthApiError', status: 503, message: 'unavailable' },
+    });
+    fetchMock.mockResolvedValue(reply(401, {}));
+    await expect(api('/v1/me')).rejects.toMatchObject({ status: 0, code: 'offline' });
+    expect(auth.signOut).not.toHaveBeenCalled();
+  });
+
+  it('retries with the newer token without refreshing if another request refreshed', async () => {
+    auth.getSession
+      .mockResolvedValueOnce({ data: { session: { access_token: 'old' } } })
+      .mockResolvedValueOnce({ data: { session: { access_token: 'new' } } });
+    fetchMock.mockResolvedValueOnce(reply(401, {})).mockResolvedValueOnce(reply(200, { ok: 3 }));
+    await expect(api('/v1/me')).resolves.toEqual({ ok: 3 });
+    expect(auth.refreshSession).not.toHaveBeenCalled();
+    expect(headerOf(0)).toBe('Bearer old');
+    expect(headerOf(1)).toBe('Bearer new');
   });
 
   it('turns a network failure into an offline ApiError', async () => {
