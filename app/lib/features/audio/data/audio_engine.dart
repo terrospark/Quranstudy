@@ -16,18 +16,22 @@ abstract class AudioEngine {
 }
 
 class JustAudioEngine implements AudioEngine {
-  JustAudioEngine() {
+  JustAudioEngine({AudioPlayer? player}) : _player = player ?? AudioPlayer() {
     _sub = _player.processingStateStream.listen((s) {
       if (s == ProcessingState.completed) _completed.add(null);
     });
   }
 
-  final _player = AudioPlayer();
+  final AudioPlayer _player;
   final _completed = StreamController<void>.broadcast();
   late final StreamSubscription<ProcessingState> _sub;
 
   @override
   Future<void> load(String url) async {
+    // Stop first: when the previous track has just completed, just_audio still counts
+    // as "playing" and setUrl can leave the old track loaded (on web it replays it),
+    // so recitation never moves past the first ayah and word taps repeat one word.
+    await _player.stop();
     await _player.setUrl(url);
   }
 
