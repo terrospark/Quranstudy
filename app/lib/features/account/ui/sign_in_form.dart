@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:jariya/core/noor/widgets.dart';
 import 'package:jariya/features/account/data/auth_service.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show AuthException;
 
@@ -83,6 +84,7 @@ class _SignInFormState extends ConsumerState<SignInForm> {
             widget.forParent
                 ? 'Parents create one account and can add several child profiles.'
                 : 'Your account keeps your progress safe on any device.',
+            style: t.bodySmall,
           ),
           const SizedBox(height: 16),
           TextField(
@@ -92,6 +94,7 @@ class _SignInFormState extends ConsumerState<SignInForm> {
             autofillHints: const [AutofillHints.email],
             decoration: const InputDecoration(labelText: 'Email'),
           ),
+          const SizedBox(height: 12),
           TextField(
             key: const Key('password'),
             controller: _password,
@@ -112,11 +115,15 @@ class _SignInFormState extends ConsumerState<SignInForm> {
               padding: const EdgeInsets.only(top: 8),
               child: Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
             ),
-          if (_info != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(_info!)),
+          if (_info != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text(_info!, style: t.bodyMedium),
+            ),
           const SizedBox(height: 16),
-          FilledButton(
+          NoorButton(
             onPressed: _busy ? null : _submit,
-            child: Text(_busy ? 'Please wait…' : (_signUp ? 'Create account' : 'Sign in')),
+            label: _busy ? 'Please wait…' : (_signUp ? 'Create account' : 'Sign in'),
           ),
           TextButton(
             onPressed: () => setState(() {

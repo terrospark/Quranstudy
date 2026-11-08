@@ -1,6 +1,6 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:jariya/core/noor/widgets.dart';
 import 'package:jariya/features/account/data/auth_service.dart';
 import 'package:jariya/features/account/domain/account_state.dart';
 import 'package:jariya/features/hifz/domain/hifz_models.dart';
@@ -76,6 +76,6 @@ void main() {
     await tester.tap(find.text('I remembered'));
     await tester.pumpAndSettle();
     expect(hifz.reviews, {'1:3': true});
-    expect(find.byType(Card), findsWidgets);
+    expect(find.byType(NoorCard), findsWidgets);
   });
 }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jariya/app.dart';
+import 'package:jariya/core/noor/widgets.dart';
 import 'package:jariya/core/retry.dart';
 import 'package:jariya/features/account/domain/account_models.dart';
 
@@ -70,7 +71,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const Key('email')), 'parent@example.org');
     await tester.enterText(find.byKey(const Key('password')), 'correct-horse');
-    await tester.tap(find.widgetWithText(FilledButton, 'Sign in'));
+    await tester.tap(find.widgetWithText(NoorButton, 'Sign in'));
     await tester.pumpAndSettle();
 
     // Account is created as a parent, then consent is requested.

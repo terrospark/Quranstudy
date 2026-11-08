@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jariya/core/dates.dart';
+import 'package:jariya/core/noor/tokens.dart';
+import 'package:jariya/core/noor/widgets.dart';
 import 'package:jariya/core/widgets/async_view.dart';
 import 'package:jariya/core/widgets/needs_profile.dart';
 import 'package:jariya/features/account/ui/profile_button.dart';
@@ -81,47 +83,48 @@ class _WirdToday extends ConsumerWidget {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              children: [
-                SizedBox.square(
-                  dimension: 140,
-                  child: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      CircularProgressIndicator(value: state.progress, strokeWidth: 10),
-                      Center(
-                        child: state.today.completed
-                            ? const Icon(Icons.check_circle, size: 56)
-                            : Text('${state.today.amountDone}/${s.amount}', style: t.headlineSmall),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  state.today.completed
-                      ? 'MashaAllah, today’s wird is done.'
-                      : 'Today: ${s.amount} ${s.unit.label}',
-                  style: t.titleMedium,
-                ),
-                const SizedBox(height: 12),
-                Wrap(
-                  spacing: 8,
+        NoorCard(
+          child: Column(
+            children: [
+              SizedBox.square(
+                dimension: 140,
+                child: Stack(
+                  fit: StackFit.expand,
                   children: [
-                    for (final n in steps)
-                      FilledButton.tonal(
-                        onPressed: () => ctrl.log(n),
-                        child: Text('+$n ${s.unit.label}'),
-                      ),
-                    if (state.today.amountDone > 0)
-                      TextButton(onPressed: () => ctrl.log(-1), child: const Text('Undo 1')),
+                    CircularProgressIndicator(
+                      value: state.progress,
+                      strokeWidth: 10,
+                      backgroundColor: NoorColors.line,
+                    ),
+                    Center(
+                      child: state.today.completed
+                          ? const Icon(Icons.check_circle, size: 56)
+                          : Text('${state.today.amountDone}/${s.amount}', style: t.headlineSmall),
+                    ),
                   ],
                 ),
-              ],
-            ),
+              ),
+              const SizedBox(height: 12),
+              Text(
+                state.today.completed
+                    ? 'MashaAllah, today’s wird is done.'
+                    : 'Today: ${s.amount} ${s.unit.label}',
+                style: t.titleMedium,
+              ),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 8,
+                children: [
+                  for (final n in steps)
+                    OutlinedButton(
+                      onPressed: () => ctrl.log(n),
+                      child: Text('+$n ${s.unit.label}'),
+                    ),
+                  if (state.today.amountDone > 0)
+                    TextButton(onPressed: () => ctrl.log(-1), child: const Text('Undo 1')),
+                ],
+              ),
+            ],
           ),
         ),
         const SizedBox(height: 12),
@@ -144,9 +147,10 @@ class _StreakCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Card(
+    return NoorCard(
+      padding: const EdgeInsets.symmetric(vertical: 8),
       child: ListTile(
-        leading: const Icon(Icons.local_fire_department, size: 36),
+        leading: const Icon(Icons.local_fire_department, size: 36, color: NoorColors.sky),
         title: Text('${streak.current}-day streak'),
         subtitle: Text(
           streak.graceUsedOn != null && !streak.graceAvailable
@@ -165,34 +169,31 @@ class _CalendarStrip extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final history = ref.watch(wirdHistoryProvider).value ?? const {};
     final today = ref.read(clockProvider)();
-    final scheme = Theme.of(context).colorScheme;
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Wrap(
-          spacing: 4,
-          runSpacing: 4,
-          children: [
-            for (var i = 34; i >= 0; i--)
-              Builder(
-                builder: (_) {
-                  final day = isoDate(today.subtract(Duration(days: i)));
-                  final done = history[day] ?? false;
-                  return Tooltip(
-                    message: day,
-                    child: Container(
-                      width: 18,
-                      height: 18,
-                      decoration: BoxDecoration(
-                        color: done ? scheme.primary : scheme.surfaceContainerHighest,
-                        borderRadius: BorderRadius.circular(4),
-                      ),
+    return NoorCard(
+      padding: const EdgeInsets.all(16),
+      child: Wrap(
+        spacing: 4,
+        runSpacing: 4,
+        children: [
+          for (var i = 34; i >= 0; i--)
+            Builder(
+              builder: (_) {
+                final day = isoDate(today.subtract(Duration(days: i)));
+                final done = history[day] ?? false;
+                return Tooltip(
+                  message: day,
+                  child: Container(
+                    width: 18,
+                    height: 18,
+                    decoration: BoxDecoration(
+                      color: done ? NoorColors.sky : NoorColors.line,
+                      borderRadius: BorderRadius.circular(4),
                     ),
-                  );
-                },
-              ),
-          ],
-        ),
+                  ),
+                );
+              },
+            ),
+        ],
       ),
     );
   }

@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:jariya/core/network/api_client.dart';
+import 'package:jariya/core/noor/tokens.dart';
+import 'package:jariya/core/noor/widgets.dart';
 import 'package:jariya/core/widgets/async_view.dart';
 import 'package:jariya/core/widgets/parent_gate.dart';
 import 'package:jariya/features/account/data/account_repository.dart';
@@ -28,24 +30,37 @@ class ProfilesScreen extends ConsumerWidget {
         builder: (me) {
           if (me == null) {
             return Center(
-              child: FilledButton(
+              child: NoorButton(
                 onPressed: () => context.go('/onboarding'),
-                child: const Text('Sign in or create an account'),
+                label: 'Sign in or create an account',
+                expand: false,
               ),
             );
           }
           return ListView(
+            padding: const EdgeInsets.all(16),
             children: [
               for (final l in me.learners)
-                ListTile(
-                  leading: CircleAvatar(child: Icon(l.isChild ? Icons.child_care : Icons.person)),
-                  title: Text(l.nickname),
-                  subtitle: Text(l.isChild ? 'Child · ${l.ageBand.label}' : 'You'),
-                  selected: l.id == active?.id,
-                  trailing: l.id == active?.id ? const Icon(Icons.check) : null,
-                  onTap: () => switchToLearner(context, ref, l),
-                  onLongPress: l.isChild ? () => _confirmDelete(context, ref, l) : null,
+                NoorCard(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  radius: NoorRadii.r20,
+                  glow: l.id == active?.id,
+                  child: ListTile(
+                    leading: CircleAvatar(
+                      backgroundColor: NoorColors.glassFill,
+                      foregroundColor: NoorColors.silver,
+                      child: Icon(l.isChild ? Icons.child_care : Icons.person),
+                    ),
+                    title: Text(l.nickname),
+                    subtitle: Text(l.isChild ? 'Child · ${l.ageBand.label}' : 'You'),
+                    selected: l.id == active?.id,
+                    selectedColor: NoorColors.sky,
+                    trailing: l.id == active?.id ? const Icon(Icons.check) : null,
+                    onTap: () => switchToLearner(context, ref, l),
+                    onLongPress: l.isChild ? () => _confirmDelete(context, ref, l) : null,
+                  ),
                 ),
+              const SizedBox(height: 8),
               const Divider(),
               if (!me.learners.any((l) => !l.isChild))
                 ListTile(
@@ -76,9 +91,12 @@ class ProfilesScreen extends ConsumerWidget {
                   if (context.mounted) context.go('/onboarding');
                 },
               ),
-              const Padding(
-                padding: EdgeInsets.all(16),
-                child: Text('Tip: long-press a child profile to delete it.'),
+              Padding(
+                padding: const EdgeInsets.all(16),
+                child: Text(
+                  'Tip: long-press a child profile to delete it.',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
               ),
             ],
           );
@@ -222,9 +240,9 @@ class _AddLearnerScreenState extends ConsumerState<AddLearnerScreen> {
             onChanged: (v) => setState(() => _goal = v ?? _goal),
           ),
           const SizedBox(height: 24),
-          FilledButton(
+          NoorButton(
             onPressed: _saving ? null : () => unawaited(_save()),
-            child: Text(_saving ? 'Saving…' : 'Save'),
+            label: _saving ? 'Saving…' : 'Save',
           ),
         ],
       ),

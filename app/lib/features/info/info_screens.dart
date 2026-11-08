@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jariya/core/network/api_client.dart';
+import 'package:jariya/core/noor/tokens.dart';
+import 'package:jariya/core/noor/widgets.dart';
 import 'package:jariya/core/providers.dart';
 import 'package:jariya/features/account/data/account_repository.dart';
 import 'package:jariya/features/account/data/auth_service.dart';
@@ -32,7 +34,7 @@ class SupportScreen extends ConsumerWidget {
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [
-          const Icon(Icons.volunteer_activism, size: 56),
+          const Icon(Icons.volunteer_activism, size: 56, color: NoorColors.sky),
           const SizedBox(height: 12),
           Text('Jariya is a waqf', style: t.headlineSmall, textAlign: TextAlign.center),
           const SizedBox(height: 12),
@@ -57,7 +59,11 @@ class SupportScreen extends ConsumerWidget {
           const SizedBox(height: 20),
           FilledButton.icon(
             icon: const Icon(Icons.open_in_new),
-            label: const Text('Visit the Alameen Foundation website'),
+            label: const Text(
+              'Visit the Alameen Foundation website',
+              maxLines: 2,
+              textAlign: TextAlign.center,
+            ),
             onPressed: () => ref.read(linkOpenerProvider)(Uri.parse(website)),
           ),
           const SizedBox(height: 8),
@@ -119,8 +125,10 @@ class AboutCreditsScreen extends StatelessWidget {
           Text('Fonts', style: t.titleMedium),
           const SizedBox(height: 4),
           const Text(
-            'Quran script: Amiri Quran by Khaled Hosny and the Amiri Quran Project Authors, '
-            'SIL Open Font License 1.1.',
+            'Quran script: Amiri Quran by Khaled Hosny and the Amiri Quran Project Authors. '
+            'Headings: Sora by the Sora Project Authors. Text: Inter by Rasmus Andersson. '
+            'Arabic interface: Noto Kufi Arabic by the Noto Project Authors. '
+            'All fonts are under the SIL Open Font License 1.1.',
           ),
           const SizedBox(height: 20),
           Text('Translations and reciters', style: t.titleMedium),
@@ -130,13 +138,14 @@ class AboutCreditsScreen extends StatelessWidget {
             'named where it is shown. They are provided by Quran Foundation.',
           ),
           const SizedBox(height: 20),
-          OutlinedButton(
+          NoorButton(
+            kind: NoorButtonKind.secondary,
             onPressed: () => showLicensePage(
               context: context,
               applicationName: 'Jariya',
               applicationVersion: '0.1.0',
             ),
-            child: const Text('Open-source licences'),
+            label: 'Open-source licences',
           ),
         ],
       ),
@@ -153,67 +162,79 @@ class SettingsScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('Settings')),
       body: ListView(
+        padding: const EdgeInsets.all(16),
         children: [
-          ListTile(
-            leading: const Icon(Icons.tune),
-            title: const Text('Reading & audio'),
-            subtitle: const Text('Translation, reciter, text size'),
-            onTap: () => showReaderSettings(context),
-          ),
-          ListTile(
-            leading: const Icon(Icons.cleaning_services_outlined),
-            title: const Text('Clear downloaded content'),
-            subtitle: const Text('Quran content is kept for at most 7 days'),
-            onTap: () async {
-              await ref.read(responseCacheProvider).clear();
-              if (context.mounted) {
-                ScaffoldMessenger.of(context)
-                    .showSnackBar(const SnackBar(content: Text('Downloaded content cleared')));
-              }
-            },
-          ),
-          if (me?.account != null) ...[
-            const Divider(),
-            const ListTile(title: Text('Your data')),
-            ListTile(
-              leading: const Icon(Icons.download_outlined),
-              title: const Text('Download my data'),
-              onTap: () => _export(context, ref),
-            ),
-            if (me!.consent == ConsentStatus.confirmed)
+          _Group(
+            children: [
               ListTile(
-                leading: const Icon(Icons.child_care),
-                title: const Text('Withdraw parental consent'),
-                subtitle: const Text('Deletes all child profiles and their progress'),
-                onTap: () => _confirm(
-                  context,
-                  title: 'Withdraw consent?',
-                  body: 'All child profiles and their progress will be deleted.',
-                  action: 'Withdraw',
-                  run: () async {
-                    await ref.read(accountRepositoryProvider).revokeConsent();
-                    await ref.read(meProvider.notifier).refresh();
-                  },
-                ),
+                leading: const Icon(Icons.tune),
+                title: const Text('Reading & audio'),
+                subtitle: const Text('Translation, reciter, text size'),
+                onTap: () => showReaderSettings(context),
               ),
-            ListTile(
-              leading: Icon(Icons.delete_forever, color: Theme.of(context).colorScheme.error),
-              title: const Text('Delete my account'),
-              subtitle: const Text('Deletes your login, all profiles and all progress'),
-              onTap: () => _confirm(
-                context,
-                title: 'Delete your account?',
-                body:
-                    'This permanently deletes your account, every profile and all progress. '
-                    'It cannot be undone.',
-                action: 'Delete everything',
-                run: () async {
-                  await ref.read(accountRepositoryProvider).deleteAccount();
-                  await ref.read(authServiceProvider).signOut();
-                  ref.read(activeLearnerIdProvider.notifier).select(null);
-                  ref.read(onboardingStatusProvider.notifier).set(OnboardingStatus.needed);
+              ListTile(
+                leading: const Icon(Icons.cleaning_services_outlined),
+                title: const Text('Clear downloaded content'),
+                subtitle: const Text('Quran content is kept for at most 7 days'),
+                onTap: () async {
+                  await ref.read(responseCacheProvider).clear();
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context)
+                        .showSnackBar(const SnackBar(content: Text('Downloaded content cleared')));
+                  }
                 },
               ),
+            ],
+          ),
+          if (me?.account != null) ...[
+            const SizedBox(height: 24),
+            const Padding(
+              padding: EdgeInsets.only(left: 4, bottom: 8),
+              child: SectionLabel('Your data'),
+            ),
+            _Group(
+              children: [
+                ListTile(
+                  leading: const Icon(Icons.download_outlined),
+                  title: const Text('Download my data'),
+                  onTap: () => _export(context, ref),
+                ),
+                if (me!.consent == ConsentStatus.confirmed)
+                  ListTile(
+                    leading: const Icon(Icons.child_care),
+                    title: const Text('Withdraw parental consent'),
+                    subtitle: const Text('Deletes all child profiles and their progress'),
+                    onTap: () => _confirm(
+                      context,
+                      title: 'Withdraw consent?',
+                      body: 'All child profiles and their progress will be deleted.',
+                      action: 'Withdraw',
+                      run: () async {
+                        await ref.read(accountRepositoryProvider).revokeConsent();
+                        await ref.read(meProvider.notifier).refresh();
+                      },
+                    ),
+                  ),
+                ListTile(
+                  leading: const Icon(Icons.delete_forever, color: Color(0xFFF28B82)),
+                  title: const Text('Delete my account'),
+                  subtitle: const Text('Deletes your login, all profiles and all progress'),
+                  onTap: () => _confirm(
+                    context,
+                    title: 'Delete your account?',
+                    body:
+                        'This permanently deletes your account, every profile and all progress. '
+                        'It cannot be undone.',
+                    action: 'Delete everything',
+                    run: () async {
+                      await ref.read(accountRepositoryProvider).deleteAccount();
+                      await ref.read(authServiceProvider).signOut();
+                      ref.read(activeLearnerIdProvider.notifier).select(null);
+                      ref.read(onboardingStatusProvider.notifier).set(OnboardingStatus.needed);
+                    },
+                  ),
+                ),
+              ],
             ),
           ],
         ],
@@ -279,4 +300,16 @@ class SettingsScreen extends ConsumerWidget {
     );
     if (ok == true) await run();
   }
+}
+
+class _Group extends StatelessWidget {
+  const _Group({required this.children});
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => NoorCard(
+    padding: const EdgeInsets.symmetric(vertical: 4),
+    radius: NoorRadii.r20,
+    child: Column(children: children),
+  );
 }

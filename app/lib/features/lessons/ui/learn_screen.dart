@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:jariya/core/noor/tokens.dart';
+import 'package:jariya/core/noor/widgets.dart';
 import 'package:jariya/core/widgets/async_view.dart';
 import 'package:jariya/features/account/ui/profile_button.dart';
 import 'package:jariya/features/lessons/data/lesson_repository.dart';
@@ -34,20 +36,25 @@ class LearnScreen extends ConsumerWidget {
               ),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 4),
-                child: Text(unit.description),
+                child: Text(unit.description, style: Theme.of(context).textTheme.bodySmall),
               ),
               for (final lesson in unit.lessons)
-                Card(
-                  child: ListTile(
-                    leading: Text(
-                      lesson.items.first.glyph,
-                      style: const TextStyle(fontSize: 32),
-                      textDirection: TextDirection.rtl,
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: NoorCard(
+                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    radius: NoorRadii.r20,
+                    child: ListTile(
+                      leading: Text(
+                        lesson.items.first.glyph,
+                        style: const TextStyle(fontSize: 32, fontFamily: NoorFonts.kufi),
+                        textDirection: TextDirection.rtl,
+                      ),
+                      title: Text(lesson.title),
+                      subtitle: Text('${lesson.items.length} items'),
+                      trailing: StarRow(stars: progress?.stars[lesson.id] ?? 0),
+                      onTap: () => context.push('$basePath/lesson/${lesson.id}'),
                     ),
-                    title: Text(lesson.title),
-                    subtitle: Text('${lesson.items.length} items'),
-                    trailing: StarRow(stars: progress?.stars[lesson.id] ?? 0),
-                    onTap: () => context.push('$basePath/lesson/${lesson.id}'),
                   ),
                 ),
             ],
@@ -73,7 +80,7 @@ class StarRow extends StatelessWidget {
           Icon(
             i < stars ? Icons.star_rounded : Icons.star_outline_rounded,
             size: size,
-            color: i < stars ? Colors.amber.shade700 : null,
+            color: i < stars ? NoorColors.sky : NoorColors.line,
           ),
       ],
     ),

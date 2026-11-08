@@ -119,6 +119,80 @@ ThemeData noorTheme({bool effects = true}) {
         side: const BorderSide(color: NoorColors.line),
       ),
     ),
+    filledButtonTheme: FilledButtonThemeData(
+      style: FilledButton.styleFrom(
+        backgroundColor: NoorColors.white,
+        foregroundColor: NoorColors.charcoal,
+        disabledBackgroundColor: NoorColors.line,
+        disabledForegroundColor: NoorColors.grey,
+        minimumSize: const Size(52, 52),
+        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
+        shape: const StadiumBorder(),
+        textStyle: _inter(16, FontWeight.w600),
+      ),
+    ),
+    outlinedButtonTheme: OutlinedButtonThemeData(
+      style: OutlinedButton.styleFrom(
+        backgroundColor: NoorColors.glassFill,
+        foregroundColor: NoorColors.white,
+        minimumSize: const Size(52, 52),
+        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
+        side: const BorderSide(color: NoorColors.glassLine),
+        shape: const StadiumBorder(),
+        textStyle: _inter(16, FontWeight.w600),
+      ),
+    ),
+    textButtonTheme: TextButtonThemeData(
+      style: TextButton.styleFrom(
+        foregroundColor: NoorColors.sky,
+        minimumSize: const Size(44, 44),
+        shape: const StadiumBorder(),
+        textStyle: _inter(14, FontWeight.w600),
+      ),
+    ),
+    progressIndicatorTheme: const ProgressIndicatorThemeData(
+      color: NoorColors.sky,
+      linearTrackColor: NoorColors.line,
+      circularTrackColor: NoorColors.line,
+    ),
+    listTileTheme: ListTileThemeData(
+      iconColor: NoorColors.silver,
+      titleTextStyle: _inter(16, FontWeight.w500),
+      subtitleTextStyle: _inter(13, FontWeight.w400, color: NoorColors.grey),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(NoorRadii.r16)),
+    ),
+    chipTheme: ChipThemeData(
+      backgroundColor: NoorColors.glassFill,
+      side: const BorderSide(color: NoorColors.glassLine),
+      shape: const StadiumBorder(),
+      labelStyle: _inter(13, FontWeight.w500, color: NoorColors.silver),
+    ),
+    dialogTheme: DialogThemeData(
+      backgroundColor: NoorColors.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(NoorRadii.r24),
+        side: const BorderSide(color: NoorColors.line),
+      ),
+      titleTextStyle: _sora(20),
+      contentTextStyle: _inter(15, FontWeight.w400, color: NoorColors.silver),
+    ),
+    inputDecorationTheme: InputDecorationTheme(
+      filled: true,
+      fillColor: NoorColors.glassFill,
+      labelStyle: _inter(14, FontWeight.w400, color: NoorColors.grey),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(NoorRadii.r16),
+        borderSide: const BorderSide(color: NoorColors.line),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(NoorRadii.r16),
+        borderSide: const BorderSide(color: NoorColors.line),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(NoorRadii.r16),
+        borderSide: const BorderSide(color: NoorColors.sky),
+      ),
+    ),
     extensions: [NoorTheme(effects: effects)],
   );
 }

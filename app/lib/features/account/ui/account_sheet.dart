@@ -14,8 +14,17 @@ Future<void> showAccountSheet(BuildContext context) async {
     isScrollControlled: true,
     builder: (sheetContext) {
       Widget item(IconData icon, String title, String path) => ListTile(
-        leading: Icon(icon),
-        title: Text(title),
+        minTileHeight: 56,
+        leading: Icon(icon, color: NoorColors.silver),
+        title: Text(
+          title,
+          style: const TextStyle(
+            fontFamily: NoorFonts.inter,
+            fontWeight: FontWeight.w500,
+            fontSize: 16,
+            color: NoorColors.white,
+          ),
+        ),
         onTap: () {
           Navigator.of(sheetContext).pop();
           unawaited(router.push(path));

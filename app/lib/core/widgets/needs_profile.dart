@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:jariya/core/noor/tokens.dart';
+import 'package:jariya/core/noor/widgets.dart';
 
 /// Shown on progress features when no learner profile is active.
 class NeedsProfile extends StatelessWidget {
@@ -13,16 +15,17 @@ class NeedsProfile extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(Icons.person_add_alt, size: 48),
+          const Icon(Icons.person_add_alt, size: 48, color: NoorColors.sky),
           const SizedBox(height: 12),
           Text(
             'Create a free profile to use $feature. Your progress is kept private.',
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: 12),
-          FilledButton(
+          NoorButton(
             onPressed: () => context.go('/onboarding'),
-            child: const Text('Create a profile'),
+            label: 'Create a profile',
+            expand: false,
           ),
         ],
       ),

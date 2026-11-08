@@ -485,33 +485,45 @@ class KidsListenScreen extends ConsumerWidget {
         builder: (chapters) {
           final byId = {for (final c in chapters) c.id: c};
           return ListView(
-            padding: const EdgeInsets.all(12),
+            padding: const EdgeInsets.all(16),
             children: [
               for (final id in kidsSurahs)
                 if (byId[id] case final c?)
-                  Card(
-                    child: ListTile(
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                      title: Text(
-                        c.nameArabic,
-                        textDirection: TextDirection.rtl,
-                        style: const TextStyle(fontSize: 30),
-                      ),
-                      subtitle: Text(c.nameSimple),
-                      trailing: IconButton.filled(
-                        iconSize: 40,
-                        tooltip: 'Play ${c.nameSimple}',
-                        icon: Icon(
-                          audio.chapter == c.id && audio.isActive ? Icons.pause : Icons.play_arrow,
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: NoorCard(
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      child: ListTile(
+                        minTileHeight: 72,
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+                        title: Text(
+                          c.nameArabic,
+                          textDirection: TextDirection.rtl,
+                          style: const TextStyle(fontSize: 30, fontFamily: NoorFonts.kufi),
                         ),
-                        onPressed: () async {
-                          final ctrl = ref.read(audioControllerProvider.notifier);
-                          if (audio.chapter == c.id && audio.isActive) {
-                            await ctrl.pause();
-                          } else {
-                            await ctrl.playChapter(c.id);
-                          }
-                        },
+                        subtitle: Text(c.nameSimple),
+                        trailing: IconButton.filled(
+                          iconSize: 36,
+                          style: IconButton.styleFrom(
+                            backgroundColor: NoorColors.white,
+                            foregroundColor: NoorColors.charcoal,
+                            fixedSize: const Size(64, 64),
+                          ),
+                          tooltip: 'Play ${c.nameSimple}',
+                          icon: Icon(
+                            audio.chapter == c.id && audio.isActive
+                                ? Icons.pause
+                                : Icons.play_arrow,
+                          ),
+                          onPressed: () async {
+                            final ctrl = ref.read(audioControllerProvider.notifier);
+                            if (audio.chapter == c.id && audio.isActive) {
+                              await ctrl.pause();
+                            } else {
+                              await ctrl.playChapter(c.id);
+                            }
+                          },
+                        ),
                       ),
                     ),
                   ),
@@ -537,11 +549,15 @@ class KidsStarsScreen extends ConsumerWidget {
         builder: (p) => ListView(
           padding: const EdgeInsets.all(24),
           children: [
-            Icon(Icons.star_rounded, size: 96, color: Colors.amber.shade700),
+            const Icon(Icons.star_rounded, size: 96, color: NoorColors.sky),
             Text('${p.totalStars} stars', style: t.displaySmall, textAlign: TextAlign.center),
             const SizedBox(height: 24),
             if (p.badges.isEmpty)
-              const Text('Finish a lesson to earn your first badge!', textAlign: TextAlign.center)
+              Text(
+                'Finish a lesson to earn your first badge!',
+                style: t.bodyLarge,
+                textAlign: TextAlign.center,
+              )
             else
               Wrap(
                 spacing: 12,
@@ -550,8 +566,9 @@ class KidsStarsScreen extends ConsumerWidget {
                 children: [
                   for (final b in p.badges)
                     Chip(
-                      avatar: const Icon(Icons.emoji_events),
-                      label: Text(badgeLabel(b), style: t.titleMedium),
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
+                      avatar: const Icon(Icons.emoji_events, color: NoorColors.sky),
+                      label: Text(badgeLabel(b), style: t.titleSmall?.copyWith(fontSize: 16)),
                     ),
                 ],
               ),

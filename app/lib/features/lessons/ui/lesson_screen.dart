@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:jariya/core/noor/tokens.dart';
+import 'package:jariya/core/noor/widgets.dart';
 import 'package:jariya/core/widgets/async_view.dart';
 import 'package:jariya/features/account/domain/account_state.dart';
 import 'package:jariya/features/audio/domain/audio_controller.dart';
@@ -89,14 +91,14 @@ class _MeetState extends ConsumerState<_Meet> {
         ),
         Padding(
           padding: const EdgeInsets.all(16),
-          child: FilledButton(
+          child: NoorButton(
             onPressed: last
                 ? widget.onDone
                 : () => _page.nextPage(
                     duration: const Duration(milliseconds: 250),
                     curve: Curves.easeOut,
                   ),
-            child: Text(last ? 'Practice' : 'Next'),
+            label: last ? 'Practice' : 'Next',
           ),
         ),
       ],
@@ -115,11 +117,16 @@ class _ItemCard extends ConsumerWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(
-            item.glyph,
-            textDirection: TextDirection.rtl,
-            style: const TextStyle(fontSize: 120, height: 1.4),
+          NoorCard(
+            radius: NoorRadii.r32,
+            padding: const EdgeInsets.symmetric(horizontal: 40, vertical: 16),
+            child: Text(
+              item.glyph,
+              textDirection: TextDirection.rtl,
+              style: const TextStyle(fontSize: 120, height: 1.4, fontFamily: NoorFonts.kufi),
+            ),
           ),
+          const SizedBox(height: 16),
           Text(item.name, style: t.headlineMedium),
           if (item.transliteration.isNotEmpty)
             Text('“${item.transliteration}”', style: t.titleMedium),
@@ -139,11 +146,17 @@ class AudioSlotButton extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     if (url == null) {
-      return const OutlinedButton(onPressed: null, child: Text('Audio coming soon'));
+      return const NoorButton(
+        label: 'Audio coming soon',
+        kind: NoorButtonKind.secondary,
+        expand: false,
+        onPressed: null,
+      );
     }
-    return FilledButton.icon(
-      icon: const Icon(Icons.volume_up),
-      label: const Text('Listen'),
+    return NoorButton(
+      icon: Icons.volume_up,
+      label: 'Listen',
+      expand: false,
       onPressed: () => ref.read(wordAudioProvider)(url!),
     );
   }
@@ -215,9 +228,10 @@ class _PracticeState extends ConsumerState<_Practice> {
                   ),
                 ),
               const SizedBox(height: 24),
-              FilledButton(
+              NoorButton(
                 onPressed: () => Navigator.of(context).maybePop(),
-                child: const Text('Back to lessons'),
+                label: 'Back to lessons',
+                expand: false,
               ),
             ],
           ),
@@ -251,15 +265,19 @@ class _PracticeState extends ConsumerState<_Practice> {
                   child: OutlinedButton(
                     key: Key('option_${o.id}'),
                     style: OutlinedButton.styleFrom(
+                      padding: EdgeInsets.zero,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(NoorRadii.r24),
+                      ),
                       backgroundColor: _wrongId == o.id
-                          ? Theme.of(context).colorScheme.errorContainer
-                          : null,
+                          ? const Color(0x33F28B82)
+                          : NoorColors.glassFill,
                     ),
                     onPressed: () => _answer(o),
                     child: Text(
                       o.glyph,
                       textDirection: TextDirection.rtl,
-                      style: const TextStyle(fontSize: 40),
+                      style: const TextStyle(fontSize: 40, fontFamily: NoorFonts.kufi),
                     ),
                   ),
                 ),

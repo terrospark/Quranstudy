@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:jariya/core/dates.dart';
+import 'package:jariya/core/noor/tokens.dart';
+import 'package:jariya/core/noor/widgets.dart';
 import 'package:jariya/core/widgets/async_view.dart';
 import 'package:jariya/core/widgets/needs_profile.dart';
 import 'package:jariya/core/widgets/quran_text.dart';
@@ -42,6 +44,10 @@ class HifzScreen extends ConsumerWidget {
           title: const Text('Memorization'),
           actions: const [ProfileButton()],
           bottom: const TabBar(
+            labelColor: NoorColors.white,
+            unselectedLabelColor: NoorColors.grey,
+            indicatorColor: NoorColors.sky,
+            dividerColor: NoorColors.line,
             tabs: [
               Tab(text: 'Review'),
               Tab(text: 'Surahs'),
@@ -112,13 +118,14 @@ class _ReviewCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final verse = ref.watch(_verseProvider(item.verseKey));
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(12),
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: NoorCard(
+        padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(item.verseKey, style: Theme.of(context).textTheme.labelLarge),
+            Text(item.verseKey, style: Theme.of(context).textTheme.labelMedium),
             // Recite from memory first, then reveal to check.
             ExpansionTile(
               title: const Text('Recite from memory, then tap to check'),
@@ -133,16 +140,17 @@ class _ReviewCard extends ConsumerWidget {
             Row(
               children: [
                 Expanded(
-                  child: OutlinedButton(
+                  child: NoorButton(
+                    kind: NoorButtonKind.secondary,
                     onPressed: () => _review(ref, good: false),
-                    child: const Text('I struggled'),
+                    label: 'I struggled',
                   ),
                 ),
                 const SizedBox(width: 8),
                 Expanded(
-                  child: FilledButton(
+                  child: NoorButton(
                     onPressed: () => _review(ref, good: true),
-                    child: const Text('I remembered'),
+                    label: 'I remembered',
                   ),
                 ),
               ],
@@ -216,12 +224,11 @@ class SurahHifzScreen extends ConsumerWidget {
     final progress = ref.watch(chapterHifzProvider(chapterId));
     final notifier = ref.read(chapterHifzProvider(chapterId).notifier);
     final chapter = ref.watch(chapterProvider(chapterId)).value;
-    final scheme = Theme.of(context).colorScheme;
 
     Color colorFor(AyahStatus s) => switch (s) {
-      AyahStatus.newAyah => scheme.surfaceContainerHighest,
-      AyahStatus.learning => scheme.tertiaryContainer,
-      AyahStatus.memorized => scheme.primary,
+      AyahStatus.newAyah => NoorColors.line,
+      AyahStatus.learning => const Color(0xFF3F5F94),
+      AyahStatus.memorized => NoorColors.sky,
     };
 
     return Scaffold(
@@ -242,9 +249,12 @@ class SurahHifzScreen extends ConsumerWidget {
         value: verses,
         builder: (list) => Column(
           children: [
-            const Padding(
-              padding: EdgeInsets.all(12),
-              child: Text('Tap an ayah to change it: New → Learning → Memorized'),
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Text(
+                'Tap an ayah to change it: New → Learning → Memorized',
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
             ),
             Wrap(
               spacing: 8,
@@ -274,17 +284,19 @@ class SurahHifzScreen extends ConsumerWidget {
                     label: 'Ayah ${v.verseNumber}: ${status.label}',
                     child: Material(
                       color: color,
-                      borderRadius: BorderRadius.circular(8),
+                      borderRadius: BorderRadius.circular(NoorRadii.r14),
                       child: InkWell(
-                        borderRadius: BorderRadius.circular(8),
+                        borderRadius: BorderRadius.circular(NoorRadii.r14),
                         onTap: () => notifier.setStatus([v], status.next),
                         child: Center(
                           child: Text(
                             '${v.verseNumber}',
                             style: TextStyle(
-                              color: ThemeData.estimateBrightnessForColor(color) == Brightness.dark
-                                  ? Colors.white
-                                  : Colors.black,
+                              fontFamily: NoorFonts.inter,
+                              fontWeight: FontWeight.w600,
+                              color: status == AyahStatus.memorized
+                                  ? NoorColors.charcoal
+                                  : NoorColors.white,
                             ),
                           ),
                         ),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jariya/core/network/api_client.dart';
+import 'package:jariya/core/noor/widgets.dart';
 import 'package:jariya/features/account/data/account_repository.dart';
 import 'package:jariya/features/account/domain/account_models.dart';
 import 'package:jariya/features/account/domain/account_state.dart';
@@ -53,7 +54,8 @@ class _ConsentPanelState extends ConsumerState<ConsentPanel> {
       children: [
         Text('Parental consent', style: t.headlineSmall),
         const SizedBox(height: 12),
-        const Text(
+        Text(
+          style: t.bodyMedium,
           'Before adding a child or teen profile, we need your consent as their '
           'parent or guardian (Nigeria Data Protection Act 2023).\n\n'
           'For each child we keep only:\n'
@@ -71,16 +73,10 @@ class _ConsentPanelState extends ConsumerState<ConsentPanel> {
             style: t.bodyLarge,
           ),
           const SizedBox(height: 12),
-          FilledButton(
-            onPressed: _busy ? null : _check,
-            child: const Text("I've confirmed, continue"),
-          ),
+          NoorButton(onPressed: _busy ? null : _check, label: "I've confirmed, continue"),
           TextButton(onPressed: _busy ? null : _send, child: const Text('Send the email again')),
         ] else
-          FilledButton(
-            onPressed: _busy ? null : _send,
-            child: const Text('Email me the consent link'),
-          ),
+          NoorButton(onPressed: _busy ? null : _send, label: 'Email me the consent link'),
         if (_message != null)
           Padding(padding: const EdgeInsets.only(top: 12), child: Text(_message!)),
       ],

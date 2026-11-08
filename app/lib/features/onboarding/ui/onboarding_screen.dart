@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:jariya/core/network/api_client.dart';
+import 'package:jariya/core/noor/tokens.dart';
+import 'package:jariya/core/noor/widgets.dart';
 import 'package:jariya/features/account/data/account_repository.dart';
 import 'package:jariya/features/account/data/auth_service.dart';
 import 'package:jariya/features/account/domain/account_models.dart';
@@ -92,9 +94,10 @@ class _ErrorRetry extends ConsumerWidget {
           error is ApiException ? (error! as ApiException).message : 'Could not load your account.',
         ),
         const SizedBox(height: 12),
-        FilledButton(
+        NoorButton(
           onPressed: () => ref.read(meProvider.notifier).refresh(),
-          child: const Text('Try again'),
+          label: 'Try again',
+          expand: false,
         ),
       ],
     ),
@@ -176,9 +179,13 @@ class _Welcome extends StatelessWidget {
           textAlign: TextAlign.center,
         ),
         const Spacer(),
-        FilledButton(onPressed: onStart, child: const Text('Get started')),
+        NoorButton(onPressed: onStart, label: 'Get started'),
         const SizedBox(height: 8),
-        OutlinedButton(onPressed: onSignIn, child: const Text('I already have an account')),
+        NoorButton(
+          onPressed: onSignIn,
+          label: 'I already have an account',
+          kind: NoorButtonKind.secondary,
+        ),
       ],
     );
   }
@@ -202,18 +209,21 @@ class _Choice<T> extends StatelessWidget {
     return ListView(
       children: [
         Text(title, style: t.headlineSmall),
-        if (subtitle != null) ...[const SizedBox(height: 4), Text(subtitle!)],
+        if (subtitle != null) ...[const SizedBox(height: 4), Text(subtitle!, style: t.bodySmall)],
         const SizedBox(height: 16),
         for (final e in options.entries)
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
-            child: OutlinedButton(
-              style: OutlinedButton.styleFrom(
-                alignment: Alignment.centerLeft,
-                padding: const EdgeInsets.all(16),
+            child: NoorCard(
+              radius: NoorRadii.r20,
+              padding: const EdgeInsets.all(18),
+              onTap: () => onSelected(e.key),
+              child: Row(
+                children: [
+                  Expanded(child: Text(e.value, style: t.titleSmall?.copyWith(fontSize: 16))),
+                  const Icon(Icons.chevron_right, color: NoorColors.grey),
+                ],
               ),
-              onPressed: () => onSelected(e.key),
-              child: Text(e.value, style: t.titleMedium),
             ),
           ),
       ],
@@ -231,7 +241,7 @@ class _ParentHandoff extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Icon(Icons.family_restroom, size: 64),
+        const Icon(Icons.family_restroom, size: 64, color: NoorColors.sky),
         const SizedBox(height: 16),
         Text('A parent needs to set this up', style: t.headlineSmall, textAlign: TextAlign.center),
         const SizedBox(height: 12),
@@ -244,10 +254,7 @@ class _ParentHandoff extends StatelessWidget {
           textAlign: TextAlign.center,
         ),
         const Spacer(),
-        FilledButton(
-          onPressed: onContinue,
-          child: const Text("I'm the parent or guardian, continue"),
-        ),
+        NoorButton(onPressed: onContinue, label: "I'm the parent or guardian, continue"),
       ],
     );
   }
@@ -293,7 +300,7 @@ class _CreateAccountState extends ConsumerState<_CreateAccount> {
                 : 'Could not create your account.',
           ),
           const SizedBox(height: 12),
-          FilledButton(onPressed: _create, child: const Text('Try again')),
+          NoorButton(onPressed: _create, label: 'Try again', expand: false),
         ],
       ),
     );
@@ -375,10 +382,7 @@ class _ProfileFormState extends ConsumerState<_ProfileForm> {
           decoration: InputDecoration(labelText: 'Nickname', errorText: _error),
         ),
         const SizedBox(height: 16),
-        FilledButton(
-          onPressed: _saving ? null : _save,
-          child: Text(_saving ? 'Saving…' : 'Continue'),
-        ),
+        NoorButton(onPressed: _saving ? null : _save, label: _saving ? 'Saving…' : 'Continue'),
       ],
     );
   }
