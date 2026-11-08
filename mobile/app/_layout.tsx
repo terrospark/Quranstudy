@@ -1,10 +1,11 @@
 import { QueryClient, QueryClientProvider, focusManager } from '@tanstack/react-query';
 import { useFonts } from 'expo-font';
 import { Redirect, Stack, useSegments } from 'expo-router';
-import { useEffect } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { AppState, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useSession } from '../src/state/session';
+import { JeemIntro } from '../src/ui/brand/JeemIntro';
 import { ThemeStatusBar, useJariya } from '../src/theme/theme';
 
 const fonts = {
@@ -16,6 +17,9 @@ const fonts = {
   'NotoKufiArabic-Regular': require('../assets/fonts/NotoKufiArabic-Regular.ttf'),
   'NotoKufiArabic-SemiBold': require('../assets/fonts/NotoKufiArabic-SemiBold.ttf'),
 };
+
+// Module-level so a remount of the root does not replay the opening.
+let introShown = false;
 
 const queryClient = new QueryClient({ defaultOptions: { queries: { retry: 2 } } });
 
@@ -51,12 +55,18 @@ function Gate() {
 export default function RootLayout() {
   const [loaded, error] = useFonts(fonts);
   useAppStateFocus();
+  const [introDone, setIntroDone] = useState(introShown);
+  const finishIntro = useCallback(() => {
+    introShown = true;
+    setIntroDone(true);
+  }, []);
   if (!loaded && !error) return null;
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <QueryClientProvider client={queryClient}>
         <ThemeStatusBar />
         <Gate />
+        {!introDone && <JeemIntro onDone={finishIntro} />}
       </QueryClientProvider>
     </GestureHandlerRootView>
   );

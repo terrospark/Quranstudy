@@ -40,3 +40,11 @@ it('feeds the tab bar unless tabBarScroll is false', async () => {
   await act(async () => scroll(200));
   expect(useTabBar.getState().tucked).toBe(false);
 });
+
+it('shows the ripple loader only while refreshing', async () => {
+  await render(wrap(<LargeTitle title="Today" />));
+  expect(screen.queryByTestId('refresh-loader')).toBeNull();
+  await screen.unmount();
+  await render(wrap(<LargeTitle title="Today" refreshing />));
+  expect(screen.getByTestId('refresh-loader')).toBeTruthy();
+});

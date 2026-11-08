@@ -14,6 +14,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTabBar } from '../state/tabBar';
 import { useJariya } from '../theme/theme';
 import { Glass } from './Glass';
+import { RippleLoader } from './ripple/RippleLoader';
 
 const COLLAPSE_Y = 52;
 const BAR_HEIGHT = 44;
@@ -23,6 +24,8 @@ interface Props {
   right?: ReactNode;
   onScroll?: (y: number) => void;
   refreshControl?: ReactElement<RefreshControlProps>;
+  /** Shows a RippleLoader at the top while true (pair with rippleRefreshControl). */
+  refreshing?: boolean;
   /** Extra space under the content, e.g. to clear the tab bar. */
   bottomInset?: number;
   /** Feed scroll position to the shared tab bar tuck state. Default true. */
@@ -30,7 +33,7 @@ interface Props {
   children?: ReactNode;
 }
 
-export function LargeTitle({ title, right, onScroll, refreshControl, bottomInset = 0, tabBarScroll = true, children }: Props) {
+export function LargeTitle({ title, right, onScroll, refreshControl, refreshing = false, bottomInset = 0, tabBarScroll = true, children }: Props) {
   const j = useJariya();
   const insets = useSafeAreaInsets();
   const ref = useRef<ScrollViewInstance>(null);
@@ -75,6 +78,11 @@ export function LargeTitle({ title, right, onScroll, refreshControl, bottomInset
         </View>
         {children}
       </ScrollView>
+      {refreshing && (
+        <View testID="refresh-loader" pointerEvents="none" style={[styles.loader, { top: insets.top + 4 }]}>
+          <RippleLoader size={32} />
+        </View>
+      )}
       {collapsed && (
         <Glass
           strength="bar"
@@ -105,6 +113,7 @@ const styles = StyleSheet.create({
   },
   titlePress: { flex: 1, justifyContent: 'center' },
   large: { fontFamily: 'Sora-SemiBold', fontSize: 34 },
+  loader: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
   bar: { position: 'absolute', top: 0, left: 0, right: 0 },
   barPress: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   small: { fontFamily: 'Sora-SemiBold', fontSize: 17 },
