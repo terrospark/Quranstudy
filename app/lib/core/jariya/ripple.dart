@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
+import 'package:flutter/rendering.dart' show ScrollDirection;
 import 'package:jariya/core/jariya/glass.dart';
 import 'package:jariya/core/jariya/haptics.dart';
 import 'package:jariya/core/jariya/jariya_theme.dart';
@@ -259,24 +260,41 @@ class _RippleRefreshState extends State<RippleRefresh> {
     if (next != _pull) setState(() => _pull = next);
   }
 
+  /// True only for a drag that began at the top, so one continuous drag that starts
+  /// mid-list and runs past the top never refreshes.
+  bool _armed = false;
+
   bool _onScroll(ScrollNotification n) {
     if (n.depth != 0 || n.metrics.axis != Axis.vertical || _refreshing) return false;
-    if (n is ScrollUpdateNotification && n.dragDetails != null) {
-      if (n.metrics.pixels < n.metrics.minScrollExtent) {
-        _setPull(n.metrics.minScrollExtent - n.metrics.pixels); // bouncing
-      } else if (_pull > 0) {
-        _setPull(_pull - (n.scrollDelta ?? 0)); // clamping: dragged back down
+    if (n is ScrollStartNotification && n.dragDetails != null) {
+      _armed = n.metrics.extentBefore == 0;
+    } else if (n is ScrollUpdateNotification) {
+      if (n.dragDetails == null) {
+        _release(); // finger lifted: trigger now, not after the bounce settles
+      } else if (_armed) {
+        if (n.metrics.pixels < n.metrics.minScrollExtent) {
+          _setPull(n.metrics.minScrollExtent - n.metrics.pixels); // bouncing
+        } else if (_pull > 0) {
+          _setPull(_pull - (n.scrollDelta ?? 0)); // clamping: dragged back down
+        }
       }
-    } else if (n is OverscrollNotification && n.dragDetails != null && n.overscroll < 0) {
-      _setPull(_pull - n.overscroll);
-    } else if (n is ScrollEndNotification) {
-      if (_pull >= widget.threshold) {
-        unawaited(_start());
-      } else {
-        _setPull(0);
-      }
+    } else if (n is OverscrollNotification) {
+      if (n.dragDetails != null && _armed && n.overscroll < 0) _setPull(_pull - n.overscroll);
+    } else if (n is UserScrollNotification && n.direction == ScrollDirection.idle ||
+        n is ScrollEndNotification) {
+      _release();
     }
     return false;
+  }
+
+  void _release() {
+    final go = _armed && _pull >= widget.threshold;
+    _armed = false;
+    if (go) {
+      unawaited(_start());
+    } else {
+      _setPull(0);
+    }
   }
 
   Future<void> _start() async {
@@ -287,6 +305,10 @@ class _RippleRefreshState extends State<RippleRefresh> {
     });
     try {
       await widget.onRefresh();
+    } on Object catch (e, st) {
+      FlutterError.reportError(
+        FlutterErrorDetails(exception: e, stack: st, library: 'jariya ripple refresh'),
+      );
     } finally {
       if (mounted) setState(() => _refreshing = false);
     }

@@ -133,6 +133,106 @@ void main() {
       expect(calls, contains('HapticFeedbackType.selectionClick'));
     });
 
+    Widget tall(Future<void> Function() onRefresh, ScrollPhysics physics, ScrollController? c) =>
+        _app(
+          RippleRefresh(
+            onRefresh: onRefresh,
+            child: ListView(
+              controller: c,
+              physics: physics,
+              children: const [SizedBox(height: 2000, child: Text('row'))],
+            ),
+          ),
+        );
+
+    testWidgets('clamping physics: pull at the top refreshes', (tester) async {
+      var n = 0;
+      await tester.pumpWidget(
+        tall(
+          () async => n++,
+          const AlwaysScrollableScrollPhysics(parent: ClampingScrollPhysics()),
+          null,
+        ),
+      );
+      final g = await tester.startGesture(const Offset(100, 200));
+      for (var i = 0; i < 6; i++) {
+        await g.moveBy(const Offset(0, 30));
+        await tester.pump();
+      }
+      await g.up();
+      await tester.pumpAndSettle();
+      expect(n, 1);
+    });
+
+    testWidgets('a fling at the top does not refresh', (tester) async {
+      var n = 0;
+      await tester.pumpWidget(tall(() async => n++, const AlwaysScrollableScrollPhysics(), null));
+      await tester.fling(find.text('row'), const Offset(0, -300), 2000);
+      await tester.pumpAndSettle();
+      expect(n, 0);
+    });
+
+    testWidgets('a drag that starts mid-list does not refresh', (tester) async {
+      var n = 0;
+      final c = ScrollController(initialScrollOffset: 100);
+      addTearDown(c.dispose);
+      await tester.pumpWidget(
+        tall(
+          () async => n++,
+          const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
+          c,
+        ),
+      );
+      final g = await tester.startGesture(const Offset(100, 200));
+      for (var i = 0; i < 12; i++) {
+        await g.moveBy(const Offset(0, 30));
+        await tester.pump();
+      }
+      await g.up();
+      await tester.pumpAndSettle();
+      expect(n, 0);
+    });
+
+    testWidgets('bouncing: trigger fires on release, before the settle', (tester) async {
+      var n = 0;
+      await tester.pumpWidget(
+        tall(
+          () async => n++,
+          const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
+          null,
+        ),
+      );
+      final g = await tester.startGesture(const Offset(100, 200));
+      for (var i = 0; i < 12; i++) {
+        await g.moveBy(const Offset(0, 30));
+        await tester.pump();
+      }
+      expect(n, 0);
+      await g.up();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 16));
+      expect(n, 1);
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('an onRefresh that throws leaves the widget usable', (tester) async {
+      var n = 0;
+      await tester.pumpWidget(
+        list(() async {
+          n++;
+          throw Exception('down');
+        }),
+      );
+      await tester.fling(find.text('row'), const Offset(0, 300), 1000);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNotNull);
+      expect(find.byType(RippleLoader), findsNothing);
+      await tester.fling(find.text('row'), const Offset(0, 300), 1000);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNotNull);
+      expect(n, 2);
+    });
+
     testWidgets('a short pull does not refresh', (tester) async {
       var n = 0;
       await tester.pumpWidget(list(() async => n++));
@@ -221,6 +321,21 @@ void main() {
       expect(calls.where((x) => x == 'HapticFeedbackType.mediumImpact'), isEmpty);
       await ctrl.markDone('1:2');
       await tester.pumpAndSettle();
+      expect(calls.where((x) => x == 'HapticFeedbackType.mediumImpact').length, 1);
+    });
+
+    testWidgets('completing after the controller rebuilt still works and celebrates once', (
+      tester,
+    ) async {
+      final calls = _haptics(tester);
+      final (c, _) = await pump(tester);
+      c.invalidate(wirdControllerProvider);
+      await tester.pumpAndSettle();
+      final ctrl = c.read(wirdControllerProvider.notifier);
+      await ctrl.markDone('1:1');
+      await ctrl.markDone('1:2');
+      await tester.pumpAndSettle();
+      expect(c.read(wirdControllerProvider).value!.portion!.remaining, 0);
       expect(calls.where((x) => x == 'HapticFeedbackType.mediumImpact').length, 1);
     });
 

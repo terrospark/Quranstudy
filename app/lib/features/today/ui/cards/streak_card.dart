@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -19,7 +17,7 @@ class StreakCard extends ConsumerStatefulWidget {
 
 class _StreakCardState extends ConsumerState<StreakCard> {
   bool _celebrate = false;
-  StreamSubscription<void>? _sub;
+  late final ValueNotifier<int> _completions;
 
   bool get _visible =>
       TickerMode.valuesOf(context).enabled && (ModalRoute.of(context)?.isCurrent ?? true);
@@ -27,7 +25,7 @@ class _StreakCardState extends ConsumerState<StreakCard> {
   @override
   void initState() {
     super.initState();
-    _sub = ref.read(wirdControllerProvider.notifier).completedToday.listen((_) => _maybe());
+    _completions = ref.read(wirdControllerProvider.notifier).completedToday..addListener(_maybe);
   }
 
   // Runs when the route or branch visibility changes.
@@ -58,7 +56,7 @@ class _StreakCardState extends ConsumerState<StreakCard> {
 
   @override
   void dispose() {
-    unawaited(_sub?.cancel());
+    _completions.removeListener(_maybe);
     super.dispose();
   }
 
