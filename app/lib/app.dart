@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:jariya/core/jariya/jariya_theme.dart';
+import 'package:jariya/core/jariya/palettes.dart';
+import 'package:jariya/core/jariya/theme_settings.dart';
 import 'package:jariya/core/noor/effects.dart';
 import 'package:jariya/core/noor/noor_theme.dart';
 import 'package:jariya/core/router/app_router.dart';
@@ -52,19 +55,36 @@ class _JariyaAppState extends ConsumerState<JariyaApp> {
   @override
   Widget build(BuildContext context) {
     final effects = ref.watch(effectsEnabledProvider);
+    final settings = ref.watch(themeSettingsProvider);
+    // The legacy NoorTheme extension rides along until the screens migrate.
+    ThemeData variant(Brightness b) {
+      final base = buildJariyaTheme(
+        jariyaPalette(settings.family, b).copyWith(effects: !settings.reduceGlass),
+      );
+      return base.copyWith(
+        extensions: [...base.extensions.values, NoorTheme(effects: effects)],
+      );
+    }
+
     return MaterialApp.router(
       title: 'Jariya',
-      theme: noorTheme(effects: effects),
-      darkTheme: noorTheme(effects: effects),
-      themeMode: ThemeMode.dark,
+      theme: variant(Brightness.light),
+      darkTheme: variant(Brightness.dark),
+      themeMode: settings.appearance.themeMode,
       routerConfig: ref.watch(appRouterProvider),
       debugShowCheckedModeBanner: false,
       builder: (context, child) {
         // Reduced motion also switches effects off, without touching the saved decision.
         final reduced = MediaQuery.disableAnimationsOf(context);
         if (!reduced || !effects) return child!;
+        final theme = Theme.of(context);
         return Theme(
-          data: Theme.of(context).copyWith(extensions: const [NoorTheme(effects: false)]),
+          data: theme.copyWith(
+            extensions: [
+              theme.extension<JariyaTheme>()!.copyWith(effects: false),
+              const NoorTheme(effects: false),
+            ],
+          ),
           child: child!,
         );
       },
