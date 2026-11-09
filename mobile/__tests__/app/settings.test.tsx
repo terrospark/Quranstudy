@@ -16,6 +16,7 @@ import { useThemeSettings } from '../../src/theme/settings';
 import { Alert, type AlertButton } from 'react-native';
 import { usePlayer } from '../../src/audio/player';
 import { useCelebration, useLearner } from '../../src/state/learner';
+import { usePlayback } from '../../src/state/playback';
 import { useReaderPosition } from '../../src/state/readerPosition';
 import { onScrollWorklet, tabBarTuck, useTabBar } from '../../src/state/tabBar';
 import { queryClient } from '../../src/api/queryClient';
@@ -170,6 +171,7 @@ it('clears the cache, player and per-user state on sign-out', async () => {
     useLearner.getState().setLearner('l1');
     useCelebration.getState().markShown('l1', '2026-11-09');
     useReaderPosition.getState().set('/reader/2?verse=5');
+    usePlayback.getState().setPrefs('l1', { rate: 1.5 });
   });
   await fireEvent.press(screen.getByRole('button', { name: 'Settings' }));
   await confirmSignOut();
@@ -179,6 +181,7 @@ it('clears the cache, player and per-user state on sign-out', async () => {
   expect(useLearner.getState().learnerId).toBeNull();
   expect(useCelebration.getState().shown).toEqual({});
   expect(useReaderPosition.getState().lastReaderPath).toBeNull();
+  expect(usePlayback.getState().prefs).toEqual({});
 });
 
 it('opens a tucked tab bar on sign-out, on both threads', async () => {

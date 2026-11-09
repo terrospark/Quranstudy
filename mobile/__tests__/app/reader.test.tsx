@@ -9,7 +9,7 @@ import Reader from '../../app/reader/[chapter]';
 import AyahRoute from '../../app/reader/ayah';
 import ReaderSettingsRoute from '../../app/reader/settings';
 import WordRoute from '../../app/reader/word';
-import { useReaderPosition } from '../../src/state/readerPosition';
+import { isReaderMounted, useReaderPosition } from '../../src/state/readerPosition';
 import { waitFor } from '../../src/test-utils/waitFor';
 
 jest.mock('expo-font', () => ({
@@ -81,6 +81,7 @@ const fakeEngine = (): AudioEngine => ({
   play: jest.fn(),
   pause: jest.fn(),
   seekTo: jest.fn(async () => undefined),
+  setRate: jest.fn(),
   onStatus: () => () => undefined,
   release: jest.fn(),
 });
@@ -116,6 +117,13 @@ it('opens the ayah actions route from the ring', async () => {
   await fireEvent.press(await until(() => screen.getByRole('button', { name: 'Ayah 1, actions' })));
   expect(await until(() => screen.getByText('Ayah 2:1'))).toBeTruthy();
   expect(screen.getByText('Play from here')).toBeTruthy();
+});
+
+it('registers itself as the mounted reader for its chapter', async () => {
+  await renderRouter(routes, { initialUrl: '/reader/2' });
+  await until(() => screen.getByText('Alif Laam Meem'));
+  expect(isReaderMounted(2)).toBe(true);
+  expect(isReaderMounted(3)).toBe(false);
 });
 
 it('keeps a bookmarked ayah when the reader opens at it', async () => {

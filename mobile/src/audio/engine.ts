@@ -10,6 +10,8 @@ export interface AudioEngine {
   play(): void;
   pause(): void;
   seekTo(ms: number): Promise<void>;
+  /** Playback speed (1 is normal). Throws where the platform cannot change it. */
+  setRate(rate: number): void;
   onStatus(cb: (s: EngineStatus) => void): () => void;
   release(): void;
 }
@@ -40,6 +42,7 @@ export function createExpoEngine(): AudioEngine {
     play: () => player.play(),
     pause: () => player.pause(),
     seekTo: (ms) => player.seekTo(ms / 1000),
+    setRate: (rate) => player.setPlaybackRate(rate),
     onStatus(cb) {
       const sub = player.addListener('playbackStatusUpdate', (s) =>
         cb({

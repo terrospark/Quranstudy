@@ -1,10 +1,18 @@
 import { AppState } from 'react-native';
 
-import type { AyahAudio } from '../../api/types';
+import { queryClient } from '../../api/queryClient';
+import type { AyahAudio, Me } from '../../api/types';
+import { useLearner } from '../../state/learner';
+import { usePlayback, type PlaybackPrefs } from '../../state/playback';
+import { markReaderMounted, useReaderPosition } from '../../state/readerPosition';
 import type { AudioEngine, EngineStatus } from '../engine';
 import { usePlayer, setEngine } from '../player';
 
 jest.mock('../../haptics', () => ({ haptics: { warn: jest.fn() } }));
+jest.mock('@react-native-async-storage/async-storage', () =>
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
+);
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const { haptics } = require('../../haptics') as { haptics: { warn: jest.Mock } };
 
@@ -15,6 +23,8 @@ class FakeEngine implements AudioEngine {
   failNext = false;
   gates: (() => void)[] = [];
   gated = false;
+  rates: number[] = [];
+  rateThrows = false;
   private cb: ((s: EngineStatus) => void) | null = null;
   async load(url: string): Promise<void> {
     this.loads.push(url);
@@ -31,6 +41,10 @@ class FakeEngine implements AudioEngine {
     this.pauseCalls += 1;
   }
   async seekTo(): Promise<void> {}
+  setRate(rate: number): void {
+    if (this.rateThrows) throw new Error('unsupported');
+    this.rates.push(rate);
+  }
   onStatus(cb: (s: EngineStatus) => void): () => void {
     this.cb = cb;
     return () => {
@@ -52,6 +66,20 @@ const a1: AyahAudio = {
   ],
 };
 const a2: AyahAudio = { verseKey: '1:2', url: 'u2', segments: [] };
+const a3: AyahAudio = { verseKey: '1:3', url: 'u3', segments: [] };
+
+/** Lets a startAyah kicked off from a status callback finish its load. */
+const flush = async (): Promise<void> => {
+  await Promise.resolve();
+  await Promise.resolve();
+};
+const prefs = (p: Partial<PlaybackPrefs>): PlaybackPrefs => ({ repeatAyah: 1, repeatRange: 1, rate: 1, ...p });
+/** Arms the sync window and finishes the current ayah. */
+const finish = async (e: FakeEngine): Promise<void> => {
+  arm(e);
+  e.emit({ didJustFinish: true });
+  await flush();
+};
 
 const arm = (e: FakeEngine): void => e.emit({ positionMs: 0 });
 
@@ -67,6 +95,10 @@ beforeEach(() => {
   main = new FakeEngine();
   word = new FakeEngine();
   haptics.warn.mockClear();
+  queryClient.clear();
+  useLearner.setState({ learnerId: null });
+  usePlayback.setState({ prefs: {} });
+  useReaderPosition.setState({ lastReaderPath: null });
   setEngine(main, word);
 });
 
@@ -349,5 +381,119 @@ describe('usePlayer', () => {
     } finally {
       jest.useRealTimers();
     }
+  });
+
+  describe('repeat, range and speed', () => {
+    it('repeats an ayah and then advances', async () => {
+      await usePlayer.getState().playChapter(1, [a1, a2], undefined, { prefs: prefs({ repeatAyah: 2 }) });
+      expect(usePlayer.getState().range).toEqual({ first: 0, last: 1 });
+      expect(usePlayer.getState().cursor).toEqual({ index: 0, ayahRep: 1, rangeRep: 1 });
+      await finish(main);
+      expect(main.loads).toEqual(['u1', 'u1']);
+      expect(usePlayer.getState().cursor).toEqual({ index: 0, ayahRep: 2, rangeRep: 1 });
+      await finish(main);
+      expect(main.loads).toEqual(['u1', 'u1', 'u2']);
+      expect(usePlayer.getState().verseKey).toBe('1:2');
+    });
+
+    it('maps the range options to ayah indexes', async () => {
+      await usePlayer.getState().playChapter(1, [a1, a2, a3], '1:2', { range: 'ayah' });
+      expect(usePlayer.getState().range).toEqual({ first: 1, last: 1 });
+      await usePlayer.getState().playChapter(1, [a1, a2, a3], '1:2');
+      expect(usePlayer.getState().range).toEqual({ first: 1, last: 2 });
+      await usePlayer.getState().playChapter(1, [a1, a2, a3], '1:2', { range: 'surah' });
+      expect(usePlayer.getState().range).toEqual({ first: 0, last: 2 });
+      expect(usePlayer.getState().verseKey).toBe('1:2');
+    });
+
+    it('repeats a range from its first ayah', async () => {
+      await usePlayer.getState().playChapter(1, [a1, a2, a3], '1:2', { prefs: prefs({ repeatRange: 2 }) });
+      await finish(main);
+      await finish(main);
+      expect(main.loads).toEqual(['u2', 'u3', 'u2']);
+      expect(usePlayer.getState().cursor).toEqual({ index: 1, ayahRep: 1, rangeRep: 2 });
+    });
+
+    it('stop mid-repeat clears repeat state; next play starts at repeat 1', async () => {
+      await usePlayer.getState().playChapter(1, [a1, a2], undefined, { prefs: prefs({ repeatAyah: 3 }) });
+      await finish(main);
+      expect(usePlayer.getState().cursor).toEqual({ index: 0, ayahRep: 2, rangeRep: 1 });
+      usePlayer.getState().stop();
+      expect(usePlayer.getState()).toMatchObject({ range: null, cursor: null, chapter: null, verseKey: null });
+      await usePlayer.getState().playChapter(1, [a1, a2], undefined, { prefs: prefs({ repeatAyah: 3 }) });
+      expect(usePlayer.getState().cursor).toEqual({ index: 0, ayahRep: 1, rangeRep: 1 });
+      // A stale finish from before stop must not count as a repeat.
+      main.emit({ positionMs: 4000, didJustFinish: true });
+      await flush();
+      expect(usePlayer.getState().cursor).toEqual({ index: 0, ayahRep: 1, rangeRep: 1 });
+    });
+
+    it('range end stops with playing false and chapter kept', async () => {
+      await usePlayer.getState().playChapter(1, [a1, a2, a3], '1:2', { range: 'ayah', prefs: prefs({ repeatAyah: 2 }) });
+      await finish(main);
+      expect(usePlayer.getState().verseKey).toBe('1:2');
+      await finish(main);
+      expect(main.loads).toEqual(['u2', 'u2']);
+      expect(usePlayer.getState()).toMatchObject({ playing: false, chapter: 1, verseKey: null, word: null });
+      // Toggle afterwards replays the range from its start.
+      usePlayer.getState().toggle();
+      await flush();
+      expect(main.loads).toEqual(['u2', 'u2', 'u2']);
+      expect(usePlayer.getState()).toMatchObject({ verseKey: '1:2', playing: true });
+      expect(usePlayer.getState().cursor).toEqual({ index: 1, ayahRep: 1, rangeRep: 1 });
+    });
+
+    it('applies the rate to the engine', async () => {
+      await usePlayer.getState().playChapter(1, [a1, a2], undefined, { prefs: prefs({ rate: 1.5 }) });
+      expect(main.rates.at(-1)).toBe(1.5);
+      expect(usePlayer.getState().canSetRate).toBe(true);
+    });
+
+    it("uses the active learner's saved prefs and follows a rate change mid-play", async () => {
+      const me = { account: null, learners: [{ id: 'L1', kind: 'self' }], consent: {}, email: null } as unknown as Me;
+      queryClient.setQueryData(['me'], me);
+      usePlayback.getState().setPrefs('L1', { rate: 1.25, repeatAyah: 2 });
+      expect(usePlayback.getState().prefsFor('L1')).toEqual({ repeatAyah: 2, repeatRange: 1, rate: 1.25 });
+      expect(usePlayback.getState().prefsFor('other')).toEqual({ repeatAyah: 1, repeatRange: 1, rate: 1 });
+      await usePlayer.getState().playChapter(1, [a1, a2]);
+      expect(main.rates.at(-1)).toBe(1.25);
+      await finish(main);
+      expect(main.loads).toEqual(['u1', 'u1']);
+      usePlayback.getState().setPrefs('L1', { rate: 0.75 });
+      expect(main.rates.at(-1)).toBe(0.75);
+    });
+
+    it('marks the rate unsupported when the engine throws', async () => {
+      main.rateThrows = true;
+      await usePlayer.getState().playChapter(1, [a1], undefined, { prefs: prefs({ rate: 1.25 }) });
+      expect(usePlayer.getState().canSetRate).toBe(false);
+      expect(usePlayer.getState().playing).toBe(true);
+    });
+  });
+
+  it('Continue follows verseKey after the reader closes', async () => {
+    useReaderPosition.setState({ lastReaderPath: '/reader/1' });
+    const unmount = markReaderMounted(1);
+    await usePlayer.getState().playChapter(1, [a1, a2, a3]);
+    await finish(main);
+    expect(usePlayer.getState().verseKey).toBe('1:2');
+    // The mounted reader saves its own position.
+    expect(useReaderPosition.getState().lastReaderPath).toBe('/reader/1');
+    unmount();
+    await finish(main);
+    expect(usePlayer.getState().verseKey).toBe('1:3');
+    expect(useReaderPosition.getState().lastReaderPath).toBe('/reader/1?verse=3');
+    // The end clears verseKey; the last place stays.
+    await finish(main);
+    expect(useReaderPosition.getState().lastReaderPath).toBe('/reader/1?verse=3');
+  });
+
+  it('Continue follows when only a reader for another chapter is mounted', async () => {
+    useReaderPosition.setState({ lastReaderPath: '/reader/2' });
+    const unmount = markReaderMounted(2);
+    await usePlayer.getState().playChapter(1, [a1, a2]);
+    await finish(main);
+    expect(useReaderPosition.getState().lastReaderPath).toBe('/reader/1?verse=2');
+    unmount();
   });
 });

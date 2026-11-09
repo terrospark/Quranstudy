@@ -7,7 +7,7 @@ import { useActiveLearnerId, useChapters, useMarkDone, useVerses, useWird } from
 import type { Verse } from '../../api/types';
 import { usePlayer } from '../../audio/player';
 import { haptics } from '../../haptics';
-import { useReaderPosition } from '../../state/readerPosition';
+import { markReaderMounted, useReaderPosition } from '../../state/readerPosition';
 import { HIGHLIGHT_MS } from '../../theme/motion';
 import { useJariya } from '../../theme/theme';
 import { useA11y } from '../../ui/a11y';
@@ -62,6 +62,9 @@ export function ReaderScreen({ chapter, initialVerse }: Props) {
     },
     [markDone],
   );
+
+  // While this reader is open it saves its own place; the player follows the recitation only after.
+  useEffect(() => markReaderMounted(chapter), [chapter]);
 
   // Keep a bookmarked ayah (`?verse=`) in the stored path rather than overwrite it.
   useEffect(() => {

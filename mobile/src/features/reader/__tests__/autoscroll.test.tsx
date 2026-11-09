@@ -4,6 +4,10 @@ import { usePlayer } from '../../../audio/player';
 import { useAutoScroll } from '../useAutoScroll';
 
 jest.mock('../../../ui/a11y', () => ({ useA11y: () => ({ reduceMotion: false, reduceTransparency: false }) }));
+jest.mock('@react-native-async-storage/async-storage', () =>
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
+);
 
 const keys = ['1:1', '1:2', '1:3'];
 

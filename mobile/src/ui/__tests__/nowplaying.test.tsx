@@ -46,6 +46,7 @@ class FakeEngine implements AudioEngine {
   play(): void {}
   pause(): void {}
   async seekTo(): Promise<void> {}
+  setRate(): void {}
   onStatus(cb: (s: EngineStatus) => void): () => void {
     this.cb = cb;
     return () => {
