@@ -12,6 +12,8 @@ import { createQuranMeta, type QuranMeta } from './progress/quranMeta.js';
 import { loadCatalog, type LessonCatalog } from './lessons/catalog.js';
 import { loadReflections, type Reflections } from './reflections/reflections.js';
 import { publicReflectionRoutes } from './reflections/routes.js';
+import { rootsRoutes, rootsUnavailableRoutes } from './roots/routes.js';
+import type { Db } from './db/db.js';
 import { lessonProgressRoutes, publicLessonRoutes } from './lessons/routes.js';
 
 export interface AppDeps {
@@ -26,6 +28,8 @@ export interface AppDeps {
   catalog?: LessonCatalog;
   /** Curated reflection-of-the-day list; defaults to server/content/reflections.json. */
   reflections?: Reflections;
+  /** Word roots (imported from the Quranic Arabic Corpus). null = no database. */
+  roots?: { db: Db } | null;
 }
 
 export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
@@ -87,6 +91,15 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       }
     },
     { prefix: '/v1/content' },
+  );
+
+  const roots = deps.roots;
+  await app.register(
+    async (scope) => {
+      if (roots) await rootsRoutes(scope, roots);
+      else await rootsUnavailableRoutes(scope);
+    },
+    { prefix: '/v1/roots' },
   );
 
   const catalog = deps.catalog ?? loadCatalog();

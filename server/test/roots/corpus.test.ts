@@ -2,6 +2,14 @@ import { describe, expect, it } from 'vitest';
 import { bwToArabic, parseCorpus } from '../../src/roots/corpus.js';
 
 describe('bwToArabic', () => {
+  it('converts vowel marks, shadda and tanwin', () => {
+    expect(bwToArabic('Hamod')).toBe('\u062D\u064E\u0645\u0652\u062F');
+    expect(bwToArabic('rab~')).toBe('\u0631\u064E\u0628\u0651');
+    expect(bwToArabic('kutubu')).toBe('\u0643\u064F\u062A\u064F\u0628\u064F');
+    expect(bwToArabic('bi')).toBe('\u0628\u0650');
+    expect(bwToArabic('FNK')).toBe('\u064B\u064C\u064D');
+  });
+
   it('converts Buckwalter letters', () => {
     const pairs: Record<string, string> = {
       "'": 'ء',

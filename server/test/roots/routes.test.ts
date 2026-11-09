@@ -1,0 +1,157 @@
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import type { FastifyInstance } from 'fastify';
+import { buildApp } from '../../src/app.js';
+import { loadConfig } from '../../src/config.js';
+import { createTestDb, TEST_DATABASE_URL } from '../helpers/testDb.js';
+import { bwToArabic } from '../../src/roots/corpus.js';
+import { importRoots } from '../../src/roots/importRoots.js';
+import { MIN_ROOT_OCCURRENCES } from '../../src/roots/routes.js';
+import { fakeQf, MINI_CORPUS } from './helpers.js';
+
+const ALH = bwToArabic('Alh');
+const HMD = bwToArabic('Hmd');
+const get = (app: FastifyInstance, url: string) => app.inject({ method: 'GET', url });
+const app_ = async (db: Awaited<ReturnType<typeof createTestDb>>['db']) =>
+  buildApp({
+    config: loadConfig({ NODE_ENV: 'test', RATE_LIMIT_PER_MINUTE: '10000' }),
+    roots: { db },
+  });
+
+describe.skipIf(!TEST_DATABASE_URL)('root routes (Postgres)', () => {
+  let t: Awaited<ReturnType<typeof createTestDb>>;
+  let app: FastifyInstance;
+
+  beforeAll(async () => {
+    t = await createTestDb();
+    await importRoots({ db: t.db, corpusText: MINI_CORPUS, qf: fakeQf(), chapters: [1] });
+    // Give the fixture a root that is common enough for root-of-the-day.
+    await t.db.asService(async (q) => {
+      for (let i = 1; i < MIN_ROOT_OCCURRENCES; i++) {
+        await q.query(
+          `insert into quran_words (location, chapter, verse, position, root, lemma, pos, form_label, gloss)
+           values ($1, 2, $2, 1, $3, $4, 'PN', 'proper noun', 'Allah')`,
+          [`2:${i}:1`, i, ALH, bwToArabic('{al~ah')],
+        );
+      }
+      // A particle: a word with no root.
+      await q.query(
+        `insert into quran_words (location, chapter, verse, position, pos, form_label, gloss)
+         values ('2:9:1', 2, 9, 1, 'P', 'word', 'and')`,
+      );
+      await q.query(
+        `update quran_roots r set occurrences = c.occ, forms = c.forms
+         from (select root, count(*)::int occ, count(distinct lemma)::int forms from quran_words where root is not null group by root) c
+         where r.root = c.root`,
+      );
+    });
+    app = await app_(t.db);
+  });
+  afterAll(async () => {
+    await app.close();
+    await t.drop();
+  });
+
+  it('word route returns root, meaning, form and gloss', async () => {
+    const res = await get(app, '/v1/roots/word/1:2:2');
+    expect(res.statusCode).toBe(200);
+    const body = res.json();
+    expect(body).toMatchObject({
+      location: '1:2:2',
+      formLabel: 'proper noun',
+      gloss: '(be) to Allah',
+      root: { letters: ALH },
+    });
+    // Brackets are removed, text is lower-cased, most frequent first, at most 4.
+    expect(body.root.meaning).toContain('to allah');
+    expect(body.root.meaning.length).toBeLessThanOrEqual(4);
+    expect(body.root.occurrences).toBe(2 + (MIN_ROOT_OCCURRENCES - 1));
+  });
+
+  it('word with no root returns root null', async () => {
+    const res = await get(app, '/v1/roots/word/2:9:1');
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toMatchObject({
+      location: '2:9:1',
+      root: null,
+      formLabel: 'word',
+      gloss: 'and',
+    });
+  });
+
+  it('unknown location and root return 404 not_found', async () => {
+    const a = await get(app, '/v1/roots/word/99:9:9');
+    expect(a.statusCode).toBe(404);
+    expect(a.json().error.code).toBe('not_found');
+    const b = await get(app, `/v1/roots/${encodeURIComponent('ززز')}`);
+    expect(b.statusCode).toBe(404);
+  });
+
+  it('root route groups forms by count with occurrences in Quran order', async () => {
+    const res = await get(app, `/v1/roots/${encodeURIComponent(HMD)}`);
+    expect(res.statusCode).toBe(200);
+    const body = res.json();
+    expect(body).toMatchObject({ letters: HMD, occurrences: 1 });
+    expect(body.forms).toEqual([
+      expect.objectContaining({
+        lemma: bwToArabic('Hamod'),
+        formLabel: 'noun',
+        count: 1,
+        occurrences: [{ location: '1:2:1', verseKey: '1:2' }],
+      }),
+    ]);
+    const alh = (await get(app, `/v1/roots/${encodeURIComponent(ALH)}`)).json();
+    const locs = alh.forms.flatMap((f: { occurrences: { location: string }[] }) =>
+      f.occurrences.map((o) => o.location),
+    );
+    expect(locs).toEqual(['1:1:2', '1:2:2', '2:1:1', '2:2:1'].slice(0, locs.length));
+    expect(alh.forms[0].count).toBeGreaterThanOrEqual(alh.forms[alh.forms.length - 1].count);
+  });
+
+  it('of-the-day is deterministic for date+chapter and has 3 words', async () => {
+    const url = '/v1/roots/of-the-day?chapter=1&date=2026-11-09';
+    const a = (await get(app, url)).json();
+    const b = (await get(app, url)).json();
+    expect(a).toEqual(b);
+    expect(a.letters).toBe(ALH);
+    expect(a.words).toHaveLength(3);
+    expect(a.words[0]).toHaveProperty('location');
+  });
+
+  it('rejects malformed location, date and chapter with 400', async () => {
+    expect((await get(app, '/v1/roots/word/abc')).statusCode).toBe(400);
+    expect((await get(app, '/v1/roots/of-the-day?date=nope')).statusCode).toBe(400);
+    expect((await get(app, '/v1/roots/of-the-day?date=2026-11-09&chapter=500')).statusCode).toBe(
+      400,
+    );
+    expect((await get(app, '/v1/roots/not-arabic')).statusCode).toBe(400);
+  });
+
+  it('sets cache-control public, max-age=86400', async () => {
+    const res = await get(app, '/v1/roots/word/1:2:2');
+    expect(res.headers['cache-control']).toBe('public, max-age=86400');
+  });
+
+  it('empty tables give 503 roots_unavailable', async () => {
+    const empty = await createTestDb();
+    const emptyApp = await app_(empty.db);
+    try {
+      const res = await get(emptyApp, '/v1/roots/word/1:2:2');
+      expect(res.statusCode).toBe(503);
+      expect(res.json().error.code).toBe('roots_unavailable');
+      expect((await get(emptyApp, '/v1/roots/of-the-day?date=2026-11-09')).statusCode).toBe(503);
+    } finally {
+      await emptyApp.close();
+      await empty.drop();
+    }
+  }, 30_000);
+});
+
+describe('root routes without a database', () => {
+  it('answer 503 roots_unavailable', async () => {
+    const app = await buildApp({ config: loadConfig({ NODE_ENV: 'test' }) });
+    const res = await get(app, '/v1/roots/word/1:2:2');
+    expect(res.statusCode).toBe(503);
+    expect(res.json().error.code).toBe('roots_unavailable');
+    await app.close();
+  });
+});

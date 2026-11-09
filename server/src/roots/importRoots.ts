@@ -107,7 +107,7 @@ export async function importRoots(opts: {
           s.map((w) => w.verse),
           s.map((w) => w.position),
           s.map((w) => (w.rootBw ? bwToArabic(w.rootBw) : null)),
-          s.map((w) => w.lemma),
+          s.map((w) => (w.lemma ? bwToArabic(w.lemma) : null)),
           s.map((w) => w.pos),
           s.map((w) => w.formLabel),
           s.map((w) => glosses.get(w.location) ?? null),

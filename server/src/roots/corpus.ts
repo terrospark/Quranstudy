@@ -54,6 +54,18 @@ const BW: Record<string, string> = {
   w: 'و',
   Y: 'ى',
   y: 'ي',
+  // Short vowels, shadda, sukun and tanwin
+  a: '\u064E',
+  u: '\u064F',
+  i: '\u0650',
+  o: '\u0652',
+  '~': '\u0651',
+  F: '\u064B',
+  N: '\u064C',
+  K: '\u064D',
+  '^': '\u0653',
+  '#': '\u0654',
+  _: '\u0640',
 };
 
 /** Buckwalter transliteration to Arabic letters. Unknown characters are kept as they are. */

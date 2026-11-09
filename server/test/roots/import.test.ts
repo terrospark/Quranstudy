@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createTestDb, TEST_DATABASE_URL } from '../helpers/testDb.js';
+import { bwToArabic } from '../../src/roots/corpus.js';
 import { importRoots } from '../../src/roots/importRoots.js';
 import { fakeQf, MINI_CORPUS } from './helpers.js';
 
@@ -14,6 +15,20 @@ describe.skipIf(!TEST_DATABASE_URL)('root import (Postgres)', () => {
   });
   afterAll(async () => {
     await t.drop();
+  });
+
+  // First, while the database is still empty: a failed import must leave it empty.
+  it('fails when numbering drifts, and writes nothing', async () => {
+    await expect(
+      importRoots({
+        db: t.db,
+        corpusText: MINI_CORPUS,
+        qf: fakeQf({ shift: true }),
+        chapters: [1],
+      }),
+    ).rejects.toThrow(/numbering/);
+    expect(await count('quran_words')).toBe(0);
+    expect(await count('quran_roots')).toBe(0);
   });
 
   it('imports words, roots, glosses and counts', async () => {
@@ -39,6 +54,13 @@ describe.skipIf(!TEST_DATABASE_URL)('root import (Postgres)', () => {
     expect(qf.calls[0]).toMatchObject({ path: '/verses/by_chapter/1', query: { words: 'true' } });
   });
 
+  it('stores the lemma in Arabic letters', async () => {
+    const w = (
+      await t.db.asService((q) => q.query(`select lemma from quran_words where location = '1:2:1'`))
+    ).rows[0];
+    expect(w.lemma).toBe(bwToArabic('Hamod'));
+  });
+
   it('is safe to re-run', async () => {
     await importRoots({ db: t.db, corpusText: MINI_CORPUS, qf: fakeQf(), chapters: [1] });
     expect(await count('quran_words')).toBe(8);
@@ -52,25 +74,5 @@ describe.skipIf(!TEST_DATABASE_URL)('root import (Postgres)', () => {
       )
     ).rows;
     expect(rows).toHaveLength(0);
-  });
-
-  it('fails when numbering drifts, and writes nothing', async () => {
-    const fresh = await createTestDb();
-    try {
-      await expect(
-        importRoots({
-          db: fresh.db,
-          corpusText: MINI_CORPUS,
-          qf: fakeQf({ shift: true }),
-          chapters: [1],
-        }),
-      ).rejects.toThrow(/numbering/);
-      const n = (
-        await fresh.db.asService((q) => q.query('select count(*)::int as n from quran_words'))
-      ).rows[0].n;
-      expect(n).toBe(0);
-    } finally {
-      await fresh.drop();
-    }
   });
 });

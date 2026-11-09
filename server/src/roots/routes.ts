@@ -1,0 +1,188 @@
+import type { FastifyInstance } from 'fastify';
+import { z } from 'zod';
+import type { Db } from '../db/db.js';
+import { parseInput } from '../http.js';
+import { isValidDate } from '../progress/dates.js';
+
+/** A root needs at least this many occurrences in the Quran to be picked as root of the day. */
+export const MIN_ROOT_OCCURRENCES = 3;
+const CACHE_CONTROL = 'public, max-age=86400';
+const MEANINGS = 4;
+
+const location = z.string().regex(/^\d{1,3}:\d{1,3}:\d{1,3}$/, 'must look like 2:255:3');
+const letters = z.string().regex(/^[ء-يٱ]{2,6}$/, 'must be 2 to 6 Arabic letters');
+
+/** "(be) to Allah" -> "to allah": brackets removed, lower-cased, trimmed. */
+export function cleanGloss(gloss: string): string {
+  return gloss
+    .replace(/\([^)]*\)/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase();
+}
+
+/** The most common cleaned glosses first (ties alphabetical), at most `limit` of them. */
+export function meaningOf(glosses: (string | null)[], limit = MEANINGS): string[] {
+  const counts = new Map<string, number>();
+  for (const g of glosses) {
+    const c = g ? cleanGloss(g) : '';
+    if (c) counts.set(c, (counts.get(c) ?? 0) + 1);
+  }
+  return [...counts]
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+    .slice(0, limit)
+    .map(([g]) => g);
+}
+
+/** FNV-1a, 32-bit: a stable hash, so the root of the day is the same for everyone. */
+export function fnv1a(text: string): number {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) {
+    h ^= text.charCodeAt(i);
+    h = Math.imul(h, 0x01000193) >>> 0;
+  }
+  return h >>> 0;
+}
+
+const unavailable = {
+  error: { code: 'roots_unavailable', message: 'Root data has not been imported yet' },
+};
+
+/** Registered when there is no database: every route answers 503. */
+export async function rootsUnavailableRoutes(app: FastifyInstance) {
+  app.all('/*', async (_req, reply) => reply.status(503).send(unavailable));
+}
+
+type Row = Record<string, unknown>;
+
+export async function rootsRoutes(app: FastifyInstance, deps: { db: Db }) {
+  const { db } = deps;
+  const query = <T extends Row>(sql: string, params: unknown[] = []) =>
+    db.asService(async (q) => (await q.query(sql, params)).rows as T[]);
+
+  // Before the data is imported (or the migration applied) every route says so, calmly.
+  app.addHook('preHandler', async (_req, reply) => {
+    let ready = false;
+    try {
+      ready = (await query<{ ok: boolean }>('select exists(select 1 from quran_words) as ok'))[0]!
+        .ok;
+    } catch (err) {
+      if ((err as { code?: string }).code !== '42P01') throw err; // undefined_table
+    }
+    if (!ready) return reply.status(503).send(unavailable);
+    void reply.header('cache-control', CACHE_CONTROL);
+  });
+
+  app.get('/word/:location', async (req, reply) => {
+    const { location: loc } = parseInput(app, z.object({ location }), req.params);
+    const [w] = await query<{
+      root: string | null;
+      lemma: string | null;
+      form_label: string;
+      gloss: string | null;
+      occurrences: number | null;
+      forms: number | null;
+    }>(
+      `select w.root, w.lemma, w.form_label, w.gloss, r.occurrences, r.forms
+       from quran_words w left join quran_roots r on r.root = w.root where w.location = $1`,
+      [loc],
+    );
+    if (!w) return reply.status(404).send({ error: { code: 'not_found', message: 'Not found' } });
+    let root = null;
+    if (w.root) {
+      const glosses = await query<{ gloss: string | null }>(
+        'select gloss from quran_words where root = $1',
+        [w.root],
+      );
+      root = {
+        letters: w.root,
+        occurrences: w.occurrences ?? 0,
+        forms: w.forms ?? 0,
+        meaning: meaningOf(glosses.map((g) => g.gloss)),
+      };
+    }
+    return { location: loc, root, lemma: w.lemma, formLabel: w.form_label, gloss: w.gloss };
+  });
+
+  app.get('/of-the-day', async (req, reply) => {
+    const q = parseInput(
+      app,
+      z.object({
+        date: z.string().refine(isValidDate, 'must be a valid YYYY-MM-DD date'),
+        chapter: z.coerce.number().int().min(1).max(114).optional(),
+      }),
+      req.query,
+    );
+    const pick = async (chapter: number | null) => {
+      const eligible = await query<{ root: string }>(
+        `select r.root from quran_roots r
+         where r.occurrences >= $1
+           and ($2::int is null or exists (select 1 from quran_words w where w.root = r.root and w.chapter = $2))
+         order by r.root`,
+        [MIN_ROOT_OCCURRENCES, chapter],
+      );
+      if (eligible.length === 0) return null;
+      return eligible[fnv1a(`${q.date}|${chapter ?? 'all'}`) % eligible.length]!.root;
+    };
+    const root = (await pick(q.chapter ?? null)) ?? (await pick(null));
+    if (!root)
+      return reply.status(404).send({ error: { code: 'not_found', message: 'Not found' } });
+    const words = await query<{ location: string; gloss: string | null }>(
+      `select location, gloss from quran_words where root = $1
+       order by (chapter = $2::int) desc nulls last, chapter, verse, position limit 3`,
+      [root, q.chapter ?? null],
+    );
+    const glosses = await query<{ gloss: string | null }>(
+      'select gloss from quran_words where root = $1',
+      [root],
+    );
+    return { letters: root, meaning: meaningOf(glosses.map((g) => g.gloss)), words };
+  });
+
+  app.get('/:letters', async (req, reply) => {
+    const { letters: root } = parseInput(app, z.object({ letters }), req.params);
+    const [r] = await query<{ occurrences: number }>(
+      'select occurrences from quran_roots where root = $1',
+      [root],
+    );
+    if (!r) return reply.status(404).send({ error: { code: 'not_found', message: 'Not found' } });
+    const words = await query<{
+      location: string;
+      chapter: number;
+      verse: number;
+      lemma: string | null;
+      form_label: string;
+      gloss: string | null;
+    }>(
+      `select location, chapter, verse, lemma, form_label, gloss from quran_words
+       where root = $1 order by chapter, verse, position`,
+      [root],
+    );
+    const groups = new Map<string, typeof words>();
+    for (const w of words) {
+      const key = `${w.lemma ?? ''}|${w.form_label}`;
+      groups.set(key, [...(groups.get(key) ?? []), w]);
+    }
+    const forms = [...groups.values()]
+      .map((g) => ({
+        lemma: g[0]!.lemma,
+        formLabel: g[0]!.form_label,
+        gloss: g[0]!.gloss === null ? null : mostCommon(g.map((w) => w.gloss)),
+        count: g.length,
+        occurrences: g.map((w) => ({ location: w.location, verseKey: `${w.chapter}:${w.verse}` })),
+      }))
+      .sort((a, b) => b.count - a.count);
+    return {
+      letters: root,
+      occurrences: r.occurrences,
+      meaning: meaningOf(words.map((w) => w.gloss)),
+      forms,
+    };
+  });
+}
+
+function mostCommon(values: (string | null)[]): string | null {
+  const counts = new Map<string, number>();
+  for (const v of values) if (v) counts.set(v.trim(), (counts.get(v.trim()) ?? 0) + 1);
+  return [...counts].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
+}
