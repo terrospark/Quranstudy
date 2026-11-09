@@ -6,6 +6,11 @@ import { waitFor } from '../../test-utils/waitFor';
 import { api } from '../client';
 import {
   nextStatus,
+  useClearTarget,
+  useHifz,
+  useHifzDue,
+  useTarget,
+  useVerseByKey,
   parseAyahProgress,
   targetLabel,
   useReview,
@@ -15,7 +20,8 @@ import {
   type Target,
 } from '../hifz';
 import { parseHifzSummary } from '../parse';
-import type { Chapter, HifzSummary } from '../types';
+import { useReaderSettings } from '../../features/reader/readerSettings';
+import type { Chapter, HifzSummary, Verse } from '../types';
 
 jest.mock('../client', () => {
   class ApiError extends Error {
@@ -199,5 +205,103 @@ describe('useSaveTarget', () => {
     expect(result.current.error).toBeInstanceOf(ApiError);
     expect(result.current.error?.message).toBe('from_chapter must not exceed to_chapter');
     expect((result.current.error as unknown as { status: number }).status).toBe(400);
+  });
+});
+
+describe('useVerseByKey', () => {
+  it('fetches the single-verse path with the reader translation', async () => {
+    apiMock.mockResolvedValue({ verse: { verse_key: '67:1', text_uthmani: 'x' } });
+    const { result } = await renderHook(() => useVerseByKey('67:1'), { wrapper });
+    await waitFor(() => expect(result.current.data?.verseKey).toBe('67:1'));
+    const tid = useReaderSettings.getState().translationId;
+    expect(apiMock).toHaveBeenCalledTimes(1);
+    expect(apiMock.mock.calls[0][0]).toBe(`/v1/content/verses/67:1?language=en&translations=${tid}`);
+  });
+
+  it('uses the cached chapter without fetching', async () => {
+    const tid = useReaderSettings.getState().translationId;
+    qc.setQueryData(['verses', 67, tid], [{ verseKey: '67:1' }, { verseKey: '67:2' }] as Verse[]);
+    const { result } = await renderHook(() => useVerseByKey('67:2'), { wrapper });
+    expect(result.current.data?.verseKey).toBe('67:2');
+    expect(apiMock).not.toHaveBeenCalled();
+  });
+
+  it('does nothing without a key', async () => {
+    await renderHook(() => useVerseByKey(null), { wrapper });
+    expect(apiMock).not.toHaveBeenCalled();
+  });
+});
+
+describe('useSetAyahStatus races', () => {
+  it('ends on server state when the first of two quick taps fails', async () => {
+    const row = (status: string) => ({ verse_key: '67:1', chapter: 67, juz: 29, status });
+    qc.setQueryData(['hifz', 'L'], [parseAyahProgress(row('new'))]);
+    qc.setQueryData(['hifz-summary', 'L'], { memorized: 0, learning: 0, chapters: {}, juzs: {} });
+    let failFirst: (e: Error) => void = () => {};
+    let serverStatus = 'new';
+    let call = 0;
+    apiMock.mockImplementation((path: string, init?: { method?: string; body?: { status: string } }) => {
+      if (init?.method === 'POST') {
+        call++;
+        if (call === 1) return new Promise((_, r) => (failFirst = r));
+        serverStatus = init.body!.status;
+        return Promise.resolve({});
+      }
+      if (path.endsWith('/hifz')) return Promise.resolve({ ayahs: [row(serverStatus)] });
+      if (path.endsWith('/summary')) return Promise.resolve({ chapters: [], juzs: [] });
+      return Promise.resolve({});
+    });
+    const { result: list } = await renderHook(() => useHifz('L'), { wrapper });
+    const { result } = await renderHook(() => useSetAyahStatus('L'), { wrapper });
+    await act(async () => {
+      result.current.mutate({ status: 'learning', items: [{ verseKey: '67:1', juz: 29 }] });
+    });
+    await act(async () => {
+      result.current.mutate({ status: 'memorized', items: [{ verseKey: '67:1', juz: 29 }] });
+    });
+    await act(async () => failFirst(new Error('boom')));
+    await waitFor(() => expect(qc.isMutating()).toBe(0));
+    await waitFor(() =>
+      expect(list.current.data?.[0].status).toBe('memorized'),
+    );
+  });
+});
+
+describe('list and due queries', () => {
+  it('useHifz parses ayahs', async () => {
+    apiMock.mockResolvedValue({ ayahs: [{ verse_key: '1:1', chapter: 1, juz: 1, status: 'learning' }] });
+    const { result } = await renderHook(() => useHifz('L'), { wrapper });
+    await waitFor(() => expect(result.current.data?.[0].status).toBe('learning'));
+    expect(apiMock.mock.calls[0][0]).toBe('/v1/learners/L/hifz');
+  });
+
+  it('useHifzDue sends the local date and defaults status to memorized', async () => {
+    apiMock.mockResolvedValue({ due: [{ verse_key: '1:2', chapter: 1, juz: 1, next_review_on: '2026-11-09' }] });
+    const { result } = await renderHook(() => useHifzDue('L'), { wrapper });
+    await waitFor(() => expect(result.current.data?.[0].status).toBe('memorized'));
+    expect(apiMock.mock.calls[0][0]).toMatch(/^\/v1\/learners\/L\/hifz\/due\?date=\d{4}-\d{2}-\d{2}$/);
+  });
+});
+
+describe('targets', () => {
+  it('useTarget gives a null target', async () => {
+    apiMock.mockResolvedValue({ target: null });
+    const { result } = await renderHook(() => useTarget('L'), { wrapper });
+    await waitFor(() => expect(result.current.data).toEqual({ target: null, progress: null }));
+  });
+
+  it('useClearTarget deletes and clears the cached target', async () => {
+    apiMock.mockResolvedValue(undefined);
+    qc.setQueryData(['hifz-target', 'L'], {
+      target: { scope: 'juz', juz: 30, fromChapter: null, toChapter: null, weeklyPace: null },
+      progress: null,
+    });
+    const { result } = await renderHook(() => useClearTarget('L'), { wrapper });
+    await act(async () => {
+      result.current.mutate();
+    });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(apiMock).toHaveBeenCalledWith('/v1/learners/L/hifz/target', { method: 'DELETE' });
+    expect(qc.getQueryData(['hifz-target', 'L'])).toEqual({ target: null, progress: null });
   });
 });

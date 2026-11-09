@@ -1,8 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useReaderSettings } from '../features/reader/readerSettings';
 import { haptics } from '../haptics';
 import { ApiError, api } from './client';
+import { parseVerse } from './parse';
 import { localDate } from './queries';
-import type { Chapter, HifzSummary, ProgressCount } from './types';
+import type { Chapter, HifzSummary, ProgressCount, Verse } from './types';
 
 export type AyahStatus = 'new' | 'learning' | 'memorized';
 
@@ -145,7 +147,9 @@ function moveCount(map: Record<number, ProgressCount>, key: number, from: AyahSt
 
 export function useSetAyahStatus(learnerId: string | null) {
   const qc = useQueryClient();
+  const mutationKey = ['setAyahStatus', learnerId];
   return useMutation({
+    mutationKey,
     mutationFn: async ({ status, items }: SetStatusInput) => {
       if (!learnerId) throw noLearner();
       await api(`/v1/learners/${learnerId}/hifz`, {
@@ -180,7 +184,8 @@ export function useSetAyahStatus(learnerId: string | null) {
         }
         qc.setQueryData<AyahProgress[]>(listKey(learnerId), [...byKey.values()]);
       }
-      if (previousSummary) {
+      // Counts move by comparing with the cached list, so without it they would drift.
+      if (previousList && previousSummary) {
         const chapters = { ...previousSummary.chapters };
         const juzs = { ...previousSummary.juzs };
         for (const i of items) {
@@ -204,7 +209,11 @@ export function useSetAyahStatus(learnerId: string | null) {
       if (ctx?.previousSummary) qc.setQueryData(summaryKey(learnerId), ctx.previousSummary);
       void haptics.warn();
     },
-    onSuccess: () => {
+    // Only the last of several overlapping taps refetches, so an earlier failure's
+    // rollback snapshot can never be the final state.
+    onSettled: () => {
+      if (qc.isMutating({ mutationKey }) !== 1) return;
+      void qc.invalidateQueries({ queryKey: listKey(learnerId) });
       void qc.invalidateQueries({ queryKey: summaryKey(learnerId) });
       void qc.invalidateQueries({ queryKey: targetKey(learnerId) });
     },
@@ -223,6 +232,7 @@ export function useReview(learnerId: string | null) {
     },
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: dueKey(learnerId) });
+      void qc.invalidateQueries({ queryKey: listKey(learnerId) });
       void qc.invalidateQueries({ queryKey: summaryKey(learnerId) });
     },
   });
@@ -261,9 +271,32 @@ export function useClearTarget(learnerId: string | null) {
       if (!learnerId) throw noLearner();
       await api(`/v1/learners/${learnerId}/hifz/target`, { method: 'DELETE' });
     },
-    onSuccess: () =>
-      qc.setQueryData<TargetState>(targetKey(learnerId), { target: null, progress: null }),
+    onSuccess: () => {
+      qc.setQueryData<TargetState>(targetKey(learnerId), { target: null, progress: null });
+      void qc.invalidateQueries({ queryKey: targetKey(learnerId) });
+    },
   });
 }
 
-// A single verse is looked up with useVerse in src/features/reader/useVerse.ts.
+/** One verse by key ("67:1"), seeded from the reader's cached chapter when it is loaded. */
+export function useVerseByKey(key: string | null) {
+  const qc = useQueryClient();
+  const translationId = useReaderSettings((s) => s.translationId);
+  const chapter = Number(key?.split(':')[0]) || 0;
+  return useQuery<Verse>({
+    queryKey: ['verse', key, translationId],
+    enabled: !!key,
+    staleTime: Infinity,
+    initialData: () =>
+      qc
+        .getQueryData<Verse[]>(['verses', chapter, translationId])
+        ?.find((v) => v.verseKey === key),
+    queryFn: async ({ signal }) => {
+      const body = await api<Json>(
+        `/v1/content/verses/${key}?language=en&translations=${translationId}`,
+        { signal },
+      );
+      return parseVerse(isObj(body?.verse) ? body.verse : body);
+    },
+  });
+}
