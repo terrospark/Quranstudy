@@ -173,6 +173,69 @@ describe('useMarkDone', () => {
     expect(useCelebration.getState().shouldShow('a', localDate())).toBe(true);
   });
 
+  it('two mark-dones in flight at once open /done exactly once', async () => {
+    qc.setQueryData(['wird', 'a'], wird(2, []));
+    const resolvers: ((v: unknown) => void)[] = [];
+    apiMock.mockImplementation(() => new Promise((r) => resolvers.push(r)));
+    const { result } = await renderHook(() => useMarkDone('a'), { wrapper });
+    await act(async () => {
+      result.current.mutate('1:1');
+      result.current.mutate('1:2');
+    });
+    await waitFor(() => expect(resolvers).toHaveLength(2));
+    await act(async () => {
+      resolvers[0](wirdJson(0, ['1:1', '1:2']));
+      resolvers[1](wirdJson(0, ['1:1', '1:2']));
+    });
+    await waitFor(() => expect(useCelebration.getState().shown).toEqual({ a: localDate() }));
+    expect(router.push).toHaveBeenCalledTimes(1);
+    expect(router.push).toHaveBeenCalledWith('/done');
+  });
+
+  it('a failure after a prior success never pushes', async () => {
+    qc.setQueryData(['wird', 'a'], wird(1, ['1:1']));
+    apiMock.mockResolvedValueOnce(wirdJson(0, ['1:1', '1:2']));
+    const { result } = await renderHook(() => useMarkDone('a'), { wrapper });
+    await act(async () => {
+      result.current.mutate('1:2');
+    });
+    await waitFor(() => expect(router.push).toHaveBeenCalledTimes(1));
+    apiMock.mockRejectedValueOnce(new Error('boom'));
+    await act(async () => {
+      result.current.mutate('1:2');
+    });
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    expect(router.push).toHaveBeenCalledTimes(1);
+  });
+
+  it('a cold cache never counts as "not completed"', async () => {
+    apiMock.mockResolvedValue(wirdJson(0, ['1:1', '1:2']));
+    const { result } = await renderHook(() => useMarkDone('a'), { wrapper });
+    await act(async () => {
+      result.current.mutate('1:2');
+    });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(router.push).not.toHaveBeenCalled();
+    expect(useCelebration.getState().shown).toEqual({});
+  });
+
+  it('does not open /done once the session was cleared (sign-out)', async () => {
+    qc.setQueryData(['wird', 'a'], wird(1, ['1:1']));
+    let resolve: (v: unknown) => void = () => {};
+    apiMock.mockReturnValue(new Promise((r) => (resolve = r)));
+    const { result } = await renderHook(() => useMarkDone('a'), { wrapper });
+    await act(async () => {
+      result.current.mutate('1:2');
+    });
+    await waitFor(() => expect(apiMock).toHaveBeenCalled());
+    await act(async () => {
+      qc.clear();
+      resolve(wirdJson(0, ['1:1', '1:2']));
+    });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(router.push).not.toHaveBeenCalled();
+  });
+
   it('opens /done for a goal in pages, which has no portion', async () => {
     qc.setQueryData(['wird', 'a'], { ...wird(0, []), portion: null });
     apiMock.mockResolvedValue({ today: { date: localDate(), amount_done: 3, completed: true } });

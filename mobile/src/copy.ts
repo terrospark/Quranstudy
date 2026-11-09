@@ -18,7 +18,13 @@ export const copy = Object.freeze({
   unitLabel: (n: number, unit: Unit) => unitLabel(n, unit),
   flowedIntoRiver: (n: number, unit: Unit = 'ayahs') => `${n} ${unitLabel(n, unit)} flowed into the family river`,
   allStreamsFlowed: (n: number) => `All ${n} streams have flowed tonight`,
-  waitingFor: (names: string[]) => `Waiting for ${names.join(' and ')}'s stream`,
+  waitingFor: (names: string[]) =>
+    names.length === 1
+      ? `Waiting for ${names[0]}'s stream`
+      : names.length === 2
+        ? `Waiting for ${names[0]}'s and ${names[1]}'s streams`
+        : `Waiting for ${names.length} streams`,
+  ripples: (n: number) => `${n} ${n === 1 ? 'ripple' : 'ripples'} spreading on water, one for each ayah read`,
   readRange: (surah: string, from: number, to: number) =>
     from === to ? `${surah} ${from}` : `${surah} ${from} to ${to}`,
   done: 'Done',

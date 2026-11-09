@@ -191,11 +191,13 @@ export function useMarkDone(learnerId: string | null) {
       void haptics.warn();
     },
     onSuccess: (state, _key, ctx) => {
+      // Still cached means the session lives (sign-out clears the cache); a cold cache never celebrates.
+      const live = ctx?.previous !== undefined && qc.getQueryData(key) !== undefined;
       qc.setQueryData(key, state);
       // Prefix match: refreshes the 7-day (Today) and 14-day (Family) history alike.
       void qc.invalidateQueries({ queryKey: ['wird-history', learnerId] });
       // The goal flipped to met on this tap: open "session complete", once per learner per day.
-      if (learnerId && ctx?.previous?.today.completed !== true && state.today.completed) {
+      if (live && learnerId && ctx.previous?.today.completed !== true && state.today.completed) {
         const celebration = useCelebration.getState();
         const date = localDate();
         if (celebration.shouldShow(learnerId, date)) {

@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
-import { router } from 'expo-router';
+import { router, useNavigation } from 'expo-router';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import Done from '../../app/done';
 import { useWirdHistory } from '../../src/api/family';
@@ -10,10 +10,11 @@ import { useReaderPosition } from '../../src/state/readerPosition';
 import { useA11y } from '../../src/ui/a11y';
 
 jest.mock('expo-router', () => ({
-  router: { back: jest.fn(), replace: jest.fn() },
+  router: { back: jest.fn(), dismiss: jest.fn(), push: jest.fn(), navigate: jest.fn() },
+  useNavigation: jest.fn(),
 }));
 jest.mock('../../src/haptics', () => ({ haptics: { success: jest.fn() } }));
-jest.mock('../../src/ui/a11y', () => ({ useA11y: jest.fn() }));
+jest.mock('../../src/ui/a11y', () => ({ useA11y: jest.fn(), useIsActive: () => true }));
 jest.mock('../../src/api/queries', () => ({
   useActiveLearnerId: jest.fn(),
   useChapters: jest.fn(),
@@ -76,9 +77,9 @@ const mulk: Chapter = {
 };
 
 function setup(names: string[], states: WirdState[]) {
-  (useMe as jest.Mock).mockReturnValue({ data: meOf(...names) });
+  (useMe as jest.Mock).mockReturnValue({ data: meOf(...names), error: null, refetch: jest.fn() });
   (useActiveLearnerId as jest.Mock).mockReturnValue('l1');
-  (useWirds as jest.Mock).mockReturnValue(states.map((data) => ({ data })));
+  (useWirds as jest.Mock).mockReturnValue(states.map((data) => ({ data, error: null, refetch: jest.fn() })));
   (useChapters as jest.Mock).mockReturnValue({ data: [mulk] });
   (useWirdHistory as jest.Mock).mockReturnValue({
     data: Array.from({ length: 7 }, (_, i) => ({
@@ -93,6 +94,9 @@ beforeEach(() => {
   jest.clearAllMocks();
   useReaderPosition.setState({ lastReaderPath: null });
   (useA11y as jest.Mock).mockReturnValue({ reduceMotion: false, reduceTransparency: false });
+  (useNavigation as jest.Mock).mockReturnValue({
+    getState: () => ({ routes: [{ name: '(tabs)' }, { name: 'done' }] }),
+  });
   setup(['Aisha'], [wird()]);
 });
 
@@ -152,18 +156,80 @@ it('family line: all flowed / waiting for names / none for one learner', async (
 
   setup(['Aisha', 'Yusuf', 'Maryam'], [wird(), wird(false), wird(false)]);
   await render(ui);
-  expect(screen.getByText("Waiting for Yusuf and Maryam's stream")).toBeTruthy();
+  expect(screen.getByText("Waiting for Yusuf's and Maryam's streams")).toBeTruthy();
+
+  setup(['Aisha', 'Yusuf', 'Maryam', 'Sara'], [wird(), wird(false), wird(false), wird(false)]);
+  await render(ui);
+  expect(screen.getByText('Waiting for 3 streams')).toBeTruthy();
+
+  // A learner whose data has not loaded yet: no claim either way.
+  (useWirds as jest.Mock).mockReturnValue([
+    { data: wird(), refetch: jest.fn() },
+    { data: undefined, refetch: jest.fn() },
+  ]);
+  (useMe as jest.Mock).mockReturnValue({ data: meOf('Aisha', 'Yusuf'), refetch: jest.fn() });
+  await render(ui);
+  expect(screen.queryByText(/Waiting for|streams have flowed/)).toBeNull();
 });
 
-it('Done goes back; Keep reading goes to the last reader path', async () => {
+it('Done goes back; Keep reading pops to a reader already underneath', async () => {
   await render(ui);
   await fireEvent.press(screen.getByRole('button', { name: 'Done' }));
   expect(router.back).toHaveBeenCalledTimes(1);
+
+  await act(async () => {
+    useReaderPosition.setState({ lastReaderPath: '/reader/67?verse=10' });
+  });
+  (useNavigation as jest.Mock).mockReturnValue({
+    getState: () => ({
+      routes: [{ name: '(tabs)' }, { name: 'reader/[chapter]', params: { chapter: '67' } }, { name: 'done' }],
+    }),
+  });
+  await render(ui);
+  (router.back as jest.Mock).mockClear();
   await fireEvent.press(screen.getByRole('button', { name: 'Keep reading' }));
-  expect(router.replace).toHaveBeenLastCalledWith('/read');
+  expect(router.back).toHaveBeenCalledTimes(1);
+  expect(router.push).not.toHaveBeenCalled();
+  expect(router.dismiss).not.toHaveBeenCalled();
+});
+
+it('Keep reading dismisses, then opens the last reader path or Read', async () => {
+  await render(ui);
+  await fireEvent.press(screen.getByRole('button', { name: 'Keep reading' }));
+  expect(router.dismiss).toHaveBeenCalledTimes(1);
+  expect(router.navigate).toHaveBeenCalledWith('/read');
   await act(async () => {
     useReaderPosition.setState({ lastReaderPath: '/reader/67?verse=10' });
   });
   await fireEvent.press(screen.getByRole('button', { name: 'Keep reading' }));
-  expect(router.replace).toHaveBeenLastCalledWith('/reader/67?verse=10');
+  expect(router.push).toHaveBeenLastCalledWith('/reader/67?verse=10');
+});
+
+it('shows a shimmer, not zero ayat, while loading, and Done still works', async () => {
+  (useWirds as jest.Mock).mockReturnValue([{ data: undefined, error: null, refetch: jest.fn() }]);
+  await render(ui);
+  expect(screen.queryByText(/flowed into the family river/)).toBeNull();
+  expect(screen.getByLabelText('Loading')).toBeTruthy();
+  await fireEvent.press(screen.getByRole('button', { name: 'Done' }));
+  expect(router.back).toHaveBeenCalledTimes(1);
+});
+
+it('shows an ErrorCard with retry when the goal failed to load, and Done still works', async () => {
+  const refetch = jest.fn();
+  (useWirds as jest.Mock).mockReturnValue([{ data: undefined, error: new Error('Offline'), refetch }]);
+  await render(ui);
+  expect(screen.queryByText(/flowed into the family river/)).toBeNull();
+  expect(screen.getByText('Offline')).toBeTruthy();
+  await fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
+  expect(refetch).toHaveBeenCalled();
+  await fireEvent.press(screen.getByRole('button', { name: 'Done' }));
+  expect(router.back).toHaveBeenCalledTimes(1);
+});
+
+it('shows an ErrorCard when /me failed with no data', async () => {
+  (useMe as jest.Mock).mockReturnValue({ data: undefined, error: new Error('No me'), refetch: jest.fn() });
+  (useWirds as jest.Mock).mockReturnValue([]);
+  await render(ui);
+  expect(screen.getByText('No me')).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Done' })).toBeTruthy();
 });

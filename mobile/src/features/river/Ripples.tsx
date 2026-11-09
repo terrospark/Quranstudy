@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, {
+  cancelAnimation,
   Easing,
   interpolate,
   useAnimatedStyle,
@@ -9,6 +10,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
+import { copy } from '../../copy';
 import { useJariya } from '../../theme/theme';
 import { useA11y } from '../../ui/a11y';
 
@@ -37,7 +39,11 @@ function Ring({ k, animate }: { k: number; animate: boolean }) {
   const { rx, ry, rest, stroke } = ringGeometry(k);
   const progress = useSharedValue(animate ? 0 : 1);
   useEffect(() => {
-    if (animate) {
+    if (!animate) {
+      // Reduce Motion turned on mid-animation: jump to the final frame.
+      cancelAnimation(progress);
+      progress.value = 1;
+    } else {
       progress.value = withDelay(k * STAGGER_MS, withTiming(1, { duration: RING_MS, easing: Easing.out(Easing.cubic) }));
     }
   }, [animate, k, progress]);
@@ -73,7 +79,12 @@ export function Ripples({ count }: { count: number }) {
   const rings = Math.max(0, Math.min(MAX_RINGS, Math.floor(count)));
   const fall = useSharedValue(reduceMotion ? 0 : -DROP_FALL);
   useEffect(() => {
-    if (!reduceMotion) fall.value = withTiming(0, { duration: DROP_MS, easing: Easing.in(Easing.quad) });
+    if (reduceMotion) {
+      cancelAnimation(fall);
+      fall.value = 0;
+    } else {
+      fall.value = withTiming(0, { duration: DROP_MS, easing: Easing.in(Easing.quad) });
+    }
   }, [reduceMotion, fall]);
   const dropStyle = useAnimatedStyle(() => ({
     opacity: interpolate(fall.value, [-DROP_FALL, 0], [0, 1]),
@@ -83,7 +94,7 @@ export function Ripples({ count }: { count: number }) {
     <View
       accessible
       accessibilityRole="image"
-      accessibilityLabel={`${rings} ripples spreading on water, one for each ayah read`}
+      accessibilityLabel={copy.ripples(rings)}
       style={styles.box}
     >
       {Array.from({ length: rings }, (_, k) => (
