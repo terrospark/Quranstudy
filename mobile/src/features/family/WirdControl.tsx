@@ -40,7 +40,7 @@ export function WirdControl({ current, busy, error, onSave }: Props) {
       unit,
       amount: Math.min(MAX[unit], Math.max(1, amount)),
       reminderTime: current?.reminderTime ?? null,
-      timezone: current?.timezone ?? 'Africa/Lagos',
+      timezone: current?.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone ?? 'Africa/Lagos',
     });
 
   return (

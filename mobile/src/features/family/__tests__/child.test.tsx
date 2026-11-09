@@ -1,7 +1,17 @@
-import { render, screen } from '@testing-library/react-native';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { act, fireEvent, render, renderHook, screen } from '@testing-library/react-native';
+import type { ReactNode } from 'react';
+import { useUpdateLearner } from '../../../api/family';
+import { HistoryDots } from '../HistoryDots';
+import { RemoveChild } from '../RemoveChild';
+import { WirdControl } from '../WirdControl';
 import { PathStepper } from '../PathStepper';
 import { validateTarget } from '../TargetForm';
 
+jest.mock('../../../api/client', () => ({
+  ...jest.requireActual('../../../api/client'),
+  api: jest.fn().mockResolvedValue({}),
+}));
 jest.mock('../../../api/supabase', () => ({}));
 jest.mock('@react-native-async-storage/async-storage', () =>
   // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -51,5 +61,62 @@ describe('PathStepper', () => {
       expect(text.props.numberOfLines).toBeUndefined();
       expect(text.props.ellipsizeMode).toBeUndefined();
     }
+  });
+});
+
+describe('WirdControl timezone', () => {
+  it('saves the device timezone when there are no settings yet', async () => {
+    const spy = jest
+      .spyOn(Intl, 'DateTimeFormat')
+      .mockImplementation(() => ({ resolvedOptions: () => ({ timeZone: 'Asia/Karachi' }) }) as Intl.DateTimeFormat);
+    const onSave = jest.fn();
+    await render(<WirdControl current={null} onSave={onSave} />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Save wird' }));
+    expect(onSave).toHaveBeenCalledWith({ unit: 'ayahs', amount: 5, reminderTime: null, timezone: 'Asia/Karachi' });
+    spy.mockRestore();
+  });
+});
+
+describe('RemoveChild', () => {
+  it('enables Remove when the typed name has a trailing space, but stays case-sensitive', async () => {
+    await render(<RemoveChild name="Yusuf" onRemove={jest.fn()} />);
+    const input = screen.getByLabelText('Type the nickname to confirm');
+    await fireEvent.changeText(input, 'Yusuf ');
+    expect(screen.getByRole('button', { name: 'Remove Yusuf' }).props.accessibilityState.disabled).toBe(false);
+    await fireEvent.changeText(input, 'yusuf');
+    expect(screen.getByRole('button', { name: 'Remove Yusuf' }).props.accessibilityState.disabled).toBe(true);
+  });
+});
+
+describe('HistoryDots', () => {
+  it('draws days oldest first with each status', async () => {
+    const days = [
+      { date: '2026-11-07', status: 'missed' as const },
+      { date: '2026-11-08', status: 'grace' as const },
+      { date: '2026-11-09', status: 'done' as const },
+    ];
+    await render(<HistoryDots days={days} current={1} longest={4} />);
+    const dots = screen.getAllByTestId(/^day-/);
+    expect(dots.map((d) => d.props.testID)).toEqual(['day-missed', 'day-grace', 'day-done']);
+    expect(dots.map((d) => d.props.accessibilityLabel)).toEqual([
+      '2026-11-07 missed',
+      '2026-11-08 grace day',
+      '2026-11-09 done',
+    ]);
+  });
+});
+
+describe('useUpdateLearner', () => {
+  it('invalidates the profile list on success', async () => {
+    const qc = new QueryClient();
+    const spy = jest.spyOn(qc, 'invalidateQueries');
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={qc}>{children}</QueryClientProvider>
+    );
+    const { result } = await renderHook(() => useUpdateLearner('l2'), { wrapper });
+    await act(async () => {
+      await result.current.mutateAsync({ goal: 'understand' });
+    });
+    expect(spy).toHaveBeenCalledWith({ queryKey: ['me'] });
   });
 });

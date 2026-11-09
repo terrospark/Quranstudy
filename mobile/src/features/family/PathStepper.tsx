@@ -33,6 +33,7 @@ export function PathStepper({ name, level, disabled, error, onMove }: Props) {
             accessibilityRole="button"
             accessibilityLabel={LEVEL_LABELS[stage]}
             accessibilityState={{ selected: current, disabled: !!disabled }}
+            disabled={disabled}
             onPress={() => ask(stage)}
             style={styles.row}
           >

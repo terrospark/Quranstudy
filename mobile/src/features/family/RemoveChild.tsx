@@ -13,7 +13,7 @@ interface Props {
 export function RemoveChild({ name, busy, error, onRemove }: Props) {
   const j = useJariya();
   const [typed, setTyped] = useState('');
-  const ready = typed === name && !busy;
+  const ready = typed.trim() === name && !busy;
   return (
     <View style={{ gap: 10 }}>
       <Text style={[styles.heading, { color: j.ink }]}>Remove this profile</Text>
