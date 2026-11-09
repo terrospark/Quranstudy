@@ -356,6 +356,25 @@ describe('leaving the reader', () => {
     expect(calls[calls.length - 1][0].viewabilityConfig).toEqual({ itemVisiblePercentThreshold: 20 });
   });
 
+  it('opens at ?verse=N on the first render, with the ayah below the header', async () => {
+    await render(wrap(<ReaderScreen chapter={1} initialVerse={3} />));
+    const calls = (FlashList as unknown as jest.Mock).mock.calls;
+    // Right from the list's first render: it never shows ayah 1 first and then jumps.
+    const first = calls[0][0];
+    expect(first.initialScrollIndex).toBe(2);
+    // FlashList scrolls to the item's top plus viewOffset, so the ayah sits -viewOffset from
+    // the top of the screen: the header is 44 pt here (no inset), and it must clear it.
+    const onScreen = -first.initialScrollIndexParams.viewOffset;
+    expect(onScreen).toBe(52);
+    expect(onScreen).toBeGreaterThanOrEqual(44);
+  });
+
+  it('opens at the top without ?verse= (or at ayah 1)', async () => {
+    await render(wrap(<ReaderScreen chapter={1} initialVerse={1} />));
+    const calls = (FlashList as unknown as jest.Mock).mock.calls;
+    expect(calls[0][0].initialScrollIndex).toBeUndefined();
+  });
+
   it('keeps this surah’s recitation playing when the reader closes', async () => {
     usePlayer.setState({ chapter: 1, verseKey: '1:2', playing: true });
     await render(wrap(<ReaderScreen chapter={1} />));

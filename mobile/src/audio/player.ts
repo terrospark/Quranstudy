@@ -48,6 +48,12 @@ interface PlayerState {
   stop: () => void;
   /** Pauses the chapter (or cancels a pending ayah load) but keeps it, so toggle can resume it. */
   pause: () => void;
+  /**
+   * Re-scopes the recitation around the current ayah without playing, as `playChapter` would
+   * for this range, with the repeats counted afresh. The engine is left alone, so toggle
+   * resumes the same ayah where it paused (or, after the end, starts the new range).
+   */
+  setRange: (kind: PlayRange) => void;
   playWord: (url: string) => Promise<void>;
 }
 
@@ -105,6 +111,14 @@ let commanded = false;
 let confirmed = true;
 let outsidePauseTimer: ReturnType<typeof setTimeout> | null = null;
 const OUTSIDE_PAUSE_GRACE_MS = 400;
+/**
+ * When the app last commanded the engine. A command is never confirmed if someone outside the
+ * app changed it back meanwhile (a lock-screen pause while the next ayah buffers): once the
+ * engine has disagreed for this long, the disagreement counts as an outside change.
+ */
+let commandedAt = 0;
+const CONFIRM_DEADLINE_MS = 1500;
+let confirmTimer: ReturnType<typeof setTimeout> | null = null;
 
 /** The learner the app is acting for, outside React (as useActiveLearnerId resolves it). */
 function activeLearnerId(): string | null {
@@ -137,10 +151,17 @@ function clearOutsidePause(): void {
   outsidePauseTimer = null;
 }
 
+function clearConfirmTimer(): void {
+  if (confirmTimer !== null) clearTimeout(confirmTimer);
+  confirmTimer = null;
+}
+
 /** Plays the chapter engine, and records that the app asked for it. */
 function enginePlay(): void {
   commanded = true;
   confirmed = false;
+  commandedAt = Date.now();
+  clearConfirmTimer();
   clearOutsidePause();
   chapterAudio().play();
 }
@@ -149,8 +170,17 @@ function enginePlay(): void {
 function enginePause(): void {
   commanded = false;
   confirmed = false;
+  commandedAt = Date.now();
+  clearConfirmTimer();
   clearOutsidePause();
   chapterEngine?.pause();
+}
+
+/** The ayah indexes a range choice covers, starting from ayah index `start` of `count`. */
+function rangeAround(kind: PlayRange, start: number, count: number): { first: number; last: number } {
+  const last = count - 1;
+  if (kind === 'ayah') return { first: start, last: start };
+  return kind === 'from' ? { first: start, last } : { first: 0, last };
 }
 
 /** Puts `<surah> · Ayah <n>` and the reciter on the lock screen for the current ayah. */
@@ -183,6 +213,7 @@ export function setEngine(chapter: AudioEngine, word?: AudioEngine): void {
   nowPlaying = null;
   commanded = false;
   confirmed = true;
+  clearConfirmTimer();
   clearOutsidePause();
   token += 1;
   usePlayer.setState({ ...IDLE, canSetRate: true });
@@ -311,6 +342,7 @@ function onChapterStatus(s: EngineStatus): void {
       // The engine stopped by itself at the end; nothing to confirm.
       commanded = false;
       confirmed = true;
+      clearConfirmTimer();
       chapterEngine?.hideFromLockScreen();
       usePlayer.setState({ playing: false, verseKey: null, word: null, cursor: null });
     }
@@ -323,12 +355,41 @@ function onChapterStatus(s: EngineStatus): void {
 
 /** Mirrors a play or pause made outside the app (see `commanded` above). */
 function followEnginePlaying(s: EngineStatus): void {
-  if (s.busy) return;
-  if (!confirmed) {
-    if (s.playing === commanded) confirmed = true;
+  if (s.busy) {
+    // Still loading or buffering: whatever it said before is not its last word.
+    clearConfirmTimer();
     return;
   }
-  if (s.playing) {
+  if (!confirmed) {
+    if (s.playing === commanded) {
+      confirmed = true;
+      clearConfirmTimer();
+      return;
+    }
+    const left = commandedAt + CONFIRM_DEADLINE_MS - Date.now();
+    if (left > 0) {
+      // A paused engine may report nothing more, so the deadline also runs on a timer.
+      if (confirmTimer === null) {
+        const mine = token;
+        const playing = s.playing;
+        confirmTimer = setTimeout(() => {
+          confirmTimer = null;
+          if (mine !== token || confirmed) return;
+          confirmed = true;
+          followOutside(playing);
+        }, left);
+      }
+      return;
+    }
+    confirmed = true;
+    clearConfirmTimer();
+  }
+  followOutside(s.playing);
+}
+
+/** Applies a play or pause that someone outside the app made (the engine has confirmed earlier commands). */
+function followOutside(playing: boolean): void {
+  if (playing) {
     clearOutsidePause();
     if (!usePlayer.getState().playing && loaded) {
       commanded = true;
@@ -395,10 +456,7 @@ export const usePlayer = create<PlayerState>()((set, get) => ({
       return;
     }
     ayahs = list;
-    const kind = opts?.range ?? (fromKey ? 'from' : 'surah');
-    const last = list.length - 1;
-    const range =
-      kind === 'ayah' ? { first: start, last: start } : kind === 'from' ? { first: start, last } : { first: 0, last };
+    const range = rangeAround(opts?.range ?? (fromKey ? 'from' : 'surah'), start, list.length);
     set({
       chapter,
       verseKey: list[start].verseKey,
@@ -467,6 +525,11 @@ export const usePlayer = create<PlayerState>()((set, get) => ({
     }
   },
 
+  setRange(kind) {
+    if (ayahs.length === 0 || index < 0) return;
+    set({ range: rangeAround(kind, index, ayahs.length), cursor: { index, ayahRep: 1, rangeRep: 1 } });
+  },
+
   async playWord(url) {
     // A separate player: it never touches the lock screen, which stays with the chapter.
     chapterAudio();
@@ -501,10 +564,11 @@ usePlayback.subscribe(() => {
 });
 
 // Continue follows the recitation: once no reader for the chapter is open, the saved
-// place moves with each new ayah. An open reader saves its own position.
+// place moves with each new ayah. An open reader saves its own position, but only while the
+// app is in front: with the phone locked it saved once, and the recitation goes on.
 usePlayer.subscribe((s, prev) => {
   if (s.chapter === null || s.verseKey === null || s.verseKey === prev.verseKey) return;
-  if (isReaderMounted(s.chapter)) return;
+  if (isReaderMounted(s.chapter) && AppState.currentState === 'active') return;
   const position = useReaderPosition.getState();
   // Null means sign-out cleared it; never bring a previous user's place back.
   if (position.lastReaderPath === null) return;

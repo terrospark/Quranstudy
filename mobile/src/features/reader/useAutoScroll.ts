@@ -11,8 +11,9 @@ export const VIEW_POSITION = 0.3;
 
 /**
  * Keeps the playing ayah of `chapter` at 30% from the top of the list, unless the user
- * dragged the list within the last 4 s. Give the FlashList the returned `list` ref and
- * handlers; `scrollTo` places any ayah the same way (used for the initial ayah).
+ * dragged the list within the last 4 s, `viewOffset` (the overlaid header's height) below
+ * where it would sit otherwise. Give the FlashList the returned `list` ref and handlers;
+ * `scrollTo` places any ayah the same way.
  */
 export function useAutoScroll<T>(
   chapter: number,
@@ -30,7 +31,9 @@ export function useAutoScroll<T>(
 
   const scrollTo = useCallback(
     (index: number, animated: boolean) => {
-      list.current?.scrollToIndex({ index, viewPosition: VIEW_POSITION, viewOffset: offset.current, animated });
+      // FlashList v2 adds viewOffset to the scroll offset (FlatList subtracted it), so the
+      // header's height goes in negative to push the ayah down below the header.
+      list.current?.scrollToIndex({ index, viewPosition: VIEW_POSITION, viewOffset: -offset.current, animated });
     },
     [],
   );

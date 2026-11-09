@@ -30,7 +30,7 @@ afterEach(() => jest.useRealTimers());
 it('scrolls the playing ayah to 30% of the list', async () => {
   const { scrollToIndex } = await setup();
   await act(async () => usePlayer.setState({ verseKey: '1:3', playing: true }));
-  expect(scrollToIndex).toHaveBeenCalledWith({ index: 2, viewPosition: 0.3, viewOffset: 52, animated: true });
+  expect(scrollToIndex).toHaveBeenCalledWith({ index: 2, viewPosition: 0.3, viewOffset: -52, animated: true });
 });
 
 it('does not follow for 4 s after the user drags', async () => {
@@ -41,11 +41,42 @@ it('does not follow for 4 s after the user drags', async () => {
   expect(scrollToIndex).not.toHaveBeenCalled();
   jest.setSystemTime(1_000_000 + 4001);
   await act(async () => usePlayer.setState({ verseKey: '1:3' }));
-  expect(scrollToIndex).toHaveBeenCalledWith({ index: 2, viewPosition: 0.3, viewOffset: 52, animated: true });
+  expect(scrollToIndex).toHaveBeenCalledWith({ index: 2, viewPosition: 0.3, viewOffset: -52, animated: true });
 });
 
 it('ignores another chapter playing', async () => {
   const { scrollToIndex } = await setup();
   await act(async () => usePlayer.setState({ chapter: 2, verseKey: '2:2', playing: true }));
   expect(scrollToIndex).not.toHaveBeenCalled();
+});
+
+/**
+ * Where FlashList 2.x scrolls for scrollToIndex (useRecyclerViewController.getFinalOffset):
+ * `itemTop - (window - itemHeight) * viewPosition + viewOffset`. FlatList subtracted viewOffset.
+ */
+function flashListOffset(itemTop: number, itemHeight: number, windowHeight: number, viewPosition: number, viewOffset: number) {
+  return itemTop - (windowHeight - itemHeight) * viewPosition + viewOffset;
+}
+
+it('the installed FlashList adds viewOffset (the sign the offsets here rely on)', () => {
+  // The app has no Node types; fs and require.resolve are only needed here.
+  const { readFileSync } = jest.requireActual<{ readFileSync: (path: string, enc: string) => string }>('fs');
+  const resolve = (require as unknown as { resolve: (id: string) => string }).resolve;
+  const src = readFileSync(resolve('@shopify/flash-list/dist/recyclerview/hooks/useRecyclerViewController.js'), 'utf8');
+  expect(src).toMatch(/finalOffset \+= viewOffset;/);
+  // The initial scroll adds initialScrollIndexParams.viewOffset to the item's top the same way.
+  expect(src).toMatch(/getLayout\(initialScrollIndex\)\.y \+\s*additionalOffset/);
+});
+
+it('lands the playing ayah below the header, not under it', async () => {
+  const header = 52;
+  const { scrollToIndex } = await setup();
+  await act(async () => usePlayer.setState({ verseKey: '1:3', playing: true }));
+  const { viewPosition, viewOffset } = scrollToIndex.mock.calls[0][0];
+  // A tall ayah (600 of an 852 pt window) at y = 2000 in the content.
+  const itemTop = 2000;
+  const scrolled = flashListOffset(itemTop, 600, 852, viewPosition, viewOffset);
+  const onScreen = itemTop - scrolled;
+  expect(onScreen).toBeCloseTo(0.3 * (852 - 600) + header);
+  expect(onScreen).toBeGreaterThanOrEqual(header);
 });

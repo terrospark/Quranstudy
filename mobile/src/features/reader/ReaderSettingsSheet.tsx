@@ -38,14 +38,20 @@ function currentRange(): PlayRange {
 
 /**
  * While this reader's chapter plays, starts it again at the current ayah so a new range or
- * repeat applies at once. Speed needs no restart: the player applies it live.
+ * repeat applies at once. While it is paused (or has ended), re-scopes it around the current
+ * ayah without playing, so the next Play follows the new choice. Speed needs no restart: the
+ * player applies it live.
  */
 function restart(range: PlayRange) {
   const player = usePlayer.getState();
   const list = chapterAyahs();
-  if (player.chapter === null || player.verseKey === null || list.length === 0) return;
-  if (!player.playing && !player.loading) return;
+  if (player.chapter === null || list.length === 0) return;
   if (player.chapter !== usePlayRange.getState().chapter) return;
+  if (!player.playing && !player.loading) {
+    player.setRange(range);
+    return;
+  }
+  if (player.verseKey === null) return;
   void player.playChapter(player.chapter, list, player.verseKey, { range });
 }
 

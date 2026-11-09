@@ -249,6 +249,34 @@ describe('playback quick choices', () => {
     expect(usePlayer.getState().range).toEqual({ first: 1, last: 1 });
   });
 
+  it('paused on ayah 5, "This ayah" then Play: the recitation ends after that ayah', async () => {
+    const seven: AyahAudio[] = Array.from({ length: 7 }, (_, i) => ({ verseKey: `1:${i + 1}`, url: `u${i + 1}`, segments: [] }));
+    (useRecitation as jest.Mock).mockReturnValue({ data: seven, error: null, refetch: jest.fn() });
+    await act(async () => usePlayer.getState().playChapter(1, seven, '1:5', { range: 'surah' }));
+    await act(async () => usePlayer.getState().toggle());
+    expect(usePlayer.getState()).toMatchObject({ playing: false, verseKey: '1:5' });
+
+    await render(wrap(<ReaderSettingsSheet />));
+    await fireEvent.press(within(radiogroup('Play')).getByRole('radio', { name: 'This ayah' }));
+    // Nothing starts while paused.
+    expect(usePlayer.getState().playing).toBe(false);
+    expect(usePlayer.getState().range).toEqual({ first: 4, last: 4 });
+    // A repeat change while paused keeps the chosen range.
+    await fireEvent.press(within(radiogroup('Repeat each ayah')).getByRole('radio', { name: '2×' }));
+    expect(usePlayer.getState()).toMatchObject({ playing: false, range: { first: 4, last: 4 } });
+    await screen.unmount();
+
+    await render(wrap(<PillBar chapter={1} visibleVerse={() => 5} />));
+    await fireEvent.press(screen.getByRole('button', { name: 'Play' }));
+    // Resumes the paused ayah in place (no reload), plays it twice, then stops.
+    expect(usePlayer.getState()).toMatchObject({ playing: true, verseKey: '1:5' });
+    await finish();
+    expect(usePlayer.getState()).toMatchObject({ playing: true, verseKey: '1:5', cursor: { index: 4, ayahRep: 2 } });
+    await finish();
+    expect(engine.loads).toEqual(['u5']);
+    expect(usePlayer.getState()).toMatchObject({ playing: false, verseKey: null });
+  });
+
   it('changing speed while playing calls setRate live and loads nothing new', async () => {
     await act(async () => usePlayer.getState().playChapter(1, recitation));
     await finish();

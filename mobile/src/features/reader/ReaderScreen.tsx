@@ -83,18 +83,14 @@ export function ReaderScreen({ chapter, initialVerse }: Props) {
 
   const headerBottom = insets.top + HEADER_HEIGHT;
   const keys = useMemo(() => verses.data?.map((v) => v.verseKey), [verses.data]);
-  const { list, onScrollBeginDrag, scrollTo } = useAutoScroll<Verse>(chapter, keys, headerBottom);
+  const { list, onScrollBeginDrag } = useAutoScroll<Verse>(chapter, keys, headerBottom);
 
-  // Open at the requested ayah once the verses are in.
-  const opened = useRef(false);
-  useEffect(() => {
-    if (opened.current || !initialVerse || !verses.data) return;
-    const index = verses.data.findIndex((v) => v.verseNumber === initialVerse);
-    if (index <= 0) return;
-    opened.current = true;
-    const id = setTimeout(() => scrollTo(index, false), 0);
-    return () => clearTimeout(id);
-  }, [initialVerse, verses.data, scrollTo]);
+  // Open at the requested ayah. The list mounts only once the verses are in, so this is right
+  // on its first render and the list never shows ayah 1 first.
+  const initialIndex = useMemo(
+    () => (initialVerse && verses.data ? verses.data.findIndex((v) => v.verseNumber === initialVerse) : -1),
+    [initialVerse, verses.data],
+  );
 
   const firstVisible = useRef<number | null>(null);
   const onViewableItemsChanged = useCallback(({ viewableItems }: { viewableItems: { item: Verse }[] }) => {
@@ -180,6 +176,9 @@ export function ReaderScreen({ chapter, initialVerse }: Props) {
         extraData={renderItem}
         keyExtractor={keyOf}
         renderItem={renderItem}
+        initialScrollIndex={initialIndex > 0 ? initialIndex : undefined}
+        // FlashList puts the item at the top and adds viewOffset: negative clears the header.
+        initialScrollIndexParams={{ viewOffset: -top }}
         onScrollBeginDrag={onScrollBeginDrag}
         onViewableItemsChanged={onViewableItemsChanged}
         viewabilityConfig={VIEWABILITY}

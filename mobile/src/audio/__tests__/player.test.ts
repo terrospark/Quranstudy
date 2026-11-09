@@ -107,7 +107,13 @@ let main: FakeEngine;
 let word: FakeEngine;
 let appStateHandler: (s: string) => void;
 
+/** Sets what AppState reports as the app's current state (jest's default is not a state). */
+function appIs(state: string): void {
+  (AppState as unknown as { currentState: string }).currentState = state;
+}
+
 beforeEach(() => {
+  appIs('active');
   jest.spyOn(AppState, 'addEventListener').mockImplementation((_t, h) => {
     appStateHandler = h as (s: string) => void;
     return { remove: jest.fn() };
@@ -400,6 +406,65 @@ describe('usePlayer', () => {
       expect(usePlayer.getState().playing).toBe(true);
     });
 
+    it('a pause from the lock screen while the next ayah buffers is mirrored after the confirm deadline', async () => {
+      jest.useFakeTimers();
+      try {
+        await usePlayer.getState().playChapter(1, [a1, a2]);
+        main.emit({ positionMs: 0, playing: true });
+        // On to the next ayah: a new source, which buffers before it plays.
+        main.emit({ positionMs: 900, playing: false, didJustFinish: true });
+        await flush();
+        expect(usePlayer.getState()).toMatchObject({ verseKey: '1:2', playing: true });
+        main.emit({ positionMs: 0, playing: false, busy: true });
+        jest.advanceTimersByTime(300);
+        main.emit({ positionMs: 0, playing: false, busy: true });
+        // Paused on the lock screen meanwhile: once loaded, the engine reports a pause and then
+        // nothing more. For a moment that is still part of our own play command...
+        jest.advanceTimersByTime(300);
+        main.emit({ positionMs: 0, playing: false });
+        jest.advanceTimersByTime(800);
+        expect(usePlayer.getState().playing).toBe(true);
+        // ...but past the deadline (1500 ms from the command, plus the 400 ms grace) it is a pause.
+        jest.advanceTimersByTime(500);
+        expect(usePlayer.getState()).toMatchObject({ playing: false, verseKey: '1:2' });
+        expect(main.pauseCalls).toBe(0);
+        // Play from the lock screen comes back at once.
+        main.emit({ positionMs: 0, playing: true });
+        expect(usePlayer.getState().playing).toBe(true);
+      } finally {
+        jest.useRealTimers();
+      }
+    });
+
+    it('a disagreeing status after the confirm deadline counts at once (statuses keep coming)', async () => {
+      jest.useFakeTimers();
+      try {
+        await usePlayer.getState().playChapter(1, [a1, a2]);
+        main.emit({ positionMs: 0, playing: false, busy: true });
+        jest.advanceTimersByTime(1600);
+        main.emit({ positionMs: 0, playing: false });
+        jest.advanceTimersByTime(400);
+        expect(usePlayer.getState().playing).toBe(false);
+      } finally {
+        jest.useRealTimers();
+      }
+    });
+
+    it('a slow start that plays within the deadline is not a pause', async () => {
+      jest.useFakeTimers();
+      try {
+        await usePlayer.getState().playChapter(1, [a1, a2]);
+        main.emit({ positionMs: 0, playing: false });
+        jest.advanceTimersByTime(1000);
+        main.emit({ positionMs: 0, playing: false, busy: true });
+        main.emit({ positionMs: 10, playing: true });
+        jest.advanceTimersByTime(3000);
+        expect(usePlayer.getState().playing).toBe(true);
+      } finally {
+        jest.useRealTimers();
+      }
+    });
+
     it('a pause while the next ayah loads is not overridden by play', async () => {
       await usePlayer.getState().playChapter(1, [a1, a2]);
       main.gated = true;
@@ -641,6 +706,55 @@ describe('usePlayer', () => {
       expect(usePlayer.getState().cursor).toEqual({ index: 1, ayahRep: 1, rangeRep: 1 });
     });
 
+    it('a range change while paused applies on resume: "This ayah" ends after the paused ayah', async () => {
+      const five = [a1, a2, a3, { verseKey: '1:4', url: 'u4', segments: [] }, { verseKey: '1:5', url: 'u5', segments: [] }, { verseKey: '1:6', url: 'u6', segments: [] }];
+      await usePlayer.getState().playChapter(1, five, '1:5', { range: 'surah' });
+      usePlayer.getState().toggle();
+      expect(usePlayer.getState()).toMatchObject({ playing: false, verseKey: '1:5' });
+      usePlayer.getState().setRange('ayah');
+      expect(usePlayer.getState().range).toEqual({ first: 4, last: 4 });
+      expect(usePlayer.getState().cursor).toEqual({ index: 4, ayahRep: 1, rangeRep: 1 });
+      // Re-scoping plays nothing and loads nothing.
+      expect(usePlayer.getState().playing).toBe(false);
+      expect(main.loads).toEqual(['u5']);
+      // Play resumes the same ayah where it paused, then the recitation ends there.
+      usePlayer.getState().toggle();
+      expect(main.loads).toEqual(['u5']);
+      expect(usePlayer.getState().playing).toBe(true);
+      await finish(main);
+      expect(main.loads).toEqual(['u5']);
+      expect(usePlayer.getState()).toMatchObject({ playing: false, verseKey: null, chapter: 1 });
+    });
+
+    it('a range change while paused: "From this ayah" starts the range at the paused ayah', async () => {
+      await usePlayer.getState().playChapter(1, [a1, a2, a3], '1:2', { range: 'surah', prefs: prefs({ repeatAyah: 2 }) });
+      await finish(main);
+      expect(usePlayer.getState().cursor).toEqual({ index: 1, ayahRep: 2, rangeRep: 1 });
+      usePlayer.getState().toggle();
+      usePlayer.getState().setRange('from');
+      expect(usePlayer.getState().range).toEqual({ first: 1, last: 2 });
+      // The repeats count afresh.
+      expect(usePlayer.getState().cursor).toEqual({ index: 1, ayahRep: 1, rangeRep: 1 });
+      usePlayer.getState().setRange('surah');
+      expect(usePlayer.getState().range).toEqual({ first: 0, last: 2 });
+    });
+
+    it('a range change after the end applies to the next Play', async () => {
+      await usePlayer.getState().playChapter(1, [a1, a2, a3], '1:3');
+      await finish(main);
+      expect(usePlayer.getState()).toMatchObject({ playing: false, verseKey: null });
+      usePlayer.getState().setRange('surah');
+      usePlayer.getState().toggle();
+      await flush();
+      expect(main.loads).toEqual(['u3', 'u1']);
+      expect(usePlayer.getState()).toMatchObject({ verseKey: '1:1', playing: true, range: { first: 0, last: 2 } });
+    });
+
+    it('setRange does nothing once stopped', async () => {
+      usePlayer.getState().setRange('ayah');
+      expect(usePlayer.getState()).toMatchObject({ range: null, cursor: null });
+    });
+
     it('applies the rate to the engine', async () => {
       await usePlayer.getState().playChapter(1, [a1, a2], undefined, { prefs: prefs({ rate: 1.5 }) });
       expect(main.calls).toEqual(['load:u1', 'rate:1.5', 'play']);
@@ -729,6 +843,23 @@ describe('usePlayer', () => {
     expect(useReaderPosition.getState().lastReaderPath).toBe('/reader/1?verse=3');
   });
 
+  it('Continue follows with the reader open while the app is in the background (phone locked)', async () => {
+    useReaderPosition.setState({ lastReaderPath: '/reader/1' });
+    const unmount = markReaderMounted(1);
+    try {
+      await usePlayer.getState().playChapter(1, [a1, a2, a3]);
+      appIs('background');
+      await finish(main);
+      expect(useReaderPosition.getState().lastReaderPath).toBe('/reader/1?verse=2');
+      // Back in front, the open reader saves its own place again.
+      appIs('active');
+      await finish(main);
+      expect(useReaderPosition.getState().lastReaderPath).toBe('/reader/1?verse=2');
+    } finally {
+      unmount();
+    }
+  });
+
   it('Continue follows when only a reader for another chapter is mounted', async () => {
     useReaderPosition.setState({ lastReaderPath: '/reader/2' });
     const unmount = markReaderMounted(2);
@@ -739,22 +870,26 @@ describe('usePlayer', () => {
   });
 
   it('plays on the first Play after launch, before any engine exists', async () => {
-    await jest.isolateModulesAsync(async () => {
-      const made: FakeEngine[] = [];
-      jest.doMock('../engine', () => ({
-        createExpoEngine: () => {
-          const e = new FakeEngine();
-          made.push(e);
-          return e;
-        },
-      }));
-      // eslint-disable-next-line @typescript-eslint/no-require-imports
-      const fresh = (require('../player') as typeof import('../player')).usePlayer;
-      await fresh.getState().playChapter(1, [a1, a2], undefined, { meta: { surahName: 'Al-Fatihah' } });
-      expect(made[0].loads).toEqual(['u1']);
-      expect(made[0].lock).toEqual(['show:Al-Fatihah · Ayah 1|Jariya']);
-      expect(fresh.getState()).toMatchObject({ chapter: 1, verseKey: '1:1', playing: true, loading: false });
-    });
-    jest.dontMock('../engine');
+    try {
+      await jest.isolateModulesAsync(async () => {
+        const made: FakeEngine[] = [];
+        jest.doMock('../engine', () => ({
+          createExpoEngine: () => {
+            const e = new FakeEngine();
+            made.push(e);
+            return e;
+          },
+        }));
+        // eslint-disable-next-line @typescript-eslint/no-require-imports
+        const fresh = (require('../player') as typeof import('../player')).usePlayer;
+        await fresh.getState().playChapter(1, [a1, a2], undefined, { meta: { surahName: 'Al-Fatihah' } });
+        expect(made[0].loads).toEqual(['u1']);
+        expect(made[0].lock).toEqual(['show:Al-Fatihah · Ayah 1|Jariya']);
+        expect(fresh.getState()).toMatchObject({ chapter: 1, verseKey: '1:1', playing: true, loading: false });
+      });
+    } finally {
+      // Even when an expectation fails, later tests get the real engine module back.
+      jest.dontMock('../engine');
+    }
   });
 });
