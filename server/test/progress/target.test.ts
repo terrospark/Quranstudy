@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  juzOf,
   scopeTotal,
   targetProgress,
   type ProgressRow,
@@ -8,12 +9,11 @@ import {
 
 const now = new Date('2026-11-09T12:00:00Z');
 const daysAgo = (d: number) => new Date(now.getTime() - d * 86_400_000);
-const row = (key: string, juz: number, status: string, updated: Date): ProgressRow => ({
+const row = (key: string, status: string, at: Date | null): ProgressRow => ({
   verse_key: key,
   chapter: Number(key.split(':')[0]),
-  juz,
   status,
-  updated_at: updated,
+  memorized_at: at,
 });
 const juz30: Target = {
   scope: 'juz',
@@ -23,9 +23,9 @@ const juz30: Target = {
   weekly_pace: null,
 };
 const rows = [
-  row('112:1', 30, 'memorized', daysAgo(2)),
-  row('112:2', 30, 'memorized', daysAgo(1)),
-  row('112:3', 30, 'memorized', daysAgo(8)),
+  row('112:1', 'memorized', daysAgo(2)),
+  row('112:2', 'memorized', daysAgo(1)),
+  row('112:3', 'memorized', daysAgo(8)),
 ];
 
 describe('targetProgress', () => {
@@ -34,7 +34,7 @@ describe('targetProgress', () => {
     expect(p).toMatchObject({ total: 564, memorized: 3, this_week: 2, pace_status: null });
   });
   it('compares this week with the weekly pace', () => {
-    const three = [...rows, row('112:4', 30, 'memorized', daysAgo(0))];
+    const three = [...rows, row('112:4', 'memorized', daysAgo(0))];
     expect(targetProgress({ ...juz30, weekly_pace: 3 }, three, 564, now).pace_status).toBe(
       'on_pace',
     );
@@ -50,14 +50,37 @@ describe('targetProgress', () => {
     };
     const mixed = [
       ...rows,
-      row('66:1', 28, 'memorized', daysAgo(1)),
-      row('67:1', 29, 'memorized', daysAgo(1)),
+      row('66:1', 'memorized', daysAgo(1)),
+      row('67:1', 'memorized', daysAgo(1)),
     ];
     expect(targetProgress(t, mixed, 100, now).memorized).toBe(4);
   });
-  it('does not count learning ayahs', () => {
-    const p = targetProgress(juz30, [row('112:1', 30, 'learning', daysAgo(1))], 564, now);
+  it('derives juz from the verse key, not a client-supplied value', () => {
+    const p = targetProgress(
+      { ...juz30, juz: 1 },
+      [row('112:1', 'memorized', daysAgo(1))],
+      148,
+      now,
+    );
     expect(p.memorized).toBe(0);
+  });
+  it('ignores rows with no memorized_at for this week', () => {
+    expect(targetProgress(juz30, [row('112:1', 'memorized', null)], 564, now).this_week).toBe(0);
+  });
+  it('does not count learning ayahs', () => {
+    const p = targetProgress(juz30, [row('112:1', 'learning', daysAgo(1))], 564, now);
+    expect(p.memorized).toBe(0);
+  });
+});
+
+describe('juzOf', () => {
+  it('finds juz boundaries', () => {
+    expect(juzOf('2:141')).toBe(1);
+    expect(juzOf('2:142')).toBe(2);
+    expect(juzOf('16:128')).toBe(14);
+    expect(juzOf('17:1')).toBe(15);
+    expect(juzOf('78:1')).toBe(30);
+    expect(juzOf('114:6')).toBe(30);
   });
 });
 

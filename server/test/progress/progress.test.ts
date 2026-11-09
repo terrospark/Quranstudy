@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
+import pg from 'pg';
 import { createAuthUsers, createTestDb, TEST_DATABASE_URL } from '../helpers/testDb.js';
 import type { QuranMeta } from '../../src/progress/quranMeta.js';
 import { auth, buildUserDataApp, USER_A, USER_B } from '../helpers/userDataApp.js';
@@ -189,6 +190,50 @@ describe.skipIf(!TEST_DATABASE_URL)('wird, streaks and memorization (Postgres + 
     });
     expect((await call('DELETE', '/hifz/target')).statusCode).toBe(204);
     expect((await call('GET', '/hifz/target')).json()).toEqual({ target: null });
+  });
+
+  describe('this_week counts only newly memorized ayat', () => {
+    const post = (status: string) =>
+      call('POST', '/hifz', {
+        status,
+        date: '2026-11-07',
+        items: [{ verse_key: '114:1', juz: 30 }],
+      });
+    const thisWeek = async () =>
+      (await call('GET', '/hifz/target')).json().progress.this_week as number;
+    const backdate = async () => {
+      const c = new pg.Client({ connectionString: t.url });
+      await c.connect();
+      await c.query(
+        "update ayah_progress set memorized_at = now() - interval '30 days' where verse_key = '114:1'",
+      );
+      await c.end();
+    };
+
+    it('ignores reviews and re-posts, counts a fresh memorization', async () => {
+      await call('PUT', '/hifz/target', {
+        scope: 'surahs',
+        from_chapter: 114,
+        to_chapter: 114,
+        weekly_pace: 1,
+      });
+      await post('memorized');
+      expect(await thisWeek()).toBe(1);
+      await backdate();
+      expect(await thisWeek()).toBe(0);
+      expect(
+        (await call('POST', '/hifz/114:1/review', { result: 'good', date: '2026-11-08' }))
+          .statusCode,
+      ).toBe(200);
+      expect(await thisWeek()).toBe(0);
+      await post('memorized');
+      const g = (await call('GET', '/hifz/target')).json();
+      expect(g.progress).toMatchObject({ this_week: 0, pace_status: 'behind' });
+      await post('learning');
+      await post('memorized');
+      expect(await thisWeek()).toBe(1);
+      await call('DELETE', '/hifz/target');
+    });
   });
 
   it.each([

@@ -9,9 +9,8 @@ export type Target = {
 export type ProgressRow = {
   verse_key: string;
   chapter: number;
-  juz: number;
   status: string;
-  updated_at: Date | string;
+  memorized_at: Date | string | null;
 };
 
 export type TargetProgress = {
@@ -55,6 +54,16 @@ const JUZ_STARTS: [number, number][] = [
   [78, 1],
 ];
 
+/** The juz (1..30) a verse key falls in. */
+export function juzOf(verseKey: string): number {
+  const [c, v] = verseKey.split(':').map(Number) as [number, number];
+  let juz = 1;
+  JUZ_STARTS.forEach(([sc, sv], i) => {
+    if (c > sc || (c === sc && v >= sv)) juz = i + 1;
+  });
+  return juz;
+}
+
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 
 /** Number of ayat a target covers, given each surah's ayah count (index 0 = surah 1). */
@@ -83,7 +92,7 @@ export function targetProgress(
 ): TargetProgress {
   const inScope = (r: ProgressRow) =>
     target.scope === 'juz'
-      ? r.juz === target.juz
+      ? juzOf(r.verse_key) === target.juz
       : r.chapter >= target.from_chapter! && r.chapter <= target.to_chapter!;
   const since = now.getTime() - WEEK_MS;
   let memorized = 0;
@@ -91,7 +100,7 @@ export function targetProgress(
   for (const r of rows) {
     if (r.status !== 'memorized' || !inScope(r)) continue;
     memorized++;
-    if (new Date(r.updated_at).getTime() > since) thisWeek++;
+    if (r.memorized_at && new Date(r.memorized_at).getTime() > since) thisWeek++;
   }
   const pace_status =
     target.weekly_pace == null ? null : thisWeek >= target.weekly_pace ? 'on_pace' : 'behind';

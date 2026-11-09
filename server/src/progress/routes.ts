@@ -434,11 +434,15 @@ export async function progressRoutes(app: FastifyInstance, deps: ProgressRouteDe
       for (const item of b.items) {
         const chapter = Number(item.verse_key.split(':')[0]);
         await q.query(
-          `insert into ayah_progress (learner_id, verse_key, chapter, juz, status, box, next_review_on, updated_at)
-           values ($1, $2, $3, $4, $5, $6, $7, now())
+          `insert into ayah_progress (learner_id, verse_key, chapter, juz, status, box, next_review_on, updated_at, memorized_at)
+           values ($1, $2, $3, $4, $5, $6, $7, now(), case when $5 = 'memorized' then now() end)
            on conflict (learner_id, verse_key) do update set status = $5, juz = $4,
              box = case when ayah_progress.status = $5 then ayah_progress.box else $6 end,
              next_review_on = case when ayah_progress.status = $5 then ayah_progress.next_review_on else $7 end,
+             memorized_at = case
+               when $5 = 'memorized' and ayah_progress.status is distinct from 'memorized' then now()
+               when $5 = 'memorized' then ayah_progress.memorized_at
+               else null end,
              updated_at = now()`,
           [id, item.verse_key, chapter, item.juz, b.status, schedule.box, schedule.next_review_on],
         );
@@ -531,7 +535,7 @@ export async function progressRoutes(app: FastifyInstance, deps: ProgressRouteDe
     if (!meta) throw app.httpErrors.serviceUnavailable('Quran data is not available');
     const total = scopeTotal(target, await meta.verseCounts());
     const progress = await q.query<ProgressRow>(
-      `select verse_key, chapter, juz, status, updated_at from ayah_progress
+      `select verse_key, chapter, status, memorized_at from ayah_progress
         where learner_id = $1 and status = 'memorized'`,
       [id],
     );
@@ -551,6 +555,7 @@ export async function progressRoutes(app: FastifyInstance, deps: ProgressRouteDe
     const user = currentUser(req);
     const { id } = parseInput(app, learnerParams, req.params);
     const b = parseInput(app, targetBody, req.body);
+    if (!meta) throw app.httpErrors.serviceUnavailable('Quran data is not available');
     return db.asUser(user.id, async (q) => {
       await ownLearner(q, id);
       await q.query(
