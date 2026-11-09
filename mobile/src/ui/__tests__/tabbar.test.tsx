@@ -2,7 +2,7 @@ import type { BottomTabBarProps } from 'expo-router/js-tabs';
 import { fireEvent, render } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import { haptics } from '../../haptics';
-import { useTabBar } from '../../state/tabBar';
+import { onScrollWorklet, resetTabBar, tabBarTuck, useTabBar } from '../../state/tabBar';
 import { withTiming } from 'react-native-reanimated';
 import { useA11y } from '../a11y';
 import { TabBar } from '../TabBar';
@@ -34,7 +34,7 @@ function props(index = 0): BottomTabBarProps {
 }
 
 beforeEach(() => {
-  useTabBar.setState({ tucked: false, anchor: 0 });
+  resetTabBar();
   jest.clearAllMocks();
 });
 
@@ -58,6 +58,36 @@ describe('useTabBar', () => {
     expect(useTabBar.getState().tucked).toBe(false);
     onScroll(50);
     expect(useTabBar.getState().tucked).toBe(false);
+  });
+});
+
+describe('onScrollWorklet', () => {
+  it('moves tabBarTuck on the UI thread and tells React only when it flips', async () => {
+    const renders = jest.fn();
+    const unsub = useTabBar.subscribe(renders);
+    onScrollWorklet(0);
+    onScrollWorklet(30);
+    await Promise.resolve();
+    expect(tabBarTuck.value).toBe(0);
+    expect(renders).not.toHaveBeenCalled();
+    for (const y of [100, 140, 180]) onScrollWorklet(y);
+    expect(tabBarTuck.value).toBe(1);
+    await Promise.resolve();
+    expect(useTabBar.getState().tucked).toBe(true);
+    expect(renders).toHaveBeenCalledTimes(1);
+    onScrollWorklet(120);
+    expect(tabBarTuck.value).toBe(0);
+    await Promise.resolve();
+    expect(useTabBar.getState().tucked).toBe(false);
+    expect(useTabBar.getState().tuckProgress).toBe(tabBarTuck);
+    unsub();
+  });
+
+  it('expand() opens the UI-thread state too', () => {
+    onScrollWorklet(200);
+    expect(tabBarTuck.value).toBe(1);
+    useTabBar.getState().expand();
+    expect(tabBarTuck.value).toBe(0);
   });
 });
 

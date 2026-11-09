@@ -46,6 +46,8 @@ it('switches between the surah and juz lists, each keeping its own scroll offset
   const scrollTo = (ScrollView as unknown as { prototype: { scrollTo: jest.Mock } }).prototype.scrollTo;
   scrollTo.mockClear();
   await act(async () => fireEvent.scroll(scroll, { nativeEvent: { contentOffset: { y: 30 } } }));
+  // The scroll handler runs on the UI thread and hands the offset to JS in a (faked) microtask.
+  await act(async () => jest.runOnlyPendingTimers());
 
   await fireEvent.press(screen.getByRole('tab', { name: 'Juz' }));
   await act(async () => jest.runOnlyPendingTimers());

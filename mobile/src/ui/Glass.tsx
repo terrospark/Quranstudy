@@ -8,6 +8,12 @@ import { useGlassOn } from './a11y';
 const INTENSITY = { bar: 60, card: 55, sheet: 80 } as const;
 
 interface GlassProps {
+  /**
+   * 'card' (default) paints a solid surface: a live blur inside a scroll view
+   * re-samples what is behind it every frame. 'chrome' is for the few fixed bars
+   * that float over scrolling content (tab bar, now playing, collapsed title, pill bar).
+   */
+  kind?: 'card' | 'chrome';
   strength?: keyof typeof INTENSITY;
   radius?: number;
   style?: StyleProp<ViewStyle>;
@@ -15,12 +21,9 @@ interface GlassProps {
   testID?: string;
 }
 
-export function Glass({ strength = 'card', radius = 20, style, children, testID }: GlassProps) {
+function useFrame(radius: number): ViewStyle {
   const j = useJariya();
-  const glassOn = useGlassOn();
-  const tint = j.dark ? 'systemChromeMaterialDark' : 'systemChromeMaterialLight';
-
-  const frame: ViewStyle = {
+  return {
     borderRadius: radius,
     borderWidth: 1,
     borderColor: j.glassEdge,
@@ -30,14 +33,31 @@ export function Glass({ strength = 'card', radius = 20, style, children, testID 
       boxShadow: [{ offsetX: 0, offsetY: j.glassShadow.y, blurRadius: j.glassShadow.blur, color: j.glassShadow.color }],
     }),
   };
+}
 
-  if (!glassOn) {
-    return (
-      <View testID={testID} style={[frame, { backgroundColor: j.surface }, style]}>
-        {children}
-      </View>
-    );
-  }
+export function Glass({ kind = 'card', ...props }: GlassProps) {
+  return kind === 'chrome' ? <ChromeGlass {...props} /> : <SolidCard {...props} />;
+}
+
+type Rest = Omit<GlassProps, 'kind'>;
+
+function SolidCard({ radius = 20, style, children, testID }: Rest) {
+  const j = useJariya();
+  const frame = useFrame(radius);
+  return (
+    <View testID={testID} style={[frame, { backgroundColor: j.surface }, style]}>
+      {children}
+    </View>
+  );
+}
+
+function ChromeGlass({ strength = 'card', radius = 20, style, children, testID }: Rest) {
+  const j = useJariya();
+  const glassOn = useGlassOn();
+  const tint = j.dark ? 'systemChromeMaterialDark' : 'systemChromeMaterialLight';
+  const frame = useFrame(radius);
+
+  if (!glassOn) return <SolidCard radius={radius} style={style} testID={testID}>{children}</SolidCard>;
 
   return (
     <View testID={testID} style={[frame, style]}>

@@ -1,17 +1,22 @@
-import { useRef, useState, type ReactElement, type ReactNode, type RefObject } from 'react';
+import { useCallback, useLayoutEffect, useRef, useState, type ReactElement, type ReactNode, type RefObject } from 'react';
 import {
   Pressable,
-  ScrollView,
   type ScrollViewInstance,
   StyleSheet,
   Text,
   View,
-  type NativeScrollEvent,
-  type NativeSyntheticEvent,
   type RefreshControlProps,
 } from 'react-native';
+import Animated, {
+  useAnimatedScrollHandler,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useTabBar } from '../state/tabBar';
+import { onScrollWorklet } from '../state/tabBar';
+import { FADE_MS } from '../theme/motion';
 import { useJariya } from '../theme/theme';
 import { Glass } from './Glass';
 import { RippleLoader } from './ripple/RippleLoader';
@@ -62,15 +67,36 @@ export function LargeTitle({
   const insets = useSafeAreaInsets();
   const ownRef = useRef<ScrollViewInstance>(null);
   const ref = scrollRef ?? ownRef;
-  const [collapsed, setCollapsed] = useState(false);
-  const feedTabBar = useTabBar((s) => s.onScroll);
+  const [collapsed, setCollapsedState] = useState(false);
+  const [barMounted, setBarMounted] = useState(false);
+  const setCollapsed = useCallback((c: boolean) => {
+    setCollapsedState(c);
+    if (c) setBarMounted(true);
+  }, []);
+  // UI-thread copy of `collapsed`: scroll frames cross to JS only when it flips.
+  const collapsedUI = useSharedValue(0);
+  const onScrollRef = useRef(onScroll);
+  useLayoutEffect(() => {
+    onScrollRef.current = onScroll;
+  });
+  const hasOnScroll = onScroll !== undefined;
+  const emitScroll = useCallback((y: number) => onScrollRef.current?.(y), []);
 
-  const handleScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
-    const y = e.nativeEvent.contentOffset.y;
-    setCollapsed(y > COLLAPSE_Y);
-    if (tabBarScroll) feedTabBar(y);
-    onScroll?.(y);
-  };
+  const handleScroll = useAnimatedScrollHandler({
+    onScroll: (e) => {
+      const y = e.contentOffset.y;
+      const next = y > COLLAPSE_Y ? 1 : 0;
+      if (next !== collapsedUI.value) {
+        collapsedUI.value = next;
+        scheduleOnRN(setCollapsed, next === 1);
+      }
+      if (tabBarScroll) onScrollWorklet(y);
+      if (hasOnScroll) scheduleOnRN(emitScroll, y);
+    },
+  });
+  const barStyle = useAnimatedStyle(() => ({
+    opacity: withTiming(collapsedUI.value, { duration: FADE_MS }),
+  }));
   const toTop = () => ref.current?.scrollTo({ y: 0, animated: true });
 
   return (
@@ -80,7 +106,7 @@ export function LargeTitle({
           {background}
         </View>
       )}
-      <ScrollView
+      <Animated.ScrollView
         ref={ref}
         testID="large-title-scroll"
         onScroll={handleScroll}
@@ -133,25 +159,34 @@ export function LargeTitle({
           </View>
         )}
         {children}
-      </ScrollView>
+      </Animated.ScrollView>
       {refreshing && (
         <View testID="refresh-loader" pointerEvents="none" style={[styles.loader, { top: insets.top + 4 }]}>
           <RippleLoader size={32} />
         </View>
       )}
-      {collapsed && (
-        <Glass
-          strength="bar"
-          radius={0}
-          testID="collapsed-title"
-          style={[styles.bar, { height: insets.top + BAR_HEIGHT, paddingTop: insets.top }]}
+      {/* Mounted once collapsed, then kept: its opacity follows the scroll on the UI thread. */}
+      {barMounted && (
+        <Animated.View
+          pointerEvents={collapsed ? 'auto' : 'none'}
+          accessibilityElementsHidden={!collapsed}
+          importantForAccessibility={collapsed ? 'auto' : 'no-hide-descendants'}
+          style={[styles.bar, barStyle]}
         >
-          <Pressable accessibilityRole="header" onPress={toTop} style={styles.barPress}>
-            <Text maxFontSizeMultiplier={1.3} numberOfLines={1} style={[styles.small, { color: j.ink }]}>
-              {title}
-            </Text>
-          </Pressable>
-        </Glass>
+          <Glass
+            kind="chrome"
+            strength="bar"
+            radius={0}
+            testID="collapsed-title"
+            style={{ height: insets.top + BAR_HEIGHT, paddingTop: insets.top }}
+          >
+            <Pressable accessibilityRole="header" onPress={toTop} style={styles.barPress}>
+              <Text maxFontSizeMultiplier={1.3} numberOfLines={1} style={[styles.small, { color: j.ink }]}>
+                {title}
+              </Text>
+            </Pressable>
+          </Glass>
+        </Animated.View>
       )}
       {collapsed && pinned !== undefined && (
         <View testID="pinned-collapsed" style={[styles.pinned, styles.pinnedCollapsed, { top: insets.top + BAR_HEIGHT }]}>

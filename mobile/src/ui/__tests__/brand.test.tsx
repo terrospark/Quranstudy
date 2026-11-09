@@ -51,15 +51,15 @@ describe('JeemIntro', () => {
     expect(onDone).toHaveBeenCalledTimes(1);
   });
 
-  it('plays for about 1450 ms before calling onDone', async () => {
+  it('plays for 900 ms before calling onDone', async () => {
     const onDone = jest.fn();
     await render(<JeemIntro onDone={onDone} />);
     await act(async () => {
-      jest.advanceTimersByTime(1399);
+      jest.advanceTimersByTime(899);
     });
     expect(onDone).not.toHaveBeenCalled();
     await act(async () => {
-      jest.advanceTimersByTime(101);
+      jest.advanceTimersByTime(1);
     });
     expect(onDone).toHaveBeenCalledTimes(1);
   });

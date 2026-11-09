@@ -17,6 +17,10 @@
    Tap the banner to open the app in Expo Go.
 4. Sign in with `tester@example.org` / `test-password-123`.
 
+To judge speed, start with `npx expo start --no-dev --minify` instead of `npm start`.
+Development mode adds checks that make scrolling and animations slower than they
+really are.
+
 ## If the phone cannot connect
 
 The Fedora firewall may be blocking the connection. Run:

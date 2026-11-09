@@ -29,8 +29,18 @@ export function localDate(d: Date = new Date()): string {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
 }
 
+/**
+ * How long learner data counts as fresh. Mutations invalidate what they change,
+ * so this only stops refetches on every mount and tab switch.
+ */
+export const LIVE_STALE_MS = 60_000;
+
 export const useMe = () =>
-  useQuery<Me>({ queryKey: ['me'], queryFn: async () => parseMe(await api('/v1/me')) });
+  useQuery<Me>({
+    queryKey: ['me'],
+    staleTime: LIVE_STALE_MS,
+    queryFn: async () => parseMe(await api('/v1/me')),
+  });
 
 export const useChapters = () =>
   useQuery<Chapter[]>({
@@ -108,6 +118,7 @@ export const useRecitation = (reciterId: number, chapter: number) =>
 export const useWird = (learnerId: string | null) =>
   useQuery<WirdState>({
     queryKey: ['wird', learnerId],
+    staleTime: LIVE_STALE_MS,
     enabled: !!learnerId,
     queryFn: async ({ signal }) =>
       parseWird(await api(`/v1/learners/${learnerId}/wird?date=${localDate()}`, { signal })),
@@ -116,6 +127,7 @@ export const useWird = (learnerId: string | null) =>
 export const useHifzSummary = (learnerId: string | null) =>
   useQuery<HifzSummary>({
     queryKey: ['hifz-summary', learnerId],
+    staleTime: LIVE_STALE_MS,
     enabled: !!learnerId,
     queryFn: async ({ signal }) =>
       parseHifzSummary(await api(`/v1/learners/${learnerId}/hifz/summary`, { signal })),

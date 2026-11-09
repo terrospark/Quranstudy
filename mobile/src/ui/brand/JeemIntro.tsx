@@ -14,11 +14,12 @@ import { useA11y } from '../a11y';
 import { JeemMark } from './JeemMark';
 import { JEEM } from './jeemPath';
 
-const DRAW_MS = 900;
-const FILL_START_MS = 600;
-const FILL_MS = 300;
-const PULSE_MS = 300;
-const FADE_MS = 250;
+// 900 ms in all: short enough that a cold start never feels held up.
+const DRAW_MS = 500;
+const FILL_START_MS = 300;
+const FILL_MS = 200;
+const PULSE_MS = 200;
+const FADE_MS = 200;
 export const INTRO_TOTAL_MS = DRAW_MS + PULSE_MS + FADE_MS;
 const SIZE = 140;
 const OUTLINE_WIDTH = 3;
@@ -46,9 +47,10 @@ export function JeemIntro({ onDone }: Props) {
 
   useEffect(() => {
     // JS timer, so onDone always fires even if the animation never runs.
+    // Reduce Motion: no opening at all.
     if (reduceMotion) {
-      const id = setTimeout(onDone, 0);
-      return () => clearTimeout(id);
+      onDone();
+      return;
     }
     ms.value = withTiming(INTRO_TOTAL_MS, { duration: INTRO_TOTAL_MS, easing: Easing.linear });
     const id = setTimeout(onDone, INTRO_TOTAL_MS);
@@ -86,6 +88,7 @@ export function JeemIntro({ onDone }: Props) {
 
   return (
     <Animated.View
+      testID="jeem-intro"
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
       style={[styles.fill, { backgroundColor: bg }]}

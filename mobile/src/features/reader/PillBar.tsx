@@ -53,7 +53,7 @@ export function PillBar({ chapter, visibleVerse }: Props) {
           <ErrorCard error={error} onRetry={() => void refetch()} />
         </View>
       )}
-      <Glass strength="bar" radius={30} style={styles.pill}>
+      <Glass kind="chrome" strength="bar" radius={30} style={styles.pill}>
         <Item
           icon="layout"
           label={showTranslation ? 'Hide translation' : 'Show translation'}

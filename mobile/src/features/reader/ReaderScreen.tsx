@@ -175,7 +175,7 @@ export function ReaderScreen({ chapter, initialVerse }: Props) {
   return (
     <View style={[styles.root, { backgroundColor: j.bg }]}>
       {body}
-      <Glass strength="bar" radius={0} style={[styles.header, { paddingTop: insets.top, height: insets.top + HEADER_HEIGHT }]}>
+      <Glass kind="chrome" strength="bar" radius={0} style={[styles.header, { paddingTop: insets.top, height: insets.top + HEADER_HEIGHT }]}>
         <View style={styles.side}>
           {inChapter.length > 0 && portion && (
             <View

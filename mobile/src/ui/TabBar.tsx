@@ -120,7 +120,7 @@ export function TabBar({
               onPress={expand}
               style={{ width: PILL_WIDTH }}
             >
-              <Glass strength="bar" radius={26} style={styles.pill}>
+              <Glass kind="chrome" strength="bar" radius={26} style={styles.pill}>
                 <TabIcon name={current.name} color={j.ink} />
                 <Text maxFontSizeMultiplier={1.3} numberOfLines={1} style={[styles.label, { color: j.ink }]}>
                   {TABS[current.name]}
@@ -135,7 +135,7 @@ export function TabBar({
                 onPress={() => router.push(lastReaderPath as never)}
                 style={{ marginLeft: GAP }}
               >
-                <Glass strength="bar" radius={CONTINUE_SIZE / 2} style={styles.continue}>
+                <Glass kind="chrome" strength="bar" radius={CONTINUE_SIZE / 2} style={styles.continue}>
                   <Svg width={22} height={22} viewBox="0 0 24 24">
                     <Path d="M9 5l7 7-7 7" stroke={j.ink} strokeWidth={2} fill="none" strokeLinecap="round" strokeLinejoin="round" />
                   </Svg>
@@ -145,7 +145,7 @@ export function TabBar({
           </>
         ) : (
           <View style={{ flex: 1 }}>
-            <Glass strength="bar" radius={BAR_RADIUS} style={styles.bar}>
+            <Glass kind="chrome" strength="bar" radius={BAR_RADIUS} style={styles.bar}>
               {routes.map((route) => {
                 const name = route.name as TabName;
                 const focused = route.key === current?.key;

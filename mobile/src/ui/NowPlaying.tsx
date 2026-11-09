@@ -72,7 +72,7 @@ function Pill({ chapter }: { chapter: number }) {
 
   return (
     <Animated.View testID="now-playing" pointerEvents="box-none" style={[styles.wrap, lift, enter]}>
-      <Glass testID="now-playing-glass" strength="bar" radius={HEIGHT / 2} style={styles.pill}>
+      <Glass testID="now-playing-glass" kind="chrome" strength="bar" radius={HEIGHT / 2} style={styles.pill}>
         <Pressable
           testID="now-playing-body"
           accessibilityRole="button"

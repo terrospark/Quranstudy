@@ -51,9 +51,21 @@ beforeEach(async () => {
 afterEach(() => jest.restoreAllMocks());
 
 describe('Glass', () => {
-  it('renders a BlurView when glass is on', async () => {
+  it('card kind paints a solid surface without blur', async () => {
     await render(
-      <Glass testID="g" strength="card">
+      <Glass testID="g">
+        <Text>hi</Text>
+      </Glass>,
+    );
+    expect(screen.queryByTestId('g-blur')).toBeNull();
+    expect(StyleSheet.flatten(screen.getByTestId('g').props.style).backgroundColor).toBe(
+      palette('noor', true).surface,
+    );
+  });
+
+  it('chrome kind blurs', async () => {
+    await render(
+      <Glass testID="g" kind="chrome" strength="bar">
         <Text>hi</Text>
       </Glass>,
     );
@@ -74,13 +86,13 @@ describe('Glass', () => {
 
   it('falls back when Reduce Transparency is on', async () => {
     mockA11y(false, true);
-    await render(<Glass testID="g" />);
+    await render(<Glass testID="g" kind="chrome" />);
     await waitFor(() => expect(screen.queryByTestId('g-blur')).toBeNull());
   });
 
   it('falls back when Reduce Motion is on', async () => {
     mockA11y(true, false);
-    await render(<Glass testID="g" />);
+    await render(<Glass testID="g" kind="chrome" />);
     await waitFor(() => expect(screen.queryByTestId('g-blur')).toBeNull());
   });
 
@@ -88,7 +100,7 @@ describe('Glass', () => {
     await act(async () => {
       useThemeSettings.setState({ appearance: 'light' });
     });
-    await render(<Glass testID="g" />);
+    await render(<Glass testID="g" kind="chrome" />);
     const style = StyleSheet.flatten(screen.getByTestId('g').props.style);
     expect(style.boxShadow).toEqual([
       { offsetX: 0, offsetY: 8, blurRadius: 26, color: palette('noor', false).glassShadow?.color },
@@ -99,9 +111,22 @@ describe('Glass', () => {
     }
   });
 
+  it('gives a card the same edge, radius and shadow as chrome', async () => {
+    await act(async () => {
+      useThemeSettings.setState({ appearance: 'light' });
+    });
+    await render(<Glass testID="g" radius={14} />);
+    const style = StyleSheet.flatten(screen.getByTestId('g').props.style);
+    const light = palette('noor', false);
+    expect(style).toMatchObject({ borderRadius: 14, borderWidth: 1, borderColor: light.glassEdge });
+    expect(style.boxShadow).toEqual([
+      { offsetX: 0, offsetY: 8, blurRadius: 26, color: light.glassShadow?.color },
+    ]);
+  });
+
   it('remounts the blur when the theme switches, so iOS picks up the new material', async () => {
     blurMounts.length = 0;
-    await render(<Glass testID="g" />);
+    await render(<Glass testID="g" kind="chrome" />);
     expect(screen.getByTestId('g-blur').props.tint).toBe('systemChromeMaterialDark');
     await act(async () => {
       useThemeSettings.setState({ appearance: 'light' });

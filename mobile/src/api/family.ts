@@ -1,7 +1,7 @@
 import { useCallback } from 'react';
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { ApiError, api } from './client';
-import { localDate, useWird } from './queries';
+import { LIVE_STALE_MS, localDate, useWird } from './queries';
 import type {
   AgeBand,
   ConsentStatus,
@@ -62,6 +62,7 @@ const noLearner = () => new ApiError(0, 'no_learner', 'Choose a learner first.')
 export const useConsent = () =>
   useQuery<ConsentStatus>({
     queryKey: ['consent'],
+    staleTime: LIVE_STALE_MS,
     queryFn: async ({ signal }) => {
       const body = await api<Json>('/v1/consent', { signal });
       const s = body?.status;
@@ -189,6 +190,7 @@ export function useWirdHistory(learnerId: string | null, days = 14) {
   );
   return useQuery<Set<string>, Error, WirdDay[]>({
     queryKey: ['wird-history', learnerId, days],
+    staleTime: LIVE_STALE_MS,
     enabled: !!learnerId,
     queryFn: async ({ signal }) => {
       const today = new Date();

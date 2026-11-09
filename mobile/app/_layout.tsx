@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { AppState, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { queryClient } from '../src/api/queryClient';
+import { introShown, markIntroShown } from '../src/state/intro';
 import { useSession } from '../src/state/session';
 import { JeemIntro } from '../src/ui/brand/JeemIntro';
 import { ThemeStatusBar, useJariya } from '../src/theme/theme';
@@ -18,9 +19,6 @@ const fonts = {
   'NotoKufiArabic-Regular': require('../assets/fonts/NotoKufiArabic-Regular.ttf'),
   'NotoKufiArabic-SemiBold': require('../assets/fonts/NotoKufiArabic-SemiBold.ttf'),
 };
-
-// Module-level so a remount of the root does not replay the opening.
-let introShown = false;
 
 function useAppStateFocus() {
   useEffect(() => {
@@ -81,9 +79,10 @@ function Gate() {
 export default function RootLayout() {
   const [loaded, error] = useFonts(fonts);
   useAppStateFocus();
+  // Cold start only: the in-memory flag outlives a remount of the root.
   const [introDone, setIntroDone] = useState(introShown);
   const finishIntro = useCallback(() => {
-    introShown = true;
+    markIntroShown();
     setIntroDone(true);
   }, []);
   if (!loaded && !error) return null;

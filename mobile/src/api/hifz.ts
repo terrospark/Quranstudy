@@ -3,7 +3,7 @@ import { useReaderSettings } from '../features/reader/readerSettings';
 import { haptics } from '../haptics';
 import { ApiError, api } from './client';
 import { parseVerse } from './parse';
-import { localDate } from './queries';
+import { LIVE_STALE_MS, localDate } from './queries';
 import type { Chapter, HifzSummary, ProgressCount, Verse } from './types';
 
 export type AyahStatus = 'new' | 'learning' | 'memorized';
@@ -125,6 +125,7 @@ export const useHifz = (learnerId: string | null) =>
 export const useHifzDue = (learnerId: string | null) =>
   useQuery<AyahProgress[]>({
     queryKey: dueKey(learnerId),
+    staleTime: LIVE_STALE_MS,
     enabled: !!learnerId,
     queryFn: async ({ signal }) => {
       const body = await api<Json>(`/v1/learners/${learnerId}/hifz/due?date=${localDate()}`, {
@@ -242,6 +243,7 @@ export function useReview(learnerId: string | null) {
 export const useTarget = (learnerId: string | null) =>
   useQuery<TargetState>({
     queryKey: targetKey(learnerId),
+    staleTime: LIVE_STALE_MS,
     enabled: !!learnerId,
     queryFn: async ({ signal }) =>
       parseTargetState(await api(`/v1/learners/${learnerId}/hifz/target`, { signal })),
