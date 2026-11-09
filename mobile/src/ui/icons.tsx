@@ -1,7 +1,7 @@
 import Svg, { Circle, Path } from 'react-native-svg';
 
 export type IconName = 'play' | 'pause' | 'bookmark' | 'settings' | 'layout' | 'close' | 'check' | 'sound'
-  | 'palette' | 'mode' | 'glass' | 'profiles' | 'download' | 'shield' | 'lock' | 'info' | 'trash' | 'chevron';
+  | 'palette' | 'mode' | 'glass' | 'profiles' | 'download' | 'shield' | 'lock' | 'info' | 'trash' | 'chevron' | 'list';
 
 /** Line icons shared by the reader chrome, the mini player and sheets. */
 export function Icon({ name, color, size = 22 }: { name: IconName; color: string; size?: number }) {
@@ -57,6 +57,7 @@ export function Icon({ name, color, size = 22 }: { name: IconName; color: string
         </>
       )}
       {name === 'trash' && <Path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10 11v6M14 11v6" {...p} />}
+      {name === 'list' && <Path d="M4 7h16M4 12h10M4 17h13" {...p} />}
       {name === 'chevron' && <Path d="M9 5l7 7-7 7" {...p} />}
     </Svg>
   );

@@ -257,6 +257,12 @@ describe('reader screen', () => {
     expect(screen.queryByText('Mark done')).toBeNull();
   });
 
+  it('offers Words and roots, which opens the ayah words sheet', async () => {
+    await render(wrap(<AyahActions verseKey="1:2" />));
+    await fireEvent.press(screen.getByText('Words and roots'));
+    expect(router.push).toHaveBeenCalledWith('/reader/ayah-words?key=1:2');
+  });
+
   it('shows a failed recitation in the ayah sheet with a retry', async () => {
     const refetch = jest.fn();
     (useRecitation as jest.Mock).mockReturnValue({ data: undefined, error: new Error('Audio unavailable'), refetch });

@@ -1,0 +1,89 @@
+import { router } from "expo-router";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import type { Word } from "../../api/types";
+import { useWordRoot } from "../../api/roots";
+import { copy } from "../../copy";
+import { useJariya } from "../../theme/theme";
+import { ErrorCard } from "../../ui/ErrorCard";
+import { Shimmer } from "../../ui/Shimmer";
+import { sheet } from "./sheetStyles";
+import { useVerse } from "./useVerse";
+
+/** Every word of one ayah with its meaning and root; tap a word to study it. */
+export function AyahWordsSheet({ verseKey }: { verseKey: string }) {
+  const j = useJariya();
+  const { verse, settled, error, refetch } = useVerse(verseKey);
+  const words = verse?.words.filter((w) => w.charType === "word") ?? [];
+
+  let body;
+  if (verse) {
+    body = words.map((w) => <WordRow key={w.location} word={w} />);
+  } else if (error) {
+    body = <ErrorCard error={error} onRetry={refetch} />;
+  } else if (settled) {
+    body = (
+      <Text style={[sheet.rowText, { color: j.soft }]}>
+        This ayah couldn’t be found
+      </Text>
+    );
+  } else {
+    body = <Shimmer width="100%" height={160} radius={16} />;
+  }
+
+  return (
+    <ScrollView contentContainerStyle={sheet.body}>
+      <Text
+        accessibilityRole="header"
+        style={[sheet.heading, { color: j.ink }]}
+      >{`${copy.wordsAndRoots} · ${verseKey}`}</Text>
+      {body}
+    </ScrollView>
+  );
+}
+
+function WordRow({ word }: { word: Word }) {
+  const j = useJariya();
+  const { data } = useWordRoot(word.location);
+  // Nothing while loading, and nothing when roots are unavailable or failed: the word row still works.
+  const root = data
+    ? data.root
+      ? data.root.letters.split("").join(" ")
+      : "—"
+    : "";
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${word.textUthmani}: ${word.translation.text}${root && root !== "—" ? `, root ${root}` : ""}`}
+      onPress={() => router.push(`/reader/word?loc=${word.location}`)}
+      style={[sheet.row, styles.row]}
+    >
+      <Text style={[styles.arabic, { color: j.ink }]}>{word.textUthmani}</Text>
+      <View style={styles.meaning}>
+        <Text style={[sheet.rowText, { color: j.ink }]}>
+          {word.translation.text}
+        </Text>
+      </View>
+      <Text style={[styles.root, { color: j.muted }]}>{root}</Text>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  row: { paddingVertical: 4 },
+  arabic: {
+    fontFamily: "AmiriQuran",
+    fontSize: 28,
+    lineHeight: 56,
+    writingDirection: "rtl",
+    minWidth: 72,
+  },
+  meaning: { flex: 1 },
+  root: {
+    fontFamily: "AmiriQuran",
+    fontSize: 22,
+    lineHeight: 44,
+    writingDirection: "rtl",
+    minWidth: 48,
+    textAlign: "right",
+  },
+});

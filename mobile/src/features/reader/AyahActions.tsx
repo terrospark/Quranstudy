@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { Pressable, ScrollView, Text } from 'react-native';
 import { useActiveLearnerId, useMarkDone, useRecitation, useWird } from '../../api/queries';
 import { usePlayer } from '../../audio/player';
+import { copy } from '../../copy';
 import { haptics } from '../../haptics';
 import { useJariya } from '../../theme/theme';
 import { ErrorCard } from '../../ui/ErrorCard';
@@ -38,6 +39,7 @@ export function AyahActions({ verseKey }: { verseKey: string }) {
     <ScrollView contentContainerStyle={sheet.body}>
       <Text accessibilityRole="header" style={[sheet.heading, { color: j.ink }]}>{`Ayah ${verseKey}`}</Text>
       <Item icon="play" label="Play from here" disabled={!ayahs} onPress={playFromHere} />
+      <Item icon="list" label={copy.wordsAndRoots} onPress={() => router.push(`/reader/ayah-words?key=${verseKey}`)} />
       {error && !ayahs && <ErrorCard error={error} onRetry={() => void refetch()} />}
       {canMark && <Item icon="check" label="Mark done" onPress={mark} />}
     </ScrollView>
