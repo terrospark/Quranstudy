@@ -1,7 +1,7 @@
 import { act, fireEvent, screen } from '@testing-library/react-native';
 import * as Sharing from 'expo-sharing';
 import { renderRouter } from 'expo-router/testing-library';
-import { Alert, type AlertButton } from 'react-native';
+import { Alert, StyleSheet, type AlertButton, type StyleProp, type TextStyle } from 'react-native';
 import RootLayout from '../../app/_layout';
 import Index from '../../app/index';
 import SignIn from '../../app/sign-in';
@@ -19,6 +19,9 @@ import { supabase } from '../../src/api/supabase';
 import { usePlayer } from '../../src/audio/player';
 import { useLearner } from '../../src/state/learner';
 import { waitFor } from '../../src/test-utils/waitFor';
+import { contrast } from '../../src/theme/contrast';
+import { palette } from '../../src/theme/palettes';
+import { useThemeSettings } from '../../src/theme/settings';
 
 jest.mock('expo-font', () => ({
   ...jest.requireActual('expo-font'),
@@ -297,4 +300,45 @@ it('shows About & credits', async () => {
   await renderRouter(routes, { initialUrl: '/account/about' });
   expect(await until(() => screen.getByText('Quran Foundation Content APIs.', { exact: false }))).toBeTruthy();
   expect(screen.getByText('Fonts')).toBeTruthy();
+});
+
+describe('dark mode on Settings', () => {
+  type Node = { type: string; props: Record<string, unknown>; children: (Node | string)[] | null };
+
+  /** Every Text colour with the nearest painted background behind it (disabled controls skipped). */
+  function textOnBackgrounds(fallbackBg: string): { text: string; color: string; bg: string }[] {
+    const out: { text: string; color: string; bg: string }[] = [];
+    const walk = (n: Node | string, bg: string, disabled: boolean) => {
+      if (typeof n === 'string') return;
+      const style = StyleSheet.flatten(n.props.style as StyleProp<TextStyle>) ?? {};
+      const here = typeof style.backgroundColor === 'string' && style.backgroundColor !== 'transparent' ? style.backgroundColor : bg;
+      const off = disabled || (n.props.accessibilityState as { disabled?: boolean } | undefined)?.disabled === true;
+      if (n.type === 'Text' && !off && typeof style.color === 'string') {
+        const text = (n.children ?? []).filter((c) => typeof c === 'string').join('');
+        if (text.trim()) out.push({ text, color: style.color, bg: here });
+      }
+      for (const c of n.children ?? []) walk(c, here, off);
+    };
+    const tree = screen.toJSON() as Node | Node[] | null;
+    for (const root of Array.isArray(tree) ? tree : tree ? [tree] : []) walk(root, fallbackBg, false);
+    return out;
+  }
+
+  it.each(['noor', 'nightGold'] as const)(
+    'keeps every label readable after switching %s to dark on the Settings screen',
+    async (family) => {
+      await act(async () => useThemeSettings.setState({ family, appearance: 'light', reduceGlass: false }));
+      await renderRouter(routes, { initialUrl: '/settings' });
+      await until(() => screen.getByRole('button', { name: 'Download my data' }));
+      // Switch while the screen is open, the way the bug was found.
+      await act(async () => useThemeSettings.setState({ appearance: 'dark' }));
+      const j = palette(family, true);
+      const labels = textOnBackgrounds(j.surface);
+      expect(labels.map((l) => l.text)).toEqual(
+        expect.arrayContaining(['Reduce glass effects', 'Download my data', 'Privacy policy', 'Delete my account']),
+      );
+      const low = labels.filter((l) => contrast(l.color, l.bg) < 4.5);
+      expect(low).toEqual([]);
+    },
+  );
 });
