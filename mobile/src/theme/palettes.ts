@@ -28,6 +28,8 @@ export interface Jariya {
   glassHighlight: string;
   glassShadow: GlassShadow | null;
   surface: string;
+  stream2: string;
+  stream3: string;
   error: string;
   sky: Record<DayBand, string>;
 }
@@ -58,6 +60,8 @@ const noorDark: Base = {
   accent: '#9CC3FF',
   buttonFill: '#F3F5F8',
   buttonInk: '#0A0C10',
+  stream2: '#8FB4E8',
+  stream3: '#C9A0DC',
   ringTrack: 'rgba(255,255,255,0.12)',
   glassEdge: 'rgba(255,255,255,0.14)',
   ...darkGlass,
@@ -74,6 +78,8 @@ const noorLight: Base = {
   accent: '#2F6BD8',
   buttonFill: '#0D1117',
   buttonInk: '#F4F6F9',
+  stream2: '#2C7A6B',
+  stream3: '#7A4E9A',
   ringTrack: 'rgba(13,17,23,0.08)',
   glassEdge: 'rgba(13,17,23,0.07)',
   glassShadow: { color: 'rgba(13,17,23,0.10)', blur: 26, y: 8 },
@@ -91,6 +97,8 @@ const goldDark: Base = {
   accent: '#E3BE74',
   buttonFill: '#E3BE74',
   buttonInk: '#1A1405',
+  stream2: '#8FB4E8',
+  stream3: '#C9A0DC',
   ringTrack: 'rgba(255,255,255,0.10)',
   glassEdge: 'rgba(227,190,116,0.20)',
   ...darkGlass,
@@ -107,6 +115,8 @@ const goldLight: Base = {
   accent: '#845A0A',
   buttonFill: '#1B1A17',
   buttonInk: '#F7F1E6',
+  stream2: '#2C6E8F',
+  stream3: '#7A4E9A',
   ringTrack: 'rgba(27,26,23,0.08)',
   glassEdge: 'rgba(27,26,23,0.07)',
   glassShadow: { color: 'rgba(27,26,23,0.10)', blur: 26, y: 8 },

@@ -21,6 +21,9 @@ describe.each(variants)('palette(%s, dark=%s)', (family, dark) => {
   it('outline >= 3 on bg', () => {
     expect(contrast(p.outline, p.bg)).toBeGreaterThanOrEqual(3);
   });
+  it.each(['stream2', 'stream3'] as const)('%s >= 3 on bg', (role) => {
+    expect(contrast(p[role], p.bg)).toBeGreaterThanOrEqual(3);
+  });
   it('buttonInk >= 4.5 on buttonFill', () => {
     expect(contrast(p.buttonInk, p.buttonFill)).toBeGreaterThanOrEqual(4.5);
   });
