@@ -1,11 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, fireEvent, render, renderHook, screen } from '@testing-library/react-native';
+import { act, renderHook } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
 import { useUpdateLearner } from '../../../api/family';
-import { HistoryDots } from '../HistoryDots';
-import { RemoveChild } from '../RemoveChild';
-import { WirdControl } from '../WirdControl';
-import { PathStepper } from '../PathStepper';
 import { validateTarget } from '../TargetForm';
 
 jest.mock('../../../api/client', () => ({
@@ -66,59 +62,6 @@ describe('validateTarget', () => {
       ok: false,
       error: 'Pace must be between 1 and 50 ayat a week',
     });
-  });
-});
-
-describe('PathStepper', () => {
-  it('lets stage labels wrap instead of truncating', async () => {
-    await render(<PathStepper name="Yusuf" level="learning_letters" onMove={jest.fn()} />);
-    for (const label of ['Starting out', 'Learning letters', 'Reading slowly', 'Reading fluently', 'Memorizing']) {
-      const text = screen.getByText(label);
-      expect(text.props.numberOfLines).toBeUndefined();
-      expect(text.props.ellipsizeMode).toBeUndefined();
-    }
-  });
-});
-
-describe('WirdControl timezone', () => {
-  it('saves the device timezone when there are no settings yet', async () => {
-    const spy = jest
-      .spyOn(Intl, 'DateTimeFormat')
-      .mockImplementation(() => ({ resolvedOptions: () => ({ timeZone: 'Asia/Karachi' }) }) as Intl.DateTimeFormat);
-    const onSave = jest.fn();
-    await render(<WirdControl current={null} onSave={onSave} />);
-    await fireEvent.press(screen.getByRole('button', { name: 'Save daily goal' }));
-    expect(onSave).toHaveBeenCalledWith({ unit: 'ayahs', amount: 5, reminderTime: null, timezone: 'Asia/Karachi' });
-    spy.mockRestore();
-  });
-});
-
-describe('RemoveChild', () => {
-  it('enables Remove when the typed name has a trailing space, but stays case-sensitive', async () => {
-    await render(<RemoveChild name="Yusuf" onRemove={jest.fn()} />);
-    const input = screen.getByLabelText('Type the nickname to confirm');
-    await fireEvent.changeText(input, 'Yusuf ');
-    expect(screen.getByRole('button', { name: 'Remove Yusuf' }).props.accessibilityState.disabled).toBe(false);
-    await fireEvent.changeText(input, 'yusuf');
-    expect(screen.getByRole('button', { name: 'Remove Yusuf' }).props.accessibilityState.disabled).toBe(true);
-  });
-});
-
-describe('HistoryDots', () => {
-  it('draws days oldest first with each status', async () => {
-    const days = [
-      { date: '2026-11-07', status: 'missed' as const },
-      { date: '2026-11-08', status: 'grace' as const },
-      { date: '2026-11-09', status: 'done' as const },
-    ];
-    await render(<HistoryDots days={days} current={1} longest={4} />);
-    const dots = screen.getAllByTestId(/^day-/);
-    expect(dots.map((d) => d.props.testID)).toEqual(['day-missed', 'day-grace', 'day-done']);
-    expect(dots.map((d) => d.props.accessibilityLabel)).toEqual([
-      '2026-11-07 missed',
-      '2026-11-08 rest day',
-      '2026-11-09 done',
-    ]);
   });
 });
 

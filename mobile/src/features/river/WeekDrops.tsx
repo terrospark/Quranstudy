@@ -1,4 +1,4 @@
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import type { WirdDay } from '../../api/family';
 import { copy } from '../../copy';
@@ -14,19 +14,23 @@ type Kind = 'full' | 'rest' | 'missed' | 'open';
 const kindOf = (d: WirdDay, isToday: boolean): Kind =>
   d.status === 'done' ? 'full' : isToday ? 'open' : d.status === 'grace' ? 'rest' : 'missed';
 
-/** A week as water drops: full for a day that flowed, outlined for a rest day, dashed for today still open. */
-export function WeekDrops({ days }: { days: WirdDay[] }) {
+/**
+ * Days as water drops, oldest first: full for a day that flowed, outlined for a rest day,
+ * dashed for today still open, faint for a missed day. Read out as one `label`.
+ */
+interface DropsProps {
+  days: WirdDay[];
+  label: (done: number, open: boolean) => string;
+  style?: StyleProp<ViewStyle>;
+}
+
+export function Drops({ days, label, style }: DropsProps) {
   const j = useJariya();
   const kinds = days.map((d, i) => kindOf(d, i === days.length - 1));
   const done = kinds.filter((k) => k === 'full').length;
   const open = kinds[kinds.length - 1] === 'open';
   return (
-    <View
-      accessible
-      accessibilityRole="image"
-      accessibilityLabel={copy.weekDrops(done, days.length, open)}
-      style={styles.row}
-    >
+    <View accessible accessibilityRole="image" accessibilityLabel={label(done, open)} style={[styles.row, style]}>
       {kinds.map((k, i) => (
         <Svg key={days[i].date} testID={`drop-${k}`} width={W} height={H} viewBox={`0 0 ${W} ${H}`}>
           <Path
@@ -40,6 +44,11 @@ export function WeekDrops({ days }: { days: WirdDay[] }) {
       ))}
     </View>
   );
+}
+
+/** A week as water drops. */
+export function WeekDrops({ days }: { days: WirdDay[] }) {
+  return <Drops days={days} label={(done, open) => copy.weekDrops(done, days.length, open)} />;
 }
 
 const styles = StyleSheet.create({

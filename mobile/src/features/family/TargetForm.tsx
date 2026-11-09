@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import {
   useClearTarget,
@@ -9,13 +9,15 @@ import {
 } from '../../api/hifz';
 import { useChapters } from '../../api/queries';
 import type { Chapter } from '../../api/types';
+import { copy } from '../../copy';
 import { haptics } from '../../haptics';
 import { useJariya } from '../../theme/theme';
 import { ErrorCard } from '../../ui/ErrorCard';
-import { Icon } from '../../ui/icons';
 import { Segmented } from '../../ui/Segmented';
 import { Shimmer } from '../../ui/Shimmer';
 import { sheet } from '../reader/sheetStyles';
+import { useTargetDraft, type SurahField } from './targetDraft';
+import { useAutoSave } from './useAutoSave';
 
 const surahLabel = (n: number, chapters: Chapter[]) => {
   const name = chapters.find((c) => c.id === n)?.nameSimple;
@@ -90,11 +92,14 @@ function NumberField({
   label,
   value,
   onChange,
+  onDone,
   hint,
 }: {
   label: string;
   value: string;
   onChange: (v: string) => void;
+  /** Editing ended (return key or focus left): the value is saved then, not per keystroke. */
+  onDone: () => void;
   hint?: string;
 }) {
   const j = useJariya();
@@ -104,8 +109,10 @@ function NumberField({
       <TextInput
         accessibilityLabel={label}
         keyboardType="number-pad"
+        returnKeyType="done"
         value={value}
         onChangeText={onChange}
+        onEndEditing={onDone}
         placeholderTextColor={j.muted}
         style={{
           minHeight: 48,
@@ -124,81 +131,25 @@ function NumberField({
   );
 }
 
-/** A field that opens an inline, scrollable list of surah names (no extra native picker). */
-function SurahPicker({
-  label,
-  value,
-  onChange,
-  open,
-  onToggle,
-}: {
-  label: string;
-  value: number | null;
-  onChange: (n: number) => void;
-  open: boolean;
-  onToggle: () => void;
-}) {
+/** A field showing the chosen surah; tapping it opens the surah picker sheet. */
+function SurahButton({ label, value, onOpen }: { label: string; value: number | null; onOpen: () => void }) {
   const j = useJariya();
   const chapters = useChapters();
-  const list = chapters.data ?? [];
-  const shown = value === null ? null : surahLabel(value, list);
-
-  let options;
-  if (open) {
-    if (!chapters.data && chapters.error) {
-      options = <ErrorCard error={chapters.error} onRetry={() => void chapters.refetch()} />;
-    } else if (!chapters.data) {
-      options = (
-        <View accessible accessibilityLabel="Loading" accessibilityRole="progressbar">
-          <Shimmer width="100%" height={160} radius={14} />
-        </View>
-      );
-    } else {
-      options = (
-        <ScrollView
-          nestedScrollEnabled
-          keyboardShouldPersistTaps="handled"
-          style={{ maxHeight: 280, borderWidth: 1, borderRadius: 14, borderColor: j.outline, backgroundColor: j.surface }}
-        >
-          {list.map((c) => {
-            const checked = c.id === value;
-            return (
-              <Pressable
-                key={c.id}
-                accessibilityRole="radio"
-                accessibilityLabel={`${c.id} · ${c.nameSimple}`}
-                accessibilityState={{ checked }}
-                onPress={() => {
-                  void haptics.select();
-                  onChange(c.id);
-                }}
-                style={[sheet.row, { paddingHorizontal: 14 }]}
-              >
-                <Text style={[sheet.rowText, { color: j.ink }]}>{`${c.id} · ${c.nameSimple}`}</Text>
-                {checked ? <Icon name="check" color={j.accent} /> : null}
-              </Pressable>
-            );
-          })}
-        </ScrollView>
-      );
-    }
-  }
-
+  const shown = value === null ? null : surahLabel(value, chapters.data ?? []);
   return (
     <View style={{ gap: 6 }}>
       <Text style={[sheet.label, { color: j.muted }]}>{label}</Text>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`${label}: ${shown ?? 'not chosen'}`}
-        accessibilityState={{ expanded: open }}
-        onPress={onToggle}
+        onPress={onOpen}
         style={{
           minHeight: 48,
           borderWidth: 1,
           borderRadius: 14,
           paddingHorizontal: 14,
           justifyContent: 'center',
-          borderColor: open ? j.accent : j.outline,
+          borderColor: j.outline,
           backgroundColor: j.surface,
         }}
       >
@@ -206,132 +157,152 @@ function SurahPicker({
           {shown ?? 'Choose a surah'}
         </Text>
       </Pressable>
-      {options}
     </View>
   );
 }
+
+/** What the sheet shows; the number fields keep their text so a half-typed value is not lost. */
+interface Draft {
+  scope: TargetInput['scope'];
+  juz: string;
+  from: number | null;
+  to: number | null;
+  pace: string;
+}
+
+const check = (d: Draft) =>
+  validateTarget({
+    scope: d.scope,
+    juz: d.scope === 'juz' ? parse(d.juz) : null,
+    fromChapter: d.scope === 'surahs' ? d.from : null,
+    toChapter: d.scope === 'surahs' ? d.to : null,
+    pace: parse(d.pace),
+  });
+
+const INCOMPLETE = 'Enter both surahs';
 
 function Form({ learnerId, current }: { learnerId: string; current: Target | null }) {
   const j = useJariya();
   const save = useSaveTarget(learnerId);
   const clear = useClearTarget(learnerId);
-  const [scope, setScope] = useState<TargetInput['scope']>(current?.scope ?? 'juz');
-  const [juz, setJuz] = useState(text(current?.juz ?? null));
-  const [from, setFrom] = useState<number | null>(current?.fromChapter ?? null);
-  const [to, setTo] = useState<number | null>(current?.toChapter ?? null);
-  const [picking, setPicking] = useState<'from' | 'to' | null>(null);
-  const [pace, setPace] = useState(text(current?.weeklyPace ?? null));
-  const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  const inFlight = useRef(false);
+  const draft = useAutoSave<Draft>(
+    {
+      scope: current?.scope ?? 'juz',
+      juz: text(current?.juz ?? null),
+      from: current?.fromChapter ?? null,
+      to: current?.toChapter ?? null,
+      pace: text(current?.weeklyPace ?? null),
+    },
+    async (d) => {
+      const c = check(d);
+      if (c.ok) await save.mutateAsync(toTarget(c.body));
+    },
+    'Could not save the target.',
+    // Two drafts that send the same body are the same save.
+    (d) => {
+      const c = check(d);
+      return c.ok ? c.body : d;
+    },
+  );
+  const [clearing, setClearing] = useState(false);
+  const clearFlight = useRef(false);
+  const d = draft.value;
 
-  const run = async (work: () => Promise<boolean>) => {
-    if (inFlight.current) return;
-    inFlight.current = true;
-    setBusy(true);
+  /**
+   * Saves `next` when it is a valid target; otherwise shows it with the reason.
+   * `quiet` keeps the reason back for a choice still being made (a new scope, one surah of two).
+   */
+  const attempt = (next: Draft, quiet: 'all' | 'incomplete' | 'none') => {
+    const c = check(next);
+    if (c.ok) return draft.commit(next);
+    draft.edit(next);
+    if (quiet === 'all' || (quiet === 'incomplete' && c.error === INCOMPLETE)) return;
+    draft.reject(c.error);
+  };
+
+  // The surah picker writes its choice to the draft store; take each pick from there.
+  const onPick = useRef<(from: number | null, to: number | null) => void>(() => {});
+  useLayoutEffect(() => {
+    onPick.current = (from, to) => attempt({ ...d, scope: 'surahs', from, to }, 'incomplete');
+  });
+  useEffect(
+    () =>
+      useTargetDraft.subscribe((s, prev) => {
+        if (s.rev !== prev.rev) onPick.current(s.from, s.to);
+      }),
+    [],
+  );
+
+  const openPicker = (field: SurahField) => {
+    useTargetDraft.getState().open(d.from, d.to);
+    router.push({ pathname: '/family/surah-pick', params: { id: learnerId, field } });
+  };
+
+  const onClear = async () => {
+    if (clearFlight.current) return;
+    clearFlight.current = true;
+    setClearing(true);
     try {
-      if (await work()) router.back();
+      await clear.mutateAsync();
+      void haptics.select();
+      router.back();
+    } catch (e) {
+      draft.reject(e instanceof Error ? e.message : 'Could not clear the target.');
     } finally {
-      inFlight.current = false;
-      setBusy(false);
+      clearFlight.current = false;
+      setClearing(false);
     }
   };
 
-  const onSave = () =>
-    run(async () => {
-      const check = validateTarget({
-        scope,
-        juz: scope === 'juz' ? parse(juz) : null,
-        fromChapter: scope === 'surahs' ? from : null,
-        toChapter: scope === 'surahs' ? to : null,
-        pace: parse(pace),
-      });
-      if (!check.ok) {
-        setError(check.error);
-        void haptics.warn();
-        return false;
-      }
-      setError(null);
-      try {
-        await save.mutateAsync(toTarget(check.body));
-        void haptics.complete();
-        return true;
-      } catch (e) {
-        setError(e instanceof Error ? e.message : 'Could not save the target.');
-        void haptics.warn();
-        return false;
-      }
-    });
-
-  const onClear = () =>
-    run(async () => {
-      try {
-        await clear.mutateAsync();
-        void haptics.select();
-        return true;
-      } catch (e) {
-        setError(e instanceof Error ? e.message : 'Could not clear the target.');
-        void haptics.warn();
-        return false;
-      }
-    });
-
   return (
     <ScrollView contentContainerStyle={sheet.body} keyboardShouldPersistTaps="handled">
-      <Text style={[sheet.heading, { color: j.ink }]}>Memorization target</Text>
-      <Segmented label="Target" options={SCOPES} value={scope} onChange={setScope} />
-      {scope === 'juz' ? (
-        <NumberField label="Juz (1–30)" value={juz} onChange={setJuz} />
+      <Text accessibilityRole="header" style={[sheet.heading, { color: j.ink }]}>
+        Memorization target
+      </Text>
+      <Segmented
+        label="Target"
+        options={SCOPES}
+        value={d.scope}
+        onChange={(scope) => attempt({ ...d, scope }, 'all')}
+      />
+      {d.scope === 'juz' ? (
+        <NumberField
+          label="Juz (1–30)"
+          value={d.juz}
+          onChange={(juz) => draft.edit({ ...d, juz })}
+          onDone={() => attempt(d, 'none')}
+        />
       ) : (
         <>
-          <SurahPicker
-            label="From surah"
-            value={from}
-            open={picking === 'from'}
-            onToggle={() => setPicking(picking === 'from' ? null : 'from')}
-            onChange={(n) => {
-              setFrom(n);
-              setPicking(null);
-            }}
-          />
-          <SurahPicker
-            label="To surah"
-            value={to}
-            open={picking === 'to'}
-            onToggle={() => setPicking(picking === 'to' ? null : 'to')}
-            onChange={(n) => {
-              setTo(n);
-              setPicking(null);
-            }}
-          />
+          <SurahButton label="From surah" value={d.from} onOpen={() => openPicker('from')} />
+          <SurahButton label="To surah" value={d.to} onOpen={() => openPicker('to')} />
         </>
       )}
-      <NumberField label="New ayat a week (optional)" value={pace} onChange={setPace} hint="Leave empty for no pace" />
-      {error && (
+      <NumberField
+        label="New ayat a week (optional)"
+        value={d.pace}
+        onChange={(pace) => draft.edit({ ...d, pace })}
+        onDone={() => attempt(d, 'none')}
+        hint="Leave empty for no pace"
+      />
+      {draft.error && (
         <Text accessibilityRole="alert" style={{ fontFamily: 'Inter-Regular', fontSize: 15, color: j.error }}>
-          {error}
+          {draft.error}
         </Text>
       )}
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Save target"
-        accessibilityState={{ disabled: busy }}
-        disabled={busy}
-        onPress={() => void onSave()}
-        style={[sheet.button, { backgroundColor: j.buttonFill, opacity: busy ? 0.6 : 1 }]}
-      >
-        <Text style={[sheet.buttonText, { color: j.buttonInk }]}>{busy ? 'Saving…' : 'Save target'}</Text>
-      </Pressable>
+      <Text style={{ fontFamily: 'Inter-Regular', fontSize: 13, lineHeight: 18, color: j.soft }}>
+        {copy.savesAsYouGo}
+      </Text>
       {current && (
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Clear target"
-          accessibilityState={{ disabled: busy }}
-          disabled={busy}
+          accessibilityState={{ disabled: clearing }}
+          disabled={clearing}
           onPress={() => void onClear()}
-          style={[sheet.button, { borderWidth: 1, borderColor: j.outline, opacity: busy ? 0.6 : 1 }]}
+          style={[sheet.button, { borderWidth: 1, borderColor: j.outline }]}
         >
-          <Text style={[sheet.buttonText, { color: j.ink }]}>Clear target</Text>
+          <Text style={[sheet.buttonText, { color: clearing ? j.muted : j.ink }]}>Clear target</Text>
         </Pressable>
       )}
     </ScrollView>

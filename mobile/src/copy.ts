@@ -50,5 +50,12 @@ export const copy = Object.freeze({
   setGoalWeb: 'Set up your daily goal in the Jariya web app for now',
   startStreak: 'Start your streak today',
   saveGoal: 'Save daily goal',
+  byHeart: (n: number) => (n === 1 ? '1 ayah by heart' : `${n} ayat by heart`),
+  ofTarget: (pct: number, target: string) => `${pct}% of ${target}`,
+  historyDrops: (done: number, days: number, open: boolean) =>
+    `${done} of ${days} days flowed${open ? ', today still open' : ''}`,
+  restDays: 'Rest days',
+  restDaysValue: '1 a week',
+  savesAsYouGo: 'Changes save as you make them.',
   saveGoalFailed: 'Could not save the daily goal.',
 });

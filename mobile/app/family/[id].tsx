@@ -1,49 +1,24 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useRef, useState, type ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import {
-  useRemoveLearner,
-  useSetWird,
-  useUpdateLearner,
-  useWirdHistory,
-  type Goal,
-  type Level,
-  type LearnerChanges,
-  type WirdInput,
-} from '../../src/api/family';
+import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { GOAL_LABELS, LEVEL_LABELS, useUpdateLearner, useWirdHistory, type Level } from '../../src/api/family';
 import { targetLabel, useTarget } from '../../src/api/hifz';
-import { useActiveLearnerId, useChapters, useMe, useWird } from '../../src/api/queries';
-import { usePlayer } from '../../src/audio/player';
-import { GoalControl } from '../../src/features/family/GoalControl';
+import { useChapters, useHifzSummary, useMe, useWird } from '../../src/api/queries';
+import type { WirdState } from '../../src/api/types';
+import { copy } from '../../src/copy';
 import { HistoryDots } from '../../src/features/family/HistoryDots';
-import { PathStepper } from '../../src/features/family/PathStepper';
-import { RemoveChild } from '../../src/features/family/RemoveChild';
-import { WirdControl } from '../../src/features/family/WirdControl';
+import { JourneyStones } from '../../src/features/family/JourneyStones';
+import { initialOf, ProfileHeader } from '../../src/features/family/ProfileHeader';
+import { SettingCard } from '../../src/features/family/SettingCard';
+import { StatTiles } from '../../src/features/family/StatTiles';
 import { haptics } from '../../src/haptics';
-import { useLearner } from '../../src/state/learner';
 import { useJariya } from '../../src/theme/theme';
 import { ErrorCard } from '../../src/ui/ErrorCard';
 import { Glass } from '../../src/ui/Glass';
 import { LargeTitle } from '../../src/ui/LargeTitle';
 import { Shimmer } from '../../src/ui/Shimmer';
-import { copy } from '../../src/copy';
-
-type Section = 'name' | 'level' | 'goal' | 'wird' | 'remove';
-type Errors = Partial<Record<Section, string>>;
 
 const leave = () => (router.canGoBack() ? router.back() : router.replace('/family'));
-
-function Card({ title, children }: { title?: string; children: ReactNode }) {
-  const j = useJariya();
-  return (
-    <View style={styles.pad}>
-      <Glass style={styles.card}>
-        {title && <Text style={[styles.cardTitle, { color: j.ink }]}>{title}</Text>}
-        {children}
-      </Glass>
-    </View>
-  );
-}
 
 const Loading = ({ height }: { height: number }) => (
   <View accessible accessibilityLabel="Loading" accessibilityRole="progressbar">
@@ -51,12 +26,33 @@ const Loading = ({ height }: { height: number }) => (
   </View>
 );
 
+function Section({ title, hint, children }: { title?: string; hint?: string; children: ReactNode }) {
+  const j = useJariya();
+  return (
+    <Glass style={styles.card}>
+      {title !== undefined && (
+        <View style={styles.cardHead}>
+          <Text accessibilityRole="header" style={[styles.cardTitle, { color: j.ink }]}>
+            {title}
+          </Text>
+          {hint !== undefined && <Text style={[styles.note, { color: j.soft }]}>{hint}</Text>}
+        </View>
+      )}
+      {children}
+    </Glass>
+  );
+}
+
+const dailyGoalLabel = (w: WirdState | undefined) => {
+  const s = w?.settings;
+  if (!w) return '…';
+  return s ? `${s.amount} ${copy.unitLabel(s.amount, s.unit)} a day` : copy.noGoal;
+};
+
 export default function ChildPage() {
   const j = useJariya();
   const { id } = useLocalSearchParams<{ id: string }>();
   const me = useMe();
-  const activeId = useActiveLearnerId();
-  const setLearner = useLearner((s) => s.setLearner);
   const chapters = useChapters();
   const learner = me.data?.learners.find((l) => l.id === id);
   // A foreign or removed id must not fetch (the server would only answer 404s).
@@ -64,36 +60,13 @@ export default function ChildPage() {
   const wird = useWird(knownId);
   const history = useWirdHistory(knownId, 14);
   const target = useTarget(knownId);
+  const summary = useHifzSummary(knownId);
   const update = useUpdateLearner(id ?? null);
-  const setWird = useSetWird(id ?? null);
-  const remove = useRemoveLearner(id ?? null);
 
-  const [errors, setErrors] = useState<Errors>({});
-  const [busy, setBusy] = useState<Section | null>(null);
-  const [editing, setEditing] = useState(false);
-  const [nickname, setNickname] = useState('');
-  // State updates are async, so two taps in one frame would both pass a `busy` check.
+  const [levelError, setLevelError] = useState<string | null>(null);
+  const [moving, setMoving] = useState(false);
+  // State updates are async, so two taps in one frame would both pass a `moving` check.
   const inFlight = useRef(false);
-
-  /** Runs one mutation at a time; a failure shows its message next to the control that caused it. */
-  const run = async (section: Section, work: () => Promise<unknown>, fallback: string): Promise<boolean> => {
-    if (inFlight.current) return false;
-    inFlight.current = true;
-    setBusy(section);
-    setErrors((e) => ({ ...e, [section]: undefined }));
-    try {
-      await work();
-      void haptics.select();
-      return true;
-    } catch (e) {
-      setErrors((prev) => ({ ...prev, [section]: e instanceof Error ? e.message : fallback }));
-      void haptics.warn();
-      return false;
-    } finally {
-      inFlight.current = false;
-      setBusy(null);
-    }
-  };
 
   if (!me.data && me.error) {
     return (
@@ -132,33 +105,42 @@ export default function ChildPage() {
   const own = learner.kind === 'self';
   const name = learner.displayName;
 
-  const patch = (section: Section, changes: LearnerChanges) =>
-    run(section, () => update.mutateAsync(changes), 'Could not save the change.');
-
-  const saveName = async () => {
-    const next = nickname.trim();
-    if (next.length < 1 || next.length > 30) {
-      setErrors((e) => ({ ...e, name: 'Please enter a nickname (1–30 characters)' }));
-      return;
+  const move = async (level: Level) => {
+    if (inFlight.current) return;
+    inFlight.current = true;
+    setMoving(true);
+    setLevelError(null);
+    try {
+      await update.mutateAsync({ level });
+      void haptics.select();
+    } catch (e) {
+      setLevelError(e instanceof Error ? e.message : 'Could not save the change.');
+      void haptics.warn();
+    } finally {
+      inFlight.current = false;
+      setMoving(false);
     }
-    if (next === name || (await patch('name', { nickname: next }))) setEditing(false);
   };
 
-  const removeChild = async () => {
-    const ok = await run('remove', () => remove.mutateAsync(), 'Could not remove the profile.');
-    if (!ok) return;
-    if (id === activeId) {
-      const adult = me.data?.learners.find((l) => l.kind === 'self' && l.id !== id);
-      // Playback must not cross profiles.
-      usePlayer.getState().stop();
-      setLearner(adult?.id ?? null);
-    }
-    leave();
+  const askMove = (stage: Level) => {
+    if (stage === learner.level || moving) return;
+    Alert.alert(`Move ${name} to ${LEVEL_LABELS[stage]}?`, undefined, [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Move', onPress: () => void move(stage) },
+    ]);
   };
 
-  const t = target.data?.target;
-  const p = target.data?.progress;
-  const streak = wird.data?.streak;
+  const t = target.data?.target ?? null;
+  const p = target.data?.progress ?? null;
+  const tLabel = t ? targetLabel(t, chapters.data ?? []) : null;
+  const stats: string[] = [];
+  if (wird.data) stats.push(copy.streakDays(wird.data.streak?.current ?? 0));
+  if (summary.data) stats.push(copy.byHeart(summary.data.memorized));
+  if (t && p && tLabel) {
+    stats.push(copy.ofTarget(p.total > 0 ? Math.round((p.memorized / p.total) * 100) : 0, tLabel));
+  }
+  const statsLoading = (!wird.data && !wird.error) || (!summary.data && !summary.error);
+  const params = { id };
 
   return (
     <LargeTitle
@@ -169,123 +151,75 @@ export default function ChildPage() {
           <Text style={[styles.headerText, { color: j.accent }]}>‹ Back</Text>
         </Pressable>
       }
-      right={
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={editing ? 'Cancel edit' : 'Edit'}
-          onPress={() => {
-            setNickname(name);
-            setErrors((e) => ({ ...e, name: undefined }));
-            setEditing((v) => !v);
-          }}
-          style={styles.headerButton}
-        >
-          <Text style={[styles.headerText, { color: j.accent }]}>{editing ? 'Cancel' : 'Edit'}</Text>
-        </Pressable>
+      header={
+        <ProfileHeader
+          name={name}
+          ageBand={learner.ageBand}
+          level={learner.level}
+          onEdit={() => router.push({ pathname: '/family/name', params })}
+        />
       }
     >
       <View style={styles.stack}>
-        {editing && (
-          <Card title="Edit profile">
-            <TextInput
-              accessibilityLabel="Nickname"
-              maxLength={30}
-              value={nickname}
-              onChangeText={setNickname}
-              placeholderTextColor={j.muted}
-              style={[styles.input, { color: j.ink, borderColor: j.outline, backgroundColor: j.surface }]}
-            />
-            {errors.name && (
-              <Text accessibilityRole="alert" style={[styles.error, { color: j.error }]}>
-                {errors.name}
-              </Text>
-            )}
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Save nickname"
-              accessibilityState={{ disabled: busy === 'name' }}
-              disabled={busy === 'name'}
-              onPress={() => void saveName()}
-              style={[styles.button, { backgroundColor: j.buttonFill, opacity: busy === 'name' ? 0.6 : 1 }]}
-            >
-              <Text style={[styles.buttonText, { color: j.buttonInk }]}>Save</Text>
-            </Pressable>
-          </Card>
-        )}
+        {stats.length > 0 ? <StatTiles stats={stats} /> : statsLoading ? <Loading height={72} /> : null}
 
-        <Card>
-          <PathStepper
-            name={name}
-            level={learner.level}
-            disabled={busy === 'level'}
-            error={errors.level}
-            onMove={(level: Level) => void patch('level', { level })}
-          />
-        </Card>
-
-        <Card>
-          <GoalControl goal={learner.goal} error={errors.goal} onChange={(goal: Goal) => void patch('goal', { goal })} />
-        </Card>
-
-        <Card>
-          {wird.data ? (
-            <WirdControl
-              key={id}
-              current={wird.data.settings}
-              busy={busy === 'wird'}
-              error={errors.wird}
-              onSave={(w: WirdInput) => void run('wird', () => setWird.mutateAsync(w), copy.saveGoalFailed)}
-            />
-          ) : wird.error ? (
-            <ErrorCard error={wird.error} onRetry={() => void wird.refetch()} />
-          ) : (
-            <Loading height={140} />
+        <Section title="Journey" hint="Tap a stone to change the stage">
+          <JourneyStones initial={initialOf(name)} level={learner.level} disabled={moving} onPick={askMove} />
+          {levelError && (
+            <Text accessibilityRole="alert" style={[styles.note, { color: j.error }]}>
+              {levelError}
+            </Text>
           )}
-        </Card>
+        </Section>
 
-        <Card title="Memorization target">
-          {target.data ? (
-            <>
-              <Text style={[styles.body, { color: j.ink }]}>
-                {t && p
-                  ? `${targetLabel(t, chapters.data ?? [])} · ${p.memorized} / ${p.total} ayat`
-                  : t
-                    ? targetLabel(t, chapters.data ?? [])
-                    : 'Not set'}
-              </Text>
-              {t?.weeklyPace != null && (
-                <Text style={[styles.note, { color: j.soft }]}>{`${t.weeklyPace} new ayat a week`}</Text>
-              )}
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={t ? 'Change target' : 'Set a target'}
-                onPress={() => router.push({ pathname: '/family/target', params: { id } })}
-                style={[styles.button, { backgroundColor: j.buttonFill }]}
-              >
-                <Text style={[styles.buttonText, { color: j.buttonInk }]}>{t ? 'Change target' : 'Set a target'}</Text>
-              </Pressable>
-            </>
-          ) : target.error ? (
-            <ErrorCard error={target.error} onRetry={() => void target.refetch()} />
-          ) : (
-            <Loading height={90} />
-          )}
-        </Card>
+        <View style={styles.grid}>
+          <View style={styles.gridRow}>
+            <SettingCard
+              label="Main goal"
+              value={GOAL_LABELS[learner.goal]}
+              href={{ pathname: '/family/goal', params }}
+            />
+            <SettingCard
+              label={copy.dailyGoal}
+              value={dailyGoalLabel(wird.data)}
+              href={{ pathname: '/family/daily-goal', params }}
+            />
+          </View>
+          <View style={styles.gridRow}>
+            <SettingCard
+              label="Memorization target"
+              value={tLabel ?? (target.data ? 'Not set' : '…')}
+              href={{ pathname: '/family/target', params }}
+            />
+            <SettingCard label={copy.restDays} value={copy.restDaysValue} />
+          </View>
+        </View>
 
-        <Card title="Progress">
+        <Section title="Last 14 days">
           {history.data ? (
-            <HistoryDots days={history.data} current={streak?.current ?? null} longest={streak?.longest ?? null} />
+            <HistoryDots
+              days={history.data}
+              current={wird.data?.streak?.current ?? null}
+              longest={wird.data?.streak?.longest ?? null}
+            />
           ) : history.error ? (
             <ErrorCard error={history.error} onRetry={() => void history.refetch()} />
           ) : (
             <Loading height={60} />
           )}
-        </Card>
+        </Section>
+
+        <Text style={[styles.note, styles.center, { color: j.soft }]}>{copy.savesAsYouGo}</Text>
 
         {!own && (
-          <Card>
-            <RemoveChild name={name} busy={busy === 'remove'} error={errors.remove} onRemove={() => void removeChild()} />
-          </Card>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Remove ${name}`}
+            onPress={() => router.push({ pathname: '/family/remove', params })}
+            style={styles.quiet}
+          >
+            <Text style={[styles.quietText, { color: j.error }]}>{`Remove ${name}`}</Text>
+          </Pressable>
         )}
       </View>
     </LargeTitle>
@@ -293,21 +227,16 @@ export default function ChildPage() {
 }
 
 const styles = StyleSheet.create({
-  stack: { gap: 14, paddingTop: 4, paddingBottom: 40 },
+  stack: { gap: 14, paddingTop: 4, paddingBottom: 40, paddingHorizontal: 20 },
   pad: { paddingHorizontal: 20 },
-  card: { padding: 18, gap: 12 },
-  cardTitle: { fontFamily: 'Inter-SemiBold', fontSize: 16 },
+  card: { padding: 16, gap: 10 },
+  cardHead: { gap: 2 },
+  cardTitle: { fontFamily: 'Inter-SemiBold', fontSize: 15 },
+  grid: { gap: 8 },
+  gridRow: { flexDirection: 'row', gap: 8 },
   body: { fontFamily: 'Inter-Regular', fontSize: 16, lineHeight: 22 },
-  note: { fontFamily: 'Inter-Regular', fontSize: 14, lineHeight: 20 },
-  error: { fontFamily: 'Inter-Regular', fontSize: 14 },
-  input: {
-    minHeight: 48,
-    borderWidth: 1,
-    borderRadius: 14,
-    paddingHorizontal: 14,
-    fontFamily: 'Inter-Regular',
-    fontSize: 16,
-  },
+  note: { fontFamily: 'Inter-Regular', fontSize: 13, lineHeight: 18 },
+  center: { textAlign: 'center' },
   button: {
     minHeight: 48,
     borderRadius: 24,
@@ -316,7 +245,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   buttonText: { fontFamily: 'Inter-SemiBold', fontSize: 16, textAlign: 'center' },
+  quiet: { minHeight: 44, alignSelf: 'center', justifyContent: 'center', paddingHorizontal: 12 },
+  quietText: { fontFamily: 'Inter-Medium', fontSize: 15, textAlign: 'center' },
   back: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' },
-  headerButton: { minHeight: 44, minWidth: 44, alignItems: 'flex-end', justifyContent: 'center' },
   headerText: { fontFamily: 'Inter-SemiBold', fontSize: 16 },
 });
