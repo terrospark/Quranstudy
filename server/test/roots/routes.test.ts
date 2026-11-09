@@ -61,8 +61,8 @@ describe.skipIf(!TEST_DATABASE_URL)('root routes (Postgres)', () => {
       gloss: '(be) to Allah',
       root: { letters: ALH },
     });
-    // Brackets are removed, text is lower-cased, most frequent first, at most 4.
-    expect(body.root.meaning).toContain('to allah');
+    // Brackets and leading little words are removed, lower-cased, most frequent first, at most 4.
+    expect(body.root.meaning).toContain('allah');
     expect(body.root.meaning.length).toBeLessThanOrEqual(4);
     expect(body.root.occurrences).toBe(2 + (MIN_ROOT_OCCURRENCES - 1));
   });

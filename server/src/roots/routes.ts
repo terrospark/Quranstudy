@@ -13,13 +13,24 @@ const location = z.string().regex(/^\d{1,3}:\d{1,3}:\d{1,3}$/, 'must look like 2
 const verseKey = z.string().regex(/^\d{1,3}:\d{1,3}$/, 'must look like 2:255');
 const letters = z.string().regex(/^[ء-يٱ]{2,6}$/, 'must be 2 to 6 Arabic letters');
 
-/** "(be) to Allah" -> "to allah": brackets removed, lower-cased, trimmed. */
+/** Little words that only make the same meaning look different ("a reward", "their reward"). */
+const LEADING = new Set(
+  'a an the and or so then but his her its their our your my to of in on is are was were be will indeed surely from for with by at'.split(
+    ' ',
+  ),
+);
+
+/** "(be) to Allah" -> "allah", "and a reward" -> "reward": brackets and leading little words removed, lower-cased. */
 export function cleanGloss(gloss: string): string {
-  return gloss
+  const words = gloss
     .replace(/\([^)]*\)/g, ' ')
     .replace(/\s+/g, ' ')
     .trim()
-    .toLowerCase();
+    .toLowerCase()
+    .split(' ');
+  // A gloss made only of little words ("He", "and the") is kept as it is.
+  if (words.some((w) => !LEADING.has(w))) while (LEADING.has(words[0]!)) words.shift();
+  return words.join(' ');
 }
 
 /** The most common cleaned glosses first (ties alphabetical), at most `limit` of them. */
