@@ -27,3 +27,16 @@ sudo firewall-cmd --add-port=8082/tcp
 
 Add `--permanent` to keep it after a reboot. Ports 3001 and 54321 need to be
 open too if they are not already.
+
+If this computer's Wi-Fi address changes (check with `ip -4 addr`), update the
+address in `.env` (`EXPO_PUBLIC_API_BASE_URL`, `EXPO_PUBLIC_SUPABASE_URL`) and
+in `server/.env` (`PUBLIC_BASE_URL`), then restart the API and `npm start`.
+
+## What's new in stage 2
+
+- **Memorize:** a Quran sky with a star for each surah, which grows brighter as you memorize it. You can set a target (a juz or a range of surahs, with an optional weekly pace) and tap a surah to mark its ayat as learning or memorized.
+- **Review session:** reviews one ayah at a time. Recite it from memory, reveal the text, play the recitation if you want to check, then answer "I struggled" or "I remembered". A summary shows at the end.
+- **Family:** a card for each profile. Tap a card to switch to that profile, or add a child (this needs parental consent by email).
+- **Child page:** move a child along the learning path, and set their main goal, daily wird and memorization target. It also shows the last 14 days and their streaks. You can rename or remove a child here.
+- **Mini player:** recitation keeps playing when you close the reader. A pill above the tab bar shows the surah and ayah, with play/pause and stop. Tap it to go back to the reader.
+- **Account (in Settings):** download your data, withdraw parental consent, delete your account, and read Privacy and About & credits.
