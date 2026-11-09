@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { memo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { copy } from '../../copy';
 import { useJariya } from '../../theme/theme';
 import { Shimmer } from '../../ui/Shimmer';
 import { verseHighlight } from '../reader/highlight';
@@ -19,19 +20,23 @@ interface Props {
  */
 export const RootAyahRow = memo(function RootAyahRow({ location, verseKey }: Props) {
   const j = useJariya();
-  const { verse } = useVerse(verseKey);
+  const { verse, error, refetch } = useVerse(verseKey);
   const [chapter = '', verseNumber = ''] = verseKey.split(':');
   const hl = verseHighlight(j);
+  // Shimmer means loading; when the chapter failed, say so and let a tap try again.
+  const failed = !verse && !!error;
 
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={`Ayah ${verseKey}`}
-      onPress={() => router.push(`/reader/${chapter}?verse=${verseNumber}`)}
+      onPress={() => (failed ? void refetch() : router.push(`/reader/${chapter}?verse=${verseNumber}`))}
       style={[styles.row, { borderColor: j.outline }]}
     >
       <Text style={[styles.key, { color: j.muted }]}>{verseKey}</Text>
-      {verse ? (
+      {failed ? (
+        <Text style={[styles.failed, { color: j.soft }]}>{copy.ayahLoadFailed}</Text>
+      ) : verse ? (
         <View style={styles.words}>
           {verse.words
             .filter((w) => w.charType === 'word')
@@ -65,6 +70,7 @@ const styles = StyleSheet.create({
     gap: 4,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
+  failed: { fontFamily: 'Inter-Regular', fontSize: 14, lineHeight: 20 },
   key: { fontFamily: 'Inter-Medium', fontSize: 13 },
   words: { flexDirection: 'row-reverse', flexWrap: 'wrap', columnGap: 8 },
   word: {

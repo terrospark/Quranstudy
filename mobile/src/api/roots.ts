@@ -109,6 +109,15 @@ export function parseRootOfTheDay(v: unknown): RootOfTheDay {
   };
 }
 
+/** Every word of one ayah, as the server returns it (the root's meaning is left empty there). */
+export function parseAyahRoots(v: unknown): WordRoot[] {
+  const words = obj(v).words;
+  return (Array.isArray(words) ? words : [])
+    .filter(isObj)
+    .map(parseWordRoot)
+    .filter((w) => w.location !== '');
+}
+
 /** True when the server has no root data yet (the import has not been run). */
 export function isRootsUnavailable(error: unknown): boolean {
   return error instanceof ApiError && error.status === 503 && error.code === 'roots_unavailable';
@@ -148,4 +157,14 @@ export const useRootOfTheDay = (chapter: number | null, date: string) =>
       parseRootOfTheDay(
         await api(`/v1/roots/of-the-day?date=${date}${chapter ? `&chapter=${chapter}` : ''}`, { signal }),
       ),
+  });
+
+/** All the words of an ayah in one request (the words-and-roots sheet would otherwise ask per word). */
+export const useAyahRoots = (verseKey: string) =>
+  useQuery<WordRoot[]>({
+    queryKey: ['roots', 'ayah', verseKey],
+    staleTime: Infinity,
+    enabled: verseKey !== '',
+    retry,
+    queryFn: async ({ signal }) => parseAyahRoots(await api(`/v1/roots/ayah/${verseKey}`, { signal })),
   });

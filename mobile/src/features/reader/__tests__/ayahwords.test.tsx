@@ -3,14 +3,14 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { ApiError } from '../../../api/errors';
-import { useWordRoot } from '../../../api/roots';
+import { useAyahRoots } from '../../../api/roots';
 import { AyahWordsSheet } from '../AyahWordsSheet';
 import { useVerse } from '../useVerse';
 
 jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
 jest.mock('../useVerse', () => ({ useVerse: jest.fn() }));
 jest.mock('../../../api/roots', () => ({
-  useWordRoot: jest.fn(),
+  useAyahRoots: jest.fn(),
   isRootsUnavailable: (e: { code?: string } | null) => e?.code === 'roots_unavailable',
 }));
 jest.mock('../../../ui/a11y', () => ({
@@ -42,14 +42,10 @@ const verse = {
   verseKey: '1:2',
   words: [w(1, 'ٱلْحَمْدُ', 'All praises'), w(2, 'لِلَّهِ', '(be) to Allah'), w(3, '٢', '(2)', 'end')],
 };
-const rootFor: Record<string, object> = {
-  '1:2:1': {
-    data: { root: { letters: 'حمد' } },
-    error: null,
-    isPending: false,
-  },
-  '1:2:2': { data: { root: null }, error: null, isPending: false },
-};
+const ayahRoots = [
+  { location: '1:2:1', root: { letters: 'حمد' }, formLabel: 'noun', gloss: 'All praises', lemma: null },
+  { location: '1:2:2', root: null, formLabel: 'word', gloss: '(be) to Allah', lemma: null },
+];
 
 beforeEach(() => {
   jest.clearAllMocks();
@@ -59,9 +55,7 @@ beforeEach(() => {
     error: null,
     refetch: jest.fn(),
   });
-  (useWordRoot as jest.Mock).mockImplementation(
-    (loc: string) => rootFor[loc] ?? { data: undefined, error: null, isPending: true },
-  );
+  (useAyahRoots as jest.Mock).mockReturnValue({ data: ayahRoots, error: null, isPending: false });
 });
 
 describe('ayah words sheet', () => {
@@ -86,7 +80,7 @@ describe('ayah words sheet', () => {
   });
 
   it('shows no root text for a word whose root failed or is not available yet', async () => {
-    (useWordRoot as jest.Mock).mockReturnValue({
+    (useAyahRoots as jest.Mock).mockReturnValue({
       data: undefined,
       error: new ApiError(503, 'roots_unavailable'),
       isPending: false,
@@ -94,6 +88,12 @@ describe('ayah words sheet', () => {
     await render(wrap(<AyahWordsSheet verseKey="1:2" />));
     expect(screen.getByText('All praises')).toBeTruthy();
     expect(screen.queryByText('—')).toBeNull();
+  });
+
+  it('asks for the roots of the whole ayah once, not once per word', async () => {
+    await render(wrap(<AyahWordsSheet verseKey="1:2" />));
+    expect(useAyahRoots).toHaveBeenCalledWith('1:2');
+    expect((useAyahRoots as jest.Mock).mock.calls.every((c) => c[0] === '1:2')).toBe(true);
   });
 
   it('a verse error shows a retry', async () => {

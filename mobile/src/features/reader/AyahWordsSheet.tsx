@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { Word } from '../../api/types';
-import { useWordRoot } from '../../api/roots';
+import { useAyahRoots, type WordRoot } from '../../api/roots';
 import { copy } from '../../copy';
 import { useJariya } from '../../theme/theme';
 import { ErrorCard } from '../../ui/ErrorCard';
@@ -13,11 +13,16 @@ import { useVerse } from './useVerse';
 export function AyahWordsSheet({ verseKey }: { verseKey: string }) {
   const j = useJariya();
   const { verse, settled, error, refetch } = useVerse(verseKey);
+  // One request for the whole ayah; a failure or missing data just leaves the root column empty.
+  const roots = useAyahRoots(verseKey).data;
+  const byLocation = new Map((roots ?? []).map((r) => [r.location, r]));
   const words = verse?.words.filter((w) => w.charType === 'word') ?? [];
 
   let body;
   if (verse) {
-    body = words.map((w) => <WordRow key={w.location} word={w} />);
+    body = words.map((w) => (
+      <WordRow key={w.location} word={w} info={roots ? (byLocation.get(w.location) ?? null) : undefined} />
+    ));
   } else if (error) {
     body = <ErrorCard error={error} onRetry={refetch} />;
   } else if (settled) {
@@ -37,11 +42,11 @@ export function AyahWordsSheet({ verseKey }: { verseKey: string }) {
   );
 }
 
-function WordRow({ word }: { word: Word }) {
+/** `info`: undefined while unknown (loading, failed, not available), null when the server has no entry. */
+function WordRow({ word, info }: { word: Word; info: WordRoot | null | undefined }) {
   const j = useJariya();
-  const { data } = useWordRoot(word.location);
   // Nothing while loading, and nothing when roots are unavailable or failed: the word row still works.
-  const root = data ? (data.root ? data.root.letters.split('').join(' ') : '—') : '';
+  const root = info === undefined ? '' : info?.root ? info.root.letters.split('').join(' ') : '—';
   return (
     <Pressable
       accessibilityRole="button"

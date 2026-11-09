@@ -34,6 +34,7 @@ export const copy = Object.freeze({
   rootCounts: (n: number, forms: number) =>
     `${n} ${n === 1 ? 'time' : 'times'} · ${forms} ${forms === 1 ? 'form' : 'forms'}`,
   countTimes: (n: number) => `${n} ${n === 1 ? 'time' : 'times'}`,
+  ayahLoadFailed: "Couldn't load this ayah · Tap to retry",
   rootsUnavailable: "Roots aren't available yet",
   noRoot: "This word has no root (it's a particle or a name)",
   seeAll: 'See all',

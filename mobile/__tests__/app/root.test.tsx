@@ -167,6 +167,20 @@ describe('root page', () => {
     expect(useRoot).toHaveBeenCalledWith('حمد');
   });
 
+  it('a row whose chapter fails to load says so and retries when tapped', async () => {
+    const refetch = jest.fn();
+    (useVerse as jest.Mock).mockImplementation((key: string) =>
+      key === '3:5'
+        ? { verse: undefined, settled: false, error: new Error('Offline'), refetch }
+        : { verse: VERSES[key], settled: !!VERSES[key], error: null, refetch: jest.fn() },
+    );
+    await render(wrap());
+    expect(screen.getByText(copy.ayahLoadFailed)).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: /Ayah 3:5/ }));
+    expect(refetch).toHaveBeenCalled();
+    expect(router.push).not.toHaveBeenCalled();
+  });
+
   it('Back leaves the page', async () => {
     await render(wrap());
     await fireEvent.press(screen.getByRole('button', { name: 'Back' }));

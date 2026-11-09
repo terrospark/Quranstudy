@@ -11,7 +11,7 @@ import Remove from '../../app/family/remove';
 import SurahPick from '../../app/family/surah-pick';
 import Target from '../../app/family/target';
 import { ApiError } from '../../src/api/client';
-import { useActiveLearnerId, useChapters, useMe, useWird } from '../../src/api/queries';
+import { localDate, useActiveLearnerId, useChapters, useMe, useWird } from '../../src/api/queries';
 import type { Me } from '../../src/api/types';
 import { usePlayer } from '../../src/audio/player';
 import { haptics } from '../../src/haptics';
@@ -110,7 +110,7 @@ beforeEach(() => {
   );
   (useWird as jest.Mock).mockReturnValue(wirdWith(SETTINGS));
   mockApi.mockImplementation(async (path: string, opts?: { method?: string }) => {
-    if (path.includes('/wird/history')) return { days: [{ date: '2026-11-09', completed: true }] };
+    if (path.includes('/wird/history')) return { days: [{ date: localDate(), completed: true }] };
     if (path.endsWith('/hifz/summary')) return { chapters: [{ chapter: 78, memorized: 86, learning: 2 }] };
     if (path.endsWith('/hifz/target') && !opts?.method) return targetResponse;
     return {};

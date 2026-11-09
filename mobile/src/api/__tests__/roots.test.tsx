@@ -6,9 +6,11 @@ import { api } from '../client';
 import { ApiError } from '../errors';
 import {
   isRootsUnavailable,
+  parseAyahRoots,
   parseRoot,
   parseRootOfTheDay,
   parseWordRoot,
+  useAyahRoots,
   useRoot,
   useRootOfTheDay,
   useWordRoot,
@@ -107,6 +109,37 @@ describe('parsers never throw', () => {
       meaning: ['praise'],
       words: [{ location: '1:2:1', gloss: 'All praises' }],
     });
+  });
+});
+
+describe('ayah roots', () => {
+  it('parseAyahRoots reads each word and skips malformed ones', () => {
+    const words = parseAyahRoots({
+      verseKey: '1:2',
+      words: [
+        {
+          location: '1:2:1',
+          root: { letters: HMD, occurrences: 68, forms: 16, meaning: [] },
+          formLabel: 'noun',
+          gloss: 'All praises',
+          lemma: null,
+        },
+        { location: '1:2:2', root: null, formLabel: 'word', gloss: null, lemma: null },
+        'junk',
+      ],
+    });
+    expect(words.map((w) => w.location)).toEqual(['1:2:1', '1:2:2']);
+    expect(words[0]!.root?.letters).toBe(HMD);
+    expect(words[1]!.root).toBeNull();
+    expect(parseAyahRoots(null)).toEqual([]);
+  });
+
+  it('useAyahRoots asks once for the whole ayah', async () => {
+    apiMock.mockResolvedValue({ verseKey: '1:2', words: [] });
+    const { result } = await renderHook(() => useAyahRoots('1:2'), { wrapper });
+    await waitFor(() => expect(result.current.data).toBeDefined());
+    expect(apiMock).toHaveBeenCalledTimes(1);
+    expect(apiMock).toHaveBeenCalledWith('/v1/roots/ayah/1:2', expect.anything());
   });
 });
 
