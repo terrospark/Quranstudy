@@ -44,3 +44,15 @@ in `server/.env` (`PUBLIC_BASE_URL`), then restart the API and `npm start`.
 - **Child page:** move a child along the learning path, and set their main goal, daily wird and memorization target. It also shows the last 14 days and their streaks. You can rename or remove a child here.
 - **Mini player:** recitation keeps playing when you close the reader. A pill above the tab bar shows the surah and ayah, with play/pause and stop. Tap it to go back to the reader.
 - **Account (in Settings):** download your data, withdraw parental consent, delete your account, and read Privacy and About & credits.
+
+## What's new in stage 2.5
+
+- **The family river (Today):** every person on the account is a stream that fills as they read toward their daily goal, and all the streams join into one river. Tap a name on the river to switch to that person. Below it: your progress ring, where to continue, and the week as seven water drops.
+- **Daily goal and streaks:** "wird" is now called your **daily goal**. Your streak counts the days you met it ("12 days flowing"). A rest day keeps your streak.
+- **Your stream joined the river:** when you reach your daily goal, a short celebration shows how many ayat you read, your streak, and who in the family is still reading. It shows once a day per person.
+- **Child page:** a header with three numbers at a glance, the learning path as stepping stones, and four cards (main goal, daily goal, memorization target, rest days). Changes save as you make them; there are no Save buttons.
+- **Settings:** grouped rows with icons. Buttons you can't use yet are outlined with grey text instead of faded.
+- **Recitation:** in the reader's playback options you can play just this ayah, from this ayah, or the whole surah; repeat each ayah (1, 2, 3 or 5 times) and the whole range (1, 2 or 3 times); and change the speed. A ring on the ayah number shows "2 of 3" while it repeats, and a thin line shows how far through the surah you are. Repeat and speed are remembered for each person.
+- **Lock screen:** recitation keeps playing with the screen locked, and the lock screen shows the surah and ayah with play and pause. (Expo Go may not allow this; the real app build will.)
+- **Continue follows the recitation:** if you close the reader while it recites, "Continue reading" picks up at the ayah you last heard.
+- **Faster:** smoother scrolling, quicker reader opening, and a shorter intro.
