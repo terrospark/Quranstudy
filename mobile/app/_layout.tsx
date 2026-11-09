@@ -70,6 +70,7 @@ function Gate() {
           <Stack.Screen name="family/name" options={sheet} />
           <Stack.Screen name="family/remove" options={sheet} />
           <Stack.Screen name="family/[id]" />
+          <Stack.Screen name="root/[letters]" />
           <Stack.Screen name="memorize/surah/[id]" />
           {/* No swipe-down: closing mid-session asks first. */}
           <Stack.Screen name="review" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
