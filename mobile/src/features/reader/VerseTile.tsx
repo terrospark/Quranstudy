@@ -7,7 +7,7 @@ import type { Verse, Word } from '../../api/types';
 import { usePlayer } from '../../audio/player';
 import { useJariya } from '../../theme/theme';
 import { verseHighlight } from './highlight';
-import { Icon } from './icons';
+import { Icon } from '../../ui/icons';
 
 /** How an ayah stands in today's wird portion. */
 export type WirdMark = 'none' | 'todo' | 'done';

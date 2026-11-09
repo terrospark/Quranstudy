@@ -13,6 +13,7 @@ import {
 } from '../../api/family';
 import { ApiError } from '../../api/client';
 import { haptics } from '../../haptics';
+import { withAlpha } from '../../theme/contrast';
 import { useJariya } from '../../theme/theme';
 import { Segmented } from '../../ui/Segmented';
 import { sheet } from '../reader/sheetStyles';
@@ -57,7 +58,7 @@ function Chips<T extends string>({
                 borderRadius: 22,
                 borderWidth: 1,
                 borderColor: selected ? j.buttonFill : j.outline,
-                backgroundColor: selected ? j.buttonFill : 'transparent',
+                backgroundColor: selected ? j.buttonFill : withAlpha(j.bg, 0),
                 justifyContent: 'center',
               }}
             >
@@ -87,6 +88,8 @@ export function AddChildForm() {
   const [step, setStep] = useState<'form' | 'consent'>('form');
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  /** True once an email is known to be out: a successful send, or a request already pending. */
+  const [sent, setSent] = useState(false);
   // State updates are async, so two taps in one frame would both pass a `busy` check.
   const inFlight = useRef(false);
 
@@ -123,7 +126,9 @@ export function AddChildForm() {
     try {
       await requestConsent.mutateAsync();
       setMessage(null);
+      setSent(true);
     } catch (e) {
+      setSent(false);
       setMessage(e instanceof Error ? e.message : 'Could not send the email.');
     }
   };
@@ -144,7 +149,8 @@ export function AddChildForm() {
       if (status === 'confirmed' && (await create(child))) return;
       setStep('consent');
       // A pending request already has an email out; the parent can ask for another.
-      if (status !== 'pending') await sendEmail();
+      if (status === 'pending') setSent(true);
+      else await sendEmail();
     } finally {
       inFlight.current = false;
       setBusy(false);
@@ -180,6 +186,7 @@ export function AddChildForm() {
         <ConsentStep
           busy={busy || requestConsent.isPending}
           message={message}
+          sent={sent}
           onCheck={() => void onCheck()}
           onResend={() => {
             setBusy(true);

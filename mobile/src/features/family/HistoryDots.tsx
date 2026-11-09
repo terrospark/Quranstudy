@@ -1,5 +1,6 @@
 import { StyleSheet, Text, View } from 'react-native';
 import type { WirdDay, WirdDayStatus } from '../../api/family';
+import { withAlpha } from '../../theme/contrast';
 import { useJariya } from '../../theme/theme';
 
 const WORD: Record<WirdDayStatus, string> = { done: 'done', missed: 'missed', grace: 'grace day' };
@@ -28,6 +29,7 @@ export function HistoryDots({ days, current, longest }: Props) {
             accessibilityLabel={`${d.date} ${WORD[d.status]}`}
             style={[
               styles.dot,
+              { borderColor: withAlpha(j.bg, 0) },
               d.status === 'done' && { backgroundColor: j.accent, borderColor: j.accent },
               d.status === 'grace' && { borderColor: j.accent },
               d.status === 'missed' && { borderColor: j.outline },
@@ -48,7 +50,7 @@ export function HistoryDots({ days, current, longest }: Props) {
 
 const styles = StyleSheet.create({
   dots: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  dot: { width: 18, height: 18, borderRadius: 9, borderWidth: 2, borderColor: 'transparent', alignItems: 'center', justifyContent: 'center' },
+  dot: { width: 18, height: 18, borderRadius: 9, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
   // Grace: a ring with a filled core, between a filled (done) and an empty (missed) dot.
   half: { width: 8, height: 8, borderRadius: 4 },
   streak: { fontFamily: 'Inter-Regular', fontSize: 14, lineHeight: 20 },

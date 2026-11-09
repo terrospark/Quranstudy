@@ -26,9 +26,10 @@ jest.mock('../../../haptics', () => ({
 }));
 jest.mock('../../../audio/player', () => {
   const playWord = jest.fn();
+  const pause = jest.fn();
   const usePlayer = Object.assign(
     (sel: (s: { playWord: typeof playWord }) => unknown) => sel({ playWord }),
-    { getState: () => ({ playWord }) },
+    { getState: () => ({ playWord, pause }) },
   );
   return { usePlayer };
 });

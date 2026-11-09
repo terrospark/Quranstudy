@@ -4,6 +4,7 @@ import { Alert, BackHandler, Pressable, ScrollView, StyleSheet, Text, View } fro
 import Animated, { FadeIn, SlideInRight } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { dueKey, summaryKey, useHifzDue, useReview } from '../../api/hifz';
+import { usePlayer } from '../../audio/player';
 import { haptics } from '../../haptics';
 import { FADE_MS, springs } from '../../theme/motion';
 import { useJariya } from '../../theme/theme';
@@ -38,6 +39,11 @@ function useLeave(learnerId: string | null, onExit: () => void) {
 export function ReviewSession({ learnerId, onExit }: ReviewSessionProps) {
   const due = useHifzDue(learnerId);
   const leave = useLeave(learnerId, onExit);
+  // A focused session: recitation must not play over it (or give the answer away).
+  // Paused rather than stopped, so the mini player can resume the surah afterwards.
+  useEffect(() => {
+    usePlayer.getState().pause();
+  }, []);
   const [queue, setQueue] = useState<string[] | null>(null);
   // Wait for the mount refetch so a stale cached list is not snapshotted.
   if (queue === null && due.data && !due.isFetching) setQueue(due.data.map((a) => a.verseKey));

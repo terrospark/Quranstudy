@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
+import pg from 'pg';
 import { createAuthUsers, createTestDb, TEST_DATABASE_URL } from '../helpers/testDb.js';
 import { auth, buildUserDataApp, tokenFromEmail, USER_A, USER_B } from '../helpers/userDataApp.js';
 import type { Email } from '../../src/email/mailer.js';
@@ -189,6 +190,18 @@ describe.skipIf(!TEST_DATABASE_URL)('accounts, consent and learners (Postgres + 
   });
 
   it('exports all of a user’s data', async () => {
+    const me = (await app.inject({ url: '/v1/me', headers: auth(USER_A) })).json();
+    const learnerId = me.learners[0].id as string;
+    const c = new pg.Client({ connectionString: t.url });
+    await c.connect();
+    try {
+      await c.query(
+        `insert into memorization_targets (learner_id, scope, juz, weekly_pace) values ($1, 'juz', 30, 5)`,
+        [learnerId],
+      );
+    } finally {
+      await c.end();
+    }
     const res = await app.inject({ url: '/v1/me/export', headers: auth(USER_A) });
     expect(res.statusCode).toBe(200);
     const body = res.json();
@@ -196,6 +209,9 @@ describe.skipIf(!TEST_DATABASE_URL)('accounts, consent and learners (Postgres + 
     expect(body.parental_consents.length).toBeGreaterThan(0);
     expect(JSON.stringify(body)).not.toContain('token_hash');
     expect(Array.isArray(body.wird_ayah_done)).toBe(true);
+    expect(body.memorization_targets).toEqual([
+      expect.objectContaining({ learner_id: learnerId, scope: 'juz', juz: 30, weekly_pace: 5 }),
+    ]);
   });
 
   it('revoking consent deletes child profiles', async () => {

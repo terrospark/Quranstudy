@@ -3,7 +3,7 @@ import { usePlayer } from '../../audio/player';
 import { useJariya } from '../../theme/theme';
 import { ErrorCard } from '../../ui/ErrorCard';
 import { Shimmer } from '../../ui/Shimmer';
-import { Icon } from './icons';
+import { Icon } from '../../ui/icons';
 import { sheet } from './sheetStyles';
 import { useVerse } from './useVerse';
 

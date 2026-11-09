@@ -176,15 +176,27 @@ describe('Add a child', () => {
     expect(router.back).not.toHaveBeenCalled();
   });
 
-  it('shows a request failure instead of failing silently', async () => {
+  it('shows a request failure instead of failing silently, and no emailed copy until a send works', async () => {
+    let sendFails = true;
     mockApi.mockImplementation(async (path: string) => {
       if (path === '/v1/consent') return { status: 'none' };
+      if (path === '/v1/consent/request' && !sendFails) return {};
       throw new ApiError(500, 'server', 'Could not send the email.');
     });
     await render(wrap(<FamilyAdd />));
     await fill('Maryam');
     await submit();
     await waitFor(() => expect(screen.getByText('Could not send the email.')).toBeTruthy());
+    expect(screen.queryByText(/emailed you/)).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Check again' })).toBeNull();
+
+    sendFails = false;
+    await fireEvent.press(screen.getByRole('button', { name: 'Send the email again' }));
+    await waitFor(() =>
+      expect(screen.getByText("We've emailed you a link to confirm. Open it, then come back.")).toBeTruthy(),
+    );
+    expect(screen.queryByText('Could not send the email.')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Check again' })).toBeTruthy();
   });
 
   it('posts once when Add child is pressed twice in the same frame', async () => {

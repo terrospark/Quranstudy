@@ -1,5 +1,6 @@
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import { LEVEL_LABELS, type Level } from '../../api/family';
+import { withAlpha } from '../../theme/contrast';
 import { useJariya } from '../../theme/theme';
 
 const STAGES = Object.keys(LEVEL_LABELS) as Level[];
@@ -43,7 +44,7 @@ export function PathStepper({ name, level, disabled, error, onMove }: Props) {
                   styles.dot,
                   {
                     borderColor: current ? j.accent : j.outline,
-                    backgroundColor: current ? j.accent : 'transparent',
+                    backgroundColor: current ? j.accent : withAlpha(j.bg, 0),
                   },
                 ]}
               />

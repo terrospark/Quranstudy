@@ -38,6 +38,22 @@ describe('validateTarget', () => {
     expect(validateTarget({ ...base, juz })).toEqual({ ok: false, error: 'Choose a juz from 1 to 30' });
   });
 
+  it('asks for both surahs when either is missing', () => {
+    for (const [fromChapter, toChapter] of [[null, 70], [67, null], [null, null]] as const) {
+      expect(validateTarget({ ...base, scope: 'surahs', juz: null, fromChapter, toChapter })).toEqual({
+        ok: false,
+        error: 'Enter both surahs',
+      });
+    }
+  });
+
+  it('rejects a surah outside 1–114', () => {
+    expect(validateTarget({ ...base, scope: 'surahs', juz: null, fromChapter: 0, toChapter: 115 })).toEqual({
+      ok: false,
+      error: 'Choose surahs from 1 to 114',
+    });
+  });
+
   it('rejects a first surah after the last', () => {
     expect(validateTarget({ ...base, scope: 'surahs', juz: null, fromChapter: 80, toChapter: 70 })).toEqual({
       ok: false,

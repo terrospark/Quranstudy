@@ -1,3 +1,17 @@
+/**
+ * A tiny Markdown reader for the in-app legal texts (docs/PRIVACY.md and friends).
+ *
+ * Supported:
+ * - `# ` heading (h1) and `## ` heading (h2), one line each;
+ * - `- ` list items (li);
+ * - paragraphs (p), separated by blank lines;
+ * - wrapped lines, joined to the paragraph or list item above them;
+ * - `<!-- ... -->` comment lines, skipped (single-line only).
+ *
+ * Inline: `**bold**` and `` `code` `` markers are stripped to plain text; links stay as typed.
+ * Anything else (### and deeper headings, numbered lists, tables, images, emphasis with `_`/`*`,
+ * block quotes, code fences) is not interpreted and renders as plain paragraph text.
+ */
 export type Block =
   | { kind: 'h1' | 'h2' | 'p' | 'li'; text: string };
 

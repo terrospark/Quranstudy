@@ -13,7 +13,7 @@ import { useA11y } from '../../ui/a11y';
 import { ErrorCard } from '../../ui/ErrorCard';
 import { Glass } from '../../ui/Glass';
 import { ShimmerList } from '../../ui/Shimmer';
-import { Icon } from './icons';
+import { Icon } from '../../ui/icons';
 import { PillBar } from './PillBar';
 import { useReaderSettings } from './readerSettings';
 import { useAutoScroll } from './useAutoScroll';

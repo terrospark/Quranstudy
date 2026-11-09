@@ -98,6 +98,11 @@ const learner = (id: string, kind: 'self' | 'child', name: string) => ({
 
 let consent = 'confirmed';
 let deleteFails = false;
+let revokeFails = false;
+/** Replaces the export answer (a deferred promise or a failure) when set. */
+let exportAnswer: (() => Promise<unknown>) | null = null;
+/** The active learner when the revoke request went out. */
+let learnerAtRevoke: string | null | undefined;
 let emit: (session: unknown) => void;
 
 beforeEach(() => {
@@ -105,6 +110,9 @@ beforeEach(() => {
   queryClient.clear();
   consent = 'confirmed';
   deleteFails = false;
+  revokeFails = false;
+  exportAnswer = null;
+  learnerAtRevoke = undefined;
   useLearner.setState({ learnerId: null });
   (Sharing.isAvailableAsync as jest.Mock).mockResolvedValue(true);
   auth.getSession.mockResolvedValue({ data: { session: { access_token: 't' } } });
@@ -118,8 +126,10 @@ beforeEach(() => {
   });
   apiMock.mockImplementation(async (path: string, init?: { method?: string }) => {
     if (path === '/v1/consent') return { status: consent };
-    if (path === '/v1/me/export') return { account: 'x' };
+    if (path === '/v1/me/export') return exportAnswer ? exportAnswer() : { account: 'x' };
     if (path === '/v1/consent/revoke') {
+      learnerAtRevoke = useLearner.getState().learnerId;
+      if (revokeFails) throw new Error('Revoke failed');
       consent = 'revoked';
       return {};
     }
@@ -142,6 +152,43 @@ it('downloads my data through the share sheet', async () => {
   await fireEvent.press(await until(() => screen.getByRole('button', { name: 'Download my data' })));
   await until(() => expect(Sharing.shareAsync).toHaveBeenCalledTimes(1));
   expect(Sharing.shareAsync).toHaveBeenCalledWith(expect.stringContaining('jariya-data-'), expect.anything());
+});
+
+const exportCalls = () => apiMock.mock.calls.filter(([p]) => p === '/v1/me/export');
+
+it('shows the ripple loader while the export is pending, and sends one request on a double tap', async () => {
+  let release: (v: unknown) => void = () => {};
+  exportAnswer = () => new Promise((r) => (release = r));
+  await renderRouter(routes, { initialUrl: '/settings' });
+  const button = await until(() => screen.getByRole('button', { name: 'Download my data' }));
+  expect(screen.queryAllByLabelText('Loading')).toHaveLength(0);
+  await act(async () => {
+    fireEvent.press(button);
+    fireEvent.press(button);
+  });
+  await until(() => expect(screen.getAllByLabelText('Loading')).toHaveLength(1));
+  expect(screen.getByRole('button', { name: 'Download my data' }).props.accessibilityState).toMatchObject({
+    busy: true,
+    disabled: true,
+  });
+  expect(exportCalls()).toHaveLength(1);
+  await act(async () => release({ account: 'x' }));
+  await until(() => expect(Sharing.shareAsync).toHaveBeenCalledTimes(1));
+  await until(() => expect(screen.queryAllByLabelText('Loading')).toHaveLength(0));
+  expect(exportCalls()).toHaveLength(1);
+});
+
+it('shows an error card with retry when the export fails', async () => {
+  exportAnswer = () => Promise.reject(new Error('Export unavailable'));
+  await renderRouter(routes, { initialUrl: '/settings' });
+  await fireEvent.press(await until(() => screen.getByRole('button', { name: 'Download my data' })));
+  expect(await until(() => screen.getByText('Export unavailable'))).toBeTruthy();
+  expect(Sharing.shareAsync).not.toHaveBeenCalled();
+  exportAnswer = null;
+  await fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
+  await until(() => expect(Sharing.shareAsync).toHaveBeenCalledTimes(1));
+  expect(exportCalls()).toHaveLength(2);
+  await until(() => expect(screen.queryByText('Export unavailable')).toBeNull());
 });
 
 it('shows an inline message when sharing is unavailable', async () => {
@@ -175,9 +222,26 @@ it('confirms before withdrawing, then revokes and moves a child learner to the a
   expect(apiMock).not.toHaveBeenCalledWith('/v1/consent/revoke', expect.anything());
   await answerAlert(alert, 'Withdraw');
   await until(() => expect(apiMock).toHaveBeenCalledWith('/v1/consent/revoke', { method: 'POST' }));
-  await until(() => expect(useLearner.getState().learnerId).toBe('l1'));
+  // Switched before the revoke, so its cleanup never leaves tabs on a deleted child.
+  expect(learnerAtRevoke).toBe('l1');
   expect(stop).toHaveBeenCalled();
+  await until(() => expect(useLearner.getState().learnerId).toBe('l1'));
   await until(() => expect(screen.queryByText('Withdraw parental consent')).toBeNull());
+  alert.mockRestore();
+});
+
+it('stays on the adult with an inline error when the withdraw fails', async () => {
+  revokeFails = true;
+  const stop = jest.fn();
+  usePlayer.setState({ stop });
+  useLearner.setState({ learnerId: 'c1' });
+  const alert = jest.spyOn(Alert, 'alert');
+  await renderRouter(routes, { initialUrl: '/settings' });
+  await fireEvent.press(await until(() => screen.getByRole('button', { name: 'Withdraw parental consent' })));
+  await answerAlert(alert, 'Withdraw');
+  expect(await until(() => screen.getByText('Revoke failed'))).toBeTruthy();
+  expect(learnerAtRevoke).toBe('l1');
+  expect(useLearner.getState().learnerId).toBe('l1');
   alert.mockRestore();
 });
 

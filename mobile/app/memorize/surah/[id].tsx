@@ -1,7 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { useActiveLearnerId, useChapters, useJuzs } from '../../../src/api/queries';
+import { useActiveLearnerId, useChapters, useJuzs, useMe } from '../../../src/api/queries';
 import { SurahGrid, juzFor } from '../../../src/features/memorize/SurahGrid';
 import { useJariya } from '../../../src/theme/theme';
 import { ErrorCard } from '../../../src/ui/ErrorCard';
@@ -15,6 +15,7 @@ export default function SurahPage() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const chapterId = Number(id);
   const valid = isSurah(chapterId);
+  const me = useMe();
   const learnerId = useActiveLearnerId();
   const chapters = useChapters();
   const juzs = useJuzs();
@@ -28,7 +29,10 @@ export default function SurahPage() {
   const back = () => (router.canGoBack() ? router.back() : router.replace('/memorize'));
 
   let body;
-  if (chapters.error) body = <ErrorCard error={chapters.error} onRetry={() => void chapters.refetch()} />;
+  // Without /v1/me there is no learner and the grid's query stays idle: show the failure instead.
+  if (learnerId === null && !me.data && me.error) {
+    body = <ErrorCard error={me.error} onRetry={() => void me.refetch()} />;
+  } else if (chapters.error) body = <ErrorCard error={chapters.error} onRetry={() => void chapters.refetch()} />;
   else if (juzs.error) body = <ErrorCard error={juzs.error} onRetry={() => void juzs.refetch()} />;
   else if (!chapter || !juzs.data) {
     body = (

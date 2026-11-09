@@ -216,6 +216,7 @@ export function useSetAyahStatus(learnerId: string | null) {
       void qc.invalidateQueries({ queryKey: listKey(learnerId) });
       void qc.invalidateQueries({ queryKey: summaryKey(learnerId) });
       void qc.invalidateQueries({ queryKey: targetKey(learnerId) });
+      void qc.invalidateQueries({ queryKey: dueKey(learnerId) });
     },
   });
 }

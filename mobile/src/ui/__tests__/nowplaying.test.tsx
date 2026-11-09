@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { StyleSheet, Text } from 'react-native';
-import { withSpring, withTiming } from 'react-native-reanimated';
+import { getAnimatedStyle, withSpring, withTiming } from 'react-native-reanimated';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { router, usePathname } from 'expo-router';
 import { useChapters } from '../../api/queries';
@@ -68,6 +68,10 @@ const baqarah = {
   firstPage: 2,
   bismillahPre: true,
 };
+
+// The package types the web stub (no arguments); under Jest the native helper reads the live animated style.
+const animatedStyle = getAnimatedStyle as unknown as (c: unknown) => { bottom?: number };
+const bottomOf = () => animatedStyle(screen.getByTestId('now-playing')).bottom as number;
 
 const actions = { toggle: jest.fn(), stop: jest.fn() };
 const real = { toggle: usePlayer.getState().toggle, stop: usePlayer.getState().stop };
@@ -149,13 +153,56 @@ describe('NowPlaying', () => {
   });
 
   it('sits 8 pt above the tab bar, and above the tucked pill', async () => {
+    jest.useFakeTimers();
+    try {
+      usePlayer.setState({ chapter: 2, verseKey: '2:5', playing: true, ...actions });
+      await render(wrap(<NowPlaying />));
+      // Safe area 34 + tab bar float 12 + bar 64 + gap 8.
+      expect(bottomOf()).toBe(118);
+      await act(async () => useTabBar.setState({ tucked: true }));
+      await act(async () => {
+        jest.advanceTimersByTime(30);
+      });
+      // Mid-spring: on its way, not jumped.
+      expect(bottomOf()).toBeLessThan(118);
+      expect(bottomOf()).toBeGreaterThan(106);
+      await act(async () => {
+        jest.advanceTimersByTime(1000);
+      });
+      // Tucked pill is 52 tall.
+      expect(bottomOf()).toBeCloseTo(106, 0);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('springs its lift with the tab bar tuck, so it does not jump', async () => {
     usePlayer.setState({ chapter: 2, verseKey: '2:5', playing: true, ...actions });
     await render(wrap(<NowPlaying />));
-    // Safe area 34 + tab bar float 12 + bar 64 + gap 8.
-    expect(StyleSheet.flatten(screen.getByTestId('now-playing').props.style).bottom).toBe(118);
+    jest.clearAllMocks();
     await act(async () => useTabBar.setState({ tucked: true }));
-    // Tucked pill is 52 tall.
-    expect(StyleSheet.flatten(screen.getByTestId('now-playing').props.style).bottom).toBe(106);
+    expect(withSpring).toHaveBeenCalledWith(1, { mass: 1, stiffness: 520, damping: 38 });
+    expect(withTiming).not.toHaveBeenCalled();
+  });
+
+  it('snaps its lift under Reduce Motion', async () => {
+    (useA11y as jest.Mock).mockReturnValue({ reduceMotion: true, reduceTransparency: false });
+    jest.useFakeTimers();
+    try {
+      usePlayer.setState({ chapter: 2, verseKey: '2:5', playing: true, ...actions });
+      await render(wrap(<NowPlaying />));
+      jest.clearAllMocks();
+      await act(async () => useTabBar.setState({ tucked: true }));
+      expect(withSpring).not.toHaveBeenCalled();
+      expect(withTiming).not.toHaveBeenCalled();
+      await act(async () => {
+        jest.advanceTimersByTime(20);
+      });
+      expect(bottomOf()).toBe(106);
+    } finally {
+      jest.useRealTimers();
+      (useA11y as jest.Mock).mockReturnValue({ reduceMotion: false, reduceTransparency: false });
+    }
   });
 
   it('keeps targets at least 44 pt and caps text growth for large type', async () => {

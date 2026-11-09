@@ -179,6 +179,27 @@ describe('Memorize tab', () => {
     expect(screen.getAllByLabelText('Loading')).toHaveLength(5);
     expect(screen.getByTestId('quran-sky')).toBeTruthy();
   });
+
+  it('shows an error with retry when the profiles fail', async () => {
+    const m = query({ error: new Error('Offline') });
+    (useMe as jest.Mock).mockReturnValue(m);
+    (useActiveLearnerId as jest.Mock).mockReturnValue(null);
+    (useHifzSummary as jest.Mock).mockReturnValue(query());
+    (useHifzDue as jest.Mock).mockReturnValue(query());
+    (useTarget as jest.Mock).mockReturnValue(query());
+    await render(inSafeArea(<Memorize />));
+    expect(screen.getByText('Offline')).toBeTruthy();
+    expect(screen.queryAllByLabelText('Loading')).toHaveLength(0);
+    await fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
+    expect(m.refetch).toHaveBeenCalled();
+  });
+
+  it('keeps the cached screen when a profiles refetch fails', async () => {
+    (useMe as jest.Mock).mockReturnValue(query({ data: me, error: new Error('Offline') }));
+    await render(inSafeArea(<Memorize />));
+    expect(screen.queryByText('Offline')).toBeNull();
+    expect(screen.getByLabelText('Memorized: 12 ayat')).toBeTruthy();
+  });
 });
 
 describe('Surah page', () => {
@@ -198,6 +219,19 @@ describe('Surah page', () => {
     expect(screen.getByText('Hifz unavailable')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
     expect(h.refetch).toHaveBeenCalled();
+  });
+
+  it('shows an error with retry when the profiles fail', async () => {
+    (useLocalSearchParams as jest.Mock).mockReturnValue({ id: '67' });
+    const m = query({ error: new Error('Offline') });
+    (useMe as jest.Mock).mockReturnValue(m);
+    (useActiveLearnerId as jest.Mock).mockReturnValue(null);
+    (useHifz as jest.Mock).mockReturnValue(query());
+    await render(inSafeArea(<SurahPage />));
+    expect(screen.getByText('Offline')).toBeTruthy();
+    expect(screen.queryAllByLabelText('Loading')).toHaveLength(0);
+    await fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
+    expect(m.refetch).toHaveBeenCalled();
   });
 
   it('leaves for the Memorize tab on an invalid surah', async () => {

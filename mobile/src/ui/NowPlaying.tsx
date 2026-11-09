@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useShallow } from 'zustand/react/shallow';
 import { useChapters } from '../api/queries';
 import { usePlayer } from '../audio/player';
-import { Icon } from '../features/reader/icons';
+import { Icon } from './icons';
 import { useTabBar } from '../state/tabBar';
 import { FADE_MS, springs } from '../theme/motion';
 import { useJariya } from '../theme/theme';
@@ -59,11 +59,19 @@ function Pill({ chapter }: { chapter: number }) {
     transform: [{ translateY: reduceMotion ? 0 : (1 - shown.value) * SLIDE }],
   }));
 
-  const bottom = insets.bottom + TAB_FLOAT + (tucked ? TUCKED_HEIGHT : TAB_BAR_HEIGHT) + GAP;
+  // Follows the tab bar's tuck with the same spring (TabBar), or snaps under Reduce Motion.
+  const tuck = useSharedValue(tucked ? 1 : 0);
+  useEffect(() => {
+    tuck.value = reduceMotion ? (tucked ? 1 : 0) : withSpring(tucked ? 1 : 0, springs.snappy);
+  }, [tucked, reduceMotion, tuck]);
+  const base = insets.bottom + TAB_FLOAT + GAP;
+  const lift = useAnimatedStyle(() => ({
+    bottom: base + TAB_BAR_HEIGHT + (TUCKED_HEIGHT - TAB_BAR_HEIGHT) * tuck.value,
+  }));
   const open = () => router.push((ayah ? `/reader/${chapter}?verse=${ayah}` : `/reader/${chapter}`) as never);
 
   return (
-    <Animated.View testID="now-playing" pointerEvents="box-none" style={[styles.wrap, { bottom }, enter]}>
+    <Animated.View testID="now-playing" pointerEvents="box-none" style={[styles.wrap, lift, enter]}>
       <Glass testID="now-playing-glass" strength="bar" radius={HEIGHT / 2} style={styles.pill}>
         <Pressable
           testID="now-playing-body"

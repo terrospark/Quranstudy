@@ -248,6 +248,14 @@ describe('Child page', () => {
     expect(router.back).toHaveBeenCalled();
   });
 
+  it('fires no learner requests for a foreign or removed id', async () => {
+    mockParams = { id: 'zzz' };
+    await render(wrap(<Child />));
+    await act(async () => {});
+    expect(mockApi.mock.calls.filter(([path]) => String(path).includes('zzz'))).toEqual([]);
+    expect((useWird as jest.Mock).mock.calls.every(([id]) => id === null)).toBe(true);
+  });
+
   it('shows an error card with retry when /me fails', async () => {
     const refetch = jest.fn().mockResolvedValue(undefined);
     (useMe as jest.Mock).mockReturnValue({ ...query({ error: new Error('offline') }), refetch });
@@ -278,12 +286,66 @@ describe('Target sheet', () => {
     ]);
   });
 
-  it('rejects surahs 80 to 70 without calling the server', async () => {
-    await render(wrap(<Target />));
+  const pick = async (field: 'From surah' | 'To surah', surah: string) => {
+    await fireEvent.press(screen.getByRole('button', { name: new RegExp(`^${field}`) }));
+    await fireEvent.press(screen.getByRole('radio', { name: surah }));
+  };
+  const toSurahs = async () => {
     await waitFor(() => expect(screen.getByRole('radio', { name: 'Surahs' })).toBeTruthy());
     await fireEvent.press(screen.getByRole('radio', { name: 'Surahs' }));
-    await fireEvent.changeText(field('From surah (1–114)'), '80');
-    await fireEvent.changeText(field('To surah (1–114)'), '70');
+  };
+
+  it('picks surahs by name and saves the range', async () => {
+    mockApi.mockImplementation(async (_p: string, opts?: { method?: string }) =>
+      opts?.method === 'PUT'
+        ? {
+            target: { scope: 'surahs', from_chapter: 67, to_chapter: 114 },
+            progress: { total: 100, memorized: 0, this_week: 0 },
+          }
+        : { target: null },
+    );
+    await render(wrap(<Target />));
+    await toSurahs();
+    expect(screen.getByRole('button', { name: 'From surah: not chosen' })).toBeTruthy();
+    // The list only opens on tap, and closes after a choice.
+    expect(screen.queryByRole('radio', { name: '67 · Al-Mulk' })).toBeNull();
+    await pick('From surah', '67 · Al-Mulk');
+    expect(screen.queryByRole('radio', { name: '67 · Al-Mulk' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'From surah: 67 · Al-Mulk' })).toBeTruthy();
+    expect(screen.getByText('67 · Al-Mulk')).toBeTruthy();
+    await pick('To surah', '114 · An-Nas');
+    await press('Save target');
+    await waitFor(() => expect(router.back).toHaveBeenCalled());
+    expect(writes('PUT')[0]).toEqual([
+      '/v1/learners/l2/hifz/target',
+      { method: 'PUT', body: { scope: 'surahs', from_chapter: 67, to_chapter: 114 } },
+    ]);
+  });
+
+  it('starts the pickers from the current range', async () => {
+    targetResponse = {
+      target: { scope: 'surahs', from_chapter: 67, to_chapter: 114 },
+      progress: { total: 100, memorized: 3, this_week: 0, pace_status: null },
+    };
+    await render(wrap(<Target />));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'From surah: 67 · Al-Mulk' })).toBeTruthy());
+    expect(screen.getByRole('button', { name: 'To surah: 114 · An-Nas' })).toBeTruthy();
+  });
+
+  it('asks for both surahs when one is missing, without calling the server', async () => {
+    await render(wrap(<Target />));
+    await toSurahs();
+    await pick('From surah', '67 · Al-Mulk');
+    await press('Save target');
+    expect(screen.getByText('Enter both surahs')).toBeTruthy();
+    expect(writes()).toHaveLength(0);
+  });
+
+  it('rejects a last surah before the first without calling the server', async () => {
+    await render(wrap(<Target />));
+    await toSurahs();
+    await pick('From surah', '114 · An-Nas');
+    await pick('To surah', '67 · Al-Mulk');
     await press('Save target');
     expect(screen.getByText('The first surah must come before the last')).toBeTruthy();
     expect(writes()).toHaveLength(0);

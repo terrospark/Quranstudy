@@ -6,6 +6,7 @@ import { ReviewButton, SummaryChips } from '../../src/features/memorize/SummaryC
 import { TargetCard } from '../../src/features/memorize/TargetCard';
 import { haptics } from '../../src/haptics';
 import { useJariya } from '../../src/theme/theme';
+import { ErrorCard } from '../../src/ui/ErrorCard';
 import { Glass } from '../../src/ui/Glass';
 import { LargeTitle } from '../../src/ui/LargeTitle';
 import { useNowPlayingInset } from '../../src/ui/NowPlaying';
@@ -19,6 +20,17 @@ export default function Memorize() {
   // The sky only draws from these; their failures show in SummaryChips, and stars stay tappable.
   const summary = useHifzSummary(learnerId);
   const chapters = useChapters();
+
+  // Without /v1/me there is no learner, so every learner query stays idle: show the failure here.
+  if (!me.data && me.error) {
+    return (
+      <LargeTitle title="Memorize" right={<ProfileButton />} bottomInset={110 + nowPlayingInset}>
+        <View style={styles.stack}>
+          <ErrorCard error={me.error} onRetry={() => void me.refetch()} />
+        </View>
+      </LargeTitle>
+    );
+  }
 
   if (me.data && !learnerId) {
     return (

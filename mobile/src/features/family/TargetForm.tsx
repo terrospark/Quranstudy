@@ -8,12 +8,19 @@ import {
   type Target,
 } from '../../api/hifz';
 import { useChapters } from '../../api/queries';
+import type { Chapter } from '../../api/types';
 import { haptics } from '../../haptics';
 import { useJariya } from '../../theme/theme';
 import { ErrorCard } from '../../ui/ErrorCard';
+import { Icon } from '../../ui/icons';
 import { Segmented } from '../../ui/Segmented';
 import { Shimmer } from '../../ui/Shimmer';
 import { sheet } from '../reader/sheetStyles';
+
+const surahLabel = (n: number, chapters: Chapter[]) => {
+  const name = chapters.find((c) => c.id === n)?.nameSimple;
+  return name ? `${n} · ${name}` : `Surah ${n}`;
+};
 
 export interface TargetInput {
   scope: 'juz' | 'surahs';
@@ -45,9 +52,11 @@ export function validateTarget(input: TargetInput): TargetCheck {
     body.juz = input.juz;
   } else {
     const { fromChapter: from, toChapter: to } = input;
-    if (!inRange(from, 1, 114) || !inRange(to, 1, 114) || from > to) {
-      return { ok: false, error: 'The first surah must come before the last' };
+    if (from === null || to === null) return { ok: false, error: 'Enter both surahs' };
+    if (!inRange(from, 1, 114) || !inRange(to, 1, 114)) {
+      return { ok: false, error: 'Choose surahs from 1 to 114' };
     }
+    if (from > to) return { ok: false, error: 'The first surah must come before the last' };
     body.from_chapter = from;
     body.to_chapter = to;
   }
@@ -115,21 +124,106 @@ function NumberField({
   );
 }
 
+/** A field that opens an inline, scrollable list of surah names (no extra native picker). */
+function SurahPicker({
+  label,
+  value,
+  onChange,
+  open,
+  onToggle,
+}: {
+  label: string;
+  value: number | null;
+  onChange: (n: number) => void;
+  open: boolean;
+  onToggle: () => void;
+}) {
+  const j = useJariya();
+  const chapters = useChapters();
+  const list = chapters.data ?? [];
+  const shown = value === null ? null : surahLabel(value, list);
+
+  let options;
+  if (open) {
+    if (!chapters.data && chapters.error) {
+      options = <ErrorCard error={chapters.error} onRetry={() => void chapters.refetch()} />;
+    } else if (!chapters.data) {
+      options = (
+        <View accessible accessibilityLabel="Loading" accessibilityRole="progressbar">
+          <Shimmer width="100%" height={160} radius={14} />
+        </View>
+      );
+    } else {
+      options = (
+        <ScrollView
+          nestedScrollEnabled
+          keyboardShouldPersistTaps="handled"
+          style={{ maxHeight: 280, borderWidth: 1, borderRadius: 14, borderColor: j.outline, backgroundColor: j.surface }}
+        >
+          {list.map((c) => {
+            const checked = c.id === value;
+            return (
+              <Pressable
+                key={c.id}
+                accessibilityRole="radio"
+                accessibilityLabel={`${c.id} · ${c.nameSimple}`}
+                accessibilityState={{ checked }}
+                onPress={() => {
+                  void haptics.select();
+                  onChange(c.id);
+                }}
+                style={[sheet.row, { paddingHorizontal: 14 }]}
+              >
+                <Text style={[sheet.rowText, { color: j.ink }]}>{`${c.id} · ${c.nameSimple}`}</Text>
+                {checked ? <Icon name="check" color={j.accent} /> : null}
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+      );
+    }
+  }
+
+  return (
+    <View style={{ gap: 6 }}>
+      <Text style={[sheet.label, { color: j.muted }]}>{label}</Text>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`${label}: ${shown ?? 'not chosen'}`}
+        accessibilityState={{ expanded: open }}
+        onPress={onToggle}
+        style={{
+          minHeight: 48,
+          borderWidth: 1,
+          borderRadius: 14,
+          paddingHorizontal: 14,
+          justifyContent: 'center',
+          borderColor: open ? j.accent : j.outline,
+          backgroundColor: j.surface,
+        }}
+      >
+        <Text style={{ fontFamily: 'Inter-Regular', fontSize: 16, color: shown ? j.ink : j.muted }}>
+          {shown ?? 'Choose a surah'}
+        </Text>
+      </Pressable>
+      {options}
+    </View>
+  );
+}
+
 function Form({ learnerId, current }: { learnerId: string; current: Target | null }) {
   const j = useJariya();
-  const chapters = useChapters().data ?? [];
   const save = useSaveTarget(learnerId);
   const clear = useClearTarget(learnerId);
   const [scope, setScope] = useState<TargetInput['scope']>(current?.scope ?? 'juz');
   const [juz, setJuz] = useState(text(current?.juz ?? null));
-  const [from, setFrom] = useState(text(current?.fromChapter ?? null));
-  const [to, setTo] = useState(text(current?.toChapter ?? null));
+  const [from, setFrom] = useState<number | null>(current?.fromChapter ?? null);
+  const [to, setTo] = useState<number | null>(current?.toChapter ?? null);
+  const [picking, setPicking] = useState<'from' | 'to' | null>(null);
   const [pace, setPace] = useState(text(current?.weeklyPace ?? null));
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const inFlight = useRef(false);
-
-  const name = (v: string) => chapters.find((c) => c.id === Number(v))?.nameSimple;
 
   const run = async (work: () => Promise<boolean>) => {
     if (inFlight.current) return;
@@ -148,8 +242,8 @@ function Form({ learnerId, current }: { learnerId: string; current: Target | nul
       const check = validateTarget({
         scope,
         juz: scope === 'juz' ? parse(juz) : null,
-        fromChapter: scope === 'surahs' ? parse(from) : null,
-        toChapter: scope === 'surahs' ? parse(to) : null,
+        fromChapter: scope === 'surahs' ? from : null,
+        toChapter: scope === 'surahs' ? to : null,
         pace: parse(pace),
       });
       if (!check.ok) {
@@ -190,8 +284,26 @@ function Form({ learnerId, current }: { learnerId: string; current: Target | nul
         <NumberField label="Juz (1–30)" value={juz} onChange={setJuz} />
       ) : (
         <>
-          <NumberField label="From surah (1–114)" value={from} onChange={setFrom} hint={name(from)} />
-          <NumberField label="To surah (1–114)" value={to} onChange={setTo} hint={name(to)} />
+          <SurahPicker
+            label="From surah"
+            value={from}
+            open={picking === 'from'}
+            onToggle={() => setPicking(picking === 'from' ? null : 'from')}
+            onChange={(n) => {
+              setFrom(n);
+              setPicking(null);
+            }}
+          />
+          <SurahPicker
+            label="To surah"
+            value={to}
+            open={picking === 'to'}
+            onToggle={() => setPicking(picking === 'to' ? null : 'to')}
+            onChange={(n) => {
+              setTo(n);
+              setPicking(null);
+            }}
+          />
         </>
       )}
       <NumberField label="New ayat a week (optional)" value={pace} onChange={setPace} hint="Leave empty for no pace" />

@@ -190,6 +190,7 @@ export async function accountRoutes(app: FastifyInstance, deps: AccountRouteDeps
         wird_ayah_done: await one('select * from wird_ayah_done order by local_date'),
         streaks: await one('select * from streaks'),
         ayah_progress: await one('select * from ayah_progress'),
+        memorization_targets: await one('select * from memorization_targets'),
         lesson_progress: await one('select * from lesson_progress'),
         badges: await one('select * from badges'),
       };

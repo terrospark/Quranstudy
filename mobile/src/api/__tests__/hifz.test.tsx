@@ -150,6 +150,18 @@ describe('useSetAyahStatus', () => {
     expect(qc.getQueryData(['hifz-summary', 'L'])).toEqual(summary);
     expect(haptics.warn).toHaveBeenCalled();
   });
+
+  it('refreshes the due list too once settled, so the due count follows a tap', async () => {
+    apiMock.mockResolvedValue({});
+    const spy = jest.spyOn(qc, 'invalidateQueries');
+    const { result } = await renderHook(() => useSetAyahStatus('L'), { wrapper });
+    await act(async () => {
+      result.current.mutate({ status: 'new', items: [{ verseKey: '67:1', juz: 29 }] });
+    });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    const keys = spy.mock.calls.map((c) => (c[0] as { queryKey: unknown[] }).queryKey);
+    expect(keys).toEqual(expect.arrayContaining([['hifz-due', 'L']]));
+  });
 });
 
 describe('useReview', () => {

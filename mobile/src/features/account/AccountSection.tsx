@@ -91,13 +91,15 @@ export function AccountSection() {
     const learners = me.data?.learners ?? [];
     const activeIsChild = learners.some((l) => l.id === activeId && l.kind === 'child');
     const adult = learners.find((l) => l.kind === 'self');
+    // Move to the adult first, so the revoke's cache cleanup never leaves the tabs
+    // refetching a deleted child. Nothing is restored on failure: the adult is always valid.
+    if (activeIsChild) {
+      // Playback must not cross profiles.
+      usePlayer.getState().stop();
+      setLearner(adult?.id ?? null);
+    }
     try {
       await revoke.mutateAsync();
-      if (activeIsChild) {
-        // Child profiles are gone; playback must not cross profiles.
-        usePlayer.getState().stop();
-        setLearner(adult?.id ?? null);
-      }
       void haptics.select();
     } catch (e) {
       setWithdrawError(message(e, 'Could not withdraw consent.'));

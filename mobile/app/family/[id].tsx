@@ -57,9 +57,12 @@ export default function ChildPage() {
   const activeId = useActiveLearnerId();
   const setLearner = useLearner((s) => s.setLearner);
   const chapters = useChapters();
-  const wird = useWird(id ?? null);
-  const history = useWirdHistory(id ?? null, 14);
-  const target = useTarget(id ?? null);
+  const learner = me.data?.learners.find((l) => l.id === id);
+  // A foreign or removed id must not fetch (the server would only answer 404s).
+  const knownId = learner ? learner.id : null;
+  const wird = useWird(knownId);
+  const history = useWirdHistory(knownId, 14);
+  const target = useTarget(knownId);
   const update = useUpdateLearner(id ?? null);
   const setWird = useSetWird(id ?? null);
   const remove = useRemoveLearner(id ?? null);
@@ -90,8 +93,6 @@ export default function ChildPage() {
       setBusy(null);
     }
   };
-
-  const learner = me.data?.learners.find((l) => l.id === id);
 
   if (!me.data && me.error) {
     return (

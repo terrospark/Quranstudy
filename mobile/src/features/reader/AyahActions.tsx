@@ -5,7 +5,7 @@ import { usePlayer } from '../../audio/player';
 import { haptics } from '../../haptics';
 import { useJariya } from '../../theme/theme';
 import { ErrorCard } from '../../ui/ErrorCard';
-import { Icon, type IconName } from './icons';
+import { Icon, type IconName } from '../../ui/icons';
 import { useReaderSettings } from './readerSettings';
 import { sheet } from './sheetStyles';
 import { chapterOf } from './useVerse';
