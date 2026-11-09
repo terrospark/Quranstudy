@@ -8,6 +8,11 @@ All Quran text, translations, recitation audio and word-by-word data are provide
 **Quran Foundation** (https://quran.foundation) through the Quran Foundation Content APIs.
 Jariya displays this content exactly as provided.
 
+## Root and grammar data
+Each word's root and grammatical form come from the **Quranic Arabic Corpus**
+(https://corpus.quran.com), © Kais Dukes, licensed under the GNU General Public License.
+The data is used unmodified.
+
 ## Fonts
 - **Amiri Quran** by Khaled Hosny and the Amiri Quran Project Authors, SIL Open Font
   License 1.1 (`app/assets/fonts/AmiriQuran-OFL.txt`). Interim Quran script font.

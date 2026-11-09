@@ -27,6 +27,14 @@ export const copy = Object.freeze({
   ripples: (n: number) => `${n} ${n === 1 ? 'ripple' : 'ripples'} spreading on water, one for each ayah read`,
   readRange: (surah: string, from: number, to: number) =>
     from === to ? `${surah} ${from}` : `${surah} ${from} to ${to}`,
+  rootMeaning: (meaning: string[]) => `Root meaning: ${meaning.join(' · ')}`,
+  thisWord: (form: string) => `This word: ${form}`,
+  appearsTimes: (n: number, forms: number) =>
+    `Appears ${n} ${n === 1 ? 'time' : 'times'} in ${forms} ${forms === 1 ? 'form' : 'forms'}`,
+  noRoot: "This word has no root (it's a particle or a name)",
+  seeAll: 'See all',
+  wordsAndRoots: 'Words and roots',
+  rootOfTheDay: 'Root of the day',
   done: 'Done',
   keepReading: 'Keep reading',
   streamJoined: 'Your stream joined the family flow',

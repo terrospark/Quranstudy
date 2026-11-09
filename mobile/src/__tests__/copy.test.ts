@@ -73,3 +73,11 @@ describe('legal text', () => {
     expect(`${PRIVACY_MD}\n${CREDITS_MD ?? ''}`).not.toMatch(/wird/i);
   });
 });
+
+describe('credits', () => {
+  it('credit the Quranic Arabic Corpus for root and grammar data', () => {
+    const { CREDITS_MD } = jest.requireActual('../features/account/content') as Record<string, string>;
+    expect(CREDITS_MD).toMatch(/Quranic Arabic Corpus/);
+    expect(CREDITS_MD).toMatch(/corpus\.quran\.com/);
+  });
+});
