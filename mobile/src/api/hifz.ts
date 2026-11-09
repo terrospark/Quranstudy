@@ -106,8 +106,8 @@ export function targetLabel(t: Target, chapters: Chapter[]): string {
 }
 
 const listKey = (id: string | null) => ['hifz', id];
-const dueKey = (id: string | null) => ['hifz-due', id];
-const summaryKey = (id: string | null) => ['hifz-summary', id];
+export const dueKey = (id: string | null) => ['hifz-due', id];
+export const summaryKey = (id: string | null) => ['hifz-summary', id];
 const targetKey = (id: string | null) => ['hifz-target', id];
 
 const noLearner = () => new ApiError(0, 'no_learner', 'Choose a learner first.');

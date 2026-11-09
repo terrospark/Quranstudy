@@ -62,6 +62,8 @@ function Gate() {
           <Stack.Screen name="reader/ayah" options={sheet} />
           <Stack.Screen name="reader/settings" options={sheet} />
           <Stack.Screen name="memorize/surah/[id]" />
+          {/* No swipe-down: closing mid-session asks first. */}
+          <Stack.Screen name="review" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
         </Stack.Protected>
         <Stack.Protected guard={!session}>
           <Stack.Screen name="sign-in" />
