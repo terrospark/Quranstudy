@@ -5,7 +5,7 @@ import { haptics } from '../../haptics';
 import { useJariya } from '../../theme/theme';
 import { ErrorCard } from '../../ui/ErrorCard';
 import { ShimmerList } from '../../ui/Shimmer';
-import { Icon } from './icons';
+import { Icon } from '../../ui/icons';
 import { FONT_SCALE_MAX, FONT_SCALE_MIN, FONT_SCALE_STEP, useReaderSettings } from './readerSettings';
 import { sheet } from './sheetStyles';
 

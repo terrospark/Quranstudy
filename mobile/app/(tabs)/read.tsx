@@ -6,6 +6,7 @@ import { haptics } from '../../src/haptics';
 import { useJariya } from '../../src/theme/theme';
 import { Glass } from '../../src/ui/Glass';
 import { LargeTitle } from '../../src/ui/LargeTitle';
+import { useNowPlayingInset } from '../../src/ui/NowPlaying';
 import { ProfileButton } from '../../src/ui/ProfileButton';
 
 type Tab = 'surah' | 'juz';
@@ -43,6 +44,7 @@ function Switcher({ value, onChange }: { value: Tab; onChange: (t: Tab) => void 
 
 export default function Read() {
   const [tab, setTab] = useState<Tab>('surah');
+  const nowPlayingInset = useNowPlayingInset();
   const current = useRef<Tab>('surah');
   const scrollRef = useRef<ScrollViewInstance>(null);
   const y = useRef(0);
@@ -76,7 +78,7 @@ export default function Read() {
     <LargeTitle
       title="Read the Quran"
       right={<ProfileButton />}
-      bottomInset={110}
+      bottomInset={110 + nowPlayingInset}
       scrollRef={scrollRef}
       onScroll={(v) => {
         y.current = v;

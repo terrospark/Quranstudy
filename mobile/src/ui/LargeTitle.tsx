@@ -26,6 +26,8 @@ interface Props {
   /** Drawn behind the scroll content, e.g. a sky tint. */
   background?: ReactNode;
   right?: ReactNode;
+  /** A row above the large title, e.g. a Back button on a pushed screen. */
+  top?: ReactNode;
   onScroll?: (y: number) => void;
   refreshControl?: ReactElement<RefreshControlProps>;
   /** Shows a RippleLoader at the top while true (pair with rippleRefreshControl). */
@@ -46,6 +48,7 @@ export function LargeTitle({
   header,
   background,
   right,
+  top,
   onScroll,
   refreshControl,
   refreshing = false,
@@ -85,6 +88,16 @@ export function LargeTitle({
         refreshControl={refreshControl}
         contentContainerStyle={{ paddingTop: insets.top + 8, paddingBottom: bottomInset + 24 }}
       >
+        {top !== undefined && (
+          <View
+            testID="large-title-top"
+            accessibilityElementsHidden={collapsed}
+            importantForAccessibility={collapsed ? 'no-hide-descendants' : 'auto'}
+            style={styles.top}
+          >
+            {top}
+          </View>
+        )}
         <View style={styles.titleRow}>
           {header !== undefined ? (
             <View
@@ -159,6 +172,7 @@ const styles = StyleSheet.create({
     paddingBottom: 12,
     minHeight: 52,
   },
+  top: { paddingHorizontal: 20, alignItems: 'flex-start' },
   titlePress: { flex: 1, justifyContent: 'center' },
   large: { fontFamily: 'Sora-SemiBold', fontSize: 34 },
   loader: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },

@@ -1,0 +1,110 @@
+import { router, usePathname } from 'expo-router';
+import { useEffect } from 'react';
+import { Pressable, StyleSheet, Text } from 'react-native';
+import Animated, { useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useShallow } from 'zustand/react/shallow';
+import { useChapters } from '../api/queries';
+import { usePlayer } from '../audio/player';
+import { Icon } from './icons';
+import { useTabBar } from '../state/tabBar';
+import { FADE_MS, springs } from '../theme/motion';
+import { useJariya } from '../theme/theme';
+import { useA11y } from './a11y';
+import { Glass } from './Glass';
+
+const HEIGHT = 56;
+const GAP = 8;
+/** Matches TabBar: it floats 12 pt up, 64 pt tall, or 52 pt as the tucked pill. */
+const TAB_FLOAT = 12;
+const TAB_BAR_HEIGHT = 64;
+const TUCKED_HEIGHT = 52;
+const SLIDE = 80;
+
+/** True when a surah is loaded and its own reader is not the focused screen. */
+export function nowPlayingVisible(player: { chapter: number | null }, focusedRoute: string): boolean {
+  return player.chapter != null && focusedRoute !== `/reader/${player.chapter}`;
+}
+
+/** Extra space tab screens leave under their content so the pill never covers it. */
+export function useNowPlayingInset(): number {
+  return usePlayer((s) => s.chapter != null) ? HEIGHT + GAP : 0;
+}
+
+/** The "now playing" glass pill that sits above the tab bar. */
+export function NowPlaying() {
+  const pathname = usePathname();
+  const chapter = usePlayer((s) => s.chapter);
+  if (!nowPlayingVisible({ chapter }, pathname) || chapter == null) return null;
+  return <Pill chapter={chapter} />;
+}
+
+function Pill({ chapter }: { chapter: number }) {
+  const j = useJariya();
+  const insets = useSafeAreaInsets();
+  const { reduceMotion } = useA11y();
+  const tucked = useTabBar((s) => s.tucked);
+  const { verseKey, playing, toggle, stop } = usePlayer(
+    useShallow((s) => ({ verseKey: s.verseKey, playing: s.playing, toggle: s.toggle, stop: s.stop })),
+  );
+  const name = useChapters().data?.find((c) => c.id === chapter)?.nameSimple ?? `Surah ${chapter}`;
+  const ayah = verseKey ? Number(verseKey.split(':')[1]) : null;
+
+  const shown = useSharedValue(0);
+  useEffect(() => {
+    shown.value = reduceMotion ? withTiming(1, { duration: FADE_MS }) : withSpring(1, springs.snappy);
+  }, [reduceMotion, shown]);
+  const enter = useAnimatedStyle(() => ({
+    opacity: shown.value,
+    transform: [{ translateY: reduceMotion ? 0 : (1 - shown.value) * SLIDE }],
+  }));
+
+  // Follows the tab bar's tuck with the same spring (TabBar), or snaps under Reduce Motion.
+  const tuck = useSharedValue(tucked ? 1 : 0);
+  useEffect(() => {
+    tuck.value = reduceMotion ? (tucked ? 1 : 0) : withSpring(tucked ? 1 : 0, springs.snappy);
+  }, [tucked, reduceMotion, tuck]);
+  const base = insets.bottom + TAB_FLOAT + GAP;
+  const lift = useAnimatedStyle(() => ({
+    bottom: base + TAB_BAR_HEIGHT + (TUCKED_HEIGHT - TAB_BAR_HEIGHT) * tuck.value,
+  }));
+  const open = () => router.push((ayah ? `/reader/${chapter}?verse=${ayah}` : `/reader/${chapter}`) as never);
+
+  return (
+    <Animated.View testID="now-playing" pointerEvents="box-none" style={[styles.wrap, lift, enter]}>
+      <Glass testID="now-playing-glass" strength="bar" radius={HEIGHT / 2} style={styles.pill}>
+        <Pressable
+          testID="now-playing-body"
+          accessibilityRole="button"
+          accessibilityLabel={`Now playing ${name}${ayah ? `, ayah ${ayah}` : ''}. Open reader`}
+          onPress={open}
+          style={styles.body}
+        >
+          <Text maxFontSizeMultiplier={1.3} numberOfLines={1} style={[styles.name, { color: j.ink }]}>
+            {name}
+          </Text>
+          {ayah ? (
+            <Text maxFontSizeMultiplier={1.3} numberOfLines={1} style={[styles.ayah, { color: j.soft }]}>
+              {`Ayah ${ayah}`}
+            </Text>
+          ) : null}
+        </Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel={playing ? 'Pause' : 'Play'} onPress={toggle} style={styles.button}>
+          <Icon name={playing ? 'pause' : 'play'} color={j.ink} size={22} />
+        </Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel="Stop recitation" onPress={stop} style={styles.button}>
+          <Icon name="close" color={j.soft} size={20} />
+        </Pressable>
+      </Glass>
+    </Animated.View>
+  );
+}
+
+const styles = StyleSheet.create({
+  wrap: { position: 'absolute', left: TAB_FLOAT, right: TAB_FLOAT },
+  pill: { minHeight: HEIGHT, flexDirection: 'row', alignItems: 'center', paddingLeft: 18, paddingRight: 6 },
+  body: { flex: 1, minHeight: 44, justifyContent: 'center' },
+  name: { fontFamily: 'Inter-SemiBold', fontSize: 15 },
+  ayah: { fontFamily: 'Inter-Regular', fontSize: 12 },
+  button: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
+});

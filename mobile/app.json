@@ -38,7 +38,8 @@
             "backgroundColor": "#0A0C10"
           }
         }
-      ]
+      ],
+      "expo-sharing"
     ],
     "scheme": "jariya"
   }

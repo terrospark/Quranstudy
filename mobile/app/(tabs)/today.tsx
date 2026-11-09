@@ -10,11 +10,13 @@ import { WirdCard } from '../../src/features/today/WirdCard';
 import { dayBand } from '../../src/theme/palettes';
 import { useJariya } from '../../src/theme/theme';
 import { LargeTitle } from '../../src/ui/LargeTitle';
+import { useNowPlayingInset } from '../../src/ui/NowPlaying';
 import { ProfileButton } from '../../src/ui/ProfileButton';
 import { rippleRefreshControl } from '../../src/ui/ripple/RippleRefresh';
 
 export default function Today() {
   const j = useJariya();
+  const nowPlayingInset = useNowPlayingInset();
   const band = dayBand(new Date());
   const me = useMe();
   const learnerId = useActiveLearnerId();
@@ -44,7 +46,7 @@ export default function Today() {
       header={<TodayHeader band={band} name={name} />}
       background={<Sky band={band} />}
       right={<ProfileButton />}
-      bottomInset={110}
+      bottomInset={110 + nowPlayingInset}
       refreshing={refreshing}
       refreshControl={rippleRefreshControl(j, refresh, refreshing)}
     >

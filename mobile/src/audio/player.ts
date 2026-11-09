@@ -15,6 +15,8 @@ interface PlayerState {
   playChapter: (chapter: number, ayahs: AyahAudio[], fromKey?: string) => Promise<void>;
   toggle: () => void;
   stop: () => void;
+  /** Pauses the chapter (or cancels a pending ayah load) but keeps it, so toggle can resume it. */
+  pause: () => void;
   playWord: (url: string) => Promise<void>;
 }
 
@@ -227,6 +229,23 @@ export const usePlayer = create<PlayerState>()((set, get) => ({
     chapterEngine?.pause();
     wordEngine?.pause();
     set(IDLE);
+  },
+
+  pause() {
+    // A word clip playing over the chapter must not bring it back when it ends.
+    resumeAfterWord = false;
+    if (get().loading) {
+      token += 1;
+      clearSyncTimer();
+      loaded = false;
+      chapterEngine?.pause();
+      set({ playing: false, loading: false, word: null });
+      return;
+    }
+    if (get().playing) {
+      chapterEngine?.pause();
+      set({ playing: false });
+    }
   },
 
   async playWord(url) {

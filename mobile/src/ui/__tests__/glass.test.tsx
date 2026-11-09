@@ -16,6 +16,19 @@ jest.mock('react-native-reanimated', () => {
     withRepeat: jest.fn(actual.withRepeat),
   };
 });
+const blurMounts: string[] = [];
+jest.mock('expo-blur', () => {
+  const { useEffect } = jest.requireActual('react');
+  const { View } = jest.requireActual('react-native');
+  return {
+    BlurView: (props: { tint: string; testID?: string }) => {
+      useEffect(() => {
+        blurMounts.push(props.tint);
+      }, []); // eslint-disable-line react-hooks/exhaustive-deps
+      return <View testID={props.testID} tint={props.tint} />;
+    },
+  };
+});
 jest.mock('@react-native-async-storage/async-storage', () =>
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
@@ -84,6 +97,18 @@ describe('Glass', () => {
     for (const legacy of ['shadowColor', 'shadowRadius', 'shadowOffset', 'shadowOpacity', 'elevation']) {
       expect(style).not.toHaveProperty(legacy);
     }
+  });
+
+  it('remounts the blur when the theme switches, so iOS picks up the new material', async () => {
+    blurMounts.length = 0;
+    await render(<Glass testID="g" />);
+    expect(screen.getByTestId('g-blur').props.tint).toBe('systemChromeMaterialDark');
+    await act(async () => {
+      useThemeSettings.setState({ appearance: 'light' });
+    });
+    expect(screen.getByTestId('g-blur').props.tint).toBe('systemChromeMaterialLight');
+    // A fresh native view, not the old one with a changed prop.
+    expect(blurMounts).toEqual(['systemChromeMaterialDark', 'systemChromeMaterialLight']);
   });
 
   it('casts no shadow in dark mode', async () => {

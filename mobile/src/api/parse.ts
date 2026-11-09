@@ -278,14 +278,16 @@ export function parseHifzSummary(json: unknown): HifzSummary {
   const chapters: Record<number, ProgressCount> = {};
   const juzs: Record<number, ProgressCount> = {};
   let memorized = 0;
+  let learning = 0;
   for (const c of objs(j.chapters)) {
     const p = parseProgressCount(c, 'chapter');
     chapters[p.key] = p;
     memorized += p.memorized;
+    learning += p.learning;
   }
   for (const c of objs(j.juzs)) {
     const p = parseProgressCount(c, 'juz');
     juzs[p.key] = p;
   }
-  return { memorized, chapters, juzs };
+  return { memorized, learning, chapters, juzs };
 }

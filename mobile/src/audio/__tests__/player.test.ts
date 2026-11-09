@@ -140,6 +140,51 @@ describe('usePlayer', () => {
     expect(usePlayer.getState().playing).toBe(false);
   });
 
+  describe('pause', () => {
+    it('pauses a playing chapter and keeps it, so it can resume later', async () => {
+      await usePlayer.getState().playChapter(1, [a1, a2]);
+      usePlayer.getState().pause();
+      expect(main.pauseCalls).toBe(1);
+      expect(usePlayer.getState()).toMatchObject({ chapter: 1, verseKey: '1:1', playing: false, loading: false });
+      const plays = main.playCalls;
+      usePlayer.getState().toggle();
+      expect(main.playCalls).toBe(plays + 1);
+      expect(usePlayer.getState().playing).toBe(true);
+    });
+
+    it('cancels an ayah still loading, and toggle reloads it later', async () => {
+      main.gated = true;
+      const pending = usePlayer.getState().playChapter(1, [a1, a2]);
+      usePlayer.getState().pause();
+      main.gates[0]();
+      await pending;
+      expect(main.playCalls).toBe(0);
+      expect(usePlayer.getState()).toMatchObject({ chapter: 1, verseKey: '1:1', playing: false, loading: false });
+      main.gated = false;
+      usePlayer.getState().toggle();
+      await Promise.resolve();
+      await Promise.resolve();
+      expect(main.loads).toEqual(['u1', 'u1']);
+      expect(usePlayer.getState().playing).toBe(true);
+    });
+
+    it('stops a word clip from resuming the chapter afterwards', async () => {
+      await usePlayer.getState().playChapter(1, [a1, a2]);
+      await usePlayer.getState().playWord('w1');
+      usePlayer.getState().pause();
+      const plays = main.playCalls;
+      word.emit({ didJustFinish: true });
+      expect(main.playCalls).toBe(plays);
+      expect(usePlayer.getState().playing).toBe(false);
+    });
+
+    it('does nothing when idle', () => {
+      usePlayer.getState().pause();
+      expect(main.pauseCalls).toBe(0);
+      expect(usePlayer.getState().chapter).toBeNull();
+    });
+  });
+
   it('pauses when the app goes to the background', async () => {
     await usePlayer.getState().playChapter(1, [a1, a2]);
     appStateHandler('background');

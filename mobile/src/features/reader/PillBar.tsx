@@ -8,7 +8,7 @@ import { useReaderPosition } from '../../state/readerPosition';
 import { useJariya } from '../../theme/theme';
 import { ErrorCard } from '../../ui/ErrorCard';
 import { Glass } from '../../ui/Glass';
-import { Icon, type IconName } from './icons';
+import { Icon, type IconName } from '../../ui/icons';
 import { useReaderSettings } from './readerSettings';
 
 interface Props {

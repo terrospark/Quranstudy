@@ -1,0 +1,288 @@
+import { useQueryClient } from '@tanstack/react-query';
+import { useCallback, useEffect, useReducer, useRef, useState, type ReactNode } from 'react';
+import { Alert, BackHandler, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import Animated, { FadeIn, SlideInRight } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { dueKey, summaryKey, useHifzDue, useReview } from '../../api/hifz';
+import { usePlayer } from '../../audio/player';
+import { haptics } from '../../haptics';
+import { FADE_MS, springs } from '../../theme/motion';
+import { useJariya } from '../../theme/theme';
+import { useA11y } from '../../ui/a11y';
+import { ErrorCard } from '../../ui/ErrorCard';
+import { Glass } from '../../ui/Glass';
+import { Shimmer } from '../../ui/Shimmer';
+import { ReviewCard } from './ReviewCard';
+import { ReviewSummary } from './ReviewSummary';
+import { goodCount, initialReviewState, reviewReducer, type ReviewResult } from './session';
+
+interface ReviewSessionProps {
+  learnerId: string | null;
+  /** Leaves the screen. */
+  onExit: () => void;
+}
+
+/** Refreshes what the session changed, then leaves. */
+function useLeave(learnerId: string | null, onExit: () => void) {
+  const qc = useQueryClient();
+  return useCallback(() => {
+    void qc.invalidateQueries({ queryKey: dueKey(learnerId) });
+    void qc.invalidateQueries({ queryKey: summaryKey(learnerId) });
+    onExit();
+  }, [qc, learnerId, onExit]);
+}
+
+/**
+ * A focused review of today's due ayat. The queue is taken once from the due list,
+ * so refetches after each answer never reshuffle or shrink the session in progress.
+ */
+export function ReviewSession({ learnerId, onExit }: ReviewSessionProps) {
+  const due = useHifzDue(learnerId);
+  const leave = useLeave(learnerId, onExit);
+  // A focused session: recitation must not play over it (or give the answer away).
+  // Paused rather than stopped, so the mini player can resume the surah afterwards.
+  useEffect(() => {
+    usePlayer.getState().pause();
+  }, []);
+  const [queue, setQueue] = useState<string[] | null>(null);
+  // Wait for the mount refetch so a stale cached list is not snapshotted.
+  if (queue === null && due.data && !due.isFetching) setQueue(due.data.map((a) => a.verseKey));
+
+  if (queue) return <ActiveSession learnerId={learnerId} queue={queue} onLeave={leave} />;
+
+  let body: ReactNode;
+  if (due.error && !due.data) {
+    body = <ErrorCard error={due.error} onRetry={() => void due.refetch()} />;
+  } else {
+    body = (
+      <View accessible accessibilityLabel="Loading" accessibilityRole="progressbar" style={styles.pad}>
+        <Shimmer width="100%" height={260} radius={20} />
+      </View>
+    );
+  }
+  return (
+    <Frame onClose={leave} progress={null}>
+      {body}
+    </Frame>
+  );
+}
+
+interface ActiveSessionProps {
+  learnerId: string | null;
+  queue: string[];
+  onLeave: () => void;
+}
+
+function ActiveSession({ learnerId, queue, onLeave }: ActiveSessionProps) {
+  const j = useJariya();
+  const { reduceMotion } = useA11y();
+  const [state, dispatch] = useReducer(reviewReducer, queue, initialReviewState);
+  const review = useReview(learnerId);
+  // Guards double taps that land before the next render sees `pending`.
+  const posting = useRef(false);
+
+  const post = (key: string, result: ReviewResult) => {
+    posting.current = true;
+    review.mutate(
+      { verseKey: key, good: result === 'good' },
+      {
+        onSuccess: () => {
+          void haptics.tick();
+          dispatch({ type: 'answerOk', key });
+        },
+        onError: () => {
+          void haptics.warn();
+          dispatch({ type: 'answerFail', key });
+        },
+        onSettled: () => {
+          posting.current = false;
+        },
+      },
+    );
+  };
+
+  const current = state.queue[state.index];
+  const total = state.queue.length;
+  const busy = state.pending !== null;
+
+  const onAnswer = (result: ReviewResult) => {
+    if (posting.current || !state.revealed || busy || state.failed) return;
+    dispatch({ type: 'answer', key: current, result });
+    post(current, result);
+  };
+
+  const onRetry = () => {
+    const key = state.failed;
+    if (posting.current || !key) return;
+    dispatch({ type: 'retry' });
+    post(key, state.answered[key]);
+  };
+
+  const onReveal = () => {
+    void haptics.reveal();
+    dispatch({ type: 'reveal' });
+  };
+
+  const requestClose = useCallback(() => {
+    if (state.done) {
+      onLeave();
+      return;
+    }
+    Alert.alert('End review?', 'Your answers so far are saved.', [
+      { text: 'Keep going', style: 'cancel' },
+      {
+        text: 'End review',
+        style: 'destructive',
+        onPress: () => {
+          dispatch({ type: 'close' });
+          onLeave();
+        },
+      },
+    ]);
+  }, [state.done, onLeave]);
+
+  useEffect(() => {
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      requestClose();
+      return true;
+    });
+    return () => sub.remove();
+  }, [requestClose]);
+
+  if (total === 0) {
+    return (
+      <Frame onClose={onLeave} progress={null}>
+        <Glass style={[styles.empty, styles.margin]}>
+          <Text style={[styles.emptyText, { color: j.ink }]}>Nothing to review today</Text>
+          <Pressable
+            accessibilityRole="button"
+            onPress={onLeave}
+            style={[styles.done, { backgroundColor: j.buttonFill }]}
+          >
+            <Text style={[styles.answerText, { color: j.buttonInk }]}>Done</Text>
+          </Pressable>
+        </Glass>
+      </Frame>
+    );
+  }
+
+  if (state.done) {
+    // Closed early: the screen is on its way out, so show nothing new.
+    if (state.index < total) return <Frame onClose={onLeave} progress={null} />;
+    return (
+      <Frame onClose={onLeave} progress={null}>
+        <ReviewSummary good={goodCount(state)} total={total} onDone={onLeave} />
+      </Frame>
+    );
+  }
+
+  const entering =
+    state.index === 0
+      ? undefined
+      : reduceMotion
+        ? FadeIn.duration(FADE_MS)
+        : SlideInRight.springify()
+            .mass(springs.smooth.mass)
+            .stiffness(springs.smooth.stiffness)
+            .damping(springs.smooth.damping);
+
+  return (
+    <Frame onClose={requestClose} progress={`${state.index + 1} of ${total}`}>
+      {/* A new key per ayah: the next card slides in; the revealed one is simply replaced. */}
+      <Animated.View key={current} entering={entering} style={styles.margin}>
+        <ReviewCard verseKey={current} revealed={state.revealed} onReveal={onReveal} />
+      </Animated.View>
+      {state.revealed && (
+        <View style={[styles.answers, styles.margin]}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ disabled: busy || !!state.failed, busy }}
+            disabled={busy || !!state.failed}
+            onPress={() => onAnswer('hard')}
+            style={[styles.answer, { borderColor: j.outline, borderWidth: 1.5 }]}
+          >
+            <Text style={[styles.answerText, { color: j.ink }]}>I struggled</Text>
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ disabled: busy || !!state.failed, busy }}
+            disabled={busy || !!state.failed}
+            onPress={() => onAnswer('good')}
+            style={[styles.answer, { backgroundColor: j.buttonFill }]}
+          >
+            <Text style={[styles.answerText, { color: j.buttonInk }]}>I remembered</Text>
+          </Pressable>
+        </View>
+      )}
+      {state.failed && (
+        <Pressable accessibilityRole="button" onPress={onRetry} style={[styles.retry, styles.margin]}>
+          <Text style={[styles.retryText, { color: j.error }]}>Couldn&apos;t save. Try again</Text>
+        </Pressable>
+      )}
+    </Frame>
+  );
+}
+
+interface FrameProps {
+  onClose: () => void;
+  /** "3 of 12", or null outside a running session. */
+  progress: string | null;
+  children?: ReactNode;
+}
+
+function Frame({ onClose, progress, children }: FrameProps) {
+  const j = useJariya();
+  const insets = useSafeAreaInsets();
+  return (
+    <View style={[styles.screen, { backgroundColor: j.bg, paddingTop: insets.top }]}>
+      <View style={styles.header}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Close review"
+          onPress={onClose}
+          style={styles.close}
+        >
+          <Text style={[styles.closeText, { color: j.accent }]}>Close</Text>
+        </Pressable>
+        {progress && <Text style={[styles.progress, { color: j.soft }]}>{progress}</Text>}
+        <View style={styles.close} />
+      </View>
+      <ScrollView contentContainerStyle={[styles.body, { paddingBottom: insets.bottom + 24 }]}>
+        {children}
+      </ScrollView>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1 },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 12,
+    minHeight: 52,
+  },
+  close: { minHeight: 44, minWidth: 64, justifyContent: 'center', paddingHorizontal: 8 },
+  closeText: { fontFamily: 'Inter-SemiBold', fontSize: 16 },
+  progress: { fontFamily: 'Inter-Medium', fontSize: 15 },
+  body: { gap: 16, paddingTop: 8 },
+  pad: { paddingHorizontal: 20 },
+  margin: { marginHorizontal: 20 },
+  answers: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
+  answer: {
+    flexGrow: 1,
+    flexBasis: 140,
+    minHeight: 48,
+    borderRadius: 24,
+    paddingHorizontal: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  done: { minHeight: 48, borderRadius: 24, paddingHorizontal: 28, justifyContent: 'center' },
+  answerText: { fontFamily: 'Inter-SemiBold', fontSize: 16, textAlign: 'center' },
+  retry: { minHeight: 44, justifyContent: 'center' },
+  retryText: { fontFamily: 'Inter-SemiBold', fontSize: 15 },
+  empty: { padding: 20, gap: 16, alignItems: 'flex-start' },
+  emptyText: { fontFamily: 'Inter-Medium', fontSize: 16, lineHeight: 22 },
+});

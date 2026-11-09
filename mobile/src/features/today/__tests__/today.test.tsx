@@ -97,6 +97,7 @@ const wird = (streak = 5, done = ['2:1', '2:2']): WirdState => ({
 
 const summary: HifzSummary = {
   memorized: 12,
+  learning: 0,
   chapters: {},
   juzs: { 30: { key: 30, learning: 2, memorized: 12, lastReviewedAt: null } },
 };
