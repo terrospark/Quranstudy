@@ -11,6 +11,8 @@ interface TargetDraft {
   open: (from: number | null, to: number | null) => void;
   /** The surah picker writes the choice back. */
   pick: (field: SurahField, chapter: number) => void;
+  /** The target sheet clears the draft when it closes. */
+  reset: () => void;
 }
 
 /** Carries the surah range between the target sheet and the surah picker sheet. */
@@ -20,4 +22,5 @@ export const useTargetDraft = create<TargetDraft>()((set) => ({
   rev: 0,
   open: (from, to) => set({ from, to }),
   pick: (field, chapter) => set((s) => ({ [field]: chapter, rev: s.rev + 1 })),
+  reset: () => set({ from: null, to: null }),
 }));

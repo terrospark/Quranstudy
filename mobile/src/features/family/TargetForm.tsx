@@ -198,10 +198,14 @@ function Form({ learnerId, current }: { learnerId: string; current: Target | nul
       if (c.ok) await save.mutateAsync(toTarget(c.body));
     },
     'Could not save the target.',
-    // Two drafts that send the same body are the same save.
-    (d) => {
-      const c = check(d);
-      return c.ok ? c.body : d;
+    {
+      // Two drafts that send the same body are the same save.
+      keyOf: (d) => {
+        const c = check(d);
+        return c.ok ? c.body : d;
+      },
+      // A juz or pace typed but not finished when the sheet closes is saved if valid.
+      validate: (d) => check(d).ok,
     },
   );
   const [clearing, setClearing] = useState(false);
@@ -225,13 +229,16 @@ function Form({ learnerId, current }: { learnerId: string; current: Target | nul
   useLayoutEffect(() => {
     onPick.current = (from, to) => attempt({ ...d, scope: 'surahs', from, to }, 'incomplete');
   });
-  useEffect(
-    () =>
-      useTargetDraft.subscribe((s, prev) => {
-        if (s.rev !== prev.rev) onPick.current(s.from, s.to);
-      }),
-    [],
-  );
+  useEffect(() => {
+    const unsubscribe = useTargetDraft.subscribe((s, prev) => {
+      if (s.rev !== prev.rev) onPick.current(s.from, s.to);
+    });
+    return () => {
+      unsubscribe();
+      // A picker opened later without this sheet shows no stale check mark.
+      useTargetDraft.getState().reset();
+    };
+  }, []);
 
   const openPicker = (field: SurahField) => {
     useTargetDraft.getState().open(d.from, d.to);

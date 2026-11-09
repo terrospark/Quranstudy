@@ -50,8 +50,13 @@ export const copy = Object.freeze({
   setGoalWeb: 'Set up your daily goal in the Jariya web app for now',
   startStreak: 'Start your streak today',
   saveGoal: 'Save daily goal',
-  byHeart: (n: number) => (n === 1 ? '1 ayah by heart' : `${n} ayat by heart`),
-  ofTarget: (pct: number, target: string) => `${pct}% of ${target}`,
+  /** Stat tile labels, under their figure: "12" over "days flowing". */
+  daysFlowingLabel: (n: number) => (n === 1 ? 'day flowing' : 'days flowing'),
+  byHeartLabel: (n: number) => (n === 1 ? 'ayah by heart' : 'ayat by heart'),
+  ofTargetLabel: (target: string) => `of ${target}`,
+  couldNotLoad: "Couldn't load",
+  journeyHint: 'Tap a stone to change the stage',
+  removeWarning: (name: string) => `This deletes ${name} and all of their progress. Type ${name} to confirm.`,
   historyDrops: (done: number, days: number, open: boolean) =>
     `${done} of ${days} days flowed${open ? ', today still open' : ''}`,
   restDays: 'Rest days',

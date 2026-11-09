@@ -5,7 +5,10 @@ export interface AutoSave<T> {
   /** What the sheet shows: the last change, saved or on its way. */
   value: T;
   error: string | null;
-  /** Shows a local edit without saving it (typing, or a choice that does not validate yet). */
+  /**
+   * Shows a local edit without saving it yet (typing, or a choice that does not validate yet).
+   * If the sheet closes before a commit, the last edit is saved then, when `validate` passes.
+   */
   edit: (next: T) => void;
   /** Shows the change and saves it, now or after `delayMs` (later changes restart the wait). */
   commit: (next: T, delayMs?: number) => void;
@@ -17,20 +20,26 @@ export interface AutoSave<T> {
  * Save-as-you-go for a sheet: each change shows at once (optimistic) with a selection
  * haptic, then saves. A failure rolls back to the last saved value and shows the server's
  * message inline. One request runs at a time; a change made meanwhile is sent after it,
- * and a delayed change is flushed when the sheet closes.
+ * and a delayed change or an uncommitted valid edit is saved when the sheet closes.
  */
+export interface AutoSaveOptions<T> {
+  /** What makes two values the same save (default: the value itself). */
+  keyOf?: (value: T) => unknown;
+  /** Whether an uncommitted edit may be saved on close (default: never). */
+  validate?: (value: T) => boolean;
+}
+
 export function useAutoSave<T>(
   initial: T,
   save: (value: T) => Promise<unknown>,
   fallback: string,
-  /** What makes two values the same save (default: the value itself). */
-  keyOf: (value: T) => unknown = (v) => v,
+  { keyOf = (v) => v, validate = () => false }: AutoSaveOptions<T> = {},
 ): AutoSave<T> {
   const [value, setValue] = useState(initial);
   const [error, setError] = useState<string | null>(null);
-  const latest = useRef({ save, keyOf, fallback });
+  const latest = useRef({ save, keyOf, validate, fallback });
   useLayoutEffect(() => {
-    latest.current = { save, keyOf, fallback };
+    latest.current = { save, keyOf, validate, fallback };
   });
   // One controller for the sheet's lifetime; its state is plain fields, not React state.
   const [ctl] = useState(() => {
@@ -38,6 +47,7 @@ export function useAutoSave<T>(
     let inFlight = false;
     let queued: { value: T } | null = null;
     let waiting: { value: T } | null = null;
+    let edited: { value: T } | null = null;
     let timer: ReturnType<typeof setTimeout> | null = null;
     let mounted = true;
     const same = (a: T, b: T) => {
@@ -56,6 +66,7 @@ export function useAutoSave<T>(
         saved = next;
       } catch (e) {
         queued = null;
+        edited = null;
         if (mounted) {
           setValue(saved);
           setError(e instanceof Error ? e.message : latest.current.fallback);
@@ -81,13 +92,19 @@ export function useAutoSave<T>(
         return () => {
           mounted = false;
           flush();
+          // Closed mid-edit (swipe or back before the field ended editing): keep a valid edit.
+          const e = edited;
+          edited = null;
+          if (e && latest.current.validate(e.value)) void run(e.value);
         };
       },
       edit: (next: T) => {
+        edited = { value: next };
         setValue(next);
         setError(null);
       },
       commit: (next: T, delayMs = 0) => {
+        edited = null;
         setValue(next);
         setError(null);
         // A blur or tap that changes nothing is silent.

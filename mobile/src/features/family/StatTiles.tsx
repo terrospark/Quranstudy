@@ -2,22 +2,20 @@ import { StyleSheet, Text, View } from 'react-native';
 import { useJariya } from '../../theme/theme';
 import { Glass } from '../../ui/Glass';
 
-/** Splits "12 days flowing" into the figure and its label. */
-const split = (s: string): [string, string] => {
-  const i = s.indexOf(' ');
-  return i < 0 ? [s, ''] : [s.slice(0, i), s.slice(i + 1)];
-};
+export interface Stat {
+  figure: string;
+  label: string;
+}
 
 /** A row of stat tiles: a large figure over a short label, read out as one sentence. */
-export function StatTiles({ stats }: { stats: string[] }) {
+export function StatTiles({ stats }: { stats: Stat[] }) {
   const j = useJariya();
   return (
     <View style={styles.row}>
-      {stats.map((s) => {
-        const [figure, label] = split(s);
+      {stats.map(({ figure, label }) => {
         return (
-          <Glass key={s} radius={16} style={styles.tile}>
-            <View testID="stat-tile" accessible accessibilityLabel={s} style={styles.inner}>
+          <Glass key={label} radius={16} style={styles.tile}>
+            <View testID="stat-tile" accessible accessibilityLabel={`${figure} ${label}`} style={styles.inner}>
               <Text maxFontSizeMultiplier={1.3} style={[styles.figure, { color: j.ink }]}>
                 {figure}
               </Text>

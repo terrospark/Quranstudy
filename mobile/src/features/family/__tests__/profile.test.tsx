@@ -31,7 +31,12 @@ describe('ProfileHeader', () => {
 
 describe('StatTiles', () => {
   it('draws one tile per stat with a spoken label', async () => {
-    await render(<StatTiles stats={['12 days flowing', '86 ayat by heart']} />);
+    await render(<StatTiles
+        stats={[
+          { figure: '12', label: 'days flowing' },
+          { figure: '86', label: 'ayat by heart' },
+        ]}
+      />);
     expect(screen.getAllByTestId('stat-tile')).toHaveLength(2);
     expect(screen.getByText('12')).toBeTruthy();
     expect(screen.getByText('days flowing')).toBeTruthy();

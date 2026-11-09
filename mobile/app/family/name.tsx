@@ -6,21 +6,21 @@ import { useAutoSave } from '../../src/features/family/useAutoSave';
 import { useJariya } from '../../src/theme/theme';
 
 const NAME_ERROR = 'Please enter a nickname (1–30 characters)';
+const valid = (n: string) => n.trim().length >= 1 && n.trim().length <= 30;
 
 function NameForm({ learner }: { learner: Learner }) {
   const j = useJariya();
   const update = useUpdateLearner(learner.id);
   const name = useAutoSave(
     learner.displayName,
-    (nickname) => update.mutateAsync({ nickname }),
+    (nickname) => update.mutateAsync({ nickname: nickname.trim() }),
     'Could not save the change.',
-    (n) => n.trim(),
+    { keyOf: (n) => n.trim(), validate: valid },
   );
   // Saved when editing ends (return key, or the field losing focus), not per keystroke.
   const done = () => {
-    const next = name.value.trim();
-    if (next.length < 1 || next.length > 30) name.reject(NAME_ERROR);
-    else name.commit(next);
+    if (!valid(name.value)) name.reject(NAME_ERROR);
+    else name.commit(name.value.trim());
   };
   return (
     <>

@@ -10,7 +10,7 @@ import { HistoryDots } from '../../src/features/family/HistoryDots';
 import { JourneyStones } from '../../src/features/family/JourneyStones';
 import { initialOf, ProfileHeader } from '../../src/features/family/ProfileHeader';
 import { SettingCard } from '../../src/features/family/SettingCard';
-import { StatTiles } from '../../src/features/family/StatTiles';
+import { StatTiles, type Stat } from '../../src/features/family/StatTiles';
 import { haptics } from '../../src/haptics';
 import { useJariya } from '../../src/theme/theme';
 import { ErrorCard } from '../../src/ui/ErrorCard';
@@ -43,9 +43,9 @@ function Section({ title, hint, children }: { title?: string; hint?: string; chi
   );
 }
 
-const dailyGoalLabel = (w: WirdState | undefined) => {
-  const s = w?.settings;
-  if (!w) return '…';
+const dailyGoalLabel = (w: WirdState | undefined, failed: boolean) => {
+  if (!w) return failed ? copy.couldNotLoad : '…';
+  const s = w.settings;
   return s ? `${s.amount} ${copy.unitLabel(s.amount, s.unit)} a day` : copy.noGoal;
 };
 
@@ -133,13 +133,19 @@ export default function ChildPage() {
   const t = target.data?.target ?? null;
   const p = target.data?.progress ?? null;
   const tLabel = t ? targetLabel(t, chapters.data ?? []) : null;
-  const stats: string[] = [];
-  if (wird.data) stats.push(copy.streakDays(wird.data.streak?.current ?? 0));
-  if (summary.data) stats.push(copy.byHeart(summary.data.memorized));
-  if (t && p && tLabel) {
-    stats.push(copy.ofTarget(p.total > 0 ? Math.round((p.memorized / p.total) * 100) : 0, tLabel));
+  // Each load the page needs that failed with nothing cached: one card retries them all.
+  const failed = [wird, summary, target].filter((q) => !q.data && q.error);
+  const retryFailed = () => failed.forEach((q) => void q.refetch());
+  const stats: Stat[] = [];
+  if (wird.data && summary.data) {
+    const days = wird.data.streak?.current ?? 0;
+    stats.push({ figure: String(days), label: copy.daysFlowingLabel(days) });
+    stats.push({ figure: String(summary.data.memorized), label: copy.byHeartLabel(summary.data.memorized) });
+    if (t && p && tLabel) {
+      const pct = p.total > 0 ? Math.round((p.memorized / p.total) * 100) : 0;
+      stats.push({ figure: `${pct}%`, label: copy.ofTargetLabel(tLabel) });
+    }
   }
-  const statsLoading = (!wird.data && !wird.error) || (!summary.data && !summary.error);
   const params = { id };
 
   return (
@@ -161,9 +167,18 @@ export default function ChildPage() {
       }
     >
       <View style={styles.stack}>
-        {stats.length > 0 ? <StatTiles stats={stats} /> : statsLoading ? <Loading height={72} /> : null}
+        {failed[0]?.error ? (
+          // ErrorCard brings its own side margin; the stack already has one.
+          <View style={styles.bleed}>
+            <ErrorCard error={failed[0].error} onRetry={retryFailed} />
+          </View>
+        ) : stats.length > 0 ? (
+          <StatTiles stats={stats} />
+        ) : (
+          <Loading height={72} />
+        )}
 
-        <Section title="Journey" hint="Tap a stone to change the stage">
+        <Section title="Journey" hint={copy.journeyHint}>
           <JourneyStones initial={initialOf(name)} level={learner.level} disabled={moving} onPick={askMove} />
           {levelError && (
             <Text accessibilityRole="alert" style={[styles.note, { color: j.error }]}>
@@ -181,14 +196,14 @@ export default function ChildPage() {
             />
             <SettingCard
               label={copy.dailyGoal}
-              value={dailyGoalLabel(wird.data)}
+              value={dailyGoalLabel(wird.data, !!wird.error)}
               href={{ pathname: '/family/daily-goal', params }}
             />
           </View>
           <View style={styles.gridRow}>
             <SettingCard
               label="Memorization target"
-              value={tLabel ?? (target.data ? 'Not set' : '…')}
+              value={tLabel ?? (target.data ? 'Not set' : target.error ? copy.couldNotLoad : '…')}
               href={{ pathname: '/family/target', params }}
             />
             <SettingCard label={copy.restDays} value={copy.restDaysValue} />
@@ -229,6 +244,7 @@ export default function ChildPage() {
 const styles = StyleSheet.create({
   stack: { gap: 14, paddingTop: 4, paddingBottom: 40, paddingHorizontal: 20 },
   pad: { paddingHorizontal: 20 },
+  bleed: { marginHorizontal: -20 },
   card: { padding: 16, gap: 10 },
   cardHead: { gap: 2 },
   cardTitle: { fontFamily: 'Inter-SemiBold', fontSize: 15 },

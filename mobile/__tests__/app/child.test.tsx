@@ -154,6 +154,32 @@ describe('Child page', () => {
     expect(screen.queryByText(/% of/)).toBeNull();
   });
 
+  it.each([
+    ['daily goal', '/wird', 'Daily goal'],
+    ['target', '/hifz/target', 'Memorization target'],
+    ['memorized summary', '/hifz/summary', null],
+  ] as const)('shows an ErrorCard with retry when the %s fails', async (_what, failing, card) => {
+    const refetch = jest.fn().mockResolvedValue(undefined);
+    if (failing === '/wird') {
+      (useWird as jest.Mock).mockReturnValue({ ...query({ error: new Error('Network down') }), refetch });
+    } else {
+      mockApi.mockImplementation(async (path: string) => {
+        if (path.endsWith(failing)) throw new ApiError(500, 'server', 'Network down');
+        if (path.includes('/wird/history')) return { days: [] };
+        if (path.endsWith('/hifz/summary')) return { chapters: [{ chapter: 78, memorized: 86, learning: 2 }] };
+        return { target: null };
+      });
+    }
+    await render(wrap(<Child />));
+    await waitFor(() => expect(screen.getByText('Network down')).toBeTruthy());
+    expect(screen.queryAllByTestId('stat-tile')).toHaveLength(0);
+    if (card) expect(screen.getByRole('button', { name: `${card}: Couldn't load` })).toBeTruthy();
+    const apiCalls = mockApi.mock.calls.length;
+    await press('Try again');
+    if (failing === '/wird') expect(refetch).toHaveBeenCalled();
+    else await waitFor(() => expect(mockApi.mock.calls.slice(apiCalls).some(([p]) => String(p).endsWith(failing))).toBe(true));
+  });
+
   it('opens the name sheet from the edit button', async () => {
     await render(wrap(<Child />));
     await press('Edit name');
@@ -339,6 +365,23 @@ describe('Name sheet', () => {
     expect(writes('PATCH')[0][1].body).toEqual({ nickname: 'Yusuf K' });
   });
 
+  it('saves a typed nickname when the sheet closes before editing ends', async () => {
+    const view = await render(wrap(<Name />));
+    await fireEvent.changeText(screen.getByLabelText('Nickname'), ' Yusuf K ');
+    expect(writes()).toHaveLength(0);
+    await view.unmount();
+    await waitFor(() => expect(writes('PATCH')).toHaveLength(1));
+    expect(writes('PATCH')[0][1].body).toEqual({ nickname: 'Yusuf K' });
+  });
+
+  it('does not save an invalid nickname when the sheet closes', async () => {
+    const view = await render(wrap(<Name />));
+    await fireEvent.changeText(screen.getByLabelText('Nickname'), '  ');
+    await view.unmount();
+    await act(async () => {});
+    expect(writes()).toHaveLength(0);
+  });
+
   it('rejects an empty nickname without calling the server', async () => {
     await render(wrap(<Name />));
     const input = screen.getByLabelText('Nickname');
@@ -416,6 +459,29 @@ describe('Target sheet', () => {
     await waitFor(() => expect(writes('PUT')).toHaveLength(1));
     expect(writes('PUT')[0]).toEqual(['/v1/learners/l2/hifz/target', { method: 'PUT', body: { scope: 'juz', juz: 30 } }]);
     expect(haptics.select).toHaveBeenCalled();
+  });
+
+  it.each([
+    ['juz', 'Juz (1–30)', '12', { scope: 'juz', juz: 12 }],
+    ['pace', 'New ayat a week (optional)', '7', { scope: 'juz', juz: 30, weekly_pace: 7 }],
+  ] as const)('saves a typed %s when the sheet closes before editing ends', async (_f, label, typed, body) => {
+    targetResponse = JUZ_30;
+    const view = await render(wrap(<Target />));
+    await waitFor(() => expect(screen.getByLabelText(label)).toBeTruthy());
+    await fireEvent.changeText(field(label), typed);
+    expect(writes()).toHaveLength(0);
+    await view.unmount();
+    await waitFor(() => expect(writes('PUT')).toHaveLength(1));
+    expect(writes('PUT')[0]).toEqual(['/v1/learners/l2/hifz/target', { method: 'PUT', body }]);
+  });
+
+  it('does not save an invalid typed juz when the sheet closes', async () => {
+    const view = await render(wrap(<Target />));
+    await waitFor(() => expect(screen.getByLabelText('Juz (1–30)')).toBeTruthy());
+    await fireEvent.changeText(field('Juz (1–30)'), '40');
+    await view.unmount();
+    await act(async () => {});
+    expect(writes()).toHaveLength(0);
   });
 
   it('surah picker sets from and to; inverted range shows the error and saves nothing', async () => {

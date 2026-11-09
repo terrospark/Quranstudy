@@ -5,6 +5,7 @@ import { useRemoveLearner } from '../../src/api/family';
 import { useActiveLearnerId, useMe } from '../../src/api/queries';
 import type { Learner } from '../../src/api/types';
 import { usePlayer } from '../../src/audio/player';
+import { copy } from '../../src/copy';
 import { ProfileSheet, SheetError } from '../../src/features/family/ProfileSheet';
 import { sheet } from '../../src/features/reader/sheetStyles';
 import { haptics } from '../../src/haptics';
@@ -44,21 +45,21 @@ function RemoveForm({ learner }: { learner: Learner }) {
         setLearner(adult?.id ?? null);
       }
       void haptics.select();
-      // Closes this sheet and the profile under it.
+      // Closes this sheet and the profile under it; busy stays set while they go.
       router.dismissTo('/family');
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not remove the profile.');
+      setBusy(false);
       void haptics.warn();
     } finally {
       inFlight.current = false;
-      setBusy(false);
     }
   };
 
   return (
     <>
       <Text style={[sheet.rowText, { color: j.soft }]}>
-        {`This deletes ${name} and all of their progress. Type ${name} to confirm.`}
+        {copy.removeWarning(name)}
       </Text>
       <TextInput
         accessibilityLabel="Type the nickname to confirm"

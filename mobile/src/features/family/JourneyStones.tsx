@@ -72,7 +72,9 @@ export function JourneyStones({ initial, level, disabled, onPick }: Props) {
                 )}
               </View>
             </View>
+            {/* Five narrow columns: capped so the largest sizes do not split words mid-letter. */}
             <Text
+              maxFontSizeMultiplier={2}
               style={[
                 styles.label,
                 current
