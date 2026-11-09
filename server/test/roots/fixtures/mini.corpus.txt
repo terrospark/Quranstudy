@@ -1,0 +1,11 @@
+# Mini fixture in the Quranic Arabic Corpus format (hand-written for tests; not the real data)
+LOCATION	FORM	TAG	FEATURES
+(1:1:1:1)	bi	P	PREFIX|bi+
+(1:1:1:2)	somi	N	STEM|POS:N|LEM:{som|ROOT:smw|M|GEN
+(1:1:2:1)	{l~ahi	PN	STEM|POS:PN|LEM:{al~ah|ROOT:Alh|GEN
+(1:1:3:1)	{lr~aHoma`ni	N	STEM|POS:N|LEM:r~aHoma`n|ROOT:rHm|MS|GEN
+(1:1:4:1)	{lr~aHiymi	ADJ	STEM|POS:ADJ|LEM:r~aHiym|ROOT:rHm|MS|GEN
+(1:2:1:1)	{loHamodu	N	STEM|POS:N|LEM:Hamod|ROOT:Hmd|M|NOM
+(1:2:2:1)	lil~ahi	PN	STEM|POS:PN|LEM:{al~ah|ROOT:Alh|GEN
+(1:2:3:1)	rab~i	N	STEM|POS:N|LEM:rab~|ROOT:rbb|M|GEN
+(1:2:4:1)	{loEa`lamiyna	N	STEM|POS:N|LEM:Ea`lamiyn|ROOT:Elm|MP|GEN

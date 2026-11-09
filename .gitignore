@@ -27,3 +27,8 @@ supabase/.temp
 mobile/.env
 mobile/node_modules
 mobile/.expo
+
+# Quranic Arabic Corpus data: GPL, never committed (fixtures excepted)
+*.corpus.txt
+quranic-corpus-morphology*
+!server/test/roots/fixtures/*.corpus.txt
