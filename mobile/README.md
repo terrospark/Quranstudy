@@ -56,3 +56,27 @@ in `server/.env` (`PUBLIC_BASE_URL`), then restart the API and `npm start`.
 - **Lock screen:** recitation keeps playing with the screen locked, and the lock screen shows the surah and ayah with play and pause. (Expo Go may not allow this; the real app build will.)
 - **Continue follows the recitation:** if you close the reader while it recites, "Continue reading" picks up at the ayah you last heard.
 - **Faster:** smoother scrolling, quicker reader opening, and a shorter intro.
+
+## Root words
+
+Most Quran words come from a three-letter root. For example ح م د (praise) gives *al-ḥamdu*, *Muḥammad* and *maḥmūd*.
+
+- **In the reader:** tap a word. Besides playing it, the word sheet now shows its **root**, what the root means, the word's form (noun, verb and so on), and how often the root appears. **See all** opens the root page.
+- **Root page:** every place the root appears, grouped by form. Tap an ayah to open it in the reader. The word from the root is tinted.
+- **Words and roots:** open an ayah's actions (the ring on its number) and choose **Words and roots** to see each word of the ayah with its root.
+- **Root of the day (Today):** one root a day, picked from the surah you were last reading.
+
+### One-time setup (the root data)
+
+Roots come from the **Quranic Arabic Corpus** (corpus.quran.com, GNU GPL, © Kais Dukes), which is credited in About & credits. Until the data is loaded, the root parts of the app stay hidden.
+
+1. Download the morphology file from https://corpus.quran.com/download. The page asks for your email and your agreement to the licence.
+2. Save it **outside** the project folder (never commit it).
+3. Load it. From `server/`, with the API's `.env` in place:
+
+   ```
+   npx tsx --env-file=.env scripts/import-roots.ts /path/to/the-file.txt
+   ```
+
+   It takes a minute or two (it also fetches the English meaning of each word from Quran Foundation) and prints `Imported … words, … roots`. It is safe to run again.
+4. Restart nothing: the next time you tap a word, the root appears.
