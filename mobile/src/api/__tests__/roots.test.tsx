@@ -1,9 +1,9 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { renderHook } from "@testing-library/react-native";
-import type { ReactNode } from "react";
-import { waitFor } from "../../test-utils/waitFor";
-import { api } from "../client";
-import { ApiError } from "../errors";
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { renderHook } from '@testing-library/react-native';
+import type { ReactNode } from 'react';
+import { waitFor } from '../../test-utils/waitFor';
+import { api } from '../client';
+import { ApiError } from '../errors';
 import {
   isRootsUnavailable,
   parseRoot,
@@ -12,13 +12,13 @@ import {
   useRoot,
   useRootOfTheDay,
   useWordRoot,
-} from "../roots";
+} from '../roots';
 
-jest.mock("../client", () => ({ api: jest.fn() }));
-jest.mock("../supabase", () => ({}));
+jest.mock('../client', () => ({ api: jest.fn() }));
+jest.mock('../supabase', () => ({}));
 
 const apiMock = api as jest.Mock;
-const HMD = "حمد";
+const HMD = 'حمد';
 
 let qc: QueryClient;
 const wrapper = ({ children }: { children: ReactNode }) => (
@@ -32,126 +32,115 @@ beforeEach(() => {
 });
 afterEach(() => qc.clear());
 
-describe("parsers never throw", () => {
-  it("parseWordRoot reads a root, and falls back on bad input", () => {
+describe('parsers never throw', () => {
+  it('parseWordRoot reads a root, and falls back on bad input', () => {
     expect(
       parseWordRoot({
-        location: "1:2:1",
+        location: '1:2:1',
         root: {
           letters: HMD,
           occurrences: 68,
           forms: 16,
-          meaning: ["praise", "praised"],
+          meaning: ['praise', 'praised'],
         },
-        lemma: "حَمْد",
-        formLabel: "noun",
-        gloss: "All praises",
+        lemma: 'حَمْد',
+        formLabel: 'noun',
+        gloss: 'All praises',
       }),
     ).toEqual({
-      location: "1:2:1",
+      location: '1:2:1',
       root: {
         letters: HMD,
         occurrences: 68,
         forms: 16,
-        meaning: ["praise", "praised"],
+        meaning: ['praise', 'praised'],
       },
-      lemma: "حَمْد",
-      formLabel: "noun",
-      gloss: "All praises",
+      lemma: 'حَمْد',
+      formLabel: 'noun',
+      gloss: 'All praises',
     });
-    expect(
-      parseWordRoot({ location: "1:1:1", root: null, formLabel: "word" }).root,
-    ).toBeNull();
-    const bad = parseWordRoot("nonsense");
+    expect(parseWordRoot({ location: '1:1:1', root: null, formLabel: 'word' }).root).toBeNull();
+    const bad = parseWordRoot('nonsense');
     expect(bad).toEqual({
-      location: "",
+      location: '',
       root: null,
       lemma: null,
-      formLabel: "word",
+      formLabel: 'word',
       gloss: null,
     });
-    expect(
-      parseWordRoot({ root: { letters: 5, meaning: "x" } }).root,
-    ).toBeNull();
+    expect(parseWordRoot({ root: { letters: 5, meaning: 'x' } }).root).toBeNull();
   });
 
-  it("parseRoot groups forms", () => {
+  it('parseRoot groups forms', () => {
     const r = parseRoot({
       letters: HMD,
       occurrences: 2,
-      meaning: ["praise"],
+      meaning: ['praise'],
       forms: [
         {
-          lemma: "حَمْد",
-          formLabel: "noun",
-          gloss: "praise",
+          lemma: 'حَمْد',
+          formLabel: 'noun',
+          gloss: 'praise',
           count: 2,
-          occurrences: [{ location: "1:2:1", verseKey: "1:2" }, { bad: true }],
+          occurrences: [{ location: '1:2:1', verseKey: '1:2' }, { bad: true }],
         },
       ],
     });
-    expect(r.forms[0]!.occurrences).toEqual([
-      { location: "1:2:1", verseKey: "1:2" },
-    ]);
+    expect(r.forms[0]!.occurrences).toEqual([{ location: '1:2:1', verseKey: '1:2' }]);
     expect(parseRoot(null)).toEqual({
-      letters: "",
+      letters: '',
       occurrences: 0,
       meaning: [],
       forms: [],
     });
   });
 
-  it("parseRootOfTheDay reads three words", () => {
+  it('parseRootOfTheDay reads three words', () => {
     expect(
       parseRootOfTheDay({
         letters: HMD,
-        meaning: ["praise"],
-        words: [{ location: "1:2:1", gloss: "All praises" }],
+        meaning: ['praise'],
+        words: [{ location: '1:2:1', gloss: 'All praises' }],
       }),
     ).toEqual({
       letters: HMD,
-      meaning: ["praise"],
-      words: [{ location: "1:2:1", gloss: "All praises" }],
+      meaning: ['praise'],
+      words: [{ location: '1:2:1', gloss: 'All praises' }],
     });
   });
 });
 
-describe("isRootsUnavailable", () => {
-  it("is true only for a 503 roots_unavailable", () => {
-    expect(isRootsUnavailable(new ApiError(503, "roots_unavailable"))).toBe(
-      true,
-    );
-    expect(isRootsUnavailable(new ApiError(503, "upstream_error"))).toBe(false);
-    expect(isRootsUnavailable(new ApiError(0, "offline"))).toBe(false);
-    expect(isRootsUnavailable(new Error("x"))).toBe(false);
+describe('isRootsUnavailable', () => {
+  it('is true only for a 503 roots_unavailable', () => {
+    expect(isRootsUnavailable(new ApiError(503, 'roots_unavailable'))).toBe(true);
+    expect(isRootsUnavailable(new ApiError(503, 'upstream_error'))).toBe(false);
+    expect(isRootsUnavailable(new ApiError(0, 'offline'))).toBe(false);
+    expect(isRootsUnavailable(new Error('x'))).toBe(false);
     expect(isRootsUnavailable(null)).toBe(false);
   });
 });
 
-describe("hooks", () => {
-  it("useWordRoot asks for the word and parses it", async () => {
+describe('hooks', () => {
+  it('useWordRoot asks for the word and parses it', async () => {
     apiMock.mockResolvedValue({
-      location: "1:2:1",
+      location: '1:2:1',
       root: null,
-      formLabel: "word",
+      formLabel: 'word',
     });
-    const { result } = await renderHook(() => useWordRoot("1:2:1"), {
+    const { result } = await renderHook(() => useWordRoot('1:2:1'), {
       wrapper,
     });
     await waitFor(() => expect(result.current.data).toBeDefined());
-    expect(apiMock).toHaveBeenCalledWith(
-      "/v1/roots/word/1:2:1",
-      expect.anything(),
-    );
+    expect(apiMock).toHaveBeenCalledWith('/v1/roots/word/1:2:1', expect.anything());
   });
 
-  it("useWordRoot is idle without a location", async () => {
-    const { result } = await renderHook(() => useWordRoot(""), { wrapper });
-    expect(result.current.fetchStatus).toBe("idle");
+  it('useWordRoot is idle without a location', async () => {
+    const { result } = await renderHook(() => useWordRoot(''), { wrapper });
+    expect(result.current.fetchStatus).toBe('idle');
     expect(apiMock).not.toHaveBeenCalled();
   });
 
-  it("useRoot URL-encodes Arabic letters", async () => {
+  it('useRoot URL-encodes Arabic letters', async () => {
     apiMock.mockResolvedValue({
       letters: HMD,
       occurrences: 1,
@@ -160,26 +149,20 @@ describe("hooks", () => {
     });
     const { result } = await renderHook(() => useRoot(HMD), { wrapper });
     await waitFor(() => expect(result.current.data).toBeDefined());
-    expect(apiMock).toHaveBeenCalledWith(
-      `/v1/roots/${encodeURIComponent(HMD)}`,
-      expect.anything(),
-    );
+    expect(apiMock).toHaveBeenCalledWith(`/v1/roots/${encodeURIComponent(HMD)}`, expect.anything());
   });
 
-  it("useRootOfTheDay sends the date, and the chapter only when there is one", async () => {
+  it('useRootOfTheDay sends the date, and the chapter only when there is one', async () => {
     apiMock.mockResolvedValue({ letters: HMD, meaning: [], words: [] });
-    await renderHook(() => useRootOfTheDay(67, "2026-11-09"), { wrapper });
+    await renderHook(() => useRootOfTheDay(67, '2026-11-09'), { wrapper });
     await waitFor(() => expect(apiMock).toHaveBeenCalled());
     expect(apiMock).toHaveBeenLastCalledWith(
-      "/v1/roots/of-the-day?date=2026-11-09&chapter=67",
+      '/v1/roots/of-the-day?date=2026-11-09&chapter=67',
       expect.anything(),
     );
     apiMock.mockClear();
-    await renderHook(() => useRootOfTheDay(null, "2026-11-09"), { wrapper });
+    await renderHook(() => useRootOfTheDay(null, '2026-11-09'), { wrapper });
     await waitFor(() => expect(apiMock).toHaveBeenCalled());
-    expect(apiMock).toHaveBeenLastCalledWith(
-      "/v1/roots/of-the-day?date=2026-11-09",
-      expect.anything(),
-    );
+    expect(apiMock).toHaveBeenLastCalledWith('/v1/roots/of-the-day?date=2026-11-09', expect.anything());
   });
 });

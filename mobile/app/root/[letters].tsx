@@ -1,5 +1,5 @@
-import { useLocalSearchParams } from "expo-router";
-import { RootScreen } from "../../src/features/roots/RootScreen";
+import { useLocalSearchParams } from 'expo-router';
+import { RootScreen } from '../../src/features/roots/RootScreen';
 
 /** The route param may arrive URI-encoded; a stray `%` must not crash the page. */
 function decode(value: string): string {
@@ -11,6 +11,6 @@ function decode(value: string): string {
 }
 
 export default function RootRoute() {
-  const { letters = "" } = useLocalSearchParams<{ letters?: string }>();
+  const { letters = '' } = useLocalSearchParams<{ letters?: string }>();
   return <RootScreen letters={decode(letters)} />;
 }

@@ -1,10 +1,10 @@
-import { router } from "expo-router";
-import { memo } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
-import { useJariya } from "../../theme/theme";
-import { Shimmer } from "../../ui/Shimmer";
-import { verseHighlight } from "../reader/highlight";
-import { useVerse } from "../reader/useVerse";
+import { router } from 'expo-router';
+import { memo } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useJariya } from '../../theme/theme';
+import { Shimmer } from '../../ui/Shimmer';
+import { verseHighlight } from '../reader/highlight';
+import { useVerse } from '../reader/useVerse';
 
 interface Props {
   /** The word of the root, 'chapter:verse:position'. */
@@ -17,13 +17,10 @@ interface Props {
  * background; the Quran text itself never animates). The verse comes from the reader's cached
  * chapter query, so only rows that are on screen cause a fetch.
  */
-export const RootAyahRow = memo(function RootAyahRow({
-  location,
-  verseKey,
-}: Props) {
+export const RootAyahRow = memo(function RootAyahRow({ location, verseKey }: Props) {
   const j = useJariya();
   const { verse } = useVerse(verseKey);
-  const [chapter = "", verseNumber = ""] = verseKey.split(":");
+  const [chapter = '', verseNumber = ''] = verseKey.split(':');
   const hl = verseHighlight(j);
 
   return (
@@ -37,7 +34,7 @@ export const RootAyahRow = memo(function RootAyahRow({
       {verse ? (
         <View style={styles.words}>
           {verse.words
-            .filter((w) => w.charType === "word")
+            .filter((w) => w.charType === 'word')
             .map((w) => (
               <Text
                 key={w.location}
@@ -68,14 +65,14 @@ const styles = StyleSheet.create({
     gap: 4,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
-  key: { fontFamily: "Inter-Medium", fontSize: 13 },
-  words: { flexDirection: "row-reverse", flexWrap: "wrap", columnGap: 8 },
+  key: { fontFamily: 'Inter-Medium', fontSize: 13 },
+  words: { flexDirection: 'row-reverse', flexWrap: 'wrap', columnGap: 8 },
   word: {
-    fontFamily: "AmiriQuran",
+    fontFamily: 'AmiriQuran',
     fontSize: 24,
     lineHeight: 48,
     borderRadius: 8,
     paddingHorizontal: 2,
-    writingDirection: "rtl",
+    writingDirection: 'rtl',
   },
 });

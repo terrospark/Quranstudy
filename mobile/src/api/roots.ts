@@ -1,6 +1,6 @@
-import { useQuery } from "@tanstack/react-query";
-import { api } from "./client";
-import { ApiError } from "./errors";
+import { useQuery } from '@tanstack/react-query';
+import { api } from './client';
+import { ApiError } from './errors';
 
 // Root data is reference content, like chapters: it never changes while the app runs.
 // Parsers never throw: anything missing or of the wrong type falls back to a safe default.
@@ -42,21 +42,16 @@ export interface RootOfTheDay {
 }
 
 type Json = Record<string, unknown>;
-const isObj = (v: unknown): v is Json =>
-  typeof v === "object" && v !== null && !Array.isArray(v);
+const isObj = (v: unknown): v is Json => typeof v === 'object' && v !== null && !Array.isArray(v);
 const obj = (v: unknown): Json => (isObj(v) ? v : {});
-const str = (v: unknown, fallback = ""): string =>
-  typeof v === "string" ? v : fallback;
-const strOrNull = (v: unknown): string | null =>
-  typeof v === "string" ? v : null;
-const num = (v: unknown): number =>
-  typeof v === "number" && Number.isFinite(v) ? Math.trunc(v) : 0;
+const str = (v: unknown, fallback = ''): string => (typeof v === 'string' ? v : fallback);
+const strOrNull = (v: unknown): string | null => (typeof v === 'string' ? v : null);
+const num = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) ? Math.trunc(v) : 0);
 const strings = (v: unknown): string[] =>
-  Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : [];
+  Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [];
 
 function parseRootInfo(v: unknown): RootInfo | null {
-  if (!isObj(v) || typeof v.letters !== "string" || v.letters === "")
-    return null;
+  if (!isObj(v) || typeof v.letters !== 'string' || v.letters === '') return null;
   return {
     letters: v.letters,
     occurrences: num(v.occurrences),
@@ -71,14 +66,14 @@ export function parseWordRoot(v: unknown): WordRoot {
     location: str(o.location),
     root: parseRootInfo(o.root),
     lemma: strOrNull(o.lemma),
-    formLabel: str(o.formLabel, "word"),
+    formLabel: str(o.formLabel, 'word'),
     gloss: strOrNull(o.gloss),
   };
 }
 
 function parseOccurrence(v: unknown): RootOccurrence[] {
   const o = obj(v);
-  return typeof o.location === "string" && typeof o.verseKey === "string"
+  return typeof o.location === 'string' && typeof o.verseKey === 'string'
     ? [{ location: o.location, verseKey: o.verseKey }]
     : [];
 }
@@ -91,12 +86,10 @@ export function parseRoot(v: unknown): RootDetail {
     meaning: strings(o.meaning),
     forms: (Array.isArray(o.forms) ? o.forms : []).filter(isObj).map((f) => ({
       lemma: strOrNull(f.lemma),
-      formLabel: str(f.formLabel, "word"),
+      formLabel: str(f.formLabel, 'word'),
       gloss: strOrNull(f.gloss),
       count: num(f.count),
-      occurrences: (Array.isArray(f.occurrences) ? f.occurrences : []).flatMap(
-        parseOccurrence,
-      ),
+      occurrences: (Array.isArray(f.occurrences) ? f.occurrences : []).flatMap(parseOccurrence),
     })),
   };
 }
@@ -108,7 +101,7 @@ export function parseRootOfTheDay(v: unknown): RootOfTheDay {
     meaning: strings(o.meaning),
     words: (Array.isArray(o.words) ? o.words : [])
       .filter(isObj)
-      .filter((w) => typeof w.location === "string")
+      .filter((w) => typeof w.location === 'string')
       .map((w) => ({
         location: w.location as string,
         gloss: strOrNull(w.gloss),
@@ -118,11 +111,7 @@ export function parseRootOfTheDay(v: unknown): RootOfTheDay {
 
 /** True when the server has no root data yet (the import has not been run). */
 export function isRootsUnavailable(error: unknown): boolean {
-  return (
-    error instanceof ApiError &&
-    error.status === 503 &&
-    error.code === "roots_unavailable"
-  );
+  return error instanceof ApiError && error.status === 503 && error.code === 'roots_unavailable';
 }
 
 /** Not worth retrying when the data is simply not there yet; otherwise the app's usual rule. */
@@ -133,36 +122,30 @@ const retry = (count: number, error: unknown) =>
 
 export const useWordRoot = (location: string) =>
   useQuery<WordRoot>({
-    queryKey: ["roots", "word", location],
+    queryKey: ['roots', 'word', location],
     staleTime: Infinity,
-    enabled: location !== "",
+    enabled: location !== '',
     retry,
-    queryFn: async ({ signal }) =>
-      parseWordRoot(await api(`/v1/roots/word/${location}`, { signal })),
+    queryFn: async ({ signal }) => parseWordRoot(await api(`/v1/roots/word/${location}`, { signal })),
   });
 
 export const useRoot = (letters: string) =>
   useQuery<RootDetail>({
-    queryKey: ["roots", "root", letters],
+    queryKey: ['roots', 'root', letters],
     staleTime: Infinity,
-    enabled: letters !== "",
+    enabled: letters !== '',
     retry,
     queryFn: async ({ signal }) =>
-      parseRoot(
-        await api(`/v1/roots/${encodeURIComponent(letters)}`, { signal }),
-      ),
+      parseRoot(await api(`/v1/roots/${encodeURIComponent(letters)}`, { signal })),
   });
 
 export const useRootOfTheDay = (chapter: number | null, date: string) =>
   useQuery<RootOfTheDay>({
-    queryKey: ["roots", "day", chapter, date],
+    queryKey: ['roots', 'day', chapter, date],
     staleTime: Infinity,
     retry,
     queryFn: async ({ signal }) =>
       parseRootOfTheDay(
-        await api(
-          `/v1/roots/of-the-day?date=${date}${chapter ? `&chapter=${chapter}` : ""}`,
-          { signal },
-        ),
+        await api(`/v1/roots/of-the-day?date=${date}${chapter ? `&chapter=${chapter}` : ''}`, { signal }),
       ),
   });
