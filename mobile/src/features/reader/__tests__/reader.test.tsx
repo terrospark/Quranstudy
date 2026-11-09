@@ -352,6 +352,8 @@ describe('leaving the reader', () => {
     const calls = (FlashList as unknown as jest.Mock).mock.calls;
     expect(calls.length).toBeGreaterThan(0);
     expect(calls[calls.length - 1][0].data).toHaveLength(verses.length);
+    // An ayah only half hidden under the header does not count as on screen.
+    expect(calls[calls.length - 1][0].viewabilityConfig).toEqual({ itemVisiblePercentThreshold: 50 });
   });
 
   it('keeps this surah’s recitation playing when the reader closes', async () => {

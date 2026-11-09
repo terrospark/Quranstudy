@@ -33,6 +33,11 @@ interface Props {
 }
 
 const keyOf = (v: Verse) => v.verseKey;
+/**
+ * An ayah counts as on screen once half of it shows, so a sliver left under the floating
+ * header is not "the first ayah" for bookmarks, the saved place or the pill's Play.
+ */
+const VIEWABILITY = { itemVisiblePercentThreshold: 50 };
 
 function close() {
   if (router.canGoBack()) router.back();
@@ -93,7 +98,8 @@ export function ReaderScreen({ chapter, initialVerse }: Props) {
   const onViewableItemsChanged = useCallback(({ viewableItems }: { viewableItems: { item: Verse }[] }) => {
     firstVisible.current = viewableItems[0]?.item.verseNumber ?? null;
   }, []);
-  const visibleVerse = useCallback(() => firstVisible.current, []);
+  // Before the list reports (its first 250 ms), the ayah the reader opened at stands in.
+  const visibleVerse = useCallback(() => firstVisible.current ?? initialVerse ?? null, [initialVerse]);
 
   // Remember where the reader stopped (playing ayah, else first on screen). The
   // recitation keeps going after close; the now-playing pill controls it.
@@ -103,7 +109,7 @@ export function ReaderScreen({ chapter, initialVerse }: Props) {
       if (useReaderPosition.getState().lastReaderPath === null) return;
       const { chapter: playingChapter, verseKey } = usePlayer.getState();
       const playingVerse = playingChapter === chapter && verseKey ? Number(verseKey.split(':')[1]) : null;
-      const verse = playingVerse ?? visibleVerse() ?? initialVerse;
+      const verse = playingVerse ?? visibleVerse();
       useReaderPosition.getState().set(`/reader/${chapter}${verse ? `?verse=${verse}` : ''}`);
     };
     const sub = AppState.addEventListener('change', (state) => {
@@ -173,6 +179,7 @@ export function ReaderScreen({ chapter, initialVerse }: Props) {
         renderItem={renderItem}
         onScrollBeginDrag={onScrollBeginDrag}
         onViewableItemsChanged={onViewableItemsChanged}
+        viewabilityConfig={VIEWABILITY}
         contentContainerStyle={{ paddingTop: top, paddingBottom: insets.bottom + PILL_CLEARANCE }}
         ListHeaderComponent={bismillah}
       />

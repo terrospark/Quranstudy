@@ -24,6 +24,8 @@ export function Chips<T extends string | number>({ label, options, value, onChan
               key={String(o.value)}
               accessibilityRole="radio"
               accessibilityState={{ selected }}
+              // iOS has no radiogroup trait, so each chip names its row.
+              accessibilityHint={label}
               onPress={() => {
                 if (selected) return;
                 void haptics.select();

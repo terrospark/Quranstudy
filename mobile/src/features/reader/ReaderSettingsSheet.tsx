@@ -24,11 +24,14 @@ const REPEAT_AYAH = times<PlaybackPrefs['repeatAyah']>([1, 2, 3, 5]);
 const REPEAT_RANGE = times<PlaybackPrefs['repeatRange']>([1, 2, 3]);
 const RATES = times<PlaybackPrefs['rate']>([0.75, 1, 1.25, 1.5]);
 
-/** The range the recitation out now covers, read back as a choice; a whole surah when idle. */
+/**
+ * The range this reader's recitation covers, read back as a choice; a whole surah when idle or
+ * when another surah is playing.
+ */
 function currentRange(): PlayRange {
-  const { range } = usePlayer.getState();
+  const { range, chapter } = usePlayer.getState();
   const total = chapterAyahs().length;
-  if (!range || total === 0) return 'surah';
+  if (!range || total === 0 || chapter !== usePlayRange.getState().chapter) return 'surah';
   if (range.first === range.last && total > 1) return 'ayah';
   return range.first === 0 ? 'surah' : 'from';
 }
@@ -59,6 +62,8 @@ export function ReaderSettingsSheet() {
   const range = chosen ?? initial;
 
   const chooseRange = (next: PlayRange) => {
+    // Without a reader's chapter the choice could never apply; leave it.
+    if (usePlayRange.getState().chapter === null) return;
     usePlayRange.getState().choose(next);
     restart(next);
   };

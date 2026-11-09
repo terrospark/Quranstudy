@@ -15,7 +15,7 @@ import { useReaderSettings } from './readerSettings';
 
 interface Props {
   chapter: number;
-  /** The ayah number to bookmark when nothing of this chapter is playing (first on screen). */
+  /** The first ayah on screen below the header (else the one the reader opened at), or null. */
   visibleVerse: () => number | null;
 }
 
@@ -43,11 +43,15 @@ export function PillBar({ chapter, visibleVerse }: Props) {
     const player = usePlayer.getState();
     if (mine) player.toggle();
     else if (ayahs) {
-      // "This ayah" and "From this ayah" start at the ayah on screen; the player applies the range.
-      const choice = usePlayRange.getState().rangeFor(chapter);
-      const verse = choice === 'ayah' || choice === 'from' ? visibleVerse() : null;
-      if (verse) void player.playChapter(chapter, ayahs, `${chapter}:${verse}`);
-      else void player.playChapter(chapter, ayahs);
+      // Only the pill uses the sheet's Play choice. "This ayah" and "From this ayah" start at
+      // the ayah on screen (or the first, when none is known yet).
+      const range = usePlayRange.getState().rangeFor(chapter);
+      if (!range) {
+        void player.playChapter(chapter, ayahs);
+        return;
+      }
+      const verse = range === 'surah' ? null : visibleVerse();
+      void player.playChapter(chapter, ayahs, verse ? `${chapter}:${verse}` : undefined, { range });
     }
   };
 

@@ -21,6 +21,7 @@ import { usePlayRange } from '../../../state/playRange';
 import { resetSignedOutState } from '../../../state/reset';
 import { useThemeSettings } from '../../../theme/settings';
 import { useA11y } from '../../../ui/a11y';
+import { AyahActions } from '../AyahActions';
 import { PillBar } from '../PillBar';
 import { ReaderScreen } from '../ReaderScreen';
 import { ReaderSettingsSheet } from '../ReaderSettingsSheet';
@@ -282,27 +283,59 @@ describe('playback quick choices', () => {
     expect(usePlayer.getState()).toMatchObject({ playing: false, verseKey: null });
   });
 
-  it('other chapter starts without a range use the choice; it resets on a new chapter and on sign-out', async () => {
+  it('only the pill uses the choice: "Play from here" still plays on through the surah', async () => {
     usePlayRange.getState().choose('ayah');
-    await act(async () => usePlayer.getState().playChapter(1, recitation, '1:3'));
-    expect(usePlayer.getState().range).toEqual({ first: 2, last: 2 });
-    // An explicit range wins.
-    await act(async () => usePlayer.getState().playChapter(1, recitation, '1:2', { range: 'from' }));
+    await render(wrap(<AyahActions verseKey="1:2" />));
+    await fireEvent.press(screen.getByText('Play from here'));
+    await waitFor(() => expect(engine.loads).toEqual(['u2']));
     expect(usePlayer.getState().range).toEqual({ first: 1, last: 2 });
+    await finish();
+    expect(engine.loads).toEqual(['u2', 'u3']);
+    // A start without a range keeps the old default.
+    await act(async () => usePlayer.getState().playChapter(1, recitation));
+    expect(usePlayer.getState().range).toEqual({ first: 0, last: 2 });
+  });
 
-    // Another chapter's reader clears it.
-    usePlayRange.getState().enterChapter(2);
-    expect(usePlayRange.getState().range).toBeNull();
-    usePlayRange.getState().enterChapter(1);
-    await act(async () => usePlayer.getState().playChapter(1, recitation, '1:2'));
-    expect(usePlayer.getState().range).toEqual({ first: 1, last: 2 });
-
-    // Reopening the same chapter keeps it; sign-out drops it.
+  it('the choice resets on a new chapter and on sign-out', async () => {
     usePlayRange.getState().choose('ayah');
     usePlayRange.getState().enterChapter(1);
     expect(usePlayRange.getState().range).toBe('ayah');
+    usePlayRange.getState().enterChapter(2);
+    expect(usePlayRange.getState().range).toBeNull();
+    usePlayRange.getState().enterChapter(1);
+    usePlayRange.getState().choose('from');
     resetSignedOutState();
     expect(usePlayRange.getState()).toMatchObject({ chapter: null, range: null });
+  });
+
+  it('the pill falls back to the ayah the reader opened at, then to the first ayah', async () => {
+    usePlayRange.getState().choose('ayah');
+    await render(wrap(<ReaderScreen chapter={1} initialVerse={3} />));
+    // No viewable items reported yet.
+    await fireEvent.press(screen.getByRole('button', { name: 'Play' }));
+    await waitFor(() => expect(engine.loads).toEqual(['u3']));
+    expect(usePlayer.getState().range).toEqual({ first: 2, last: 2 });
+    await screen.unmount();
+    usePlayer.getState().stop();
+
+    usePlayRange.getState().choose('ayah');
+    await render(wrap(<PillBar chapter={1} visibleVerse={() => null} />));
+    await fireEvent.press(screen.getByRole('button', { name: 'Play' }));
+    await waitFor(() => expect(engine.loads).toEqual(['u3', 'u1']));
+    expect(usePlayer.getState().range).toEqual({ first: 0, last: 0 });
+  });
+
+  it('the sheet shows the whole surah while another surah plays, and ignores Play taps without a reader', async () => {
+    await act(async () => usePlayer.getState().playChapter(2, recitation.map((a) => ({ ...a, verseKey: a.verseKey.replace('1:', '2:') })), '2:2', { range: 'ayah' }));
+    await render(wrap(<ReaderSettingsSheet />));
+    expect(within(radiogroup('Play')).getByRole('radio', { name: 'Whole surah' }).props.accessibilityState).toMatchObject({ selected: true });
+    expect(within(radiogroup('Play')).getByRole('radio', { name: 'Whole surah' }).props.accessibilityHint).toBe('Play');
+    await screen.unmount();
+
+    usePlayRange.getState().reset();
+    await render(wrap(<ReaderSettingsSheet />));
+    await fireEvent.press(within(radiogroup('Play')).getByRole('radio', { name: 'This ayah' }));
+    expect(usePlayRange.getState().range).toBeNull();
   });
 
   it('the reader screen claims its chapter for the choice', async () => {
