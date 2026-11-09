@@ -74,11 +74,15 @@ export function bwToArabic(bw: string): string {
 }
 
 const LOCATION = /^\((\d+):(\d+):(\d+):(\d+)\)$/;
-const VERB_FORMS = /^\((II|III|IV|V|VI|VII|VIII|IX|X)\)$/;
+const VERB_FORMS = /^\((II|III|IV|V|VI|VII|VIII|IX|X|XI|XII)\)$/;
 
 function formLabelFor(pos: string, features: string[]): string {
-  if (features.includes('ACT_PCPL')) return 'active participle';
-  if (features.includes('PASS_PCPL')) return 'passive participle';
+  // The corpus writes participles as two features (ACT|PCPL, PASS|PCPL); ACT_PCPL is accepted too.
+  const participle = features.includes('PCPL');
+  if (features.includes('ACT_PCPL') || (participle && features.includes('ACT')))
+    return 'active participle';
+  if (features.includes('PASS_PCPL') || (participle && features.includes('PASS')))
+    return 'passive participle';
   if (features.includes('VN')) return 'verbal noun';
   switch (pos) {
     case 'N':
@@ -112,7 +116,12 @@ export function parseCorpus(text: string): CorpusWord[] {
     const location = `${chapter}:${verse}:${position}`;
     const features = featureText.split('|');
     const root = features.find((f) => f.startsWith('ROOT:'))?.slice(5) ?? null;
-    const lemma = features.find((f) => f.startsWith('LEM:'))?.slice(4) ?? null;
+    // A trailing number marks a homonym (maE2); it is not part of the word.
+    const lemma =
+      features
+        .find((f) => f.startsWith('LEM:'))
+        ?.slice(4)
+        .replace(/\d+$/, '') ?? null;
     const isStem = features.includes('STEM');
 
     const existing = words.get(location);

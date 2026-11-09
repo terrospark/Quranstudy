@@ -105,6 +105,33 @@ describe('parseCorpus', () => {
     expect(label('POS:N|VN')).toBe('verbal noun');
   });
 
+  it('reads participles the way the real corpus writes them (ACT|PCPL, PASS|PCPL)', () => {
+    const [act, pass, formX] = parseCorpus(
+      HEADER +
+        '(1:4:1:1)\tma`liki\tN\tSTEM|POS:N|ACT|PCPL|LEM:ma`lik|ROOT:mlk|M|GEN\n' +
+        '(1:7:6:2)\tmagoDuwbi\tN\tSTEM|POS:N|PASS|PCPL|LEM:magoDuwb|ROOT:gDb|M|GEN\n' +
+        '(1:6:3:2)\tmusotaqiyma\tADJ\tSTEM|POS:ADJ|ACT|PCPL|(X)|LEM:m~usotaqiym|ROOT:qwm|M|ACC\n',
+    );
+    expect(act!.formLabel).toBe('active participle');
+    expect(pass!.formLabel).toBe('passive participle');
+    expect(formX!.formLabel).toBe('active participle');
+  });
+
+  it('knows verb forms XI and XII', () => {
+    const [xi, xii] = parseCorpus(
+      HEADER +
+        '(5:1:1:1)\tx\tV\tSTEM|POS:V|PERF|(XI)|LEM:l|ROOT:ktb\n' +
+        '(5:1:2:1)\tx\tV\tSTEM|POS:V|PERF|(XII)|LEM:l|ROOT:ktb\n',
+    );
+    expect(xi!.formLabel).toBe('verb (form XI)');
+    expect(xii!.formLabel).toBe('verb (form XII)');
+  });
+
+  it('drops the homonym number from a lemma (maE2 is shown as maE)', () => {
+    const [w] = parseCorpus(HEADER + '(9:40:20:1)\tmaEanaA\tLOC\tSTEM|POS:LOC|LEM:maE2|ROOT:mEE\n');
+    expect(w!.lemma).toBe('maE');
+  });
+
   it('skips # comment and header lines', () => {
     expect(parseCorpus(HEADER + '# trailing comment\n')).toEqual([]);
   });
