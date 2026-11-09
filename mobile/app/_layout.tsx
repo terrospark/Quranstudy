@@ -62,6 +62,8 @@ function Gate() {
           <Stack.Screen name="reader/ayah" options={sheet} />
           <Stack.Screen name="reader/settings" options={sheet} />
           <Stack.Screen name="family/add" options={{ ...sheet, sheetAllowedDetents: [0.75, 1] }} />
+          <Stack.Screen name="family/target" options={{ ...sheet, sheetAllowedDetents: [0.75, 1] }} />
+          <Stack.Screen name="family/[id]" />
           <Stack.Screen name="memorize/surah/[id]" />
           {/* No swipe-down: closing mid-session asks first. */}
           <Stack.Screen name="review" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
