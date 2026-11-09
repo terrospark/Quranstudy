@@ -61,6 +61,7 @@ function Gate() {
           <Stack.Screen name="reader/word" options={sheet} />
           <Stack.Screen name="reader/ayah" options={sheet} />
           <Stack.Screen name="reader/settings" options={sheet} />
+          <Stack.Screen name="memorize/surah/[id]" />
         </Stack.Protected>
         <Stack.Protected guard={!session}>
           <Stack.Screen name="sign-in" />
