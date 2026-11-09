@@ -7,6 +7,7 @@ import { useTarget } from '../../src/api/hifz';
 import { useActiveLearnerId, useChapters, useMe, useWird } from '../../src/api/queries';
 import type { Me } from '../../src/api/types';
 import { usePlayer } from '../../src/audio/player';
+import { haptics } from '../../src/haptics';
 import { useLearner } from '../../src/state/learner';
 
 jest.mock('expo-router', () => ({
@@ -24,6 +25,7 @@ jest.mock('../../src/api/hifz', () => ({
   useTarget: jest.fn(),
 }));
 jest.mock('../../src/api/supabase', () => ({}));
+jest.mock('../../src/haptics', () => ({ haptics: { select: jest.fn(), complete: jest.fn() } }));
 jest.mock('@react-native-async-storage/async-storage', () =>
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
@@ -129,5 +131,31 @@ describe('Family tab', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
     expect(m.refetch).toHaveBeenCalled();
   });
-});
 
+  it('does nothing when the active card is tapped', async () => {
+    const stop = jest.fn();
+    usePlayer.setState({ playing: true, stop });
+    useLearner.setState({ learnerId: 'l1' });
+    await render(wrap(<Family />));
+    await fireEvent.press(screen.getByRole('button', { name: 'Aisha, active' }));
+    expect(useLearner.getState().learnerId).toBe('l1');
+    expect(stop).not.toHaveBeenCalled();
+    expect(haptics.select).not.toHaveBeenCalled();
+  });
+
+  it('does not stop a player that is not playing', async () => {
+    const stop = jest.fn();
+    usePlayer.setState({ playing: false, stop });
+    await render(wrap(<Family />));
+    await fireEvent.press(screen.getByRole('button', { name: 'Yusuf' }));
+    expect(useLearner.getState().learnerId).toBe('l2');
+    expect(stop).not.toHaveBeenCalled();
+  });
+
+  it('keeps the cached list when a background refetch fails', async () => {
+    (useMe as jest.Mock).mockReturnValue(query({ data: me, error: new Error('Offline') }));
+    await render(wrap(<Family />));
+    expect(screen.getByText('Yusuf')).toBeTruthy();
+    expect(screen.queryByText('Offline')).toBeNull();
+  });
+});

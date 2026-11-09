@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import {
   GOAL_LABELS,
@@ -87,6 +87,8 @@ export function AddChildForm() {
   const [step, setStep] = useState<'form' | 'consent'>('form');
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  // State updates are async, so two taps in one frame would both pass a `busy` check.
+  const inFlight = useRef(false);
 
   const draft = (): NewChild | null => {
     const name = nickname.trim();
@@ -127,33 +129,47 @@ export function AddChildForm() {
   };
 
   const onAdd = async () => {
+    if (inFlight.current) return;
     const child = draft();
     if (!child) return;
+    inFlight.current = true;
     setBusy(true);
     try {
-      const status = (await consent.refetch()).data;
+      const read = await consent.refetch();
+      const status = read.isError ? undefined : read.data;
+      if (!status) {
+        setError('Could not check parental consent. Please try again.');
+        return;
+      }
       if (status === 'confirmed' && (await create(child))) return;
       setStep('consent');
       // A pending request already has an email out; the parent can ask for another.
       if (status !== 'pending') await sendEmail();
     } finally {
+      inFlight.current = false;
       setBusy(false);
     }
   };
 
   const onCheck = async () => {
+    if (inFlight.current) return;
     const child = draft();
     if (!child) return;
+    inFlight.current = true;
     setBusy(true);
     setMessage(null);
     try {
-      const status = (await consent.refetch()).data;
-      if (status !== 'confirmed') {
+      const read = await consent.refetch();
+      const status = read.isError ? undefined : read.data;
+      if (!status) {
+        setMessage('Could not check parental consent. Please try again.');
+      } else if (status !== 'confirmed') {
         setMessage('Not confirmed yet. Please open the link in the email we sent.');
       } else if (!(await create(child))) {
         setMessage('Not confirmed yet. Please open the link in the email we sent.');
       }
     } finally {
+      inFlight.current = false;
       setBusy(false);
     }
   };

@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import FamilyAdd from '../../../../app/family/add';
@@ -185,5 +185,42 @@ describe('Add a child', () => {
     await fill('Maryam');
     await submit();
     await waitFor(() => expect(screen.getByText('Could not send the email.')).toBeTruthy());
+  });
+
+  it('posts once when Add child is pressed twice in the same frame', async () => {
+    routeApi(() => 'confirmed');
+    await render(wrap(<FamilyAdd />));
+    await fill('Maryam');
+    const button = screen.getByRole('button', { name: 'Add child' });
+    await act(async () => {
+      fireEvent.press(button);
+      fireEvent.press(button);
+    });
+    await waitFor(() => expect(router.back).toHaveBeenCalled());
+    expect(calls('/v1/learners')).toHaveLength(1);
+  });
+
+  it('shows an error, not the emailed copy, when the consent read fails', async () => {
+    mockApi.mockImplementation(async (path: string) => {
+      if (path === '/v1/consent') throw new ApiError(500, 'server', 'Consent unavailable');
+      return {};
+    });
+    await render(wrap(<FamilyAdd />));
+    await fill('Maryam');
+    await submit();
+    await waitFor(() => expect(screen.getByText('Could not check parental consent. Please try again.')).toBeTruthy());
+    expect(screen.queryByText(/emailed you/)).toBeNull();
+    expect(calls('/v1/consent/request')).toHaveLength(0);
+    expect(calls('/v1/learners')).toHaveLength(0);
+    expect(screen.getByRole('button', { name: 'Add child' })).toBeTruthy();
+  });
+
+  it('does not send a new email when consent is already pending', async () => {
+    routeApi(() => 'pending');
+    await render(wrap(<FamilyAdd />));
+    await fill('Maryam');
+    await submit();
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Check again' })).toBeTruthy());
+    expect(calls('/v1/consent/request')).toHaveLength(0);
   });
 });

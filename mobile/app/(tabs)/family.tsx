@@ -30,7 +30,7 @@ export default function Family() {
   return (
     <LargeTitle title="Family" right={<ProfileButton />} bottomInset={110}>
       <View style={styles.stack}>
-        {me.error ? (
+        {!me.data && me.error ? (
           <ErrorCard error={me.error} onRetry={() => void me.refetch()} />
         ) : !me.data ? (
           <View accessible accessibilityLabel="Loading" accessibilityRole="progressbar" style={styles.pad}>
