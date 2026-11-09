@@ -4,7 +4,8 @@ import type { ReactNode } from 'react';
 import { haptics } from '../../haptics';
 import { useCelebration, useLearner } from '../../state/learner';
 import { api } from '../client';
-import { useActiveLearnerId, useMarkDone } from '../queries';
+import { useFamilyWeek } from '../family';
+import { localDate, useActiveLearnerId, useMarkDone } from '../queries';
 import type { WirdState } from '../types';
 
 jest.mock('../client', () => {
@@ -132,6 +133,28 @@ describe('useMarkDone', () => {
     });
     await waitFor(() => expect(useCelebration.getState().pending).toBe(true));
     expect(apiMock.mock.calls[0][0]).toBe('/v1/learners/a/wird/done');
+  });
+
+  it('a mark-done invalidates history and the week line updates', async () => {
+    qc.setQueryData(['wird', 'a'], wird(1, ['1:1']));
+    let amount = 1;
+    apiMock.mockImplementation(async (path: string) =>
+      path.includes('/wird/history')
+        ? { days: [{ date: localDate(), amount_done: amount, completed: false }] }
+        : wirdJson(0, ['1:1', '1:2']),
+    );
+    const { result } = await renderHook(
+      () => ({ week: useFamilyWeek(['a']), mark: useMarkDone('a') }),
+      { wrapper },
+    );
+    await waitFor(() => expect(result.current.week.data).toEqual({ a: 1 }));
+    amount = 2;
+    await act(async () => {
+      result.current.mark.mutate('1:2');
+    });
+    await waitFor(() => expect(result.current.week.data).toEqual({ a: 2 }));
+    const historyCalls = apiMock.mock.calls.filter(([p]) => String(p).includes('/wird/history'));
+    expect(historyCalls).toHaveLength(2);
   });
 
   it('does not celebrate when remaining was already 0', async () => {

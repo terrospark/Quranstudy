@@ -24,7 +24,6 @@ export const copy = Object.freeze({
   continueFrom: (surah: string, ayah: number | null) => (ayah ? `${surah}, from ayah ${ayah}` : surah),
   review: (n: number) => `Review ${n}`,
   continueReading: 'Continue reading',
-  retry: 'Retry',
   riverTitle: Object.freeze({
     afterFajr: "This morning's river",
     midday: "Today's river",

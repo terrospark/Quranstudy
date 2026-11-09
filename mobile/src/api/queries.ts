@@ -191,6 +191,8 @@ export function useMarkDone(learnerId: string | null) {
     },
     onSuccess: (state, _key, ctx) => {
       qc.setQueryData(key, state);
+      // Prefix match: refreshes the 7-day (Today) and 14-day (Family) history alike.
+      void qc.invalidateQueries({ queryKey: ['wird-history', learnerId] });
       const before = ctx?.previous?.portion?.remaining ?? 0;
       if (before > 0 && state.portion?.remaining === 0) useCelebration.getState().mark();
     },

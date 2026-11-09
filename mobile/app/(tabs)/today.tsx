@@ -66,7 +66,7 @@ export default function Today() {
         activeId
           ? [
               ...wirds.map((w) => w.refetch()),
-              history.refetch(),
+              // The week shares the active learner's 7-day history key, so this also refreshes the drops.
               week.refetch(),
               due.refetch(),
               summary.refetch(),
@@ -91,7 +91,7 @@ export default function Today() {
   return (
     <LargeTitle
       title={copy.riverTitle[band]}
-      header={<TodayHeader band={band} date={now} onRetry={meFailed ? () => void me.refetch() : undefined} />}
+      header={<TodayHeader band={band} date={now} />}
       background={<Sky band={band} />}
       right={<ProfileButton />}
       bottomInset={110 + nowPlayingInset}

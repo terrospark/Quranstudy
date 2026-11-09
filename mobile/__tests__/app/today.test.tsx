@@ -235,12 +235,14 @@ describe('Today: the family river', () => {
     expect(screen.queryByText(/^Review/)).toBeNull();
   });
 
-  it('header shows a retry when /me fails', async () => {
+  it('shows one retry, in the error card, when /me fails', async () => {
     const q = query<Me>({ error: new Error('Could not reach Jariya.') });
     (useMe as jest.Mock).mockReturnValue(q);
     (useActiveLearnerId as jest.Mock).mockReturnValue(null);
     await render(ui);
-    await fireEvent.press(screen.getByRole('button', { name: 'Retry' }));
+    expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull();
+    expect(screen.getAllByText('Try again')).toHaveLength(1);
+    await fireEvent.press(screen.getByText('Try again'));
     expect(q.refetch).toHaveBeenCalled();
     expect(screen.queryByLabelText('Loading')).toBeNull();
   });
@@ -283,7 +285,7 @@ describe('Today: the family river', () => {
     expect(screen.getAllByLabelText('Loading').length).toBeGreaterThanOrEqual(2);
   });
 
-  it('refetches every stream, the week, due, summary and reflection on pull to refresh', async () => {
+  it('refetches every stream, the week (once), due, summary and reflection on pull to refresh', async () => {
     const w = [query({ data: wird(4) }), query({ data: wird(2) })];
     (useWirds as jest.Mock).mockReturnValue(w);
     const h = query({ data: days(['done', 'done', 'done', 'done', 'done', 'done', 'missed']) });
@@ -302,7 +304,9 @@ describe('Today: the family river', () => {
       await control.props.onRefresh();
     });
     expect(haptics.refresh).toHaveBeenCalled();
-    for (const q of [...w, h, s, r, d]) expect(q.refetch).toHaveBeenCalled();
-    expect(week.refetch).toHaveBeenCalled();
+    for (const q of [...w, s, r, d]) expect(q.refetch).toHaveBeenCalled();
+    // The week refetches the same 7-day history key; the drops are not fetched twice.
+    expect(week.refetch).toHaveBeenCalledTimes(1);
+    expect(h.refetch).not.toHaveBeenCalled();
   });
 });

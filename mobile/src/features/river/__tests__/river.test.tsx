@@ -1,11 +1,13 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { Dimensions, StyleSheet } from 'react-native';
 import { withRepeat } from 'react-native-reanimated';
 import { haptics } from '../../../haptics';
 import { contrast } from '../../../theme/contrast';
 import { palette } from '../../../theme/palettes';
 import { useA11y, useIsActive } from '../../../ui/a11y';
 import type { StreamFill } from '../fill';
-import { RiverView } from '../RiverView';
+import { RIVER_HEIGHT, riverLayout } from '../layout';
+import { RiverView, fillDash } from '../RiverView';
 import { WeekDrops } from '../WeekDrops';
 
 jest.mock('../../../haptics', () => ({ haptics: { select: jest.fn(), success: jest.fn() } }));
@@ -114,6 +116,85 @@ describe('RiverView', () => {
     expect(haptics.success).toHaveBeenCalledTimes(1);
   });
 
+  it('holds the crossing while Today is hidden and plays it once on return', async () => {
+    const { rerender } = await render(<RiverView learners={family} activeId="l2" onPick={jest.fn()} />);
+    const full = [family[0], { ...family[1], fill: fill(10, 10) }, family[2]];
+    (useIsActive as jest.Mock).mockReturnValue(false);
+    await act(async () => {
+      await rerender(<RiverView learners={full} activeId="l2" onPick={jest.fn()} />);
+    });
+    expect(haptics.success).not.toHaveBeenCalled();
+    (useIsActive as jest.Mock).mockReturnValue(true);
+    await act(async () => {
+      await rerender(<RiverView learners={full} activeId="l2" onPick={jest.fn()} />);
+    });
+    expect(haptics.success).toHaveBeenCalledTimes(1);
+    await rerender(<RiverView learners={full} activeId="l2" onPick={jest.fn()} />);
+    expect(haptics.success).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not celebrate a learner who first loads already complete', async () => {
+    const loading = [family[0], { ...family[1], fill: null, unknown: true }, family[2]];
+    const { rerender } = await render(<RiverView learners={loading} activeId="l2" onPick={jest.fn()} />);
+    const full = [family[0], { ...family[1], fill: fill(10, 10) }, family[2]];
+    await act(async () => {
+      await rerender(<RiverView learners={full} activeId="l2" onPick={jest.fn()} />);
+    });
+    expect(haptics.success).not.toHaveBeenCalled();
+  });
+
+  it('keeps labels apart at font scale 1.3 with a long name, growing the river', async () => {
+    const metrics = { width: 390, height: 844, scale: 3, fontScale: 1.3 };
+    await act(async () => Dimensions.set({ window: metrics, screen: metrics }));
+    try {
+      const four = [
+        { id: 'l1', name: 'Abdurrahman', fill: fill(4, 10) },
+        { id: 'l2', name: 'Omar', fill: fill(10, 10) },
+        { id: 'l3', name: 'Maryam', fill: fill(1, 3, 'pages') },
+        { id: 'l4', name: 'Yusuf', fill: null },
+      ];
+      await render(<RiverView learners={four} activeId="l1" onPick={jest.fn()} />);
+      const buttons = screen.getAllByRole('button');
+      expect(buttons).toHaveLength(4);
+      // Wrapped at 1.3x: the long name takes three lines, the others two.
+      const measured = buttons.map((b) => (/Abdurrahman/.test(b.props.accessibilityLabel) ? 104 : 72));
+      for (const [i, b] of buttons.entries()) {
+        await act(async () => {
+          fireEvent(b, 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 110, height: measured[i] } } });
+        });
+      }
+      const boxes = screen.getAllByRole('button').map((b, i) => {
+        const st = StyleSheet.flatten(b.props.style);
+        return { left: st.left as number, top: st.top as number, w: st.width as number, h: measured[i] };
+      });
+      for (let a = 0; a < boxes.length; a++) {
+        for (let b = a + 1; b < boxes.length; b++) {
+          const p = boxes[a];
+          const q = boxes[b];
+          const apart = p.left + p.w <= q.left || q.left + q.w <= p.left || p.top + p.h <= q.top || q.top + q.h <= p.top;
+          expect({ a, b, apart }).toEqual({ a, b, apart: true });
+        }
+      }
+      const lowest = Math.max(...boxes.map((b) => b.top + b.h));
+      const canvas = StyleSheet.flatten(screen.getByTestId('river-canvas').props.style);
+      expect(canvas.height).toBeGreaterThanOrEqual(RIVER_HEIGHT);
+      expect(lowest).toBeLessThanOrEqual((canvas.height as number) - 50);
+    } finally {
+      const reset = { width: 390, height: 844, scale: 3, fontScale: 1 };
+      await act(async () => Dimensions.set({ window: reset, screen: reset }));
+    }
+  });
+
+  it('anchors the "+N" pill under the labels, not at a fixed spot', async () => {
+    const many = Array.from({ length: 8 }, (_, i) => ({ id: `l${i}`, name: `N${i}`, fill: fill(0, 5) }));
+    await render(<RiverView learners={many} activeId="l0" onPick={jest.fn()} />);
+    const pill = StyleSheet.flatten(screen.getByTestId('river-overflow').props.style);
+    const tops = screen.getAllByRole('button').map((b) => StyleSheet.flatten(b.props.style).top as number);
+    expect(pill.top).toBeGreaterThanOrEqual(Math.max(...tops) + 44);
+    const last = riverLayout(8, 390).streams[4];
+    expect((pill.left as number) + 22).toBeCloseTo(last.labelX, 0);
+  });
+
   it('does not celebrate switching to a learner who is already full', async () => {
     const { rerender } = await render(<RiverView learners={family} activeId="l2" onPick={jest.fn()} />);
     await rerender(<RiverView learners={family} activeId="l1" onPick={jest.fn()} />);
@@ -143,17 +224,42 @@ describe('WeekDrops', () => {
 });
 
 describe('river colours', () => {
-  it('streams, the active outline and drop strokes keep 3:1 against bg and label text 4.5:1 on its pill', () => {
+  it('streams, the active outline and drop strokes keep 3:1 against bg and surface, and label text 4.5:1 on its pill', () => {
     for (const family of ['noor', 'nightGold'] as const) {
       for (const dark of [true, false]) {
         const j = palette(family, dark);
         for (const c of [j.accent, j.stream2, j.stream3, j.outline]) {
           expect({ family, dark, c, ok: contrast(c, j.bg) >= 3 }).toEqual({ family, dark, c, ok: true });
         }
+        // Label pills sit on surface: the active border (accent) and stream-coloured borders need 3:1 there too.
+        for (const c of [j.accent, j.stream2, j.stream3]) {
+          expect({ family, dark, c, onSurface: contrast(c, j.surface) >= 3 }).toEqual({ family, dark, c, onSurface: true });
+        }
         for (const c of [j.ink, j.soft]) {
           expect({ family, dark, c, ok: contrast(c, j.surface) >= 4.5 }).toEqual({ family, dark, c, ok: true });
         }
       }
     }
+  });
+});
+
+describe('stream geometry', () => {
+  it('gives each stream its length: a straight line for one, a curve for several', () => {
+    const one = riverLayout(1, 390);
+    expect(one.streams[0].length).toBeCloseTo(250 - 20, 5);
+    for (const s of riverLayout(3, 390).streams) {
+      // A curve is never shorter than the chord from its start to the merge point (the middle one is straight).
+      const [x, y] = s.d.split(' ').slice(1, 3).map(Number);
+      expect(s.length).toBeGreaterThanOrEqual(Math.hypot(195 - x, 250 - y) - 0.01);
+      expect(s.length).toBeLessThan(400);
+    }
+  });
+
+  it('never draws a partial fill solid, even on a path with no length', () => {
+    expect(fillDash(1, 200)).toBeUndefined();
+    expect(fillDash(0, 200)).toBeNull();
+    expect(fillDash(0.5, 200)).toBe('100 200');
+    expect(fillDash(0.5, 0)).toBeNull();
+    expect(fillDash(0.5, Number.NaN)).toBeNull();
   });
 });

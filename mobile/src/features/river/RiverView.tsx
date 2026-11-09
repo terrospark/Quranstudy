@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import Animated, {
   Easing,
@@ -16,12 +16,14 @@ import { FADE_MS } from '../../theme/motion';
 import { useJariya } from '../../theme/theme';
 import { useA11y, useIsActive } from '../../ui/a11y';
 import type { StreamFill } from './fill';
-import { RIVER_HEIGHT, riverLayout } from './layout';
+import { LABEL_TOP, LABEL_W, RIVER_HEIGHT, riverLayout } from './layout';
 
 const AnimatedPath = Animated.createAnimatedComponent(Path);
 const AnimatedG = Animated.createAnimatedComponent(G);
 
-const LABEL_W = 110;
+/** A label's height before it is measured, and the gap between label rows. */
+const LABEL_H = 44;
+const ROW_GAP = 8;
 const STREAM_W = 10;
 const DOT_W = 6;
 const DOTS = '2 10';
@@ -49,26 +51,14 @@ interface Props {
 /** Stream colours in order, repeating: the accent, then the two companions. */
 export const streamColour = (j: Jariya, i: number) => [j.accent, j.stream2, j.stream3][i % 3];
 
-/** Length of a layout path (`M x y L x y` or `M x y C x1 y1 x2 y2 x y`), sampled. */
-export function pathLength(d: string): number {
-  const n = d.match(/-?\d+(?:\.\d+)?/g)?.map(Number) ?? [];
-  if (n.length === 4) return Math.hypot(n[2] - n[0], n[3] - n[1]);
-  if (n.length !== 8) return 0;
-  const [x0, y0, x1, y1, x2, y2, x3, y3] = n;
-  const at = (t: number, a: number, b: number, c: number, e: number) =>
-    (1 - t) ** 3 * a + 3 * (1 - t) ** 2 * t * b + 3 * (1 - t) * t ** 2 * c + t ** 3 * e;
-  let len = 0;
-  let px = x0;
-  let py = y0;
-  for (let i = 1; i <= 32; i++) {
-    const t = i / 32;
-    const x = at(t, x0, x1, x2, x3);
-    const y = at(t, y0, y1, y2, y3);
-    len += Math.hypot(x - px, y - py);
-    px = x;
-    py = y;
-  }
-  return len;
+/**
+ * The solid stroke's dash for a fill: undefined draws it whole, null draws nothing.
+ * A path with no length can only be drawn whole, so a partial fill on one draws nothing.
+ */
+export function fillDash(fraction: number, length: number): string | undefined | null {
+  if (fraction >= 1) return undefined;
+  if (fraction <= 0 || !(length > 0)) return null;
+  return `${fraction * length} ${length}`;
 }
 
 function detail(l: RiverLearner): string | null {
@@ -88,7 +78,26 @@ export function RiverView({ learners, activeId, onPick }: Props) {
   const active = useIsActive();
   const layout = useMemo(() => riverLayout(learners.length, width), [learners.length, width]);
   const shown = learners.slice(0, layout.streams.length);
-  const lengths = useMemo(() => layout.streams.map((s) => pathLength(s.d)), [layout]);
+
+  // Labels grow with Dynamic Type and wrapping: each row sits under the tallest label of the row above.
+  const [heights, setHeights] = useState<Record<string, number>>({});
+  const measure = (id: string, h: number) =>
+    setHeights((prev) => (Math.abs((prev[id] ?? 0) - h) < 0.5 ? prev : { ...prev, [id]: h }));
+  const rowCount = layout.streams.reduce((m, s) => Math.max(m, s.row + 1), 0);
+  const rowTops: number[] = [];
+  let next = LABEL_TOP;
+  for (let r = 0; r < rowCount; r++) {
+    rowTops.push(next);
+    const tallest = shown.reduce(
+      (m, l, i) => (layout.streams[i].row === r ? Math.max(m, heights[l.id] ?? LABEL_H) : m),
+      LABEL_H,
+    );
+    next += tallest + ROW_GAP;
+  }
+  const overflowTop = next;
+  const contentBottom = layout.overflow > 0 ? overflowTop + LABEL_H : next - ROW_GAP;
+  // Labels must clear the merge point; past that, the drawing moves down and the view grows.
+  const shift = Math.max(0, contentBottom - (layout.merge.y - 2 * ROW_GAP));
 
   // One clock moves the dashes along the river; it never runs hidden or under Reduce Motion.
   const flowing = active && !reduceMotion;
@@ -105,12 +114,17 @@ export function RiverView({ learners, activeId, onPick }: Props) {
   // When the active stream crosses to full, it turns from dotted to solid once.
   const join = useSharedValue(1);
   const joinProps = useAnimatedProps(() => ({ opacity: join.value }));
-  const activeFraction = learners.find((l) => l.id === activeId)?.fill?.fraction ?? 0;
-  const prev = useRef({ id: activeId, fraction: activeFraction });
+  // Unknown (not loaded or failed) is no baseline, so a learner who loads already full is not a crossing.
+  const activeLearner = learners.find((l) => l.id === activeId);
+  const activeFraction = !activeLearner || activeLearner.unknown ? null : (activeLearner.fill?.fraction ?? 0);
+  const prev = useRef<{ id: string | null; fraction: number | null }>({ id: activeId, fraction: activeFraction });
   useEffect(() => {
+    // Hidden under the reader, the baseline holds: the crossing plays once Today is back in view.
+    if (!active) return;
     const before = prev.current;
     prev.current = { id: activeId, fraction: activeFraction };
-    if (before.id !== activeId || before.fraction >= 1 || activeFraction < 1) return;
+    if (before.id !== activeId || before.fraction === null || activeFraction === null) return;
+    if (before.fraction >= 1 || activeFraction < 1) return;
     if (reduceMotion) {
       join.set(1);
     } else {
@@ -118,19 +132,19 @@ export function RiverView({ learners, activeId, onPick }: Props) {
       join.set(withTiming(1, { duration: FADE_MS }));
     }
     void haptics.success();
-  }, [activeId, activeFraction, reduceMotion, join]);
+  }, [active, activeId, activeFraction, reduceMotion, join]);
 
   const activeShown = shown.find((l) => l.id === activeId);
   const showHint = shown.length > 1 && !!activeShown?.fill && activeShown.fill.fraction < 1;
 
   return (
     <View testID="river">
-      <View style={{ height: RIVER_HEIGHT }}>
+      <View testID="river-canvas" style={{ height: RIVER_HEIGHT + shift }}>
         <View
           pointerEvents="none"
           accessibilityElementsHidden
           importantForAccessibility="no-hide-descendants"
-          style={StyleSheet.absoluteFill}
+          style={[StyleSheet.absoluteFill, { top: shift }]}
         >
           <Svg width={width} height={RIVER_HEIGHT}>
             <Path d={layout.river} stroke={j.accent} strokeOpacity={0.28} strokeWidth={RIVER_GLOW_W} strokeLinecap="round" fill="none" />
@@ -139,7 +153,7 @@ export function RiverView({ learners, activeId, onPick }: Props) {
               const colour = streamColour(j, i);
               const fraction = l.fill?.fraction ?? 0;
               const isActive = l.id === activeId;
-              const len = lengths[i];
+              const dash = fillDash(fraction, s.length);
               const solid = (
                 <Path
                   testID={`stream-fill-${l.id}`}
@@ -148,7 +162,7 @@ export function RiverView({ learners, activeId, onPick }: Props) {
                   strokeWidth={STREAM_W}
                   strokeLinecap="round"
                   fill="none"
-                  strokeDasharray={fraction >= 1 ? undefined : `${fraction * len} ${len}`}
+                  strokeDasharray={dash ?? undefined}
                 />
               );
               return (
@@ -170,7 +184,7 @@ export function RiverView({ learners, activeId, onPick }: Props) {
                       fill="none"
                     />
                   )}
-                  {fraction > 0 &&
+                  {dash !== null &&
                     (isActive && fraction >= 1 ? <AnimatedG animatedProps={joinProps}>{solid}</AnimatedG> : solid)}
                 </G>
               );
@@ -201,11 +215,12 @@ export function RiverView({ learners, activeId, onPick }: Props) {
               accessibilityLabel={line ? `${name}, ${line}` : name}
               accessibilityState={{ selected: isActive }}
               onPress={() => onPick(l.id)}
+              onLayout={(e) => measure(l.id, e.nativeEvent.layout.height)}
               style={[
                 styles.label,
                 {
                   left: s.labelX - LABEL_W / 2,
-                  top: s.labelY,
+                  top: rowTops[s.row],
                   backgroundColor: j.surface,
                   borderColor: isActive ? j.accent : streamColour(j, i),
                   borderWidth: isActive ? 2 : 1,
@@ -228,7 +243,16 @@ export function RiverView({ learners, activeId, onPick }: Props) {
             testID="river-overflow"
             accessible
             accessibilityLabel={`${layout.overflow} more in Family`}
-            style={[styles.overflow, { backgroundColor: j.surface, borderColor: j.outline }]}
+            style={[
+              styles.overflow,
+              {
+                // Under the last stream's label, below every label row.
+                left: layout.streams[layout.streams.length - 1].labelX - LABEL_H / 2,
+                top: overflowTop,
+                backgroundColor: j.surface,
+                borderColor: j.outline,
+              },
+            ]}
           >
             <Text maxFontSizeMultiplier={1.3} style={[styles.name, { color: j.ink }]}>
               {`+${layout.overflow}`}
@@ -256,10 +280,8 @@ const styles = StyleSheet.create({
   detail: { fontFamily: 'Inter-Regular', fontSize: 13, textAlign: 'center' },
   overflow: {
     position: 'absolute',
-    right: 20,
-    top: 190,
-    minWidth: 44,
-    minHeight: 44,
+    minWidth: LABEL_H,
+    minHeight: LABEL_H,
     borderRadius: 22,
     borderWidth: 1,
     alignItems: 'center',

@@ -1,5 +1,6 @@
 export interface RiverLayout {
-  streams: { d: string; labelX: number; labelY: number }[];
+  /** `row` is the label's stagger row (0-2); `length` is the stream path's length in points. */
+  streams: { d: string; labelX: number; labelY: number; row: number; length: number }[];
   merge: { x: number; y: number };
   river: string;
   overflow: number;
@@ -7,10 +8,26 @@ export interface RiverLayout {
 
 export const RIVER_HEIGHT = 300;
 const TOP = 20;
-const LABEL_W = 110;
+export const LABEL_TOP = 24;
+export const LABEL_W = 110;
 const MAX_STREAMS = 5;
 
 const r1 = (n: number) => Math.round(n * 10) / 10;
+
+type P = [number, number];
+/** A cubic Bezier's length, sampled (32 chords are well inside 0.1 pt for these curves). */
+function cubicLength(p0: P, p1: P, p2: P, p3: P): number {
+  const at = (t: number, k: 0 | 1) =>
+    (1 - t) ** 3 * p0[k] + 3 * (1 - t) ** 2 * t * p1[k] + 3 * (1 - t) * t ** 2 * p2[k] + t ** 3 * p3[k];
+  let len = 0;
+  let prev: P = p0;
+  for (let i = 1; i <= 32; i++) {
+    const next: P = [at(i / 32, 0), at(i / 32, 1)];
+    len += Math.hypot(next[0] - prev[0], next[1] - prev[1]);
+    prev = next;
+  }
+  return len;
+}
 
 export function riverLayout(count: number, width: number): RiverLayout {
   const grouped = count > 6;
@@ -41,10 +58,16 @@ export function riverLayout(count: number, width: number): RiverLayout {
       n === 1
         ? `M ${x} ${TOP} L ${merge.x} ${merge.y}`
         : `M ${x} ${TOP} C ${x} 140 ${merge.x} 130 ${merge.x} ${merge.y}`;
+    const length =
+      n === 1
+        ? Math.hypot(merge.x - x, merge.y - TOP)
+        : cubicLength([x, TOP], [x, 140], [merge.x, 130], [merge.x, merge.y]);
     return {
       d,
       labelX: labelXs[i],
-      labelY: 24 + (i % rows) * 50,
+      labelY: LABEL_TOP + (i % rows) * 50,
+      row: i % rows,
+      length,
     };
   });
 
