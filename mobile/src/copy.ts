@@ -63,4 +63,12 @@ export const copy = Object.freeze({
   restDaysValue: '1 a week',
   savesAsYouGo: 'Changes save as you make them.',
   saveGoalFailed: 'Could not save the daily goal.',
+  settingsAppearance: 'Appearance',
+  settingsFamilyAccount: 'Family and account',
+  settingsAbout: 'About',
+  settingsDanger: 'Danger zone',
+  settingsTheme: 'Theme',
+  settingsMode: 'Mode',
+  settingsReduceGlass: 'Reduce glass effects',
+  settingsReduceGlassHint: 'Solid surfaces instead of frosted glass',
 });

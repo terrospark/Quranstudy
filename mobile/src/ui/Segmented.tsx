@@ -4,6 +4,8 @@ import { useJariya } from '../theme/theme';
 
 interface Props<T extends string> {
   label: string;
+  /** The row above already shows the label; keep it for screen readers only. */
+  hideLabel?: boolean;
   options: readonly { value: T; label: string }[];
   value: T;
   onChange: (value: T) => void;
@@ -12,14 +14,15 @@ interface Props<T extends string> {
 /** Four or more options sit in a 2-column grid so labels never break mid-word on a phone. */
 export const GRID_FROM = 4;
 
-export function Segmented<T extends string>({ label, options, value, onChange }: Props<T>) {
+export function Segmented<T extends string>({ label, hideLabel, options, value, onChange }: Props<T>) {
   const j = useJariya();
   const grid = options.length >= GRID_FROM;
   return (
     <View style={styles.block}>
-      <Text style={[styles.label, { color: j.soft }]}>{label}</Text>
+      {!hideLabel && <Text style={[styles.label, { color: j.soft }]}>{label}</Text>}
       <View
         accessibilityRole="radiogroup"
+        accessibilityLabel={hideLabel ? label : undefined}
         testID={grid ? 'segmented-grid' : undefined}
         style={[styles.track, grid && styles.trackGrid, { backgroundColor: j.surface, borderColor: j.outline }]}
       >

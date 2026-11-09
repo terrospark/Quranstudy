@@ -11,6 +11,7 @@ import { sheet } from '../../src/features/reader/sheetStyles';
 import { haptics } from '../../src/haptics';
 import { useLearner } from '../../src/state/learner';
 import { useJariya } from '../../src/theme/theme';
+import { destructiveButton } from '../../src/ui/destructive';
 
 /** Typing the exact nickname (trimmed, case-sensitive) unlocks the button. */
 function RemoveForm({ learner }: { learner: Learner }) {
@@ -30,6 +31,7 @@ function RemoveForm({ learner }: { learner: Learner }) {
   }
 
   const ready = typed.trim() === name && !busy;
+  const removeStyle = destructiveButton(j, ready);
 
   const onRemove = async () => {
     if (inFlight.current) return;
@@ -89,9 +91,9 @@ function RemoveForm({ learner }: { learner: Learner }) {
         accessibilityState={{ disabled: !ready }}
         disabled={!ready}
         onPress={() => void onRemove()}
-        style={[sheet.button, { borderWidth: 1.5, borderColor: ready ? j.error : j.outline, opacity: 1 }]}
+        style={[sheet.button, removeStyle.button]}
       >
-        <Text style={[sheet.buttonText, { color: ready ? j.error : j.muted }]}>{`Remove ${name}`}</Text>
+        <Text style={[sheet.buttonText, { color: removeStyle.ink }]}>{`Remove ${name}`}</Text>
       </Pressable>
     </>
   );
