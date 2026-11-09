@@ -6,7 +6,7 @@ import { resetSignedOutState } from '../state/reset';
 export { ApiError };
 
 export interface ApiInit {
-  method?: 'GET' | 'POST' | 'PUT' | 'DELETE';
+  method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   body?: unknown;
   signal?: AbortSignal;
 }
