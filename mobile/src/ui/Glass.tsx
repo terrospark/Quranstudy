@@ -18,6 +18,7 @@ interface GlassProps {
 export function Glass({ strength = 'card', radius = 20, style, children, testID }: GlassProps) {
   const j = useJariya();
   const glassOn = useGlassOn();
+  const tint = j.dark ? 'systemChromeMaterialDark' : 'systemChromeMaterialLight';
 
   const frame: ViewStyle = {
     borderRadius: radius,
@@ -41,9 +42,12 @@ export function Glass({ strength = 'card', radius = 20, style, children, testID 
   return (
     <View testID={testID} style={[frame, style]}>
       <View style={[StyleSheet.absoluteFill, { borderRadius: radius - 1, overflow: 'hidden' }]}>
+        {/* Keyed by tint: iOS keeps a mounted blur's first material when the tint
+            prop changes, which left glass white after switching to dark. */}
         <BlurView
+          key={tint}
           testID={testID ? `${testID}-blur` : undefined}
-          tint={j.dark ? 'systemChromeMaterialDark' : 'systemChromeMaterialLight'}
+          tint={tint}
           intensity={INTENSITY[strength]}
           style={StyleSheet.absoluteFill}
         />

@@ -163,6 +163,11 @@ export default function ChildPage() {
     <LargeTitle
       title={name}
       tabBarScroll={false}
+      top={
+        <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={leave} style={styles.back}>
+          <Text style={[styles.headerText, { color: j.accent }]}>‹ Back</Text>
+        </Pressable>
+      }
       right={
         <Pressable
           accessibilityRole="button"
@@ -179,12 +184,6 @@ export default function ChildPage() {
       }
     >
       <View style={styles.stack}>
-        <View style={styles.pad}>
-          <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={leave} style={styles.back}>
-            <Text style={[styles.headerText, { color: j.accent }]}>‹ Back</Text>
-          </Pressable>
-        </View>
-
         {editing && (
           <Card title="Edit profile">
             <TextInput

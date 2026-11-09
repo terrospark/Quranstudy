@@ -57,3 +57,12 @@ it('keeps the pinned content under the collapsed bar', async () => {
   await act(async () => scroll(100));
   expect(screen.getByTestId('pinned-collapsed')).toBeTruthy();
 });
+
+it('draws the top slot above the title and hides it once collapsed', async () => {
+  await render(wrap(<LargeTitle title="Yusuf" top={<Text>‹ Back</Text>} />));
+  const tree = JSON.stringify(screen.toJSON());
+  expect(tree.indexOf('‹ Back')).toBeGreaterThan(-1);
+  expect(tree.indexOf('‹ Back')).toBeLessThan(tree.indexOf('Yusuf'));
+  await act(async () => scroll(100));
+  expect(screen.getByTestId('large-title-top', { includeHiddenElements: true }).props.accessibilityElementsHidden).toBe(true);
+});
