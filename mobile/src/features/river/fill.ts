@@ -1,4 +1,4 @@
-import type { WirdState, WirdUnit } from '../../api/types';
+import type { WirdState, WirdUnit } from "../../api/types";
 
 export interface StreamFill {
   fraction: number;
@@ -10,9 +10,14 @@ export interface StreamFill {
 export function streamFill(w: WirdState | undefined): StreamFill | null {
   if (!w || !w.settings) return null;
   const { unit, amount } = w.settings;
-  const usePortion = unit === 'ayahs' && w.portion != null;
+  const usePortion =
+    unit === "ayahs" && w.portion != null && w.portion.total > 0;
   const done = usePortion ? w.portion!.done.length : w.today.amountDone;
   const goal = usePortion ? w.portion!.total : amount;
-  const fraction = w.today.completed ? 1 : goal > 0 ? Math.min(done / goal, 1) : 0;
+  const fraction = w.today.completed
+    ? 1
+    : goal > 0
+      ? Math.min(done / goal, 1)
+      : 0;
   return { fraction, done, goal, unit };
 }
