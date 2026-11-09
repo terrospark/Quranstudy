@@ -9,7 +9,7 @@ export function resetSignedOutState(): void {
   queryClient.clear();
   usePlayer.getState().stop();
   useLearner.getState().setLearner(null);
-  useCelebration.setState({ pending: false });
+  useCelebration.setState({ shown: {} });
   useReaderPosition.setState({ lastReaderPath: null });
   resetTabBar();
 }

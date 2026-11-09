@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook } from '@testing-library/react-native';
+import { router } from 'expo-router';
 import type { ReactNode } from 'react';
 import { haptics } from '../../haptics';
 import { useCelebration, useLearner } from '../../state/learner';
@@ -20,6 +21,7 @@ jest.mock('../client', () => {
   }
   return { api: jest.fn(), ApiError };
 });
+jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
 jest.mock('../../haptics', () => ({ haptics: { warn: jest.fn() } }));
 jest.mock('../supabase', () => ({}));
 jest.mock('@react-native-async-storage/async-storage', () => ({
@@ -56,7 +58,7 @@ beforeEach(() => {
   jest.resetAllMocks();
   qc = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity }, mutations: { retry: false, gcTime: Infinity } } });
   useLearner.setState({ learnerId: null });
-  useCelebration.setState({ pending: false });
+  useCelebration.setState({ shown: {} });
 });
 
 const meJson = {
@@ -88,16 +90,17 @@ describe('useActiveLearnerId', () => {
   });
 });
 
-function wird(remaining: number, done: string[]): WirdState {
+function wird(remaining: number, done: string[], completed = false): WirdState {
   return {
     settings: null,
-    today: { date: '', amountDone: 0, completed: false },
+    today: { date: '', amountDone: 0, completed },
     streak: { current: 0, longest: 0, graceAvailable: true, graceUsedOn: null },
     portion: { from: '1:1', to: '1:2', keys: ['1:1', '1:2'], total: 2, done, remaining },
     portionError: null,
   };
 }
-const wirdJson = (remaining: number, done: string[]) => ({
+const wirdJson = (remaining: number, done: string[], completed = remaining === 0) => ({
+  today: { date: localDate(), amount_done: done.length, completed },
   portion: { from: '1:1', to: '1:2', keys: ['1:1', '1:2'], total: 2, done, remaining },
 });
 
@@ -121,18 +124,63 @@ describe('useMarkDone', () => {
 
     expect(qc.getQueryData<WirdState>(['wird', 'a'])?.portion).toMatchObject({ done: [], remaining: 2 });
     expect(haptics.warn).toHaveBeenCalledTimes(1);
-    expect(useCelebration.getState().pending).toBe(false);
+    expect(router.push).not.toHaveBeenCalled();
+    expect(useCelebration.getState().shown).toEqual({});
   });
 
-  it('marks a celebration when remaining goes from >0 to 0', async () => {
+  it('opens /done once when the goal is crossed', async () => {
     qc.setQueryData(['wird', 'a'], wird(1, ['1:1']));
     apiMock.mockResolvedValue(wirdJson(0, ['1:1', '1:2']));
     const { result } = await renderHook(() => useMarkDone('a'), { wrapper });
     await act(async () => {
       result.current.mutate('1:2');
     });
-    await waitFor(() => expect(useCelebration.getState().pending).toBe(true));
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith('/done'));
     expect(apiMock.mock.calls[0][0]).toBe('/v1/learners/a/wird/done');
+    expect(useCelebration.getState().shown).toEqual({ a: localDate() });
+    // A second mark-done after the goal was already met does not reopen it.
+    await act(async () => {
+      result.current.mutate('1:2');
+    });
+    await waitFor(() => expect(apiMock).toHaveBeenCalledTimes(2));
+    expect(router.push).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not open /done when the day was already shown for this learner', async () => {
+    useCelebration.setState({ shown: { a: localDate() } });
+    qc.setQueryData(['wird', 'a'], wird(1, ['1:1']));
+    apiMock.mockResolvedValue(wirdJson(0, ['1:1', '1:2']));
+    const { result } = await renderHook(() => useMarkDone('a'), { wrapper });
+    await act(async () => {
+      result.current.mutate('1:2');
+    });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(router.push).not.toHaveBeenCalled();
+  });
+
+  it('does not reopen after a restart the same day, does the next day', async () => {
+    const store = jest.requireMock('@react-native-async-storage/async-storage') as { getItem: jest.Mock };
+    store.getItem.mockResolvedValue(JSON.stringify({ state: { shown: { a: localDate() } }, version: 0 }));
+    await act(async () => {
+      await useCelebration.persist.rehydrate();
+    });
+    expect(useCelebration.getState().shouldShow('a', localDate())).toBe(false);
+    expect(useCelebration.getState().shouldShow('a', '2099-01-01')).toBe(true);
+    store.getItem.mockResolvedValue(JSON.stringify({ state: { shown: { a: '2000-01-01' } }, version: 0 }));
+    await act(async () => {
+      await useCelebration.persist.rehydrate();
+    });
+    expect(useCelebration.getState().shouldShow('a', localDate())).toBe(true);
+  });
+
+  it('opens /done for a goal in pages, which has no portion', async () => {
+    qc.setQueryData(['wird', 'a'], { ...wird(0, []), portion: null });
+    apiMock.mockResolvedValue({ today: { date: localDate(), amount_done: 3, completed: true } });
+    const { result } = await renderHook(() => useMarkDone('a'), { wrapper });
+    await act(async () => {
+      result.current.mutate('1:1');
+    });
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith('/done'));
   });
 
   it('a mark-done invalidates history and the week line updates', async () => {
@@ -158,14 +206,14 @@ describe('useMarkDone', () => {
   });
 
   it('does not celebrate when remaining was already 0', async () => {
-    qc.setQueryData(['wird', 'a'], wird(0, ['1:1', '1:2']));
+    qc.setQueryData(['wird', 'a'], wird(0, ['1:1', '1:2'], true));
     apiMock.mockResolvedValue(wirdJson(0, ['1:1', '1:2']));
     const { result } = await renderHook(() => useMarkDone('a'), { wrapper });
     await act(async () => {
       result.current.mutate('1:2');
     });
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    expect(useCelebration.getState().pending).toBe(false);
+    expect(router.push).not.toHaveBeenCalled();
   });
 
   it('does not post without a learner', async () => {

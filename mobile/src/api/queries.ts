@@ -1,4 +1,5 @@
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
+import { router } from 'expo-router';
 import { haptics } from '../haptics';
 import { useCelebration, useLearner } from '../state/learner';
 import { ApiError, api } from './client';
@@ -193,8 +194,15 @@ export function useMarkDone(learnerId: string | null) {
       qc.setQueryData(key, state);
       // Prefix match: refreshes the 7-day (Today) and 14-day (Family) history alike.
       void qc.invalidateQueries({ queryKey: ['wird-history', learnerId] });
-      const before = ctx?.previous?.portion?.remaining ?? 0;
-      if (before > 0 && state.portion?.remaining === 0) useCelebration.getState().mark();
+      // The goal flipped to met on this tap: open "session complete", once per learner per day.
+      if (learnerId && ctx?.previous?.today.completed !== true && state.today.completed) {
+        const celebration = useCelebration.getState();
+        const date = localDate();
+        if (celebration.shouldShow(learnerId, date)) {
+          celebration.markShown(learnerId, date);
+          router.push('/done');
+        }
+      }
     },
   });
 }

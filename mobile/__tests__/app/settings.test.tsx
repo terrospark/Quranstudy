@@ -168,7 +168,7 @@ it('clears the cache, player and per-user state on sign-out', async () => {
   expect(queryClient.getQueryCache().getAll().length).toBeGreaterThan(0);
   await act(async () => {
     useLearner.getState().setLearner('l1');
-    useCelebration.getState().mark();
+    useCelebration.getState().markShown('l1', '2026-11-09');
     useReaderPosition.getState().set('/reader/2?verse=5');
   });
   await fireEvent.press(screen.getByRole('button', { name: 'Settings' }));
@@ -177,7 +177,7 @@ it('clears the cache, player and per-user state on sign-out', async () => {
   expect(queryClient.getQueryCache().getAll()).toHaveLength(0);
   expect(stop).toHaveBeenCalled();
   expect(useLearner.getState().learnerId).toBeNull();
-  expect(useCelebration.getState().pending).toBe(false);
+  expect(useCelebration.getState().shown).toEqual({});
   expect(useReaderPosition.getState().lastReaderPath).toBeNull();
 });
 

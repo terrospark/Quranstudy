@@ -16,6 +16,13 @@ export const copy = Object.freeze({
   longest: (n: number) => `Longest: ${n}`,
   streamToGo: (n: number, unit: Unit = 'ayahs') => `${n} ${unitLabel(n, unit)} until your stream joins`,
   unitLabel: (n: number, unit: Unit) => unitLabel(n, unit),
+  flowedIntoRiver: (n: number, unit: Unit = 'ayahs') => `${n} ${unitLabel(n, unit)} flowed into the family river`,
+  allStreamsFlowed: (n: number) => `All ${n} streams have flowed tonight`,
+  waitingFor: (names: string[]) => `Waiting for ${names.join(' and ')}'s stream`,
+  readRange: (surah: string, from: number, to: number) =>
+    from === to ? `${surah} ${from}` : `${surah} ${from} to ${to}`,
+  done: 'Done',
+  keepReading: 'Keep reading',
   streamJoined: 'Your stream joined the river',
   joinedRiver: 'Joined the river',
   riverHint: 'Your stream is the dotted one. Read to fill it in.',

@@ -1,0 +1,169 @@
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { router } from 'expo-router';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import Done from '../../app/done';
+import { useWirdHistory } from '../../src/api/family';
+import { useActiveLearnerId, useChapters, useMe, useWirds } from '../../src/api/queries';
+import type { Chapter, Me, WirdState } from '../../src/api/types';
+import { haptics } from '../../src/haptics';
+import { useReaderPosition } from '../../src/state/readerPosition';
+import { useA11y } from '../../src/ui/a11y';
+
+jest.mock('expo-router', () => ({
+  router: { back: jest.fn(), replace: jest.fn() },
+}));
+jest.mock('../../src/haptics', () => ({ haptics: { success: jest.fn() } }));
+jest.mock('../../src/ui/a11y', () => ({ useA11y: jest.fn() }));
+jest.mock('../../src/api/queries', () => ({
+  useActiveLearnerId: jest.fn(),
+  useChapters: jest.fn(),
+  useMe: jest.fn(),
+  useWirds: jest.fn(),
+}));
+jest.mock('../../src/api/family', () => ({ useWirdHistory: jest.fn() }));
+jest.mock('@react-native-async-storage/async-storage', () =>
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
+);
+
+const metrics = {
+  frame: { x: 0, y: 0, width: 390, height: 844 },
+  insets: { top: 47, left: 0, right: 0, bottom: 34 },
+};
+const ui = (
+  <SafeAreaProvider initialMetrics={metrics}>
+    <Done />
+  </SafeAreaProvider>
+);
+
+const hidden = { includeHiddenElements: true };
+
+const learner = (id: string, name: string) => ({
+  id,
+  kind: 'child',
+  displayName: name,
+  ageBand: 'under_13' as const,
+  level: 'reads_fluently' as const,
+  goal: 'daily_reading' as const,
+  childMode: false,
+  avatarKey: null,
+});
+const meOf = (...names: string[]): Me => ({
+  account: null,
+  learners: names.map((n, i) => learner(`l${i + 1}`, n)),
+  consent: 'none',
+  email: null,
+});
+
+const keys = Array.from({ length: 10 }, (_, i) => `67:${i + 1}`);
+const wird = (completed = true, over: Partial<WirdState> = {}): WirdState => ({
+  settings: { unit: 'ayahs', amount: 10, reminderTime: null, timezone: 'Africa/Lagos' },
+  today: { date: '2026-11-09', amountDone: 10, completed },
+  streak: { current: 12, longest: 26, graceAvailable: true, graceUsedOn: null },
+  portion: { from: '67:1', to: '67:10', keys, total: 10, done: keys, remaining: 0 },
+  portionError: null,
+  ...over,
+});
+const mulk: Chapter = {
+  id: 67,
+  nameSimple: 'Al-Mulk',
+  nameArabic: 'الملك',
+  translatedName: 'The Sovereignty',
+  versesCount: 30,
+  revelationPlace: 'makkah',
+  firstPage: 562,
+  bismillahPre: true,
+};
+
+function setup(names: string[], states: WirdState[]) {
+  (useMe as jest.Mock).mockReturnValue({ data: meOf(...names) });
+  (useActiveLearnerId as jest.Mock).mockReturnValue('l1');
+  (useWirds as jest.Mock).mockReturnValue(states.map((data) => ({ data })));
+  (useChapters as jest.Mock).mockReturnValue({ data: [mulk] });
+  (useWirdHistory as jest.Mock).mockReturnValue({
+    data: Array.from({ length: 7 }, (_, i) => ({
+      date: `2026-11-0${i + 3}`,
+      status: 'done',
+      amountDone: 10,
+    })),
+  });
+}
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  useReaderPosition.setState({ lastReaderPath: null });
+  (useA11y as jest.Mock).mockReturnValue({ reduceMotion: false, reduceTransparency: false });
+  setup(['Aisha'], [wird()]);
+});
+
+it('shows ripple count, streak and longest', async () => {
+  await render(ui);
+  expect(screen.getByText('10 ayat flowed into the family river')).toBeTruthy();
+  expect(screen.getByText('Al-Mulk 1 to 10')).toBeTruthy();
+  expect(screen.getAllByTestId('ripple-ring', hidden)).toHaveLength(10);
+  expect(screen.getByText('12 days flowing')).toBeTruthy();
+  expect(screen.getByText('Longest: 26')).toBeTruthy();
+  expect(screen.getAllByTestId('drop-full', hidden)).toHaveLength(7);
+  expect(haptics.success).toHaveBeenCalledTimes(1);
+});
+
+it('caps the rings at 10 and uses singular copy', async () => {
+  setup(['Aisha'], [wird(true, { portion: { from: '67:1', to: '67:1', keys, total: 1, done: ['67:1'], remaining: 0 } })]);
+  await render(ui);
+  expect(screen.getByText('1 ayah flowed into the family river')).toBeTruthy();
+  expect(screen.getAllByTestId('ripple-ring', hidden)).toHaveLength(1);
+});
+
+it('counts pages and minutes from the amount done', async () => {
+  setup(
+    ['Aisha'],
+    [
+      wird(true, {
+        settings: { unit: 'pages', amount: 2, reminderTime: null, timezone: 'Africa/Lagos' },
+        today: { date: '2026-11-09', amountDone: 2, completed: true },
+        portion: null,
+      }),
+    ],
+  );
+  await render(ui);
+  expect(screen.getByText('2 pages flowed into the family river')).toBeTruthy();
+  setup(
+    ['Aisha'],
+    [
+      wird(true, {
+        settings: { unit: 'minutes', amount: 1, reminderTime: null, timezone: 'Africa/Lagos' },
+        today: { date: '2026-11-09', amountDone: 1, completed: true },
+        portion: null,
+      }),
+    ],
+  );
+  await render(ui);
+  expect(screen.getByText('1 minute flowed into the family river')).toBeTruthy();
+});
+
+it('family line: all flowed / waiting for names / none for one learner', async () => {
+  await render(ui);
+  expect(screen.queryByText(/streams have flowed/)).toBeNull();
+  expect(screen.queryByText(/Waiting for/)).toBeNull();
+
+  setup(['Aisha', 'Yusuf', 'Maryam'], [wird(), wird(), wird()]);
+  await render(ui);
+  expect(screen.getByText('All 3 streams have flowed tonight')).toBeTruthy();
+
+  setup(['Aisha', 'Yusuf', 'Maryam'], [wird(), wird(false), wird(false)]);
+  await render(ui);
+  expect(screen.getByText("Waiting for Yusuf and Maryam's stream")).toBeTruthy();
+});
+
+it('Done goes back; Keep reading goes to the last reader path', async () => {
+  await render(ui);
+  await fireEvent.press(screen.getByRole('button', { name: 'Done' }));
+  expect(router.back).toHaveBeenCalledTimes(1);
+  await fireEvent.press(screen.getByRole('button', { name: 'Keep reading' }));
+  expect(router.replace).toHaveBeenLastCalledWith('/read');
+  await act(async () => {
+    useReaderPosition.setState({ lastReaderPath: '/reader/67?verse=10' });
+  });
+  await fireEvent.press(screen.getByRole('button', { name: 'Keep reading' }));
+  expect(router.replace).toHaveBeenLastCalledWith('/reader/67?verse=10');
+});

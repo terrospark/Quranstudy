@@ -20,18 +20,24 @@ export const useLearner = create<LearnerState>()(
 );
 
 interface CelebrationState {
-  pending: boolean;
-  mark: () => void;
-  /** Returns whether a celebration was pending, and clears it. */
-  take: () => boolean;
+  /** The last local date (yyyy-mm-dd) the session-complete screen opened, per learner. */
+  shown: Record<string, string>;
+  shouldShow: (learnerId: string, date: string) => boolean;
+  markShown: (learnerId: string, date: string) => void;
 }
 
-export const useCelebration = create<CelebrationState>()((set, get) => ({
-  pending: false,
-  mark: () => set({ pending: true }),
-  take: () => {
-    const was = get().pending;
-    if (was) set({ pending: false });
-    return was;
-  },
-}));
+/** Once per learner per day, and it survives a restart. */
+export const useCelebration = create<CelebrationState>()(
+  persist(
+    (set, get) => ({
+      shown: {},
+      shouldShow: (learnerId, date) => get().shown[learnerId] !== date,
+      markShown: (learnerId, date) => set((s) => ({ shown: { ...s.shown, [learnerId]: date } })),
+    }),
+    {
+      name: 'jariya.celebrated',
+      storage: createJSONStorage(() => AsyncStorage),
+      partialize: (s) => ({ shown: s.shown }),
+    },
+  ),
+);
