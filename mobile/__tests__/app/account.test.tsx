@@ -1,0 +1,236 @@
+import { act, fireEvent, screen } from '@testing-library/react-native';
+import * as Sharing from 'expo-sharing';
+import { renderRouter } from 'expo-router/testing-library';
+import { Alert, type AlertButton } from 'react-native';
+import RootLayout from '../../app/_layout';
+import Index from '../../app/index';
+import SignIn from '../../app/sign-in';
+import TabsLayout from '../../app/(tabs)/_layout';
+import Today from '../../app/(tabs)/today';
+import Read from '../../app/(tabs)/read';
+import Memorize from '../../app/(tabs)/memorize';
+import Family from '../../app/(tabs)/family';
+import Settings from '../../app/settings';
+import Privacy from '../../app/account/privacy';
+import About from '../../app/account/about';
+import { api } from '../../src/api/client';
+import { queryClient } from '../../src/api/queryClient';
+import { supabase } from '../../src/api/supabase';
+import { usePlayer } from '../../src/audio/player';
+import { useLearner } from '../../src/state/learner';
+import { waitFor } from '../../src/test-utils/waitFor';
+
+jest.mock('expo-font', () => ({
+  ...jest.requireActual('expo-font'),
+  useFonts: () => [true, null],
+}));
+jest.mock('@react-native-async-storage/async-storage', () =>
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
+);
+jest.mock('../../src/api/supabase', () => ({
+  supabase: {
+    auth: {
+      getSession: jest.fn(),
+      onAuthStateChange: jest.fn(),
+      signInWithPassword: jest.fn(),
+      signOut: jest.fn(),
+    },
+  },
+}));
+jest.mock('../../src/api/client', () => ({
+  api: jest.fn(),
+  ApiError: jest.requireActual('../../src/api/errors').ApiError,
+}));
+jest.mock('expo-sharing', () => ({
+  shareAsync: jest.fn(async () => undefined),
+  isAvailableAsync: jest.fn(async () => true),
+}));
+jest.mock('expo-file-system', () => {
+  const File = jest.fn().mockImplementation((dir: string, name: string) => ({
+    uri: `${dir}/${name}`,
+    create: jest.fn(),
+    write: jest.fn(),
+    delete: jest.fn(),
+  }));
+  return { File, Paths: { cache: 'file:///cache' } };
+});
+
+const auth = supabase.auth as unknown as {
+  getSession: jest.Mock;
+  onAuthStateChange: jest.Mock;
+  signOut: jest.Mock;
+};
+const apiMock = api as jest.Mock;
+
+async function until<T>(get: () => T): Promise<T> {
+  let out!: T;
+  await waitFor(() => {
+    out = get();
+  });
+  return out;
+}
+
+const routes = {
+  _layout: RootLayout,
+  index: Index,
+  'sign-in': SignIn,
+  '(tabs)/_layout': TabsLayout,
+  '(tabs)/today': Today,
+  '(tabs)/read': Read,
+  '(tabs)/memorize': Memorize,
+  '(tabs)/family': Family,
+  settings: Settings,
+  'account/privacy': Privacy,
+  'account/about': About,
+};
+
+const learner = (id: string, kind: 'self' | 'child', name: string) => ({
+  id,
+  kind,
+  displayName: name,
+  ageBand: kind === 'self' ? '18_plus' : 'under_13',
+  level: 'reads_fluently',
+  goal: 'memorize',
+  childMode: false,
+  avatarKey: null,
+});
+
+let consent = 'confirmed';
+let deleteFails = false;
+let emit: (session: unknown) => void;
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  queryClient.clear();
+  consent = 'confirmed';
+  deleteFails = false;
+  useLearner.setState({ learnerId: null });
+  (Sharing.isAvailableAsync as jest.Mock).mockResolvedValue(true);
+  auth.getSession.mockResolvedValue({ data: { session: { access_token: 't' } } });
+  auth.onAuthStateChange.mockImplementation((cb: (e: string, s: unknown) => void) => {
+    emit = (s) => cb(s ? 'SIGNED_IN' : 'SIGNED_OUT', s);
+    return { data: { subscription: { unsubscribe: jest.fn() } } };
+  });
+  auth.signOut.mockImplementation(async () => {
+    emit(null);
+    return { error: null };
+  });
+  apiMock.mockImplementation(async (path: string, init?: { method?: string }) => {
+    if (path === '/v1/consent') return { status: consent };
+    if (path === '/v1/me/export') return { account: 'x' };
+    if (path === '/v1/consent/revoke') {
+      consent = 'revoked';
+      return {};
+    }
+    if (path === '/v1/me' && init?.method === 'DELETE') {
+      if (deleteFails) throw new Error('Server said no');
+      return {};
+    }
+    return { learners: [learner('l1', 'self', 'Omar'), learner('c1', 'child', 'Yusuf')], consent };
+  });
+});
+
+/** Presses the first alert's button with the given text. */
+async function answerAlert(alert: jest.SpyInstance, text: string) {
+  const buttons = alert.mock.calls[0][2] as AlertButton[];
+  await act(async () => buttons.find((b) => b.text === text)?.onPress?.());
+}
+
+it('downloads my data through the share sheet', async () => {
+  await renderRouter(routes, { initialUrl: '/settings' });
+  await fireEvent.press(await until(() => screen.getByRole('button', { name: 'Download my data' })));
+  await until(() => expect(Sharing.shareAsync).toHaveBeenCalledTimes(1));
+  expect(Sharing.shareAsync).toHaveBeenCalledWith(expect.stringContaining('jariya-data-'), expect.anything());
+});
+
+it('shows an inline message when sharing is unavailable', async () => {
+  (Sharing.isAvailableAsync as jest.Mock).mockResolvedValue(false);
+  await renderRouter(routes, { initialUrl: '/settings' });
+  await fireEvent.press(await until(() => screen.getByRole('button', { name: 'Download my data' })));
+  expect(await until(() => screen.getByText("Sharing isn't available on this device."))).toBeTruthy();
+  expect(screen.getByText('Try again')).toBeTruthy();
+});
+
+it('hides Withdraw unless consent is granted', async () => {
+  consent = 'pending';
+  await renderRouter(routes, { initialUrl: '/settings' });
+  await until(() => screen.getByRole('button', { name: 'Download my data' }));
+  await act(async () => {});
+  expect(screen.queryByText('Withdraw parental consent')).toBeNull();
+});
+
+it('confirms before withdrawing, then revokes and moves a child learner to the adult', async () => {
+  const stop = jest.fn();
+  usePlayer.setState({ stop });
+  useLearner.setState({ learnerId: 'c1' });
+  const alert = jest.spyOn(Alert, 'alert');
+  await renderRouter(routes, { initialUrl: '/settings' });
+  await fireEvent.press(await until(() => screen.getByRole('button', { name: 'Withdraw parental consent' })));
+  expect(alert).toHaveBeenCalledWith(
+    'Withdraw consent?',
+    'All child profiles and their progress will be deleted.',
+    expect.any(Array),
+  );
+  expect(apiMock).not.toHaveBeenCalledWith('/v1/consent/revoke', expect.anything());
+  await answerAlert(alert, 'Withdraw');
+  await until(() => expect(apiMock).toHaveBeenCalledWith('/v1/consent/revoke', { method: 'POST' }));
+  await until(() => expect(useLearner.getState().learnerId).toBe('l1'));
+  expect(stop).toHaveBeenCalled();
+  await until(() => expect(screen.queryByText('Withdraw parental consent')).toBeNull());
+  alert.mockRestore();
+});
+
+it('keeps Delete disabled until DELETE is typed, then deletes and lands on Sign in', async () => {
+  await renderRouter(routes, { initialUrl: '/settings' });
+  const button = await until(() => screen.getByRole('button', { name: 'Delete my account' }));
+  expect(button.props.accessibilityState.disabled).toBe(true);
+  const input = screen.getByLabelText('Type DELETE to confirm');
+  await fireEvent.changeText(input, 'delete');
+  expect(screen.getByRole('button', { name: 'Delete my account' }).props.accessibilityState.disabled).toBe(true);
+  await fireEvent.changeText(input, ' DELETE ');
+  await fireEvent.press(screen.getByRole('button', { name: 'Delete my account' }));
+  expect(await until(() => screen.getByRole('button', { name: 'Sign in' }))).toBeTruthy();
+  expect(apiMock).toHaveBeenCalledWith('/v1/me', { method: 'DELETE' });
+});
+
+it('stays signed in with an inline error when the delete fails', async () => {
+  deleteFails = true;
+  await renderRouter(routes, { initialUrl: '/settings' });
+  await fireEvent.changeText(await until(() => screen.getByLabelText('Type DELETE to confirm')), 'DELETE');
+  await fireEvent.press(screen.getByRole('button', { name: 'Delete my account' }));
+  expect(await until(() => screen.getByText('Server said no'))).toBeTruthy();
+  expect(auth.signOut).not.toHaveBeenCalled();
+  expect(screen.queryByRole('button', { name: 'Sign in' })).toBeNull();
+});
+
+it('does not send two deletes on a double tap', async () => {
+  await renderRouter(routes, { initialUrl: '/settings' });
+  await fireEvent.changeText(await until(() => screen.getByLabelText('Type DELETE to confirm')), 'DELETE');
+  const press = screen.getByRole('button', { name: 'Delete my account' });
+  await act(async () => {
+    fireEvent.press(press);
+    fireEvent.press(press);
+  });
+  await until(() => screen.getByRole('button', { name: 'Sign in' }));
+  expect(apiMock.mock.calls.filter(([p, i]) => p === '/v1/me' && i?.method === 'DELETE')).toHaveLength(1);
+});
+
+it('opens Profiles on the Family tab', async () => {
+  await renderRouter(routes, { initialUrl: '/settings' });
+  await fireEvent.press(await until(() => screen.getByRole('button', { name: 'Profiles' })));
+  await until(() => expect(screen).toHavePathname('/family'));
+});
+
+it('shows the privacy policy heading and the credits', async () => {
+  await renderRouter(routes, { initialUrl: '/settings' });
+  await fireEvent.press(await until(() => screen.getByRole('button', { name: 'Privacy policy' })));
+  expect(await until(() => screen.getByText('Jariya privacy policy'))).toBeTruthy();
+  expect(screen.getByText('The short version')).toBeTruthy();
+});
+
+it('shows About & credits', async () => {
+  await renderRouter(routes, { initialUrl: '/account/about' });
+  expect(await until(() => screen.getByText('Quran Foundation Content APIs.', { exact: false }))).toBeTruthy();
+  expect(screen.getByText('Fonts')).toBeTruthy();
+});

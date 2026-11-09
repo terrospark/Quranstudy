@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
 import { Alert, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+import { AccountSection } from '../src/features/account/AccountSection';
 import { supabase } from '../src/api/supabase';
 import type { Appearance, Family } from '../src/theme/palettes';
 import { useThemeSettings } from '../src/theme/settings';
@@ -52,6 +53,7 @@ export default function Settings() {
           />
         </View>
       </Glass>
+      <AccountSection />
       <Pressable
         accessibilityRole="button"
         onPress={confirmSignOut}

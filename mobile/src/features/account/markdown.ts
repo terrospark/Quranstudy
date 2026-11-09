@@ -1,0 +1,35 @@
+export type Block =
+  | { kind: 'h1' | 'h2' | 'p' | 'li'; text: string };
+
+/** Strips the inline markers we do not render (bold, code). Links stay as plain text. */
+const plain = (s: string) => s.replace(/\*\*/g, '').replace(/`/g, '');
+
+/**
+ * Parses the small Markdown subset of the legal texts: `#`/`##` headings, `- ` list items
+ * and paragraphs separated by blank lines. Wrapped lines join into the item above them.
+ */
+export function parseMarkdown(source: string): Block[] {
+  const blocks: Block[] = [];
+  let open = false; // the last block can still take a wrapped line
+  for (const raw of source.split('\n')) {
+    const line = raw.trim();
+    if (line === '' || line.startsWith('<!--')) {
+      open = false;
+    } else if (line.startsWith('## ')) {
+      blocks.push({ kind: 'h2', text: plain(line.slice(3)) });
+      open = false;
+    } else if (line.startsWith('# ')) {
+      blocks.push({ kind: 'h1', text: plain(line.slice(2)) });
+      open = false;
+    } else if (line.startsWith('- ')) {
+      blocks.push({ kind: 'li', text: plain(line.slice(2)) });
+      open = true;
+    } else if (open) {
+      blocks[blocks.length - 1].text += ` ${plain(line)}`;
+    } else {
+      blocks.push({ kind: 'p', text: plain(line) });
+      open = true;
+    }
+  }
+  return blocks;
+}

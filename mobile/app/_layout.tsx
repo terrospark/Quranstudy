@@ -57,6 +57,8 @@ function Gate() {
           <Stack.Screen name="index" />
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="settings" />
+          <Stack.Screen name="account/privacy" />
+          <Stack.Screen name="account/about" />
           <Stack.Screen name="reader/[chapter]" />
           <Stack.Screen name="reader/word" options={sheet} />
           <Stack.Screen name="reader/ayah" options={sheet} />
