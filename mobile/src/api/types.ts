@@ -173,6 +173,8 @@ export interface ProgressCount {
 export interface HifzSummary {
   /** Total memorized ayahs across all chapters. */
   memorized: number;
+  /** Total ayahs being learned across all chapters. */
+  learning: number;
   chapters: Record<number, ProgressCount>;
   juzs: Record<number, ProgressCount>;
 }
