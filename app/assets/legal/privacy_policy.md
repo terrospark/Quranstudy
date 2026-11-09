@@ -19,7 +19,7 @@ For each learner profile (including children):
 - a nickname (we ask parents not to use a child's full name)
 - an age band: under 13, 13 to 17, or 18 and older
 - reading level and learning goal
-- learning progress: daily wird, streaks, memorised ayahs, lesson stars and badges
+- learning progress: daily goal, streaks, memorised ayahs, lesson stars and badges
 - reading settings such as the chosen translation and reciter
 
 We do not collect real names of children, photos, location, contacts or device advertising identifiers.
@@ -49,7 +49,7 @@ You can, at any time and inside the app:
 You may also contact us at [contact email] or complain to the Nigeria Data Protection Commission.
 
 ## Reminders
-Daily wird reminders are scheduled on your phone. No push notification service is used.
+Daily goal reminders are scheduled on your phone. No push notification service is used.
 
 ## Changes
 If this policy changes, we will show the new version in the app. Parents will be asked to give consent again if the change affects children's data.

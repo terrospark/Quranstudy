@@ -65,3 +65,11 @@ describe('copy', () => {
     expect(bad).toEqual([]);
   });
 });
+
+describe('legal text', () => {
+  it('the privacy policy and credits never say "wird"', () => {
+    const { PRIVACY_MD, CREDITS_MD } = jest.requireActual('../features/account/content') as Record<string, string>;
+    expect(PRIVACY_MD).toMatch(/daily goal/);
+    expect(`${PRIVACY_MD}\n${CREDITS_MD ?? ''}`).not.toMatch(/wird/i);
+  });
+});

@@ -245,7 +245,7 @@ export async function progressRoutes(app: FastifyInstance, deps: ProgressRouteDe
       // Serialize done taps per learner so concurrent last taps see each other's rows.
       await q.query('select pg_advisory_xact_lock(hashtext($1))', [id]);
       const settings = await wirdSettings(q, id);
-      if (!settings) throw app.httpErrors.conflict('Set a daily wird first');
+      if (!settings) throw app.httpErrors.conflict('Set a daily goal first');
       const today = resolveToday(b.date, settings.timezone);
       if (settings.unit === 'minutes') {
         throw app.httpErrors.badRequest("verse_key not in today's portion");
@@ -351,7 +351,7 @@ export async function progressRoutes(app: FastifyInstance, deps: ProgressRouteDe
     return db.asUser(user.id, async (q) => {
       await ownLearner(q, id);
       const settings = await wirdSettings(q, id);
-      if (!settings) throw app.httpErrors.conflict('Set a daily wird first');
+      if (!settings) throw app.httpErrors.conflict('Set a daily goal first');
       const today = resolveToday(b.date, settings.timezone);
       const { rows } = await q.query<{ amount_done: number; completed: boolean }>(
         `insert into wird_days (learner_id, local_date, amount_done, completed)
