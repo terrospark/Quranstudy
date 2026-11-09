@@ -54,7 +54,7 @@ export function ReflectionCard() {
   const credit = [reference, translator].filter((s) => s.length > 0).join(' · ');
 
   return (
-    <Glass testID="reflection-card" style={styles.card}>
+    <Glass kind="card" radius={24} testID="reflection-card" style={styles.card}>
       <Text style={[styles.label, { color: j.soft }]}>Reflection of the day</Text>
       <Text style={[styles.arabic, { color: j.ink }]}>{arabic}</Text>
       {translation.length > 0 && (
@@ -67,7 +67,7 @@ export function ReflectionCard() {
 
 const styles = StyleSheet.create({
   pad: { paddingHorizontal: 20 },
-  card: { marginHorizontal: 20, padding: 20, gap: 14 },
+  card: { marginHorizontal: 20, padding: 18, gap: 14 },
   label: { fontFamily: 'Inter-SemiBold', fontSize: 12, letterSpacing: 0.8, textTransform: 'uppercase' },
   arabic: { fontFamily: 'AmiriQuran', fontSize: 26, lineHeight: 52, textAlign: 'center', writingDirection: 'rtl' },
   translation: { fontFamily: 'Inter-Regular', fontSize: 15, lineHeight: 22 },

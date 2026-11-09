@@ -1,38 +1,77 @@
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
-import { useActiveLearnerId, useHifzSummary, useMe, useReflection, useWird } from '../../src/api/queries';
+import { StyleSheet, Text, View } from 'react-native';
+import { useFamilyWeek, useWirdHistory } from '../../src/api/family';
+import { useHifzDue } from '../../src/api/hifz';
+import { useActiveLearnerId, useHifzSummary, useMe, useReflection, useWirds } from '../../src/api/queries';
+import { usePlayer } from '../../src/audio/player';
+import { copy } from '../../src/copy';
+import { streamFill } from '../../src/features/river/fill';
+import { RIVER_HEIGHT } from '../../src/features/river/layout';
+import { RiverView } from '../../src/features/river/RiverView';
+import { WeekDrops } from '../../src/features/river/WeekDrops';
+import { YourStreamCard } from '../../src/features/river/YourStreamCard';
 import { MemorizeCard } from '../../src/features/today/MemorizeCard';
 import { ReflectionCard } from '../../src/features/today/ReflectionCard';
 import { Sky } from '../../src/features/today/Sky';
-import { StreakCard } from '../../src/features/today/StreakCard';
 import { TodayHeader } from '../../src/features/today/TodayHeader';
-import { WirdCard } from '../../src/features/today/WirdCard';
+import { haptics } from '../../src/haptics';
+import { useLearner } from '../../src/state/learner';
 import { dayBand } from '../../src/theme/palettes';
 import { useJariya } from '../../src/theme/theme';
+import { ErrorCard } from '../../src/ui/ErrorCard';
 import { LargeTitle } from '../../src/ui/LargeTitle';
 import { useNowPlayingInset } from '../../src/ui/NowPlaying';
 import { ProfileButton } from '../../src/ui/ProfileButton';
+import { ShimmerList } from '../../src/ui/Shimmer';
 import { rippleRefreshControl } from '../../src/ui/ripple/RippleRefresh';
+
+const WEEK = 7;
 
 export default function Today() {
   const j = useJariya();
   const nowPlayingInset = useNowPlayingInset();
-  const band = dayBand(new Date());
+  const now = new Date();
+  const band = dayBand(now);
   const me = useMe();
-  const learnerId = useActiveLearnerId();
-  const wird = useWird(learnerId);
-  const summary = useHifzSummary(learnerId);
+  const activeId = useActiveLearnerId();
+  const setLearner = useLearner((s) => s.setLearner);
+  const learners = me.data?.learners ?? [];
+  const ids = learners.map((l) => l.id);
+  const wirds = useWirds(ids);
+  const history = useWirdHistory(activeId, WEEK);
+  const week = useFamilyWeek(ids);
+  const due = useHifzDue(activeId);
+  const summary = useHifzSummary(activeId);
   const reflection = useReflection();
   const [refreshing, setRefreshing] = useState(false);
-  const name = me.data?.learners.find((l) => l.id === learnerId)?.displayName ?? null;
+
+  const activeWird = activeId ? wirds[ids.indexOf(activeId)] : undefined;
+  const meFailed = !me.data && !!me.error;
+  const settled = wirds.every((w) => w.data || w.error);
+
+  // The Family tab's rules: playback never crosses profiles, paused or not.
+  const choose = (id: string) => {
+    if (id === activeId) return;
+    void haptics.select();
+    const player = usePlayer.getState();
+    if (player.chapter !== null || player.playing) player.stop();
+    setLearner(id);
+  };
 
   const refresh = async () => {
     setRefreshing(true);
     try {
       // refetch ignores `enabled`, so never ask for a learner's data without one.
       await Promise.all(
-        learnerId
-          ? [wird.refetch(), summary.refetch(), reflection.refetch()]
+        activeId
+          ? [
+              ...wirds.map((w) => w.refetch()),
+              history.refetch(),
+              week.refetch(),
+              due.refetch(),
+              summary.refetch(),
+              reflection.refetch(),
+            ]
           : [me.refetch(), reflection.refetch()],
       );
     } finally {
@@ -40,19 +79,63 @@ export default function Today() {
     }
   };
 
+  // Only goals counted in ayat add up to the family's ayat.
+  const weekAyat = week.data
+    ? learners.reduce(
+        (sum, l, i) => (wirds[i]?.data?.settings?.unit === 'ayahs' ? sum + (week.data?.[l.id] ?? 0) : sum),
+        0,
+      )
+    : null;
+  const anyAyat = wirds.some((w) => w.data?.settings?.unit === 'ayahs');
+
   return (
     <LargeTitle
-      title="Today"
-      header={<TodayHeader band={band} name={name} />}
+      title={copy.riverTitle[band]}
+      header={<TodayHeader band={band} date={now} onRetry={meFailed ? () => void me.refetch() : undefined} />}
       background={<Sky band={band} />}
       right={<ProfileButton />}
       bottomInset={110 + nowPlayingInset}
       refreshing={refreshing}
       refreshControl={rippleRefreshControl(j, refresh, refreshing)}
     >
-      <View style={styles.cards}>
-        <WirdCard />
-        <StreakCard />
+      <View style={styles.stack}>
+        {meFailed && me.error ? (
+          <ErrorCard error={me.error} onRetry={() => void me.refetch()} />
+        ) : !me.data || !settled ? (
+          <View style={styles.pad}>
+            <ShimmerList rows={1} rowHeight={RIVER_HEIGHT} />
+          </View>
+        ) : (
+          <RiverView
+            learners={learners.map((l, i) => ({
+              id: l.id,
+              name: l.displayName,
+              fill: streamFill(wirds[i]?.data),
+              unknown: !wirds[i]?.data,
+            }))}
+            activeId={activeId}
+            onPick={choose}
+          />
+        )}
+        {activeId && activeWird && (
+          <YourStreamCard
+            learnerId={activeId}
+            state={activeWird.data}
+            error={activeWird.data ? null : activeWird.error}
+            onRetry={() => void activeWird.refetch()}
+            dueCount={due.data?.length ?? 0}
+          />
+        )}
+        {history.data && (
+          <View accessibilityLabel="This week" style={styles.week}>
+            {weekAyat !== null && anyAyat ? (
+              <Text style={[styles.weekText, { color: j.soft }]}>{copy.familyWeek(weekAyat)}</Text>
+            ) : (
+              <View style={styles.weekText} />
+            )}
+            <WeekDrops days={history.data} />
+          </View>
+        )}
         <MemorizeCard />
         <ReflectionCard />
       </View>
@@ -61,5 +144,15 @@ export default function Today() {
 }
 
 const styles = StyleSheet.create({
-  cards: { gap: 16, paddingTop: 8 },
+  stack: { gap: 16, paddingTop: 4 },
+  pad: { paddingHorizontal: 20 },
+  week: {
+    marginHorizontal: 20,
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
+  },
+  weekText: { flexShrink: 1, flexBasis: 160, flexGrow: 1, fontFamily: 'Inter-Regular', fontSize: 14, lineHeight: 20 },
 });

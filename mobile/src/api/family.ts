@@ -1,5 +1,5 @@
 import { useCallback } from 'react';
-import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
+import { useMutation, useQueries, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { ApiError, api } from './client';
 import { LIVE_STALE_MS, localDate, useWird } from './queries';
 import type {
@@ -166,6 +166,35 @@ export function removeLearnerQueries(qc: QueryClient, learnerId: string) {
   for (const k of LEARNER_KEYS) qc.removeQueries({ queryKey: [k, learnerId] });
 }
 
+interface HistoryRow {
+  date: string;
+  amount: number;
+  completed: boolean;
+}
+
+/** One learner's server rows for the last `days` days; shared by the history and the family week. */
+const historyQuery = (learnerId: string | null, days: number) => ({
+  queryKey: ['wird-history', learnerId, days],
+  staleTime: LIVE_STALE_MS,
+  enabled: !!learnerId,
+  queryFn: async ({ signal }: { signal: AbortSignal }): Promise<HistoryRow[]> => {
+    const today = new Date();
+    const from = localDate(shiftDays(today, -(days - 1)));
+    const to = localDate(today);
+    const body = await api<Json>(`/v1/learners/${learnerId}/wird/history?from=${from}&to=${to}`, {
+      signal,
+    });
+    const rows = Array.isArray(body?.days) ? (body.days as Json[]) : [];
+    return rows
+      .filter((r) => typeof r?.date === 'string')
+      .map((r) => ({
+        date: r.date as string,
+        amount: typeof r.amount_done === 'number' && r.amount_done > 0 ? r.amount_done : 0,
+        completed: r.completed === true,
+      }));
+  },
+});
+
 /**
  * The last `days` days ending today, oldest first. Days the server has no row
  * for are 'missed'; an unfinished day is 'grace' when the streak's grace day fell on it.
@@ -174,7 +203,8 @@ export function removeLearnerQueries(qc: QueryClient, learnerId: string) {
 export function useWirdHistory(learnerId: string | null, days = 14) {
   const graceOn = useWird(learnerId).data?.streak?.graceUsedOn ?? null;
   const select = useCallback(
-    (done: Set<string>): WirdDay[] => {
+    (rows: HistoryRow[]): WirdDay[] => {
+      const done = new Set(rows.filter((r) => r.completed).map((r) => r.date));
       const today = new Date();
       return Array.from({ length: days }, (_, i) => {
         const date = localDate(shiftDays(today, i - (days - 1)));
@@ -188,23 +218,25 @@ export function useWirdHistory(learnerId: string | null, days = 14) {
     },
     [days, graceOn],
   );
-  return useQuery<Set<string>, Error, WirdDay[]>({
-    queryKey: ['wird-history', learnerId, days],
-    staleTime: LIVE_STALE_MS,
-    enabled: !!learnerId,
-    queryFn: async ({ signal }) => {
-      const today = new Date();
-      const from = localDate(shiftDays(today, -(days - 1)));
-      const to = localDate(today);
-      const body = await api<Json>(
-        `/v1/learners/${learnerId}/wird/history?from=${from}&to=${to}`,
-        { signal },
-      );
-      const rows = Array.isArray(body?.days) ? (body.days as Json[]) : [];
-      return new Set(
-        rows.filter((r) => typeof r?.date === 'string' && r.completed === true).map((r) => r.date as string),
-      );
-    },
-    select,
+  return useQuery({ ...historyQuery(learnerId, days), select });
+}
+
+const WEEK = 7;
+
+/**
+ * Each learner's amount read over the last 7 days, by id (in that learner's own unit).
+ * Shares its cache with `useWirdHistory(id, 7)`. `data` is undefined until every learner has loaded.
+ */
+export function useFamilyWeek(learnerIds: string[]) {
+  return useQueries({
+    queries: learnerIds.map((id) => historyQuery(id, WEEK)),
+    combine: (results) => ({
+      data: results.every((r) => r.data)
+        ? Object.fromEntries(
+            results.map((r, i) => [learnerIds[i], r.data!.reduce((sum, row) => sum + row.amount, 0)]),
+          )
+        : undefined,
+      refetch: () => Promise.all(results.map((r) => r.refetch())),
+    }),
   });
 }

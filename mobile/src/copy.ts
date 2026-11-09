@@ -1,3 +1,12 @@
+type Unit = 'ayahs' | 'pages' | 'minutes';
+
+const UNITS: Record<Unit, [string, string]> = {
+  ayahs: ['ayah', 'ayat'],
+  pages: ['page', 'pages'],
+  minutes: ['minute', 'minutes'],
+};
+const unitLabel = (n: number, unit: Unit) => UNITS[unit][n === 1 ? 0 : 1];
+
 /** Copy the product spec fixes. User-facing text never says "wird": it is the daily goal, and days flowing. */
 export const copy = Object.freeze({
   dailyGoal: 'Daily goal',
@@ -5,8 +14,24 @@ export const copy = Object.freeze({
   goalDone: "Today's goal is done",
   streakDays: (n: number) => (n === 1 ? '1 day flowing' : `${n} days flowing`),
   longest: (n: number) => `Longest: ${n}`,
-  streamToGo: (n: number) => (n === 1 ? '1 ayah until your stream joins' : `${n} ayat until your stream joins`),
+  streamToGo: (n: number, unit: Unit = 'ayahs') => `${n} ${unitLabel(n, unit)} until your stream joins`,
+  unitLabel: (n: number, unit: Unit) => unitLabel(n, unit),
   streamJoined: 'Your stream joined the river',
+  joinedRiver: 'Joined the river',
+  riverHint: 'Your stream is the dotted one. Read to fill it in.',
+  weekDrops: (done: number, days: number, open: boolean) =>
+    `${done} of ${days} days flowed this week${open ? ', today still open' : ''}`,
+  continueFrom: (surah: string, ayah: number | null) => (ayah ? `${surah}, from ayah ${ayah}` : surah),
+  review: (n: number) => `Review ${n}`,
+  continueReading: 'Continue reading',
+  retry: 'Retry',
+  riverTitle: Object.freeze({
+    afterFajr: "This morning's river",
+    midday: "Today's river",
+    maghrib: "Tonight's river",
+    night: "Tonight's river",
+  }),
+  familyWeek: (n: number) => (n === 1 ? 'The family flowed 1 ayah this week' : `The family flowed ${n} ayat this week`),
   restDay: 'A rest day keeps your streak',
   noGoal: 'No daily goal yet',
   setGoal: 'Set a daily goal',

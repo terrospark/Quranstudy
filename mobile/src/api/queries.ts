@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { haptics } from '../haptics';
 import { useCelebration, useLearner } from '../state/learner';
 import { ApiError, api } from './client';
@@ -115,14 +115,19 @@ export const useRecitation = (reciterId: number, chapter: number) =>
     },
   });
 
-export const useWird = (learnerId: string | null) =>
-  useQuery<WirdState>({
-    queryKey: ['wird', learnerId],
-    staleTime: LIVE_STALE_MS,
-    enabled: !!learnerId,
-    queryFn: async ({ signal }) =>
-      parseWird(await api(`/v1/learners/${learnerId}/wird?date=${localDate()}`, { signal })),
-  });
+const wirdQuery = (learnerId: string | null) => ({
+  queryKey: ['wird', learnerId],
+  staleTime: LIVE_STALE_MS,
+  enabled: !!learnerId,
+  queryFn: async ({ signal }: { signal: AbortSignal }): Promise<WirdState> =>
+    parseWird(await api(`/v1/learners/${learnerId}/wird?date=${localDate()}`, { signal })),
+});
+
+export const useWird = (learnerId: string | null) => useQuery<WirdState>(wirdQuery(learnerId));
+
+/** `useWird` for each learner, sharing its cache; one result per id, in order. */
+export const useWirds = (learnerIds: string[]) =>
+  useQueries({ queries: learnerIds.map((id) => wirdQuery(id)) });
 
 export const useHifzSummary = (learnerId: string | null) =>
   useQuery<HifzSummary>({

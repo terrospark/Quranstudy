@@ -2,7 +2,7 @@ import * as Haptics from 'expo-haptics';
 
 const THROTTLE_MS = 120;
 
-type Kind = 'select' | 'tick' | 'reveal' | 'complete' | 'refresh' | 'warn';
+type Kind = 'select' | 'tick' | 'reveal' | 'complete' | 'refresh' | 'warn' | 'success';
 
 const last: Partial<Record<Kind, number>> = {};
 
@@ -33,6 +33,8 @@ export const haptics = {
     }),
   refresh: (): Promise<void> =>
     gated('refresh', () => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Rigid)),
+  success: (): Promise<void> =>
+    gated('success', () => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)),
   warn: (): Promise<void> =>
     gated('warn', () => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning)),
 };

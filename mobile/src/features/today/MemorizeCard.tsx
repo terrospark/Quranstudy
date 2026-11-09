@@ -40,7 +40,7 @@ export function MemorizeCard() {
 
   if (summary.error) return <ErrorCard error={summary.error} onRetry={() => void summary.refetch()} />;
   if (!summary.data) {
-    // Without a learner the wird card explains what to do; nothing to load here.
+    // Without a learner the river explains what to do; nothing to load here.
     if (me.error || (me.data && !learnerId)) return null;
     return (
       <View style={styles.pad}>
@@ -54,7 +54,7 @@ export function MemorizeCard() {
   const found = juzs.data?.find((x) => x.number === juz);
   const total = found ? juzAyahCount(found) : 0;
   return (
-    <Glass testID="memorize-card" style={styles.card}>
+    <Glass kind="card" radius={24} testID="memorize-card" style={styles.card}>
       <Text style={[styles.label, { color: j.accent }]}>Memorize</Text>
       <Text style={[styles.count, { color: j.ink }]}>{total > 0 ? `${memorized} / ${total}` : `${memorized}`}</Text>
       <Text style={[styles.detail, { color: j.soft }]}>{`Juz ${juz}`}</Text>
@@ -64,7 +64,7 @@ export function MemorizeCard() {
 
 const styles = StyleSheet.create({
   pad: { paddingHorizontal: 20 },
-  card: { marginHorizontal: 20, padding: 20, gap: 6 },
+  card: { marginHorizontal: 20, padding: 18, gap: 6 },
   label: { fontFamily: 'Inter-SemiBold', fontSize: 12, letterSpacing: 0.8, textTransform: 'uppercase' },
   count: { fontFamily: 'Sora-SemiBold', fontSize: 28 },
   detail: { fontFamily: 'Inter-Regular', fontSize: 14, lineHeight: 20 },
