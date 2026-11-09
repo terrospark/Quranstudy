@@ -12,6 +12,7 @@ import { Glass } from '../../ui/Glass';
 import { Icon, type IconName } from '../../ui/icons';
 import { ProgressLine } from '../../ui/ProgressLine';
 import { useReaderSettings } from './readerSettings';
+import { useNowPlayingMeta } from './useNowPlayingMeta';
 
 interface Props {
   chapter: number;
@@ -26,6 +27,7 @@ export function PillBar({ chapter, visibleVerse }: Props) {
   const showTranslation = useReaderSettings((s) => s.showTranslation);
   const setShowTranslation = useReaderSettings((s) => s.setShowTranslation);
   const { data: ayahs, error, refetch } = useRecitation(reciterId, chapter);
+  const meta = useNowPlayingMeta(chapter);
   const { mine, playing, loading, index } = usePlayer(
     useShallow((s) => {
       const here = s.chapter === chapter && s.verseKey !== null;
@@ -47,11 +49,11 @@ export function PillBar({ chapter, visibleVerse }: Props) {
       // the ayah on screen (or the first, when none is known yet).
       const range = usePlayRange.getState().rangeFor(chapter);
       if (!range) {
-        void player.playChapter(chapter, ayahs);
+        void player.playChapter(chapter, ayahs, undefined, { meta });
         return;
       }
       const verse = range === 'surah' ? null : visibleVerse();
-      void player.playChapter(chapter, ayahs, verse ? `${chapter}:${verse}` : undefined, { range });
+      void player.playChapter(chapter, ayahs, verse ? `${chapter}:${verse}` : undefined, { range, meta });
     }
   };
 

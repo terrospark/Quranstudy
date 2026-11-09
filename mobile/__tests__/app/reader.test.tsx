@@ -84,6 +84,8 @@ const fakeEngine = (): AudioEngine => ({
   setRate: jest.fn(),
   onStatus: () => () => undefined,
   release: jest.fn(),
+  showOnLockScreen: jest.fn(),
+  hideFromLockScreen: jest.fn(),
 });
 const wordEngine = fakeEngine();
 

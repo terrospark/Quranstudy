@@ -7,6 +7,7 @@ import { useJariya } from '../../theme/theme';
 import { ErrorCard } from '../../ui/ErrorCard';
 import { Icon, type IconName } from '../../ui/icons';
 import { useReaderSettings } from './readerSettings';
+import { useNowPlayingMeta } from './useNowPlayingMeta';
 import { sheet } from './sheetStyles';
 import { chapterOf } from './useVerse';
 
@@ -16,6 +17,7 @@ export function AyahActions({ verseKey }: { verseKey: string }) {
   const chapter = chapterOf(verseKey);
   const reciterId = useReaderSettings((s) => s.reciterId);
   const { data: ayahs, error, refetch } = useRecitation(reciterId, chapter);
+  const meta = useNowPlayingMeta(chapter);
   const learnerId = useActiveLearnerId();
   const portion = useWird(learnerId).data?.portion;
   const markDone = useMarkDone(learnerId);
@@ -24,7 +26,7 @@ export function AyahActions({ verseKey }: { verseKey: string }) {
   const playFromHere = () => {
     if (!ayahs) return;
     router.back();
-    void usePlayer.getState().playChapter(chapter, ayahs, verseKey);
+    void usePlayer.getState().playChapter(chapter, ayahs, verseKey, { meta });
   };
   const mark = () => {
     markDone.mutate(verseKey);

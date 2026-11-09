@@ -81,6 +81,8 @@ class FakeEngine implements AudioEngine {
     };
   }
   release(): void {}
+  showOnLockScreen(): void {}
+  hideFromLockScreen(): void {}
   emit(s: Partial<EngineStatus>): void {
     this.cb?.({ positionMs: 0, playing: true, didJustFinish: false, error: null, ...s });
   }

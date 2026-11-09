@@ -26,6 +26,10 @@ class FakeEngine implements AudioEngine {
   rates: number[] = [];
   rateThrows = false;
   seeks: number[] = [];
+  seekGates: (() => void)[] = [];
+  seekGated = false;
+  /** Lock-screen calls: `show:<title>|<artist>` or `hide`. */
+  lock: string[] = [];
   /** Engine calls in order, for asserting load → setRate → play. */
   calls: string[] = [];
   private cb: ((s: EngineStatus) => void) | null = null;
@@ -48,6 +52,7 @@ class FakeEngine implements AudioEngine {
   async seekTo(ms: number): Promise<void> {
     this.seeks.push(ms);
     this.calls.push(`seek:${ms}`);
+    if (this.seekGated) await new Promise<void>((r) => this.seekGates.push(r));
   }
   setRate(rate: number): void {
     if (this.rateThrows) throw new Error('unsupported');
@@ -61,6 +66,12 @@ class FakeEngine implements AudioEngine {
     };
   }
   release(): void {}
+  showOnLockScreen(meta: { title: string; artist: string }): void {
+    this.lock.push(`show:${meta.title}|${meta.artist}`);
+  }
+  hideFromLockScreen(): void {
+    this.lock.push('hide');
+  }
   emit(s: Partial<EngineStatus>): void {
     this.cb?.({ positionMs: 0, playing: true, didJustFinish: false, error: null, ...s });
   }
@@ -226,11 +237,183 @@ describe('usePlayer', () => {
     });
   });
 
-  it('pauses when the app goes to the background', async () => {
+  it('keeps the chapter playing when the app goes to the background', async () => {
     await usePlayer.getState().playChapter(1, [a1, a2]);
     appStateHandler('background');
-    expect(usePlayer.getState().playing).toBe(false);
-    expect(main.pauseCalls).toBe(1);
+    expect(usePlayer.getState().playing).toBe(true);
+    expect(main.pauseCalls).toBe(0);
+    // It still moves from ayah to ayah.
+    await finish(main);
+    expect(main.loads).toEqual(['u1', 'u2']);
+    expect(usePlayer.getState()).toMatchObject({ verseKey: '1:2', playing: true });
+  });
+
+  it('stops a word clip in the background and lets the chapter carry on', async () => {
+    await usePlayer.getState().playChapter(1, [a1, a2]);
+    await usePlayer.getState().playWord('w1');
+    const plays = main.playCalls;
+    appStateHandler('background');
+    expect(word.pauseCalls).toBe(1);
+    expect(main.playCalls).toBe(plays + 1);
+    expect(usePlayer.getState().playing).toBe(true);
+    // The clip's own end, if it still arrives, does not play the chapter twice.
+    word.emit({ didJustFinish: true });
+    expect(main.playCalls).toBe(plays + 1);
+  });
+
+  describe('lock screen', () => {
+    const meta = { surahName: 'Al-Fatihah', reciterName: 'Mishari Rashid al-`Afasy' };
+
+    it('shows the surah and ayah on the lock screen and updates it per ayah', async () => {
+      await usePlayer.getState().playChapter(1, [a1, a2], undefined, { meta });
+      expect(main.lock).toEqual(['show:Al-Fatihah · Ayah 1|Mishari Rashid al-`Afasy']);
+      await finish(main);
+      expect(main.lock).toEqual([
+        'show:Al-Fatihah · Ayah 1|Mishari Rashid al-`Afasy',
+        'show:Al-Fatihah · Ayah 2|Mishari Rashid al-`Afasy',
+      ]);
+      expect(word.lock).toEqual([]);
+    });
+
+    it('falls back to the surah number and the app name', async () => {
+      await usePlayer.getState().playChapter(1, [a1, a2], '1:2');
+      expect(main.lock).toEqual(['show:Surah 1 · Ayah 2|Jariya']);
+    });
+
+    it('a word clip does not change the lock-screen title', async () => {
+      await usePlayer.getState().playChapter(1, [a1, a2], undefined, { meta });
+      await usePlayer.getState().playWord('w1');
+      word.emit({ didJustFinish: true });
+      expect(main.lock).toEqual(['show:Al-Fatihah · Ayah 1|Mishari Rashid al-`Afasy']);
+      expect(word.lock).toEqual([]);
+    });
+
+    it('stop and range end clear the lock screen; pause keeps it', async () => {
+      await usePlayer.getState().playChapter(1, [a1, a2], undefined, { meta });
+      usePlayer.getState().toggle();
+      usePlayer.getState().pause();
+      expect(main.lock).toEqual(['show:Al-Fatihah · Ayah 1|Mishari Rashid al-`Afasy']);
+      usePlayer.getState().stop();
+      expect(main.lock.at(-1)).toBe('hide');
+
+      main.lock = [];
+      await usePlayer.getState().playChapter(1, [a1, a2], '1:2', { range: 'ayah', meta });
+      expect(main.lock).toEqual(['show:Al-Fatihah · Ayah 2|Mishari Rashid al-`Afasy']);
+      await finish(main);
+      expect(usePlayer.getState()).toMatchObject({ playing: false, chapter: 1, verseKey: null });
+      expect(main.lock).toEqual(['show:Al-Fatihah · Ayah 2|Mishari Rashid al-`Afasy', 'hide']);
+    });
+
+    it('a restart without meta for the same chapter keeps the names', async () => {
+      await usePlayer.getState().playChapter(1, [a1, a2], undefined, { meta });
+      await usePlayer.getState().playChapter(1, [a1, a2], '1:2', { range: 'ayah' });
+      expect(main.lock.at(-1)).toBe('show:Al-Fatihah · Ayah 2|Mishari Rashid al-`Afasy');
+      await usePlayer.getState().playChapter(2, [{ ...a2, verseKey: '2:1', url: 'v1' }]);
+      expect(main.lock.at(-1)).toBe('show:Surah 2 · Ayah 1|Jariya');
+    });
+  });
+
+  describe('play state follows the engine', () => {
+    it('a pause from outside the app (status playing false) updates the store', async () => {
+      jest.useFakeTimers();
+      try {
+        await usePlayer.getState().playChapter(1, [a1, a2]);
+        arm(main);
+        main.emit({ positionMs: 300, playing: false });
+        // Applied after a short grace, in case it is the end of the ayah.
+        jest.advanceTimersByTime(400);
+        expect(usePlayer.getState()).toMatchObject({ playing: false, verseKey: '1:1' });
+        // Play from the lock screen comes back the same way, at once.
+        main.emit({ positionMs: 320, playing: true });
+        expect(usePlayer.getState().playing).toBe(true);
+        // The engine was never told anything by the store in between.
+        expect(main.pauseCalls).toBe(0);
+        // Toggle afterwards still pauses normally.
+        usePlayer.getState().toggle();
+        expect(usePlayer.getState().playing).toBe(false);
+        expect(main.pauseCalls).toBe(1);
+      } finally {
+        jest.useRealTimers();
+      }
+    });
+
+    it('the engine stopping at the end of an ayah is not a pause', async () => {
+      jest.useFakeTimers();
+      try {
+        await usePlayer.getState().playChapter(1, [a1, a2], undefined, { prefs: prefs({ repeatAyah: 2 }) });
+        arm(main);
+        main.emit({ positionMs: 900, playing: false });
+        main.emit({ positionMs: 900, playing: false, didJustFinish: true });
+        await flush();
+        jest.advanceTimersByTime(1000);
+        expect(main.seeks).toEqual([0]);
+        expect(usePlayer.getState()).toMatchObject({ playing: true, verseKey: '1:1' });
+        expect(usePlayer.getState().cursor).toEqual({ index: 0, ayahRep: 2, rangeRep: 1 });
+      } finally {
+        jest.useRealTimers();
+      }
+    });
+
+    it('ignores a transient playing false while an ayah starts', async () => {
+      await usePlayer.getState().playChapter(1, [a1, a2]);
+      // Before the engine has confirmed it is playing, a false is part of the transition.
+      main.emit({ positionMs: 0, playing: false });
+      expect(usePlayer.getState().playing).toBe(true);
+      main.emit({ positionMs: 10, playing: true });
+      // Buffering is not a pause either.
+      main.emit({ positionMs: 200, playing: false, busy: true });
+      expect(usePlayer.getState().playing).toBe(true);
+      // Nor the end of an ayah: it advances.
+      main.emit({ positionMs: 900, playing: false, didJustFinish: true });
+      await flush();
+      expect(main.loads).toEqual(['u1', 'u2']);
+      main.emit({ positionMs: 0, playing: false });
+      expect(usePlayer.getState()).toMatchObject({ playing: true, verseKey: '1:2' });
+    });
+
+    it('ignores a late playing true after an in-app pause', async () => {
+      await usePlayer.getState().playChapter(1, [a1, a2]);
+      arm(main);
+      usePlayer.getState().toggle();
+      main.emit({ positionMs: 300, playing: true });
+      expect(usePlayer.getState().playing).toBe(false);
+      main.emit({ positionMs: 300, playing: false });
+      expect(usePlayer.getState().playing).toBe(false);
+    });
+
+    it('a pause during the rewind seek is not overridden by play', async () => {
+      await usePlayer.getState().playChapter(1, [a1], undefined, { prefs: prefs({ repeatAyah: 2 }) });
+      main.seekGated = true;
+      arm(main);
+      main.emit({ didJustFinish: true });
+      expect(main.seeks).toEqual([0]);
+      usePlayer.getState().toggle();
+      const plays = main.playCalls;
+      main.seekGates[0]();
+      await flush();
+      expect(main.playCalls).toBe(plays);
+      expect(usePlayer.getState()).toMatchObject({ playing: false, verseKey: '1:1' });
+      // Toggle resumes the rewound ayah without reloading it.
+      usePlayer.getState().toggle();
+      expect(main.playCalls).toBe(plays + 1);
+      expect(main.loads).toEqual(['u1']);
+      expect(usePlayer.getState().playing).toBe(true);
+    });
+
+    it('a pause while the next ayah loads is not overridden by play', async () => {
+      await usePlayer.getState().playChapter(1, [a1, a2]);
+      main.gated = true;
+      arm(main);
+      main.emit({ didJustFinish: true });
+      await flush();
+      expect(usePlayer.getState()).toMatchObject({ verseKey: '1:2', loading: true });
+      usePlayer.getState().toggle();
+      const plays = main.playCalls;
+      main.gates[0]();
+      await flush();
+      expect(main.playCalls).toBe(plays);
+      expect(usePlayer.getState()).toMatchObject({ playing: false, loading: false, verseKey: '1:2' });
+    });
   });
 
   it('toggle after the end restarts from the first ayah', async () => {
@@ -347,6 +530,7 @@ describe('usePlayer', () => {
 
   it('does not resume a chapter in the background after a word over a paused chapter', async () => {
     await usePlayer.getState().playChapter(1, [a1]);
+    usePlayer.getState().toggle();
     await usePlayer.getState().playWord('w1');
     appStateHandler('background');
     expect(word.pauseCalls).toBe(1);
@@ -552,5 +736,25 @@ describe('usePlayer', () => {
     await finish(main);
     expect(useReaderPosition.getState().lastReaderPath).toBe('/reader/1?verse=2');
     unmount();
+  });
+
+  it('plays on the first Play after launch, before any engine exists', async () => {
+    await jest.isolateModulesAsync(async () => {
+      const made: FakeEngine[] = [];
+      jest.doMock('../engine', () => ({
+        createExpoEngine: () => {
+          const e = new FakeEngine();
+          made.push(e);
+          return e;
+        },
+      }));
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      const fresh = (require('../player') as typeof import('../player')).usePlayer;
+      await fresh.getState().playChapter(1, [a1, a2], undefined, { meta: { surahName: 'Al-Fatihah' } });
+      expect(made[0].loads).toEqual(['u1']);
+      expect(made[0].lock).toEqual(['show:Al-Fatihah · Ayah 1|Jariya']);
+      expect(fresh.getState()).toMatchObject({ chapter: 1, verseKey: '1:1', playing: true, loading: false });
+    });
+    jest.dontMock('../engine');
   });
 });

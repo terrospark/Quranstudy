@@ -15,6 +15,12 @@ import { wordAt } from './wordTiming';
 
 export type { PlayRange };
 
+/** Names for the lock screen; a caller passes what it already has loaded. */
+export interface NowPlayingMeta {
+  surahName?: string | null;
+  reciterName?: string | null;
+}
+
 interface PlayerState {
   chapter: number | null;
   verseKey: string | null;
@@ -29,13 +35,14 @@ interface PlayerState {
   canSetRate: boolean;
   /**
    * `opts.range` defaults to 'from' with a fromKey, else 'surah'. `opts.prefs` overrides the
-   * active learner's saved repeat and speed for this recitation.
+   * active learner's saved repeat and speed for this recitation. `opts.meta` names the surah
+   * and reciter on the lock screen; without it a restart of the same chapter keeps the last names.
    */
   playChapter: (
     chapter: number,
     ayahs: AyahAudio[],
     fromKey?: string,
-    opts?: { range?: PlayRange; prefs?: PlaybackPrefs },
+    opts?: { range?: PlayRange; prefs?: PlaybackPrefs; meta?: NowPlayingMeta },
   ) => Promise<void>;
   toggle: () => void;
   stop: () => void;
@@ -81,6 +88,23 @@ let failed = false;
 let wordFailed = false;
 /** The prefs given to playChapter, if any; otherwise the active learner's saved prefs apply. */
 let prefsOverride: PlaybackPrefs | null = null;
+/** The lock-screen names for the chapter out now. */
+let nowPlaying: { chapter: number; surahName: string | null; reciterName: string | null } | null = null;
+
+/*
+ * Following the engine's play state (lock screen, Control Centre, a phone call).
+ * `commanded` is what the app last told the chapter engine (play or pause). Until a status
+ * agrees with it (`confirmed`), statuses are part of that change: replace(), a seek or the
+ * start of playback can report playing false for a moment. Only once the engine has agreed
+ * does a different `playing` mean someone outside the app changed it. Busy statuses (loading,
+ * buffering) never count, and statuses before `synced` belong to the previous source.
+ * A pause from outside is applied after OUTSIDE_PAUSE_GRACE_MS: the engine reports playing
+ * false as it reaches the end of an ayah, just before its didJustFinish, and that is no pause.
+ */
+let commanded = false;
+let confirmed = true;
+let outsidePauseTimer: ReturnType<typeof setTimeout> | null = null;
+const OUTSIDE_PAUSE_GRACE_MS = 400;
 
 /** The learner the app is acting for, outside React (as useActiveLearnerId resolves it). */
 function activeLearnerId(): string | null {
@@ -108,6 +132,38 @@ function clearSyncTimer(): void {
   syncTimer = null;
 }
 
+function clearOutsidePause(): void {
+  if (outsidePauseTimer !== null) clearTimeout(outsidePauseTimer);
+  outsidePauseTimer = null;
+}
+
+/** Plays the chapter engine, and records that the app asked for it. */
+function enginePlay(): void {
+  commanded = true;
+  confirmed = false;
+  clearOutsidePause();
+  chapterAudio().play();
+}
+
+/** Pauses the chapter engine, and records that the app asked for it. */
+function enginePause(): void {
+  commanded = false;
+  confirmed = false;
+  clearOutsidePause();
+  chapterEngine?.pause();
+}
+
+/** Puts `<surah> · Ayah <n>` and the reciter on the lock screen for the current ayah. */
+function showLockScreen(): void {
+  const { chapter, verseKey } = usePlayer.getState();
+  if (chapter === null || verseKey === null || !chapterEngine) return;
+  const names = nowPlaying?.chapter === chapter ? nowPlaying : null;
+  chapterEngine.showOnLockScreen({
+    title: `${names?.surahName || `Surah ${chapter}`} · Ayah ${verseKey.split(':')[1]}`,
+    artist: names?.reciterName || 'Jariya',
+  });
+}
+
 /** Injects engines (tests). `word` defaults to a second engine of the same kind. */
 export function setEngine(chapter: AudioEngine, word?: AudioEngine): void {
   unsubscribe.forEach((u) => u());
@@ -124,6 +180,10 @@ export function setEngine(chapter: AudioEngine, word?: AudioEngine): void {
   clearSyncTimer();
   resumeAfterWord = false;
   prefsOverride = null;
+  nowPlaying = null;
+  commanded = false;
+  confirmed = true;
+  clearOutsidePause();
   token += 1;
   usePlayer.setState({ ...IDLE, canSetRate: true });
 }
@@ -149,12 +209,12 @@ function wordAudio(): AudioEngine {
 
 function ensureAppStateListener(): void {
   if (appStateSub) return;
+  // The chapter keeps reciting in the background (lock screen controls take over). A word
+  // clip stops; if it had paused a playing chapter, the chapter carries on.
   appStateSub = AppState.addEventListener('change', (state) => {
     if (state === 'background') {
-      resumeAfterWord = false;
-      chapterEngine?.pause();
       wordEngine?.pause();
-      if (usePlayer.getState().playing) usePlayer.setState({ playing: false });
+      resumeChapterAfterWord();
     }
   });
 }
@@ -165,7 +225,8 @@ function fail(): void {
   token += 1;
   loaded = false;
   resumeAfterWord = false;
-  chapterEngine?.pause();
+  enginePause();
+  chapterEngine?.hideFromLockScreen();
   usePlayer.setState({ playing: false, loading: false, word: null });
   void haptics.warn();
 }
@@ -181,9 +242,11 @@ async function startAyah(i: number): Promise<void> {
   try {
     const engine = chapterAudio();
     await engine.load(ayah.url);
+    // A pause while loading bumps the token, so it is never overridden here.
     if (mine !== token) return;
     applyRate();
-    engine.play();
+    enginePlay();
+    showLockScreen();
     syncTimer = setTimeout(() => {
       synced = true;
       syncTimer = null;
@@ -206,8 +269,10 @@ async function rewindAyah(): Promise<void> {
     const engine = chapterAudio();
     await engine.seekTo(0);
     if (mine !== token) return;
+    // Paused (or a word clip started) during the seek: stay paused at the start; toggle resumes.
+    if (!usePlayer.getState().playing) return;
     applyRate();
-    engine.play();
+    enginePlay();
     syncTimer = setTimeout(() => {
       synced = true;
       syncTimer = null;
@@ -232,6 +297,7 @@ function onChapterStatus(s: EngineStatus): void {
     clearSyncTimer();
   }
   if (s.didJustFinish) {
+    clearOutsidePause();
     const { range, cursor } = usePlayer.getState();
     const next = range && cursor ? nextCursor(cursor, range, currentPrefs()) : 'end';
     if (next !== 'end') {
@@ -242,18 +308,51 @@ function onChapterStatus(s: EngineStatus): void {
       token += 1;
       clearSyncTimer();
       loaded = false;
+      // The engine stopped by itself at the end; nothing to confirm.
+      commanded = false;
+      confirmed = true;
+      chapterEngine?.hideFromLockScreen();
       usePlayer.setState({ playing: false, verseKey: null, word: null, cursor: null });
     }
     return;
   }
+  followEnginePlaying(s);
   const word = wordAt(ayahs[index].segments, s.positionMs);
   if (word !== usePlayer.getState().word) usePlayer.setState({ word });
+}
+
+/** Mirrors a play or pause made outside the app (see `commanded` above). */
+function followEnginePlaying(s: EngineStatus): void {
+  if (s.busy) return;
+  if (!confirmed) {
+    if (s.playing === commanded) confirmed = true;
+    return;
+  }
+  if (s.playing) {
+    clearOutsidePause();
+    if (!usePlayer.getState().playing && loaded) {
+      commanded = true;
+      resumeAfterWord = false;
+      usePlayer.setState({ playing: true });
+    }
+    return;
+  }
+  if (!usePlayer.getState().playing || outsidePauseTimer !== null) return;
+  const mine = token;
+  outsidePauseTimer = setTimeout(() => {
+    outsidePauseTimer = null;
+    if (mine !== token || !confirmed || !usePlayer.getState().playing) return;
+    commanded = false;
+    resumeAfterWord = false;
+    usePlayer.setState({ playing: false });
+  }, OUTSIDE_PAUSE_GRACE_MS);
 }
 
 function resumeChapterAfterWord(): void {
   if (!resumeAfterWord) return;
   resumeAfterWord = false;
-  chapterEngine?.play();
+  if (!chapterEngine) return;
+  enginePlay();
   usePlayer.setState({ playing: true });
 }
 
@@ -274,9 +373,17 @@ export const usePlayer = create<PlayerState>()((set, get) => ({
   canSetRate: true,
 
   async playChapter(chapter, list, fromKey, opts) {
+    // Create the engines first: the first creation resets the player (setEngine), which would
+    // otherwise cancel this very play on the first Play after launch.
+    chapterAudio();
     ensureAppStateListener();
     resumeAfterWord = false;
     prefsOverride = opts?.prefs ?? null;
+    if (opts?.meta) {
+      nowPlaying = { chapter, surahName: opts.meta.surahName ?? null, reciterName: opts.meta.reciterName ?? null };
+    } else if (nowPlaying?.chapter !== chapter) {
+      nowPlaying = null;
+    }
     const found = fromKey ? list.findIndex((a) => a.verseKey === fromKey) : 0;
     const start = Math.max(found, 0);
     token += 1;
@@ -307,14 +414,13 @@ export const usePlayer = create<PlayerState>()((set, get) => ({
   toggle() {
     if (ayahs.length === 0) return;
     if (get().playing) {
-      resumeAfterWord = false;
-      chapterEngine?.pause();
-      set({ playing: false });
+      // pause() also cancels the next ayah if it is still loading.
+      get().pause();
       return;
     }
     if (get().loading) return;
     if (get().verseKey !== null && loaded) {
-      chapterAudio().play();
+      enginePlay();
       set({ playing: true });
       return;
     }
@@ -335,9 +441,11 @@ export const usePlayer = create<PlayerState>()((set, get) => ({
     resumeAfterWord = false;
     loaded = false;
     prefsOverride = null;
+    nowPlaying = null;
     ayahs = [];
     index = -1;
-    chapterEngine?.pause();
+    enginePause();
+    chapterEngine?.hideFromLockScreen();
     wordEngine?.pause();
     set(IDLE);
   },
@@ -349,21 +457,22 @@ export const usePlayer = create<PlayerState>()((set, get) => ({
       token += 1;
       clearSyncTimer();
       loaded = false;
-      chapterEngine?.pause();
+      enginePause();
       set({ playing: false, loading: false, word: null });
       return;
     }
     if (get().playing) {
-      chapterEngine?.pause();
+      enginePause();
       set({ playing: false });
     }
   },
 
   async playWord(url) {
-    const chapter = chapterAudio();
+    // A separate player: it never touches the lock screen, which stays with the chapter.
+    chapterAudio();
     const wasPlaying = get().playing;
     if (wasPlaying) {
-      chapter.pause();
+      enginePause();
       set({ playing: false });
     }
     resumeAfterWord = resumeAfterWord || wasPlaying;
@@ -378,7 +487,7 @@ export const usePlayer = create<PlayerState>()((set, get) => ({
       if (mine !== token) return;
       resumeAfterWord = false;
       if (wasPlaying) {
-        chapter.play();
+        enginePlay();
         set({ playing: true });
       }
       void haptics.warn();

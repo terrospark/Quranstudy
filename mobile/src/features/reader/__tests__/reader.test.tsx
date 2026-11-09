@@ -264,7 +264,7 @@ describe('reader screen', () => {
   it('plays from the chosen ayah', async () => {
     await render(wrap(<AyahActions verseKey="1:2" />));
     await fireEvent.press(screen.getByText('Play from here'));
-    expect(actions.playChapter).toHaveBeenCalledWith(1, recitation, '1:2');
+    expect(actions.playChapter).toHaveBeenCalledWith(1, recitation, '1:2', { meta: { surahName: 'Al-Fatihah', reciterName: 'Mishari Rashid al-`Afasy' } });
     expect(router.back).toHaveBeenCalled();
   });
 
@@ -316,7 +316,7 @@ describe('reader screen', () => {
   it('starts the chapter on the first play, then toggles', async () => {
     await render(wrap(<ReaderScreen chapter={1} />));
     await fireEvent.press(screen.getByRole('button', { name: 'Play' }));
-    expect(actions.playChapter).toHaveBeenCalledWith(1, recitation);
+    expect(actions.playChapter).toHaveBeenCalledWith(1, recitation, undefined, { meta: { surahName: 'Al-Fatihah', reciterName: 'Mishari Rashid al-`Afasy' } });
     await act(async () => usePlayer.setState({ chapter: 1, verseKey: '1:1', playing: true }));
     await fireEvent.press(screen.getByRole('button', { name: 'Pause' }));
     expect(actions.toggle).toHaveBeenCalled();

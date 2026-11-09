@@ -3,6 +3,14 @@ export interface EngineStatus {
   playing: boolean;
   didJustFinish: boolean;
   error: string | null;
+  /** True while the source loads or buffers; `playing` is not a decision by anyone then. */
+  busy?: boolean;
+}
+
+/** What the lock screen (and Control Centre) shows for the recitation. */
+export interface LockScreenMeta {
+  title: string;
+  artist: string;
 }
 
 export interface AudioEngine {
@@ -14,6 +22,10 @@ export interface AudioEngine {
   setRate(rate: number): void;
   onStatus(cb: (s: EngineStatus) => void): () => void;
   release(): void;
+  /** Makes this player the lock screen's, with play and pause only; later calls update the text. */
+  showOnLockScreen(meta: LockScreenMeta): void;
+  /** Removes this player's controls and text from the lock screen. */
+  hideFromLockScreen(): void;
 }
 
 const STATUS_INTERVAL_MS = 100;
@@ -27,12 +39,14 @@ export function createExpoEngine(): AudioEngine {
   if (!modeSet) {
     modeSet = true;
     void audio
-      .setAudioModeAsync({ playsInSilentMode: true, shouldPlayInBackground: false })
+      // doNotMix: the lock-screen controls only attach to a player that owns the audio session.
+      .setAudioModeAsync({ playsInSilentMode: true, shouldPlayInBackground: true, interruptionMode: 'doNotMix' })
       .catch(() => {
         modeSet = false;
       });
   }
   const player = audio.createAudioPlayer(null, { updateInterval: STATUS_INTERVAL_MS });
+  let onLockScreen = false;
   return {
     async load(url) {
       // Pause before replacing, otherwise the previous source can replay.
@@ -50,10 +64,24 @@ export function createExpoEngine(): AudioEngine {
           playing: s.playing,
           didJustFinish: s.didJustFinish,
           error: s.error ?? null,
+          busy: !s.isLoaded || s.isBuffering,
         }),
       );
       return () => sub.remove();
     },
     release: () => player.remove(),
+    showOnLockScreen(meta) {
+      if (onLockScreen) {
+        player.updateLockScreenMetadata(meta);
+        return;
+      }
+      onLockScreen = true;
+      player.setActiveForLockScreen(true, meta, { showSeekForward: false, showSeekBackward: false });
+    },
+    hideFromLockScreen() {
+      if (!onLockScreen) return;
+      onLockScreen = false;
+      player.clearLockScreenControls();
+    },
   };
 }

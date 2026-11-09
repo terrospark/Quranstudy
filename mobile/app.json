@@ -24,7 +24,12 @@
       "expo-router",
       "expo-status-bar",
       "expo-font",
-      "expo-audio",
+      [
+        "expo-audio",
+        {
+          "enableBackgroundPlayback": true
+        }
+      ],
       "expo-secure-store",
       [
         "expo-splash-screen",
