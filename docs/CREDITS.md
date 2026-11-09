@@ -11,7 +11,8 @@ Jariya displays this content exactly as provided.
 ## Root and grammar data
 Each word's root and grammatical form come from the **Quranic Arabic Corpus**
 (https://corpus.quran.com), © Kais Dukes, licensed under the GNU General Public License.
-The data is used unmodified.
+The data is used unmodified. The corpus builds on the verified Uthmani Quran text of the
+**Tanzil Project** (https://tanzil.net).
 
 ## Fonts
 - **Amiri Quran** by Khaled Hosny and the Amiri Quran Project Authors, SIL Open Font
