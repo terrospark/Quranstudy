@@ -87,7 +87,7 @@ describe('WirdControl timezone', () => {
       .mockImplementation(() => ({ resolvedOptions: () => ({ timeZone: 'Asia/Karachi' }) }) as Intl.DateTimeFormat);
     const onSave = jest.fn();
     await render(<WirdControl current={null} onSave={onSave} />);
-    await fireEvent.press(screen.getByRole('button', { name: 'Save wird' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Save daily goal' }));
     expect(onSave).toHaveBeenCalledWith({ unit: 'ayahs', amount: 5, reminderTime: null, timezone: 'Asia/Karachi' });
     spy.mockRestore();
   });
@@ -116,7 +116,7 @@ describe('HistoryDots', () => {
     expect(dots.map((d) => d.props.testID)).toEqual(['day-missed', 'day-grace', 'day-done']);
     expect(dots.map((d) => d.props.accessibilityLabel)).toEqual([
       '2026-11-07 missed',
-      '2026-11-08 grace day',
+      '2026-11-08 rest day',
       '2026-11-09 done',
     ]);
   });

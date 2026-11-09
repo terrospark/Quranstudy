@@ -96,8 +96,8 @@ describe('Family tab', () => {
     expect(screen.getByText('Yusuf')).toBeTruthy();
     expect(screen.getByText('Reading fluently')).toBeTruthy();
     expect(screen.getByText('Learning letters')).toBeTruthy();
-    expect(screen.getByText('5-day streak')).toBeTruthy();
-    expect(screen.getByText('2-day streak')).toBeTruthy();
+    expect(screen.getByText('5 days flowing')).toBeTruthy();
+    expect(screen.getByText('2 days flowing')).toBeTruthy();
     expect(screen.getByText('Juz 30 · 3 / 564 ayat')).toBeTruthy();
     expect(screen.getByText('Coming in the next update')).toBeTruthy();
   });

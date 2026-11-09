@@ -5,6 +5,7 @@ import { useChapters, useWird } from '../../api/queries';
 import type { Learner } from '../../api/types';
 import { useJariya } from '../../theme/theme';
 import { Glass } from '../../ui/Glass';
+import { copy } from '../../copy';
 
 interface Props {
   learner: Learner;
@@ -54,7 +55,7 @@ export function MemberCard({ learner, active, onChoose, onOpen }: Props) {
             <View style={[styles.chip, { borderColor: j.outline }]}>
               <Text style={[styles.chipText, { color: j.soft }]}>{LEVEL_LABELS[learner.level]}</Text>
             </View>
-            {streak !== undefined && <Text style={[styles.detail, { color: j.soft }]}>{`${streak}-day streak`}</Text>}
+            {streak !== undefined && <Text style={[styles.detail, { color: j.soft }]}>{copy.streakDays(streak)}</Text>}
             {targetLine && <Text style={[styles.detail, { color: j.soft }]}>{targetLine}</Text>}
           </View>
         </Pressable>

@@ -184,8 +184,8 @@ describe('Today', () => {
 
   it('counts the streak in days with the grace day note', async () => {
     await render(ui);
-    expect(screen.getByText('5-day streak')).toBeTruthy();
-    expect(screen.getByText(/One grace day left this week\./)).toBeTruthy();
+    expect(screen.getByText('5 days flowing')).toBeTruthy();
+    expect(screen.getByText(/A rest day keeps your streak\./)).toBeTruthy();
   });
 
   it('continues reading at the first undone ayah', async () => {
@@ -202,10 +202,10 @@ describe('Today', () => {
     expect(router.push).toHaveBeenCalledWith('/reader/2');
   });
 
-  it('asks for the web app when no wird is set', async () => {
+  it('asks for the web app when no daily goal is set', async () => {
     (useWird as jest.Mock).mockReturnValue(query({ data: { ...wird(), settings: null, portion: null } }));
     await render(ui);
-    expect(screen.getByText('Set up your wird in the Jariya web app for now')).toBeTruthy();
+    expect(screen.getByText('Set up your daily goal in the Jariya web app for now')).toBeTruthy();
   });
 
   it('shows the retry card when the passage could not be worked out', async () => {

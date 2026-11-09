@@ -113,7 +113,7 @@ describe('Child page', () => {
     expect(screen.getAllByText('Yusuf').length).toBeGreaterThan(0);
     await waitFor(() => expect(screen.getAllByTestId(/^day-/)).toHaveLength(14));
     expect(screen.getAllByTestId('day-done')).toHaveLength(1);
-    expect(screen.getByText('Current streak 3 · Longest streak 8')).toBeTruthy();
+    expect(screen.getByText('3 days flowing · Longest: 8')).toBeTruthy();
     expect(screen.getByText('Not set')).toBeTruthy();
   });
 
@@ -167,7 +167,7 @@ describe('Child page', () => {
     await render(wrap(<Child />));
     await fireEvent.press(screen.getByRole('radio', { name: 'Pages' }));
     await press('Increase amount');
-    await press('Save wird');
+    await press('Save daily goal');
     await waitFor(() => expect(writes('PUT')).toHaveLength(1));
     expect(writes('PUT')[0]).toEqual([
       '/v1/learners/l2/wird',
@@ -177,7 +177,7 @@ describe('Child page', () => {
 
   it('sends one wird PUT for two taps in one frame', async () => {
     await render(wrap(<Child />));
-    const save = screen.getByRole('button', { name: 'Save wird' });
+    const save = screen.getByRole('button', { name: 'Save daily goal' });
     await act(async () => {
       fireEvent.press(save);
       fireEvent.press(save);

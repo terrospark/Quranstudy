@@ -7,6 +7,7 @@ import { useJariya } from '../../theme/theme';
 import { Glass } from '../../ui/Glass';
 import { ShimmerList } from '../../ui/Shimmer';
 import { RippleStreak } from '../../ui/ripple/RippleStreak';
+import { copy } from '../../copy';
 
 /**
  * The streak as a Ripple. A wird finished elsewhere leaves a pending celebration; it is
@@ -41,14 +42,14 @@ export function StreakCard() {
 
   const { current, graceAvailable } = state.streak;
   const subtitle = graceAvailable
-    ? 'Your Ripple grows a ring each day. One grace day left this week.'
+    ? `Your Ripple grows a ring each day. ${copy.restDay}.`
     : 'Your Ripple grows a ring each day.';
   return (
     <Glass testID="streak-card" style={styles.card}>
       <RippleStreak days={current} celebrate={celebrate} />
       <View style={styles.texts}>
         <Text style={[styles.title, { color: j.ink }]}>
-          {current > 0 ? `${current}-day streak` : 'Start your streak today'}
+          {current > 0 ? copy.streakDays(current) : copy.startStreak}
         </Text>
         <Text style={[styles.detail, { color: j.soft }]}>{subtitle}</Text>
       </View>

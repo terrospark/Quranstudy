@@ -26,6 +26,7 @@ import { ErrorCard } from '../../src/ui/ErrorCard';
 import { Glass } from '../../src/ui/Glass';
 import { LargeTitle } from '../../src/ui/LargeTitle';
 import { Shimmer } from '../../src/ui/Shimmer';
+import { copy } from '../../src/copy';
 
 type Section = 'name' | 'level' | 'goal' | 'wird' | 'remove';
 type Errors = Partial<Record<Section, string>>;
@@ -233,7 +234,7 @@ export default function ChildPage() {
               current={wird.data.settings}
               busy={busy === 'wird'}
               error={errors.wird}
-              onSave={(w: WirdInput) => void run('wird', () => setWird.mutateAsync(w), 'Could not save the wird.')}
+              onSave={(w: WirdInput) => void run('wird', () => setWird.mutateAsync(w), copy.saveGoalFailed)}
             />
           ) : wird.error ? (
             <ErrorCard error={wird.error} onRetry={() => void wird.refetch()} />

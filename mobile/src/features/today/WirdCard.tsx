@@ -10,9 +10,10 @@ import { Glass } from '../../ui/Glass';
 import { ShimmerList } from '../../ui/Shimmer';
 import { chapterOf } from '../reader/useVerse';
 import { portionTitle } from './portionTitle';
+import { copy } from '../../copy';
 
 const GREETING = 'السَّلَامُ عَلَيْكُمْ';
-const NO_WIRD = 'Set up your wird in the Jariya web app for now';
+const NO_WIRD = copy.setGoalWeb;
 const PASSAGE_ERROR = "Couldn't load today's passage.";
 /** From this font scale the ring sits above the text, so the title keeps its width. */
 const STACK_AT_SCALE = 1.3;
@@ -91,7 +92,7 @@ function Progress({ done, total, title, detail }: { done: number; total: number;
     <View testID="wird-progress" style={stacked ? styles.stack : styles.row}>
       <ProgressRing done={done} total={total} />
       <View style={styles.texts}>
-        <Label text="Today's wird" />
+        <Label text={copy.todaysGoal} />
         <Text numberOfLines={1} ellipsizeMode="tail" style={[styles.title, { color: j.ink }]}>
           {title}
         </Text>
@@ -107,7 +108,7 @@ function PortionView({ portion }: { portion: WirdPortion }) {
   const done = portion.keys.filter((k) => portion.done.includes(k)).length;
   const detail =
     portion.remaining === 0
-      ? "Today's wird is done"
+      ? copy.goalDone
       : `${portion.remaining} ayat left · ${minutesLabel(portion.remaining)}`;
   return (
     <>
@@ -130,7 +131,7 @@ function PortionView({ portion }: { portion: WirdPortion }) {
 /** A wird counted in minutes or pages has no passage: show the count. */
 function CountView({ state, settings }: { state: WirdState; settings: WirdSettings }) {
   const detail = state.today.completed
-    ? "Today's wird is done"
+    ? copy.goalDone
     : `${state.today.amountDone} of ${settings.amount} done`;
   return (
     <Progress
@@ -171,7 +172,7 @@ export function WirdCard() {
       <Text style={[styles.greeting, { color: j.ink }]}>{GREETING}</Text>
       {!state?.settings ? (
         <>
-          <Label text="Today's wird" />
+          <Label text={copy.todaysGoal} />
           <Text style={[styles.detail, { color: j.soft }]}>{NO_WIRD}</Text>
         </>
       ) : state.portion ? (

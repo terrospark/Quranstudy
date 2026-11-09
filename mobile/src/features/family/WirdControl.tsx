@@ -5,6 +5,7 @@ import type { WirdSettings, WirdUnit } from '../../api/types';
 import { haptics } from '../../haptics';
 import { useJariya } from '../../theme/theme';
 import { Segmented } from '../../ui/Segmented';
+import { copy } from '../../copy';
 
 const UNITS = [
   { value: 'ayahs', label: 'Ayat' },
@@ -45,7 +46,7 @@ export function WirdControl({ current, busy, error, onSave }: Props) {
 
   return (
     <View style={{ gap: 12 }}>
-      <Segmented label="Daily wird" options={UNITS} value={unit} onChange={pickUnit} />
+      <Segmented label={copy.dailyGoal} options={UNITS} value={unit} onChange={pickUnit} />
       <View style={styles.stepper}>
         <Pressable
           accessibilityRole="button"
@@ -76,13 +77,13 @@ export function WirdControl({ current, busy, error, onSave }: Props) {
       )}
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel="Save wird"
+        accessibilityLabel={copy.saveGoal}
         accessibilityState={{ disabled: !!busy }}
         disabled={busy}
         onPress={save}
         style={[styles.save, { backgroundColor: j.buttonFill, opacity: busy ? 0.6 : 1 }]}
       >
-        <Text style={[styles.saveText, { color: j.buttonInk }]}>{busy ? 'Saving…' : 'Save wird'}</Text>
+        <Text style={[styles.saveText, { color: j.buttonInk }]}>{busy ? 'Saving…' : copy.saveGoal}</Text>
       </Pressable>
     </View>
   );

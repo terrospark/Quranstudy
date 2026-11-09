@@ -2,8 +2,9 @@ import { StyleSheet, Text, View } from 'react-native';
 import type { WirdDay, WirdDayStatus } from '../../api/family';
 import { withAlpha } from '../../theme/contrast';
 import { useJariya } from '../../theme/theme';
+import { copy } from '../../copy';
 
-const WORD: Record<WirdDayStatus, string> = { done: 'done', missed: 'missed', grace: 'grace day' };
+const WORD: Record<WirdDayStatus, string> = { done: 'done', missed: 'missed', grace: 'rest day' };
 
 interface Props {
   days: WirdDay[];
@@ -41,7 +42,7 @@ export function HistoryDots({ days, current, longest }: Props) {
       </View>
       {(current !== null || longest !== null) && (
         <Text style={[styles.streak, { color: j.soft }]}>
-          {`Current streak ${current ?? 0} · Longest streak ${longest ?? 0}`}
+          {`${copy.streakDays(current ?? 0)} · ${copy.longest(longest ?? 0)}`}
         </Text>
       )}
     </View>
