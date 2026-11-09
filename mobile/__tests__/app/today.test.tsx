@@ -161,7 +161,7 @@ describe('Today: the family river', () => {
     jest.useFakeTimers({ now: new Date(2026, 10, 9, 21, 0), doNotFake: ['setTimeout', 'setInterval', 'setImmediate', 'nextTick', 'queueMicrotask'] });
     try {
       await render(ui);
-      expect(screen.getByText("Tonight's river")).toBeTruthy();
+      expect(screen.getByText("Tonight's family flow")).toBeTruthy();
       expect(screen.getByText('After Isha · Monday')).toBeTruthy();
     } finally {
       jest.useRealTimers();
@@ -171,14 +171,14 @@ describe('Today: the family river', () => {
   it('draws a stream per learner with the active one labelled "You"', async () => {
     await render(ui);
     expect(screen.getByRole('button', { name: 'You · Aisha, 4 of 10 ayat' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Yusuf, Joined the river' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Yusuf, Joined the flow' })).toBeTruthy();
   });
 
   it('tapping another stream switches learner, stops the player, ticks select', async () => {
     const stop = jest.fn();
     usePlayer.setState({ chapter: 67, playing: true, stop });
     await render(ui);
-    await fireEvent.press(screen.getByRole('button', { name: 'Yusuf, Joined the river' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Yusuf, Joined the flow' }));
     expect(stop).toHaveBeenCalled();
     expect(useLearner.getState().learnerId).toBe('l2');
     expect(haptics.select).toHaveBeenCalled();
@@ -216,10 +216,10 @@ describe('Today: the family river', () => {
     expect(router.push).toHaveBeenCalledWith('/reader/67?verse=5');
   });
 
-  it('shows "Your stream joined the river" when complete', async () => {
+  it('shows "Your stream joined the family flow" when complete', async () => {
     setWirds({ l1: wird(3, true), l2: wird(3) });
     await render(ui);
-    expect(screen.getByText('Your stream joined the river')).toBeTruthy();
+    expect(screen.getByText('Your stream joined the family flow')).toBeTruthy();
     expect(screen.queryByText(/until your stream joins/)).toBeNull();
   });
 

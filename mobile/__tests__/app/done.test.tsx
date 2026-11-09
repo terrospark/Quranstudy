@@ -102,7 +102,7 @@ beforeEach(() => {
 
 it('shows ripple count, streak and longest', async () => {
   await render(ui);
-  expect(screen.getByText('10 ayat flowed into the family river')).toBeTruthy();
+  expect(screen.getByText('10 ayat added to the family flow')).toBeTruthy();
   expect(screen.getByText('Al-Mulk 1 to 10')).toBeTruthy();
   expect(screen.getAllByTestId('ripple-ring', hidden)).toHaveLength(10);
   expect(screen.getByText('12 days flowing')).toBeTruthy();
@@ -114,7 +114,7 @@ it('shows ripple count, streak and longest', async () => {
 it('caps the rings at 10 and uses singular copy', async () => {
   setup(['Aisha'], [wird(true, { portion: { from: '67:1', to: '67:1', keys, total: 1, done: ['67:1'], remaining: 0 } })]);
   await render(ui);
-  expect(screen.getByText('1 ayah flowed into the family river')).toBeTruthy();
+  expect(screen.getByText('1 ayah added to the family flow')).toBeTruthy();
   expect(screen.getAllByTestId('ripple-ring', hidden)).toHaveLength(1);
 });
 
@@ -130,7 +130,7 @@ it('counts pages and minutes from the amount done', async () => {
     ],
   );
   await render(ui);
-  expect(screen.getByText('2 pages flowed into the family river')).toBeTruthy();
+  expect(screen.getByText('2 pages added to the family flow')).toBeTruthy();
   setup(
     ['Aisha'],
     [
@@ -142,7 +142,7 @@ it('counts pages and minutes from the amount done', async () => {
     ],
   );
   await render(ui);
-  expect(screen.getByText('1 minute flowed into the family river')).toBeTruthy();
+  expect(screen.getByText('1 minute added to the family flow')).toBeTruthy();
 });
 
 it('family line: all flowed / waiting for names / none for one learner', async () => {

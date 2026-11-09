@@ -49,7 +49,7 @@ describe('copy', () => {
     expect(copy.restDay).toBe('A rest day keeps your streak');
     expect(copy.noGoal).toBe('No daily goal yet');
     expect(copy.setGoal).toBe('Set a daily goal');
-    expect(copy.streamJoined).toBe('Your stream joined the river');
+    expect(copy.streamJoined).toBe('Your stream joined the family flow');
   });
 
   it('no user-facing file says wird', () => {

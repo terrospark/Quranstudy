@@ -47,9 +47,9 @@ in `server/.env` (`PUBLIC_BASE_URL`), then restart the API and `npm start`.
 
 ## What's new in stage 2.5
 
-- **The family river (Today):** every person on the account is a stream that fills as they read toward their daily goal, and all the streams join into one river. Tap a name on the river to switch to that person. Below it: your progress ring, where to continue, and the week as seven water drops.
+- **The family flow (Today):** every person on the account is a stream that fills as they read toward their daily goal, and all the streams join into one family flow. Tap a name on a stream to switch to that person. Below it: your progress ring, where to continue, and the week as seven water drops.
 - **Daily goal and streaks:** "wird" is now called your **daily goal**. Your streak counts the days you met it ("12 days flowing"). A rest day keeps your streak.
-- **Your stream joined the river:** when you reach your daily goal, a short celebration shows how many ayat you read, your streak, and who in the family is still reading. It shows once a day per person.
+- **Your stream joined the family flow:** when you reach your daily goal, a short celebration shows how many ayat you read, your streak, and who in the family is still reading. It shows once a day per person.
 - **Child page:** a header with three numbers at a glance, the learning path as stepping stones, and four cards (main goal, daily goal, memorization target, rest days). Changes save as you make them; there are no Save buttons.
 - **Settings:** grouped rows with icons. Buttons you can't use yet are outlined with grey text instead of faded.
 - **Recitation:** in the reader's playback options you can play just this ayah, from this ayah, or the whole surah; repeat each ayah (1, 2, 3 or 5 times) and the whole range (1, 2 or 3 times); and change the speed. A ring on the ayah number shows "2 of 3" while it repeats, and a thin line shows how far through the surah you are. Repeat and speed are remembered for each person.

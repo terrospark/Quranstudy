@@ -16,7 +16,7 @@ export const copy = Object.freeze({
   longest: (n: number) => `Longest: ${n}`,
   streamToGo: (n: number, unit: Unit = 'ayahs') => `${n} ${unitLabel(n, unit)} until your stream joins`,
   unitLabel: (n: number, unit: Unit) => unitLabel(n, unit),
-  flowedIntoRiver: (n: number, unit: Unit = 'ayahs') => `${n} ${unitLabel(n, unit)} flowed into the family river`,
+  flowedIntoRiver: (n: number, unit: Unit = 'ayahs') => `${n} ${unitLabel(n, unit)} added to the family flow`,
   allStreamsFlowed: (n: number) => `All ${n} streams have flowed tonight`,
   waitingFor: (names: string[]) =>
     names.length === 1
@@ -29,8 +29,8 @@ export const copy = Object.freeze({
     from === to ? `${surah} ${from}` : `${surah} ${from} to ${to}`,
   done: 'Done',
   keepReading: 'Keep reading',
-  streamJoined: 'Your stream joined the river',
-  joinedRiver: 'Joined the river',
+  streamJoined: 'Your stream joined the family flow',
+  joinedRiver: 'Joined the flow',
   riverHint: 'Your stream is the dotted one. Read to fill it in.',
   weekDrops: (done: number, days: number, open: boolean) =>
     `${done} of ${days} days flowed this week${open ? ', today still open' : ''}`,
@@ -38,10 +38,10 @@ export const copy = Object.freeze({
   review: (n: number) => `Review ${n}`,
   continueReading: 'Continue reading',
   riverTitle: Object.freeze({
-    afterFajr: "This morning's river",
-    midday: "Today's river",
-    maghrib: "Tonight's river",
-    night: "Tonight's river",
+    afterFajr: "This morning's family flow",
+    midday: "Today's family flow",
+    maghrib: "Tonight's family flow",
+    night: "Tonight's family flow",
   }),
   familyWeek: (n: number) => (n === 1 ? 'The family flowed 1 ayah this week' : `The family flowed ${n} ayat this week`),
   restDay: 'A rest day keeps your streak',
