@@ -46,7 +46,17 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   });
 
   await app.register(sensible);
-  await app.register(rateLimit, { max: config.RATE_LIMIT_PER_MINUTE, timeWindow: '1 minute' });
+  // Public cached reads (Quran content and roots) have their own, larger bucket: one screen can
+  // make dozens of them, and they must not lock the user out of saving progress.
+  const isCachedRead = (req: { method: string; url: string }) =>
+    req.method === 'GET' &&
+    (req.url.startsWith('/v1/content/') || req.url.startsWith('/v1/roots/'));
+  await app.register(rateLimit, {
+    max: config.RATE_LIMIT_PER_MINUTE,
+    timeWindow: '1 minute',
+    allowList: (req) => isCachedRead(req),
+  });
+  const cachedReadLimit = { max: config.RATE_LIMIT_PER_MINUTE * 5, timeWindow: '1 minute' };
 
   const codeForStatus: Record<number, string> = {
     400: 'bad_request',
@@ -80,6 +90,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   const content = deps.content;
   await app.register(
     async (scope) => {
+      await scope.register(rateLimit, cachedReadLimit);
       if (content) {
         await contentRoutes(scope, content);
       } else {
@@ -96,6 +107,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   const roots = deps.roots;
   await app.register(
     async (scope) => {
+      await scope.register(rateLimit, cachedReadLimit);
       if (roots) await rootsRoutes(scope, roots);
       else await rootsUnavailableRoutes(scope);
     },

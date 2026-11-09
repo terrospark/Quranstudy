@@ -10,6 +10,7 @@ const CACHE_CONTROL = 'public, max-age=86400';
 const MEANINGS = 4;
 
 const location = z.string().regex(/^\d{1,3}:\d{1,3}:\d{1,3}$/, 'must look like 2:255:3');
+const verseKey = z.string().regex(/^\d{1,3}:\d{1,3}$/, 'must look like 2:255');
 const letters = z.string().regex(/^[ء-يٱ]{2,6}$/, 'must be 2 to 6 Arabic letters');
 
 /** "(be) to Allah" -> "to allah": brackets removed, lower-cased, trimmed. */
@@ -102,6 +103,46 @@ export async function rootsRoutes(app: FastifyInstance, deps: { db: Db }) {
       };
     }
     return { location: loc, root, lemma: w.lemma, formLabel: w.form_label, gloss: w.gloss };
+  });
+
+  // Every word of one ayah in a single request (the words-and-roots sheet would otherwise ask once per word).
+  // The root's meaning is left out here; the word sheet fetches it for the one word that is opened.
+  app.get('/ayah/:verseKey', async (req, reply) => {
+    const { verseKey: key } = parseInput(app, z.object({ verseKey }), req.params);
+    const [chapter, verse] = key.split(':').map(Number);
+    const rows = await query<{
+      location: string;
+      root: string | null;
+      lemma: string | null;
+      form_label: string;
+      gloss: string | null;
+      occurrences: number | null;
+      forms: number | null;
+    }>(
+      `select w.location, w.root, w.lemma, w.form_label, w.gloss, r.occurrences, r.forms
+       from quran_words w left join quran_roots r on r.root = w.root
+       where w.chapter = $1 and w.verse = $2 order by w.position`,
+      [chapter, verse],
+    );
+    if (rows.length === 0)
+      return reply.status(404).send({ error: { code: 'not_found', message: 'Not found' } });
+    return {
+      verseKey: key,
+      words: rows.map((w) => ({
+        location: w.location,
+        root: w.root
+          ? {
+              letters: w.root,
+              occurrences: w.occurrences ?? 0,
+              forms: w.forms ?? 0,
+              meaning: [] as string[],
+            }
+          : null,
+        lemma: w.lemma,
+        formLabel: w.form_label,
+        gloss: w.gloss,
+      })),
+    };
   });
 
   app.get('/of-the-day', async (req, reply) => {

@@ -107,6 +107,37 @@ describe.skipIf(!TEST_DATABASE_URL)('root routes (Postgres)', () => {
     expect(alh.forms[0].count).toBeGreaterThanOrEqual(alh.forms[alh.forms.length - 1].count);
   });
 
+  it('ayah route returns every word with its root, in order, in one request', async () => {
+    const res = await get(app, '/v1/roots/ayah/1:1');
+    expect(res.statusCode).toBe(200);
+    const body = res.json();
+    expect(body.verseKey).toBe('1:1');
+    expect(body.words.map((w: { location: string }) => w.location)).toEqual([
+      '1:1:1',
+      '1:1:2',
+      '1:1:3',
+      '1:1:4',
+    ]);
+    expect(body.words[1]).toMatchObject({
+      location: '1:1:2',
+      root: { letters: ALH },
+      formLabel: 'proper noun',
+      gloss: '(of) Allah',
+    });
+    expect(body.words[1].root.occurrences).toBe(2 + (MIN_ROOT_OCCURRENCES - 1));
+    const particle = (await get(app, '/v1/roots/ayah/2:9')).json();
+    expect(particle.words).toEqual([
+      expect.objectContaining({ location: '2:9:1', root: null, formLabel: 'word' }),
+    ]);
+    expect(res.headers['cache-control']).toBe('public, max-age=86400');
+  });
+
+  it('ayah route: unknown verse is 404, malformed key is 400', async () => {
+    expect((await get(app, '/v1/roots/ayah/99:99')).statusCode).toBe(404);
+    expect((await get(app, '/v1/roots/ayah/abc')).statusCode).toBe(400);
+    expect((await get(app, '/v1/roots/ayah/1:2:3')).statusCode).toBe(400);
+  });
+
   it('of-the-day is deterministic for date+chapter and has 3 words', async () => {
     const url = '/v1/roots/of-the-day?chapter=1&date=2026-11-09';
     const a = (await get(app, url)).json();

@@ -31,6 +31,34 @@ describe.skipIf(!TEST_DATABASE_URL)('root import (Postgres)', () => {
     expect(await count('quran_roots')).toBe(0);
   });
 
+  it('fails on a single verse with a different word count, even among hundreds of matching words', async () => {
+    // 250 one-word verses: one split differently is 0.4% of the words, under the old 0.5% tolerance.
+    const lines = Array.from(
+      { length: 250 },
+      (_, i) => `(1:${i + 1}:1:1)\tx\tN\tSTEM|POS:N|LEM:l|ROOT:ktb`,
+    );
+    const corpusText = `LOCATION\tFORM\tTAG\tFEATURES\n${lines.join('\n')}\n`;
+    const qf = {
+      async get() {
+        return {
+          verses: Array.from({ length: 250 }, (_, i) => ({
+            verse_key: `1:${i + 1}`,
+            // verse 7 is split the other way in the other source: no word 1
+            words:
+              i + 1 === 7
+                ? []
+                : [{ position: 1, char_type_name: 'word', translation: { text: 'w' } }],
+          })),
+          pagination: { next_page: null },
+        };
+      },
+    };
+    await expect(importRoots({ db: t.db, corpusText, qf, chapters: [1] })).rejects.toThrow(
+      /numbering.*1:7/,
+    );
+    expect(await count('quran_words')).toBe(0);
+  });
+
   it('imports words, roots, glosses and counts', async () => {
     const qf = fakeQf();
     const r = await importRoots({ db: t.db, corpusText: MINI_CORPUS, qf, chapters: [1] });

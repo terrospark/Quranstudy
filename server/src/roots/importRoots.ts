@@ -11,8 +11,6 @@ export interface ImportResult {
   unmatched: number;
 }
 
-/** More mismatches than this share of the words means the two sources number words differently. */
-const MAX_UNMATCHED_SHARE = 0.005;
 const BATCH = 2000;
 
 interface QfWord {
@@ -68,13 +66,21 @@ export async function importRoots(opts: {
   const glosses = new Map<string, string>();
   for (const c of chapters) for (const [k, v] of await glossesFor(opts.qf, c)) glosses.set(k, v);
 
-  // Mismatches both ways: corpus words QF lacks, and QF words the corpus lacks.
+  // Both sources number the words of a verse 1..N, so one verse split differently shifts every
+  // later word onto the wrong gloss and root. Any mismatch, in either direction, therefore fails
+  // the import, naming the verses; there is no tolerated share.
   const corpusLocations = new Set(words.map((w) => w.location));
-  let unmatched = words.filter((w) => !glosses.has(w.location)).length;
-  for (const loc of glosses.keys()) if (!corpusLocations.has(loc)) unmatched += 1;
-  if (words.length === 0 || unmatched / words.length > MAX_UNMATCHED_SHARE) {
+  const mismatched = new Set<string>();
+  const verseOf = (loc: string) => loc.split(':').slice(0, 2).join(':');
+  for (const loc of corpusLocations) if (!glosses.has(loc)) mismatched.add(verseOf(loc));
+  for (const loc of glosses.keys()) if (!corpusLocations.has(loc)) mismatched.add(verseOf(loc));
+  const unmatched =
+    [...glosses.keys()].filter((l) => !corpusLocations.has(l)).length +
+    words.filter((w) => !glosses.has(w.location)).length;
+  if (words.length === 0 || mismatched.size > 0) {
+    const shown = [...mismatched].slice(0, 10).join(', ');
     throw new Error(
-      `Word numbering differs between the corpus and Quran Foundation: ${unmatched} of ${words.length} words do not line up`,
+      `Word numbering differs between the corpus and Quran Foundation in ${mismatched.size} verse(s): ${shown}${mismatched.size > 10 ? ', …' : ''}`,
     );
   }
 
