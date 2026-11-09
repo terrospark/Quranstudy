@@ -5,10 +5,19 @@ import { create } from 'zustand';
 const TUCK_AFTER_Y = 60;
 const DELTA = 24;
 
+/**
+ * expo-router's test harness mocks Reanimated's makeMutable as the identity, which
+ * would make these bare numbers; keep a plain cell there so writes do not throw.
+ */
+function mutable(initial: number): SharedValue<number> {
+  const m: unknown = makeMutable(initial);
+  return typeof m === 'object' && m !== null ? (m as SharedValue<number>) : ({ value: initial } as SharedValue<number>);
+}
+
 /** UI-thread tuck state: 0 open, 1 tucked. Written by onScrollWorklet, read by animations. */
-export const tabBarTuck: SharedValue<number> = makeMutable(0);
+export const tabBarTuck: SharedValue<number> = mutable(0);
 /** UI-thread copy of the scroll position where the current down or up run started. */
-const uiAnchor = makeMutable(0);
+const uiAnchor = mutable(0);
 
 /** The tuck rule, shared by the JS and the UI-thread paths. */
 function nextTuck(tucked: boolean, anchor: number, y: number): { tucked: boolean; anchor: number } {
@@ -36,7 +45,14 @@ interface TabBarState {
   expand: () => void;
 }
 
-const setTucked = (tucked: boolean) => useTabBar.setState({ tucked });
+/**
+ * Applies a flip sent from the UI thread. A flip that lands after expand() (or a
+ * later flip back) disagrees with tabBarTuck and is dropped, so the two stay in step.
+ */
+const setTucked = (tucked: boolean) => {
+  if (tucked !== (tabBarTuck.value === 1)) return;
+  useTabBar.setState({ tucked });
+};
 
 /**
  * Feeds a scroll position on the UI thread. Crosses to JS only when the bar
@@ -71,7 +87,7 @@ export const useTabBar = create<TabBarState>()((set, get) => ({
   },
 }));
 
-/** Back to open with no scroll run, on both threads (tests). */
+/** Back to open with no scroll run, on both threads (sign-out, tests). */
 export function resetTabBar() {
   tabBarTuck.value = 0;
   uiAnchor.value = 0;

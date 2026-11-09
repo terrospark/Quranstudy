@@ -83,6 +83,15 @@ describe('onScrollWorklet', () => {
     unsub();
   });
 
+  it('ignores a tuck that lands after expand()', async () => {
+    onScrollWorklet(200); // queues setTucked(true) for the JS thread
+    useTabBar.getState().expand();
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(tabBarTuck.value).toBe(0);
+    expect(useTabBar.getState().tucked).toBe(false);
+  });
+
   it('expand() opens the UI-thread state too', () => {
     onScrollWorklet(200);
     expect(tabBarTuck.value).toBe(1);

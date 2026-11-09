@@ -2,6 +2,7 @@ import { queryClient } from '../api/queryClient';
 import { usePlayer } from '../audio/player';
 import { useCelebration, useLearner } from './learner';
 import { useReaderPosition } from './readerPosition';
+import { resetTabBar } from './tabBar';
 
 /** Drops everything the signed-out user left behind (shared family phone). */
 export function resetSignedOutState(): void {
@@ -10,4 +11,5 @@ export function resetSignedOutState(): void {
   useLearner.getState().setLearner(null);
   useCelebration.setState({ pending: false });
   useReaderPosition.setState({ lastReaderPath: null });
+  resetTabBar();
 }
