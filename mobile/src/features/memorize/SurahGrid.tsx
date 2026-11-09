@@ -68,10 +68,16 @@ export function SurahGrid({ learnerId, chapter, versesCount, juzOf }: Props) {
   }
 
   const tap = (verse: number, status: AyahStatus) => {
+    // The server rejects juz outside 1-30; never post one we could not work out.
+    const juz = juzOf(verse);
+    if (juz < 1) {
+      void haptics.warn();
+      return;
+    }
     void haptics.tick();
     setStatus.mutate({
       status: nextStatus(status),
-      items: [{ verseKey: `${chapter}:${verse}`, juz: juzOf(verse) }],
+      items: [{ verseKey: `${chapter}:${verse}`, juz }],
     });
   };
 
@@ -80,7 +86,7 @@ export function SurahGrid({ learnerId, chapter, versesCount, juzOf }: Props) {
     s === 'memorized'
       ? { cell: { backgroundColor: j.accent, borderColor: j.accent }, text: j.bg }
       : s === 'learning'
-        ? { cell: { backgroundColor: withAlpha(j.accent, 0.4), borderColor: clear }, text: j.ink }
+        ? { cell: { backgroundColor: withAlpha(j.accent, 0.4), borderColor: j.accent }, text: j.ink }
         : { cell: { backgroundColor: clear, borderColor: j.outline }, text: j.ink };
 
   return (

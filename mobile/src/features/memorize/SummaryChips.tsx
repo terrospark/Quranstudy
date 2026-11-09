@@ -42,7 +42,12 @@ export function SummaryChips({ learnerId }: { learnerId: string | null }) {
             <Chip value={summary.data.learning} label="Learning" accent />
           </>
         ) : (
-          !summary.error && <ChipPlaceholder />
+          !summary.error && (
+            <>
+              <ChipPlaceholder />
+              <ChipPlaceholder />
+            </>
+          )
         )}
         {due.data ? <Chip value={due.data.length} label="Due today" /> : !due.error && <ChipPlaceholder />}
       </View>

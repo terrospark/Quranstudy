@@ -9,7 +9,10 @@ import type { Chapter, HifzSummary, Juz } from '../../../api/types';
 import { haptics } from '../../../haptics';
 import { waitFor } from '../../../test-utils/waitFor';
 import { useA11y, useIsActive } from '../../../ui/a11y';
-import { QuranSky } from '../QuranSky';
+import { QuranSky, STAR_FLOOR, TWINKLE_DEPTH, starColour, starOpacity } from '../QuranSky';
+import { blend, contrast, withAlpha } from '../../../theme/contrast';
+import { palette } from '../../../theme/palettes';
+import type { StarState } from '../sky';
 import { starLayout } from '../sky';
 import { SurahGrid, gridColumns, juzFor } from '../SurahGrid';
 import { TargetCard } from '../TargetCard';
@@ -114,7 +117,8 @@ describe('QuranSky', () => {
     await layout();
     expect(screen.getAllByTestId(/^star-\d+$/)).toHaveLength(114);
     expect(screen.getByTestId('star-67').props.fillOpacity).toBe(1);
-    expect(screen.getByTestId('star-1').props.fillOpacity).toBe(0.15);
+    // Nothing memorized is 0.15 brightness, raised to the contrast floor.
+    expect(screen.getByTestId('star-1').props.fillOpacity).toBe(STAR_FLOOR.none);
   });
 
   it('offers each star to screen readers as a button that opens the surah', async () => {
@@ -124,6 +128,25 @@ describe('QuranSky', () => {
     const star = screen.getByLabelText('Al-Mulk, 30 of 30 ayat memorized');
     await act(async () => fireEvent(star, 'accessibilityAction', { nativeEvent: { actionName: 'activate' } }));
     expect(onSelect).toHaveBeenCalledWith(67);
+  });
+
+  it('keeps every star at 3:1 against bg at the twinkle trough, in all palettes', () => {
+    const states: StarState[] = ['none', 'learning', 'memorized'];
+    for (const family of ['noor', 'nightGold'] as const) {
+      for (const dark of [true, false]) {
+        const j = palette(family, dark);
+        for (const state of states) {
+          const trough = starOpacity(state, 0.15) * (1 - TWINKLE_DEPTH);
+          const drawn = blend(withAlpha(starColour(j, state), trough), j.bg);
+          expect({ family, dark, state, ok: contrast(drawn, j.bg) >= 3 }).toEqual({ family, dark, state, ok: true });
+        }
+      }
+    }
+  });
+
+  it('keeps states apart: memorized is brighter than the floor', () => {
+    expect(starOpacity('memorized', 1)).toBe(1);
+    expect(starOpacity('none', 0.15)).toBeLessThan(1);
   });
 
   it('twinkles on one shared clock only when active and motion is allowed', async () => {
@@ -230,6 +253,19 @@ describe('SurahGrid', () => {
     expect(posted).toMatchObject({ status: 'learning', items: [{ verse_key: '67:3', juz: 29 }] });
     expect(haptics.tick).toHaveBeenCalled();
     await waitFor(() => expect(screen.getByLabelText('Ayah 3: learning')).toBeTruthy());
+  });
+
+  it('never posts an ayah whose juz is unknown', async () => {
+    apiMock.mockResolvedValue(hifz([]));
+    await render(wrap(<SurahGrid learnerId="l1" chapter={67} versesCount={30} juzOf={() => 0} />));
+    await waitFor(() => expect(screen.getByLabelText('Ayah 3: new')).toBeTruthy());
+    apiMock.mockClear();
+    await fireEvent.press(screen.getByLabelText('Ayah 3: new'));
+    await act(async () => {});
+    expect(apiMock).not.toHaveBeenCalled();
+    expect(haptics.warn).toHaveBeenCalled();
+    expect(haptics.tick).not.toHaveBeenCalled();
+    expect(screen.getByLabelText('Ayah 3: new')).toBeTruthy();
   });
 
   it('reverts the cell when the change fails', async () => {

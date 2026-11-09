@@ -175,7 +175,8 @@ describe('Memorize tab', () => {
     (useHifzDue as jest.Mock).mockReturnValue(query());
     (useTarget as jest.Mock).mockReturnValue(query());
     await render(inSafeArea(<Memorize />));
-    expect(screen.getAllByLabelText('Loading').length).toBeGreaterThanOrEqual(3);
+    // Memorized and Learning, Due today, the target card and the review button.
+    expect(screen.getAllByLabelText('Loading')).toHaveLength(5);
     expect(screen.getByTestId('quran-sky')).toBeTruthy();
   });
 });

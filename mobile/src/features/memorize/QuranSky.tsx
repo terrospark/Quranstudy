@@ -11,6 +11,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import Svg, { Circle, Defs, G, RadialGradient, Stop } from 'react-native-svg';
 import type { Chapter, HifzSummary } from '../../api/types';
+import type { Jariya } from '../../theme/palettes';
 import { useJariya } from '../../theme/theme';
 import { useA11y, useIsActive } from '../../ui/a11y';
 import { starAt, starBrightness, starLayout, starStateFor, type StarState } from './sky';
@@ -22,11 +23,23 @@ const TWINKLE_MS = 5600;
 /** Stars are split into this many phase groups so neighbours do not pulse together. */
 const PHASES = 3;
 /** How far a star dims at the bottom of its twinkle. */
-const TWINKLE_DEPTH = 0.3;
+export const TWINKLE_DEPTH = 0.1;
+/**
+ * Lowest drawn opacity per state. Stars are tappable, so even at the twinkle trough
+ * (floor × (1 − TWINKLE_DEPTH)) each must keep 3:1 against bg in every palette; the
+ * accent floor is set by Noor light, the ink floor by Night & Gold light.
+ */
+export const STAR_FLOOR: Record<StarState, number> = { none: 0.55, learning: 0.85, memorized: 0.55 };
 /** The accessible area around each star, centred on it. */
 const A11Y_BOX = 24;
 
 const RADIUS: Record<StarState, number> = { none: 1.6, learning: 3.6, memorized: 4.4 };
+
+/** Ink for none and memorized (told apart by size and brightness), accent for learning. */
+export const starColour = (j: Jariya, state: StarState) => (state === 'learning' ? j.accent : j.ink);
+
+/** `starBrightness`, raised to the state's contrast floor. */
+export const starOpacity = (state: StarState, brightness: number) => Math.max(brightness, STAR_FLOOR[state]);
 
 interface Props {
   /** Undefined while loading or after an error: every star is drawn dim. */
@@ -91,8 +104,6 @@ export function QuranSky({ summary, chapters, onSelect }: Props) {
     });
   }, [stars, chapters, summary]);
 
-  const colour = (state: StarState) =>
-    state === 'memorized' ? j.ink : state === 'learning' ? j.accent : j.muted;
   const centre = size / 2;
 
   return (
@@ -139,8 +150,8 @@ export function QuranSky({ summary, chapters, onSelect }: Props) {
                         cx={s.x * size}
                         cy={s.y * size}
                         r={RADIUS[info[i].state]}
-                        fill={colour(info[i].state)}
-                        fillOpacity={info[i].brightness}
+                        fill={starColour(j, info[i].state)}
+                        fillOpacity={starOpacity(info[i].state, info[i].brightness)}
                       />
                     ),
                   )}
