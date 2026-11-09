@@ -1,12 +1,12 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useCallback } from 'react';
+import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { ApiError, api } from './client';
-import { localDate } from './queries';
+import { localDate, useWird } from './queries';
 import type {
   AgeBand,
   ConsentStatus,
   LearningGoal,
   ReadingLevel,
-  WirdState,
   WirdUnit,
 } from './types';
 
@@ -54,6 +54,8 @@ export interface WirdDay {
   status: WirdDayStatus;
 }
 
+const LEARNER_KEYS = ['wird', 'wird-history', 'hifz', 'hifz-due', 'hifz-summary', 'hifz-target'];
+
 type Json = Record<string, unknown>;
 const noLearner = () => new ApiError(0, 'no_learner', 'Choose a learner first.');
 
@@ -74,7 +76,7 @@ function useRefresh() {
     void qc.invalidateQueries({ queryKey: ['me'] });
     void qc.invalidateQueries({ queryKey: ['consent'] });
     if (learnerId) {
-      for (const k of ['wird', 'wird-history', 'hifz', 'hifz-due', 'hifz-summary', 'hifz-target']) {
+      for (const k of LEARNER_KEYS) {
         void qc.invalidateQueries({ queryKey: [k, learnerId] });
       }
     }
@@ -120,13 +122,17 @@ export function useUpdateLearner(id: string | null) {
 }
 
 export function useRemoveLearner(id: string | null) {
-  const refresh = useRefresh();
+  const qc = useQueryClient();
   return useMutation({
     mutationFn: async () => {
       if (!id) throw noLearner();
       await api(`/v1/learners/${id}`, { method: 'DELETE' });
     },
-    onSuccess: () => refresh(id ?? undefined),
+    // Removed, not invalidated: refetching a deleted learner would 404.
+    onSuccess: () => {
+      if (id) removeLearnerQueries(qc, id);
+      void qc.invalidateQueries({ queryKey: ['me'] });
+    },
   });
 }
 
@@ -154,13 +160,34 @@ const shiftDays = (d: Date, n: number) => {
   return r;
 };
 
+/** Drops every cached query of one learner (used when the learner no longer exists). */
+export function removeLearnerQueries(qc: QueryClient, learnerId: string) {
+  for (const k of LEARNER_KEYS) qc.removeQueries({ queryKey: [k, learnerId] });
+}
+
 /**
  * The last `days` days ending today, oldest first. Days the server has no row
  * for are 'missed'; an unfinished day is 'grace' when the streak's grace day fell on it.
+ * Grace is derived from the live wird query, so it follows that query without a refetch.
  */
 export function useWirdHistory(learnerId: string | null, days = 14) {
-  const qc = useQueryClient();
-  return useQuery<WirdDay[]>({
+  const graceOn = useWird(learnerId).data?.streak?.graceUsedOn ?? null;
+  const select = useCallback(
+    (done: Set<string>): WirdDay[] => {
+      const today = new Date();
+      return Array.from({ length: days }, (_, i) => {
+        const date = localDate(shiftDays(today, i - (days - 1)));
+        const status: WirdDayStatus = done.has(date)
+          ? 'done'
+          : date === graceOn
+            ? 'grace'
+            : 'missed';
+        return { date, status };
+      });
+    },
+    [days, graceOn],
+  );
+  return useQuery<Set<string>, Error, WirdDay[]>({
     queryKey: ['wird-history', learnerId, days],
     enabled: !!learnerId,
     queryFn: async ({ signal }) => {
@@ -172,20 +199,10 @@ export function useWirdHistory(learnerId: string | null, days = 14) {
         { signal },
       );
       const rows = Array.isArray(body?.days) ? (body.days as Json[]) : [];
-      const completed = new Map<string, boolean>();
-      for (const r of rows) {
-        if (typeof r?.date === 'string') completed.set(r.date, r.completed === true);
-      }
-      const graceOn = qc.getQueryData<WirdState>(['wird', learnerId])?.streak?.graceUsedOn ?? null;
-      return Array.from({ length: days }, (_, i) => {
-        const date = localDate(shiftDays(today, i - (days - 1)));
-        const status: WirdDayStatus = completed.get(date)
-          ? 'done'
-          : date === graceOn
-            ? 'grace'
-            : 'missed';
-        return { date, status };
-      });
+      return new Set(
+        rows.filter((r) => typeof r?.date === 'string' && r.completed === true).map((r) => r.date as string),
+      );
     },
+    select,
   });
 }

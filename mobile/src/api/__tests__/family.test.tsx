@@ -102,16 +102,30 @@ describe('useWirdHistory', () => {
     expect(days[10]).toEqual({ date: daysAgo(3), status: 'missed' });
     expect(days[8]).toEqual({ date: daysAgo(5), status: 'done' });
     expect(days[1].status).toBe('missed');
-    const { path } = call();
-    expect(path).toBe(`/v1/learners/l1/wird/history?from=${daysAgo(13)}&to=${daysAgo(0)}`);
+    const paths = fetchMock.mock.calls.map(([u]) => String(u).replace(/^https?:\/\/[^/]+/, ''));
+    expect(paths).toContain(`/v1/learners/l1/wird/history?from=${daysAgo(13)}&to=${daysAgo(0)}`);
   });
 
-  it('marks the streak grace day as grace when it was not completed', async () => {
-    qc.setQueryData(['wird', 'l1'], { today: {}, streak: { graceUsedOn: daysAgo(2) } });
-    fetchMock.mockResolvedValue(reply(200, { days: [] }));
+  it('turns a missed day into grace when the wird loads later, without refetching history', async () => {
+    const wirdBody = (graceUsedOn: string | null) => ({
+      settings: null,
+      today: { date: daysAgo(0), amount_done: 0, completed: false },
+      streak: { current: 0, longest: 0, graceAvailable: false, graceUsedOn },
+    });
+    let releaseWird: () => void = () => undefined;
+    const wirdGate = new Promise<void>((r) => (releaseWird = r));
+    fetchMock.mockImplementation(async (url: string) => {
+      if (url.includes('/wird/history')) return reply(200, { days: [] });
+      await wirdGate;
+      return reply(200, wirdBody(daysAgo(2)));
+    });
     const { result } = await renderHook(() => useWirdHistory('l1'), { wrapper });
     await waitFor(() => expect(result.current.data).toBeDefined());
-    expect(result.current.data![11].status).toBe('grace');
+    expect(result.current.data![11].status).toBe('missed');
+    releaseWird();
+    await waitFor(() => expect(result.current.data![11].status).toBe('grace'));
+    const historyCalls = fetchMock.mock.calls.filter(([u]) => String(u).includes('/wird/history'));
+    expect(historyCalls).toHaveLength(1);
   });
 });
 
@@ -190,6 +204,23 @@ describe('mutations', () => {
       method: 'PATCH',
       body: { nickname: 'Yus', goal: 'understand' },
     });
+  });
+
+  it('useRemoveLearner DELETEs and removes (not refetches) that learner caches', async () => {
+    qc.setQueryData(['wird', 'c1'], 1);
+    qc.setQueryData(['hifz-target', 'c1'], 1);
+    qc.setQueryData(['wird', 'other'], 1);
+    const inv = jest.spyOn(qc, 'invalidateQueries');
+    fetchMock.mockResolvedValue({ status: 204, ok: true, json: async () => { throw new Error('empty'); } });
+    const { result } = await renderHook(() => useRemoveLearner('c1'), { wrapper });
+    await act(async () => {
+      await result.current.mutateAsync();
+    });
+    expect(qc.getQueryData(['wird', 'c1'])).toBeUndefined();
+    expect(qc.getQueryData(['hifz-target', 'c1'])).toBeUndefined();
+    expect(qc.getQueryData(['wird', 'other'])).toBe(1);
+    expect(inv).not.toHaveBeenCalledWith({ queryKey: ['wird', 'c1'] });
+    expect(inv).toHaveBeenCalledWith({ queryKey: ['me'] });
   });
 
   it('useRemoveLearner DELETEs the learner', async () => {
