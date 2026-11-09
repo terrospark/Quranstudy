@@ -353,7 +353,7 @@ describe('leaving the reader', () => {
     expect(calls.length).toBeGreaterThan(0);
     expect(calls[calls.length - 1][0].data).toHaveLength(verses.length);
     // An ayah only half hidden under the header does not count as on screen.
-    expect(calls[calls.length - 1][0].viewabilityConfig).toEqual({ itemVisiblePercentThreshold: 50 });
+    expect(calls[calls.length - 1][0].viewabilityConfig).toEqual({ itemVisiblePercentThreshold: 20 });
   });
 
   it('keeps this surah’s recitation playing when the reader closes', async () => {
@@ -381,6 +381,18 @@ describe('leaving the reader', () => {
   it('saves the first ayah on screen on close when nothing plays', async () => {
     await render(wrap(<ReaderScreen chapter={1} />));
     await fireEvent(screen.getByTestId('reader-list'), 'viewableItemsChanged', { viewableItems: [{ item: verses[1] }] });
+    await screen.unmount();
+    expect(useReaderPosition.getState().lastReaderPath).toBe('/reader/1?verse=2');
+  });
+
+  it('keeps the last ayah seen when no ayah reaches the visibility threshold', async () => {
+    await render(wrap(<ReaderScreen chapter={1} initialVerse={1} />));
+    const list = screen.getByTestId('reader-list');
+    await fireEvent(list, 'viewableItemsChanged', { viewableItems: [{ item: verses[1] }] });
+    // Inside a tall ayah nothing is viewable; it must not fall back to the opening ayah.
+    await fireEvent(list, 'viewableItemsChanged', { viewableItems: [] });
+    await fireEvent.press(screen.getByRole('button', { name: 'Bookmark' }));
+    expect(useReaderPosition.getState().lastReaderPath).toBe('/reader/1?verse=2');
     await screen.unmount();
     expect(useReaderPosition.getState().lastReaderPath).toBe('/reader/1?verse=2');
   });

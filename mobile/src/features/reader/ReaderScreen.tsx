@@ -34,10 +34,12 @@ interface Props {
 
 const keyOf = (v: Verse) => v.verseKey;
 /**
- * An ayah counts as on screen once half of it shows, so a sliver left under the floating
- * header is not "the first ayah" for bookmarks, the saved place or the pill's Play.
+ * An ayah counts as on screen once a fifth of it shows, so a sliver left under the floating
+ * header is not "the first ayah" for bookmarks, the saved place or the pill's Play. A fifth
+ * (not half) keeps a tall ayah counted; one taller than five screens reports nothing, and
+ * the last ayah seen then stands.
  */
-const VIEWABILITY = { itemVisiblePercentThreshold: 50 };
+const VIEWABILITY = { itemVisiblePercentThreshold: 20 };
 
 function close() {
   if (router.canGoBack()) router.back();
@@ -96,7 +98,8 @@ export function ReaderScreen({ chapter, initialVerse }: Props) {
 
   const firstVisible = useRef<number | null>(null);
   const onViewableItemsChanged = useCallback(({ viewableItems }: { viewableItems: { item: Verse }[] }) => {
-    firstVisible.current = viewableItems[0]?.item.verseNumber ?? null;
+    // Nothing over the threshold (inside a very tall ayah): keep the last ayah seen.
+    if (viewableItems.length > 0) firstVisible.current = viewableItems[0].item.verseNumber;
   }, []);
   // Before the list reports (its first 250 ms), the ayah the reader opened at stands in.
   const visibleVerse = useCallback(() => firstVisible.current ?? initialVerse ?? null, [initialVerse]);
