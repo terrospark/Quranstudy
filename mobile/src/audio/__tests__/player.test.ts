@@ -25,9 +25,13 @@ class FakeEngine implements AudioEngine {
   gated = false;
   rates: number[] = [];
   rateThrows = false;
+  seeks: number[] = [];
+  /** Engine calls in order, for asserting load → setRate → play. */
+  calls: string[] = [];
   private cb: ((s: EngineStatus) => void) | null = null;
   async load(url: string): Promise<void> {
     this.loads.push(url);
+    this.calls.push(`load:${url}`);
     if (this.gated) await new Promise<void>((r) => this.gates.push(r));
     if (this.failNext) {
       this.failNext = false;
@@ -36,14 +40,19 @@ class FakeEngine implements AudioEngine {
   }
   play(): void {
     this.playCalls += 1;
+    this.calls.push('play');
   }
   pause(): void {
     this.pauseCalls += 1;
   }
-  async seekTo(): Promise<void> {}
+  async seekTo(ms: number): Promise<void> {
+    this.seeks.push(ms);
+    this.calls.push(`seek:${ms}`);
+  }
   setRate(rate: number): void {
     if (this.rateThrows) throw new Error('unsupported');
     this.rates.push(rate);
+    this.calls.push(`rate:${rate}`);
   }
   onStatus(cb: (s: EngineStatus) => void): () => void {
     this.cb = cb;
@@ -389,10 +398,14 @@ describe('usePlayer', () => {
       expect(usePlayer.getState().range).toEqual({ first: 0, last: 1 });
       expect(usePlayer.getState().cursor).toEqual({ index: 0, ayahRep: 1, rangeRep: 1 });
       await finish(main);
-      expect(main.loads).toEqual(['u1', 'u1']);
+      // A repeat rewinds the loaded ayah; it never reloads the same source.
+      expect(main.loads).toEqual(['u1']);
+      expect(main.seeks).toEqual([0]);
+      expect(usePlayer.getState()).toMatchObject({ verseKey: '1:1', playing: true });
       expect(usePlayer.getState().cursor).toEqual({ index: 0, ayahRep: 2, rangeRep: 1 });
       await finish(main);
-      expect(main.loads).toEqual(['u1', 'u1', 'u2']);
+      expect(main.loads).toEqual(['u1', 'u2']);
+      expect(main.seeks).toEqual([0]);
       expect(usePlayer.getState().verseKey).toBe('1:2');
     });
 
@@ -433,20 +446,60 @@ describe('usePlayer', () => {
       await finish(main);
       expect(usePlayer.getState().verseKey).toBe('1:2');
       await finish(main);
-      expect(main.loads).toEqual(['u2', 'u2']);
+      expect(main.loads).toEqual(['u2']);
+      expect(main.seeks).toEqual([0]);
       expect(usePlayer.getState()).toMatchObject({ playing: false, chapter: 1, verseKey: null, word: null });
       // Toggle afterwards replays the range from its start.
       usePlayer.getState().toggle();
       await flush();
-      expect(main.loads).toEqual(['u2', 'u2', 'u2']);
+      expect(main.loads).toEqual(['u2', 'u2']);
       expect(usePlayer.getState()).toMatchObject({ verseKey: '1:2', playing: true });
       expect(usePlayer.getState().cursor).toEqual({ index: 1, ayahRep: 1, rangeRep: 1 });
     });
 
     it('applies the rate to the engine', async () => {
       await usePlayer.getState().playChapter(1, [a1, a2], undefined, { prefs: prefs({ rate: 1.5 }) });
-      expect(main.rates.at(-1)).toBe(1.5);
+      expect(main.calls).toEqual(['load:u1', 'rate:1.5', 'play']);
       expect(usePlayer.getState().canSetRate).toBe(true);
+      // Set again after every load, before play, so it never relies on surviving a source change.
+      await finish(main);
+      expect(main.calls).toEqual(['load:u1', 'rate:1.5', 'play', 'load:u2', 'rate:1.5', 'play']);
+    });
+
+    it('rewinds with seekTo(0) once per repeat and re-arms word sync', async () => {
+      await usePlayer.getState().playChapter(1, [a1], undefined, { prefs: prefs({ repeatAyah: 3, rate: 1.25 }) });
+      arm(main);
+      main.emit({ positionMs: 450 });
+      expect(usePlayer.getState().word).toBe(2);
+      main.emit({ positionMs: 900, didJustFinish: true });
+      await flush();
+      expect(main.calls.slice(3)).toEqual(['seek:0', 'rate:1.25', 'play']);
+      expect(usePlayer.getState().word).toBeNull();
+      // A stale end-of-source status after the seek is ignored until a position near the start.
+      main.emit({ positionMs: 900, didJustFinish: true });
+      await flush();
+      expect(main.seeks).toEqual([0]);
+      main.emit({ positionMs: 50 });
+      main.emit({ positionMs: 450 });
+      expect(usePlayer.getState().word).toBe(2);
+      await finish(main);
+      expect(main.loads).toEqual(['u1']);
+      expect(main.seeks).toEqual([0, 0]);
+      expect(usePlayer.getState().cursor).toEqual({ index: 0, ayahRep: 3, rangeRep: 1 });
+      await finish(main);
+      expect(main.seeks).toEqual([0, 0]);
+      expect(usePlayer.getState()).toMatchObject({ playing: false, chapter: 1, verseKey: null });
+    });
+
+    it('stop during a rewind does not resume playback', async () => {
+      await usePlayer.getState().playChapter(1, [a1], undefined, { prefs: prefs({ repeatAyah: 2 }) });
+      arm(main);
+      main.emit({ didJustFinish: true });
+      usePlayer.getState().stop();
+      const plays = main.playCalls;
+      await flush();
+      expect(main.playCalls).toBe(plays);
+      expect(usePlayer.getState().playing).toBe(false);
     });
 
     it("uses the active learner's saved prefs and follows a rate change mid-play", async () => {
@@ -455,10 +508,14 @@ describe('usePlayer', () => {
       usePlayback.getState().setPrefs('L1', { rate: 1.25, repeatAyah: 2 });
       expect(usePlayback.getState().prefsFor('L1')).toEqual({ repeatAyah: 2, repeatRange: 1, rate: 1.25 });
       expect(usePlayback.getState().prefsFor('other')).toEqual({ repeatAyah: 1, repeatRange: 1, rate: 1 });
+      // Stable between calls, so it can be used as a selector.
+      expect(usePlayback.getState().prefsFor('L1')).toBe(usePlayback.getState().prefsFor('L1'));
+      expect(usePlayback.getState().prefsFor(null)).toBe(usePlayback.getState().prefsFor('other'));
       await usePlayer.getState().playChapter(1, [a1, a2]);
       expect(main.rates.at(-1)).toBe(1.25);
       await finish(main);
-      expect(main.loads).toEqual(['u1', 'u1']);
+      expect(main.loads).toEqual(['u1']);
+      expect(main.seeks).toEqual([0]);
       usePlayback.getState().setPrefs('L1', { rate: 0.75 });
       expect(main.rates.at(-1)).toBe(0.75);
     });

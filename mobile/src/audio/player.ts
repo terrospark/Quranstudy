@@ -190,6 +190,29 @@ async function startAyah(i: number): Promise<void> {
   }
 }
 
+/** Plays the loaded ayah again from its start, without reloading the source. */
+async function rewindAyah(): Promise<void> {
+  const mine = ++token;
+  synced = false;
+  failed = false;
+  clearSyncTimer();
+  usePlayer.setState({ word: null });
+  try {
+    const engine = chapterAudio();
+    await engine.seekTo(0);
+    if (mine !== token) return;
+    applyRate();
+    engine.play();
+    syncTimer = setTimeout(() => {
+      synced = true;
+      syncTimer = null;
+    }, SYNC_TIMEOUT_MS);
+    usePlayer.setState({ playing: true });
+  } catch {
+    if (mine === token) fail();
+  }
+}
+
 function onChapterStatus(s: EngineStatus): void {
   const { verseKey, loading } = usePlayer.getState();
   if (verseKey === null || loading || index < 0) return;
@@ -208,7 +231,8 @@ function onChapterStatus(s: EngineStatus): void {
     const next = range && cursor ? nextCursor(cursor, range, currentPrefs()) : 'end';
     if (next !== 'end') {
       usePlayer.setState({ cursor: next });
-      void startAyah(next.index);
+      if (next.index === index && loaded) void rewindAyah();
+      else void startAyah(next.index);
     } else {
       token += 1;
       clearSyncTimer();
