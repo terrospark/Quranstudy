@@ -1,4 +1,5 @@
 import { router } from 'expo-router';
+import { memo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useChapters } from '../../api/queries';
 import type { Chapter } from '../../api/types';
@@ -24,7 +25,7 @@ export function openReader(path: string) {
   router.push(path);
 }
 
-function SurahRow({ c }: { c: Chapter }) {
+const SurahRow = memo(function SurahRow({ c }: { c: Chapter }) {
   const j = useJariya();
   return (
     <Pressable
@@ -45,7 +46,7 @@ function SurahRow({ c }: { c: Chapter }) {
       <Text style={[styles.arabic, { color: j.ink }]}>{c.nameArabic}</Text>
     </Pressable>
   );
-}
+});
 
 export function SurahList() {
   const { data, isLoading, error, refetch } = useChapters();

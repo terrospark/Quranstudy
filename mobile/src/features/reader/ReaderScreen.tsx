@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef } from 'react';
-import { AppState, FlatList, Pressable, StyleSheet, Text, View, type ListRenderItem } from 'react-native';
+import { FlashList, type ListRenderItem } from '@shopify/flash-list';
+import { AppState, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useActiveLearnerId, useChapters, useMarkDone, useVerses, useWird } from '../../api/queries';
 import type { Verse } from '../../api/types';
@@ -69,7 +70,7 @@ export function ReaderScreen({ chapter, initialVerse }: Props) {
 
   const headerBottom = insets.top + HEADER_HEIGHT;
   const keys = useMemo(() => verses.data?.map((v) => v.verseKey), [verses.data]);
-  const { list, onScrollBeginDrag, onScrollToIndexFailed, scrollTo } = useAutoScroll<Verse>(chapter, keys, headerBottom);
+  const { list, onScrollBeginDrag, scrollTo } = useAutoScroll<Verse>(chapter, keys, headerBottom);
 
   // Open at the requested ayah once the verses are in.
   const opened = useRef(false);
@@ -156,7 +157,7 @@ export function ReaderScreen({ chapter, initialVerse }: Props) {
     );
   } else {
     body = (
-      <FlatList
+      <FlashList
         ref={list}
         testID="reader-list"
         data={verses.data}
@@ -164,7 +165,6 @@ export function ReaderScreen({ chapter, initialVerse }: Props) {
         keyExtractor={keyOf}
         renderItem={renderItem}
         onScrollBeginDrag={onScrollBeginDrag}
-        onScrollToIndexFailed={onScrollToIndexFailed}
         onViewableItemsChanged={onViewableItemsChanged}
         contentContainerStyle={{ paddingTop: top, paddingBottom: insets.bottom + PILL_CLEARANCE }}
         ListHeaderComponent={bismillah}

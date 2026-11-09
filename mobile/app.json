@@ -41,6 +41,9 @@
       ],
       "expo-sharing"
     ],
-    "scheme": "jariya"
+    "scheme": "jariya",
+    "experiments": {
+      "reactCompiler": true
+    }
   }
 }

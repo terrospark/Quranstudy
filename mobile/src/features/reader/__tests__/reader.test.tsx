@@ -18,6 +18,7 @@ import { haptics } from '../../../haptics';
 import { useReaderPosition } from '../../../state/readerPosition';
 import { palette } from '../../../theme/palettes';
 import { useThemeSettings } from '../../../theme/settings';
+import { FlashList } from '@shopify/flash-list';
 import { AyahActions } from '../AyahActions';
 import { verseHighlight } from '../highlight';
 import { ReaderScreen } from '../ReaderScreen';
@@ -46,6 +47,13 @@ jest.mock('../../../ui/a11y', () => ({
   useGlassOn: () => true,
   useIsActive: () => true,
 }));
+jest.mock('@shopify/flash-list', () => {
+  const actual = jest.requireActual('@shopify/flash-list');
+  // FlashList is an exotic component (not a function), so wrap it to get a spy.
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { createElement } = require('react');
+  return { ...actual, FlashList: jest.fn((props: object) => createElement(actual.FlashList, props)) };
+});
 jest.mock('@react-native-async-storage/async-storage', () =>
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
@@ -338,6 +346,13 @@ describe('reader screen', () => {
 
 describe('leaving the reader', () => {
   const BISMILLAH = 'بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ';
+
+  it('renders verses through FlashList', async () => {
+    await render(wrap(<ReaderScreen chapter={1} />));
+    const calls = (FlashList as unknown as jest.Mock).mock.calls;
+    expect(calls.length).toBeGreaterThan(0);
+    expect(calls[calls.length - 1][0].data).toHaveLength(verses.length);
+  });
 
   it('keeps this surah’s recitation playing when the reader closes', async () => {
     usePlayer.setState({ chapter: 1, verseKey: '1:2', playing: true });
