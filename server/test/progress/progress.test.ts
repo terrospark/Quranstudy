@@ -1,7 +1,14 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import { createAuthUsers, createTestDb, TEST_DATABASE_URL } from '../helpers/testDb.js';
+import type { QuranMeta } from '../../src/progress/quranMeta.js';
 import { auth, buildUserDataApp, USER_A, USER_B } from '../helpers/userDataApp.js';
+
+const fakeMeta: QuranMeta = {
+  verseCounts: async () => Array.from({ length: 114 }, (_, i) => (i + 1 >= 78 ? 5 : 10)),
+  pageKeys: async () => [],
+  pageOf: async () => 1,
+};
 
 describe.skipIf(!TEST_DATABASE_URL)('wird, streaks and memorization (Postgres + RLS)', () => {
   let t: Awaited<ReturnType<typeof createTestDb>>;
@@ -13,7 +20,7 @@ describe.skipIf(!TEST_DATABASE_URL)('wird, streaks and memorization (Postgres + 
   beforeAll(async () => {
     t = await createTestDb();
     await createAuthUsers(t.url, [USER_A, USER_B]);
-    ({ app } = await buildUserDataApp(t.db, { now: () => clock }));
+    ({ app } = await buildUserDataApp(t.db, { now: () => clock, meta: fakeMeta }));
     for (const u of [USER_A, USER_B]) {
       await app.inject({
         method: 'POST',
@@ -41,7 +48,12 @@ describe.skipIf(!TEST_DATABASE_URL)('wird, streaks and memorization (Postgres + 
     await t?.drop();
   });
 
-  const call = (method: 'GET' | 'PUT' | 'POST', url: string, payload?: object, user = USER_A) =>
+  const call = (
+    method: 'GET' | 'PUT' | 'POST' | 'DELETE',
+    url: string,
+    payload?: object,
+    user = USER_A,
+  ) =>
     app.inject({
       method,
       url: `/v1/learners/${learnerId}${url}`,
@@ -154,6 +166,47 @@ describe.skipIf(!TEST_DATABASE_URL)('wird, streaks and memorization (Postgres + 
       items: [{ verse_key: '115:1', juz: 30 }],
     });
     expect(res.statusCode).toBe(400);
+  });
+
+  it('sets, reads and clears a memorization target', async () => {
+    expect((await call('GET', '/hifz/target')).json()).toEqual({ target: null });
+    const put = await call('PUT', '/hifz/target', { scope: 'juz', juz: 30, weekly_pace: 2 });
+    expect(put.statusCode).toBe(200);
+    const got = (await call('GET', '/hifz/target')).json();
+    expect(got.target).toEqual({
+      scope: 'juz',
+      juz: 30,
+      from_chapter: null,
+      to_chapter: null,
+      weekly_pace: 2,
+    });
+    // fake meta: juz 30 = surahs 78..114 at 5 ayat each
+    expect(got.progress).toEqual({
+      total: 185,
+      memorized: 2,
+      this_week: 2,
+      pace_status: 'on_pace',
+    });
+    expect((await call('DELETE', '/hifz/target')).statusCode).toBe(204);
+    expect((await call('GET', '/hifz/target')).json()).toEqual({ target: null });
+  });
+
+  it.each([
+    ['from after to', { scope: 'surahs', from_chapter: 80, to_chapter: 70 }],
+    ['juz 31', { scope: 'juz', juz: 31 }],
+    ['pace 0', { scope: 'juz', juz: 1, weekly_pace: 0 }],
+    ['chapters on a juz target', { scope: 'juz', juz: 1, from_chapter: 1 }],
+    ['unknown field', { scope: 'juz', juz: 1, extra: 1 }],
+  ])('rejects an invalid target: %s', async (_n, payload) => {
+    expect((await call('PUT', '/hifz/target', payload)).statusCode).toBe(400);
+  });
+
+  it("another user cannot set or read this learner's target", async () => {
+    expect((await call('PUT', '/hifz/target', { scope: 'juz', juz: 1 }, USER_B)).statusCode).toBe(
+      404,
+    );
+    expect((await call('GET', '/hifz/target', undefined, USER_B)).statusCode).toBe(404);
+    expect((await call('DELETE', '/hifz/target', undefined, USER_B)).statusCode).toBe(404);
   });
 
   it("another user cannot read or change this learner's progress", async () => {
