@@ -427,6 +427,45 @@
 - [ ] **Step 4: Run** the full jest suite, tsc and lint. Expected: green.
 - [ ] **Step 5: Commit** `feat(mobile): playback quick choices, repeat ring, progress lines`.
 
+### Task 12: Background playback and lock-screen controls
+
+Added at the user's request on 2026-11-09. It runs after Task 10 and before Task 11.
+
+**Files:**
+- Modify:
+  - `mobile/src/audio/engine.ts`: audio mode, the lock-screen calls, and syncing the play state from status;
+  - `mobile/src/audio/player.ts`: drop the background pause, and keep the lock-screen metadata up to date;
+  - `mobile/app.json`: the `expo-audio` plugin entry with `enableBackgroundPlayback: true`, for the real app build.
+- Test: `mobile/src/audio/__tests__/player.test.ts` and `mobile/src/audio/__tests__/engine.test.ts` (create the engine test if it doesn't exist).
+
+**Interfaces:**
+- The audio mode becomes `setAudioModeAsync({ playsInSilentMode: true, shouldPlayInBackground: true, interruptionMode: 'doNotMix' })`.
+- `AudioEngine` gains two methods:
+  - `showOnLockScreen(meta: { title: string; artist: string }): void`. It calls `player.setActiveForLockScreen(true, meta, { showSeekForward: false, showSeekBackward: false })` the first time, then `updateLockScreenMetadata(meta)` after that.
+  - `hideFromLockScreen(): void`. It calls `clearLockScreenControls()`.
+- Lock-screen metadata:
+  - title is `${surahName} · Ayah ${n}`;
+  - artist is the reciter's name, or 'Jariya' when the reciter is unknown.
+  - The chapter player updates it on every ayah change.
+  - A single-word clip (`playWord`) never changes it.
+- `stop()` and the end of the range call `hideFromLockScreen()`. Pausing keeps the controls.
+- The AppState listener no longer pauses the chapter when the app goes to the background. A word clip still stops.
+- `playing` follows the engine status. When `status.playing` differs from the store (for example after a pause from the lock screen, or a phone call), the store follows it, so the mini player and the reader stay correct.
+
+- [ ] **Step 1: Write the failing tests:**
+  - `it('keeps the chapter playing when the app goes to the background')`.
+  - `it('shows the surah and ayah on the lock screen and updates it per ayah')`.
+  - `it('a word clip does not change the lock-screen title')`.
+  - `it('stop and range end clear the lock screen; pause keeps it')`.
+  - `it('a pause from outside the app (status playing false) updates the store')`.
+  - `it('sets the audio mode for background playback')`.
+- [ ] **Step 2: Run** them. Expected: FAIL.
+- [ ] **Step 3: Implement.**
+- [ ] **Step 4: Run** the full jest suite, tsc, lint, and `npx expo export --platform ios` into a scratch directory, then delete it. Expected: all green.
+- [ ] **Step 5: Commit** `feat(mobile): keep reciting with the screen locked; lock-screen play and pause`.
+
+On the iPhone, check that the recitation keeps going with the screen locked and that it moves from ayah to ayah. Check that the lock screen shows the surah and ayah, and that play and pause work there. If Expo Go doesn't allow background audio, record it in the ledger; the code stays for the real app build.
+
 ### Task 11: Stage check
 
 - [ ] **Step 1:** Run all of these:
