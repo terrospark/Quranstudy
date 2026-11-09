@@ -3,7 +3,7 @@ import { StyleSheet, Text } from 'react-native';
 import { getAnimatedStyle, withSpring, withTiming } from 'react-native-reanimated';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { router, usePathname } from 'expo-router';
-import { useChapters } from '../../api/queries';
+import { useChapters, useRecitation } from '../../api/queries';
 import type { AudioEngine, EngineStatus } from '../../audio/engine';
 import { setEngine, usePlayer } from '../../audio/player';
 import { useTabBar } from '../../state/tabBar';
@@ -25,7 +25,7 @@ jest.mock('../a11y', () => ({
   useGlassOn: () => true,
 }));
 jest.mock('expo-router', () => ({ router: { push: jest.fn() }, usePathname: jest.fn(() => '/today') }));
-jest.mock('../../api/queries', () => ({ useChapters: jest.fn() }));
+jest.mock('../../api/queries', () => ({ useChapters: jest.fn(), useRecitation: jest.fn() }));
 jest.mock('../../haptics', () => ({ haptics: { warn: jest.fn() } }));
 jest.mock('@react-native-async-storage/async-storage', () => ({
   getItem: jest.fn(async () => null),
@@ -84,6 +84,7 @@ beforeEach(() => {
   useTabBar.setState({ tucked: false, anchor: 0 });
   (usePathname as jest.Mock).mockReturnValue('/today');
   (useChapters as jest.Mock).mockReturnValue({ data: [baqarah], error: null });
+  (useRecitation as jest.Mock).mockReturnValue({ data: undefined, error: null });
 });
 
 describe('nowPlayingVisible', () => {
@@ -260,6 +261,39 @@ describe('NowPlaying', () => {
     // Play replays the surah from its first ayah.
     await fireEvent.press(screen.getByRole('button', { name: 'Play' }));
     expect(engine.loads).toEqual(['u1', 'u2', 'u1']);
+  });
+
+  it('mini player and pill show a progress line at index/total', async () => {
+    const ayahs = Array.from({ length: 10 }, (_, i) => ({ verseKey: `2:${i + 1}`, url: `u${i + 1}`, segments: [] }));
+    (useRecitation as jest.Mock).mockReturnValue({ data: ayahs, error: null });
+    usePlayer.setState({ chapter: 2, verseKey: '2:5', playing: true, cursor: { index: 4, ayahRep: 1, rangeRep: 1 }, ...actions });
+    await render(wrap(<NowPlaying />));
+    const bar = screen.getByRole('progressbar');
+    expect(bar.props.accessibilityValue).toEqual({ min: 0, max: 100, now: 50 });
+    expect(StyleSheet.flatten(bar.props.style).height).toBe(3);
+    // Mounting at a value does not animate; a step does, over 250 ms.
+    expect(withTiming).not.toHaveBeenCalled();
+    await act(async () => usePlayer.setState({ verseKey: '2:6', cursor: { index: 5, ayahRep: 1, rangeRep: 1 } }));
+    expect(screen.getByRole('progressbar').props.accessibilityValue).toEqual({ min: 0, max: 100, now: 60 });
+    expect(withTiming).toHaveBeenCalledWith(0.6, { duration: 250 });
+    // Glass height is unchanged, so the tab screens' inset still fits.
+    expect(StyleSheet.flatten(screen.getByTestId('now-playing-glass').props.style).minHeight).toBe(56);
+  });
+
+  it('sets the progress line directly under Reduce Motion', async () => {
+    (useA11y as jest.Mock).mockReturnValue({ reduceMotion: true, reduceTransparency: false });
+    try {
+      const ayahs = Array.from({ length: 4 }, (_, i) => ({ verseKey: `2:${i + 1}`, url: `u${i + 1}`, segments: [] }));
+      (useRecitation as jest.Mock).mockReturnValue({ data: ayahs, error: null });
+      usePlayer.setState({ chapter: 2, verseKey: '2:1', playing: true, cursor: { index: 0, ayahRep: 1, rangeRep: 1 }, ...actions });
+      await render(wrap(<NowPlaying />));
+      jest.clearAllMocks();
+      await act(async () => usePlayer.setState({ verseKey: '2:2', cursor: { index: 1, ayahRep: 1, rangeRep: 1 } }));
+      expect(screen.getByRole('progressbar').props.accessibilityValue).toEqual({ min: 0, max: 100, now: 50 });
+      expect(withTiming).not.toHaveBeenCalled();
+    } finally {
+      (useA11y as jest.Mock).mockReturnValue({ reduceMotion: false, reduceTransparency: false });
+    }
   });
 
   it('never appears for a single word clip', async () => {

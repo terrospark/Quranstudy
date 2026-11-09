@@ -1,13 +1,23 @@
 import { router } from 'expo-router';
 import { memo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import Animated from 'react-native-reanimated';
+import Animated, { useAnimatedProps } from 'react-native-reanimated';
+import Svg, { Circle } from 'react-native-svg';
 import { useShallow } from 'zustand/react/shallow';
 import type { Verse, Word } from '../../api/types';
 import { usePlayer } from '../../audio/player';
+import { copy } from '../../copy';
+import { usePlayback } from '../../state/playback';
 import { useJariya } from '../../theme/theme';
 import { verseHighlight } from './highlight';
 import { Icon } from '../../ui/icons';
+import { useEasedProgress } from '../../ui/ProgressLine';
+
+const AnimatedCircle = Animated.createAnimatedComponent(Circle);
+const RING_SIZE = 30;
+const RING_STROKE = 2.5;
+const RING_R = (RING_SIZE - RING_STROKE) / 2;
+const RING_C = 2 * Math.PI * RING_R;
 
 /** How an ayah stands in today's wird portion. */
 export type WirdMark = 'none' | 'todo' | 'done';
@@ -64,6 +74,31 @@ function WordCell({ word, active, fontScale, fadeMs, hl }: WordCellProps) {
   );
 }
 
+/** The ayah badge's ring filling with each repeat; only the ring moves, never the text. */
+function RepeatRing({ verseKey, fraction, track, color }: { verseKey: string; fraction: number; track: string; color: string }) {
+  const progress = useEasedProgress(fraction);
+  const arc = useAnimatedProps(() => ({ strokeDashoffset: RING_C * (1 - progress.value) }));
+  const c = RING_SIZE / 2;
+  return (
+    <Svg testID={`repeat-ring-${verseKey}`} width={RING_SIZE} height={RING_SIZE} style={StyleSheet.absoluteFill} pointerEvents="none">
+      <Circle cx={c} cy={c} r={RING_R} stroke={track} strokeWidth={RING_STROKE} fill="none" />
+      <AnimatedCircle
+        cx={c}
+        cy={c}
+        r={RING_R}
+        stroke={color}
+        strokeWidth={RING_STROKE}
+        strokeLinecap="round"
+        fill="none"
+        strokeDasharray={`${RING_C} ${RING_C}`}
+        rotation={-90}
+        origin={`${c}, ${c}`}
+        animatedProps={arc}
+      />
+    </Svg>
+  );
+}
+
 interface VerseTileProps {
   verse: Verse;
   fontScale: number;
@@ -73,19 +108,32 @@ interface VerseTileProps {
   fadeMs: number;
   /** Marks a portion ayah done (the check beside the ring). Keep it stable for memo. */
   onMarkDone: (verseKey: string) => void;
+  /** Whose repeat setting the ring counts against. */
+  learnerId?: string | null;
 }
 
 /** One ayah: a right-to-left wrap of word cells, the ayah ring and the translation. */
-export const VerseTile = memo(function VerseTile({ verse, fontScale, showTranslation, wird, fadeMs, onMarkDone }: VerseTileProps) {
+export const VerseTile = memo(function VerseTile({
+  verse,
+  fontScale,
+  showTranslation,
+  wird,
+  fadeMs,
+  onMarkDone,
+  learnerId = null,
+}: VerseTileProps) {
   const j = useJariya();
   const hl = verseHighlight(j);
   // Only this ayah's slice of the player, so a word change re-renders the playing tile alone.
-  const { active, word } = usePlayer(
+  const { active, word, ayahRep } = usePlayer(
     useShallow((s) => {
       const mine = s.verseKey === verse.verseKey;
-      return { active: mine, word: mine ? s.word : null };
+      return { active: mine, word: mine ? s.word : null, ayahRep: mine && s.cursor ? s.cursor.ayahRep : 0 };
     }),
   );
+  // Primitive and 1 for every tile but the playing one, so a prefs change re-renders that tile alone.
+  const repeatAyah = usePlayback((s) => (active ? s.prefsFor(learnerId).repeatAyah : 1));
+  const repeating = active && repeatAyah > 1 && ayahRep > 0;
   const ringColor = active ? j.accent : j.muted;
 
   return (
@@ -105,12 +153,31 @@ export const VerseTile = memo(function VerseTile({ verse, fontScale, showTransla
               onPress={() => router.push(`/reader/ayah?key=${verse.verseKey}`)}
               style={styles.ringHit}
             >
-              <View style={[styles.ring, { borderColor: ringColor }]}>
+              <View style={[styles.ring, repeating ? styles.ringBare : { borderColor: ringColor }]}>
+                {repeating && (
+                  <RepeatRing
+                    verseKey={verse.verseKey}
+                    fraction={Math.min(ayahRep, repeatAyah) / repeatAyah}
+                    track={j.ringTrack}
+                    color={j.accent}
+                  />
+                )}
                 <Text maxFontSizeMultiplier={1.3} style={[styles.ringText, { color: ringColor }]}>
                   {arabicIndic(verse.verseNumber)}
                 </Text>
               </View>
             </Pressable>
+            {repeating && (
+              <View
+                accessible
+                accessibilityLabel={copy.repeatRingLabel(verse.verseNumber, ayahRep, repeatAyah)}
+                style={styles.repeat}
+              >
+                <Text maxFontSizeMultiplier={1.3} style={[styles.repeatText, { color: j.soft }]}>
+                  {copy.repeatOf(ayahRep, repeatAyah)}
+                </Text>
+              </View>
+            )}
             {wird === 'done' && (
               <View accessible accessibilityLabel={`Ayah ${verse.verseNumber} done`} style={styles.checkHit}>
                 <Icon name="check" size={20} color={j.accent} />
@@ -150,7 +217,11 @@ const styles = StyleSheet.create({
   marker: { flexDirection: 'row-reverse', alignItems: 'center' },
   ringHit: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   ring: { width: 30, height: 30, borderRadius: 15, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  repeat: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 4 },
+  repeatText: { fontFamily: 'Inter-Regular', fontSize: 13 },
   checkHit: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  // The repeat ring draws its own track in place of the border.
+  ringBare: { borderWidth: 0 },
   ringText: { fontFamily: 'NotoKufiArabic-Regular', fontSize: 12 },
   translation: { fontFamily: 'Inter-Regular', fontSize: 14.5, lineHeight: 22 },
   divider: { height: StyleSheet.hairlineWidth, marginTop: 4 },

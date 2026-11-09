@@ -1,7 +1,11 @@
+import { useState } from 'react';
 import { Pressable, ScrollView, Switch, Text, View } from 'react-native';
-import { useReciters } from '../../api/queries';
-import { usePlayer } from '../../audio/player';
+import { useActiveLearnerId, useReciters } from '../../api/queries';
+import { chapterAyahs, usePlayer, type PlayRange } from '../../audio/player';
+import { copy } from '../../copy';
 import { haptics } from '../../haptics';
+import { usePlayback, type PlaybackPrefs } from '../../state/playback';
+import { Chips } from '../../ui/Chips';
 import { useJariya } from '../../theme/theme';
 import { ErrorCard } from '../../ui/ErrorCard';
 import { ShimmerList } from '../../ui/Shimmer';
@@ -9,10 +13,53 @@ import { Icon } from '../../ui/icons';
 import { FONT_SCALE_MAX, FONT_SCALE_MIN, FONT_SCALE_STEP, useReaderSettings } from './readerSettings';
 import { sheet } from './sheetStyles';
 
+const RANGES: { value: PlayRange; label: string }[] = [
+  { value: 'ayah', label: copy.playThisAyah },
+  { value: 'from', label: copy.playFromAyah },
+  { value: 'surah', label: copy.playWholeSurah },
+];
+const times = <T extends number>(values: T[]) => values.map((value) => ({ value, label: copy.times(value) }));
+const REPEAT_AYAH = times<PlaybackPrefs['repeatAyah']>([1, 2, 3, 5]);
+const REPEAT_RANGE = times<PlaybackPrefs['repeatRange']>([1, 2, 3]);
+const RATES = times<PlaybackPrefs['rate']>([0.75, 1, 1.25, 1.5]);
+
+/** The range the recitation out now covers, read back as a choice; a whole surah when idle. */
+function currentRange(): PlayRange {
+  const { range } = usePlayer.getState();
+  const total = chapterAyahs().length;
+  if (!range || total === 0) return 'surah';
+  if (range.first === range.last && total > 1) return 'ayah';
+  return range.first === 0 ? 'surah' : 'from';
+}
+
+/** While a recitation plays, starts it again at the current ayah so new options apply at once. */
+function restart(range: PlayRange) {
+  const player = usePlayer.getState();
+  const list = chapterAyahs();
+  if (player.chapter === null || player.verseKey === null || list.length === 0) return;
+  if (!player.playing && !player.loading) return;
+  void player.playChapter(player.chapter, list, player.verseKey, { range });
+}
+
 export function ReaderSettingsSheet() {
   const j = useJariya();
   const { fontScale, showTranslation, reciterId, setFontScale, setShowTranslation, setReciter } = useReaderSettings();
   const reciters = useReciters();
+  const learnerId = useActiveLearnerId();
+  const prefs = usePlayback((s) => s.prefsFor(learnerId));
+  const canSetRate = usePlayer((s) => s.canSetRate);
+  // Session only: which part to play is a per-listen intent, not a saved preference.
+  const [range, setRange] = useState<PlayRange>(currentRange);
+
+  const chooseRange = (next: PlayRange) => {
+    setRange(next);
+    restart(next);
+  };
+  const choosePrefs = (partial: Partial<PlaybackPrefs>) => {
+    if (!learnerId) return;
+    usePlayback.getState().setPrefs(learnerId, partial);
+    restart(range);
+  };
 
   const chooseReciter = (id: number) => {
     if (id === reciterId) return;
@@ -53,6 +100,22 @@ export function ReaderSettingsSheet() {
           trackColor={{ true: j.accent, false: j.ringTrack }}
         />
       </View>
+      <Chips label={copy.playRange} options={RANGES} value={range} onChange={chooseRange} />
+      <Chips
+        label={copy.repeatEachAyah}
+        options={REPEAT_AYAH}
+        value={prefs.repeatAyah}
+        onChange={(repeatAyah) => choosePrefs({ repeatAyah })}
+      />
+      <Chips
+        label={copy.repeatTheRange}
+        options={REPEAT_RANGE}
+        value={prefs.repeatRange}
+        onChange={(repeatRange) => choosePrefs({ repeatRange })}
+      />
+      {canSetRate && (
+        <Chips label={copy.speed} options={RATES} value={prefs.rate} onChange={(rate) => choosePrefs({ rate })} />
+      )}
       <Text style={[sheet.label, { color: j.muted }]}>Reciter</Text>
       {reciters.error ? (
         <ErrorCard error={reciters.error} onRetry={() => void reciters.refetch()} />

@@ -1,17 +1,19 @@
 import { router, usePathname } from 'expo-router';
 import { useEffect } from 'react';
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useShallow } from 'zustand/react/shallow';
-import { useChapters } from '../api/queries';
+import { useChapters, useRecitation } from '../api/queries';
 import { usePlayer } from '../audio/player';
+import { useReaderSettings } from '../features/reader/readerSettings';
 import { Icon } from './icons';
 import { useTabBar } from '../state/tabBar';
 import { FADE_MS, springs } from '../theme/motion';
 import { useJariya } from '../theme/theme';
 import { useA11y } from './a11y';
 import { Glass } from './Glass';
+import { ProgressLine } from './ProgressLine';
 
 const HEIGHT = 56;
 const GAP = 8;
@@ -44,9 +46,18 @@ function Pill({ chapter }: { chapter: number }) {
   const insets = useSafeAreaInsets();
   const { reduceMotion } = useA11y();
   const tucked = useTabBar((s) => s.tucked);
-  const { verseKey, playing, toggle, stop } = usePlayer(
-    useShallow((s) => ({ verseKey: s.verseKey, playing: s.playing, toggle: s.toggle, stop: s.stop })),
+  const { verseKey, playing, index, toggle, stop } = usePlayer(
+    useShallow((s) => ({
+      verseKey: s.verseKey,
+      playing: s.playing,
+      index: s.cursor ? s.cursor.index : -1,
+      toggle: s.toggle,
+      stop: s.stop,
+    })),
   );
+  // Cached by the reader that started this recitation (a reciter change stops it).
+  const reciterId = useReaderSettings((s) => s.reciterId);
+  const total = useRecitation(reciterId, chapter).data?.length ?? 0;
   const name = useChapters().data?.find((c) => c.id === chapter)?.nameSimple ?? `Surah ${chapter}`;
   const ayah = verseKey ? Number(verseKey.split(':')[1]) : null;
 
@@ -95,6 +106,11 @@ function Pill({ chapter }: { chapter: number }) {
         <Pressable accessibilityRole="button" accessibilityLabel="Stop recitation" onPress={stop} style={styles.button}>
           <Icon name="close" color={j.soft} size={20} />
         </Pressable>
+        {index >= 0 && total > 0 && (
+          <View pointerEvents="none" style={styles.progress}>
+            <ProgressLine value={(index + 1) / total} />
+          </View>
+        )}
       </Glass>
     </Animated.View>
   );
@@ -106,5 +122,7 @@ const styles = StyleSheet.create({
   body: { flex: 1, minHeight: 44, justifyContent: 'center' },
   name: { fontFamily: 'Inter-SemiBold', fontSize: 15 },
   ayah: { fontFamily: 'Inter-Regular', fontSize: 12 },
+  // Along the pill's bottom edge, inside its rounded ends; the height stays 56.
+  progress: { position: 'absolute', left: 24, right: 24, bottom: 3 },
   button: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
 });

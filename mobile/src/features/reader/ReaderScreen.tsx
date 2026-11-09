@@ -129,9 +129,10 @@ export function ReaderScreen({ chapter, initialVerse }: Props) {
         wird={wirdMark(item.verseKey)}
         fadeMs={fadeMs}
         onMarkDone={onMarkDone}
+        learnerId={learnerId}
       />
     ),
-    [fontScale, showTranslation, wirdMark, fadeMs, onMarkDone],
+    [fontScale, showTranslation, wirdMark, fadeMs, onMarkDone, learnerId],
   );
 
   const bismillah = useMemo(

@@ -71,4 +71,17 @@ export const copy = Object.freeze({
   settingsMode: 'Mode',
   settingsReduceGlass: 'Reduce glass effects',
   settingsReduceGlassHint: 'Solid surfaces instead of frosted glass',
+  playRange: 'Play',
+  playThisAyah: 'This ayah',
+  playFromAyah: 'From this ayah',
+  playWholeSurah: 'Whole surah',
+  repeatEachAyah: 'Repeat each ayah',
+  repeatTheRange: 'Repeat the range',
+  speed: 'Speed',
+  /** A repeat count or speed: "3×", "1.25×". */
+  times: (n: number) => `${n}×`,
+  /** Beside the repeat ring: "2 of 3". */
+  repeatOf: (rep: number, total: number) => `${rep} of ${total}`,
+  repeatRingLabel: (ayah: number, rep: number, total: number) => `Ayah ${ayah}, repeat ${rep} of ${total}`,
+  surahProgress: 'Surah progress',
 });

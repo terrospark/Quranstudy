@@ -128,6 +128,11 @@ export function setEngine(chapter: AudioEngine, word?: AudioEngine): void {
   usePlayer.setState({ ...IDLE, canSetRate: true });
 }
 
+/** The ayahs of the chapter out now (empty after stop), to restart it with new options. Not reactive. */
+export function chapterAyahs(): AyahAudio[] {
+  return ayahs;
+}
+
 function chapterAudio(): AudioEngine {
   if (!chapterEngine) setEngine(createExpoEngine(), createExpoEngine());
   return chapterEngine as AudioEngine;

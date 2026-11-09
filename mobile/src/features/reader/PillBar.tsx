@@ -9,6 +9,7 @@ import { useJariya } from '../../theme/theme';
 import { ErrorCard } from '../../ui/ErrorCard';
 import { Glass } from '../../ui/Glass';
 import { Icon, type IconName } from '../../ui/icons';
+import { ProgressLine } from '../../ui/ProgressLine';
 import { useReaderSettings } from './readerSettings';
 
 interface Props {
@@ -24,12 +25,18 @@ export function PillBar({ chapter, visibleVerse }: Props) {
   const showTranslation = useReaderSettings((s) => s.showTranslation);
   const setShowTranslation = useReaderSettings((s) => s.setShowTranslation);
   const { data: ayahs, error, refetch } = useRecitation(reciterId, chapter);
-  const { mine, playing, loading } = usePlayer(
+  const { mine, playing, loading, index } = usePlayer(
     useShallow((s) => {
       const here = s.chapter === chapter && s.verseKey !== null;
-      return { mine: here, playing: here && s.playing, loading: here && s.loading };
+      return {
+        mine: here,
+        playing: here && s.playing,
+        loading: here && s.loading,
+        index: here && s.cursor ? s.cursor.index : -1,
+      };
     }),
   );
+  const total = ayahs?.length ?? 0;
 
   const play = () => {
     const player = usePlayer.getState();
@@ -72,6 +79,11 @@ export function PillBar({ chapter, visibleVerse }: Props) {
         </Pressable>
         <Item icon="bookmark" label="Bookmark" color={j.soft} onPress={bookmark} />
         <Item icon="settings" label="Reader settings" color={j.soft} onPress={() => router.push('/reader/settings')} />
+        {index >= 0 && total > 0 && (
+          <View pointerEvents="none" style={styles.progress}>
+            <ProgressLine value={(index + 1) / total} />
+          </View>
+        )}
       </Glass>
     </View>
   );
@@ -90,5 +102,7 @@ const styles = StyleSheet.create({
   error: { alignSelf: 'stretch' },
   pill: { flexDirection: 'row', alignItems: 'center', gap: 6, padding: 6 },
   item: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
+  // In the pill's bottom padding, under the buttons, clear of the rounded ends.
+  progress: { position: 'absolute', left: 26, right: 26, bottom: 2 },
   play: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center' },
 });

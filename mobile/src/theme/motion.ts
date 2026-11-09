@@ -8,3 +8,5 @@ export const springs = {
 
 export const FADE_MS = 200;
 export const HIGHLIGHT_MS = 600;
+/** The repeat ring and progress lines move to a new value over this long. */
+export const PROGRESS_MS = 250;
