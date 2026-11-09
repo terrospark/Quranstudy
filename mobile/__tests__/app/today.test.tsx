@@ -15,6 +15,9 @@ import {
   useWirds,
 } from '../../src/api/queries';
 import type { Chapter, HifzSummary, Me, Reflection, Verse, WirdState } from '../../src/api/types';
+import { ApiError } from '../../src/api/errors';
+import { localDate } from '../../src/api/queries';
+import { useRootOfTheDay } from '../../src/api/roots';
 import { usePlayer } from '../../src/audio/player';
 import { haptics } from '../../src/haptics';
 import { useLearner } from '../../src/state/learner';
@@ -41,6 +44,10 @@ jest.mock('../../src/api/queries', () => ({
 jest.mock('../../src/api/family', () => ({
   useWirdHistory: jest.fn(),
   useFamilyWeek: jest.fn(),
+}));
+jest.mock('../../src/api/roots', () => ({
+  useRootOfTheDay: jest.fn(),
+  isRootsUnavailable: (e: { code?: string } | null) => e?.code === 'roots_unavailable',
 }));
 jest.mock('../../src/api/hifz', () => ({ useHifzDue: jest.fn() }));
 jest.mock('../../src/api/supabase', () => ({}));
@@ -154,6 +161,7 @@ beforeEach(() => {
   (useReflection as jest.Mock).mockReturnValue(query({ data: reflection }));
   (useVerses as jest.Mock).mockReturnValue(query({ data: [kursi] }));
   (useChapters as jest.Mock).mockReturnValue(query({ data: [mulk, baqarah] }));
+  (useRootOfTheDay as jest.Mock).mockReturnValue({ data: undefined, error: null, isPending: true, refetch: jest.fn() });
 });
 
 describe('Today: the family river', () => {
@@ -308,5 +316,68 @@ describe('Today: the family river', () => {
     // The week refetches the same 7-day history key; the drops are not fetched twice.
     expect(week.refetch).toHaveBeenCalledTimes(1);
     expect(h.refetch).not.toHaveBeenCalled();
+  });
+});
+
+
+describe('Today: root of the day', () => {
+  const root = {
+    letters: 'حمد',
+    meaning: ['praise', 'praised'],
+    words: [
+      { location: '1:2:1', gloss: 'All praises' },
+      { location: '11:73:5', gloss: 'Praiseworthy' },
+      { location: '17:79:4', gloss: 'Maqam Mahmud' },
+    ],
+  };
+  const ready = (data: object | undefined, error: Error | null = null) =>
+    (useRootOfTheDay as jest.Mock).mockReturnValue({ data, error, isPending: !data && !error, refetch: jest.fn() });
+
+  it('shows the root of the day with its letters, meaning and three words', async () => {
+    ready(root);
+    await render(ui);
+    expect(screen.getByText('Root of the day')).toBeTruthy();
+    expect(screen.getByText('ح م د')).toBeTruthy();
+    expect(screen.getByText('praise · praised')).toBeTruthy();
+    expect(screen.getByText('All praises · Praiseworthy · Maqam Mahmud')).toBeTruthy();
+  });
+
+  it('asks for a root from the surah the reader was last in, for today', async () => {
+    ready(root);
+    await render(ui);
+    expect(useRootOfTheDay).toHaveBeenCalledWith(67, localDate());
+  });
+
+  it('asks for any root when there is no saved reading place', async () => {
+    useReaderPosition.setState({ lastReaderPath: null });
+    ready(root);
+    await render(ui);
+    expect(useRootOfTheDay).toHaveBeenCalledWith(null, localDate());
+  });
+
+  it('opens the root page when tapped', async () => {
+    ready(root);
+    await render(ui);
+    await fireEvent.press(screen.getByRole('button', { name: /Root of the day/ }));
+    expect(router.push).toHaveBeenCalledWith(`/root/${encodeURIComponent('حمد')}`);
+  });
+
+  it('is hidden when the request fails or roots are not available yet, with no Shimmer left behind', async () => {
+    ready(undefined, new ApiError(0, 'offline', 'Offline'));
+    await render(ui);
+    expect(screen.queryByText('Root of the day')).toBeNull();
+    expect(screen.queryByText('Offline')).toBeNull();
+    expect(screen.queryByTestId('root-of-the-day-loading')).toBeNull();
+    ready(undefined, new ApiError(503, 'roots_unavailable', 'x'));
+    await render(ui);
+    expect(screen.queryByText('Root of the day')).toBeNull();
+    expect(screen.queryByTestId('root-of-the-day-loading')).toBeNull();
+  });
+
+  it('shows a Shimmer while loading, not a spinner', async () => {
+    ready(undefined);
+    await render(ui);
+    expect(screen.getByTestId('root-of-the-day-loading')).toBeTruthy();
+    expect(screen.queryByText('Root of the day')).toBeNull();
   });
 });

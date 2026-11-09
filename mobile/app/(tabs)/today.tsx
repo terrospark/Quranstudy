@@ -10,6 +10,7 @@ import { RIVER_HEIGHT } from '../../src/features/river/layout';
 import { RiverView } from '../../src/features/river/RiverView';
 import { WeekDrops } from '../../src/features/river/WeekDrops';
 import { YourStreamCard } from '../../src/features/river/YourStreamCard';
+import { RootOfTheDayCard } from '../../src/features/roots/RootOfTheDayCard';
 import { MemorizeCard } from '../../src/features/today/MemorizeCard';
 import { ReflectionCard } from '../../src/features/today/ReflectionCard';
 import { Sky } from '../../src/features/today/Sky';
@@ -136,6 +137,7 @@ export default function Today() {
             <WeekDrops days={history.data} />
           </View>
         )}
+        <RootOfTheDayCard />
         <MemorizeCard />
         <ReflectionCard />
       </View>
