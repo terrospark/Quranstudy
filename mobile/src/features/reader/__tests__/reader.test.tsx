@@ -339,11 +339,12 @@ describe('reader screen', () => {
 describe('leaving the reader', () => {
   const BISMILLAH = 'بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ';
 
-  it('stops this surah’s recitation when the reader closes', async () => {
+  it('keeps this surah’s recitation playing when the reader closes', async () => {
     usePlayer.setState({ chapter: 1, verseKey: '1:2', playing: true });
     await render(wrap(<ReaderScreen chapter={1} />));
     await screen.unmount();
-    expect(actions.stop).toHaveBeenCalledTimes(1);
+    expect(actions.stop).not.toHaveBeenCalled();
+    expect(usePlayer.getState()).toMatchObject({ chapter: 1, verseKey: '1:2', playing: true });
   });
 
   it('leaves another surah’s recitation alone', async () => {

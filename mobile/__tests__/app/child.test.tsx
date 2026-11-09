@@ -8,6 +8,7 @@ import Target from '../../app/family/target';
 import { ApiError } from '../../src/api/client';
 import { useActiveLearnerId, useChapters, useMe, useWird } from '../../src/api/queries';
 import type { Me } from '../../src/api/types';
+import { usePlayer } from '../../src/audio/player';
 import { haptics } from '../../src/haptics';
 import { useLearner } from '../../src/state/learner';
 import { waitFor } from '../../src/test-utils/waitFor';
@@ -208,11 +209,15 @@ describe('Child page', () => {
 
   it('moves the active profile to the adult when the active child is removed', async () => {
     (useActiveLearnerId as jest.Mock).mockReturnValue('l2');
+    const stop = jest.fn();
+    usePlayer.setState({ chapter: 2, playing: true, stop });
     await render(wrap(<Child />));
     await fireEvent.changeText(screen.getByLabelText('Type the nickname to confirm'), 'Yusuf');
     await press('Remove Yusuf');
     await waitFor(() => expect(router.back).toHaveBeenCalled());
     expect(useLearner.getState().learnerId).toBe('l1');
+    // Playback must not cross profiles.
+    expect(stop).toHaveBeenCalled();
   });
 
   it('stays and shows the error when Remove fails', async () => {

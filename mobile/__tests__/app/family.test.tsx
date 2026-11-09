@@ -143,9 +143,18 @@ describe('Family tab', () => {
     expect(haptics.select).not.toHaveBeenCalled();
   });
 
-  it('does not stop a player that is not playing', async () => {
+  it('stops a paused surah too, so the mini player does not cross profiles', async () => {
     const stop = jest.fn();
-    usePlayer.setState({ playing: false, stop });
+    usePlayer.setState({ chapter: 2, playing: false, stop });
+    await render(wrap(<Family />));
+    await fireEvent.press(screen.getByRole('button', { name: 'Yusuf' }));
+    expect(useLearner.getState().learnerId).toBe('l2');
+    expect(stop).toHaveBeenCalled();
+  });
+
+  it('does not stop a player with nothing loaded', async () => {
+    const stop = jest.fn();
+    usePlayer.setState({ chapter: null, playing: false, stop });
     await render(wrap(<Family />));
     await fireEvent.press(screen.getByRole('button', { name: 'Yusuf' }));
     expect(useLearner.getState().learnerId).toBe('l2');

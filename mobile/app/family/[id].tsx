@@ -13,6 +13,7 @@ import {
 } from '../../src/api/family';
 import { targetLabel, useTarget } from '../../src/api/hifz';
 import { useActiveLearnerId, useChapters, useMe, useWird } from '../../src/api/queries';
+import { usePlayer } from '../../src/audio/player';
 import { GoalControl } from '../../src/features/family/GoalControl';
 import { HistoryDots } from '../../src/features/family/HistoryDots';
 import { PathStepper } from '../../src/features/family/PathStepper';
@@ -146,6 +147,8 @@ export default function ChildPage() {
     if (!ok) return;
     if (id === activeId) {
       const adult = me.data?.learners.find((l) => l.kind === 'self' && l.id !== id);
+      // Playback must not cross profiles.
+      usePlayer.getState().stop();
       setLearner(adult?.id ?? null);
     }
     leave();

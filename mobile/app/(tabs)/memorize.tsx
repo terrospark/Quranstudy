@@ -8,10 +8,12 @@ import { haptics } from '../../src/haptics';
 import { useJariya } from '../../src/theme/theme';
 import { Glass } from '../../src/ui/Glass';
 import { LargeTitle } from '../../src/ui/LargeTitle';
+import { useNowPlayingInset } from '../../src/ui/NowPlaying';
 import { ProfileButton } from '../../src/ui/ProfileButton';
 
 export default function Memorize() {
   const j = useJariya();
+  const nowPlayingInset = useNowPlayingInset();
   const me = useMe();
   const learnerId = useActiveLearnerId();
   // The sky only draws from these; their failures show in SummaryChips, and stars stay tappable.
@@ -20,7 +22,7 @@ export default function Memorize() {
 
   if (me.data && !learnerId) {
     return (
-      <LargeTitle title="Memorize" right={<ProfileButton />} bottomInset={110}>
+      <LargeTitle title="Memorize" right={<ProfileButton />} bottomInset={110 + nowPlayingInset}>
         <Glass style={styles.empty}>
           <Text style={[styles.caption, { color: j.soft }]}>
             Add a profile in Family to track memorization.
@@ -31,7 +33,7 @@ export default function Memorize() {
   }
 
   return (
-    <LargeTitle title="Memorize" right={<ProfileButton />} bottomInset={110}>
+    <LargeTitle title="Memorize" right={<ProfileButton />} bottomInset={110 + nowPlayingInset}>
       <View style={styles.stack}>
         <SummaryChips learnerId={learnerId} />
         <TargetCard learnerId={learnerId} />

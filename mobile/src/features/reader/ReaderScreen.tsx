@@ -88,8 +88,8 @@ export function ReaderScreen({ chapter, initialVerse }: Props) {
   }, []);
   const visibleVerse = useCallback(() => firstVisible.current, []);
 
-  // Remember where the reader stopped (playing ayah, else first on screen) and
-  // stop this surah's recitation when the reader closes.
+  // Remember where the reader stopped (playing ayah, else first on screen). The
+  // recitation keeps going after close; the now-playing pill controls it.
   useEffect(() => {
     const save = () => {
       // Null means sign-out cleared it; never bring a previous user's place back.
@@ -105,8 +105,6 @@ export function ReaderScreen({ chapter, initialVerse }: Props) {
     return () => {
       sub.remove();
       save();
-      const player = usePlayer.getState();
-      if (player.chapter === chapter) player.stop();
     };
   }, [chapter, initialVerse, visibleVerse]);
 

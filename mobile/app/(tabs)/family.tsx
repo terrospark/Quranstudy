@@ -9,11 +9,13 @@ import { useJariya } from '../../src/theme/theme';
 import { ErrorCard } from '../../src/ui/ErrorCard';
 import { Glass } from '../../src/ui/Glass';
 import { LargeTitle } from '../../src/ui/LargeTitle';
+import { useNowPlayingInset } from '../../src/ui/NowPlaying';
 import { ProfileButton } from '../../src/ui/ProfileButton';
 import { ShimmerList } from '../../src/ui/Shimmer';
 
 export default function Family() {
   const j = useJariya();
+  const nowPlayingInset = useNowPlayingInset();
   const me = useMe();
   const activeId = useActiveLearnerId();
   const setLearner = useLearner((s) => s.setLearner);
@@ -21,14 +23,14 @@ export default function Family() {
   const choose = (id: string) => {
     if (id === activeId) return;
     void haptics.select();
-    // Playback must not cross profiles.
+    // Playback must not cross profiles, paused or not (the mini player would still show it).
     const player = usePlayer.getState();
-    if (player.playing) player.stop();
+    if (player.chapter !== null || player.playing) player.stop();
     setLearner(id);
   };
 
   return (
-    <LargeTitle title="Family" right={<ProfileButton />} bottomInset={110}>
+    <LargeTitle title="Family" right={<ProfileButton />} bottomInset={110 + nowPlayingInset}>
       <View style={styles.stack}>
         {!me.data && me.error ? (
           <ErrorCard error={me.error} onRetry={() => void me.refetch()} />
