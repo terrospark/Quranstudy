@@ -17,6 +17,8 @@ import type { AyahAudio, Chapter, Me, Verse, Word } from '../../../api/types';
 import type { AudioEngine, EngineStatus } from '../../../audio/engine';
 import { setEngine, usePlayer } from '../../../audio/player';
 import { usePlayback } from '../../../state/playback';
+import { usePlayRange } from '../../../state/playRange';
+import { resetSignedOutState } from '../../../state/reset';
 import { useThemeSettings } from '../../../theme/settings';
 import { useA11y } from '../../../ui/a11y';
 import { PillBar } from '../PillBar';
@@ -158,6 +160,9 @@ beforeEach(() => {
   setEngine(engine, new FakeEngine());
   queryClient.setQueryData(['me'], me);
   usePlayback.setState({ prefs: {} });
+  usePlayRange.getState().reset();
+  // The sheet is opened from the reader of chapter 1.
+  usePlayRange.getState().enterChapter(1);
   useThemeSettings.setState({ family: 'noor', appearance: 'light', reduceGlass: false });
   useReaderSettings.setState({ fontScale: 1, showTranslation: true, reciterId: 7, translationId: 20 });
   (useActiveLearnerId as jest.Mock).mockReturnValue('L1');
@@ -230,17 +235,81 @@ describe('playback quick choices', () => {
     // Not persisted: prefs carry no range.
     expect(usePlayback.getState().prefsFor('L1')).not.toHaveProperty('range');
 
-    const speed = radiogroup('Speed');
-    await fireEvent.press(within(speed).getByRole('radio', { name: '1.25×' }));
-    expect(usePlayback.getState().prefsFor('L1').rate).toBe(1.25);
-    await waitFor(() => expect(engine.rates.at(-1)).toBe(1.25));
-    // The range chosen this session is kept on restart.
-    expect(usePlayer.getState().range).toEqual({ first: 1, last: 1 });
-
     const range = radiogroup('Repeat the range');
     expect(within(range).getAllByRole('radio').map((o) => within(o).getByText(/×$/).props.children)).toEqual(['1×', '2×', '3×']);
+    const loads = engine.loads.length;
     await fireEvent.press(within(range).getByRole('radio', { name: '2×' }));
     expect(usePlayback.getState().prefsFor('L1').repeatRange).toBe(2);
+    // A repeat change restarts from the current ayah, keeping the chosen range.
+    await waitFor(() => expect(engine.loads.length).toBe(loads + 1));
+    expect(engine.loads.at(-1)).toBe('u2');
+    expect(usePlayer.getState().range).toEqual({ first: 1, last: 1 });
+  });
+
+  it('changing speed while playing calls setRate live and loads nothing new', async () => {
+    await act(async () => usePlayer.getState().playChapter(1, recitation));
+    await finish();
+    await render(wrap(<ReaderSettingsSheet />));
+    const loads = [...engine.loads];
+    const seeks = [...engine.seeks];
+    await fireEvent.press(within(radiogroup('Speed')).getByRole('radio', { name: '1.25×' }));
+    expect(usePlayback.getState().prefsFor('L1').rate).toBe(1.25);
+    expect(engine.rates.at(-1)).toBe(1.25);
+    await act(async () => undefined);
+    expect(engine.loads).toEqual(loads);
+    expect(engine.seeks).toEqual(seeks);
+    expect(usePlayer.getState()).toMatchObject({ verseKey: '1:2', playing: true, cursor: { index: 1, ayahRep: 1 } });
+  });
+
+  it('a Play choice made while idle sticks for the next Play from the pill', async () => {
+    const sheet = await render(wrap(<ReaderSettingsSheet />));
+    await fireEvent.press(within(radiogroup('Play')).getByRole('radio', { name: 'This ayah' }));
+    expect(engine.loads).toEqual([]);
+    await sheet.unmount();
+
+    // The sheet shows the choice again when reopened.
+    await render(wrap(<ReaderSettingsSheet />));
+    expect(within(radiogroup('Play')).getByRole('radio', { name: 'This ayah' }).props.accessibilityState).toMatchObject({ selected: true });
+    await screen.unmount();
+
+    await render(wrap(<PillBar chapter={1} visibleVerse={() => 2} />));
+    await fireEvent.press(screen.getByRole('button', { name: 'Play' }));
+    await waitFor(() => expect(engine.loads).toEqual(['u2']));
+    expect(usePlayer.getState().range).toEqual({ first: 1, last: 1 });
+    await finish();
+    // Only that ayah played.
+    expect(engine.loads).toEqual(['u2']);
+    expect(usePlayer.getState()).toMatchObject({ playing: false, verseKey: null });
+  });
+
+  it('other chapter starts without a range use the choice; it resets on a new chapter and on sign-out', async () => {
+    usePlayRange.getState().choose('ayah');
+    await act(async () => usePlayer.getState().playChapter(1, recitation, '1:3'));
+    expect(usePlayer.getState().range).toEqual({ first: 2, last: 2 });
+    // An explicit range wins.
+    await act(async () => usePlayer.getState().playChapter(1, recitation, '1:2', { range: 'from' }));
+    expect(usePlayer.getState().range).toEqual({ first: 1, last: 2 });
+
+    // Another chapter's reader clears it.
+    usePlayRange.getState().enterChapter(2);
+    expect(usePlayRange.getState().range).toBeNull();
+    usePlayRange.getState().enterChapter(1);
+    await act(async () => usePlayer.getState().playChapter(1, recitation, '1:2'));
+    expect(usePlayer.getState().range).toEqual({ first: 1, last: 2 });
+
+    // Reopening the same chapter keeps it; sign-out drops it.
+    usePlayRange.getState().choose('ayah');
+    usePlayRange.getState().enterChapter(1);
+    expect(usePlayRange.getState().range).toBe('ayah');
+    resetSignedOutState();
+    expect(usePlayRange.getState()).toMatchObject({ chapter: null, range: null });
+  });
+
+  it('the reader screen claims its chapter for the choice', async () => {
+    usePlayRange.getState().enterChapter(2);
+    usePlayRange.getState().choose('ayah');
+    await render(wrap(<ReaderScreen chapter={1} />));
+    expect(usePlayRange.getState()).toMatchObject({ chapter: 1, range: null });
   });
 
   it('saves a choice without starting playback when nothing is playing', async () => {

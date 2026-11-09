@@ -7,13 +7,13 @@ import type { AyahAudio, Me } from '../api/types';
 import { haptics } from '../haptics';
 import { useLearner } from '../state/learner';
 import { usePlayback, type PlaybackPrefs } from '../state/playback';
+import { usePlayRange, type PlayRange } from '../state/playRange';
 import { isReaderMounted, useReaderPosition } from '../state/readerPosition';
 import { createExpoEngine, type AudioEngine, type EngineStatus } from './engine';
 import { nextCursor, type Cursor } from './plan';
 import { wordAt } from './wordTiming';
 
-/** Which ayahs a recitation covers: one ayah, from an ayah to the end, or the whole surah. */
-export type PlayRange = 'ayah' | 'from' | 'surah';
+export type { PlayRange };
 
 interface PlayerState {
   chapter: number | null;
@@ -28,7 +28,8 @@ interface PlayerState {
   /** False once the engine refused a speed change; the speed control hides then. */
   canSetRate: boolean;
   /**
-   * `opts.range` defaults to 'from' with a fromKey, else 'surah'. `opts.prefs` overrides the
+   * `opts.range` defaults to the session's Play choice for this chapter, else 'from' with a
+   * fromKey, else 'surah'. `opts.prefs` overrides the
    * active learner's saved repeat and speed for this recitation.
    */
   playChapter: (
@@ -288,7 +289,7 @@ export const usePlayer = create<PlayerState>()((set, get) => ({
       return;
     }
     ayahs = list;
-    const kind = opts?.range ?? (fromKey ? 'from' : 'surah');
+    const kind = opts?.range ?? usePlayRange.getState().rangeFor(chapter) ?? (fromKey ? 'from' : 'surah');
     const last = list.length - 1;
     const range =
       kind === 'ayah' ? { first: start, last: start } : kind === 'from' ? { first: start, last } : { first: 0, last };

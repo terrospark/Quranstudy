@@ -5,6 +5,7 @@ import { chapterAyahs, usePlayer, type PlayRange } from '../../audio/player';
 import { copy } from '../../copy';
 import { haptics } from '../../haptics';
 import { usePlayback, type PlaybackPrefs } from '../../state/playback';
+import { usePlayRange } from '../../state/playRange';
 import { Chips } from '../../ui/Chips';
 import { useJariya } from '../../theme/theme';
 import { ErrorCard } from '../../ui/ErrorCard';
@@ -32,12 +33,16 @@ function currentRange(): PlayRange {
   return range.first === 0 ? 'surah' : 'from';
 }
 
-/** While a recitation plays, starts it again at the current ayah so new options apply at once. */
+/**
+ * While this reader's chapter plays, starts it again at the current ayah so a new range or
+ * repeat applies at once. Speed needs no restart: the player applies it live.
+ */
 function restart(range: PlayRange) {
   const player = usePlayer.getState();
   const list = chapterAyahs();
   if (player.chapter === null || player.verseKey === null || list.length === 0) return;
   if (!player.playing && !player.loading) return;
+  if (player.chapter !== usePlayRange.getState().chapter) return;
   void player.playChapter(player.chapter, list, player.verseKey, { range });
 }
 
@@ -48,17 +53,19 @@ export function ReaderSettingsSheet() {
   const learnerId = useActiveLearnerId();
   const prefs = usePlayback((s) => s.prefsFor(learnerId));
   const canSetRate = usePlayer((s) => s.canSetRate);
-  // Session only: which part to play is a per-listen intent, not a saved preference.
-  const [range, setRange] = useState<PlayRange>(currentRange);
+  // Session only (not persisted): the choice sticks for the next Play of this chapter.
+  const chosen = usePlayRange((s) => s.range);
+  const [initial] = useState<PlayRange>(currentRange);
+  const range = chosen ?? initial;
 
   const chooseRange = (next: PlayRange) => {
-    setRange(next);
+    usePlayRange.getState().choose(next);
     restart(next);
   };
   const choosePrefs = (partial: Partial<PlaybackPrefs>) => {
     if (!learnerId) return;
     usePlayback.getState().setPrefs(learnerId, partial);
-    restart(range);
+    if (partial.repeatAyah !== undefined || partial.repeatRange !== undefined) restart(range);
   };
 
   const chooseReciter = (id: number) => {

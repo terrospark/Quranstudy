@@ -4,6 +4,7 @@ import { useShallow } from 'zustand/react/shallow';
 import { useRecitation } from '../../api/queries';
 import { usePlayer } from '../../audio/player';
 import { haptics } from '../../haptics';
+import { usePlayRange } from '../../state/playRange';
 import { useReaderPosition } from '../../state/readerPosition';
 import { useJariya } from '../../theme/theme';
 import { ErrorCard } from '../../ui/ErrorCard';
@@ -41,7 +42,13 @@ export function PillBar({ chapter, visibleVerse }: Props) {
   const play = () => {
     const player = usePlayer.getState();
     if (mine) player.toggle();
-    else if (ayahs) void player.playChapter(chapter, ayahs);
+    else if (ayahs) {
+      // "This ayah" and "From this ayah" start at the ayah on screen; the player applies the range.
+      const choice = usePlayRange.getState().rangeFor(chapter);
+      const verse = choice === 'ayah' || choice === 'from' ? visibleVerse() : null;
+      if (verse) void player.playChapter(chapter, ayahs, `${chapter}:${verse}`);
+      else void player.playChapter(chapter, ayahs);
+    }
   };
 
   const bookmark = () => {

@@ -6,7 +6,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useShallow } from 'zustand/react/shallow';
 import { useChapters, useRecitation } from '../api/queries';
 import { usePlayer } from '../audio/player';
-import { useReaderSettings } from '../features/reader/readerSettings';
 import { Icon } from './icons';
 import { useTabBar } from '../state/tabBar';
 import { FADE_MS, springs } from '../theme/motion';
@@ -34,14 +33,15 @@ export function useNowPlayingInset(): number {
 }
 
 /** The "now playing" glass pill that sits above the tab bar. */
-export function NowPlaying() {
+export function NowPlaying({ reciterId }: { reciterId: number }) {
   const pathname = usePathname();
   const chapter = usePlayer((s) => s.chapter);
   if (!nowPlayingVisible({ chapter }, pathname) || chapter == null) return null;
-  return <Pill chapter={chapter} />;
+  return <Pill chapter={chapter} reciterId={reciterId} />;
 }
 
-function Pill({ chapter }: { chapter: number }) {
+/** `reciterId` is the reader's, so the recitation (cached by the reader that started it) gives the length. */
+function Pill({ chapter, reciterId }: { chapter: number; reciterId: number }) {
   const j = useJariya();
   const insets = useSafeAreaInsets();
   const { reduceMotion } = useA11y();
@@ -55,8 +55,7 @@ function Pill({ chapter }: { chapter: number }) {
       stop: s.stop,
     })),
   );
-  // Cached by the reader that started this recitation (a reciter change stops it).
-  const reciterId = useReaderSettings((s) => s.reciterId);
+  // A reciter change stops the recitation, so the current reciter's list is the one playing.
   const total = useRecitation(reciterId, chapter).data?.length ?? 0;
   const name = useChapters().data?.find((c) => c.id === chapter)?.nameSimple ?? `Surah ${chapter}`;
   const ayah = verseKey ? Number(verseKey.split(':')[1]) : null;

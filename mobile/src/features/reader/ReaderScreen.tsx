@@ -7,6 +7,7 @@ import { useActiveLearnerId, useChapters, useMarkDone, useVerses, useWird } from
 import type { Verse } from '../../api/types';
 import { usePlayer } from '../../audio/player';
 import { haptics } from '../../haptics';
+import { usePlayRange } from '../../state/playRange';
 import { markReaderMounted, useReaderPosition } from '../../state/readerPosition';
 import { HIGHLIGHT_MS } from '../../theme/motion';
 import { useJariya } from '../../theme/theme';
@@ -65,6 +66,8 @@ export function ReaderScreen({ chapter, initialVerse }: Props) {
 
   // While this reader is open it saves its own place; the player follows the recitation only after.
   useEffect(() => markReaderMounted(chapter), [chapter]);
+  // The sheet's Play choice belongs to this chapter; opening another surah drops it.
+  useEffect(() => usePlayRange.getState().enterChapter(chapter), [chapter]);
 
   // Keep a bookmarked ayah (`?verse=`) in the stored path rather than overwrite it.
   useEffect(() => {

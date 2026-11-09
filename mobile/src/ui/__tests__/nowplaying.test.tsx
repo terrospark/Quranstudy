@@ -105,13 +105,13 @@ describe('nowPlayingVisible', () => {
 
 describe('NowPlaying', () => {
   it('renders nothing when nothing is loaded', async () => {
-    await render(wrap(<NowPlaying />));
+    await render(wrap(<NowPlaying reciterId={7} />));
     expect(screen.queryByTestId('now-playing')).toBeNull();
   });
 
   it('shows the surah and ayah with pause and stop', async () => {
     usePlayer.setState({ chapter: 2, verseKey: '2:5', playing: true, ...actions });
-    await render(wrap(<NowPlaying />));
+    await render(wrap(<NowPlaying reciterId={7} />));
     expect(screen.getByText('Al-Baqarah')).toBeTruthy();
     expect(screen.getByText('Ayah 5')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Now playing Al-Baqarah, ayah 5. Open reader' })).toBeTruthy();
@@ -121,21 +121,21 @@ describe('NowPlaying', () => {
 
   it('offers Play while paused', async () => {
     usePlayer.setState({ chapter: 2, verseKey: '2:5', playing: false, ...actions });
-    await render(wrap(<NowPlaying />));
+    await render(wrap(<NowPlaying reciterId={7} />));
     await fireEvent.press(screen.getByRole('button', { name: 'Play' }));
     expect(actions.toggle).toHaveBeenCalledTimes(1);
   });
 
   it('stops the player from the stop button', async () => {
     usePlayer.setState({ chapter: 2, verseKey: '2:5', playing: true, ...actions });
-    await render(wrap(<NowPlaying />));
+    await render(wrap(<NowPlaying reciterId={7} />));
     await fireEvent.press(screen.getByRole('button', { name: 'Stop recitation' }));
     expect(actions.stop).toHaveBeenCalledTimes(1);
   });
 
   it('opens the reader at the playing ayah', async () => {
     usePlayer.setState({ chapter: 2, verseKey: '2:5', playing: true, ...actions });
-    await render(wrap(<NowPlaying />));
+    await render(wrap(<NowPlaying reciterId={7} />));
     await fireEvent.press(screen.getByTestId('now-playing-body'));
     expect(router.push).toHaveBeenCalledWith('/reader/2?verse=5');
   });
@@ -143,14 +143,14 @@ describe('NowPlaying', () => {
   it('hides on the reader of the playing surah', async () => {
     (usePathname as jest.Mock).mockReturnValue('/reader/2');
     usePlayer.setState({ chapter: 2, verseKey: '2:5', playing: true, ...actions });
-    await render(wrap(<NowPlaying />));
+    await render(wrap(<NowPlaying reciterId={7} />));
     expect(screen.queryByTestId('now-playing')).toBeNull();
   });
 
   it('falls back to “Surah N” without the chapter list', async () => {
     (useChapters as jest.Mock).mockReturnValue({ data: undefined, error: new Error('Offline') });
     usePlayer.setState({ chapter: 2, verseKey: '2:5', playing: true, ...actions });
-    await render(wrap(<NowPlaying />));
+    await render(wrap(<NowPlaying reciterId={7} />));
     expect(screen.getByText('Surah 2')).toBeTruthy();
   });
 
@@ -158,7 +158,7 @@ describe('NowPlaying', () => {
     jest.useFakeTimers();
     try {
       usePlayer.setState({ chapter: 2, verseKey: '2:5', playing: true, ...actions });
-      await render(wrap(<NowPlaying />));
+      await render(wrap(<NowPlaying reciterId={7} />));
       // Safe area 34 + tab bar float 12 + bar 64 + gap 8.
       expect(bottomOf()).toBe(118);
       await act(async () => useTabBar.setState({ tucked: true }));
@@ -180,7 +180,7 @@ describe('NowPlaying', () => {
 
   it('springs its lift with the tab bar tuck, so it does not jump', async () => {
     usePlayer.setState({ chapter: 2, verseKey: '2:5', playing: true, ...actions });
-    await render(wrap(<NowPlaying />));
+    await render(wrap(<NowPlaying reciterId={7} />));
     jest.clearAllMocks();
     await act(async () => useTabBar.setState({ tucked: true }));
     expect(withSpring).toHaveBeenCalledWith(1, { mass: 1, stiffness: 520, damping: 38 });
@@ -192,7 +192,7 @@ describe('NowPlaying', () => {
     jest.useFakeTimers();
     try {
       usePlayer.setState({ chapter: 2, verseKey: '2:5', playing: true, ...actions });
-      await render(wrap(<NowPlaying />));
+      await render(wrap(<NowPlaying reciterId={7} />));
       jest.clearAllMocks();
       await act(async () => useTabBar.setState({ tucked: true }));
       expect(withSpring).not.toHaveBeenCalled();
@@ -209,7 +209,7 @@ describe('NowPlaying', () => {
 
   it('keeps targets at least 44 pt and caps text growth for large type', async () => {
     usePlayer.setState({ chapter: 2, verseKey: '2:5', playing: true, ...actions });
-    await render(wrap(<NowPlaying />));
+    await render(wrap(<NowPlaying reciterId={7} />));
     for (const name of ['Pause', 'Stop recitation']) {
       const s = StyleSheet.flatten(screen.getByRole('button', { name }).props.style);
       expect(s.minWidth).toBeGreaterThanOrEqual(44);
@@ -223,13 +223,13 @@ describe('NowPlaying', () => {
 
   it('slides in with a spring, or fades under Reduce Motion', async () => {
     usePlayer.setState({ chapter: 2, verseKey: '2:5', playing: true, ...actions });
-    await render(wrap(<NowPlaying />));
+    await render(wrap(<NowPlaying reciterId={7} />));
     expect(withSpring).toHaveBeenCalled();
     expect(withTiming).not.toHaveBeenCalled();
     await screen.unmount();
     jest.clearAllMocks();
     (useA11y as jest.Mock).mockReturnValue({ reduceMotion: true, reduceTransparency: false });
-    await render(wrap(<NowPlaying />));
+    await render(wrap(<NowPlaying reciterId={7} />));
     expect(withTiming).toHaveBeenCalledWith(1, { duration: 200 });
     expect(withSpring).not.toHaveBeenCalled();
     (useA11y as jest.Mock).mockReturnValue({ reduceMotion: false, reduceTransparency: false });
@@ -242,7 +242,7 @@ describe('NowPlaying', () => {
       { verseKey: '2:1', url: 'u1', segments: [] },
       { verseKey: '2:2', url: 'u2', segments: [] },
     ]);
-    await render(wrap(<NowPlaying />));
+    await render(wrap(<NowPlaying reciterId={7} />));
     await act(async () => {
       engine.emit({ positionMs: 0 });
       engine.emit({ didJustFinish: true });
@@ -267,7 +267,8 @@ describe('NowPlaying', () => {
     const ayahs = Array.from({ length: 10 }, (_, i) => ({ verseKey: `2:${i + 1}`, url: `u${i + 1}`, segments: [] }));
     (useRecitation as jest.Mock).mockReturnValue({ data: ayahs, error: null });
     usePlayer.setState({ chapter: 2, verseKey: '2:5', playing: true, cursor: { index: 4, ayahRep: 1, rangeRep: 1 }, ...actions });
-    await render(wrap(<NowPlaying />));
+    await render(wrap(<NowPlaying reciterId={7} />));
+    expect(useRecitation).toHaveBeenCalledWith(7, 2);
     const bar = screen.getByRole('progressbar');
     expect(bar.props.accessibilityValue).toEqual({ min: 0, max: 100, now: 50 });
     expect(StyleSheet.flatten(bar.props.style).height).toBe(3);
@@ -286,7 +287,7 @@ describe('NowPlaying', () => {
       const ayahs = Array.from({ length: 4 }, (_, i) => ({ verseKey: `2:${i + 1}`, url: `u${i + 1}`, segments: [] }));
       (useRecitation as jest.Mock).mockReturnValue({ data: ayahs, error: null });
       usePlayer.setState({ chapter: 2, verseKey: '2:1', playing: true, cursor: { index: 0, ayahRep: 1, rangeRep: 1 }, ...actions });
-      await render(wrap(<NowPlaying />));
+      await render(wrap(<NowPlaying reciterId={7} />));
       jest.clearAllMocks();
       await act(async () => usePlayer.setState({ verseKey: '2:2', cursor: { index: 1, ayahRep: 1, rangeRep: 1 } }));
       expect(screen.getByRole('progressbar').props.accessibilityValue).toEqual({ min: 0, max: 100, now: 50 });
@@ -299,7 +300,7 @@ describe('NowPlaying', () => {
   it('never appears for a single word clip', async () => {
     const word = new FakeEngine();
     setEngine(new FakeEngine(), word);
-    await render(wrap(<NowPlaying />));
+    await render(wrap(<NowPlaying reciterId={7} />));
     await act(async () => {
       await usePlayer.getState().playWord('https://audio/w.mp3');
     });
