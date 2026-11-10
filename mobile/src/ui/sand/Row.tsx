@@ -41,7 +41,7 @@ export function Row({ icon, label, subtitle, onPress, trailing, last }: Props) {
   );
   if (onPress) {
     return (
-      <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={styles.row}>
+      <Pressable accessibilityRole="button" accessibilityLabel={subtitle ? `${label}, ${subtitle}` : label} onPress={onPress} style={styles.row}>
         {body}
       </Pressable>
     );

@@ -16,7 +16,7 @@ export function StarBadge({ n, size = 40 }: { n: number; size?: number }) {
       </Svg>
       <Text
         maxFontSizeMultiplier={1.2}
-        style={{ color: j.card, fontFamily: font.uiSemiBold, fontSize: Math.round(size * 0.36) }}
+        style={{ color: j.ink, fontFamily: font.uiSemiBold, fontSize: Math.round(size * 0.36) }}
       >
         {n}
       </Text>

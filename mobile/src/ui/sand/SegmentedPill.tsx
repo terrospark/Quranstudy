@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { haptics } from '../../haptics';
@@ -27,8 +27,15 @@ export function SegmentedPill<T extends string>({ options, value, onChange, labe
   const segW = Math.max(0, (width - 2 * PAD) / n);
   const x = useSharedValue(index * segW);
 
+  const placed = useRef(false);
   useEffect(() => {
     const to = index * segW;
+    if (!placed.current) {
+      // First measurement: put the pill in place with no slide.
+      x.value = to;
+      if (segW > 0) placed.current = true;
+      return;
+    }
     x.value = reduceMotion ? to : withTiming(to, { duration: 200 });
   }, [index, segW, reduceMotion, x]);
 
@@ -43,8 +50,9 @@ export function SegmentedPill<T extends string>({ options, value, onChange, labe
       style={[styles.track, { backgroundColor: j.sand }]}
     >
       <Animated.View
+        testID="segmented-pill-selected"
         pointerEvents="none"
-        style={[styles.pill, { width: segW, backgroundColor: j.card }, pill]}
+        style={[styles.pill, { width: segW, backgroundColor: j.card, borderColor: j.goldText }, pill]}
       />
       {options.map((o) => {
         const selected = o.value === value;
@@ -75,7 +83,7 @@ export function SegmentedPill<T extends string>({ options, value, onChange, labe
 
 const styles = StyleSheet.create({
   track: { height: 44, borderRadius: 999, flexDirection: 'row', padding: PAD },
-  pill: { position: 'absolute', top: PAD, bottom: PAD, left: PAD, borderRadius: 999 },
-  segment: { flex: 1, alignItems: 'center', justifyContent: 'center', borderRadius: 999 },
+  pill: { borderWidth: 1, position: 'absolute', top: PAD, bottom: PAD, left: PAD, borderRadius: 999 },
+  segment: { flex: 1, borderWidth: 1, borderColor: 'transparent', alignItems: 'center', justifyContent: 'center', borderRadius: 999 },
   text: { fontSize: 15 },
 });

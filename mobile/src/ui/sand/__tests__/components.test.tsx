@@ -1,5 +1,7 @@
 import { StyleSheet } from 'react-native';
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { contrast } from '../../../theme/contrast';
+import { getAnimatedStyle } from 'react-native-reanimated';
 import { palette } from '../../../theme/palettes';
 import { Card } from '../Card';
 import { Row } from '../Row';
@@ -12,6 +14,12 @@ const fs = jest.requireActual('fs') as { readFileSync(file: string, enc: 'utf8')
 const path = jest.requireActual('path') as { join(...p: string[]): string };
 declare const __dirname: string;
 
+let mockDark = false;
+jest.mock('../../../theme/theme', () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { palette: pal } = require('../../../theme/palettes');
+  return { useJariya: () => pal('sand', mockDark) };
+});
 jest.mock('@react-native-async-storage/async-storage', () =>
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
@@ -124,5 +132,74 @@ describe('sand base components', () => {
       const src = fs.readFileSync(path.join(__dirname, '..', `${f}.tsx`), 'utf8');
       expect(src.match(/#[0-9a-fA-F]{3,8}\b/g)).toBeNull();
     }
+  });
+
+  it.each([false, true])('StarBadge number reads on the badge fill (dark=%s)', async (dark) => {
+    mockDark = dark;
+    const pj = palette('sand' as never, dark);
+    await render(<StarBadge n={7} />);
+    const color = flat(screen.getByText('7')).color as string;
+    expect(color).toBe(pj.ink);
+    expect(contrast(color, pj.goldBadge)).toBeGreaterThanOrEqual(4.5);
+    mockDark = false;
+  });
+
+  it.each([false, true])(
+    'SegmentedPill selected ring is 3:1 on the track; unselected reserves 1pt (dark=%s)',
+    async (dark) => {
+      mockDark = dark;
+      const pj = palette('sand' as never, dark);
+      await render(
+        <SegmentedPill
+          label="M"
+          options={[
+            { value: 'a', label: 'A' },
+            { value: 'b', label: 'B' },
+          ]}
+          value="a"
+          onChange={() => {}}
+        />,
+      );
+      const ring = flat(screen.getByTestId('segmented-pill-selected'));
+      expect(ring.borderWidth).toBe(1);
+      expect(ring.borderColor).toBe(pj.goldText);
+      expect(contrast(pj.goldText, pj.sand)).toBeGreaterThanOrEqual(3);
+      const other = flat(screen.getByRole('radio', { name: 'B' }));
+      expect(other.borderWidth).toBe(1);
+      expect(other.borderColor).toBe('transparent');
+      mockDark = false;
+    },
+  );
+
+  it('Row label includes the subtitle for screen readers', async () => {
+    await render(<Row icon="book" label="Reading" subtitle="Font and size" onPress={() => {}} />);
+    expect(screen.getByRole('button', { name: 'Reading, Font and size' })).toBeTruthy();
+  });
+
+  it('SegmentedPill places the pill at the selected option on first layout without sliding', async () => {
+    jest.useFakeTimers();
+    await render(
+      <SegmentedPill
+        label="M"
+        options={[
+          { value: 'a', label: 'A' },
+          { value: 'b', label: 'B' },
+        ]}
+        value="b"
+        onChange={() => {}}
+      />,
+    );
+    fireEvent(screen.getByTestId('segmented-pill'), 'layout', {
+      nativeEvent: { layout: { width: 208, height: 44 } },
+    });
+    await act(async () => {
+      jest.advanceTimersByTime(16);
+    });
+    const st = (getAnimatedStyle as unknown as (e: unknown) => Record<string, unknown>)(
+      screen.getByTestId('segmented-pill-selected'),
+    );
+    const tx = (st.transform as { translateX: number }[])[0].translateX;
+    expect(tx).toBe(100);
+    jest.useRealTimers();
   });
 });
