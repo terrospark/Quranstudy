@@ -245,9 +245,9 @@ const sandDark: FullBase = {
   goldBadge: '#6B5422',
   goldFaint: '#2E2717',
   sand: '#2C2618',
-  // Lighter than the chrome pill (#302E28) so the capsule shows at 3:1; dark ink sits on it.
-  tabActive: '#A88B4E',
-  tabActiveInk: '#14110B',
+  // Dark enough that its goldText ring is 3:1 on it (and on the pill); light ink sits on it.
+  tabActive: '#5C4A22',
+  tabActiveInk: '#F3E9D2',
   chipOn: '#8A6510',
   teal: '#3CC4C9',
   tealGraphic: '#2FB3B8',

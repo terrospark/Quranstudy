@@ -13,13 +13,11 @@ import { useJariya } from '../theme/theme';
 import { useA11y } from './a11y';
 import { Glass } from './Glass';
 import { ProgressLine } from './ProgressLine';
+import { BAR_FLOAT, barRow } from './sand/tabBarLayout';
+import { useLayout } from './sand/useLayout';
 
 const HEIGHT = 56;
 const GAP = 8;
-/** Matches TabBar: it floats 12 pt up, 64 pt tall, or 52 pt as the tucked pill. */
-const TAB_FLOAT = 12;
-const TAB_BAR_HEIGHT = 64;
-const TUCKED_HEIGHT = 52;
 const SLIDE = 80;
 
 /** True when a surah is loaded and its own reader is not the focused screen. */
@@ -74,9 +72,13 @@ function Pill({ chapter, reciterId }: { chapter: number; reciterId: number }) {
   useEffect(() => {
     tuck.value = reduceMotion ? (tucked ? 1 : 0) : withSpring(tucked ? 1 : 0, springs.snappy);
   }, [tucked, reduceMotion, tuck]);
-  const base = insets.bottom + TAB_FLOAT + GAP;
+  const base = insets.bottom + BAR_FLOAT + GAP;
+  // The tab bar row's real height, open and tucked (src/ui/sand/tabBarLayout.ts).
+  const { width } = useLayout();
+  const openH = barRow(width, false).height;
+  const tuckedH = barRow(width, true).height;
   const lift = useAnimatedStyle(() => ({
-    bottom: base + TAB_BAR_HEIGHT + (TUCKED_HEIGHT - TAB_BAR_HEIGHT) * tuck.value,
+    bottom: base + openH + (tuckedH - openH) * tuck.value,
   }));
   const open = () => router.push((ayah ? `/reader/${chapter}?verse=${ayah}` : `/reader/${chapter}`) as never);
 
@@ -116,7 +118,7 @@ function Pill({ chapter, reciterId }: { chapter: number; reciterId: number }) {
 }
 
 const styles = StyleSheet.create({
-  wrap: { position: 'absolute', left: TAB_FLOAT, right: TAB_FLOAT },
+  wrap: { position: 'absolute', left: BAR_FLOAT, right: BAR_FLOAT },
   pill: { minHeight: HEIGHT, flexDirection: 'row', alignItems: 'center', paddingLeft: 18, paddingRight: 6 },
   body: { flex: 1, minHeight: 44, justifyContent: 'center' },
   name: { fontFamily: 'Inter-SemiBold', fontSize: 15 },

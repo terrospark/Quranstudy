@@ -5,22 +5,22 @@ import { useJariya } from '../../theme/theme';
 import { type as font } from '../../theme/type';
 import { Glass } from '../Glass';
 import { Icon } from '../icons';
-import { BAR_HEIGHT, SEARCH_ROUND, tabBarLayout } from './tabBarLayout';
+import { barRow, tabBarLayout } from './tabBarLayout';
 import { useLayout } from './useLayout';
 
 const openSearch = () => router.push('/search' as never);
 
 /**
  * The floating search control beside the tab pill: a "Search" pill, or a 52 pt
- * round icon button on phones narrower than 480 pt.
+ * round icon button on phones narrower than 480 pt. `tucked` follows the tab bar.
  */
-export function SearchPill({ onPress = openSearch }: { onPress?: () => void }) {
+export function SearchPill({ onPress = openSearch, tucked = false }: { onPress?: () => void; tucked?: boolean }) {
   const j = useJariya();
   const { width } = useLayout();
-  const { search, searchCollapsed } = tabBarLayout(width);
-  const size = searchCollapsed
-    ? { width: SEARCH_ROUND, height: SEARCH_ROUND }
-    : { width: search.w, height: BAR_HEIGHT };
+  const { searchCollapsed } = tabBarLayout(width);
+  // Shrinks with the tucked tab pill, so the row (and NowPlaying above it) is 52 tall.
+  const { search } = barRow(width, tucked);
+  const size = { width: search.w, height: search.h };
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={copy.search} onPress={onPress} hitSlop={4}>
       <Glass

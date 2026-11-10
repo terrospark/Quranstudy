@@ -8,6 +8,7 @@ import type { AudioEngine, EngineStatus } from '../../audio/engine';
 import { setEngine, usePlayer } from '../../audio/player';
 import { useTabBar } from '../../state/tabBar';
 import { useA11y } from '../a11y';
+import { barRow, BAR_FLOAT } from '../sand/tabBarLayout';
 import { NowPlaying, nowPlayingVisible, useNowPlayingInset } from '../NowPlaying';
 
 jest.mock('react-native-reanimated', () => {
@@ -179,6 +180,42 @@ describe('NowPlaying', () => {
       jest.useRealTimers();
     }
   });
+
+  it.each([480, 1194])(
+    'never overlaps the tab pill or the search control, open or tucked, with the same gap (%i wide)',
+    async (width) => {
+      (useA11y as jest.Mock).mockReturnValue({ reduceMotion: true, reduceTransparency: false });
+      jest.useFakeTimers();
+      try {
+        usePlayer.setState({ chapter: 2, verseKey: '2:5', playing: true, ...actions });
+        await render(wrap(<NowPlaying reciterId={7} />));
+        const gaps: number[] = [];
+        for (const tucked of [false, true]) {
+          await act(async () => useTabBar.setState({ tucked }));
+          await act(async () => {
+            jest.advanceTimersByTime(20);
+          });
+          // Frames measured up from the screen bottom; NowPlaying spans x 12..width-12, so
+          // it shares x with both controls and must clear them vertically.
+          const npBottom = bottomOf();
+          const row = barRow(width, tucked);
+          const rowBottom = insets.bottom + BAR_FLOAT;
+          for (const el of [row.tabs, row.search]) {
+            const top = rowBottom + (row.height - el.h) / 2 + el.h;
+            expect(el.x + el.w).toBeGreaterThan(12);
+            expect(el.x).toBeLessThan(width - 12);
+            expect(npBottom).toBeGreaterThanOrEqual(top);
+          }
+          gaps.push(npBottom - (rowBottom + row.height));
+        }
+        expect(gaps[0]).toBe(8);
+        expect(gaps[1]).toBe(gaps[0]);
+      } finally {
+        jest.useRealTimers();
+        (useA11y as jest.Mock).mockReturnValue({ reduceMotion: false, reduceTransparency: false });
+      }
+    },
+  );
 
   it('springs its lift with the tab bar tuck, so it does not jump', async () => {
     usePlayer.setState({ chapter: 2, verseKey: '2:5', playing: true, ...actions });

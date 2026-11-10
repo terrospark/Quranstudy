@@ -17,7 +17,16 @@ import { useA11y } from './a11y';
 import { Glass } from './Glass';
 import { Icon, type IconName } from './icons';
 import { SearchPill } from './sand/SearchPill';
-import { BAR_HEIGHT, BAR_PAD, tabBarLayout, tabShares, tabsInner } from './sand/tabBarLayout';
+import {
+  BAR_FLOAT,
+  BAR_HEIGHT,
+  BAR_PAD,
+  TUCKED_HEIGHT,
+  TUCKED_WIDTH,
+  tabBarLayout,
+  tabShares,
+  tabsInner,
+} from './sand/tabBarLayout';
 import { useLayout } from './sand/useLayout';
 
 /** Route key to label. The `memorize` route keeps its key; the tab is called Practice. */
@@ -33,10 +42,6 @@ const ICONS: Record<TabName, IconName> = { today: 'sun', read: 'book', memorize:
 
 const isTab = (name: string): name is TabName => name in TABS;
 
-/** Floats this far above the safe area; NowPlaying stacks on it (src/ui/NowPlaying.tsx). */
-const FLOAT = 12;
-const TUCKED_WIDTH = 150;
-const TUCKED_HEIGHT = 52;
 const CAPSULE_MS = 200;
 
 export function TabBar({ state, emitter, navigateToTab, insets }: BottomTabBarProps) {
@@ -80,7 +85,7 @@ export function TabBar({ state, emitter, navigateToTab, insets }: BottomTabBarPr
   };
 
   return (
-    <View pointerEvents="box-none" style={[styles.wrap, { bottom: insets.bottom + FLOAT }]}>
+    <View pointerEvents="box-none" style={[styles.wrap, { bottom: insets.bottom + BAR_FLOAT }]}>
       <View pointerEvents="box-none" style={[styles.row, { marginLeft: layout.tabs.x }]}>
         <Animated.View style={widthStyle}>
           {tucked && current && isTab(current.name) ? (
@@ -114,7 +119,7 @@ export function TabBar({ state, emitter, navigateToTab, insets }: BottomTabBarPr
           )}
         </Animated.View>
         <View style={{ marginLeft: layout.search.x - layout.tabs.x - tabsW }}>
-          <SearchPill />
+          <SearchPill tucked={tucked} />
         </View>
       </View>
     </View>
@@ -173,7 +178,7 @@ function TabsPill({
         <Animated.View
           testID="tab-capsule"
           pointerEvents="none"
-          style={[styles.capsule, { backgroundColor: j.tabActive }, capsule]}
+          style={[styles.capsule, { backgroundColor: j.tabActive, borderColor: j.goldText }, capsule]}
         />
       ) : null}
       <View accessibilityRole="tablist" style={styles.slots}>
@@ -213,7 +218,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center' },
   bar: { height: BAR_HEIGHT, padding: BAR_PAD },
   slots: { flex: 1, flexDirection: 'row', alignItems: 'stretch' },
-  capsule: { position: 'absolute', top: BAR_PAD, bottom: BAR_PAD, borderRadius: 999 },
+  capsule: { position: 'absolute', top: BAR_PAD, bottom: BAR_PAD, borderRadius: 999, borderWidth: 1 },
   item: {
     minWidth: 44,
     minHeight: 44,
@@ -222,6 +227,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 6,
     paddingHorizontal: 6,
+    // Same 1 pt as the capsule's ring, so nothing shifts under it.
+    borderWidth: 1,
+    borderColor: 'transparent',
   },
   tucked: {
     height: TUCKED_HEIGHT,

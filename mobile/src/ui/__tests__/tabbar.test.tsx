@@ -1,12 +1,14 @@
 import type { BottomTabBarProps } from 'expo-router/js-tabs';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 import { router } from 'expo-router';
 import { haptics } from '../../haptics';
 import { useReaderPosition } from '../../state/readerPosition';
 import { onScrollWorklet, resetTabBar, tabBarTuck, useTabBar } from '../../state/tabBar';
 import { getAnimatedStyle, withTiming } from 'react-native-reanimated';
 import { useA11y } from '../a11y';
-import { tabBarLayout, tabsInner } from '../sand/tabBarLayout';
+import { barRow, tabBarLayout, tabsInner } from '../sand/tabBarLayout';
+import { palette } from '../../theme/palettes';
 import { TabBar } from '../TabBar';
 
 let mockWidth = 390;
@@ -201,6 +203,34 @@ describe('TabBar', () => {
     mockWidth = 1194;
     await render(<TabBar {...props(0)} />);
     expect(screen.getByText('Search')).toBeTruthy();
+  });
+
+  it('rings the active capsule in goldText, and every slot reserves the 1 pt ring', async () => {
+    await render(<TabBar {...props(1)} />);
+    const j = palette('sand', false);
+    const cap = StyleSheet.flatten(screen.getByTestId('tab-capsule').props.style);
+    expect(cap.borderWidth).toBeGreaterThanOrEqual(1);
+    expect(cap.borderColor).toBe(j.goldText);
+    for (const tab of screen.getAllByRole('tab')) {
+      const st = StyleSheet.flatten(tab.props.style);
+      expect(st.borderWidth).toBe(1);
+      expect(st.borderColor).toBe('transparent');
+    }
+  });
+
+  it.each([480, 1194])('the search control matches the row height open and tucked (%i wide)', async (width) => {
+    mockWidth = width;
+    for (const tucked of [false, true]) {
+      useTabBar.setState({ tucked, anchor: tucked ? 200 : 0 });
+      const { unmount } = await render(<TabBar {...props(0)} />);
+      const row = barRow(width, tucked);
+      const h = StyleSheet.flatten(screen.getByTestId('search-pill').props.style).height;
+      expect(h).toBe(row.search.h);
+      expect(row.height).toBe(tucked ? 52 : 64);
+      expect(row.search.h).toBeLessThanOrEqual(row.height);
+      expect(row.tabs.h).toBeLessThanOrEqual(row.height);
+      await unmount();
+    }
   });
 
   it('places the capsule on the active tab at first layout without sliding', async () => {

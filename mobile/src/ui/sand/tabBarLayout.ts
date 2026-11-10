@@ -2,6 +2,12 @@ import { layoutFor } from './useLayout';
 
 /** Height of the open tab pill; NowPlaying stacks on it (src/ui/NowPlaying.tsx). */
 export const BAR_HEIGHT = 64;
+/** The tucked row: the current-tab pill and the search control are both this tall. */
+export const TUCKED_HEIGHT = 52;
+/** Width of the tucked current-tab pill. */
+export const TUCKED_WIDTH = 150;
+/** The row floats this far above the bottom safe area. */
+export const BAR_FLOAT = 12;
 /** Inset of the tab slots (and the capsule) inside the tab pill. */
 export const BAR_PAD = 8;
 /** The tab pill's glass border. */
@@ -72,4 +78,21 @@ export function tabShares(innerW: number, n: number, active: number, showLabels:
   const activeW = Math.min(ACTIVE_WITH_LABEL, innerW - MIN_TARGET * (n - 1));
   const otherShare = (1 - activeW / innerW) / (n - 1);
   return Array.from({ length: n }, (_, i) => (i === active ? activeW / innerW : otherShare));
+}
+
+type Frame = { x: number; w: number; h: number };
+
+/**
+ * The bar row's real frames, open or tucked: the row is as tall as its tallest
+ * child (items are centred). NowPlaying lifts by `height`.
+ */
+export function barRow(width: number, tucked: boolean): { height: number; tabs: Frame; search: Frame } {
+  const { tabs, search, searchCollapsed } = tabBarLayout(width);
+  const gap = search.x - tabs.x - tabs.w;
+  const tabsFrame = tucked
+    ? { x: tabs.x, w: TUCKED_WIDTH, h: TUCKED_HEIGHT }
+    : { x: tabs.x, w: tabs.w, h: BAR_HEIGHT };
+  const searchH = searchCollapsed ? SEARCH_ROUND : tucked ? TUCKED_HEIGHT : BAR_HEIGHT;
+  const searchFrame = { x: tabsFrame.x + tabsFrame.w + gap, w: search.w, h: searchH };
+  return { height: Math.max(tabsFrame.h, searchFrame.h), tabs: tabsFrame, search: searchFrame };
 }

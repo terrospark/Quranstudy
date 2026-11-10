@@ -73,14 +73,15 @@ describe('sand', () => {
     expect(fails).toEqual([]);
   });
 
-  it('dark tab capsule is 3:1 on the chrome pill, and the active tab ink is 4.5:1 on it in both modes', () => {
-    const dark = palette('sand', true);
-    expect(contrast(dark.tabActive, dark.surface)).toBeGreaterThanOrEqual(3);
-    for (const d of [false, true]) {
-      const p = palette('sand', d);
+  it.each([false, true])(
+    'the goldText capsule ring is 3:1 on the chrome pill and on the capsule; the active ink 4.5:1 on it (dark=%s)',
+    (dark) => {
+      const p = palette('sand', dark);
+      expect(contrast(p.goldText, p.surface)).toBeGreaterThanOrEqual(3);
+      expect(contrast(p.goldText, p.tabActive)).toBeGreaterThanOrEqual(3);
       expect(contrast(p.tabActiveInk, p.tabActive)).toBeGreaterThanOrEqual(4.5);
-    }
-  });
+    },
+  );
 
   it('every family fills every new token', () => {
     for (const family of ['noor', 'nightGold', 'sand'] as Family[]) {
