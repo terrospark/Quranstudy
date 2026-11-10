@@ -1,0 +1,71 @@
+import { useEffect, useRef } from 'react';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { localDate } from '../../api/dates';
+import { useActiveLearnerId, useWird } from '../../api/queries';
+import { useDailySession } from '../../state/dailySession';
+import { useJariya } from '../../theme/theme';
+import { ErrorCard } from '../../ui/ErrorCard';
+import { Shimmer } from '../../ui/Shimmer';
+import { sheet } from '../reader/sheetStyles';
+import { useReflectionText } from '../today/useReflectionText';
+import { goNext } from './navigate';
+import { SessionBar, useSessionBarVisible } from './SessionBar';
+import { useStepGuard } from './useStepGuard';
+
+/** The day's reflection, larger and unhurried. */
+export function ReflectStep() {
+  const j = useJariya();
+  const insets = useSafeAreaInsets();
+  useStepGuard('reflect');
+  const active = useSessionBarVisible('reflect');
+  const learnerId = useActiveLearnerId();
+  const wird = useWird(learnerId);
+  const reflection = useReflectionText();
+
+  // Nothing to reflect on today: finish this step quietly.
+  const left = useRef(false);
+  useEffect(() => {
+    if (reflection.status !== 'empty' || !active || !learnerId || left.current) return;
+    left.current = true;
+    useDailySession.getState().complete(learnerId, 'reflect');
+    goNext(learnerId, localDate(), { readRoute: '/reader/1', goalMet: !!wird.data?.today.completed });
+  }, [reflection.status, active, learnerId, wird.data]);
+
+  let body;
+  if (reflection.status === 'error') {
+    body = <ErrorCard error={reflection.error} onRetry={reflection.retry} />;
+  } else if (reflection.status === 'ready') {
+    body = (
+      <>
+        <Text style={[styles.arabic, { color: j.ink }]}>{reflection.arabic}</Text>
+        {reflection.translation.length > 0 && (
+          <Text style={[styles.translation, { color: j.ink }]}>{`“${reflection.translation}”`}</Text>
+        )}
+        <Text style={[styles.credit, { color: j.muted }]}>{reflection.credit}</Text>
+      </>
+    );
+  } else {
+    body = <Shimmer width="100%" height={220} radius={20} />;
+  }
+
+  return (
+    <View style={[styles.screen, { backgroundColor: j.bg, paddingTop: insets.top }]}>
+      <SessionBar step="reflect" />
+      <ScrollView contentContainerStyle={[styles.body, { paddingBottom: insets.bottom + 24 }]}>
+        <Text accessibilityRole="header" style={[sheet.heading, { color: j.ink }]}>
+          Reflection of the day
+        </Text>
+        {body}
+      </ScrollView>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1 },
+  body: { padding: 20, gap: 16 },
+  arabic: { fontFamily: 'AmiriQuran', fontSize: 32, lineHeight: 68, textAlign: 'center', writingDirection: 'rtl' },
+  translation: { fontFamily: 'Inter-Regular', fontSize: 17, lineHeight: 26 },
+  credit: { fontFamily: 'Inter-Regular', fontSize: 14, lineHeight: 20 },
+});

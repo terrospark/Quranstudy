@@ -71,6 +71,10 @@ function Gate() {
           <Stack.Screen name="family/remove" options={sheet} />
           <Stack.Screen name="family/[id]" />
           <Stack.Screen name="root/[letters]" />
+          {/* The guided daily session's steps (reading and reviewing use their own screens). */}
+          <Stack.Screen name="session/root" />
+          <Stack.Screen name="session/reflect" />
+          <Stack.Screen name="session/summary" />
           <Stack.Screen name="memorize/surah/[id]" />
           {/* No swipe-down: closing mid-session asks first. */}
           <Stack.Screen name="review" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />

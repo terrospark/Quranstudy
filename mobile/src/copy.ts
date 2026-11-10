@@ -33,6 +33,10 @@ export const copy = Object.freeze({
   skip: 'Skip',
   nextStep: (label: string) => `Next: ${label}`,
   finish: 'Finish',
+  sessionDone: 'Session complete',
+  sessionDoneButton: 'Done',
+  summaryRead: (n: number) => (n === 1 ? 'Read 1 ayah' : `Read ${n} ayat`),
+  summaryStep: (label: string, state: 'done' | 'skipped') => `${label}: ${state}`,
   rootMeaning: (meaning: string[]) => `Root meaning: ${meaning.join(' · ')}`,
   thisWord: (form: string) => `This word: ${form}`,
   appearsTimes: (n: number, forms: number) =>

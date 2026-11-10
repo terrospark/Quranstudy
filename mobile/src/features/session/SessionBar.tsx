@@ -42,8 +42,9 @@ function useBarState(step: StepKind): BarState | null {
     index: cur.index,
     total: session.steps.length,
     readProgress: step === 'read' && portion ? { done: portion.done.length, total: portion.total } : null,
-    // Reading is done when today's portion is complete; with no goal it is up to the reader.
-    ready: step === 'read' && wird !== undefined && (!portion || portion.remaining === 0),
+    // Reading is done when today's portion is complete (with no goal, up to the reader). The review
+    // moves on by finishing. The root and reflect steps are read at the person's own pace.
+    ready: step === 'read' ? wird !== undefined && (!portion || portion.remaining === 0) : step !== 'review',
     nextText: later ? copy.nextStep(copy.stepLabel[later.kind]) : copy.finish,
     goalMet: !!wird?.today.completed,
   };

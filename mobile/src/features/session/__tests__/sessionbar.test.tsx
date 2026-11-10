@@ -110,6 +110,17 @@ describe('SessionBar', () => {
     expect(router.replace).toHaveBeenCalledWith('/review');
   });
 
+  it('root and reflect have Next from the start; review only moves on by finishing', async () => {
+    start(['root', 'reflect']);
+    await render(wrap(<SessionBar step="root" />));
+    expect(screen.getByRole('button', { name: 'Next: Reflect' })).toBeTruthy();
+    useDailySession.setState({ byLearner: {} });
+    start(['review', 'reflect']);
+    await render(wrap(<SessionBar step="review" />));
+    expect(screen.getByText('Step 1 of 2 · Review')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /^Next/ })).toBeNull();
+  });
+
   it('the last step says Finish', async () => {
     (useWird as jest.Mock).mockReturnValue(noGoal);
     start(['read']);
