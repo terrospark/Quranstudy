@@ -148,10 +148,11 @@ export const useRoot = (letters: string) =>
       parseRoot(await api(`/v1/roots/${encodeURIComponent(letters)}`, { signal })),
   });
 
-export const useRootOfTheDay = (chapter: number | null, date: string) =>
+export const useRootOfTheDay = (chapter: number | null, date: string, enabled = true) =>
   useQuery<RootOfTheDay>({
     queryKey: ['roots', 'day', chapter, date],
     staleTime: Infinity,
+    enabled,
     retry,
     queryFn: async ({ signal }) =>
       parseRootOfTheDay(
@@ -159,12 +160,15 @@ export const useRootOfTheDay = (chapter: number | null, date: string) =>
       ),
   });
 
+/** Query options for one ayah's words, shared by the hook and by `useQueries` over several ayat. */
+export const ayahRootsQuery = (verseKey: string) => ({
+  queryKey: ['roots', 'ayah', verseKey],
+  staleTime: Infinity,
+  enabled: verseKey !== '',
+  retry,
+  queryFn: async ({ signal }: { signal: AbortSignal }): Promise<WordRoot[]> =>
+    parseAyahRoots(await api(`/v1/roots/ayah/${verseKey}`, { signal })),
+});
+
 /** All the words of an ayah in one request (the words-and-roots sheet would otherwise ask per word). */
-export const useAyahRoots = (verseKey: string) =>
-  useQuery<WordRoot[]>({
-    queryKey: ['roots', 'ayah', verseKey],
-    staleTime: Infinity,
-    enabled: verseKey !== '',
-    retry,
-    queryFn: async ({ signal }) => parseAyahRoots(await api(`/v1/roots/ayah/${verseKey}`, { signal })),
-  });
+export const useAyahRoots = (verseKey: string) => useQuery<WordRoot[]>(ayahRootsQuery(verseKey));
