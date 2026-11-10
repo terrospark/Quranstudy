@@ -6,6 +6,8 @@ const variants: [Family, boolean][] = [
   ['noor', false],
   ['nightGold', true],
   ['nightGold', false],
+  ['sand', true],
+  ['sand', false],
 ];
 
 describe.each(variants)('palette(%s, dark=%s)', (family, dark) => {
@@ -26,6 +28,84 @@ describe.each(variants)('palette(%s, dark=%s)', (family, dark) => {
   });
   it('buttonInk >= 4.5 on buttonFill', () => {
     expect(contrast(p.buttonInk, p.buttonFill)).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
+const NEW_TOKENS = [
+  'card',
+  'cardBorder',
+  'sheet',
+  'gold',
+  'goldText',
+  'goldBadge',
+  'goldFaint',
+  'sand',
+  'tabActive',
+  'chipOn',
+  'teal',
+  'tealGraphic',
+  'tealInk',
+  'tealDeep',
+  'tealOutline',
+  'flame',
+  'flameText',
+] as const;
+
+describe('sand', () => {
+  it.each([false, true])('sand passes the text and UI contrast pairs in light and dark (dark=%s)', (dark) => {
+    const p = palette('sand', dark);
+    const fails: string[] = [];
+    const check = (fg: string, bg: string, min: number, name: string) => {
+      const r = contrast(fg, bg);
+      if (r < min) fails.push(`${name} ${r.toFixed(2)} < ${min}`);
+    };
+    const text = ['ink', 'soft', 'muted', 'goldText', 'tealInk', 'accent', 'flameText'] as const;
+    for (const role of text) {
+      for (const ground of ['bg', 'card', 'sheet'] as const) check(p[role], p[ground], 4.5, `${role} on ${ground}`);
+    }
+    check(p.buttonInk, p.buttonFill, 4.5, 'buttonInk on buttonFill');
+    check(dark ? p.bg : '#FFFFFF', p.teal, 4.5, 'label on teal');
+    check('#FFFFFF', p.chipOn, 4.5, 'white on chipOn');
+    check(p.soft, p.sand, 4.5, 'soft on sand');
+    check(p.ink, p.sand, 4.5, 'ink on sand');
+    for (const role of ['gold', 'tealGraphic', 'outline'] as const) check(p[role], p.bg, 3, `${role} on bg`);
+    expect(fails).toEqual([]);
+  });
+
+  it('every family fills every new token', () => {
+    for (const family of ['noor', 'nightGold', 'sand'] as Family[]) {
+      for (const dark of [false, true]) {
+        const p = palette(family, dark);
+        for (const key of NEW_TOKENS) {
+          expect(typeof p[key]).toBe('string');
+          expect(p[key].length).toBeGreaterThan(0);
+        }
+        for (const wash of ['practice', 'banner', 'progress', 'reflect'] as const) {
+          expect(p.washes[wash].length).toBeGreaterThan(0);
+          for (const stop of p.washes[wash]) expect(stop.length).toBeGreaterThan(0);
+        }
+      }
+    }
+  });
+
+  it('uses the spec values', () => {
+    const light = palette('sand', false);
+    expect(light.bg).toBe('#FCFBF9');
+    expect(light.muted).toBe('#6F5F3A');
+    expect(light.goldText).toBe('#8A6510');
+    expect(light.teal).toBe('#0A7F84');
+    expect(light.flameText).toBe('#8F5A00');
+    const dark = palette('sand', true);
+    expect(dark.bg).toBe('#14110B');
+    expect(dark.card).toBe('#1E1A12');
+    expect(dark.sheet).toBe('#1A160E');
+    expect(dark.cardBorder).toBe('#302A1D');
+    expect(dark.ink).toBe('#F3E9D2');
+    expect(dark.soft).toBe('#D8C9A3');
+    expect(dark.muted).toBe('#B6A57C');
+    expect(dark.goldText).toBe('#E3BE5E');
+    expect(dark.teal).toBe('#3CC4C9');
+    expect(dark.tealInk).toBe('#7EDAD6');
   });
 });
 

@@ -9,6 +9,7 @@ import { copy } from '../../src/copy';
 import { verseHighlight } from '../../src/features/reader/highlight';
 import { useVerse } from '../../src/features/reader/useVerse';
 import { palette } from '../../src/theme/palettes';
+import { useThemeSettings } from '../../src/theme/settings';
 
 let mockParams: { letters?: string } = { letters: 'حمد' };
 jest.mock('expo-router', () => ({
@@ -98,6 +99,8 @@ const ok = (data: object) =>
 
 beforeEach(() => {
   jest.clearAllMocks();
+  // These tests pin Noor colours; Sand is the default since the redesign.
+  useThemeSettings.setState({ family: 'noor' });
   mockParams = { letters: 'حمد' };
   (useVerse as jest.Mock).mockImplementation((key: string) => ({
     verse: VERSES[key],

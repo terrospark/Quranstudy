@@ -14,6 +14,7 @@ import { Segmented } from '../src/ui/Segmented';
 const FAMILIES: readonly { value: Family; label: string }[] = [
   { value: 'noor', label: 'Noor' },
   { value: 'nightGold', label: 'Night & Gold' },
+  { value: 'sand', label: 'Sand' },
 ];
 const APPEARANCES: readonly { value: Appearance; label: string }[] = [
   { value: 'system', label: 'System' },

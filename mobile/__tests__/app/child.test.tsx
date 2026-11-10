@@ -17,6 +17,7 @@ import { usePlayer } from '../../src/audio/player';
 import { haptics } from '../../src/haptics';
 import { useLearner } from '../../src/state/learner';
 import { palette } from '../../src/theme/palettes';
+import { useThemeSettings } from '../../src/theme/settings';
 import { waitFor } from '../../src/test-utils/waitFor';
 
 const mockApi = jest.fn();
@@ -100,6 +101,8 @@ const wirdWith = (settings: typeof SETTINGS | null) =>
 
 beforeEach(() => {
   jest.clearAllMocks();
+  // These tests pin Noor colours; Sand is the default since the redesign.
+  useThemeSettings.setState({ family: 'noor' });
   mockParams = { id: 'l2' };
   targetResponse = { target: null };
   qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });

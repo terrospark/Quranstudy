@@ -1,7 +1,7 @@
 import { renderHook, act } from '@testing-library/react-native';
 import { useColorScheme } from 'react-native';
 import { useJariya } from '../theme';
-import { useThemeSettings } from '../settings';
+import { migrateTheme, useThemeSettings } from '../settings';
 import { palette } from '../palettes';
 
 jest.mock('@react-native-async-storage/async-storage', () =>
@@ -62,5 +62,25 @@ describe('persistence', () => {
     });
     await new Promise((r) => setTimeout(r, 0));
     expect(reloaded?.getState().family).toBe('nightGold');
+  });
+});
+
+describe('sand default', () => {
+  it('migrates a stored noor theme to sand once, then keeps later choices', () => {
+    expect(migrateTheme({ family: 'noor' }, 1)).toEqual({ family: 'sand' });
+    expect(migrateTheme({ family: 'noor' }, 0)).toEqual({ family: 'sand' });
+    expect(migrateTheme({ family: 'noor' }, 2)).toEqual({ family: 'noor' });
+    const options = useThemeSettings.persist.getOptions();
+    expect(options.version).toBe(2);
+    expect(options.migrate?.({ family: 'nightGold' }, 1)).toEqual({ family: 'sand' });
+  });
+
+  it('the default theme is sand', () => {
+    let fresh: typeof useThemeSettings | undefined;
+    jest.isolateModules(() => {
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      fresh = require('../settings').useThemeSettings;
+    });
+    expect(fresh?.getInitialState().family).toBe('sand');
   });
 });

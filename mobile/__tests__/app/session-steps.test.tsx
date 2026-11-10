@@ -15,6 +15,7 @@ import { useVerse } from '../../src/features/reader/useVerse';
 import { useSessionRoot } from '../../src/features/session/rootPick';
 import { useDailySession, type StepKind } from '../../src/state/dailySession';
 import { palette } from '../../src/theme/palettes';
+import { useThemeSettings } from '../../src/theme/settings';
 
 jest.mock('expo-router', () => ({ router: { replace: jest.fn(), push: jest.fn(), back: jest.fn(), dismissTo: jest.fn() } }));
 jest.mock('../../src/api/queries', () => ({
@@ -54,6 +55,8 @@ const ok = { isPending: false, error: null, refetch: jest.fn() };
 
 beforeEach(() => {
   jest.clearAllMocks();
+  // These tests pin Noor colours; Sand is the default since the redesign.
+  useThemeSettings.setState({ family: 'noor' });
   useDailySession.setState({ byLearner: {} });
   (useActiveLearnerId as jest.Mock).mockReturnValue('l1');
   (useWird as jest.Mock).mockReturnValue({ ...ok, data: { today: { completed: false }, portion } });
