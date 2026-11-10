@@ -1,7 +1,9 @@
 import Svg, { Circle, Path } from 'react-native-svg';
 
 export type IconName = 'play' | 'pause' | 'bookmark' | 'settings' | 'layout' | 'close' | 'check' | 'sound'
-  | 'palette' | 'mode' | 'glass' | 'profiles' | 'download' | 'shield' | 'lock' | 'info' | 'trash' | 'chevron' | 'list';
+  | 'palette' | 'mode' | 'glass' | 'profiles' | 'download' | 'shield' | 'lock' | 'info' | 'trash' | 'chevron' | 'list'
+  | 'target' | 'sparkle' | 'book' | 'bell' | 'language' | 'sun' | 'people' | 'mail' | 'star' | 'share' | 'file'
+  | 'heart' | 'person' | 'search' | 'mic' | 'dumbbell' | 'gear';
 
 /** Line icons shared by the reader chrome, the mini player and sheets. */
 export function Icon({ name, color, size = 22 }: { name: IconName; color: string; size?: number }) {
@@ -59,6 +61,60 @@ export function Icon({ name, color, size = 22 }: { name: IconName; color: string
       {name === 'trash' && <Path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10 11v6M14 11v6" {...p} />}
       {name === 'list' && <Path d="M4 7h16M4 12h10M4 17h13" {...p} />}
       {name === 'chevron' && <Path d="M9 5l7 7-7 7" {...p} />}
+      {name === 'target' && (
+        <>
+          <Circle cx="12" cy="12" r="8.5" {...p} />
+          <Circle cx="12" cy="12" r="4.5" {...p} />
+          <Path d="M12 12v.01" {...p} strokeWidth={2.4} />
+        </>
+      )}
+      {name === 'sparkle' && <Path d="M11 3.5c.6 4.2 2.3 5.9 6.5 6.5-4.2.6-5.9 2.3-6.5 6.5-.6-4.2-2.3-5.9-6.5-6.5 4.2-.6 5.9-2.3 6.5-6.5zM18 15.5c.3 2 1 2.7 3 3-2 .3-2.7 1-3 3-.3-2-1-2.7-3-3 2-.3 2.7-1 3-3z" {...p} />}
+      {name === 'book' && <Path d="M12 6.5C10 5 7 4.5 4 5v13c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5V5c-3-.5-6 0-8 1.5zM12 6.5v13" {...p} />}
+      {name === 'bell' && <Path d="M6 16.5V11a6 6 0 0112 0v5.5l1.5 1.5h-15L6 16.5zM10 20.5h4" {...p} />}
+      {name === 'language' && (
+        <>
+          <Circle cx="12" cy="12" r="9" {...p} />
+          <Path d="M3 12h18M12 3c2.5 2.5 3.5 5.5 3.5 9s-1 6.5-3.5 9c-2.5-2.5-3.5-5.5-3.5-9S9.5 5.5 12 3z" {...p} />
+        </>
+      )}
+      {name === 'sun' && (
+        <>
+          <Circle cx="12" cy="12" r="4" {...p} />
+          <Path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6L7 7M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4" {...p} />
+        </>
+      )}
+      {name === 'people' && (
+        <>
+          <Circle cx="9" cy="8.5" r="3.2" {...p} />
+          <Path d="M3.5 19c.6-3.2 2.9-5 5.5-5s4.9 1.8 5.5 5M16 5.6a3.2 3.2 0 010 5.8M18 14.4c1.5.6 2.5 2.2 2.8 4.6" {...p} />
+        </>
+      )}
+      {name === 'mail' && <Path d="M4 6h16v12H4zM4 7l8 6 8-6" {...p} />}
+      {name === 'star' && <Path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8-5.2-2.8-5.2 2.8 1-5.8L3.5 9.7l5.9-.8L12 3.5z" {...p} />}
+      {name === 'share' && <Path d="M12 15V4M8 8l4-4 4 4M6 12v7h12v-7" {...p} />}
+      {name === 'file' && <Path d="M6 3.5h8l4 4v13H6v-17zM14 3.5v4h4M9 12h6M9 16h6" {...p} />}
+      {name === 'heart' && <Path d="M12 20s-7.5-4.5-7.5-10A4.2 4.2 0 0112 7.5 4.2 4.2 0 0119.5 10c0 5.5-7.5 10-7.5 10z" {...p} />}
+      {name === 'person' && (
+        <>
+          <Circle cx="12" cy="8" r="3.5" {...p} />
+          <Path d="M5 20c.7-3.8 3.5-6 7-6s6.3 2.2 7 6" {...p} />
+        </>
+      )}
+      {name === 'search' && (
+        <>
+          <Circle cx="11" cy="11" r="6.5" {...p} />
+          <Path d="M16 16l4.5 4.5" {...p} />
+        </>
+      )}
+      {name === 'mic' && <Path d="M9.5 4.5a2.5 2.5 0 015 0V11a2.5 2.5 0 01-5 0V4.5zM6 11a6 6 0 0012 0M12 17v3.5M9 20.5h6" {...p} />}
+      {name === 'dumbbell' && <Path d="M3.5 10v4M6.5 7.5v9M17.5 7.5v9M20.5 10v4M6.5 12h11" {...p} />}
+      {name === 'gear' && (
+        <>
+          <Circle cx="12" cy="12" r="3" {...p} />
+          <Path d="M12 3.5v2.5M12 18v2.5M3.5 12H6M18 12h2.5M6 6l1.8 1.8M16.2 16.2L18 18M6 18l1.8-1.8M16.2 7.8L18 6" {...p} />
+          <Circle cx="12" cy="12" r="6.5" {...p} />
+        </>
+      )}
     </Svg>
   );
 }
