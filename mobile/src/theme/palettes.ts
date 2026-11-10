@@ -248,7 +248,7 @@ const sandDark: FullBase = {
   // Dark enough that its goldText ring is 3:1 on it (and on the pill); light ink sits on it.
   tabActive: '#5C4A22',
   tabActiveInk: '#F3E9D2',
-  chipOn: '#8A6510',
+  chipOn: '#94700F',
   teal: '#3CC4C9',
   tealGraphic: '#2FB3B8',
   tealInk: '#7EDAD6',

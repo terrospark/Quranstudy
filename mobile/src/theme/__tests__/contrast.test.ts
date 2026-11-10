@@ -67,6 +67,7 @@ describe('sand', () => {
     check(p.buttonInk, p.buttonFill, 4.5, 'buttonInk on buttonFill');
     check(dark ? p.bg : '#FFFFFF', p.teal, 4.5, 'label on teal');
     check('#FFFFFF', p.chipOn, 4.5, 'white on chipOn');
+    check(p.chipOn, p.sand, 3, 'chipOn (selected chip) on the sand track');
     check(p.soft, p.sand, 4.5, 'soft on sand');
     check(p.ink, p.sand, 4.5, 'ink on sand');
     for (const role of ['gold', 'tealGraphic', 'outline'] as const) check(p[role], p.bg, 3, `${role} on bg`);

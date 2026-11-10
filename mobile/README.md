@@ -92,3 +92,12 @@ One button on **Today** walks you through the day:
 5. The finish is the "your stream joined the family flow" moment, or a short summary if that already showed today.
 
 Every step has a quiet **Skip**, and you can leave at any time: Today then says **Continue session · step 2 of 4** and picks up where you stopped, until midnight. Each family member has their own session. When everything is done, the button says **Session done ✓** and takes you back to reading.
+
+## New look: Sand (phase 1)
+
+Jariya has a new default look called **Sand**: warm cream and brown, with gold and teal accents, in light and dark. You can still pick Noor or Night & Gold in **Settings → Theme**.
+
+- **Tabs:** the bar at the bottom now has four tabs: **Today**, **Read**, **Practice** (the Memorize screen for now) and **Settings**. A separate **Search** pill sits beside it (search itself is coming). The active tab has a sand capsule with a thin gold ring; on wide screens it also shows its name.
+- **Family** now opens from **Settings → Family**.
+- **iPad and iPhone:** the layout adapts. On iPhone the tabs are icons only and Search becomes a round button.
+- New fonts for titles, the interface and tafsir-style reading text are installed but not used on every screen yet. Later phases move each screen to them: Settings, the Qur'an home, the reader, Practice and vocabulary, and the session summary.
