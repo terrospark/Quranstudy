@@ -16,7 +16,7 @@ import { useSessionRoot } from '../../src/features/session/rootPick';
 import { useDailySession, type StepKind } from '../../src/state/dailySession';
 import { palette } from '../../src/theme/palettes';
 
-jest.mock('expo-router', () => ({ router: { replace: jest.fn(), push: jest.fn(), back: jest.fn() } }));
+jest.mock('expo-router', () => ({ router: { replace: jest.fn(), push: jest.fn(), back: jest.fn(), dismissTo: jest.fn() } }));
 jest.mock('../../src/api/queries', () => ({
   useActiveLearnerId: jest.fn(),
   useWird: jest.fn(),
@@ -100,7 +100,7 @@ describe('root step', () => {
     await render(wrap(<RootStep />));
     await fireEvent.press(screen.getByRole('button', { name: 'Next: Reflect' }));
     expect(states()).toEqual(['done', 'todo']);
-    expect(router.replace).toHaveBeenCalledWith('/session/reflect');
+    expect(router.push).toHaveBeenCalledWith('/session/reflect');
   });
 
   it('moves on by itself when roots are unavailable, without an error', async () => {
@@ -108,7 +108,7 @@ describe('root step', () => {
     start(['root', 'reflect']);
     await render(wrap(<RootStep />));
     expect(states()).toEqual(['done', 'todo']);
-    expect(router.replace).toHaveBeenCalledWith('/session/reflect');
+    expect(router.push).toHaveBeenCalledWith('/session/reflect');
     expect(screen.queryByText('Try again')).toBeNull();
   });
 
@@ -124,13 +124,13 @@ describe('root step', () => {
     (useSessionRoot as jest.Mock).mockReturnValue({ location: null, verseKey: null, isPending: true, unavailable: false });
     start(['root', 'reflect']);
     await render(wrap(<RootStep />));
-    expect(router.replace).not.toHaveBeenCalled();
+    expect(router.push).not.toHaveBeenCalled();
     expect(states()).toEqual(['todo', 'todo']);
   });
 
   it('without a session on this step it goes back to Today', async () => {
     await render(wrap(<RootStep />));
-    expect(router.replace).toHaveBeenCalledWith('/(tabs)/today');
+    expect(router.dismissTo).toHaveBeenCalledWith('/(tabs)/today');
   });
 });
 
@@ -153,7 +153,7 @@ describe('reflect step', () => {
     expect(screen.getByText(/Al-Baqarah 2:255/)).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: copy.finish }));
     expect(states()).toEqual(['done']);
-    expect(router.replace).toHaveBeenCalledWith('/session/summary');
+    expect(router.push).toHaveBeenCalledWith('/session/summary');
   });
 
   it('an error shows a retry, and Skip still works', async () => {
@@ -173,12 +173,12 @@ describe('reflect step', () => {
     start(['reflect']);
     await render(wrap(<Reflect />));
     expect(states()).toEqual(['done']);
-    expect(router.replace).toHaveBeenCalledWith('/session/summary');
+    expect(router.push).toHaveBeenCalledWith('/session/summary');
   });
 
   it('without a session on this step it goes back to Today', async () => {
     await render(wrap(<Reflect />));
-    expect(router.replace).toHaveBeenCalledWith('/(tabs)/today');
+    expect(router.dismissTo).toHaveBeenCalledWith('/(tabs)/today');
   });
 });
 
@@ -197,11 +197,11 @@ describe('summary', () => {
     expect(screen.getByText('Root of the day: done')).toBeTruthy();
     expect(screen.getByText('Reflect: done')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: copy.sessionDoneButton }));
-    expect(router.replace).toHaveBeenCalledWith('/(tabs)/today');
+    expect(router.dismissTo).toHaveBeenCalledWith('/(tabs)/today');
   });
 
   it('without a session it goes back to Today', async () => {
     await render(wrap(<Summary />));
-    expect(router.replace).toHaveBeenCalledWith('/(tabs)/today');
+    expect(router.dismissTo).toHaveBeenCalledWith('/(tabs)/today');
   });
 });

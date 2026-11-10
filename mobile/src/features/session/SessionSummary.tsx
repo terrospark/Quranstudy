@@ -22,7 +22,7 @@ export function SessionSummary() {
   // No session today (a stale link): nothing to summarise, so go back to Today.
   const hadSession = useRef(!!valid);
   useEffect(() => {
-    if (!hadSession.current) router.replace('/(tabs)/today');
+    if (!hadSession.current) router.dismissTo('/(tabs)/today');
   }, []);
 
   return (
@@ -44,7 +44,7 @@ export function SessionSummary() {
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={copy.sessionDoneButton}
-        onPress={() => router.replace('/(tabs)/today')}
+        onPress={() => router.dismissTo('/(tabs)/today')}
         style={[sheet.button, styles.done, { backgroundColor: j.buttonFill, marginBottom: insets.bottom + 16 }]}
       >
         <Text style={[sheet.buttonText, { color: j.buttonInk }]}>{copy.sessionDoneButton}</Text>

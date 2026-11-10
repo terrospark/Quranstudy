@@ -9,7 +9,7 @@ import { useCelebration } from '../../../state/learner';
 import { goNext } from '../navigate';
 import { SessionBar } from '../SessionBar';
 
-jest.mock('expo-router', () => ({ router: { replace: jest.fn(), push: jest.fn() } }));
+jest.mock('expo-router', () => ({ router: { replace: jest.fn(), push: jest.fn(), dismissTo: jest.fn() } }));
 jest.mock('../../../api/queries', () => ({ useActiveLearnerId: jest.fn(), useWird: jest.fn() }));
 jest.mock('../../../ui/a11y', () => ({
   useA11y: () => ({ reduceMotion: true, reduceTransparency: false }),
@@ -84,7 +84,7 @@ describe('SessionBar', () => {
     await render(wrap(<SessionBar step="read" />));
     await fireEvent.press(screen.getByRole('button', { name: 'Next: Review' }));
     expect(states()).toEqual(['done', 'todo', 'todo', 'todo']);
-    expect(router.replace).toHaveBeenCalledWith('/review');
+    expect(router.push).toHaveBeenCalledWith('/review');
   });
 
   it('a portion already done at start shows Next at once', async () => {
@@ -107,7 +107,7 @@ describe('SessionBar', () => {
     await render(wrap(<SessionBar step="read" />));
     await fireEvent.press(screen.getByRole('button', { name: copy.skip }));
     expect(states()).toEqual(['skipped', 'todo', 'todo', 'todo']);
-    expect(router.replace).toHaveBeenCalledWith('/review');
+    expect(router.push).toHaveBeenCalledWith('/review');
   });
 
   it('root and reflect have Next from the start; review only moves on by finishing', async () => {
@@ -138,27 +138,27 @@ describe('goNext', () => {
   it('finishing goes to /done when the goal is met and the celebration is due', async () => {
     finished();
     goNext('L1', TODAY, { readRoute: '/reader/1', goalMet: true });
-    expect(router.replace).toHaveBeenCalledWith('/done');
+    expect(router.push).toHaveBeenCalledWith('/done');
   });
 
   it('otherwise finishing goes to the summary', async () => {
     finished();
     goNext('L1', TODAY, { readRoute: '/reader/1', goalMet: false });
-    expect(router.replace).toHaveBeenCalledWith('/session/summary');
+    expect(router.push).toHaveBeenCalledWith('/session/summary');
     jest.clearAllMocks();
     useCelebration.getState().markShown('L1', TODAY);
     goNext('L1', TODAY, { readRoute: '/reader/1', goalMet: true });
-    expect(router.replace).toHaveBeenCalledWith('/session/summary');
+    expect(router.push).toHaveBeenCalledWith('/session/summary');
   });
 
   it('with steps left it goes to the current one', async () => {
     start();
     goNext('L1', TODAY, { readRoute: '/reader/67?verse=7', goalMet: false });
-    expect(router.replace).toHaveBeenCalledWith('/reader/67?verse=7');
+    expect(router.push).toHaveBeenCalledWith('/reader/67?verse=7');
   });
 
   it('does nothing without a session', async () => {
     goNext('L1', TODAY, { readRoute: '/reader/1', goalMet: false });
-    expect(router.replace).not.toHaveBeenCalled();
+    expect(router.push).not.toHaveBeenCalled();
   });
 });

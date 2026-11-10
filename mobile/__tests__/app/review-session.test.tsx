@@ -8,7 +8,7 @@ import { ReviewSession } from '../../src/features/review/ReviewSession';
 import { useDailySession } from '../../src/state/dailySession';
 
 jest.mock('expo-router', () => ({
-  router: { back: jest.fn(), replace: jest.fn(), canGoBack: jest.fn(() => true) },
+  router: { back: jest.fn(), replace: jest.fn(), push: jest.fn(), dismissTo: jest.fn(), canGoBack: jest.fn(() => true) },
 }));
 jest.mock('../../src/api/queries', () => ({ useActiveLearnerId: jest.fn(), useWird: jest.fn() }));
 jest.mock('../../src/ui/a11y', () => ({
@@ -45,7 +45,7 @@ describe('review inside the daily session', () => {
     await render(<Review />);
     props().onFinish!();
     expect(states()).toEqual(['done', 'done', 'todo']);
-    expect(router.replace).toHaveBeenCalledWith('/session/reflect');
+    expect(router.push).toHaveBeenCalledWith('/session/reflect');
   });
 
   it('closing a review early leaves the step to do', async () => {
@@ -54,7 +54,7 @@ describe('review inside the daily session', () => {
     props().onExit();
     expect(states()).toEqual(['done', 'todo', 'todo']);
     expect(router.back).toHaveBeenCalled();
-    expect(router.replace).not.toHaveBeenCalled();
+    expect(router.push).not.toHaveBeenCalled();
   });
 
   it('shows the session bar in the review banner, with Skip', async () => {
@@ -64,7 +64,7 @@ describe('review inside the daily session', () => {
     expect(screen.getByText('Step 2 of 3 · Review')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Skip' }));
     expect(states()).toEqual(['done', 'skipped', 'todo']);
-    expect(router.replace).toHaveBeenCalledWith('/session/reflect');
+    expect(router.push).toHaveBeenCalledWith('/session/reflect');
   });
 });
 
@@ -73,7 +73,7 @@ describe('review outside a session', () => {
     await render(<Review />);
     expect(props().banner).toBeFalsy();
     props().onFinish?.();
-    expect(router.replace).not.toHaveBeenCalled();
+    expect(router.push).not.toHaveBeenCalled();
   });
 
   it('a session from another day does not take over the review', async () => {

@@ -11,6 +11,6 @@ import { useSessionBarVisible } from './SessionBar';
 export function useStepGuard(step: StepKind): void {
   const onStep = useRef(useSessionBarVisible(step));
   useEffect(() => {
-    if (!onStep.current) router.replace('/(tabs)/today');
+    if (!onStep.current) router.dismissTo('/(tabs)/today');
   }, []);
 }
