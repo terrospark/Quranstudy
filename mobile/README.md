@@ -80,3 +80,15 @@ Roots come from the **Quranic Arabic Corpus** (corpus.quran.com, GNU GPL, © Kai
 
    It takes a minute or two (it also fetches the English meaning of each word from Quran Foundation) and prints `Imported … words, … roots`. It is safe to run again.
 4. Restart nothing: the next time you tap a word, the root appears.
+
+## Daily session
+
+One button on **Today** walks you through the day:
+
+1. **Start today's session** opens the reader at the next ayah of your daily goal. A slim bar at the top shows "Step 1 of 4 · Read" and how much you have read. When you reach your goal, **Next** appears.
+2. **Review** the ayat that are due (left out when none are).
+3. **Root of the day:** a word from what you just read, in its ayah, with its root and meaning. **See all** opens the root page.
+4. **Reflect** on the day's ayah.
+5. The finish is the "your stream joined the family flow" moment, or a short summary if that already showed today.
+
+Every step has a quiet **Skip**, and you can leave at any time: Today then says **Continue session · step 2 of 4** and picks up where you stopped, until midnight. Each family member has their own session. When everything is done, the button says **Session done ✓** and takes you back to reading.
