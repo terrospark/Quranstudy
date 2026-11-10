@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import Family from '../../app/(tabs)/family';
+import Family from '../../app/family/index';
 import { useTarget } from '../../src/api/hifz';
 import { useActiveLearnerId, useChapters, useMe, useWird } from '../../src/api/queries';
 import type { Me } from '../../src/api/types';

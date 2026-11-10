@@ -12,7 +12,7 @@ export default function TabsLayout() {
         <Tabs.Screen name="today" />
         <Tabs.Screen name="read" />
         <Tabs.Screen name="memorize" />
-        <Tabs.Screen name="family" />
+        <Tabs.Screen name="settings" />
       </Tabs>
       <NowPlaying reciterId={reciterId} />
     </View>

@@ -10,8 +10,8 @@ import TabsLayout from '../../app/(tabs)/_layout';
 import Today from '../../app/(tabs)/today';
 import Read from '../../app/(tabs)/read';
 import Memorize from '../../app/(tabs)/memorize';
-import Family from '../../app/(tabs)/family';
-import Settings from '../../app/settings';
+import Family from '../../app/family/index';
+import Settings from '../../app/(tabs)/settings';
 import { useThemeSettings } from '../../src/theme/settings';
 import { Alert, type AlertButton } from 'react-native';
 import { usePlayer } from '../../src/audio/player';
@@ -68,8 +68,8 @@ const routes = {
   '(tabs)/today': Today,
   '(tabs)/read': Read,
   '(tabs)/memorize': Memorize,
-  '(tabs)/family': Family,
-  settings: Settings,
+  'family/index': Family,
+  '(tabs)/settings': Settings,
 };
 
 beforeEach(() => {

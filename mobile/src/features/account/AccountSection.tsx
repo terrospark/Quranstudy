@@ -109,7 +109,7 @@ export function AccountSection() {
   return (
     <>
       <SettingsGroup title={copy.settingsFamilyAccount}>
-        <SettingsRow icon={icon('profiles')} label="Profiles" onPress={() => router.navigate('/family')} />
+        <SettingsRow icon={icon('profiles')} label="Family" onPress={() => router.navigate('/family')} />
         <View>
           <SettingsRow
             icon={icon('download')}

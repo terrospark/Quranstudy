@@ -9,8 +9,8 @@ import TabsLayout from '../../app/(tabs)/_layout';
 import Today from '../../app/(tabs)/today';
 import Read from '../../app/(tabs)/read';
 import Memorize from '../../app/(tabs)/memorize';
-import Family from '../../app/(tabs)/family';
-import Settings from '../../app/settings';
+import Family from '../../app/family/index';
+import Settings from '../../app/(tabs)/settings';
 import Privacy from '../../app/account/privacy';
 import About from '../../app/account/about';
 import { api } from '../../src/api/client';
@@ -82,8 +82,8 @@ const routes = {
   '(tabs)/today': Today,
   '(tabs)/read': Read,
   '(tabs)/memorize': Memorize,
-  '(tabs)/family': Family,
-  settings: Settings,
+  'family/index': Family,
+  '(tabs)/settings': Settings,
   'account/privacy': Privacy,
   'account/about': About,
 };
@@ -283,9 +283,9 @@ it('does not send two deletes on a double tap', async () => {
   expect(apiMock.mock.calls.filter(([p, i]) => p === '/v1/me' && i?.method === 'DELETE')).toHaveLength(1);
 });
 
-it('opens Profiles on the Family tab', async () => {
+it('opens Family from the Family row', async () => {
   await renderRouter(routes, { initialUrl: '/settings' });
-  await fireEvent.press(await until(() => screen.getByRole('button', { name: 'Profiles' })));
+  await fireEvent.press(await until(() => screen.getByRole('button', { name: 'Family' })));
   await until(() => expect(screen).toHavePathname('/family'));
 });
 

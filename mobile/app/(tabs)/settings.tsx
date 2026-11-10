@@ -1,15 +1,15 @@
-import { router } from 'expo-router';
 import { Alert, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
-import { AccountSection } from '../src/features/account/AccountSection';
-import { supabase } from '../src/api/supabase';
-import type { Appearance, Family } from '../src/theme/palettes';
-import { useThemeSettings } from '../src/theme/settings';
-import { useJariya } from '../src/theme/theme';
-import { copy } from '../src/copy';
-import { Icon } from '../src/ui/icons';
-import { SettingsGroup, SettingsRow } from '../src/ui/SettingsGroup';
-import { LargeTitle } from '../src/ui/LargeTitle';
-import { Segmented } from '../src/ui/Segmented';
+import { AccountSection } from '../../src/features/account/AccountSection';
+import { supabase } from '../../src/api/supabase';
+import type { Appearance, Family } from '../../src/theme/palettes';
+import { useThemeSettings } from '../../src/theme/settings';
+import { useJariya } from '../../src/theme/theme';
+import { copy } from '../../src/copy';
+import { Icon } from '../../src/ui/icons';
+import { SettingsGroup, SettingsRow } from '../../src/ui/SettingsGroup';
+import { LargeTitle } from '../../src/ui/LargeTitle';
+import { useNowPlayingInset } from '../../src/ui/NowPlaying';
+import { Segmented } from '../../src/ui/Segmented';
 
 const FAMILIES: readonly { value: Family; label: string }[] = [
   { value: 'noor', label: 'Noor' },
@@ -31,18 +31,11 @@ function confirmSignOut() {
 
 export default function Settings() {
   const j = useJariya();
+  const nowPlayingInset = useNowPlayingInset();
   const { family, appearance, reduceGlass, setFamily, setAppearance, setReduceGlass } = useThemeSettings();
 
   return (
-    <LargeTitle
-      title="Settings"
-      tabBarScroll={false}
-      right={
-        <Pressable accessibilityRole="button" onPress={() => router.back()} style={styles.done}>
-          <Text style={[styles.doneText, { color: j.accent }]}>Done</Text>
-        </Pressable>
-      }
-    >
+    <LargeTitle title="Settings" bottomInset={110 + nowPlayingInset}>
       <View style={styles.groups}>
         <SettingsGroup title={copy.settingsAppearance}>
           <View>
@@ -89,6 +82,4 @@ const styles = StyleSheet.create({
   control: { paddingBottom: 12 },
   signOut: { marginHorizontal: 20, marginTop: 20, minHeight: 48, borderWidth: 1, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
   signOutText: { fontFamily: 'Inter-SemiBold', fontSize: 16 },
-  done: { minHeight: 44, minWidth: 44, alignItems: 'flex-end', justifyContent: 'center' },
-  doneText: { fontFamily: 'Inter-SemiBold', fontSize: 16 },
 });

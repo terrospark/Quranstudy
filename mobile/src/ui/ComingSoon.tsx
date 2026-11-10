@@ -1,14 +1,25 @@
+import type { ReactNode } from 'react';
 import { StyleSheet, Text } from 'react-native';
 import { useJariya } from '../theme/theme';
 import { Glass } from './Glass';
 import { LargeTitle } from './LargeTitle';
 import { ProfileButton } from './ProfileButton';
 
-/** Placeholder tab root for sections that arrive in a later update. */
-export function ComingSoon({ title }: { title: string }) {
+/**
+ * Placeholder for sections that arrive in a later update. A tab root by default;
+ * with `top` (e.g. a Back row) it is a pushed screen and leaves the tab bar alone.
+ */
+export function ComingSoon({ title, top }: { title: string; top?: ReactNode }) {
   const j = useJariya();
+  const pushed = top !== undefined;
   return (
-    <LargeTitle title={title} right={<ProfileButton />} bottomInset={110}>
+    <LargeTitle
+      title={title}
+      top={top}
+      right={<ProfileButton />}
+      tabBarScroll={!pushed}
+      bottomInset={pushed ? 0 : 110}
+    >
       <Glass style={styles.card}>
         <Text style={[styles.text, { color: j.soft }]}>Coming in the next update</Text>
       </Glass>

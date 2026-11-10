@@ -8,7 +8,7 @@ import { Icon } from '../icons';
 import { barRow, tabBarLayout } from './tabBarLayout';
 import { useLayout } from './useLayout';
 
-const openSearch = () => router.push('/search' as never);
+const openSearch = () => router.push('/search');
 
 /**
  * The floating search control beside the tab pill: a "Search" pill, or a 52 pt

@@ -1,0 +1,180 @@
+import { act, fireEvent, screen } from '@testing-library/react-native';
+import { router } from 'expo-router';
+import { renderRouter, type RenderRouterResult } from 'expo-router/testing-library';
+import { Text } from 'react-native';
+import RootLayout from '../../app/_layout';
+import TabsLayout from '../../app/(tabs)/_layout';
+import Settings from '../../app/(tabs)/settings';
+import Family from '../../app/family/index';
+import Index from '../../app/index';
+import Search from '../../app/search';
+import SignIn from '../../app/sign-in';
+import { api } from '../../src/api/client';
+import { queryClient } from '../../src/api/queryClient';
+import { supabase } from '../../src/api/supabase';
+import { ProfileButton } from '../../src/ui/ProfileButton';
+import { waitFor } from '../../src/test-utils/waitFor';
+
+jest.mock('expo-font', () => ({
+  ...jest.requireActual('expo-font'),
+  useFonts: () => [true, null],
+}));
+jest.mock('@react-native-async-storage/async-storage', () =>
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
+);
+jest.mock('../../src/api/supabase', () => ({
+  supabase: {
+    auth: {
+      getSession: jest.fn(),
+      onAuthStateChange: jest.fn(),
+      signInWithPassword: jest.fn(),
+      signOut: jest.fn(),
+    },
+  },
+}));
+jest.mock('../../src/api/client', () => {
+  class ApiError extends Error {}
+  return { api: jest.fn(), ApiError };
+});
+
+const auth = supabase.auth as unknown as { getSession: jest.Mock; onAuthStateChange: jest.Mock };
+
+async function until<T>(get: () => T): Promise<T> {
+  let out!: T;
+  await waitFor(() => {
+    out = get();
+  });
+  return out;
+}
+
+const routes = {
+  _layout: RootLayout,
+  index: Index,
+  'sign-in': SignIn,
+  '(tabs)/_layout': TabsLayout,
+  '(tabs)/today': () => (
+    <>
+      <Text>Today screen</Text>
+      <ProfileButton />
+    </>
+  ),
+  '(tabs)/read': () => <Text>Read screen</Text>,
+  '(tabs)/memorize': () => <Text>Memorize screen</Text>,
+  '(tabs)/settings': Settings,
+  'family/index': Family,
+  'family/[id]': () => <Text>Profile screen</Text>,
+  search: Search,
+};
+
+/** Route names anywhere in the navigation state, outermost first. */
+const stackNames = (r: RenderRouterResult) => {
+  const names: string[] = [];
+  const walk = (n: unknown) => {
+    const node = n as { routes?: { name: string; state?: unknown }[] };
+    node.routes?.forEach((x) => {
+      names.push(x.name);
+      if (x.state) walk(x.state);
+    });
+  };
+  walk(r.getRouterState());
+  return names;
+};
+
+/** The root stack's route names, bottom to top (under expo-router's own `__root`). */
+const rootStack = (r: RenderRouterResult) => {
+  type Node = { routes?: { name: string; state?: Node }[] };
+  const top = r.getRouterState() as Node;
+  const root = top.routes?.[0]?.name === '__root' ? top.routes[0].state : top;
+  return (root?.routes ?? []).map((x) => x.name);
+};
+
+const tabLabels = () => screen.getAllByRole('tab').map((t) => t.props.accessibilityLabel as string);
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  queryClient.clear();
+  auth.getSession.mockResolvedValue({ data: { session: { access_token: 't' } } });
+  auth.onAuthStateChange.mockImplementation(() => ({ data: { subscription: { unsubscribe: jest.fn() } } }));
+  (api as jest.Mock).mockResolvedValue({
+    learners: [{ id: 'l1', kind: 'self', displayName: 'Omar', ageBand: '18_plus', level: 'reads_fluently' }],
+  });
+});
+
+describe('four-tab navigation', () => {
+  it('/settings opens the Settings tab and /family opens Family as a stack screen with Back', async () => {
+    const r = await renderRouter(routes, { initialUrl: '/today' });
+    await until(() => screen.getByText('Today screen'));
+    expect(tabLabels()).toEqual(['Today', 'Read', 'Practice', 'Settings']);
+
+    // The profile button switches to the Settings tab, without a second tabs navigator.
+    await fireEvent.press(await until(() => screen.getByRole('button', { name: 'Settings' })));
+    await until(() => screen.getByText('Sign out'));
+    expect(screen).toHavePathname('/settings');
+    expect(rootStack(r)).toEqual(['(tabs)']);
+    expect(stackNames(r)).toContain('settings');
+    expect(screen.getByRole('tab', { name: 'Settings' }).props.accessibilityState).toEqual({
+      selected: true,
+    });
+    // A tab root has no Back or Done.
+    expect(screen.queryByRole('button', { name: 'Back' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Done' })).toBeNull();
+
+    await act(async () => router.push('/family'));
+    await until(() => screen.getByText('Add a child'));
+    expect(screen).toHavePathname('/family');
+    expect(rootStack(r)).toEqual(['(tabs)', 'family/index']);
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Back' }));
+    await until(() => screen.getByText('Sign out'));
+    expect(screen).toHavePathname('/settings');
+    expect(rootStack(r)).toEqual(['(tabs)']);
+  });
+
+  it('/memorize still opens the Practice tab', async () => {
+    const r = await renderRouter(routes, { initialUrl: '/memorize' });
+    await until(() => screen.getByText('Memorize screen'));
+    expect(screen).toHavePathname('/memorize');
+    expect(rootStack(r)).toEqual(['(tabs)']);
+    expect(screen.getByRole('tab', { name: 'Practice' }).props.accessibilityState).toEqual({
+      selected: true,
+    });
+  });
+
+  it('all of them are unreachable when signed out', async () => {
+    auth.getSession.mockResolvedValue({ data: { session: null } });
+    for (const url of ['/settings', '/family', '/memorize', '/search']) {
+      const r = await renderRouter(routes, { initialUrl: url });
+      await until(() => screen.getByRole('button', { name: 'Sign in' }));
+      expect(screen).toHavePathname('/sign-in');
+      const names = stackNames(r);
+      for (const hidden of ['(tabs)', 'settings', 'memorize', 'family/index', 'search']) {
+        expect(names).not.toContain(hidden);
+      }
+      expect(screen.queryByText('Memorize screen')).toBeNull();
+      expect(screen.queryByText('Add a child')).toBeNull();
+    }
+  });
+
+  it('Settings has a Family row that opens /family', async () => {
+    const r = await renderRouter(routes, { initialUrl: '/settings' });
+    await fireEvent.press(await until(() => screen.getByRole('button', { name: 'Family' })));
+    await until(() => screen.getByText('Add a child'));
+    expect(screen).toHavePathname('/family');
+    expect(rootStack(r)).toEqual(['(tabs)', 'family/index']);
+  });
+
+  it('/search shows the coming-soon state with Back', async () => {
+    const r = await renderRouter(routes, { initialUrl: '/today' });
+    await until(() => screen.getByText('Today screen'));
+    await fireEvent.press(screen.getByRole('button', { name: 'Search' }));
+    await until(() => screen.getByText('Coming in the next update'));
+    expect(screen).toHavePathname('/search');
+    expect(screen.getByRole('header', { name: 'Search' })).toBeTruthy();
+    expect(rootStack(r)).toEqual(['(tabs)', 'search']);
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Back' }));
+    await until(() => screen.getByText('Today screen'));
+    expect(rootStack(r)).toEqual(['(tabs)']);
+  });
+});

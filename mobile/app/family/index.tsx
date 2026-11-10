@@ -9,13 +9,13 @@ import { useJariya } from '../../src/theme/theme';
 import { ErrorCard } from '../../src/ui/ErrorCard';
 import { Glass } from '../../src/ui/Glass';
 import { LargeTitle } from '../../src/ui/LargeTitle';
-import { useNowPlayingInset } from '../../src/ui/NowPlaying';
-import { ProfileButton } from '../../src/ui/ProfileButton';
 import { ShimmerList } from '../../src/ui/Shimmer';
+
+// A stack screen above the tabs, opened from Settings.
+const leave = () => (router.canGoBack() ? router.back() : router.replace('/settings'));
 
 export default function Family() {
   const j = useJariya();
-  const nowPlayingInset = useNowPlayingInset();
   const me = useMe();
   const activeId = useActiveLearnerId();
   const setLearner = useLearner((s) => s.setLearner);
@@ -30,7 +30,15 @@ export default function Family() {
   };
 
   return (
-    <LargeTitle title="Family" right={<ProfileButton />} bottomInset={110 + nowPlayingInset}>
+    <LargeTitle
+      title="Family"
+      tabBarScroll={false}
+      top={
+        <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={leave} style={styles.back}>
+          <Text style={[styles.backText, { color: j.accent }]}>‹ Back</Text>
+        </Pressable>
+      }
+    >
       <View style={styles.stack}>
         {!me.data && me.error ? (
           <ErrorCard error={me.error} onRetry={() => void me.refetch()} />
@@ -69,6 +77,8 @@ export default function Family() {
 }
 
 const styles = StyleSheet.create({
+  back: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' },
+  backText: { fontFamily: 'Inter-SemiBold', fontSize: 16 },
   stack: { gap: 14, paddingTop: 8 },
   pad: { paddingHorizontal: 20 },
   add: {

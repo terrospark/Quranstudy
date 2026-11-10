@@ -11,7 +11,7 @@ import { useReaderPosition } from '../../src/state/readerPosition';
 import { waitFor } from '../../src/test-utils/waitFor';
 import RootLayout from '../../app/_layout';
 import TabsLayout from '../../app/(tabs)/_layout';
-import Family from '../../app/(tabs)/family';
+import Family from '../../app/family/index';
 import Reader from '../../app/reader/[chapter]';
 
 jest.mock('expo-font', () => ({
@@ -96,7 +96,7 @@ const routes = {
   '(tabs)/today': () => <Text>Today screen</Text>,
   '(tabs)/read': () => <Text>Read screen</Text>,
   '(tabs)/memorize': () => <Text>Memorize screen</Text>,
-  '(tabs)/family': Family,
+  'family/index': Family,
   'reader/[chapter]': Reader,
 };
 
