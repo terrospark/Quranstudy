@@ -47,8 +47,9 @@ function RemoveForm({ learner }: { learner: Learner }) {
         setLearner(adult?.id ?? null);
       }
       void haptics.select();
-      // Closes this sheet and the profile under it; busy stays set while they go.
-      router.dismissTo('/family');
+      // Closes this sheet and the profile under it, back to wherever the profile was
+      // opened from (Family, Today or Practice); busy stays set while they go.
+      router.dismiss(2);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not remove the profile.');
       setBusy(false);

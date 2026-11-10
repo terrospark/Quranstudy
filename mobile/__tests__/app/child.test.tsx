@@ -411,7 +411,7 @@ describe('Remove sheet', () => {
     await fireEvent.changeText(input, 'Yusuf ');
     expect(button().props.accessibilityState.disabled).toBe(false);
     await press('Remove Yusuf');
-    await waitFor(() => expect(router.dismissTo).toHaveBeenCalledWith('/family'));
+    await waitFor(() => expect(router.dismiss).toHaveBeenCalledWith(2));
     expect(writes('DELETE')[0][0]).toBe('/v1/learners/l2');
   });
 
@@ -422,7 +422,7 @@ describe('Remove sheet', () => {
     await render(wrap(<Remove />));
     await fireEvent.changeText(screen.getByLabelText('Type the nickname to confirm'), 'Yusuf');
     await press('Remove Yusuf');
-    await waitFor(() => expect(router.dismissTo).toHaveBeenCalled());
+    await waitFor(() => expect(router.dismiss).toHaveBeenCalledWith(2));
     expect(useLearner.getState().learnerId).toBe('l1');
     // Playback must not cross profiles.
     expect(stop).toHaveBeenCalled();
@@ -437,6 +437,7 @@ describe('Remove sheet', () => {
     await fireEvent.changeText(screen.getByLabelText('Type the nickname to confirm'), 'Yusuf');
     await press('Remove Yusuf');
     await waitFor(() => expect(screen.getByText('Could not remove')).toBeTruthy());
+    expect(router.dismiss).not.toHaveBeenCalled();
     expect(router.dismissTo).not.toHaveBeenCalled();
   });
 

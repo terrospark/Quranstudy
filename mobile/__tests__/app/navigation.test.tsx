@@ -6,11 +6,14 @@ import RootLayout from '../../app/_layout';
 import TabsLayout from '../../app/(tabs)/_layout';
 import Settings from '../../app/(tabs)/settings';
 import Family from '../../app/family/index';
+import Remove from '../../app/family/remove';
 import Index from '../../app/index';
 import Search from '../../app/search';
 import SignIn from '../../app/sign-in';
 import { api } from '../../src/api/client';
 import { queryClient } from '../../src/api/queryClient';
+import { usePlayer } from '../../src/audio/player';
+import { useLearner } from '../../src/state/learner';
 import { supabase } from '../../src/api/supabase';
 import { ProfileButton } from '../../src/ui/ProfileButton';
 import { waitFor } from '../../src/test-utils/waitFor';
@@ -64,6 +67,7 @@ const routes = {
   '(tabs)/settings': Settings,
   'family/index': Family,
   'family/[id]': () => <Text>Profile screen</Text>,
+  'family/remove': Remove,
   search: Search,
 };
 
@@ -176,5 +180,72 @@ describe('four-tab navigation', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Back' }));
     await until(() => screen.getByText('Today screen'));
     expect(rootStack(r)).toEqual(['(tabs)']);
+  });
+});
+
+describe('removing a child', () => {
+  const adult = { id: 'l1', kind: 'self', nickname: 'Omar', ageBand: '18_plus', level: 'reads_fluently' };
+  const child = {
+    id: 'l2',
+    kind: 'child',
+    nickname: 'Yusuf',
+    ageBand: 'under_13',
+    level: 'learning_letters',
+  };
+  let removed: boolean;
+
+  beforeEach(() => {
+    removed = false;
+    (api as jest.Mock).mockImplementation(async (path: string, opts?: { method?: string }) => {
+      if (opts?.method === 'DELETE' && path === '/v1/learners/l2') {
+        removed = true;
+        return undefined;
+      }
+      return { learners: removed ? [adult] : [adult, child] };
+    });
+  });
+
+  /** Opens the child's profile and its remove sheet from where the router is now, then removes. */
+  async function removeYusuf() {
+    await act(async () => router.push('/family/l2'));
+    await until(() => screen.getByText('Profile screen'));
+    await act(async () => router.push({ pathname: '/family/remove', params: { id: 'l2' } }));
+    const input = await until(() => screen.getByLabelText('Type the nickname to confirm'));
+    await fireEvent.changeText(input, 'Yusuf');
+    await fireEvent.press(screen.getByRole('button', { name: 'Remove Yusuf' }));
+    await waitFor(() => expect(removed).toBe(true));
+  }
+
+  it('opened from Family, it closes the sheet and the profile and lands on Family', async () => {
+    const r = await renderRouter(routes, { initialUrl: '/settings' });
+    await act(async () => router.push('/family'));
+    await until(() => screen.getByText('Add a child'));
+    await removeYusuf();
+    await waitFor(() => expect(rootStack(r)).toEqual(['(tabs)', 'family/index']));
+    expect(screen).toHavePathname('/family');
+    expect(stackNames(r)).not.toContain('family/[id]');
+
+    // Back leaves Family for the Settings tab it came from, not the removed profile.
+    expect(router.canGoBack()).toBe(true);
+    await act(async () => router.back());
+    await waitFor(() => expect(rootStack(r)).toEqual(['(tabs)']));
+    expect(screen).toHavePathname('/settings');
+  });
+
+  it('opened from Today, it lands back on Today with no stale profile', async () => {
+    useLearner.setState({ learnerId: 'l2' });
+    const stop = jest.fn();
+    usePlayer.setState({ chapter: 2, playing: true, stop });
+    const r = await renderRouter(routes, { initialUrl: '/today' });
+    await until(() => screen.getByText('Today screen'));
+    await removeYusuf();
+    await waitFor(() => expect(rootStack(r)).toEqual(['(tabs)']));
+    expect(screen).toHavePathname('/today');
+    const names = stackNames(r);
+    expect(names).not.toContain('family/[id]');
+    expect(names).not.toContain('family/index');
+    // The active child is gone: the adult takes over and playback stops.
+    expect(useLearner.getState().learnerId).toBe('l1');
+    expect(stop).toHaveBeenCalled();
   });
 });
