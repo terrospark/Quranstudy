@@ -16,7 +16,7 @@ export function ComingSoon({ title, top }: { title: string; top?: ReactNode }) {
     <LargeTitle
       title={title}
       top={top}
-      right={<ProfileButton />}
+      right={pushed ? undefined : <ProfileButton />}
       tabBarScroll={!pushed}
       bottomInset={pushed ? 0 : 110}
     >

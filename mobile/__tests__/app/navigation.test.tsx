@@ -112,7 +112,7 @@ describe('four-tab navigation', () => {
     expect(tabLabels()).toEqual(['Today', 'Read', 'Practice', 'Settings']);
 
     // The profile button switches to the Settings tab, without a second tabs navigator.
-    await fireEvent.press(await until(() => screen.getByRole('button', { name: 'Settings' })));
+    await fireEvent.press(await until(() => screen.getByRole('button', { name: 'Profile and settings' })));
     await until(() => screen.getByText('Sign out'));
     expect(screen).toHavePathname('/settings');
     expect(rootStack(r)).toEqual(['(tabs)']);

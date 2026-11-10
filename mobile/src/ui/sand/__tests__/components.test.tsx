@@ -70,6 +70,14 @@ describe('sand base components', () => {
     expect(screen.getByTestId('row-divider')).toBeTruthy();
   });
 
+  it('SegmentedPill segments are at least 44pt tall touch targets', async () => {
+    await render(
+      <SegmentedPill label="Mode" options={[{ value: 'a', label: 'Alpha' }, { value: 'b', label: 'Beta' }]} value="a" onChange={() => {}} />,
+    );
+    const seg = StyleSheet.flatten(screen.getByRole('radio', { name: 'Alpha' }).props.style);
+    expect(seg.minHeight).toBeGreaterThanOrEqual(44);
+  });
+
   it('SegmentedPill selects, announces a radiogroup and calls onChange', async () => {
     const onChange = jest.fn();
     await render(

@@ -92,7 +92,7 @@ beforeEach(() => {
 it('opens Settings from the profile button showing the learner initial', async () => {
   await renderRouter(routes, { initialUrl: '/today' });
   expect(await until(() => screen.getByText('O'))).toBeTruthy();
-  await fireEvent.press(screen.getByRole('button', { name: 'Settings' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Profile and settings' }));
   expect(await until(() => screen.getByText('Sign out'))).toBeTruthy();
 });
 
@@ -151,7 +151,7 @@ it('signs out after confirming', async () => {
 
 it('leaves no signed-in screen behind after signing out from Today → Settings', async () => {
   const router = await renderRouter(routes, { initialUrl: '/today' });
-  await fireEvent.press(await until(() => screen.getByRole('button', { name: 'Settings' })));
+  await fireEvent.press(await until(() => screen.getByRole('button', { name: 'Profile and settings' })));
   await confirmSignOut();
   expect(await until(() => screen.getByRole('button', { name: 'Sign in' }))).toBeTruthy();
   expect(screen).toHavePathname('/sign-in');
@@ -173,7 +173,7 @@ it('clears the cache, player and per-user state on sign-out', async () => {
     useReaderPosition.getState().set('/reader/2?verse=5');
     usePlayback.getState().setPrefs('l1', { rate: 1.5 });
   });
-  await fireEvent.press(screen.getByRole('button', { name: 'Settings' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Profile and settings' }));
   await confirmSignOut();
   await until(() => screen.getByRole('button', { name: 'Sign in' }));
   expect(queryClient.getQueryCache().getAll()).toHaveLength(0);
@@ -193,7 +193,7 @@ it('opens a tucked tab bar on sign-out, on both threads', async () => {
   // The tuck reaches React in a microtask, which renderRouter's fake timers hold.
   await waitFor(() => expect(useTabBar.getState().tucked).toBe(true));
   expect(tabBarTuck.value).toBe(1);
-  await fireEvent.press(screen.getByRole('button', { name: 'Settings' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Profile and settings' }));
   await confirmSignOut();
   await until(() => screen.getByRole('button', { name: 'Sign in' }));
   expect(useTabBar.getState().tucked).toBe(false);

@@ -82,8 +82,8 @@ export function SegmentedPill<T extends string>({ options, value, onChange, labe
 }
 
 const styles = StyleSheet.create({
-  track: { height: 44, borderRadius: 999, flexDirection: 'row', padding: PAD },
+  track: { minHeight: 52, borderRadius: 999, flexDirection: 'row', padding: PAD },
   pill: { borderWidth: 1, position: 'absolute', top: PAD, bottom: PAD, left: PAD, borderRadius: 999 },
-  segment: { flex: 1, borderWidth: 1, borderColor: 'transparent', alignItems: 'center', justifyContent: 'center', borderRadius: 999 },
+  segment: { flex: 1, minHeight: 44, borderWidth: 1, borderColor: 'transparent', alignItems: 'center', justifyContent: 'center', borderRadius: 999 },
   text: { fontSize: 15 },
 });

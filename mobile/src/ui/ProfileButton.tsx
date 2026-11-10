@@ -14,8 +14,8 @@ export function ProfileButton() {
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel="Settings"
-      onPress={() => router.push('/settings')}
+      accessibilityLabel="Profile and settings"
+      onPress={() => router.navigate('/settings')}
       hitSlop={4}
     >
       <Glass strength="bar" radius={22} style={styles.circle}>
