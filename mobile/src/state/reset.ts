@@ -1,5 +1,6 @@
 import { queryClient } from '../api/queryClient';
 import { usePlayer } from '../audio/player';
+import { useDailySession } from './dailySession';
 import { useCelebration, useLearner } from './learner';
 import { usePlayback } from './playback';
 import { usePlayRange } from './playRange';
@@ -14,6 +15,7 @@ export function resetSignedOutState(): void {
   useCelebration.setState({ shown: {} });
   usePlayback.setState({ prefs: {} });
   usePlayRange.getState().reset();
+  useDailySession.getState().clear();
   useReaderPosition.setState({ lastReaderPath: null });
   resetTabBar();
 }
