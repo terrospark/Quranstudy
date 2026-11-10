@@ -28,9 +28,18 @@ describe('useLayout', () => {
     const { result } = await renderHook(() => useLayout());
     expect(result.current.isTablet).toBe(true);
     expect(result.current.columnWidth).toBe(608);
+  });
+
+  it('767 is still a phone', async () => {
+    mockWidth = 767;
+    const { result } = await renderHook(() => useLayout());
+    expect(result.current).toEqual({ isTablet: false, margin: 16, columnWidth: 735, width: 767 });
+  });
+
+  it('768 is the first tablet width', async () => {
     mockWidth = 768;
-    const r2 = await renderHook(() => useLayout());
-    expect(r2.result.current.columnWidth).toBeLessThanOrEqual(768 - 48);
+    const { result } = await renderHook(() => useLayout());
+    expect(result.current).toEqual({ isTablet: true, margin: 24, columnWidth: 608, width: 768 });
   });
 });
 
