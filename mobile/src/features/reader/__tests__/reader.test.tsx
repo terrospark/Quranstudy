@@ -19,6 +19,8 @@ import { useReaderPosition } from '../../../state/readerPosition';
 import { palette } from '../../../theme/palettes';
 import { useThemeSettings } from '../../../theme/settings';
 import { FlashList } from '@shopify/flash-list';
+import { localDate } from '../../../api/dates';
+import { useDailySession } from '../../../state/dailySession';
 import { AyahActions } from '../AyahActions';
 import { verseHighlight } from '../highlight';
 import { ReaderScreen } from '../ReaderScreen';
@@ -524,5 +526,31 @@ describe('reader settings sheet', () => {
     await fireEvent.press(screen.getByText('AbdulBaset AbdulSamad'));
     expect(useReaderSettings.getState().reciterId).toBe(2);
     expect(actions.stop).toHaveBeenCalled();
+  });
+});
+
+describe('guided session in the reader', () => {
+  afterEach(() => useDailySession.setState({ byLearner: {} }));
+
+  it('shows the session bar under the header while the read step is current', async () => {
+    useDailySession.getState().start('l1', localDate(), ['read', 'reflect']);
+    await render(wrap(<ReaderScreen chapter={1} />));
+    expect(screen.getByText('Step 1 of 2 · Read')).toBeTruthy();
+    expect(screen.getByText('Read 1 of 3')).toBeTruthy();
+  });
+
+  it('shows no bar without a session', async () => {
+    await render(wrap(<ReaderScreen chapter={1} />));
+    expect(screen.queryByText(/Step 1 of/)).toBeNull();
+  });
+
+  it('leaves room for the bar above the first ayah', async () => {
+    await render(wrap(<ReaderScreen chapter={1} />));
+    const plain = StyleSheet.flatten(screen.getByTestId('reader-list').props.contentContainerStyle).paddingTop;
+    await screen.unmount();
+    useDailySession.getState().start('l1', localDate(), ['read', 'reflect']);
+    await render(wrap(<ReaderScreen chapter={1} />));
+    const withBar = StyleSheet.flatten(screen.getByTestId('reader-list').props.contentContainerStyle).paddingTop;
+    expect(withBar - plain).toBe(64);
   });
 });

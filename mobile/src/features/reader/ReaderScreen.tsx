@@ -16,6 +16,7 @@ import { ErrorCard } from '../../ui/ErrorCard';
 import { Glass } from '../../ui/Glass';
 import { ShimmerList } from '../../ui/Shimmer';
 import { Icon } from '../../ui/icons';
+import { SESSION_BAR_HEIGHT, SessionBar, useSessionBarVisible } from '../session/SessionBar';
 import { PillBar } from './PillBar';
 import { useReaderSettings } from './readerSettings';
 import { useAutoScroll } from './useAutoScroll';
@@ -81,7 +82,9 @@ export function ReaderScreen({ chapter, initialVerse }: Props) {
     useReaderPosition.getState().set(`/reader/${chapter}${initialVerse ? `?verse=${initialVerse}` : ''}`);
   }, [chapter, initialVerse]);
 
-  const headerBottom = insets.top + HEADER_HEIGHT;
+  // During a guided session a bar sits under the header, so the text starts below both.
+  const sessionBar = useSessionBarVisible('read');
+  const headerBottom = insets.top + HEADER_HEIGHT + (sessionBar ? SESSION_BAR_HEIGHT : 0);
   const keys = useMemo(() => verses.data?.map((v) => v.verseKey), [verses.data]);
   const { list, onScrollBeginDrag } = useAutoScroll<Verse>(chapter, keys, headerBottom);
 
@@ -223,6 +226,11 @@ export function ReaderScreen({ chapter, initialVerse }: Props) {
           </Pressable>
         </View>
       </Glass>
+      {sessionBar && (
+        <View style={[styles.sessionBar, { top: insets.top + HEADER_HEIGHT }]}>
+          <SessionBar step="read" />
+        </View>
+      )}
       <View pointerEvents="box-none" style={[styles.pill, { bottom: insets.bottom + 16 }]}>
         <PillBar chapter={chapter} visibleVerse={visibleVerse} />
       </View>
@@ -254,4 +262,5 @@ const styles = StyleSheet.create({
   headerButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   bismillah: { fontFamily: 'AmiriQuran', textAlign: 'center', writingDirection: 'rtl', paddingVertical: 16 },
   pill: { position: 'absolute', left: 0, right: 0, height: 64 },
+  sessionBar: { position: 'absolute', left: 0, right: 0 },
 });

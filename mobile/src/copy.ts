@@ -27,6 +27,12 @@ export const copy = Object.freeze({
   ripples: (n: number) => `${n} ${n === 1 ? 'ripple' : 'ripples'} spreading on water, one for each ayah read`,
   readRange: (surah: string, from: number, to: number) =>
     from === to ? `${surah} ${from}` : `${surah} ${from} to ${to}`,
+  sessionStep: (i: number, n: number, label: string) => `Step ${i} of ${n} · ${label}`,
+  stepLabel: { read: 'Read', review: 'Review', root: 'Root of the day', reflect: 'Reflect' } as const,
+  readCount: (done: number, total: number) => `Read ${done} of ${total}`,
+  skip: 'Skip',
+  nextStep: (label: string) => `Next: ${label}`,
+  finish: 'Finish',
   rootMeaning: (meaning: string[]) => `Root meaning: ${meaning.join(' · ')}`,
   thisWord: (form: string) => `This word: ${form}`,
   appearsTimes: (n: number, forms: number) =>

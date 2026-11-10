@@ -18,17 +18,15 @@ import {
 } from './parse';
 import type { AyahAudio, Chapter, HifzSummary, Juz, Me, Reciter, Reflection, Verse, WirdState } from './types';
 
+import { localDate } from './dates';
+
 type Json = Record<string, unknown>;
 const list = (body: unknown, key: string): unknown[] => {
   const v = (body as Json | null | undefined)?.[key];
   return Array.isArray(v) ? v : [];
 };
 
-/** The learner's local calendar date as YYYY-MM-DD. */
-export function localDate(d: Date = new Date()): string {
-  const p = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
-}
+export { localDate };
 
 /**
  * How long learner data counts as fresh. Mutations invalidate what they change,
