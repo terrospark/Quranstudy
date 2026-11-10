@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { copy } from '../../copy';
 import { useJariya } from '../../theme/theme';
 import { type as font } from '../../theme/type';
@@ -30,7 +30,10 @@ export function SearchPill({ onPress = openSearch, tucked = false }: { onPress?:
         testID="search-pill"
         style={[styles.pill, size, searchCollapsed && styles.round]}
       >
-        <Icon name="search" color={j.ink} size={22} />
+        {/* position: relative keeps the icon above the glass layers on web, where positioned layers paint over static ones. */}
+        <View style={styles.icon}>
+          <Icon name="search" color={j.ink} size={22} />
+        </View>
         {searchCollapsed ? null : (
           <Text
             maxFontSizeMultiplier={1.3}
@@ -47,6 +50,7 @@ export function SearchPill({ onPress = openSearch, tucked = false }: { onPress?:
 
 const styles = StyleSheet.create({
   pill: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 18 },
+  icon: { position: 'relative' },
   round: { justifyContent: 'center', paddingHorizontal: 0 },
   text: { fontSize: 16, flexShrink: 1 },
 });
