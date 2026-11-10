@@ -9,6 +9,7 @@ const unitLabel = (n: number, unit: Unit) => UNITS[unit][n === 1 ? 0 : 1];
 
 /** Copy the product spec fixes. User-facing text never says "wird": it is the daily goal, and days flowing. */
 export const copy = Object.freeze({
+  search: 'Search',
   dailyGoal: 'Daily goal',
   todaysGoal: "Today's goal",
   goalDone: "Today's goal is done",

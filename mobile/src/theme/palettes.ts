@@ -41,6 +41,8 @@ export interface Jariya {
   goldFaint: string;
   sand: string;
   tabActive: string;
+  /** Icon and label on the active tab capsule. */
+  tabActiveInk: string;
   chipOn: string;
   teal: string;
   tealGraphic: string;
@@ -71,6 +73,7 @@ type Extras = Pick<
   | 'goldFaint'
   | 'sand'
   | 'tabActive'
+  | 'tabActiveInk'
   | 'chipOn'
   | 'teal'
   | 'tealGraphic'
@@ -201,6 +204,7 @@ const sandLight: FullBase = {
   goldFaint: '#ECDEBE',
   sand: '#EBE2D5',
   tabActive: '#EBDDBD',
+  tabActiveInk: '#48380F',
   chipOn: '#694F12',
   teal: '#0A7F84',
   tealGraphic: '#099BA0',
@@ -241,7 +245,9 @@ const sandDark: FullBase = {
   goldBadge: '#6B5422',
   goldFaint: '#2E2717',
   sand: '#2C2618',
-  tabActive: '#3A3120',
+  // Lighter than the chrome pill (#302E28) so the capsule shows at 3:1; dark ink sits on it.
+  tabActive: '#A88B4E',
+  tabActiveInk: '#14110B',
   chipOn: '#8A6510',
   teal: '#3CC4C9',
   tealGraphic: '#2FB3B8',
@@ -270,6 +276,7 @@ function extrasFrom(base: Base, surface: string, outline: string): Extras {
     goldFaint: withAlpha(base.accent, 0.15),
     sand: base.ringTrack,
     tabActive: withAlpha(base.accent, 0.18),
+    tabActiveInk: base.ink,
     chipOn: base.buttonFill,
     teal: base.accent,
     tealGraphic: base.accent,

@@ -41,6 +41,7 @@ const NEW_TOKENS = [
   'goldFaint',
   'sand',
   'tabActive',
+  'tabActiveInk',
   'chipOn',
   'teal',
   'tealGraphic',
@@ -70,6 +71,15 @@ describe('sand', () => {
     check(p.ink, p.sand, 4.5, 'ink on sand');
     for (const role of ['gold', 'tealGraphic', 'outline'] as const) check(p[role], p.bg, 3, `${role} on bg`);
     expect(fails).toEqual([]);
+  });
+
+  it('dark tab capsule is 3:1 on the chrome pill, and the active tab ink is 4.5:1 on it in both modes', () => {
+    const dark = palette('sand', true);
+    expect(contrast(dark.tabActive, dark.surface)).toBeGreaterThanOrEqual(3);
+    for (const d of [false, true]) {
+      const p = palette('sand', d);
+      expect(contrast(p.tabActiveInk, p.tabActive)).toBeGreaterThanOrEqual(4.5);
+    }
   });
 
   it('every family fills every new token', () => {
