@@ -41,7 +41,7 @@ export function ArcGauge({ value, size = 220, centerTitle, centerCaption }: Prop
       <Svg width={size} height={size}>
         <Defs>
           <RadialGradient id="orb" cx="50%" cy="50%" r="50%">
-            <Stop offset="0" stopColor="#FFFFFF" />
+            <Stop offset="0" stopColor={j.card} />
             <Stop offset="0.6" stopColor={edge} />
             <Stop offset="1" stopColor={outer} />
           </RadialGradient>
