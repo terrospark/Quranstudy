@@ -10,6 +10,7 @@ import { RIVER_HEIGHT } from '../../src/features/river/layout';
 import { RiverView } from '../../src/features/river/RiverView';
 import { WeekDrops } from '../../src/features/river/WeekDrops';
 import { YourStreamCard } from '../../src/features/river/YourStreamCard';
+import { SessionButton } from '../../src/features/session/SessionButton';
 import { RootOfTheDayCard } from '../../src/features/roots/RootOfTheDayCard';
 import { MemorizeCard } from '../../src/features/today/MemorizeCard';
 import { ReflectionCard } from '../../src/features/today/ReflectionCard';
@@ -117,6 +118,9 @@ export default function Today() {
             activeId={activeId}
             onPick={choose}
           />
+        )}
+        {activeId && activeWird && !activeWird.isPending && !due.isPending && (
+          <SessionButton learnerId={activeId} portion={activeWird.data?.portion ?? null} dueCount={due.data?.length ?? 0} />
         )}
         {activeId && activeWird && (
           <YourStreamCard

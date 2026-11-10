@@ -21,6 +21,7 @@ import { useRootOfTheDay } from '../../src/api/roots';
 import { usePlayer } from '../../src/audio/player';
 import { haptics } from '../../src/haptics';
 import { useLearner } from '../../src/state/learner';
+import { useDailySession } from '../../src/state/dailySession';
 import { useReaderPosition } from '../../src/state/readerPosition';
 
 jest.mock('expo-router', () => ({
@@ -379,5 +380,92 @@ describe('Today: root of the day', () => {
     await render(ui);
     expect(screen.getByTestId('root-of-the-day-loading')).toBeTruthy();
     expect(screen.queryByText('Root of the day')).toBeNull();
+  });
+});
+
+describe('Today: the daily session button', () => {
+  const todayKey = () => localDate();
+  const sessionOf = (id: string) => useDailySession.getState().sessionFor(id, todayKey());
+  const dueRow = { verseKey: '67:5' };
+  const startSession = (kinds: ('read' | 'review' | 'root' | 'reflect')[]) =>
+    useDailySession.getState().start('l1', todayKey(), kinds);
+
+  beforeEach(() => {
+    useDailySession.setState({ byLearner: {} });
+    (useRootOfTheDay as jest.Mock).mockReturnValue({ data: undefined, error: null, isPending: true, refetch: jest.fn() });
+  });
+
+  it('starts a session and opens the reader at the first open ayah of the portion', async () => {
+    (useHifzDue as jest.Mock).mockReturnValue(query({ data: [dueRow, dueRow] }));
+    await render(ui);
+    await fireEvent.press(screen.getByRole('button', { name: "Start today's session" }));
+    expect(sessionOf('l1')!.steps.map((x) => x.kind)).toEqual(['read', 'review', 'root', 'reflect']);
+    expect(router.push).toHaveBeenCalledWith('/reader/67?verse=5');
+  });
+
+  it('leaves out the review when nothing is due', async () => {
+    await render(ui);
+    await fireEvent.press(screen.getByRole('button', { name: "Start today's session" }));
+    expect(sessionOf('l1')!.steps.map((x) => x.kind)).toEqual(['read', 'root', 'reflect']);
+  });
+
+  it('leaves out the root step when roots are not available yet', async () => {
+    (useRootOfTheDay as jest.Mock).mockReturnValue({
+      data: undefined,
+      error: new ApiError(503, 'roots_unavailable', 'x'),
+      isPending: false,
+      refetch: jest.fn(),
+    });
+    await render(ui);
+    await fireEvent.press(screen.getByRole('button', { name: "Start today's session" }));
+    expect(sessionOf('l1')!.steps.map((x) => x.kind)).toEqual(['read', 'reflect']);
+  });
+
+  it('shows Continue with the step number and opens the current step', async () => {
+    startSession(['read', 'review', 'root', 'reflect']);
+    useDailySession.getState().complete('l1', 'read');
+    await render(ui);
+    await fireEvent.press(screen.getByRole('button', { name: 'Continue session · step 2 of 4' }));
+    expect(router.push).toHaveBeenCalledWith('/review');
+    expect(sessionOf('l1')!.steps[0]!.state).toBe('done');
+  });
+
+  it('after leaving a step the session is still where it was', async () => {
+    startSession(['read', 'root']);
+    await render(ui);
+    expect(screen.getByRole('button', { name: 'Continue session · step 1 of 2' })).toBeTruthy();
+  });
+
+  it('shows Session done and then reads from the Continue position', async () => {
+    startSession(['read']);
+    useDailySession.getState().complete('l1', 'read');
+    await render(ui);
+    await fireEvent.press(screen.getByRole('button', { name: 'Session done ✓' }));
+    expect(router.push).toHaveBeenCalledWith('/reader/67?verse=7');
+  });
+
+  it('follows the active learner', async () => {
+    startSession(['read', 'root']);
+    (useActiveLearnerId as jest.Mock).mockReturnValue('l2');
+    await render(ui);
+    expect(screen.getByRole('button', { name: "Start today's session" })).toBeTruthy();
+  });
+
+  it('a session from yesterday starts again', async () => {
+    useDailySession.getState().start('l1', '2000-01-01', ['read']);
+    await render(ui);
+    expect(screen.getByRole('button', { name: "Start today's session" })).toBeTruthy();
+  });
+
+  it('waits until the portion is known, so reading starts in the right place', async () => {
+    (useWirds as jest.Mock).mockImplementation((ids: string[]) =>
+      ids.map((id) => ({ ...query({ data: id === 'l2' ? wird(7, true) : undefined }), isPending: id !== 'l2' })),
+    );
+    await render(ui);
+    expect(screen.queryByRole('button', { name: "Start today's session" })).toBeNull();
+    // ...and appears once it is.
+    setWirds({ l1: wird(4), l2: wird(7, true) });
+    await render(ui);
+    expect(screen.getByRole('button', { name: "Start today's session" })).toBeTruthy();
   });
 });
