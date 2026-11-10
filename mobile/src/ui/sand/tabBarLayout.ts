@@ -1,7 +1,7 @@
 import { layoutFor } from './useLayout';
 
 /** Height of the open tab pill; NowPlaying stacks on it (src/ui/NowPlaying.tsx). */
-export const BAR_HEIGHT = 64;
+export const BAR_HEIGHT = 56;
 /** The tucked row: the current-tab pill and the search control are both this tall. */
 export const TUCKED_HEIGHT = 52;
 /** Width of the tucked current-tab pill. */
@@ -9,7 +9,7 @@ export const TUCKED_WIDTH = 150;
 /** The row floats this far above the bottom safe area. */
 export const BAR_FLOAT = 12;
 /** Inset of the tab slots (and the capsule) inside the tab pill. */
-export const BAR_PAD = 8;
+export const BAR_PAD = 4;
 /** The tab pill's glass border. */
 const BORDER = 1;
 /** Width the tab slots share inside a tab pill `tabsW` wide (inside the border and the inset). */

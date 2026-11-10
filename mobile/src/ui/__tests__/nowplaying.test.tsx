@@ -162,14 +162,14 @@ describe('NowPlaying', () => {
     try {
       usePlayer.setState({ chapter: 2, verseKey: '2:5', playing: true, ...actions });
       await render(wrap(<NowPlaying reciterId={7} />));
-      // Safe area 34 + tab bar float 12 + bar 64 + gap 8.
-      expect(bottomOf()).toBe(118);
+      // Safe area 34 + tab bar float 12 + bar 56 + gap 8.
+      expect(bottomOf()).toBe(110);
       await act(async () => useTabBar.setState({ tucked: true }));
       await act(async () => {
         jest.advanceTimersByTime(30);
       });
       // Mid-spring: on its way, not jumped.
-      expect(bottomOf()).toBeLessThan(118);
+      expect(bottomOf()).toBeLessThan(110);
       expect(bottomOf()).toBeGreaterThan(106);
       await act(async () => {
         jest.advanceTimersByTime(1000);

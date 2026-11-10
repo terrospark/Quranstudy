@@ -7,7 +7,7 @@ import { useReaderPosition } from '../../state/readerPosition';
 import { onScrollWorklet, resetTabBar, tabBarTuck, useTabBar } from '../../state/tabBar';
 import { getAnimatedStyle, withTiming } from 'react-native-reanimated';
 import { useA11y } from '../a11y';
-import { barRow, tabBarLayout, tabsInner } from '../sand/tabBarLayout';
+import { BAR_HEIGHT, BAR_PAD, TUCKED_HEIGHT, barRow, tabBarLayout, tabsInner } from '../sand/tabBarLayout';
 import { palette } from '../../theme/palettes';
 import { TabBar } from '../TabBar';
 
@@ -177,7 +177,7 @@ describe('TabBar', () => {
       expect(tabs.x + tabs.w).toBeLessThan(search.x);
       expect(search.x + search.w).toBeLessThanOrEqual(width - 8);
       // Four icon targets of at least 44 pt each fit in the pill.
-      expect(tabs.w / 4).toBeGreaterThanOrEqual(44 + 8);
+      expect(tabsInner(tabs.w) / 4).toBeGreaterThanOrEqual(44);
 
       mockWidth = width;
       const { unmount } = await render(<TabBar {...props(0)} />);
@@ -185,6 +185,14 @@ describe('TabBar', () => {
       expect(screen.getByRole('button', { name: 'Search' })).toBeTruthy();
       expect(screen.queryByText('Search')).toBeNull(); // collapsed to the round icon
       await unmount();
+    }
+  });
+
+  it('keeps the tab slots at least 44 high, and the tucked row no taller than the open one', () => {
+    expect(BAR_HEIGHT - 2 * BAR_PAD - 2).toBeGreaterThanOrEqual(44);
+    expect(TUCKED_HEIGHT).toBeLessThanOrEqual(BAR_HEIGHT);
+    for (const width of [320, 375, 390, 430, 480, 768, 1024, 1194]) {
+      expect(barRow(width, true).height).toBeLessThanOrEqual(barRow(width, false).height);
     }
   });
 
@@ -226,7 +234,7 @@ describe('TabBar', () => {
       const row = barRow(width, tucked);
       const h = StyleSheet.flatten(screen.getByTestId('search-pill').props.style).height;
       expect(h).toBe(row.search.h);
-      expect(row.height).toBe(tucked ? 52 : 64);
+      expect(row.height).toBe(tucked ? TUCKED_HEIGHT : BAR_HEIGHT);
       expect(row.search.h).toBeLessThanOrEqual(row.height);
       expect(row.tabs.h).toBeLessThanOrEqual(row.height);
       await unmount();
@@ -238,7 +246,7 @@ describe('TabBar', () => {
     await render(<TabBar {...props(3)} />);
     const st = animated('tab-capsule');
     const inner = tabsInner(tabBarLayout(390).tabs.w);
-    expect(st.left).toBeCloseTo(8 + (3 * inner) / 4, 5);
+    expect(st.left).toBeCloseTo(BAR_PAD + (3 * inner) / 4, 5);
     expect(st.width).toBeCloseTo(inner / 4, 5);
     expect(withTiming).not.toHaveBeenCalledWith(expect.anything(), { duration: 200 });
     jest.useRealTimers();
@@ -253,11 +261,11 @@ describe('TabBar', () => {
     await act(async () => {
       jest.advanceTimersByTime(16);
     });
-    expect(animated('tab-capsule').left).toBeLessThan(8 + (2 * inner) / 4 - 1); // still sliding
+    expect(animated('tab-capsule').left).toBeLessThan(BAR_PAD + (2 * inner) / 4 - 1); // still sliding
     await act(async () => {
       jest.advanceTimersByTime(400);
     });
-    expect(animated('tab-capsule').left).toBeCloseTo(8 + (2 * inner) / 4, 3);
+    expect(animated('tab-capsule').left).toBeCloseTo(BAR_PAD + (2 * inner) / 4, 3);
     jest.useRealTimers();
   });
 
@@ -271,7 +279,7 @@ describe('TabBar', () => {
       jest.advanceTimersByTime(16);
     });
     const inner = tabsInner(tabBarLayout(390).tabs.w);
-    expect(animated('tab-capsule').left).toBeCloseTo(8 + (2 * inner) / 4, 5);
+    expect(animated('tab-capsule').left).toBeCloseTo(BAR_PAD + (2 * inner) / 4, 5);
     // The only timing under Reduce Motion is the bar's own fade to opacity 1.
     expect((withTiming as jest.Mock).mock.calls.filter(([to]) => to !== 1)).toEqual([]);
     jest.useRealTimers();
