@@ -20,6 +20,10 @@ interface ReviewSessionProps {
   learnerId: string | null;
   /** Leaves the screen. */
   onExit: () => void;
+  /** The review ran to its end (its summary's Done); defaults to `onExit`. Closing early is only `onExit`. */
+  onFinish?: () => void;
+  /** Shown under the header, e.g. the daily session's bar. */
+  banner?: ReactNode;
 }
 
 /** Refreshes what the session changed, then leaves. */
@@ -36,9 +40,10 @@ function useLeave(learnerId: string | null, onExit: () => void) {
  * A focused review of today's due ayat. The queue is taken once from the due list,
  * so refetches after each answer never reshuffle or shrink the session in progress.
  */
-export function ReviewSession({ learnerId, onExit }: ReviewSessionProps) {
+export function ReviewSession({ learnerId, onExit, onFinish, banner }: ReviewSessionProps) {
   const due = useHifzDue(learnerId);
   const leave = useLeave(learnerId, onExit);
+  const finish = useLeave(learnerId, onFinish ?? onExit);
   // A focused session: recitation must not play over it (or give the answer away).
   // Paused rather than stopped, so the mini player can resume the surah afterwards.
   useEffect(() => {
@@ -48,7 +53,7 @@ export function ReviewSession({ learnerId, onExit }: ReviewSessionProps) {
   // Wait for the mount refetch so a stale cached list is not snapshotted.
   if (queue === null && due.data && !due.isFetching) setQueue(due.data.map((a) => a.verseKey));
 
-  if (queue) return <ActiveSession learnerId={learnerId} queue={queue} onLeave={leave} />;
+  if (queue) return <ActiveSession learnerId={learnerId} queue={queue} onLeave={leave} onFinish={finish} banner={banner} />;
 
   let body: ReactNode;
   if (due.error && !due.data) {
@@ -61,7 +66,7 @@ export function ReviewSession({ learnerId, onExit }: ReviewSessionProps) {
     );
   }
   return (
-    <Frame onClose={leave} progress={null}>
+    <Frame onClose={leave} progress={null} banner={banner}>
       {body}
     </Frame>
   );
@@ -71,9 +76,11 @@ interface ActiveSessionProps {
   learnerId: string | null;
   queue: string[];
   onLeave: () => void;
+  onFinish: () => void;
+  banner?: ReactNode;
 }
 
-function ActiveSession({ learnerId, queue, onLeave }: ActiveSessionProps) {
+function ActiveSession({ learnerId, queue, onLeave, onFinish, banner }: ActiveSessionProps) {
   const j = useJariya();
   const { reduceMotion } = useA11y();
   const [state, dispatch] = useReducer(reviewReducer, queue, initialReviewState);
@@ -151,12 +158,12 @@ function ActiveSession({ learnerId, queue, onLeave }: ActiveSessionProps) {
 
   if (total === 0) {
     return (
-      <Frame onClose={onLeave} progress={null}>
+      <Frame onClose={onLeave} progress={null} banner={banner}>
         <Glass style={[styles.empty, styles.margin]}>
           <Text style={[styles.emptyText, { color: j.ink }]}>Nothing to review today</Text>
           <Pressable
             accessibilityRole="button"
-            onPress={onLeave}
+            onPress={onFinish}
             style={[styles.done, { backgroundColor: j.buttonFill }]}
           >
             <Text style={[styles.answerText, { color: j.buttonInk }]}>Done</Text>
@@ -170,8 +177,8 @@ function ActiveSession({ learnerId, queue, onLeave }: ActiveSessionProps) {
     // Closed early: the screen is on its way out, so show nothing new.
     if (state.index < total) return <Frame onClose={onLeave} progress={null} />;
     return (
-      <Frame onClose={onLeave} progress={null}>
-        <ReviewSummary good={goodCount(state)} total={total} onDone={onLeave} />
+      <Frame onClose={onLeave} progress={null} banner={banner}>
+        <ReviewSummary good={goodCount(state)} total={total} onDone={onFinish} />
       </Frame>
     );
   }
@@ -187,7 +194,7 @@ function ActiveSession({ learnerId, queue, onLeave }: ActiveSessionProps) {
             .damping(springs.smooth.damping);
 
   return (
-    <Frame onClose={requestClose} progress={`${state.index + 1} of ${total}`}>
+    <Frame onClose={requestClose} progress={`${state.index + 1} of ${total}`} banner={banner}>
       {/* A new key per ayah: the next card slides in; the revealed one is simply replaced. */}
       <Animated.View key={current} entering={entering} style={styles.margin}>
         <ReviewCard verseKey={current} revealed={state.revealed} onReveal={onReveal} />
@@ -227,10 +234,11 @@ interface FrameProps {
   onClose: () => void;
   /** "3 of 12", or null outside a running session. */
   progress: string | null;
+  banner?: ReactNode;
   children?: ReactNode;
 }
 
-function Frame({ onClose, progress, children }: FrameProps) {
+function Frame({ onClose, progress, banner, children }: FrameProps) {
   const j = useJariya();
   const insets = useSafeAreaInsets();
   return (
@@ -247,6 +255,7 @@ function Frame({ onClose, progress, children }: FrameProps) {
         {progress && <Text style={[styles.progress, { color: j.soft }]}>{progress}</Text>}
         <View style={styles.close} />
       </View>
+      {banner}
       <ScrollView contentContainerStyle={[styles.body, { paddingBottom: insets.bottom + 24 }]}>
         {children}
       </ScrollView>

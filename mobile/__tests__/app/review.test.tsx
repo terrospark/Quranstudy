@@ -7,7 +7,11 @@ import { ReviewSession } from '../../src/features/review/ReviewSession';
 jest.mock('expo-router', () => ({
   router: { back: jest.fn(), replace: jest.fn(), canGoBack: jest.fn(() => true) },
 }));
-jest.mock('../../src/api/queries', () => ({ useActiveLearnerId: jest.fn() }));
+jest.mock('../../src/api/queries', () => ({ useActiveLearnerId: jest.fn(), useWird: jest.fn(() => ({ data: undefined })) }));
+jest.mock('@react-native-async-storage/async-storage', () =>
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
+);
 jest.mock('../../src/features/review/ReviewSession', () => ({ ReviewSession: jest.fn(() => null) }));
 
 const session = ReviewSession as unknown as jest.Mock;
