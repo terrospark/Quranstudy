@@ -10,6 +10,7 @@ import Family from '../../app/family/index';
 import Settings from '../../app/(tabs)/settings';
 import Privacy from '../../app/account/privacy';
 import About from '../../app/account/about';
+import Profile from '../../app/account/profile';
 import { api } from '../../src/api/client';
 import { queryClient } from '../../src/api/queryClient';
 import { supabase } from '../../src/api/supabase';
@@ -84,6 +85,7 @@ const routes = {
   '(tabs)/settings': Settings,
   'account/privacy': Privacy,
   'account/about': About,
+  'account/profile': Profile,
 };
 
 const learner = (id: string, kind: 'self' | 'child', name: string) => ({
@@ -149,7 +151,7 @@ async function answerAlert(alert: jest.SpyInstance, text: string) {
 }
 
 it('downloads my data through the share sheet', async () => {
-  await renderRouter(routes, { initialUrl: '/settings' });
+  await renderRouter(routes, { initialUrl: '/account/profile' });
   await fireEvent.press(await until(() => screen.getByRole('button', { name: 'Download my data' })));
   await until(() => expect(Sharing.shareAsync).toHaveBeenCalledTimes(1));
   expect(Sharing.shareAsync).toHaveBeenCalledWith(expect.stringContaining('jariya-data-'), expect.anything());
@@ -160,7 +162,7 @@ const exportCalls = () => apiMock.mock.calls.filter(([p]) => p === '/v1/me/expor
 it('shows the ripple loader while the export is pending, and sends one request on a double tap', async () => {
   let release: (v: unknown) => void = () => {};
   exportAnswer = () => new Promise((r) => (release = r));
-  await renderRouter(routes, { initialUrl: '/settings' });
+  await renderRouter(routes, { initialUrl: '/account/profile' });
   const button = await until(() => screen.getByRole('button', { name: 'Download my data' }));
   expect(screen.queryAllByLabelText('Loading')).toHaveLength(0);
   await act(async () => {
@@ -181,7 +183,7 @@ it('shows the ripple loader while the export is pending, and sends one request o
 
 it('shows an error card with retry when the export fails', async () => {
   exportAnswer = () => Promise.reject(new Error('Export unavailable'));
-  await renderRouter(routes, { initialUrl: '/settings' });
+  await renderRouter(routes, { initialUrl: '/account/profile' });
   await fireEvent.press(await until(() => screen.getByRole('button', { name: 'Download my data' })));
   expect(await until(() => screen.getByText('Export unavailable'))).toBeTruthy();
   expect(Sharing.shareAsync).not.toHaveBeenCalled();
@@ -194,7 +196,7 @@ it('shows an error card with retry when the export fails', async () => {
 
 it('shows an inline message when sharing is unavailable', async () => {
   (Sharing.isAvailableAsync as jest.Mock).mockResolvedValue(false);
-  await renderRouter(routes, { initialUrl: '/settings' });
+  await renderRouter(routes, { initialUrl: '/account/profile' });
   await fireEvent.press(await until(() => screen.getByRole('button', { name: 'Download my data' })));
   expect(await until(() => screen.getByText("Sharing isn't available on this device."))).toBeTruthy();
   expect(screen.getByText('Try again')).toBeTruthy();
@@ -202,7 +204,7 @@ it('shows an inline message when sharing is unavailable', async () => {
 
 it('hides Withdraw unless consent is granted', async () => {
   consent = 'pending';
-  await renderRouter(routes, { initialUrl: '/settings' });
+  await renderRouter(routes, { initialUrl: '/account/profile' });
   await until(() => screen.getByRole('button', { name: 'Download my data' }));
   await act(async () => {});
   expect(screen.queryByText('Withdraw parental consent')).toBeNull();
@@ -213,7 +215,7 @@ it('confirms before withdrawing, then revokes and moves a child learner to the a
   usePlayer.setState({ stop });
   useLearner.setState({ learnerId: 'c1' });
   const alert = jest.spyOn(Alert, 'alert');
-  await renderRouter(routes, { initialUrl: '/settings' });
+  await renderRouter(routes, { initialUrl: '/account/profile' });
   await fireEvent.press(await until(() => screen.getByRole('button', { name: 'Withdraw parental consent' })));
   expect(alert).toHaveBeenCalledWith(
     'Withdraw consent?',
@@ -237,7 +239,7 @@ it('stays on the adult with an inline error when the withdraw fails', async () =
   usePlayer.setState({ stop });
   useLearner.setState({ learnerId: 'c1' });
   const alert = jest.spyOn(Alert, 'alert');
-  await renderRouter(routes, { initialUrl: '/settings' });
+  await renderRouter(routes, { initialUrl: '/account/profile' });
   await fireEvent.press(await until(() => screen.getByRole('button', { name: 'Withdraw parental consent' })));
   await answerAlert(alert, 'Withdraw');
   expect(await until(() => screen.getByText('Revoke failed'))).toBeTruthy();
@@ -247,7 +249,7 @@ it('stays on the adult with an inline error when the withdraw fails', async () =
 });
 
 it('keeps Delete disabled until DELETE is typed, then deletes and lands on Sign in', async () => {
-  await renderRouter(routes, { initialUrl: '/settings' });
+  await renderRouter(routes, { initialUrl: '/account/profile' });
   const button = await until(() => screen.getByRole('button', { name: 'Delete my account' }));
   expect(button.props.accessibilityState.disabled).toBe(true);
   const input = screen.getByLabelText('Type DELETE to confirm');
@@ -261,7 +263,7 @@ it('keeps Delete disabled until DELETE is typed, then deletes and lands on Sign 
 
 it('stays signed in with an inline error when the delete fails', async () => {
   deleteFails = true;
-  await renderRouter(routes, { initialUrl: '/settings' });
+  await renderRouter(routes, { initialUrl: '/account/profile' });
   await fireEvent.changeText(await until(() => screen.getByLabelText('Type DELETE to confirm')), 'DELETE');
   await fireEvent.press(screen.getByRole('button', { name: 'Delete my account' }));
   expect(await until(() => screen.getByText('Server said no'))).toBeTruthy();
@@ -270,7 +272,7 @@ it('stays signed in with an inline error when the delete fails', async () => {
 });
 
 it('does not send two deletes on a double tap', async () => {
-  await renderRouter(routes, { initialUrl: '/settings' });
+  await renderRouter(routes, { initialUrl: '/account/profile' });
   await fireEvent.changeText(await until(() => screen.getByLabelText('Type DELETE to confirm')), 'DELETE');
   const press = screen.getByRole('button', { name: 'Delete my account' });
   await act(async () => {
@@ -288,7 +290,7 @@ it('opens Family from the Family row', async () => {
 });
 
 it('shows the privacy policy heading and the credits', async () => {
-  await renderRouter(routes, { initialUrl: '/settings' });
+  await renderRouter(routes, { initialUrl: '/account/profile' });
   await fireEvent.press(await until(() => screen.getByRole('button', { name: 'Privacy policy' })));
   expect(await until(() => screen.getByText('Jariya privacy policy'))).toBeTruthy();
   expect(screen.getByText('The short version')).toBeTruthy();
@@ -300,7 +302,7 @@ it('shows About & credits', async () => {
   expect(screen.getByText('Fonts')).toBeTruthy();
 });
 
-describe('dark mode on Settings', () => {
+describe('dark mode on Profile', () => {
   type Node = { type: string; props: Record<string, unknown>; children: (Node | string)[] | null };
 
   /** Every Text colour with the nearest painted background behind it (disabled controls skipped). */
@@ -323,17 +325,17 @@ describe('dark mode on Settings', () => {
   }
 
   it.each(['noor', 'nightGold'] as const)(
-    'keeps every label readable after switching %s to dark on the Settings screen',
+    'keeps every label readable after switching %s to dark on the Profile screen',
     async (family) => {
       await act(async () => useThemeSettings.setState({ family, appearance: 'light', reduceGlass: false }));
-      await renderRouter(routes, { initialUrl: '/settings' });
+      await renderRouter(routes, { initialUrl: '/account/profile' });
       await until(() => screen.getByRole('button', { name: 'Download my data' }));
       // Switch while the screen is open, the way the bug was found.
       await act(async () => useThemeSettings.setState({ appearance: 'dark' }));
       const j = palette(family, true);
       const labels = textOnBackgrounds(j.surface);
       expect(labels.map((l) => l.text)).toEqual(
-        expect.arrayContaining(['Reduce glass effects', 'Download my data', 'Privacy policy', 'Delete my account']),
+        expect.arrayContaining(['Download my data', 'Privacy policy', 'Delete my account']),
       );
       const low = labels.filter((l) => contrast(l.color, l.bg) < 4.5);
       expect(low).toEqual([]);

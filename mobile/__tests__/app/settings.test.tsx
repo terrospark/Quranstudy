@@ -10,6 +10,7 @@ import TabsLayout from '../../app/(tabs)/_layout';
 import Today from '../../app/(tabs)/today';
 import Family from '../../app/family/index';
 import Settings from '../../app/(tabs)/settings';
+import Profile from '../../app/account/profile';
 import { useThemeSettings } from '../../src/theme/settings';
 import { Alert, type AlertButton } from 'react-native';
 import { usePlayer } from '../../src/audio/player';
@@ -68,6 +69,7 @@ const routes = {
   '(tabs)/memorize': () => null,
   'family/index': Family,
   '(tabs)/settings': Settings,
+  'account/profile': Profile,
 };
 
 beforeEach(() => {
@@ -91,7 +93,17 @@ it('opens Settings from the profile button showing the learner initial', async (
   await renderRouter(routes, { initialUrl: '/today' });
   expect(await until(() => screen.getByText('O'))).toBeTruthy();
   await fireEvent.press(screen.getByRole('button', { name: 'Profile and settings' }));
+  expect(await until(() => screen.getByRole('button', { name: 'Profile' }))).toBeTruthy();
+  expect(screen.queryByText('Sign out')).toBeNull();
+});
+
+it('Sign out and the account tools live on the Profile screen', async () => {
+  await renderRouter(routes, { initialUrl: '/settings' });
+  await fireEvent.press(await until(() => screen.getByRole('button', { name: 'Profile' })));
+  expect(screen).toHavePathname('/account/profile');
   expect(await until(() => screen.getByText('Sign out'))).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Download my data' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Delete my account' })).toBeTruthy();
 });
 
 it('switches theme, appearance and reduce glass', async () => {
@@ -110,9 +122,10 @@ it('the theme control is a SwiftUI segmented control on iOS', async () => {
   expect(screen.getAllByTestId('swiftui-host').length).toBeGreaterThanOrEqual(1);
 });
 
-/** Presses Sign out and confirms in the alert. */
+/** Opens Profile from Settings, presses Sign out and confirms in the alert. */
 async function confirmSignOut() {
   const alert = jest.spyOn(Alert, 'alert');
+  await fireEvent.press(await until(() => screen.getByRole('button', { name: 'Profile' })));
   await fireEvent.press(await until(() => screen.getByText('Sign out')));
   const buttons = alert.mock.calls[0][2] as AlertButton[];
   await act(async () => buttons.find((b) => b.text === 'Sign out')?.onPress?.());
@@ -134,7 +147,7 @@ function routeNames(router: RenderRouterResult): string[] {
 
 it('asks before signing out and does nothing on Cancel', async () => {
   const alert = jest.spyOn(Alert, 'alert');
-  await renderRouter(routes, { initialUrl: '/settings' });
+  await renderRouter(routes, { initialUrl: '/account/profile' });
   await fireEvent.press(await until(() => screen.getByText('Sign out')));
   expect(alert).toHaveBeenCalledWith('Sign out?', expect.any(String), [
     expect.objectContaining({ text: 'Cancel', style: 'cancel' }),
@@ -161,7 +174,7 @@ it('leaves no signed-in screen behind after signing out from Today → Settings'
   expect(screen).toHavePathname('/sign-in');
   const names = routeNames(router);
   expect(names).toContain('sign-in');
-  for (const gone of ['(tabs)', 'today', 'settings', 'index']) expect(names).not.toContain(gone);
+  for (const gone of ['(tabs)', 'today', 'settings', 'account/profile', 'index']) expect(names).not.toContain(gone);
   expect(screen.queryByText('Today')).toBeNull();
 });
 
