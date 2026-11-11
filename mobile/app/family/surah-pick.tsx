@@ -8,7 +8,7 @@ import { sheet } from '../../src/features/reader/sheetStyles';
 import { haptics } from '../../src/haptics';
 import { useJariya } from '../../src/theme/theme';
 import { ErrorCard } from '../../src/ui/ErrorCard';
-import { Icon } from '../../src/ui/icons';
+import { Symbol } from '../../src/ui/native/Symbol';
 import { Shimmer } from '../../src/ui/Shimmer';
 
 /** The surah list for the target sheet's From / To: its own scrolling list, not a nested ScrollView. */
@@ -58,7 +58,7 @@ export default function SurahPickSheet() {
               style={sheet.row}
             >
               <Text style={[sheet.rowText, { color: j.ink }]}>{label}</Text>
-              {checked ? <Icon name="check" color={j.accent} /> : null}
+              {checked ? <Symbol name="check" color={j.accent} /> : null}
             </Pressable>
           );
         }}

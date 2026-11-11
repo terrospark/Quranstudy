@@ -8,7 +8,7 @@ import { useAutoSave } from '../../src/features/family/useAutoSave';
 import { sheet } from '../../src/features/reader/sheetStyles';
 import { useJariya } from '../../src/theme/theme';
 import { ErrorCard } from '../../src/ui/ErrorCard';
-import { Segmented } from '../../src/ui/Segmented';
+import { SegmentedControl } from '../../src/ui/native/SegmentedControl';
 
 const UNITS = [
   { value: 'ayahs', label: 'Ayat' },
@@ -52,7 +52,7 @@ function DailyForm({ learnerId, current }: { learnerId: string; current: WirdSet
 
   return (
     <>
-      <Segmented label={copy.dailyGoal} options={UNITS} value={unit} onChange={pickUnit} />
+      <SegmentedControl label={copy.dailyGoal} options={UNITS} value={unit} onChange={pickUnit} />
       <View style={styles.stepper}>
         <Round label="Decrease amount" sign="−" disabled={amount <= 1} onPress={() => step(-1)} />
         <Text style={[styles.amount, { color: j.ink }]}>{`${amount} ${copy.unitLabel(amount, unit)} a day`}</Text>

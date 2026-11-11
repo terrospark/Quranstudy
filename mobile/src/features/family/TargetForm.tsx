@@ -13,7 +13,7 @@ import { copy } from '../../copy';
 import { haptics } from '../../haptics';
 import { useJariya } from '../../theme/theme';
 import { ErrorCard } from '../../ui/ErrorCard';
-import { Segmented } from '../../ui/Segmented';
+import { SegmentedControl } from '../../ui/native/SegmentedControl';
 import { Shimmer } from '../../ui/Shimmer';
 import { sheet } from '../reader/sheetStyles';
 import { useTargetDraft, type SurahField } from './targetDraft';
@@ -266,7 +266,7 @@ function Form({ learnerId, current }: { learnerId: string; current: Target | nul
       <Text accessibilityRole="header" style={[sheet.heading, { color: j.ink }]}>
         Memorization target
       </Text>
-      <Segmented
+      <SegmentedControl
         label="Target"
         options={SCOPES}
         value={d.scope}

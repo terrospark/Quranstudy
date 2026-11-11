@@ -274,6 +274,11 @@ describe('Child page', () => {
 });
 
 describe('Goal sheet', () => {
+  it('the main-goal control is a SwiftUI segmented control on iOS', async () => {
+    await render(wrap(<Goal />));
+    expect(screen.getAllByTestId('swiftui-host').length).toBeGreaterThanOrEqual(1);
+  });
+
   it('goal sheet saves on change with no Save button and rolls back on error with the message inline', async () => {
     await render(wrap(<Goal />));
     noSaveButton();

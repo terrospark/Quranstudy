@@ -15,7 +15,7 @@ import { ApiError } from '../../api/client';
 import { haptics } from '../../haptics';
 import { withAlpha } from '../../theme/contrast';
 import { useJariya } from '../../theme/theme';
-import { Segmented } from '../../ui/Segmented';
+import { SegmentedControl } from '../../ui/native/SegmentedControl';
 import { sheet } from '../reader/sheetStyles';
 import { ConsentStep } from './ConsentStep';
 
@@ -221,7 +221,7 @@ export function AddChildForm() {
               Please do not use their full name
             </Text>
           </View>
-          <Segmented label="Age" options={AGES} value={(age ?? '') as Age} onChange={setAge} />
+          <SegmentedControl label="Age" options={AGES} value={(age ?? '') as Age} onChange={setAge} />
           <Chips label="Reading level" labels={LEVEL_LABELS} value={level} onChange={setLevel} />
           <Chips label="Main goal" labels={GOAL_LABELS} value={goal} onChange={setGoal} />
           {error && (

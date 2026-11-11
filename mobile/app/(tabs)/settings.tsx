@@ -5,11 +5,11 @@ import type { Appearance, Family } from '../../src/theme/palettes';
 import { useThemeSettings } from '../../src/theme/settings';
 import { useJariya } from '../../src/theme/theme';
 import { copy } from '../../src/copy';
-import { Icon } from '../../src/ui/icons';
+import { Symbol } from '../../src/ui/native/Symbol';
 import { SettingsGroup, SettingsRow } from '../../src/ui/SettingsGroup';
 import { LargeTitle } from '../../src/ui/LargeTitle';
 import { useNowPlayingInset } from '../../src/ui/NowPlaying';
-import { Segmented } from '../../src/ui/Segmented';
+import { SegmentedControl } from '../../src/ui/native/SegmentedControl';
 
 const FAMILIES: readonly { value: Family; label: string }[] = [
   { value: 'noor', label: 'Noor' },
@@ -39,19 +39,19 @@ export default function Settings() {
       <View style={styles.groups}>
         <SettingsGroup title={copy.settingsAppearance}>
           <View>
-            <SettingsRow icon={<Icon name="palette" color={j.accent} size={20} />} label={copy.settingsTheme} />
+            <SettingsRow icon={<Symbol name="palette" color={j.accent} size={20} />} label={copy.settingsTheme} />
             <View style={styles.control}>
-              <Segmented label={copy.settingsTheme} hideLabel options={FAMILIES} value={family} onChange={setFamily} />
+              <SegmentedControl label={copy.settingsTheme} hideLabel options={FAMILIES} value={family} onChange={setFamily} />
             </View>
           </View>
           <View>
-            <SettingsRow icon={<Icon name="mode" color={j.accent} size={20} />} label={copy.settingsMode} />
+            <SettingsRow icon={<Symbol name="mode" color={j.accent} size={20} />} label={copy.settingsMode} />
             <View style={styles.control}>
-              <Segmented label={copy.settingsMode} hideLabel options={APPEARANCES} value={appearance} onChange={setAppearance} />
+              <SegmentedControl label={copy.settingsMode} hideLabel options={APPEARANCES} value={appearance} onChange={setAppearance} />
             </View>
           </View>
           <SettingsRow
-            icon={<Icon name="glass" color={j.accent} size={20} />}
+            icon={<Symbol name="glass" color={j.accent} size={20} />}
             label={copy.settingsReduceGlass}
             hint={copy.settingsReduceGlassHint}
             trailing={

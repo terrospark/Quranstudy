@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { Icon, type IconName } from '../icons';
+import { type IconName } from '../icons';
+import { Symbol } from '../native/Symbol';
 import { type as font } from '../../theme/type';
 import { useJariya } from '../../theme/theme';
 
@@ -18,7 +19,7 @@ export function Row({ icon, label, subtitle, onPress, trailing, last }: Props) {
   const body = (
     <>
       <View testID="row-icon" style={styles.icon}>
-        <Icon name={icon} color={j.goldText} size={24} />
+        <Symbol name={icon} color={j.goldText} size={24} />
       </View>
       <View style={styles.text}>
         <Text maxFontSizeMultiplier={1.3} style={[styles.label, { color: j.ink }]}>
@@ -33,7 +34,7 @@ export function Row({ icon, label, subtitle, onPress, trailing, last }: Props) {
       {trailing}
       {onPress && !trailing ? (
         <View testID="row-chevron">
-          <Icon name="chevron" color={j.gold} size={18} />
+          <Symbol name="chevron" color={j.gold} size={18} />
         </View>
       ) : null}
       {!last && <View testID="row-divider" style={[styles.divider, { backgroundColor: j.cardBorder }]} />}

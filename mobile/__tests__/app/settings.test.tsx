@@ -104,6 +104,12 @@ it('switches theme, appearance and reduce glass', async () => {
   expect(useThemeSettings.getState().reduceGlass).toBe(true);
 });
 
+it('the theme control is a SwiftUI segmented control on iOS', async () => {
+  await renderRouter(routes, { initialUrl: '/settings' });
+  await until(() => screen.getByText('Night & Gold'));
+  expect(screen.getAllByTestId('swiftui-host').length).toBeGreaterThanOrEqual(1);
+});
+
 /** Presses Sign out and confirms in the alert. */
 async function confirmSignOut() {
   const alert = jest.spyOn(Alert, 'alert');

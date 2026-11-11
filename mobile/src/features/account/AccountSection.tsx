@@ -11,7 +11,7 @@ import { useJariya } from '../../theme/theme';
 import { ErrorCard } from '../../ui/ErrorCard';
 import { copy } from '../../copy';
 import { destructiveButton } from '../../ui/destructive';
-import { Icon } from '../../ui/icons';
+import { Symbol } from '../../ui/native/Symbol';
 import { SettingsGroup, SettingsRow } from '../../ui/SettingsGroup';
 import { RippleLoader } from '../../ui/ripple/RippleLoader';
 
@@ -103,7 +103,7 @@ export function AccountSection() {
 
   const ready = typed.trim() === 'DELETE' && !deleting;
 
-  const icon = (name: Parameters<typeof Icon>[0]['name']) => <Icon name={name} color={j.accent} size={20} />;
+  const icon = (name: Parameters<typeof Symbol>[0]['name']) => <Symbol name={name} color={j.accent} size={20} />;
   const delButton = destructiveButton(j, ready);
 
   return (
@@ -147,7 +147,7 @@ export function AccountSection() {
       <SettingsGroup title={copy.settingsDanger}>
         <View style={styles.danger}>
           <SettingsRow
-            icon={<Icon name="trash" color={j.error} size={20} />}
+            icon={<Symbol name="trash" color={j.error} size={20} />}
             label="Delete my account"
             tone="danger"
             hint="This permanently deletes your account, every profile and all progress. It cannot be undone. Type DELETE to confirm."

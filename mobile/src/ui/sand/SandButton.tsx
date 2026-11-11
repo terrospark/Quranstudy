@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, Text } from 'react-native';
 import { haptics } from '../../haptics';
-import { Icon, type IconName } from '../icons';
+import { type IconName } from '../icons';
+import { Symbol } from '../native/Symbol';
 import { type as font } from '../../theme/type';
 import { useJariya } from '../../theme/theme';
 
@@ -42,7 +43,7 @@ export function SandButton({ label, onPress, variant, tone = 'brown', icon, disa
       }}
       style={[styles.btn, { backgroundColor: bg, borderColor: border }]}
     >
-      {icon ? <Icon name={icon} color={ink} size={20} /> : null}
+      {icon ? <Symbol name={icon} color={ink} size={20} /> : null}
       <Text maxFontSizeMultiplier={1.3} style={[styles.text, { color: ink }]}>
         {label}
       </Text>
