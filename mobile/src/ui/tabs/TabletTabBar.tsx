@@ -7,10 +7,10 @@ import { type as font } from '../../theme/type';
 import { Glass } from '../Glass';
 import { Icon, type IconName } from '../icons';
 import { useLayout } from '../sand/useLayout';
-import { SEARCH_TAB, TAB_ITEMS, TABLET_BAR_GAP, TABLET_BAR_HEIGHT, TABLET_BAR_MAX_WIDTH } from './tabItems';
+import { SEARCH_TAB, TAB_ITEMS, TABLET_BAR_GAP, TABLET_BAR_HEIGHT } from './tabItems';
 
-const ICON = 22;
-const SEARCH_ICON = 20;
+const ICON = 26;
+const SEARCH_ICON = 22;
 const INDICATOR_HEIGHT = TABLET_BAR_HEIGHT - 8;
 
 function TabGlyph({ sf, icon, color, size }: { sf: string; icon: IconName; color: string; size: number }) {
@@ -22,7 +22,7 @@ function TabGlyph({ sf, icon, color, size }: { sf: string; icon: IconName; color
 
 /**
  * The bottom tab bar on iPad, drawn like the phone's iOS 26 bar: a floating chrome-glass pill
- * whose four tabs share the width, the selected one on a tabActive capsule, and a separate
+ * spanning the window inside the page margin, whose four tabs share the width, the selected one on a tabActive capsule, and a separate
  * round Search button the bar's height. iPadOS puts the system bar at the top; this one stays
  * at the bottom, where the reference has it. It never minimises.
  */
@@ -49,7 +49,7 @@ export function TabletTabBar({ state, emitter, navigateToTab, insets }: BottomTa
       pointerEvents="box-none"
       style={[styles.root, { bottom: insets.bottom + TABLET_BAR_GAP, paddingHorizontal: margin }]}
     >
-      <View accessibilityRole="tablist" style={styles.row}>
+      <View accessibilityRole="tablist" testID="tablet-tab-row" style={styles.row}>
         <Glass kind="chrome" strength="bar" radius={TABLET_BAR_HEIGHT / 2} testID="tablet-tab-pill" style={styles.pill}>
           {TAB_ITEMS.map((t) => {
             const selected = t.name === current;
@@ -90,11 +90,11 @@ export function TabletTabBar({ state, emitter, navigateToTab, insets }: BottomTa
 
 const styles = StyleSheet.create({
   root: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
-  row: { width: '100%', maxWidth: TABLET_BAR_MAX_WIDTH, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  row: { width: '100%', flexDirection: 'row', alignItems: 'center', gap: 8 },
   pill: { flex: 1, height: TABLET_BAR_HEIGHT, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 4 },
   tab: { flex: 1, height: INDICATOR_HEIGHT, alignItems: 'center', justifyContent: 'center', gap: 2 },
   indicator: { position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, borderRadius: INDICATOR_HEIGHT / 2 },
-  label: { fontFamily: font.uiMedium, fontSize: 10 },
+  label: { fontFamily: font.uiMedium, fontSize: 11 },
   search: { width: TABLET_BAR_HEIGHT, height: TABLET_BAR_HEIGHT },
   searchHit: { flex: 1, alignItems: 'center', justifyContent: 'center' },
 });

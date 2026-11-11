@@ -101,7 +101,11 @@ describe('TabletTabBar', () => {
     const search = StyleSheet.flatten(screen.getByTestId('tablet-tab-search').props.style);
     expect(search.width).toBe(TABLET_BAR_HEIGHT);
     expect(search.height).toBe(TABLET_BAR_HEIGHT);
-    expect(TABLET_BAR_HEIGHT).toBe(52);
+    expect(TABLET_BAR_HEIGHT).toBe(56);
+    // Spans the window inside the page margin, as the phone bar spans the phone.
+    const row = StyleSheet.flatten(screen.getByTestId('tablet-tab-row').props.style);
+    expect(row.width).toBe('100%');
+    expect(row.maxWidth).toBeUndefined();
   });
 
   it('falls back to the SVG icons off iOS', async () => {

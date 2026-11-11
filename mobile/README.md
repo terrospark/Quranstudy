@@ -117,7 +117,7 @@ All of this is included in Expo Go; nothing needs a development build.
 
 ### iPad (phase 1c)
 
-iPadOS puts the system tab bar at the **top** of the window, and Expo Go gives no way to move it. So on iPad the bottom bar is Jariya's own: a floating glass pill drawn like the iPhone's iOS 26 bar (same height, tabs sharing the width, the selected tab on a tinted capsule) with a round Search button beside it, 12 pt above the bottom edge. It does not shrink on scroll. iPhone keeps the system bar. Both are built from one table (`src/ui/tabs/tabItems.ts`), so they always show the same tabs.
+iPadOS puts the system tab bar at the **top** of the window, and Expo Go gives no way to move it. So on iPad the bottom bar is Jariya's own: a floating glass pill drawn like the iPhone's iOS 26 bar (same height, spanning the width, the selected tab on a tinted capsule) with a round Search button beside it, 12 pt above the bottom edge. It does not shrink on scroll. iPhone keeps the system bar. Both are built from one table (`src/ui/tabs/tabItems.ts`), so they always show the same tabs.
 
 ### Smoother (phase 1c)
 
