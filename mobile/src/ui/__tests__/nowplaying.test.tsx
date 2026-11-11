@@ -9,7 +9,8 @@ import { useChapters, useRecitation } from '../../api/queries';
 import type { AudioEngine, EngineStatus } from '../../audio/engine';
 import { setEngine, usePlayer } from '../../audio/player';
 import { useA11y } from '../a11y';
-import { NowPlaying, NowPlayingAccessory, nowPlayingVisible, useNowPlayingInset } from '../NowPlaying';
+import { NowPlaying, NowPlayingAccessory, nowPlayingVisible, useTabContentInset } from '../NowPlaying';
+import { TABLET_BAR_GAP, TABLET_BAR_HEIGHT } from '../tabs/tabItems';
 
 jest.mock('react-native-reanimated', () => {
   const actual = jest.requireActual('react-native-reanimated');
@@ -29,6 +30,11 @@ jest.mock('expo-router/native-tabs', () => ({
   NativeTabs: { BottomAccessory: { usePlacement: jest.fn(() => 'regular') } },
 }));
 jest.mock('expo-router', () => ({ router: { push: jest.fn() }, usePathname: jest.fn(() => '/today') }));
+let mockWidth = 390;
+jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
+  __esModule: true,
+  default: () => ({ width: mockWidth, height: 844, scale: 2, fontScale: 1 }),
+}));
 jest.mock('../../api/queries', () => ({ useChapters: jest.fn(), useRecitation: jest.fn() }));
 jest.mock('../../haptics', () => ({ haptics: { warn: jest.fn() } }));
 jest.mock('@react-native-async-storage/async-storage', () => ({
@@ -83,6 +89,7 @@ const real = { toggle: usePlayer.getState().toggle, stop: usePlayer.getState().s
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockWidth = 390;
   usePlayer.setState(real);
   setEngine(new FakeEngine(), new FakeEngine());
   placement.mockReturnValue('regular');
@@ -164,6 +171,15 @@ describe('NowPlaying', () => {
     await render(wrap(<NowPlaying reciterId={7} />));
     // iOS tab bar 49 + safe area 34 + gap 8.
     expect(StyleSheet.flatten(screen.getByTestId('now-playing').props.style).bottom).toBe(49 + insets.bottom + 8);
+  });
+
+  it('on a tablet the floating pill sits above the tablet bar', async () => {
+    mockWidth = 1194;
+    usePlayer.setState({ chapter: 2, verseKey: '2:5', playing: true, ...actions });
+    await render(wrap(<NowPlaying reciterId={7} />));
+    expect(StyleSheet.flatten(screen.getByTestId('now-playing').props.style).bottom).toBe(
+      insets.bottom + TABLET_BAR_GAP + TABLET_BAR_HEIGHT + 8,
+    );
   });
 
   it('keeps targets at least 44 pt and caps text growth for large type', async () => {
@@ -270,10 +286,19 @@ describe('NowPlaying', () => {
   });
 });
 
-describe('useNowPlayingInset', () => {
+describe('useTabContentInset', () => {
   function Probe() {
-    return <Text>{String(useNowPlayingInset())}</Text>;
+    return <Text>{String(useTabContentInset())}</Text>;
   }
+
+  it('on a tablet clears the bar, and the pill too once a surah is loaded', async () => {
+    mockWidth = 1194;
+    (isLiquidGlassAvailable as jest.Mock).mockReturnValue(true);
+    await render(wrap(<Probe />));
+    expect(screen.getByText(String(TABLET_BAR_HEIGHT + TABLET_BAR_GAP))).toBeTruthy();
+    await act(async () => usePlayer.setState({ chapter: 2, verseKey: '2:1' }));
+    expect(screen.getByText(String(TABLET_BAR_HEIGHT + TABLET_BAR_GAP + 64))).toBeTruthy();
+  });
 
   it('is 0 when Liquid Glass is available', async () => {
     (isLiquidGlassAvailable as jest.Mock).mockReturnValue(true);

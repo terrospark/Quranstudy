@@ -9,12 +9,12 @@ import { useJariya } from '../../src/theme/theme';
 import { ErrorCard } from '../../src/ui/ErrorCard';
 import { Glass } from '../../src/ui/Glass';
 import { LargeTitle } from '../../src/ui/LargeTitle';
-import { useNowPlayingInset } from '../../src/ui/NowPlaying';
+import { useTabContentInset } from '../../src/ui/NowPlaying';
 import { ProfileButton } from '../../src/ui/ProfileButton';
 
 export default function Memorize() {
   const j = useJariya();
-  const nowPlayingInset = useNowPlayingInset();
+  const contentInset = useTabContentInset();
   const me = useMe();
   const learnerId = useActiveLearnerId();
   // The sky only draws from these; their failures show in SummaryChips, and stars stay tappable.
@@ -24,7 +24,7 @@ export default function Memorize() {
   // Without /v1/me there is no learner, so every learner query stays idle: show the failure here.
   if (!me.data && me.error) {
     return (
-      <LargeTitle title="Memorize" right={<ProfileButton />} bottomInset={nowPlayingInset}>
+      <LargeTitle title="Memorize" right={<ProfileButton />} bottomInset={contentInset}>
         <View style={styles.stack}>
           <ErrorCard error={me.error} onRetry={() => void me.refetch()} />
         </View>
@@ -34,7 +34,7 @@ export default function Memorize() {
 
   if (me.data && !learnerId) {
     return (
-      <LargeTitle title="Memorize" right={<ProfileButton />} bottomInset={nowPlayingInset}>
+      <LargeTitle title="Memorize" right={<ProfileButton />} bottomInset={contentInset}>
         <Glass style={styles.empty}>
           <Text style={[styles.caption, { color: j.soft }]}>
             Add a profile in Family to track memorization.
@@ -45,7 +45,7 @@ export default function Memorize() {
   }
 
   return (
-    <LargeTitle title="Memorize" right={<ProfileButton />} bottomInset={nowPlayingInset}>
+    <LargeTitle title="Memorize" right={<ProfileButton />} bottomInset={contentInset}>
       <View style={styles.stack}>
         <SummaryChips learnerId={learnerId} />
         <TargetCard learnerId={learnerId} />

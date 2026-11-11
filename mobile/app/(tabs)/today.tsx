@@ -22,7 +22,7 @@ import { dayBand } from '../../src/theme/palettes';
 import { useJariya } from '../../src/theme/theme';
 import { ErrorCard } from '../../src/ui/ErrorCard';
 import { LargeTitle } from '../../src/ui/LargeTitle';
-import { useNowPlayingInset } from '../../src/ui/NowPlaying';
+import { useTabContentInset } from '../../src/ui/NowPlaying';
 import { ProfileButton } from '../../src/ui/ProfileButton';
 import { ShimmerList } from '../../src/ui/Shimmer';
 import { rippleRefreshControl } from '../../src/ui/ripple/RippleRefresh';
@@ -31,7 +31,7 @@ const WEEK = 7;
 
 export default function Today() {
   const j = useJariya();
-  const nowPlayingInset = useNowPlayingInset();
+  const contentInset = useTabContentInset();
   const now = new Date();
   const band = dayBand(now);
   const me = useMe();
@@ -96,7 +96,7 @@ export default function Today() {
       header={<TodayHeader band={band} date={now} />}
       background={<Sky band={band} />}
       right={<ProfileButton />}
-      bottomInset={nowPlayingInset}
+      bottomInset={contentInset}
       refreshing={refreshing}
       refreshControl={rippleRefreshControl(j, refresh, refreshing)}
     >

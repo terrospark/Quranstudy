@@ -7,7 +7,7 @@ import { useJariya } from '../../src/theme/theme';
 import { Glass } from '../../src/ui/Glass';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LargeTitle, restoreOffset } from '../../src/ui/LargeTitle';
-import { useNowPlayingInset } from '../../src/ui/NowPlaying';
+import { useTabContentInset } from '../../src/ui/NowPlaying';
 import { ProfileButton } from '../../src/ui/ProfileButton';
 
 type Tab = 'surah' | 'juz';
@@ -45,7 +45,7 @@ function Switcher({ value, onChange }: { value: Tab; onChange: (t: Tab) => void 
 
 export default function Read() {
   const [tab, setTab] = useState<Tab>('surah');
-  const nowPlayingInset = useNowPlayingInset();
+  const contentInset = useTabContentInset();
   const insetTop = useSafeAreaInsets().top;
   const current = useRef<Tab>('surah');
   const scrollRef = useRef<ScrollViewInstance>(null);
@@ -80,7 +80,7 @@ export default function Read() {
     <LargeTitle
       title="Read the Quran"
       right={<ProfileButton />}
-      bottomInset={nowPlayingInset}
+      bottomInset={contentInset}
       scrollRef={scrollRef}
       onScroll={(v) => {
         y.current = v;

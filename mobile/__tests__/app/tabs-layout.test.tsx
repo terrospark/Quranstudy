@@ -1,4 +1,4 @@
-import { act, screen } from "@testing-library/react-native";
+import { act, fireEvent, screen } from "@testing-library/react-native";
 import { NativeTabs } from "expo-router/native-tabs";
 import { renderRouter } from "expo-router/testing-library";
 import {
@@ -13,6 +13,7 @@ import { useReaderSettings } from "../../src/features/reader/readerSettings";
 import { usePlayer } from "../../src/audio/player";
 import { NowPlayingAccessory } from "../../src/ui/NowPlaying";
 import TabsLayout from "../../app/(tabs)/_layout";
+import SearchLayout from "../../app/(tabs)/search/_layout";
 import { palette } from "../../src/theme/palettes";
 import { useThemeSettings } from "../../src/theme/settings";
 import { type as font } from "../../src/theme/type";
@@ -25,6 +26,12 @@ jest.mock("@react-native-async-storage/async-storage", () =>
 jest.mock("../../src/api/queries", () => ({
   useChapters: () => ({ data: undefined }),
   useRecitation: () => ({ data: undefined }),
+}));
+
+let mockWidth = 390;
+jest.mock("react-native/Libraries/Utilities/useWindowDimensions", () => ({
+  __esModule: true,
+  default: () => ({ width: mockWidth, height: 844, scale: 2, fontScale: 1 }),
 }));
 
 /** RNTL v14 cannot reach composite props, so the real NativeTabs is wrapped to record what it is given. */
@@ -45,6 +52,7 @@ const routes = {
   "(tabs)/read": () => <Text>Read screen</Text>,
   "(tabs)/memorize": () => <Text>Memorize screen</Text>,
   "(tabs)/settings": () => <Text>Settings screen</Text>,
+  "(tabs)/search/_layout": SearchLayout,
   "(tabs)/search/index": () => <Text>Search screen</Text>,
 };
 
@@ -66,6 +74,7 @@ const part = (trigger: El, type: unknown) =>
 
 beforeEach(() => {
   seen.length = 0;
+  mockWidth = 390;
   (isLiquidGlassAvailable as jest.Mock).mockReturnValue(false);
   usePlayer.setState({ chapter: null, verseKey: null });
   useThemeSettings.setState({
@@ -168,4 +177,41 @@ it("shows no accessory while nothing plays", async () => {
   await renderRouter(routes, { initialUrl: "/today" });
   const { props } = await tabs();
   expect(accessory(props)).toBeUndefined();
+});
+
+describe("on a tablet", () => {
+  it("renders the JS tabs with the tablet bar instead of NativeTabs", async () => {
+    mockWidth = 1194;
+    await renderRouter(routes, { initialUrl: "/today" });
+    expect(screen.getByTestId("tablet-tab-bar")).toBeTruthy();
+    expect(seen).toHaveLength(0);
+    expect(screen.getByText("Today screen")).toBeTruthy();
+    await fireEvent.press(screen.getByRole("tab", { name: "Read" }));
+    expect(screen.getByText("Read screen")).toBeTruthy();
+    expect(screen).toHavePathname("/read");
+    await fireEvent.press(screen.getByRole("tab", { name: "Search" }));
+    expect(screen.getByText("Search screen")).toBeTruthy();
+    expect(screen).toHavePathname("/search");
+  });
+
+  it("floats the now-playing pill above the tablet bar, with or without Liquid Glass", async () => {
+    mockWidth = 1194;
+    (isLiquidGlassAvailable as jest.Mock).mockReturnValue(true);
+    usePlayer.setState({ chapter: 2, verseKey: "2:5" });
+    await renderRouter(routes, { initialUrl: "/today" });
+    expect(screen.getByTestId("now-playing")).toBeTruthy();
+  });
+
+  it("keeps the current tab when the width crosses the tablet breakpoint", async () => {
+    mockWidth = 1194;
+    await renderRouter(routes, { initialUrl: "/read" });
+    expect(screen.getByTestId("tablet-tab-bar")).toBeTruthy();
+    mockWidth = 390;
+    // A theme change re-renders the layout, as a rotation or Split View would.
+    await act(async () => useThemeSettings.setState({ appearance: "dark" }));
+    expect(screen.queryByTestId("tablet-tab-bar")).toBeNull();
+    expect(seen.length).toBeGreaterThan(0);
+    expect(screen.getByText("Read screen")).toBeTruthy();
+    expect(screen).toHavePathname("/read");
+  });
 });

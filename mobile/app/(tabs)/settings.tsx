@@ -8,7 +8,7 @@ import { copy } from '../../src/copy';
 import { SfSymbol } from '../../src/ui/native/Symbol';
 import { SettingsGroup, SettingsRow } from '../../src/ui/SettingsGroup';
 import { LargeTitle } from '../../src/ui/LargeTitle';
-import { useNowPlayingInset } from '../../src/ui/NowPlaying';
+import { useTabContentInset } from '../../src/ui/NowPlaying';
 import { SegmentedControl } from '../../src/ui/native/SegmentedControl';
 
 const FAMILIES: readonly { value: Family; label: string }[] = [
@@ -31,11 +31,11 @@ function confirmSignOut() {
 
 export default function Settings() {
   const j = useJariya();
-  const nowPlayingInset = useNowPlayingInset();
+  const contentInset = useTabContentInset();
   const { family, appearance, reduceGlass, setFamily, setAppearance, setReduceGlass } = useThemeSettings();
 
   return (
-    <LargeTitle title="Settings" bottomInset={nowPlayingInset}>
+    <LargeTitle title="Settings" bottomInset={contentInset}>
       <View style={styles.groups}>
         <SettingsGroup title={copy.settingsAppearance}>
           <View>
