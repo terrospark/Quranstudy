@@ -29,6 +29,7 @@ export function SegmentedControl<T extends string>({
 }: Props<T>) {
   const j = useJariya();
 
+  // The fallbacks fire their own selection haptic; only the native picker needs this one.
   const handle = (next: T) => {
     if (next !== value) void haptics.select();
     onChange(next);
@@ -36,9 +37,9 @@ export function SegmentedControl<T extends string>({
 
   if (Platform.OS !== 'ios') {
     return options.length <= 3 ? (
-      <SegmentedPill options={options} value={value} onChange={handle} label={label} />
+      <SegmentedPill options={options} value={value} onChange={onChange} label={label} />
     ) : (
-      <Segmented options={options} value={value} onChange={handle} label={label} hideLabel={hideLabel} />
+      <Segmented options={options} value={value} onChange={onChange} label={label} hideLabel={hideLabel} />
     );
   }
 

@@ -83,4 +83,11 @@ describe('SegmentedControl', () => {
     });
     expect(haptics.select).toHaveBeenCalledTimes(1);
   });
+
+  it('Android fires the selection haptic exactly once per new selection', async () => {
+    setOS('android');
+    await render(<SegmentedControl options={three} value="a" onChange={jest.fn()} label="Mode" />);
+    await fireEvent.press(screen.getByRole('radio', { name: 'Beta' }));
+    expect(haptics.select).toHaveBeenCalledTimes(1);
+  });
 });

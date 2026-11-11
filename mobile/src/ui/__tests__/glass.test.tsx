@@ -166,6 +166,11 @@ describe('Glass with Liquid Glass', () => {
     });
     await render(<Glass testID="g" kind="chrome" />);
     expect(screen.queryByTestId('glass-view')).toBeNull();
+    expect(screen.queryByTestId('g-blur')).toBeNull();
+    expect(screen.getByTestId('g')).toHaveStyle({ backgroundColor: palette('noor', true).surface });
+    await act(async () => {
+      useThemeSettings.setState({ reduceGlass: false });
+    });
   });
 });
 
