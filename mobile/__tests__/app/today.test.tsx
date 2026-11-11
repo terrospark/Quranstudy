@@ -24,6 +24,7 @@ import { useLearner } from '../../src/state/learner';
 import { useDailySession } from '../../src/state/dailySession';
 import { useReaderPosition } from '../../src/state/readerPosition';
 
+jest.mock('../../src/ui/swift/available', () => ({ swiftUIScreens: () => false }));
 jest.mock('expo-router', () => ({
   router: { push: jest.fn() },
   useIsFocused: () => true,

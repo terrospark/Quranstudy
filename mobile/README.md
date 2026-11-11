@@ -138,3 +138,10 @@ Settings now looks like the rest of Sand: a **Share Jariya** banner at the top (
 - **Profile:** opens a screen with your account tools (download my data, withdraw parental consent, delete my account) and **Sign out**, which moved there from the bottom of Settings. **Family** is the row under it.
 
 "Coming soon" never hides a fake: those rows get a real destination only when the feature exists.
+
+## SwiftUI screens (spec §4.6)
+
+On iOS the tab screens are SwiftUI, drawn by `@expo/ui/swift-ui` inside Expo Go: one `Host` per screen (`src/ui/swift/SwiftScreen.tsx`) with the native large title, toolbar and pull to refresh, Sand cards and pill buttons as system views (`SwiftCard`, `SwiftButton`), rings as `Gauge`s, and the system's loading and error views. What SwiftUI cannot draw (the river, the sky, the week drops, the star sky, Quran text in Amiri) stays React Native, hosted with `RNHostView`. Android, web and jest keep the React Native screens: each route file's default export is `swiftUIScreens() ? <XSwift/> : <XNative/>`.
+
+- **Today** (`src/screens/today/`) — shipped first and checked on the devices; the session button, the root card and the memorize card share their logic with the React Native screen through `useSessionAction`, `useRootOfTheDayCard` and `useMemorizeSummary`.
+- Read home, Settings and Practice follow in that order.

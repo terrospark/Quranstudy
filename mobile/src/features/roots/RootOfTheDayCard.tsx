@@ -1,12 +1,9 @@
-import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { localDate } from '../../api/queries';
-import { useRootOfTheDay } from '../../api/roots';
 import { copy } from '../../copy';
-import { useReaderPosition } from '../../state/readerPosition';
 import { useJariya } from '../../theme/theme';
 import { Glass } from '../../ui/Glass';
 import { Shimmer } from '../../ui/Shimmer';
+import { useRootOfTheDayCard } from './useRootOfTheDayCard';
 
 /** The surah of the saved reading place, or null when there is none. */
 export function chapterOfPath(path: string | null): number | null {
@@ -20,32 +17,19 @@ export function chapterOfPath(path: string | null): number | null {
  */
 export function RootOfTheDayCard() {
   const j = useJariya();
-  const chapter = chapterOfPath(useReaderPosition((s) => s.lastReaderPath));
-  const { data, error, isPending } = useRootOfTheDay(chapter, localDate());
+  const card = useRootOfTheDayCard();
 
-  if (error) return null;
-  if (isPending || !data) {
+  if (card.status === 'hidden') return null;
+  if (card.status === 'loading') {
     return (
       <View style={styles.pad}>
         <Shimmer testID="root-of-the-day-loading" width="100%" height={132} radius={24} />
       </View>
     );
   }
-  if (data.letters === '') return null;
-
-  const letters = data.letters.split('').join(' ');
-  const meaning = data.meaning.join(' · ');
-  const words = data.words
-    .map((w) => w.gloss)
-    .filter((g): g is string => !!g)
-    .join(' · ');
+  const { letters, meaning, words } = card;
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={`${copy.rootOfTheDay}: ${letters}${meaning ? `, ${meaning}` : ''}`}
-      onPress={() => router.push(`/root/${encodeURIComponent(data.letters)}`)}
-      style={styles.pad}
-    >
+    <Pressable accessibilityRole="button" accessibilityLabel={card.a11yLabel} onPress={card.open} style={styles.pad}>
       <Glass kind="card" radius={24} style={styles.card}>
         <Text style={[styles.label, { color: j.soft }]}>{copy.rootOfTheDay}</Text>
         <Text style={[styles.letters, { color: j.ink }]}>{letters}</Text>

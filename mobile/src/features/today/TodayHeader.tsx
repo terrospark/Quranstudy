@@ -2,14 +2,8 @@ import { StyleSheet, Text, View } from 'react-native';
 import { copy } from '../../copy';
 import type { DayBand } from '../../theme/palettes';
 import { useJariya } from '../../theme/theme';
+import { bandLine } from './bands';
 
-const BAND_LABEL: Record<DayBand, string> = {
-  afterFajr: 'After Fajr',
-  midday: 'Midday',
-  maghrib: 'After Maghrib',
-  night: 'After Isha',
-};
-const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
 interface Props {
   band: DayBand;
@@ -21,7 +15,7 @@ export function TodayHeader({ band, date }: Props) {
   const j = useJariya();
   return (
     <View style={styles.root}>
-      <Text style={[styles.band, { color: j.soft }]}>{`${BAND_LABEL[band]} · ${WEEKDAYS[date.getDay()]}`}</Text>
+      <Text style={[styles.band, { color: j.soft }]}>{bandLine(band, date)}</Text>
       <Text accessibilityRole="header" style={[styles.title, { color: j.ink }]}>
         {copy.riverTitle[band]}
       </Text>

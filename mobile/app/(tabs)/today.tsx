@@ -26,10 +26,17 @@ import { useTabContentInset } from '../../src/ui/NowPlaying';
 import { ProfileButton } from '../../src/ui/ProfileButton';
 import { ShimmerList } from '../../src/ui/Shimmer';
 import { rippleRefreshControl } from '../../src/ui/ripple/RippleRefresh';
+import { TodaySwift } from '../../src/screens/today/TodaySwift';
+import { swiftUIScreens } from '../../src/ui/swift/available';
 
 const WEEK = 7;
 
+/** SwiftUI on iOS (spec §4.6); the React Native screen everywhere else. */
 export default function Today() {
+  return swiftUIScreens() ? <TodaySwift /> : <TodayNative />;
+}
+
+export function TodayNative() {
   const j = useJariya();
   const contentInset = useTabContentInset();
   const now = new Date();
