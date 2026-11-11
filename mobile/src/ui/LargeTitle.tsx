@@ -15,7 +15,6 @@ import Animated, {
 } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { onScrollWorklet } from '../state/tabBar';
 import { FADE_MS } from '../theme/motion';
 import { useJariya } from '../theme/theme';
 import { Glass } from './Glass';
@@ -39,8 +38,6 @@ interface Props {
   refreshing?: boolean;
   /** Extra space under the content, e.g. to clear the tab bar. */
   bottomInset?: number;
-  /** Feed scroll position to the shared tab bar tuck state. Default true. */
-  tabBarScroll?: boolean;
   /** Shown under the title; stays pinned under the collapsed bar once the title scrolls away. */
   pinned?: ReactNode;
   /** Gives the caller the scroll view, e.g. to restore an offset. */
@@ -58,7 +55,6 @@ export function LargeTitle({
   refreshControl,
   refreshing = false,
   bottomInset = 0,
-  tabBarScroll = true,
   pinned,
   scrollRef,
   children,
@@ -90,7 +86,6 @@ export function LargeTitle({
         collapsedUI.value = next;
         scheduleOnRN(setCollapsed, next === 1);
       }
-      if (tabBarScroll) onScrollWorklet(y);
       if (hasOnScroll) scheduleOnRN(emitScroll, y);
     },
   });
@@ -100,15 +95,11 @@ export function LargeTitle({
   const toTop = () => ref.current?.scrollTo({ y: 0, animated: true });
 
   return (
-    <View style={[styles.root, { backgroundColor: j.bg }]}>
-      {background !== undefined && (
-        <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-          {background}
-        </View>
-      )}
+    <View collapsable={false} style={[styles.root, { backgroundColor: j.bg }]}>
       <Animated.ScrollView
         ref={ref}
         testID="large-title-scroll"
+        contentInsetAdjustmentBehavior="automatic"
         onScroll={handleScroll}
         scrollEventThrottle={16}
         refreshControl={refreshControl}
@@ -160,6 +151,12 @@ export function LargeTitle({
         )}
         {children}
       </Animated.ScrollView>
+      {/* After the scroll view, so that stays the first child the system tab bar tracks; zIndex keeps it behind. */}
+      {background !== undefined && (
+        <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.background]}>
+          {background}
+        </View>
+      )}
       {refreshing && (
         <View testID="refresh-loader" pointerEvents="none" style={[styles.loader, { top: insets.top + 4 }]}>
           <RippleLoader size={32} />
@@ -199,6 +196,7 @@ export function LargeTitle({
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
+  background: { zIndex: -1 },
   titleRow: {
     flexDirection: 'row',
     alignItems: 'center',

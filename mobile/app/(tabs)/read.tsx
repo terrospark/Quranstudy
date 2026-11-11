@@ -78,7 +78,7 @@ export default function Read() {
     <LargeTitle
       title="Read the Quran"
       right={<ProfileButton />}
-      bottomInset={110 + nowPlayingInset}
+      bottomInset={nowPlayingInset}
       scrollRef={scrollRef}
       onScroll={(v) => {
         y.current = v;

@@ -16,7 +16,6 @@ import { usePlayer } from '../../src/audio/player';
 import { useCelebration, useLearner } from '../../src/state/learner';
 import { usePlayback } from '../../src/state/playback';
 import { useReaderPosition } from '../../src/state/readerPosition';
-import { onScrollWorklet, tabBarTuck, useTabBar } from '../../src/state/tabBar';
 import { queryClient } from '../../src/api/queryClient';
 
 jest.mock('expo-font', () => ({
@@ -181,20 +180,4 @@ it('clears the cache, player and per-user state on sign-out', async () => {
   expect(useCelebration.getState().shown).toEqual({});
   expect(useReaderPosition.getState().lastReaderPath).toBeNull();
   expect(usePlayback.getState().prefs).toEqual({});
-});
-
-it('opens a tucked tab bar on sign-out, on both threads', async () => {
-  await renderRouter(routes, { initialUrl: '/today' });
-  await until(() => screen.getByText('O'));
-  await act(async () => {
-    for (const y of [0, 200]) onScrollWorklet(y);
-  });
-  // The tuck reaches React in a microtask, which renderRouter's fake timers hold.
-  await waitFor(() => expect(useTabBar.getState().tucked).toBe(true));
-  expect(tabBarTuck.value).toBe(1);
-  await fireEvent.press(screen.getByRole('button', { name: 'Profile and settings' }));
-  await confirmSignOut();
-  await until(() => screen.getByRole('button', { name: 'Sign in' }));
-  expect(useTabBar.getState().tucked).toBe(false);
-  expect(tabBarTuck.value).toBe(0);
 });

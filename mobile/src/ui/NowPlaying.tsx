@@ -1,36 +1,52 @@
 import { router, usePathname } from 'expo-router';
+import { NativeTabs } from 'expo-router/native-tabs';
 import { useEffect } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useShallow } from 'zustand/react/shallow';
 import { useChapters, useRecitation } from '../api/queries';
 import { usePlayer } from '../audio/player';
 import { Icon } from './icons';
-import { useTabBar } from '../state/tabBar';
 import { FADE_MS, springs } from '../theme/motion';
 import { useJariya } from '../theme/theme';
 import { useA11y } from './a11y';
 import { Glass } from './Glass';
 import { ProgressLine } from './ProgressLine';
-import { BAR_FLOAT, barRow } from './sand/tabBarLayout';
-import { useLayout } from './sand/useLayout';
+import { liquidGlassAvailable } from './native/liquidGlass';
 
 const HEIGHT = 56;
 const GAP = 8;
 const SLIDE = 80;
+const SIDE = 12;
+/** Where the system tab bar's top edge is, above the safe area, when it is the stock one. */
+const FALLBACK_BAR = Platform.select({ ios: 49, android: 80, default: 56 });
 
 /** True when a surah is loaded and its own reader is not the focused screen. */
 export function nowPlayingVisible(player: { chapter: number | null }, focusedRoute: string): boolean {
   return player.chapter != null && focusedRoute !== `/reader/${player.chapter}`;
 }
 
-/** Extra space tab screens leave under their content so the pill never covers it. */
+/** Extra space tab screens leave under their content: none when the system accessory insets them itself. */
 export function useNowPlayingInset(): number {
-  return usePlayer((s) => s.chapter != null) ? HEIGHT + GAP : 0;
+  const loaded = usePlayer((s) => s.chapter != null);
+  return !liquidGlassAvailable() && loaded ? HEIGHT + GAP : 0;
 }
 
-/** The "now playing" glass pill that sits above the tab bar. */
+/** Content of the system's bottom accessory (Liquid Glass); the system draws and places it. */
+export function NowPlayingAccessory({ reciterId }: { reciterId: number }) {
+  const pathname = usePathname();
+  const chapter = usePlayer((s) => s.chapter);
+  const placement = NativeTabs.BottomAccessory.usePlacement();
+  if (!nowPlayingVisible({ chapter }, pathname) || chapter == null) return null;
+  return (
+    <View testID="now-playing-accessory" style={styles.accessory}>
+      <PillContent chapter={chapter} reciterId={reciterId} compact={placement === 'inline'} />
+    </View>
+  );
+}
+
+/** The fallback floating pill, for devices without Liquid Glass. */
 export function NowPlaying({ reciterId }: { reciterId: number }) {
   const pathname = usePathname();
   const chapter = usePlayer((s) => s.chapter);
@@ -40,10 +56,30 @@ export function NowPlaying({ reciterId }: { reciterId: number }) {
 
 /** `reciterId` is the reader's, so the recitation (cached by the reader that started it) gives the length. */
 function Pill({ chapter, reciterId }: { chapter: number; reciterId: number }) {
-  const j = useJariya();
   const insets = useSafeAreaInsets();
   const { reduceMotion } = useA11y();
-  const tucked = useTabBar((s) => s.tucked);
+  const shown = useSharedValue(0);
+  useEffect(() => {
+    shown.value = reduceMotion ? withTiming(1, { duration: FADE_MS }) : withSpring(1, springs.snappy);
+  }, [reduceMotion, shown]);
+  const enter = useAnimatedStyle(() => ({
+    opacity: shown.value,
+    transform: [{ translateY: reduceMotion ? 0 : (1 - shown.value) * SLIDE }],
+  }));
+  const bottom = FALLBACK_BAR + insets.bottom + GAP;
+
+  return (
+    <Animated.View testID="now-playing" pointerEvents="box-none" style={[styles.wrap, { bottom }, enter]}>
+      <Glass testID="now-playing-glass" kind="chrome" strength="bar" radius={HEIGHT / 2} style={styles.pill}>
+        <PillContent chapter={chapter} reciterId={reciterId} compact={false} />
+      </Glass>
+    </Animated.View>
+  );
+}
+
+/** Surah, ayah, play/pause, stop and the progress line; `compact` keeps the surah, progress and play/pause. */
+function PillContent({ chapter, reciterId, compact }: { chapter: number; reciterId: number; compact: boolean }) {
+  const j = useJariya();
   const { verseKey, playing, index, toggle, stop } = usePlayer(
     useShallow((s) => ({
       verseKey: s.verseKey,
@@ -58,67 +94,46 @@ function Pill({ chapter, reciterId }: { chapter: number; reciterId: number }) {
   const name = useChapters().data?.find((c) => c.id === chapter)?.nameSimple ?? `Surah ${chapter}`;
   const ayah = verseKey ? Number(verseKey.split(':')[1]) : null;
 
-  const shown = useSharedValue(0);
-  useEffect(() => {
-    shown.value = reduceMotion ? withTiming(1, { duration: FADE_MS }) : withSpring(1, springs.snappy);
-  }, [reduceMotion, shown]);
-  const enter = useAnimatedStyle(() => ({
-    opacity: shown.value,
-    transform: [{ translateY: reduceMotion ? 0 : (1 - shown.value) * SLIDE }],
-  }));
-
-  // Follows the tab bar's tuck with the same spring (TabBar), or snaps under Reduce Motion.
-  const tuck = useSharedValue(tucked ? 1 : 0);
-  useEffect(() => {
-    tuck.value = reduceMotion ? (tucked ? 1 : 0) : withSpring(tucked ? 1 : 0, springs.snappy);
-  }, [tucked, reduceMotion, tuck]);
-  const base = insets.bottom + BAR_FLOAT + GAP;
-  // The tab bar row's real height, open and tucked (src/ui/sand/tabBarLayout.ts).
-  const { width } = useLayout();
-  const openH = barRow(width, false).height;
-  const tuckedH = barRow(width, true).height;
-  const lift = useAnimatedStyle(() => ({
-    bottom: base + openH + (tuckedH - openH) * tuck.value,
-  }));
   const open = () => router.push((ayah ? `/reader/${chapter}?verse=${ayah}` : `/reader/${chapter}`) as never);
 
   return (
-    <Animated.View testID="now-playing" pointerEvents="box-none" style={[styles.wrap, lift, enter]}>
-      <Glass testID="now-playing-glass" kind="chrome" strength="bar" radius={HEIGHT / 2} style={styles.pill}>
-        <Pressable
-          testID="now-playing-body"
-          accessibilityRole="button"
-          accessibilityLabel={`Now playing ${name}${ayah ? `, ayah ${ayah}` : ''}. Open reader`}
-          onPress={open}
-          style={styles.body}
-        >
-          <Text maxFontSizeMultiplier={1.3} numberOfLines={1} style={[styles.name, { color: j.ink }]}>
-            {name}
+    <>
+      <Pressable
+        testID="now-playing-body"
+        accessibilityRole="button"
+        accessibilityLabel={`Now playing ${name}${ayah ? `, ayah ${ayah}` : ''}. Open reader`}
+        onPress={open}
+        style={styles.body}
+      >
+        <Text maxFontSizeMultiplier={1.3} numberOfLines={1} style={[styles.name, { color: j.ink }]}>
+          {name}
+        </Text>
+        {ayah && !compact ? (
+          <Text maxFontSizeMultiplier={1.3} numberOfLines={1} style={[styles.ayah, { color: j.soft }]}>
+            {`Ayah ${ayah}`}
           </Text>
-          {ayah ? (
-            <Text maxFontSizeMultiplier={1.3} numberOfLines={1} style={[styles.ayah, { color: j.soft }]}>
-              {`Ayah ${ayah}`}
-            </Text>
-          ) : null}
-        </Pressable>
-        <Pressable accessibilityRole="button" accessibilityLabel={playing ? 'Pause' : 'Play'} onPress={toggle} style={styles.button}>
-          <Icon name={playing ? 'pause' : 'play'} color={j.ink} size={22} />
-        </Pressable>
+        ) : null}
+      </Pressable>
+      <Pressable accessibilityRole="button" accessibilityLabel={playing ? 'Pause' : 'Play'} onPress={toggle} style={styles.button}>
+        <Icon name={playing ? 'pause' : 'play'} color={j.ink} size={22} />
+      </Pressable>
+      {!compact && (
         <Pressable accessibilityRole="button" accessibilityLabel="Stop recitation" onPress={stop} style={styles.button}>
           <Icon name="close" color={j.soft} size={20} />
         </Pressable>
-        {index >= 0 && total > 0 && (
-          <View pointerEvents="none" style={styles.progress}>
-            <ProgressLine value={(index + 1) / total} />
-          </View>
-        )}
-      </Glass>
-    </Animated.View>
+      )}
+      {index >= 0 && total > 0 && (
+        <View pointerEvents="none" style={styles.progress}>
+          <ProgressLine value={(index + 1) / total} />
+        </View>
+      )}
+    </>
   );
 }
 
 const styles = StyleSheet.create({
-  wrap: { position: 'absolute', left: BAR_FLOAT, right: BAR_FLOAT },
+  wrap: { position: 'absolute', left: SIDE, right: SIDE },
+  accessory: { flex: 1, flexDirection: 'row', alignItems: 'center', paddingLeft: 18, paddingRight: 6 },
   pill: { minHeight: HEIGHT, flexDirection: 'row', alignItems: 'center', paddingLeft: 18, paddingRight: 6 },
   body: { flex: 1, minHeight: 44, justifyContent: 'center' },
   name: { fontFamily: 'Inter-SemiBold', fontSize: 15 },

@@ -1,4 +1,4 @@
-import { act } from "@testing-library/react-native";
+import { act, screen } from "@testing-library/react-native";
 import { NativeTabs } from "expo-router/native-tabs";
 import { renderRouter } from "expo-router/testing-library";
 import {
@@ -7,7 +7,10 @@ import {
   type ReactElement,
   type ReactNode,
 } from "react";
+import { isLiquidGlassAvailable } from "expo-glass-effect";
 import { Text } from "react-native";
+import { usePlayer } from "../../src/audio/player";
+import { NowPlayingAccessory } from "../../src/ui/NowPlaying";
 import TabsLayout from "../../app/(tabs)/_layout";
 import { palette } from "../../src/theme/palettes";
 import { useThemeSettings } from "../../src/theme/settings";
@@ -17,6 +20,11 @@ jest.mock("@react-native-async-storage/async-storage", () =>
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   require("@react-native-async-storage/async-storage/jest/async-storage-mock"),
 );
+
+jest.mock("../../src/api/queries", () => ({
+  useChapters: () => ({ data: undefined }),
+  useRecitation: () => ({ data: undefined }),
+}));
 
 /** RNTL v14 cannot reach composite props, so the real NativeTabs is wrapped to record what it is given. */
 const seen: (Record<string, unknown> & { children?: ReactNode })[] = [];
@@ -57,6 +65,8 @@ const part = (trigger: El, type: unknown) =>
 
 beforeEach(() => {
   seen.length = 0;
+  (isLiquidGlassAvailable as jest.Mock).mockReturnValue(false);
+  usePlayer.setState({ chapter: null, verseKey: null });
   useThemeSettings.setState({
     family: "sand",
     appearance: "light",
@@ -124,4 +134,33 @@ it("takes its colours from the tokens, in both palettes", async () => {
     fontFamily: font.uiMedium,
     color: dark.ink,
   });
+});
+
+const accessory = (props: { children?: ReactNode }) =>
+  kids(props.children).find((c) => c.type === NativeTabs.BottomAccessory);
+
+it("mounts the now-playing accessory inside NativeTabs.BottomAccessory when Liquid Glass is available", async () => {
+  (isLiquidGlassAvailable as jest.Mock).mockReturnValue(true);
+  usePlayer.setState({ chapter: 2, verseKey: "2:5" });
+  await renderRouter(routes, { initialUrl: "/today" });
+  const { props } = await tabs();
+  const bottom = accessory(props);
+  expect(bottom).toBeDefined();
+  expect(kids(bottom!.props.children)[0].type).toBe(NowPlayingAccessory);
+  expect(kids(bottom!.props.children)[0].props.reciterId).toEqual(expect.any(Number));
+});
+
+it("falls back to the floating pill without Liquid Glass", async () => {
+  usePlayer.setState({ chapter: 2, verseKey: "2:5" });
+  await renderRouter(routes, { initialUrl: "/today" });
+  const { props } = await tabs();
+  expect(accessory(props)).toBeUndefined();
+  expect(screen.getByTestId("now-playing")).toBeTruthy();
+});
+
+it("shows no accessory while nothing plays", async () => {
+  (isLiquidGlassAvailable as jest.Mock).mockReturnValue(true);
+  await renderRouter(routes, { initialUrl: "/today" });
+  const { props } = await tabs();
+  expect(accessory(props)).toBeUndefined();
 });

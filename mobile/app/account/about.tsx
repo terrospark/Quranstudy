@@ -10,7 +10,6 @@ export default function About() {
   return (
     <LargeTitle
       title="About & credits"
-      tabBarScroll={false}
       right={
         <Pressable accessibilityRole="button" onPress={() => router.back()} style={styles.done}>
           <Text style={[styles.doneText, { color: j.accent }]}>Done</Text>

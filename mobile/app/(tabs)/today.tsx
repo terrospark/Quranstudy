@@ -96,7 +96,7 @@ export default function Today() {
       header={<TodayHeader band={band} date={now} />}
       background={<Sky band={band} />}
       right={<ProfileButton />}
-      bottomInset={110 + nowPlayingInset}
+      bottomInset={nowPlayingInset}
       refreshing={refreshing}
       refreshControl={rippleRefreshControl(j, refresh, refreshing)}
     >

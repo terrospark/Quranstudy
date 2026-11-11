@@ -55,7 +55,6 @@ export default function SurahPage() {
   return (
     <LargeTitle
       title={chapter?.nameSimple ?? `Surah ${chapterId}`}
-      tabBarScroll={false}
       right={
         <Pressable accessibilityRole="button" onPress={back} style={styles.done}>
           <Text style={[styles.doneText, { color: j.accent }]}>Done</Text>

@@ -35,7 +35,7 @@ export default function Settings() {
   const { family, appearance, reduceGlass, setFamily, setAppearance, setReduceGlass } = useThemeSettings();
 
   return (
-    <LargeTitle title="Settings" bottomInset={110 + nowPlayingInset}>
+    <LargeTitle title="Settings" bottomInset={nowPlayingInset}>
       <View style={styles.groups}>
         <SettingsGroup title={copy.settingsAppearance}>
           <View>

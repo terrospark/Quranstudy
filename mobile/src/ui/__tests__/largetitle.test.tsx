@@ -1,8 +1,8 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { Profiler, useRef } from 'react';
-import { Text } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
+import type { ReactTestRendererJSON } from 'react-test-renderer';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { resetTabBar, useTabBar } from '../../state/tabBar';
 import { LargeTitle } from '../LargeTitle';
 
 jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
@@ -22,8 +22,6 @@ const scroll = (y: number) =>
     nativeEvent: { contentOffset: { y } },
   });
 
-beforeEach(() => resetTabBar());
-
 it('collapses past 52 pt and exposes a single header', async () => {
   await render(wrap(<LargeTitle title="Today" />));
   expect(screen.queryByTestId('collapsed-title')).toBeNull();
@@ -32,15 +30,21 @@ it('collapses past 52 pt and exposes a single header', async () => {
   expect(screen.getAllByRole('header')).toHaveLength(1);
 });
 
-it('feeds the tab bar unless tabBarScroll is false', async () => {
+it('the scroll view adjusts its insets automatically', async () => {
   await render(wrap(<LargeTitle title="Today" />));
-  await act(async () => scroll(200));
-  expect(useTabBar.getState().tucked).toBe(true);
-  resetTabBar();
-  await screen.unmount();
-  await render(wrap(<LargeTitle title="Settings" tabBarScroll={false} />));
-  await act(async () => scroll(200));
-  expect(useTabBar.getState().tucked).toBe(false);
+  expect(screen.getByTestId('large-title-scroll').props.contentInsetAdjustmentBehavior).toBe('automatic');
+});
+
+it('a background sits behind the scroll view', async () => {
+  await render(wrap(<LargeTitle title="Today" background={<Text>sky</Text>} />));
+  // The SafeAreaProvider's host view wraps the title's own root.
+  const root = (screen.toJSON() as ReactTestRendererJSON).children![0] as ReactTestRendererJSON;
+  const kids = root.children as ReactTestRendererJSON[];
+  // The scroll view stays the root's first child, which is what the system tab bar tracks.
+  expect(kids[0].props.testID).toBe('large-title-scroll');
+  const bg = kids.find((c) => JSON.stringify(c.children).includes('sky'))!;
+  expect(StyleSheet.flatten(bg.props.style)).toMatchObject({ position: 'absolute', zIndex: -1 });
+  expect(root.props.collapsable).toBe(false);
 });
 
 it('shows the ripple loader only while refreshing', async () => {

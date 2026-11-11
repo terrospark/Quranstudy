@@ -70,14 +70,14 @@ export default function ChildPage() {
 
   if (!me.data && me.error) {
     return (
-      <LargeTitle title="Profile" tabBarScroll={false}>
+      <LargeTitle title="Profile">
         <ErrorCard error={me.error} onRetry={() => void me.refetch()} />
       </LargeTitle>
     );
   }
   if (!me.data) {
     return (
-      <LargeTitle title="Profile" tabBarScroll={false}>
+      <LargeTitle title="Profile">
         <View style={styles.pad}>
           <Loading height={240} />
         </View>
@@ -86,7 +86,7 @@ export default function ChildPage() {
   }
   if (!learner || !id) {
     return (
-      <LargeTitle title="Profile not found" tabBarScroll={false}>
+      <LargeTitle title="Profile not found">
         <View style={[styles.pad, { gap: 14 }]}>
           <Text style={[styles.body, { color: j.soft }]}>This profile is no longer on your account.</Text>
           <Pressable
@@ -151,7 +151,6 @@ export default function ChildPage() {
   return (
     <LargeTitle
       title={name}
-      tabBarScroll={false}
       top={
         <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={leave} style={styles.back}>
           <Text style={[styles.headerText, { color: j.accent }]}>‹ Back</Text>

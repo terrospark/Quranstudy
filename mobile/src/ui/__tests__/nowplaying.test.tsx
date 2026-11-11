@@ -1,15 +1,15 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { StyleSheet, Text } from 'react-native';
-import { getAnimatedStyle, withSpring, withTiming } from 'react-native-reanimated';
+import { NativeTabs } from 'expo-router/native-tabs';
+import { isLiquidGlassAvailable } from 'expo-glass-effect';
+import { withSpring, withTiming } from 'react-native-reanimated';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { router, usePathname } from 'expo-router';
 import { useChapters, useRecitation } from '../../api/queries';
 import type { AudioEngine, EngineStatus } from '../../audio/engine';
 import { setEngine, usePlayer } from '../../audio/player';
-import { useTabBar } from '../../state/tabBar';
 import { useA11y } from '../a11y';
-import { barRow, BAR_FLOAT } from '../sand/tabBarLayout';
-import { NowPlaying, nowPlayingVisible, useNowPlayingInset } from '../NowPlaying';
+import { NowPlaying, NowPlayingAccessory, nowPlayingVisible, useNowPlayingInset } from '../NowPlaying';
 
 jest.mock('react-native-reanimated', () => {
   const actual = jest.requireActual('react-native-reanimated');
@@ -24,6 +24,9 @@ jest.mock('react-native-reanimated', () => {
 jest.mock('../a11y', () => ({
   useA11y: jest.fn(() => ({ reduceMotion: false, reduceTransparency: false })),
   useGlassOn: () => true,
+}));
+jest.mock('expo-router/native-tabs', () => ({
+  NativeTabs: { BottomAccessory: { usePlacement: jest.fn(() => 'regular') } },
 }));
 jest.mock('expo-router', () => ({ router: { push: jest.fn() }, usePathname: jest.fn(() => '/today') }));
 jest.mock('../../api/queries', () => ({ useChapters: jest.fn(), useRecitation: jest.fn() }));
@@ -73,9 +76,7 @@ const baqarah = {
   bismillahPre: true,
 };
 
-// The package types the web stub (no arguments); under Jest the native helper reads the live animated style.
-const animatedStyle = getAnimatedStyle as unknown as (c: unknown) => { bottom?: number };
-const bottomOf = () => animatedStyle(screen.getByTestId('now-playing')).bottom as number;
+const placement = NativeTabs.BottomAccessory.usePlacement as jest.Mock;
 
 const actions = { toggle: jest.fn(), stop: jest.fn() };
 const real = { toggle: usePlayer.getState().toggle, stop: usePlayer.getState().stop };
@@ -84,7 +85,8 @@ beforeEach(() => {
   jest.clearAllMocks();
   usePlayer.setState(real);
   setEngine(new FakeEngine(), new FakeEngine());
-  useTabBar.setState({ tucked: false, anchor: 0 });
+  placement.mockReturnValue('regular');
+  (isLiquidGlassAvailable as jest.Mock).mockReturnValue(false);
   (usePathname as jest.Mock).mockReturnValue('/today');
   (useChapters as jest.Mock).mockReturnValue({ data: [baqarah], error: null });
   (useRecitation as jest.Mock).mockReturnValue({ data: undefined, error: null });
@@ -157,93 +159,11 @@ describe('NowPlaying', () => {
     expect(screen.getByText('Surah 2')).toBeTruthy();
   });
 
-  it('sits 8 pt above the tab bar, and above the tucked pill', async () => {
-    jest.useFakeTimers();
-    try {
-      usePlayer.setState({ chapter: 2, verseKey: '2:5', playing: true, ...actions });
-      await render(wrap(<NowPlaying reciterId={7} />));
-      // Safe area 34 + tab bar float 12 + bar 56 + gap 8.
-      expect(bottomOf()).toBe(110);
-      await act(async () => useTabBar.setState({ tucked: true }));
-      await act(async () => {
-        jest.advanceTimersByTime(30);
-      });
-      // Mid-spring: on its way, not jumped.
-      expect(bottomOf()).toBeLessThan(110);
-      expect(bottomOf()).toBeGreaterThan(106);
-      await act(async () => {
-        jest.advanceTimersByTime(1000);
-      });
-      // Tucked pill is 52 tall.
-      expect(bottomOf()).toBeCloseTo(106, 0);
-    } finally {
-      jest.useRealTimers();
-    }
-  });
-
-  it.each([480, 1194])(
-    'never overlaps the tab pill or the search control, open or tucked, with the same gap (%i wide)',
-    async (width) => {
-      (useA11y as jest.Mock).mockReturnValue({ reduceMotion: true, reduceTransparency: false });
-      jest.useFakeTimers();
-      try {
-        usePlayer.setState({ chapter: 2, verseKey: '2:5', playing: true, ...actions });
-        await render(wrap(<NowPlaying reciterId={7} />));
-        const gaps: number[] = [];
-        for (const tucked of [false, true]) {
-          await act(async () => useTabBar.setState({ tucked }));
-          await act(async () => {
-            jest.advanceTimersByTime(20);
-          });
-          // Frames measured up from the screen bottom; NowPlaying spans x 12..width-12, so
-          // it shares x with both controls and must clear them vertically.
-          const npBottom = bottomOf();
-          const row = barRow(width, tucked);
-          const rowBottom = insets.bottom + BAR_FLOAT;
-          for (const el of [row.tabs, row.search]) {
-            const top = rowBottom + (row.height - el.h) / 2 + el.h;
-            expect(el.x + el.w).toBeGreaterThan(12);
-            expect(el.x).toBeLessThan(width - 12);
-            expect(npBottom).toBeGreaterThanOrEqual(top);
-          }
-          gaps.push(npBottom - (rowBottom + row.height));
-        }
-        expect(gaps[0]).toBe(8);
-        expect(gaps[1]).toBe(gaps[0]);
-      } finally {
-        jest.useRealTimers();
-        (useA11y as jest.Mock).mockReturnValue({ reduceMotion: false, reduceTransparency: false });
-      }
-    },
-  );
-
-  it('springs its lift with the tab bar tuck, so it does not jump', async () => {
+  it('the fallback pill sits above the system bar', async () => {
     usePlayer.setState({ chapter: 2, verseKey: '2:5', playing: true, ...actions });
     await render(wrap(<NowPlaying reciterId={7} />));
-    jest.clearAllMocks();
-    await act(async () => useTabBar.setState({ tucked: true }));
-    expect(withSpring).toHaveBeenCalledWith(1, { mass: 1, stiffness: 520, damping: 38 });
-    expect(withTiming).not.toHaveBeenCalled();
-  });
-
-  it('snaps its lift under Reduce Motion', async () => {
-    (useA11y as jest.Mock).mockReturnValue({ reduceMotion: true, reduceTransparency: false });
-    jest.useFakeTimers();
-    try {
-      usePlayer.setState({ chapter: 2, verseKey: '2:5', playing: true, ...actions });
-      await render(wrap(<NowPlaying reciterId={7} />));
-      jest.clearAllMocks();
-      await act(async () => useTabBar.setState({ tucked: true }));
-      expect(withSpring).not.toHaveBeenCalled();
-      expect(withTiming).not.toHaveBeenCalled();
-      await act(async () => {
-        jest.advanceTimersByTime(20);
-      });
-      expect(bottomOf()).toBe(106);
-    } finally {
-      jest.useRealTimers();
-      (useA11y as jest.Mock).mockReturnValue({ reduceMotion: false, reduceTransparency: false });
-    }
+    // iOS tab bar 49 + safe area 34 + gap 8.
+    expect(StyleSheet.flatten(screen.getByTestId('now-playing').props.style).bottom).toBe(49 + insets.bottom + 8);
   });
 
   it('keeps targets at least 44 pt and caps text growth for large type', async () => {
@@ -355,10 +275,62 @@ describe('useNowPlayingInset', () => {
     return <Text>{String(useNowPlayingInset())}</Text>;
   }
 
-  it('reserves room for the pill only while it shows', async () => {
+  it('is 0 when Liquid Glass is available', async () => {
+    (isLiquidGlassAvailable as jest.Mock).mockReturnValue(true);
+    usePlayer.setState({ chapter: 2, verseKey: '2:1' });
+    await render(wrap(<Probe />));
+    expect(screen.getByText('0')).toBeTruthy();
+  });
+
+  it('reserves the pill height otherwise', async () => {
     await render(wrap(<Probe />));
     expect(screen.getByText('0')).toBeTruthy();
     await act(async () => usePlayer.setState({ chapter: 2, verseKey: '2:1' }));
     expect(screen.getByText('64')).toBeTruthy();
+  });
+});
+
+describe('NowPlayingAccessory', () => {
+  const play = () => usePlayer.setState({ chapter: 2, verseKey: '2:5', playing: true, cursor: { index: 4, ayahRep: 1, rangeRep: 1 }, ...actions });
+  beforeEach(() => {
+    (useRecitation as jest.Mock).mockReturnValue({
+      data: Array.from({ length: 10 }, (_, i) => ({ verseKey: `2:${i + 1}`, url: `u${i + 1}`, segments: [] })),
+      error: null,
+    });
+  });
+
+  it('the accessory at regular placement shows surah, ayah, play/pause and stop', async () => {
+    play();
+    await render(wrap(<NowPlayingAccessory reciterId={7} />));
+    expect(screen.getByText('Al-Baqarah')).toBeTruthy();
+    expect(screen.getByText('Ayah 5')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Pause' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Stop recitation' })).toBeTruthy();
+    expect(screen.getByRole('progressbar')).toBeTruthy();
+    expect(screen.queryByTestId('now-playing-glass')).toBeNull();
+  });
+
+  it('the accessory at inline placement shows the surah and play/pause only', async () => {
+    placement.mockReturnValue('inline');
+    play();
+    await render(wrap(<NowPlayingAccessory reciterId={7} />));
+    expect(screen.getByText('Al-Baqarah')).toBeTruthy();
+    expect(screen.queryByText('Ayah 5')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Pause' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Stop recitation' })).toBeNull();
+    expect(screen.getByRole('progressbar')).toBeTruthy();
+  });
+
+  it('tapping the accessory opens the reader at the playing ayah', async () => {
+    play();
+    await render(wrap(<NowPlayingAccessory reciterId={7} />));
+    await fireEvent.press(screen.getByTestId('now-playing-body'));
+    expect(router.push).toHaveBeenCalledWith('/reader/2?verse=5');
+  });
+
+  it('the accessory renders nothing when nothing is loaded', async () => {
+    await render(wrap(<NowPlayingAccessory reciterId={7} />));
+    expect(screen.queryByTestId('now-playing-accessory')).toBeNull();
+    expect(screen.queryByRole('button')).toBeNull();
   });
 });

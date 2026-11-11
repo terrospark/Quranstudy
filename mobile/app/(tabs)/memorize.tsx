@@ -24,7 +24,7 @@ export default function Memorize() {
   // Without /v1/me there is no learner, so every learner query stays idle: show the failure here.
   if (!me.data && me.error) {
     return (
-      <LargeTitle title="Memorize" right={<ProfileButton />} bottomInset={110 + nowPlayingInset}>
+      <LargeTitle title="Memorize" right={<ProfileButton />} bottomInset={nowPlayingInset}>
         <View style={styles.stack}>
           <ErrorCard error={me.error} onRetry={() => void me.refetch()} />
         </View>
@@ -34,7 +34,7 @@ export default function Memorize() {
 
   if (me.data && !learnerId) {
     return (
-      <LargeTitle title="Memorize" right={<ProfileButton />} bottomInset={110 + nowPlayingInset}>
+      <LargeTitle title="Memorize" right={<ProfileButton />} bottomInset={nowPlayingInset}>
         <Glass style={styles.empty}>
           <Text style={[styles.caption, { color: j.soft }]}>
             Add a profile in Family to track memorization.
@@ -45,7 +45,7 @@ export default function Memorize() {
   }
 
   return (
-    <LargeTitle title="Memorize" right={<ProfileButton />} bottomInset={110 + nowPlayingInset}>
+    <LargeTitle title="Memorize" right={<ProfileButton />} bottomInset={nowPlayingInset}>
       <View style={styles.stack}>
         <SummaryChips learnerId={learnerId} />
         <TargetCard learnerId={learnerId} />

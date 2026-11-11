@@ -32,7 +32,6 @@ export default function Family() {
   return (
     <LargeTitle
       title="Family"
-      tabBarScroll={false}
       top={
         <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={leave} style={styles.back}>
           <Text style={[styles.backText, { color: j.accent }]}>‹ Back</Text>
