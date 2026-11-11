@@ -1,9 +1,13 @@
 import Svg, { Circle, Path } from 'react-native-svg';
 
-export type IconName = 'play' | 'pause' | 'bookmark' | 'settings' | 'layout' | 'close' | 'check' | 'sound'
-  | 'palette' | 'mode' | 'glass' | 'profiles' | 'download' | 'shield' | 'lock' | 'info' | 'trash' | 'chevron' | 'list'
-  | 'target' | 'sparkle' | 'book' | 'bell' | 'language' | 'sun' | 'people' | 'mail' | 'star' | 'share' | 'file'
-  | 'heart' | 'person' | 'search' | 'mic' | 'dumbbell' | 'gear';
+export const ICON_NAMES = [
+  'play', 'pause', 'bookmark', 'settings', 'layout', 'close', 'check', 'sound',
+  'palette', 'mode', 'glass', 'profiles', 'download', 'shield', 'lock', 'info', 'trash', 'chevron', 'list',
+  'target', 'sparkle', 'book', 'bell', 'language', 'sun', 'people', 'mail', 'star', 'share', 'file',
+  'heart', 'person', 'search', 'mic', 'dumbbell', 'gear',
+] as const;
+
+export type IconName = (typeof ICON_NAMES)[number];
 
 /** Line icons shared by the reader chrome, the mini player and sheets. */
 export function Icon({ name, color, size = 22 }: { name: IconName; color: string; size?: number }) {

@@ -1,6 +1,7 @@
 import { AccessibilityInfo, AppState, StyleSheet, Text } from 'react-native';
 import { render, screen, act, waitFor } from '@testing-library/react-native';
 import { cancelAnimation, withRepeat } from 'react-native-reanimated';
+import { isLiquidGlassAvailable } from 'expo-glass-effect';
 import { Glass } from '../Glass';
 import { Shimmer, ShimmerList } from '../Shimmer';
 import { palette } from '../../theme/palettes';
@@ -139,6 +140,32 @@ describe('Glass', () => {
   it('casts no shadow in dark mode', async () => {
     await render(<Glass testID="g" />);
     expect(StyleSheet.flatten(screen.getByTestId('g').props.style).boxShadow).toBeUndefined();
+  });
+});
+
+describe('Glass with Liquid Glass', () => {
+  afterEach(() => jest.mocked(isLiquidGlassAvailable).mockReturnValue(false));
+
+  it('chrome glass uses the system GlassView when Liquid Glass is available', async () => {
+    jest.mocked(isLiquidGlassAvailable).mockReturnValue(true);
+    await render(<Glass testID="g" kind="chrome" />);
+    expect(screen.getByTestId('glass-view')).toBeTruthy();
+    expect(screen.queryByTestId('g-blur')).toBeNull();
+  });
+
+  it('card glass never uses GlassView', async () => {
+    jest.mocked(isLiquidGlassAvailable).mockReturnValue(true);
+    await render(<Glass testID="g" kind="card" />);
+    expect(screen.queryByTestId('glass-view')).toBeNull();
+  });
+
+  it('chrome glass falls back to the blur when glass is reduced', async () => {
+    jest.mocked(isLiquidGlassAvailable).mockReturnValue(true);
+    await act(async () => {
+      useThemeSettings.setState({ reduceGlass: true });
+    });
+    await render(<Glass testID="g" kind="chrome" />);
+    expect(screen.queryByTestId('glass-view')).toBeNull();
   });
 });
 

@@ -1,0 +1,59 @@
+import { Platform } from 'react-native';
+import { SymbolView } from 'expo-symbols';
+import type { SFSymbol } from 'sf-symbols-typescript';
+import { Icon, type IconName } from '../icons';
+
+/** The SF Symbol drawn for each app icon on iOS. */
+export const SF: Partial<Record<IconName, SFSymbol>> = {
+  sun: 'sun.max',
+  book: 'book',
+  dumbbell: 'dumbbell',
+  gear: 'gearshape',
+  search: 'magnifyingglass',
+  play: 'play.fill',
+  pause: 'pause.fill',
+  close: 'xmark',
+  check: 'checkmark',
+  bookmark: 'bookmark',
+  settings: 'slider.horizontal.3',
+  chevron: 'chevron.right',
+  share: 'square.and.arrow.up',
+  trash: 'trash',
+  person: 'person',
+  people: 'person.2',
+  profiles: 'person.crop.circle',
+  star: 'star.fill',
+  sparkle: 'sparkles',
+  heart: 'heart',
+  info: 'info.circle',
+  mic: 'mic',
+  palette: 'paintpalette',
+  mode: 'circle.lefthalf.filled',
+  glass: 'drop',
+  bell: 'bell',
+  download: 'arrow.down.circle',
+  file: 'doc',
+  language: 'globe',
+  list: 'list.bullet',
+  lock: 'lock',
+  mail: 'envelope',
+  shield: 'checkmark.shield',
+  target: 'scope',
+  layout: 'rectangle.grid.1x2',
+  sound: 'speaker.wave.2',
+};
+
+type Props = {
+  name: IconName;
+  size?: number;
+  color: string;
+  weight?: 'regular' | 'medium' | 'semibold' | 'bold';
+};
+
+/** An SF Symbol on iOS; the SVG line icon everywhere else. */
+export function Symbol({ name, size = 22, color, weight = 'regular' }: Props) {
+  const sf = SF[name];
+  const icon = <Icon name={name} size={size} color={color} />;
+  if (Platform.OS !== 'ios' || !sf) return icon;
+  return <SymbolView name={sf} size={size} tintColor={color} weight={weight} fallback={icon} />;
+}

@@ -1,9 +1,11 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { BlurView } from 'expo-blur';
+import { GlassView } from 'expo-glass-effect';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { useJariya } from '../theme/theme';
 import { useGlassOn } from './a11y';
+import { useLiquidGlass } from './native/liquidGlass';
 
 const INTENSITY = { bar: 60, card: 55, sheet: 80 } as const;
 
@@ -54,10 +56,24 @@ function SolidCard({ radius = 20, style, children, testID }: Rest) {
 function ChromeGlass({ strength = 'card', radius = 20, style, children, testID }: Rest) {
   const j = useJariya();
   const glassOn = useGlassOn();
+  const liquid = useLiquidGlass();
   const tint = j.dark ? 'systemChromeMaterialDark' : 'systemChromeMaterialLight';
   const frame = useFrame(radius);
 
   if (!glassOn) return <SolidCard radius={radius} style={style} testID={testID}>{children}</SolidCard>;
+
+  if (liquid) {
+    return (
+      <GlassView
+        testID={testID}
+        glassEffectStyle="regular"
+        colorScheme={j.dark ? 'dark' : 'light'}
+        style={[frame, style]}
+      >
+        {children}
+      </GlassView>
+    );
+  }
 
   return (
     <View testID={testID} style={[frame, style]}>
