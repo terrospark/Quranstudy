@@ -4,6 +4,7 @@ import { renderRouter } from 'expo-router/testing-library';
 
 import RootLayout from '../../app/_layout';
 import { resetIntroForTests } from '../../src/state/intro';
+import { resetA11yForTests } from '../../src/ui/a11y';
 import { waitFor } from '../../src/test-utils/waitFor';
 
 jest.mock('@react-native-async-storage/async-storage', () =>
@@ -30,7 +31,11 @@ function mockReduceMotion(on: boolean) {
 
 const routes = { _layout: RootLayout, index: () => <Text>ok</Text> };
 
-beforeEach(() => resetIntroForTests());
+beforeEach(() => {
+  resetIntroForTests();
+  // The a11y flags live in one store now; a test that turned Reduce Motion on must not leak into the next.
+  resetA11yForTests();
+});
 afterEach(() => jest.restoreAllMocks());
 
 it('skips the intro under Reduce Motion', async () => {

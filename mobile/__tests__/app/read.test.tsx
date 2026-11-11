@@ -2,9 +2,10 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { ScrollView } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import Read from '../../app/(tabs)/read';
+import { useIsFocused } from 'expo-router';
 import { useActiveLearnerId, useChapters, useJuzs, useMe } from '../../src/api/queries';
 
-jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
+jest.mock('expo-router', () => ({ router: { push: jest.fn() }, useIsFocused: jest.fn(() => true) }));
 jest.mock('../../src/api/queries', () => ({
   useActiveLearnerId: jest.fn(),
   useChapters: jest.fn(),
@@ -20,6 +21,7 @@ const frame = { x: 0, y: 0, width: 390, height: 844 };
 const insets = { top: 0, bottom: 0, left: 0, right: 0 };
 
 beforeEach(() => {
+  (useIsFocused as jest.Mock).mockReturnValue(true);
   (useMe as jest.Mock).mockReturnValue({ data: undefined });
   (useActiveLearnerId as jest.Mock).mockReturnValue(null);
   (useChapters as jest.Mock).mockReturnValue({
@@ -59,4 +61,22 @@ it('switches between the surah and juz lists, each keeping its own scroll offset
   expect(screen.getByText('Al-Fatihah')).toBeTruthy();
   expect(scrollTo).toHaveBeenLastCalledWith({ y: 30, animated: false });
   jest.useRealTimers();
+});
+
+it('mounts the surah list on the tab’s first focus, not before', async () => {
+  (useIsFocused as jest.Mock).mockReturnValue(false);
+  const { rerender } = await render(
+    <SafeAreaProvider initialMetrics={{ frame, insets }}>
+      <Read />
+    </SafeAreaProvider>,
+  );
+  expect(screen.getByText('Read the Quran')).toBeTruthy();
+  expect(screen.queryByText('Al-Fatihah')).toBeNull();
+  (useIsFocused as jest.Mock).mockReturnValue(true);
+  await rerender(
+    <SafeAreaProvider initialMetrics={{ frame, insets }}>
+      <Read />
+    </SafeAreaProvider>,
+  );
+  expect(screen.getByText('Al-Fatihah')).toBeTruthy();
 });

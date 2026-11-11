@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import Memorize from '../../app/(tabs)/memorize';
 import SurahPage from '../../app/memorize/surah/[id]';
@@ -11,6 +11,7 @@ import { starLayout } from '../../src/features/memorize/sky';
 jest.mock('expo-router', () => ({
   router: { push: jest.fn(), replace: jest.fn(), back: jest.fn(), canGoBack: jest.fn(() => true) },
   useLocalSearchParams: jest.fn(),
+  useIsFocused: jest.fn(() => true),
 }));
 jest.mock('../../src/api/queries', () => ({
   useActiveLearnerId: jest.fn(),
@@ -94,6 +95,7 @@ const inSafeArea = (ui: React.ReactNode) => (
 );
 
 beforeEach(() => {
+  (useIsFocused as jest.Mock).mockReturnValue(true);
   jest.clearAllMocks();
   (useMe as jest.Mock).mockReturnValue(query({ data: me }));
   (useActiveLearnerId as jest.Mock).mockReturnValue('l1');
@@ -107,6 +109,16 @@ beforeEach(() => {
 });
 
 describe('Memorize tab', () => {
+  it('mounts the sky on the tab’s first focus, not before', async () => {
+    (useIsFocused as jest.Mock).mockReturnValue(false);
+    const { rerender } = await render(inSafeArea(<Memorize />));
+    expect(screen.getByText('Memorize')).toBeTruthy();
+    expect(screen.queryByTestId('quran-sky')).toBeNull();
+    (useIsFocused as jest.Mock).mockReturnValue(true);
+    await rerender(inSafeArea(<Memorize />));
+    expect(screen.getByTestId('quran-sky')).toBeTruthy();
+  });
+
   it('shows the counts, the target line and starts a review', async () => {
     await render(inSafeArea(<Memorize />));
     expect(screen.getByText('Memorize')).toBeTruthy();

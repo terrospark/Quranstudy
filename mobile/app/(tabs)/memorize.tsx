@@ -11,10 +11,13 @@ import { Glass } from '../../src/ui/Glass';
 import { LargeTitle } from '../../src/ui/LargeTitle';
 import { useTabContentInset } from '../../src/ui/NowPlaying';
 import { ProfileButton } from '../../src/ui/ProfileButton';
+import { useFirstFocus } from '../../src/ui/useFirstFocus';
 
 export default function Memorize() {
   const j = useJariya();
   const contentInset = useTabContentInset();
+  // The 114 stars mount when the tab is first seen, not at launch.
+  const ready = useFirstFocus();
   const me = useMe();
   const learnerId = useActiveLearnerId();
   // The sky only draws from these; their failures show in SummaryChips, and stars stay tappable.
@@ -53,14 +56,18 @@ export default function Memorize() {
           <Text style={[styles.caption, { color: j.soft }]}>
             Each star is a surah. Memorized surahs shine brightest.
           </Text>
-          <QuranSky
-            summary={summary.data}
-            chapters={chapters.data}
-            onSelect={(n) => {
-              void haptics.select();
-              router.push(`/memorize/surah/${n}`);
-            }}
-          />
+          {ready ? (
+            <QuranSky
+              summary={summary.data}
+              chapters={chapters.data}
+              onSelect={(n) => {
+                void haptics.select();
+                router.push(`/memorize/surah/${n}`);
+              }}
+            />
+          ) : (
+            <View style={styles.pendingSky} />
+          )}
         </View>
         <ReviewButton learnerId={learnerId} />
       </View>
@@ -71,6 +78,7 @@ export default function Memorize() {
 const styles = StyleSheet.create({
   stack: { gap: 16, paddingTop: 8 },
   sky: { paddingHorizontal: 20, gap: 8 },
+  pendingSky: { width: '100%', aspectRatio: 1 },
   caption: { fontFamily: 'Inter-Regular', fontSize: 14, lineHeight: 20 },
   empty: { marginHorizontal: 20, padding: 20 },
 });

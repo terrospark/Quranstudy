@@ -10,6 +10,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LargeTitle, restoreOffset } from '../../src/ui/LargeTitle';
 import { useTabContentInset } from '../../src/ui/NowPlaying';
 import { ProfileButton } from '../../src/ui/ProfileButton';
+import { useFirstFocus } from '../../src/ui/useFirstFocus';
 
 type Tab = 'surah' | 'juz';
 const TABS: readonly { value: Tab; label: string }[] = [
@@ -47,6 +48,8 @@ function Switcher({ value, onChange }: { value: Tab; onChange: (t: Tab) => void 
 export default function Read() {
   const [tab, setTab] = useState<Tab>('surah');
   const contentInset = useTabContentInset();
+  // The 114 rows mount when the tab is first seen, not at launch.
+  const ready = useFirstFocus();
   const insetTop = useSafeAreaInsets().top;
   const current = useRef<Tab>('surah');
   const scrollRef = useRef<ScrollViewInstance>(null);
@@ -87,13 +90,18 @@ export default function Read() {
       scrollY={scrollY}
       pinned={<Switcher value={tab} onChange={show} />}
     >
-      <View {...swipe.panHandlers}>{tab === 'surah' ? <SurahList /> : <JuzList />}</View>
+      {ready ? (
+        <View {...swipe.panHandlers}>{tab === 'surah' ? <SurahList /> : <JuzList />}</View>
+      ) : (
+        <View style={styles.pending} />
+      )}
     </LargeTitle>
   );
 }
 
 const styles = StyleSheet.create({
   switch: { padding: 3 },
+  pending: { minHeight: 400 },
   switchRow: { flexDirection: 'row', gap: 3 },
   segment: { flex: 1, minHeight: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
   segmentText: { fontFamily: 'Inter-SemiBold', fontSize: 14 },

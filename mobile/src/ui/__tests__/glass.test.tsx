@@ -3,6 +3,7 @@ import { render, screen, act, waitFor } from '@testing-library/react-native';
 import { cancelAnimation, withRepeat } from 'react-native-reanimated';
 import { isLiquidGlassAvailable } from 'expo-glass-effect';
 import { Glass } from '../Glass';
+import { resetA11yForTests } from '../a11y';
 import { Shimmer, ShimmerList } from '../Shimmer';
 import { palette } from '../../theme/palettes';
 import { useThemeSettings } from '../../theme/settings';
@@ -44,6 +45,7 @@ function mockA11y(motion: boolean, transparency: boolean) {
 }
 
 beforeEach(async () => {
+  resetA11yForTests();
   mockA11y(false, false);
   await act(async () => {
     useThemeSettings.setState({ family: 'noor', appearance: 'dark', reduceGlass: false });
