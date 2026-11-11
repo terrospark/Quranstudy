@@ -51,7 +51,7 @@ type Props = {
 };
 
 /** An SF Symbol on iOS; the SVG line icon everywhere else. */
-export function Symbol({ name, size = 22, color, weight = 'regular' }: Props) {
+export function SfSymbol({ name, size = 22, color, weight = 'regular' }: Props) {
   const sf = SF[name];
   const icon = <Icon name={name} size={size} color={color} />;
   if (Platform.OS !== 'ios' || !sf) return icon;

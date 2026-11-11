@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { RippleLoader } from './ripple/RippleLoader';
 import { useJariya } from '../theme/theme';
 import { Glass } from './Glass';
-import { Symbol } from './native/Symbol';
+import { SfSymbol } from './native/Symbol';
 
 /** A titled card of rows with a hairline between them. */
 export function SettingsGroup({ title, children }: { title: string; children: ReactNode }) {
@@ -53,7 +53,7 @@ export function SettingsRow({ icon, label, hint, onPress, href, trailing, tone =
       {trailing}
       {!trailing && action && (
         <View testID="settings-chevron">
-          <Symbol name="chevron" color={j.soft} size={20} />
+          <SfSymbol name="chevron" color={j.soft} size={20} />
         </View>
       )}
     </>

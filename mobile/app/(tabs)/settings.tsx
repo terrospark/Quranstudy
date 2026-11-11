@@ -5,7 +5,7 @@ import type { Appearance, Family } from '../../src/theme/palettes';
 import { useThemeSettings } from '../../src/theme/settings';
 import { useJariya } from '../../src/theme/theme';
 import { copy } from '../../src/copy';
-import { Symbol } from '../../src/ui/native/Symbol';
+import { SfSymbol } from '../../src/ui/native/Symbol';
 import { SettingsGroup, SettingsRow } from '../../src/ui/SettingsGroup';
 import { LargeTitle } from '../../src/ui/LargeTitle';
 import { useNowPlayingInset } from '../../src/ui/NowPlaying';
@@ -39,19 +39,19 @@ export default function Settings() {
       <View style={styles.groups}>
         <SettingsGroup title={copy.settingsAppearance}>
           <View>
-            <SettingsRow icon={<Symbol name="palette" color={j.accent} size={20} />} label={copy.settingsTheme} />
+            <SettingsRow icon={<SfSymbol name="palette" color={j.accent} size={20} />} label={copy.settingsTheme} />
             <View style={styles.control}>
               <SegmentedControl label={copy.settingsTheme} hideLabel options={FAMILIES} value={family} onChange={setFamily} />
             </View>
           </View>
           <View>
-            <SettingsRow icon={<Symbol name="mode" color={j.accent} size={20} />} label={copy.settingsMode} />
+            <SettingsRow icon={<SfSymbol name="mode" color={j.accent} size={20} />} label={copy.settingsMode} />
             <View style={styles.control}>
               <SegmentedControl label={copy.settingsMode} hideLabel options={APPEARANCES} value={appearance} onChange={setAppearance} />
             </View>
           </View>
           <SettingsRow
-            icon={<Symbol name="glass" color={j.accent} size={20} />}
+            icon={<SfSymbol name="glass" color={j.accent} size={20} />}
             label={copy.settingsReduceGlass}
             hint={copy.settingsReduceGlassHint}
             trailing={
