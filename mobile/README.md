@@ -127,3 +127,14 @@ Four things made the tab screens stutter on real devices; all four are gone:
 - **Today's river** no longer runs a flowing-dash animation, and **Memorize's sky** no longer twinkles. Both redrew a full-width drawing sixty times a second while the tab was visible. The Sand design has no looping animation; the one-time "your stream joined" fade stays.
 - The accessibility flags (Reduce Motion, Reduce Transparency) are read into **one store** instead of being asked for by every component that cares, so screens no longer re-render once right after they appear.
 - The **114-row surah list** and the **114-star sky** mount when you first open their tab, not at launch, so the app starts on Today sooner.
+
+## Settings (phase 2)
+
+Settings now looks like the rest of Sand: a **Share Jariya** banner at the top (it opens the system share sheet with one sentence; there is no store link yet), then four cards of rows with gold icons:
+
+- **Reading:** Reader (font size, translation, playback), Daily reading goal, Theme, Mode (System / Light / Dark) and Reduce glass. Reading counter, Qur'an completion, Notifications, Downloads and Language are listed where they will live but say **Coming soon** and cannot be tapped.
+- **Community:** Feedback and Contact us (coming soon).
+- **About Jariya:** Share app, What's new (the release notes), Privacy policy and Acknowledgements; Rate app and Terms of service are coming soon.
+- **Profile:** opens a screen with your account tools (download my data, withdraw parental consent, delete my account) and **Sign out**, which moved there from the bottom of Settings. **Family** is the row under it.
+
+"Coming soon" never hides a fake: those rows get a real destination only when the feature exists.
