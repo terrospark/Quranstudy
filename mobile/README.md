@@ -114,3 +114,16 @@ Controls are hybrid: the system draws them where it has one, Jariya keeps its ow
 - Tests: `jest.setup.ts` mocks the native packages with plain views that keep roles, labels and selection, so route tests find the controls as before.
 
 All of this is included in Expo Go; nothing needs a development build.
+
+### iPad (phase 1c)
+
+iPadOS puts the system tab bar at the **top** of the window, and Expo Go gives no way to move it. So on iPad the bottom bar is Jariya's own: a floating glass pill with the four tabs and a round Search button, 12 pt above the bottom edge. It does not shrink on scroll. iPhone keeps the system bar. Both are built from one table (`src/ui/tabs/tabItems.ts`), so they always show the same tabs.
+
+### Smoother (phase 1c)
+
+Four things made the tab screens stutter on real devices; all four are gone:
+
+- **Read** no longer sends every scroll frame to JavaScript just to remember the offset for the Surah ↔ Juz switch; the offset stays on the UI thread (`scrollY` on `LargeTitle`).
+- **Today's river** no longer runs a flowing-dash animation, and **Memorize's sky** no longer twinkles. Both redrew a full-width drawing sixty times a second while the tab was visible. The Sand design has no looping animation; the one-time "your stream joined" fade stays.
+- The accessibility flags (Reduce Motion, Reduce Transparency) are read into **one store** instead of being asked for by every component that cares, so screens no longer re-render once right after they appear.
+- The **114-row surah list** and the **114-star sky** mount when you first open their tab, not at launch, so the app starts on Today sooner.
