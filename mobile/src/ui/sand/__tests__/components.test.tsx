@@ -70,6 +70,23 @@ describe('sand base components', () => {
     expect(screen.getByTestId('row-divider')).toBeTruthy();
   });
 
+  it('Row comingSoon: muted, not a button, reads "Notifications, Coming soon"', async () => {
+    for (const dark of [false, true]) {
+      mockDark = dark;
+      const pal = palette('sand', dark);
+      await render(<Row icon="bell" label="Notifications" onPress={jest.fn()} comingSoon />);
+      // No button role and no Pressable: RNTL's press would reach the composite's onPress prop, so the role is the check.
+      expect(screen.queryByRole('button')).toBeNull();
+      expect(screen.queryByTestId('row-chevron')).toBeNull();
+      expect(screen.getByLabelText('Notifications, Coming soon').props.onPress).toBeUndefined();
+      expect(screen.getByText('Coming soon')).toBeTruthy();
+      expect(flat(screen.getByText('Notifications')).color).toBe(pal.muted);
+      expect(contrast(pal.muted, pal.card)).toBeGreaterThanOrEqual(4.5);
+      await screen.unmount();
+    }
+    mockDark = false;
+  });
+
   it('SegmentedPill segments are at least 44pt tall touch targets', async () => {
     await render(
       <SegmentedPill label="Mode" options={[{ value: 'a', label: 'Alpha' }, { value: 'b', label: 'Beta' }]} value="a" onChange={() => {}} />,

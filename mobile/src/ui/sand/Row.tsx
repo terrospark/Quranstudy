@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { copy } from '../../copy';
 import { type IconName } from '../icons';
 import { SfSymbol } from '../native/Symbol';
 import { type as font } from '../../theme/type';
@@ -12,27 +13,35 @@ type Props = {
   onPress?: () => void;
   trailing?: ReactNode;
   last?: boolean;
+  /**
+   * The feature is not built yet: the row is listed where the reference lists it, in muted
+   * text with "Coming soon" under it, not pressable and with no chevron.
+   */
+  comingSoon?: boolean;
 };
 
-export function Row({ icon, label, subtitle, onPress, trailing, last }: Props) {
+export function Row({ icon, label, subtitle, onPress, trailing, last, comingSoon }: Props) {
   const j = useJariya();
+  const ink = comingSoon ? j.muted : j.ink;
+  const sub = comingSoon ? copy.comingSoon : subtitle;
+  const action = comingSoon ? undefined : onPress;
   const body = (
     <>
       <View testID="row-icon" style={styles.icon}>
-        <SfSymbol name={icon} color={j.goldText} size={24} />
+        <SfSymbol name={icon} color={comingSoon ? j.muted : j.goldText} size={24} />
       </View>
       <View style={styles.text}>
-        <Text maxFontSizeMultiplier={1.3} style={[styles.label, { color: j.ink }]}>
+        <Text maxFontSizeMultiplier={1.3} style={[styles.label, { color: ink }]}>
           {label}
         </Text>
-        {subtitle ? (
+        {sub ? (
           <Text maxFontSizeMultiplier={1.3} style={[styles.sub, { color: j.muted }]}>
-            {subtitle}
+            {sub}
           </Text>
         ) : null}
       </View>
       {trailing}
-      {onPress && !trailing ? (
+      {action && !trailing ? (
         <View testID="row-chevron">
           <SfSymbol name="chevron" color={j.gold} size={18} />
         </View>
@@ -40,11 +49,19 @@ export function Row({ icon, label, subtitle, onPress, trailing, last }: Props) {
       {!last && <View testID="row-divider" style={[styles.divider, { backgroundColor: j.cardBorder }]} />}
     </>
   );
-  if (onPress) {
+  const a11yLabel = sub ? `${label}, ${sub}` : label;
+  if (action) {
     return (
-      <Pressable accessibilityRole="button" accessibilityLabel={subtitle ? `${label}, ${subtitle}` : label} onPress={onPress} style={styles.row}>
+      <Pressable accessibilityRole="button" accessibilityLabel={a11yLabel} onPress={action} style={styles.row}>
         {body}
       </Pressable>
+    );
+  }
+  if (comingSoon) {
+    return (
+      <View accessible accessibilityLabel={a11yLabel} style={styles.row}>
+        {body}
+      </View>
     );
   }
   return <View style={styles.row}>{body}</View>;

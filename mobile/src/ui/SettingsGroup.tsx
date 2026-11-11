@@ -3,10 +3,11 @@ import { Children, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { RippleLoader } from './ripple/RippleLoader';
 import { useJariya } from '../theme/theme';
-import { Glass } from './Glass';
+import { type as font } from '../theme/type';
+import { Card } from './sand/Card';
 import { SfSymbol } from './native/Symbol';
 
-/** A titled card of rows with a hairline between them. */
+/** A titled Sand card of rows with a short hairline between them (the metrics of `sand/Row`). */
 export function SettingsGroup({ title, children }: { title: string; children: ReactNode }) {
   const j = useJariya();
   const rows = Children.toArray(children);
@@ -15,14 +16,14 @@ export function SettingsGroup({ title, children }: { title: string; children: Re
       <Text accessibilityRole="header" style={[styles.title, { color: j.soft }]}>
         {title}
       </Text>
-      <Glass kind="card" style={styles.card}>
+      <Card testID="settings-card" style={styles.card}>
         {rows.map((row, i) => (
           <View key={i}>
-            {i > 0 && <View testID="settings-separator" style={[styles.separator, { backgroundColor: j.glassEdge }]} />}
+            {i > 0 && <View testID="settings-separator" style={[styles.separator, { backgroundColor: j.cardBorder }]} />}
             {row}
           </View>
         ))}
-      </Glass>
+      </Card>
     </View>
   );
 }
@@ -46,14 +47,20 @@ export function SettingsRow({ icon, label, hint, onPress, href, trailing, tone =
     <>
       <View style={styles.icon}>{icon}</View>
       <View style={styles.text}>
-        <Text style={[styles.label, { color: tone === 'danger' ? j.error : j.ink }]}>{label}</Text>
-        {hint && <Text style={[styles.hint, { color: j.soft }]}>{hint}</Text>}
+        <Text maxFontSizeMultiplier={1.3} style={[styles.label, { color: tone === 'danger' ? j.error : j.ink }]}>
+          {label}
+        </Text>
+        {hint && (
+          <Text maxFontSizeMultiplier={1.3} style={[styles.hint, { color: j.muted }]}>
+            {hint}
+          </Text>
+        )}
       </View>
       {busy && <RippleLoader size={24} />}
       {trailing}
       {!trailing && action && (
         <View testID="settings-chevron">
-          <SfSymbol name="chevron" color={j.soft} size={20} />
+          <SfSymbol name="chevron" color={j.gold} size={18} />
         </View>
       )}
     </>
@@ -76,12 +83,12 @@ export function SettingsRow({ icon, label, hint, onPress, href, trailing, tone =
 
 const styles = StyleSheet.create({
   group: { gap: 8 },
-  title: { fontFamily: 'Inter-Medium', fontSize: 14, marginHorizontal: 24 },
-  card: { marginHorizontal: 20, paddingHorizontal: 16 },
-  separator: { height: StyleSheet.hairlineWidth },
-  row: { minHeight: 52, paddingVertical: 10, flexDirection: 'row', alignItems: 'center', gap: 12 },
-  icon: { width: 20, alignItems: 'center' },
+  title: { fontFamily: font.uiMedium, fontSize: 14, marginHorizontal: 24 },
+  card: { marginHorizontal: 20 },
+  separator: { height: StyleSheet.hairlineWidth, marginLeft: 54 },
+  row: { minHeight: 56, paddingHorizontal: 16, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 14 },
+  icon: { width: 24, alignItems: 'center' },
   text: { flex: 1, gap: 2 },
-  label: { fontFamily: 'Inter-Medium', fontSize: 16 },
-  hint: { fontFamily: 'Inter-Regular', fontSize: 14, lineHeight: 20 },
+  label: { fontFamily: font.ui, fontSize: 17 },
+  hint: { fontFamily: font.ui, fontSize: 14, lineHeight: 20 },
 });
