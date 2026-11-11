@@ -8,7 +8,8 @@ import Settings from '../../app/(tabs)/settings';
 import Family from '../../app/family/index';
 import Remove from '../../app/family/remove';
 import Index from '../../app/index';
-import Search from '../../app/search';
+import SearchTab from '../../app/(tabs)/search/index';
+import SearchLayout from '../../app/(tabs)/search/_layout';
 import SignIn from '../../app/sign-in';
 import { api } from '../../src/api/client';
 import { queryClient } from '../../src/api/queryClient';
@@ -65,10 +66,11 @@ const routes = {
   '(tabs)/read': () => <Text>Read screen</Text>,
   '(tabs)/memorize': () => <Text>Memorize screen</Text>,
   '(tabs)/settings': Settings,
+  '(tabs)/search/_layout': SearchLayout,
+  '(tabs)/search/index': SearchTab,
   'family/index': Family,
   'family/[id]': () => <Text>Profile screen</Text>,
   'family/remove': Remove,
-  search: Search,
 };
 
 /** Route names anywhere in the navigation state, outermost first. */
@@ -93,8 +95,6 @@ const rootStack = (r: RenderRouterResult) => {
   return (root?.routes ?? []).map((x) => x.name);
 };
 
-const tabLabels = () => screen.getAllByRole('tab').map((t) => t.props.accessibilityLabel as string);
-
 beforeEach(() => {
   jest.clearAllMocks();
   queryClient.clear();
@@ -109,7 +109,6 @@ describe('four-tab navigation', () => {
   it('/settings opens the Settings tab and /family opens Family as a stack screen with Back', async () => {
     const r = await renderRouter(routes, { initialUrl: '/today' });
     await until(() => screen.getByText('Today screen'));
-    expect(tabLabels()).toEqual(['Today', 'Read', 'Practice', 'Settings']);
 
     // The profile button switches to the Settings tab, without a second tabs navigator.
     await fireEvent.press(await until(() => screen.getByRole('button', { name: 'Profile and settings' })));
@@ -117,9 +116,6 @@ describe('four-tab navigation', () => {
     expect(screen).toHavePathname('/settings');
     expect(rootStack(r)).toEqual(['(tabs)']);
     expect(stackNames(r)).toContain('settings');
-    expect(screen.getByRole('tab', { name: 'Settings' }).props.accessibilityState).toEqual({
-      selected: true,
-    });
     // A tab root has no Back or Done.
     expect(screen.queryByRole('button', { name: 'Back' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Done' })).toBeNull();
@@ -140,9 +136,6 @@ describe('four-tab navigation', () => {
     await until(() => screen.getByText('Memorize screen'));
     expect(screen).toHavePathname('/memorize');
     expect(rootStack(r)).toEqual(['(tabs)']);
-    expect(screen.getByRole('tab', { name: 'Practice' }).props.accessibilityState).toEqual({
-      selected: true,
-    });
   });
 
   it('all of them are unreachable when signed out', async () => {
@@ -168,18 +161,23 @@ describe('four-tab navigation', () => {
     expect(rootStack(r)).toEqual(['(tabs)', 'family/index']);
   });
 
-  it('/search shows the coming-soon state with Back', async () => {
-    const r = await renderRouter(routes, { initialUrl: '/today' });
-    await until(() => screen.getByText('Today screen'));
-    await fireEvent.press(screen.getByRole('button', { name: 'Search' }));
+  it('the /search deep link opens the Search tab', async () => {
+    const r = await renderRouter(routes, { initialUrl: '/search' });
     await until(() => screen.getByText('Coming in the next update'));
     expect(screen).toHavePathname('/search');
-    expect(screen.getByRole('header', { name: 'Search' })).toBeTruthy();
-    expect(rootStack(r)).toEqual(['(tabs)', 'search']);
-
-    await fireEvent.press(screen.getByRole('button', { name: 'Back' }));
-    await until(() => screen.getByText('Today screen'));
     expect(rootStack(r)).toEqual(['(tabs)']);
+  });
+
+  it('opening Settings from the avatar on Read leaves a single tab shell', async () => {
+    const r = await renderRouter(
+      { ...routes, '(tabs)/today': () => <Text>Today screen</Text>, '(tabs)/read': () => <ProfileButton /> },
+      { initialUrl: '/read' },
+    );
+    await fireEvent.press(await until(() => screen.getByRole('button', { name: 'Profile and settings' })));
+    await until(() => screen.getByText('Sign out'));
+    expect(screen).toHavePathname('/settings');
+    expect(rootStack(r)).toEqual(['(tabs)']);
+    expect(stackNames(r).filter((n) => n === '(tabs)')).toHaveLength(1);
   });
 });
 

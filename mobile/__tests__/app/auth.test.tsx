@@ -1,16 +1,13 @@
 import { fireEvent, screen } from '@testing-library/react-native';
 import { waitFor } from '../../src/test-utils/waitFor';
 import { renderRouter } from 'expo-router/testing-library';
-import { Linking } from 'react-native';
+import { Linking, Text } from 'react-native';
 import { supabase } from '../../src/api/supabase';
 import { api } from '../../src/api/client';
 import RootLayout from '../../app/_layout';
 import Index from '../../app/index';
 import SignIn from '../../app/sign-in';
 import TabsLayout from '../../app/(tabs)/_layout';
-import Today from '../../app/(tabs)/today';
-import Read from '../../app/(tabs)/read';
-import Memorize from '../../app/(tabs)/memorize';
 import Family from '../../app/family/index';
 import Settings from '../../app/(tabs)/settings';
 
@@ -58,9 +55,10 @@ const routes = {
   index: Index,
   'sign-in': SignIn,
   '(tabs)/_layout': TabsLayout,
-  '(tabs)/today': Today,
-  '(tabs)/read': Read,
-  '(tabs)/memorize': Memorize,
+  '(tabs)/today': () => <Text>Today screen</Text>,
+  // Native tabs mount every screen, so the tabs this test does not drive are empty.
+  '(tabs)/read': () => null,
+  '(tabs)/memorize': () => null,
   'family/index': Family,
   '(tabs)/settings': Settings,
 };
@@ -89,7 +87,7 @@ it('signs in with the typed credentials and lands on Today', async () => {
   await fireEvent.changeText(await until(() => screen.getByPlaceholderText('Email')), 'a@b.co');
   await fireEvent.changeText(screen.getByPlaceholderText('Password'), 'pw12345');
   await fireEvent.press(screen.getByRole('button', { name: 'Sign in' }));
-  expect((await until(() => screen.getAllByText('Today'))).length).toBeGreaterThan(0);
+  expect(await until(() => screen.getByText('Today screen'))).toBeTruthy();
   expect(auth.signInWithPassword).toHaveBeenCalledWith({ email: 'a@b.co', password: 'pw12345' });
   expect(screen).toHavePathname('/today');
 });
@@ -126,7 +124,7 @@ it('mounts no signed-in screen and calls no API on a signed-out cold start', asy
   await renderRouter(routes, { initialUrl: '/' });
   expect(await until(() => screen.getByRole('button', { name: 'Sign in' }))).toBeTruthy();
   expect(screen).toHavePathname('/sign-in');
-  expect(screen.queryByText('Today')).toBeNull();
+  expect(screen.queryByText('Today screen')).toBeNull();
   expect(api).not.toHaveBeenCalled();
 });
 

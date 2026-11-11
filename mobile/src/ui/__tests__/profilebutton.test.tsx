@@ -1,7 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
-import { ComingSoon } from '../ComingSoon';
 import { ProfileButton } from '../ProfileButton';
 
 jest.mock('expo-router', () => ({ router: { push: jest.fn(), navigate: jest.fn() } }));
@@ -24,15 +22,4 @@ it('opens Settings with navigate, so a pushed screen never stacks a second tab s
   await fireEvent.press(screen.getByRole('button', { name: 'Profile and settings' }));
   expect(router.navigate).toHaveBeenCalledWith('/settings');
   expect(router.push).not.toHaveBeenCalled();
-});
-
-it('a pushed placeholder screen shows no profile button', async () => {
-  const frame = { x: 0, y: 0, width: 390, height: 844 };
-  await render(
-    <SafeAreaProvider initialMetrics={{ frame, insets: { top: 0, left: 0, right: 0, bottom: 0 } }}>
-      <ComingSoon title="Search" top={<></>} />
-    </SafeAreaProvider>,
-  );
-  expect(screen.getByText('Coming in the next update')).toBeTruthy();
-  expect(screen.queryByRole('button', { name: 'Profile and settings' })).toBeNull();
 });

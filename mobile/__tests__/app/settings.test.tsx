@@ -8,8 +8,6 @@ import Index from '../../app/index';
 import SignIn from '../../app/sign-in';
 import TabsLayout from '../../app/(tabs)/_layout';
 import Today from '../../app/(tabs)/today';
-import Read from '../../app/(tabs)/read';
-import Memorize from '../../app/(tabs)/memorize';
 import Family from '../../app/family/index';
 import Settings from '../../app/(tabs)/settings';
 import { useThemeSettings } from '../../src/theme/settings';
@@ -66,8 +64,9 @@ const routes = {
   'sign-in': SignIn,
   '(tabs)/_layout': TabsLayout,
   '(tabs)/today': Today,
-  '(tabs)/read': Read,
-  '(tabs)/memorize': Memorize,
+  // Native tabs mount every screen, so the tabs this test does not drive are empty.
+  '(tabs)/read': () => null,
+  '(tabs)/memorize': () => null,
   'family/index': Family,
   '(tabs)/settings': Settings,
 };

@@ -45,7 +45,6 @@ function Gate() {
         <Stack.Protected guard={!!session}>
           <Stack.Screen name="index" />
           <Stack.Screen name="(tabs)" />
-          <Stack.Screen name="search" />
           <Stack.Screen name="account/privacy" />
           <Stack.Screen name="account/about" />
           <Stack.Screen name="reader/[chapter]" />
