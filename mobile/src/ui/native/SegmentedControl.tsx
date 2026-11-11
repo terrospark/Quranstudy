@@ -44,7 +44,7 @@ export function SegmentedControl<T extends string>({
   }
 
   return (
-    <Host matchContents={{ vertical: true }} style={{ width: '100%' }} seedColor={j.goldText}>
+    <Host matchContents={{ vertical: true }} style={{ width: '100%' }} seedColor={j.goldText} colorScheme={j.dark ? 'dark' : 'light'}>
       <Picker
         modifiers={[pickerStyle('segmented')]}
         label={label}

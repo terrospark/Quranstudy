@@ -9,6 +9,7 @@ import { introShown, markIntroShown } from '../src/state/intro';
 import { useSession } from '../src/state/session';
 import { JeemIntro } from '../src/ui/brand/JeemIntro';
 import { ThemeStatusBar, useJariya } from '../src/theme/theme';
+import { useAppearanceSync } from '../src/theme/appearanceSync';
 import { fonts } from '../src/theme/fonts';
 
 function useAppStateFocus() {
@@ -83,6 +84,7 @@ function Gate() {
 export default function RootLayout() {
   const [loaded, error] = useFonts(fonts);
   useAppStateFocus();
+  useAppearanceSync();
   // Cold start only: the in-memory flag outlives a remount of the root.
   const [introDone, setIntroDone] = useState(introShown);
   const finishIntro = useCallback(() => {

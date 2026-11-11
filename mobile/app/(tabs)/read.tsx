@@ -5,7 +5,8 @@ import { SurahList } from '../../src/features/reader/SurahList';
 import { haptics } from '../../src/haptics';
 import { useJariya } from '../../src/theme/theme';
 import { Glass } from '../../src/ui/Glass';
-import { LargeTitle } from '../../src/ui/LargeTitle';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { LargeTitle, restoreOffset } from '../../src/ui/LargeTitle';
 import { useNowPlayingInset } from '../../src/ui/NowPlaying';
 import { ProfileButton } from '../../src/ui/ProfileButton';
 
@@ -45,6 +46,7 @@ function Switcher({ value, onChange }: { value: Tab; onChange: (t: Tab) => void 
 export default function Read() {
   const [tab, setTab] = useState<Tab>('surah');
   const nowPlayingInset = useNowPlayingInset();
+  const insetTop = useSafeAreaInsets().top;
   const current = useRef<Tab>('surah');
   const scrollRef = useRef<ScrollViewInstance>(null);
   const y = useRef(0);
@@ -57,8 +59,8 @@ export default function Read() {
     offsets.current[current.current] = y.current;
     current.current = next;
     setTab(next);
-    requestAnimationFrame(() => scrollRef.current?.scrollTo({ y: offsets.current[next], animated: false }));
-  }, []);
+    requestAnimationFrame(() => restoreOffset(scrollRef, offsets.current[next], insetTop));
+  }, [insetTop]);
 
   const swipe = useMemo(
     () =>

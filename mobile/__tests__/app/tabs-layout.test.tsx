@@ -104,7 +104,9 @@ it("draws the system tab bar with five triggers and a search role", async () => 
       md: "settings",
     },
   ]);
-  expect(icons[4]).toBeUndefined();
+  // Search keeps iOS's own glyph (no sf) but needs a Material icon and a label on Android.
+  expect(icons[4]).toEqual({ md: "search" });
+  expect(part(triggers[4], NativeTabs.Trigger.Label)?.props.children).toBe("Search");
   expect(props.minimizeBehavior).toBe("onScrollDown");
 });
 

@@ -1,9 +1,9 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { Profiler, useRef } from 'react';
-import { Platform, StyleSheet, Text } from 'react-native';
+import { Platform, ScrollView, StyleSheet, Text } from 'react-native';
 import type { ReactTestRendererJSON } from 'react-test-renderer';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { LargeTitle } from '../LargeTitle';
+import { LargeTitle, restoreOffset } from '../LargeTitle';
 
 jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
 jest.mock('@react-native-async-storage/async-storage', () =>
@@ -145,5 +145,35 @@ describe('top inset', () => {
     await act(async () => scroll(-47));
     await act(async () => scroll(3));
     expect(onScroll).toHaveBeenLastCalledWith(50);
+  });
+
+  const scrollTo = () =>
+    (ScrollView as unknown as { prototype: { scrollTo: jest.Mock } }).prototype.scrollTo;
+
+  it('pressing the title scrolls to the system rest position', async () => {
+    Platform.OS = 'ios';
+    scrollTo().mockClear();
+    await render(top47(<LargeTitle title="Today" />));
+    await fireEvent.press(screen.getByText('Today'));
+    expect(scrollTo()).toHaveBeenLastCalledWith({ y: -47, animated: true });
+  });
+
+  it('on Android pressing the title scrolls to 0', async () => {
+    Platform.OS = 'android';
+    scrollTo().mockClear();
+    await render(top47(<LargeTitle title="Today" />));
+    await fireEvent.press(screen.getByText('Today'));
+    expect(scrollTo()).toHaveBeenLastCalledWith({ y: 0, animated: true });
+  });
+
+  it('restoreOffset converts an adjusted offset back to the platform one', () => {
+    const scrollToFn = jest.fn();
+    const ref = { current: { scrollTo: scrollToFn } } as never;
+    Platform.OS = 'ios';
+    restoreOffset(ref, 30, 47);
+    expect(scrollToFn).toHaveBeenLastCalledWith({ y: -17, animated: false });
+    Platform.OS = 'android';
+    restoreOffset(ref, 30, 47);
+    expect(scrollToFn).toHaveBeenLastCalledWith({ y: 30, animated: false });
   });
 });

@@ -12,8 +12,8 @@ jest.mock('@expo/ui/swift-ui', () => {
     return Component;
   };
 
-  const Host = ({ style, children }: { style?: unknown; children?: unknown }) =>
-    React.createElement(View, { testID: 'swiftui-host', style }, children);
+  const Host = ({ style, colorScheme, children }: { style?: unknown; colorScheme?: unknown; children?: unknown }) =>
+    React.createElement(View, { testID: 'swiftui-host', style, colorScheme }, children);
 
   const Text = ({ modifiers, children }: { modifiers?: unknown; children?: unknown }) =>
     React.createElement(RNText, { modifiers }, children);

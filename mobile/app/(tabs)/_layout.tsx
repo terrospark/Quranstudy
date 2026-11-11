@@ -1,5 +1,6 @@
 import { NativeTabs } from 'expo-router/native-tabs';
 import { View } from 'react-native';
+import { copy } from '../../src/copy';
 import { useReaderSettings } from '../../src/features/reader/readerSettings';
 import { usePlayer } from '../../src/audio/player';
 import { useJariya } from '../../src/theme/theme';
@@ -52,7 +53,11 @@ export default function TabsLayout() {
           />
           <NativeTabs.Trigger.Label>Settings</NativeTabs.Trigger.Label>
         </NativeTabs.Trigger>
-        <NativeTabs.Trigger name='search' role='search' />
+        <NativeTabs.Trigger name='search' role='search'>
+          {/* No sf: iOS keeps the role's own glyph; Android needs both of these. */}
+          <NativeTabs.Trigger.Icon md='search' />
+          <NativeTabs.Trigger.Label>{copy.search}</NativeTabs.Trigger.Label>
+        </NativeTabs.Trigger>
         {glass && playing && (
           <NativeTabs.BottomAccessory>
             <NowPlayingAccessory reciterId={reciterId} />

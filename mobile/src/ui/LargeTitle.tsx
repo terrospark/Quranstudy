@@ -24,6 +24,19 @@ import { RippleLoader } from './ripple/RippleLoader';
 const COLLAPSE_Y = 52;
 const BAR_HEIGHT = 44;
 
+/**
+ * Scrolls to an offset in the adjusted space `onScroll` reports (0 = title at rest).
+ * iOS rests at -inset, so the system inset is taken back off; Android is unchanged.
+ */
+export function restoreOffset(
+  ref: RefObject<ScrollViewInstance | null>,
+  y: number,
+  insetTop: number,
+  animated = false,
+) {
+  ref.current?.scrollTo({ y: y - (Platform.OS === 'ios' ? insetTop : 0), animated });
+}
+
 interface Props {
   title: string;
   /** Replaces the large title text (the collapsed bar still shows `title`). */
@@ -95,7 +108,7 @@ export function LargeTitle({
   const barStyle = useAnimatedStyle(() => ({
     opacity: withTiming(collapsedUI.value, { duration: FADE_MS }),
   }));
-  const toTop = () => ref.current?.scrollTo({ y: 0, animated: true });
+  const toTop = () => restoreOffset(ref, 0, insets.top, true);
 
   return (
     <View collapsable={false} style={[styles.root, { backgroundColor: j.bg }]}>

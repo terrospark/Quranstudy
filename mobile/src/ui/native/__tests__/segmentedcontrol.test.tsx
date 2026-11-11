@@ -53,6 +53,12 @@ describe('SegmentedControl', () => {
     });
   });
 
+  it('iOS gives the Host the app colour scheme, not the system one', async () => {
+    setOS('ios');
+    await render(<SegmentedControl options={three} value="a" onChange={jest.fn()} label="Mode" />);
+    expect(screen.getByTestId('swiftui-host').props.colorScheme).toBe('light');
+  });
+
   it('iOS keeps the group label for screen readers', async () => {
     setOS('ios');
     await render(<SegmentedControl options={three} value="a" onChange={jest.fn()} label="Mode" hideLabel />);
