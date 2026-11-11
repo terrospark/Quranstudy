@@ -8,6 +8,7 @@ const range = (c: number, n: number) => Array.from({ length: n }, (_, i) => `${c
 const PAGES: Record<number, string[]> = { 1: range(1, 7), 2: range(2, 5) };
 let broken = false;
 const fakeMeta: QuranMeta = {
+  letterCounts: async () => [],
   verseCounts: async () => {
     if (broken) throw new Error('upstream down');
     return [7, 286, 200];

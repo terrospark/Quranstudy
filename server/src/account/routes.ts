@@ -188,6 +188,7 @@ export async function accountRoutes(app: FastifyInstance, deps: AccountRouteDeps
         wird_settings: await one('select * from wird_settings'),
         wird_days: await one('select * from wird_days order by local_date'),
         wird_ayah_done: await one('select * from wird_ayah_done order by local_date'),
+        reading_time: await one('select * from reading_time order by local_date'),
         streaks: await one('select * from streaks'),
         ayah_progress: await one('select * from ayah_progress'),
         memorization_targets: await one('select * from memorization_targets'),

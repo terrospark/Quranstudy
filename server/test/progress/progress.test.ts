@@ -6,6 +6,7 @@ import type { QuranMeta } from '../../src/progress/quranMeta.js';
 import { auth, buildUserDataApp, USER_A, USER_B } from '../helpers/userDataApp.js';
 
 const fakeMeta: QuranMeta = {
+  letterCounts: async () => [],
   verseCounts: async () => Array.from({ length: 114 }, (_, i) => (i + 1 >= 78 ? 5 : 10)),
   pageKeys: async () => [],
   pageOf: async () => 1,

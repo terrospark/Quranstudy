@@ -1,4 +1,5 @@
 import type { ContentRouteDeps } from '../content/routes.js';
+import { countLetters } from './letters.js';
 
 /** Static Quran structure (surah sizes, mushaf pages) from the content API, cached. */
 export interface QuranMeta {
@@ -8,12 +9,15 @@ export interface QuranMeta {
   pageKeys(page: number): Promise<string[]>;
   /** The mushaf page a verse is on. */
   pageOf(key: string): Promise<number>;
+  /** Arabic letters in each ayah of a surah, index 0 = ayah 1 (for reading points). */
+  letterCounts(chapter: number): Promise<number[]>;
 }
 
 type UpstreamBody = {
   chapters?: { id: number; verses_count: number }[];
-  verses?: { verse_key: string }[];
+  verses?: { verse_key: string; text_uthmani?: unknown }[];
   verse?: { page_number?: unknown };
+  pagination?: { next_page?: unknown };
 } | null;
 
 export function createQuranMeta(content: ContentRouteDeps): QuranMeta {
@@ -54,5 +58,29 @@ export function createQuranMeta(content: ContentRouteDeps): QuranMeta {
         if (!Number.isInteger(p)) throw new Error('unexpected verse response');
         return p as number;
       }),
+    letterCounts: async (chapter) => {
+      const out: number[] = [];
+      let page: number | null = 1;
+      while (page !== null) {
+        const got: { counts: number[]; next: number | null } = await load(
+          `/verses/by_chapter/${chapter}`,
+          { fields: 'text_uthmani', per_page: '50', page: String(page) },
+          (b) => {
+            const verses = b?.verses ?? [];
+            if (verses.length === 0) throw new Error('unexpected chapter response');
+            const next = b?.pagination?.next_page;
+            return {
+              counts: verses.map((v) =>
+                countLetters(typeof v.text_uthmani === 'string' ? v.text_uthmani : ''),
+              ),
+              next: Number.isInteger(next) ? (next as number) : null,
+            };
+          },
+        );
+        out.push(...got.counts);
+        page = got.next !== null && got.next > page ? got.next : null;
+      }
+      return out;
+    },
   };
 }

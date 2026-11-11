@@ -4,6 +4,7 @@ import type { Db, Queryable } from '../db/db.js';
 import { currentUser, parseInput } from '../http.js';
 import { addDays, isValidDate, localToday } from './dates.js';
 import { applyReview, applyStatus } from './revision.js';
+import { readingRoutes } from './reading.js';
 import { computeStreak, type Streak } from './streak.js';
 import { streakBadges } from '../lessons/catalog.js';
 import { awardBadges } from '../lessons/routes.js';
@@ -110,6 +111,14 @@ export async function progressRoutes(app: FastifyInstance, deps: ProgressRouteDe
     }
     return clientDate;
   }
+
+  await readingRoutes(app, {
+    db,
+    meta,
+    ownLearner,
+    timezone: async (q, id) => (await wirdSettings(q, id))?.timezone,
+    resolveToday,
+  });
 
   // ---- Wird -------------------------------------------------------------------------------
 
