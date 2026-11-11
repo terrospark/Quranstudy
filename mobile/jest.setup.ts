@@ -4,19 +4,118 @@
  */
 jest.mock('@expo/ui/swift-ui', () => {
   const React = jest.requireActual('react');
-  const { Pressable, Text: RNText, View } = jest.requireActual('react-native');
+  const { Pressable, Switch, Text: RNText, View } = jest.requireActual('react-native');
 
-  const passthrough = (name: string) => {
-    const Component = (props: Record<string, unknown>) => React.createElement(View, props);
+  const mod = (props: Record<string, any>, type: string) =>
+    (props.modifiers as { $type: string; params?: unknown[] }[] | undefined)?.find((m) => m.$type === type);
+  const a11yLabel = (props: Record<string, any>) => mod(props, 'accessibilityLabel')?.params?.[0] as string | undefined;
+  const isDisabled = (props: Record<string, any>) => {
+    const d = mod(props, 'disabled');
+    return d ? d.params?.[0] !== false : false;
+  };
+
+  /**
+   * A plain view that keeps what tests drive: a tap gesture makes it a button named by its
+   * accessibility label; modifiers stay readable as a prop.
+   */
+  const view = (name: string) => {
+    const Component = (props: Record<string, any>) => {
+      const tap = mod(props, 'onTapGesture');
+      const label = a11yLabel(props);
+      if (tap) {
+        return React.createElement(
+          Pressable,
+          {
+            testID: props.testID,
+            accessibilityRole: 'button',
+            accessibilityLabel: label,
+            onPress: tap.params?.[0],
+            modifiers: props.modifiers,
+          },
+          props.children,
+        );
+      }
+      return React.createElement(
+        View,
+        {
+          testID: props.testID,
+          accessibilityLabel: label,
+          accessible: label ? true : undefined,
+          modifiers: props.modifiers,
+          minLength: props.minLength,
+          alignment: props.alignment,
+        },
+        props.children,
+      );
+    };
     Component.displayName = name;
     return Component;
   };
 
-  const Host = ({ style, colorScheme, children }: { style?: unknown; colorScheme?: unknown; children?: unknown }) =>
-    React.createElement(View, { testID: 'swiftui-host', style, colorScheme }, children);
+  const Host = ({ style, colorScheme, testID, children }: { style?: unknown; colorScheme?: unknown; testID?: string; children?: unknown }) =>
+    React.createElement(View, { testID: testID ?? 'swiftui-host', style, colorScheme }, children);
 
-  const Text = ({ modifiers, children }: { modifiers?: unknown; children?: unknown }) =>
-    React.createElement(RNText, { modifiers }, children);
+  const Text = (props: Record<string, any>) =>
+    React.createElement(RNText, { modifiers: props.modifiers, accessibilityLabel: a11yLabel(props), testID: props.testID }, props.children);
+
+  const Button = (props: Record<string, any> & { label?: string; onPress?: () => void; systemImage?: string }) =>
+    React.createElement(
+      Pressable,
+      {
+        testID: props.testID,
+        accessibilityRole: 'button',
+        accessibilityLabel: a11yLabel(props) ?? props.label,
+        accessibilityState: { disabled: isDisabled(props) },
+        disabled: isDisabled(props),
+        onPress: props.onPress,
+        modifiers: props.modifiers,
+      },
+      props.label ? React.createElement(RNText, null, props.label) : props.children,
+    );
+
+  const Image = (props: Record<string, any> & { systemName?: string; onPress?: () => void }) =>
+    React.createElement(props.onPress ? Pressable : View, {
+      testID: props.testID ?? `symbol-${props.systemName}`,
+      accessibilityRole: props.onPress ? 'button' : undefined,
+      accessibilityLabel: a11yLabel(props),
+      onPress: props.onPress,
+      modifiers: props.modifiers,
+    });
+
+  const gauge = (name: string) => {
+    const Component = (props: Record<string, any> & { value?: number | null; min?: number; max?: number }) =>
+      React.createElement(
+        View,
+        {
+          testID: props.testID ?? name.toLowerCase(),
+          accessible: true,
+          accessibilityRole: 'progressbar',
+          accessibilityLabel: a11yLabel(props),
+          accessibilityValue: { min: props.min ?? 0, max: props.max ?? 1, now: props.value ?? undefined },
+          modifiers: props.modifiers,
+        },
+        props.children,
+      );
+    Component.displayName = name;
+    return Component;
+  };
+
+  const ContentUnavailableView = (props: Record<string, any> & { title?: string; description?: string; actions?: unknown }) =>
+    React.createElement(
+      View,
+      { testID: props.testID ?? 'content-unavailable' },
+      props.title ? React.createElement(RNText, { accessibilityRole: 'header' }, props.title) : null,
+      props.description ? React.createElement(RNText, null, props.description) : null,
+      props.actions,
+    );
+
+  const Toggle = (props: Record<string, any> & { isOn?: boolean; label?: string; onIsOnChange?: (v: boolean) => void }) =>
+    React.createElement(Switch, {
+      testID: props.testID,
+      accessibilityLabel: a11yLabel(props) ?? props.label,
+      value: props.isOn,
+      onValueChange: props.onIsOnChange,
+    });
 
   const Picker = ({
     label,
@@ -52,20 +151,50 @@ jest.mock('@expo/ui/swift-ui', () => {
       }),
     );
 
+  const LazyVStack: Record<string, any> = view('LazyVStack');
+  const ForEach = ({ data, children }: Record<string, any>) =>
+    React.createElement(React.Fragment, null, ...(data as unknown[]).map((item: unknown, index: number) => children({ item, index })));
+  ForEach.displayName = 'ForEach';
+  LazyVStack.ForEach = ForEach;
+  const LazyHStack: Record<string, any> = view('LazyHStack');
+  LazyHStack.ForEach = LazyVStack.ForEach;
+
   return {
     Host,
     Text,
     Picker,
-    Button: passthrough('Button'),
-    Slider: passthrough('Slider'),
-    Switch: passthrough('Switch'),
-    Gauge: passthrough('Gauge'),
-    Menu: passthrough('Menu'),
-    ContextMenu: passthrough('ContextMenu'),
-    BottomSheet: passthrough('BottomSheet'),
-    Group: passthrough('Group'),
-    VStack: passthrough('VStack'),
-    HStack: passthrough('HStack'),
+    Button,
+    Image,
+    Toggle,
+    ContentUnavailableView,
+    Gauge: gauge('Gauge'),
+    ProgressView: gauge('ProgressView'),
+    LazyVStack,
+    LazyHStack,
+    Slider: view('Slider'),
+    Switch: Toggle,
+    Menu: view('Menu'),
+    ContextMenu: view('ContextMenu'),
+    BottomSheet: view('BottomSheet'),
+    Group: view('Group'),
+    VStack: view('VStack'),
+    HStack: view('HStack'),
+    ZStack: view('ZStack'),
+    ScrollView: view('ScrollView'),
+    Spacer: view('Spacer'),
+    Section: view('Section'),
+    List: view('List'),
+    Label: view('Label'),
+    Divider: view('Divider'),
+    NavigationStack: view('NavigationStack'),
+    Toolbar: view('Toolbar'),
+    ToolbarItem: view('ToolbarItem'),
+    GlassEffectContainer: view('GlassEffectContainer'),
+    RNHostView: view('RNHostView'),
+    Circle: view('Circle'),
+    Capsule: view('Capsule'),
+    Rectangle: view('Rectangle'),
+    RoundedRectangle: view('RoundedRectangle'),
   };
 });
 

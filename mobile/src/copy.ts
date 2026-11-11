@@ -99,6 +99,8 @@ export const copy = Object.freeze({
   settingsMode: 'Mode',
   settingsReduceGlass: 'Reduce glass effects',
   settingsReduceGlassHint: 'Solid surfaces instead of frosted glass',
+  retry: 'Try again',
+  errorTitle: 'Something went wrong',
   comingSoon: 'Coming soon',
   settingsReading: 'Reading',
   settingsCommunity: 'Community',

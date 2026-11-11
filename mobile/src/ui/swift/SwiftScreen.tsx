@@ -1,0 +1,93 @@
+import type { ReactNode } from 'react';
+import { View } from 'react-native';
+import { router } from 'expo-router';
+import { Button, Host, NavigationStack, ScrollView, Spacer, Text, Toolbar, ToolbarItem, VStack } from '@expo/ui/swift-ui';
+import {
+  accessibilityLabel,
+  buttonBorderShape,
+  buttonStyle,
+  foregroundStyle,
+  navigationBarTitleDisplayMode,
+  navigationTitle,
+  padding,
+  refreshable,
+  scrollContentBackground,
+} from '@expo/ui/swift-ui/modifiers';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useActiveLearnerId, useMe } from '../../api/queries';
+import { useJariya } from '../../theme/theme';
+import { liquidGlassAvailable } from '../native/liquidGlass';
+import { useTabContentInset } from '../NowPlaying';
+import { useLayout } from '../sand/useLayout';
+import { swiftFont } from './type';
+
+type Props = {
+  title: string;
+  /** Trailing toolbar content, e.g. the profile button. */
+  trailing?: ReactNode;
+  onRefresh?: () => Promise<void>;
+  /** A React Native view drawn behind the host, e.g. the Today sky. */
+  background?: ReactNode;
+  testID?: string;
+  children: ReactNode;
+};
+
+/**
+ * One SwiftUI host per tab screen (spec §4.6): a navigation stack with the native large title and
+ * toolbar over a scroll view of content, with room at the bottom for the tab bar and the pill.
+ */
+export function SwiftScreen({ title, trailing, onRefresh, background, testID, children }: Props) {
+  const j = useJariya();
+  const { margin } = useLayout();
+  const insets = useSafeAreaInsets();
+  const bottomClearance = useTabContentInset() + insets.bottom + 16;
+  return (
+    <View style={{ flex: 1, backgroundColor: j.bg }}>
+      {background}
+      <Host style={{ flex: 1 }} useViewportSizeMeasurement colorScheme={j.dark ? 'dark' : 'light'} seedColor={j.accent} testID={testID}>
+        <NavigationStack>
+          <ScrollView
+            testID="swift-scroll"
+            modifiers={[
+              navigationTitle(title),
+              navigationBarTitleDisplayMode('large'),
+              scrollContentBackground('hidden'),
+              ...(onRefresh ? [refreshable(onRefresh)] : []),
+            ]}
+          >
+            <VStack alignment="leading" spacing={16} modifiers={[padding({ horizontal: margin, top: 4 })]}>
+              {children}
+              <Spacer testID="swift-bottom-clearance" minLength={bottomClearance} />
+            </VStack>
+            {trailing ? (
+              <Toolbar>
+                <ToolbarItem placement="topBarTrailing">{trailing}</ToolbarItem>
+              </Toolbar>
+            ) : null}
+          </ScrollView>
+        </NavigationStack>
+      </Host>
+    </View>
+  );
+}
+
+/** The profile button for a SwiftUI toolbar: the active learner's initial in a round glass button. */
+export function ProfileToolbarButton() {
+  const j = useJariya();
+  const { data: me } = useMe();
+  const id = useActiveLearnerId();
+  const name = me?.learners.find((l) => l.id === id)?.displayName ?? '';
+  const initial = name.trim().charAt(0).toUpperCase() || '?';
+  return (
+    <Button
+      onPress={() => router.navigate('/settings')}
+      modifiers={[
+        buttonStyle(liquidGlassAvailable() ? 'glass' : 'bordered'),
+        buttonBorderShape('circle'),
+        accessibilityLabel('Profile and settings'),
+      ]}
+    >
+      <Text modifiers={[swiftFont('uiSemiBold', 17), foregroundStyle(j.ink)]}>{initial}</Text>
+    </Button>
+  );
+}
