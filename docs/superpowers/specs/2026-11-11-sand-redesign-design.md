@@ -1,6 +1,6 @@
 # Jariya "Sand": a full re-skin to the reference tablet design
 
-Status: written for review · 2026-11-11 · branch `feat/sand-redesign` (built on `feat/daily-session`)
+Status: written for review · 2026-11-11 · branch `feat/sand-redesign` (built on `feat/daily-session`) · amended 2026-11-11 with §3 and §4.5 (the native shell), after Phase 1 shipped
 
 The user supplied 15 iPad screenshots of another Quran app and asked for "an exact but modernized version of this exact UI/UX". The reference screenshots are called "the reference" in this document. This spec rebuilds Jariya in that layout, flow and feel.
 
@@ -43,9 +43,14 @@ The reference has three tabs and a search pill. Jariya has more to show, so this
 | **Practice** | Memorize (the sky, reviews) plus the new vocabulary practice, as in the reference's teal Practice tab. |
 | **Settings** | the reference's Settings, plus **Profile** and **Family** rows (Family moves here from its own tab). |
 
-- The tab bar is a floating pill with the tabs. Beside it floats a separate pill search field with a mic. It is shown on all four tabs.
-- Sizes: the tab pill is about 340 pt wide on iPad and is full width minus margins on iPhone. On iPhone the search pill sits above the tab pill as a collapsed icon until tapped.
-- The active tab has a sand-coloured filled capsule behind its icon (`tabActive`).
+**The tab bar is the system's** (decided with the user on 2026-11-11, replacing Phase 1's hand-built pill). The reference's floating pill with the separate round search button is the iOS 26 tab bar with a search tab, so Jariya uses exactly that:
+
+- `expo-router/native-tabs` with five triggers: `today`, `read`, `memorize` (labelled **Practice**), `settings`, and `search` with `role="search"`. On iOS 26 this draws the Liquid Glass bar and the separate search pill; it minimises on scroll down (`minimizeBehavior="onScrollDown"`). Older iOS gets the standard bar; Android gets Material tabs with `md` icons. Web (used only for visual checks) gets the basic fallback.
+- Icons are SF Symbols with a filled selected state: `sun.max`, `book`, `dumbbell`, `gearshape`; Android `light_mode`, `menu_book`, `fitness_center`, `settings`, `search`.
+- Colours from the tokens: `tintColor` = `ink`; `labelStyle` = `{ fontFamily: uiMedium, color: ink }`; Android `indicatorColor` = `tabActive`, `backgroundColor` = `card`, `iconColor` = `{ default: muted, selected: ink }`.
+- **Search** is a tab, not a pushed screen: `app/(tabs)/search/` holds a `Stack` whose index sets `Stack.SearchBar` (placeholder from `copy`), so selecting the tab focuses the field. The `/search` URL is unchanged. Until search exists, the body is the "coming in the next update" card.
+- **Now playing** rides in `NativeTabs.BottomAccessory`, like Apple Music's mini player: full (surah, ayah, progress, play/pause, stop) at the `regular` placement and compact (surah, play/pause) at `inline` when the bar minimises. Where there is no Liquid Glass (Android, iOS ≤ 18) the pill floats above the system bar as it did before.
+- Content insets are the system's: tab screens no longer reserve 110 pt for the bar. The hand-built `TabBar`, `SearchPill`, `tabBarLayout` and the tuck store are deleted.
 
 ## 4. Design system
 
@@ -110,16 +115,38 @@ Fonts must be free to ship, and are loaded by `@expo-google-fonts/*` like the cu
 - Pills (buttons, chips, segmented control, tab bar): fully rounded.
 - Row: minimum height 56, 16 pt side padding, a 24 pt leading icon in `goldText`/`gold`, a chevron in `gold`.
 - Section gap 16; card inner padding 16–20; page side margin 16 (iPhone) and 24 (iPad).
-- Floating bars (tab bar, audio pill): the `chrome` glass with a 1 pt border and a soft 12 pt blur shadow.
+- Floating bars (audio pill, collapsed title, reader pill bar): the `chrome` glass. On iOS 26 that is the system's Liquid Glass (`expo-glass-effect`); elsewhere, and whenever glass is reduced (§4.5), it stays the current blur with a 1 pt border and a soft 12 pt shadow. The tab bar's glass is drawn by the system.
 
 ### 4.4 Motion
 
 On the UI thread through Reanimated, and instant under Reduce Motion:
-- the tab capsule slides between tabs (200 ms);
+- the tab bar, its minimising and the bottom accessory move as the system moves them;
 - sheets use the system sheet spring;
 - progress bars and gauges fill in 600 ms;
 - the streak flame has a single 400 ms scale on arrival;
 - no looping animation.
+
+### 4.5 The native layer (decided with the user on 2026-11-11)
+
+The user asked for SwiftUI and Apple's UI framework design to polish the app. The agreed scope is **hybrid**: the system draws the controls and the chrome; Jariya draws its own surfaces, type and all Quran text. Everything used here is included in Expo Go.
+
+| Use the system for | How | Fallback (Android, iOS ≤ 18, web, tests) |
+|---|---|---|
+| Tab bar, search tab, now-playing accessory | `expo-router/native-tabs` (§3) | the platform's own bar; the floating pill |
+| Sheets | native stack `formSheet` with detents (as now) | as now |
+| Segmented controls | `@expo/ui/swift-ui` `Picker` with `pickerStyle('segmented')`, through a `SegmentedControl` adapter | `SegmentedPill` (≤ 3 options) or the `Segmented` grid (4+) |
+| Icons | SF Symbols through `expo-symbols`, through a `Symbol` adapter keyed by the existing `IconName` | the existing SVG `Icon` |
+| Chrome glass | `expo-glass-effect` `GlassView` when `isLiquidGlassAvailable()` and glass is not reduced | `expo-blur` as now |
+| Alerts, switches, haptics | as now (already the system's) | — |
+| Sliders, menus, context menus, the Gauge | adopted in the phase that first needs them (Reader and Practice), through the same adapter pattern | the existing components |
+
+Rules:
+- An adapter lives in `src/ui/native/`, has the same props on every platform, keeps the accessibility role and label the fallback had, and is tested on both paths.
+- Text inside a SwiftUI host uses `font({ family, textStyle })` with the UI family, so it scales with Dynamic Type; colours come from the tokens through `tint` and `seedColor`.
+- Glass is never used when Reduce Transparency, Reduce Motion or the Reduce glass setting is on (`useGlassOn()`), on either path.
+- The Sand brand surfaces (cards, rows, pills, buttons, the display type, the gauges and badges) stay in React Native; the reference's look is not Apple's default look.
+- `@expo/ui` is alpha. An adapter that misbehaves on the device is switched to its fallback with a ledger note, not worked around in place.
+- Under jest, `@expo/ui/swift-ui`, its modifiers, `expo-symbols` and `expo-glass-effect` are mocked in one setup file with plain views that keep roles, labels and selection, so route tests still find the controls.
 
 ## 5. Responsive layout
 
@@ -193,7 +220,7 @@ Built with Tafsir (§9): a gradient page with the title "Reflect", a three-step 
 
 ## 7. Components (new or restyled)
 
-`Card`, `Row` (icon, label, subtitle, trailing), `SegmentedPill`, `Chip`, `PrimaryButton`, `OutlineButton`, `StarBadge`, `ProgressRing`, `ArcGauge`, `StatsStrip`, `WeekCircles`, `AudioPill`, `FloatingTabBar`, `SearchPill`, `Sheet`, `Column`, and a `useLayout` hook. Each has a render test and a contrast test in both modes.
+`Card`, `Row` (icon, label, subtitle, trailing), `SegmentedPill`, `Chip`, `PrimaryButton`, `OutlineButton`, `StarBadge`, `ProgressRing`, `ArcGauge`, `StatsStrip`, `WeekCircles`, `AudioPill`, `Sheet`, `Column`, and a `useLayout` hook; plus the native adapters `SegmentedControl`, `Symbol` and `NowPlayingAccessory` (§4.5). Each has a render test and a contrast test in both modes. (`FloatingTabBar` and `SearchPill` were built in Phase 1 and removed by the native shell.)
 
 ## 8. New data
 
@@ -224,7 +251,8 @@ A "word" for coverage is a distinct lemma, not a token, so the gauge counts 1,64
 
 The work is split into phases, each with its own plan, built in this order. Each phase ends green and usable.
 
-1. **Design system and shell:** the `sand` palette (light and dark, contrast-tested), fonts, the layout hook, the base components, the floating tab bar and search pill, and the four-tab navigation.
+1. **Design system and shell:** the `sand` palette (light and dark, contrast-tested), fonts, the layout hook, the base components, the floating tab bar and search pill, and the four-tab navigation. *Shipped.*
+1b. **Native shell (§3, §4.5):** the system tab bar with the search tab and the now-playing accessory, the `SegmentedControl`, `Symbol` and glass adapters, and their adoption in the screens that already have those controls.
 2. **Settings.**
 3. **Read home** and the stats strip.
 4. **Reader** and the playback sheet.
