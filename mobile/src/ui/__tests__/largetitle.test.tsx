@@ -2,8 +2,15 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { Profiler, useRef } from 'react';
 import { Platform, ScrollView, StyleSheet, Text } from 'react-native';
 import type { ReactTestRendererJSON } from 'react-test-renderer';
+import { makeMutable } from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { LargeTitle, restoreOffset } from '../LargeTitle';
+
+jest.mock('react-native-worklets', () => {
+  const actual = jest.requireActual('react-native-worklets');
+  return { ...actual, scheduleOnRN: jest.fn(actual.scheduleOnRN) };
+});
 
 jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
 jest.mock('@react-native-async-storage/async-storage', () =>
@@ -93,19 +100,23 @@ it('does not re-render on scroll until the collapse threshold', async () => {
   await render(
     wrap(
       <Profiler id="lt" onRender={() => (commits += 1)}>
-        <LargeTitle title="Today" onScroll={() => {}}>
+        <LargeTitle title="Today" scrollY={makeMutable(0)}>
           <Counted />
         </LargeTitle>
       </Profiler>,
     ),
   );
+  (scheduleOnRN as jest.Mock).mockClear();
   const first = renders[renders.length - 1];
   const settled = commits;
   for (const y of [10, 20, 30]) await act(async () => scroll(y));
   expect(renders[renders.length - 1]).toBe(first);
   expect(commits).toBe(settled);
+  // The offset is written on the UI thread; nothing crosses to JS until the collapse flips.
+  expect(scheduleOnRN).not.toHaveBeenCalled();
   await act(async () => scroll(100));
   expect(screen.getByTestId('collapsed-title')).toBeTruthy();
+  expect(scheduleOnRN).toHaveBeenCalledTimes(1);
 });
 
 describe('top inset', () => {
@@ -138,13 +149,14 @@ describe('top inset', () => {
     expect(screen.getByTestId('collapsed-title')).toBeTruthy();
   });
 
-  it('on iOS reports scroll distance from the inset to onScroll', async () => {
+  it('on iOS writes the distance from the inset into scrollY', async () => {
     Platform.OS = 'ios';
-    const onScroll = jest.fn();
-    await render(top47(<LargeTitle title="Today" onScroll={onScroll} />));
+    const scrollY = makeMutable(0);
+    await render(top47(<LargeTitle title="Today" scrollY={scrollY} />));
     await act(async () => scroll(-47));
+    expect(scrollY.value).toBe(0);
     await act(async () => scroll(3));
-    expect(onScroll).toHaveBeenLastCalledWith(50);
+    expect(scrollY.value).toBe(50);
   });
 
   const scrollTo = () =>

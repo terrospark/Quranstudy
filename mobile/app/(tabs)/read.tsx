@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { PanResponder, Pressable, StyleSheet, Text, View, type ScrollViewInstance } from 'react-native';
+import { useSharedValue } from 'react-native-reanimated';
 import { JuzList } from '../../src/features/reader/JuzList';
 import { SurahList } from '../../src/features/reader/SurahList';
 import { haptics } from '../../src/haptics';
@@ -49,18 +50,19 @@ export default function Read() {
   const insetTop = useSafeAreaInsets().top;
   const current = useRef<Tab>('surah');
   const scrollRef = useRef<ScrollViewInstance>(null);
-  const y = useRef(0);
+  // The title's scroll worklet keeps this current; it is read only when the lists switch.
+  const scrollY = useSharedValue(0);
   // Each list keeps its own scroll offset.
   const offsets = useRef<Record<Tab, number>>({ surah: 0, juz: 0 });
 
   const show = useCallback((next: Tab) => {
     if (next === current.current) return;
     void haptics.select();
-    offsets.current[current.current] = y.current;
+    offsets.current[current.current] = scrollY.value;
     current.current = next;
     setTab(next);
     requestAnimationFrame(() => restoreOffset(scrollRef, offsets.current[next], insetTop));
-  }, [insetTop]);
+  }, [insetTop, scrollY]);
 
   const swipe = useMemo(
     () =>
@@ -82,9 +84,7 @@ export default function Read() {
       right={<ProfileButton />}
       bottomInset={contentInset}
       scrollRef={scrollRef}
-      onScroll={(v) => {
-        y.current = v;
-      }}
+      scrollY={scrollY}
       pinned={<Switcher value={tab} onChange={show} />}
     >
       <View {...swipe.panHandlers}>{tab === 'surah' ? <SurahList /> : <JuzList />}</View>

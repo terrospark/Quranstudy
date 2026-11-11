@@ -1,4 +1,4 @@
-import { useCallback, useLayoutEffect, useRef, useState, type ReactElement, type ReactNode, type RefObject } from 'react';
+import { useCallback, useRef, useState, type ReactElement, type ReactNode, type RefObject } from 'react';
 import {
   Platform,
   Pressable,
@@ -13,6 +13,7 @@ import Animated, {
   useAnimatedStyle,
   useSharedValue,
   withTiming,
+  type SharedValue,
 } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -46,7 +47,11 @@ interface Props {
   right?: ReactNode;
   /** A row above the large title, e.g. a Back button on a pushed screen. */
   top?: ReactNode;
-  onScroll?: (y: number) => void;
+  /**
+   * Written on the UI thread with the offset in the adjusted space (0 = title at rest),
+   * so a screen can read where it is without a JS hop per frame.
+   */
+  scrollY?: SharedValue<number>;
   refreshControl?: ReactElement<RefreshControlProps>;
   /** Shows a RippleLoader at the top while true (pair with rippleRefreshControl). */
   refreshing?: boolean;
@@ -65,7 +70,7 @@ export function LargeTitle({
   background,
   right,
   top,
-  onScroll,
+  scrollY,
   refreshControl,
   refreshing = false,
   bottomInset = 0,
@@ -85,24 +90,18 @@ export function LargeTitle({
   }, []);
   // UI-thread copy of `collapsed`: scroll frames cross to JS only when it flips.
   const collapsedUI = useSharedValue(0);
-  const onScrollRef = useRef(onScroll);
-  useLayoutEffect(() => {
-    onScrollRef.current = onScroll;
-  });
-  const hasOnScroll = onScroll !== undefined;
-  const emitScroll = useCallback((y: number) => onScrollRef.current?.(y), []);
 
   // iOS adds the safe-area top inset itself (automatic content insets), so offsets start at -inset.
   const systemTop = Platform.OS === 'ios' ? insets.top : 0;
   const handleScroll = useAnimatedScrollHandler({
     onScroll: (e) => {
       const y = e.contentOffset.y + systemTop;
+      if (scrollY) scrollY.set(y);
       const next = y > COLLAPSE_Y ? 1 : 0;
       if (next !== collapsedUI.value) {
         collapsedUI.value = next;
         scheduleOnRN(setCollapsed, next === 1);
       }
-      if (hasOnScroll) scheduleOnRN(emitScroll, y);
     },
   });
   const barStyle = useAnimatedStyle(() => ({
