@@ -131,10 +131,12 @@ function PillContent({ chapter, reciterId, compact }: { chapter: number; reciter
   );
 }
 
+const row = { flexDirection: 'row', alignItems: 'center', paddingLeft: 18, paddingRight: 6 } as const;
+
 const styles = StyleSheet.create({
   wrap: { position: 'absolute', left: SIDE, right: SIDE },
-  accessory: { flex: 1, flexDirection: 'row', alignItems: 'center', paddingLeft: 18, paddingRight: 6 },
-  pill: { minHeight: HEIGHT, flexDirection: 'row', alignItems: 'center', paddingLeft: 18, paddingRight: 6 },
+  accessory: { ...row, flex: 1 },
+  pill: { ...row, minHeight: HEIGHT },
   body: { flex: 1, minHeight: 44, justifyContent: 'center' },
   name: { fontFamily: 'Inter-SemiBold', fontSize: 15 },
   ayah: { fontFamily: 'Inter-Regular', fontSize: 12 },

@@ -328,6 +328,13 @@ describe('NowPlayingAccessory', () => {
     expect(router.push).toHaveBeenCalledWith('/reader/2?verse=5');
   });
 
+  it('the accessory renders nothing on the reader of the playing surah', async () => {
+    (usePathname as jest.Mock).mockReturnValue('/reader/2');
+    play();
+    await render(wrap(<NowPlayingAccessory reciterId={7} />));
+    expect(screen.queryByTestId('now-playing-accessory')).toBeNull();
+  });
+
   it('the accessory renders nothing when nothing is loaded', async () => {
     await render(wrap(<NowPlayingAccessory reciterId={7} />));
     expect(screen.queryByTestId('now-playing-accessory')).toBeNull();

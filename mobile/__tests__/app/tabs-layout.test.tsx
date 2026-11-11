@@ -9,6 +9,7 @@ import {
 } from "react";
 import { isLiquidGlassAvailable } from "expo-glass-effect";
 import { Text } from "react-native";
+import { useReaderSettings } from "../../src/features/reader/readerSettings";
 import { usePlayer } from "../../src/audio/player";
 import { NowPlayingAccessory } from "../../src/ui/NowPlaying";
 import TabsLayout from "../../app/(tabs)/_layout";
@@ -147,7 +148,9 @@ it("mounts the now-playing accessory inside NativeTabs.BottomAccessory when Liqu
   const bottom = accessory(props);
   expect(bottom).toBeDefined();
   expect(kids(bottom!.props.children)[0].type).toBe(NowPlayingAccessory);
-  expect(kids(bottom!.props.children)[0].props.reciterId).toEqual(expect.any(Number));
+  expect(kids(bottom!.props.children)[0].props.reciterId).toBe(
+    useReaderSettings.getState().reciterId,
+  );
 });
 
 it("falls back to the floating pill without Liquid Glass", async () => {

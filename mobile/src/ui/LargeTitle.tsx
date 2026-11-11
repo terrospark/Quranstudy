@@ -1,5 +1,6 @@
 import { useCallback, useLayoutEffect, useRef, useState, type ReactElement, type ReactNode, type RefObject } from 'react';
 import {
+  Platform,
   Pressable,
   type ScrollViewInstance,
   StyleSheet,
@@ -78,9 +79,11 @@ export function LargeTitle({
   const hasOnScroll = onScroll !== undefined;
   const emitScroll = useCallback((y: number) => onScrollRef.current?.(y), []);
 
+  // iOS adds the safe-area top inset itself (automatic content insets), so offsets start at -inset.
+  const systemTop = Platform.OS === 'ios' ? insets.top : 0;
   const handleScroll = useAnimatedScrollHandler({
     onScroll: (e) => {
-      const y = e.contentOffset.y;
+      const y = e.contentOffset.y + systemTop;
       const next = y > COLLAPSE_Y ? 1 : 0;
       if (next !== collapsedUI.value) {
         collapsedUI.value = next;
@@ -103,7 +106,7 @@ export function LargeTitle({
         onScroll={handleScroll}
         scrollEventThrottle={16}
         refreshControl={refreshControl}
-        contentContainerStyle={{ paddingTop: insets.top + 8, paddingBottom: bottomInset + 24 }}
+        contentContainerStyle={{ paddingTop: insets.top - systemTop + 8, paddingBottom: bottomInset + 24 }}
       >
         {top !== undefined && (
           <View

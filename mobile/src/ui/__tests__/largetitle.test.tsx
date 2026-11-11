@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { Profiler, useRef } from 'react';
-import { StyleSheet, Text } from 'react-native';
+import { Platform, StyleSheet, Text } from 'react-native';
 import type { ReactTestRendererJSON } from 'react-test-renderer';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { LargeTitle } from '../LargeTitle';
@@ -106,4 +106,44 @@ it('does not re-render on scroll until the collapse threshold', async () => {
   expect(commits).toBe(settled);
   await act(async () => scroll(100));
   expect(screen.getByTestId('collapsed-title')).toBeTruthy();
+});
+
+describe('top inset', () => {
+  const top47 = (el: React.ReactElement) => (
+    <SafeAreaProvider initialMetrics={{ frame, insets: { ...insets, top: 47 } }}>{el}</SafeAreaProvider>
+  );
+  const original = Platform.OS;
+  afterEach(() => {
+    Platform.OS = original;
+  });
+
+  it('on iOS the content padding leaves the top inset to the system', async () => {
+    Platform.OS = 'ios';
+    await render(top47(<LargeTitle title="Today" />));
+    expect(StyleSheet.flatten(screen.getByTestId('large-title-scroll').props.contentContainerStyle).paddingTop).toBe(8);
+  });
+
+  it('on Android the content keeps the top inset', async () => {
+    Platform.OS = 'android';
+    await render(top47(<LargeTitle title="Today" />));
+    expect(StyleSheet.flatten(screen.getByTestId('large-title-scroll').props.contentContainerStyle).paddingTop).toBe(47 + 8);
+  });
+
+  it('on iOS the title collapses at the same scroll distance as before, counted from the inset', async () => {
+    Platform.OS = 'ios';
+    await render(top47(<LargeTitle title="Today" />));
+    await act(async () => scroll(-47));
+    expect(screen.queryByTestId('collapsed-title')).toBeNull();
+    await act(async () => scroll(52 - 47 + 1));
+    expect(screen.getByTestId('collapsed-title')).toBeTruthy();
+  });
+
+  it('on iOS reports scroll distance from the inset to onScroll', async () => {
+    Platform.OS = 'ios';
+    const onScroll = jest.fn();
+    await render(top47(<LargeTitle title="Today" onScroll={onScroll} />));
+    await act(async () => scroll(-47));
+    await act(async () => scroll(3));
+    expect(onScroll).toHaveBeenLastCalledWith(50);
+  });
 });
