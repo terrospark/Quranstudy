@@ -52,6 +52,13 @@ The reference has three tabs and a search pill. Jariya has more to show, so this
 - **Now playing** rides in `NativeTabs.BottomAccessory`, like Apple Music's mini player: full (surah, ayah, progress, play/pause, stop) at the `regular` placement and compact (surah, play/pause) at `inline` when the bar minimises. Where there is no Liquid Glass (Android, iOS ≤ 18) the pill floats above the system bar as it did before.
 - Content insets are the system's: tab screens no longer reserve 110 pt for the bar. The hand-built `TabBar`, `SearchPill`, `tabBarLayout` and the tuck store are deleted.
 
+**iPad (added 2026-11-11, after the first device test).** iPadOS 18 and later place `UITabBarController`'s tabs at the **top** of the window in the regular width class, and neither `expo-router/native-tabs` nor react-native-screens exposes the size-class override that moves them down; the user asked for the bar at the bottom, where the reference has it. So:
+
+- On tablets (`useLayout().isTablet`) the tab layout renders expo-router's JavaScript `Tabs` with a custom bar, `TabletTabBar`: a floating chrome-glass pill (the `Glass kind="chrome"` path, so Liquid Glass on iPadOS 26) holding the four tabs, and a separate round glass Search button to its right, 12 pt above the bottom safe area. Icons are the same SF Symbols through `SfSymbol`, filled when selected; labels `uiMedium` 11 pt; selected `ink`, unselected `muted`; each tab has `accessibilityRole="tab"` and `accessibilityState.selected`.
+- Phones keep `NativeTabs`. Both bars are built from one `TAB_ITEMS` table (route name, label, SF default/selected, Material icon), so they cannot drift.
+- On tablets the content inset is Jariya's again: `useTabContentInset()` (which replaces `useNowPlayingInset()`) returns the bar's clearance plus the floating now-playing pill's when a surah is loaded; on phones it returns what `useNowPlayingInset()` did. The floating `NowPlaying` pill sits above the tablet bar.
+- The tablet bar does not minimise on scroll (that is the system bar's behaviour); it is static.
+
 ## 4. Design system
 
 ### 4.1 Colour tokens (measured from the reference, then adjusted for contrast)
@@ -124,7 +131,13 @@ On the UI thread through Reanimated, and instant under Reduce Motion:
 - sheets use the system sheet spring;
 - progress bars and gauges fill in 600 ms;
 - the streak flame has a single 400 ms scale on arrival;
-- no looping animation.
+- no looping animation. Loading indicators (`RippleLoader`, `Shimmer`) are the exception; they stop when the content arrives. The pre-Sand river flow and sky twinkle loops are removed under this rule (2026-11-11: they redrew a full-width SVG every frame on the main thread, which the user felt as lag).
+
+**Performance rules (added 2026-11-11 after the user reported lag):**
+- Scroll handlers never cross to the JS thread per frame: a screen that needs the offset reads a `SharedValue` the scroll worklet writes.
+- A tab's heavy body (the 114-row surah list, the 114-star sky) mounts on the tab's first focus, not at launch; until then the screen shows its title and an empty body of the same minimum height.
+- `useA11y()` reads one module-level store fed by `AccessibilityInfo` once, so a component using it neither subscribes nor re-renders after mount.
+- Animated SVG props change only when their rounded value changes (Reanimated skips a frame whose props are shallow-equal).
 
 ### 4.5 The native layer (decided with the user on 2026-11-11)
 
@@ -218,6 +231,11 @@ Built with Tafsir (§9): a gradient page with the title "Reflect", a three-step 
 - "App blocking" and "Widgets" are left out (§9).
 - Account tools (download my data, withdraw consent, delete account, sign out) stay under Profile.
 
+Rulings for Phase 2 (2026-11-11), so that only what is real is wired:
+- **Real rows:** Reader → the reader settings sheet (`/reader/settings`); Daily reading goal → the active learner's daily-goal sheet; Theme, Appearance and Reduce glass → the `SegmentedControl`s and switch that exist; Share app and the banner's **Share** → the system share sheet (`Share.share`) with one sentence and no URL (there is no store listing yet); What's new → `/account/whats-new`, the release notes from `copy`; Privacy policy → `/account/privacy`; Acknowledgements → `/account/about`; Profile → `/account/profile`, a pushed screen holding `AccountSection` and Sign out; Family → `/family`.
+- **Not yet real:** Reading counter, Qur'an completion (Phase 3 data), Notifications, Downloads, Language, Feedback, Contact us, Rate app, Terms of service. They are listed where the reference lists them, with the subtitle **"Coming soon"**, in `muted` text, not pressable and with no chevron; never a fabricated address, store link or legal text.
+- Rows are the Sand `Row` inside a `Card` (§7), icons `goldText`, in one `Column wide` so iPad keeps the 24 pt margin. `SettingsGroup`/`SettingsRow` (still used by `AccountSection`) take the same metrics and type so the Profile screen matches.
+
 ## 7. Components (new or restyled)
 
 `Card`, `Row` (icon, label, subtitle, trailing), `SegmentedPill`, `Chip`, `PrimaryButton`, `OutlineButton`, `StarBadge`, `ProgressRing`, `ArcGauge`, `StatsStrip`, `WeekCircles`, `AudioPill`, `Sheet`, `Column`, and a `useLayout` hook; plus the native adapters `SegmentedControl`, `Symbol` and `NowPlayingAccessory` (§4.5). Each has a render test and a contrast test in both modes. (`FloatingTabBar` and `SearchPill` were built in Phase 1 and removed by the native shell.)
@@ -252,7 +270,8 @@ A "word" for coverage is a distinct lemma, not a token, so the gauge counts 1,64
 The work is split into phases, each with its own plan, built in this order. Each phase ends green and usable.
 
 1. **Design system and shell:** the `sand` palette (light and dark, contrast-tested), fonts, the layout hook, the base components, the floating tab bar and search pill, and the four-tab navigation. *Shipped.*
-1b. **Native shell (§3, §4.5):** the system tab bar with the search tab and the now-playing accessory, the `SegmentedControl`, `Symbol` and glass adapters, and their adoption in the screens that already have those controls.
+1b. **Native shell (§3, §4.5):** the system tab bar with the search tab and the now-playing accessory, the `SegmentedControl`, `Symbol` and glass adapters, and their adoption in the screens that already have those controls. *Shipped.*
+1c. **iPad bar and performance (§3 iPad, §4.4 performance rules):** the tablet bottom bar, and the four lag fixes.
 2. **Settings.**
 3. **Read home** and the stats strip.
 4. **Reader** and the playback sheet.
