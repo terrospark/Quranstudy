@@ -20,6 +20,7 @@ import { SESSION_BAR_HEIGHT, SessionBar, useSessionBarVisible } from '../session
 import { PillBar } from './PillBar';
 import { useReaderSettings } from './readerSettings';
 import { useAutoScroll } from './useAutoScroll';
+import { useReadingTimer } from './useReadingTimer';
 import { VerseTile, type WirdMark } from './VerseTile';
 
 /** Shown above surahs whose first ayah is not the basmala itself (not part of the ayah text). */
@@ -64,6 +65,8 @@ export function ReaderScreen({ chapter, initialVerse }: Props) {
   const learnerId = useActiveLearnerId();
   const portion = useWird(learnerId).data?.portion ?? null;
   const { mutate: markDone } = useMarkDone(learnerId);
+  // Foreground time in the reader feeds the "time read" stat.
+  useReadingTimer(learnerId);
   const onMarkDone = useCallback(
     (key: string) => {
       markDone(key);

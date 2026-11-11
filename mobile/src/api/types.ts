@@ -178,3 +178,23 @@ export interface HifzSummary {
   chapters: Record<number, ProgressCount>;
   juzs: Record<number, ProgressCount>;
 }
+
+/** One surah's reads: how many distinct ayat, the furthest ayah and the latest day. */
+export interface ChapterRead {
+  chapter: number;
+  read: number;
+  lastVerse: number;
+  lastDate: string;
+}
+
+export interface ReadingStats {
+  /** Distinct ayat read at least once. */
+  ayatRead: number;
+  /** 10 per Arabic letter read; null when the server could not reach the Quran text. */
+  points: number | null;
+  /** Foreground seconds spent in the reader. */
+  seconds: number;
+  chapters: ChapterRead[];
+}
+
+export const TOTAL_AYAT = 6236;

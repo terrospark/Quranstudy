@@ -194,6 +194,7 @@ export function useMarkDone(learnerId: string | null) {
       qc.setQueryData(key, state);
       // Prefix match: refreshes the 7-day (Today) and 14-day (Family) history alike.
       void qc.invalidateQueries({ queryKey: ['wird-history', learnerId] });
+      void qc.invalidateQueries({ queryKey: ['reading-stats', learnerId] });
       // The goal flipped to met on this tap: open "session complete", once per learner per day.
       if (live && learnerId && ctx.previous?.today.completed !== true && state.today.completed) {
         const celebration = useCelebration.getState();

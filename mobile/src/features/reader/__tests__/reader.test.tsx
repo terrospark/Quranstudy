@@ -35,6 +35,8 @@ jest.mock('expo-router', () => ({
 jest.mock('../../../haptics', () => ({
   haptics: { select: jest.fn(), tick: jest.fn(), warn: jest.fn() },
 }));
+// The reading timer has its own tests (readingtimer.test.tsx); here it stays quiet.
+jest.mock('../../../api/reading', () => ({ useLogReadingTime: () => ({ mutate: jest.fn() }) }));
 jest.mock('../../../api/queries', () => ({
   useActiveLearnerId: jest.fn(),
   useChapters: jest.fn(),

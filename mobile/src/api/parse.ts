@@ -13,6 +13,7 @@ import type {
   Pagination,
   ProgressCount,
   ReadingLevel,
+  ReadingStats,
   Reciter,
   Reflection,
   Streak,
@@ -290,4 +291,19 @@ export function parseHifzSummary(json: unknown): HifzSummary {
     juzs[p.key] = p;
   }
   return { memorized, learning, chapters, juzs };
+}
+
+export function parseReadingStats(json: unknown): ReadingStats {
+  const j = obj(json);
+  return {
+    ayatRead: int(j.ayat_read),
+    points: typeof j.points === 'number' && Number.isFinite(j.points) ? Math.trunc(j.points) : null,
+    seconds: int(j.seconds),
+    chapters: objs(j.chapters).map((c) => ({
+      chapter: int(c.chapter),
+      read: int(c.read),
+      lastVerse: int(c.last_verse),
+      lastDate: str(c.last_date),
+    })),
+  };
 }
