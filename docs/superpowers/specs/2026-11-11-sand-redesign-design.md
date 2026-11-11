@@ -161,6 +161,20 @@ Rules:
 - `@expo/ui` is alpha. An adapter that misbehaves on the device is switched to its fallback with a ledger note, not worked around in place.
 - Under jest, `@expo/ui/swift-ui`, its modifiers, `expo-symbols` and `expo-glass-effect` are mocked in one setup file with plain views that keep roles, labels and selection, so route tests still find the controls.
 
+### 4.6 SwiftUI screens (decided with the user on 2026-11-12)
+
+The user asked to remodel the app with SwiftUI and Apple's UI framework. This supersedes the "Sand surfaces stay in React Native" rule of §4.5 for the four tab screens. Decisions: **scope** = the four tabs (Today, Read home, Practice, Settings); **depth** = full SwiftUI screens, each one `Host` from `@expo/ui/swift-ui` (included in Expo Go); **fallback** = the current React Native screens stay for Android, web and jest, chosen at runtime by `swiftUIScreens()` (`Platform.OS === 'ios'`).
+
+Shape of a screen:
+- `SwiftScreen` (`src/ui/swift/SwiftScreen.tsx`): a full-size `Host` (`useViewportSizeMeasurement`, `colorScheme` from the theme, `seedColor` = `accent`) → `NavigationStack` → `ScrollView` (`refreshable` when the screen refreshes) → `VStack` of the content, with `navigationTitle(title)` for the native large title and a `Toolbar` for the trailing buttons (the profile button). The bottom clearance for the tab bar and the now-playing pill is a trailing `Spacer` of `useTabContentInset()` + the safe-area bottom.
+- Type through `swiftFont(token, size)` → `font({ family, size })` with the Sand families (`type.ts`); the display title uses the navigation title's own font. If a family does not resolve on the device, the fallback is `design: 'serif'` for display and the system font for UI, ledgered, never a crash.
+- Colours only from `useJariya()` tokens, through `foregroundStyle`, `background`, `tint`. A Sand card is `VStack` + `padding(20)` + `background(card)` + `cornerRadius(24)` + `strokeBorder(cardBorder)`; on iOS 26 with glass on it is `glassEffect('regular')` instead. Primary buttons are `Button` + `buttonStyle('borderedProminent')` + `buttonBorderShape('capsule')` + `controlSize('large')` + `tint(buttonFill)`; outlined ones `buttonStyle('bordered')`.
+- Rings and gauges are the system's `Gauge` (`gaugeStyle('accessoryCircularCapacity')`) and `ProgressView`; icons are `Image systemName`; the star badge is a `ZStack` of `Image systemName="seal.fill"` in `goldBadge` and the number.
+- What stays React Native, hosted inside the screen through `RNHostView`: the river (`RiverView`), the sky background (`Sky`), the week drops, the star sky (`QuranSky`), and every Quran text in the Amiri font. Pressables inside them keep working.
+- Loading is `ProgressView`; a failure is `ContentUnavailableView` with a retry `Button`. No shimmer, no loops (§4.4 stands).
+- Accessibility: every control keeps a label (`accessibilityLabel` modifier); the jest mock in `jest.setup.ts` renders each SwiftUI component as a plain view keeping role, label, selection and press, so route tests drive the SwiftUI screens the same way.
+- Order of work and the gate: **Today first**, checked on the iPhone and iPad before the other three, because a full-screen `Host` with custom fonts and native large titles inside expo-router's tabs is unproven in this app; then Read home (on Phase 3's data), Settings, Practice. The Phase 3 React Native Read home (StatsStrip, ContinueCard, restyled rows) is not built; the fallback keeps the current Read screen.
+
 ## 5. Responsive layout
 
 The reference is 1194 × 834 pt (iPad, landscape).
@@ -271,9 +285,10 @@ The work is split into phases, each with its own plan, built in this order. Each
 
 1. **Design system and shell:** the `sand` palette (light and dark, contrast-tested), fonts, the layout hook, the base components, the floating tab bar and search pill, and the four-tab navigation. *Shipped.*
 1b. **Native shell (§3, §4.5):** the system tab bar with the search tab and the now-playing accessory, the `SegmentedControl`, `Symbol` and glass adapters, and their adoption in the screens that already have those controls. *Shipped.*
-1c. **iPad bar and performance (§3 iPad, §4.4 performance rules):** the tablet bottom bar, and the four lag fixes.
-2. **Settings.**
-3. **Read home** and the stats strip.
+1c. **iPad bar and performance (§3 iPad, §4.4 performance rules):** the tablet bottom bar, and the four lag fixes. *Shipped.*
+2. **Settings.** *Shipped.*
+3. **Read home** and the stats strip. *Data layer shipped (server stats and time, client queries, reader timer); the screen is built under §4.6.*
+3s. **SwiftUI screens (§4.6):** Today, then Read home, Settings, Practice — each a SwiftUI `Host` on iOS with the React Native screen as the fallback.
 4. **Reader** and the playback sheet.
 5. **Practice:** the vocabulary server tables, routes and quiz, and the Practice screens.
 6. **Session complete.**
