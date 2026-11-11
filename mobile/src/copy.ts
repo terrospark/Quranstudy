@@ -14,6 +14,8 @@ export const copy = Object.freeze({
   dailyGoal: 'Daily goal',
   todaysGoal: "Today's goal",
   goalDone: "Today's goal is done",
+  greeting: (name: string) => (name.trim() ? `Assalamu alaykum, ${name.trim()}` : 'Assalamu alaykum'),
+  todayGoal: (done: number, goal: number, unit: Unit) => `Today's goal: ${done} of ${goal} ${unitLabel(goal, unit)}`,
   streakDays: (n: number) => (n === 1 ? '1 day flowing' : `${n} days flowing`),
   longest: (n: number) => `Longest: ${n}`,
   streamToGo: (n: number, unit: Unit = 'ayahs') => `${n} ${unitLabel(n, unit)} until your stream joins`,

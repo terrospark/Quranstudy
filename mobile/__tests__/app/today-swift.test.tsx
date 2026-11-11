@@ -186,6 +186,34 @@ describe('Today in SwiftUI', () => {
     }
   });
 
+  it('the Today bar greets the learner, shows the streak and today\'s progress toward the goal', async () => {
+    jest.useFakeTimers({ now: new Date(2026, 10, 9, 21, 0), doNotFake: ['setTimeout', 'setInterval', 'setImmediate', 'nextTick', 'queueMicrotask'] });
+    try {
+      await render(ui);
+      expect(screen.getByTestId('today-bar')).toBeTruthy();
+      expect(screen.getByText('Assalamu alaykum, Aisha')).toBeTruthy();
+      expect(screen.getByText('After Isha · Monday')).toBeTruthy();
+      expect(screen.getByRole('button', { name: '5 days flowing' })).toBeTruthy();
+      const bar = screen.getByRole('progressbar', { name: "Today's goal: 4 of 10 ayat" });
+      expect(bar.props.accessibilityValue.now).toBeCloseTo(0.4);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('the Today bar says so when there is no goal yet, and shows no progress bar', async () => {
+    setWirds({ l1: noGoal, l2: wird(3) });
+    await render(ui);
+    expect(screen.getByText('Assalamu alaykum, Aisha')).toBeTruthy();
+    expect(screen.queryByRole('progressbar', { name: /Today's goal/ })).toBeNull();
+  });
+
+  it('the streak chip opens the Family tab', async () => {
+    await render(ui);
+    await fireEvent.press(screen.getByRole('button', { name: '5 days flowing' }));
+    expect(router.navigate).toHaveBeenCalledWith('/family');
+  });
+
   it('hosts the river; tapping another stream switches learner and stops the player', async () => {
     const stop = jest.fn();
     usePlayer.setState({ chapter: 67, playing: true, stop });

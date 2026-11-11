@@ -1,5 +1,4 @@
-import { RNHostView, Text } from '@expo/ui/swift-ui';
-import { foregroundStyle } from '@expo/ui/swift-ui/modifiers';
+import { RNHostView } from '@expo/ui/swift-ui';
 import { useFamilyWeek, useWirdHistory } from '../../api/family';
 import { useHifzDue } from '../../api/hifz';
 import { useActiveLearnerId, useHifzSummary, useMe, useReflection, useWirds } from '../../api/queries';
@@ -9,13 +8,12 @@ import { copy } from '../../copy';
 import { streamFill } from '../../features/river/fill';
 import { RiverView } from '../../features/river/RiverView';
 import { useSessionAction } from '../../features/session/useSessionAction';
-import { bandLine } from '../../features/today/bands';
 import { Sky } from '../../features/today/Sky';
 import { haptics } from '../../haptics';
 import { useLearner } from '../../state/learner';
 import { dayBand } from '../../theme/palettes';
-import { useJariya } from '../../theme/theme';
-import { ProfileToolbarButton, SwiftButton, SwiftError, SwiftLoading, SwiftScreen, swiftFont } from '../../ui/swift';
+import { ProfileToolbarButton, SwiftButton, SwiftError, SwiftLoading, SwiftScreen } from '../../ui/swift';
+import { TodayBarSwift } from './TodayBarSwift';
 import { MemorizeSwift, ReflectionSwift, RootOfTheDaySwift, WeekLineSwift } from './cards';
 import { YourStreamSwift } from './YourStreamSwift';
 
@@ -28,7 +26,6 @@ function SessionSwift({ learnerId, portion, dueCount }: { learnerId: string; por
 
 /** The Today tab as a SwiftUI screen (spec §4.6): the same data and rules as the React Native one. */
 export function TodaySwift() {
-  const j = useJariya();
   const now = new Date();
   const band = dayBand(now);
   const me = useMe();
@@ -75,7 +72,16 @@ export function TodaySwift() {
 
   return (
     <SwiftScreen title={copy.riverTitle[band]} trailing={<ProfileToolbarButton />} onRefresh={refresh} background={<Sky band={band} />} testID="today-swift">
-      <Text modifiers={[swiftFont('uiMedium', 13), foregroundStyle(j.soft)]}>{bandLine(band, now)}</Text>
+      <TodayBarSwift
+        band={band}
+        date={now}
+        name={learners.find((l) => l.id === activeId)?.displayName ?? ''}
+        streak={activeWird?.data ? activeWird.data.streak.current : null}
+        goal={(() => {
+          const fill = streamFill(activeWird?.data);
+          return fill ? { done: fill.done, goal: fill.goal, unit: fill.unit } : null;
+        })()}
+      />
       {meFailed && me.error ? (
         <SwiftError error={me.error} onRetry={() => void me.refetch()} />
       ) : !me.data || !settled ? (
