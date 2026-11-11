@@ -1,14 +1,20 @@
 import { router } from 'expo-router';
-import { StyleSheet, Switch, View } from 'react-native';
+import type { ReactNode } from 'react';
+import { StyleSheet, Switch, Text, View } from 'react-native';
+import { useActiveLearnerId } from '../../src/api/queries';
+import { copy } from '../../src/copy';
+import { ShareBanner } from '../../src/features/settings/ShareBanner';
+import { shareJariya } from '../../src/features/settings/share';
 import type { Appearance, Family } from '../../src/theme/palettes';
 import { useThemeSettings } from '../../src/theme/settings';
 import { useJariya } from '../../src/theme/theme';
-import { copy } from '../../src/copy';
-import { SfSymbol } from '../../src/ui/native/Symbol';
-import { SettingsGroup, SettingsRow } from '../../src/ui/SettingsGroup';
+import { type as font } from '../../src/theme/type';
 import { LargeTitle } from '../../src/ui/LargeTitle';
-import { useTabContentInset } from '../../src/ui/NowPlaying';
 import { SegmentedControl } from '../../src/ui/native/SegmentedControl';
+import { useTabContentInset } from '../../src/ui/NowPlaying';
+import { Card } from '../../src/ui/sand/Card';
+import { Column } from '../../src/ui/sand/Column';
+import { Row } from '../../src/ui/sand/Row';
 
 const FAMILIES: readonly { value: Family; label: string }[] = [
   { value: 'noor', label: 'Noor' },
@@ -21,31 +27,66 @@ const APPEARANCES: readonly { value: Appearance; label: string }[] = [
   { value: 'dark', label: 'Dark' },
 ];
 
+/** A section title over one card of rows. */
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  const j = useJariya();
+  return (
+    <View style={styles.section}>
+      <Text accessibilityRole="header" maxFontSizeMultiplier={1.3} style={[styles.sectionTitle, { color: j.soft }]}>
+        {title}
+      </Text>
+      <Card>{children}</Card>
+    </View>
+  );
+}
+
+/** A segmented control under its row, with the row's divider moved below the control. */
+function Control({ children }: { children: ReactNode }) {
+  const j = useJariya();
+  return (
+    <View>
+      <View style={styles.control}>{children}</View>
+      <View style={[styles.divider, { backgroundColor: j.cardBorder }]} />
+    </View>
+  );
+}
+
 export default function Settings() {
   const j = useJariya();
   const contentInset = useTabContentInset();
+  const activeId = useActiveLearnerId();
   const { family, appearance, reduceGlass, setFamily, setAppearance, setReduceGlass } = useThemeSettings();
 
   return (
     <LargeTitle title="Settings" bottomInset={contentInset}>
-      <View style={styles.groups}>
-        <SettingsGroup title={copy.settingsAppearance}>
-          <View>
-            <SettingsRow icon={<SfSymbol name="palette" color={j.accent} size={20} />} label={copy.settingsTheme} />
-            <View style={styles.control}>
-              <SegmentedControl label={copy.settingsTheme} hideLabel options={FAMILIES} value={family} onChange={setFamily} />
-            </View>
-          </View>
-          <View>
-            <SettingsRow icon={<SfSymbol name="mode" color={j.accent} size={20} />} label={copy.settingsMode} />
-            <View style={styles.control}>
-              <SegmentedControl label={copy.settingsMode} hideLabel options={APPEARANCES} value={appearance} onChange={setAppearance} />
-            </View>
-          </View>
-          <SettingsRow
-            icon={<SfSymbol name="glass" color={j.accent} size={20} />}
+      <Column wide style={styles.stack}>
+        <ShareBanner />
+
+        <Section title={copy.settingsReading}>
+          <Row icon="book" label={copy.settingsReader} subtitle={copy.settingsReaderHint} onPress={() => router.push('/reader/settings')} />
+          <Row
+            icon="target"
+            label={copy.settingsDailyGoal}
+            onPress={activeId ? () => router.push({ pathname: '/family/daily-goal', params: { id: activeId } }) : undefined}
+          />
+          <Row icon="star" label={copy.settingsCounter} comingSoon />
+          <Row icon="check" label={copy.settingsCompletion} comingSoon />
+          <Row icon="bell" label={copy.settingsNotifications} comingSoon />
+          <Row icon="download" label={copy.settingsDownloads} comingSoon />
+          <Row icon="language" label={copy.settingsLanguage} subtitle={copy.settingsLanguageHint} comingSoon />
+          <Row icon="palette" label={copy.settingsTheme} last />
+          <Control>
+            <SegmentedControl label={copy.settingsTheme} hideLabel options={FAMILIES} value={family} onChange={setFamily} />
+          </Control>
+          <Row icon="mode" label={copy.settingsMode} last />
+          <Control>
+            <SegmentedControl label={copy.settingsMode} hideLabel options={APPEARANCES} value={appearance} onChange={setAppearance} />
+          </Control>
+          <Row
+            icon="glass"
             label={copy.settingsReduceGlass}
-            hint={copy.settingsReduceGlassHint}
+            subtitle={copy.settingsReduceGlassHint}
+            last
             trailing={
               <Switch
                 accessibilityLabel={copy.settingsReduceGlass}
@@ -55,26 +96,35 @@ export default function Settings() {
               />
             }
           />
-        </SettingsGroup>
-        <SettingsGroup title={copy.settingsProfileGroup}>
-          <SettingsRow
-            icon={<SfSymbol name="person" color={j.accent} size={20} />}
-            label={copy.settingsProfile}
-            hint={copy.settingsProfileHint}
-            onPress={() => router.push('/account/profile')}
-          />
-          <SettingsRow
-            icon={<SfSymbol name="profiles" color={j.accent} size={20} />}
-            label={copy.settingsFamily}
-            onPress={() => router.navigate('/family')}
-          />
-        </SettingsGroup>
-      </View>
+        </Section>
+
+        <Section title={copy.settingsCommunity}>
+          <Row icon="people" label={copy.settingsFeedback} subtitle={copy.settingsFeedbackHint} comingSoon />
+          <Row icon="mail" label={copy.settingsContact} subtitle={copy.settingsContactHint} comingSoon last />
+        </Section>
+
+        <Section title={copy.settingsAboutGroup}>
+          <Row icon="heart" label={copy.settingsRate} comingSoon />
+          <Row icon="share" label={copy.settingsShare} onPress={() => void shareJariya()} />
+          <Row icon="sparkle" label={copy.settingsWhatsNew} onPress={() => router.push('/account/whats-new')} />
+          <Row icon="lock" label={copy.settingsPrivacy} onPress={() => router.push('/account/privacy')} />
+          <Row icon="file" label={copy.settingsTerms} comingSoon />
+          <Row icon="info" label={copy.settingsAcknowledgements} onPress={() => router.push('/account/about')} last />
+        </Section>
+
+        <Section title={copy.settingsProfileGroup}>
+          <Row icon="person" label={copy.settingsProfile} subtitle={copy.settingsProfileHint} onPress={() => router.push('/account/profile')} />
+          <Row icon="profiles" label={copy.settingsFamily} onPress={() => router.navigate('/family')} last />
+        </Section>
+      </Column>
     </LargeTitle>
   );
 }
 
 const styles = StyleSheet.create({
-  groups: { gap: 22 },
-  control: { paddingBottom: 12 },
+  stack: { gap: 16, paddingTop: 4 },
+  section: { gap: 8 },
+  sectionTitle: { fontFamily: font.uiMedium, fontSize: 14, marginHorizontal: 8 },
+  control: { paddingHorizontal: 16, paddingBottom: 14 },
+  divider: { marginLeft: 54, height: StyleSheet.hairlineWidth },
 });

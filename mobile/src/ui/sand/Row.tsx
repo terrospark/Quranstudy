@@ -23,7 +23,8 @@ type Props = {
 export function Row({ icon, label, subtitle, onPress, trailing, last, comingSoon }: Props) {
   const j = useJariya();
   const ink = comingSoon ? j.muted : j.ink;
-  const sub = comingSoon ? copy.comingSoon : subtitle;
+  // A coming-soon row keeps its subtitle ("System: English · Coming soon").
+  const sub = comingSoon ? (subtitle ? `${subtitle} · ${copy.comingSoon}` : copy.comingSoon) : subtitle;
   const action = comingSoon ? undefined : onPress;
   const body = (
     <>

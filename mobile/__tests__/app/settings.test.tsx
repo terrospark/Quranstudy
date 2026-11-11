@@ -93,13 +93,13 @@ it('opens Settings from the profile button showing the learner initial', async (
   await renderRouter(routes, { initialUrl: '/today' });
   expect(await until(() => screen.getByText('O'))).toBeTruthy();
   await fireEvent.press(screen.getByRole('button', { name: 'Profile and settings' }));
-  expect(await until(() => screen.getByRole('button', { name: 'Profile' }))).toBeTruthy();
+  expect(await until(() => screen.getByRole('button', { name: 'Profile, Your account and data' }))).toBeTruthy();
   expect(screen.queryByText('Sign out')).toBeNull();
 });
 
 it('Sign out and the account tools live on the Profile screen', async () => {
   await renderRouter(routes, { initialUrl: '/settings' });
-  await fireEvent.press(await until(() => screen.getByRole('button', { name: 'Profile' })));
+  await fireEvent.press(await until(() => screen.getByRole('button', { name: 'Profile, Your account and data' })));
   expect(screen).toHavePathname('/account/profile');
   expect(await until(() => screen.getByText('Sign out'))).toBeTruthy();
   expect(screen.getByRole('button', { name: 'Download my data' })).toBeTruthy();
@@ -125,7 +125,7 @@ it('the theme control is a SwiftUI segmented control on iOS', async () => {
 /** Opens Profile from Settings, presses Sign out and confirms in the alert. */
 async function confirmSignOut() {
   const alert = jest.spyOn(Alert, 'alert');
-  await fireEvent.press(await until(() => screen.getByRole('button', { name: 'Profile' })));
+  await fireEvent.press(await until(() => screen.getByRole('button', { name: 'Profile, Your account and data' })));
   await fireEvent.press(await until(() => screen.getByText('Sign out')));
   const buttons = alert.mock.calls[0][2] as AlertButton[];
   await act(async () => buttons.find((b) => b.text === 'Sign out')?.onPress?.());

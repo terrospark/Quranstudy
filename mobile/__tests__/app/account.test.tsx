@@ -290,7 +290,7 @@ it('opens Family from the Family row', async () => {
 });
 
 it('shows the privacy policy heading and the credits', async () => {
-  await renderRouter(routes, { initialUrl: '/account/profile' });
+  await renderRouter(routes, { initialUrl: '/settings' });
   await fireEvent.press(await until(() => screen.getByRole('button', { name: 'Privacy policy' })));
   expect(await until(() => screen.getByText('Jariya privacy policy'))).toBeTruthy();
   expect(screen.getByText('The short version')).toBeTruthy();
@@ -335,7 +335,7 @@ describe('dark mode on Profile', () => {
       const j = palette(family, true);
       const labels = textOnBackgrounds(j.surface);
       expect(labels.map((l) => l.text)).toEqual(
-        expect.arrayContaining(['Download my data', 'Privacy policy', 'Delete my account']),
+        expect.arrayContaining(['Download my data', 'Delete my account']),
       );
       const low = labels.filter((l) => contrast(l.color, l.bg) < 4.5);
       expect(low).toEqual([]);

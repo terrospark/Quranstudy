@@ -139,11 +139,6 @@ export function AccountSection() {
         )}
       </SettingsGroup>
 
-      <SettingsGroup title={copy.settingsAbout}>
-        <SettingsRow icon={icon('lock')} label="Privacy policy" onPress={() => router.push('/account/privacy')} />
-        <SettingsRow icon={icon('info')} label="About & credits" onPress={() => router.push('/account/about')} />
-      </SettingsGroup>
-
       <SettingsGroup title={copy.settingsDanger}>
         <View style={styles.danger}>
           <SettingsRow
