@@ -89,15 +89,13 @@ describe('RiverView', () => {
     expect(screen.getByRole('button', { name: 'You · Omar, No daily goal yet' })).toBeTruthy();
   });
 
-  it('never starts the flow loop under Reduce Motion or when the tab is not active', async () => {
+  it('has no flow loop: nothing repeats, active or not (spec §4.4)', async () => {
     const { rerender } = await render(<RiverView learners={family} activeId="l2" onPick={jest.fn()} />);
-    expect(withRepeat).toHaveBeenCalledTimes(1);
+    expect(withRepeat).not.toHaveBeenCalled();
+    expect(screen.queryByTestId('river-flow', hidden)).toBeNull();
 
-    (withRepeat as jest.Mock).mockClear();
     (useIsActive as jest.Mock).mockReturnValue(false);
     await rerender(<RiverView learners={family} activeId="l2" onPick={jest.fn()} />);
-    expect(withRepeat).not.toHaveBeenCalled();
-
     (useIsActive as jest.Mock).mockReturnValue(true);
     (useA11y as jest.Mock).mockReturnValue({ reduceMotion: true, reduceTransparency: false });
     await rerender(<RiverView learners={family} activeId="l2" onPick={jest.fn()} />);

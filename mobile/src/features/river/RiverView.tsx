@@ -1,13 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
-import Animated, {
-  Easing,
-  cancelAnimation,
-  useAnimatedProps,
-  useSharedValue,
-  withRepeat,
-  withTiming,
-} from 'react-native-reanimated';
+import Animated, { useAnimatedProps, useSharedValue, withTiming } from 'react-native-reanimated';
 import Svg, { G, Path } from 'react-native-svg';
 import { copy } from '../../copy';
 import { haptics } from '../../haptics';
@@ -18,7 +11,6 @@ import { useA11y, useIsActive } from '../../ui/a11y';
 import type { StreamFill } from './fill';
 import { LABEL_TOP, LABEL_W, RIVER_HEIGHT, riverLayout } from './layout';
 
-const AnimatedPath = Animated.createAnimatedComponent(Path);
 const AnimatedG = Animated.createAnimatedComponent(G);
 
 /** A label's height before it is measured, and the gap between label rows. */
@@ -29,10 +21,6 @@ const DOT_W = 6;
 const DOTS = '2 10';
 const RIVER_W = 12;
 const RIVER_GLOW_W = 30;
-/** Dash + gap of the flow overlay; the loop moves it by exactly one period so it never jumps. */
-const FLOW_DASH = '12 36';
-const FLOW_PERIOD = 48;
-const FLOW_MS = 2400;
 
 export interface RiverLearner {
   id: string;
@@ -98,18 +86,6 @@ export function RiverView({ learners, activeId, onPick }: Props) {
   const contentBottom = layout.overflow > 0 ? overflowTop + LABEL_H : next - ROW_GAP;
   // Labels must clear the merge point; past that, the drawing moves down and the view grows.
   const shift = Math.max(0, contentBottom - (layout.merge.y - 2 * ROW_GAP));
-
-  // One clock moves the dashes along the river; it never runs hidden or under Reduce Motion.
-  const flowing = active && !reduceMotion;
-  const flow = useSharedValue(0);
-  useEffect(() => {
-    cancelAnimation(flow);
-    flow.set(0);
-    if (!flowing) return;
-    flow.set(withRepeat(withTiming(-FLOW_PERIOD, { duration: FLOW_MS, easing: Easing.linear }), -1));
-    return () => cancelAnimation(flow);
-  }, [flowing, flow]);
-  const flowProps = useAnimatedProps(() => ({ strokeDashoffset: flow.value }));
 
   // When the active stream crosses to full, it turns from dotted to solid once.
   const join = useSharedValue(1);
@@ -190,17 +166,6 @@ export function RiverView({ learners, activeId, onPick }: Props) {
               );
             })}
             <Path d={layout.river} stroke={j.accent} strokeWidth={RIVER_W} strokeLinecap="round" fill="none" />
-            <AnimatedPath
-              testID="river-flow"
-              d={layout.river}
-              stroke={j.bg}
-              strokeOpacity={0.45}
-              strokeWidth={3}
-              strokeLinecap="round"
-              strokeDasharray={FLOW_DASH}
-              fill="none"
-              animatedProps={flowProps}
-            />
           </Svg>
         </View>
         {shown.map((l, i) => {

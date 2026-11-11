@@ -9,7 +9,7 @@ import type { Chapter, HifzSummary, Juz } from '../../../api/types';
 import { haptics } from '../../../haptics';
 import { waitFor } from '../../../test-utils/waitFor';
 import { useA11y, useIsActive } from '../../../ui/a11y';
-import { QuranSky, STAR_FLOOR, TWINKLE_DEPTH, starColour, starOpacity } from '../QuranSky';
+import { QuranSky, STAR_FLOOR, starColour, starOpacity } from '../QuranSky';
 import { blend, contrast, withAlpha } from '../../../theme/contrast';
 import { palette } from '../../../theme/palettes';
 import type { StarState } from '../sky';
@@ -130,14 +130,13 @@ describe('QuranSky', () => {
     expect(onSelect).toHaveBeenCalledWith(67);
   });
 
-  it('keeps every star at 3:1 against bg at the twinkle trough, in all palettes', () => {
+  it('keeps every star at 3:1 against bg at its floor, in all palettes', () => {
     const states: StarState[] = ['none', 'learning', 'memorized'];
-    for (const family of ['noor', 'nightGold'] as const) {
+    for (const family of ['noor', 'nightGold', 'sand'] as const) {
       for (const dark of [true, false]) {
         const j = palette(family, dark);
         for (const state of states) {
-          const trough = starOpacity(state, 0.15) * (1 - TWINKLE_DEPTH);
-          const drawn = blend(withAlpha(starColour(j, state), trough), j.bg);
+          const drawn = blend(withAlpha(starColour(j, state), starOpacity(state, 0.15)), j.bg);
           expect({ family, dark, state, ok: contrast(drawn, j.bg) >= 3 }).toEqual({ family, dark, state, ok: true });
         }
       }
@@ -149,16 +148,14 @@ describe('QuranSky', () => {
     expect(starOpacity('none', 0.15)).toBeLessThan(1);
   });
 
-  it('twinkles on one shared clock only when active and motion is allowed', async () => {
+  it('does not loop: the stars are static (spec §4.4)', async () => {
     const { rerender } = await render(<QuranSky summary={summary} chapters={[mulk]} onSelect={jest.fn()} />);
     await layout();
-    expect(withRepeat).toHaveBeenCalledTimes(1);
+    expect(withRepeat).not.toHaveBeenCalled();
+    expect(screen.getAllByTestId(/^star-\d+$/, { includeHiddenElements: true })).toHaveLength(114);
 
-    (withRepeat as jest.Mock).mockClear();
     (useIsActive as jest.Mock).mockReturnValue(false);
     await rerender(<QuranSky summary={summary} chapters={[mulk]} onSelect={jest.fn()} />);
-    expect(withRepeat).not.toHaveBeenCalled();
-
     (useIsActive as jest.Mock).mockReturnValue(true);
     (useA11y as jest.Mock).mockReturnValue({ reduceMotion: true, reduceTransparency: false });
     await rerender(<QuranSky summary={summary} chapters={[mulk]} onSelect={jest.fn()} />);
