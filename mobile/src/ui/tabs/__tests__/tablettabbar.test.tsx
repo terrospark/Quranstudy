@@ -81,14 +81,27 @@ describe('TabletTabBar', () => {
       const root = screen.getByTestId('tablet-tab-bar');
       expect(StyleSheet.flatten(root.props.style).bottom).toBe(insets.bottom + TABLET_BAR_GAP);
       expect(StyleSheet.flatten(screen.getByTestId('tablet-tab-pill').props.style).height).toBe(TABLET_BAR_HEIGHT);
-      // Labels: selected in ink (text, 4.5:1); unselected in muted (3:1 as UI) on the solid glass surface.
-      expect(contrast(j.ink, j.surface)).toBeGreaterThanOrEqual(4.5);
+      // Like the phone's bar: the selected tab sits on a tabActive capsule in tabActiveInk (4.5:1);
+      // unselected labels are muted (3:1 as UI) on the solid glass surface.
+      expect(contrast(j.tabActiveInk, j.tabActive)).toBeGreaterThanOrEqual(4.5);
       expect(contrast(j.muted, j.surface)).toBeGreaterThanOrEqual(3);
       const selected = screen.getByText('Today');
-      expect(StyleSheet.flatten(selected.props.style).color).toBe(j.ink);
+      expect(StyleSheet.flatten(selected.props.style).color).toBe(j.tabActiveInk);
       expect(StyleSheet.flatten(screen.getByText('Read').props.style).color).toBe(j.muted);
+      const indicators = screen.getAllByTestId('tab-indicator');
+      expect(indicators).toHaveLength(1);
+      expect(StyleSheet.flatten(indicators[0].props.style).backgroundColor).toBe(j.tabActive);
       await screen.unmount();
     }
+  });
+
+  it('lays the tabs out like the phone bar: equal widths, a search circle the bar height', async () => {
+    await render(bar(props(0)));
+    for (const t of screen.getAllByRole('tab').slice(0, 4)) expect(StyleSheet.flatten(t.props.style).flex).toBe(1);
+    const search = StyleSheet.flatten(screen.getByTestId('tablet-tab-search').props.style);
+    expect(search.width).toBe(TABLET_BAR_HEIGHT);
+    expect(search.height).toBe(TABLET_BAR_HEIGHT);
+    expect(TABLET_BAR_HEIGHT).toBe(52);
   });
 
   it('falls back to the SVG icons off iOS', async () => {

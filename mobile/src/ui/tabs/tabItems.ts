@@ -27,6 +27,8 @@ export const TAB_ITEMS: readonly TabItem[] = [
 
 export const SEARCH_TAB = { name: 'search', label: copy.search, sf: 'magnifyingglass', md: 'search', icon: 'search' } as const;
 
-/** The tablet bar's pill height and its gap above the bottom safe area. */
-export const TABLET_BAR_HEIGHT = 64;
+/** The tablet bar's height (the phone bar's, so the two match) and its gap above the bottom safe area. */
+export const TABLET_BAR_HEIGHT = 52;
 export const TABLET_BAR_GAP = 12;
+/** The bar's widest, so on iPad it keeps the phone bar's proportions instead of spanning the window. */
+export const TABLET_BAR_MAX_WIDTH = 520;
