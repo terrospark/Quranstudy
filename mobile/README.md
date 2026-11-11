@@ -97,7 +97,20 @@ Every step has a quiet **Skip**, and you can leave at any time: Today then says 
 
 Jariya has a new default look called **Sand**: warm cream and brown, with gold and teal accents, in light and dark. You can still pick Noor or Night & Gold in **Settings → Theme**.
 
-- **Tabs:** the bar at the bottom now has four tabs: **Today**, **Read**, **Practice** (the Memorize screen for now) and **Settings**. A separate **Search** pill sits beside it (search itself is coming). The active tab has a sand capsule with a thin gold ring; on wide screens it also shows its name.
+- **Tabs:** the bar at the bottom has four tabs: **Today**, **Read**, **Practice** (the Memorize screen for now) and **Settings**, plus a **Search** tab (search itself is coming).
 - **Family** now opens from **Settings → Family**.
-- **iPad and iPhone:** the layout adapts. On iPhone the tabs are icons only and Search becomes a round button.
+- **iPad and iPhone:** the layout adapts.
 - New fonts for titles, the interface and tafsir-style reading text are installed but not used on every screen yet. Later phases move each screen to them: Settings, the Qur'an home, the reader, Practice and vocabulary, and the session summary.
+
+## The native layer (phase 1b)
+
+The tab bar is now the system's, through `expo-router/native-tabs`. On iOS 26 that is the Liquid Glass bar with the separate round Search button, and it tucks away as you scroll; older iOS and Android show their standard bars. While a surah plays, the mini player rides inside the bar (full above it, compact when the bar tucks); without Liquid Glass it floats above the bar as before.
+
+Controls are hybrid: the system draws them where it has one, Jariya keeps its own surfaces and type.
+
+- `src/ui/native/SegmentedControl.tsx`: a SwiftUI segmented picker on iOS (`@expo/ui`), the `SegmentedPill` or `Segmented` grid elsewhere.
+- `src/ui/native/Symbol.tsx`: SF Symbols on iOS (`expo-symbols`), the SVG `Icon` elsewhere, keyed by the same icon names.
+- `src/ui/Glass.tsx`: chrome glass is `expo-glass-effect` on iOS 26 and the blur elsewhere; both are off under Reduce Transparency, Reduce Motion or **Settings → Reduce glass**.
+- Tests: `jest.setup.ts` mocks the native packages with plain views that keep roles, labels and selection, so route tests find the controls as before.
+
+All of this is included in Expo Go; nothing needs a development build.
