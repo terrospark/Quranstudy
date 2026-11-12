@@ -34,21 +34,22 @@ export function ReaderToolbarSwift({ chapter, visibleVerse }: Props) {
           <ErrorCard error={error} onRetry={retry} />
         </View>
       )}
-      <ChromeHost height={HEIGHT} radius={30} fill={false} spacing={14}>
+      <ChromeHost height={HEIGHT} radius={30} fill={false} spacing={6}>
         <SwiftIconButton
+          hitArea
           systemImage="rectangle.grid.1x2"
           label={showTranslation ? 'Hide translation' : 'Show translation'}
           onPress={() => setShowTranslation(!showTranslation)}
         />
-        <SwiftIconButton systemImage="magnifyingglass" label="Search" onPress={() => router.navigate('/search')} />
+        <SwiftIconButton hitArea systemImage="magnifyingglass" label="Search" onPress={() => router.navigate('/search')} />
         <Button
           onPress={() => router.push('/reader/playback')}
           modifiers={[buttonStyle('borderedProminent'), buttonBorderShape('circle'), tint(j.buttonFill), accessibilityLabel('Playback options')]}
         >
           <Image systemName="speaker.wave.2.fill" size={18} color={j.buttonInk} />
         </Button>
-        <SwiftIconButton systemImage="bookmark" label="Bookmark" onPress={bookmark} />
-        <SwiftIconButton systemImage="slider.horizontal.3" label="Reader settings" onPress={() => router.push('/reader/settings')} />
+        <SwiftIconButton hitArea systemImage="bookmark" label="Bookmark" onPress={bookmark} />
+        <SwiftIconButton hitArea systemImage="slider.horizontal.3" label="Reader settings" onPress={() => router.push('/reader/settings')} />
       </ChromeHost>
     </View>
   );

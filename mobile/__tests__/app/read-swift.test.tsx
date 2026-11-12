@@ -1,3 +1,4 @@
+import { localDate } from '../../src/api/dates';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -44,7 +45,7 @@ const stats: ReadingStats = {
   seconds: 16 * 3600 + 30 * 60,
   chapters: [
     { chapter: 1, read: 7, lastVerse: 7, lastDate: '2026-11-01' },
-    { chapter: 2, read: 2, lastVerse: 2, lastDate: '2026-11-12' },
+    { chapter: 2, read: 2, lastVerse: 2, lastDate: localDate() },
   ],
 };
 const query = <T,>(data: T) => ({ data, isLoading: false, error: null, refetch: jest.fn() });

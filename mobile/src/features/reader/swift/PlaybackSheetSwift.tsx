@@ -17,8 +17,8 @@ function Stepper({ label, value, min, max, onChange }: { label: string; value: n
     <HStack spacing={12} alignment="center">
       <Text modifiers={[swiftFont('ui', 16), foregroundStyle(j.ink)]}>{`${label} ${value}`}</Text>
       <Spacer />
-      <SwiftIconButton systemImage="minus" label={`Decrease ${lower}`} disabled={value <= min} onPress={() => onChange(value - 1)} />
-      <SwiftIconButton systemImage="plus" label={`Increase ${lower}`} disabled={value >= max} onPress={() => onChange(value + 1)} />
+      <SwiftIconButton hitArea systemImage="minus" label={`Decrease ${lower}`} disabled={value <= min} onPress={() => onChange(value - 1)} />
+      <SwiftIconButton hitArea systemImage="plus" label={`Increase ${lower}`} disabled={value >= max} onPress={() => onChange(value + 1)} />
     </HStack>
   );
 }

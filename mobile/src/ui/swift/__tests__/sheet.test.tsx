@@ -3,6 +3,7 @@ import { Text as RNText } from 'react-native';
 import { haptics } from '../../../haptics';
 import { palette } from '../../../theme/palettes';
 import { SwiftChips } from '../SwiftChips';
+import { SwiftIconButton } from '../SwiftIconButton';
 import { SwiftSheet } from '../SwiftSheet';
 
 jest.mock('../../../haptics', () => ({ haptics: { select: jest.fn() } }));
@@ -51,5 +52,20 @@ describe('SwiftChips', () => {
     expect(haptics.select).toHaveBeenCalledTimes(1);
     await fireEvent.press(screen.getByRole('button', { name: '2×' }));
     expect(onChange).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('SwiftIconButton', () => {
+  const frameOf = (name: string) => mods(screen.getByTestId(`symbol-${name}`)).find((m) => m.$type === 'frame')?.params[0];
+
+  it('outside a navigation toolbar it takes a 44 pt hit area, the whole square tappable', async () => {
+    await render(<SwiftIconButton systemImage="minus" label="Decrease" onPress={jest.fn()} hitArea />);
+    expect(frameOf('minus')).toEqual({ width: 44, height: 44 });
+    expect(mods(screen.getByTestId('symbol-minus')).some((m) => m.$type === 'contentShape')).toBe(true);
+  });
+
+  it('inside a navigation toolbar it stays bare (the toolbar supplies the hit area)', async () => {
+    await render(<SwiftIconButton systemImage="bookmark" label="Bookmarks" onPress={jest.fn()} />);
+    expect(frameOf('bookmark')).toBeUndefined();
   });
 });

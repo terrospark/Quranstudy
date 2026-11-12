@@ -33,7 +33,7 @@ export function ReaderHeaderSwift({ chapter, meta, onClose, portion }: Props) {
   return (
     <Glass kind="chrome" strength="bar" radius={0} style={[styles.header, { paddingTop: insets.top, height: insets.top + HEADER_HEIGHT }]}>
       <ChromeHost height={HEADER_HEIGHT} radius={0} spacing={2}>
-        <SwiftIconButton systemImage="chevron.left" label={copy.readerBack} onPress={onClose} />
+        <SwiftIconButton hitArea systemImage="chevron.left" label={copy.readerBack} onPress={onClose} />
         {portion ? (
           <Text modifiers={[swiftFont('uiSemiBold', 12), foregroundStyle(j.ink), accessibilityLabel(`Today’s portion: ${portion.replace('/', ' of ')} ayahs`)]}>
             {portion}
@@ -45,13 +45,14 @@ export function ReaderHeaderSwift({ chapter, meta, onClose, portion }: Props) {
         >
           <Text modifiers={[swiftFont('uiSemiBold', 15), foregroundStyle(j.ink), lineLimit(1)]}>{name}</Text>
         </Button>
-        <SwiftIconButton systemImage="map" label={copy.readerMap} onPress={() => router.push('/reader/map')} />
+        <SwiftIconButton hitArea systemImage="map" label={copy.readerMap} onPress={() => router.push('/reader/map')} />
         <SwiftIconButton
+          hitArea
           systemImage="ellipsis"
           label={copy.readerMore}
           onPress={() => showReaderMenu(readerMenuItems({ showTranslation, setShowTranslation, push: (p) => router.push(p as never) }))}
         />
-        <SwiftIconButton systemImage="xmark" label={copy.readerClose} onPress={onClose} />
+        <SwiftIconButton hitArea systemImage="xmark" label={copy.readerClose} onPress={onClose} />
       </ChromeHost>
     </Glass>
   );
