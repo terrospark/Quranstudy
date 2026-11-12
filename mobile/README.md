@@ -145,3 +145,13 @@ On iOS the tab screens are SwiftUI, drawn by `@expo/ui/swift-ui` inside Expo Go:
 
 - **Today** (`src/screens/today/`) — shipped first and checked on the devices; the session button, the root card and the memorize card share their logic with the React Native screen through `useSessionAction`, `useRootOfTheDayCard` and `useMemorizeSummary`.
 - **Read home** (`src/screens/read/`) — the stats strip, Continue cards, the Surah/Juz pill and surah rows with rings, on the reading stats the server now computes. **Settings** (`src/screens/settings/`) and **Memorize** (`src/screens/practice/`) follow the same shape; their React Native versions remain for Android and web.
+
+## Reader (phase 4, spec §6.2)
+
+- **Top:** a slim header with Back, a chip naming the surah that is playing (or the one open; tap it for the playback sheet), the surah and juz **map**, a **more** menu (Playback, Reader settings, Show or hide translation) and Close. Under it a floating **audio pill**: play or pause, how far through the surah with a marker, the ayah's clock ("0:12 / 0:31") and your points.
+- **Surah header:** a gold rule-and-seal frame (Jariya's own ornament) with the Arabic name and an info button (names, verse count, where it was revealed), then the basmala.
+- **Word cells** have fixed heights worked out from the text size, so rows cannot overlap however the device measures Arabic text.
+- **Bottom toolbar:** show or hide translation, Search, **Playback options** (centre), Bookmark, Reader settings.
+- **Playback sheet** (`/reader/playback`): where you are ("Currently on: Surah … verse N | Page P"), the reciter (tap to change), what to play (**This ayah**, **From this ayah**, **This page**, **Whole surah**, **Custom range** with From and To ayah steppers), playback speed (a slider, 0.5× to 2×, with chips), the repeat rows, and a full-width Play or Pause.
+- **Reader settings** now holds only text size and the translation switch.
+- **Not built:** ranges that run past the end of the open surah ("to the end of the Qur'an"). The player plays one surah's audio list at a time; a cross-surah queue is a later piece.

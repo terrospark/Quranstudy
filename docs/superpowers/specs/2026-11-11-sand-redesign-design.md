@@ -211,6 +211,7 @@ Each screen below names the existing Jariya code it changes and what is new.
 - **Bottom toolbar** (floating, blurred): read, search, a centre action, bookmark, settings.
 - **Playback sheet:** the current position ("Currently on: Surah Al-'Ankabut verse 69 | Page 404"); the reciter as a button; range quick-select chips (Ayah N → Surah end, Ayah N → Quran end, Page N → Quran end, Page N, Surah → Quran end, Surah); a custom range with two pickers; a speed slider with 0.5× to 2× chips; and a full-width primary button. The selected chip is `chipOn`.
   - Repeat settings (built in stage 2.5) stay, as a "Repeat" section under Playback speed.
+  - **Rulings made while building (2026-11-12):** ranges beyond the open surah ("… → Quran end") are not built until a cross-surah queue exists; the pill's time is the playing ayah's elapsed and total time; the custom range's two pickers are steppers, not wheels; the three-dot menu is the system action sheet (`ActionSheetIOS`, `Alert` elsewhere); the bottom toolbar's centre button opens the playback sheet rather than duplicating the pill's Play; word cells have explicit heights from `wordGeometry(fontScale)` after text overlapped on the iPhone.
 
 ### 6.3 Tafsir sheet
 Built only when Quran Foundation grants access (see §9): a large sheet with a drag handle, the title "Tafsir", an info button and previous/next ayah; a three-way segmented control, **Simple / Moderate / Detailed**, each backed by one tafsir; the source title, the ayah reference in `goldText`, and the text in the reading serif. Quran quotations inside the tafsir use the Quran font, right to left.
@@ -289,7 +290,7 @@ The work is split into phases, each with its own plan, built in this order. Each
 2. **Settings.** *Shipped.*
 3. **Read home** and the stats strip. *Data layer shipped (server stats and time, client queries, reader timer); the screen is built under §4.6.*
 3s. **SwiftUI screens (§4.6):** Today (with its new top bar), Read home, Settings, Memorize — each a SwiftUI `Host` on iOS with the React Native screen as the fallback. *Built; Today awaiting the device check.*
-4. **Reader** and the playback sheet.
+4. **Reader** and the playback sheet. *Shipped, awaiting the device check.*
 5. **Practice:** the vocabulary server tables, routes and quiz, and the Practice screens.
 6. **Session complete.**
 7. **Tafsir and Reflect** (when access exists).
