@@ -4,3 +4,5 @@ export { SwiftScreen, ProfileToolbarButton } from './SwiftScreen';
 export { SwiftCard } from './SwiftCard';
 export { SwiftButton } from './SwiftButton';
 export { SwiftError, SwiftLoading } from './SwiftStatus';
+export { SwiftIconButton } from './SwiftIconButton';
+export { tappable } from './tappable';

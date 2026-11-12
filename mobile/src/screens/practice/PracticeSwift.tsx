@@ -79,9 +79,8 @@ export function PracticeSwift() {
                 frame({ width: 72, height: 72 }),
                 accessibilityLabel(`${memorized} of ${TOTAL_AYAT.toLocaleString()} ayat memorized`),
               ]}
-            >
-              <Text modifiers={[swiftFont('uiSemiBold', 15), foregroundStyle(j.ink)]}>{String(memorized)}</Text>
-            </Gauge>
+              currentValueLabel={<Text modifiers={[swiftFont('uiSemiBold', 15), foregroundStyle(j.ink)]}>{String(memorized)}</Text>}
+            />
             <VStack alignment="leading" spacing={2}>
               <Text modifiers={[swiftFont('display', 20), foregroundStyle(j.ink)]}>Memorized</Text>
               <Text modifiers={[swiftFont('ui', 14), foregroundStyle(j.soft)]}>{`of ${TOTAL_AYAT.toLocaleString()} ayat in the Qur’an`}</Text>

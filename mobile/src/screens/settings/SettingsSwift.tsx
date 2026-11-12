@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import type { ReactNode } from 'react';
 import { Divider, HStack, Image, Picker, Spacer, Text, Toggle, VStack } from '@expo/ui/swift-ui';
-import { accessibilityLabel, foregroundStyle, frame, onTapGesture, padding, pickerStyle, tag, tint } from '@expo/ui/swift-ui/modifiers';
+import { accessibilityElement, accessibilityLabel, foregroundStyle, frame, padding, pickerStyle, tag, tint } from '@expo/ui/swift-ui/modifiers';
 import type { SFSymbol } from 'sf-symbols-typescript';
 import { useActiveLearnerId } from '../../api/queries';
 import { useReadingStats } from '../../api/reading';
@@ -13,7 +13,7 @@ import { formatCompact, formatPercent } from '../../format';
 import { useThemeSettings } from '../../theme/settings';
 import { useJariya } from '../../theme/theme';
 import { SF } from '../../ui/native/Symbol';
-import { SwiftButton, SwiftCard, SwiftScreen, swiftFont } from '../../ui/swift';
+import { SwiftButton, SwiftCard, SwiftScreen, swiftFont, tappable } from '../../ui/swift';
 import type { IconName } from '../../ui/icons';
 
 type RowProps = {
@@ -39,8 +39,7 @@ function SwiftRow({ icon, label, subtitle, onPress, comingSoon, trailing, last }
         alignment="center"
         modifiers={[
           frame({ minHeight: 56 }),
-          ...(action ? [onTapGesture(action)] : []),
-          accessibilityLabel(a11y),
+          ...(action ? tappable(a11y, action) : [accessibilityElement('ignore'), accessibilityLabel(a11y)]),
         ]}
       >
         <Image systemName={(SF[icon] ?? 'circle') as SFSymbol} size={22} color={comingSoon ? j.muted : j.goldText} />

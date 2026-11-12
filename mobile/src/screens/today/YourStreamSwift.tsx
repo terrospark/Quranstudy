@@ -68,9 +68,8 @@ export function YourStreamSwift({ learnerId, state, error, onRetry, dueCount }: 
             frame({ width: 56, height: 56 }),
             accessibilityLabel(`${done} of ${goal} ${copy.unitLabel(goal, unit)} read`),
           ]}
-        >
-          <Text modifiers={[swiftFont('uiSemiBold', 15), foregroundStyle(j.ink)]}>{String(done)}</Text>
-        </Gauge>
+          currentValueLabel={<Text modifiers={[swiftFont('uiSemiBold', 15), foregroundStyle(j.ink)]}>{String(done)}</Text>}
+        />
         <VStack alignment="leading" spacing={4}>
           <Text modifiers={[swiftFont('display', 20), foregroundStyle(j.ink)]}>{title}</Text>
           {where ? <Text modifiers={[swiftFont('ui', 14), foregroundStyle(j.soft)]}>{where}</Text> : null}

@@ -6,7 +6,6 @@ import {
   background,
   clipShape,
   foregroundStyle,
-  onTapGesture,
   padding,
   progressViewStyle,
   tint,
@@ -16,7 +15,7 @@ import { bandLine } from '../../features/today/bands';
 import { haptics } from '../../haptics';
 import type { DayBand } from '../../theme/palettes';
 import { useJariya } from '../../theme/theme';
-import { swiftFont } from '../../ui/swift';
+import { swiftFont, tappable } from '../../ui/swift';
 
 type Props = {
   band: DayBand;
@@ -51,11 +50,10 @@ export function TodayBarSwift({ band, date, name, streak, goal }: Props) {
               padding({ horizontal: 12, vertical: 8 }),
               background(j.card),
               clipShape('capsule'),
-              onTapGesture(() => {
+              ...tappable(streakLabel, () => {
                 void haptics.select();
                 router.navigate('/family');
               }),
-              accessibilityLabel(streakLabel),
             ]}
           >
             <Image systemName="flame.fill" size={16} color={j.flame} />

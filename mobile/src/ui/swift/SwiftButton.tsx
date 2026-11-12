@@ -1,4 +1,4 @@
-import { Button, Text } from '@expo/ui/swift-ui';
+import { Button, HStack, Image, Text } from '@expo/ui/swift-ui';
 import {
   accessibilityLabel,
   buttonBorderShape,
@@ -27,7 +27,6 @@ export function SwiftButton({ label, onPress, variant = 'filled', systemImage, d
   return (
     <Button
       onPress={disabled ? undefined : onPress}
-      systemImage={systemImage}
       modifiers={[
         buttonStyle(filled ? 'borderedProminent' : 'bordered'),
         buttonBorderShape('capsule'),
@@ -37,7 +36,11 @@ export function SwiftButton({ label, onPress, variant = 'filled', systemImage, d
         disabledModifier(!!disabled),
       ]}
     >
-      <Text modifiers={[swiftFont('uiSemiBold', 17), foregroundStyle(filled ? j.buttonInk : j.ink)]}>{label}</Text>
+      {/* The native button only draws systemImage together with a text label, so the pair is built here. */}
+      <HStack spacing={8} alignment="center">
+        {systemImage ? <Image systemName={systemImage} size={17} color={filled ? j.buttonInk : j.ink} /> : null}
+        <Text modifiers={[swiftFont('uiSemiBold', 17), foregroundStyle(filled ? j.buttonInk : j.ink)]}>{label}</Text>
+      </HStack>
     </Button>
   );
 }

@@ -115,6 +115,38 @@ describe.skipIf(!TEST_DATABASE_URL)('reading stats and time (Postgres + RLS)', (
     expect((await call(id, 'POST', '/reading/time', { seconds: 3601 })).statusCode).toBe(400);
   });
 
+  it('counts the letters of several surahs concurrently, outside the database transaction', async () => {
+    const id = await newLearner();
+    await t.db.asService(async (q) => {
+      for (const k of ['1:1', '2:1', '3:1']) {
+        await q.query(
+          'insert into wird_ayah_done (learner_id, local_date, verse_key) values ($1, $2, $3)',
+          [id, D1, k],
+        );
+      }
+    });
+    let inFlight = 0;
+    let peak = 0;
+    const slow: QuranMeta = {
+      ...fakeMeta,
+      letterCounts: async () => {
+        inFlight++;
+        peak = Math.max(peak, inFlight);
+        await new Promise((r) => setTimeout(r, 30));
+        inFlight--;
+        return [10];
+      },
+    };
+    const { app: slowApp } = await buildUserDataApp(t.db, { now: () => clock, meta: slow });
+    try {
+      const res = await call(id, 'GET', '/reading/stats', undefined, USER_A, slowApp);
+      expect(res.json().points).toBe(300);
+      expect(peak).toBeGreaterThan(1);
+    } finally {
+      await slowApp.close();
+    }
+  });
+
   it('returns null points when the content API is not configured', async () => {
     const id = await newLearner();
     const res = await call(id, 'GET', '/reading/stats', undefined, USER_A, noMeta);

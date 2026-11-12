@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Button, Divider, HStack, LazyVStack, Picker, Spacer, Text, VStack } from '@expo/ui/swift-ui';
-import { accessibilityLabel, disabled, foregroundStyle, onTapGesture, padding, pickerStyle, tag } from '@expo/ui/swift-ui/modifiers';
+import { Divider, HStack, LazyVStack, Picker, Spacer, Text, VStack } from '@expo/ui/swift-ui';
+import { accessibilityLabel, foregroundStyle, padding, pickerStyle, tag } from '@expo/ui/swift-ui/modifiers';
 import { useWirdHistory } from '../../api/family';
 import { useActiveLearnerId, useChapters, useJuzs, useWird } from '../../api/queries';
 import { chapterReads, recentReads, useReadingStats } from '../../api/reading';
@@ -12,7 +12,7 @@ import { weekDays } from '../../features/read/weekDays';
 import { openReader } from '../../features/reader/SurahList';
 import { useReaderPosition } from '../../state/readerPosition';
 import { useJariya } from '../../theme/theme';
-import { ProfileToolbarButton, SwiftError, SwiftLoading, SwiftScreen, swiftFont } from '../../ui/swift';
+import { ProfileToolbarButton, SwiftError, SwiftIconButton, SwiftLoading, SwiftScreen, swiftFont, tappable } from '../../ui/swift';
 import { useFirstFocus } from '../../ui/useFirstFocus';
 import { ContinueSwift, StarBadgeSwift } from './ContinueSwift';
 import { StatsStripSwift } from './StatsStripSwift';
@@ -41,8 +41,9 @@ function JuzRowSwift({ juz }: { juz: Juz }) {
       alignment="center"
       modifiers={[
         padding({ vertical: 10 }),
-        ...(s ? [onTapGesture(() => openReader(`/reader/${s.chapter}?verse=${s.verse}`))] : []),
-        accessibilityLabel(`Juz ${juz.number}${s ? `, starts at ${s.chapter}:${s.verse}` : ''}`),
+        ...(s
+          ? tappable(`Juz ${juz.number}, starts at ${s.chapter}:${s.verse}`, () => openReader(`/reader/${s.chapter}?verse=${s.verse}`))
+          : [accessibilityLabel(`Juz ${juz.number}`)]),
       ]}
     >
       <StarBadgeSwift n={juz.number} size={40} />
@@ -57,7 +58,6 @@ function JuzRowSwift({ juz }: { juz: Juz }) {
 
 /** The Read tab as a SwiftUI screen (spec §6.1 on §4.6): stats, continue cards, the pill and the lists. */
 export function ReadSwift() {
-  const j = useJariya();
   const [tab, setTab] = useState<Tab>('surah');
   const ready = useFirstFocus();
   const activeId = useActiveLearnerId();
@@ -78,12 +78,8 @@ export function ReadSwift() {
 
   const trailing = (
     <HStack spacing={4}>
-      <Button
-        systemImage="bookmark"
-        onPress={() => lastReaderPath && openReader(lastReaderPath)}
-        modifiers={[accessibilityLabel(copy.savedPlace), disabled(!lastReaderPath), foregroundStyle(lastReaderPath ? j.ink : j.muted)]}
-      />
-      <Button systemImage="magnifyingglass" onPress={() => router.navigate('/search')} modifiers={[accessibilityLabel(copy.search), foregroundStyle(j.ink)]} />
+      <SwiftIconButton systemImage="bookmark" label={copy.savedPlace} disabled={!lastReaderPath} onPress={() => lastReaderPath && openReader(lastReaderPath)} />
+      <SwiftIconButton systemImage="magnifyingglass" label={copy.search} onPress={() => router.navigate('/search')} />
       <ProfileToolbarButton />
     </HStack>
   );

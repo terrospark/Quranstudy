@@ -94,7 +94,8 @@ jest.mock('@expo/ui/swift-ui', () => {
           accessibilityValue: { min: props.min ?? 0, max: props.max ?? 1, now: props.value ?? undefined },
           modifiers: props.modifiers,
         },
-        props.children,
+        // As on the device: the centre shows currentValueLabel; children are the gauge's label slot.
+        name === 'Gauge' ? props.currentValueLabel : props.children,
       );
     Component.displayName = name;
     return Component;
@@ -108,6 +109,17 @@ jest.mock('@expo/ui/swift-ui', () => {
       props.description ? React.createElement(RNText, null, props.description) : null,
       props.actions,
     );
+
+  const Toolbar = Object.assign(
+    (props: Record<string, any>) => React.createElement(View, { testID: 'swift-toolbar' }, props.children),
+    {
+      displayName: 'Toolbar',
+      Content: Object.assign(
+        (props: Record<string, any>) => React.createElement(View, { testID: 'swift-toolbar-content' }, props.children),
+        { displayName: 'Toolbar.Content' },
+      ),
+    },
+  );
 
   const Toggle = (props: Record<string, any> & { isOn?: boolean; label?: string; onIsOnChange?: (v: boolean) => void }) =>
     React.createElement(Switch, {
@@ -187,7 +199,7 @@ jest.mock('@expo/ui/swift-ui', () => {
     Label: view('Label'),
     Divider: view('Divider'),
     NavigationStack: view('NavigationStack'),
-    Toolbar: view('Toolbar'),
+    Toolbar,
     ToolbarItem: view('ToolbarItem'),
     GlassEffectContainer: view('GlassEffectContainer'),
     RNHostView: view('RNHostView'),
@@ -205,6 +217,7 @@ jest.mock('@expo/ui/swift-ui/modifiers', () => {
     {
       get: (target, name) => {
         if (name === 'tag') return (value: unknown) => ({ $type: 'tag', value });
+        if (name === 'shapes') return { rectangle: () => ({ $type: 'rectangle' }), roundedRectangle: (p: unknown) => ({ $type: 'roundedRectangle', p }) };
         if (typeof name !== 'string' || name in target) return Reflect.get(target, name);
         return modifier(name);
       },

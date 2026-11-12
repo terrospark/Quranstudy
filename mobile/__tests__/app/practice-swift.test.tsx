@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import { router, useIsFocused } from 'expo-router';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import Memorize from '../../app/(tabs)/memorize';
@@ -119,6 +119,7 @@ describe('Memorize in SwiftUI', () => {
     expect(mods).toEqual(expect.arrayContaining([expect.objectContaining({ $type: 'navigationTitle', params: ['Memorize'] })]));
     const gauge = screen.getByRole('progressbar', { name: '12 of 6,236 ayat memorized' });
     expect(gauge.props.accessibilityValue.now).toBe(12);
+    expect(within(gauge).getByText('12')).toBeTruthy();
   });
 
   it('mounts the sky on the tab’s first focus, not before', async () => {

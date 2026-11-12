@@ -1,9 +1,9 @@
 import { Gauge, HStack, Spacer, Text, VStack } from '@expo/ui/swift-ui';
-import { accessibilityLabel, foregroundStyle, frame, gaugeStyle, onTapGesture, padding, tint } from '@expo/ui/swift-ui/modifiers';
+import { accessibilityLabel, foregroundStyle, frame, gaugeStyle, padding, tint } from '@expo/ui/swift-ui/modifiers';
 import type { Chapter, ChapterRead } from '../../api/types';
 import { surahSubtitle } from '../../features/read/surahSubtitle';
 import { useJariya } from '../../theme/theme';
-import { swiftFont } from '../../ui/swift';
+import { swiftFont, tappable } from '../../ui/swift';
 import { StarBadgeSwift } from './ContinueSwift';
 
 /** A Sand surah row: star badge, name, gold subtitle, progress ring; opens the reader. */
@@ -15,7 +15,7 @@ export function SurahRowSwift({ chapter, read, onOpen }: { chapter: Chapter; rea
     <HStack
       spacing={12}
       alignment="center"
-      modifiers={[padding({ vertical: 10 }), onTapGesture(() => onOpen(sub.verse)), accessibilityLabel(`${chapter.id}. ${chapter.nameSimple}, ${sub.text}`)]}
+      modifiers={[padding({ vertical: 10 }), ...tappable(`${chapter.id}. ${chapter.nameSimple}, ${sub.text}`, () => onOpen(sub.verse))]}
     >
       <StarBadgeSwift n={chapter.id} size={40} />
       <VStack alignment="leading" spacing={2}>

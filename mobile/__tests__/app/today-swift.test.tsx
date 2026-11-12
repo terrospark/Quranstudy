@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import Today from '../../app/(tabs)/today';
@@ -239,6 +239,8 @@ describe('Today in SwiftUI', () => {
     expect(screen.getByText('Al-Mulk, from ayah 7')).toBeTruthy();
     const ring = screen.getByRole('progressbar', { name: '4 of 10 ayat read' });
     expect(ring.props.accessibilityValue.now).toBe(4);
+    // The count sits in the ring's centre (the gauge's current-value slot, not its hidden label).
+    expect(within(ring).getByText('4')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Continue reading' }));
     expect(router.push).toHaveBeenCalledWith('/reader/67?verse=7');
   });

@@ -1,17 +1,17 @@
 import type { ReactNode } from 'react';
 import { VStack } from '@expo/ui/swift-ui';
 import {
-  accessibilityAddTraits,
+  accessibilityElement,
   accessibilityLabel,
   background,
   cornerRadius,
   frame,
   glassEffect,
-  onTapGesture,
   padding,
   strokeBorder,
 } from '@expo/ui/swift-ui/modifiers';
 import { useJariya } from '../../theme/theme';
+import { tappable } from './tappable';
 import { useGlassOn } from '../a11y';
 import { liquidGlassAvailable } from '../native/liquidGlass';
 
@@ -30,9 +30,9 @@ export function SwiftCard({ onPress, label, tint, testID, children }: Props) {
   const j = useJariya();
   const glass = useGlassOn() && liquidGlassAvailable() && !tint;
   const surface = glass
-    ? [glassEffect({ glass: { variant: 'regular' }, shape: 'roundedRectangle' })]
+    ? [glassEffect({ glass: { variant: 'regular' }, shape: 'roundedRectangle', cornerRadius: 24 })]
     : [background(tint ?? j.card), cornerRadius(24), strokeBorder({ content: j.cardBorder, style: { lineWidth: 1 }, shape: 'roundedRectangle', cornerRadius: 24 })];
-  const action = onPress ? [onTapGesture(onPress), accessibilityAddTraits(['isButton'])] : [];
+  const a11y = onPress ? tappable(label ?? '', onPress) : label ? [accessibilityElement('ignore'), accessibilityLabel(label)] : [];
   return (
     <VStack
       testID={testID}
@@ -42,8 +42,7 @@ export function SwiftCard({ onPress, label, tint, testID, children }: Props) {
         padding({ horizontal: 20, vertical: 20 }),
         frame({ maxWidth: Infinity, alignment: 'leading' }),
         ...surface,
-        ...action,
-        ...(label ? [accessibilityLabel(label)] : []),
+        ...a11y,
       ]}
     >
       {children}

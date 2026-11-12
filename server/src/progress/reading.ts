@@ -18,6 +18,8 @@ export interface ReadingRouteDeps {
 const learnerParams = z.object({ id: z.uuid() });
 const localDate = z.string().refine(isValidDate, 'date must be YYYY-MM-DD');
 export const POINTS_PER_LETTER = 10;
+/** Surahs whose letter counts are fetched at once. */
+const LETTER_CONCURRENCY = 6;
 
 type ChapterRow = { chapter: number; read: number; last_verse: number; last_date: string };
 
@@ -29,18 +31,33 @@ type ChapterRow = { chapter: number; read: number; last_verse: number; last_date
 export async function readingRoutes(app: FastifyInstance, deps: ReadingRouteDeps) {
   const { db, meta } = deps;
 
-  async function points(q: Queryable, id: string, chapters: ChapterRow[]): Promise<number | null> {
+  /** Distinct ayat read, per surah, as ayah numbers: what the points are counted from. */
+  async function readVerses(q: Queryable, id: string): Promise<Map<number, number[]>> {
+    const { rows } = await q.query<{ chapter: number; verse: number }>(
+      `select distinct split_part(verse_key, ':', 1)::int as chapter, split_part(verse_key, ':', 2)::int as verse
+         from wird_ayah_done where learner_id = $1`,
+      [id],
+    );
+    const byChapter = new Map<number, number[]>();
+    for (const r of rows) byChapter.set(r.chapter, [...(byChapter.get(r.chapter) ?? []), r.verse]);
+    return byChapter;
+  }
+
+  /**
+   * 10 points per Arabic letter of each ayah read. Runs after the transaction has closed, so slow
+   * content-API calls never hold a pooled connection, and fetches a few surahs at a time.
+   */
+  async function points(byChapter: Map<number, number[]>): Promise<number | null> {
     if (!meta) return null;
     try {
+      const chapters = [...byChapter.keys()];
       let letters = 0;
-      for (const c of chapters) {
-        const counts = await meta.letterCounts(c.chapter);
-        const { rows } = await q.query<{ verse: number }>(
-          `select distinct split_part(verse_key, ':', 2)::int as verse from wird_ayah_done
-            where learner_id = $1 and split_part(verse_key, ':', 1)::int = $2`,
-          [id, c.chapter],
-        );
-        for (const r of rows) letters += counts[r.verse - 1] ?? 0;
+      for (let i = 0; i < chapters.length; i += LETTER_CONCURRENCY) {
+        const batch = chapters.slice(i, i + LETTER_CONCURRENCY);
+        const counts = await Promise.all(batch.map((c) => meta.letterCounts(c)));
+        batch.forEach((c, n) => {
+          for (const verse of byChapter.get(c)!) letters += counts[n]![verse - 1] ?? 0;
+        });
       }
       return letters * POINTS_PER_LETTER;
     } catch (err) {
@@ -52,7 +69,7 @@ export async function readingRoutes(app: FastifyInstance, deps: ReadingRouteDeps
   app.get('/learners/:id/reading/stats', async (req) => {
     const user = currentUser(req);
     const { id } = parseInput(app, learnerParams, req.params);
-    return db.asUser(user.id, async (q) => {
+    const base = await db.asUser(user.id, async (q) => {
       await deps.ownLearner(q, id);
       const { rows: chapters } = await q.query<ChapterRow>(
         `select split_part(verse_key, ':', 1)::int as chapter,
@@ -67,13 +84,14 @@ export async function readingRoutes(app: FastifyInstance, deps: ReadingRouteDeps
         `select coalesce(sum(seconds), 0)::int as seconds from reading_time where learner_id = $1`,
         [id],
       );
-      return {
-        ayat_read: chapters.reduce((n, c) => n + c.read, 0),
-        points: await points(q, id, chapters),
-        seconds: time[0]?.seconds ?? 0,
-        chapters,
-      };
+      return { chapters, seconds: time[0]?.seconds ?? 0, verses: await readVerses(q, id) };
     });
+    return {
+      ayat_read: base.chapters.reduce((n, c) => n + c.read, 0),
+      points: await points(base.verses),
+      seconds: base.seconds,
+      chapters: base.chapters,
+    };
   });
 
   app.post('/learners/:id/reading/time', async (req) => {

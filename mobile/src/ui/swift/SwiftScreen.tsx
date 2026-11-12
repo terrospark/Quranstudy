@@ -46,25 +46,27 @@ export function SwiftScreen({ title, trailing, onRefresh, background, testID, ch
       {background}
       <Host style={{ flex: 1 }} useViewportSizeMeasurement colorScheme={j.dark ? 'dark' : 'light'} seedColor={j.accent} testID={testID}>
         <NavigationStack>
-          <ScrollView
-            testID="swift-scroll"
-            modifiers={[
-              navigationTitle(title),
-              navigationBarTitleDisplayMode('large'),
-              scrollContentBackground('hidden'),
-              ...(onRefresh ? [refreshable(onRefresh)] : []),
-            ]}
-          >
-            <VStack alignment="leading" spacing={16} modifiers={[padding({ horizontal: margin, top: 4 })]}>
-              {children}
-              <Spacer testID="swift-bottom-clearance" minLength={bottomClearance} />
-            </VStack>
+          <Toolbar>
+            <ScrollView
+              testID="swift-scroll"
+              modifiers={[
+                navigationTitle(title),
+                navigationBarTitleDisplayMode('large'),
+                scrollContentBackground('hidden'),
+                ...(onRefresh ? [refreshable(onRefresh)] : []),
+              ]}
+            >
+              <VStack alignment="leading" spacing={16} modifiers={[padding({ horizontal: margin, top: 4 })]}>
+                {children}
+                <Spacer testID="swift-bottom-clearance" minLength={bottomClearance} />
+              </VStack>
+            </ScrollView>
             {trailing ? (
-              <Toolbar>
+              <Toolbar.Content>
                 <ToolbarItem placement="topBarTrailing">{trailing}</ToolbarItem>
-              </Toolbar>
+              </Toolbar.Content>
             ) : null}
-          </ScrollView>
+          </Toolbar>
         </NavigationStack>
       </Host>
     </View>
