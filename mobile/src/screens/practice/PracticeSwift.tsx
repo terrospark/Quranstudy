@@ -5,13 +5,17 @@ import { View } from 'react-native';
 import { targetLabel, useHifzDue, useTarget } from '../../api/hifz';
 import { useActiveLearnerId, useChapters, useHifzSummary, useMe } from '../../api/queries';
 import { TOTAL_AYAT } from '../../api/types';
+import { useVocabSummary } from '../../api/vocab';
 import { QuranSky } from '../../features/memorize/QuranSky';
 import { targetLine } from '../../features/memorize/TargetCard';
 import { haptics } from '../../haptics';
+import { copy } from '../../copy';
 import { useJariya } from '../../theme/theme';
 import { useLayout } from '../../ui/sand/useLayout';
 import { SwiftButton, SwiftCard, SwiftError, SwiftLoading, SwiftScreen, ProfileToolbarButton, ringModifiers, swiftFont } from '../../ui/swift';
 import { useFirstFocus } from '../../ui/useFirstFocus';
+import { PracticeHeaderSwift } from './PracticeHeaderSwift';
+import { PracticeListSwift } from './PracticeListSwift';
 
 function Stat({ value, label, accent }: { value: number; label: string; accent?: boolean }) {
   const j = useJariya();
@@ -24,8 +28,10 @@ function Stat({ value, label, accent }: { value: number; label: string; accent?:
 }
 
 /**
- * The Memorize tab as a SwiftUI screen (spec §4.6): the memorized gauge, the three counts, the target
- * and its pace, the star sky (React Native, hosted) and the review button. Each source fails on its own.
+ * The Practice tab as a SwiftUI screen (spec §6.5, §4.6): vocabulary practice (gauge, stats, Custom
+ * and Quick practice, the practice list), then a Memorize section with the existing memorized gauge,
+ * the three counts, the target and its pace, the star sky (React Native, hosted) and the review button.
+ * Each source fails on its own.
  */
 export function PracticeSwift() {
   const j = useJariya();
@@ -36,25 +42,26 @@ export function PracticeSwift() {
   const summary = useHifzSummary(learnerId);
   const due = useHifzDue(learnerId);
   const target = useTarget(learnerId);
+  const vocab = useVocabSummary(learnerId);
   const chapters = useChapters();
   const skySize = Math.max(240, columnWidth - 40);
 
   const refresh = async () => {
     haptics.refresh();
-    await Promise.allSettled(learnerId ? [summary.refetch(), due.refetch(), target.refetch()] : [me.refetch()]);
+    await Promise.allSettled(learnerId ? [summary.refetch(), due.refetch(), target.refetch(), vocab.refetch()] : [me.refetch()]);
   };
   const trailing = <ProfileToolbarButton />;
 
   if (!me.data && me.error) {
     return (
-      <SwiftScreen title="Memorize" column="narrow" trailing={trailing} onRefresh={refresh} testID="practice-swift">
+      <SwiftScreen title="Practice" column="narrow" trailing={trailing} onRefresh={refresh} testID="practice-swift">
         <SwiftError error={me.error} onRetry={() => void me.refetch()} />
       </SwiftScreen>
     );
   }
   if (me.data && !learnerId) {
     return (
-      <SwiftScreen title="Memorize" column="narrow" trailing={trailing} onRefresh={refresh} testID="practice-swift">
+      <SwiftScreen title="Practice" column="narrow" trailing={trailing} onRefresh={refresh} testID="practice-swift">
         <SwiftCard>
           <Text modifiers={[swiftFont('ui', 15), foregroundStyle(j.soft)]}>Add a profile in Family to track memorization.</Text>
         </SwiftCard>
@@ -65,7 +72,23 @@ export function PracticeSwift() {
   const memorized = summary.data?.memorized ?? 0;
   const n = due.data?.length ?? 0;
   return (
-    <SwiftScreen title="Memorize" column="narrow" trailing={trailing} onRefresh={refresh} testID="practice-swift">
+    <SwiftScreen title="Practice" column="narrow" trailing={trailing} onRefresh={refresh} testID="practice-swift">
+      <PracticeHeaderSwift
+        summary={vocab.data}
+        error={vocab.error}
+        onRetry={() => void vocab.refetch()}
+        onCustom={() => router.push('/practice/surah')}
+        onQuick={() => router.push('/practice/length?mode=meaning')}
+      />
+      <PracticeListSwift
+        wordsTotal={vocab.data?.total}
+        dueCount={vocab.data?.due ?? 0}
+        onWords={() => router.push('/practice/words')}
+        onAudio={() => router.push('/practice/length?mode=audio')}
+        onReview={() => router.push('/practice/length?mode=review')}
+        onWordsBySurah={() => router.push('/practice/surah')}
+      />
+      <Text modifiers={[swiftFont('display', 18), foregroundStyle(j.ink)]}>{copy.memorizeSectionLabel}</Text>
       {summary.data ? (
         <SwiftCard>
           <HStack spacing={16} alignment="center">

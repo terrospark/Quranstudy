@@ -5,6 +5,7 @@ import Memorize from '../../app/(tabs)/memorize';
 import SurahPage from '../../app/memorize/surah/[id]';
 import { useHifz, useHifzDue, useSetAyahStatus, useTarget, type AyahProgress, type TargetState } from '../../src/api/hifz';
 import { useActiveLearnerId, useChapters, useHifzSummary, useJuzs, useMe } from '../../src/api/queries';
+import { useVocabSummary } from '../../src/api/vocab';
 import type { Chapter, HifzSummary, Me } from '../../src/api/types';
 import { starLayout } from '../../src/features/memorize/sky';
 
@@ -27,6 +28,10 @@ jest.mock('../../src/api/hifz', () => ({
   useHifzDue: jest.fn(),
   useSetAyahStatus: jest.fn(),
   useTarget: jest.fn(),
+}));
+jest.mock('../../src/api/vocab', () => ({
+  ...jest.requireActual('../../src/api/vocab'),
+  useVocabSummary: jest.fn(),
 }));
 jest.mock('../../src/api/supabase', () => ({}));
 jest.mock('@react-native-async-storage/async-storage', () =>
@@ -107,13 +112,34 @@ beforeEach(() => {
   (useTarget as jest.Mock).mockReturnValue(query({ data: target }));
   (useHifz as jest.Mock).mockReturnValue(query({ data: [] }));
   (useSetAyahStatus as jest.Mock).mockReturnValue({ mutate: jest.fn() });
+  (useVocabSummary as jest.Mock).mockReturnValue(
+    query({ data: { mastered: 47, learning: 10, remaining: 943, total: 1000, due: 3 } }),
+  );
 });
 
-describe('Memorize tab', () => {
+describe('Practice tab', () => {
+  it('shows the vocabulary header, the practice rows, and the Memorize section', async () => {
+    await render(inSafeArea(<Memorize />));
+    expect(screen.getByRole('header', { name: 'Practice' })).toBeTruthy();
+    expect(screen.getByText('4.70%')).toBeTruthy();
+    expect(screen.getByText('47 mastered · 10 learning · 943 remaining')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Custom practice' }));
+    expect(router.push).toHaveBeenCalledWith('/practice/surah');
+    await fireEvent.press(screen.getByRole('button', { name: 'Quick practice' }));
+    expect(router.push).toHaveBeenCalledWith('/practice/length?mode=meaning');
+    expect(screen.getByLabelText('Words, 1000 words')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Audio questions' }));
+    expect(router.push).toHaveBeenCalledWith('/practice/length?mode=audio');
+    await fireEvent.press(screen.getByRole('button', { name: 'Review and strengthen, 3 due' }));
+    expect(router.push).toHaveBeenCalledWith('/practice/length?mode=review');
+    await fireEvent.press(screen.getByRole('button', { name: 'Words by surah' }));
+    expect(router.push).toHaveBeenCalledWith('/practice/surah');
+    expect(screen.getByText('Memorize')).toBeTruthy();
+  });
+
   it('mounts the sky on the tab’s first focus, not before', async () => {
     (useIsFocused as jest.Mock).mockReturnValue(false);
     const { rerender } = await render(inSafeArea(<Memorize />));
-    expect(screen.getByText('Memorize')).toBeTruthy();
     expect(screen.queryByTestId('quran-sky')).toBeNull();
     (useIsFocused as jest.Mock).mockReturnValue(true);
     await rerender(inSafeArea(<Memorize />));
@@ -122,7 +148,7 @@ describe('Memorize tab', () => {
 
   it('shows the counts, the target line and starts a review', async () => {
     await render(inSafeArea(<Memorize />));
-    expect(screen.getByText('Memorize')).toBeTruthy();
+    expect(screen.getByRole('header', { name: 'Practice' })).toBeTruthy();
     expect(screen.getByLabelText('Memorized: 12 ayat')).toBeTruthy();
     expect(screen.getByLabelText('Learning: 4 ayat')).toBeTruthy();
     expect(screen.getByLabelText('Due today: 2 ayat')).toBeTruthy();

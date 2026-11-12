@@ -184,4 +184,17 @@ export const copy = Object.freeze({
   repeatOf: (rep: number, total: number) => `${rep} of ${total}`,
   repeatRingLabel: (ayah: number, rep: number, total: number) => `Ayah ${ayah}, repeat ${rep} of ${total}`,
   surahProgress: 'Surah progress',
+  vocabCoverageCaption: 'Qur’an covered',
+  vocabStatsLine: (mastered: number, learning: number, remaining: number) =>
+    `${mastered} mastered · ${learning} learning · ${remaining} remaining`,
+  customPractice: 'Custom practice',
+  quickPractice: 'Quick practice',
+  wordsCardTitle: 'Words',
+  wordsCount: (n: number) => `${n} words`,
+  practiceSectionLabel: 'Practice',
+  audioQuestions: 'Audio questions',
+  reviewAndStrengthen: 'Review and strengthen',
+  dueCount: (n: number) => `${n} due`,
+  wordsBySurah: 'Words by surah',
+  memorizeSectionLabel: 'Memorize',
 });

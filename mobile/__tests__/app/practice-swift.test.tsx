@@ -4,6 +4,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import Memorize from '../../app/(tabs)/memorize';
 import { useHifzDue, useTarget, type AyahProgress, type TargetState } from '../../src/api/hifz';
 import { useActiveLearnerId, useChapters, useHifzSummary, useJuzs, useMe } from '../../src/api/queries';
+import { useVocabSummary } from '../../src/api/vocab';
 import type { Chapter, HifzSummary, Me } from '../../src/api/types';
 import { starLayout } from '../../src/features/memorize/sky';
 import { copy } from '../../src/copy';
@@ -24,6 +25,10 @@ jest.mock('../../src/api/hifz', () => ({
   ...jest.requireActual('../../src/api/hifz'),
   useHifzDue: jest.fn(),
   useTarget: jest.fn(),
+}));
+jest.mock('../../src/api/vocab', () => ({
+  ...jest.requireActual('../../src/api/vocab'),
+  useVocabSummary: jest.fn(),
 }));
 jest.mock('../../src/api/supabase', () => ({}));
 jest.mock('@react-native-async-storage/async-storage', () =>
@@ -102,6 +107,9 @@ beforeEach(() => {
   (useHifzSummary as jest.Mock).mockReturnValue(query({ data: summary }));
   (useHifzDue as jest.Mock).mockReturnValue(query({ data: [dueItem('67:1'), dueItem('67:2')] }));
   (useTarget as jest.Mock).mockReturnValue(query({ data: target }));
+  (useVocabSummary as jest.Mock).mockReturnValue(
+    query({ data: { mastered: 47, learning: 10, remaining: 943, total: 1000, due: 3 } }),
+  );
 });
 
 
@@ -111,12 +119,24 @@ const refreshHandler = () => {
   return mods.find((m) => m.$type === 'refreshable')!.params[0] as () => Promise<void>;
 };
 
-describe('Memorize in SwiftUI', () => {
+describe('Practice in SwiftUI', () => {
+  it('shows the vocabulary header, the practice rows, and the Memorize section', async () => {
+    await render(inSafeArea(<Memorize />));
+    expect(screen.getByText('4.70%')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Custom practice' }));
+    expect(router.push).toHaveBeenCalledWith('/practice/surah');
+    await fireEvent.press(screen.getByRole('button', { name: 'Quick practice' }));
+    expect(router.push).toHaveBeenCalledWith('/practice/length?mode=meaning');
+    await fireEvent.press(screen.getByRole('button', { name: 'Words by surah' }));
+    expect(router.push).toHaveBeenCalledWith('/practice/surah');
+    expect(screen.getByText('Memorize')).toBeTruthy();
+  });
+
   it('is a SwiftUI screen with the native title and the memorized gauge', async () => {
     await render(inSafeArea(<Memorize />));
     expect(screen.getByTestId('practice-swift')).toBeTruthy();
     const mods = (screen.getByTestId('swift-scroll').props.modifiers ?? []) as Mod[];
-    expect(mods).toEqual(expect.arrayContaining([expect.objectContaining({ $type: 'navigationTitle', params: ['Memorize'] })]));
+    expect(mods).toEqual(expect.arrayContaining([expect.objectContaining({ $type: 'navigationTitle', params: ['Practice'] })]));
     const gauge = screen.getByRole('progressbar', { name: '12 of 6,236 ayat memorized' });
     expect(gauge.props.accessibilityValue.now).toBe(12);
     expect(within(gauge).getByText('12')).toBeTruthy();

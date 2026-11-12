@@ -1,7 +1,10 @@
 import { router } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 import { useActiveLearnerId, useChapters, useHifzSummary, useMe } from '../../src/api/queries';
+import { useVocabSummary } from '../../src/api/vocab';
+import { copy } from '../../src/copy';
 import { QuranSky } from '../../src/features/memorize/QuranSky';
+import { PracticeRows, VocabHeader } from '../../src/features/practice/PracticeSections';
 import { ReviewButton, SummaryChips } from '../../src/features/memorize/SummaryChips';
 import { TargetCard } from '../../src/features/memorize/TargetCard';
 import { haptics } from '../../src/haptics';
@@ -30,11 +33,12 @@ export function MemorizeNative() {
   // The sky only draws from these; their failures show in SummaryChips, and stars stay tappable.
   const summary = useHifzSummary(learnerId);
   const chapters = useChapters();
+  const vocab = useVocabSummary(learnerId);
 
   // Without /v1/me there is no learner, so every learner query stays idle: show the failure here.
   if (!me.data && me.error) {
     return (
-      <LargeTitle title="Memorize" right={<ProfileButton />} bottomInset={contentInset}>
+      <LargeTitle title="Practice" right={<ProfileButton />} bottomInset={contentInset}>
         <View style={styles.stack}>
           <ErrorCard error={me.error} onRetry={() => void me.refetch()} />
         </View>
@@ -44,7 +48,7 @@ export function MemorizeNative() {
 
   if (me.data && !learnerId) {
     return (
-      <LargeTitle title="Memorize" right={<ProfileButton />} bottomInset={contentInset}>
+      <LargeTitle title="Practice" right={<ProfileButton />} bottomInset={contentInset}>
         <Glass style={styles.empty}>
           <Text style={[styles.caption, { color: j.soft }]}>
             Add a profile in Family to track memorization.
@@ -55,8 +59,24 @@ export function MemorizeNative() {
   }
 
   return (
-    <LargeTitle title="Memorize" right={<ProfileButton />} bottomInset={contentInset}>
+    <LargeTitle title="Practice" right={<ProfileButton />} bottomInset={contentInset}>
       <View style={styles.stack}>
+        <VocabHeader
+          summary={vocab.data}
+          error={vocab.error}
+          onRetry={() => void vocab.refetch()}
+          onCustom={() => router.push('/practice/surah')}
+          onQuick={() => router.push('/practice/length?mode=meaning')}
+        />
+        <PracticeRows
+          wordsTotal={vocab.data?.total}
+          dueCount={vocab.data?.due ?? 0}
+          onWords={() => router.push('/practice/words')}
+          onAudio={() => router.push('/practice/length?mode=audio')}
+          onReview={() => router.push('/practice/length?mode=review')}
+          onWordsBySurah={() => router.push('/practice/surah')}
+        />
+        <Text style={[styles.sectionLabel, { color: j.soft }]}>{copy.memorizeSectionLabel}</Text>
         <SummaryChips learnerId={learnerId} />
         <TargetCard learnerId={learnerId} />
         <View style={styles.sky}>
@@ -84,6 +104,7 @@ export function MemorizeNative() {
 
 const styles = StyleSheet.create({
   stack: { gap: 16, paddingTop: 8 },
+  sectionLabel: { fontFamily: 'Inter-Medium', fontSize: 13, letterSpacing: 0.4, textTransform: 'uppercase', marginHorizontal: 20 },
   sky: { paddingHorizontal: 20, gap: 8 },
   pendingSky: { width: '100%', aspectRatio: 1 },
   caption: { fontFamily: 'Inter-Regular', fontSize: 14, lineHeight: 20 },
