@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { PixelRatio, Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Polygon } from 'react-native-svg';
 import type { Chapter } from '../../api/types';
 import { useJariya } from '../../theme/theme';
@@ -44,12 +44,17 @@ interface Props {
 /** The surah's frame: ornament, the Arabic name with an info button, then the basmala. */
 export function SurahHeader({ chapter, chapterId, showBismillah, fontScale }: Props) {
   const j = useJariya();
-  const g = wordGeometry(fontScale);
+  const g = wordGeometry(fontScale, PixelRatio.getFontScale());
   return (
     <View style={styles.root}>
       <Rule color={j.goldBadge} />
       <View style={styles.nameRow}>
-        <Text accessibilityRole="header" maxFontSizeMultiplier={1.3} style={[chapter ? styles.name : styles.nameLatin, { color: j.ink }]}>
+        <Text
+          accessibilityRole="header"
+          // VoiceOver reads the Latin name; the Arabic stays on screen.
+          accessibilityLabel={chapter?.nameSimple ?? `Surah ${chapterId}`}
+          maxFontSizeMultiplier={1.3}
+          style={[chapter ? styles.name : styles.nameLatin, { color: j.ink }]}>
           {chapter ? chapter.nameArabic : `Surah ${chapterId}`}
         </Text>
         <Pressable

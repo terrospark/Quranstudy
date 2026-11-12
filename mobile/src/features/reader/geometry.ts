@@ -20,17 +20,27 @@ const GLOSS_LINE = 16;
 const GLOSS_LINES = 2;
 const CELL_PADDING = 8;
 const GLOSS_MAX_WIDTH = 110;
+/** The system text size counts up to this; beyond it the reader's own control takes over. */
+const SYSTEM_SCALE_CAP = 1.3;
 
-export function wordGeometry(fontScale: number): WordGeometry {
-  const arabicFont = ARABIC_BASE * fontScale;
+/**
+ * `fontScale` is the reader's text-size setting; `systemScale` is the device's text size
+ * (`PixelRatio.getFontScale()`), capped at 1.3 and applied by hand, since the texts themselves
+ * are told not to scale.
+ */
+export function wordGeometry(fontScale: number, systemScale = 1): WordGeometry {
+  const sys = Math.min(Math.max(systemScale, 0.5), SYSTEM_SCALE_CAP);
+  const arabicFont = ARABIC_BASE * fontScale * sys;
   const arabicLine = arabicFont * ARABIC_LINE_RATIO;
+  const glossFont = GLOSS_FONT * sys;
+  const glossLine = GLOSS_LINE * sys;
   return {
     arabicFont,
     arabicLine,
-    glossFont: GLOSS_FONT,
-    glossLine: GLOSS_LINE,
+    glossFont,
+    glossLine,
     glossLines: GLOSS_LINES,
-    cellHeight: arabicLine + GLOSS_LINE * GLOSS_LINES + CELL_PADDING,
-    glossMaxWidth: GLOSS_MAX_WIDTH * fontScale,
+    cellHeight: arabicLine + glossLine * GLOSS_LINES + CELL_PADDING,
+    glossMaxWidth: GLOSS_MAX_WIDTH * fontScale * sys,
   };
 }

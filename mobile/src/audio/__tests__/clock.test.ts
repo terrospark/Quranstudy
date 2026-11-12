@@ -88,6 +88,14 @@ describe('the player feeds the clock', () => {
     expect(useAudioClock.getState()).toEqual({ positionMs: 12_000, durationMs: 31_000 });
   });
 
+  it('is back to zero after an audio error', async () => {
+    await usePlayer.getState().playChapter(7, ayahs);
+    emit({ positionMs: 0 });
+    emit({ positionMs: 12_000, durationMs: 31_000 });
+    emit({ error: 'boom' });
+    expect(useAudioClock.getState()).toEqual({ positionMs: 0, durationMs: 0 });
+  });
+
   it('is back to zero when playback stops', async () => {
     await usePlayer.getState().playChapter(7, ayahs);
     emit({ positionMs: 0 });

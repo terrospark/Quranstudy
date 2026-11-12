@@ -269,6 +269,7 @@ function ensureAppStateListener(): void {
 
 function fail(): void {
   failed = true;
+  resetClock();
   clearSyncTimer();
   token += 1;
   loaded = false;
@@ -478,8 +479,9 @@ export const usePlayer = create<PlayerState>()((set, get) => ({
     ayahs = list;
     const kind = opts?.range ?? (fromKey ? 'from' : 'surah');
     const range = rangeBounds(kind, start, list.length, opts?.bounds);
-    // A page or custom range starts at its first ayah.
-    if (kind === 'page' || kind === 'custom') start = range.first;
+    // A page or custom range starts at its first ayah unless the caller named one inside it
+    // (a repeat change restarting at the current ayah).
+    if ((kind === 'page' || kind === 'custom') && (!fromKey || start < range.first || start > range.last)) start = range.first;
     set({
       chapter,
       verseKey: list[start].verseKey,

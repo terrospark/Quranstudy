@@ -60,6 +60,13 @@ describe('playChapter with a custom range', () => {
     expect(usePlayer.getState().verseKey).toBe('7:3');
   });
 
+  it('a restart from an ayah inside a custom range keeps that ayah; one outside starts at the range', async () => {
+    await usePlayer.getState().playChapter(7, ayahs, '7:4', { range: 'custom', bounds: { custom: { first: 2, last: 6 } } });
+    expect(usePlayer.getState().cursor?.index).toBe(3);
+    await usePlayer.getState().playChapter(7, ayahs, '7:10', { range: 'custom', bounds: { custom: { first: 2, last: 6 } } });
+    expect(usePlayer.getState().cursor?.index).toBe(2);
+  });
+
   it('setRange applies a page range around the current ayah without playing', async () => {
     await usePlayer.getState().playChapter(7, ayahs, '7:4');
     usePlayer.getState().setRange('page', { pageRange: { first: 3, last: 6 } });

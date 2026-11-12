@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { memo } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { PixelRatio, Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { useAnimatedProps } from 'react-native-reanimated';
 import Svg, { Circle } from 'react-native-svg';
 import { useShallow } from 'zustand/react/shallow';
@@ -49,7 +49,7 @@ interface WordCellProps {
 
 function WordCell({ word, active, fontScale, fadeMs, hl }: WordCellProps) {
   const j = useJariya();
-  const g = wordGeometry(fontScale);
+  const g = wordGeometry(fontScale, PixelRatio.getFontScale());
   const onPress = () => {
     if (word.audioUrl) void usePlayer.getState().playWord(word.audioUrl);
     router.push(`/reader/word?loc=${word.location}`);
