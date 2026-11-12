@@ -1,0 +1,83 @@
+import { router } from 'expo-router';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import Svg, { Polygon } from 'react-native-svg';
+import type { Chapter } from '../../api/types';
+import { useJariya } from '../../theme/theme';
+import { Icon } from '../../ui/icons';
+import { wordGeometry } from './geometry';
+
+const BISMILLAH = 'بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ';
+const SEAL = 16;
+
+/** An eight-point seal: two squares, one turned by 45 degrees. Jariya's own mark, not the reference's. */
+function Seal({ color }: { color: string }) {
+  const c = SEAL / 2;
+  const r = c - 0.5;
+  const d = r * Math.SQRT1_2;
+  return (
+    <Svg width={SEAL} height={SEAL} viewBox={`0 0 ${SEAL} ${SEAL}`} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      <Polygon points={`${c - d},${c - d} ${c + d},${c - d} ${c + d},${c + d} ${c - d},${c + d}`} fill={color} />
+      <Polygon points={`${c},${c - r} ${c + r},${c} ${c},${c + r} ${c - r},${c}`} fill={color} opacity={0.65} />
+    </Svg>
+  );
+}
+
+/** A thin rule, a seal, a thin rule. */
+function Rule({ color }: { color: string }) {
+  return (
+    <View style={styles.rule} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+      <View style={[styles.line, { backgroundColor: color }]} />
+      <Seal color={color} />
+      <View style={[styles.line, { backgroundColor: color }]} />
+    </View>
+  );
+}
+
+interface Props {
+  chapter: Chapter | undefined;
+  chapterId: number;
+  /** The surah does not carry the basmala as its first ayah, so it is shown above. */
+  showBismillah: boolean;
+  fontScale: number;
+}
+
+/** The surah's frame: ornament, the Arabic name with an info button, then the basmala. */
+export function SurahHeader({ chapter, chapterId, showBismillah, fontScale }: Props) {
+  const j = useJariya();
+  const g = wordGeometry(fontScale);
+  return (
+    <View style={styles.root}>
+      <Rule color={j.goldBadge} />
+      <View style={styles.nameRow}>
+        <Text accessibilityRole="header" maxFontSizeMultiplier={1.3} style={[chapter ? styles.name : styles.nameLatin, { color: j.ink }]}>
+          {chapter ? chapter.nameArabic : `Surah ${chapterId}`}
+        </Text>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Surah information"
+          accessibilityState={{ disabled: !chapter }}
+          disabled={!chapter}
+          onPress={() => router.push(`/reader/info?chapter=${chapterId}`)}
+          style={[styles.info, { opacity: chapter ? 1 : 0.4 }]}
+        >
+          <Icon name="info" color={j.soft} size={20} />
+        </Pressable>
+      </View>
+      <Rule color={j.goldBadge} />
+      {showBismillah && (
+        <Text style={[styles.bismillah, { color: j.ink, fontSize: g.arabicFont, lineHeight: g.arabicLine }]}>{BISMILLAH}</Text>
+      )}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: { paddingHorizontal: 12, paddingTop: 4 },
+  rule: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8 },
+  line: { flex: 1, height: StyleSheet.hairlineWidth * 2 },
+  nameRow: { minHeight: 56, alignItems: 'center', justifyContent: 'center' },
+  name: { fontFamily: 'NotoKufiArabic-SemiBold', fontSize: 26, writingDirection: 'rtl', textAlign: 'center' },
+  nameLatin: { fontFamily: 'Inter-SemiBold', fontSize: 20, textAlign: 'center' },
+  info: { position: 'absolute', right: 0, minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
+  bismillah: { fontFamily: 'AmiriQuran', textAlign: 'center', writingDirection: 'rtl', paddingVertical: 12 },
+});

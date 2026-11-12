@@ -1,0 +1,22 @@
+import { ScrollView, Text, View } from 'react-native';
+import { useChapters } from '../../api/queries';
+import { useJariya } from '../../theme/theme';
+import { sheet } from './sheetStyles';
+
+/** The surah's names, how many verses it has and where it was revealed. */
+export function SurahInfoSheet({ chapterId }: { chapterId: number }) {
+  const j = useJariya();
+  const chapter = useChapters().data?.find((c) => c.id === chapterId);
+  if (!chapter) return <ScrollView contentContainerStyle={sheet.body} />;
+  return (
+    <ScrollView contentContainerStyle={sheet.body}>
+      <Text accessibilityRole="header" style={[sheet.heading, { color: j.ink }]}>{chapter.nameSimple}</Text>
+      <Text style={[sheet.rowText, { color: j.soft, flex: 0 }]}>{chapter.translatedName}</Text>
+      <Text style={{ fontFamily: 'NotoKufiArabic-SemiBold', fontSize: 28, color: j.ink, textAlign: 'center', writingDirection: 'rtl' }}>{chapter.nameArabic}</Text>
+      <View style={{ gap: 4 }}>
+        <Text style={[sheet.rowText, { color: j.ink, flex: 0 }]}>{`${chapter.versesCount} verses`}</Text>
+        <Text style={[sheet.rowText, { color: j.muted, flex: 0 }]}>{chapter.revelationPlace === 'madinah' ? 'Madinah' : 'Makkah'}</Text>
+      </View>
+    </ScrollView>
+  );
+}

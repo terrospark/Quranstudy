@@ -18,13 +18,12 @@ import { ShimmerList } from '../../ui/Shimmer';
 import { Icon } from '../../ui/icons';
 import { SESSION_BAR_HEIGHT, SessionBar, useSessionBarVisible } from '../session/SessionBar';
 import { PillBar } from './PillBar';
+import { SurahHeader } from './SurahHeader';
 import { useReaderSettings } from './readerSettings';
 import { useAutoScroll } from './useAutoScroll';
 import { useReadingTimer } from './useReadingTimer';
 import { VerseTile, type WirdMark } from './VerseTile';
 
-/** Shown above surahs whose first ayah is not the basmala itself (not part of the ayah text). */
-const BISMILLAH = 'بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ';
 const HEADER_HEIGHT = 44;
 const PILL_CLEARANCE = 120;
 
@@ -155,14 +154,9 @@ export function ReaderScreen({ chapter, initialVerse }: Props) {
     [fontScale, showTranslation, wirdMark, fadeMs, onMarkDone, learnerId],
   );
 
-  const bismillah = useMemo(
-    () =>
-      showBismillah ? (
-        <Text style={[styles.bismillah, { color: j.ink, fontSize: 27 * fontScale, lineHeight: 27 * fontScale * 2.1 }]}>
-          {BISMILLAH}
-        </Text>
-      ) : undefined,
-    [showBismillah, j.ink, fontScale],
+  const surahHeader = useMemo(
+    () => <SurahHeader chapter={meta} chapterId={chapter} showBismillah={!!showBismillah} fontScale={fontScale} />,
+    [meta, chapter, showBismillah, fontScale],
   );
 
   const top = headerBottom + 8;
@@ -195,7 +189,7 @@ export function ReaderScreen({ chapter, initialVerse }: Props) {
         onViewableItemsChanged={onViewableItemsChanged}
         viewabilityConfig={VIEWABILITY}
         contentContainerStyle={{ paddingTop: top, paddingBottom: insets.bottom + PILL_CLEARANCE }}
-        ListHeaderComponent={bismillah}
+        ListHeaderComponent={surahHeader}
       />
     );
   }
@@ -217,15 +211,7 @@ export function ReaderScreen({ chapter, initialVerse }: Props) {
             </View>
           )}
         </View>
-        <Text
-          accessibilityRole="header"
-          accessibilityLabel={meta?.nameSimple ?? `Surah ${chapter}`}
-          maxFontSizeMultiplier={1.3}
-          numberOfLines={1}
-          style={[styles.title, noMeta && styles.titleLatin, { color: j.ink }]}
-        >
-          {meta?.nameArabic ?? (noMeta ? `Surah ${chapter}` : '')}
-        </Text>
+        <View style={styles.spacer} />
         <View style={[styles.side, styles.sideEnd]}>
           <Pressable accessibilityRole="button" accessibilityLabel="Settings" onPress={() => router.push('/reader/settings')} style={styles.headerButton}>
             <Icon name="settings" color={j.soft} size={20} />
@@ -264,12 +250,10 @@ const styles = StyleSheet.create({
   },
   side: { flex: 1, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 4 },
   sideEnd: { justifyContent: 'flex-end' },
-  title: { flex: 2, textAlign: 'center', fontFamily: 'NotoKufiArabic-SemiBold', fontSize: 18, writingDirection: 'rtl' },
-  titleLatin: { fontFamily: 'Inter-SemiBold', fontSize: 17, writingDirection: 'ltr' },
+  spacer: { flex: 2 },
   chip: { borderWidth: 1, borderRadius: 14, paddingHorizontal: 10, minHeight: 28, justifyContent: 'center' },
   chipText: { fontFamily: 'Inter-SemiBold', fontSize: 13 },
   headerButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  bismillah: { fontFamily: 'AmiriQuran', textAlign: 'center', writingDirection: 'rtl', paddingVertical: 16 },
   pill: { position: 'absolute', left: 0, right: 0, height: 64 },
   sessionBar: { position: 'absolute', left: 0, right: 0 },
 });
