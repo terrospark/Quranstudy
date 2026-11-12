@@ -235,6 +235,7 @@ Built with Tafsir (§9): a gradient page with the title "Reflect", a three-step 
   - *Choose a practice length:* two pills (for example 10 and 20 words).
   - *All words:* back, a title, Custom/Quick buttons, a search icon, a filter dropdown ("All words") and a filter button, and a word count.
 - **Quiz mechanics** are defined in §8.
+- **Rulings made while building (2026-11-12):** Memorize was not pulled into its own card or a separate full-screen star-sky route — it stays inline under a plain "Memorize" label, below the new vocabulary section, to avoid re-testing a large already-correct surface for a cosmetic reorg (see the Phase 5 ledger). The sub-screens use the app's existing Back-only header, not a separate Close button. "Choose a custom range" is three steppers (surah, from, to), not a surah-picker sheet. A lemma whose part of speech has fewer than four distinct glosses is skipped in a quiz rather than failing it outright; the quiz fails only when nothing at all can be built.
 
 ### 6.6 Settings
 - **Changes:** `app/settings.tsx` and `AccountSection`.
@@ -291,7 +292,7 @@ The work is split into phases, each with its own plan, built in this order. Each
 3. **Read home** and the stats strip. *Data layer shipped (server stats and time, client queries, reader timer); the screen is built under §4.6.*
 3s. **SwiftUI screens (§4.6):** Today (with its new top bar), Read home, Settings, Memorize — each a SwiftUI `Host` on iOS with the React Native screen as the fallback. *Built; Today awaiting the device check.*
 4. **Reader** and the playback sheet. *Shipped, awaiting the device check.*
-5. **Practice:** the vocabulary server tables, routes and quiz, and the Practice screens.
+5. **Practice:** the vocabulary server tables, routes and quiz, and the Practice screens. *Shipped, awaiting the device check.*
 6. **Session complete.**
 7. **Tafsir and Reflect** (when access exists).
 
