@@ -13,7 +13,7 @@ jest.mock('../../../api/vocab', () => ({
   useAnswerWord: jest.fn(),
 }));
 jest.mock('../../../audio/player', () => ({ usePlayer: { getState: jest.fn() } }));
-jest.mock('../../../haptics', () => ({ haptics: { select: jest.fn() } }));
+jest.mock('../../../haptics', () => ({ haptics: { select: jest.fn(), warn: jest.fn() } }));
 jest.mock('../../../ui/a11y', () => ({
   useA11y: () => ({ reduceMotion: true, reduceTransparency: false }),
   useGlassOn: () => true,
@@ -73,6 +73,24 @@ describe('QuizSession', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'book' }));
     expect(mutate).toHaveBeenCalledWith({ lemma: 'كِتَاب', correct: true }, expect.anything());
     expect(screen.getByRole('button', { name: 'Next' })).toBeTruthy();
+  });
+
+  it('a failed save warns, offers a retry, and the retry re-sends the same answer', async () => {
+    const haptics = jest.requireMock('../../../haptics').haptics;
+    const mutate = jest
+      .fn()
+      .mockImplementationOnce((_input, opts) => opts.onError(new Error('offline')))
+      .mockImplementationOnce((_input, opts) => opts.onSuccess({ lemma: 'كِتَاب', state: 'learning', streak: 1, dueOn: null }));
+    (useAnswerWord as jest.Mock).mockReturnValue({ mutate });
+    await render(wrap(<QuizSession mode="meaning" count={2} onClose={jest.fn()} />));
+    await fireEvent.press(screen.getByRole('button', { name: 'book' }));
+    expect(haptics.warn).toHaveBeenCalled();
+    expect(screen.getByText("Couldn't save this answer")).toBeTruthy();
+    const retry = screen.getByRole('button', { name: 'Retry' });
+    await fireEvent.press(retry);
+    expect(mutate).toHaveBeenCalledTimes(2);
+    expect(mutate).toHaveBeenLastCalledWith({ lemma: 'كِتَاب', correct: true }, expect.anything());
+    expect(screen.queryByText("Couldn't save this answer")).toBeNull();
   });
 
   it('a wrong tap marks the right option and the chosen one', async () => {

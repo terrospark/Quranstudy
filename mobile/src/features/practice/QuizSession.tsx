@@ -6,6 +6,7 @@ import type { QuizMode } from '../../api/vocab';
 import { useAnswerWord, useQuizQuestions } from '../../api/vocab';
 import { usePlayer } from '../../audio/player';
 import { copy } from '../../copy';
+import { haptics } from '../../haptics';
 import { useJariya } from '../../theme/theme';
 import { ErrorCard } from '../../ui/ErrorCard';
 import { SandButton } from '../../ui/sand/SandButton';
@@ -56,6 +57,8 @@ export function QuizSession({ mode, count, chapter, from, to, onClose }: Props) 
   const answer = useAnswerWord(learnerId);
   const [state, setState] = useState<QuizState | null>(null);
   const [masteredCount, setMasteredCount] = useState(0);
+  /** Lemmas whose answer failed to save, so the question can offer a retry (mirrors ReviewSession). */
+  const [failed, setFailed] = useState<Set<string>>(new Set());
 
   useEffect(() => {
     usePlayer.getState().pause();
@@ -81,13 +84,32 @@ export function QuizSession({ mode, count, chapter, from, to, onClose }: Props) 
     void questions.refetch();
   };
 
+  /** Sends one answer; a failure warns and leaves the lemma in `failed` for Retry to clear. */
+  const sendAnswer = (lemma: string, correct: boolean) => {
+    answer.mutate(
+      { lemma, correct },
+      {
+        onSuccess: (res) => {
+          setFailed((s) => (s.has(lemma) ? new Set([...s].filter((l) => l !== lemma)) : s));
+          if (res.state === 'mastered') setMasteredCount((n) => n + 1);
+        },
+        onError: () => {
+          void haptics.warn();
+          setFailed((s) => new Set(s).add(lemma));
+        },
+      },
+    );
+  };
   const pick = (option: number) => {
     if (!state || !current) return;
     setState(quizReducer(state, { type: 'pick', option }));
-    answer.mutate(
-      { lemma: current.lemma, correct: option === current.answer },
-      { onSuccess: (res) => res.state === 'mastered' && setMasteredCount((n) => n + 1) },
-    );
+    sendAnswer(current.lemma, option === current.answer);
+  };
+  const retry = () => {
+    if (!state || !current) return;
+    const picked = state.picked[state.index];
+    if (picked === null) return;
+    sendAnswer(current.lemma, picked === current.answer);
   };
   const next = () => state && setState(quizReducer(state, { type: 'next' }));
 
@@ -145,6 +167,14 @@ export function QuizSession({ mode, count, chapter, from, to, onClose }: Props) 
         audioUrl={mode === 'audio' ? audioUrl : undefined}
         onPlayAudio={() => audioUrl && void usePlayer.getState().playWord(audioUrl)}
       />
+      {current && failed.has(current.lemma) && (
+        <View style={styles.saveFailed}>
+          <Text style={[styles.saveFailedText, { color: j.error }]}>{copy.quizSaveFailed}</Text>
+          <Pressable accessibilityRole="button" accessibilityLabel={copy.quizRetry} onPress={retry} style={styles.retryButton}>
+            <Text style={[styles.retryText, { color: j.accent }]}>{copy.quizRetry}</Text>
+          </Pressable>
+        </View>
+      )}
       {isAnswered(state) && <SandButton label={copy.quizNext} variant="filled" onPress={next} />}
     </Frame>
   );
@@ -158,4 +188,8 @@ const styles = StyleSheet.create({
   progress: { fontFamily: 'Inter-Medium', fontSize: 15 },
   body: { gap: 20, paddingTop: 8, paddingHorizontal: 20 },
   nothing: { fontFamily: 'Inter-Regular', fontSize: 16, textAlign: 'center', marginTop: 40 },
+  saveFailed: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 12 },
+  saveFailedText: { fontFamily: 'Inter-Regular', fontSize: 14 },
+  retryButton: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 8 },
+  retryText: { fontFamily: 'Inter-SemiBold', fontSize: 14 },
 });

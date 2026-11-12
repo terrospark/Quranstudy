@@ -220,4 +220,6 @@ export const copy = Object.freeze({
   filterLearning: 'Learning',
   filterMastered: 'Mastered',
   filterWordsLabel: 'Filter words',
+  quizSaveFailed: "Couldn't save this answer",
+  quizRetry: 'Retry',
 });
