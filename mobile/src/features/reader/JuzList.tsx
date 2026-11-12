@@ -4,7 +4,7 @@ import type { Juz } from '../../api/types';
 import { useJariya } from '../../theme/theme';
 import { ErrorCard } from '../../ui/ErrorCard';
 import { ShimmerList } from '../../ui/Shimmer';
-import { NumberRing, listStyles as styles, openReader } from './SurahList';
+import { NumberRing, listStyles as styles, openReader, type OpenReader } from './SurahList';
 
 /** The chapter and ayah a juz starts at, from the first entry of its verse mapping. */
 function start(juz: Juz): { chapter: number; verse: number } | null {
@@ -14,14 +14,14 @@ function start(juz: Juz): { chapter: number; verse: number } | null {
   return first && Number.isFinite(first.verse) ? first : null;
 }
 
-function JuzRow({ juz }: { juz: Juz }) {
+function JuzRow({ juz, onOpen }: { juz: Juz; onOpen: OpenReader }) {
   const j = useJariya();
   const s = start(juz);
   return (
     <Pressable
       accessibilityRole="button"
       disabled={!s}
-      onPress={() => s && openReader(`/reader/${s.chapter}?verse=${s.verse}`)}
+      onPress={() => s && onOpen(`/reader/${s.chapter}?verse=${s.verse}`)}
       style={[styles.row, { borderBottomColor: j.glassEdge }]}
     >
       <NumberRing n={juz.number} />
@@ -35,7 +35,7 @@ function JuzRow({ juz }: { juz: Juz }) {
   );
 }
 
-export function JuzList() {
+export function JuzList({ onOpen = openReader }: { onOpen?: OpenReader } = {}) {
   const { data, isLoading, error, refetch } = useJuzs();
   if (error) return <ErrorCard error={error} onRetry={() => void refetch()} />;
   if (isLoading || !data) {
@@ -48,7 +48,7 @@ export function JuzList() {
   return (
     <View>
       {data.map((juz) => (
-        <JuzRow key={juz.number} juz={juz} />
+        <JuzRow key={juz.number} juz={juz} onOpen={onOpen} />
       ))}
     </View>
   );

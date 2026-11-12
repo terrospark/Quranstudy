@@ -25,13 +25,16 @@ export function openReader(path: string) {
   router.push(path);
 }
 
-const SurahRow = memo(function SurahRow({ c }: { c: Chapter }) {
+export type OpenReader = (path: string) => void;
+
+const SurahRow = memo(function SurahRow({ c, selected, onOpen }: { c: Chapter; selected: boolean; onOpen: OpenReader }) {
   const j = useJariya();
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={`${c.id}. ${c.nameSimple}, ${c.translatedName}, ${c.versesCount} ayahs`}
-      onPress={() => openReader(`/reader/${c.id}`)}
+      accessibilityState={{ selected }}
+      onPress={() => onOpen(`/reader/${c.id}`)}
       style={[styles.row, { borderBottomColor: j.glassEdge }]}
     >
       <NumberRing n={c.id} />
@@ -48,7 +51,8 @@ const SurahRow = memo(function SurahRow({ c }: { c: Chapter }) {
   );
 });
 
-export function SurahList() {
+/** `onOpen` defaults to pushing the reader; `selected` marks one surah's row (the map sheet). */
+export function SurahList({ onOpen = openReader, selected = null }: { onOpen?: OpenReader; selected?: number | null } = {}) {
   const { data, isLoading, error, refetch } = useChapters();
   if (error) return <ErrorCard error={error} onRetry={() => void refetch()} />;
   if (isLoading || !data) {
@@ -61,7 +65,7 @@ export function SurahList() {
   return (
     <View>
       {data.map((c) => (
-        <SurahRow key={c.id} c={c} />
+        <SurahRow key={c.id} c={c} selected={c.id === selected} onOpen={onOpen} />
       ))}
     </View>
   );
