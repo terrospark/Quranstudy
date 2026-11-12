@@ -197,4 +197,11 @@ export const copy = Object.freeze({
   dueCount: (n: number) => `${n} due`,
   wordsBySurah: 'Words by surah',
   memorizeSectionLabel: 'Memorize',
+  quizScoreLine: (correct: number, total: number) => `${correct} of ${total} correct`,
+  quizMasteredLine: (n: number) => `+${n} mastered`,
+  quizDone: 'Done',
+  quizPracticeAgain: 'Practice again',
+  quizNext: 'Next',
+  quizNothing: 'Nothing to practise yet',
+  quizTooFew: 'Not enough different words for a quiz right now.',
 });
