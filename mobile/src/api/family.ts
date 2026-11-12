@@ -54,7 +54,7 @@ export interface WirdDay {
   status: WirdDayStatus;
 }
 
-const LEARNER_KEYS = ['wird', 'wird-history', 'hifz', 'hifz-due', 'hifz-summary', 'hifz-target', 'reading-stats'];
+const LEARNER_KEYS = ['wird', 'wird-history', 'hifz', 'hifz-due', 'hifz-summary', 'hifz-target', 'reading-stats', 'vocab-summary', 'vocab-words'];
 
 type Json = Record<string, unknown>;
 const noLearner = () => new ApiError(0, 'no_learner', 'Choose a learner first.');
