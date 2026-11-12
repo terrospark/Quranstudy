@@ -163,6 +163,17 @@ jest.mock('@expo/ui/swift-ui', () => {
       }),
     );
 
+  // A slider that keeps its label, spoken value and change callback so tests can drive it.
+  const Slider = (props: Record<string, any>) =>
+    React.createElement(View, {
+      testID: props.testID,
+      accessible: true,
+      accessibilityRole: 'adjustable',
+      accessibilityLabel: a11yLabel(props),
+      accessibilityValue: { text: String(mod(props, 'accessibilityValue')?.params?.[0] ?? props.value) },
+      onValueChange: props.onValueChange,
+    });
+
   const LazyVStack: Record<string, any> = view('LazyVStack');
   const ForEach = ({ data, children }: Record<string, any>) =>
     React.createElement(React.Fragment, null, ...(data as unknown[]).map((item: unknown, index: number) => children({ item, index })));
@@ -183,7 +194,7 @@ jest.mock('@expo/ui/swift-ui', () => {
     ProgressView: gauge('ProgressView'),
     LazyVStack,
     LazyHStack,
-    Slider: view('Slider'),
+    Slider,
     Switch: Toggle,
     Menu: view('Menu'),
     ContextMenu: view('ContextMenu'),

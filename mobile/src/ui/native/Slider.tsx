@@ -1,0 +1,85 @@
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Host, Slider as SwiftSlider } from '@expo/ui/swift-ui';
+import { accessibilityLabel, accessibilityValue, tint } from '@expo/ui/swift-ui/modifiers';
+import { haptics } from '../../haptics';
+import { useJariya } from '../../theme/theme';
+import { type as font } from '../../theme/type';
+
+type Props = {
+  label: string;
+  value: number;
+  min: number;
+  max: number;
+  step: number;
+  onChange: (v: number) => void;
+  /** The value as read aloud and shown, such as "1.25×". */
+  format: (v: number) => string;
+};
+
+/** Snaps to the step and keeps the result inside the track; rounds away float dust. */
+const snap = (v: number, { min, max, step }: Pick<Props, 'min' | 'max' | 'step'>) =>
+  Math.round(Math.min(max, Math.max(min, Math.round(v / step) * step)) * 1000) / 1000;
+
+/**
+ * A native SwiftUI slider on iOS. Elsewhere a minus and a plus around the value, which keep
+ * the same role, label and spoken value.
+ */
+export function Slider(props: Props) {
+  const { label, value, min, max, step, onChange, format } = props;
+  const j = useJariya();
+  const spoken = format(value);
+
+  if (Platform.OS === 'ios') {
+    return (
+      <Host matchContents={{ vertical: true }} style={{ width: '100%' }} seedColor={j.goldText} colorScheme={j.dark ? 'dark' : 'light'}>
+        <SwiftSlider
+          value={value}
+          min={min}
+          max={max}
+          step={step}
+          onValueChange={(v) => onChange(snap(v, props))}
+          modifiers={[tint(j.accent), accessibilityLabel(label), accessibilityValue(spoken)]}
+        />
+      </Host>
+    );
+  }
+
+  const nudge = (direction: 1 | -1) => {
+    const next = snap(value + direction * step, props);
+    if (next === value) return;
+    void haptics.select();
+    onChange(next);
+  };
+  return (
+    <View accessible accessibilityRole="adjustable" accessibilityLabel={label} accessibilityValue={{ text: spoken }} style={styles.row}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Slower"
+        accessibilityState={{ disabled: value <= min }}
+        onPress={() => nudge(-1)}
+        style={styles.button}
+      >
+        <Text maxFontSizeMultiplier={1.3} style={[styles.glyph, { color: j.ink }]}>−</Text>
+      </Pressable>
+      <Text maxFontSizeMultiplier={1.3} style={[styles.value, { color: j.ink }]}>
+        {spoken}
+      </Text>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Faster"
+        accessibilityState={{ disabled: value >= max }}
+        onPress={() => nudge(1)}
+        style={styles.button}
+      >
+        <Text maxFontSizeMultiplier={1.3} style={[styles.glyph, { color: j.ink }]}>+</Text>
+      </Pressable>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  button: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
+  glyph: { fontFamily: font.uiMedium, fontSize: 24 },
+  value: { fontFamily: font.uiMedium, fontSize: 17 },
+});
