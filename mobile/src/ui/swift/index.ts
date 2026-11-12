@@ -7,3 +7,5 @@ export { SwiftError, SwiftLoading } from './SwiftStatus';
 export { SwiftIconButton } from './SwiftIconButton';
 export { tappable } from './tappable';
 export { ringModifiers } from './ring';
+export { SwiftSheet } from './SwiftSheet';
+export { SwiftChips } from './SwiftChips';
