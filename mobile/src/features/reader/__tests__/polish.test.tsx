@@ -24,7 +24,7 @@ import { useA11y } from '../../../ui/a11y';
 import { AyahActions } from '../AyahActions';
 import { PillBar } from '../PillBar';
 import { ReaderScreen } from '../ReaderScreen';
-import { ReaderSettingsSheet } from '../ReaderSettingsSheet';
+import { PlaybackSheet } from '../PlaybackSheet';
 import { useReaderSettings } from '../readerSettings';
 import { VerseTile } from '../VerseTile';
 import { waitFor } from '../../../test-utils/waitFor';
@@ -143,9 +143,10 @@ const noop = () => undefined;
 
 /** A chip row's group (a container, not one accessibility element, so found by its label). */
 function radiogroup(name: string) {
-  const group = screen.getByLabelText(name);
-  expect(group.props.accessibilityRole).toBe('radiogroup');
-  return group;
+  // The playback sheet's primary button shares the label "Play", so pick the group by its role.
+  const found = screen.getAllByLabelText(name).filter((g) => g.props.accessibilityRole === 'radiogroup');
+  expect(found).toHaveLength(1);
+  return found[0];
 }
 
 let engine: FakeEngine;
@@ -196,7 +197,7 @@ describe('playback quick choices', () => {
     expect(usePlayer.getState().verseKey).toBe('1:2');
     expect(engine.loads).toEqual(['u1', 'u2']);
 
-    await render(wrap(<ReaderSettingsSheet />));
+    await render(wrap(<PlaybackSheet />));
     const group = radiogroup('Repeat each ayah');
     const options = within(group).getAllByRole('radio');
     expect(options.map((o) => within(o).getByText(/×$/).props.children)).toEqual(['1×', '2×', '3×', '5×']);
@@ -231,7 +232,7 @@ describe('playback quick choices', () => {
   it('the Play row restarts from the current ayah with the chosen range', async () => {
     await act(async () => usePlayer.getState().playChapter(1, recitation));
     await finish();
-    await render(wrap(<ReaderSettingsSheet />));
+    await render(wrap(<PlaybackSheet />));
     const play = radiogroup('Play');
     expect(within(play).getByRole('radio', { name: 'Whole surah' }).props.accessibilityState).toMatchObject({ selected: true });
     await fireEvent.press(within(play).getByRole('radio', { name: 'This ayah' }));
@@ -258,7 +259,7 @@ describe('playback quick choices', () => {
     await act(async () => usePlayer.getState().toggle());
     expect(usePlayer.getState()).toMatchObject({ playing: false, verseKey: '1:5' });
 
-    await render(wrap(<ReaderSettingsSheet />));
+    await render(wrap(<PlaybackSheet />));
     await fireEvent.press(within(radiogroup('Play')).getByRole('radio', { name: 'This ayah' }));
     // Nothing starts while paused.
     expect(usePlayer.getState().playing).toBe(false);
@@ -282,7 +283,7 @@ describe('playback quick choices', () => {
   it('changing speed while playing calls setRate live and loads nothing new', async () => {
     await act(async () => usePlayer.getState().playChapter(1, recitation));
     await finish();
-    await render(wrap(<ReaderSettingsSheet />));
+    await render(wrap(<PlaybackSheet />));
     const loads = [...engine.loads];
     const seeks = [...engine.seeks];
     await fireEvent.press(within(radiogroup('Speed')).getByRole('radio', { name: '1.25×' }));
@@ -295,13 +296,13 @@ describe('playback quick choices', () => {
   });
 
   it('a Play choice made while idle sticks for the next Play from the pill', async () => {
-    const sheet = await render(wrap(<ReaderSettingsSheet />));
+    const sheet = await render(wrap(<PlaybackSheet />));
     await fireEvent.press(within(radiogroup('Play')).getByRole('radio', { name: 'This ayah' }));
     expect(engine.loads).toEqual([]);
     await sheet.unmount();
 
     // The sheet shows the choice again when reopened.
-    await render(wrap(<ReaderSettingsSheet />));
+    await render(wrap(<PlaybackSheet />));
     expect(within(radiogroup('Play')).getByRole('radio', { name: 'This ayah' }).props.accessibilityState).toMatchObject({ selected: true });
     await screen.unmount();
 
@@ -359,13 +360,13 @@ describe('playback quick choices', () => {
 
   it('the sheet shows the whole surah while another surah plays, and ignores Play taps without a reader', async () => {
     await act(async () => usePlayer.getState().playChapter(2, recitation.map((a) => ({ ...a, verseKey: a.verseKey.replace('1:', '2:') })), '2:2', { range: 'ayah' }));
-    await render(wrap(<ReaderSettingsSheet />));
+    await render(wrap(<PlaybackSheet />));
     expect(within(radiogroup('Play')).getByRole('radio', { name: 'Whole surah' }).props.accessibilityState).toMatchObject({ selected: true });
     expect(within(radiogroup('Play')).getByRole('radio', { name: 'Whole surah' }).props.accessibilityHint).toBe('Play');
     await screen.unmount();
 
     usePlayRange.getState().reset();
-    await render(wrap(<ReaderSettingsSheet />));
+    await render(wrap(<PlaybackSheet />));
     await fireEvent.press(within(radiogroup('Play')).getByRole('radio', { name: 'This ayah' }));
     expect(usePlayRange.getState().range).toBeNull();
   });
@@ -378,7 +379,7 @@ describe('playback quick choices', () => {
   });
 
   it('saves a choice without starting playback when nothing is playing', async () => {
-    await render(wrap(<ReaderSettingsSheet />));
+    await render(wrap(<PlaybackSheet />));
     await fireEvent.press(within(radiogroup('Repeat each ayah')).getByRole('radio', { name: '2×' }));
     expect(usePlayback.getState().prefsFor('L1').repeatAyah).toBe(2);
     expect(engine.loads).toEqual([]);
@@ -386,13 +387,13 @@ describe('playback quick choices', () => {
   });
 
   it('speed row hidden when the engine cannot set rate', async () => {
-    await render(wrap(<ReaderSettingsSheet />));
+    await render(wrap(<PlaybackSheet />));
     expect(radiogroup('Speed')).toBeTruthy();
     expect(
       within(radiogroup('Speed'))
         .getAllByRole('radio')
         .map((o) => within(o).getByText(/×$/).props.children),
-    ).toEqual(['0.75×', '1×', '1.25×', '1.5×']);
+    ).toEqual(['0.5×', '0.75×', '1×', '1.25×', '1.5×', '2×']);
     await act(async () => usePlayer.setState({ canSetRate: false }));
     expect(screen.queryByLabelText('Speed')).toBeNull();
     expect(screen.queryByText('Speed')).toBeNull();

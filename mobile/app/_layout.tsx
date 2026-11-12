@@ -55,6 +55,8 @@ function Gate() {
           <Stack.Screen name="reader/ayah" options={sheet} />
           <Stack.Screen name="reader/ayah-words" options={{ ...sheet, sheetAllowedDetents: [0.75, 1] }} />
           <Stack.Screen name="reader/settings" options={sheet} />
+          <Stack.Screen name="reader/playback" options={{ ...sheet, sheetAllowedDetents: [0.75, 1] }} />
+          <Stack.Screen name="reader/reciter" options={sheet} />
           <Stack.Screen name="family/index" />
           <Stack.Screen name="family/add" options={{ ...sheet, sheetAllowedDetents: [0.75, 1] }} />
           <Stack.Screen name="family/target" options={{ ...sheet, sheetAllowedDetents: [0.75, 1] }} />

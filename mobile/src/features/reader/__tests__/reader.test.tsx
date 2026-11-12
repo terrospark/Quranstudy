@@ -25,6 +25,7 @@ import { AyahActions } from '../AyahActions';
 import { verseHighlight } from '../highlight';
 import { ReaderScreen } from '../ReaderScreen';
 import { ReaderSettingsSheet } from '../ReaderSettingsSheet';
+import { ReciterSheet } from '../ReciterSheet';
 import { useReaderSettings } from '../readerSettings';
 import { VerseTile } from '../VerseTile';
 import { WordSheet } from '../WordSheet';
@@ -524,7 +525,7 @@ describe('reader settings sheet', () => {
 
   it('switches reciter and stops playback of the old one', async () => {
     usePlayer.setState({ chapter: 1, verseKey: '1:1', playing: true });
-    await render(wrap(<ReaderSettingsSheet />));
+    await render(wrap(<ReciterSheet />));
     await fireEvent.press(screen.getByText('AbdulBaset AbdulSamad'));
     expect(useReaderSettings.getState().reciterId).toBe(2);
     expect(actions.stop).toHaveBeenCalled();

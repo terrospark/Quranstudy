@@ -1,0 +1,65 @@
+import { useShallow } from 'zustand/react/shallow';
+import { useRecitation, useVerses } from '../../api/queries';
+import { usePlayer, type RangeExtra } from '../../audio/player';
+import { usePlayRange } from '../../state/playRange';
+import { pageRangeOf } from './pageRange';
+import { useReaderSettings } from './readerSettings';
+import { useNowPlayingMeta } from './useNowPlayingMeta';
+
+/**
+ * Play, pause and resume for the open reader's chapter, shared by the playback sheet, the
+ * toolbar and the audio pill. Starting uses the sheet's Play choice; "This ayah" and "From
+ * this ayah" start at the ayah on screen (or the first, when none is known yet).
+ */
+export function usePlayAction(chapter: number, visibleVerse: () => number | null) {
+  const reciterId = useReaderSettings((s) => s.reciterId);
+  const translationId = useReaderSettings((s) => s.translationId);
+  const { data: ayahs, error, refetch } = useRecitation(reciterId, chapter);
+  const verses = useVerses(chapter, translationId).data;
+  const meta = useNowPlayingMeta(chapter);
+  const { mine, playing, loading, index } = usePlayer(
+    useShallow((s) => {
+      const here = s.chapter === chapter && s.verseKey !== null;
+      return {
+        mine: here,
+        playing: here && s.playing,
+        loading: here && s.loading,
+        index: here && s.cursor ? s.cursor.index : -1,
+      };
+    }),
+  );
+  const total = ayahs?.length ?? 0;
+
+  const play = () => {
+    const player = usePlayer.getState();
+    if (mine) {
+      player.toggle();
+      return;
+    }
+    if (!ayahs) return;
+    const range = usePlayRange.getState().rangeFor(chapter);
+    if (!range) {
+      void player.playChapter(chapter, ayahs, undefined, { meta });
+      return;
+    }
+    const verse = range === 'surah' ? null : visibleVerse();
+    const bounds: RangeExtra = { custom: usePlayRange.getState().custom ?? undefined };
+    if (range === 'page' && verses) {
+      const at = verses.findIndex((v) => v.verseNumber === (verse ?? 1));
+      bounds.pageRange = pageRangeOf(verses, Math.max(at, 0)) ?? undefined;
+    }
+    void player.playChapter(chapter, ayahs, verse ? `${chapter}:${verse}` : undefined, { range, bounds, meta });
+  };
+
+  return {
+    play,
+    mine,
+    playing,
+    loading,
+    index,
+    total,
+    disabled: !mine && !ayahs,
+    error: error ?? null,
+    retry: () => void refetch(),
+  };
+}

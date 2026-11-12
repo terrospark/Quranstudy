@@ -1,10 +1,7 @@
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { useShallow } from 'zustand/react/shallow';
-import { useRecitation } from '../../api/queries';
 import { usePlayer } from '../../audio/player';
 import { haptics } from '../../haptics';
-import { usePlayRange } from '../../state/playRange';
 import { useReaderPosition } from '../../state/readerPosition';
 import { useJariya } from '../../theme/theme';
 import { ErrorCard } from '../../ui/ErrorCard';
@@ -12,7 +9,7 @@ import { Glass } from '../../ui/Glass';
 import { Icon, type IconName } from '../../ui/icons';
 import { ProgressLine } from '../../ui/ProgressLine';
 import { useReaderSettings } from './readerSettings';
-import { useNowPlayingMeta } from './useNowPlayingMeta';
+import { usePlayAction } from './usePlayAction';
 
 interface Props {
   chapter: number;
@@ -23,39 +20,9 @@ interface Props {
 /** The reader's floating glass pill: layout, play/pause, bookmark and settings. */
 export function PillBar({ chapter, visibleVerse }: Props) {
   const j = useJariya();
-  const reciterId = useReaderSettings((s) => s.reciterId);
   const showTranslation = useReaderSettings((s) => s.showTranslation);
   const setShowTranslation = useReaderSettings((s) => s.setShowTranslation);
-  const { data: ayahs, error, refetch } = useRecitation(reciterId, chapter);
-  const meta = useNowPlayingMeta(chapter);
-  const { mine, playing, loading, index } = usePlayer(
-    useShallow((s) => {
-      const here = s.chapter === chapter && s.verseKey !== null;
-      return {
-        mine: here,
-        playing: here && s.playing,
-        loading: here && s.loading,
-        index: here && s.cursor ? s.cursor.index : -1,
-      };
-    }),
-  );
-  const total = ayahs?.length ?? 0;
-
-  const play = () => {
-    const player = usePlayer.getState();
-    if (mine) player.toggle();
-    else if (ayahs) {
-      // Only the pill uses the sheet's Play choice. "This ayah" and "From this ayah" start at
-      // the ayah on screen (or the first, when none is known yet).
-      const range = usePlayRange.getState().rangeFor(chapter);
-      if (!range) {
-        void player.playChapter(chapter, ayahs, undefined, { meta });
-        return;
-      }
-      const verse = range === 'surah' ? null : visibleVerse();
-      void player.playChapter(chapter, ayahs, verse ? `${chapter}:${verse}` : undefined, { range, meta });
-    }
-  };
+  const { play, mine, playing, loading, index, total, disabled, error, retry } = usePlayAction(chapter, visibleVerse);
 
   const bookmark = () => {
     const { chapter: playingChapter, verseKey } = usePlayer.getState();
@@ -70,7 +37,7 @@ export function PillBar({ chapter, visibleVerse }: Props) {
       {/* Play stays disabled without audio; a failed fetch says why and offers a retry. */}
       {error && !mine && (
         <View style={styles.error}>
-          <ErrorCard error={error} onRetry={() => void refetch()} />
+          <ErrorCard error={error} onRetry={retry} />
         </View>
       )}
       <Glass kind="chrome" strength="bar" radius={30} style={styles.pill}>
@@ -83,10 +50,10 @@ export function PillBar({ chapter, visibleVerse }: Props) {
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={loading ? 'Loading' : playing ? 'Pause' : 'Play'}
-          accessibilityState={{ disabled: !mine && !ayahs }}
-          disabled={!mine && !ayahs}
+          accessibilityState={{ disabled }}
+          disabled={disabled}
           onPress={play}
-          style={[styles.play, { backgroundColor: j.buttonFill, opacity: !mine && !ayahs ? 0.5 : 1 }]}
+          style={[styles.play, { backgroundColor: j.buttonFill, opacity: disabled ? 0.5 : 1 }]}
         >
           <Icon name={playing ? 'pause' : 'play'} color={j.buttonInk} />
         </Pressable>

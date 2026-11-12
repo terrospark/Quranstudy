@@ -1,0 +1,183 @@
+import type { ReactElement } from 'react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { router } from 'expo-router';
+import { useActiveLearnerId, useChapters, useRecitation, useReciters, useVerses } from '../../../api/queries';
+import type { AyahAudio, Chapter, Verse } from '../../../api/types';
+import type { AudioEngine } from '../../../audio/engine';
+import { setEngine, usePlayer } from '../../../audio/player';
+import { usePlayback } from '../../../state/playback';
+import { usePlayRange } from '../../../state/playRange';
+import { PlaybackSheet } from '../PlaybackSheet';
+import { ReaderSettingsSheet } from '../ReaderSettingsSheet';
+import { useReaderSettings } from '../readerSettings';
+
+jest.mock('expo-router', () => ({ router: { push: jest.fn(), back: jest.fn() } }));
+jest.mock('../../../haptics', () => ({ haptics: { select: jest.fn(), tick: jest.fn(), warn: jest.fn() } }));
+jest.mock('../../../api/queries', () => ({
+  useActiveLearnerId: jest.fn(),
+  useChapters: jest.fn(),
+  useRecitation: jest.fn(),
+  useReciters: jest.fn(),
+  useVerses: jest.fn(),
+}));
+jest.mock('../../../ui/a11y', () => ({
+  useA11y: () => ({ reduceMotion: false, reduceTransparency: false }),
+  useGlassOn: () => true,
+  useIsActive: () => true,
+}));
+jest.mock('@react-native-async-storage/async-storage', () =>
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
+);
+
+const stub = (): AudioEngine => ({
+  load: async () => undefined,
+  play: () => undefined,
+  pause: () => undefined,
+  seekTo: async () => undefined,
+  setRate: () => undefined,
+  onStatus: () => () => undefined,
+  release: () => undefined,
+  showOnLockScreen: () => undefined,
+  hideFromLockScreen: () => undefined,
+});
+
+const chapter: Chapter = {
+  id: 7,
+  nameSimple: "Al-A'raf",
+  nameArabic: 'الأعراف',
+  translatedName: 'The Heights',
+  versesCount: 6,
+  revelationPlace: 'makkah',
+  firstPage: 151,
+  bismillahPre: true,
+};
+const pages = [151, 151, 152, 152, 152, 153];
+const verses = pages.map((pageNumber, i) => ({ verseKey: `7:${i + 1}`, verseNumber: i + 1, pageNumber, words: [], translations: [] }) as unknown as Verse);
+const recitation: AyahAudio[] = pages.map((_, i) => ({ verseKey: `7:${i + 1}`, url: `u${i + 1}`, segments: [] }));
+const reciters = [
+  { id: 7, name: 'Mishari Alafasy', style: null },
+  { id: 2, name: 'AbdulBaset AbdulSamad', style: 'Murattal' },
+];
+
+const frame = { x: 0, y: 0, width: 390, height: 844 };
+const insets = { top: 0, bottom: 0, left: 0, right: 0 };
+const wrap = (el: ReactElement) => <SafeAreaProvider initialMetrics={{ frame, insets }}>{el}</SafeAreaProvider>;
+
+beforeEach(() => {
+  setEngine(stub(), stub());
+  usePlayer.setState({ chapter: null, verseKey: null, playing: false, loading: false, range: null, cursor: null, canSetRate: true });
+  usePlayRange.getState().reset();
+  usePlayRange.getState().enterChapter(7);
+  usePlayback.setState({ prefs: {} });
+  useReaderSettings.setState({ reciterId: 7, translationId: 20, fontScale: 1, showTranslation: true });
+  (router.push as jest.Mock).mockClear();
+  (useActiveLearnerId as jest.Mock).mockReturnValue('L1');
+  (useChapters as jest.Mock).mockReturnValue({ data: [chapter], isLoading: false, error: null, refetch: jest.fn() });
+  (useVerses as jest.Mock).mockReturnValue({ data: verses, isLoading: false, error: null, refetch: jest.fn() });
+  (useRecitation as jest.Mock).mockReturnValue({ data: recitation, error: null, refetch: jest.fn() });
+  (useReciters as jest.Mock).mockReturnValue({ data: reciters, isLoading: false, error: null, refetch: jest.fn() });
+});
+
+const groups = (name: string) => screen.queryAllByLabelText(name).filter((g) => g.props.accessibilityRole === 'radiogroup');
+const group = (name: string) => {
+  const found = groups(name);
+  expect(found).toHaveLength(1);
+  return found[0];
+};
+const hasGroup = (name: string) => groups(name).length > 0;
+
+describe('playback sheet', () => {
+  it('names where the recitation is, with its page', async () => {
+    await act(async () => usePlayer.getState().playChapter(7, recitation, '7:4'));
+    await render(wrap(<PlaybackSheet />));
+    expect(screen.getByText("Currently on: Surah Al-A'raf verse 4 | Page 152")).toBeTruthy();
+  });
+
+  it('names the surah alone when nothing is playing', async () => {
+    await render(wrap(<PlaybackSheet />));
+    expect(screen.getByText("Currently on: Surah Al-A'raf")).toBeTruthy();
+  });
+
+  it('the reciter is a button showing the saved reciter and opening the list', async () => {
+    await render(wrap(<PlaybackSheet />));
+    await fireEvent.press(screen.getByRole('button', { name: 'Reciter, Mishari Alafasy' }));
+    expect(router.push).toHaveBeenCalledWith('/reader/reciter');
+  });
+
+  it('offers this ayah, from this ayah, this page, the whole surah and a custom range', async () => {
+    await render(wrap(<PlaybackSheet />));
+    const labels = within(group('Play')).getAllByRole('radio').map((o) => o.props.accessibilityLabel ?? within(o).getByText(/./).props.children);
+    expect(labels).toEqual(['This ayah', 'From this ayah', 'This page', 'Whole surah', 'Custom range']);
+  });
+
+  it('"This page" then Play plays only the ayahs of the page the recitation is on', async () => {
+    await act(async () => usePlayer.getState().playChapter(7, recitation, '7:4'));
+    await act(async () => usePlayer.getState().pause());
+    await render(wrap(<PlaybackSheet />));
+    await fireEvent.press(within(group('Play')).getByRole('radio', { name: 'This page' }));
+    expect(usePlayer.getState().range).toEqual({ first: 2, last: 4 });
+  });
+
+  it('a custom range plays from its first ayah to its last', async () => {
+    await render(wrap(<PlaybackSheet />));
+    await fireEvent.press(within(group('Play')).getByRole('radio', { name: 'Custom range' }));
+    const from = () => screen.getByRole('adjustable', { name: 'From ayah' });
+    const to = () => screen.getByRole('adjustable', { name: 'To ayah' });
+    expect(from().props.accessibilityValue).toEqual({ text: '1' });
+    expect(to().props.accessibilityValue).toEqual({ text: '6' });
+    for (let i = 0; i < 3; i++) await fireEvent.press(screen.getByRole('button', { name: 'Increase from ayah' }));
+    for (let i = 0; i < 2; i++) await fireEvent.press(screen.getByRole('button', { name: 'Decrease to ayah' }));
+    expect(from().props.accessibilityValue).toEqual({ text: '4' });
+    expect(to().props.accessibilityValue).toEqual({ text: '4' });
+    await fireEvent.press(screen.getByRole('button', { name: 'Increase from ayah' }));
+    expect(from().props.accessibilityValue).toEqual({ text: '4' });
+    await fireEvent.press(screen.getByRole('button', { name: 'Decrease to ayah' }));
+    expect(to().props.accessibilityValue).toEqual({ text: '4' });
+    await fireEvent.press(screen.getByRole('button', { name: 'Increase to ayah' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Play' }));
+    expect(usePlayer.getState().range).toEqual({ first: 3, last: 4 });
+    expect(usePlayer.getState().verseKey).toBe('7:4');
+  });
+
+  it('the primary button pauses while this chapter plays', async () => {
+    await act(async () => usePlayer.getState().playChapter(7, recitation));
+    await render(wrap(<PlaybackSheet />));
+    await fireEvent.press(screen.getByRole('button', { name: 'Pause' }));
+    expect(usePlayer.getState().playing).toBe(false);
+  });
+
+  it('the speed slider and its chips move together', async () => {
+    await render(wrap(<PlaybackSheet />));
+    await fireEvent.press(within(group('Speed')).getByRole('radio', { name: '1.5×' }));
+    expect(usePlayback.getState().prefsFor('L1').rate).toBe(1.5);
+    expect(screen.getByRole('adjustable', { name: 'Playback speed' }).props.accessibilityValue).toEqual({ text: '1.5×' });
+    await fireEvent(screen.getByRole('adjustable', { name: 'Playback speed' }), 'valueChange', 0.5);
+    expect(usePlayback.getState().prefsFor('L1').rate).toBe(0.5);
+    expect(within(group('Speed')).getByRole('radio', { name: '0.5×' }).props.accessibilityState).toMatchObject({ selected: true });
+  });
+
+  it('hides the speed controls when the engine cannot change speed', async () => {
+    usePlayer.setState({ canSetRate: false });
+    await render(wrap(<PlaybackSheet />));
+    expect(screen.queryByRole('adjustable', { name: 'Playback speed' })).toBeNull();
+    expect(hasGroup('Speed')).toBe(false);
+  });
+
+  it('keeps the repeat section', async () => {
+    await render(wrap(<PlaybackSheet />));
+    expect(group('Repeat each ayah')).toBeTruthy();
+    expect(group('Repeat the range')).toBeTruthy();
+  });
+});
+
+describe('reader settings sheet after the split', () => {
+  it('keeps text size and the translation switch, and no playback controls', async () => {
+    await render(wrap(<ReaderSettingsSheet />));
+    expect(screen.getByRole('button', { name: 'Larger text' })).toBeTruthy();
+    expect(screen.getByRole('switch', { name: 'Show translation' })).toBeTruthy();
+    for (const name of ['Play', 'Speed', 'Repeat each ayah']) expect(hasGroup(name)).toBe(false);
+    expect(screen.queryByText('AbdulBaset AbdulSamad')).toBeNull();
+  });
+});

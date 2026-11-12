@@ -154,6 +154,17 @@ export const copy = Object.freeze({
   playThisAyah: 'This ayah',
   playFromAyah: 'From this ayah',
   playWholeSurah: 'Whole surah',
+  playThisPage: 'This page',
+  playCustom: 'Custom range',
+  fromAyah: 'From ayah',
+  toAyah: 'To ayah',
+  playbackSpeed: 'Playback speed',
+  reciter: 'Reciter',
+  play: 'Play',
+  pause: 'Pause',
+  /** Where the recitation is: "Currently on: Surah Al-Fatihah verse 2 | Page 1". */
+  currentlyOn: (surah: string, verse?: number, page?: number) =>
+    `Currently on: Surah ${surah}${verse ? ` verse ${verse}` : ''}${verse && page ? ` | Page ${page}` : ''}`,
   repeatEachAyah: 'Repeat each ayah',
   repeatTheRange: 'Repeat the range',
   speed: 'Speed',

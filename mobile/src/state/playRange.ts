@@ -41,3 +41,10 @@ export const usePlayRange = create<PlayRangeState>()((set, get) => ({
   rangeFor: (chapter) => (get().chapter === chapter ? get().range : null),
   reset: () => set({ chapter: null, range: null, custom: null }),
 }));
+
+let visibleSource: (() => number | null) | null = null;
+/** The open reader registers how to ask which ayah is on screen; the sheets ask through it. */
+export const setVisibleVerseSource = (source: (() => number | null) | null) => {
+  visibleSource = source;
+};
+export const visibleVerseNow = (): number | null => visibleSource?.() ?? null;

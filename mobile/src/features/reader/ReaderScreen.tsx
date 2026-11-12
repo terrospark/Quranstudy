@@ -7,7 +7,7 @@ import { useActiveLearnerId, useChapters, useMarkDone, useVerses, useWird } from
 import type { Verse } from '../../api/types';
 import { usePlayer } from '../../audio/player';
 import { haptics } from '../../haptics';
-import { usePlayRange } from '../../state/playRange';
+import { setVisibleVerseSource, usePlayRange } from '../../state/playRange';
 import { markReaderMounted, useReaderPosition } from '../../state/readerPosition';
 import { HIGHLIGHT_MS } from '../../theme/motion';
 import { useJariya } from '../../theme/theme';
@@ -105,6 +105,12 @@ export function ReaderScreen({ chapter, initialVerse }: Props) {
   }, []);
   // Before the list reports (its first 250 ms), the ayah the reader opened at stands in.
   const visibleVerse = useCallback(() => firstVisible.current ?? initialVerse ?? null, [initialVerse]);
+
+  // The playback sheet asks which ayah is on screen through this.
+  useEffect(() => {
+    setVisibleVerseSource(visibleVerse);
+    return () => setVisibleVerseSource(null);
+  }, [visibleVerse]);
 
   // Remember where the reader stopped (playing ayah, else first on screen). The
   // recitation keeps going after close; the now-playing pill controls it.
