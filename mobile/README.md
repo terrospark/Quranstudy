@@ -163,3 +163,10 @@ On iOS the tab screens are SwiftUI, drawn by `@expo/ui/swift-ui` inside Expo Go:
 - **Quiz modes:** `meaning` (Arabic word → pick the English), `word` (English → pick the Arabic), `audio` (hear the word, pick its meaning; falls back to `meaning` when the word has no recording), and `review` (today's due words first). Each question has four options, the wrong ones from the same part of speech with distinct meanings.
 - **Screens:** `/practice/surah` (choose a recent reading or a custom surah and range), `/practice/length` (10 or 20 words), `/practice/quiz` (the quiz itself, full screen), `/practice/words` (search and filter every word).
 - **Not built:** ranges that cross more than one surah in a single quiz (the quiz plays from one chosen range or picks from the whole vocabulary); a dedicated full-screen star-sky route.
+
+## Reader in SwiftUI (spec `2026-11-12-reader-swiftui-design.md`)
+
+- On iOS the Reader's **header buttons, audio pill and bottom toolbar** are SwiftUI, each a small native host placed over the list by React Native (`src/features/reader/swift/`). The Quran text, its list and the surah header stay React Native.
+- The **playback, reciter, surah info and map sheets** are fully SwiftUI on iOS, built on `SwiftSheet` and `SwiftChips` (`src/ui/swift/`). The reader settings sheet (text size, translation) stays React Native.
+- Android, web and the fallback path render the Phase 4 React Native components unchanged; the switch is `swiftUIScreens()`. Both paths read the same hooks (`usePlayAction`, `usePlaybackSheet`, `readerChrome.ts`).
+- Differences from the React Native chrome: the native pill's progress bar has no marker dot; lists in sheets are lazy native rows, not SwiftUI `List`.

@@ -121,5 +121,10 @@ boundary allows):
 done, because small SwiftUI hosts floating over a scrolling list (touch pass-through around
 them, glass over moving text) are the unproven part.
 
+**Rulings made while building (2026-11-13):** lists in sheets are `ScrollView` + `LazyVStack` (as
+Read home, already device-checked), not `List`; the header keeps the React Native glass bar as its
+surface and hosts only its buttons natively; the native pill has no marker dot; the reader
+settings sheet stays React Native; the SwiftUI playback sheet uses the SwiftUI `Slider` directly.
+
 **Fidelity check:** as every SwiftUI screen before it — rendered against the existing RN screen
 at the same size, checked for spacing, colour and type, and only called done once it matches.
