@@ -1,12 +1,10 @@
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { usePlayer } from '../../audio/player';
-import { haptics } from '../../haptics';
-import { useReaderPosition } from '../../state/readerPosition';
 import { useJariya } from '../../theme/theme';
 import { ErrorCard } from '../../ui/ErrorCard';
 import { Glass } from '../../ui/Glass';
 import { Icon, type IconName } from '../../ui/icons';
+import { useBookmark } from './readerChrome';
 import { useReaderSettings } from './readerSettings';
 import { usePlayAction } from './usePlayAction';
 
@@ -23,13 +21,7 @@ export function ReaderToolbar({ chapter, visibleVerse }: Props) {
   const setShowTranslation = useReaderSettings((s) => s.setShowTranslation);
   const { mine, error, retry } = usePlayAction(chapter, visibleVerse);
 
-  const bookmark = () => {
-    const { chapter: playingChapter, verseKey } = usePlayer.getState();
-    const playingVerse = playingChapter === chapter && verseKey ? Number(verseKey.split(':')[1]) : null;
-    const verse = playingVerse ?? visibleVerse();
-    useReaderPosition.getState().set(`/reader/${chapter}${verse ? `?verse=${verse}` : ''}`);
-    void haptics.tick();
-  };
+  const bookmark = useBookmark(chapter, visibleVerse);
 
   return (
     <View pointerEvents="box-none" style={styles.anchor}>

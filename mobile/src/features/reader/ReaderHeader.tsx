@@ -1,10 +1,9 @@
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useChapters } from '../../api/queries';
 import type { Chapter } from '../../api/types';
-import { usePlayer } from '../../audio/player';
 import { copy } from '../../copy';
+import { useChipName } from './readerChrome';
 import { useReaderSettings } from './readerSettings';
 import { readerMenuItems, showReaderMenu } from './readerMenu';
 import { useJariya } from '../../theme/theme';
@@ -36,10 +35,7 @@ export function ReaderHeader({ chapter, meta, onClose, portion }: Props) {
   const insets = useSafeAreaInsets();
   const showTranslation = useReaderSettings((s) => s.showTranslation);
   const setShowTranslation = useReaderSettings((s) => s.setShowTranslation);
-  const playingChapter = usePlayer((s) => (s.verseKey !== null ? s.chapter : null));
-  const chapters = useChapters().data;
-  const shown = playingChapter !== null && playingChapter !== chapter ? chapters?.find((c) => c.id === playingChapter) : meta;
-  const name = shown?.nameSimple ?? `Surah ${playingChapter ?? chapter}`;
+  const name = useChipName(chapter, meta);
 
   return (
     <Glass kind="chrome" strength="bar" radius={0} style={[styles.header, { paddingTop: insets.top, height: insets.top + HEADER_HEIGHT }]}>

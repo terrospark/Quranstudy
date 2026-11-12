@@ -1,0 +1,60 @@
+import { router } from 'expo-router';
+import { Button, Image } from '@expo/ui/swift-ui';
+import { accessibilityLabel, buttonBorderShape, buttonStyle, tint } from '@expo/ui/swift-ui/modifiers';
+import { StyleSheet, View } from 'react-native';
+import { useJariya } from '../../../theme/theme';
+import { ErrorCard } from '../../../ui/ErrorCard';
+import { SwiftIconButton } from '../../../ui/swift';
+import { useBookmark } from '../readerChrome';
+import { useReaderSettings } from '../readerSettings';
+import { usePlayAction } from '../usePlayAction';
+import { ChromeHost } from './chrome';
+
+const HEIGHT = 64;
+
+interface Props {
+  chapter: number;
+  /** The first ayah on screen below the header (else the one the reader opened at), or null. */
+  visibleVerse: () => number | null;
+}
+
+/** The reader's floating toolbar with native buttons: translation, search, the playback sheet, bookmark and settings. */
+export function ReaderToolbarSwift({ chapter, visibleVerse }: Props) {
+  const j = useJariya();
+  const showTranslation = useReaderSettings((s) => s.showTranslation);
+  const setShowTranslation = useReaderSettings((s) => s.setShowTranslation);
+  const { mine, error, retry } = usePlayAction(chapter, visibleVerse);
+  const bookmark = useBookmark(chapter, visibleVerse);
+
+  return (
+    <View pointerEvents="box-none" style={styles.anchor}>
+      {/* A failed audio fetch says why and offers a retry; the card stays React Native. */}
+      {error && !mine && (
+        <View style={styles.error}>
+          <ErrorCard error={error} onRetry={retry} />
+        </View>
+      )}
+      <ChromeHost height={HEIGHT} radius={30} fill={false} spacing={14}>
+        <SwiftIconButton
+          systemImage="rectangle.grid.1x2"
+          label={showTranslation ? 'Hide translation' : 'Show translation'}
+          onPress={() => setShowTranslation(!showTranslation)}
+        />
+        <SwiftIconButton systemImage="magnifyingglass" label="Search" onPress={() => router.navigate('/search')} />
+        <Button
+          onPress={() => router.push('/reader/playback')}
+          modifiers={[buttonStyle('borderedProminent'), buttonBorderShape('circle'), tint(j.buttonFill), accessibilityLabel('Playback options')]}
+        >
+          <Image systemName="speaker.wave.2.fill" size={18} color={j.buttonInk} />
+        </Button>
+        <SwiftIconButton systemImage="bookmark" label="Bookmark" onPress={bookmark} />
+        <SwiftIconButton systemImage="slider.horizontal.3" label="Reader settings" onPress={() => router.push('/reader/settings')} />
+      </ChromeHost>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  anchor: { alignItems: 'center', gap: 10 },
+  error: { alignSelf: 'stretch' },
+});

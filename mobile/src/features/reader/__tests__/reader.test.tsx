@@ -30,6 +30,8 @@ import { useReaderSettings } from '../readerSettings';
 import { VerseTile } from '../VerseTile';
 import { WordSheet } from '../WordSheet';
 
+let mockSwift = true;
+jest.mock('../../../ui/swift/available', () => ({ swiftUIScreens: () => mockSwift }));
 jest.mock('expo-router', () => ({
   router: { push: jest.fn(), back: jest.fn(), replace: jest.fn(), canGoBack: jest.fn(() => false) },
 }));
@@ -510,6 +512,27 @@ describe('word sheet states', () => {
     await render(wrap(<WordSheet loc="" />));
     expect(useVerses).toHaveBeenCalledWith(0, 20);
     expect(screen.getByText('This word couldn’t be found')).toBeTruthy();
+  });
+});
+
+describe('reader chrome by platform', () => {
+  afterEach(() => {
+    mockSwift = true;
+  });
+
+  it('draws the header, pill and toolbar in SwiftUI on iOS, over the same React Native list', async () => {
+    await render(wrap(<ReaderScreen chapter={1} initialVerse={3} />));
+    expect(screen.getAllByTestId('chrome-bar')).toHaveLength(3);
+    expect(screen.getByTestId('reader-list')).toBeTruthy();
+    const first = (FlashList as unknown as jest.Mock).mock.calls[0][0];
+    expect(first.initialScrollIndexParams.viewOffset).toBe(-116);
+  });
+
+  it('draws the React Native chrome elsewhere, with the same buttons', async () => {
+    mockSwift = false;
+    await render(wrap(<ReaderScreen chapter={1} />));
+    expect(screen.queryAllByTestId('chrome-bar')).toHaveLength(0);
+    for (const name of ['Back', 'Close', 'Play', 'Bookmark', 'Reader settings']) expect(screen.getByRole('button', { name })).toBeTruthy();
   });
 });
 

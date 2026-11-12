@@ -20,6 +20,10 @@ import { HEADER_HEIGHT, ReaderHeader } from './ReaderHeader';
 import { ReaderToolbar } from './ReaderToolbar';
 import { SurahHeader } from './SurahHeader';
 import { useReaderSettings } from './readerSettings';
+import { AudioPillSwift } from './swift/AudioPillSwift';
+import { ReaderHeaderSwift } from './swift/ReaderHeaderSwift';
+import { ReaderToolbarSwift } from './swift/ReaderToolbarSwift';
+import { swiftUIScreens } from '../../ui/swift/available';
 import { useAutoScroll } from './useAutoScroll';
 import { useReadingTimer } from './useReadingTimer';
 import { VerseTile, type WirdMark } from './VerseTile';
@@ -139,6 +143,12 @@ export function ReaderScreen({ chapter, initialVerse }: Props) {
     [portion],
   );
 
+  // SwiftUI chrome on iOS (Reader spec §3); the React Native chrome everywhere else.
+  const swift = swiftUIScreens();
+  const Header = swift ? ReaderHeaderSwift : ReaderHeader;
+  const Pill = swift ? AudioPillSwift : AudioPill;
+  const Toolbar = swift ? ReaderToolbarSwift : ReaderToolbar;
+
   const fadeMs = reduceMotion ? 0 : HIGHLIGHT_MS;
   const renderItem = useCallback<ListRenderItem<Verse>>(
     ({ item }) => (
@@ -198,14 +208,14 @@ export function ReaderScreen({ chapter, initialVerse }: Props) {
   return (
     <View style={[styles.root, { backgroundColor: j.bg }]}>
       {body}
-      <ReaderHeader
+      <Header
         chapter={chapter}
         meta={meta}
         onClose={close}
         portion={inChapter.length > 0 && portion ? `${portion.done.length}/${portion.total}` : undefined}
       />
       <View pointerEvents="box-none" style={[styles.audioPill, { top: insets.top + HEADER_HEIGHT + PILL_GAP }]}>
-        <AudioPill chapter={chapter} visibleVerse={visibleVerse} />
+        <Pill chapter={chapter} visibleVerse={visibleVerse} />
       </View>
       {sessionBar && (
         <View style={[styles.sessionBar, { top: insets.top + HEADER_HEIGHT + PILL_GAP + PILL_HEIGHT }]}>
@@ -213,7 +223,7 @@ export function ReaderScreen({ chapter, initialVerse }: Props) {
         </View>
       )}
       <View pointerEvents="box-none" style={[styles.pill, { bottom: insets.bottom + 16 }]}>
-        <ReaderToolbar chapter={chapter} visibleVerse={visibleVerse} />
+        <Toolbar chapter={chapter} visibleVerse={visibleVerse} />
       </View>
     </View>
   );
