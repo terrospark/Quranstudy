@@ -15,6 +15,7 @@ import SignIn from '../../app/sign-in';
 import TabsLayout from '../../app/(tabs)/_layout';
 import Settings from '../../app/(tabs)/settings';
 
+jest.mock('../../src/ui/swift/available', () => ({ swiftUIScreens: () => false }));
 jest.mock('expo-font', () => ({ ...jest.requireActual('expo-font'), useFonts: () => [true, null] }));
 jest.mock('@react-native-async-storage/async-storage', () =>
   // eslint-disable-next-line @typescript-eslint/no-require-imports

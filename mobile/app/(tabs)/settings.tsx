@@ -7,8 +7,8 @@ import { TOTAL_AYAT } from '../../src/api/types';
 import { formatCompact, formatPercent } from '../../src/format';
 import { copy } from '../../src/copy';
 import { ShareBanner } from '../../src/features/settings/ShareBanner';
+import { APPEARANCES, FAMILIES } from '../../src/features/settings/options';
 import { shareJariya } from '../../src/features/settings/share';
-import type { Appearance, Family } from '../../src/theme/palettes';
 import { useThemeSettings } from '../../src/theme/settings';
 import { useJariya } from '../../src/theme/theme';
 import { type as font } from '../../src/theme/type';
@@ -18,17 +18,13 @@ import { useTabContentInset } from '../../src/ui/NowPlaying';
 import { Card } from '../../src/ui/sand/Card';
 import { Column } from '../../src/ui/sand/Column';
 import { Row } from '../../src/ui/sand/Row';
+import { SettingsSwift } from '../../src/screens/settings/SettingsSwift';
+import { swiftUIScreens } from '../../src/ui/swift/available';
 
-const FAMILIES: readonly { value: Family; label: string }[] = [
-  { value: 'noor', label: 'Noor' },
-  { value: 'nightGold', label: 'Night & Gold' },
-  { value: 'sand', label: 'Sand' },
-];
-const APPEARANCES: readonly { value: Appearance; label: string }[] = [
-  { value: 'system', label: 'System' },
-  { value: 'light', label: 'Light' },
-  { value: 'dark', label: 'Dark' },
-];
+/** SwiftUI on iOS (spec §4.6); the React Native screen everywhere else. */
+export default function Settings() {
+  return swiftUIScreens() ? <SettingsSwift /> : <SettingsNative />;
+}
 
 /** A section title over one card of rows. */
 function Section({ title, children }: { title: string; children: ReactNode }) {
@@ -54,7 +50,7 @@ function Control({ children }: { children: ReactNode }) {
   );
 }
 
-export default function Settings() {
+export function SettingsNative() {
   const j = useJariya();
   const contentInset = useTabContentInset();
   const activeId = useActiveLearnerId();
