@@ -28,11 +28,12 @@ export function useEasedProgress(value: number): SharedValue<number> {
   return progress;
 }
 
-/** A 3 pt line showing how far through the surah the recitation is. */
-export function ProgressLine({ value }: { value: number /* 0..1 */ }) {
+/** A 3 pt line showing how far through the surah the recitation is, with a marker when asked. */
+export function ProgressLine({ value, marker }: { value: number /* 0..1 */; marker?: boolean }) {
   const j = useJariya();
   const progress = useEasedProgress(value);
   const fill = useAnimatedStyle(() => ({ width: `${progress.value * 100}%` }));
+  const dot = useAnimatedStyle(() => ({ left: `${progress.value * 100}%` }));
   return (
     <View
       accessible
@@ -42,11 +43,14 @@ export function ProgressLine({ value }: { value: number /* 0..1 */ }) {
       style={[styles.track, { backgroundColor: j.ringTrack }]}
     >
       <Animated.View style={[styles.fill, { backgroundColor: j.accent }, fill]} />
+      {marker && <Animated.View testID="progress-marker" style={[styles.marker, { backgroundColor: j.accent }, dot]} />}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  track: { height: 3, borderRadius: 1.5, overflow: 'hidden' },
+  // The marker is wider than the track, so a marker track does not clip.
+  track: { height: 3, borderRadius: 1.5 },
   fill: { height: 3, borderRadius: 1.5 },
+  marker: { position: 'absolute', top: -3.5, width: 10, height: 10, borderRadius: 5, marginLeft: -5 },
 });

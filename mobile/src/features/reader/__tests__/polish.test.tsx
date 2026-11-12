@@ -22,7 +22,7 @@ import { resetSignedOutState } from '../../../state/reset';
 import { useThemeSettings } from '../../../theme/settings';
 import { useA11y } from '../../../ui/a11y';
 import { AyahActions } from '../AyahActions';
-import { PillBar } from '../PillBar';
+import { AudioPill } from '../AudioPill';
 import { ReaderScreen } from '../ReaderScreen';
 import { PlaybackSheet } from '../PlaybackSheet';
 import { useReaderSettings } from '../readerSettings';
@@ -40,7 +40,10 @@ jest.mock('../../../haptics', () => ({
   haptics: { select: jest.fn(), tick: jest.fn(), warn: jest.fn() },
 }));
 // The reading timer has its own tests (readingtimer.test.tsx); here it stays quiet.
-jest.mock('../../../api/reading', () => ({ useLogReadingTime: () => ({ mutate: jest.fn() }) }));
+jest.mock('../../../api/reading', () => ({
+  useLogReadingTime: () => ({ mutate: jest.fn() }),
+  useReadingStats: () => ({ data: undefined }),
+}));
 jest.mock('../../../api/queries', () => ({
   useActiveLearnerId: jest.fn(),
   useChapters: jest.fn(),
@@ -269,7 +272,7 @@ describe('playback quick choices', () => {
     expect(usePlayer.getState()).toMatchObject({ playing: false, range: { first: 4, last: 4 } });
     await screen.unmount();
 
-    await render(wrap(<PillBar chapter={1} visibleVerse={() => 5} />));
+    await render(wrap(<AudioPill chapter={1} visibleVerse={() => 5} />));
     await fireEvent.press(screen.getByRole('button', { name: 'Play' }));
     // Resumes the paused ayah in place (no reload), plays it twice, then stops.
     expect(usePlayer.getState()).toMatchObject({ playing: true, verseKey: '1:5' });
@@ -306,7 +309,7 @@ describe('playback quick choices', () => {
     expect(within(radiogroup('Play')).getByRole('radio', { name: 'This ayah' }).props.accessibilityState).toMatchObject({ selected: true });
     await screen.unmount();
 
-    await render(wrap(<PillBar chapter={1} visibleVerse={() => 2} />));
+    await render(wrap(<AudioPill chapter={1} visibleVerse={() => 2} />));
     await fireEvent.press(screen.getByRole('button', { name: 'Play' }));
     await waitFor(() => expect(engine.loads).toEqual(['u2']));
     expect(usePlayer.getState().range).toEqual({ first: 1, last: 1 });
@@ -352,7 +355,7 @@ describe('playback quick choices', () => {
     usePlayer.getState().stop();
 
     usePlayRange.getState().choose('ayah');
-    await render(wrap(<PillBar chapter={1} visibleVerse={() => null} />));
+    await render(wrap(<AudioPill chapter={1} visibleVerse={() => null} />));
     await fireEvent.press(screen.getByRole('button', { name: 'Play' }));
     await waitFor(() => expect(engine.loads).toEqual(['u3', 'u1']));
     expect(usePlayer.getState().range).toEqual({ first: 0, last: 0 });
@@ -468,7 +471,7 @@ describe('repeat ring', () => {
 describe('progress line', () => {
   it('mini player and pill show a progress line at index/total', async () => {
     usePlayer.setState({ chapter: 1, verseKey: '1:2', playing: true, cursor: { index: 1, ayahRep: 1, rangeRep: 1 } });
-    await render(wrap(<PillBar chapter={1} visibleVerse={() => 1} />));
+    await render(wrap(<AudioPill chapter={1} visibleVerse={() => 1} />));
     const bar = screen.getByRole('progressbar');
     expect(bar.props.accessibilityValue).toEqual({ min: 0, max: 100, now: 67 });
     const track = StyleSheet.flatten(bar.props.style);
@@ -479,8 +482,8 @@ describe('progress line', () => {
     expect(screen.getByRole('progressbar').props.accessibilityValue).toEqual({ min: 0, max: 100, now: 100 });
     expect(withTiming).toHaveBeenCalledWith(1, { duration: 250 });
 
-    // Another surah playing: no line on this pill.
+    // Another surah playing: this pill's line stays, empty.
     await act(async () => usePlayer.setState({ chapter: 2, verseKey: '2:3' }));
-    expect(screen.queryByRole('progressbar')).toBeNull();
+    expect(screen.getByRole('progressbar').props.accessibilityValue).toEqual({ min: 0, max: 100, now: 0 });
   });
 });

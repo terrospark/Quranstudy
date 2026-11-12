@@ -37,7 +37,10 @@ jest.mock('../../../haptics', () => ({
   haptics: { select: jest.fn(), tick: jest.fn(), warn: jest.fn() },
 }));
 // The reading timer has its own tests (readingtimer.test.tsx); here it stays quiet.
-jest.mock('../../../api/reading', () => ({ useLogReadingTime: () => ({ mutate: jest.fn() }) }));
+jest.mock('../../../api/reading', () => ({
+  useLogReadingTime: () => ({ mutate: jest.fn() }),
+  useReadingStats: () => ({ data: undefined }),
+}));
 jest.mock('../../../api/queries', () => ({
   useActiveLearnerId: jest.fn(),
   useChapters: jest.fn(),
@@ -381,7 +384,8 @@ describe('leaving the reader', () => {
     // FlashList scrolls to the item's top plus viewOffset, so the ayah sits -viewOffset from
     // the top of the screen: the header is 44 pt here (no inset), and it must clear it.
     const onScreen = -first.initialScrollIndexParams.viewOffset;
-    expect(onScreen).toBe(52);
+    // Header 44 + gap 8 + audio pill 56, plus the 8 pt the text keeps clear of them.
+    expect(onScreen).toBe(116);
     expect(onScreen).toBeGreaterThanOrEqual(44);
   });
 
@@ -459,7 +463,8 @@ describe('leaving the reader', () => {
   it('falls back to “Surah N” and the basmala when the chapter list fails', async () => {
     (useChapters as jest.Mock).mockReturnValue({ data: undefined, isLoading: false, error: new Error('Offline'), refetch: jest.fn() });
     await render(wrap(<ReaderScreen chapter={2} />));
-    expect(screen.getByText('Surah 2')).toBeTruthy();
+    expect(screen.getByRole('header', { name: 'Surah 2' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Surah 2, playback' })).toBeTruthy();
     expect(screen.getByText(BISMILLAH)).toBeTruthy();
   });
 
@@ -467,7 +472,7 @@ describe('leaving the reader', () => {
     (useChapters as jest.Mock).mockReturnValue({ data: undefined, isLoading: false, error: new Error('Offline'), refetch: jest.fn() });
     for (const chapter of [1, 9]) {
       await render(wrap(<ReaderScreen chapter={chapter} />));
-      expect(screen.getByText(`Surah ${chapter}`)).toBeTruthy();
+      expect(screen.getByRole('header', { name: `Surah ${chapter}` })).toBeTruthy();
       expect(screen.queryByText(BISMILLAH)).toBeNull();
       await screen.unmount();
     }

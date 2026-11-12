@@ -9,6 +9,7 @@ import { useLearner } from '../state/learner';
 import { usePlayback, type PlaybackPrefs } from '../state/playback';
 import type { PlayBounds, PlayRange } from '../state/playRange';
 import { isReaderMounted, useReaderPosition } from '../state/readerPosition';
+import { publishClock, resetClock } from './clock';
 import { createExpoEngine, type AudioEngine, type EngineStatus } from './engine';
 import { nextCursor, type Cursor } from './plan';
 import { wordAt } from './wordTiming';
@@ -280,6 +281,7 @@ function fail(): void {
 
 async function startAyah(i: number): Promise<void> {
   const mine = ++token;
+  resetClock();
   const ayah = ayahs[i];
   index = i;
   synced = false;
@@ -360,11 +362,13 @@ function onChapterStatus(s: EngineStatus): void {
       confirmed = true;
       clearConfirmTimer();
       chapterEngine?.hideFromLockScreen();
+      resetClock();
       usePlayer.setState({ playing: false, verseKey: null, word: null, cursor: null });
     }
     return;
   }
   followEnginePlaying(s);
+  publishClock(s.positionMs, s.durationMs ?? 0);
   const word = wordAt(ayahs[index].segments, s.positionMs);
   if (word !== usePlayer.getState().word) usePlayer.setState({ word });
 }
@@ -513,6 +517,7 @@ export const usePlayer = create<PlayerState>()((set, get) => ({
 
   stop() {
     token += 1;
+    resetClock();
     failed = false;
     clearSyncTimer();
     resumeAfterWord = false;

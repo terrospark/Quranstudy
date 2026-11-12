@@ -5,6 +5,7 @@ export const ICON_NAMES = [
   'palette', 'mode', 'glass', 'profiles', 'download', 'shield', 'lock', 'info', 'trash', 'chevron', 'list',
   'target', 'sparkle', 'book', 'bell', 'language', 'sun', 'people', 'mail', 'star', 'share', 'file',
   'heart', 'person', 'search', 'mic', 'dumbbell', 'gear',
+  'back', 'more', 'map',
 ] as const;
 
 export type IconName = (typeof ICON_NAMES)[number];
@@ -63,6 +64,15 @@ export function Icon({ name, color, size = 22 }: { name: IconName; color: string
         </>
       )}
       {name === 'trash' && <Path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10 11v6M14 11v6" {...p} />}
+      {name === 'back' && <Path d="M15 5l-7 7 7 7" {...p} />}
+      {name === 'more' && (
+        <>
+          <Circle cx="5" cy="12" r="1.7" fill={color} />
+          <Circle cx="12" cy="12" r="1.7" fill={color} />
+          <Circle cx="19" cy="12" r="1.7" fill={color} />
+        </>
+      )}
+      {name === 'map' && <Path d="M9 4L3.5 6v14L9 18l6 2 5.5-2V4L15 6 9 4zM9 4v14M15 6v14" {...p} />}
       {name === 'list' && <Path d="M4 7h16M4 12h10M4 17h13" {...p} />}
       {name === 'chevron' && <Path d="M9 5l7 7-7 7" {...p} />}
       {name === 'target' && (

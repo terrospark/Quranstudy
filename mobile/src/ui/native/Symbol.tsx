@@ -41,6 +41,9 @@ export const SF: Partial<Record<IconName, SFSymbol>> = {
   target: 'scope',
   layout: 'rectangle.grid.1x2',
   sound: 'speaker.wave.2',
+  back: 'chevron.left',
+  more: 'ellipsis',
+  map: 'map',
 };
 
 type Props = {

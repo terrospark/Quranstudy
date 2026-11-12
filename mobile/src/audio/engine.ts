@@ -1,5 +1,7 @@
 export interface EngineStatus {
   positionMs: number;
+  /** How long the loaded ayah is; absent when the platform does not say. */
+  durationMs?: number;
   playing: boolean;
   didJustFinish: boolean;
   error: string | null;
@@ -61,6 +63,7 @@ export function createExpoEngine(): AudioEngine {
       const sub = player.addListener('playbackStatusUpdate', (s) =>
         cb({
           positionMs: Math.round(s.currentTime * 1000),
+          durationMs: Number.isFinite(s.duration) ? Math.round(s.duration * 1000) : undefined,
           playing: s.playing,
           didJustFinish: s.didJustFinish,
           error: s.error ?? null,

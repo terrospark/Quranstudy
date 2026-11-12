@@ -7,7 +7,6 @@ import { useJariya } from '../../theme/theme';
 import { ErrorCard } from '../../ui/ErrorCard';
 import { Glass } from '../../ui/Glass';
 import { Icon, type IconName } from '../../ui/icons';
-import { ProgressLine } from '../../ui/ProgressLine';
 import { useReaderSettings } from './readerSettings';
 import { usePlayAction } from './usePlayAction';
 
@@ -17,12 +16,12 @@ interface Props {
   visibleVerse: () => number | null;
 }
 
-/** The reader's floating glass pill: layout, play/pause, bookmark and settings. */
-export function PillBar({ chapter, visibleVerse }: Props) {
+/** The reader's floating toolbar: translation, search, the playback sheet, bookmark and settings. */
+export function ReaderToolbar({ chapter, visibleVerse }: Props) {
   const j = useJariya();
   const showTranslation = useReaderSettings((s) => s.showTranslation);
   const setShowTranslation = useReaderSettings((s) => s.setShowTranslation);
-  const { play, mine, playing, loading, index, total, disabled, error, retry } = usePlayAction(chapter, visibleVerse);
+  const { mine, error, retry } = usePlayAction(chapter, visibleVerse);
 
   const bookmark = () => {
     const { chapter: playingChapter, verseKey } = usePlayer.getState();
@@ -34,36 +33,30 @@ export function PillBar({ chapter, visibleVerse }: Props) {
 
   return (
     <View pointerEvents="box-none" style={styles.anchor}>
-      {/* Play stays disabled without audio; a failed fetch says why and offers a retry. */}
+      {/* A failed audio fetch says why and offers a retry; Play stays disabled meanwhile. */}
       {error && !mine && (
         <View style={styles.error}>
           <ErrorCard error={error} onRetry={retry} />
         </View>
       )}
-      <Glass kind="chrome" strength="bar" radius={30} style={styles.pill}>
+      <Glass kind="chrome" strength="bar" radius={30} style={styles.bar}>
         <Item
           icon="layout"
           label={showTranslation ? 'Hide translation' : 'Show translation'}
           color={j.soft}
           onPress={() => setShowTranslation(!showTranslation)}
         />
+        <Item icon="search" label="Search" color={j.soft} onPress={() => router.navigate('/search')} />
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={loading ? 'Loading' : playing ? 'Pause' : 'Play'}
-          accessibilityState={{ disabled }}
-          disabled={disabled}
-          onPress={play}
-          style={[styles.play, { backgroundColor: j.buttonFill, opacity: disabled ? 0.5 : 1 }]}
+          accessibilityLabel="Playback options"
+          onPress={() => router.push('/reader/playback')}
+          style={[styles.centre, { backgroundColor: j.buttonFill }]}
         >
-          <Icon name={playing ? 'pause' : 'play'} color={j.buttonInk} />
+          <Icon name="sound" color={j.buttonInk} />
         </Pressable>
         <Item icon="bookmark" label="Bookmark" color={j.soft} onPress={bookmark} />
         <Item icon="settings" label="Reader settings" color={j.soft} onPress={() => router.push('/reader/settings')} />
-        {index >= 0 && total > 0 && (
-          <View pointerEvents="none" style={styles.progress}>
-            <ProgressLine value={(index + 1) / total} />
-          </View>
-        )}
       </Glass>
     </View>
   );
@@ -80,9 +73,7 @@ function Item({ icon, label, color, onPress }: { icon: IconName; label: string; 
 const styles = StyleSheet.create({
   anchor: { alignItems: 'center', gap: 10 },
   error: { alignSelf: 'stretch' },
-  pill: { flexDirection: 'row', alignItems: 'center', gap: 6, padding: 6 },
+  bar: { flexDirection: 'row', alignItems: 'center', gap: 6, padding: 6 },
   item: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
-  // In the pill's bottom padding, under the buttons, clear of the rounded ends.
-  progress: { position: 'absolute', left: 26, right: 26, bottom: 2 },
-  play: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center' },
+  centre: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center' },
 });

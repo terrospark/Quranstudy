@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { FlashList, type ListRenderItem } from '@shopify/flash-list';
-import { AppState, Pressable, StyleSheet, Text, View } from 'react-native';
+import { AppState, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useActiveLearnerId, useChapters, useMarkDone, useVerses, useWird } from '../../api/queries';
 import type { Verse } from '../../api/types';
@@ -13,18 +13,19 @@ import { HIGHLIGHT_MS } from '../../theme/motion';
 import { useJariya } from '../../theme/theme';
 import { useA11y } from '../../ui/a11y';
 import { ErrorCard } from '../../ui/ErrorCard';
-import { Glass } from '../../ui/Glass';
 import { ShimmerList } from '../../ui/Shimmer';
-import { Icon } from '../../ui/icons';
 import { SESSION_BAR_HEIGHT, SessionBar, useSessionBarVisible } from '../session/SessionBar';
-import { PillBar } from './PillBar';
+import { AudioPill } from './AudioPill';
+import { HEADER_HEIGHT, ReaderHeader } from './ReaderHeader';
+import { ReaderToolbar } from './ReaderToolbar';
 import { SurahHeader } from './SurahHeader';
 import { useReaderSettings } from './readerSettings';
 import { useAutoScroll } from './useAutoScroll';
 import { useReadingTimer } from './useReadingTimer';
 import { VerseTile, type WirdMark } from './VerseTile';
 
-const HEADER_HEIGHT = 44;
+const PILL_GAP = 8;
+const PILL_HEIGHT = 56;
 const PILL_CLEARANCE = 120;
 
 interface Props {
@@ -86,7 +87,7 @@ export function ReaderScreen({ chapter, initialVerse }: Props) {
 
   // During a guided session a bar sits under the header, so the text starts below both.
   const sessionBar = useSessionBarVisible('read');
-  const headerBottom = insets.top + HEADER_HEIGHT + (sessionBar ? SESSION_BAR_HEIGHT : 0);
+  const headerBottom = insets.top + HEADER_HEIGHT + PILL_GAP + PILL_HEIGHT + (sessionBar ? SESSION_BAR_HEIGHT : 0);
   const keys = useMemo(() => verses.data?.map((v) => v.verseKey), [verses.data]);
   const { list, onScrollBeginDrag } = useAutoScroll<Verse>(chapter, keys, headerBottom);
 
@@ -197,37 +198,22 @@ export function ReaderScreen({ chapter, initialVerse }: Props) {
   return (
     <View style={[styles.root, { backgroundColor: j.bg }]}>
       {body}
-      <Glass kind="chrome" strength="bar" radius={0} style={[styles.header, { paddingTop: insets.top, height: insets.top + HEADER_HEIGHT }]}>
-        <View style={styles.side}>
-          {inChapter.length > 0 && portion && (
-            <View
-              accessible
-              accessibilityLabel={`Today’s portion: ${portion.done.length} of ${portion.total} ayahs`}
-              style={[styles.chip, { borderColor: j.outline }]}
-            >
-              <Text maxFontSizeMultiplier={1.3} style={[styles.chipText, { color: j.ink }]}>
-                {`${portion.done.length}/${portion.total}`}
-              </Text>
-            </View>
-          )}
-        </View>
-        <View style={styles.spacer} />
-        <View style={[styles.side, styles.sideEnd]}>
-          <Pressable accessibilityRole="button" accessibilityLabel="Settings" onPress={() => router.push('/reader/settings')} style={styles.headerButton}>
-            <Icon name="settings" color={j.soft} size={20} />
-          </Pressable>
-          <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={close} style={styles.headerButton}>
-            <Icon name="close" color={j.soft} size={20} />
-          </Pressable>
-        </View>
-      </Glass>
+      <ReaderHeader
+        chapter={chapter}
+        meta={meta}
+        onClose={close}
+        portion={inChapter.length > 0 && portion ? `${portion.done.length}/${portion.total}` : undefined}
+      />
+      <View pointerEvents="box-none" style={[styles.audioPill, { top: insets.top + HEADER_HEIGHT + PILL_GAP }]}>
+        <AudioPill chapter={chapter} visibleVerse={visibleVerse} />
+      </View>
       {sessionBar && (
-        <View style={[styles.sessionBar, { top: insets.top + HEADER_HEIGHT }]}>
+        <View style={[styles.sessionBar, { top: insets.top + HEADER_HEIGHT + PILL_GAP + PILL_HEIGHT }]}>
           <SessionBar step="read" />
         </View>
       )}
       <View pointerEvents="box-none" style={[styles.pill, { bottom: insets.bottom + 16 }]}>
-        <PillBar chapter={chapter} visibleVerse={visibleVerse} />
+        <ReaderToolbar chapter={chapter} visibleVerse={visibleVerse} />
       </View>
     </View>
   );
@@ -236,24 +222,7 @@ export function ReaderScreen({ chapter, initialVerse }: Props) {
 const styles = StyleSheet.create({
   root: { flex: 1 },
   loading: { paddingHorizontal: 20 },
-  header: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 8,
-    borderTopWidth: 0,
-    borderLeftWidth: 0,
-    borderRightWidth: 0,
-  },
-  side: { flex: 1, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 4 },
-  sideEnd: { justifyContent: 'flex-end' },
-  spacer: { flex: 2 },
-  chip: { borderWidth: 1, borderRadius: 14, paddingHorizontal: 10, minHeight: 28, justifyContent: 'center' },
-  chipText: { fontFamily: 'Inter-SemiBold', fontSize: 13 },
-  headerButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  audioPill: { position: 'absolute', left: 12, right: 12, height: PILL_HEIGHT },
   pill: { position: 'absolute', left: 0, right: 0, height: 64 },
   sessionBar: { position: 'absolute', left: 0, right: 0 },
 });
