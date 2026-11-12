@@ -7,13 +7,13 @@ import type { AyahAudio, Me } from '../api/types';
 import { haptics } from '../haptics';
 import { useLearner } from '../state/learner';
 import { usePlayback, type PlaybackPrefs } from '../state/playback';
-import type { PlayRange } from '../state/playRange';
+import type { PlayBounds, PlayRange } from '../state/playRange';
 import { isReaderMounted, useReaderPosition } from '../state/readerPosition';
 import { createExpoEngine, type AudioEngine, type EngineStatus } from './engine';
 import { nextCursor, type Cursor } from './plan';
 import { wordAt } from './wordTiming';
 
-export type { PlayRange };
+export type { PlayBounds, PlayRange };
 
 /** Names for the lock screen; a caller passes what it already has loaded. */
 export interface NowPlayingMeta {
@@ -42,7 +42,7 @@ interface PlayerState {
     chapter: number,
     ayahs: AyahAudio[],
     fromKey?: string,
-    opts?: { range?: PlayRange; prefs?: PlaybackPrefs; meta?: NowPlayingMeta },
+    opts?: { range?: PlayRange; bounds?: RangeExtra; prefs?: PlaybackPrefs; meta?: NowPlayingMeta },
   ) => Promise<void>;
   toggle: () => void;
   stop: () => void;
@@ -53,7 +53,7 @@ interface PlayerState {
    * for this range, with the repeats counted afresh. The engine is left alone, so toggle
    * resumes the same ayah where it paused (or, after the end, starts the new range).
    */
-  setRange: (kind: PlayRange) => void;
+  setRange: (kind: PlayRange, bounds?: RangeExtra) => void;
   playWord: (url: string) => Promise<void>;
 }
 
@@ -176,11 +176,27 @@ function enginePause(): void {
   chapterEngine?.pause();
 }
 
-/** The ayah indexes a range choice covers, starting from ayah index `start` of `count`. */
-function rangeAround(kind: PlayRange, start: number, count: number): { first: number; last: number } {
+/** The bounds a page or custom range brings with it. */
+export interface RangeExtra {
+  pageRange?: PlayBounds;
+  custom?: PlayBounds;
+}
+
+/**
+ * The ayah indexes a range choice covers, starting from ayah index `start` of `count`. A page
+ * or custom range uses the bounds it is given (clamped to the surah, swapped if reversed) and
+ * falls back to "from" without them.
+ */
+export function rangeBounds(kind: PlayRange, start: number, count: number, extra?: RangeExtra): PlayBounds {
   const last = count - 1;
   if (kind === 'ayah') return { first: start, last: start };
-  return kind === 'from' ? { first: start, last } : { first: 0, last };
+  if (kind === 'surah') return { first: 0, last };
+  const given = kind === 'page' ? extra?.pageRange : kind === 'custom' ? extra?.custom : undefined;
+  if (!given) return { first: start, last };
+  const clamp = (n: number) => Math.min(Math.max(n, 0), last);
+  const a = clamp(given.first);
+  const b = clamp(given.last);
+  return { first: Math.min(a, b), last: Math.max(a, b) };
 }
 
 /** Puts `<surah> · Ayah <n>` and the reciter on the lock screen for the current ayah. */
@@ -446,7 +462,7 @@ export const usePlayer = create<PlayerState>()((set, get) => ({
       nowPlaying = null;
     }
     const found = fromKey ? list.findIndex((a) => a.verseKey === fromKey) : 0;
-    const start = Math.max(found, 0);
+    let start = Math.max(found, 0);
     token += 1;
     if (list.length === 0) {
       ayahs = [];
@@ -456,7 +472,10 @@ export const usePlayer = create<PlayerState>()((set, get) => ({
       return;
     }
     ayahs = list;
-    const range = rangeAround(opts?.range ?? (fromKey ? 'from' : 'surah'), start, list.length);
+    const kind = opts?.range ?? (fromKey ? 'from' : 'surah');
+    const range = rangeBounds(kind, start, list.length, opts?.bounds);
+    // A page or custom range starts at its first ayah.
+    if (kind === 'page' || kind === 'custom') start = range.first;
     set({
       chapter,
       verseKey: list[start].verseKey,
@@ -525,9 +544,9 @@ export const usePlayer = create<PlayerState>()((set, get) => ({
     }
   },
 
-  setRange(kind) {
+  setRange(kind, bounds) {
     if (ayahs.length === 0 || index < 0) return;
-    set({ range: rangeAround(kind, index, ayahs.length), cursor: { index, ayahRep: 1, rangeRep: 1 } });
+    set({ range: rangeBounds(kind, index, ayahs.length, bounds), cursor: { index, ayahRep: 1, rangeRep: 1 } });
   },
 
   async playWord(url) {
