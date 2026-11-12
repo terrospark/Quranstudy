@@ -11,6 +11,13 @@ import { LargeTitle, restoreOffset } from '../../src/ui/LargeTitle';
 import { useTabContentInset } from '../../src/ui/NowPlaying';
 import { ProfileButton } from '../../src/ui/ProfileButton';
 import { useFirstFocus } from '../../src/ui/useFirstFocus';
+import { ReadSwift } from '../../src/screens/read/ReadSwift';
+import { swiftUIScreens } from '../../src/ui/swift/available';
+
+/** SwiftUI on iOS (spec §4.6); the React Native screen everywhere else. */
+export default function Read() {
+  return swiftUIScreens() ? <ReadSwift /> : <ReadNative />;
+}
 
 type Tab = 'surah' | 'juz';
 const TABS: readonly { value: Tab; label: string }[] = [
@@ -45,7 +52,7 @@ function Switcher({ value, onChange }: { value: Tab; onChange: (t: Tab) => void 
   );
 }
 
-export default function Read() {
+export function ReadNative() {
   const [tab, setTab] = useState<Tab>('surah');
   const contentInset = useTabContentInset();
   // The 114 rows mount when the tab is first seen, not at launch.

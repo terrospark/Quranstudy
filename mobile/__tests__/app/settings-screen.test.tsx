@@ -122,10 +122,23 @@ describe('Settings tab', () => {
   it('coming-soon rows are not buttons and read "…, Coming soon"', async () => {
     await renderRouter(routes, { initialUrl: '/settings' });
     await until(() => screen.getByTestId('share-banner'));
-    for (const label of [copy.settingsCounter, copy.settingsCompletion, copy.settingsNotifications, copy.settingsDownloads, copy.settingsLanguage, copy.settingsFeedback, copy.settingsContact, copy.settingsRate, copy.settingsTerms]) {
+    for (const label of [copy.settingsNotifications, copy.settingsDownloads, copy.settingsLanguage, copy.settingsFeedback, copy.settingsContact, copy.settingsRate, copy.settingsTerms]) {
       expect(screen.queryByRole('button', { name: new RegExp(`^${label}`) })).toBeNull();
       expect(screen.getByLabelText(new RegExp(`^${label}, .*${copy.comingSoon}$`))).toBeTruthy();
     }
+  });
+
+  it('Reading counter and Qur’an completion show the live numbers and open Read', async () => {
+    (api as jest.Mock).mockImplementation(async (url: string) =>
+      url.endsWith('/reading/stats')
+        ? { ayat_read: 748, points: 1230, seconds: 0, chapters: [] }
+        : { learners: [{ id: 'l1', kind: 'self', nickname: 'Omar', ageBand: '18_plus' }] },
+    );
+    await renderRouter(routes, { initialUrl: '/settings' });
+    const counter = await until(() => screen.getByRole('button', { name: `${copy.settingsCounter}, 1.2k${copy.pointsSuffix}` }));
+    expect(screen.getByRole('button', { name: `${copy.settingsCompletion}, 12% · ${copy.ofAyat(748, 6236)}` })).toBeTruthy();
+    await fireEvent.press(counter);
+    expect(screen).toHavePathname('/read');
   });
 
   it('Daily reading goal opens the active learner’s sheet', async () => {

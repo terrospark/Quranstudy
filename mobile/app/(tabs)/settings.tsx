@@ -2,6 +2,9 @@ import { router } from 'expo-router';
 import type { ReactNode } from 'react';
 import { StyleSheet, Switch, Text, View } from 'react-native';
 import { useActiveLearnerId } from '../../src/api/queries';
+import { useReadingStats } from '../../src/api/reading';
+import { TOTAL_AYAT } from '../../src/api/types';
+import { formatCompact, formatPercent } from '../../src/format';
 import { copy } from '../../src/copy';
 import { ShareBanner } from '../../src/features/settings/ShareBanner';
 import { shareJariya } from '../../src/features/settings/share';
@@ -55,6 +58,7 @@ export default function Settings() {
   const j = useJariya();
   const contentInset = useTabContentInset();
   const activeId = useActiveLearnerId();
+  const stats = useReadingStats(activeId);
   const { family, appearance, reduceGlass, setFamily, setAppearance, setReduceGlass } = useThemeSettings();
 
   return (
@@ -69,8 +73,18 @@ export default function Settings() {
             label={copy.settingsDailyGoal}
             onPress={activeId ? () => router.push({ pathname: '/family/daily-goal', params: { id: activeId } }) : undefined}
           />
-          <Row icon="star" label={copy.settingsCounter} comingSoon />
-          <Row icon="check" label={copy.settingsCompletion} comingSoon />
+          <Row
+            icon="star"
+            label={copy.settingsCounter}
+            subtitle={stats.data ? `${formatCompact(stats.data.points ?? 0)}${copy.pointsSuffix}` : undefined}
+            onPress={() => router.navigate('/read')}
+          />
+          <Row
+            icon="check"
+            label={copy.settingsCompletion}
+            subtitle={stats.data ? `${formatPercent(stats.data.ayatRead, TOTAL_AYAT)} · ${copy.ofAyat(stats.data.ayatRead, TOTAL_AYAT)}` : undefined}
+            onPress={() => router.navigate('/read')}
+          />
           <Row icon="bell" label={copy.settingsNotifications} comingSoon />
           <Row icon="download" label={copy.settingsDownloads} comingSoon />
           <Row icon="language" label={copy.settingsLanguage} subtitle={copy.settingsLanguageHint} comingSoon />

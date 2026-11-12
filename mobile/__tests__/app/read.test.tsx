@@ -5,6 +5,7 @@ import Read from '../../app/(tabs)/read';
 import { useIsFocused } from 'expo-router';
 import { useActiveLearnerId, useChapters, useJuzs, useMe } from '../../src/api/queries';
 
+jest.mock('../../src/ui/swift/available', () => ({ swiftUIScreens: () => false }));
 jest.mock('expo-router', () => ({ router: { push: jest.fn() }, useIsFocused: jest.fn(() => true) }));
 jest.mock('../../src/api/queries', () => ({
   useActiveLearnerId: jest.fn(),
