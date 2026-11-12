@@ -7,7 +7,7 @@ import { ShimmerList } from '../../ui/Shimmer';
 import { NumberRing, listStyles as styles, openReader, type OpenReader } from './SurahList';
 
 /** The chapter and ayah a juz starts at, from the first entry of its verse mapping. */
-function start(juz: Juz): { chapter: number; verse: number } | null {
+export function juzStart(juz: Juz): { chapter: number; verse: number } | null {
   const first = Object.entries(juz.verseMapping)
     .map(([c, range]) => ({ chapter: Number(c), verse: Number(range.split('-')[0]) }))
     .sort((a, b) => a.chapter - b.chapter)[0];
@@ -16,7 +16,7 @@ function start(juz: Juz): { chapter: number; verse: number } | null {
 
 function JuzRow({ juz, onOpen }: { juz: Juz; onOpen: OpenReader }) {
   const j = useJariya();
-  const s = start(juz);
+  const s = juzStart(juz);
   return (
     <Pressable
       accessibilityRole="button"
