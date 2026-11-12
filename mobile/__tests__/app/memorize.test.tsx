@@ -8,6 +8,7 @@ import { useActiveLearnerId, useChapters, useHifzSummary, useJuzs, useMe } from 
 import type { Chapter, HifzSummary, Me } from '../../src/api/types';
 import { starLayout } from '../../src/features/memorize/sky';
 
+jest.mock('../../src/ui/swift/available', () => ({ swiftUIScreens: () => false }));
 jest.mock('expo-router', () => ({
   router: { push: jest.fn(), replace: jest.fn(), back: jest.fn(), canGoBack: jest.fn(() => true) },
   useLocalSearchParams: jest.fn(),

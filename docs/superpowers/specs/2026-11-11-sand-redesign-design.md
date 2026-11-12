@@ -288,7 +288,7 @@ The work is split into phases, each with its own plan, built in this order. Each
 1c. **iPad bar and performance (§3 iPad, §4.4 performance rules):** the tablet bottom bar, and the four lag fixes. *Shipped.*
 2. **Settings.** *Shipped.*
 3. **Read home** and the stats strip. *Data layer shipped (server stats and time, client queries, reader timer); the screen is built under §4.6.*
-3s. **SwiftUI screens (§4.6):** Today, then Read home, Settings, Practice — each a SwiftUI `Host` on iOS with the React Native screen as the fallback.
+3s. **SwiftUI screens (§4.6):** Today (with its new top bar), Read home, Settings, Memorize — each a SwiftUI `Host` on iOS with the React Native screen as the fallback. *Built; Today awaiting the device check.*
 4. **Reader** and the playback sheet.
 5. **Practice:** the vocabulary server tables, routes and quiz, and the Practice screens.
 6. **Session complete.**

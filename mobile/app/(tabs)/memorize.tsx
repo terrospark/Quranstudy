@@ -12,8 +12,15 @@ import { LargeTitle } from '../../src/ui/LargeTitle';
 import { useTabContentInset } from '../../src/ui/NowPlaying';
 import { ProfileButton } from '../../src/ui/ProfileButton';
 import { useFirstFocus } from '../../src/ui/useFirstFocus';
+import { PracticeSwift } from '../../src/screens/practice/PracticeSwift';
+import { swiftUIScreens } from '../../src/ui/swift/available';
 
+/** SwiftUI on iOS (spec §4.6); the React Native screen everywhere else. */
 export default function Memorize() {
+  return swiftUIScreens() ? <PracticeSwift /> : <MemorizeNative />;
+}
+
+export function MemorizeNative() {
   const j = useJariya();
   const contentInset = useTabContentInset();
   // The 114 stars mount when the tab is first seen, not at launch.

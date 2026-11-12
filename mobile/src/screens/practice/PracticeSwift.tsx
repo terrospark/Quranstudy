@@ -1,0 +1,169 @@
+import { router } from 'expo-router';
+import { Gauge, HStack, RNHostView, Spacer, Text, VStack } from '@expo/ui/swift-ui';
+import { accessibilityLabel, foregroundStyle, frame, gaugeStyle, tint } from '@expo/ui/swift-ui/modifiers';
+import { View } from 'react-native';
+import { targetLabel, useHifzDue, useTarget } from '../../api/hifz';
+import { useActiveLearnerId, useChapters, useHifzSummary, useMe } from '../../api/queries';
+import { TOTAL_AYAT } from '../../api/types';
+import { QuranSky } from '../../features/memorize/QuranSky';
+import { targetLine } from '../../features/memorize/TargetCard';
+import { haptics } from '../../haptics';
+import { useJariya } from '../../theme/theme';
+import { useLayout } from '../../ui/sand/useLayout';
+import { SwiftButton, SwiftCard, SwiftError, SwiftLoading, SwiftScreen, ProfileToolbarButton, swiftFont } from '../../ui/swift';
+import { useFirstFocus } from '../../ui/useFirstFocus';
+
+function Stat({ value, label, accent }: { value: number; label: string; accent?: boolean }) {
+  const j = useJariya();
+  return (
+    <SwiftCard label={`${label}: ${value} ayat`}>
+      <Text modifiers={[swiftFont('display', 26), foregroundStyle(accent ? j.accent : j.ink)]}>{String(value)}</Text>
+      <Text modifiers={[swiftFont('ui', 13), foregroundStyle(j.soft)]}>{label}</Text>
+    </SwiftCard>
+  );
+}
+
+/**
+ * The Memorize tab as a SwiftUI screen (spec §4.6): the memorized gauge, the three counts, the target
+ * and its pace, the star sky (React Native, hosted) and the review button. Each source fails on its own.
+ */
+export function PracticeSwift() {
+  const j = useJariya();
+  const { columnWidth } = useLayout();
+  const ready = useFirstFocus();
+  const me = useMe();
+  const learnerId = useActiveLearnerId();
+  const summary = useHifzSummary(learnerId);
+  const due = useHifzDue(learnerId);
+  const target = useTarget(learnerId);
+  const chapters = useChapters();
+  const skySize = Math.max(240, columnWidth - 40);
+
+  const refresh = async () => {
+    haptics.refresh();
+    await Promise.allSettled(learnerId ? [summary.refetch(), due.refetch(), target.refetch()] : [me.refetch()]);
+  };
+  const trailing = <ProfileToolbarButton />;
+
+  if (!me.data && me.error) {
+    return (
+      <SwiftScreen title="Memorize" trailing={trailing} onRefresh={refresh} testID="practice-swift">
+        <SwiftError error={me.error} onRetry={() => void me.refetch()} />
+      </SwiftScreen>
+    );
+  }
+  if (me.data && !learnerId) {
+    return (
+      <SwiftScreen title="Memorize" trailing={trailing} onRefresh={refresh} testID="practice-swift">
+        <SwiftCard>
+          <Text modifiers={[swiftFont('ui', 15), foregroundStyle(j.soft)]}>Add a profile in Family to track memorization.</Text>
+        </SwiftCard>
+      </SwiftScreen>
+    );
+  }
+
+  const memorized = summary.data?.memorized ?? 0;
+  const n = due.data?.length ?? 0;
+  return (
+    <SwiftScreen title="Memorize" trailing={trailing} onRefresh={refresh} testID="practice-swift">
+      {summary.data ? (
+        <SwiftCard>
+          <HStack spacing={16} alignment="center">
+            <Gauge
+              value={memorized}
+              min={0}
+              max={TOTAL_AYAT}
+              modifiers={[
+                gaugeStyle('circularCapacity'),
+                tint(j.tealGraphic),
+                frame({ width: 72, height: 72 }),
+                accessibilityLabel(`${memorized} of ${TOTAL_AYAT.toLocaleString()} ayat memorized`),
+              ]}
+            >
+              <Text modifiers={[swiftFont('uiSemiBold', 15), foregroundStyle(j.ink)]}>{String(memorized)}</Text>
+            </Gauge>
+            <VStack alignment="leading" spacing={2}>
+              <Text modifiers={[swiftFont('display', 20), foregroundStyle(j.ink)]}>Memorized</Text>
+              <Text modifiers={[swiftFont('ui', 14), foregroundStyle(j.soft)]}>{`of ${TOTAL_AYAT.toLocaleString()} ayat in the Qur’an`}</Text>
+            </VStack>
+          </HStack>
+        </SwiftCard>
+      ) : summary.error ? (
+        <SwiftError error={summary.error} onRetry={() => void summary.refetch()} />
+      ) : (
+        <SwiftLoading label="Loading" />
+      )}
+
+      <HStack spacing={12} alignment="top">
+        {summary.data ? (
+          <>
+            <Stat value={summary.data.memorized} label="Memorized" />
+            <Stat value={summary.data.learning} label="Learning" accent />
+          </>
+        ) : null}
+        {due.data ? <Stat value={n} label="Due today" /> : !due.error ? <SwiftLoading label="Loading" /> : null}
+      </HStack>
+      {due.error ? <SwiftError error={due.error} onRetry={() => void due.refetch()} /> : null}
+
+      {target.error ? (
+        <SwiftError error={target.error} onRetry={() => void target.refetch()} />
+      ) : !target.data ? (
+        <SwiftLoading label="Loading" />
+      ) : target.data.target && target.data.progress ? (
+        <SwiftCard testID="target-card">
+          <HStack spacing={14} alignment="center">
+            <Gauge
+              value={target.data.progress.memorized}
+              min={0}
+              max={Math.max(target.data.progress.total, 1)}
+              modifiers={[
+                gaugeStyle('circularCapacity'),
+                tint(j.accent),
+                frame({ width: 48, height: 48 }),
+                accessibilityLabel(`${targetLabel(target.data.target, chapters.data ?? [])}, ${target.data.progress.memorized} of ${target.data.progress.total} ayat`),
+              ]}
+            />
+            <VStack alignment="leading" spacing={2}>
+              <Text modifiers={[swiftFont('uiSemiBold', 12), foregroundStyle(j.accent)]}>Target</Text>
+              <Text modifiers={[swiftFont('ui', 15), foregroundStyle(j.ink)]}>{targetLine(target.data.target, target.data.progress, chapters.data ?? [])}</Text>
+            </VStack>
+          </HStack>
+        </SwiftCard>
+      ) : (
+        <SwiftCard onPress={() => learnerId && router.push(`/family/${learnerId}`)} label="Set a memorization target">
+          <Text modifiers={[swiftFont('display', 18), foregroundStyle(j.ink)]}>Set a memorization target</Text>
+          <Text modifiers={[swiftFont('ui', 14), foregroundStyle(j.soft)]}>Choose a juz or a range of surahs, and a weekly pace.</Text>
+        </SwiftCard>
+      )}
+
+      <SwiftCard>
+        <Text modifiers={[swiftFont('ui', 14), foregroundStyle(j.soft)]}>Each star is a surah. Memorized surahs shine brightest.</Text>
+        {ready ? (
+          <RNHostView matchContents>
+            <View style={{ width: skySize, height: skySize }}>
+              <QuranSky
+                summary={summary.data}
+                chapters={chapters.data}
+                onSelect={(c) => {
+                  void haptics.select();
+                  router.push(`/memorize/surah/${c}`);
+                }}
+              />
+            </View>
+          </RNHostView>
+        ) : (
+          <Spacer minLength={skySize} />
+        )}
+      </SwiftCard>
+
+      {due.error ? null : due.data ? (
+        <SwiftButton
+          label={n === 0 ? 'Nothing to review today' : `Start review (${n} due)`}
+          variant={n === 0 ? 'outlined' : 'filled'}
+          disabled={n === 0}
+          onPress={() => router.push('/review')}
+        />
+      ) : null}
+    </SwiftScreen>
+  );
+}
