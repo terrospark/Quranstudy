@@ -3,6 +3,7 @@ import { router, useNavigation } from 'expo-router';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import Done from '../../app/done';
 import { useWirdHistory } from '../../src/api/family';
+import { useReadingStats } from '../../src/api/reading';
 import { useActiveLearnerId, useChapters, useMe, useWirds } from '../../src/api/queries';
 import type { Chapter, Me, WirdState } from '../../src/api/types';
 import { haptics } from '../../src/haptics';
@@ -22,6 +23,7 @@ jest.mock('../../src/api/queries', () => ({
   useWirds: jest.fn(),
 }));
 jest.mock('../../src/api/family', () => ({ useWirdHistory: jest.fn() }));
+jest.mock('../../src/api/reading', () => ({ useReadingStats: jest.fn() }));
 jest.mock('@react-native-async-storage/async-storage', () =>
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
@@ -97,6 +99,7 @@ beforeEach(() => {
   (useNavigation as jest.Mock).mockReturnValue({
     getState: () => ({ routes: [{ name: '(tabs)' }, { name: 'done' }] }),
   });
+  (useReadingStats as jest.Mock).mockReturnValue({ data: undefined });
   setup(['Aisha'], [wird()]);
 });
 
@@ -232,4 +235,28 @@ it('shows an ErrorCard when /me failed with no data', async () => {
   await render(ui);
   expect(screen.getByText('No me')).toBeTruthy();
   expect(screen.getByRole('button', { name: 'Done' })).toBeTruthy();
+});
+
+it('shows points, time read and the share of the Qur’an completed when the stats are in', async () => {
+  (useReadingStats as jest.Mock).mockReturnValue({
+    data: { ayatRead: 748, points: 894_700, seconds: 16 * 3600 + 30 * 60, chapters: [] },
+  });
+  await render(ui);
+  expect(screen.getByLabelText('Points: 894.7k')).toBeTruthy();
+  expect(screen.getByLabelText('Time read: 16h 30m')).toBeTruthy();
+  expect(screen.getByLabelText('Completed: 12%')).toBeTruthy();
+});
+
+it('shows — for points the server could not count, and no tiles while the stats load', async () => {
+  (useReadingStats as jest.Mock).mockReturnValue({
+    data: { ayatRead: 0, points: null, seconds: 0, chapters: [] },
+  });
+  await render(ui);
+  expect(screen.getByLabelText('Points: —')).toBeTruthy();
+  await screen.unmount();
+  (useReadingStats as jest.Mock).mockReturnValue({ data: undefined });
+  await render(ui);
+  expect(screen.queryByLabelText(/^Points:/)).toBeNull();
+  await fireEvent.press(screen.getByRole('button', { name: 'Done' }));
+  expect(router.back).toHaveBeenCalled();
 });

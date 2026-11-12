@@ -6,6 +6,7 @@ import { useWirdHistory } from '../src/api/family';
 import { useActiveLearnerId, useChapters, useMe, useWirds } from '../src/api/queries';
 import { copy } from '../src/copy';
 import { MAX_RINGS, Ripples } from '../src/features/river/Ripples';
+import { ReadingTotals } from '../src/features/read/ReadingTotals';
 import { WeekDrops } from '../src/features/river/WeekDrops';
 import { haptics } from '../src/haptics';
 import { ErrorCard } from '../src/ui/ErrorCard';
@@ -108,6 +109,7 @@ export default function Done() {
             </View>
             {history.data && <WeekDrops days={history.data} />}
           </View>
+          <ReadingTotals learnerId={activeId} />
           {family && (
             <View style={[styles.family, { borderColor: j.outline }]}>
               <Text style={[styles.familyText, { color: j.ink }]}>{family}</Text>
