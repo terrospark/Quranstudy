@@ -47,14 +47,14 @@ export function PracticeSwift() {
 
   if (!me.data && me.error) {
     return (
-      <SwiftScreen title="Memorize" trailing={trailing} onRefresh={refresh} testID="practice-swift">
+      <SwiftScreen title="Memorize" column="narrow" trailing={trailing} onRefresh={refresh} testID="practice-swift">
         <SwiftError error={me.error} onRetry={() => void me.refetch()} />
       </SwiftScreen>
     );
   }
   if (me.data && !learnerId) {
     return (
-      <SwiftScreen title="Memorize" trailing={trailing} onRefresh={refresh} testID="practice-swift">
+      <SwiftScreen title="Memorize" column="narrow" trailing={trailing} onRefresh={refresh} testID="practice-swift">
         <SwiftCard>
           <Text modifiers={[swiftFont('ui', 15), foregroundStyle(j.soft)]}>Add a profile in Family to track memorization.</Text>
         </SwiftCard>
@@ -65,7 +65,7 @@ export function PracticeSwift() {
   const memorized = summary.data?.memorized ?? 0;
   const n = due.data?.length ?? 0;
   return (
-    <SwiftScreen title="Memorize" trailing={trailing} onRefresh={refresh} testID="practice-swift">
+    <SwiftScreen title="Memorize" column="narrow" trailing={trailing} onRefresh={refresh} testID="practice-swift">
       {summary.data ? (
         <SwiftCard>
           <HStack spacing={16} alignment="center">

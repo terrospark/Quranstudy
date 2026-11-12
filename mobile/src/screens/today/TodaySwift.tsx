@@ -9,7 +9,6 @@ import { copy } from '../../copy';
 import { streamFill } from '../../features/river/fill';
 import { RiverView } from '../../features/river/RiverView';
 import { useSessionAction } from '../../features/session/useSessionAction';
-import { Sky } from '../../features/today/Sky';
 import { haptics } from '../../haptics';
 import { useLearner } from '../../state/learner';
 import { dayBand } from '../../theme/palettes';
@@ -76,7 +75,7 @@ export function TodaySwift() {
   const anyAyat = wirds.some((w) => w.data?.settings?.unit === 'ayahs');
 
   return (
-    <SwiftScreen title="Today" trailing={<ProfileToolbarButton />} onRefresh={refresh} background={<Sky band={band} />} testID="today-swift">
+    <SwiftScreen title="Today" trailing={<ProfileToolbarButton />} onRefresh={refresh} wash={{ type: 'radialGradient', colors: [j.sky[band], j.bg], center: { x: 0.5, y: 0 }, startRadius: 0, endRadius: 420 }} testID="today-swift">
       <TodayBarSwift
         band={band}
         date={now}

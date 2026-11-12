@@ -75,7 +75,7 @@ export function SettingsSwift() {
   const share = () => void shareJariya();
 
   return (
-    <SwiftScreen title="Settings" testID="settings-swift">
+    <SwiftScreen title="Settings" column="narrow" testID="settings-swift">
       <SwiftCard testID="share-banner" tint={j.washes.banner[0] ?? j.card}>
         <Text modifiers={[swiftFont('display', 22), foregroundStyle(j.ink)]}>{copy.shareBannerTitle}</Text>
         <Text modifiers={[swiftFont('ui', 15), foregroundStyle(j.soft)]}>{copy.shareBannerBody}</Text>

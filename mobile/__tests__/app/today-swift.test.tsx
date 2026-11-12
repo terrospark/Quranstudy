@@ -186,7 +186,10 @@ describe('Today in SwiftUI', () => {
       expect(mods).toEqual(expect.arrayContaining([expect.objectContaining({ $type: 'navigationTitle', params: ['Today'] })]));
       expect(screen.getByText("Tonight's family flow")).toBeTruthy();
       expect(screen.getByText('After Isha · Monday')).toBeTruthy();
-      expect(screen.getByTestId('today-sky')).toBeTruthy();
+      // The sky is the page wash: a radial gradient from the band's tint into the page colour.
+      const bg = mods.find((m) => m.$type === 'background')!;
+      expect(bg.params[0]).toEqual(expect.objectContaining({ type: 'radialGradient', center: { x: 0.5, y: 0 } }));
+      expect((bg.params[0] as { colors: string[] }).colors).toHaveLength(2);
     } finally {
       jest.useRealTimers();
     }

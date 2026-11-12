@@ -5,8 +5,10 @@ import { Button, Host, NavigationStack, ScrollView, Spacer, Text, Toolbar, Toolb
 import {
   accessibilityLabel,
   buttonBorderShape,
+  background,
   buttonStyle,
   foregroundStyle,
+  frame,
   navigationBarTitleDisplayMode,
   navigationTitle,
   padding,
@@ -14,6 +16,7 @@ import {
   scrollContentBackground,
 } from '@expo/ui/swift-ui/modifiers';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import type { ShapeStyle } from '@expo/ui/swift-ui/modifiers';
 import { useActiveLearnerId, useMe } from '../../api/queries';
 import { useJariya } from '../../theme/theme';
 import { liquidGlassAvailable } from '../native/liquidGlass';
@@ -26,8 +29,10 @@ type Props = {
   /** Trailing toolbar content, e.g. the profile button. */
   trailing?: ReactNode;
   onRefresh?: () => Promise<void>;
-  /** A React Native view drawn behind the host, e.g. the Today sky. */
-  background?: ReactNode;
+  /** The page fill behind the content (a colour or gradient, edge to edge); the Sand page colour by default. */
+  wash?: ShapeStyle;
+  /** 'narrow' centres a 608 pt column on a tablet (Settings, Memorize); 'wide' fills the width. */
+  column?: 'wide' | 'narrow';
   testID?: string;
   children: ReactNode;
 };
@@ -36,14 +41,13 @@ type Props = {
  * One SwiftUI host per tab screen (spec §4.6): a navigation stack with the native large title and
  * toolbar over a scroll view of content, with room at the bottom for the tab bar and the pill.
  */
-export function SwiftScreen({ title, trailing, onRefresh, background, testID, children }: Props) {
+export function SwiftScreen({ title, trailing, onRefresh, wash, column = 'wide', testID, children }: Props) {
   const j = useJariya();
-  const { margin } = useLayout();
+  const { margin, columnWidth } = useLayout();
   const insets = useSafeAreaInsets();
   const bottomClearance = useTabContentInset() + insets.bottom + 16;
   return (
     <View style={{ flex: 1, backgroundColor: j.bg }}>
-      {background}
       <Host style={{ flex: 1 }} useViewportSizeMeasurement colorScheme={j.dark ? 'dark' : 'light'} seedColor={j.accent} testID={testID}>
         <NavigationStack>
           <Toolbar>
@@ -53,10 +57,22 @@ export function SwiftScreen({ title, trailing, onRefresh, background, testID, ch
                 navigationTitle(title),
                 navigationBarTitleDisplayMode('large'),
                 scrollContentBackground('hidden'),
+                // The navigation stack paints the system background; the page colour goes on top of it.
+                background(wash ?? j.bg, { ignoresSafeAreaEdges: 'all' }),
                 ...(onRefresh ? [refreshable(onRefresh)] : []),
               ]}
             >
-              <VStack alignment="leading" spacing={16} modifiers={[padding({ horizontal: margin, top: 4 })]}>
+              <VStack
+                testID="swift-content"
+                alignment="leading"
+                spacing={16}
+                modifiers={[
+                  padding({ horizontal: margin, top: 4 }),
+                  ...(column === 'narrow'
+                    ? [frame({ maxWidth: columnWidth + 2 * margin }), frame({ maxWidth: Infinity, alignment: 'center' })]
+                    : []),
+                ]}
+              >
                 {children}
                 <Spacer testID="swift-bottom-clearance" minLength={bottomClearance} />
               </VStack>

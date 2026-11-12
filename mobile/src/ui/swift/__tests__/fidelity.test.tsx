@@ -1,6 +1,8 @@
+import type { ShapeStyle } from '@expo/ui/swift-ui/modifiers';
 import { fireEvent, render, screen, within } from '@testing-library/react-native';
 import { Text as RNText } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { palette } from '../../../theme/palettes';
 import { SwiftButton } from '../SwiftButton';
 import { SwiftCard } from '../SwiftCard';
 import { SwiftIconButton } from '../SwiftIconButton';
@@ -10,6 +12,10 @@ import { tappable } from '../tappable';
 
 // Things the real @expo/ui does that a plain-view mock would hide (found in the final review).
 
+jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
+  __esModule: true,
+  default: () => ({ width: 1194, height: 834, scale: 2, fontScale: 1 }),
+}));
 jest.mock('expo-router', () => ({ router: { navigate: jest.fn() } }));
 jest.mock('../../NowPlaying', () => ({ useTabContentInset: () => 0 }));
 jest.mock('../../native/liquidGlass', () => ({ liquidGlassAvailable: () => true, useLiquidGlass: () => true }));
@@ -32,6 +38,29 @@ describe('what the native views need', () => {
     expect(within(toolbar).getByTestId('swift-scroll')).toBeTruthy();
     const content = within(toolbar).getByTestId('swift-toolbar-content');
     expect(within(content).getByRole('button', { name: 'Profile and settings' })).toBeTruthy();
+  });
+
+  it('paints the Sand page colour natively, edge to edge, or a wash such as the Today sky', async () => {
+    await render(wrap(<SwiftScreen title="T"><RNText>x</RNText></SwiftScreen>));
+    const bg = mods(screen.getByTestId('swift-scroll')).find((m) => m.$type === 'background')!;
+    expect(bg.params[0]).toBe(palette('sand', false).bg);
+    expect(bg.params[1]).toEqual({ ignoresSafeAreaEdges: 'all' });
+    await screen.unmount();
+    const sky: ShapeStyle = { type: 'radialGradient', colors: ['#111', '#000'], center: { x: 0.5, y: 0 }, startRadius: 0, endRadius: 420 };
+    await render(wrap(<SwiftScreen title="T" wash={sky}><RNText>x</RNText></SwiftScreen>));
+    expect(mods(screen.getByTestId('swift-scroll')).find((m) => m.$type === 'background')!.params[0]).toEqual(sky);
+  });
+
+  it('a narrow screen centres a 608 pt column (plus the page margins) on a tablet; a wide one has no cap', async () => {
+    await render(wrap(<SwiftScreen title="T" column="narrow"><RNText>x</RNText></SwiftScreen>));
+    const frames = mods(screen.getByTestId('swift-content')).filter((m) => m.$type === 'frame').map((m) => m.params[0]);
+    expect(frames).toEqual([
+      expect.objectContaining({ maxWidth: 608 + 2 * 24 }),
+      expect.objectContaining({ maxWidth: Infinity, alignment: 'center' }),
+    ]);
+    await screen.unmount();
+    await render(wrap(<SwiftScreen title="T"><RNText>x</RNText></SwiftScreen>));
+    expect(mods(screen.getByTestId('swift-content')).filter((m) => m.$type === 'frame')).toHaveLength(0);
   });
 
   it('no toolbar is drawn without a trailing item', async () => {
