@@ -9,6 +9,7 @@ import { usePlayer } from '../../audio/player';
 import { copy } from '../../copy';
 import { usePlayback } from '../../state/playback';
 import { useJariya } from '../../theme/theme';
+import { wordGeometry } from './geometry';
 import { verseHighlight } from './highlight';
 import { Icon } from '../../ui/icons';
 import { useEasedProgress } from '../../ui/ProgressLine';
@@ -21,8 +22,6 @@ const RING_C = 2 * Math.PI * RING_R;
 
 /** How an ayah stands in today's wird portion. */
 export type WirdMark = 'none' | 'todo' | 'done';
-
-const WORD_MAX_WIDTH = 110;
 
 /** Eastern Arabic-Indic digits for the ayah marker. */
 export const arabicIndic = (n: number) =>
@@ -50,6 +49,7 @@ interface WordCellProps {
 
 function WordCell({ word, active, fontScale, fadeMs, hl }: WordCellProps) {
   const j = useJariya();
+  const g = wordGeometry(fontScale);
   const onPress = () => {
     if (word.audioUrl) void usePlayer.getState().playWord(word.audioUrl);
     router.push(`/reader/word?loc=${word.location}`);
@@ -63,12 +63,25 @@ function WordCell({ word, active, fontScale, fadeMs, hl }: WordCellProps) {
       {/* Only this background fades; the Quran text inside never animates. */}
       <Animated.View
         testID={`word-${word.location}`}
-        style={[styles.word, fadeStyle(active ? hl.word : hl.clear, fadeMs)]}
+        style={[styles.word, { height: g.cellHeight }, fadeStyle(active ? hl.word : hl.clear, fadeMs)]}
       >
-        <Text style={[styles.arabic, { fontSize: 27 * fontScale, lineHeight: 27 * fontScale * 2.1, color: j.ink }]}>
+        <Text
+          allowFontScaling={false}
+          numberOfLines={1}
+          style={[styles.arabic, { fontSize: g.arabicFont, lineHeight: g.arabicLine, height: g.arabicLine, color: j.ink }]}
+        >
           {word.textUthmani}
         </Text>
-        <Text style={[styles.gloss, { maxWidth: WORD_MAX_WIDTH * fontScale, color: active ? j.ink : j.muted }]}>{word.translation.text}</Text>
+        <Text
+          maxFontSizeMultiplier={1}
+          numberOfLines={g.glossLines}
+          style={[
+            styles.gloss,
+            { maxWidth: g.glossMaxWidth, fontSize: g.glossFont, lineHeight: g.glossLine, height: g.glossLine * g.glossLines, color: active ? j.ink : j.muted },
+          ]}
+        >
+          {word.translation.text}
+        </Text>
       </Animated.View>
     </Pressable>
   );
@@ -211,9 +224,9 @@ const styles = StyleSheet.create({
   tile: { paddingHorizontal: 12 },
   band: { borderRadius: 18, padding: 12, gap: 12 },
   wrap: { flexDirection: 'row-reverse', flexWrap: 'wrap', alignItems: 'center', columnGap: 14, rowGap: 8 },
-  word: { minWidth: 44, minHeight: 44, borderRadius: 12, paddingHorizontal: 4, paddingBottom: 4, alignItems: 'center' },
+  word: { minWidth: 44, borderRadius: 12, paddingHorizontal: 4, paddingBottom: 4, alignItems: 'center' },
   arabic: { fontFamily: 'AmiriQuran', writingDirection: 'rtl', textAlign: 'center' },
-  gloss: { fontFamily: 'Inter-Regular', fontSize: 12.5, textAlign: 'center' },
+  gloss: { fontFamily: 'Inter-Regular', textAlign: 'center' },
   marker: { flexDirection: 'row-reverse', alignItems: 'center' },
   ringHit: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   ring: { width: 30, height: 30, borderRadius: 15, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
