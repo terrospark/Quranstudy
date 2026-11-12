@@ -15,7 +15,7 @@ type Props = { streak: number; week: WeekDay[]; points: number | null; seconds: 
 function Tile({ icon, color, value, caption }: { icon: SFSymbol; color: string; value: string; caption: string }) {
   const j = useJariya();
   return (
-    <SwiftCard>
+    <SwiftCard compact>
       <HStack spacing={8} alignment="center">
         <Image systemName={icon} size={18} color={color} />
         <Text modifiers={[swiftFont('uiSemiBold', 17), foregroundStyle(j.ink), lineLimit(1)]}>{value}</Text>
@@ -58,7 +58,7 @@ export function StatsStripSwift({ streak, week, points, seconds, ayatRead }: Pro
   const { isTablet } = useLayout();
   const tiles: ReactNode[] = [
     <Tile key="streak" icon="flame.fill" color={j.flame} value={String(streak)} caption={copy.statStreak} />,
-    <SwiftCard key="week">
+    <SwiftCard key="week" compact>
       <WeekCirclesSwift days={week} />
     </SwiftCard>,
     <Tile key="points" icon="sparkle" color={j.goldText} value={points === null ? copy.noPoints : formatCompact(points)} caption={copy.statPoints} />,

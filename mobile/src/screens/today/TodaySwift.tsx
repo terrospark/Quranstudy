@@ -1,4 +1,5 @@
-import { RNHostView } from '@expo/ui/swift-ui';
+import { RNHostView, Text } from '@expo/ui/swift-ui';
+import { foregroundStyle } from '@expo/ui/swift-ui/modifiers';
 import { useFamilyWeek, useWirdHistory } from '../../api/family';
 import { useHifzDue } from '../../api/hifz';
 import { useActiveLearnerId, useHifzSummary, useMe, useReflection, useWirds } from '../../api/queries';
@@ -12,7 +13,9 @@ import { Sky } from '../../features/today/Sky';
 import { haptics } from '../../haptics';
 import { useLearner } from '../../state/learner';
 import { dayBand } from '../../theme/palettes';
-import { ProfileToolbarButton, SwiftButton, SwiftError, SwiftLoading, SwiftScreen } from '../../ui/swift';
+import { useJariya } from '../../theme/theme';
+import { useLayout } from '../../ui/sand/useLayout';
+import { ProfileToolbarButton, SwiftButton, SwiftError, SwiftLoading, SwiftScreen, swiftFont } from '../../ui/swift';
 import { TodayBarSwift } from './TodayBarSwift';
 import { MemorizeSwift, ReflectionSwift, RootOfTheDaySwift, WeekLineSwift } from './cards';
 import { YourStreamSwift } from './YourStreamSwift';
@@ -26,6 +29,8 @@ function SessionSwift({ learnerId, portion, dueCount }: { learnerId: string; por
 
 /** The Today tab as a SwiftUI screen (spec §4.6): the same data and rules as the React Native one. */
 export function TodaySwift() {
+  const j = useJariya();
+  const { width, margin } = useLayout();
   const now = new Date();
   const band = dayBand(now);
   const me = useMe();
@@ -71,7 +76,7 @@ export function TodaySwift() {
   const anyAyat = wirds.some((w) => w.data?.settings?.unit === 'ayahs');
 
   return (
-    <SwiftScreen title={copy.riverTitle[band]} trailing={<ProfileToolbarButton />} onRefresh={refresh} background={<Sky band={band} />} testID="today-swift">
+    <SwiftScreen title="Today" trailing={<ProfileToolbarButton />} onRefresh={refresh} background={<Sky band={band} />} testID="today-swift">
       <TodayBarSwift
         band={band}
         date={now}
@@ -82,6 +87,7 @@ export function TodaySwift() {
           return fill ? { done: fill.done, goal: fill.goal, unit: fill.unit } : null;
         })()}
       />
+      <Text modifiers={[swiftFont('display', 26), foregroundStyle(j.ink)]}>{copy.riverTitle[band]}</Text>
       {meFailed && me.error ? (
         <SwiftError error={me.error} onRetry={() => void me.refetch()} />
       ) : !me.data || !settled ? (
@@ -97,6 +103,7 @@ export function TodaySwift() {
             }))}
             activeId={activeId}
             onPick={choose}
+            width={width - 2 * margin}
           />
         </RNHostView>
       )}

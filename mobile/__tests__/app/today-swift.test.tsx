@@ -23,6 +23,10 @@ import { useLearner } from '../../src/state/learner';
 import { useDailySession } from '../../src/state/dailySession';
 import { useReaderPosition } from '../../src/state/readerPosition';
 
+jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
+  __esModule: true,
+  default: () => ({ width: 390, height: 844, scale: 2, fontScale: 1 }),
+}));
 jest.mock('expo-router', () => ({
   router: { push: jest.fn(), navigate: jest.fn() },
   useIsFocused: () => true,
@@ -178,7 +182,9 @@ describe('Today in SwiftUI', () => {
       await render(ui);
       expect(screen.getByTestId('today-swift')).toBeTruthy();
       const mods = (screen.getByTestId('swift-scroll').props.modifiers ?? []) as Mod[];
-      expect(mods).toEqual(expect.arrayContaining([expect.objectContaining({ $type: 'navigationTitle', params: ["Tonight's family flow"] })]));
+      // The native title is short and never truncates; the poetic title is a wrapping heading.
+      expect(mods).toEqual(expect.arrayContaining([expect.objectContaining({ $type: 'navigationTitle', params: ['Today'] })]));
+      expect(screen.getByText("Tonight's family flow")).toBeTruthy();
       expect(screen.getByText('After Isha · Monday')).toBeTruthy();
       expect(screen.getByTestId('today-sky')).toBeTruthy();
     } finally {
@@ -212,6 +218,12 @@ describe('Today in SwiftUI', () => {
     await render(ui);
     await fireEvent.press(screen.getByRole('button', { name: '5 days flowing' }));
     expect(router.navigate).toHaveBeenCalledWith('/family');
+  });
+
+  it('draws the river as wide as the content column, not the window', async () => {
+    await render(ui);
+    // 390 wide phone, 16 pt page margins.
+    expect(screen.getByTestId('river-svg', { includeHiddenElements: true }).props.width).toBe(358);
   });
 
   it('hosts the river; tapping another stream switches learner and stops the player', async () => {

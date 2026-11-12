@@ -98,6 +98,14 @@ describe('Read home in SwiftUI', () => {
     expect(router.push).toHaveBeenCalledWith('/reader/2?verse=3');
   });
 
+  it('the faint verse number is clipped to its Continue card, and the rings are scaled to 40 pt', async () => {
+    await render(ui);
+    const frame = screen.getAllByTestId('continue-card-frame')[0]!;
+    expect(((frame.props.modifiers ?? []) as Mod[]).find((m) => m.$type === 'clipShape')!.params).toEqual(['roundedRectangle', 24]);
+    const ring = screen.getByRole('progressbar', { name: 'Al-Fatihah, 100 percent' });
+    expect(((ring.props.modifiers ?? []) as Mod[]).find((m) => m.$type === 'frame')!.params[0]).toEqual({ width: 40, height: 40 });
+  });
+
   it('surah rows show the Sand subtitles, rings and reader paths', async () => {
     await render(ui);
     expect(screen.getByText('Completed · 7 verses')).toBeTruthy();

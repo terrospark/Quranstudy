@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { Gauge, HStack, RNHostView, Spacer, Text, VStack } from '@expo/ui/swift-ui';
-import { accessibilityLabel, foregroundStyle, frame, gaugeStyle, tint } from '@expo/ui/swift-ui/modifiers';
+import { foregroundStyle } from '@expo/ui/swift-ui/modifiers';
 import { View } from 'react-native';
 import { targetLabel, useHifzDue, useTarget } from '../../api/hifz';
 import { useActiveLearnerId, useChapters, useHifzSummary, useMe } from '../../api/queries';
@@ -10,7 +10,7 @@ import { targetLine } from '../../features/memorize/TargetCard';
 import { haptics } from '../../haptics';
 import { useJariya } from '../../theme/theme';
 import { useLayout } from '../../ui/sand/useLayout';
-import { SwiftButton, SwiftCard, SwiftError, SwiftLoading, SwiftScreen, ProfileToolbarButton, swiftFont } from '../../ui/swift';
+import { SwiftButton, SwiftCard, SwiftError, SwiftLoading, SwiftScreen, ProfileToolbarButton, ringModifiers, swiftFont } from '../../ui/swift';
 import { useFirstFocus } from '../../ui/useFirstFocus';
 
 function Stat({ value, label, accent }: { value: number; label: string; accent?: boolean }) {
@@ -73,12 +73,7 @@ export function PracticeSwift() {
               value={memorized}
               min={0}
               max={TOTAL_AYAT}
-              modifiers={[
-                gaugeStyle('circularCapacity'),
-                tint(j.tealGraphic),
-                frame({ width: 72, height: 72 }),
-                accessibilityLabel(`${memorized} of ${TOTAL_AYAT.toLocaleString()} ayat memorized`),
-              ]}
+              modifiers={ringModifiers(72, j.tealGraphic, `${memorized} of ${TOTAL_AYAT.toLocaleString()} ayat memorized`)}
               currentValueLabel={<Text modifiers={[swiftFont('uiSemiBold', 15), foregroundStyle(j.ink)]}>{String(memorized)}</Text>}
             />
             <VStack alignment="leading" spacing={2}>
@@ -115,12 +110,7 @@ export function PracticeSwift() {
               value={target.data.progress.memorized}
               min={0}
               max={Math.max(target.data.progress.total, 1)}
-              modifiers={[
-                gaugeStyle('circularCapacity'),
-                tint(j.accent),
-                frame({ width: 48, height: 48 }),
-                accessibilityLabel(`${targetLabel(target.data.target, chapters.data ?? [])}, ${target.data.progress.memorized} of ${target.data.progress.total} ayat`),
-              ]}
+              modifiers={ringModifiers(48, j.accent, `${targetLabel(target.data.target, chapters.data ?? [])}, ${target.data.progress.memorized} of ${target.data.progress.total} ayat`)}
             />
             <VStack alignment="leading" spacing={2}>
               <Text modifiers={[swiftFont('uiSemiBold', 12), foregroundStyle(j.accent)]}>Target</Text>

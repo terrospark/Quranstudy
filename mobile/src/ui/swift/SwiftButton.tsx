@@ -6,6 +6,7 @@ import {
   controlSize,
   disabled as disabledModifier,
   foregroundStyle,
+  frame,
   tint,
 } from '@expo/ui/swift-ui/modifiers';
 import type { SFSymbol } from 'sf-symbols-typescript';
@@ -18,10 +19,12 @@ type Props = {
   variant?: 'filled' | 'outlined';
   systemImage?: SFSymbol;
   disabled?: boolean;
+  /** Span the available width (default). A button beside another passes false. */
+  fill?: boolean;
 };
 
 /** The Sand pill button as the system's: prominent (filled) or bordered (outlined), capsule, large. */
-export function SwiftButton({ label, onPress, variant = 'filled', systemImage, disabled }: Props) {
+export function SwiftButton({ label, onPress, variant = 'filled', systemImage, disabled, fill = true }: Props) {
   const j = useJariya();
   const filled = variant === 'filled';
   return (
@@ -37,7 +40,7 @@ export function SwiftButton({ label, onPress, variant = 'filled', systemImage, d
       ]}
     >
       {/* The native button only draws systemImage together with a text label, so the pair is built here. */}
-      <HStack spacing={8} alignment="center">
+      <HStack testID="swift-button-label" spacing={8} alignment="center" modifiers={fill ? [frame({ maxWidth: Infinity })] : []}>
         {systemImage ? <Image systemName={systemImage} size={17} color={filled ? j.buttonInk : j.ink} /> : null}
         <Text modifiers={[swiftFont('uiSemiBold', 17), foregroundStyle(filled ? j.buttonInk : j.ink)]}>{label}</Text>
       </HStack>

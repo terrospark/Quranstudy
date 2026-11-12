@@ -1,9 +1,9 @@
 import { Gauge, HStack, Spacer, Text, VStack } from '@expo/ui/swift-ui';
-import { accessibilityLabel, foregroundStyle, frame, gaugeStyle, padding, tint } from '@expo/ui/swift-ui/modifiers';
+import { foregroundStyle, padding } from '@expo/ui/swift-ui/modifiers';
 import type { Chapter, ChapterRead } from '../../api/types';
 import { surahSubtitle } from '../../features/read/surahSubtitle';
 import { useJariya } from '../../theme/theme';
-import { swiftFont, tappable } from '../../ui/swift';
+import { ringModifiers, swiftFont, tappable } from '../../ui/swift';
 import { StarBadgeSwift } from './ContinueSwift';
 
 /** A Sand surah row: star badge, name, gold subtitle, progress ring; opens the reader. */
@@ -27,7 +27,7 @@ export function SurahRowSwift({ chapter, read, onOpen }: { chapter: Chapter; rea
         value={sub.fraction}
         min={0}
         max={1}
-        modifiers={[gaugeStyle('circularCapacity'), tint(j.ink), frame({ width: 40, height: 40 }), accessibilityLabel(`${chapter.nameSimple}, ${pct} percent`)]}
+        modifiers={ringModifiers(40, j.ink, `${chapter.nameSimple}, ${pct} percent`)}
       />
     </HStack>
   );

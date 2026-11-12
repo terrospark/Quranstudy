@@ -5,6 +5,7 @@ import { SwiftButton } from '../SwiftButton';
 import { SwiftCard } from '../SwiftCard';
 import { SwiftIconButton } from '../SwiftIconButton';
 import { ProfileToolbarButton, SwiftScreen } from '../SwiftScreen';
+import { ringModifiers } from '../ring';
 import { tappable } from '../tappable';
 
 // Things the real @expo/ui does that a plain-view mock would hide (found in the final review).
@@ -62,6 +63,30 @@ describe('what the native views need', () => {
     const button = screen.getByRole('button', { name: 'Share' });
     expect(within(button).getByTestId('symbol-square.and.arrow.up')).toBeTruthy();
     expect(within(button).getByText('Share')).toBeTruthy();
+  });
+
+  it('a button fills the width by default, so the pill spans the card; a second button can opt out', async () => {
+    await render(<SwiftButton label="Start" onPress={jest.fn()} />);
+    const label = mods(screen.getByTestId('swift-button-label'));
+    expect(label.find((m) => m.$type === 'frame')!.params[0]).toEqual(expect.objectContaining({ maxWidth: Infinity }));
+    await screen.unmount();
+    await render(<SwiftButton label="Review 3" variant="outlined" fill={false} onPress={jest.fn()} />);
+    expect(mods(screen.getByTestId('swift-button-label')).find((m) => m.$type === 'frame')).toBeUndefined();
+  });
+
+  it('a compact card uses 14 pt padding for the stats tiles', async () => {
+    await render(<SwiftCard testID="tile" compact><RNText>x</RNText></SwiftCard>);
+    const pad = mods(screen.getByTestId('tile')).find((m) => m.$type === 'padding')!;
+    expect(pad.params[0]).toEqual(expect.objectContaining({ horizontal: 14, vertical: 14 }));
+  });
+
+  it('ring modifiers shrink the native gauge visually before the frame clamps its layout', () => {
+    const m = ringModifiers(40, '#000', 'Al-Fatihah, 50 percent');
+    const types = m.map((x) => x.$type);
+    expect(types.indexOf('scaleEffect')).toBeLessThan(types.indexOf('frame'));
+    expect(m.find((x) => x.$type === 'scaleEffect')!.params[0]).toBeCloseTo(40 / 58, 2);
+    expect(m.find((x) => x.$type === 'frame')!.params[0]).toEqual({ width: 40, height: 40 });
+    expect(m.find((x) => x.$type === 'accessibilityLabel')!.params[0]).toBe('Al-Fatihah, 50 percent');
   });
 
   it('tappable() makes one VoiceOver button: label, button trait, no child speech, full-row hit area', () => {

@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { Gauge, HStack, Text, VStack } from '@expo/ui/swift-ui';
-import { accessibilityLabel, foregroundStyle, frame, gaugeStyle, tint } from '@expo/ui/swift-ui/modifiers';
+import { foregroundStyle } from '@expo/ui/swift-ui/modifiers';
 import { useChapters } from '../../api/queries';
 import type { WirdState } from '../../api/types';
 import { copy } from '../../copy';
@@ -9,7 +9,7 @@ import { continuePath, whereLabel } from '../../features/river/YourStreamCard';
 import { haptics } from '../../haptics';
 import { useReaderPosition } from '../../state/readerPosition';
 import { useJariya } from '../../theme/theme';
-import { SwiftButton, SwiftCard, SwiftError, SwiftLoading, swiftFont } from '../../ui/swift';
+import { SwiftButton, SwiftCard, SwiftError, SwiftLoading, ringModifiers, swiftFont } from '../../ui/swift';
 
 const PASSAGE_ERROR = "Couldn't load today's passage.";
 
@@ -35,7 +35,7 @@ export function YourStreamSwift({ learnerId, state, error, onRetry, dueCount }: 
     void haptics.select();
     router.push(path as never);
   };
-  const review = dueCount > 0 ? <SwiftButton variant="outlined" label={copy.review(dueCount)} onPress={() => go('/review')} /> : null;
+  const review = dueCount > 0 ? <SwiftButton variant="outlined" fill={false} label={copy.review(dueCount)} onPress={() => go('/review')} /> : null;
 
   const fill = streamFill(state);
   if (!fill) {
@@ -62,12 +62,7 @@ export function YourStreamSwift({ learnerId, state, error, onRetry, dueCount }: 
           value={Math.min(done, goal)}
           min={0}
           max={goal}
-          modifiers={[
-            gaugeStyle('circularCapacity'),
-            tint(j.accent),
-            frame({ width: 56, height: 56 }),
-            accessibilityLabel(`${done} of ${goal} ${copy.unitLabel(goal, unit)} read`),
-          ]}
+          modifiers={ringModifiers(56, j.accent, `${done} of ${goal} ${copy.unitLabel(goal, unit)} read`)}
           currentValueLabel={<Text modifiers={[swiftFont('uiSemiBold', 15), foregroundStyle(j.ink)]}>{String(done)}</Text>}
         />
         <VStack alignment="leading" spacing={4}>

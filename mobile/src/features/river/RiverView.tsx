@@ -34,6 +34,8 @@ interface Props {
   learners: RiverLearner[];
   activeId: string | null;
   onPick: (id: string) => void;
+  /** Width to draw at; the window's by default. */
+  width?: number;
 }
 
 /** Stream colours in order, repeating: the accent, then the two companions. */
@@ -59,9 +61,11 @@ function detail(l: RiverLearner): string | null {
 }
 
 /** Each learner's stream filling as they read, merging into one river. */
-export function RiverView({ learners, activeId, onPick }: Props) {
+export function RiverView({ learners, activeId, onPick, width: widthProp }: Props) {
   const j = useJariya();
-  const { width } = useWindowDimensions();
+  const window = useWindowDimensions().width;
+  // A screen that pads its content passes the width it has; the default is the whole window.
+  const width = widthProp ?? window;
   const { reduceMotion } = useA11y();
   const active = useIsActive();
   const layout = useMemo(() => riverLayout(learners.length, width), [learners.length, width]);
@@ -122,7 +126,7 @@ export function RiverView({ learners, activeId, onPick }: Props) {
           importantForAccessibility="no-hide-descendants"
           style={[StyleSheet.absoluteFill, { top: shift }]}
         >
-          <Svg width={width} height={RIVER_HEIGHT}>
+          <Svg testID="river-svg" width={width} height={RIVER_HEIGHT}>
             <Path d={layout.river} stroke={j.accent} strokeOpacity={0.28} strokeWidth={RIVER_GLOW_W} strokeLinecap="round" fill="none" />
             {shown.map((l, i) => {
               const s = layout.streams[i];

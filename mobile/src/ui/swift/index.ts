@@ -6,3 +6,4 @@ export { SwiftButton } from './SwiftButton';
 export { SwiftError, SwiftLoading } from './SwiftStatus';
 export { SwiftIconButton } from './SwiftIconButton';
 export { tappable } from './tappable';
+export { ringModifiers } from './ring';

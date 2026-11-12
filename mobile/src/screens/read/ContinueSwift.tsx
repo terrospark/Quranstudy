@@ -1,5 +1,5 @@
 import { HStack, Image, ScrollView, Text, VStack, ZStack } from '@expo/ui/swift-ui';
-import { foregroundStyle, frame, offset } from '@expo/ui/swift-ui/modifiers';
+import { clipShape, foregroundStyle, frame, offset } from '@expo/ui/swift-ui/modifiers';
 import type { Chapter } from '../../api/types';
 import { copy } from '../../copy';
 import { useJariya } from '../../theme/theme';
@@ -11,7 +11,7 @@ export function StarBadgeSwift({ n, size = 36 }: { n: number; size?: number }) {
   const j = useJariya();
   return (
     <ZStack alignment="center" modifiers={[frame({ width: size, height: size })]}>
-      <Image systemName="seal.fill" size={size} color={j.goldBadge} />
+      <Image systemName="seal.fill" size={Math.round(size * 0.9)} color={j.goldBadge} />
       <Text modifiers={[swiftFont('uiSemiBold', Math.round(size * 0.36)), foregroundStyle(j.ink)]}>{String(n)}</Text>
     </ZStack>
   );
@@ -34,7 +34,7 @@ export function ContinueSwift({ items, onOpen }: { items: ContinueItem[]; onOpen
           {items.map((item) => {
             const line = `${copy.verseAt(item.verse)} · ${item.when}`;
             return (
-              <ZStack key={item.chapter.id} alignment="bottomTrailing" modifiers={[frame({ width, height })]}>
+              <ZStack key={item.chapter.id} testID="continue-card-frame" alignment="bottomTrailing" modifiers={[frame({ width, height }), clipShape('roundedRectangle', 24)]}>
                 <SwiftCard onPress={() => onOpen(item)} label={`${item.chapter.nameSimple}, ${line}`}>
                   <HStack spacing={12} alignment="center">
                     <StarBadgeSwift n={item.chapter.id} />
