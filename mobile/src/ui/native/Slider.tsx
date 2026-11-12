@@ -17,7 +17,7 @@ type Props = {
 };
 
 /** Snaps to the step and keeps the result inside the track; rounds away float dust. */
-const snap = (v: number, { min, max, step }: Pick<Props, 'min' | 'max' | 'step'>) =>
+export const snapToStep = (v: number, { min, max, step }: Pick<Props, 'min' | 'max' | 'step'>) =>
   Math.round(Math.min(max, Math.max(min, Math.round(v / step) * step)) * 1000) / 1000;
 
 /**
@@ -37,7 +37,7 @@ export function Slider(props: Props) {
           min={min}
           max={max}
           step={step}
-          onValueChange={(v) => onChange(snap(v, props))}
+          onValueChange={(v) => onChange(snapToStep(v, props))}
           modifiers={[tint(j.accent), accessibilityLabel(label), accessibilityValue(spoken)]}
         />
       </Host>
@@ -45,7 +45,7 @@ export function Slider(props: Props) {
   }
 
   const nudge = (direction: 1 | -1) => {
-    const next = snap(value + direction * step, props);
+    const next = snapToStep(value + direction * step, props);
     if (next === value) return;
     void haptics.select();
     onChange(next);
