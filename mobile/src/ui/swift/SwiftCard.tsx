@@ -5,6 +5,7 @@ import {
   accessibilityLabel,
   background,
   cornerRadius,
+  fixedSize,
   frame,
   glassEffect,
   padding,
@@ -23,12 +24,14 @@ type Props = {
   tint?: string;
   /** 14 pt padding instead of 20, for small tiles. */
   compact?: boolean;
+  /** Size to the content instead of filling the row: a tile inside a horizontal scroll. */
+  hug?: boolean;
   testID?: string;
   children: ReactNode;
 };
 
 /** A Sand card: 24 pt corners, the card colour with a hairline border, or Liquid Glass on iOS 26. */
-export function SwiftCard({ onPress, label, tint, compact, testID, children }: Props) {
+export function SwiftCard({ onPress, label, tint, compact, hug, testID, children }: Props) {
   const j = useJariya();
   const glass = useGlassOn() && liquidGlassAvailable() && !tint;
   const surface = glass
@@ -42,9 +45,10 @@ export function SwiftCard({ onPress, label, tint, compact, testID, children }: P
       spacing={8}
       modifiers={[
         padding(compact ? { horizontal: 14, vertical: 14 } : { horizontal: 20, vertical: 20 }),
-        frame({ maxWidth: Infinity, alignment: 'leading' }),
+        ...(hug ? [] : [frame({ maxWidth: Infinity, alignment: 'leading' })]),
         ...surface,
         ...a11y,
+        ...(hug ? [fixedSize({ horizontal: true, vertical: false })] : []),
       ]}
     >
       {children}

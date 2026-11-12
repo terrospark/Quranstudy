@@ -103,6 +103,13 @@ describe('what the native views need', () => {
     expect(mods(screen.getByTestId('swift-button-label')).find((m) => m.$type === 'frame')).toBeUndefined();
   });
 
+  it('a hugging card sizes to its content, so a tile in a horizontal scroll never truncates its number', async () => {
+    await render(<SwiftCard testID="tile" compact hug><RNText>x</RNText></SwiftCard>);
+    const m = mods(screen.getByTestId('tile'));
+    expect(m.find((x) => x.$type === 'fixedSize')?.params[0]).toEqual({ horizontal: true, vertical: false });
+    expect(m.some((x) => x.$type === 'frame' && (x.params[0] as { maxWidth?: number }).maxWidth === Infinity)).toBe(false);
+  });
+
   it('a compact card uses 14 pt padding for the stats tiles', async () => {
     await render(<SwiftCard testID="tile" compact><RNText>x</RNText></SwiftCard>);
     const pad = mods(screen.getByTestId('tile')).find((m) => m.$type === 'padding')!;

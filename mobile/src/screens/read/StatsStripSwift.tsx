@@ -12,10 +12,10 @@ import { SwiftCard, swiftFont } from '../../ui/swift';
 
 type Props = { streak: number; week: WeekDay[]; points: number | null; seconds: number; ayatRead: number };
 
-function Tile({ icon, color, value, caption }: { icon: SFSymbol; color: string; value: string; caption: string }) {
+function Tile({ icon, color, value, caption, hug }: { icon: SFSymbol; color: string; value: string; caption: string; hug?: boolean }) {
   const j = useJariya();
   return (
-    <SwiftCard compact>
+    <SwiftCard compact hug={hug}>
       <HStack spacing={8} alignment="center">
         <Image systemName={icon} size={18} color={color} />
         <Text modifiers={[swiftFont('uiSemiBold', 17), foregroundStyle(j.ink), lineLimit(1)]}>{value}</Text>
@@ -56,14 +56,16 @@ export function WeekCirclesSwift({ days }: { days: WeekDay[] }) {
 export function StatsStripSwift({ streak, week, points, seconds, ayatRead }: Props) {
   const j = useJariya();
   const { isTablet } = useLayout();
+  // In the phone's horizontal scroll a tile hugs its content; on a tablet the five share the row.
+  const hug = !isTablet;
   const tiles: ReactNode[] = [
-    <Tile key="streak" icon="flame.fill" color={j.flame} value={String(streak)} caption={copy.statStreak} />,
-    <SwiftCard key="week" compact>
+    <Tile key="streak" icon="flame.fill" color={j.flame} value={String(streak)} caption={copy.statStreak} hug={hug} />,
+    <SwiftCard key="week" compact hug={hug}>
       <WeekCirclesSwift days={week} />
     </SwiftCard>,
-    <Tile key="points" icon="sparkle" color={j.goldText} value={points === null ? copy.noPoints : formatCompact(points)} caption={copy.statPoints} />,
-    <Tile key="time" icon="clock" color={j.ink} value={formatDuration(seconds)} caption={copy.statTime} />,
-    <Tile key="done" icon="book" color={j.ink} value={formatPercent(ayatRead, TOTAL_AYAT)} caption={copy.statCompleted} />,
+    <Tile key="points" icon="sparkle" color={j.goldText} value={points === null ? copy.noPoints : formatCompact(points)} caption={copy.statPoints} hug={hug} />,
+    <Tile key="time" icon="clock" color={j.ink} value={formatDuration(seconds)} caption={copy.statTime} hug={hug} />,
+    <Tile key="done" icon="book" color={j.ink} value={formatPercent(ayatRead, TOTAL_AYAT)} caption={copy.statCompleted} hug={hug} />,
   ];
   if (isTablet) {
     return (
