@@ -5,6 +5,9 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useActiveLearnerId, useChapters } from '../../../api/queries';
 import { useReadingStats } from '../../../api/reading';
 import type { Chapter, ReadingStats } from '../../../api/types';
+import { useVocabWords } from '../../../api/vocab';
+import { waitFor } from '../../../test-utils/waitFor';
+import { AllWordsSwift } from '../swift/AllWordsSwift';
 import { LengthSheetSwift } from '../swift/LengthSheetSwift';
 import { WordsBySurahSwift } from '../swift/WordsBySurahSwift';
 
@@ -14,6 +17,7 @@ jest.mock('expo-router', () => ({
 }));
 jest.mock('../../../api/queries', () => ({ useActiveLearnerId: jest.fn(), useChapters: jest.fn() }));
 jest.mock('../../../api/reading', () => ({ ...jest.requireActual('../../../api/reading'), useReadingStats: jest.fn() }));
+jest.mock('../../../api/vocab', () => ({ ...jest.requireActual('../../../api/vocab'), useVocabWords: jest.fn() }));
 jest.mock('../../../haptics', () => ({ haptics: { select: jest.fn() } }));
 jest.mock('../../../ui/a11y', () => ({
   useA11y: () => ({ reduceMotion: false, reduceTransparency: false }),
@@ -112,3 +116,78 @@ describe('LengthSheetSwift', () => {
     expect(router.push).toHaveBeenCalledWith('/practice/quiz?mode=meaning&count=10');
   });
 });
+
+describe('AllWordsSwift', () => {
+  const word = (lemma: string, gloss: string, state: 'new' | 'learning' | 'mastered') => ({ lemma, gloss, pos: 'N', state, streak: 0, dueOn: null, example: '1:1:1' });
+  const page = (words: ReturnType<typeof word>[], next: string | null, total: number, extra: object = {}) => ({
+    data: { pages: [{ words, next, total }], pageParams: [null] },
+    error: null,
+    refetch: jest.fn(),
+    hasNextPage: next !== null,
+    isFetchingNextPage: false,
+    fetchNextPage: jest.fn(),
+    ...extra,
+  });
+  const two = [word('كِتَاب', 'book', 'new'), word('نُور', 'light', 'mastered')];
+
+  it('shows the title, the total and the words, one accessible element each', async () => {
+    (useVocabWords as jest.Mock).mockReturnValue(page(two, null, 2));
+    await render(wrap(<AllWordsSwift />));
+    expect(screen.getByText('All words')).toBeTruthy();
+    expect(screen.getByText('2 words')).toBeTruthy();
+    expect(screen.getByLabelText('كِتَاب, book, New')).toBeTruthy();
+    expect(screen.getByLabelText('نُور, light, Mastered')).toBeTruthy();
+  });
+
+  it('Back leaves; Custom and Quick practice open the picker and the length sheet', async () => {
+    (useVocabWords as jest.Mock).mockReturnValue(page(two, null, 2));
+    await render(wrap(<AllWordsSwift />));
+    await fireEvent.press(screen.getByRole('button', { name: 'Back' }));
+    expect(router.back).toHaveBeenCalled();
+    await fireEvent.press(screen.getByRole('button', { name: 'Custom practice' }));
+    expect(router.push).toHaveBeenLastCalledWith('/practice/surah');
+    await fireEvent.press(screen.getByRole('button', { name: 'Quick practice' }));
+    expect(router.push).toHaveBeenLastCalledWith('/practice/length?mode=meaning');
+  });
+
+  it('typing searches after the debounce, not on every key', async () => {
+    (useVocabWords as jest.Mock).mockReturnValue(page(two, null, 2));
+    await render(wrap(<AllWordsSwift />));
+    await fireEvent.changeText(screen.getByLabelText('Search words'), 'mercy');
+    expect(useVocabWords).toHaveBeenLastCalledWith('L1', { state: 'all', q: undefined });
+    await waitFor(() => expect(useVocabWords).toHaveBeenLastCalledWith('L1', { state: 'all', q: 'mercy' }));
+  });
+
+  it('the filter asks for the chosen state', async () => {
+    (useVocabWords as jest.Mock).mockReturnValue(page(two, null, 2));
+    await render(wrap(<AllWordsSwift />));
+    await fireEvent.press(screen.getByRole('radio', { name: 'Mastered' }));
+    expect(useVocabWords).toHaveBeenLastCalledWith('L1', { state: 'mastered', q: undefined });
+  });
+
+  it('the last row appearing loads the next page once; other rows do not', async () => {
+    const more = page(two, 'نُور', 9);
+    (useVocabWords as jest.Mock).mockReturnValue(more);
+    await render(wrap(<AllWordsSwift />));
+    const appear = (label: string) => mods(screen.getByLabelText(label)).find((m) => m.$type === 'onAppear')?.params[0] as (() => void) | undefined;
+    expect(appear('كِتَاب, book, New')).toBeUndefined();
+    appear('نُور, light, Mastered')!();
+    expect(more.fetchNextPage).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows the error with a retry', async () => {
+    const refetch = jest.fn();
+    (useVocabWords as jest.Mock).mockReturnValue({ ...page([], null, 0), data: undefined, error: new Error('Offline'), refetch });
+    await render(wrap(<AllWordsSwift />));
+    await fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
+    expect(refetch).toHaveBeenCalled();
+  });
+
+  it('keeps the Back button and the page chrome outside the scrolling list', async () => {
+    (useVocabWords as jest.Mock).mockReturnValue(page(two, null, 2));
+    await render(wrap(<AllWordsSwift />));
+    expect(within(screen.getByTestId('swift-page-top')).getByRole('button', { name: 'Back' })).toBeTruthy();
+    expect(within(screen.getByTestId('swift-page-scroll')).getByLabelText('كِتَاب, book, New')).toBeTruthy();
+  });
+});
+
