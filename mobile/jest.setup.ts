@@ -4,7 +4,7 @@
  */
 jest.mock('@expo/ui/swift-ui', () => {
   const React = jest.requireActual('react');
-  const { Pressable, Switch, Text: RNText, View } = jest.requireActual('react-native');
+  const { Pressable, Switch, Text: RNText, TextInput, View } = jest.requireActual('react-native');
 
   const mod = (props: Record<string, any>, type: string) =>
     (props.modifiers as { $type: string; params?: unknown[] }[] | undefined)?.find((m) => m.$type === type);
@@ -174,6 +174,15 @@ jest.mock('@expo/ui/swift-ui', () => {
       onValueChange: props.onValueChange,
     });
 
+  // A text field that keeps its label, placeholder and change callback so tests can type into it.
+  const TextField = (props: Record<string, any>) =>
+    React.createElement(TextInput, {
+      testID: props.testID,
+      accessibilityLabel: a11yLabel(props) ?? props.placeholder,
+      placeholder: props.placeholder,
+      onChangeText: props.onTextChange,
+    });
+
   const LazyVStack: Record<string, any> = view('LazyVStack');
   const ForEach = ({ data, children }: Record<string, any>) =>
     React.createElement(React.Fragment, null, ...(data as unknown[]).map((item: unknown, index: number) => children({ item, index })));
@@ -195,6 +204,7 @@ jest.mock('@expo/ui/swift-ui', () => {
     LazyVStack,
     LazyHStack,
     Slider,
+    TextField,
     Switch: Toggle,
     Menu: view('Menu'),
     ContextMenu: view('ContextMenu'),

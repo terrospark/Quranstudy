@@ -9,3 +9,4 @@ export { tappable } from './tappable';
 export { ringModifiers } from './ring';
 export { SwiftSheet } from './SwiftSheet';
 export { SwiftChips } from './SwiftChips';
+export { SwiftPage } from './SwiftPage';
