@@ -174,6 +174,13 @@ On iOS the tab screens are SwiftUI, drawn by `@expo/ui/swift-ui` inside Expo Go:
 - Android, web and the fallback path render the Phase 4 React Native components unchanged; the switch is `swiftUIScreens()`. Both paths read the same hooks (`usePlayAction`, `usePlaybackSheet`, `readerChrome.ts`).
 - Differences from the React Native chrome: the native pill's progress bar has no marker dot; lists in sheets are lazy native rows, not SwiftUI `List`.
 
+## Practice in SwiftUI (spec `2026-11-13-practice-swiftui-design.md`)
+
+- On iOS every screen under Practice is SwiftUI: the **quiz** (all four modes), **Words by surah**, the **practice-length sheet** and **All words**. Android, web and jest keep the React Native screens; the switch is `swiftUIScreens()`.
+- The pushed screens share `SwiftPage` (`src/ui/swift/`): one host with a hand-built top row (back or close, title), a scrolling body in a 608 pt column on iPad, and an optional pinned footer. The React Native wrapper insets it by the status bar and home indicator.
+- Both renderers read the same hooks (`useQuizSession`, `useWordsBySurah`, `useAllWords`), so behaviour is shared. A double tap on a quiz option now sends one answer.
+- Differences from the React Native screens: the search field is uncontrolled (it cannot be cleared from code); All words pages in when its last row appears.
+
 ## Script style (Reader settings)
 
 - **Reader settings → Script** switches every Arabic word in the reader, the word sheet and the ayah-words sheet between **Uthmani** (the default, Amiri Quran) and **IndoPak** (the South Asian style, Noto Nastaliq Urdu). The choice is saved on the device.

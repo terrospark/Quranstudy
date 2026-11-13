@@ -113,3 +113,10 @@ One plan, in this order:
 **Device gate:** `QuizSwift` (task 5) is checked on the iPhone and iPad before the work is called
 done. It is the screen with the most native state (locked options, audio, retry), and its first
 build comes after `SwiftPage` has been seen working in tasks 3 and 4.
+
+## 9. Rulings made while building
+
+- `SwiftPage` insets its host from React Native by the safe areas; the SwiftUI side adds none, so nothing is counted twice.
+- `useQuizSession` guards `pick()` with a per-question ref, so a double tap sends one answer.
+- A shared `SwiftStepper` (also used by the Reader playback sheet) and a `selected` prop on `SwiftCard`.
+- The All words search field is uncontrolled (placeholder + `onTextChange`).
