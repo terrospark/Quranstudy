@@ -1,18 +1,15 @@
 import { FlashList } from '@shopify/flash-list';
 import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useActiveLearnerId } from '../../api/queries';
-import { useVocabWords, type VocabWord, type WordsFilter } from '../../api/vocab';
+import type { VocabWord, WordsFilter } from '../../api/vocab';
 import { copy } from '../../copy';
 import { useJariya } from '../../theme/theme';
 import { ErrorCard } from '../../ui/ErrorCard';
 import { Segmented } from '../../ui/Segmented';
 import { SandButton } from '../../ui/sand/SandButton';
+import { useAllWords } from './useAllWords';
 
-const DEBOUNCE_MS = 300;
-const leave = () => (router.canGoBack() ? router.back() : router.replace('/memorize'));
 
 const FILTERS: readonly { value: WordsFilter['state']; label: string }[] = [
   { value: 'all', label: copy.filterAll },
@@ -52,24 +49,12 @@ function WordRow({ word }: { word: VocabWord }) {
 export function AllWords() {
   const j = useJariya();
   const insets = useSafeAreaInsets();
-  const learnerId = useActiveLearnerId();
-  const [query, setQuery] = useState('');
-  const [debounced, setDebounced] = useState('');
-  const [filter, setFilter] = useState<WordsFilter['state']>('all');
-
-  useEffect(() => {
-    const t = setTimeout(() => setDebounced(query), DEBOUNCE_MS);
-    return () => clearTimeout(t);
-  }, [query]);
-
-  const words = useVocabWords(learnerId, { state: filter, q: debounced || undefined });
-  const list = words.data?.pages.flatMap((p) => p.words) ?? [];
-  const total = words.data?.pages[0]?.total ?? 0;
+  const w = useAllWords();
 
   return (
     <View style={[styles.screen, { backgroundColor: j.bg, paddingTop: insets.top }]}>
       <View style={styles.header}>
-        <Pressable accessibilityRole="button" accessibilityLabel={copy.readerBack} onPress={leave} style={styles.back}>
+        <Pressable accessibilityRole="button" accessibilityLabel={copy.readerBack} onPress={w.back} style={styles.back}>
           <Text style={[styles.backText, { color: j.accent }]}>‹ {copy.readerBack}</Text>
         </Pressable>
         <Text accessibilityRole="header" maxFontSizeMultiplier={1.3} style={[styles.title, { color: j.ink }]}>
@@ -89,25 +74,25 @@ export function AllWords() {
         accessibilityLabel={copy.searchWords}
         placeholder={copy.searchWords}
         placeholderTextColor={j.muted}
-        value={query}
-        onChangeText={setQuery}
+        value={w.query}
+        onChangeText={w.setQuery}
         style={[styles.search, { color: j.ink, borderColor: j.outline }]}
       />
       <View style={styles.filterWrap}>
-        <Segmented label={copy.filterWordsLabel} hideLabel options={FILTERS} value={filter} onChange={setFilter} />
+        <Segmented label={copy.filterWordsLabel} hideLabel options={FILTERS} value={w.filter} onChange={w.setFilter} />
       </View>
       <Text maxFontSizeMultiplier={1.3} style={[styles.count, { color: j.soft }]}>
-        {copy.wordsCount(total)}
+        {copy.wordsCount(w.total)}
       </Text>
-      {words.error ? (
-        <ErrorCard error={words.error} onRetry={() => void words.refetch()} />
+      {w.error ? (
+        <ErrorCard error={w.error} onRetry={w.retry} />
       ) : (
         <FlashList
           testID="all-words-list"
-          data={list}
-          keyExtractor={(w) => w.lemma}
+          data={w.words}
+          keyExtractor={(x) => x.lemma}
           renderItem={({ item }) => <WordRow word={item} />}
-          onEndReached={() => words.hasNextPage && void words.fetchNextPage()}
+          onEndReached={w.loadMore}
           contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
         />
       )}

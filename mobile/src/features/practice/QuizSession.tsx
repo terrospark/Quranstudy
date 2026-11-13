@@ -1,20 +1,15 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useActiveLearnerId } from '../../api/queries';
 import type { QuizMode } from '../../api/vocab';
-import { useAnswerWord, useQuizQuestions } from '../../api/vocab';
-import { usePlayer } from '../../audio/player';
 import { copy } from '../../copy';
-import { haptics } from '../../haptics';
 import { useJariya } from '../../theme/theme';
 import { ErrorCard } from '../../ui/ErrorCard';
 import { SandButton } from '../../ui/sand/SandButton';
 import { Shimmer } from '../../ui/Shimmer';
 import { QuizCard } from './QuizCard';
 import { QuizSummary } from './QuizSummary';
-import { correctCount, initialQuizState, isAnswered, quizReducer, type QuizState } from './quiz';
-import { useWordAudioUrl } from './useWordAudioUrl';
+import { useQuizSession } from './useQuizSession';
 
 interface Props {
   mode: QuizMode;
@@ -52,132 +47,59 @@ function Frame({ onClose, progress, children }: { onClose: () => void; progress?
  */
 export function QuizSession({ mode, count, chapter, from, to, onClose }: Props) {
   const j = useJariya();
-  const learnerId = useActiveLearnerId();
-  const questions = useQuizQuestions(learnerId, { mode, count, chapter, from, to }, !!learnerId);
-  const answer = useAnswerWord(learnerId);
-  const [state, setState] = useState<QuizState | null>(null);
-  const [masteredCount, setMasteredCount] = useState(0);
-  /** Lemmas whose answer failed to save, so the question can offer a retry (mirrors ReviewSession). */
-  const [failed, setFailed] = useState<Set<string>>(new Set());
+  const v = useQuizSession({ mode, count, chapter, from, to });
 
-  useEffect(() => {
-    usePlayer.getState().pause();
-  }, []);
-
-  const list = questions.data ?? [];
-  if (state === null && questions.data) setState(initialQuizState(questions.data.length));
-
-  const current = state ? list[state.index] : undefined;
-  const audioUrl = useWordAudioUrl(mode === 'audio' ? (current?.location ?? null) : null);
-  const playedKey = useRef<string | null>(null);
-  useEffect(() => {
-    if (mode === 'audio' && current && audioUrl && playedKey.current !== current.location) {
-      playedKey.current = current.location;
-      void usePlayer.getState().playWord(audioUrl);
-    }
-  }, [mode, current, audioUrl]);
-
-  const restart = () => {
-    setState(null);
-    setMasteredCount(0);
-    playedKey.current = null;
-    void questions.refetch();
-  };
-
-  /** Sends one answer; a failure warns and leaves the lemma in `failed` for Retry to clear. */
-  const sendAnswer = (lemma: string, correct: boolean) => {
-    answer.mutate(
-      { lemma, correct },
-      {
-        onSuccess: (res) => {
-          setFailed((s) => (s.has(lemma) ? new Set([...s].filter((l) => l !== lemma)) : s));
-          if (res.state === 'mastered') setMasteredCount((n) => n + 1);
-        },
-        onError: () => {
-          void haptics.warn();
-          setFailed((s) => new Set(s).add(lemma));
-        },
-      },
-    );
-  };
-  const pick = (option: number) => {
-    if (!state || !current) return;
-    setState(quizReducer(state, { type: 'pick', option }));
-    sendAnswer(current.lemma, option === current.answer);
-  };
-  const retry = () => {
-    if (!state || !current) return;
-    const picked = state.picked[state.index];
-    if (picked === null) return;
-    sendAnswer(current.lemma, picked === current.answer);
-  };
-  const next = () => state && setState(quizReducer(state, { type: 'next' }));
-
-  if (!learnerId) {
-    return (
-      <Frame onClose={onClose}>
-        <Text style={[styles.nothing, { color: j.soft }]}>{copy.quizNothing}</Text>
-      </Frame>
-    );
+  switch (v.phase) {
+    case 'nolearner':
+    case 'empty':
+      return (
+        <Frame onClose={onClose}>
+          <Text style={[styles.nothing, { color: j.soft }]}>{copy.quizNothing}</Text>
+        </Frame>
+      );
+    case 'error':
+      return (
+        <Frame onClose={onClose}>
+          <ErrorCard error={v.error} onRetry={v.retry} />
+        </Frame>
+      );
+    case 'loading':
+      return (
+        <Frame onClose={onClose}>
+          <View accessible accessibilityLabel="Loading" accessibilityRole="progressbar">
+            <Shimmer width="100%" height={260} radius={20} />
+          </View>
+        </Frame>
+      );
+    case 'summary':
+      return (
+        <Frame onClose={onClose}>
+          <QuizSummary correct={v.correct} total={v.total} masteredCount={v.masteredCount} onDone={onClose} onPracticeAgain={v.practiceAgain} />
+        </Frame>
+      );
+    case 'question':
+      return (
+        <Frame onClose={onClose} progress={`${v.index + 1} of ${v.total}`}>
+          <QuizCard
+            question={v.question}
+            picked={v.picked}
+            onPick={v.pick}
+            arabicPrompt={v.arabicPrompt}
+            audioUrl={v.audioUrl}
+            onPlayAudio={v.playAudio}
+          />
+          {v.saveFailed && (
+            <View style={styles.saveFailed}>
+              <Text style={[styles.saveFailedText, { color: j.error }]}>{copy.quizSaveFailed}</Text>
+              <Pressable accessibilityRole="button" accessibilityLabel={copy.quizRetry} onPress={v.retrySave} style={styles.retryButton}>
+                <Text style={[styles.retryText, { color: j.accent }]}>{copy.quizRetry}</Text>
+              </Pressable>
+            </View>
+          )}
+          {v.answered && <SandButton label={copy.quizNext} variant="filled" onPress={v.next} />}
+        </Frame>
+      );
   }
-  if (questions.error) {
-    return (
-      <Frame onClose={onClose}>
-        <ErrorCard error={questions.error} onRetry={() => void questions.refetch()} />
-      </Frame>
-    );
-  }
-  if (!questions.data || !state) {
-    return (
-      <Frame onClose={onClose}>
-        <View accessible accessibilityLabel="Loading" accessibilityRole="progressbar">
-          <Shimmer width="100%" height={260} radius={20} />
-        </View>
-      </Frame>
-    );
-  }
-  if (list.length === 0) {
-    return (
-      <Frame onClose={onClose}>
-        <Text style={[styles.nothing, { color: j.soft }]}>{copy.quizNothing}</Text>
-      </Frame>
-    );
-  }
-  if (state.done) {
-    return (
-      <Frame onClose={onClose}>
-        <QuizSummary
-          correct={correctCount(state, list)}
-          total={list.length}
-          masteredCount={masteredCount}
-          onDone={onClose}
-          onPracticeAgain={restart}
-        />
-      </Frame>
-    );
-  }
-
-  return (
-    <Frame onClose={onClose} progress={`${state.index + 1} of ${list.length}`}>
-      <QuizCard
-        question={current!}
-        picked={state.picked[state.index]}
-        onPick={pick}
-        arabicPrompt={mode !== 'word'}
-        audioUrl={mode === 'audio' ? audioUrl : undefined}
-        onPlayAudio={() => audioUrl && void usePlayer.getState().playWord(audioUrl)}
-      />
-      {current && failed.has(current.lemma) && (
-        <View style={styles.saveFailed}>
-          <Text style={[styles.saveFailedText, { color: j.error }]}>{copy.quizSaveFailed}</Text>
-          <Pressable accessibilityRole="button" accessibilityLabel={copy.quizRetry} onPress={retry} style={styles.retryButton}>
-            <Text style={[styles.retryText, { color: j.accent }]}>{copy.quizRetry}</Text>
-          </Pressable>
-        </View>
-      )}
-      {isAnswered(state) && <SandButton label={copy.quizNext} variant="filled" onPress={next} />}
-    </Frame>
-  );
 }
 
 const styles = StyleSheet.create({

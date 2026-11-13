@@ -1,9 +1,5 @@
-import { router } from 'expo-router';
-import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useActiveLearnerId, useChapters } from '../../api/queries';
-import { recentReads, useReadingStats } from '../../api/reading';
 import type { ChapterRead } from '../../api/types';
 import { copy } from '../../copy';
 import { relativeDay } from '../read/relativeDay';
@@ -12,14 +8,7 @@ import { Card } from '../../ui/sand/Card';
 import { Column } from '../../ui/sand/Column';
 import { SandButton } from '../../ui/sand/SandButton';
 import { StarBadge } from '../../ui/sand/StarBadge';
-
-interface Choice {
-  chapter: number;
-  from: number;
-  to: number;
-}
-
-const leave = () => (router.canGoBack() ? router.back() : router.replace('/memorize'));
+import { useWordsBySurah } from './useWordsBySurah';
 
 function Stepper({
   label,
@@ -100,36 +89,13 @@ function RecentCard({ read, name, selected, onPress }: { read: ChapterRead; name
 export function WordsBySurah() {
   const j = useJariya();
   const insets = useSafeAreaInsets();
-  const learnerId = useActiveLearnerId();
-  const stats = useReadingStats(learnerId);
-  const chapters = useChapters();
-  const recents = recentReads(stats.data, 5);
-
-  const [chosen, setChosen] = useState<Choice | null>(null);
-  const [customChapter, setCustomChapter] = useState(1);
-  const [customFrom, setCustomFrom] = useState(1);
-  const [customTo, setCustomTo] = useState(1);
-  const versesCountOf = (chapter: number) => chapters.data?.find((c) => c.id === chapter)?.versesCount ?? 286;
-
-  const applyCustom = (chapter: number, from: number, to: number) => {
-    const vc = versesCountOf(chapter);
-    const clampedFrom = Math.min(Math.max(from, 1), vc);
-    const clampedTo = Math.max(clampedFrom, Math.min(to, vc));
-    setCustomChapter(chapter);
-    setCustomFrom(clampedFrom);
-    setCustomTo(clampedTo);
-    setChosen({ chapter, from: clampedFrom, to: clampedTo });
-  };
-
-  const start = () => {
-    if (!chosen) return;
-    router.push(`/practice/length?mode=meaning&chapter=${chosen.chapter}&from=${chosen.from}&to=${chosen.to}`);
-  };
+  const w = useWordsBySurah();
+  const { custom } = w;
 
   return (
     <View style={[styles.screen, { backgroundColor: j.bg, paddingTop: insets.top }]}>
       <View style={styles.header}>
-        <Pressable accessibilityRole="button" accessibilityLabel={copy.readerBack} onPress={leave} style={styles.back}>
+        <Pressable accessibilityRole="button" accessibilityLabel={copy.readerBack} onPress={w.back} style={styles.back}>
           <Text style={[styles.backText, { color: j.accent }]}>‹ {copy.readerBack}</Text>
         </Pressable>
       </View>
@@ -142,29 +108,14 @@ export function WordsBySurah() {
             {copy.wordsBySurahIntro}
           </Text>
 
-          {recents.length > 0 && (
+          {w.recents.length > 0 && (
             <>
               <Text maxFontSizeMultiplier={1.3} style={[styles.sectionLabel, { color: j.soft }]}>
                 {copy.recentReadingsLabel}
               </Text>
-              {recents.map((r) => {
-                const name = chapters.data?.find((c) => c.id === r.chapter)?.nameSimple ?? `Surah ${r.chapter}`;
-                const selected = chosen?.chapter === r.chapter && chosen.from === 1 && chosen.to === r.lastVerse;
-                return (
-                  <RecentCard
-                    key={r.chapter}
-                    read={r}
-                    name={name}
-                    selected={selected}
-                    onPress={() => {
-                      setChosen({ chapter: r.chapter, from: 1, to: r.lastVerse });
-                      setCustomChapter(r.chapter);
-                      setCustomFrom(1);
-                      setCustomTo(r.lastVerse);
-                    }}
-                  />
-                );
-              })}
+              {w.recents.map((r) => (
+                <RecentCard key={r.read.chapter} read={r.read} name={r.name} selected={r.selected} onPress={r.choose} />
+              ))}
             </>
           )}
 
@@ -172,14 +123,14 @@ export function WordsBySurah() {
             {copy.customRangeLabel}
           </Text>
           <Card style={styles.customCard}>
-            <Stepper label={copy.practiceSurahLabel} value={customChapter} min={1} max={114} onChange={(v) => applyCustom(v, customFrom, customTo)} />
-            <Stepper label={copy.fromAyah} value={customFrom} min={1} max={versesCountOf(customChapter)} onChange={(v) => applyCustom(customChapter, v, customTo)} />
-            <Stepper label={copy.toAyah} value={customTo} min={customFrom} max={versesCountOf(customChapter)} onChange={(v) => applyCustom(customChapter, customFrom, v)} />
+            <Stepper label={copy.practiceSurahLabel} value={custom.chapter} min={1} max={114} onChange={custom.setChapter} />
+            <Stepper label={copy.fromAyah} value={custom.from} min={1} max={custom.versesCount} onChange={custom.setFrom} />
+            <Stepper label={copy.toAyah} value={custom.to} min={custom.from} max={custom.versesCount} onChange={custom.setTo} />
           </Card>
         </Column>
       </ScrollView>
       <View style={[styles.footer, { paddingBottom: insets.bottom + 16 }]}>
-        <SandButton label={copy.startPractice} variant={chosen ? 'filled' : 'outline'} disabled={!chosen} onPress={start} />
+        <SandButton label={copy.startPractice} variant={w.canStart ? 'filled' : 'outline'} disabled={!w.canStart} onPress={w.start} />
       </View>
     </View>
   );
