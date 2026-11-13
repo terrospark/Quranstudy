@@ -4,24 +4,10 @@ import { accessibilityLabel, accessibilityValue, foregroundStyle, lineLimit, tin
 import { copy } from '../../../copy';
 import { useJariya } from '../../../theme/theme';
 import { snapToStep } from '../../../ui/native/Slider';
-import { SwiftButton, SwiftCard, SwiftChips, SwiftIconButton, SwiftSheet, swiftFont } from '../../../ui/swift';
+import { SwiftButton, SwiftCard, SwiftChips, SwiftSheet, SwiftStepper, swiftFont } from '../../../ui/swift';
 import { RANGES, RATES, REPEAT_AYAH, REPEAT_RANGE, usePlaybackSheet } from '../usePlaybackSheet';
 
 const SPEED = { min: 0.5, max: 2, step: 0.25 };
-
-/** "From ayah 3" with a minus and a plus, clamped to `min..max`. */
-function Stepper({ label, value, min, max, onChange }: { label: string; value: number; min: number; max: number; onChange: (v: number) => void }) {
-  const j = useJariya();
-  const lower = label.toLowerCase();
-  return (
-    <HStack spacing={12} alignment="center">
-      <Text modifiers={[swiftFont('ui', 16), foregroundStyle(j.ink)]}>{`${label} ${value}`}</Text>
-      <Spacer />
-      <SwiftIconButton hitArea systemImage="minus" label={`Decrease ${lower}`} disabled={value <= min} onPress={() => onChange(value - 1)} />
-      <SwiftIconButton hitArea systemImage="plus" label={`Increase ${lower}`} disabled={value >= max} onPress={() => onChange(value + 1)} />
-    </HStack>
-  );
-}
 
 /** The playback sheet in SwiftUI: position, reciter, what to play, speed, repeat, and Play or Pause. */
 export function PlaybackSheetSwift() {
@@ -43,8 +29,8 @@ export function PlaybackSheetSwift() {
       <SwiftChips label={copy.playRange} options={RANGES} value={s.range} onChange={s.chooseRange} />
       {s.range === 'custom' && s.count > 0 ? (
         <>
-          <Stepper label={copy.fromAyah} value={s.bounds.first + 1} min={1} max={s.bounds.last + 1} onChange={s.setFrom} />
-          <Stepper label={copy.toAyah} value={s.bounds.last + 1} min={s.bounds.first + 1} max={s.count} onChange={s.setTo} />
+          <SwiftStepper label={copy.fromAyah} value={s.bounds.first + 1} min={1} max={s.bounds.last + 1} onChange={s.setFrom} />
+          <SwiftStepper label={copy.toAyah} value={s.bounds.last + 1} min={s.bounds.first + 1} max={s.count} onChange={s.setTo} />
         </>
       ) : null}
 
