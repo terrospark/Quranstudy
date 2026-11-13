@@ -1,5 +1,5 @@
 import { HStack, Spacer, Text, VStack } from '@expo/ui/swift-ui';
-import { foregroundStyle } from '@expo/ui/swift-ui/modifiers';
+import { accessibilityAddTraits, foregroundStyle } from '@expo/ui/swift-ui/modifiers';
 import { copy } from '../../../copy';
 import { StarBadgeSwift } from '../../../screens/read/ContinueSwift';
 import { useJariya } from '../../../theme/theme';
@@ -18,7 +18,7 @@ export function WordsBySurahSwift() {
       leading={<SwiftIconButton hitArea systemImage="chevron.left" label={copy.readerBack} onPress={w.back} />}
       footer={<SwiftButton label={copy.startPractice} variant={w.canStart ? 'filled' : 'outlined'} disabled={!w.canStart} onPress={w.start} />}
     >
-      <Text modifiers={[swiftFont('display', 24), foregroundStyle(j.ink)]}>{copy.wordsBySurah}</Text>
+      <Text modifiers={[swiftFont('display', 24), foregroundStyle(j.ink), accessibilityAddTraits(['isHeader'])]}>{copy.wordsBySurah}</Text>
       <Text modifiers={[swiftFont('ui', 15), foregroundStyle(j.soft)]}>{copy.wordsBySurahIntro}</Text>
 
       {w.recents.length > 0 ? (

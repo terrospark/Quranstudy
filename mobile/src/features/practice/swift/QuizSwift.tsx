@@ -1,10 +1,11 @@
 import { Button, HStack, Image, Text, VStack } from '@expo/ui/swift-ui';
 import {
+  accessibilityAddTraits,
   accessibilityLabel,
+  accessibilityValue,
   buttonBorderShape,
   buttonStyle,
   controlSize,
-  disabled as disabledModifier,
   font,
   foregroundStyle,
   frame,
@@ -48,7 +49,7 @@ export function QuizSwift({ mode, count, chapter, from, to, onClose }: Props) {
       case 'summary':
         return (
           <VStack spacing={16} modifiers={[frame({ maxWidth: Infinity })]}>
-            <Text modifiers={[swiftFont('display', 28), foregroundStyle(j.ink)]}>{copy.quizScoreLine(v.correct, v.total)}</Text>
+            <Text modifiers={[swiftFont('display', 28), foregroundStyle(j.ink), accessibilityAddTraits(['isHeader'])]}>{copy.quizScoreLine(v.correct, v.total)}</Text>
             {v.masteredCount > 0 ? (
               <Text modifiers={[swiftFont('uiMedium', 17), foregroundStyle(j.accent)]}>{copy.quizMasteredLine(v.masteredCount)}</Text>
             ) : null}
@@ -67,7 +68,7 @@ export function QuizSwift({ mode, count, chapter, from, to, onClose }: Props) {
             {hasAudio ? (
               <Button
                 onPress={v.playAudio}
-                modifiers={[buttonStyle('borderedProminent'), buttonBorderShape('circle'), tint(j.buttonFill), accessibilityLabel('Play')]}
+                modifiers={[buttonStyle('borderedProminent'), buttonBorderShape('circle'), tint(j.buttonFill), accessibilityLabel(copy.quizPlay)]}
               >
                 <Image systemName="speaker.wave.2.fill" size={28} color={j.buttonInk} modifiers={[frame({ width: 64, height: 64 })]} />
               </Button>
@@ -97,10 +98,13 @@ export function QuizSwift({ mode, count, chapter, from, to, onClose }: Props) {
                       controlSize('large'),
                       tint(right ? j.chipOn : wrong ? j.error : j.ink),
                       accessibilityLabel(o),
-                      disabledModifier(v.answered),
+                      // Not disabled: a disabled button greys out its tint, and the colours are the feedback.
+                      // The hook ignores taps once answered.
+                      ...(i === v.picked ? [accessibilityAddTraits(['isSelected'])] : []),
+                      ...(right ? [accessibilityValue(copy.quizCorrect)] : wrong ? [accessibilityValue(copy.quizIncorrect)] : []),
                     ]}
                   >
-                    <Text modifiers={[swiftFont('uiMedium', 17), foregroundStyle(right ? j.buttonInk : wrong ? j.error : j.ink), frame({ maxWidth: Infinity })]}>{o}</Text>
+                    <Text modifiers={[swiftFont('uiMedium', 17), foregroundStyle(right ? j.buttonInk : wrong ? j.error : j.ink), multilineTextAlignment('center'), frame({ maxWidth: Infinity })]}>{o}</Text>
                   </Button>
                 );
               })}

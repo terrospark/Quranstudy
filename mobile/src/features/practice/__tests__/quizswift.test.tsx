@@ -54,7 +54,7 @@ beforeEach(() => {
   (useActiveLearnerId as jest.Mock).mockReturnValue('L1');
   (useVerses as jest.Mock).mockReturnValue(result({ data: [] }));
   (useQuizQuestions as jest.Mock).mockReturnValue(result({ data: two }));
-  (useAnswerWord as jest.Mock).mockReturnValue({ mutate: jest.fn() });
+  (useAnswerWord as jest.Mock).mockReturnValue({ mutateAsync: jest.fn().mockResolvedValue({ lemma: 'x', state: 'learning', streak: 1, dueOn: null }) });
 });
 
 describe('QuizSwift', () => {
@@ -76,15 +76,16 @@ describe('QuizSwift', () => {
   });
 
   it('a correct tap sends the answer once, shows Next, and locks every option', async () => {
-    const mutate = jest.fn();
-    (useAnswerWord as jest.Mock).mockReturnValue({ mutate });
+    const mutate = jest.fn().mockResolvedValue({ lemma: 'x', state: 'learning', streak: 1, dueOn: null });
+    (useAnswerWord as jest.Mock).mockReturnValue({ mutateAsync: mutate });
     await render(ui());
     await fireEvent.press(screen.getByRole('button', { name: 'book' }));
-    expect(mutate).toHaveBeenCalledWith({ lemma: 'كِتَاب', correct: true }, expect.anything());
+    expect(mutate).toHaveBeenCalledWith({ lemma: 'كِتَاب', correct: true });
     await fireEvent.press(screen.getByRole('button', { name: 'light' }));
     await fireEvent.press(screen.getByRole('button', { name: 'book' }));
     expect(mutate).toHaveBeenCalledTimes(1);
-    for (const o of OPTIONS) expect(screen.getByRole('button', { name: o }).props.accessibilityState).toMatchObject({ disabled: true });
+    // Not disabled: a disabled SwiftUI button greys out its tint, and the colours are the feedback.
+    for (const o of OPTIONS) expect(mods(screen.getByRole('button', { name: o })).some((m) => m.$type === 'disabled')).toBe(false);
     expect(screen.getByRole('button', { name: 'Next' })).toBeTruthy();
   });
 
@@ -101,6 +102,25 @@ describe('QuizSwift', () => {
     expect(style('mercy')).toBe('bordered');
   });
 
+  it('after a wrong pick VoiceOver hears which was chosen and which was right', async () => {
+    await render(ui());
+    const find = (o: string, t: string) => mods(screen.getByRole('button', { name: o })).find((m) => m.$type === t)?.params[0];
+    expect(find('light', 'accessibilityAddTraits')).toBeUndefined();
+    await fireEvent.press(screen.getByRole('button', { name: 'light' }));
+    expect(find('light', 'accessibilityAddTraits')).toContain('isSelected');
+    expect(find('light', 'accessibilityValue')).toBe('Incorrect');
+    expect(find('book', 'accessibilityValue')).toBe('Correct');
+    expect(find('mercy', 'accessibilityValue')).toBeUndefined();
+  });
+
+  it('the score on the summary is a heading', async () => {
+    (useQuizQuestions as jest.Mock).mockReturnValue(result({ data: [q('كِتَاب', 0)] }));
+    await render(ui({ count: 1 }));
+    await fireEvent.press(screen.getByRole('button', { name: 'book' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Next' }));
+    expect(mod(screen.getByText('1 of 1 correct'), 'accessibilityAddTraits')).toContain('isHeader');
+  });
+
   it('Next advances, and the last Next shows the score', async () => {
     await render(ui());
     await fireEvent.press(screen.getByRole('button', { name: 'book' }));
@@ -114,7 +134,7 @@ describe('QuizSwift', () => {
   it('the summary shows what was mastered, and Practice again starts a fresh quiz', async () => {
     const refetch = jest.fn();
     (useQuizQuestions as jest.Mock).mockReturnValue(result({ data: [q('كِتَاب', 0)], refetch }));
-    (useAnswerWord as jest.Mock).mockReturnValue({ mutate: jest.fn((_i, o) => o.onSuccess({ lemma: 'x', state: 'mastered', streak: 3, dueOn: null })) });
+    (useAnswerWord as jest.Mock).mockReturnValue({ mutateAsync: jest.fn(() => Promise.resolve({ lemma: 'x', state: 'mastered', streak: 3, dueOn: null })) });
     const onClose = jest.fn();
     await render(ui({ count: 1, onClose }));
     await fireEvent.press(screen.getByRole('button', { name: 'book' }));
@@ -131,15 +151,15 @@ describe('QuizSwift', () => {
   it('a failed save warns and offers Retry, which sends the same answer again', async () => {
     const mutate = jest
       .fn()
-      .mockImplementationOnce((_i, o) => o.onError(new Error('offline')))
-      .mockImplementationOnce((_i, o) => o.onSuccess({ lemma: 'كِتَاب', state: 'learning', streak: 1, dueOn: null }));
-    (useAnswerWord as jest.Mock).mockReturnValue({ mutate });
+      .mockImplementationOnce(() => Promise.reject(new Error('offline')))
+      .mockImplementationOnce(() => Promise.resolve({ lemma: 'كِتَاب', state: 'learning', streak: 1, dueOn: null }));
+    (useAnswerWord as jest.Mock).mockReturnValue({ mutateAsync: mutate });
     await render(ui());
     await fireEvent.press(screen.getByRole('button', { name: 'book' }));
     expect(haptics.warn).toHaveBeenCalled();
     expect(screen.getByText("Couldn't save this answer")).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Retry' }));
-    expect(mutate).toHaveBeenLastCalledWith({ lemma: 'كِتَاب', correct: true }, expect.anything());
+    expect(mutate).toHaveBeenLastCalledWith({ lemma: 'كِتَاب', correct: true });
     expect(screen.queryByText("Couldn't save this answer")).toBeNull();
   });
 

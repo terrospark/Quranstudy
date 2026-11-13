@@ -49,7 +49,7 @@ beforeEach(() => {
   (useActiveLearnerId as jest.Mock).mockReturnValue('L1');
   (useVerses as jest.Mock).mockReturnValue({ data: [], error: null, refetch: jest.fn() });
   (useQuizQuestions as jest.Mock).mockReturnValue({ data: [q], error: null, refetch: jest.fn() });
-  (useAnswerWord as jest.Mock).mockReturnValue({ mutate: jest.fn() });
+  (useAnswerWord as jest.Mock).mockReturnValue({ mutateAsync: jest.fn().mockResolvedValue({ lemma: 'x', state: 'learning', streak: 1, dueOn: null }) });
 });
 
 describe('practice/quiz route', () => {

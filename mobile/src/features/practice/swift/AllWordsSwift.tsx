@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
-import { Divider, HStack, LazyVStack, Picker, Text, TextField, VStack } from '@expo/ui/swift-ui';
+import { Divider, HStack, LazyVStack, Picker, ProgressView, Text, TextField, VStack } from '@expo/ui/swift-ui';
 import {
+  accessibilityAddTraits,
   accessibilityElement,
   accessibilityLabel,
   autocorrectionDisabled,
@@ -40,7 +41,7 @@ export function AllWordsSwift() {
     <SwiftPage
       testID="all-words-swift"
       leading={<SwiftIconButton hitArea systemImage="chevron.left" label={copy.readerBack} onPress={w.back} />}
-      middle={<Text modifiers={[swiftFont('display', 18), foregroundStyle(j.ink)]}>{copy.allWordsTitle}</Text>}
+      middle={<Text modifiers={[swiftFont('display', 18), foregroundStyle(j.ink), accessibilityAddTraits(['isHeader'])]}>{copy.allWordsTitle}</Text>}
     >
       <HStack spacing={12}>
         <SwiftButton label={copy.customPractice} variant="outlined" fill={false} onPress={() => router.push('/practice/surah')} />
@@ -64,7 +65,7 @@ export function AllWordsSwift() {
       ) : (
         <LazyVStack alignment="leading" spacing={0}>
           <LazyVStack.ForEach data={w.words} keyExtractor={(x) => x.lemma}>
-            {({ item, index }) => (
+            {({ item }) => (
               <VStack alignment="leading" spacing={0}>
                 <HStack
                   spacing={12}
@@ -73,8 +74,6 @@ export function AllWordsSwift() {
                     frame({ minHeight: 56 }),
                     accessibilityElement('ignore'),
                     accessibilityLabel(`${item.lemma}, ${item.gloss}, ${stateLabel(item.state)}`),
-                    // The last row appearing asks for the next page.
-                    ...(index === w.words.length - 1 ? [onAppear(w.loadMore)] : []),
                   ]}
                 >
                   <Text modifiers={[font({ family: 'AmiriQuran', size: 20 }), foregroundStyle(j.ink)]}>{item.lemma}</Text>
@@ -87,6 +86,8 @@ export function AllWordsSwift() {
               </VStack>
             )}
           </LazyVStack.ForEach>
+          {/* Appears when the list runs out; keyed by the page so a fresh one appears after each load. */}
+          {w.hasMore ? <ProgressView key={w.words.length} testID="all-words-more" modifiers={[onAppear(w.loadMore), frame({ maxWidth: Infinity }), padding({ vertical: 16 })]} /> : null}
         </LazyVStack>
       )}
     </SwiftPage>

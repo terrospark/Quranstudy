@@ -27,6 +27,8 @@ export function useAllWords() {
     setFilter,
     words: list,
     total: words.data?.pages[0]?.total ?? 0,
+    /** Another page exists to load. */
+    hasMore: !!words.hasNextPage,
     error: words.error,
     retry: () => void words.refetch(),
     /** The next page, once: nothing without a next page or while one is loading. */

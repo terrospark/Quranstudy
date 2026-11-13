@@ -56,13 +56,17 @@ export function useQuizSession({ mode, count, chapter, from, to }: QuizParams): 
   const [failed, setFailed] = useState<Set<string>>(new Set());
   // The question already answered, so two taps in one tick send one answer.
   const answeredAt = useRef(-1);
+  // Lemmas whose save is in flight, so Retry cannot send the same answer twice.
+  const saving = useRef(new Set<string>());
+  // "Practice again" is fetching a new set; the old questions must not show meanwhile.
+  const [restarting, setRestarting] = useState(false);
 
   useEffect(() => {
     usePlayer.getState().pause();
   }, []);
 
   const list = questions.data ?? [];
-  if (state === null && questions.data) setState(initialQuizState(questions.data.length));
+  if (state === null && questions.data && !restarting) setState(initialQuizState(questions.data.length));
 
   const current = state ? list[state.index] : undefined;
   const audioUrl = useWordAudioUrl(mode === 'audio' ? (current?.location ?? null) : null);
@@ -74,25 +78,27 @@ export function useQuizSession({ mode, count, chapter, from, to }: QuizParams): 
     }
   }, [mode, current, audioUrl]);
 
+  // Each call settles on its own promise, so an answer still saving when the next is sent is not lost.
   const sendAnswer = (lemma: string, correct: boolean) => {
-    answer.mutate(
-      { lemma, correct },
-      {
-        onSuccess: (res) => {
-          setFailed((s) => (s.has(lemma) ? new Set([...s].filter((l) => l !== lemma)) : s));
-          if (res.state === 'mastered') setMasteredCount((n) => n + 1);
-        },
-        onError: () => {
-          void haptics.warn();
-          setFailed((s) => new Set(s).add(lemma));
-        },
+    if (saving.current.has(lemma)) return;
+    saving.current.add(lemma);
+    answer.mutateAsync({ lemma, correct }).then(
+      (res) => {
+        saving.current.delete(lemma);
+        setFailed((s) => (s.has(lemma) ? new Set([...s].filter((l) => l !== lemma)) : s));
+        if (res.state === 'mastered') setMasteredCount((n) => n + 1);
+      },
+      () => {
+        saving.current.delete(lemma);
+        void haptics.warn();
+        setFailed((s) => new Set(s).add(lemma));
       },
     );
   };
 
   if (!learnerId) return { phase: 'nolearner' };
   if (questions.error) return { phase: 'error', error: questions.error, retry: () => void questions.refetch() };
-  if (!questions.data || !state) return { phase: 'loading' };
+  if (!questions.data || !state || restarting) return { phase: 'loading' };
   if (list.length === 0) return { phase: 'empty' };
   if (state.done) {
     return {
@@ -106,7 +112,9 @@ export function useQuizSession({ mode, count, chapter, from, to }: QuizParams): 
         setFailed(new Set());
         playedKey.current = null;
         answeredAt.current = -1;
-        void questions.refetch();
+        saving.current.clear();
+        setRestarting(true);
+        void Promise.resolve(questions.refetch()).finally(() => setRestarting(false));
       },
     };
   }

@@ -50,7 +50,7 @@ beforeEach(() => {
   (useActiveLearnerId as jest.Mock).mockReturnValue('L1');
   (useVerses as jest.Mock).mockReturnValue(result({ data: [] }));
   (useQuizQuestions as jest.Mock).mockReturnValue(result({ data: two }));
-  (useAnswerWord as jest.Mock).mockReturnValue({ mutate: jest.fn() });
+  (useAnswerWord as jest.Mock).mockReturnValue({ mutateAsync: jest.fn().mockResolvedValue({ lemma: 'x', state: 'learning', streak: 1, dueOn: null }) });
 });
 
 const view = (h: { result: { current: ReturnType<typeof useQuizSession> } }) => h.result.current;
@@ -84,19 +84,19 @@ describe('useQuizSession', () => {
   });
 
   it('a pick sends the answer once; a second pick of the same question does nothing', async () => {
-    const mutate = jest.fn();
-    (useAnswerWord as jest.Mock).mockReturnValue({ mutate });
+    const mutate = jest.fn().mockResolvedValue({ lemma: 'x', state: 'learning', streak: 1, dueOn: null });
+    (useAnswerWord as jest.Mock).mockReturnValue({ mutateAsync: mutate });
     const h = await renderHook(() => useQuizSession(params));
     await act(async () => question(h).pick(0));
     await act(async () => question(h).pick(1));
     expect(mutate).toHaveBeenCalledTimes(1);
-    expect(mutate).toHaveBeenCalledWith({ lemma: 'كِتَاب', correct: true }, expect.anything());
+    expect(mutate).toHaveBeenCalledWith({ lemma: 'كِتَاب', correct: true });
     expect(question(h)).toMatchObject({ picked: 0, answered: true });
   });
 
   it('two picks in the same tick still send one answer', async () => {
-    const mutate = jest.fn();
-    (useAnswerWord as jest.Mock).mockReturnValue({ mutate });
+    const mutate = jest.fn().mockResolvedValue({ lemma: 'x', state: 'learning', streak: 1, dueOn: null });
+    (useAnswerWord as jest.Mock).mockReturnValue({ mutateAsync: mutate });
     const h = await renderHook(() => useQuizSession(params));
     const { pick } = question(h);
     await act(async () => {
@@ -107,8 +107,8 @@ describe('useQuizSession', () => {
   });
 
   it('next advances; the last next shows the summary with the score and mastered count', async () => {
-    const mutate = jest.fn((_i, o) => o.onSuccess({ lemma: 'x', state: 'mastered', streak: 3, dueOn: null }));
-    (useAnswerWord as jest.Mock).mockReturnValue({ mutate });
+    const mutate = jest.fn(() => Promise.resolve({ lemma: 'x', state: 'mastered', streak: 3, dueOn: null }));
+    (useAnswerWord as jest.Mock).mockReturnValue({ mutateAsync: mutate });
     const h = await renderHook(() => useQuizSession(params));
     await act(async () => question(h).pick(0));
     await act(async () => question(h).next());
@@ -121,14 +121,14 @@ describe('useQuizSession', () => {
   it('a failed save sets saveFailed and retrySave sends the same answer again', async () => {
     const mutate = jest
       .fn()
-      .mockImplementationOnce((_i, o) => o.onError(new Error('offline')))
-      .mockImplementationOnce((_i, o) => o.onSuccess({ lemma: 'كِتَاب', state: 'learning', streak: 1, dueOn: null }));
-    (useAnswerWord as jest.Mock).mockReturnValue({ mutate });
+      .mockImplementationOnce(() => Promise.reject(new Error('offline')))
+      .mockImplementationOnce(() => Promise.resolve({ lemma: 'كِتَاب', state: 'learning', streak: 1, dueOn: null }));
+    (useAnswerWord as jest.Mock).mockReturnValue({ mutateAsync: mutate });
     const h = await renderHook(() => useQuizSession(params));
     await act(async () => question(h).pick(0));
     expect(question(h).saveFailed).toBe(true);
     await act(async () => question(h).retrySave());
-    expect(mutate).toHaveBeenLastCalledWith({ lemma: 'كِتَاب', correct: true }, expect.anything());
+    expect(mutate).toHaveBeenLastCalledWith({ lemma: 'كِتَاب', correct: true });
     expect(question(h).saveFailed).toBe(false);
   });
 
@@ -143,6 +143,58 @@ describe('useQuizSession', () => {
     await act(async () => s.practiceAgain());
     expect(refetch).toHaveBeenCalled();
     expect(view(h).phase).toBe('question');
+  });
+
+  it('an answer still saving when the next one is sent still counts when it lands', async () => {
+    let land!: (v: unknown) => void;
+    const slow = new Promise((r) => (land = r));
+    const mastered = { lemma: 'x', state: 'mastered', streak: 3, dueOn: null };
+    const mutate = jest.fn().mockImplementationOnce(() => slow).mockImplementationOnce(() => Promise.resolve(mastered));
+    (useAnswerWord as jest.Mock).mockReturnValue({ mutateAsync: mutate });
+    const h = await renderHook(() => useQuizSession(params));
+    await act(async () => question(h).pick(0));
+    await act(async () => question(h).next());
+    await act(async () => question(h).pick(1));
+    await act(async () => question(h).next());
+    await act(async () => land(mastered));
+    expect(view(h)).toMatchObject({ phase: 'summary', masteredCount: 2 });
+  });
+
+  it('a retry in flight is not sent twice', async () => {
+    let land!: (v: unknown) => void;
+    const mutate = jest
+      .fn()
+      .mockImplementationOnce(() => Promise.reject(new Error('offline')))
+      .mockImplementationOnce(() => new Promise((r) => (land = r)));
+    (useAnswerWord as jest.Mock).mockReturnValue({ mutateAsync: mutate });
+    const h = await renderHook(() => useQuizSession(params));
+    await act(async () => question(h).pick(0));
+    const retry = question(h).retrySave;
+    await act(async () => {
+      retry();
+      retry();
+    });
+    expect(mutate).toHaveBeenCalledTimes(2);
+    await act(async () => land({ lemma: 'x', state: 'learning', streak: 1, dueOn: null }));
+  });
+
+  it('practiceAgain shows loading until the new questions arrive, then starts on the first of them', async () => {
+    let land!: () => void;
+    let data = two;
+    const refetch = jest.fn(() => new Promise<void>((r) => (land = () => ((data = [q('قَلَم', 0, '3:1:1')]), r()))));
+    (useQuizQuestions as jest.Mock).mockImplementation(() => result({ data, refetch }));
+    const h = await renderHook(() => useQuizSession(params));
+    for (let i = 0; i < 2; i++) {
+      await act(async () => question(h).pick(0));
+      await act(async () => question(h).next());
+    }
+    const s = view(h);
+    if (s.phase !== 'summary') throw new Error('no summary');
+    await act(async () => s.practiceAgain());
+    expect(view(h).phase).toBe('loading');
+    await act(async () => land());
+    expect(question(h)).toMatchObject({ index: 0, total: 1, picked: null });
+    expect(question(h).question.lemma).toBe('قَلَم');
   });
 
   describe('audio mode', () => {

@@ -55,7 +55,7 @@ beforeEach(() => {
   (useActiveLearnerId as jest.Mock).mockReturnValue('L1');
   (useVerses as jest.Mock).mockReturnValue(queryResult({ data: [] }));
   (useQuizQuestions as jest.Mock).mockReturnValue(queryResult({ data: questions }));
-  (useAnswerWord as jest.Mock).mockReturnValue({ mutate: jest.fn() });
+  (useAnswerWord as jest.Mock).mockReturnValue({ mutateAsync: jest.fn().mockResolvedValue({ lemma: 'x', state: 'learning', streak: 1, dueOn: null }) });
 });
 
 describe('QuizSession', () => {
@@ -67,11 +67,11 @@ describe('QuizSession', () => {
   });
 
   it('a correct tap answers the word and shows Next', async () => {
-    const mutate = jest.fn();
-    (useAnswerWord as jest.Mock).mockReturnValue({ mutate });
+    const mutate = jest.fn().mockResolvedValue({ lemma: 'x', state: 'learning', streak: 1, dueOn: null });
+    (useAnswerWord as jest.Mock).mockReturnValue({ mutateAsync: mutate });
     await render(wrap(<QuizSession mode="meaning" count={2} onClose={jest.fn()} />));
     await fireEvent.press(screen.getByRole('button', { name: 'book' }));
-    expect(mutate).toHaveBeenCalledWith({ lemma: 'كِتَاب', correct: true }, expect.anything());
+    expect(mutate).toHaveBeenCalledWith({ lemma: 'كِتَاب', correct: true });
     expect(screen.getByRole('button', { name: 'Next' })).toBeTruthy();
   });
 
@@ -79,9 +79,9 @@ describe('QuizSession', () => {
     const haptics = jest.requireMock('../../../haptics').haptics;
     const mutate = jest
       .fn()
-      .mockImplementationOnce((_input, opts) => opts.onError(new Error('offline')))
-      .mockImplementationOnce((_input, opts) => opts.onSuccess({ lemma: 'كِتَاب', state: 'learning', streak: 1, dueOn: null }));
-    (useAnswerWord as jest.Mock).mockReturnValue({ mutate });
+      .mockImplementationOnce(() => Promise.reject(new Error('offline')))
+      .mockImplementationOnce(() => Promise.resolve({ lemma: 'كِتَاب', state: 'learning', streak: 1, dueOn: null }));
+    (useAnswerWord as jest.Mock).mockReturnValue({ mutateAsync: mutate });
     await render(wrap(<QuizSession mode="meaning" count={2} onClose={jest.fn()} />));
     await fireEvent.press(screen.getByRole('button', { name: 'book' }));
     expect(haptics.warn).toHaveBeenCalled();
@@ -89,7 +89,7 @@ describe('QuizSession', () => {
     const retry = screen.getByRole('button', { name: 'Retry' });
     await fireEvent.press(retry);
     expect(mutate).toHaveBeenCalledTimes(2);
-    expect(mutate).toHaveBeenLastCalledWith({ lemma: 'كِتَاب', correct: true }, expect.anything());
+    expect(mutate).toHaveBeenLastCalledWith({ lemma: 'كِتَاب', correct: true });
     expect(screen.queryByText("Couldn't save this answer")).toBeNull();
   });
 

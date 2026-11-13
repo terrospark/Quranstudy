@@ -165,14 +165,24 @@ describe('AllWordsSwift', () => {
     expect(useVocabWords).toHaveBeenLastCalledWith('L1', { state: 'mastered', q: undefined });
   });
 
-  it('the last row appearing loads the next page once; other rows do not', async () => {
+  it('a sentinel after the list loads the next page when it appears, and is gone with no next page', async () => {
     const more = page(two, 'نُور', 9);
     (useVocabWords as jest.Mock).mockReturnValue(more);
     await render(wrap(<AllWordsSwift />));
-    const appear = (label: string) => mods(screen.getByLabelText(label)).find((m) => m.$type === 'onAppear')?.params[0] as (() => void) | undefined;
-    expect(appear('كِتَاب, book, New')).toBeUndefined();
-    appear('نُور, light, Mastered')!();
+    const sentinel = screen.getByTestId('all-words-more');
+    (mods(sentinel).find((m) => m.$type === 'onAppear')!.params[0] as () => void)();
     expect(more.fetchNextPage).toHaveBeenCalledTimes(1);
+    await screen.unmount();
+    (useVocabWords as jest.Mock).mockReturnValue(page(two, null, 2));
+    await render(wrap(<AllWordsSwift />));
+    expect(screen.queryByTestId('all-words-more')).toBeNull();
+  });
+
+  it('the page titles are headings for VoiceOver', async () => {
+    (useVocabWords as jest.Mock).mockReturnValue(page(two, null, 2));
+    await render(wrap(<AllWordsSwift />));
+    const traits = (t: string) => mods(screen.getByText(t)).find((m) => m.$type === 'accessibilityAddTraits')?.params[0];
+    expect(traits('All words')).toContain('isHeader');
   });
 
   it('shows the error with a retry', async () => {

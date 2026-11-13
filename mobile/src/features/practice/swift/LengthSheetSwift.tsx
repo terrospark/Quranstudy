@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { HStack, Text } from '@expo/ui/swift-ui';
-import { foregroundStyle } from '@expo/ui/swift-ui/modifiers';
+import { accessibilityAddTraits, foregroundStyle } from '@expo/ui/swift-ui/modifiers';
 import { copy } from '../../../copy';
 import { useJariya } from '../../../theme/theme';
 import { SwiftButton, SwiftSheet, swiftFont } from '../../../ui/swift';
@@ -12,7 +12,7 @@ export function LengthSheetSwift() {
   const params = useLocalSearchParams<{ mode?: string; chapter?: string; from?: string; to?: string }>();
   return (
     <SwiftSheet testID="length-sheet-swift">
-      <Text modifiers={[swiftFont('display', 20), foregroundStyle(j.ink)]}>{copy.practiceLengthTitle}</Text>
+      <Text modifiers={[swiftFont('display', 20), foregroundStyle(j.ink), accessibilityAddTraits(['isHeader'])]}>{copy.practiceLengthTitle}</Text>
       <HStack spacing={12}>
         {LENGTHS.map((n) => (
           <SwiftButton key={n} label={copy.lengthOption(n)} variant="outlined" fill={false} onPress={() => router.push(quizPath(params, n) as never)} />
