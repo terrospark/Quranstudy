@@ -173,6 +173,7 @@ Shape of a screen:
 - What stays React Native, hosted inside the screen through `RNHostView`: the river (`RiverView`), the sky background (`Sky`), the week drops, the star sky (`QuranSky`), and every Quran text in the Amiri font. Pressables inside them keep working.
 - Loading is `ProgressView`; a failure is `ContentUnavailableView` with a retry `Button`. No shimmer, no loops (§4.4 stands).
 - Accessibility: every control keeps a label (`accessibilityLabel` modifier); the jest mock in `jest.setup.ts` renders each SwiftUI component as a plain view keeping role, label, selection and press, so route tests drive the SwiftUI screens the same way.
+- **Extended 2026-11-12 to the Reader's chrome and sheets** (see `2026-11-12-reader-swiftui-design.md`): small native hosts over the React Native list for the header, audio pill and toolbar, and fully native playback, reciter, info and map sheets. The Quran text and its list stay React Native.
 - Order of work and the gate: **Today first**, checked on the iPhone and iPad before the other three, because a full-screen `Host` with custom fonts and native large titles inside expo-router's tabs is unproven in this app; then Read home (on Phase 3's data), Settings, Practice. The Phase 3 React Native Read home (StatsStrip, ContinueCard, restyled rows) is not built; the fallback keeps the current Read screen.
 
 ## 5. Responsive layout
