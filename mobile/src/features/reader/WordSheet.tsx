@@ -1,6 +1,8 @@
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { usePlayer } from '../../audio/player';
 import { useJariya } from '../../theme/theme';
+import { useReaderSettings } from './readerSettings';
+import { arabicFace, wordText } from './script';
 import { ErrorCard } from '../../ui/ErrorCard';
 import { Shimmer } from '../../ui/Shimmer';
 import { Icon } from '../../ui/icons';
@@ -15,13 +17,15 @@ export function WordSheet({ loc }: { loc: string }) {
   const verseKey = `${c}:${v}`;
   const { verse, settled, error, refetch } = useVerse(verseKey);
   const word = verse?.words.find((w) => w.location === loc);
+  const script = useReaderSettings((s) => s.script);
+  const face = arabicFace(script);
 
   let body;
   if (word) {
     body = (
       <>
-        <Text style={{ fontFamily: 'AmiriQuran', fontSize: 48, lineHeight: 100, textAlign: 'center', writingDirection: 'rtl', color: j.ink }}>
-          {word.textUthmani}
+        <Text style={{ fontFamily: face.family, fontSize: 48 * face.sizeFactor, lineHeight: 48 * face.sizeFactor * face.lineRatio, textAlign: 'center', writingDirection: 'rtl', color: j.ink }}>
+          {wordText(word, script)}
         </Text>
         <View style={{ gap: 4 }}>
           {word.transliteration.text !== '' && (

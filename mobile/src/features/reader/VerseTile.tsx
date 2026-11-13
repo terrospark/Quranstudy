@@ -11,6 +11,8 @@ import { usePlayback } from '../../state/playback';
 import { useJariya } from '../../theme/theme';
 import { measureAndReport, type Measurable } from './follow';
 import { wordGeometry } from './geometry';
+import type { Script } from './readerSettings';
+import { arabicFace, wordText } from './script';
 import { verseHighlight } from './highlight';
 import { Icon } from '../../ui/icons';
 import { useEasedProgress } from '../../ui/ProgressLine';
@@ -42,15 +44,17 @@ type Highlight = ReturnType<typeof verseHighlight>;
 
 interface WordCellProps {
   word: Word;
+  script: Script;
   active: boolean;
   fontScale: number;
   fadeMs: number;
   hl: Highlight;
 }
 
-function WordCell({ word, active, fontScale, fadeMs, hl }: WordCellProps) {
+function WordCell({ word, script, active, fontScale, fadeMs, hl }: WordCellProps) {
   const j = useJariya();
-  const g = wordGeometry(fontScale, PixelRatio.getFontScale());
+  const g = wordGeometry(fontScale, PixelRatio.getFontScale(), script);
+  const face = arabicFace(script);
   // When the recitation reaches this word, tell the reader where it is on screen so the text can
   // follow it inside a long ayah. Only the recited word measures; nothing else pays for this.
   const cell = useRef<Measurable>(null);
@@ -76,9 +80,9 @@ function WordCell({ word, active, fontScale, fadeMs, hl }: WordCellProps) {
         <Text
           allowFontScaling={false}
           numberOfLines={1}
-          style={[styles.arabic, { fontSize: g.arabicFont, lineHeight: g.arabicLine, height: g.arabicLine, color: j.ink }]}
+          style={[styles.arabic, { fontFamily: face.family, fontSize: g.arabicFont, lineHeight: g.arabicLine, height: g.arabicLine, color: j.ink }]}
         >
-          {word.textUthmani}
+          {wordText(word, script)}
         </Text>
         <Text
           maxFontSizeMultiplier={1}
@@ -123,6 +127,8 @@ function RepeatRing({ verseKey, fraction, track, color }: { verseKey: string; fr
 interface VerseTileProps {
   verse: Verse;
   fontScale: number;
+  /** The Arabic script; Uthmani when not given. */
+  script?: Script;
   showTranslation: boolean;
   wird: WirdMark;
   /** HIGHLIGHT_MS, or 0 under Reduce Motion. */
@@ -137,6 +143,7 @@ interface VerseTileProps {
 export const VerseTile = memo(function VerseTile({
   verse,
   fontScale,
+  script = 'uthmani',
   showTranslation,
   wird,
   fadeMs,
@@ -164,7 +171,7 @@ export const VerseTile = memo(function VerseTile({
           {verse.words
             .filter((w) => w.charType === 'word')
             .map((w) => (
-              <WordCell key={w.location} word={w} active={w.position === word} fontScale={fontScale} fadeMs={fadeMs} hl={hl} />
+              <WordCell key={w.location} word={w} script={script} active={w.position === word} fontScale={fontScale} fadeMs={fadeMs} hl={hl} />
             ))}
           <View style={styles.marker}>
             <Pressable

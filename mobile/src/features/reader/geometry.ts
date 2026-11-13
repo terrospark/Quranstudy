@@ -3,6 +3,9 @@
  * iPhone, measured Arabic lines came out shorter than they were drawn and rows overlapped, so
  * every height the cell needs is an explicit number.
  */
+import type { Script } from './readerSettings';
+import { arabicFace } from './script';
+
 export interface WordGeometry {
   arabicFont: number;
   arabicLine: number;
@@ -14,7 +17,6 @@ export interface WordGeometry {
 }
 
 const ARABIC_BASE = 27;
-const ARABIC_LINE_RATIO = 2.1;
 const GLOSS_FONT = 12.5;
 const GLOSS_LINE = 16;
 const GLOSS_LINES = 2;
@@ -26,12 +28,13 @@ const SYSTEM_SCALE_CAP = 1.3;
 /**
  * `fontScale` is the reader's text-size setting; `systemScale` is the device's text size
  * (`PixelRatio.getFontScale()`), capped at 1.3 and applied by hand, since the texts themselves
- * are told not to scale.
+ * are told not to scale. `script` picks the Arabic face, whose glyphs differ in height.
  */
-export function wordGeometry(fontScale: number, systemScale = 1): WordGeometry {
+export function wordGeometry(fontScale: number, systemScale = 1, script: Script = 'uthmani'): WordGeometry {
   const sys = Math.min(Math.max(systemScale, 0.5), SYSTEM_SCALE_CAP);
-  const arabicFont = ARABIC_BASE * fontScale * sys;
-  const arabicLine = arabicFont * ARABIC_LINE_RATIO;
+  const face = arabicFace(script);
+  const arabicFont = ARABIC_BASE * fontScale * sys * face.sizeFactor;
+  const arabicLine = arabicFont * face.lineRatio;
   const glossFont = GLOSS_FONT * sys;
   const glossLine = GLOSS_LINE * sys;
   return {

@@ -97,6 +97,7 @@ const word = (key: string, position: number, text: string, gloss: string, charTy
   position,
   charType,
   textUthmani: text,
+  textIndopak: text,
   translation: { text: gloss, languageName: 'english' },
   transliteration: { text: `tr-${gloss}`, languageName: 'english' },
   audioUrl: charType === 'word' ? `https://audio/${key}:${position}.mp3` : null,

@@ -34,3 +34,29 @@ describe('wordGeometry', () => {
     }
   });
 });
+
+describe('wordGeometry per script', () => {
+  it('IndoPak (Nastaliq) glyphs are taller: a bigger line and cell than Uthmani at the same size', () => {
+    const u = wordGeometry(1, 1, 'uthmani');
+    const i = wordGeometry(1, 1, 'indopak');
+    expect(i.arabicLine).toBeGreaterThan(u.arabicLine);
+    expect(i.cellHeight).toBeGreaterThan(u.cellHeight);
+    expect(i.cellHeight).toBeCloseTo(i.arabicLine + 32 + 8);
+  });
+
+  it('the default script is Uthmani, unchanged', () => {
+    expect(wordGeometry(1.2, 1.1)).toEqual(wordGeometry(1.2, 1.1, 'uthmani'));
+  });
+
+  it('every script grows with every text-size step', () => {
+    for (const script of ['uthmani', 'indopak'] as const) {
+      let last = 0;
+      for (let s = FONT_SCALE_MIN; s <= FONT_SCALE_MAX + 1e-9; s += FONT_SCALE_STEP) {
+        const h = wordGeometry(s, 1, script).cellHeight;
+        expect(h).toBeGreaterThan(last);
+        last = h;
+      }
+    }
+  });
+});
+

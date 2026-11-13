@@ -173,3 +173,11 @@ On iOS the tab screens are SwiftUI, drawn by `@expo/ui/swift-ui` inside Expo Go:
 - The native bars are given exact widths in points (a percentage width left the audio pill half-width on a device).
 - Android, web and the fallback path render the Phase 4 React Native components unchanged; the switch is `swiftUIScreens()`. Both paths read the same hooks (`usePlayAction`, `usePlaybackSheet`, `readerChrome.ts`).
 - Differences from the React Native chrome: the native pill's progress bar has no marker dot; lists in sheets are lazy native rows, not SwiftUI `List`.
+
+## Script style (Reader settings)
+
+- **Reader settings → Script** switches every Arabic word in the reader, the word sheet and the ayah-words sheet between **Uthmani** (the default, Amiri Quran) and **IndoPak** (the South Asian style, Noto Nastaliq Urdu). The choice is saved on the device.
+- The server asks Quran Foundation for the IndoPak spelling of every word (`text_indopak`) along with the Uthmani one, so switching needs no extra request. A word without an IndoPak spelling shows its Uthmani one.
+- Nastaliq glyphs are taller, so each script has its own font size and line height; the reader's fixed word-cell heights follow (`src/features/reader/script.ts`). The font is one entry there, so it can be swapped for a plainer face.
+- Only the reader's Arabic changes. The review card, root pages and Today's reflection keep the Uthmani text.
+- Not built: page-layout mushafs (fixed printed pages). Quran Foundation's mushaf list also needs access we do not have yet (see `docs/quran-foundation-access-request.md`).

@@ -58,6 +58,7 @@ export function ReaderScreen({ chapter, initialVerse }: Props) {
   const insets = useSafeAreaInsets();
   const { reduceMotion } = useA11y();
   const fontScale = useReaderSettings((s) => s.fontScale);
+  const script = useReaderSettings((s) => s.script);
   const showTranslation = useReaderSettings((s) => s.showTranslation);
   const translationId = useReaderSettings((s) => s.translationId);
 
@@ -175,6 +176,7 @@ export function ReaderScreen({ chapter, initialVerse }: Props) {
       <VerseTile
         verse={item}
         fontScale={fontScale}
+        script={script}
         showTranslation={showTranslation}
         wird={wirdMark(item.verseKey)}
         fadeMs={fadeMs}
@@ -182,7 +184,7 @@ export function ReaderScreen({ chapter, initialVerse }: Props) {
         learnerId={learnerId}
       />
     ),
-    [fontScale, showTranslation, wirdMark, fadeMs, onMarkDone, learnerId],
+    [fontScale, script, showTranslation, wirdMark, fadeMs, onMarkDone, learnerId],
   );
 
   const surahHeader = useMemo(

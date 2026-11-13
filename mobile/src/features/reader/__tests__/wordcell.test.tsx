@@ -23,6 +23,7 @@ const word = (position: number) => ({
   position,
   charType: 'word',
   textUthmani: 'بِسْمِ',
+  textIndopak: 'بِسۡمِ',
   translation: { text: 'In (the) name', languageName: 'english' },
   transliteration: { text: 'bismi', languageName: 'english' },
   audioUrl: null,
@@ -84,6 +85,24 @@ describe('the recited word reports where it is', () => {
     await render(<VerseTile verse={two} fontScale={1} showTranslation={false} wird="none" fadeMs={0} onMarkDone={noop} />);
     await setPlayer({ verseKey: '1:2', word: 1 });
     expect(measureAndReport).not.toHaveBeenCalled();
+  });
+});
+
+describe('the Arabic script a word cell draws', () => {
+  it('Uthmani by default, in Amiri Quran', async () => {
+    await render(<VerseTile verse={verse} fontScale={1} showTranslation={false} wird="none" fadeMs={0} onMarkDone={noop} />);
+    const style = StyleSheet.flatten(screen.getByText('بِسْمِ').props.style);
+    expect(style.fontFamily).toBe('AmiriQuran');
+  });
+
+  it('IndoPak shows the IndoPak spelling in the Nastaliq face, with its own cell height', async () => {
+    await render(<VerseTile verse={verse} fontScale={1} script="indopak" showTranslation={false} wird="none" fadeMs={0} onMarkDone={noop} />);
+    expect(screen.queryByText('بِسْمِ')).toBeNull();
+    const style = StyleSheet.flatten(screen.getByText('بِسۡمِ').props.style);
+    expect(style.fontFamily).toBe('NotoNastaliqUrdu');
+    const g = wordGeometry(1, PixelRatio.getFontScale(), 'indopak');
+    expect(style.height).toBeCloseTo(g.arabicLine);
+    expect(StyleSheet.flatten(screen.getByTestId('word-1:1:1').props.style).height).toBeCloseTo(g.cellHeight);
   });
 });
 

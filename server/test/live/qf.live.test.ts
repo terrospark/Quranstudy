@@ -16,7 +16,7 @@ describe.skipIf(!deps)('Quran Foundation live API', () => {
   it('returns word-by-word data for 1:1 with the fields the app reads', async () => {
     const body = (await deps!.client.get('/verses/by_key/1:1', {
       words: 'true',
-      word_fields: 'text_uthmani,verse_key,location',
+      word_fields: 'text_uthmani,text_indopak,verse_key,location',
       fields: 'text_uthmani',
     })) as { verse: { text_uthmani: string; words: Record<string, unknown>[] } };
     expect(body.verse.text_uthmani.length).toBeGreaterThan(0);

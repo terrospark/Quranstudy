@@ -81,6 +81,7 @@ const word = (key: string, position: number, text: string, gloss: string, charTy
   position,
   charType,
   textUthmani: text,
+  textIndopak: text,
   translation: { text: gloss, languageName: 'english' },
   transliteration: { text: `tr-${gloss}`, languageName: 'english' },
   audioUrl: charType === 'word' ? `https://audio/${key}:${position}.mp3` : null,
@@ -592,6 +593,25 @@ describe('reader chrome by platform', () => {
     await render(wrap(<ReaderScreen chapter={1} />));
     expect(screen.queryAllByTestId('chrome-bar')).toHaveLength(0);
     for (const name of ['Back', 'Close', 'Play', 'Bookmark', 'Reader settings']) expect(screen.getByRole('button', { name })).toBeTruthy();
+  });
+});
+
+describe('reader settings sheet: script', () => {
+  beforeEach(() => useReaderSettings.setState({ script: 'uthmani' }));
+
+  it('offers Uthmani and IndoPak, and the choice is kept', async () => {
+    await render(wrap(<ReaderSettingsSheet />));
+    expect(screen.getByRole('radio', { name: 'Uthmani' }).props.accessibilityState).toMatchObject({ selected: true });
+    await fireEvent.press(screen.getByRole('radio', { name: 'IndoPak' }));
+    expect(useReaderSettings.getState().script).toBe('indopak');
+    expect(screen.getByRole('radio', { name: 'IndoPak' }).props.accessibilityState).toMatchObject({ selected: true });
+  });
+
+  it('the verses on the screen change script at once', async () => {
+    await render(wrap(<ReaderScreen chapter={1} />));
+    expect(StyleSheet.flatten(screen.getAllByText('بِسْمِ')[0]!.props.style).fontFamily).toBe('AmiriQuran');
+    await act(async () => useReaderSettings.setState({ script: 'indopak' }));
+    expect(StyleSheet.flatten(screen.getAllByText('بِسْمِ')[0]!.props.style).fontFamily).toBe('NotoNastaliqUrdu');
   });
 });
 

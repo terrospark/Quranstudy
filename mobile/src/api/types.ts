@@ -25,6 +25,8 @@ export interface Word {
   /** "word" or "end" (the ayah-number marker). */
   charType: string;
   textUthmani: string;
+  /** The IndoPak spelling; the Uthmani one when the source has none. */
+  textIndopak: string;
   translation: WordText;
   transliteration: WordText;
   audioUrl: string | null;

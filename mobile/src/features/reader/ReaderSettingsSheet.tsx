@@ -1,11 +1,13 @@
 import { Pressable, ScrollView, Switch, Text, View } from 'react-native';
 import { useJariya } from '../../theme/theme';
+import { SegmentedControl } from '../../ui/native/SegmentedControl';
+import { SCRIPTS } from './script';
 import { FONT_SCALE_MAX, FONT_SCALE_MIN, FONT_SCALE_STEP, useReaderSettings } from './readerSettings';
 import { sheet } from './sheetStyles';
 
 export function ReaderSettingsSheet() {
   const j = useJariya();
-  const { fontScale, showTranslation, setFontScale, setShowTranslation } = useReaderSettings();
+  const { fontScale, script, showTranslation, setFontScale, setScript, setShowTranslation } = useReaderSettings();
 
   const stepButton = (label: string, glyph: string, next: number, disabled: boolean) => (
     <Pressable
@@ -28,6 +30,8 @@ export function ReaderSettingsSheet() {
         <Text style={[sheet.rowText, { color: j.ink, textAlign: 'center' }]}>{`${Math.round(fontScale * 100)}%`}</Text>
         {stepButton('Larger text', 'A+', fontScale + FONT_SCALE_STEP, fontScale >= FONT_SCALE_MAX)}
       </View>
+      <Text style={[sheet.label, { color: j.muted }]}>Script</Text>
+      <SegmentedControl label="Script" hideLabel options={SCRIPTS} value={script} onChange={setScript} />
       <View style={sheet.row}>
         <Text style={[sheet.rowText, { color: j.ink }]}>Show translation</Text>
         <Switch

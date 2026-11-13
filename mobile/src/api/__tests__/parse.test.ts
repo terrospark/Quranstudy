@@ -5,6 +5,7 @@ import {
   parseVerse,
   parseVersePage,
   parseWird,
+  parseWord,
 } from '../parse';
 
 describe('parseAyahAudio', () => {
@@ -125,3 +126,17 @@ describe('parseHifzSummary', () => {
     expect(s.juzs[1].key).toBe(1);
   });
 });
+
+describe('parseWord script text', () => {
+  it('keeps the IndoPak spelling beside the Uthmani one', () => {
+    const w = parseWord({ position: 1, char_type_name: 'word', text_uthmani: 'بِسْمِ', text_indopak: 'بِسۡمِ', location: '1:1:1' });
+    expect(w.textUthmani).toBe('بِسْمِ');
+    expect(w.textIndopak).toBe('بِسۡمِ');
+  });
+
+  it('falls back to the Uthmani spelling when there is no IndoPak text', () => {
+    expect(parseWord({ position: 1, text_uthmani: 'بِسْمِ' }).textIndopak).toBe('بِسْمِ');
+    expect(parseWord({}).textIndopak).toBe('');
+  });
+});
+

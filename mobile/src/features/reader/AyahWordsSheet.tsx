@@ -4,6 +4,8 @@ import type { Word } from '../../api/types';
 import { useAyahRoots, type WordRoot } from '../../api/roots';
 import { copy } from '../../copy';
 import { useJariya } from '../../theme/theme';
+import { useReaderSettings } from './readerSettings';
+import { arabicFace, wordText } from './script';
 import { ErrorCard } from '../../ui/ErrorCard';
 import { Shimmer } from '../../ui/Shimmer';
 import { sheet } from './sheetStyles';
@@ -45,16 +47,19 @@ export function AyahWordsSheet({ verseKey }: { verseKey: string }) {
 /** `info`: undefined while unknown (loading, failed, not available), null when the server has no entry. */
 function WordRow({ word, info }: { word: Word; info: WordRoot | null | undefined }) {
   const j = useJariya();
+  const script = useReaderSettings((s) => s.script);
+  const face = arabicFace(script);
+  const text = wordText(word, script);
   // Nothing while loading, and nothing when roots are unavailable or failed: the word row still works.
   const root = info === undefined ? '' : info?.root ? info.root.letters.split('').join(' ') : '—';
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${word.textUthmani}: ${word.translation.text}${root && root !== '—' ? `, root ${root}` : ''}`}
+      accessibilityLabel={`${text}: ${word.translation.text}${root && root !== '—' ? `, root ${root}` : ''}`}
       onPress={() => router.push(`/reader/word?loc=${word.location}`)}
       style={[sheet.row, styles.row]}
     >
-      <Text style={[styles.arabic, { color: j.ink }]}>{word.textUthmani}</Text>
+      <Text style={[styles.arabic, { color: j.ink, fontFamily: face.family, fontSize: 28 * face.sizeFactor, lineHeight: 28 * face.sizeFactor * face.lineRatio }]}>{text}</Text>
       <View style={styles.meaning}>
         <Text style={[sheet.rowText, { color: j.ink }]}>{word.translation.text}</Text>
       </View>
