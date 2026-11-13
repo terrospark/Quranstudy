@@ -1,5 +1,5 @@
 import type { ReactElement } from 'react';
-import { ActionSheetIOS } from 'react-native';
+import { ActionSheetIOS, Dimensions, StyleSheet } from 'react-native';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
@@ -205,5 +205,40 @@ describe('ReaderToolbarSwift', () => {
     expect(labels()).toEqual(['Show toolbar']);
     await fireEvent.press(screen.getByRole('button', { name: 'Show toolbar' }));
     expect(onExpand).toHaveBeenCalled();
+  });
+});
+
+describe('native bars have exact sizes (a percentage width left the pill half-width on the device)', () => {
+  const W = Dimensions.get('window').width;
+  const host = () => screen.getByTestId('swiftui-host');
+  const size = () => {
+    const s = StyleSheet.flatten(host().props.style);
+    return { width: s.width, height: s.height };
+  };
+
+  it('the header is the window wide and 44 pt tall', async () => {
+    await render(wrap(<ReaderHeaderSwift chapter={7} meta={araf} onClose={jest.fn()} />));
+    expect(size()).toEqual({ width: W, height: 44 });
+    expect(host().props.matchContents).toBeUndefined();
+  });
+
+  it('the pill is the window less its 12 pt margins, 56 pt tall', async () => {
+    await render(wrap(<AudioPillSwift chapter={7} visibleVerse={() => null} />));
+    expect(size()).toEqual({ width: W - 24, height: 56 });
+    expect(host().props.matchContents).toBeUndefined();
+  });
+
+  it('the folded pill and the folded toolbar are 52 pt squares', async () => {
+    await render(wrap(<AudioPillSwift chapter={7} visibleVerse={() => null} collapsed />));
+    expect(size()).toEqual({ width: 52, height: 52 });
+    await screen.unmount();
+    await render(wrap(<ReaderToolbarSwift chapter={7} visibleVerse={() => null} collapsed onExpand={jest.fn()} />));
+    expect(size()).toEqual({ width: 52, height: 52 });
+  });
+
+  it('the open toolbar hugs its buttons', async () => {
+    await render(wrap(<ReaderToolbarSwift chapter={7} visibleVerse={() => null} />));
+    expect(host().props.matchContents).toBe(true);
+    expect(size().height).toBe(64);
   });
 });

@@ -39,11 +39,11 @@ export function ReaderToolbarSwift({ chapter, visibleVerse, collapsed, onExpand 
         </View>
       )}
       {collapsed ? (
-        <ChromeHost height={52} radius={26} fill={false}>
+        <ChromeHost height={52} width={52} radius={26}>
           <SwiftIconButton hitArea systemImage="chevron.up" label={copy.readerShowToolbar} onPress={() => onExpand?.()} />
         </ChromeHost>
       ) : (
-      <ChromeHost height={HEIGHT} radius={30} fill={false} spacing={6}>
+      <ChromeHost height={HEIGHT} radius={30} spacing={6}>
         <SwiftIconButton
           hitArea
           systemImage="rectangle.grid.1x2"

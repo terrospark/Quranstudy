@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useCallback, useEffect, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef, type ComponentProps } from 'react';
 import { FlashList, type ListRenderItem } from '@shopify/flash-list';
 import { AppState, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -94,14 +94,26 @@ export function ReaderScreen({ chapter, initialVerse }: Props) {
   const sessionBar = useSessionBarVisible('read');
   const headerBottom = insets.top + HEADER_HEIGHT + (sessionBar ? SESSION_BAR_HEIGHT : 0);
   const keys = useMemo(() => verses.data?.map((v) => v.verseKey), [verses.data]);
-  const { list, onScrollBeginDrag: followPause } = useAutoScroll<Verse>(chapter, keys, headerBottom);
-  // The toolbar folds away while the reader scrolls the text down, and returns on the way up.
-  const bar = useCollapsingBar();
-  const { onScrollBeginDrag: barBeginDrag } = bar;
+  // The text is read in the band between the header and the bottom controls; it follows the
+  // recitation inside that band (open controls: player 56 + gap 8 + toolbar 64 + margin 16).
+  const bottomInset = insets.bottom + 16 + 56 + 8 + 64;
+  const { list, onScrollBeginDrag: followPause, onScroll: followScroll } = useAutoScroll<Verse>(chapter, keys, headerBottom, bottomInset);
+  // The controls fold away while the recitation plays and while the reader scrolls the text down,
+  // and return on pause, on the way up, and on a tap.
+  const playing = usePlayer((s) => s.chapter === chapter && s.playing);
+  const bar = useCollapsingBar(playing);
+  const { onScrollBeginDrag: barBeginDrag, onScroll: barScroll } = bar;
   const onScrollBeginDrag = useCallback(() => {
     followPause();
     barBeginDrag();
   }, [followPause, barBeginDrag]);
+  const onScroll = useCallback<NonNullable<ComponentProps<typeof FlashList<Verse>>['onScroll']>>(
+    (e) => {
+      followScroll(e);
+      barScroll(e);
+    },
+    [followScroll, barScroll],
+  );
 
   // Open at the requested ayah. The list mounts only once the verses are in, so this is right
   // on its first render and the list never shows ayah 1 first.
@@ -207,7 +219,7 @@ export function ReaderScreen({ chapter, initialVerse }: Props) {
         onScrollBeginDrag={onScrollBeginDrag}
         onScrollEndDrag={bar.onScrollEndDrag}
         onMomentumScrollEnd={bar.onMomentumScrollEnd}
-        onScroll={bar.onScroll}
+        onScroll={onScroll}
         scrollEventThrottle={16}
         onViewableItemsChanged={onViewableItemsChanged}
         viewabilityConfig={VIEWABILITY}

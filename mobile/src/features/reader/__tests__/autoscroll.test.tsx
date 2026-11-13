@@ -1,8 +1,13 @@
 import { act, renderHook } from '@testing-library/react-native';
 import type { FlashListRef } from '@shopify/flash-list';
 import { usePlayer } from '../../../audio/player';
+import { reportRow } from '../follow';
 import { useAutoScroll } from '../useAutoScroll';
 
+jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
+  __esModule: true,
+  default: () => ({ width: 390, height: 852, scale: 3, fontScale: 1 }),
+}));
 jest.mock('../../../ui/a11y', () => ({ useA11y: () => ({ reduceMotion: false, reduceTransparency: false }) }));
 jest.mock('@react-native-async-storage/async-storage', () =>
   // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -12,11 +17,17 @@ jest.mock('@react-native-async-storage/async-storage', () =>
 const keys = ['1:1', '1:2', '1:3'];
 
 const scrollToIndex = jest.fn();
-const fakeList = { scrollToIndex } as unknown as FlashListRef<unknown>;
+const scrollToOffset = jest.fn();
+const fakeList = { scrollToIndex, scrollToOffset } as unknown as FlashListRef<unknown>;
+// Header 52 pt, bottom controls 100 pt, window 852: the text band is 52..752 (700 pt).
+// A followed row goes 15% down it (105 pt); an ayah starts 12 pt higher, so its first row lands there.
+const AYAH_AT = 52 + 105 - 12;
+const scrollEvent = (y: number) => ({ nativeEvent: { contentOffset: { x: 0, y } } }) as never;
 
 async function setup() {
   scrollToIndex.mockClear();
-  const hook = await renderHook(() => useAutoScroll<unknown>(1, keys, 52));
+  scrollToOffset.mockClear();
+  const hook = await renderHook(() => useAutoScroll<unknown>(1, keys, 52, 100));
   hook.result.current.list.current = fakeList;
   return { scrollToIndex, hook };
 }
@@ -27,10 +38,10 @@ beforeEach(() => {
 });
 afterEach(() => jest.useRealTimers());
 
-it('scrolls the playing ayah to 30% of the list', async () => {
+it('starts the playing ayah on the reading line, 15% down the band', async () => {
   const { scrollToIndex } = await setup();
   await act(async () => usePlayer.setState({ verseKey: '1:3', playing: true }));
-  expect(scrollToIndex).toHaveBeenCalledWith({ index: 2, viewPosition: 0.3, viewOffset: -52, animated: true });
+  expect(scrollToIndex).toHaveBeenCalledWith({ index: 2, viewPosition: 0, viewOffset: -AYAH_AT, animated: true });
 });
 
 it('does not follow for 4 s after the user drags', async () => {
@@ -41,7 +52,7 @@ it('does not follow for 4 s after the user drags', async () => {
   expect(scrollToIndex).not.toHaveBeenCalled();
   jest.setSystemTime(1_000_000 + 4001);
   await act(async () => usePlayer.setState({ verseKey: '1:3' }));
-  expect(scrollToIndex).toHaveBeenCalledWith({ index: 2, viewPosition: 0.3, viewOffset: -52, animated: true });
+  expect(scrollToIndex).toHaveBeenCalledWith({ index: 2, viewPosition: 0, viewOffset: -AYAH_AT, animated: true });
 });
 
 it('ignores another chapter playing', async () => {
@@ -68,15 +79,53 @@ it('the installed FlashList adds viewOffset (the sign the offsets here rely on)'
   expect(src).toMatch(/getLayout\(initialScrollIndex\)\.y \+\s*additionalOffset/);
 });
 
-it('lands the playing ayah below the header, not under it', async () => {
-  const header = 52;
+it('lands the playing ayah below the header whatever its height (a tall one used to start above it)', async () => {
   const { scrollToIndex } = await setup();
   await act(async () => usePlayer.setState({ verseKey: '1:3', playing: true }));
   const { viewPosition, viewOffset } = scrollToIndex.mock.calls[0][0];
-  // A tall ayah (600 of an 852 pt window) at y = 2000 in the content.
-  const itemTop = 2000;
-  const scrolled = flashListOffset(itemTop, 600, 852, viewPosition, viewOffset);
-  const onScreen = itemTop - scrolled;
-  expect(onScreen).toBeCloseTo(0.3 * (852 - 600) + header);
-  expect(onScreen).toBeGreaterThanOrEqual(header);
+  for (const itemHeight of [80, 600, 1400]) {
+    const itemTop = 2000;
+    const onScreen = itemTop - flashListOffset(itemTop, itemHeight, 852, viewPosition, viewOffset);
+    expect(onScreen).toBeCloseTo(AYAH_AT);
+    expect(onScreen).toBeGreaterThanOrEqual(52);
+  }
+});
+
+describe('following the recited word inside an ayah', () => {
+  it('scrolls a row that has travelled past 60% of the band back up to the reading line', async () => {
+    const { hook } = await setup();
+    await act(async () => hook.result.current.onScroll(scrollEvent(1000)));
+    // Comfort line: 52 + 420 = 472. This row's bottom is at 690.
+    await act(async () => reportRow({ y: 600, height: 90 }));
+    expect(scrollToOffset).toHaveBeenCalledWith({ offset: 1000 + (600 - 157), animated: true });
+  });
+
+  it('leaves the text still while the row is comfortable', async () => {
+    const { hook } = await setup();
+    await act(async () => hook.result.current.onScroll(scrollEvent(1000)));
+    await act(async () => reportRow({ y: 200, height: 90 }));
+    expect(scrollToOffset).not.toHaveBeenCalled();
+  });
+
+  it('does not follow for 4 s after the user drags', async () => {
+    const { hook } = await setup();
+    await act(async () => hook.result.current.onScrollBeginDrag());
+    await act(async () => reportRow({ y: 600, height: 90 }));
+    expect(scrollToOffset).not.toHaveBeenCalled();
+    jest.setSystemTime(1_000_000 + 4001);
+    await act(async () => reportRow({ y: 600, height: 90 }));
+    expect(scrollToOffset).toHaveBeenCalled();
+  });
+
+  it('never scrolls above the top of the surah, and stops when the reader closes', async () => {
+    const { hook } = await setup();
+    await act(async () => hook.result.current.onScroll(scrollEvent(20)));
+    // A row hidden above the header, near the top of the surah.
+    await act(async () => reportRow({ y: 30, height: 90 }));
+    expect(scrollToOffset).toHaveBeenCalledWith({ offset: 0, animated: true });
+    scrollToOffset.mockClear();
+    await hook.unmount();
+    reportRow({ y: 600, height: 90 });
+    expect(scrollToOffset).not.toHaveBeenCalled();
+  });
 });

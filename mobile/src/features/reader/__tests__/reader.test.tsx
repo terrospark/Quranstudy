@@ -346,6 +346,8 @@ describe('reader screen', () => {
   it('bookmarks the playing ayah', async () => {
     usePlayer.setState({ chapter: 1, verseKey: '1:2', playing: true });
     await render(wrap(<ReaderScreen chapter={1} />));
+    // The controls are folded while it plays; the chevron brings the toolbar back.
+    await fireEvent.press(screen.getByRole('button', { name: 'Show toolbar' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Bookmark' }));
     expect(useReaderPosition.getState().lastReaderPath).toBe('/reader/1?verse=2');
   });
@@ -516,6 +518,16 @@ describe('word sheet states', () => {
 });
 
 describe('reader player and toolbar', () => {
+  it('folds the controls while the recitation plays, and unfolds them when it pauses', async () => {
+    await render(wrap(<ReaderScreen chapter={1} />));
+    expect(screen.getByRole('button', { name: 'Search' })).toBeTruthy();
+    await act(async () => usePlayer.setState({ chapter: 1, verseKey: '1:1', playing: true }));
+    expect(screen.queryByRole('button', { name: 'Search' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Pause' })).toBeTruthy();
+    await act(async () => usePlayer.setState({ playing: false }));
+    expect(screen.getByRole('button', { name: 'Search' })).toBeTruthy();
+  });
+
   const list = () => (FlashList as unknown as jest.Mock).mock.calls.at(-1)![0];
   const drag = async (to: number[]) => {
     await act(async () => list().onScrollBeginDrag());

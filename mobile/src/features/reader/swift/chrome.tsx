@@ -7,10 +7,14 @@ import { liquidGlassAvailable } from '../../../ui/native/liquidGlass';
 
 type Props = {
   height: number;
+  /**
+   * The bar's exact width in points. Give it whenever the width is known: a host sized by a
+   * percentage came out half-width on the device. Leave it out only for a bar that hugs its
+   * buttons (the open toolbar).
+   */
+  width?: number;
   /** Corner radius of the bar; 0 draws no surface (the header sits on the React Native glass). */
   radius: number;
-  /** Fill the width (the header, the pill) or hug the content (the toolbar). */
-  fill?: boolean;
   spacing?: number;
   children: ReactNode;
 };
@@ -19,9 +23,10 @@ type Props = {
  * One small SwiftUI host for a bar of reader chrome, placed by React Native over the list. The
  * bar is Liquid Glass when glass is on, else the solid card colour.
  */
-export function ChromeHost({ height, radius, fill = true, spacing = 6, children }: Props) {
+export function ChromeHost({ height, width, radius, spacing = 6, children }: Props) {
   const j = useJariya();
   const glass = useGlassOn() && liquidGlassAvailable();
+  const fixed = width !== undefined;
   const surface =
     radius === 0
       ? []
@@ -30,8 +35,8 @@ export function ChromeHost({ height, radius, fill = true, spacing = 6, children 
         : [background(j.card), cornerRadius(radius)];
   return (
     <Host
-      matchContents={fill ? { vertical: true } : true}
-      style={fill ? { width: '100%', height } : { height }}
+      {...(fixed ? {} : { matchContents: true })}
+      style={fixed ? { width, height } : { height }}
       colorScheme={j.dark ? 'dark' : 'light'}
       seedColor={j.accent}
     >
@@ -39,7 +44,12 @@ export function ChromeHost({ height, radius, fill = true, spacing = 6, children 
         testID="chrome-bar"
         spacing={spacing}
         alignment="center"
-        modifiers={[padding({ horizontal: 6 }), frame({ height }), ...(fill ? [frame({ maxWidth: Infinity })] : []), ...surface]}
+        modifiers={[
+          // A bar as wide as it is tall is a round button: no side padding to squeeze it.
+          ...(fixed && width === height ? [] : [padding({ horizontal: 6 })]),
+          ...(fixed ? [frame({ width, height })] : [frame({ height })]),
+          ...surface,
+        ]}
       >
         {children}
       </HStack>

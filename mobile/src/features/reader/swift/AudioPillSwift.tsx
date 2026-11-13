@@ -10,6 +10,7 @@ import {
   lineLimit,
   tint,
 } from '@expo/ui/swift-ui/modifiers';
+import { useWindowDimensions } from 'react-native';
 import { useActiveLearnerId } from '../../../api/queries';
 import { useReadingStats } from '../../../api/reading';
 import { formatClock, useAudioClock } from '../../../audio/clock';
@@ -21,6 +22,8 @@ import { usePlayAction } from '../usePlayAction';
 import { ChromeHost } from './chrome';
 
 const HEIGHT = 56;
+/** The pill's side margins in the reader. */
+const MARGIN = 12;
 
 interface Props {
   chapter: number;
@@ -35,6 +38,7 @@ export function AudioPillSwift({ chapter, visibleVerse, collapsed }: Props) {
   const j = useJariya();
   const { play, playing, loading, mine, index, total, disabled } = usePlayAction(chapter, visibleVerse);
   const clock = useAudioClock();
+  const { width } = useWindowDimensions();
   const points = useReadingStats(useActiveLearnerId()).data?.points ?? null;
   const shown = mine ? clock : { positionMs: 0, durationMs: 0 };
   const label = loading ? 'Loading' : playing ? copy.pause : copy.play;
@@ -42,7 +46,7 @@ export function AudioPillSwift({ chapter, visibleVerse, collapsed }: Props) {
 
   if (collapsed) {
     return (
-      <ChromeHost height={52} radius={26} fill={false}>
+      <ChromeHost height={52} width={52} radius={26}>
         <Button
           onPress={disabled ? undefined : play}
           modifiers={[buttonStyle('borderedProminent'), buttonBorderShape('circle'), tint(j.buttonFill), accessibilityLabel(label), disabledModifier(disabled)]}
@@ -54,7 +58,7 @@ export function AudioPillSwift({ chapter, visibleVerse, collapsed }: Props) {
   }
 
   return (
-    <ChromeHost height={HEIGHT} radius={28} spacing={10}>
+    <ChromeHost height={HEIGHT} width={width - 2 * MARGIN} radius={28} spacing={10}>
       <Button
         onPress={disabled ? undefined : play}
         modifiers={[buttonStyle('borderedProminent'), buttonBorderShape('circle'), tint(j.buttonFill), accessibilityLabel(label), disabledModifier(disabled)]}

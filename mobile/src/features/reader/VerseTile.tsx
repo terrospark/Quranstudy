@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { memo } from 'react';
+import { memo, useEffect, useRef } from 'react';
 import { PixelRatio, Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { useAnimatedProps } from 'react-native-reanimated';
 import Svg, { Circle } from 'react-native-svg';
@@ -9,6 +9,7 @@ import { usePlayer } from '../../audio/player';
 import { copy } from '../../copy';
 import { usePlayback } from '../../state/playback';
 import { useJariya } from '../../theme/theme';
+import { measureAndReport, type Measurable } from './follow';
 import { wordGeometry } from './geometry';
 import { verseHighlight } from './highlight';
 import { Icon } from '../../ui/icons';
@@ -50,12 +51,19 @@ interface WordCellProps {
 function WordCell({ word, active, fontScale, fadeMs, hl }: WordCellProps) {
   const j = useJariya();
   const g = wordGeometry(fontScale, PixelRatio.getFontScale());
+  // When the recitation reaches this word, tell the reader where it is on screen so the text can
+  // follow it inside a long ayah. Only the recited word measures; nothing else pays for this.
+  const cell = useRef<Measurable>(null);
+  useEffect(() => {
+    if (active) measureAndReport(cell);
+  }, [active]);
   const onPress = () => {
     if (word.audioUrl) void usePlayer.getState().playWord(word.audioUrl);
     router.push(`/reader/word?loc=${word.location}`);
   };
   return (
     <Pressable
+      ref={cell as never}
       accessibilityRole="button"
       accessibilityLabel={`${word.transliteration.text}: ${word.translation.text}`}
       onPress={onPress}

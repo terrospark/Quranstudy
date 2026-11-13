@@ -76,4 +76,27 @@ describe('useCollapsingBar', () => {
     await call(() => h.result.current.expand());
     expect(h.result.current.collapsed).toBe(false);
   });
+
+  describe('while the recitation plays', () => {
+    it('folds away when playback starts and returns when it pauses or ends', async () => {
+      const h = await renderHook(({ playing }: { playing: boolean }) => useCollapsingBar(playing), { initialProps: { playing: false } });
+      expect(h.result.current.collapsed).toBe(false);
+      await h.rerender({ playing: true });
+      expect(h.result.current.collapsed).toBe(true);
+      await h.rerender({ playing: false });
+      expect(h.result.current.collapsed).toBe(false);
+    });
+
+    it('stays open once the reader expands it, until playback starts again', async () => {
+      const h = await renderHook(({ playing }: { playing: boolean }) => useCollapsingBar(playing), { initialProps: { playing: true } });
+      expect(h.result.current.collapsed).toBe(true);
+      await act(async () => h.result.current.expand());
+      expect(h.result.current.collapsed).toBe(false);
+      await h.rerender({ playing: true });
+      expect(h.result.current.collapsed).toBe(false);
+      await h.rerender({ playing: false });
+      await h.rerender({ playing: true });
+      expect(h.result.current.collapsed).toBe(true);
+    });
+  });
 });

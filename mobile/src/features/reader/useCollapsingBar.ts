@@ -13,9 +13,18 @@ type ScrollEvent = NativeSyntheticEvent<NativeScrollEvent>;
  * the top, or on `expand()`. Only the reader's own scrolling counts (a drag and its momentum): the
  * list following the recitation scrolls by itself and must not hide the bar. Give the list the
  * returned handlers.
+ *
+ * With `playing`, the bar also folds away when the recitation starts, so nothing covers the text
+ * while it follows along, and returns when the recitation pauses or ends.
  */
-export function useCollapsingBar() {
-  const [collapsed, setCollapsed] = useState(false);
+export function useCollapsingBar(playing = false) {
+  const [collapsed, setCollapsed] = useState(playing);
+  // Playback starting or stopping sets the state once; a reader's tap or scroll then overrides it.
+  const [wasPlaying, setWasPlaying] = useState(playing);
+  if (wasPlaying !== playing) {
+    setWasPlaying(playing);
+    setCollapsed(playing);
+  }
   const touching = useRef(false);
   const last = useRef<number | null>(null);
   const travelled = useRef(0);

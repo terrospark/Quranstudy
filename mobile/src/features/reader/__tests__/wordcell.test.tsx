@@ -1,9 +1,12 @@
 import { PixelRatio, StyleSheet } from 'react-native';
-import { render, screen } from '@testing-library/react-native';
+import { act, render, screen } from '@testing-library/react-native';
 import type { Verse } from '../../../api/types';
+import { usePlayer } from '../../../audio/player';
+import { measureAndReport } from '../follow';
 import { wordGeometry } from '../geometry';
 import { VerseTile } from '../VerseTile';
 
+jest.mock('../follow', () => ({ ...jest.requireActual('../follow'), measureAndReport: jest.fn() }));
 jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
 jest.mock('../../../audio/player', () => {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -60,3 +63,27 @@ describe('word cell geometry (the iPhone overlap fix)', () => {
     expect(StyleSheet.flatten(gloss.props.style).height).toBeCloseTo(g.glossLine * 2);
   });
 });
+
+describe('the recited word reports where it is', () => {
+  const two = { ...verse, words: [word(1), { ...word(2), textUthmani: 'ٱللَّهِ', translation: { text: '(of) Allah', languageName: 'english' } }] } as unknown as Verse;
+  const setPlayer = (state: object) => act(async () => (usePlayer as unknown as { setState: (s: object) => void }).setState(state));
+
+  beforeEach(() => jest.mocked(measureAndReport).mockClear());
+  afterEach(() => setPlayer({ verseKey: null, word: null }));
+
+  it('each time the recitation reaches a word, that word is measured once', async () => {
+    await render(<VerseTile verse={two} fontScale={1} showTranslation={false} wird="none" fadeMs={0} onMarkDone={noop} />);
+    expect(measureAndReport).not.toHaveBeenCalled();
+    await setPlayer({ verseKey: '1:1', word: 1 });
+    expect(measureAndReport).toHaveBeenCalledTimes(1);
+    await setPlayer({ verseKey: '1:1', word: 2 });
+    expect(measureAndReport).toHaveBeenCalledTimes(2);
+  });
+
+  it('words of an ayah that is not playing are never measured', async () => {
+    await render(<VerseTile verse={two} fontScale={1} showTranslation={false} wird="none" fadeMs={0} onMarkDone={noop} />);
+    await setPlayer({ verseKey: '1:2', word: 1 });
+    expect(measureAndReport).not.toHaveBeenCalled();
+  });
+});
+
