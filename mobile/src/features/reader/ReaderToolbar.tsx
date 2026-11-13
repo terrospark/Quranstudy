@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
+import { copy } from '../../copy';
 import { useJariya } from '../../theme/theme';
 import { ErrorCard } from '../../ui/ErrorCard';
 import { Glass } from '../../ui/Glass';
@@ -12,10 +13,13 @@ interface Props {
   chapter: number;
   /** The first ayah on screen below the header (else the one the reader opened at), or null. */
   visibleVerse: () => number | null;
+  /** Shrunk to one round button while the reader scrolls the text down. */
+  collapsed?: boolean;
+  onExpand?: () => void;
 }
 
 /** The reader's floating toolbar: translation, search, the playback sheet, bookmark and settings. */
-export function ReaderToolbar({ chapter, visibleVerse }: Props) {
+export function ReaderToolbar({ chapter, visibleVerse, collapsed, onExpand }: Props) {
   const j = useJariya();
   const showTranslation = useReaderSettings((s) => s.showTranslation);
   const setShowTranslation = useReaderSettings((s) => s.setShowTranslation);
@@ -31,6 +35,15 @@ export function ReaderToolbar({ chapter, visibleVerse }: Props) {
           <ErrorCard error={error} onRetry={retry} />
         </View>
       )}
+      {collapsed ? (
+        <Glass kind="chrome" strength="bar" radius={26} style={styles.collapsed}>
+          <Pressable accessibilityRole="button" accessibilityLabel={copy.readerShowToolbar} onPress={onExpand} style={styles.collapsedButton}>
+            <View style={styles.up}>
+              <Icon name="chevron" color={j.soft} />
+            </View>
+          </Pressable>
+        </Glass>
+      ) : (
       <Glass kind="chrome" strength="bar" radius={30} style={styles.bar}>
         <Item
           icon="layout"
@@ -50,6 +63,7 @@ export function ReaderToolbar({ chapter, visibleVerse }: Props) {
         <Item icon="bookmark" label="Bookmark" color={j.soft} onPress={bookmark} />
         <Item icon="settings" label="Reader settings" color={j.soft} onPress={() => router.push('/reader/settings')} />
       </Glass>
+      )}
     </View>
   );
 }
@@ -67,5 +81,8 @@ const styles = StyleSheet.create({
   error: { alignSelf: 'stretch' },
   bar: { flexDirection: 'row', alignItems: 'center', gap: 6, padding: 6 },
   item: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
+  collapsed: { width: 52, height: 52 },
+  collapsedButton: { width: 52, height: 52, alignItems: 'center', justifyContent: 'center' },
+  up: { transform: [{ rotate: '-90deg' }] },
   centre: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center' },
 });

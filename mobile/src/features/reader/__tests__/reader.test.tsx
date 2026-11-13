@@ -1,6 +1,6 @@
 import { Profiler, type ReactElement } from 'react';
 import { AppState, StyleSheet, type AppStateStatus } from 'react-native';
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import {
@@ -386,8 +386,8 @@ describe('leaving the reader', () => {
     // FlashList scrolls to the item's top plus viewOffset, so the ayah sits -viewOffset from
     // the top of the screen: the header is 44 pt here (no inset), and it must clear it.
     const onScreen = -first.initialScrollIndexParams.viewOffset;
-    // Header 44 + gap 8 + audio pill 56, plus the 8 pt the text keeps clear of them.
-    expect(onScreen).toBe(116);
+    // Header 44, plus the 8 pt the text keeps clear of it (the player sits at the bottom now).
+    expect(onScreen).toBe(52);
     expect(onScreen).toBeGreaterThanOrEqual(44);
   });
 
@@ -515,6 +515,38 @@ describe('word sheet states', () => {
   });
 });
 
+describe('reader player and toolbar', () => {
+  const list = () => (FlashList as unknown as jest.Mock).mock.calls.at(-1)![0];
+  const drag = async (to: number[]) => {
+    await act(async () => list().onScrollBeginDrag());
+    for (const y of to) await act(async () => list().onScroll({ nativeEvent: { contentOffset: { x: 0, y } } }));
+  };
+
+  it('puts the player directly above the toolbar, both at the bottom', async () => {
+    await render(wrap(<ReaderScreen chapter={1} />));
+    const stack = screen.getByTestId('reader-bottom-stack');
+    const order = within(stack).getAllByRole('button').map((b) => b.props.accessibilityLabel);
+    expect(order.indexOf('Play')).toBeGreaterThanOrEqual(0);
+    expect(order.indexOf('Play')).toBeLessThan(order.indexOf('Hide translation'));
+  });
+
+  it('collapses the toolbar while the text is scrolled down, and the toolbar button expands it', async () => {
+    await render(wrap(<ReaderScreen chapter={1} />));
+    expect(screen.getByRole('button', { name: 'Search' })).toBeTruthy();
+    await drag([300, 400]);
+    expect(screen.queryByRole('button', { name: 'Search' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Play' })).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Show toolbar' }));
+    expect(screen.getByRole('button', { name: 'Search' })).toBeTruthy();
+  });
+
+  it('brings the toolbar back when the text is scrolled up', async () => {
+    await render(wrap(<ReaderScreen chapter={1} />));
+    await drag([300, 400, 300]);
+    expect(screen.getByRole('button', { name: 'Search' })).toBeTruthy();
+  });
+});
+
 describe('reader chrome by platform', () => {
   afterEach(() => {
     mockSwift = true;
@@ -525,7 +557,7 @@ describe('reader chrome by platform', () => {
     expect(screen.getAllByTestId('chrome-bar')).toHaveLength(3);
     expect(screen.getByTestId('reader-list')).toBeTruthy();
     const first = (FlashList as unknown as jest.Mock).mock.calls[0][0];
-    expect(first.initialScrollIndexParams.viewOffset).toBe(-116);
+    expect(first.initialScrollIndexParams.viewOffset).toBe(-52);
   });
 
   it('draws the React Native chrome elsewhere, with the same buttons', async () => {

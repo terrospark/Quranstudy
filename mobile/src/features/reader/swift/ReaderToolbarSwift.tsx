@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { Button, Image } from '@expo/ui/swift-ui';
 import { accessibilityLabel, buttonBorderShape, buttonStyle, tint } from '@expo/ui/swift-ui/modifiers';
 import { StyleSheet, View } from 'react-native';
+import { copy } from '../../../copy';
 import { useJariya } from '../../../theme/theme';
 import { ErrorCard } from '../../../ui/ErrorCard';
 import { SwiftIconButton } from '../../../ui/swift';
@@ -16,10 +17,13 @@ interface Props {
   chapter: number;
   /** The first ayah on screen below the header (else the one the reader opened at), or null. */
   visibleVerse: () => number | null;
+  /** Shrunk to one round button while the reader scrolls the text down. */
+  collapsed?: boolean;
+  onExpand?: () => void;
 }
 
 /** The reader's floating toolbar with native buttons: translation, search, the playback sheet, bookmark and settings. */
-export function ReaderToolbarSwift({ chapter, visibleVerse }: Props) {
+export function ReaderToolbarSwift({ chapter, visibleVerse, collapsed, onExpand }: Props) {
   const j = useJariya();
   const showTranslation = useReaderSettings((s) => s.showTranslation);
   const setShowTranslation = useReaderSettings((s) => s.setShowTranslation);
@@ -34,6 +38,11 @@ export function ReaderToolbarSwift({ chapter, visibleVerse }: Props) {
           <ErrorCard error={error} onRetry={retry} />
         </View>
       )}
+      {collapsed ? (
+        <ChromeHost height={52} radius={26} fill={false}>
+          <SwiftIconButton hitArea systemImage="chevron.up" label={copy.readerShowToolbar} onPress={() => onExpand?.()} />
+        </ChromeHost>
+      ) : (
       <ChromeHost height={HEIGHT} radius={30} fill={false} spacing={6}>
         <SwiftIconButton
           hitArea
@@ -51,6 +60,7 @@ export function ReaderToolbarSwift({ chapter, visibleVerse }: Props) {
         <SwiftIconButton hitArea systemImage="bookmark" label="Bookmark" onPress={bookmark} />
         <SwiftIconButton hitArea systemImage="slider.horizontal.3" label="Reader settings" onPress={() => router.push('/reader/settings')} />
       </ChromeHost>
+      )}
     </View>
   );
 }

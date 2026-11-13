@@ -25,12 +25,13 @@ import { ReaderHeaderSwift } from './swift/ReaderHeaderSwift';
 import { ReaderToolbarSwift } from './swift/ReaderToolbarSwift';
 import { swiftUIScreens } from '../../ui/swift/available';
 import { useAutoScroll } from './useAutoScroll';
+import { useCollapsingBar } from './useCollapsingBar';
 import { useReadingTimer } from './useReadingTimer';
 import { VerseTile, type WirdMark } from './VerseTile';
 
-const PILL_GAP = 8;
 const PILL_HEIGHT = 56;
-const PILL_CLEARANCE = 120;
+/** Room under the text for the player (56), the toolbar (64), their gaps and the margin. */
+const BOTTOM_CLEARANCE = 56 + 8 + 64 + 16 + 24;
 
 interface Props {
   chapter: number;
@@ -91,9 +92,16 @@ export function ReaderScreen({ chapter, initialVerse }: Props) {
 
   // During a guided session a bar sits under the header, so the text starts below both.
   const sessionBar = useSessionBarVisible('read');
-  const headerBottom = insets.top + HEADER_HEIGHT + PILL_GAP + PILL_HEIGHT + (sessionBar ? SESSION_BAR_HEIGHT : 0);
+  const headerBottom = insets.top + HEADER_HEIGHT + (sessionBar ? SESSION_BAR_HEIGHT : 0);
   const keys = useMemo(() => verses.data?.map((v) => v.verseKey), [verses.data]);
-  const { list, onScrollBeginDrag } = useAutoScroll<Verse>(chapter, keys, headerBottom);
+  const { list, onScrollBeginDrag: followPause } = useAutoScroll<Verse>(chapter, keys, headerBottom);
+  // The toolbar folds away while the reader scrolls the text down, and returns on the way up.
+  const bar = useCollapsingBar();
+  const { onScrollBeginDrag: barBeginDrag } = bar;
+  const onScrollBeginDrag = useCallback(() => {
+    followPause();
+    barBeginDrag();
+  }, [followPause, barBeginDrag]);
 
   // Open at the requested ayah. The list mounts only once the verses are in, so this is right
   // on its first render and the list never shows ayah 1 first.
@@ -197,9 +205,13 @@ export function ReaderScreen({ chapter, initialVerse }: Props) {
         // FlashList puts the item at the top and adds viewOffset: negative clears the header.
         initialScrollIndexParams={{ viewOffset: -top }}
         onScrollBeginDrag={onScrollBeginDrag}
+        onScrollEndDrag={bar.onScrollEndDrag}
+        onMomentumScrollEnd={bar.onMomentumScrollEnd}
+        onScroll={bar.onScroll}
+        scrollEventThrottle={16}
         onViewableItemsChanged={onViewableItemsChanged}
         viewabilityConfig={VIEWABILITY}
-        contentContainerStyle={{ paddingTop: top, paddingBottom: insets.bottom + PILL_CLEARANCE }}
+        contentContainerStyle={{ paddingTop: top, paddingBottom: insets.bottom + BOTTOM_CLEARANCE }}
         ListHeaderComponent={surahHeader}
       />
     );
@@ -214,16 +226,16 @@ export function ReaderScreen({ chapter, initialVerse }: Props) {
         onClose={close}
         portion={inChapter.length > 0 && portion ? `${portion.done.length}/${portion.total}` : undefined}
       />
-      <View pointerEvents="box-none" style={[styles.audioPill, { top: insets.top + HEADER_HEIGHT + PILL_GAP }]}>
-        <Pill chapter={chapter} visibleVerse={visibleVerse} />
-      </View>
       {sessionBar && (
-        <View style={[styles.sessionBar, { top: insets.top + HEADER_HEIGHT + PILL_GAP + PILL_HEIGHT }]}>
+        <View style={[styles.sessionBar, { top: insets.top + HEADER_HEIGHT }]}>
           <SessionBar step="read" />
         </View>
       )}
-      <View pointerEvents="box-none" style={[styles.pill, { bottom: insets.bottom + 16 }]}>
-        <Toolbar chapter={chapter} visibleVerse={visibleVerse} />
+      <View testID="reader-bottom-stack" pointerEvents="box-none" style={[styles.bottom, { bottom: insets.bottom + 16 }]}>
+        <View pointerEvents="box-none" style={styles.audioPill}>
+          <Pill chapter={chapter} visibleVerse={visibleVerse} />
+        </View>
+        <Toolbar chapter={chapter} visibleVerse={visibleVerse} collapsed={bar.collapsed} onExpand={bar.expand} />
       </View>
     </View>
   );
@@ -232,7 +244,8 @@ export function ReaderScreen({ chapter, initialVerse }: Props) {
 const styles = StyleSheet.create({
   root: { flex: 1 },
   loading: { paddingHorizontal: 20 },
-  audioPill: { position: 'absolute', left: 12, right: 12, height: PILL_HEIGHT },
-  pill: { position: 'absolute', left: 0, right: 0, height: 64 },
+  // The player sits on the toolbar; when the toolbar folds away the player drops to the bottom.
+  bottom: { position: 'absolute', left: 0, right: 0, gap: 8 },
+  audioPill: { marginHorizontal: 12, height: PILL_HEIGHT },
   sessionBar: { position: 'absolute', left: 0, right: 0 },
 });

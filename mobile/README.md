@@ -168,5 +168,6 @@ On iOS the tab screens are SwiftUI, drawn by `@expo/ui/swift-ui` inside Expo Go:
 
 - On iOS the Reader's **header buttons, audio pill and bottom toolbar** are SwiftUI, each a small native host placed over the list by React Native (`src/features/reader/swift/`). The Quran text, its list and the surah header stay React Native.
 - The **playback, reciter, surah info and map sheets** are fully SwiftUI on iOS, built on `SwiftSheet` and `SwiftChips` (`src/ui/swift/`). The reader settings sheet (text size, translation) stays React Native.
+- The **audio player sits directly above the bottom toolbar**, and the toolbar **folds into one round button while you scroll the text down**; scrolling up, reaching the top, or tapping the button brings it back, and the player drops to the bottom meanwhile. Only your own scrolling counts, not the text following the recitation.
 - Android, web and the fallback path render the Phase 4 React Native components unchanged; the switch is `swiftUIScreens()`. Both paths read the same hooks (`usePlayAction`, `usePlaybackSheet`, `readerChrome.ts`).
 - Differences from the React Native chrome: the native pill's progress bar has no marker dot; lists in sheets are lazy native rows, not SwiftUI `List`.

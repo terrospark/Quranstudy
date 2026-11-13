@@ -162,6 +162,7 @@ export const copy = Object.freeze({
   readerBack: 'Back',
   readerMap: 'Surah and juz map',
   readerMore: 'More',
+  readerShowToolbar: 'Show toolbar',
   readerClose: 'Close',
   readerPlayback: 'Playback',
   readerSettings: 'Reader settings',

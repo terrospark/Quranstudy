@@ -189,4 +189,12 @@ describe('ReaderToolbarSwift', () => {
     await fireEvent.press(screen.getByText('Try again'));
     expect(refetch).toHaveBeenCalled();
   });
+
+  it('collapsed, it is one native button that expands it', async () => {
+    const onExpand = jest.fn();
+    await render(wrap(<ReaderToolbarSwift chapter={7} visibleVerse={() => null} collapsed onExpand={onExpand} />));
+    expect(labels()).toEqual(['Show toolbar']);
+    await fireEvent.press(screen.getByRole('button', { name: 'Show toolbar' }));
+    expect(onExpand).toHaveBeenCalled();
+  });
 });

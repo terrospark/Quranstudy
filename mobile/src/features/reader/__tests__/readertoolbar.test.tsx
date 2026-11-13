@@ -110,4 +110,13 @@ describe('ReaderToolbar', () => {
     await fireEvent.press(screen.getByRole('button', { name: /try again|retry/i }));
     expect(refetch).toHaveBeenCalled();
   });
+
+  it('collapsed, it is one round button that expands it', async () => {
+    const onExpand = jest.fn();
+    await render(wrap(<ReaderToolbar chapter={7} visibleVerse={() => null} collapsed onExpand={onExpand} />));
+    expect(screen.getAllByRole('button').map((b) => b.props.accessibilityLabel)).toEqual(['Show toolbar']);
+    expect(StyleSheet.flatten(screen.getByRole('button').props.style)).toMatchObject({ width: 52, height: 52 });
+    await fireEvent.press(screen.getByRole('button', { name: 'Show toolbar' }));
+    expect(onExpand).toHaveBeenCalled();
+  });
 });
