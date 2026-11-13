@@ -24,6 +24,8 @@ The data is used unmodified. The corpus builds on the verified Uthmani Quran tex
   Authors (interface) and **Crimson Pro** by the Crimson Pro Project Authors (reading text),
   all SIL Open Font License 1.1 (`mobile/assets/fonts/OFL-Fraunces.txt`, `OFL-Figtree.txt`,
   `OFL-CrimsonPro.txt`).
+- **Noto Nastaliq Urdu** by the Noto Project Authors, SIL Open Font License 1.1
+  (`mobile/assets/fonts/OFL-NotoNastaliqUrdu.txt`). Draws the IndoPak script option.
 - Planned: **KFGQPC Uthmanic Script HAFS** (King Fahd Glorious Quran Printing Complex),
   as distributed by Quran Foundation, credited to Quran Foundation once bundled.
 
