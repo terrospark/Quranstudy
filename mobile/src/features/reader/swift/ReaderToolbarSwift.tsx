@@ -33,7 +33,7 @@ export function ReaderToolbarSwift({ chapter, visibleVerse, collapsed, onExpand 
   return (
     <View pointerEvents="box-none" style={styles.anchor}>
       {/* A failed audio fetch says why and offers a retry; the card stays React Native. */}
-      {error && !mine && (
+      {error && !mine && !collapsed && (
         <View style={styles.error}>
           <ErrorCard error={error} onRetry={retry} />
         </View>

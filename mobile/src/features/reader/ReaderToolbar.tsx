@@ -30,7 +30,7 @@ export function ReaderToolbar({ chapter, visibleVerse, collapsed, onExpand }: Pr
   return (
     <View pointerEvents="box-none" style={styles.anchor}>
       {/* A failed audio fetch says why and offers a retry; Play stays disabled meanwhile. */}
-      {error && !mine && (
+      {error && !mine && !collapsed && (
         <View style={styles.error}>
           <ErrorCard error={error} onRetry={retry} />
         </View>

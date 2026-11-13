@@ -14,10 +14,12 @@ interface Props {
   chapter: number;
   /** The first ayah on screen, or null; it picks where "from this ayah" starts. */
   visibleVerse: () => number | null;
+  /** One round play button at the edge, while the reader scrolls the text down. */
+  collapsed?: boolean;
 }
 
 /** The floating pill under the header: play and pause, how far through, the ayah's clock and the points. */
-export function AudioPill({ chapter, visibleVerse }: Props) {
+export function AudioPill({ chapter, visibleVerse, collapsed }: Props) {
   const j = useJariya();
   const { play, playing, loading, mine, index, total, disabled } = usePlayAction(chapter, visibleVerse);
   const clock = useAudioClock();
@@ -25,6 +27,23 @@ export function AudioPill({ chapter, visibleVerse }: Props) {
   const shown = mine ? clock : { positionMs: 0, durationMs: 0 };
   const label = loading ? 'Loading' : playing ? copy.pause : copy.play;
   const fraction = mine && index >= 0 && total > 0 ? (index + 1) / total : 0;
+
+  if (collapsed) {
+    return (
+      <Glass kind="chrome" strength="bar" radius={26} style={styles.collapsed}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={label}
+          accessibilityState={{ disabled }}
+          disabled={disabled}
+          onPress={play}
+          style={[styles.collapsedPlay, { backgroundColor: j.buttonFill, opacity: disabled ? 0.5 : 1 }]}
+        >
+          <Icon name={playing ? 'pause' : 'play'} color={j.buttonInk} size={20} />
+        </Pressable>
+      </Glass>
+    );
+  }
 
   return (
     <Glass kind="chrome" strength="bar" radius={28} style={styles.pill}>
@@ -58,6 +77,8 @@ export function AudioPill({ chapter, visibleVerse }: Props) {
 
 const styles = StyleSheet.create({
   pill: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 6, paddingHorizontal: 8 },
+  collapsed: { width: 52, height: 52 },
+  collapsedPlay: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center' },
   play: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   bar: { flex: 1, minWidth: 24, paddingVertical: 12 },
   clock: { fontFamily: 'Inter-Regular', fontSize: 12 },

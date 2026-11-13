@@ -146,6 +146,15 @@ describe('AudioPillSwift', () => {
     expect(screen.queryByText('1.2k')).toBeNull();
   });
 
+  it('collapsed, it is one native play button with no clock or points', async () => {
+    await render(wrap(<AudioPillSwift chapter={7} visibleVerse={() => null} collapsed />));
+    expect(labels()).toEqual(['Play']);
+    expect(screen.queryByText('0:00 / 0:00')).toBeNull();
+    expect(screen.queryByText('1.2k')).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Play' }));
+    expect(screen.getByRole('button', { name: 'Pause' })).toBeTruthy();
+  });
+
   it('is glass when glass is on and a solid card when it is reduced', async () => {
     const has = (type: string) => (screen.getByTestId('chrome-bar').props.modifiers as Mod[]).some((m) => m.$type === type);
     await render(wrap(<AudioPillSwift chapter={7} visibleVerse={() => null} />));

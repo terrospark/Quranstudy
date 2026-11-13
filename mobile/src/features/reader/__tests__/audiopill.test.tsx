@@ -110,6 +110,19 @@ describe('AudioPill', () => {
   });
 });
 
+describe('AudioPill collapsed', () => {
+  it('is one round play button that still plays, with no clock or points', async () => {
+    await render(wrap(<AudioPill chapter={7} visibleVerse={() => null} collapsed />));
+    expect(screen.getAllByRole('button').map((b) => b.props.accessibilityLabel)).toEqual(['Play']);
+    expect(StyleSheet.flatten(screen.getByRole('button').props.style)).toMatchObject({ width: 52, height: 52 });
+    expect(screen.queryByText('0:00 / 0:00')).toBeNull();
+    expect(screen.queryByText('1.2k')).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Play' }));
+    expect(usePlayer.getState()).toMatchObject({ chapter: 7, verseKey: '7:1' });
+    expect(screen.getByRole('button', { name: 'Pause' })).toBeTruthy();
+  });
+});
+
 describe('ReaderHeader', () => {
   const header = (extra: Partial<React.ComponentProps<typeof ReaderHeader>> = {}) => (
     <ReaderHeader chapter={7} meta={araf} onClose={jest.fn()} {...extra} />

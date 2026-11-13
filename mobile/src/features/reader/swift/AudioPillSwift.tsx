@@ -26,10 +26,12 @@ interface Props {
   chapter: number;
   /** The first ayah on screen, or null; it picks where "from this ayah" starts. */
   visibleVerse: () => number | null;
+  /** One round play button at the edge, while the reader scrolls the text down. */
+  collapsed?: boolean;
 }
 
 /** The audio pill with native controls: play or pause, how far through, the ayah's clock and the points. */
-export function AudioPillSwift({ chapter, visibleVerse }: Props) {
+export function AudioPillSwift({ chapter, visibleVerse, collapsed }: Props) {
   const j = useJariya();
   const { play, playing, loading, mine, index, total, disabled } = usePlayAction(chapter, visibleVerse);
   const clock = useAudioClock();
@@ -37,6 +39,19 @@ export function AudioPillSwift({ chapter, visibleVerse }: Props) {
   const shown = mine ? clock : { positionMs: 0, durationMs: 0 };
   const label = loading ? 'Loading' : playing ? copy.pause : copy.play;
   const fraction = mine && index >= 0 && total > 0 ? (index + 1) / total : 0;
+
+  if (collapsed) {
+    return (
+      <ChromeHost height={52} radius={26} fill={false}>
+        <Button
+          onPress={disabled ? undefined : play}
+          modifiers={[buttonStyle('borderedProminent'), buttonBorderShape('circle'), tint(j.buttonFill), accessibilityLabel(label), disabledModifier(disabled)]}
+      >
+          <Image systemName={playing ? 'pause.fill' : 'play.fill'} size={17} color={j.buttonInk} />
+        </Button>
+      </ChromeHost>
+    );
+  }
 
   return (
     <ChromeHost height={HEIGHT} radius={28} spacing={10}>

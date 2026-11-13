@@ -540,6 +540,21 @@ describe('reader player and toolbar', () => {
     expect(screen.getByRole('button', { name: 'Search' })).toBeTruthy();
   });
 
+  it('collapsed, the player and the toolbar are two round buttons at the right edge', async () => {
+    await render(wrap(<ReaderScreen chapter={1} />));
+    const stack = () => screen.getByTestId('reader-bottom-stack');
+    const align = () => StyleSheet.flatten(stack().props.style).alignItems;
+    expect(align()).toBe('stretch');
+    expect(screen.getByText('0:00 / 0:00')).toBeTruthy();
+    await drag([300, 400]);
+    expect(align()).toBe('flex-end');
+    expect(within(stack()).getAllByRole('button').map((b) => b.props.accessibilityLabel)).toEqual(['Play', 'Show toolbar']);
+    expect(screen.queryByText('0:00 / 0:00')).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Show toolbar' }));
+    expect(align()).toBe('stretch');
+    expect(screen.getByText('0:00 / 0:00')).toBeTruthy();
+  });
+
   it('brings the toolbar back when the text is scrolled up', async () => {
     await render(wrap(<ReaderScreen chapter={1} />));
     await drag([300, 400, 300]);

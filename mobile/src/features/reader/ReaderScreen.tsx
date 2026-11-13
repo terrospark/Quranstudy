@@ -231,9 +231,13 @@ export function ReaderScreen({ chapter, initialVerse }: Props) {
           <SessionBar step="read" />
         </View>
       )}
-      <View testID="reader-bottom-stack" pointerEvents="box-none" style={[styles.bottom, { bottom: insets.bottom + 16 }]}>
-        <View pointerEvents="box-none" style={styles.audioPill}>
-          <Pill chapter={chapter} visibleVerse={visibleVerse} />
+      <View
+        testID="reader-bottom-stack"
+        pointerEvents="box-none"
+        style={[styles.bottom, { bottom: insets.bottom + 16 }, bar.collapsed ? styles.bottomCollapsed : styles.bottomOpen]}
+      >
+        <View pointerEvents="box-none" style={bar.collapsed ? undefined : styles.audioPill}>
+          <Pill chapter={chapter} visibleVerse={visibleVerse} collapsed={bar.collapsed} />
         </View>
         <Toolbar chapter={chapter} visibleVerse={visibleVerse} collapsed={bar.collapsed} onExpand={bar.expand} />
       </View>
@@ -244,8 +248,10 @@ export function ReaderScreen({ chapter, initialVerse }: Props) {
 const styles = StyleSheet.create({
   root: { flex: 1 },
   loading: { paddingHorizontal: 20 },
-  // The player sits on the toolbar; when the toolbar folds away the player drops to the bottom.
+  // The player sits on the toolbar. Folded, both shrink to round buttons at the right edge.
   bottom: { position: 'absolute', left: 0, right: 0, gap: 8 },
+  bottomOpen: { alignItems: 'stretch' },
+  bottomCollapsed: { alignItems: 'flex-end', paddingRight: 12 },
   audioPill: { marginHorizontal: 12, height: PILL_HEIGHT },
   sessionBar: { position: 'absolute', left: 0, right: 0 },
 });
