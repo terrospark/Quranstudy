@@ -1,0 +1,120 @@
+import { Button, HStack, Image, Text, VStack } from '@expo/ui/swift-ui';
+import {
+  accessibilityLabel,
+  buttonBorderShape,
+  buttonStyle,
+  controlSize,
+  disabled as disabledModifier,
+  font,
+  foregroundStyle,
+  frame,
+  multilineTextAlignment,
+  tint,
+} from '@expo/ui/swift-ui/modifiers';
+import { copy } from '../../../copy';
+import { useJariya } from '../../../theme/theme';
+import { SwiftButton, SwiftError, SwiftIconButton, SwiftLoading, SwiftPage, swiftFont } from '../../../ui/swift';
+import type { QuizMode } from '../../../api/vocab';
+import { useQuizSession } from '../useQuizSession';
+
+type Props = { mode: QuizMode; count: number; chapter?: number; from?: number; to?: number; onClose: () => void };
+
+/** One vocabulary quiz in SwiftUI (Practice spec §4.5): the same session hook as the React Native screen. */
+export function QuizSwift({ mode, count, chapter, from, to, onClose }: Props) {
+  const j = useJariya();
+  const v = useQuizSession({ mode, count, chapter, from, to });
+  const close = <SwiftIconButton hitArea systemImage="xmark" label={copy.readerClose} onPress={onClose} />;
+  const progress = v.phase === 'question' ? `${v.index + 1} of ${v.total}` : undefined;
+
+  return (
+    <SwiftPage
+      testID="quiz-swift"
+      leading={close}
+      middle={progress ? <Text modifiers={[swiftFont('uiMedium', 15), foregroundStyle(j.soft)]}>{progress}</Text> : undefined}
+    >
+      {body()}
+    </SwiftPage>
+  );
+
+  function body() {
+    switch (v.phase) {
+      case 'nolearner':
+      case 'empty':
+        return <Text modifiers={[swiftFont('ui', 16), foregroundStyle(j.soft), frame({ maxWidth: Infinity })]}>{copy.quizNothing}</Text>;
+      case 'error':
+        return <SwiftError error={v.error} onRetry={v.retry} />;
+      case 'loading':
+        return <SwiftLoading label="Loading" />;
+      case 'summary':
+        return (
+          <VStack spacing={16} modifiers={[frame({ maxWidth: Infinity })]}>
+            <Text modifiers={[swiftFont('display', 28), foregroundStyle(j.ink)]}>{copy.quizScoreLine(v.correct, v.total)}</Text>
+            {v.masteredCount > 0 ? (
+              <Text modifiers={[swiftFont('uiMedium', 17), foregroundStyle(j.accent)]}>{copy.quizMasteredLine(v.masteredCount)}</Text>
+            ) : null}
+            <HStack spacing={12}>
+              <SwiftButton label={copy.quizDone} variant="outlined" fill={false} onPress={onClose} />
+              <SwiftButton label={copy.quizPracticeAgain} variant="filled" fill={false} onPress={v.practiceAgain} />
+            </HStack>
+          </VStack>
+        );
+      case 'question': {
+        const hasAudio = typeof v.audioUrl === 'string';
+        const prompt = v.question.prompt;
+        const answerIdx = v.question.answer;
+        return (
+          <VStack spacing={20} modifiers={[frame({ maxWidth: Infinity })]}>
+            {hasAudio ? (
+              <Button
+                onPress={v.playAudio}
+                modifiers={[buttonStyle('borderedProminent'), buttonBorderShape('circle'), tint(j.buttonFill), accessibilityLabel('Play')]}
+              >
+                <Image systemName="speaker.wave.2.fill" size={28} color={j.buttonInk} modifiers={[frame({ width: 64, height: 64 })]} />
+              </Button>
+            ) : (
+              <Text
+                modifiers={[
+                  font(v.arabicPrompt ? { family: 'AmiriQuran', size: 34 } : { family: 'CrimsonPro-Regular', size: 24 }),
+                  foregroundStyle(j.ink),
+                  multilineTextAlignment('center'),
+                  frame({ maxWidth: Infinity }),
+                ]}
+              >
+                {prompt}
+              </Text>
+            )}
+            <VStack spacing={10}>
+              {v.question.options.map((o, i) => {
+                const right = v.answered && i === answerIdx;
+                const wrong = v.answered && i === v.picked && i !== answerIdx;
+                return (
+                  <Button
+                    key={`${i}-${o}`}
+                    onPress={() => v.pick(i)}
+                    modifiers={[
+                      buttonStyle(right ? 'borderedProminent' : 'bordered'),
+                      buttonBorderShape('roundedRectangle'),
+                      controlSize('large'),
+                      tint(right ? j.chipOn : wrong ? j.error : j.ink),
+                      accessibilityLabel(o),
+                      disabledModifier(v.answered),
+                    ]}
+                  >
+                    <Text modifiers={[swiftFont('uiMedium', 17), foregroundStyle(right ? j.buttonInk : wrong ? j.error : j.ink), frame({ maxWidth: Infinity })]}>{o}</Text>
+                  </Button>
+                );
+              })}
+            </VStack>
+            {v.saveFailed ? (
+              <HStack spacing={12}>
+                <Text modifiers={[swiftFont('ui', 14), foregroundStyle(j.error)]}>{copy.quizSaveFailed}</Text>
+                <SwiftButton label={copy.quizRetry} variant="outlined" fill={false} onPress={v.retrySave} />
+              </HStack>
+            ) : null}
+            {v.answered ? <SwiftButton label={copy.quizNext} onPress={v.next} /> : null}
+          </VStack>
+        );
+      }
+    }
+  }
+}

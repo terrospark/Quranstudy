@@ -57,6 +57,8 @@ describe('practice/quiz route', () => {
     await renderRouter(routes, { initialUrl: '/practice/quiz?mode=meaning&count=1' });
     expect(screen.getByText('1 of 1')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'book' })).toBeTruthy();
+    // iOS (the jest default) draws the SwiftUI quiz; Android and web keep the React Native one.
+    expect(screen.getByTestId('quiz-swift')).toBeTruthy();
   });
 
   it('shows nothing to practise for an unrecognised mode, and Close leaves', async () => {

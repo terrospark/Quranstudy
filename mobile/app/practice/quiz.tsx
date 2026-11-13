@@ -3,6 +3,8 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { copy } from '../../src/copy';
 import { QuizSession } from '../../src/features/practice/QuizSession';
+import { QuizSwift } from '../../src/features/practice/swift/QuizSwift';
+import { swiftUIScreens } from '../../src/ui/swift/available';
 import { useJariya } from '../../src/theme/theme';
 import type { QuizMode } from '../../src/api/vocab';
 
@@ -27,8 +29,9 @@ export default function QuizRoute() {
   const params = useLocalSearchParams<{ mode?: string; count?: string; chapter?: string; from?: string; to?: string }>();
   const mode = MODES.find((m) => m === params.mode);
   if (!mode) return <Nothing />;
+  const Screen = swiftUIScreens() ? QuizSwift : QuizSession;
   return (
-    <QuizSession
+    <Screen
       mode={mode}
       count={toInt(params.count) ?? 10}
       chapter={toInt(params.chapter)}
