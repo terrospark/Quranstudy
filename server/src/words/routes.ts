@@ -95,7 +95,7 @@ export async function wordRoutes(app: FastifyInstance, deps: WordRouteDeps) {
         ])
       ).rows;
       let rootMeanings: string[] = [];
-      let occurrences = 0;
+      let rootOccurrences = 0;
       let siblings: WordFacts['siblings'] = [];
       if (k.root) {
         const rows = (
@@ -105,7 +105,7 @@ export async function wordRoutes(app: FastifyInstance, deps: WordRouteDeps) {
           )
         ).rows;
         rootMeanings = meaningOf(rows.map((r) => r.gloss));
-        occurrences = rows.length;
+        rootOccurrences = rows.length;
         const byLemma = new Map<string, (string | null)[]>();
         for (const r of rows) {
           if (!r.lemma || r.lemma === k.lemma) continue;
@@ -123,7 +123,8 @@ export async function wordRoutes(app: FastifyInstance, deps: WordRouteDeps) {
         pos: k.pos,
         meanings: meaningOf(lemmaGlosses.map((g) => g.gloss)),
         rootMeanings,
-        occurrences,
+        wordOccurrences: lemmaGlosses.length,
+        rootOccurrences,
         siblings,
       };
     });
@@ -181,8 +182,13 @@ export async function wordRoutes(app: FastifyInstance, deps: WordRouteDeps) {
         maxTokens: 400,
         signal: AbortSignal.timeout(MODEL_TIMEOUT_MS),
       });
-      note = checkExplanation(text, facts);
-      if (!note) req.log.warn({ lemma: k.lemma }, 'word explanation failed its check');
+      const checked = checkExplanation(text, facts);
+      if ('note' in checked) note = checked.note;
+      else
+        req.log.warn(
+          { lemma: k.lemma, reason: checked.reason },
+          'word explanation failed its check',
+        );
     } catch (err) {
       req.log.warn({ err: (err as Error).message }, 'word explanation model call failed');
     }

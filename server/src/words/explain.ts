@@ -14,13 +14,16 @@ export interface WordFacts {
   pos: string | null;
   meanings: string[];
   rootMeanings: string[];
-  /** How often the root appears in the Quran. */
-  occurrences: number;
+  /** How often this word (lemma) appears in the Quran. */
+  wordOccurrences: number;
+  /** How often any word of its root appears in the Quran. */
+  rootOccurrences: number;
   siblings: { lemma: string; meaning: string | null }[];
 }
 
 const SYSTEM = `You explain one Arabic word of the Quran to an English-speaking learner.
-Use only the facts in the JSON you are given: the word (lemma), its root, its form, its meanings, the root's meanings and its sibling words.
+Use only the facts in the JSON you are given: the word (lemma), its root, its form, its meanings, the root's meanings, how often the word and its root appear, and its sibling words.
+Do not add anything the facts do not say: no claims about where or with what a word appears, no guesses about why meanings are connected, no history of the word.
 Write 3 to 5 short sentences of plain English: what the root is about, what this form means, and how one or two siblings relate to it.
 Write Arabic only as the exact forms given in the JSON; otherwise use English or a simple transliteration.
 Never quote, paraphrase or translate any verse of the Quran. Never give tafsir, religious rulings, opinions or advice.
@@ -44,30 +47,43 @@ export function stripArabicMarks(text: string): string {
     .replace(/[\u0671\u0623\u0625\u0622]/g, 'ا');
 }
 
+/**
+ * A spelling reduced for comparison: marks and punctuation gone, alef maqsura written as ya, so a
+ * model's spelling of a given form still matches it.
+ */
+function normalise(word: string): string {
+  return stripArabicMarks(word)
+    .replace(/[\u060C\u061B\u061F\u06D4]/g, '')
+    .replace(/\u0649/g, '\u064A');
+}
+
 /** The Arabic a note may contain: the given forms (also with "ال"), the root and its letters. */
 function allowedArabic(facts: WordFacts): Set<string> {
-  const forms = [facts.lemma, ...facts.siblings.map((s) => s.lemma)].map(stripArabicMarks);
+  const forms = [facts.lemma, ...facts.siblings.map((s) => s.lemma)].map(normalise);
   const allowed = new Set<string>();
   for (const f of forms) {
     allowed.add(f);
-    allowed.add(`ال${f}`);
+    allowed.add(`\u0627\u0644${f}`);
   }
   if (facts.root) {
-    const root = stripArabicMarks(facts.root.replace(/\s+/g, ''));
+    const root = normalise(facts.root.replace(/\s+/g, ''));
     allowed.add(root);
     for (const letter of root) allowed.add(letter);
   }
   return allowed;
 }
 
-/** The trimmed note, or null when it is the wrong length or holds Arabic it was not given. */
-export function checkExplanation(text: string, facts: WordFacts): string | null {
+export type CheckResult = { note: string } | { reason: string };
+
+/** The trimmed note, or why it was refused: the wrong length, or Arabic it was not given. */
+export function checkExplanation(text: string, facts: WordFacts): CheckResult {
   const note = text.trim();
-  if (note.length < MIN_CHARS || note.length > MAX_CHARS) return null;
+  if (note.length < MIN_CHARS) return { reason: `too short (${note.length})` };
+  if (note.length > MAX_CHARS) return { reason: `too long (${note.length})` };
   const allowed = allowedArabic(facts);
   for (const word of note.match(ARABIC_WORD) ?? []) {
-    const bare = stripArabicMarks(word).replace(/[\u060C\u061B\u061F\u06D4]/g, '');
-    if (bare && !allowed.has(bare)) return null;
+    const bare = normalise(word);
+    if (bare && !allowed.has(bare)) return { reason: `Arabic not given: ${word}` };
   }
-  return note;
+  return { note };
 }

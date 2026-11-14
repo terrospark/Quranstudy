@@ -14,7 +14,8 @@ const facts: WordFacts = {
   pos: 'N',
   meanings: ['book', 'scripture'],
   rootMeanings: ['book', 'written', 'prescribed'],
-  occurrences: 230,
+  wordOccurrences: 230,
+  rootOccurrences: 319,
   siblings: [
     { lemma: 'كَتَبَ', meaning: 'he wrote' },
     { lemma: 'مَكْتُوب', meaning: 'written' },
@@ -43,20 +44,36 @@ describe('buildMessages', () => {
 
 describe('checkExplanation', () => {
   it('accepts a short note using only the given Arabic forms, trimmed', () => {
-    expect(checkExplanation(`  ${ok}  `, facts)).toBe(ok);
+    expect(checkExplanation(`  ${ok}  `, facts)).toEqual({ note: ok });
   });
 
   it('accepts the root written without spaces', () => {
-    expect(checkExplanation(`${ok} The root كتب is common.`, facts)).not.toBeNull();
+    expect(checkExplanation(`${ok} The root كتب is common.`, facts)).toHaveProperty('note');
   });
 
   it('rejects Arabic it was not given, such as a quoted verse', () => {
-    expect(checkExplanation(`${ok} As in ذَٰلِكَ الْكِتَابُ لَا رَيْبَ فِيهِ.`, facts)).toBeNull();
+    expect(checkExplanation(`${ok} As in ذَٰلِكَ الْكِتَابُ لَا رَيْبَ فِيهِ.`, facts)).toEqual({
+      reason: 'Arabic not given: ذَٰلِكَ',
+    });
   });
 
   it('rejects notes that are too short or too long', () => {
-    expect(checkExplanation('A book.', facts)).toBeNull();
-    expect(checkExplanation('word '.repeat(200), facts)).toBeNull();
+    expect(checkExplanation('A book.', facts)).toEqual({ reason: 'too short (7)' });
+    expect(checkExplanation('word '.repeat(200), facts)).toEqual({ reason: 'too long (999)' });
+  });
+});
+
+describe('checkExplanation spellings', () => {
+  it('accepts a given form spelled with a madda or a plain alef for its hamza', () => {
+    const amana: WordFacts = {
+      ...facts,
+      lemma: 'ءَامَنَ',
+      root: 'امن',
+      siblings: [{ lemma: 'مُؤْمِن', meaning: 'believer' }],
+    };
+    const note =
+      'The verb آمَنَ, from the root أمن, means to believe. Its sibling مُؤْمِن means a believer.';
+    expect(checkExplanation(note, amana)).toEqual({ note });
   });
 });
 
