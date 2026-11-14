@@ -26,6 +26,23 @@ const envSchema = z.object({
     .default(24 * 60 * 60),
   CONTENT_CACHE_MAX_ENTRIES: z.coerce.number().int().positive().default(5000),
 
+  // OpenRouter (server-only secret; never ship this key in the mobile app)
+  OPENROUTER_API_KEY: z.preprocess(emptyToUndefined, z.string().optional()),
+  OPENROUTER_BASE_URL: z.url().default('https://openrouter.ai/api/v1'),
+  OPENROUTER_MODEL: z.string().default('anthropic/claude-sonnet-4.5'),
+  /** Comma-separated, tried in order when the primary model errors or is unavailable. */
+  OPENROUTER_FALLBACK_MODELS: z
+    .string()
+    .default('google/gemini-2.5-pro,openai/gpt-4.1')
+    .transform((v) =>
+      v
+        .split(',')
+        .map((m) => m.trim())
+        .filter(Boolean),
+    ),
+  /** deny = only route to providers that do not store or train on prompts (PRIVACY.md). */
+  OPENROUTER_DATA_COLLECTION: z.enum(['allow', 'deny']).default('deny'),
+
   // Supabase (Auth) + Postgres
   /** Direct Postgres connection string (Supabase: Project Settings → Database). */
   DATABASE_URL: z.preprocess(emptyToUndefined, z.string().optional()),
