@@ -76,7 +76,9 @@ describe('content routes', () => {
     expect(url.searchParams.get('words')).toBe('true');
     expect(url.searchParams.get('translations')).toBe('20,131');
     expect(url.searchParams.get('language')).toBe('ha');
-    expect(url.searchParams.get('word_fields')).toBe('text_uthmani,text_indopak,verse_key,location');
+    expect(url.searchParams.get('word_fields')).toBe(
+      'text_uthmani,text_indopak,verse_key,location',
+    );
     expect(upstream()[0]!.headers['x-client-id']).toBe('cid');
     expect(upstream()[0]!.headers['x-auth-token']).toBe('t');
   });

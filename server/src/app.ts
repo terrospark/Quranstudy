@@ -13,6 +13,7 @@ import { loadCatalog, type LessonCatalog } from './lessons/catalog.js';
 import { loadReflections, type Reflections } from './reflections/reflections.js';
 import { publicReflectionRoutes } from './reflections/routes.js';
 import { rootsRoutes, rootsUnavailableRoutes } from './roots/routes.js';
+import { wordRoutes, type ExplainLlm } from './words/routes.js';
 import type { Db } from './db/db.js';
 import { lessonProgressRoutes, publicLessonRoutes } from './lessons/routes.js';
 
@@ -30,6 +31,8 @@ export interface AppDeps {
   reflections?: Reflections;
   /** Word roots (imported from the Quranic Arabic Corpus). null = no database. */
   roots?: { db: Db } | null;
+  /** The model behind "Explain this word". null = OpenRouter is not configured. */
+  llm?: ExplainLlm | null;
 }
 
 export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
@@ -134,11 +137,19 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
           meta: deps.meta ?? (content ? createQuranMeta(content) : null),
         });
         await lessonProgressRoutes(scope, { db: userData.db, catalog });
+        await wordRoutes(scope, { db: userData.db, llm: deps.llm ?? null, now: userData.now });
       },
       { prefix: '/v1' },
     );
   } else {
-    for (const path of ['/v1/me', '/v1/me/*', '/v1/learners', '/v1/learners/*', '/v1/consent/*']) {
+    for (const path of [
+      '/v1/me',
+      '/v1/me/*',
+      '/v1/learners',
+      '/v1/learners/*',
+      '/v1/consent/*',
+      '/v1/words/*',
+    ]) {
       app.all(path, async (_req, reply) =>
         reply.status(503).send({
           error: { code: 'accounts_not_configured', message: 'Accounts are not configured' },

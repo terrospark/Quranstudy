@@ -5,6 +5,7 @@ import { Db } from './db/db.js';
 import { createSupabaseVerifier } from './auth/verifier.js';
 import { SupabaseAuthAdmin } from './auth/supabaseAdmin.js';
 import { LogMailer, SmtpMailer, type Mailer } from './email/mailer.js';
+import { OpenRouterClient } from './llm/openRouterClient.js';
 
 const config = loadConfig();
 const content = createContentDeps(config);
@@ -36,7 +37,23 @@ if (config.DATABASE_URL && verifyToken && config.SUPABASE_URL && config.SUPABASE
   };
 }
 
-const app = await buildApp({ config, content, userData, roots: db ? { db } : null });
+// "Explain this word": only reference data is sent, to providers that do not store prompts (PRIVACY.md).
+const llm = config.OPENROUTER_API_KEY
+  ? Object.assign(
+      new OpenRouterClient({
+        apiKey: config.OPENROUTER_API_KEY,
+        baseUrl: config.OPENROUTER_BASE_URL,
+        model: config.OPENROUTER_MODEL,
+        fallbackModels: config.OPENROUTER_FALLBACK_MODELS,
+        dataCollection: config.OPENROUTER_DATA_COLLECTION,
+        appName: 'Jariya',
+      }),
+      { model: config.OPENROUTER_MODEL },
+    )
+  : null;
+
+const app = await buildApp({ config, content, userData, roots: db ? { db } : null, llm });
+if (!llm) app.log.warn('OPENROUTER_API_KEY not set: word explanations are disabled');
 if (!content) app.log.warn('QF_CLIENT_ID/QF_CLIENT_SECRET not set: /v1/content is disabled');
 if (!userData) app.log.warn('Database/Supabase not configured: account routes are disabled');
 app.addHook('onClose', async () => db?.close());
