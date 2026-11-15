@@ -214,6 +214,31 @@ describe.skipIf(!TEST_DATABASE_URL)('accounts, consent and learners (Postgres + 
     ]);
   });
 
+  it('exports the account’s word explanation usage and reports, and nobody else’s', async () => {
+    const c = new pg.Client({ connectionString: t.url });
+    await c.connect();
+    try {
+      await c.query(
+        `insert into word_explanation_usage (account_id, day, count) values ($1, '2026-11-15', 3)`,
+        [USER_A.id],
+      );
+      await c.query(
+        `insert into word_explanation_reports (account_id, lemma, form_label, root, prompt_version)
+         values ($1, 'kitab', 'noun', 'ktb', 2), ($2, 'qara', 'verb', 'qr', 2)`,
+        [USER_A.id, USER_B.id],
+      );
+    } finally {
+      await c.end();
+    }
+    const body = (await app.inject({ url: '/v1/me/export', headers: auth(USER_A) })).json();
+    expect(body.word_explanation_usage).toEqual([
+      expect.objectContaining({ day: '2026-11-15', count: 3 }),
+    ]);
+    expect(body.word_explanation_reports).toEqual([
+      expect.objectContaining({ lemma: 'kitab', form_label: 'noun', prompt_version: 2 }),
+    ]);
+  });
+
   it('revoking consent deletes child profiles', async () => {
     const res = await post('/v1/consent/revoke', USER_A);
     expect(res.json().status).toBe('revoked');
