@@ -110,7 +110,8 @@ it('opens the word sheet route with the word from the cached verses', async () =
   await renderRouter(routes, { initialUrl: '/reader/2' });
   await fireEvent.press(await until(() => screen.getByText('ذَٰلِكَ')));
   expect(await until(() => screen.getByText('tr-That'))).toBeTruthy();
-  expect(wordEngine.load).toHaveBeenCalledWith('https://audio/2:2:1.mp3');
+  // The word file is named from the word's location, whatever QF's audio_url says.
+  expect(wordEngine.load).toHaveBeenCalledWith('https://audio/wbw/002_002_001.mp3');
   expect(screen.getByText('Word 1 · Ayah 2:2')).toBeTruthy();
 });
 

@@ -13,7 +13,7 @@ import { measureAndReport, type Measurable } from './follow';
 import { wordGeometry, type WordGeometry } from './geometry';
 import type { Script } from './readerSettings';
 import { arabicFace, wordText } from './script';
-import { verseHighlight } from './highlight';
+import { verseHighlight, wordFadeMs } from './highlight';
 import { Icon } from '../../ui/icons';
 import { useEasedProgress } from '../../ui/ProgressLine';
 
@@ -79,7 +79,7 @@ const WordCell = memo(function WordCell({ word, script, active, g, fadeMs, hl }:
       {/* Only this background fades; the Quran text inside never animates. */}
       <Animated.View
         testID={`word-${word.location}`}
-        style={[styles.word, { height: g.cellHeight }, fadeStyle(active ? hl.word : hl.clear, fadeMs)]}
+        style={[styles.word, { height: g.cellHeight }, fadeStyle(active ? hl.word : hl.clear, wordFadeMs(fadeMs))]}
       >
         <Text
           allowFontScaling={false}
