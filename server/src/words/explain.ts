@@ -1,7 +1,7 @@
 import type { ChatMessage } from '../llm/openRouterClient.js';
 
 /** Bump when the prompt changes: stored notes are kept per version, so new ones are generated. */
-export const PROMPT_VERSION = 1;
+export const PROMPT_VERSION = 2;
 const MIN_CHARS = 40;
 const MAX_CHARS = 900;
 
@@ -23,8 +23,9 @@ export interface WordFacts {
 
 const SYSTEM = `You explain one Arabic word of the Quran to an English-speaking learner.
 Use only the facts in the JSON you are given: the word (lemma), its root, its form, its meanings, the root's meanings, how often the word and its root appear, and its sibling words.
-Do not add anything the facts do not say: no claims about where or with what a word appears, no guesses about why meanings are connected, no history of the word.
-Write 3 to 5 short sentences of plain English: what the root is about, what this form means, and how one or two siblings relate to it.
+Do not add anything the facts do not say: no claims about where or with what a word appears, no guesses about why meanings are connected, no history of the word, nothing about what a word shows, reflects or emphasises.
+Never describe God or His attributes.
+Write 3 to 5 short sentences of plain English: what the root is about, what this form means, and what one or two siblings mean.
 Write Arabic only as the exact forms given in the JSON; otherwise use English or a simple transliteration.
 Never quote, paraphrase or translate any verse of the Quran. Never give tafsir, religious rulings, opinions or advice.
 If the facts are not enough to say something, leave it out; if you are unsure, say so briefly instead of guessing.
@@ -57,9 +58,15 @@ function normalise(word: string): string {
     .replace(/\u0649/g, '\u064A');
 }
 
-/** The Arabic a note may contain: the given forms (also with "ال"), the root and its letters. */
+/**
+ * The Arabic a note may contain: the given forms (also with "ال", and with any dagger alef written
+ * as a full alef), the root and its letters.
+ */
 function allowedArabic(facts: WordFacts): Set<string> {
-  const forms = [facts.lemma, ...facts.siblings.map((s) => s.lemma)].map(normalise);
+  const forms = [facts.lemma, ...facts.siblings.map((s) => s.lemma)].flatMap((f) => [
+    normalise(f),
+    normalise(f.replace(/\u0670/g, '\u0627')),
+  ]);
   const allowed = new Set<string>();
   for (const f of forms) {
     allowed.add(f);

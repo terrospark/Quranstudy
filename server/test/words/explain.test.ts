@@ -33,12 +33,14 @@ describe('buildMessages', () => {
     expect(system!.content).toMatch(/only the facts/i);
     expect(system!.content).toMatch(/never quote/i);
     expect(system!.content).toMatch(/ruling/i);
+    expect(system!.content).toMatch(/never describe god/i);
+    expect(system!.content).not.toMatch(/how one or two siblings relate/i);
     expect(user!.role).toBe('user');
     expect(JSON.parse(user!.content)).toEqual(facts);
   });
 
   it('has a prompt version', () => {
-    expect(PROMPT_VERSION).toBeGreaterThanOrEqual(1);
+    expect(PROMPT_VERSION).toBe(2);
   });
 });
 
@@ -73,6 +75,18 @@ describe('checkExplanation spellings', () => {
     };
     const note =
       'The verb آمَنَ, from the root أمن, means to believe. Its sibling مُؤْمِن means a believer.';
+    expect(checkExplanation(note, amana)).toEqual({ note });
+  });
+
+  it('accepts a full alef where a given form has a dagger alef', () => {
+    const amana: WordFacts = {
+      ...facts,
+      lemma: 'ءَامَنَ',
+      root: 'امن',
+      siblings: [{ lemma: 'إِيمَٰن', meaning: 'faith' }],
+    };
+    const note =
+      'The verb آمَنَ, from the root امن, means to believe. Its sibling إِيمَان means faith.';
     expect(checkExplanation(note, amana)).toEqual({ note });
   });
 });
