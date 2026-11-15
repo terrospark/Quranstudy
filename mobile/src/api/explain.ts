@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { skipToken, useIsMutating, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from './client';
 import { ApiError } from './errors';
 
@@ -14,6 +14,7 @@ export interface WordExplanation {
 const EXPLAIN_TIMEOUT_MS = 30_000;
 
 const explanationKey = (location: string) => ['words', 'explanation', location];
+const explainKey = (location: string) => ['words', 'explain', location];
 
 /** The note in `{ explanation: { text, model } | null }`; null for none or anything malformed. */
 export function parseExplanation(v: unknown): WordExplanation | null {
@@ -41,27 +42,26 @@ export function explainErrorKind(error: unknown): 'limit' | 'offline' | 'failed'
   return 'failed';
 }
 
-/** Not worth retrying a hidden feature or any other 4xx; otherwise the app's usual rule. */
-const retry = (count: number, error: unknown) =>
-  !isExplainHidden(error) &&
-  !(error instanceof ApiError && error.status >= 400 && error.status < 500) &&
-  count < 2;
-
-/** The stored note for a word, or null when nobody has asked for one yet. Never generates. */
-export const useWordExplanation = (location: string, enabled = true) =>
+/**
+ * The note an explain request brought back this session, or null. Never asks the server: nothing is
+ * shown until the user taps (a closed and reopened sheet still finds the answer here).
+ */
+export const useExplainedNote = (location: string): WordExplanation | null =>
   useQuery<WordExplanation | null>({
     queryKey: explanationKey(location),
+    queryFn: skipToken,
     staleTime: Infinity,
-    enabled: enabled && location !== '',
-    retry,
-    queryFn: async ({ signal }) =>
-      parseExplanation(await api(`/v1/words/${location}/explanation`, { signal })),
-  });
+  }).data ?? null;
+
+/** True while an explain request for this word is in flight, even one sent from a sheet since closed. */
+export const useIsExplaining = (location: string) =>
+  useIsMutating({ mutationKey: explainKey(location) }) > 0;
 
 /** Asks for the note (stored, or generated now) and keeps it as the word's explanation. */
 export function useExplainWord(location: string) {
   const qc = useQueryClient();
   return useMutation({
+    mutationKey: explainKey(location),
     mutationFn: async () =>
       parseExplanation(
         await api(`/v1/words/${location}/explanation`, {
@@ -69,6 +69,7 @@ export function useExplainWord(location: string) {
           timeoutMs: EXPLAIN_TIMEOUT_MS,
         }),
       ),
+    // On the hook, not on mutate(), so it still runs when the sheet closed before the answer came.
     onSuccess: (note) => {
       if (note) qc.setQueryData(explanationKey(location), note);
     },

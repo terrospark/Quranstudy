@@ -10,7 +10,8 @@ import {
   parseExplanation,
   useExplainWord,
   useReportExplanation,
-  useWordExplanation,
+  useExplainedNote,
+  useIsExplaining,
 } from '../explain';
 
 jest.mock('../client', () => ({ api: jest.fn() }));
@@ -64,26 +65,42 @@ describe('error rules', () => {
 });
 
 describe('hooks', () => {
-  it('useWordExplanation reads the stored note', async () => {
-    apiMock.mockResolvedValue({ explanation: NOTE });
-    const { result } = await renderHook(() => useWordExplanation('1:2:1'), { wrapper });
-    await waitFor(() => expect(result.current.data).toEqual(NOTE));
-    expect(apiMock).toHaveBeenCalledWith('/v1/words/1:2:1/explanation', expect.anything());
-  });
-
-  it('useWordExplanation gives null when there is no note yet', async () => {
-    apiMock.mockResolvedValue({ explanation: null });
-    const { result } = await renderHook(() => useWordExplanation('1:2:1'), { wrapper });
-    await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    expect(result.current.data).toBeNull();
-  });
-
-  it('useWordExplanation is idle without a location or when disabled', async () => {
-    const a = await renderHook(() => useWordExplanation(''), { wrapper });
-    const b = await renderHook(() => useWordExplanation('1:2:1', false), { wrapper });
-    expect(a.result.current.fetchStatus).toBe('idle');
-    expect(b.result.current.fetchStatus).toBe('idle');
+  it('useExplainedNote only reads what an explain request stored, never the network', async () => {
+    const { result } = await renderHook(() => useExplainedNote('1:2:1'), { wrapper });
+    expect(result.current).toBeNull();
+    await act(async () => {
+      qc.setQueryData(['words', 'explanation', '1:2:1'], NOTE);
+    });
+    await waitFor(() => expect(result.current).toEqual(NOTE));
     expect(apiMock).not.toHaveBeenCalled();
+  });
+
+  it('useIsExplaining counts the explain request in flight for that word only', async () => {
+    let finish: (v: unknown) => void = () => undefined;
+    apiMock.mockReturnValue(new Promise((resolve) => (finish = resolve)));
+    const explain = await renderHook(() => useExplainWord('1:2:1'), { wrapper });
+    const here = await renderHook(() => useIsExplaining('1:2:1'), { wrapper });
+    const other = await renderHook(() => useIsExplaining('1:2:2'), { wrapper });
+    expect(here.result.current).toBe(false);
+    await act(async () => {
+      explain.result.current.mutate();
+    });
+    await waitFor(() => expect(here.result.current).toBe(true));
+    expect(other.result.current).toBe(false);
+    await act(async () => finish({ explanation: NOTE }));
+    await waitFor(() => expect(here.result.current).toBe(false));
+  });
+
+  it('keeps the note when the sheet closed before the answer came', async () => {
+    let finish: (v: unknown) => void = () => undefined;
+    apiMock.mockReturnValue(new Promise((resolve) => (finish = resolve)));
+    const explain = await renderHook(() => useExplainWord('1:2:1'), { wrapper });
+    await act(async () => {
+      explain.result.current.mutate();
+    });
+    await explain.unmount();
+    await act(async () => finish({ explanation: NOTE }));
+    await waitFor(() => expect(qc.getQueryData(['words', 'explanation', '1:2:1'])).toEqual(NOTE));
   });
 
   it('useExplainWord posts with a 30 s timeout and stores the note for the word', async () => {

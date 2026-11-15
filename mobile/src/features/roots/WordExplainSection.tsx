@@ -1,20 +1,34 @@
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useRef } from 'react';
+import { AccessibilityInfo, ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import {
   explainErrorKind,
   isExplainHidden,
+  useExplainedNote,
   useExplainWord,
+  useIsExplaining,
   useReportExplanation,
-  useWordExplanation,
 } from '../../api/explain';
 import { useActiveLearnerId, useMe } from '../../api/queries';
 import { useWordRoot } from '../../api/roots';
 import { copy } from '../../copy';
 import { useJariya } from '../../theme/theme';
-import { Shimmer } from '../../ui/Shimmer';
 import { sheet } from '../reader/sheetStyles';
 
 /**
+ * Tells VoiceOver about text that appears after the sheet opened: the tapped control is replaced,
+ * so nothing would be read otherwise. What is there on open is read with the sheet.
+ */
+function useAnnounce(text: string | null | undefined) {
+  const last = useRef(text);
+  useEffect(() => {
+    if (text && text !== last.current) AccessibilityInfo.announceForAccessibility(text);
+    last.current = text;
+  }, [text]);
+}
+
+/**
  * "Explain this word": a short AI note on the word's root and form, only when the user asks.
+ * Nothing is fetched on open; a tap asks the server, which returns a stored note for free.
  * Hidden for child mode, without a learner, before roots are imported, for words with no
  * dictionary form, and when the server has no AI key.
  */
@@ -27,14 +41,34 @@ export function WordExplainSection({ location }: { location: string }) {
   const { data: word } = useWordRoot(location);
   const allowed = !!learner && !learner.childMode && !!word?.lemma;
 
-  const stored = useWordExplanation(location, allowed);
+  const explained = useExplainedNote(location);
   const explain = useExplainWord(location);
+  // Also true for a request sent before the sheet was closed and opened again: no second tap.
+  const explaining = useIsExplaining(location) || explain.isPending;
   const report = useReportExplanation(location);
 
-  if (!allowed || isExplainHidden(stored.error) || isExplainHidden(explain.error)) return null;
-  if (stored.isPending) return <Shimmer width="100%" height={48} radius={24} />;
+  const note = explained ?? explain.data ?? null;
+  const kind = explain.error ? explainErrorKind(explain.error) : null;
+  const message = note
+    ? null
+    : kind === 'limit'
+      ? copy.explainLimit
+      : kind === 'offline'
+        ? explain.error?.message
+        : kind === 'failed' || (explain.isSuccess && !explain.data)
+          ? copy.explainFailed
+          : null;
+  const reportMessage = report.isSuccess
+    ? copy.explainReported
+    : report.isError
+      ? copy.explainReportFailed
+      : null;
+  useAnnounce(allowed ? note?.text : null);
+  useAnnounce(allowed ? message : null);
+  useAnnounce(allowed && note ? reportMessage : null);
 
-  const note = stored.data ?? explain.data ?? null;
+  if (!allowed || isExplainHidden(explain.error)) return null;
+
   let body;
   if (note) {
     body = (
@@ -68,27 +102,18 @@ export function WordExplainSection({ location }: { location: string }) {
       </>
     );
   } else {
-    const kind = explain.error ? explainErrorKind(explain.error) : null;
-    const message =
-      kind === 'limit'
-        ? copy.explainLimit
-        : kind === 'offline'
-          ? explain.error?.message
-          : kind === 'failed' || (explain.isSuccess && !explain.data)
-            ? copy.explainFailed
-            : null;
-    const label = explain.isPending ? copy.explaining : copy.explainWord;
+    const label = explaining ? copy.explaining : copy.explainWord;
     body = (
       <>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={label}
-          accessibilityState={{ disabled: explain.isPending, busy: explain.isPending }}
-          disabled={explain.isPending}
+          accessibilityState={{ disabled: explaining, busy: explaining }}
+          disabled={explaining}
           onPress={() => explain.mutate()}
           style={[sheet.button, styles.explain, { borderColor: j.outline }]}
         >
-          {explain.isPending && <ActivityIndicator color={j.ink} />}
+          {explaining && <ActivityIndicator color={j.ink} />}
           <Text style={[sheet.buttonText, { color: j.ink }]}>{label}</Text>
         </Pressable>
         {message && (
