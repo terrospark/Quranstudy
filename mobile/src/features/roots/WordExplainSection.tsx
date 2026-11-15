@@ -4,6 +4,7 @@ import {
   explainErrorKind,
   isExplainHidden,
   useExplainedNote,
+  useExplainPartial,
   useExplainWord,
   useIsExplaining,
   useReportExplanation,
@@ -43,6 +44,8 @@ export function WordExplainSection({ location }: { location: string }) {
 
   const explained = useExplainedNote(location);
   const explain = useExplainWord(location);
+  // The note as the model writes it: shown in place of the button, so the wait is visible.
+  const partial = useExplainPartial(location).trim();
   // Also true for a request sent before the sheet was closed and opened again: no second tap.
   const explaining = useIsExplaining(location) || explain.isPending;
   const report = useReportExplanation(location);
@@ -99,6 +102,13 @@ export function WordExplainSection({ location }: { location: string }) {
             )}
           </>
         )}
+      </>
+    );
+  } else if (partial) {
+    body = (
+      <>
+        <Text style={[styles.note, { color: j.ink }]}>{partial}</Text>
+        <Text style={[styles.caption, { color: j.muted }]}>{copy.explainWriting}</Text>
       </>
     );
   } else {

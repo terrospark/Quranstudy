@@ -1,29 +1,43 @@
 import { skipToken, useIsMutating, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useEffect, useState } from 'react';
 import { api } from './client';
 import { ApiError } from './errors';
+import { streamExplanation, type WordExplanation } from './explainStream';
 
 // "Explain this word": a short AI note on a word's root and form, stored on the server and
-// shared by everyone (spec 2026-11-15-explain-word-design.md).
+// shared by everyone (spec 2026-11-15-explain-word-design.md). The note streams in while the
+// model writes it, so the sheet fills up instead of waiting on a spinner.
 
-export interface WordExplanation {
-  text: string;
-  model: string;
-}
-
-/** The model can take up to 25 s on the server; the app's usual 10 s would give up first. */
-const EXPLAIN_TIMEOUT_MS = 30_000;
+export { parseExplanation, type WordExplanation } from './explainStream';
 
 const explanationKey = (location: string) => ['words', 'explanation', location];
 const explainKey = (location: string) => ['words', 'explain', location];
 
-/** The note in `{ explanation: { text, model } | null }`; null for none or anything malformed. */
-export function parseExplanation(v: unknown): WordExplanation | null {
-  const e =
-    typeof v === 'object' && v !== null ? (v as Record<string, unknown>).explanation : undefined;
-  if (typeof e !== 'object' || e === null) return null;
-  const { text, model } = e as Record<string, unknown>;
-  if (typeof text !== 'string' || text.trim() === '') return null;
-  return { text, model: typeof model === 'string' ? model : '' };
+/** Notes being written right now, kept outside React so a closed sheet does not lose them. */
+const partials = new Map<string, string>();
+const partialListeners = new Map<string, Set<() => void>>();
+
+function setPartial(location: string, text: string) {
+  if (text) partials.set(location, text);
+  else partials.delete(location);
+  for (const listener of partialListeners.get(location) ?? []) listener();
+}
+
+/** The text the model has written so far for this word, or '' when nothing is streaming. */
+export function useExplainPartial(location: string): string {
+  const [text, setText] = useState(() => partials.get(location) ?? '');
+  useEffect(() => {
+    const update = () => setText(partials.get(location) ?? '');
+    update();
+    const listeners = partialListeners.get(location) ?? new Set<() => void>();
+    partialListeners.set(location, listeners);
+    listeners.add(update);
+    return () => {
+      listeners.delete(update);
+      if (listeners.size === 0) partialListeners.delete(location);
+    };
+  }, [location]);
+  return text;
 }
 
 /** True when the feature should not show at all: no AI key on the server, or nothing to explain. */
@@ -62,17 +76,19 @@ export function useExplainWord(location: string) {
   const qc = useQueryClient();
   return useMutation({
     mutationKey: explainKey(location),
-    mutationFn: async () =>
-      parseExplanation(
-        await api(`/v1/words/${location}/explanation`, {
-          method: 'POST',
-          timeoutMs: EXPLAIN_TIMEOUT_MS,
-        }),
-      ),
+    mutationFn: async () => {
+      setPartial(location, '');
+      return streamExplanation(location, {
+        onDelta: (text) => setPartial(location, (partials.get(location) ?? '') + text),
+        onReset: () => setPartial(location, ''),
+      });
+    },
     // On the hook, not on mutate(), so it still runs when the sheet closed before the answer came.
     onSuccess: (note) => {
+      setPartial(location, '');
       if (note) qc.setQueryData(explanationKey(location), note);
     },
+    onError: () => setPartial(location, ''),
   });
 }
 

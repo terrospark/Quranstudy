@@ -8,16 +8,27 @@ import {
   explainErrorKind,
   isExplainHidden,
   parseExplanation,
+  useExplainPartial,
   useExplainWord,
   useReportExplanation,
   useExplainedNote,
   useIsExplaining,
 } from '../explain';
+import { streamExplanation } from '../explainStream';
 
-jest.mock('../client', () => ({ api: jest.fn() }));
+jest.mock('../client', () => ({
+  api: jest.fn(),
+  ApiError: jest.requireActual('../errors').ApiError,
+  OFFLINE_MESSAGE: jest.requireActual('../errors').OFFLINE_MESSAGE,
+}));
 jest.mock('../supabase', () => ({}));
+jest.mock('../explainStream', () => ({
+  ...jest.requireActual('../explainStream'),
+  streamExplanation: jest.fn(),
+}));
 
 const apiMock = api as jest.Mock;
+const streamMock = streamExplanation as jest.Mock;
 const NOTE = { text: 'A note about the word.', model: 'some/model' };
 
 let qc: QueryClient;
@@ -30,7 +41,13 @@ beforeEach(() => {
     defaultOptions: { queries: { retry: false, gcTime: Infinity }, mutations: { retry: false, gcTime: Infinity } },
   });
 });
-afterEach(() => qc.clear());
+afterEach(async () => {
+  // The mutation cache notifies its observers on a timer; let it settle inside act.
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+  qc.clear();
+});
 
 describe('parseExplanation', () => {
   it('reads a note, and gives null for none or bad input', () => {
@@ -77,7 +94,7 @@ describe('hooks', () => {
 
   it('useIsExplaining counts the explain request in flight for that word only', async () => {
     let finish: (v: unknown) => void = () => undefined;
-    apiMock.mockReturnValue(new Promise((resolve) => (finish = resolve)));
+    streamMock.mockReturnValue(new Promise((resolve) => (finish = resolve)));
     const explain = await renderHook(() => useExplainWord('1:2:1'), { wrapper });
     const here = await renderHook(() => useIsExplaining('1:2:1'), { wrapper });
     const other = await renderHook(() => useIsExplaining('1:2:2'), { wrapper });
@@ -87,37 +104,60 @@ describe('hooks', () => {
     });
     await waitFor(() => expect(here.result.current).toBe(true));
     expect(other.result.current).toBe(false);
-    await act(async () => finish({ explanation: NOTE }));
+    await act(async () => finish(NOTE));
     await waitFor(() => expect(here.result.current).toBe(false));
   });
 
   it('keeps the note when the sheet closed before the answer came', async () => {
     let finish: (v: unknown) => void = () => undefined;
-    apiMock.mockReturnValue(new Promise((resolve) => (finish = resolve)));
+    streamMock.mockReturnValue(new Promise((resolve) => (finish = resolve)));
     const explain = await renderHook(() => useExplainWord('1:2:1'), { wrapper });
     await act(async () => {
       explain.result.current.mutate();
     });
     await explain.unmount();
-    await act(async () => finish({ explanation: NOTE }));
+    await act(async () => finish(NOTE));
     await waitFor(() => expect(qc.getQueryData(['words', 'explanation', '1:2:1'])).toEqual(NOTE));
+    // The mutation cache notifies its observers on a timer; let it settle inside act.
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
   });
 
-  it('useExplainWord posts with a 30 s timeout and stores the note for the word', async () => {
-    apiMock.mockResolvedValue({ explanation: NOTE });
+  it('useExplainWord streams the note and keeps it as the word’s explanation', async () => {
+    streamMock.mockImplementation(async (_location, handlers) => {
+      handlers.onDelta?.('The root ');
+      handlers.onDelta?.('is about praise.');
+      return NOTE;
+    });
     const { result } = await renderHook(() => useExplainWord('1:2:1'), { wrapper });
     await act(async () => {
       await result.current.mutateAsync();
     });
-    expect(apiMock).toHaveBeenCalledWith('/v1/words/1:2:1/explanation', {
-      method: 'POST',
-      timeoutMs: 30_000,
-    });
+    expect(streamMock).toHaveBeenCalledWith('1:2:1', expect.any(Object));
     expect(qc.getQueryData(['words', 'explanation', '1:2:1'])).toEqual(NOTE);
   });
 
-  it('useExplainWord passes on the server error', async () => {
-    apiMock.mockRejectedValue(new ApiError(429, 'explain_limit'));
+  it('shows the text while it is written, and lets go of it after', async () => {
+    let finish: (v: unknown) => void = () => undefined;
+    streamMock.mockImplementation(async (_location, handlers) => {
+      handlers.onDelta?.('The root ');
+      return new Promise((resolve) => {
+        finish = (v) => resolve(v as typeof NOTE);
+      });
+    });
+    const explain = await renderHook(() => useExplainWord('1:2:1'), { wrapper });
+    const partial = await renderHook(() => useExplainPartial('1:2:1'), { wrapper });
+    await act(async () => {
+      explain.result.current.mutate();
+    });
+    await waitFor(() => expect(partial.result.current).toBe('The root '));
+    await act(async () => finish(NOTE));
+    await waitFor(() => expect(partial.result.current).toBe(''));
+  });
+
+  it('useExplainWord passes on the server error and drops the partial text', async () => {
+    streamMock.mockRejectedValue(new ApiError(429, 'explain_limit'));
     const { result } = await renderHook(() => useExplainWord('1:2:1'), { wrapper });
     await act(async () => {
       await result.current.mutateAsync().catch(() => undefined);

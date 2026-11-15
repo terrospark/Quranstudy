@@ -59,6 +59,7 @@ export const copy = Object.freeze({
   explainWord: 'Explain this word',
   explaining: 'Explaining…',
   explainSource: 'AI explanation, from the Quranic Arabic Corpus',
+  explainWriting: 'Writing the explanation…',
   explainLimit: "You've explained many new words today. Try again tomorrow.",
   explainFailed: "Couldn't explain this word right now. Please try again.",
   explainReport: 'Report a problem',

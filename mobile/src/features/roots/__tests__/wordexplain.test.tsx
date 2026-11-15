@@ -3,6 +3,7 @@ import { AccessibilityInfo } from 'react-native';
 import { ApiError } from '../../../api/errors';
 import {
   useExplainedNote,
+  useExplainPartial,
   useExplainWord,
   useIsExplaining,
   useReportExplanation,
@@ -19,6 +20,7 @@ jest.mock('../../../api/explain', () => ({
   useExplainedNote: jest.fn(),
   useIsExplaining: jest.fn(),
   useExplainWord: jest.fn(),
+  useExplainPartial: jest.fn(),
   useReportExplanation: jest.fn(),
 }));
 jest.mock('../../../api/queries', () => ({ useMe: jest.fn(), useActiveLearnerId: jest.fn() }));
@@ -57,6 +59,7 @@ type Setup = {
   root?: object;
   note?: object | null;
   inFlight?: boolean;
+  partial?: string;
   explain?: object;
   report?: object;
 };
@@ -67,6 +70,7 @@ function setup({
   root = { data: ROOT, error: null },
   note = null,
   inFlight = false,
+  partial = '',
   explain = {},
   report = {},
 }: Setup = {}) {
@@ -75,6 +79,7 @@ function setup({
   (useWordRoot as jest.Mock).mockReturnValue(root);
   (useExplainedNote as jest.Mock).mockReturnValue(note);
   (useIsExplaining as jest.Mock).mockReturnValue(inFlight);
+  (useExplainPartial as jest.Mock).mockReturnValue(partial);
   (useExplainWord as jest.Mock).mockReturnValue({
     mutate: explainMutate,
     isPending: false,
@@ -134,6 +139,14 @@ describe('WordExplainSection', () => {
     await show();
     const button = screen.getByRole('button', { name: copy.explaining });
     expect(button.props.accessibilityState).toMatchObject({ busy: true, disabled: true });
+  });
+
+  it('shows the text as the model writes it, instead of the button', async () => {
+    setup({ partial: 'The root حمد is about praise.', explain: { isPending: true } });
+    await show();
+    expect(screen.getByText('The root حمد is about praise.')).toBeTruthy();
+    expect(screen.getByText(copy.explainWriting)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: copy.explaining })).toBeNull();
   });
 
   it('a reopened sheet stays busy while the earlier request is in flight, then shows its note', async () => {
