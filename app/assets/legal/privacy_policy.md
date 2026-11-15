@@ -20,6 +20,7 @@ For each learner profile (including children):
 - an age band: under 13, 13 to 17, or 18 and older
 - reading level and learning goal
 - learning progress: daily goal, streaks, memorised ayahs, lesson stars and badges
+- vocabulary practice progress: which words you have seen, whether each is still learning or mastered, a streak and a next-practice date
 - reading settings such as the chosen translation and reciter
 
 We do not collect real names of children, photos, location, contacts or device advertising identifiers.

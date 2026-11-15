@@ -238,6 +238,15 @@ The server sets the word fields it needs (Uthmani text, translation, translitera
 - `GET /v1/lessons` → Qaida lesson catalog (static JSON from the server, placeholder content, audio slot URLs)
 - `PUT /v1/learners/:id/lessons/:lesson_id` `{stars}`; `GET /v1/learners/:id/badges`
 
+**Words, roots and explanations**
+- `GET /v1/roots/word/:location` → a word's siblings, root and lemma facts
+- `GET /v1/roots/:letters` → root search; `GET /v1/roots/of-the-day` → the day's root
+- `GET /v1/words/:location/explanation` → the stored note for a word (404 if none)
+- `POST /v1/words/:location/explanation` → the note, generated on a self-hosted model and cached
+  for everyone; server-sent events when the client asks for them, so the text appears as it is
+  written. Capped at 30 new notes per account per UTC day
+- `POST /v1/words/:location/explanation/report` → report a note
+
 **Ops:** `GET /health`, `GET /ready` (checks the QF token + DB).
 
 ---
@@ -330,7 +339,8 @@ Amiri Quran for Quran text only) built on a shared widget kit in `app/lib/core/n
 
 **Deferred**
 - **B1 Words deck:** a Words tab and "Add to my words".
-- **B2 Word anatomy:** word parts and roots. The Quran Foundation Content API offers no
-  permitted root / morphology data source, so this is blocked on a data source.
+- **B2 Word anatomy:** roots and lemmas shipped (imported from the Quranic Arabic Corpus, see
+  `supabase/migrations/20261110000001_word_roots.sql`); finer word parts (prefixes, suffixes) are
+  still open.
 - **B3 Wird Lock:** locking other apps until the wird is done.
 - **B4 Letter tracing and in-reader search.**
