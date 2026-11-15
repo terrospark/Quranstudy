@@ -62,7 +62,34 @@ shorten it) and the note is complete at 19–25 s. A word that already has a sto
 under a second.
 
 The first request after a reload adds 10–30 s while the weights come off disk. If the machine is
-short of RAM and swapping, everything slows down; free memory before blaming the model.
+short of RAM and swapping, everything slows down; free memory before blaming the model. The API
+sends the model one tiny request when it starts, so that reload happens before anyone taps.
+
+### Starting Ollama at login (dev laptop)
+
+Ollama's own system service runs as the `ollama` user and does not see models made in your
+`~/.ollama/models`, which is where custom models such as `quran-3b` are. Run it as a user unit
+instead, so it comes back after a reboot. Put this in `~/.config/systemd/user/ollama.service`:
+
+```ini
+[Unit]
+Description=Ollama (user models in ~/.ollama)
+After=network-online.target
+
+[Service]
+ExecStart=/usr/bin/ollama serve
+Environment=OLLAMA_KEEP_ALIVE=30m
+Environment=OLLAMA_NUM_PARALLEL=1
+Environment=OLLAMA_HOST=127.0.0.1:11434
+Restart=on-failure
+
+[Install]
+WantedBy=default.target
+```
+
+Then run `systemctl --user daemon-reload && systemctl --user enable --now ollama`. Thirty minutes
+keeps a laptop's RAM free overnight; use `-1` on a server. Ollama's OpenAI-compatible endpoint
+ignores a `keep_alive` field in the request, so this has to be set on the process.
 
 
 ## Option B — llama.cpp, vLLM, LM Studio, …
