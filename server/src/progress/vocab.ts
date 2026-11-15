@@ -75,6 +75,9 @@ export async function vocabRoutes(
         q.query<{ total: number }>(QURAN_WORD_COUNT_SQL),
       ]);
       return { lemmas: lemmaResult.rows, totalOccurrences: totalResult.rows[0]?.total ?? 0 };
+    }).catch((err: unknown) => {
+      lemmaDataPromise = undefined; // do not cache a failure; retry on the next request
+      throw err;
     }));
   const allLemmas = async () => (await lemmaData()).lemmas;
   const progressOf = async (q: Queryable, id: string) => {
