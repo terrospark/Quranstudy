@@ -76,6 +76,14 @@ describe('parseCorpus', () => {
         lemma: 'Hamod',
         pos: 'N',
         formLabel: 'noun',
+        segments: [
+          { form: 'Alo', tag: 'DET', features: ['PREFIX', 'Al+'] },
+          {
+            form: 'Hamodu',
+            tag: 'N',
+            features: ['STEM', 'POS:N', 'LEM:Hamod', 'ROOT:Hmd', 'M', 'NOM'],
+          },
+        ],
       },
     ]);
   });

@@ -6,13 +6,17 @@ import { api } from '../client';
 import { ApiError } from '../errors';
 import {
   isRootsUnavailable,
+  parseLemma,
   parseAyahRoots,
   parseRoot,
   parseRootOfTheDay,
+  parseWordGrammar,
   parseWordRoot,
   useAyahRoots,
+  useLemma,
   useRoot,
   useRootOfTheDay,
+  useWordGrammar,
   useWordRoot,
 } from '../roots';
 
@@ -110,6 +114,73 @@ describe('parsers never throw', () => {
       words: [{ location: '1:2:1', gloss: 'All praises' }],
     });
   });
+
+  it('parses word grammar and falls back safely', () => {
+    expect(
+      parseWordGrammar({
+        location: '1:2:1',
+        lemma: 'حَمْد',
+        pos: 'noun',
+        verbForm: null,
+        aspect: null,
+        person: null,
+        gender: 'masculine',
+        number: 'singular',
+        mood: null,
+        voice: null,
+        case: 'nominative',
+        state: 'definite',
+        participle: null,
+        verbalNoun: false,
+        prefixes: [],
+        suffixes: [],
+        line: 'Noun · masculine singular · nominative · definite',
+      }),
+    ).toMatchObject({
+      location: '1:2:1',
+      lemma: 'حَمْد',
+      case: 'nominative',
+      line: 'Noun · masculine singular · nominative · definite',
+    });
+    expect(parseWordGrammar(null).aspect).toBeNull();
+  });
+
+  it('parses same-lemma occurrences and paradigm forms', () => {
+    expect(
+      parseLemma({
+        lemma: 'كَتَبَ',
+        count: 3,
+        occurrences: [{ location: '2:1:1', verseKey: '2:1' }],
+        paradigm: [
+          {
+            aspect: 'imperfect',
+            person: '3rd person',
+            gender: 'masculine',
+            number: 'plural',
+            voice: 'active',
+            count: 2,
+            occurrences: [{ location: '2:3:5', verseKey: '2:3' }],
+          },
+          { aspect: 'unknown', count: 9 },
+        ],
+      }),
+    ).toEqual({
+      lemma: 'كَتَبَ',
+      count: 3,
+      occurrences: [{ location: '2:1:1', verseKey: '2:1' }],
+      paradigm: [
+        {
+          aspect: 'imperfect',
+          person: '3rd person',
+          gender: 'masculine',
+          number: 'plural',
+          voice: 'active',
+          count: 2,
+          occurrences: [{ location: '2:3:5', verseKey: '2:3' }],
+        },
+      ],
+    });
+  });
 });
 
 describe('ayah roots', () => {
@@ -171,6 +242,27 @@ describe('hooks', () => {
     const { result } = await renderHook(() => useWordRoot(''), { wrapper });
     expect(result.current.fetchStatus).toBe('idle');
     expect(apiMock).not.toHaveBeenCalled();
+  });
+
+  it('useWordGrammar requests a location and useLemma URL-encodes Arabic', async () => {
+    apiMock.mockResolvedValue({
+      location: '1:2:1',
+      lemma: 'حَمْد',
+      pos: 'noun',
+      line: 'Noun',
+    });
+    const { result } = await renderHook(() => useWordGrammar('1:2:1'), { wrapper });
+    await waitFor(() => expect(result.current.data).toBeDefined());
+    expect(apiMock).toHaveBeenCalledWith('/v1/roots/grammar/1:2:1', expect.anything());
+
+    apiMock.mockClear();
+    apiMock.mockResolvedValue({ lemma: 'حَمْد', count: 0, occurrences: [], paradigm: null });
+    const lemma = await renderHook(() => useLemma('حَمْد'), { wrapper });
+    await waitFor(() => expect(lemma.result.current.data).toBeDefined());
+    expect(apiMock).toHaveBeenCalledWith(
+      `/v1/roots/lemma/${encodeURIComponent('حَمْد')}`,
+      expect.anything(),
+    );
   });
 
   it('useRoot URL-encodes Arabic letters', async () => {

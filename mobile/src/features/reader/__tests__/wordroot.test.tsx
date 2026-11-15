@@ -3,7 +3,7 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { ApiError } from '../../../api/errors';
-import { useWordRoot } from '../../../api/roots';
+import { useLemma, useWordGrammar, useWordRoot } from '../../../api/roots';
 import { copy } from '../../../copy';
 import { WordSheet } from '../WordSheet';
 
@@ -32,6 +32,8 @@ jest.mock('../useVerse', () => ({
 }));
 jest.mock('../../../api/roots', () => ({
   useWordRoot: jest.fn(),
+  useWordGrammar: jest.fn(),
+  useLemma: jest.fn(),
   isRootsUnavailable: (e: { code?: string } | null) => e?.code === 'roots_unavailable',
 }));
 jest.mock('../../../ui/a11y', () => ({
@@ -65,7 +67,21 @@ const ROOT = {
   gloss: 'All praises',
 };
 
-beforeEach(() => jest.clearAllMocks());
+beforeEach(() => {
+  jest.clearAllMocks();
+  (useWordGrammar as jest.Mock).mockReturnValue({
+    data: { location: '1:2:1', lemma: 'حَمْد', pos: 'noun', line: 'Noun · masculine singular · nominative' },
+    error: null,
+    isPending: false,
+    refetch: jest.fn(),
+  });
+  (useLemma as jest.Mock).mockReturnValue({
+    data: { lemma: 'حَمْد', count: 1, occurrences: [{ location: '1:2:1', verseKey: '1:2' }], paradigm: null },
+    error: null,
+    isPending: false,
+    refetch: jest.fn(),
+  });
+});
 
 describe('word sheet root section', () => {
   it('shows the root, its meaning, the form and how often it appears', async () => {
@@ -103,6 +119,71 @@ describe('word sheet root section', () => {
     mockRoot({ data: { ...ROOT, siblings: [] }, error: null, isPending: false, refetch: jest.fn() });
     await render(wrap(<WordSheet loc="1:2:1" />));
     expect(screen.queryByText(copy.relatedWords)).toBeNull();
+  });
+
+  it('shows the grammar line and links other occurrences of the lemma', async () => {
+    (useLemma as jest.Mock).mockReturnValue({
+      data: {
+        lemma: 'حَمْد',
+        count: 3,
+        occurrences: [
+          { location: '1:2:1', verseKey: '1:2' },
+          { location: '2:1:4', verseKey: '2:1' },
+          { location: '3:4:2', verseKey: '3:4' },
+        ],
+        paradigm: null,
+      },
+      error: null,
+      isPending: false,
+      refetch: jest.fn(),
+    });
+    mockRoot({ data: ROOT, error: null, isPending: false, refetch: jest.fn() });
+    await render(wrap(<WordSheet loc="1:2:1" />));
+    expect(screen.getByText('Noun · masculine singular · nominative')).toBeTruthy();
+    expect(screen.getByText('Same word (lemma)')).toBeTruthy();
+    expect(screen.getByText('3 occurrences')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Ayah 2:1 · word 4' }));
+    expect(router.push).toHaveBeenCalledWith('/reader/2?verse=1');
+  });
+
+  it('shows a verb paradigm and opens occurrences from an attested cell', async () => {
+    (useWordGrammar as jest.Mock).mockReturnValue({
+      data: { location: '1:2:1', lemma: 'كَتَبَ', pos: 'verb', line: 'Verb · imperfect' },
+      error: null,
+      isPending: false,
+      refetch: jest.fn(),
+    });
+    (useLemma as jest.Mock).mockReturnValue({
+      data: {
+        lemma: 'كَتَبَ',
+        count: 1,
+        occurrences: [{ location: '1:2:1', verseKey: '1:2' }],
+        paradigm: [
+          {
+            aspect: 'imperfect',
+            person: '3rd person',
+            gender: 'masculine',
+            number: 'plural',
+            voice: null,
+            count: 1,
+            occurrences: [{ location: '2:3:5', verseKey: '2:3' }],
+          },
+        ],
+      },
+      error: null,
+      isPending: false,
+      refetch: jest.fn(),
+    });
+    mockRoot({ data: ROOT, error: null, isPending: false, refetch: jest.fn() });
+    await render(wrap(<WordSheet loc="1:2:1" />));
+    expect(screen.getByText('Verb paradigm')).toBeTruthy();
+    await fireEvent.press(
+      screen.getByRole('button', {
+        name: '3rd person masculine plural, imperfect, 1 occurrence',
+      }),
+    );
+    await fireEvent.press(screen.getByRole('button', { name: 'Ayah 2:3 · word 5' }));
+    expect(router.push).toHaveBeenCalledWith('/reader/2?verse=3');
   });
 
   it('See all opens the root page with the letters URL-encoded', async () => {

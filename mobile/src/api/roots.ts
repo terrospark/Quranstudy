@@ -49,6 +49,40 @@ export interface RootOfTheDay {
   meaning: string[];
   words: { location: string; gloss: string | null }[];
 }
+export interface WordGrammar {
+  location: string;
+  lemma: string | null;
+  pos: string;
+  verbForm: string | null;
+  aspect: 'perfect' | 'imperfect' | 'imperative' | null;
+  person: string | null;
+  gender: string | null;
+  number: string | null;
+  mood: string | null;
+  voice: string | null;
+  case: string | null;
+  state: string | null;
+  participle: string | null;
+  verbalNoun: boolean;
+  prefixes: string[];
+  suffixes: string[];
+  line: string;
+}
+export interface LemmaParadigmForm {
+  aspect: 'perfect' | 'imperfect' | 'imperative';
+  person: string;
+  gender: string | null;
+  number: string | null;
+  voice: string | null;
+  count: number;
+  occurrences: RootOccurrence[];
+}
+export interface LemmaInfo {
+  lemma: string;
+  count: number;
+  occurrences: RootOccurrence[];
+  paradigm: LemmaParadigmForm[] | null;
+}
 
 type Json = Record<string, unknown>;
 const isObj = (v: unknown): v is Json => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -80,11 +114,61 @@ export function parseWordRoot(v: unknown): WordRoot {
   };
 }
 
+export function parseWordGrammar(v: unknown): WordGrammar {
+  const o = obj(v);
+  const aspect = o.aspect;
+  return {
+    location: str(o.location),
+    lemma: strOrNull(o.lemma),
+    pos: str(o.pos),
+    verbForm: strOrNull(o.verbForm),
+    aspect:
+      aspect === 'perfect' || aspect === 'imperfect' || aspect === 'imperative' ? aspect : null,
+    person: strOrNull(o.person),
+    gender: strOrNull(o.gender),
+    number: strOrNull(o.number),
+    mood: strOrNull(o.mood),
+    voice: strOrNull(o.voice),
+    case: strOrNull(o.case),
+    state: strOrNull(o.state),
+    participle: strOrNull(o.participle),
+    verbalNoun: o.verbalNoun === true,
+    prefixes: strings(o.prefixes),
+    suffixes: strings(o.suffixes),
+    line: str(o.line),
+  };
+}
+
 function parseOccurrence(v: unknown): RootOccurrence[] {
   const o = obj(v);
   return typeof o.location === 'string' && typeof o.verseKey === 'string'
     ? [{ location: o.location, verseKey: o.verseKey }]
     : [];
+}
+
+export function parseLemma(v: unknown): LemmaInfo {
+  const o = obj(v);
+  const paradigm = Array.isArray(o.paradigm)
+    ? o.paradigm.filter(isObj).flatMap((f): LemmaParadigmForm[] => {
+        const aspect = f.aspect;
+        if (aspect !== 'perfect' && aspect !== 'imperfect' && aspect !== 'imperative') return [];
+        return [{
+          aspect,
+          person: str(f.person),
+          gender: strOrNull(f.gender),
+          number: strOrNull(f.number),
+          voice: strOrNull(f.voice),
+          count: num(f.count),
+          occurrences: (Array.isArray(f.occurrences) ? f.occurrences : []).flatMap(parseOccurrence),
+        }];
+      })
+    : null;
+  return {
+    lemma: str(o.lemma),
+    count: num(o.count),
+    occurrences: (Array.isArray(o.occurrences) ? o.occurrences : []).flatMap(parseOccurrence),
+    paradigm,
+  };
 }
 
 export function parseRoot(v: unknown): RootDetail {
@@ -145,6 +229,26 @@ export const useWordRoot = (location: string) =>
     enabled: location !== '',
     retry,
     queryFn: async ({ signal }) => parseWordRoot(await api(`/v1/roots/word/${location}`, { signal })),
+  });
+
+export const useWordGrammar = (location: string) =>
+  useQuery<WordGrammar>({
+    queryKey: ['roots', 'grammar', location],
+    staleTime: Infinity,
+    enabled: location !== '',
+    retry,
+    queryFn: async ({ signal }) =>
+      parseWordGrammar(await api(`/v1/roots/grammar/${location}`, { signal })),
+  });
+
+export const useLemma = (lemma: string) =>
+  useQuery<LemmaInfo>({
+    queryKey: ['roots', 'lemma', lemma],
+    staleTime: Infinity,
+    enabled: lemma !== '',
+    retry,
+    queryFn: async ({ signal }) =>
+      parseLemma(await api(`/v1/roots/lemma/${encodeURIComponent(lemma)}`, { signal })),
   });
 
 export const useRoot = (letters: string) =>

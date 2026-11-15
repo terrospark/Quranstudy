@@ -24,6 +24,63 @@ describe.skipIf(!TEST_DATABASE_URL)('root routes (Postgres)', () => {
   beforeAll(async () => {
     t = await createTestDb();
     await importRoots({ db: t.db, corpusText: MINI_CORPUS, qf: fakeQf(), chapters: [1] });
+    const written = bwToArabic('ktb');
+    const verbRows = [
+      {
+        location: '3:1:1',
+        chapter: 3,
+        verse: 1,
+        features: ['STEM', 'POS:V', 'PERF', '(I)', 'LEM:ktb', 'ROOT:ktb', '3MS'],
+      },
+      {
+        location: '3:2:1',
+        chapter: 3,
+        verse: 2,
+        features: ['STEM', 'POS:V', 'IMPF', '(I)', 'LEM:ktb', 'ROOT:ktb', '3MS', 'MOOD:IND'],
+      },
+      {
+        location: '3:3:1',
+        chapter: 3,
+        verse: 3,
+        features: ['STEM', 'POS:V', 'IMPV', '(I)', 'LEM:ktb', 'ROOT:ktb', '2MS'],
+      },
+      {
+        location: '3:4:1',
+        chapter: 3,
+        verse: 4,
+        features: ['STEM', 'POS:V', 'PERF', '(I)', 'LEM:ktb', 'ROOT:ktb', '3MS', 'PASS'],
+      },
+    ];
+    await t.db.asService(async (q) => {
+      for (const row of verbRows) {
+        await q.query(
+          `insert into quran_words (location, chapter, verse, position, lemma, pos, form_label, segments)
+           values ($1, $2, $3, 1, $4, 'V', 'verb', $5::jsonb)`,
+          [
+            row.location,
+            row.chapter,
+            row.verse,
+            written,
+            JSON.stringify([{ form: 'kataba', tag: 'V', features: row.features }]),
+          ],
+        );
+      }
+      await q.query(
+        `insert into quran_words (location, chapter, verse, position, lemma, pos, form_label, segments)
+         values ('3:5:1', 3, 5, 1, $1, 'V', 'verb', $2::jsonb)`,
+        [
+          written,
+          JSON.stringify([
+            { form: 'wa', tag: 'CONJ', features: ['PREFIX', 'wa+'] },
+            {
+              form: 'yaktubu',
+              tag: 'V',
+              features: ['STEM', 'POS:V', 'IMPF', 'LEM:ktb', 'ROOT:ktb', '3MP', 'MOOD:IND'],
+            },
+          ]),
+        ],
+      );
+    });
     // Give the fixture a root that is common enough for root-of-the-day.
     await t.db.asService(async (q) => {
       for (let i = 1; i < MIN_ROOT_OCCURRENCES; i++) {
@@ -80,6 +137,71 @@ describe.skipIf(!TEST_DATABASE_URL)('root routes (Postgres)', () => {
       siblings: [],
       formLabel: 'word',
       gloss: 'and',
+    });
+  });
+
+  it('grammar route describes the stem and attached segments', async () => {
+    const res = await get(app, '/v1/roots/grammar/3:5:1');
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toMatchObject({
+      location: '3:5:1',
+      lemma: bwToArabic('ktb'),
+      pos: 'verb',
+      aspect: 'imperfect',
+      person: '3rd person',
+      gender: 'masculine',
+      number: 'plural',
+      mood: 'indicative',
+      prefixes: ['wa- (and)'],
+      line: 'Verb · imperfect · 3rd person masculine plural · indicative · with prefix wa- (and)',
+    });
+  });
+
+  it('lemma route returns occurrences and the attested verb paradigm', async () => {
+    const url = `/v1/roots/lemma/${encodeURIComponent(bwToArabic('ktb'))}`;
+    const res = await get(app, url);
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toMatchObject({
+      count: 5,
+      occurrences: [
+        { location: '3:1:1', verseKey: '3:1' },
+        { location: '3:2:1', verseKey: '3:2' },
+        { location: '3:3:1', verseKey: '3:3' },
+        { location: '3:4:1', verseKey: '3:4' },
+        { location: '3:5:1', verseKey: '3:5' },
+      ],
+      paradigm: expect.arrayContaining([
+        expect.objectContaining({ aspect: 'perfect', person: '3rd person', voice: null, count: 1 }),
+        expect.objectContaining({ aspect: 'imperfect', count: 2 }),
+      ]),
+    });
+    const paradigm = (await get(app, `${url}/paradigm`)).json();
+    expect(paradigm.forms).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ aspect: 'perfect', voice: null, count: 1 }),
+        expect.objectContaining({ aspect: 'perfect', voice: 'passive', count: 1 }),
+        expect.objectContaining({ aspect: 'imperfect', count: 2 }),
+        expect.objectContaining({ aspect: 'imperative', person: '2nd person', count: 1 }),
+      ]),
+    );
+  });
+
+  it('accepts corpus orthography marks in lemma values', async () => {
+    const corpusLemma = 'أَن[بَأَ';
+    await t.db.asService((q) =>
+      q.query(
+        `insert into quran_words (location, chapter, verse, position, lemma, pos, form_label)
+         values ('3:6:1', 3, 6, 1, $1, 'N', 'noun')`,
+        [corpusLemma],
+      ),
+    );
+    const res = await get(app, `/v1/roots/lemma/${encodeURIComponent(corpusLemma)}`);
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toMatchObject({
+      lemma: corpusLemma,
+      count: 1,
+      occurrences: [{ location: '3:6:1', verseKey: '3:6' }],
+      paradigm: null,
     });
   });
 

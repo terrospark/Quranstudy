@@ -12,6 +12,8 @@ jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
 jest.mock('../../../api/roots', () => ({
   useAyahRoots: jest.fn(),
   useWordRoot: () => ({ data: undefined, error: null, isPending: true, refetch: jest.fn() }),
+  useWordGrammar: () => ({ data: undefined, error: null, isPending: true, refetch: jest.fn() }),
+  useLemma: () => ({ data: undefined, error: null, isPending: true, refetch: jest.fn() }),
   isRootsUnavailable: () => false,
 }));
 jest.mock('../useVerse', () => ({ useVerse: jest.fn() }));
