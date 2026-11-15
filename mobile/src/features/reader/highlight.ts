@@ -9,3 +9,14 @@ import type { Jariya } from '../../theme/palettes';
 export function verseHighlight(t: Jariya): { word: string; band: string; clear: string } {
   return { word: withAlpha(t.accent, 0.26), band: withAlpha(t.accent, 0.09), clear: withAlpha(t.accent, 0) };
 }
+
+/**
+ * How long the word pill fades. Recited words are short (a fifth of Alafasy's words in Al-Baqarah
+ * last under 600 ms, some under 200 ms), so a 600 ms fade never reaches full tint before the next
+ * word starts and the pill looks faint and late. The ayah band keeps the slower fade.
+ * 0 (Reduce Motion) stays 0.
+ */
+export const WORD_FADE_MS = 120;
+export function wordFadeMs(fadeMs: number): number {
+  return Math.min(fadeMs, WORD_FADE_MS);
+}

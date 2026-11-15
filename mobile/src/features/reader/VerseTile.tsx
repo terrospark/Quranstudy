@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { memo, useEffect, useRef } from 'react';
+import { memo, useEffect, useMemo, useRef } from 'react';
 import { PixelRatio, Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { useAnimatedProps } from 'react-native-reanimated';
 import Svg, { Circle } from 'react-native-svg';
@@ -13,7 +13,7 @@ import { measureAndReport, type Measurable } from './follow';
 import { wordGeometry } from './geometry';
 import type { Script } from './readerSettings';
 import { arabicFace, wordText } from './script';
-import { verseHighlight } from './highlight';
+import { verseHighlight, wordFadeMs } from './highlight';
 import { Icon } from '../../ui/icons';
 import { useEasedProgress } from '../../ui/ProgressLine';
 
@@ -51,7 +51,8 @@ interface WordCellProps {
   hl: Highlight;
 }
 
-function WordCell({ word, script, active, fontScale, fadeMs, hl }: WordCellProps) {
+// Memoized: a word change re-renders the two cells whose `active` flipped, not the whole ayah.
+const WordCell = memo(function WordCell({ word, script, active, fontScale, fadeMs, hl }: WordCellProps) {
   const j = useJariya();
   const g = wordGeometry(fontScale, PixelRatio.getFontScale(), script);
   const face = arabicFace(script);
@@ -75,7 +76,7 @@ function WordCell({ word, script, active, fontScale, fadeMs, hl }: WordCellProps
       {/* Only this background fades; the Quran text inside never animates. */}
       <Animated.View
         testID={`word-${word.location}`}
-        style={[styles.word, { height: g.cellHeight }, fadeStyle(active ? hl.word : hl.clear, fadeMs)]}
+        style={[styles.word, { height: g.cellHeight }, fadeStyle(active ? hl.word : hl.clear, wordFadeMs(fadeMs))]}
       >
         <Text
           allowFontScaling={false}
@@ -97,7 +98,7 @@ function WordCell({ word, script, active, fontScale, fadeMs, hl }: WordCellProps
       </Animated.View>
     </Pressable>
   );
-}
+});
 
 /** The ayah badge's ring filling with each repeat; only the ring moves, never the text. */
 function RepeatRing({ verseKey, fraction, track, color }: { verseKey: string; fraction: number; track: string; color: string }) {
@@ -151,7 +152,7 @@ export const VerseTile = memo(function VerseTile({
   learnerId = null,
 }: VerseTileProps) {
   const j = useJariya();
-  const hl = verseHighlight(j);
+  const hl = useMemo(() => verseHighlight(j), [j]);
   // Only this ayah's slice of the player, so a word change re-renders the playing tile alone.
   const { active, word, ayahRep } = usePlayer(
     useShallow((s) => {
