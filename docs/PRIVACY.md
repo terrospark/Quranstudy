@@ -38,9 +38,6 @@ Only to provide the app: to save progress, show streaks and reviews, and keep yo
 ## Quran content
 Quran text, translations and recitations come from Quran Foundation. The app asks our server for content; our server asks Quran Foundation. Your personal data is not sent to Quran Foundation.
 
-## Word explanations
-When you tap "Explain this word", our server writes a short note from reference data about that word (its lemma, root, part of speech, meanings, counts and related words). The language model that drafts it runs on our own infrastructure: nothing about you — no account, learner, reading or child data — is used, and none of it is sent to any third party. Explanations are saved and shared with everyone who asks about the same word. To limit use, we count how many new explanations each account creates per day (30 per day, UTC). If you report an explanation, we store your account id and which explanation you reported. This feature is hidden in child mode.
-
 ## Where your data is stored
 [Hosting provider and region to be added, with any cross-border transfer safeguards.]
 

@@ -5,7 +5,6 @@ import { AuthError, type TokenVerifier } from '../../src/auth/verifier.js';
 import type { Email } from '../../src/email/mailer.js';
 import type { QuranMeta } from '../../src/progress/quranMeta.js';
 import type { Db } from '../../src/db/db.js';
-import type { ChatClient } from '../../src/llm/chat.js';
 
 export const USER_A = { id: '00000000-0000-4000-8000-00000000000a', email: 'a@example.org' };
 export const USER_B = { id: '00000000-0000-4000-8000-00000000000b', email: 'b@example.org' };
@@ -23,14 +22,13 @@ export const auth = (u: { id: string; email: string }) => ({
 
 export async function buildUserDataApp(
   db: Db,
-  opts: { now?: () => Date; meta?: QuranMeta | null; llm?: ChatClient | null } = {},
+  opts: { now?: () => Date; meta?: QuranMeta | null } = {},
 ) {
   const sent: Email[] = [];
   const deletedUsers: string[] = [];
   const app: FastifyInstance = await buildApp({
     config: loadConfig({ NODE_ENV: 'test', RATE_LIMIT_PER_MINUTE: '10000' }),
     content: null,
-    ...(opts.llm !== undefined ? { llm: opts.llm } : {}),
     ...(opts.meta !== undefined ? { meta: opts.meta } : {}),
     userData: {
       db,

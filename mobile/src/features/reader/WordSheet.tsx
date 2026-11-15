@@ -6,7 +6,6 @@ import { arabicFace, wordText } from './script';
 import { ErrorCard } from '../../ui/ErrorCard';
 import { Shimmer } from '../../ui/Shimmer';
 import { Icon } from '../../ui/icons';
-import { WordExplainSection } from '../roots/WordExplainSection';
 import { WordRootSection } from '../roots/WordRootSection';
 import { sheet } from './sheetStyles';
 import { useVerse } from './useVerse';
@@ -48,7 +47,6 @@ export function WordSheet({ loc }: { loc: string }) {
           </Pressable>
         )}
         <WordRootSection location={loc} />
-        <WordExplainSection location={loc} />
       </>
     );
   } else if (error) {

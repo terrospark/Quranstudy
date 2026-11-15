@@ -17,16 +17,6 @@ describe('loadConfig', () => {
     expect(() => loadConfig({ CONTENT_CACHE_TTL_SECONDS: '604801' })).toThrow(/7 days/);
   });
 
-  it('has local model defaults and leaves the feature off until a URL is set', () => {
-    const c = loadConfig({ LLM_BASE_URL: '' });
-    expect(c.LLM_BASE_URL).toBeUndefined();
-    expect(c.LLM_MODEL).toBe('qwen2.5:7b-instruct');
-    expect(c.LLM_API_KEY).toBeUndefined();
-    expect(c.LLM_TIMEOUT_MS).toBe(60000);
-    expect(loadConfig({ LLM_BASE_URL: 'http://127.0.0.1:11434/v1' }).LLM_BASE_URL).toBe(
-      'http://127.0.0.1:11434/v1',
-    );
-  });
 
   it('treats empty strings as unset', () => {
     const c = loadConfig({ QF_CLIENT_ID: '', SUPABASE_URL: '' });

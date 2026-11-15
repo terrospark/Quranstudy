@@ -13,8 +13,6 @@ import { loadCatalog, type LessonCatalog } from './lessons/catalog.js';
 import { loadReflections, type Reflections } from './reflections/reflections.js';
 import { publicReflectionRoutes } from './reflections/routes.js';
 import { rootsRoutes, rootsUnavailableRoutes } from './roots/routes.js';
-import { wordRoutes } from './words/routes.js';
-import type { ChatClient } from './llm/chat.js';
 import type { Db } from './db/db.js';
 import { lessonProgressRoutes, publicLessonRoutes } from './lessons/routes.js';
 
@@ -32,8 +30,6 @@ export interface AppDeps {
   reflections?: Reflections;
   /** Word roots (imported from the Quranic Arabic Corpus). null = no database. */
   roots?: { db: Db } | null;
-  /** The model behind "Explain this word". null = no local model server is configured. */
-  llm?: ChatClient | null;
 }
 
 export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
@@ -138,12 +134,6 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
           meta: deps.meta ?? (content ? createQuranMeta(content) : null),
         });
         await lessonProgressRoutes(scope, { db: userData.db, catalog });
-        await wordRoutes(scope, {
-          db: userData.db,
-          llm: deps.llm ?? null,
-          timeoutMs: config.LLM_TIMEOUT_MS,
-          now: userData.now,
-        });
       },
       { prefix: '/v1' },
     );
@@ -154,7 +144,6 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       '/v1/learners',
       '/v1/learners/*',
       '/v1/consent/*',
-      '/v1/words/*',
     ]) {
       app.all(path, async (_req, reply) =>
         reply.status(503).send({

@@ -72,7 +72,7 @@ npm start                 # Expo dev server on port 8082
 | Qaida lessons (placeholder content, audio slots) | `server/content/qaida.json`, `app/lib/features/lessons` |
 | **Family** tab and child mode (audio first, stars and badges, parent gate) | `app/lib/features/kids` |
 | Support Jariya, settings, data export/deletion, credits, privacy policy | `app/lib/features/info` |
-| Word explanations: tap a word to get a short note on its root, streamed from a self-hosted model as it is written | `mobile/src/features/roots`, `server/src/words` |
+| Word study: tap a word for its root, root meaning, the word's own meanings and two related words, all from the Quranic Arabic Corpus | `mobile/src/features/roots`, `server/src/roots` |
 
 ## Configuration you must provide
 
@@ -82,12 +82,6 @@ npm start                 # Expo dev server on port 8082
   `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` on the server and the URL + anon key in the app.
 - **SMTP** (`SMTP_URL`, `EMAIL_FROM`) for consent emails; in development emails are logged.
 - `PUBLIC_BASE_URL`: the public URL of the server (used in consent links).
-- **Word explanations** (optional): run a local OpenAI-compatible model server (Ollama,
-  llama.cpp, vLLM) and set `LLM_BASE_URL` (e.g. `http://127.0.0.1:11434/v1`) and `LLM_MODEL` in
-  `server/.env` — see [`docs/self-hosting-llm.md`](docs/self-hosting-llm.md). Without it the server
-  still starts and `/v1/words/*` answers 503 `explain_not_configured`. The app shows the note while
-  the model writes it (server-sent events), so the first words appear before the note is finished.
-  The feature needs the migration `supabase/migrations/20261115000001_word_explanations.sql`.
 - `FOUNDATION_WEBSITE_URL` in the app `.env`.
 
 ## Placeholder content to replace

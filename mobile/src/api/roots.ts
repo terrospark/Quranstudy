@@ -11,12 +11,21 @@ export interface RootInfo {
   forms: number;
   meaning: string[];
 }
+/** One of the root's other words, with its most common meaning. */
+export interface RelatedWord {
+  lemma: string;
+  meaning: string;
+}
 export interface WordRoot {
   location: string;
   root: RootInfo | null;
   lemma: string | null;
   formLabel: string;
   gloss: string | null;
+  /** What this word means wherever it appears (most common first); absent from an older server. */
+  meanings?: string[];
+  /** The root's two most frequent other words; absent from an older server. */
+  siblings?: RelatedWord[];
 }
 export interface RootOccurrence {
   location: string;

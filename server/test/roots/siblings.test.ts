@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { pickSiblings, properNames } from '../../src/words/routes.js';
+import { pickSiblings, properNames } from '../../src/roots/routes.js';
 
 describe('pickSiblings', () => {
   const row = (lemma: string | null, gloss: string | null) => ({ lemma, gloss });

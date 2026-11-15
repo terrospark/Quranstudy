@@ -46,6 +46,41 @@ export function meaningOf(glosses: (string | null)[], limit = MEANINGS): string[
     .map(([g]) => g);
 }
 
+/** At most this many meanings of the word itself, and this many related words. */
+const WORD_MEANINGS = 3;
+const SIBLINGS = 2;
+
+export interface Sibling {
+  lemma: string;
+  meaning: string;
+}
+
+/** The corpus writes glosses in lower case; the name of God is written as a name. */
+export function properNames(meaning: string): string {
+  return meaning.replace(/\ballah\b/gi, 'Allah');
+}
+
+/** The root's most frequent other words that have a meaning, most frequent first. */
+export function pickSiblings(
+  rows: { lemma: string | null; gloss: string | null }[],
+  lemma: string,
+): Sibling[] {
+  const byLemma = new Map<string, (string | null)[]>();
+  for (const r of rows) {
+    if (!r.lemma || r.lemma === lemma) continue;
+    byLemma.set(r.lemma, [...(byLemma.get(r.lemma) ?? []), r.gloss]);
+  }
+  const out: Sibling[] = [];
+  for (const [l, glosses] of [...byLemma].sort(
+    (a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]),
+  )) {
+    const meaning = meaningOf(glosses, 1)[0];
+    if (meaning) out.push({ lemma: l, meaning: properNames(meaning) });
+    if (out.length === SIBLINGS) break;
+  }
+  return out;
+}
+
 /** FNV-1a, 32-bit: a stable hash, so the root of the day is the same for everyone. */
 export function fnv1a(text: string): number {
   let h = 0x811c9dc5;
@@ -101,19 +136,41 @@ export async function rootsRoutes(app: FastifyInstance, deps: { db: Db }) {
     );
     if (!w) return reply.status(404).send({ error: { code: 'not_found', message: 'Not found' } });
     let root = null;
+    let siblings: Sibling[] = [];
     if (w.root) {
-      const glosses = await query<{ gloss: string | null }>(
-        'select gloss from quran_words where root = $1',
+      const rows = await query<{ lemma: string | null; gloss: string | null }>(
+        'select lemma, gloss from quran_words where root = $1',
         [w.root],
       );
       root = {
         letters: w.root,
         occurrences: w.occurrences ?? 0,
         forms: w.forms ?? 0,
-        meaning: meaningOf(glosses.map((g) => g.gloss)),
+        meaning: meaningOf(rows.map((r) => r.gloss)).map(properNames),
       };
+      if (w.lemma) siblings = pickSiblings(rows, w.lemma);
     }
-    return { location: loc, root, lemma: w.lemma, formLabel: w.form_label, gloss: w.gloss };
+    // What the word means wherever it appears: the same lemma under the same root only.
+    const meanings = w.lemma
+      ? meaningOf(
+          (
+            await query<{ gloss: string | null }>(
+              `select gloss from quran_words where lemma = $1 and coalesce(root, '') = $2`,
+              [w.lemma, w.root ?? ''],
+            )
+          ).map((g) => g.gloss),
+          WORD_MEANINGS,
+        ).map(properNames)
+      : [];
+    return {
+      location: loc,
+      root,
+      lemma: w.lemma,
+      formLabel: w.form_label,
+      gloss: w.gloss,
+      meanings,
+      siblings,
+    };
   });
 
   // Every word of one ayah in a single request (the words-and-roots sheet would otherwise ask once per word).

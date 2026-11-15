@@ -62,9 +62,13 @@ describe.skipIf(!TEST_DATABASE_URL)('root routes (Postgres)', () => {
       root: { letters: ALH },
     });
     // Brackets and leading little words are removed, lower-cased, most frequent first, at most 4.
-    expect(body.root.meaning).toContain('allah');
+    expect(body.root.meaning).toContain('Allah');
     expect(body.root.meaning.length).toBeLessThanOrEqual(4);
     expect(body.root.occurrences).toBe(2 + (MIN_ROOT_OCCURRENCES - 1));
+    // The word's own meanings and related words come from the corpus too.
+    expect(Array.isArray(body.meanings)).toBe(true);
+    expect(Array.isArray(body.siblings)).toBe(true);
+    expect(body.siblings.length).toBeLessThanOrEqual(2);
   });
 
   it('word with no root returns root null', async () => {
@@ -73,6 +77,7 @@ describe.skipIf(!TEST_DATABASE_URL)('root routes (Postgres)', () => {
     expect(res.json()).toMatchObject({
       location: '2:9:1',
       root: null,
+      siblings: [],
       formLabel: 'word',
       gloss: 'and',
     });
