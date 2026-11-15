@@ -42,6 +42,26 @@ export function ayahLead(band: Band): number {
   return Math.max(MIN_LEAD, (band.bottom - band.top) * WORD_TARGET - TILE_PADDING);
 }
 
+/**
+ * Whether an ayah whose tile starts `top` points down the window already reads comfortably: its
+ * first row of words is below the header and in the upper 60% of the band. When it is, a new ayah
+ * leaves the text where it is instead of nudging it a few points to the reading line, so a run
+ * of short ayahs reads like a page rather than a list that moves every few seconds.
+ */
+export function ayahInView(top: number, band: Band): boolean {
+  const size = band.bottom - band.top;
+  if (size <= 0) return false;
+  return top >= band.top && top + TILE_PADDING < band.top + size * COMFORT;
+}
+
+/**
+ * Whether an ayah tile (`top` and `height` in window coordinates) has left the band entirely, so
+ * none of it is readable and its recited word cannot be measured to follow it.
+ */
+export function ayahOutOfBand(top: number, height: number, band: Band): boolean {
+  return top + height <= band.top || top >= band.bottom;
+}
+
 let follower: ((row: Row) => void) | null = null;
 
 /** The open reader registers what to do when the recited word moves; null when it closes. */
