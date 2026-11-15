@@ -98,7 +98,8 @@ export function ReaderScreen({ chapter, initialVerse }: Props) {
   // The text is read in the band between the header and the bottom controls; it follows the
   // recitation inside that band (open controls: player 56 + gap 8 + toolbar 64 + margin 16).
   const bottomInset = insets.bottom + 16 + 56 + 8 + 64;
-  const { list, onScrollBeginDrag: followPause, onScroll: followScroll } = useAutoScroll<Verse>(chapter, keys, headerBottom, bottomInset);
+  const follow = useAutoScroll<Verse>(chapter, keys, headerBottom, bottomInset);
+  const { list, onScrollBeginDrag: followPause, onScroll: followScroll } = follow;
   // The controls fold away while the recitation plays and while the reader scrolls the text down,
   // and return on pause, on the way up, and on a tap.
   const playing = usePlayer((s) => s.chapter === chapter && s.playing);
@@ -108,6 +109,19 @@ export function ReaderScreen({ chapter, initialVerse }: Props) {
     followPause();
     barBeginDrag();
   }, [followPause, barBeginDrag]);
+  const { onScrollEndDrag: followEndDrag, onMomentumScrollEnd: followMomentumEnd } = follow;
+  const { onScrollEndDrag: barEndDrag, onMomentumScrollEnd: barMomentumEnd } = bar;
+  const onScrollEndDrag = useCallback(
+    (e: Parameters<typeof barEndDrag>[0]) => {
+      followEndDrag();
+      barEndDrag(e);
+    },
+    [followEndDrag, barEndDrag],
+  );
+  const onMomentumScrollEnd = useCallback(() => {
+    followMomentumEnd();
+    barMomentumEnd();
+  }, [followMomentumEnd, barMomentumEnd]);
   const onScroll = useCallback<NonNullable<ComponentProps<typeof FlashList<Verse>>['onScroll']>>(
     (e) => {
       followScroll(e);
@@ -219,8 +233,8 @@ export function ReaderScreen({ chapter, initialVerse }: Props) {
         // FlashList puts the item at the top and adds viewOffset: negative clears the header.
         initialScrollIndexParams={{ viewOffset: -top }}
         onScrollBeginDrag={onScrollBeginDrag}
-        onScrollEndDrag={bar.onScrollEndDrag}
-        onMomentumScrollEnd={bar.onMomentumScrollEnd}
+        onScrollEndDrag={onScrollEndDrag}
+        onMomentumScrollEnd={onMomentumScrollEnd}
         onScroll={onScroll}
         scrollEventThrottle={16}
         onViewableItemsChanged={onViewableItemsChanged}

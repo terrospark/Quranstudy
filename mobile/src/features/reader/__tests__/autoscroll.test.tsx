@@ -19,16 +19,24 @@ const keys = ['1:1', '1:2', '1:3'];
 const scrollToIndex = jest.fn();
 const scrollToOffset = jest.fn();
 const fakeList = { scrollToIndex, scrollToOffset } as unknown as FlashListRef<unknown>;
+// A list that knows its layout: the surah header takes 300 pt, then each ayah 100 pt.
+const FIRST_ITEM = 300;
+const laidOutList = {
+  scrollToIndex,
+  scrollToOffset,
+  getFirstItemOffset: () => FIRST_ITEM,
+  getLayout: (index: number) => ({ x: 0, y: index * 100, width: 390, height: 100 }),
+} as unknown as FlashListRef<unknown>;
 // Header 52 pt, bottom controls 100 pt, window 852: the text band is 52..752 (700 pt).
 // A followed row goes 15% down it (105 pt); an ayah starts 12 pt higher, so its first row lands there.
 const AYAH_AT = 52 + 105 - 12;
 const scrollEvent = (y: number) => ({ nativeEvent: { contentOffset: { x: 0, y } } }) as never;
 
-async function setup() {
-  scrollToIndex.mockClear();
-  scrollToOffset.mockClear();
+async function setup(withList: FlashListRef<unknown> = fakeList) {
+  scrollToIndex.mockReset();
+  scrollToOffset.mockReset();
   const hook = await renderHook(() => useAutoScroll<unknown>(1, keys, 52, 100));
-  hook.result.current.list.current = fakeList;
+  hook.result.current.list.current = withList;
   return { scrollToIndex, hook };
 }
 
@@ -46,6 +54,8 @@ it('starts the playing ayah on the reading line, 15% down the band', async () =>
 
 it('does not follow for 4 s after the user drags', async () => {
   const { scrollToIndex, hook } = await setup();
+  // The reader scrolls away while the recitation plays.
+  await act(async () => usePlayer.setState({ playing: true }));
   await act(async () => hook.result.current.onScrollBeginDrag());
   jest.setSystemTime(1_000_000 + 3999);
   await act(async () => usePlayer.setState({ verseKey: '1:2', playing: true }));
@@ -127,5 +137,81 @@ describe('following the recited word inside an ayah', () => {
     await hook.unmount();
     reportRow({ y: 600, height: 90 });
     expect(scrollToOffset).not.toHaveBeenCalled();
+  });
+});
+
+describe('polish', () => {
+  it('leaves the text still when the next ayah already starts comfortably on screen', async () => {
+    const { hook } = await setup(laidOutList);
+    await act(async () => hook.result.current.onScroll(scrollEvent(0)));
+    // Ayah 1:2 starts at 300 + 100 = 400 on screen: its first row (412) is above the comfort line (472).
+    await act(async () => usePlayer.setState({ verseKey: '1:2', playing: true }));
+    expect(scrollToIndex).not.toHaveBeenCalled();
+    // Ayah 1:3 starts at 500: low on the screen, so it moves to the reading line.
+    await act(async () => usePlayer.setState({ verseKey: '1:3' }));
+    expect(scrollToIndex).toHaveBeenCalledWith({ index: 2, viewPosition: 0, viewOffset: -AYAH_AT, animated: true });
+  });
+
+  it('brings the playing ayah back when Play is pressed after the reader scrolled away', async () => {
+    const { hook } = await setup(laidOutList);
+    await act(async () => usePlayer.setState({ verseKey: '1:3', playing: true }));
+    await act(async () => usePlayer.setState({ playing: false }));
+    await act(async () => hook.result.current.onScrollBeginDrag());
+    await act(async () => hook.result.current.onScroll(scrollEvent(4000)));
+    scrollToIndex.mockClear();
+    // Play straight after the drag: the press is the reader asking to follow again.
+    jest.setSystemTime(1_000_000 + 1000);
+    await act(async () => usePlayer.setState({ playing: true }));
+    expect(scrollToIndex).toHaveBeenCalledWith({ index: 2, viewPosition: 0, viewOffset: -AYAH_AT, animated: true });
+  });
+
+  it('once the pause after a drag runs out, the next recited word brings the playing ayah back', async () => {
+    const { hook } = await setup(laidOutList);
+    await act(async () => usePlayer.setState({ verseKey: '1:3', playing: true }));
+    await act(async () => hook.result.current.onScrollBeginDrag());
+    await act(async () => hook.result.current.onScroll(scrollEvent(4000)));
+    scrollToIndex.mockClear();
+    await act(async () => usePlayer.setState({ word: 2 }));
+    expect(scrollToIndex).not.toHaveBeenCalled();
+    jest.setSystemTime(1_000_000 + 4001);
+    await act(async () => usePlayer.setState({ word: 3 }));
+    expect(scrollToIndex).toHaveBeenCalledWith({ index: 2, viewPosition: 0, viewOffset: -AYAH_AT, animated: true });
+  });
+
+  it('does not scroll on a new word while the playing ayah is on screen', async () => {
+    const { hook } = await setup(laidOutList);
+    await act(async () => hook.result.current.onScroll(scrollEvent(0)));
+    await act(async () => usePlayer.setState({ verseKey: '1:2', playing: true }));
+    await act(async () => usePlayer.setState({ word: 1 }));
+    await act(async () => usePlayer.setState({ word: 2 }));
+    expect(scrollToIndex).not.toHaveBeenCalled();
+  });
+
+  it('counts a fling after the drag as the reader still scrolling', async () => {
+    const { hook } = await setup();
+    await act(async () => usePlayer.setState({ playing: true }));
+    await act(async () => hook.result.current.onScrollBeginDrag());
+    jest.setSystemTime(1_000_000 + 3000);
+    await act(async () => hook.result.current.onMomentumScrollEnd());
+    jest.setSystemTime(1_000_000 + 5000);
+    await act(async () => usePlayer.setState({ verseKey: '1:2', playing: true }));
+    expect(scrollToIndex).not.toHaveBeenCalled();
+    jest.setSystemTime(1_000_000 + 7001);
+    await act(async () => usePlayer.setState({ verseKey: '1:3' }));
+    expect(scrollToIndex).toHaveBeenCalled();
+  });
+
+  it('ignores where the first word reports itself while the list is still moving to its ayah', async () => {
+    const { hook } = await setup();
+    let landed = () => {};
+    scrollToIndex.mockReturnValue(new Promise<void>((resolve) => (landed = resolve)));
+    await act(async () => hook.result.current.onScroll(scrollEvent(1000)));
+    await act(async () => usePlayer.setState({ verseKey: '1:3', playing: true }));
+    // Mid-scroll the word is somewhere on its way up; following it would fight the ayah scroll.
+    await act(async () => reportRow({ y: 600, height: 90 }));
+    expect(scrollToOffset).not.toHaveBeenCalled();
+    await act(async () => landed());
+    await act(async () => reportRow({ y: 600, height: 90 }));
+    expect(scrollToOffset).toHaveBeenCalled();
   });
 });
