@@ -89,6 +89,21 @@ describe('parseVerse', () => {
     expect(v.translations[0]).toEqual({ resourceId: 20, text: 'In the name of Allah', resourceName: 'Saheeh International' });
   });
 
+  it('numbers word audio by the word location even if a cached response has the skewed file', () => {
+    const w = parseWord({
+      position: 5,
+      char_type_name: 'word',
+      location: '2:2:5',
+      audio_url: 'https://verses.quran.com/wbw/002_002_006.mp3',
+    });
+    expect(w.audioUrl).toBe('https://verses.quran.com/wbw/002_002_005.mp3');
+  });
+
+  it('builds the word file from the location when the url has no file name (36:52:7)', () => {
+    const w = parseWord({ char_type_name: 'word', location: '36:52:7', audio_url: 'https://verses.quran.com/' });
+    expect(w.audioUrl).toBe('https://verses.quran.com/wbw/036_052_007.mp3');
+  });
+
   it('parses pagination with defaults', () => {
     const p = parseVersePage({ verses: [fixture], pagination: { current_page: 1, next_page: 2, total_pages: 3 } });
     expect(p.verses).toHaveLength(1);

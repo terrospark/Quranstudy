@@ -74,6 +74,23 @@ function parseWordText(json: unknown): WordText {
   return { text: str(j.text), languageName: str(j.language_name) };
 }
 
+/**
+ * Word files are named `CCC_VVV_PPP.mp3` by the word's own position. QF's `audio_url` skips a
+ * number after each waqf sign, so it can name the next word's file. The server corrects this
+ * (server/src/content/audioUrls.ts); this repeats it for responses an older server sent that
+ * the device may still hold in its HTTP cache.
+ */
+function wordAudioUrl(url: string | null, location: string): string | null {
+  const m = /^(\d{1,3}):(\d{1,3}):(\d{1,3})$/.exec(location);
+  if (!url || !m) return url;
+  const file = m.slice(1, 4).map((n) => n.padStart(3, '0')).join('_');
+  const named = /\d{3}_\d{3}_\d{3}\.mp3$/;
+  if (named.test(url)) return url.replace(named, `${file}.mp3`);
+  // Some words come with no file name at all (36:52:7 → "https://verses.quran.com/").
+  const origin = /^https?:\/\/[^/]+/.exec(url)?.[0];
+  return origin ? `${origin}/wbw/${file}.mp3` : url;
+}
+
 export function parseWord(json: unknown): Word {
   const j = obj(json);
   return {
@@ -83,7 +100,7 @@ export function parseWord(json: unknown): Word {
     textIndopak: str(j.text_indopak ?? j.text_uthmani ?? j.text),
     translation: parseWordText(j.translation),
     transliteration: parseWordText(j.transliteration),
-    audioUrl: strOrNull(j.audio_url),
+    audioUrl: wordAudioUrl(strOrNull(j.audio_url), str(j.location)),
     pageNumber: int(j.page_number),
     lineNumber: int(j.line_number),
     location: str(j.location),

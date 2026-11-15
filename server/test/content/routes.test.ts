@@ -91,6 +91,26 @@ describe('content routes', () => {
     );
   });
 
+  it('numbers word audio by the word location, not the skewed upstream file number', async () => {
+    // Real QF data for 2:2: after each waqf sign the upstream audio_url skips a number, so
+    // word 5 pointed at file 006 (the next word) and words 6-7 at files that 404.
+    const words = [
+      { position: 5, location: '2:2:5', char_type_name: 'word', audio_url: 'wbw/002_002_006.mp3' },
+      { position: 6, location: '2:2:6', char_type_name: 'word', audio_url: 'wbw/002_002_008.mp3' },
+      // 36:52:7 really comes with no file name at all; the file exists by location.
+      { position: 7, location: '36:52:7', char_type_name: 'word', audio_url: '' },
+      { position: 8, location: '2:2:8', char_type_name: 'end', audio_url: null },
+    ];
+    await setup(() => json({ verse: { id: 9, verse_key: '2:2', words } }));
+    const res = await app.inject('/v1/content/verses/2:2');
+    expect(res.json().verse.words.map((w: { audio_url: string | null }) => w.audio_url)).toEqual([
+      'https://verses.quran.com/wbw/002_002_005.mp3',
+      'https://verses.quran.com/wbw/002_002_006.mp3',
+      'https://verses.quran.com/wbw/036_052_007.mp3',
+      null,
+    ]);
+  });
+
   it('makes recitation audio file URLs absolute and keeps absolute ones', async () => {
     await setup(() =>
       json({
