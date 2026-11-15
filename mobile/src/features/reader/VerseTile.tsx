@@ -16,6 +16,7 @@ import { arabicFace, wordText } from './script';
 import { verseHighlight, wordFadeMs } from './highlight';
 import { Icon } from '../../ui/icons';
 import { useEasedProgress } from '../../ui/ProgressLine';
+import { AyahStudy } from '../tafsir/AyahStudy';
 
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 const RING_SIZE = 30;
@@ -233,12 +234,7 @@ export const VerseTile = memo(function VerseTile({
             )}
           </View>
         </View>
-        {showTranslation &&
-          translations.map((t) => (
-            <Text key={t.id} style={[styles.translation, { color: j.soft }]}>
-              {t.text}
-            </Text>
-          ))}
+        {showTranslation && <AyahStudy verseKey={verse.verseKey} translations={translations} />}
       </Animated.View>
       <View style={[styles.divider, { backgroundColor: j.glassEdge }]} />
     </View>
@@ -261,6 +257,5 @@ const styles = StyleSheet.create({
   // The repeat ring draws its own track in place of the border.
   ringBare: { borderWidth: 0 },
   ringText: { fontFamily: 'NotoKufiArabic-Regular', fontSize: 12 },
-  translation: { fontFamily: 'Inter-Regular', fontSize: 14.5, lineHeight: 22 },
   divider: { height: StyleSheet.hairlineWidth, marginTop: 4 },
 });

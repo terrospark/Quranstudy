@@ -20,10 +20,12 @@ interface Props {
   onClose: () => void;
   /** Today's portion in this surah, "2/5", when there is one. */
   portion?: string;
+  /** Opens the tafsir for the ayah in view. */
+  onTafsir?: () => void;
 }
 
-/** The reader's header with native buttons: back, the surah chip, the map, more and close. */
-export function ReaderHeaderSwift({ chapter, meta, onClose, portion }: Props) {
+/** The reader's header with native buttons: back, the surah chip, tafsir, the map, more and close. */
+export function ReaderHeaderSwift({ chapter, meta, onClose, portion, onTafsir }: Props) {
   const j = useJariya();
   const insets = useSafeAreaInsets();
   const showTranslation = useReaderSettings((s) => s.showTranslation);
@@ -46,6 +48,9 @@ export function ReaderHeaderSwift({ chapter, meta, onClose, portion }: Props) {
         >
           <Text modifiers={[swiftFont('uiSemiBold', 15), foregroundStyle(j.ink), lineLimit(1), frame({ maxWidth: Infinity })]}>{name}</Text>
         </Button>
+        {onTafsir && (
+          <SwiftIconButton hitArea systemImage="text.book.closed" label={copy.readerTafsir} onPress={onTafsir} />
+        )}
         <SwiftIconButton hitArea systemImage="map" label={copy.readerMap} onPress={() => router.push('/reader/map')} />
         <SwiftIconButton
           hitArea

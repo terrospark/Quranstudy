@@ -18,6 +18,8 @@ interface Props {
   onClose: () => void;
   /** Today's portion in this surah, "2/5", when there is one. */
   portion?: string;
+  /** Opens the tafsir for the ayah in view. */
+  onTafsir?: () => void;
 }
 
 function Button({ icon, label, onPress }: { icon: IconName; label: string; onPress: () => void }) {
@@ -29,8 +31,8 @@ function Button({ icon, label, onPress }: { icon: IconName; label: string; onPre
   );
 }
 
-/** Back, the surah that is playing (or open), the map, more and close. */
-export function ReaderHeader({ chapter, meta, onClose, portion }: Props) {
+/** Back, the surah that is playing (or open), tafsir, the map, more and close. */
+export function ReaderHeader({ chapter, meta, onClose, portion, onTafsir }: Props) {
   const j = useJariya();
   const insets = useSafeAreaInsets();
   const showTranslation = useReaderSettings((s) => s.showTranslation);
@@ -57,6 +59,7 @@ export function ReaderHeader({ chapter, meta, onClose, portion }: Props) {
           {name}
         </Text>
       </Pressable>
+      {onTafsir && <Button icon="tafsir" label={copy.readerTafsir} onPress={onTafsir} />}
       <Button icon="map" label={copy.readerMap} onPress={() => router.push('/reader/map')} />
       <Button
         icon="more"

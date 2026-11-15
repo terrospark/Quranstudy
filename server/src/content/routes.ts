@@ -4,6 +4,7 @@ import type { ContentCache } from '../cache/contentCache.js';
 import { UpstreamError, type QfContentClient } from '../qf/contentClient.js';
 import { resolveAudioUrls } from './audioUrls.js';
 import { versesToAudioFiles } from './recitationTimings.js';
+import { toTafsir, TAFSIR_LEVELS, TAFSIR_RESOURCES } from './tafsir.js';
 
 export interface ContentRouteDeps {
   client: QfContentClient;
@@ -183,5 +184,13 @@ export async function contentRoutes(app: FastifyInstance, deps: ContentRouteDeps
     const { id, key } = parse(z.object({ id: resourceId, key: verseKey }), req.params);
     parse(z.object({}).strict(), req.query);
     return proxy(reply, `/recitations/${id}/by_ayah/${key}`);
+  });
+
+  // Tafsir at three depths; the passage is sanitised to a small HTML subset the app renders as text.
+  app.get('/tafsir/:level/:key', async (req, reply) => {
+    const { level, key } = parse(z.object({ level: z.enum(TAFSIR_LEVELS), key: verseKey }), req.params);
+    parse(z.object({}).strict(), req.query);
+    const id = TAFSIR_RESOURCES[level];
+    return proxy(reply, `/tafsirs/${id}/by_ayah/${key}`, {}, (body) => toTafsir(body, level, key));
   });
 }

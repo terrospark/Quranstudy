@@ -40,6 +40,7 @@ export function AyahActions({ verseKey }: { verseKey: string }) {
       <Text accessibilityRole="header" style={[sheet.heading, { color: j.ink }]}>{`Ayah ${verseKey}`}</Text>
       <Item icon="play" label="Play from here" disabled={!ayahs} onPress={playFromHere} />
       <Item icon="list" label={copy.wordsAndRoots} onPress={() => router.push(`/reader/ayah-words?key=${verseKey}`)} />
+      <Item icon="tafsir" label={copy.tafsir} onPress={() => router.push(`/reader/tafsir?key=${verseKey}`)} />
       {error && !ayahs && <ErrorCard error={error} onRetry={() => void refetch()} />}
       {canMark && <Item icon="check" label="Mark done" onPress={mark} />}
     </ScrollView>

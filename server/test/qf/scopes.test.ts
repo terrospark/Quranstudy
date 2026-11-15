@@ -10,6 +10,7 @@ describe('scopeFor', () => {
       'content.audio.read',
       'content.metadata.read',
       'content.quran.read',
+      'content.tafsirs.read',
       'content.translations.read',
     ]);
   });

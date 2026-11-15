@@ -171,6 +171,13 @@ export function ReaderScreen({ chapter, initialVerse }: Props) {
     };
   }, [chapter, initialVerse, visibleVerse]);
 
+  // The ayah reciting in this surah, else the one at the top of the screen.
+  const openTafsir = useCallback(() => {
+    const { chapter: playingChapter, verseKey } = usePlayer.getState();
+    const key = playingChapter === chapter && verseKey ? verseKey : `${chapter}:${visibleVerse() ?? 1}`;
+    router.push(`/reader/tafsir?key=${key}` as never);
+  }, [chapter, visibleVerse]);
+
   const inChapter = (portion?.keys ?? []).filter((k) => k.startsWith(`${chapter}:`));
   const wirdMark = useCallback(
     (key: string): WirdMark =>
@@ -252,6 +259,7 @@ export function ReaderScreen({ chapter, initialVerse }: Props) {
         chapter={chapter}
         meta={meta}
         onClose={close}
+        onTafsir={openTafsir}
         portion={inChapter.length > 0 && portion ? `${portion.done.length}/${portion.total}` : undefined}
       />
       {sessionBar && (
