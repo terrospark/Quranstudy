@@ -90,9 +90,10 @@ export async function wordRoutes(app: FastifyInstance, deps: WordRouteDeps) {
   async function factsOf(k: Key & { pos: string | null }): Promise<WordFacts> {
     return service(async (q) => {
       const lemmaGlosses = (
-        await q.query<{ gloss: string | null }>('select gloss from quran_words where lemma = $1', [
-          k.lemma,
-        ])
+        await q.query<{ gloss: string | null }>(
+          `select gloss from quran_words where lemma = $1 and coalesce(root, '') = $2`,
+          [k.lemma, k.root],
+        )
       ).rows;
       let rootMeanings: string[] = [];
       let rootOccurrences = 0;

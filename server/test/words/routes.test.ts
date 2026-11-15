@@ -120,6 +120,31 @@ describe.skipIf(!TEST_DATABASE_URL)('word explanations (Postgres)', () => {
     expect(usage).toEqual([{ account_id: USER_A.id, count: 1 }]);
   });
 
+  it('counts and meanings come from the same lemma under the same root only', async () => {
+    const before = JSON.parse(
+      (await (async () => {
+        await req('POST', '/v1/words/1:1:3/explanation');
+        return llm.calls[0]![1]!.content;
+      })()) as string,
+    );
+    await t.db.asService(async (q) => {
+      await q.query('delete from word_explanations');
+      await q.query(
+        `insert into quran_words (location, chapter, verse, position, pos, form_label, gloss, lemma, root)
+         values ('2:9:2', 2, 9, 2, 'N', 'noun', 'homonym', $1, null)`,
+        [RAHMAN],
+      );
+    });
+    try {
+      await req('POST', '/v1/words/1:1:3/explanation');
+      const facts = JSON.parse(llm.calls[1]![1]!.content);
+      expect(facts.meanings).not.toContain('homonym');
+      expect(facts.wordOccurrences).toBe(before.wordOccurrences);
+    } finally {
+      await t.db.asService((q) => q.query(`delete from quran_words where location = '2:9:2'`));
+    }
+  });
+
   it('another location of the same word form shares the note', async () => {
     await req('POST', '/v1/words/1:1:2/explanation'); // Allah in 1:1
     expect((await req('GET', '/v1/words/1:2:2/explanation')).json().explanation).not.toBeNull();

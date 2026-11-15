@@ -39,7 +39,15 @@ export function buildMessages(facts: WordFacts): ChatMessage[] {
   ];
 }
 
-const ARABIC_WORD = /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]+/g;
+/** Every run of Arabic: the Arabic script property plus every Arabic block (some signs lack the property). */
+const ARABIC_WORD =
+  /[\p{scx=Arabic}\u0600-\u06FF\u0750-\u077F\u0870-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF\u{10EC0}-\u{10EFF}\u{1EE00}-\u{1EEFF}]+/gu;
+
+/** Zero-width and direction controls: they can join, split or reorder letters without showing. */
+const HIDDEN_FORMATTING = /[\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF\u061C]/u;
+
+/** Arabic punctuation that may stand on its own, e.g. a question mark after a transliteration. */
+const ARABIC_PUNCTUATION = /^[\u060C\u061B\u061F\u06D4]+$/u;
 
 /** Harakat, Quranic marks and tatweel removed; the alef forms made one, so spellings compare equal. */
 export function stripArabicMarks(text: string): string {
@@ -53,7 +61,7 @@ export function stripArabicMarks(text: string): string {
  * model's spelling of a given form still matches it.
  */
 function normalise(word: string): string {
-  return stripArabicMarks(word)
+  return stripArabicMarks(word.normalize('NFC'))
     .replace(/[\u060C\u061B\u061F\u06D4]/g, '')
     .replace(/\u0649/g, '\u064A');
 }
@@ -66,6 +74,7 @@ function allowedArabic(facts: WordFacts): Set<string> {
   const forms = [facts.lemma, ...facts.siblings.map((s) => s.lemma)].flatMap((f) => [
     normalise(f),
     normalise(f.replace(/\u0670/g, '\u0627')),
+    normalise(f.replace(/\u0648\u0670/g, '\u0627')),
   ]);
   const allowed = new Set<string>();
   for (const f of forms) {
@@ -87,10 +96,24 @@ export function checkExplanation(text: string, facts: WordFacts): CheckResult {
   const note = text.trim();
   if (note.length < MIN_CHARS) return { reason: `too short (${note.length})` };
   if (note.length > MAX_CHARS) return { reason: `too long (${note.length})` };
+  if (HIDDEN_FORMATTING.test(note)) return { reason: 'hidden formatting character' };
   const allowed = allowedArabic(facts);
-  for (const word of note.match(ARABIC_WORD) ?? []) {
+  let previous: { word: string; end: number } | null = null;
+  for (const match of note.matchAll(ARABIC_WORD)) {
+    const word = match[0];
     const bare = normalise(word);
+    if (!bare && !ARABIC_PUNCTUATION.test(word)) return { reason: `Arabic not given: ${word}` };
     if (bare && !allowed.has(bare)) return { reason: `Arabic not given: ${word}` };
+    // Two Arabic words with only spaces between them could be a quoted phrase; single root letters
+    // ("ر ح م") are the one exception.
+    if (bare.length > 1) {
+      if (previous && /^\s+$/u.test(note.slice(previous.end, match.index))) {
+        return { reason: `Arabic words in a row: ${previous.word} ${word}` };
+      }
+      previous = { word, end: match.index + word.length };
+    } else {
+      previous = null;
+    }
   }
   return { note };
 }
