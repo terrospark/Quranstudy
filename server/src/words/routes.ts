@@ -8,10 +8,34 @@ import { buildMessages, checkExplanation, PROMPT_VERSION, type WordFacts } from 
 
 /** New notes one account may generate per UTC day; stored notes are free. */
 export const DAILY_EXPLAIN_LIMIT = 30;
-const SIBLINGS = 5;
+/** A small model lists every sibling it is given, so it is given only the two it should name. */
+const SIBLINGS = 2;
+
+/** The corpus writes glosses in lower case; the name of God is written as a name. */
+export function properNames(meaning: string): string {
+  return meaning.replace(/\ballah\b/gi, 'Allah');
+}
+
+/** The root's most frequent other words that have a meaning, most frequent first. */
+export function pickSiblings(
+  rows: { lemma: string | null; gloss: string | null }[],
+  lemma: string,
+): { lemma: string; meaning: string | null }[] {
+  const byLemma = new Map<string, (string | null)[]>();
+  for (const r of rows) {
+    if (!r.lemma || r.lemma === lemma) continue;
+    byLemma.set(r.lemma, [...(byLemma.get(r.lemma) ?? []), r.gloss]);
+  }
+  return [...byLemma]
+    .sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]))
+    .map(([l, glosses]) => ({ lemma: l, meaning: meaningOf(glosses, 1)[0] ?? null }))
+    .filter((s) => s.meaning !== null)
+    .slice(0, SIBLINGS)
+    .map((s) => ({ ...s, meaning: s.meaning && properNames(s.meaning) }));
+}
 const MODEL_TIMEOUT_MS = 60_000;
-/** A local model may miss the strict output checks; one retry is cheap next to a stored note. */
-const MODEL_ATTEMPTS = 2;
+/** A small local model often misses the strict output checks; a retry is cheap next to a stored note. */
+const MODEL_ATTEMPTS = 3;
 
 export interface WordRouteDeps {
   db: Db;
@@ -117,23 +141,15 @@ export async function wordRoutes(app: FastifyInstance, deps: WordRouteDeps) {
         ).rows;
         rootMeanings = meaningOf(rows.map((r) => r.gloss));
         rootOccurrences = rows.length;
-        const byLemma = new Map<string, (string | null)[]>();
-        for (const r of rows) {
-          if (!r.lemma || r.lemma === k.lemma) continue;
-          byLemma.set(r.lemma, [...(byLemma.get(r.lemma) ?? []), r.gloss]);
-        }
-        siblings = [...byLemma]
-          .sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]))
-          .slice(0, SIBLINGS)
-          .map(([lemma, glosses]) => ({ lemma, meaning: meaningOf(glosses, 1)[0] ?? null }));
+        siblings = pickSiblings(rows, k.lemma);
       }
       return {
         lemma: k.lemma,
         root: k.root || null,
         formLabel: k.form_label,
         pos: k.pos,
-        meanings: meaningOf(lemmaGlosses.map((g) => g.gloss)),
-        rootMeanings,
+        meanings: meaningOf(lemmaGlosses.map((g) => g.gloss)).map(properNames),
+        rootMeanings: rootMeanings.map(properNames),
         wordOccurrences: lemmaGlosses.length,
         rootOccurrences,
         siblings,

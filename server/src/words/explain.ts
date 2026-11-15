@@ -1,7 +1,7 @@
 import type { ChatMessage } from '../llm/chat.js';
 
 /** Bump when the prompt changes: stored notes are kept per version, so new ones are generated. */
-export const PROMPT_VERSION = 4;
+export const PROMPT_VERSION = 6;
 const MIN_CHARS = 40;
 const MAX_CHARS = 900;
 
@@ -26,9 +26,9 @@ Use only the facts in the JSON you are given: the word (lemma), its root, its fo
 Do not add anything the facts do not say: no claims about where or with what a word appears, no guesses about why meanings are connected, no history of the word, nothing about what a word shows, reflects or emphasises.
 Never describe God or His attributes.
 Write 2 or 3 short sentences of plain English, under 300 characters in total: what the root is about, what this form means, and what one or two siblings mean. Stop as soon as that is said.
-Write English only: no Arabic script at all, not even the word itself. Name a word by its transliteration if you must name one; the app shows the Arabic beside your note.
+Write in English. The only Arabic you may write is the lemma, a sibling's lemma or the root, copied exactly as given, one at a time; never any other Arabic word.
 Never quote, paraphrase or translate any verse of the Quran. Never give tafsir, religious rulings, opinions or advice.
-If the facts are not enough to say something, leave it out; if you are unsure, say so briefly instead of guessing.
+If a fact is missing or empty, say nothing about it: do not mention that it is missing.
 Reply with the explanation only: no heading, no list, no markdown.`;
 
 /** The system rules and the facts as JSON. */

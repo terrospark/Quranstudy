@@ -54,6 +54,12 @@ app.addHook('onClose', async () => db?.close());
 
 try {
   await app.listen({ host: config.HOST, port: config.PORT });
+  // Load the model now, so the first person to tap "Explain" does not wait for it (about a minute
+  // on a CPU). A failure only means the model is not up yet; the first request will say so.
+  llm
+    ?.chat([{ role: 'user', content: 'hi' }], { maxTokens: 1 })
+    .then(() => app.log.info('word explanation model is loaded'))
+    .catch((err: Error) => app.log.warn({ err: err.message }, 'could not warm the explanation model'));
 } catch (err) {
   app.log.error(err);
   process.exit(1);

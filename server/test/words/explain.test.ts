@@ -40,7 +40,7 @@ describe('buildMessages', () => {
   });
 
   it('has a prompt version', () => {
-    expect(PROMPT_VERSION).toBe(4);
+    expect(PROMPT_VERSION).toBe(6);
   });
 });
 

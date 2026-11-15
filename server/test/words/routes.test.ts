@@ -219,7 +219,7 @@ describe.skipIf(!TEST_DATABASE_URL)('word explanations (Postgres)', () => {
 
   it('streams an error event when no note can be made', async () => {
     const bad = `${NOTE} As in ذَٰلِكَ الْكِتَابُ لَا رَيْبَ فِيهِ.`;
-    llm.answers.push(bad, bad);
+    llm.answers.push(bad, bad, bad);
     const res = await app.inject({
       method: 'POST',
       url: '/v1/words/1:1:3/explanation',
@@ -260,12 +260,12 @@ describe.skipIf(!TEST_DATABASE_URL)('word explanations (Postgres)', () => {
 
   it('stores nothing when every note quotes Arabic it was not given', async () => {
     const bad = `${NOTE} As in ذَٰلِكَ الْكِتَابُ لَا رَيْبَ فِيهِ.`;
-    llm.answers.push(bad, bad);
+    llm.answers.push(bad, bad, bad);
     const res = await req('POST', '/v1/words/1:1:3/explanation');
     expect(res.statusCode).toBe(502);
     expect(res.json().error.code).toBe('explain_failed');
     expect((await req('GET', '/v1/words/1:1:3/explanation')).json()).toEqual({ explanation: null });
-    expect(llm.calls).toHaveLength(2);
+    expect(llm.calls).toHaveLength(3);
   });
 
   it('retries once when the first note fails its check, charging one note', async () => {
@@ -278,7 +278,7 @@ describe.skipIf(!TEST_DATABASE_URL)('word explanations (Postgres)', () => {
   });
 
   it('a model failure is a calm 502', async () => {
-    llm.answers.push(new Error('upstream down'), new Error('upstream down'));
+    llm.answers.push(new Error('upstream down'), new Error('upstream down'), new Error('upstream down'));
     const res = await req('POST', '/v1/words/1:1:3/explanation');
     expect(res.statusCode).toBe(502);
     expect(res.json().error.code).toBe('explain_failed');
