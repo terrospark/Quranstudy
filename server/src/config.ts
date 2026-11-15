@@ -26,22 +26,14 @@ const envSchema = z.object({
     .default(24 * 60 * 60),
   CONTENT_CACHE_MAX_ENTRIES: z.coerce.number().int().positive().default(5000),
 
-  // OpenRouter (server-only secret; never ship this key in the mobile app)
-  OPENROUTER_API_KEY: z.preprocess(emptyToUndefined, z.string().optional()),
-  OPENROUTER_BASE_URL: z.url().default('https://openrouter.ai/api/v1'),
-  OPENROUTER_MODEL: z.string().default('anthropic/claude-sonnet-4.5'),
-  /** Comma-separated, tried in order when the primary model errors or is unavailable. */
-  OPENROUTER_FALLBACK_MODELS: z
-    .string()
-    .default('google/gemini-2.5-pro,openai/gpt-4.1')
-    .transform((v) =>
-      v
-        .split(',')
-        .map((m) => m.trim())
-        .filter(Boolean),
-    ),
-  /** deny = only route to providers that do not store or train on prompts (PRIVACY.md). */
-  OPENROUTER_DATA_COLLECTION: z.enum(['allow', 'deny']).default('deny'),
+  // Self-hosted model server for "Explain this word" (docs/self-hosting-llm.md).
+  /** Root of the OpenAI-compatible API, e.g. http://127.0.0.1:11434/v1 (Ollama). Empty = off. */
+  LLM_BASE_URL: z.preprocess(emptyToUndefined, z.url().optional()),
+  LLM_MODEL: z.string().default('qwen2.5:7b-instruct'),
+  /** Only when the local server is fronted by something that checks a token. */
+  LLM_API_KEY: z.preprocess(emptyToUndefined, z.string().optional()),
+  /** Generation is slow on a CPU-only host, so this is generous; the client aborts the call. */
+  LLM_TIMEOUT_MS: z.coerce.number().int().positive().default(60_000),
 
   // Supabase (Auth) + Postgres
   /** Direct Postgres connection string (Supabase: Project Settings → Database). */

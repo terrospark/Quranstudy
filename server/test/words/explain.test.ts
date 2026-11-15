@@ -40,7 +40,7 @@ describe('buildMessages', () => {
   });
 
   it('has a prompt version', () => {
-    expect(PROMPT_VERSION).toBe(2);
+    expect(PROMPT_VERSION).toBe(4);
   });
 });
 
@@ -129,6 +129,46 @@ describe('checkExplanation against slipped-in Arabic', () => {
   it('refuses Quranic signs on their own, but allows Arabic punctuation', () => {
     expect(checkExplanation(`${ok} ${cp(0x06dd)}`, facts)).toHaveProperty('reason');
     expect(checkExplanation(`${ok} Kitab${cp(0x061f)}`, facts)).toHaveProperty('note');
+  });
+
+  it('accepts a ta marbuta written as a ha', () => {
+    const rahma: WordFacts = { ...facts, lemma: 'رَحْمَة', root: 'رحم', siblings: [] };
+    expect(checkExplanation(`${okRahman} The word رحمه means mercy.`, rahma)).toHaveProperty(
+      'note',
+    );
+  });
+
+  it('accepts a root with a hamza written as a bare hamza letter', () => {
+    const amana: WordFacts = { ...facts, lemma: 'ءَامَنَ', root: 'أمن', siblings: [] };
+    expect(checkExplanation(`${okRahman} The root is ء م ن.`, amana)).toHaveProperty('note');
+    expect(checkExplanation(`${okRahman} The root is ء-م-ن.`, amana)).toHaveProperty('note');
+  });
+
+  it('accepts a Persian keheh for kaf and a Farsi yeh for ya', () => {
+    expect(checkExplanation(`${ok} The word کتاب is common.`, facts)).toHaveProperty('note');
+    expect(checkExplanation(`${okRahman} Its sibling رحیم means merciful.`, rahman)).toHaveProperty(
+      'note',
+    );
+  });
+
+  it('accepts the Allah ligature for the given name', () => {
+    const allah: WordFacts = { ...facts, lemma: 'ٱللَّه', root: null, siblings: [] };
+    expect(
+      checkExplanation(`${okRahman} The name ﷲ is written as one sign.`, allah),
+    ).toHaveProperty('note');
+  });
+
+  it('accepts Arabic-Indic digits, which cannot quote a verse', () => {
+    expect(checkExplanation(`${okRahman} It appears ٥٧ times, or ۵۷.`, rahman)).toHaveProperty(
+      'note',
+    );
+  });
+
+  it('accepts a full alef where a form ends in alef maqsura with a dagger alef', () => {
+    const dhikra: WordFacts = { ...facts, lemma: 'ذِكْرَىٰ', root: 'ذكر', siblings: [] };
+    expect(checkExplanation(`${okRahman} The word ذكرا means a reminder.`, dhikra)).toHaveProperty(
+      'note',
+    );
   });
 
   it('accepts a full alef for a waw with a dagger alef, and a hamza written as a mark', () => {

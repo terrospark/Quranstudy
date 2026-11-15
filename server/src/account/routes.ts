@@ -199,7 +199,7 @@ export async function accountRoutes(app: FastifyInstance, deps: AccountRouteDeps
           'select day::text, count from word_explanation_usage order by day',
         ),
         word_explanation_reports: await one(
-          'select lemma, form_label, root, prompt_version, created_at from word_explanation_reports order by created_at',
+          'select lemma, form_label, root, pos, prompt_version, created_at from word_explanation_reports order by created_at',
         ),
       };
     });
