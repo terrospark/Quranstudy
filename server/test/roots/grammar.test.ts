@@ -66,4 +66,22 @@ describe('parseWordGrammar', () => {
       'Conjunction · with prefix wa- (and)',
     );
   });
+
+  it('names a verb\'s own subject ending apart from an object pronoun (2:3:2, 2:3:7)', () => {
+    const yuminuna = [seg('STEM|POS:V|IMPF|(IV)|3MP'), seg('SUFFIX|PRON:3MP', 'PRON', 'uwna')];
+    expect(parseWordGrammar(yuminuna).line).toBe(
+      'Verb · Form IV · imperfect · 3rd person masculine plural · with suffix subject ending (they)',
+    );
+    const razaqnahum = [
+      seg('STEM|POS:V|PERF|1P'),
+      seg('SUFFIX|PRON:1P', 'PRON', 'naA'),
+      seg('SUFFIX|PRON:3MP', 'PRON', 'hum'),
+    ];
+    expect(parseWordGrammar(razaqnahum).suffixes).toEqual(['subject ending (we)', '-hum (them)']);
+  });
+
+  it('marks a noun with the al- prefix as definite', () => {
+    const alhamdu = [seg('PREFIX|Al+', 'DET', 'Al'), seg('STEM|POS:N|M|NOM', 'N')];
+    expect(parseWordGrammar(alhamdu).state).toBe('definite');
+  });
 });

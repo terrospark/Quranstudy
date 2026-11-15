@@ -191,10 +191,36 @@ function nominalFeatures(features: string[]): {
   };
 }
 
-function listedSegments(segments: CorpusSegment[], kind: 'PREFIX' | 'SUFFIX'): string[] {
+const SUBJECT_NAMES: Record<string, string> = {
+  '1S': 'I', '1P': 'we',
+  '2MS': 'you', '2FS': 'you, feminine', '2D': 'you two', '2MD': 'you two', '2FD': 'you two',
+  '2MP': 'you, plural', '2FP': 'you, feminine plural',
+  '3MS': 'he', '3FS': 'she', '3D': 'they two', '3MD': 'they two', '3FD': 'they two',
+  '3MP': 'they', '3FP': 'they, feminine',
+};
+
+/**
+ * On a verb the corpus tags the subject ending with the same PRON code as an object pronoun
+ * (yu'min-una "they believe" is STEM 3MP + SUFFIX PRON:3MP). The first pronoun suffix whose
+ * code matches the verb's own person code is the subject marker, not an object.
+ */
+function listedSegments(
+  segments: CorpusSegment[],
+  kind: 'PREFIX' | 'SUFFIX',
+  verbPersonCode: string | null = null,
+): string[] {
+  let subjectSeen = false;
   return segments
     .filter((s) => s.features.includes(kind))
     .map((s) => {
+      if (kind === 'SUFFIX' && verbPersonCode && !subjectSeen) {
+        const pronoun = s.features.find((f) => f.startsWith('PRON:'));
+        if (pronoun && pronoun.slice(5) === verbPersonCode) {
+          subjectSeen = true;
+          const who = SUBJECT_NAMES[verbPersonCode];
+          return who ? `subject ending (${who})` : 'subject ending';
+        }
+      }
       const names = kind === 'PREFIX' ? PREFIX_NAMES : SUFFIX_NAMES;
       const taggedForm = s.features.find((feature) => names[feature] !== undefined);
       if (kind === 'SUFFIX') {
@@ -233,7 +259,11 @@ export function parseWordGrammar(segments: CorpusSegment[]): WordGrammar {
   const mood = moodCode ? (MOODS[moodCode] ?? moodCode.toLowerCase()) : null;
   const voice = features.includes('PASS') ? 'passive' : features.includes('ACT') ? 'active' : null;
   const grammaticalCase = features.map((f) => CASES[f as keyof typeof CASES]).find(Boolean) ?? null;
-  const state = features.map((f) => STATES[f as keyof typeof STATES]).find(Boolean) ?? null;
+  const state =
+    features.map((f) => STATES[f as keyof typeof STATES]).find(Boolean) ??
+    (segments.some((s) => s.features.includes('PREFIX') && s.features.includes('Al+'))
+      ? ('definite' as const)
+      : null);
   const participle = features.includes('PCPL')
     ? features.includes('PASS')
       ? 'passive'
@@ -245,7 +275,10 @@ export function parseWordGrammar(segments: CorpusSegment[]): WordGrammar {
         : null;
   const verbalNoun = features.includes('VN');
   const prefixes = listedSegments(segments, 'PREFIX');
-  const suffixes = listedSegments(segments, 'SUFFIX');
+  const verbPersonCode = isVerb
+    ? (features.find((f) => /^[123](?:MS|MD|MP|FS|FD|FP|M|F|S|D|P)$/.test(f)) ?? null)
+    : null;
+  const suffixes = listedSegments(segments, 'SUFFIX', verbPersonCode);
   const parts = [pos[0]?.toUpperCase() + pos.slice(1)];
   if (isVerb && form) parts.push(`Form ${form}`);
   if (aspect) parts.push(aspect);
