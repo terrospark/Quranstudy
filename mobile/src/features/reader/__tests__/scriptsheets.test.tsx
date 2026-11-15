@@ -9,6 +9,7 @@ import { WordSheet } from '../WordSheet';
 import { useVerse } from '../useVerse';
 
 jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
+jest.mock('../../roots/WordExplainSection', () => ({ WordExplainSection: () => null }));
 jest.mock('../../../api/roots', () => ({
   useAyahRoots: jest.fn(),
   useWordRoot: () => ({ data: undefined, error: null, isPending: true, refetch: jest.fn() }),

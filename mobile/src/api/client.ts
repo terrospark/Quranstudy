@@ -9,6 +9,8 @@ export interface ApiInit {
   method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   body?: unknown;
   signal?: AbortSignal;
+  /** How long to wait before treating the request as offline; TIMEOUT_MS when absent. */
+  timeoutMs?: number;
 }
 
 /** A request with no answer by then is treated as offline. */
@@ -20,7 +22,7 @@ async function send(path: string, init: ApiInit, token: string | null): Promise<
   if (token) headers.Authorization = `Bearer ${token}`;
   // One signal for both the caller's abort and our timeout.
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+  const timer = setTimeout(() => controller.abort(), init.timeoutMs ?? TIMEOUT_MS);
   const onCallerAbort = () => controller.abort();
   if (init.signal?.aborted) controller.abort();
   else init.signal?.addEventListener('abort', onCallerAbort);

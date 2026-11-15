@@ -157,6 +157,16 @@ describe('api()', () => {
       expect(err).toMatchObject({ status: 0, code: 'offline', message: "Can't reach Jariya. Check your Wi-Fi and try again." });
     });
 
+    it('waits longer when the request asks for its own timeout', async () => {
+      fetchMock.mockImplementation(hang);
+      const result = api('/v1/x', { method: 'POST', timeoutMs: 30_000 }).catch((e: unknown) => e);
+      await jest.advanceTimersByTimeAsync(29_999);
+      expect(fetchMock.mock.calls[0][1].signal.aborted).toBe(false);
+      expect(fetchMock.mock.calls[0][1]).not.toHaveProperty('timeoutMs');
+      await jest.advanceTimersByTimeAsync(1);
+      await expect(result).resolves.toMatchObject({ status: 0, code: 'offline' });
+    });
+
     it('still reports a caller abort as an abort, not offline', async () => {
       fetchMock.mockImplementation(hang);
       const caller = new AbortController();

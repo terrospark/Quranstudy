@@ -34,6 +34,10 @@ jest.mock('../../../api/roots', () => ({
   useWordRoot: jest.fn(),
   isRootsUnavailable: (e: { code?: string } | null) => e?.code === 'roots_unavailable',
 }));
+jest.mock('../../roots/WordExplainSection', () => {
+  const { Text } = jest.requireActual('react-native');
+  return { WordExplainSection: ({ location }: { location: string }) => <Text>{`explain ${location}`}</Text> };
+});
 jest.mock('../../../ui/a11y', () => ({
   useA11y: () => ({ reduceMotion: false, reduceTransparency: false }),
   useGlassOn: () => true,
@@ -76,6 +80,12 @@ describe('word sheet root section', () => {
     expect(screen.getByText(copy.rootMeaning(['praise', 'praised']))).toBeTruthy();
     expect(screen.getByText(copy.thisWord('noun'))).toBeTruthy();
     expect(screen.getByText('Appears 68 times in 16 forms')).toBeTruthy();
+  });
+
+  it('offers the word explanation under the root', async () => {
+    mockRoot({ data: ROOT, error: null, isPending: false, refetch: jest.fn() });
+    await render(wrap(<WordSheet loc="1:2:1" />));
+    expect(screen.getByText('explain 1:2:1')).toBeTruthy();
   });
 
   it('See all opens the root page with the letters URL-encoded', async () => {
