@@ -108,7 +108,7 @@ beforeEach(() => {
   (useHifzDue as jest.Mock).mockReturnValue(query({ data: [dueItem('67:1'), dueItem('67:2')] }));
   (useTarget as jest.Mock).mockReturnValue(query({ data: target }));
   (useVocabSummary as jest.Mock).mockReturnValue(
-    query({ data: { mastered: 47, learning: 10, remaining: 943, total: 1000, due: 3 } }),
+     query({ data: { mastered: 47, learning: 10, remaining: 943, total: 1000, due: 3, coverage: { mastered: 0.4, learning: 0.2 } } }),
   );
 });
 

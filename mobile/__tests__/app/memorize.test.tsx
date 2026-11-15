@@ -113,7 +113,7 @@ beforeEach(() => {
   (useHifz as jest.Mock).mockReturnValue(query({ data: [] }));
   (useSetAyahStatus as jest.Mock).mockReturnValue({ mutate: jest.fn() });
   (useVocabSummary as jest.Mock).mockReturnValue(
-    query({ data: { mastered: 47, learning: 10, remaining: 943, total: 1000, due: 3 } }),
+     query({ data: { mastered: 47, learning: 10, remaining: 943, total: 1000, due: 3, coverage: { mastered: 0.4, learning: 0.2 } } }),
   );
 });
 
@@ -127,7 +127,7 @@ describe('Practice tab', () => {
     expect(router.push).toHaveBeenCalledWith('/practice/surah');
     await fireEvent.press(screen.getByRole('button', { name: 'Quick practice' }));
     expect(router.push).toHaveBeenCalledWith('/practice/length?mode=meaning');
-    expect(screen.getByLabelText('Words, 1000 words')).toBeTruthy();
+    expect(screen.getByLabelText('Words, 57 of 1,000 known · 60% of the Qur’an’s words')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Audio questions' }));
     expect(router.push).toHaveBeenCalledWith('/practice/length?mode=audio');
     await fireEvent.press(screen.getByRole('button', { name: 'Review and strengthen, 3 due' }));

@@ -1,5 +1,7 @@
-import { HStack, Image, Text, VStack } from '@expo/ui/swift-ui';
+import { HStack, Image, RNHostView, Text, VStack } from '@expo/ui/swift-ui';
 import { foregroundStyle } from '@expo/ui/swift-ui/modifiers';
+import { View } from 'react-native';
+import type { VocabSummary } from '../../api/vocab';
 import { copy } from '../../copy';
 import { useJariya } from '../../theme/theme';
 import { SwiftCard, swiftFont } from '../../ui/swift';
@@ -27,7 +29,7 @@ function PracticeRow({ icon, title, subtitle, onPress }: RowProps) {
 }
 
 interface Props {
-  wordsTotal: number | undefined;
+  summary: VocabSummary | undefined;
   dueCount: number;
   onWords: () => void;
   onAudio: () => void;
@@ -36,11 +38,46 @@ interface Props {
 }
 
 /** The Words card, then Audio questions / Review and strengthen / Words by surah (spec §6.5). */
-export function PracticeListSwift({ wordsTotal, dueCount, onWords, onAudio, onReview, onWordsBySurah }: Props) {
+export function PracticeListSwift({ summary, dueCount, onWords, onAudio, onReview, onWordsBySurah }: Props) {
   const j = useJariya();
+  const mastered = summary?.coverage.mastered ?? 0;
+  const learning = summary?.coverage.learning ?? 0;
+  const sum = mastered + learning;
+  const scale = Math.max(1, sum);
+  const masteredWidth = mastered / scale;
+  const learningWidth = learning / scale;
+  const newWidth = Math.max(0, 1 - masteredWidth - learningWidth);
+  const wordsLine = summary
+    ? copy.wordsCoverageLine(summary.mastered + summary.learning, summary.total, sum)
+    : undefined;
   return (
     <VStack alignment="leading" spacing={10}>
-      <PracticeRow icon="book" title={copy.wordsCardTitle} subtitle={wordsTotal !== undefined ? copy.wordsCount(wordsTotal) : undefined} onPress={onWords} />
+      <SwiftCard
+        onPress={onWords}
+        label={wordsLine ? `${copy.wordsCardTitle}, ${wordsLine}` : copy.wordsCardTitle}
+      >
+        <HStack spacing={14} alignment="center">
+          <Image systemName="book" size={20} color={j.tealGraphic} />
+          <VStack alignment="leading" spacing={4}>
+            <Text modifiers={[swiftFont('uiSemiBold', 16), foregroundStyle(j.ink)]}>{copy.wordsCardTitle}</Text>
+            {wordsLine ? <Text modifiers={[swiftFont('ui', 13), foregroundStyle(j.soft)]}>{wordsLine}</Text> : null}
+            {summary ? (
+              <RNHostView matchContents>
+                <View
+                  accessible
+                  accessibilityRole="progressbar"
+                  accessibilityLabel={copy.wordsCoverageBarLabel(masteredWidth, learningWidth, newWidth)}
+                  style={{ width: 260, height: 8, flexDirection: 'row', overflow: 'hidden', borderRadius: 4 }}
+                >
+                  <View style={{ width: `${masteredWidth * 100}%`, backgroundColor: j.teal }} />
+                  <View style={{ width: `${learningWidth * 100}%`, backgroundColor: j.gold }} />
+                  <View style={{ width: `${newWidth * 100}%`, backgroundColor: j.outline }} />
+                </View>
+              </RNHostView>
+            ) : null}
+          </VStack>
+        </HStack>
+      </SwiftCard>
       <Text modifiers={[swiftFont('uiMedium', 14), foregroundStyle(j.soft)]}>{copy.practiceSectionLabel}</Text>
       <PracticeRow icon="mic.fill" title={copy.audioQuestions} onPress={onAudio} />
       <PracticeRow icon="sparkles" title={copy.reviewAndStrengthen} subtitle={dueCount > 0 ? copy.dueCount(dueCount) : undefined} onPress={onReview} />

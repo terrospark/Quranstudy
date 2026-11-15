@@ -12,7 +12,7 @@ describe('VocabHeader', () => {
     const onQuick = jest.fn();
     await render(
       <VocabHeader
-        summary={{ mastered: 47, learning: 10, remaining: 943, total: 1000, due: 3 }}
+        summary={{ mastered: 47, learning: 10, remaining: 943, total: 1000, due: 3, coverage: { mastered: 0.4, learning: 0.2 } }}
         error={null}
         onRetry={jest.fn()}
         onCustom={onCustom}
@@ -46,7 +46,7 @@ describe('VocabHeader', () => {
   it('is 0.00% for a new learner with nothing mastered', async () => {
     await render(
       <VocabHeader
-        summary={{ mastered: 0, learning: 0, remaining: 4738, total: 4738, due: 0 }}
+        summary={{ mastered: 0, learning: 0, remaining: 4738, total: 4738, due: 0, coverage: { mastered: 0, learning: 0 } }}
         error={null}
         onRetry={jest.fn()}
         onCustom={jest.fn()}
@@ -58,14 +58,16 @@ describe('VocabHeader', () => {
 });
 
 describe('PracticeRows', () => {
-  it('shows the word total and navigates every row', async () => {
+  it('shows text coverage and navigates every row', async () => {
     const onWords = jest.fn();
     const onAudio = jest.fn();
     const onReview = jest.fn();
     const onWordsBySurah = jest.fn();
-    await render(<PracticeRows wordsTotal={1000} dueCount={0} onWords={onWords} onAudio={onAudio} onReview={onReview} onWordsBySurah={onWordsBySurah} />);
-    expect(screen.getByText('1000 words')).toBeTruthy();
-    await fireEvent.press(screen.getByLabelText('Words, 1000 words'));
+    await render(<PracticeRows summary={{ mastered: 3, learning: 2, remaining: 5, total: 10, due: 0, coverage: { mastered: 0.3, learning: 0.1 } }} dueCount={0} onWords={onWords} onAudio={onAudio} onReview={onReview} onWordsBySurah={onWordsBySurah} />);
+    expect(screen.getByText("5 of 10 known · 40% of the Qur’an’s words")).toBeTruthy();
+    expect(screen.getByLabelText('Words, 5 of 10 known · 40% of the Qur’an’s words')).toBeTruthy();
+    expect(screen.getByLabelText('Qur’an word coverage: 30% mastered, 10% learning, 60% new')).toBeTruthy();
+    await fireEvent.press(screen.getByLabelText('Words, 5 of 10 known · 40% of the Qur’an’s words'));
     expect(onWords).toHaveBeenCalled();
     await fireEvent.press(screen.getByRole('button', { name: 'Audio questions' }));
     expect(onAudio).toHaveBeenCalled();
@@ -77,17 +79,17 @@ describe('PracticeRows', () => {
 
   it('shows a due count under Review and strengthen only when something is due', async () => {
     const { rerender } = await render(
-      <PracticeRows wordsTotal={1000} dueCount={3} onWords={jest.fn()} onAudio={jest.fn()} onReview={jest.fn()} onWordsBySurah={jest.fn()} />,
+      <PracticeRows summary={{ mastered: 0, learning: 0, remaining: 1000, total: 1000, due: 3, coverage: { mastered: 0, learning: 0 } }} dueCount={3} onWords={jest.fn()} onAudio={jest.fn()} onReview={jest.fn()} onWordsBySurah={jest.fn()} />,
     );
     expect(screen.getByRole('button', { name: 'Review and strengthen, 3 due' })).toBeTruthy();
     await rerender(
-      <PracticeRows wordsTotal={1000} dueCount={0} onWords={jest.fn()} onAudio={jest.fn()} onReview={jest.fn()} onWordsBySurah={jest.fn()} />,
+      <PracticeRows summary={{ mastered: 0, learning: 0, remaining: 1000, total: 1000, due: 0, coverage: { mastered: 0, learning: 0 } }} dueCount={0} onWords={jest.fn()} onAudio={jest.fn()} onReview={jest.fn()} onWordsBySurah={jest.fn()} />,
     );
     expect(screen.getByRole('button', { name: 'Review and strengthen' })).toBeTruthy();
   });
 
   it('shows no word count while it is unknown', async () => {
-    await render(<PracticeRows wordsTotal={undefined} dueCount={0} onWords={jest.fn()} onAudio={jest.fn()} onReview={jest.fn()} onWordsBySurah={jest.fn()} />);
+    await render(<PracticeRows summary={undefined} dueCount={0} onWords={jest.fn()} onAudio={jest.fn()} onReview={jest.fn()} onWordsBySurah={jest.fn()} />);
     expect(screen.getByLabelText('Words')).toBeTruthy();
     expect(screen.queryByText(/words$/)).toBeNull();
   });

@@ -6,6 +6,7 @@ import type { VocabWord, WordsFilter } from '../../api/vocab';
 import { copy } from '../../copy';
 import { useJariya } from '../../theme/theme';
 import { ErrorCard } from '../../ui/ErrorCard';
+import { Chips } from '../../ui/Chips';
 import { Segmented } from '../../ui/Segmented';
 import { SandButton } from '../../ui/sand/SandButton';
 import { useAllWords } from './useAllWords';
@@ -17,31 +18,48 @@ const FILTERS: readonly { value: WordsFilter['state']; label: string }[] = [
   { value: 'learning', label: copy.filterLearning },
   { value: 'mastered', label: copy.filterMastered },
 ];
+const POSITIONS: readonly { value: NonNullable<WordsFilter['pos']>; label: string }[] = [
+  { value: 'all', label: copy.filterAll },
+  { value: 'N', label: copy.wordsPosNouns },
+  { value: 'V', label: copy.wordsPosVerbs },
+  { value: 'ADJ', label: copy.wordsPosAdjectives },
+  { value: 'PN', label: copy.wordsPosNames },
+];
+const SORTS: readonly { value: NonNullable<WordsFilter['sort']>; label: string }[] = [
+  { value: 'frequency', label: copy.wordsSortFrequency },
+  { value: 'alpha', label: copy.wordsSortAlpha },
+];
 
 function stateLabel(state: VocabWord['state']): string {
   return state === 'new' ? copy.filterNew : state === 'learning' ? copy.filterLearning : copy.filterMastered;
 }
 
-function WordRow({ word }: { word: VocabWord }) {
+function WordRow({ word, onPress }: { word: VocabWord; onPress: () => void }) {
   const j = useJariya();
   return (
-    <View
-      accessible
-      accessibilityLabel={`${word.lemma}, ${word.gloss}, ${stateLabel(word.state)}`}
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${word.lemma}, ${word.gloss}, ${stateLabel(word.state)}, ${copy.wordOccurrencesLabel(word.occurrences)}`}
+      onPress={onPress}
       style={[styles.row, { borderBottomColor: j.cardBorder }]}
     >
-      <Text maxFontSizeMultiplier={1.3} style={[styles.lemma, { color: j.ink }]}>
-        {word.lemma}
-      </Text>
-      <Text maxFontSizeMultiplier={1.3} style={[styles.gloss, { color: j.soft }]}>
-        {word.gloss}
-      </Text>
+      <View style={styles.wordText}>
+        <Text maxFontSizeMultiplier={1.3} style={[styles.lemma, { color: j.ink }]}>
+          {word.lemma}
+        </Text>
+        <Text maxFontSizeMultiplier={1.3} style={[styles.gloss, { color: j.soft }]}>
+          {word.gloss}
+        </Text>
+        <Text maxFontSizeMultiplier={1.3} style={[styles.occurrences, { color: j.muted }]}>
+          {copy.wordOccurrences(word.occurrences)}
+        </Text>
+      </View>
       <View style={[styles.chip, { borderColor: j.outline }]}>
         <Text maxFontSizeMultiplier={1.3} style={[styles.chipText, { color: j.soft }]}>
           {stateLabel(word.state)}
         </Text>
       </View>
-    </View>
+    </Pressable>
   );
 }
 
@@ -81,9 +99,20 @@ export function AllWords() {
       <View style={styles.filterWrap}>
         <Segmented label={copy.filterWordsLabel} hideLabel options={FILTERS} value={w.filter} onChange={w.setFilter} />
       </View>
+      <View style={styles.posWrap}>
+        <Chips<NonNullable<WordsFilter['pos']>> label={copy.wordsPosLabel} options={POSITIONS} value={w.pos} onChange={w.setPos} />
+      </View>
+      <View style={styles.sortWrap}>
+        <Segmented label={copy.wordsSortLabel} hideLabel options={SORTS} value={w.sort} onChange={w.setSort} />
+      </View>
       <Text maxFontSizeMultiplier={1.3} style={[styles.count, { color: j.soft }]}>
         {copy.wordsCount(w.total)}
       </Text>
+      {w.topShare !== undefined && (
+        <Text accessibilityRole="text" maxFontSizeMultiplier={1.3} style={[styles.insight, { color: j.soft }]}>
+          {copy.topWordsInsight(w.topShare)}
+        </Text>
+      )}
       {w.error ? (
         <ErrorCard error={w.error} onRetry={w.retry} />
       ) : (
@@ -91,7 +120,9 @@ export function AllWords() {
           testID="all-words-list"
           data={w.words}
           keyExtractor={(x) => x.lemma}
-          renderItem={({ item }) => <WordRow word={item} />}
+          renderItem={({ item }) => (
+            <WordRow word={item} onPress={() => router.push(`/practice/word?lemma=${encodeURIComponent(item.lemma)}`)} />
+          )}
           onEndReached={w.loadMore}
           contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
         />
@@ -110,10 +141,15 @@ const styles = StyleSheet.create({
   buttonSlot: { flex: 1 },
   search: { minHeight: 44, borderWidth: 1, borderRadius: 22, paddingHorizontal: 16, marginHorizontal: 20, marginTop: 14, fontFamily: 'Inter-Regular', fontSize: 16 },
   filterWrap: { paddingHorizontal: 20, marginTop: 12 },
+  posWrap: { paddingHorizontal: 20, marginTop: 10 },
+  sortWrap: { paddingHorizontal: 20, marginTop: 10 },
   count: { fontFamily: 'Inter-Regular', fontSize: 14, paddingHorizontal: 20, marginTop: 10, marginBottom: 4 },
-  row: { minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 20, borderBottomWidth: StyleSheet.hairlineWidth },
+  insight: { fontFamily: 'Inter-Regular', fontSize: 13, paddingHorizontal: 20, marginBottom: 6 },
+  row: { minHeight: 72, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 20, paddingVertical: 8, borderBottomWidth: StyleSheet.hairlineWidth },
+  wordText: { flex: 1 },
   lemma: { fontFamily: 'AmiriQuran', fontSize: 20, writingDirection: 'rtl' },
-  gloss: { flex: 1, fontFamily: 'Inter-Regular', fontSize: 15 },
+  gloss: { fontFamily: 'Inter-Regular', fontSize: 15 },
+  occurrences: { fontFamily: 'Inter-Medium', fontSize: 12, marginTop: 2 },
   chip: { borderWidth: 1, borderRadius: 12, paddingHorizontal: 8, paddingVertical: 4 },
   chipText: { fontFamily: 'Inter-Medium', fontSize: 12 },
 });

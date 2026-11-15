@@ -285,15 +285,32 @@ describe('useAllWords', () => {
     expect(h.result.current).toMatchObject({ total: 9, filter: 'all' });
     expect(h.result.current.words).toHaveLength(1);
     await act(async () => h.result.current.setQuery('mercy'));
-    expect(useVocabWords).toHaveBeenLastCalledWith('L1', { state: 'all', q: undefined });
-    await waitFor(() => expect(useVocabWords).toHaveBeenLastCalledWith('L1', { state: 'all', q: 'mercy' }));
+    expect(useVocabWords).toHaveBeenLastCalledWith('L1', {
+      state: 'all',
+      q: undefined,
+      pos: 'all',
+      sort: 'frequency',
+    });
+    await waitFor(() =>
+      expect(useVocabWords).toHaveBeenLastCalledWith('L1', {
+        state: 'all',
+        q: 'mercy',
+        pos: 'all',
+        sort: 'frequency',
+      }),
+    );
   });
 
   it('the filter changes the state requested', async () => {
     (useVocabWords as jest.Mock).mockReturnValue(page(null));
     const h = await renderHook(() => useAllWords());
     await act(async () => h.result.current.setFilter('mastered'));
-    expect(useVocabWords).toHaveBeenLastCalledWith('L1', { state: 'mastered', q: undefined });
+    expect(useVocabWords).toHaveBeenLastCalledWith('L1', {
+      state: 'mastered',
+      q: undefined,
+      pos: 'all',
+      sort: 'frequency',
+    });
   });
 
   it('loadMore fetches the next page, but not without one and not while one is loading', async () => {

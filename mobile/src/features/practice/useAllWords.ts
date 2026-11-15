@@ -11,13 +11,15 @@ export function useAllWords() {
   const [query, setQuery] = useState('');
   const [debounced, setDebounced] = useState('');
   const [filter, setFilter] = useState<WordsFilter['state']>('all');
+  const [pos, setPos] = useState<NonNullable<WordsFilter['pos']>>('all');
+  const [sort, setSort] = useState<NonNullable<WordsFilter['sort']>>('frequency');
 
   useEffect(() => {
     const t = setTimeout(() => setDebounced(query), DEBOUNCE_MS);
     return () => clearTimeout(t);
   }, [query]);
 
-  const words = useVocabWords(learnerId, { state: filter, q: debounced || undefined });
+  const words = useVocabWords(learnerId, { state: filter, q: debounced || undefined, pos, sort });
   const list: VocabWord[] = words.data?.pages.flatMap((p) => p.words) ?? [];
 
   return {
@@ -25,8 +27,13 @@ export function useAllWords() {
     setQuery,
     filter,
     setFilter,
+    pos,
+    setPos,
+    sort,
+    setSort,
     words: list,
     total: words.data?.pages[0]?.total ?? 0,
+    topShare: words.data?.pages[0]?.topShare,
     /** Another page exists to load. */
     hasMore: !!words.hasNextPage,
     error: words.error,

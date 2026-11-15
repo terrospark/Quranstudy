@@ -82,6 +82,7 @@ function Gate() {
           <Stack.Screen name="practice/surah" />
           <Stack.Screen name="practice/length" options={{ ...sheet, sheetAllowedDetents: [0.4, 1] }} />
           <Stack.Screen name="practice/words" />
+          <Stack.Screen name="practice/word" options={{ ...sheet, sheetAllowedDetents: [0.75, 1] }} />
           {/* Opens once a day when the goal is met; no swipe-down, the buttons close it. */}
           <Stack.Screen name="done" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
         </Stack.Protected>

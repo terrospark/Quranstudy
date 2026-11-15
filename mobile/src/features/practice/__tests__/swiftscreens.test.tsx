@@ -118,9 +118,9 @@ describe('LengthSheetSwift', () => {
 });
 
 describe('AllWordsSwift', () => {
-  const word = (lemma: string, gloss: string, state: 'new' | 'learning' | 'mastered') => ({ lemma, gloss, pos: 'N', state, streak: 0, dueOn: null, example: '1:1:1' });
+  const word = (lemma: string, gloss: string, state: 'new' | 'learning' | 'mastered') => ({ lemma, gloss, pos: 'N', state, streak: 0, dueOn: null, example: '1:1:1', occurrences: 1234 });
   const page = (words: ReturnType<typeof word>[], next: string | null, total: number, extra: object = {}) => ({
-    data: { pages: [{ words, next, total }], pageParams: [null] },
+    data: { pages: [{ words, next, total, topShare: 0.54 }], pageParams: [null] },
     error: null,
     refetch: jest.fn(),
     hasNextPage: next !== null,
@@ -135,8 +135,11 @@ describe('AllWordsSwift', () => {
     await render(wrap(<AllWordsSwift />));
     expect(screen.getByText('All words')).toBeTruthy();
     expect(screen.getByText('2 words')).toBeTruthy();
-    expect(screen.getByLabelText('كِتَاب, book, New')).toBeTruthy();
-    expect(screen.getByLabelText('نُور, light, Mastered')).toBeTruthy();
+    expect(screen.getByLabelText('كِتَاب, book, New, 1,234 occurrences')).toBeTruthy();
+    expect(screen.getByLabelText('نُور, light, Mastered, 1,234 occurrences')).toBeTruthy();
+    expect(screen.getByText('The 100 most frequent words make up 54% of the Qur’an')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'كِتَاب, book, New, 1,234 occurrences' }));
+    expect(router.push).toHaveBeenCalledWith('/practice/word?lemma=%D9%83%D9%90%D8%AA%D9%8E%D8%A7%D8%A8');
   });
 
   it('Back leaves; Custom and Quick practice open the picker and the length sheet', async () => {
@@ -154,15 +157,24 @@ describe('AllWordsSwift', () => {
     (useVocabWords as jest.Mock).mockReturnValue(page(two, null, 2));
     await render(wrap(<AllWordsSwift />));
     await fireEvent.changeText(screen.getByLabelText('Search words'), 'mercy');
-    expect(useVocabWords).toHaveBeenLastCalledWith('L1', { state: 'all', q: undefined });
-    await waitFor(() => expect(useVocabWords).toHaveBeenLastCalledWith('L1', { state: 'all', q: 'mercy' }));
+    expect(useVocabWords).toHaveBeenLastCalledWith('L1', { state: 'all', q: undefined, pos: 'all', sort: 'frequency' });
+    await waitFor(() => expect(useVocabWords).toHaveBeenLastCalledWith('L1', { state: 'all', q: 'mercy', pos: 'all', sort: 'frequency' }));
   });
 
   it('the filter asks for the chosen state', async () => {
     (useVocabWords as jest.Mock).mockReturnValue(page(two, null, 2));
     await render(wrap(<AllWordsSwift />));
     await fireEvent.press(screen.getByRole('radio', { name: 'Mastered' }));
-    expect(useVocabWords).toHaveBeenLastCalledWith('L1', { state: 'mastered', q: undefined });
+    expect(useVocabWords).toHaveBeenLastCalledWith('L1', { state: 'mastered', q: undefined, pos: 'all', sort: 'frequency' });
+  });
+
+  it('filters by part of speech and switches the sort', async () => {
+    (useVocabWords as jest.Mock).mockReturnValue(page([], null, 0));
+    await render(wrap(<AllWordsSwift />));
+    await fireEvent.press(screen.getByRole('button', { name: 'Nouns' }));
+    expect(useVocabWords).toHaveBeenLastCalledWith('L1', { state: 'all', q: undefined, pos: 'N', sort: 'frequency' });
+    await fireEvent.press(screen.getByRole('button', { name: 'A–Z' }));
+    expect(useVocabWords).toHaveBeenLastCalledWith('L1', { state: 'all', q: undefined, pos: 'N', sort: 'alpha' });
   });
 
   it('a sentinel after the list loads the next page when it appears, and is gone with no next page', async () => {
@@ -197,7 +209,6 @@ describe('AllWordsSwift', () => {
     (useVocabWords as jest.Mock).mockReturnValue(page(two, null, 2));
     await render(wrap(<AllWordsSwift />));
     expect(within(screen.getByTestId('swift-page-top')).getByRole('button', { name: 'Back' })).toBeTruthy();
-    expect(within(screen.getByTestId('swift-page-scroll')).getByLabelText('كِتَاب, book, New')).toBeTruthy();
+    expect(within(screen.getByTestId('swift-page-scroll')).getByLabelText('كِتَاب, book, New, 1,234 occurrences')).toBeTruthy();
   });
 });
-

@@ -90,6 +90,7 @@ describe.skipIf(!TEST_DATABASE_URL)('vocabulary progress (Postgres + RLS)', () =
     expect(s.due).toBe(0);
     expect(s.total).toBeGreaterThanOrEqual(8);
     expect(s.remaining).toBe(s.total);
+    expect(s.coverage).toEqual({ mastered: 0, learning: 0 });
   });
 
   it('a meaning quiz has four distinct options with the right gloss at the answer index', async () => {
@@ -157,6 +158,8 @@ describe.skipIf(!TEST_DATABASE_URL)('vocabulary progress (Postgres + RLS)', () =
     const mine = (await get(`/v1/learners/${learner}/vocab/summary`)).json();
     expect(mine.mastered).toBe(1);
     expect(mine.remaining).toBe(mine.total - 1);
+    expect(mine.coverage.mastered).toBeGreaterThan(0);
+    expect(mine.coverage.learning).toBeGreaterThan(0);
     const theirs = (await get(`/v1/learners/${other}/vocab/summary`, USER_B)).json();
     expect(theirs.mastered).toBe(0);
   });
@@ -203,8 +206,8 @@ describe.skipIf(!TEST_DATABASE_URL)('vocabulary progress (Postgres + RLS)', () =
     ).toBe(404);
   });
 
-  it('lists words by state, search and chapter, with a cursor', async () => {
-    const mastered = (await get(`/v1/learners/${learner}/vocab/words?state=mastered`)).json();
+  it('lists words by state, search and chapter, with an alphabetical cursor', async () => {
+    const mastered = (await get(`/v1/learners/${learner}/vocab/words?state=mastered&sort=alpha`)).json();
     expect(mastered.total).toBe(1);
     expect(mastered.words[0]).toMatchObject({
       lemma: 'رَحْمَة',
@@ -212,22 +215,36 @@ describe.skipIf(!TEST_DATABASE_URL)('vocabulary progress (Postgres + RLS)', () =
       state: 'mastered',
       streak: 3,
       example: '2:2:1',
+      occurrences: 2,
     });
     const found = (await get(`/v1/learners/${learner}/vocab/words?q=MERCY`)).json();
     expect(found.words.map((w: { lemma: string }) => w.lemma)).toEqual(['رَحْمَة']);
-    const ch2 = (await get(`/v1/learners/${learner}/vocab/words?chapter=2`)).json();
+    const ch2 = (await get(`/v1/learners/${learner}/vocab/words?chapter=2&sort=alpha`)).json();
     expect(ch2.total).toBe(8);
-    const page = (await get(`/v1/learners/${learner}/vocab/words?limit=3`)).json();
+    const page = (await get(`/v1/learners/${learner}/vocab/words?limit=3&sort=alpha`)).json();
     expect(page.words).toHaveLength(3);
     expect(page.next).toBe(page.words[2].lemma);
     const after = (
       await get(
-        `/v1/learners/${learner}/vocab/words?limit=3&cursor=${encodeURIComponent(page.next)}`,
+        `/v1/learners/${learner}/vocab/words?limit=3&sort=alpha&cursor=${encodeURIComponent(page.next)}`,
       )
     ).json();
     expect(after.words[0].lemma > page.next).toBe(true);
-    const newOnes = (await get(`/v1/learners/${learner}/vocab/words?state=new`)).json();
+    const newOnes = (await get(`/v1/learners/${learner}/vocab/words?state=new&sort=alpha`)).json();
     expect(newOnes.total).toBe(page.total - 2);
+  });
+
+  it('filters by part of speech, defaults to frequency, and reports the filtered top-100 share', async () => {
+    const nouns = (await get(`/v1/learners/${learner}/vocab/words?pos=N`)).json();
+    expect(nouns.words[0]).toMatchObject({ lemma: 'رَحْمَة', occurrences: 2 });
+    expect(nouns.words.every((w: { pos: string }) => w.pos === 'N')).toBe(true);
+    expect(nouns.topShare).toBeGreaterThan(0);
+
+    const verbs = (await get(`/v1/learners/${learner}/vocab/words?pos=V`)).json();
+    expect(verbs.total).toBeGreaterThan(0);
+    expect(verbs.words.every((w: { pos: string }) => w.pos === 'V')).toBe(true);
+    expect((await get(`/v1/learners/${learner}/vocab/words?pos=bad`)).statusCode).toBe(400);
+    expect((await get(`/v1/learners/${learner}/vocab/words?sort=bad`)).statusCode).toBe(400);
   });
 
   it('the account export carries word progress', async () => {

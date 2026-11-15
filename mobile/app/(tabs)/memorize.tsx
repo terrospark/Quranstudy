@@ -69,7 +69,7 @@ export function MemorizeNative() {
           onQuick={() => router.push('/practice/length?mode=meaning')}
         />
         <PracticeRows
-          wordsTotal={vocab.data?.total}
+          summary={vocab.data}
           dueCount={vocab.data?.due ?? 0}
           onWords={() => router.push('/practice/words')}
           onAudio={() => router.push('/practice/length?mode=audio')}

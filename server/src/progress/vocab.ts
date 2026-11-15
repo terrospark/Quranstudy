@@ -16,10 +16,12 @@ export interface VocabRouteDeps {
 export const VOCAB_POS = ['N', 'V', 'ADJ', 'PN'] as const;
 /** One row per lemma: its most common gloss, part of speech and first example location. */
 export const VOCAB_LEMMAS_SQL = `
-  select distinct on (lemma) lemma, pos, gloss, location as example, chapter
+  select distinct on (lemma) lemma, pos, gloss, location as example, chapter,
+         count(*) over (partition by lemma)::int as occurrences
     from quran_words
    where lemma is not null and gloss is not null and pos = any($1)
    order by lemma, chapter, verse, position`;
+const QURAN_WORD_COUNT_SQL = `select count(*)::int as total from quran_words`;
 const OPTIONS = 4;
 
 const learnerParams = z.object({ id: z.uuid() });
@@ -27,7 +29,14 @@ const localDate = z.string().refine(isValidDate, 'date must be YYYY-MM-DD');
 const MODES = ['meaning', 'word', 'audio', 'review'] as const;
 export type QuizMode = (typeof MODES)[number];
 
-type Lemma = { lemma: string; pos: string; gloss: string; example: string; chapter: number };
+type Lemma = {
+  lemma: string;
+  pos: string;
+  gloss: string;
+  example: string;
+  chapter: number;
+  occurrences: number;
+};
 type Progress = { lemma: string; state: WordState; streak: number; due_on: string };
 
 /** Fisher–Yates, in place. */
@@ -58,8 +67,16 @@ export async function vocabRoutes(
 ) {
   const { db, ownLearner, resolveToday } = deps;
 
-  const allLemmas = () =>
-    db.asService(async (q) => (await q.query<Lemma>(VOCAB_LEMMAS_SQL, [VOCAB_POS])).rows);
+  let lemmaDataPromise: Promise<{ lemmas: Lemma[]; totalOccurrences: number }> | undefined;
+  const lemmaData = () =>
+    (lemmaDataPromise ??= db.asService(async (q) => {
+      const [lemmaResult, totalResult] = await Promise.all([
+        q.query<Lemma>(VOCAB_LEMMAS_SQL, [VOCAB_POS]),
+        q.query<{ total: number }>(QURAN_WORD_COUNT_SQL),
+      ]);
+      return { lemmas: lemmaResult.rows, totalOccurrences: totalResult.rows[0]?.total ?? 0 };
+    }));
+  const allLemmas = async () => (await lemmaData()).lemmas;
   const progressOf = async (q: Queryable, id: string) => {
     const { rows } = await q.query<Progress>(
       `select lemma, state, streak, to_char(due_on, 'YYYY-MM-DD') as due_on from word_progress where learner_id = $1`,
@@ -72,7 +89,8 @@ export async function vocabRoutes(
     const user = currentUser(req);
     const p = parseInput(app, learnerParams, req.params);
     const today = resolveToday(undefined, undefined);
-    const total = (await allLemmas()).length;
+    const { lemmas, totalOccurrences } = await lemmaData();
+    const total = lemmas.length;
     return db.asUser(user.id, async (q) => {
       await ownLearner(q, p.id);
       const { rows } = await q.query<{ mastered: number; learning: number; due: number }>(
@@ -83,12 +101,26 @@ export async function vocabRoutes(
         [p.id, today],
       );
       const { mastered, learning, due } = rows[0]!;
+      const progress = await progressOf(q, p.id);
+      const coverage = lemmas.reduce(
+        (totals, lemma) => {
+          const state = progress.get(lemma.lemma)?.state;
+          if (state === 'mastered') totals.mastered += lemma.occurrences;
+          else if (state === 'learning') totals.learning += lemma.occurrences;
+          return totals;
+        },
+        { mastered: 0, learning: 0 },
+      );
       return {
         mastered,
         learning,
         remaining: Math.max(total - mastered - learning, 0),
         total,
         due,
+        coverage: {
+          mastered: totalOccurrences > 0 ? coverage.mastered / totalOccurrences : 0,
+          learning: totalOccurrences > 0 ? coverage.learning / totalOccurrences : 0,
+        },
       };
     });
   });
@@ -240,13 +272,15 @@ export async function vocabRoutes(
       z.object({
         state: z.enum(['all', 'new', 'learning', 'mastered']).default('all'),
         q: z.string().max(64).optional(),
+        pos: z.enum(['all', ...VOCAB_POS]).default('all'),
+        sort: z.enum(['frequency', 'alpha']).default('frequency'),
         chapter: z.coerce.number().int().min(1).max(114).optional(),
         cursor: z.string().max(64).optional(),
         limit: z.coerce.number().int().min(1).max(200).default(50),
       }),
       req.query,
     );
-    const lemmas = await allLemmas();
+    const { lemmas, totalOccurrences } = await lemmaData();
     return db.asUser(user.id, async (q) => {
       await ownLearner(q, p.id);
       const progress = await progressOf(q, p.id);
@@ -261,21 +295,51 @@ export async function vocabRoutes(
         );
         chapterLemmas = new Set(rows.map((r) => r.lemma));
       }
-      const all = lemmas
+      let all = lemmas
         .filter((l) => {
           const state = progress.get(l.lemma)?.state ?? 'new';
           if (qs.state !== 'all' && state !== qs.state) return false;
+          if (qs.pos !== 'all' && l.pos !== qs.pos) return false;
           if (chapterLemmas && !chapterLemmas.has(l.lemma)) return false;
           if (needle && !l.gloss.toLowerCase().includes(needle) && !l.lemma.includes(needle))
             return false;
           return true;
-        })
-        .sort((a, b) => a.lemma.localeCompare(b.lemma));
-      const after = qs.cursor ? all.filter((l) => l.lemma.localeCompare(qs.cursor!) > 0) : all;
+        });
+      const exactMatch = needle ? all.find((l) => l.lemma.toLowerCase() === needle) : undefined;
+      if (exactMatch) all = [exactMatch];
+      const byAlpha = (a: Lemma, b: Lemma) => a.lemma.localeCompare(b.lemma);
+      const byFrequency = (a: Lemma, b: Lemma) =>
+        b.occurrences - a.occurrences || byAlpha(a, b);
+      const frequencyRanked = [...all].sort(byFrequency);
+      const topShare =
+        totalOccurrences > 0
+          ? frequencyRanked.slice(0, 100).reduce((sum, lemma) => sum + lemma.occurrences, 0) /
+            totalOccurrences
+          : 0;
+      const sorted = qs.sort === 'alpha' ? [...all].sort(byAlpha) : frequencyRanked;
+      const cursorFrequency = qs.sort === 'frequency' ? /^(\d+)\|(.*)$/.exec(qs.cursor ?? '') : null;
+      const after = !qs.cursor
+        ? sorted
+        : qs.sort === 'alpha'
+          ? sorted.filter((l) => l.lemma.localeCompare(qs.cursor!) > 0)
+          : cursorFrequency
+            ? sorted.filter(
+                (l) =>
+                  l.occurrences < Number(cursorFrequency[1]) ||
+                  (l.occurrences === Number(cursorFrequency[1]) &&
+                    l.lemma.localeCompare(cursorFrequency[2]!) > 0),
+              )
+            : sorted;
       const page = after.slice(0, qs.limit);
       return {
         total: all.length,
-        next: after.length > qs.limit ? page[page.length - 1]!.lemma : null,
+        next:
+          after.length > qs.limit
+            ? qs.sort === 'alpha'
+              ? page[page.length - 1]!.lemma
+              : `${page[page.length - 1]!.occurrences}|${page[page.length - 1]!.lemma}`
+            : null,
+        topShare,
         words: page.map((l) => {
           const pr = progress.get(l.lemma);
           return {
@@ -286,6 +350,7 @@ export async function vocabRoutes(
             streak: pr?.streak ?? 0,
             due_on: pr?.due_on ?? null,
             example: l.example,
+            occurrences: l.occurrences,
           };
         }),
       };

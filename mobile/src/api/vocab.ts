@@ -14,6 +14,8 @@ export interface VocabSummary {
   total: number;
   /** Words whose next ask is today or earlier. */
   due: number;
+  /** Fraction of all Qur'an word occurrences whose lemmas are in each learned state. */
+  coverage: { mastered: number; learning: number };
 }
 
 export interface QuizQuestion {
@@ -38,12 +40,16 @@ export interface VocabWord {
   streak: number;
   dueOn: string | null;
   example: string;
+  /** Number of matching Qur'an word occurrences. */
+  occurrences: number;
 }
 
 export interface WordsPage {
   words: VocabWord[];
   next: string | null;
   total: number;
+  /** Fraction of all Qur'an words represented by the first 100 filtered lemmas by frequency. */
+  topShare: number;
 }
 
 export interface QuizParams {
@@ -58,6 +64,8 @@ export interface WordsFilter {
   state: 'all' | WordState;
   q?: string;
   chapter?: number;
+  pos?: 'all' | 'N' | 'V' | 'ADJ' | 'PN';
+  sort?: 'frequency' | 'alpha';
 }
 
 export const VOCAB_KEYS = { summary: 'vocab-summary', quiz: 'vocab-quiz', words: 'vocab-words' } as const;
@@ -66,13 +74,22 @@ type Json = Record<string, unknown>;
 const isObj = (v: unknown): v is Json => typeof v === 'object' && v !== null && !Array.isArray(v);
 const obj = (v: unknown): Json => (isObj(v) ? v : {});
 const int = (v: unknown, fallback = 0) => (typeof v === 'number' && Number.isFinite(v) ? Math.trunc(v) : fallback);
+const fraction = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : 0);
 const str = (v: unknown) => (typeof v === 'string' ? v : '');
 const STATES: readonly WordState[] = ['new', 'learning', 'mastered'];
 const state = (v: unknown): WordState => STATES.find((s) => s === v) ?? 'new';
 
 export function parseVocabSummary(json: unknown): VocabSummary {
   const j = obj(json);
-  return { mastered: int(j.mastered), learning: int(j.learning), remaining: int(j.remaining), total: int(j.total), due: int(j.due) };
+  const coverage = obj(j.coverage);
+  return {
+    mastered: int(j.mastered),
+    learning: int(j.learning),
+    remaining: int(j.remaining),
+    total: int(j.total),
+    due: int(j.due),
+    coverage: { mastered: fraction(coverage.mastered), learning: fraction(coverage.learning) },
+  };
 }
 
 /** Questions with a prompt, four options and an answer inside them; anything else is dropped. */
@@ -111,9 +128,11 @@ export function parseWords(json: unknown): WordsPage {
       streak: int(w.streak),
       dueOn: typeof w.due_on === 'string' ? w.due_on : null,
       example: str(w.example),
+      occurrences: int(w.occurrences),
     })),
     next: typeof j.next === 'string' ? j.next : null,
     total: int(j.total),
+    topShare: fraction(j.topShare),
   };
 }
 
@@ -187,7 +206,7 @@ export const useVocabWords = (learnerId: string | null, filter: WordsFilter) =>
     queryFn: async ({ pageParam, signal }) =>
       parseWords(
         await api(
-          `/v1/learners/${learnerId}/vocab/words?${qs({ state: filter.state, q: filter.q, chapter: filter.chapter, cursor: pageParam ?? undefined })}`,
+          `/v1/learners/${learnerId}/vocab/words?${qs({ state: filter.state, q: filter.q, pos: filter.pos, sort: filter.sort, chapter: filter.chapter, cursor: pageParam ?? undefined })}`,
           { signal },
         ),
       ),

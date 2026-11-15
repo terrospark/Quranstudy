@@ -1,11 +1,11 @@
 import { router } from 'expo-router';
-import { Divider, HStack, LazyVStack, Picker, ProgressView, Text, TextField, VStack } from '@expo/ui/swift-ui';
+import { Button, Divider, HStack, LazyVStack, Picker, ProgressView, Text, TextField, VStack } from '@expo/ui/swift-ui';
 import {
   accessibilityAddTraits,
-  accessibilityElement,
   accessibilityLabel,
   autocorrectionDisabled,
   background,
+  buttonStyle,
   cornerRadius,
   font,
   foregroundStyle,
@@ -21,6 +21,7 @@ import type { VocabWord, WordsFilter } from '../../../api/vocab';
 import { copy } from '../../../copy';
 import { useJariya } from '../../../theme/theme';
 import { SwiftButton, SwiftError, SwiftIconButton, SwiftPage, swiftFont } from '../../../ui/swift';
+import { SwiftChips } from '../../../ui/swift/SwiftChips';
 import { useAllWords } from '../useAllWords';
 
 const FILTERS: readonly { value: WordsFilter['state']; label: string }[] = [
@@ -28,6 +29,17 @@ const FILTERS: readonly { value: WordsFilter['state']; label: string }[] = [
   { value: 'new', label: copy.filterNew },
   { value: 'learning', label: copy.filterLearning },
   { value: 'mastered', label: copy.filterMastered },
+];
+const POSITIONS: readonly { value: NonNullable<WordsFilter['pos']>; label: string }[] = [
+  { value: 'all', label: copy.filterAll },
+  { value: 'N', label: copy.wordsPosNouns },
+  { value: 'V', label: copy.wordsPosVerbs },
+  { value: 'ADJ', label: copy.wordsPosAdjectives },
+  { value: 'PN', label: copy.wordsPosNames },
+];
+const SORTS: readonly { value: NonNullable<WordsFilter['sort']>; label: string }[] = [
+  { value: 'frequency', label: copy.wordsSortFrequency },
+  { value: 'alpha', label: copy.wordsSortAlpha },
 ];
 
 const stateLabel = (state: VocabWord['state']) =>
@@ -59,7 +71,12 @@ export function AllWordsSwift() {
           </Text>
         ))}
       </Picker>
+      <SwiftChips label={copy.wordsPosLabel} options={POSITIONS} value={w.pos} onChange={w.setPos} />
+      <SwiftChips label={copy.wordsSortLabel} options={SORTS} value={w.sort} onChange={w.setSort} />
       <Text modifiers={[swiftFont('ui', 14), foregroundStyle(j.soft)]}>{copy.wordsCount(w.total)}</Text>
+      {w.topShare !== undefined ? (
+        <Text modifiers={[swiftFont('ui', 13), foregroundStyle(j.soft)]}>{copy.topWordsInsight(w.topShare)}</Text>
+      ) : null}
       {w.error ? (
         <SwiftError error={w.error} onRetry={w.retry} />
       ) : (
@@ -67,21 +84,24 @@ export function AllWordsSwift() {
           <LazyVStack.ForEach data={w.words} keyExtractor={(x) => x.lemma}>
             {({ item }) => (
               <VStack alignment="leading" spacing={0}>
-                <HStack
-                  spacing={12}
-                  alignment="center"
+                <Button
+                  onPress={() => router.push(`/practice/word?lemma=${encodeURIComponent(item.lemma)}`)}
                   modifiers={[
-                    frame({ minHeight: 56 }),
-                    accessibilityElement('ignore'),
-                    accessibilityLabel(`${item.lemma}, ${item.gloss}, ${stateLabel(item.state)}`),
+                    buttonStyle('plain'),
+                    accessibilityLabel(`${item.lemma}, ${item.gloss}, ${stateLabel(item.state)}, ${copy.wordOccurrencesLabel(item.occurrences)}`),
                   ]}
                 >
-                  <Text modifiers={[font({ family: 'AmiriQuran', size: 20 }), foregroundStyle(j.ink)]}>{item.lemma}</Text>
-                  <Text modifiers={[swiftFont('ui', 15), foregroundStyle(j.soft), frame({ maxWidth: Infinity, alignment: 'leading' })]}>{item.gloss}</Text>
-                  <Text modifiers={[swiftFont('uiMedium', 12), foregroundStyle(j.soft), padding({ horizontal: 8, vertical: 3 }), background(j.sand), cornerRadius(10)]}>
-                    {stateLabel(item.state)}
-                  </Text>
-                </HStack>
+                  <HStack spacing={12} alignment="center" modifiers={[frame({ minHeight: 72 })]}>
+                    <VStack alignment="leading" spacing={0}>
+                      <Text modifiers={[font({ family: 'AmiriQuran', size: 20 }), foregroundStyle(j.ink)]}>{item.lemma}</Text>
+                      <Text modifiers={[swiftFont('ui', 15), foregroundStyle(j.soft)]}>{item.gloss}</Text>
+                      <Text modifiers={[swiftFont('uiMedium', 12), foregroundStyle(j.muted)]}>{copy.wordOccurrences(item.occurrences)}</Text>
+                    </VStack>
+                    <Text modifiers={[swiftFont('uiMedium', 12), foregroundStyle(j.soft), padding({ horizontal: 8, vertical: 3 }), background(j.sand), cornerRadius(10)]}>
+                      {stateLabel(item.state)}
+                    </Text>
+                  </HStack>
+                </Button>
                 <Divider />
               </VStack>
             )}

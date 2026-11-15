@@ -117,7 +117,7 @@ describe('LengthSheet', () => {
 
 describe('AllWords', () => {
   const page = (words: { lemma: string; gloss: string; pos: string; state: 'new' | 'learning' | 'mastered' }[], next: string | null, total: number) => ({
-    data: { pages: [{ words: words.map((w) => ({ ...w, streak: 0, dueOn: null, example: '1:1:1' })), next, total }], pageParams: [null] },
+    data: { pages: [{ words: words.map((w) => ({ ...w, streak: 0, dueOn: null, example: '1:1:1', occurrences: 1234 })), next, total, topShare: 0.54 }], pageParams: [null] },
     error: null,
     refetch: jest.fn(),
     hasNextPage: next !== null,
@@ -128,22 +128,35 @@ describe('AllWords', () => {
     (useVocabWords as jest.Mock).mockReturnValue(page([{ lemma: 'a', gloss: 'book', pos: 'N', state: 'new' }], null, 1));
     await render(wrap(<AllWords />));
     expect(screen.getByText('1 words')).toBeTruthy();
-    expect(screen.getByLabelText('a, book, New')).toBeTruthy();
+    expect(screen.getByText('×1,234')).toBeTruthy();
+    expect(screen.getByLabelText('a, book, New, 1,234 occurrences')).toBeTruthy();
+    expect(screen.getByText('The 100 most frequent words make up 54% of the Qur’an')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'a, book, New, 1,234 occurrences' }));
+    expect(router.push).toHaveBeenCalledWith('/practice/word?lemma=a');
   });
 
   it('typing refetches by search after the debounce', async () => {
     (useVocabWords as jest.Mock).mockReturnValue(page([], null, 0));
     await render(wrap(<AllWords />));
     await fireEvent.changeText(screen.getByLabelText('Search words'), 'mercy');
-    expect(useVocabWords).toHaveBeenLastCalledWith('L1', { state: 'all', q: undefined });
-    await waitFor(() => expect(useVocabWords).toHaveBeenLastCalledWith('L1', { state: 'all', q: 'mercy' }));
+    expect(useVocabWords).toHaveBeenLastCalledWith('L1', { state: 'all', q: undefined, pos: 'all', sort: 'frequency' });
+    await waitFor(() => expect(useVocabWords).toHaveBeenLastCalledWith('L1', { state: 'all', q: 'mercy', pos: 'all', sort: 'frequency' }));
   });
 
   it('the filter switches state', async () => {
     (useVocabWords as jest.Mock).mockReturnValue(page([], null, 0));
     await render(wrap(<AllWords />));
     await fireEvent.press(screen.getByRole('radio', { name: 'Mastered' }));
-    expect(useVocabWords).toHaveBeenLastCalledWith('L1', { state: 'mastered', q: undefined });
+    expect(useVocabWords).toHaveBeenLastCalledWith('L1', { state: 'mastered', q: undefined, pos: 'all', sort: 'frequency' });
+  });
+
+  it('filters by part of speech and switches between frequency and A–Z', async () => {
+    (useVocabWords as jest.Mock).mockReturnValue(page([], null, 0));
+    await render(wrap(<AllWords />));
+    await fireEvent.press(screen.getByRole('radio', { name: 'Nouns' }));
+    expect(useVocabWords).toHaveBeenLastCalledWith('L1', { state: 'all', q: undefined, pos: 'N', sort: 'frequency' });
+    await fireEvent.press(screen.getByRole('radio', { name: 'A–Z' }));
+    expect(useVocabWords).toHaveBeenLastCalledWith('L1', { state: 'all', q: undefined, pos: 'N', sort: 'alpha' });
   });
 
   it('reaching the end of the list fetches the next page', async () => {
