@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { memo, useEffect, useRef } from 'react';
+import { memo, useEffect, useMemo, useRef } from 'react';
 import { PixelRatio, Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { useAnimatedProps } from 'react-native-reanimated';
 import Svg, { Circle } from 'react-native-svg';
@@ -10,7 +10,7 @@ import { copy } from '../../copy';
 import { usePlayback } from '../../state/playback';
 import { useJariya } from '../../theme/theme';
 import { measureAndReport, type Measurable } from './follow';
-import { wordGeometry } from './geometry';
+import { wordGeometry, type WordGeometry } from './geometry';
 import type { Script } from './readerSettings';
 import { arabicFace, wordText } from './script';
 import { verseHighlight } from './highlight';
@@ -46,14 +46,18 @@ interface WordCellProps {
   word: Word;
   script: Script;
   active: boolean;
-  fontScale: number;
+  /** One per ayah (and the same object across renders), so a tick re-renders only the words it changes. */
+  g: WordGeometry;
   fadeMs: number;
   hl: Highlight;
 }
 
-function WordCell({ word, script, active, fontScale, fadeMs, hl }: WordCellProps) {
+/**
+ * Memoised with stable props: a recitation tick changes `active` on two cells (the word that stops
+ * and the one that starts), and only those two re-render, not every word of a long ayah.
+ */
+const WordCell = memo(function WordCell({ word, script, active, g, fadeMs, hl }: WordCellProps) {
   const j = useJariya();
-  const g = wordGeometry(fontScale, PixelRatio.getFontScale(), script);
   const face = arabicFace(script);
   // When the recitation reaches this word, tell the reader where it is on screen so the text can
   // follow it inside a long ayah. Only the recited word measures; nothing else pays for this.
@@ -97,7 +101,7 @@ function WordCell({ word, script, active, fontScale, fadeMs, hl }: WordCellProps
       </Animated.View>
     </Pressable>
   );
-}
+});
 
 /** The ayah badge's ring filling with each repeat; only the ring moves, never the text. */
 function RepeatRing({ verseKey, fraction, track, color }: { verseKey: string; fraction: number; track: string; color: string }) {
@@ -151,7 +155,15 @@ export const VerseTile = memo(function VerseTile({
   learnerId = null,
 }: VerseTileProps) {
   const j = useJariya();
-  const hl = verseHighlight(j);
+  // Stable across renders, so the memoised word cells keep the same props.
+  const hl = useMemo(() => verseHighlight(j), [j]);
+  const systemScale = PixelRatio.getFontScale();
+  const g = useMemo(() => wordGeometry(fontScale, systemScale, script), [fontScale, systemScale, script]);
+  const words = useMemo(() => verse.words.filter((w) => w.charType === 'word'), [verse.words]);
+  const translations = useMemo(
+    () => verse.translations.map((t) => ({ id: t.resourceId, text: translationForDisplay(t.text) })),
+    [verse.translations],
+  );
   // Only this ayah's slice of the player, so a word change re-renders the playing tile alone.
   const { active, word, ayahRep } = usePlayer(
     useShallow((s) => {
@@ -168,11 +180,9 @@ export const VerseTile = memo(function VerseTile({
     <View style={styles.tile}>
       <Animated.View testID={`band-${verse.verseKey}`} style={[styles.band, fadeStyle(active ? hl.band : hl.clear, fadeMs)]}>
         <View style={styles.wrap}>
-          {verse.words
-            .filter((w) => w.charType === 'word')
-            .map((w) => (
-              <WordCell key={w.location} word={w} script={script} active={w.position === word} fontScale={fontScale} fadeMs={fadeMs} hl={hl} />
-            ))}
+          {words.map((w) => (
+            <WordCell key={w.location} word={w} script={script} active={w.position === word} g={g} fadeMs={fadeMs} hl={hl} />
+          ))}
           <View style={styles.marker}>
             <Pressable
               testID={`ring-${verse.verseKey}`}
@@ -224,9 +234,9 @@ export const VerseTile = memo(function VerseTile({
           </View>
         </View>
         {showTranslation &&
-          verse.translations.map((t) => (
-            <Text key={t.resourceId} style={[styles.translation, { color: j.soft }]}>
-              {translationForDisplay(t.text)}
+          translations.map((t) => (
+            <Text key={t.id} style={[styles.translation, { color: j.soft }]}>
+              {t.text}
             </Text>
           ))}
       </Animated.View>
