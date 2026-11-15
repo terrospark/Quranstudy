@@ -69,6 +69,9 @@ The Android emulator reaches your computer at `10.0.2.2`. The iOS simulator uses
   `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` on the server and the URL + anon key in the app.
 - **SMTP** (`SMTP_URL`, `EMAIL_FROM`) for consent emails; in development emails are logged.
 - `PUBLIC_BASE_URL`: the public URL of the server (used in consent links).
+- **OpenRouter** (optional): `OPENROUTER_API_KEY` in `server/.env` turns on "Explain this word".
+  Without it the server still starts and `/v1/words/*` answers 503 `explain_not_configured`.
+  The feature needs the migration `supabase/migrations/20261115000001_word_explanations.sql`.
 - `FOUNDATION_WEBSITE_URL` in the app `.env`.
 
 ## Placeholder content to replace
