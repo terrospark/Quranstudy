@@ -13,6 +13,14 @@ export type CorpusWord = {
   pos: string;
   /** Plain-English form, e.g. 'noun', 'verb (form II)', 'active participle'. */
   formLabel: string;
+  /** All corpus segments in this word, including the stem's complete feature tags. */
+  segments: CorpusSegment[];
+};
+
+export type CorpusSegment = {
+  form: string;
+  tag: string;
+  features: string[];
 };
 
 const BW: Record<string, string> = {
@@ -109,12 +117,13 @@ export function parseCorpus(text: string): CorpusWord[] {
   const words = new Map<string, CorpusWord>();
   for (const line of text.split(/\r?\n/)) {
     if (line === '' || line.startsWith('#') || line.startsWith('LOCATION')) continue;
-    const [loc, , tag = '', featureText = ''] = line.split('\t');
+    const [loc, form = '', tag = '', featureText = ''] = line.split('\t');
     const m = LOCATION.exec(loc ?? '');
     if (!m) continue;
     const [chapter, verse, position] = [Number(m[1]), Number(m[2]), Number(m[3])];
     const location = `${chapter}:${verse}:${position}`;
     const features = featureText.split('|');
+    const segment = { form, tag, features };
     const root = features.find((f) => f.startsWith('ROOT:'))?.slice(5) ?? null;
     // A trailing number marks a homonym (maE2); it is not part of the word.
     const lemma =
@@ -135,12 +144,16 @@ export function parseCorpus(text: string): CorpusWord[] {
         lemma,
         pos: isStem ? posOf(features, tag) : tag,
         formLabel: isStem ? formLabelFor(posOf(features, tag), features) : 'word',
+        segments: [segment],
       });
-    } else if (isStem && (root !== null || existing.formLabel === 'word')) {
-      existing.rootBw = root ?? existing.rootBw;
-      existing.lemma = lemma ?? existing.lemma;
-      existing.pos = posOf(features, tag);
-      existing.formLabel = formLabelFor(existing.pos, features);
+    } else {
+      existing.segments.push(segment);
+      if (isStem && (root !== null || existing.formLabel === 'word')) {
+        existing.rootBw = root ?? existing.rootBw;
+        existing.lemma = lemma ?? existing.lemma;
+        existing.pos = posOf(features, tag);
+        existing.formLabel = formLabelFor(existing.pos, features);
+      }
     }
   }
   return [...words.values()];

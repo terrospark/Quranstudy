@@ -3,6 +3,8 @@ import { z } from 'zod';
 import type { Db } from '../db/db.js';
 import { parseInput } from '../http.js';
 import { isValidDate } from '../progress/dates.js';
+import { parseWordGrammar, type WordAspect } from './grammar.js';
+import type { CorpusSegment } from './corpus.js';
 
 /** A root needs at least this many occurrences in the Quran to be picked as root of the day. */
 export const MIN_ROOT_OCCURRENCES = 3;
@@ -12,6 +14,10 @@ const MEANINGS = 4;
 const location = z.string().regex(/^\d{1,3}:\d{1,3}:\d{1,3}$/, 'must look like 2:255:3');
 const verseKey = z.string().regex(/^\d{1,3}:\d{1,3}$/, 'must look like 2:255');
 const letters = z.string().regex(/^[ء-يٱ]{2,6}$/, 'must be 2 to 6 Arabic letters');
+// The corpus uses a few Buckwalter orthography marks in converted lemma strings.
+const lemma = z
+  .string()
+  .regex(/^[ء-يٱ\u064B-\u065F\u0670\[\]@.,]{1,80}$/, 'must be an Arabic lemma');
 
 /** Little words that only make the same meaning look different ("a reward", "their reward"). */
 const LEADING = new Set(
@@ -173,6 +179,62 @@ export async function rootsRoutes(app: FastifyInstance, deps: { db: Db }) {
     };
   });
 
+  app.get('/grammar/:location', async (req, reply) => {
+    const { location: loc } = parseInput(app, z.object({ location }), req.params);
+    const [row] = await query<{ lemma: string | null; segments: unknown }>(
+      'select lemma, segments from quran_words where location = $1',
+      [loc],
+    );
+    if (!row) return reply.status(404).send({ error: { code: 'not_found', message: 'Not found' } });
+    return { location: loc, lemma: row.lemma, ...parseWordGrammar(segmentsOf(row.segments)) };
+  });
+
+  app.get('/lemma/:lemma', async (req, reply) => {
+    const { lemma: wordLemma } = parseInput(app, z.object({ lemma }), req.params);
+    const rows = await query<{
+      location: string;
+      chapter: number;
+      verse: number;
+      pos: string;
+      segments: unknown;
+    }>(
+      `select location, chapter, verse, pos, segments from quran_words
+       where lemma = $1 order by chapter, verse, position`,
+      [wordLemma],
+    );
+    if (rows.length === 0)
+      return reply.status(404).send({ error: { code: 'not_found', message: 'Not found' } });
+    const occurrences = rows.map((w) => ({
+      location: w.location,
+      verseKey: `${w.chapter}:${w.verse}`,
+    }));
+    const verbs = rows.filter((w) => w.pos === 'V');
+    return {
+      lemma: wordLemma,
+      count: rows.length,
+      occurrences,
+      paradigm: verbs.length > 0 ? paradigmOf(verbs) : null,
+    };
+  });
+
+  app.get('/lemma/:lemma/paradigm', async (req, reply) => {
+    const { lemma: wordLemma } = parseInput(app, z.object({ lemma }), req.params);
+    const rows = await query<{
+      location: string;
+      chapter: number;
+      verse: number;
+      pos: string;
+      segments: unknown;
+    }>(
+      `select location, chapter, verse, pos, segments from quran_words
+       where lemma = $1 and pos = 'V' order by chapter, verse, position`,
+      [wordLemma],
+    );
+    if (rows.length === 0)
+      return reply.status(404).send({ error: { code: 'not_found', message: 'Not found' } });
+    return { lemma: wordLemma, forms: paradigmOf(rows) };
+  });
+
   // Every word of one ayah in a single request (the words-and-roots sheet would otherwise ask once per word).
   // The root's meaning is left out here; the word sheet fetches it for the one word that is opened.
   app.get('/ayah/:verseKey', async (req, reply) => {
@@ -294,4 +356,71 @@ function mostCommon(values: (string | null)[]): string | null {
   const counts = new Map<string, number>();
   for (const v of values) if (v) counts.set(v.trim(), (counts.get(v.trim()) ?? 0) + 1);
   return [...counts].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
+}
+
+type ParadigmOccurrence = { location: string; verseKey: string };
+type ParadigmForm = {
+  aspect: WordAspect;
+  person: string;
+  gender: string | null;
+  number: string | null;
+  voice: string | null;
+  count: number;
+  occurrences: ParadigmOccurrence[];
+};
+
+function segmentsOf(value: unknown): CorpusSegment[] {
+  if (!Array.isArray(value)) return [];
+  return value.filter(
+    (s): s is CorpusSegment =>
+      typeof s === 'object' &&
+      s !== null &&
+      typeof s.form === 'string' &&
+      typeof s.tag === 'string' &&
+      Array.isArray(s.features) &&
+      s.features.every((f: unknown) => typeof f === 'string'),
+  );
+}
+
+function paradigmOf(
+  rows: { location: string; chapter: number; verse: number; segments: unknown }[],
+): ParadigmForm[] {
+  const groups = new Map<string, ParadigmForm>();
+  for (const row of rows) {
+    const grammar = parseWordGrammar(segmentsOf(row.segments));
+    if (!grammar.aspect || !grammar.person) continue;
+    const key = [
+      grammar.aspect,
+      grammar.person,
+      grammar.gender ?? '',
+      grammar.number ?? '',
+      grammar.voice ?? '',
+    ].join('|');
+    const group = groups.get(key) ?? {
+      aspect: grammar.aspect,
+      person: grammar.person,
+      gender: grammar.gender,
+      number: grammar.number,
+      voice: grammar.voice,
+      count: 0,
+      occurrences: [],
+    };
+    group.count += 1;
+    group.occurrences.push({
+      location: row.location,
+      verseKey: `${row.chapter}:${row.verse}`,
+    });
+    groups.set(key, group);
+  }
+  const personOrder = (person: string) =>
+    person.startsWith('1') ? 1 : person.startsWith('2') ? 2 : 3;
+  const aspectOrder: Record<WordAspect, number> = { perfect: 0, imperfect: 1, imperative: 2 };
+  return [...groups.values()].sort(
+    (a, b) =>
+      aspectOrder[a.aspect] - aspectOrder[b.aspect] ||
+      personOrder(a.person) - personOrder(b.person) ||
+      (a.gender ?? '').localeCompare(b.gender ?? '') ||
+      (a.number ?? '').localeCompare(b.number ?? '') ||
+      (a.voice ?? '').localeCompare(b.voice ?? ''),
+  );
 }

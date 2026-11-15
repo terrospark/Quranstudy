@@ -7,6 +7,7 @@ import { ErrorCard } from '../../ui/ErrorCard';
 import { Shimmer } from '../../ui/Shimmer';
 import { Icon } from '../../ui/icons';
 import { WordRootSection } from '../roots/WordRootSection';
+import { WordGrammarLine, WordLemmaSection } from '../roots/WordGrammarSection';
 import { sheet } from './sheetStyles';
 import { useVerse } from './useVerse';
 
@@ -35,6 +36,7 @@ export function WordSheet({ loc }: { loc: string }) {
           )}
           <Text style={[sheet.heading, { color: j.ink }]}>{word.translation.text}</Text>
         </View>
+        <WordGrammarLine location={loc} />
         {word.audioUrl && (
           <Pressable
             accessibilityRole="button"
@@ -47,6 +49,7 @@ export function WordSheet({ loc }: { loc: string }) {
           </Pressable>
         )}
         <WordRootSection location={loc} />
+        <WordLemmaSection location={loc} />
       </>
     );
   } else if (error) {

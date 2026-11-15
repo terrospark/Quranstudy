@@ -89,6 +89,15 @@ describe.skipIf(!TEST_DATABASE_URL)('root import (Postgres)', () => {
     expect(w.lemma).toBe(bwToArabic('Hamod'));
   });
 
+  it('stores every segment and feature tag for later grammar parsing', async () => {
+    const w = (
+      await t.db.asService((q) =>
+        q.query(`select segments from quran_words where location = '1:1:1'`),
+      )
+    ).rows[0];
+    expect(w.segments).toEqual([{ form: 'bi', tag: 'P', features: ['PREFIX', 'bi+'] }]);
+  });
+
   it('is safe to re-run', async () => {
     await importRoots({ db: t.db, corpusText: MINI_CORPUS, qf: fakeQf(), chapters: [1] });
     expect(await count('quran_words')).toBe(8);

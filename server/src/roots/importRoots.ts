@@ -101,12 +101,14 @@ export async function importRoots(opts: {
     for (let i = 0; i < words.length; i += BATCH) {
       const s = words.slice(i, i + BATCH);
       await q.query(
-        `insert into quran_words (location, chapter, verse, position, root, lemma, pos, form_label, gloss)
-         select * from unnest($1::text[], $2::int[], $3::int[], $4::int[], $5::text[], $6::text[], $7::text[], $8::text[], $9::text[])
+        `insert into quran_words (location, chapter, verse, position, root, lemma, pos, form_label, gloss, segments)
+         select location, chapter, verse, position, root, lemma, pos, form_label, gloss, segments::jsonb
+         from unnest($1::text[], $2::int[], $3::int[], $4::int[], $5::text[], $6::text[], $7::text[], $8::text[], $9::text[], $10::text[])
+          as words(location, chapter, verse, position, root, lemma, pos, form_label, gloss, segments)
          on conflict (location) do update set
            chapter = excluded.chapter, verse = excluded.verse, position = excluded.position,
            root = excluded.root, lemma = excluded.lemma, pos = excluded.pos,
-           form_label = excluded.form_label, gloss = excluded.gloss`,
+           form_label = excluded.form_label, gloss = excluded.gloss, segments = excluded.segments`,
         [
           s.map((w) => w.location),
           s.map((w) => w.chapter),
@@ -117,6 +119,7 @@ export async function importRoots(opts: {
           s.map((w) => w.pos),
           s.map((w) => w.formLabel),
           s.map((w) => glosses.get(w.location) ?? null),
+          s.map((w) => JSON.stringify(w.segments)),
         ],
       );
     }
