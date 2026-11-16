@@ -19,6 +19,7 @@ interface ReaderSettings {
   script: Script;
   showTranslation: boolean;
   showWordMeanings: boolean;
+  tajweed: boolean;
   translationScale: number;
   readerStyle: TafsirReadingStyle;
   keepScreenOn: boolean;
@@ -29,6 +30,7 @@ interface ReaderSettings {
   setScript: (script: Script) => void;
   setShowTranslation: (show: boolean) => void;
   setShowWordMeanings: (show: boolean) => void;
+  setTajweed: (show: boolean) => void;
   setReaderStyle: (style: TafsirReadingStyle) => void;
   setKeepScreenOn: (keepScreenOn: boolean) => void;
   setReciter: (id: number) => void;
@@ -50,6 +52,7 @@ export function mergeReaderSettings(persisted: unknown, current: ReaderSettings)
       ? saved.translationId!
       : 20,
     showWordMeanings: typeof saved.showWordMeanings === 'boolean' ? saved.showWordMeanings : true,
+    tajweed: typeof saved.tajweed === 'boolean' ? saved.tajweed : false,
     translationScale: typeof saved.translationScale === 'number' ? clampTranslationScale(saved.translationScale) : 1,
     readerStyle: ['classic', 'paper', 'easy', 'night', 'highContrast'].includes(saved.readerStyle ?? '') ? saved.readerStyle! : 'classic',
     keepScreenOn: typeof saved.keepScreenOn === 'boolean' ? saved.keepScreenOn : false,
@@ -63,6 +66,7 @@ export const useReaderSettings = create<ReaderSettings>()(
       script: 'uthmani',
       showTranslation: true,
       showWordMeanings: true,
+      tajweed: false,
       translationScale: 1,
       readerStyle: 'classic',
       keepScreenOn: false,
@@ -73,6 +77,7 @@ export const useReaderSettings = create<ReaderSettings>()(
       setScript: (script) => set({ script }),
       setShowTranslation: (showTranslation) => set({ showTranslation }),
       setShowWordMeanings: (showWordMeanings) => set({ showWordMeanings }),
+      setTajweed: (tajweed) => set({ tajweed }),
       setReaderStyle: (readerStyle) => set({ readerStyle }),
       setKeepScreenOn: (keepScreenOn) => set({ keepScreenOn }),
       setReciter: (reciterId) => set({ reciterId }),
@@ -81,11 +86,12 @@ export const useReaderSettings = create<ReaderSettings>()(
     {
       name: 'jariya.reader',
       storage: createJSONStorage(() => AsyncStorage),
-      partialize: ({ fontScale, script, showTranslation, showWordMeanings, translationScale, readerStyle, keepScreenOn, reciterId, translationId }) => ({
+      partialize: ({ fontScale, script, showTranslation, showWordMeanings, tajweed, translationScale, readerStyle, keepScreenOn, reciterId, translationId }) => ({
         fontScale,
         script,
         showTranslation,
         showWordMeanings,
+        tajweed,
         translationScale,
         readerStyle,
         keepScreenOn,

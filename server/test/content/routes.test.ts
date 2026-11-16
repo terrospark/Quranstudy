@@ -9,6 +9,7 @@ import { createFakeFetch, json, type RecordedRequest } from '../helpers/fakeFetc
 // pass Quran text through byte-for-byte.
 const AYAH_TEXT = 'بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ ١';
 const WORD_TEXT = 'ٱلرَّحْمَـٰنِ';
+const TAJWEED_TEXT = '<rule class=ham_wasl>ٱ</rule>للَّهِ';
 
 const versesFixture = {
   verses: [
@@ -20,6 +21,7 @@ const versesFixture = {
         {
           position: 3,
           text_uthmani: WORD_TEXT,
+          text_uthmani_tajweed: TAJWEED_TEXT,
           audio_url: 'wbw/001_001_003.mp3',
           translation: { text: 'the Most Gracious', language_name: 'english' },
           transliteration: { text: 'al-raḥmāni', language_name: 'english' },
@@ -63,6 +65,7 @@ describe('content routes', () => {
     expect(body.verses[0].text_uthmani).toBe(AYAH_TEXT);
     expect(Buffer.from(body.verses[0].text_uthmani)).toEqual(Buffer.from(AYAH_TEXT));
     expect(body.verses[0].words[0].text_uthmani).toBe(WORD_TEXT);
+    expect(body.verses[0].words[0].text_uthmani_tajweed).toBe(TAJWEED_TEXT);
     expect(body.verses[0].translations[0].text).toBe(
       versesFixture.verses[0]!.translations[0]!.text,
     );
@@ -77,7 +80,7 @@ describe('content routes', () => {
     expect(url.searchParams.get('translations')).toBe('20,131');
     expect(url.searchParams.get('language')).toBe('ha');
     expect(url.searchParams.get('word_fields')).toBe(
-      'text_uthmani,text_imlaei,text_indopak,verse_key,location',
+      'text_uthmani,text_uthmani_tajweed,text_imlaei,text_indopak,verse_key,location',
     );
     expect(upstream()[0]!.headers['x-client-id']).toBe('cid');
     expect(upstream()[0]!.headers['x-auth-token']).toBe('t');

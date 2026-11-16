@@ -14,6 +14,7 @@ describe('reader settings persistence defaults', () => {
   it('starts with the reader defaults for the new preferences', () => {
     expect(useReaderSettings.getState()).toMatchObject({
       showWordMeanings: true,
+      tajweed: false,
       translationId: 20,
       translationScale: 1,
       readerStyle: 'classic',
@@ -29,6 +30,7 @@ describe('reader settings persistence defaults', () => {
       showTranslation: false,
       translationId: 85,
       showWordMeanings: true,
+      tajweed: false,
       translationScale: 1,
       readerStyle: 'classic',
       keepScreenOn: false,

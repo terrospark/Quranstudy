@@ -63,6 +63,7 @@ export function ReaderScreen({ chapter, initialVerse }: Props) {
   const script = useReaderSettings((s) => s.script);
   const showTranslation = useReaderSettings((s) => s.showTranslation);
   const showWordMeanings = useReaderSettings((s) => s.showWordMeanings);
+  const tajweed = useReaderSettings((s) => s.tajweed);
   const translationScale = useReaderSettings((s) => s.translationScale);
   const translationId = useReaderSettings((s) => s.translationId);
   const readerStyle = useReaderSettings((s) => s.readerStyle);
@@ -207,6 +208,7 @@ export function ReaderScreen({ chapter, initialVerse }: Props) {
         script={script}
         showTranslation={showTranslation}
         showWordMeanings={showWordMeanings}
+        tajweed={tajweed}
         translationScale={translationScale}
         readerStyle={readerStyle}
         wird={wirdMark(item.verseKey)}
@@ -215,7 +217,7 @@ export function ReaderScreen({ chapter, initialVerse }: Props) {
         learnerId={learnerId}
       />
     ),
-    [fontScale, script, showTranslation, showWordMeanings, translationScale, readerStyle, wirdMark, fadeMs, onMarkDone, learnerId],
+    [fontScale, script, showTranslation, showWordMeanings, tajweed, translationScale, readerStyle, wirdMark, fadeMs, onMarkDone, learnerId],
   );
 
   const surahHeader = useMemo(

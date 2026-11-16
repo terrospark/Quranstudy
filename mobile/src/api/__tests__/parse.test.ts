@@ -144,10 +144,11 @@ describe('parseHifzSummary', () => {
 
 describe('parseWord script text', () => {
   it('keeps the script spellings beside the Uthmani one', () => {
-    const w = parseWord({ position: 1, char_type_name: 'word', text_uthmani: 'بِسْمِ', text_imlaei: 'بِسْمِ', text_indopak: 'بِسۡمِ', location: '1:1:1' });
+    const w = parseWord({ position: 1, char_type_name: 'word', text_uthmani: 'بِسْمِ', text_uthmani_tajweed: '<rule class=ham_wasl>ٱ</rule>للَّهِ', text_imlaei: 'بِسْمِ', text_indopak: 'بِسۡمِ', location: '1:1:1' });
     expect(w.textUthmani).toBe('بِسْمِ');
     expect(w.textImlaei).toBe('بِسْمِ');
     expect(w.textIndopak).toBe('بِسۡمِ');
+    expect(w.textTajweed).toBe('<rule class=ham_wasl>ٱ</rule>للَّهِ');
   });
 
   it('falls back to the Uthmani spelling when a script text is absent', () => {

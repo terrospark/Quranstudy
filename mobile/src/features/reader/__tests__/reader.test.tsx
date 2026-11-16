@@ -635,6 +635,15 @@ describe('reader settings sheet: script', () => {
     await act(async () => useReaderSettings.setState({ script: 'indopak' }));
     expect(StyleSheet.flatten(screen.getAllByText('بِسْمِ')[0]!.props.style).fontFamily).toBe('NotoNastaliqUrdu');
   });
+
+  it.each(['imlaei', 'indopak'] as const)('disables Tajweed colours for %s script', async (script) => {
+    await act(async () => useReaderSettings.setState({ script, tajweed: true }));
+    await render(wrap(<ReaderSettingsSheet />));
+    const toggle = screen.getByTestId('tajweed-switch');
+    expect(toggle.props.disabled).toBe(true);
+    expect(toggle.props.accessibilityState).toMatchObject({ disabled: true });
+    expect(screen.getByText('Tajweed colours need the Uthmani or Naskh script.')).toBeTruthy();
+  });
 });
 
 describe('reader settings sheet', () => {

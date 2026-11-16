@@ -14,7 +14,9 @@ import { wordGeometry, type WordGeometry } from './geometry';
 import type { Script } from './readerSettings';
 import type { TafsirReadingStyle } from '../../theme/readingStyles';
 import { readingStyleColors } from '../../theme/readingStyles';
+import { blend } from '../../theme/contrast';
 import { arabicFace, wordText } from './script';
+import { parseTajweed, tajweedColour } from './tajweed';
 import { verseHighlight, wordFadeMs } from './highlight';
 import { Icon } from '../../ui/icons';
 import { useEasedProgress } from '../../ui/ProgressLine';
@@ -56,14 +58,21 @@ interface WordCellProps {
   showGloss: boolean;
   textColor: string;
   mutedColor: string;
+  tajweed: boolean;
+  readerStyle: TafsirReadingStyle;
+  readerBackground: string;
 }
 
 /**
  * Memoised with stable props: a recitation tick changes `active` on two cells (the word that stops
  * and the one that starts), and only those two re-render, not every word of a long ayah.
  */
-const WordCell = memo(function WordCell({ word, script, active, g, fadeMs, hl, showGloss, textColor, mutedColor }: WordCellProps) {
+const WordCell = memo(function WordCell({ word, script, active, g, fadeMs, hl, showGloss, textColor, mutedColor, tajweed, readerStyle, readerBackground }: WordCellProps) {
   const face = arabicFace(script);
+  const segments = useMemo(
+    () => (tajweed && (script === 'uthmani' || script === 'naskh') && word.textTajweed ? parseTajweed(word.textTajweed) : null),
+    [tajweed, script, word.textTajweed],
+  );
   // When the recitation reaches this word, tell the reader where it is on screen so the text can
   // follow it inside a long ayah. Only the recited word measures; nothing else pays for this.
   const cell = useRef<Measurable>(null);
@@ -91,7 +100,13 @@ const WordCell = memo(function WordCell({ word, script, active, g, fadeMs, hl, s
           numberOfLines={1}
           style={[styles.arabic, { fontFamily: face.family, fontSize: g.arabicFont, lineHeight: g.arabicLine, height: g.arabicLine, color: textColor }]}
         >
-          {wordText(word, script)}
+          {segments
+            ? segments.map((segment, i) => (
+                <Text key={`${i}-${segment.text}`} style={segment.rule ? { color: tajweedColour(segment.rule, readerStyle, active ? blend(hl.word, readerBackground) : readerBackground) } : undefined}>
+                  {segment.text}
+                </Text>
+              ))
+            : wordText(word, script)}
         </Text>
         {showGloss && <Text
           maxFontSizeMultiplier={1}
@@ -140,6 +155,7 @@ interface VerseTileProps {
   script?: Script;
   showTranslation: boolean;
   showWordMeanings?: boolean;
+  tajweed?: boolean;
   translationScale?: number;
   readerStyle?: TafsirReadingStyle;
   wird: WirdMark;
@@ -158,6 +174,7 @@ export const VerseTile = memo(function VerseTile({
   script = 'uthmani',
   showTranslation,
   showWordMeanings = true,
+  tajweed = false,
   translationScale = 1,
   readerStyle = 'classic',
   wird,
@@ -195,7 +212,7 @@ export const VerseTile = memo(function VerseTile({
       <Animated.View testID={`band-${verse.verseKey}`} style={[styles.band, fadeStyle(active ? hl.band : hl.clear, fadeMs)]}>
         <View style={styles.wrap}>
           {words.map((w) => (
-            <WordCell key={w.location} word={w} script={script} active={w.position === word} g={g} fadeMs={fadeMs} hl={hl} showGloss={showWordMeanings} textColor={wordTextColor} mutedColor={glossMutedColor} />
+            <WordCell key={w.location} word={w} script={script} active={w.position === word} g={g} fadeMs={fadeMs} hl={hl} showGloss={showWordMeanings} textColor={wordTextColor} mutedColor={glossMutedColor} tajweed={tajweed} readerStyle={readerStyle} readerBackground={readerColors.background} />
           ))}
           <View style={styles.marker}>
             <Pressable

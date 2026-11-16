@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { Pressable, ScrollView, Switch, Text, View } from 'react-native';
 import { copy } from '../../copy';
 import { useJariya } from '../../theme/theme';
@@ -25,6 +26,7 @@ export function ReaderSettingsSheet() {
     script,
     showTranslation,
     showWordMeanings,
+    tajweed,
     readerStyle,
     translationId,
     keepScreenOn,
@@ -33,6 +35,7 @@ export function ReaderSettingsSheet() {
     setScript,
     setShowTranslation,
     setShowWordMeanings,
+    setTajweed,
     setReaderStyle,
     setTranslation,
     setKeepScreenOn,
@@ -150,6 +153,27 @@ export function ReaderSettingsSheet() {
       </View>
       {switchRow(copy.showTranslation, showTranslation, setShowTranslation)}
       {switchRow(copy.readerWordMeanings, showWordMeanings, setShowWordMeanings)}
+      <View>
+        <View style={sheet.row}>
+          <Text style={[sheet.rowText, { color: j.ink }]}>{copy.readerTajweed}</Text>
+          <Switch
+            testID="tajweed-switch"
+            accessibilityRole="switch"
+            accessibilityLabel={copy.readerTajweed}
+            accessibilityState={{ disabled: script === 'imlaei' || script === 'indopak' }}
+            disabled={script === 'imlaei' || script === 'indopak'}
+            value={tajweed}
+            onValueChange={setTajweed}
+            trackColor={{ true: j.accent, false: j.ringTrack }}
+          />
+        </View>
+        {(script === 'imlaei' || script === 'indopak') && (
+          <Text style={{ color: j.muted, fontFamily: font.ui, fontSize: 13 }}>{copy.readerTajweedScriptNote}</Text>
+        )}
+        <Pressable accessibilityRole="link" onPress={() => router.push('/reader/tajweed' as never)} hitSlop={8}>
+          <Text style={{ color: j.goldText, fontFamily: font.ui, fontSize: 14 }}>{copy.readerTajweedLegendLink}</Text>
+        </Pressable>
+      </View>
       <View accessibilityRole="radiogroup" accessibilityLabel={copy.readerTranslation}>
         <Text style={[sheet.label, { color: j.muted }]}>{copy.readerTranslation}</Text>
         <Text style={[sheet.translationGroup, { color: j.muted }]}>{copy.readerEnglishTranslations}</Text>

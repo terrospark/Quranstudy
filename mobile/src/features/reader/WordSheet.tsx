@@ -1,4 +1,5 @@
 import { Pressable, ScrollView, Text, View } from 'react-native';
+import { useMemo } from 'react';
 import { useActiveLearnerId } from '../../api/queries';
 import { useWordGrammar } from '../../api/roots';
 import { useStartWord, useVocabWord } from '../../api/vocab';
@@ -7,6 +8,7 @@ import { copy } from '../../copy';
 import { useJariya } from '../../theme/theme';
 import { useReaderSettings } from './readerSettings';
 import { arabicFace, wordText } from './script';
+import { parseTajweed, tajweedColour } from './tajweed';
 import { ErrorCard } from '../../ui/ErrorCard';
 import { Shimmer } from '../../ui/Shimmer';
 import { Icon } from '../../ui/icons';
@@ -54,14 +56,26 @@ export function WordSheet({ loc }: { loc: string }) {
   const { verse, settled, error, refetch } = useVerse(verseKey);
   const word = verse?.words.find((w) => w.location === loc);
   const script = useReaderSettings((s) => s.script);
+  const tajweed = useReaderSettings((s) => s.tajweed);
+  const readerStyle = useReaderSettings((s) => s.readerStyle);
   const face = arabicFace(script);
+  const segments = useMemo(
+    () => (tajweed && (script === 'uthmani' || script === 'naskh') && word?.textTajweed ? parseTajweed(word.textTajweed) : null),
+    [tajweed, script, word?.textTajweed],
+  );
 
   let body;
   if (word) {
     body = (
       <>
         <Text style={{ fontFamily: face.family, fontSize: 48 * face.sizeFactor, lineHeight: 48 * face.sizeFactor * face.lineRatio, textAlign: 'center', writingDirection: 'rtl', color: j.ink }}>
-          {wordText(word, script)}
+          {segments
+            ? segments.map((segment, i) => (
+                <Text key={`${i}-${segment.text}`} style={segment.rule ? { color: tajweedColour(segment.rule, readerStyle, j.bg) } : undefined}>
+                  {segment.text}
+                </Text>
+              ))
+            : wordText(word, script)}
         </Text>
         <View style={{ gap: 4 }}>
           {word.transliteration.text !== '' && (

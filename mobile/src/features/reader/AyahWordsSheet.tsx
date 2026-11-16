@@ -1,4 +1,5 @@
 import { router } from 'expo-router';
+import { useMemo } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { Word } from '../../api/types';
 import { useAyahRoots, type WordRoot } from '../../api/roots';
@@ -6,6 +7,7 @@ import { copy } from '../../copy';
 import { useJariya } from '../../theme/theme';
 import { useReaderSettings } from './readerSettings';
 import { arabicFace, wordText } from './script';
+import { parseTajweed, tajweedColour } from './tajweed';
 import { ErrorCard } from '../../ui/ErrorCard';
 import { Shimmer } from '../../ui/Shimmer';
 import { sheet } from './sheetStyles';
@@ -48,8 +50,14 @@ export function AyahWordsSheet({ verseKey }: { verseKey: string }) {
 function WordRow({ word, info }: { word: Word; info: WordRoot | null | undefined }) {
   const j = useJariya();
   const script = useReaderSettings((s) => s.script);
+  const tajweed = useReaderSettings((s) => s.tajweed);
+  const readerStyle = useReaderSettings((s) => s.readerStyle);
   const face = arabicFace(script);
   const text = wordText(word, script);
+  const segments = useMemo(
+    () => (tajweed && (script === 'uthmani' || script === 'naskh') && word.textTajweed ? parseTajweed(word.textTajweed) : null),
+    [tajweed, script, word.textTajweed],
+  );
   // Nothing while loading, and nothing when roots are unavailable or failed: the word row still works.
   const root = info === undefined ? '' : info?.root ? info.root.letters.split('').join(' ') : '—';
   return (
@@ -59,7 +67,15 @@ function WordRow({ word, info }: { word: Word; info: WordRoot | null | undefined
       onPress={() => router.push(`/reader/word?loc=${word.location}`)}
       style={[sheet.row, styles.row]}
     >
-      <Text style={[styles.arabic, { color: j.ink, fontFamily: face.family, fontSize: 28 * face.sizeFactor, lineHeight: 28 * face.sizeFactor * face.lineRatio }]}>{text}</Text>
+      <Text style={[styles.arabic, { color: j.ink, fontFamily: face.family, fontSize: 28 * face.sizeFactor, lineHeight: 28 * face.sizeFactor * face.lineRatio }]}>
+        {segments
+          ? segments.map((segment, i) => (
+              <Text key={`${i}-${segment.text}`} style={segment.rule ? { color: tajweedColour(segment.rule, readerStyle, j.bg) } : undefined}>
+                {segment.text}
+              </Text>
+            ))
+          : text}
+      </Text>
       <View style={styles.meaning}>
         <Text style={[sheet.rowText, { color: j.ink }]}>{word.translation.text}</Text>
       </View>

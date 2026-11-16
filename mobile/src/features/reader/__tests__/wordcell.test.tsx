@@ -1,4 +1,4 @@
-import { PixelRatio, StyleSheet } from 'react-native';
+import { PixelRatio, StyleSheet, Text } from 'react-native';
 import { act, render, screen } from '@testing-library/react-native';
 import type { Verse } from '../../../api/types';
 import { usePlayer } from '../../../audio/player';
@@ -110,5 +110,30 @@ describe('the Arabic script a word cell draws', () => {
     const g = wordGeometry(1, PixelRatio.getFontScale(), 'indopak');
     expect(style.height).toBeCloseTo(g.arabicLine);
     expect(StyleSheet.flatten(screen.getByTestId('word-1:1:1').props.style).height).toBeCloseTo(g.cellHeight);
+  });
+
+  it('renders Tajweed runs as coloured nested Text only when enabled', async () => {
+    const tajweedVerse = {
+      ...verse,
+      words: [{ ...word(1), textTajweed: '<rule class=ham_wasl>ٱ</rule>للَّهِ' }],
+    } as unknown as Verse;
+    await render(<VerseTile verse={tajweedVerse} fontScale={1} tajweed showTranslation={false} wird="none" fadeMs={0} onMarkDone={noop} />);
+    const marked = screen.getByText('ٱ');
+    expect(marked.parent?.type).toBe('Text');
+    expect(StyleSheet.flatten(marked.props.style).color).toBeTruthy();
+    expect(screen.getByText('للَّهِ')).toBeTruthy();
+  });
+
+  it.each([
+    { tajweed: false, script: 'uthmani' as const },
+    { tajweed: true, script: 'indopak' as const },
+  ])('keeps plain script text when Tajweed is off or script is unsupported', async ({ tajweed, script }) => {
+    const tajweedVerse = {
+      ...verse,
+      words: [{ ...word(1), textIndopak: 'بِسۡمِ', textTajweed: '<rule class=ham_wasl>ٱ</rule>للَّهِ' }],
+    } as unknown as Verse;
+    await render(<VerseTile verse={tajweedVerse} fontScale={1} tajweed={tajweed} script={script} showTranslation={false} wird="none" fadeMs={0} onMarkDone={noop} />);
+    expect(screen.getByText(script === 'indopak' ? 'بِسۡمِ' : 'بِسْمِ')).toBeTruthy();
+    expect(screen.queryByText('ٱ')).toBeNull();
   });
 });
