@@ -174,7 +174,7 @@ export const MushafLine = memo(function MushafLine({
     <View
       testID={item.key}
       onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
-      style={[styles.line, { minHeight: lineHeight + 8, justifyContent: item.centered || item.tokens.filter((token) => !token.marker).length <= 3 ? 'center' : 'space-between' }]}
+      style={[styles.line, { minHeight: lineHeight * fit + 8, justifyContent: item.centered || item.tokens.filter((token) => !token.marker).length <= 3 ? 'center' : 'space-between' }]}
     >
       {item.tokens.map((token) => (
         <MushafWord
@@ -182,7 +182,7 @@ export const MushafLine = memo(function MushafLine({
           token={token}
           family={face.family}
           fontSize={baseFont * fit}
-          lineHeight={lineHeight}
+          lineHeight={lineHeight * fit}
           ink={colors.text}
           accent={hl.accent}
           glow={hl.glow}
