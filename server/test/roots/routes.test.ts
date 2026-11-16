@@ -172,15 +172,20 @@ describe.skipIf(!TEST_DATABASE_URL)('root routes (Postgres)', () => {
       ],
       paradigm: expect.arrayContaining([
         expect.objectContaining({ aspect: 'perfect', person: '3rd person', voice: null, count: 1 }),
-        expect.objectContaining({ aspect: 'imperfect', count: 2 }),
+        // yaktubu (3ms, 3:2) and yaktubuuna (3mp, 3:5) are different cells of the paradigm.
+        expect.objectContaining({ aspect: 'imperfect', number: 'singular', count: 1 }),
+        expect.objectContaining({ aspect: 'imperfect', number: 'plural', count: 1 }),
       ]),
     });
     const paradigm = (await get(app, `${url}/paradigm`)).json();
+    // Five attested words fill exactly five cells: nothing is merged or dropped.
+    expect(paradigm.forms).toHaveLength(5);
     expect(paradigm.forms).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ aspect: 'perfect', voice: null, count: 1 }),
         expect.objectContaining({ aspect: 'perfect', voice: 'passive', count: 1 }),
-        expect.objectContaining({ aspect: 'imperfect', count: 2 }),
+        expect.objectContaining({ aspect: 'imperfect', number: 'singular', count: 1 }),
+        expect.objectContaining({ aspect: 'imperfect', number: 'plural', count: 1 }),
         expect.objectContaining({ aspect: 'imperative', person: '2nd person', count: 1 }),
       ]),
     );

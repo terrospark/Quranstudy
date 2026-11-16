@@ -95,7 +95,15 @@ describe.skipIf(!TEST_DATABASE_URL)('root import (Postgres)', () => {
         q.query(`select segments from quran_words where location = '1:1:1'`),
       )
     ).rows[0];
-    expect(w.segments).toEqual([{ form: 'bi', tag: 'P', features: ['PREFIX', 'bi+'] }]);
+    // 1:1:1 is two corpus segments: the prefix bi- and the noun stem; both are kept, in order.
+    expect(w.segments).toEqual([
+      { form: 'bi', tag: 'P', features: ['PREFIX', 'bi+'] },
+      {
+        form: 'somi',
+        tag: 'N',
+        features: ['STEM', 'POS:N', 'LEM:{som', 'ROOT:smw', 'M', 'GEN'],
+      },
+    ]);
   });
 
   it('is safe to re-run', async () => {
