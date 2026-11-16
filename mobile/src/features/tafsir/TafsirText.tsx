@@ -5,6 +5,8 @@ import { useJariya } from '../../theme/theme';
 import { type as font } from '../../theme/type';
 import type { TafsirReadingStyle } from '../../state/tafsirReading';
 import { tafsirBlocks, type Block, type Run } from './tafsirBlocks';
+import { splitGlossaryTerms, type GlossaryEntry } from './glossary';
+import type { TafsirLanguage } from '../../api/tafsir';
 
 const QURAN = 'AmiriQuran';
 
@@ -14,6 +16,7 @@ interface Props {
   size?: number;
   style?: TafsirReadingStyle;
   showArabic?: boolean;
+  language?: TafsirLanguage;
   highlightedBlock?: number | null;
   blocks?: Block[];
   onBlockLayout?: (index: number, y: number) => void;
@@ -76,6 +79,7 @@ export const TafsirText = memo(function TafsirText({
   size = 18,
   style = 'classic',
   showArabic = true,
+  language = 'en',
   highlightedBlock = null,
   blocks: providedBlocks,
   onBlockLayout,
@@ -83,6 +87,7 @@ export const TafsirText = memo(function TafsirText({
 }: Props) {
   const j = useJariya();
   const [expandedArabic, setExpandedArabic] = useState<Set<string>>(() => new Set());
+  const [selectedGlossary, setSelectedGlossary] = useState<{ entry: GlossaryEntry; blockIndex: number } | null>(null);
   const parsedBlocks = useMemo(() => tafsirBlocks(html), [html]);
   const blocks = providedBlocks ?? parsedBlocks;
   const hasReadingStyle = style !== undefined;
@@ -91,7 +96,18 @@ export const TafsirText = memo(function TafsirText({
   const lineHeight = palette.lineHeight;
 
   const runStyle = (run: Run): TextStyle => {
-    if (run.arabic) return { fontFamily: QURAN, fontSize: scaledSize * 1.25, writingDirection: 'rtl' };
+    if (run.arabic) {
+      const arabicFont = language === 'ur'
+        ? 'NotoNastaliqUrdu'
+        : language === 'ar'
+          ? run.quranQuote ? QURAN : 'NotoKufiArabic-Regular'
+          : QURAN;
+      return {
+        fontFamily: arabicFont,
+        ...(language !== 'ur' && (language !== 'ar' || run.quranQuote) ? { fontSize: scaledSize * 1.25 } : {}),
+        writingDirection: 'rtl',
+      };
+    }
     return {
       ...(run.bold ? { fontFamily: palette.boldFont } : {}),
       ...(run.italic ? { fontStyle: 'italic' as const } : {}),
@@ -131,16 +147,56 @@ export const TafsirText = memo(function TafsirText({
 
   const textBlock = (block: Block, blockIndex: number) => {
     const heading = block.kind === 'h';
+    const commentaryFont = language === 'ur'
+      ? 'NotoNastaliqUrdu'
+      : language === 'ar'
+        ? 'NotoKufiArabic-Regular'
+        : heading ? palette.boldFont : palette.bodyFont;
     const base: TextStyle = {
       color: heading ? palette.heading : palette.text,
-      fontFamily: heading ? palette.boldFont : palette.bodyFont,
+      fontFamily: commentaryFont,
       fontSize: heading ? scaledSize + 2 : scaledSize,
-      lineHeight: block.rtl ? Math.round(scaledSize * 2.1) : heading ? Math.round((scaledSize + 2) * 1.4) : lineHeight,
+      lineHeight: language === 'ur'
+        ? Math.round(scaledSize * 2.25)
+        : block.rtl
+          ? Math.round(scaledSize * 2.1)
+          : heading ? Math.round((scaledSize + 2) * 1.4) : lineHeight,
       ...(palette.letterSpacing ? { letterSpacing: palette.letterSpacing } : {}),
       ...(block.rtl
-        ? { fontFamily: QURAN, fontSize: scaledSize * 1.25, textAlign: 'right', writingDirection: 'rtl' }
+        ? {
+            fontFamily: language === 'ur' ? 'NotoNastaliqUrdu' : language === 'ar' ? 'NotoKufiArabic-Regular' : QURAN,
+            ...(language === 'en' ? { fontSize: scaledSize * 1.25 } : {}),
+            textAlign: 'right',
+            writingDirection: 'rtl',
+          }
         : { textAlign: 'left', writingDirection: 'ltr' }),
     };
+
+    const renderRuns = (runs: Run[]) => runs.flatMap((run, runIndex) => {
+      const parts = language === 'en' && !run.arabic ? splitGlossaryTerms(run.text) : [{ text: run.text }];
+      return parts.map((part, partIndex) => {
+        const key = `${blockIndex}-${runIndex}-${partIndex}`;
+        if (!part.entry) return <Text key={key} style={runStyle(run)}>{part.text}</Text>;
+        const entry = part.entry;
+        return (
+          <Text
+            key={key}
+            accessibilityRole="button"
+            accessibilityLabel={`${entry.term}: ${entry.definition}`}
+            onPress={() =>
+              setSelectedGlossary((current) =>
+                current !== null && current.entry === entry && current.blockIndex === blockIndex
+                  ? null
+                  : { entry, blockIndex },
+              )
+            }
+            style={[runStyle(run), styles.glossaryTerm]}
+          >
+            {part.text}
+          </Text>
+        );
+      });
+    });
 
     let content: ReactNode;
     if (!showArabic && block.rtl) {
@@ -157,7 +213,7 @@ export const TafsirText = memo(function TafsirText({
                 arabicChip(`block-${blockIndex}-run-${runIndex}`, run.text, true)
               ) : (
                 <Text key={`block-${blockIndex}-run-${runIndex}`} style={base}>
-                  <Text style={runStyle(run)}>{run.text}</Text>
+                  {renderRuns([run])}
                 </Text>
               ),
             )}
@@ -166,9 +222,7 @@ export const TafsirText = memo(function TafsirText({
       } else {
         text = (
           <Text testID={`tafsir-block-${blockIndex}`} style={[base, block.kind === 'quote' && { color: palette.text }]}>
-            {block.runs.map((run, runIndex) => (
-              <Text key={runIndex} style={runStyle(run)}>{run.text}</Text>
-            ))}
+            {renderRuns(block.runs)}
           </Text>
         );
       }
@@ -197,6 +251,21 @@ export const TafsirText = memo(function TafsirText({
         ]}
       >
         {content}
+        {selectedGlossary?.blockIndex === blockIndex && (
+          <View style={[styles.glossaryPopover, { backgroundColor: palette.background, borderColor: j.outline }]}>
+            <Text style={[styles.glossaryDefinition, { color: palette.text }]}>
+              {selectedGlossary.entry.definition}
+            </Text>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={copy.tafsirGlossaryDismiss}
+              onPress={() => setSelectedGlossary(null)}
+              style={styles.glossaryDismiss}
+            >
+              <Text style={[styles.glossaryDismissText, { color: palette.heading }]}>×</Text>
+            </Pressable>
+          </View>
+        )}
       </View>
     );
   };
@@ -230,4 +299,9 @@ const styles = StyleSheet.create({
   expandedArabic: { minHeight: 44, justifyContent: 'center', paddingVertical: 4 },
   chipText: { fontFamily: font.uiMedium, fontSize: 14 },
   inlineRuns: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' },
+  glossaryTerm: { textDecorationLine: 'underline', textDecorationStyle: 'dotted' },
+  glossaryPopover: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderRadius: 12, paddingLeft: 12, paddingRight: 4 },
+  glossaryDefinition: { flex: 1, fontFamily: font.ui, fontSize: 13, lineHeight: 18 },
+  glossaryDismiss: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  glossaryDismissText: { fontFamily: font.uiMedium, fontSize: 22 },
 });

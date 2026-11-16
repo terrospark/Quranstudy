@@ -2,12 +2,26 @@ import { sanitizeTafsirHtml } from './tafsirHtml.js';
 
 export const TAFSIR_LEVELS = ['simple', 'moderate', 'detailed'] as const;
 export type TafsirLevel = (typeof TAFSIR_LEVELS)[number];
+export const TAFSIR_LANGUAGES = ['en', 'ar', 'ur'] as const;
+export type TafsirLanguage = (typeof TAFSIR_LANGUAGES)[number];
 
-/** Quran Foundation tafsir resource ids for each depth. */
-export const TAFSIR_RESOURCES: Record<TafsirLevel, number> = {
-  simple: 817, // Tazkirul Quran
-  moderate: 168, // Ma'arif al-Qur'an
-  detailed: 169, // Ibn Kathir (Abridged)
+/** Quran Foundation tafsir resource ids by language and depth. */
+export const TAFSIR_RESOURCES: Record<TafsirLanguage, Record<TafsirLevel, number>> = {
+  en: {
+    simple: 817, // Tazkirul Quran
+    moderate: 168, // Ma'arif al-Qur'an
+    detailed: 169, // Ibn Kathir (Abridged)
+  },
+  ar: {
+    simple: 16, // Tafsir Muyassar
+    moderate: 91, // Tafsir al-Sa'di
+    detailed: 14, // Tafsir Ibn Kathir
+  },
+  ur: {
+    simple: 818, // Tazkir ul Quran
+    moderate: 1119, // Tadabbur-e-Quran (no Urdu Ma'arif al-Qur'an in the QF catalog)
+    detailed: 160, // Tafsir Ibn Kathir
+  },
 };
 
 export interface Tafsir {
@@ -28,13 +42,13 @@ const order = (k: string) => {
 };
 
 /** Shapes QF's `/tafsirs/{id}/by_ayah/{key}` response for the app. */
-export function toTafsir(body: unknown, level: TafsirLevel, verseKey: string): Tafsir {
+export function toTafsir(body: unknown, level: TafsirLevel, verseKey: string, language: TafsirLanguage = 'en'): Tafsir {
   const t = (body as { tafsir?: Record<string, unknown> } | null)?.tafsir ?? {};
   const verses = t.verses && typeof t.verses === 'object' ? Object.keys(t.verses) : [];
   const covers = [...new Set([...verses.filter((k) => KEY.test(k)), verseKey])].sort((a, b) => order(a) - order(b));
   return {
     level,
-    resourceId: TAFSIR_RESOURCES[level],
+    resourceId: TAFSIR_RESOURCES[language][level],
     source: typeof t.resource_name === 'string' ? t.resource_name : '',
     verseKey,
     covers,

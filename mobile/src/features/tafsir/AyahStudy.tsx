@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTafsir } from '../../api/tafsir';
 import { copy } from '../../copy';
 import { haptics } from '../../haptics';
+import { useTafsirReading } from '../../state/tafsirReading';
 import { useJariya } from '../../theme/theme';
 import { type as font } from '../../theme/type';
 import { Shimmer } from '../../ui/Shimmer';
@@ -17,7 +18,8 @@ const openSheet = (key: string, level: 'simple' | 'moderate') =>
 /** Simple tafsir under one ayah. Mounted only once the Tafsir tab is chosen, so nothing fetches before. */
 function InlineTafsir({ verseKey }: { verseKey: string }) {
   const j = useJariya();
-  const { data, error, refetch } = useTafsir('simple', verseKey, true);
+  const language = useTafsirReading((state) => state.language);
+  const { data, error, refetch } = useTafsir('simple', verseKey, true, language);
   if (error && !data) {
     return (
       <Pressable accessibilityRole="button" onPress={() => void refetch()} style={styles.link}>
@@ -47,7 +49,7 @@ function InlineTafsir({ verseKey }: { verseKey: string }) {
   return (
     <View style={styles.inline}>
       {data.html ? (
-        <TafsirText html={data.html} size={15.5} />
+          <TafsirText html={data.html} size={15.5} language={language} />
       ) : (
         <Text style={[styles.linkText, { color: j.soft }]}>{copy.tafsirEmpty}</Text>
       )}

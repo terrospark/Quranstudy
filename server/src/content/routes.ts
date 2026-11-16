@@ -4,7 +4,7 @@ import type { ContentCache } from '../cache/contentCache.js';
 import { UpstreamError, type QfContentClient } from '../qf/contentClient.js';
 import { resolveAudioUrls } from './audioUrls.js';
 import { versesToAudioFiles } from './recitationTimings.js';
-import { toTafsir, TAFSIR_LEVELS, TAFSIR_RESOURCES } from './tafsir.js';
+import { toTafsir, TAFSIR_LANGUAGES, TAFSIR_LEVELS, TAFSIR_RESOURCES } from './tafsir.js';
 
 export interface ContentRouteDeps {
   client: QfContentClient;
@@ -63,8 +63,9 @@ export async function contentRoutes(app: FastifyInstance, deps: ContentRouteDeps
     path: string,
     query: Record<string, string> = {},
     transform: (body: unknown) => unknown = (b) => b,
+    cacheVariant = '',
   ) {
-    const key = client.buildUrl(path, query);
+    const key = `${client.buildUrl(path, query)}${cacheVariant ? `|${cacheVariant}` : ''}`;
     try {
       const { value, remainingSeconds } = await cache.getOrLoad(key, async () =>
         transform(resolveAudioUrls(await client.get(path, query))),
@@ -186,11 +187,20 @@ export async function contentRoutes(app: FastifyInstance, deps: ContentRouteDeps
     return proxy(reply, `/recitations/${id}/by_ayah/${key}`);
   });
 
-  // Tafsir at three depths; the passage is sanitised to a small HTML subset the app renders as text.
+  // Tafsir at three depths in each supported language; only the selected resource is fetched.
   app.get('/tafsir/:level/:key', async (req, reply) => {
     const { level, key } = parse(z.object({ level: z.enum(TAFSIR_LEVELS), key: verseKey }), req.params);
-    parse(z.object({}).strict(), req.query);
-    const id = TAFSIR_RESOURCES[level];
-    return proxy(reply, `/tafsirs/${id}/by_ayah/${key}`, {}, (body) => toTafsir(body, level, key));
+    const { lang } = parse(
+      z.object({ lang: z.enum(TAFSIR_LANGUAGES).default('en') }).strict(),
+      req.query,
+    );
+    const id = TAFSIR_RESOURCES[lang][level];
+    return proxy(
+      reply,
+      `/tafsirs/${id}/by_ayah/${key}`,
+      {},
+      (body) => toTafsir(body, level, key, lang),
+      `lang=${lang}`,
+    );
   });
 }

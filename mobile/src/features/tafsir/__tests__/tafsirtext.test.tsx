@@ -28,4 +28,28 @@ describe('TafsirText reading styles', () => {
     await fireEvent.press(screen.getAllByLabelText('Expand Arabic quote')[0]!);
     expect(screen.getByText('الَّذِينَ يُؤْمِنُونَ بِالْغَيْبِ')).toBeTruthy();
   });
+
+  it('underlines whole English glossary terms and shows a neutral definition', async () => {
+    await render(<TafsirText html="<p>Taqwa and taqwā are useful; taqwaful is not a match.</p>" language="en" />);
+    const matches = screen.getAllByRole('button', { name: /Taqwa:/i });
+    expect(matches).toHaveLength(2);
+    expect(matches[0]!.props.style).toEqual(expect.arrayContaining([
+      expect.objectContaining({
+        textDecorationLine: 'underline',
+        textDecorationStyle: 'dotted',
+      }),
+    ]));
+    await fireEvent.press(matches[0]!);
+    expect(screen.getByText('Awareness of God that guides a person toward what is right and away from what is wrong.')).toBeTruthy();
+  });
+
+  it('renders Arabic and Urdu commentary right-to-left with their reading fonts', async () => {
+    await render(<TafsirText html="<p>اللہ کی ہدایت</p>" language="ur" />);
+    expect(screen.getByTestId('tafsir-block-0').props.style).toEqual(
+      expect.arrayContaining([expect.objectContaining({ writingDirection: 'rtl' })]),
+    );
+    expect(screen.getByTestId('tafsir-block-0').props.style).toEqual(
+      expect.arrayContaining([expect.objectContaining({ fontFamily: 'NotoNastaliqUrdu' })]),
+    );
+  });
 });
