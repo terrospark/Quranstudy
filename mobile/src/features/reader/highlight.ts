@@ -1,7 +1,36 @@
-import { withAlpha } from '../../theme/contrast';
+import { blend, contrast, withAlpha } from '../../theme/contrast';
 import type { Jariya } from '../../theme/palettes';
 import { readingStyleColors, type TafsirReadingStyle } from '../../theme/readingStyles';
-import type { HighlightStyle } from './readerSettings';
+import type { GlowColour, HighlightStyle } from './readerSettings';
+
+/** The glow choices other than the page accent. Each is nudged darker or lighter until it reads on the page. */
+export const GLOW_HEX: Record<Exclude<GlowColour, 'accent'>, string> = {
+  gold: '#D4A017',
+  emerald: '#10A36B',
+  sky: '#1E9BE0',
+  rose: '#E0457B',
+  violet: '#8B5CF6',
+};
+
+/** `colour`, moved towards black or white just enough to reach `min` contrast on `background`. */
+export function readableOn(colour: string, background: string, min = 3): string {
+  if (contrast(colour, background) >= min) return colour;
+  const target = contrast('#000000', background) > contrast('#FFFFFF', background) ? '#000000' : '#FFFFFF';
+  let low = 0;
+  let high = 1;
+  for (let i = 0; i < 20; i += 1) {
+    const mid = (low + high) / 2;
+    if (contrast(blend(withAlpha(target, mid), colour), background) >= min) high = mid;
+    else low = mid;
+  }
+  return blend(withAlpha(target, high), colour);
+}
+
+/** The glow colour for a page style: the page accent, or the chosen colour made readable on the page. */
+export function glowColourFor(t: Jariya, style: TafsirReadingStyle, glowColour: GlowColour): string {
+  const page = readingStyleColors(style, t);
+  return glowColour === 'accent' ? page.accent : readableOn(GLOW_HEX[glowColour], page.background);
+}
 
 /**
  * Follow-along colours: a tinted pill behind the current word and a softer band
@@ -12,14 +41,16 @@ export function verseHighlight(
   t: Jariya,
   style: TafsirReadingStyle = 'classic',
   highlightStyle: HighlightStyle = 'box',
+  glowColour: GlowColour = 'accent',
 ): { word: string; band: string; clear: string; accent: string; glow: { color: string; textShadowColor: string; textShadowRadius: number; textShadowOffset: { width: number; height: number } } } {
   const accent = readingStyleColors(style, t).accent;
+  const glow = highlightStyle === 'glow' ? glowColourFor(t, style, glowColour) : accent;
   return {
     word: highlightStyle === 'box' ? withAlpha(accent, t.highContrast ? 0.38 : 0.26) : withAlpha(accent, 0),
     band: withAlpha(accent, highlightStyle === 'glow' ? (t.highContrast ? 0.08 : 0.045) : (t.highContrast ? 0.15 : 0.09)),
     clear: withAlpha(accent, 0),
-    accent,
-    glow: { color: accent, textShadowColor: withAlpha(accent, t.highContrast ? 0.82 : 0.6), textShadowRadius: t.highContrast ? 12 : 9, textShadowOffset: { width: 0, height: 0 } },
+    accent: glow,
+    glow: { color: glow, textShadowColor: withAlpha(glow, t.highContrast ? 0.82 : 0.6), textShadowRadius: t.highContrast ? 12 : 9, textShadowOffset: { width: 0, height: 0 } },
   };
 }
 

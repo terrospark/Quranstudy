@@ -50,3 +50,12 @@ describe('reader settings persistence defaults', () => {
     expect(merged.highlightStyle).toBe('box');
   });
 });
+
+describe('glow colour', () => {
+  it('falls back to the page colour for unknown saved values', () => {
+    const { mergeReaderSettings, useReaderSettings: store } = jest.requireActual('../readerSettings');
+    const current = store.getState();
+    expect(mergeReaderSettings({ glowColour: 'neon' }, current).glowColour).toBe('accent');
+    expect(mergeReaderSettings({ glowColour: 'rose' }, current).glowColour).toBe('rose');
+  });
+});

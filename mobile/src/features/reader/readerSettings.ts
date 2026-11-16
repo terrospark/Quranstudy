@@ -15,6 +15,9 @@ export const TRANSLATION_SCALE_STEP = 0.1;
 export type Script = 'uthmani' | 'naskh' | 'imlaei' | 'indopak';
 export type ReaderLayout = 'wordByWord' | 'mushaf';
 export type HighlightStyle = 'box' | 'glow';
+/** Colours the glow highlight can take. 'accent' follows the page style. */
+export const GLOW_COLOURS = ['accent', 'gold', 'emerald', 'sky', 'rose', 'violet'] as const;
+export type GlowColour = (typeof GLOW_COLOURS)[number];
 
 interface ReaderSettings {
   fontScale: number;
@@ -27,6 +30,7 @@ interface ReaderSettings {
   keepScreenOn: boolean;
   layout: ReaderLayout;
   highlightStyle: HighlightStyle;
+  glowColour: GlowColour;
   reciterId: number;
   translationId: number;
   setTranslationScale: (scale: number) => void;
@@ -39,6 +43,7 @@ interface ReaderSettings {
   setKeepScreenOn: (keepScreenOn: boolean) => void;
   setLayout: (layout: ReaderLayout) => void;
   setHighlightStyle: (style: HighlightStyle) => void;
+  setGlowColour: (colour: GlowColour) => void;
   setReciter: (id: number) => void;
   setTranslation: (id: number) => void;
 }
@@ -64,6 +69,7 @@ export function mergeReaderSettings(persisted: unknown, current: ReaderSettings)
     keepScreenOn: typeof saved.keepScreenOn === 'boolean' ? saved.keepScreenOn : false,
     layout: ['wordByWord', 'mushaf'].includes(saved.layout ?? '') ? saved.layout! : 'wordByWord',
     highlightStyle: ['box', 'glow'].includes(saved.highlightStyle ?? '') ? saved.highlightStyle! : 'box',
+    glowColour: (GLOW_COLOURS as readonly string[]).includes(saved.glowColour ?? '') ? saved.glowColour! : 'accent',
   };
 }
 
@@ -80,6 +86,7 @@ export const useReaderSettings = create<ReaderSettings>()(
       keepScreenOn: false,
       layout: 'wordByWord',
       highlightStyle: 'box',
+      glowColour: 'accent',
       reciterId: 7,
       translationId: 20,
       setFontScale: (scale) => set({ fontScale: clampScale(scale) }),
@@ -92,13 +99,14 @@ export const useReaderSettings = create<ReaderSettings>()(
       setKeepScreenOn: (keepScreenOn) => set({ keepScreenOn }),
       setLayout: (layout) => set({ layout }),
       setHighlightStyle: (highlightStyle) => set({ highlightStyle }),
+      setGlowColour: (glowColour) => set({ glowColour }),
       setReciter: (reciterId) => set({ reciterId }),
       setTranslation: (translationId) => set({ translationId }),
     }),
     {
       name: 'jariya.reader',
       storage: createJSONStorage(() => AsyncStorage),
-      partialize: ({ fontScale, script, showTranslation, showWordMeanings, tajweed, translationScale, readerStyle, keepScreenOn, layout, highlightStyle, reciterId, translationId }) => ({
+      partialize: ({ fontScale, script, showTranslation, showWordMeanings, tajweed, translationScale, readerStyle, keepScreenOn, layout, highlightStyle, glowColour, reciterId, translationId }) => ({
         fontScale,
         script,
         showTranslation,
@@ -109,6 +117,7 @@ export const useReaderSettings = create<ReaderSettings>()(
         keepScreenOn,
         layout,
         highlightStyle,
+        glowColour,
         reciterId,
         translationId,
       }),

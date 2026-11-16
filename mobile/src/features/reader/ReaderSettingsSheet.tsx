@@ -4,7 +4,8 @@ import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { copy } from '../../copy';
 import { useJariya } from '../../theme/theme';
 import { type as font } from '../../theme/type';
-import { readingStyleSwatchBackground, readingStyleSwatchText, TAFSIR_READING_STYLES } from '../../theme/readingStyles';
+import { readingStyleColors, readingStyleSwatchBackground, readingStyleSwatchText, TAFSIR_READING_STYLES } from '../../theme/readingStyles';
+import { glowColourFor } from './highlight';
 import { READING_STYLE_COPY } from '../tafsir/TafsirText';
 import { arabicFace, SCRIPTS } from './script';
 import {
@@ -14,6 +15,7 @@ import {
   TRANSLATION_SCALE_MAX,
   TRANSLATION_SCALE_MIN,
   TRANSLATION_SCALE_STEP,
+  GLOW_COLOURS,
   useReaderSettings,
 } from './readerSettings';
 import { READER_TRANSLATIONS } from './translations';
@@ -45,6 +47,8 @@ export function ReaderSettingsSheet() {
     keepScreenOn,
     layout,
     highlightStyle,
+    glowColour,
+    setGlowColour,
     setFontScale,
     setTranslationScale,
     setScript,
@@ -112,6 +116,32 @@ export function ReaderSettingsSheet() {
         <SegmentedControl label={copy.readerWordHighlight} options={HIGHLIGHTS} value={highlightStyle} onChange={setHighlightStyle} />
         <Text style={{ color: j.muted, fontFamily: font.ui, fontSize: 13, marginTop: 6 }}>{copy.readerGlowHint}</Text>
       </View>
+      {highlightStyle === 'glow' && (
+        <View>
+          <Text style={[sheet.label, { color: j.muted }]}>{copy.readerGlowColour}</Text>
+          <View accessibilityRole="radiogroup" accessibilityLabel={copy.readerGlowColour} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginTop: 8 }}>
+            {GLOW_COLOURS.map((choice) => {
+              const selected = glowColour === choice;
+              const colour = glowColourFor(j, readerStyle, choice);
+              return (
+                <Pressable
+                  key={choice}
+                  testID={`glow-colour-${choice}`}
+                  accessibilityRole="radio"
+                  accessibilityLabel={copy.readerGlowColours[choice]}
+                  accessibilityState={{ selected }}
+                  onPress={() => setGlowColour(choice)}
+                  style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: selected ? j.ink : 'transparent' }}
+                >
+                  <View style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: readingStyleColors(readerStyle, j).background, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: j.outline }}>
+                    <Text style={{ color: colour, fontSize: 18, lineHeight: 24, textShadowColor: colour, textShadowRadius: 6 }} accessibilityElementsHidden importantForAccessibility="no">ع</Text>
+                  </View>
+                </Pressable>
+              );
+            })}
+          </View>
+        </View>
+      )}
       {stepper(copy.readerTextSize, fontScale, FONT_SCALE_MIN, FONT_SCALE_MAX, FONT_SCALE_STEP, setFontScale, copy.readerSmallerText, copy.readerLargerText)}
       {stepper(copy.readerTranslationSize, translationScale, TRANSLATION_SCALE_MIN, TRANSLATION_SCALE_MAX, TRANSLATION_SCALE_STEP, setTranslationScale, copy.readerSmallerTranslation, copy.readerLargerTranslation)}
       <Text style={[sheet.label, { color: j.muted }]}>{copy.readerScript}</Text>

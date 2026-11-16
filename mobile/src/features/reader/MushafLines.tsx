@@ -12,7 +12,7 @@ import { arabicFace, wordText } from './script';
 import { wordGeometry } from './geometry';
 import { parseTajweed, tajweedColour } from './tajweed';
 import { verseHighlight, wordFadeMs } from './highlight';
-import type { HighlightStyle, Script } from './readerSettings';
+import { useReaderSettings, type HighlightStyle, type Script } from './readerSettings';
 import { measureAndReport, type Measurable } from './follow';
 
 export interface MushafToken {
@@ -140,7 +140,8 @@ export const MushafLine = memo(function MushafLine({
 }: MushafLineProps) {
   const j = useJariya();
   const colors = readingStyleColors(readerStyle, j);
-  const hl = useMemo(() => verseHighlight(j, readerStyle, highlightStyle), [j, readerStyle, highlightStyle]);
+  const glowColour = useReaderSettings((s) => s.glowColour);
+  const hl = useMemo(() => verseHighlight(j, readerStyle, highlightStyle, glowColour), [j, readerStyle, highlightStyle, glowColour]);
   const face = arabicFace(script);
   const geometry = wordGeometry(fontScale, PixelRatio.getFontScale(), script, false);
   const baseFont = geometry.arabicFont;

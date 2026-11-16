@@ -233,6 +233,8 @@ export const copy = Object.freeze({
   readerHighlightBox: 'Box',
   readerHighlightGlow: 'Glow',
   readerGlowHint: 'Glow lights the recited word without a background.',
+  readerGlowColour: 'Glow colour',
+  readerGlowColours: { accent: 'Page colour', gold: 'Gold', emerald: 'Emerald', sky: 'Sky', rose: 'Rose', violet: 'Violet' },
   tajweedLegendTitle: 'Tajweed colour key',
   tajweedRuleNames: {
     ham_wasl: 'Hamzat al-wasl',

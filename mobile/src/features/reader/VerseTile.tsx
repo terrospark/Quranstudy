@@ -12,7 +12,7 @@ import { usePlayback } from '../../state/playback';
 import { useJariya } from '../../theme/theme';
 import { measureAndReport, type Measurable } from './follow';
 import { wordGeometry, type WordGeometry } from './geometry';
-import type { HighlightStyle, Script } from './readerSettings';
+import { useReaderSettings, type HighlightStyle, type Script } from './readerSettings';
 import type { TafsirReadingStyle } from '../../theme/readingStyles';
 import { readingStyleColors } from '../../theme/readingStyles';
 import { blend } from '../../theme/contrast';
@@ -195,7 +195,8 @@ export const VerseTile = memo(function VerseTile({
   const wordTextColor = readerStyle === 'classic' ? j.ink : readerColors.text;
   const glossMutedColor = readerStyle === 'classic' ? j.muted : readerColors.text;
   // Stable across renders, so the memoised word cells keep the same props.
-  const hl = useMemo(() => verseHighlight(j, readerStyle, highlightStyle), [j, readerStyle, highlightStyle]);
+  const glowColour = useReaderSettings((s) => s.glowColour);
+  const hl = useMemo(() => verseHighlight(j, readerStyle, highlightStyle, glowColour), [j, readerStyle, highlightStyle, glowColour]);
   const systemScale = PixelRatio.getFontScale();
   const g = useMemo(() => wordGeometry(fontScale, systemScale, script, showWordMeanings), [fontScale, systemScale, script, showWordMeanings]);
   const words = useMemo(() => verse.words.filter((w) => w.charType === 'word'), [verse.words]);
