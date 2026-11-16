@@ -11,11 +11,11 @@ import { TargetCard } from '../../src/features/memorize/TargetCard';
 import { haptics } from '../../src/haptics';
 import { useJariya } from '../../src/theme/theme';
 import { ErrorCard } from '../../src/ui/ErrorCard';
-import { Glass } from '../../src/ui/Glass';
 import { LargeTitle } from '../../src/ui/LargeTitle';
 import { useTabContentInset } from '../../src/ui/NowPlaying';
 import { ProfileButton } from '../../src/ui/ProfileButton';
 import { useFirstFocus } from '../../src/ui/useFirstFocus';
+import { Card } from '../../src/ui/primitives/Card';
 import { PracticeSwift } from '../../src/screens/practice/PracticeSwift';
 import { swiftUIScreens } from '../../src/ui/swift/available';
 
@@ -50,11 +50,11 @@ export function MemorizeNative() {
   if (me.data && !learnerId) {
     return (
       <LargeTitle title="Practice" right={<ProfileButton />} bottomInset={contentInset}>
-        <Glass style={styles.empty}>
+        <Card style={styles.empty}>
           <Text style={[styles.caption, { color: j.soft }]}>
             Add a profile in Family to track memorization.
           </Text>
-        </Glass>
+        </Card>
       </LargeTitle>
     );
   }

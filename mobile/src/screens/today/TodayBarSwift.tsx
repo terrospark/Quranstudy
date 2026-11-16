@@ -1,11 +1,12 @@
 import { router } from 'expo-router';
-import { HStack, Image, ProgressView, Spacer, Text, VStack } from '@expo/ui/swift-ui';
+import { HStack, ProgressView, Spacer, Text, VStack } from '@expo/ui/swift-ui';
 import {
   accessibilityLabel,
   accessibilityValue,
   background,
   clipShape,
   foregroundStyle,
+  frame,
   padding,
   progressViewStyle,
   tint,
@@ -48,6 +49,7 @@ export function TodayBarSwift({ band, date, name, streak, goal }: Props) {
             alignment="center"
             modifiers={[
               padding({ horizontal: 12, vertical: 8 }),
+              frame({ minHeight: 44 }),
               background(j.card),
               clipShape('capsule'),
               ...tappable(streakLabel, () => {
@@ -56,7 +58,6 @@ export function TodayBarSwift({ band, date, name, streak, goal }: Props) {
               }),
             ]}
           >
-            <Image systemName="flame.fill" size={16} color={j.flame} />
             <Text modifiers={[swiftFont('uiSemiBold', 15), foregroundStyle(j.ink)]}>{String(streak)}</Text>
           </HStack>
         ) : null}

@@ -1,18 +1,15 @@
 import { router } from 'expo-router';
 import type { ReactNode } from 'react';
 import { StyleSheet, Switch, View } from 'react-native';
-import { AccessibleText as Text } from '../../src/ui/AccessibleText';
 import { useActiveLearnerId } from '../../src/api/queries';
 import { useReadingStats } from '../../src/api/reading';
 import { TOTAL_AYAT } from '../../src/api/types';
 import { formatCompact, formatPercent } from '../../src/format';
 import { copy } from '../../src/copy';
-import { ShareBanner } from '../../src/features/settings/ShareBanner';
 import { APPEARANCES, FAMILIES } from '../../src/features/settings/options';
 import { shareJariya } from '../../src/features/settings/share';
 import { useThemeSettings } from '../../src/theme/settings';
 import { useJariya } from '../../src/theme/theme';
-import { type as font } from '../../src/theme/type';
 import { LargeTitle } from '../../src/ui/LargeTitle';
 import { SegmentedControl } from '../../src/ui/native/SegmentedControl';
 import { useTabContentInset } from '../../src/ui/NowPlaying';
@@ -21,8 +18,8 @@ import { Column } from '../../src/ui/primitives/Column';
 import { Row } from '../../src/ui/primitives/Row';
 import { SettingsSwift } from '../../src/screens/settings/SettingsSwift';
 import { swiftUIScreens } from '../../src/ui/swift/available';
-import { MAX_FONT_SCALE } from '../../src/theme/type';
 import { useTips } from '../../src/state/tips';
+import { SectionLabel } from '../../src/ui/primitives/EditorialText';
 
 /** SwiftUI on iOS (spec §4.6); the React Native screen everywhere else. */
 export default function Settings() {
@@ -31,12 +28,11 @@ export default function Settings() {
 
 /** A section title over one card of rows. */
 function Section({ title, children }: { title: string; children: ReactNode }) {
-  const j = useJariya();
   return (
     <View style={styles.section}>
-      <Text accessibilityRole="header" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.sectionTitle, { color: j.soft }]}>
+      <SectionLabel style={styles.sectionTitle}>
         {title}
-      </Text>
+      </SectionLabel>
       <Card>{children}</Card>
     </View>
   );
@@ -63,8 +59,6 @@ export function SettingsNative() {
   return (
     <LargeTitle title="Settings" bottomInset={contentInset}>
       <Column wide style={styles.stack}>
-        <ShareBanner />
-
         <Section title={copy.settingsReading}>
           <Row icon="book" label={copy.settingsReader} subtitle={copy.settingsReaderHint} onPress={() => router.push('/reader/settings')} />
           <Row
@@ -151,7 +145,7 @@ export function SettingsNative() {
 const styles = StyleSheet.create({
   stack: { gap: 16, paddingTop: 4 },
   section: { gap: 8 },
-  sectionTitle: { fontFamily: font.uiMedium, fontSize: 14, marginHorizontal: 8 },
+  sectionTitle: { marginHorizontal: 8 },
   control: { paddingHorizontal: 16, paddingBottom: 14 },
   divider: { marginLeft: 54, height: StyleSheet.hairlineWidth },
 });

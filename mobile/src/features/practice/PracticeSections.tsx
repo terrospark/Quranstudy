@@ -5,7 +5,6 @@ import { coveragePercent } from '../../api/vocab';
 import { copy } from '../../copy';
 import { useJariya } from '../../theme/theme';
 import { Icon } from '../../ui/icons';
-import { ArcGauge } from '../../ui/primitives/ArcGauge';
 import { Card } from '../../ui/primitives/Card';
 import { Row } from '../../ui/primitives/Row';
 import { ActionButton } from '../../ui/primitives/ActionButton';
@@ -24,7 +23,7 @@ interface HeaderProps {
   onQuick: () => void;
 }
 
-/** The gauge, the mastered/learning/remaining line, and Custom/Quick practice (spec §6.5). */
+/** The vocabulary stat line, linear progress bar, and Custom/Quick practice (spec §6.5). */
 export function VocabHeader({ summary, error, onRetry, onCustom, onQuick }: HeaderProps) {
   const j = useJariya();
   return (
@@ -33,27 +32,37 @@ export function VocabHeader({ summary, error, onRetry, onCustom, onQuick }: Head
         Vocabulary practice
       </Text>
       {summary ? (
-        <View style={styles.gaugeWrap}>
-          <ArcGauge
-            value={summary.total > 0 ? summary.mastered / summary.total : 0}
-            centerTitle={coveragePercent(summary)}
-            centerCaption={copy.vocabCoverageCaption}
-          />
+        <View style={styles.progressSummary}>
+          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.stats, { color: j.soft }]}>
+            {copy.vocabStatsLine(summary.mastered, summary.learning, summary.remaining)}
+          </Text>
+          <View
+            accessible
+            accessibilityRole="progressbar"
+            accessibilityLabel={copy.vocabCoverageCaption}
+            accessibilityValue={{ min: 0, max: summary.total, now: summary.mastered }}
+            style={[styles.progressTrack, { backgroundColor: j.outline }]}
+          >
+            <View
+              style={[
+                styles.progressFill,
+                {
+                  width: `${summary.total > 0 ? Math.min(1, summary.mastered / summary.total) * 100 : 0}%`,
+                  backgroundColor: j.accent,
+                },
+              ]}
+            />
+          </View>
+          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.coverage, { color: j.ink }]}>
+            {`${coveragePercent(summary)} · ${copy.vocabCoverageCaption}`}
+          </Text>
         </View>
       ) : error ? (
         <ErrorCard error={error} message={copy.errorPractice} onRetry={onRetry} />
       ) : (
-        <View accessible accessibilityLabel="Loading" accessibilityRole="progressbar" style={styles.gaugeWrap}>
-          <Shimmer width={220} height={220} radius={110} />
+        <View accessible accessibilityLabel="Loading" accessibilityRole="progressbar" style={styles.progressSummary}>
+          <Shimmer width="100%" height={4} radius={2} />
         </View>
-      )}
-      {summary && (
-        <Text
-          maxFontSizeMultiplier={MAX_FONT_SCALE}
-          style={[styles.stats, { color: j.soft }]}
-        >
-          {copy.vocabStatsLine(summary.mastered, summary.learning, summary.remaining)}
-        </Text>
       )}
       {summary && summary.mastered + summary.learning === 0 ? (
         <EmptyState
@@ -121,15 +130,16 @@ export function PracticeRows({ summary, dueCount, onWords, onAudio, onReview, on
                 accessible
                 accessibilityRole="progressbar"
                 accessibilityLabel={copy.wordsCoverageBarLabel(masteredWidth, learningWidth, newWidth)}
+                accessibilityValue={{ min: 0, max: summary.total, now: summary.mastered + summary.learning }}
                 style={[styles.coverageTrack, { backgroundColor: j.outline }]}
               >
-                <View style={[styles.coverageSegment, { width: `${masteredWidth * 100}%`, backgroundColor: j.teal }]} />
-                <View style={[styles.coverageSegment, { width: `${learningWidth * 100}%`, backgroundColor: j.gold }]} />
+                <View style={[styles.coverageSegment, { width: `${masteredWidth * 100}%`, backgroundColor: j.accent }]} />
+                <View style={[styles.coverageSegment, { width: `${learningWidth * 100}%`, backgroundColor: j.soft }]} />
                 <View style={[styles.coverageSegment, { width: `${newWidth * 100}%`, backgroundColor: j.outline }]} />
               </View>
             )}
           </View>
-          <Icon name="chevron" color={j.gold} size={18} />
+          <Icon name="chevron" color={j.ink} size={18} />
         </Pressable>
       </Card>
       <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.sectionLabel, { color: j.soft }]}>
@@ -151,17 +161,20 @@ export function PracticeRows({ summary, dueCount, onWords, onAudio, onReview, on
 
 const styles = StyleSheet.create({
   header: { paddingHorizontal: 20, gap: 12, alignItems: 'center' },
-  title: { fontFamily: 'Sora-SemiBold', fontSize: 20, alignSelf: 'flex-start' },
-  gaugeWrap: { alignItems: 'center', paddingVertical: 4 },
+  title: { fontFamily: 'Fraunces-SemiBold', fontSize: 20, alignSelf: 'flex-start' },
+  progressSummary: { width: '100%', gap: 8, paddingVertical: 4 },
+  progressTrack: { height: 4, width: '100%', overflow: 'hidden', borderRadius: 2 },
+  progressFill: { height: '100%', borderRadius: 2 },
   stats: { fontFamily: 'Inter-Regular', fontSize: 14 },
+  coverage: { fontFamily: 'Inter-Medium', fontSize: 13 },
   buttons: { flexDirection: 'row', gap: 12, alignSelf: 'stretch' },
   buttonSlot: { flex: 1 },
   rows: { paddingHorizontal: 20, gap: 8 },
   wordsRow: { minHeight: 76, flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 16, paddingVertical: 12 },
   wordsText: { flex: 1, gap: 3 },
-  wordsTitle: { fontFamily: 'Sora-SemiBold', fontSize: 17 },
+  wordsTitle: { fontFamily: 'Fraunces-SemiBold', fontSize: 18 },
   wordsCount: { fontFamily: 'Inter-Regular', fontSize: 14, marginTop: 2 },
-  coverageTrack: { height: 8, flexDirection: 'row', overflow: 'hidden', borderRadius: 4, marginTop: 4 },
-  coverageSegment: { height: 8 },
-  sectionLabel: { fontFamily: 'Inter-Medium', fontSize: 13, letterSpacing: 0.4, textTransform: 'uppercase', marginHorizontal: 4 },
+  coverageTrack: { height: 4, flexDirection: 'row', overflow: 'hidden', borderRadius: 2, marginTop: 4 },
+  coverageSegment: { height: 4 },
+  sectionLabel: { fontFamily: 'Inter-Medium', fontSize: 12, letterSpacing: 0.6, textTransform: 'uppercase', marginHorizontal: 4 },
 });

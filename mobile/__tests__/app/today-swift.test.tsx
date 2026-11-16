@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import Today from '../../app/(tabs)/today';
@@ -186,10 +186,7 @@ describe('Today in SwiftUI', () => {
       expect(mods).toEqual(expect.arrayContaining([expect.objectContaining({ $type: 'navigationTitle', params: ['Today'] })]));
       expect(screen.getByText("Tonight's family flow")).toBeTruthy();
       expect(screen.getByText('After Isha · Monday')).toBeTruthy();
-      // The sky is the page wash: a radial gradient from the band's tint into the page colour.
-      const bg = mods.find((m) => m.$type === 'background')!;
-      expect(bg.params[0]).toEqual(expect.objectContaining({ type: 'radialGradient', center: { x: 0.5, y: 0 } }));
-      expect((bg.params[0] as { colors: string[] }).colors).toHaveLength(2);
+      expect(mods.some((m) => JSON.stringify(m.params).includes('radialGradient'))).toBe(false);
     } finally {
       jest.useRealTimers();
     }
@@ -248,14 +245,14 @@ describe('Today in SwiftUI', () => {
     expect(router.push).toHaveBeenCalledWith('/family/l1');
   });
 
-  it('shows the stream ring, the to-go line, where to continue, and Continue reading to the last position', async () => {
+  it('shows linear stream progress, the to-go line, where to continue, and Continue reading to the last position', async () => {
     await render(ui);
     expect(screen.getByText('6 ayat until your stream joins')).toBeTruthy();
     expect(screen.getByText('Al-Mulk, from ayah 7')).toBeTruthy();
-    const ring = screen.getByRole('progressbar', { name: '4 of 10 ayat read' });
-    expect(ring.props.accessibilityValue.now).toBe(4);
-    // The count sits in the ring's centre (the gauge's current-value slot, not its hidden label).
-    expect(within(ring).getByText('4')).toBeTruthy();
+    const progress = screen.getByRole('progressbar', { name: '4 of 10 ayat read' });
+    expect(progress.props.modifiers).toEqual(
+      expect.arrayContaining([expect.objectContaining({ $type: 'accessibilityValue', params: ['4 of 10'] })]),
+    );
     await fireEvent.press(screen.getByRole('button', { name: 'Continue reading' }));
     expect(router.push).toHaveBeenCalledWith('/reader/67?verse=7');
   });

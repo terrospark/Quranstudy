@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { router, useIsFocused } from 'expo-router';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import Memorize from '../../app/(tabs)/memorize';
@@ -122,7 +122,7 @@ const refreshHandler = () => {
 describe('Practice in SwiftUI', () => {
   it('shows the vocabulary header, the practice rows, and the Memorize section', async () => {
     await render(inSafeArea(<Memorize />));
-    expect(screen.getByText('4.70%')).toBeTruthy();
+    expect(screen.getByText('4.70% · Qur’an covered')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Custom practice' }));
     expect(router.push).toHaveBeenCalledWith('/practice/surah');
     await fireEvent.press(screen.getByRole('button', { name: 'Quick practice' }));
@@ -132,14 +132,16 @@ describe('Practice in SwiftUI', () => {
     expect(screen.getByText('Memorize')).toBeTruthy();
   });
 
-  it('is a SwiftUI screen with the native title and the memorized gauge', async () => {
+  it('is a SwiftUI screen with the native title and linear memorized progress', async () => {
     await render(inSafeArea(<Memorize />));
     expect(screen.getByTestId('practice-swift')).toBeTruthy();
     const mods = (screen.getByTestId('swift-scroll').props.modifiers ?? []) as Mod[];
     expect(mods).toEqual(expect.arrayContaining([expect.objectContaining({ $type: 'navigationTitle', params: ['Practice'] })]));
-    const gauge = screen.getByRole('progressbar', { name: '12 of 6,236 ayat memorized' });
-    expect(gauge.props.accessibilityValue.now).toBe(12);
-    expect(within(gauge).getByText('12')).toBeTruthy();
+    const progress = screen.getByRole('progressbar', { name: 'Ayat memorized' });
+    expect(progress.props.modifiers).toEqual(
+      expect.arrayContaining([expect.objectContaining({ $type: 'accessibilityValue', params: ['12 of 6236'] })]),
+    );
+    expect(screen.getByText('12 of 6,236 ayat in the Qur’an')).toBeTruthy();
   });
 
   it('mounts the sky on the tab’s first focus, not before', async () => {

@@ -1,10 +1,9 @@
 import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import Svg, { Circle, Defs, G, RadialGradient, Stop } from 'react-native-svg';
+import Svg, { Circle, G } from 'react-native-svg';
 import type { Chapter, HifzSummary } from '../../api/types';
 import type { Jariya } from '../../theme/palettes';
 import { useJariya } from '../../theme/theme';
-import { useA11y } from '../../ui/a11y';
 import { starAt, starBrightness, starLayout, starStateFor, type StarState } from './sky';
 
 /**
@@ -34,7 +33,6 @@ interface Props {
 /** 114 stars on concentric rings, one per surah, lit by how much of it is memorized. The sky is still. */
 export function QuranSky({ summary, chapters, onSelect }: Props) {
   const j = useJariya();
-  const { reduceMotion } = useA11y();
   const [size, setSize] = useState(0);
   const stars = useMemo(() => starLayout(), []);
 
@@ -72,13 +70,6 @@ export function QuranSky({ summary, chapters, onSelect }: Props) {
         <>
           <View pointerEvents="none">
             <Svg width={size} height={size}>
-              <Defs>
-                <RadialGradient id="sky-glow" cx="50%" cy="50%" r="50%">
-                  <Stop offset="0" stopColor={j.accent} stopOpacity={0.07} />
-                  <Stop offset="1" stopColor={j.accent} stopOpacity={0} />
-                </RadialGradient>
-              </Defs>
-              {!reduceMotion && <Circle cx={centre} cy={centre} r={0.5 * size} fill="url(#sky-glow)" />}
               {[0.46, 0.28].map((f) => (
                 <Circle
                   key={f}
@@ -86,8 +77,8 @@ export function QuranSky({ summary, chapters, onSelect }: Props) {
                   cy={centre}
                   r={f * size}
                   fill="none"
-                  stroke={j.glassEdge}
-                  strokeOpacity={0.6}
+                  stroke={j.outline}
+                  strokeOpacity={0.8}
                   strokeWidth={1}
                 />
               ))}

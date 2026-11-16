@@ -58,7 +58,7 @@ const styles = StyleSheet.create({
   header: { minHeight: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 12 },
   back: { minHeight: 44, minWidth: 64, justifyContent: 'center' },
   backText: { fontFamily: 'Inter-SemiBold', fontSize: 16 },
-  title: { fontFamily: 'Sora-SemiBold', fontSize: 18 },
+  title: { fontFamily: 'Fraunces-SemiBold', fontSize: 18 },
   body: { paddingHorizontal: 20, paddingTop: 20, gap: 12 },
   lemma: { fontFamily: 'AmiriQuran', fontSize: 44, textAlign: 'center', writingDirection: 'rtl' },
   gloss: { fontFamily: 'Inter-Medium', fontSize: 20, textAlign: 'center' },

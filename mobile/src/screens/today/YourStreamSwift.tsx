@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
-import { Gauge, HStack, Text, VStack } from '@expo/ui/swift-ui';
-import { foregroundStyle } from '@expo/ui/swift-ui/modifiers';
+import { HStack, ProgressView, Text, VStack } from '@expo/ui/swift-ui';
+import { accessibilityLabel, accessibilityValue, foregroundStyle, progressViewStyle, tint } from '@expo/ui/swift-ui/modifiers';
 import { useChapters } from '../../api/queries';
 import type { WirdState } from '../../api/types';
 import { copy } from '../../copy';
@@ -9,7 +9,7 @@ import { continuePath, whereLabel } from '../../features/river/YourStreamCard';
 import { haptics } from '../../haptics';
 import { useReaderPosition } from '../../state/readerPosition';
 import { useJariya } from '../../theme/theme';
-import { SwiftButton, SwiftCard, SwiftError, SwiftLoading, ringModifiers, swiftFont } from '../../ui/swift';
+import { SwiftButton, SwiftCard, SwiftError, SwiftLoading, swiftFont } from '../../ui/swift';
 
 const PASSAGE_ERROR = "Couldn't load today's passage.";
 
@@ -21,7 +21,7 @@ interface Props {
   dueCount: number;
 }
 
-/** The active learner's day in SwiftUI: the ring, how far to go, where to continue, a way in. */
+/** The active learner's day in SwiftUI: linear progress, where to continue, and a way in. */
 export function YourStreamSwift({ learnerId, state, error, onRetry, dueCount }: Props) {
   const j = useJariya();
   const chapters = useChapters().data ?? [];
@@ -58,18 +58,20 @@ export function YourStreamSwift({ learnerId, state, error, onRetry, dueCount }: 
   return (
     <SwiftCard testID="your-stream">
       <HStack spacing={14} alignment="center">
-        <Gauge
-          value={Math.min(done, goal)}
-          min={0}
-          max={goal}
-          modifiers={ringModifiers(56, j.accent, `${done} of ${goal} ${copy.unitLabel(goal, unit)} read`)}
-          currentValueLabel={<Text modifiers={[swiftFont('uiSemiBold', 15), foregroundStyle(j.ink)]}>{String(done)}</Text>}
-        />
         <VStack alignment="leading" spacing={4}>
           <Text modifiers={[swiftFont('display', 20), foregroundStyle(j.ink)]}>{title}</Text>
           {where ? <Text modifiers={[swiftFont('ui', 14), foregroundStyle(j.soft)]}>{where}</Text> : null}
         </VStack>
       </HStack>
+      <ProgressView
+        value={Math.min(done, goal) / Math.max(goal, 1)}
+        modifiers={[
+          progressViewStyle('linear'),
+          tint(j.accent),
+          accessibilityLabel(`${done} of ${goal} ${copy.unitLabel(goal, unit)} read`),
+          accessibilityValue(`${done} of ${goal}`),
+        ]}
+      />
       <HStack spacing={10}>
         <SwiftButton label={copy.continueReading} onPress={() => go(target ?? '/read')} />
         {review}

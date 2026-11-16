@@ -9,7 +9,7 @@ export function WordsIllustration({ size = 44 }: { size?: number }) {
     <View testID="words-illustration" style={{ width: s, height: s }}>
       <View style={[styles.card, { width: s * 0.78, height: s * 0.6, left: s * 0.11, top: s * 0.3, backgroundColor: j.track, borderColor: j.cardBorder }]} />
       <View style={[styles.card, { width: s * 0.84, height: s * 0.6, left: s * 0.08, top: s * 0.18, backgroundColor: j.card, borderColor: j.cardBorder }]} />
-      <View style={[styles.card, { width: s * 0.9, height: s * 0.6, left: s * 0.05, top: s * 0.04, backgroundColor: j.goldBadge, borderColor: j.cardBorder }]} />
+      <View style={[styles.card, { width: s * 0.9, height: s * 0.6, left: s * 0.05, top: s * 0.04, backgroundColor: j.track, borderColor: j.cardBorder }]} />
     </View>
   );
 }

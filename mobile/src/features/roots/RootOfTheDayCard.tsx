@@ -2,7 +2,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { copy } from '../../copy';
 import { useJariya } from '../../theme/theme';
-import { Glass } from '../../ui/Glass';
+import { Card } from '../../ui/primitives/Card';
 import { Shimmer } from '../../ui/Shimmer';
 import { useRootOfTheDayCard } from './useRootOfTheDayCard';
 
@@ -31,12 +31,12 @@ export function RootOfTheDayCard() {
   const { letters, meaning, words } = card;
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={card.a11yLabel} onPress={card.open} style={styles.pad}>
-      <Glass kind="card" radius={24} style={styles.card}>
-        <Text style={[styles.label, { color: j.soft }]}>{copy.rootOfTheDay}</Text>
+      <Card style={styles.card}>
+        <Text style={[styles.label, { color: j.ink }]}>{copy.rootOfTheDay}</Text>
         <Text accessibilityLanguage="ar" style={[styles.letters, { color: j.ink }]}>{letters}</Text>
         {meaning !== '' && <Text style={[styles.meaning, { color: j.ink }]}>{meaning}</Text>}
         {words !== '' && <Text accessibilityLanguage="ar" style={[styles.words, { color: j.muted }]}>{words}</Text>}
-      </Glass>
+      </Card>
     </Pressable>
   );
 }
@@ -45,10 +45,8 @@ const styles = StyleSheet.create({
   pad: { paddingHorizontal: 20 },
   card: { padding: 20, gap: 6 },
   label: {
-    fontFamily: 'Inter-Medium',
-    fontSize: 13,
-    letterSpacing: 0.4,
-    textTransform: 'uppercase',
+    fontFamily: 'Fraunces-SemiBold',
+    fontSize: 18,
   },
   letters: {
     fontFamily: 'AmiriQuran',
@@ -57,7 +55,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     writingDirection: 'rtl',
   },
-  meaning: { fontFamily: 'Sora-SemiBold', fontSize: 18, textAlign: 'center' },
+  meaning: { fontFamily: 'Fraunces-SemiBold', fontSize: 20, textAlign: 'center' },
   words: {
     fontFamily: 'Inter-Regular',
     fontSize: 14,

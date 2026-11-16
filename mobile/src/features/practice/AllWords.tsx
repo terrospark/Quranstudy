@@ -160,7 +160,7 @@ const styles = StyleSheet.create({
   tip: { paddingHorizontal: 20, paddingTop: 4 },
   back: { minHeight: 44, minWidth: 64, justifyContent: 'center' },
   backText: { fontFamily: 'Inter-SemiBold', fontSize: 16 },
-  title: { fontFamily: 'Sora-SemiBold', fontSize: 18 },
+  title: { fontFamily: 'Fraunces-SemiBold', fontSize: 18 },
   toolbar: { flexDirection: 'row', gap: 12, paddingHorizontal: 20, paddingTop: 4 },
   buttonSlot: { flex: 1 },
   search: { minHeight: 44, borderWidth: 1, borderRadius: 22, paddingHorizontal: 16, marginHorizontal: 20, marginTop: 14, fontFamily: 'Inter-Regular', fontSize: 16 },
