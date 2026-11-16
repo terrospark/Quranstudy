@@ -247,10 +247,52 @@ describe.skipIf(!TEST_DATABASE_URL)('vocabulary progress (Postgres + RLS)', () =
     expect((await get(`/v1/learners/${learner}/vocab/words?sort=bad`)).statusCode).toBe(400);
   });
 
+  it('starts a word once from its tapped example and reads its current state', async () => {
+    const lemma = encodeURIComponent('آمَنَ');
+    const url = `/v1/learners/${learner}/vocab/words/${lemma}`;
+    const initial = await get(url);
+    expect(initial.statusCode).toBe(200);
+    expect(initial.json()).toEqual({
+      lemma: 'آمَنَ',
+      state: 'new',
+      streak: 0,
+      due_on: null,
+      example: null,
+    });
+
+    const started = await post(`${url}/start`, { example: '2:3:1', date: '2026-11-16' });
+    expect(started.statusCode).toBe(200);
+    expect(started.json()).toEqual({
+      lemma: 'آمَنَ',
+      state: 'learning',
+      streak: 0,
+      due_on: '2026-11-16',
+      example: '2:3:1',
+    });
+    expect((await get(url)).json()).toEqual(started.json());
+
+    // Starting again never resets progress or replaces the example the learner originally tapped.
+    await post('/v1/learners/' + learner + '/vocab/answer', {
+      lemma: 'آمَنَ',
+      correct: true,
+      date: '2026-11-16',
+    });
+    const again = await post(`${url}/start`, { example: '2:5:1', date: '2026-11-17' });
+    expect(again.json()).toMatchObject({
+      lemma: 'آمَنَ',
+      state: 'learning',
+      streak: 1,
+      due_on: '2026-11-17',
+      example: '2:3:1',
+    });
+    expect((await post(`${url}/start`, { example: '2:3:1' }, USER_B)).statusCode).toBe(404);
+    expect((await post(`${url}/start`, { example: '2:4:1' })).statusCode).toBe(400);
+  });
+
   it('the account export carries word progress', async () => {
     const res = await get('/v1/me/export');
     expect(res.statusCode).toBe(200);
-    expect(res.json().word_progress).toHaveLength(2);
+    expect(res.json().word_progress).toHaveLength(3);
   });
 });
 

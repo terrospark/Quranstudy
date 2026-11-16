@@ -8,6 +8,7 @@ import {
   type LemmaParadigmForm,
   type RootOccurrence,
 } from "../../api/roots";
+import { copy } from "../../copy";
 import { useJariya } from "../../theme/theme";
 import { ErrorCard } from "../../ui/ErrorCard";
 import { Shimmer } from "../../ui/Shimmer";
@@ -74,6 +75,18 @@ export function WordLemmaSection({ location }: { location: string }) {
           <Text style={[sheet.rowText, { color: j.soft }]}>
             {data.count} occurrence{data.count === 1 ? "" : "s"}
           </Text>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={copy.seeAllOccurrencesLabel(data.count)}
+            onPress={() =>
+              router.push(`/words/study?lemma=${encodeURIComponent(grammarQuery.data?.lemma ?? "")}`)
+            }
+            style={styles.seeAllLink}
+          >
+            <Text style={[styles.seeAllText, { color: j.accent }]}>
+              {copy.seeAllOccurrences(data.count)}
+            </Text>
+          </Pressable>
           {otherOccurrences.map((occurrence) => (
             <OccurrenceButton
               key={occurrence.location}
@@ -285,6 +298,8 @@ const styles = StyleSheet.create({
     gap: 8,
     paddingHorizontal: 4,
   },
+  seeAllLink: { minHeight: 44, justifyContent: "center", alignSelf: "flex-start" },
+  seeAllText: { fontFamily: "Inter-SemiBold", fontSize: 16 },
   chevron: { fontFamily: "Inter-SemiBold", fontSize: 22 },
   tableRow: { flexDirection: "row", alignItems: "center", gap: 4 },
   person: {

@@ -267,6 +267,90 @@ export async function vocabRoutes(
     });
   });
 
+  app.get('/learners/:id/vocab/words/:lemma', async (req) => {
+    const user = currentUser(req);
+    const p = parseInput(
+      app,
+      learnerParams.extend({ lemma: z.string().min(1).max(80) }),
+      req.params,
+    );
+    const word = (await allLemmas()).find((l) => l.lemma === p.lemma);
+    if (!word) throw app.httpErrors.notFound('This word is not in the vocabulary');
+    return db.asUser(user.id, async (q) => {
+      await ownLearner(q, p.id);
+      const { rows } = await q.query<{
+        state: WordState;
+        streak: number;
+        due_on: string;
+        example: string | null;
+      }>(
+        `select state, streak, to_char(due_on, 'YYYY-MM-DD') as due_on, example
+           from word_progress where learner_id = $1 and lemma = $2`,
+        [p.id, p.lemma],
+      );
+      const progress = rows[0];
+      return {
+        lemma: p.lemma,
+        state: progress?.state ?? 'new',
+        streak: progress?.streak ?? 0,
+        due_on: progress?.due_on ?? null,
+        example: progress?.example ?? null,
+      };
+    });
+  });
+
+  app.post('/learners/:id/vocab/words/:lemma/start', async (req) => {
+    const user = currentUser(req);
+    const p = parseInput(
+      app,
+      learnerParams.extend({ lemma: z.string().min(1).max(80) }),
+      req.params,
+    );
+    const b = parseInput(
+      app,
+      z
+        .object({
+          example: z.string().regex(/^\d{1,3}:\d{1,3}:\d{1,3}$/, 'must look like 2:255:3'),
+          date: localDate.optional(),
+        })
+        .strict(),
+      req.body,
+    );
+    const word = (await allLemmas()).find((l) => l.lemma === p.lemma);
+    if (!word) throw app.httpErrors.notFound('This word is not in the vocabulary');
+    // The learner must be the caller's before anything else is looked at.
+    await db.asUser(user.id, (q) => ownLearner(q, p.id));
+    const validExample = await db.asService(async (q) => {
+      const { rows } = await q.query<{ exists: boolean }>(
+        'select exists(select 1 from quran_words where lemma = $1 and location = $2) as exists',
+        [p.lemma, b.example],
+      );
+      return rows[0]?.exists === true;
+    });
+    if (!validExample) throw app.httpErrors.badRequest('The example must contain this word');
+    const today = resolveToday(b.date, undefined);
+    return db.asUser(user.id, async (q) => {
+      await ownLearner(q, p.id);
+      await q.query(
+        `insert into word_progress (learner_id, lemma, state, due_on, streak, example, updated_at)
+         values ($1, $2, 'learning', $3::date, 0, $4, now())
+         on conflict (learner_id, lemma) do nothing`,
+        [p.id, p.lemma, today, b.example],
+      );
+      const { rows } = await q.query<{
+        state: WordState;
+        streak: number;
+        due_on: string;
+        example: string | null;
+      }>(
+        `select state, streak, to_char(due_on, 'YYYY-MM-DD') as due_on, example
+           from word_progress where learner_id = $1 and lemma = $2`,
+        [p.id, p.lemma],
+      );
+      return { lemma: p.lemma, ...rows[0]! };
+    });
+  });
+
   app.get('/learners/:id/vocab/words', async (req) => {
     const user = currentUser(req);
     const p = parseInput(app, learnerParams, req.params);

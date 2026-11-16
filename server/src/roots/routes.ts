@@ -4,7 +4,7 @@ import type { Db } from '../db/db.js';
 import { parseInput } from '../http.js';
 import { isValidDate } from '../progress/dates.js';
 import { parseWordGrammar, type WordAspect } from './grammar.js';
-import type { CorpusSegment } from './corpus.js';
+import { bwToArabic, type CorpusSegment } from './corpus.js';
 
 /** A root needs at least this many occurrences in the Quran to be picked as root of the day. */
 export const MIN_ROOT_OCCURRENCES = 3;
@@ -187,6 +187,63 @@ export async function rootsRoutes(app: FastifyInstance, deps: { db: Db }) {
     );
     if (!row) return reply.status(404).send({ error: { code: 'not_found', message: 'Not found' } });
     return { location: loc, lemma: row.lemma, ...parseWordGrammar(segmentsOf(row.segments)) };
+  });
+
+  app.get('/lemma/:lemma/occurrences', async (req, reply) => {
+    const { lemma: wordLemma } = parseInput(app, z.object({ lemma }), req.params);
+    const qs = parseInput(
+      app,
+      z.object({
+        cursor: z.coerce.number().int().min(0).default(0),
+        limit: z.coerce.number().int().min(1).max(100).default(50),
+      }),
+      req.query,
+    );
+    const rows = await query<{
+      location: string;
+      chapter: number;
+      verse: number;
+      chapter_count: number;
+      total: number;
+      gloss: string | null;
+      segments: unknown;
+    }>(
+      `with matching as (
+         select location, chapter, verse, position, gloss, segments
+           from quran_words where lemma = $1
+       ), counts as (
+         select chapter, count(*)::int as chapter_count from matching group by chapter
+       )
+       select m.location, m.chapter, m.verse, m.gloss, m.segments,
+              c.chapter_count, (select count(*)::int from matching) as total
+         from matching m join counts c on c.chapter = m.chapter
+        order by m.chapter, m.verse, m.position, m.location
+        limit $2 offset $3`,
+      [wordLemma, qs.limit + 1, qs.cursor],
+    );
+    if (rows.length === 0 && qs.cursor === 0)
+      return reply.status(404).send({ error: { code: 'not_found', message: 'Not found' } });
+    const page = rows.slice(0, qs.limit);
+    const total = rows[0]?.total ?? 0;
+    return {
+      lemma: wordLemma,
+      total,
+      next: rows.length > qs.limit ? String(qs.cursor + qs.limit) : null,
+      occurrences: page.map((w) => ({
+        chapter: w.chapter,
+        verse: w.verse,
+        chapterCount: w.chapter_count,
+        location: w.location,
+        // The corpus forms carry stray punctuation (e.g. "hu,"); keep only Arabic letters and marks.
+        word: segmentsOf(w.segments)
+          .map((segment) => bwToArabic(segment.form.replace(/^\+|\+$/g, '')))
+          .join('')
+          .replace(/[^\u0600-\u06FF]/g, ''),
+        gloss: w.gloss,
+        // Ayah translations come from the same Quran Foundation chapter query as the reader.
+        translation: null,
+      })),
+    };
   });
 
   app.get('/lemma/:lemma', async (req, reply) => {
