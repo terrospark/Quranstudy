@@ -35,6 +35,8 @@ import { SfSymbol } from '../../ui/native/Symbol';
 
 type Index = 'surah' | 'juz' | 'page';
 type Destination = 'surah' | 'juz' | 'page' | 'ayah';
+const PAGE_COUNT = 604;
+const PAGE_BATCH_SIZE = 50;
 const INDEX_LABELS: Record<Index, string> = { surah: 'Surahs', juz: 'Juz', page: 'Pages' };
 const DESTINATIONS: readonly { key: Destination; label: string; placeholder: string }[] = [
   { key: 'surah', label: 'Surah', placeholder: 'Surah number' },
@@ -179,10 +181,12 @@ function JuzRows({ juzs, ready }: { juzs: Juz[] | undefined; ready: boolean }) {
 
 function PageRows({ ready }: { ready: boolean }) {
   const j = useJariya();
+  const [visibleCount, setVisibleCount] = useState(PAGE_BATCH_SIZE);
   if (!ready) return <LoadingRows />;
+  const nextCount = Math.min(visibleCount + PAGE_BATCH_SIZE, PAGE_COUNT);
   return (
     <View>
-      {Array.from({ length: 604 }, (_, i) => i + 1).map((page) => (
+      {Array.from({ length: visibleCount }, (_, i) => i + 1).map((page) => (
         <Pressable
           key={page}
           accessibilityRole="button"
@@ -194,6 +198,16 @@ function PageRows({ ready }: { ready: boolean }) {
           <Text style={[styles.rowTitle, { color: j.ink }]}>{`Page ${page}`}</Text>
         </Pressable>
       ))}
+      {visibleCount < PAGE_COUNT ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Show pages ${visibleCount + 1} through ${nextCount}`}
+          onPress={() => setVisibleCount(nextCount)}
+          style={[styles.morePages, { borderColor: j.outline }]}
+        >
+          <Text style={[styles.rowTitle, { color: j.accent }]}>More pages</Text>
+        </Pressable>
+      ) : null}
     </View>
   );
 }
@@ -257,7 +271,7 @@ export function ReadGoToSheet({ visible, onClose, chapters, juzs }: { visible: b
   const ayah = value.match(/^\s*(\d{1,3}):(\d{1,3})\s*$/);
   const enabled = destination === 'ayah'
     ? !!ayah && Number(ayah[1]) <= 114 && Number(ayah[2]) > 0
-    : validNumber && (destination !== 'page' || number <= 604)
+    : validNumber && (destination !== 'page' || number <= PAGE_COUNT)
       && (destination !== 'surah' || number <= 114)
       && (destination !== 'juz' || !!juzs?.some((entry) => entry.number === number));
 
@@ -392,6 +406,7 @@ const styles = StyleSheet.create({
   arabic: { fontFamily: 'NotoKufiArabic-Regular', fontSize: 20, textAlign: 'right', writingDirection: 'rtl' },
   progressTrack: { height: 2, marginLeft: 60, marginRight: 20 },
   progressFill: { height: 2 },
+  morePages: { minHeight: 48, alignItems: 'center', justifyContent: 'center', borderBottomWidth: StyleSheet.hairlineWidth },
   loading: { paddingVertical: 36 },
   indexButton: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' },
   modalScrim: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(0,0,0,0.28)' },

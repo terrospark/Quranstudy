@@ -11,10 +11,16 @@ export function readerMenuItems(opts: {
   showTranslation: boolean;
   setShowTranslation: (show: boolean) => void;
   push: (path: string) => void;
+  infoPath?: string;
+  onTafsir?: () => void;
+  onBookmark?: () => void;
 }): MenuItem[] {
   return [
-    { title: copy.readerPlayback, run: () => opts.push('/reader/playback') },
-    { title: copy.readerSettings, run: () => opts.push('/reader/settings') },
+    ...(opts.onTafsir ? [{ title: copy.readerTafsir, run: opts.onTafsir }] : []),
+    { title: 'Surah information', run: () => opts.push(opts.infoPath ?? '/reader/info') },
+    { title: copy.readerMap, run: () => opts.push('/reader/map') },
+    { title: 'Search', run: () => opts.push('/search') },
+    ...(opts.onBookmark ? [{ title: 'Bookmark', run: opts.onBookmark }] : []),
     {
       title: opts.showTranslation ? copy.hideTranslation : copy.showTranslation,
       run: () => opts.setShowTranslation(!opts.showTranslation),

@@ -4,14 +4,12 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { useActiveLearnerId, useChapters, useRecitation, useReciters, useVerses } from '../../../api/queries';
-import { useReadingStats } from '../../../api/reading';
 import type { AyahAudio, Chapter, Verse } from '../../../api/types';
-import { useAudioClock } from '../../../audio/clock';
 import type { AudioEngine } from '../../../audio/engine';
 import { setEngine, usePlayer } from '../../../audio/player';
 import { usePlayRange } from '../../../state/playRange';
-import { AudioPill } from '../AudioPill';
 import { ReaderHeader } from '../ReaderHeader';
+import { ReaderPlaybackBar } from '../ReaderPlaybackBar';
 import { readerMenuItems, showReaderMenu } from '../readerMenu';
 import { useReaderSettings } from '../readerSettings';
 
@@ -24,7 +22,6 @@ jest.mock('../../../api/queries', () => ({
   useReciters: jest.fn(),
   useVerses: jest.fn(),
 }));
-jest.mock('../../../api/reading', () => ({ useReadingStats: jest.fn() }));
 jest.mock('../../../ui/a11y', () => ({
   useA11y: () => ({ reduceMotion: false, reduceTransparency: false }),
   useGlassOn: () => true,
@@ -53,14 +50,12 @@ const recitation: AyahAudio[] = [1, 2, 3].map((n) => ({ verseKey: `7:${n}`, url:
 const frame = { x: 0, y: 0, width: 320, height: 640 };
 const insets = { top: 0, bottom: 0, left: 0, right: 0 };
 const wrap = (el: ReactElement) => <SafeAreaProvider initialMetrics={{ frame, insets }}>{el}</SafeAreaProvider>;
-const stats = (points: number | null) => (useReadingStats as jest.Mock).mockReturnValue({ data: { ayatRead: 0, points, seconds: 0, chapters: [] } });
 
 beforeEach(() => {
   setEngine(stub(), stub());
   usePlayer.setState({ chapter: null, verseKey: null, playing: false, loading: false, range: null, cursor: null });
   usePlayRange.getState().reset();
   usePlayRange.getState().enterChapter(7);
-  useAudioClock.setState({ positionMs: 0, durationMs: 0 });
   useReaderSettings.setState({ reciterId: 7, translationId: 20, fontScale: 1.3, showTranslation: true });
   [router.push, router.back, router.replace].forEach((f) => (f as jest.Mock).mockClear());
   (useActiveLearnerId as jest.Mock).mockReturnValue('L1');
@@ -68,58 +63,43 @@ beforeEach(() => {
   (useVerses as jest.Mock).mockReturnValue({ data: verses, isLoading: false, error: null, refetch: jest.fn() });
   (useRecitation as jest.Mock).mockReturnValue({ data: recitation, error: null, refetch: jest.fn() });
   (useReciters as jest.Mock).mockReturnValue({ data: [{ id: 7, name: 'Mishari Alafasy', style: null }], isLoading: false, error: null, refetch: jest.fn() });
-  stats(1234);
 });
 
-describe('AudioPill', () => {
-  it('shows the ayah clock while this chapter plays', async () => {
+describe('ReaderPlaybackBar', () => {
+  it('shows the current ayah and an accessible thin progress line', async () => {
     await act(async () => usePlayer.getState().playChapter(7, recitation));
-    await act(async () => useAudioClock.setState({ positionMs: 12_000, durationMs: 31_000 }));
-    await render(wrap(<AudioPill chapter={7} visibleVerse={() => null} />));
-    expect(screen.getByText('0:12 / 0:31')).toBeTruthy();
-  });
-
-  it('shows 0:00 before anything plays, with Play disabled only without audio', async () => {
-    await render(wrap(<AudioPill chapter={7} visibleVerse={() => null} />));
-    expect(screen.getByText('0:00 / 0:00')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Play' }).props.accessibilityState).toMatchObject({ disabled: false });
+    await render(wrap(<ReaderPlaybackBar chapter={7} visibleVerse={() => 2} />));
+    expect(screen.getByText('7:1')).toBeTruthy();
+    expect(screen.getByRole('progressbar', { name: 'Playback progress' })).toBeTruthy();
   });
 
   it('Play starts the chapter and the same button then reads Pause', async () => {
-    await render(wrap(<AudioPill chapter={7} visibleVerse={() => null} />));
+    await render(wrap(<ReaderPlaybackBar chapter={7} visibleVerse={() => 2} />));
     await fireEvent.press(screen.getByRole('button', { name: 'Play' }));
     expect(usePlayer.getState()).toMatchObject({ chapter: 7, verseKey: '7:1' });
     expect(screen.getByRole('button', { name: 'Pause' })).toBeTruthy();
   });
 
-  it('shows the points in short form, and hides them when there are none', async () => {
-    await render(wrap(<AudioPill chapter={7} visibleVerse={() => null} />));
-    expect(screen.getByText('1.2k')).toBeTruthy();
-    await screen.unmount();
-    stats(null);
-    await render(wrap(<AudioPill chapter={7} visibleVerse={() => null} />));
-    expect(screen.queryByText('1.2k')).toBeNull();
-    expect(screen.queryByLabelText(/points/i)).toBeNull();
+  it('opens the reciter and playback sheets from their labeled controls', async () => {
+    await render(wrap(<ReaderPlaybackBar chapter={7} visibleVerse={() => 2} />));
+    await fireEvent.press(screen.getByRole('button', { name: 'Reciter: Mishari Alafasy' }));
+    expect(router.push).toHaveBeenLastCalledWith('/reader/reciter');
+    await fireEvent.press(screen.getByRole('button', { name: 'Playback options' }));
+    expect(router.push).toHaveBeenLastCalledWith('/reader/playback');
   });
 
-  it('every control keeps a 44 pt hit area on a 320 pt phone at 130% text', async () => {
-    await render(wrap(<AudioPill chapter={7} visibleVerse={() => null} />));
-    const play = StyleSheet.flatten(screen.getByRole('button', { name: 'Play' }).props.style);
-    expect(play.width).toBeGreaterThanOrEqual(44);
-    expect(play.height).toBeGreaterThanOrEqual(44);
-  });
-});
-
-describe('AudioPill collapsed', () => {
-  it('is one round play button that still plays, with no clock or points', async () => {
-    await render(wrap(<AudioPill chapter={7} visibleVerse={() => null} collapsed />));
-    expect(screen.getAllByRole('button').map((b) => b.props.accessibilityLabel)).toEqual(['Play']);
-    expect(StyleSheet.flatten(screen.getByRole('button').props.style)).toMatchObject({ width: 52, height: 52 });
-    expect(screen.queryByText('0:00 / 0:00')).toBeNull();
-    expect(screen.queryByText('1.2k')).toBeNull();
-    await fireEvent.press(screen.getByRole('button', { name: 'Play' }));
-    expect(usePlayer.getState()).toMatchObject({ chapter: 7, verseKey: '7:1' });
-    expect(screen.getByRole('button', { name: 'Pause' })).toBeTruthy();
+  it('keeps every control at least 44 pt and lets the compact bar expand', async () => {
+    const onExpand = jest.fn();
+    await render(wrap(<ReaderPlaybackBar chapter={7} visibleVerse={() => 2} collapsed onExpand={onExpand} />));
+    const buttons = screen.getAllByRole('button');
+    expect(buttons.map((b) => b.props.accessibilityLabel)).toEqual(['Play', 'Show playback controls']);
+    for (const b of buttons) {
+      const size = StyleSheet.flatten(b.props.style);
+      expect(size.width).toBeGreaterThanOrEqual(44);
+      expect(size.height).toBeGreaterThanOrEqual(44);
+    }
+    await fireEvent.press(screen.getByRole('button', { name: 'Show playback controls' }));
+    expect(onExpand).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -128,80 +108,49 @@ describe('ReaderHeader', () => {
     <ReaderHeader chapter={7} meta={araf} onClose={jest.fn()} {...extra} />
   );
 
-  it('has exactly back, the surah chip, map, more and close', async () => {
+  it('has a plain Back, surah name, Aa settings and More header', async () => {
     await render(wrap(header()));
-    expect(screen.getAllByRole('button').map((b) => b.props.accessibilityLabel)).toEqual([
-      'Back',
-      "Al-A'raf, playback",
-      'Surah and juz map',
-      'More',
-      'Close',
-    ]);
+    expect(screen.getByRole('button', { name: 'Back' })).toBeTruthy();
+    expect(screen.getByText("Al-A'raf")).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Reader settings' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'More' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /playback/i })).toBeNull();
   });
 
-  it('shows the tafsir button only when it can open, and opens it', async () => {
-    const onTafsir = jest.fn();
-    await render(wrap(header({ onTafsir })));
-    await fireEvent.press(screen.getByRole('button', { name: 'Tafsir of this ayah' }));
-    expect(onTafsir).toHaveBeenCalledTimes(1);
-  });
-
-  it('keeps a 44 pt hit area on every button at 320 pt', async () => {
-    await render(wrap(header({ portion: '2/5' })));
-    for (const b of screen.getAllByRole('button')) {
-      const s = StyleSheet.flatten(b.props.style);
-      if (s.minHeight !== undefined || s.height !== undefined) expect(Math.max(s.minHeight ?? 0, s.height ?? 0)).toBeGreaterThanOrEqual(44);
-    }
-    expect(screen.getByText('2/5')).toBeTruthy();
-  });
-
-  it('the chip opens the playback sheet, the map button the map, back and close leave', async () => {
-    const onClose = jest.fn();
-    await render(wrap(header({ onClose })));
-    await fireEvent.press(screen.getByRole('button', { name: "Al-A'raf, playback" }));
-    expect(router.push).toHaveBeenLastCalledWith('/reader/playback');
-    await fireEvent.press(screen.getByRole('button', { name: 'Surah and juz map' }));
-    expect(router.push).toHaveBeenLastCalledWith('/reader/map');
-    await fireEvent.press(screen.getByRole('button', { name: 'Back' }));
-    await fireEvent.press(screen.getByRole('button', { name: 'Close' }));
-    expect(onClose).toHaveBeenCalledTimes(2);
-  });
-
-  it('the chip names the surah that is playing when it is not the open one', async () => {
-    (useChapters as jest.Mock).mockReturnValue({ data: [araf, { ...araf, id: 2, nameSimple: 'Al-Baqarah' }], isLoading: false, error: null, refetch: jest.fn() });
-    usePlayer.setState({ chapter: 2, verseKey: '2:1', playing: true });
-    await render(wrap(header()));
-    expect(screen.getByRole('button', { name: 'Al-Baqarah, playback' })).toBeTruthy();
-  });
-
-  it('falls back to "Surah 7" without chapter data', async () => {
-    await render(wrap(header({ meta: undefined })));
-    expect(screen.getByRole('button', { name: 'Surah 7, playback' })).toBeTruthy();
-  });
-
-  it('More opens the action sheet with playback, settings and the translation switch', async () => {
+  it('opens More actions for Tafsir, bookmark, search and translation', async () => {
     const original = Platform.OS;
     Object.defineProperty(Platform, 'OS', { configurable: true, get: () => 'ios' });
     const sheet = jest.spyOn(ActionSheetIOS, 'showActionSheetWithOptions').mockImplementation(() => undefined);
-    await render(wrap(header()));
+    const onTafsir = jest.fn();
+    await render(wrap(header({ onTafsir, visibleVerse: () => 3 })));
     await fireEvent.press(screen.getByRole('button', { name: 'More' }));
-    expect(sheet.mock.calls[0][0].options).toEqual(['Playback', 'Reader settings', 'Hide translation', 'Cancel']);
-    expect(sheet.mock.calls[0][0].cancelButtonIndex).toBe(3);
+    const options = sheet.mock.calls[0][0].options;
+    expect(options).toEqual(expect.arrayContaining(['Surah information', 'Surah and juz map', 'Search', 'Bookmark', 'Hide translation']));
+    expect(options.at(-1)).toBe('Cancel');
     sheet.mockRestore();
     Object.defineProperty(Platform, 'OS', { configurable: true, value: original, writable: true });
+  });
+
+  it('keeps the header controls at least 44 pt', async () => {
+    await render(wrap(header()));
+    for (const b of screen.getAllByRole('button')) {
+      const size = StyleSheet.flatten(b.props.style);
+      expect(Math.max(size.minHeight ?? 0, size.height ?? 0)).toBeGreaterThanOrEqual(44);
+    }
   });
 });
 
 describe('the reader menu', () => {
-  it('lists playback, settings and the translation switch, and each one acts', () => {
+  it('lists info, map, search and the translation switch and runs selected actions', () => {
     const setShow = jest.fn();
-    const items = readerMenuItems({ showTranslation: false, setShowTranslation: setShow, push: router.push as (p: string) => void });
-    expect(items.map((i) => i.title)).toEqual(['Playback', 'Reader settings', 'Show translation']);
+    const push = router.push as (p: string) => void;
+    const items = readerMenuItems({ showTranslation: false, setShowTranslation: setShow, push, infoPath: '/reader/info?chapter=7' });
+    expect(items.map((i) => i.title)).toEqual(['Surah information', 'Surah and juz map', 'Search', 'Show translation']);
     items[0].run();
-    expect(router.push).toHaveBeenLastCalledWith('/reader/playback');
-    items[1].run();
-    expect(router.push).toHaveBeenLastCalledWith('/reader/settings');
+    expect(router.push).toHaveBeenLastCalledWith('/reader/info?chapter=7');
     items[2].run();
+    expect(router.push).toHaveBeenLastCalledWith('/search');
+    items[3].run();
     expect(setShow).toHaveBeenCalledWith(true);
   });
 
@@ -210,9 +159,9 @@ describe('the reader menu', () => {
     Object.defineProperty(Platform, 'OS', { configurable: true, get: () => 'android' });
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
     const run = jest.fn();
-    showReaderMenu([{ title: 'Playback', run }]);
+    showReaderMenu([{ title: 'Search', run }]);
     const buttons = alert.mock.calls[0][2]!;
-    expect(buttons.map((b) => b.text)).toEqual(['Playback', 'Cancel']);
+    expect(buttons.map((b) => b.text)).toEqual(['Search', 'Cancel']);
     buttons[0].onPress?.();
     expect(run).toHaveBeenCalled();
     alert.mockRestore();
