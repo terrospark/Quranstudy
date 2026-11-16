@@ -152,6 +152,7 @@ describe('reflect step', () => {
   it('shows the reflection with its reference, and Next finishes the session', async () => {
     start(['reflect']);
     await render(wrap(<Reflect />));
+    expect(screen.getByTestId('session-reflection-card')).toBeTruthy();
     expect(screen.getByText('ٱللَّهُ لَآ إِلَٰهَ إِلَّا هُوَ')).toBeTruthy();
     expect(screen.getByText(/Al-Baqarah 2:255/)).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: copy.finish }));
@@ -195,6 +196,7 @@ describe('summary', () => {
     s.complete('l1', 'reflect');
     await render(wrap(<Summary />));
     expect(screen.getByText(copy.sessionDone)).toBeTruthy();
+    expect(screen.getByTestId('session-summary-card')).toBeTruthy();
     expect(screen.getByText('Read 3 ayat')).toBeTruthy();
     expect(screen.getByText('Review: skipped')).toBeTruthy();
     expect(screen.getByText('Root of the day: done')).toBeTruthy();

@@ -4,7 +4,7 @@ import { copy } from '../../copy';
 import type { HifzSummary, Juz } from '../../api/types';
 import { useJariya } from '../../theme/theme';
 import { ErrorCard } from '../../ui/ErrorCard';
-import { Glass } from '../../ui/Glass';
+import { Card } from '../../ui/primitives/Card';
 import { ShimmerList } from '../../ui/Shimmer';
 import { useMemorizeSummary } from './useMemorizeSummary';
 
@@ -48,18 +48,18 @@ export function MemorizeCard() {
   }
   const { juz, memorized, total } = card;
   return (
-    <Glass kind="card" radius={24} testID="memorize-card" style={styles.card}>
+    <Card testID="memorize-card" style={styles.card}>
       <Text style={[styles.label, { color: j.accent }]}>Memorize</Text>
       <Text style={[styles.count, { color: j.ink }]}>{total > 0 ? `${memorized} / ${total}` : `${memorized}`}</Text>
       <Text style={[styles.detail, { color: j.soft }]}>{`Juz ${juz}`}</Text>
-    </Glass>
+    </Card>
   );
 }
 
 const styles = StyleSheet.create({
   pad: { paddingHorizontal: 20 },
   card: { marginHorizontal: 20, padding: 18, gap: 6 },
-  label: { fontFamily: 'Inter-SemiBold', fontSize: 12, letterSpacing: 0.8, textTransform: 'uppercase' },
-  count: { fontFamily: 'Sora-SemiBold', fontSize: 28 },
+  label: { fontFamily: 'Fraunces-SemiBold', fontSize: 18 },
+  count: { fontFamily: 'Fraunces-SemiBold', fontSize: 28 },
   detail: { fontFamily: 'Inter-Regular', fontSize: 14, lineHeight: 20 },
 });

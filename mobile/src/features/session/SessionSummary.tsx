@@ -8,7 +8,7 @@ import { useActiveLearnerId, useWird } from '../../api/queries';
 import { copy } from '../../copy';
 import { useDailySession } from '../../state/dailySession';
 import { useJariya } from '../../theme/theme';
-import { Glass } from '../../ui/Glass';
+import { Card } from '../../ui/primitives/Card';
 import { sheet } from '../reader/sheetStyles';
 
 /** What the session covered, one line per step. Reached when the goal's celebration is not due. */
@@ -31,7 +31,7 @@ export function SessionSummary() {
       <Text accessibilityRole="header" style={[sheet.heading, styles.title, { color: j.ink }]}>
         {copy.sessionDone}
       </Text>
-      <Glass kind="card" radius={24} style={styles.card}>
+      <Card testID="session-summary-card" style={styles.card}>
         {(valid?.steps ?? [])
           .filter((s) => s.state !== 'todo')
           .map((s) => (
@@ -41,7 +41,7 @@ export function SessionSummary() {
                 : copy.summaryStep(copy.stepLabel[s.kind], s.state as 'done' | 'skipped')}
             </Text>
           ))}
-      </Glass>
+      </Card>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={copy.sessionDoneButton}

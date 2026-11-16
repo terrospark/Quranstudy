@@ -1,12 +1,12 @@
-import { Gauge, HStack, RNHostView, Text, VStack } from '@expo/ui/swift-ui';
-import { foregroundStyle } from '@expo/ui/swift-ui/modifiers';
+import { HStack, ProgressView, RNHostView, Text, VStack } from '@expo/ui/swift-ui';
+import { accessibilityLabel, accessibilityValue, foregroundStyle, progressViewStyle, tint } from '@expo/ui/swift-ui/modifiers';
 import { View } from 'react-native';
 import { router } from 'expo-router';
 import type { VocabSummary } from '../../api/vocab';
 import { coveragePercent } from '../../api/vocab';
 import { copy } from '../../copy';
 import { useJariya } from '../../theme/theme';
-import { SwiftButton, SwiftCard, SwiftError, SwiftLoading, ringModifiers, swiftFont } from '../../ui/swift';
+import { SwiftButton, SwiftCard, SwiftError, SwiftLoading, swiftFont } from '../../ui/swift';
 import { EmptyState } from '../../ui/EmptyState';
 
 interface Props {
@@ -17,7 +17,7 @@ interface Props {
   onQuick: () => void;
 }
 
-/** The vocabulary gauge, the stats line, and Custom/Quick practice (spec §6.5). */
+/** Vocabulary stats with a linear progress bar and Custom/Quick practice (spec §6.5). */
 export function PracticeHeaderSwift({ summary, error, onRetry, onCustom, onQuick }: Props) {
   const j = useJariya();
   return (
@@ -25,16 +25,23 @@ export function PracticeHeaderSwift({ summary, error, onRetry, onCustom, onQuick
       <Text modifiers={[swiftFont('display', 20), foregroundStyle(j.ink)]}>Vocabulary practice</Text>
       {summary ? (
         <SwiftCard>
-          <HStack spacing={16} alignment="center">
-            <Gauge
-              value={summary.mastered}
-              min={0}
-              max={Math.max(summary.total, 1)}
-              modifiers={ringModifiers(96, j.tealGraphic, `${coveragePercent(summary)}, ${copy.vocabCoverageCaption}`)}
-              currentValueLabel={<Text modifiers={[swiftFont('uiSemiBold', 17), foregroundStyle(j.ink)]}>{coveragePercent(summary)}</Text>}
+          <VStack alignment="leading" spacing={8}>
+            <Text modifiers={[swiftFont('ui', 14), foregroundStyle(j.soft)]}>
+              {copy.vocabStatsLine(summary.mastered, summary.learning, summary.remaining)}
+            </Text>
+            <ProgressView
+              value={summary.total > 0 ? summary.mastered / summary.total : 0}
+              modifiers={[
+                progressViewStyle('linear'),
+                tint(j.accent),
+                accessibilityLabel(copy.vocabCoverageCaption),
+                accessibilityValue(`${summary.mastered} of ${summary.total}`),
+              ]}
             />
-            <Text modifiers={[swiftFont('ui', 14), foregroundStyle(j.soft)]}>{copy.vocabStatsLine(summary.mastered, summary.learning, summary.remaining)}</Text>
-          </HStack>
+            <Text modifiers={[swiftFont('uiMedium', 13), foregroundStyle(j.ink)]}>
+              {`${coveragePercent(summary)} · ${copy.vocabCoverageCaption}`}
+            </Text>
+          </VStack>
         </SwiftCard>
       ) : error ? (
         <SwiftError error={error} onRetry={onRetry} />

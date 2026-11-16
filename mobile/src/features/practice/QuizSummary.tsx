@@ -41,7 +41,7 @@ export function QuizSummary({ correct, total, masteredCount, onDone, onPracticeA
 
 const styles = StyleSheet.create({
   wrap: { gap: 16, alignItems: 'center', paddingVertical: 32, paddingHorizontal: 20 },
-  headline: { fontFamily: 'Sora-SemiBold', fontSize: 26, textAlign: 'center' },
+  headline: { fontFamily: 'Fraunces-SemiBold', fontSize: 26, textAlign: 'center' },
   mastered: { fontFamily: 'Inter-SemiBold', fontSize: 17 },
   buttons: { flexDirection: 'row', gap: 12, alignSelf: 'stretch', marginTop: 12 },
   slot: { flex: 1 },

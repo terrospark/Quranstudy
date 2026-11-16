@@ -7,7 +7,6 @@ import { copy } from '../../copy';
 import { currentStep, useDailySession, type StepKind } from '../../state/dailySession';
 import { useJariya } from '../../theme/theme';
 import { useA11y } from '../../ui/a11y';
-import { Glass } from '../../ui/Glass';
 import { goNext } from './navigate';
 import { MAX_FONT_SCALE } from '../../theme/type';
 
@@ -70,7 +69,7 @@ export function SessionBar({ step }: { step: StepKind }) {
   };
 
   return (
-    <Glass kind="chrome" strength="bar" radius={0} style={styles.bar}>
+    <View style={[styles.bar, { backgroundColor: j.card, borderTopColor: j.cardBorder }]}>
       <View style={styles.text}>
         <Text maxFontSizeMultiplier={MAX_FONT_SCALE} numberOfLines={2} style={[styles.step, { color: j.ink }]}>
           {copy.sessionStep(bar.index + 1, bar.total, copy.stepLabel[step])}
@@ -100,7 +99,7 @@ export function SessionBar({ step }: { step: StepKind }) {
           </Pressable>
         </Animated.View>
       )}
-    </Glass>
+    </View>
   );
 }
 
@@ -111,7 +110,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 8,
     paddingHorizontal: 16,
-    borderTopWidth: 0,
+    borderTopWidth: StyleSheet.hairlineWidth,
     borderLeftWidth: 0,
     borderRightWidth: 0,
   },

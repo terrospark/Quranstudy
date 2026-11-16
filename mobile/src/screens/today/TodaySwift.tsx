@@ -75,7 +75,7 @@ export function TodaySwift() {
   const anyAyat = wirds.some((w) => w.data?.settings?.unit === 'ayahs');
 
   return (
-    <SwiftScreen title="Today" trailing={<ProfileToolbarButton />} onRefresh={refresh} wash={{ type: 'radialGradient', colors: [j.sky[band], j.bg], center: { x: 0.5, y: 0 }, startRadius: 0, endRadius: 420 }} testID="today-swift">
+    <SwiftScreen title="Today" trailing={<ProfileToolbarButton />} onRefresh={refresh} testID="today-swift">
       <TodayBarSwift
         band={band}
         date={now}

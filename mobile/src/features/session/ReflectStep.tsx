@@ -9,6 +9,7 @@ import { useDailySession } from '../../state/dailySession';
 import { useJariya } from '../../theme/theme';
 import { ErrorCard } from '../../ui/ErrorCard';
 import { Shimmer } from '../../ui/Shimmer';
+import { Card } from '../../ui/primitives/Card';
 import { sheet } from '../reader/sheetStyles';
 import { useReflectionText } from '../today/useReflectionText';
 import { goNext } from './navigate';
@@ -39,16 +40,16 @@ export function ReflectStep() {
     body = <ErrorCard error={reflection.error} message={copy.errorReflection} onRetry={reflection.retry} />;
   } else if (reflection.status === 'ready') {
     body = (
-      <>
+      <Card testID="session-reflection-card" style={styles.reflectionCard}>
         <Text accessibilityLanguage="ar" style={[styles.arabic, { color: j.ink }]}>{reflection.arabic}</Text>
         {reflection.translation.length > 0 && (
           <Text style={[styles.translation, { color: j.ink }]}>{`“${reflection.translation}”`}</Text>
         )}
         <Text style={[styles.credit, { color: j.muted }]}>{reflection.credit}</Text>
-      </>
+      </Card>
     );
   } else {
-    body = <Shimmer width="100%" height={220} radius={20} />;
+    body = <Shimmer width="100%" height={220} radius={14} />;
   }
 
   return (
@@ -67,7 +68,8 @@ export function ReflectStep() {
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   body: { padding: 20, gap: 16 },
+  reflectionCard: { padding: 20, gap: 16 },
   arabic: { fontFamily: 'AmiriQuran', fontSize: 32, lineHeight: 68, textAlign: 'center', writingDirection: 'rtl' },
-  translation: { fontFamily: 'Inter-Regular', fontSize: 17, lineHeight: 26 },
+  translation: { fontFamily: 'CrimsonPro-Regular', fontSize: 18, lineHeight: 26 },
   credit: { fontFamily: 'Inter-Regular', fontSize: 14, lineHeight: 20 },
 });

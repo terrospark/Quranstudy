@@ -75,6 +75,11 @@ it('uses shared paper metrics: a 14-radius card, 56-high rows, the UI face, a sh
   expect(StyleSheet.flatten(row.props.style).minHeight).toBe(56);
   expect(StyleSheet.flatten(screen.getByText('Privacy policy').props.style)).toMatchObject({ fontFamily: font.ui, fontSize: 17 });
   expect(StyleSheet.flatten(screen.getByText('What we keep').props.style)).toMatchObject({ fontFamily: font.ui, fontSize: 14, color: j.muted });
-  expect(StyleSheet.flatten(screen.getByText('About').props.style)).toMatchObject({ fontFamily: font.uiMedium, fontSize: 14 });
+  expect(StyleSheet.flatten(screen.getByText('About').props.style)).toMatchObject({
+    fontFamily: font.uiMedium,
+    fontSize: 12,
+    letterSpacing: 0.6,
+    textTransform: 'uppercase',
+  });
   expect(StyleSheet.flatten(screen.getByTestId('settings-separator').props.style).marginLeft).toBe(54);
 });

@@ -18,7 +18,7 @@ function PracticeRow({ icon, title, subtitle, onPress }: RowProps) {
   return (
     <SwiftCard onPress={onPress} label={subtitle ? `${title}, ${subtitle}` : title}>
       <HStack spacing={14} alignment="center">
-        <Image systemName={icon} size={20} color={j.tealGraphic} />
+        <Image systemName={icon} size={20} color={j.ink} />
         <VStack alignment="leading" spacing={2}>
           <Text modifiers={[swiftFont('uiSemiBold', 16), foregroundStyle(j.ink)]}>{title}</Text>
           {subtitle ? <Text modifiers={[swiftFont('ui', 13), foregroundStyle(j.soft)]}>{subtitle}</Text> : null}
@@ -57,9 +57,9 @@ export function PracticeListSwift({ summary, dueCount, onWords, onAudio, onRevie
         label={wordsLine ? `${copy.wordsCardTitle}, ${wordsLine}` : copy.wordsCardTitle}
       >
         <HStack spacing={14} alignment="center">
-          <Image systemName="book" size={20} color={j.tealGraphic} />
+          <Image systemName="book" size={20} color={j.ink} />
           <VStack alignment="leading" spacing={4}>
-            <Text modifiers={[swiftFont('uiSemiBold', 16), foregroundStyle(j.ink)]}>{copy.wordsCardTitle}</Text>
+            <Text modifiers={[swiftFont('display', 18), foregroundStyle(j.ink)]}>{copy.wordsCardTitle}</Text>
             {wordsLine ? <Text modifiers={[swiftFont('ui', 13), foregroundStyle(j.soft)]}>{wordsLine}</Text> : null}
             {summary ? (
               <RNHostView matchContents>
@@ -67,10 +67,11 @@ export function PracticeListSwift({ summary, dueCount, onWords, onAudio, onRevie
                   accessible
                   accessibilityRole="progressbar"
                   accessibilityLabel={copy.wordsCoverageBarLabel(masteredWidth, learningWidth, newWidth)}
-                  style={{ width: 260, height: 8, flexDirection: 'row', overflow: 'hidden', borderRadius: 4 }}
+                  accessibilityValue={{ min: 0, max: summary.total, now: summary.mastered + summary.learning }}
+                  style={{ width: 260, height: 4, flexDirection: 'row', overflow: 'hidden', borderRadius: 2 }}
                 >
-                  <View style={{ width: `${masteredWidth * 100}%`, backgroundColor: j.teal }} />
-                  <View style={{ width: `${learningWidth * 100}%`, backgroundColor: j.gold }} />
+                  <View style={{ width: `${masteredWidth * 100}%`, backgroundColor: j.accent }} />
+                  <View style={{ width: `${learningWidth * 100}%`, backgroundColor: j.soft }} />
                   <View style={{ width: `${newWidth * 100}%`, backgroundColor: j.outline }} />
                 </View>
               </RNHostView>
@@ -78,7 +79,7 @@ export function PracticeListSwift({ summary, dueCount, onWords, onAudio, onRevie
           </VStack>
         </HStack>
       </SwiftCard>
-      <Text modifiers={[swiftFont('uiMedium', 14), foregroundStyle(j.soft)]}>{copy.practiceSectionLabel}</Text>
+      <Text modifiers={[swiftFont('uiMedium', 12), foregroundStyle(j.soft)]}>{copy.practiceSectionLabel.toUpperCase()}</Text>
       <PracticeRow icon="mic.fill" title={copy.audioQuestions} onPress={onAudio} />
       <PracticeRow icon="sparkles" title={copy.reviewAndStrengthen} subtitle={dueCount > 0 ? copy.dueCount(dueCount) : undefined} onPress={onReview} />
       <PracticeRow icon="magnifyingglass" title={copy.wordsBySurah} onPress={onWordsBySurah} />
