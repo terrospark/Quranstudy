@@ -7,6 +7,7 @@ import { useHifz, useHifzDue, useSetAyahStatus, useTarget, type AyahProgress, ty
 import { useActiveLearnerId, useChapters, useHifzSummary, useJuzs, useMe } from '../../src/api/queries';
 import { useVocabSummary } from '../../src/api/vocab';
 import type { Chapter, HifzSummary, Me } from '../../src/api/types';
+import { copy } from '../../src/copy';
 import { starLayout } from '../../src/features/memorize/sky';
 
 jest.mock('../../src/ui/swift/available', () => ({ swiftUIScreens: () => false }));
@@ -180,7 +181,7 @@ describe('Practice tab', () => {
   it('keeps the rest of the screen when the summary fails', async () => {
     (useHifzSummary as jest.Mock).mockReturnValue(query({ error: new Error('Summary unavailable') }));
     await render(inSafeArea(<Memorize />));
-    expect(screen.getByText('Summary unavailable')).toBeTruthy();
+    expect(screen.getByText(copy.errorMemorize)).toBeTruthy();
     expect(screen.getByLabelText('Due today: 2 ayat')).toBeTruthy();
     expect(screen.getByText('Juz 30 · 3 / 564 ayat · On pace')).toBeTruthy();
     expect(screen.getByTestId('quran-sky')).toBeTruthy();
@@ -190,7 +191,7 @@ describe('Practice tab', () => {
   it('keeps the rest of the screen when the due list fails', async () => {
     (useHifzDue as jest.Mock).mockReturnValue(query({ error: new Error('Due unavailable') }));
     await render(inSafeArea(<Memorize />));
-    expect(screen.getByText('Due unavailable')).toBeTruthy();
+    expect(screen.getByText(copy.errorReview)).toBeTruthy();
     expect(screen.getByLabelText('Memorized: 12 ayat')).toBeTruthy();
     expect(screen.getByText('Juz 30 · 3 / 564 ayat · On pace')).toBeTruthy();
     expect(screen.queryByRole('button', { name: /Start review/ })).toBeNull();
@@ -201,7 +202,7 @@ describe('Practice tab', () => {
     const t = query({ error: new Error('Target unavailable') });
     (useTarget as jest.Mock).mockReturnValue(t);
     await render(inSafeArea(<Memorize />));
-    expect(screen.getByText('Target unavailable')).toBeTruthy();
+    expect(screen.getByText(copy.errorMemorize)).toBeTruthy();
     expect(screen.getByLabelText('Memorized: 12 ayat')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Start review (2 due)' })).toBeTruthy();
     expect(screen.getAllByRole('button', { name: 'Try again' })).toHaveLength(1);
@@ -255,7 +256,7 @@ describe('Surah page', () => {
     (useHifz as jest.Mock).mockReturnValue(h);
     await render(inSafeArea(<SurahPage />));
     expect(screen.getByText('Al-Mulk')).toBeTruthy();
-    expect(screen.getByText('Hifz unavailable')).toBeTruthy();
+    expect(screen.getByText(copy.errorMemorize)).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
     expect(h.refetch).toHaveBeenCalled();
   });

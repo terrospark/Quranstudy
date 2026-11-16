@@ -114,7 +114,7 @@ describe('TafsirSheet', () => {
   it('offers a calm retry when the content service is down', async () => {
     failing = true;
     await render(<TafsirSheet verseKey="2:3" level="moderate" />);
-    expect(screen.getByText('Quran content is temporarily unavailable')).toBeTruthy();
+    expect(screen.getByText("Couldn't load the tafsir. Check your connection.")).toBeTruthy();
     await fireEvent.press(screen.getByText('Try again'));
     expect(refetch).toHaveBeenCalled();
   });

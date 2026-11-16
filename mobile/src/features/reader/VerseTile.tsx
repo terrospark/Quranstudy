@@ -23,6 +23,7 @@ import { Icon } from '../../ui/icons';
 import { useEasedProgress } from '../../ui/ProgressLine';
 import { AyahStudy } from '../tafsir/AyahStudy';
 import { MAX_FONT_SCALE } from '../../theme/type';
+import { markTipSeen } from '../../state/tips';
 
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 const RING_SIZE = 30;
@@ -51,6 +52,7 @@ type Highlight = ReturnType<typeof verseHighlight>;
 
 interface WordCellProps {
   word: Word;
+  verseKey: string;
   script: Script;
   active: boolean;
   /** One per ayah (and the same object across renders), so a tick re-renders only the words it changes. */
@@ -70,7 +72,7 @@ interface WordCellProps {
  * Memoised with stable props: a recitation tick changes `active` on two cells (the word that stops
  * and the one that starts), and only those two re-render, not every word of a long ayah.
  */
-const WordCell = memo(function WordCell({ word, script, active, g, fadeMs, hl, showGloss, textColor, mutedColor, tajweed, readerStyle, readerBackground, highlightStyle }: WordCellProps) {
+const WordCell = memo(function WordCell({ word, verseKey, script, active, g, fadeMs, hl, showGloss, textColor, mutedColor, tajweed, readerStyle, readerBackground, highlightStyle }: WordCellProps) {
   const face = arabicFace(script);
   const segments = useMemo(
     () => (tajweed && (script === 'uthmani' || script === 'naskh') && word.textTajweed ? parseTajweed(word.textTajweed) : null),
@@ -83,6 +85,7 @@ const WordCell = memo(function WordCell({ word, script, active, g, fadeMs, hl, s
     if (active) measureAndReport(cell);
   }, [active]);
   const onPress = () => {
+    markTipSeen('reader');
     if (word.audioUrl) void usePlayer.getState().playWord(word.audioUrl);
     router.push(`/reader/word?loc=${word.location}`);
   };
@@ -91,7 +94,8 @@ const WordCell = memo(function WordCell({ word, script, active, g, fadeMs, hl, s
       ref={cell as never}
       accessibilityRole="button"
       accessibilityLabel={`${word.transliteration.text}: ${word.translation.text}`}
-      onPress={onPress}
+      onPress={(event) => { event.stopPropagation(); onPress(); }}
+      onLongPress={(event) => { event.stopPropagation(); router.push(`/reader/ayah?key=${verseKey}`); }}
     >
       {/* Only this background fades; the Quran text inside never animates. */}
       <Animated.View
@@ -221,14 +225,14 @@ export const VerseTile = memo(function VerseTile({
       <Animated.View testID={`band-${verse.verseKey}`} style={[styles.band, fadeStyle(active ? hl.band : hl.clear, fadeMs)]}>
         <View style={styles.wrap}>
           {words.map((w) => (
-            <WordCell key={w.location} word={w} script={script} active={w.position === word} g={g} fadeMs={fadeMs} hl={hl} showGloss={showWordMeanings} textColor={wordTextColor} mutedColor={glossMutedColor} tajweed={tajweed} readerStyle={readerStyle} readerBackground={readerColors.background} highlightStyle={highlightStyle} />
+            <WordCell key={w.location} word={w} verseKey={verse.verseKey} script={script} active={w.position === word} g={g} fadeMs={fadeMs} hl={hl} showGloss={showWordMeanings} textColor={wordTextColor} mutedColor={glossMutedColor} tajweed={tajweed} readerStyle={readerStyle} readerBackground={readerColors.background} highlightStyle={highlightStyle} />
           ))}
           <View style={styles.marker}>
             <Pressable
               testID={`ring-${verse.verseKey}`}
               accessibilityRole="button"
               accessibilityLabel={`Ayah ${verse.verseNumber}, actions`}
-              onPress={() => router.push(`/reader/ayah?key=${verse.verseKey}`)}
+              onPress={(event) => { event.stopPropagation(); router.push(`/reader/ayah?key=${verse.verseKey}`); }}
               style={styles.ringHit}
             >
               <View testID={`ring-view-${verse.verseKey}`} style={[styles.ring, repeating ? styles.ringBare : { borderColor: ringColor }]}>
@@ -265,7 +269,7 @@ export const VerseTile = memo(function VerseTile({
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={`Mark ayah ${verse.verseNumber} done`}
-                onPress={() => onMarkDone(verse.verseKey)}
+                onPress={(event) => { event.stopPropagation(); onMarkDone(verse.verseKey); }}
                 style={styles.checkHit}
               >
                 <Icon name="check" size={20} color={j.muted} />

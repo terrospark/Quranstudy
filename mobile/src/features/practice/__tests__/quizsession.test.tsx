@@ -159,7 +159,7 @@ describe('QuizSession', () => {
       queryResult({ error: new Error('Not enough different words here for a quiz'), refetch }),
     );
     await render(wrap(<QuizSession mode="meaning" count={2} onClose={jest.fn()} />));
-    expect(screen.getByText('Not enough different words here for a quiz')).toBeTruthy();
+    expect(screen.getByText("Couldn't load practice. Check your connection.")).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
     expect(refetch).toHaveBeenCalled();
   });

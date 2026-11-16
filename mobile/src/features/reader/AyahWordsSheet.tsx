@@ -29,7 +29,7 @@ export function AyahWordsSheet({ verseKey }: { verseKey: string }) {
       <WordRow key={w.location} word={w} info={roots ? (byLocation.get(w.location) ?? null) : undefined} />
     ));
   } else if (error) {
-    body = <ErrorCard error={error} onRetry={refetch} />;
+    body = <ErrorCard error={error} message={copy.errorAyah} onRetry={refetch} />;
   } else if (settled) {
     body = <Text style={[sheet.rowText, { color: j.soft }]}>This ayah couldn’t be found</Text>;
   } else {

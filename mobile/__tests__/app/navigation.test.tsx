@@ -163,7 +163,7 @@ describe('four-tab navigation', () => {
 
   it('the /search deep link opens the Search tab', async () => {
     const r = await renderRouter(routes, { initialUrl: '/search' });
-    await until(() => screen.getByText('Coming in the next update'));
+    await until(() => screen.getByText('Search for a word, phrase, or surah name.'));
     expect(screen).toHavePathname('/search');
     expect(rootStack(r)).toEqual(['(tabs)']);
   });

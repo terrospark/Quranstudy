@@ -20,7 +20,7 @@ export function WordGrammarLine({ location }: { location: string }) {
   const j = useJariya();
   const { data, error, isPending, refetch } = useWordGrammar(location);
   if (error && isRootsUnavailable(error)) return null;
-  if (error) return <ErrorCard error={error} onRetry={() => void refetch()} />;
+  if (error) return <ErrorCard error={error} message={copy.errorWord} onRetry={() => void refetch()} />;
   if (isPending || !data)
     return <Shimmer width="100%" height={28} radius={8} />;
   return data.line ? (
@@ -50,12 +50,13 @@ export function WordLemmaSection({ location }: { location: string }) {
     return (
       <ErrorCard
         error={grammarQuery.error}
+        message={copy.errorWord}
         onRetry={() => void grammarQuery.refetch()}
       />
     );
   if (!grammarQuery.data?.lemma) return null;
   if (error && isRootsUnavailable(error)) return null;
-  if (error) return <ErrorCard error={error} onRetry={() => void refetch()} />;
+  if (error) return <ErrorCard error={error} message={copy.errorWord} onRetry={() => void refetch()} />;
   if (isPending || !data)
     return <Shimmer width="100%" height={48} radius={12} />;
 

@@ -5,6 +5,7 @@ import Svg, { Circle } from 'react-native-svg';
 import { targetLabel, useTarget, type Target, type TargetProgress } from '../../api/hifz';
 import { useChapters } from '../../api/queries';
 import type { Chapter } from '../../api/types';
+import { copy } from '../../copy';
 import { useJariya } from '../../theme/theme';
 import { ErrorCard } from '../../ui/ErrorCard';
 import { Glass } from '../../ui/Glass';
@@ -50,7 +51,7 @@ export function TargetCard({ learnerId }: { learnerId: string | null }) {
   const target = useTarget(learnerId);
   const chapters = useChapters();
 
-  if (target.error) return <ErrorCard error={target.error} onRetry={() => void target.refetch()} />;
+  if (target.error) return <ErrorCard error={target.error} message={copy.errorMemorize} onRetry={() => void target.refetch()} />;
   if (!target.data) {
     return (
       <View accessible accessibilityLabel="Loading" accessibilityRole="progressbar" style={styles.pad}>

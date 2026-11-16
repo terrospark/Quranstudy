@@ -9,6 +9,7 @@ import { useJariya } from '../../theme/theme';
 import { ErrorCard } from '../../ui/ErrorCard';
 import { ShimmerList } from '../../ui/Shimmer';
 import { MAX_FONT_SCALE } from '../../theme/type';
+import { copy } from '../../copy';
 
 /** A 34 pt ring holding a surah or juz number. */
 export function NumberRing({ n }: { n: number }) {
@@ -56,7 +57,7 @@ const SurahRow = memo(function SurahRow({ c, selected, onOpen }: { c: Chapter; s
 /** `onOpen` defaults to pushing the reader; `selected` marks one surah's row (the map sheet). */
 export function SurahList({ onOpen = openReader, selected = null }: { onOpen?: OpenReader; selected?: number | null } = {}) {
   const { data, isLoading, error, refetch } = useChapters();
-  if (error) return <ErrorCard error={error} onRetry={() => void refetch()} />;
+  if (error) return <ErrorCard error={error} message={copy.errorSurah} onRetry={() => void refetch()} />;
   if (isLoading || !data) {
     return (
       <View style={styles.loading}>

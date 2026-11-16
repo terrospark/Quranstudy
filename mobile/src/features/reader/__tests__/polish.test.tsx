@@ -35,6 +35,7 @@ jest.mock('react-native-reanimated', () => {
 });
 jest.mock('expo-router', () => ({
   router: { push: jest.fn(), back: jest.fn(), replace: jest.fn(), canGoBack: jest.fn(() => false) },
+  useFocusEffect: (callback: () => void | (() => void)) => require('react').useEffect(callback, [callback]),
 }));
 jest.mock('../../../haptics', () => ({
   haptics: { select: jest.fn(), tick: jest.fn(), warn: jest.fn() },

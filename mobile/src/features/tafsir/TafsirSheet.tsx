@@ -19,6 +19,8 @@ import { sheet } from '../reader/sheetStyles';
 import { nextAyah, prevAyah } from './step';
 import { READING_STYLE_COPY, TafsirText } from './TafsirText';
 import { blocksText, chunkTafsirBlocks, readingTime, tafsirBlocks } from './tafsirBlocks';
+import { Tip } from '../../ui/Tip';
+import { markTipSeen } from '../../state/tips';
 
 const LEVELS = [
   { value: 'simple', label: copy.tafsirSimple },
@@ -33,7 +35,7 @@ const LANGUAGES: readonly { value: TafsirLanguage; label: string }[] = [
 function StepButton({ icon, label, onPress }: { icon: IconName; label: string; onPress: (() => void) | null }) {
   const j = useJariya();
   return (
-    <Pressable
+      <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{ disabled: !onPress }}
@@ -201,7 +203,10 @@ export function TafsirSheet({ verseKey, level: initialLevel }: { verseKey: strin
           accessibilityRole="button"
           accessibilityLabel={copy.tafsirReadingControls}
           accessibilityState={{ expanded: showControls }}
-          onPress={() => setShowControls((shown) => !shown)}
+          onPress={() => {
+            markTipSeen('tafsir');
+            setShowControls((shown) => !shown);
+          }}
           style={[styles.actionButton, { borderColor: j.outline }]}
         >
           <Text style={[styles.actionText, { color: j.ink }]}>Aa</Text>
@@ -223,6 +228,7 @@ export function TafsirSheet({ verseKey, level: initialLevel }: { verseKey: strin
           </Pressable>
         )}
       </View>
+      <Tip id="tafsir" hidden={recitationPlaying || speechStatus === 'speaking'} />
       {showControls && (
         <View style={[styles.controls, { borderColor: j.outline, backgroundColor: j.sheet }]}>
           <View style={styles.sizeRow}>
@@ -294,7 +300,7 @@ export function TafsirSheet({ verseKey, level: initialLevel }: { verseKey: strin
         {data?.html ? <Text style={[styles.readingTime, { color: j.muted }]}>{copy.tafsirMinutesRead(readingMinutes)}</Text> : null}
       </View>
       {error && !data ? (
-        <ErrorCard error={error} onRetry={() => void refetch()} />
+        <ErrorCard error={error} message={copy.errorTafsir} onRetry={() => void refetch()} />
       ) : isLoading || !data ? (
         <View style={styles.loading} testID="tafsir-loading">
           <Shimmer width="100%" height={18} />

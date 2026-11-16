@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import { useChapters, useJuzs } from '../../../api/queries';
+import { copy } from '../../../copy';
 import type { Chapter, Juz } from '../../../api/types';
 import { haptics } from '../../../haptics';
 import { JuzList } from '../JuzList';
@@ -63,7 +64,7 @@ describe('SurahList', () => {
     const q = query<Chapter[]>({ error: new Error('Could not reach Jariya.') });
     (useChapters as jest.Mock).mockReturnValue(q);
     await render(<SurahList />);
-    expect(screen.getByText('Could not reach Jariya.')).toBeTruthy();
+    expect(screen.getByText(copy.errorSurah)).toBeTruthy();
     await fireEvent.press(screen.getByText('Try again'));
     expect(q.refetch).toHaveBeenCalled();
   });

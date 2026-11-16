@@ -3,18 +3,19 @@ import { AccessibleText as Text } from './AccessibleText';
 import type { ApiError } from '../api/client';
 import { useJariya } from '../theme/theme';
 import { Glass } from './Glass';
+import { copy } from '../copy';
 
-export function ErrorCard({ error, onRetry }: { error: ApiError | Error; onRetry: () => void }) {
+export function ErrorCard({ error, onRetry, message }: { error: ApiError | Error; onRetry: () => void; message?: string }) {
   const j = useJariya();
   return (
     <Glass style={styles.card}>
-      <Text style={[styles.message, { color: j.ink }]}>{error.message}</Text>
+      <Text style={[styles.message, { color: j.ink }]}>{message ?? error.message}</Text>
       <Pressable
         accessibilityRole="button"
-        onPress={onRetry}
+        onPress={(event) => { event.stopPropagation(); onRetry(); }}
         style={[styles.button, { backgroundColor: j.buttonFill }]}
       >
-        <Text style={[styles.buttonText, { color: j.buttonInk }]}>Try again</Text>
+        <Text style={[styles.buttonText, { color: j.buttonInk }]}>{copy.retry}</Text>
       </Pressable>
     </Glass>
   );

@@ -104,7 +104,7 @@ export function WordSheet({ loc }: { loc: string }) {
       </>
     );
   } else if (error) {
-    body = <ErrorCard error={error} onRetry={refetch} />;
+    body = <ErrorCard error={error} message={copy.errorWord} onRetry={refetch} />;
   } else if (settled) {
     body = <Text style={[sheet.rowText, { color: j.soft }]}>This word couldn’t be found</Text>;
   } else {

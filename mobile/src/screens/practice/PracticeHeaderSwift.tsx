@@ -1,10 +1,13 @@
-import { Gauge, HStack, Text, VStack } from '@expo/ui/swift-ui';
+import { Gauge, HStack, RNHostView, Text, VStack } from '@expo/ui/swift-ui';
 import { foregroundStyle } from '@expo/ui/swift-ui/modifiers';
+import { View } from 'react-native';
+import { router } from 'expo-router';
 import type { VocabSummary } from '../../api/vocab';
 import { coveragePercent } from '../../api/vocab';
 import { copy } from '../../copy';
 import { useJariya } from '../../theme/theme';
 import { SwiftButton, SwiftCard, SwiftError, SwiftLoading, ringModifiers, swiftFont } from '../../ui/swift';
+import { EmptyState } from '../../ui/EmptyState';
 
 interface Props {
   summary: VocabSummary | undefined;
@@ -38,6 +41,18 @@ export function PracticeHeaderSwift({ summary, error, onRetry, onCustom, onQuick
       ) : (
         <SwiftLoading label="Loading" />
       )}
+      {summary && summary.mastered + summary.learning === 0 ? (
+        <RNHostView matchContents>
+          <View style={{ width: '100%' }}>
+            <EmptyState
+              title={copy.practiceEmptyTitle}
+              message={copy.practiceEmptyMessage}
+              actionLabel={copy.openReader}
+              onAction={() => router.push('/read')}
+            />
+          </View>
+        </RNHostView>
+      ) : null}
       <HStack spacing={12}>
         <SwiftButton label={copy.customPractice} variant="outlined" fill={false} onPress={onCustom} />
         <SwiftButton label={copy.quickPractice} variant="filled" fill={false} onPress={onQuick} />

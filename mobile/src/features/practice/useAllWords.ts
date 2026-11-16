@@ -32,6 +32,7 @@ export function useAllWords() {
     sort,
     setSort,
     words: list,
+    isLoading: words.isLoading,
     total: words.data?.pages[0]?.total ?? 0,
     topShare: words.data?.pages[0]?.topShare,
     /** Another page exists to load. */

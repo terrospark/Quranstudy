@@ -22,6 +22,7 @@ import { Row } from '../../src/ui/sand/Row';
 import { SettingsSwift } from '../../src/screens/settings/SettingsSwift';
 import { swiftUIScreens } from '../../src/ui/swift/available';
 import { MAX_FONT_SCALE } from '../../src/theme/type';
+import { useTips } from '../../src/state/tips';
 
 /** SwiftUI on iOS (spec §4.6); the React Native screen everywhere else. */
 export default function Settings() {
@@ -57,7 +58,7 @@ export function SettingsNative() {
   const contentInset = useTabContentInset();
   const activeId = useActiveLearnerId();
   const stats = useReadingStats(activeId);
-  const { family, appearance, reduceGlass, setFamily, setAppearance, setReduceGlass } = useThemeSettings();
+  const { family, appearance, reduceGlass, haptics, setFamily, setAppearance, setReduceGlass, setHaptics } = useThemeSettings();
 
   return (
     <LargeTitle title="Settings" bottomInset={contentInset}>
@@ -94,6 +95,20 @@ export function SettingsNative() {
           <Control>
             <SegmentedControl label={copy.settingsMode} hideLabel options={APPEARANCES} value={appearance} onChange={setAppearance} />
           </Control>
+          <Row
+            icon="sparkle"
+            label={copy.settingsHaptics}
+            subtitle={copy.settingsHapticsHint}
+            trailing={
+              <Switch
+                accessibilityLabel={copy.settingsHaptics}
+                value={haptics}
+                onValueChange={setHaptics}
+                trackColor={{ true: j.accent, false: j.ringTrack }}
+              />
+            }
+          />
+          <Row icon="gear" label={copy.settingsResetTips} subtitle={copy.settingsResetTipsHint} onPress={() => useTips.getState().reset()} />
           <Row
             icon="glass"
             label={copy.settingsReduceGlass}

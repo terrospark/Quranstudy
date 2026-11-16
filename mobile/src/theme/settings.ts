@@ -7,9 +7,11 @@ interface ThemeSettings {
   family: Family;
   appearance: Appearance;
   reduceGlass: boolean;
+  haptics: boolean;
   setFamily: (family: Family) => void;
   setAppearance: (appearance: Appearance) => void;
   setReduceGlass: (reduceGlass: boolean) => void;
+  setHaptics: (haptics: boolean) => void;
 }
 
 /** Version 2 made Sand the default: a theme stored before it moves to Sand once. */
@@ -23,9 +25,11 @@ export const useThemeSettings = create<ThemeSettings>()(
       family: 'sand',
       appearance: 'system',
       reduceGlass: false,
+      haptics: true,
       setFamily: (family) => set({ family }),
       setAppearance: (appearance) => set({ appearance }),
       setReduceGlass: (reduceGlass) => set({ reduceGlass }),
+      setHaptics: (haptics) => set({ haptics }),
     }),
     {
       name: 'jariya.theme',

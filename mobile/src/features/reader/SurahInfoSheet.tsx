@@ -3,12 +3,15 @@ import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { useChapters } from '../../api/queries';
 import { useJariya } from '../../theme/theme';
 import { sheet } from './sheetStyles';
+import { ErrorCard } from '../../ui/ErrorCard';
+import { copy } from '../../copy';
 
 /** The surah's names, how many verses it has and where it was revealed. */
 export function SurahInfoSheet({ chapterId }: { chapterId: number }) {
   const j = useJariya();
-  const chapter = useChapters().data?.find((c) => c.id === chapterId);
-  if (!chapter) return <ScrollView contentContainerStyle={sheet.body} />;
+  const chapters = useChapters();
+  const chapter = chapters.data?.find((c) => c.id === chapterId);
+  if (!chapter) return <ScrollView contentContainerStyle={sheet.body}>{chapters.error ? <ErrorCard error={chapters.error} message={copy.errorSurah} onRetry={() => void chapters.refetch()} /> : null}</ScrollView>;
   return (
     <ScrollView contentContainerStyle={sheet.body}>
       <Text accessibilityRole="header" style={[sheet.heading, { color: j.ink }]}>{chapter.nameSimple}</Text>

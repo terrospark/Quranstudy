@@ -12,6 +12,10 @@ import { Segmented } from '../../ui/Segmented';
 import { SandButton } from '../../ui/sand/SandButton';
 import { useAllWords } from './useAllWords';
 import { MAX_FONT_SCALE } from '../../theme/type';
+import { EmptyState } from '../../ui/EmptyState';
+import { Tip } from '../../ui/Tip';
+import { usePlayer } from '../../audio/player';
+import { markTipSeen } from '../../state/tips';
 
 
 const FILTERS: readonly { value: WordsFilter['state']; label: string }[] = [
@@ -70,6 +74,12 @@ export function AllWords() {
   const j = useJariya();
   const insets = useSafeAreaInsets();
   const w = useAllWords();
+  const playing = usePlayer((state) => state.playing);
+  const clearFilter = () => {
+    w.setQuery('');
+    w.setFilter('all');
+    w.setPos('all');
+  };
 
   return (
     <View style={[styles.screen, { backgroundColor: j.bg, paddingTop: insets.top }]}>
@@ -82,6 +92,7 @@ export function AllWords() {
         </Text>
         <View style={styles.back} />
       </View>
+      <View style={styles.tip}><Tip id="practice" hidden={playing} /></View>
       <View style={styles.toolbar}>
         <View style={styles.buttonSlot}>
           <SandButton label={copy.customPractice} variant="outline" onPress={() => router.push('/practice/surah')} />
@@ -116,14 +127,24 @@ export function AllWords() {
         </Text>
       )}
       {w.error ? (
-        <ErrorCard error={w.error} onRetry={w.retry} />
+        <ErrorCard error={w.error} message={copy.errorPractice} onRetry={w.retry} />
+      ) : !w.isLoading && w.words.length === 0 && w.total === 0 ? (
+        <EmptyState
+          title={copy.emptyWordsTitle}
+          message={copy.emptyWordsMessage}
+          actionLabel={copy.clearFilter}
+          onAction={clearFilter}
+        />
       ) : (
         <FlashList
           testID="all-words-list"
           data={w.words}
           keyExtractor={(x) => x.lemma}
-          renderItem={({ item }) => (
-            <WordRow word={item} onPress={() => router.push(`/practice/word?lemma=${encodeURIComponent(item.lemma)}`)} />
+            renderItem={({ item }) => (
+              <WordRow word={item} onPress={() => {
+                markTipSeen('practice');
+                router.push(`/practice/word?lemma=${encodeURIComponent(item.lemma)}`);
+              }} />
           )}
           onEndReached={w.loadMore}
           contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
@@ -136,6 +157,7 @@ export function AllWords() {
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   header: { minHeight: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 12 },
+  tip: { paddingHorizontal: 20, paddingTop: 4 },
   back: { minHeight: 44, minWidth: 64, justifyContent: 'center' },
   backText: { fontFamily: 'Inter-SemiBold', fontSize: 16 },
   title: { fontFamily: 'Sora-SemiBold', fontSize: 18 },

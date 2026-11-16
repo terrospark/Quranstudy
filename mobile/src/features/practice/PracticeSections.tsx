@@ -13,6 +13,8 @@ import { Shimmer } from '../../ui/Shimmer';
 import { ErrorCard } from '../../ui/ErrorCard';
 import { WordsIllustration } from './wordsIllustration';
 import { MAX_FONT_SCALE } from '../../theme/type';
+import { EmptyState } from '../../ui/EmptyState';
+import { router } from 'expo-router';
 
 interface HeaderProps {
   summary: VocabSummary | undefined;
@@ -39,7 +41,7 @@ export function VocabHeader({ summary, error, onRetry, onCustom, onQuick }: Head
           />
         </View>
       ) : error ? (
-        <ErrorCard error={error} onRetry={onRetry} />
+        <ErrorCard error={error} message={copy.errorPractice} onRetry={onRetry} />
       ) : (
         <View accessible accessibilityLabel="Loading" accessibilityRole="progressbar" style={styles.gaugeWrap}>
           <Shimmer width={220} height={220} radius={110} />
@@ -53,6 +55,14 @@ export function VocabHeader({ summary, error, onRetry, onCustom, onQuick }: Head
           {copy.vocabStatsLine(summary.mastered, summary.learning, summary.remaining)}
         </Text>
       )}
+      {summary && summary.mastered + summary.learning === 0 ? (
+        <EmptyState
+          title={copy.practiceEmptyTitle}
+          message={copy.practiceEmptyMessage}
+          actionLabel={copy.openReader}
+          onAction={() => router.push('/read')}
+        />
+      ) : null}
       <View style={styles.buttons}>
         <View style={styles.buttonSlot}>
           <SandButton label={copy.customPractice} variant="outline" onPress={onCustom} />

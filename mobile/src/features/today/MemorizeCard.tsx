@@ -1,5 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
+import { copy } from '../../copy';
 import type { HifzSummary, Juz } from '../../api/types';
 import { useJariya } from '../../theme/theme';
 import { ErrorCard } from '../../ui/ErrorCard';
@@ -36,7 +37,7 @@ export function MemorizeCard() {
   const j = useJariya();
   const card = useMemorizeSummary();
 
-  if (card.status === 'error') return <ErrorCard error={card.error} onRetry={card.retry} />;
+  if (card.status === 'error') return <ErrorCard error={card.error} message={copy.errorMemorize} onRetry={card.retry} />;
   if (card.status === 'hidden') return null;
   if (card.status === 'loading') {
     return (

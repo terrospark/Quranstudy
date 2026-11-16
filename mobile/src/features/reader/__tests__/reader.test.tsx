@@ -1,5 +1,5 @@
 import { Profiler, type ReactElement } from 'react';
-import { AppState, StyleSheet, type AppStateStatus } from 'react-native';
+import { AccessibilityInfo, AppState, StyleSheet, type AppStateStatus } from 'react-native';
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
@@ -12,6 +12,7 @@ import {
   useVerses,
   useWird,
 } from '../../../api/queries';
+import { copy } from '../../../copy';
 import type { AyahAudio, Chapter, Verse, Word, WirdState } from '../../../api/types';
 import { usePlayer } from '../../../audio/player';
 import { haptics } from '../../../haptics';
@@ -21,6 +22,7 @@ import { useThemeSettings } from '../../../theme/settings';
 import { FlashList } from '@shopify/flash-list';
 import { localDate } from '../../../api/dates';
 import { useDailySession } from '../../../state/dailySession';
+import { useTips } from '../../../state/tips';
 import { AyahActions } from '../AyahActions';
 import { verseHighlight } from '../highlight';
 import { ReaderScreen } from '../ReaderScreen';
@@ -36,6 +38,7 @@ let mockSwift = true;
 jest.mock('../../../ui/swift/available', () => ({ swiftUIScreens: () => mockSwift }));
 jest.mock('expo-router', () => ({
   router: { push: jest.fn(), back: jest.fn(), replace: jest.fn(), canGoBack: jest.fn(() => false) },
+  useFocusEffect: (callback: () => void | (() => void)) => require('react').useEffect(callback, [callback]),
 }));
 jest.mock('expo-keep-awake', () => ({ useKeepAwake: jest.fn() }));
 jest.mock('../../../haptics', () => ({
@@ -178,6 +181,7 @@ beforeEach(() => {
     translationId: 20,
   });
   useReaderPosition.setState({ lastReaderPath: null });
+  useTips.setState({ seen: [] });
   usePlayer.setState({ chapter: null, verseKey: null, word: null, playing: false, loading: false, ...actions });
   (useActiveLearnerId as jest.Mock).mockReturnValue('l1');
   (useChapters as jest.Mock).mockReturnValue({ data: [fatihah], isLoading: false, error: null, refetch: jest.fn() });
@@ -343,7 +347,7 @@ describe('reader screen', () => {
     const refetch = jest.fn();
     (useRecitation as jest.Mock).mockReturnValue({ data: undefined, error: new Error('Audio unavailable'), refetch });
     await render(wrap(<AyahActions verseKey="1:2" />));
-    expect(screen.getByText('Audio unavailable')).toBeTruthy();
+    expect(screen.getByText("Couldn't load this ayah. Check your connection.")).toBeTruthy();
     await fireEvent.press(screen.getByText('Try again'));
     expect(refetch).toHaveBeenCalled();
   });
@@ -379,7 +383,7 @@ describe('reader screen', () => {
     const refetch = jest.fn();
     (useRecitation as jest.Mock).mockReturnValue({ data: undefined, error: new Error('Audio unavailable'), refetch });
     await render(wrap(<ReaderScreen chapter={1} />));
-    expect(screen.getByText('Audio unavailable')).toBeTruthy();
+    expect(screen.getByText(copy.errorAudio)).toBeTruthy();
     await fireEvent.press(screen.getByText('Try again'));
     expect(refetch).toHaveBeenCalled();
   });
@@ -565,7 +569,7 @@ describe('word sheet states', () => {
     const refetch = jest.fn();
     (useVerses as jest.Mock).mockReturnValue({ data: undefined, error: new Error('Offline'), refetch });
     await render(wrap(<WordSheet loc="1:1:2" />));
-    expect(screen.getByText('Offline')).toBeTruthy();
+    expect(screen.getByText("Couldn't load this word. Check your connection.")).toBeTruthy();
     await fireEvent.press(screen.getByText('Try again'));
     expect(refetch).toHaveBeenCalled();
   });
@@ -658,6 +662,46 @@ describe('reader chrome by platform', () => {
     await render(wrap(<ReaderScreen chapter={1} />));
     expect(screen.queryAllByTestId('chrome-bar')).toHaveLength(0);
     for (const name of ['Back', 'Close', 'Play', 'Bookmark', 'Reader settings']) expect(screen.getByRole('button', { name })).toBeTruthy();
+  });
+});
+
+describe('distraction-free reader chrome', () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  it('toggles on a page-background tap', async () => {
+    await render(wrap(<ReaderScreen chapter={1} />));
+    await act(async () => { await Promise.resolve(); });
+    const header = () => screen.getByTestId('reader-header-chrome');
+    expect(header().props.pointerEvents).toBe('box-none');
+    await fireEvent.press(screen.getByTestId('reader-page-background'));
+    expect(header().props.pointerEvents).toBe('none');
+    await fireEvent.press(screen.getByTestId('reader-page-background'));
+    expect(header().props.pointerEvents).toBe('box-none');
+  });
+
+  it('does not toggle chrome when a word is tapped', async () => {
+    await render(wrap(<ReaderScreen chapter={1} />));
+    await act(async () => { await Promise.resolve(); });
+    await fireEvent.press(screen.getByTestId('word-1:1:1'));
+    expect(screen.getByTestId('reader-header-chrome').props.pointerEvents).toBe('box-none');
+    expect(router.push).toHaveBeenCalledWith('/reader/word?loc=1:1:1');
+  });
+
+  it('does not toggle chrome when a tip button is tapped', async () => {
+    await render(wrap(<ReaderScreen chapter={1} />));
+    await act(async () => { await Promise.resolve(); });
+    await fireEvent.press(screen.getByRole('button', { name: 'Dismiss tip' }));
+    expect(screen.getByTestId('reader-header-chrome').props.pointerEvents).toBe('box-none');
+    expect(useTips.getState().seen).toContain('reader');
+  });
+
+  it('keeps chrome shown while a screen reader is enabled', async () => {
+    jest.spyOn(AccessibilityInfo, 'isScreenReaderEnabled').mockResolvedValue(true);
+    jest.spyOn(AccessibilityInfo, 'addEventListener').mockReturnValue({ remove: jest.fn() } as never);
+    await render(wrap(<ReaderScreen chapter={1} />));
+    await act(async () => { await Promise.resolve(); });
+    await fireEvent.press(screen.getByTestId('reader-page-background'));
+    expect(screen.getByTestId('reader-header-chrome').props.pointerEvents).toBe('box-none');
   });
 });
 

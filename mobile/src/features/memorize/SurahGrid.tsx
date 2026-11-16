@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { nextStatus, useHifz, useSetAyahStatus, type AyahStatus } from '../../api/hifz';
 import type { Juz } from '../../api/types';
+import { copy } from '../../copy';
 import { haptics } from '../../haptics';
 import { withAlpha } from '../../theme/contrast';
 import { useJariya } from '../../theme/theme';
@@ -52,7 +53,7 @@ export function SurahGrid({ learnerId, chapter, versesCount, juzOf }: Props) {
     return m;
   }, [hifz.data, chapter]);
 
-  if (hifz.error) return <ErrorCard error={hifz.error} onRetry={() => void hifz.refetch()} />;
+  if (hifz.error) return <ErrorCard error={hifz.error} message={copy.errorMemorize} onRetry={() => void hifz.refetch()} />;
   if (!hifz.data) {
     return (
       <View accessible accessibilityLabel="Loading" accessibilityRole="progressbar" style={styles.pad}>

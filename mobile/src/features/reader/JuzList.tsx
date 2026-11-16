@@ -6,6 +6,7 @@ import { useJariya } from '../../theme/theme';
 import { ErrorCard } from '../../ui/ErrorCard';
 import { ShimmerList } from '../../ui/Shimmer';
 import { NumberRing, listStyles as styles, openReader, type OpenReader } from './SurahList';
+import { copy } from '../../copy';
 
 /** The chapter and ayah a juz starts at, from the first entry of its verse mapping. */
 export function juzStart(juz: Juz): { chapter: number; verse: number } | null {
@@ -38,7 +39,7 @@ function JuzRow({ juz, onOpen }: { juz: Juz; onOpen: OpenReader }) {
 
 export function JuzList({ onOpen = openReader }: { onOpen?: OpenReader } = {}) {
   const { data, isLoading, error, refetch } = useJuzs();
-  if (error) return <ErrorCard error={error} onRetry={() => void refetch()} />;
+  if (error) return <ErrorCard error={error} message={copy.errorJuz} onRetry={() => void refetch()} />;
   if (isLoading || !data) {
     return (
       <View style={styles.loading}>

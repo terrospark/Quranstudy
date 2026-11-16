@@ -39,10 +39,10 @@ export function AyahActions({ verseKey }: { verseKey: string }) {
   return (
     <ScrollView contentContainerStyle={sheet.body}>
       <Text accessibilityRole="header" style={[sheet.heading, { color: j.ink }]}>{`Ayah ${verseKey}`}</Text>
-      <Item icon="play" label="Play from here" disabled={!ayahs} onPress={playFromHere} />
+      {ayahs ? <Item icon="play" label="Play from here" onPress={playFromHere} /> : null}
       <Item icon="list" label={copy.wordsAndRoots} onPress={() => router.push(`/reader/ayah-words?key=${verseKey}`)} />
       <Item icon="tafsir" label={copy.tafsir} onPress={() => router.push(`/reader/tafsir?key=${verseKey}`)} />
-      {error && !ayahs && <ErrorCard error={error} onRetry={() => void refetch()} />}
+      {error && !ayahs && <ErrorCard error={error} message={copy.errorAyah} onRetry={() => void refetch()} />}
       {canMark && <Item icon="check" label="Mark done" onPress={mark} />}
     </ScrollView>
   );

@@ -164,7 +164,7 @@ describe('reflect step', () => {
     (useReflection as jest.Mock).mockReturnValue({ isPending: false, data: undefined, error: new ApiError(0, 'offline', 'Offline'), refetch });
     start(['reflect']);
     await render(wrap(<Reflect />));
-    expect(screen.getByText('Offline')).toBeTruthy();
+    expect(screen.getByText(copy.errorReflection)).toBeTruthy();
     await fireEvent.press(screen.getByText('Try again'));
     expect(refetch).toHaveBeenCalled();
     await fireEvent.press(screen.getByRole('button', { name: copy.skip }));

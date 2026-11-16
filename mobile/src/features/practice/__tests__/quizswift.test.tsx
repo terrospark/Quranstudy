@@ -5,6 +5,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useActiveLearnerId, useVerses } from '../../../api/queries';
 import { useAnswerWord, useQuizQuestions, type QuizQuestion } from '../../../api/vocab';
 import { usePlayer } from '../../../audio/player';
+import { copy } from '../../../copy';
 import { haptics } from '../../../haptics';
 import { palette } from '../../../theme/palettes';
 import { waitFor } from '../../../test-utils/waitFor';
@@ -203,7 +204,7 @@ describe('QuizSwift', () => {
     const refetch = jest.fn();
     (useQuizQuestions as jest.Mock).mockReturnValue(result({ error: new Error('Not enough different words here for a quiz'), refetch }));
     await render(ui());
-    expect(screen.getByText('Not enough different words here for a quiz')).toBeTruthy();
+    expect(screen.getByText(copy.errorPractice)).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
     expect(refetch).toHaveBeenCalled();
     await screen.unmount();

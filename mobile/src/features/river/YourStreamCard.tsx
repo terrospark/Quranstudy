@@ -87,8 +87,8 @@ export function YourStreamCard({ learnerId, state, error, onRetry, dueCount }: P
   const chapters = useChapters().data ?? [];
   const lastReaderPath = useReaderPosition((s) => s.lastReaderPath);
 
-  if (error) return <ErrorCard error={error} onRetry={onRetry} />;
-  if (state?.portionError) return <ErrorCard error={new Error(PASSAGE_ERROR)} onRetry={onRetry} />;
+  if (error) return <ErrorCard error={error} message={copy.errorToday} onRetry={onRetry} />;
+  if (state?.portionError) return <ErrorCard error={new Error(PASSAGE_ERROR)} message={copy.errorToday} onRetry={onRetry} />;
   if (!state) {
     return (
       <View style={styles.pad}>

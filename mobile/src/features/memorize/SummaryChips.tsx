@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { useHifzDue } from '../../api/hifz';
 import { useHifzSummary } from '../../api/queries';
+import { copy } from '../../copy';
 import { useJariya } from '../../theme/theme';
 import { ErrorCard } from '../../ui/ErrorCard';
 import { Glass } from '../../ui/Glass';
@@ -52,8 +53,8 @@ export function SummaryChips({ learnerId }: { learnerId: string | null }) {
         )}
         {due.data ? <Chip value={due.data.length} label="Due today" /> : !due.error && <ChipPlaceholder />}
       </View>
-      {summary.error && <ErrorCard error={summary.error} onRetry={() => void summary.refetch()} />}
-      {due.error && <ErrorCard error={due.error} onRetry={() => void due.refetch()} />}
+      {summary.error && <ErrorCard error={summary.error} message={copy.errorMemorize} onRetry={() => void summary.refetch()} />}
+      {due.error && <ErrorCard error={due.error} message={copy.errorReview} onRetry={() => void due.refetch()} />}
     </View>
   );
 }
