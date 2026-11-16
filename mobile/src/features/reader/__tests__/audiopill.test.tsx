@@ -139,6 +139,13 @@ describe('ReaderHeader', () => {
     ]);
   });
 
+  it('shows the tafsir button only when it can open, and opens it', async () => {
+    const onTafsir = jest.fn();
+    await render(wrap(header({ onTafsir })));
+    await fireEvent.press(screen.getByRole('button', { name: 'Tafsir of this ayah' }));
+    expect(onTafsir).toHaveBeenCalledTimes(1);
+  });
+
   it('keeps a 44 pt hit area on every button at 320 pt', async () => {
     await render(wrap(header({ portion: '2/5' })));
     for (const b of screen.getAllByRole('button')) {

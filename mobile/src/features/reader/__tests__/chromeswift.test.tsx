@@ -113,6 +113,14 @@ describe('ReaderHeaderSwift', () => {
     await render(wrap(header()));
     expect(screen.getByRole('button', { name: 'Al-Baqarah, playback' })).toBeTruthy();
   });
+
+  it('the tafsir button opens the tafsir for the ayah in view', async () => {
+    const onTafsir = jest.fn();
+    await render(wrap(header({ onTafsir })));
+    expect(screen.getByRole('button', { name: 'Tafsir of this ayah' })).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Tafsir of this ayah' }));
+    expect(onTafsir).toHaveBeenCalled();
+  });
 });
 
 describe('AudioPillSwift', () => {

@@ -320,6 +320,14 @@ describe('playback quick choices', () => {
     expect(usePlayer.getState()).toMatchObject({ playing: false, verseKey: null });
   });
 
+  it('the Tafsir item opens the tafsir sheet for that ayah', async () => {
+    const { router } = jest.requireMock('expo-router') as { router: { push: jest.Mock } };
+    router.push.mockClear();
+    await render(wrap(<AyahActions verseKey="1:2" />));
+    await fireEvent.press(screen.getByText('Tafsir'));
+    expect(router.push).toHaveBeenCalledWith('/reader/tafsir?key=1:2');
+  });
+
   it('only the pill uses the choice: "Play from here" still plays on through the surah', async () => {
     usePlayRange.getState().choose('ayah');
     await render(wrap(<AyahActions verseKey="1:2" />));

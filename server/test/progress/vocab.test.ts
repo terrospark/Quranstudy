@@ -253,3 +253,80 @@ describe.skipIf(!TEST_DATABASE_URL)('vocabulary progress (Postgres + RLS)', () =
     expect(res.json().word_progress).toHaveLength(2);
   });
 });
+
+describe.skipIf(!TEST_DATABASE_URL)('vocabulary word search keeps every match (Postgres + RLS)', () => {
+  let t: Awaited<ReturnType<typeof createTestDb>>;
+  let app: FastifyInstance;
+  const clock = new Date('2026-11-12T11:00:00Z');
+  let learner = '';
+
+  // One needle ("book") hits a Latin lemma exactly, an Arabic lemma through its gloss, and a
+  // third lemma through both its lemma and gloss — so the search must return all three
+  // rather than collapsing to the exact match alone.
+  const SEARCH_WORDS: [string, number, number, number, string, string, string][] = [
+    ['2:1:1', 2, 1, 1, 'N', 'book', 'a written work'],
+    ['2:2:1', 2, 2, 1, 'N', 'كِتَاب', 'book'],
+    ['2:3:1', 2, 3, 1, 'N', 'booklet', 'a small book'],
+  ];
+
+  beforeAll(async () => {
+    t = await createTestDb();
+    await createAuthUsers(t.url, [USER_A]);
+    await importRoots({ db: t.db, corpusText: MINI_CORPUS, qf: fakeQf(), chapters: [1] });
+    await t.db.asService(async (q) => {
+      for (const [location, chapter, verse, position, pos, lemma, gloss] of SEARCH_WORDS) {
+        await q.query(
+          `insert into quran_words (location, chapter, verse, position, lemma, pos, form_label, gloss)
+           values ($1, $2, $3, $4, $5, $6, 'word', $7)`,
+          [location, chapter, verse, position, lemma, pos, gloss],
+        );
+      }
+    });
+    ({ app } = await buildUserDataApp(t.db, { now: () => clock }));
+    await app.inject({
+      method: 'POST',
+      url: '/v1/me',
+      headers: auth(USER_A),
+      payload: { role: 'learner', adult_attested: true },
+    });
+    const created = await app.inject({
+      method: 'POST',
+      url: '/v1/learners',
+      headers: auth(USER_A),
+      payload: {
+        kind: 'self',
+        nickname: 'Reader',
+        age_band: '18_plus',
+        level: 'memorizing',
+        goal: 'memorize',
+      },
+    });
+    learner = created.json().learner.id as string;
+  });
+
+  afterAll(async () => {
+    await app?.close();
+    await t?.drop();
+  });
+
+  const words = async (q: string) =>
+    (
+      await app.inject({
+        method: 'GET',
+        url: `/v1/learners/${learner}/vocab/words?q=${encodeURIComponent(q)}`,
+        headers: auth(USER_A),
+      })
+    ).json();
+
+  it('returns every gloss and lemma match', async () => {
+    const res = await words('book');
+    const lemmas = res.words.map((w: { lemma: string }) => w.lemma);
+    expect(res.total).toBe(3);
+    expect(new Set(lemmas)).toEqual(new Set(['book', 'كِتَاب', 'booklet']));
+  });
+
+  it('still returns a word matched only through its gloss', async () => {
+    const res = await words('written');
+    expect(res.words.map((w: { lemma: string }) => w.lemma)).toEqual(['book']);
+  });
+});

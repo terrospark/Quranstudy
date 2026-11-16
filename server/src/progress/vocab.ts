@@ -298,7 +298,7 @@ export async function vocabRoutes(
         );
         chapterLemmas = new Set(rows.map((r) => r.lemma));
       }
-      let all = lemmas
+      const all = lemmas
         .filter((l) => {
           const state = progress.get(l.lemma)?.state ?? 'new';
           if (qs.state !== 'all' && state !== qs.state) return false;
@@ -308,8 +308,6 @@ export async function vocabRoutes(
             return false;
           return true;
         });
-      const exactMatch = needle ? all.find((l) => l.lemma.toLowerCase() === needle) : undefined;
-      if (exactMatch) all = [exactMatch];
       const byAlpha = (a: Lemma, b: Lemma) => a.lemma.localeCompare(b.lemma);
       const byFrequency = (a: Lemma, b: Lemma) =>
         b.occurrences - a.occurrences || byAlpha(a, b);
