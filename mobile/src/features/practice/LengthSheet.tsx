@@ -4,7 +4,7 @@ import { copy } from '../../copy';
 import { sheet } from '../reader/sheetStyles';
 import { LENGTHS, quizPath } from './lengthRoute';
 import { useJariya } from '../../theme/theme';
-import { SandButton } from '../../ui/sand/SandButton';
+import { ActionButton } from '../../ui/primitives/ActionButton';
 import { MAX_FONT_SCALE } from '../../theme/type';
 
 /** "Choose a practice length": two pills, carrying the mode and range on to the quiz (spec §6.5). */
@@ -22,7 +22,7 @@ export function LengthSheet() {
       <View style={{ flexDirection: 'row', gap: 12 }}>
         {LENGTHS.map((n) => (
           <View key={n} style={{ flex: 1 }}>
-            <SandButton label={copy.lengthOption(n)} variant="outline" onPress={() => choose(n)} />
+            <ActionButton label={copy.lengthOption(n)} variant="outline" onPress={() => choose(n)} />
           </View>
         ))}
       </View>

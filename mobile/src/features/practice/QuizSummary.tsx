@@ -2,7 +2,7 @@ import { StyleSheet, View } from 'react-native';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { copy } from '../../copy';
 import { useJariya } from '../../theme/theme';
-import { SandButton } from '../../ui/sand/SandButton';
+import { ActionButton } from '../../ui/primitives/ActionButton';
 import { MAX_FONT_SCALE } from '../../theme/type';
 
 interface Props {
@@ -29,10 +29,10 @@ export function QuizSummary({ correct, total, masteredCount, onDone, onPracticeA
       )}
       <View style={styles.buttons}>
         <View style={styles.slot}>
-          <SandButton label={copy.quizDone} variant="outline" onPress={onDone} />
+          <ActionButton label={copy.quizDone} variant="outline" onPress={onDone} />
         </View>
         <View style={styles.slot}>
-          <SandButton label={copy.quizPracticeAgain} variant="filled" tone="teal" onPress={onPracticeAgain} />
+          <ActionButton label={copy.quizPracticeAgain} variant="filled" tone="teal" onPress={onPracticeAgain} />
         </View>
       </View>
     </View>

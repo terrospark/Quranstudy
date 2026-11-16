@@ -1,5 +1,6 @@
 export { swiftUIScreens } from './available';
 export { swiftFont, type SwiftFontToken } from './type';
+export { SwiftEditorialHeading, SwiftNumberMark, SwiftSectionLabel } from './SwiftText';
 export { SwiftScreen, ProfileToolbarButton } from './SwiftScreen';
 export { SwiftCard } from './SwiftCard';
 export { SwiftButton } from './SwiftButton';

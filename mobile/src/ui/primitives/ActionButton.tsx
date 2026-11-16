@@ -16,7 +16,7 @@ type Props = {
   disabled?: boolean;
 };
 
-export function SandButton({ label, onPress, variant, tone = 'brown', icon, disabled }: Props) {
+export function ActionButton({ label, onPress, variant, tone = 'brown', icon, disabled }: Props) {
   const j = useJariya();
   const teal = tone === 'teal';
   let bg = 'transparent';

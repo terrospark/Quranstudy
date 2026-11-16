@@ -61,7 +61,7 @@ it('a pressable is not rendered for a row without an action', async () => {
   expect(screen.queryByRole('button')).toBeNull();
 });
 
-it('uses the Sand metrics: a 24-radius card, 56-high rows, the UI face, a short divider', async () => {
+it('uses shared paper metrics: a 14-radius card, 56-high rows, the UI face, a short divider', async () => {
   await render(
     <SettingsGroup title="About">
       <SettingsRow icon={icon} label="Privacy policy" hint="What we keep" onPress={() => {}} />
@@ -70,7 +70,7 @@ it('uses the Sand metrics: a 24-radius card, 56-high rows, the UI face, a short 
   );
   const j = palette('paper', false);
   const card = StyleSheet.flatten(screen.getByTestId('settings-card').props.style);
-  expect(card).toMatchObject({ borderRadius: 24, borderWidth: 1, backgroundColor: j.card, borderColor: j.cardBorder });
+  expect(card).toMatchObject({ borderRadius: 14, borderWidth: StyleSheet.hairlineWidth, backgroundColor: j.card, borderColor: j.cardBorder });
   const row = screen.getByRole('button', { name: 'Privacy policy' });
   expect(StyleSheet.flatten(row.props.style).minHeight).toBe(56);
   expect(StyleSheet.flatten(screen.getByText('Privacy policy').props.style)).toMatchObject({ fontFamily: font.ui, fontSize: 17 });

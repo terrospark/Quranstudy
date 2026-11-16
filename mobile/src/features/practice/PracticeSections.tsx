@@ -5,10 +5,10 @@ import { coveragePercent } from '../../api/vocab';
 import { copy } from '../../copy';
 import { useJariya } from '../../theme/theme';
 import { Icon } from '../../ui/icons';
-import { ArcGauge } from '../../ui/sand/ArcGauge';
-import { Card } from '../../ui/sand/Card';
-import { Row } from '../../ui/sand/Row';
-import { SandButton } from '../../ui/sand/SandButton';
+import { ArcGauge } from '../../ui/primitives/ArcGauge';
+import { Card } from '../../ui/primitives/Card';
+import { Row } from '../../ui/primitives/Row';
+import { ActionButton } from '../../ui/primitives/ActionButton';
 import { Shimmer } from '../../ui/Shimmer';
 import { ErrorCard } from '../../ui/ErrorCard';
 import { WordsIllustration } from './wordsIllustration';
@@ -65,10 +65,10 @@ export function VocabHeader({ summary, error, onRetry, onCustom, onQuick }: Head
       ) : null}
       <View style={styles.buttons}>
         <View style={styles.buttonSlot}>
-          <SandButton label={copy.customPractice} variant="outline" onPress={onCustom} />
+          <ActionButton label={copy.customPractice} variant="outline" onPress={onCustom} />
         </View>
         <View style={styles.buttonSlot}>
-          <SandButton label={copy.quickPractice} variant="filled" tone="teal" onPress={onQuick} />
+          <ActionButton label={copy.quickPractice} variant="filled" tone="teal" onPress={onQuick} />
         </View>
       </View>
     </View>

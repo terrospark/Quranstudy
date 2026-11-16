@@ -15,7 +15,7 @@ import { useA11y } from './a11y';
 import { Glass } from './Glass';
 import { ProgressLine } from './ProgressLine';
 import { liquidGlassAvailable } from './native/liquidGlass';
-import { useLayout } from './sand/useLayout';
+import { useLayout } from './primitives/useLayout';
 import { TABLET_BAR_GAP, TABLET_BAR_HEIGHT } from './tabs/tabItems';
 import { MAX_FONT_SCALE } from '../theme/type';
 

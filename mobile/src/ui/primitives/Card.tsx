@@ -17,5 +17,5 @@ export function Card({ children, style, testID }: Props) {
 }
 
 const styles = StyleSheet.create({
-  card: { borderRadius: 24, borderWidth: 1, overflow: 'hidden' },
+  card: { borderRadius: 14, borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden' },
 });

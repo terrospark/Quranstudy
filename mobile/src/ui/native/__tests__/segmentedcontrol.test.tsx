@@ -65,7 +65,7 @@ describe('SegmentedControl', () => {
     expect(screen.getByTestId('swiftui-picker').props.accessibilityLabel).toBe('Mode');
   });
 
-  it('Android renders the SegmentedPill for three options with 44 pt targets', async () => {
+  it('Android renders the ChoicePill for three options with 44 pt targets', async () => {
     setOS('android');
     await render(<SegmentedControl options={three} value="a" onChange={jest.fn()} label="Mode" />);
     expect(screen.getByTestId('segmented-pill')).toBeTruthy();

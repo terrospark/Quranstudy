@@ -11,7 +11,7 @@ import { targetLine } from '../../features/memorize/TargetCard';
 import { haptics } from '../../haptics';
 import { copy } from '../../copy';
 import { useJariya } from '../../theme/theme';
-import { useLayout } from '../../ui/sand/useLayout';
+import { useLayout } from '../../ui/primitives/useLayout';
 import { SwiftButton, SwiftCard, SwiftError, SwiftLoading, SwiftScreen, ProfileToolbarButton, ringModifiers, swiftFont } from '../../ui/swift';
 import { useFirstFocus } from '../../ui/useFirstFocus';
 import { PracticeHeaderSwift } from './PracticeHeaderSwift';

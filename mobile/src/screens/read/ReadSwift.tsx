@@ -14,7 +14,8 @@ import { useReaderPosition } from '../../state/readerPosition';
 import { useJariya } from '../../theme/theme';
 import { ProfileToolbarButton, SwiftError, SwiftIconButton, SwiftLoading, SwiftScreen, swiftFont, tappable } from '../../ui/swift';
 import { useFirstFocus } from '../../ui/useFirstFocus';
-import { ContinueSwift, StarBadgeSwift } from './ContinueSwift';
+import { ContinueSwift } from './ContinueSwift';
+import { SwiftNumberMark } from '../../ui/swift';
 import { StatsStripSwift } from './StatsStripSwift';
 import { SurahRowSwift } from './SurahRowSwift';
 
@@ -46,7 +47,7 @@ function JuzRowSwift({ juz }: { juz: Juz }) {
           : [accessibilityLabel(`Juz ${juz.number}`)]),
       ]}
     >
-      <StarBadgeSwift n={juz.number} size={40} />
+      <SwiftNumberMark n={juz.number} size={28} />
       <VStack alignment="leading" spacing={2}>
         <Text modifiers={[swiftFont('uiSemiBold', 17), foregroundStyle(j.ink)]}>{`Juz ${juz.number}`}</Text>
         {s ? <Text modifiers={[swiftFont('ui', 13), foregroundStyle(j.goldText)]}>{`Starts at ${s.chapter}:${s.verse}`}</Text> : null}

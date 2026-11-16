@@ -7,7 +7,7 @@ import { copy } from '../../copy';
 import type { WeekDay } from '../../features/read/weekDays';
 import { formatCompact, formatDuration, formatPercent } from '../../format';
 import { useJariya } from '../../theme/theme';
-import { useLayout } from '../../ui/sand/useLayout';
+import { useLayout } from '../../ui/primitives/useLayout';
 import { SwiftCard, swiftFont } from '../../ui/swift';
 
 type Props = { streak: number; week: WeekDay[]; points: number | null; seconds: number; ayatRead: number };

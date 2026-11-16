@@ -21,7 +21,7 @@ import { useActiveLearnerId, useMe } from '../../api/queries';
 import { useJariya } from '../../theme/theme';
 import { liquidGlassAvailable } from '../native/liquidGlass';
 import { useTabContentInset } from '../NowPlaying';
-import { useLayout } from '../sand/useLayout';
+import { useLayout } from '../primitives/useLayout';
 import { swiftFont } from './type';
 
 type Props = {
@@ -29,7 +29,7 @@ type Props = {
   /** Trailing toolbar content, e.g. the profile button. */
   trailing?: ReactNode;
   onRefresh?: () => Promise<void>;
-  /** The page fill behind the content (a colour or gradient, edge to edge); the Sand page colour by default. */
+  /** The page fill behind the content (a colour or gradient, edge to edge); the paper colour by default. */
   wash?: ShapeStyle;
   /** 'narrow' centres a 608 pt column on a tablet (Settings, Memorize); 'wide' fills the width. */
   column?: 'wide' | 'narrow';

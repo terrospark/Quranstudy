@@ -6,8 +6,8 @@ import { WHATS_NEW } from '../../src/features/account/whatsNew';
 import { useJariya } from '../../src/theme/theme';
 import { type as font } from '../../src/theme/type';
 import { LargeTitle } from '../../src/ui/LargeTitle';
-import { Card } from '../../src/ui/sand/Card';
-import { Column } from '../../src/ui/sand/Column';
+import { Card } from '../../src/ui/primitives/Card';
+import { Column } from '../../src/ui/primitives/Column';
 import { MAX_FONT_SCALE } from '../../src/theme/type';
 
 export default function WhatsNew() {

@@ -3,8 +3,8 @@ import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { copy } from '../../copy';
 import { useJariya } from '../../theme/theme';
 import { type as font } from '../../theme/type';
-import { Card } from '../../ui/sand/Card';
-import { SandButton } from '../../ui/sand/SandButton';
+import { Card } from '../../ui/primitives/Card';
+import { ActionButton } from '../../ui/primitives/ActionButton';
 import { shareJariya } from './share';
 import { MAX_FONT_SCALE } from '../../theme/type';
 
@@ -21,7 +21,7 @@ export function ShareBanner() {
         {copy.shareBannerBody}
       </Text>
       <View style={styles.button}>
-        <SandButton variant="filled" label={copy.shareButton} icon="share" onPress={() => void shareJariya()} />
+        <ActionButton variant="filled" label={copy.shareButton} icon="share" onPress={() => void shareJariya()} />
       </View>
     </Card>
   );
