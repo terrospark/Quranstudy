@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { memo, useState } from 'react';
+import { memo, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { useTafsir } from '../../api/tafsir';
@@ -65,6 +65,7 @@ function InlineTafsir({ verseKey, readerStyle }: { verseKey: string; readerStyle
 interface Props {
   verseKey: string;
   translations: { id: number; text: string }[];
+  leadingMark?: ReactNode;
   translationScale?: number;
   readerStyle?: TafsirReadingStyle;
 }
@@ -73,6 +74,7 @@ interface Props {
 export const AyahStudy = memo(function AyahStudy({
   verseKey,
   translations,
+  leadingMark,
   translationScale = 1,
   readerStyle = 'classic',
 }: Props) {
@@ -94,7 +96,7 @@ export const AyahStudy = memo(function AyahStudy({
         onPress={(event) => { event.stopPropagation(); choose(t); }}
         style={styles.tab}
       >
-        <Text style={[styles.tabText, { color: readerStyle === 'classic' ? (on ? j.ink : j.muted) : translationColors.text, opacity: readerStyle === 'classic' || on ? 1 : 0.6, borderBottomColor: on ? j.goldText : 'transparent' }]}>
+        <Text style={[styles.tabText, { color: readerStyle === 'classic' ? (on ? j.ink : j.muted) : translationColors.text, opacity: readerStyle === 'classic' || on ? 1 : 0.6, borderBottomColor: on ? j.accent : 'transparent' }]}>
           {label}
         </Text>
       </Pressable>
@@ -107,20 +109,22 @@ export const AyahStudy = memo(function AyahStudy({
         {tabButton('tafsir', copy.tafsir)}
       </View>
       {tab === 'translation' ? (
-        translations.map((t) => (
-          <Text
-            key={t.id}
-            style={[
-              styles.translation,
-              {
-                color: readerStyle === 'classic' ? j.soft : translationColors.text,
-                fontSize: 14.5 * translationScale,
-                lineHeight: 22 * translationScale,
-              },
-            ]}
-          >
-            {t.text}
-          </Text>
+        translations.map((t, index) => (
+          <View key={t.id} style={styles.translationLine}>
+            {index === 0 ? leadingMark : null}
+            <Text
+              style={[
+                styles.translation,
+                {
+                  color: readerStyle === 'classic' ? j.soft : translationColors.text,
+                  fontSize: 17 * translationScale,
+                  lineHeight: 23 * translationScale,
+                },
+              ]}
+            >
+              {t.text}
+            </Text>
+          </View>
         ))
       ) : (
         <InlineTafsir verseKey={verseKey} readerStyle={readerStyle} />
@@ -133,7 +137,8 @@ const styles = StyleSheet.create({
   tabs: { flexDirection: 'row', gap: 16, marginTop: 2 },
   tab: { minHeight: 44, justifyContent: 'center' },
   tabText: { fontFamily: font.uiMedium, fontSize: 13, paddingBottom: 3, borderBottomWidth: 1.5 },
-  translation: { fontFamily: 'Inter-Regular', fontSize: 14.5, lineHeight: 22 },
+  translationLine: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, marginTop: 6 },
+  translation: { flex: 1, fontFamily: 'CrimsonPro-Regular', fontSize: 17, lineHeight: 23 },
   inline: { gap: 4 },
   loading: { gap: 8, paddingVertical: 4 },
   link: { minHeight: 44, justifyContent: 'center' },
