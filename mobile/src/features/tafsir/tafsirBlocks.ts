@@ -12,6 +12,7 @@ export interface Run {
   italic?: boolean;
   sup?: boolean;
   arabic?: boolean;
+  link?: boolean;
 }
 
 export interface Block {
@@ -78,7 +79,7 @@ const BLOCK_TAGS: Record<string, BlockKind> = {
 export function tafsirBlocks(html: string): Block[] {
   const blocks: Block[] = [];
   let current: Block | null = null;
-  const marks = { bold: 0, italic: 0, sup: 0, arabic: 0 };
+  const marks = { bold: 0, italic: 0, sup: 0, arabic: 0, link: 0 };
   const containers: BlockKind[] = [];
   const lists: { ordered: boolean; n: number }[] = [];
   const spanArabic: boolean[] = [];
@@ -117,13 +118,15 @@ export function tafsirBlocks(html: string): Block[] {
       if (marks.italic) run.italic = true;
       if (marks.sup) run.sup = true;
       if (part.arabic || marks.arabic) run.arabic = true;
+      if (marks.link) run.link = true;
       const prev = current!.runs[current!.runs.length - 1];
       if (
         prev &&
         !!prev.bold === !!run.bold &&
         !!prev.italic === !!run.italic &&
         !!prev.sup === !!run.sup &&
-        !!prev.arabic === !!run.arabic
+        !!prev.arabic === !!run.arabic &&
+        !!prev.link === !!run.link
       ) {
         prev.text += run.text;
       } else {
@@ -146,7 +149,8 @@ export function tafsirBlocks(html: string): Block[] {
       if (current) (current as Block).runs.push({ text: '\n' });
       continue;
     }
-    if (name === 'b' || name === 'strong') marks.bold += closing ? -1 : 1;
+    if (name === 'a') marks.link += closing ? -1 : 1;
+    else if (name === 'b' || name === 'strong') marks.bold += closing ? -1 : 1;
     else if (name === 'i' || name === 'em') marks.italic += closing ? -1 : 1;
     else if (name === 'sup') marks.sup += closing ? -1 : 1;
     else if (name === 'span') {
@@ -187,3 +191,33 @@ export function tafsirBlocks(html: string): Block[] {
 
 /** The plain text of a passage, for screen readers and previews. */
 export const blocksText = (blocks: Block[]) => blocks.map((b) => b.runs.map((r) => r.text).join('')).join('\n\n');
+
+/** Words per minute is deliberately conservative for a commentary passage. */
+export function readingTime(text: string): number {
+  const words = text.trim().split(/\s+/).filter(Boolean).length;
+  return Math.max(1, Math.ceil(words / 200));
+}
+
+/** Keep long Moderate/Detailed passages approachable without losing any source text. */
+export function chunkTafsirBlocks(blocks: Block[], maxParagraphs = 4, maxWords = 1200): Block[][] {
+  if (blocks.length === 0) return [];
+  const chunks: Block[][] = [];
+  let chunk: Block[] = [];
+  let paragraphs = 0;
+  let words = 0;
+
+  for (const block of blocks) {
+    chunk.push(block);
+    const text = block.runs.map((run) => run.text).join('');
+    words += text.trim().split(/\s+/).filter(Boolean).length;
+    if (block.kind === 'p') paragraphs += 1;
+    if (paragraphs >= maxParagraphs || words >= maxWords) {
+      chunks.push(chunk);
+      chunk = [];
+      paragraphs = 0;
+      words = 0;
+    }
+  }
+  if (chunk.length) chunks.push(chunk);
+  return chunks;
+}
