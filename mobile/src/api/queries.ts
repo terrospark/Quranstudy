@@ -85,20 +85,6 @@ export const useVerses = (chapter: number, translationId = 20) =>
     },
   });
 
-/** Verses on a mushaf page, used to resolve page navigation to its first ayah. */
-export const usePageVerses = (pageNumber: number, translationId = 20) =>
-  useQuery<Verse[]>({
-    queryKey: ['page-verses', pageNumber, translationId],
-    staleTime: Infinity,
-    enabled: Number.isInteger(pageNumber) && pageNumber >= 1 && pageNumber <= 604,
-    queryFn: async ({ signal }) => {
-      const res = parseVersePage(
-        await api(`/v1/content/pages/${pageNumber}/verses?language=en&translations=${translationId}`, { signal }),
-      );
-      return res.verses;
-    },
-  });
-
 export const useReciters = () =>
   useQuery<Reciter[]>({
     queryKey: ['reciters'],
