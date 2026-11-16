@@ -93,6 +93,15 @@ export function TafsirSheet({ verseKey, level: initialLevel }: { verseKey: strin
     const session = speechSession.current;
     const paragraph = speechQueue.current[speechIndex.current]!;
     setHighlightedBlock(paragraph.blockIndex);
+    // Open any "Continue reading" sections the speech has reached, so the highlight is on screen.
+    let shown = 0;
+    let needed = 0;
+    for (const chunk of chunks) {
+      needed += 1;
+      shown += chunk.length;
+      if (paragraph.blockIndex < shown) break;
+    }
+    setChunkCount((count) => Math.max(count, needed));
     const y = readingAreaTop.current + (blockPositions.current.get(paragraph.blockIndex) ?? paragraph.blockIndex * 80);
     scrollRef.current?.scrollTo({ y: Math.max(0, y - 72), animated: true });
     Speech.speak(paragraph.text, {
