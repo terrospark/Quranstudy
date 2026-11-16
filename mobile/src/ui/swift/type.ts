@@ -6,7 +6,7 @@ import * as accessibility from '../a11y';
 export type SwiftFontToken = keyof typeof fontToken;
 const getBoldText = (accessibility as Partial<typeof accessibility>).getBoldText ?? (() => false);
 
-/** A Sand type token as a SwiftUI font modifier; always sized, so an unresolved family still reads. */
+/** A shared type token as a SwiftUI font modifier; always sized, so an unresolved family still reads. */
 export function swiftFont(token: SwiftFontToken, size: number) {
   return font({
     family: fontFamilyForAccessibility(fontToken[token], getBoldText()) ?? fontToken[token],

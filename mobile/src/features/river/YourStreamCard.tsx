@@ -1,7 +1,6 @@
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
-import Svg, { Circle } from 'react-native-svg';
 import { useChapters } from '../../api/queries';
 import type { Chapter, WirdPortion, WirdState } from '../../api/types';
 import { copy } from '../../copy';
@@ -9,15 +8,13 @@ import { haptics } from '../../haptics';
 import { useReaderPosition } from '../../state/readerPosition';
 import { useJariya } from '../../theme/theme';
 import { ErrorCard } from '../../ui/ErrorCard';
-import { Glass } from '../../ui/Glass';
+import { Card } from '../../ui/primitives/Card';
 import { ShimmerList } from '../../ui/Shimmer';
 import { chapterOf } from '../reader/useVerse';
 import { streamFill } from './fill';
 import { MAX_FONT_SCALE } from '../../theme/type';
 
 const PASSAGE_ERROR = "Couldn't load today's passage.";
-const RING = 56;
-const RING_STROKE = 6;
 
 /** The first unread ayah of today's portion, or its surah once all are read. */
 export function continuePath(portion: WirdPortion): string {
@@ -33,44 +30,6 @@ export function whereLabel(path: string, chapters: Chapter[]): string | null {
   const chapter = Number(m[1]);
   const name = chapters.find((c) => c.id === chapter)?.nameSimple ?? `Surah ${chapter}`;
   return copy.continueFrom(name, m[2] ? Number(m[2]) : null);
-}
-
-function Ring({ done, goal, fraction, label }: { done: number; goal: number; fraction: number; label: string }) {
-  const j = useJariya();
-  const c = RING / 2;
-  const r = c - RING_STROKE / 2;
-  const circumference = 2 * Math.PI * r;
-  return (
-    <View
-      accessible
-      accessibilityRole="progressbar"
-      accessibilityLabel={label}
-      accessibilityValue={{ min: 0, max: goal, now: Math.min(done, goal) }}
-      style={styles.ring}
-    >
-      <Svg width={RING} height={RING}>
-        <Circle cx={c} cy={c} r={r} fill="none" stroke={j.ringTrack} strokeWidth={RING_STROKE} />
-        {fraction > 0 && (
-          <Circle
-            cx={c}
-            cy={c}
-            r={r}
-            fill="none"
-            stroke={j.accent}
-            strokeWidth={RING_STROKE}
-            strokeLinecap="round"
-            strokeDasharray={`${circumference * fraction} ${circumference}`}
-            transform={`rotate(-90 ${c} ${c})`}
-          />
-        )}
-      </Svg>
-      <View style={[StyleSheet.absoluteFill, styles.ringLabelBox]}>
-        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.ringLabel, { color: j.ink }]}>
-          {done}
-        </Text>
-      </View>
-    </View>
-  );
 }
 
 interface Props {
@@ -121,7 +80,7 @@ export function YourStreamCard({ learnerId, state, error, onRetry, dueCount }: P
 
   if (!fill) {
     return (
-      <Glass kind="card" testID="your-stream" radius={24} style={styles.card}>
+      <Card testID="your-stream" style={styles.card}>
         <Text style={[styles.title, { color: j.ink }]}>{copy.noGoal}</Text>
         <View style={styles.actions}>
           <Pressable
@@ -136,7 +95,7 @@ export function YourStreamCard({ learnerId, state, error, onRetry, dueCount }: P
           </Pressable>
           {review}
         </View>
-      </Glass>
+      </Card>
     );
   }
 
@@ -144,18 +103,21 @@ export function YourStreamCard({ learnerId, state, error, onRetry, dueCount }: P
   const joined = state.today.completed || fraction >= 1;
   const title = joined ? copy.streamJoined : copy.streamToGo(Math.max(0, goal - done), unit);
   return (
-    <Glass kind="card" testID="your-stream" radius={24} style={styles.card}>
+    <Card testID="your-stream" style={styles.card}>
       <View style={styles.row}>
-        <Ring
-          done={done}
-          goal={goal}
-          fraction={fraction}
-          label={`${done} of ${goal} ${copy.unitLabel(goal, unit)} read`}
-        />
         <View style={styles.texts}>
           <Text style={[styles.title, { color: j.ink }]}>{title}</Text>
           {where && <Text style={[styles.detail, { color: j.soft }]}>{where}</Text>}
         </View>
+      </View>
+      <View
+        accessible
+        accessibilityRole="progressbar"
+        accessibilityLabel={`${done} of ${goal} ${copy.unitLabel(goal, unit)} read`}
+        accessibilityValue={{ min: 0, max: goal, now: Math.min(done, goal) }}
+        style={[styles.progressTrack, { backgroundColor: j.outline }]}
+      >
+        <View style={[styles.progressFill, { width: `${Math.min(1, fraction) * 100}%`, backgroundColor: j.accent }]} />
       </View>
       <View style={styles.actions}>
         <Pressable
@@ -170,7 +132,7 @@ export function YourStreamCard({ learnerId, state, error, onRetry, dueCount }: P
         </Pressable>
         {review}
       </View>
-    </Glass>
+    </Card>
   );
 }
 
@@ -179,11 +141,10 @@ const styles = StyleSheet.create({
   card: { marginHorizontal: 20, padding: 18, gap: 14 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   texts: { flex: 1, gap: 2 },
-  title: { fontFamily: 'Inter-SemiBold', fontSize: 17, lineHeight: 23 },
+  title: { fontFamily: 'Fraunces-SemiBold', fontSize: 20, lineHeight: 26 },
   detail: { fontFamily: 'Inter-Regular', fontSize: 14, lineHeight: 20 },
-  ring: { width: RING, height: RING },
-  ringLabelBox: { alignItems: 'center', justifyContent: 'center' },
-  ringLabel: { fontFamily: 'Sora-SemiBold', fontSize: 15 },
+  progressTrack: { height: 4, width: '100%', overflow: 'hidden', borderRadius: 2 },
+  progressFill: { height: '100%', borderRadius: 2 },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   primary: {
     flexGrow: 1,

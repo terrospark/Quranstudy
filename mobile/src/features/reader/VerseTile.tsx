@@ -219,6 +219,57 @@ export const VerseTile = memo(function VerseTile({
   const repeatAyah = usePlayback((s) => (active ? s.prefsFor(learnerId).repeatAyah : 1));
   const repeating = active && repeatAyah > 1 && ayahRep > 0;
   const ringColor = active ? readerColors.accent : readerStyle === 'classic' ? j.muted : readerColors.text;
+  const marker = (
+    <View style={styles.marker}>
+      <Pressable
+        testID={`ring-${verse.verseKey}`}
+        accessibilityRole="button"
+        accessibilityLabel={`Ayah ${verse.verseNumber}, actions`}
+        onPress={(event) => { event.stopPropagation(); router.push(`/reader/ayah?key=${verse.verseKey}`); }}
+        style={styles.ringHit}
+      >
+        <View testID={`ring-view-${verse.verseKey}`} style={[styles.ring, repeating ? styles.ringBare : { borderColor: ringColor }]}>
+          {repeating && (
+            <RepeatRing
+              verseKey={verse.verseKey}
+              fraction={Math.min(ayahRep, repeatAyah) / repeatAyah}
+              track={readerColors.ringTrack}
+              color={readerColors.accent}
+            />
+          )}
+          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.ringText, { color: ringColor }]}>
+            {verse.verseNumber}
+          </Text>
+        </View>
+      </Pressable>
+      {repeating && (
+        <View
+          accessible
+          accessibilityLabel={copy.repeatRingLabel(verse.verseNumber, ayahRep, repeatAyah)}
+          style={styles.repeat}
+        >
+          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.repeatText, { color: j.soft }]}>
+            {copy.repeatOf(ayahRep, repeatAyah)}
+          </Text>
+        </View>
+      )}
+      {wird === 'done' && (
+        <View accessible accessibilityLabel={`Ayah ${verse.verseNumber} done`} style={styles.checkHit}>
+          <Icon name="check" size={20} color={readerColors.accent} />
+        </View>
+      )}
+      {wird === 'todo' && (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Mark ayah ${verse.verseNumber} done`}
+          onPress={(event) => { event.stopPropagation(); onMarkDone(verse.verseKey); }}
+          style={styles.checkHit}
+        >
+          <Icon name="check" size={20} color={j.muted} />
+        </Pressable>
+      )}
+    </View>
+  );
 
   return (
     <View style={styles.tile}>
@@ -227,66 +278,20 @@ export const VerseTile = memo(function VerseTile({
           {words.map((w) => (
             <WordCell key={w.location} word={w} verseKey={verse.verseKey} script={script} active={w.position === word} g={g} fadeMs={fadeMs} hl={hl} showGloss={showWordMeanings} textColor={wordTextColor} mutedColor={glossMutedColor} tajweed={tajweed} readerStyle={readerStyle} readerBackground={readerColors.background} highlightStyle={highlightStyle} />
           ))}
-          <View style={styles.marker}>
-            <Pressable
-              testID={`ring-${verse.verseKey}`}
-              accessibilityRole="button"
-              accessibilityLabel={`Ayah ${verse.verseNumber}, actions`}
-              onPress={(event) => { event.stopPropagation(); router.push(`/reader/ayah?key=${verse.verseKey}`); }}
-              style={styles.ringHit}
-            >
-              <View testID={`ring-view-${verse.verseKey}`} style={[styles.ring, repeating ? styles.ringBare : { borderColor: ringColor }]}>
-                {repeating && (
-                  <RepeatRing
-                    verseKey={verse.verseKey}
-                    fraction={Math.min(ayahRep, repeatAyah) / repeatAyah}
-                    track={readerColors.ringTrack}
-                    color={readerColors.accent}
-                  />
-                )}
-                <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.ringText, { color: ringColor }]}>
-                  {arabicIndic(verse.verseNumber)}
-                </Text>
-              </View>
-            </Pressable>
-            {repeating && (
-              <View
-                accessible
-                accessibilityLabel={copy.repeatRingLabel(verse.verseNumber, ayahRep, repeatAyah)}
-                style={styles.repeat}
-              >
-                <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.repeatText, { color: j.soft }]}>
-                  {copy.repeatOf(ayahRep, repeatAyah)}
-                </Text>
-              </View>
-            )}
-            {wird === 'done' && (
-              <View accessible accessibilityLabel={`Ayah ${verse.verseNumber} done`} style={styles.checkHit}>
-                <Icon name="check" size={20} color={readerColors.accent} />
-              </View>
-            )}
-            {wird === 'todo' && (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={`Mark ayah ${verse.verseNumber} done`}
-                onPress={(event) => { event.stopPropagation(); onMarkDone(verse.verseKey); }}
-                style={styles.checkHit}
-              >
-                <Icon name="check" size={20} color={j.muted} />
-              </Pressable>
-            )}
-          </View>
         </View>
         {showTranslation && (
           <AyahStudy
             verseKey={verse.verseKey}
             translations={translations}
+            leadingMark={marker}
             translationScale={translationScale}
             readerStyle={readerStyle}
           />
         )}
+        {showTranslation && translations.length === 0 ? marker : null}
+        {!showTranslation ? marker : null}
       </Animated.View>
-      <View style={[styles.divider, { backgroundColor: j.glassEdge }]} />
+      <View style={[styles.divider, { backgroundColor: j.outline }]} />
     </View>
   );
 });
@@ -300,12 +305,12 @@ const styles = StyleSheet.create({
   gloss: { fontFamily: 'Inter-Regular', textAlign: 'center' },
   marker: { flexDirection: 'row-reverse', alignItems: 'center' },
   ringHit: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  ring: { width: 30, height: 30, borderRadius: 15, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  ring: { width: 28, height: 28, borderRadius: 14, borderWidth: StyleSheet.hairlineWidth, alignItems: 'center', justifyContent: 'center' },
   repeat: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 4 },
   repeatText: { fontFamily: 'Inter-Regular', fontSize: 13 },
   checkHit: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   // The repeat ring draws its own track in place of the border.
   ringBare: { borderWidth: 0 },
-  ringText: { fontFamily: 'NotoKufiArabic-Regular', fontSize: 12 },
+  ringText: { fontFamily: 'Inter-Medium', fontSize: 12 },
   divider: { height: StyleSheet.hairlineWidth, marginTop: 4 },
 });

@@ -13,7 +13,7 @@ import { formatCompact, formatPercent } from '../../format';
 import { useThemeSettings } from '../../theme/settings';
 import { useJariya } from '../../theme/theme';
 import { SF } from '../../ui/native/Symbol';
-import { SwiftButton, SwiftCard, SwiftScreen, swiftFont, tappable } from '../../ui/swift';
+import { SwiftCard, SwiftScreen, SwiftSectionLabel, swiftFont, tappable } from '../../ui/swift';
 import type { IconName } from '../../ui/icons';
 import { useTips } from '../../state/tips';
 
@@ -27,7 +27,7 @@ type RowProps = {
   last?: boolean;
 };
 
-/** A Sand settings row as SwiftUI: gold icon, label, subtitle; a chevron when it opens something. */
+/** A paper settings row as SwiftUI: monochrome icon, label, subtitle and a quiet chevron. */
 function SwiftRow({ icon, label, subtitle, onPress, comingSoon, trailing, last }: RowProps) {
   const j = useJariya();
   const sub = comingSoon ? (subtitle ? `${subtitle} · ${copy.comingSoon}` : copy.comingSoon) : subtitle;
@@ -43,14 +43,14 @@ function SwiftRow({ icon, label, subtitle, onPress, comingSoon, trailing, last }
           ...(action ? tappable(a11y, action) : [accessibilityElement('ignore'), accessibilityLabel(a11y)]),
         ]}
       >
-        <Image systemName={(SF[icon] ?? 'circle') as SFSymbol} size={22} color={comingSoon ? j.muted : j.goldText} />
+        <Image systemName={(SF[icon] ?? 'circle') as SFSymbol} size={22} color={comingSoon ? j.muted : j.ink} />
         <VStack alignment="leading" spacing={2}>
           <Text modifiers={[swiftFont('ui', 17), foregroundStyle(comingSoon ? j.muted : j.ink)]}>{label}</Text>
           {sub ? <Text modifiers={[swiftFont('ui', 14), foregroundStyle(j.muted)]}>{sub}</Text> : null}
         </VStack>
         <Spacer />
         {trailing}
-        {action && !trailing ? <Image systemName="chevron.right" size={16} color={j.gold} /> : null}
+        {action && !trailing ? <Image systemName="chevron.right" size={16} color={j.ink} /> : null}
       </HStack>
       {last ? null : <Divider modifiers={[padding({ leading: 38 })]} />}
     </VStack>
@@ -58,10 +58,9 @@ function SwiftRow({ icon, label, subtitle, onPress, comingSoon, trailing, last }
 }
 
 function Group({ title, children }: { title: string; children: ReactNode }) {
-  const j = useJariya();
   return (
     <VStack alignment="leading" spacing={8}>
-      <Text modifiers={[swiftFont('uiMedium', 14), foregroundStyle(j.soft), padding({ horizontal: 8 })]}>{title}</Text>
+      <SwiftSectionLabel>{title}</SwiftSectionLabel>
       <SwiftCard>{children}</SwiftCard>
     </VStack>
   );
@@ -77,12 +76,6 @@ export function SettingsSwift() {
 
   return (
     <SwiftScreen title="Settings" column="narrow" testID="settings-swift">
-      <SwiftCard testID="share-banner" tint={j.washes.banner[0] ?? j.card}>
-        <Text modifiers={[swiftFont('display', 22), foregroundStyle(j.ink)]}>{copy.shareBannerTitle}</Text>
-        <Text modifiers={[swiftFont('ui', 15), foregroundStyle(j.soft)]}>{copy.shareBannerBody}</Text>
-        <SwiftButton label={copy.shareButton} systemImage="square.and.arrow.up" onPress={share} />
-      </SwiftCard>
-
       <Group title={copy.settingsReading}>
         <SwiftRow icon="book" label={copy.settingsReader} subtitle={copy.settingsReaderHint} onPress={() => router.push('/reader/settings')} />
         <SwiftRow

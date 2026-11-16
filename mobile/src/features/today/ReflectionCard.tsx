@@ -3,7 +3,7 @@ import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { copy } from '../../copy';
 import { useJariya } from '../../theme/theme';
 import { ErrorCard } from '../../ui/ErrorCard';
-import { Glass } from '../../ui/Glass';
+import { Card } from '../../ui/primitives/Card';
 import { ShimmerList } from '../../ui/Shimmer';
 import { useReflectionText } from './useReflectionText';
 
@@ -26,22 +26,22 @@ export function ReflectionCard() {
   const { arabic, translation, credit } = reflection;
 
   return (
-    <Glass kind="card" radius={24} testID="reflection-card" style={styles.card}>
-      <Text style={[styles.label, { color: j.soft }]}>Reflection of the day</Text>
+    <Card testID="reflection-card" style={styles.card}>
+      <Text style={[styles.label, { color: j.ink }]}>Reflection of the day</Text>
       <Text accessibilityLanguage="ar" style={[styles.arabic, { color: j.ink }]}>{arabic}</Text>
       {translation.length > 0 && (
         <Text style={[styles.translation, { color: j.ink }]}>{`“${translation}”`}</Text>
       )}
       <Text style={[styles.credit, { color: j.muted }]}>{credit}</Text>
-    </Glass>
+    </Card>
   );
 }
 
 const styles = StyleSheet.create({
   pad: { paddingHorizontal: 20 },
   card: { marginHorizontal: 20, padding: 18, gap: 14 },
-  label: { fontFamily: 'Inter-SemiBold', fontSize: 12, letterSpacing: 0.8, textTransform: 'uppercase' },
+  label: { fontFamily: 'Fraunces-SemiBold', fontSize: 18 },
   arabic: { fontFamily: 'AmiriQuran', fontSize: 26, lineHeight: 52, textAlign: 'center', writingDirection: 'rtl' },
-  translation: { fontFamily: 'Inter-Regular', fontSize: 15, lineHeight: 22 },
+  translation: { fontFamily: 'CrimsonPro-Regular', fontSize: 18, lineHeight: 25 },
   credit: { fontFamily: 'Inter-Regular', fontSize: 13, lineHeight: 18 },
 });

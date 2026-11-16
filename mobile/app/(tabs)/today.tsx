@@ -15,7 +15,6 @@ import { SessionButton } from '../../src/features/session/SessionButton';
 import { RootOfTheDayCard } from '../../src/features/roots/RootOfTheDayCard';
 import { MemorizeCard } from '../../src/features/today/MemorizeCard';
 import { ReflectionCard } from '../../src/features/today/ReflectionCard';
-import { Sky } from '../../src/features/today/Sky';
 import { TodayHeader } from '../../src/features/today/TodayHeader';
 import { haptics } from '../../src/haptics';
 import { useLearner } from '../../src/state/learner';
@@ -102,7 +101,6 @@ export function TodayNative() {
     <LargeTitle
       title={copy.riverTitle[band]}
       header={<TodayHeader band={band} date={now} />}
-      background={<Sky band={band} />}
       right={<ProfileButton />}
       bottomInset={contentInset}
       refreshing={refreshing}

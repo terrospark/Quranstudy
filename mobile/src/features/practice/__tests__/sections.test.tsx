@@ -19,7 +19,7 @@ describe('VocabHeader', () => {
         onQuick={onQuick}
       />,
     );
-    expect(screen.getByText('4.70%')).toBeTruthy();
+    expect(screen.getByText('4.70% · Qur’an covered')).toBeTruthy();
     expect(screen.getByText('47 mastered · 10 learning · 943 remaining')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Custom practice' }));
     expect(onCustom).toHaveBeenCalled();
@@ -43,7 +43,7 @@ describe('VocabHeader', () => {
     expect(onRetry).toHaveBeenCalled();
   });
 
-  it('is 0.00% for a new learner with nothing mastered', async () => {
+  it('shows zero coverage for a new learner with nothing mastered', async () => {
     await render(
       <VocabHeader
         summary={{ mastered: 0, learning: 0, remaining: 4738, total: 4738, due: 0, coverage: { mastered: 0, learning: 0 } }}
@@ -53,7 +53,7 @@ describe('VocabHeader', () => {
         onQuick={jest.fn()}
       />,
     );
-    expect(screen.getByText('0.00%')).toBeTruthy();
+    expect(screen.getByText('0.00% · Qur’an covered')).toBeTruthy();
   });
 });
 

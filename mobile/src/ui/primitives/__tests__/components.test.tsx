@@ -5,9 +5,9 @@ import { getAnimatedStyle } from 'react-native-reanimated';
 import { palette } from '../../../theme/palettes';
 import { Card } from '../Card';
 import { Row } from '../Row';
-import { SegmentedPill } from '../SegmentedPill';
-import { SandButton } from '../SandButton';
-import { StarBadge } from '../StarBadge';
+import { ChoicePill } from '../ChoicePill';
+import { ActionButton } from '../ActionButton';
+import { NumberMark } from '../NumberMark';
 
 // The project has no Node typings, so describe the few calls used here.
 const fs = jest.requireActual('fs') as { readFileSync(file: string, enc: 'utf8'): string };
@@ -18,7 +18,7 @@ let mockDark = false;
 jest.mock('../../../theme/theme', () => {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const { palette: pal } = require('../../../theme/palettes');
-  return { useJariya: () => pal('sand', mockDark) };
+  return { useJariya: () => pal('paper', mockDark) };
 });
 jest.mock('@react-native-async-storage/async-storage', () =>
   // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -31,14 +31,14 @@ jest.mock('../../a11y', () => ({
 
 const flat = (el: { props: { style?: unknown } }) =>
   StyleSheet.flatten(el.props.style as never) as Record<string, unknown>;
-const j = palette('sand' as never, false);
+const j = palette('paper' as never, false);
 
-describe('sand base components', () => {
+describe('shared UI components', () => {
   it('Card is a bordered card surface', async () => {
     await render(<Card testID="c" />);
     const s = flat(screen.getByTestId('c'));
-    expect(s.borderRadius).toBe(24);
-    expect(s.borderWidth).toBe(1);
+    expect(s.borderRadius).toBe(14);
+    expect(s.borderWidth).toBe(StyleSheet.hairlineWidth);
     expect(s.backgroundColor).toBe(j.card);
     expect(s.borderColor).toBe(j.cardBorder);
   });
@@ -73,7 +73,7 @@ describe('sand base components', () => {
   it('Row comingSoon: muted, not a button, reads "Notifications, Coming soon"', async () => {
     for (const dark of [false, true]) {
       mockDark = dark;
-      const pal = palette('sand', dark);
+      const pal = palette('paper', dark);
       await render(<Row icon="bell" label="Notifications" onPress={jest.fn()} comingSoon />);
       // No button role and no Pressable: RNTL's press would reach the composite's onPress prop, so the role is the check.
       expect(screen.queryByRole('button')).toBeNull();
@@ -87,18 +87,18 @@ describe('sand base components', () => {
     mockDark = false;
   });
 
-  it('SegmentedPill segments are at least 44pt tall touch targets', async () => {
+  it('ChoicePill segments are at least 44pt tall touch targets', async () => {
     await render(
-      <SegmentedPill label="Mode" options={[{ value: 'a', label: 'Alpha' }, { value: 'b', label: 'Beta' }]} value="a" onChange={() => {}} />,
+      <ChoicePill label="Mode" options={[{ value: 'a', label: 'Alpha' }, { value: 'b', label: 'Beta' }]} value="a" onChange={() => {}} />,
     );
     const seg = StyleSheet.flatten(screen.getByRole('radio', { name: 'Alpha' }).props.style);
     expect(seg.minHeight).toBeGreaterThanOrEqual(44);
   });
 
-  it('SegmentedPill selects, announces a radiogroup and calls onChange', async () => {
+  it('ChoicePill selects, announces a radiogroup and calls onChange', async () => {
     const onChange = jest.fn();
     await render(
-      <SegmentedPill
+      <ChoicePill
         label="Mode"
         options={[
           { value: 'a', label: 'Alpha' },
@@ -116,15 +116,15 @@ describe('sand base components', () => {
     expect(onChange).toHaveBeenCalledWith('b');
   });
 
-  it('SandButton variants use the right colours, and disabled is outlined with muted text', async () => {
+  it('ActionButton variants use the right colours, and disabled is outlined with muted text', async () => {
     const press = jest.fn();
     await render(
       <>
-        <SandButton label="Brown" variant="filled" onPress={press} />
-        <SandButton label="Teal" variant="filled" tone="teal" onPress={press} />
-        <SandButton label="OutTeal" variant="outline" tone="teal" onPress={press} />
-        <SandButton label="OutBrown" variant="outline" onPress={press} />
-        <SandButton label="Off" variant="filled" onPress={press} disabled />
+        <ActionButton label="Brown" variant="filled" onPress={press} />
+        <ActionButton label="Teal" variant="filled" tone="teal" onPress={press} />
+        <ActionButton label="OutTeal" variant="outline" tone="teal" onPress={press} />
+        <ActionButton label="OutBrown" variant="outline" onPress={press} />
+        <ActionButton label="Off" variant="filled" onPress={press} disabled />
       </>,
     );
     const btn = (n: string) => flat(screen.getByRole('button', { name: n }));
@@ -147,35 +147,59 @@ describe('sand base components', () => {
     expect(press).toHaveBeenCalledTimes(1);
   });
 
-  it('StarBadge shows its number', async () => {
-    await render(<StarBadge n={36} />);
+  it('NumberMark shows its number in the 28pt outlined circle', async () => {
+    await render(<NumberMark n={36} />);
     expect(screen.getByText('36')).toBeTruthy();
+    expect(flat(screen.getByTestId('number-mark'))).toMatchObject({
+      width: 28,
+      height: 28,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderRadius: 14,
+      borderColor: j.soft,
+    });
   });
 
   it('components use no hard-coded colours', () => {
-    for (const f of ['Card', 'Row', 'SegmentedPill', 'SandButton', 'StarBadge']) {
+    for (const f of ['Card', 'Row', 'ChoicePill', 'ActionButton', 'NumberMark']) {
       const src = fs.readFileSync(path.join(__dirname, '..', `${f}.tsx`), 'utf8');
       expect(src.match(/#[0-9a-fA-F]{3,8}\b/g)).toBeNull();
     }
   });
 
-  it.each([false, true])('StarBadge number reads on the badge fill (dark=%s)', async (dark) => {
+  it.each([false, true])('NumberMark number reads on paper (dark=%s)', async (dark) => {
     mockDark = dark;
-    const pj = palette('sand' as never, dark);
-    await render(<StarBadge n={7} />);
+    const pj = palette('paper' as never, dark);
+    await render(<NumberMark n={7} />);
     const color = flat(screen.getByText('7')).color as string;
-    expect(color).toBe(pj.ink);
-    expect(contrast(color, pj.goldBadge)).toBeGreaterThanOrEqual(4.5);
+    expect(color).toBe(pj.soft);
+    expect(contrast(color, pj.bg)).toBeGreaterThanOrEqual(4.5);
     mockDark = false;
   });
 
+  it('editorial text uses Fraunces headings and small-caps secondary labels', async () => {
+    const { EditorialHeading, SectionLabel } = require('../EditorialText') as typeof import('../EditorialText');
+    await render(
+      <>
+        <EditorialHeading>Read</EditorialHeading>
+        <SectionLabel>Continue</SectionLabel>
+      </>,
+    );
+    expect(flat(screen.getByText('Read'))).toMatchObject({ fontFamily: 'Fraunces-SemiBold', fontSize: 22 });
+    expect(flat(screen.getByText('Continue'))).toMatchObject({
+      fontFamily: 'Inter-Medium',
+      fontSize: 12,
+      letterSpacing: 0.6,
+      textTransform: 'uppercase',
+    });
+  });
+
   it.each([false, true])(
-    'SegmentedPill selected ring is 3:1 on the track; unselected reserves 1pt (dark=%s)',
+    'ChoicePill selected ring is 3:1 on the track; unselected reserves 1pt (dark=%s)',
     async (dark) => {
       mockDark = dark;
-      const pj = palette('sand' as never, dark);
+      const pj = palette('paper' as never, dark);
       await render(
-        <SegmentedPill
+        <ChoicePill
           label="M"
           options={[
             { value: 'a', label: 'A' },
@@ -188,7 +212,7 @@ describe('sand base components', () => {
       const ring = flat(screen.getByTestId('segmented-pill-selected'));
       expect(ring.borderWidth).toBe(1);
       expect(ring.borderColor).toBe(pj.goldText);
-      expect(contrast(pj.goldText, pj.sand)).toBeGreaterThanOrEqual(3);
+      expect(contrast(pj.goldText, pj.track)).toBeGreaterThanOrEqual(3);
       const other = flat(screen.getByRole('radio', { name: 'B' }));
       expect(other.borderWidth).toBe(1);
       expect(other.borderColor).toBe('transparent');
@@ -201,10 +225,10 @@ describe('sand base components', () => {
     expect(screen.getByRole('button', { name: 'Reading, Font and size' })).toBeTruthy();
   });
 
-  it('SegmentedPill places the pill at the selected option on first layout without sliding', async () => {
+  it('ChoicePill places the pill at the selected option on first layout without sliding', async () => {
     jest.useFakeTimers();
     await render(
-      <SegmentedPill
+      <ChoicePill
         label="M"
         options={[
           { value: 'a', label: 'A' },

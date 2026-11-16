@@ -27,5 +27,5 @@ export function TodayHeader({ band, date }: Props) {
 const styles = StyleSheet.create({
   root: { gap: 4, paddingRight: 12 },
   band: { fontFamily: 'Inter-Medium', fontSize: 13, letterSpacing: 0.3 },
-  title: { fontFamily: 'Sora-SemiBold', fontSize: 30, lineHeight: 36 },
+  title: { fontFamily: 'Fraunces-SemiBold', fontSize: 30, lineHeight: 36 },
 });

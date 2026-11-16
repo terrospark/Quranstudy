@@ -4,12 +4,11 @@ import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Chapter } from '../../api/types';
 import { copy } from '../../copy';
-import { useChipName } from './readerChrome';
 import { useReaderSettings } from './readerSettings';
 import { readerMenuItems, showReaderMenu } from './readerMenu';
 import { useJariya } from '../../theme/theme';
-import { Glass } from '../../ui/Glass';
 import { Icon, type IconName } from '../../ui/icons';
+import { useBookmark } from './readerChrome';
 import { MAX_FONT_SCALE } from '../../theme/type';
 
 export const HEADER_HEIGHT = 44;
@@ -18,58 +17,54 @@ interface Props {
   chapter: number;
   meta: Chapter | undefined;
   onClose: () => void;
-  /** Today's portion in this surah, "2/5", when there is one. */
-  portion?: string;
-  /** Opens the tafsir for the ayah in view. */
+  visibleVerse?: () => number | null;
   onTafsir?: () => void;
 }
 
-function Button({ icon, label, onPress }: { icon: IconName; label: string; onPress: () => void }) {
+function Button({ icon, label, onPress, text }: { icon?: IconName; label: string; onPress: () => void; text?: string }) {
   const j = useJariya();
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={styles.button}>
-      <Icon name={icon} color={j.soft} size={20} />
+      {text ? <Text style={[styles.aa, { color: j.ink }]}>{text}</Text> : icon ? <Icon name={icon} color={j.ink} size={20} /> : null}
     </Pressable>
   );
 }
 
-/** Back, the surah that is playing (or open), tafsir, the map, more and close. */
-export function ReaderHeader({ chapter, meta, onClose, portion, onTafsir }: Props) {
+/** Plain Back / surah / Aa / more reader header. */
+export function ReaderHeader({ chapter, meta, onClose, visibleVerse = () => null, onTafsir }: Props) {
   const j = useJariya();
   const insets = useSafeAreaInsets();
   const showTranslation = useReaderSettings((s) => s.showTranslation);
   const setShowTranslation = useReaderSettings((s) => s.setShowTranslation);
-  const name = useChipName(chapter, meta);
+  const bookmark = useBookmark(chapter, visibleVerse);
+  const name = meta?.nameSimple ?? `Surah ${chapter}`;
+  const openMore = () =>
+    showReaderMenu(
+      readerMenuItems({
+        showTranslation,
+        setShowTranslation,
+        push: (path) => router.push(path as never),
+        infoPath: `/reader/info?chapter=${chapter}`,
+        onTafsir,
+        onBookmark: bookmark,
+      }),
+    );
 
   return (
-    <Glass kind="chrome" strength="bar" radius={0} style={[styles.header, { paddingTop: insets.top, minHeight: insets.top + HEADER_HEIGHT }]}>
+    <View style={[styles.header, { paddingTop: insets.top, minHeight: insets.top + HEADER_HEIGHT, backgroundColor: j.bg, borderBottomColor: j.outline }]}>
       <Button icon="back" label={copy.readerBack} onPress={onClose} />
-      {portion && (
-        <View accessible accessibilityLabel={`Today’s portion: ${portion.replace('/', ' of ')} ayahs`} style={[styles.portion, { borderColor: j.outline }]}>
-          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.portionText, { color: j.ink }]}>
-            {portion}
-          </Text>
-        </View>
-      )}
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={copy.chipLabel(name)}
-        onPress={() => router.push('/reader/playback')}
-        style={[styles.chip, { borderColor: j.outline }]}
+      <Text
+        accessibilityRole="header"
+        maxFontSizeMultiplier={MAX_FONT_SCALE}
+        numberOfLines={1}
+        pointerEvents="none"
+        style={[styles.title, { color: j.ink }]}
       >
-        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} numberOfLines={2} style={[styles.chipText, { color: j.ink }]}>
-          {name}
-        </Text>
-      </Pressable>
-      {onTafsir && <Button icon="tafsir" label={copy.readerTafsir} onPress={onTafsir} />}
-      <Button icon="map" label={copy.readerMap} onPress={() => router.push('/reader/map')} />
-      <Button
-        icon="more"
-        label={copy.readerMore}
-        onPress={() => showReaderMenu(readerMenuItems({ showTranslation, setShowTranslation, push: (p) => router.push(p as never) }))}
-      />
-      <Button icon="close" label={copy.readerClose} onPress={onClose} />
-    </Glass>
+        {name}
+      </Text>
+      <Button text="Aa" label="Reader settings" onPress={() => router.push('/reader/settings')} />
+      <Button icon="more" label={copy.readerMore} onPress={openMore} />
+    </View>
   );
 }
 
@@ -80,18 +75,12 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     flexDirection: 'row',
-    flexWrap: 'wrap',
     alignItems: 'center',
     minHeight: HEADER_HEIGHT,
     paddingHorizontal: 4,
-    gap: 2,
-    borderTopWidth: 0,
-    borderLeftWidth: 0,
-    borderRightWidth: 0,
+    borderBottomWidth: StyleSheet.hairlineWidth,
   },
   button: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  portion: { borderWidth: 1, borderRadius: 14, paddingHorizontal: 8, minHeight: 44, justifyContent: 'center' },
-  portionText: { fontFamily: 'Inter-SemiBold', fontSize: 12 },
-  chip: { flex: 1, minHeight: 44, minWidth: 0, borderWidth: 1, borderRadius: 22, paddingHorizontal: 12, justifyContent: 'center', alignItems: 'center' },
-  chipText: { fontFamily: 'Inter-SemiBold', fontSize: 15 },
+  title: { position: 'absolute', left: 96, right: 96, textAlign: 'center', fontFamily: 'Fraunces-SemiBold', fontSize: 16 },
+  aa: { fontFamily: 'Inter-SemiBold', fontSize: 15 },
 });

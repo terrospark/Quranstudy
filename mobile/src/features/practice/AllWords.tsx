@@ -9,7 +9,7 @@ import { useJariya } from '../../theme/theme';
 import { ErrorCard } from '../../ui/ErrorCard';
 import { Chips } from '../../ui/Chips';
 import { Segmented } from '../../ui/Segmented';
-import { SandButton } from '../../ui/sand/SandButton';
+import { ActionButton } from '../../ui/primitives/ActionButton';
 import { useAllWords } from './useAllWords';
 import { MAX_FONT_SCALE } from '../../theme/type';
 import { EmptyState } from '../../ui/EmptyState';
@@ -95,10 +95,10 @@ export function AllWords() {
       <View style={styles.tip}><Tip id="practice" hidden={playing} /></View>
       <View style={styles.toolbar}>
         <View style={styles.buttonSlot}>
-          <SandButton label={copy.customPractice} variant="outline" onPress={() => router.push('/practice/surah')} />
+          <ActionButton label={copy.customPractice} variant="outline" onPress={() => router.push('/practice/surah')} />
         </View>
         <View style={styles.buttonSlot}>
-          <SandButton label={copy.quickPractice} variant="filled" tone="teal" onPress={() => router.push('/practice/length?mode=meaning')} />
+          <ActionButton label={copy.quickPractice} variant="filled" tone="teal" onPress={() => router.push('/practice/length?mode=meaning')} />
         </View>
       </View>
       <TextInput
@@ -160,7 +160,7 @@ const styles = StyleSheet.create({
   tip: { paddingHorizontal: 20, paddingTop: 4 },
   back: { minHeight: 44, minWidth: 64, justifyContent: 'center' },
   backText: { fontFamily: 'Inter-SemiBold', fontSize: 16 },
-  title: { fontFamily: 'Sora-SemiBold', fontSize: 18 },
+  title: { fontFamily: 'Fraunces-SemiBold', fontSize: 18 },
   toolbar: { flexDirection: 'row', gap: 12, paddingHorizontal: 20, paddingTop: 4 },
   buttonSlot: { flex: 1 },
   search: { minHeight: 44, borderWidth: 1, borderRadius: 22, paddingHorizontal: 16, marginHorizontal: 20, marginTop: 14, fontFamily: 'Inter-Regular', fontSize: 16 },

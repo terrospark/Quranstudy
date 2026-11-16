@@ -42,7 +42,7 @@ describe('swift foundation', () => {
 
   it('scales SwiftUI text to the shared 200% Dynamic Type cap', () => {
     jest.spyOn(PixelRatio, 'getFontScale').mockReturnValue(3);
-    expect(swiftFont('ui', 16)).toEqual(font({ family: 'Figtree-Regular', size: 32 }));
+    expect(swiftFont('ui', 16)).toEqual(font({ family: 'Inter-Regular', size: 32 }));
     jest.restoreAllMocks();
   });
 

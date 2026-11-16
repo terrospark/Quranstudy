@@ -5,10 +5,10 @@ import type { ChapterRead } from '../../api/types';
 import { copy } from '../../copy';
 import { relativeDay } from '../read/relativeDay';
 import { useJariya } from '../../theme/theme';
-import { Card } from '../../ui/sand/Card';
-import { Column } from '../../ui/sand/Column';
-import { SandButton } from '../../ui/sand/SandButton';
-import { StarBadge } from '../../ui/sand/StarBadge';
+import { Card } from '../../ui/primitives/Card';
+import { Column } from '../../ui/primitives/Column';
+import { ActionButton } from '../../ui/primitives/ActionButton';
+import { NumberMark } from '../../ui/primitives/NumberMark';
 import { useWordsBySurah } from './useWordsBySurah';
 import { MAX_FONT_SCALE } from '../../theme/type';
 
@@ -73,7 +73,7 @@ function RecentCard({ read, name, selected, onPress }: { read: ChapterRead; name
       style={[styles.recentCard, selected && { borderColor: j.accent, borderWidth: 2 }]}
     >
       <Card style={styles.recentCardInner}>
-        <StarBadge n={read.chapter} size={34} />
+        <NumberMark n={read.chapter} size={34} />
         <View style={styles.recentText}>
           <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.recentTitle, { color: j.ink }]}>
             {name}
@@ -132,7 +132,7 @@ export function WordsBySurah() {
         </Column>
       </ScrollView>
       <View style={[styles.footer, { paddingBottom: insets.bottom + 16 }]}>
-        <SandButton label={copy.startPractice} variant={w.canStart ? 'filled' : 'outline'} disabled={!w.canStart} onPress={w.start} />
+        <ActionButton label={copy.startPractice} variant={w.canStart ? 'filled' : 'outline'} disabled={!w.canStart} onPress={w.start} />
       </View>
     </View>
   );
@@ -145,13 +145,13 @@ const styles = StyleSheet.create({
   backText: { fontFamily: 'Inter-SemiBold', fontSize: 16 },
   body: { paddingBottom: 24 },
   stack: { gap: 14, paddingTop: 4 },
-  title: { fontFamily: 'Sora-SemiBold', fontSize: 24 },
+  title: { fontFamily: 'Fraunces-SemiBold', fontSize: 24 },
   intro: { fontFamily: 'Inter-Regular', fontSize: 15, lineHeight: 21 },
   sectionLabel: { fontFamily: 'Inter-Medium', fontSize: 13, letterSpacing: 0.4, textTransform: 'uppercase', marginTop: 8 },
   recentCard: { borderRadius: 24, borderWidth: 2, borderColor: 'transparent' },
   recentCardInner: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 14 },
   recentText: { flex: 1 },
-  recentTitle: { fontFamily: 'Sora-SemiBold', fontSize: 16 },
+  recentTitle: { fontFamily: 'Fraunces-SemiBold', fontSize: 16 },
   recentSubtitle: { fontFamily: 'Inter-Regular', fontSize: 13, marginTop: 2 },
   customCard: { padding: 8, gap: 4 },
   stepperRow: { minHeight: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 12 },

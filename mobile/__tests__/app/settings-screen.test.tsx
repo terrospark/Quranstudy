@@ -72,7 +72,7 @@ let share: jest.SpyInstance;
 beforeEach(() => {
   jest.clearAllMocks();
   queryClient.clear();
-  useThemeSettings.setState({ family: 'sand', appearance: 'system', reduceGlass: false });
+  useThemeSettings.setState({ family: 'paper', appearance: 'system', reduceGlass: false });
   auth.getSession.mockResolvedValue({ data: { session: { access_token: 't' } } });
   auth.onAuthStateChange.mockReturnValue({ data: { subscription: { unsubscribe: jest.fn() } } });
   (api as jest.Mock).mockResolvedValue({ learners: [{ id: 'l1', kind: 'self', nickname: 'Omar', ageBand: '18_plus' }] });
@@ -85,11 +85,9 @@ const texts = () =>
   screen.getAllByText(/.+/).map((e) => (Array.isArray(e.props.children) ? e.props.children.join('') : String(e.props.children)));
 
 describe('Settings tab', () => {
-  it('shows the banner, the four groups and every row in order', async () => {
+  it('shows the four groups and every row in order without a share banner', async () => {
     await renderRouter(routes, { initialUrl: '/settings' });
-    await until(() => screen.getByTestId('share-banner'));
-    expect(screen.getByText(copy.shareBannerTitle)).toBeTruthy();
-    expect(screen.getByText(copy.shareBannerBody)).toBeTruthy();
+    expect(screen.queryByTestId('share-banner')).toBeNull();
     const all = texts();
     const seen = all.filter((t) => ROWS.includes(t) || SECTIONS.includes(t));
     const expected = [
@@ -103,26 +101,23 @@ describe('Settings tab', () => {
     expect(screen.getByText(copy.settingsReaderHint)).toBeTruthy();
   });
 
-  it('Share in the banner and the Share app row open the share sheet with the copy', async () => {
+  it('the Share app row opens the share sheet with the copy', async () => {
     await renderRouter(routes, { initialUrl: '/settings' });
-    await fireEvent.press(await until(() => screen.getByRole('button', { name: copy.shareButton })));
-    await fireEvent.press(screen.getByRole('button', { name: copy.settingsShare }));
-    await until(() => expect(share).toHaveBeenCalledTimes(2));
+    await fireEvent.press(await until(() => screen.getByRole('button', { name: copy.settingsShare })));
+    await until(() => expect(share).toHaveBeenCalledTimes(1));
     expect(share).toHaveBeenCalledWith({ message: copy.shareMessage });
   });
 
   it('a dismissed or failed share sheet is not an error', async () => {
     share.mockRejectedValue(new Error('dismissed'));
     await renderRouter(routes, { initialUrl: '/settings' });
-    await fireEvent.press(await until(() => screen.getByRole('button', { name: copy.shareButton })));
+    await fireEvent.press(await until(() => screen.getByRole('button', { name: copy.settingsShare })));
     await until(() => expect(share).toHaveBeenCalled());
     expect(screen.queryByRole('alert')).toBeNull();
-    expect(screen.getByTestId('share-banner')).toBeTruthy();
   });
 
   it('coming-soon rows are not buttons and read "…, Coming soon"', async () => {
     await renderRouter(routes, { initialUrl: '/settings' });
-    await until(() => screen.getByTestId('share-banner'));
     for (const label of [copy.settingsNotifications, copy.settingsDownloads, copy.settingsLanguage, copy.settingsFeedback, copy.settingsContact, copy.settingsRate, copy.settingsTerms]) {
       expect(screen.queryByRole('button', { name: new RegExp(`^${label}`) })).toBeNull();
       expect(screen.getByLabelText(new RegExp(`^${label}, .*${copy.comingSoon}$`))).toBeTruthy();
@@ -153,7 +148,6 @@ describe('Settings tab', () => {
   it('Daily reading goal is inert without an active learner', async () => {
     (api as jest.Mock).mockResolvedValue({ learners: [] });
     await renderRouter(routes, { initialUrl: '/settings' });
-    await until(() => screen.getByTestId('share-banner'));
     await until(() => expect(api).toHaveBeenCalled());
     expect(screen.getByText(copy.settingsDailyGoal)).toBeTruthy();
     expect(screen.queryByRole('button', { name: copy.settingsDailyGoal })).toBeNull();
@@ -184,9 +178,9 @@ describe('Settings tab', () => {
     await until(() => expect(scheme).toHaveBeenLastCalledWith('dark'));
   });
 
-  it('keeps the row and section text readable in both Sand modes', () => {
+  it('keeps the row and section text readable in both Paper modes', () => {
     for (const dark of [false, true]) {
-      const j = palette('sand', dark);
+      const j = palette('paper', dark);
       expect(contrast(j.ink, j.card)).toBeGreaterThanOrEqual(4.5);
       expect(contrast(j.muted, j.card)).toBeGreaterThanOrEqual(4.5);
       expect(contrast(j.soft, j.bg)).toBeGreaterThanOrEqual(4.5);

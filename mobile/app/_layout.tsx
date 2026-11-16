@@ -19,18 +19,18 @@ function useAppStateFocus() {
   }, []);
 }
 
-const sheet = {
-  presentation: 'formSheet' as const,
-  sheetAllowedDetents: [0.5, 1],
-  sheetGrabberVisible: true,
-};
-
 /**
  * Signed-in and signed-out routes are separate protected groups, so signing out
  * drops every signed-in screen from the history instead of stacking Sign in on top.
  */
 function Gate() {
   const j = useJariya();
+  const sheet = {
+    presentation: 'formSheet' as const,
+    sheetAllowedDetents: [0.5, 1],
+    sheetGrabberVisible: true,
+    contentStyle: { backgroundColor: j.card },
+  };
   const { session, loading } = useSession();
   if (loading) return <View style={{ flex: 1, backgroundColor: j.bg }} />;
   return (

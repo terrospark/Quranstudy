@@ -7,7 +7,7 @@ import { useJariya } from '../../src/theme/theme';
 import { type as font } from '../../src/theme/type';
 import { liquidGlassAvailable } from '../../src/ui/native/liquidGlass';
 import { NowPlaying, NowPlayingAccessory } from '../../src/ui/NowPlaying';
-import { useLayout } from '../../src/ui/sand/useLayout';
+import { useLayout } from '../../src/ui/primitives/useLayout';
 import { SEARCH_TAB, TAB_ITEMS } from '../../src/ui/tabs/tabItems';
 import { TabletTabBar } from '../../src/ui/tabs/TabletTabBar';
 

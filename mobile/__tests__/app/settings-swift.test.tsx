@@ -30,7 +30,7 @@ let share: jest.SpyInstance;
 
 beforeEach(() => {
   jest.clearAllMocks();
-  useThemeSettings.setState({ family: 'sand', appearance: 'system', reduceGlass: false });
+  useThemeSettings.setState({ family: 'paper', appearance: 'system', reduceGlass: false });
   (useMe as jest.Mock).mockReturnValue({ data: { learners: [{ id: 'l1', displayName: 'Aisha' }] } });
   (useActiveLearnerId as jest.Mock).mockReturnValue('l1');
   (useReadingStats as jest.Mock).mockReturnValue({ data: { ayatRead: 748, points: 1230, seconds: 0, chapters: [] } });
@@ -38,26 +38,25 @@ beforeEach(() => {
 });
 
 describe('Settings in SwiftUI', () => {
-  it('is a SwiftUI screen titled Settings with the share banner and the four groups', async () => {
+  it('is a SwiftUI screen titled Settings with the four groups and no share banner', async () => {
     await render(ui);
     expect(screen.getByTestId('settings-swift')).toBeTruthy();
     const mods = (screen.getByTestId('swift-scroll').props.modifiers ?? []) as Mod[];
     expect(mods).toEqual(expect.arrayContaining([expect.objectContaining({ $type: 'navigationTitle', params: ['Settings'] })]));
-    expect(screen.getByText(copy.shareBannerTitle)).toBeTruthy();
+    expect(screen.queryByTestId('share-banner')).toBeNull();
     for (const t of [copy.settingsReading, copy.settingsCommunity, copy.settingsAboutGroup, copy.settingsProfileGroup]) {
-      expect(screen.getAllByText(t).length).toBeGreaterThanOrEqual(1);
+      expect(screen.getAllByText(t.toUpperCase()).length).toBeGreaterThanOrEqual(1);
     }
   });
 
-  it('Share (banner and row) opens the share sheet, and a dismissed sheet is not an error', async () => {
+  it('the Share row opens the share sheet, and a dismissed sheet is not an error', async () => {
     await render(ui);
-    await fireEvent.press(screen.getByRole('button', { name: copy.shareButton }));
     await fireEvent.press(screen.getByRole('button', { name: copy.settingsShare }));
-    expect(share).toHaveBeenCalledTimes(2);
+    expect(share).toHaveBeenCalledTimes(1);
     expect(share).toHaveBeenCalledWith({ message: copy.shareMessage });
     share.mockRejectedValue(new Error('dismissed'));
-    await fireEvent.press(screen.getByRole('button', { name: copy.shareButton }));
-    expect(screen.getByText(copy.shareBannerTitle)).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: copy.settingsShare }));
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 
   it('real rows open their screens', async () => {

@@ -25,9 +25,9 @@ describe('type tokens', () => {
       inter: 'Inter-Regular',
       interMedium: 'Inter-Medium',
       interSemiBold: 'Inter-SemiBold',
-      ui: 'Figtree-Regular',
-      uiMedium: 'Figtree-Medium',
-      uiSemiBold: 'Figtree-SemiBold',
+      ui: 'Inter-Regular',
+      uiMedium: 'Inter-Medium',
+      uiSemiBold: 'Inter-SemiBold',
       reading: 'CrimsonPro-Regular',
       readingBold: 'CrimsonPro-SemiBold',
     });
@@ -38,7 +38,7 @@ describe('type tokens', () => {
 
   it('ships an OFL licence file for each new family', () => {
     const files = fs.readdirSync(path.join(__dirname, '../../../assets/fonts'));
-    for (const f of ['OFL-Fraunces.txt', 'OFL-Figtree.txt', 'OFL-CrimsonPro.txt']) {
+    for (const f of ['OFL-Fraunces.txt', 'OFL-CrimsonPro.txt']) {
       expect(files).toContain(f);
     }
   });

@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
-import { Gauge, HStack, RNHostView, Spacer, Text, VStack } from '@expo/ui/swift-ui';
-import { foregroundStyle } from '@expo/ui/swift-ui/modifiers';
+import { HStack, ProgressView, RNHostView, Spacer, Text, VStack } from '@expo/ui/swift-ui';
+import { accessibilityLabel, accessibilityValue, foregroundStyle, progressViewStyle, tint } from '@expo/ui/swift-ui/modifiers';
 import { View } from 'react-native';
 import { targetLabel, useHifzDue, useTarget } from '../../api/hifz';
 import { useActiveLearnerId, useChapters, useHifzSummary, useMe } from '../../api/queries';
@@ -11,8 +11,8 @@ import { targetLine } from '../../features/memorize/TargetCard';
 import { haptics } from '../../haptics';
 import { copy } from '../../copy';
 import { useJariya } from '../../theme/theme';
-import { useLayout } from '../../ui/sand/useLayout';
-import { SwiftButton, SwiftCard, SwiftError, SwiftLoading, SwiftScreen, ProfileToolbarButton, ringModifiers, swiftFont } from '../../ui/swift';
+import { useLayout } from '../../ui/primitives/useLayout';
+import { SwiftButton, SwiftCard, SwiftError, SwiftLoading, SwiftScreen, ProfileToolbarButton, swiftFont } from '../../ui/swift';
 import { useFirstFocus } from '../../ui/useFirstFocus';
 import { PracticeHeaderSwift } from './PracticeHeaderSwift';
 import { PracticeListSwift } from './PracticeListSwift';
@@ -28,9 +28,9 @@ function Stat({ value, label, accent }: { value: number; label: string; accent?:
 }
 
 /**
- * The Practice tab as a SwiftUI screen (spec §6.5, §4.6): vocabulary practice (gauge, stats, Custom
- * and Quick practice, the practice list), then a Memorize section with the existing memorized gauge,
- * the three counts, the target and its pace, the star sky (React Native, hosted) and the review button.
+ * The Practice tab as a SwiftUI screen (spec §6.5, §4.6): vocabulary practice (linear stats, Custom
+ * and Quick practice, the practice list), then a Memorize section with linear progress, the three
+ * counts, the target and its pace, the star sky (React Native, hosted) and the review button.
  * Each source fails on its own.
  */
 export function PracticeSwift() {
@@ -91,19 +91,19 @@ export function PracticeSwift() {
       <Text modifiers={[swiftFont('display', 18), foregroundStyle(j.ink)]}>{copy.memorizeSectionLabel}</Text>
       {summary.data ? (
         <SwiftCard>
-          <HStack spacing={16} alignment="center">
-            <Gauge
-              value={memorized}
-              min={0}
-              max={TOTAL_AYAT}
-              modifiers={ringModifiers(72, j.tealGraphic, `${memorized} of ${TOTAL_AYAT.toLocaleString()} ayat memorized`)}
-              currentValueLabel={<Text modifiers={[swiftFont('uiSemiBold', 15), foregroundStyle(j.ink)]}>{String(memorized)}</Text>}
+          <VStack alignment="leading" spacing={8}>
+            <Text modifiers={[swiftFont('display', 20), foregroundStyle(j.ink)]}>Memorized</Text>
+            <Text modifiers={[swiftFont('ui', 14), foregroundStyle(j.soft)]}>{`${memorized.toLocaleString()} of ${TOTAL_AYAT.toLocaleString()} ayat in the Qur’an`}</Text>
+            <ProgressView
+              value={TOTAL_AYAT > 0 ? Math.min(1, memorized / TOTAL_AYAT) : 0}
+              modifiers={[
+                progressViewStyle('linear'),
+                tint(j.accent),
+                accessibilityLabel('Ayat memorized'),
+                accessibilityValue(`${memorized} of ${TOTAL_AYAT}`),
+              ]}
             />
-            <VStack alignment="leading" spacing={2}>
-              <Text modifiers={[swiftFont('display', 20), foregroundStyle(j.ink)]}>Memorized</Text>
-              <Text modifiers={[swiftFont('ui', 14), foregroundStyle(j.soft)]}>{`of ${TOTAL_AYAT.toLocaleString()} ayat in the Qur’an`}</Text>
-            </VStack>
-          </HStack>
+          </VStack>
         </SwiftCard>
       ) : summary.error ? (
         <SwiftError error={summary.error} onRetry={() => void summary.refetch()} />
@@ -128,18 +128,21 @@ export function PracticeSwift() {
         <SwiftLoading label="Loading" />
       ) : target.data.target && target.data.progress ? (
         <SwiftCard testID="target-card">
-          <HStack spacing={14} alignment="center">
-            <Gauge
-              value={target.data.progress.memorized}
-              min={0}
-              max={Math.max(target.data.progress.total, 1)}
-              modifiers={ringModifiers(48, j.accent, `${targetLabel(target.data.target, chapters.data ?? [])}, ${target.data.progress.memorized} of ${target.data.progress.total} ayat`)}
-            />
-            <VStack alignment="leading" spacing={2}>
+          <VStack alignment="leading" spacing={8}>
+            <HStack spacing={8}>
               <Text modifiers={[swiftFont('uiSemiBold', 12), foregroundStyle(j.accent)]}>Target</Text>
               <Text modifiers={[swiftFont('ui', 15), foregroundStyle(j.ink)]}>{targetLine(target.data.target, target.data.progress, chapters.data ?? [])}</Text>
-            </VStack>
-          </HStack>
+            </HStack>
+            <ProgressView
+              value={target.data.progress.total > 0 ? Math.min(1, target.data.progress.memorized / target.data.progress.total) : 0}
+              modifiers={[
+                progressViewStyle('linear'),
+                tint(j.accent),
+                accessibilityLabel(targetLabel(target.data.target, chapters.data ?? [])),
+                accessibilityValue(`${target.data.progress.memorized} of ${target.data.progress.total} ayat`),
+              ]}
+            />
+          </VStack>
         </SwiftCard>
       ) : (
         <SwiftCard onPress={() => learnerId && router.push(`/family/${learnerId}`)} label="Set a memorization target">

@@ -17,7 +17,7 @@ type Props<T extends string> = {
 
 const PAD = 4;
 
-export function SegmentedPill<T extends string>({ options, value, onChange, label }: Props<T>) {
+export function ChoicePill<T extends string>({ options, value, onChange, label }: Props<T>) {
   const j = useJariya();
   const { reduceMotion } = useA11y();
   const [width, setWidth] = useState(0);
@@ -49,7 +49,7 @@ export function SegmentedPill<T extends string>({ options, value, onChange, labe
       accessibilityRole="radiogroup"
       accessibilityLabel={label}
       onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
-      style={[styles.track, { backgroundColor: j.sand }]}
+      style={[styles.track, { backgroundColor: j.track }]}
     >
       <Animated.View
         testID="segmented-pill-selected"

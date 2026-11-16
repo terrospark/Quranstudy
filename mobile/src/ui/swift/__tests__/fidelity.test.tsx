@@ -43,7 +43,7 @@ describe('what the native views need', () => {
   it('paints the Sand page colour natively, edge to edge, or a wash such as the Today sky', async () => {
     await render(wrap(<SwiftScreen title="T"><RNText>x</RNText></SwiftScreen>));
     const bg = mods(screen.getByTestId('swift-scroll')).find((m) => m.$type === 'background')!;
-    expect(bg.params[0]).toBe(palette('sand', false).bg);
+    expect(bg.params[0]).toBe(palette('paper', false).bg);
     expect(bg.params[1]).toEqual({ ignoresSafeAreaEdges: 'all' });
     await screen.unmount();
     const sky: ShapeStyle = { type: 'radialGradient', colors: ['#111', '#000'], center: { x: 0.5, y: 0 }, startRadius: 0, endRadius: 420 };
@@ -68,11 +68,14 @@ describe('what the native views need', () => {
     expect(screen.queryByTestId('swift-toolbar-content')).toBeNull();
   });
 
-  it('a glass card has a 24 pt corner radius (the native default is square)', async () => {
+  it('a raised-paper card has a 14 pt radius, hairline border and no glass effect', async () => {
     await render(<SwiftCard testID="card"><RNText>x</RNText></SwiftCard>);
-    const glass = mods(screen.getByTestId('card')).find((m) => m.$type === 'glassEffect');
-    expect(glass).toBeTruthy();
-    expect(glass!.params[0]).toEqual(expect.objectContaining({ shape: 'roundedRectangle', cornerRadius: 24 }));
+    const card = mods(screen.getByTestId('card'));
+    expect(card.find((m) => m.$type === 'cornerRadius')?.params[0]).toBe(14);
+    expect(card.find((m) => m.$type === 'strokeBorder')?.params[0]).toEqual(
+      expect.objectContaining({ style: { lineWidth: 1 }, shape: 'roundedRectangle', cornerRadius: 14 }),
+    );
+    expect(card.some((m) => m.$type === 'glassEffect')).toBe(false);
   });
 
   it('an icon button draws its symbol as a child (the native button ignores systemImage without a label)', async () => {

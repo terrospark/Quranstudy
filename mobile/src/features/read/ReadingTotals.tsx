@@ -6,7 +6,7 @@ import { copy } from '../../copy';
 import { formatCompact, formatDuration, formatPercent } from '../../format';
 import { type as font } from '../../theme/type';
 import { useJariya } from '../../theme/theme';
-import { Card } from '../../ui/sand/Card';
+import { Card } from '../../ui/primitives/Card';
 import { MAX_FONT_SCALE } from '../../theme/type';
 
 function Tile({ value, caption }: { value: string; caption: string }) {

@@ -1,5 +1,5 @@
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FlashList, type ListRenderItem } from '@shopify/flash-list';
 import { AccessibilityInfo, Animated, AppState, Pressable, StyleSheet, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
@@ -20,14 +20,12 @@ import { ErrorCard } from '../../ui/ErrorCard';
 import { ShimmerList } from '../../ui/Shimmer';
 import { Tip } from '../../ui/Tip';
 import { SESSION_BAR_HEIGHT, SessionBar, useSessionBarVisible } from '../session/SessionBar';
-import { AudioPill } from './AudioPill';
 import { HEADER_HEIGHT, ReaderHeader } from './ReaderHeader';
-import { ReaderToolbar } from './ReaderToolbar';
+import { ReaderPlaybackBar } from './ReaderPlaybackBar';
 import { SurahHeader } from './SurahHeader';
 import { useReaderSettings } from './readerSettings';
-import { AudioPillSwift } from './swift/AudioPillSwift';
 import { ReaderHeaderSwift } from './swift/ReaderHeaderSwift';
-import { ReaderToolbarSwift } from './swift/ReaderToolbarSwift';
+import { ReaderPlaybackBarSwift } from './swift/ReaderPlaybackBarSwift';
 import { swiftUIScreens } from '../../ui/swift/available';
 import { useAutoScroll } from './useAutoScroll';
 import { useCollapsingBar } from './useCollapsingBar';
@@ -35,9 +33,9 @@ import { useReadingTimer } from './useReadingTimer';
 import { VerseTile, type WirdMark } from './VerseTile';
 import { groupMushafLines, MushafLine, MushafPageSeparator, type MushafItem } from './MushafLines';
 
-const PILL_HEIGHT = 56;
-/** Room under the text for the player (56), the toolbar (64), their gaps and the margin. */
-const BOTTOM_CLEARANCE = 56 + 8 + 64 + 16 + 24;
+const PLAYBACK_BAR_HEIGHT = 68;
+/** Room under the text for the single playback bar and its bottom margin. */
+const BOTTOM_CLEARANCE = PLAYBACK_BAR_HEIGHT + 16 + 24;
 
 interface Props {
   chapter: number;
@@ -49,7 +47,7 @@ type ReaderListItem = Verse | MushafItem;
 const readerItemKey = (item: ReaderListItem) => ('type' in item ? item.key : item.verseKey);
 /**
  * An ayah counts as on screen once a fifth of it shows, so a sliver left under the floating
- * header is not "the first ayah" for bookmarks, the saved place or the pill's Play. A fifth
+   * header is not "the first ayah" for bookmarks, the saved place or playback. A fifth
  * (not half) keeps a tall ayah counted; one taller than five screens reports nothing, and
  * the last ayah seen then stands.
  */
@@ -114,9 +112,8 @@ export function ReaderScreen({ chapter, initialVerse }: Props) {
   const sessionBar = useSessionBarVisible('read');
   const headerBottom = insets.top + HEADER_HEIGHT + (sessionBar ? SESSION_BAR_HEIGHT : 0);
   const keys = useMemo(() => verses.data?.map((v) => v.verseKey), [verses.data]);
-  // The text is read in the band between the header and the bottom controls; it follows the
-  // recitation inside that band (open controls: player 56 + gap 8 + toolbar 64 + margin 16).
-  const bottomInset = insets.bottom + 16 + 56 + 8 + 64;
+  // The text is read in the band between the header and the single bottom playback bar.
+  const bottomInset = insets.bottom + 16 + PLAYBACK_BAR_HEIGHT + 8;
   const mushafItems = useMemo(() => groupMushafLines(verses.data ?? [], script), [verses.data, script]);
   const itemIndexByVerse = useMemo(() => {
     const indices = new Map<string, number>();
@@ -132,12 +129,31 @@ export function ReaderScreen({ chapter, initialVerse }: Props) {
   const indexForKey = useCallback((key: string) => itemIndexByVerse.get(key) ?? -1, [itemIndexByVerse]);
   const follow = useAutoScroll<ReaderListItem>(chapter, keys, headerBottom, bottomInset, indexForKey);
   const { list, onScrollBeginDrag: followPause, onScroll: followScroll } = follow;
-  // The controls fold away while the recitation plays and while the reader scrolls the text down,
-  // and return on pause, on the way up, and on a tap.
-  const playing = usePlayer((s) => s.chapter === chapter && s.playing);
+  // Keep the existing reader behavior: fold the bottom bar while playing or scrolling down.
   const anyPlayback = usePlayer((s) => s.playing);
-  const playbackControlsNeeded = usePlayer((s) => s.chapter !== null && (s.verseKey !== null || s.loading || s.playing));
-  const bar = useCollapsingBar(playing);
+  const bar = useCollapsingBar(anyPlayback);
+  const onScrollBeginDrag = useCallback(() => {
+    followPause();
+    bar.onScrollBeginDrag();
+  }, [followPause, bar.onScrollBeginDrag]);
+  const onScrollEndDrag = useCallback(
+    (event: Parameters<typeof bar.onScrollEndDrag>[0]) => {
+      follow.onScrollEndDrag();
+      bar.onScrollEndDrag(event);
+    },
+    [follow.onScrollEndDrag, bar.onScrollEndDrag],
+  );
+  const onMomentumScrollEnd = useCallback(() => {
+    follow.onMomentumScrollEnd();
+    bar.onMomentumScrollEnd();
+  }, [follow.onMomentumScrollEnd, bar.onMomentumScrollEnd]);
+  const onScroll = useCallback(
+    (event: Parameters<typeof bar.onScroll>[0]) => {
+      followScroll(event);
+      bar.onScroll(event);
+    },
+    [followScroll, bar.onScroll],
+  );
   useEffect(() => {
     let alive = true;
     void AccessibilityInfo.isScreenReaderEnabled().then((enabled) => {
@@ -178,31 +194,6 @@ export function ReaderScreen({ chapter, initialVerse }: Props) {
     setChromeHidden(false);
     return () => setChromeHidden(false);
   }, []));
-  const { onScrollBeginDrag: barBeginDrag, onScroll: barScroll } = bar;
-  const onScrollBeginDrag = useCallback(() => {
-    followPause();
-    barBeginDrag();
-  }, [followPause, barBeginDrag]);
-  const { onScrollEndDrag: followEndDrag, onMomentumScrollEnd: followMomentumEnd } = follow;
-  const { onScrollEndDrag: barEndDrag, onMomentumScrollEnd: barMomentumEnd } = bar;
-  const onScrollEndDrag = useCallback(
-    (e: Parameters<typeof barEndDrag>[0]) => {
-      followEndDrag();
-      barEndDrag(e);
-    },
-    [followEndDrag, barEndDrag],
-  );
-  const onMomentumScrollEnd = useCallback(() => {
-    followMomentumEnd();
-    barMomentumEnd();
-  }, [followMomentumEnd, barMomentumEnd]);
-  const onScroll = useCallback<NonNullable<ComponentProps<typeof FlashList<Verse>>['onScroll']>>(
-    (e) => {
-      followScroll(e);
-      barScroll(e);
-    },
-    [followScroll, barScroll],
-  );
 
   // Open at the requested ayah. The list mounts only once the verses are in, so this is right
   // on its first render and the list never shows ayah 1 first.
@@ -256,7 +247,6 @@ export function ReaderScreen({ chapter, initialVerse }: Props) {
     router.push(`/reader/tafsir?key=${key}` as never);
   }, [chapter, visibleVerse]);
 
-  const inChapter = (portion?.keys ?? []).filter((k) => k.startsWith(`${chapter}:`));
   const wirdMark = useCallback(
     (key: string): WirdMark =>
       !portion?.keys.includes(key) ? 'none' : portion.done.includes(key) ? 'done' : 'todo',
@@ -266,8 +256,7 @@ export function ReaderScreen({ chapter, initialVerse }: Props) {
   // SwiftUI chrome on iOS (Reader spec §3); the React Native chrome everywhere else.
   const swift = swiftUIScreens();
   const Header = swift ? ReaderHeaderSwift : ReaderHeader;
-  const Pill = swift ? AudioPillSwift : AudioPill;
-  const Toolbar = swift ? ReaderToolbarSwift : ReaderToolbar;
+  const PlaybackBar = swift ? ReaderPlaybackBarSwift : ReaderPlaybackBar;
 
   const fadeMs = reduceMotion ? 0 : HIGHLIGHT_MS;
   const renderItem = useCallback<ListRenderItem<ReaderListItem>>(
@@ -355,8 +344,8 @@ export function ReaderScreen({ chapter, initialVerse }: Props) {
           chapter={chapter}
           meta={meta}
           onClose={close}
-          onTafsir={layout === 'mushaf' ? undefined : openTafsir}
-          portion={inChapter.length > 0 && portion ? `${portion.done.length}/${portion.total}` : undefined}
+          visibleVerse={visibleVerse}
+          onTafsir={openTafsir}
         />
       </Animated.View>
       {sessionBar && (
@@ -367,17 +356,14 @@ export function ReaderScreen({ chapter, initialVerse }: Props) {
       <View
         testID="reader-bottom-stack"
         pointerEvents="box-none"
-        style={[styles.bottom, { bottom: insets.bottom + 16 }, bar.collapsed ? styles.bottomCollapsed : styles.bottomOpen]}
+        style={[styles.bottom, { bottom: insets.bottom + 16 }, bar.collapsed ? styles.bottomCollapsed : styles.bottomExpanded]}
       >
-        <Animated.View pointerEvents={chromeHidden && !playbackControlsNeeded ? 'none' : 'box-none'} style={[bar.collapsed ? undefined : styles.audioPill, { opacity: chromeHidden && !playbackControlsNeeded ? 0 : 1 }]}>
-          <Pill chapter={chapter} visibleVerse={visibleVerse} collapsed={bar.collapsed} />
-        </Animated.View>
         <Animated.View
-          testID="reader-toolbar-chrome"
+          testID="reader-playback-chrome"
           pointerEvents={chromeHidden ? 'none' : 'auto'}
           style={{ opacity: toolbarMotion.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }), transform: [{ translateY: toolbarMotion.interpolate({ inputRange: [0, 1], outputRange: [0, 72] }) }] }}
         >
-          <Toolbar chapter={chapter} visibleVerse={visibleVerse} collapsed={bar.collapsed} onExpand={bar.expand} />
+          <PlaybackBar chapter={chapter} visibleVerse={visibleVerse} collapsed={bar.collapsed} onExpand={bar.expand} />
         </Animated.View>
       </View>
     </View>
@@ -398,10 +384,8 @@ const styles = StyleSheet.create({
   readerBody: { flex: 1 },
   headerChrome: { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 2 },
   loading: { paddingHorizontal: 20 },
-  // The player sits on the toolbar. Folded, both shrink to round buttons at the right edge.
-  bottom: { position: 'absolute', left: 0, right: 0, gap: 8 },
-  bottomOpen: { alignItems: 'stretch' },
-  bottomCollapsed: { alignItems: 'flex-end', paddingRight: 12 },
-  audioPill: { marginHorizontal: 12, height: PILL_HEIGHT },
+  bottom: { position: 'absolute', left: 12, right: 12 },
+  bottomExpanded: { alignItems: 'stretch' },
+  bottomCollapsed: { alignItems: 'flex-end' },
   sessionBar: { position: 'absolute', left: 0, right: 0 },
 });

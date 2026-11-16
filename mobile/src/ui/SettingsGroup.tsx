@@ -5,11 +5,11 @@ import { AccessibleText as Text } from './AccessibleText';
 import { RippleLoader } from './ripple/RippleLoader';
 import { useJariya } from '../theme/theme';
 import { type as font } from '../theme/type';
-import { Card } from './sand/Card';
+import { Card } from './primitives/Card';
 import { SfSymbol } from './native/Symbol';
 import { MAX_FONT_SCALE } from '../theme/type';
 
-/** A titled Sand card of rows with a short hairline between them (the metrics of `sand/Row`). */
+/** A titled paper card of rows with a short hairline between them. */
 export function SettingsGroup({ title, children }: { title: string; children: ReactNode }) {
   const j = useJariya();
   const rows = Children.toArray(children);
@@ -62,7 +62,7 @@ export function SettingsRow({ icon, label, hint, onPress, href, trailing, tone =
       {trailing}
       {!trailing && action && (
         <View testID="settings-chevron">
-          <SfSymbol name="chevron" color={j.gold} size={18} />
+          <SfSymbol name="chevron" color={j.ink} size={18} />
         </View>
       )}
     </>
@@ -85,7 +85,7 @@ export function SettingsRow({ icon, label, hint, onPress, href, trailing, tone =
 
 const styles = StyleSheet.create({
   group: { gap: 8 },
-  title: { fontFamily: font.uiMedium, fontSize: 14, marginHorizontal: 24 },
+  title: { fontFamily: font.uiMedium, fontSize: 12, letterSpacing: 0.6, textTransform: 'uppercase', marginHorizontal: 24 },
   card: { marginHorizontal: 20 },
   separator: { height: StyleSheet.hairlineWidth, marginLeft: 54 },
   row: { minHeight: 56, paddingHorizontal: 16, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 14 },

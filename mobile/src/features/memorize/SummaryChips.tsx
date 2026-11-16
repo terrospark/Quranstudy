@@ -6,7 +6,7 @@ import { useHifzSummary } from '../../api/queries';
 import { copy } from '../../copy';
 import { useJariya } from '../../theme/theme';
 import { ErrorCard } from '../../ui/ErrorCard';
-import { Glass } from '../../ui/Glass';
+import { Card } from '../../ui/primitives/Card';
 import { Shimmer } from '../../ui/Shimmer';
 
 const CHIP_HEIGHT = 76;
@@ -14,19 +14,19 @@ const CHIP_HEIGHT = 76;
 function Chip({ value, label, accent = false }: { value: number; label: string; accent?: boolean }) {
   const j = useJariya();
   return (
-    <Glass style={styles.chip}>
+    <Card style={styles.chip}>
       <View accessible accessibilityLabel={`${label}: ${value} ayat`}>
         <Text style={[styles.value, { color: accent ? j.accent : j.ink }]}>{value}</Text>
         <Text style={[styles.label, { color: j.soft }]}>{label}</Text>
       </View>
-    </Glass>
+    </Card>
   );
 }
 
 function ChipPlaceholder() {
   return (
     <View accessible accessibilityLabel="Loading" accessibilityRole="progressbar" style={styles.placeholder}>
-      <Shimmer width="100%" height={CHIP_HEIGHT} radius={20} />
+       <Shimmer width="100%" height={CHIP_HEIGHT} radius={14} />
     </View>
   );
 }
@@ -100,7 +100,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, paddingHorizontal: 20 },
   chip: { flexGrow: 1, flexBasis: 96, minHeight: CHIP_HEIGHT, padding: 14, justifyContent: 'center' },
   placeholder: { flexGrow: 1, flexBasis: 96 },
-  value: { fontFamily: 'Sora-SemiBold', fontSize: 24 },
+  value: { fontFamily: 'Fraunces-SemiBold', fontSize: 24 },
   label: { fontFamily: 'Inter-Regular', fontSize: 13, lineHeight: 18 },
   pad: { paddingHorizontal: 20 },
   button: {

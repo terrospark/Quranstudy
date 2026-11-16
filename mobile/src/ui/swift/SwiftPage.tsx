@@ -4,7 +4,7 @@ import { Host, HStack, ScrollView, Spacer, VStack } from '@expo/ui/swift-ui';
 import { background, frame, padding, scrollContentBackground } from '@expo/ui/swift-ui/modifiers';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useJariya } from '../../theme/theme';
-import { useLayout } from '../sand/useLayout';
+import { useLayout } from '../primitives/useLayout';
 
 type Props = {
   /** Left of the top row, e.g. a back button. */

@@ -1,13 +1,11 @@
 import { PixelRatio, StyleSheet } from 'react-native';
-import { fireEvent, render, screen } from '@testing-library/react-native';
-import { router } from 'expo-router';
+import { render, screen } from '@testing-library/react-native';
 import { useChapters } from '../../../api/queries';
 import type { Chapter } from '../../../api/types';
 import { wordGeometry } from '../geometry';
 import { SurahHeader } from '../SurahHeader';
 import { SurahInfoSheet } from '../SurahInfoSheet';
 
-jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
 jest.mock('../../../api/queries', () => ({ useChapters: jest.fn() }));
 jest.mock('@react-native-async-storage/async-storage', () =>
   // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -25,17 +23,16 @@ const araf: Chapter = {
   bismillahPre: true,
 };
 
-beforeEach(() => (router.push as jest.Mock).mockClear());
-
 describe('SurahHeader', () => {
-  it('shows the Arabic name, the info button and the basmala', async () => {
+  it('shows the Arabic name, small-caps meaning, hairline and basmala without ornament', async () => {
     await render(<SurahHeader chapter={araf} chapterId={7} showBismillah fontScale={1} />);
     expect(screen.getByText('الأعراف')).toBeTruthy();
     const heading = screen.getByRole('header', { name: 'الأعراف' });
     expect(heading.props.accessibilityLanguage).toBe('ar');
+    expect(screen.getByText("AL-A'RAF  ·  THE HEIGHTS")).toBeTruthy();
+    expect(screen.queryByRole('button')).toBeNull();
+    expect(screen.getByTestId('surah-header-hairline')).toBeTruthy();
     expect(screen.getByText('بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ')).toBeTruthy();
-    await fireEvent.press(screen.getByRole('button', { name: 'Surah information' }));
-    expect(router.push).toHaveBeenCalledWith('/reader/info?chapter=7');
   });
 
   it('leaves the basmala out when the surah has none above it', async () => {
@@ -43,12 +40,10 @@ describe('SurahHeader', () => {
     expect(screen.queryByText('بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ')).toBeNull();
   });
 
-  it('without chapter data it says "Surah 7" and the info button is disabled', async () => {
+  it('without chapter data it has a simple Surah fallback title', async () => {
     await render(<SurahHeader chapter={undefined} chapterId={7} showBismillah={false} fontScale={1} />);
     expect(screen.getByText('Surah 7')).toBeTruthy();
-    const info = screen.getByRole('button', { name: 'Surah information' });
-    expect(info.props.accessibilityState).toMatchObject({ disabled: true });
-    expect(StyleSheet.flatten(info.props.style).minHeight).toBeGreaterThanOrEqual(44);
+    expect(screen.queryByRole('button')).toBeNull();
   });
 
   it('the basmala line height follows the word geometry', async () => {

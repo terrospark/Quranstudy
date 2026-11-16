@@ -33,13 +33,13 @@ export function RootOfTheDaySwift() {
   if (card.status === 'loading') return <SwiftLoading label="Loading" />;
   return (
     <SwiftCard onPress={card.open} label={card.a11yLabel} testID="root-of-the-day">
-      <Text modifiers={[swiftFont('uiSemiBold', 12), foregroundStyle(j.soft)]}>{copy.rootOfTheDay}</Text>
+      <Text modifiers={[swiftFont('display', 18), foregroundStyle(j.ink)]}>{copy.rootOfTheDay}</Text>
       <RNHostView matchContents>
         <RNText accessibilityLanguage="ar" style={{ fontFamily: 'NotoKufiArabic-SemiBold', fontSize: 28, color: j.ink, textAlign: 'center', writingDirection: 'rtl' }}>
           {card.letters}
         </RNText>
       </RNHostView>
-      {card.meaning !== '' ? <Text modifiers={[swiftFont('ui', 16), foregroundStyle(j.ink)]}>{card.meaning}</Text> : null}
+      {card.meaning !== '' ? <Text modifiers={[swiftFont('display', 20), foregroundStyle(j.ink)]}>{card.meaning}</Text> : null}
       {card.words !== '' ? <Text modifiers={[swiftFont('ui', 14), foregroundStyle(j.muted)]}>{card.words}</Text> : null}
     </SwiftCard>
   );
@@ -54,7 +54,7 @@ export function MemorizeSwift() {
   const { juz, memorized, total } = card;
   return (
     <SwiftCard testID="memorize-card">
-      <Text modifiers={[swiftFont('uiSemiBold', 12), foregroundStyle(j.accent)]}>Memorize</Text>
+      <Text modifiers={[swiftFont('display', 18), foregroundStyle(j.ink)]}>Memorize</Text>
       <Text modifiers={[swiftFont('display', 28), foregroundStyle(j.ink)]}>{total > 0 ? `${memorized} / ${total}` : `${memorized}`}</Text>
       <Text modifiers={[swiftFont('ui', 14), foregroundStyle(j.soft)]}>{`Juz ${juz}`}</Text>
     </SwiftCard>
@@ -70,13 +70,13 @@ export function ReflectionSwift() {
   const { arabic, translation, credit } = reflection;
   return (
     <SwiftCard testID="reflection-card">
-      <Text modifiers={[swiftFont('uiSemiBold', 12), foregroundStyle(j.soft)]}>Reflection of the day</Text>
+      <Text modifiers={[swiftFont('display', 18), foregroundStyle(j.ink)]}>Reflection of the day</Text>
       <RNHostView matchContents={{ vertical: true }}>
         <RNText accessibilityLanguage="ar" style={{ fontFamily: 'AmiriQuran', fontSize: 26, lineHeight: 52, textAlign: 'center', writingDirection: 'rtl', color: j.ink }}>
           {arabic}
         </RNText>
       </RNHostView>
-      {translation.length > 0 ? <Text modifiers={[swiftFont('reading', 16), foregroundStyle(j.ink)]}>{`“${translation}”`}</Text> : null}
+      {translation.length > 0 ? <Text modifiers={[swiftFont('reading', 18), foregroundStyle(j.ink)]}>{`“${translation}”`}</Text> : null}
       <Text modifiers={[swiftFont('ui', 13), foregroundStyle(j.muted)]}>{credit}</Text>
     </SwiftCard>
   );

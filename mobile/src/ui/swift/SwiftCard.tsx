@@ -8,14 +8,11 @@ import {
   cornerRadius,
   fixedSize,
   frame,
-  glassEffect,
   padding,
   strokeBorder,
 } from '@expo/ui/swift-ui/modifiers';
 import { useJariya } from '../../theme/theme';
 import { tappable } from './tappable';
-import { useGlassOn } from '../a11y';
-import { liquidGlassAvailable } from '../native/liquidGlass';
 
 type Props = {
   onPress?: () => void;
@@ -33,13 +30,14 @@ type Props = {
   children: ReactNode;
 };
 
-/** A Sand card: 24 pt corners, the card colour with a hairline border, or Liquid Glass on iOS 26. */
+/** Raised-paper card with a 14 pt radius, hairline border and no shadow. */
 export function SwiftCard({ onPress, label, tint, compact, hug, selected, testID, children }: Props) {
   const j = useJariya();
-  const glass = useGlassOn() && liquidGlassAvailable() && !tint;
-  const surface = glass
-    ? [glassEffect({ glass: { variant: 'regular' }, shape: 'roundedRectangle', cornerRadius: 24 })]
-    : [background(tint ?? j.card), cornerRadius(24), strokeBorder({ content: j.cardBorder, style: { lineWidth: 1 }, shape: 'roundedRectangle', cornerRadius: 24 })];
+  const surface = [
+    background(tint ?? j.card),
+    cornerRadius(14),
+    strokeBorder({ content: j.cardBorder, style: { lineWidth: 1 }, shape: 'roundedRectangle', cornerRadius: 14 }),
+  ];
   const a11y = onPress ? tappable(label ?? '', onPress) : label ? [accessibilityElement('ignore'), accessibilityLabel(label)] : [];
   return (
     <VStack
@@ -51,7 +49,7 @@ export function SwiftCard({ onPress, label, tint, compact, hug, selected, testID
         ...(hug ? [] : [frame({ maxWidth: Infinity, alignment: 'leading' })]),
         ...surface,
         ...a11y,
-        ...(selected ? [accessibilityAddTraits(['isSelected']), strokeBorder({ content: j.accent, style: { lineWidth: 2 }, shape: 'roundedRectangle', cornerRadius: 24 })] : []),
+        ...(selected ? [accessibilityAddTraits(['isSelected']), strokeBorder({ content: j.accent, style: { lineWidth: 2 }, shape: 'roundedRectangle', cornerRadius: 14 })] : []),
         ...(hug ? [fixedSize({ horizontal: true, vertical: false })] : []),
       ]}
     >

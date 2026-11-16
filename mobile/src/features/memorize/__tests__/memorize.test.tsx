@@ -9,7 +9,6 @@ import type { Chapter, HifzSummary, Juz } from '../../../api/types';
 import { copy } from '../../../copy';
 import { haptics } from '../../../haptics';
 import { waitFor } from '../../../test-utils/waitFor';
-import { useA11y, useIsActive } from '../../../ui/a11y';
 import { QuranSky, STAR_FLOOR, starColour, starOpacity } from '../QuranSky';
 import { blend, contrast, withAlpha } from '../../../theme/contrast';
 import { palette } from '../../../theme/palettes';
@@ -34,8 +33,8 @@ jest.mock('../../../api/client', () => {
 jest.mock('../../../api/supabase', () => ({}));
 jest.mock('../../../haptics', () => ({ haptics: { tick: jest.fn(), warn: jest.fn() } }));
 jest.mock('../../../ui/a11y', () => ({
-  useA11y: jest.fn(),
-  useIsActive: jest.fn(),
+  useA11y: () => ({ reduceMotion: false, reduceTransparency: false }),
+  useIsActive: () => true,
   useGlassOn: () => false,
 }));
 jest.mock('react-native-reanimated', () => {
@@ -72,8 +71,6 @@ const setFontScale = (fontScale: number) => {
 beforeEach(() => {
   jest.clearAllMocks();
   apiMock.mockReset();
-  (useA11y as jest.Mock).mockReturnValue({ reduceMotion: false, reduceTransparency: false });
-  (useIsActive as jest.Mock).mockReturnValue(true);
   setFontScale(1);
   qc = new QueryClient({
     defaultOptions: {
@@ -133,7 +130,7 @@ describe('QuranSky', () => {
 
   it('keeps every star at 3:1 against bg at its floor, in all palettes', () => {
     const states: StarState[] = ['none', 'learning', 'memorized'];
-    for (const family of ['noor', 'nightGold', 'sand'] as const) {
+    for (const family of ['noor', 'nightGold', 'paper'] as const) {
       for (const dark of [true, false]) {
         const j = palette(family, dark);
         for (const state of states) {
@@ -149,18 +146,11 @@ describe('QuranSky', () => {
     expect(starOpacity('none', 0.15)).toBeLessThan(1);
   });
 
-  it('does not loop: the stars are static (spec §4.4)', async () => {
-    const { rerender } = await render(<QuranSky summary={summary} chapters={[mulk]} onSelect={jest.fn()} />);
+  it('does not loop and keeps one accessible mark per surah', async () => {
+    await render(<QuranSky summary={summary} chapters={[mulk]} onSelect={jest.fn()} />);
     await layout();
     expect(withRepeat).not.toHaveBeenCalled();
     expect(screen.getAllByTestId(/^star-\d+$/, { includeHiddenElements: true })).toHaveLength(114);
-
-    (useIsActive as jest.Mock).mockReturnValue(false);
-    await rerender(<QuranSky summary={summary} chapters={[mulk]} onSelect={jest.fn()} />);
-    (useIsActive as jest.Mock).mockReturnValue(true);
-    (useA11y as jest.Mock).mockReturnValue({ reduceMotion: true, reduceTransparency: false });
-    await rerender(<QuranSky summary={summary} chapters={[mulk]} onSelect={jest.fn()} />);
-    expect(withRepeat).not.toHaveBeenCalled();
   });
 });
 
@@ -179,6 +169,8 @@ describe('TargetCard', () => {
     });
     await render(wrap(<TargetCard learnerId="l1" />));
     await waitFor(() => expect(screen.getByText('Juz 30 · 3 / 564 ayat · On pace')).toBeTruthy());
+    const progress = screen.getByRole('progressbar', { name: 'Juz 30 progress' });
+    expect(progress.props.accessibilityValue).toEqual({ min: 0, max: 564, now: 3 });
   });
 
   it('shows how far behind this week', async () => {

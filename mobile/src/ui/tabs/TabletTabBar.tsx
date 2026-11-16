@@ -7,7 +7,7 @@ import { useJariya } from '../../theme/theme';
 import { type as font } from '../../theme/type';
 import { Glass } from '../Glass';
 import { Icon, type IconName } from '../icons';
-import { useLayout } from '../sand/useLayout';
+import { useLayout } from '../primitives/useLayout';
 import { SEARCH_TAB, TAB_ITEMS, TABLET_BAR_GAP, TABLET_BAR_HEIGHT } from './tabItems';
 import { MAX_FONT_SCALE } from '../../theme/type';
 
