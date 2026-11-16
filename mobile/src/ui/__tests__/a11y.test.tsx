@@ -54,7 +54,7 @@ describe('accessibility helpers', () => {
     expect(hitSlopFor({ width: 48, height: 44 })).toEqual({ top: 0, right: 0, bottom: 0, left: 0 });
   });
 
-  it('scales explicit line heights with Dynamic Type without exceeding the text multiplier', async () => {
+  it('leaves line heights to React Native, which already scales them with Dynamic Type', async () => {
     jest.spyOn(PixelRatio, 'getFontScale').mockReturnValue(3);
     await render(
       <>
@@ -62,7 +62,7 @@ describe('accessibility helpers', () => {
         <AccessibleText allowFontScaling={false} style={{ lineHeight: 20 }}>fixed</AccessibleText>
       </>,
     );
-    expect(StyleSheet.flatten(screen.getByText('scaled').props.style)).toMatchObject({ lineHeight: 40 });
+    expect(StyleSheet.flatten(screen.getByText('scaled').props.style)).toMatchObject({ lineHeight: 20 });
     expect(StyleSheet.flatten(screen.getByText('fixed').props.style)).toMatchObject({ lineHeight: 20 });
   });
 });
