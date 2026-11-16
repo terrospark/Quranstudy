@@ -10,18 +10,20 @@ jest.mock('@react-native-async-storage/async-storage', () =>
 describe('tafsir reading preferences', () => {
   beforeEach(async () => {
     await AsyncStorage.clear();
-    useTafsirReading.setState({ size: 1, style: 'classic', showArabic: true });
+    useTafsirReading.setState({ size: 1, style: 'classic', showArabic: true, language: 'en' });
   });
 
   it('starts with the readable defaults and persists preference changes', async () => {
-    expect(useTafsirReading.getState()).toMatchObject({ size: 1, style: 'classic', showArabic: true });
+    expect(useTafsirReading.getState()).toMatchObject({ size: 1, style: 'classic', showArabic: true, language: 'en' });
     useTafsirReading.getState().setStyle('easy');
     useTafsirReading.getState().setShowArabic(false);
+    useTafsirReading.getState().setLanguage('ur');
     useTafsirReading.getState().setSize(1.3);
     await new Promise((resolve) => setTimeout(resolve, 0));
     const saved = await AsyncStorage.getItem('jariya.tafsir-reading');
     expect(saved).toContain('"style":"easy"');
     expect(saved).toContain('"showArabic":false');
+    expect(saved).toContain('"language":"ur"');
   });
 
   it('clamps size to the supported range and keeps one-decimal steps', () => {

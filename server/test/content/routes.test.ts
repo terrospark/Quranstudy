@@ -203,6 +203,30 @@ describe('content routes', () => {
       '/content/api/v4/resources/translations',
     ]);
   });
+
+  it('selects tafsir resources by language and includes language in the cache identity', async () => {
+    const { upstream } = await setup(() =>
+      json({ tafsir: { resource_name: 'Urdu Ibn Kathir', text: '<p>Urdu text</p>' } }),
+    );
+    const ur = await app.inject('/v1/content/tafsir/detailed/2:255?lang=ur');
+    const ar = await app.inject('/v1/content/tafsir/detailed/2:255?lang=ar');
+    expect(ur.statusCode).toBe(200);
+    expect(ur.json()).toMatchObject({ source: 'Urdu Ibn Kathir', html: '<p>Urdu text</p>' });
+    expect(upstream().map((call) => new URL(call.url).pathname)).toEqual([
+      '/content/api/v4/tafsirs/160/by_ayah/2:255',
+      '/content/api/v4/tafsirs/14/by_ayah/2:255',
+    ]);
+  });
+
+  it('defaults tafsir language to English and rejects unknown languages', async () => {
+    const { upstream } = await setup(() =>
+      json({ tafsir: { resource_name: 'Tazkirul Quran', text: '' } }),
+    );
+    expect((await app.inject('/v1/content/tafsir/simple/2:255')).statusCode).toBe(200);
+    expect(new URL(upstream()[0]!.url).pathname).toBe('/content/api/v4/tafsirs/817/by_ayah/2:255');
+    expect((await app.inject('/v1/content/tafsir/simple/2:255?lang=fr')).statusCode).toBe(400);
+    expect(upstream()).toHaveLength(1);
+  });
 });
 
 describe('content routes without credentials', () => {

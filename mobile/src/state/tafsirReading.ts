@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
+import { TAFSIR_LANGUAGES, type TafsirLanguage } from '../api/tafsir';
 
 export const TAFSIR_READING_STYLES = ['classic', 'paper', 'easy', 'night', 'highContrast'] as const;
 export type TafsirReadingStyle = (typeof TAFSIR_READING_STYLES)[number];
@@ -9,9 +10,11 @@ interface TafsirReadingState {
   size: number;
   style: TafsirReadingStyle;
   showArabic: boolean;
+  language: TafsirLanguage;
   setSize: (size: number) => void;
   setStyle: (style: TafsirReadingStyle) => void;
   setShowArabic: (showArabic: boolean) => void;
+  setLanguage: (language: TafsirLanguage) => void;
 }
 
 const clampSize = (size: unknown) =>
@@ -19,6 +22,8 @@ const clampSize = (size: unknown) =>
 
 const validStyle = (style: unknown): style is TafsirReadingStyle =>
   typeof style === 'string' && (TAFSIR_READING_STYLES as readonly string[]).includes(style);
+const validLanguage = (language: unknown): language is TafsirLanguage =>
+  typeof language === 'string' && (TAFSIR_LANGUAGES as readonly string[]).includes(language);
 
 export const useTafsirReading = create<TafsirReadingState>()(
   persist(
@@ -26,14 +31,16 @@ export const useTafsirReading = create<TafsirReadingState>()(
       size: 1,
       style: 'classic',
       showArabic: true,
+      language: 'en',
       setSize: (size) => set({ size: clampSize(size) }),
       setStyle: (style) => set({ style }),
       setShowArabic: (showArabic) => set({ showArabic }),
+      setLanguage: (language) => set({ language }),
     }),
     {
       name: 'jariya.tafsir-reading',
       storage: createJSONStorage(() => AsyncStorage),
-      partialize: (state) => ({ size: state.size, style: state.style, showArabic: state.showArabic }),
+      partialize: (state) => ({ size: state.size, style: state.style, showArabic: state.showArabic, language: state.language }),
       merge: (persisted, current) => {
         const saved = (persisted ?? {}) as Partial<TafsirReadingState>;
         return {
@@ -41,6 +48,7 @@ export const useTafsirReading = create<TafsirReadingState>()(
           size: clampSize(saved.size),
           style: validStyle(saved.style) ? saved.style : 'classic',
           showArabic: typeof saved.showArabic === 'boolean' ? saved.showArabic : true,
+          language: validLanguage(saved.language) ? saved.language : 'en',
         };
       },
     },

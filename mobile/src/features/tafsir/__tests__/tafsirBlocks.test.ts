@@ -1,6 +1,6 @@
 jest.mock('../../../api/client', () => ({ api: jest.fn() }));
 
-import { coversLabel, parseTafsir } from '../../../api/tafsir';
+import { coversLabel, parseTafsir, tafsirQueryKey } from '../../../api/tafsir';
 import { splitScripts, tafsirBlocks } from '../tafsirBlocks';
 
 describe('tafsirBlocks', () => {
@@ -26,7 +26,7 @@ describe('tafsirBlocks', () => {
 
   it('treats spans marked Arabic as Arabic', () => {
     const [b] = tafsirBlocks('<p>a <span lang="ar">x</span></p>');
-    expect(b!.runs).toEqual([{ text: 'a ' }, { text: 'x', arabic: true }]);
+    expect(b!.runs).toEqual([{ text: 'a ' }, { text: 'x', arabic: true, quranQuote: true }]);
   });
 
   it('numbers ordered lists, bullets unordered ones and keeps quotes', () => {
@@ -68,5 +68,9 @@ describe('tafsir api helpers', () => {
     expect(coversLabel(['2:3'])).toEqual({ plural: false, text: '2:3' });
     expect(coversLabel(['2:2', '2:3', '2:4', '2:5'])).toEqual({ plural: true, text: '2:2–5' });
     expect(coversLabel(['2:286', '3:1'])).toEqual({ plural: true, text: '2:286–3:1' });
+  });
+
+  it('includes language in the tafsir query key', () => {
+    expect(tafsirQueryKey('simple', '2:255', 'en')).not.toEqual(tafsirQueryKey('simple', '2:255', 'ur'));
   });
 });

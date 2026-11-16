@@ -31,13 +31,13 @@ describe('AyahStudy', () => {
   it('shows the translation and does not fetch tafsir until the tab is chosen', async () => {
     await render(<AyahStudy verseKey="2:2" translations={translations} />);
     expect(screen.getByText('Who believe in the unseen')).toBeTruthy();
-    expect((useTafsir as jest.Mock).mock.calls.every((c) => c[2] === false)).toBe(true);
+    expect((useTafsir as jest.Mock).mock.calls.every((c) => c[2] === false && c[3] === 'en')).toBe(true);
   });
 
   it('shows the simple passage on the first ayah of its group, with read more at Moderate', async () => {
     await render(<AyahStudy verseKey="2:2" translations={translations} />);
     await fireEvent.press(screen.getByRole('tab', { name: 'Tafsir' }));
-    expect(useTafsir).toHaveBeenLastCalledWith('simple', '2:2', true);
+    expect(useTafsir).toHaveBeenLastCalledWith('simple', '2:2', true, 'en');
     expect(screen.getByText('Guidance for the sincere')).toBeTruthy();
     expect(screen.queryByText('Who believe in the unseen')).toBeNull();
     await fireEvent.press(screen.getByText('Read more ›'));

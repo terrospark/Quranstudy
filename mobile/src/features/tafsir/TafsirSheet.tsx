@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } 
 import { Pressable, ScrollView, StyleSheet, Switch, Text, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import * as Speech from 'expo-speech';
 import { useChapters } from '../../api/queries';
-import { coversLabel, useTafsir, type TafsirLevel } from '../../api/tafsir';
+import { coversLabel, useTafsir, type TafsirLanguage, type TafsirLevel } from '../../api/tafsir';
 import { usePlayer } from '../../audio/player';
 import { copy } from '../../copy';
 import { haptics } from '../../haptics';
@@ -23,6 +23,11 @@ const LEVELS = [
   { value: 'moderate', label: copy.tafsirModerate },
   { value: 'detailed', label: copy.tafsirDetailed },
 ] as const;
+const LANGUAGES: readonly { value: TafsirLanguage; label: string }[] = [
+  { value: 'en', label: copy.tafsirLanguageEnglish },
+  { value: 'ar', label: copy.tafsirLanguageArabic },
+  { value: 'ur', label: copy.tafsirLanguageUrdu },
+];
 
 function StepButton({ icon, label, onPress }: { icon: IconName; label: string; onPress: (() => void) | null }) {
   const j = useJariya();
@@ -60,7 +65,7 @@ export function TafsirSheet({ verseKey, level: initialLevel }: { verseKey: strin
   const speechSession = useRef(0);
   const speechQueue = useRef<{ text: string; blockIndex: number }[]>([]);
   const speechIndex = useRef(0);
-  const { data, isLoading, error, refetch } = useTafsir(level, key);
+  const { data, isLoading, error, refetch } = useTafsir(level, key, true, reading.language);
   const chapters = useChapters().data;
   const versesIn = useCallback((c: number) => chapters?.find((ch) => ch.id === c)?.versesCount, [chapters]);
 
@@ -105,6 +110,7 @@ export function TafsirSheet({ verseKey, level: initialLevel }: { verseKey: strin
     const y = readingAreaTop.current + (blockPositions.current.get(paragraph.blockIndex) ?? paragraph.blockIndex * 80);
     scrollRef.current?.scrollTo({ y: Math.max(0, y - 72), animated: true });
     Speech.speak(paragraph.text, {
+      ...(reading.language === 'en' ? {} : { language: reading.language }),
       onDone: () => {
         if (session !== speechSession.current) return;
         speechIndex.current += 1;
@@ -122,7 +128,7 @@ export function TafsirSheet({ verseKey, level: initialLevel }: { verseKey: strin
 
   useEffect(() => {
     return () => stopSpeech();
-  }, [key, level, stopSpeech]);
+  }, [key, level, reading.language, stopSpeech]);
 
   useEffect(() => {
     setChunkCount(1);
@@ -151,7 +157,9 @@ export function TafsirSheet({ verseKey, level: initialLevel }: { verseKey: strin
     if (recitationPlaying) usePlayer.getState().pause();
     const queue = blocks
       .map((block, blockIndex) => ({
-        text: block.kind === 'p' && !block.rtl ? block.runs.filter((run) => !run.arabic).map((run) => run.text).join('').trim() : '',
+        text: reading.language === 'en'
+          ? block.kind === 'p' && !block.rtl ? block.runs.filter((run) => !run.arabic).map((run) => run.text).join('').trim() : ''
+          : block.runs.map((run) => run.text).join('').trim(),
         blockIndex,
       }))
       .filter((item) => item.text.length > 0);
@@ -256,15 +264,23 @@ export function TafsirSheet({ verseKey, level: initialLevel }: { verseKey: strin
               </Pressable>
             ))}
           </View>
-          <View style={styles.switchRow}>
-            <Text style={[styles.switchLabel, { color: j.ink }]}>{copy.tafsirArabicQuotes}</Text>
-            <Switch
-              accessibilityRole="switch"
-              accessibilityLabel={copy.tafsirArabicQuotes}
-              value={reading.showArabic}
-              onValueChange={reading.setShowArabic}
-            />
-          </View>
+          <SegmentedControl
+            label={copy.tafsirLanguage}
+            options={LANGUAGES}
+            value={reading.language}
+            onChange={reading.setLanguage}
+          />
+          {reading.language === 'en' && (
+            <View style={styles.switchRow}>
+              <Text style={[styles.switchLabel, { color: j.ink }]}>{copy.tafsirArabicQuotes}</Text>
+              <Switch
+                accessibilityRole="switch"
+                accessibilityLabel={copy.tafsirArabicQuotes}
+                value={reading.showArabic}
+                onValueChange={reading.setShowArabic}
+              />
+            </View>
+          )}
         </View>
       )}
       {showInfo && <Text style={[styles.info, { color: j.soft }]}>{copy.tafsirInfo}</Text>}
@@ -291,7 +307,8 @@ export function TafsirSheet({ verseKey, level: initialLevel }: { verseKey: strin
             blocks={visibleBlocks}
             size={18 * reading.size}
             style={reading.style}
-            showArabic={reading.showArabic}
+            language={reading.language}
+            showArabic={reading.language === 'en' ? reading.showArabic : true}
             highlightedBlock={highlightedBlock}
             onAreaLayout={(y) => {
               readingAreaTop.current = y;

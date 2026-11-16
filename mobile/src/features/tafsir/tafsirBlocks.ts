@@ -12,6 +12,8 @@ export interface Run {
   italic?: boolean;
   sup?: boolean;
   arabic?: boolean;
+  /** Explicitly marked Arabic text, usually a Quran quotation. */
+  quranQuote?: boolean;
   link?: boolean;
 }
 
@@ -118,6 +120,7 @@ export function tafsirBlocks(html: string): Block[] {
       if (marks.italic) run.italic = true;
       if (marks.sup) run.sup = true;
       if (part.arabic || marks.arabic) run.arabic = true;
+      if (marks.arabic) run.quranQuote = true;
       if (marks.link) run.link = true;
       const prev = current!.runs[current!.runs.length - 1];
       if (
@@ -126,6 +129,7 @@ export function tafsirBlocks(html: string): Block[] {
         !!prev.italic === !!run.italic &&
         !!prev.sup === !!run.sup &&
         !!prev.arabic === !!run.arabic &&
+        !!prev.quranQuote === !!run.quranQuote &&
         !!prev.link === !!run.link
       ) {
         prev.text += run.text;
