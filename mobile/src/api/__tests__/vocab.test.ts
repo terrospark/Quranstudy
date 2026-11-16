@@ -7,8 +7,11 @@ import {
   coveragePercent,
   parseQuiz,
   parseVocabSummary,
+  parseVocabWord,
   parseWords,
   useAnswerWord,
+  useStartWord,
+  useVocabWord,
   useQuizQuestions,
   useVocabSummary,
   useVocabWords,
@@ -95,6 +98,13 @@ describe('parsers', () => {
     });
     expect(parseWords({})).toEqual({ words: [], next: null, total: 0, topShare: 0 });
   });
+
+  it('one word: reads its saved state and has a safe new-word fallback', () => {
+    expect(parseVocabWord({ lemma: 'رَحْمَة', state: 'learning', streak: 0, due_on: '2026-11-16', example: '2:5:1' })).toEqual({
+      lemma: 'رَحْمَة', state: 'learning', streak: 0, dueOn: '2026-11-16', example: '2:5:1',
+    });
+    expect(parseVocabWord(null)).toEqual({ lemma: '', state: 'new', streak: 0, dueOn: null, example: null });
+  });
 });
 
 describe('coveragePercent', () => {
@@ -133,6 +143,27 @@ describe('hooks', () => {
     expect(apiMock).toHaveBeenCalledWith('/v1/learners/L1/vocab/answer', expect.objectContaining({ method: 'POST', body: expect.objectContaining({ lemma: 'كِتَاب', correct: true }) }));
     expect(spy).toHaveBeenCalledWith({ queryKey: [VOCAB_KEYS.summary, 'L1'] });
     expect(spy).toHaveBeenCalledWith({ queryKey: [VOCAB_KEYS.words, 'L1'] });
+  });
+
+  it('reads one word and starts practice with the tapped location', async () => {
+    apiMock.mockResolvedValueOnce({ lemma: 'رَحْمَة', state: 'new', streak: 0, due_on: null, example: null });
+    const detail = await renderHook(() => useVocabWord('L1', 'رَحْمَة'), { wrapper });
+    await waitFor(() => expect(detail.result.current.data?.state).toBe('new'));
+    expect(apiMock.mock.calls[0][0]).toBe(`/v1/learners/L1/vocab/words/${encodeURIComponent('رَحْمَة')}`);
+
+    apiMock.mockResolvedValueOnce({ lemma: 'رَحْمَة', state: 'learning', streak: 0, due_on: '2026-11-16', example: '2:5:1' });
+    const spy = jest.spyOn(qc, 'invalidateQueries');
+    const start = await renderHook(() => useStartWord('L1'), { wrapper });
+    await act(async () => {
+      await start.result.current.mutateAsync({ lemma: 'رَحْمَة', example: '2:5:1' });
+    });
+    expect(apiMock).toHaveBeenCalledWith(
+      `/v1/learners/L1/vocab/words/${encodeURIComponent('رَحْمَة')}/start`,
+      expect.objectContaining({ method: 'POST', body: expect.objectContaining({ example: '2:5:1', date: expect.any(String) }) }),
+    );
+    expect(spy).toHaveBeenCalledWith({ queryKey: [VOCAB_KEYS.summary, 'L1'] });
+    expect(spy).toHaveBeenCalledWith({ queryKey: [VOCAB_KEYS.words, 'L1'] });
+    expect(spy).toHaveBeenCalledWith({ queryKey: [VOCAB_KEYS.word, 'L1', 'رَحْمَة'] });
   });
 
   it('useVocabWords pages by cursor', async () => {

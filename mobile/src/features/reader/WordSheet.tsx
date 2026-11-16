@@ -1,5 +1,9 @@
 import { Pressable, ScrollView, Text, View } from 'react-native';
+import { useActiveLearnerId } from '../../api/queries';
+import { useWordGrammar } from '../../api/roots';
+import { useStartWord, useVocabWord } from '../../api/vocab';
 import { usePlayer } from '../../audio/player';
+import { copy } from '../../copy';
 import { useJariya } from '../../theme/theme';
 import { useReaderSettings } from './readerSettings';
 import { arabicFace, wordText } from './script';
@@ -10,6 +14,37 @@ import { WordRootSection } from '../roots/WordRootSection';
 import { WordGrammarLine, WordLemmaSection } from '../roots/WordGrammarSection';
 import { sheet } from './sheetStyles';
 import { useVerse } from './useVerse';
+
+/** Adds the tapped word to practice (never resets a word already being learned). */
+function AddToPractice({ loc }: { loc: string }) {
+  const j = useJariya();
+  const lemma = useWordGrammar(loc).data?.lemma ?? '';
+  const learnerId = useActiveLearnerId();
+  const saved = useVocabWord(learnerId, lemma);
+  const start = useStartWord(learnerId);
+  if (!lemma || !learnerId || !saved.data) return null;
+  const inPractice = saved.data.state !== 'new' || start.isSuccess;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={inPractice ? copy.inPractice : copy.addToPractice}
+      accessibilityState={{ disabled: inPractice || start.isPending }}
+      disabled={inPractice || start.isPending}
+      onPress={() => start.mutate({ lemma, example: loc })}
+      style={[
+        sheet.button,
+        { alignSelf: 'flex-start' },
+        inPractice
+          ? { borderWidth: 1.5, borderColor: j.outline }
+          : { backgroundColor: j.buttonFill },
+      ]}
+    >
+      <Text style={[sheet.buttonText, { color: inPractice ? j.muted : j.buttonInk }]}>
+        {inPractice ? copy.inPractice : copy.addToPractice}
+      </Text>
+    </Pressable>
+  );
+}
 
 /** Word study for the word at `loc` ("chapter:verse:position"). */
 export function WordSheet({ loc }: { loc: string }) {
@@ -48,6 +83,7 @@ export function WordSheet({ loc }: { loc: string }) {
             <Text style={[sheet.buttonText, { color: j.buttonInk }]}>Play</Text>
           </Pressable>
         )}
+        <AddToPractice loc={loc} />
         <WordRootSection location={loc} />
         <WordLemmaSection location={loc} />
       </>

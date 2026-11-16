@@ -68,7 +68,7 @@ export interface WordsFilter {
   sort?: 'frequency' | 'alpha';
 }
 
-export const VOCAB_KEYS = { summary: 'vocab-summary', quiz: 'vocab-quiz', words: 'vocab-words' } as const;
+export const VOCAB_KEYS = { summary: 'vocab-summary', quiz: 'vocab-quiz', words: 'vocab-words', word: 'vocab-word' } as const;
 
 type Json = Record<string, unknown>;
 const isObj = (v: unknown): v is Json => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -133,6 +133,26 @@ export function parseWords(json: unknown): WordsPage {
     next: typeof j.next === 'string' ? j.next : null,
     total: int(j.total),
     topShare: fraction(j.topShare),
+  };
+}
+
+/** One word's saved state; a word never practised reads as 'new'. */
+export interface VocabWordState {
+  lemma: string;
+  state: WordState;
+  streak: number;
+  dueOn: string | null;
+  example: string | null;
+}
+
+export function parseVocabWord(json: unknown): VocabWordState {
+  const j = obj(json);
+  return {
+    lemma: str(j.lemma),
+    state: state(j.state),
+    streak: int(j.streak),
+    dueOn: typeof j.due_on === 'string' ? j.due_on : null,
+    example: typeof j.example === 'string' ? j.example : null,
   };
 }
 
@@ -211,3 +231,34 @@ export const useVocabWords = (learnerId: string | null, filter: WordsFilter) =>
         ),
       ),
   });
+
+/** The learner's saved state for one word (new when never practised). */
+export const useVocabWord = (learnerId: string | null, lemma: string) =>
+  useQuery<VocabWordState>({
+    queryKey: [VOCAB_KEYS.word, learnerId, lemma],
+    staleTime: LIVE_STALE_MS,
+    enabled: !!learnerId && lemma !== '',
+    queryFn: async ({ signal }) =>
+      parseVocabWord(await api(`/v1/learners/${learnerId}/vocab/words/${encodeURIComponent(lemma)}`, { signal })),
+  });
+
+/** Adds a word to practice from the place the learner tapped it; never resets an existing word. */
+export function useStartWord(learnerId: string | null) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: { lemma: string; example: string }): Promise<VocabWordState> => {
+      if (!learnerId) throw new ApiError(0, 'no_learner', 'Choose a learner first.');
+      return parseVocabWord(
+        await api(`/v1/learners/${learnerId}/vocab/words/${encodeURIComponent(input.lemma)}/start`, {
+          method: 'POST',
+          body: { example: input.example, date: localDate() },
+        }),
+      );
+    },
+    onSuccess: (_result, input) => {
+      void qc.invalidateQueries({ queryKey: [VOCAB_KEYS.summary, learnerId] });
+      void qc.invalidateQueries({ queryKey: [VOCAB_KEYS.words, learnerId] });
+      void qc.invalidateQueries({ queryKey: [VOCAB_KEYS.word, learnerId, input.lemma] });
+    },
+  });
+}

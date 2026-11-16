@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { api } from './client';
 import { ApiError } from './errors';
 
@@ -82,6 +82,24 @@ export interface LemmaInfo {
   count: number;
   occurrences: RootOccurrence[];
   paradigm: LemmaParadigmForm[] | null;
+}
+
+/** One use of a lemma anywhere in the Qur'an, with the full count of its surah. */
+export interface LemmaOccurrence {
+  chapter: number;
+  verse: number;
+  /** How many times the lemma appears in this whole surah (not just on this page). */
+  chapterCount: number;
+  location: string;
+  word: string;
+  gloss: string | null;
+  translation: string | null;
+}
+export interface LemmaOccurrencesPage {
+  lemma: string;
+  total: number;
+  next: string | null;
+  occurrences: LemmaOccurrence[];
 }
 
 type Json = Record<string, unknown>;
@@ -171,6 +189,27 @@ export function parseLemma(v: unknown): LemmaInfo {
   };
 }
 
+export function parseLemmaOccurrences(v: unknown): LemmaOccurrencesPage {
+  const o = obj(v);
+  return {
+    lemma: str(o.lemma),
+    total: num(o.total),
+    next: strOrNull(o.next),
+    occurrences: (Array.isArray(o.occurrences) ? o.occurrences : [])
+      .filter(isObj)
+      .filter((w) => typeof w.location === 'string' && num(w.chapter) > 0 && num(w.verse) > 0)
+      .map((w) => ({
+        chapter: num(w.chapter),
+        verse: num(w.verse),
+        chapterCount: num(w.chapterCount),
+        location: w.location as string,
+        word: str(w.word),
+        gloss: strOrNull(w.gloss),
+        translation: strOrNull(w.translation),
+      })),
+  };
+}
+
 export function parseRoot(v: unknown): RootDetail {
   const o = obj(v);
   return {
@@ -249,6 +288,30 @@ export const useLemma = (lemma: string) =>
     retry,
     queryFn: async ({ signal }) =>
       parseLemma(await api(`/v1/roots/lemma/${encodeURIComponent(lemma)}`, { signal })),
+  });
+
+/** Every occurrence of a lemma, one page at a time (the server pages by offset). */
+export const useLemmaOccurrences = (lemma: string) =>
+  useInfiniteQuery<
+    LemmaOccurrencesPage,
+    Error,
+    { pages: LemmaOccurrencesPage[]; pageParams: unknown[] },
+    unknown[],
+    string | null
+  >({
+    queryKey: ['roots', 'lemma-occurrences', lemma],
+    staleTime: Infinity,
+    enabled: lemma !== '',
+    retry,
+    initialPageParam: null,
+    getNextPageParam: (last) => last.next,
+    queryFn: async ({ pageParam, signal }) =>
+      parseLemmaOccurrences(
+        await api(
+          `/v1/roots/lemma/${encodeURIComponent(lemma)}/occurrences${pageParam ? `?cursor=${encodeURIComponent(pageParam)}` : ''}`,
+          { signal },
+        ),
+      ),
   });
 
 export const useRoot = (letters: string) =>

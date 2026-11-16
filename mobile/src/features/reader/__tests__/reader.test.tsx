@@ -52,6 +52,10 @@ jest.mock('../../../api/queries', () => ({
   useVerses: jest.fn(),
   useWird: jest.fn(),
 }));
+jest.mock('../../../api/vocab', () => ({
+  useVocabWord: () => ({ data: undefined }),
+  useStartWord: () => ({ mutate: jest.fn(), isPending: false, isSuccess: false }),
+}));
 // The word sheet's Root section has its own tests (wordroot.test.tsx); here it just stays quiet.
 jest.mock('../../../api/roots', () => ({
   useWordRoot: () => ({ data: undefined, error: null, isPending: true, refetch: jest.fn() }),

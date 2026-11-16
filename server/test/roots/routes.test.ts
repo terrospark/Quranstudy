@@ -54,8 +54,8 @@ describe.skipIf(!TEST_DATABASE_URL)('root routes (Postgres)', () => {
     await t.db.asService(async (q) => {
       for (const row of verbRows) {
         await q.query(
-          `insert into quran_words (location, chapter, verse, position, lemma, pos, form_label, segments)
-           values ($1, $2, $3, 1, $4, 'V', 'verb', $5::jsonb)`,
+          `insert into quran_words (location, chapter, verse, position, lemma, pos, form_label, gloss, segments)
+           values ($1, $2, $3, 1, $4, 'V', 'verb', 'wrote', $5::jsonb)`,
           [
             row.location,
             row.chapter,
@@ -184,6 +184,52 @@ describe.skipIf(!TEST_DATABASE_URL)('root routes (Postgres)', () => {
         expect.objectContaining({ aspect: 'imperative', person: '2nd person', count: 1 }),
       ]),
     );
+  });
+
+  it('pages lemma occurrences with Arabic words, glosses and surah counts', async () => {
+    const base = `/v1/roots/lemma/${encodeURIComponent(bwToArabic('ktb'))}/occurrences?limit=2`;
+    const first = await get(app, base);
+    expect(first.statusCode).toBe(200);
+    expect(first.json()).toEqual({
+      lemma: bwToArabic('ktb'),
+      total: 5,
+      next: '2',
+      occurrences: [
+        {
+          chapter: 3,
+          verse: 1,
+          chapterCount: 5,
+          location: '3:1:1',
+          word: bwToArabic('kataba'),
+          gloss: 'wrote',
+          translation: null,
+        },
+        {
+          chapter: 3,
+          verse: 2,
+          chapterCount: 5,
+          location: '3:2:1',
+          word: bwToArabic('kataba'),
+          gloss: 'wrote',
+          translation: null,
+        },
+      ],
+    });
+
+    const second = await get(app, `${base}&cursor=2`);
+    expect(second.statusCode).toBe(200);
+    expect(second.json()).toMatchObject({ total: 5, next: '4' });
+    expect(second.json().occurrences.map((o: { location: string }) => o.location)).toEqual([
+      '3:3:1',
+      '3:4:1',
+    ]);
+    const last = await get(app, `${base}&cursor=4`);
+    expect(last.json()).toMatchObject({ total: 5, next: null });
+    expect(last.json().occurrences).toHaveLength(1);
+    expect(last.json().occurrences[0]).toMatchObject({
+      location: '3:5:1',
+      word: bwToArabic('wayaktubu'),
+    });
   });
 
   it('accepts corpus orthography marks in lemma values', async () => {

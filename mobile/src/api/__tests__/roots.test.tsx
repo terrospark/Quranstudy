@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { renderHook } from '@testing-library/react-native';
+import { act, renderHook } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
 import { waitFor } from '../../test-utils/waitFor';
 import { api } from '../client';
@@ -7,6 +7,7 @@ import { ApiError } from '../errors';
 import {
   isRootsUnavailable,
   parseLemma,
+  parseLemmaOccurrences,
   parseAyahRoots,
   parseRoot,
   parseRootOfTheDay,
@@ -14,6 +15,7 @@ import {
   parseWordRoot,
   useAyahRoots,
   useLemma,
+  useLemmaOccurrences,
   useRoot,
   useRootOfTheDay,
   useWordGrammar,
@@ -181,6 +183,44 @@ describe('parsers never throw', () => {
       ],
     });
   });
+
+  it('parses paged lemma occurrences and their full surah counts', () => {
+    expect(
+      parseLemmaOccurrences({
+        lemma: 'رَحْمَة',
+        total: 12,
+        next: '1',
+        occurrences: [
+          {
+            chapter: 2,
+            verse: 2,
+            chapterCount: 12,
+            location: '2:2:1',
+            word: 'رَحْمَة',
+            gloss: 'mercy',
+            translation: null,
+          },
+          { bad: true },
+        ],
+      }),
+    ).toEqual({
+      lemma: 'رَحْمَة',
+      total: 12,
+      next: '1',
+      occurrences: [
+        {
+          chapter: 2,
+          verse: 2,
+          chapterCount: 12,
+          location: '2:2:1',
+          word: 'رَحْمَة',
+          gloss: 'mercy',
+          translation: null,
+        },
+      ],
+    });
+    expect(parseLemmaOccurrences(null)).toEqual({ lemma: '', total: 0, next: null, occurrences: [] });
+  });
 });
 
 describe('ayah roots', () => {
@@ -263,6 +303,22 @@ describe('hooks', () => {
       `/v1/roots/lemma/${encodeURIComponent('حَمْد')}`,
       expect.anything(),
     );
+  });
+
+  it('useLemmaOccurrences pages with an encoded cursor', async () => {
+    apiMock.mockResolvedValueOnce({
+      lemma: 'حَمْد', total: 2, next: '50',
+      occurrences: [{ chapter: 1, verse: 2, chapterCount: 2, location: '1:2:1', word: 'ٱلْحَمْدُ', gloss: 'All praises', translation: null }],
+    });
+    apiMock.mockResolvedValueOnce({ lemma: 'حَمْد', total: 2, next: null, occurrences: [] });
+    const h = await renderHook(() => useLemmaOccurrences('حَمْد'), { wrapper });
+    await waitFor(() => expect(h.result.current.data?.pages).toHaveLength(1));
+    expect(apiMock.mock.calls[0][0]).toBe(`/v1/roots/lemma/${encodeURIComponent('حَمْد')}/occurrences`);
+    await act(async () => {
+      await h.result.current.fetchNextPage();
+    });
+    await waitFor(() => expect(h.result.current.data?.pages).toHaveLength(2));
+    expect(apiMock.mock.calls[1][0]).toBe(`/v1/roots/lemma/${encodeURIComponent('حَمْد')}/occurrences?cursor=50`);
   });
 
   it('useRoot URL-encodes Arabic letters', async () => {

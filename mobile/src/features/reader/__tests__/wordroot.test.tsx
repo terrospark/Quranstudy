@@ -4,6 +4,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { ApiError } from '../../../api/errors';
 import { useLemma, useWordGrammar, useWordRoot } from '../../../api/roots';
+import { useStartWord, useVocabWord } from '../../../api/vocab';
 import { copy } from '../../../copy';
 import { WordSheet } from '../WordSheet';
 
@@ -36,6 +37,8 @@ jest.mock('../../../api/roots', () => ({
   useLemma: jest.fn(),
   isRootsUnavailable: (e: { code?: string } | null) => e?.code === 'roots_unavailable',
 }));
+jest.mock('../../../api/queries', () => ({ useActiveLearnerId: () => 'L1' }));
+jest.mock('../../../api/vocab', () => ({ useVocabWord: jest.fn(), useStartWord: jest.fn() }));
 jest.mock('../../../ui/a11y', () => ({
   useA11y: () => ({ reduceMotion: false, reduceTransparency: false }),
   useGlassOn: () => true,
@@ -81,6 +84,8 @@ beforeEach(() => {
     isPending: false,
     refetch: jest.fn(),
   });
+  (useVocabWord as jest.Mock).mockReturnValue({ data: { lemma: 'حَمْد', state: 'new', streak: 0, dueOn: null, example: null } });
+  (useStartWord as jest.Mock).mockReturnValue({ mutate: jest.fn(), isPending: false, isSuccess: false });
 });
 
 describe('word sheet root section', () => {
@@ -244,5 +249,49 @@ describe('word sheet root section', () => {
     await render(wrap(<WordSheet loc="1:2:1" />));
     expect(screen.getByText('All praises')).toBeTruthy();
     expect(screen.queryByText(copy.seeAll)).toBeNull();
+  });
+
+  it('See all N opens the word study page with the lemma URL-encoded', async () => {
+    (useLemma as jest.Mock).mockReturnValue({
+      data: {
+        lemma: 'حَمْد',
+        count: 1234,
+        occurrences: [
+          { location: '1:2:1', verseKey: '1:2' },
+          { location: '2:5:3', verseKey: '2:5' },
+        ],
+        paradigm: null,
+      },
+      error: null,
+      isPending: false,
+      refetch: jest.fn(),
+    });
+    mockRoot({ data: ROOT, error: null, isPending: false, refetch: jest.fn() });
+    await render(wrap(<WordSheet loc="1:2:1" />));
+    await fireEvent.press(screen.getByRole('button', { name: copy.seeAllOccurrencesLabel(1234) }));
+    expect(router.push).toHaveBeenCalledWith(`/words/study?lemma=${encodeURIComponent('حَمْد')}`);
+  });
+
+  it('Add to practice starts the word with the tapped location', async () => {
+    const mutate = jest.fn();
+    (useStartWord as jest.Mock).mockReturnValue({ mutate, isPending: false, isSuccess: false });
+    mockRoot({ data: ROOT, error: null, isPending: false, refetch: jest.fn() });
+    await render(wrap(<WordSheet loc="1:2:1" />));
+    expect(useVocabWord).toHaveBeenCalledWith('L1', 'حَمْد');
+    await fireEvent.press(screen.getByRole('button', { name: copy.addToPractice }));
+    expect(mutate).toHaveBeenCalledWith({ lemma: 'حَمْد', example: '1:2:1' });
+  });
+
+  it('shows In practice and disables the button for a word already being learned', async () => {
+    const mutate = jest.fn();
+    (useStartWord as jest.Mock).mockReturnValue({ mutate, isPending: false, isSuccess: false });
+    (useVocabWord as jest.Mock).mockReturnValue({ data: { lemma: 'حَمْد', state: 'learning', streak: 2, dueOn: '2026-11-17', example: '1:2:1' } });
+    mockRoot({ data: ROOT, error: null, isPending: false, refetch: jest.fn() });
+    await render(wrap(<WordSheet loc="1:2:1" />));
+    const done = screen.getByRole('button', { name: copy.inPractice });
+    expect(done.props.accessibilityState).toEqual(expect.objectContaining({ disabled: true }));
+    await fireEvent.press(done);
+    expect(mutate).not.toHaveBeenCalled();
+    expect(screen.queryByRole('button', { name: copy.addToPractice })).toBeNull();
   });
 });

@@ -16,6 +16,11 @@ jest.mock('../../../api/roots', () => ({
   useLemma: () => ({ data: undefined, error: null, isPending: true, refetch: jest.fn() }),
   isRootsUnavailable: () => false,
 }));
+jest.mock('../../../api/vocab', () => ({
+  useVocabWord: () => ({ data: undefined }),
+  useStartWord: () => ({ mutate: jest.fn(), isPending: false, isSuccess: false }),
+}));
+jest.mock('../../../api/queries', () => ({ useActiveLearnerId: () => null }));
 jest.mock('../useVerse', () => ({ useVerse: jest.fn() }));
 
 jest.mock('../../../ui/a11y', () => ({
