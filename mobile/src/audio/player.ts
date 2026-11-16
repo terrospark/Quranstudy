@@ -12,6 +12,7 @@ import { isReaderMounted, useReaderPosition } from '../state/readerPosition';
 import { publishClock, resetClock } from './clock';
 import { createExpoEngine, type AudioEngine, type EngineStatus } from './engine';
 import { nextCursor, type Cursor } from './plan';
+import { bismillahCached, bismillahFor } from './bismillah';
 import { translationUrl } from './translation';
 import { wordAt } from './wordTiming';
 
@@ -27,8 +28,11 @@ interface PlayerState {
   chapter: number | null;
   verseKey: string | null;
   word: number | null;
-  /** 'translation' while the English reading of the ayah plays, after its recitation. */
-  phase: 'recitation' | 'translation';
+  /**
+   * 'translation' while the English reading of the ayah plays, after its recitation, and
+   * 'bismillah' while the recited basmala plays before the first ayah of a surah.
+   */
+  phase: 'recitation' | 'translation' | 'bismillah';
   playing: boolean;
   loading: boolean;
   /** Indexes into the chapter's ayahs that the recitation covers, inclusive. */
@@ -78,6 +82,10 @@ let unsubscribe: (() => void)[] = [];
 let appStateSub: { remove: () => void } | null = null;
 
 let ayahs: AyahAudio[] = [];
+/** The reciter's basmala file for the open chapter, or null (Al-Fatihah, At-Tawbah, none found). */
+let bismillahUrl: string | null = null;
+/** Set while the ayah that follows the basmala starts, so it does not start the basmala again. */
+let bismillahDone = false;
 let index = -1;
 /** Bumped by every playChapter, stop and ayah load; a load that finds a newer token drops out. */
 let token = 0;
@@ -211,7 +219,7 @@ function showLockScreen(): void {
   const names = nowPlaying?.chapter === chapter ? nowPlaying : null;
   chapterEngine.showOnLockScreen({
     title: `${names?.surahName || `Surah ${chapter}`} · Ayah ${verseKey.split(':')[1]}`,
-    artist: phase === 'translation' ? 'English translation' : names?.reciterName || 'Jariya',
+    artist: phase === 'translation' ? 'English translation' : phase === 'bismillah' ? 'Bismillah' : names?.reciterName || 'Jariya',
   });
 }
 
@@ -284,18 +292,23 @@ function fail(): void {
   void haptics.warn();
 }
 
-async function startAyah(i: number, translation = false): Promise<void> {
+async function startAyah(i: number, kind: 'recitation' | 'translation' | 'bismillah' = 'recitation'): Promise<void> {
   const mine = ++token;
   resetClock();
   const ayah = ayahs[i];
+  // A surah (but Al-Fatihah and At-Tawbah) opens with the recited basmala, once per pass.
+  if (kind === 'recitation' && !bismillahDone && i === 0 && bismillahUrl && usePlayer.getState().cursor?.rangeRep === 1 && ayah.verseKey.endsWith(':1')) {
+    kind = 'bismillah';
+  }
+  bismillahDone = false;
   index = i;
   synced = false;
   failed = false;
   clearSyncTimer();
-  usePlayer.setState({ verseKey: ayah.verseKey, word: null, phase: translation ? 'translation' : 'recitation', loading: true });
+  usePlayer.setState({ verseKey: ayah.verseKey, word: null, phase: kind, loading: true });
   try {
     const engine = chapterAudio();
-    await engine.load(translation ? (translationUrl(ayah.verseKey) as string) : ayah.url);
+    await engine.load(kind === 'translation' ? (translationUrl(ayah.verseKey) as string) : kind === 'bismillah' ? (bismillahUrl as string) : ayah.url);
     // A pause while loading bumps the token, so it is never overridden here.
     if (mine !== token) return;
     applyRate();
@@ -355,8 +368,15 @@ function onChapterStatus(s: EngineStatus): void {
     const { range, cursor, phase } = usePlayer.getState();
     // After the last recitation of an ayah, its English reading plays before the next step.
     const prefs = currentPrefs();
+    if (phase === 'bismillah') {
+      // The basmala is done; the ayah itself follows without another basmala.
+      usePlayer.setState({ phase: 'recitation' });
+      bismillahDone = true;
+      void startAyah(index);
+      return;
+    }
     if (phase === 'recitation' && prefs.translationAudio && cursor && cursor.ayahRep >= prefs.repeatAyah && translationUrl(ayahs[index].verseKey)) {
-      void startAyah(index, true);
+      void startAyah(index, 'translation');
       return;
     }
     const wasTranslation = phase === 'translation';
@@ -479,6 +499,7 @@ export const usePlayer = create<PlayerState>()((set, get) => ({
     } else if (nowPlaying?.chapter !== chapter) {
       nowPlaying = null;
     }
+    const t = token + 1;
     const found = fromKey ? list.findIndex((a) => a.verseKey === fromKey) : 0;
     let start = Math.max(found, 0);
     token += 1;
@@ -490,6 +511,13 @@ export const usePlayer = create<PlayerState>()((set, get) => ({
       return;
     }
     ayahs = list;
+    const cached = bismillahCached(chapter);
+    if (cached !== undefined) {
+      bismillahUrl = cached;
+    } else {
+      bismillahUrl = await bismillahFor(chapter);
+      if (t !== token) return;
+    }
     const kind = opts?.range ?? (fromKey ? 'from' : 'surah');
     const range = rangeBounds(kind, start, list.length, opts?.bounds);
     // A page or custom range starts at its first ayah unless the caller named one inside it

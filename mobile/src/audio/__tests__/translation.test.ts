@@ -6,6 +6,7 @@ import type { AudioEngine, EngineStatus } from '../engine';
 import { usePlayer, setEngine } from '../player';
 import type { AyahAudio } from '../../api/types';
 
+jest.mock('../bismillah', () => jest.requireActual('../bismillah'));
 jest.mock('../../haptics', () => ({ haptics: { warn: jest.fn() } }));
 jest.mock('@react-native-async-storage/async-storage', () =>
   // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -102,5 +103,49 @@ describe('translation audio in the player', () => {
     await flush();
     expect(usePlayer.getState().verseKey).toBeNull();
     expect(usePlayer.getState().phase).toBe('recitation');
+  });
+});
+
+describe('recited Bismillah', () => {
+  let main: Fake;
+  const bis: AyahAudio = { verseKey: '1:1', url: 'basmala', segments: [] };
+  const b1: AyahAudio = { verseKey: '2:1', url: 'b1', segments: [] };
+  const b2: AyahAudio = { verseKey: '2:2', url: 'b2', segments: [] };
+  beforeEach(() => {
+    main = new Fake();
+    queryClient.clear();
+    queryClient.setQueryData(['recitation', 7, 1], [bis]);
+    useLearner.setState({ learnerId: null });
+    usePlayback.setState({ prefs: {} });
+    setEngine(main, new Fake());
+  });
+  const finish = async () => {
+    main.emit({ positionMs: 0 });
+    main.emit({ didJustFinish: true });
+    await flush();
+  };
+
+  it('plays the basmala before the first ayah of a surah', async () => {
+    await usePlayer.getState().playChapter(2, [b1, b2]);
+    expect(main.loads).toEqual(['basmala']);
+    expect(usePlayer.getState().phase).toBe('bismillah');
+    await finish();
+    expect(main.loads).toEqual(['basmala', 'b1']);
+    expect(usePlayer.getState().phase).toBe('recitation');
+    await finish();
+    expect(main.loads).toEqual(['basmala', 'b1', 'b2']);
+  });
+
+  it('does not play it for Al-Fatihah or At-Tawbah', async () => {
+    await usePlayer.getState().playChapter(1, [{ ...bis }]);
+    expect(main.loads).toEqual(['basmala']);
+    expect(usePlayer.getState().phase).toBe('recitation');
+    await usePlayer.getState().playChapter(9, [{ verseKey: '9:1', url: 't1', segments: [] }]);
+    expect(main.loads.at(-1)).toBe('t1');
+  });
+
+  it('does not play it when starting from a later ayah', async () => {
+    await usePlayer.getState().playChapter(2, [b1, b2], '2:2');
+    expect(main.loads).toEqual(['b2']);
   });
 });

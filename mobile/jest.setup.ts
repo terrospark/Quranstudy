@@ -277,3 +277,9 @@ jest.mock('expo-glass-effect', () => {
     isLiquidGlassAvailable: jest.fn(() => false),
   };
 });
+
+// The player looks up the reciter's basmala before a surah starts; tests do not play it unless they say so.
+jest.mock('./src/audio/bismillah', () => ({
+  bismillahCached: () => null,
+  bismillahFor: async () => null,
+}));

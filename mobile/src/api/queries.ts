@@ -4,12 +4,10 @@ import { haptics } from '../haptics';
 import { useCelebration, useLearner } from '../state/learner';
 import { ApiError, api } from './client';
 import {
-  parseAyahAudio,
   parseChapter,
   parseHifzSummary,
   parseJuz,
   parseMe,
-  parsePagination,
   parseReciter,
   parseReflection,
   pickDefaultLearner,
@@ -19,6 +17,7 @@ import {
 import type { AyahAudio, Chapter, HifzSummary, Juz, Me, Reciter, Reflection, Verse, WirdState } from './types';
 
 import { localDate } from './dates';
+import { recitationQuery } from './recitationQuery';
 
 type Json = Record<string, unknown>;
 const list = (body: unknown, key: string): unknown[] => {
@@ -95,24 +94,7 @@ export const useReciters = () =>
   });
 
 export const useRecitation = (reciterId: number, chapter: number) =>
-  useQuery<AyahAudio[]>({
-    queryKey: ['recitation', reciterId, chapter],
-    staleTime: Infinity,
-    queryFn: async ({ signal }) => {
-      const files: AyahAudio[] = [];
-      let page: number | null = 1;
-      while (page !== null) {
-        const body: unknown = await api(
-          `/v1/content/recitations/${reciterId}/chapters/${chapter}?page=${page}&per_page=50`,
-          { signal },
-        );
-        files.push(...list(body, 'audio_files').map(parseAyahAudio));
-        const next: number | null = parsePagination((body as Json | null)?.pagination).nextPage;
-        page = next !== null && next > page ? next : null;
-      }
-      return files;
-    },
-  });
+  useQuery<AyahAudio[]>(recitationQuery(reciterId, chapter));
 
 const wirdQuery = (learnerId: string | null) => ({
   queryKey: ['wird', learnerId],
