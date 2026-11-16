@@ -1,4 +1,4 @@
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { router } from 'expo-router';
 import { copy } from '../../copy';
@@ -8,7 +8,8 @@ import { Chips } from '../../ui/Chips';
 import { Icon } from '../../ui/icons';
 import { Slider } from '../../ui/native/Slider';
 import { sheet } from './sheetStyles';
-import { RANGES, RATES, REPEAT_AYAH, REPEAT_RANGE, usePlaybackSheet } from './usePlaybackSheet';
+import { RANGES, RATES, REPEAT_AYAH, REPEAT_RANGE, TRANSLATION_AUDIO, usePlaybackSheet } from './usePlaybackSheet';
+import { TRANSLATION_CREDIT_URL } from '../../audio/translation';
 import { MAX_FONT_SCALE } from '../../theme/type';
 
 /** A labelled number with a minus and a plus, clamped to `min..max`. */
@@ -97,6 +98,18 @@ export function PlaybackSheet() {
       <Chips label={copy.repeatEachAyah} options={REPEAT_AYAH} value={prefs.repeatAyah} onChange={(repeatAyah) => choosePrefs({ repeatAyah })} />
       <Chips label={copy.repeatTheRange} options={REPEAT_RANGE} value={prefs.repeatRange} onChange={(repeatRange) => choosePrefs({ repeatRange })} />
 
+      <Chips
+        label={copy.translationAudio}
+        options={TRANSLATION_AUDIO}
+        value={prefs.translationAudio ? 'on' : 'off'}
+        onChange={(v) => choosePrefs({ translationAudio: v === 'on' })}
+      />
+      {prefs.translationAudio && (
+        <Pressable accessibilityRole="link" onPress={() => void Linking.openURL(TRANSLATION_CREDIT_URL)} style={styles.credit}>
+          <Text style={[styles.creditText, { color: j.muted }]}>{copy.translationAudioCredit}</Text>
+        </Pressable>
+      )}
+
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={label}
@@ -115,6 +128,8 @@ const styles = StyleSheet.create({
   position: { fontFamily: 'Inter-Regular', fontSize: 14 },
   reciter: { borderWidth: 1, borderRadius: 16, paddingHorizontal: 16 },
   custom: { gap: 4 },
+  credit: { minHeight: 44, justifyContent: 'center' },
+  creditText: { fontFamily: 'Inter-Regular', fontSize: 12, lineHeight: 17 },
   stepper: { minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 8 },
   step: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   glyph: { fontFamily: 'Inter-Medium', fontSize: 24 },

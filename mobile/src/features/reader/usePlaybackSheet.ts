@@ -21,6 +21,10 @@ export const RANGES: { value: PlayRange; label: string }[] = [
 const times = <T extends number>(values: T[]) => values.map((value) => ({ value, label: copy.times(value) }));
 export const REPEAT_AYAH = times<PlaybackPrefs['repeatAyah']>([1, 2, 3, 5]);
 export const REPEAT_RANGE = times<PlaybackPrefs['repeatRange']>([1, 2, 3]);
+export const TRANSLATION_AUDIO = [
+  { value: 'off', label: copy.translationAudioOff },
+  { value: 'on', label: copy.translationAudioOn },
+] as const;
 export const RATES = times([0.5, 0.75, 1, 1.25, 1.5, 2]);
 
 /**

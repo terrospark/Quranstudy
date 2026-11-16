@@ -1,7 +1,7 @@
 import { nextCursor, type Cursor } from '../plan';
 import type { PlaybackPrefs } from '../../state/playback';
 
-const prefs = (p: Partial<PlaybackPrefs>): PlaybackPrefs => ({ repeatAyah: 1, repeatRange: 1, rate: 1, ...p });
+const prefs = (p: Partial<PlaybackPrefs>): PlaybackPrefs => ({ repeatAyah: 1, repeatRange: 1, rate: 1, translationAudio: false, ...p });
 
 /** Walks the plan from the range start, listing each index played, until 'end'. */
 function walk(range: { first: number; last: number }, p: PlaybackPrefs): number[] {

@@ -5,7 +5,7 @@ import { copy } from '../../../copy';
 import { useJariya } from '../../../theme/theme';
 import { snapToStep } from '../../../ui/native/Slider';
 import { SwiftButton, SwiftCard, SwiftChips, SwiftSheet, SwiftStepper, swiftFont } from '../../../ui/swift';
-import { RANGES, RATES, REPEAT_AYAH, REPEAT_RANGE, usePlaybackSheet } from '../usePlaybackSheet';
+import { RANGES, RATES, REPEAT_AYAH, REPEAT_RANGE, TRANSLATION_AUDIO, usePlaybackSheet } from '../usePlaybackSheet';
 
 const SPEED = { min: 0.5, max: 2, step: 0.25 };
 
@@ -54,6 +54,16 @@ export function PlaybackSheetSwift() {
 
       <SwiftChips label={copy.repeatEachAyah} options={REPEAT_AYAH} value={s.prefs.repeatAyah} onChange={(repeatAyah) => s.choosePrefs({ repeatAyah })} />
       <SwiftChips label={copy.repeatTheRange} options={REPEAT_RANGE} value={s.prefs.repeatRange} onChange={(repeatRange) => s.choosePrefs({ repeatRange })} />
+
+      <SwiftChips
+        label={copy.translationAudio}
+        options={TRANSLATION_AUDIO}
+        value={s.prefs.translationAudio ? 'on' : 'off'}
+        onChange={(v) => s.choosePrefs({ translationAudio: v === 'on' })}
+      />
+      {s.prefs.translationAudio ? (
+        <Text modifiers={[swiftFont('ui', 12), foregroundStyle(j.muted)]}>{copy.translationAudioCredit}</Text>
+      ) : null}
 
       <SwiftButton label={s.primaryLabel} disabled={s.primaryDisabled} onPress={s.press} />
     </SwiftSheet>

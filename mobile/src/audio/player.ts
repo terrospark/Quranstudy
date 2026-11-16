@@ -12,6 +12,7 @@ import { isReaderMounted, useReaderPosition } from '../state/readerPosition';
 import { publishClock, resetClock } from './clock';
 import { createExpoEngine, type AudioEngine, type EngineStatus } from './engine';
 import { nextCursor, type Cursor } from './plan';
+import { translationUrl } from './translation';
 import { wordAt } from './wordTiming';
 
 export type { PlayBounds, PlayRange };
@@ -26,6 +27,8 @@ interface PlayerState {
   chapter: number | null;
   verseKey: string | null;
   word: number | null;
+  /** 'translation' while the English reading of the ayah plays, after its recitation. */
+  phase: 'recitation' | 'translation';
   playing: boolean;
   loading: boolean;
   /** Indexes into the chapter's ayahs that the recitation covers, inclusive. */
@@ -62,6 +65,7 @@ const IDLE = {
   chapter: null,
   verseKey: null,
   word: null,
+  phase: 'recitation' as const,
   playing: false,
   loading: false,
   range: null,
@@ -202,12 +206,12 @@ export function rangeBounds(kind: PlayRange, start: number, count: number, extra
 
 /** Puts `<surah> · Ayah <n>` and the reciter on the lock screen for the current ayah. */
 function showLockScreen(): void {
-  const { chapter, verseKey } = usePlayer.getState();
+  const { chapter, verseKey, phase } = usePlayer.getState();
   if (chapter === null || verseKey === null || !chapterEngine) return;
   const names = nowPlaying?.chapter === chapter ? nowPlaying : null;
   chapterEngine.showOnLockScreen({
     title: `${names?.surahName || `Surah ${chapter}`} · Ayah ${verseKey.split(':')[1]}`,
-    artist: names?.reciterName || 'Jariya',
+    artist: phase === 'translation' ? 'English translation' : names?.reciterName || 'Jariya',
   });
 }
 
@@ -280,7 +284,7 @@ function fail(): void {
   void haptics.warn();
 }
 
-async function startAyah(i: number): Promise<void> {
+async function startAyah(i: number, translation = false): Promise<void> {
   const mine = ++token;
   resetClock();
   const ayah = ayahs[i];
@@ -288,10 +292,10 @@ async function startAyah(i: number): Promise<void> {
   synced = false;
   failed = false;
   clearSyncTimer();
-  usePlayer.setState({ verseKey: ayah.verseKey, word: null, loading: true });
+  usePlayer.setState({ verseKey: ayah.verseKey, word: null, phase: translation ? 'translation' : 'recitation', loading: true });
   try {
     const engine = chapterAudio();
-    await engine.load(ayah.url);
+    await engine.load(translation ? (translationUrl(ayah.verseKey) as string) : ayah.url);
     // A pause while loading bumps the token, so it is never overridden here.
     if (mine !== token) return;
     applyRate();
@@ -348,11 +352,19 @@ function onChapterStatus(s: EngineStatus): void {
   }
   if (s.didJustFinish) {
     clearOutsidePause();
-    const { range, cursor } = usePlayer.getState();
+    const { range, cursor, phase } = usePlayer.getState();
+    // After the last recitation of an ayah, its English reading plays before the next step.
+    const prefs = currentPrefs();
+    if (phase === 'recitation' && prefs.translationAudio && cursor && cursor.ayahRep >= prefs.repeatAyah && translationUrl(ayahs[index].verseKey)) {
+      void startAyah(index, true);
+      return;
+    }
+    const wasTranslation = phase === 'translation';
+    if (wasTranslation) usePlayer.setState({ phase: 'recitation' });
     const next = range && cursor ? nextCursor(cursor, range, currentPrefs()) : 'end';
     if (next !== 'end') {
       usePlayer.setState({ cursor: next });
-      if (next.index === index && loaded) void rewindAyah();
+      if (next.index === index && loaded && !wasTranslation) void rewindAyah();
       else void startAyah(next.index);
     } else {
       token += 1;
@@ -370,7 +382,8 @@ function onChapterStatus(s: EngineStatus): void {
   }
   followEnginePlaying(s);
   publishClock(s.positionMs, s.durationMs ?? 0);
-  const word = wordAt(ayahs[index].segments, s.positionMs);
+  // The English reading has no word timings: the ayah stays lit, no single word does.
+  const word = usePlayer.getState().phase === 'translation' ? null : wordAt(ayahs[index].segments, s.positionMs);
   if (word !== usePlayer.getState().word) usePlayer.setState({ word });
 }
 

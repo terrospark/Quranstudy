@@ -351,6 +351,10 @@ export const copy = Object.freeze({
     `Currently on: Surah ${surah}${verse ? ` verse ${verse}` : ''}${verse && page ? ` | Page ${page}` : ''}`,
   repeatEachAyah: 'Repeat each ayah',
   repeatTheRange: 'Repeat the range',
+  translationAudio: 'English translation audio',
+  translationAudioOff: 'Off',
+  translationAudioOn: 'After each ayah',
+  translationAudioCredit: 'Sahih International read by Ibrahim Walk. Audio from everyayah.com.',
   speed: 'Speed',
   /** A repeat count or speed: "3×", "1.25×". */
   times: (n: number) => `${n}×`,
