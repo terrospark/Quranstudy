@@ -1,34 +1,35 @@
-import { Gauge, HStack, Spacer, Text, VStack } from '@expo/ui/swift-ui';
-import { foregroundStyle, padding } from '@expo/ui/swift-ui/modifiers';
+import { Divider, HStack, Rectangle, Spacer, Text, VStack } from '@expo/ui/swift-ui';
+import { foregroundStyle, frame, padding } from '@expo/ui/swift-ui/modifiers';
 import type { Chapter, ChapterRead } from '../../api/types';
-import { surahSubtitle } from '../../features/read/surahSubtitle';
+import { surahProgress } from '../../features/read/surahProgress';
 import { useJariya } from '../../theme/theme';
-import { ringModifiers, swiftFont, tappable } from '../../ui/swift';
+import { swiftFont, tappable } from '../../ui/swift';
 import { SwiftNumberMark } from '../../ui/swift';
 
-/** A Sand surah row: star badge, name, gold subtitle, progress ring; opens the reader. */
+/** A paper surah row with a number mark, secondary subtitle and partial-read underline. */
 export function SurahRowSwift({ chapter, read, onOpen }: { chapter: Chapter; read: ChapterRead | undefined; onOpen: (verse: number | null) => void }) {
   const j = useJariya();
-  const sub = surahSubtitle(chapter, read);
-  const pct = Math.round(sub.fraction * 100);
+  const progress = surahProgress(chapter, read);
+  const place = chapter.revelationPlace === 'madinah' ? 'Madinah' : 'Makkah';
   return (
-    <HStack
-      spacing={12}
-      alignment="center"
-      modifiers={[padding({ vertical: 10 }), ...tappable(`${chapter.id}. ${chapter.nameSimple}, ${sub.text}`, () => onOpen(sub.verse))]}
-    >
-      <SwiftNumberMark n={chapter.id} size={28} />
-      <VStack alignment="leading" spacing={2}>
-        <Text modifiers={[swiftFont('uiSemiBold', 17), foregroundStyle(j.ink)]}>{chapter.nameSimple}</Text>
-        <Text modifiers={[swiftFont('ui', 13), foregroundStyle(j.goldText)]}>{sub.text}</Text>
-      </VStack>
-      <Spacer />
-      <Gauge
-        value={sub.fraction}
-        min={0}
-        max={1}
-        modifiers={ringModifiers(40, j.ink, `${chapter.nameSimple}, ${pct} percent`)}
-      />
-    </HStack>
+    <VStack spacing={0}>
+      <HStack
+        spacing={12}
+        alignment="center"
+        modifiers={[padding({ vertical: 12 }), ...tappable(`${chapter.id}. ${chapter.nameSimple}, ${chapter.versesCount} ayahs, ${place}`, () => onOpen(progress.verse))]}
+      >
+        <SwiftNumberMark n={chapter.id} />
+        <VStack alignment="leading" spacing={3}>
+          <Text modifiers={[swiftFont('uiMedium', 16), foregroundStyle(j.ink)]}>{chapter.nameSimple}</Text>
+          <Text modifiers={[swiftFont('ui', 13), foregroundStyle(j.soft)]}>{`${chapter.versesCount} āyāt · ${place}`}</Text>
+        </VStack>
+        <Spacer />
+        <Text modifiers={[foregroundStyle(j.ink)]}>{chapter.nameArabic}</Text>
+      </HStack>
+      {progress.fraction > 0 && progress.fraction < 1 ? (
+        <Rectangle modifiers={[frame({ width: 300 * progress.fraction, height: 2 }), foregroundStyle(j.accent)]} />
+      ) : null}
+      <Divider />
+    </VStack>
   );
 }

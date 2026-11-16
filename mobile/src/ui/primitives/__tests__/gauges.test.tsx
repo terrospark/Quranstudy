@@ -3,7 +3,6 @@ import { contrast } from '../../../theme/contrast';
 import { palette } from '../../../theme/palettes';
 import { arcPath, polar } from '../arc';
 import { ArcGauge } from '../ArcGauge';
-import { ProgressRing } from '../ProgressRing';
 
 // Stop renders nothing in react-native-svg, so make it visible in the tree to read its colour.
 jest.mock('react-native-svg', () => {
@@ -82,15 +81,6 @@ describe('gauges', () => {
     expect(ey).toBeCloseTo(c + k, 0);
     expect(Math.abs(sx - polar(c, c, r, 225).x)).toBeLessThan(0.5);
     expect(d).toContain('A 104 104 0 1 1');
-  });
-
-  it('ProgressRing clamps value to 0..1 and labels itself', async () => {
-    await render(<ProgressRing value={1.7} label="Al-Fatihah" />);
-    const ring = screen.getByTestId('progress-ring');
-    expect(ring.props.accessibilityRole).toBe('progressbar');
-    expect(ring.props.accessibilityValue).toEqual({ min: 0, max: 100, now: 100 });
-    await render(<ProgressRing value={0.43} label="Al-Fatihah" />);
-    expect(screen.getByLabelText('Al-Fatihah, 43 percent')).toBeTruthy();
   });
 
   it('ArcGauge shows the title and caption and exposes progress', async () => {

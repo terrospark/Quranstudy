@@ -1,86 +1,147 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Divider, HStack, LazyVStack, Picker, Spacer, Text, VStack } from '@expo/ui/swift-ui';
-import { accessibilityLabel, foregroundStyle, padding, pickerStyle, tag } from '@expo/ui/swift-ui/modifiers';
-import { useWirdHistory } from '../../api/family';
-import { useActiveLearnerId, useChapters, useJuzs, useWird } from '../../api/queries';
-import { chapterReads, recentReads, useReadingStats } from '../../api/reading';
-import type { Juz } from '../../api/types';
-import { copy } from '../../copy';
-import { relativeDay } from '../../features/read/relativeDay';
-import { weekDays } from '../../features/read/weekDays';
+import { Button, Divider, HStack, LazyVStack, Spacer, Text, VStack } from '@expo/ui/swift-ui';
+import {
+  accessibilityLabel,
+  buttonBorderShape,
+  buttonStyle,
+  foregroundStyle,
+  lineLimit,
+  padding,
+} from '@expo/ui/swift-ui/modifiers';
+import { useActiveLearnerId, useChapters, useJuzs, useVerses } from '../../api/queries';
+import { chapterReads, useReadingStats } from '../../api/reading';
+import type { Chapter, Juz } from '../../api/types';
+import { useReaderSettings } from '../../features/reader/readerSettings';
+import { juzStart } from '../../features/reader/JuzList';
 import { openReader } from '../../features/reader/SurahList';
 import { useReaderPosition } from '../../state/readerPosition';
 import { useJariya } from '../../theme/theme';
+import { SwiftCard } from '../../ui/swift/SwiftCard';
+import { SwiftNumberMark, SwiftSectionLabel } from '../../ui/swift/SwiftText';
 import { ProfileToolbarButton, SwiftError, SwiftIconButton, SwiftLoading, SwiftScreen, swiftFont, tappable } from '../../ui/swift';
 import { useFirstFocus } from '../../ui/useFirstFocus';
-import { ContinueSwift } from './ContinueSwift';
-import { SwiftNumberMark } from '../../ui/swift';
-import { StatsStripSwift } from './StatsStripSwift';
+import { ReadGoToSheet, ReadIndexMenuSheet } from './ReadNative';
 import { SurahRowSwift } from './SurahRowSwift';
 
-type Tab = 'surah' | 'juz';
-const TABS: readonly { value: Tab; label: string }[] = [
-  { value: 'surah', label: 'Surah' },
-  { value: 'juz', label: 'Juz' },
-];
+type Index = 'surah' | 'juz' | 'page';
+const LABELS: Record<Index, string> = { surah: 'Surahs', juz: 'Juz', page: 'Pages' };
 
-/** The chapter and ayah a juz starts at, from the first entry of its verse mapping. */
-function juzStart(juz: Juz): { chapter: number; verse: number } | null {
-  const first = Object.entries(juz.verseMapping)
-    .map(([c, range]) => ({ chapter: Number(c), verse: Number(range.split('-')[0]) }))
-    .sort((a, b) => a.chapter - b.chapter)[0];
-  return first && Number.isFinite(first.verse) ? first : null;
+function positionOf(path: string | null): { chapter: number; verse?: number } | null {
+  const match = path?.match(/^\/reader\/(\d+)(?:\?verse=(\d+))?/);
+  if (!match) return null;
+  const chapter = Number(match[1]);
+  const verse = match[2] ? Number(match[2]) : undefined;
+  return chapter >= 1 && chapter <= 114 ? { chapter, ...(verse ? { verse } : {}) } : null;
 }
 
-function JuzRowSwift({ juz }: { juz: Juz }) {
+function cleanTranslation(text: string): string {
+  return text.replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&quot;/g, '"').trim();
+}
+
+function ContinueSwift({ chapters }: { chapters: Chapter[] | undefined }) {
+  const path = useReaderPosition((s) => s.lastReaderPath);
+  const position = positionOf(path);
+  const chapter = chapters?.find((item) => item.id === position?.chapter);
+  const learnerId = useActiveLearnerId();
+  const stats = useReadingStats(learnerId);
+  const verseNumber = position?.verse ?? stats.data?.chapters.find((row) => row.chapter === position?.chapter)?.lastVerse ?? 1;
+  const translationId = useReaderSettings((s) => s.translationId);
+  const verses = useVerses(position?.chapter ?? 0, translationId);
+  const verse = verses.data?.find((item) => item.verseNumber === verseNumber);
   const j = useJariya();
-  const s = juzStart(juz);
+
+  if (!position || !chapter) return null;
+  const destination = path ?? `/reader/${position.chapter}${position.verse ? `?verse=${position.verse}` : ''}`;
+  const translation = verse?.translations[0]?.text;
+
   return (
-    <HStack
-      spacing={12}
-      alignment="center"
-      modifiers={[
-        padding({ vertical: 10 }),
-        ...(s
-          ? tappable(`Juz ${juz.number}, starts at ${s.chapter}:${s.verse}`, () => openReader(`/reader/${s.chapter}?verse=${s.verse}`))
-          : [accessibilityLabel(`Juz ${juz.number}`)]),
-      ]}
+    <SwiftCard
+      onPress={() => openReader(destination)}
+      label={`Continue reading ${chapter.nameSimple}, ${position.chapter}:${verseNumber}`}
+      testID="read-continue-card-swift"
     >
-      <SwiftNumberMark n={juz.number} size={28} />
-      <VStack alignment="leading" spacing={2}>
-        <Text modifiers={[swiftFont('uiSemiBold', 17), foregroundStyle(j.ink)]}>{`Juz ${juz.number}`}</Text>
-        {s ? <Text modifiers={[swiftFont('ui', 13), foregroundStyle(j.goldText)]}>{`Starts at ${s.chapter}:${s.verse}`}</Text> : null}
-      </VStack>
-      <Spacer />
-    </HStack>
+      <HStack alignment="center">
+        <SwiftSectionLabel>Continue</SwiftSectionLabel>
+        <Spacer />
+        <Text modifiers={[swiftFont('uiSemiBold', 14), foregroundStyle(j.accent)]}>Resume</Text>
+      </HStack>
+      <Text modifiers={[swiftFont('uiMedium', 16), foregroundStyle(j.ink)]}>
+        {chapter.nameSimple} · {position.chapter}:{verseNumber}
+      </Text>
+      {translation ? (
+        <Text modifiers={[swiftFont('reading', 17), foregroundStyle(j.soft), lineLimit(2)]}>{cleanTranslation(translation)}</Text>
+      ) : null}
+    </SwiftCard>
   );
 }
 
-/** The Read tab as a SwiftUI screen (spec §6.1 on §4.6): stats, continue cards, the pill and the lists. */
+function JuzRow({ juz }: { juz: Juz }) {
+  const j = useJariya();
+  const start = juzStart(juz);
+  return (
+    <VStack spacing={0}>
+      <HStack
+        spacing={12}
+        alignment="center"
+        modifiers={[
+          padding({ vertical: 12 }),
+          ...(start
+            ? tappable(`Juz ${juz.number}, starts at ${start.chapter}:${start.verse}`, () => openReader(`/reader/${start.chapter}?verse=${start.verse}`))
+            : [accessibilityLabel(`Juz ${juz.number}`)]),
+        ]}
+      >
+        <SwiftNumberMark n={juz.number} />
+        <VStack alignment="leading" spacing={3}>
+          <Text modifiers={[swiftFont('uiMedium', 16), foregroundStyle(j.ink)]}>{`Juz ${juz.number}`}</Text>
+          {start ? <Text modifiers={[swiftFont('ui', 13), foregroundStyle(j.soft)]}>{`Starts at ${start.chapter}:${start.verse}`}</Text> : null}
+        </VStack>
+        <Spacer />
+      </HStack>
+      <Divider />
+    </VStack>
+  );
+}
+
+function PageRow({ page }: { page: number }) {
+  const j = useJariya();
+  return (
+    <VStack spacing={0}>
+      <HStack
+        spacing={12}
+        alignment="center"
+        modifiers={[padding({ vertical: 12 }), ...tappable(`Page ${page}`, () => router.push(`/reader/page/${page}`))]}
+      >
+        <SwiftNumberMark n={page} />
+        <Text modifiers={[swiftFont('uiMedium', 16), foregroundStyle(j.ink)]}>{`Page ${page}`}</Text>
+        <Spacer />
+      </HStack>
+      <Divider />
+    </VStack>
+  );
+}
+
 export function ReadSwift() {
-  const [tab, setTab] = useState<Tab>('surah');
+  const [index, setIndex] = useState<Index>('surah');
+  const [goToVisible, setGoToVisible] = useState(false);
+  const [indexMenuVisible, setIndexMenuVisible] = useState(false);
   const ready = useFirstFocus();
   const activeId = useActiveLearnerId();
   const chapters = useChapters();
   const juzs = useJuzs();
-  const wird = useWird(activeId);
-  const history = useWirdHistory(activeId, 7);
   const stats = useReadingStats(activeId);
-  const lastReaderPath = useReaderPosition((s) => s.lastReaderPath);
-
   const reads = chapterReads(stats.data);
-  const recent = recentReads(stats.data)
-    .map((r) => {
-      const chapter = chapters.data?.find((c) => c.id === r.chapter);
-      return chapter ? { chapter, verse: Math.min(r.lastVerse + 1, chapter.versesCount), when: relativeDay(r.lastDate) } : null;
-    })
-    .filter((x): x is NonNullable<typeof x> => x !== null);
+  const j = useJariya();
 
   const trailing = (
-    <HStack spacing={4}>
-      <SwiftIconButton systemImage="bookmark" label={copy.savedPlace} disabled={!lastReaderPath} onPress={() => lastReaderPath && openReader(lastReaderPath)} />
-      <SwiftIconButton systemImage="magnifyingglass" label={copy.search} onPress={() => router.navigate('/search')} />
+    <HStack spacing={8} alignment="center">
+      <SwiftIconButton systemImage="magnifyingglass" label="Search" onPress={() => router.navigate('/search')} />
+      <Button
+        onPress={() => setGoToVisible(true)}
+        modifiers={[buttonStyle('borderedProminent'), buttonBorderShape('capsule'), accessibilityLabel('Go to')]}
+      >
+        <Text modifiers={[swiftFont('uiSemiBold', 14)]}>Go to</Text>
+      </Button>
       <ProfileToolbarButton />
     </HStack>
   );
@@ -88,53 +149,51 @@ export function ReadSwift() {
   const list = chapters.error ? (
     <SwiftError error={chapters.error} onRetry={() => void chapters.refetch()} />
   ) : !ready || !chapters.data ? (
-    <SwiftLoading label="Loading" />
-  ) : tab === 'surah' ? (
+    <SwiftLoading label="Loading surahs" />
+  ) : index === 'surah' ? (
     <LazyVStack alignment="leading" spacing={0}>
-      <LazyVStack.ForEach data={chapters.data} keyExtractor={(c) => String(c.id)}>
-        {({ item }) => (
-          <VStack alignment="leading" spacing={0}>
-            <SurahRowSwift chapter={item} read={reads.get(item.id)} onOpen={(verse) => openReader(verse ? `/reader/${item.id}?verse=${verse}` : `/reader/${item.id}`)} />
-            <Divider />
-          </VStack>
-        )}
+      <LazyVStack.ForEach data={chapters.data} keyExtractor={(chapter) => String(chapter.id)}>
+        {({ item }) => <SurahRowSwift chapter={item} read={reads.get(item.id)} onOpen={(verse) => openReader(verse ? `/reader/${item.id}?verse=${verse}` : `/reader/${item.id}`)} />}
       </LazyVStack.ForEach>
     </LazyVStack>
-  ) : juzs.error ? (
+  ) : index === 'juz' ? juzs.error ? (
     <SwiftError error={juzs.error} onRetry={() => void juzs.refetch()} />
   ) : !juzs.data ? (
-    <SwiftLoading label="Loading" />
+    <SwiftLoading label="Loading juz" />
   ) : (
     <LazyVStack alignment="leading" spacing={0}>
-      <LazyVStack.ForEach data={juzs.data} keyExtractor={(z) => String(z.number)}>
-        {({ item }) => (
-          <VStack alignment="leading" spacing={0}>
-            <JuzRowSwift juz={item} />
-            <Divider />
-          </VStack>
-        )}
+      <LazyVStack.ForEach data={juzs.data} keyExtractor={(item) => String(item.number)}>
+        {({ item }) => <JuzRow juz={item} />}
+      </LazyVStack.ForEach>
+    </LazyVStack>
+  ) : (
+    <LazyVStack alignment="leading" spacing={0}>
+      <LazyVStack.ForEach data={Array.from({ length: 604 }, (_, i) => i + 1)} keyExtractor={(page) => String(page)}>
+        {({ item }) => <PageRow page={item} />}
       </LazyVStack.ForEach>
     </LazyVStack>
   );
 
   return (
-    <SwiftScreen title={copy.readTitle} trailing={trailing} testID="read-swift">
-      <StatsStripSwift
-        streak={wird.data?.streak.current ?? 0}
-        week={weekDays(history.data)}
-        points={stats.data ? stats.data.points : null}
-        seconds={stats.data?.seconds ?? 0}
-        ayatRead={stats.data?.ayatRead ?? 0}
-      />
-      <ContinueSwift items={recent} onOpen={(item) => openReader(`/reader/${item.chapter.id}?verse=${item.verse}`)} />
-      <Picker label="Surah or Juz" selection={tab} onSelectionChange={(v) => setTab(v as Tab)} modifiers={[pickerStyle('segmented')]}>
-        {TABS.map((t) => (
-          <Text key={t.value} modifiers={[tag(t.value), swiftFont('uiMedium', 15)]}>
-            {t.label}
-          </Text>
-        ))}
-      </Picker>
-      {list}
-    </SwiftScreen>
+    <>
+      <SwiftScreen title="Read" trailing={trailing} testID="read-swift">
+        <ContinueSwift chapters={chapters.data} />
+        <HStack alignment="center" modifiers={[padding({ top: 4, bottom: 2 })]}>
+          <Button
+            onPress={() => setIndexMenuVisible(true)}
+            modifiers={[accessibilityLabel(`${LABELS[index]}, choose index`)]}
+          >
+            <HStack spacing={5} alignment="center">
+              <SwiftSectionLabel>{LABELS[index]}</SwiftSectionLabel>
+              <Text modifiers={[swiftFont('uiMedium', 12), foregroundStyle(j.soft)]}>⌄</Text>
+            </HStack>
+          </Button>
+          <Spacer />
+        </HStack>
+        {list}
+      </SwiftScreen>
+      <ReadGoToSheet visible={goToVisible} onClose={() => setGoToVisible(false)} chapters={chapters.data} juzs={juzs.data} />
+      <ReadIndexMenuSheet visible={indexMenuVisible} onClose={() => setIndexMenuVisible(false)} selected={index} onSelect={setIndex} />
+    </>
   );
 }
