@@ -23,7 +23,7 @@ type Props = {
   fill?: boolean;
 };
 
-/** The Sand pill button as the system's: prominent (filled) or bordered (outlined), capsule, large. */
+/** A prominent (filled) or bordered (outlined) capsule button with a 44pt minimum target. */
 export function SwiftButton({ label, onPress, variant = 'filled', systemImage, disabled, fill = true }: Props) {
   const j = useJariya();
   const filled = variant === 'filled';

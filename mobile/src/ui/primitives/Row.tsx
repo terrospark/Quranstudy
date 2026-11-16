@@ -31,7 +31,7 @@ export function Row({ icon, label, subtitle, onPress, trailing, last, comingSoon
   const body = (
     <>
       <View testID="row-icon" style={styles.icon}>
-        <SfSymbol name={icon} color={comingSoon ? j.muted : j.goldText} size={24} />
+        <SfSymbol name={icon} color={comingSoon ? j.muted : j.ink} size={24} />
       </View>
       <View style={styles.text}>
         <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.label, { color: ink }]}>

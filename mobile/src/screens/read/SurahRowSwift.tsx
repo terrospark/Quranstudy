@@ -4,7 +4,7 @@ import type { Chapter, ChapterRead } from '../../api/types';
 import { surahSubtitle } from '../../features/read/surahSubtitle';
 import { useJariya } from '../../theme/theme';
 import { ringModifiers, swiftFont, tappable } from '../../ui/swift';
-import { StarBadgeSwift } from './ContinueSwift';
+import { SwiftNumberMark } from '../../ui/swift';
 
 /** A Sand surah row: star badge, name, gold subtitle, progress ring; opens the reader. */
 export function SurahRowSwift({ chapter, read, onOpen }: { chapter: Chapter; read: ChapterRead | undefined; onOpen: (verse: number | null) => void }) {
@@ -17,7 +17,7 @@ export function SurahRowSwift({ chapter, read, onOpen }: { chapter: Chapter; rea
       alignment="center"
       modifiers={[padding({ vertical: 10 }), ...tappable(`${chapter.id}. ${chapter.nameSimple}, ${sub.text}`, () => onOpen(sub.verse))]}
     >
-      <StarBadgeSwift n={chapter.id} size={40} />
+      <SwiftNumberMark n={chapter.id} size={28} />
       <VStack alignment="leading" spacing={2}>
         <Text modifiers={[swiftFont('uiSemiBold', 17), foregroundStyle(j.ink)]}>{chapter.nameSimple}</Text>
         <Text modifiers={[swiftFont('ui', 13), foregroundStyle(j.goldText)]}>{sub.text}</Text>

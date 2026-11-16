@@ -5,10 +5,10 @@ import type { ChapterRead } from '../../api/types';
 import { copy } from '../../copy';
 import { relativeDay } from '../read/relativeDay';
 import { useJariya } from '../../theme/theme';
-import { Card } from '../../ui/sand/Card';
-import { Column } from '../../ui/sand/Column';
-import { SandButton } from '../../ui/sand/SandButton';
-import { StarBadge } from '../../ui/sand/StarBadge';
+import { Card } from '../../ui/primitives/Card';
+import { Column } from '../../ui/primitives/Column';
+import { ActionButton } from '../../ui/primitives/ActionButton';
+import { NumberMark } from '../../ui/primitives/NumberMark';
 import { useWordsBySurah } from './useWordsBySurah';
 import { MAX_FONT_SCALE } from '../../theme/type';
 
@@ -73,7 +73,7 @@ function RecentCard({ read, name, selected, onPress }: { read: ChapterRead; name
       style={[styles.recentCard, selected && { borderColor: j.accent, borderWidth: 2 }]}
     >
       <Card style={styles.recentCardInner}>
-        <StarBadge n={read.chapter} size={34} />
+        <NumberMark n={read.chapter} size={34} />
         <View style={styles.recentText}>
           <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.recentTitle, { color: j.ink }]}>
             {name}
@@ -132,7 +132,7 @@ export function WordsBySurah() {
         </Column>
       </ScrollView>
       <View style={[styles.footer, { paddingBottom: insets.bottom + 16 }]}>
-        <SandButton label={copy.startPractice} variant={w.canStart ? 'filled' : 'outline'} disabled={!w.canStart} onPress={w.start} />
+        <ActionButton label={copy.startPractice} variant={w.canStart ? 'filled' : 'outline'} disabled={!w.canStart} onPress={w.start} />
       </View>
     </View>
   );

@@ -6,7 +6,7 @@ import type { QuizMode } from '../../api/vocab';
 import { copy } from '../../copy';
 import { useJariya } from '../../theme/theme';
 import { ErrorCard } from '../../ui/ErrorCard';
-import { SandButton } from '../../ui/sand/SandButton';
+import { ActionButton } from '../../ui/primitives/ActionButton';
 import { Shimmer } from '../../ui/Shimmer';
 import { QuizCard } from './QuizCard';
 import { QuizSummary } from './QuizSummary';
@@ -98,7 +98,7 @@ export function QuizSession({ mode, count, chapter, from, to, onClose }: Props) 
               </Pressable>
             </View>
           )}
-          {v.answered && <SandButton label={copy.quizNext} variant="filled" onPress={v.next} />}
+          {v.answered && <ActionButton label={copy.quizNext} variant="filled" onPress={v.next} />}
         </Frame>
       );
   }

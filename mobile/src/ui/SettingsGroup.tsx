@@ -5,11 +5,11 @@ import { AccessibleText as Text } from './AccessibleText';
 import { RippleLoader } from './ripple/RippleLoader';
 import { useJariya } from '../theme/theme';
 import { type as font } from '../theme/type';
-import { Card } from './sand/Card';
+import { Card } from './primitives/Card';
 import { SfSymbol } from './native/Symbol';
 import { MAX_FONT_SCALE } from '../theme/type';
 
-/** A titled Sand card of rows with a short hairline between them (the metrics of `sand/Row`). */
+/** A titled paper card of rows with a short hairline between them. */
 export function SettingsGroup({ title, children }: { title: string; children: ReactNode }) {
   const j = useJariya();
   const rows = Children.toArray(children);

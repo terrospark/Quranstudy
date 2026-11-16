@@ -13,7 +13,7 @@ import { haptics } from '../../haptics';
 import { useLearner } from '../../state/learner';
 import { dayBand } from '../../theme/palettes';
 import { useJariya } from '../../theme/theme';
-import { useLayout } from '../../ui/sand/useLayout';
+import { useLayout } from '../../ui/primitives/useLayout';
 import { ProfileToolbarButton, SwiftButton, SwiftError, SwiftLoading, SwiftScreen, swiftFont } from '../../ui/swift';
 import { TodayBarSwift } from './TodayBarSwift';
 import { MemorizeSwift, ReflectionSwift, RootOfTheDaySwift, WeekLineSwift } from './cards';
