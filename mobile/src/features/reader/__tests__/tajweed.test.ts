@@ -40,7 +40,7 @@ describe('parseTajweed', () => {
 
 describe('Tajweed palette contrast', () => {
   it.each([false, true])('keeps every rule above 4.5:1 on each reader style (dark=%s)', (dark) => {
-    const j = palette('sand', dark);
+    const j = palette('paper', dark);
     for (const style of TAFSIR_READING_STYLES) {
       const background = readingStyleColors(style, j).background;
       for (const { rule } of TAJWEED_RULES) {

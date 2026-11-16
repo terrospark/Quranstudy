@@ -78,7 +78,7 @@ beforeEach(() => {
   (isLiquidGlassAvailable as jest.Mock).mockReturnValue(false);
   usePlayer.setState({ chapter: null, verseKey: null });
   useThemeSettings.setState({
-    family: "sand",
+    family: "paper",
     appearance: "light",
     reduceGlass: false,
   });
@@ -120,7 +120,7 @@ it("draws the system tab bar with five triggers and a search role", async () => 
 });
 
 it("takes its colours from the tokens, in both palettes", async () => {
-  const light = palette("sand", false);
+  const light = palette("paper", false);
   await renderRouter(routes, { initialUrl: "/today" });
   let { props } = await tabs();
   expect(props.tintColor).toBe(light.ink);

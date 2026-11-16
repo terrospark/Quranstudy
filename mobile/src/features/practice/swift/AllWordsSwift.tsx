@@ -121,7 +121,7 @@ export function AllWordsSwift() {
                       <Text modifiers={[swiftFont('ui', 15), foregroundStyle(j.soft)]}>{item.gloss}</Text>
                       <Text modifiers={[swiftFont('uiMedium', 12), foregroundStyle(j.muted)]}>{copy.wordOccurrences(item.occurrences)}</Text>
                     </VStack>
-                    <Text modifiers={[swiftFont('uiMedium', 12), foregroundStyle(j.soft), padding({ horizontal: 8, vertical: 3 }), background(j.sand), cornerRadius(10)]}>
+                    <Text modifiers={[swiftFont('uiMedium', 12), foregroundStyle(j.soft), padding({ horizontal: 8, vertical: 3 }), background(j.track), cornerRadius(10)]}>
                       {stateLabel(item.state)}
                     </Text>
                   </HStack>

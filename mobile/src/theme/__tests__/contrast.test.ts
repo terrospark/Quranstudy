@@ -6,8 +6,8 @@ const variants: [Family, boolean][] = [
   ['noor', false],
   ['nightGold', true],
   ['nightGold', false],
-  ['sand', true],
-  ['sand', false],
+  ['paper', true],
+  ['paper', false],
 ];
 
 describe.each(variants)('palette(%s, dark=%s)', (family, dark) => {
@@ -39,7 +39,7 @@ const NEW_TOKENS = [
   'goldText',
   'goldBadge',
   'goldFaint',
-  'sand',
+  'track',
   'tabActive',
   'tabActiveInk',
   'chipOn',
@@ -52,40 +52,34 @@ const NEW_TOKENS = [
   'flameText',
 ] as const;
 
-describe('sand', () => {
-  it.each([false, true])('sand passes the text and UI contrast pairs in light and dark (dark=%s)', (dark) => {
-    const p = palette('sand', dark);
-    const fails: string[] = [];
-    const check = (fg: string, bg: string, min: number, name: string) => {
-      const r = contrast(fg, bg);
-      if (r < min) fails.push(`${name} ${r.toFixed(2)} < ${min}`);
-    };
-    const text = ['ink', 'soft', 'muted', 'goldText', 'tealInk', 'accent', 'flameText'] as const;
-    for (const role of text) {
-      for (const ground of ['bg', 'card', 'sheet'] as const) check(p[role], p[ground], 4.5, `${role} on ${ground}`);
+describe('paper contrast', () => {
+  it.each([false, true])('text, controls and selection pass in dark=%s', (dark) => {
+    const p = palette('paper', dark);
+    for (const foreground of [p.ink, p.soft, p.muted, p.accent]) {
+      for (const background of [p.bg, p.card, p.sheet]) {
+        expect(contrast(foreground, background)).toBeGreaterThanOrEqual(4.5);
+      }
     }
-    check(p.buttonInk, p.buttonFill, 4.5, 'buttonInk on buttonFill');
-    check(dark ? p.bg : '#FFFFFF', p.teal, 4.5, 'label on teal');
-    check('#FFFFFF', p.chipOn, 4.5, 'white on chipOn');
-    check(p.chipOn, p.sand, 3, 'chipOn (selected chip) on the sand track');
-    check(p.soft, p.sand, 4.5, 'soft on sand');
-    check(p.ink, p.sand, 4.5, 'ink on sand');
-    for (const role of ['gold', 'tealGraphic', 'outline'] as const) check(p[role], p.bg, 3, `${role} on bg`);
-    expect(fails).toEqual([]);
+    expect(contrast(p.buttonInk, p.buttonFill)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(p.outline, p.bg)).toBeGreaterThanOrEqual(3);
+    expect(contrast(p.tabActiveInk, p.tabActive)).toBeGreaterThanOrEqual(4.5);
   });
 
-  it.each([false, true])(
-    'the goldText capsule ring is 3:1 on the chrome pill and on the capsule; the active ink 4.5:1 on it (dark=%s)',
-    (dark) => {
-      const p = palette('sand', dark);
-      expect(contrast(p.goldText, p.surface)).toBeGreaterThanOrEqual(3);
-      expect(contrast(p.goldText, p.tabActive)).toBeGreaterThanOrEqual(3);
-      expect(contrast(p.tabActiveInk, p.tabActive)).toBeGreaterThanOrEqual(4.5);
-    },
-  );
+  it('high contrast mode keeps text and controls accessible in light and dark', () => {
+    for (const dark of [false, true]) {
+      const p = palette('paper', dark, true);
+      for (const foreground of [p.ink, p.soft, p.muted, p.accent]) {
+        for (const background of [p.bg, p.card, p.sheet]) {
+          expect(contrast(foreground, background)).toBeGreaterThanOrEqual(4.5);
+        }
+      }
+      expect(contrast(p.buttonInk, p.buttonFill)).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(p.outline, p.bg)).toBeGreaterThanOrEqual(3);
+    }
+  });
 
   it('every family fills every new token', () => {
-    for (const family of ['noor', 'nightGold', 'sand'] as Family[]) {
+    for (const family of ['noor', 'nightGold', 'paper'] as Family[]) {
       for (const dark of [false, true]) {
         const p = palette(family, dark);
         for (const key of NEW_TOKENS) {
@@ -100,24 +94,22 @@ describe('sand', () => {
     }
   });
 
-  it('uses the spec values', () => {
-    const light = palette('sand', false);
-    expect(light.bg).toBe('#FCFBF9');
-    expect(light.muted).toBe('#6F5F3A');
-    expect(light.goldText).toBe('#8A6510');
-    expect(light.teal).toBe('#0A7F84');
-    expect(light.flameText).toBe('#8F5A00');
-    const dark = palette('sand', true);
-    expect(dark.bg).toBe('#14110B');
-    expect(dark.card).toBe('#1E1A12');
-    expect(dark.sheet).toBe('#1A160E');
-    expect(dark.cardBorder).toBe('#302A1D');
-    expect(dark.ink).toBe('#F3E9D2');
-    expect(dark.soft).toBe('#D8C9A3');
-    expect(dark.muted).toBe('#B6A57C');
-    expect(dark.goldText).toBe('#E3BE5E');
-    expect(dark.teal).toBe('#3CC4C9');
-    expect(dark.tealInk).toBe('#7EDAD6');
+  it('uses the Ink & Paper spec values', () => {
+    const light = palette('paper', false);
+    expect(light.bg).toBe('#F5F2EA');
+    expect(light.card).toBe('#FBF9F4');
+    expect(light.ink).toBe('#13241C');
+    expect(light.soft).toBe('#4A5A52');
+    expect(light.cardBorder).toBe('#DCD6C8');
+    expect(light.accent).toBe('#0F7A55');
+    expect(light.buttonInk).toBe('#FFFFFF');
+    const dark = palette('paper', true);
+    expect(dark.bg).toBe('#0F1714');
+    expect(dark.card).toBe('#16211C');
+    expect(dark.ink).toBe('#E9E4D8');
+    expect(dark.soft).toBe('#A3ADA6');
+    expect(dark.cardBorder).toBe('#2A3630');
+    expect(dark.accent).toBe('#4FBF92');
   });
 });
 

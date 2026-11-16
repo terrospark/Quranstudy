@@ -32,7 +32,7 @@ export function ProgressRing({ value, size = 48, label }: Props) {
       accessibilityLabel={label ? `${label}, ${pct} percent` : `${pct} percent`}
       accessibilityValue={{ min: 0, max: 100, now: pct }}
     >
-      <Path d={path} stroke={j.sand} strokeWidth={STROKE} fill="none" />
+      <Path d={path} stroke={j.track} strokeWidth={STROKE} fill="none" />
       <AnimatedPath
         testID="progress-ring-fill"
         d={path}

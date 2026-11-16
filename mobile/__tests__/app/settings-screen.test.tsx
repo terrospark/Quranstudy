@@ -72,7 +72,7 @@ let share: jest.SpyInstance;
 beforeEach(() => {
   jest.clearAllMocks();
   queryClient.clear();
-  useThemeSettings.setState({ family: 'sand', appearance: 'system', reduceGlass: false });
+  useThemeSettings.setState({ family: 'paper', appearance: 'system', reduceGlass: false });
   auth.getSession.mockResolvedValue({ data: { session: { access_token: 't' } } });
   auth.onAuthStateChange.mockReturnValue({ data: { subscription: { unsubscribe: jest.fn() } } });
   (api as jest.Mock).mockResolvedValue({ learners: [{ id: 'l1', kind: 'self', nickname: 'Omar', ageBand: '18_plus' }] });
@@ -184,9 +184,9 @@ describe('Settings tab', () => {
     await until(() => expect(scheme).toHaveBeenLastCalledWith('dark'));
   });
 
-  it('keeps the row and section text readable in both Sand modes', () => {
+  it('keeps the row and section text readable in both Paper modes', () => {
     for (const dark of [false, true]) {
-      const j = palette('sand', dark);
+      const j = palette('paper', dark);
       expect(contrast(j.ink, j.card)).toBeGreaterThanOrEqual(4.5);
       expect(contrast(j.muted, j.card)).toBeGreaterThanOrEqual(4.5);
       expect(contrast(j.soft, j.bg)).toBeGreaterThanOrEqual(4.5);

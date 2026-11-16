@@ -1,6 +1,6 @@
 import { blend, withAlpha } from './contrast';
 
-export type Family = 'noor' | 'nightGold' | 'sand';
+export type Family = 'noor' | 'nightGold' | 'paper';
 export type Appearance = 'system' | 'light' | 'dark';
 export type DayBand = 'afterFajr' | 'midday' | 'maghrib' | 'night';
 
@@ -40,7 +40,7 @@ export interface Jariya {
   goldText: string;
   goldBadge: string;
   goldFaint: string;
-  sand: string;
+  track: string;
   tabActive: string;
   /** Icon and label on the active tab capsule. */
   tabActiveInk: string;
@@ -72,7 +72,7 @@ type Extras = Pick<
   | 'goldText'
   | 'goldBadge'
   | 'goldFaint'
-  | 'sand'
+  | 'track'
   | 'tabActive'
   | 'tabActiveInk'
   | 'chipOn'
@@ -176,92 +176,95 @@ const goldLight: Base = {
   sky: { afterFajr: '#F3DDB3', midday: '#EFE9DD', maghrib: '#F2D2B0', night: '#DED9EC' },
 };
 
-const sandLight: FullBase = {
-  family: 'sand',
+const paperLight: FullBase = {
+  family: 'paper',
   dark: false,
-  bg: '#FCFBF9',
-  ink: '#48380F',
-  soft: '#695218',
-  muted: '#6F5F3A',
-  accent: '#8A6510',
-  buttonFill: '#4D2801',
-  buttonInk: '#FFFCF6',
-  stream2: '#0A7F84',
+  bg: '#F5F2EA',
+  ink: '#13241C',
+  soft: '#4A5A52',
+  muted: '#4A5A52',
+  accent: '#0F7A55',
+  buttonFill: '#0F7A55',
+  buttonInk: '#FFFFFF',
+  stream2: '#0F7A55',
   stream3: '#7A4E9A',
-  ringTrack: '#EBE2D5',
-  glassTop: 'rgba(255,255,255,0.95)',
-  glassBottom: 'rgba(255,255,255,0.7)',
-  glassEdge: '#E8E3DA',
-  glassHighlight: '#FFFFFF',
-  glassShadow: { color: 'rgba(72,56,15,0.08)', blur: 26, y: 8 },
+  ringTrack: '#DCD6C8',
+  glassTop: '#FBF9F4',
+  glassBottom: '#FBF9F4',
+  glassEdge: '#DCD6C8',
+  glassHighlight: '#FBF9F4',
+  glassShadow: null,
   error: '#B3261E',
-  sky: { afterFajr: '#FBF7EE', midday: '#FAF8F3', maghrib: '#FBF3EA', night: '#F6F3F1' },
-  card: '#FFFFFF',
-  cardBorder: '#E8E3DA',
-  sheet: '#F9F5EF',
-  gold: '#A97E19',
-  goldText: '#8A6510',
-  goldBadge: '#D9BE7E',
-  goldFaint: '#ECDEBE',
-  sand: '#EBE2D5',
-  tabActive: '#EBDDBD',
-  tabActiveInk: '#48380F',
-  chipOn: '#694F12',
-  teal: '#0A7F84',
-  tealGraphic: '#099BA0',
-  tealInk: '#12695E',
-  tealDeep: '#093A2F',
-  tealOutline: '#BAE4DF',
-  flame: '#F8A903',
-  flameText: '#8F5A00',
+  sky: { afterFajr: '#FBF9F4', midday: '#FBF9F4', maghrib: '#FBF9F4', night: '#FBF9F4' },
+  card: '#FBF9F4',
+  cardBorder: '#DCD6C8',
+  sheet: '#FBF9F4',
+  gold: '#0F7A55',
+  goldText: '#0F7A55',
+  goldBadge: '#DCD6C8',
+  goldFaint: '#DCD6C8',
+  track: '#DCD6C8',
+  tabActive: '#0F7A55',
+  tabActiveInk: '#FFFFFF',
+  chipOn: '#0F7A55',
+  teal: '#0F7A55',
+  tealGraphic: '#0F7A55',
+  tealInk: '#0F7A55',
+  tealDeep: '#13241C',
+  tealOutline: '#4A5A52',
+  flame: '#0F7A55',
+  flameText: '#0F7A55',
   washes: {
-    practice: ['#FBFAF8', '#D8EEED', '#85CFD1'],
-    banner: ['#D3CFEA', '#F6DCCB', '#FEF9E8', '#DAD3E7'],
-    progress: ['#0DABB1', '#2CB295', '#48B87D'],
-    reflect: ['#CFEEE2', '#FEFDF3'],
+    practice: ['#F5F2EA', '#F5F2EA'],
+    banner: ['#FBF9F4', '#FBF9F4'],
+    progress: ['#0F7A55', '#0F7A55'],
+    reflect: ['#FBF9F4', '#FBF9F4'],
   },
 };
 
-const sandDark: FullBase = {
-  family: 'sand',
+const paperDark: FullBase = {
+  family: 'paper',
   dark: true,
-  bg: '#14110B',
-  ink: '#F3E9D2',
-  soft: '#D8C9A3',
-  muted: '#B6A57C',
-  accent: '#E3BE5E',
-  buttonFill: '#E3BE5E',
-  buttonInk: '#14110B',
-  stream2: '#3CC4C9',
+  bg: '#0F1714',
+  ink: '#E9E4D8',
+  soft: '#A3ADA6',
+  muted: '#A3ADA6',
+  accent: '#4FBF92',
+  buttonFill: '#4FBF92',
+  buttonInk: '#0F1714',
+  stream2: '#4FBF92',
   stream3: '#C9A0DC',
-  ringTrack: '#2C2618',
-  glassEdge: '#302A1D',
-  ...darkGlass,
-  sky: { afterFajr: '#1A1710', midday: '#17140E', maghrib: '#1D160E', night: '#121019' },
-  card: '#1E1A12',
-  cardBorder: '#302A1D',
-  sheet: '#1A160E',
-  gold: '#C9A140',
-  goldText: '#E3BE5E',
-  goldBadge: '#6B5422',
-  goldFaint: '#2E2717',
-  sand: '#2C2618',
-  // Dark enough that its goldText ring is 3:1 on it (and on the pill); light ink sits on it.
-  tabActive: '#5C4A22',
-  tabActiveInk: '#F3E9D2',
-  chipOn: '#94700F',
-  teal: '#3CC4C9',
-  tealGraphic: '#2FB3B8',
-  tealInk: '#7EDAD6',
-  tealDeep: '#BFEDEA',
-  tealOutline: '#1F5557',
-  flame: '#F8A903',
-  flameText: '#F5B43C',
+  ringTrack: '#2A3630',
+  glassTop: '#16211C',
+  glassBottom: '#16211C',
+  glassEdge: '#2A3630',
+  glassHighlight: '#16211C',
+  glassShadow: null,
+  error: '#F28B82',
+  sky: { afterFajr: '#16211C', midday: '#16211C', maghrib: '#16211C', night: '#16211C' },
+  card: '#16211C',
+  cardBorder: '#2A3630',
+  sheet: '#16211C',
+  gold: '#4FBF92',
+  goldText: '#4FBF92',
+  goldBadge: '#2A3630',
+  goldFaint: '#2A3630',
+  track: '#2A3630',
+  tabActive: '#4FBF92',
+  tabActiveInk: '#0F1714',
+  chipOn: '#4FBF92',
+  teal: '#4FBF92',
+  tealGraphic: '#4FBF92',
+  tealInk: '#4FBF92',
+  tealDeep: '#E9E4D8',
+  tealOutline: '#A3ADA6',
+  flame: '#4FBF92',
+  flameText: '#4FBF92',
   washes: {
-    practice: ['#14110B', '#0C2C2E', '#0F4A4D'],
-    banner: ['#221E30', '#2C2019', '#231D11', '#261F2F'],
-    progress: ['#0DABB1', '#2CB295', '#48B87D'],
-    reflect: ['#0F2A22', '#1A170E'],
+    practice: ['#0F1714', '#0F1714'],
+    banner: ['#16211C', '#16211C'],
+    progress: ['#4FBF92', '#4FBF92'],
+    reflect: ['#16211C', '#16211C'],
   },
 };
 
@@ -275,7 +278,7 @@ function extrasFrom(base: Base, surface: string, outline: string): Extras {
     goldText: base.accent,
     goldBadge: withAlpha(base.accent, 0.35),
     goldFaint: withAlpha(base.accent, 0.15),
-    sand: base.ringTrack,
+    track: base.ringTrack,
     tabActive: withAlpha(base.accent, 0.18),
     tabActiveInk: base.ink,
     chipOn: base.buttonFill,
@@ -298,7 +301,7 @@ function extrasFrom(base: Base, surface: string, outline: string): Extras {
 const bases: Record<Family, { light: Base | FullBase; dark: Base | FullBase }> = {
   noor: { light: noorLight, dark: noorDark },
   nightGold: { light: goldLight, dark: goldDark },
-  sand: { light: sandLight, dark: sandDark },
+  paper: { light: paperLight, dark: paperDark },
 };
 
 const isFull = (base: Base | FullBase): base is FullBase => 'washes' in base;
