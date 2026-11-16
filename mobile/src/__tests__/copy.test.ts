@@ -1,0 +1,83 @@
+import { copy } from '../copy';
+
+// The project has no Node typings, so describe the few calls used here.
+type Entry = { name: string; isDirectory(): boolean };
+const fs = jest.requireActual('fs') as {
+  readdirSync(dir: string, o: { withFileTypes: true }): Entry[];
+  readFileSync(file: string, enc: 'utf8'): string;
+};
+const path = jest.requireActual('path') as {
+  join(...p: string[]): string;
+  resolve(...p: string[]): string;
+  relative(a: string, b: string): string;
+};
+declare const __dirname: string;
+
+function files(dir: string): string[] {
+  return fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
+    const p = path.join(dir, e.name);
+    if (e.isDirectory()) return e.name === '__tests__' || e.name === 'node_modules' ? [] : files(p);
+    return e.name.endsWith('.tsx') ? [p] : [];
+  });
+}
+
+/** Rendered text only: JSX text, string-ish values of label-like props, and Text-style template strings. */
+function rendered(src: string): string[] {
+  const out: string[] = [];
+  // JSX text sits between a tag's `>` and the next `<`; code between them (`=>`, `;`, calls) is not text.
+  for (const m of src.matchAll(/(?<![=-])>([^<>{}]+)</g)) if (!/[;=()]/.test(m[1])) out.push(m[1]);
+  for (const m of src.matchAll(/\b(?:accessibilityLabel|accessibilityHint|title|placeholder|label|hint|text|detail)=(?:"([^"]*)"|'([^']*)'|\{\s*(?:"([^"]*)"|'([^']*)'|`([^`]*)`)\s*\})/g)) {
+    out.push(m[1] ?? m[2] ?? m[3] ?? m[4] ?? m[5]);
+  }
+  // JSX expressions that are plain string / template literals: {'...'} or {`...`}
+  for (const m of src.matchAll(/\{\s*(?:"([^"\n]*)"|'([^'\n]*)'|`([^`\n]*)`)\s*\}/g)) out.push(m[1] ?? m[2] ?? m[3]);
+  // Module-level user copy constants and error messages
+  for (const m of src.matchAll(/(?:const\s+[A-Z_]+\s*=|\?|:|=>|\(|,)\s*(?:"([^"\n]*\s[^"\n]*)"|'([^'\n]*\s[^'\n]*)'|`([^`\n]*\s[^`\n]*)`)/g)) {
+    out.push(m[1] ?? m[2] ?? m[3]);
+  }
+  return out;
+}
+
+describe('copy', () => {
+  it('formats streak and goal copy', () => {
+    expect(copy.streakDays(1)).toBe('1 day flowing');
+    expect(copy.streakDays(12)).toBe('12 days flowing');
+    expect(copy.streamToGo(6)).toBe('6 ayat until your stream joins');
+    expect(copy.streamToGo(1)).toBe('1 ayah until your stream joins');
+    expect(copy.longest(9)).toBe('Longest: 9');
+    expect(copy.dailyGoal).toBe('Daily goal');
+    expect(copy.restDay).toBe('A rest day keeps your streak');
+    expect(copy.noGoal).toBe('No daily goal yet');
+    expect(copy.setGoal).toBe('Set a daily goal');
+    expect(copy.streamJoined).toBe('Your stream joined the family flow');
+  });
+
+  it('no user-facing file says wird', () => {
+    const root = path.resolve(__dirname, '../..');
+    const bad: string[] = [];
+    for (const dir of ['app', 'src']) {
+      for (const f of files(path.join(root, dir))) {
+        for (const s of rendered(fs.readFileSync(f, 'utf8'))) {
+          if (/\bwird\b/i.test(s)) bad.push(`${path.relative(root, f)}: ${s.trim()}`);
+        }
+      }
+    }
+    expect(bad).toEqual([]);
+  });
+});
+
+describe('legal text', () => {
+  it('the privacy policy and credits never say "wird"', () => {
+    const { PRIVACY_MD, CREDITS_MD } = jest.requireActual('../features/account/content') as Record<string, string>;
+    expect(PRIVACY_MD).toMatch(/daily goal/);
+    expect(`${PRIVACY_MD}\n${CREDITS_MD ?? ''}`).not.toMatch(/wird/i);
+  });
+});
+
+describe('credits', () => {
+  it('credit the Quranic Arabic Corpus for root and grammar data', () => {
+    const { CREDITS_MD } = jest.requireActual('../features/account/content') as Record<string, string>;
+    expect(CREDITS_MD).toMatch(/Quranic Arabic Corpus/);
+    expect(CREDITS_MD).toMatch(/corpus\.quran\.com/);
+  });
+});

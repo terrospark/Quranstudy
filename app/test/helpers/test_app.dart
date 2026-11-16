@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/misc.dart';
+import 'package:jariya/core/jariya/glass.dart';
+import 'package:jariya/core/jariya/jariya_theme.dart';
+import 'package:jariya/core/jariya/palettes.dart';
 import 'package:jariya/core/providers.dart';
 import 'package:jariya/core/retry.dart';
 import 'package:jariya/features/account/data/account_repository.dart';
@@ -28,6 +31,7 @@ Future<List<Override>> testOverrides({
   ReflectionRepository? reflection,
   LessonRepository? lessons,
   DateTime? now,
+  FakeAudioEngine? ayahEngine,
   List<Override> extra = const [],
 }) async {
   SharedPreferences.setMockInitialValues(prefs);
@@ -35,7 +39,7 @@ Future<List<Override>> testOverrides({
   return [
     sharedPreferencesProvider.overrideWithValue(p),
     contentRepositoryProvider.overrideWithValue(content ?? FakeContentRepository()),
-    ayahAudioEngineProvider.overrideWithValue(FakeAudioEngine()),
+    ayahAudioEngineProvider.overrideWithValue(ayahEngine ?? FakeAudioEngine()),
     wordAudioEngineProvider.overrideWithValue(FakeAudioEngine()),
     authServiceProvider.overrideWithValue(auth ?? FakeAuthService()),
     accountRepositoryProvider.overrideWithValue(accounts ?? FakeAccountRepository()),
@@ -52,5 +56,10 @@ Future<List<Override>> testOverrides({
 
 Widget wrap(Widget child, List<Override> overrides) => jariyaScope(
   overrides: overrides,
-  child: MaterialApp(home: child),
+  child: MaterialApp(
+    theme: buildJariyaTheme(jariyaPalette(JariyaFamily.noor, Brightness.dark)),
+    // The same effects gating the app applies (reduced motion, high contrast, ...).
+    builder: (context, child) => JariyaEffectsGate(child: child!),
+    home: child,
+  ),
 );

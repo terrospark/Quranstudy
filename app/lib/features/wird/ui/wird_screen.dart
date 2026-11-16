@@ -2,11 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:jariya/core/dates.dart';
-import 'package:jariya/core/noor/tokens.dart';
+import 'package:jariya/core/jariya/jariya_theme.dart';
+import 'package:jariya/core/jariya/sheets.dart';
 import 'package:jariya/core/noor/widgets.dart';
 import 'package:jariya/core/widgets/async_view.dart';
 import 'package:jariya/core/widgets/needs_profile.dart';
 import 'package:jariya/features/account/ui/profile_button.dart';
+import 'package:jariya/features/wird/domain/continue_reading.dart';
 import 'package:jariya/features/wird/domain/wird_controller.dart';
 import 'package:jariya/features/wird/domain/wird_models.dart';
 
@@ -97,14 +99,16 @@ class _WirdToday extends ConsumerWidget {
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
-                    CircularProgressIndicator(
-                      value: portion == null
-                          ? state.progress
-                          : portion.total == 0
-                          ? 0
-                          : portion.done.length / portion.total,
-                      strokeWidth: 10,
-                      backgroundColor: NoorColors.line,
+                    CustomPaint(
+                      painter: _RingPainter(
+                        value: portion == null
+                            ? state.progress
+                            : portion.total == 0
+                            ? 0
+                            : portion.done.length / portion.total,
+                        track: context.jariya.glassEdge,
+                        color: context.jariya.accent,
+                      ),
                     ),
                     Center(
                       child: completed
@@ -136,13 +140,13 @@ class _WirdToday extends ConsumerWidget {
                   NoorButton(
                     label: 'Continue reading',
                     trailingIcon: Icons.arrow_forward,
-                    onPressed: () => context.go(_readerPath(nextKey)),
+                    onPressed: () => context.push(readerPathForKey(nextKey)),
                   )
                 else if (portion.keys.isNotEmpty)
                   NoorButton(
                     label: 'Read more',
                     kind: NoorButtonKind.secondary,
-                    onPressed: () => context.go(_readerPath(portion.keys.last)),
+                    onPressed: () => context.push(readerPathForKey(portion.keys.last)),
                   ),
               ] else
                 Wrap(
@@ -174,11 +178,6 @@ class _WirdToday extends ConsumerWidget {
   }
 }
 
-String _readerPath(String key) {
-  final p = key.split(':');
-  return '/read/surah/${p[0]}?verse=${p[1]}';
-}
-
 class _StreakCard extends StatelessWidget {
   const _StreakCard({required this.streak});
   final StreakInfo streak;
@@ -188,7 +187,7 @@ class _StreakCard extends StatelessWidget {
     return NoorCard(
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: ListTile(
-        leading: const Icon(Icons.local_fire_department, size: 36, color: NoorColors.sky),
+        leading: Icon(Icons.local_fire_department, size: 36, color: context.jariya.accent),
         title: Text('${streak.current}-day streak'),
         subtitle: Text(
           streak.graceUsedOn != null && !streak.graceAvailable
@@ -224,7 +223,7 @@ class _CalendarStrip extends ConsumerWidget {
                     width: 18,
                     height: 18,
                     decoration: BoxDecoration(
-                      color: done ? NoorColors.sky : NoorColors.line,
+                      color: done ? context.jariya.accent : context.jariya.glassEdge,
                       borderRadius: BorderRadius.circular(4),
                     ),
                   ),
@@ -238,12 +237,7 @@ class _CalendarStrip extends ConsumerWidget {
 }
 
 Future<void> showWirdSetup(BuildContext context, WirdSettings? current) =>
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      builder: (_) => WirdSetupSheet(current: current),
-    );
+    showJariyaSheet<void>(context, builder: (_) => WirdSetupSheet(current: current));
 
 class WirdSetupSheet extends ConsumerStatefulWidget {
   const WirdSetupSheet({this.current, super.key});
@@ -300,7 +294,7 @@ class _WirdSetupSheetState extends ConsumerState<WirdSetupSheet> {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
+    return SingleChildScrollView(
       padding: EdgeInsets.fromLTRB(16, 0, 16, 16 + MediaQuery.viewInsetsOf(context).bottom),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -352,4 +346,31 @@ class _WirdSetupSheetState extends ConsumerState<WirdSetupSheet> {
       ),
     );
   }
+}
+
+/// A determinate progress ring (replaces the Material indicator).
+class _RingPainter extends CustomPainter {
+  _RingPainter({required this.value, required this.track, required this.color});
+
+  final double value;
+  final Color track;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const w = 10.0;
+    final rect = Offset.zero & size;
+    final arc = rect.deflate(w / 2);
+    final paint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = w
+      ..strokeCap = StrokeCap.round;
+    canvas
+      ..drawArc(arc, 0, 6.2831853, false, paint..color = track)
+      ..drawArc(arc, -1.5707963, 6.2831853 * value.clamp(0, 1), false, paint..color = color);
+  }
+
+  @override
+  bool shouldRepaint(_RingPainter old) =>
+      old.value != value || old.track != track || old.color != color;
 }

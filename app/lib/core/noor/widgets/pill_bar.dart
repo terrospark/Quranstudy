@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:jariya/core/jariya/jariya_theme.dart';
 import 'package:jariya/core/noor/tokens.dart';
 
 class PillBarItem {
@@ -7,6 +8,7 @@ class PillBarItem {
     required this.tooltip,
     required this.onTap,
     this.raised = false,
+    this.glow = false,
     this.onLongPress,
   });
 
@@ -14,6 +16,9 @@ class PillBarItem {
   final String tooltip;
   final VoidCallback? onTap;
   final bool raised;
+
+  /// Soft white glow behind a raised item (callers pass it only when effects are on).
+  final bool glow;
 
   /// Optional long-press action (e.g. extra options for a play button).
   final VoidCallback? onLongPress;
@@ -28,10 +33,18 @@ class PillBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) => DecoratedBox(
     decoration: BoxDecoration(
-      color: NoorColors.surface,
+      color: context.jariya.surface,
       borderRadius: BorderRadius.circular(NoorRadii.r32),
-      border: Border.all(color: NoorColors.glassLine),
-      boxShadow: const [BoxShadow(color: Color(0x66000000), blurRadius: 20, offset: Offset(0, 8))],
+      border: Border.all(color: context.jariya.glassEdge),
+      boxShadow: [
+        BoxShadow(
+          color: context.jariya.brightness == Brightness.dark
+              ? Colors.black.withValues(alpha: 0.4)
+              : context.jariya.ink.withValues(alpha: 0.12),
+          blurRadius: 20,
+          offset: const Offset(0, 8),
+        ),
+      ],
     ),
     child: Padding(
       padding: const EdgeInsets.all(6),
@@ -54,26 +67,38 @@ class _PillButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final size = item.raised ? 52.0 : 48.0;
-    return Tooltip(
-      message: item.tooltip,
-      child: Material(
-        color: item.raised ? NoorColors.white : Colors.transparent,
-        shape: const CircleBorder(),
-        child: InkWell(
-          customBorder: const CircleBorder(),
-          onTap: item.onTap,
-          onLongPress: item.onLongPress,
-          child: SizedBox(
-            width: size,
-            height: size,
-            child: Icon(
-              item.icon,
-              size: 24,
-              color: item.raised ? NoorColors.charcoal : NoorColors.silver,
-            ),
+    final button = Material(
+      color: item.raised ? context.jariya.buttonFill : Colors.transparent,
+      shape: const CircleBorder(),
+      child: InkWell(
+        customBorder: const CircleBorder(),
+        onTap: item.onTap,
+        onLongPress: item.onLongPress,
+        child: SizedBox(
+          width: size,
+          height: size,
+          child: Icon(
+            item.icon,
+            size: 24,
+            color: item.raised ? context.jariya.buttonInk : context.jariya.soft,
           ),
         ),
       ),
+    );
+    return Tooltip(
+      message: item.tooltip,
+      child: item.raised && item.glow
+          ? DecoratedBox(
+              key: const Key('pill-glow'),
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                boxShadow: [
+                  BoxShadow(color: context.jariya.ink.withValues(alpha: 0.26), blurRadius: 24),
+                ],
+              ),
+              child: button,
+            )
+          : button,
     );
   }
 }

@@ -1,19 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:jariya/core/noor/tokens.dart';
+import 'package:jariya/core/jariya/sheets.dart';
 import 'package:jariya/core/noor/widgets.dart';
 import 'package:jariya/features/audio/domain/audio_controller.dart';
 
 const _repeatChoices = [1, 3, 5, 10, 0];
 const _speedChoices = [0.5, 0.75, 1.0, 1.25];
 
-Future<void> showAudioOptions(BuildContext context) => showModalBottomSheet<void>(
-  context: context,
-  showDragHandle: true,
-  isScrollControlled: true,
-  backgroundColor: NoorColors.surface,
-  builder: (_) => const AudioOptionsSheet(),
-);
+Future<void> showAudioOptions(BuildContext context) =>
+    showJariyaSheet<void>(context, builder: (_) => const AudioOptionsSheet());
 
 String _speedLabel(double v) => v == 1.0 ? '1.0x' : '${v}x';
 

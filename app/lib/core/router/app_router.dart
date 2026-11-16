@@ -1,6 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:jariya/core/jariya/brand.dart';
+import 'package:jariya/core/jariya/shimmer.dart';
 import 'package:jariya/features/account/domain/account_state.dart';
 import 'package:jariya/features/account/ui/consent_panel.dart';
 import 'package:jariya/features/account/ui/profiles_screen.dart';
@@ -19,6 +23,19 @@ import 'package:jariya/features/reader/ui/surah_list_screen.dart';
 import 'package:jariya/features/today/ui/today_screen.dart';
 import 'package:jariya/features/wird/ui/wird_screen.dart';
 
+/// True once the opening has played, been skipped (reduced motion) or been passed
+/// by a cold start on another route. The app starts its low-end frame sample then.
+final introDoneProvider = NotifierProvider<IntroDone, bool>(IntroDone.new);
+
+class IntroDone extends Notifier<bool> {
+  @override
+  bool build() => false;
+
+  void markDone() {
+    if (!state) state = true;
+  }
+}
+
 final appRouterProvider = Provider<GoRouter>((ref) {
   // Re-run redirects when onboarding status changes.
   final refresh = ValueNotifier<int>(0);
@@ -28,7 +45,20 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     ..listen(meProvider, (_, _) => refresh.value++)
     ..onDispose(refresh.dispose);
 
+  // Full-screen routes (reader, reviews) open on this navigator so they cover the shell.
+  final rootKey = GlobalKey<NavigatorState>(debugLabel: 'root');
+
+  // The drawn-in ج opening plays once per app launch, not on every visit to `/`.
+  var introDone = false;
+  void markIntroDone() {
+    if (introDone) return;
+    introDone = true;
+    // Redirects may run while widgets build; publish the change after it.
+    scheduleMicrotask(() => ref.read(introDoneProvider.notifier).markDone());
+  }
+
   return GoRouter(
+    navigatorKey: rootKey,
     initialLocation: '/',
     refreshListenable: refresh,
     redirect: (context, state) {
@@ -44,9 +74,13 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         location: location,
       );
       if (childRedirect != null) return childRedirect;
+      // Any other location (a cold-start deep link, the onboarding redirect, leaving
+      // the intro early) means the opening is over for this launch: a later go('/')
+      // from a profile switch or the end of onboarding must not replay it.
+      if (location != '/') markIntroDone();
       if (location == '/') {
         // Wait for the account to load, then pick the landing tab.
-        if (ref.read(meProvider).isLoading) return null;
+        if (!introDone || ref.read(meProvider).isLoading) return null;
         return ref.read(activeLearnerProvider) != null ? '/today' : '/read';
       }
       return null;
@@ -54,7 +88,16 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     routes: [
       GoRoute(
         path: '/',
-        builder: (_, _) => const Scaffold(body: Center(child: CircularProgressIndicator())),
+        builder: (_, _) => introDone
+            ? const Scaffold(body: Center(child: ShimmerPlaceholder(width: 160, height: 24)))
+            : Scaffold(
+                body: JeemIntro(
+                  onDone: () {
+                    markIntroDone();
+                    refresh.value++;
+                  },
+                ),
+              ),
       ),
       GoRoute(path: '/wird', builder: (_, _) => const WirdScreen()),
       GoRoute(
@@ -122,6 +165,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                 routes: [
                   GoRoute(
                     path: 'surah/:id',
+                    parentNavigatorKey: rootKey,
                     builder: (_, state) => ReaderScreen(
                       chapterId: int.parse(state.pathParameters['id']!),
                       initialVerse: int.tryParse(state.uri.queryParameters['verse'] ?? ''),
@@ -143,6 +187,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                   ),
                   GoRoute(
                     path: 'surah/:id',
+                    parentNavigatorKey: rootKey,
                     builder: (_, state) =>
                         SurahHifzScreen(chapterId: int.parse(state.pathParameters['id']!)),
                   ),

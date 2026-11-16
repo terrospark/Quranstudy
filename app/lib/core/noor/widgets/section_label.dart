@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:jariya/core/jariya/jariya_theme.dart';
 import 'package:jariya/core/noor/tokens.dart';
 
 /// Small uppercase caption above a group.
@@ -16,7 +17,7 @@ class SectionLabel extends StatelessWidget {
       fontWeight: FontWeight.w500,
       fontSize: 12,
       letterSpacing: 1.4,
-      color: color ?? NoorColors.grey,
+      color: color ?? context.jariya.muted,
     ),
   );
 }

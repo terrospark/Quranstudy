@@ -1,7 +1,3 @@
-import 'dart:ui';
-
-import 'package:jariya/core/noor/noor_theme.dart';
-
 enum DayBand { fajr, midday, maghrib, night }
 
 /// Band for the device clock: Fajr 04:00-10:59, midday 11:00-15:59,
@@ -19,11 +15,4 @@ String dayBandLabel(DayBand band) => switch (band) {
   DayBand.midday => 'MIDDAY',
   DayBand.maghrib => 'AFTER MAGHRIB',
   DayBand.night => 'NIGHT',
-};
-
-Color dayBandTint(DayBand band) => switch (band) {
-  DayBand.fajr => NoorTheme.defaultTintFajr,
-  DayBand.midday => NoorTheme.defaultTintMidday,
-  DayBand.maghrib => NoorTheme.defaultTintMaghrib,
-  DayBand.night => NoorTheme.defaultTintNight,
 };

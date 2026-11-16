@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ic_launcher_background">#121212</color>
+    <!-- Noor light bg; values-night overrides with Noor dark. -->
+    <color name="launch_background">#F4F6F9</color>
+</resources>

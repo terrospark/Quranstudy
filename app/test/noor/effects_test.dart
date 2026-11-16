@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:jariya/core/jariya/glass.dart';
+import 'package:jariya/core/jariya/jariya_theme.dart';
+import 'package:jariya/core/jariya/palettes.dart';
 import 'package:jariya/core/noor/effects.dart';
 import 'package:jariya/core/providers.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -22,25 +25,31 @@ void main() {
   test('fresh prefs: effects on, undecided', () async {
     final (c, prefs) = await _make();
     expect(c.read(effectsEnabledProvider), isTrue);
-    expect(prefs.getBool('noor.effects'), isNull);
+    expect(prefs.getBool('jariya.effects.v2'), isNull);
+  });
+
+  test('a decision saved by an older build is ignored and the device is re-sampled', () async {
+    final (c, prefs) = await _make({'noor.effects': false});
+    expect(c.read(effectsEnabledProvider), isTrue);
+    expect(c.read(effectsEnabledProvider.notifier).needsSample, isTrue);
   });
 
   test('slow frames turn effects off and persist', () async {
     final (c, prefs) = await _make();
     c.read(effectsEnabledProvider.notifier).reportFrameTimes(_sample(25));
     expect(c.read(effectsEnabledProvider), isFalse);
-    expect(prefs.getBool('noor.effects'), isFalse);
+    expect(prefs.getBool('jariya.effects.v2'), isFalse);
   });
 
   test('fast frames keep effects on', () async {
     final (c, prefs) = await _make();
     c.read(effectsEnabledProvider.notifier).reportFrameTimes(_sample(12));
     expect(c.read(effectsEnabledProvider), isTrue);
-    expect(prefs.getBool('noor.effects'), isTrue);
+    expect(prefs.getBool('jariya.effects.v2'), isTrue);
   });
 
   test('persisted decision is restored', () async {
-    final (c, _) = await _make({'noor.effects': false});
+    final (c, _) = await _make({'jariya.effects.v2': false});
     expect(c.read(effectsEnabledProvider), isFalse);
   });
 
@@ -50,11 +59,15 @@ void main() {
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: c,
-        child: MediaQuery(
-          data: const MediaQueryData(disableAnimations: true),
-          child: Consumer(
-            builder: (context, ref, _) {
-              on = effectsOn(context, ref);
+        child: MaterialApp(
+          theme: buildJariyaTheme(jariyaPalette(JariyaFamily.noor, Brightness.dark)),
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(disableAnimations: true),
+            child: JariyaEffectsGate(child: child!),
+          ),
+          home: Builder(
+            builder: (context) {
+              on = glassOn(context);
               return const SizedBox();
             },
           ),

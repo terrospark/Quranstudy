@@ -117,7 +117,7 @@ void main() {
     expect(find.byTooltip('Mark ayah done'), findsNothing);
     expect(wird.doneKeys, ['1:1', '1:2', '1:3']);
 
-    await tester.tap(find.text('Today'));
+    await tester.tap(find.byTooltip('Close'));
     await tester.pumpAndSettle();
     expect(find.text("Today's wird is done"), findsOneWidget);
     expect(find.text('1-day streak'), findsOneWidget);

@@ -4,13 +4,9 @@ import 'package:go_router/go_router.dart';
 import 'package:jariya/core/noor/widgets.dart';
 import 'package:jariya/features/reader/data/reader_providers.dart';
 import 'package:jariya/features/today/domain/wird_estimate.dart';
+import 'package:jariya/features/wird/domain/continue_reading.dart';
 import 'package:jariya/features/wird/domain/wird_controller.dart';
 import 'package:jariya/features/wird/domain/wird_models.dart';
-
-String _readerPath(String key) {
-  final p = key.split(':');
-  return '/read/surah/${p[0]}?verse=${p[1]}';
-}
 
 /// Today's wird: the passage and a way into it, or a count when there is no passage.
 class WirdCard extends ConsumerWidget {
@@ -89,7 +85,7 @@ class _PortionView extends ConsumerWidget {
         : '${point(from)} – ${point(to)}';
 
     final finished = portion.remaining == 0;
-    final nextKey = portion.keys.where((k) => !portion.isDone(k)).firstOrNull ?? to;
+    final continuePath = ref.watch(continueReadingPathProvider);
     final minutes = ref.watch(wirdRemainingMinutesProvider);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -127,13 +123,13 @@ class _PortionView extends ConsumerWidget {
           NoorButton(
             label: 'Read more',
             kind: NoorButtonKind.secondary,
-            onPressed: () => context.go(_readerPath(to)),
+            onPressed: () => context.push(readerPathForKey(to)),
           )
         else
           NoorButton(
             label: 'Continue reading',
             trailingIcon: Icons.arrow_forward,
-            onPressed: () => context.go(_readerPath(nextKey)),
+            onPressed: () => context.push(continuePath ?? readerPathForKey(to)),
           ),
       ],
     );

@@ -2,27 +2,26 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:jariya/core/jariya/jariya_theme.dart';
+import 'package:jariya/core/jariya/sheets.dart';
 import 'package:jariya/core/noor/tokens.dart';
 
 /// Account items behind the profile button.
 Future<void> showAccountSheet(BuildContext context) async {
   final router = GoRouter.of(context);
-  await showModalBottomSheet<void>(
-    context: context,
-    backgroundColor: NoorColors.surface,
-    showDragHandle: true,
-    isScrollControlled: true,
+  await showJariyaSheet<void>(
+    context,
     builder: (sheetContext) {
       Widget item(IconData icon, String title, String path) => ListTile(
         minTileHeight: 56,
-        leading: Icon(icon, color: NoorColors.silver),
+        leading: Icon(icon, color: context.jariya.soft),
         title: Text(
           title,
-          style: const TextStyle(
+          style: TextStyle(
             fontFamily: NoorFonts.inter,
             fontWeight: FontWeight.w500,
             fontSize: 16,
-            color: NoorColors.white,
+            color: context.jariya.ink,
           ),
         ),
         onTap: () {

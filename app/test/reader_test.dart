@@ -72,7 +72,7 @@ void main() {
   testWidgets('tapping a word opens the word-by-word sheet', (tester) async {
     final overrides = await testOverrides();
     await tester.pumpWidget(wrap(Scaffold(body: VerseTile(verse: sampleVerse(1, 1))), overrides));
-    expect(find.text('In the Name of Allah'), findsOneWidget);
+    expect(find.textContaining('In the Name of Allah'), findsOneWidget);
     await tester.tap(find.text('بِسْمِ'));
     await tester.pumpAndSettle();
     expect(find.byType(WordSheet), findsOneWidget);
@@ -84,7 +84,7 @@ void main() {
     final overrides = await testOverrides();
     await tester.pumpWidget(wrap(const ReaderScreen(chapterId: 1), overrides));
     await tester.pumpAndSettle();
-    expect(find.text('الفاتحة'), findsOneWidget);
+    expect(find.text('سُورَةُ الفاتحة'), findsOneWidget);
     expect(find.byType(VerseTile), findsWidgets);
     await tester.tap(find.byTooltip('Mushaf page'));
     await tester.pumpAndSettle();

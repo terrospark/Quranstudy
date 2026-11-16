@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:jariya/core/jariya/jariya_theme.dart';
 import 'package:jariya/core/noor/tokens.dart';
 
 /// Small selectable pill.
@@ -12,7 +13,7 @@ class NoorChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fg = selected ? NoorColors.charcoal : NoorColors.silver;
+    final fg = selected ? context.jariya.buttonInk : context.jariya.soft;
     final radius = BorderRadius.circular(NoorRadii.r32);
     return Semantics(
       button: onTap != null,
@@ -21,9 +22,11 @@ class NoorChip extends StatelessWidget {
         type: MaterialType.transparency,
         child: Ink(
           decoration: BoxDecoration(
-            color: selected ? NoorColors.white : NoorColors.glassFill,
+            color: selected ? context.jariya.buttonFill : context.jariya.glassTop,
             borderRadius: radius,
-            border: Border.all(color: selected ? NoorColors.white : NoorColors.glassLine),
+            border: Border.all(
+              color: selected ? context.jariya.buttonFill : context.jariya.glassEdge,
+            ),
           ),
           child: InkWell(
             onTap: onTap,

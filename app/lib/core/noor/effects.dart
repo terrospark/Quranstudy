@@ -1,10 +1,11 @@
 import 'dart:async';
 
-import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jariya/core/providers.dart';
 
-const _prefsKey = 'noor.effects';
+// v2: decisions saved by builds that blurred live on the web were made under a much
+// heavier load, so they are ignored and the device is sampled once more.
+const _prefsKey = 'jariya.effects.v2';
 
 /// Whether glass/glow effects are enabled. Starts on; a one-off frame-time
 /// sample may turn it off for good on slow devices (persisted).
@@ -27,7 +28,3 @@ class EffectsNotifier extends Notifier<bool> {
     state = on;
   }
 }
-
-/// Effects are off under reduced motion or after a slow-device decision.
-bool effectsOn(BuildContext context, WidgetRef ref) =>
-    !MediaQuery.disableAnimationsOf(context) && ref.watch(effectsEnabledProvider);

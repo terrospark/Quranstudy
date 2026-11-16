@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:jariya/core/jariya/jariya_theme.dart';
 import 'package:jariya/core/network/api_client.dart';
 import 'package:jariya/core/noor/tokens.dart';
 import 'package:jariya/core/noor/widgets.dart';
@@ -31,7 +32,7 @@ class ProfilesScreen extends ConsumerWidget {
           if (me == null) {
             return Center(
               child: NoorButton(
-                onPressed: () => context.go('/onboarding'),
+                onPressed: () => context.push('/onboarding'),
                 label: 'Sign in or create an account',
                 expand: false,
               ),
@@ -47,14 +48,14 @@ class ProfilesScreen extends ConsumerWidget {
                   glow: l.id == active?.id,
                   child: ListTile(
                     leading: CircleAvatar(
-                      backgroundColor: NoorColors.glassFill,
-                      foregroundColor: NoorColors.silver,
+                      backgroundColor: context.jariya.glassTop,
+                      foregroundColor: context.jariya.soft,
                       child: Icon(l.isChild ? Icons.child_care : Icons.person),
                     ),
                     title: Text(l.nickname),
                     subtitle: Text(l.isChild ? 'Child · ${l.ageBand.label}' : 'You'),
                     selected: l.id == active?.id,
-                    selectedColor: NoorColors.sky,
+                    selectedColor: context.jariya.accent,
                     trailing: l.id == active?.id ? const Icon(Icons.check) : null,
                     onTap: () => switchToLearner(context, ref, l),
                     onLongPress: l.isChild ? () => _confirmDelete(context, ref, l) : null,

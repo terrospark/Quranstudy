@@ -1,0 +1,35 @@
+import { ActionSheetIOS, Alert, Platform } from 'react-native';
+import { copy } from '../../copy';
+
+export interface MenuItem {
+  title: string;
+  run: () => void;
+}
+
+/** What the reader's three-dot button offers. */
+export function readerMenuItems(opts: {
+  showTranslation: boolean;
+  setShowTranslation: (show: boolean) => void;
+  push: (path: string) => void;
+}): MenuItem[] {
+  return [
+    { title: copy.readerPlayback, run: () => opts.push('/reader/playback') },
+    { title: copy.readerSettings, run: () => opts.push('/reader/settings') },
+    {
+      title: opts.showTranslation ? copy.hideTranslation : copy.showTranslation,
+      run: () => opts.setShowTranslation(!opts.showTranslation),
+    },
+  ];
+}
+
+/** The system action sheet on iOS, an alert elsewhere; both end with Cancel. */
+export function showReaderMenu(items: MenuItem[]): void {
+  if (Platform.OS === 'ios') {
+    ActionSheetIOS.showActionSheetWithOptions(
+      { options: [...items.map((i) => i.title), copy.cancel], cancelButtonIndex: items.length },
+      (index) => items[index]?.run(),
+    );
+    return;
+  }
+  Alert.alert('', undefined, [...items.map((i) => ({ text: i.title, onPress: i.run })), { text: copy.cancel, style: 'cancel' as const }]);
+}

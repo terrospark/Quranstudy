@@ -3,9 +3,11 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:jariya/core/noor/noor_theme.dart';
-import 'package:jariya/core/noor/tokens.dart';
+import 'package:jariya/core/jariya/jariya_theme.dart';
+import 'package:jariya/core/jariya/palettes.dart';
 import 'package:jariya/core/noor/widgets.dart';
+
+final JariyaTheme _noor = jariyaPalette(JariyaFamily.noor, Brightness.dark);
 
 Future<void> _loadFont(String family, List<String> files, {String dir = 'assets/fonts'}) async {
   final loader = FontLoader(family);
@@ -23,13 +25,13 @@ Future<void> _pump(WidgetTester tester, Widget child, {double height = 200}) asy
   await tester.pumpWidget(
     MaterialApp(
       debugShowCheckedModeBanner: false,
-      theme: noorTheme(),
+      theme: buildJariyaTheme(jariyaPalette(JariyaFamily.noor, Brightness.dark)),
       home: Scaffold(
-        backgroundColor: NoorColors.charcoal,
+        backgroundColor: _noor.bg,
         body: RepaintBoundary(
           key: const ValueKey('shot'),
           child: ColoredBox(
-            color: NoorColors.charcoal,
+            color: _noor.bg,
             child: Center(child: child),
           ),
         ),
@@ -54,24 +56,10 @@ void main() {
   });
 
   group('logic', () {
-    test('streakRings clamps to 0..12', () {
-      expect(streakRings(0), 0);
-      expect(streakRings(5), 5);
-      expect(streakRings(40), 12);
-      expect(streakRings(-3), 0);
-    });
-
     testWidgets('ProgressRing exposes semantics label', (tester) async {
       final handle = tester.ensureSemantics();
       await _pump(tester, const ProgressRing(value: 2 / 7, label: '2/7'));
       expect(find.bySemanticsLabel('2/7 done'), findsOneWidget);
-      handle.dispose();
-    });
-
-    testWidgets('StreakPattern exposes semantics label', (tester) async {
-      final handle = tester.ensureSemantics();
-      await _pump(tester, const StreakPattern(days: 9));
-      expect(find.bySemanticsLabel('9-day streak'), findsOneWidget);
       handle.dispose();
     });
 
@@ -81,7 +69,7 @@ void main() {
       final box = tester.widget<Ink>(
         find.descendant(of: find.byType(NoorButton), matching: find.byType(Ink)),
       );
-      expect((box.decoration! as BoxDecoration).color, NoorColors.white);
+      expect((box.decoration! as BoxDecoration).color, _noor.buttonFill);
       await tester.tap(find.text('Go'));
       expect(taps, 1);
 
@@ -91,13 +79,6 @@ void main() {
       );
       expect(inkWell.onTap, isNull);
     });
-
-    testWidgets('NoorNavBar calls onSelect(2)', (tester) async {
-      int? got;
-      await _pump(tester, _nav(0, (i) => got = i));
-      await tester.tap(find.byTooltip('Memorize'));
-      expect(got, 2);
-    });
   });
 
   group('touch targets >= 44', () {
@@ -106,17 +87,12 @@ void main() {
       expect(s.height, greaterThanOrEqualTo(44));
     }
 
-    testWidgets('button, chip, nav items, pill items, card', (tester) async {
+    testWidgets('button, chip, pill items, card', (tester) async {
       await _pump(tester, NoorButton(label: 'Go', expand: false, onPressed: () {}));
       expectBig(tester.getSize(find.byType(NoorButton)));
 
       await _pump(tester, NoorChip(label: 'A', onTap: () {}));
       expectBig(tester.getSize(find.byType(NoorChip)));
-
-      await _pump(tester, _nav(0, (_) {}));
-      for (final t in ['Today', 'Read', 'Memorize', 'Family']) {
-        expectBig(tester.getSize(find.byKey(ValueKey('nav-$t'))));
-      }
 
       await _pump(tester, _pill());
       for (var i = 0; i < 3; i++) {
@@ -199,45 +175,23 @@ void main() {
     testWidgets('progress_ring', (tester) async {
       await _pump(
         tester,
-        const Row(
+        Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            ProgressRing(value: 2 / 7, label: '2/7'),
-            SizedBox(width: 24),
-            ProgressRing(value: 1, label: '7/7', color: NoorColors.sky),
-            SizedBox(width: 24),
-            ProgressRing(value: 0, label: '0/7'),
+            const ProgressRing(value: 2 / 7, label: '2/7'),
+            const SizedBox(width: 24),
+            ProgressRing(value: 1, label: '7/7', color: _noor.accent),
+            const SizedBox(width: 24),
+            const ProgressRing(value: 0, label: '0/7'),
           ],
         ),
       );
       await _golden(tester, 'progress_ring');
     });
 
-    testWidgets('streak_pattern', (tester) async {
-      await _pump(
-        tester,
-        const Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            StreakPattern(days: 0),
-            SizedBox(width: 20),
-            StreakPattern(days: 5),
-            SizedBox(width: 20),
-            StreakPattern(days: 40),
-          ],
-        ),
-      );
-      await _golden(tester, 'streak_pattern');
-    });
-
     testWidgets('pill_bar', (tester) async {
       await _pump(tester, _pill());
       await _golden(tester, 'pill_bar');
-    });
-
-    testWidgets('noor_nav_bar', (tester) async {
-      await _pump(tester, _nav(1, (_) {}));
-      await _golden(tester, 'noor_nav_bar');
     });
   });
 }
@@ -248,18 +202,4 @@ Widget _pill() => PillBar(
     PillBarItem(icon: Icons.play_arrow, tooltip: 'Play', raised: true, onTap: () {}),
     PillBarItem(icon: Icons.skip_next, tooltip: 'Next', onTap: () {}),
   ],
-);
-
-Widget _nav(int index, ValueChanged<int> onSelect) => Padding(
-  padding: const EdgeInsets.symmetric(horizontal: 16),
-  child: NoorNavBar(
-    index: index,
-    onSelect: onSelect,
-    items: const [
-      (icon: Icons.today, label: 'Today'),
-      (icon: Icons.menu_book, label: 'Read'),
-      (icon: Icons.psychology, label: 'Memorize'),
-      (icon: Icons.family_restroom, label: 'Family'),
-    ],
-  ),
 );

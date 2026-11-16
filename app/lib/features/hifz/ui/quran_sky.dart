@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:jariya/core/noor/noor_theme.dart';
-import 'package:jariya/core/noor/tokens.dart';
+import 'package:jariya/core/jariya/jariya_theme.dart';
 import 'package:jariya/features/hifz/domain/sky.dart';
 
 /// 114 stars on concentric rings, one per surah. [onSelect] gets the surah number (1-114).
@@ -26,7 +25,7 @@ class QuranSky extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // Glow is a visual effect only: off on slow devices and under reduced motion.
-    final glow = NoorTheme.of(context).effects && !MediaQuery.disableAnimationsOf(context);
+    final glow = context.jariya.effects && !MediaQuery.disableAnimationsOf(context);
     return Semantics(
       label:
           'Quran sky: one star for each of the 114 surahs. Use List view for an accessible list.',
@@ -48,6 +47,7 @@ class QuranSky extends StatelessWidget {
                 selected: selected,
                 highlighted: highlighted,
                 glow: glow,
+                theme: context.jariya,
               ),
             ),
           );
@@ -64,6 +64,7 @@ class _SkyPainter extends CustomPainter {
     required this.selected,
     required this.highlighted,
     required this.glow,
+    required this.theme,
   });
 
   final List<Offset> stars;
@@ -71,6 +72,7 @@ class _SkyPainter extends CustomPainter {
   final int? selected;
   final Set<int> highlighted;
   final bool glow;
+  final JariyaTheme theme;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -78,7 +80,7 @@ class _SkyPainter extends CustomPainter {
     final ring = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1
-      ..color = NoorColors.line.withValues(alpha: 0.6);
+      ..color = theme.glassEdge.withValues(alpha: 0.6);
     for (final f in const [0.46, 0.28]) {
       canvas.drawCircle(centre, f * size.shortestSide, ring);
     }
@@ -88,7 +90,7 @@ class _SkyPainter extends CustomPainter {
         0.5 * size.shortestSide,
         Paint()
           ..shader = RadialGradient(
-            colors: [NoorColors.sky.withValues(alpha: 0.07), const Color(0x00000000)],
+            colors: [theme.accent.withValues(alpha: 0.07), Colors.transparent],
           ).createShader(Rect.fromCircle(center: centre, radius: 0.5 * size.shortestSide)),
       );
     }
@@ -96,9 +98,9 @@ class _SkyPainter extends CustomPainter {
       final state = i < states.length ? states[i] : StarState.none;
       final p = stars[i];
       final (Color color, double radius) = switch (state) {
-        StarState.none => (NoorColors.grey.withValues(alpha: 0.55), 1.6),
-        StarState.learning => (NoorColors.sky, 3.6),
-        StarState.memorized => (NoorColors.white, 4.4),
+        StarState.none => (theme.muted.withValues(alpha: 0.55), 1.6),
+        StarState.learning => (theme.accent, 3.6),
+        StarState.memorized => (theme.ink, 4.4),
       };
       if (glow && state != StarState.none) {
         canvas.drawCircle(
@@ -117,7 +119,7 @@ class _SkyPainter extends CustomPainter {
           Paint()
             ..style = PaintingStyle.stroke
             ..strokeWidth = 1.5
-            ..color = NoorColors.sky,
+            ..color = theme.accent,
         );
       }
       if (selected == i + 1) {
@@ -127,7 +129,7 @@ class _SkyPainter extends CustomPainter {
           Paint()
             ..style = PaintingStyle.stroke
             ..strokeWidth = 1.5
-            ..color = NoorColors.white,
+            ..color = theme.ink,
         );
       }
     }
@@ -137,6 +139,7 @@ class _SkyPainter extends CustomPainter {
   bool shouldRepaint(_SkyPainter old) =>
       old.states != states ||
       old.selected != selected ||
+      old.theme != theme ||
       old.highlighted != highlighted ||
       old.glow != glow ||
       old.stars.length != stars.length ||

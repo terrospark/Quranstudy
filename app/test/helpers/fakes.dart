@@ -5,6 +5,7 @@ import 'package:jariya/features/account/data/account_repository.dart';
 import 'package:jariya/features/account/data/auth_service.dart';
 import 'package:jariya/features/account/domain/account_models.dart';
 import 'package:jariya/features/audio/data/audio_engine.dart';
+import 'package:jariya/features/audio/domain/word_timing.dart';
 import 'package:jariya/features/hifz/data/hifz_repository.dart';
 import 'package:jariya/features/hifz/domain/hifz_models.dart';
 import 'package:jariya/features/lessons/data/lesson_repository.dart';
@@ -19,12 +20,20 @@ import 'package:jariya/features/wird/domain/wird_models.dart';
 class FakeAudioEngine implements AudioEngine {
   final loaded = <String>[];
   final _completed = StreamController<void>.broadcast();
+  final _position = StreamController<Duration>.broadcast();
   double speed = 1;
   bool playing = false;
 
   /// Simulate the current track finishing.
   Future<void> finishTrack() async {
     _completed.add(null);
+    await Future<void>.delayed(Duration.zero);
+    await Future<void>.delayed(Duration.zero);
+  }
+
+  /// Simulate the player reporting its playback position.
+  Future<void> emitPosition(Duration d) async {
+    _position.add(d);
     await Future<void>.delayed(Duration.zero);
     await Future<void>.delayed(Duration.zero);
   }
@@ -42,7 +51,12 @@ class FakeAudioEngine implements AudioEngine {
   @override
   Stream<void> get completed => _completed.stream;
   @override
-  Future<void> dispose() => _completed.close();
+  Stream<Duration> get position => _position.stream;
+  @override
+  Future<void> dispose() async {
+    await _completed.close();
+    await _position.close();
+  }
 }
 
 const sampleAyahText = 'بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ';
@@ -88,6 +102,8 @@ Verse sampleVerse(int chapter, int n, {int page = 1}) => Verse(
 );
 
 class FakeContentRepository implements ContentRepository {
+  /// When false, ayahs carry no word timings.
+  bool withSegments = true;
   int audioCalls = 0;
 
   @override
@@ -166,7 +182,20 @@ class FakeContentRepository implements ContentRepository {
     audioCalls++;
     return [
       for (var i = 1; i <= 4; i++)
-        AyahAudio(verseKey: '$chapter:$i', url: 'https://audio.test/$reciterId/$chapter/$i.mp3'),
+        AyahAudio(
+          verseKey: '$chapter:$i',
+          url: 'https://audio.test/$reciterId/$chapter/$i.mp3',
+          segments: withSegments
+              ? const [
+                  WordSegment(position: 1, start: Duration.zero, end: Duration(milliseconds: 500)),
+                  WordSegment(
+                    position: 2,
+                    start: Duration(milliseconds: 500),
+                    end: Duration(milliseconds: 1000),
+                  ),
+                ]
+              : const [],
+        ),
     ];
   }
 }

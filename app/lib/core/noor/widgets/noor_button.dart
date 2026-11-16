@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:jariya/core/jariya/jariya_theme.dart';
 import 'package:jariya/core/noor/tokens.dart';
 
 enum NoorButtonKind { primary, secondary, progress }
@@ -25,9 +26,13 @@ class NoorButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (Color fill, Color fg, Color? border) = switch (kind) {
-      NoorButtonKind.primary => (NoorColors.white, NoorColors.charcoal, null),
-      NoorButtonKind.secondary => (NoorColors.glassFill, NoorColors.white, NoorColors.glassLine),
-      NoorButtonKind.progress => (NoorColors.sky, NoorColors.charcoal, null),
+      NoorButtonKind.primary => (context.jariya.buttonFill, context.jariya.buttonInk, null),
+      NoorButtonKind.secondary => (
+        context.jariya.glassTop,
+        context.jariya.ink,
+        context.jariya.glassEdge,
+      ),
+      NoorButtonKind.progress => (context.jariya.accent, context.jariya.bg, null),
     };
     final radius = BorderRadius.circular(NoorRadii.r32);
     final row = Row(

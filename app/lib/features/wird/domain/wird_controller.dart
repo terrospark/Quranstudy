@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jariya/core/dates.dart';
 import 'package:jariya/features/account/domain/account_state.dart';
@@ -12,6 +13,21 @@ final clockProvider = Provider<Clock>((_) => DateTime.now);
 class WirdController extends AsyncNotifier<WirdState?> {
   String? get _learnerId => ref.read(activeLearnerProvider)?.id;
   String get _today => isoDate(ref.read(clockProvider)());
+
+  /// Bumped when the last item of today's portion is marked done. A plain notifier
+  /// (nothing to close), because the notifier instance survives provider rebuilds.
+  final completedToday = ValueNotifier<int>(0);
+
+  /// True from that moment until the Today streak card shows its celebration, so a
+  /// completion made in the reader (Today stays mounted underneath) plays when seen.
+  bool pendingCelebration = false;
+
+  /// Returns [pendingCelebration] and clears it; the card calls this when visible.
+  bool takePendingCelebration() {
+    final p = pendingCelebration;
+    pendingCelebration = false;
+    return p;
+  }
 
   @override
   Future<WirdState?> build() async {
@@ -98,6 +114,12 @@ class WirdController extends AsyncNotifier<WirdState?> {
     } on Object {
       state = AsyncData(before);
       rethrow;
+    }
+    // After the try/catch: a side effect here can never revert real state.
+    final after = state.value?.portion;
+    if (portion.remaining > 0 && after != null && after.total > 0 && after.remaining == 0) {
+      pendingCelebration = true;
+      completedToday.value++;
     }
   }
 }

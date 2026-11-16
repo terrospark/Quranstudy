@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:jariya/core/jariya/jariya_theme.dart';
 import 'package:jariya/core/noor/tokens.dart';
 import 'package:jariya/core/noor/widgets.dart';
 import 'package:jariya/core/widgets/async_view.dart';
@@ -80,7 +81,7 @@ class StarRow extends StatelessWidget {
           Icon(
             i < stars ? Icons.star_rounded : Icons.star_outline_rounded,
             size: size,
-            color: i < stars ? NoorColors.sky : NoorColors.line,
+            color: i < stars ? context.jariya.accent : context.jariya.glassEdge,
           ),
       ],
     ),

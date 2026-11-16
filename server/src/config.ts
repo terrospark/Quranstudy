@@ -26,6 +26,7 @@ const envSchema = z.object({
     .default(24 * 60 * 60),
   CONTENT_CACHE_MAX_ENTRIES: z.coerce.number().int().positive().default(5000),
 
+
   // Supabase (Auth) + Postgres
   /** Direct Postgres connection string (Supabase: Project Settings → Database). */
   DATABASE_URL: z.preprocess(emptyToUndefined, z.string().optional()),

@@ -3,6 +3,9 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:jariya/core/jariya/jariya_theme.dart';
+import 'package:jariya/core/jariya/shimmer.dart';
+import 'package:jariya/core/jariya/theme_settings.dart';
 import 'package:jariya/core/network/api_client.dart';
 import 'package:jariya/core/noor/tokens.dart';
 import 'package:jariya/core/noor/widgets.dart';
@@ -34,7 +37,7 @@ class SupportScreen extends ConsumerWidget {
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [
-          const Icon(Icons.volunteer_activism, size: 56, color: NoorColors.sky),
+          Icon(Icons.volunteer_activism, size: 56, color: context.jariya.accent),
           const SizedBox(height: 12),
           Text('Jariya is a waqf', style: t.headlineSmall, textAlign: TextAlign.center),
           const SizedBox(height: 12),
@@ -93,7 +96,7 @@ class PrivacyPolicyScreen extends ConsumerWidget {
       body: text.when(
         data: (s) =>
             SingleChildScrollView(padding: const EdgeInsets.all(20), child: SimpleMarkdown(s)),
-        loading: () => const Center(child: CircularProgressIndicator()),
+        loading: () => const ShimmerList(),
         error: (_, _) => const Center(child: Text('Could not load the privacy policy.')),
       ),
     );
@@ -159,11 +162,39 @@ class SettingsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final me = ref.watch(meProvider).value;
+    final theme = ref.watch(themeSettingsProvider);
+    final notifier = ref.read(themeSettingsProvider.notifier);
     return Scaffold(
       appBar: AppBar(title: const Text('Settings')),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
+          _Group(
+            children: [
+              _ChoiceRow<JariyaFamily>(
+                title: 'Theme',
+                value: theme.family,
+                options: const {JariyaFamily.noor: 'Noor', JariyaFamily.nightGold: 'Night & Gold'},
+                onChanged: notifier.setFamily,
+              ),
+              _ChoiceRow<Appearance>(
+                title: 'Appearance',
+                value: theme.appearance,
+                options: const {
+                  Appearance.system: 'System',
+                  Appearance.light: 'Light',
+                  Appearance.dark: 'Dark',
+                },
+                onChanged: notifier.setAppearance,
+              ),
+              SwitchListTile(
+                title: const Text('Reduce glass effects'),
+                value: theme.reduceGlass,
+                onChanged: notifier.setReduceGlass,
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
           _Group(
             children: [
               ListTile(
@@ -216,7 +247,7 @@ class SettingsScreen extends ConsumerWidget {
                     ),
                   ),
                 ListTile(
-                  leading: const Icon(Icons.delete_forever, color: Color(0xFFF28B82)),
+                  leading: Icon(Icons.delete_forever, color: Theme.of(context).colorScheme.error),
                   title: const Text('Delete my account'),
                   subtitle: const Text('Deletes your login, all profiles and all progress'),
                   onTap: () => _confirm(
@@ -300,6 +331,42 @@ class SettingsScreen extends ConsumerWidget {
     );
     if (ok == true) await run();
   }
+}
+
+class _ChoiceRow<T> extends StatelessWidget {
+  const _ChoiceRow({
+    required this.title,
+    required this.value,
+    required this.options,
+    required this.onChanged,
+  });
+  final String title;
+  final T value;
+  final Map<T, String> options;
+  final ValueChanged<T> onChanged;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(title, style: Theme.of(context).textTheme.titleSmall),
+        const SizedBox(height: 8),
+        SizedBox(
+          width: double.infinity,
+          child: SegmentedButton<T>(
+            showSelectedIcon: false,
+            segments: [
+              for (final e in options.entries) ButtonSegment(value: e.key, label: Text(e.value)),
+            ],
+            selected: {value},
+            onSelectionChanged: (s) => onChanged(s.first),
+          ),
+        ),
+      ],
+    ),
+  );
 }
 
 class _Group extends StatelessWidget {

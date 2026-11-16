@@ -3,6 +3,8 @@ import { z } from 'zod';
 import type { ContentCache } from '../cache/contentCache.js';
 import { UpstreamError, type QfContentClient } from '../qf/contentClient.js';
 import { resolveAudioUrls } from './audioUrls.js';
+import { versesToAudioFiles } from './recitationTimings.js';
+import { toTafsir, TAFSIR_LANGUAGES, TAFSIR_LEVELS, TAFSIR_RESOURCES } from './tafsir.js';
 
 export interface ContentRouteDeps {
   client: QfContentClient;
@@ -39,7 +41,7 @@ const pagination = {
 const VERSE_QUERY = {
   words: 'true',
   fields: 'text_uthmani,chapter_id',
-  word_fields: 'text_uthmani,verse_key,location',
+  word_fields: 'text_uthmani,text_indopak,verse_key,location',
   translation_fields: 'resource_name,language_name',
 } as const;
 
@@ -56,11 +58,17 @@ function verseQuery(q: { language: string; translations?: string | undefined }) 
 export async function contentRoutes(app: FastifyInstance, deps: ContentRouteDeps) {
   const { client, cache } = deps;
 
-  async function proxy(reply: FastifyReply, path: string, query: Record<string, string> = {}) {
-    const key = client.buildUrl(path, query);
+  async function proxy(
+    reply: FastifyReply,
+    path: string,
+    query: Record<string, string> = {},
+    transform: (body: unknown) => unknown = (b) => b,
+    cacheVariant = '',
+  ) {
+    const key = `${client.buildUrl(path, query)}${cacheVariant ? `|${cacheVariant}` : ''}`;
     try {
       const { value, remainingSeconds } = await cache.getOrLoad(key, async () =>
-        resolveAudioUrls(await client.get(path, query)),
+        transform(resolveAudioUrls(await client.get(path, query))),
       );
       void reply.header('cache-control', `public, max-age=${remainingSeconds}`);
       return value;
@@ -159,15 +167,40 @@ export async function contentRoutes(app: FastifyInstance, deps: ContentRouteDeps
   app.get('/recitations/:id/chapters/:chapter', async (req, reply) => {
     const { id, chapter } = parse(z.object({ id: resourceId, chapter: chapterId }), req.params);
     const q = parse(z.object(pagination).strict(), req.query);
-    return proxy(reply, `/recitations/${id}/by_chapter/${chapter}`, {
-      page: String(q.page),
-      per_page: String(q.per_page),
-    });
+    return proxy(
+      reply,
+      `/verses/by_chapter/${chapter}`,
+      {
+        audio: String(id),
+        words: 'false',
+        fields: 'verse_key',
+        page: String(q.page),
+        per_page: String(q.per_page),
+      },
+      versesToAudioFiles,
+    );
   });
 
   app.get('/recitations/:id/ayahs/:key', async (req, reply) => {
     const { id, key } = parse(z.object({ id: resourceId, key: verseKey }), req.params);
     parse(z.object({}).strict(), req.query);
     return proxy(reply, `/recitations/${id}/by_ayah/${key}`);
+  });
+
+  // Tafsir at three depths in each supported language; only the selected resource is fetched.
+  app.get('/tafsir/:level/:key', async (req, reply) => {
+    const { level, key } = parse(z.object({ level: z.enum(TAFSIR_LEVELS), key: verseKey }), req.params);
+    const { lang } = parse(
+      z.object({ lang: z.enum(TAFSIR_LANGUAGES).default('en') }).strict(),
+      req.query,
+    );
+    const id = TAFSIR_RESOURCES[lang][level];
+    return proxy(
+      reply,
+      `/tafsirs/${id}/by_ayah/${key}`,
+      {},
+      (body) => toTafsir(body, level, key, lang),
+      `lang=${lang}`,
+    );
   });
 }

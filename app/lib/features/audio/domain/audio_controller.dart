@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jariya/features/audio/data/audio_engine.dart';
 import 'package:jariya/features/audio/domain/playback_plan.dart';
+import 'package:jariya/features/audio/domain/word_timing.dart';
 import 'package:jariya/features/reader/data/content_repository.dart';
 import 'package:jariya/features/reader/domain/models.dart';
 import 'package:jariya/features/reader/domain/reader_settings.dart';
@@ -17,6 +18,7 @@ class AudioState {
     this.chapter,
     this.speed = 1.0,
     this.errorMessage,
+    this.currentWord,
   });
 
   final AudioStatus status;
@@ -25,6 +27,9 @@ class AudioState {
   final int? chapter;
   final double speed;
   final String? errorMessage;
+
+  /// Position of the word being recited in the current ayah, when timings exist.
+  final int? currentWord;
 
   String? get currentVerseKey {
     final p = plan;
@@ -41,7 +46,9 @@ class AudioState {
     int? chapter,
     double? speed,
     String? errorMessage,
+    int? currentWord,
     bool clearPlan = false,
+    bool clearWord = false,
   }) => AudioState(
     status: status ?? this.status,
     items: items ?? this.items,
@@ -49,6 +56,7 @@ class AudioState {
     chapter: chapter ?? this.chapter,
     speed: speed ?? this.speed,
     errorMessage: errorMessage,
+    currentWord: clearWord ? null : (currentWord ?? this.currentWord),
   );
 }
 
@@ -67,12 +75,17 @@ final wordAudioEngineProvider = Provider<AudioEngine>((ref) {
 class AudioController extends Notifier<AudioState> {
   late AudioEngine _engine;
   StreamSubscription<void>? _sub;
+  StreamSubscription<Duration>? _positionSub;
 
   @override
   AudioState build() {
     _engine = ref.watch(ayahAudioEngineProvider);
     _sub = _engine.completed.listen((_) => _onTrackCompleted());
-    ref.onDispose(() => _sub?.cancel());
+    _positionSub = _engine.position.listen(_onPosition, onError: (_) {});
+    ref.onDispose(() async {
+      await _sub?.cancel();
+      await _positionSub?.cancel();
+    });
     return AudioState(speed: ref.read(readerSettingsProvider).playbackRate);
   }
 
@@ -138,7 +151,7 @@ class AudioController extends Notifier<AudioState> {
 
   Future<void> stop() async {
     await _engine.stop();
-    state = state.copyWith(status: AudioStatus.idle, clearPlan: true);
+    state = state.copyWith(status: AudioStatus.idle, clearPlan: true, clearWord: true);
   }
 
   Future<void> skipTo(String verseKey) async {
@@ -161,16 +174,26 @@ class AudioController extends Notifier<AudioState> {
   Future<void> _playCurrent() async {
     final p = state.plan;
     if (p == null) return;
-    state = state.copyWith(status: AudioStatus.loading);
+    state = state.copyWith(status: AudioStatus.loading, clearWord: true);
     await _engine.load(state.items[p.index].url);
     await _engine.play();
     state = state.copyWith(status: AudioStatus.playing);
   }
 
+  void _onPosition(Duration position) {
+    final p = state.plan;
+    if (p == null || p.index >= state.items.length) return;
+    if (state.status != AudioStatus.playing && state.status != AudioStatus.paused) return;
+    final word = wordAt(state.items[p.index].segments, position);
+    if (word != state.currentWord) {
+      state = state.copyWith(currentWord: word, clearWord: word == null);
+    }
+  }
+
   Future<void> _onTrackCompleted() async {
     final next = state.plan?.next();
     if (next == null) {
-      state = state.copyWith(status: AudioStatus.idle, clearPlan: true);
+      state = state.copyWith(status: AudioStatus.idle, clearPlan: true, clearWord: true);
       return;
     }
     state = state.copyWith(plan: next);

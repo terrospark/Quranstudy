@@ -1,0 +1,30 @@
+import { router, useLocalSearchParams } from 'expo-router';
+import { Text, View } from 'react-native';
+import { copy } from '../../copy';
+import { sheet } from '../reader/sheetStyles';
+import { LENGTHS, quizPath } from './lengthRoute';
+import { useJariya } from '../../theme/theme';
+import { SandButton } from '../../ui/sand/SandButton';
+
+/** "Choose a practice length": two pills, carrying the mode and range on to the quiz (spec §6.5). */
+export function LengthSheet() {
+  const j = useJariya();
+  const params = useLocalSearchParams<{ mode?: string; chapter?: string; from?: string; to?: string }>();
+
+  const choose = (count: number) => router.push(quizPath(params, count) as never);
+
+  return (
+    <View style={sheet.body}>
+      <Text accessibilityRole="header" maxFontSizeMultiplier={1.3} style={[sheet.heading, { color: j.ink }]}>
+        {copy.practiceLengthTitle}
+      </Text>
+      <View style={{ flexDirection: 'row', gap: 12 }}>
+        {LENGTHS.map((n) => (
+          <View key={n} style={{ flex: 1 }}>
+            <SandButton label={copy.lengthOption(n)} variant="outline" onPress={() => choose(n)} />
+          </View>
+        ))}
+      </View>
+    </View>
+  );
+}

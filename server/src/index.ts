@@ -36,7 +36,7 @@ if (config.DATABASE_URL && verifyToken && config.SUPABASE_URL && config.SUPABASE
   };
 }
 
-const app = await buildApp({ config, content, userData });
+const app = await buildApp({ config, content, userData, roots: db ? { db } : null });
 if (!content) app.log.warn('QF_CLIENT_ID/QF_CLIENT_SECRET not set: /v1/content is disabled');
 if (!userData) app.log.warn('Database/Supabase not configured: account routes are disabled');
 app.addHook('onClose', async () => db?.close());

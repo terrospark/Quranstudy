@@ -1,0 +1,117 @@
+import type { FastifyInstance } from 'fastify';
+import { z } from 'zod';
+import type { Db, Queryable } from '../db/db.js';
+import { currentUser, parseInput } from '../http.js';
+import { isValidDate } from './dates.js';
+import type { QuranMeta } from './quranMeta.js';
+
+/** What the reading routes borrow from the wird routes, so both resolve days and owners alike. */
+export interface ReadingRouteDeps {
+  db: Db;
+  meta: QuranMeta | null;
+  ownLearner(q: Queryable, id: string): Promise<void>;
+  /** The learner's wird time zone, if a wird is set. */
+  timezone(q: Queryable, id: string): Promise<string | undefined>;
+  resolveToday(clientDate: string | undefined, tz: string | undefined): string;
+}
+
+const learnerParams = z.object({ id: z.uuid() });
+const localDate = z.string().refine(isValidDate, 'date must be YYYY-MM-DD');
+export const POINTS_PER_LETTER = 10;
+/** Surahs whose letter counts are fetched at once. */
+const LETTER_CONCURRENCY = 6;
+
+type ChapterRow = { chapter: number; read: number; last_verse: number; last_date: string };
+
+/**
+ * GET /learners/:id/reading/stats — ayat read (distinct wird done taps), points (10 per Arabic
+ * letter of each ayah read; null when the content API is unavailable), seconds in the reader,
+ * and per-surah reads. POST /learners/:id/reading/time — adds foreground seconds to a day.
+ */
+export async function readingRoutes(app: FastifyInstance, deps: ReadingRouteDeps) {
+  const { db, meta } = deps;
+
+  /** Distinct ayat read, per surah, as ayah numbers: what the points are counted from. */
+  async function readVerses(q: Queryable, id: string): Promise<Map<number, number[]>> {
+    const { rows } = await q.query<{ chapter: number; verse: number }>(
+      `select distinct split_part(verse_key, ':', 1)::int as chapter, split_part(verse_key, ':', 2)::int as verse
+         from wird_ayah_done where learner_id = $1`,
+      [id],
+    );
+    const byChapter = new Map<number, number[]>();
+    for (const r of rows) byChapter.set(r.chapter, [...(byChapter.get(r.chapter) ?? []), r.verse]);
+    return byChapter;
+  }
+
+  /**
+   * 10 points per Arabic letter of each ayah read. Runs after the transaction has closed, so slow
+   * content-API calls never hold a pooled connection, and fetches a few surahs at a time.
+   */
+  async function points(byChapter: Map<number, number[]>): Promise<number | null> {
+    if (!meta) return null;
+    try {
+      const chapters = [...byChapter.keys()];
+      let letters = 0;
+      for (let i = 0; i < chapters.length; i += LETTER_CONCURRENCY) {
+        const batch = chapters.slice(i, i + LETTER_CONCURRENCY);
+        const counts = await Promise.all(batch.map((c) => meta.letterCounts(c)));
+        batch.forEach((c, n) => {
+          for (const verse of byChapter.get(c)!) letters += counts[n]![verse - 1] ?? 0;
+        });
+      }
+      return letters * POINTS_PER_LETTER;
+    } catch (err) {
+      app.log.warn({ err }, 'reading points unavailable');
+      return null;
+    }
+  }
+
+  app.get('/learners/:id/reading/stats', async (req) => {
+    const user = currentUser(req);
+    const { id } = parseInput(app, learnerParams, req.params);
+    const base = await db.asUser(user.id, async (q) => {
+      await deps.ownLearner(q, id);
+      const { rows: chapters } = await q.query<ChapterRow>(
+        `select split_part(verse_key, ':', 1)::int as chapter,
+                count(distinct verse_key)::int as read,
+                max(split_part(verse_key, ':', 2)::int) as last_verse,
+                to_char(max(local_date), 'YYYY-MM-DD') as last_date
+           from wird_ayah_done where learner_id = $1
+          group by 1 order by max(local_date) desc, 1`,
+        [id],
+      );
+      const { rows: time } = await q.query<{ seconds: number }>(
+        `select coalesce(sum(seconds), 0)::int as seconds from reading_time where learner_id = $1`,
+        [id],
+      );
+      return { chapters, seconds: time[0]?.seconds ?? 0, verses: await readVerses(q, id) };
+    });
+    return {
+      ayat_read: base.chapters.reduce((n, c) => n + c.read, 0),
+      points: await points(base.verses),
+      seconds: base.seconds,
+      chapters: base.chapters,
+    };
+  });
+
+  app.post('/learners/:id/reading/time', async (req) => {
+    const user = currentUser(req);
+    const { id } = parseInput(app, learnerParams, req.params);
+    const b = parseInput(
+      app,
+      z.object({ date: localDate.optional(), seconds: z.number().int().min(1).max(3600) }).strict(),
+      req.body,
+    );
+    return db.asUser(user.id, async (q) => {
+      await deps.ownLearner(q, id);
+      const today = deps.resolveToday(b.date, await deps.timezone(q, id));
+      const { rows } = await q.query<{ seconds: number }>(
+        `insert into reading_time (learner_id, local_date, seconds) values ($1, $2, $3)
+         on conflict (learner_id, local_date) do update set seconds = reading_time.seconds + $3
+         returning seconds`,
+        [id, today, b.seconds],
+      );
+      return { date: today, seconds: rows[0]!.seconds };
+    });
+  });
+}

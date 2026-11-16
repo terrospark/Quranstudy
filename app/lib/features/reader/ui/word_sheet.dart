@@ -1,18 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:jariya/core/jariya/jariya_theme.dart';
+import 'package:jariya/core/jariya/sheets.dart';
 import 'package:jariya/core/noor/tokens.dart';
 import 'package:jariya/core/noor/widgets.dart';
 import 'package:jariya/core/theme/app_theme.dart';
 import 'package:jariya/features/audio/domain/audio_controller.dart';
 import 'package:jariya/features/reader/domain/models.dart';
 
-Future<void> showWordSheet(BuildContext context, Word word) => showModalBottomSheet<void>(
-  context: context,
-  showDragHandle: true,
-  isScrollControlled: true,
-  backgroundColor: NoorColors.surface,
-  builder: (_) => WordSheet(word: word),
-);
+Future<void> showWordSheet(BuildContext context, Word word) =>
+    showJariyaSheet<void>(context, builder: (_) => WordSheet(word: word));
 
 /// Word-by-word study: meaning, transliteration and pronunciation of one word.
 class WordSheet extends ConsumerWidget {
@@ -41,22 +38,22 @@ class WordSheet extends ConsumerWidget {
             const SizedBox(height: 12),
             Text(
               word.translation.text,
-              style: const TextStyle(
+              style: TextStyle(
                 fontFamily: NoorFonts.sora,
                 fontWeight: FontWeight.w600,
                 fontSize: 24,
-                color: NoorColors.white,
+                color: context.jariya.ink,
               ),
             ),
             if (word.transliteration.text.isNotEmpty) ...[
               const SizedBox(height: 4),
               Text(
                 word.transliteration.text,
-                style: const TextStyle(
+                style: TextStyle(
                   fontFamily: NoorFonts.inter,
                   fontStyle: FontStyle.italic,
                   fontSize: 16,
-                  color: NoorColors.grey,
+                  color: context.jariya.muted,
                 ),
               ),
             ],
@@ -69,11 +66,11 @@ class WordSheet extends ConsumerWidget {
                   child: Text(
                     word.textUthmani,
                     locale: const Locale('ar'),
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontFamily: quranFontFamily,
                       fontSize: 48,
                       height: 2.1,
-                      color: NoorColors.white,
+                      color: context.jariya.ink,
                     ),
                   ),
                 ),
@@ -88,9 +85,13 @@ class WordSheet extends ConsumerWidget {
                 onPressed: () => ref.read(wordAudioProvider)(word.audioUrl!),
               ),
             const SizedBox(height: 16),
-            const Text(
+            Text(
               'Word data from Quran Foundation',
-              style: TextStyle(fontFamily: NoorFonts.inter, fontSize: 12, color: NoorColors.grey),
+              style: TextStyle(
+                fontFamily: NoorFonts.inter,
+                fontSize: 12,
+                color: context.jariya.muted,
+              ),
             ),
           ],
         ),

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:jariya/core/jariya/jariya_theme.dart';
 import 'package:jariya/core/noor/tokens.dart';
 import 'package:jariya/core/noor/widgets.dart';
 import 'package:jariya/core/widgets/async_view.dart';
@@ -32,7 +33,7 @@ class KidsHomeScreen extends ConsumerWidget {
     final path = catalog == null ? const <LetterStep>[] : letterPath(catalog, starMap);
     final today = letterOfTheDay(path);
     return Scaffold(
-      backgroundColor: NoorColors.charcoal,
+      backgroundColor: context.jariya.bg,
       body: SafeArea(
         child: Column(
           children: [
@@ -57,17 +58,17 @@ class KidsHomeScreen extends ConsumerWidget {
                   ),
                   if (today != null) ...[
                     const SizedBox(height: 24),
-                    const Text('Letter of the day', style: _heading),
+                    Text('Letter of the day', style: _heading(context)),
                     const SizedBox(height: 16),
                     _LetterOfTheDay(step: today, allDone: path.every(_isDone)),
                     const SizedBox(height: 24),
-                    const Text(
+                    Text(
                       'Your letter path',
                       style: TextStyle(
                         fontFamily: NoorFonts.inter,
                         fontWeight: FontWeight.w500,
                         fontSize: 16,
-                        color: NoorColors.silver,
+                        color: context.jariya.soft,
                       ),
                     ),
                     const SizedBox(height: 12),
@@ -86,11 +87,11 @@ class KidsHomeScreen extends ConsumerWidget {
   static bool _isDone(LetterStep s) => s.state == LetterStepState.done;
 }
 
-const _heading = TextStyle(
+TextStyle _heading(BuildContext context) => TextStyle(
   fontFamily: NoorFonts.sora,
   fontWeight: FontWeight.w600,
   fontSize: 28,
-  color: NoorColors.white,
+  color: context.jariya.ink,
 );
 
 class _StarsPill extends StatelessWidget {
@@ -102,8 +103,8 @@ class _StarsPill extends StatelessWidget {
     button: true,
     child: Material(
       key: const Key('starsChip'),
-      color: NoorColors.surface,
-      shape: const StadiumBorder(side: BorderSide(color: NoorColors.line)),
+      color: context.jariya.surface,
+      shape: StadiumBorder(side: BorderSide(color: context.jariya.glassEdge)),
       child: InkWell(
         customBorder: const StadiumBorder(),
         onTap: () => context.push('/kids/stars'),
@@ -114,15 +115,15 @@ class _StarsPill extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(Icons.star_rounded, color: NoorColors.white, size: 24),
+                Icon(Icons.star_rounded, color: context.jariya.ink, size: 24),
                 const SizedBox(width: 8),
                 Text(
                   '$stars stars',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontFamily: NoorFonts.inter,
                     fontWeight: FontWeight.w600,
                     fontSize: 18,
-                    color: NoorColors.white,
+                    color: context.jariya.ink,
                   ),
                 ),
               ],
@@ -144,26 +145,26 @@ class _GrownUpsButton extends StatelessWidget {
     child: Material(
       key: const Key('grownUps'),
       color: Colors.transparent,
-      shape: const StadiumBorder(side: BorderSide(color: NoorColors.glassLine)),
+      shape: StadiumBorder(side: BorderSide(color: context.jariya.glassEdge)),
       child: InkWell(
         customBorder: const StadiumBorder(),
         onTap: onTap,
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: 56, minWidth: 56),
-          child: const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 16),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(Icons.lock_outline, color: NoorColors.silver, size: 18),
-                SizedBox(width: 8),
+                Icon(Icons.lock_outline, color: context.jariya.soft, size: 18),
+                const SizedBox(width: 8),
                 Text(
                   'Grown-ups',
                   style: TextStyle(
                     fontFamily: NoorFonts.inter,
                     fontWeight: FontWeight.w500,
                     fontSize: 14,
-                    color: NoorColors.silver,
+                    color: context.jariya.soft,
                   ),
                 ),
               ],
@@ -195,7 +196,7 @@ class _LetterOfTheDay extends ConsumerWidget {
             label: 'Open lesson for ${item.name}',
             child: Material(
               key: const Key('letterTile'),
-              color: NoorColors.white,
+              color: context.jariya.ink,
               borderRadius: BorderRadius.circular(NoorRadii.r32),
               child: InkWell(
                 borderRadius: BorderRadius.circular(NoorRadii.r32),
@@ -206,10 +207,10 @@ class _LetterOfTheDay extends ConsumerWidget {
                   child: Center(
                     child: Text(
                       item.glyph,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontFamily: NoorFonts.kufi,
                         fontSize: 72,
-                        color: NoorColors.charcoal,
+                        color: context.jariya.bg,
                       ),
                     ),
                   ),
@@ -224,20 +225,20 @@ class _LetterOfTheDay extends ConsumerWidget {
               children: [
                 Text(
                   item.name,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontFamily: NoorFonts.sora,
                     fontWeight: FontWeight.w600,
                     fontSize: 28,
-                    color: NoorColors.white,
+                    color: context.jariya.ink,
                   ),
                 ),
                 const SizedBox(height: 4),
                 Text(
                   allDone ? 'All letters done' : 'Sounds like “${item.transliteration}”',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontFamily: NoorFonts.inter,
                     fontSize: 15,
-                    color: NoorColors.silver,
+                    color: context.jariya.soft,
                   ),
                 ),
                 const SizedBox(height: 12),
@@ -248,7 +249,7 @@ class _LetterOfTheDay extends ConsumerWidget {
                     _RoundButton(
                       tooltip: 'Hear the letter',
                       icon: Icons.volume_up_rounded,
-                      fill: NoorColors.sky,
+                      fill: context.jariya.accent,
                       onTap: () {
                         final url = item.audio;
                         if (url == null) {
@@ -261,7 +262,7 @@ class _LetterOfTheDay extends ConsumerWidget {
                     _RoundButton(
                       tooltip: 'Tracing coming soon',
                       icon: Icons.edit_outlined,
-                      fill: NoorColors.white,
+                      fill: context.jariya.ink,
                       onTap: () => soon('Tracing coming soon'),
                     ),
                   ],
@@ -305,7 +306,7 @@ class _RoundButton extends StatelessWidget {
           child: SizedBox(
             width: size,
             height: size,
-            child: Icon(icon, color: NoorColors.charcoal, size: size * 0.43),
+            child: Icon(icon, color: context.jariya.bg, size: size * 0.43),
           ),
         ),
       ),
@@ -323,7 +324,7 @@ class _LetterPath extends StatelessWidget {
     child: Stack(
       alignment: Alignment.center,
       children: [
-        Container(height: 2, color: NoorColors.line),
+        Container(height: 2, color: context.jariya.glassEdge),
         ListView.separated(
           scrollDirection: Axis.horizontal,
           itemCount: path.length,
@@ -350,15 +351,15 @@ class _PathTile extends StatelessWidget {
       alignment: Alignment.center,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: locked ? NoorColors.surface : NoorColors.white,
-        border: next ? Border.all(color: NoorColors.sky, width: 3) : null,
+        color: locked ? context.jariya.surface : context.jariya.ink,
+        border: next ? Border.all(color: context.jariya.accent, width: 3) : null,
       ),
       child: Text(
         step.item.glyph,
         style: TextStyle(
           fontFamily: NoorFonts.kufi,
           fontSize: next ? 40 : 30,
-          color: locked ? NoorColors.grey : NoorColors.charcoal,
+          color: locked ? context.jariya.muted : context.jariya.bg,
         ),
       ),
     );
@@ -406,23 +407,23 @@ class _ListenAndRepeat extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
+                  Text(
                     'Listen and repeat',
                     style: TextStyle(
                       fontFamily: NoorFonts.inter,
                       fontWeight: FontWeight.w500,
                       fontSize: 14,
-                      color: NoorColors.silver,
+                      color: context.jariya.soft,
                     ),
                   ),
                   const SizedBox(height: 4),
                   Text(
                     name,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontFamily: NoorFonts.sora,
                       fontWeight: FontWeight.w600,
                       fontSize: 24,
-                      color: NoorColors.white,
+                      color: context.jariya.ink,
                     ),
                   ),
                   const SizedBox(height: 12),
@@ -438,7 +439,7 @@ class _ListenAndRepeat extends ConsumerWidget {
                             margin: const EdgeInsets.only(right: 6),
                             decoration: BoxDecoration(
                               borderRadius: BorderRadius.circular(3),
-                              color: i < filled ? NoorColors.white : NoorColors.line,
+                              color: i < filled ? context.jariya.ink : context.jariya.glassEdge,
                             ),
                           ),
                       ],
@@ -452,7 +453,7 @@ class _ListenAndRepeat extends ConsumerWidget {
           _RoundButton(
             tooltip: playing ? 'Pause' : 'Play $name',
             icon: playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
-            fill: NoorColors.white,
+            fill: context.jariya.ink,
             size: 74,
             onTap: () async {
               final ctrl = ref.read(audioControllerProvider.notifier);
@@ -505,8 +506,8 @@ class KidsListenScreen extends ConsumerWidget {
                         trailing: IconButton.filled(
                           iconSize: 36,
                           style: IconButton.styleFrom(
-                            backgroundColor: NoorColors.white,
-                            foregroundColor: NoorColors.charcoal,
+                            backgroundColor: context.jariya.buttonFill,
+                            foregroundColor: context.jariya.buttonInk,
                             fixedSize: const Size(64, 64),
                           ),
                           tooltip: 'Play ${c.nameSimple}',
@@ -549,7 +550,7 @@ class KidsStarsScreen extends ConsumerWidget {
         builder: (p) => ListView(
           padding: const EdgeInsets.all(24),
           children: [
-            const Icon(Icons.star_rounded, size: 96, color: NoorColors.sky),
+            Icon(Icons.star_rounded, size: 96, color: context.jariya.accent),
             Text('${p.totalStars} stars', style: t.displaySmall, textAlign: TextAlign.center),
             const SizedBox(height: 24),
             if (p.badges.isEmpty)
@@ -567,7 +568,7 @@ class KidsStarsScreen extends ConsumerWidget {
                   for (final b in p.badges)
                     Chip(
                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
-                      avatar: const Icon(Icons.emoji_events, color: NoorColors.sky),
+                      avatar: Icon(Icons.emoji_events, color: context.jariya.accent),
                       label: Text(badgeLabel(b), style: t.titleSmall?.copyWith(fontSize: 16)),
                     ),
                 ],

@@ -76,7 +76,9 @@ describe('content routes', () => {
     expect(url.searchParams.get('words')).toBe('true');
     expect(url.searchParams.get('translations')).toBe('20,131');
     expect(url.searchParams.get('language')).toBe('ha');
-    expect(url.searchParams.get('word_fields')).toBe('text_uthmani,verse_key,location');
+    expect(url.searchParams.get('word_fields')).toBe(
+      'text_uthmani,text_indopak,verse_key,location',
+    );
     expect(upstream()[0]!.headers['x-client-id']).toBe('cid');
     expect(upstream()[0]!.headers['x-auth-token']).toBe('t');
   });
@@ -89,19 +91,60 @@ describe('content routes', () => {
     );
   });
 
+  it('numbers word audio by the word location, not the skewed upstream file number', async () => {
+    // Real QF data for 2:2: after each waqf sign the upstream audio_url skips a number, so
+    // word 5 pointed at file 006 (the next word) and words 6-7 at files that 404.
+    const words = [
+      { position: 5, location: '2:2:5', char_type_name: 'word', audio_url: 'wbw/002_002_006.mp3' },
+      { position: 6, location: '2:2:6', char_type_name: 'word', audio_url: 'wbw/002_002_008.mp3' },
+      // 36:52:7 really comes with no file name at all; the file exists by location.
+      { position: 7, location: '36:52:7', char_type_name: 'word', audio_url: '' },
+      { position: 8, location: '2:2:8', char_type_name: 'end', audio_url: null },
+    ];
+    await setup(() => json({ verse: { id: 9, verse_key: '2:2', words } }));
+    const res = await app.inject('/v1/content/verses/2:2');
+    expect(res.json().verse.words.map((w: { audio_url: string | null }) => w.audio_url)).toEqual([
+      'https://verses.quran.com/wbw/002_002_005.mp3',
+      'https://verses.quran.com/wbw/002_002_006.mp3',
+      'https://verses.quran.com/wbw/036_052_007.mp3',
+      null,
+    ]);
+  });
+
   it('makes recitation audio file URLs absolute and keeps absolute ones', async () => {
     await setup(() =>
       json({
-        audio_files: [
-          { verse_key: '1:1', url: 'Alafasy/mp3/001001.mp3' },
-          { verse_key: '1:2', url: 'https://cdn.example/001002.mp3' },
+        verses: [
+          {
+            verse_key: '1:1',
+            audio: { url: 'Alafasy/mp3/001001.mp3', segments: [[0, 1, 0, 500]] },
+          },
+          { verse_key: '1:2', audio: { url: 'https://cdn.example/001002.mp3', segments: [] } },
         ],
+        pagination: { per_page: 50, current_page: 1, next_page: null, total_pages: 1 },
       }),
     );
     const res = await app.inject('/v1/content/recitations/7/chapters/1');
     const files = res.json().audio_files;
-    expect(files[0].url).toBe('https://verses.quran.com/Alafasy/mp3/001001.mp3');
+    expect(files[0]).toEqual({
+      verse_key: '1:1',
+      url: 'https://verses.quran.com/Alafasy/mp3/001001.mp3',
+      segments: [[1, 0, 500]],
+    });
     expect(files[1].url).toBe('https://cdn.example/001002.mp3');
+  });
+
+  it('requests verses by chapter with audio for the reciter', async () => {
+    const { upstream } = await setup(() => json({ verses: [], pagination: {} }));
+    await app.inject('/v1/content/recitations/7/chapters/2?page=2&per_page=50');
+    expect(upstream()).toHaveLength(1);
+    const url = new URL(upstream()[0]!.url);
+    expect(url.pathname.endsWith('/verses/by_chapter/2')).toBe(true);
+    expect(url.searchParams.get('audio')).toBe('7');
+    expect(url.searchParams.get('page')).toBe('2');
+    expect(url.searchParams.get('per_page')).toBe('50');
+    expect(url.searchParams.get('words')).toBe('false');
+    expect(url.searchParams.get('fields')).toBe('verse_key');
   });
 
   it('caches responses and sets Cache-Control no longer than the TTL', async () => {
@@ -159,6 +202,30 @@ describe('content routes', () => {
       '/content/api/v4/resources/recitations',
       '/content/api/v4/resources/translations',
     ]);
+  });
+
+  it('selects tafsir resources by language and includes language in the cache identity', async () => {
+    const { upstream } = await setup(() =>
+      json({ tafsir: { resource_name: 'Urdu Ibn Kathir', text: '<p>Urdu text</p>' } }),
+    );
+    const ur = await app.inject('/v1/content/tafsir/detailed/2:255?lang=ur');
+    const ar = await app.inject('/v1/content/tafsir/detailed/2:255?lang=ar');
+    expect(ur.statusCode).toBe(200);
+    expect(ur.json()).toMatchObject({ source: 'Urdu Ibn Kathir', html: '<p>Urdu text</p>' });
+    expect(upstream().map((call) => new URL(call.url).pathname)).toEqual([
+      '/content/api/v4/tafsirs/160/by_ayah/2:255',
+      '/content/api/v4/tafsirs/14/by_ayah/2:255',
+    ]);
+  });
+
+  it('defaults tafsir language to English and rejects unknown languages', async () => {
+    const { upstream } = await setup(() =>
+      json({ tafsir: { resource_name: 'Tazkirul Quran', text: '' } }),
+    );
+    expect((await app.inject('/v1/content/tafsir/simple/2:255')).statusCode).toBe(200);
+    expect(new URL(upstream()[0]!.url).pathname).toBe('/content/api/v4/tafsirs/817/by_ayah/2:255');
+    expect((await app.inject('/v1/content/tafsir/simple/2:255?lang=fr')).statusCode).toBe(400);
+    expect(upstream()).toHaveLength(1);
   });
 });
 

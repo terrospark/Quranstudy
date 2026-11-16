@@ -1,0 +1,155 @@
+import { FlashList } from '@shopify/flash-list';
+import { router } from 'expo-router';
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import type { VocabWord, WordsFilter } from '../../api/vocab';
+import { copy } from '../../copy';
+import { useJariya } from '../../theme/theme';
+import { ErrorCard } from '../../ui/ErrorCard';
+import { Chips } from '../../ui/Chips';
+import { Segmented } from '../../ui/Segmented';
+import { SandButton } from '../../ui/sand/SandButton';
+import { useAllWords } from './useAllWords';
+
+
+const FILTERS: readonly { value: WordsFilter['state']; label: string }[] = [
+  { value: 'all', label: copy.filterAll },
+  { value: 'new', label: copy.filterNew },
+  { value: 'learning', label: copy.filterLearning },
+  { value: 'mastered', label: copy.filterMastered },
+];
+const POSITIONS: readonly { value: NonNullable<WordsFilter['pos']>; label: string }[] = [
+  { value: 'all', label: copy.filterAll },
+  { value: 'N', label: copy.wordsPosNouns },
+  { value: 'V', label: copy.wordsPosVerbs },
+  { value: 'ADJ', label: copy.wordsPosAdjectives },
+  { value: 'PN', label: copy.wordsPosNames },
+];
+const SORTS: readonly { value: NonNullable<WordsFilter['sort']>; label: string }[] = [
+  { value: 'frequency', label: copy.wordsSortFrequency },
+  { value: 'alpha', label: copy.wordsSortAlpha },
+];
+
+function stateLabel(state: VocabWord['state']): string {
+  return state === 'new' ? copy.filterNew : state === 'learning' ? copy.filterLearning : copy.filterMastered;
+}
+
+function WordRow({ word, onPress }: { word: VocabWord; onPress: () => void }) {
+  const j = useJariya();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${word.lemma}, ${word.gloss}, ${stateLabel(word.state)}, ${copy.wordOccurrencesLabel(word.occurrences)}`}
+      onPress={onPress}
+      style={[styles.row, { borderBottomColor: j.cardBorder }]}
+    >
+      <View style={styles.wordText}>
+        <Text maxFontSizeMultiplier={1.3} style={[styles.lemma, { color: j.ink }]}>
+          {word.lemma}
+        </Text>
+        <Text maxFontSizeMultiplier={1.3} style={[styles.gloss, { color: j.soft }]}>
+          {word.gloss}
+        </Text>
+        <Text maxFontSizeMultiplier={1.3} style={[styles.occurrences, { color: j.muted }]}>
+          {copy.wordOccurrences(word.occurrences)}
+        </Text>
+      </View>
+      <View style={[styles.chip, { borderColor: j.outline }]}>
+        <Text maxFontSizeMultiplier={1.3} style={[styles.chipText, { color: j.soft }]}>
+          {stateLabel(word.state)}
+        </Text>
+      </View>
+    </Pressable>
+  );
+}
+
+/** Every vocabulary word, searchable and filterable by state (spec §6.5). */
+export function AllWords() {
+  const j = useJariya();
+  const insets = useSafeAreaInsets();
+  const w = useAllWords();
+
+  return (
+    <View style={[styles.screen, { backgroundColor: j.bg, paddingTop: insets.top }]}>
+      <View style={styles.header}>
+        <Pressable accessibilityRole="button" accessibilityLabel={copy.readerBack} onPress={w.back} style={styles.back}>
+          <Text style={[styles.backText, { color: j.accent }]}>‹ {copy.readerBack}</Text>
+        </Pressable>
+        <Text accessibilityRole="header" maxFontSizeMultiplier={1.3} style={[styles.title, { color: j.ink }]}>
+          {copy.allWordsTitle}
+        </Text>
+        <View style={styles.back} />
+      </View>
+      <View style={styles.toolbar}>
+        <View style={styles.buttonSlot}>
+          <SandButton label={copy.customPractice} variant="outline" onPress={() => router.push('/practice/surah')} />
+        </View>
+        <View style={styles.buttonSlot}>
+          <SandButton label={copy.quickPractice} variant="filled" tone="teal" onPress={() => router.push('/practice/length?mode=meaning')} />
+        </View>
+      </View>
+      <TextInput
+        accessibilityLabel={copy.searchWords}
+        placeholder={copy.searchWords}
+        placeholderTextColor={j.muted}
+        value={w.query}
+        onChangeText={w.setQuery}
+        style={[styles.search, { color: j.ink, borderColor: j.outline }]}
+      />
+      <View style={styles.filterWrap}>
+        <Segmented label={copy.filterWordsLabel} hideLabel options={FILTERS} value={w.filter} onChange={w.setFilter} />
+      </View>
+      <View style={styles.posWrap}>
+        <Chips<NonNullable<WordsFilter['pos']>> label={copy.wordsPosLabel} options={POSITIONS} value={w.pos} onChange={w.setPos} />
+      </View>
+      <View style={styles.sortWrap}>
+        <Segmented label={copy.wordsSortLabel} hideLabel options={SORTS} value={w.sort} onChange={w.setSort} />
+      </View>
+      <Text maxFontSizeMultiplier={1.3} style={[styles.count, { color: j.soft }]}>
+        {copy.wordsCount(w.total)}
+      </Text>
+      {w.topShare !== undefined && (
+        <Text accessibilityRole="text" maxFontSizeMultiplier={1.3} style={[styles.insight, { color: j.soft }]}>
+          {copy.topWordsInsight(w.topShare)}
+        </Text>
+      )}
+      {w.error ? (
+        <ErrorCard error={w.error} onRetry={w.retry} />
+      ) : (
+        <FlashList
+          testID="all-words-list"
+          data={w.words}
+          keyExtractor={(x) => x.lemma}
+          renderItem={({ item }) => (
+            <WordRow word={item} onPress={() => router.push(`/practice/word?lemma=${encodeURIComponent(item.lemma)}`)} />
+          )}
+          onEndReached={w.loadMore}
+          contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
+        />
+      )}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1 },
+  header: { minHeight: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 12 },
+  back: { minHeight: 44, minWidth: 64, justifyContent: 'center' },
+  backText: { fontFamily: 'Inter-SemiBold', fontSize: 16 },
+  title: { fontFamily: 'Sora-SemiBold', fontSize: 18 },
+  toolbar: { flexDirection: 'row', gap: 12, paddingHorizontal: 20, paddingTop: 4 },
+  buttonSlot: { flex: 1 },
+  search: { minHeight: 44, borderWidth: 1, borderRadius: 22, paddingHorizontal: 16, marginHorizontal: 20, marginTop: 14, fontFamily: 'Inter-Regular', fontSize: 16 },
+  filterWrap: { paddingHorizontal: 20, marginTop: 12 },
+  posWrap: { paddingHorizontal: 20, marginTop: 10 },
+  sortWrap: { paddingHorizontal: 20, marginTop: 10 },
+  count: { fontFamily: 'Inter-Regular', fontSize: 14, paddingHorizontal: 20, marginTop: 10, marginBottom: 4 },
+  insight: { fontFamily: 'Inter-Regular', fontSize: 13, paddingHorizontal: 20, marginBottom: 6 },
+  row: { minHeight: 72, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 20, paddingVertical: 8, borderBottomWidth: StyleSheet.hairlineWidth },
+  wordText: { flex: 1 },
+  lemma: { fontFamily: 'AmiriQuran', fontSize: 20, writingDirection: 'rtl' },
+  gloss: { fontFamily: 'Inter-Regular', fontSize: 15 },
+  occurrences: { fontFamily: 'Inter-Medium', fontSize: 12, marginTop: 2 },
+  chip: { borderWidth: 1, borderRadius: 12, paddingHorizontal: 8, paddingVertical: 4 },
+  chipText: { fontFamily: 'Inter-Medium', fontSize: 12 },
+});

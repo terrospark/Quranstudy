@@ -73,4 +73,63 @@ void main() {
     await ctrl().resume();
     expect(state().status, AudioStatus.playing);
   });
+
+  group('follow-along word', () {
+    const ms100 = Duration(milliseconds: 100);
+    const ms700 = Duration(milliseconds: 700);
+
+    test('tracks the word being recited', () async {
+      await ctrl().playChapter(1);
+      await engine.emitPosition(ms100);
+      expect(state().currentWord, 1);
+      await engine.emitPosition(ms700);
+      expect(state().currentWord, 2);
+    });
+
+    test('resets the word when the ayah changes', () async {
+      await ctrl().playChapter(1);
+      await engine.emitPosition(ms700);
+      expect(state().currentWord, 2);
+      await engine.finishTrack();
+      expect(state().currentVerseKey, '1:2');
+      expect(state().currentWord, isNull);
+    });
+
+    test('resets the word when a repeated ayah restarts', () async {
+      await ctrl().playChapter(1, fromVerseKey: '1:1', toVerseKey: '1:1', repeatEach: 2);
+      await engine.emitPosition(ms700);
+      await engine.finishTrack();
+      expect(state().currentWord, isNull);
+    });
+
+    test('keeps the word while paused', () async {
+      await ctrl().playChapter(1);
+      await engine.emitPosition(ms700);
+      await ctrl().pause();
+      expect(state().currentWord, 2);
+    });
+
+    test('clears the word on stop', () async {
+      await ctrl().playChapter(1);
+      await engine.emitPosition(ms100);
+      await ctrl().stop();
+      expect(state().currentWord, isNull);
+    });
+
+    test('no timings means no word', () async {
+      final noTimings = ProviderContainer(
+        overrides: [
+          sharedPreferencesProvider.overrideWithValue(container.read(sharedPreferencesProvider)),
+          ayahAudioEngineProvider.overrideWithValue(engine),
+          contentRepositoryProvider.overrideWithValue(
+            FakeContentRepository()..withSegments = false,
+          ),
+        ],
+      );
+      addTearDown(noTimings.dispose);
+      await noTimings.read(audioControllerProvider.notifier).playChapter(1);
+      await engine.emitPosition(ms100);
+      expect(noTimings.read(audioControllerProvider).currentWord, isNull);
+    });
+  });
 }

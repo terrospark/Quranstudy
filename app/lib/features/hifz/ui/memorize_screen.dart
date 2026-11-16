@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:jariya/core/jariya/jariya_theme.dart';
+import 'package:jariya/core/jariya/large_title.dart';
+import 'package:jariya/core/jariya/tab_bar.dart';
 import 'package:jariya/core/noor/tokens.dart';
 import 'package:jariya/core/noor/widgets.dart';
 import 'package:jariya/core/widgets/async_view.dart';
@@ -40,30 +43,38 @@ class _MemorizeScreenState extends ConsumerState<MemorizeScreen> {
     final due = ref.watch(hifzDueProvider);
     final error = chapters.error ?? juzs.error ?? summary.error ?? due.error;
     final ready = chapters.hasValue && juzs.hasValue && summary.hasValue && due.hasValue;
-    return Scaffold(
-      body: SafeArea(
-        child: !ready
-            ? AsyncView<Object?>(
-                value: error != null ? AsyncError(error, StackTrace.empty) : const AsyncLoading(),
-                builder: (_) => const SizedBox.shrink(),
-                onRetry: () => ref
-                  ..invalidate(chaptersProvider)
-                  ..invalidate(juzsProvider)
-                  ..invalidate(hifzSummaryProvider)
-                  ..invalidate(hifzDueProvider),
-              )
-            : _content(
+    return LargeTitleScaffold(
+      title: 'Your Quran sky',
+      actions: const [ProfileButton()],
+      slivers: [
+        if (!ready)
+          SliverAsyncView<Object?>(
+            value: error != null ? AsyncError(error, StackTrace.empty) : const AsyncLoading(),
+            builder: (_) => const SliverToBoxAdapter(),
+            onRetry: () => ref
+              ..invalidate(chaptersProvider)
+              ..invalidate(juzsProvider)
+              ..invalidate(hifzSummaryProvider)
+              ..invalidate(hifzDueProvider),
+          )
+        else
+          SliverPadding(
+            padding: EdgeInsets.fromLTRB(20, 4, 20, shellBottomInset(context)),
+            sliver: SliverList.list(
+              children: _content(
                 context,
                 chapters: chapters.requireValue,
                 juzs: juzs.requireValue,
                 summary: summary.value ?? const HifzSummary(chapters: {}, juzs: {}),
                 due: due.value ?? const [],
               ),
-      ),
+            ),
+          ),
+      ],
     );
   }
 
-  Widget _content(
+  List<Widget> _content(
     BuildContext context, {
     required List<Chapter> chapters,
     required List<Juz> juzs,
@@ -103,74 +114,64 @@ class _MemorizeScreenState extends ConsumerState<MemorizeScreen> {
       return 'Juz $n · $done/${surahs.length}';
     }
 
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
-      children: [
-        Row(
-          children: [
-            Expanded(child: Text('Your Quran sky', style: t.headlineSmall)),
-            const ProfileButton(),
-          ],
-        ),
-        const SizedBox(height: 4),
-        Text('Each star is a surah. Memorized surahs glow.', style: t.bodySmall),
-        const SizedBox(height: 16),
-        Row(
-          children: [
-            Expanded(
-              child: _Stat(value: memorized, label: 'Memorized'),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: _Stat(value: learning, label: 'Learning', accent: true),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: _Stat(value: due.length, label: 'Revise today'),
-            ),
-          ],
-        ),
-        const SizedBox(height: 8),
-        AspectRatio(
-          aspectRatio: 1,
-          child: QuranSky(
-            states: states,
-            selected: selected == 0 ? null : selected,
-            highlighted: highlighted,
-            onSelect: (n) => setState(() => _selected = n),
+    return [
+      Text('Each star is a surah. Memorized surahs glow.', style: t.bodySmall),
+      const SizedBox(height: 16),
+      Row(
+        children: [
+          Expanded(
+            child: _Stat(value: memorized, label: 'Memorized'),
           ),
-        ),
-        const SizedBox(height: 8),
-        if (selected != 0)
-          _SelectedCard(
-            number: selected,
-            chapter: byId[selected],
-            state: states[selected - 1],
-            progress: summary.chapters[selected],
-            isDue: dueChapters.contains(selected),
+          const SizedBox(width: 12),
+          Expanded(
+            child: _Stat(value: learning, label: 'Learning', accent: true),
           ),
-        const SizedBox(height: 16),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            if (top != null)
-              NoorChip(
-                label: juzLabel(top),
-                selected: _juz == top,
-                onTap: () => setState(() => _juz = _juz == top ? null : top),
-              ),
-            if (next != null)
-              NoorChip(
-                label: 'Juz $next',
-                selected: _juz == next,
-                onTap: () => setState(() => _juz = _juz == next ? null : next),
-              ),
-            NoorChip(label: 'List view', onTap: () => context.go('/memorize/list')),
-          ],
+          const SizedBox(width: 12),
+          Expanded(
+            child: _Stat(value: due.length, label: 'Revise today'),
+          ),
+        ],
+      ),
+      const SizedBox(height: 8),
+      AspectRatio(
+        aspectRatio: 1,
+        child: QuranSky(
+          states: states,
+          selected: selected == 0 ? null : selected,
+          highlighted: highlighted,
+          onSelect: (n) => setState(() => _selected = n),
         ),
-      ],
-    );
+      ),
+      const SizedBox(height: 8),
+      if (selected != 0)
+        _SelectedCard(
+          number: selected,
+          chapter: byId[selected],
+          state: states[selected - 1],
+          progress: summary.chapters[selected],
+          isDue: dueChapters.contains(selected),
+        ),
+      const SizedBox(height: 16),
+      Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          if (top != null)
+            NoorChip(
+              label: juzLabel(top),
+              selected: _juz == top,
+              onTap: () => setState(() => _juz = _juz == top ? null : top),
+            ),
+          if (next != null)
+            NoorChip(
+              label: 'Juz $next',
+              selected: _juz == next,
+              onTap: () => setState(() => _juz = _juz == next ? null : next),
+            ),
+          NoorChip(label: 'List view', onTap: () => context.go('/memorize/list')),
+        ],
+      ),
+    ];
   }
 
   /// The juz with the most progress (ties and no progress: the highest juz number).
@@ -206,7 +207,9 @@ class _Stat extends StatelessWidget {
         children: [
           Text(
             '$value',
-            style: t.titleLarge?.copyWith(color: accent ? NoorColors.sky : NoorColors.white),
+            style: t.titleLarge?.copyWith(
+              color: accent ? context.jariya.accent : context.jariya.ink,
+            ),
           ),
           const SizedBox(height: 2),
           Text(label, style: t.bodySmall, maxLines: 1, overflow: TextOverflow.ellipsis),
@@ -262,7 +265,7 @@ class _SelectedCard extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                SectionLabel(isDue ? '$label · Revise today' : label, color: NoorColors.silver),
+                SectionLabel(isDue ? '$label · Revise today' : label, color: context.jariya.soft),
                 const SizedBox(height: 4),
                 Text(chapter?.nameSimple ?? 'Surah $number', style: t.titleLarge),
                 const SizedBox(height: 4),

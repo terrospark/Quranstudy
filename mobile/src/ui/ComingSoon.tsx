@@ -1,0 +1,18 @@
+import { StyleSheet, Text } from 'react-native';
+import { useJariya } from '../theme/theme';
+import { Glass } from './Glass';
+
+/** The card on its own, for screens that draw their own system title. */
+export function ComingSoonCard() {
+  const j = useJariya();
+  return (
+    <Glass style={styles.card}>
+      <Text style={[styles.text, { color: j.soft }]}>Coming in the next update</Text>
+    </Glass>
+  );
+}
+
+const styles = StyleSheet.create({
+  card: { marginHorizontal: 20, padding: 20 },
+  text: { fontFamily: 'Inter-Regular', fontSize: 16 },
+});

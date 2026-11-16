@@ -1,8 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:jariya/core/jariya/glass.dart';
+import 'package:jariya/core/jariya/jariya_theme.dart';
+import 'package:jariya/core/jariya/palettes.dart';
+import 'package:jariya/core/jariya/theme_settings.dart';
 import 'package:jariya/core/noor/effects.dart';
-import 'package:jariya/core/noor/noor_theme.dart';
 import 'package:jariya/core/router/app_router.dart';
 
 class JariyaApp extends ConsumerStatefulWidget {
@@ -20,11 +24,21 @@ class _JariyaAppState extends ConsumerState<JariyaApp> {
   @override
   void initState() {
     super.initState();
-    // Measure the first frames once per device; the result is persisted.
-    if (ref.read(effectsEnabledProvider.notifier).needsSample) {
-      _sampling = true;
-      SchedulerBinding.instance.addTimingsCallback(_onTimings);
+    // Measure frames once per device, after the opening (its first frames are not
+    // typical); the result is persisted.
+    if (ref.read(introDoneProvider)) {
+      _startSampling();
+    } else {
+      ref.listenManual(introDoneProvider, (_, done) {
+        if (done) _startSampling();
+      });
     }
+  }
+
+  void _startSampling() {
+    if (_sampling || !ref.read(effectsEnabledProvider.notifier).needsSample) return;
+    _sampling = true;
+    SchedulerBinding.instance.addTimingsCallback(_onTimings);
   }
 
   void _onTimings(List<FrameTiming> timings) {
@@ -51,23 +65,36 @@ class _JariyaAppState extends ConsumerState<JariyaApp> {
 
   @override
   Widget build(BuildContext context) {
-    final effects = ref.watch(effectsEnabledProvider);
+    final settings = ref.watch(themeSettingsProvider);
+    ThemeData variant(Brightness b) => buildJariyaTheme(jariyaPalette(settings.family, b));
+
     return MaterialApp.router(
       title: 'Jariya',
-      theme: noorTheme(effects: effects),
-      darkTheme: noorTheme(effects: effects),
-      themeMode: ThemeMode.dark,
+      theme: variant(Brightness.light),
+      darkTheme: variant(Brightness.dark),
+      themeMode: settings.appearance.themeMode,
       routerConfig: ref.watch(appRouterProvider),
       debugShowCheckedModeBanner: false,
-      builder: (context, child) {
-        // Reduced motion also switches effects off, without touching the saved decision.
-        final reduced = MediaQuery.disableAnimationsOf(context);
-        if (!reduced || !effects) return child!;
-        return Theme(
-          data: Theme.of(context).copyWith(extensions: const [NoorTheme(effects: false)]),
+      scrollBehavior: const JariyaScrollBehavior(),
+      // Effects gating (reduced motion, high contrast, Reduce glass, low-end) lives in
+      // one place; the status and navigation bars follow the resolved theme.
+      builder: (context, child) => JariyaEffectsGate(
+        child: AnnotatedRegion<SystemUiOverlayStyle>(
+          value: jariyaOverlayStyle(context.jariya),
           child: child!,
-        );
-      },
+        ),
+      ),
     );
   }
+}
+
+/// Bounce on Apple platforms, clamping elsewhere.
+class JariyaScrollBehavior extends MaterialScrollBehavior {
+  const JariyaScrollBehavior();
+
+  @override
+  ScrollPhysics getScrollPhysics(BuildContext context) => switch (getPlatform(context)) {
+    TargetPlatform.iOS || TargetPlatform.macOS => const BouncingScrollPhysics(),
+    _ => const ClampingScrollPhysics(),
+  };
 }

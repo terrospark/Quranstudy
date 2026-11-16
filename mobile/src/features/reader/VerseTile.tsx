@@ -1,0 +1,261 @@
+import { router } from 'expo-router';
+import { memo, useEffect, useMemo, useRef } from 'react';
+import { PixelRatio, Pressable, StyleSheet, Text, View } from 'react-native';
+import Animated, { useAnimatedProps } from 'react-native-reanimated';
+import Svg, { Circle } from 'react-native-svg';
+import { useShallow } from 'zustand/react/shallow';
+import type { Verse, Word } from '../../api/types';
+import { usePlayer } from '../../audio/player';
+import { copy } from '../../copy';
+import { usePlayback } from '../../state/playback';
+import { useJariya } from '../../theme/theme';
+import { measureAndReport, type Measurable } from './follow';
+import { wordGeometry, type WordGeometry } from './geometry';
+import type { Script } from './readerSettings';
+import { arabicFace, wordText } from './script';
+import { verseHighlight, wordFadeMs } from './highlight';
+import { Icon } from '../../ui/icons';
+import { useEasedProgress } from '../../ui/ProgressLine';
+import { AyahStudy } from '../tafsir/AyahStudy';
+
+const AnimatedCircle = Animated.createAnimatedComponent(Circle);
+const RING_SIZE = 30;
+const RING_STROKE = 2.5;
+const RING_R = (RING_SIZE - RING_STROKE) / 2;
+const RING_C = 2 * Math.PI * RING_R;
+
+/** How an ayah stands in today's wird portion. */
+export type WirdMark = 'none' | 'todo' | 'done';
+
+/** Eastern Arabic-Indic digits for the ayah marker. */
+export const arabicIndic = (n: number) =>
+  String(n).replace(/\d/g, (d) => String.fromCharCode(0x0660 + Number(d)));
+
+/** Translation text can carry footnote markup such as `<sup foot_note=1>1</sup>`; hide it. */
+export const translationForDisplay = (html: string) =>
+  html.replace(/<sup[^>]*>[\s\S]*?<\/sup>/g, '').replace(/<[^>]+>/g, '');
+
+const fadeStyle = (backgroundColor: string, fadeMs: number) => ({
+  backgroundColor,
+  transitionProperty: 'backgroundColor' as const,
+  transitionDuration: fadeMs,
+});
+
+type Highlight = ReturnType<typeof verseHighlight>;
+
+interface WordCellProps {
+  word: Word;
+  script: Script;
+  active: boolean;
+  /** One per ayah (and the same object across renders), so a tick re-renders only the words it changes. */
+  g: WordGeometry;
+  fadeMs: number;
+  hl: Highlight;
+}
+
+/**
+ * Memoised with stable props: a recitation tick changes `active` on two cells (the word that stops
+ * and the one that starts), and only those two re-render, not every word of a long ayah.
+ */
+const WordCell = memo(function WordCell({ word, script, active, g, fadeMs, hl }: WordCellProps) {
+  const j = useJariya();
+  const face = arabicFace(script);
+  // When the recitation reaches this word, tell the reader where it is on screen so the text can
+  // follow it inside a long ayah. Only the recited word measures; nothing else pays for this.
+  const cell = useRef<Measurable>(null);
+  useEffect(() => {
+    if (active) measureAndReport(cell);
+  }, [active]);
+  const onPress = () => {
+    if (word.audioUrl) void usePlayer.getState().playWord(word.audioUrl);
+    router.push(`/reader/word?loc=${word.location}`);
+  };
+  return (
+    <Pressable
+      ref={cell as never}
+      accessibilityRole="button"
+      accessibilityLabel={`${word.transliteration.text}: ${word.translation.text}`}
+      onPress={onPress}
+    >
+      {/* Only this background fades; the Quran text inside never animates. */}
+      <Animated.View
+        testID={`word-${word.location}`}
+        style={[styles.word, { height: g.cellHeight }, fadeStyle(active ? hl.word : hl.clear, wordFadeMs(fadeMs))]}
+      >
+        <Text
+          allowFontScaling={false}
+          numberOfLines={1}
+          style={[styles.arabic, { fontFamily: face.family, fontSize: g.arabicFont, lineHeight: g.arabicLine, height: g.arabicLine, color: j.ink }]}
+        >
+          {wordText(word, script)}
+        </Text>
+        <Text
+          maxFontSizeMultiplier={1}
+          numberOfLines={g.glossLines}
+          style={[
+            styles.gloss,
+            { maxWidth: g.glossMaxWidth, fontSize: g.glossFont, lineHeight: g.glossLine, height: g.glossLine * g.glossLines, color: active ? j.ink : j.muted },
+          ]}
+        >
+          {word.translation.text}
+        </Text>
+      </Animated.View>
+    </Pressable>
+  );
+});
+
+/** The ayah badge's ring filling with each repeat; only the ring moves, never the text. */
+function RepeatRing({ verseKey, fraction, track, color }: { verseKey: string; fraction: number; track: string; color: string }) {
+  const progress = useEasedProgress(fraction);
+  const arc = useAnimatedProps(() => ({ strokeDashoffset: RING_C * (1 - progress.value) }));
+  const c = RING_SIZE / 2;
+  return (
+    <Svg testID={`repeat-ring-${verseKey}`} width={RING_SIZE} height={RING_SIZE} style={StyleSheet.absoluteFill} pointerEvents="none">
+      <Circle cx={c} cy={c} r={RING_R} stroke={track} strokeWidth={RING_STROKE} fill="none" />
+      <AnimatedCircle
+        cx={c}
+        cy={c}
+        r={RING_R}
+        stroke={color}
+        strokeWidth={RING_STROKE}
+        strokeLinecap="round"
+        fill="none"
+        strokeDasharray={`${RING_C} ${RING_C}`}
+        rotation={-90}
+        origin={`${c}, ${c}`}
+        animatedProps={arc}
+      />
+    </Svg>
+  );
+}
+
+interface VerseTileProps {
+  verse: Verse;
+  fontScale: number;
+  /** The Arabic script; Uthmani when not given. */
+  script?: Script;
+  showTranslation: boolean;
+  wird: WirdMark;
+  /** HIGHLIGHT_MS, or 0 under Reduce Motion. */
+  fadeMs: number;
+  /** Marks a portion ayah done (the check beside the ring). Keep it stable for memo. */
+  onMarkDone: (verseKey: string) => void;
+  /** Whose repeat setting the ring counts against. */
+  learnerId?: string | null;
+}
+
+/** One ayah: a right-to-left wrap of word cells, the ayah ring and the translation. */
+export const VerseTile = memo(function VerseTile({
+  verse,
+  fontScale,
+  script = 'uthmani',
+  showTranslation,
+  wird,
+  fadeMs,
+  onMarkDone,
+  learnerId = null,
+}: VerseTileProps) {
+  const j = useJariya();
+  // Stable across renders, so the memoised word cells keep the same props.
+  const hl = useMemo(() => verseHighlight(j), [j]);
+  const systemScale = PixelRatio.getFontScale();
+  const g = useMemo(() => wordGeometry(fontScale, systemScale, script), [fontScale, systemScale, script]);
+  const words = useMemo(() => verse.words.filter((w) => w.charType === 'word'), [verse.words]);
+  const translations = useMemo(
+    () => verse.translations.map((t) => ({ id: t.resourceId, text: translationForDisplay(t.text) })),
+    [verse.translations],
+  );
+  // Only this ayah's slice of the player, so a word change re-renders the playing tile alone.
+  const { active, word, ayahRep } = usePlayer(
+    useShallow((s) => {
+      const mine = s.verseKey === verse.verseKey;
+      return { active: mine, word: mine ? s.word : null, ayahRep: mine && s.cursor ? s.cursor.ayahRep : 0 };
+    }),
+  );
+  // Primitive and 1 for every tile but the playing one, so a prefs change re-renders that tile alone.
+  const repeatAyah = usePlayback((s) => (active ? s.prefsFor(learnerId).repeatAyah : 1));
+  const repeating = active && repeatAyah > 1 && ayahRep > 0;
+  const ringColor = active ? j.accent : j.muted;
+
+  return (
+    <View style={styles.tile}>
+      <Animated.View testID={`band-${verse.verseKey}`} style={[styles.band, fadeStyle(active ? hl.band : hl.clear, fadeMs)]}>
+        <View style={styles.wrap}>
+          {words.map((w) => (
+            <WordCell key={w.location} word={w} script={script} active={w.position === word} g={g} fadeMs={fadeMs} hl={hl} />
+          ))}
+          <View style={styles.marker}>
+            <Pressable
+              testID={`ring-${verse.verseKey}`}
+              accessibilityRole="button"
+              accessibilityLabel={`Ayah ${verse.verseNumber}, actions`}
+              onPress={() => router.push(`/reader/ayah?key=${verse.verseKey}`)}
+              style={styles.ringHit}
+            >
+              <View style={[styles.ring, repeating ? styles.ringBare : { borderColor: ringColor }]}>
+                {repeating && (
+                  <RepeatRing
+                    verseKey={verse.verseKey}
+                    fraction={Math.min(ayahRep, repeatAyah) / repeatAyah}
+                    track={j.ringTrack}
+                    color={j.accent}
+                  />
+                )}
+                <Text maxFontSizeMultiplier={1.3} style={[styles.ringText, { color: ringColor }]}>
+                  {arabicIndic(verse.verseNumber)}
+                </Text>
+              </View>
+            </Pressable>
+            {repeating && (
+              <View
+                accessible
+                accessibilityLabel={copy.repeatRingLabel(verse.verseNumber, ayahRep, repeatAyah)}
+                style={styles.repeat}
+              >
+                <Text maxFontSizeMultiplier={1.3} style={[styles.repeatText, { color: j.soft }]}>
+                  {copy.repeatOf(ayahRep, repeatAyah)}
+                </Text>
+              </View>
+            )}
+            {wird === 'done' && (
+              <View accessible accessibilityLabel={`Ayah ${verse.verseNumber} done`} style={styles.checkHit}>
+                <Icon name="check" size={20} color={j.accent} />
+              </View>
+            )}
+            {wird === 'todo' && (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`Mark ayah ${verse.verseNumber} done`}
+                onPress={() => onMarkDone(verse.verseKey)}
+                style={styles.checkHit}
+              >
+                <Icon name="check" size={20} color={j.muted} />
+              </Pressable>
+            )}
+          </View>
+        </View>
+        {showTranslation && <AyahStudy verseKey={verse.verseKey} translations={translations} />}
+      </Animated.View>
+      <View style={[styles.divider, { backgroundColor: j.glassEdge }]} />
+    </View>
+  );
+});
+
+const styles = StyleSheet.create({
+  tile: { paddingHorizontal: 12 },
+  band: { borderRadius: 18, padding: 12, gap: 12 },
+  wrap: { flexDirection: 'row-reverse', flexWrap: 'wrap', alignItems: 'center', columnGap: 14, rowGap: 8 },
+  word: { minWidth: 44, borderRadius: 12, paddingHorizontal: 4, paddingBottom: 4, alignItems: 'center' },
+  arabic: { fontFamily: 'AmiriQuran', writingDirection: 'rtl', textAlign: 'center' },
+  gloss: { fontFamily: 'Inter-Regular', textAlign: 'center' },
+  marker: { flexDirection: 'row-reverse', alignItems: 'center' },
+  ringHit: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  ring: { width: 30, height: 30, borderRadius: 15, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  repeat: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 4 },
+  repeatText: { fontFamily: 'Inter-Regular', fontSize: 13 },
+  checkHit: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  // The repeat ring draws its own track in place of the border.
+  ringBare: { borderWidth: 0 },
+  ringText: { fontFamily: 'NotoKufiArabic-Regular', fontSize: 12 },
+  divider: { height: StyleSheet.hairlineWidth, marginTop: 4 },
+});

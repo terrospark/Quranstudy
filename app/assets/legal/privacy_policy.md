@@ -19,7 +19,8 @@ For each learner profile (including children):
 - a nickname (we ask parents not to use a child's full name)
 - an age band: under 13, 13 to 17, or 18 and older
 - reading level and learning goal
-- learning progress: daily wird, streaks, memorised ayahs, lesson stars and badges
+- learning progress: daily goal, streaks, memorised ayahs, lesson stars and badges
+- vocabulary practice progress: which words you have seen, whether each is still learning or mastered, a streak and a next-practice date
 - reading settings such as the chosen translation and reciter
 
 We do not collect real names of children, photos, location, contacts or device advertising identifiers.
@@ -36,6 +37,9 @@ Only to provide the app: to save progress, show streaks and reviews, and keep yo
 ## Quran content
 Quran text, translations and recitations come from Quran Foundation. The app asks our server for content; our server asks Quran Foundation. Your personal data is not sent to Quran Foundation.
 
+## Word explanations
+When you tap "Explain this word", our server writes a short note from reference data about that word (its lemma, root, part of speech, meanings, counts and related words). The language model that drafts it runs on our own infrastructure: nothing about you — no account, learner, reading or child data — is used, and none of it is sent to any third party. Explanations are saved and shared with everyone who asks about the same word. To limit use, we count how many new explanations each account creates per day (30 per day, UTC). If you report an explanation, we store your account id and which explanation you reported. This feature is hidden in child mode.
+
 ## Where your data is stored
 [Hosting provider and region to be added, with any cross-border transfer safeguards.]
 
@@ -49,7 +53,7 @@ You can, at any time and inside the app:
 You may also contact us at [contact email] or complain to the Nigeria Data Protection Commission.
 
 ## Reminders
-Daily wird reminders are scheduled on your phone. No push notification service is used.
+Daily goal reminders are scheduled on your phone. No push notification service is used.
 
 ## Changes
 If this policy changes, we will show the new version in the app. Parents will be asked to give consent again if the change affects children's data.

@@ -10,6 +10,7 @@ See [`docs/PLAN.md`](docs/PLAN.md) for the architecture, data model, API and mil
 | Path | What |
 |---|---|
 | `app/` | Flutter app (iOS + Android), Riverpod, go_router |
+| `mobile/` | Expo (React Native) app for iOS + Android — the client with word explanations |
 | `server/` | Jariya API: Node 22 + TypeScript + Fastify. Holds **all** secrets. |
 | `supabase/` | Postgres migrations, row-level-security policies and pgTAP tests |
 | `docs/` | Plan, privacy policy draft, credits |
@@ -18,6 +19,7 @@ See [`docs/PLAN.md`](docs/PLAN.md) for the architecture, data model, API and mil
 
 - Node.js 22+
 - Flutter (stable channel) with Android Studio and/or Xcode
+- Expo Go on a phone, to run the Expo app in `mobile/` (see [`mobile/README.md`](mobile/README.md))
 - [Supabase CLI](https://supabase.com/docs/guides/cli) and Docker (for the local database)
 - Quran Foundation API client credentials (from https://api-docs.quran.foundation)
 
@@ -47,6 +49,16 @@ flutter test
 
 The Android emulator reaches your computer at `10.0.2.2`. The iOS simulator uses `localhost`.
 
+The Expo app in `mobile/` is the other client (word explanations live there). Its setup is in
+[`mobile/README.md`](mobile/README.md); in short:
+
+```bash
+cd mobile
+cp .env.example .env      # EXPO_PUBLIC_API_BASE_URL, EXPO_PUBLIC_SUPABASE_URL / anon key
+npm install
+npm start                 # Expo dev server on port 8082
+```
+
 ## What's in Phase 1
 
 | Feature | Where |
@@ -60,6 +72,7 @@ The Android emulator reaches your computer at `10.0.2.2`. The iOS simulator uses
 | Qaida lessons (placeholder content, audio slots) | `server/content/qaida.json`, `app/lib/features/lessons` |
 | **Family** tab and child mode (audio first, stars and badges, parent gate) | `app/lib/features/kids` |
 | Support Jariya, settings, data export/deletion, credits, privacy policy | `app/lib/features/info` |
+| Word study: tap a word for its root, root meaning, the word's own meanings and two related words, all from the Quranic Arabic Corpus | `mobile/src/features/roots`, `server/src/roots` |
 
 ## Configuration you must provide
 

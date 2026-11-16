@@ -4,11 +4,14 @@ import type { Db, Queryable } from '../db/db.js';
 import { currentUser, parseInput } from '../http.js';
 import { addDays, isValidDate, localToday } from './dates.js';
 import { applyReview, applyStatus } from './revision.js';
+import { readingRoutes } from './reading.js';
+import { vocabRoutes } from './vocab.js';
 import { computeStreak, type Streak } from './streak.js';
 import { streakBadges } from '../lessons/catalog.js';
 import { awardBadges } from '../lessons/routes.js';
 import { ayahPortion, nextPosition, normalizePosition, pagePortion } from './portion.js';
 import type { QuranMeta } from './quranMeta.js';
+import { scopeTotal, targetProgress, type ProgressRow, type Target } from './target.js';
 
 export interface ProgressRouteDeps {
   db: Db;
@@ -109,6 +112,15 @@ export async function progressRoutes(app: FastifyInstance, deps: ProgressRouteDe
     }
     return clientDate;
   }
+
+  await readingRoutes(app, {
+    db,
+    meta,
+    ownLearner,
+    timezone: async (q, id) => (await wirdSettings(q, id))?.timezone,
+    resolveToday,
+  });
+  await vocabRoutes(app, { db, ownLearner, resolveToday });
 
   // ---- Wird -------------------------------------------------------------------------------
 
@@ -244,7 +256,7 @@ export async function progressRoutes(app: FastifyInstance, deps: ProgressRouteDe
       // Serialize done taps per learner so concurrent last taps see each other's rows.
       await q.query('select pg_advisory_xact_lock(hashtext($1))', [id]);
       const settings = await wirdSettings(q, id);
-      if (!settings) throw app.httpErrors.conflict('Set a daily wird first');
+      if (!settings) throw app.httpErrors.conflict('Set a daily goal first');
       const today = resolveToday(b.date, settings.timezone);
       if (settings.unit === 'minutes') {
         throw app.httpErrors.badRequest("verse_key not in today's portion");
@@ -350,7 +362,7 @@ export async function progressRoutes(app: FastifyInstance, deps: ProgressRouteDe
     return db.asUser(user.id, async (q) => {
       await ownLearner(q, id);
       const settings = await wirdSettings(q, id);
-      if (!settings) throw app.httpErrors.conflict('Set a daily wird first');
+      if (!settings) throw app.httpErrors.conflict('Set a daily goal first');
       const today = resolveToday(b.date, settings.timezone);
       const { rows } = await q.query<{ amount_done: number; completed: boolean }>(
         `insert into wird_days (learner_id, local_date, amount_done, completed)
@@ -433,11 +445,15 @@ export async function progressRoutes(app: FastifyInstance, deps: ProgressRouteDe
       for (const item of b.items) {
         const chapter = Number(item.verse_key.split(':')[0]);
         await q.query(
-          `insert into ayah_progress (learner_id, verse_key, chapter, juz, status, box, next_review_on, updated_at)
-           values ($1, $2, $3, $4, $5, $6, $7, now())
+          `insert into ayah_progress (learner_id, verse_key, chapter, juz, status, box, next_review_on, updated_at, memorized_at)
+           values ($1, $2, $3, $4, $5, $6, $7, now(), case when $5 = 'memorized' then now() end)
            on conflict (learner_id, verse_key) do update set status = $5, juz = $4,
              box = case when ayah_progress.status = $5 then ayah_progress.box else $6 end,
              next_review_on = case when ayah_progress.status = $5 then ayah_progress.next_review_on else $7 end,
+             memorized_at = case
+               when $5 = 'memorized' and ayah_progress.status is distinct from 'memorized' then now()
+               when $5 = 'memorized' then ayah_progress.memorized_at
+               else null end,
              updated_at = now()`,
           [id, item.verse_key, chapter, item.juz, b.status, schedule.box, schedule.next_review_on],
         );
@@ -491,6 +507,94 @@ export async function progressRoutes(app: FastifyInstance, deps: ProgressRouteDe
       );
       return { verse_key: p.verse, ...s };
     });
+  });
+
+  // ---- Memorization target -----------------------------------------------------------------
+
+  const chapter = z.number().int().min(1).max(114);
+  const targetBody = z
+    .object({
+      scope: z.enum(['juz', 'surahs']),
+      juz: juz.optional(),
+      from_chapter: chapter.optional(),
+      to_chapter: chapter.optional(),
+      weekly_pace: z.number().int().min(1).max(50).optional(),
+    })
+    .strict()
+    .superRefine((b, ctx) => {
+      const issue = (message: string) => ctx.addIssue({ code: 'custom', message });
+      if (b.scope === 'juz') {
+        if (b.juz === undefined) issue('juz is required for a juz target');
+        if (b.from_chapter !== undefined || b.to_chapter !== undefined)
+          issue('chapters are not allowed for a juz target');
+      } else {
+        if (b.from_chapter === undefined || b.to_chapter === undefined)
+          issue('from_chapter and to_chapter are required for a surahs target');
+        else if (b.from_chapter > b.to_chapter) issue('from_chapter must not exceed to_chapter');
+        if (b.juz !== undefined) issue('juz is not allowed for a surahs target');
+      }
+    });
+
+  async function targetResponse(q: Queryable, id: string) {
+    const { rows } = await q.query<Target>(
+      `select scope, juz, from_chapter, to_chapter, weekly_pace
+         from memorization_targets where learner_id = $1`,
+      [id],
+    );
+    const target = rows[0];
+    if (!target) return { target: null };
+    if (!meta) throw app.httpErrors.serviceUnavailable('Quran data is not available');
+    const total = scopeTotal(target, await meta.verseCounts());
+    const progress = await q.query<ProgressRow>(
+      `select verse_key, chapter, status, memorized_at from ayah_progress
+        where learner_id = $1 and status = 'memorized'`,
+      [id],
+    );
+    return { target, progress: targetProgress(target, progress.rows, total, now()) };
+  }
+
+  app.get('/learners/:id/hifz/target', async (req) => {
+    const user = currentUser(req);
+    const { id } = parseInput(app, learnerParams, req.params);
+    return db.asUser(user.id, async (q) => {
+      await ownLearner(q, id);
+      return targetResponse(q, id);
+    });
+  });
+
+  app.put('/learners/:id/hifz/target', async (req) => {
+    const user = currentUser(req);
+    const { id } = parseInput(app, learnerParams, req.params);
+    const b = parseInput(app, targetBody, req.body);
+    if (!meta) throw app.httpErrors.serviceUnavailable('Quran data is not available');
+    return db.asUser(user.id, async (q) => {
+      await ownLearner(q, id);
+      await q.query(
+        `insert into memorization_targets (learner_id, scope, juz, from_chapter, to_chapter, weekly_pace, updated_at)
+         values ($1, $2, $3, $4, $5, $6, now())
+         on conflict (learner_id) do update set scope = $2, juz = $3, from_chapter = $4,
+           to_chapter = $5, weekly_pace = $6, updated_at = now()`,
+        [
+          id,
+          b.scope,
+          b.juz ?? null,
+          b.from_chapter ?? null,
+          b.to_chapter ?? null,
+          b.weekly_pace ?? null,
+        ],
+      );
+      return targetResponse(q, id);
+    });
+  });
+
+  app.delete('/learners/:id/hifz/target', async (req, reply) => {
+    const user = currentUser(req);
+    const { id } = parseInput(app, learnerParams, req.params);
+    await db.asUser(user.id, async (q) => {
+      await ownLearner(q, id);
+      await q.query('delete from memorization_targets where learner_id = $1', [id]);
+    });
+    return reply.code(204).send();
   });
 
   app.get('/learners/:id/hifz/summary', async (req) => {

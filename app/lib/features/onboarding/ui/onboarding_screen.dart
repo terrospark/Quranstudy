@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:jariya/core/jariya/jariya_theme.dart';
+import 'package:jariya/core/jariya/shimmer.dart';
 import 'package:jariya/core/network/api_client.dart';
 import 'package:jariya/core/noor/tokens.dart';
 import 'package:jariya/core/noor/widgets.dart';
@@ -55,7 +57,7 @@ class OnboardingScreen extends ConsumerWidget {
         child: Padding(
           padding: const EdgeInsets.all(24),
           child: waitingForMe
-              ? const Center(child: CircularProgressIndicator())
+              ? const Center(child: ShimmerPlaceholder(width: 200, height: 24))
               : meAsync.hasError && user != null
               ? _ErrorRetry(error: meAsync.error)
               : _StepBody(step: step, draft: draft),
@@ -152,7 +154,7 @@ class _StepBody extends ConsumerWidget {
       case OnboardingStep.selfProfile:
         return _ProfileForm(draft: draft, kind: 'self');
       case OnboardingStep.done:
-        return const Center(child: CircularProgressIndicator());
+        return const Center(child: ShimmerPlaceholder(width: 200, height: 24));
     }
   }
 }
@@ -221,7 +223,7 @@ class _Choice<T> extends StatelessWidget {
               child: Row(
                 children: [
                   Expanded(child: Text(e.value, style: t.titleSmall?.copyWith(fontSize: 16))),
-                  const Icon(Icons.chevron_right, color: NoorColors.grey),
+                  Icon(Icons.chevron_right, color: context.jariya.muted),
                 ],
               ),
             ),
@@ -241,7 +243,7 @@ class _ParentHandoff extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Icon(Icons.family_restroom, size: 64, color: NoorColors.sky),
+        Icon(Icons.family_restroom, size: 64, color: context.jariya.accent),
         const SizedBox(height: 16),
         Text('A parent needs to set this up', style: t.headlineSmall, textAlign: TextAlign.center),
         const SizedBox(height: 12),
@@ -289,7 +291,7 @@ class _CreateAccountState extends ConsumerState<_CreateAccount> {
 
   @override
   Widget build(BuildContext context) {
-    if (_error == null) return const Center(child: CircularProgressIndicator());
+    if (_error == null) return const Center(child: ShimmerPlaceholder(width: 200, height: 24));
     return Center(
       child: Column(
         mainAxisSize: MainAxisSize.min,

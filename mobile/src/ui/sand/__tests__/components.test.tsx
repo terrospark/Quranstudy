@@ -1,0 +1,230 @@
+import { StyleSheet } from 'react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { contrast } from '../../../theme/contrast';
+import { getAnimatedStyle } from 'react-native-reanimated';
+import { palette } from '../../../theme/palettes';
+import { Card } from '../Card';
+import { Row } from '../Row';
+import { SegmentedPill } from '../SegmentedPill';
+import { SandButton } from '../SandButton';
+import { StarBadge } from '../StarBadge';
+
+// The project has no Node typings, so describe the few calls used here.
+const fs = jest.requireActual('fs') as { readFileSync(file: string, enc: 'utf8'): string };
+const path = jest.requireActual('path') as { join(...p: string[]): string };
+declare const __dirname: string;
+
+let mockDark = false;
+jest.mock('../../../theme/theme', () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { palette: pal } = require('../../../theme/palettes');
+  return { useJariya: () => pal('sand', mockDark) };
+});
+jest.mock('@react-native-async-storage/async-storage', () =>
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
+);
+jest.mock('../../a11y', () => ({
+  useA11y: () => ({ reduceMotion: false, reduceTransparency: false }),
+  useGlassOn: () => true,
+}));
+
+const flat = (el: { props: { style?: unknown } }) =>
+  StyleSheet.flatten(el.props.style as never) as Record<string, unknown>;
+const j = palette('sand' as never, false);
+
+describe('sand base components', () => {
+  it('Card is a bordered card surface', async () => {
+    await render(<Card testID="c" />);
+    const s = flat(screen.getByTestId('c'));
+    expect(s.borderRadius).toBe(24);
+    expect(s.borderWidth).toBe(1);
+    expect(s.backgroundColor).toBe(j.card);
+    expect(s.borderColor).toBe(j.cardBorder);
+  });
+
+  it('Row shows icon, label, subtitle and a chevron, and is at least 56 high', async () => {
+    const onPress = jest.fn();
+    await render(<Row icon="book" label="Reading" subtitle="Font and size" onPress={onPress} />);
+    expect(screen.getByText('Reading')).toBeTruthy();
+    expect(screen.getByText('Font and size')).toBeTruthy();
+    expect(screen.getByTestId('row-icon')).toBeTruthy();
+    expect(screen.getByTestId('row-chevron')).toBeTruthy();
+    const btn = screen.getByRole('button', { name: /Reading/ });
+    expect(flat(btn).minHeight).toBe(56);
+    fireEvent.press(btn);
+    expect(onPress).toHaveBeenCalled();
+    expect(flat(screen.getByText('Reading')).color).toBe(j.ink);
+    expect(flat(screen.getByText('Font and size')).color).toBe(j.muted);
+  });
+
+  it('Row without onPress has no chevron or button role', async () => {
+    await render(<Row icon="book" label="Version" trailing={<></>} last />);
+    expect(screen.queryByTestId('row-chevron')).toBeNull();
+    expect(screen.queryByRole('button')).toBeNull();
+    expect(screen.queryByTestId('row-divider')).toBeNull();
+  });
+
+  it('Row draws a divider unless last', async () => {
+    await render(<Row icon="book" label="A" />);
+    expect(screen.getByTestId('row-divider')).toBeTruthy();
+  });
+
+  it('Row comingSoon: muted, not a button, reads "Notifications, Coming soon"', async () => {
+    for (const dark of [false, true]) {
+      mockDark = dark;
+      const pal = palette('sand', dark);
+      await render(<Row icon="bell" label="Notifications" onPress={jest.fn()} comingSoon />);
+      // No button role and no Pressable: RNTL's press would reach the composite's onPress prop, so the role is the check.
+      expect(screen.queryByRole('button')).toBeNull();
+      expect(screen.queryByTestId('row-chevron')).toBeNull();
+      expect(screen.getByLabelText('Notifications, Coming soon').props.onPress).toBeUndefined();
+      expect(screen.getByText('Coming soon')).toBeTruthy();
+      expect(flat(screen.getByText('Notifications')).color).toBe(pal.muted);
+      expect(contrast(pal.muted, pal.card)).toBeGreaterThanOrEqual(4.5);
+      await screen.unmount();
+    }
+    mockDark = false;
+  });
+
+  it('SegmentedPill segments are at least 44pt tall touch targets', async () => {
+    await render(
+      <SegmentedPill label="Mode" options={[{ value: 'a', label: 'Alpha' }, { value: 'b', label: 'Beta' }]} value="a" onChange={() => {}} />,
+    );
+    const seg = StyleSheet.flatten(screen.getByRole('radio', { name: 'Alpha' }).props.style);
+    expect(seg.minHeight).toBeGreaterThanOrEqual(44);
+  });
+
+  it('SegmentedPill selects, announces a radiogroup and calls onChange', async () => {
+    const onChange = jest.fn();
+    await render(
+      <SegmentedPill
+        label="Mode"
+        options={[
+          { value: 'a', label: 'Alpha' },
+          { value: 'b', label: 'Beta' },
+        ]}
+        value="a"
+        onChange={onChange}
+      />,
+    );
+    expect(screen.getByTestId('segmented-pill').props.accessibilityRole).toBe('radiogroup');
+    expect(screen.getByTestId('segmented-pill').props.accessibilityLabel).toBe('Mode');
+    expect(screen.getByRole('radio', { name: 'Alpha' }).props.accessibilityState).toEqual({ selected: true });
+    expect(screen.getByRole('radio', { name: 'Beta' }).props.accessibilityState).toEqual({ selected: false });
+    fireEvent.press(screen.getByRole('radio', { name: 'Beta' }));
+    expect(onChange).toHaveBeenCalledWith('b');
+  });
+
+  it('SandButton variants use the right colours, and disabled is outlined with muted text', async () => {
+    const press = jest.fn();
+    await render(
+      <>
+        <SandButton label="Brown" variant="filled" onPress={press} />
+        <SandButton label="Teal" variant="filled" tone="teal" onPress={press} />
+        <SandButton label="OutTeal" variant="outline" tone="teal" onPress={press} />
+        <SandButton label="OutBrown" variant="outline" onPress={press} />
+        <SandButton label="Off" variant="filled" onPress={press} disabled />
+      </>,
+    );
+    const btn = (n: string) => flat(screen.getByRole('button', { name: n }));
+    const txt = (n: string) => flat(screen.getByText(n));
+    expect(btn('Brown').backgroundColor).toBe(j.buttonFill);
+    expect(txt('Brown').color).toBe(j.buttonInk);
+    expect(btn('Brown').height).toBe(52);
+    expect(btn('Teal').backgroundColor).toBe(j.teal);
+    expect(txt('Teal').color).toBe(j.card);
+    expect(btn('OutTeal').borderColor).toBe(j.tealOutline);
+    expect(txt('OutTeal').color).toBe(j.tealInk);
+    expect(btn('OutBrown').borderColor).toBe(j.outline);
+    expect(txt('OutBrown').color).toBe(j.ink);
+    expect(btn('Off').backgroundColor).toBe('transparent');
+    expect(btn('Off').borderWidth).toBe(1);
+    expect(txt('Off').color).toBe(j.muted);
+    fireEvent.press(screen.getByRole('button', { name: 'Off' }));
+    expect(press).not.toHaveBeenCalled();
+    fireEvent.press(screen.getByRole('button', { name: 'Brown' }));
+    expect(press).toHaveBeenCalledTimes(1);
+  });
+
+  it('StarBadge shows its number', async () => {
+    await render(<StarBadge n={36} />);
+    expect(screen.getByText('36')).toBeTruthy();
+  });
+
+  it('components use no hard-coded colours', () => {
+    for (const f of ['Card', 'Row', 'SegmentedPill', 'SandButton', 'StarBadge']) {
+      const src = fs.readFileSync(path.join(__dirname, '..', `${f}.tsx`), 'utf8');
+      expect(src.match(/#[0-9a-fA-F]{3,8}\b/g)).toBeNull();
+    }
+  });
+
+  it.each([false, true])('StarBadge number reads on the badge fill (dark=%s)', async (dark) => {
+    mockDark = dark;
+    const pj = palette('sand' as never, dark);
+    await render(<StarBadge n={7} />);
+    const color = flat(screen.getByText('7')).color as string;
+    expect(color).toBe(pj.ink);
+    expect(contrast(color, pj.goldBadge)).toBeGreaterThanOrEqual(4.5);
+    mockDark = false;
+  });
+
+  it.each([false, true])(
+    'SegmentedPill selected ring is 3:1 on the track; unselected reserves 1pt (dark=%s)',
+    async (dark) => {
+      mockDark = dark;
+      const pj = palette('sand' as never, dark);
+      await render(
+        <SegmentedPill
+          label="M"
+          options={[
+            { value: 'a', label: 'A' },
+            { value: 'b', label: 'B' },
+          ]}
+          value="a"
+          onChange={() => {}}
+        />,
+      );
+      const ring = flat(screen.getByTestId('segmented-pill-selected'));
+      expect(ring.borderWidth).toBe(1);
+      expect(ring.borderColor).toBe(pj.goldText);
+      expect(contrast(pj.goldText, pj.sand)).toBeGreaterThanOrEqual(3);
+      const other = flat(screen.getByRole('radio', { name: 'B' }));
+      expect(other.borderWidth).toBe(1);
+      expect(other.borderColor).toBe('transparent');
+      mockDark = false;
+    },
+  );
+
+  it('Row label includes the subtitle for screen readers', async () => {
+    await render(<Row icon="book" label="Reading" subtitle="Font and size" onPress={() => {}} />);
+    expect(screen.getByRole('button', { name: 'Reading, Font and size' })).toBeTruthy();
+  });
+
+  it('SegmentedPill places the pill at the selected option on first layout without sliding', async () => {
+    jest.useFakeTimers();
+    await render(
+      <SegmentedPill
+        label="M"
+        options={[
+          { value: 'a', label: 'A' },
+          { value: 'b', label: 'B' },
+        ]}
+        value="b"
+        onChange={() => {}}
+      />,
+    );
+    fireEvent(screen.getByTestId('segmented-pill'), 'layout', {
+      nativeEvent: { layout: { width: 208, height: 44 } },
+    });
+    await act(async () => {
+      jest.advanceTimersByTime(16);
+    });
+    const st = (getAnimatedStyle as unknown as (e: unknown) => Record<string, unknown>)(
+      screen.getByTestId('segmented-pill-selected'),
+    );
+    const tx = (st.transform as { translateX: number }[])[0].translateX;
+    expect(tx).toBe(100);
+    jest.useRealTimers();
+  });
+});

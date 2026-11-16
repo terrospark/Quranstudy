@@ -1,94 +1,138 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:jariya/core/jariya/glass.dart';
+import 'package:jariya/core/jariya/jariya_theme.dart';
 import 'package:jariya/core/noor/tokens.dart';
 import 'package:jariya/core/theme/app_theme.dart';
-import 'package:jariya/features/account/domain/account_state.dart';
 import 'package:jariya/features/audio/domain/audio_controller.dart';
-import 'package:jariya/features/hifz/domain/hifz_models.dart';
-import 'package:jariya/features/hifz/domain/hifz_state.dart';
 import 'package:jariya/features/reader/domain/display_text.dart';
 import 'package:jariya/features/reader/domain/models.dart';
 import 'package:jariya/features/reader/domain/reader_settings.dart';
+import 'package:jariya/features/reader/ui/ayah_actions_sheet.dart';
 import 'package:jariya/features/reader/ui/word_sheet.dart';
 import 'package:jariya/features/wird/domain/wird_controller.dart';
 
 const _wordMaxWidth = 110.0;
+const _wordRadius = 12.0;
+
+/// Follow-along highlight colours: a tinted pill on the current word and a
+/// softer band behind the current ayah, in the theme accent so they stay
+/// visible in light and dark. The Quran text itself keeps its ink colour.
+({Color word, Color band}) verseHighlight(JariyaTheme t) => (
+  word: t.accent.withValues(alpha: 0.26),
+  band: t.accent.withValues(alpha: 0.09),
+);
 
 /// Eastern Arabic-Indic digits for the ayah marker.
 String arabicIndic(int n) =>
     '$n'.split('').map((d) => String.fromCharCode(0x0660 + int.parse(d))).join();
 
-/// One ayah in the "ayah focus" layout: word grid, marker, translation, actions.
+/// One ayah in the "ayah focus" layout: word grid, ring, translation.
 class VerseTile extends ConsumerWidget {
-  const VerseTile({required this.verse, this.trailingActions = const [], super.key});
+  const VerseTile({required this.verse, super.key});
 
   final Verse verse;
-
-  /// Extra actions (e.g. memorization status) supplied by other features.
-  final List<Widget> trailingActions;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final settings = ref.watch(readerSettingsProvider);
-    final highlighted = ref.watch(
-      audioControllerProvider.select((s) => s.currentVerseKey == verse.verseKey),
+    final audio = ref.watch(
+      audioControllerProvider.select(
+        (s) => (
+          s.currentVerseKey == verse.verseKey,
+          s.currentVerseKey == verse.verseKey ? s.currentWord : null,
+        ),
+      ),
     );
-    final fontSize = 28 * settings.fontScale;
+    final (playing, playingWord) = audio;
+    // The fade is motion, not glass: only reduced motion turns it off.
+    final fade = motionOn(context) ? NoorMotion.highlight : Duration.zero;
+    final highlight = verseHighlight(context.jariya);
+    final fontSize = 27 * settings.fontScale;
 
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-      child: AnimatedContainer(
-        // Only the band behind the text fades; the Quran text itself never animates.
-        duration: NoorMotion.highlight,
-        curve: Curves.easeOut,
-        padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
-        decoration: BoxDecoration(
-          color: highlighted ? NoorColors.sky.withValues(alpha: 0.12) : const Color(0x00000000),
-          borderRadius: BorderRadius.circular(NoorRadii.r20),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Directionality(
-              textDirection: TextDirection.rtl,
-              child: Wrap(
-                spacing: 12,
-                runSpacing: 8,
-                children: [
-                  for (final w in verse.words)
-                    if (!w.isAyahEnd)
-                      _WordCell(word: w, fontSize: fontSize, fontScale: settings.fontScale),
-                  _AyahMarker(number: verse.verseNumber),
-                ],
-              ),
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      child: Column(
+        children: [
+          AnimatedContainer(
+            // Only the band behind the text fades; the Quran text itself never animates.
+            duration: fade,
+            curve: Curves.easeOut,
+            padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
+            decoration: BoxDecoration(
+              color: playing ? highlight.band : Colors.transparent,
+              borderRadius: BorderRadius.circular(18),
             ),
-            if (settings.showTranslation)
-              for (final t in verse.translations)
-                Padding(
-                  padding: const EdgeInsets.only(top: 12),
-                  child: Text(
-                    translationForDisplay(t.text),
-                    style: const TextStyle(
-                      fontFamily: NoorFonts.inter,
-                      fontSize: 15,
-                      height: 1.5,
-                      color: NoorColors.silver,
-                    ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Directionality(
+                  textDirection: TextDirection.rtl,
+                  child: Wrap(
+                    spacing: 14,
+                    runSpacing: 8,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      for (final w in verse.words)
+                        if (!w.isAyahEnd)
+                          _WordCell(
+                            word: w,
+                            fontSize: fontSize,
+                            fontScale: settings.fontScale,
+                            active: w.isWord && w.position == playingWord,
+                            fade: fade,
+                          ),
+                      _AyahMarker(verse: verse, playing: playing, fade: fade),
+                    ],
                   ),
                 ),
-            _Actions(verse: verse, trailingActions: trailingActions),
-          ],
-        ),
+                if (settings.showTranslation)
+                  for (final t in verse.translations)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 12),
+                      child: Text.rich(
+                        TextSpan(
+                          children: [
+                            TextSpan(
+                              text: translationForDisplay(t.text),
+                              style: TextStyle(color: context.jariya.soft),
+                            ),
+                            TextSpan(
+                              text: ' (${verse.verseNumber})',
+                              style: TextStyle(color: context.jariya.muted),
+                            ),
+                          ],
+                        ),
+                        style: const TextStyle(
+                          fontFamily: NoorFonts.inter,
+                          fontSize: 14.5,
+                          height: 1.5,
+                        ),
+                      ),
+                    ),
+              ],
+            ),
+          ),
+          // Flat 1 px divider, outside the playing band.
+          SizedBox(
+            height: 1,
+            width: double.infinity,
+            child: ColoredBox(color: context.jariya.glassEdge),
+          ),
+        ],
       ),
     );
   }
 }
 
-class _Actions extends ConsumerWidget {
-  const _Actions({required this.verse, required this.trailingActions});
+/// Ringed circle holding the ayah number; opens the ayah actions sheet.
+/// Ayahs in today's wird also show a check beside it.
+class _AyahMarker extends ConsumerWidget {
+  const _AyahMarker({required this.verse, required this.playing, required this.fade});
 
   final Verse verse;
-  final List<Widget> trailingActions;
+  final bool playing;
+  final Duration fade;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -99,90 +143,71 @@ class _Actions extends ConsumerWidget {
         return p != null && p.contains(verse.verseKey) ? p.isDone(verse.verseKey) : null;
       }),
     );
-    return Wrap(
-      crossAxisAlignment: WrapCrossAlignment.center,
-      alignment: WrapAlignment.end,
+    final color = playing ? context.jariya.accent : context.jariya.muted;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
       children: [
-        Text(
-          verse.verseKey,
-          style: const TextStyle(fontFamily: NoorFonts.inter, fontSize: 12, color: NoorColors.grey),
-        ),
-        const SizedBox(width: 8),
-        ...trailingActions,
-        if (ref.watch(activeLearnerProvider) != null) _HifzStatusButton(verse: verse),
-        IconButton(
-          tooltip: 'Play from this ayah',
-          color: NoorColors.silver,
-          icon: const Icon(Icons.play_arrow),
-          onPressed: () => ref
-              .read(audioControllerProvider.notifier)
-              .playChapter(verse.chapter, fromVerseKey: verse.verseKey),
-        ),
-        IconButton(
-          tooltip: 'Repeat this ayah',
-          color: NoorColors.silver,
-          icon: const Icon(Icons.repeat_one),
-          onPressed: () => ref
-              .read(audioControllerProvider.notifier)
-              .playChapter(
-                verse.chapter,
-                fromVerseKey: verse.verseKey,
-                toVerseKey: verse.verseKey,
-                repeatEach: 0,
+        Semantics(
+          button: true,
+          label: 'Ayah ${verse.verseNumber}, actions',
+          excludeSemantics: true,
+          onTap: () => showAyahActions(context, verse),
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => showAyahActions(context, verse),
+            child: SizedBox(
+              width: 44,
+              height: 44,
+              child: Center(
+                child: AnimatedContainer(
+                  duration: fade,
+                  width: 30,
+                  height: 30,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(color: color),
+                  ),
+                  child: Text(
+                    arabicIndic(verse.verseNumber),
+                    textDirection: TextDirection.rtl,
+                    style: TextStyle(fontFamily: NoorFonts.kufi, fontSize: 12, color: color),
+                  ),
+                ),
               ),
+            ),
+          ),
         ),
         if (done != null)
           IconButton(
             tooltip: done ? 'Done' : 'Mark ayah done',
-            color: done ? NoorColors.sky : NoorColors.silver,
-            disabledColor: NoorColors.sky,
+            constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+            iconSize: 20,
+            color: done ? context.jariya.accent : context.jariya.muted,
+            disabledColor: context.jariya.accent,
             icon: Icon(done ? Icons.check_circle : Icons.check_circle_outline),
-            onPressed: done ? null : () => _markDone(context, ref),
+            onPressed: done ? null : () => markAyahDone(context, ref, verse.verseKey),
           ),
       ],
     );
   }
-
-  Future<void> _markDone(BuildContext context, WidgetRef ref) async {
-    final messenger = ScaffoldMessenger.of(context);
-    try {
-      await ref.read(wirdControllerProvider.notifier).markDone(verse.verseKey);
-    } on Object {
-      messenger.showSnackBar(const SnackBar(content: Text('Could not save. Try again.')));
-    }
-  }
-}
-
-/// Ringed circle holding the ayah number in Arabic-Indic digits.
-class _AyahMarker extends StatelessWidget {
-  const _AyahMarker({required this.number});
-  final int number;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    width: 36,
-    height: 36,
-    margin: const EdgeInsets.only(top: 8),
-    alignment: Alignment.center,
-    decoration: BoxDecoration(
-      shape: BoxShape.circle,
-      border: Border.all(color: NoorColors.grey),
-    ),
-    child: Text(
-      arabicIndic(number),
-      textDirection: TextDirection.rtl,
-      style: const TextStyle(fontFamily: NoorFonts.kufi, fontSize: 13, color: NoorColors.silver),
-    ),
-  );
 }
 
 /// One word: Arabic over its meaning, tappable for the word sheet.
 class _WordCell extends StatelessWidget {
-  const _WordCell({required this.word, required this.fontSize, required this.fontScale});
+  const _WordCell({
+    required this.word,
+    required this.fontSize,
+    required this.fontScale,
+    required this.active,
+    required this.fade,
+  });
 
   final Word word;
   final double fontSize;
   final double fontScale;
+  final bool active;
+  final Duration fade;
 
   @override
   Widget build(BuildContext context) {
@@ -196,7 +221,7 @@ class _WordCell extends StatelessWidget {
           fontFamily: quranFontFamily,
           fontSize: fontSize,
           height: 2.1,
-          color: NoorColors.white,
+          color: context.jariya.ink,
         ),
       ),
     );
@@ -204,7 +229,11 @@ class _WordCell extends StatelessWidget {
       word.translation.text,
       textAlign: TextAlign.center,
       textDirection: TextDirection.ltr,
-      style: const TextStyle(fontFamily: NoorFonts.inter, fontSize: 12, color: NoorColors.grey),
+      style: TextStyle(
+        fontFamily: NoorFonts.inter,
+        fontSize: 12.5,
+        color: active ? context.jariya.ink : context.jariya.muted,
+      ),
     );
     // The cap follows the text size; a single word only shrinks when it alone
     // is wider than the line.
@@ -220,37 +249,21 @@ class _WordCell extends StatelessWidget {
     );
     if (!word.isWord) return cell;
     return InkWell(
-      borderRadius: BorderRadius.circular(NoorRadii.r14),
+      borderRadius: BorderRadius.circular(_wordRadius),
       onTap: () => showWordSheet(context, word),
       child: Semantics(
         button: true,
         label: '${word.transliteration.text}: ${word.translation.text}',
-        child: cell,
+        child: AnimatedContainer(
+          key: Key('word-${word.location}'),
+          duration: fade,
+          decoration: BoxDecoration(
+            color: active ? verseHighlight(context.jariya).word : Colors.transparent,
+            borderRadius: BorderRadius.circular(_wordRadius),
+          ),
+          child: cell,
+        ),
       ),
-    );
-  }
-}
-
-/// Shows and cycles this ayah's memorization status (new → learning → memorized).
-class _HifzStatusButton extends ConsumerWidget {
-  const _HifzStatusButton({required this.verse});
-  final Verse verse;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final progress = ref.watch(chapterHifzProvider(verse.chapter)).value;
-    final status = progress?[verse.verseKey]?.status ?? AyahStatus.newAyah;
-    final icon = switch (status) {
-      AyahStatus.newAyah => Icons.bookmark_border,
-      AyahStatus.learning => Icons.bookmark_added_outlined,
-      AyahStatus.memorized => Icons.bookmark_added,
-    };
-    return IconButton(
-      tooltip: 'Memorization: ${status.label} (tap to change)',
-      color: NoorColors.silver,
-      icon: Icon(icon),
-      onPressed: () =>
-          ref.read(chapterHifzProvider(verse.chapter).notifier).setStatus([verse], status.next),
     );
   }
 }

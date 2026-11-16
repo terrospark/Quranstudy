@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
-import 'package:jariya/core/noor/noor_theme.dart';
+import 'package:jariya/core/jariya/jariya_theme.dart';
+import 'package:jariya/core/jariya/palettes.dart';
 import 'package:jariya/core/retry.dart';
 import 'package:jariya/features/account/data/auth_service.dart';
 import 'package:jariya/features/hifz/domain/hifz_models.dart';
@@ -92,7 +93,10 @@ Future<Widget> _app({FakeHifzRepository? hifz, bool profile = true}) async {
   );
   return jariyaScope(
     overrides: overrides,
-    child: MaterialApp.router(routerConfig: router, theme: noorTheme()),
+    child: MaterialApp.router(
+      routerConfig: router,
+      theme: buildJariyaTheme(jariyaPalette(JariyaFamily.noor, Brightness.dark)),
+    ),
   );
 }
 

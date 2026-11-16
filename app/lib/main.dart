@@ -32,8 +32,14 @@ Future<void> main() async {
   }
   final config = AppConfig.fromEnvironment();
   final prefs = await SharedPreferences.getInstance();
-  final cacheDir = await getApplicationCacheDirectory();
-  final cache = FileResponseCache(Directory('${cacheDir.path}/content'));
+  // Web has no cache directory, so it keeps responses in memory.
+  final ResponseCache cache;
+  if (kIsWeb) {
+    cache = MemoryResponseCache();
+  } else {
+    final cacheDir = await getApplicationCacheDirectory();
+    cache = FileResponseCache(Directory('${cacheDir.path}/content'));
+  }
   // Content older than 7 days is deleted at every start (QF Developer Terms).
   await cache.purgeExpired();
 

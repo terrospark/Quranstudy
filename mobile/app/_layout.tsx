@@ -1,0 +1,118 @@
+import { QueryClientProvider, focusManager } from '@tanstack/react-query';
+import { useFonts } from 'expo-font';
+import { Stack } from 'expo-router';
+import { useCallback, useEffect, useState } from 'react';
+import { AppState, View } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { queryClient } from '../src/api/queryClient';
+import { introShown, markIntroShown } from '../src/state/intro';
+import { useSession } from '../src/state/session';
+import { JeemIntro } from '../src/ui/brand/JeemIntro';
+import { ThemeStatusBar, useJariya } from '../src/theme/theme';
+import { useAppearanceSync } from '../src/theme/appearanceSync';
+import { fonts } from '../src/theme/fonts';
+
+function useAppStateFocus() {
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (s) => focusManager.setFocused(s === 'active'));
+    return () => sub.remove();
+  }, []);
+}
+
+const sheet = {
+  presentation: 'formSheet' as const,
+  sheetAllowedDetents: [0.5, 1],
+  sheetGrabberVisible: true,
+};
+
+/**
+ * Signed-in and signed-out routes are separate protected groups, so signing out
+ * drops every signed-in screen from the history instead of stacking Sign in on top.
+ */
+function Gate() {
+  const j = useJariya();
+  const { session, loading } = useSession();
+  if (loading) return <View style={{ flex: 1, backgroundColor: j.bg }} />;
+  return (
+    <View style={{ flex: 1, backgroundColor: j.bg }}>
+      <Stack
+        screenOptions={{
+          headerShown: false,
+          presentation: 'card',
+          animation: 'default',
+          contentStyle: { backgroundColor: j.bg },
+        }}
+      >
+        <Stack.Protected guard={!!session}>
+          <Stack.Screen name="index" />
+          <Stack.Screen name="(tabs)" />
+          <Stack.Screen name="account/privacy" />
+          <Stack.Screen name="account/about" />
+          <Stack.Screen name="account/profile" />
+          <Stack.Screen name="account/whats-new" />
+          <Stack.Screen name="reader/[chapter]" />
+          <Stack.Screen name="reader/word" options={sheet} />
+          <Stack.Screen name="reader/ayah" options={sheet} />
+          <Stack.Screen name="reader/ayah-words" options={{ ...sheet, sheetAllowedDetents: [0.75, 1] }} />
+          <Stack.Screen name="reader/settings" options={sheet} />
+          <Stack.Screen name="reader/playback" options={{ ...sheet, sheetAllowedDetents: [0.75, 1] }} />
+          <Stack.Screen name="reader/reciter" options={sheet} />
+          <Stack.Screen name="reader/info" options={sheet} />
+          <Stack.Screen name="reader/map" options={{ ...sheet, sheetAllowedDetents: [0.75, 1] }} />
+          <Stack.Screen name="reader/tafsir" options={{ ...sheet, sheetAllowedDetents: [0.75, 1] }} />
+          <Stack.Screen name="family/index" />
+          <Stack.Screen name="family/add" options={{ ...sheet, sheetAllowedDetents: [0.75, 1] }} />
+          <Stack.Screen name="family/target" options={{ ...sheet, sheetAllowedDetents: [0.75, 1] }} />
+          <Stack.Screen name="family/surah-pick" options={{ ...sheet, sheetAllowedDetents: [0.75, 1] }} />
+          <Stack.Screen name="family/goal" options={sheet} />
+          <Stack.Screen name="family/daily-goal" options={sheet} />
+          <Stack.Screen name="family/name" options={sheet} />
+          <Stack.Screen name="family/remove" options={sheet} />
+          <Stack.Screen name="family/[id]" />
+          <Stack.Screen name="root/[letters]" />
+          <Stack.Screen name="words/study" />
+          {/* The guided daily session's steps (reading and reviewing use their own screens). */}
+          <Stack.Screen name="session/root" />
+          <Stack.Screen name="session/reflect" />
+          <Stack.Screen name="session/summary" />
+          <Stack.Screen name="memorize/surah/[id]" />
+          {/* No swipe-down: closing mid-session asks first. */}
+          <Stack.Screen name="review" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
+          {/* A vocabulary quiz; the in-quiz Close button leaves (spec §6.5). */}
+          <Stack.Screen name="practice/quiz" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
+          <Stack.Screen name="practice/surah" />
+          <Stack.Screen name="practice/length" options={{ ...sheet, sheetAllowedDetents: [0.4, 1] }} />
+          <Stack.Screen name="practice/words" />
+          <Stack.Screen name="practice/word" options={{ ...sheet, sheetAllowedDetents: [0.75, 1] }} />
+          {/* Opens once a day when the goal is met; no swipe-down, the buttons close it. */}
+          <Stack.Screen name="done" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
+        </Stack.Protected>
+        <Stack.Protected guard={!session}>
+          <Stack.Screen name="sign-in" />
+        </Stack.Protected>
+      </Stack>
+    </View>
+  );
+}
+
+export default function RootLayout() {
+  const [loaded, error] = useFonts(fonts);
+  useAppStateFocus();
+  useAppearanceSync();
+  // Cold start only: the in-memory flag outlives a remount of the root.
+  const [introDone, setIntroDone] = useState(introShown);
+  const finishIntro = useCallback(() => {
+    markIntroShown();
+    setIntroDone(true);
+  }, []);
+  if (!loaded && !error) return null;
+  return (
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <QueryClientProvider client={queryClient}>
+        <ThemeStatusBar />
+        <Gate />
+        {!introDone && <JeemIntro onDone={finishIntro} />}
+      </QueryClientProvider>
+    </GestureHandlerRootView>
+  );
+}

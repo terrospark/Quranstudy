@@ -12,6 +12,8 @@ import { createQuranMeta, type QuranMeta } from './progress/quranMeta.js';
 import { loadCatalog, type LessonCatalog } from './lessons/catalog.js';
 import { loadReflections, type Reflections } from './reflections/reflections.js';
 import { publicReflectionRoutes } from './reflections/routes.js';
+import { rootsRoutes, rootsUnavailableRoutes } from './roots/routes.js';
+import type { Db } from './db/db.js';
 import { lessonProgressRoutes, publicLessonRoutes } from './lessons/routes.js';
 
 export interface AppDeps {
@@ -26,6 +28,8 @@ export interface AppDeps {
   catalog?: LessonCatalog;
   /** Curated reflection-of-the-day list; defaults to server/content/reflections.json. */
   reflections?: Reflections;
+  /** Word roots (imported from the Quranic Arabic Corpus). null = no database. */
+  roots?: { db: Db } | null;
 }
 
 export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
@@ -42,7 +46,17 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   });
 
   await app.register(sensible);
-  await app.register(rateLimit, { max: config.RATE_LIMIT_PER_MINUTE, timeWindow: '1 minute' });
+  // Public cached reads (Quran content and roots) have their own, larger bucket: one screen can
+  // make dozens of them, and they must not lock the user out of saving progress.
+  const isCachedRead = (req: { method: string; url: string }) =>
+    req.method === 'GET' &&
+    (req.url.startsWith('/v1/content/') || req.url.startsWith('/v1/roots/'));
+  await app.register(rateLimit, {
+    max: config.RATE_LIMIT_PER_MINUTE,
+    timeWindow: '1 minute',
+    allowList: (req) => isCachedRead(req),
+  });
+  const cachedReadLimit = { max: config.RATE_LIMIT_PER_MINUTE * 5, timeWindow: '1 minute' };
 
   const codeForStatus: Record<number, string> = {
     400: 'bad_request',
@@ -76,6 +90,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   const content = deps.content;
   await app.register(
     async (scope) => {
+      await scope.register(rateLimit, cachedReadLimit);
       if (content) {
         await contentRoutes(scope, content);
       } else {
@@ -87,6 +102,16 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       }
     },
     { prefix: '/v1/content' },
+  );
+
+  const roots = deps.roots;
+  await app.register(
+    async (scope) => {
+      await scope.register(rateLimit, cachedReadLimit);
+      if (roots) await rootsRoutes(scope, roots);
+      else await rootsUnavailableRoutes(scope);
+    },
+    { prefix: '/v1/roots' },
   );
 
   const catalog = deps.catalog ?? loadCatalog();
@@ -113,7 +138,13 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       { prefix: '/v1' },
     );
   } else {
-    for (const path of ['/v1/me', '/v1/me/*', '/v1/learners', '/v1/learners/*', '/v1/consent/*']) {
+    for (const path of [
+      '/v1/me',
+      '/v1/me/*',
+      '/v1/learners',
+      '/v1/learners/*',
+      '/v1/consent/*',
+    ]) {
       app.all(path, async (_req, reply) =>
         reply.status(503).send({
           error: { code: 'accounts_not_configured', message: 'Accounts are not configured' },

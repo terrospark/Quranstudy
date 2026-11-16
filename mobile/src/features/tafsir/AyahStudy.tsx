@@ -1,0 +1,121 @@
+import { router } from 'expo-router';
+import { memo, useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useTafsir } from '../../api/tafsir';
+import { copy } from '../../copy';
+import { haptics } from '../../haptics';
+import { useTafsirReading } from '../../state/tafsirReading';
+import { useJariya } from '../../theme/theme';
+import { type as font } from '../../theme/type';
+import { Shimmer } from '../../ui/Shimmer';
+import { TafsirText } from './TafsirText';
+
+type Tab = 'translation' | 'tafsir';
+
+const openSheet = (key: string, level: 'simple' | 'moderate') =>
+  router.push(`/reader/tafsir?key=${key}&level=${level}` as never);
+
+/** Simple tafsir under one ayah. Mounted only once the Tafsir tab is chosen, so nothing fetches before. */
+function InlineTafsir({ verseKey }: { verseKey: string }) {
+  const j = useJariya();
+  const language = useTafsirReading((state) => state.language);
+  const { data, error, refetch } = useTafsir('simple', verseKey, true, language);
+  if (error && !data) {
+    return (
+      <Pressable accessibilityRole="button" onPress={() => void refetch()} style={styles.link}>
+        <Text style={[styles.linkText, { color: j.soft }]}>
+          {error.message} · <Text style={{ color: j.goldText }}>{copy.retry}</Text>
+        </Text>
+      </Pressable>
+    );
+  }
+  if (!data) {
+    return (
+      <View style={styles.loading} testID={`tafsir-loading-${verseKey}`}>
+        <Shimmer width="100%" height={14} />
+        <Shimmer width={180} height={14} />
+      </View>
+    );
+  }
+  const first = data.covers[0] ?? verseKey;
+  if (first !== verseKey) {
+    // The passage is shown once, on the first ayah it explains.
+    return (
+      <Pressable accessibilityRole="link" onPress={() => openSheet(first, 'simple')} style={styles.link}>
+        <Text style={[styles.linkText, { color: j.goldText }]}>{copy.tafsirExplainedWith(first)}</Text>
+      </Pressable>
+    );
+  }
+  return (
+    <View style={styles.inline}>
+      {data.html ? (
+          <TafsirText html={data.html} size={15.5} language={language} />
+      ) : (
+        <Text style={[styles.linkText, { color: j.soft }]}>{copy.tafsirEmpty}</Text>
+      )}
+      <Pressable accessibilityRole="link" onPress={() => openSheet(verseKey, 'moderate')} style={styles.link}>
+        <Text style={[styles.linkText, { color: j.goldText }]}>{copy.tafsirReadMore}</Text>
+      </Pressable>
+    </View>
+  );
+}
+
+interface Props {
+  verseKey: string;
+  translations: { id: number; text: string }[];
+}
+
+/** Under an ayah: its translation, or (on the second tab) a simple tafsir. The choice is not kept. */
+export const AyahStudy = memo(function AyahStudy({ verseKey, translations }: Props) {
+  const j = useJariya();
+  const [tab, setTab] = useState<Tab>('translation');
+  const choose = (t: Tab) => {
+    if (t === tab) return;
+    void haptics.select();
+    setTab(t);
+  };
+  const tabButton = (t: Tab, label: string) => {
+    const on = tab === t;
+    return (
+      <Pressable
+        accessibilityRole="tab"
+        accessibilityLabel={label}
+        accessibilityState={{ selected: on }}
+        onPress={() => choose(t)}
+        style={styles.tab}
+      >
+        <Text style={[styles.tabText, { color: on ? j.ink : j.muted, borderBottomColor: on ? j.goldText : 'transparent' }]}>
+          {label}
+        </Text>
+      </Pressable>
+    );
+  };
+  return (
+    <View>
+      <View accessibilityRole="tablist" accessibilityLabel={copy.tafsirTabs} style={styles.tabs}>
+        {tabButton('translation', copy.translationTab)}
+        {tabButton('tafsir', copy.tafsir)}
+      </View>
+      {tab === 'translation' ? (
+        translations.map((t) => (
+          <Text key={t.id} style={[styles.translation, { color: j.soft }]}>
+            {t.text}
+          </Text>
+        ))
+      ) : (
+        <InlineTafsir verseKey={verseKey} />
+      )}
+    </View>
+  );
+});
+
+const styles = StyleSheet.create({
+  tabs: { flexDirection: 'row', gap: 16, marginTop: 2 },
+  tab: { minHeight: 44, justifyContent: 'center' },
+  tabText: { fontFamily: font.uiMedium, fontSize: 13, paddingBottom: 3, borderBottomWidth: 1.5 },
+  translation: { fontFamily: 'Inter-Regular', fontSize: 14.5, lineHeight: 22 },
+  inline: { gap: 4 },
+  loading: { gap: 8, paddingVertical: 4 },
+  link: { minHeight: 44, justifyContent: 'center' },
+  linkText: { fontFamily: font.uiMedium, fontSize: 14 },
+});

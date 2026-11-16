@@ -1,0 +1,267 @@
+import { router, useLocalSearchParams } from 'expo-router';
+import { useRef, useState, type ReactNode } from 'react';
+import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { GOAL_LABELS, LEVEL_LABELS, useUpdateLearner, useWirdHistory, type Level } from '../../src/api/family';
+import { targetLabel, useTarget } from '../../src/api/hifz';
+import { useChapters, useHifzSummary, useMe, useWird } from '../../src/api/queries';
+import type { WirdState } from '../../src/api/types';
+import { copy } from '../../src/copy';
+import { HistoryDots } from '../../src/features/family/HistoryDots';
+import { JourneyStones } from '../../src/features/family/JourneyStones';
+import { initialOf, ProfileHeader } from '../../src/features/family/ProfileHeader';
+import { SettingCard } from '../../src/features/family/SettingCard';
+import { StatTiles, type Stat } from '../../src/features/family/StatTiles';
+import { haptics } from '../../src/haptics';
+import { useJariya } from '../../src/theme/theme';
+import { ErrorCard } from '../../src/ui/ErrorCard';
+import { Glass } from '../../src/ui/Glass';
+import { LargeTitle } from '../../src/ui/LargeTitle';
+import { Shimmer } from '../../src/ui/Shimmer';
+
+const leave = () => (router.canGoBack() ? router.back() : router.replace('/family'));
+
+const Loading = ({ height }: { height: number }) => (
+  <View accessible accessibilityLabel="Loading" accessibilityRole="progressbar">
+    <Shimmer width="100%" height={height} radius={14} />
+  </View>
+);
+
+function Section({ title, hint, children }: { title?: string; hint?: string; children: ReactNode }) {
+  const j = useJariya();
+  return (
+    <Glass style={styles.card}>
+      {title !== undefined && (
+        <View style={styles.cardHead}>
+          <Text accessibilityRole="header" style={[styles.cardTitle, { color: j.ink }]}>
+            {title}
+          </Text>
+          {hint !== undefined && <Text style={[styles.note, { color: j.soft }]}>{hint}</Text>}
+        </View>
+      )}
+      {children}
+    </Glass>
+  );
+}
+
+const dailyGoalLabel = (w: WirdState | undefined, failed: boolean) => {
+  if (!w) return failed ? copy.couldNotLoad : '…';
+  const s = w.settings;
+  return s ? `${s.amount} ${copy.unitLabel(s.amount, s.unit)} a day` : copy.noGoal;
+};
+
+export default function ChildPage() {
+  const j = useJariya();
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const me = useMe();
+  const chapters = useChapters();
+  const learner = me.data?.learners.find((l) => l.id === id);
+  // A foreign or removed id must not fetch (the server would only answer 404s).
+  const knownId = learner ? learner.id : null;
+  const wird = useWird(knownId);
+  const history = useWirdHistory(knownId, 14);
+  const target = useTarget(knownId);
+  const summary = useHifzSummary(knownId);
+  const update = useUpdateLearner(id ?? null);
+
+  const [levelError, setLevelError] = useState<string | null>(null);
+  const [moving, setMoving] = useState(false);
+  // State updates are async, so two taps in one frame would both pass a `moving` check.
+  const inFlight = useRef(false);
+
+  if (!me.data && me.error) {
+    return (
+      <LargeTitle title="Profile">
+        <ErrorCard error={me.error} onRetry={() => void me.refetch()} />
+      </LargeTitle>
+    );
+  }
+  if (!me.data) {
+    return (
+      <LargeTitle title="Profile">
+        <View style={styles.pad}>
+          <Loading height={240} />
+        </View>
+      </LargeTitle>
+    );
+  }
+  if (!learner || !id) {
+    return (
+      <LargeTitle title="Profile not found">
+        <View style={[styles.pad, { gap: 14 }]}>
+          <Text style={[styles.body, { color: j.soft }]}>This profile is no longer on your account.</Text>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Back"
+            onPress={leave}
+            style={[styles.button, { backgroundColor: j.buttonFill }]}
+          >
+            <Text style={[styles.buttonText, { color: j.buttonInk }]}>Back</Text>
+          </Pressable>
+        </View>
+      </LargeTitle>
+    );
+  }
+
+  const own = learner.kind === 'self';
+  const name = learner.displayName;
+
+  const move = async (level: Level) => {
+    if (inFlight.current) return;
+    inFlight.current = true;
+    setMoving(true);
+    setLevelError(null);
+    try {
+      await update.mutateAsync({ level });
+      void haptics.select();
+    } catch (e) {
+      setLevelError(e instanceof Error ? e.message : 'Could not save the change.');
+      void haptics.warn();
+    } finally {
+      inFlight.current = false;
+      setMoving(false);
+    }
+  };
+
+  const askMove = (stage: Level) => {
+    if (stage === learner.level || moving) return;
+    Alert.alert(`Move ${name} to ${LEVEL_LABELS[stage]}?`, undefined, [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Move', onPress: () => void move(stage) },
+    ]);
+  };
+
+  const t = target.data?.target ?? null;
+  const p = target.data?.progress ?? null;
+  const tLabel = t ? targetLabel(t, chapters.data ?? []) : null;
+  // Each load the page needs that failed with nothing cached: one card retries them all.
+  const failed = [wird, summary, target].filter((q) => !q.data && q.error);
+  const retryFailed = () => failed.forEach((q) => void q.refetch());
+  const stats: Stat[] = [];
+  if (wird.data && summary.data) {
+    const days = wird.data.streak?.current ?? 0;
+    stats.push({ figure: String(days), label: copy.daysFlowingLabel(days) });
+    stats.push({ figure: String(summary.data.memorized), label: copy.byHeartLabel(summary.data.memorized) });
+    if (t && p && tLabel) {
+      const pct = p.total > 0 ? Math.round((p.memorized / p.total) * 100) : 0;
+      stats.push({ figure: `${pct}%`, label: copy.ofTargetLabel(tLabel) });
+    }
+  }
+  const params = { id };
+
+  return (
+    <LargeTitle
+      title={name}
+      top={
+        <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={leave} style={styles.back}>
+          <Text style={[styles.headerText, { color: j.accent }]}>‹ Back</Text>
+        </Pressable>
+      }
+      header={
+        <ProfileHeader
+          name={name}
+          ageBand={learner.ageBand}
+          level={learner.level}
+          onEdit={() => router.push({ pathname: '/family/name', params })}
+        />
+      }
+    >
+      <View style={styles.stack}>
+        {failed[0]?.error ? (
+          // ErrorCard brings its own side margin; the stack already has one.
+          <View style={styles.bleed}>
+            <ErrorCard error={failed[0].error} onRetry={retryFailed} />
+          </View>
+        ) : stats.length > 0 ? (
+          <StatTiles stats={stats} />
+        ) : (
+          <Loading height={72} />
+        )}
+
+        <Section title="Journey" hint={copy.journeyHint}>
+          <JourneyStones initial={initialOf(name)} level={learner.level} disabled={moving} onPick={askMove} />
+          {levelError && (
+            <Text accessibilityRole="alert" style={[styles.note, { color: j.error }]}>
+              {levelError}
+            </Text>
+          )}
+        </Section>
+
+        <View style={styles.grid}>
+          <View style={styles.gridRow}>
+            <SettingCard
+              label="Main goal"
+              value={GOAL_LABELS[learner.goal]}
+              href={{ pathname: '/family/goal', params }}
+            />
+            <SettingCard
+              label={copy.dailyGoal}
+              value={dailyGoalLabel(wird.data, !!wird.error)}
+              href={{ pathname: '/family/daily-goal', params }}
+            />
+          </View>
+          <View style={styles.gridRow}>
+            <SettingCard
+              label="Memorization target"
+              value={tLabel ?? (target.data ? 'Not set' : target.error ? copy.couldNotLoad : '…')}
+              href={{ pathname: '/family/target', params }}
+            />
+            <SettingCard label={copy.restDays} value={copy.restDaysValue} />
+          </View>
+        </View>
+
+        <Section title="Last 14 days">
+          {history.data ? (
+            <HistoryDots
+              days={history.data}
+              current={wird.data?.streak?.current ?? null}
+              longest={wird.data?.streak?.longest ?? null}
+            />
+          ) : history.error ? (
+            <ErrorCard error={history.error} onRetry={() => void history.refetch()} />
+          ) : (
+            <Loading height={60} />
+          )}
+        </Section>
+
+        <Text style={[styles.note, styles.center, { color: j.soft }]}>{copy.savesAsYouGo}</Text>
+
+        {!own && (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Remove ${name}`}
+            onPress={() => router.push({ pathname: '/family/remove', params })}
+            style={styles.quiet}
+          >
+            <Text style={[styles.quietText, { color: j.error }]}>{`Remove ${name}`}</Text>
+          </Pressable>
+        )}
+      </View>
+    </LargeTitle>
+  );
+}
+
+const styles = StyleSheet.create({
+  stack: { gap: 14, paddingTop: 4, paddingBottom: 40, paddingHorizontal: 20 },
+  pad: { paddingHorizontal: 20 },
+  bleed: { marginHorizontal: -20 },
+  card: { padding: 16, gap: 10 },
+  cardHead: { gap: 2 },
+  cardTitle: { fontFamily: 'Inter-SemiBold', fontSize: 15 },
+  grid: { gap: 8 },
+  gridRow: { flexDirection: 'row', gap: 8 },
+  body: { fontFamily: 'Inter-Regular', fontSize: 16, lineHeight: 22 },
+  note: { fontFamily: 'Inter-Regular', fontSize: 13, lineHeight: 18 },
+  center: { textAlign: 'center' },
+  button: {
+    minHeight: 48,
+    borderRadius: 24,
+    paddingHorizontal: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  buttonText: { fontFamily: 'Inter-SemiBold', fontSize: 16, textAlign: 'center' },
+  quiet: { minHeight: 44, alignSelf: 'center', justifyContent: 'center', paddingHorizontal: 12 },
+  quietText: { fontFamily: 'Inter-Medium', fontSize: 15, textAlign: 'center' },
+  back: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' },
+  headerText: { fontFamily: 'Inter-SemiBold', fontSize: 16 },
+});

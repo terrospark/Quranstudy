@@ -1,0 +1,25 @@
+import { fireEvent, render, screen } from '@testing-library/react-native';
+import { router } from 'expo-router';
+import { ProfileButton } from '../ProfileButton';
+
+jest.mock('expo-router', () => ({ router: { push: jest.fn(), navigate: jest.fn() } }));
+jest.mock('../../api/queries', () => ({
+  useMe: () => ({ data: { learners: [{ id: 'l1', displayName: 'Omar' }] } }),
+  useActiveLearnerId: () => 'l1',
+}));
+jest.mock('../a11y', () => ({
+  useA11y: () => ({ reduceMotion: false, reduceTransparency: false }),
+  useGlassOn: () => true,
+  useIsActive: () => true,
+}));
+jest.mock('@react-native-async-storage/async-storage', () =>
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
+);
+
+it('opens Settings with navigate, so a pushed screen never stacks a second tab shell', async () => {
+  await render(<ProfileButton />);
+  await fireEvent.press(screen.getByRole('button', { name: 'Profile and settings' }));
+  expect(router.navigate).toHaveBeenCalledWith('/settings');
+  expect(router.push).not.toHaveBeenCalled();
+});

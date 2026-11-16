@@ -1,0 +1,120 @@
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { router } from 'expo-router';
+import { copy } from '../../copy';
+import { haptics } from '../../haptics';
+import { useJariya } from '../../theme/theme';
+import { Chips } from '../../ui/Chips';
+import { Icon } from '../../ui/icons';
+import { Slider } from '../../ui/native/Slider';
+import { sheet } from './sheetStyles';
+import { RANGES, RATES, REPEAT_AYAH, REPEAT_RANGE, usePlaybackSheet } from './usePlaybackSheet';
+
+/** A labelled number with a minus and a plus, clamped to `min..max`. */
+function Stepper({ label, value, min, max, onChange }: { label: string; value: number; min: number; max: number; onChange: (v: number) => void }) {
+  const j = useJariya();
+  const lower = label.toLowerCase();
+  const step = (d: 1 | -1) => {
+    const next = Math.min(max, Math.max(min, value + d));
+    if (next === value) return;
+    void haptics.select();
+    onChange(next);
+  };
+  return (
+    <View accessible accessibilityRole="adjustable" accessibilityLabel={label} accessibilityValue={{ text: String(value) }} style={styles.stepper}>
+      <Text maxFontSizeMultiplier={1.3} style={[sheet.rowText, { color: j.ink }]}>{label}</Text>
+      <Pressable accessibilityRole="button" accessibilityLabel={`Decrease ${lower}`} accessibilityState={{ disabled: value <= min }} onPress={() => step(-1)} style={styles.step}>
+        <Text style={[styles.glyph, { color: j.ink }]}>−</Text>
+      </Pressable>
+      <Text maxFontSizeMultiplier={1.3} style={[styles.number, { color: j.ink }]}>{value}</Text>
+      <Pressable accessibilityRole="button" accessibilityLabel={`Increase ${lower}`} accessibilityState={{ disabled: value >= max }} onPress={() => step(1)} style={styles.step}>
+        <Text style={[styles.glyph, { color: j.ink }]}>+</Text>
+      </Pressable>
+    </View>
+  );
+}
+
+export function PlaybackSheet() {
+  const j = useJariya();
+  const { positionLine, reciterName, range, chooseRange, count, bounds, setFrom, setTo, canSetRate, prefs, choosePrefs, primaryLabel: label, primaryDisabled, press } =
+    usePlaybackSheet();
+
+  return (
+    <ScrollView contentContainerStyle={sheet.body}>
+      {positionLine && (
+        <Text maxFontSizeMultiplier={1.3} style={[styles.position, { color: j.soft }]}>
+          {positionLine}
+        </Text>
+      )}
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`${copy.reciter}, ${reciterName}`}
+        onPress={() => router.push('/reader/reciter')}
+        style={[sheet.row, styles.reciter, { borderColor: j.outline }]}
+      >
+        <Text style={[sheet.rowText, { color: j.muted, flex: 0 }]}>{copy.reciter}</Text>
+        <Text numberOfLines={1} style={[sheet.rowText, { color: j.ink, textAlign: 'right' }]}>{reciterName}</Text>
+        <Icon name="chevron" color={j.soft} size={18} />
+      </Pressable>
+
+      <Chips label={copy.playRange} options={RANGES} value={range} onChange={chooseRange} />
+      {range === 'custom' && count > 0 && (
+        <View style={styles.custom}>
+          <Stepper
+            label={copy.fromAyah}
+            value={bounds.first + 1}
+            min={1}
+            max={bounds.last + 1}
+            onChange={setFrom}
+          />
+          <Stepper
+            label={copy.toAyah}
+            value={bounds.last + 1}
+            min={bounds.first + 1}
+            max={count}
+            onChange={setTo}
+          />
+        </View>
+      )}
+
+      {canSetRate && (
+        <>
+          <Text style={[sheet.label, { color: j.muted }]}>{copy.playbackSpeed}</Text>
+          <Slider
+            label={copy.playbackSpeed}
+            value={prefs.rate}
+            min={0.5}
+            max={2}
+            step={0.25}
+            onChange={(rate) => choosePrefs({ rate })}
+            format={copy.times}
+          />
+          <Chips label={copy.speed} options={RATES} value={prefs.rate} onChange={(rate) => choosePrefs({ rate })} />
+        </>
+      )}
+
+      <Chips label={copy.repeatEachAyah} options={REPEAT_AYAH} value={prefs.repeatAyah} onChange={(repeatAyah) => choosePrefs({ repeatAyah })} />
+      <Chips label={copy.repeatTheRange} options={REPEAT_RANGE} value={prefs.repeatRange} onChange={(repeatRange) => choosePrefs({ repeatRange })} />
+
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={label}
+        accessibilityState={{ disabled: primaryDisabled }}
+        disabled={primaryDisabled}
+        onPress={press}
+        style={[sheet.button, { backgroundColor: j.buttonFill, opacity: primaryDisabled ? 0.5 : 1 }]}
+      >
+        <Text style={[sheet.buttonText, { color: j.buttonInk }]}>{label}</Text>
+      </Pressable>
+    </ScrollView>
+  );
+}
+
+const styles = StyleSheet.create({
+  position: { fontFamily: 'Inter-Regular', fontSize: 14 },
+  reciter: { borderWidth: 1, borderRadius: 16, paddingHorizontal: 16 },
+  custom: { gap: 4 },
+  stepper: { minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  step: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
+  glyph: { fontFamily: 'Inter-Medium', fontSize: 24 },
+  number: { fontFamily: 'Inter-SemiBold', fontSize: 17, minWidth: 28, textAlign: 'center' },
+});
