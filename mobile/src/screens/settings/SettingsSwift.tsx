@@ -15,6 +15,7 @@ import { useJariya } from '../../theme/theme';
 import { SF } from '../../ui/native/Symbol';
 import { SwiftButton, SwiftCard, SwiftScreen, swiftFont, tappable } from '../../ui/swift';
 import type { IconName } from '../../ui/icons';
+import { useTips } from '../../state/tips';
 
 type RowProps = {
   icon: IconName;
@@ -71,7 +72,7 @@ export function SettingsSwift() {
   const j = useJariya();
   const activeId = useActiveLearnerId();
   const stats = useReadingStats(activeId);
-  const { family, appearance, reduceGlass, setFamily, setAppearance, setReduceGlass } = useThemeSettings();
+  const { family, appearance, reduceGlass, haptics, setFamily, setAppearance, setReduceGlass, setHaptics } = useThemeSettings();
   const share = () => void shareJariya();
 
   return (
@@ -120,6 +121,13 @@ export function SettingsSwift() {
             </Text>
           ))}
         </Picker>
+        <SwiftRow
+          icon="sparkle"
+          label={copy.settingsHaptics}
+          subtitle={copy.settingsHapticsHint}
+          trailing={<Toggle isOn={haptics} onIsOnChange={setHaptics} modifiers={[tint(j.accent), accessibilityLabel(copy.settingsHaptics)]} />}
+        />
+        <SwiftRow icon="gear" label={copy.settingsResetTips} subtitle={copy.settingsResetTipsHint} onPress={() => useTips.getState().reset()} />
         <SwiftRow
           icon="glass"
           label={copy.settingsReduceGlass}

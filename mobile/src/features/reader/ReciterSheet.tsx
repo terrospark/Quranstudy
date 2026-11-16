@@ -2,6 +2,7 @@ import { Pressable, ScrollView, View } from 'react-native';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { useReciters } from '../../api/queries';
 import { usePlayer } from '../../audio/player';
+import { copy } from '../../copy';
 import { haptics } from '../../haptics';
 import { useJariya } from '../../theme/theme';
 import { ErrorCard } from '../../ui/ErrorCard';
@@ -29,7 +30,7 @@ export function ReciterSheet() {
   return (
     <ScrollView contentContainerStyle={sheet.body}>
       {reciters.error ? (
-        <ErrorCard error={reciters.error} onRetry={() => void reciters.refetch()} />
+        <ErrorCard error={reciters.error} message={copy.errorReciters} onRetry={() => void reciters.refetch()} />
       ) : reciters.isLoading || !reciters.data ? (
         <ShimmerList rows={4} rowHeight={44} />
       ) : (

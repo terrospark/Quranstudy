@@ -199,7 +199,7 @@ describe('root page', () => {
       refetch,
     });
     await render(wrap());
-    expect(screen.getByText('Offline')).toBeTruthy();
+    expect(screen.getByText(copy.errorWord)).toBeTruthy();
     await fireEvent.press(screen.getByText('Try again'));
     expect(refetch).toHaveBeenCalled();
   });

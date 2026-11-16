@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { Alert, StyleSheet, type AlertButton } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { api } from '../../../api/client';
+import { copy } from '../../../copy';
 import { usePlayer } from '../../../audio/player';
 import { haptics } from '../../../haptics';
 import { waitFor } from '../../../test-utils/waitFor';
@@ -204,7 +205,7 @@ it('a verse that fails to load shows a retry inside the card', async () => {
   verseFails = true;
   await show();
   await press('Reveal');
-  await waitFor(() => screen.getByText('Could not load this ayah.'));
+  await waitFor(() => screen.getByText(copy.errorAyah));
   verseFails = false;
   await press('Try again');
   await waitFor(() => screen.getByText('ARABIC-1'));

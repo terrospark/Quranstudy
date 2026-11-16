@@ -14,6 +14,7 @@ import { parseTajweed, tajweedColour } from './tajweed';
 import { verseHighlight, wordFadeMs } from './highlight';
 import type { HighlightStyle, Script } from './readerSettings';
 import { measureAndReport, type Measurable } from './follow';
+import { markTipSeen } from '../../state/tips';
 
 export interface MushafToken {
   key: string;
@@ -240,6 +241,7 @@ const MushafWord = memo(function MushafWord({
   );
   const onPress = () => {
     if (token.marker) return;
+    markTipSeen('reader');
     if (token.word.audioUrl) void usePlayer.getState().playWord(token.word.audioUrl);
     router.push(`/reader/word?loc=${token.word.location}`);
   };
@@ -253,8 +255,8 @@ const MushafWord = memo(function MushafWord({
       testID={`mushaf-word-${token.key}`}
       accessibilityRole={token.marker ? undefined : 'button'}
       accessibilityLabel={token.marker ? `Ayah ${token.verseNumber}` : `${token.word.transliteration.text}: ${token.word.translation.text}`}
-      onPress={onPress}
-      onLongPress={onLongPress}
+      onPress={(event) => { event.stopPropagation(); onPress(); }}
+      onLongPress={(event) => { event.stopPropagation(); onLongPress(); }}
       onLayout={(event) => onLayout(token.key, event.nativeEvent.layout.width)}
       style={styles.token}
     >

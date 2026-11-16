@@ -44,7 +44,7 @@ export function QuizSwift({ mode, count, chapter, from, to, onClose }: Props) {
       case 'empty':
         return <Text modifiers={[swiftFont('ui', 16), foregroundStyle(j.soft), frame({ maxWidth: Infinity })]}>{copy.quizNothing}</Text>;
       case 'error':
-        return <SwiftError error={v.error} onRetry={v.retry} />;
+        return <SwiftError error={v.error} message={copy.errorPractice} onRetry={v.retry} />;
       case 'loading':
         return <SwiftLoading label="Loading" />;
       case 'summary':

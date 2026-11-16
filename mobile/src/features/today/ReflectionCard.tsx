@@ -1,5 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
+import { copy } from '../../copy';
 import { useJariya } from '../../theme/theme';
 import { ErrorCard } from '../../ui/ErrorCard';
 import { Glass } from '../../ui/Glass';
@@ -12,7 +13,7 @@ export function ReflectionCard() {
   const reflection = useReflectionText();
 
   if (reflection.status === 'error') {
-    return <ErrorCard error={reflection.error} onRetry={reflection.retry} />;
+    return <ErrorCard error={reflection.error} message={copy.errorReflection} onRetry={reflection.retry} />;
   }
   if (reflection.status === 'empty') return null;
   if (reflection.status === 'loading') {

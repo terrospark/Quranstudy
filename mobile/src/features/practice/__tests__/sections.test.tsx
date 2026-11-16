@@ -38,7 +38,7 @@ describe('VocabHeader', () => {
     await render(
       <VocabHeader summary={undefined} error={new Error('Offline')} onRetry={onRetry} onCustom={jest.fn()} onQuick={jest.fn()} />,
     );
-    expect(screen.getByText('Offline')).toBeTruthy();
+    expect(screen.getByText("Couldn't load practice. Check your connection.")).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
     expect(onRetry).toHaveBeenCalled();
   });

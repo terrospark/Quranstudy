@@ -16,6 +16,7 @@ import { AudioPillSwift } from '../swift/AudioPillSwift';
 import { ReaderHeaderSwift } from '../swift/ReaderHeaderSwift';
 import { ReaderToolbarSwift } from '../swift/ReaderToolbarSwift';
 import { useReaderSettings } from '../readerSettings';
+import { copy } from '../../../copy';
 
 jest.mock('expo-router', () => ({ router: { push: jest.fn(), back: jest.fn(), replace: jest.fn(), navigate: jest.fn() } }));
 jest.mock('../../../haptics', () => ({ haptics: { select: jest.fn(), tick: jest.fn(), warn: jest.fn() } }));
@@ -202,7 +203,7 @@ describe('ReaderToolbarSwift', () => {
     const refetch = jest.fn();
     (useRecitation as jest.Mock).mockReturnValue({ data: undefined, error: new Error('Audio unavailable'), refetch });
     await render(wrap(<ReaderToolbarSwift chapter={7} visibleVerse={() => null} />));
-    expect(screen.getByText('Audio unavailable')).toBeTruthy();
+    expect(screen.getByText(copy.errorAudio)).toBeTruthy();
     await fireEvent.press(screen.getByText('Try again'));
     expect(refetch).toHaveBeenCalled();
   });

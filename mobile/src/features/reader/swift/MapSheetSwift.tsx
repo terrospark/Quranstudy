@@ -6,6 +6,7 @@ import { useChapters, useJuzs } from '../../../api/queries';
 import { haptics } from '../../../haptics';
 import { usePlayRange } from '../../../state/playRange';
 import { useJariya } from '../../../theme/theme';
+import { copy } from '../../../copy';
 import { SwiftError, SwiftLoading, SwiftSheet, swiftFont, tappable } from '../../../ui/swift';
 import { juzStart } from '../JuzList';
 
@@ -60,7 +61,7 @@ export function MapSheetSwift() {
         ))}
       </Picker>
       {source.error ? (
-        <SwiftError error={source.error} onRetry={() => void source.refetch()} />
+        <SwiftError error={source.error} message={tab === 'surah' ? copy.errorSurah : copy.errorJuz} onRetry={() => void source.refetch()} />
       ) : !source.data ? (
         <SwiftLoading label="Loading" />
       ) : tab === 'surah' ? (

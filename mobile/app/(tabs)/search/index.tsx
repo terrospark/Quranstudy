@@ -2,11 +2,11 @@ import { Stack } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView } from 'react-native';
 import { copy } from '../../../src/copy';
-import { ComingSoonCard } from '../../../src/ui/ComingSoon';
+import { EmptyState } from '../../../src/ui/EmptyState';
 
 /** Search itself arrives in a later update; the field is already the system's. */
 export default function Search() {
-  const [, setQuery] = useState('');
+  const [query, setQuery] = useState('');
   return (
     <>
       <Stack.Title large>{copy.search}</Stack.Title>
@@ -16,7 +16,10 @@ export default function Search() {
         onChangeText={(e) => setQuery(e.nativeEvent.text)}
       />
       <ScrollView contentInsetAdjustmentBehavior='automatic'>
-        <ComingSoonCard />
+        <EmptyState
+          title={query.trim() ? copy.emptySearchTitle(query.trim()) : copy.emptySearchPrompt}
+          message={query.trim() ? copy.emptySearchMessage : copy.emptySearchExamples}
+        />
       </ScrollView>
     </>
   );

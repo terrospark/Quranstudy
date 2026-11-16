@@ -3,14 +3,17 @@ import { foregroundStyle } from '@expo/ui/swift-ui/modifiers';
 import { useChapters } from '../../../api/queries';
 import { useJariya } from '../../../theme/theme';
 import { AccessibleText } from '../../../ui/AccessibleText';
-import { SwiftSheet, swiftFont } from '../../../ui/swift';
+import { SwiftError, SwiftSheet, swiftFont } from '../../../ui/swift';
+import { copy } from '../../../copy';
 
 /** The surah's names, how many verses it has and where it was revealed, in SwiftUI. */
 export function SurahInfoSheetSwift({ chapterId }: { chapterId: number }) {
   const j = useJariya();
-  const chapter = useChapters().data?.find((c) => c.id === chapterId);
+  const chapters = useChapters();
+  const chapter = chapters.data?.find((c) => c.id === chapterId);
   return (
     <SwiftSheet testID="info-sheet-swift">
+      {!chapter && chapters.error ? <SwiftError error={chapters.error} message={copy.errorSurah} onRetry={() => void chapters.refetch()} /> : null}
       {chapter ? (
         <>
           <Text modifiers={[swiftFont('display', 20), foregroundStyle(j.ink)]}>{chapter.nameSimple}</Text>

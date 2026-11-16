@@ -18,7 +18,7 @@ export function WordRootSection({ location }: { location: string }) {
 
   // Before the server has the data there is simply no Root section: nothing to retry.
   if (error && isRootsUnavailable(error)) return null;
-  if (error) return <ErrorCard error={error} onRetry={() => void refetch()} />;
+  if (error) return <ErrorCard error={error} message={copy.errorWord} onRetry={() => void refetch()} />;
   if (isPending || !data) return <Shimmer width="100%" height={96} radius={16} />;
   if (!data.root) return <Text style={[sheet.rowText, { color: j.soft }]}>{copy.noRoot}</Text>;
 

@@ -59,10 +59,10 @@ export function QuizSession({ mode, count, chapter, from, to, onClose }: Props) 
           <Text style={[styles.nothing, { color: j.soft }]}>{copy.quizNothing}</Text>
         </Frame>
       );
-    case 'error':
+      case 'error':
       return (
         <Frame onClose={onClose}>
-          <ErrorCard error={v.error} onRetry={v.retry} />
+          <ErrorCard error={v.error} message={copy.errorPractice} onRetry={v.retry} />
         </Frame>
       );
     case 'loading':

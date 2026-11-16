@@ -1,11 +1,13 @@
-import { router } from 'expo-router';
-import { useCallback, useEffect, useMemo, useRef, type ComponentProps } from 'react';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps } from 'react';
 import { FlashList, type ListRenderItem } from '@shopify/flash-list';
-import { AppState, StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, Animated, AppState, Pressable, StyleSheet, View } from 'react-native';
+import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useActiveLearnerId, useChapters, useMarkDone, useVerses, useWird } from '../../api/queries';
 import type { Verse } from '../../api/types';
 import { usePlayer } from '../../audio/player';
+import { copy } from '../../copy';
 import { haptics } from '../../haptics';
 import { setVisibleVerseSource, usePlayRange } from '../../state/playRange';
 import { markReaderMounted, useReaderPosition } from '../../state/readerPosition';
@@ -16,6 +18,7 @@ import { useKeepAwake } from 'expo-keep-awake';
 import { useA11y } from '../../ui/a11y';
 import { ErrorCard } from '../../ui/ErrorCard';
 import { ShimmerList } from '../../ui/Shimmer';
+import { Tip } from '../../ui/Tip';
 import { SESSION_BAR_HEIGHT, SessionBar, useSessionBarVisible } from '../session/SessionBar';
 import { AudioPill } from './AudioPill';
 import { HEADER_HEIGHT, ReaderHeader } from './ReaderHeader';
@@ -61,6 +64,10 @@ export function ReaderScreen({ chapter, initialVerse }: Props) {
   const j = useJariya();
   const insets = useSafeAreaInsets();
   const { reduceMotion } = useA11y();
+  const [screenReaderEnabled, setScreenReaderEnabled] = useState(true);
+  const [chromeHidden, setChromeHidden] = useState(false);
+  const headerMotion = useRef(new Animated.Value(0)).current;
+  const toolbarMotion = useRef(new Animated.Value(0)).current;
   const fontScale = useReaderSettings((s) => s.fontScale);
   const script = useReaderSettings((s) => s.script);
   const showTranslation = useReaderSettings((s) => s.showTranslation);
@@ -128,7 +135,49 @@ export function ReaderScreen({ chapter, initialVerse }: Props) {
   // The controls fold away while the recitation plays and while the reader scrolls the text down,
   // and return on pause, on the way up, and on a tap.
   const playing = usePlayer((s) => s.chapter === chapter && s.playing);
+  const anyPlayback = usePlayer((s) => s.playing);
+  const playbackControlsNeeded = usePlayer((s) => s.chapter !== null && (s.verseKey !== null || s.loading || s.playing));
   const bar = useCollapsingBar(playing);
+  useEffect(() => {
+    let alive = true;
+    void AccessibilityInfo.isScreenReaderEnabled().then((enabled) => {
+      if (alive) {
+        setScreenReaderEnabled(enabled);
+        if (enabled) setChromeHidden(false);
+      }
+    });
+    const subscription = AccessibilityInfo.addEventListener('screenReaderChanged', (enabled) => {
+      setScreenReaderEnabled(enabled);
+      if (enabled) setChromeHidden(false);
+    });
+    return () => {
+      alive = false;
+      subscription.remove();
+    };
+  }, []);
+  useEffect(() => {
+    const toValue = chromeHidden ? 1 : 0;
+    if (reduceMotion) {
+      headerMotion.setValue(toValue);
+      toolbarMotion.setValue(toValue);
+      return;
+    }
+    const animations = [
+      Animated.timing(headerMotion, { toValue, duration: 180, useNativeDriver: true }),
+      Animated.timing(toolbarMotion, { toValue, duration: 180, useNativeDriver: true }),
+    ];
+    Animated.parallel(animations).start();
+    return () => animations.forEach((animation) => animation.stop());
+  }, [chromeHidden, reduceMotion, headerMotion, toolbarMotion]);
+  const toggleChrome = useCallback(() => {
+    if (screenReaderEnabled) return;
+    if (chromeHidden) bar.expand();
+    setChromeHidden(!chromeHidden);
+  }, [screenReaderEnabled, chromeHidden, bar.expand]);
+  useFocusEffect(useCallback(() => {
+    setChromeHidden(false);
+    return () => setChromeHidden(false);
+  }, []));
   const { onScrollBeginDrag: barBeginDrag, onScroll: barScroll } = bar;
   const onScrollBeginDrag = useCallback(() => {
     followPause();
@@ -247,8 +296,8 @@ export function ReaderScreen({ chapter, initialVerse }: Props) {
   );
 
   const surahHeader = useMemo(
-    () => <SurahHeader chapter={meta} chapterId={chapter} showBismillah={!!showBismillah} fontScale={fontScale} script={script} textColor={readerStyle === 'classic' ? undefined : readerColors.text} />,
-    [meta, chapter, showBismillah, fontScale, script, readerStyle, readerColors.text],
+    () => <><Tip id="reader" hidden={anyPlayback} /><SurahHeader chapter={meta} chapterId={chapter} showBismillah={!!showBismillah} fontScale={fontScale} script={script} textColor={readerStyle === 'classic' ? undefined : readerColors.text} /></>,
+    [meta, chapter, showBismillah, fontScale, script, readerStyle, readerColors.text, anyPlayback],
   );
 
   const top = headerBottom + 8;
@@ -256,7 +305,7 @@ export function ReaderScreen({ chapter, initialVerse }: Props) {
   if (verses.error) {
     body = (
       <View style={{ paddingTop: top }}>
-        <ErrorCard error={verses.error} onRetry={() => void verses.refetch()} />
+        <ErrorCard error={verses.error} message={copy.errorVerses} onRetry={() => void verses.refetch()} />
       </View>
     );
   } else if (verses.isLoading || !verses.data) {
@@ -293,14 +342,23 @@ export function ReaderScreen({ chapter, initialVerse }: Props) {
   return (
     <View testID="reader-root" style={[styles.root, { backgroundColor: readerBackground(readerStyle, j.bg, readerColors.background) }]}>
       {keepScreenOn && <KeepReaderScreenAwake />}
-      {body}
-      <Header
-        chapter={chapter}
-        meta={meta}
-        onClose={close}
-        onTafsir={layout === 'mushaf' ? undefined : openTafsir}
-        portion={inChapter.length > 0 && portion ? `${portion.done.length}/${portion.total}` : undefined}
-      />
+      <StatusBar hidden={chromeHidden} animated={!reduceMotion} />
+      <Pressable testID="reader-page-background" accessible={false} onPress={toggleChrome} style={styles.readerBody}>
+        {body}
+      </Pressable>
+      <Animated.View
+        testID="reader-header-chrome"
+        pointerEvents={chromeHidden ? 'none' : 'box-none'}
+        style={[styles.headerChrome, { opacity: headerMotion.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }), transform: [{ translateY: headerMotion.interpolate({ inputRange: [0, 1], outputRange: [0, -72] }) }] }]}
+      >
+        <Header
+          chapter={chapter}
+          meta={meta}
+          onClose={close}
+          onTafsir={layout === 'mushaf' ? undefined : openTafsir}
+          portion={inChapter.length > 0 && portion ? `${portion.done.length}/${portion.total}` : undefined}
+        />
+      </Animated.View>
       {sessionBar && (
         <View style={[styles.sessionBar, { top: insets.top + HEADER_HEIGHT }]}>
           <SessionBar step="read" />
@@ -311,10 +369,16 @@ export function ReaderScreen({ chapter, initialVerse }: Props) {
         pointerEvents="box-none"
         style={[styles.bottom, { bottom: insets.bottom + 16 }, bar.collapsed ? styles.bottomCollapsed : styles.bottomOpen]}
       >
-        <View pointerEvents="box-none" style={bar.collapsed ? undefined : styles.audioPill}>
+        <Animated.View pointerEvents={chromeHidden && !playbackControlsNeeded ? 'none' : 'box-none'} style={[bar.collapsed ? undefined : styles.audioPill, { opacity: chromeHidden && !playbackControlsNeeded ? 0 : 1 }]}>
           <Pill chapter={chapter} visibleVerse={visibleVerse} collapsed={bar.collapsed} />
-        </View>
-        <Toolbar chapter={chapter} visibleVerse={visibleVerse} collapsed={bar.collapsed} onExpand={bar.expand} />
+        </Animated.View>
+        <Animated.View
+          testID="reader-toolbar-chrome"
+          pointerEvents={chromeHidden ? 'none' : 'auto'}
+          style={{ opacity: toolbarMotion.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }), transform: [{ translateY: toolbarMotion.interpolate({ inputRange: [0, 1], outputRange: [0, 72] }) }] }}
+        >
+          <Toolbar chapter={chapter} visibleVerse={visibleVerse} collapsed={bar.collapsed} onExpand={bar.expand} />
+        </Animated.View>
       </View>
     </View>
   );
@@ -331,6 +395,8 @@ function readerBackground(style: TafsirReadingStyle, classicBackground: string, 
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
+  readerBody: { flex: 1 },
+  headerChrome: { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 2 },
   loading: { paddingHorizontal: 20 },
   // The player sits on the toolbar. Folded, both shrink to round buttons at the right edge.
   bottom: { position: 'absolute', left: 0, right: 0, gap: 8 },

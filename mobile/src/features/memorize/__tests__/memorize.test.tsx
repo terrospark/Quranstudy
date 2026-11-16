@@ -6,6 +6,7 @@ import { Dimensions } from 'react-native';
 import { withRepeat } from 'react-native-reanimated';
 import { api } from '../../../api/client';
 import type { Chapter, HifzSummary, Juz } from '../../../api/types';
+import { copy } from '../../../copy';
 import { haptics } from '../../../haptics';
 import { waitFor } from '../../../test-utils/waitFor';
 import { useA11y, useIsActive } from '../../../ui/a11y';
@@ -212,7 +213,7 @@ describe('TargetCard', () => {
       throw new Error('Target unavailable');
     });
     await render(wrap(<TargetCard learnerId="l1" />));
-    await waitFor(() => expect(screen.getByText('Target unavailable')).toBeTruthy());
+    await waitFor(() => expect(screen.getByText(copy.errorMemorize)).toBeTruthy());
     expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy();
   });
 });
@@ -296,7 +297,7 @@ describe('SurahGrid', () => {
   it('shows its own error with a retry when the hifz list fails', async () => {
     apiMock.mockRejectedValue(new Error('Hifz unavailable'));
     await render(wrap(grid));
-    await waitFor(() => expect(screen.getByText('Hifz unavailable')).toBeTruthy());
+    await waitFor(() => expect(screen.getByText(copy.errorMemorize)).toBeTruthy());
     expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy();
   });
 });

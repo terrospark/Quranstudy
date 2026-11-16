@@ -79,7 +79,10 @@ export function SurahHeader({ chapter, chapterId, showBismillah, fontScale, scri
           accessibilityLabel="Surah information"
           accessibilityState={{ disabled: !chapter }}
           disabled={!chapter}
-          onPress={() => router.push(`/reader/info?chapter=${chapterId}`)}
+          onPress={(event) => {
+            event.stopPropagation();
+            router.push(`/reader/info?chapter=${chapterId}`);
+          }}
           style={[styles.info, { opacity: chapter ? 1 : 0.4 }]}
         >
           <Icon name="info" color={j.soft} size={20} />

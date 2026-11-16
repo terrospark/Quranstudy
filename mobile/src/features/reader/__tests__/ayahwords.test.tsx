@@ -105,7 +105,7 @@ describe('ayah words sheet', () => {
       refetch,
     });
     await render(wrap(<AyahWordsSheet verseKey="1:2" />));
-    expect(screen.getByText('Offline')).toBeTruthy();
+    expect(screen.getByText("Couldn't load this ayah. Check your connection.")).toBeTruthy();
     await fireEvent.press(screen.getByText('Try again'));
     expect(refetch).toHaveBeenCalled();
   });

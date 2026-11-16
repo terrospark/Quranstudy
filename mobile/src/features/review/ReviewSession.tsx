@@ -6,6 +6,7 @@ import Animated, { FadeIn, SlideInRight } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { dueKey, summaryKey, useHifzDue, useReview } from '../../api/hifz';
 import { usePlayer } from '../../audio/player';
+import { copy } from '../../copy';
 import { haptics } from '../../haptics';
 import { FADE_MS, springs } from '../../theme/motion';
 import { useJariya } from '../../theme/theme';
@@ -15,6 +16,7 @@ import { Glass } from '../../ui/Glass';
 import { Shimmer } from '../../ui/Shimmer';
 import { ReviewCard } from './ReviewCard';
 import { ReviewSummary } from './ReviewSummary';
+import { EmptyState } from '../../ui/EmptyState';
 import { goodCount, initialReviewState, reviewReducer, type ReviewResult } from './session';
 
 interface ReviewSessionProps {
@@ -58,7 +60,7 @@ export function ReviewSession({ learnerId, onExit, onFinish, banner }: ReviewSes
 
   let body: ReactNode;
   if (due.error && !due.data) {
-    body = <ErrorCard error={due.error} onRetry={() => void due.refetch()} />;
+    body = <ErrorCard error={due.error} message={copy.errorReview} onRetry={() => void due.refetch()} />;
   } else {
     body = (
       <View accessible accessibilityLabel="Loading" accessibilityRole="progressbar" style={styles.pad}>
@@ -160,16 +162,7 @@ function ActiveSession({ learnerId, queue, onLeave, onFinish, banner }: ActiveSe
   if (total === 0) {
     return (
       <Frame onClose={onLeave} progress={null} banner={banner}>
-        <Glass style={[styles.empty, styles.margin]}>
-          <Text style={[styles.emptyText, { color: j.ink }]}>Nothing to review today</Text>
-          <Pressable
-            accessibilityRole="button"
-            onPress={onFinish}
-            style={[styles.done, { backgroundColor: j.buttonFill }]}
-          >
-            <Text style={[styles.answerText, { color: j.buttonInk }]}>Done</Text>
-          </Pressable>
-        </Glass>
+        <EmptyState title={copy.reviewEmptyTitle} message={copy.reviewEmptyMessage} actionLabel={copy.done} onAction={onFinish} />
       </Frame>
     );
   }

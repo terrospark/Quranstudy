@@ -2,6 +2,7 @@ import { HStack, Image, Spacer, Text, VStack } from '@expo/ui/swift-ui';
 import { accessibilityAddTraits, foregroundStyle, frame } from '@expo/ui/swift-ui/modifiers';
 import { useReciters } from '../../../api/queries';
 import { usePlayer } from '../../../audio/player';
+import { copy } from '../../../copy';
 import { haptics } from '../../../haptics';
 import { useJariya } from '../../../theme/theme';
 import { SwiftError, SwiftLoading, SwiftSheet, swiftFont, tappable } from '../../../ui/swift';
@@ -26,7 +27,7 @@ export function ReciterSheetSwift() {
   return (
     <SwiftSheet testID="reciter-sheet-swift">
       {reciters.error ? (
-        <SwiftError error={reciters.error} onRetry={() => void reciters.refetch()} />
+        <SwiftError error={reciters.error} message={copy.errorReciters} onRetry={() => void reciters.refetch()} />
       ) : reciters.isLoading || !reciters.data ? (
         <SwiftLoading label="Loading" />
       ) : (

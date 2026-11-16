@@ -3,6 +3,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { localDate } from '../../api/dates';
+import { copy } from '../../copy';
 import { useActiveLearnerId, useWird } from '../../api/queries';
 import { useDailySession } from '../../state/dailySession';
 import { useJariya } from '../../theme/theme';
@@ -35,7 +36,7 @@ export function ReflectStep() {
 
   let body;
   if (reflection.status === 'error') {
-    body = <ErrorCard error={reflection.error} onRetry={reflection.retry} />;
+    body = <ErrorCard error={reflection.error} message={copy.errorReflection} onRetry={reflection.retry} />;
   } else if (reflection.status === 'ready') {
     body = (
       <>

@@ -124,7 +124,10 @@ export const TafsirText = memo(function TafsirText({
           key={id}
           accessibilityRole="button"
           accessibilityLabel={copy.tafsirArabicCollapse}
-          onPress={() => setExpandedArabic((current) => new Set([...current].filter((key) => key !== id)))}
+          onPress={(event) => {
+            event.stopPropagation();
+            setExpandedArabic((current) => new Set([...current].filter((key) => key !== id)));
+          }}
           style={inline ? styles.inlineArabic : styles.expandedArabic}
         >
           <Text accessibilityLanguage="ar" style={[styles.arabic, { color: palette.text, fontSize: scaledSize * 1.25, lineHeight: Math.round(scaledSize * 2.1) }]}>{text}</Text>
@@ -136,7 +139,10 @@ export const TafsirText = memo(function TafsirText({
         key={id}
         accessibilityRole="button"
         accessibilityLabel={copy.tafsirArabicExpand}
-        onPress={() => setExpandedArabic((current) => new Set(current).add(id))}
+        onPress={(event) => {
+          event.stopPropagation();
+          setExpandedArabic((current) => new Set(current).add(id));
+        }}
         style={[styles.arabicChip, inline && styles.inlineArabic]}
       >
           <Text style={[styles.chipText, { color: palette.heading }]}>{copy.tafsirArabicChip}</Text>
@@ -179,13 +185,14 @@ export const TafsirText = memo(function TafsirText({
             accessibilityLanguage={/[\u0600-\u06ff]/.test(part.text) ? 'ar' : undefined}
             accessibilityRole="button"
             accessibilityLabel={`${entry.term}: ${entry.definition}`}
-            onPress={() =>
+            onPress={(event) => {
+              event.stopPropagation();
               setSelectedGlossary((current) =>
                 current !== null && current.entry === entry && current.blockIndex === blockIndex
                   ? null
                   : { entry, blockIndex },
-              )
-            }
+              );
+            }}
             style={[runStyle(run), styles.glossaryTerm]}
           >
             {part.text}
@@ -255,7 +262,7 @@ export const TafsirText = memo(function TafsirText({
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={copy.tafsirGlossaryDismiss}
-              onPress={() => setSelectedGlossary(null)}
+              onPress={(event) => { event.stopPropagation(); setSelectedGlossary(null); }}
               style={styles.glossaryDismiss}
             >
               <Text style={[styles.glossaryDismissText, { color: palette.heading }]}>×</Text>

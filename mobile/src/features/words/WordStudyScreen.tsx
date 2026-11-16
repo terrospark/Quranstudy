@@ -11,6 +11,7 @@ import { useJariya } from '../../theme/theme';
 import { ErrorCard } from '../../ui/ErrorCard';
 import { Shimmer } from '../../ui/Shimmer';
 import { WordStudyRow } from './WordStudyRow';
+import { EmptyState } from '../../ui/EmptyState';
 
 type Item =
   | { kind: 'header'; key: string; chapter: number; count: number }
@@ -67,11 +68,11 @@ export function WordStudyScreen({ lemma }: { lemma: string }) {
 
   let body;
   if (q.data && items.length === 0) {
-    body = <Text style={[styles.note, { color: j.soft }]}>{copy.wordStudyEmpty}</Text>;
+    body = <EmptyState title={copy.emptyWordStudyTitle} message={copy.emptyWordStudyMessage} />;
   } else if (q.error && isRootsUnavailable(q.error)) {
     body = <Text style={[styles.note, { color: j.soft }]}>{copy.rootsUnavailable}</Text>;
   } else if (q.error && !q.data) {
-    body = <ErrorCard error={q.error} onRetry={() => void q.refetch()} />;
+    body = <ErrorCard error={q.error} message={copy.errorWord} onRetry={() => void q.refetch()} />;
   } else if (!q.data) {
     body = <Shimmer width="100%" height={160} radius={16} />;
   }

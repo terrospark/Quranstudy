@@ -220,7 +220,7 @@ describe('word sheet root section', () => {
     });
     await render(wrap(<WordSheet loc="1:2:1" />));
     expect(screen.getByText('All praises')).toBeTruthy();
-    expect(screen.getByText('Offline')).toBeTruthy();
+    expect(screen.getByText(copy.errorWord)).toBeTruthy();
     await fireEvent.press(screen.getByText('Try again'));
     expect(refetch).toHaveBeenCalled();
   });

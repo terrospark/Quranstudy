@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { isRootsUnavailable, useRoot, type RootDetail } from '../../api/roots';
+import { ApiError } from '../../api/errors';
 import { copy } from '../../copy';
 import { useJariya } from '../../theme/theme';
 import { ErrorCard } from '../../ui/ErrorCard';
@@ -74,7 +75,7 @@ export function RootScreen({ letters }: { letters: string }) {
   } else if (error && isRootsUnavailable(error)) {
     body = <Text style={[styles.note, { color: j.soft }]}>{copy.rootsUnavailable}</Text>;
   } else if (error) {
-    body = <ErrorCard error={error} onRetry={() => void refetch()} />;
+    body = <ErrorCard error={error} message={error instanceof ApiError && error.status === 404 ? error.message : copy.errorWord} onRetry={() => void refetch()} />;
   } else if (isPending) {
     body = <Shimmer width="100%" height={160} radius={16} />;
   }

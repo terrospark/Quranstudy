@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import Animated, { FadeOut } from 'react-native-reanimated';
 import { useVerseByKey } from '../../api/hifz';
+import { copy } from '../../copy';
 import { useChapters, useRecitation } from '../../api/queries';
 import type { Verse } from '../../api/types';
 import { usePlayer } from '../../audio/player';
@@ -64,7 +65,7 @@ function Revealed({ verse, url }: { verse: UseQueryResult<Verse>; url: string | 
   const fontScale = useReaderSettings((s) => s.fontScale);
   const playWord = usePlayer((s) => s.playWord);
 
-  if (verse.error) return <ErrorCard error={verse.error} onRetry={() => void verse.refetch()} />;
+  if (verse.error) return <ErrorCard error={verse.error} message={copy.errorAyah} onRetry={() => void verse.refetch()} />;
   if (!verse.data) {
     return (
       <View accessible accessibilityLabel="Loading" accessibilityRole="progressbar" style={styles.loading}>

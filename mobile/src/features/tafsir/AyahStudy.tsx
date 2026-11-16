@@ -24,9 +24,9 @@ function InlineTafsir({ verseKey, readerStyle }: { verseKey: string; readerStyle
   const { data, error, refetch } = useTafsir('simple', verseKey, true, language);
   if (error && !data) {
     return (
-      <Pressable accessibilityRole="button" onPress={() => void refetch()} style={styles.link}>
+      <Pressable accessibilityRole="button" onPress={(event) => { event.stopPropagation(); void refetch(); }} style={styles.link}>
         <Text style={[styles.linkText, { color: j.soft }]}>
-          {error.message} · <Text style={{ color: j.goldText }}>{copy.retry}</Text>
+          {copy.errorTafsir} · <Text style={{ color: j.goldText }}>{copy.retry}</Text>
         </Text>
       </Pressable>
     );
@@ -43,7 +43,7 @@ function InlineTafsir({ verseKey, readerStyle }: { verseKey: string; readerStyle
   if (first !== verseKey) {
     // The passage is shown once, on the first ayah it explains.
     return (
-      <Pressable accessibilityRole="link" onPress={() => openSheet(first, 'simple')} style={styles.link}>
+        <Pressable accessibilityRole="link" onPress={(event) => { event.stopPropagation(); openSheet(first, 'simple'); }} style={styles.link}>
         <Text style={[styles.linkText, { color: j.goldText }]}>{copy.tafsirExplainedWith(first)}</Text>
       </Pressable>
     );
@@ -55,7 +55,7 @@ function InlineTafsir({ verseKey, readerStyle }: { verseKey: string; readerStyle
       ) : (
         <Text style={[styles.linkText, { color: j.soft }]}>{copy.tafsirEmpty}</Text>
       )}
-      <Pressable accessibilityRole="link" onPress={() => openSheet(verseKey, 'moderate')} style={styles.link}>
+      <Pressable accessibilityRole="link" onPress={(event) => { event.stopPropagation(); openSheet(verseKey, 'moderate'); }} style={styles.link}>
         <Text style={[styles.linkText, { color: j.goldText }]}>{copy.tafsirReadMore}</Text>
       </Pressable>
     </View>
@@ -91,7 +91,7 @@ export const AyahStudy = memo(function AyahStudy({
         accessibilityRole="tab"
         accessibilityLabel={label}
         accessibilityState={{ selected: on }}
-        onPress={() => choose(t)}
+        onPress={(event) => { event.stopPropagation(); choose(t); }}
         style={styles.tab}
       >
         <Text style={[styles.tabText, { color: readerStyle === 'classic' ? (on ? j.ink : j.muted) : translationColors.text, opacity: readerStyle === 'classic' || on ? 1 : 0.6, borderBottomColor: on ? j.goldText : 'transparent' }]}>
