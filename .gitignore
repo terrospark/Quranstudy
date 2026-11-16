@@ -32,3 +32,6 @@ mobile/.expo
 *.corpus.txt
 quranic-corpus-morphology*
 !server/test/roots/fixtures/*.corpus.txt
+
+# Dependencies and test caches
+node_modules/
