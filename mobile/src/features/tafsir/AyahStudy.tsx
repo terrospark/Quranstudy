@@ -18,7 +18,7 @@ const openSheet = (key: string, level: 'simple' | 'moderate') =>
   router.push(`/reader/tafsir?key=${key}&level=${level}` as never);
 
 /** Simple tafsir under one ayah. Mounted only once the Tafsir tab is chosen, so nothing fetches before. */
-function InlineTafsir({ verseKey }: { verseKey: string }) {
+function InlineTafsir({ verseKey, readerStyle }: { verseKey: string; readerStyle: TafsirReadingStyle }) {
   const j = useJariya();
   const language = useTafsirReading((state) => state.language);
   const { data, error, refetch } = useTafsir('simple', verseKey, true, language);
@@ -51,7 +51,7 @@ function InlineTafsir({ verseKey }: { verseKey: string }) {
   return (
     <View style={styles.inline}>
       {data.html ? (
-          <TafsirText html={data.html} size={15.5} language={language} />
+          <TafsirText html={data.html} size={15.5} language={language} {...(readerStyle === 'classic' ? {} : { style: readerStyle })} />
       ) : (
         <Text style={[styles.linkText, { color: j.soft }]}>{copy.tafsirEmpty}</Text>
       )}
@@ -96,7 +96,7 @@ export const AyahStudy = memo(function AyahStudy({
         onPress={() => choose(t)}
         style={styles.tab}
       >
-        <Text style={[styles.tabText, { color: on ? j.ink : j.muted, borderBottomColor: on ? j.goldText : 'transparent' }]}>
+        <Text style={[styles.tabText, { color: readerStyle === 'classic' ? (on ? j.ink : j.muted) : translationColors.text, opacity: readerStyle === 'classic' || on ? 1 : 0.6, borderBottomColor: on ? j.goldText : 'transparent' }]}>
           {label}
         </Text>
       </Pressable>
@@ -128,7 +128,7 @@ export const AyahStudy = memo(function AyahStudy({
           </Text>
         ))
       ) : (
-        <InlineTafsir verseKey={verseKey} />
+        <InlineTafsir verseKey={verseKey} readerStyle={readerStyle} />
       )}
     </View>
   );

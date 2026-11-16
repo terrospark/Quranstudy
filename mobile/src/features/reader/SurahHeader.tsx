@@ -34,6 +34,8 @@ function Rule({ color }: { color: string }) {
 }
 
 interface Props {
+  /** The page style's text colour; the theme ink when not given. */
+  textColor?: string;
   chapter: Chapter | undefined;
   chapterId: number;
   /** The surah does not carry the basmala as its first ayah, so it is shown above. */
@@ -42,8 +44,9 @@ interface Props {
 }
 
 /** The surah's frame: ornament, the Arabic name with an info button, then the basmala. */
-export function SurahHeader({ chapter, chapterId, showBismillah, fontScale }: Props) {
+export function SurahHeader({ chapter, chapterId, showBismillah, fontScale, textColor }: Props) {
   const j = useJariya();
+  const ink = textColor ?? j.ink;
   const g = wordGeometry(fontScale, PixelRatio.getFontScale(), 'uthmani', false);
   return (
     <View style={styles.root}>
@@ -54,7 +57,7 @@ export function SurahHeader({ chapter, chapterId, showBismillah, fontScale }: Pr
           // VoiceOver reads the Latin name; the Arabic stays on screen.
           accessibilityLabel={chapter?.nameSimple ?? `Surah ${chapterId}`}
           maxFontSizeMultiplier={1.3}
-          style={[chapter ? styles.name : styles.nameLatin, { color: j.ink }]}>
+          style={[chapter ? styles.name : styles.nameLatin, { color: ink }]}>
           {chapter ? chapter.nameArabic : `Surah ${chapterId}`}
         </Text>
         <Pressable
@@ -70,7 +73,7 @@ export function SurahHeader({ chapter, chapterId, showBismillah, fontScale }: Pr
       </View>
       <Rule color={j.goldBadge} />
       {showBismillah && (
-        <Text style={[styles.bismillah, { color: j.ink, fontSize: g.arabicFont, lineHeight: g.arabicLine }]}>{BISMILLAH}</Text>
+        <Text style={[styles.bismillah, { color: ink, fontSize: g.arabicFont, lineHeight: g.arabicLine }]}>{BISMILLAH}</Text>
       )}
     </View>
   );

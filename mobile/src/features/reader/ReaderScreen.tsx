@@ -222,8 +222,8 @@ export function ReaderScreen({ chapter, initialVerse }: Props) {
   );
 
   const surahHeader = useMemo(
-    () => <SurahHeader chapter={meta} chapterId={chapter} showBismillah={!!showBismillah} fontScale={fontScale} />,
-    [meta, chapter, showBismillah, fontScale],
+    () => <SurahHeader chapter={meta} chapterId={chapter} showBismillah={!!showBismillah} fontScale={fontScale} textColor={readerStyle === 'classic' ? undefined : readerColors.text} />,
+    [meta, chapter, showBismillah, fontScale, readerStyle, readerColors.text],
   );
 
   const top = headerBottom + 8;
