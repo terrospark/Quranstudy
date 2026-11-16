@@ -19,6 +19,8 @@ describe('reader settings persistence defaults', () => {
       translationScale: 1,
       readerStyle: 'classic',
       keepScreenOn: false,
+      layout: 'wordByWord',
+      highlightStyle: 'box',
     });
   });
 
@@ -34,13 +36,17 @@ describe('reader settings persistence defaults', () => {
       translationScale: 1,
       readerStyle: 'classic',
       keepScreenOn: false,
+      layout: 'wordByWord',
+      highlightStyle: 'box',
     });
     expect(migrated.setTranslation).toBe(useReaderSettings.getState().setTranslation);
   });
 
   it('falls back to Uthmani and Saheeh International for unknown persisted choices', () => {
-    const merged = mergeReaderSettings({ script: 'unknown', translationId: 234 }, useReaderSettings.getState());
+    const merged = mergeReaderSettings({ script: 'unknown', translationId: 234, layout: 'columns', highlightStyle: 'pulse' }, useReaderSettings.getState());
     expect(merged.script).toBe('uthmani');
     expect(merged.translationId).toBe(20);
+    expect(merged.layout).toBe('wordByWord');
+    expect(merged.highlightStyle).toBe('box');
   });
 });

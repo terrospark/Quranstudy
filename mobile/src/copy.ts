@@ -226,6 +226,13 @@ export const copy = Object.freeze({
   readerTajweed: 'Tajweed colours',
   readerTajweedScriptNote: 'Tajweed colours need the Uthmani or Naskh script.',
   readerTajweedLegendLink: 'What do the colours mean?',
+  readerLayout: 'Layout',
+  readerLayoutWordByWord: 'Word by word',
+  readerLayoutMushaf: 'Mushaf',
+  readerWordHighlight: 'Word highlight',
+  readerHighlightBox: 'Box',
+  readerHighlightGlow: 'Glow',
+  readerGlowHint: 'Glow lights the recited word without a background.',
   tajweedLegendTitle: 'Tajweed colour key',
   tajweedRuleNames: {
     ham_wasl: 'Hamzat al-wasl',

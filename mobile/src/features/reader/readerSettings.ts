@@ -13,6 +13,8 @@ export const TRANSLATION_SCALE_STEP = 0.1;
 
 /** How the Arabic is written and typeset in the reader. */
 export type Script = 'uthmani' | 'naskh' | 'imlaei' | 'indopak';
+export type ReaderLayout = 'wordByWord' | 'mushaf';
+export type HighlightStyle = 'box' | 'glow';
 
 interface ReaderSettings {
   fontScale: number;
@@ -23,6 +25,8 @@ interface ReaderSettings {
   translationScale: number;
   readerStyle: TafsirReadingStyle;
   keepScreenOn: boolean;
+  layout: ReaderLayout;
+  highlightStyle: HighlightStyle;
   reciterId: number;
   translationId: number;
   setTranslationScale: (scale: number) => void;
@@ -33,6 +37,8 @@ interface ReaderSettings {
   setTajweed: (show: boolean) => void;
   setReaderStyle: (style: TafsirReadingStyle) => void;
   setKeepScreenOn: (keepScreenOn: boolean) => void;
+  setLayout: (layout: ReaderLayout) => void;
+  setHighlightStyle: (style: HighlightStyle) => void;
   setReciter: (id: number) => void;
   setTranslation: (id: number) => void;
 }
@@ -56,6 +62,8 @@ export function mergeReaderSettings(persisted: unknown, current: ReaderSettings)
     translationScale: typeof saved.translationScale === 'number' ? clampTranslationScale(saved.translationScale) : 1,
     readerStyle: ['classic', 'paper', 'easy', 'night', 'highContrast'].includes(saved.readerStyle ?? '') ? saved.readerStyle! : 'classic',
     keepScreenOn: typeof saved.keepScreenOn === 'boolean' ? saved.keepScreenOn : false,
+    layout: ['wordByWord', 'mushaf'].includes(saved.layout ?? '') ? saved.layout! : 'wordByWord',
+    highlightStyle: ['box', 'glow'].includes(saved.highlightStyle ?? '') ? saved.highlightStyle! : 'box',
   };
 }
 
@@ -70,6 +78,8 @@ export const useReaderSettings = create<ReaderSettings>()(
       translationScale: 1,
       readerStyle: 'classic',
       keepScreenOn: false,
+      layout: 'wordByWord',
+      highlightStyle: 'box',
       reciterId: 7,
       translationId: 20,
       setFontScale: (scale) => set({ fontScale: clampScale(scale) }),
@@ -80,13 +90,15 @@ export const useReaderSettings = create<ReaderSettings>()(
       setTajweed: (tajweed) => set({ tajweed }),
       setReaderStyle: (readerStyle) => set({ readerStyle }),
       setKeepScreenOn: (keepScreenOn) => set({ keepScreenOn }),
+      setLayout: (layout) => set({ layout }),
+      setHighlightStyle: (highlightStyle) => set({ highlightStyle }),
       setReciter: (reciterId) => set({ reciterId }),
       setTranslation: (translationId) => set({ translationId }),
     }),
     {
       name: 'jariya.reader',
       storage: createJSONStorage(() => AsyncStorage),
-      partialize: ({ fontScale, script, showTranslation, showWordMeanings, tajweed, translationScale, readerStyle, keepScreenOn, reciterId, translationId }) => ({
+      partialize: ({ fontScale, script, showTranslation, showWordMeanings, tajweed, translationScale, readerStyle, keepScreenOn, layout, highlightStyle, reciterId, translationId }) => ({
         fontScale,
         script,
         showTranslation,
@@ -95,6 +107,8 @@ export const useReaderSettings = create<ReaderSettings>()(
         translationScale,
         readerStyle,
         keepScreenOn,
+        layout,
+        highlightStyle,
         reciterId,
         translationId,
       }),

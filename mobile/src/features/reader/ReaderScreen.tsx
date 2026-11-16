@@ -30,6 +30,7 @@ import { useAutoScroll } from './useAutoScroll';
 import { useCollapsingBar } from './useCollapsingBar';
 import { useReadingTimer } from './useReadingTimer';
 import { VerseTile, type WirdMark } from './VerseTile';
+import { groupMushafLines, MushafLine, MushafPageSeparator, type MushafItem } from './MushafLines';
 
 const PILL_HEIGHT = 56;
 /** Room under the text for the player (56), the toolbar (64), their gaps and the margin. */
@@ -41,7 +42,8 @@ interface Props {
   initialVerse?: number;
 }
 
-const keyOf = (v: Verse) => v.verseKey;
+type ReaderListItem = Verse | MushafItem;
+const readerItemKey = (item: ReaderListItem) => ('type' in item ? item.key : item.verseKey);
 /**
  * An ayah counts as on screen once a fifth of it shows, so a sliver left under the floating
  * header is not "the first ayah" for bookmarks, the saved place or the pill's Play. A fifth
@@ -68,6 +70,8 @@ export function ReaderScreen({ chapter, initialVerse }: Props) {
   const translationId = useReaderSettings((s) => s.translationId);
   const readerStyle = useReaderSettings((s) => s.readerStyle);
   const keepScreenOn = useReaderSettings((s) => s.keepScreenOn);
+  const layout = useReaderSettings((s) => s.layout);
+  const highlightStyle = useReaderSettings((s) => s.highlightStyle);
   const readerColors = readingStyleColors(readerStyle, j);
 
   const { data: chapters, error: chaptersError } = useChapters();
@@ -106,7 +110,20 @@ export function ReaderScreen({ chapter, initialVerse }: Props) {
   // The text is read in the band between the header and the bottom controls; it follows the
   // recitation inside that band (open controls: player 56 + gap 8 + toolbar 64 + margin 16).
   const bottomInset = insets.bottom + 16 + 56 + 8 + 64;
-  const follow = useAutoScroll<Verse>(chapter, keys, headerBottom, bottomInset);
+  const mushafItems = useMemo(() => groupMushafLines(verses.data ?? [], script), [verses.data, script]);
+  const itemIndexByVerse = useMemo(() => {
+    const indices = new Map<string, number>();
+    if (layout === 'mushaf') {
+      mushafItems.forEach((item, index) => {
+        if (item.type === 'line') item.verseKeys.forEach((key) => indices.set(key, index));
+      });
+    } else {
+      (keys ?? []).forEach((key, index) => indices.set(key, index));
+    }
+    return indices;
+  }, [layout, mushafItems, keys]);
+  const indexForKey = useCallback((key: string) => itemIndexByVerse.get(key) ?? -1, [itemIndexByVerse]);
+  const follow = useAutoScroll<ReaderListItem>(chapter, keys, headerBottom, bottomInset, indexForKey);
   const { list, onScrollBeginDrag: followPause, onScroll: followScroll } = follow;
   // The controls fold away while the recitation plays and while the reader scrolls the text down,
   // and return on pause, on the way up, and on a tap.
@@ -140,15 +157,19 @@ export function ReaderScreen({ chapter, initialVerse }: Props) {
 
   // Open at the requested ayah. The list mounts only once the verses are in, so this is right
   // on its first render and the list never shows ayah 1 first.
-  const initialIndex = useMemo(
-    () => (initialVerse && verses.data ? verses.data.findIndex((v) => v.verseNumber === initialVerse) : -1),
-    [initialVerse, verses.data],
-  );
+  const initialIndex = useMemo(() => {
+    if (!initialVerse || !verses.data) return -1;
+    const key = `${chapter}:${initialVerse}`;
+    return layout === 'mushaf'
+      ? itemIndexByVerse.get(key) ?? -1
+      : verses.data.findIndex((v) => v.verseNumber === initialVerse);
+  }, [chapter, initialVerse, verses.data, layout, itemIndexByVerse]);
 
   const firstVisible = useRef<number | null>(null);
-  const onViewableItemsChanged = useCallback(({ viewableItems }: { viewableItems: { item: Verse }[] }) => {
+  const onViewableItemsChanged = useCallback(({ viewableItems }: { viewableItems: { item: ReaderListItem }[] }) => {
     // Nothing over the threshold (inside a very tall ayah): keep the last ayah seen.
-    if (viewableItems.length > 0) firstVisible.current = viewableItems[0].item.verseNumber;
+    const first = viewableItems.find(({ item }) => !('type' in item) || item.type === 'line')?.item;
+    if (first) firstVisible.current = 'type' in first ? (first.type === 'line' ? first.firstVerseNumber : firstVisible.current) : first.verseNumber;
   }, []);
   // Before the list reports (its first 250 ms), the ayah the reader opened at stands in.
   const visibleVerse = useCallback(() => firstVisible.current ?? initialVerse ?? null, [initialVerse]);
@@ -200,24 +221,29 @@ export function ReaderScreen({ chapter, initialVerse }: Props) {
   const Toolbar = swift ? ReaderToolbarSwift : ReaderToolbar;
 
   const fadeMs = reduceMotion ? 0 : HIGHLIGHT_MS;
-  const renderItem = useCallback<ListRenderItem<Verse>>(
+  const renderItem = useCallback<ListRenderItem<ReaderListItem>>(
     ({ item }) => (
-      <VerseTile
-        verse={item}
-        fontScale={fontScale}
-        script={script}
-        showTranslation={showTranslation}
-        showWordMeanings={showWordMeanings}
-        tajweed={tajweed}
-        translationScale={translationScale}
-        readerStyle={readerStyle}
-        wird={wirdMark(item.verseKey)}
-        fadeMs={fadeMs}
-        onMarkDone={onMarkDone}
-        learnerId={learnerId}
-      />
+      'type' in item
+        ? item.type === 'line'
+          ? <MushafLine item={item} fontScale={fontScale} script={script} tajweed={tajweed} readerStyle={readerStyle} highlightStyle={highlightStyle} fadeMs={fadeMs} />
+          : <MushafPageSeparator pageNumber={item.pageNumber} />
+        : <VerseTile
+            verse={item}
+            fontScale={fontScale}
+            script={script}
+            showTranslation={showTranslation}
+            showWordMeanings={showWordMeanings}
+            tajweed={tajweed}
+            translationScale={translationScale}
+            readerStyle={readerStyle}
+            highlightStyle={highlightStyle}
+            wird={wirdMark(item.verseKey)}
+            fadeMs={fadeMs}
+            onMarkDone={onMarkDone}
+            learnerId={learnerId}
+          />
     ),
-    [fontScale, script, showTranslation, showWordMeanings, tajweed, translationScale, readerStyle, wirdMark, fadeMs, onMarkDone, learnerId],
+    [fontScale, script, showTranslation, showWordMeanings, tajweed, translationScale, readerStyle, highlightStyle, wirdMark, fadeMs, onMarkDone, learnerId],
   );
 
   const surahHeader = useMemo(
@@ -244,9 +270,9 @@ export function ReaderScreen({ chapter, initialVerse }: Props) {
       <FlashList
         ref={list}
         testID="reader-list"
-        data={verses.data}
+        data={(layout === 'mushaf' ? mushafItems : verses.data) as ReaderListItem[]}
         extraData={renderItem}
-        keyExtractor={keyOf}
+        keyExtractor={readerItemKey}
         renderItem={renderItem}
         initialScrollIndex={initialIndex > 0 ? initialIndex : undefined}
         // FlashList puts the item at the top and adds viewOffset: negative clears the header.
@@ -272,7 +298,7 @@ export function ReaderScreen({ chapter, initialVerse }: Props) {
         chapter={chapter}
         meta={meta}
         onClose={close}
-        onTafsir={openTafsir}
+        onTafsir={layout === 'mushaf' ? undefined : openTafsir}
         portion={inChapter.length > 0 && portion ? `${portion.done.length}/${portion.total}` : undefined}
       />
       {sessionBar && (

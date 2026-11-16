@@ -11,7 +11,7 @@ import { usePlayback } from '../../state/playback';
 import { useJariya } from '../../theme/theme';
 import { measureAndReport, type Measurable } from './follow';
 import { wordGeometry, type WordGeometry } from './geometry';
-import type { Script } from './readerSettings';
+import type { HighlightStyle, Script } from './readerSettings';
 import type { TafsirReadingStyle } from '../../theme/readingStyles';
 import { readingStyleColors } from '../../theme/readingStyles';
 import { blend } from '../../theme/contrast';
@@ -61,13 +61,14 @@ interface WordCellProps {
   tajweed: boolean;
   readerStyle: TafsirReadingStyle;
   readerBackground: string;
+  highlightStyle: HighlightStyle;
 }
 
 /**
  * Memoised with stable props: a recitation tick changes `active` on two cells (the word that stops
  * and the one that starts), and only those two re-render, not every word of a long ayah.
  */
-const WordCell = memo(function WordCell({ word, script, active, g, fadeMs, hl, showGloss, textColor, mutedColor, tajweed, readerStyle, readerBackground }: WordCellProps) {
+const WordCell = memo(function WordCell({ word, script, active, g, fadeMs, hl, showGloss, textColor, mutedColor, tajweed, readerStyle, readerBackground, highlightStyle }: WordCellProps) {
   const face = arabicFace(script);
   const segments = useMemo(
     () => (tajweed && (script === 'uthmani' || script === 'naskh') && word.textTajweed ? parseTajweed(word.textTajweed) : null),
@@ -98,11 +99,11 @@ const WordCell = memo(function WordCell({ word, script, active, g, fadeMs, hl, s
         <Text
           allowFontScaling={false}
           numberOfLines={1}
-          style={[styles.arabic, { fontFamily: face.family, fontSize: g.arabicFont, lineHeight: g.arabicLine, height: g.arabicLine, color: textColor }]}
+          style={[styles.arabic, { fontFamily: face.family, fontSize: g.arabicFont, lineHeight: g.arabicLine, height: g.arabicLine, color: active && highlightStyle === 'glow' ? hl.glow.color : textColor }, active && highlightStyle === 'glow' ? hl.glow : undefined]}
         >
           {segments
             ? segments.map((segment, i) => (
-                <Text key={`${i}-${segment.text}`} style={segment.rule ? { color: tajweedColour(segment.rule, readerStyle, active ? blend(hl.word, readerBackground) : readerBackground) } : undefined}>
+                <Text key={`${i}-${segment.text}`} style={segment.rule && !(active && highlightStyle === 'glow') ? { color: tajweedColour(segment.rule, readerStyle, active ? blend(hl.word, readerBackground) : readerBackground) } : undefined}>
                   {segment.text}
                 </Text>
               ))
@@ -165,6 +166,7 @@ interface VerseTileProps {
   onMarkDone: (verseKey: string) => void;
   /** Whose repeat setting the ring counts against. */
   learnerId?: string | null;
+  highlightStyle?: HighlightStyle;
 }
 
 /** One ayah: a right-to-left wrap of word cells, the ayah ring and the translation. */
@@ -181,13 +183,14 @@ export const VerseTile = memo(function VerseTile({
   fadeMs,
   onMarkDone,
   learnerId = null,
+  highlightStyle = 'box',
 }: VerseTileProps) {
   const j = useJariya();
   const readerColors = readingStyleColors(readerStyle, j);
   const wordTextColor = readerStyle === 'classic' ? j.ink : readerColors.text;
   const glossMutedColor = readerStyle === 'classic' ? j.muted : readerColors.text;
   // Stable across renders, so the memoised word cells keep the same props.
-  const hl = useMemo(() => verseHighlight(j, readerStyle), [j, readerStyle]);
+  const hl = useMemo(() => verseHighlight(j, readerStyle, highlightStyle), [j, readerStyle, highlightStyle]);
   const systemScale = PixelRatio.getFontScale();
   const g = useMemo(() => wordGeometry(fontScale, systemScale, script, showWordMeanings), [fontScale, systemScale, script, showWordMeanings]);
   const words = useMemo(() => verse.words.filter((w) => w.charType === 'word'), [verse.words]);
@@ -212,7 +215,7 @@ export const VerseTile = memo(function VerseTile({
       <Animated.View testID={`band-${verse.verseKey}`} style={[styles.band, fadeStyle(active ? hl.band : hl.clear, fadeMs)]}>
         <View style={styles.wrap}>
           {words.map((w) => (
-            <WordCell key={w.location} word={w} script={script} active={w.position === word} g={g} fadeMs={fadeMs} hl={hl} showGloss={showWordMeanings} textColor={wordTextColor} mutedColor={glossMutedColor} tajweed={tajweed} readerStyle={readerStyle} readerBackground={readerColors.background} />
+            <WordCell key={w.location} word={w} script={script} active={w.position === word} g={g} fadeMs={fadeMs} hl={hl} showGloss={showWordMeanings} textColor={wordTextColor} mutedColor={glossMutedColor} tajweed={tajweed} readerStyle={readerStyle} readerBackground={readerColors.background} highlightStyle={highlightStyle} />
           ))}
           <View style={styles.marker}>
             <Pressable

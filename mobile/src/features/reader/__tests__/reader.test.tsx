@@ -168,8 +168,11 @@ beforeEach(() => {
     script: 'uthmani',
     showTranslation: true,
     showWordMeanings: true,
+    tajweed: false,
     readerStyle: 'classic',
     keepScreenOn: false,
+    layout: 'wordByWord',
+    highlightStyle: 'box',
     reciterId: 7,
     translationId: 20,
   });
@@ -245,6 +248,47 @@ describe('follow-along highlight', () => {
     expect(renders['1:2']).toBe(before['1:2'] + 1);
     expect(renders['1:1']).toBe(before['1:1']);
     expect(renders['1:3']).toBe(before['1:3']);
+  });
+});
+
+describe('Mushaf layout and glow highlight', () => {
+  it('renders Quran lines without glosses or translations when Mushaf is selected', async () => {
+    await render(wrap(
+      <>
+        <ReaderSettingsSheet />
+        <ReaderScreen chapter={1} />
+      </>,
+    ));
+    await fireEvent.press(screen.getByRole('radio', { name: 'Mushaf' }));
+
+    expect(useReaderSettings.getState().layout).toBe('mushaf');
+    expect(screen.getByTestId('mushaf-word-1:1:1')).toBeTruthy();
+    expect(screen.getByTestId('mushaf-word-1:1:end')).toBeTruthy();
+    expect(screen.queryByText('In (the) name')).toBeNull();
+    expect(screen.queryByText('Translation 1')).toBeNull();
+    expect(screen.queryByTestId('ring-1:1')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Tafsir' })).toBeNull();
+  });
+
+  it('renders Glow without a word pill and lights the active glyph in the page accent', async () => {
+    usePlayer.setState({ chapter: 1, verseKey: '1:1', word: 1, playing: true });
+    await render(wrap(
+      <VerseTile
+        verse={verses[0]!}
+        fontScale={1}
+        showTranslation
+        wird="none"
+        fadeMs={120}
+        highlightStyle="glow"
+        onMarkDone={noop}
+      />,
+    ));
+
+    expect(bg('word-1:1:1')).toBe(withAlpha(hl.accent, 0));
+    const style = StyleSheet.flatten(screen.getByText('بِسْمِ').props.style);
+    expect(style.color).toBe(hl.accent);
+    expect(style.textShadowColor).toBe(withAlpha(hl.accent, 0.6));
+    expect(style.textShadowRadius).toBe(9);
   });
 });
 

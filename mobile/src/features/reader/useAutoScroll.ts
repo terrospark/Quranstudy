@@ -30,6 +30,7 @@ export function useAutoScroll<T>(
   keys: readonly string[] | undefined,
   viewOffset = 0,
   bottomInset = 0,
+  indexForKey?: (key: string) => number,
 ) {
   const list = useRef<FlashListRef<T>>(null);
   const { reduceMotion } = useA11y();
@@ -89,12 +90,12 @@ export function useAutoScroll<T>(
     if (started) lastDrag.current = -Infinity;
     if (!started && verseKey === last.verseKey && keys === last.keys) return;
     if (!verseKey || !keys || paused()) return;
-    const index = keys.indexOf(verseKey);
+    const index = indexForKey ? indexForKey(verseKey) : keys.indexOf(verseKey);
     if (index < 0) return;
     const place = placeOf(index);
     if (place && ayahInView(place.top, band.current)) return;
     scrollTo(index, !motion.current);
-  }, [verseKey, keys, playing, scrollTo, placeOf]);
+  }, [verseKey, keys, playing, scrollTo, placeOf, indexForKey]);
 
   // After the pause, the next word brings the playing ayah back if it has left the screen. (A word
   // on screen reports itself below; one scrolled out of the list cannot.) Subscribed outside React
@@ -104,12 +105,12 @@ export function useAutoScroll<T>(
       usePlayer.subscribe((s, before) => {
         if (s.word === before.word || s.word === null || s.chapter !== chapter || !s.verseKey) return;
         if (!keys || paused() || moving()) return;
-        const index = keys.indexOf(s.verseKey);
+        const index = indexForKey ? indexForKey(s.verseKey) : keys.indexOf(s.verseKey);
         if (index < 0) return;
         const place = placeOf(index);
         if (place && ayahOutOfBand(place.top, place.height, band.current)) scrollTo(index, !motion.current);
       }),
-    [chapter, keys, placeOf, scrollTo],
+    [chapter, keys, indexForKey, placeOf, scrollTo],
   );
 
   // The recited word reports where it is on screen; move the text only when it needs it.

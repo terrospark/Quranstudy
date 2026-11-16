@@ -17,6 +17,16 @@ import {
 } from './readerSettings';
 import { READER_TRANSLATIONS } from './translations';
 import { sheet } from './sheetStyles';
+import { SegmentedControl } from '../../ui/native/SegmentedControl';
+
+const LAYOUTS = [
+  { value: 'wordByWord', label: copy.readerLayoutWordByWord },
+  { value: 'mushaf', label: copy.readerLayoutMushaf },
+] as const;
+const HIGHLIGHTS = [
+  { value: 'box', label: copy.readerHighlightBox },
+  { value: 'glow', label: copy.readerHighlightGlow },
+] as const;
 
 export function ReaderSettingsSheet() {
   const j = useJariya();
@@ -30,6 +40,8 @@ export function ReaderSettingsSheet() {
     readerStyle,
     translationId,
     keepScreenOn,
+    layout,
+    highlightStyle,
     setFontScale,
     setTranslationScale,
     setScript,
@@ -39,6 +51,8 @@ export function ReaderSettingsSheet() {
     setReaderStyle,
     setTranslation,
     setKeepScreenOn,
+    setLayout,
+    setHighlightStyle,
   } = useReaderSettings();
 
   const stepper = (
@@ -90,6 +104,11 @@ export function ReaderSettingsSheet() {
 
   return (
     <ScrollView contentContainerStyle={sheet.body}>
+      <SegmentedControl label={copy.readerLayout} options={LAYOUTS} value={layout} onChange={setLayout} />
+      <View>
+        <SegmentedControl label={copy.readerWordHighlight} options={HIGHLIGHTS} value={highlightStyle} onChange={setHighlightStyle} />
+        <Text style={{ color: j.muted, fontFamily: font.ui, fontSize: 13, marginTop: 6 }}>{copy.readerGlowHint}</Text>
+      </View>
       {stepper(copy.readerTextSize, fontScale, FONT_SCALE_MIN, FONT_SCALE_MAX, FONT_SCALE_STEP, setFontScale, copy.readerSmallerText, copy.readerLargerText)}
       {stepper(copy.readerTranslationSize, translationScale, TRANSLATION_SCALE_MIN, TRANSLATION_SCALE_MAX, TRANSLATION_SCALE_STEP, setTranslationScale, copy.readerSmallerTranslation, copy.readerLargerTranslation)}
       <Text style={[sheet.label, { color: j.muted }]}>{copy.readerScript}</Text>

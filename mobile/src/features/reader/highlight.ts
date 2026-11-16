@@ -1,15 +1,26 @@
 import { withAlpha } from '../../theme/contrast';
 import type { Jariya } from '../../theme/palettes';
 import { readingStyleColors, type TafsirReadingStyle } from '../../theme/readingStyles';
+import type { HighlightStyle } from './readerSettings';
 
 /**
  * Follow-along colours: a tinted pill behind the current word and a softer band
  * behind the current ayah. The Quran text itself keeps its ink colour.
  * `clear` is the accent at 0%, the resting state the highlights fade from and to.
  */
-export function verseHighlight(t: Jariya, style: TafsirReadingStyle = 'classic'): { word: string; band: string; clear: string } {
+export function verseHighlight(
+  t: Jariya,
+  style: TafsirReadingStyle = 'classic',
+  highlightStyle: HighlightStyle = 'box',
+): { word: string; band: string; clear: string; accent: string; glow: { color: string; textShadowColor: string; textShadowRadius: number; textShadowOffset: { width: number; height: number } } } {
   const accent = readingStyleColors(style, t).accent;
-  return { word: withAlpha(accent, 0.26), band: withAlpha(accent, 0.09), clear: withAlpha(accent, 0) };
+  return {
+    word: highlightStyle === 'box' ? withAlpha(accent, 0.26) : withAlpha(accent, 0),
+    band: withAlpha(accent, highlightStyle === 'glow' ? 0.045 : 0.09),
+    clear: withAlpha(accent, 0),
+    accent,
+    glow: { color: accent, textShadowColor: withAlpha(accent, 0.6), textShadowRadius: 9, textShadowOffset: { width: 0, height: 0 } },
+  };
 }
 
 /**
