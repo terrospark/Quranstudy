@@ -112,8 +112,8 @@ async function until<T>(get: () => T): Promise<T> {
   return out;
 }
 
-/** Opens Al-Baqarah from Today, starts the recitation from the reader's bar, and goes Back. */
-async function playThenBack() {
+/** Opens Al-Baqarah from Today, starts the recitation from the reader's pill, and closes the reader. */
+async function playThenClose() {
   await renderRouter(routes, { initialUrl: '/today' });
   await until(() => screen.getByText('Today screen'));
   await act(async () => router.push('/reader/2'));
@@ -122,11 +122,11 @@ async function playThenBack() {
   await fireEvent.press(play);
   await until(() => expect(usePlayer.getState()).toMatchObject({ chapter: 2, verseKey: '2:1', playing: true }));
   expect(screen.getByTestId('reader-list')).toBeTruthy();
-  await fireEvent.press(screen.getByRole('button', { name: 'Back' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Close' }));
   await until(() => expect(screen).toHavePathname('/today'));
   // The reader is really gone, so what keeps playing is the player alone.
   await until(() => expect(screen.queryByTestId('reader-list')).toBeNull());
-  expect(screen.queryByRole('button', { name: 'Back' })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Close' })).toBeNull();
 }
 
 beforeEach(() => {
@@ -147,13 +147,13 @@ beforeEach(() => {
 });
 
 it('keeps reciting after the reader closes and shows the pill on Today', async () => {
-  await playThenBack();
+  await playThenClose();
   expect(usePlayer.getState().playing).toBe(true);
   expect(await until(() => screen.getByRole('button', { name: 'Now playing Al-Baqarah, ayah 1. Open reader' }))).toBeTruthy();
 });
 
 it('advances ayah to ayah with the reader gone, then rests on the surah', async () => {
-  await playThenBack();
+  await playThenClose();
   await act(async () => {
     engine.emit({ positionMs: 0 });
     engine.emit({ didJustFinish: true });
@@ -171,14 +171,14 @@ it('advances ayah to ayah with the reader gone, then rests on the surah', async 
 });
 
 it('stop hides the pill and stops the player', async () => {
-  await playThenBack();
+  await playThenClose();
   await fireEvent.press(await until(() => screen.getByRole('button', { name: 'Stop recitation' })));
   expect(usePlayer.getState()).toMatchObject({ chapter: null, playing: false });
   expect(screen.queryByTestId('now-playing')).toBeNull();
 });
 
 it('opens the reader at the playing ayah and hides there', async () => {
-  await playThenBack();
+  await playThenClose();
   await act(async () => {
     engine.emit({ positionMs: 0 });
     engine.emit({ didJustFinish: true });
@@ -191,7 +191,7 @@ it('opens the reader at the playing ayah and hides there', async () => {
 });
 
 it('hides after sign-out', async () => {
-  await playThenBack();
+  await playThenClose();
   await until(() => screen.getByTestId('now-playing'));
   await act(async () => authEvent('SIGNED_OUT', null));
   expect(usePlayer.getState()).toMatchObject({ chapter: null, playing: false });
@@ -199,7 +199,7 @@ it('hides after sign-out', async () => {
 });
 
 it('hides when the profile switches, even while paused', async () => {
-  await playThenBack();
+  await playThenClose();
   await fireEvent.press(await until(() => screen.getByRole('button', { name: 'Pause' })));
   expect(usePlayer.getState()).toMatchObject({ chapter: 2, playing: false });
   await act(async () => router.navigate('/family'));

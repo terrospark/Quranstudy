@@ -45,7 +45,6 @@ export const SF: Partial<Record<IconName, SFSymbol>> = {
   more: 'ellipsis',
   map: 'map',
   tafsir: 'text.book.closed',
-  chevronUp: 'chevron.up',
 };
 
 type Props = {

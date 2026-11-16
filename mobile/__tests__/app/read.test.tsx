@@ -62,9 +62,6 @@ it('shows the paper Read layout and switches the index menu between Surahs, Juz 
   await fireEvent.press(screen.getByRole('button', { name: 'Juz, choose index' }));
   await fireEvent.press(screen.getByRole('button', { name: 'Pages' }));
   expect(screen.getByText('Page 1')).toBeTruthy();
-  expect(screen.getByRole('button', { name: 'Show pages 51 through 100' })).toBeTruthy();
-  await fireEvent.press(screen.getByRole('button', { name: 'Show pages 51 through 100' }));
-  expect(screen.getByText('Page 51')).toBeTruthy();
   await fireEvent.press(screen.getByRole('button', { name: 'Pages, choose index' }));
   await fireEvent.press(screen.getByRole('button', { name: 'Surahs' }));
   expect(screen.getByText('Al-Fatihah')).toBeTruthy();

@@ -249,6 +249,7 @@ export const copy = Object.freeze({
   translationTab: 'Translation',
   tafsirInfo: 'English: Tazkirul Quran, Ma\'arif al-Qur\'an, and Ibn Kathir (Abridged). Arabic: Tafsir Muyassar, al-Sa\'di, and Ibn Kathir. Sources from Quran Foundation. Hausa tafsir is not available.',
   readerMore: 'More',
+  readerShowToolbar: 'Show toolbar',
   readerClose: 'Close',
   readerPlayback: 'Playback',
   readerSettings: 'Reader settings',

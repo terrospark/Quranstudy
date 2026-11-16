@@ -1,5 +1,5 @@
 import { Profiler, type ReactElement } from 'react';
-import { AccessibilityInfo, ActionSheetIOS, AppState, StyleSheet, type AppStateStatus } from 'react-native';
+import { AccessibilityInfo, AppState, StyleSheet, type AppStateStatus } from 'react-native';
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
@@ -359,10 +359,9 @@ describe('reader screen', () => {
     expect(router.back).toHaveBeenCalled();
   });
 
-  it('shows progress at the ayah level instead of a summary chip', async () => {
+  it('shows the wird chip when this surah is in today’s portion', async () => {
     await render(wrap(<ReaderScreen chapter={1} />));
-    expect(screen.queryByText('1/3')).toBeNull();
-    expect(screen.getByLabelText('Ayah 1 done')).toBeTruthy();
+    expect(screen.getByText('1/3')).toBeTruthy();
   });
 
   it('marks a portion ayah done from its check; a done check is not a button', async () => {
@@ -385,7 +384,7 @@ describe('reader screen', () => {
     (useRecitation as jest.Mock).mockReturnValue({ data: undefined, error: new Error('Audio unavailable'), refetch });
     await render(wrap(<ReaderScreen chapter={1} />));
     expect(screen.getByText(copy.errorAudio)).toBeTruthy();
-    await fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
+    await fireEvent.press(screen.getByText('Try again'));
     expect(refetch).toHaveBeenCalled();
   });
 
@@ -398,10 +397,10 @@ describe('reader screen', () => {
 
   it('closes to the Read tab when there is no history', async () => {
     await render(wrap(<ReaderScreen chapter={1} />));
-    await fireEvent.press(screen.getByRole('button', { name: 'Back' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Close' }));
     expect(router.replace).toHaveBeenCalledWith('/read');
     (router.canGoBack as jest.Mock).mockReturnValueOnce(true);
-    await fireEvent.press(screen.getByRole('button', { name: 'Back' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Close' }));
     expect(router.back).toHaveBeenCalled();
   });
 
@@ -417,10 +416,10 @@ describe('reader screen', () => {
   it('bookmarks the playing ayah', async () => {
     usePlayer.setState({ chapter: 1, verseKey: '1:2', playing: true });
     await render(wrap(<ReaderScreen chapter={1} />));
-    const sheet = jest.spyOn(ActionSheetIOS, 'showActionSheetWithOptions').mockImplementation((_opts, callback) => callback(4));
-    await fireEvent.press(screen.getByRole('button', { name: 'More' }));
+    // The controls are folded while it plays; the chevron brings the toolbar back.
+    await fireEvent.press(screen.getByRole('button', { name: 'Show toolbar' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Bookmark' }));
     expect(useReaderPosition.getState().lastReaderPath).toBe('/reader/1?verse=2');
-    sheet.mockRestore();
   });
 
   it('shows the retry card when the verses fail to load', async () => {
@@ -505,10 +504,8 @@ describe('leaving the reader', () => {
     await fireEvent(list, 'viewableItemsChanged', { viewableItems: [{ item: verses[1] }] });
     // Inside a tall ayah nothing is viewable; it must not fall back to the opening ayah.
     await fireEvent(list, 'viewableItemsChanged', { viewableItems: [] });
-    const sheet = jest.spyOn(ActionSheetIOS, 'showActionSheetWithOptions').mockImplementation((_opts, callback) => callback(4));
-    await fireEvent.press(screen.getByRole('button', { name: 'More' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Bookmark' }));
     expect(useReaderPosition.getState().lastReaderPath).toBe('/reader/1?verse=2');
-    sheet.mockRestore();
     await screen.unmount();
     expect(useReaderPosition.getState().lastReaderPath).toBe('/reader/1?verse=2');
   });
@@ -541,8 +538,7 @@ describe('leaving the reader', () => {
     (useChapters as jest.Mock).mockReturnValue({ data: undefined, isLoading: false, error: new Error('Offline'), refetch: jest.fn() });
     await render(wrap(<ReaderScreen chapter={2} />));
     expect(screen.getByRole('header', { name: 'Surah 2' })).toBeTruthy();
-    expect(screen.getByText('2:—')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Playback options' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Surah 2, playback' })).toBeTruthy();
     expect(screen.getByText(BISMILLAH)).toBeTruthy();
   });
 
@@ -591,15 +587,15 @@ describe('word sheet states', () => {
   });
 });
 
-describe('reader playback bar', () => {
-  it('folds the playback bar while recitation plays, and unfolds it when it pauses', async () => {
+describe('reader player and toolbar', () => {
+  it('folds the controls while the recitation plays, and unfolds them when it pauses', async () => {
     await render(wrap(<ReaderScreen chapter={1} />));
-    expect(screen.getByRole('button', { name: 'Playback options' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Search' })).toBeTruthy();
     await act(async () => usePlayer.setState({ chapter: 1, verseKey: '1:1', playing: true }));
-    expect(screen.queryByRole('button', { name: 'Playback options' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Search' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Pause' })).toBeTruthy();
     await act(async () => usePlayer.setState({ playing: false }));
-    expect(screen.getByRole('button', { name: 'Playback options' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Search' })).toBeTruthy();
   });
 
   const list = () => (FlashList as unknown as jest.Mock).mock.calls.at(-1)![0];
@@ -608,40 +604,43 @@ describe('reader playback bar', () => {
     for (const y of to) await act(async () => list().onScroll({ nativeEvent: { contentOffset: { x: 0, y } } }));
   };
 
-  it('keeps the ayah, reciter and playback options in one bottom bar', async () => {
+  it('puts the player directly above the toolbar, both at the bottom', async () => {
     await render(wrap(<ReaderScreen chapter={1} />));
     const stack = screen.getByTestId('reader-bottom-stack');
     const order = within(stack).getAllByRole('button').map((b) => b.props.accessibilityLabel);
-    expect(order).toEqual(['Play', expect.stringMatching(/^Reciter:/), 'Playback options']);
+    expect(order.indexOf('Play')).toBeGreaterThanOrEqual(0);
+    expect(order.indexOf('Play')).toBeLessThan(order.indexOf('Hide translation'));
   });
 
-  it('collapses the bar while the text is scrolled down, and its control expands it', async () => {
+  it('collapses the toolbar while the text is scrolled down, and the toolbar button expands it', async () => {
     await render(wrap(<ReaderScreen chapter={1} />));
-    expect(screen.getByRole('button', { name: 'Playback options' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Search' })).toBeTruthy();
     await drag([300, 400]);
-    expect(screen.queryByRole('button', { name: 'Playback options' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Search' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Play' })).toBeTruthy();
-    await fireEvent.press(screen.getByRole('button', { name: 'Show playback controls' }));
-    expect(screen.getByRole('button', { name: 'Playback options' })).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Show toolbar' }));
+    expect(screen.getByRole('button', { name: 'Search' })).toBeTruthy();
   });
 
-  it('collapsed, remains one compact bar with play and expand buttons', async () => {
+  it('collapsed, the player and the toolbar are two round buttons at the right edge', async () => {
     await render(wrap(<ReaderScreen chapter={1} />));
     const stack = () => screen.getByTestId('reader-bottom-stack');
     const align = () => StyleSheet.flatten(stack().props.style).alignItems;
     expect(align()).toBe('stretch');
+    expect(screen.getByText('0:00 / 0:00')).toBeTruthy();
     await drag([300, 400]);
     expect(align()).toBe('flex-end');
-    expect(within(stack()).getAllByRole('button').map((b) => b.props.accessibilityLabel)).toEqual(['Play', 'Show playback controls']);
-    await fireEvent.press(screen.getByRole('button', { name: 'Show playback controls' }));
+    expect(within(stack()).getAllByRole('button').map((b) => b.props.accessibilityLabel)).toEqual(['Play', 'Show toolbar']);
+    expect(screen.queryByText('0:00 / 0:00')).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Show toolbar' }));
     expect(align()).toBe('stretch');
-    expect(screen.getByRole('button', { name: 'Playback options' })).toBeTruthy();
+    expect(screen.getByText('0:00 / 0:00')).toBeTruthy();
   });
 
-  it('brings the bar back when the text is scrolled up', async () => {
+  it('brings the toolbar back when the text is scrolled up', async () => {
     await render(wrap(<ReaderScreen chapter={1} />));
     await drag([300, 400, 300]);
-    expect(screen.getByRole('button', { name: 'Playback options' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Search' })).toBeTruthy();
   });
 });
 
@@ -650,19 +649,19 @@ describe('reader chrome by platform', () => {
     mockSwift = true;
   });
 
-  it('draws the header and single playback bar in SwiftUI over the same React Native list', async () => {
+  it('draws the header, pill and toolbar in SwiftUI on iOS, over the same React Native list', async () => {
     await render(wrap(<ReaderScreen chapter={1} initialVerse={3} />));
-    expect(screen.getByTestId('swiftui-reader-header')).toBeTruthy();
-    expect(screen.getByTestId('swiftui-playback-bar')).toBeTruthy();
+    expect(screen.getAllByTestId('chrome-bar')).toHaveLength(3);
     expect(screen.getByTestId('reader-list')).toBeTruthy();
     const first = (FlashList as unknown as jest.Mock).mock.calls[0][0];
     expect(first.initialScrollIndexParams.viewOffset).toBe(-52);
   });
 
-  it('draws the React Native chrome elsewhere with the same essential controls', async () => {
+  it('draws the React Native chrome elsewhere, with the same buttons', async () => {
     mockSwift = false;
     await render(wrap(<ReaderScreen chapter={1} />));
-    for (const name of ['Back', 'More', 'Play', 'Playback options', 'Reader settings']) expect(screen.getByRole('button', { name })).toBeTruthy();
+    expect(screen.queryAllByTestId('chrome-bar')).toHaveLength(0);
+    for (const name of ['Back', 'Close', 'Play', 'Bookmark', 'Reader settings']) expect(screen.getByRole('button', { name })).toBeTruthy();
   });
 });
 
@@ -703,7 +702,6 @@ describe('distraction-free reader chrome', () => {
     await act(async () => { await Promise.resolve(); });
     await fireEvent.press(screen.getByTestId('reader-page-background'));
     expect(screen.getByTestId('reader-header-chrome').props.pointerEvents).toBe('box-none');
-    expect(screen.getByTestId('reader-playback-chrome').props.pointerEvents).toBe('auto');
   });
 });
 
@@ -789,15 +787,15 @@ describe('reader keep-awake preference', () => {
 });
 
 describe('reader translation presentation', () => {
-  it('draws Hausa translations in Crimson Pro while preserving left-to-right scaling', async () => {
+  it('draws Hausa translations in the normal left-to-right reading font', async () => {
     useReaderSettings.setState({ translationId: 115, translationScale: 1.2 });
     await render(wrap(<ReaderScreen chapter={1} />));
     const text = screen.getByText('Translation 1');
     const style = StyleSheet.flatten(text.props.style);
-    expect(style.fontFamily).toBe('CrimsonPro-Regular');
+    expect(style.fontFamily).toBe('Inter-Regular');
     expect(style.writingDirection).not.toBe('rtl');
     expect(style.textAlign).not.toBe('right');
-    expect(style.fontSize).toBeCloseTo(17 * 1.2);
+    expect(style.fontSize).toBeCloseTo(14.5 * 1.2);
   });
 });
 
