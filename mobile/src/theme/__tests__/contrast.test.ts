@@ -53,29 +53,24 @@ const NEW_TOKENS = [
 ] as const;
 
 describe('paper contrast', () => {
-  it.each([false, true])('text, controls and selection pass in dark=%s', (dark) => {
-    const p = palette('paper', dark);
-    for (const foreground of [p.ink, p.soft, p.muted, p.accent]) {
-      for (const background of [p.bg, p.card, p.sheet]) {
+  it.each([
+    { dark: false, highContrast: false },
+    { dark: true, highContrast: false },
+    { dark: false, highContrast: true },
+    { dark: true, highContrast: true },
+  ])('text and controls pass in dark=$dark highContrast=$highContrast', ({ dark, highContrast }) => {
+    const p = palette('paper', dark, highContrast);
+    const textRoles = [p.ink, p.soft, p.muted, p.accent];
+    const textSurfaces = [p.bg, p.card, p.sheet, p.surface];
+    for (const foreground of textRoles) {
+      for (const background of textSurfaces) {
         expect(contrast(foreground, background)).toBeGreaterThanOrEqual(4.5);
       }
     }
     expect(contrast(p.buttonInk, p.buttonFill)).toBeGreaterThanOrEqual(4.5);
     expect(contrast(p.outline, p.bg)).toBeGreaterThanOrEqual(3);
     expect(contrast(p.tabActiveInk, p.tabActive)).toBeGreaterThanOrEqual(4.5);
-  });
-
-  it('high contrast mode keeps text and controls accessible in light and dark', () => {
-    for (const dark of [false, true]) {
-      const p = palette('paper', dark, true);
-      for (const foreground of [p.ink, p.soft, p.muted, p.accent]) {
-        for (const background of [p.bg, p.card, p.sheet]) {
-          expect(contrast(foreground, background)).toBeGreaterThanOrEqual(4.5);
-        }
-      }
-      expect(contrast(p.buttonInk, p.buttonFill)).toBeGreaterThanOrEqual(4.5);
-      expect(contrast(p.outline, p.bg)).toBeGreaterThanOrEqual(3);
-    }
+    expect(contrast(p.accent, p.bg)).toBeGreaterThanOrEqual(3);
   });
 
   it('every family fills every new token', () => {
