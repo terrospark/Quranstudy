@@ -63,6 +63,13 @@ describe('word cell geometry (the iPhone overlap fix)', () => {
     const g = wordGeometry(1, PixelRatio.getFontScale());
     expect(StyleSheet.flatten(gloss.props.style).height).toBeCloseTo(g.glossLine * 2);
   });
+
+  it('hides the gloss and removes its reserved height when word meanings are off', async () => {
+    await render(<VerseTile verse={verse} fontScale={1} showTranslation={false} showWordMeanings={false} wird="none" fadeMs={0} onMarkDone={noop} />);
+    expect(screen.queryByText('In (the) name')).toBeNull();
+    const cell = StyleSheet.flatten(screen.getByTestId('word-1:1:1').props.style);
+    expect(cell.height).toBeCloseTo(wordGeometry(1, PixelRatio.getFontScale(), 'uthmani', false).cellHeight);
+  });
 });
 
 describe('the recited word reports where it is', () => {
@@ -105,4 +112,3 @@ describe('the Arabic script a word cell draws', () => {
     expect(StyleSheet.flatten(screen.getByTestId('word-1:1:1').props.style).height).toBeCloseTo(g.cellHeight);
   });
 });
-

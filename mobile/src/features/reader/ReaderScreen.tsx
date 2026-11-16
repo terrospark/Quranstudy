@@ -11,6 +11,8 @@ import { setVisibleVerseSource, usePlayRange } from '../../state/playRange';
 import { markReaderMounted, useReaderPosition } from '../../state/readerPosition';
 import { HIGHLIGHT_MS } from '../../theme/motion';
 import { useJariya } from '../../theme/theme';
+import { readingStyleColors, type TafsirReadingStyle } from '../../theme/readingStyles';
+import { useKeepAwake } from 'expo-keep-awake';
 import { useA11y } from '../../ui/a11y';
 import { ErrorCard } from '../../ui/ErrorCard';
 import { ShimmerList } from '../../ui/Shimmer';
@@ -28,6 +30,7 @@ import { useAutoScroll } from './useAutoScroll';
 import { useCollapsingBar } from './useCollapsingBar';
 import { useReadingTimer } from './useReadingTimer';
 import { VerseTile, type WirdMark } from './VerseTile';
+import { readerTranslationLanguage } from './translations';
 
 const PILL_HEIGHT = 56;
 /** Room under the text for the player (56), the toolbar (64), their gaps and the margin. */
@@ -60,7 +63,13 @@ export function ReaderScreen({ chapter, initialVerse }: Props) {
   const fontScale = useReaderSettings((s) => s.fontScale);
   const script = useReaderSettings((s) => s.script);
   const showTranslation = useReaderSettings((s) => s.showTranslation);
+  const showWordMeanings = useReaderSettings((s) => s.showWordMeanings);
+  const translationScale = useReaderSettings((s) => s.translationScale);
   const translationId = useReaderSettings((s) => s.translationId);
+  const readerStyle = useReaderSettings((s) => s.readerStyle);
+  const keepScreenOn = useReaderSettings((s) => s.keepScreenOn);
+  const translationLanguage = readerTranslationLanguage(translationId);
+  const readerColors = readingStyleColors(readerStyle, j);
 
   const { data: chapters, error: chaptersError } = useChapters();
   const meta = chapters?.find((c) => c.id === chapter);
@@ -199,13 +208,17 @@ export function ReaderScreen({ chapter, initialVerse }: Props) {
         fontScale={fontScale}
         script={script}
         showTranslation={showTranslation}
+        showWordMeanings={showWordMeanings}
+        translationScale={translationScale}
+        translationLanguage={translationLanguage}
+        readerStyle={readerStyle}
         wird={wirdMark(item.verseKey)}
         fadeMs={fadeMs}
         onMarkDone={onMarkDone}
         learnerId={learnerId}
       />
     ),
-    [fontScale, script, showTranslation, wirdMark, fadeMs, onMarkDone, learnerId],
+    [fontScale, script, showTranslation, showWordMeanings, translationScale, translationLanguage, readerStyle, wirdMark, fadeMs, onMarkDone, learnerId],
   );
 
   const surahHeader = useMemo(
@@ -253,7 +266,8 @@ export function ReaderScreen({ chapter, initialVerse }: Props) {
   }
 
   return (
-    <View style={[styles.root, { backgroundColor: j.bg }]}>
+    <View testID="reader-root" style={[styles.root, { backgroundColor: readerBackground(readerStyle, j.bg, readerColors.background) }]}>
+      {keepScreenOn && <KeepReaderScreenAwake />}
       {body}
       <Header
         chapter={chapter}
@@ -279,6 +293,15 @@ export function ReaderScreen({ chapter, initialVerse }: Props) {
       </View>
     </View>
   );
+}
+
+function KeepReaderScreenAwake() {
+  useKeepAwake('jariya-reader');
+  return null;
+}
+
+function readerBackground(style: TafsirReadingStyle, classicBackground: string, styledBackground: string) {
+  return style === 'classic' ? classicBackground : styledBackground;
 }
 
 const styles = StyleSheet.create({

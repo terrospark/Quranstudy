@@ -12,6 +12,13 @@ describe('wordGeometry', () => {
     expect(wordGeometry(1).glossMaxWidth).toBe(110);
   });
 
+  it('does not reserve gloss lines when word meanings are hidden', () => {
+    const withGloss = wordGeometry(1);
+    const withoutGloss = wordGeometry(1, 1, 'uthmani', false);
+    expect(withoutGloss.cellHeight).toBeCloseTo(withoutGloss.arabicLine + 8);
+    expect(withGloss.cellHeight - withoutGloss.cellHeight).toBeCloseTo(withGloss.glossLine * 2);
+  });
+
   it('the Arabic line is 2.1 times the scaled font', () => {
     expect(wordGeometry(1.6).arabicFont).toBeCloseTo(27 * 1.6);
     expect(wordGeometry(1.6).arabicLine).toBeCloseTo(27 * 1.6 * 2.1);
@@ -59,4 +66,3 @@ describe('wordGeometry per script', () => {
     }
   });
 });
-

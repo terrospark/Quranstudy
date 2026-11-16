@@ -1,46 +1,153 @@
 import { Pressable, ScrollView, Switch, Text, View } from 'react-native';
+import { copy } from '../../copy';
 import { useJariya } from '../../theme/theme';
+import { type as font } from '../../theme/type';
+import { readingStyleSwatchBackground, readingStyleSwatchText, TAFSIR_READING_STYLES } from '../../theme/readingStyles';
 import { SegmentedControl } from '../../ui/native/SegmentedControl';
+import { READING_STYLE_COPY } from '../tafsir/TafsirText';
 import { SCRIPTS } from './script';
-import { FONT_SCALE_MAX, FONT_SCALE_MIN, FONT_SCALE_STEP, useReaderSettings } from './readerSettings';
+import {
+  FONT_SCALE_MAX,
+  FONT_SCALE_MIN,
+  FONT_SCALE_STEP,
+  TRANSLATION_SCALE_MAX,
+  TRANSLATION_SCALE_MIN,
+  TRANSLATION_SCALE_STEP,
+  useReaderSettings,
+} from './readerSettings';
+import { READER_TRANSLATIONS } from './translations';
 import { sheet } from './sheetStyles';
 
 export function ReaderSettingsSheet() {
   const j = useJariya();
-  const { fontScale, script, showTranslation, setFontScale, setScript, setShowTranslation } = useReaderSettings();
+  const {
+    fontScale,
+    translationScale,
+    script,
+    showTranslation,
+    showWordMeanings,
+    readerStyle,
+    translationId,
+    keepScreenOn,
+    setFontScale,
+    setTranslationScale,
+    setScript,
+    setShowTranslation,
+    setShowWordMeanings,
+    setReaderStyle,
+    setTranslation,
+    setKeepScreenOn,
+  } = useReaderSettings();
 
-  const stepButton = (label: string, glyph: string, next: number, disabled: boolean) => (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityState={{ disabled }}
-      disabled={disabled}
-      onPress={() => setFontScale(next)}
-      style={{ width: 48, height: 48, borderRadius: 24, borderWidth: 1, borderColor: j.outline, alignItems: 'center', justifyContent: 'center', opacity: disabled ? 0.4 : 1 }}
-    >
-      <Text maxFontSizeMultiplier={1.3} style={[sheet.buttonText, { color: j.ink }]}>{glyph}</Text>
-    </Pressable>
+  const stepper = (
+    title: string,
+    value: number,
+    min: number,
+    max: number,
+    step: number,
+    setter: (scale: number) => void,
+    smallerLabel: string,
+    largerLabel: string,
+  ) => {
+    const stepButton = (label: string, glyph: string, next: number, disabled: boolean) => (
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={label}
+        accessibilityState={{ disabled }}
+        disabled={disabled}
+        onPress={() => setter(next)}
+        style={{ width: 48, height: 48, borderRadius: 24, borderWidth: 1, borderColor: j.outline, alignItems: 'center', justifyContent: 'center', opacity: disabled ? 0.4 : 1 }}
+      >
+        <Text maxFontSizeMultiplier={1.3} style={[sheet.buttonText, { color: j.ink }]}>{glyph}</Text>
+      </Pressable>
+    );
+    return (
+      <>
+        <Text style={[sheet.label, { color: j.muted }]}>{title}</Text>
+        <View style={sheet.row}>
+          {stepButton(smallerLabel, 'A−', Math.max(min, Math.round((value - step) * 100) / 100), value <= min)}
+          <Text style={[sheet.rowText, { color: j.ink, textAlign: 'center' }]}>{`${Math.round(value * 100)}%`}</Text>
+          {stepButton(largerLabel, 'A+', Math.min(max, Math.round((value + step) * 100) / 100), value >= max)}
+        </View>
+      </>
+    );
+  };
+
+  const switchRow = (label: string, value: boolean, onValueChange: (next: boolean) => void) => (
+    <View style={sheet.row}>
+      <Text style={[sheet.rowText, { color: j.ink }]}>{label}</Text>
+      <Switch
+        accessibilityRole="switch"
+        accessibilityLabel={label}
+        value={value}
+        onValueChange={onValueChange}
+        trackColor={{ true: j.accent, false: j.ringTrack }}
+      />
+    </View>
   );
 
   return (
     <ScrollView contentContainerStyle={sheet.body}>
-      <Text style={[sheet.label, { color: j.muted }]}>Text size</Text>
-      <View style={sheet.row}>
-        {stepButton('Smaller text', 'A−', fontScale - FONT_SCALE_STEP, fontScale <= FONT_SCALE_MIN)}
-        <Text style={[sheet.rowText, { color: j.ink, textAlign: 'center' }]}>{`${Math.round(fontScale * 100)}%`}</Text>
-        {stepButton('Larger text', 'A+', fontScale + FONT_SCALE_STEP, fontScale >= FONT_SCALE_MAX)}
+      {stepper(copy.readerTextSize, fontScale, FONT_SCALE_MIN, FONT_SCALE_MAX, FONT_SCALE_STEP, setFontScale, copy.readerSmallerText, copy.readerLargerText)}
+      {stepper(copy.readerTranslationSize, translationScale, TRANSLATION_SCALE_MIN, TRANSLATION_SCALE_MAX, TRANSLATION_SCALE_STEP, setTranslationScale, copy.readerSmallerTranslation, copy.readerLargerTranslation)}
+      <Text style={[sheet.label, { color: j.muted }]}>{copy.readerScript}</Text>
+      <SegmentedControl label={copy.readerScript} hideLabel options={SCRIPTS} value={script} onChange={setScript} />
+      <View>
+        <Text style={[sheet.label, { color: j.muted }]}>{copy.readerPageStyle}</Text>
+        <View accessibilityRole="radiogroup" accessibilityLabel={copy.readerPageStyle} style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
+          {TAFSIR_READING_STYLES.map((style) => (
+            <Pressable
+              key={style}
+              accessibilityRole="radio"
+              accessibilityLabel={READING_STYLE_COPY[style]}
+              accessibilityState={{ selected: readerStyle === style }}
+              onPress={() => setReaderStyle(style)}
+              style={{
+                width: 48,
+                height: 44,
+                borderRadius: 12,
+                borderWidth: 2,
+                alignItems: 'center',
+                justifyContent: 'center',
+                backgroundColor: readingStyleSwatchBackground(style),
+                borderColor: readerStyle === style ? j.goldText : j.outline,
+              }}
+            >
+              <Text style={{ color: readingStyleSwatchText(style), fontFamily: style === 'easy' || style === 'highContrast' || style === 'night' ? font.uiMedium : font.reading }}>Aa</Text>
+            </Pressable>
+          ))}
+        </View>
       </View>
-      <Text style={[sheet.label, { color: j.muted }]}>Script</Text>
-      <SegmentedControl label="Script" hideLabel options={SCRIPTS} value={script} onChange={setScript} />
-      <View style={sheet.row}>
-        <Text style={[sheet.rowText, { color: j.ink }]}>Show translation</Text>
-        <Switch
-          accessibilityLabel="Show translation"
-          value={showTranslation}
-          onValueChange={setShowTranslation}
-          trackColor={{ true: j.accent, false: j.ringTrack }}
-        />
+      {switchRow(copy.showTranslation, showTranslation, setShowTranslation)}
+      {switchRow(copy.readerWordMeanings, showWordMeanings, setShowWordMeanings)}
+      <View accessibilityRole="radiogroup" accessibilityLabel={copy.readerTranslation}>
+        <Text style={[sheet.label, { color: j.muted }]}>{copy.readerTranslation}</Text>
+        <Text style={[sheet.translationGroup, { color: j.muted }]}>{copy.readerEnglishTranslations}</Text>
+        {READER_TRANSLATIONS.filter((translation) => translation.language === 'en').map((translation) => (
+          <TranslationRow key={translation.id} id={translation.id} name={translation.name} selected={translationId === translation.id} onSelect={setTranslation} />
+        ))}
+        <Text style={[sheet.translationGroup, { color: j.muted }]}>{copy.readerUrduTranslations}</Text>
+        {READER_TRANSLATIONS.filter((translation) => translation.language === 'ur').map((translation) => (
+          <TranslationRow key={translation.id} id={translation.id} name={translation.name} selected={translationId === translation.id} onSelect={setTranslation} />
+        ))}
       </View>
+      {switchRow(copy.readerKeepScreenOn, keepScreenOn, setKeepScreenOn)}
     </ScrollView>
+  );
+}
+
+function TranslationRow({ id, name, selected, onSelect }: { id: number; name: string; selected: boolean; onSelect: (id: number) => void }) {
+  const j = useJariya();
+  return (
+    <Pressable
+      accessibilityRole="radio"
+      accessibilityLabel={name}
+      accessibilityState={{ selected }}
+      onPress={() => onSelect(id)}
+      style={sheet.translationRow}
+    >
+      <Text style={[sheet.rowText, { color: j.ink }]}>{name}</Text>
+      <Text accessibilityElementsHidden style={[sheet.translationCheck, { color: j.goldText }]}>{selected ? '✓' : ''}</Text>
+    </Pressable>
   );
 }

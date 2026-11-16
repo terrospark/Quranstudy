@@ -30,7 +30,7 @@ const SYSTEM_SCALE_CAP = 1.3;
  * (`PixelRatio.getFontScale()`), capped at 1.3 and applied by hand, since the texts themselves
  * are told not to scale. `script` picks the Arabic face, whose glyphs differ in height.
  */
-export function wordGeometry(fontScale: number, systemScale = 1, script: Script = 'uthmani'): WordGeometry {
+export function wordGeometry(fontScale: number, systemScale = 1, script: Script = 'uthmani', showGloss = true): WordGeometry {
   const sys = Math.min(Math.max(systemScale, 0.5), SYSTEM_SCALE_CAP);
   const face = arabicFace(script);
   const arabicFont = ARABIC_BASE * fontScale * sys * face.sizeFactor;
@@ -43,7 +43,7 @@ export function wordGeometry(fontScale: number, systemScale = 1, script: Script 
     glossFont,
     glossLine,
     glossLines: GLOSS_LINES,
-    cellHeight: arabicLine + glossLine * GLOSS_LINES + CELL_PADDING,
+    cellHeight: arabicLine + (showGloss ? glossLine * GLOSS_LINES : 0) + CELL_PADDING,
     glossMaxWidth: GLOSS_MAX_WIDTH * fontScale * sys,
   };
 }

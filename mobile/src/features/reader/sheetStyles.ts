@@ -16,4 +16,7 @@ export const sheet = StyleSheet.create({
   buttonText: { fontFamily: 'Inter-SemiBold', fontSize: 16 },
   row: { minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 12 },
   rowText: { fontFamily: 'Inter-Regular', fontSize: 16, flex: 1 },
+  translationGroup: { fontFamily: 'Inter-Medium', fontSize: 13, marginTop: 6, marginBottom: 2 },
+  translationRow: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  translationCheck: { width: 24, textAlign: 'center', fontSize: 18, fontFamily: 'Inter-SemiBold' },
 });

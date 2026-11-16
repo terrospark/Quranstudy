@@ -12,6 +12,9 @@ import { useJariya } from '../../theme/theme';
 import { measureAndReport, type Measurable } from './follow';
 import { wordGeometry, type WordGeometry } from './geometry';
 import type { Script } from './readerSettings';
+import type { TafsirReadingStyle } from '../../theme/readingStyles';
+import { readingStyleColors } from '../../theme/readingStyles';
+import type { ReaderTranslation } from './translations';
 import { arabicFace, wordText } from './script';
 import { verseHighlight, wordFadeMs } from './highlight';
 import { Icon } from '../../ui/icons';
@@ -51,14 +54,16 @@ interface WordCellProps {
   g: WordGeometry;
   fadeMs: number;
   hl: Highlight;
+  showGloss: boolean;
+  textColor: string;
+  mutedColor: string;
 }
 
 /**
  * Memoised with stable props: a recitation tick changes `active` on two cells (the word that stops
  * and the one that starts), and only those two re-render, not every word of a long ayah.
  */
-const WordCell = memo(function WordCell({ word, script, active, g, fadeMs, hl }: WordCellProps) {
-  const j = useJariya();
+const WordCell = memo(function WordCell({ word, script, active, g, fadeMs, hl, showGloss, textColor, mutedColor }: WordCellProps) {
   const face = arabicFace(script);
   // When the recitation reaches this word, tell the reader where it is on screen so the text can
   // follow it inside a long ayah. Only the recited word measures; nothing else pays for this.
@@ -85,20 +90,20 @@ const WordCell = memo(function WordCell({ word, script, active, g, fadeMs, hl }:
         <Text
           allowFontScaling={false}
           numberOfLines={1}
-          style={[styles.arabic, { fontFamily: face.family, fontSize: g.arabicFont, lineHeight: g.arabicLine, height: g.arabicLine, color: j.ink }]}
+          style={[styles.arabic, { fontFamily: face.family, fontSize: g.arabicFont, lineHeight: g.arabicLine, height: g.arabicLine, color: textColor }]}
         >
           {wordText(word, script)}
         </Text>
-        <Text
+        {showGloss && <Text
           maxFontSizeMultiplier={1}
           numberOfLines={g.glossLines}
           style={[
             styles.gloss,
-            { maxWidth: g.glossMaxWidth, fontSize: g.glossFont, lineHeight: g.glossLine, height: g.glossLine * g.glossLines, color: active ? j.ink : j.muted },
+            { maxWidth: g.glossMaxWidth, fontSize: g.glossFont, lineHeight: g.glossLine, height: g.glossLine * g.glossLines, color: active ? textColor : mutedColor },
           ]}
         >
           {word.translation.text}
-        </Text>
+        </Text>}
       </Animated.View>
     </Pressable>
   );
@@ -135,6 +140,10 @@ interface VerseTileProps {
   /** The Arabic script; Uthmani when not given. */
   script?: Script;
   showTranslation: boolean;
+  showWordMeanings?: boolean;
+  translationScale?: number;
+  translationLanguage?: ReaderTranslation['language'];
+  readerStyle?: TafsirReadingStyle;
   wird: WirdMark;
   /** HIGHLIGHT_MS, or 0 under Reduce Motion. */
   fadeMs: number;
@@ -150,16 +159,23 @@ export const VerseTile = memo(function VerseTile({
   fontScale,
   script = 'uthmani',
   showTranslation,
+  showWordMeanings = true,
+  translationScale = 1,
+  translationLanguage = 'en',
+  readerStyle = 'classic',
   wird,
   fadeMs,
   onMarkDone,
   learnerId = null,
 }: VerseTileProps) {
   const j = useJariya();
+  const readerColors = readingStyleColors(readerStyle, j);
+  const wordTextColor = readerStyle === 'classic' ? j.ink : readerColors.text;
+  const glossMutedColor = readerStyle === 'classic' ? j.muted : readerColors.text;
   // Stable across renders, so the memoised word cells keep the same props.
-  const hl = useMemo(() => verseHighlight(j), [j]);
+  const hl = useMemo(() => verseHighlight(j, readerStyle), [j, readerStyle]);
   const systemScale = PixelRatio.getFontScale();
-  const g = useMemo(() => wordGeometry(fontScale, systemScale, script), [fontScale, systemScale, script]);
+  const g = useMemo(() => wordGeometry(fontScale, systemScale, script, showWordMeanings), [fontScale, systemScale, script, showWordMeanings]);
   const words = useMemo(() => verse.words.filter((w) => w.charType === 'word'), [verse.words]);
   const translations = useMemo(
     () => verse.translations.map((t) => ({ id: t.resourceId, text: translationForDisplay(t.text) })),
@@ -175,14 +191,14 @@ export const VerseTile = memo(function VerseTile({
   // Primitive and 1 for every tile but the playing one, so a prefs change re-renders that tile alone.
   const repeatAyah = usePlayback((s) => (active ? s.prefsFor(learnerId).repeatAyah : 1));
   const repeating = active && repeatAyah > 1 && ayahRep > 0;
-  const ringColor = active ? j.accent : j.muted;
+  const ringColor = active ? readerColors.accent : readerStyle === 'classic' ? j.muted : readerColors.text;
 
   return (
     <View style={styles.tile}>
       <Animated.View testID={`band-${verse.verseKey}`} style={[styles.band, fadeStyle(active ? hl.band : hl.clear, fadeMs)]}>
         <View style={styles.wrap}>
           {words.map((w) => (
-            <WordCell key={w.location} word={w} script={script} active={w.position === word} g={g} fadeMs={fadeMs} hl={hl} />
+            <WordCell key={w.location} word={w} script={script} active={w.position === word} g={g} fadeMs={fadeMs} hl={hl} showGloss={showWordMeanings} textColor={wordTextColor} mutedColor={glossMutedColor} />
           ))}
           <View style={styles.marker}>
             <Pressable
@@ -192,13 +208,13 @@ export const VerseTile = memo(function VerseTile({
               onPress={() => router.push(`/reader/ayah?key=${verse.verseKey}`)}
               style={styles.ringHit}
             >
-              <View style={[styles.ring, repeating ? styles.ringBare : { borderColor: ringColor }]}>
+              <View testID={`ring-view-${verse.verseKey}`} style={[styles.ring, repeating ? styles.ringBare : { borderColor: ringColor }]}>
                 {repeating && (
                   <RepeatRing
                     verseKey={verse.verseKey}
                     fraction={Math.min(ayahRep, repeatAyah) / repeatAyah}
-                    track={j.ringTrack}
-                    color={j.accent}
+                    track={readerColors.ringTrack}
+                    color={readerColors.accent}
                   />
                 )}
                 <Text maxFontSizeMultiplier={1.3} style={[styles.ringText, { color: ringColor }]}>
@@ -219,7 +235,7 @@ export const VerseTile = memo(function VerseTile({
             )}
             {wird === 'done' && (
               <View accessible accessibilityLabel={`Ayah ${verse.verseNumber} done`} style={styles.checkHit}>
-                <Icon name="check" size={20} color={j.accent} />
+                <Icon name="check" size={20} color={readerColors.accent} />
               </View>
             )}
             {wird === 'todo' && (
@@ -234,7 +250,15 @@ export const VerseTile = memo(function VerseTile({
             )}
           </View>
         </View>
-        {showTranslation && <AyahStudy verseKey={verse.verseKey} translations={translations} />}
+        {showTranslation && (
+          <AyahStudy
+            verseKey={verse.verseKey}
+            translations={translations}
+            translationLanguage={translationLanguage}
+            translationScale={translationScale}
+            readerStyle={readerStyle}
+          />
+        )}
       </Animated.View>
       <View style={[styles.divider, { backgroundColor: j.glassEdge }]} />
     </View>

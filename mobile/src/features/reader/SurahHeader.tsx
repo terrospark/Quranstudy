@@ -44,7 +44,7 @@ interface Props {
 /** The surah's frame: ornament, the Arabic name with an info button, then the basmala. */
 export function SurahHeader({ chapter, chapterId, showBismillah, fontScale }: Props) {
   const j = useJariya();
-  const g = wordGeometry(fontScale, PixelRatio.getFontScale());
+  const g = wordGeometry(fontScale, PixelRatio.getFontScale(), 'uthmani', false);
   return (
     <View style={styles.root}>
       <Rule color={j.goldBadge} />

@@ -9,6 +9,8 @@ import { useJariya } from '../../theme/theme';
 import { type as font } from '../../theme/type';
 import { Shimmer } from '../../ui/Shimmer';
 import { TafsirText } from './TafsirText';
+import type { ReaderTranslation } from '../reader/translations';
+import { readingStyleColors, type TafsirReadingStyle } from '../../theme/readingStyles';
 
 type Tab = 'translation' | 'tafsir';
 
@@ -63,11 +65,21 @@ function InlineTafsir({ verseKey }: { verseKey: string }) {
 interface Props {
   verseKey: string;
   translations: { id: number; text: string }[];
+  translationLanguage?: ReaderTranslation['language'];
+  translationScale?: number;
+  readerStyle?: TafsirReadingStyle;
 }
 
 /** Under an ayah: its translation, or (on the second tab) a simple tafsir. The choice is not kept. */
-export const AyahStudy = memo(function AyahStudy({ verseKey, translations }: Props) {
+export const AyahStudy = memo(function AyahStudy({
+  verseKey,
+  translations,
+  translationLanguage = 'en',
+  translationScale = 1,
+  readerStyle = 'classic',
+}: Props) {
   const j = useJariya();
+  const translationColors = readingStyleColors(readerStyle, j);
   const [tab, setTab] = useState<Tab>('translation');
   const choose = (t: Tab) => {
     if (t === tab) return;
@@ -98,7 +110,20 @@ export const AyahStudy = memo(function AyahStudy({ verseKey, translations }: Pro
       </View>
       {tab === 'translation' ? (
         translations.map((t) => (
-          <Text key={t.id} style={[styles.translation, { color: j.soft }]}>
+          <Text
+            key={t.id}
+            style={[
+              styles.translation,
+              {
+                color: readerStyle === 'classic' ? j.soft : translationColors.text,
+                fontSize: 14.5 * translationScale,
+                lineHeight: (translationLanguage === 'ur' ? 33 : 22) * translationScale,
+                ...(translationLanguage === 'ur'
+                  ? { fontFamily: 'NotoNastaliqUrdu', writingDirection: 'rtl' as const, textAlign: 'right' as const }
+                  : {}),
+              },
+            ]}
+          >
             {t.text}
           </Text>
         ))

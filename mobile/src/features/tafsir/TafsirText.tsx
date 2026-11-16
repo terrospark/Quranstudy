@@ -4,6 +4,7 @@ import { copy } from '../../copy';
 import { useJariya } from '../../theme/theme';
 import { type as font } from '../../theme/type';
 import type { TafsirReadingStyle } from '../../state/tafsirReading';
+import { readingStyleColors } from '../../theme/readingStyles';
 import { tafsirBlocks, type Block, type Run } from './tafsirBlocks';
 import { splitGlossaryTerms, type GlossaryEntry } from './glossary';
 import type { TafsirLanguage } from '../../api/tafsir';
@@ -44,15 +45,14 @@ export const READING_STYLE_COPY: Record<TafsirReadingStyle, string> = {
 };
 
 function stylePalette(style: TafsirReadingStyle, j: ReturnType<typeof useJariya>, size: number): ReadingPalette {
+  const colors = readingStyleColors(style, j);
   switch (style) {
     case 'paper':
-      return { background: '#F4ECD8', text: '#3B2F22', heading: '#3B2F22', bodyFont: font.reading, boldFont: font.readingBold, lineHeight: Math.round(size * 1.6), paragraphGap: 12 };
+      return { ...colors, bodyFont: font.reading, boldFont: font.readingBold, lineHeight: Math.round(size * 1.6), paragraphGap: 12 };
     case 'easy': {
       const easySize = size;
       return {
-        background: j.sheet,
-        text: j.ink,
-        heading: j.ink,
+        ...colors,
         bodyFont: font.ui,
         boldFont: font.uiMedium,
         lineHeight: Math.round(easySize * 1.75),
@@ -62,11 +62,11 @@ function stylePalette(style: TafsirReadingStyle, j: ReturnType<typeof useJariya>
       };
     }
     case 'night':
-      return { background: '#15171A', text: '#D8D4CC', heading: '#D7B56D', bodyFont: 'Inter-Regular', boldFont: 'Inter-SemiBold', lineHeight: Math.round(size * 1.65), paragraphGap: 12 };
+      return { ...colors, bodyFont: 'Inter-Regular', boldFont: 'Inter-SemiBold', lineHeight: Math.round(size * 1.65), paragraphGap: 12 };
     case 'highContrast':
-      return { background: '#FFFFFF', text: '#000000', heading: '#000000', bodyFont: font.uiMedium, boldFont: font.uiSemiBold, lineHeight: Math.round(size * 1.7), paragraphGap: 12 };
+      return { ...colors, bodyFont: font.uiMedium, boldFont: font.uiSemiBold, lineHeight: Math.round(size * 1.7), paragraphGap: 12 };
     default:
-      return { background: j.sheet, text: j.ink, heading: j.ink, bodyFont: font.reading, boldFont: font.readingBold, lineHeight: Math.round(size * 1.55), paragraphGap: 12 };
+      return { ...colors, bodyFont: font.reading, boldFont: font.readingBold, lineHeight: Math.round(size * 1.55), paragraphGap: 12 };
   }
 }
 

@@ -6,7 +6,8 @@ import { coversLabel, useTafsir, type TafsirLanguage, type TafsirLevel } from '.
 import { usePlayer } from '../../audio/player';
 import { copy } from '../../copy';
 import { haptics } from '../../haptics';
-import { useTafsirReading, TAFSIR_READING_STYLES, type TafsirReadingStyle } from '../../state/tafsirReading';
+import { useTafsirReading, TAFSIR_READING_STYLES } from '../../state/tafsirReading';
+import { readingStyleColors, readingStyleSwatchBackground, readingStyleSwatchText } from '../../theme/readingStyles';
 import { useJariya } from '../../theme/theme';
 import { type as font } from '../../theme/type';
 import { ErrorCard } from '../../ui/ErrorCard';
@@ -182,7 +183,7 @@ export function TafsirSheet({ verseKey, level: initialLevel }: { verseKey: strin
       ref={scrollRef}
       onScroll={onScroll}
       scrollEventThrottle={32}
-      contentContainerStyle={[sheet.body, { backgroundColor: readingBackground(reading.style, j.sheet) }]}
+      contentContainerStyle={[sheet.body, { backgroundColor: readingStyleColors(reading.style, j).background }]}
     >
       <View style={[styles.progressTrack, { backgroundColor: j.outline }]}>
         <View testID="tafsir-progress" style={[styles.progressFill, { width: `${progress * 100}%`, backgroundColor: j.gold }]} />
@@ -257,10 +258,10 @@ export function TafsirSheet({ verseKey, level: initialLevel }: { verseKey: strin
                 onPress={() => reading.setStyle(style)}
                 style={[
                   styles.swatch,
-                  { backgroundColor: swatchBackground(style), borderColor: reading.style === style ? j.goldText : j.outline },
+                  { backgroundColor: readingStyleSwatchBackground(style), borderColor: reading.style === style ? j.goldText : j.outline },
                 ]}
               >
-                <Text style={[styles.swatchAa, { color: swatchText(style), fontFamily: style === 'easy' || style === 'highContrast' || style === 'night' ? font.uiMedium : font.reading }]}>Aa</Text>
+                <Text style={[styles.swatchAa, { color: readingStyleSwatchText(style), fontFamily: style === 'easy' || style === 'highContrast' || style === 'night' ? font.uiMedium : font.reading }]}>Aa</Text>
               </Pressable>
             ))}
           </View>
@@ -331,27 +332,6 @@ export function TafsirSheet({ verseKey, level: initialLevel }: { verseKey: strin
       )}
     </ScrollView>
   );
-}
-
-function readingBackground(style: TafsirReadingStyle, sheetColor: string): string {
-  if (style === 'paper') return '#F4ECD8';
-  if (style === 'night') return '#15171A';
-  if (style === 'highContrast') return '#FFFFFF';
-  return sheetColor;
-}
-
-function swatchBackground(style: TafsirReadingStyle): string {
-  if (style === 'paper') return '#F4ECD8';
-  if (style === 'night') return '#15171A';
-  if (style === 'highContrast') return '#FFFFFF';
-  return '#F9F5EF';
-}
-
-function swatchText(style: TafsirReadingStyle): string {
-  if (style === 'paper') return '#3B2F22';
-  if (style === 'night') return '#D8D4CC';
-  if (style === 'highContrast') return '#000000';
-  return '#48380F';
 }
 
 const styles = StyleSheet.create({

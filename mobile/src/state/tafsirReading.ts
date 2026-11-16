@@ -2,9 +2,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { TAFSIR_LANGUAGES, type TafsirLanguage } from '../api/tafsir';
-
-export const TAFSIR_READING_STYLES = ['classic', 'paper', 'easy', 'night', 'highContrast'] as const;
-export type TafsirReadingStyle = (typeof TAFSIR_READING_STYLES)[number];
+import { TAFSIR_READING_STYLES, type TafsirReadingStyle } from '../theme/readingStyles';
+export { TAFSIR_READING_STYLES, type TafsirReadingStyle } from '../theme/readingStyles';
 
 interface TafsirReadingState {
   size: number;

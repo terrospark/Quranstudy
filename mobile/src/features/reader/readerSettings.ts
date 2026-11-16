@@ -1,10 +1,14 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
+import type { TafsirReadingStyle } from '../../theme/readingStyles';
 
 export const FONT_SCALE_MIN = 0.85;
 export const FONT_SCALE_MAX = 1.6;
 export const FONT_SCALE_STEP = 0.1;
+export const TRANSLATION_SCALE_MIN = 0.85;
+export const TRANSLATION_SCALE_MAX = 1.5;
+export const TRANSLATION_SCALE_STEP = 0.1;
 
 /** How the Arabic is written: the Uthmani script, or IndoPak (the South Asian style). */
 export type Script = 'uthmani' | 'indopak';
@@ -13,16 +17,39 @@ interface ReaderSettings {
   fontScale: number;
   script: Script;
   showTranslation: boolean;
+  showWordMeanings: boolean;
+  translationScale: number;
+  readerStyle: TafsirReadingStyle;
+  keepScreenOn: boolean;
   reciterId: number;
   translationId: number;
+  setTranslationScale: (scale: number) => void;
   setFontScale: (scale: number) => void;
   setScript: (script: Script) => void;
   setShowTranslation: (show: boolean) => void;
+  setShowWordMeanings: (show: boolean) => void;
+  setReaderStyle: (style: TafsirReadingStyle) => void;
+  setKeepScreenOn: (keepScreenOn: boolean) => void;
   setReciter: (id: number) => void;
+  setTranslation: (id: number) => void;
 }
 
 const clampScale = (s: number) =>
   Math.round(Math.min(FONT_SCALE_MAX, Math.max(FONT_SCALE_MIN, s)) * 100) / 100;
+const clampTranslationScale = (s: number) =>
+  Math.round(Math.min(TRANSLATION_SCALE_MAX, Math.max(TRANSLATION_SCALE_MIN, s)) * 100) / 100;
+
+export function mergeReaderSettings(persisted: unknown, current: ReaderSettings): ReaderSettings {
+  const saved = (persisted ?? {}) as Partial<ReaderSettings>;
+  return {
+    ...current,
+    ...saved,
+    showWordMeanings: typeof saved.showWordMeanings === 'boolean' ? saved.showWordMeanings : true,
+    translationScale: typeof saved.translationScale === 'number' ? clampTranslationScale(saved.translationScale) : 1,
+    readerStyle: ['classic', 'paper', 'easy', 'night', 'highContrast'].includes(saved.readerStyle ?? '') ? saved.readerStyle! : 'classic',
+    keepScreenOn: typeof saved.keepScreenOn === 'boolean' ? saved.keepScreenOn : false,
+  };
+}
 
 export const useReaderSettings = create<ReaderSettings>()(
   persist(
@@ -30,23 +57,37 @@ export const useReaderSettings = create<ReaderSettings>()(
       fontScale: 1,
       script: 'uthmani',
       showTranslation: true,
+      showWordMeanings: true,
+      translationScale: 1,
+      readerStyle: 'classic',
+      keepScreenOn: false,
       reciterId: 7,
       translationId: 20,
       setFontScale: (scale) => set({ fontScale: clampScale(scale) }),
+      setTranslationScale: (scale) => set({ translationScale: clampTranslationScale(scale) }),
       setScript: (script) => set({ script }),
       setShowTranslation: (showTranslation) => set({ showTranslation }),
+      setShowWordMeanings: (showWordMeanings) => set({ showWordMeanings }),
+      setReaderStyle: (readerStyle) => set({ readerStyle }),
+      setKeepScreenOn: (keepScreenOn) => set({ keepScreenOn }),
       setReciter: (reciterId) => set({ reciterId }),
+      setTranslation: (translationId) => set({ translationId }),
     }),
     {
       name: 'jariya.reader',
       storage: createJSONStorage(() => AsyncStorage),
-      partialize: ({ fontScale, script, showTranslation, reciterId, translationId }) => ({
+      partialize: ({ fontScale, script, showTranslation, showWordMeanings, translationScale, readerStyle, keepScreenOn, reciterId, translationId }) => ({
         fontScale,
         script,
         showTranslation,
+        showWordMeanings,
+        translationScale,
+        readerStyle,
+        keepScreenOn,
         reciterId,
         translationId,
       }),
+      merge: (persisted, current) => mergeReaderSettings(persisted, current),
     },
   ),
 );

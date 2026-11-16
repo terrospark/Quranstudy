@@ -28,6 +28,8 @@ import { ReaderSettingsSheet } from '../ReaderSettingsSheet';
 import { ReciterSheet } from '../ReciterSheet';
 import { useReaderSettings } from '../readerSettings';
 import { VerseTile } from '../VerseTile';
+import { useKeepAwake } from 'expo-keep-awake';
+import { withAlpha } from '../../../theme/contrast';
 import { WordSheet } from '../WordSheet';
 
 let mockSwift = true;
@@ -35,6 +37,7 @@ jest.mock('../../../ui/swift/available', () => ({ swiftUIScreens: () => mockSwif
 jest.mock('expo-router', () => ({
   router: { push: jest.fn(), back: jest.fn(), replace: jest.fn(), canGoBack: jest.fn(() => false) },
 }));
+jest.mock('expo-keep-awake', () => ({ useKeepAwake: jest.fn() }));
 jest.mock('../../../haptics', () => ({
   haptics: { select: jest.fn(), tick: jest.fn(), warn: jest.fn() },
 }));
@@ -158,7 +161,17 @@ const bg = (testID: string) => StyleSheet.flatten(screen.getByTestId(testID).pro
 beforeEach(() => {
   jest.clearAllMocks();
   useThemeSettings.setState({ family: 'noor', appearance: 'light', reduceGlass: false });
-  useReaderSettings.setState({ fontScale: 1, showTranslation: true, reciterId: 7, translationId: 20 });
+  useReaderSettings.setState({
+    fontScale: 1,
+    translationScale: 1,
+    script: 'uthmani',
+    showTranslation: true,
+    showWordMeanings: true,
+    readerStyle: 'classic',
+    keepScreenOn: false,
+    reciterId: 7,
+    translationId: 20,
+  });
   useReaderPosition.setState({ lastReaderPath: null });
   usePlayer.setState({ chapter: null, verseKey: null, word: null, playing: false, loading: false, ...actions });
   (useActiveLearnerId as jest.Mock).mockReturnValue('l1');
@@ -622,7 +635,7 @@ describe('reader settings sheet: script', () => {
 });
 
 describe('reader settings sheet', () => {
-  it('steps the text size within 0.85–1.6 and toggles the translation', async () => {
+  it('steps both text sizes and toggles translation and word meanings', async () => {
     await render(wrap(<ReaderSettingsSheet />));
     await fireEvent.press(screen.getByRole('button', { name: 'Larger text' }));
     expect(useReaderSettings.getState().fontScale).toBeCloseTo(1.1);
@@ -634,6 +647,20 @@ describe('reader settings sheet', () => {
     expect(useReaderSettings.getState().fontScale).toBeCloseTo(0.85);
     await fireEvent(screen.getByRole('switch', { name: 'Show translation' }), 'valueChange', false);
     expect(useReaderSettings.getState().showTranslation).toBe(false);
+    await fireEvent.press(screen.getByRole('button', { name: 'Larger translation text' }));
+    expect(useReaderSettings.getState().translationScale).toBeCloseTo(1.1);
+    await fireEvent(screen.getByRole('switch', { name: 'Word meanings' }), 'valueChange', false);
+    expect(useReaderSettings.getState().showWordMeanings).toBe(false);
+  });
+
+  it('selects a translation and page style from their radio rows', async () => {
+    await render(wrap(<ReaderSettingsSheet />));
+    await fireEvent.press(screen.getByRole('radio', { name: 'M.A.S. Abdel Haleem' }));
+    expect(useReaderSettings.getState().translationId).toBe(85);
+    expect(screen.getByRole('radio', { name: 'M.A.S. Abdel Haleem' }).props.accessibilityState).toMatchObject({ selected: true });
+    await fireEvent.press(screen.getByRole('radio', { name: 'Night' }));
+    expect(useReaderSettings.getState().readerStyle).toBe('night');
+    expect(screen.getByRole('radio', { name: 'Night' }).props.accessibilityState).toMatchObject({ selected: true });
   });
 
   it('switches reciter and stops playback of the old one', async () => {
@@ -642,6 +669,43 @@ describe('reader settings sheet', () => {
     await fireEvent.press(screen.getByText('AbdulBaset AbdulSamad'));
     expect(useReaderSettings.getState().reciterId).toBe(2);
     expect(actions.stop).toHaveBeenCalled();
+  });
+});
+
+describe('reader keep-awake preference', () => {
+  it('activates the tagged keep-awake hook only while the preference is on', async () => {
+    await render(wrap(<ReaderScreen chapter={1} />));
+    expect(useKeepAwake).not.toHaveBeenCalled();
+    await act(async () => useReaderSettings.setState({ keepScreenOn: true }));
+    expect(useKeepAwake).toHaveBeenCalledWith('jariya-reader');
+    await screen.unmount();
+  });
+});
+
+describe('reader translation presentation', () => {
+  it('draws Urdu translations right-to-left in Nastaliq and applies the separate size setting', async () => {
+    useReaderSettings.setState({ translationId: 234, translationScale: 1.2 });
+    await render(wrap(<ReaderScreen chapter={1} />));
+    const text = screen.getByText('Translation 1');
+    const style = StyleSheet.flatten(text.props.style);
+    expect(style.fontFamily).toBe('NotoNastaliqUrdu');
+    expect(style.writingDirection).toBe('rtl');
+    expect(style.textAlign).toBe('right');
+    expect(style.fontSize).toBeCloseTo(14.5 * 1.2);
+  });
+});
+
+describe('reader page-style contrast', () => {
+  it.each([
+    ['night', '#15171A', '#D7B56D'],
+    ['highContrast', '#FFFFFF', '#000000'],
+  ] as const)('keeps highlights and the ayah ring readable in %s mode', async (readerStyle, background, accent) => {
+    useReaderSettings.setState({ readerStyle });
+    usePlayer.setState({ chapter: 1, verseKey: '1:1', word: 1, playing: true });
+    await render(wrap(<ReaderScreen chapter={1} />));
+    expect(bg('reader-root')).toBe(background);
+    expect(StyleSheet.flatten(screen.getByTestId('word-1:1:1').props.style).backgroundColor).toBe(withAlpha(accent, 0.26));
+    expect(StyleSheet.flatten(screen.getByTestId('ring-view-1:1').props.style).borderColor).toBe(accent);
   });
 });
 
