@@ -53,6 +53,7 @@ const word = (key: string, position: number): Word => ({
   position,
   charType: 'word',
   textUthmani: `w${key}:${position}`,
+  textImlaei: `w${key}:${position}`,
   textIndopak: `w${key}:${position}`,
   translation: { text: `g${position}`, languageName: 'english' },
   transliteration: { text: `t${position}`, languageName: 'english' },

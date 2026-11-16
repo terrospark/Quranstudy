@@ -71,6 +71,6 @@ describe('tafsir api helpers', () => {
   });
 
   it('includes language in the tafsir query key', () => {
-    expect(tafsirQueryKey('simple', '2:255', 'en')).not.toEqual(tafsirQueryKey('simple', '2:255', 'ur'));
+    expect(tafsirQueryKey('simple', '2:255', 'en')).not.toEqual(tafsirQueryKey('simple', '2:255', 'ar'));
   });
 });

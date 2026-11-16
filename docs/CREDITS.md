@@ -26,6 +26,8 @@ The data is used unmodified. The corpus builds on the verified Uthmani Quran tex
   `OFL-CrimsonPro.txt`).
 - **Noto Nastaliq Urdu** by the Noto Project Authors, SIL Open Font License 1.1
   (`mobile/assets/fonts/OFL-NotoNastaliqUrdu.txt`). Draws the IndoPak script option.
+- **Scheherazade New** by SIL Global, SIL Open Font License 1.1
+  (`mobile/assets/fonts/OFL-ScheherazadeNew.txt`). Draws the Naskh and Modern spelling scripts.
 - Planned: **KFGQPC Uthmanic Script HAFS** (King Fahd Glorious Quran Printing Complex),
   as distributed by Quran Foundation, credited to Quran Foundation once bundled.
 

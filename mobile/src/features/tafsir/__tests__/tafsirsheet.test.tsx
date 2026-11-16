@@ -153,16 +153,15 @@ describe('TafsirSheet', () => {
     expect(screen.getByRole('radio', { name: 'Paper' })).toBeTruthy();
     expect(screen.getByRole('radio', { name: 'English' })).toBeTruthy();
     expect(screen.getByRole('radio', { name: 'العربية' })).toBeTruthy();
-    expect(screen.getByRole('radio', { name: 'اردو' })).toBeTruthy();
   });
 
   it('fetches the selected language and speaks with its language code', async () => {
     (Speech.speak as jest.Mock).mockClear();
     await render(<TafsirSheet verseKey="2:3" level="simple" />);
     await fireEvent.press(screen.getByLabelText('Reading controls'));
-    await fireEvent.press(screen.getByRole('radio', { name: 'اردو' }));
-    expect(useTafsir).toHaveBeenLastCalledWith('simple', '2:3', true, 'ur');
+    await fireEvent.press(screen.getByRole('radio', { name: 'العربية' }));
+    expect(useTafsir).toHaveBeenLastCalledWith('simple', '2:3', true, 'ar');
     await fireEvent.press(screen.getByLabelText('Listen'));
-    expect(Speech.speak).toHaveBeenCalledWith('simple on 2:3', expect.objectContaining({ language: 'ur' }));
+    expect(Speech.speak).toHaveBeenCalledWith('simple on 2:3', expect.objectContaining({ language: 'ar' }));
   });
 });

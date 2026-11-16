@@ -40,16 +40,18 @@ export const useTafsirReading = create<TafsirReadingState>()(
       name: 'jariya.tafsir-reading',
       storage: createJSONStorage(() => AsyncStorage),
       partialize: (state) => ({ size: state.size, style: state.style, showArabic: state.showArabic, language: state.language }),
-      merge: (persisted, current) => {
-        const saved = (persisted ?? {}) as Partial<TafsirReadingState>;
-        return {
-          ...current,
-          size: clampSize(saved.size),
-          style: validStyle(saved.style) ? saved.style : 'classic',
-          showArabic: typeof saved.showArabic === 'boolean' ? saved.showArabic : true,
-          language: validLanguage(saved.language) ? saved.language : 'en',
-        };
-      },
+      merge: mergeTafsirReading,
     },
   ),
 );
+
+export function mergeTafsirReading(persisted: unknown, current: TafsirReadingState): TafsirReadingState {
+  const saved = (persisted ?? {}) as Partial<TafsirReadingState>;
+  return {
+    ...current,
+    size: clampSize(saved.size),
+    style: validStyle(saved.style) ? saved.style : 'classic',
+    showArabic: typeof saved.showArabic === 'boolean' ? saved.showArabic : true,
+    language: validLanguage(saved.language) ? saved.language : 'en',
+  };
+}

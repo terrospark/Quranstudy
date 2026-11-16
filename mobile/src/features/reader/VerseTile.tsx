@@ -14,7 +14,6 @@ import { wordGeometry, type WordGeometry } from './geometry';
 import type { Script } from './readerSettings';
 import type { TafsirReadingStyle } from '../../theme/readingStyles';
 import { readingStyleColors } from '../../theme/readingStyles';
-import type { ReaderTranslation } from './translations';
 import { arabicFace, wordText } from './script';
 import { verseHighlight, wordFadeMs } from './highlight';
 import { Icon } from '../../ui/icons';
@@ -142,7 +141,6 @@ interface VerseTileProps {
   showTranslation: boolean;
   showWordMeanings?: boolean;
   translationScale?: number;
-  translationLanguage?: ReaderTranslation['language'];
   readerStyle?: TafsirReadingStyle;
   wird: WirdMark;
   /** HIGHLIGHT_MS, or 0 under Reduce Motion. */
@@ -161,7 +159,6 @@ export const VerseTile = memo(function VerseTile({
   showTranslation,
   showWordMeanings = true,
   translationScale = 1,
-  translationLanguage = 'en',
   readerStyle = 'classic',
   wird,
   fadeMs,
@@ -254,7 +251,6 @@ export const VerseTile = memo(function VerseTile({
           <AyahStudy
             verseKey={verse.verseKey}
             translations={translations}
-            translationLanguage={translationLanguage}
             translationScale={translationScale}
             readerStyle={readerStyle}
           />

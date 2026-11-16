@@ -3,9 +3,8 @@ import { copy } from '../../copy';
 import { useJariya } from '../../theme/theme';
 import { type as font } from '../../theme/type';
 import { readingStyleSwatchBackground, readingStyleSwatchText, TAFSIR_READING_STYLES } from '../../theme/readingStyles';
-import { SegmentedControl } from '../../ui/native/SegmentedControl';
 import { READING_STYLE_COPY } from '../tafsir/TafsirText';
-import { SCRIPTS } from './script';
+import { arabicFace, SCRIPTS } from './script';
 import {
   FONT_SCALE_MAX,
   FONT_SCALE_MIN,
@@ -91,7 +90,38 @@ export function ReaderSettingsSheet() {
       {stepper(copy.readerTextSize, fontScale, FONT_SCALE_MIN, FONT_SCALE_MAX, FONT_SCALE_STEP, setFontScale, copy.readerSmallerText, copy.readerLargerText)}
       {stepper(copy.readerTranslationSize, translationScale, TRANSLATION_SCALE_MIN, TRANSLATION_SCALE_MAX, TRANSLATION_SCALE_STEP, setTranslationScale, copy.readerSmallerTranslation, copy.readerLargerTranslation)}
       <Text style={[sheet.label, { color: j.muted }]}>{copy.readerScript}</Text>
-      <SegmentedControl label={copy.readerScript} hideLabel options={SCRIPTS} value={script} onChange={setScript} />
+      <View accessibilityRole="radiogroup" accessibilityLabel={copy.readerScript}>
+        {SCRIPTS.map((choice) => {
+          const selected = script === choice.value;
+          const face = arabicFace(choice.value);
+          return (
+            <Pressable
+              key={choice.value}
+              testID={`script-option-${choice.value}`}
+              accessibilityRole="radio"
+              accessibilityLabel={`${choice.label}. ${choice.description}`}
+              accessibilityState={{ selected }}
+              onPress={() => setScript(choice.value)}
+              style={[
+                sheet.translationRow,
+                { minHeight: 72, borderRadius: 12, borderWidth: 1, borderColor: selected ? j.goldText : j.outline, paddingHorizontal: 12 },
+              ]}
+            >
+              <View style={{ flex: 1, gap: 2 }}>
+                <Text style={[sheet.rowText, { color: j.ink }]}>{choice.label}</Text>
+                <Text style={{ color: j.muted, fontFamily: font.ui, fontSize: 12 }}>{choice.description}</Text>
+              </View>
+              <Text
+                accessibilityElementsHidden
+                style={{ color: j.ink, fontFamily: face.family, fontSize: 21 * face.sizeFactor, lineHeight: 32 * face.lineRatio / 2.1 }}
+              >
+                {choice.preview}
+              </Text>
+              <Text accessibilityElementsHidden style={[sheet.translationCheck, { color: j.goldText }]}>{selected ? '✓' : ''}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
       <View>
         <Text style={[sheet.label, { color: j.muted }]}>{copy.readerPageStyle}</Text>
         <View accessibilityRole="radiogroup" accessibilityLabel={copy.readerPageStyle} style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
@@ -126,8 +156,8 @@ export function ReaderSettingsSheet() {
         {READER_TRANSLATIONS.filter((translation) => translation.language === 'en').map((translation) => (
           <TranslationRow key={translation.id} id={translation.id} name={translation.name} selected={translationId === translation.id} onSelect={setTranslation} />
         ))}
-        <Text style={[sheet.translationGroup, { color: j.muted }]}>{copy.readerUrduTranslations}</Text>
-        {READER_TRANSLATIONS.filter((translation) => translation.language === 'ur').map((translation) => (
+        <Text style={[sheet.translationGroup, { color: j.muted }]}>{copy.readerHausaTranslations}</Text>
+        {READER_TRANSLATIONS.filter((translation) => translation.language === 'ha').map((translation) => (
           <TranslationRow key={translation.id} id={translation.id} name={translation.name} selected={translationId === translation.id} onSelect={setTranslation} />
         ))}
       </View>

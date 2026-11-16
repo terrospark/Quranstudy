@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import type { TafsirReadingStyle } from '../../theme/readingStyles';
+import { READER_TRANSLATIONS } from './translations';
 
 export const FONT_SCALE_MIN = 0.85;
 export const FONT_SCALE_MAX = 1.6;
@@ -10,8 +11,8 @@ export const TRANSLATION_SCALE_MIN = 0.85;
 export const TRANSLATION_SCALE_MAX = 1.5;
 export const TRANSLATION_SCALE_STEP = 0.1;
 
-/** How the Arabic is written: the Uthmani script, or IndoPak (the South Asian style). */
-export type Script = 'uthmani' | 'indopak';
+/** How the Arabic is written and typeset in the reader. */
+export type Script = 'uthmani' | 'naskh' | 'imlaei' | 'indopak';
 
 interface ReaderSettings {
   fontScale: number;
@@ -44,6 +45,10 @@ export function mergeReaderSettings(persisted: unknown, current: ReaderSettings)
   return {
     ...current,
     ...saved,
+    script: ['uthmani', 'naskh', 'imlaei', 'indopak'].includes(saved.script ?? '') ? saved.script! : 'uthmani',
+    translationId: READER_TRANSLATIONS.some((translation) => translation.id === saved.translationId)
+      ? saved.translationId!
+      : 20,
     showWordMeanings: typeof saved.showWordMeanings === 'boolean' ? saved.showWordMeanings : true,
     translationScale: typeof saved.translationScale === 'number' ? clampTranslationScale(saved.translationScale) : 1,
     readerStyle: ['classic', 'paper', 'easy', 'night', 'highContrast'].includes(saved.readerStyle ?? '') ? saved.readerStyle! : 'classic',

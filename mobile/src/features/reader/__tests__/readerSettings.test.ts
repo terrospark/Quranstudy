@@ -1,4 +1,5 @@
 import { mergeReaderSettings, useReaderSettings } from '../readerSettings';
+import { READER_TRANSLATIONS } from '../translations';
 
 jest.mock('@react-native-async-storage/async-storage', () =>
   // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -6,6 +7,10 @@ jest.mock('@react-native-async-storage/async-storage', () =>
 );
 
 describe('reader settings persistence defaults', () => {
+  it('offers Hausa and no Urdu translations', () => {
+    expect(READER_TRANSLATIONS).toContainEqual({ id: 115, name: 'Abubakar Mahmood Jummi', language: 'ha' });
+    expect(READER_TRANSLATIONS.map(({ id }) => id)).toEqual([20, 85, 84, 19, 22, 203, 115]);
+  });
   it('starts with the reader defaults for the new preferences', () => {
     expect(useReaderSettings.getState()).toMatchObject({
       showWordMeanings: true,
@@ -29,5 +34,11 @@ describe('reader settings persistence defaults', () => {
       keepScreenOn: false,
     });
     expect(migrated.setTranslation).toBe(useReaderSettings.getState().setTranslation);
+  });
+
+  it('falls back to Uthmani and Saheeh International for unknown persisted choices', () => {
+    const merged = mergeReaderSettings({ script: 'unknown', translationId: 234 }, useReaderSettings.getState());
+    expect(merged.script).toBe('uthmani');
+    expect(merged.translationId).toBe(20);
   });
 });

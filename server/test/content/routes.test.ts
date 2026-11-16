@@ -77,7 +77,7 @@ describe('content routes', () => {
     expect(url.searchParams.get('translations')).toBe('20,131');
     expect(url.searchParams.get('language')).toBe('ha');
     expect(url.searchParams.get('word_fields')).toBe(
-      'text_uthmani,text_indopak,verse_key,location',
+      'text_uthmani,text_imlaei,text_indopak,verse_key,location',
     );
     expect(upstream()[0]!.headers['x-client-id']).toBe('cid');
     expect(upstream()[0]!.headers['x-auth-token']).toBe('t');
@@ -206,16 +206,15 @@ describe('content routes', () => {
 
   it('selects tafsir resources by language and includes language in the cache identity', async () => {
     const { upstream } = await setup(() =>
-      json({ tafsir: { resource_name: 'Urdu Ibn Kathir', text: '<p>Urdu text</p>' } }),
+      json({ tafsir: { resource_name: 'Ibn Kathir', text: '<p>Arabic text</p>' } }),
     );
-    const ur = await app.inject('/v1/content/tafsir/detailed/2:255?lang=ur');
     const ar = await app.inject('/v1/content/tafsir/detailed/2:255?lang=ar');
-    expect(ur.statusCode).toBe(200);
-    expect(ur.json()).toMatchObject({ source: 'Urdu Ibn Kathir', html: '<p>Urdu text</p>' });
+    expect(ar.statusCode).toBe(200);
+    expect(ar.json()).toMatchObject({ source: 'Ibn Kathir', html: '<p>Arabic text</p>' });
     expect(upstream().map((call) => new URL(call.url).pathname)).toEqual([
-      '/content/api/v4/tafsirs/160/by_ayah/2:255',
       '/content/api/v4/tafsirs/14/by_ayah/2:255',
     ]);
+    expect((await app.inject('/v1/content/tafsir/detailed/2:255?lang=ur')).statusCode).toBe(400);
   });
 
   it('defaults tafsir language to English and rejects unknown languages', async () => {

@@ -3,7 +3,7 @@ import { api } from './client';
 
 export const TAFSIR_LEVELS = ['simple', 'moderate', 'detailed'] as const;
 export type TafsirLevel = (typeof TAFSIR_LEVELS)[number];
-export const TAFSIR_LANGUAGES = ['en', 'ar', 'ur'] as const;
+export const TAFSIR_LANGUAGES = ['en', 'ar'] as const;
 export type TafsirLanguage = (typeof TAFSIR_LANGUAGES)[number];
 
 export const isTafsirLevel = (v: unknown): v is TafsirLevel =>

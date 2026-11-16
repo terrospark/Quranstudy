@@ -25,6 +25,8 @@ export interface Word {
   /** "word" or "end" (the ayah-number marker). */
   charType: string;
   textUthmani: string;
+  /** Modern Arabic spelling with harakat; falls back to Uthmani when unavailable. */
+  textImlaei: string;
   /** The IndoPak spelling; the Uthmani one when the source has none. */
   textIndopak: string;
   translation: WordText;

@@ -30,7 +30,6 @@ import { useAutoScroll } from './useAutoScroll';
 import { useCollapsingBar } from './useCollapsingBar';
 import { useReadingTimer } from './useReadingTimer';
 import { VerseTile, type WirdMark } from './VerseTile';
-import { readerTranslationLanguage } from './translations';
 
 const PILL_HEIGHT = 56;
 /** Room under the text for the player (56), the toolbar (64), their gaps and the margin. */
@@ -68,7 +67,6 @@ export function ReaderScreen({ chapter, initialVerse }: Props) {
   const translationId = useReaderSettings((s) => s.translationId);
   const readerStyle = useReaderSettings((s) => s.readerStyle);
   const keepScreenOn = useReaderSettings((s) => s.keepScreenOn);
-  const translationLanguage = readerTranslationLanguage(translationId);
   const readerColors = readingStyleColors(readerStyle, j);
 
   const { data: chapters, error: chaptersError } = useChapters();
@@ -210,7 +208,6 @@ export function ReaderScreen({ chapter, initialVerse }: Props) {
         showTranslation={showTranslation}
         showWordMeanings={showWordMeanings}
         translationScale={translationScale}
-        translationLanguage={translationLanguage}
         readerStyle={readerStyle}
         wird={wirdMark(item.verseKey)}
         fadeMs={fadeMs}
@@ -218,12 +215,12 @@ export function ReaderScreen({ chapter, initialVerse }: Props) {
         learnerId={learnerId}
       />
     ),
-    [fontScale, script, showTranslation, showWordMeanings, translationScale, translationLanguage, readerStyle, wirdMark, fadeMs, onMarkDone, learnerId],
+    [fontScale, script, showTranslation, showWordMeanings, translationScale, readerStyle, wirdMark, fadeMs, onMarkDone, learnerId],
   );
 
   const surahHeader = useMemo(
-    () => <SurahHeader chapter={meta} chapterId={chapter} showBismillah={!!showBismillah} fontScale={fontScale} textColor={readerStyle === 'classic' ? undefined : readerColors.text} />,
-    [meta, chapter, showBismillah, fontScale, readerStyle, readerColors.text],
+    () => <SurahHeader chapter={meta} chapterId={chapter} showBismillah={!!showBismillah} fontScale={fontScale} script={script} textColor={readerStyle === 'classic' ? undefined : readerColors.text} />,
+    [meta, chapter, showBismillah, fontScale, script, readerStyle, readerColors.text],
   );
 
   const top = headerBottom + 8;

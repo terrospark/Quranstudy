@@ -41,7 +41,7 @@ const pagination = {
 const VERSE_QUERY = {
   words: 'true',
   fields: 'text_uthmani,chapter_id',
-  word_fields: 'text_uthmani,text_indopak,verse_key,location',
+  word_fields: 'text_uthmani,text_imlaei,text_indopak,verse_key,location',
   translation_fields: 'resource_name,language_name',
 } as const;
 

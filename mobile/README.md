@@ -184,7 +184,7 @@ On iOS the tab screens are SwiftUI, drawn by `@expo/ui/swift-ui` inside Expo Go:
 
 ## Script style (Reader settings)
 
-- **Reader settings → Script** switches every Arabic word in the reader, the word sheet and the ayah-words sheet between **Uthmani** (the default, Amiri Quran) and **IndoPak** (the South Asian style, Noto Nastaliq Urdu). The choice is saved on the device.
+- **Reader settings → Script** switches every Arabic word in the reader, the word sheet and the ayah-words sheet between **Uthmani** (the default, Amiri Quran), **Naskh** (Uthmani text in Scheherazade New), **Modern spelling** (Imlaei text in Scheherazade New), and **IndoPak** (the South Asian style, Noto Nastaliq Urdu). The choice is saved on the device.
 - The server asks Quran Foundation for the IndoPak spelling of every word (`text_indopak`) along with the Uthmani one, so switching needs no extra request. A word without an IndoPak spelling shows its Uthmani one.
 - Nastaliq glyphs are taller, so each script has its own font size and line height; the reader's fixed word-cell heights follow (`src/features/reader/script.ts`). The font is one entry there, so it can be swapped for a plainer face.
 - Only the reader's Arabic changes. The review card, root pages and Today's reflection keep the Uthmani text.

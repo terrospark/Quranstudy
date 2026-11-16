@@ -27,7 +27,6 @@ const LEVELS = [
 const LANGUAGES: readonly { value: TafsirLanguage; label: string }[] = [
   { value: 'en', label: copy.tafsirLanguageEnglish },
   { value: 'ar', label: copy.tafsirLanguageArabic },
-  { value: 'ur', label: copy.tafsirLanguageUrdu },
 ];
 
 function StepButton({ icon, label, onPress }: { icon: IconName; label: string; onPress: (() => void) | null }) {

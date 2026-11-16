@@ -97,6 +97,7 @@ export function parseWord(json: unknown): Word {
     position: int(j.position),
     charType: str(j.char_type_name),
     textUthmani: str(j.text_uthmani ?? j.text),
+    textImlaei: str(j.text_imlaei ?? j.text_uthmani ?? j.text),
     textIndopak: str(j.text_indopak ?? j.text_uthmani ?? j.text),
     translation: parseWordText(j.translation),
     transliteration: parseWordText(j.transliteration),

@@ -56,7 +56,7 @@ describe('wordGeometry per script', () => {
   });
 
   it('every script grows with every text-size step', () => {
-    for (const script of ['uthmani', 'indopak'] as const) {
+    for (const script of ['uthmani', 'naskh', 'imlaei', 'indopak'] as const) {
       let last = 0;
       for (let s = FONT_SCALE_MIN; s <= FONT_SCALE_MAX + 1e-9; s += FONT_SCALE_STEP) {
         const h = wordGeometry(s, 1, script).cellHeight;

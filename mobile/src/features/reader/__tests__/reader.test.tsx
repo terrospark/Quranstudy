@@ -90,6 +90,7 @@ const word = (key: string, position: number, text: string, gloss: string, charTy
   position,
   charType,
   textUthmani: text,
+  textImlaei: text,
   textIndopak: text,
   translation: { text: gloss, languageName: 'english' },
   transliteration: { text: `tr-${gloss}`, languageName: 'english' },
@@ -618,12 +619,14 @@ describe('reader chrome by platform', () => {
 describe('reader settings sheet: script', () => {
   beforeEach(() => useReaderSettings.setState({ script: 'uthmani' }));
 
-  it('offers Uthmani and IndoPak, and the choice is kept', async () => {
+  it('offers all four described script choices, and the selection is kept', async () => {
     await render(wrap(<ReaderSettingsSheet />));
-    expect(screen.getByRole('radio', { name: 'Uthmani' }).props.accessibilityState).toMatchObject({ selected: true });
-    await fireEvent.press(screen.getByRole('radio', { name: 'IndoPak' }));
+    expect(screen.getByTestId('script-option-uthmani').props.accessibilityState).toMatchObject({ selected: true });
+    expect(screen.getByTestId('script-option-naskh')).toBeTruthy();
+    expect(screen.getByTestId('script-option-imlaei')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('script-option-indopak'));
     expect(useReaderSettings.getState().script).toBe('indopak');
-    expect(screen.getByRole('radio', { name: 'IndoPak' }).props.accessibilityState).toMatchObject({ selected: true });
+    expect(screen.getByTestId('script-option-indopak').props.accessibilityState).toMatchObject({ selected: true });
   });
 
   it('the verses on the screen change script at once', async () => {
@@ -658,6 +661,9 @@ describe('reader settings sheet', () => {
     await fireEvent.press(screen.getByRole('radio', { name: 'M.A.S. Abdel Haleem' }));
     expect(useReaderSettings.getState().translationId).toBe(85);
     expect(screen.getByRole('radio', { name: 'M.A.S. Abdel Haleem' }).props.accessibilityState).toMatchObject({ selected: true });
+    expect(screen.getByText('Hausa')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('radio', { name: 'Abubakar Mahmood Jummi' }));
+    expect(useReaderSettings.getState().translationId).toBe(115);
     await fireEvent.press(screen.getByRole('radio', { name: 'Night' }));
     expect(useReaderSettings.getState().readerStyle).toBe('night');
     expect(screen.getByRole('radio', { name: 'Night' }).props.accessibilityState).toMatchObject({ selected: true });
@@ -683,14 +689,14 @@ describe('reader keep-awake preference', () => {
 });
 
 describe('reader translation presentation', () => {
-  it('draws Urdu translations right-to-left in Nastaliq and applies the separate size setting', async () => {
-    useReaderSettings.setState({ translationId: 234, translationScale: 1.2 });
+  it('draws Hausa translations in the normal left-to-right reading font', async () => {
+    useReaderSettings.setState({ translationId: 115, translationScale: 1.2 });
     await render(wrap(<ReaderScreen chapter={1} />));
     const text = screen.getByText('Translation 1');
     const style = StyleSheet.flatten(text.props.style);
-    expect(style.fontFamily).toBe('NotoNastaliqUrdu');
-    expect(style.writingDirection).toBe('rtl');
-    expect(style.textAlign).toBe('right');
+    expect(style.fontFamily).toBe('Inter-Regular');
+    expect(style.writingDirection).not.toBe('rtl');
+    expect(style.textAlign).not.toBe('right');
     expect(style.fontSize).toBeCloseTo(14.5 * 1.2);
   });
 });

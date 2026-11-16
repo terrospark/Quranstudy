@@ -97,14 +97,12 @@ export const TafsirText = memo(function TafsirText({
 
   const runStyle = (run: Run): TextStyle => {
     if (run.arabic) {
-      const arabicFont = language === 'ur'
-        ? 'NotoNastaliqUrdu'
-        : language === 'ar'
-          ? run.quranQuote ? QURAN : 'NotoKufiArabic-Regular'
-          : QURAN;
+      const arabicFont = language === 'ar'
+        ? run.quranQuote ? QURAN : 'NotoKufiArabic-Regular'
+        : QURAN;
       return {
         fontFamily: arabicFont,
-        ...(language !== 'ur' && (language !== 'ar' || run.quranQuote) ? { fontSize: scaledSize * 1.25 } : {}),
+        ...(language !== 'ar' || run.quranQuote ? { fontSize: scaledSize * 1.25 } : {}),
         writingDirection: 'rtl',
       };
     }
@@ -147,24 +145,20 @@ export const TafsirText = memo(function TafsirText({
 
   const textBlock = (block: Block, blockIndex: number) => {
     const heading = block.kind === 'h';
-    const commentaryFont = language === 'ur'
-      ? 'NotoNastaliqUrdu'
-      : language === 'ar'
-        ? 'NotoKufiArabic-Regular'
-        : heading ? palette.boldFont : palette.bodyFont;
+    const commentaryFont = language === 'ar'
+      ? 'NotoKufiArabic-Regular'
+      : heading ? palette.boldFont : palette.bodyFont;
     const base: TextStyle = {
       color: heading ? palette.heading : palette.text,
       fontFamily: commentaryFont,
       fontSize: heading ? scaledSize + 2 : scaledSize,
-      lineHeight: language === 'ur'
-        ? Math.round(scaledSize * 2.25)
-        : block.rtl
+      lineHeight: block.rtl
           ? Math.round(scaledSize * 2.1)
           : heading ? Math.round((scaledSize + 2) * 1.4) : lineHeight,
       ...(palette.letterSpacing ? { letterSpacing: palette.letterSpacing } : {}),
       ...(block.rtl
         ? {
-            fontFamily: language === 'ur' ? 'NotoNastaliqUrdu' : language === 'ar' ? 'NotoKufiArabic-Regular' : QURAN,
+            fontFamily: language === 'ar' ? 'NotoKufiArabic-Regular' : QURAN,
             ...(language === 'en' ? { fontSize: scaledSize * 1.25 } : {}),
             textAlign: 'right',
             writingDirection: 'rtl',

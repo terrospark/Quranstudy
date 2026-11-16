@@ -9,7 +9,6 @@ import { useJariya } from '../../theme/theme';
 import { type as font } from '../../theme/type';
 import { Shimmer } from '../../ui/Shimmer';
 import { TafsirText } from './TafsirText';
-import type { ReaderTranslation } from '../reader/translations';
 import { readingStyleColors, type TafsirReadingStyle } from '../../theme/readingStyles';
 
 type Tab = 'translation' | 'tafsir';
@@ -65,7 +64,6 @@ function InlineTafsir({ verseKey, readerStyle }: { verseKey: string; readerStyle
 interface Props {
   verseKey: string;
   translations: { id: number; text: string }[];
-  translationLanguage?: ReaderTranslation['language'];
   translationScale?: number;
   readerStyle?: TafsirReadingStyle;
 }
@@ -74,7 +72,6 @@ interface Props {
 export const AyahStudy = memo(function AyahStudy({
   verseKey,
   translations,
-  translationLanguage = 'en',
   translationScale = 1,
   readerStyle = 'classic',
 }: Props) {
@@ -117,10 +114,7 @@ export const AyahStudy = memo(function AyahStudy({
               {
                 color: readerStyle === 'classic' ? j.soft : translationColors.text,
                 fontSize: 14.5 * translationScale,
-                lineHeight: (translationLanguage === 'ur' ? 33 : 22) * translationScale,
-                ...(translationLanguage === 'ur'
-                  ? { fontFamily: 'NotoNastaliqUrdu', writingDirection: 'rtl' as const, textAlign: 'right' as const }
-                  : {}),
+                lineHeight: 22 * translationScale,
               },
             ]}
           >

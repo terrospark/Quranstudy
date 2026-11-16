@@ -143,15 +143,17 @@ describe('parseHifzSummary', () => {
 });
 
 describe('parseWord script text', () => {
-  it('keeps the IndoPak spelling beside the Uthmani one', () => {
-    const w = parseWord({ position: 1, char_type_name: 'word', text_uthmani: 'بِسْمِ', text_indopak: 'بِسۡمِ', location: '1:1:1' });
+  it('keeps the script spellings beside the Uthmani one', () => {
+    const w = parseWord({ position: 1, char_type_name: 'word', text_uthmani: 'بِسْمِ', text_imlaei: 'بِسْمِ', text_indopak: 'بِسۡمِ', location: '1:1:1' });
     expect(w.textUthmani).toBe('بِسْمِ');
+    expect(w.textImlaei).toBe('بِسْمِ');
     expect(w.textIndopak).toBe('بِسۡمِ');
   });
 
-  it('falls back to the Uthmani spelling when there is no IndoPak text', () => {
+  it('falls back to the Uthmani spelling when a script text is absent', () => {
+    expect(parseWord({ position: 1, text_uthmani: 'بِسْمِ' }).textImlaei).toBe('بِسْمِ');
     expect(parseWord({ position: 1, text_uthmani: 'بِسْمِ' }).textIndopak).toBe('بِسْمِ');
+    expect(parseWord({}).textImlaei).toBe('');
     expect(parseWord({}).textIndopak).toBe('');
   });
 });
-

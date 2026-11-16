@@ -5,6 +5,8 @@ import type { Chapter } from '../../api/types';
 import { useJariya } from '../../theme/theme';
 import { Icon } from '../../ui/icons';
 import { wordGeometry } from './geometry';
+import { arabicFace } from './script';
+import type { Script } from './readerSettings';
 
 const BISMILLAH = 'بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ';
 const SEAL = 16;
@@ -41,13 +43,15 @@ interface Props {
   /** The surah does not carry the basmala as its first ayah, so it is shown above. */
   showBismillah: boolean;
   fontScale: number;
+  script?: Script;
 }
 
 /** The surah's frame: ornament, the Arabic name with an info button, then the basmala. */
-export function SurahHeader({ chapter, chapterId, showBismillah, fontScale, textColor }: Props) {
+export function SurahHeader({ chapter, chapterId, showBismillah, fontScale, script = 'uthmani', textColor }: Props) {
   const j = useJariya();
   const ink = textColor ?? j.ink;
-  const g = wordGeometry(fontScale, PixelRatio.getFontScale(), 'uthmani', false);
+  const g = wordGeometry(fontScale, PixelRatio.getFontScale(), script, false);
+  const face = arabicFace(script);
   return (
     <View style={styles.root}>
       <Rule color={j.goldBadge} />
@@ -73,7 +77,7 @@ export function SurahHeader({ chapter, chapterId, showBismillah, fontScale, text
       </View>
       <Rule color={j.goldBadge} />
       {showBismillah && (
-        <Text style={[styles.bismillah, { color: ink, fontSize: g.arabicFont, lineHeight: g.arabicLine }]}>{BISMILLAH}</Text>
+        <Text style={[styles.bismillah, { color: ink, fontFamily: face.family, fontSize: g.arabicFont, lineHeight: g.arabicLine }]}>{BISMILLAH}</Text>
       )}
     </View>
   );
@@ -87,5 +91,5 @@ const styles = StyleSheet.create({
   name: { fontFamily: 'NotoKufiArabic-SemiBold', fontSize: 26, writingDirection: 'rtl', textAlign: 'center' },
   nameLatin: { fontFamily: 'Inter-SemiBold', fontSize: 20, textAlign: 'center' },
   info: { position: 'absolute', right: 0, minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
-  bismillah: { fontFamily: 'AmiriQuran', textAlign: 'center', writingDirection: 'rtl', paddingVertical: 12 },
+  bismillah: { textAlign: 'center', writingDirection: 'rtl', paddingVertical: 12 },
 });
