@@ -31,7 +31,7 @@ export function WeekCirclesSwift({ days }: { days: WeekDay[] }) {
   return (
     <HStack spacing={6}>
       {days.map((d) => {
-        const fill = d.status === 'done' ? j.teal : d.status === 'today' ? 'transparent' : j.sand;
+        const fill = d.status === 'done' ? j.teal : d.status === 'today' ? 'transparent' : j.track;
         return (
           <ZStack key={d.date} alignment="center" modifiers={[frame({ width: 28, height: 28 }), accessibilityLabel(`${d.name}, ${d.status}`)]}>
             <Circle

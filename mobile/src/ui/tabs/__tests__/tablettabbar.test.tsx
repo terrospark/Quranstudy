@@ -10,7 +10,7 @@ let mockDark = false;
 jest.mock('../../../theme/theme', () => {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const { palette: pal } = require('../../../theme/palettes');
-  return { useJariya: () => pal('sand', mockDark) };
+  return { useJariya: () => pal('paper', mockDark) };
 });
 jest.mock('../../a11y', () => ({
   useA11y: () => ({ reduceMotion: false, reduceTransparency: false }),
@@ -76,7 +76,7 @@ describe('TabletTabBar', () => {
   it('sits above the bottom inset, is the bar height, and keeps contrast in both modes', async () => {
     for (const dark of [false, true]) {
       mockDark = dark;
-      const j = palette('sand', dark);
+      const j = palette('paper', dark);
       await render(bar(props(0)));
       const root = screen.getByTestId('tablet-tab-bar');
       expect(StyleSheet.flatten(root.props.style).bottom).toBe(insets.bottom + TABLET_BAR_GAP);

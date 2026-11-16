@@ -84,15 +84,15 @@ describe('useJariya', () => {
 
     const { result } = await renderHook(() => useJariya());
     await act(async () => {});
-    expect(result.current.fonts.ui).toBe('Figtree-Regular');
+    expect(result.current.fonts.ui).toBe('Inter-Regular');
     expect(result.current.highContrast).toBe(false);
 
     await act(async () => {
       listeners.boldTextChanged(true);
       listeners[contrastEvent](true);
     });
-    expect(result.current.fonts.ui).toBe('Figtree-Medium');
-    expect(result.current.fonts.uiMedium).toBe('Figtree-SemiBold');
+    expect(result.current.fonts.ui).toBe('Inter-Medium');
+    expect(result.current.fonts.uiMedium).toBe('Inter-SemiBold');
     expect(result.current.highContrast).toBe(true);
     expect(result.current.muted).toBe(result.current.soft);
     expect(result.current.outline).toBe(result.current.ink);
@@ -115,14 +115,16 @@ describe('persistence', () => {
   });
 });
 
-describe('sand default', () => {
-  it('migrates a stored noor theme to sand once, then keeps later choices', () => {
-    expect(migrateTheme({ family: 'noor' }, 1)).toEqual({ family: 'sand' });
-    expect(migrateTheme({ family: 'noor' }, 0)).toEqual({ family: 'sand' });
+describe('paper default', () => {
+  it('migrates legacy Sand to Paper and preserves alternate themes', () => {
+    expect(migrateTheme({ family: 'noor' }, 1)).toEqual({ family: 'paper' });
+    expect(migrateTheme({ family: 'noor' }, 0)).toEqual({ family: 'paper' });
+    expect(migrateTheme({ family: 'sand' }, 2)).toEqual({ family: 'paper' });
     expect(migrateTheme({ family: 'noor' }, 2)).toEqual({ family: 'noor' });
     const options = useThemeSettings.persist.getOptions();
-    expect(options.version).toBe(2);
-    expect(options.migrate?.({ family: 'nightGold' }, 1)).toEqual({ family: 'sand' });
+    expect(options.version).toBe(3);
+    expect(options.migrate?.({ family: 'sand' }, 2)).toEqual({ family: 'paper' });
+    expect(options.migrate?.({ family: 'nightGold' }, 2)).toEqual({ family: 'nightGold' });
   });
 
   it('the default theme is sand', () => {
@@ -131,6 +133,6 @@ describe('sand default', () => {
       // eslint-disable-next-line @typescript-eslint/no-require-imports
       fresh = require('../settings').useThemeSettings;
     });
-    expect(fresh?.getInitialState().family).toBe('sand');
+    expect(fresh?.getInitialState().family).toBe('paper');
   });
 });

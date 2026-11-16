@@ -18,7 +18,7 @@ let mockDark = false;
 jest.mock('../../../theme/theme', () => {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const { palette: pal } = require('../../../theme/palettes');
-  return { useJariya: () => pal('sand', mockDark) };
+  return { useJariya: () => pal('paper', mockDark) };
 });
 jest.mock('@react-native-async-storage/async-storage', () =>
   // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -31,7 +31,7 @@ jest.mock('../../a11y', () => ({
 
 const flat = (el: { props: { style?: unknown } }) =>
   StyleSheet.flatten(el.props.style as never) as Record<string, unknown>;
-const j = palette('sand' as never, false);
+const j = palette('paper' as never, false);
 
 describe('sand base components', () => {
   it('Card is a bordered card surface', async () => {
@@ -73,7 +73,7 @@ describe('sand base components', () => {
   it('Row comingSoon: muted, not a button, reads "Notifications, Coming soon"', async () => {
     for (const dark of [false, true]) {
       mockDark = dark;
-      const pal = palette('sand', dark);
+      const pal = palette('paper', dark);
       await render(<Row icon="bell" label="Notifications" onPress={jest.fn()} comingSoon />);
       // No button role and no Pressable: RNTL's press would reach the composite's onPress prop, so the role is the check.
       expect(screen.queryByRole('button')).toBeNull();
@@ -161,7 +161,7 @@ describe('sand base components', () => {
 
   it.each([false, true])('StarBadge number reads on the badge fill (dark=%s)', async (dark) => {
     mockDark = dark;
-    const pj = palette('sand' as never, dark);
+    const pj = palette('paper' as never, dark);
     await render(<StarBadge n={7} />);
     const color = flat(screen.getByText('7')).color as string;
     expect(color).toBe(pj.ink);
@@ -173,7 +173,7 @@ describe('sand base components', () => {
     'SegmentedPill selected ring is 3:1 on the track; unselected reserves 1pt (dark=%s)',
     async (dark) => {
       mockDark = dark;
-      const pj = palette('sand' as never, dark);
+      const pj = palette('paper' as never, dark);
       await render(
         <SegmentedPill
           label="M"
@@ -188,7 +188,7 @@ describe('sand base components', () => {
       const ring = flat(screen.getByTestId('segmented-pill-selected'));
       expect(ring.borderWidth).toBe(1);
       expect(ring.borderColor).toBe(pj.goldText);
-      expect(contrast(pj.goldText, pj.sand)).toBeGreaterThanOrEqual(3);
+      expect(contrast(pj.goldText, pj.track)).toBeGreaterThanOrEqual(3);
       const other = flat(screen.getByRole('radio', { name: 'B' }));
       expect(other.borderWidth).toBe(1);
       expect(other.borderColor).toBe('transparent');

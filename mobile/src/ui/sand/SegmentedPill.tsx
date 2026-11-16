@@ -49,7 +49,7 @@ export function SegmentedPill<T extends string>({ options, value, onChange, labe
       accessibilityRole="radiogroup"
       accessibilityLabel={label}
       onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
-      style={[styles.track, { backgroundColor: j.sand }]}
+      style={[styles.track, { backgroundColor: j.track }]}
     >
       <Animated.View
         testID="segmented-pill-selected"

@@ -43,7 +43,7 @@ describe('what the native views need', () => {
   it('paints the Sand page colour natively, edge to edge, or a wash such as the Today sky', async () => {
     await render(wrap(<SwiftScreen title="T"><RNText>x</RNText></SwiftScreen>));
     const bg = mods(screen.getByTestId('swift-scroll')).find((m) => m.$type === 'background')!;
-    expect(bg.params[0]).toBe(palette('sand', false).bg);
+    expect(bg.params[0]).toBe(palette('paper', false).bg);
     expect(bg.params[1]).toEqual({ ignoresSafeAreaEdges: 'all' });
     await screen.unmount();
     const sky: ShapeStyle = { type: 'radialGradient', colors: ['#111', '#000'], center: { x: 0.5, y: 0 }, startRadius: 0, endRadius: 420 };

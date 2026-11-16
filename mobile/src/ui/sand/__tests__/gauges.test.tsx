@@ -19,7 +19,7 @@ let mockDark = false;
 jest.mock('../../../theme/theme', () => {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const { palette: pal } = require('../../../theme/palettes');
-  return { useJariya: () => pal('sand', mockDark) };
+  return { useJariya: () => pal('paper', mockDark) };
 });
 jest.mock('../../a11y', () => ({
   useA11y: () => ({ reduceMotion: mockReduce, reduceTransparency: false }),
@@ -58,11 +58,11 @@ describe('gauges', () => {
     'ArcGauge orb follows the theme and keeps the text readable (dark=%s)',
     async (dark) => {
       mockDark = dark;
-      const j = palette('sand' as never, dark);
+      const j = palette('paper' as never, dark);
       await render(<ArcGauge value={0.5} centerTitle="t" centerCaption="c" />);
       const stops = stopColors(screen.toJSON());
       expect(stops[0]).toBe(j.card);
-      expect(stops).toEqual([j.card, j.washes.practice[1], j.washes.practice[2]]);
+      expect(stops).toEqual([j.card, ...j.washes.practice]);
       // The text sits on the centre and the middle stop; the rim is only decoration.
       expect(contrast(j.tealInk, stops[0])).toBeGreaterThanOrEqual(4.5);
       expect(contrast(j.tealInk, stops[1])).toBeGreaterThanOrEqual(4.5);

@@ -1,4 +1,4 @@
-// Sand type tokens. A family string is the key in the font map (src/theme/fonts.ts).
+// Type tokens. A family string is the key in the font map (src/theme/fonts.ts).
 export const MAX_FONT_SCALE = 2;
 
 export const type = Object.freeze({
@@ -6,9 +6,9 @@ export const type = Object.freeze({
   inter: 'Inter-Regular',
   interMedium: 'Inter-Medium',
   interSemiBold: 'Inter-SemiBold',
-  ui: 'Figtree-Regular',
-  uiMedium: 'Figtree-Medium',
-  uiSemiBold: 'Figtree-SemiBold',
+  ui: 'Inter-Regular',
+  uiMedium: 'Inter-Medium',
+  uiSemiBold: 'Inter-SemiBold',
   reading: 'CrimsonPro-Regular',
   readingBold: 'CrimsonPro-SemiBold',
 });
@@ -22,9 +22,9 @@ const boldType: AccessibleTypeTokens = Object.freeze({
   inter: 'Inter-Medium',
   interMedium: 'Inter-SemiBold',
   interSemiBold: 'Inter-SemiBold',
-  ui: 'Figtree-Medium',
-  uiMedium: 'Figtree-SemiBold',
-  uiSemiBold: 'Figtree-SemiBold',
+  ui: 'Inter-Medium',
+  uiMedium: 'Inter-SemiBold',
+  uiSemiBold: 'Inter-SemiBold',
   reading: 'CrimsonPro-SemiBold',
   readingBold: 'CrimsonPro-SemiBold',
 });
@@ -37,9 +37,6 @@ const boldFamilies: Readonly<Record<string, string>> = Object.freeze({
   'Inter-Regular': boldType.inter,
   'Inter-Medium': boldType.interMedium,
   'Inter-SemiBold': boldType.interSemiBold,
-  'Figtree-Regular': boldType.ui,
-  'Figtree-Medium': boldType.uiMedium,
-  'Figtree-SemiBold': boldType.uiSemiBold,
   'CrimsonPro-Regular': boldType.reading,
   'CrimsonPro-SemiBold': boldType.readingBold,
 });

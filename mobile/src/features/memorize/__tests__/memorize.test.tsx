@@ -133,7 +133,7 @@ describe('QuranSky', () => {
 
   it('keeps every star at 3:1 against bg at its floor, in all palettes', () => {
     const states: StarState[] = ['none', 'learning', 'memorized'];
-    for (const family of ['noor', 'nightGold', 'sand'] as const) {
+    for (const family of ['noor', 'nightGold', 'paper'] as const) {
       for (const dark of [true, false]) {
         const j = palette(family, dark);
         for (const state of states) {

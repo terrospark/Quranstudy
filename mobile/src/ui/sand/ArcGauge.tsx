@@ -49,7 +49,7 @@ export function ArcGauge({ value, size = 220, centerTitle, centerCaption }: Prop
           </RadialGradient>
         </Defs>
         <Circle cx={c} cy={c} r={r - STROKE * 1.5} fill="url(#orb)" />
-        <Path d={path} stroke={j.sand} strokeWidth={STROKE} strokeLinecap="round" fill="none" />
+        <Path d={path} stroke={j.track} strokeWidth={STROKE} strokeLinecap="round" fill="none" />
         <AnimatedPath
           testID="arc-gauge-fill"
           d={path}

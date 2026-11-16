@@ -68,7 +68,7 @@ it('uses the Sand metrics: a 24-radius card, 56-high rows, the UI face, a short 
       <SettingsRow icon={icon} label="Reduce glass" trailing={<Text>sw</Text>} />
     </SettingsGroup>,
   );
-  const j = palette('sand', false);
+  const j = palette('paper', false);
   const card = StyleSheet.flatten(screen.getByTestId('settings-card').props.style);
   expect(card).toMatchObject({ borderRadius: 24, borderWidth: 1, backgroundColor: j.card, borderColor: j.cardBorder });
   const row = screen.getByRole('button', { name: 'Privacy policy' });
