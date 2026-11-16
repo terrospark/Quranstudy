@@ -1,7 +1,9 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { AccessibleText as Text } from '../../ui/AccessibleText';
 import type { WirdPortion } from '../../api/types';
 import { useJariya } from '../../theme/theme';
 import { useSessionAction } from './useSessionAction';
+import { MAX_FONT_SCALE } from '../../theme/type';
 
 interface Props {
   learnerId: string;
@@ -27,7 +29,7 @@ export function SessionButton({ learnerId, portion, dueCount }: Props) {
         onPress={press}
         style={[styles.button, { backgroundColor: j.buttonFill }]}
       >
-        <Text maxFontSizeMultiplier={1.3} style={[styles.text, { color: j.buttonInk }]}>
+        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.text, { color: j.buttonInk }]}>
           {label}
         </Text>
       </Pressable>

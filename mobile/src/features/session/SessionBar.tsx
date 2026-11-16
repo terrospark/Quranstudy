@@ -1,4 +1,5 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { AccessibleText as Text } from '../../ui/AccessibleText';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { localDate } from '../../api/dates';
 import { useActiveLearnerId, useWird } from '../../api/queries';
@@ -8,6 +9,7 @@ import { useJariya } from '../../theme/theme';
 import { useA11y } from '../../ui/a11y';
 import { Glass } from '../../ui/Glass';
 import { goNext } from './navigate';
+import { MAX_FONT_SCALE } from '../../theme/type';
 
 /** The bar has a fixed height (its text does not scale past 1.2x) so screens can reserve room for it. */
 export const SESSION_BAR_HEIGHT = 64;
@@ -70,17 +72,17 @@ export function SessionBar({ step }: { step: StepKind }) {
   return (
     <Glass kind="chrome" strength="bar" radius={0} style={styles.bar}>
       <View style={styles.text}>
-        <Text maxFontSizeMultiplier={1.2} numberOfLines={1} style={[styles.step, { color: j.ink }]}>
+        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} numberOfLines={2} style={[styles.step, { color: j.ink }]}>
           {copy.sessionStep(bar.index + 1, bar.total, copy.stepLabel[step])}
         </Text>
         {bar.readProgress && (
-          <Text maxFontSizeMultiplier={1.2} numberOfLines={1} style={[styles.sub, { color: j.muted }]}>
+          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} numberOfLines={2} style={[styles.sub, { color: j.muted }]}>
             {copy.readCount(bar.readProgress.done, bar.readProgress.total)}
           </Text>
         )}
       </View>
       <Pressable accessibilityRole="button" accessibilityLabel={copy.skip} onPress={() => move('skipped')} style={styles.skip}>
-        <Text maxFontSizeMultiplier={1.2} style={[styles.skipText, { color: j.soft }]}>
+        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.skipText, { color: j.soft }]}>
           {copy.skip}
         </Text>
       </Pressable>
@@ -92,7 +94,7 @@ export function SessionBar({ step }: { step: StepKind }) {
             onPress={() => move('done')}
             style={[styles.next, { backgroundColor: j.buttonFill }]}
           >
-            <Text maxFontSizeMultiplier={1.2} numberOfLines={1} style={[styles.nextText, { color: j.buttonInk }]}>
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} numberOfLines={2} style={[styles.nextText, { color: j.buttonInk }]}>
               {bar.nextText}
             </Text>
           </Pressable>
@@ -104,7 +106,7 @@ export function SessionBar({ step }: { step: StepKind }) {
 
 const styles = StyleSheet.create({
   bar: {
-    height: SESSION_BAR_HEIGHT,
+    minHeight: SESSION_BAR_HEIGHT,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,

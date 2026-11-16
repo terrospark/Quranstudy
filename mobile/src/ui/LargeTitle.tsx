@@ -1,13 +1,7 @@
 import { useCallback, useRef, useState, type ReactElement, type ReactNode, type RefObject } from 'react';
 import {
-  Platform,
-  Pressable,
-  type ScrollViewInstance,
-  StyleSheet,
-  Text,
-  View,
-  type RefreshControlProps,
-} from 'react-native';
+  Platform, Pressable, type ScrollViewInstance, StyleSheet, View, type RefreshControlProps } from 'react-native';
+import { AccessibleText as Text } from './AccessibleText';
 import Animated, {
   useAnimatedScrollHandler,
   useAnimatedStyle,
@@ -21,6 +15,7 @@ import { FADE_MS } from '../theme/motion';
 import { useJariya } from '../theme/theme';
 import { Glass } from './Glass';
 import { RippleLoader } from './ripple/RippleLoader';
+import { MAX_FONT_SCALE } from '../theme/type';
 
 const COLLAPSE_Y = 52;
 const BAR_HEIGHT = 44;
@@ -148,8 +143,8 @@ export function LargeTitle({
               style={styles.titlePress}
             >
               <Text
-                maxFontSizeMultiplier={1.3}
-                numberOfLines={1}
+                maxFontSizeMultiplier={MAX_FONT_SCALE}
+                numberOfLines={2}
                 style={[styles.large, { color: j.ink, opacity: collapsed ? 0 : 1 }]}
               >
                 {title}
@@ -190,10 +185,10 @@ export function LargeTitle({
             strength="bar"
             radius={0}
             testID="collapsed-title"
-            style={{ height: insets.top + BAR_HEIGHT, paddingTop: insets.top }}
+             style={{ minHeight: insets.top + BAR_HEIGHT, paddingTop: insets.top }}
           >
             <Pressable accessibilityRole="header" onPress={toTop} style={styles.barPress}>
-              <Text maxFontSizeMultiplier={1.3} numberOfLines={1} style={[styles.small, { color: j.ink }]}>
+              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} numberOfLines={2} style={[styles.small, { color: j.ink }]}>
                 {title}
               </Text>
             </Pressable>

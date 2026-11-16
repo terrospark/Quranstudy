@@ -15,11 +15,11 @@ export function verseHighlight(
 ): { word: string; band: string; clear: string; accent: string; glow: { color: string; textShadowColor: string; textShadowRadius: number; textShadowOffset: { width: number; height: number } } } {
   const accent = readingStyleColors(style, t).accent;
   return {
-    word: highlightStyle === 'box' ? withAlpha(accent, 0.26) : withAlpha(accent, 0),
-    band: withAlpha(accent, highlightStyle === 'glow' ? 0.045 : 0.09),
+    word: highlightStyle === 'box' ? withAlpha(accent, t.highContrast ? 0.38 : 0.26) : withAlpha(accent, 0),
+    band: withAlpha(accent, highlightStyle === 'glow' ? (t.highContrast ? 0.08 : 0.045) : (t.highContrast ? 0.15 : 0.09)),
     clear: withAlpha(accent, 0),
     accent,
-    glow: { color: accent, textShadowColor: withAlpha(accent, 0.6), textShadowRadius: 9, textShadowOffset: { width: 0, height: 0 } },
+    glow: { color: accent, textShadowColor: withAlpha(accent, t.highContrast ? 0.82 : 0.6), textShadowRadius: t.highContrast ? 12 : 9, textShadowOffset: { width: 0, height: 0 } },
   };
 }
 

@@ -1,4 +1,5 @@
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
+import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { useJuzs } from '../../api/queries';
 import type { Juz } from '../../api/types';
 import { useJariya } from '../../theme/theme';

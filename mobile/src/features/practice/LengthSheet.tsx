@@ -5,6 +5,7 @@ import { sheet } from '../reader/sheetStyles';
 import { LENGTHS, quizPath } from './lengthRoute';
 import { useJariya } from '../../theme/theme';
 import { SandButton } from '../../ui/sand/SandButton';
+import { MAX_FONT_SCALE } from '../../theme/type';
 
 /** "Choose a practice length": two pills, carrying the mode and range on to the quiz (spec §6.5). */
 export function LengthSheet() {
@@ -15,7 +16,7 @@ export function LengthSheet() {
 
   return (
     <View style={sheet.body}>
-      <Text accessibilityRole="header" maxFontSizeMultiplier={1.3} style={[sheet.heading, { color: j.ink }]}>
+      <Text accessibilityRole="header" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[sheet.heading, { color: j.ink }]}>
         {copy.practiceLengthTitle}
       </Text>
       <View style={{ flexDirection: 'row', gap: 12 }}>

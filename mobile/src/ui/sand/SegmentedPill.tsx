@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { AccessibleText as Text } from '../AccessibleText';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { haptics } from '../../haptics';
 import { useA11y } from '../a11y';
 import { type as font } from '../../theme/type';
 import { useJariya } from '../../theme/theme';
+import { MAX_FONT_SCALE } from '../../theme/type';
 
 type Props<T extends string> = {
   options: readonly { value: T; label: string }[];
@@ -69,7 +71,7 @@ export function SegmentedPill<T extends string>({ options, value, onChange, labe
             style={styles.segment}
           >
             <Text
-              maxFontSizeMultiplier={1.3}
+              maxFontSizeMultiplier={MAX_FONT_SCALE}
               style={[styles.text, { color: j.ink, fontFamily: selected ? font.uiSemiBold : font.uiMedium }]}
             >
               {o.label}

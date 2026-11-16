@@ -80,7 +80,7 @@ describe('TabletTabBar', () => {
       await render(bar(props(0)));
       const root = screen.getByTestId('tablet-tab-bar');
       expect(StyleSheet.flatten(root.props.style).bottom).toBe(insets.bottom + TABLET_BAR_GAP);
-      expect(StyleSheet.flatten(screen.getByTestId('tablet-tab-pill').props.style).height).toBe(TABLET_BAR_HEIGHT);
+      expect(StyleSheet.flatten(screen.getByTestId('tablet-tab-pill').props.style).minHeight).toBe(TABLET_BAR_HEIGHT);
       // Like the phone's bar: the selected tab sits on a tabActive capsule in tabActiveInk (4.5:1);
       // unselected labels are muted (3:1 as UI) on the solid glass surface.
       expect(contrast(j.tabActiveInk, j.tabActive)).toBeGreaterThanOrEqual(4.5);

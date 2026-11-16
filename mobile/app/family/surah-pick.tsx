@@ -1,6 +1,7 @@
 import { FlashList } from '@shopify/flash-list';
 import { router, useLocalSearchParams } from 'expo-router';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
+import { AccessibleText as Text } from '../../src/ui/AccessibleText';
 import { useChapters } from '../../src/api/queries';
 import type { Chapter } from '../../src/api/types';
 import { useTargetDraft, type SurahField } from '../../src/features/family/targetDraft';

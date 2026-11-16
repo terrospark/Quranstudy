@@ -1,4 +1,5 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { useJariya } from '../../theme/theme';
 import { ErrorCard } from '../../ui/ErrorCard';
 import { Glass } from '../../ui/Glass';
@@ -26,7 +27,7 @@ export function ReflectionCard() {
   return (
     <Glass kind="card" radius={24} testID="reflection-card" style={styles.card}>
       <Text style={[styles.label, { color: j.soft }]}>Reflection of the day</Text>
-      <Text style={[styles.arabic, { color: j.ink }]}>{arabic}</Text>
+      <Text accessibilityLanguage="ar" style={[styles.arabic, { color: j.ink }]}>{arabic}</Text>
       {translation.length > 0 && (
         <Text style={[styles.translation, { color: j.ink }]}>{`“${translation}”`}</Text>
       )}

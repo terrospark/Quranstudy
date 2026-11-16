@@ -1,11 +1,13 @@
 import { router, type Href } from 'expo-router';
 import { Children, type ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { AccessibleText as Text } from './AccessibleText';
 import { RippleLoader } from './ripple/RippleLoader';
 import { useJariya } from '../theme/theme';
 import { type as font } from '../theme/type';
 import { Card } from './sand/Card';
 import { SfSymbol } from './native/Symbol';
+import { MAX_FONT_SCALE } from '../theme/type';
 
 /** A titled Sand card of rows with a short hairline between them (the metrics of `sand/Row`). */
 export function SettingsGroup({ title, children }: { title: string; children: ReactNode }) {
@@ -47,11 +49,11 @@ export function SettingsRow({ icon, label, hint, onPress, href, trailing, tone =
     <>
       <View style={styles.icon}>{icon}</View>
       <View style={styles.text}>
-        <Text maxFontSizeMultiplier={1.3} style={[styles.label, { color: tone === 'danger' ? j.error : j.ink }]}>
+        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.label, { color: tone === 'danger' ? j.error : j.ink }]}>
           {label}
         </Text>
         {hint && (
-          <Text maxFontSizeMultiplier={1.3} style={[styles.hint, { color: j.muted }]}>
+          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.hint, { color: j.muted }]}>
             {hint}
           </Text>
         )}

@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
-import { Alert, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { exportMyData, useDeleteAccount, useRevokeConsent } from '../../api/account';
 import { useConsent } from '../../api/family';
 import { useActiveLearnerId, useMe } from '../../api/queries';

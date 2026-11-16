@@ -1,14 +1,23 @@
 import { StatusBar } from 'expo-status-bar';
+import { useMemo } from 'react';
 import { useColorScheme } from 'react-native';
 import { palette, type Jariya } from './palettes';
 import { useThemeSettings } from './settings';
+import * as accessibility from '../ui/a11y';
+import { type, typeForAccessibility, type AccessibleTypeTokens } from './type';
 
-export function useJariya(): Jariya {
+const useAccessibilityPrefs = (accessibility as Partial<typeof accessibility>).useAccessibilityPrefs
+  ?? (() => ({ boldText: false, increaseContrast: false }));
+
+export function useJariya(): Jariya & { fonts: AccessibleTypeTokens } {
   const system = useColorScheme();
   const family = useThemeSettings((s) => s.family);
   const appearance = useThemeSettings((s) => s.appearance);
+  const { boldText, increaseContrast } = useAccessibilityPrefs();
   const dark = appearance === 'system' ? system !== 'light' : appearance === 'dark';
-  return palette(family, dark);
+  const colors = palette(family, dark, increaseContrast);
+  const fonts = typeForAccessibility(boldText);
+  return useMemo(() => ({ ...colors, fonts }), [colors, fonts]);
 }
 
 export function ThemeStatusBar() {

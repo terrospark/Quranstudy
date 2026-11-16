@@ -1,7 +1,8 @@
 import { FlashList, type ListRenderItem } from '@shopify/flash-list';
 import { router } from 'expo-router';
 import { useCallback, useMemo } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { isRootsUnavailable, useRoot, type RootDetail } from '../../api/roots';
 import { copy } from '../../copy';
@@ -40,7 +41,7 @@ export function RootScreen({ letters }: { letters: string }) {
     ({ item }) =>
       item.kind === 'form' ? (
         <View style={styles.form}>
-          <Text style={[styles.lemma, { color: j.ink }]}>{item.form.lemma ?? ''}</Text>
+          <Text accessibilityLanguage="ar" style={[styles.lemma, { color: j.ink }]}>{item.form.lemma ?? ''}</Text>
           <View style={styles.formText}>
             <Text style={[styles.formLabel, { color: j.ink }]}>
               {item.form.gloss ? `${item.form.formLabel} · ${item.form.gloss}` : item.form.formLabel}
@@ -59,7 +60,7 @@ export function RootScreen({ letters }: { letters: string }) {
   if (data) {
     header = (
       <View style={styles.title}>
-        <Text accessibilityRole="header" style={[styles.letters, { color: j.ink }]}>
+        <Text accessibilityRole="header" accessibilityLanguage="ar" style={[styles.letters, { color: j.ink }]}>
           {data.letters.split('').join(' ')}
         </Text>
         {data.meaning.length > 0 && (

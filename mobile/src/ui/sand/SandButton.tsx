@@ -1,9 +1,11 @@
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { Pressable, StyleSheet } from 'react-native';
+import { AccessibleText as Text } from '../AccessibleText';
 import { haptics } from '../../haptics';
 import { type IconName } from '../icons';
 import { SfSymbol } from '../native/Symbol';
 import { type as font } from '../../theme/type';
 import { useJariya } from '../../theme/theme';
+import { MAX_FONT_SCALE } from '../../theme/type';
 
 type Props = {
   label: string;
@@ -44,7 +46,7 @@ export function SandButton({ label, onPress, variant, tone = 'brown', icon, disa
       style={[styles.btn, { backgroundColor: bg, borderColor: border }]}
     >
       {icon ? <SfSymbol name={icon} color={ink} size={20} /> : null}
-      <Text maxFontSizeMultiplier={1.3} style={[styles.text, { color: ink }]}>
+      <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.text, { color: ink }]}>
         {label}
       </Text>
     </Pressable>
@@ -53,7 +55,7 @@ export function SandButton({ label, onPress, variant, tone = 'brown', icon, disa
 
 const styles = StyleSheet.create({
   btn: {
-    height: 52,
+    minHeight: 52,
     borderRadius: 999,
     borderWidth: 1,
     flexDirection: 'row',

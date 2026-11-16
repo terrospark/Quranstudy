@@ -1,6 +1,6 @@
 import { HStack, RNHostView, Spacer, Text } from '@expo/ui/swift-ui';
 import { foregroundStyle } from '@expo/ui/swift-ui/modifiers';
-import { Text as RNText } from 'react-native';
+import { AccessibleText as RNText } from '../../ui/AccessibleText';
 import type { WirdDay } from '../../api/family';
 import { copy } from '../../copy';
 import { WeekDrops } from '../../features/river/WeekDrops';
@@ -34,7 +34,11 @@ export function RootOfTheDaySwift() {
   return (
     <SwiftCard onPress={card.open} label={card.a11yLabel} testID="root-of-the-day">
       <Text modifiers={[swiftFont('uiSemiBold', 12), foregroundStyle(j.soft)]}>{copy.rootOfTheDay}</Text>
-      <Text modifiers={[swiftFont('display', 28), foregroundStyle(j.ink)]}>{card.letters}</Text>
+      <RNHostView matchContents>
+        <RNText accessibilityLanguage="ar" style={{ fontFamily: 'NotoKufiArabic-SemiBold', fontSize: 28, color: j.ink, textAlign: 'center', writingDirection: 'rtl' }}>
+          {card.letters}
+        </RNText>
+      </RNHostView>
       {card.meaning !== '' ? <Text modifiers={[swiftFont('ui', 16), foregroundStyle(j.ink)]}>{card.meaning}</Text> : null}
       {card.words !== '' ? <Text modifiers={[swiftFont('ui', 14), foregroundStyle(j.muted)]}>{card.words}</Text> : null}
     </SwiftCard>
@@ -68,7 +72,7 @@ export function ReflectionSwift() {
     <SwiftCard testID="reflection-card">
       <Text modifiers={[swiftFont('uiSemiBold', 12), foregroundStyle(j.soft)]}>Reflection of the day</Text>
       <RNHostView matchContents={{ vertical: true }}>
-        <RNText style={{ fontFamily: 'AmiriQuran', fontSize: 26, lineHeight: 52, textAlign: 'center', writingDirection: 'rtl', color: j.ink }}>
+        <RNText accessibilityLanguage="ar" style={{ fontFamily: 'AmiriQuran', fontSize: 26, lineHeight: 52, textAlign: 'center', writingDirection: 'rtl', color: j.ink }}>
           {arabic}
         </RNText>
       </RNHostView>

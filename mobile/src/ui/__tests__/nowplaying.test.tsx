@@ -192,8 +192,8 @@ describe('NowPlaying', () => {
     }
     expect(StyleSheet.flatten(screen.getByTestId('now-playing-body').props.style).minHeight).toBeGreaterThanOrEqual(44);
     expect(StyleSheet.flatten(screen.getByTestId('now-playing-glass').props.style).minHeight).toBe(56);
-    expect(screen.getByText('Al-Baqarah').props.maxFontSizeMultiplier).toBe(1.3);
-    expect(screen.getByText('Ayah 5').props.maxFontSizeMultiplier).toBe(1.3);
+    expect(screen.getByText('Al-Baqarah').props.maxFontSizeMultiplier).toBe(2);
+    expect(screen.getByText('Ayah 5').props.maxFontSizeMultiplier).toBe(2);
   });
 
   it('slides in with a spring, or fades under Reduce Motion', async () => {

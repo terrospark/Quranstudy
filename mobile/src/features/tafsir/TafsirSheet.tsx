@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
-import { Pressable, ScrollView, StyleSheet, Switch, Text, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Switch, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { AccessibleText as Text } from '../../ui/AccessibleText';
 import * as Speech from 'expo-speech';
 import { useChapters } from '../../api/queries';
 import { coversLabel, useTafsir, type TafsirLanguage, type TafsirLevel } from '../../api/tafsir';
@@ -341,12 +342,12 @@ const styles = StyleSheet.create({
   step: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   disabled: { opacity: 0.3 },
   actionRow: { flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center', gap: 8 },
-  actionButton: { minWidth: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderRadius: 22, paddingHorizontal: 10 },
+  actionButton: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderRadius: 22, paddingHorizontal: 10 },
   listenButton: { minHeight: 44, minWidth: 92, paddingHorizontal: 14, borderRadius: 22, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
   actionText: { fontFamily: font.uiSemiBold, fontSize: 14 },
   controls: { gap: 8, borderWidth: 1, borderRadius: 16, padding: 12 },
   sizeRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 20 },
-  sizeButton: { width: 48, height: 44, alignItems: 'center', justifyContent: 'center' },
+  sizeButton: { minWidth: 48, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   sizeButtonText: { fontFamily: font.uiSemiBold, fontSize: 18 },
   sizeValue: { minWidth: 56, textAlign: 'center', fontFamily: font.uiMedium, fontSize: 14 },
   swatches: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8 },

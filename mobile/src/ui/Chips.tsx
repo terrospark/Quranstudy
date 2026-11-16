@@ -1,4 +1,5 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { AccessibleText as Text } from './AccessibleText';
 import { haptics } from '../haptics';
 import { useJariya } from '../theme/theme';
 

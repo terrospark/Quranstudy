@@ -1,4 +1,5 @@
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
+import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { useReciters } from '../../api/queries';
 import { usePlayer } from '../../audio/player';
 import { haptics } from '../../haptics';

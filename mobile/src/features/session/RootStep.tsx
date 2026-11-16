@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { useEffect, useRef } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { localDate } from '../../api/dates';
 import { useActiveLearnerId, useWird } from '../../api/queries';
@@ -47,7 +48,7 @@ export function RootStep() {
         <View style={[styles.card, { borderColor: j.outline }]}>
           <RootAyahRow location={root.location} verseKey={root.verseKey ?? ''} />
         </View>
-        <Text style={[styles.letters, { color: j.ink }]}>{info.letters.split('').join(' ')}</Text>
+        <Text accessibilityLanguage="ar" style={[styles.letters, { color: j.ink }]}>{info.letters.split('').join(' ')}</Text>
         {info.meaning.length > 0 && (
           <Text style={[sheet.rowText, { color: j.ink }]}>{copy.rootMeaning(info.meaning)}</Text>
         )}

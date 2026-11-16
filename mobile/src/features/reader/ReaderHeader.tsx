@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Chapter } from '../../api/types';
 import { copy } from '../../copy';
@@ -9,6 +10,7 @@ import { readerMenuItems, showReaderMenu } from './readerMenu';
 import { useJariya } from '../../theme/theme';
 import { Glass } from '../../ui/Glass';
 import { Icon, type IconName } from '../../ui/icons';
+import { MAX_FONT_SCALE } from '../../theme/type';
 
 export const HEADER_HEIGHT = 44;
 
@@ -40,11 +42,11 @@ export function ReaderHeader({ chapter, meta, onClose, portion, onTafsir }: Prop
   const name = useChipName(chapter, meta);
 
   return (
-    <Glass kind="chrome" strength="bar" radius={0} style={[styles.header, { paddingTop: insets.top, height: insets.top + HEADER_HEIGHT }]}>
+    <Glass kind="chrome" strength="bar" radius={0} style={[styles.header, { paddingTop: insets.top, minHeight: insets.top + HEADER_HEIGHT }]}>
       <Button icon="back" label={copy.readerBack} onPress={onClose} />
       {portion && (
         <View accessible accessibilityLabel={`Today’s portion: ${portion.replace('/', ' of ')} ayahs`} style={[styles.portion, { borderColor: j.outline }]}>
-          <Text maxFontSizeMultiplier={1.3} style={[styles.portionText, { color: j.ink }]}>
+          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.portionText, { color: j.ink }]}>
             {portion}
           </Text>
         </View>
@@ -55,7 +57,7 @@ export function ReaderHeader({ chapter, meta, onClose, portion, onTafsir }: Prop
         onPress={() => router.push('/reader/playback')}
         style={[styles.chip, { borderColor: j.outline }]}
       >
-        <Text maxFontSizeMultiplier={1.3} numberOfLines={1} style={[styles.chipText, { color: j.ink }]}>
+        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} numberOfLines={2} style={[styles.chipText, { color: j.ink }]}>
           {name}
         </Text>
       </Pressable>
@@ -78,7 +80,9 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
+    minHeight: HEADER_HEIGHT,
     paddingHorizontal: 4,
     gap: 2,
     borderTopWidth: 0,
@@ -86,7 +90,7 @@ const styles = StyleSheet.create({
     borderRightWidth: 0,
   },
   button: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  portion: { borderWidth: 1, borderRadius: 14, paddingHorizontal: 8, minHeight: 28, justifyContent: 'center' },
+  portion: { borderWidth: 1, borderRadius: 14, paddingHorizontal: 8, minHeight: 44, justifyContent: 'center' },
   portionText: { fontFamily: 'Inter-SemiBold', fontSize: 12 },
   chip: { flex: 1, minHeight: 44, minWidth: 0, borderWidth: 1, borderRadius: 22, paddingHorizontal: 12, justifyContent: 'center', alignItems: 'center' },
   chipText: { fontFamily: 'Inter-SemiBold', fontSize: 15 },

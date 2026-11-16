@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { AccessibleText as Text } from '../../src/ui/AccessibleText';
 import { useActiveLearnerId, useChapters, useHifzSummary, useMe } from '../../src/api/queries';
 import { useVocabSummary } from '../../src/api/vocab';
 import { copy } from '../../src/copy';

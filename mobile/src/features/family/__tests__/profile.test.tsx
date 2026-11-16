@@ -56,7 +56,7 @@ describe('JourneyStones', () => {
     expect(stone('Memorizing').props.accessibilityValue).toEqual({ text: 'later' });
     for (const label of ['Starting out', 'Learning letters', 'Reading slowly', 'Reading fluently', 'Memorizing']) {
       const text = screen.getByText(label);
-      expect(text.props.numberOfLines).toBeUndefined();
+      expect(text.props.numberOfLines).toBe(2);
       expect(text.props.ellipsizeMode).toBeUndefined();
     }
     await fireEvent.press(stone('Memorizing'));

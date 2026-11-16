@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
+import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { localDate } from '../../api/dates';
 import { useActiveLearnerId, useWird } from '../../api/queries';
@@ -38,7 +39,7 @@ export function ReflectStep() {
   } else if (reflection.status === 'ready') {
     body = (
       <>
-        <Text style={[styles.arabic, { color: j.ink }]}>{reflection.arabic}</Text>
+        <Text accessibilityLanguage="ar" style={[styles.arabic, { color: j.ink }]}>{reflection.arabic}</Text>
         {reflection.translation.length > 0 && (
           <Text style={[styles.translation, { color: j.ink }]}>{`“${reflection.translation}”`}</Text>
         )}

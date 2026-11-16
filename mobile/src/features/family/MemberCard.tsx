@@ -1,4 +1,5 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { targetLabel, useTarget } from '../../api/hifz';
 import { LEVEL_LABELS } from '../../api/family';
 import { useChapters, useWird } from '../../api/queries';
@@ -6,6 +7,7 @@ import type { Learner } from '../../api/types';
 import { useJariya } from '../../theme/theme';
 import { Glass } from '../../ui/Glass';
 import { copy } from '../../copy';
+import { MAX_FONT_SCALE } from '../../theme/type';
 
 interface Props {
   learner: Learner;
@@ -39,7 +41,7 @@ export function MemberCard({ learner, active, onChoose, onOpen }: Props) {
           style={styles.main}
         >
           <View style={[styles.avatar, { backgroundColor: j.surface, borderColor: active ? j.accent : j.outline }]}>
-            <Text maxFontSizeMultiplier={1.3} style={[styles.initial, { color: j.ink }]}>
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.initial, { color: j.ink }]}>
               {initial}
             </Text>
           </View>

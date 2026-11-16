@@ -1,10 +1,12 @@
 import { useMemo } from 'react';
-import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { nextStatus, useHifz, useSetAyahStatus, type AyahStatus } from '../../api/hifz';
 import type { Juz } from '../../api/types';
 import { haptics } from '../../haptics';
 import { withAlpha } from '../../theme/contrast';
 import { useJariya } from '../../theme/theme';
+import { MAX_FONT_SCALE } from '../../theme/type';
 import { ErrorCard } from '../../ui/ErrorCard';
 import { Shimmer } from '../../ui/Shimmer';
 
@@ -109,7 +111,7 @@ export function SurahGrid({ learnerId, chapter, versesCount, juzOf }: Props) {
                   { width: size, height: size, opacity: pressed ? 0.75 : 1 },
                 ]}
               >
-                <Text maxFontSizeMultiplier={2} style={[styles.number, { color: text }]}>
+                <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.number, { color: text }]}>
                   {verse}
                 </Text>
               </Pressable>

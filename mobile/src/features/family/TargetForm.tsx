@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, TextInput, View } from 'react-native';
+import { AccessibleText as Text } from '../../ui/AccessibleText';
 import {
   useClearTarget,
   useSaveTarget,

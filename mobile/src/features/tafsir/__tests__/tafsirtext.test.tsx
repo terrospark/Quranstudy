@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 import { TafsirText } from '../TafsirText';
 
 jest.mock('@react-native-async-storage/async-storage', () =>
@@ -11,14 +12,14 @@ describe('TafsirText reading styles', () => {
     const { getByTestId } = await render(<TafsirText html="<p>Readable words</p>" style="night" />);
     const body = getByTestId('tafsir-reading-area');
     expect(body.props.style).toEqual(expect.arrayContaining([expect.objectContaining({ backgroundColor: '#15171A' })]));
-    expect(screen.getByTestId('tafsir-block-0').props.style).toEqual(
-      expect.arrayContaining([expect.objectContaining({ fontFamily: 'Inter-Regular', color: '#D8D4CC' })]),
+    expect(StyleSheet.flatten(screen.getByTestId('tafsir-block-0').props.style)).toEqual(
+      expect.objectContaining({ fontFamily: 'Inter-Regular', color: '#D8D4CC' }),
     );
   });
 
   it('underlines linked text in high-contrast style', async () => {
     await render(<TafsirText html={'<p>Read <a href="https://example.test">this link</a></p>'} style="highContrast" />);
-    expect(screen.getByText('this link').props.style).toEqual(expect.objectContaining({ textDecorationLine: 'underline' }));
+    expect(StyleSheet.flatten(screen.getByText('this link').props.style)).toEqual(expect.objectContaining({ textDecorationLine: 'underline' }));
   });
 
   it('collapses Arabic blocks and long inline Arabic runs when Arabic quotes are hidden', async () => {
@@ -33,23 +34,18 @@ describe('TafsirText reading styles', () => {
     await render(<TafsirText html="<p>Taqwa and taqwā are useful; taqwaful is not a match.</p>" language="en" />);
     const matches = screen.getAllByRole('button', { name: /Taqwa:/i });
     expect(matches).toHaveLength(2);
-    expect(matches[0]!.props.style).toEqual(expect.arrayContaining([
-      expect.objectContaining({
-        textDecorationLine: 'underline',
-        textDecorationStyle: 'dotted',
-      }),
-    ]));
+    expect(StyleSheet.flatten(matches[0]!.props.style)).toEqual(expect.objectContaining({
+      textDecorationLine: 'underline',
+      textDecorationStyle: 'dotted',
+    }));
     await fireEvent.press(matches[0]!);
     expect(screen.getByText('Awareness of God that guides a person toward what is right and away from what is wrong.')).toBeTruthy();
   });
 
   it('renders Arabic commentary right-to-left with its reading font', async () => {
     await render(<TafsirText html="<p>الهداية</p>" language="ar" />);
-    expect(screen.getByTestId('tafsir-block-0').props.style).toEqual(
-      expect.arrayContaining([expect.objectContaining({ writingDirection: 'rtl' })]),
-    );
-    expect(screen.getByTestId('tafsir-block-0').props.style).toEqual(
-      expect.arrayContaining([expect.objectContaining({ fontFamily: 'NotoKufiArabic-Regular' })]),
-    );
+    const style = StyleSheet.flatten(screen.getByTestId('tafsir-block-0').props.style);
+    expect(style).toEqual(expect.objectContaining({ writingDirection: 'rtl' }));
+    expect(style).toEqual(expect.objectContaining({ fontFamily: 'NotoKufiArabic-Regular' }));
   });
 });

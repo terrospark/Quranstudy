@@ -1,6 +1,7 @@
 import { router, useNavigation } from 'expo-router';
 import { useEffect } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { AccessibleText as Text } from '../src/ui/AccessibleText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useWirdHistory } from '../src/api/family';
 import { useActiveLearnerId, useChapters, useMe, useWirds } from '../src/api/queries';

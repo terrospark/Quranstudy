@@ -1,4 +1,5 @@
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { Pressable, StyleSheet } from 'react-native';
+import { AccessibleText as Text } from './AccessibleText';
 import type { ApiError } from '../api/client';
 import { useJariya } from '../theme/theme';
 import { Glass } from './Glass';

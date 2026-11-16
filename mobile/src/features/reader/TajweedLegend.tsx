@@ -1,4 +1,5 @@
-import { ScrollView, Text, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
+import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { copy } from '../../copy';
 import { useJariya } from '../../theme/theme';
 import { readingStyleColors } from '../../theme/readingStyles';
@@ -19,7 +20,7 @@ export function TajweedLegend() {
         return (
           <View key={rule} testID={`tajweed-rule-${rule}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8 }}>
             <View accessibilityElementsHidden style={{ width: 18, height: 18, borderRadius: 9, backgroundColor: colour }} />
-            <Text accessibilityElementsHidden style={{ color: colour, fontFamily: 'AmiriQuran', fontSize: 25, lineHeight: 42, minWidth: 34, textAlign: 'center' }}>
+            <Text accessibilityElementsHidden accessibilityLanguage="ar" style={{ color: colour, fontFamily: 'AmiriQuran', fontSize: 25, lineHeight: 42, minWidth: 34, textAlign: 'center' }}>
               {example}
             </Text>
             <View style={{ flex: 1, gap: 3 }}>

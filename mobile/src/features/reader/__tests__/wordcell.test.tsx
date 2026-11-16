@@ -37,6 +37,7 @@ describe('word cell geometry (the iPhone overlap fix)', () => {
     const spy = jest.spyOn(PixelRatio, 'getFontScale').mockReturnValue(1.3);
     try {
       await render(<VerseTile verse={verse} fontScale={1} showTranslation={false} wird="none" fadeMs={0} onMarkDone={noop} />);
+      expect(screen.getByText('بِسْمِ').props.accessibilityLanguage).toBe('ar');
       const g = wordGeometry(1, 1.3);
       expect(StyleSheet.flatten(screen.getByTestId('word-1:1:1').props.style).height).toBeCloseTo(g.cellHeight);
       expect(StyleSheet.flatten(screen.getByText('In (the) name').props.style).fontSize).toBeCloseTo(12.5 * 1.3);

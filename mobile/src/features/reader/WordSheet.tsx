@@ -1,4 +1,5 @@
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
+import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { useMemo } from 'react';
 import { useActiveLearnerId } from '../../api/queries';
 import { useWordGrammar } from '../../api/roots';
@@ -68,10 +69,10 @@ export function WordSheet({ loc }: { loc: string }) {
   if (word) {
     body = (
       <>
-        <Text style={{ fontFamily: face.family, fontSize: 48 * face.sizeFactor, lineHeight: 48 * face.sizeFactor * face.lineRatio, textAlign: 'center', writingDirection: 'rtl', color: j.ink }}>
+        <Text accessibilityLanguage="ar" style={{ fontFamily: face.family, fontSize: 48 * face.sizeFactor, lineHeight: 48 * face.sizeFactor * face.lineRatio, textAlign: 'center', writingDirection: 'rtl', color: j.ink }}>
           {segments
             ? segments.map((segment, i) => (
-                <Text key={`${i}-${segment.text}`} style={segment.rule ? { color: tajweedColour(segment.rule, readerStyle, j.bg) } : undefined}>
+                <Text key={`${i}-${segment.text}`} accessibilityLanguage="ar" style={segment.rule ? { color: tajweedColour(segment.rule, readerStyle, j.bg) } : undefined}>
                   {segment.text}
                 </Text>
               ))

@@ -1,10 +1,12 @@
 import { useState } from 'react';
-import { Linking, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Linking, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { AccessibleText as Text } from '../src/ui/AccessibleText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { OFFLINE_MESSAGE } from '../src/api/errors';
 import { supabase } from '../src/api/supabase';
 import { config } from '../src/config';
 import { useJariya } from '../src/theme/theme';
+import { MAX_FONT_SCALE } from '../src/theme/type';
 
 /** If Supabase has not answered by then, let the user try again. */
 const SIGN_IN_TIMEOUT_MS = 15_000;
@@ -43,7 +45,7 @@ export default function SignIn() {
   const field = [styles.input, { color: j.ink, borderColor: j.outline, backgroundColor: j.surface }];
   return (
     <View style={[styles.root, { backgroundColor: j.bg, paddingTop: insets.top + 48 }]}>
-      <Text maxFontSizeMultiplier={1.3} style={[styles.title, { color: j.ink }]}>
+      <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.title, { color: j.ink }]}>
         Jariya
       </Text>
       <TextInput

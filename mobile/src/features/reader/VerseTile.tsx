@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { memo, useEffect, useMemo, useRef } from 'react';
-import { PixelRatio, Pressable, StyleSheet, Text, View } from 'react-native';
+import { PixelRatio, Pressable, StyleSheet, View } from 'react-native';
+import { AccessibleText as Text } from '../../ui/AccessibleText';
 import Animated, { useAnimatedProps } from 'react-native-reanimated';
 import Svg, { Circle } from 'react-native-svg';
 import { useShallow } from 'zustand/react/shallow';
@@ -21,6 +22,7 @@ import { verseHighlight, wordFadeMs } from './highlight';
 import { Icon } from '../../ui/icons';
 import { useEasedProgress } from '../../ui/ProgressLine';
 import { AyahStudy } from '../tafsir/AyahStudy';
+import { MAX_FONT_SCALE } from '../../theme/type';
 
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 const RING_SIZE = 30;
@@ -97,19 +99,22 @@ const WordCell = memo(function WordCell({ word, script, active, g, fadeMs, hl, s
         style={[styles.word, { height: g.cellHeight }, fadeStyle(active ? hl.word : hl.clear, wordFadeMs(fadeMs))]}
       >
         <Text
+          accessibilityLanguage="ar"
+          // Font size and cell height are computed together in wordGeometry.
           allowFontScaling={false}
           numberOfLines={1}
           style={[styles.arabic, { fontFamily: face.family, fontSize: g.arabicFont, lineHeight: g.arabicLine, height: g.arabicLine, color: active && highlightStyle === 'glow' ? hl.glow.color : textColor }, active && highlightStyle === 'glow' ? hl.glow : undefined]}
         >
           {segments
             ? segments.map((segment, i) => (
-                <Text key={`${i}-${segment.text}`} style={segment.rule && !(active && highlightStyle === 'glow') ? { color: tajweedColour(segment.rule, readerStyle, active ? blend(hl.word, readerBackground) : readerBackground) } : undefined}>
+                <Text key={`${i}-${segment.text}`} accessibilityLanguage="ar" style={segment.rule && !(active && highlightStyle === 'glow') ? { color: tajweedColour(segment.rule, readerStyle, active ? blend(hl.word, readerBackground) : readerBackground) } : undefined}>
                   {segment.text}
                 </Text>
               ))
             : wordText(word, script)}
         </Text>
         {showGloss && <Text
+          // Gloss font and line height are manually matched to the cell geometry.
           maxFontSizeMultiplier={1}
           numberOfLines={g.glossLines}
           style={[
@@ -234,7 +239,7 @@ export const VerseTile = memo(function VerseTile({
                     color={readerColors.accent}
                   />
                 )}
-                <Text maxFontSizeMultiplier={1.3} style={[styles.ringText, { color: ringColor }]}>
+                <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.ringText, { color: ringColor }]}>
                   {arabicIndic(verse.verseNumber)}
                 </Text>
               </View>
@@ -245,7 +250,7 @@ export const VerseTile = memo(function VerseTile({
                 accessibilityLabel={copy.repeatRingLabel(verse.verseNumber, ayahRep, repeatAyah)}
                 style={styles.repeat}
               >
-                <Text maxFontSizeMultiplier={1.3} style={[styles.repeatText, { color: j.soft }]}>
+                <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.repeatText, { color: j.soft }]}>
                   {copy.repeatOf(ayahRep, repeatAyah)}
                 </Text>
               </View>

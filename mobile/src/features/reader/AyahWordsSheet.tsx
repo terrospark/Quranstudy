@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { useMemo } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { AccessibleText as Text } from '../../ui/AccessibleText';
 import type { Word } from '../../api/types';
 import { useAyahRoots, type WordRoot } from '../../api/roots';
 import { copy } from '../../copy';
@@ -67,10 +68,10 @@ function WordRow({ word, info }: { word: Word; info: WordRoot | null | undefined
       onPress={() => router.push(`/reader/word?loc=${word.location}`)}
       style={[sheet.row, styles.row]}
     >
-      <Text style={[styles.arabic, { color: j.ink, fontFamily: face.family, fontSize: 28 * face.sizeFactor, lineHeight: 28 * face.sizeFactor * face.lineRatio }]}>
+      <Text accessibilityLanguage="ar" style={[styles.arabic, { color: j.ink, fontFamily: face.family, fontSize: 28 * face.sizeFactor, lineHeight: 28 * face.sizeFactor * face.lineRatio }]}>
         {segments
           ? segments.map((segment, i) => (
-              <Text key={`${i}-${segment.text}`} style={segment.rule ? { color: tajweedColour(segment.rule, readerStyle, j.bg) } : undefined}>
+              <Text key={`${i}-${segment.text}`} accessibilityLanguage="ar" style={segment.rule ? { color: tajweedColour(segment.rule, readerStyle, j.bg) } : undefined}>
                 {segment.text}
               </Text>
             ))

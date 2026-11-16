@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { memo } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { AccessibleText as Text } from '../../ui/AccessibleText';
 import type { LemmaOccurrence } from '../../api/roots';
 import { copy } from '../../copy';
 import { useJariya } from '../../theme/theme';
@@ -35,7 +36,7 @@ export const WordStudyRow = memo(function WordStudyRow({ occurrence }: { occurre
     >
       <View style={styles.top}>
         <Text style={[styles.key, { color: j.muted }]}>{verseKey}</Text>
-        <Text style={[styles.word, { color: j.ink, backgroundColor: hl.word }]}>{occurrence.word}</Text>
+        <Text accessibilityLanguage="ar" style={[styles.word, { color: j.ink, backgroundColor: hl.word }]}>{occurrence.word}</Text>
       </View>
       {occurrence.gloss ? <Text style={[styles.gloss, { color: j.ink }]}>{occurrence.gloss}</Text> : null}
       {failed ? (

@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { QuizMode } from '../../api/vocab';
 import { copy } from '../../copy';
@@ -10,6 +11,7 @@ import { Shimmer } from '../../ui/Shimmer';
 import { QuizCard } from './QuizCard';
 import { QuizSummary } from './QuizSummary';
 import { useQuizSession } from './useQuizSession';
+import { MAX_FONT_SCALE } from '../../theme/type';
 
 interface Props {
   mode: QuizMode;
@@ -30,7 +32,7 @@ function Frame({ onClose, progress, children }: { onClose: () => void; progress?
           <Text style={[styles.closeText, { color: j.accent }]}>{copy.readerClose}</Text>
         </Pressable>
         {progress && (
-          <Text maxFontSizeMultiplier={1.3} style={[styles.progress, { color: j.soft }]}>
+          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.progress, { color: j.soft }]}>
             {progress}
           </Text>
         )}

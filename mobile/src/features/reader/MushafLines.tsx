@@ -1,5 +1,6 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { PixelRatio, Pressable, StyleSheet, Text, View, type TextStyle } from 'react-native';
+import { PixelRatio, Pressable, StyleSheet, View, type TextStyle } from 'react-native';
+import { AccessibleText as Text } from '../../ui/AccessibleText';
 import Animated from 'react-native-reanimated';
 import { router } from 'expo-router';
 import type { Verse, Word } from '../../api/types';
@@ -259,6 +260,8 @@ const MushafWord = memo(function MushafWord({
     >
       <Animated.View style={[styles.tokenSurface, { backgroundColor: active && highlightStyle === 'box' ? box : 'transparent', borderRadius: 8, transitionProperty: 'backgroundColor', transitionDuration: wordFadeMs(fadeMs) }]}>
         <Text
+          accessibilityLanguage="ar"
+          // Mushaf layout sizes Quran text to fit each line's fixed page width.
           allowFontScaling={false}
           numberOfLines={1}
           adjustsFontSizeToFit
@@ -280,6 +283,7 @@ const MushafWord = memo(function MushafWord({
             ? segments.map((segment, index) => (
                 <Text
                   key={`${index}-${segment.text}`}
+                  accessibilityLanguage="ar"
                   style={segment.rule && !(active && highlightStyle === 'glow') ? {
                     color: tajweedColour(segment.rule, readerStyle, active ? blend(box, readerBackground) : readerBackground),
                   } : undefined}
@@ -303,7 +307,7 @@ export const MushafPageSeparator = memo(function MushafPageSeparator({ pageNumbe
   return (
     <View testID={`mushaf-page-${pageNumber}`} style={styles.page}>
       <View style={[styles.rule, { backgroundColor: j.glassEdge }]} />
-      <Text style={[styles.pageText, { color: j.muted }]}>{arabicIndic(pageNumber)}</Text>
+      <Text accessibilityLanguage="ar" style={[styles.pageText, { color: j.muted }]}>{arabicIndic(pageNumber)}</Text>
       <View style={[styles.rule, { backgroundColor: j.glassEdge }]} />
     </View>
   );

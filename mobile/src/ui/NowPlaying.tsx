@@ -1,7 +1,8 @@
 import { router, usePathname } from 'expo-router';
 import { NativeTabs } from 'expo-router/native-tabs';
 import { useEffect } from 'react';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, View } from 'react-native';
+import { AccessibleText as Text } from './AccessibleText';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useShallow } from 'zustand/react/shallow';
@@ -16,6 +17,7 @@ import { ProgressLine } from './ProgressLine';
 import { liquidGlassAvailable } from './native/liquidGlass';
 import { useLayout } from './sand/useLayout';
 import { TABLET_BAR_GAP, TABLET_BAR_HEIGHT } from './tabs/tabItems';
+import { MAX_FONT_SCALE } from '../theme/type';
 
 const HEIGHT = 56;
 const GAP = 8;
@@ -114,11 +116,11 @@ function PillContent({ chapter, reciterId, compact }: { chapter: number; reciter
         onPress={open}
         style={styles.body}
       >
-        <Text maxFontSizeMultiplier={1.3} numberOfLines={1} style={[styles.name, { color: j.ink }]}>
+        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} numberOfLines={2} style={[styles.name, { color: j.ink }]}>
           {name}
         </Text>
         {ayah && !compact ? (
-          <Text maxFontSizeMultiplier={1.3} numberOfLines={1} style={[styles.ayah, { color: j.soft }]}>
+          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} numberOfLines={2} style={[styles.ayah, { color: j.soft }]}>
             {`Ayah ${ayah}`}
           </Text>
         ) : null}

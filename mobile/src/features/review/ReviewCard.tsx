@@ -1,5 +1,6 @@
 import type { UseQueryResult } from '@tanstack/react-query';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { AccessibleText as Text } from '../../ui/AccessibleText';
 import Animated, { FadeOut } from 'react-native-reanimated';
 import { useVerseByKey } from '../../api/hifz';
 import { useChapters, useRecitation } from '../../api/queries';
@@ -79,6 +80,7 @@ function Revealed({ verse, url }: { verse: UseQueryResult<Verse>; url: string | 
   return (
     <View style={styles.revealed}>
       <Text
+        accessibilityLanguage="ar"
         style={[
           styles.arabic,
           { color: j.ink, fontSize: 30 * fontScale, lineHeight: 30 * fontScale * 2.1 },

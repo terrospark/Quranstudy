@@ -31,7 +31,8 @@ describe('SurahHeader', () => {
   it('shows the Arabic name, the info button and the basmala', async () => {
     await render(<SurahHeader chapter={araf} chapterId={7} showBismillah fontScale={1} />);
     expect(screen.getByText('الأعراف')).toBeTruthy();
-    expect(screen.getByRole('header', { name: "Al-A'raf" })).toBeTruthy();
+    const heading = screen.getByRole('header', { name: 'الأعراف' });
+    expect(heading.props.accessibilityLanguage).toBe('ar');
     expect(screen.getByText('بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Surah information' }));
     expect(router.push).toHaveBeenCalledWith('/reader/info?chapter=7');

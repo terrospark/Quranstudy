@@ -1,4 +1,5 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { AccessibleText as Text } from '../../ui/AccessibleText';
 import type { VocabSummary } from '../../api/vocab';
 import { coveragePercent } from '../../api/vocab';
 import { copy } from '../../copy';
@@ -11,6 +12,7 @@ import { SandButton } from '../../ui/sand/SandButton';
 import { Shimmer } from '../../ui/Shimmer';
 import { ErrorCard } from '../../ui/ErrorCard';
 import { WordsIllustration } from './wordsIllustration';
+import { MAX_FONT_SCALE } from '../../theme/type';
 
 interface HeaderProps {
   summary: VocabSummary | undefined;
@@ -25,7 +27,7 @@ export function VocabHeader({ summary, error, onRetry, onCustom, onQuick }: Head
   const j = useJariya();
   return (
     <View style={styles.header}>
-      <Text maxFontSizeMultiplier={1.3} style={[styles.title, { color: j.ink }]}>
+      <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.title, { color: j.ink }]}>
         Vocabulary practice
       </Text>
       {summary ? (
@@ -45,7 +47,7 @@ export function VocabHeader({ summary, error, onRetry, onCustom, onQuick }: Head
       )}
       {summary && (
         <Text
-          maxFontSizeMultiplier={1.3}
+          maxFontSizeMultiplier={MAX_FONT_SCALE}
           style={[styles.stats, { color: j.soft }]}
         >
           {copy.vocabStatsLine(summary.mastered, summary.learning, summary.remaining)}
@@ -96,11 +98,11 @@ export function PracticeRows({ summary, dueCount, onWords, onAudio, onReview, on
         >
           <WordsIllustration />
           <View style={styles.wordsText}>
-            <Text maxFontSizeMultiplier={1.3} style={[styles.wordsTitle, { color: j.ink }]}>
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.wordsTitle, { color: j.ink }]}>
               {copy.wordsCardTitle}
             </Text>
             {wordsLine && (
-              <Text maxFontSizeMultiplier={1.3} style={[styles.wordsCount, { color: j.soft }]}>
+              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.wordsCount, { color: j.soft }]}>
                 {wordsLine}
               </Text>
             )}
@@ -120,7 +122,7 @@ export function PracticeRows({ summary, dueCount, onWords, onAudio, onReview, on
           <Icon name="chevron" color={j.gold} size={18} />
         </Pressable>
       </Card>
-      <Text maxFontSizeMultiplier={1.3} style={[styles.sectionLabel, { color: j.soft }]}>
+      <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.sectionLabel, { color: j.soft }]}>
         {copy.practiceSectionLabel}
       </Text>
       <Card>

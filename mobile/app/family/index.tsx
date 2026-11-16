@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { AccessibleText as Text } from '../../src/ui/AccessibleText';
 import { useActiveLearnerId, useMe } from '../../src/api/queries';
 import { usePlayer } from '../../src/audio/player';
 import { MemberCard } from '../../src/features/family/MemberCard';

@@ -1,8 +1,10 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { AccessibleText as Text } from '../../ui/AccessibleText';
 import type { QuizQuestion } from '../../api/vocab';
 import { copy } from '../../copy';
 import { useJariya } from '../../theme/theme';
 import { Icon } from '../../ui/icons';
+import { MAX_FONT_SCALE } from '../../theme/type';
 
 interface Props {
   question: QuizQuestion;
@@ -32,7 +34,8 @@ export function QuizCard({ question, picked, onPick, arabicPrompt, audioUrl, onP
         </Pressable>
       ) : (
         <Text
-          maxFontSizeMultiplier={1.3}
+          accessibilityLanguage={arabicPrompt ? 'ar' : undefined}
+          maxFontSizeMultiplier={MAX_FONT_SCALE}
           style={[
             arabicPrompt ? styles.arabicPrompt : styles.wordPrompt,
             { color: j.ink, writingDirection: arabicPrompt ? 'rtl' : 'ltr' },
@@ -68,7 +71,7 @@ export function QuizCard({ question, picked, onPick, arabicPrompt, audioUrl, onP
               onPress={() => onPick(i)}
               style={[styles.option, { backgroundColor: bg, borderColor: border }]}
             >
-              <Text maxFontSizeMultiplier={1.3} style={[styles.optionText, { color: ink }]}>
+              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.optionText, { color: ink }]}>
                 {option}
               </Text>
             </Pressable>

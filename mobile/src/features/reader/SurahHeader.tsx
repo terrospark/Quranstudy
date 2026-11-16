@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
-import { PixelRatio, Pressable, StyleSheet, Text, View } from 'react-native';
+import { PixelRatio, Pressable, StyleSheet, View } from 'react-native';
+import { AccessibleText as Text } from '../../ui/AccessibleText';
 import Svg, { Polygon } from 'react-native-svg';
 import type { Chapter } from '../../api/types';
 import { useJariya } from '../../theme/theme';
@@ -7,6 +8,7 @@ import { Icon } from '../../ui/icons';
 import { wordGeometry } from './geometry';
 import { arabicFace } from './script';
 import type { Script } from './readerSettings';
+import { MAX_FONT_SCALE } from '../../theme/type';
 
 const BISMILLAH = 'بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ';
 const SEAL = 16;
@@ -56,14 +58,22 @@ export function SurahHeader({ chapter, chapterId, showBismillah, fontScale, scri
     <View style={styles.root}>
       <Rule color={j.goldBadge} />
       <View style={styles.nameRow}>
-        <Text
-          accessibilityRole="header"
-          // VoiceOver reads the Latin name; the Arabic stays on screen.
-          accessibilityLabel={chapter?.nameSimple ?? `Surah ${chapterId}`}
-          maxFontSizeMultiplier={1.3}
-          style={[chapter ? styles.name : styles.nameLatin, { color: ink }]}>
-          {chapter ? chapter.nameArabic : `Surah ${chapterId}`}
-        </Text>
+        {chapter ? (
+          <Text
+            accessibilityRole="header"
+            accessibilityLanguage="ar"
+            maxFontSizeMultiplier={MAX_FONT_SCALE}
+            style={[styles.name, { color: ink }]}>
+            {chapter.nameArabic}
+          </Text>
+        ) : (
+          <Text
+            accessibilityRole="header"
+            maxFontSizeMultiplier={MAX_FONT_SCALE}
+            style={[styles.nameLatin, { color: ink }]}>
+            {`Surah ${chapterId}`}
+          </Text>
+        )}
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Surah information"
@@ -77,7 +87,8 @@ export function SurahHeader({ chapter, chapterId, showBismillah, fontScale, scri
       </View>
       <Rule color={j.goldBadge} />
       {showBismillah && (
-        <Text style={[styles.bismillah, { color: ink, fontFamily: face.family, fontSize: g.arabicFont, lineHeight: g.arabicLine }]}>{BISMILLAH}</Text>
+        // Size and line height already include the system scale from wordGeometry.
+        <Text accessibilityLanguage="ar" allowFontScaling={false} style={[styles.bismillah, { color: ink, fontFamily: face.family, fontSize: g.arabicFont, lineHeight: g.arabicLine }]}>{BISMILLAH}</Text>
       )}
     </View>
   );

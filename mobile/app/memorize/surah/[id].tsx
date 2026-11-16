@@ -1,6 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { AccessibleText as Text } from '../../../src/ui/AccessibleText';
 import { useActiveLearnerId, useChapters, useJuzs, useMe } from '../../../src/api/queries';
 import { SurahGrid, juzFor } from '../../../src/features/memorize/SurahGrid';
 import { useJariya } from '../../../src/theme/theme';

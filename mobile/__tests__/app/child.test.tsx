@@ -213,7 +213,7 @@ describe('Child page', () => {
     await render(wrap(<Child />));
     for (const label of ['Starting out', 'Reading slowly', 'Reading fluently', 'Memorizing']) {
       const text = screen.getByText(label);
-      expect(text.props.numberOfLines).toBeUndefined();
+      expect(text.props.numberOfLines).toBe(2);
     }
   });
 

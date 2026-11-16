@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { AccessibleText as Text } from '../../ui/AccessibleText';
 import Svg, { Circle } from 'react-native-svg';
 import { useChapters } from '../../api/queries';
 import type { Chapter, WirdPortion, WirdState } from '../../api/types';
@@ -12,6 +13,7 @@ import { Glass } from '../../ui/Glass';
 import { ShimmerList } from '../../ui/Shimmer';
 import { chapterOf } from '../reader/useVerse';
 import { streamFill } from './fill';
+import { MAX_FONT_SCALE } from '../../theme/type';
 
 const PASSAGE_ERROR = "Couldn't load today's passage.";
 const RING = 56;
@@ -63,7 +65,7 @@ function Ring({ done, goal, fraction, label }: { done: number; goal: number; fra
         )}
       </Svg>
       <View style={[StyleSheet.absoluteFill, styles.ringLabelBox]}>
-        <Text maxFontSizeMultiplier={1.3} style={[styles.ringLabel, { color: j.ink }]}>
+        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.ringLabel, { color: j.ink }]}>
           {done}
         </Text>
       </View>
@@ -111,7 +113,7 @@ export function YourStreamCard({ learnerId, state, error, onRetry, dueCount }: P
         onPress={() => go('/review')}
         style={[styles.secondary, { borderColor: j.accent }]}
       >
-        <Text maxFontSizeMultiplier={1.3} style={[styles.secondaryText, { color: j.ink }]}>
+        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.secondaryText, { color: j.ink }]}>
           {copy.review(dueCount)}
         </Text>
       </Pressable>
@@ -128,7 +130,7 @@ export function YourStreamCard({ learnerId, state, error, onRetry, dueCount }: P
             onPress={() => go(`/family/${learnerId}`)}
             style={[styles.primary, { backgroundColor: j.buttonFill }]}
           >
-            <Text maxFontSizeMultiplier={1.3} style={[styles.primaryText, { color: j.buttonInk }]}>
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.primaryText, { color: j.buttonInk }]}>
               {copy.setGoal}
             </Text>
           </Pressable>
@@ -162,7 +164,7 @@ export function YourStreamCard({ learnerId, state, error, onRetry, dueCount }: P
           onPress={() => go(target ?? '/read')}
           style={[styles.primary, { backgroundColor: j.buttonFill }]}
         >
-          <Text maxFontSizeMultiplier={1.3} style={[styles.primaryText, { color: j.buttonInk }]}>
+          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.primaryText, { color: j.buttonInk }]}>
             {copy.continueReading}
           </Text>
         </Pressable>

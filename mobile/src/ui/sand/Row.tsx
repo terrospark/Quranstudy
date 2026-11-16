@@ -1,10 +1,12 @@
 import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { AccessibleText as Text } from '../AccessibleText';
 import { copy } from '../../copy';
 import { type IconName } from '../icons';
 import { SfSymbol } from '../native/Symbol';
 import { type as font } from '../../theme/type';
 import { useJariya } from '../../theme/theme';
+import { MAX_FONT_SCALE } from '../../theme/type';
 
 type Props = {
   icon: IconName;
@@ -32,11 +34,11 @@ export function Row({ icon, label, subtitle, onPress, trailing, last, comingSoon
         <SfSymbol name={icon} color={comingSoon ? j.muted : j.goldText} size={24} />
       </View>
       <View style={styles.text}>
-        <Text maxFontSizeMultiplier={1.3} style={[styles.label, { color: ink }]}>
+        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.label, { color: ink }]}>
           {label}
         </Text>
         {sub ? (
-          <Text maxFontSizeMultiplier={1.3} style={[styles.sub, { color: j.muted }]}>
+          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.sub, { color: j.muted }]}>
             {sub}
           </Text>
         ) : null}

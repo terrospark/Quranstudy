@@ -1,10 +1,12 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { AccessibleText as Text } from '../AccessibleText';
 import Animated, { useAnimatedProps } from 'react-native-reanimated';
 import Svg, { Circle, Defs, Path, RadialGradient, Stop } from 'react-native-svg';
 import { useJariya } from '../../theme/theme';
 import { type as font } from '../../theme/type';
 import { arcPath, clamp01 } from './arc';
 import { useFill } from './useFill';
+import { MAX_FONT_SCALE } from '../../theme/type';
 
 const AnimatedPath = Animated.createAnimatedComponent(Path);
 const STROKE = 12;
@@ -61,13 +63,13 @@ export function ArcGauge({ value, size = 220, centerTitle, centerCaption }: Prop
       </Svg>
       <View style={styles.center} pointerEvents="none">
         <Text
-          maxFontSizeMultiplier={1.3}
+          maxFontSizeMultiplier={MAX_FONT_SCALE}
           style={[styles.title, { color: j.tealInk, fontFamily: font.display }]}
         >
           {centerTitle}
         </Text>
         <Text
-          maxFontSizeMultiplier={1.3}
+          maxFontSizeMultiplier={MAX_FONT_SCALE}
           style={[styles.caption, { color: j.tealInk, fontFamily: font.uiMedium }]}
         >
           {centerCaption}

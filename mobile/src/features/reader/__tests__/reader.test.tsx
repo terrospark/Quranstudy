@@ -67,6 +67,7 @@ jest.mock('../../../api/roots', () => ({
   isRootsUnavailable: () => false,
 }));
 jest.mock('../../../ui/a11y', () => ({
+  ...jest.requireActual('../../../ui/a11y'),
   useA11y: () => ({ reduceMotion: false, reduceTransparency: false }),
   useGlassOn: () => true,
   useIsActive: () => true,

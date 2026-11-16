@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { AccessibleText as Text } from '../../src/ui/AccessibleText';
 import { useFamilyWeek, useWirdHistory } from '../../src/api/family';
 import { useHifzDue } from '../../src/api/hifz';
 import { useActiveLearnerId, useHifzSummary, useMe, useReflection, useWirds } from '../../src/api/queries';

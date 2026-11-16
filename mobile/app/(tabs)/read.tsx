@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
-import { PanResponder, Pressable, StyleSheet, Text, View, type ScrollViewInstance } from 'react-native';
+import { PanResponder, Pressable, StyleSheet, View, type ScrollViewInstance } from 'react-native';
+import { AccessibleText as Text } from '../../src/ui/AccessibleText';
 import { useSharedValue } from 'react-native-reanimated';
 import { JuzList } from '../../src/features/reader/JuzList';
 import { SurahList } from '../../src/features/reader/SurahList';
@@ -13,6 +14,7 @@ import { ProfileButton } from '../../src/ui/ProfileButton';
 import { useFirstFocus } from '../../src/ui/useFirstFocus';
 import { ReadSwift } from '../../src/screens/read/ReadSwift';
 import { swiftUIScreens } from '../../src/ui/swift/available';
+import { MAX_FONT_SCALE } from '../../src/theme/type';
 
 /** SwiftUI on iOS (spec §4.6); the React Native screen everywhere else. */
 export default function Read() {
@@ -41,7 +43,7 @@ function Switcher({ value, onChange }: { value: Tab; onChange: (t: Tab) => void 
               onPress={() => onChange(t.value)}
               style={[styles.segment, selected && { backgroundColor: j.buttonFill }]}
             >
-              <Text maxFontSizeMultiplier={1.3} style={[styles.segmentText, { color: selected ? j.buttonInk : j.ink }]}>
+              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.segmentText, { color: selected ? j.buttonInk : j.ink }]}>
                 {t.label}
               </Text>
             </Pressable>
@@ -110,6 +112,6 @@ const styles = StyleSheet.create({
   switch: { padding: 3 },
   pending: { minHeight: 400 },
   switchRow: { flexDirection: 'row', gap: 3 },
-  segment: { flex: 1, minHeight: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
+  segment: { flex: 1, minHeight: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   segmentText: { fontFamily: 'Inter-SemiBold', fontSize: 14 },
 });

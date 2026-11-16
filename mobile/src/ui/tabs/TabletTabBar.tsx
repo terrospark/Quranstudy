@@ -1,5 +1,6 @@
 import type { BottomTabBarProps } from 'expo-router/build/react-navigation/bottom-tabs/types';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, View } from 'react-native';
+import { AccessibleText as Text } from '../AccessibleText';
 import { SymbolView } from 'expo-symbols';
 import { haptics } from '../../haptics';
 import { useJariya } from '../../theme/theme';
@@ -8,6 +9,7 @@ import { Glass } from '../Glass';
 import { Icon, type IconName } from '../icons';
 import { useLayout } from '../sand/useLayout';
 import { SEARCH_TAB, TAB_ITEMS, TABLET_BAR_GAP, TABLET_BAR_HEIGHT } from './tabItems';
+import { MAX_FONT_SCALE } from '../../theme/type';
 
 const ICON = 26;
 const SEARCH_ICON = 22;
@@ -65,7 +67,7 @@ export function TabletTabBar({ state, emitter, navigateToTab, insets }: BottomTa
               >
                 {selected && <View testID="tab-indicator" style={[styles.indicator, { backgroundColor: j.tabActive }]} />}
                 <TabGlyph sf={selected ? t.sfSelected : t.sf} icon={t.icon} color={color} size={ICON} />
-                <Text maxFontSizeMultiplier={1.3} numberOfLines={1} style={[styles.label, { color }]}>
+                <Text maxFontSizeMultiplier={MAX_FONT_SCALE} numberOfLines={2} style={[styles.label, { color }]}>
                   {t.label}
                 </Text>
               </Pressable>
@@ -91,8 +93,8 @@ export function TabletTabBar({ state, emitter, navigateToTab, insets }: BottomTa
 const styles = StyleSheet.create({
   root: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
   row: { width: '100%', flexDirection: 'row', alignItems: 'center', gap: 8 },
-  pill: { flex: 1, height: TABLET_BAR_HEIGHT, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 4 },
-  tab: { flex: 1, height: INDICATOR_HEIGHT, alignItems: 'center', justifyContent: 'center', gap: 2 },
+  pill: { flex: 1, minHeight: TABLET_BAR_HEIGHT, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 4 },
+  tab: { flex: 1, minHeight: INDICATOR_HEIGHT, alignItems: 'center', justifyContent: 'center', gap: 2, paddingVertical: 4 },
   indicator: { position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, borderRadius: INDICATOR_HEIGHT / 2 },
   label: { fontFamily: font.uiMedium, fontSize: 11 },
   search: { width: TABLET_BAR_HEIGHT, height: TABLET_BAR_HEIGHT },

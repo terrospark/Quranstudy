@@ -22,6 +22,9 @@ describe('type tokens', () => {
   it('has the exact family names and scale', () => {
     expect(type).toEqual({
       display: 'Fraunces-SemiBold',
+      inter: 'Inter-Regular',
+      interMedium: 'Inter-Medium',
+      interSemiBold: 'Inter-SemiBold',
       ui: 'Figtree-Regular',
       uiMedium: 'Figtree-Medium',
       uiSemiBold: 'Figtree-SemiBold',

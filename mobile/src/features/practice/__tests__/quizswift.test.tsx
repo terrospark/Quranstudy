@@ -1,5 +1,6 @@
 import type { ReactElement } from 'react';
 import { fireEvent, render, screen, within } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useActiveLearnerId, useVerses } from '../../../api/queries';
 import { useAnswerWord, useQuizQuestions, type QuizQuestion } from '../../../api/vocab';
@@ -69,7 +70,9 @@ describe('QuizSwift', () => {
 
   it('draws an Arabic prompt in Amiri Quran, and an English one in Crimson Pro in word mode', async () => {
     await render(ui());
-    expect(mod(screen.getByText('كِتَاب'), 'font')).toMatchObject({ family: 'AmiriQuran' });
+    const arabicPrompt = screen.getByText('كِتَاب');
+    expect(arabicPrompt.props.accessibilityLanguage).toBe('ar');
+    expect(StyleSheet.flatten(arabicPrompt.props.style).fontFamily).toBe('AmiriQuran');
     await screen.unmount();
     await render(ui({ mode: 'word' }));
     expect(mod(screen.getByText('كِتَاب'), 'font')).toMatchObject({ family: 'CrimsonPro-Regular' });

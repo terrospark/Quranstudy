@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { AccessibleText as Text } from '../../ui/AccessibleText';
 import Svg, { Circle } from 'react-native-svg';
 import { targetLabel, useTarget, type Target, type TargetProgress } from '../../api/hifz';
 import { useChapters } from '../../api/queries';

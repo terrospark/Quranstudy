@@ -131,7 +131,7 @@ describe('sand base components', () => {
     const txt = (n: string) => flat(screen.getByText(n));
     expect(btn('Brown').backgroundColor).toBe(j.buttonFill);
     expect(txt('Brown').color).toBe(j.buttonInk);
-    expect(btn('Brown').height).toBe(52);
+    expect(btn('Brown').minHeight).toBe(52);
     expect(btn('Teal').backgroundColor).toBe(j.teal);
     expect(txt('Teal').color).toBe(j.card);
     expect(btn('OutTeal').borderColor).toBe(j.tealOutline);

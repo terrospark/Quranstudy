@@ -1,4 +1,5 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { copy } from '../../copy';
 import { formatClock, useAudioClock } from '../../audio/clock';
 import { useActiveLearnerId } from '../../api/queries';
@@ -9,6 +10,7 @@ import { Glass } from '../../ui/Glass';
 import { Icon } from '../../ui/icons';
 import { ProgressLine } from '../../ui/ProgressLine';
 import { usePlayAction } from './usePlayAction';
+import { MAX_FONT_SCALE } from '../../theme/type';
 
 interface Props {
   chapter: number;
@@ -60,13 +62,13 @@ export function AudioPill({ chapter, visibleVerse, collapsed }: Props) {
       <View style={styles.bar}>
         <ProgressLine value={fraction} marker />
       </View>
-      <Text maxFontSizeMultiplier={1.3} numberOfLines={1} style={[styles.clock, { color: j.soft }]}>
+      <Text maxFontSizeMultiplier={MAX_FONT_SCALE} numberOfLines={2} style={[styles.clock, { color: j.soft }]}>
         {`${formatClock(shown.positionMs)} / ${formatClock(shown.durationMs)}`}
       </Text>
       {points !== null && (
         <View accessible accessibilityLabel={`${formatCompact(points)}${copy.pointsSuffix}`} style={styles.points}>
           <Icon name="star" color={j.goldText} size={14} />
-          <Text maxFontSizeMultiplier={1.3} style={[styles.pointsText, { color: j.ink }]}>
+          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.pointsText, { color: j.ink }]}>
             {formatCompact(points)}
           </Text>
         </View>

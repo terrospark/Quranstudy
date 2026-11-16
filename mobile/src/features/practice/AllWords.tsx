@@ -1,6 +1,7 @@
 import { FlashList } from '@shopify/flash-list';
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { VocabWord, WordsFilter } from '../../api/vocab';
 import { copy } from '../../copy';
@@ -10,6 +11,7 @@ import { Chips } from '../../ui/Chips';
 import { Segmented } from '../../ui/Segmented';
 import { SandButton } from '../../ui/sand/SandButton';
 import { useAllWords } from './useAllWords';
+import { MAX_FONT_SCALE } from '../../theme/type';
 
 
 const FILTERS: readonly { value: WordsFilter['state']; label: string }[] = [
@@ -44,18 +46,18 @@ function WordRow({ word, onPress }: { word: VocabWord; onPress: () => void }) {
       style={[styles.row, { borderBottomColor: j.cardBorder }]}
     >
       <View style={styles.wordText}>
-        <Text maxFontSizeMultiplier={1.3} style={[styles.lemma, { color: j.ink }]}>
+        <Text accessibilityLanguage="ar" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.lemma, { color: j.ink }]}>
           {word.lemma}
         </Text>
-        <Text maxFontSizeMultiplier={1.3} style={[styles.gloss, { color: j.soft }]}>
+        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.gloss, { color: j.soft }]}>
           {word.gloss}
         </Text>
-        <Text maxFontSizeMultiplier={1.3} style={[styles.occurrences, { color: j.muted }]}>
+        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.occurrences, { color: j.muted }]}>
           {copy.wordOccurrences(word.occurrences)}
         </Text>
       </View>
       <View style={[styles.chip, { borderColor: j.outline }]}>
-        <Text maxFontSizeMultiplier={1.3} style={[styles.chipText, { color: j.soft }]}>
+        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.chipText, { color: j.soft }]}>
           {stateLabel(word.state)}
         </Text>
       </View>
@@ -75,7 +77,7 @@ export function AllWords() {
         <Pressable accessibilityRole="button" accessibilityLabel={copy.readerBack} onPress={w.back} style={styles.back}>
           <Text style={[styles.backText, { color: j.accent }]}>‹ {copy.readerBack}</Text>
         </Pressable>
-        <Text accessibilityRole="header" maxFontSizeMultiplier={1.3} style={[styles.title, { color: j.ink }]}>
+        <Text accessibilityRole="header" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.title, { color: j.ink }]}>
           {copy.allWordsTitle}
         </Text>
         <View style={styles.back} />
@@ -105,11 +107,11 @@ export function AllWords() {
       <View style={styles.sortWrap}>
         <Segmented label={copy.wordsSortLabel} hideLabel options={SORTS} value={w.sort} onChange={w.setSort} />
       </View>
-      <Text maxFontSizeMultiplier={1.3} style={[styles.count, { color: j.soft }]}>
+      <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.count, { color: j.soft }]}>
         {copy.wordsCount(w.total)}
       </Text>
       {w.topShare !== undefined && (
-        <Text accessibilityRole="text" maxFontSizeMultiplier={1.3} style={[styles.insight, { color: j.soft }]}>
+        <Text accessibilityRole="text" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.insight, { color: j.soft }]}>
           {copy.topWordsInsight(w.topShare)}
         </Text>
       )}

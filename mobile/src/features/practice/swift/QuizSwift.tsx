@@ -1,4 +1,4 @@
-import { Button, HStack, Image, Text, VStack } from '@expo/ui/swift-ui';
+import { Button, HStack, Image, RNHostView, Text, VStack } from '@expo/ui/swift-ui';
 import {
   accessibilityAddTraits,
   accessibilityLabel,
@@ -15,6 +15,7 @@ import {
 import { copy } from '../../../copy';
 import { useJariya } from '../../../theme/theme';
 import { SwiftButton, SwiftError, SwiftIconButton, SwiftLoading, SwiftPage, swiftFont } from '../../../ui/swift';
+import { AccessibleText } from '../../../ui/AccessibleText';
 import type { QuizMode } from '../../../api/vocab';
 import { useQuizSession } from '../useQuizSession';
 
@@ -72,10 +73,16 @@ export function QuizSwift({ mode, count, chapter, from, to, onClose }: Props) {
               >
                 <Image systemName="speaker.wave.2.fill" size={28} color={j.buttonInk} modifiers={[frame({ width: 64, height: 64 })]} />
               </Button>
+            ) : v.arabicPrompt ? (
+              <RNHostView matchContents>
+                <AccessibleText accessibilityLanguage="ar" style={{ fontFamily: 'AmiriQuran', fontSize: 34, color: j.ink, textAlign: 'center', writingDirection: 'rtl' }}>
+                  {prompt}
+                </AccessibleText>
+              </RNHostView>
             ) : (
               <Text
                 modifiers={[
-                  font(v.arabicPrompt ? { family: 'AmiriQuran', size: 34 } : { family: 'CrimsonPro-Regular', size: 24 }),
+                  font({ family: 'CrimsonPro-Regular', size: 24 }),
                   foregroundStyle(j.ink),
                   multilineTextAlignment('center'),
                   frame({ maxWidth: Infinity }),

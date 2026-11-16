@@ -1,4 +1,5 @@
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { ChapterRead } from '../../api/types';
 import { copy } from '../../copy';
@@ -9,6 +10,7 @@ import { Column } from '../../ui/sand/Column';
 import { SandButton } from '../../ui/sand/SandButton';
 import { StarBadge } from '../../ui/sand/StarBadge';
 import { useWordsBySurah } from './useWordsBySurah';
+import { MAX_FONT_SCALE } from '../../theme/type';
 
 function Stepper({
   label,
@@ -30,7 +32,7 @@ function Stepper({
   };
   return (
     <View style={styles.stepperRow}>
-      <Text maxFontSizeMultiplier={1.3} style={[styles.stepperLabel, { color: j.ink }]}>
+      <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.stepperLabel, { color: j.ink }]}>
         {label}
       </Text>
       <View style={styles.stepperControls}>
@@ -43,7 +45,7 @@ function Stepper({
         >
           <Text style={[styles.stepperGlyph, { color: j.ink }]}>−</Text>
         </Pressable>
-        <Text maxFontSizeMultiplier={1.3} style={[styles.stepperValue, { color: j.ink }]}>
+        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.stepperValue, { color: j.ink }]}>
           {value}
         </Text>
         <Pressable
@@ -73,10 +75,10 @@ function RecentCard({ read, name, selected, onPress }: { read: ChapterRead; name
       <Card style={styles.recentCardInner}>
         <StarBadge n={read.chapter} size={34} />
         <View style={styles.recentText}>
-          <Text maxFontSizeMultiplier={1.3} style={[styles.recentTitle, { color: j.ink }]}>
+          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.recentTitle, { color: j.ink }]}>
             {name}
           </Text>
-          <Text maxFontSizeMultiplier={1.3} style={[styles.recentSubtitle, { color: j.soft }]}>
+          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.recentSubtitle, { color: j.soft }]}>
             {`${copy.versesRange(1, read.lastVerse)} · ${relativeDay(read.lastDate)}`}
           </Text>
         </View>
@@ -101,16 +103,16 @@ export function WordsBySurah() {
       </View>
       <ScrollView contentContainerStyle={styles.body}>
         <Column wide style={styles.stack}>
-          <Text accessibilityRole="header" maxFontSizeMultiplier={1.3} style={[styles.title, { color: j.ink }]}>
+          <Text accessibilityRole="header" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.title, { color: j.ink }]}>
             {copy.wordsBySurah}
           </Text>
-          <Text maxFontSizeMultiplier={1.3} style={[styles.intro, { color: j.soft }]}>
+          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.intro, { color: j.soft }]}>
             {copy.wordsBySurahIntro}
           </Text>
 
           {w.recents.length > 0 && (
             <>
-              <Text maxFontSizeMultiplier={1.3} style={[styles.sectionLabel, { color: j.soft }]}>
+              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.sectionLabel, { color: j.soft }]}>
                 {copy.recentReadingsLabel}
               </Text>
               {w.recents.map((r) => (
@@ -119,7 +121,7 @@ export function WordsBySurah() {
             </>
           )}
 
-          <Text maxFontSizeMultiplier={1.3} style={[styles.sectionLabel, { color: j.soft }]}>
+          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.sectionLabel, { color: j.soft }]}>
             {copy.customRangeLabel}
           </Text>
           <Card style={styles.customCard}>

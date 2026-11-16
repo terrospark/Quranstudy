@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { Button, Divider, HStack, LazyVStack, Picker, ProgressView, Text, TextField, VStack } from '@expo/ui/swift-ui';
+import { Button, Divider, HStack, LazyVStack, Picker, ProgressView, RNHostView, Text, TextField, VStack } from '@expo/ui/swift-ui';
 import {
   accessibilityAddTraits,
   accessibilityLabel,
@@ -20,6 +20,7 @@ import {
 import type { VocabWord, WordsFilter } from '../../../api/vocab';
 import { copy } from '../../../copy';
 import { useJariya } from '../../../theme/theme';
+import { AccessibleText } from '../../../ui/AccessibleText';
 import { SwiftButton, SwiftError, SwiftIconButton, SwiftPage, swiftFont } from '../../../ui/swift';
 import { SwiftChips } from '../../../ui/swift/SwiftChips';
 import { useAllWords } from '../useAllWords';
@@ -93,7 +94,9 @@ export function AllWordsSwift() {
                 >
                   <HStack spacing={12} alignment="center" modifiers={[frame({ minHeight: 72 })]}>
                     <VStack alignment="leading" spacing={0}>
-                      <Text modifiers={[font({ family: 'AmiriQuran', size: 20 }), foregroundStyle(j.ink)]}>{item.lemma}</Text>
+                      <RNHostView matchContents>
+                        <AccessibleText accessibilityLanguage="ar" style={{ fontFamily: 'AmiriQuran', fontSize: 20, color: j.ink, writingDirection: 'rtl' }}>{item.lemma}</AccessibleText>
+                      </RNHostView>
                       <Text modifiers={[swiftFont('ui', 15), foregroundStyle(j.soft)]}>{item.gloss}</Text>
                       <Text modifiers={[swiftFont('uiMedium', 12), foregroundStyle(j.muted)]}>{copy.wordOccurrences(item.occurrences)}</Text>
                     </VStack>

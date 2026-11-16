@@ -1,5 +1,6 @@
 import { memo, useMemo, useState, type ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View, type LayoutChangeEvent, type TextStyle } from 'react-native';
+import { Pressable, StyleSheet, View, type LayoutChangeEvent, type TextStyle } from 'react-native';
+import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { copy } from '../../copy';
 import { useJariya } from '../../theme/theme';
 import { type as font } from '../../theme/type';
@@ -126,7 +127,7 @@ export const TafsirText = memo(function TafsirText({
           onPress={() => setExpandedArabic((current) => new Set([...current].filter((key) => key !== id)))}
           style={inline ? styles.inlineArabic : styles.expandedArabic}
         >
-          <Text style={[styles.arabic, { color: palette.text, fontSize: scaledSize * 1.25, lineHeight: Math.round(scaledSize * 2.1) }]}>{text}</Text>
+          <Text accessibilityLanguage="ar" style={[styles.arabic, { color: palette.text, fontSize: scaledSize * 1.25, lineHeight: Math.round(scaledSize * 2.1) }]}>{text}</Text>
         </Pressable>
       );
     }
@@ -170,11 +171,12 @@ export const TafsirText = memo(function TafsirText({
       const parts = language === 'en' && !run.arabic ? splitGlossaryTerms(run.text) : [{ text: run.text }];
       return parts.map((part, partIndex) => {
         const key = `${blockIndex}-${runIndex}-${partIndex}`;
-        if (!part.entry) return <Text key={key} style={runStyle(run)}>{part.text}</Text>;
+        if (!part.entry) return <Text key={key} accessibilityLanguage={run.arabic ? 'ar' : undefined} style={runStyle(run)}>{part.text}</Text>;
         const entry = part.entry;
         return (
           <Text
             key={key}
+            accessibilityLanguage={/[\u0600-\u06ff]/.test(part.text) ? 'ar' : undefined}
             accessibilityRole="button"
             accessibilityLabel={`${entry.term}: ${entry.definition}`}
             onPress={() =>
@@ -206,7 +208,7 @@ export const TafsirText = memo(function TafsirText({
               run.arabic && arabicWordCount(run.text) > 3 ? (
                 arabicChip(`block-${blockIndex}-run-${runIndex}`, run.text, true)
               ) : (
-                <Text key={`block-${blockIndex}-run-${runIndex}`} style={base}>
+                <Text key={`block-${blockIndex}-run-${runIndex}`} accessibilityLanguage={run.arabic ? 'ar' : undefined} style={base}>
                   {renderRuns([run])}
                 </Text>
               ),
@@ -215,7 +217,7 @@ export const TafsirText = memo(function TafsirText({
         );
       } else {
         text = (
-          <Text testID={`tafsir-block-${blockIndex}`} style={[base, block.kind === 'quote' && { color: palette.text }]}>
+          <Text testID={`tafsir-block-${blockIndex}`} accessibilityLanguage={block.rtl ? 'ar' : undefined} style={[base, block.kind === 'quote' && { color: palette.text }]}>
             {renderRuns(block.runs)}
           </Text>
         );

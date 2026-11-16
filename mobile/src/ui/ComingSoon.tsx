@@ -1,4 +1,5 @@
-import { StyleSheet, Text } from 'react-native';
+import { StyleSheet } from 'react-native';
+import { AccessibleText as Text } from './AccessibleText';
 import { useJariya } from '../theme/theme';
 import { Glass } from './Glass';
 

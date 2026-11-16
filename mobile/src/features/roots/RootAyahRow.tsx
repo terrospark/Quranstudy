@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { memo } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { copy } from '../../copy';
 import { useJariya } from '../../theme/theme';
 import { Shimmer } from '../../ui/Shimmer';
@@ -43,6 +44,7 @@ export const RootAyahRow = memo(function RootAyahRow({ location, verseKey }: Pro
             .map((w) => (
               <Text
                 key={w.location}
+                accessibilityLanguage="ar"
                 style={[
                   styles.word,
                   { color: j.ink },

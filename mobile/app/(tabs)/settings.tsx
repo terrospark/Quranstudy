@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import type { ReactNode } from 'react';
-import { StyleSheet, Switch, Text, View } from 'react-native';
+import { StyleSheet, Switch, View } from 'react-native';
+import { AccessibleText as Text } from '../../src/ui/AccessibleText';
 import { useActiveLearnerId } from '../../src/api/queries';
 import { useReadingStats } from '../../src/api/reading';
 import { TOTAL_AYAT } from '../../src/api/types';
@@ -20,6 +21,7 @@ import { Column } from '../../src/ui/sand/Column';
 import { Row } from '../../src/ui/sand/Row';
 import { SettingsSwift } from '../../src/screens/settings/SettingsSwift';
 import { swiftUIScreens } from '../../src/ui/swift/available';
+import { MAX_FONT_SCALE } from '../../src/theme/type';
 
 /** SwiftUI on iOS (spec §4.6); the React Native screen everywhere else. */
 export default function Settings() {
@@ -31,7 +33,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   const j = useJariya();
   return (
     <View style={styles.section}>
-      <Text accessibilityRole="header" maxFontSizeMultiplier={1.3} style={[styles.sectionTitle, { color: j.soft }]}>
+      <Text accessibilityRole="header" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.sectionTitle, { color: j.soft }]}>
         {title}
       </Text>
       <Card>{children}</Card>

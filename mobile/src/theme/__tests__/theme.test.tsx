@@ -1,8 +1,9 @@
 import { renderHook, act } from '@testing-library/react-native';
-import { useColorScheme } from 'react-native';
+import { AccessibilityInfo, Platform, useColorScheme } from 'react-native';
 import { useJariya } from '../theme';
 import { migrateTheme, useThemeSettings } from '../settings';
 import { palette } from '../palettes';
+import { resetA11yForTests } from '../../ui/a11y';
 
 jest.mock('@react-native-async-storage/async-storage', () =>
   // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -22,7 +23,28 @@ const resetTheme = () =>
 
 describe('useJariya', () => {
   beforeEach(resetTheme);
-  afterEach(resetTheme);
+  let listeners: Record<string, (enabled: boolean) => void>;
+  let optionalDescriptors: Record<string, PropertyDescriptor | undefined>;
+
+  beforeEach(() => {
+    resetA11yForTests();
+    listeners = {};
+    optionalDescriptors = {};
+    for (const key of ['isBoldTextEnabled', 'isDarkerSystemColorsEnabled', 'isHighTextContrastEnabled']) {
+      optionalDescriptors[key] = Object.getOwnPropertyDescriptor(AccessibilityInfo, key);
+      Reflect.deleteProperty(AccessibilityInfo, key);
+    }
+  });
+
+  afterEach(async () => {
+    resetA11yForTests();
+    jest.restoreAllMocks();
+    for (const [key, descriptor] of Object.entries(optionalDescriptors)) {
+      if (descriptor) Object.defineProperty(AccessibilityInfo, key, descriptor);
+      else Reflect.deleteProperty(AccessibilityInfo, key);
+    }
+    await resetTheme();
+  });
 
   it('returns a stable palette identity across renders', async () => {
     mockScheme.mockReturnValue('dark');
@@ -46,6 +68,34 @@ describe('useJariya', () => {
     });
     const { result } = await renderHook(() => useJariya());
     expect(result.current.dark).toBe(true);
+  });
+
+  it('updates font and palette tokens from Bold Text and Increase Contrast preferences', async () => {
+    const boldRead = jest.fn().mockResolvedValue(false);
+    const contrastRead = jest.fn().mockResolvedValue(false);
+    Object.defineProperty(AccessibilityInfo, 'isBoldTextEnabled', { configurable: true, value: boldRead });
+    const contrastName = Platform.OS === 'ios' ? 'isDarkerSystemColorsEnabled' : 'isHighTextContrastEnabled';
+    const contrastEvent = Platform.OS === 'ios' ? 'darkerSystemColorsChanged' : 'highTextContrastChanged';
+    Object.defineProperty(AccessibilityInfo, contrastName, { configurable: true, value: contrastRead });
+    jest.spyOn(AccessibilityInfo, 'addEventListener').mockImplementation(((name: string, listener: (enabled: boolean) => void) => {
+      listeners[name] = listener;
+      return { remove: jest.fn() };
+    }) as never);
+
+    const { result } = await renderHook(() => useJariya());
+    await act(async () => {});
+    expect(result.current.fonts.ui).toBe('Figtree-Regular');
+    expect(result.current.highContrast).toBe(false);
+
+    await act(async () => {
+      listeners.boldTextChanged(true);
+      listeners[contrastEvent](true);
+    });
+    expect(result.current.fonts.ui).toBe('Figtree-Medium');
+    expect(result.current.fonts.uiMedium).toBe('Figtree-SemiBold');
+    expect(result.current.highContrast).toBe(true);
+    expect(result.current.muted).toBe(result.current.soft);
+    expect(result.current.outline).toBe(result.current.ink);
   });
 });
 

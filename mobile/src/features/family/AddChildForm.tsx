@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
-import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, TextInput, View } from 'react-native';
+import { AccessibleText as Text } from '../../ui/AccessibleText';
 import {
   GOAL_LABELS,
   LEVEL_LABELS,
@@ -18,6 +19,7 @@ import { useJariya } from '../../theme/theme';
 import { SegmentedControl } from '../../ui/native/SegmentedControl';
 import { sheet } from '../reader/sheetStyles';
 import { ConsentStep } from './ConsentStep';
+import { MAX_FONT_SCALE } from '../../theme/type';
 
 type Age = NewChild['ageBand'];
 const AGES = [
@@ -62,7 +64,7 @@ function Chips<T extends string>({
                 justifyContent: 'center',
               }}
             >
-              <Text maxFontSizeMultiplier={1.3} style={{ fontFamily: 'Inter-SemiBold', fontSize: 15, color: selected ? j.buttonInk : j.ink }}>
+              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={{ fontFamily: 'Inter-SemiBold', fontSize: 15, color: selected ? j.buttonInk : j.ink }}>
                 {labels[k]}
               </Text>
             </Pressable>

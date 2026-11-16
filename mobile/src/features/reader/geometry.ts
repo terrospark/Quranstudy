@@ -5,6 +5,7 @@
  */
 import type { Script } from './readerSettings';
 import { arabicFace } from './script';
+import { MAX_FONT_SCALE } from '../../theme/type';
 
 export interface WordGeometry {
   arabicFont: number;
@@ -23,11 +24,11 @@ const GLOSS_LINES = 2;
 const CELL_PADDING = 8;
 const GLOSS_MAX_WIDTH = 110;
 /** The system text size counts up to this; beyond it the reader's own control takes over. */
-const SYSTEM_SCALE_CAP = 1.3;
+export const SYSTEM_SCALE_CAP = MAX_FONT_SCALE;
 
 /**
  * `fontScale` is the reader's text-size setting; `systemScale` is the device's text size
- * (`PixelRatio.getFontScale()`), capped at 1.3 and applied by hand, since the texts themselves
+ * (`PixelRatio.getFontScale()`), capped at 200% and applied by hand, since the texts themselves
  * are told not to scale. `script` picks the Arabic face, whose glyphs differ in height.
  */
 export function wordGeometry(fontScale: number, systemScale = 1, script: Script = 'uthmani', showGloss = true): WordGeometry {

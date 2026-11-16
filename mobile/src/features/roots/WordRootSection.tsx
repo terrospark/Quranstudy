@@ -1,4 +1,5 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { router } from 'expo-router';
 import { isRootsUnavailable, useWordRoot } from '../../api/roots';
 import { copy } from '../../copy';
@@ -27,7 +28,7 @@ export function WordRootSection({ location }: { location: string }) {
   return (
     <View style={styles.section}>
       <Text style={[sheet.label, { color: j.muted }]}>Root</Text>
-      <Text style={[styles.letters, { color: j.ink }]}>{letters.split('').join(' ')}</Text>
+      <Text accessibilityLanguage="ar" style={[styles.letters, { color: j.ink }]}>{letters.split('').join(' ')}</Text>
       {meaning.length > 0 && (
         <Text style={[sheet.rowText, { color: j.ink }]}>{copy.rootMeaning(meaning)}</Text>
       )}
@@ -41,7 +42,7 @@ export function WordRootSection({ location }: { location: string }) {
           </Text>
           {siblings.map((s) => (
             <View key={s.lemma} style={styles.relatedRow} accessible accessibilityLabel={`${s.lemma}, ${s.meaning}`}>
-              <Text style={[styles.relatedArabic, { color: j.ink }]}>{s.lemma}</Text>
+              <Text accessibilityLanguage="ar" style={[styles.relatedArabic, { color: j.ink }]}>{s.lemma}</Text>
               <Text style={[sheet.rowText, styles.relatedMeaning, { color: j.ink }]}>{s.meaning}</Text>
             </View>
           ))}

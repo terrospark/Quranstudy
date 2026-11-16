@@ -1,5 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { AccessibleText as Text } from '../../src/ui/AccessibleText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useActiveLearnerId } from '../../src/api/queries';
 import { useVocabWords, type VocabWord } from '../../src/api/vocab';
@@ -36,7 +37,7 @@ export default function PracticeWordRoute() {
         <View style={styles.loading}><Shimmer width="100%" height={120} radius={16} /></View>
       ) : word ? (
         <ScrollView contentContainerStyle={[styles.body, { paddingBottom: insets.bottom + 24 }]}>
-          <Text accessibilityRole="header" style={[styles.lemma, { color: j.ink }]}>{word.lemma}</Text>
+          <Text accessibilityRole="header" accessibilityLanguage="ar" style={[styles.lemma, { color: j.ink }]}>{word.lemma}</Text>
           <Text style={[styles.gloss, { color: j.soft }]}>{word.gloss}</Text>
           <Text style={[styles.meta, { color: j.muted }]}>
             {stateLabel(word.state)} · {copy.wordOccurrencesLabel(word.occurrences)}

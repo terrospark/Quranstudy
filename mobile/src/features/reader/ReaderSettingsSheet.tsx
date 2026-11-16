@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
-import { Pressable, ScrollView, Switch, Text, View } from 'react-native';
+import { Pressable, ScrollView, Switch, View } from 'react-native';
+import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { copy } from '../../copy';
 import { useJariya } from '../../theme/theme';
 import { type as font } from '../../theme/type';
@@ -18,6 +19,8 @@ import {
 import { READER_TRANSLATIONS } from './translations';
 import { sheet } from './sheetStyles';
 import { SegmentedControl } from '../../ui/native/SegmentedControl';
+import { MAX_FONT_SCALE } from '../../theme/type';
+import { hitSlopFor } from '../../ui/a11y';
 
 const LAYOUTS = [
   { value: 'wordByWord', label: copy.readerLayoutWordByWord },
@@ -72,9 +75,9 @@ export function ReaderSettingsSheet() {
         accessibilityState={{ disabled }}
         disabled={disabled}
         onPress={() => setter(next)}
-        style={{ width: 48, height: 48, borderRadius: 24, borderWidth: 1, borderColor: j.outline, alignItems: 'center', justifyContent: 'center', opacity: disabled ? 0.4 : 1 }}
+        style={{ minWidth: 48, minHeight: 48, paddingHorizontal: 4, borderRadius: 24, borderWidth: 1, borderColor: j.outline, alignItems: 'center', justifyContent: 'center', opacity: disabled ? 0.4 : 1 }}
       >
-        <Text maxFontSizeMultiplier={1.3} style={[sheet.buttonText, { color: j.ink }]}>{glyph}</Text>
+        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[sheet.buttonText, { color: j.ink }]}>{glyph}</Text>
       </Pressable>
     );
     return (
@@ -155,8 +158,8 @@ export function ReaderSettingsSheet() {
               accessibilityState={{ selected: readerStyle === style }}
               onPress={() => setReaderStyle(style)}
               style={{
-                width: 48,
-                height: 44,
+                minWidth: 48,
+                minHeight: 44,
                 borderRadius: 12,
                 borderWidth: 2,
                 alignItems: 'center',
@@ -189,7 +192,7 @@ export function ReaderSettingsSheet() {
         {(script === 'imlaei' || script === 'indopak') && (
           <Text style={{ color: j.muted, fontFamily: font.ui, fontSize: 13 }}>{copy.readerTajweedScriptNote}</Text>
         )}
-        <Pressable accessibilityRole="link" onPress={() => router.push('/reader/tajweed' as never)} hitSlop={8}>
+        <Pressable accessibilityRole="link" onPress={() => router.push('/reader/tajweed' as never)} hitSlop={hitSlopFor({ width: 44, height: 18 })}>
           <Text style={{ color: j.goldText, fontFamily: font.ui, fontSize: 14 }}>{copy.readerTajweedLegendLink}</Text>
         </Pressable>
       </View>

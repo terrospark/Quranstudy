@@ -1,5 +1,6 @@
 import { FONT_SCALE_MAX, FONT_SCALE_MIN, FONT_SCALE_STEP } from '../readerSettings';
-import { wordGeometry } from '../geometry';
+import { MAX_FONT_SCALE } from '../../../theme/type';
+import { SYSTEM_SCALE_CAP, wordGeometry } from '../geometry';
 
 jest.mock('@react-native-async-storage/async-storage', () =>
   // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -24,11 +25,13 @@ describe('wordGeometry', () => {
     expect(wordGeometry(1.6).arabicLine).toBeCloseTo(27 * 1.6 * 2.1);
   });
 
-  it('follows the system text size, capped at 1.3', () => {
-    expect(wordGeometry(1, 1.3).glossFont).toBeCloseTo(12.5 * 1.3);
-    expect(wordGeometry(1, 1.3).arabicFont).toBeCloseTo(27 * 1.3);
-    expect(wordGeometry(1, 1.3).cellHeight).toBeGreaterThan(wordGeometry(1).cellHeight);
-    expect(wordGeometry(1, 2)).toEqual(wordGeometry(1, 1.3));
+  it('follows the system text size, capped at the shared 200% maximum', () => {
+    expect(SYSTEM_SCALE_CAP).toBe(MAX_FONT_SCALE);
+    expect(MAX_FONT_SCALE).toBe(2);
+    expect(wordGeometry(1, MAX_FONT_SCALE).glossFont).toBeCloseTo(12.5 * MAX_FONT_SCALE);
+    expect(wordGeometry(1, MAX_FONT_SCALE).arabicFont).toBeCloseTo(27 * MAX_FONT_SCALE);
+    expect(wordGeometry(1, MAX_FONT_SCALE).cellHeight).toBeGreaterThan(wordGeometry(1).cellHeight);
+    expect(wordGeometry(1, 3)).toEqual(wordGeometry(1, MAX_FONT_SCALE));
     expect(wordGeometry(1, 0.8).glossFont).toBeCloseTo(12.5 * 0.8);
   });
 

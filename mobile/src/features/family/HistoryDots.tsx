@@ -1,4 +1,5 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { AccessibleText as Text } from '../../ui/AccessibleText';
 import type { WirdDay } from '../../api/family';
 import { copy } from '../../copy';
 import { useJariya } from '../../theme/theme';

@@ -1,7 +1,9 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { AccessibleText as Text } from '../AccessibleText';
 import Svg, { Path } from 'react-native-svg';
 import { type as font } from '../../theme/type';
 import { useJariya } from '../../theme/theme';
+import { MAX_FONT_SCALE } from '../../theme/type';
 
 // Eight-pointed star: two squares, one turned 45 degrees, inside a 100 x 100 box.
 const STAR =
@@ -15,7 +17,7 @@ export function StarBadge({ n, size = 40 }: { n: number; size?: number }) {
         <Path d={STAR} fill={j.goldBadge} />
       </Svg>
       <Text
-        maxFontSizeMultiplier={1.2}
+        maxFontSizeMultiplier={MAX_FONT_SCALE}
         style={{ color: j.ink, fontFamily: font.uiSemiBold, fontSize: Math.round(size * 0.36) }}
       >
         {n}

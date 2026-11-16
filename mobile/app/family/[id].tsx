@@ -1,6 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useRef, useState, type ReactNode } from 'react';
-import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, View } from 'react-native';
+import { AccessibleText as Text } from '../../src/ui/AccessibleText';
 import { GOAL_LABELS, LEVEL_LABELS, useUpdateLearner, useWirdHistory, type Level } from '../../src/api/family';
 import { targetLabel, useTarget } from '../../src/api/hifz';
 import { useChapters, useHifzSummary, useMe, useWird } from '../../src/api/queries';

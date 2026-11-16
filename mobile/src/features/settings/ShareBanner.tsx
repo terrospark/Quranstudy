@@ -1,10 +1,12 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { copy } from '../../copy';
 import { useJariya } from '../../theme/theme';
 import { type as font } from '../../theme/type';
 import { Card } from '../../ui/sand/Card';
 import { SandButton } from '../../ui/sand/SandButton';
 import { shareJariya } from './share';
+import { MAX_FONT_SCALE } from '../../theme/type';
 
 /** The reference's Donate banner, as Share Jariya: there are no payments. */
 export function ShareBanner() {
@@ -12,10 +14,10 @@ export function ShareBanner() {
   const wash = j.washes.banner[0] ?? j.card;
   return (
     <Card testID="share-banner" style={[styles.card, { backgroundColor: wash }]}>
-      <Text accessibilityRole="header" maxFontSizeMultiplier={1.3} style={[styles.title, { color: j.ink }]}>
+      <Text accessibilityRole="header" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.title, { color: j.ink }]}>
         {copy.shareBannerTitle}
       </Text>
-      <Text maxFontSizeMultiplier={1.3} style={[styles.body, { color: j.soft }]}>
+      <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.body, { color: j.soft }]}>
         {copy.shareBannerBody}
       </Text>
       <View style={styles.button}>

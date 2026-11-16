@@ -1,4 +1,5 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { copy } from '../../copy';
 import { useJariya } from '../../theme/theme';
 import { Glass } from '../../ui/Glass';
@@ -32,9 +33,9 @@ export function RootOfTheDayCard() {
     <Pressable accessibilityRole="button" accessibilityLabel={card.a11yLabel} onPress={card.open} style={styles.pad}>
       <Glass kind="card" radius={24} style={styles.card}>
         <Text style={[styles.label, { color: j.soft }]}>{copy.rootOfTheDay}</Text>
-        <Text style={[styles.letters, { color: j.ink }]}>{letters}</Text>
+        <Text accessibilityLanguage="ar" style={[styles.letters, { color: j.ink }]}>{letters}</Text>
         {meaning !== '' && <Text style={[styles.meaning, { color: j.ink }]}>{meaning}</Text>}
-        {words !== '' && <Text style={[styles.words, { color: j.muted }]}>{words}</Text>}
+        {words !== '' && <Text accessibilityLanguage="ar" style={[styles.words, { color: j.muted }]}>{words}</Text>}
       </Glass>
     </Pressable>
   );

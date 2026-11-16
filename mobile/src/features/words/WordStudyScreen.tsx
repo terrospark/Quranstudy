@@ -1,7 +1,8 @@
 import { FlashList, type ListRenderItem } from '@shopify/flash-list';
 import { router } from 'expo-router';
 import { useCallback, useMemo } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { isRootsUnavailable, useLemmaOccurrences, type LemmaOccurrence } from '../../api/roots';
 import { useChapters } from '../../api/queries';
@@ -59,7 +60,7 @@ export function WordStudyScreen({ lemma }: { lemma: string }) {
 
   const header = (
     <View style={styles.title}>
-      <Text accessibilityRole="header" style={[styles.lemma, { color: j.ink }]}>{lemma}</Text>
+      <Text accessibilityRole="header" accessibilityLanguage="ar" style={[styles.lemma, { color: j.ink }]}>{lemma}</Text>
       {total > 0 && <Text style={[styles.counts, { color: j.muted }]}>{copy.wordOccurrencesLabel(total)}</Text>}
     </View>
   );

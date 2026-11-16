@@ -1,4 +1,5 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { AccessibleText as Text } from '../../src/ui/AccessibleText';
 import { useSetWird } from '../../src/api/family';
 import { useWird } from '../../src/api/queries';
 import type { Learner, WirdSettings, WirdUnit } from '../../src/api/types';
@@ -104,8 +105,8 @@ export default function DailyGoalSheet() {
 const styles = StyleSheet.create({
   stepper: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   round: {
-    width: 48,
-    height: 48,
+    minWidth: 48,
+    minHeight: 48,
     borderRadius: 24,
     borderWidth: 1,
     alignItems: 'center',

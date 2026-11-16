@@ -13,6 +13,7 @@ export interface GlassShadow {
 export interface Jariya {
   family: Family;
   dark: boolean;
+  highContrast: boolean;
   bg: string;
   ink: string;
   soft: string;
@@ -84,7 +85,7 @@ type Extras = Pick<
   | 'flameText'
   | 'washes'
 >;
-type Base = Omit<Jariya, 'outline' | 'surface' | keyof Extras>;
+type Base = Omit<Jariya, 'highContrast' | 'outline' | 'surface' | keyof Extras>;
 type FullBase = Base & Extras;
 
 const darkGlass = {
@@ -304,15 +305,26 @@ const isFull = (base: Base | FullBase): base is FullBase => 'washes' in base;
 
 const cache = new Map<string, Jariya>();
 
-export function palette(family: Family, dark: boolean): Jariya {
-  const key = `${family}:${dark}`;
+export function palette(family: Family, dark: boolean, highContrast = false): Jariya {
+  const key = `${family}:${dark}:${highContrast}`;
   const hit = cache.get(key);
   if (hit) return hit;
   const base = dark ? bases[family].dark : bases[family].light;
   const outline = base.muted;
   const surface = blend(base.glassTop, base.bg);
   const full: FullBase = isFull(base) ? base : { ...base, ...extrasFrom(base, surface, outline) };
-  const built: Jariya = { ...full, outline, surface };
+  const built: Jariya = highContrast
+    ? {
+        ...full,
+        highContrast,
+        muted: base.soft,
+        outline: base.ink,
+        cardBorder: withAlpha(base.ink, dark ? 0.48 : 0.32),
+        glassEdge: withAlpha(base.ink, dark ? 0.38 : 0.26),
+        ringTrack: withAlpha(base.ink, dark ? 0.3 : 0.2),
+        surface,
+      }
+    : { ...full, highContrast, outline, surface };
   cache.set(key, built);
   return built;
 }

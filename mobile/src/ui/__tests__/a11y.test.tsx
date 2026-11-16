@@ -1,7 +1,8 @@
 import { Profiler } from 'react';
-import { AccessibilityInfo, Text } from 'react-native';
+import { AccessibilityInfo, PixelRatio, Platform, StyleSheet, Text } from 'react-native';
 import { act, render, screen } from '@testing-library/react-native';
-import { resetA11yForTests, useA11y } from '../a11y';
+import { AccessibleText } from '../AccessibleText';
+import { hitSlopFor, resetA11yForTests, useAccessibilityPrefs, useA11y } from '../a11y';
 
 jest.mock('expo-router', () => ({ useIsFocused: () => true }));
 jest.mock('@react-native-async-storage/async-storage', () =>
@@ -14,9 +15,21 @@ function Probe({ id }: { id: number }) {
   return <Text>{`${id}:${reduceMotion}:${reduceTransparency}`}</Text>;
 }
 
+function PrefsProbe() {
+  const { boldText, increaseContrast } = useAccessibilityPrefs();
+  return <Text>{`${boldText}:${increaseContrast}`}</Text>;
+}
+
 let listeners: Record<string, (v: boolean) => void>;
+const optionalInfo = AccessibilityInfo as unknown as Record<string, unknown>;
+let priorOptionalMethods: Record<string, PropertyDescriptor | undefined>;
 beforeEach(() => {
   resetA11yForTests();
+  priorOptionalMethods = {};
+  for (const key of ['isBoldTextEnabled', 'isDarkerSystemColorsEnabled', 'isHighTextContrastEnabled']) {
+    priorOptionalMethods[key] = Object.getOwnPropertyDescriptor(AccessibilityInfo, key);
+    Reflect.deleteProperty(AccessibilityInfo, key);
+  }
   listeners = {};
   jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
   jest.spyOn(AccessibilityInfo, 'isReduceTransparencyEnabled').mockResolvedValue(false);
@@ -25,7 +38,34 @@ beforeEach(() => {
     return { remove: jest.fn() };
   }) as never);
 });
-afterEach(() => jest.restoreAllMocks());
+afterEach(() => {
+  resetA11yForTests();
+  for (const [key, descriptor] of Object.entries(priorOptionalMethods)) {
+    if (descriptor) Object.defineProperty(AccessibilityInfo, key, descriptor);
+    else Reflect.deleteProperty(AccessibilityInfo, key);
+  }
+  jest.restoreAllMocks();
+});
+
+describe('accessibility helpers', () => {
+  it('adds only enough touch padding to reach 44 points', () => {
+    expect(hitSlopFor(32)).toEqual({ top: 6, right: 6, bottom: 6, left: 6 });
+    expect(hitSlopFor({ width: 32, height: 40 })).toEqual({ top: 2, right: 6, bottom: 2, left: 6 });
+    expect(hitSlopFor({ width: 48, height: 44 })).toEqual({ top: 0, right: 0, bottom: 0, left: 0 });
+  });
+
+  it('scales explicit line heights with Dynamic Type without exceeding the text multiplier', async () => {
+    jest.spyOn(PixelRatio, 'getFontScale').mockReturnValue(3);
+    await render(
+      <>
+        <AccessibleText maxFontSizeMultiplier={2} style={{ lineHeight: 20 }}>scaled</AccessibleText>
+        <AccessibleText allowFontScaling={false} style={{ lineHeight: 20 }}>fixed</AccessibleText>
+      </>,
+    );
+    expect(StyleSheet.flatten(screen.getByText('scaled').props.style)).toMatchObject({ lineHeight: 40 });
+    expect(StyleSheet.flatten(screen.getByText('fixed').props.style)).toMatchObject({ lineHeight: 20 });
+  });
+});
 
 describe('useA11y', () => {
   it('installs the AccessibilityInfo listeners once for many mounts', async () => {
@@ -73,5 +113,28 @@ describe('useA11y', () => {
     expect(screen.getByText('2:true:false')).toBeTruthy();
     await act(async () => listeners.reduceTransparencyChanged(true));
     expect(screen.getByText('2:true:true')).toBeTruthy();
+  });
+
+  it('reads and subscribes to Bold Text and Increase Contrast when the platform exposes them', async () => {
+    const boldRead = jest.fn().mockResolvedValue(true);
+    const contrastRead = jest.fn().mockResolvedValue(true);
+    Object.defineProperty(AccessibilityInfo, 'isBoldTextEnabled', { configurable: true, value: boldRead });
+    const contrastName = Platform.OS === 'ios' ? 'isDarkerSystemColorsEnabled' : 'isHighTextContrastEnabled';
+    const contrastEvent = Platform.OS === 'ios' ? 'darkerSystemColorsChanged' : 'highTextContrastChanged';
+    Object.defineProperty(AccessibilityInfo, contrastName, { configurable: true, value: contrastRead });
+
+    await render(<PrefsProbe />);
+    await act(async () => {});
+    expect(boldRead).toHaveBeenCalled();
+    expect(contrastRead).toHaveBeenCalled();
+    expect(screen.getByText('true:true')).toBeTruthy();
+    expect(listeners.boldTextChanged).toBeDefined();
+    expect(listeners[contrastEvent]).toBeDefined();
+
+    await act(async () => {
+      listeners.boldTextChanged(false);
+      listeners[contrastEvent](false);
+    });
+    expect(screen.getByText('false:false')).toBeTruthy();
   });
 });
