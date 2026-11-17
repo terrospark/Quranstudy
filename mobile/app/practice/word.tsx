@@ -59,8 +59,9 @@ const styles = StyleSheet.create({
   back: { minHeight: 44, minWidth: 64, justifyContent: 'center' },
   backText: { fontFamily: 'Inter-SemiBold', fontSize: 16 },
   title: { fontFamily: 'Fraunces-SemiBold', fontSize: 18 },
-  body: { paddingHorizontal: 20, paddingTop: 20, gap: 12 },
-  lemma: { fontFamily: 'AmiriQuran', fontSize: 44, textAlign: 'center', writingDirection: 'rtl' },
+  body: { paddingHorizontal: 20, paddingTop: 28, gap: 12 },
+  // An explicit line height keeps tall diacritics inside the box instead of rising into the header above.
+  lemma: { fontFamily: 'AmiriQuran', fontSize: 44, lineHeight: 84, paddingTop: 12, textAlign: 'center', writingDirection: 'rtl' },
   gloss: { fontFamily: 'Inter-Medium', fontSize: 20, textAlign: 'center' },
   meta: { fontFamily: 'Inter-Regular', fontSize: 14, textAlign: 'center' },
   rule: { height: StyleSheet.hairlineWidth, marginVertical: 4 },
