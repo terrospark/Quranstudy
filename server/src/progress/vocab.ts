@@ -3,7 +3,8 @@ import { z } from 'zod';
 import type { Db, Queryable } from '../db/db.js';
 import { currentUser, parseInput } from '../http.js';
 import { isValidDate } from './dates.js';
-import { applyWordAnswer, type WordState } from './ladder.js';
+import type { WordState } from './ladder.js';
+import { reviewWord } from './wordReview.js';
 
 /** What the vocabulary routes borrow from the wird routes. */
 export interface VocabRouteDeps {
@@ -242,28 +243,39 @@ export async function vocabRoutes(
           lemma: z.string().min(1).max(64),
           correct: z.boolean(),
           date: localDate.optional(),
+          request_id: z.uuid().optional(),
         })
         .strict(),
       req.body,
     );
     const today = resolveToday(b.date, undefined);
     const word = (await allLemmas()).find((l) => l.lemma === b.lemma);
-    if (!word) throw app.httpErrors.notFound('This word is not in the vocabulary');
+    const pathWord = word
+      ? null
+      : await db.asService((q) =>
+          q.query<{ example: string }>(
+            `select location as example from quran_words
+              where lemma = $1 and gloss is not null
+              order by chapter, verse, position limit 1`,
+            [b.lemma],
+          ),
+        );
+    const example = word?.example ?? pathWord?.rows[0]?.example;
+    if (!example) throw app.httpErrors.notFound('This word is not in the vocabulary');
     return db.asUser(user.id, async (q) => {
       await ownLearner(q, p.id);
-      const { rows } = await q.query<{ streak: number }>(
-        'select streak from word_progress where learner_id = $1 and lemma = $2',
-        [p.id, b.lemma],
-      );
-      const s = applyWordAnswer(rows[0] ?? null, b.correct, today);
-      await q.query(
-        `insert into word_progress (learner_id, lemma, state, due_on, streak, example, updated_at)
-         values ($1, $2, $3, $4, $5, $6, now())
-         on conflict (learner_id, lemma) do update
-           set state = $3, due_on = $4, streak = $5, updated_at = now()`,
-        [p.id, b.lemma, s.state, s.due_on, s.streak, word.example],
-      );
-      return { lemma: b.lemma, ...s };
+      const review = await reviewWord({
+        queryable: q,
+        learnerId: p.id,
+        lemma: b.lemma,
+        example,
+        rating: b.correct ? 'good' : 'again',
+        today,
+        ...(b.request_id ? { requestId: b.request_id } : {}),
+      });
+      if (!review) throw app.httpErrors.internalServerError();
+      const { item_type: _itemType, key: _key, rating: _rating, ...result } = review;
+      return result;
     });
   });
 
@@ -275,7 +287,15 @@ export async function vocabRoutes(
       req.params,
     );
     const word = (await allLemmas()).find((l) => l.lemma === p.lemma);
-    if (!word) throw app.httpErrors.notFound('This word is not in the vocabulary');
+    const pathWord = word
+      ? null
+      : await db.asService((q) =>
+          q.query<{ lemma: string }>(
+            `select lemma from quran_words where lemma = $1 and gloss is not null limit 1`,
+            [p.lemma],
+          ),
+        );
+    if (!word && !pathWord?.rows[0]) throw app.httpErrors.notFound('This word is not in the vocabulary');
     return db.asUser(user.id, async (q) => {
       await ownLearner(q, p.id);
       const { rows } = await q.query<{
@@ -317,7 +337,15 @@ export async function vocabRoutes(
       req.body,
     );
     const word = (await allLemmas()).find((l) => l.lemma === p.lemma);
-    if (!word) throw app.httpErrors.notFound('This word is not in the vocabulary');
+    const pathWord = word
+      ? null
+      : await db.asService((q) =>
+          q.query<{ lemma: string }>(
+            `select lemma from quran_words where lemma = $1 and gloss is not null limit 1`,
+            [p.lemma],
+          ),
+        );
+    if (!word && !pathWord?.rows[0]) throw app.httpErrors.notFound('This word is not in the vocabulary');
     // The learner must be the caller's before anything else is looked at.
     await db.asUser(user.id, (q) => ownLearner(q, p.id));
     const validExample = await db.asService(async (q) => {

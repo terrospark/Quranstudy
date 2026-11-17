@@ -1,0 +1,168 @@
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import type { FastifyInstance } from 'fastify';
+import { createAuthUsers, createTestDb, TEST_DATABASE_URL } from '../helpers/testDb.js';
+import { auth, buildUserDataApp, USER_A, USER_B } from '../helpers/userDataApp.js';
+import { rankPathLemmas } from '../../src/progress/wordPath.js';
+
+const rankingFixture = [
+  { lemma: 'b', gloss: 'b', pos: 'N', root: 'root-b', occurrences: 4, surahs: [1, 2], example: '1:1:1', chapter: 1, verse: 1 },
+  { lemma: 'a', gloss: 'a', pos: 'P', root: null, occurrences: 1, surahs: [1], example: '1:1:2', chapter: 1, verse: 1 },
+  { lemma: 'd', gloss: 'd', pos: 'N', root: 'root-a', occurrences: 2, surahs: [1, 2], example: '1:2:1', chapter: 1, verse: 2 },
+  { lemma: 'c', gloss: 'c', pos: 'PRON', root: null, occurrences: 1, surahs: [1], example: '1:2:2', chapter: 1, verse: 2 },
+  { lemma: 'e', gloss: 'e', pos: 'N', root: 'root-a', occurrences: 2, surahs: [1, 2], example: '1:3:1', chapter: 1, verse: 3 },
+];
+
+describe('word path ranking', () => {
+  it('puts particles and pronouns first, groups roots, and applies stable tie-breaks', () => {
+    const rows = rankPathLemmas(rankingFixture);
+    expect(rows.map((row) => row.lemma)).toEqual(['a', 'c', 'd', 'e', 'b']);
+    expect(rows[2]!.group_key).toBe('root-a');
+    expect(rows[3]!.group_key).toBe('root-a');
+    expect(rankPathLemmas(rankingFixture)).toEqual(rows);
+  });
+});
+
+describe.skipIf(!TEST_DATABASE_URL)('word path API (Postgres + RLS)', () => {
+  let t: Awaited<ReturnType<typeof createTestDb>>;
+  let app: FastifyInstance;
+  let learner = '';
+  const now = new Date('2026-11-17T11:00:00Z');
+
+  beforeAll(async () => {
+    t = await createTestDb();
+    await createAuthUsers(t.url, [USER_A, USER_B]);
+    await t.db.asService(async (q) => {
+      await q.query(
+        `insert into quran_roots (root, root_bw) values ('جذر', 'j*r'), ('كتب', 'ktb')`,
+      );
+      const entries = [
+        ['2:1:1', 2, 1, 1, 'وَ', 'CONJ', 'and', null],
+        ['2:1:2', 2, 1, 2, 'هُوَ', 'PRON', 'he', null],
+        ['2:1:3', 2, 1, 3, 'كِتَاب', 'N', 'book', 'كتب'],
+        ['2:2:1', 2, 2, 1, 'كُتُب', 'N', 'books', 'كتب'],
+        ['2:2:2', 2, 2, 2, 'فِي', 'PREP', 'in', null],
+      ] as const;
+      for (const [location, chapter, verse, position, lemma, pos, gloss, root] of entries) {
+        await q.query(
+          `insert into quran_words (location, chapter, verse, position, lemma, pos, form_label, gloss, root)
+           values ($1, $2, $3, $4, $5, $6, 'word', $7, $8)`,
+          [location, chapter, verse, position, lemma, pos, gloss, root],
+        );
+      }
+    });
+    ({ app } = await buildUserDataApp(t.db, { now: () => now }));
+    for (const user of [USER_A, USER_B]) {
+      await app.inject({
+        method: 'POST',
+        url: '/v1/me',
+        headers: auth(user),
+        payload: { role: 'learner', adult_attested: true },
+      });
+    }
+    const created = await app.inject({
+      method: 'POST',
+      url: '/v1/learners',
+      headers: auth(USER_A),
+      payload: {
+        kind: 'self',
+        nickname: 'Reader',
+        age_band: '18_plus',
+        level: 'reads_fluently',
+        goal: 'understand',
+      },
+    });
+    learner = created.json().learner.id;
+  });
+
+  afterAll(async () => {
+    await app?.close();
+    await t?.drop();
+  });
+
+  const get = (url: string, user = USER_A) =>
+    app.inject({ method: 'GET', url, headers: auth(user) });
+  const post = (url: string, payload: object, user = USER_A) =>
+    app.inject({ method: 'POST', url, headers: auth(user), payload });
+
+  it('returns deterministic stages, coverage and path particles while preserving unlock semantics', async () => {
+    const url = `/v1/learners/${learner}/word-path?stage=50`;
+    const response = await get(url);
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toMatchObject({
+      stage: 50,
+      total: 5,
+      stage_total: 5,
+      stages: [
+        { count: 50, unlocked: true, completed: false, coverage: 1 },
+        { count: 150, unlocked: false, completed: false, coverage: 1 },
+        { count: 300, unlocked: false, completed: false, coverage: 1 },
+        { count: 500, unlocked: false, completed: false, coverage: 1 },
+      ],
+    });
+    const items = response.json().items;
+    expect(items.map((item: { lemma: string }) => item.lemma).slice(0, 3)).toEqual([
+      'فِي',
+      'هُوَ',
+      'وَ',
+    ]);
+    expect(items.find((item: { lemma: string }) => item.lemma === 'كِتَاب')).toMatchObject({
+      group_key: 'كتب',
+      verse_key: '2:1',
+    });
+    expect(response.json().stages[0].coverage).toBeCloseTo(1, 10);
+
+    const forbidden = await get(url, USER_B);
+    expect(forbidden.statusCode).toBe(404);
+  });
+
+  it('starts a particle, reviews it once per request id, and lists due words in date order', async () => {
+    const lemma = encodeURIComponent('وَ');
+    const path = `/v1/learners/${learner}/vocab/words/${lemma}`;
+    expect((await post(`${path}/start`, { example: '2:1:1', date: '2026-11-17' })).statusCode).toBe(
+      200,
+    );
+    const reviewUrl = `/v1/learners/${learner}/vocab/words/${lemma}/review`;
+    const body = {
+      rating: 'again',
+      date: '2026-11-17',
+      request_id: '9f132bd4-96ac-4cac-8a50-4f31426a6c0a',
+    };
+    const first = await post(reviewUrl, body);
+    expect(first.statusCode).toBe(200);
+    expect(first.json()).toMatchObject({
+      item_type: 'word',
+      key: 'وَ',
+      rating: 'again',
+      state: 'learning',
+      reps: 1,
+      lapses: 0,
+      due_on: '2026-11-17',
+    });
+    expect(await post(reviewUrl, body).then((response) => response.json())).toEqual(first.json());
+    expect((await get(`/v1/learners/${learner}/vocab/due?date=2026-11-17`)).json().due).toHaveLength(
+      1,
+    );
+    expect(
+      (
+        await post(
+          `/v1/learners/${learner}/vocab/words/${encodeURIComponent('فِي')}/review`,
+          { ...body, request_id: '9f132bd4-96ac-4cac-8a50-4f31426a6c0b' },
+          USER_B,
+        )
+      ).statusCode,
+    ).toBe(404);
+  });
+
+  it('only returns FSRS-mastered lemmas in the known-word query', async () => {
+    await t.db.asService((q) =>
+      q.query(
+        `update word_progress set fsrs_state = 2, stability = 21
+          where learner_id = $1 and lemma = $2`,
+        [learner, 'وَ'],
+      ),
+    );
+    const known = await get(`/v1/learners/${learner}/vocab/known?chapter=2`);
+    expect(known.statusCode).toBe(200);
+    expect(known.json()).toEqual({ chapter: 2, lemmas: ['وَ'] });
+  });
+});

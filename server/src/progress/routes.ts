@@ -6,6 +6,7 @@ import { addDays, isValidDate, localToday } from './dates.js';
 import { applyReview, applyStatus } from './revision.js';
 import { readingRoutes } from './reading.js';
 import { vocabRoutes } from './vocab.js';
+import { wordPathRoutes } from './wordPath.js';
 import { computeStreak, type Streak } from './streak.js';
 import { streakBadges } from '../lessons/catalog.js';
 import { awardBadges } from '../lessons/routes.js';
@@ -121,6 +122,7 @@ export async function progressRoutes(app: FastifyInstance, deps: ProgressRouteDe
     resolveToday,
   });
   await vocabRoutes(app, { db, ownLearner, resolveToday });
+  await wordPathRoutes(app, { db, ownLearner, resolveToday });
 
   // ---- Wird -------------------------------------------------------------------------------
 
