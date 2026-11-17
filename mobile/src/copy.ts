@@ -48,6 +48,8 @@ export const copy = Object.freeze({
   thisWord: (form: string) => `This word: ${form}`,
   thisWordMeans: (form: string, meanings: string[]) => `This word: ${form} — ${meanings.join(' · ')}`,
   relatedWords: 'Related words',
+  wordGrammarTitle: 'Grammar',
+  wordActionsTitle: 'Word actions',
   appearsTimes: (n: number, forms: number) =>
     `Appears ${n} ${n === 1 ? 'time' : 'times'} in ${forms} ${forms === 1 ? 'form' : 'forms'}`,
   rootCounts: (n: number, forms: number) =>

@@ -98,10 +98,22 @@ describe('word sheet root section', () => {
     mockRoot({ data: ROOT, error: null, isPending: false, refetch: jest.fn() });
     await render(wrap(<WordSheet loc="1:2:1" />));
     expect(useWordRoot).toHaveBeenCalledWith('1:2:1');
+    expect(screen.getByTestId('word-root-card')).toBeTruthy();
+    expect(screen.getByRole('header', { name: 'Root' })).toBeTruthy();
     expect(screen.getByText('ح م د')).toBeTruthy();
     expect(screen.getByText(copy.rootMeaning(['praise', 'praised']))).toBeTruthy();
     expect(screen.getByText(copy.thisWord('noun'))).toBeTruthy();
     expect(screen.getByText('Appears 68 times in 16 forms')).toBeTruthy();
+  });
+
+  it('shows grammar as a labeled root-style card and keeps ayah rows below the same-word section', async () => {
+    mockRoot({ data: ROOT, error: null, isPending: false, refetch: jest.fn() });
+    await render(wrap(<WordSheet loc="1:2:1" />));
+    expect(screen.getByRole('header', { name: copy.wordGrammarTitle })).toBeTruthy();
+    expect(screen.getByTestId('word-grammar-card')).toBeTruthy();
+    expect(screen.getByTestId('word-lemma-section')).toBeTruthy();
+    expect(screen.getByText('Same word (lemma)')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Ayah 1:2 · word 1' })).toBeTruthy();
   });
 
   it('shows what the word means and two related words, from the corpus', async () => {
@@ -220,7 +232,23 @@ describe('word sheet root section', () => {
     });
     await render(wrap(<WordSheet loc="1:2:1" />));
     expect(screen.getByText(copy.noRoot)).toBeTruthy();
+    expect(screen.queryByTestId('word-root-card')).toBeNull();
     expect(screen.queryByText(copy.seeAll)).toBeNull();
+  });
+
+  it('keeps the word visible without empty grammar or lemma cards when corpus data is absent', async () => {
+    (useWordGrammar as jest.Mock).mockReturnValue({
+      data: { location: '1:2:1', lemma: null, pos: null, line: '' },
+      error: null,
+      isPending: false,
+      refetch: jest.fn(),
+    });
+    mockRoot({ data: { ...ROOT, root: null }, error: null, isPending: false, refetch: jest.fn() });
+    await render(wrap(<WordSheet loc="1:2:1" />));
+    expect(screen.getByText('All praises')).toBeTruthy();
+    expect(screen.queryByTestId('word-grammar-card')).toBeNull();
+    expect(screen.queryByTestId('word-lemma-section')).toBeNull();
+    expect(screen.queryByTestId('word-root-card')).toBeNull();
   });
 
   it('a root error shows a retry while the word stays', async () => {

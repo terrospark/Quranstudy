@@ -11,10 +11,11 @@ import { useVerse } from '../reader/useVerse';
 interface Props {
   verseKey: string;
   locations: string[];
+  accessibilityLabel?: string;
 }
 
 /** A lemma occurrence card that shares the reader's cached verse and static word highlighting. */
-export const WordAyahRow = memo(function WordAyahRow({ verseKey, locations }: Props) {
+export const WordAyahRow = memo(function WordAyahRow({ verseKey, locations, accessibilityLabel }: Props) {
   const j = useJariya();
   const { verse, error, refetch } = useVerse(verseKey);
   const [chapter = '', verseNumber = ''] = verseKey.split(':');
@@ -26,7 +27,7 @@ export const WordAyahRow = memo(function WordAyahRow({ verseKey, locations }: Pr
     <Glass style={styles.card}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`Ayah ${verseKey}, matching word highlighted`}
+        accessibilityLabel={accessibilityLabel ?? `Ayah ${verseKey}, matching word highlighted`}
         onPress={() =>
           failed ? void refetch() : router.push(`/reader/${chapter}?verse=${verseNumber}`)
         }

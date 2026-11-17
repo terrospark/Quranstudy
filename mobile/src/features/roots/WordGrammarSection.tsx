@@ -13,6 +13,7 @@ import { copy } from '../../copy';
 import { useJariya } from '../../theme/theme';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { ErrorCard } from '../../ui/ErrorCard';
+import { Glass } from '../../ui/Glass';
 import { Shimmer } from '../../ui/Shimmer';
 import { sheet } from '../reader/sheetStyles';
 import { RootAyahRow } from './RootAyahRow';
@@ -24,13 +25,23 @@ export function WordGrammarLine({
   variant = 'legacy',
 }: {
   location: string;
-  variant?: 'legacy' | 'chips';
+  variant?: 'legacy' | 'chips' | 'panel';
 }) {
   const j = useJariya();
   const { data, error, isPending, refetch } = useWordGrammar(location);
   if (error && isRootsUnavailable(error)) return null;
   if (error) return <ErrorCard error={error} message={copy.errorWord} onRetry={() => void refetch()} />;
   if (isPending || !data) return <Shimmer width="100%" height={32} radius={16} />;
+
+  if (variant === 'panel')
+    return data.line ? (
+      <Glass testID="word-grammar-card" style={styles.panel}>
+        <Text accessibilityRole="header" style={[styles.panelTitle, { color: j.ink }]}>
+          {copy.wordGrammarTitle}
+        </Text>
+        <Text style={[sheet.rowText, { color: j.soft }]}>{data.line}</Text>
+      </Glass>
+    ) : null;
 
   if (variant === 'legacy')
     return data.line ? <Text style={[sheet.rowText, { color: j.soft }]}>{data.line}</Text> : null;
@@ -99,10 +110,13 @@ export function WordLemmaSection({
   if (groupedOccurrences.length === 0 && paradigm.length === 0) return null;
 
   return (
-    <View style={styles.section}>
+    <View testID={variant === 'cards' ? 'word-lemma-section' : undefined} style={styles.section}>
       {groupedOccurrences.length > 0 ? (
         <View style={styles.section}>
-          <Text accessibilityRole="header" style={[sheet.label, { color: j.muted }]}>
+          <Text
+            accessibilityRole="header"
+            style={[variant === 'cards' ? styles.panelTitle : sheet.label, { color: variant === 'cards' ? j.ink : j.muted }]}
+          >
             Same word (lemma)
           </Text>
           <Text style={[sheet.rowText, { color: j.soft }]}>
@@ -120,7 +134,12 @@ export function WordLemmaSection({
           </Pressable>
           {variant === 'cards'
             ? shownOccurrences.map((ayah) => (
-                <WordAyahRow key={ayah.verseKey} verseKey={ayah.verseKey} locations={ayah.locations} />
+                <WordAyahRow
+                  key={ayah.verseKey}
+                  verseKey={ayah.verseKey}
+                  locations={ayah.locations}
+                  accessibilityLabel={wordAyahLabel(ayah.verseKey, ayah.locations)}
+                />
               ))
             : data.occurrences.map((occurrence) => (
                 <RootAyahRow
@@ -180,6 +199,11 @@ function groupOccurrences(occurrences: RootOccurrence[]) {
   }));
 }
 
+function wordAyahLabel(verseKey: string, locations: string[]) {
+  const positions = locations.map((location) => location.split(':')[2]).filter(Boolean);
+  return `Ayah ${verseKey} · word${positions.length === 1 ? '' : 's'} ${positions.join(', ')}`;
+}
+
 function VerbParadigm({
   forms,
   selected,
@@ -210,7 +234,10 @@ function VerbParadigm({
 
   return (
     <View style={styles.section}>
-      <Text accessibilityRole="header" style={[sheet.label, { color: j.muted }]}>
+      <Text
+        accessibilityRole="header"
+        style={[variant === 'cards' ? styles.panelTitle : sheet.label, { color: variant === 'cards' ? j.ink : j.muted }]}
+      >
         Verb paradigm
       </Text>
       <ScrollView horizontal showsHorizontalScrollIndicator={false}>
@@ -269,7 +296,12 @@ function VerbParadigm({
           <Text style={[sheet.rowText, { color: j.ink }]}>{selected.label}</Text>
           {variant === 'cards'
             ? groupOccurrences(selected.occurrences).map((ayah) => (
-                <WordAyahRow key={ayah.verseKey} verseKey={ayah.verseKey} locations={ayah.locations} />
+                <WordAyahRow
+                  key={ayah.verseKey}
+                  verseKey={ayah.verseKey}
+                  locations={ayah.locations}
+                  accessibilityLabel={wordAyahLabel(ayah.verseKey, ayah.locations)}
+                />
               ))
             : selected.occurrences.map((occurrence) => (
                 <RootAyahRow
@@ -288,6 +320,8 @@ function VerbParadigm({
 const INITIAL_OCCURRENCES = 5;
 
 const styles = StyleSheet.create({
+  panel: { padding: 16, borderRadius: 20, gap: 8 },
+  panelTitle: { fontFamily: 'Sora-SemiBold', fontSize: 17 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   grammarChip: { minHeight: 36, justifyContent: 'center', borderRadius: 18, paddingHorizontal: 12, paddingVertical: 6 },
   grammarText: { fontFamily: 'Inter-Medium', fontSize: 14, lineHeight: 20 },

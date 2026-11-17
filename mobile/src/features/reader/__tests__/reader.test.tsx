@@ -722,6 +722,9 @@ describe('leaving the reader', () => {
 describe('word sheet', () => {
   it('shows the word with its transliteration and meaning, and plays it', async () => {
     await render(wrap(<WordSheet loc="1:1:2" />));
+    expect(screen.getByRole('header', { name: 'ٱللَّهِ' })).toBeTruthy();
+    expect(screen.getByTestId('word-sheet-hero')).toBeTruthy();
+    expect(screen.getByTestId('word-actions-card')).toBeTruthy();
     expect(screen.getByText('ٱللَّهِ')).toBeTruthy();
     expect(screen.getByText('tr-(of) Allah')).toBeTruthy();
     expect(screen.getByText('(of) Allah')).toBeTruthy();

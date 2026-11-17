@@ -5,6 +5,7 @@ import { isRootsUnavailable, useWordRoot } from '../../api/roots';
 import { copy } from '../../copy';
 import { useJariya } from '../../theme/theme';
 import { ErrorCard } from '../../ui/ErrorCard';
+import { Glass } from '../../ui/Glass';
 import { Shimmer } from '../../ui/Shimmer';
 import { sheet } from '../reader/sheetStyles';
 
@@ -26,8 +27,8 @@ export function WordRootSection({ location }: { location: string }) {
   const meanings = data.meanings ?? [];
   const siblings = data.siblings ?? [];
   return (
-    <View style={styles.section}>
-      <Text style={[sheet.label, { color: j.muted }]}>Root</Text>
+    <Glass testID="word-root-card" style={styles.card}>
+      <Text accessibilityRole="header" style={[styles.sectionTitle, { color: j.ink }]}>Root</Text>
       <Text accessibilityLanguage="ar" style={[styles.letters, { color: j.ink }]}>{letters.split('').join(' ')}</Text>
       {meaning.length > 0 && (
         <Text style={[sheet.rowText, { color: j.ink }]}>{copy.rootMeaning(meaning)}</Text>
@@ -37,7 +38,7 @@ export function WordRootSection({ location }: { location: string }) {
       </Text>
       {siblings.length > 0 && (
         <View style={styles.related}>
-          <Text accessibilityRole="header" style={[sheet.label, { color: j.muted }]}>
+          <Text accessibilityRole="header" style={[styles.sectionTitle, { color: j.ink }]}>
             {copy.relatedWords}
           </Text>
           {siblings.map((s) => (
@@ -57,12 +58,13 @@ export function WordRootSection({ location }: { location: string }) {
       >
         <Text style={[sheet.buttonText, { color: j.ink }]}>{copy.seeAll}</Text>
       </Pressable>
-    </View>
+    </Glass>
   );
 }
 
 const styles = StyleSheet.create({
-  section: { gap: 8 },
+  card: { padding: 16, gap: 8, borderRadius: 20 },
+  sectionTitle: { fontFamily: 'Sora-SemiBold', fontSize: 17 },
   letters: {
     fontFamily: 'AmiriQuran',
     fontSize: 40,

@@ -1,4 +1,4 @@
-import { Pressable, ScrollView, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { useActiveLearnerId } from '../../api/queries';
 import { useWordGrammar } from '../../api/roots';
@@ -12,6 +12,7 @@ import { parseTajweed, tajweedColour } from './tajweed';
 import { ErrorCard } from '../../ui/ErrorCard';
 import { Shimmer } from '../../ui/Shimmer';
 import { Icon } from '../../ui/icons';
+import { Glass } from '../../ui/Glass';
 import { WordRootSection } from '../roots/WordRootSection';
 import { WordGrammarLine, WordLemmaSection } from '../roots/WordGrammarSection';
 import { sheet } from './sheetStyles';
@@ -74,57 +75,81 @@ export function WordSheet({ loc }: { loc: string }) {
   if (word) {
     body = (
       <>
-        <Text accessibilityLanguage="ar" style={{ fontFamily: face.family, fontSize: 48 * face.sizeFactor, lineHeight: 48 * face.sizeFactor * face.lineRatio, textAlign: 'center', writingDirection: 'rtl', color: j.ink }}>
-          {segments
-            ? segments.map((segment, i) => (
-                <Text key={`${i}-${segment.text}`} accessibilityLanguage="ar" style={segment.rule ? { color: tajweedColour(segment.rule, readerStyle, j.bg) } : undefined}>
-                  {segment.text}
-                </Text>
-              ))
-            : wordText(word, script)}
-        </Text>
-        <View style={{ gap: 4 }}>
+        <Glass testID="word-sheet-hero" style={styles.hero}>
+          <Text
+            accessibilityRole="header"
+            accessibilityLanguage="ar"
+            style={[
+              styles.word,
+              {
+                fontFamily: face.family,
+                fontSize: 56 * face.sizeFactor,
+                lineHeight: 56 * face.sizeFactor * face.lineRatio,
+                color: j.ink,
+              },
+            ]}
+          >
+            {segments
+              ? segments.map((segment, i) => (
+                  <Text
+                    key={`${i}-${segment.text}`}
+                    accessibilityLanguage="ar"
+                    style={segment.rule ? { color: tajweedColour(segment.rule, readerStyle, j.bg) } : undefined}
+                  >
+                    {segment.text}
+                  </Text>
+                ))
+              : wordText(word, script)}
+          </Text>
           {word.transliteration.text !== '' && (
-            <Text style={{ fontFamily: 'Inter-Regular', fontStyle: 'italic', fontSize: 16, color: j.muted }}>
+            <Text style={[styles.transliteration, { color: j.muted }]}>
               {word.transliteration.text}
             </Text>
           )}
-          <Text style={[sheet.heading, { color: j.ink }]}>{word.translation.text}</Text>
-        </View>
-        <WordGrammarLine location={loc} />
-        {isKnown ? (
-          <Text
-            accessibilityLabel={copy.knownWord}
-            style={{ alignSelf: 'flex-start', color: j.accent, fontFamily: 'Inter-Medium', fontSize: 12 }}
-          >
-            {copy.knownWord}
+          <View style={[styles.meaning, { backgroundColor: j.goldFaint }]}>
+            <Text style={[styles.translation, { color: j.ink }]}>{word.translation.text}</Text>
+          </View>
+          <Text style={[sheet.label, styles.location, { color: j.muted }]}>{`Word ${p} · Ayah ${verseKey}`}</Text>
+          {isKnown ? (
+            <Text
+              accessibilityLabel={copy.knownWord}
+              style={{ alignSelf: 'flex-start', color: j.accent, fontFamily: 'Inter-Medium', fontSize: 12 }}
+            >
+              {copy.knownWord}
+            </Text>
+          ) : null}
+        </Glass>
+        <WordGrammarLine location={loc} variant="panel" />
+        <Glass testID="word-actions-card" style={styles.actions}>
+          <Text accessibilityRole="header" style={[styles.sectionTitle, { color: j.ink }]}>
+            {copy.wordActionsTitle}
           </Text>
-        ) : null}
-        {word.audioUrl && (
+          {word.audioUrl && (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Play"
+              onPress={() => word.audioUrl && void usePlayer.getState().playWord(word.audioUrl)}
+              style={[sheet.button, styles.actionButton, { backgroundColor: j.buttonFill }]}
+            >
+              <Icon name="sound" color={j.buttonInk} size={20} />
+              <Text style={[sheet.buttonText, { color: j.buttonInk }]}>Play</Text>
+            </Pressable>
+          )}
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Play"
-            onPress={() => word.audioUrl && void usePlayer.getState().playWord(word.audioUrl)}
-            style={[sheet.button, { backgroundColor: j.buttonFill, alignSelf: 'flex-start' }]}
+            accessibilityLabel={wordHighlighted ? copy.removeHighlight : copy.highlightWord}
+            onPress={() => toggleWord(loc)}
+            style={[sheet.button, styles.actionButton, { backgroundColor: j.buttonFill }]}
           >
-            <Icon name="sound" color={j.buttonInk} size={20} />
-            <Text style={[sheet.buttonText, { color: j.buttonInk }]}>Play</Text>
+            <Icon name="bookmark" color={j.buttonInk} size={20} />
+            <Text style={[sheet.buttonText, { color: j.buttonInk }]}>
+              {wordHighlighted ? copy.removeHighlight : copy.highlightWord}
+            </Text>
           </Pressable>
-        )}
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={wordHighlighted ? copy.removeHighlight : copy.highlightWord}
-          onPress={() => toggleWord(loc)}
-          style={[sheet.button, { backgroundColor: j.buttonFill, alignSelf: 'flex-start' }]}
-        >
-          <Icon name="bookmark" color={j.buttonInk} size={20} />
-          <Text style={[sheet.buttonText, { color: j.buttonInk }]}>
-            {wordHighlighted ? copy.removeHighlight : copy.highlightWord}
-          </Text>
-        </Pressable>
-        <AddToPractice loc={loc} />
+          <AddToPractice loc={loc} />
+        </Glass>
         <WordRootSection location={loc} />
-        <WordLemmaSection location={loc} />
+        <WordLemmaSection location={loc} variant="cards" />
       </>
     );
   } else if (error) {
@@ -136,9 +161,21 @@ export function WordSheet({ loc }: { loc: string }) {
   }
 
   return (
-    <ScrollView contentContainerStyle={sheet.body}>
-      {word && <Text style={[sheet.label, { color: j.muted }]}>{`Word ${p} · Ayah ${verseKey}`}</Text>}
+    <ScrollView contentContainerStyle={styles.content}>
       {body}
     </ScrollView>
   );
 }
+
+const styles = StyleSheet.create({
+  content: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 24, gap: 16 },
+  hero: { padding: 20, gap: 16, borderRadius: 24, alignItems: 'center' },
+  word: { textAlign: 'center', writingDirection: 'rtl' },
+  transliteration: { fontFamily: 'Inter-Regular', fontStyle: 'italic', fontSize: 16, textAlign: 'center' },
+  meaning: { alignSelf: 'center', borderRadius: 18, paddingHorizontal: 14, paddingVertical: 8 },
+  translation: { fontFamily: 'Inter-Medium', fontSize: 18, textAlign: 'center' },
+  location: { textAlign: 'center' },
+  actions: { padding: 16, gap: 8, borderRadius: 20 },
+  sectionTitle: { fontFamily: 'Sora-SemiBold', fontSize: 17 },
+  actionButton: { alignSelf: 'flex-start' },
+});
