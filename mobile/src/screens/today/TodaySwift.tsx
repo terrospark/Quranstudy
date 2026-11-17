@@ -18,6 +18,7 @@ import { ProfileToolbarButton, SwiftButton, SwiftError, SwiftLoading, SwiftScree
 import { TodayBarSwift } from './TodayBarSwift';
 import { MemorizeSwift, ReflectionSwift, RootOfTheDaySwift, WeekLineSwift } from './cards';
 import { YourStreamSwift } from './YourStreamSwift';
+import { PrayerCardSwift } from '../../features/prayer/PrayerCardSwift';
 
 const WEEK = 7;
 
@@ -86,6 +87,7 @@ export function TodaySwift() {
           return fill ? { done: fill.done, goal: fill.goal, unit: fill.unit } : null;
         })()}
       />
+      <PrayerCardSwift />
       <Text modifiers={[swiftFont('display', 26), foregroundStyle(j.ink)]}>{copy.riverTitle[band]}</Text>
       {meFailed && me.error ? (
         <SwiftError error={me.error} onRetry={() => void me.refetch()} />

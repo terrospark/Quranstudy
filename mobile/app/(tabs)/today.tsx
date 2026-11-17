@@ -28,6 +28,7 @@ import { ShimmerList } from '../../src/ui/Shimmer';
 import { rippleRefreshControl } from '../../src/ui/ripple/RippleRefresh';
 import { TodaySwift } from '../../src/screens/today/TodaySwift';
 import { swiftUIScreens } from '../../src/ui/swift/available';
+import { PrayerCard } from '../../src/features/prayer/PrayerCard';
 
 const WEEK = 7;
 
@@ -107,6 +108,7 @@ export function TodayNative() {
       refreshControl={rippleRefreshControl(j, refresh, refreshing)}
     >
       <View style={styles.stack}>
+        <PrayerCard />
         {meFailed && me.error ? (
           <ErrorCard error={me.error} onRetry={() => void me.refetch()} />
         ) : !me.data || !settled ? (
