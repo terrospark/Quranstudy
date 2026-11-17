@@ -176,6 +176,8 @@ export interface WordPathItem {
 
 export interface WordPathPage {
   stage: number;
+  newWordsPerDay: number;
+  remainingToday: number;
   stages: WordPathStage[];
   total: number;
   stageTotal: number;
@@ -194,6 +196,7 @@ export interface VocabDueItem {
   dueOn: string;
   stability: number | null;
   difficulty: number | null;
+  nextIntervals: Record<WordRating, string>;
 }
 
 export interface VocabDuePage {
@@ -226,6 +229,8 @@ export function parseWordPath(json: unknown): WordPathPage {
   const j = obj(json);
   return {
     stage: int(j.stage),
+    newWordsPerDay: Math.min(50, Math.max(0, int(j.new_words_per_day, 10))),
+    remainingToday: Math.min(50, Math.max(0, int(j.remaining_today, 10))),
     stages: (Array.isArray(j.stages) ? j.stages : []).filter(isObj).map((s) => ({
       count: int(s.count),
       coverage: fraction(s.coverage),
@@ -271,6 +276,12 @@ export function parseVocabDue(json: unknown): VocabDuePage {
         dueOn: str(item.due_on),
         stability: typeof item.stability === 'number' && Number.isFinite(item.stability) ? item.stability : null,
         difficulty: typeof item.difficulty === 'number' && Number.isFinite(item.difficulty) ? item.difficulty : null,
+        nextIntervals: {
+          again: str(isObj(item.nextIntervals) ? item.nextIntervals.again : undefined),
+          hard: str(isObj(item.nextIntervals) ? item.nextIntervals.hard : undefined),
+          good: str(isObj(item.nextIntervals) ? item.nextIntervals.good : undefined),
+          easy: str(isObj(item.nextIntervals) ? item.nextIntervals.easy : undefined),
+        },
       })),
   };
 }
@@ -406,25 +417,51 @@ export const useWordPath = (learnerId: string | null, stage: number, limit = 50)
     unknown[],
     number
   >({
-    queryKey: [VOCAB_KEYS.path, learnerId, stage, limit],
+    queryKey: [VOCAB_KEYS.path, learnerId, stage, limit, localDate()],
     staleTime: LIVE_STALE_MS,
     enabled: !!learnerId,
     initialPageParam: 0,
     getNextPageParam: (last) => last.next ?? undefined,
     queryFn: async ({ pageParam, signal }) =>
       parseWordPath(
-        await api(`/v1/learners/${learnerId}/word-path?${qs({ stage, cursor: pageParam, limit })}`, { signal }),
+        await api(
+          `/v1/learners/${learnerId}/word-path?${qs({ stage, cursor: pageParam, limit, date: localDate() })}`,
+          { signal },
+        ),
       ),
   });
 
-export const useVocabDue = (learnerId: string | null, date?: string, limit = 50) =>
-  useQuery<VocabDuePage>({
-    queryKey: [VOCAB_KEYS.due, learnerId, date, limit],
+export function useSetNewWordsPerDay(learnerId: string | null) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (newWordsPerDay: number) => {
+      if (!learnerId) throw new ApiError(0, 'no_learner', 'Choose a learner first.');
+      const j = obj(
+        await api(`/v1/learners/${learnerId}/settings`, {
+          method: 'PUT',
+          body: { new_words_per_day: newWordsPerDay },
+        }),
+      );
+      return Math.min(50, Math.max(0, int(obj(j.settings).new_words_per_day, newWordsPerDay)));
+    },
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: [VOCAB_KEYS.path, learnerId] });
+    },
+  });
+}
+
+export const useVocabDue = (learnerId: string | null, date?: string, limit = 50) => {
+  const requestedDate = date ?? localDate();
+  return useQuery<VocabDuePage>({
+    queryKey: [VOCAB_KEYS.due, learnerId, requestedDate, limit],
     staleTime: LIVE_STALE_MS,
     enabled: !!learnerId,
     queryFn: async ({ signal }) =>
-      parseVocabDue(await api(`/v1/learners/${learnerId}/vocab/due?${qs({ date, limit })}`, { signal })),
+      parseVocabDue(
+        await api(`/v1/learners/${learnerId}/vocab/due?${qs({ date: requestedDate, limit })}`, { signal }),
+      ),
   });
+};
 
 /** Mastered lemmas that actually occur in one Reader chapter. */
 export const useKnownWords = (learnerId: string | null, chapter: number) =>

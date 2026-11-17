@@ -3,6 +3,7 @@ import { act, cleanup, renderHook } from '@testing-library/react-native';
 import { createElement, type ReactNode } from 'react';
 import { waitFor } from '../../test-utils/waitFor';
 import { api } from '../client';
+import { localDate } from '../queries';
 import {
   createReviewRequestId,
   coveragePercent,
@@ -17,6 +18,7 @@ import {
   useAnswerWord,
   useKnownWords,
   useReviewWord,
+  useSetNewWordsPerDay,
   useStartWord,
   useVocabWord,
   useVocabDue,
@@ -148,6 +150,8 @@ describe('parsers', () => {
       items: [item, { lemma: '' }],
     })).toEqual({
       stage: 50,
+      newWordsPerDay: 10,
+      remainingToday: 10,
       stages: [{ count: 50, coverage: 0.31, unlocked: true, completed: false }],
       total: 520,
       stageTotal: 50,
@@ -166,11 +170,12 @@ describe('parsers', () => {
         groupKey: 'ر ح م',
       }],
     });
-    expect(parseWordPath({ stages: [{ coverage: 5 }], items: [{ lemma: 'x', state: 'invalid' }] }).items[0]).toMatchObject({
-      lemma: 'x',
-      state: 'new',
-      root: null,
-      dueOn: null,
+    expect(
+      parseWordPath({ stages: [{ coverage: 5 }], items: [{ lemma: 'x', state: 'invalid' }] }),
+    ).toMatchObject({
+      newWordsPerDay: 10,
+      remainingToday: 10,
+      items: [{ lemma: 'x', state: 'new', root: null, dueOn: null }],
     });
   });
 
@@ -178,17 +183,38 @@ describe('parsers', () => {
     expect(parseVocabDue({
       date: '2026-11-17',
       due: [
-        { item_type: 'word', key: 'كتب', lemma: 'كتب', gloss: 'write', example: '2:1:1', due_on: '2026-11-16', stability: 3.2, difficulty: 5.1 },
+        {
+          item_type: 'word',
+          key: 'كتب',
+          lemma: 'كتب',
+          gloss: 'write',
+          example: '2:1:1',
+          due_on: '2026-11-16',
+          stability: 3.2,
+          difficulty: 5.1,
+          nextIntervals: { again: '10m', hard: '1d', good: '3d', easy: '2mo' },
+        },
         { item_type: 'ayah', key: '2:1', lemma: 'non-word' },
       ],
     })).toEqual({
       date: '2026-11-17',
-      due: [{ itemType: 'word', key: 'كتب', lemma: 'كتب', gloss: 'write', example: '2:1:1', dueOn: '2026-11-16', stability: 3.2, difficulty: 5.1 }],
+      due: [{
+        itemType: 'word',
+        key: 'كتب',
+        lemma: 'كتب',
+        gloss: 'write',
+        example: '2:1:1',
+        dueOn: '2026-11-16',
+        stability: 3.2,
+        difficulty: 5.1,
+        nextIntervals: { again: '10m', hard: '1d', good: '3d', easy: '2mo' },
+      }],
     });
     expect(parseVocabDue({ due: [{ lemma: 'x', stability: null }] }).due[0]).toMatchObject({
       lemma: 'x',
       stability: null,
       difficulty: null,
+      nextIntervals: { again: '', hard: '', good: '', easy: '' },
     });
     expect(parseWordReview({
       item_type: 'word', key: 'كتب', rating: 'easy', state: 'mastered', stability: 22,
@@ -283,7 +309,9 @@ describe('hooks', () => {
     });
     const path = await renderHook(() => useWordPath('L1', 50, 25), { wrapper });
     await waitFor(() => expect(path.result.current.data?.pages[0]?.stageTotal).toBe(50));
-    expect(apiMock.mock.calls[0][0]).toBe('/v1/learners/L1/word-path?stage=50&cursor=0&limit=25');
+    expect(apiMock.mock.calls[0][0]).toBe(
+      `/v1/learners/L1/word-path?stage=50&cursor=0&limit=25&date=${localDate()}`,
+    );
     expect(path.result.current.hasNextPage).toBe(true);
 
     apiMock.mockResolvedValueOnce({ date: '2026-11-17', due: [] });
@@ -295,6 +323,20 @@ describe('hooks', () => {
     const known = await renderHook(() => useKnownWords('L1', 2), { wrapper });
     await waitFor(() => expect(known.result.current.data?.lemmas).toEqual(['كتب']));
     expect(apiMock.mock.calls[2][0]).toBe('/v1/learners/L1/vocab/known?chapter=2');
+  });
+
+  it('updates and validates the daily new-word limit, then refreshes the path', async () => {
+    apiMock.mockResolvedValueOnce({ settings: { new_words_per_day: 0 } });
+    const spy = jest.spyOn(qc, 'invalidateQueries');
+    const setting = await renderHook(() => useSetNewWordsPerDay('L1'), { wrapper });
+    await act(async () => {
+      await setting.result.current.mutateAsync(0);
+    });
+    expect(apiMock).toHaveBeenCalledWith('/v1/learners/L1/settings', {
+      method: 'PUT',
+      body: { new_words_per_day: 0 },
+    });
+    expect(spy).toHaveBeenCalledWith({ queryKey: [VOCAB_KEYS.path, 'L1'] });
   });
 
   it('posts an idempotent word rating and invalidates due data only after success', async () => {
