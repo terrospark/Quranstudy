@@ -73,7 +73,7 @@ beforeEach(() => {
 type Mod = { $type: string; params: unknown[] };
 
 describe('Read home in SwiftUI', () => {
-  it('is titled The Holy Qur’an and shows the stats strip', async () => {
+  it('is titled Surahs and shows the stats strip', async () => {
     await render(ui);
     expect(screen.getByTestId('read-swift')).toBeTruthy();
     const mods = (screen.getByTestId('swift-scroll').props.modifiers ?? []) as Mod[];

@@ -154,7 +154,7 @@ export const copy = Object.freeze({
   errorToday: "Couldn't load today's reading summary. Check your connection.",
   retry: 'Try again',
   errorTitle: 'Something went wrong',
-  readTitle: 'The Holy Qur’an',
+  readTitle: 'Surahs',
   statStreak: 'Streak',
   statPoints: 'Points',
   statTime: 'Time read',
