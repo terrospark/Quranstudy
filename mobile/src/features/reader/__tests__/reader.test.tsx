@@ -574,6 +574,24 @@ describe('leaving the reader', () => {
     expect(listProps.initialScrollIndex).toBeUndefined();
   });
 
+  it('opens the Mushaf word sheet without auto-playing the word', async () => {
+    useReaderSettings.setState({ layout: 'mushaf' });
+    (useVerses as jest.Mock).mockReturnValue({ data: baqarahVerses, isLoading: false, error: null, refetch: jest.fn() });
+    await render(wrap(<ReaderScreen chapter={2} />));
+    await act(async () => {
+      fireEvent(screen.getByTestId('line-3:1'), 'layout', { nativeEvent: { layout: { width: 360, height: 40, x: 0, y: 0 } } });
+      screen.getAllByTestId(/^mushaf-measure-/, { includeHiddenElements: true }).forEach((token) => {
+        fireEvent(token, 'layout', { nativeEvent: { layout: { width: 40, height: 30, x: 0, y: 0 } } });
+      });
+    });
+    const wordButton = await screen.findByTestId('mushaf-word-2:1:1');
+
+    await fireEvent.press(wordButton);
+
+    expect(router.push).toHaveBeenCalledWith('/reader/word?loc=2:1:1');
+    expect(actions.playWord).not.toHaveBeenCalled();
+  });
+
   it('opens at the top without ?verse= (or at ayah 1)', async () => {
     await render(wrap(<ReaderScreen chapter={1} initialVerse={1} />));
     const calls = (FlashList as unknown as jest.Mock).mock.calls;

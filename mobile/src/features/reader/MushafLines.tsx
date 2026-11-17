@@ -393,7 +393,6 @@ const MushafWord = memo(function MushafWord({
   const onPress = () => {
     if (token.marker) return;
     markTipSeen('reader');
-    if (token.word.audioUrl) void usePlayer.getState().playWord(token.word.audioUrl);
     router.push(`/reader/word?loc=${token.word.location}`);
   };
   const onLongPress = () => {

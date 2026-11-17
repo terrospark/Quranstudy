@@ -75,7 +75,7 @@
 - [x] **Gap group 1 — Centering:** tests cover ordinary/final lines staying justified and the documented page exceptions centered; removed generic short-line/final-line centering. Focused Jest (6/6) and ESLint pass.
 - [x] **Gap group 2 — Surah header:** Mushaf now omits the global list header and renders the title/Bismillah frame before the verse-1 line only; the Mushaf variant omits the Jariya seal. Reader tests (74/74) and focused ESLint pass.
 - [x] **Gap group 3 — Page footer:** page items are now footers after that page's final line, including the final loaded page, labeled with their own page number above a bottom rule. Ordering/labels tested; focused Jest (76/76) and ESLint pass.
-- [ ] **Gap group 4 — Word tap:** test that a Mushaf word tap opens the existing word sheet without starting playback; remove auto-play from Mushaf word taps only.
+- [x] **Gap group 4 — Word tap:** test confirms a Mushaf word tap opens the existing word sheet without starting playback; removed auto-play from Mushaf taps only (word-by-word playback remains). Reader test (71/71) and focused ESLint pass.
 - [ ] **Gap group 5 — Starting verse highlight:** test that a valid requested verse receives a transient 5-second highlight and invalid verses do not; retain Task 2 line positioning.
 - [ ] Run focused reader tests, full mobile Jest/typecheck/changed-file ESLint, and server `npm test`; commit each gap group separately.
 
