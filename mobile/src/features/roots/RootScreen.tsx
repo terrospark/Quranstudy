@@ -1,20 +1,16 @@
-import { FlashList, type ListRenderItem } from '@shopify/flash-list';
 import { router } from 'expo-router';
-import { useCallback, useMemo } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
-import { AccessibleText as Text } from '../../ui/AccessibleText';
+import { useMemo, useRef, type ComponentRef } from 'react';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { isRootsUnavailable, useRoot, type RootDetail } from '../../api/roots';
+import { isRootsUnavailable, useRoot } from '../../api/roots';
 import { ApiError } from '../../api/errors';
 import { copy } from '../../copy';
 import { useJariya } from '../../theme/theme';
 import { ErrorCard } from '../../ui/ErrorCard';
+import { Glass } from '../../ui/Glass';
 import { Shimmer } from '../../ui/Shimmer';
-import { RootAyahRow } from './RootAyahRow';
-
-type Item =
-  | { kind: 'form'; key: string; form: RootDetail['forms'][number] }
-  | { kind: 'ayah'; key: string; location: string; verseKey: string };
+import { AccessibleText as Text } from '../../ui/AccessibleText';
+import { RootFormCard } from './RootFormCard';
 
 const leave = () => (router.canGoBack() ? router.back() : router.replace('/(tabs)/read'));
 
@@ -23,62 +19,35 @@ export function RootScreen({ letters }: { letters: string }) {
   const j = useJariya();
   const insets = useSafeAreaInsets();
   const { data, error, isPending, refetch } = useRoot(letters);
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  const formPositions = useRef<Record<number, number>>({});
 
-  const items = useMemo<Item[]>(
-    () =>
-      (data?.forms ?? []).flatMap((form, i) => [
-        { kind: 'form' as const, key: `form-${i}`, form },
-        ...form.occurrences.map((o) => ({
-          kind: 'ayah' as const,
-          key: o.location,
-          location: o.location,
-          verseKey: o.verseKey,
-        })),
-      ]),
-    [data],
-  );
+  const distribution = useMemo(() => {
+    const counts = new Map<number, number>();
+    for (const form of data?.forms ?? []) {
+      for (const occurrence of form.occurrences) {
+        const chapter = Number(occurrence.verseKey.split(':')[0]);
+        if (Number.isInteger(chapter) && chapter >= 1 && chapter <= 114) {
+          counts.set(chapter, (counts.get(chapter) ?? 0) + 1);
+        }
+      }
+    }
+    const values = Array.from({ length: 114 }, (_, index) => counts.get(index + 1) ?? 0);
+    const top = [...counts.entries()]
+      .sort(([chapterA, countA], [chapterB, countB]) => countB - countA || chapterA - chapterB)
+      .slice(0, 5);
+    return {
+      values,
+      top,
+      surahs: counts.size,
+      max: Math.max(0, ...values),
+    };
+  }, [data]);
 
-  const renderItem = useCallback<ListRenderItem<Item>>(
-    ({ item }) =>
-      item.kind === 'form' ? (
-        <View style={styles.form}>
-          <Text accessibilityLanguage="ar" style={[styles.lemma, { color: j.ink }]}>{item.form.lemma ?? ''}</Text>
-          <View style={styles.formText}>
-            <Text style={[styles.formLabel, { color: j.ink }]}>
-              {item.form.gloss ? `${item.form.formLabel} · ${item.form.gloss}` : item.form.formLabel}
-            </Text>
-            <Text style={[styles.count, { color: j.muted }]}>{copy.countTimes(item.form.count)}</Text>
-          </View>
-        </View>
-      ) : (
-        <RootAyahRow location={item.location} verseKey={item.verseKey} />
-      ),
-    [j.ink, j.muted],
-  );
-
-  let header;
-  let body;
-  if (data) {
-    header = (
-      <View style={styles.title}>
-        <Text accessibilityRole="header" accessibilityLanguage="ar" style={[styles.letters, { color: j.ink }]}>
-          {data.letters.split('').join(' ')}
-        </Text>
-        {data.meaning.length > 0 && (
-          <Text style={[styles.meaning, { color: j.ink }]}>{data.meaning.join(' · ')}</Text>
-        )}
-        <Text style={[styles.counts, { color: j.muted }]}>
-          {copy.rootCounts(data.occurrences, data.forms.length)}
-        </Text>
-      </View>
-    );
-  } else if (error && isRootsUnavailable(error)) {
-    body = <Text style={[styles.note, { color: j.soft }]}>{copy.rootsUnavailable}</Text>;
-  } else if (error) {
-    body = <ErrorCard error={error} message={error instanceof ApiError && error.status === 404 ? error.message : copy.errorWord} onRetry={() => void refetch()} />;
-  } else if (isPending) {
-    body = <Shimmer width="100%" height={160} radius={16} />;
-  }
+  const jumpToForm = (index: number) => {
+    const y = formPositions.current[index];
+    if (y !== undefined) scroll.current?.scrollTo({ y: Math.max(0, y - 12), animated: true });
+  };
 
   return (
     <View style={[styles.root, { backgroundColor: j.bg, paddingTop: insets.top + 8 }]}>
@@ -86,18 +55,149 @@ export function RootScreen({ letters }: { letters: string }) {
         <Text style={[styles.backText, { color: j.accent }]}>‹ Back</Text>
       </Pressable>
       {data ? (
-        <FlashList
+        <ScrollView
+          ref={scroll}
           testID="root-list"
-          data={items}
-          keyExtractor={(i) => i.key}
-          renderItem={renderItem}
-          getItemType={(i) => i.kind}
-          ListHeaderComponent={header}
-          contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
-        />
+          contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 24 }]}
+          keyboardShouldPersistTaps="handled"
+        >
+          <Glass style={styles.hero}>
+            <Text
+              accessibilityRole="header"
+              accessibilityLanguage="ar"
+              style={[styles.letters, { color: j.ink }]}
+            >
+              {data.letters.split('').join('  ')}
+            </Text>
+            {data.meaning.length > 0 ? (
+              <View accessibilityLabel="Root meanings" style={styles.meanings}>
+                {data.meaning.map((meaning) => (
+                  <View key={meaning} style={[styles.meaningChip, { backgroundColor: j.goldFaint }]}>
+                    <Text style={[styles.meaning, { color: j.ink }]}>{meaning}</Text>
+                  </View>
+                ))}
+              </View>
+            ) : null}
+            <View style={styles.stats}>
+              <StatTile label="Occurrences" value={data.occurrences} />
+              <StatTile label="Forms" value={data.forms.length} />
+              <StatTile label="Surahs" value={distribution.surahs} />
+            </View>
+          </Glass>
+
+          {distribution.top.length > 0 ? (
+            <Glass style={styles.distribution}>
+              <Text accessibilityRole="header" style={[styles.sectionTitle, { color: j.ink }]}>
+                Across the Qur’an
+              </Text>
+              <View
+                accessible
+                accessibilityLabel={`Occurrences across ${distribution.surahs} surahs`}
+                style={styles.sparkline}
+              >
+                {distribution.values.map((count, index) => (
+                  <View
+                    key={index}
+                    style={[
+                      styles.sparkBar,
+                      {
+                        height: count === 0 ? 3 : Math.max(5, (count / distribution.max) * 30),
+                        backgroundColor: count === 0 ? j.track : j.accent,
+                      },
+                    ]}
+                  />
+                ))}
+              </View>
+              <View style={styles.topSurahs}>
+                {distribution.top.map(([chapter, count]) => (
+                  <View key={chapter} style={[styles.topSurah, { backgroundColor: j.goldFaint }]}>
+                    <Text style={[styles.topSurahText, { color: j.ink }]}>
+                      {`Surah ${chapter} · ${count}`}
+                    </Text>
+                  </View>
+                ))}
+              </View>
+            </Glass>
+          ) : null}
+
+          {data.forms.length > 0 ? (
+            <>
+              <Text accessibilityRole="header" style={[styles.sectionTitle, styles.formsHeading, { color: j.ink }]}>
+                Forms of this root
+              </Text>
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.formNav}
+                accessibilityLabel="Root forms navigation"
+              >
+                {data.forms.map((form, index) => (
+                  <Pressable
+                    key={`${form.lemma ?? form.formLabel}-${index}`}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Go to ${form.lemma ?? form.formLabel}, ${copy.countTimes(form.count)}`}
+                    onPress={() => jumpToForm(index)}
+                    style={[styles.formChip, { backgroundColor: j.surface, borderColor: j.glassEdge }]}
+                  >
+                    {form.lemma ? (
+                      <Text accessibilityLanguage="ar" style={[styles.chipLemma, { color: j.ink }]}>
+                        {form.lemma}
+                      </Text>
+                    ) : null}
+                    <Text style={[styles.chipCount, { color: j.muted }]}>{copy.countTimes(form.count)}</Text>
+                  </Pressable>
+                ))}
+              </ScrollView>
+              {data.forms.map((form, index) => (
+                <RootFormCard
+                  key={`${form.lemma ?? form.formLabel}-${index}`}
+                  form={form}
+                  onLayout={(y) => {
+                    formPositions.current[index] = y;
+                  }}
+                />
+              ))}
+            </>
+          ) : (
+            <Glass style={styles.empty}>
+              <Text accessibilityRole="header" style={[styles.emptyTitle, { color: j.ink }]}>
+                No forms found
+              </Text>
+              <Text style={[styles.emptyText, { color: j.muted }]}>
+                There are no recorded occurrences for this root yet.
+              </Text>
+            </Glass>
+          )}
+        </ScrollView>
       ) : (
-        <View style={styles.pad}>{body}</View>
+        <View style={styles.pad}>
+          {error && isRootsUnavailable(error) ? (
+            <Text style={[styles.note, { color: j.soft }]}>{copy.rootsUnavailable}</Text>
+          ) : error ? (
+            <ErrorCard
+              error={error}
+              message={error instanceof ApiError && error.status === 404 ? error.message : copy.errorWord}
+              onRetry={() => void refetch()}
+            />
+          ) : isPending ? (
+            <View style={styles.skeleton}>
+              <Shimmer width="100%" height={190} radius={24} />
+              <Shimmer width="100%" height={88} radius={20} />
+              <Shimmer width="100%" height={160} radius={20} />
+            </View>
+          ) : null}
+        </View>
       )}
+    </View>
+  );
+}
+
+function StatTile({ label, value }: { label: string; value: number }) {
+  const j = useJariya();
+  return (
+    <View style={[styles.statTile, { backgroundColor: j.goldFaint }]}>
+      <Text style={[styles.statValue, { color: j.ink }]}>{value.toLocaleString()}</Text>
+      <Text style={[styles.statLabel, { color: j.muted }]}>{label}</Text>
     </View>
   );
 }
@@ -112,34 +212,58 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-start',
   },
   backText: { fontFamily: 'Inter-SemiBold', fontSize: 17 },
+  content: { paddingHorizontal: 20, gap: 16 },
   pad: { padding: 20 },
-  title: { paddingHorizontal: 20, paddingBottom: 16, gap: 6 },
+  skeleton: { gap: 14 },
+  hero: { padding: 20, gap: 16, borderRadius: 24 },
   letters: {
     fontFamily: 'AmiriQuran',
     fontSize: 56,
-    lineHeight: 104,
     textAlign: 'center',
     writingDirection: 'rtl',
   },
-  meaning: { fontFamily: 'Sora-SemiBold', fontSize: 20, textAlign: 'center' },
-  counts: { fontFamily: 'Inter-Regular', fontSize: 15, textAlign: 'center' },
-  note: { fontFamily: 'Inter-Regular', fontSize: 16, lineHeight: 24 },
-  form: {
+  meanings: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8 },
+  meaningChip: { paddingHorizontal: 12, paddingVertical: 5, borderRadius: 18 },
+  meaning: { fontFamily: 'Inter-Medium', fontSize: 14 },
+  stats: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  statTile: {
+    flexGrow: 1,
+    flexBasis: 90,
+    alignItems: 'center',
+    paddingVertical: 12,
+    paddingHorizontal: 8,
+    borderRadius: 16,
+  },
+  statValue: { fontFamily: 'Sora-SemiBold', fontSize: 22 },
+  statLabel: { fontFamily: 'Inter-Medium', fontSize: 12, textAlign: 'center' },
+  distribution: { padding: 16, gap: 12, borderRadius: 20 },
+  sectionTitle: { fontFamily: 'Sora-SemiBold', fontSize: 17 },
+  sparkline: {
+    height: 34,
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    justifyContent: 'space-between',
+    gap: 1,
+  },
+  sparkBar: { flex: 1, minWidth: 1, borderRadius: 2 },
+  topSurahs: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  topSurah: { paddingHorizontal: 9, paddingVertical: 5, borderRadius: 14 },
+  topSurahText: { fontFamily: 'Inter-Medium', fontSize: 12 },
+  formsHeading: { marginTop: 2 },
+  formNav: { gap: 8, paddingBottom: 2 },
+  formChip: {
+    minHeight: 44,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 14,
-    paddingHorizontal: 20,
-    paddingTop: 20,
-    paddingBottom: 8,
-    minHeight: 56,
+    gap: 8,
+    borderWidth: 1,
+    borderRadius: 24,
+    paddingHorizontal: 14,
   },
-  lemma: {
-    fontFamily: 'AmiriQuran',
-    fontSize: 28,
-    lineHeight: 56,
-    writingDirection: 'rtl',
-  },
-  formText: { flex: 1, gap: 2 },
-  formLabel: { fontFamily: 'Inter-SemiBold', fontSize: 16 },
-  count: { fontFamily: 'Inter-Regular', fontSize: 14 },
+  chipLemma: { fontFamily: 'AmiriQuran', fontSize: 19 },
+  chipCount: { fontFamily: 'Inter-Medium', fontSize: 12 },
+  empty: { alignItems: 'center', padding: 24, gap: 8, borderRadius: 20 },
+  emptyTitle: { fontFamily: 'Sora-SemiBold', fontSize: 18, textAlign: 'center' },
+  emptyText: { fontFamily: 'Inter-Regular', fontSize: 15, textAlign: 'center' },
+  note: { fontFamily: 'Inter-Regular', fontSize: 16 },
 });
