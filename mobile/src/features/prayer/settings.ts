@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { DEFAULT_CITY_ID } from './cities';
+import { PRAYER_GRADIENT_IDS, type PrayerGradientId } from './gradients';
 import type { AsrSchool, CalculationMethodId, PrayerName } from './times';
 
 export const HIJRI_ADJUSTMENTS = [-1, 0, 1] as const;
@@ -16,6 +17,7 @@ export type PrayerSettings = {
   notificationsEnabled: boolean;
   enabledPrayers: Record<PrayerName, boolean>;
   advanceMinutes: (typeof NOTIFICATION_ADVANCES)[number];
+  gradient: PrayerGradientId;
   setMethod: (method: CalculationMethodId) => void;
   setAsrSchool: (school: AsrSchool) => void;
   setCity: (cityId: string) => void;
@@ -24,6 +26,7 @@ export type PrayerSettings = {
   setNotificationsEnabled: (enabled: boolean) => void;
   setPrayerEnabled: (prayer: PrayerName, enabled: boolean) => void;
   setAdvanceMinutes: (minutes: (typeof NOTIFICATION_ADVANCES)[number]) => void;
+  setGradient: (gradient: PrayerGradientId) => void;
 };
 
 const defaultEnabledPrayers: Record<PrayerName, boolean> = {
@@ -55,6 +58,7 @@ export function mergePrayerSettings(persisted: unknown, current: PrayerSettings)
       Isha: typeof enabled?.Isha === 'boolean' ? enabled.Isha : true,
     },
     advanceMinutes: advances.includes(saved.advanceMinutes ?? -1) ? saved.advanceMinutes! : 0,
+    gradient: (PRAYER_GRADIENT_IDS as readonly string[]).includes(saved.gradient ?? '') ? saved.gradient! : 'default',
   };
 }
 
@@ -69,6 +73,7 @@ export const usePrayerSettings = create<PrayerSettings>()(
       notificationsEnabled: false,
       enabledPrayers: defaultEnabledPrayers,
       advanceMinutes: 0,
+      gradient: 'default',
       setMethod: (method) => set({ method }),
       setAsrSchool: (asrSchool) => set({ asrSchool }),
       setCity: (cityId) => set({ cityId, useDeviceLocation: false }),
@@ -77,11 +82,12 @@ export const usePrayerSettings = create<PrayerSettings>()(
       setNotificationsEnabled: (notificationsEnabled) => set({ notificationsEnabled }),
       setPrayerEnabled: (prayer, enabled) => set((state) => ({ enabledPrayers: { ...state.enabledPrayers, [prayer]: enabled } })),
       setAdvanceMinutes: (advanceMinutes) => set({ advanceMinutes }),
+      setGradient: (gradient) => set({ gradient }),
     }),
     {
       name: 'jariya.prayer',
       storage: createJSONStorage(() => AsyncStorage),
-      partialize: ({ method, asrSchool, cityId, useDeviceLocation, hijriAdjustment, notificationsEnabled, enabledPrayers, advanceMinutes }) => ({
+      partialize: ({ method, asrSchool, cityId, useDeviceLocation, hijriAdjustment, notificationsEnabled, enabledPrayers, advanceMinutes, gradient }) => ({
         method,
         asrSchool,
         cityId,
@@ -90,6 +96,7 @@ export const usePrayerSettings = create<PrayerSettings>()(
         notificationsEnabled,
         enabledPrayers,
         advanceMinutes,
+        gradient,
       }),
       merge: (persisted, current) => mergePrayerSettings(persisted, current),
     },

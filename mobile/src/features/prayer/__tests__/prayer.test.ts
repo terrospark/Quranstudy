@@ -3,7 +3,7 @@ import { hijriDate } from '../hijri';
 import { currentPrayerName, formatCountdown, nextPrayer } from '../nextPrayer';
 import { qiblaBearing, normalizeHeading, signedTurn, distanceToKaabaKm } from '../qibla';
 import { buildPrayerSchedule } from '../schedule';
-import { mergePrayerSettings } from '../settings';
+import { mergePrayerSettings, usePrayerSettings } from '../settings';
 import { calculatePrayerTimes, formatPrayerTime, wallTimeToInstant } from '../times';
 import type { PrayerTimesByName } from '../times';
 import type { PrayerSettings } from '../settings';
@@ -142,13 +142,29 @@ describe('prayer schedule and preferences', () => {
       notificationsEnabled: false,
       enabledPrayers: { Fajr: true, Dhuhr: true, Asr: true, Maghrib: true, Isha: true },
       advanceMinutes: 0,
+      gradient: 'default',
     } as PrayerSettings;
-    const merged = mergePrayerSettings({ method: 'invalid', cityId: 'paris', hijriAdjustment: 9, advanceMinutes: 7 }, current);
+    const merged = mergePrayerSettings({
+      method: 'invalid',
+      cityId: 'paris',
+      hijriAdjustment: 9,
+      advanceMinutes: 7,
+      gradient: 'not-a-preset',
+    }, current);
     expect(merged.method).toBe('mwl');
     expect(merged.cityId).toBe('paris');
     expect(merged.hijriAdjustment).toBe(0);
     expect(merged.advanceMinutes).toBe(0);
     expect(merged.notificationsEnabled).toBe(false);
+    expect(merged.gradient).toBe('default');
+    expect(mergePrayerSettings({ gradient: 'ocean' }, current).gradient).toBe('ocean');
+    expect(mergePrayerSettings({}, current).gradient).toBe('default');
+  });
+
+  it('updates the prayer gradient through its settings action', () => {
+    usePrayerSettings.getState().setGradient('midnight');
+    expect(usePrayerSettings.getState().gradient).toBe('midnight');
+    usePrayerSettings.getState().setGradient('default');
   });
 
   it('replaces only its own local notifications and schedules enabled prayers', async () => {
