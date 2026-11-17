@@ -2,9 +2,11 @@ import {
   JUZ_START_PAGES,
   leadingChapterForPage,
   pageForRtlIndex,
+  pageForRtlOffset,
   pageForRtlSwipe,
   pagerWindow,
   proportionalWordBoxes,
+  rtlOffsetForPage,
   shouldAutoTurn,
 } from '../pageIndex';
 import { mergeReaderPosition, useReaderPosition } from '../../../state/readerPosition';
@@ -36,6 +38,13 @@ describe('Madinah page index and scan geometry', () => {
     expect(pageForRtlSwipe(604, -80)).toBe(604);
     expect(pageForRtlIndex(0)).toBe(1);
     expect(pageForRtlIndex(603)).toBe(604);
+  });
+
+  it.each([1, 2, 300, 604])('round-trips page %i through inverted-list offset math', (page) => {
+    const width = 390;
+    const offset = rtlOffsetForPage(page, width);
+    expect(offset).toBe((page - 1) * width);
+    expect(pageForRtlOffset(offset, width)).toBe(page);
   });
 
   it('tiles a line band proportionally, right-to-left, without exceeding bounds', () => {

@@ -37,6 +37,7 @@ import { VerseTile, type WirdMark } from './VerseTile';
 import { groupMushafLines, MushafLine, MushafPageLayoutProvider, MushafPageSeparator, type MushafItem } from './MushafLines';
 import { MadinahPager } from './MadinahPager';
 
+const NO_CHAPTERS: readonly never[] = [];
 const PILL_HEIGHT = 56;
 /** Room under the text for the player (56), the toolbar (64), their gaps and the margin. */
 const BOTTOM_CLEARANCE = 56 + 8 + 64 + 16 + 24;
@@ -345,7 +346,7 @@ export function ReaderScreen({ chapter, initialVerse }: Props) {
         initialPage={initialPage}
         requestedPage={pageJumpRequest}
         clearPageJumpRequest={clearPageJumpRequest}
-        chapters={chapters ?? []}
+        chapters={chapters ?? NO_CHAPTERS}
         playingPage={playingPage}
         isPlaying={isPlaying}
         chromeHidden={chromeHidden}

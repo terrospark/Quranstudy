@@ -1,12 +1,6 @@
-import { useQuery, useQueries } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import Animated, {
-  useAnimatedScrollHandler,
-  useAnimatedStyle,
-  useSharedValue,
-  type SharedValue,
-} from 'react-native-reanimated';
+import { createContext, memo, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   FlatList,
   Image,
@@ -14,9 +8,9 @@ import {
   StyleSheet,
   View,
   useWindowDimensions,
+  type LayoutChangeEvent,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
-  type LayoutChangeEvent,
   type ViewStyle,
 } from 'react-native';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
@@ -29,20 +23,25 @@ import { useJariya } from '../../theme/theme';
 import { useUserHighlights } from './userHighlights';
 import { markStyle, verseHighlight } from './highlight';
 import { useReaderSettings } from './readerSettings';
+import type { HighlightStyle } from './readerSettings';
 import {
   clampMushafPage,
   juzForPage,
   pageForRtlIndex,
+  pageForRtlOffset,
   pagerWindow,
   proportionalWordBoxes,
+  rtlOffsetForPage,
   shouldAutoTurn,
   type GeometryBand,
   type ProportionalWord,
+  type ProportionalWordBox,
 } from './pageIndex';
 
 const PAGE_INDICES = Array.from({ length: 604 }, (_, i) => i);
 const EMPTY_VERSES: Verse[] = [];
 const EMPTY_BANDS: GeometryBand[] = [];
+const EMPTY_BOXES: ProportionalWordBox[] = [];
 
 interface Geometry {
   lines: GeometryBand[];
@@ -60,6 +59,35 @@ interface Props {
   chromeHidden: boolean;
 }
 
+interface ImageSize {
+  width: number;
+  height: number;
+}
+
+interface OverlayProps {
+  bands: GeometryBand[];
+  boxes: ProportionalWordBox[];
+  currentLocation: string | null;
+  selectedMarks: string[];
+  selectedAyahs: string[];
+  marks: ReturnType<typeof markStyle>;
+  follow: ReturnType<typeof verseHighlight>;
+  highlightStyle: HighlightStyle;
+}
+
+interface PageRenderInput {
+  page: number;
+  width: number;
+  height: number;
+  editionStyle: string;
+  toggleChrome: () => void;
+  chromeHidden: boolean;
+  titleByPage: string[];
+  overlay: OverlayProps;
+}
+
+const PageRenderContext = createContext<PageRenderInput | null>(null);
+
 function parseGeometry(value: unknown): Geometry | null {
   if (!value || typeof value !== 'object' || !Array.isArray((value as { lines?: unknown }).lines)) return null;
   const lines = (value as { lines: unknown[] }).lines.filter(
@@ -73,6 +101,15 @@ function parseGeometry(value: unknown): Geometry | null {
   return lines.length === 15 ? { lines } : null;
 }
 
+function geometryQuery(page: number) {
+  return {
+    queryKey: ['mushaf-geometry', page],
+    staleTime: Infinity,
+    gcTime: 1000 * 60 * 30,
+    queryFn: async ({ signal }: { signal: AbortSignal }) => parseGeometry(await api(`/mushaf/geometry/${page}`, { signal })),
+  };
+}
+
 function wordsForPage(verses: readonly Verse[]): ProportionalWord[] {
   return verses.flatMap((verse) =>
     verse.words
@@ -84,6 +121,23 @@ function wordsForPage(verses: readonly Verse[]): ProportionalWord[] {
         lineNumber: word.lineNumber,
       })),
   );
+}
+
+function pageTitles(chapters: readonly Chapter[]): string[] {
+  const ordered = chapters
+    .filter((chapter) => Number.isInteger(chapter.firstPage) && chapter.firstPage > 0)
+    .slice()
+    .sort((a, b) => a.firstPage - b.firstPage);
+  let chapterIndex = 0;
+  let title = '';
+  return Array.from({ length: 604 }, (_, index) => {
+    const page = index + 1;
+    while (chapterIndex < ordered.length && ordered[chapterIndex]!.firstPage <= page) {
+      title = ordered[chapterIndex]!.nameSimple;
+      chapterIndex += 1;
+    }
+    return title;
+  });
 }
 
 export function MadinahPager({
@@ -100,15 +154,10 @@ export function MadinahPager({
   const j = useJariya();
   const { width, height } = useWindowDimensions();
   const list = useRef<FlatList<number>>(null);
-  const scrollX = useSharedValue(0);
-  const onScroll = useAnimatedScrollHandler((event) => {
-    scrollX.value = event.contentOffset.x;
-  });
   const [localPage, setPage] = useState(clampMushafPage(initialPage));
   const page = clampMushafPage(requestedPage ?? localPage);
-  const [unavailablePages, setUnavailablePages] = useState<number[]>([]);
-  const [imageSize, setImageSize] = useState<{ width: number; height: number } | null>(null);
-  const [imageFrame, setImageFrame] = useState({ width: 0, height: 0 });
+  const userSwipe = useRef(false);
+  const lastOffset = useRef(rtlOffsetForPage(initialPage, width));
   const editionStyle = useReaderSettings((s) => s.readerStyle);
   const highlightStyle = useReaderSettings((s) => s.highlightStyle);
   const glowColour = useReaderSettings((s) => s.glowColour);
@@ -117,20 +166,11 @@ export function MadinahPager({
   const playerChapter = usePlayer((s) => s.chapter);
   const playerVerse = usePlayer((s) => s.verseKey);
   const playerWord = usePlayer((s) => s.word);
-  const textQueries = useQueries({
-    queries: pagerWindow(page).map((n) => versesByPageQuery(n)),
-  });
-  const currentIndex = pagerWindow(page).indexOf(page);
-  const verses = textQueries[currentIndex]?.data ?? EMPTY_VERSES;
-  const geometryQuery = useQuery({
-    queryKey: ['mushaf-geometry', page],
-    staleTime: Infinity,
-    gcTime: 1000 * 60 * 30,
-    queryFn: async ({ signal }) => parseGeometry(await api(`/mushaf/geometry/${page}`, { signal })),
-  });
-  const bands = geometryQuery.data?.lines ?? EMPTY_BANDS;
-  // Ink projection can also count a surah banner or bismillah; API line numbers exclude those.
-  // Band-to-line alignment is therefore approximate; missing/misaligned geometry simply gives no hit boxes.
+  const queryClient = useQueryClient();
+  const versesQuery = useQuery<Verse[]>(versesByPageQuery(page));
+  const verses = versesQuery.data ?? EMPTY_VERSES;
+  const geometryResult = useQuery(geometryQuery(page));
+  const bands = geometryResult.data?.lines ?? EMPTY_BANDS;
   const boxes = useMemo(() => proportionalWordBoxes(wordsForPage(verses), bands), [verses, bands]);
   const playerKey = playerVerse ?? '';
   const currentLocation = playerChapter && playerKey && playerWord
@@ -138,197 +178,289 @@ export function MadinahPager({
     : null;
   const follow = verseHighlight(j, editionStyle, highlightStyle, glowColour);
   const marks = markStyle(j, editionStyle, glowColour);
-  const lead = chapters
-    .filter((chapter) => chapter.firstPage <= page)
-    .sort((a, b) => b.firstPage - a.firstPage)[0];
+  const titleByPage = useMemo(() => pageTitles(chapters), [chapters]);
 
   const setCurrentPage = useCallback((next: number) => {
     const safe = clampMushafPage(next);
+    if (safe === localPage) return;
     setPage(safe);
     pageChanged(safe);
-  }, [pageChanged]);
-  const prefetchNear = useCallback((target: number) => {
-    Image.prefetch(`${config.apiBaseUrl}/mushaf/pages/${target}.jpg`).catch(() => undefined);
-    Image.prefetch(`${config.apiBaseUrl}/mushaf/pages/${clampMushafPage(target + 1)}.jpg`).catch(() => undefined);
-    Image.prefetch(`${config.apiBaseUrl}/mushaf/pages/${clampMushafPage(target - 1)}.jpg`).catch(() => undefined);
-  }, []);
-  useEffect(() => {
-    prefetchNear(page);
-  }, [page, prefetchNear]);
+  }, [localPage, pageChanged]);
 
   useEffect(() => {
-    if (shouldAutoTurn(page, playingPage, isPlaying) && playingPage !== null) {
-      const target = clampMushafPage(playingPage);
-      list.current?.scrollToOffset({ offset: (target - 1) * width, animated: true });
+    const nearbyPages = pagerWindow(page).filter((candidate) => candidate !== page);
+    for (const candidate of nearbyPages) {
+      void queryClient.prefetchQuery(versesByPageQuery(candidate));
+      void queryClient.prefetchQuery(geometryQuery(candidate));
     }
-  }, [page, playingPage, isPlaying, width]);
+  }, [page, queryClient]);
 
   useEffect(() => {
-    list.current?.scrollToOffset({ offset: (page - 1) * width, animated: false });
-  }, [width, page]);
+    for (const target of [page, clampMushafPage(page + 1), clampMushafPage(page - 1)]) {
+      Image.prefetch?.(`${config.apiBaseUrl}/mushaf/pages/${target}.jpg`).catch(() => undefined);
+    }
+  }, [page]);
 
+  const autoTurn = shouldAutoTurn(page, playingPage, isPlaying) && playingPage !== null;
+  const scrollTarget = requestedPage !== null
+    ? clampMushafPage(requestedPage)
+    : autoTurn ? clampMushafPage(playingPage!) : page;
+  const scrollAnimated = requestedPage !== null || autoTurn;
+
+  // One owner for all programmatic positioning. User swipes update the offset ref at settle time,
+  // so the resulting page update does not feed back into another scroll command.
   useEffect(() => {
-    if (requestedPage === null) return;
-    const target = clampMushafPage(requestedPage);
-    list.current?.scrollToOffset({ offset: (target - 1) * width, animated: true });
-    if (target === localPage) clearPageJumpRequest();
-  }, [requestedPage, width, localPage, clearPageJumpRequest]);
-
-  const onMomentumScrollEnd = useCallback((event: NativeSyntheticEvent<NativeScrollEvent>) => {
-    const index = Math.round(event.nativeEvent.contentOffset.x / Math.max(1, width));
-    setCurrentPage(pageForRtlIndex(index));
-    clearPageJumpRequest();
-    setImageSize(null);
-  }, [setCurrentPage, width, clearPageJumpRequest, setImageSize]);
-
-  const renderItem = useCallback(({ item: index }: { item: number }) => {
-    const itemPage = pageForRtlIndex(index);
-    const visible = Math.abs(itemPage - page) <= 2;
-    if (!visible) return <View style={{ width, height }} />;
-    const imageUri = `${config.apiBaseUrl}/mushaf/pages/${itemPage}.jpg`;
-    const current = itemPage === page;
-    const imageRect = imageSize && imageFrame.width && imageFrame.height
-      ? fitImageRect(imageFrame.width, imageFrame.height, imageSize.width, imageSize.height)
-      : null;
-    const itemBands = current ? bands : [];
-    const itemBoxes = current ? boxes : [];
-    const title = chapters
-      .filter((chapter) => chapter.firstPage <= itemPage)
-      .sort((a, b) => b.firstPage - a.firstPage)[0]?.nameSimple ?? '';
-    return (
-      <View style={[styles.page, { width, height, backgroundColor: editionStyle === 'night' ? '#282723' : '#f7f0df' }]}>
-        <View style={styles.imageArea}>
-          <CurlFrame
-            index={index}
-            width={width}
-            scrollX={scrollX}
-            onLayout={(event) => setImageFrame(event.nativeEvent.layout)}
-            style={{ shadowColor: editionStyle === 'night' ? '#000' : '#5e4b2c' }}
-          >
-            <Image
-              source={{ uri: imageUri }}
-              resizeMode="contain"
-              style={StyleSheet.absoluteFill}
-              onLoad={(event) => setImageSize(event.nativeEvent.source)}
-              onError={() => setUnavailablePages((current) => current.includes(itemPage) ? current : [...current, itemPage])}
-              accessibilityIgnoresInvertColors
-            />
-            <Pressable
-              accessibilityLabel={`Madinah Mushaf page ${itemPage}`}
-              onPress={toggleChrome}
-              style={StyleSheet.absoluteFill}
-            />
-            {unavailablePages.includes(itemPage) && (
-              <View pointerEvents="none" style={styles.missingScan}>
-                <Text style={[styles.chromeText, { color: editionStyle === 'night' ? '#e8dfcb' : '#66583d' }]}>
-                  Page scan unavailable
-                </Text>
-              </View>
-            )}
-            {editionStyle === 'night' && <View pointerEvents="none" style={styles.nightTint} />}
-            {imageRect && itemBands.length > 0 && itemBoxes.map((box) => {
-              const location = box.location;
-              const isCurrent = currentLocation === location;
-              const isMarked = selectedMarks.includes(location);
-              const ayahMarked = selectedAyahs.includes(box.verseKey);
-              return (
-                <Pressable
-                  key={location}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Word ${location}`}
-                  onPress={() => router.push(`/reader/word?loc=${encodeURIComponent(location)}` as never)}
-                  onLongPress={() => router.push(`/reader/ayah?key=${encodeURIComponent(box.verseKey)}` as never)}
-                  style={[
-                    styles.wordHit,
-                    {
-                      left: imageRect.left + box.left * imageRect.width,
-                      top: imageRect.top + box.top * imageRect.height,
-                      width: box.width * imageRect.width,
-                      height: box.height * imageRect.height,
-                    },
-                    ayahMarked && { backgroundColor: marks.band.backgroundColor, borderColor: marks.band.borderColor, borderWidth: 1 },
-                    isMarked && { backgroundColor: marks.word.backgroundColor },
-                    isCurrent && { backgroundColor: follow.word, borderColor: follow.accent, borderWidth: highlightStyle === 'glow' ? 1 : 0 },
-                  ]}
-                />
-              );
-            })}
-          </CurlFrame>
-        </View>
-        {!chromeHidden && <View pointerEvents="none" style={[styles.header, { paddingTop: 4 }]}>
-          <Text style={[styles.chromeText, { color: editionStyle === 'night' ? '#e8dfcb' : '#66583d' }]}>Juz’ {juzForPage(itemPage)}</Text>
-          <Text style={[styles.chromeText, { color: editionStyle === 'night' ? '#e8dfcb' : '#66583d' }]}>{title}</Text>
-        </View>}
-        {!chromeHidden && <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`Page ${itemPage}. Tap to jump`}
-          onPress={() => router.push('/reader/page-jump' as never)}
-          style={styles.footer}
-        >
-          <Text style={[styles.chromeText, { color: editionStyle === 'night' ? '#e8dfcb' : '#66583d' }]}>{itemPage}</Text>
-        </Pressable>}
-      </View>
-    );
+    if (requestedPage === null && userSwipe.current && !autoTurn) return;
+    if (requestedPage !== null) userSwipe.current = false;
+    const offset = rtlOffsetForPage(scrollTarget, width);
+    if (Math.abs(lastOffset.current - offset) < 0.5) {
+      if (requestedPage !== null && scrollTarget === localPage) clearPageJumpRequest();
+      return;
+    }
+    if (!list.current) return;
+    list.current.scrollToOffset({ offset, animated: scrollAnimated });
+    lastOffset.current = offset;
+    if (requestedPage !== null && scrollTarget === localPage) clearPageJumpRequest();
   }, [
-    width, height, page, imageSize, imageFrame, editionStyle, toggleChrome, scrollX, chromeHidden, chapters, bands, unavailablePages,
-    boxes, currentLocation, selectedMarks, selectedAyahs, marks, follow, highlightStyle,
-    setImageFrame, setImageSize, setUnavailablePages,
+    width,
+    scrollTarget,
+    scrollAnimated,
+    requestedPage,
+    localPage,
+    autoTurn,
+    clearPageJumpRequest,
   ]);
 
+  const onScrollBeginDrag = useCallback(() => {
+    userSwipe.current = true;
+  }, []);
+
+  const onMomentumScrollEnd = useCallback((event: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const offset = event.nativeEvent.contentOffset.x;
+    lastOffset.current = offset;
+    userSwipe.current = false;
+    setCurrentPage(pageForRtlOffset(offset, width));
+    clearPageJumpRequest();
+  }, [setCurrentPage, width, clearPageJumpRequest]);
+
+  const overlay: OverlayProps = {
+    bands,
+    boxes,
+    currentLocation,
+    selectedMarks,
+    selectedAyahs,
+    marks,
+    follow,
+    highlightStyle,
+  };
+  const renderInput: PageRenderInput = {
+    page,
+    width,
+    height,
+    editionStyle,
+    toggleChrome,
+    chromeHidden,
+    titleByPage,
+    overlay,
+  };
+  // This callback is independent of the active page and presentation/query state; FlatList uses
+  // extraData to request a pass, while PageView memoization limits the affected rows.
+  const renderItem = useCallback(({ item: index }: { item: number }) => {
+    return <PageCell index={index} />;
+  }, []);
+
+  const getItemLayout = useCallback((_data: ArrayLike<number> | null | undefined, index: number) => ({
+    length: width,
+    offset: width * index,
+    index,
+  }), [width]);
+  const leadTitle = titleByPage[page - 1] ?? '';
+
   return (
-    <FlatList
-      ref={list}
-      testID="madinah-page-pager"
-      horizontal
-      inverted
-      pagingEnabled
-      data={PAGE_INDICES}
-      initialScrollIndex={page - 1}
-      getItemLayout={(_data, index) => ({ length: width, offset: width * index, index })}
-      keyExtractor={(index) => String(pageForRtlIndex(index))}
-      renderItem={renderItem}
-      onMomentumScrollEnd={onMomentumScrollEnd}
-      onScroll={onScroll}
-      scrollEventThrottle={16}
-      initialNumToRender={3}
-      maxToRenderPerBatch={3}
-      windowSize={5}
-      removeClippedSubviews
-      showsHorizontalScrollIndicator={false}
-      extraData={[page, imageSize, imageFrame, boxes, currentLocation]}
-      accessibilityLabel={`Page ${page}, ${lead?.nameSimple ?? ''}`}
-      style={{ flex: 1 }}
+    <PageRenderContext.Provider value={renderInput}>
+      <FlatList
+        ref={list}
+        testID="madinah-page-pager"
+        horizontal
+        inverted
+        pagingEnabled
+        data={PAGE_INDICES}
+        initialScrollIndex={page - 1}
+        getItemLayout={getItemLayout}
+        keyExtractor={(index) => String(pageForRtlIndex(index))}
+        renderItem={renderItem}
+        onScrollBeginDrag={onScrollBeginDrag}
+        onMomentumScrollEnd={onMomentumScrollEnd}
+        initialNumToRender={3}
+        maxToRenderPerBatch={3}
+        windowSize={5}
+        showsHorizontalScrollIndicator={false}
+        extraData={renderInput}
+        accessibilityLabel={`Page ${page}, ${leadTitle}`}
+        style={{ flex: 1 }}
+      />
+    </PageRenderContext.Provider>
+  );
+}
+
+function PageCell({ index }: { index: number }) {
+  const input = useContext(PageRenderContext);
+  if (!input) return null;
+  const page = pageForRtlIndex(index);
+  const current = page === input.page;
+  return (
+    <PageView
+      page={page}
+      width={input.width}
+      height={input.height}
+      editionStyle={input.editionStyle}
+      toggleChrome={input.toggleChrome}
+      chromeHidden={input.chromeHidden}
+      title={input.titleByPage[page - 1] ?? ''}
+      overlay={current ? input.overlay : null}
     />
   );
 }
 
-/** Subtle Reanimated curl-lite: a small spine rotation and shadow as each scan crosses. */
-function CurlFrame({
-  index,
+interface PageViewProps {
+  page: number;
+  width: number;
+  height: number;
+  editionStyle: string;
+  toggleChrome: () => void;
+  chromeHidden: boolean;
+  title: string;
+  overlay: OverlayProps | null;
+}
+
+const PageView = memo(function PageView({
+  page,
   width,
-  scrollX,
+  height,
+  editionStyle,
+  toggleChrome,
+  chromeHidden,
+  title,
+  overlay,
+}: PageViewProps) {
+  const [imageSize, setImageSize] = useState<ImageSize | null>(null);
+  const [imageFrame, setImageFrame] = useState({ width: 0, height: 0 });
+  const [unavailable, setUnavailable] = useState(false);
+  const imageRect = imageSize && imageFrame.width && imageFrame.height
+    ? fitImageRect(imageFrame.width, imageFrame.height, imageSize.width, imageSize.height)
+    : null;
+  const imageUri = `${config.apiBaseUrl}/mushaf/pages/${page}.jpg`;
+
+  const onLayout = useCallback((event: LayoutChangeEvent) => {
+    const { width: frameWidth, height: frameHeight } = event.nativeEvent.layout;
+    setImageFrame((previous) => previous.width === frameWidth && previous.height === frameHeight
+      ? previous
+      : { width: frameWidth, height: frameHeight });
+  }, []);
+  const onLoad = useCallback((event: { nativeEvent: { source: ImageSize } }) => {
+    const { width: imageWidth, height: imageHeight } = event.nativeEvent.source;
+    setImageSize((previous) => previous?.width === imageWidth && previous.height === imageHeight
+      ? previous
+      : { width: imageWidth, height: imageHeight });
+  }, []);
+  const onError = useCallback(() => setUnavailable(true), []);
+  const bands = overlay?.bands ?? EMPTY_BANDS;
+  const boxes = overlay?.boxes ?? EMPTY_BOXES;
+
+  return (
+    <View style={[styles.page, { width, height, backgroundColor: editionStyle === 'night' ? '#282723' : '#f7f0df' }]}>
+      <View style={styles.imageArea}>
+        <CurlFrame
+          testID={`mushaf-frame-${page}`}
+          onLayout={onLayout}
+          style={{ shadowColor: editionStyle === 'night' ? '#000' : '#5e4b2c' }}
+        >
+          <Image
+            testID={`mushaf-scan-${page}`}
+            source={{ uri: imageUri }}
+            resizeMode="contain"
+            style={StyleSheet.absoluteFill}
+            onLoad={onLoad}
+            onError={onError}
+            accessibilityIgnoresInvertColors
+          />
+          <Pressable
+            accessibilityLabel={`Madinah Mushaf page ${page}`}
+            onPress={toggleChrome}
+            style={StyleSheet.absoluteFill}
+          />
+          {unavailable && (
+            <View pointerEvents="none" style={styles.missingScan}>
+              <Text style={[styles.chromeText, { color: editionStyle === 'night' ? '#e8dfcb' : '#66583d' }]}>
+                Page scan unavailable
+              </Text>
+            </View>
+          )}
+          {editionStyle === 'night' && <View pointerEvents="none" style={styles.nightTint} />}
+          {overlay && imageRect && bands.length > 0 && boxes.map((box) => {
+            const isCurrent = overlay.currentLocation === box.location;
+            const isMarked = overlay.selectedMarks.includes(box.location);
+            const ayahMarked = overlay.selectedAyahs.includes(box.verseKey);
+            return (
+              <Pressable
+                key={box.location}
+                accessibilityRole="button"
+                accessibilityLabel={`Word ${box.location}`}
+                onPress={() => router.push(`/reader/word?loc=${encodeURIComponent(box.location)}` as never)}
+                onLongPress={() => router.push(`/reader/ayah?key=${encodeURIComponent(box.verseKey)}` as never)}
+                style={[
+                  styles.wordHit,
+                  {
+                    left: imageRect.left + box.left * imageRect.width,
+                    top: imageRect.top + box.top * imageRect.height,
+                    width: box.width * imageRect.width,
+                    height: box.height * imageRect.height,
+                  },
+                  ayahMarked && { backgroundColor: overlay.marks.band.backgroundColor, borderColor: overlay.marks.band.borderColor, borderWidth: 1 },
+                  isMarked && { backgroundColor: overlay.marks.word.backgroundColor },
+                  isCurrent && {
+                    backgroundColor: overlay.follow.word,
+                    borderColor: overlay.follow.accent,
+                    borderWidth: overlay.highlightStyle === 'glow' ? 1 : 0,
+                  },
+                ]}
+              />
+            );
+          })}
+        </CurlFrame>
+      </View>
+      {!chromeHidden && <View pointerEvents="none" style={[styles.header, { paddingTop: 4 }]}>
+        <Text style={[styles.chromeText, { color: editionStyle === 'night' ? '#e8dfcb' : '#66583d' }]}>Juz’ {juzForPage(page)}</Text>
+        <Text style={[styles.chromeText, { color: editionStyle === 'night' ? '#e8dfcb' : '#66583d' }]}>{title}</Text>
+      </View>}
+      {!chromeHidden && <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`Page ${page}. Tap to jump`}
+        onPress={() => router.push('/reader/page-jump' as never)}
+        style={styles.footer}
+      >
+        <Text style={[styles.chromeText, { color: editionStyle === 'night' ? '#e8dfcb' : '#66583d' }]}>{page}</Text>
+      </Pressable>}
+    </View>
+  );
+});
+
+/** The scan frame. A plain View: no per-page animated worklets while the list scrolls. */
+function CurlFrame({
+  testID,
   onLayout,
   style,
   children,
 }: {
-  index: number;
-  width: number;
-  scrollX: SharedValue<number>;
+  testID: string;
   onLayout: (event: LayoutChangeEvent) => void;
   style: ViewStyle;
   children: ReactNode;
 }) {
-  const animatedStyle = useAnimatedStyle(() => {
-    const progress = Math.max(-1, Math.min(1, index - scrollX.value / Math.max(1, width)));
-    return {
-      transform: [{ perspective: 900 }, { rotateY: `${progress * -5}deg` }],
-      shadowOpacity: 0.12 + Math.abs(progress) * 0.1,
-    };
-  }, [index, width]);
   return (
-    <Animated.View onLayout={onLayout} style={[styles.imageFrame, style, animatedStyle]}>
+    <View testID={testID} onLayout={onLayout} style={[styles.imageFrame, style]}>
       {children}
-    </Animated.View>
+    </View>
   );
 }
 

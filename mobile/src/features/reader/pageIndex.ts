@@ -30,6 +30,16 @@ export function pageForRtlIndex(index: number): number {
   return clampMushafPage(Math.trunc(index) + 1);
 }
 
+/** In an inverted horizontal FlatList, content offset still advances through data indices. */
+export function rtlOffsetForPage(page: number, pageWidth: number): number {
+  return (clampMushafPage(page) - 1) * pageWidth;
+}
+
+/** Resolve the nearest page at a horizontal content offset for the inverted list above. */
+export function pageForRtlOffset(offset: number, pageWidth: number): number {
+  return pageForRtlIndex(Math.round(offset / Math.max(1, pageWidth)));
+}
+
 export function leadingChapterForPage(page: number, chapters: readonly Chapter[] = []): number {
   const current = clampMushafPage(page);
   const starts = chapters
