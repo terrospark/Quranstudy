@@ -15,8 +15,8 @@ replaces Sand everywhere, with the Read tab and the reader first.
 Calm and editorial, like a well-printed study book.
 
 - **Paper, ink and one accent.**
-  - Light: paper `#F5F2EA`, raised paper `#FBF9F4`, ink `#13241C`, secondary ink `#4A5A52`, hairline `#DCD6C8`, accent emerald `#0F7A55`, accent on dark text `#FFFFFF`.
-  - Dark: paper `#0F1714`, raised `#16211C`, ink `#E9E4D8`, secondary `#A3ADA6`, hairline `#2A3630`, accent `#4FBF92`.
+  - Light: paper `#F5F2EA`, raised paper `#FBF9F4`, ink `#14202D`, secondary ink `#4A5666`, hairline `#DCD6C8`, accent cool blue `#2F5D8C`, accent on dark text `#FFFFFF`.
+  - Dark: paper `#0E141B`, raised `#161E27`, ink `#E9E4D8`, secondary `#A3AEBB`, hairline `#2A3441`, accent `#8DB8EA`.
   - High contrast variants keep the existing `palette(family, dark, highContrast)` rules. Every text/background pair is ≥4.5:1 and every control is ≥3:1; add a test that checks this.
 - **Hairlines over boxes.** Lists are rows separated by 1px hairlines with generous padding. Use cards only where content is a single object you act on (Continue, a word card). Card = raised paper, radius 14, hairline border, no shadow. No gradients anywhere, and no star badges, flames or gold rings.
 - **Type.** Headings use Fraunces SemiBold, which is already bundled. Body and UI use Inter, and Figtree is dropped from UI. Reading translation uses Crimson Pro. Arabic faces are unchanged. Large titles are left-aligned. Section labels are small caps, tracking +0.6, secondary ink.

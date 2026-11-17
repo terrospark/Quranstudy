@@ -93,18 +93,18 @@ describe('paper contrast', () => {
     const light = palette('paper', false);
     expect(light.bg).toBe('#F5F2EA');
     expect(light.card).toBe('#FBF9F4');
-    expect(light.ink).toBe('#13241C');
-    expect(light.soft).toBe('#4A5A52');
+    expect(light.ink).toBe('#14202D');
+    expect(light.soft).toBe('#4A5666');
     expect(light.cardBorder).toBe('#DCD6C8');
-    expect(light.accent).toBe('#0F7A55');
+    expect(light.accent).toBe('#2F5D8C');
     expect(light.buttonInk).toBe('#FFFFFF');
     const dark = palette('paper', true);
-    expect(dark.bg).toBe('#0F1714');
-    expect(dark.card).toBe('#16211C');
+    expect(dark.bg).toBe('#0E141B');
+    expect(dark.card).toBe('#161E27');
     expect(dark.ink).toBe('#E9E4D8');
-    expect(dark.soft).toBe('#A3ADA6');
-    expect(dark.cardBorder).toBe('#2A3630');
-    expect(dark.accent).toBe('#4FBF92');
+    expect(dark.soft).toBe('#A3AEBB');
+    expect(dark.cardBorder).toBe('#2A3441');
+    expect(dark.accent).toBe('#8DB8EA');
   });
 });
 
