@@ -35,10 +35,11 @@ interface Props {
   onAudio: () => void;
   onReview: () => void;
   onWordsBySurah: () => void;
+  onWordPath: () => void;
 }
 
 /** The Words card, then Audio questions / Review and strengthen / Words by surah (spec §6.5). */
-export function PracticeListSwift({ summary, dueCount, onWords, onAudio, onReview, onWordsBySurah }: Props) {
+export function PracticeListSwift({ summary, dueCount, onWords, onAudio, onReview, onWordsBySurah, onWordPath }: Props) {
   const j = useJariya();
   const mastered = summary?.coverage.mastered ?? 0;
   const learning = summary?.coverage.learning ?? 0;
@@ -80,6 +81,7 @@ export function PracticeListSwift({ summary, dueCount, onWords, onAudio, onRevie
         </HStack>
       </SwiftCard>
       <Text modifiers={[swiftFont('uiMedium', 12), foregroundStyle(j.soft)]}>{copy.practiceSectionLabel.toUpperCase()}</Text>
+      <PracticeRow icon="book" title={copy.wordPathTitle} subtitle={copy.wordPathSubtitle} onPress={onWordPath} />
       <PracticeRow icon="mic.fill" title={copy.audioQuestions} onPress={onAudio} />
       <PracticeRow icon="sparkles" title={copy.reviewAndStrengthen} subtitle={dueCount > 0 ? copy.dueCount(dueCount) : undefined} onPress={onReview} />
       <PracticeRow icon="magnifyingglass" title={copy.wordsBySurah} onPress={onWordsBySurah} />
