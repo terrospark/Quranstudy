@@ -278,6 +278,15 @@ jest.mock('expo-glass-effect', () => {
   };
 });
 
+jest.mock('expo-notifications', () => ({
+  SchedulableTriggerInputTypes: { DATE: 'date' },
+  getAllScheduledNotificationsAsync: jest.fn().mockResolvedValue([]),
+  cancelScheduledNotificationAsync: jest.fn().mockResolvedValue(undefined),
+  getPermissionsAsync: jest.fn().mockResolvedValue({ granted: true }),
+  requestPermissionsAsync: jest.fn().mockResolvedValue({ granted: true }),
+  scheduleNotificationAsync: jest.fn().mockResolvedValue('scheduled-id'),
+}));
+
 // The player looks up the reciter's basmala before a surah starts; tests do not play it unless they say so.
 jest.mock('./src/audio/bismillah', () => ({
   bismillahCached: () => null,

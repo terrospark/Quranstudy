@@ -1,0 +1,181 @@
+import { cityById, PRAYER_CITIES } from '../cities';
+import { hijriDate } from '../hijri';
+import { currentPrayerName, formatCountdown, nextPrayer } from '../nextPrayer';
+import { qiblaBearing, normalizeHeading } from '../qibla';
+import { buildPrayerSchedule } from '../schedule';
+import { mergePrayerSettings } from '../settings';
+import { calculatePrayerTimes, formatPrayerTime, wallTimeToInstant } from '../times';
+import type { PrayerTimesByName } from '../times';
+import type { PrayerSettings } from '../settings';
+import * as Notifications from 'expo-notifications';
+import { reschedulePrayerNotifications } from '../notifications';
+
+jest.mock('@react-native-async-storage/async-storage', () =>
+  jest.requireActual('@react-native-async-storage/async-storage/jest/async-storage-mock'),
+);
+jest.mock('expo-location', () => ({
+  Accuracy: { Balanced: 3 },
+  getForegroundPermissionsAsync: jest.fn().mockResolvedValue({ granted: false, canAskAgain: false }),
+  requestForegroundPermissionsAsync: jest.fn().mockResolvedValue({ granted: false, canAskAgain: false }),
+  getCurrentPositionAsync: jest.fn(),
+}));
+jest.mock('expo-sensors', () => ({
+  Magnetometer: {
+    isAvailableAsync: jest.fn().mockResolvedValue(false),
+    setUpdateInterval: jest.fn(),
+    addListener: jest.fn(() => ({ remove: jest.fn() })),
+  },
+}));
+jest.mock('expo-notifications', () => ({
+  SchedulableTriggerInputTypes: { DATE: 'date' },
+  getAllScheduledNotificationsAsync: jest.fn().mockResolvedValue([
+    { identifier: 'our-existing-reminder', content: { data: { prayerTimes: true } } },
+    { identifier: 'another-feature', content: { data: { prayerTimes: false } } },
+  ]),
+  cancelScheduledNotificationAsync: jest.fn().mockResolvedValue(undefined),
+  getPermissionsAsync: jest.fn().mockResolvedValue({ granted: true }),
+  requestPermissionsAsync: jest.fn().mockResolvedValue({ granted: true }),
+  scheduleNotificationAsync: jest.fn().mockResolvedValue('scheduled-id'),
+}));
+
+const wallTimes = (hours: number[]): PrayerTimesByName => ({
+  Fajr: new Date(Date.UTC(2025, 0, 1, hours[0])),
+  Dhuhr: new Date(Date.UTC(2025, 0, 1, hours[1])),
+  Asr: new Date(Date.UTC(2025, 0, 1, hours[2])),
+  Maghrib: new Date(Date.UTC(2025, 0, 1, hours[3])),
+  Isha: new Date(Date.UTC(2025, 0, 1, hours[4])),
+});
+
+describe('prayer calculations', () => {
+  it('ships a useful offline city list and safe default', () => {
+    expect(PRAYER_CITIES.length).toBeGreaterThanOrEqual(40);
+    expect(cityById('missing-city').id).toBe('london');
+  });
+
+  it('calculates five valid local-clock prayer times and formats them without the device timezone', () => {
+    const london = cityById('london');
+    const times = calculatePrayerTimes(london, new Date(2025, 4, 1, 12));
+    expect(Object.keys(times)).toEqual(['Fajr', 'Dhuhr', 'Asr', 'Maghrib', 'Isha']);
+    expect(Object.values(times).every((time) => Number.isFinite(time.getTime()))).toBe(true);
+    expect(times.Fajr.getTime()).toBeLessThan(times.Dhuhr.getTime());
+    expect(times.Dhuhr.getTime()).toBeLessThan(times.Asr.getTime());
+    expect(times.Asr.getTime()).toBeLessThan(times.Maghrib.getTime());
+    expect(times.Maghrib.getTime()).toBeLessThan(times.Isha.getTime());
+    expect(formatPrayerTime(new Date(Date.UTC(2025, 0, 1, 13, 5)), 'en-GB')).toBe('13:05');
+  });
+
+  it('uses the Hanafi Asr shadow rule to produce a later Asr time', () => {
+    const london = cityById('london');
+    const date = new Date(2025, 5, 1, 12);
+    const standard = calculatePrayerTimes(london, date, 'mwl', 'standard');
+    const hanafi = calculatePrayerTimes(london, date, 'mwl', 'hanafi');
+    expect(hanafi.Asr.getTime()).toBeGreaterThan(standard.Asr.getTime());
+  });
+
+  it('converts city wall time correctly across standard and daylight time', () => {
+    const noon = new Date(Date.UTC(2025, 0, 15, 12));
+    expect(wallTimeToInstant(noon, 'Europe/Paris').toISOString()).toBe('2025-01-15T11:00:00.000Z');
+    expect(wallTimeToInstant(noon, 'Europe/London').toISOString()).toBe('2025-01-15T12:00:00.000Z');
+    expect(wallTimeToInstant(new Date(Date.UTC(2025, 6, 15, 12)), 'Europe/London').toISOString()).toBe('2025-07-15T11:00:00.000Z');
+    expect(wallTimeToInstant(noon, 'America/New_York').toISOString()).toBe('2025-01-15T17:00:00.000Z');
+  });
+
+  it('selects today and next-day prayers using the selected timezone', () => {
+    const today = wallTimes([5, 12, 15, 18, 20]);
+    const tomorrow = wallTimes([5, 12, 15, 18, 20]);
+    const beforeDhuhr = new Date('2025-01-01T16:59:00.000Z'); // 11:59 in New York
+    const next = nextPrayer(today, tomorrow, { timeZone: 'America/New_York' }, beforeDhuhr);
+    expect(next.name).toBe('Dhuhr');
+    expect(next.timestamp.toISOString()).toBe('2025-01-01T17:00:00.000Z');
+    expect(currentPrayerName(today, { timeZone: 'America/New_York' }, new Date('2025-01-01T17:01:00.000Z'))).toBe('Dhuhr');
+    expect(nextPrayer(today, tomorrow, { timeZone: 'America/New_York' }, new Date('2025-01-02T02:00:00.000Z')).name).toBe('Fajr');
+    expect(formatCountdown(3_661_000)).toBe('1h 1m');
+    expect(formatCountdown(59_999)).toBe('0m');
+  });
+
+  it('computes Hijri date offline and limits adjustment to one day', () => {
+    const date = new Date(Date.UTC(2025, 2, 1, 12));
+    const base = hijriDate(date);
+    expect(base.day).toBeGreaterThan(0);
+    expect(base.year).toBeGreaterThan(1400);
+    expect(base.formatted).toContain(base.month);
+    expect(hijriDate(date, 1).day).toBe(hijriDate(date, 3).day);
+  });
+
+  it('computes a normalized Qibla bearing and heading', () => {
+    expect(qiblaBearing(21.4225, 39.8262)).toBeGreaterThanOrEqual(0);
+    expect(qiblaBearing(21.4225, 39.8262)).toBeLessThan(360);
+    expect(qiblaBearing(51.5072, -0.1276)).toBeGreaterThan(100);
+    expect(qiblaBearing(51.5072, -0.1276)).toBeLessThan(130);
+    expect(normalizeHeading(-10)).toBe(350);
+    expect(normalizeHeading(370)).toBe(10);
+  });
+});
+
+describe('prayer schedule and preferences', () => {
+  const enabledPrayers = { Fajr: true, Dhuhr: false, Asr: false, Maghrib: false, Isha: false };
+
+  it('builds seven days of local notifications and applies lead time', () => {
+    const settings = {
+      method: 'mwl' as const,
+      asrSchool: 'standard' as const,
+      cityId: 'london',
+      advanceMinutes: 10 as const,
+      enabledPrayers,
+    };
+    const now = new Date('2025-05-01T00:00:00.000Z');
+    const events = buildPrayerSchedule(settings, now);
+    expect(events).toHaveLength(7);
+    expect(events.every((event) => event.prayer === 'Fajr')).toBe(true);
+    expect(events.every((event) => event.prayerAt.getTime() - event.fireAt.getTime() === 600_000)).toBe(true);
+    expect(events[0].fireAt.getTime()).toBeGreaterThan(now.getTime());
+    expect(buildPrayerSchedule({ ...settings, advanceMinutes: 0 }, now)[0].fireAt.getTime()).toBeGreaterThan(events[0].fireAt.getTime());
+  });
+
+  it('defaults safely and merges stored prayer preferences', () => {
+    const current = {
+      method: 'mwl',
+      asrSchool: 'standard',
+      cityId: 'london',
+      useDeviceLocation: true,
+      hijriAdjustment: 0,
+      notificationsEnabled: false,
+      enabledPrayers: { Fajr: true, Dhuhr: true, Asr: true, Maghrib: true, Isha: true },
+      advanceMinutes: 0,
+    } as PrayerSettings;
+    const merged = mergePrayerSettings({ method: 'invalid', cityId: 'paris', hijriAdjustment: 9, advanceMinutes: 7 }, current);
+    expect(merged.method).toBe('mwl');
+    expect(merged.cityId).toBe('paris');
+    expect(merged.hijriAdjustment).toBe(0);
+    expect(merged.advanceMinutes).toBe(0);
+    expect(merged.notificationsEnabled).toBe(false);
+  });
+
+  it('replaces only its own local notifications and schedules enabled prayers', async () => {
+    jest.useFakeTimers().setSystemTime(new Date('2025-05-01T00:00:00.000Z'));
+    const settings = {
+      method: 'mwl',
+      asrSchool: 'standard',
+      cityId: 'london',
+      useDeviceLocation: false,
+      notificationsEnabled: true,
+      enabledPrayers: { Fajr: true, Dhuhr: false, Asr: false, Maghrib: false, Isha: false },
+      advanceMinutes: 5,
+      setNotificationsEnabled: jest.fn(),
+    } as unknown as PrayerSettings;
+    await reschedulePrayerNotifications(settings, null);
+    expect(Notifications.cancelScheduledNotificationAsync).toHaveBeenCalledWith('our-existing-reminder');
+    expect(Notifications.cancelScheduledNotificationAsync).not.toHaveBeenCalledWith('another-feature');
+    expect(Notifications.scheduleNotificationAsync).toHaveBeenCalledTimes(7);
+    expect(Notifications.scheduleNotificationAsync).toHaveBeenCalledWith(expect.objectContaining({
+      content: expect.objectContaining({
+        title: 'Fajr prayer',
+        body: 'Fajr begins in 5 minutes.',
+        sound: 'default',
+        data: { prayer: 'Fajr', prayerTimes: true },
+      }),
+      trigger: expect.objectContaining({ type: 'date', date: expect.any(Date) }),
+    }));
+    jest.useRealTimers();
+  });
+});

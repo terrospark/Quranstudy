@@ -1,0 +1,97 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { create } from 'zustand';
+import { createJSONStorage, persist } from 'zustand/middleware';
+import { DEFAULT_CITY_ID } from './cities';
+import type { AsrSchool, CalculationMethodId, PrayerName } from './times';
+
+export const HIJRI_ADJUSTMENTS = [-1, 0, 1] as const;
+export const NOTIFICATION_ADVANCES = [0, 5, 10, 15, 30] as const;
+
+export type PrayerSettings = {
+  method: CalculationMethodId;
+  asrSchool: AsrSchool;
+  cityId: string;
+  useDeviceLocation: boolean;
+  hijriAdjustment: -1 | 0 | 1;
+  notificationsEnabled: boolean;
+  enabledPrayers: Record<PrayerName, boolean>;
+  advanceMinutes: (typeof NOTIFICATION_ADVANCES)[number];
+  setMethod: (method: CalculationMethodId) => void;
+  setAsrSchool: (school: AsrSchool) => void;
+  setCity: (cityId: string) => void;
+  setUseDeviceLocation: (enabled: boolean) => void;
+  setHijriAdjustment: (adjustment: -1 | 0 | 1) => void;
+  setNotificationsEnabled: (enabled: boolean) => void;
+  setPrayerEnabled: (prayer: PrayerName, enabled: boolean) => void;
+  setAdvanceMinutes: (minutes: (typeof NOTIFICATION_ADVANCES)[number]) => void;
+};
+
+const defaultEnabledPrayers: Record<PrayerName, boolean> = {
+  Fajr: true,
+  Dhuhr: true,
+  Asr: true,
+  Maghrib: true,
+  Isha: true,
+};
+
+export function mergePrayerSettings(persisted: unknown, current: PrayerSettings): PrayerSettings {
+  const saved = (persisted ?? {}) as Partial<PrayerSettings>;
+  const advances: readonly number[] = NOTIFICATION_ADVANCES;
+  const methods: readonly string[] = ['mwl', 'isna', 'umm-al-qura', 'egyptian', 'karachi'];
+  const enabled = saved.enabledPrayers;
+  return {
+    ...current,
+    method: methods.includes(saved.method ?? '') ? saved.method! : 'mwl',
+    asrSchool: saved.asrSchool === 'hanafi' ? 'hanafi' : 'standard',
+    cityId: typeof saved.cityId === 'string' ? saved.cityId : DEFAULT_CITY_ID,
+    useDeviceLocation: typeof saved.useDeviceLocation === 'boolean' ? saved.useDeviceLocation : true,
+    hijriAdjustment: saved.hijriAdjustment === -1 || saved.hijriAdjustment === 1 ? saved.hijriAdjustment : 0,
+    notificationsEnabled: saved.notificationsEnabled === true,
+    enabledPrayers: {
+      Fajr: typeof enabled?.Fajr === 'boolean' ? enabled.Fajr : true,
+      Dhuhr: typeof enabled?.Dhuhr === 'boolean' ? enabled.Dhuhr : true,
+      Asr: typeof enabled?.Asr === 'boolean' ? enabled.Asr : true,
+      Maghrib: typeof enabled?.Maghrib === 'boolean' ? enabled.Maghrib : true,
+      Isha: typeof enabled?.Isha === 'boolean' ? enabled.Isha : true,
+    },
+    advanceMinutes: advances.includes(saved.advanceMinutes ?? -1) ? saved.advanceMinutes! : 0,
+  };
+}
+
+export const usePrayerSettings = create<PrayerSettings>()(
+  persist(
+    (set) => ({
+      method: 'mwl',
+      asrSchool: 'standard',
+      cityId: DEFAULT_CITY_ID,
+      useDeviceLocation: true,
+      hijriAdjustment: 0,
+      notificationsEnabled: false,
+      enabledPrayers: defaultEnabledPrayers,
+      advanceMinutes: 0,
+      setMethod: (method) => set({ method }),
+      setAsrSchool: (asrSchool) => set({ asrSchool }),
+      setCity: (cityId) => set({ cityId, useDeviceLocation: false }),
+      setUseDeviceLocation: (useDeviceLocation) => set({ useDeviceLocation }),
+      setHijriAdjustment: (hijriAdjustment) => set({ hijriAdjustment }),
+      setNotificationsEnabled: (notificationsEnabled) => set({ notificationsEnabled }),
+      setPrayerEnabled: (prayer, enabled) => set((state) => ({ enabledPrayers: { ...state.enabledPrayers, [prayer]: enabled } })),
+      setAdvanceMinutes: (advanceMinutes) => set({ advanceMinutes }),
+    }),
+    {
+      name: 'jariya.prayer',
+      storage: createJSONStorage(() => AsyncStorage),
+      partialize: ({ method, asrSchool, cityId, useDeviceLocation, hijriAdjustment, notificationsEnabled, enabledPrayers, advanceMinutes }) => ({
+        method,
+        asrSchool,
+        cityId,
+        useDeviceLocation,
+        hijriAdjustment,
+        notificationsEnabled,
+        enabledPrayers,
+        advanceMinutes,
+      }),
+      merge: (persisted, current) => mergePrayerSettings(persisted, current),
+    },
+  ),
+);
