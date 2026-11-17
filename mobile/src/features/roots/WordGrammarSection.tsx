@@ -1,189 +1,234 @@
-import { router } from "expo-router";
-import { useMemo, useState } from "react";
+import { router } from 'expo-router';
+import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { AccessibleText as Text } from '../../ui/AccessibleText';
 import {
   isRootsUnavailable,
   useLemma,
   useWordGrammar,
   type LemmaParadigmForm,
   type RootOccurrence,
-} from "../../api/roots";
-import { copy } from "../../copy";
-import { useJariya } from "../../theme/theme";
-import { ErrorCard } from "../../ui/ErrorCard";
-import { Shimmer } from "../../ui/Shimmer";
-import { sheet } from "../reader/sheetStyles";
+  type WordGrammar,
+} from '../../api/roots';
+import { copy } from '../../copy';
+import { useJariya } from '../../theme/theme';
+import { AccessibleText as Text } from '../../ui/AccessibleText';
+import { ErrorCard } from '../../ui/ErrorCard';
+import { Shimmer } from '../../ui/Shimmer';
+import { sheet } from '../reader/sheetStyles';
+import { RootAyahRow } from './RootAyahRow';
+import { WordAyahRow } from './WordAyahRow';
 
-/** The parsed English grammar line immediately below the word's gloss. */
-export function WordGrammarLine({ location }: { location: string }) {
+/** The parsed grammar fields shown as compact chips below a word's gloss. */
+export function WordGrammarLine({
+  location,
+  variant = 'legacy',
+}: {
+  location: string;
+  variant?: 'legacy' | 'chips';
+}) {
   const j = useJariya();
   const { data, error, isPending, refetch } = useWordGrammar(location);
   if (error && isRootsUnavailable(error)) return null;
   if (error) return <ErrorCard error={error} message={copy.errorWord} onRetry={() => void refetch()} />;
-  if (isPending || !data)
-    return <Shimmer width="100%" height={28} radius={8} />;
-  return data.line ? (
-    <Text style={[sheet.rowText, styles.grammar, { color: j.muted }]}>
-      {data.line}
-    </Text>
-  ) : null;
+  if (isPending || !data) return <Shimmer width="100%" height={32} radius={16} />;
+
+  if (variant === 'legacy')
+    return data.line ? <Text style={[sheet.rowText, { color: j.soft }]}>{data.line}</Text> : null;
+
+  const chips = grammarChips(data);
+  if (chips.length === 0) return null;
+
+  return (
+    <View accessibilityLabel="Word grammar" style={styles.chips}>
+      {chips.map((chip) => (
+        <View key={chip} style={[styles.grammarChip, { backgroundColor: j.goldFaint }]}>
+          <Text style={[styles.grammarText, { color: j.ink }]}>{chip}</Text>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+function grammarChips(grammar: WordGrammar): string[] {
+  const title = (value: string | null) =>
+    value ? value.charAt(0).toLocaleUpperCase() + value.slice(1) : '';
+  const chips = [
+    title(grammar.pos),
+    grammar.verbForm ? `Form ${grammar.verbForm}` : '',
+    title(grammar.aspect),
+    title(grammar.person),
+    title(grammar.gender),
+    title(grammar.number),
+    title(grammar.mood),
+    title(grammar.voice),
+    title(grammar.case),
+    title(grammar.state),
+    title(grammar.participle),
+    grammar.verbalNoun ? 'Verbal noun' : '',
+    ...(grammar.prefixes ?? []).map((prefix) => `Prefix · ${prefix}`),
+    ...(grammar.suffixes ?? []).map((suffix) => `Suffix · ${suffix}`),
+  ];
+  return [...new Set(chips.filter(Boolean))];
 }
 
 /** Other uses of the same lemma and, for verbs, the attested Quranic paradigm. */
-export function WordLemmaSection({ location }: { location: string }) {
+export function WordLemmaSection({
+  location,
+  variant = 'legacy',
+}: {
+  location: string;
+  variant?: 'legacy' | 'cards';
+}) {
   const j = useJariya();
   const grammarQuery = useWordGrammar(location);
-  const { data, error, isPending, refetch } = useLemma(
-    grammarQuery.data?.lemma ?? "",
-  );
-  const [selected, setSelected] = useState<{
-    label: string;
-    occurrences: RootOccurrence[];
-  } | null>(null);
-  const otherOccurrences = (data?.occurrences ?? []).filter(
-    (o) => o.location !== location,
-  );
+  const { data, error, isPending, refetch } = useLemma(grammarQuery.data?.lemma ?? '');
+  const [selected, setSelected] = useState<{ label: string; occurrences: RootOccurrence[] } | null>(null);
+  const [visibleCount, setVisibleCount] = useState(INITIAL_OCCURRENCES);
+  const groupedOccurrences = useMemo(() => groupOccurrences(data?.occurrences ?? []), [data?.occurrences]);
+  const shownOccurrences = groupedOccurrences.slice(0, visibleCount);
 
   if (grammarQuery.error && isRootsUnavailable(grammarQuery.error)) return null;
   if (grammarQuery.error)
-    return (
-      <ErrorCard
-        error={grammarQuery.error}
-        message={copy.errorWord}
-        onRetry={() => void grammarQuery.refetch()}
-      />
-    );
+    return <ErrorCard error={grammarQuery.error} message={copy.errorWord} onRetry={() => void grammarQuery.refetch()} />;
   if (!grammarQuery.data?.lemma) return null;
   if (error && isRootsUnavailable(error)) return null;
   if (error) return <ErrorCard error={error} message={copy.errorWord} onRetry={() => void refetch()} />;
-  if (isPending || !data)
-    return <Shimmer width="100%" height={48} radius={12} />;
+  if (isPending || !data) return <Shimmer width="100%" height={48} radius={12} />;
 
-  const paradigm =
-    grammarQuery.data.pos === "verb" ? (data.paradigm ?? []) : [];
-  if (otherOccurrences.length === 0 && paradigm.length === 0) return null;
+  const paradigm = grammarQuery.data.pos === 'verb' ? (data.paradigm ?? []) : [];
+  if (groupedOccurrences.length === 0 && paradigm.length === 0) return null;
 
   return (
     <View style={styles.section}>
-      {otherOccurrences.length > 0 && (
+      {groupedOccurrences.length > 0 ? (
         <View style={styles.section}>
-          <Text
-            accessibilityRole="header"
-            style={[sheet.label, { color: j.muted }]}
-          >
+          <Text accessibilityRole="header" style={[sheet.label, { color: j.muted }]}>
             Same word (lemma)
           </Text>
           <Text style={[sheet.rowText, { color: j.soft }]}>
-            {data.count} occurrence{data.count === 1 ? "" : "s"}
+            {data.count} occurrence{data.count === 1 ? '' : 's'}
           </Text>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={copy.seeAllOccurrencesLabel(data.count)}
-            onPress={() =>
-              router.push(`/words/study?lemma=${encodeURIComponent(grammarQuery.data?.lemma ?? "")}`)
-            }
+            onPress={() => router.push(`/words/study?lemma=${encodeURIComponent(grammarQuery.data?.lemma ?? '')}`)}
             style={styles.seeAllLink}
           >
             <Text style={[styles.seeAllText, { color: j.accent }]}>
               {copy.seeAllOccurrences(data.count)}
             </Text>
           </Pressable>
-          {otherOccurrences.map((occurrence) => (
-            <OccurrenceButton
-              key={occurrence.location}
-              occurrence={occurrence}
-              label={`Ayah ${occurrence.verseKey} · word ${occurrence.location.split(":")[2]}`}
-            />
-          ))}
+          {variant === 'cards'
+            ? shownOccurrences.map((ayah) => (
+                <WordAyahRow key={ayah.verseKey} verseKey={ayah.verseKey} locations={ayah.locations} />
+              ))
+            : data.occurrences.map((occurrence) => (
+                <RootAyahRow
+                  key={occurrence.location}
+                  verseKey={occurrence.verseKey}
+                  location={occurrence.location}
+                  accessibilityLabel={`Ayah ${occurrence.verseKey} · word ${occurrence.location.split(':')[2]}`}
+                />
+              ))}
+          {variant === 'cards' && groupedOccurrences.length > 5 ? (
+            <View style={styles.pagination}>
+              {visibleCount < groupedOccurrences.length ? (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={visibleCount === 5 ? `Show all ${data.count}` : `Show more occurrences`}
+                  onPress={() =>
+                    setVisibleCount((count) => Math.min(groupedOccurrences.length, count + 10))
+                  }
+                  style={styles.pageButton}
+                >
+                  <Text style={[styles.seeAllText, { color: j.accent }]}>
+                    {visibleCount === 5 ? `Show all ${data.count}` : 'Show more'}
+                  </Text>
+                </Pressable>
+              ) : null}
+              {visibleCount > 5 ? (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Show less"
+                  onPress={() => setVisibleCount(5)}
+                  style={styles.pageButton}
+                >
+                  <Text style={[styles.seeAllText, { color: j.accent }]}>Show less</Text>
+                </Pressable>
+              ) : null}
+            </View>
+          ) : null}
         </View>
-      )}
-      {paradigm.length > 0 && (
-        <VerbParadigm
-          forms={paradigm}
-          selected={selected}
-          onSelect={setSelected}
-        />
-      )}
+      ) : null}
+      {paradigm.length > 0 ? (
+        <VerbParadigm forms={paradigm} selected={selected} onSelect={setSelected} variant={variant} />
+      ) : null}
     </View>
   );
+}
+
+function groupOccurrences(occurrences: RootOccurrence[]) {
+  const groups = new Map<string, Set<string>>();
+  for (const occurrence of occurrences) {
+    const locations = groups.get(occurrence.verseKey) ?? new Set<string>();
+    locations.add(occurrence.location);
+    groups.set(occurrence.verseKey, locations);
+  }
+  return [...groups.entries()].map(([verseKey, locations]) => ({
+    verseKey,
+    locations: [...locations],
+  }));
 }
 
 function VerbParadigm({
   forms,
   selected,
   onSelect,
+  variant,
 }: {
   forms: LemmaParadigmForm[];
   selected: { label: string; occurrences: RootOccurrence[] } | null;
-  onSelect: (
-    value: { label: string; occurrences: RootOccurrence[] } | null,
-  ) => void;
+  onSelect: (value: { label: string; occurrences: RootOccurrence[] } | null) => void;
+  variant: 'legacy' | 'cards';
 }) {
   const j = useJariya();
   const rows = useMemo(() => {
-    const keys = new Map<
-      string,
-      { person: string; gender: string | null; number: string | null }
-    >();
+    const keys = new Map<string, { person: string; gender: string | null; number: string | null }>();
     for (const form of forms) {
-      const key = [form.person, form.gender ?? "", form.number ?? ""].join("|");
-      keys.set(key, {
-        person: form.person,
-        gender: form.gender,
-        number: form.number,
-      });
+      const key = [form.person, form.gender ?? '', form.number ?? ''].join('|');
+      keys.set(key, { person: form.person, gender: form.gender, number: form.number });
     }
-    const personOrder = (person: string) =>
-      person.startsWith("1") ? 1 : person.startsWith("2") ? 2 : 3;
+    const personOrder = (person: string) => (person.startsWith('1') ? 1 : person.startsWith('2') ? 2 : 3);
     return [...keys.values()].sort(
       (a, b) =>
         personOrder(a.person) - personOrder(b.person) ||
-        (a.gender ?? "").localeCompare(b.gender ?? "") ||
-        (a.number ?? "").localeCompare(b.number ?? ""),
+        (a.gender ?? '').localeCompare(b.gender ?? '') ||
+        (a.number ?? '').localeCompare(b.number ?? ''),
     );
   }, [forms]);
-  const aspects = ["perfect", "imperfect", "imperative"] as const;
+  const aspects = ['perfect', 'imperfect', 'imperative'] as const;
 
   return (
     <View style={styles.section}>
-      <Text
-        accessibilityRole="header"
-        style={[sheet.label, { color: j.muted }]}
-      >
+      <Text accessibilityRole="header" style={[sheet.label, { color: j.muted }]}>
         Verb paradigm
       </Text>
       <ScrollView horizontal showsHorizontalScrollIndicator={false}>
         <View>
           <View style={styles.tableRow}>
-            <Text
-              style={[styles.person, styles.columnLabel, { color: j.muted }]}
-            >
-              Person
-            </Text>
+            <Text style={[styles.person, styles.columnLabel, { color: j.muted }]}>Person</Text>
             {aspects.map((aspect) => (
-              <Text
-                key={aspect}
-                style={[styles.headerCell, { color: j.muted }]}
-              >
+              <Text key={aspect} style={[styles.headerCell, { color: j.muted }]}>
                 {aspect}
               </Text>
             ))}
           </View>
           {rows.map((row) => {
-            const rowKey = [
-              row.person,
-              row.gender ?? "",
-              row.number ?? "",
-            ].join("|");
-            const rowLabel = [row.person, row.gender, row.number]
-              .filter(Boolean)
-              .join(" ");
+            const rowKey = [row.person, row.gender ?? '', row.number ?? ''].join('|');
+            const rowLabel = [row.person, row.gender, row.number].filter(Boolean).join(' ');
             return (
               <View key={rowKey} style={styles.tableRow}>
-                <Text style={[styles.person, { color: j.ink }]}>
-                  {rowLabel}
-                </Text>
+                <Text style={[styles.person, { color: j.ink }]}>{rowLabel}</Text>
                 {aspects.map((aspect) => {
                   const matches = forms.filter(
                     (form) =>
@@ -192,53 +237,25 @@ function VerbParadigm({
                       form.gender === row.gender &&
                       form.number === row.number,
                   );
-                  const occurrences = matches.flatMap(
-                    (form) => form.occurrences,
-                  );
-                  const count = matches.reduce(
-                    (total, form) => total + form.count,
-                    0,
-                  );
-                  if (count === 0)
-                    return <View key={aspect} style={styles.cell} />;
-                  const voices = [
-                    ...new Set(
-                      matches.map((form) => form.voice).filter(Boolean),
-                    ),
-                  ];
-                  const label = `${rowLabel}, ${aspect}${voices.length ? `, ${voices.join(" and ")}` : ""}, ${count} occurrence${count === 1 ? "" : "s"}`;
+                  const occurrences = matches.flatMap((form) => form.occurrences);
+                  const count = matches.reduce((total, form) => total + form.count, 0);
+                  if (count === 0) return <View key={aspect} style={styles.cell} />;
+                  const voices = [...new Set(matches.map((form) => form.voice).filter(Boolean))];
+                  const label = `${rowLabel}, ${aspect}${voices.length ? `, ${voices.join(' and ')}` : ''}, ${count} occurrence${count === 1 ? '' : 's'}`;
                   return (
                     <Pressable
                       key={aspect}
                       accessibilityRole="button"
                       accessibilityLabel={label}
-                      onPress={() =>
-                        onSelect(
-                          selected?.label === label
-                            ? null
-                            : { label, occurrences },
-                        )
-                      }
-                      style={[
-                        styles.cell,
-                        styles.filledCell,
-                        { backgroundColor: j.buttonFill },
-                      ]}
+                      onPress={() => onSelect(selected?.label === label ? null : { label, occurrences })}
+                      style={[styles.cell, styles.filledCell, { backgroundColor: j.buttonFill }]}
                     >
-                      <Text style={[styles.cellCount, { color: j.buttonInk }]}>
-                        {count}
-                      </Text>
-                      {voices.length > 0 && (
-                        <Text
-                          style={[styles.cellVoice, { color: j.buttonInk }]}
-                        >
-                          {voices
-                            .map((voice) =>
-                              voice === "active" ? "act" : "pass",
-                            )
-                            .join("/")}
+                      <Text style={[styles.cellCount, { color: j.buttonInk }]}>{count}</Text>
+                      {voices.length > 0 ? (
+                        <Text style={[styles.cellVoice, { color: j.buttonInk }]}>
+                          {voices.map((voice) => (voice === 'active' ? 'act' : 'pass')).join('/')}
                         </Text>
-                      )}
+                      ) : null}
                     </Pressable>
                   );
                 })}
@@ -247,89 +264,53 @@ function VerbParadigm({
           })}
         </View>
       </ScrollView>
-      {selected && (
+      {selected ? (
         <View style={styles.selected}>
-          <Text style={[sheet.rowText, { color: j.ink }]}>
-            {selected.label}
-          </Text>
-          {selected.occurrences.map((occurrence) => (
-            <OccurrenceButton
-              key={occurrence.location}
-              occurrence={occurrence}
-              label={`Ayah ${occurrence.verseKey} · word ${occurrence.location.split(":")[2]}`}
-            />
-          ))}
+          <Text style={[sheet.rowText, { color: j.ink }]}>{selected.label}</Text>
+          {variant === 'cards'
+            ? groupOccurrences(selected.occurrences).map((ayah) => (
+                <WordAyahRow key={ayah.verseKey} verseKey={ayah.verseKey} locations={ayah.locations} />
+              ))
+            : selected.occurrences.map((occurrence) => (
+                <RootAyahRow
+                  key={occurrence.location}
+                  verseKey={occurrence.verseKey}
+                  location={occurrence.location}
+                  accessibilityLabel={`Ayah ${occurrence.verseKey} · word ${occurrence.location.split(':')[2]}`}
+                />
+              ))}
         </View>
-      )}
+      ) : null}
     </View>
   );
 }
 
-function OccurrenceButton({
-  occurrence,
-  label,
-}: {
-  occurrence: RootOccurrence;
-  label: string;
-}) {
-  const j = useJariya();
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      onPress={() => {
-        const [chapter, verse] = occurrence.verseKey.split(":");
-        router.push(`/reader/${chapter}?verse=${verse}`);
-      }}
-      style={[styles.occurrence, { borderColor: j.outline }]}
-    >
-      <Text style={[sheet.rowText, { color: j.ink }]}>{label}</Text>
-      <Text style={[styles.chevron, { color: j.accent }]}>›</Text>
-    </Pressable>
-  );
-}
+const INITIAL_OCCURRENCES = 5;
 
 const styles = StyleSheet.create({
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  grammarChip: { minHeight: 36, justifyContent: 'center', borderRadius: 18, paddingHorizontal: 12, paddingVertical: 6 },
+  grammarText: { fontFamily: 'Inter-Medium', fontSize: 14, lineHeight: 20 },
   section: { gap: 8 },
-  grammar: { fontSize: 14, lineHeight: 20 },
-  occurrence: {
-    minHeight: 44,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    paddingHorizontal: 4,
-  },
-  seeAllLink: { minHeight: 44, justifyContent: "center", alignSelf: "flex-start" },
-  seeAllText: { fontFamily: "Inter-SemiBold", fontSize: 16 },
-  chevron: { fontFamily: "Inter-SemiBold", fontSize: 22 },
-  tableRow: { flexDirection: "row", alignItems: "center", gap: 4 },
-  person: {
-    minWidth: 124,
-    maxWidth: 124,
-    fontFamily: "Inter-Regular",
-    fontSize: 12,
-    lineHeight: 16,
-  },
+  seeAllLink: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' },
+  seeAllText: { fontFamily: 'Inter-SemiBold', fontSize: 16 },
+  pagination: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  pageButton: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 8 },
+  tableRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  person: { minWidth: 124, maxWidth: 124, fontFamily: 'Inter-Regular', fontSize: 12, lineHeight: 16 },
   columnLabel: { fontSize: 13 },
   headerCell: {
     width: 72,
     minHeight: 44,
-    textAlign: "center",
-    textAlignVertical: "center",
-    textTransform: "capitalize",
-    fontFamily: "Inter-Medium",
+    textAlign: 'center',
+    textAlignVertical: 'center',
+    textTransform: 'capitalize',
+    fontFamily: 'Inter-Medium',
     fontSize: 12,
   },
-  cell: {
-    width: 72,
-    minHeight: 44,
-    justifyContent: "center",
-    alignItems: "center",
-    borderRadius: 8,
-  },
+  cell: { width: 72, minHeight: 44, justifyContent: 'center', alignItems: 'center', borderRadius: 8 },
   filledCell: { marginVertical: 2 },
-  cellCount: { fontFamily: "Inter-SemiBold", fontSize: 14 },
-  cellVoice: { fontFamily: "Inter-Regular", fontSize: 10 },
+  cellCount: { fontFamily: 'Inter-SemiBold', fontSize: 14 },
+  cellVoice: { fontFamily: 'Inter-Regular', fontSize: 10 },
   selected: { gap: 4, marginTop: 4 },
 });

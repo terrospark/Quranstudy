@@ -14,6 +14,8 @@ interface Props {
   /** Backward-compatible single matching word. */
   location?: string;
   verseKey: string;
+  /** Override the root-specific label when this row is reused in another context. */
+  accessibilityLabel?: string;
 }
 
 /**
@@ -21,14 +23,19 @@ interface Props {
  * background; the Quran text itself never animates). The verse comes from the reader's cached
  * chapter query, so only rows that are on screen cause a fetch.
  */
-export const RootAyahRow = memo(function RootAyahRow({ locations: providedLocations, location, verseKey }: Props) {
+export const RootAyahRow = memo(function RootAyahRow({
+  locations: providedLocations,
+  location,
+  verseKey,
+  accessibilityLabel: providedAccessibilityLabel,
+}: Props) {
   const j = useJariya();
   const { verse, error, refetch } = useVerse(verseKey);
   const [chapter = '', verseNumber = ''] = verseKey.split(':');
   const hl = verseHighlight(j);
   const locations = useMemo(() => providedLocations ?? (location ? [location] : []), [location, providedLocations]);
   const matches = useMemo(() => new Set(locations), [locations]);
-  const accessibilityLabel = `Ayah ${verseKey}${
+  const accessibilityLabel = providedAccessibilityLabel ?? `Ayah ${verseKey}${
     locations.length > 1 ? `, ${locations.length} root words highlighted` : ', root word highlighted'
   }`;
   // Shimmer means loading; when the chapter failed, say so and let a tap try again.
