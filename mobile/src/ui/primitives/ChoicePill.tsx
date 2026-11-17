@@ -72,7 +72,10 @@ export function ChoicePill<T extends string>({ options, value, onChange, label }
           >
             <Text
               maxFontSizeMultiplier={MAX_FONT_SCALE}
-              style={[styles.text, { color: j.ink, fontFamily: selected ? font.uiSemiBold : font.uiMedium }]}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.8}
+              style={[styles.text, { color: selected ? j.buttonInk : j.ink, fontFamily: selected ? font.uiSemiBold : font.uiMedium }]}
             >
               {o.label}
             </Text>

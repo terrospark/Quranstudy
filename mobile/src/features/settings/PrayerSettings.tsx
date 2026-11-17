@@ -160,7 +160,7 @@ export function PrayerSettingsPanel() {
           <>
             {PRAYER_NAMES.map((prayer: PrayerName, index) => (
               <View key={prayer} style={styles.switchRow}>
-                <Text style={[styles.rowLabel, { color: j.ink }]}>{prayer}</Text>
+                <Text style={[styles.rowLabel, styles.switchText, { color: j.ink }]}>{prayer}</Text>
                 <Switch
                   accessibilityLabel={`${prayer} reminder`}
                   value={settings.enabledPrayers[prayer]}

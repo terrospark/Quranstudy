@@ -143,9 +143,9 @@ export const TafsirText = memo(function TafsirText({
           event.stopPropagation();
           setExpandedArabic((current) => new Set(current).add(id));
         }}
-        style={[styles.arabicChip, inline && styles.inlineArabic]}
+        style={[styles.arabicChip, { backgroundColor: j.dark ? 'rgba(255,255,255,0.14)' : '#F2E8CE' }, inline && styles.inlineArabic]}
       >
-          <Text style={[styles.chipText, { color: palette.heading }]}>{copy.tafsirArabicChip}</Text>
+          <Text style={[styles.chipText, { color: j.dark ? '#F1E6C8' : palette.heading }]}>{copy.tafsirArabicChip}</Text>
       </Pressable>
     );
   };
@@ -298,7 +298,7 @@ const styles = StyleSheet.create({
   highlighted: { backgroundColor: '#F4E4B8', paddingHorizontal: 8, paddingVertical: 4, marginHorizontal: -8 },
   arabic: { fontFamily: QURAN, textAlign: 'right', writingDirection: 'rtl' },
   arabicChip: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start', paddingHorizontal: 12, borderRadius: 22, backgroundColor: '#F2E8CE' },
-  inlineArabic: { minHeight: 44, marginHorizontal: 2 },
+  inlineArabic: { marginHorizontal: 2 },
   expandedArabic: { minHeight: 44, justifyContent: 'center', paddingVertical: 4 },
   chipText: { fontFamily: font.uiMedium, fontSize: 14 },
   inlineRuns: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' },
