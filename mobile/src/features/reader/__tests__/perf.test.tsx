@@ -4,6 +4,7 @@
  */
 import type { ReactElement } from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { useActiveLearnerId, useChapters, useMarkDone, useRecitation, useReciters, useVerses, useWird } from '../../../api/queries';
@@ -150,6 +151,31 @@ describe('a playback tick in a long ayah', () => {
     (wordText as jest.Mock).mockClear();
     await tick({ playing: false });
     await tick({ playing: true });
+    expect(cellRenders()).toBe(0);
+  });
+
+  it('moves the Mushaf highlight between lines without rebuilding the list text', async () => {
+    useReaderSettings.setState({ layout: 'mushaf', highlightStyle: 'glow' });
+    const firstVerse = {
+      ...verses[0],
+      words: verses[0].words.slice(0, 4).map((item, index) => ({ ...item, pageNumber: 1, lineNumber: index < 2 ? 1 : 2 })),
+    };
+    (useVerses as jest.Mock).mockReturnValue({ data: [firstVerse], isLoading: false, error: null, refetch: jest.fn() });
+    await render(wrap(<ReaderScreen chapter={2} />));
+
+    const list = screen.getByTestId('reader-list');
+    expect(list.props.getItemType({ type: 'line' }, 0)).toBe('mushaf-line');
+
+    const textColor = (text: string) => StyleSheet.flatten(screen.getByText(text).props.style).color;
+    const firstColor = textColor('w2:1:1');
+    const nextLineColor = textColor('w2:1:3');
+    expect(firstColor).not.toBe(nextLineColor);
+
+    (wordText as jest.Mock).mockClear();
+    await tick({ word: 3 });
+
+    expect(textColor('w2:1:1')).toBe(nextLineColor);
+    expect(textColor('w2:1:3')).toBe(firstColor);
     expect(cellRenders()).toBe(0);
   });
 });

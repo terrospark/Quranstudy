@@ -152,6 +152,16 @@ export const MushafLine = memo(function MushafLine({
   const [fitState, setFitState] = useState({ key: item.key, font: baseFont, scale: 1 });
   const fit = fitState.key === item.key && fitState.font === baseFont ? fitState.scale : 1;
   const updateFit = useCallback((scale: number) => setFitState({ key: item.key, font: baseFont, scale }), [item.key, baseFont]);
+  const wordKeyByLocation = useMemo(
+    () => new Map(item.tokens.filter((token) => !token.marker).map((token) => [`${token.verseKey}:${token.word.position}`, token.key])),
+    [item],
+  );
+  const activeKey = usePlayer(
+    useCallback(
+      (state) => state.verseKey && state.word !== null ? wordKeyByLocation.get(`${state.verseKey}:${state.word}`) ?? null : null,
+      [wordKeyByLocation],
+    ),
+  );
 
   useEffect(() => {
     const measuredWidths = Object.values(baseWidths);
@@ -175,12 +185,14 @@ export const MushafLine = memo(function MushafLine({
     <View
       testID={item.key}
       onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
-      style={[styles.line, { minHeight: lineHeight * fit + 8, justifyContent: item.centered || item.tokens.filter((token) => !token.marker).length <= 3 ? 'center' : 'space-between' }]}
+      // Reserve the un-fitted row height so measuring a long line never shifts the list below it.
+      style={[styles.line, { minHeight: lineHeight + 8, justifyContent: item.centered || item.tokens.filter((token) => !token.marker).length <= 3 ? 'center' : 'space-between' }]}
     >
       {item.tokens.map((token) => (
         <MushafWord
           key={token.key}
           token={token}
+          active={!token.marker && activeKey === token.key}
           family={face.family}
           fontSize={baseFont * fit}
           lineHeight={lineHeight * fit}
@@ -202,6 +214,7 @@ export const MushafLine = memo(function MushafLine({
 
 const MushafWord = memo(function MushafWord({
   token,
+  active,
   family,
   fontSize,
   lineHeight,
@@ -217,6 +230,7 @@ const MushafWord = memo(function MushafWord({
   onLayout,
 }: {
   token: MushafToken;
+  active: boolean;
   family: string;
   fontSize: number;
   lineHeight: number;
@@ -231,7 +245,6 @@ const MushafWord = memo(function MushafWord({
   fadeMs: number;
   onLayout: (key: string, width: number) => void;
 }) {
-  const active = usePlayer((s) => !token.marker && s.verseKey === token.verseKey && s.word === token.word.position);
   const measurable = useRef<Measurable>(null);
   useEffect(() => {
     if (active) measureAndReport(measurable);

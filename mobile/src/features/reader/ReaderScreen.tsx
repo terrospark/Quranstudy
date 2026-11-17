@@ -47,6 +47,7 @@ interface Props {
 
 type ReaderListItem = Verse | MushafItem;
 const readerItemKey = (item: ReaderListItem) => ('type' in item ? item.key : item.verseKey);
+const readerItemType = (item: ReaderListItem) => ('type' in item ? `mushaf-${item.type}` : 'verse');
 /**
  * An ayah counts as on screen once a fifth of it shows, so a sliver left under the floating
  * header is not "the first ayah" for bookmarks, the saved place or the pill's Play. A fifth
@@ -322,6 +323,7 @@ export function ReaderScreen({ chapter, initialVerse }: Props) {
         data={(layout === 'mushaf' ? mushafItems : verses.data) as ReaderListItem[]}
         extraData={renderItem}
         keyExtractor={readerItemKey}
+        getItemType={readerItemType}
         renderItem={renderItem}
         initialScrollIndex={initialIndex > 0 ? initialIndex : undefined}
         // FlashList puts the item at the top and adds viewOffset: negative clears the header.
