@@ -35,7 +35,7 @@ const verseKeyOf = (location: string) => location.split(':').slice(0, 2).join(':
 /** The word for the session's root step: from the portion just read, else the root of the day. */
 export function useSessionRoot(portion: WirdPortion | null): SessionRoot {
   const keys = portion ? portion.keys.slice(0, MAX_AYAT) : [];
-  const results = useQueries({ queries: keys.map(ayahRootsQuery) });
+  const results = useQueries({ queries: keys.map((verseKey) => ayahRootsQuery(verseKey)) });
   // The root of the day is only the fallback for a session with no portion.
   const day = useRootOfTheDay(
     chapterOfPath(useReaderPosition((s) => s.lastReaderPath)),
