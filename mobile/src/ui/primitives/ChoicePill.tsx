@@ -54,7 +54,7 @@ export function ChoicePill<T extends string>({ options, value, onChange, label }
       <Animated.View
         testID="segmented-pill-selected"
         pointerEvents="none"
-        style={[styles.pill, { width: segW, backgroundColor: j.card, borderColor: j.goldText }, pill]}
+        style={[styles.pill, { width: segW, backgroundColor: j.buttonFill, borderColor: j.buttonFill }, pill]}
       />
       {options.map((o) => {
         const selected = o.value === value;
