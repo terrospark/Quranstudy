@@ -347,7 +347,7 @@ export function ReaderScreen({ chapter, initialVerse }: Props) {
           onMomentumScrollEnd={onMomentumScrollEnd}
           onScroll={onScroll}
           scrollEventThrottle={32}
-          drawDistance={1500}
+          drawDistance={900}
           onViewableItemsChanged={onViewableItemsChanged}
           viewabilityConfig={VIEWABILITY}
           contentContainerStyle={{ paddingTop: top, paddingBottom: insets.bottom + BOTTOM_CLEARANCE }}

@@ -19,7 +19,7 @@ import { readingStyleColors } from '../../theme/readingStyles';
 import { blend } from '../../theme/contrast';
 import { arabicFace, wordText } from './script';
 import { parseTajweed, tajweedColour } from './tajweed';
-import { markStyle, verseHighlight, wordFadeMs } from './highlight';
+import { markStyle, verseHighlight } from './highlight';
 import { useUserHighlights } from './userHighlights';
 import { Icon } from '../../ui/icons';
 import { useEasedProgress } from '../../ui/ProgressLine';
@@ -103,11 +103,8 @@ const WordCell = memo(function WordCell({ word, verseKey, script, active, g, fad
       onLongPress={(event) => { event.stopPropagation(); router.push(`/reader/ayah?key=${verseKey}`); }}
       style={mark ? [styles.markedWord, mark] : undefined}
     >
-      {/* Only this background fades; the Quran text inside never animates. */}
-      <Animated.View
-        testID={`word-${word.location}`}
-        style={[styles.word, { height: g.cellHeight }, fadeStyle(active ? hl.word : hl.clear, wordFadeMs(fadeMs))]}
-      >
+      {/* A plain view: a colour transition on every word made scrolling stutter. */}
+      <View testID={`word-${word.location}`} style={[styles.word, { height: g.cellHeight, backgroundColor: active ? hl.word : hl.clear }]}>
         <Text
           accessibilityLanguage="ar"
           // Font size and cell height are computed together in wordGeometry.
@@ -135,7 +132,7 @@ const WordCell = memo(function WordCell({ word, verseKey, script, active, g, fad
           {word.translation.text}
         </Text>}
         {known ? <View pointerEvents="none" accessible={false} style={styles.knownDot} /> : null}
-      </Animated.View>
+      </View>
     </Pressable>
   );
 });
