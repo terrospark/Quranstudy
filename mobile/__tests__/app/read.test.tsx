@@ -1,18 +1,28 @@
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
-import { ScrollView } from 'react-native';
+import { fireEvent, render, screen } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import Read from '../../app/(tabs)/read';
-import { useIsFocused } from 'expo-router';
-import { useActiveLearnerId, useChapters, useJuzs, useMe } from '../../src/api/queries';
+import { router, useIsFocused } from 'expo-router';
+import { useActiveLearnerId, useChapters, useJuzs, useMe, useWird } from '../../src/api/queries';
+import { useWirdHistory } from '../../src/api/family';
+import { useReadingStats } from '../../src/api/reading';
+import { useVerseByKey } from '../../src/api/hifz';
 
 jest.mock('../../src/ui/swift/available', () => ({ swiftUIScreens: () => false }));
 jest.mock('expo-router', () => ({ router: { push: jest.fn() }, useIsFocused: jest.fn(() => true) }));
+jest.mock('../../src/haptics', () => ({ haptics: { select: jest.fn() } }));
 jest.mock('../../src/api/queries', () => ({
   useActiveLearnerId: jest.fn(),
   useChapters: jest.fn(),
   useJuzs: jest.fn(),
   useMe: jest.fn(),
+  useWird: jest.fn(),
 }));
+jest.mock('../../src/api/family', () => ({ useWirdHistory: jest.fn() }));
+jest.mock('../../src/api/reading', () => ({
+  ...jest.requireActual('../../src/api/reading'),
+  useReadingStats: jest.fn(),
+}));
+jest.mock('../../src/api/hifz', () => ({ useVerseByKey: jest.fn() }));
 jest.mock('@react-native-async-storage/async-storage', () =>
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
@@ -22,46 +32,80 @@ const frame = { x: 0, y: 0, width: 390, height: 844 };
 const insets = { top: 0, bottom: 0, left: 0, right: 0 };
 
 beforeEach(() => {
+  jest.clearAllMocks();
   (useIsFocused as jest.Mock).mockReturnValue(true);
   (useMe as jest.Mock).mockReturnValue({ data: undefined });
   (useActiveLearnerId as jest.Mock).mockReturnValue(null);
   (useChapters as jest.Mock).mockReturnValue({
-    data: [{ id: 1, nameSimple: 'Al-Fatihah', nameArabic: 'الفاتحة', translatedName: 'The Opener', versesCount: 7, revelationPlace: 'makkah', firstPage: 1, bismillahPre: false }],
+    data: [
+      { id: 1, nameSimple: 'Al-Fatihah', nameArabic: 'الفاتحة', translatedName: 'The Opening', versesCount: 7, revelationPlace: 'makkah', firstPage: 1, bismillahPre: false },
+      { id: 2, nameSimple: 'Al-Baqarah', nameArabic: 'البقرة', translatedName: 'The Cow', versesCount: 286, revelationPlace: 'madinah', firstPage: 2, bismillahPre: false },
+      { id: 3, nameSimple: 'Ali-Imran', nameArabic: 'آل عمران', translatedName: 'Family of Imran', versesCount: 200, revelationPlace: 'madinah', firstPage: 50, bismillahPre: false },
+    ],
     isLoading: false,
     error: null,
     refetch: jest.fn(),
   });
-  (useJuzs as jest.Mock).mockReturnValue({ data: [{ number: 1, verseMapping: { 1: '1-7' } }], isLoading: false, error: null, refetch: jest.fn() });
+  (useJuzs as jest.Mock).mockReturnValue({
+    data: [
+      { number: 1, verseMapping: { 1: '1-7', 2: '1-141' } },
+      { number: 2, verseMapping: { 2: '142-252' } },
+      { number: 3, verseMapping: { 2: '253-286', 3: '1-92' } },
+    ],
+    isLoading: false,
+    error: null,
+    refetch: jest.fn(),
+  });
+  (useWird as jest.Mock).mockReturnValue({ data: { streak: { current: 2 } } });
+  (useWirdHistory as jest.Mock).mockReturnValue({ data: [] });
+  (useReadingStats as jest.Mock).mockReturnValue({ data: undefined });
+  (useVerseByKey as jest.Mock).mockImplementation((key: string) => ({
+    data: key === '1:1' ? { verseKey: '1:1', textUthmani: 'بِسْمِ اللَّهِ', pageNumber: 1 } : undefined,
+  }));
 });
 
-it('switches between the surah and juz lists, each keeping its own scroll offset', async () => {
-  jest.useFakeTimers();
+it('switches between grouped surahs and juz starts', async () => {
   await render(
     <SafeAreaProvider initialMetrics={{ frame, insets }}>
       <Read />
     </SafeAreaProvider>,
   );
-  expect(screen.getByText('Read the Quran')).toBeTruthy();
-  expect(screen.getByText('Al-Fatihah')).toBeTruthy();
+  expect(screen.getByRole('tab', { name: 'Surahs' })).toBeTruthy();
+  expect(screen.getByText('1. Al-Fatihah')).toBeTruthy();
+  expect(screen.getByTestId('surah-group-1')).toBeTruthy();
+  expect(screen.getByText('3. Ali-Imran')).toBeTruthy();
+  expect(screen.queryByTestId('recent-pages-card')).toBeNull();
 
-  const scroll = screen.getByTestId('large-title-scroll');
-  // The jest ScrollView mock shares one scrollTo mock across instances.
-  const scrollTo = (ScrollView as unknown as { prototype: { scrollTo: jest.Mock } }).prototype.scrollTo;
-  scrollTo.mockClear();
-  // The scroll handler keeps the offset on the UI thread; nothing is scheduled on JS.
-  await act(async () => fireEvent.scroll(scroll, { nativeEvent: { contentOffset: { y: 30 } } }));
+  await fireEvent.press(screen.getByRole('button', { name: "Juz' 1, collapse" }));
+  expect(screen.queryByText('1. Al-Fatihah')).toBeNull();
+  await fireEvent.press(screen.getByRole('tab', { name: "Juz'" }));
+  expect(screen.getByText("Juz' 1", { exact: true })).toBeTruthy();
+  expect(screen.getByText("Juz' 1 start")).toBeTruthy();
+  expect(screen.queryByText('1. Al-Fatihah')).toBeNull();
+  await fireEvent.press(screen.getByRole('button', { name: /^Juz' 1 starts at/ }));
+  expect(router.push).toHaveBeenCalledWith('/reader/1?verse=1');
+  await fireEvent.press(screen.getByRole('tab', { name: 'Surahs' }));
+  expect(screen.getByText('1. Al-Fatihah')).toBeTruthy();
+});
 
-  await fireEvent.press(screen.getByRole('tab', { name: 'Juz' }));
-  await act(async () => jest.runOnlyPendingTimers());
-  expect(screen.getByText('Juz 1')).toBeTruthy();
-  expect(screen.queryByText('Al-Fatihah')).toBeNull();
-  expect(scrollTo).toHaveBeenLastCalledWith({ y: 0, animated: false });
-
-  await fireEvent.press(screen.getByRole('tab', { name: 'Surah' }));
-  await act(async () => jest.runOnlyPendingTimers());
-  expect(screen.getByText('Al-Fatihah')).toBeTruthy();
-  expect(scrollTo).toHaveBeenLastCalledWith({ y: 30, animated: false });
-  jest.useRealTimers();
+it('shows real recent reads and opens the saved reading position', async () => {
+  (useReadingStats as jest.Mock).mockReturnValue({
+    data: {
+      chapters: [{ chapter: 2, read: 3, lastVerse: 3, lastDate: '2026-11-17' }],
+      ayatRead: 3,
+      points: 0,
+      seconds: 0,
+    },
+  });
+  await render(
+    <SafeAreaProvider initialMetrics={{ frame, insets }}>
+      <Read />
+    </SafeAreaProvider>,
+  );
+  expect(screen.getByText('Recent pages (1)')).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Al-Baqarah, Today' })).toBeTruthy();
+  await fireEvent.press(screen.getByRole('button', { name: 'Al-Baqarah, Today' }));
+  expect(router.push).toHaveBeenCalledWith('/reader/2?verse=4');
 });
 
 it('mounts the surah list on the tab’s first focus, not before', async () => {
@@ -71,13 +115,13 @@ it('mounts the surah list on the tab’s first focus, not before', async () => {
       <Read />
     </SafeAreaProvider>,
   );
-  expect(screen.getByText('Read the Quran')).toBeTruthy();
-  expect(screen.queryByText('Al-Fatihah')).toBeNull();
+  expect(screen.getByRole('tab', { name: 'Surahs' })).toBeTruthy();
+  expect(screen.queryByText('1. Al-Fatihah')).toBeNull();
   (useIsFocused as jest.Mock).mockReturnValue(true);
   await rerender(
     <SafeAreaProvider initialMetrics={{ frame, insets }}>
       <Read />
     </SafeAreaProvider>,
   );
-  expect(screen.getByText('Al-Fatihah')).toBeTruthy();
+  expect(screen.getByText('1. Al-Fatihah')).toBeTruthy();
 });
