@@ -68,7 +68,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     415: 'unsupported_media_type',
     429: 'too_many_requests',
   };
-  app.setErrorHandler((err: { statusCode?: number; message: string }, req, reply) => {
+  app.setErrorHandler((err: { statusCode?: number; message: string; errorCode?: string }, req, reply) => {
     const pgErr = pgErrorStatus(err);
     if (pgErr) {
       return reply.status(pgErr.status).send({
@@ -79,7 +79,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     if (status >= 500) req.log.error({ err }, 'request failed');
     return reply.status(status).send({
       error: {
-        code: codeForStatus[status] ?? (status >= 500 ? 'internal_error' : 'bad_request'),
+        code: err.errorCode ?? codeForStatus[status] ?? (status >= 500 ? 'internal_error' : 'bad_request'),
         message: status >= 500 ? 'Something went wrong' : err.message,
       },
     });

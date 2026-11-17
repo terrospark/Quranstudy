@@ -95,6 +95,7 @@ const settingsBody = z
     playback_rate: z.number().min(0.5).max(1.5).optional(),
     font_scale: z.number().min(0.8).max(2).optional(),
     reader_mode: z.enum(['verse', 'mushaf']).optional(),
+    new_words_per_day: z.number().int().min(0).max(50).optional(),
   })
   .strict();
 
@@ -359,7 +360,8 @@ export async function accountRoutes(app: FastifyInstance, deps: AccountRouteDeps
     const { id } = parseInput(app, learnerParams, req.params);
     const settings = await db.asUser(user.id, async (q) => {
       const { rows } = await q.query(
-        `select translation_id, reciter_id, playback_rate::float, font_scale::float, reader_mode
+        `select translation_id, reciter_id, playback_rate::float, font_scale::float, reader_mode,
+                coalesce(new_words_per_day, 10)::int as new_words_per_day
            from learner_settings where learner_id = $1`,
         [id],
       );
@@ -374,16 +376,19 @@ export async function accountRoutes(app: FastifyInstance, deps: AccountRouteDeps
     const b = parseInput(app, settingsBody, req.body);
     const settings = await db.asUser(user.id, async (q) => {
       const { rows } = await q.query(
-        `insert into learner_settings (learner_id, translation_id, reciter_id, playback_rate, font_scale, reader_mode)
-         values ($1, $2, $3, coalesce($4, 1.0), coalesce($5, 1.0), coalesce($6, 'verse'))
+        `insert into learner_settings
+           (learner_id, translation_id, reciter_id, playback_rate, font_scale, reader_mode, new_words_per_day)
+         values ($1, $2, $3, coalesce($4, 1.0), coalesce($5, 1.0), coalesce($6, 'verse'), coalesce($7, 10))
          on conflict (learner_id) do update set
            translation_id = coalesce($2, learner_settings.translation_id),
            reciter_id = coalesce($3, learner_settings.reciter_id),
            playback_rate = coalesce($4, learner_settings.playback_rate),
            font_scale = coalesce($5, learner_settings.font_scale),
            reader_mode = coalesce($6, learner_settings.reader_mode),
+           new_words_per_day = coalesce($7, learner_settings.new_words_per_day),
            updated_at = now()
-         returning translation_id, reciter_id, playback_rate::float, font_scale::float, reader_mode`,
+         returning translation_id, reciter_id, playback_rate::float, font_scale::float, reader_mode,
+                   new_words_per_day`,
         [
           id,
           b.translation_id ?? null,
@@ -391,6 +396,7 @@ export async function accountRoutes(app: FastifyInstance, deps: AccountRouteDeps
           b.playback_rate ?? null,
           b.font_scale ?? null,
           b.reader_mode ?? null,
+          b.new_words_per_day ?? null,
         ],
       );
       return rows[0];

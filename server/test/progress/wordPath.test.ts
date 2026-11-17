@@ -90,6 +90,8 @@ describe.skipIf(!TEST_DATABASE_URL)('word path API (Postgres + RLS)', () => {
     expect(response.statusCode).toBe(200);
     expect(response.json()).toMatchObject({
       stage: 50,
+      new_words_per_day: 10,
+      remaining_today: 10,
       total: 5,
       stage_total: 5,
       stages: [
@@ -113,6 +115,56 @@ describe.skipIf(!TEST_DATABASE_URL)('word path API (Postgres + RLS)', () => {
 
     const forbidden = await get(url, USER_B);
     expect(forbidden.statusCode).toBe(404);
+  });
+
+  it('enforces the learner daily cap and keeps already-started words idempotent', async () => {
+    const settings = await app.inject({
+      method: 'PUT',
+      url: `/v1/learners/${learner}/settings`,
+      headers: auth(USER_A),
+      payload: { new_words_per_day: 1 },
+    });
+    expect(settings.statusCode).toBe(200);
+    expect(settings.json().settings.new_words_per_day).toBe(1);
+
+    const starts = [
+      [`/v1/learners/${learner}/vocab/words/${encodeURIComponent('وَ')}/start`, '2:1:1'],
+      [`/v1/learners/${learner}/vocab/words/${encodeURIComponent('هُوَ')}/start`, '2:1:2'],
+    ] as const;
+    const raced = await Promise.all(
+      starts.map(([url, example]) => post(url, { example, date: '2026-11-17' })),
+    );
+    expect(raced.map((response) => response.statusCode).sort()).toEqual([200, 429]);
+    const winner = raced.findIndex((response) => response.statusCode === 200);
+    expect((await post(starts[winner]![0], { example: starts[winner]![1], date: '2026-11-17' })).statusCode).toBe(200);
+    expect(raced.find((response) => response.statusCode === 429)?.json()).toMatchObject({
+      error: { code: 'new_word_daily_cap_reached' },
+    });
+
+    const path = await get(`/v1/learners/${learner}/word-path?stage=50&date=2026-11-17`);
+    expect(path.json()).toMatchObject({ new_words_per_day: 1, remaining_today: 0 });
+
+    await app.inject({
+      method: 'PUT',
+      url: `/v1/learners/${learner}/settings`,
+      headers: auth(USER_A),
+      payload: { new_words_per_day: 0 },
+    });
+    const capZero = await post(
+      `/v1/learners/${learner}/vocab/words/${encodeURIComponent('كِتَاب')}/start`,
+      { example: '2:1:3', date: '2026-11-17' },
+    );
+    expect(capZero.statusCode).toBe(429);
+    expect((await get(`/v1/learners/${learner}/word-path?stage=50&date=2026-11-17`)).json()).toMatchObject({
+      new_words_per_day: 0,
+      remaining_today: 0,
+    });
+    await app.inject({
+      method: 'PUT',
+      url: `/v1/learners/${learner}/settings`,
+      headers: auth(USER_A),
+      payload: { new_words_per_day: 10 },
+    });
   });
 
   it('starts a particle, reviews it once per request id, and lists due words in date order', async () => {
@@ -139,9 +191,14 @@ describe.skipIf(!TEST_DATABASE_URL)('word path API (Postgres + RLS)', () => {
       due_on: '2026-11-17',
     });
     expect(await post(reviewUrl, body).then((response) => response.json())).toEqual(first.json());
-    expect((await get(`/v1/learners/${learner}/vocab/due?date=2026-11-17`)).json().due).toHaveLength(
-      1,
-    );
+    const due = (await get(`/v1/learners/${learner}/vocab/due?date=2026-11-17`)).json().due;
+    expect(due).toHaveLength(1);
+    expect(due[0].nextIntervals).toEqual({
+      again: expect.any(String),
+      hard: expect.any(String),
+      good: expect.any(String),
+      easy: expect.any(String),
+    });
     expect(
       (
         await post(

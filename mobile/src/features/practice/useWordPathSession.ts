@@ -3,6 +3,7 @@ import { useActiveLearnerId, useVerses } from '../../api/queries';
 import { useAyahRoots, useRoot } from '../../api/roots';
 import {
   createReviewRequestId,
+  useSetNewWordsPerDay,
   useReviewWord,
   useStartWord,
   useVocabDue,
@@ -67,6 +68,8 @@ export function useWordPathSession() {
   const root = useRoot(rootLetters);
   const start = useStartWord(learnerId);
   const review = useReviewWord(learnerId);
+  const setNewWordsPerDayMutation = useSetNewWordsPerDay(learnerId);
+  const pathSummary = path.data?.pages[0];
 
   const selectStage = (next: WordPathStageCount) => {
     setStage(next);
@@ -90,7 +93,7 @@ export function useWordPathSession() {
   const reveal = () => setRevealed(true);
 
   const startWord = () => {
-    if (!selectedPathItem || !learnerId || !location) return;
+    if (!selectedPathItem || !learnerId || !location || (pathSummary?.remainingToday ?? 10) <= 0) return;
     start.mutate({ lemma: selectedPathItem.lemma, example: location });
   };
 
@@ -119,7 +122,7 @@ export function useWordPathSession() {
     return Promise.resolve();
   };
 
-  const stageStatuses = path.data?.pages[0]?.stages ?? [];
+  const stageStatuses = pathSummary?.stages ?? [];
   const activeStageStatus = stageStatuses.find((item) => item.count === stage);
 
   return {
@@ -132,6 +135,15 @@ export function useWordPathSession() {
     selectStage,
     items,
     pathTotal: path.data?.pages[0]?.stageTotal ?? 0,
+    newWordsPerDay: pathSummary?.newWordsPerDay ?? 10,
+    newWordsRemainingToday: pathSummary?.remainingToday ?? 10,
+    setNewWordsPerDay: (value: number) => {
+      if (!setNewWordsPerDayMutation.isPending && value >= 0 && value <= 50) {
+        setNewWordsPerDayMutation.mutate(value);
+      }
+    },
+    settingError: setNewWordsPerDayMutation.error,
+    settingPending: setNewWordsPerDayMutation.isPending,
     pathLoading: path.isLoading,
     pathError: path.error,
     retryPath: () => void path.refetch(),
@@ -159,6 +171,10 @@ export function useWordPathSession() {
     startWord,
     startPending: start.isPending,
     startError: start.error,
+    startErrorCode:
+      start.error && 'code' in start.error && typeof start.error.code === 'string'
+        ? start.error.code
+        : undefined,
     startSuccess: selectedPathItem ? start.isSuccess || selectedPathItem.state !== 'new' : false,
     rate,
     retryRate,

@@ -24,6 +24,7 @@ import {
   SwiftIconButton,
   SwiftLoading,
   SwiftPage,
+  SwiftStepper,
   swiftFont,
 } from '../../../ui/swift';
 import { wordText } from '../../reader/script';
@@ -102,6 +103,26 @@ function PathContent({
   return (
     <>
       <Text modifiers={[swiftFont('ui', 14), foregroundStyle(j.soft)]}>{copy.wordPathSubtitle}</Text>
+      <Text modifiers={[swiftFont('uiSemiBold', 14), foregroundStyle(j.accent)]}>
+        {`${session.newWordsRemainingToday} new words left today`}
+      </Text>
+      <SwiftStepper
+        label="New words per day"
+        value={session.newWordsPerDay}
+        min={0}
+        max={50}
+        onChange={session.setNewWordsPerDay}
+      />
+      {session.settingError ? (
+        <Text modifiers={[swiftFont('ui', 14), foregroundStyle(j.error)]}>
+          Couldn’t update your daily word limit.
+        </Text>
+      ) : null}
+      {session.newWordsRemainingToday === 0 ? (
+        <Text modifiers={[swiftFont('ui', 14), foregroundStyle(j.soft)]}>
+          Daily limit reached. Change the limit above or continue tomorrow.
+        </Text>
+      ) : null}
       <HStack spacing={8}>
         {WORD_PATH_STAGES.map((count) => {
           const status = session.stages.find((stage) => stage.count === count);
@@ -177,7 +198,11 @@ function PathContent({
             </VStack>
           ) : null}
           {session.startError ? (
-            <Text modifiers={[swiftFont('ui', 14), foregroundStyle(j.error)]}>{copy.errorPractice}</Text>
+            <Text modifiers={[swiftFont('ui', 14), foregroundStyle(j.error)]}>
+              {session.startErrorCode === 'new_word_daily_cap_reached'
+                ? 'Daily limit reached. Try again tomorrow or change the limit above.'
+                : copy.errorPractice}
+            </Text>
           ) : null}
           <SwiftButton
             label={
@@ -188,7 +213,12 @@ function PathContent({
                 : 'Start learning this word'
             }
             variant={session.startSuccess ? 'outlined' : 'filled'}
-            disabled={session.startSuccess || session.startPending || !session.learnerId}
+            disabled={
+              session.startSuccess ||
+              session.startPending ||
+              !session.learnerId ||
+              session.newWordsRemainingToday <= 0
+            }
             onPress={session.startWord}
           />
         </SwiftCard>
@@ -327,7 +357,7 @@ function ReviewContent({
             {RATINGS.slice(0, 2).map((rating) => (
               <SwiftButton
                 key={rating.value}
-                label={rating.label}
+                label={`${rating.label} · ${item.nextIntervals[rating.value]}`}
                 variant="outlined"
                 disabled={session.reviewPending}
                 onPress={() => void session.rate(rating.value)}
@@ -338,7 +368,7 @@ function ReviewContent({
             {RATINGS.slice(2).map((rating) => (
               <SwiftButton
                 key={rating.value}
-                label={rating.label}
+                label={`${rating.label} · ${item.nextIntervals[rating.value]}`}
                 variant={rating.value === 'good' ? 'filled' : 'outlined'}
                 disabled={session.reviewPending}
                 onPress={() => void session.rate(rating.value)}

@@ -4,7 +4,7 @@ import type { Db, Queryable } from '../db/db.js';
 import { currentUser, parseInput } from '../http.js';
 import { isValidDate } from './dates.js';
 import { reviewWord } from './wordReview.js';
-import type { WordRating } from './fsrs.js';
+import { previewWordIntervals, type StoredWordCard, type WordRating } from './fsrs.js';
 
 /** Quranic Arabic Corpus POS tags treated as particles, prepositions or conjunctions. */
 export const PATH_PARTICLE_POS = [
@@ -195,11 +195,10 @@ export async function wordPathRoutes(app: FastifyInstance, deps: WordPathRouteDe
         lemma: string;
         example: string | null;
         due_on: string;
-        stability: number | null;
-        difficulty: number | null;
-      }>(
+      } & StoredWordCard>(
         `select p.lemma, p.example, to_char(p.due_on, 'YYYY-MM-DD') as due_on,
-                p.stability, p.difficulty
+                p.stability, p.difficulty, p.fsrs_state, p.scheduled_days, p.reps, p.lapses,
+                p.last_reviewed_at
            from word_progress p
           where p.learner_id = $1 and p.due_on <= $2::date
           order by p.due_on, p.lemma
@@ -217,6 +216,7 @@ export async function wordPathRoutes(app: FastifyInstance, deps: WordPathRouteDe
           due_on: row.due_on,
           stability: row.stability === null ? null : Number(row.stability),
           difficulty: row.difficulty === null ? null : Number(row.difficulty),
+          nextIntervals: previewWordIntervals(row, today),
         })),
       };
     });
@@ -277,13 +277,26 @@ export async function wordPathRoutes(app: FastifyInstance, deps: WordPathRouteDe
           .default(50),
         cursor: z.coerce.number().int().min(0).optional(),
         limit: z.coerce.number().int().min(1).max(100).default(50),
+        date: localDate.optional(),
       }),
       req.query,
     );
     const { rows, denominator } = await catalog();
     const rankedStage = rows.slice(0, qs.stage);
+    const today = resolveToday(qs.date, undefined);
     return db.asUser(user.id, async (q) => {
       await ownLearner(q, p.id);
+      const { rows: settingsRows } = await q.query<{ new_words_per_day: number }>(
+        `select new_words_per_day::int from learner_settings where learner_id = $1`,
+        [p.id],
+      );
+      const newWordsPerDay = settingsRows[0]?.new_words_per_day ?? 10;
+      const { rows: startedRows } = await q.query<{ started_today: number }>(
+        `select count(*)::int as started_today from word_progress
+          where learner_id = $1 and started_on = $2::date`,
+        [p.id, today],
+      );
+      const startedToday = startedRows[0]?.started_today ?? 0;
       const { rows: progressRows } = await q.query<PathProgress>(
         `select lemma, state, to_char(due_on, 'YYYY-MM-DD') as due_on,
                 stability, fsrs_state
@@ -308,6 +321,8 @@ export async function wordPathRoutes(app: FastifyInstance, deps: WordPathRouteDe
       const page = selected.unlocked ? rankedStage.slice(offset, offset + qs.limit) : [];
       return {
         stage: qs.stage,
+        new_words_per_day: newWordsPerDay,
+        remaining_today: Math.max(0, newWordsPerDay - startedToday),
         stages,
         total: rows.length,
         stage_total: rankedStage.length,

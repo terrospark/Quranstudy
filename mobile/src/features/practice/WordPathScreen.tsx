@@ -76,6 +76,45 @@ export function WordPathScreen() {
           <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.intro, { color: j.soft }]}>
             Learn the most frequent Qur’anic words, grouped by root and ranked by use.
           </Text>
+          <Text style={[styles.stageNote, { color: j.accent }]}>
+            {`${session.newWordsRemainingToday} new words left today`}
+          </Text>
+          <View style={[styles.capSetting, { borderColor: j.cardBorder }]}>
+            <Text style={[styles.capLabel, { color: j.ink }]}>New words per day</Text>
+            <View style={styles.capControls}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Decrease new words per day"
+                accessibilityState={{ disabled: session.newWordsPerDay <= 0 || session.settingPending }}
+                disabled={session.newWordsPerDay <= 0 || session.settingPending}
+                onPress={() => session.setNewWordsPerDay(session.newWordsPerDay - 1)}
+                style={[styles.capButton, { borderColor: j.outline }]}
+              >
+                <Text style={[styles.capGlyph, { color: j.ink }]}>−</Text>
+              </Pressable>
+              <Text style={[styles.capValue, { color: j.ink }]}>{session.newWordsPerDay}</Text>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Increase new words per day"
+                accessibilityState={{ disabled: session.newWordsPerDay >= 50 || session.settingPending }}
+                disabled={session.newWordsPerDay >= 50 || session.settingPending}
+                onPress={() => session.setNewWordsPerDay(session.newWordsPerDay + 1)}
+                style={[styles.capButton, { borderColor: j.outline }]}
+              >
+                <Text style={[styles.capGlyph, { color: j.ink }]}>+</Text>
+              </Pressable>
+            </View>
+          </View>
+          {session.settingError ? (
+            <Text accessibilityRole="alert" style={[styles.errorText, { color: j.error }]}>
+              Couldn’t update your daily word limit.
+            </Text>
+          ) : null}
+          {session.newWordsRemainingToday === 0 ? (
+            <Text style={[styles.stageNote, { color: j.soft }]}>
+              Daily limit reached. Change the limit above or continue tomorrow.
+            </Text>
+          ) : null}
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
@@ -181,7 +220,9 @@ export function WordPathScreen() {
               ) : null}
               {session.startError ? (
                 <Text accessibilityRole="alert" style={[styles.errorText, { color: j.error }]}>
-                  {copy.errorPractice}
+                  {session.startErrorCode === 'new_word_daily_cap_reached'
+                    ? 'Daily limit reached. Try again tomorrow or change the limit above.'
+                    : copy.errorPractice}
                 </Text>
               ) : null}
               <ActionButton
@@ -193,7 +234,12 @@ export function WordPathScreen() {
                     : 'Start learning this word'
                 }
                 variant={session.startSuccess ? 'outline' : 'filled'}
-                disabled={session.startSuccess || session.startPending || !session.learnerId}
+                disabled={
+                  session.startSuccess ||
+                  session.startPending ||
+                  !session.learnerId ||
+                  session.newWordsRemainingToday <= 0
+                }
                 onPress={session.startWord}
               />
             </View>
@@ -332,7 +378,7 @@ export function WordPathScreen() {
                   {RATINGS.map((rating) => (
                     <View key={rating.value} style={styles.ratingSlot}>
                       <ActionButton
-                        label={rating.label}
+                        label={`${rating.label} · ${dueItem?.nextIntervals[rating.value] ?? '—'}`}
                         variant={rating.value === 'good' ? 'filled' : 'outline'}
                         disabled={session.reviewPending}
                         onPress={() => void session.rate(rating.value)}
@@ -444,6 +490,25 @@ const styles = StyleSheet.create({
   stageTitle: { fontFamily: 'Inter-SemiBold', fontSize: 13 },
   stageCoverage: { fontFamily: 'Inter-Regular', fontSize: 12, marginTop: 2 },
   stageNote: { fontFamily: 'Inter-Regular', fontSize: 13 },
+  capSetting: {
+    minHeight: 50,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  capLabel: { fontFamily: 'Inter-Medium', fontSize: 14 },
+  capControls: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  capButton: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  capGlyph: { fontFamily: 'Inter-SemiBold', fontSize: 20 },
+  capValue: { minWidth: 24, textAlign: 'center', fontFamily: 'Inter-SemiBold', fontSize: 15 },
   lesson: { borderWidth: 1, borderRadius: 20, padding: 16, gap: 12 },
   lessonHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   lessonText: { alignItems: 'center', flex: 1 },

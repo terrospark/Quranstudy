@@ -3,6 +3,7 @@ import { useWordPathSession } from '../useWordPathSession';
 import {
   createReviewRequestId,
   useReviewWord,
+  useSetNewWordsPerDay,
   useStartWord,
   useVocabDue,
   useWordPath,
@@ -28,6 +29,7 @@ jest.mock('../../../api/roots', () => ({
 jest.mock('../../../api/vocab', () => ({
   createReviewRequestId: jest.fn(() => 'review-request-uuid'),
   useReviewWord: jest.fn(),
+  useSetNewWordsPerDay: jest.fn(() => ({ mutate: jest.fn(), isPending: false, error: null })),
   useStartWord: jest.fn(() => ({
     reset: jest.fn(),
     mutate: jest.fn(),
@@ -47,6 +49,7 @@ jest.mock('../../../api/vocab', () => ({
           dueOn: '2026-11-17',
           stability: 2,
           difficulty: 5,
+          nextIntervals: { again: '10m', hard: '1d', good: '3d', easy: '2mo' },
         },
       ],
     },
@@ -57,7 +60,13 @@ jest.mock('../../../api/vocab', () => ({
   useWordPath: jest.fn(() => ({
     data: {
       pages: [
-        { items: [], stages: [{ count: 50, coverage: 0, unlocked: true, completed: false }], stageTotal: 50 },
+        {
+          items: [],
+          newWordsPerDay: 10,
+          remainingToday: 10,
+          stages: [{ count: 50, coverage: 0, unlocked: true, completed: false }],
+          stageTotal: 50,
+        },
       ],
     },
     isLoading: false,
@@ -117,6 +126,58 @@ describe('useWordPathSession review saves', () => {
       requestId: 'review-request-uuid',
     });
     expect(requestId).toHaveBeenCalledTimes(1);
+  });
+
+  it('exposes the daily limit and refuses to start another word when none remain', async () => {
+    reviewMutation.mockReturnValue({ mutateAsync: jest.fn(), isPending: false });
+    const mutate = jest.fn();
+    startHook.mockReturnValue({
+      reset: jest.fn(),
+      mutate,
+      isPending: false,
+      isSuccess: false,
+      error: null,
+    });
+    pathHook.mockReturnValue({
+      data: {
+        pages: [
+          {
+            newWordsPerDay: 1,
+            remainingToday: 0,
+            stages: [{ count: 50, coverage: 0, unlocked: true, completed: false }],
+            stageTotal: 1,
+            items: [
+              {
+                lemma: 'كتب',
+                root: 'ك ت ب',
+                pos: 'N',
+                gloss: 'write',
+                occurrences: 1,
+                surahSpread: 1,
+                example: '2:1:1',
+                verseKey: '2:1',
+                state: 'new',
+                dueOn: null,
+                groupKey: 'ك ت ب',
+              },
+            ],
+          },
+        ],
+      },
+      isLoading: false,
+      error: null,
+      hasNextPage: false,
+      isFetchingNextPage: false,
+      refetch: jest.fn(),
+      fetchNextPage: jest.fn(),
+    });
+    const { result } = await renderHook(() => useWordPathSession());
+    expect(result.current.newWordsRemainingToday).toBe(0);
+    await act(async () => {
+      result.current.selectWord(result.current.items[0]!);
+      result.current.startWord();
+    });
+    expect(mutate).not.toHaveBeenCalled();
   });
 });
 
