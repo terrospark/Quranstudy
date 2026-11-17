@@ -1,7 +1,7 @@
 import * as Location from 'expo-location';
 import { useEffect } from 'react';
 import { create } from 'zustand';
-import { cityById, DEFAULT_CITY_ID, type PrayerCity } from './cities';
+import { cityById, cityForTimeZone, DEFAULT_CITY_ID, type PrayerCity } from './cities';
 import { usePrayerSettings } from './settings';
 
 export type PrayerLocation = Pick<PrayerCity, 'latitude' | 'longitude' | 'timeZone' | 'name'>;
@@ -30,6 +30,12 @@ export function useCurrentPrayerLocation() {
 export function selectedPrayerLocation(current = useLocationState.getState().current): PrayerLocation {
   const settings = usePrayerSettings.getState();
   if (settings.useDeviceLocation && current) return current;
+  if (settings.useDeviceLocation) {
+    // No device fix yet (or permission declined): a city in the phone's own time zone is far closer
+    // than the London default, so the times are at least in the right part of the world.
+    const near = cityForTimeZone(Intl.DateTimeFormat().resolvedOptions().timeZone);
+    if (near) return { ...near, name: `${near.name} (approx.)` };
+  }
   const city = cityById(settings.cityId || DEFAULT_CITY_ID);
   return { ...city, name: city.name };
 }

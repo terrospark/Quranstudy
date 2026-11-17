@@ -54,3 +54,7 @@ export const PRAYER_CITIES: readonly PrayerCity[] = [
 export const DEFAULT_CITY_ID = 'london';
 export const cityById = (id: string): PrayerCity =>
   PRAYER_CITIES.find((city) => city.id === id) ?? PRAYER_CITIES.find((city) => city.id === DEFAULT_CITY_ID)!;
+
+/** A city in the given IANA time zone, used when the device location is unavailable. */
+export const cityForTimeZone = (timeZone: string): PrayerCity | undefined =>
+  PRAYER_CITIES.find((city) => city.timeZone === timeZone);
