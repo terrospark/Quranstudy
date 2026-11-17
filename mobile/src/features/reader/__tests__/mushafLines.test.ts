@@ -1,5 +1,5 @@
 import type { Verse, Word } from '../../../api/types';
-import { groupMushafLines } from '../MushafLines';
+import { fitMushafLine, groupMushafLines } from '../MushafLines';
 
 jest.mock('@react-native-async-storage/async-storage', () =>
   // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -74,5 +74,20 @@ describe('Mushaf line grouping', () => {
       expect(line.tokens.map((token) => token.text)).toEqual(['صَٰبِرِينَ', '۝١٢']);
       expect(line.tokens[1]?.marker).toBe(true);
     }
+  });
+});
+
+describe('Mushaf line fitting', () => {
+  it('keeps measured line width within the container for a normal row', () => {
+    const fit = fitMushafLine(358, [72, 88, 94, 60]);
+    expect(fit.scale).toBe(1);
+    expect(fit.width).toBeLessThanOrEqual(358);
+  });
+
+  it('scales an extreme row below the former 0.3 floor and never computes overflow', () => {
+    const fit = fitMushafLine(358, Array.from({ length: 80 }, () => 500));
+    expect(fit.scale).toBeGreaterThan(0);
+    expect(fit.scale).toBeLessThan(0.3);
+    expect(fit.width).toBeLessThanOrEqual(358);
   });
 });

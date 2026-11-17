@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { Button, HStack, RNHostView, Text, VStack } from '@expo/ui/swift-ui';
+import { Button, HStack, Text, VStack } from '@expo/ui/swift-ui';
 import {
   accessibilityAddTraits,
   accessibilityLabel,
@@ -20,6 +20,7 @@ import { useLayout } from '../../../ui/primitives/useLayout';
 import {
   SwiftButton,
   SwiftCard,
+  SwiftRNHostView,
   SwiftError,
   SwiftIconButton,
   SwiftLoading,
@@ -416,7 +417,7 @@ function StageButton({
 function ArabicText({ text, size }: { text: string; size: number }) {
   const j = useJariya();
   return (
-    <RNHostView matchContents>
+    <SwiftRNHostView>
       <View>
         <AccessibleText
           accessibilityLanguage="ar"
@@ -425,7 +426,7 @@ function ArabicText({ text, size }: { text: string; size: number }) {
           {text}
         </AccessibleText>
       </View>
-    </RNHostView>
+    </SwiftRNHostView>
   );
 }
 
@@ -453,7 +454,7 @@ function AyahExample({
   const textWidth = Math.max(160, Math.min(columnWidth, useWindowDimensions().width - 2 * margin) - 40);
   return (
     <VStack alignment="leading" spacing={7}>
-      <RNHostView matchContents>
+      <SwiftRNHostView>
         <View style={{ width: textWidth }}>
           <AccessibleText
             accessibilityLanguage="ar"
@@ -483,7 +484,7 @@ function AyahExample({
             {to < words.length ? ' …' : ''}
           </AccessibleText>
         </View>
-      </RNHostView>
+      </SwiftRNHostView>
       {translation ? (
         <Text modifiers={[swiftFont('ui', 14), foregroundStyle(j.soft)]}>{translation}</Text>
       ) : null}

@@ -34,9 +34,10 @@ const SLOT = 64;
  */
 export function SwiftPage({ leading, middle, trailing, footer, column = 'narrow', scroll = true, testID, children }: Props) {
   const j = useJariya();
-  const { margin, columnWidth } = useLayout();
+  const { margin, columnWidth, width } = useLayout();
   const insets = useSafeAreaInsets();
   const wash = background(j.bg, { ignoresSafeAreaEdges: 'all' });
+  const maxContentWidth = column === 'narrow' ? columnWidth + 2 * margin : width;
   const content = (
     <VStack
       testID="swift-page-content"
@@ -44,9 +45,8 @@ export function SwiftPage({ leading, middle, trailing, footer, column = 'narrow'
       spacing={16}
       modifiers={[
         padding({ horizontal: margin, top: 4, bottom: 24 }),
-        ...(column === 'narrow'
-          ? [frame({ maxWidth: columnWidth + 2 * margin }), frame({ maxWidth: Infinity, alignment: 'center' })]
-          : []),
+        frame({ maxWidth: maxContentWidth }),
+        ...(column === 'narrow' ? [frame({ maxWidth: Infinity, alignment: 'center' })] : []),
       ]}
     >
       {children}

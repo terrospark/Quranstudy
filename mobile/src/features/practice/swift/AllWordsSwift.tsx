@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { View } from 'react-native';
-import { Button, Divider, HStack, LazyVStack, Picker, ProgressView, RNHostView, Text, TextField, VStack } from '@expo/ui/swift-ui';
+import { Button, Divider, HStack, LazyVStack, Picker, ProgressView, Text, TextField, VStack } from '@expo/ui/swift-ui';
 import {
   accessibilityAddTraits,
   accessibilityLabel,
@@ -8,7 +8,6 @@ import {
   background,
   buttonStyle,
   cornerRadius,
-  font,
   foregroundStyle,
   frame,
   onAppear,
@@ -22,7 +21,7 @@ import type { VocabWord, WordsFilter } from '../../../api/vocab';
 import { copy } from '../../../copy';
 import { useJariya } from '../../../theme/theme';
 import { AccessibleText } from '../../../ui/AccessibleText';
-import { SwiftButton, SwiftError, SwiftIconButton, SwiftPage, swiftFont } from '../../../ui/swift';
+import { SwiftButton, SwiftError, SwiftIconButton, SwiftPage, SwiftRNHostView, swiftFont } from '../../../ui/swift';
 import { SwiftChips } from '../../../ui/swift/SwiftChips';
 import { useAllWords } from '../useAllWords';
 import { EmptyState } from '../../../ui/EmptyState';
@@ -67,7 +66,7 @@ export function AllWordsSwift() {
       leading={<SwiftIconButton hitArea systemImage="chevron.left" label={copy.readerBack} onPress={w.back} />}
       middle={<Text modifiers={[swiftFont('display', 18), foregroundStyle(j.ink), accessibilityAddTraits(['isHeader'])]}>{copy.allWordsTitle}</Text>}
     >
-      <RNHostView matchContents><View style={{ width: '100%', paddingHorizontal: 8 }}><Tip id="practice" hidden={playing} /></View></RNHostView>
+      <SwiftRNHostView><View style={{ width: '100%', paddingHorizontal: 8 }}><Tip id="practice" hidden={playing} /></View></SwiftRNHostView>
       <HStack spacing={12}>
         <SwiftButton label={copy.customPractice} variant="outlined" fill={false} onPress={() => router.push('/practice/surah')} />
         <SwiftButton label={copy.quickPractice} variant="filled" fill={false} onPress={() => router.push('/practice/length?mode=meaning')} />
@@ -93,11 +92,11 @@ export function AllWordsSwift() {
       {w.error ? (
         <SwiftError error={w.error} message={copy.errorPractice} onRetry={w.retry} />
       ) : !w.isLoading && w.words.length === 0 && w.total === 0 ? (
-        <RNHostView matchContents>
+        <SwiftRNHostView>
           <View style={{ width: '100%' }}>
             <EmptyState title={copy.emptyWordsTitle} message={copy.emptyWordsMessage} actionLabel={copy.clearFilter} onAction={clearFilter} />
           </View>
-        </RNHostView>
+        </SwiftRNHostView>
       ) : (
         <LazyVStack alignment="leading" spacing={0}>
           <LazyVStack.ForEach data={w.words} keyExtractor={(x) => x.lemma}>
@@ -115,9 +114,9 @@ export function AllWordsSwift() {
                 >
                   <HStack spacing={12} alignment="center" modifiers={[frame({ minHeight: 72 })]}>
                     <VStack alignment="leading" spacing={0}>
-                      <RNHostView matchContents>
+                      <SwiftRNHostView>
                         <AccessibleText accessibilityLanguage="ar" style={{ fontFamily: 'AmiriQuran', fontSize: 20, color: j.ink, writingDirection: 'rtl' }}>{item.lemma}</AccessibleText>
-                      </RNHostView>
+                      </SwiftRNHostView>
                       <Text modifiers={[swiftFont('ui', 15), foregroundStyle(j.soft)]}>{item.gloss}</Text>
                       <Text modifiers={[swiftFont('uiMedium', 12), foregroundStyle(j.muted)]}>{copy.wordOccurrences(item.occurrences)}</Text>
                     </VStack>

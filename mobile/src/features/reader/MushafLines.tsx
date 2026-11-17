@@ -120,6 +120,21 @@ function ayahMarker(source: string, verseNumber: number) {
   return `۝${arabicIndic(verseNumber)}`;
 }
 
+/** Fit measured token widths into a Mushaf row without a minimum scale that can reintroduce overflow. */
+export function fitMushafLine(containerWidth: number, tokenWidths: readonly number[]) {
+  const horizontalPadding = Math.min(12, Math.max(0, containerWidth / 2));
+  const availableWidth = Math.max(0, containerWidth - horizontalPadding * 2);
+  const measuredContentWidth = tokenWidths.reduce((sum, current) => sum + current, 0) + tokenWidths.length * 3;
+  const scale = measuredContentWidth > availableWidth && measuredContentWidth > 0
+    ? availableWidth / measuredContentWidth
+    : 1;
+  return {
+    scale,
+    width: horizontalPadding * 2 + Math.min(availableWidth, measuredContentWidth * scale),
+    horizontalPadding,
+  };
+}
+
 interface MushafLineProps {
   item: MushafLineItem;
   fontScale: number;
@@ -156,8 +171,7 @@ export const MushafLine = memo(function MushafLine({
   useEffect(() => {
     const measuredWidths = Object.values(baseWidths);
     if (width > 0 && measuredWidths.length === item.tokens.length) {
-      const total = measuredWidths.reduce((sum, current) => sum + current, 0) + item.tokens.length * 3;
-      updateFit(Math.min(1, Math.max(0.3, (width - 24) / total)));
+      updateFit(fitMushafLine(width, measuredWidths).scale);
     }
   }, [baseWidths, item.tokens.length, updateFit, width]);
 
@@ -166,8 +180,7 @@ export const MushafLine = memo(function MushafLine({
     baseWidths[key] = measured;
     const measuredWidths = Object.values(baseWidths);
     if (measuredWidths.length === item.tokens.length && width > 0) {
-      const total = measuredWidths.reduce((sum, current) => sum + current, 0) + item.tokens.length * 3;
-      updateFit(Math.min(1, Math.max(0.3, (width - 24) / total)));
+      updateFit(fitMushafLine(width, measuredWidths).scale);
     }
   }, [baseWidths, item.tokens.length, updateFit, width]);
 
@@ -175,13 +188,14 @@ export const MushafLine = memo(function MushafLine({
     <View
       testID={item.key}
       onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
-      style={[styles.line, { minHeight: lineHeight * fit + 8, justifyContent: item.centered || item.tokens.filter((token) => !token.marker).length <= 3 ? 'center' : 'space-between' }]}
+      style={[styles.line, { paddingHorizontal: width > 0 ? fitMushafLine(width, []).horizontalPadding : 12, minHeight: lineHeight * fit + 8, justifyContent: item.centered || item.tokens.filter((token) => !token.marker).length <= 3 ? 'center' : 'space-between' }]}
     >
       {item.tokens.map((token) => (
         <MushafWord
           key={token.key}
           token={token}
           family={face.family}
+          fit={fit}
           fontSize={baseFont * fit}
           lineHeight={lineHeight * fit}
           ink={colors.text}
@@ -203,6 +217,7 @@ export const MushafLine = memo(function MushafLine({
 const MushafWord = memo(function MushafWord({
   token,
   family,
+  fit,
   fontSize,
   lineHeight,
   ink,
@@ -218,6 +233,7 @@ const MushafWord = memo(function MushafWord({
 }: {
   token: MushafToken;
   family: string;
+  fit: number;
   fontSize: number;
   lineHeight: number;
   ink: string;
@@ -259,9 +275,9 @@ const MushafWord = memo(function MushafWord({
       onPress={(event) => { event.stopPropagation(); onPress(); }}
       onLongPress={(event) => { event.stopPropagation(); onLongPress(); }}
       onLayout={(event) => onLayout(token.key, event.nativeEvent.layout.width)}
-      style={styles.token}
+      style={[styles.token, { paddingHorizontal: fit }]}
     >
-      <Animated.View style={[styles.tokenSurface, { backgroundColor: active && highlightStyle === 'box' ? box : 'transparent', borderRadius: 8, transitionProperty: 'backgroundColor', transitionDuration: wordFadeMs(fadeMs) }]}>
+      <Animated.View style={[styles.tokenSurface, { paddingHorizontal: 2 * fit, backgroundColor: active && highlightStyle === 'box' ? box : 'transparent', borderRadius: 8, transitionProperty: 'backgroundColor', transitionDuration: wordFadeMs(fadeMs) }]}>
         <Text
           accessibilityLanguage="ar"
           // Mushaf layout sizes Quran text to fit each line's fixed page width.
