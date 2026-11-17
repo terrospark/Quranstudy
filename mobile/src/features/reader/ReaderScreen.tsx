@@ -26,6 +26,7 @@ import { HEADER_HEIGHT, ReaderHeader } from './ReaderHeader';
 import { ReaderToolbar } from './ReaderToolbar';
 import { SurahHeader } from './SurahHeader';
 import { useReaderSettings } from './readerSettings';
+import { useStartingVerseHighlight } from './startingVerseHighlight';
 import { AudioPillSwift } from './swift/AudioPillSwift';
 import { ReaderHeaderSwift } from './swift/ReaderHeaderSwift';
 import { ReaderToolbarSwift } from './swift/ReaderToolbarSwift';
@@ -221,6 +222,10 @@ export function ReaderScreen({ chapter, initialVerse }: Props) {
       ? itemIndexByVerse.get(key) ?? -1
       : verses.data.findIndex((v) => v.verseNumber === initialVerse);
   }, [chapter, initialVerse, verses.data, layout, itemIndexByVerse]);
+  const startingVerseKey = layout === 'mushaf' && initialVerse && initialIndex >= 0
+    ? `${chapter}:${initialVerse}`
+    : null;
+  const highlightedStartingVerseKey = useStartingVerseHighlight(startingVerseKey);
 
   const firstVisible = useRef<number | null>(null);
   const onViewableItemsChanged = useCallback(({ viewableItems }: { viewableItems: { item: ReaderListItem }[] }) => {
@@ -295,7 +300,16 @@ export function ReaderScreen({ chapter, initialVerse }: Props) {
                   readingMode
                 />
               )}
-              <MushafLine item={item} fontScale={fontScale} script={script} tajweed={tajweed} readerStyle={readerStyle} highlightStyle={highlightStyle} fadeMs={fadeMs} />
+              <MushafLine
+                item={item}
+                fontScale={fontScale}
+                script={script}
+                tajweed={tajweed}
+                readerStyle={readerStyle}
+                highlightStyle={highlightStyle}
+                fadeMs={fadeMs}
+                startingVerseKey={highlightedStartingVerseKey}
+              />
             </>
           )
           : <MushafPageFooter pageNumber={item.pageNumber} />
@@ -316,7 +330,7 @@ export function ReaderScreen({ chapter, initialVerse }: Props) {
             knownLemmas={knownLemmas}
           />
     ),
-    [layout, meta, chapter, showBismillah, fontScale, script, readerStyle, readerColors.text, showTranslation, showWordMeanings, tajweed, translationScale, highlightStyle, wirdMark, fadeMs, onMarkDone, learnerId, knownLemmas],
+    [layout, meta, chapter, showBismillah, fontScale, script, readerStyle, readerColors.text, showTranslation, showWordMeanings, tajweed, translationScale, highlightStyle, wirdMark, fadeMs, highlightedStartingVerseKey, onMarkDone, learnerId, knownLemmas],
   );
 
   const surahHeader = useMemo(

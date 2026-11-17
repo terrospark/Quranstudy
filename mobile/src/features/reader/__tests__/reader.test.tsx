@@ -1,4 +1,4 @@
-import { Profiler, type ReactElement, type ReactNode } from 'react';
+import { Children, Profiler, type ReactElement, type ReactNode } from 'react';
 import { AccessibilityInfo, AppState, StyleSheet, type AppStateStatus } from 'react-native';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -190,6 +190,10 @@ const insets = { top: 0, bottom: 0, left: 0, right: 0 };
 const wrap = (el: ReactElement) => <SafeAreaProvider initialMetrics={{ frame, insets }}>{el}</SafeAreaProvider>;
 
 const bg = (testID: string) => StyleSheet.flatten(screen.getByTestId(testID).props.style).backgroundColor;
+const renderedMushafLine = (listProps: { renderItem: (info: { item: unknown }) => ReactNode }, item: unknown) => {
+  const row = listProps.renderItem({ item }) as ReactElement<{ children?: ReactNode }>;
+  return Children.toArray(row.props.children)[0] as ReactElement;
+};
 
 beforeEach(() => {
   jest.clearAllMocks();
@@ -590,6 +594,39 @@ describe('leaving the reader', () => {
 
     expect(router.push).toHaveBeenCalledWith('/reader/word?loc=2:1:1');
     expect(actions.playWord).not.toHaveBeenCalled();
+  });
+
+  it('highlights only the requested Mushaf verse', async () => {
+    useReaderSettings.setState({ layout: 'mushaf' });
+    (useVerses as jest.Mock).mockReturnValue({ data: baqarahVerses, isLoading: false, error: null, refetch: jest.fn() });
+    await render(wrap(<ReaderScreen chapter={2} initialVerse={12} />));
+    const listProps = (FlashList as unknown as jest.Mock).mock.calls.at(-1)![0];
+    const targetLine = listProps.data.find(
+      (item: { type: string; verseKeys?: string[] }) => item.type === 'line' && item.verseKeys?.includes('2:12'),
+    );
+    const previousLine = listProps.data.find(
+      (item: { type: string; verseKeys?: string[] }) => item.type === 'line' && item.verseKeys?.includes('2:11'),
+    );
+    const line = renderedMushafLine(listProps, targetLine);
+    const previous = renderedMushafLine(listProps, previousLine);
+    await screen.unmount();
+    await render(wrap(<>{line}{previous}</>));
+    expect(bg('mushaf-word-surface-2:12:1')).toBe(hl.band);
+    expect(bg('mushaf-word-surface-2:11:1')).toBe('transparent');
+  });
+
+  it('does not highlight an invalid starting verse', async () => {
+    useReaderSettings.setState({ layout: 'mushaf' });
+    (useVerses as jest.Mock).mockReturnValue({ data: baqarahVerses, isLoading: false, error: null, refetch: jest.fn() });
+    await render(wrap(<ReaderScreen chapter={2} initialVerse={9999} />));
+    const listProps = (FlashList as unknown as jest.Mock).mock.calls.at(-1)![0];
+    const targetLine = listProps.data.find(
+      (item: { type: string; verseKeys?: string[] }) => item.type === 'line' && item.verseKeys?.includes('2:12'),
+    );
+    const line = renderedMushafLine(listProps, targetLine);
+    await screen.unmount();
+    await render(wrap(line));
+    expect(bg('mushaf-word-surface-2:12:1')).toBe('transparent');
   });
 
   it('opens at the top without ?verse= (or at ayah 1)', async () => {

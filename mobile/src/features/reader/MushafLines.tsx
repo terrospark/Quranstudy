@@ -279,6 +279,7 @@ interface MushafLineProps {
   readerStyle: TafsirReadingStyle;
   highlightStyle: HighlightStyle;
   fadeMs: number;
+  startingVerseKey: string | null;
 }
 
 export const MushafLine = memo(function MushafLine({
@@ -289,6 +290,7 @@ export const MushafLine = memo(function MushafLine({
   readerStyle,
   highlightStyle,
   fadeMs,
+  startingVerseKey,
 }: MushafLineProps) {
   const j = useJariya();
   const colors = readingStyleColors(readerStyle, j);
@@ -343,7 +345,9 @@ export const MushafLine = memo(function MushafLine({
           readerBackground={colors.background}
           highlightStyle={highlightStyle}
           fadeMs={fadeMs}
+          startingVerseKey={startingVerseKey}
           mark={markedWords.has(token.word.location) || markedAyahs.has(token.verseKey) ? mark.word : undefined}
+          startingBand={hl.band}
         />
       ))}
     </View>
@@ -364,7 +368,9 @@ const MushafWord = memo(function MushafWord({
   readerBackground,
   highlightStyle,
   fadeMs,
+  startingVerseKey,
   mark,
+  startingBand,
 }: {
   token: MushafToken;
   family: string;
@@ -379,9 +385,12 @@ const MushafWord = memo(function MushafWord({
   readerBackground: string;
   highlightStyle: HighlightStyle;
   fadeMs: number;
+  startingVerseKey: string | null;
   mark?: ReturnType<typeof markStyle>['word'];
+  startingBand: string;
 }) {
   const active = usePlayer((s) => !token.marker && s.verseKey === token.verseKey && s.word === token.word.position);
+  const startingVerse = token.verseKey === startingVerseKey;
   const measurable = useRef<Measurable>(null);
   useEffect(() => {
     if (active) measureAndReport(measurable);
@@ -409,8 +418,8 @@ const MushafWord = memo(function MushafWord({
       onLongPress={(event) => { event.stopPropagation(); onLongPress(); }}
       style={styles.token}
     >
-      <Animated.View style={[styles.tokenSurface, mark, {
-        backgroundColor: mark?.backgroundColor ?? (active && highlightStyle === 'box' ? box : 'transparent'),
+      <Animated.View testID={`mushaf-word-surface-${token.key}`} style={[styles.tokenSurface, mark, {
+        backgroundColor: mark?.backgroundColor ?? (active && highlightStyle === 'box' ? box : startingVerse ? startingBand : 'transparent'),
         borderRadius: 8,
         transitionProperty: 'backgroundColor',
         transitionDuration: wordFadeMs(fadeMs),

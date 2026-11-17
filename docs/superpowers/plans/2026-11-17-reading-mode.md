@@ -76,9 +76,10 @@
 - [x] **Gap group 2 — Surah header:** Mushaf now omits the global list header and renders the title/Bismillah frame before the verse-1 line only; the Mushaf variant omits the Jariya seal. Reader tests (74/74) and focused ESLint pass.
 - [x] **Gap group 3 — Page footer:** page items are now footers after that page's final line, including the final loaded page, labeled with their own page number above a bottom rule. Ordering/labels tested; focused Jest (76/76) and ESLint pass.
 - [x] **Gap group 4 — Word tap:** test confirms a Mushaf word tap opens the existing word sheet without starting playback; removed auto-play from Mushaf taps only (word-by-word playback remains). Reader test (71/71) and focused ESLint pass.
-- [ ] **Gap group 5 — Starting verse highlight:** test that a valid requested verse receives a transient 5-second highlight and invalid verses do not; retain Task 2 line positioning.
+- [x] **Gap group 5 — Starting verse highlight:** valid initial verse is highlighted for 5 seconds; invalid/absent targets are not. Reader tests verify only the target verse is highlighted; focused Jest (75/75), typecheck, and changed-file ESLint (same 12 errors + 1 warning already present in `ReaderScreen.tsx`) run.
 - [ ] Run focused reader tests, full mobile Jest/typecheck/changed-file ESLint, and server `npm test`; commit each gap group separately.
 
 ### Task 4: Device check (user)
 
 - [ ] Reload Expo Go; Settings → Reader → Mushaf; open Al-Baqarah at verse 12 via `/reader/2?verse=12`; confirm pages scroll smoothly, lines are justified, verse 12 is at the top, and the phone does not freeze.
+- Device verification requires an Expo Go session on the user's phone and remains unverified in this shell.
