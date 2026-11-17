@@ -1,4 +1,4 @@
-import { HStack, ProgressView, RNHostView, Text, VStack } from '@expo/ui/swift-ui';
+import { ProgressView, RNHostView, Text, VStack } from '@expo/ui/swift-ui';
 import { accessibilityLabel, accessibilityValue, foregroundStyle, progressViewStyle, tint } from '@expo/ui/swift-ui/modifiers';
 import { View } from 'react-native';
 import { router } from 'expo-router';
@@ -6,19 +6,17 @@ import type { VocabSummary } from '../../api/vocab';
 import { coveragePercent } from '../../api/vocab';
 import { copy } from '../../copy';
 import { useJariya } from '../../theme/theme';
-import { SwiftButton, SwiftCard, SwiftError, SwiftLoading, swiftFont } from '../../ui/swift';
+import { SwiftCard, SwiftError, SwiftLoading, swiftFont } from '../../ui/swift';
 import { EmptyState } from '../../ui/EmptyState';
 
 interface Props {
   summary: VocabSummary | undefined;
   error: Error | null;
   onRetry: () => void;
-  onCustom: () => void;
-  onQuick: () => void;
 }
 
-/** Vocabulary stats with a linear progress bar and Custom/Quick practice (spec §6.5). */
-export function PracticeHeaderSwift({ summary, error, onRetry, onCustom, onQuick }: Props) {
+/** Vocabulary stats with a linear progress bar and the empty state (spec §6.5). */
+export function PracticeHeaderSwift({ summary, error, onRetry }: Props) {
   const j = useJariya();
   return (
     <VStack alignment="leading" spacing={14}>
@@ -60,10 +58,6 @@ export function PracticeHeaderSwift({ summary, error, onRetry, onCustom, onQuick
           </View>
         </RNHostView>
       ) : null}
-      <HStack spacing={12}>
-        <SwiftButton label={copy.customPractice} variant="outlined" fill={false} onPress={onCustom} />
-        <SwiftButton label={copy.quickPractice} variant="filled" fill={false} onPress={onQuick} />
-      </HStack>
     </VStack>
   );
 }

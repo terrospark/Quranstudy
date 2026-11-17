@@ -77,6 +77,7 @@ function Gate() {
           <Stack.Screen name="session/root" />
           <Stack.Screen name="session/reflect" />
           <Stack.Screen name="session/summary" />
+          <Stack.Screen name="memorize/index" />
           <Stack.Screen name="memorize/surah/[id]" />
           {/* No swipe-down: closing mid-session asks first. */}
           <Stack.Screen name="review" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />

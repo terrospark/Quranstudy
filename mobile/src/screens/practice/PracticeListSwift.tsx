@@ -7,7 +7,7 @@ import { useJariya } from '../../theme/theme';
 import { SwiftCard, swiftFont } from '../../ui/swift';
 
 interface RowProps {
-  icon: 'book' | 'mic.fill' | 'sparkles' | 'magnifyingglass';
+  icon: 'book' | 'mic.fill' | 'sparkles' | 'magnifyingglass' | 'bolt' | 'dumbbell';
   title: string;
   subtitle?: string;
   onPress: () => void;
@@ -30,16 +30,16 @@ function PracticeRow({ icon, title, subtitle, onPress }: RowProps) {
 
 interface Props {
   summary: VocabSummary | undefined;
-  dueCount: number;
   onWords: () => void;
   onAudio: () => void;
-  onReview: () => void;
+  onQuick: () => void;
+  onMemorize: () => void;
   onWordsBySurah: () => void;
   onWordPath: () => void;
 }
 
-/** The Words card, then Audio questions / Review and strengthen / Words by surah (spec §6.5). */
-export function PracticeListSwift({ summary, dueCount, onWords, onAudio, onReview, onWordsBySurah, onWordPath }: Props) {
+/** The Words card, the Word path card, then More practice (Quick meaning, Listen, Words by surah) and Memorize. */
+export function PracticeListSwift({ summary, onWords, onAudio, onQuick, onWordsBySurah, onWordPath, onMemorize }: Props) {
   const j = useJariya();
   const mastered = summary?.coverage.mastered ?? 0;
   const learning = summary?.coverage.learning ?? 0;
@@ -80,11 +80,12 @@ export function PracticeListSwift({ summary, dueCount, onWords, onAudio, onRevie
           </VStack>
         </HStack>
       </SwiftCard>
-      <Text modifiers={[swiftFont('uiMedium', 12), foregroundStyle(j.soft)]}>{copy.practiceSectionLabel.toUpperCase()}</Text>
       <PracticeRow icon="book" title={copy.wordPathTitle} subtitle={copy.wordPathSubtitle} onPress={onWordPath} />
-      <PracticeRow icon="mic.fill" title={copy.audioQuestions} onPress={onAudio} />
-      <PracticeRow icon="sparkles" title={copy.reviewAndStrengthen} subtitle={dueCount > 0 ? copy.dueCount(dueCount) : undefined} onPress={onReview} />
+      <Text modifiers={[swiftFont('uiMedium', 12), foregroundStyle(j.soft)]}>{copy.morePracticeLabel.toUpperCase()}</Text>
+      <PracticeRow icon="bolt" title={copy.quickMeaning} onPress={onQuick} />
+      <PracticeRow icon="mic.fill" title={copy.listenQuestions} onPress={onAudio} />
       <PracticeRow icon="magnifyingglass" title={copy.wordsBySurah} onPress={onWordsBySurah} />
+      <PracticeRow icon="dumbbell" title={copy.memorizeSectionLabel} subtitle={copy.memorizeRowSubtitle} onPress={onMemorize} />
     </VStack>
   );
 }
