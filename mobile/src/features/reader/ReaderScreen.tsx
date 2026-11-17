@@ -169,11 +169,6 @@ export function ReaderScreen({ chapter, initialVerse }: Props) {
     Animated.parallel(animations).start();
     return () => animations.forEach((animation) => animation.stop());
   }, [chromeHidden, reduceMotion, headerMotion, toolbarMotion]);
-  const toggleChrome = useCallback(() => {
-    if (screenReaderEnabled) return;
-    if (chromeHidden) bar.expand();
-    setChromeHidden(!chromeHidden);
-  }, [screenReaderEnabled, chromeHidden, bar.expand]);
   useFocusEffect(useCallback(() => {
     setChromeHidden(false);
     return () => setChromeHidden(false);
@@ -182,7 +177,17 @@ export function ReaderScreen({ chapter, initialVerse }: Props) {
   const onScrollBeginDrag = useCallback(() => {
     followPause();
     barBeginDrag();
-  }, [followPause, barBeginDrag]);
+    if (!screenReaderEnabled) setChromeHidden(true);
+  }, [followPause, barBeginDrag, screenReaderEnabled]);
+  const expandAll = useCallback(() => {
+    bar.expand();
+    setChromeHidden(false);
+  }, [bar.expand]);
+  // Scrolling back up (or reaching the top) brings the bars back.
+  const barCollapsed = bar.collapsed;
+  useEffect(() => {
+    if (!barCollapsed) setChromeHidden(false);
+  }, [barCollapsed]);
   const { onScrollEndDrag: followEndDrag, onMomentumScrollEnd: followMomentumEnd } = follow;
   const { onScrollEndDrag: barEndDrag, onMomentumScrollEnd: barMomentumEnd } = bar;
   const onScrollEndDrag = useCallback(
@@ -330,7 +335,8 @@ export function ReaderScreen({ chapter, initialVerse }: Props) {
         onScrollEndDrag={onScrollEndDrag}
         onMomentumScrollEnd={onMomentumScrollEnd}
         onScroll={onScroll}
-        scrollEventThrottle={16}
+        scrollEventThrottle={32}
+        drawDistance={1500}
         onViewableItemsChanged={onViewableItemsChanged}
         viewabilityConfig={VIEWABILITY}
         contentContainerStyle={{ paddingTop: top, paddingBottom: insets.bottom + BOTTOM_CLEARANCE }}
@@ -343,7 +349,7 @@ export function ReaderScreen({ chapter, initialVerse }: Props) {
     <View testID="reader-root" style={[styles.root, { backgroundColor: readerBackground(readerStyle, j.bg, readerColors.background) }]}>
       {keepScreenOn && <KeepReaderScreenAwake />}
       <StatusBar hidden={chromeHidden} animated={!reduceMotion} />
-      <Pressable testID="reader-page-background" accessible={false} onPress={toggleChrome} style={styles.readerBody}>
+      <Pressable testID="reader-page-background" accessible={false} style={styles.readerBody}>
         {body}
       </Pressable>
       <Animated.View
@@ -374,10 +380,10 @@ export function ReaderScreen({ chapter, initialVerse }: Props) {
         </Animated.View>
         <Animated.View
           testID="reader-toolbar-chrome"
-          pointerEvents={chromeHidden ? 'none' : 'auto'}
-          style={{ opacity: toolbarMotion.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }), transform: [{ translateY: toolbarMotion.interpolate({ inputRange: [0, 1], outputRange: [0, 72] }) }] }}
+          pointerEvents={chromeHidden && !bar.collapsed ? 'none' : 'auto'}
+          style={{ opacity: bar.collapsed ? 1 : toolbarMotion.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }), transform: [{ translateY: toolbarMotion.interpolate({ inputRange: [0, 1], outputRange: [0, 72] }) }] }}
         >
-          <Toolbar chapter={chapter} visibleVerse={visibleVerse} collapsed={bar.collapsed} onExpand={bar.expand} />
+          <Toolbar chapter={chapter} visibleVerse={visibleVerse} collapsed={bar.collapsed} onExpand={expandAll} />
         </Animated.View>
       </View>
     </View>

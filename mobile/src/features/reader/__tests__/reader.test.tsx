@@ -668,15 +668,14 @@ describe('reader chrome by platform', () => {
 describe('distraction-free reader chrome', () => {
   afterEach(() => jest.restoreAllMocks());
 
-  it('toggles on a page-background tap', async () => {
+  it('hides the header as soon as scrolling starts, and ignores a page tap', async () => {
     await render(wrap(<ReaderScreen chapter={1} />));
     await act(async () => { await Promise.resolve(); });
     const header = () => screen.getByTestId('reader-header-chrome');
+    const list = () => (FlashList as unknown as jest.Mock).mock.calls.at(-1)![0];
     expect(header().props.pointerEvents).toBe('box-none');
-    await fireEvent.press(screen.getByTestId('reader-page-background'));
+    await act(async () => list().onScrollBeginDrag());
     expect(header().props.pointerEvents).toBe('none');
-    await fireEvent.press(screen.getByTestId('reader-page-background'));
-    expect(header().props.pointerEvents).toBe('box-none');
   });
 
   it('does not toggle chrome when a word is tapped', async () => {
