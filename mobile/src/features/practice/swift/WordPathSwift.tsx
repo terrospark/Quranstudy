@@ -330,7 +330,6 @@ function ReviewContent({
                 label={rating.label}
                 variant="outlined"
                 disabled={session.reviewPending}
-                fill={false}
                 onPress={() => void session.rate(rating.value)}
               />
             ))}
@@ -342,7 +341,6 @@ function ReviewContent({
                 label={rating.label}
                 variant={rating.value === 'good' ? 'filled' : 'outlined'}
                 disabled={session.reviewPending}
-                fill={false}
                 onPress={() => void session.rate(rating.value)}
               />
             ))}
@@ -401,6 +399,8 @@ function ArabicText({ text, size }: { text: string; size: number }) {
   );
 }
 
+const EXCERPT_RADIUS = 6;
+
 function AyahExample({
   words,
   targetLocation,
@@ -415,6 +415,11 @@ function AyahExample({
   const j = useJariya();
   const { margin, columnWidth } = useLayout();
   // A fixed width: with a % width SwiftUI sizes the host to the whole unwrapped verse and the card overflows the screen.
+  // A long verse would make this card taller than SwiftUI measures it and clip the buttons below: show a window around the word.
+  const targetIndex = words.findIndex((word) => word.location === targetLocation);
+  const from = targetIndex < 0 ? 0 : Math.max(0, targetIndex - EXCERPT_RADIUS);
+  const to = targetIndex < 0 ? words.length : Math.min(words.length, targetIndex + EXCERPT_RADIUS + 1);
+  const excerpt = words.slice(from, to);
   const textWidth = Math.max(160, Math.min(columnWidth, useWindowDimensions().width - 2 * margin) - 40);
   return (
     <VStack alignment="leading" spacing={7}>
@@ -431,7 +436,8 @@ function AyahExample({
               writingDirection: 'rtl',
             }}
           >
-            {words.map((word, index) => (
+            {from > 0 ? '… ' : ''}
+            {excerpt.map((word, index) => (
               <AccessibleText
                 key={word.location}
                 accessibilityLanguage="ar"
@@ -441,9 +447,10 @@ function AyahExample({
                     : undefined
                 }
               >
-                {`${wordText(word, 'uthmani')}${index === words.length - 1 ? '' : ' '}`}
+                {`${wordText(word, 'uthmani')}${index === excerpt.length - 1 ? '' : ' '}`}
               </AccessibleText>
             ))}
+            {to < words.length ? ' …' : ''}
           </AccessibleText>
         </View>
       </RNHostView>
