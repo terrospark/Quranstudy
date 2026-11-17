@@ -68,7 +68,7 @@ describe('TafsirSheet', () => {
     expect(screen.getByText('Tazkirul Quran')).toBeTruthy();
     expect(screen.getByText('Ayahs 2:2–5')).toBeTruthy();
     expect(screen.getByText('simple on 2:3')).toBeTruthy();
-    expect(screen.getByText('الَّذِينَ يُؤْمِنُونَ')).toBeTruthy();
+    expect(screen.getByText('\u2067الَّذِينَ يُؤْمِنُونَ\u2069')).toBeTruthy();
   });
 
   it('changes depth with the segmented control', async () => {

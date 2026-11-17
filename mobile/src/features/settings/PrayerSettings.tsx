@@ -144,7 +144,7 @@ export function PrayerSettingsPanel() {
       </SettingsGroup>
 
       <SettingsGroup title="Prayer notifications">
-        <View style={styles.switchRow}>
+        <View testID="prayer-reminders-row" style={styles.switchRow}>
           <View style={styles.switchText}>
             <Text style={[styles.rowLabel, { color: j.ink }]}>Prayer reminders</Text>
             <Text style={[styles.rowHint, { color: j.muted }]}>Off by default · scheduled on this device</Text>
@@ -190,7 +190,7 @@ const styles = StyleSheet.create({
   stack: { gap: 16 },
   choice: { gap: 8, paddingHorizontal: 16, paddingVertical: 12 },
   controlLabel: { fontFamily: 'Inter-Medium', fontSize: 14 },
-  switchRow: { minHeight: 58, paddingHorizontal: 16, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 14 },
+  switchRow: { width: '100%', minHeight: 58, paddingHorizontal: 16, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 14 },
   switchText: { flex: 1, gap: 2 },
   rowLabel: { fontFamily: 'Inter-Regular', fontSize: 16 },
   rowHint: { fontFamily: 'Inter-Regular', fontSize: 13, lineHeight: 18 },

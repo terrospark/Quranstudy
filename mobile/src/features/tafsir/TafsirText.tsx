@@ -177,7 +177,8 @@ export const TafsirText = memo(function TafsirText({
       const parts = language === 'en' && !run.arabic ? splitGlossaryTerms(run.text) : [{ text: run.text }];
       return parts.map((part, partIndex) => {
         const key = `${blockIndex}-${runIndex}-${partIndex}`;
-        if (!part.entry) return <Text key={key} accessibilityLanguage={run.arabic ? 'ar' : undefined} style={runStyle(run)}>{part.text}</Text>;
+        const text = run.arabic && language !== 'ar' ? `\u2067${part.text}\u2069` : part.text;
+        if (!part.entry) return <Text key={key} accessibilityLanguage={run.arabic ? 'ar' : undefined} style={runStyle(run)}>{text}</Text>;
         const entry = part.entry;
         return (
           <Text
@@ -195,7 +196,7 @@ export const TafsirText = memo(function TafsirText({
             }}
             style={[runStyle(run), styles.glossaryTerm]}
           >
-            {part.text}
+            {text}
           </Text>
         );
       });

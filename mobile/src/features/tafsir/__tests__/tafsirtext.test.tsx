@@ -48,4 +48,15 @@ describe('TafsirText reading styles', () => {
     expect(style).toEqual(expect.objectContaining({ writingDirection: 'rtl' }));
     expect(style).toEqual(expect.objectContaining({ fontFamily: 'NotoKufiArabic-Regular' }));
   });
+
+  it('isolates inline Arabic runs from surrounding punctuation in non-Arabic tafsir', async () => {
+    await render(<TafsirText html="<p>Before (عربي), after.</p>" language="en" />);
+    expect(screen.getByText('\u2067عربي), \u2069')).toBeTruthy();
+  });
+
+  it('does not add bidi isolates to Arabic-language tafsir runs', async () => {
+    await render(<TafsirText html="<p>قبل عربي، بعد</p>" language="ar" />);
+    expect(screen.getByText('قبل عربي، بعد')).toBeTruthy();
+    expect(screen.queryByText(/\u2067/)).toBeNull();
+  });
 });

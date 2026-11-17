@@ -43,6 +43,9 @@ export function Segmented<T extends string>({ label, hideLabel, options, value, 
             >
               <Text
                 maxFontSizeMultiplier={MAX_FONT_SCALE}
+                numberOfLines={2}
+                adjustsFontSizeToFit
+                minimumFontScale={0.8}
                 style={[styles.text, { color: selected ? j.buttonInk : j.ink }]}
               >
                 {o.label}
@@ -62,6 +65,6 @@ const styles = StyleSheet.create({
   trackGrid: { flexWrap: 'wrap' },
   segment: { flex: 1, minHeight: 44, borderRadius: 11, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
   // Two per row: basis just under half so the 3pt gap fits.
-  segmentGrid: { flexBasis: '48%', flexGrow: 1 },
+  segmentGrid: { flexBasis: '48%', flexGrow: 1, minHeight: 56 },
   text: { fontFamily: 'Inter-SemiBold', fontSize: 14, textAlign: 'center' },
 });
