@@ -2,12 +2,15 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import * as Location from 'expo-location';
 import { router } from 'expo-router';
 import { Animated, Easing, Pressable, StyleSheet, View } from 'react-native';
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { useJariya } from '../../theme/theme';
 import { LargeTitle } from '../../ui/LargeTitle';
 import { haptics } from '../../haptics';
-import { usePrayerLocation } from './location';
+import { prayerGradient } from './gradients';
 import { distanceToKaabaKm, normalizeHeading, qiblaBearing, signedTurn } from './qibla';
+import { usePrayerSettings } from './settings';
+import { usePrayerData } from './usePrayerData';
 
 const DIAL = 288;
 const ALIGNED_DEG = 3;
@@ -23,7 +26,13 @@ function OnDial({ deg, children }: { deg: number; children: React.ReactNode }) {
 
 export function QiblaScreen() {
   const j = useJariya();
-  const { location } = usePrayerLocation();
+  const prayer = usePrayerData();
+  const { location } = prayer;
+  const gradientId = usePrayerSettings((settings) => settings.gradient);
+  const gradient = prayerGradient(gradientId, prayer.currentPrayer);
+  const ink = gradient?.ink ?? j.ink;
+  const muted = gradient?.muted ?? j.muted;
+  const soft = gradient?.soft ?? j.soft;
   const bearing = qiblaBearing(location.latitude, location.longitude);
   const km = Math.round(distanceToKaabaKm(location.latitude, location.longitude));
   const [heading, setHeading] = useState<number | null>(null);
@@ -72,7 +81,7 @@ export function QiblaScreen() {
 
   const ticks = useMemo(() => Array.from({ length: 72 }, (_, i) => i * 5), []);
   const rotate = spin.interpolate({ inputRange: [-100000, 100000], outputRange: ['-100000deg', '100000deg'] });
-  const lit = aligned ? j.accent : j.ink;
+  const lit = aligned ? j.accent : ink;
 
   const message = failed
     ? 'Allow location to use the compass. The Qibla is still shown from the top of the dial.'
@@ -83,26 +92,47 @@ export function QiblaScreen() {
         : `Turn ${Math.round(Math.abs(turn))}° ${turn > 0 ? 'right' : 'left'}`;
 
   return (
-    <LargeTitle title="Qibla">
+    <LargeTitle
+      title="Qibla"
+      headerColor={ink}
+      background={gradient ? (
+        <Svg pointerEvents="none" style={StyleSheet.absoluteFill} width="100%" height="100%">
+          <Defs>
+            <LinearGradient
+              id="qibla-screen-gradient"
+              x1={gradient.startPoint.x}
+              y1={gradient.startPoint.y}
+              x2={gradient.endPoint.x}
+              y2={gradient.endPoint.y}
+            >
+              {gradient.colors.map((color, index) => (
+                <Stop key={color} offset={index / (gradient.colors.length - 1)} stopColor={color} />
+              ))}
+            </LinearGradient>
+          </Defs>
+          <Rect width="100%" height="100%" fill="url(#qibla-screen-gradient)" />
+        </Svg>
+      ) : undefined}
+    >
       <View style={styles.content}>
-        <Text style={[styles.location, { color: j.muted }]}>{`${location.name} · ${km.toLocaleString()} km to the Kaaba`}</Text>
+        <Text style={[styles.location, { color: muted }]}>{`${location.name} · ${km.toLocaleString()} km to the Kaaba`}</Text>
 
         <View style={styles.stage}>
           <View style={[styles.pointer, { borderBottomColor: lit }]} />
           <Animated.View
             style={[
               styles.dial,
-              { borderColor: aligned ? j.accent : j.cardBorder, backgroundColor: j.card, transform: [{ rotate }] },
+              { borderColor: aligned ? j.accent : j.cardBorder, backgroundColor: gradient?.activeSurface ?? j.card, transform: [{ rotate }] },
             ]}
           >
             {ticks.map((deg) => (
               <OnDial key={deg} deg={deg}>
-                <View style={{ width: deg % 90 === 0 ? 2 : 1, height: deg % 15 === 0 ? 14 : 7, marginTop: 8, backgroundColor: deg % 90 === 0 ? j.ink : j.cardBorder }} />
+                <View style={{ width: deg % 90 === 0 ? 2 : 1, height: deg % 15 === 0 ? 14 : 7, marginTop: 8, backgroundColor: deg % 90 === 0 ? ink : muted }} />
               </OnDial>
             ))}
             {(['N', 'E', 'S', 'W'] as const).map((letter, i) => (
               <OnDial key={letter} deg={i * 90}>
-                <Text style={[styles.cardinal, { color: letter === 'N' ? j.accent : j.muted, marginTop: 28 }]}>{letter}</Text>
+                <Text style={[styles.cardinal, { color: letter === 'N' ? j.accent : muted, marginTop: 28 }]}>{letter}</Text>
               </OnDial>
             ))}
             <OnDial deg={bearing}>
@@ -113,20 +143,20 @@ export function QiblaScreen() {
                 </View>
               </View>
             </OnDial>
-            <View style={[styles.hub, { backgroundColor: j.ink }]} />
+            <View style={[styles.hub, { backgroundColor: ink }]} />
           </Animated.View>
         </View>
 
         <Text style={[styles.turn, { color: lit }]} accessibilityLiveRegion="polite">
           {message}
         </Text>
-        <Text style={[styles.detail, { color: j.muted }]}>{`Qibla bearing ${Math.round(bearing)}° from true north`}</Text>
+        <Text style={[styles.detail, { color: muted }]}>{`Qibla bearing ${Math.round(bearing)}° from true north`}</Text>
         {accuracy !== null && accuracy < 2 ? (
           <Text style={[styles.detail, { color: j.error }]}>Compass needs calibrating — wave your phone in a figure of eight.</Text>
         ) : null}
 
         <Pressable accessibilityRole="button" onPress={() => router.back()} style={[styles.back, { borderColor: j.cardBorder }]}>
-          <Text style={{ color: j.ink }}>Done</Text>
+          <Text style={{ color: ink }}>Done</Text>
         </Pressable>
       </View>
     </LargeTitle>

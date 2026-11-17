@@ -3,11 +3,13 @@ import {
   FlatList,
   Modal,
   Pressable,
+  ScrollView,
   StyleSheet,
   Switch,
   TextInput,
   View,
 } from 'react-native';
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { useJariya } from '../../theme/theme';
 import { Segmented } from '../../ui/Segmented';
@@ -16,6 +18,7 @@ import { SfSymbol } from '../../ui/native/Symbol';
 import { SettingsGroup, SettingsRow } from '../../ui/SettingsGroup';
 import { cityById, PRAYER_CITIES } from '../prayer/cities';
 import { usePrayerLocation } from '../prayer/location';
+import { PRAYER_GRADIENTS, PRAYER_GRADIENT_IDS, prayerGradient } from '../prayer/gradients';
 import { CALCULATION_METHODS, PRAYER_NAMES, type PrayerName } from '../prayer/times';
 import { HIJRI_ADJUSTMENTS, NOTIFICATION_ADVANCES, usePrayerSettings } from '../prayer/settings';
 import { usePrayerNotificationSync } from '../prayer/usePrayerNotificationSync';
@@ -88,6 +91,84 @@ function CityPicker({ visible, onClose, onSelect }: { visible: boolean; onClose:
   );
 }
 
+function PrayerGradientPicker() {
+  const j = useJariya();
+  const { gradient: selectedGradient, setGradient } = usePrayerSettings();
+  const choices = PRAYER_GRADIENT_IDS.map((id) => ({
+    id,
+    name: id === 'default' ? 'Default' : PRAYER_GRADIENTS.find((item) => item.id === id)!.name,
+    gradient: prayerGradient(id, 'Fajr'),
+  }));
+
+  return (
+    <View style={styles.gradientChoice}>
+      <Text style={[styles.controlLabel, { color: j.soft }]}>Colour</Text>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+        <View accessibilityRole="radiogroup" accessibilityLabel="Colour" style={styles.gradientRow}>
+          {choices.map(({ id, name, gradient }) => {
+            const selected = selectedGradient === id;
+            return (
+              <Pressable
+                key={id}
+                testID={`prayer-gradient-${id}`}
+                accessibilityRole="radio"
+                accessibilityLabel={`${name} gradient`}
+                accessibilityState={{ selected }}
+                onPress={() => setGradient(id)}
+                style={[styles.gradientTarget, { borderColor: selected ? j.ink : 'transparent' }]}
+              >
+                {gradient ? (
+                  <SvgGradientSwatch id={id} colors={gradient.colors} startPoint={gradient.startPoint} endPoint={gradient.endPoint} />
+                ) : (
+                  <View style={[styles.gradientDefault, { backgroundColor: j.card, borderColor: j.cardBorder }]} />
+                )}
+              </Pressable>
+            );
+          })}
+        </View>
+      </ScrollView>
+    </View>
+  );
+}
+
+function SvgGradientSwatch({
+  id,
+  colors,
+  startPoint,
+  endPoint,
+}: {
+  id: string;
+  colors: readonly string[];
+  startPoint: { x: number; y: number };
+  endPoint: { x: number; y: number };
+}) {
+  return (
+    <View style={styles.gradientSwatch} pointerEvents="none">
+      <Svg width="32" height="32">
+        <Defs>
+          <LinearGradient
+            id={`prayer-swatch-${id}`}
+            x1={startPoint.x}
+            y1={startPoint.y}
+            x2={endPoint.x}
+            y2={endPoint.y}
+          >
+            {colors.map((color, index) => (
+              <Stop key={color} offset={index / (colors.length - 1)} stopColor={color} />
+            ))}
+          </LinearGradient>
+        </Defs>
+        <Rect
+          width="32"
+          height="32"
+          rx="8"
+          fill={`url(#prayer-swatch-${id})`}
+        />
+      </Svg>
+    </View>
+  );
+}
+
 /** Shared settings controls for the native and SwiftUI Settings tabs. */
 export function PrayerSettingsPanel() {
   const j = useJariya();
@@ -139,6 +220,7 @@ export function PrayerSettingsPanel() {
             onChange={(value) => settings.setHijriAdjustment(Number(value) as -1 | 0 | 1)}
           />
         </Choice>
+        <PrayerGradientPicker />
       </SettingsGroup>
 
       <SettingsGroup title="Prayer notifications">
@@ -187,6 +269,11 @@ export function PrayerSettingsPanel() {
 const styles = StyleSheet.create({
   stack: { gap: 16 },
   choice: { gap: 8, paddingHorizontal: 16, paddingVertical: 12 },
+  gradientChoice: { gap: 8, paddingHorizontal: 16, paddingVertical: 12 },
+  gradientRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  gradientTarget: { width: 44, height: 44, borderRadius: 12, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
+  gradientSwatch: { width: 32, height: 32, borderRadius: 8, overflow: 'hidden' },
+  gradientDefault: { width: 32, height: 32, borderRadius: 8, borderWidth: StyleSheet.hairlineWidth },
   controlLabel: { fontFamily: 'Inter-Medium', fontSize: 14 },
   switchRow: { minHeight: 58, paddingHorizontal: 16, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 14 },
   switchText: { flex: 1, gap: 2 },

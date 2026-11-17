@@ -1,14 +1,19 @@
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
 import type { ReactNode } from 'react';
-import { Divider, HStack, Image, Picker, Spacer, Text, Toggle, VStack } from '@expo/ui/swift-ui';
+import { Button, Divider, HStack, Image, Picker, ScrollView, Spacer, Text, Toggle, VStack } from '@expo/ui/swift-ui';
 import {
+  accessibilityAddTraits,
   accessibilityElement,
   accessibilityLabel,
+  background,
+  buttonStyle,
+  cornerRadius,
   foregroundStyle,
   frame,
   padding,
   pickerStyle,
+  strokeBorder,
   tag,
   tint,
 } from '@expo/ui/swift-ui/modifiers';
@@ -18,6 +23,13 @@ import { useReadingStats } from '../../api/reading';
 import { TOTAL_AYAT } from '../../api/types';
 import { copy } from '../../copy';
 import { PRAYER_CITIES, cityById } from '../../features/prayer/cities';
+import {
+  PRAYER_GRADIENTS,
+  PRAYER_GRADIENT_IDS,
+  gradientShapeStyle,
+  prayerGradient,
+  type PrayerGradientId,
+} from '../../features/prayer/gradients';
 import { usePrayerLocation } from '../../features/prayer/location';
 import { PRAYER_NAMES, type PrayerName } from '../../features/prayer/times';
 import { HIJRI_ADJUSTMENTS, NOTIFICATION_ADVANCES, usePrayerSettings } from '../../features/prayer/settings';
@@ -86,6 +98,51 @@ function Choice({ label, children, last }: { label: string; children: ReactNode;
       {children}
       {last ? null : <Divider />}
     </VStack>
+  );
+}
+
+function PrayerGradientPickerSwift({
+  selected,
+  onSelect,
+}: {
+  selected: PrayerGradientId;
+  onSelect: (gradient: PrayerGradientId) => void;
+}) {
+  const j = useJariya();
+
+  return (
+    <ScrollView axes="horizontal" showsIndicators={false}>
+      <HStack alignment="center" spacing={8}>
+        {PRAYER_GRADIENT_IDS.map((id) => {
+          const isSelected = selected === id;
+          const name = id === 'default' ? 'Default' : PRAYER_GRADIENTS.find((item) => item.id === id)!.name;
+          const gradient = prayerGradient(id, 'Fajr');
+          const surface = gradient ? gradientShapeStyle(gradient) : j.card;
+          return (
+            <Button
+              key={id}
+              onPress={() => onSelect(id)}
+              modifiers={[
+                buttonStyle('plain'),
+                frame({ width: 44, height: 44 }),
+                background(surface),
+                cornerRadius(12),
+                strokeBorder({
+                  content: isSelected ? j.ink : j.cardBorder,
+                  style: { lineWidth: isSelected ? 2 : 1 },
+                  shape: 'roundedRectangle',
+                  cornerRadius: 12,
+                }),
+                accessibilityLabel(`${name} gradient`),
+                ...(isSelected ? [accessibilityAddTraits(['isSelected'])] : []),
+              ]}
+            >
+              <Text modifiers={[swiftFont('ui', 1)]}> </Text>
+            </Button>
+          );
+        })}
+      </HStack>
+    </ScrollView>
   );
 }
 
@@ -193,7 +250,7 @@ function PrayerSettingsSwift() {
             <Text modifiers={[tag('hanafi'), swiftFont('uiMedium', 15)]}>{copy.prayerAsrHanafi}</Text>
           </Picker>
         </Choice>
-        <Choice label={copy.prayerHijriAdjustment} last>
+        <Choice label={copy.prayerHijriAdjustment}>
           <Picker
             label={copy.prayerHijriAdjustment}
             selection={String(settings.hijriAdjustment)}
@@ -208,6 +265,9 @@ function PrayerSettingsSwift() {
             <Text modifiers={[tag('0'), swiftFont('uiMedium', 15)]}>{copy.prayerHijriZero}</Text>
             <Text modifiers={[tag('1'), swiftFont('uiMedium', 15)]}>{copy.prayerHijriPlusOne}</Text>
           </Picker>
+        </Choice>
+        <Choice label="Colour" last>
+          <PrayerGradientPickerSwift selected={settings.gradient} onSelect={settings.setGradient} />
         </Choice>
       </Group>
 

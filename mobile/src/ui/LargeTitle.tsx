@@ -37,6 +37,8 @@ interface Props {
   title: string;
   /** Replaces the large title text (the collapsed bar still shows `title`). */
   header?: ReactNode;
+  /** Foreground used for the large and collapsed title text. */
+  headerColor?: string;
   /** Drawn behind the scroll content, e.g. a sky tint. */
   background?: ReactNode;
   right?: ReactNode;
@@ -62,6 +64,7 @@ interface Props {
 export function LargeTitle({
   title,
   header,
+  headerColor,
   background,
   right,
   top,
@@ -74,6 +77,7 @@ export function LargeTitle({
   children,
 }: Props) {
   const j = useJariya();
+  const titleColor = headerColor ?? j.ink;
   const insets = useSafeAreaInsets();
   const ownRef = useRef<ScrollViewInstance>(null);
   const ref = scrollRef ?? ownRef;
@@ -145,7 +149,7 @@ export function LargeTitle({
               <Text
                 maxFontSizeMultiplier={MAX_FONT_SCALE}
                 numberOfLines={2}
-                style={[styles.large, { color: j.ink, opacity: collapsed ? 0 : 1 }]}
+                style={[styles.large, { color: titleColor, opacity: collapsed ? 0 : 1 }]}
               >
                 {title}
               </Text>
@@ -188,7 +192,7 @@ export function LargeTitle({
              style={{ minHeight: insets.top + BAR_HEIGHT, paddingTop: insets.top }}
           >
             <Pressable accessibilityRole="header" onPress={toTop} style={styles.barPress}>
-              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} numberOfLines={2} style={[styles.small, { color: j.ink }]}>
+               <Text maxFontSizeMultiplier={MAX_FONT_SCALE} numberOfLines={2} style={[styles.small, { color: titleColor }]}>
                 {title}
               </Text>
             </Pressable>
