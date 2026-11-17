@@ -5,6 +5,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import RootRoute from '../../app/root/[letters]';
 import { ApiError } from '../../src/api/errors';
 import { useRoot } from '../../src/api/roots';
+import { useStartWord, useVocabWord } from '../../src/api/vocab';
 import { copy } from '../../src/copy';
 import { verseHighlight } from '../../src/features/reader/highlight';
 import { useVerse } from '../../src/features/reader/useVerse';
@@ -24,6 +25,17 @@ jest.mock('expo-router', () => ({
 jest.mock('../../src/api/roots', () => ({
   useRoot: jest.fn(),
   isRootsUnavailable: (e: { code?: string } | null) => e?.code === 'roots_unavailable',
+}));
+jest.mock('../../src/api/queries', () => ({ useActiveLearnerId: jest.fn(() => 'L1') }));
+jest.mock('../../src/api/vocab', () => ({
+  useVocabWord: jest.fn(() => ({ data: { state: 'new' }, isPending: false })),
+  useStartWord: jest.fn(() => ({
+    mutate: jest.fn(),
+    data: undefined,
+    error: null,
+    isPending: false,
+    isSuccess: false,
+  })),
 }));
 jest.mock('../../src/features/reader/useVerse', () => ({
   useVerse: jest.fn(),
@@ -64,6 +76,7 @@ const verse = (key: string, words: { location: string; charType: string; textUth
 const VERSES: Record<string, ReturnType<typeof verse>> = {
   '1:2': verse('1:2', [word('1:2:1', 'ٱلْحَمْدُ'), word('1:2:2', 'لِلَّهِ')]),
   '3:5': verse('3:5', [word('3:5:1', 'حَمْدًا')]),
+  '2:11': verse('2:11', [word('2:11:1', 'قَالُوا'), word('2:11:2', 'إِنَّمَا')]),
 };
 const ROOT = {
   letters: 'حمد',
@@ -78,6 +91,8 @@ const ROOT = {
       occurrences: [
         { location: '1:2:1', verseKey: '1:2' },
         { location: '3:5:1', verseKey: '3:5' },
+        { location: '2:11:1', verseKey: '2:11' },
+        { location: '2:11:2', verseKey: '2:11' },
       ],
     },
     {
@@ -112,20 +127,24 @@ beforeEach(() => {
 });
 
 describe('root page', () => {
-  it('header shows letters, meaning and "N times · F forms"', async () => {
+  it('hero shows root letters, meaning chips and occurrence/form/surah stats', async () => {
     await render(wrap());
     expect(screen.getByText('ح م د')).toBeTruthy();
-    expect(screen.getByText('praise · praised')).toBeTruthy();
-    expect(screen.getByText('68 times · 2 forms')).toBeTruthy();
+    expect(screen.getByText('praise')).toBeTruthy();
+    expect(screen.getByText('praised')).toBeTruthy();
+    expect(screen.getByText('Occurrences')).toBeTruthy();
+    expect(screen.getByText('Forms')).toBeTruthy();
+    expect(screen.getByText('Surahs')).toBeTruthy();
+    expect(screen.getByText('4')).toBeTruthy();
   });
 
   it('one section per form with lemma, label, gloss and count', async () => {
     await render(wrap());
-    expect(screen.getByText('حَمْد')).toBeTruthy();
+    expect(screen.getAllByText('حَمْد')).toHaveLength(2);
     expect(screen.getByText('noun · All praises')).toBeTruthy();
-    expect(screen.getByText('2 times')).toBeTruthy();
+    expect(screen.getAllByText('2 times')).toHaveLength(2);
     expect(screen.getByText('proper noun · Muhammad')).toBeTruthy();
-    expect(screen.getByText('1 time')).toBeTruthy();
+    expect(screen.getAllByText('1 time')).toHaveLength(2);
   });
 
   it('tapping an ayah row opens the reader at that ayah', async () => {
@@ -146,6 +165,47 @@ describe('root page', () => {
       expect(style?.opacity).toBeUndefined();
       expect(t.props.animatedProps).toBeUndefined();
     }
+  });
+
+  it('merges words from the same ayah into one row and highlights every matching word', async () => {
+    await render(wrap());
+    expect(screen.getAllByRole('button', { name: /Ayah 2:11/ })).toHaveLength(1);
+    for (const text of ['قَالُوا', 'إِنَّمَا']) {
+      expect(StyleSheet.flatten(screen.getByText(text).props.style).backgroundColor).toBe(hl.word);
+    }
+    await fireEvent.press(screen.getByRole('button', { name: /Ayah 2:11/ }));
+    expect(router.push).toHaveBeenCalledWith('/reader/2?verse=11');
+  });
+
+  it('only renders three ayahs initially and adds rows incrementally', async () => {
+    const occurrences = Array.from({ length: 45 }, (_, i) => ({
+      location: `2:${i + 1}:1`,
+      verseKey: `2:${i + 1}`,
+    }));
+    ok({
+      ...ROOT,
+      forms: [{ ...ROOT.forms[0], count: occurrences.length, occurrences }],
+    });
+    await render(wrap());
+    expect(screen.getAllByRole('button', { name: /Ayah / })).toHaveLength(3);
+    await fireEvent.press(screen.getByRole('button', { name: 'Show 20 more ayahs' }));
+    expect(screen.getAllByRole('button', { name: /Ayah / })).toHaveLength(23);
+    await fireEvent.press(screen.getByRole('button', { name: 'Show 20 more ayahs' }));
+    expect(screen.getAllByRole('button', { name: /Ayah / })).toHaveLength(43);
+    await fireEvent.press(screen.getByRole('button', { name: 'Show less' }));
+    expect(screen.getAllByRole('button', { name: /Ayah / })).toHaveLength(3);
+  });
+
+  it('shows the vocabulary daily cap error', async () => {
+    (useVocabWord as jest.Mock).mockReturnValue({ data: { state: 'new' }, isPending: false });
+    (useStartWord as jest.Mock).mockReturnValue({
+      mutate: jest.fn(),
+      error: new ApiError(429, 'new_word_daily_cap_reached', 'Limit'),
+      isPending: false,
+      isSuccess: false,
+    });
+    await render(wrap());
+    expect(screen.getAllByText('Daily limit reached. Try again tomorrow or change the limit above.').length).toBeGreaterThan(0);
   });
 
   it('loads verses only for rendered rows', async () => {
@@ -225,5 +285,11 @@ describe('root page', () => {
     });
     await render(wrap());
     expect(screen.getByText('Not found')).toBeTruthy();
+  });
+
+  it('shows an empty state when a root has no forms', async () => {
+    ok({ ...ROOT, forms: [], occurrences: 0 });
+    await render(wrap());
+    expect(screen.getByText('No forms found')).toBeTruthy();
   });
 });
