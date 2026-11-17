@@ -136,6 +136,17 @@ describe('recited Bismillah', () => {
     expect(main.loads).toEqual(['basmala', 'b1', 'b2']);
   });
 
+  it('keeps every word unlit while the basmala is recited', async () => {
+    const seg: AyahAudio = { ...b1, segments: [{ position: 1, startMs: 0, endMs: 500 }] } as AyahAudio;
+    await usePlayer.getState().playChapter(2, [seg, b2]);
+    main.emit({ positionMs: 100 });
+    expect(usePlayer.getState().phase).toBe('bismillah');
+    expect(usePlayer.getState().word).toBeNull();
+    await finish();
+    main.emit({ positionMs: 100 });
+    expect(usePlayer.getState().word).toBe(1);
+  });
+
   it('does not play it for Al-Fatihah or At-Tawbah', async () => {
     await usePlayer.getState().playChapter(1, [{ ...bis }]);
     expect(main.loads).toEqual(['basmala']);

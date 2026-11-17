@@ -402,8 +402,8 @@ function onChapterStatus(s: EngineStatus): void {
   }
   followEnginePlaying(s);
   publishClock(s.positionMs, s.durationMs ?? 0);
-  // The English reading has no word timings: the ayah stays lit, no single word does.
-  const word = usePlayer.getState().phase === 'translation' ? null : wordAt(ayahs[index].segments, s.positionMs);
+  // The English reading and the Bismillah have no word timings of this ayah: it stays lit, no single word does.
+  const word = usePlayer.getState().phase === 'recitation' ? wordAt(ayahs[index].segments, s.positionMs) : null;
   if (word !== usePlayer.getState().word) usePlayer.setState({ word });
 }
 
