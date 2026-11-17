@@ -4,7 +4,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { ApiError } from '../../../api/errors';
 import { useLemma, useWordGrammar, useWordRoot } from '../../../api/roots';
-import { useStartWord, useVocabWord } from '../../../api/vocab';
+import { useKnownWords, useStartWord, useVocabWord } from '../../../api/vocab';
 import { copy } from '../../../copy';
 import { WordSheet } from '../WordSheet';
 
@@ -38,7 +38,11 @@ jest.mock('../../../api/roots', () => ({
   isRootsUnavailable: (e: { code?: string } | null) => e?.code === 'roots_unavailable',
 }));
 jest.mock('../../../api/queries', () => ({ useActiveLearnerId: () => 'L1' }));
-jest.mock('../../../api/vocab', () => ({ useVocabWord: jest.fn(), useStartWord: jest.fn() }));
+jest.mock('../../../api/vocab', () => ({
+  useKnownWords: jest.fn(() => ({ data: { lemmas: [] } })),
+  useVocabWord: jest.fn(),
+  useStartWord: jest.fn(),
+}));
 jest.mock('../../../ui/a11y', () => ({
   useA11y: () => ({ reduceMotion: false, reduceTransparency: false }),
   useGlassOn: () => true,
@@ -72,6 +76,7 @@ const ROOT = {
 
 beforeEach(() => {
   jest.clearAllMocks();
+  (useKnownWords as jest.Mock).mockReturnValue({ data: { lemmas: [] } });
   (useWordGrammar as jest.Mock).mockReturnValue({
     data: { location: '1:2:1', lemma: 'حَمْد', pos: 'noun', line: 'Noun · masculine singular · nominative' },
     error: null,
@@ -118,6 +123,14 @@ describe('word sheet root section', () => {
     expect(screen.getByText(copy.relatedWords)).toBeTruthy();
     expect(screen.getByLabelText('حَمِيد, praiseworthy')).toBeTruthy();
     expect(screen.getByLabelText('حَامِدُون, those who praise')).toBeTruthy();
+  });
+
+  it('marks a mastered lemma as known', async () => {
+    (useKnownWords as jest.Mock).mockReturnValue({ data: { lemmas: ['حَمْد'] } });
+    mockRoot({ data: ROOT, error: null, isPending: false, refetch: jest.fn() });
+    await render(wrap(<WordSheet loc="1:2:1" />));
+    expect(useKnownWords).toHaveBeenCalledWith('L1', 1);
+    expect(screen.getByText(copy.knownWord)).toBeTruthy();
   });
 
   it('leaves out related words when there are none', async () => {

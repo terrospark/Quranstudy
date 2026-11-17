@@ -87,6 +87,7 @@ export function PracticeSwift() {
         onAudio={() => router.push('/practice/length?mode=audio')}
         onReview={() => router.push('/practice/length?mode=review')}
         onWordsBySurah={() => router.push('/practice/surah')}
+        onWordPath={() => router.push('/practice/word-path')}
       />
       <Text modifiers={[swiftFont('display', 18), foregroundStyle(j.ink)]}>{copy.memorizeSectionLabel}</Text>
       {summary.data ? (

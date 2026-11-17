@@ -91,10 +91,11 @@ interface RowsProps {
   onAudio: () => void;
   onReview: () => void;
   onWordsBySurah: () => void;
+  onWordPath: () => void;
 }
 
 /** The Words card, then Audio questions / Review and strengthen / Words by surah (spec §6.5). */
-export function PracticeRows({ summary, dueCount, onWords, onAudio, onReview, onWordsBySurah }: RowsProps) {
+export function PracticeRows({ summary, dueCount, onWords, onAudio, onReview, onWordsBySurah, onWordPath }: RowsProps) {
   const j = useJariya();
   const masteredShare = summary?.coverage.mastered ?? 0;
   const learningShare = summary?.coverage.learning ?? 0;
@@ -146,6 +147,7 @@ export function PracticeRows({ summary, dueCount, onWords, onAudio, onReview, on
         {copy.practiceSectionLabel}
       </Text>
       <Card>
+        <Row icon="book" label={copy.wordPathTitle} subtitle={copy.wordPathSubtitle} onPress={onWordPath} />
         <Row icon="mic" label={copy.audioQuestions} onPress={onAudio} />
         <Row
           icon="star"

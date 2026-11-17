@@ -5,6 +5,7 @@ import { AccessibilityInfo, Animated, AppState, Pressable, StyleSheet, View } fr
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useActiveLearnerId, useChapters, useMarkDone, useVerses, useWird } from '../../api/queries';
+import { useKnownWords } from '../../api/vocab';
 import type { Verse } from '../../api/types';
 import { usePlayer } from '../../audio/player';
 import { copy } from '../../copy';
@@ -88,6 +89,8 @@ export function ReaderScreen({ chapter, initialVerse }: Props) {
   const showBismillah = meta ? meta.bismillahPre : noMeta && chapter !== 1 && chapter !== 9;
   const verses = useVerses(chapter, translationId);
   const learnerId = useActiveLearnerId();
+  const knownWords = useKnownWords(learnerId, chapter);
+  const knownLemmas = useMemo(() => new Set(knownWords.data?.lemmas ?? []), [knownWords.data]);
   const portion = useWird(learnerId).data?.portion ?? null;
   const { mutate: markDone } = useMarkDone(learnerId);
   // Foreground time in the reader feeds the "time read" stat.
@@ -295,9 +298,10 @@ export function ReaderScreen({ chapter, initialVerse }: Props) {
             fadeMs={fadeMs}
             onMarkDone={onMarkDone}
             learnerId={learnerId}
+            knownLemmas={knownLemmas}
           />
     ),
-    [fontScale, script, showTranslation, showWordMeanings, tajweed, translationScale, readerStyle, highlightStyle, wirdMark, fadeMs, onMarkDone, learnerId],
+    [fontScale, script, showTranslation, showWordMeanings, tajweed, translationScale, readerStyle, highlightStyle, wirdMark, fadeMs, onMarkDone, learnerId, knownLemmas],
   );
 
   const surahHeader = useMemo(

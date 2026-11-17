@@ -8,6 +8,9 @@ import { VerseTile } from '../VerseTile';
 
 jest.mock('../follow', () => ({ ...jest.requireActual('../follow'), measureAndReport: jest.fn() }));
 jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
+jest.mock('../../../api/roots', () => ({
+  useAyahRoots: jest.fn(() => ({ data: [{ location: '1:1:1', lemma: 'بِسْمِ' }] })),
+}));
 jest.mock('../../../audio/player', () => {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const { create } = require('zustand');
@@ -33,6 +36,25 @@ const verse = { verseKey: '1:1', verseNumber: 1, words: [word(1)], translations:
 const noop = () => undefined;
 
 describe('word cell geometry (the iPhone overlap fix)', () => {
+  it('marks known words accessibly without changing word-cell geometry', async () => {
+    await render(
+      <VerseTile
+        verse={verse}
+        fontScale={1}
+        showTranslation={false}
+        wird="none"
+        fadeMs={0}
+        onMarkDone={noop}
+        knownLemmas={new Set(['بِسْمِ'])}
+      />,
+    );
+    const arabic = screen.getByText('بِسْمِ');
+    expect(screen.getByLabelText('bismi: In (the) name, Known word')).toBeTruthy();
+    expect(StyleSheet.flatten(screen.getByTestId('word-1:1:1').props.style).height).toBeCloseTo(
+      wordGeometry(1, PixelRatio.getFontScale()).cellHeight,
+    );
+  });
+
   it('a larger system text size enlarges the cell by the same explicit numbers', async () => {
     const spy = jest.spyOn(PixelRatio, 'getFontScale').mockReturnValue(1.3);
     try {

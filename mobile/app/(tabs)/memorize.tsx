@@ -76,6 +76,7 @@ export function MemorizeNative() {
           onAudio={() => router.push('/practice/length?mode=audio')}
           onReview={() => router.push('/practice/length?mode=review')}
           onWordsBySurah={() => router.push('/practice/surah')}
+          onWordPath={() => router.push('/practice/word-path')}
         />
         <Text style={[styles.sectionLabel, { color: j.soft }]}>{copy.memorizeSectionLabel}</Text>
         <SummaryChips learnerId={learnerId} />

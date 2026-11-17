@@ -358,6 +358,7 @@ export const copy = Object.freeze({
   /** Beside the repeat ring: "2 of 3". */
   repeatOf: (rep: number, total: number) => `${rep} of ${total}`,
   repeatRingLabel: (ayah: number, rep: number, total: number) => `Ayah ${ayah}, repeat ${rep} of ${total}`,
+  knownWord: 'Known word',
   surahProgress: 'Surah progress',
   vocabCoverageCaption: 'Qur’an covered',
   vocabStatsLine: (mastered: number, learning: number, remaining: number) =>
@@ -365,6 +366,9 @@ export const copy = Object.freeze({
   customPractice: 'Custom practice',
   quickPractice: 'Quick practice',
   wordsCardTitle: 'Words',
+  wordPathTitle: 'Word path',
+  wordPathSubtitle: 'Learn the first 50 · 150 · 300 · 500 words',
+  wordPathReview: 'Review due',
   wordsCount: (n: number) => `${n} words`,
   practiceSectionLabel: 'Practice',
   wordsCoverageLine: (known: number, total: number, share: number) =>

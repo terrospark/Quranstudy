@@ -17,6 +17,7 @@ jest.mock('../../../api/roots', () => ({
   isRootsUnavailable: () => false,
 }));
 jest.mock('../../../api/vocab', () => ({
+  useKnownWords: () => ({ data: { lemmas: [] } }),
   useVocabWord: () => ({ data: undefined }),
   useStartWord: () => ({ mutate: jest.fn(), isPending: false, isSuccess: false }),
 }));

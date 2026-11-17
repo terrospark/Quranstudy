@@ -38,6 +38,12 @@ jest.mock('../../../api/queries', () => ({
   useVerses: jest.fn(),
   useWird: jest.fn(),
 }));
+jest.mock('../../../api/vocab', () => ({
+  useKnownWords: () => ({ data: { lemmas: [] } }),
+}));
+jest.mock('../../../api/roots', () => ({
+  useAyahRoots: () => ({ data: [] }),
+}));
 jest.mock('../../../ui/a11y', () => ({
   useA11y: () => ({ reduceMotion: false, reduceTransparency: false }),
   useGlassOn: () => true,

@@ -1,0 +1,115 @@
+import {
+  createEmptyCard,
+  fsrs,
+  Rating,
+  State,
+  type Card,
+  type Grade,
+} from 'ts-fsrs';
+
+export const SCHEDULER_VERSION = 1;
+
+export type WordRating = 'again' | 'hard' | 'good' | 'easy';
+export type StoredWordCard = {
+  stability: number | null;
+  difficulty: number | null;
+  fsrs_state: number | null;
+  scheduled_days: number | null;
+  reps: number;
+  lapses: number;
+  last_reviewed_at: Date | string | null;
+  due_on: string | null;
+};
+
+export type WordSchedule = {
+  stability: number;
+  difficulty: number;
+  fsrs_state: number;
+  scheduled_days: number;
+  reps: number;
+  lapses: number;
+  last_rating: number;
+  due_on: string;
+  state: 'learning' | 'mastered';
+};
+
+const ratingValues: Record<WordRating, Grade> = {
+  again: Rating.Again,
+  hard: Rating.Hard,
+  good: Rating.Good,
+  easy: Rating.Easy,
+};
+
+const ratingNumbers: Record<WordRating, number> = {
+  again: Rating.Again,
+  hard: Rating.Hard,
+  good: Rating.Good,
+  easy: Rating.Easy,
+};
+
+const stateValues = [State.New, State.Learning, State.Review, State.Relearning] as const;
+
+function utcDate(date: string): Date {
+  return new Date(`${date}T00:00:00.000Z`);
+}
+
+function cardFromStored(card: StoredWordCard, today: string): Card {
+  if (
+    card.fsrs_state === null ||
+    card.stability === null ||
+    card.difficulty === null ||
+    card.fsrs_state < State.New ||
+    card.fsrs_state > State.Relearning
+  ) {
+    return createEmptyCard(utcDate(today));
+  }
+  const previousUtcDate = card.last_reviewed_at
+    ? new Date(card.last_reviewed_at).toISOString().slice(0, 10)
+    : today;
+  const lastReview = utcDate(previousUtcDate > today ? today : previousUtcDate);
+  return {
+    due: utcDate(card.due_on ?? today),
+    stability: Number(card.stability),
+    difficulty: Number(card.difficulty),
+    elapsed_days: 0,
+    scheduled_days: card.scheduled_days ?? 0,
+    learning_steps: 0,
+    reps: card.reps,
+    lapses: card.lapses,
+    state: stateValues[card.fsrs_state]!,
+    last_review: lastReview,
+  };
+}
+
+/** Pure FSRS-6 transition using ts-fsrs defaults and the supplied learner-local calendar date. */
+export function scheduleWordReview(
+  previous: StoredWordCard | null,
+  rating: WordRating,
+  today: string,
+): WordSchedule {
+  const reviewDate = utcDate(today);
+  const old = previous ?? {
+    stability: null,
+    difficulty: null,
+    fsrs_state: null,
+    scheduled_days: null,
+    reps: 0,
+    lapses: 0,
+    last_reviewed_at: null,
+    due_on: null,
+  };
+  const result = fsrs().next(cardFromStored(old, today), reviewDate, ratingValues[rating]);
+  const dueOn = result.card.due.toISOString().slice(0, 10);
+  const mastered = result.card.state === State.Review && result.card.stability >= 21;
+  return {
+    stability: result.card.stability,
+    difficulty: result.card.difficulty,
+    fsrs_state: result.card.state,
+    scheduled_days: result.card.scheduled_days,
+    reps: result.card.reps,
+    lapses: result.card.lapses,
+    last_rating: ratingNumbers[rating],
+    due_on: dueOn,
+    state: mastered ? 'mastered' : 'learning',
+  };
+}

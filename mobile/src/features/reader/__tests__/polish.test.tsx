@@ -54,6 +54,16 @@ jest.mock('../../../api/queries', () => ({
   useVerses: jest.fn(),
   useWird: jest.fn(),
 }));
+jest.mock('../../../api/vocab', () => ({
+  useKnownWords: () => ({ data: { lemmas: [] } }),
+}));
+jest.mock('../../../api/roots', () => ({
+  useAyahRoots: () => ({ data: [] }),
+  useWordRoot: () => ({ data: undefined, error: null, isPending: true, refetch: jest.fn() }),
+  useWordGrammar: () => ({ data: undefined, error: null, isPending: true, refetch: jest.fn() }),
+  useLemma: () => ({ data: undefined, error: null, isPending: true, refetch: jest.fn() }),
+  isRootsUnavailable: () => false,
+}));
 jest.mock('../../../ui/a11y', () => ({
   useA11y: jest.fn(() => ({ reduceMotion: false, reduceTransparency: false })),
   useGlassOn: () => true,
