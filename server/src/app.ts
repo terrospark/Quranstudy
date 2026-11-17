@@ -15,7 +15,6 @@ import { publicReflectionRoutes } from './reflections/routes.js';
 import { rootsRoutes, rootsUnavailableRoutes } from './roots/routes.js';
 import type { Db } from './db/db.js';
 import { lessonProgressRoutes, publicLessonRoutes } from './lessons/routes.js';
-import { mushafRoutes } from './mushaf/routes.js';
 
 export interface AppDeps {
   config: Config;
@@ -31,8 +30,6 @@ export interface AppDeps {
   reflections?: Reflections;
   /** Word roots (imported from the Quranic Arabic Corpus). null = no database. */
   roots?: { db: Db } | null;
-  /** Overridable in tests; defaults to the ignored server/data/mushaf directory. */
-  mushafDataDir?: string;
 }
 
 export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
@@ -89,7 +86,6 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   });
 
   app.get('/health', async () => ({ status: 'ok' }));
-  await mushafRoutes(app, deps.mushafDataDir);
 
   const content = deps.content;
   await app.register(

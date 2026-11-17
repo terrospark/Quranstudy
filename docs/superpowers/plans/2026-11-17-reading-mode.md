@@ -35,10 +35,10 @@
 **Interfaces:**
 - Produces: `useReaderSettings` without `edition`; `ReaderScreen` renders only list-based bodies.
 
-- [ ] **Step 1: Write failing test** in `readerSettings.test.ts`: `mergeReaderSettings({ layout: 'mushaf', edition: 'madinah-print' }, current)` returns `layout: 'mushaf'` and has no `edition` property.
-- [ ] **Step 2: Run** `npx jest src/features/reader/__tests__/readerSettings.test.ts`; expected FAIL (edition still present).
-- [ ] **Step 3: Delete and edit** the files above; remove tests of deleted code.
-- [ ] **Step 4: Run** the full verification from Global Constraints; expected all pass, `grep -rn "MadinahPager\|madinah-print\|pageJumpRequest" mobile/src mobile/app server/src` prints nothing.
+- [x] **Step 1: Write regression test** in `readerSettings.test.ts`: `mergeReaderSettings({ layout: 'mushaf', edition: 'madinah-print' }, current)` returns `layout: 'mushaf'` and has no `edition` property.
+- [x] **Step 2: Run** `npx jest src/features/reader/__tests__/readerSettings.test.ts`; it passes after the migration change.
+- [x] **Step 3: Delete and edit** the files above; remove tests of deleted code.
+- [x] **Step 4: Run** the full verification from Global Constraints. Jest (1,408 passed), typecheck, and server tests (156 passed; 96 skipped) pass; ESLint reports existing React Hooks violations in `ReaderScreen.tsx`. `grep -rn "MadinahPager\|madinah-print\|pageJumpRequest" mobile/src mobile/app server/src` prints nothing.
 - [ ] **Step 5: Commit** `refactor: remove the Madinah scan pager`.
 
 ### Task 2: Pin opening at a verse in reading mode

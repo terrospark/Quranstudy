@@ -45,7 +45,6 @@ export function ReaderSettingsSheet() {
     translationId,
     keepScreenOn,
     layout,
-    edition,
     highlightStyle,
     glowColour,
     setGlowColour,
@@ -112,22 +111,6 @@ export function ReaderSettingsSheet() {
   return (
     <ScrollView contentContainerStyle={sheet.body}>
       <SegmentedControl label={copy.readerLayout} options={LAYOUTS} value={layout} onChange={setLayout} />
-      {layout === 'mushaf' && (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Choose Mushaf edition"
-          onPress={() => router.push('/reader/mushaf' as never)}
-          style={[sheet.translationRow, { borderWidth: 1, borderColor: j.outline, borderRadius: 12, paddingHorizontal: 12 }]}
-        >
-          <View style={{ flex: 1 }}>
-            <Text style={[sheet.rowText, { color: j.ink }]}>Choose Mushaf</Text>
-            <Text style={{ color: j.muted, fontFamily: font.ui, fontSize: 12 }}>
-              {edition === 'madinah-print' ? 'Madinah Mushaf (print)' : 'Typeset Uthmani'}
-            </Text>
-          </View>
-          <Text style={{ color: j.goldText, fontSize: 20 }}>›</Text>
-        </Pressable>
-      )}
       <View>
         <SegmentedControl label={copy.readerWordHighlight} options={HIGHLIGHTS} value={highlightStyle} onChange={setHighlightStyle} />
         <Text style={{ color: j.muted, fontFamily: font.ui, fontSize: 13, marginTop: 6 }}>{copy.readerGlowHint}</Text>

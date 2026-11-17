@@ -20,9 +20,9 @@ describe('reader settings persistence defaults', () => {
       readerStyle: 'classic',
       keepScreenOn: false,
       layout: 'wordByWord',
-      edition: 'madinah-print',
       highlightStyle: 'box',
     });
+    expect(useReaderSettings.getState()).not.toHaveProperty('edition');
   });
 
   it('fills new preferences with defaults when hydrating an older saved state', () => {
@@ -38,9 +38,9 @@ describe('reader settings persistence defaults', () => {
       readerStyle: 'classic',
       keepScreenOn: false,
       layout: 'wordByWord',
-      edition: 'madinah-print',
       highlightStyle: 'box',
     });
+    expect(migrated).not.toHaveProperty('edition');
     expect(migrated.setTranslation).toBe(useReaderSettings.getState().setTranslation);
   });
 
@@ -49,15 +49,16 @@ describe('reader settings persistence defaults', () => {
     expect(merged.script).toBe('uthmani');
     expect(merged.translationId).toBe(20);
     expect(merged.layout).toBe('wordByWord');
-    expect(merged.edition).toBe('madinah-print');
+    expect(merged).not.toHaveProperty('edition');
     expect(merged.highlightStyle).toBe('box');
   });
 
-  it('persists the selected Mushaf edition without changing the layout choice', () => {
-    useReaderSettings.getState().setLayout('mushaf');
-    useReaderSettings.getState().setEdition('typeset');
-    expect(useReaderSettings.getState()).toMatchObject({ layout: 'mushaf', edition: 'typeset' });
+  it('ignores a saved Mushaf edition while preserving the typeset layout', () => {
+    const merged = mergeReaderSettings({ layout: 'mushaf', edition: 'madinah-print' }, useReaderSettings.getState());
+    expect(merged.layout).toBe('mushaf');
+    expect(merged).not.toHaveProperty('edition');
   });
+
 });
 
 describe('glow colour', () => {

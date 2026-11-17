@@ -33,8 +33,5 @@ mobile/.expo
 quranic-corpus-morphology*
 !server/test/roots/fixtures/*.corpus.txt
 
-# User-supplied Madinah Mushaf scans and derived geometry (KFGQPC material)
-server/data/mushaf/
-
 # Dependencies and test caches
 node_modules/
