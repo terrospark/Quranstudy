@@ -38,7 +38,7 @@
 - [x] **Step 1: Write regression test** in `readerSettings.test.ts`: `mergeReaderSettings({ layout: 'mushaf', edition: 'madinah-print' }, current)` returns `layout: 'mushaf'` and has no `edition` property.
 - [x] **Step 2: Run** `npx jest src/features/reader/__tests__/readerSettings.test.ts`; it passes after the migration change.
 - [x] **Step 3: Delete and edit** the files above; remove tests of deleted code.
-- [x] **Step 4: Run** the full verification from Global Constraints. Jest (1,408 passed), typecheck, and server tests (156 passed; 96 skipped) pass; ESLint reports existing React Hooks violations in `ReaderScreen.tsx`. `grep -rn "MadinahPager\|madinah-print\|pageJumpRequest" mobile/src mobile/app server/src` prints nothing.
+- [x] **Step 4: Run** the full verification from Global Constraints. At Task 1: Jest (1,408 passed), typecheck, and server tests (156 passed; 96 skipped) pass; ESLint reports existing React Hooks violations in `ReaderScreen.tsx`. The exact grep reports only the deliberate legacy-edition migration fixture at `mobile/src/features/reader/__tests__/readerSettings.test.ts:57`; there are no runtime references.
 - [x] **Step 5: Commit** `refactor: remove the Madinah scan pager` (`bc81e18`).
 
 ### Task 2: Pin opening at a verse in reading mode
@@ -77,7 +77,7 @@
 - [x] **Gap group 3 — Page footer:** page items are now footers after that page's final line, including the final loaded page, labeled with their own page number above a bottom rule. Ordering/labels tested; focused Jest (76/76) and ESLint pass.
 - [x] **Gap group 4 — Word tap:** test confirms a Mushaf word tap opens the existing word sheet without starting playback; removed auto-play from Mushaf taps only (word-by-word playback remains). Reader test (71/71) and focused ESLint pass.
 - [x] **Gap group 5 — Starting verse highlight:** valid initial verse is highlighted for 5 seconds; invalid/absent targets are not. Reader tests verify only the target verse is highlighted; focused Jest (75/75), typecheck, and changed-file ESLint (same 12 errors + 1 warning already present in `ReaderScreen.tsx`) run.
-- [ ] Run focused reader tests, full mobile Jest/typecheck/changed-file ESLint, and server `npm test`; commit each gap group separately.
+- [x] Run focused reader tests, full mobile Jest (1,418 passed)/typecheck, changed-file ESLint, and server `npm test` (156 passed; 96 skipped); commit each gap group separately. ESLint has the same 12 React Hooks errors + 1 warning in `ReaderScreen.tsx` as the pre-Task3 baseline; all other changed files pass.
 
 ### Task 4: Device check (user)
 
