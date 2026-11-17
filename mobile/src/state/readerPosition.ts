@@ -4,19 +4,52 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 
 interface ReaderPositionState {
   lastReaderPath: string | null;
+  lastPageNumber: number | null;
+  pageJumpRequest: number | null;
   set: (path: string) => void;
+  setLastPage: (pageNumber: number) => void;
+  requestPage: (pageNumber: number) => void;
+  clearPageJumpRequest: () => void;
 }
 
 export const useReaderPosition = create<ReaderPositionState>()(
   persist(
-    (set) => ({ lastReaderPath: null, set: (path) => set({ lastReaderPath: path }) }),
+    (set) => ({
+      lastReaderPath: null,
+      lastPageNumber: null,
+      pageJumpRequest: null,
+      set: (path) => set({ lastReaderPath: path }),
+      setLastPage: (pageNumber) =>
+        set({ lastPageNumber: Number.isInteger(pageNumber) && pageNumber >= 1 && pageNumber <= 604 ? pageNumber : null }),
+      requestPage: (pageNumber) =>
+        set({
+          lastPageNumber: Number.isInteger(pageNumber) && pageNumber >= 1 && pageNumber <= 604 ? pageNumber : null,
+          pageJumpRequest: Number.isInteger(pageNumber) && pageNumber >= 1 && pageNumber <= 604 ? pageNumber : null,
+        }),
+      clearPageJumpRequest: () => set({ pageJumpRequest: null }),
+    }),
     {
       name: 'jariya.readerPos',
       storage: createJSONStorage(() => AsyncStorage),
-      partialize: (s) => ({ lastReaderPath: s.lastReaderPath }),
+      partialize: (s) => ({ lastReaderPath: s.lastReaderPath, lastPageNumber: s.lastPageNumber }),
+      merge: mergeReaderPosition,
     },
   ),
 );
+
+export function mergeReaderPosition(persisted: unknown, current: ReaderPositionState): ReaderPositionState {
+  const saved = (persisted ?? {}) as Partial<ReaderPositionState>;
+  return {
+    ...current,
+    pageJumpRequest: null,
+    lastReaderPath: typeof saved.lastReaderPath === 'string' ? saved.lastReaderPath : null,
+    lastPageNumber:
+      typeof saved.lastPageNumber === 'number' && Number.isInteger(saved.lastPageNumber) &&
+      saved.lastPageNumber >= 1 && saved.lastPageNumber <= 604
+        ? saved.lastPageNumber
+        : null,
+  };
+}
 
 /** How many readers are mounted per chapter (not persisted). */
 const mountedReaders = new Map<number, number>();

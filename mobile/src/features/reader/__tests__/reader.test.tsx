@@ -260,6 +260,7 @@ describe('follow-along highlight', () => {
 
 describe('Mushaf layout and glow highlight', () => {
   it('renders Quran lines without glosses or translations when Mushaf is selected', async () => {
+    useReaderSettings.getState().setEdition('typeset');
     await render(wrap(
       <>
         <ReaderSettingsSheet />

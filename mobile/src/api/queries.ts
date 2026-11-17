@@ -67,7 +67,7 @@ export const useVerses = (chapter: number, translationId = 20) =>
     staleTime: Infinity,
     // A malformed key gives chapter 0; never ask the API for it.
     enabled: chapter > 0,
-    queryFn: async ({ signal }) => {
+    queryFn: async ({ signal }: { signal: AbortSignal }) => {
       const verses: Verse[] = [];
       let page: number | null = 1;
       while (page !== null) {
@@ -84,6 +84,33 @@ export const useVerses = (chapter: number, translationId = 20) =>
       return verses;
     },
   });
+
+/** Page-local data for the book pager; page responses may cross surah boundaries. */
+export const versesByPageQuery = (pageNumber: number, translationId = 20) => ({
+    queryKey: ['verses-by-page', pageNumber, translationId],
+    enabled: pageNumber >= 1 && pageNumber <= 604,
+    staleTime: Infinity,
+    gcTime: 1000 * 60 * 30,
+    queryFn: async ({ signal }: { signal: AbortSignal }) => {
+      const verses: Verse[] = [];
+      let page: number | null = 1;
+      while (page !== null) {
+        const result = parseVersePage(
+          await api(
+            `/v1/content/pages/${pageNumber}/verses?language=en&translations=${translationId}&page=${page}&per_page=50`,
+            { signal },
+          ),
+        );
+        verses.push(...result.verses);
+        const next = result.pagination.nextPage;
+        page = next !== null && next > page ? next : null;
+      }
+      return verses;
+    },
+  });
+
+export const useVersesByPage = (pageNumber: number, translationId = 20) =>
+  useQuery<Verse[]>(versesByPageQuery(pageNumber, translationId));
 
 export const useReciters = () =>
   useQuery<Reciter[]>({

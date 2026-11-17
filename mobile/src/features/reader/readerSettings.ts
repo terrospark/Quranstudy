@@ -14,6 +14,7 @@ export const TRANSLATION_SCALE_STEP = 0.1;
 /** How the Arabic is written and typeset in the reader. */
 export type Script = 'uthmani' | 'naskh' | 'imlaei' | 'indopak';
 export type ReaderLayout = 'wordByWord' | 'mushaf';
+export type ReaderEdition = 'madinah-print' | 'typeset';
 export type HighlightStyle = 'box' | 'glow';
 /** Colours the glow highlight can take. 'accent' follows the page style. */
 export const GLOW_COLOURS = ['accent', 'gold', 'emerald', 'sky', 'rose', 'violet'] as const;
@@ -29,6 +30,7 @@ interface ReaderSettings {
   readerStyle: TafsirReadingStyle;
   keepScreenOn: boolean;
   layout: ReaderLayout;
+  edition: ReaderEdition;
   highlightStyle: HighlightStyle;
   glowColour: GlowColour;
   reciterId: number;
@@ -42,6 +44,7 @@ interface ReaderSettings {
   setReaderStyle: (style: TafsirReadingStyle) => void;
   setKeepScreenOn: (keepScreenOn: boolean) => void;
   setLayout: (layout: ReaderLayout) => void;
+  setEdition: (edition: ReaderEdition) => void;
   setHighlightStyle: (style: HighlightStyle) => void;
   setGlowColour: (colour: GlowColour) => void;
   setReciter: (id: number) => void;
@@ -68,6 +71,7 @@ export function mergeReaderSettings(persisted: unknown, current: ReaderSettings)
     readerStyle: ['classic', 'paper', 'easy', 'night', 'highContrast'].includes(saved.readerStyle ?? '') ? saved.readerStyle! : 'classic',
     keepScreenOn: typeof saved.keepScreenOn === 'boolean' ? saved.keepScreenOn : false,
     layout: ['wordByWord', 'mushaf'].includes(saved.layout ?? '') ? saved.layout! : 'wordByWord',
+    edition: ['madinah-print', 'typeset'].includes(saved.edition ?? '') ? saved.edition! : 'madinah-print',
     highlightStyle: ['box', 'glow'].includes(saved.highlightStyle ?? '') ? saved.highlightStyle! : 'box',
     glowColour: (GLOW_COLOURS as readonly string[]).includes(saved.glowColour ?? '') ? saved.glowColour! : 'accent',
   };
@@ -85,6 +89,7 @@ export const useReaderSettings = create<ReaderSettings>()(
       readerStyle: 'classic',
       keepScreenOn: false,
       layout: 'wordByWord',
+      edition: 'madinah-print',
       highlightStyle: 'box',
       glowColour: 'accent',
       reciterId: 7,
@@ -98,6 +103,7 @@ export const useReaderSettings = create<ReaderSettings>()(
       setReaderStyle: (readerStyle) => set({ readerStyle }),
       setKeepScreenOn: (keepScreenOn) => set({ keepScreenOn }),
       setLayout: (layout) => set({ layout }),
+      setEdition: (edition) => set({ edition }),
       setHighlightStyle: (highlightStyle) => set({ highlightStyle }),
       setGlowColour: (glowColour) => set({ glowColour }),
       setReciter: (reciterId) => set({ reciterId }),
@@ -106,7 +112,7 @@ export const useReaderSettings = create<ReaderSettings>()(
     {
       name: 'jariya.reader',
       storage: createJSONStorage(() => AsyncStorage),
-      partialize: ({ fontScale, script, showTranslation, showWordMeanings, tajweed, translationScale, readerStyle, keepScreenOn, layout, highlightStyle, glowColour, reciterId, translationId }) => ({
+      partialize: ({ fontScale, script, showTranslation, showWordMeanings, tajweed, translationScale, readerStyle, keepScreenOn, layout, edition, highlightStyle, glowColour, reciterId, translationId }) => ({
         fontScale,
         script,
         showTranslation,
@@ -116,6 +122,7 @@ export const useReaderSettings = create<ReaderSettings>()(
         readerStyle,
         keepScreenOn,
         layout,
+        edition,
         highlightStyle,
         glowColour,
         reciterId,

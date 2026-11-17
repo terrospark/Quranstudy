@@ -35,6 +35,7 @@ import { useCollapsingBar } from './useCollapsingBar';
 import { useReadingTimer } from './useReadingTimer';
 import { VerseTile, type WirdMark } from './VerseTile';
 import { groupMushafLines, MushafLine, MushafPageLayoutProvider, MushafPageSeparator, type MushafItem } from './MushafLines';
+import { MadinahPager } from './MadinahPager';
 
 const PILL_HEIGHT = 56;
 /** Room under the text for the player (56), the toolbar (64), their gaps and the margin. */
@@ -79,6 +80,7 @@ export function ReaderScreen({ chapter, initialVerse }: Props) {
   const readerStyle = useReaderSettings((s) => s.readerStyle);
   const keepScreenOn = useReaderSettings((s) => s.keepScreenOn);
   const layout = useReaderSettings((s) => s.layout);
+  const edition = useReaderSettings((s) => s.edition);
   const highlightStyle = useReaderSettings((s) => s.highlightStyle);
   const readerColors = readingStyleColors(readerStyle, j);
 
@@ -88,6 +90,13 @@ export function ReaderScreen({ chapter, initialVerse }: Props) {
   const noMeta = !meta && !!chaptersError;
   const showBismillah = meta ? meta.bismillahPre : noMeta && chapter !== 1 && chapter !== 9;
   const verses = useVerses(chapter, translationId);
+  const lastPageNumber = useReaderPosition((s) => s.lastPageNumber);
+  const setLastPage = useReaderPosition((s) => s.setLastPage);
+  const pageJumpRequest = useReaderPosition((s) => s.pageJumpRequest);
+  const clearPageJumpRequest = useReaderPosition((s) => s.clearPageJumpRequest);
+  const playerChapter = usePlayer((s) => s.chapter);
+  const playerVerseKey = usePlayer((s) => s.verseKey);
+  const playerVerses = useVerses(playerChapter ?? chapter, translationId);
   const learnerId = useActiveLearnerId();
   const knownWords = useKnownWords(learnerId, chapter);
   const knownLemmas = useMemo(() => new Set(knownWords.data?.lemmas ?? []), [knownWords.data]);
@@ -138,6 +147,7 @@ export function ReaderScreen({ chapter, initialVerse }: Props) {
   // The controls fold away while the recitation plays and while the reader scrolls the text down,
   // and return on pause, on the way up, and on a tap.
   const playing = usePlayer((s) => s.chapter === chapter && s.playing);
+  const isPlaying = usePlayer((s) => s.playing);
   const anyPlayback = usePlayer((s) => s.playing);
   const playbackControlsNeeded = usePlayer((s) => s.chapter !== null && (s.verseKey !== null || s.loading || s.playing));
   const bar = useCollapsingBar(playing);
@@ -186,6 +196,10 @@ export function ReaderScreen({ chapter, initialVerse }: Props) {
     bar.expand();
     setChromeHidden(false);
   }, [bar.expand]);
+  const toggleChrome = useCallback(() => {
+    if (screenReaderEnabled) return;
+    setChromeHidden((hidden) => !hidden);
+  }, [screenReaderEnabled]);
   // Scrolling back up (or reaching the top) brings the bars back.
   const barCollapsed = bar.collapsed;
   useEffect(() => {
@@ -311,11 +325,33 @@ export function ReaderScreen({ chapter, initialVerse }: Props) {
 
   const top = headerBottom + 8;
   let body;
-  if (verses.error) {
+  if (verses.error && !(layout === 'mushaf' && edition === 'madinah-print')) {
     body = (
       <View style={{ paddingTop: top }}>
         <ErrorCard error={verses.error} message={copy.errorVerses} onRetry={() => void verses.refetch()} />
       </View>
+    );
+  } else if (layout === 'mushaf' && edition === 'madinah-print') {
+    const versePage = initialVerse
+      ? verses.data?.find((verse) => verse.verseNumber === initialVerse)?.pageNumber
+      : undefined;
+    const initialPage = versePage ?? lastPageNumber ?? meta?.firstPage ?? 1;
+    const playingPage = playerVerseKey
+      ? playerVerses.data?.find((verse) => verse.verseKey === playerVerseKey)?.pageNumber ?? null
+      : null;
+    body = (
+      <MadinahPager
+        key={`madinah-${chapter}`}
+        initialPage={initialPage}
+        requestedPage={pageJumpRequest}
+        clearPageJumpRequest={clearPageJumpRequest}
+        chapters={chapters ?? []}
+        playingPage={playingPage}
+        isPlaying={isPlaying}
+        chromeHidden={chromeHidden}
+        pageChanged={setLastPage}
+        toggleChrome={toggleChrome}
+      />
     );
   } else if (verses.isLoading || !verses.data) {
     body = (

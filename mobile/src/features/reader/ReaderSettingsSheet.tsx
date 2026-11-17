@@ -3,7 +3,7 @@ import { Pressable, ScrollView, Switch, View } from 'react-native';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { copy } from '../../copy';
 import { useJariya } from '../../theme/theme';
-import { type as font } from '../../theme/type';
+import { MAX_FONT_SCALE, type as font } from '../../theme/type';
 import { readingStyleColors, readingStyleSwatchBackground, readingStyleSwatchText, TAFSIR_READING_STYLES } from '../../theme/readingStyles';
 import { glowColourFor } from './highlight';
 import { READING_STYLE_COPY } from '../tafsir/TafsirText';
@@ -21,7 +21,6 @@ import {
 import { READER_TRANSLATIONS } from './translations';
 import { sheet } from './sheetStyles';
 import { SegmentedControl } from '../../ui/native/SegmentedControl';
-import { MAX_FONT_SCALE } from '../../theme/type';
 import { hitSlopFor } from '../../ui/a11y';
 
 const LAYOUTS = [
@@ -46,6 +45,7 @@ export function ReaderSettingsSheet() {
     translationId,
     keepScreenOn,
     layout,
+    edition,
     highlightStyle,
     glowColour,
     setGlowColour,
@@ -112,6 +112,22 @@ export function ReaderSettingsSheet() {
   return (
     <ScrollView contentContainerStyle={sheet.body}>
       <SegmentedControl label={copy.readerLayout} options={LAYOUTS} value={layout} onChange={setLayout} />
+      {layout === 'mushaf' && (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Choose Mushaf edition"
+          onPress={() => router.push('/reader/mushaf' as never)}
+          style={[sheet.translationRow, { borderWidth: 1, borderColor: j.outline, borderRadius: 12, paddingHorizontal: 12 }]}
+        >
+          <View style={{ flex: 1 }}>
+            <Text style={[sheet.rowText, { color: j.ink }]}>Choose Mushaf</Text>
+            <Text style={{ color: j.muted, fontFamily: font.ui, fontSize: 12 }}>
+              {edition === 'madinah-print' ? 'Madinah Mushaf (print)' : 'Typeset Uthmani'}
+            </Text>
+          </View>
+          <Text style={{ color: j.goldText, fontSize: 20 }}>›</Text>
+        </Pressable>
+      )}
       <View>
         <SegmentedControl label={copy.readerWordHighlight} options={HIGHLIGHTS} value={highlightStyle} onChange={setHighlightStyle} />
         <Text style={{ color: j.muted, fontFamily: font.ui, fontSize: 13, marginTop: 6 }}>{copy.readerGlowHint}</Text>

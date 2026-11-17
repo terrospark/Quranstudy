@@ -20,6 +20,7 @@ describe('reader settings persistence defaults', () => {
       readerStyle: 'classic',
       keepScreenOn: false,
       layout: 'wordByWord',
+      edition: 'madinah-print',
       highlightStyle: 'box',
     });
   });
@@ -37,17 +38,25 @@ describe('reader settings persistence defaults', () => {
       readerStyle: 'classic',
       keepScreenOn: false,
       layout: 'wordByWord',
+      edition: 'madinah-print',
       highlightStyle: 'box',
     });
     expect(migrated.setTranslation).toBe(useReaderSettings.getState().setTranslation);
   });
 
   it('falls back to Uthmani and Saheeh International for unknown persisted choices', () => {
-    const merged = mergeReaderSettings({ script: 'unknown', translationId: 234, layout: 'columns', highlightStyle: 'pulse' }, useReaderSettings.getState());
+    const merged = mergeReaderSettings({ script: 'unknown', translationId: 234, layout: 'columns', edition: 'other', highlightStyle: 'pulse' }, useReaderSettings.getState());
     expect(merged.script).toBe('uthmani');
     expect(merged.translationId).toBe(20);
     expect(merged.layout).toBe('wordByWord');
+    expect(merged.edition).toBe('madinah-print');
     expect(merged.highlightStyle).toBe('box');
+  });
+
+  it('persists the selected Mushaf edition without changing the layout choice', () => {
+    useReaderSettings.getState().setLayout('mushaf');
+    useReaderSettings.getState().setEdition('typeset');
+    expect(useReaderSettings.getState()).toMatchObject({ layout: 'mushaf', edition: 'typeset' });
   });
 });
 
