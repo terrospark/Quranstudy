@@ -22,7 +22,7 @@ import { usePrayerLocation } from '../../features/prayer/location';
 import { PRAYER_NAMES, type PrayerName } from '../../features/prayer/times';
 import { HIJRI_ADJUSTMENTS, NOTIFICATION_ADVANCES, usePrayerSettings } from '../../features/prayer/settings';
 import { usePrayerNotificationSync } from '../../features/prayer/usePrayerNotificationSync';
-import { PrayerColoursSettings } from '../../features/settings/PrayerColoursSettings';
+import { PrayerColoursSwift } from '../../features/settings/swift/PrayerColoursSwift';
 import { APPEARANCES, FAMILIES } from '../../features/settings/options';
 import { shareJariya } from '../../features/settings/share';
 import { formatCompact, formatPercent } from '../../format';
@@ -212,7 +212,7 @@ function PrayerSettingsSwift() {
         </Choice>
       </Group>
 
-      <PrayerColoursSettings />
+      <PrayerColoursSwift />
 
       <Group title={copy.settingsPrayerNotifications}>
         <SwiftRow
