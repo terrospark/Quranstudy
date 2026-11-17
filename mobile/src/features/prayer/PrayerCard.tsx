@@ -6,10 +6,14 @@ import { Card } from '../../ui/primitives/Card';
 import { usePrayerData } from './usePrayerData';
 import { usePrayerNotificationSync } from './usePrayerNotificationSync';
 import { formatPrayerTime, PRAYER_NAMES, type PrayerName } from './times';
+import { resolvePrayerColours } from './colours';
+import { usePrayerSettings } from './settings';
 
 export function PrayerCard() {
   const j = useJariya();
   const prayer = usePrayerData();
+  const settings = usePrayerSettings();
+  const colours = resolvePrayerColours(settings.colours, { accent: j.accent, highlight: j.surface, text: j.ink });
   usePrayerNotificationSync();
   return (
     <Card testID="prayer-card" style={styles.card}>
@@ -24,7 +28,7 @@ export function PrayerCard() {
           onPress={() => router.push('/prayer/qibla')}
           style={[styles.qiblaButton, { borderColor: j.cardBorder }]}
         >
-          <Text style={[styles.qiblaText, { color: j.ink }]}>Qibla</Text>
+          <Text style={[styles.qiblaText, { color: colours.accent }]}>Qibla</Text>
         </Pressable>
       </View>
       <View style={styles.prayers}>
@@ -34,10 +38,10 @@ export function PrayerCard() {
             <View
               key={name}
               accessibilityLabel={`${name}${active ? ', current prayer' : ''}, ${formatPrayerTime(prayer.times[name])}`}
-              style={[styles.prayer, active && { backgroundColor: j.surface }]}
+              style={[styles.prayer, active && { backgroundColor: colours.highlight }]}
             >
-              <Text style={[styles.prayerName, { color: active ? j.ink : j.muted }, active && styles.activeName]}>{name}</Text>
-              <Text style={[styles.time, { color: active ? j.ink : j.soft }, active && styles.activeTime]}>{formatPrayerTime(prayer.times[name])}</Text>
+              <Text style={[styles.prayerName, { color: active ? colours.accent : j.muted }, active && styles.activeName]}>{name}</Text>
+              <Text style={[styles.time, { color: colours.text }, active && styles.activeTime]}>{formatPrayerTime(prayer.times[name])}</Text>
             </View>
           );
         })}

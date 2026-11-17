@@ -6,10 +6,14 @@ import { SwiftGlassCard, swiftFont } from '../../ui/swift';
 import { usePrayerData } from './usePrayerData';
 import { usePrayerNotificationSync } from './usePrayerNotificationSync';
 import { formatPrayerTime, PRAYER_NAMES, type PrayerName } from './times';
+import { resolvePrayerColours } from './colours';
+import { usePrayerSettings } from './settings';
 
 export function PrayerCardSwift() {
   const j = useJariya();
   const prayer = usePrayerData();
+  const settings = usePrayerSettings();
+  const colours = resolvePrayerColours(settings.colours, { accent: j.accent, highlight: j.surface, text: j.ink });
   usePrayerNotificationSync();
   return (
     <SwiftGlassCard testID="prayer-card-swift">
@@ -21,7 +25,7 @@ export function PrayerCardSwift() {
         <Spacer />
         <Button onPress={() => router.push('/prayer/qibla')}>
           <Image systemName="location.north.fill" size={16} color={j.ink} />
-          <Text modifiers={[swiftFont('uiMedium', 14), foregroundStyle(j.ink)]}>Qibla</Text>
+          <Text modifiers={[swiftFont('uiMedium', 14), foregroundStyle(colours.accent)]}>Qibla</Text>
         </Button>
       </HStack>
       <HStack spacing={3} alignment="center">
@@ -34,11 +38,11 @@ export function PrayerCardSwift() {
               spacing={4}
               modifiers={[
                 frame({ maxWidth: Infinity }),
-                ...(active ? [padding({ horizontal: 3, vertical: 6 }), background(j.surface), cornerRadius(9)] : []),
+                ...(active ? [padding({ horizontal: 3, vertical: 6 }), background(colours.highlight), cornerRadius(9)] : []),
               ]}
             >
-              <Text modifiers={[swiftFont(active ? 'uiSemiBold' : 'ui', 11), foregroundStyle(active ? j.accent : j.muted)]}>{name}</Text>
-              <Text modifiers={[swiftFont(active ? 'uiSemiBold' : 'ui', 12), foregroundStyle(j.ink)]}>{formatPrayerTime(prayer.times[name])}</Text>
+              <Text modifiers={[swiftFont(active ? 'uiSemiBold' : 'ui', 11), foregroundStyle(active ? colours.accent : j.muted)]}>{name}</Text>
+              <Text modifiers={[swiftFont(active ? 'uiSemiBold' : 'ui', 12), foregroundStyle(colours.text)]}>{formatPrayerTime(prayer.times[name])}</Text>
             </VStack>
           );
         })}

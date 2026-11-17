@@ -19,6 +19,7 @@ import { usePrayerLocation } from '../prayer/location';
 import { CALCULATION_METHODS, PRAYER_NAMES, type PrayerName } from '../prayer/times';
 import { HIJRI_ADJUSTMENTS, NOTIFICATION_ADVANCES, usePrayerSettings } from '../prayer/settings';
 import { usePrayerNotificationSync } from '../prayer/usePrayerNotificationSync';
+import { PrayerColoursSettings } from './PrayerColoursSettings';
 
 const ASR_OPTIONS = [
   { value: 'standard', label: 'Standard' },
@@ -140,6 +141,8 @@ export function PrayerSettingsPanel() {
           />
         </Choice>
       </SettingsGroup>
+
+      <PrayerColoursSettings />
 
       <SettingsGroup title="Prayer notifications">
         <View style={styles.switchRow}>

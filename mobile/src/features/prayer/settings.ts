@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { DEFAULT_CITY_ID } from './cities';
+import { clampHsb, type HsbColour, type PrayerColourSlot, type PrayerColours } from './colours';
 import type { AsrSchool, CalculationMethodId, PrayerName } from './times';
 
 export const HIJRI_ADJUSTMENTS = [-1, 0, 1] as const;
@@ -16,6 +17,7 @@ export type PrayerSettings = {
   notificationsEnabled: boolean;
   enabledPrayers: Record<PrayerName, boolean>;
   advanceMinutes: (typeof NOTIFICATION_ADVANCES)[number];
+  colours: PrayerColours;
   setMethod: (method: CalculationMethodId) => void;
   setAsrSchool: (school: AsrSchool) => void;
   setCity: (cityId: string) => void;
@@ -24,7 +26,33 @@ export type PrayerSettings = {
   setNotificationsEnabled: (enabled: boolean) => void;
   setPrayerEnabled: (prayer: PrayerName, enabled: boolean) => void;
   setAdvanceMinutes: (minutes: (typeof NOTIFICATION_ADVANCES)[number]) => void;
+  setColour: (slot: PrayerColourSlot, colour: HsbColour) => void;
+  resetColour: (slot: PrayerColourSlot) => void;
+  resetColours: () => void;
 };
+
+export const DEFAULT_PRAYER_COLOURS: PrayerColours = { accent: null, highlight: null, text: null };
+
+function validHsb(value: unknown): HsbColour | null {
+  if (!value || typeof value !== 'object') return null;
+  const { h, s, b } = value as Record<string, unknown>;
+  if (
+    typeof h !== 'number' || !Number.isFinite(h) || h < 0 || h > 360
+    || typeof s !== 'number' || !Number.isFinite(s) || s < 0 || s > 1
+    || typeof b !== 'number' || !Number.isFinite(b) || b < 0 || b > 1
+  ) return null;
+  return clampHsb({ h, s, b });
+}
+
+function validatedColours(value: unknown): PrayerColours {
+  if (!value || typeof value !== 'object') return { ...DEFAULT_PRAYER_COLOURS };
+  const saved = value as Record<PrayerColourSlot, unknown>;
+  return {
+    accent: validHsb(saved.accent),
+    highlight: validHsb(saved.highlight),
+    text: validHsb(saved.text),
+  };
+}
 
 const defaultEnabledPrayers: Record<PrayerName, boolean> = {
   Fajr: true,
@@ -55,6 +83,7 @@ export function mergePrayerSettings(persisted: unknown, current: PrayerSettings)
       Isha: typeof enabled?.Isha === 'boolean' ? enabled.Isha : true,
     },
     advanceMinutes: advances.includes(saved.advanceMinutes ?? -1) ? saved.advanceMinutes! : 0,
+    colours: validatedColours(saved.colours),
   };
 }
 
@@ -69,6 +98,7 @@ export const usePrayerSettings = create<PrayerSettings>()(
       notificationsEnabled: false,
       enabledPrayers: defaultEnabledPrayers,
       advanceMinutes: 0,
+      colours: { ...DEFAULT_PRAYER_COLOURS },
       setMethod: (method) => set({ method }),
       setAsrSchool: (asrSchool) => set({ asrSchool }),
       setCity: (cityId) => set({ cityId, useDeviceLocation: false }),
@@ -77,11 +107,18 @@ export const usePrayerSettings = create<PrayerSettings>()(
       setNotificationsEnabled: (notificationsEnabled) => set({ notificationsEnabled }),
       setPrayerEnabled: (prayer, enabled) => set((state) => ({ enabledPrayers: { ...state.enabledPrayers, [prayer]: enabled } })),
       setAdvanceMinutes: (advanceMinutes) => set({ advanceMinutes }),
+      setColour: (slot, colour) => set((state) => ({
+        colours: { ...state.colours, [slot]: clampHsb(colour) },
+      })),
+      resetColour: (slot) => set((state) => ({
+        colours: { ...state.colours, [slot]: null },
+      })),
+      resetColours: () => set({ colours: { ...DEFAULT_PRAYER_COLOURS } }),
     }),
     {
       name: 'jariya.prayer',
       storage: createJSONStorage(() => AsyncStorage),
-      partialize: ({ method, asrSchool, cityId, useDeviceLocation, hijriAdjustment, notificationsEnabled, enabledPrayers, advanceMinutes }) => ({
+      partialize: ({ method, asrSchool, cityId, useDeviceLocation, hijriAdjustment, notificationsEnabled, enabledPrayers, advanceMinutes, colours }) => ({
         method,
         asrSchool,
         cityId,
@@ -90,6 +127,7 @@ export const usePrayerSettings = create<PrayerSettings>()(
         notificationsEnabled,
         enabledPrayers,
         advanceMinutes,
+        colours,
       }),
       merge: (persisted, current) => mergePrayerSettings(persisted, current),
     },
