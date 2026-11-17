@@ -6,6 +6,7 @@ import { api } from '../../src/api/client';
 import { queryClient } from '../../src/api/queryClient';
 import { supabase } from '../../src/api/supabase';
 import { copy } from '../../src/copy';
+import Constants from 'expo-constants';
 import { contrast } from '../../src/theme/contrast';
 import { palette } from '../../src/theme/palettes';
 import { useThemeSettings } from '../../src/theme/settings';
@@ -60,13 +61,20 @@ const routes = {
 
 const ROWS: string[] = [
   copy.settingsReader, copy.settingsDailyGoal, copy.settingsCounter, copy.settingsCompletion,
-  copy.settingsNotifications, copy.settingsDownloads, copy.settingsLanguage,
-  copy.settingsTheme, copy.settingsMode, copy.settingsReduceGlass,
-  copy.settingsFeedback, copy.settingsContact,
-  copy.settingsRate, copy.settingsShare, copy.settingsWhatsNew, copy.settingsPrivacy, copy.settingsTerms, copy.settingsAcknowledgements,
+  copy.settingsLanguage, copy.settingsTheme, copy.settingsMode, copy.settingsHaptics, copy.settingsResetTips, copy.settingsReduceGlass,
+  copy.settingsShare,
+  copy.settingsAppVersion, copy.settingsWhatsNew, copy.settingsPrivacy, copy.settingsAcknowledgements,
   copy.settingsProfile, copy.settingsFamily,
 ];
-const SECTIONS: string[] = [copy.settingsReading, copy.settingsCommunity, copy.settingsAboutGroup, copy.settingsProfileGroup];
+const SECTIONS: string[] = [
+  copy.settingsPrayerTimes,
+  copy.settingsPrayerNotifications,
+  copy.settingsReading,
+  copy.settingsAppearance,
+  copy.settingsCommunity,
+  copy.settingsAboutGroup,
+  copy.settingsProfileGroup,
+];
 
 let share: jest.SpyInstance;
 beforeEach(() => {
@@ -85,20 +93,24 @@ const texts = () =>
   screen.getAllByText(/.+/).map((e) => (Array.isArray(e.props.children) ? e.props.children.join('') : String(e.props.children)));
 
 describe('Settings tab', () => {
-  it('shows the four groups and every row in order without a share banner', async () => {
+  it('shows the settings groups and every row in order without a share banner', async () => {
     await renderRouter(routes, { initialUrl: '/settings' });
     expect(screen.queryByTestId('share-banner')).toBeNull();
     const all = texts();
     const seen = all.filter((t) => ROWS.includes(t) || SECTIONS.includes(t));
     const expected = [
-      copy.settingsReading, ...ROWS.slice(0, 10),
-      copy.settingsCommunity, ...ROWS.slice(10, 12),
-      copy.settingsAboutGroup, ...ROWS.slice(12, 18),
-      copy.settingsProfileGroup, ...ROWS.slice(18),
+      copy.settingsPrayerTimes, copy.settingsPrayerNotifications,
+      copy.settingsReading, ...ROWS.slice(0, 5),
+      copy.settingsAppearance, ...ROWS.slice(5, 10),
+      copy.settingsCommunity, ...ROWS.slice(10, 11),
+      copy.settingsAboutGroup, ...ROWS.slice(11, 15),
+      copy.settingsProfileGroup, ...ROWS.slice(15),
     ];
     expect(seen).toEqual(expected);
-    expect(screen.getByText(`${copy.settingsLanguageHint} · ${copy.comingSoon}`)).toBeTruthy();
+    expect(screen.getByText(copy.settingsLanguageValue(Intl.DateTimeFormat().resolvedOptions().locale))).toBeTruthy();
+    expect(screen.getByText(copy.settingsAppVersionValue(Constants.expoConfig?.version ?? '—'))).toBeTruthy();
     expect(screen.getByText(copy.settingsReaderHint)).toBeTruthy();
+    expect(screen.getAllByText(copy.prayerCalculationMethod)).toHaveLength(1);
   });
 
   it('the Share app row opens the share sheet with the copy', async () => {
@@ -116,11 +128,17 @@ describe('Settings tab', () => {
     expect(screen.queryByRole('alert')).toBeNull();
   });
 
-  it('coming-soon rows are not buttons and read "…, Coming soon"', async () => {
+  it('omits settings rows that do not have a supported action', async () => {
     await renderRouter(routes, { initialUrl: '/settings' });
-    for (const label of [copy.settingsNotifications, copy.settingsDownloads, copy.settingsLanguage, copy.settingsFeedback, copy.settingsContact, copy.settingsRate, copy.settingsTerms]) {
-      expect(screen.queryByRole('button', { name: new RegExp(`^${label}`) })).toBeNull();
-      expect(screen.getByLabelText(new RegExp(`^${label}, .*${copy.comingSoon}$`))).toBeTruthy();
+    for (const label of [
+      copy.settingsNotifications,
+      copy.settingsDownloads,
+      copy.settingsFeedback,
+      copy.settingsContact,
+      copy.settingsRate,
+      copy.settingsTerms,
+    ]) {
+      expect(screen.queryByText(label)).toBeNull();
     }
   });
 

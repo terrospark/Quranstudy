@@ -117,14 +117,12 @@ export function PrayerSettingsPanel() {
             void request();
           }}
         />
-        <Choice label="Calculation method">
-          <Segmented
-            label="Calculation method"
-            options={CALCULATION_METHODS}
-            value={settings.method}
-            onChange={settings.setMethod}
-          />
-        </Choice>
+        <Segmented
+          label="Calculation method"
+          options={CALCULATION_METHODS}
+          value={settings.method}
+          onChange={settings.setMethod}
+        />
         <Choice label="Asr calculation">
           <ChoicePill
             label="Asr calculation"

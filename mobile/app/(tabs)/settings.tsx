@@ -1,4 +1,5 @@
 import { router } from 'expo-router';
+import Constants from 'expo-constants';
 import type { ReactNode } from 'react';
 import { StyleSheet, Switch, View } from 'react-native';
 import { useActiveLearnerId } from '../../src/api/queries';
@@ -56,9 +57,11 @@ export function SettingsNative() {
   const activeId = useActiveLearnerId();
   const stats = useReadingStats(activeId);
   const { family, appearance, reduceGlass, haptics, setFamily, setAppearance, setReduceGlass, setHaptics } = useThemeSettings();
+  const appVersion = Constants.expoConfig?.version ?? '—';
+  const locale = Intl.DateTimeFormat().resolvedOptions().locale;
 
   return (
-    <LargeTitle title="Settings" bottomInset={contentInset}>
+    <LargeTitle title={copy.settingsTitle} bottomInset={contentInset}>
       <Column wide style={styles.stack}>
         <PrayerSettingsPanel />
         <Section title={copy.settingsReading}>
@@ -80,9 +83,10 @@ export function SettingsNative() {
             subtitle={stats.data ? `${formatPercent(stats.data.ayatRead, TOTAL_AYAT)} · ${copy.ofAyat(stats.data.ayatRead, TOTAL_AYAT)}` : undefined}
             onPress={() => router.navigate('/read')}
           />
-          <Row icon="bell" label={copy.settingsNotifications} comingSoon />
-          <Row icon="download" label={copy.settingsDownloads} comingSoon />
-          <Row icon="language" label={copy.settingsLanguage} subtitle={copy.settingsLanguageHint} comingSoon />
+          <Row icon="language" label={copy.settingsLanguage} subtitle={copy.settingsLanguageValue(locale)} last />
+        </Section>
+
+        <Section title={copy.settingsAppearance}>
           <Row icon="palette" label={copy.settingsTheme} last />
           <Control>
             <SegmentedControl label={copy.settingsTheme} hideLabel options={FAMILIES} value={family} onChange={setFamily} />
@@ -122,16 +126,13 @@ export function SettingsNative() {
         </Section>
 
         <Section title={copy.settingsCommunity}>
-          <Row icon="people" label={copy.settingsFeedback} subtitle={copy.settingsFeedbackHint} comingSoon />
-          <Row icon="mail" label={copy.settingsContact} subtitle={copy.settingsContactHint} comingSoon last />
+          <Row icon="share" label={copy.settingsShare} onPress={() => void shareJariya()} last />
         </Section>
 
         <Section title={copy.settingsAboutGroup}>
-          <Row icon="heart" label={copy.settingsRate} comingSoon />
-          <Row icon="share" label={copy.settingsShare} onPress={() => void shareJariya()} />
+          <Row icon="info" label={copy.settingsAppVersion} subtitle={copy.settingsAppVersionValue(appVersion)} />
           <Row icon="sparkle" label={copy.settingsWhatsNew} onPress={() => router.push('/account/whats-new')} />
           <Row icon="lock" label={copy.settingsPrivacy} onPress={() => router.push('/account/privacy')} />
-          <Row icon="file" label={copy.settingsTerms} comingSoon />
           <Row icon="info" label={copy.settingsAcknowledgements} onPress={() => router.push('/account/about')} last />
         </Section>
 

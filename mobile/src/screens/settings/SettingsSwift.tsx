@@ -1,12 +1,27 @@
+import Constants from 'expo-constants';
 import { router } from 'expo-router';
 import type { ReactNode } from 'react';
-import { Divider, HStack, Image, Picker, RNHostView, Spacer, Text, Toggle, VStack } from '@expo/ui/swift-ui';
-import { accessibilityElement, accessibilityLabel, foregroundStyle, frame, padding, pickerStyle, tag, tint } from '@expo/ui/swift-ui/modifiers';
+import { Divider, HStack, Image, Picker, Spacer, Text, Toggle, VStack } from '@expo/ui/swift-ui';
+import {
+  accessibilityElement,
+  accessibilityLabel,
+  foregroundStyle,
+  frame,
+  padding,
+  pickerStyle,
+  tag,
+  tint,
+} from '@expo/ui/swift-ui/modifiers';
 import type { SFSymbol } from 'sf-symbols-typescript';
 import { useActiveLearnerId } from '../../api/queries';
 import { useReadingStats } from '../../api/reading';
 import { TOTAL_AYAT } from '../../api/types';
 import { copy } from '../../copy';
+import { PRAYER_CITIES, cityById } from '../../features/prayer/cities';
+import { usePrayerLocation } from '../../features/prayer/location';
+import { PRAYER_NAMES, type PrayerName } from '../../features/prayer/times';
+import { HIJRI_ADJUSTMENTS, NOTIFICATION_ADVANCES, usePrayerSettings } from '../../features/prayer/settings';
+import { usePrayerNotificationSync } from '../../features/prayer/usePrayerNotificationSync';
 import { APPEARANCES, FAMILIES } from '../../features/settings/options';
 import { shareJariya } from '../../features/settings/share';
 import { formatCompact, formatPercent } from '../../format';
@@ -16,24 +31,20 @@ import { SF } from '../../ui/native/Symbol';
 import { SwiftCard, SwiftScreen, SwiftSectionLabel, swiftFont, tappable } from '../../ui/swift';
 import type { IconName } from '../../ui/icons';
 import { useTips } from '../../state/tips';
-import { PrayerSettingsPanel } from '../../features/settings/PrayerSettings';
 
 type RowProps = {
   icon: IconName;
   label: string;
   subtitle?: string;
   onPress?: () => void;
-  comingSoon?: boolean;
   trailing?: ReactNode;
   last?: boolean;
 };
 
-/** A paper settings row as SwiftUI: monochrome icon, label, subtitle and a quiet chevron. */
-function SwiftRow({ icon, label, subtitle, onPress, comingSoon, trailing, last }: RowProps) {
+/** A paper settings row as SwiftUI: monochrome icon, wrapping text and a quiet chevron. */
+function SwiftRow({ icon, label, subtitle, onPress, trailing, last }: RowProps) {
   const j = useJariya();
-  const sub = comingSoon ? (subtitle ? `${subtitle} · ${copy.comingSoon}` : copy.comingSoon) : subtitle;
-  const action = comingSoon ? undefined : onPress;
-  const a11y = sub ? `${label}, ${sub}` : label;
+  const a11y = subtitle ? `${label}, ${subtitle}` : label;
   return (
     <VStack alignment="leading" spacing={0}>
       <HStack
@@ -41,17 +52,17 @@ function SwiftRow({ icon, label, subtitle, onPress, comingSoon, trailing, last }
         alignment="center"
         modifiers={[
           frame({ minHeight: 56 }),
-          ...(action ? tappable(a11y, action) : [accessibilityElement('ignore'), accessibilityLabel(a11y)]),
+          ...(onPress ? tappable(a11y, onPress) : [accessibilityElement('ignore'), accessibilityLabel(a11y)]),
         ]}
       >
-        <Image systemName={(SF[icon] ?? 'circle') as SFSymbol} size={22} color={comingSoon ? j.muted : j.ink} />
-        <VStack alignment="leading" spacing={2}>
-          <Text modifiers={[swiftFont('ui', 17), foregroundStyle(comingSoon ? j.muted : j.ink)]}>{label}</Text>
-          {sub ? <Text modifiers={[swiftFont('ui', 14), foregroundStyle(j.muted)]}>{sub}</Text> : null}
+        <Image systemName={(SF[icon] ?? 'circle') as SFSymbol} size={22} color={j.ink} />
+        <VStack alignment="leading" spacing={2} modifiers={[frame({ maxWidth: Infinity, alignment: 'leading' })]}>
+          <Text modifiers={[swiftFont('ui', 17), foregroundStyle(j.ink)]}>{label}</Text>
+          {subtitle ? <Text modifiers={[swiftFont('ui', 14), foregroundStyle(j.muted)]}>{subtitle}</Text> : null}
         </VStack>
         <Spacer />
         {trailing}
-        {action && !trailing ? <Image systemName="chevron.right" size={16} color={j.ink} /> : null}
+        {onPress && !trailing ? <Image systemName="chevron.right" size={16} color={j.ink} /> : null}
       </HStack>
       {last ? null : <Divider modifiers={[padding({ leading: 38 })]} />}
     </VStack>
@@ -67,19 +78,211 @@ function Group({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-/** The Settings tab as a SwiftUI screen (spec §6.6 on §4.6): same rows, routes and copy as the React Native one. */
+function Choice({ label, children, last }: { label: string; children: ReactNode; last?: boolean }) {
+  const j = useJariya();
+  return (
+    <VStack alignment="leading" spacing={8} modifiers={[padding({ vertical: 8 }), frame({ maxWidth: Infinity })]}>
+      <Text modifiers={[swiftFont('ui', 16), foregroundStyle(j.ink)]}>{label}</Text>
+      {children}
+      {last ? null : <Divider />}
+    </VStack>
+  );
+}
+
+function PrayerSettingsSwift() {
+  const j = useJariya();
+  const settings = usePrayerSettings();
+  const { status, request } = usePrayerLocation();
+  usePrayerNotificationSync();
+  const city = cityById(settings.cityId);
+  const methodLabels = {
+    mwl: copy.prayerMethodMwl,
+    isna: copy.prayerMethodIsna,
+    'umm-al-qura': copy.prayerMethodUmmAlQura,
+    egyptian: copy.prayerMethodEgyptian,
+    karachi: copy.prayerMethodKarachi,
+  } as const;
+  const prayerLabels: Record<PrayerName, string> = {
+    Fajr: copy.prayerFajr,
+    Dhuhr: copy.prayerDhuhr,
+    Asr: copy.prayerAsr,
+    Maghrib: copy.prayerMaghrib,
+    Isha: copy.prayerIsha,
+  };
+  const locationHint = settings.useDeviceLocation
+    ? status === 'denied'
+      ? copy.prayerLocationDenied(city.name)
+      : status === 'unavailable'
+        ? copy.prayerLocationUnavailable(city.name)
+        : status === 'loading'
+          ? copy.prayerLocationLoading
+          : status === 'available'
+            ? copy.prayerCurrentLocationHint
+            : copy.prayerUsingDeviceLocation
+    : copy.prayerCityHint(city.country);
+  const advanceLabel = (minutes: number) =>
+    minutes === 0 ? copy.prayerReminderAtTime : copy.prayerReminderMinutes(minutes);
+
+  return (
+    <>
+      <Group title={copy.settingsPrayerTimes}>
+        <SwiftRow
+          icon="map"
+          label={copy.prayerCity}
+          subtitle={`${city.name} · ${city.country}`}
+          trailing={
+            <Picker
+              label={city.name}
+              selection={settings.cityId}
+              onSelectionChange={(value) => settings.setCity(String(value))}
+              modifiers={[pickerStyle('menu'), accessibilityLabel(copy.prayerCity), frame({ minHeight: 44 })]}
+            >
+              {PRAYER_CITIES.map((item) => (
+                <Text key={item.id} modifiers={[tag(item.id), swiftFont('ui', 16)]}>
+                  {`${item.name} · ${item.country}`}
+                </Text>
+              ))}
+            </Picker>
+          }
+        />
+        <SwiftRow
+          icon="sun"
+          label={copy.prayerCurrentLocation}
+          subtitle={locationHint}
+          trailing={
+            <Toggle
+              isOn={settings.useDeviceLocation}
+              onIsOnChange={(enabled) => {
+                settings.setUseDeviceLocation(enabled);
+                if (enabled) void request();
+              }}
+              modifiers={[tint(j.accent), accessibilityLabel(copy.prayerCurrentLocation)]}
+            />
+          }
+        />
+        <SwiftRow
+          icon="sun"
+          label={copy.prayerCalculationMethod}
+          trailing={
+            <Picker
+              label={methodLabels[settings.method]}
+              selection={settings.method}
+              onSelectionChange={(value) => settings.setMethod(value as typeof settings.method)}
+              modifiers={[pickerStyle('menu'), accessibilityLabel(copy.prayerCalculationMethod), frame({ minHeight: 44 })]}
+            >
+              {Object.entries(methodLabels).map(([value, label]) => (
+                <Text key={value} modifiers={[tag(value), swiftFont('ui', 16)]}>
+                  {label}
+                </Text>
+              ))}
+            </Picker>
+          }
+        />
+        <Choice label={copy.prayerAsrCalculation}>
+          <Picker
+            label={copy.prayerAsrCalculation}
+            selection={settings.asrSchool}
+            onSelectionChange={(value) => settings.setAsrSchool(value as typeof settings.asrSchool)}
+            modifiers={[
+              pickerStyle('segmented'),
+              accessibilityLabel(copy.prayerAsrCalculation),
+              frame({ maxWidth: Infinity, minHeight: 44 }),
+            ]}
+          >
+            <Text modifiers={[tag('standard'), swiftFont('uiMedium', 15)]}>{copy.prayerAsrStandard}</Text>
+            <Text modifiers={[tag('hanafi'), swiftFont('uiMedium', 15)]}>{copy.prayerAsrHanafi}</Text>
+          </Picker>
+        </Choice>
+        <Choice label={copy.prayerHijriAdjustment} last>
+          <Picker
+            label={copy.prayerHijriAdjustment}
+            selection={String(settings.hijriAdjustment)}
+            onSelectionChange={(value) => settings.setHijriAdjustment(Number(value) as (typeof HIJRI_ADJUSTMENTS)[number])}
+            modifiers={[
+              pickerStyle('segmented'),
+              accessibilityLabel(copy.prayerHijriAdjustment),
+              frame({ maxWidth: Infinity, minHeight: 44 }),
+            ]}
+          >
+            <Text modifiers={[tag('-1'), swiftFont('uiMedium', 15)]}>{copy.prayerHijriMinusOne}</Text>
+            <Text modifiers={[tag('0'), swiftFont('uiMedium', 15)]}>{copy.prayerHijriZero}</Text>
+            <Text modifiers={[tag('1'), swiftFont('uiMedium', 15)]}>{copy.prayerHijriPlusOne}</Text>
+          </Picker>
+        </Choice>
+      </Group>
+
+      <Group title={copy.settingsPrayerNotifications}>
+        <SwiftRow
+          icon="bell"
+          label={copy.prayerReminder}
+          subtitle={copy.prayerReminderHint}
+          trailing={
+            <Toggle
+              isOn={settings.notificationsEnabled}
+              onIsOnChange={settings.setNotificationsEnabled}
+              modifiers={[tint(j.accent), accessibilityLabel(copy.prayerReminder)]}
+            />
+          }
+        />
+        {settings.notificationsEnabled ? (
+          <>
+            {PRAYER_NAMES.map((prayer) => (
+              <SwiftRow
+                key={prayer}
+                icon="bell"
+                label={prayerLabels[prayer]}
+                trailing={
+                  <Toggle
+                    isOn={settings.enabledPrayers[prayer]}
+                    onIsOnChange={(enabled) => settings.setPrayerEnabled(prayer, enabled)}
+                    modifiers={[
+                      tint(j.accent),
+                      accessibilityLabel(copy.prayerReminderAccessibilityLabel(prayerLabels[prayer])),
+                    ]}
+                  />
+                }
+              />
+            ))}
+            <SwiftRow
+              icon="bell"
+              label={copy.prayerReminderTiming}
+              last
+              trailing={
+                <Picker
+                  label={advanceLabel(settings.advanceMinutes)}
+                  selection={String(settings.advanceMinutes)}
+                  onSelectionChange={(value) => settings.setAdvanceMinutes(Number(value) as typeof settings.advanceMinutes)}
+                  modifiers={[pickerStyle('menu'), accessibilityLabel(copy.prayerReminderTiming), frame({ minHeight: 44 })]}
+                >
+                  {NOTIFICATION_ADVANCES.map((minutes) => (
+                    <Text key={minutes} modifiers={[tag(String(minutes)), swiftFont('ui', 16)]}>
+                      {advanceLabel(minutes)}
+                    </Text>
+                  ))}
+                </Picker>
+              }
+            />
+          </>
+        ) : null}
+      </Group>
+    </>
+  );
+}
+
+/** The Settings tab as a SwiftUI screen: settings controls stay native and share the app stores. */
 export function SettingsSwift() {
   const j = useJariya();
   const activeId = useActiveLearnerId();
   const stats = useReadingStats(activeId);
   const { family, appearance, reduceGlass, haptics, setFamily, setAppearance, setReduceGlass, setHaptics } = useThemeSettings();
   const share = () => void shareJariya();
+  const appVersion = Constants.expoConfig?.version ?? '—';
+  const locale = Intl.DateTimeFormat().resolvedOptions().locale;
 
   return (
-    <SwiftScreen title="Settings" column="narrow" testID="settings-swift">
-      <RNHostView matchContents={{ vertical: true }}>
-        <PrayerSettingsPanel />
-      </RNHostView>
+    <SwiftScreen title={copy.settingsTitle} column="narrow" testID="settings-swift">
+      <PrayerSettingsSwift />
+
       <Group title={copy.settingsReading}>
         <SwiftRow icon="book" label={copy.settingsReader} subtitle={copy.settingsReaderHint} onPress={() => router.push('/reader/settings')} />
         <SwiftRow
@@ -98,10 +301,11 @@ export function SettingsSwift() {
           label={copy.settingsCompletion}
           subtitle={stats.data ? `${formatPercent(stats.data.ayatRead, TOTAL_AYAT)} · ${copy.ofAyat(stats.data.ayatRead, TOTAL_AYAT)}` : undefined}
           onPress={() => router.navigate('/read')}
+          last
         />
-        <SwiftRow icon="bell" label={copy.settingsNotifications} comingSoon />
-        <SwiftRow icon="download" label={copy.settingsDownloads} comingSoon />
-        <SwiftRow icon="language" label={copy.settingsLanguage} subtitle={copy.settingsLanguageHint} comingSoon />
+      </Group>
+
+      <Group title={copy.settingsAppearance}>
         <SwiftRow icon="palette" label={copy.settingsTheme} last />
         <Picker label={copy.settingsTheme} selection={family} onSelectionChange={(v) => setFamily(v as typeof family)} modifiers={[pickerStyle('segmented')]}>
           {FAMILIES.map((o) => (
@@ -135,16 +339,14 @@ export function SettingsSwift() {
       </Group>
 
       <Group title={copy.settingsCommunity}>
-        <SwiftRow icon="people" label={copy.settingsFeedback} subtitle={copy.settingsFeedbackHint} comingSoon />
-        <SwiftRow icon="mail" label={copy.settingsContact} subtitle={copy.settingsContactHint} comingSoon last />
+        <SwiftRow icon="share" label={copy.settingsShare} onPress={share} last />
       </Group>
 
       <Group title={copy.settingsAboutGroup}>
-        <SwiftRow icon="heart" label={copy.settingsRate} comingSoon />
-        <SwiftRow icon="share" label={copy.settingsShare} onPress={share} />
+        <SwiftRow icon="info" label={copy.settingsAppVersion} subtitle={copy.settingsAppVersionValue(appVersion)} />
+        <SwiftRow icon="language" label={copy.settingsLanguage} subtitle={copy.settingsLanguageValue(locale)} />
         <SwiftRow icon="sparkle" label={copy.settingsWhatsNew} onPress={() => router.push('/account/whats-new')} />
         <SwiftRow icon="lock" label={copy.settingsPrivacy} onPress={() => router.push('/account/privacy')} />
-        <SwiftRow icon="file" label={copy.settingsTerms} comingSoon />
         <SwiftRow icon="info" label={copy.settingsAcknowledgements} onPress={() => router.push('/account/about')} last />
       </Group>
 

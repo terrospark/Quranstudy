@@ -6,7 +6,9 @@ import Settings from '../../app/(tabs)/settings';
 import { useActiveLearnerId, useMe } from '../../src/api/queries';
 import { useReadingStats } from '../../src/api/reading';
 import { copy } from '../../src/copy';
+import { usePrayerSettings } from '../../src/features/prayer/settings';
 import { useThemeSettings } from '../../src/theme/settings';
+import Constants from 'expo-constants';
 
 jest.mock('expo-router', () => ({ router: { push: jest.fn(), navigate: jest.fn() } }));
 jest.mock('../../src/haptics', () => ({ haptics: { select: jest.fn(), warn: jest.fn() } }));
@@ -31,6 +33,16 @@ let share: jest.SpyInstance;
 beforeEach(() => {
   jest.clearAllMocks();
   useThemeSettings.setState({ family: 'paper', appearance: 'system', reduceGlass: false });
+  usePrayerSettings.setState({
+    method: 'mwl',
+    asrSchool: 'standard',
+    cityId: 'london',
+    useDeviceLocation: true,
+    hijriAdjustment: 0,
+    notificationsEnabled: false,
+    enabledPrayers: { Fajr: true, Dhuhr: true, Asr: true, Maghrib: true, Isha: true },
+    advanceMinutes: 0,
+  });
   (useMe as jest.Mock).mockReturnValue({ data: { learners: [{ id: 'l1', displayName: 'Aisha' }] } });
   (useActiveLearnerId as jest.Mock).mockReturnValue('l1');
   (useReadingStats as jest.Mock).mockReturnValue({ data: { ayatRead: 748, points: 1230, seconds: 0, chapters: [] } });
@@ -38,13 +50,21 @@ beforeEach(() => {
 });
 
 describe('Settings in SwiftUI', () => {
-  it('is a SwiftUI screen titled Settings with the four groups and no share banner', async () => {
+  it('is a SwiftUI screen titled Settings with the six groups and no share banner', async () => {
     await render(ui);
     expect(screen.getByTestId('settings-swift')).toBeTruthy();
     const mods = (screen.getByTestId('swift-scroll').props.modifiers ?? []) as Mod[];
     expect(mods).toEqual(expect.arrayContaining([expect.objectContaining({ $type: 'navigationTitle', params: ['Settings'] })]));
     expect(screen.queryByTestId('share-banner')).toBeNull();
-    for (const t of [copy.settingsReading, copy.settingsCommunity, copy.settingsAboutGroup, copy.settingsProfileGroup]) {
+    for (const t of [
+      copy.settingsPrayerTimes,
+      copy.settingsPrayerNotifications,
+      copy.settingsReading,
+      copy.settingsAppearance,
+      copy.settingsCommunity,
+      copy.settingsAboutGroup,
+      copy.settingsProfileGroup,
+    ]) {
       expect(screen.getAllByText(t.toUpperCase()).length).toBeGreaterThanOrEqual(1);
     }
   });
@@ -74,12 +94,34 @@ describe('Settings in SwiftUI', () => {
     await open(copy.settingsFamily, '/family', 'navigate');
   });
 
-  it('coming-soon rows are not buttons and read "…, Coming soon"', async () => {
+  it('shows current system language and app version, and omits unsupported rows', async () => {
     await render(ui);
-    for (const label of [copy.settingsNotifications, copy.settingsDownloads, copy.settingsLanguage, copy.settingsFeedback, copy.settingsContact, copy.settingsRate, copy.settingsTerms]) {
-      expect(screen.queryByRole('button', { name: new RegExp(`^${label}`) })).toBeNull();
-      expect(screen.getByLabelText(new RegExp(`^${label}, .*${copy.comingSoon}$`))).toBeTruthy();
+    expect(screen.getByText(copy.settingsLanguageValue(Intl.DateTimeFormat().resolvedOptions().locale))).toBeTruthy();
+    expect(screen.getByText(copy.settingsAppVersionValue(Constants.expoConfig?.version ?? '—'))).toBeTruthy();
+    for (const label of [
+      copy.settingsNotifications,
+      copy.settingsDownloads,
+      copy.settingsFeedback,
+      copy.settingsContact,
+      copy.settingsRate,
+      copy.settingsTerms,
+    ]) {
+      expect(screen.queryByText(label)).toBeNull();
     }
+  });
+
+  it('native prayer controls update the shared prayer settings store', async () => {
+    await render(ui);
+    expect(screen.getAllByText(copy.prayerCalculationMethod)).toHaveLength(1);
+    await fireEvent.press(screen.getByRole('radio', { name: copy.prayerMethodIsna }));
+    expect(usePrayerSettings.getState().method).toBe('isna');
+    await fireEvent.press(screen.getByRole('radio', { name: copy.prayerAsrHanafi }));
+    expect(usePrayerSettings.getState().asrSchool).toBe('hanafi');
+    await fireEvent.press(screen.getByRole('radio', { name: copy.prayerHijriMinusOne }));
+    expect(usePrayerSettings.getState().hijriAdjustment).toBe(-1);
+    await fireEvent(screen.getByRole('switch', { name: copy.prayerReminder }), 'valueChange', true);
+    expect(usePrayerSettings.getState().notificationsEnabled).toBe(true);
+    expect(screen.getByRole('switch', { name: copy.prayerReminderAccessibilityLabel(copy.prayerFajr) })).toBeTruthy();
   });
 
   it('Reading counter and Qur’an completion show the live numbers and open Read', async () => {
