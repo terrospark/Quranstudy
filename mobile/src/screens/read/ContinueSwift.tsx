@@ -4,7 +4,7 @@ import type { Chapter } from '../../api/types';
 import { copy } from '../../copy';
 import { useJariya } from '../../theme/theme';
 import { useLayout } from '../../ui/primitives/useLayout';
-import { SwiftCard, SwiftNumberMark, swiftFont } from '../../ui/swift';
+import { SwiftGlassCard, SwiftNumberMark, swiftFont } from '../../ui/swift';
 
 export type ContinueItem = { chapter: Chapter; verse: number; when: string };
 
@@ -23,8 +23,8 @@ export function ContinueSwift({ items, onOpen }: { items: ContinueItem[]; onOpen
           {items.map((item) => {
             const line = `${copy.verseAt(item.verse)} · ${item.when}`;
             return (
-              <ZStack key={item.chapter.id} testID="continue-card-frame" alignment="bottomTrailing" modifiers={[frame({ width, height }), clipShape('roundedRectangle', 24)]}>
-                <SwiftCard onPress={() => onOpen(item)} label={`${item.chapter.nameSimple}, ${line}`}>
+              <ZStack key={item.chapter.id} testID="continue-card-frame" alignment="bottomTrailing" modifiers={[frame({ width, height }), clipShape('roundedRectangle', 20)]}>
+                <SwiftGlassCard radius={20} onPress={() => onOpen(item)} label={`${item.chapter.nameSimple}, ${line}`}>
                   <HStack spacing={12} alignment="center">
                     <SwiftNumberMark n={item.chapter.id} />
                     <VStack alignment="leading" spacing={2}>
@@ -32,7 +32,7 @@ export function ContinueSwift({ items, onOpen }: { items: ContinueItem[]; onOpen
                       <Text modifiers={[swiftFont('ui', 13), foregroundStyle(j.muted)]}>{line}</Text>
                     </VStack>
                   </HStack>
-                </SwiftCard>
+                </SwiftGlassCard>
                 <Text modifiers={[swiftFont('display', 64), foregroundStyle(j.goldFaint), offset({ x: 8, y: 22 })]}>{String(item.chapter.id)}</Text>
               </ZStack>
             );

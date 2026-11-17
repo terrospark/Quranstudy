@@ -8,20 +8,20 @@ import type { WeekDay } from '../../features/read/weekDays';
 import { formatCompact, formatDuration, formatPercent } from '../../format';
 import { useJariya } from '../../theme/theme';
 import { useLayout } from '../../ui/primitives/useLayout';
-import { SwiftCard, swiftFont } from '../../ui/swift';
+import { SwiftGlassCard, swiftFont } from '../../ui/swift';
 
 type Props = { streak: number; week: WeekDay[]; points: number | null; seconds: number; ayatRead: number };
 
 function Tile({ icon, color, value, caption, hug }: { icon: SFSymbol; color: string; value: string; caption: string; hug?: boolean }) {
   const j = useJariya();
   return (
-    <SwiftCard compact hug={hug}>
+    <SwiftGlassCard compact hug={hug} radius={16}>
       <HStack spacing={8} alignment="center">
         <Image systemName={icon} size={18} color={color} />
         <Text modifiers={[swiftFont('uiSemiBold', 17), foregroundStyle(j.ink), lineLimit(1)]}>{value}</Text>
       </HStack>
       <Text modifiers={[swiftFont('ui', 12), foregroundStyle(j.muted), lineLimit(1)]}>{caption}</Text>
-    </SwiftCard>
+    </SwiftGlassCard>
   );
 }
 
@@ -60,9 +60,9 @@ export function StatsStripSwift({ streak, week, points, seconds, ayatRead }: Pro
   const hug = !isTablet;
   const tiles: ReactNode[] = [
     <Tile key="streak" icon="flame.fill" color={j.flame} value={String(streak)} caption={copy.statStreak} hug={hug} />,
-    <SwiftCard key="week" compact hug={hug}>
+    <SwiftGlassCard key="week" compact hug={hug} radius={16}>
       <WeekCirclesSwift days={week} />
-    </SwiftCard>,
+    </SwiftGlassCard>,
     <Tile key="points" icon="sparkle" color={j.goldText} value={points === null ? copy.noPoints : formatCompact(points)} caption={copy.statPoints} hug={hug} />,
     <Tile key="time" icon="clock" color={j.ink} value={formatDuration(seconds)} caption={copy.statTime} hug={hug} />,
     <Tile key="done" icon="book" color={j.ink} value={formatPercent(ayatRead, TOTAL_AYAT)} caption={copy.statCompleted} hug={hug} />,

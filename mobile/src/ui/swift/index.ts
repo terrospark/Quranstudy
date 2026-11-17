@@ -3,6 +3,7 @@ export { swiftFont, type SwiftFontToken } from './type';
 export { SwiftEditorialHeading, SwiftNumberMark, SwiftSectionLabel } from './SwiftText';
 export { SwiftScreen, ProfileToolbarButton } from './SwiftScreen';
 export { SwiftCard } from './SwiftCard';
+export { SwiftGlassCard } from './SwiftGlassCard';
 export { SwiftButton } from './SwiftButton';
 export { SwiftError, SwiftLoading } from './SwiftStatus';
 export { SwiftIconButton } from './SwiftIconButton';

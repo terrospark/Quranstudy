@@ -102,7 +102,7 @@ describe('Read home in SwiftUI', () => {
   it('the faint verse number is clipped to its Continue card, and the rings are scaled to 40 pt', async () => {
     await render(ui);
     const frame = screen.getAllByTestId('continue-card-frame')[0]!;
-    expect(((frame.props.modifiers ?? []) as Mod[]).find((m) => m.$type === 'clipShape')!.params).toEqual(['roundedRectangle', 24]);
+    expect(((frame.props.modifiers ?? []) as Mod[]).find((m) => m.$type === 'clipShape')!.params).toEqual(['roundedRectangle', 20]);
     const ring = screen.getByRole('progressbar', { name: 'Al-Fatihah, 100 percent' });
     expect(((ring.props.modifiers ?? []) as Mod[]).find((m) => m.$type === 'frame')!.params[0]).toEqual({ width: 40, height: 40 });
   });
