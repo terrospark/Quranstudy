@@ -10,7 +10,8 @@ import {
 } from 'react-native';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { useJariya } from '../../theme/theme';
-import { SegmentedControl } from '../../ui/native/SegmentedControl';
+import { Segmented } from '../../ui/Segmented';
+import { ChoicePill } from '../../ui/primitives/ChoicePill';
 import { SfSymbol } from '../../ui/native/Symbol';
 import { SettingsGroup, SettingsRow } from '../../ui/SettingsGroup';
 import { cityById, PRAYER_CITIES } from '../prayer/cities';
@@ -117,7 +118,7 @@ export function PrayerSettingsPanel() {
           }}
         />
         <Choice label="Calculation method">
-          <SegmentedControl
+          <Segmented
             label="Calculation method"
             options={CALCULATION_METHODS}
             value={settings.method}
@@ -125,7 +126,7 @@ export function PrayerSettingsPanel() {
           />
         </Choice>
         <Choice label="Asr calculation">
-          <SegmentedControl
+          <ChoicePill
             label="Asr calculation"
             options={ASR_OPTIONS}
             value={settings.asrSchool}
@@ -133,7 +134,7 @@ export function PrayerSettingsPanel() {
           />
         </Choice>
         <Choice label="Hijri date adjustment">
-          <SegmentedControl
+          <ChoicePill
             label="Hijri date adjustment"
             options={HIJRI_OPTIONS}
             value={String(settings.hijriAdjustment)}
@@ -170,7 +171,7 @@ export function PrayerSettingsPanel() {
               </View>
             ))}
             <Choice label="Reminder timing">
-              <SegmentedControl
+              <ChoicePill
                 label="Reminder timing"
                 options={ADVANCE_OPTIONS}
                 value={String(settings.advanceMinutes)}
