@@ -35,7 +35,6 @@ export interface MushafLineItem {
   tokens: MushafToken[];
   verseKeys: string[];
   firstVerseNumber: number;
-  centered: boolean;
 }
 
 export interface MushafPageItem {
@@ -66,7 +65,6 @@ export function groupMushafLines(verses: readonly Verse[], script: Script = 'uth
           tokens: [],
           verseKeys: [],
           firstVerseNumber: verse.verseNumber,
-          centered: false,
         };
         groups.set(key, line);
       }
@@ -93,11 +91,6 @@ export function groupMushafLines(verses: readonly Verse[], script: Script = 'uth
   });
 
   const lines = [...groups.values()].sort((a, b) => a.pageNumber - b.pageNumber || a.lineNumber - b.lineNumber);
-  const finalVerseKey = verses.at(-1)?.verseKey;
-  if (finalVerseKey) {
-    const finalLine = lines.find((line) => line.verseKeys.includes(finalVerseKey));
-    if (finalLine) finalLine.centered = true;
-  }
   const result: MushafItem[] = [];
   let previousPage: number | null = null;
   for (const line of lines) {
@@ -122,7 +115,6 @@ function ayahMarker(source: string, verseNumber: number) {
 }
 
 const MUSHAF_MIN_FONT_RATIO = 0.65;
-const SHORT_LINE_RATIO = 0.72;
 const CENTER_ALIGNED_LINES: Record<number, readonly number[]> = {
   255: [2],
   528: [9],
@@ -150,25 +142,17 @@ export function fitMushafPage(containerWidth: number, lineWidths: readonly numbe
 export function isMushafLineCentered(
   pageNumber: number,
   lineNumber: number,
-  centered: boolean,
-  naturalWidth: number,
-  containerWidth: number,
 ) {
-  return centered
-    || pageNumber === 1
+  return pageNumber === 1
     || pageNumber === 2
-    || (CENTER_ALIGNED_LINES[pageNumber] ?? []).includes(lineNumber)
-    || (containerWidth > 0 && naturalWidth <= containerWidth * SHORT_LINE_RATIO);
+    || (CENTER_ALIGNED_LINES[pageNumber] ?? []).includes(lineNumber);
 }
 
 export function mushafLineAlignment(
   pageNumber: number,
   lineNumber: number,
-  centered: boolean,
-  naturalWidth: number,
-  containerWidth: number,
 ): 'center' | 'space-between' {
-  return isMushafLineCentered(pageNumber, lineNumber, centered, naturalWidth, containerWidth)
+  return isMushafLineCentered(pageNumber, lineNumber)
     ? 'center'
     : 'space-between';
 }
@@ -182,7 +166,6 @@ interface MushafLayoutContextValue {
   fontKey: string;
   pageScale: (pageNumber: number) => number;
   pageMeasured: (pageNumber: number, containerWidth: number) => boolean;
-  lineWidth: (pageNumber: number, lineKey: string) => number;
   reportContainerWidth: (pageNumber: number, width: number, fontKey: string) => void;
 }
 
@@ -257,13 +240,9 @@ export function MushafPageLayoutProvider({
       && Object.keys(lineWidthsByPage[pageNumber] ?? {}).length === (linesByPage[pageNumber]?.length ?? 0)
       && (linesByPage[pageNumber]?.length ?? 0) > 0;
   }, [fontKey, lineWidthsByPage, linesByPage, measurements]);
-  const lineWidth = useCallback((pageNumber: number, lineKey: string) => (
-    lineWidthsByPage[pageNumber]?.[lineKey] ?? 0
-  ), [lineWidthsByPage]);
-
   const value = useMemo(
-    () => ({ fontKey, pageScale, pageMeasured, lineWidth, reportContainerWidth }),
-    [fontKey, pageScale, pageMeasured, lineWidth, reportContainerWidth],
+    () => ({ fontKey, pageScale, pageMeasured, reportContainerWidth }),
+    [fontKey, pageScale, pageMeasured, reportContainerWidth],
   );
   return (
     <MushafLayoutContext.Provider value={value}>
@@ -323,14 +302,7 @@ export const MushafLine = memo(function MushafLine({
   const pageScale = layout?.pageScale(item.pageNumber) ?? 1;
   const [width, setWidth] = useState(0);
   const measured = layout?.pageMeasured(item.pageNumber, width) ?? true;
-  const naturalWidth = layout?.lineWidth(item.pageNumber, item.key) ?? 0;
-  const alignment = mushafLineAlignment(
-    item.pageNumber,
-    item.lineNumber,
-    item.centered,
-    naturalWidth * pageScale,
-    width,
-  );
+  const alignment = mushafLineAlignment(item.pageNumber, item.lineNumber);
   const markedWordKey = useUserHighlights((s) =>
     s.words.filter((location) => item.tokens.some((token) => token.word.location === location)).join(','),
   );

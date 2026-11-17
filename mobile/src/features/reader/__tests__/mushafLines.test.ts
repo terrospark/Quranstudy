@@ -60,8 +60,6 @@ describe('Mushaf line grouping', () => {
       expect(firstLine.tokens.map((token) => token.text)).toEqual(['الٓمّٓ', '۝١']);
       expect(firstLine.tokens[1]?.marker).toBe(true);
     }
-    const finalLine = items.at(-1);
-    expect(finalLine?.type === 'line' && finalLine.centered).toBe(true);
   });
 
   it('synthesizes an ornamental Arabic-Indic ayah marker when the source omits it', () => {
@@ -73,6 +71,7 @@ describe('Mushaf line grouping', () => {
     if (line?.type === 'line') {
       expect(line.tokens.map((token) => token.text)).toEqual(['صَٰبِرِينَ', '۝١٢']);
       expect(line.tokens[1]?.marker).toBe(true);
+      expect(mushafLineAlignment(line.pageNumber, line.lineNumber)).toBe('space-between');
     }
   });
 });
@@ -89,14 +88,10 @@ describe('Mushaf page layout', () => {
     expect(lineNaturalWidth + gap * 4).toBeCloseTo(358);
   });
 
-  it('keeps short, explicitly centered, and Mushaf-special lines at natural width', () => {
-    const page = fitMushafPage(360, [500, 240]);
-    const shortNaturalWidth = 240 * page.scale;
-    expect(mushafLineAlignment(3, 2, false, shortNaturalWidth, 360)).toBe('center');
-    expect(mushafLineAlignment(3, 3, true, 340, 360)).toBe('center');
-    expect(mushafLineAlignment(1, 7, false, 340, 360)).toBe('center');
-    expect(mushafLineAlignment(255, 2, false, 340, 360)).toBe('center');
-    expect(shortNaturalWidth).toBeLessThan(360);
+  it('centers only the documented pages and short-line exceptions', () => {
+    expect(mushafLineAlignment(3, 2)).toBe('space-between');
+    expect(mushafLineAlignment(1, 7)).toBe('center');
+    expect(mushafLineAlignment(255, 2)).toBe('center');
   });
 
   it('never overflows even at extreme widths below the nominal minimum font ratio', () => {
