@@ -33,6 +33,8 @@ export type WordSchedule = {
   state: 'learning' | 'mastered';
 };
 
+export type WordRatingIntervals = Record<WordRating, string>;
+
 const ratingValues: Record<WordRating, Grade> = {
   again: Rating.Again,
   hard: Rating.Hard,
@@ -111,5 +113,35 @@ export function scheduleWordReview(
     last_rating: ratingNumbers[rating],
     due_on: dueOn,
     state: mastered ? 'mastered' : 'learning',
+  };
+}
+
+/** Preview each rating from the same stored card state used by scheduleWordReview. */
+export function previewWordIntervals(previous: StoredWordCard | null, today: string): WordRatingIntervals {
+  const now = utcDate(today);
+  const schedules = fsrs().repeat(cardFromStored(previous ?? {
+    stability: null,
+    difficulty: null,
+    fsrs_state: null,
+    scheduled_days: null,
+    reps: 0,
+    lapses: 0,
+    last_reviewed_at: null,
+    due_on: null,
+  }, today), now);
+  const intervalLabel = (due: Date) => {
+    const minutes = Math.max(1, Math.round((due.getTime() - now.getTime()) / 60_000));
+    if (minutes < 60) return `${minutes}m`;
+    const days = Math.max(1, Math.round(minutes / 1_440));
+    if (days < 30) return `${days}d`;
+    const months = Math.max(1, Math.round(days / 30));
+    if (months < 12) return `${months}mo`;
+    return `${Math.max(1, Math.round(months / 12))}y`;
+  };
+  return {
+    again: intervalLabel(schedules[Rating.Again].card.due),
+    hard: intervalLabel(schedules[Rating.Hard].card.due),
+    good: intervalLabel(schedules[Rating.Good].card.due),
+    easy: intervalLabel(schedules[Rating.Easy].card.due),
   };
 }

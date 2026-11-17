@@ -167,10 +167,23 @@ describe.skipIf(!TEST_DATABASE_URL)('accounts, consent and learners (Postgres + 
       method: 'PUT',
       url: `/v1/learners/${id}/settings`,
       headers: auth(USER_A),
-      payload: { translation_id: 131, playback_rate: 0.75 },
+      payload: { translation_id: 131, playback_rate: 0.75, new_words_per_day: 0 },
     });
     expect(res.statusCode).toBe(200);
-    expect(res.json().settings).toMatchObject({ translation_id: 131, playback_rate: 0.75 });
+    expect(res.json().settings).toMatchObject({
+      translation_id: 131,
+      playback_rate: 0.75,
+      new_words_per_day: 0,
+    });
+    for (const invalid of [-1, 51, 1.5]) {
+      const bad = await app.inject({
+        method: 'PUT',
+        url: `/v1/learners/${id}/settings`,
+        headers: auth(USER_A),
+        payload: { new_words_per_day: invalid },
+      });
+      expect(bad.statusCode).toBe(400);
+    }
   });
 
   it('validates profile input', async () => {

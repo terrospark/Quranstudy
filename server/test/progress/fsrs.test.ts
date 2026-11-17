@@ -1,7 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { scheduleWordReview } from '../../src/progress/fsrs.js';
+import { previewWordIntervals, scheduleWordReview } from '../../src/progress/fsrs.js';
 
 describe('FSRS-6 word scheduler', () => {
+  it('previews compact intervals from the same new-card state for each rating', () => {
+    expect(previewWordIntervals(null, '2026-11-17')).toEqual({
+      again: '1m',
+      hard: '6m',
+      good: '10m',
+      easy: '8d',
+    });
+  });
+
   it('matches a pinned default-parameter golden and is deterministic', () => {
     const first = scheduleWordReview(null, 'good', '2026-11-17');
     expect(first).toEqual({

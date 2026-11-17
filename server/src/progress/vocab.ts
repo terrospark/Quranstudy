@@ -359,9 +359,42 @@ export async function vocabRoutes(
     const today = resolveToday(b.date, undefined);
     return db.asUser(user.id, async (q) => {
       await ownLearner(q, p.id);
+      // Serialize new starts for this learner/day so concurrent requests cannot exceed the cap.
+      await q.query(`select pg_advisory_xact_lock(hashtextextended($1, 0))`, [
+        `word-start:${p.id}:${today}`,
+      ]);
+      const { rows: existing } = await q.query<{
+        state: WordState;
+        streak: number;
+        due_on: string;
+        example: string | null;
+      }>(
+        `select state, streak, to_char(due_on, 'YYYY-MM-DD') as due_on, example
+           from word_progress where learner_id = $1 and lemma = $2`,
+        [p.id, p.lemma],
+      );
+      if (existing[0]) return { lemma: p.lemma, ...existing[0] };
+
+      const { rows: settingsRows } = await q.query<{ new_words_per_day: number }>(
+        `select coalesce(new_words_per_day, 10)::int as new_words_per_day
+           from learner_settings where learner_id = $1`,
+        [p.id],
+      );
+      const cap = settingsRows[0]?.new_words_per_day ?? 10;
+      const { rows: countRows } = await q.query<{ started_today: number }>(
+        `select count(*)::int as started_today from word_progress
+          where learner_id = $1 and started_on = $2::date`,
+        [p.id, today],
+      );
+      if ((countRows[0]?.started_today ?? 0) >= cap) {
+        throw Object.assign(
+          app.httpErrors.tooManyRequests(`Daily limit reached (${cap} new words). Try again tomorrow.`),
+          { errorCode: 'new_word_daily_cap_reached' },
+        );
+      }
       await q.query(
-        `insert into word_progress (learner_id, lemma, state, due_on, streak, example, updated_at)
-         values ($1, $2, 'learning', $3::date, 0, $4, now())
+        `insert into word_progress (learner_id, lemma, state, due_on, streak, example, started_on, updated_at)
+         values ($1, $2, 'learning', $3::date, 0, $4, $3::date, now())
          on conflict (learner_id, lemma) do nothing`,
         [p.id, p.lemma, today, b.example],
       );
