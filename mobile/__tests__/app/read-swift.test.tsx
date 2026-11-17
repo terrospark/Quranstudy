@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import Read from '../../app/(tabs)/read';
 import { useWirdHistory } from '../../src/api/family';
+import { useVerseByKey } from '../../src/api/hifz';
 import { useActiveLearnerId, useChapters, useJuzs, useMe, useWird } from '../../src/api/queries';
 import { useReadingStats } from '../../src/api/reading';
 import type { Chapter, ReadingStats } from '../../src/api/types';
@@ -20,6 +21,7 @@ jest.mock('../../src/api/queries', () => ({
   useWird: jest.fn(),
 }));
 jest.mock('../../src/api/family', () => ({ useWirdHistory: jest.fn() }));
+jest.mock('../../src/api/hifz', () => ({ useVerseByKey: jest.fn() }));
 jest.mock('../../src/api/reading', () => ({
   ...jest.requireActual('../../src/api/reading'),
   useReadingStats: jest.fn(),
@@ -36,7 +38,7 @@ jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
 }));
 
 const chapter = (id: number, nameSimple: string, versesCount: number, place = 'makkah'): Chapter => ({
-  id, nameSimple, nameArabic: '', translatedName: '', versesCount, revelationPlace: place, firstPage: 1, bismillahPre: false,
+  id, nameSimple, nameArabic: 'عربي', translatedName: `The ${nameSimple}`, versesCount, revelationPlace: place, firstPage: id, bismillahPre: false,
 });
 const chapters = [chapter(1, 'Al-Fatihah', 7), chapter(2, 'Al-Baqarah', 286, 'madinah'), chapter(3, 'Ali Imran', 200, 'madinah')];
 const stats: ReadingStats = {
@@ -64,10 +66,17 @@ beforeEach(() => {
   (useMe as jest.Mock).mockReturnValue({ data: { learners: [{ id: 'l1', displayName: 'Aisha' }] } });
   (useActiveLearnerId as jest.Mock).mockReturnValue('l1');
   (useChapters as jest.Mock).mockReturnValue(query(chapters));
-  (useJuzs as jest.Mock).mockReturnValue(query([{ number: 1, verseMapping: { 1: '1-7', 2: '1-141' } }]));
+  (useJuzs as jest.Mock).mockReturnValue(query([
+    { number: 1, verseMapping: { 1: '1-7', 2: '1-141' } },
+    { number: 2, verseMapping: { 2: '142-252' } },
+    { number: 3, verseMapping: { 2: '253-286', 3: '1-92' } },
+  ]));
   (useWird as jest.Mock).mockReturnValue(query({ streak: { current: 5, longest: 9, graceAvailable: true, graceUsedOn: null } }));
   (useWirdHistory as jest.Mock).mockReturnValue(query(['done', 'done', 'grace', 'missed', 'done', 'done', 'missed'].map((status, i) => ({ date: `2026-11-0${i + 3}`, status }))));
   (useReadingStats as jest.Mock).mockReturnValue(query(stats));
+  (useVerseByKey as jest.Mock).mockImplementation((key: string) =>
+    query(key === '1:1' ? { verseKey: '1:1', textUthmani: 'بِسْمِ اللَّهِ', pageNumber: 1 } : undefined),
+  );
 });
 
 type Mod = { $type: string; params: unknown[] };
@@ -93,39 +102,36 @@ describe('Read home in SwiftUI', () => {
 
   it('continue cards open the reader at the next verse, most recent first', async () => {
     await render(ui);
-    const cards = screen.getAllByRole('button', { name: /Verse \d+ · / });
-    expect(cards[0]!.props.accessibilityLabel).toBe('Al-Baqarah, Verse 3 · Today');
+    const cards = screen.getAllByRole('button', { name: /Al-Baqarah, Today/ });
     await fireEvent.press(cards[0]!);
     expect(router.push).toHaveBeenCalledWith('/reader/2?verse=3');
   });
 
-  it('the faint verse number is clipped to its Continue card, and the rings are scaled to 40 pt', async () => {
+  it('recent pills are hidden without reading history', async () => {
+    (useReadingStats as jest.Mock).mockReturnValue(query({ ...stats, chapters: [] }));
     await render(ui);
-    const frame = screen.getAllByTestId('continue-card-frame')[0]!;
-    expect(((frame.props.modifiers ?? []) as Mod[]).find((m) => m.$type === 'clipShape')!.params).toEqual(['roundedRectangle', 20]);
-    const ring = screen.getByRole('progressbar', { name: 'Al-Fatihah, 100 percent' });
-    expect(((ring.props.modifiers ?? []) as Mod[]).find((m) => m.$type === 'frame')!.params[0]).toEqual({ width: 40, height: 40 });
+    expect(screen.queryByTestId('recent-pages-card')).toBeNull();
   });
 
-  it('surah rows show the Sand subtitles, rings and reader paths', async () => {
+  it('surah rows show grouped metadata and preserve existing reader paths', async () => {
     await render(ui);
-    expect(screen.getByText('Completed · 7 verses')).toBeTruthy();
-    expect(screen.getByText('Continue from Verse 3')).toBeTruthy();
-    expect(screen.getByText('200 verses · Madinah')).toBeTruthy();
-    expect(screen.getByRole('progressbar', { name: 'Al-Fatihah, 100 percent' })).toBeTruthy();
-    expect(screen.getByRole('progressbar', { name: 'Ali Imran, 0 percent' })).toBeTruthy();
+    expect(screen.getByTestId('surah-group-1')).toBeTruthy();
+    expect(screen.getByText('The Al-Fatihah · Makki · 7 verses')).toBeTruthy();
+    expect(screen.getByText('The Al-Baqarah · Madani · 286 verses')).toBeTruthy();
+    expect(screen.getByText('The Ali Imran · Madani · 200 verses')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: /^2\. Al-Baqarah/ }));
     expect(router.push).toHaveBeenCalledWith('/reader/2?verse=3');
     await fireEvent.press(screen.getByRole('button', { name: /^1\. Al-Fatihah/ }));
     expect(router.push).toHaveBeenCalledWith('/reader/1');
   });
 
-  it('the pill switches to the juz list', async () => {
+  it('the pill switches to juz starts with Arabic previews and exact reader paths', async () => {
     await render(ui);
-    await fireEvent.press(screen.getByRole('radio', { name: 'Juz' }));
-    expect(screen.getByText('Juz 1')).toBeTruthy();
-    expect(screen.getByText('Starts at 1:1')).toBeTruthy();
-    await fireEvent.press(screen.getByRole('button', { name: /^Juz 1/ }));
+    await fireEvent.press(screen.getByRole('radio', { name: "Juz'" }));
+    expect(screen.getByText("Juz' 1")).toBeTruthy();
+    expect(screen.getByText(/Al-Fatihah عربي · 1:1/)).toBeTruthy();
+    expect(screen.getAllByText('بِسْمِ اللَّهِ')).toHaveLength(1);
+    await fireEvent.press(screen.getByRole('button', { name: /^Juz' 1 starts at/ }));
     expect(router.push).toHaveBeenCalledWith('/reader/1?verse=1');
   });
 

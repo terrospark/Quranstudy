@@ -1,19 +1,28 @@
-import { useCallback, useMemo, useRef, useState } from 'react';
-import { PanResponder, Pressable, StyleSheet, View, type ScrollViewInstance } from 'react-native';
+import { useCallback, useMemo, useState } from 'react';
+import { router } from 'expo-router';
+import { PanResponder, Pressable, StyleSheet, View } from 'react-native';
+import { useActiveLearnerId, useChapters, useJuzs, useWird } from '../../src/api/queries';
+import { recentReads, useReadingStats } from '../../src/api/reading';
+import { useVerseByKey } from '../../src/api/hifz';
+import { useWirdHistory } from '../../src/api/family';
+import type { Chapter, Juz } from '../../src/api/types';
 import { AccessibleText as Text } from '../../src/ui/AccessibleText';
-import { useSharedValue } from 'react-native-reanimated';
-import { JuzList } from '../../src/features/reader/JuzList';
-import { SurahList } from '../../src/features/reader/SurahList';
-import { haptics } from '../../src/haptics';
+import { copy } from '../../src/copy';
+import { relativeDay } from '../../src/features/read/relativeDay';
+import { surahDescriptor, surahsByStartingJuz, juzStart } from '../../src/features/read/readLayout';
+import { weekDays } from '../../src/features/read/weekDays';
+import { ContinueNative, ReadStatsNative, type RecentNativeItem } from '../../src/features/read/ReadNativeSections';
 import { useJariya } from '../../src/theme/theme';
 import { Glass } from '../../src/ui/Glass';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { LargeTitle, restoreOffset } from '../../src/ui/LargeTitle';
+import { ErrorCard } from '../../src/ui/ErrorCard';
+import { ShimmerList } from '../../src/ui/Shimmer';
+import { LargeTitle } from '../../src/ui/LargeTitle';
 import { useTabContentInset } from '../../src/ui/NowPlaying';
 import { ProfileButton } from '../../src/ui/ProfileButton';
 import { useFirstFocus } from '../../src/ui/useFirstFocus';
 import { ReadSwift } from '../../src/screens/read/ReadSwift';
 import { swiftUIScreens } from '../../src/ui/swift/available';
+import { haptics } from '../../src/haptics';
 import { MAX_FONT_SCALE } from '../../src/theme/type';
 
 /** SwiftUI on iOS (spec §4.6); the React Native screen everywhere else. */
@@ -23,8 +32,8 @@ export default function Read() {
 
 type Tab = 'surah' | 'juz';
 const TABS: readonly { value: Tab; label: string }[] = [
-  { value: 'surah', label: 'Surah' },
-  { value: 'juz', label: 'Juz' },
+  { value: 'surah', label: 'Surahs' },
+  { value: 'juz', label: "Juz'" },
 ];
 const SWIPE_PX = 50;
 
@@ -57,29 +66,21 @@ function Switcher({ value, onChange }: { value: Tab; onChange: (t: Tab) => void 
 export function ReadNative() {
   const [tab, setTab] = useState<Tab>('surah');
   const contentInset = useTabContentInset();
-  // The 114 rows mount when the tab is first seen, not at launch.
   const ready = useFirstFocus();
-  const insetTop = useSafeAreaInsets().top;
-  const current = useRef<Tab>('surah');
-  const scrollRef = useRef<ScrollViewInstance>(null);
-  // The title's scroll worklet keeps this current; it is read only when the lists switch.
-  const scrollY = useSharedValue(0);
-  // Each list keeps its own scroll offset.
-  const offsets = useRef<Record<Tab, number>>({ surah: 0, juz: 0 });
-
+  const activeId = useActiveLearnerId();
+  const chapters = useChapters();
+  const juzs = useJuzs();
+  const wird = useWird(activeId);
+  const history = useWirdHistory(activeId, 7);
+  const stats = useReadingStats(activeId);
   const show = useCallback((next: Tab) => {
-    if (next === current.current) return;
+    if (next === tab) return;
     void haptics.select();
-    offsets.current[current.current] = scrollY.value;
-    current.current = next;
     setTab(next);
-    requestAnimationFrame(() => restoreOffset(scrollRef, offsets.current[next], insetTop));
-  }, [insetTop, scrollY]);
+  }, [tab]);
 
   const swipe = useMemo(
     () =>
-      // The handlers only run on touch, never during render.
-      // eslint-disable-next-line react-hooks/refs
       PanResponder.create({
         onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dx) > 24 && Math.abs(g.dx) > 2 * Math.abs(g.dy),
         onPanResponderRelease: (_, g) => {
@@ -90,28 +91,202 @@ export function ReadNative() {
     [show],
   );
 
+  const recent = recentReads(stats.data).flatMap((read): RecentNativeItem[] => {
+    const chapter = chapters.data?.find((item) => item.id === read.chapter);
+    return chapter
+      ? [{ chapter, verse: Math.min(read.lastVerse + 1, chapter.versesCount), when: relativeDay(read.lastDate) }]
+      : [];
+  });
+  const list =
+    !ready ? (
+      <View style={styles.pending} />
+    ) : tab === 'surah' ? (
+      chapters.error ? (
+        <ErrorCard error={chapters.error} message={copy.errorSurah} onRetry={() => void chapters.refetch()} />
+      ) : chapters.data && juzs.data ? (
+        <SurahGroups chapters={chapters.data} juzs={juzs.data} />
+      ) : (
+        <View style={styles.loading}><ShimmerList rows={10} /></View>
+      )
+    ) : juzs.error ? (
+      <ErrorCard error={juzs.error} message={copy.errorJuz} onRetry={() => void juzs.refetch()} />
+    ) : juzs.data && chapters.data ? (
+      <JuzStarts juzs={juzs.data} chapters={chapters.data} />
+    ) : (
+      <View style={styles.loading}><ShimmerList rows={10} /></View>
+    );
+
   return (
     <LargeTitle
-      title="Read the Quran"
+      title={copy.readTitle}
       right={<ProfileButton />}
       bottomInset={contentInset}
-      scrollRef={scrollRef}
-      scrollY={scrollY}
       pinned={<Switcher value={tab} onChange={show} />}
     >
-      {ready ? (
-        <View {...swipe.panHandlers}>{tab === 'surah' ? <SurahList /> : <JuzList />}</View>
-      ) : (
-        <View style={styles.pending} />
-      )}
+      <View style={styles.content} {...swipe.panHandlers}>
+        <ReadStatsNative
+          streak={wird.data?.streak.current ?? 0}
+          week={weekDays(history.data)}
+          points={stats.data?.points ?? null}
+          seconds={stats.data?.seconds ?? 0}
+          ayatRead={stats.data?.ayatRead ?? 0}
+        />
+        <ContinueNative
+          items={recent}
+          onOpen={(item) => {
+            void haptics.select();
+            router.push(`/reader/${item.chapter.id}?verse=${item.verse}`);
+          }}
+        />
+        {list}
+      </View>
     </LargeTitle>
+  );
+}
+
+function SurahGroups({ chapters, juzs }: { chapters: Chapter[]; juzs: Juz[] }) {
+  const j = useJariya();
+  const groups = surahsByStartingJuz(chapters, juzs);
+  const [collapsed, setCollapsed] = useState<Set<number>>(() => new Set());
+  if (groups.length === 0) return <View style={styles.pending} />;
+  return (
+    <View style={styles.groups}>
+      {groups.map((group) => {
+        const isCollapsed = collapsed.has(group.juz);
+        return (
+          <View key={group.juz} style={styles.group}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Juz' ${group.juz}, ${isCollapsed ? 'expand' : 'collapse'}`}
+              accessibilityState={{ expanded: !isCollapsed }}
+              onPress={() =>
+                setCollapsed((previous) => {
+                  const next = new Set(previous);
+                  if (next.has(group.juz)) next.delete(group.juz);
+                  else next.add(group.juz);
+                  return next;
+                })
+              }
+              style={styles.groupHeader}
+            >
+              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.groupTitle, { color: j.ink }]}>{`Juz' ${group.juz}`}</Text>
+              <Text style={[styles.chevron, { color: j.soft }]}>{isCollapsed ? '›' : '⌄'}</Text>
+            </Pressable>
+            {!isCollapsed && (
+              <Glass radius={18} style={styles.groupCard} testID={`surah-group-${group.juz}`}>
+                {group.chapters.map((chapter, index) => (
+                  <View key={chapter.id}>
+                    {index > 0 && <View style={[styles.divider, { backgroundColor: j.glassEdge }]} />}
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={`${chapter.id}. ${chapter.nameSimple}, ${surahDescriptor(chapter)}, page ${chapter.firstPage}`}
+                      onPress={() => {
+                        void haptics.select();
+                        router.push(`/reader/${chapter.id}`);
+                      }}
+                      style={styles.surahRow}
+                    >
+                      <View style={styles.surahNames}>
+                        <View style={styles.surahNameLine}>
+                          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.surahTitle, { color: j.ink }]}>
+                            {`${chapter.id}. ${chapter.nameSimple}`}
+                          </Text>
+                          <Text accessibilityLanguage="ar" style={[styles.arabicName, { color: j.ink }]}>{chapter.nameArabic}</Text>
+                        </View>
+                        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.surahSubtitle, { color: j.muted }]}>
+                          {surahDescriptor(chapter)}
+                        </Text>
+                      </View>
+                      <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.page, { color: j.soft }]}>{chapter.firstPage}</Text>
+                    </Pressable>
+                  </View>
+                ))}
+              </Glass>
+            )}
+          </View>
+        );
+      })}
+    </View>
+  );
+}
+
+function JuzStarts({ juzs, chapters }: { juzs: Juz[]; chapters: Chapter[] }) {
+  const j = useJariya();
+  return (
+    <View style={styles.groups}>
+      <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.quarterNote, { color: j.muted }]}>
+        Hizb-quarter markers aren’t available yet; showing juz starts.
+      </Text>
+      {juzs
+        .slice()
+        .sort((a, b) => a.number - b.number)
+        .map((juz) => {
+          const start = juzStart(juz);
+          const chapter = start && chapters.find((item) => item.id === start.chapter);
+          return start && chapter ? <JuzStartSection key={juz.number} juz={juz} chapter={chapter} verse={start.verse} /> : null;
+        })}
+    </View>
+  );
+}
+
+function JuzStartSection({ juz, chapter, verse }: { juz: Juz; chapter: Chapter; verse: number }) {
+  const j = useJariya();
+  const verseKey = `${chapter.id}:${verse}`;
+  const preview = useVerseByKey(verseKey);
+  return (
+    <View style={styles.group}>
+      <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.groupTitle, { color: j.ink }]}>{`Juz' ${juz.number}`}</Text>
+      <Glass radius={18} style={styles.groupCard} testID={`juz-group-${juz.number}`}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Juz' ${juz.number} starts at ${chapter.nameSimple}, ${chapter.id}:${verse}`}
+          onPress={() => router.push(`/reader/${chapter.id}?verse=${verse}`)}
+          style={styles.juzRow}
+        >
+          <View style={styles.juzNames}>
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.surahTitle, { color: j.ink }]}>{`Juz' ${juz.number} start`}</Text>
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.surahSubtitle, { color: j.muted }]}>
+              {`${chapter.nameSimple} ${chapter.nameArabic} · ${chapter.id}:${verse}`}
+            </Text>
+            {preview.data?.textUthmani ? (
+              <Text accessibilityLanguage="ar" numberOfLines={1} style={[styles.ayahPreview, { color: j.ink }]}>
+                {preview.data.textUthmani}
+              </Text>
+            ) : null}
+          </View>
+          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.page, { color: j.soft }]}>
+            {preview.data?.pageNumber || chapter.firstPage}
+          </Text>
+        </Pressable>
+      </Glass>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   switch: { padding: 3 },
-  pending: { minHeight: 400 },
+  pending: { minHeight: 140 },
+  loading: { paddingTop: 8 },
+  content: { gap: 18, paddingHorizontal: 20, paddingTop: 8 },
   switchRow: { flexDirection: 'row', gap: 3 },
   segment: { flex: 1, minHeight: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   segmentText: { fontFamily: 'Inter-SemiBold', fontSize: 14 },
+  groups: { gap: 16 },
+  group: { gap: 8 },
+  groupHeader: { minHeight: 32, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  groupTitle: { fontFamily: 'Inter-SemiBold', fontSize: 17 },
+  chevron: { fontFamily: 'Inter-Medium', fontSize: 22, paddingHorizontal: 8 },
+  groupCard: { overflow: 'hidden' },
+  divider: { height: StyleSheet.hairlineWidth, marginLeft: 18 },
+  surahRow: { minHeight: 76, flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 18, paddingVertical: 12 },
+  surahNames: { flex: 1, gap: 3 },
+  surahNameLine: { flexDirection: 'row', alignItems: 'baseline', gap: 8 },
+  surahTitle: { fontFamily: 'Inter-SemiBold', fontSize: 15 },
+  arabicName: { fontFamily: 'NotoKufiArabic-Regular', fontSize: 16, writingDirection: 'rtl' },
+  surahSubtitle: { fontFamily: 'Inter-Regular', fontSize: 13 },
+  page: { fontFamily: 'Inter-Medium', fontSize: 13 },
+  quarterNote: { fontFamily: 'Inter-Regular', fontSize: 13, marginBottom: 2 },
+  juzRow: { minHeight: 78, flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 18, paddingVertical: 12 },
+  juzNames: { flex: 1, gap: 3 },
+  ayahPreview: { fontFamily: 'AmiriQuran', fontSize: 17, writingDirection: 'rtl' },
 });
