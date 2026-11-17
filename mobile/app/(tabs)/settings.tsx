@@ -20,6 +20,7 @@ import { SettingsSwift } from '../../src/screens/settings/SettingsSwift';
 import { swiftUIScreens } from '../../src/ui/swift/available';
 import { useTips } from '../../src/state/tips';
 import { SectionLabel } from '../../src/ui/primitives/EditorialText';
+import { PrayerSettingsPanel } from '../../src/features/settings/PrayerSettings';
 
 /** SwiftUI on iOS (spec §4.6); the React Native screen everywhere else. */
 export default function Settings() {
@@ -59,6 +60,7 @@ export function SettingsNative() {
   return (
     <LargeTitle title="Settings" bottomInset={contentInset}>
       <Column wide style={styles.stack}>
+        <PrayerSettingsPanel />
         <Section title={copy.settingsReading}>
           <Row icon="book" label={copy.settingsReader} subtitle={copy.settingsReaderHint} onPress={() => router.push('/reader/settings')} />
           <Row

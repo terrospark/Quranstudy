@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import type { ReactNode } from 'react';
-import { Divider, HStack, Image, Picker, Spacer, Text, Toggle, VStack } from '@expo/ui/swift-ui';
+import { Divider, HStack, Image, Picker, RNHostView, Spacer, Text, Toggle, VStack } from '@expo/ui/swift-ui';
 import { accessibilityElement, accessibilityLabel, foregroundStyle, frame, padding, pickerStyle, tag, tint } from '@expo/ui/swift-ui/modifiers';
 import type { SFSymbol } from 'sf-symbols-typescript';
 import { useActiveLearnerId } from '../../api/queries';
@@ -16,6 +16,7 @@ import { SF } from '../../ui/native/Symbol';
 import { SwiftCard, SwiftScreen, SwiftSectionLabel, swiftFont, tappable } from '../../ui/swift';
 import type { IconName } from '../../ui/icons';
 import { useTips } from '../../state/tips';
+import { PrayerSettingsPanel } from '../../features/settings/PrayerSettings';
 
 type RowProps = {
   icon: IconName;
@@ -76,6 +77,9 @@ export function SettingsSwift() {
 
   return (
     <SwiftScreen title="Settings" column="narrow" testID="settings-swift">
+      <RNHostView matchContents={{ vertical: true }}>
+        <PrayerSettingsPanel />
+      </RNHostView>
       <Group title={copy.settingsReading}>
         <SwiftRow icon="book" label={copy.settingsReader} subtitle={copy.settingsReaderHint} onPress={() => router.push('/reader/settings')} />
         <SwiftRow
