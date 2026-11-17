@@ -30,7 +30,7 @@ function parameters(method: CalculationMethodId, asrSchool: AsrSchool) {
 
 /** Input date is interpreted as a calendar date in the selected location's timezone. */
 export function calculatePrayerTimes(
-  location: Pick<PrayerCity, 'latitude' | 'longitude'>,
+  location: Pick<PrayerCity, 'latitude' | 'longitude'> & { timeZone?: string },
   date: Date,
   method: CalculationMethodId = 'mwl',
   asrSchool: AsrSchool = 'standard',
@@ -39,13 +39,29 @@ export function calculatePrayerTimes(
   // fields represent local wall time. Noon avoids crossing calendar boundaries.
   const localDate = new Date(date.getFullYear(), date.getMonth(), date.getDate(), 12);
   const times = new PrayerTimes(new Coordinates(location.latitude, location.longitude), localDate, parameters(method, asrSchool));
+  // adhan returns true instants; the rest of the feature works in the city's wall clock (UTC fields).
+  const wall = (instant: Date) => (location.timeZone ? instantToWallTime(instant, location.timeZone) : instant);
   return {
-    Fajr: times.fajr,
-    Dhuhr: times.dhuhr,
-    Asr: times.asr,
-    Maghrib: times.maghrib,
-    Isha: times.isha,
+    Fajr: wall(times.fajr),
+    Dhuhr: wall(times.dhuhr),
+    Asr: wall(times.asr),
+    Maghrib: wall(times.maghrib),
+    Isha: wall(times.isha),
   };
+}
+
+/** The clock reading in `timeZone` at `instant`, stored in a Date's UTC fields. */
+export function instantToWallTime(instant: Date, timeZone: string): Date {
+  const zoned = getZonedDateParts(instant, timeZone);
+  const clock = new Intl.DateTimeFormat('en-GB', {
+    timeZone,
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hourCycle: 'h23',
+  }).formatToParts(instant);
+  const part = (type: string) => Number(clock.find((p) => p.type === type)?.value);
+  return new Date(Date.UTC(zoned.year, zoned.month, zoned.day, part('hour'), part('minute'), part('second')));
 }
 
 /** Format the civil clock returned by adhan without applying the device timezone. */
