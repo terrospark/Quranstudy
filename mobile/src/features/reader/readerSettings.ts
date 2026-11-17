@@ -68,7 +68,8 @@ export function mergeReaderSettings(persisted: unknown, current: ReaderSettings)
     translationScale: typeof saved.translationScale === 'number' ? clampTranslationScale(saved.translationScale) : 1,
     readerStyle: ['classic', 'paper', 'easy', 'night', 'highContrast'].includes(saved.readerStyle ?? '') ? saved.readerStyle! : 'classic',
     keepScreenOn: typeof saved.keepScreenOn === 'boolean' ? saved.keepScreenOn : false,
-    layout: ['wordByWord', 'mushaf'].includes(saved.layout ?? '') ? saved.layout! : 'wordByWord',
+    // The Mushaf layout is not offered yet: a saved choice of it opens the word-by-word reader.
+    layout: 'wordByWord',
     highlightStyle: ['box', 'glow'].includes(saved.highlightStyle ?? '') ? saved.highlightStyle! : 'box',
     glowColour: (GLOW_COLOURS as readonly string[]).includes(saved.glowColour ?? '') ? saved.glowColour! : 'accent',
   };

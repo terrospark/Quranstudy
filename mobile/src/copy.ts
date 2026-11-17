@@ -319,6 +319,7 @@ export const copy = Object.freeze({
   readerLayout: 'Layout',
   readerLayoutWordByWord: 'Word by word',
   readerLayoutMushaf: 'Mushaf',
+  readerMushafSoon: 'Mushaf layout is coming soon',
   readerWordHighlight: 'Word highlight',
   readerHighlightBox: 'Box',
   readerHighlightGlow: 'Glow',

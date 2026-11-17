@@ -23,10 +23,6 @@ import { sheet } from './sheetStyles';
 import { SegmentedControl } from '../../ui/native/SegmentedControl';
 import { hitSlopFor } from '../../ui/a11y';
 
-const LAYOUTS = [
-  { value: 'wordByWord', label: copy.readerLayoutWordByWord },
-  { value: 'mushaf', label: copy.readerLayoutMushaf },
-] as const;
 const HIGHLIGHTS = [
   { value: 'box', label: copy.readerHighlightBox },
   { value: 'glow', label: copy.readerHighlightGlow },
@@ -44,7 +40,6 @@ export function ReaderSettingsSheet() {
     readerStyle,
     translationId,
     keepScreenOn,
-    layout,
     highlightStyle,
     glowColour,
     setGlowColour,
@@ -57,7 +52,6 @@ export function ReaderSettingsSheet() {
     setReaderStyle,
     setTranslation,
     setKeepScreenOn,
-    setLayout,
     setHighlightStyle,
   } = useReaderSettings();
 
@@ -110,7 +104,11 @@ export function ReaderSettingsSheet() {
 
   return (
     <ScrollView contentContainerStyle={sheet.body}>
-      <SegmentedControl label={copy.readerLayout} options={LAYOUTS} value={layout} onChange={setLayout} />
+      <View>
+        <Text style={[sheet.label, { color: j.muted }]}>{copy.readerLayout}</Text>
+        <Text style={{ color: j.soft, fontFamily: font.ui, fontSize: 14 }}>{copy.readerLayoutWordByWord}</Text>
+        <Text style={{ color: j.muted, fontFamily: font.ui, fontSize: 13, marginTop: 4 }}>{copy.readerMushafSoon}</Text>
+      </View>
       <View>
         <SegmentedControl label={copy.readerWordHighlight} options={HIGHLIGHTS} value={highlightStyle} onChange={setHighlightStyle} />
         <Text style={{ color: j.muted, fontFamily: font.ui, fontSize: 13, marginTop: 6 }}>{copy.readerGlowHint}</Text>
