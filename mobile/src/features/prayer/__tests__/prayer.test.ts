@@ -1,7 +1,7 @@
 import { cityById, PRAYER_CITIES } from '../cities';
 import { hijriDate } from '../hijri';
 import { currentPrayerName, formatCountdown, nextPrayer } from '../nextPrayer';
-import { qiblaBearing, normalizeHeading } from '../qibla';
+import { qiblaBearing, normalizeHeading, signedTurn, distanceToKaabaKm } from '../qibla';
 import { buildPrayerSchedule } from '../schedule';
 import { mergePrayerSettings } from '../settings';
 import { calculatePrayerTimes, formatPrayerTime, wallTimeToInstant } from '../times';
@@ -177,5 +177,13 @@ describe('prayer schedule and preferences', () => {
       trigger: expect.objectContaining({ type: 'date', date: expect.any(Date) }),
     }));
     jest.useRealTimers();
+  });
+
+  it('turns the short way round and measures the distance to the Kaaba', () => {
+    expect(signedTurn(350, 10)).toBe(20);
+    expect(signedTurn(10, 350)).toBe(-20);
+    expect(signedTurn(0, 180)).toBe(180);
+    expect(distanceToKaabaKm(21.4225, 39.8262)).toBeLessThan(1);
+    expect(Math.round(distanceToKaabaKm(51.5072, -0.1276) / 100)).toBe(48);
   });
 });
