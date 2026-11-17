@@ -129,6 +129,23 @@ const verses = [
   verse(3, [['ٱلرَّحْمَـٰنِ', 'The Most Gracious']]),
 ];
 
+const baqarahVerses = Array.from({ length: 12 }, (_, index) => {
+  const verseNumber = index + 1;
+  const item = verse(verseNumber, [['كَلِمَةٌ', `word ${verseNumber}`]]);
+  const verseKey = `2:${verseNumber}`;
+  return {
+    ...item,
+    verseKey,
+    pageNumber: 3,
+    words: item.words.map((w, wordIndex) => ({
+      ...w,
+      pageNumber: 3,
+      lineNumber: verseNumber,
+      location: `${verseKey}:${wordIndex + 1}`,
+    })),
+  };
+});
+
 const fatihah: Chapter = {
   id: 1,
   nameSimple: 'Al-Fatihah',
@@ -472,6 +489,27 @@ describe('leaving the reader', () => {
     // Header 44, plus the 8 pt the text keeps clear of it (the player sits at the bottom now).
     expect(onScreen).toBe(52);
     expect(onScreen).toBeGreaterThanOrEqual(44);
+  });
+
+  it('opens Mushaf layout at the line containing the requested verse', async () => {
+    useReaderSettings.setState({ layout: 'mushaf' });
+    (useVerses as jest.Mock).mockReturnValue({ data: baqarahVerses, isLoading: false, error: null, refetch: jest.fn() });
+    await render(wrap(<ReaderScreen chapter={2} initialVerse={12} />));
+    const listProps = (FlashList as unknown as jest.Mock).mock.calls.at(-1)![0];
+    const verseLineIndex = listProps.data.findIndex(
+      (item: { type: string; verseKeys?: string[] }) => item.type === 'line' && item.verseKeys?.includes('2:12'),
+    );
+    expect(verseLineIndex).toBeGreaterThan(0);
+    expect(listProps.initialScrollIndex).toBe(verseLineIndex);
+  });
+
+  it('renders Mushaf layout at the top for a verse beyond the chapter', async () => {
+    useReaderSettings.setState({ layout: 'mushaf' });
+    (useVerses as jest.Mock).mockReturnValue({ data: baqarahVerses, isLoading: false, error: null, refetch: jest.fn() });
+    await render(wrap(<ReaderScreen chapter={2} initialVerse={9999} />));
+    expect(screen.getByTestId('reader-list')).toBeTruthy();
+    const listProps = (FlashList as unknown as jest.Mock).mock.calls.at(-1)![0];
+    expect(listProps.initialScrollIndex).toBeUndefined();
   });
 
   it('opens at the top without ?verse= (or at ayah 1)', async () => {

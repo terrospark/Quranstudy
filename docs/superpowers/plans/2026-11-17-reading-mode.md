@@ -39,7 +39,7 @@
 - [x] **Step 2: Run** `npx jest src/features/reader/__tests__/readerSettings.test.ts`; it passes after the migration change.
 - [x] **Step 3: Delete and edit** the files above; remove tests of deleted code.
 - [x] **Step 4: Run** the full verification from Global Constraints. Jest (1,408 passed), typecheck, and server tests (156 passed; 96 skipped) pass; ESLint reports existing React Hooks violations in `ReaderScreen.tsx`. `grep -rn "MadinahPager\|madinah-print\|pageJumpRequest" mobile/src mobile/app server/src` prints nothing.
-- [ ] **Step 5: Commit** `refactor: remove the Madinah scan pager`.
+- [x] **Step 5: Commit** `refactor: remove the Madinah scan pager` (`bc81e18`).
 
 ### Task 2: Pin opening at a verse in reading mode
 
@@ -50,11 +50,11 @@
 **Interfaces:**
 - Consumes: `ReaderScreen({ chapter, initialVerse })`, `groupMushafLines`, `itemIndexByVerse`.
 
-- [ ] **Step 1: Write failing tests** (layout `'mushaf'`, chapter 2 fixture): `initialVerse=12` makes the list's `initialScrollIndex` the index of the line holding `2:12`; `initialVerse=9999` gives no `initialScrollIndex` and renders.
-- [ ] **Step 2: Run** them; note whether they fail.
-- [ ] **Step 3: If failing,** make `initialIndex` return `-1` for unknown verses and the line index for known ones.
-- [ ] **Step 4: Run** full verification; expected pass.
-- [ ] **Step 5: Commit** `test(mobile): reading mode opens at the requested verse`.
+- [x] **Step 1: Write regression tests** (layout `'mushaf'`, chapter 2 fixture): `initialVerse=12` makes the list's `initialScrollIndex` the index of the line holding `2:12`; `initialVerse=9999` gives no `initialScrollIndex` and renders.
+- [x] **Step 2: Run** them; both pass with the existing implementation (67 tests pass in `reader.test.tsx`).
+- [x] **Step 3: Production change not needed:** existing `itemIndexByVerse` correctly resolves known verses to their line and leaves invalid targets at the top.
+- [x] **Step 4: Run** full verification; Jest (1,410 passed), typecheck, focused ESLint, and server tests (156 passed; 96 skipped) pass.
+- [x] **Step 5: Commit** `test(mobile): reading mode opens at the requested verse`.
 
 ### Task 3: Device check (user)
 
