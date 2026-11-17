@@ -7,7 +7,10 @@
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "infoPlist": {
+        "NSLocationWhenInUseUsageDescription": "Jariya uses your location to calculate local prayer times and the direction of the Qibla."
+      }
     },
     "android": {
       "adaptiveIcon": {
@@ -45,7 +48,9 @@
         }
       ],
       "expo-sharing",
-      "expo-asset"
+      "expo-asset",
+      "expo-location",
+      "expo-notifications"
     ],
     "scheme": "jariya",
     "experiments": {
