@@ -3,7 +3,7 @@ import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { useMemo } from 'react';
 import { useActiveLearnerId } from '../../api/queries';
 import { useWordGrammar } from '../../api/roots';
-import { useStartWord, useVocabWord } from '../../api/vocab';
+import { useKnownWords, useStartWord, useVocabWord } from '../../api/vocab';
 import { usePlayer } from '../../audio/player';
 import { copy } from '../../copy';
 import { useJariya } from '../../theme/theme';
@@ -55,7 +55,11 @@ export function WordSheet({ loc }: { loc: string }) {
   const [c = '', v = '', p = ''] = loc.split(':');
   const verseKey = `${c}:${v}`;
   const { verse, settled, error, refetch } = useVerse(verseKey);
+  const learnerId = useActiveLearnerId();
+  const knownWords = useKnownWords(learnerId, Number(c));
+  const grammar = useWordGrammar(loc);
   const word = verse?.words.find((w) => w.location === loc);
+  const isKnown = !!grammar.data?.lemma && !!knownWords.data?.lemmas.includes(grammar.data.lemma);
   const script = useReaderSettings((s) => s.script);
   const tajweed = useReaderSettings((s) => s.tajweed);
   const readerStyle = useReaderSettings((s) => s.readerStyle);
@@ -87,6 +91,14 @@ export function WordSheet({ loc }: { loc: string }) {
           <Text style={[sheet.heading, { color: j.ink }]}>{word.translation.text}</Text>
         </View>
         <WordGrammarLine location={loc} />
+        {isKnown ? (
+          <Text
+            accessibilityLabel={copy.knownWord}
+            style={{ alignSelf: 'flex-start', color: j.accent, fontFamily: 'Inter-Medium', fontSize: 12 }}
+          >
+            {copy.knownWord}
+          </Text>
+        ) : null}
         {word.audioUrl && (
           <Pressable
             accessibilityRole="button"

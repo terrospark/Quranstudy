@@ -1,11 +1,12 @@
 import { router } from 'expo-router';
-import { memo, useEffect, useMemo, useRef } from 'react';
+import { memo, useEffect, useMemo, useRef, type ReactNode } from 'react';
 import { PixelRatio, Pressable, StyleSheet, View } from 'react-native';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import Animated, { useAnimatedProps } from 'react-native-reanimated';
 import Svg, { Circle } from 'react-native-svg';
 import { useShallow } from 'zustand/react/shallow';
 import type { Verse, Word } from '../../api/types';
+import { useAyahRoots } from '../../api/roots';
 import { usePlayer } from '../../audio/player';
 import { copy } from '../../copy';
 import { usePlayback } from '../../state/playback';
@@ -66,13 +67,14 @@ interface WordCellProps {
   readerStyle: TafsirReadingStyle;
   readerBackground: string;
   highlightStyle: HighlightStyle;
+  known: boolean;
 }
 
 /**
  * Memoised with stable props: a recitation tick changes `active` on two cells (the word that stops
  * and the one that starts), and only those two re-render, not every word of a long ayah.
  */
-const WordCell = memo(function WordCell({ word, verseKey, script, active, g, fadeMs, hl, showGloss, textColor, mutedColor, tajweed, readerStyle, readerBackground, highlightStyle }: WordCellProps) {
+const WordCell = memo(function WordCell({ word, verseKey, script, active, g, fadeMs, hl, showGloss, textColor, mutedColor, tajweed, readerStyle, readerBackground, highlightStyle, known }: WordCellProps) {
   const face = arabicFace(script);
   const segments = useMemo(
     () => (tajweed && (script === 'uthmani' || script === 'naskh') && word.textTajweed ? parseTajweed(word.textTajweed) : null),
@@ -93,7 +95,7 @@ const WordCell = memo(function WordCell({ word, verseKey, script, active, g, fad
     <Pressable
       ref={cell as never}
       accessibilityRole="button"
-      accessibilityLabel={`${word.transliteration.text}: ${word.translation.text}`}
+      accessibilityLabel={`${word.transliteration.text}: ${word.translation.text}${known ? `, ${copy.knownWord}` : ''}`}
       onPress={(event) => { event.stopPropagation(); onPress(); }}
       onLongPress={(event) => { event.stopPropagation(); router.push(`/reader/ayah?key=${verseKey}`); }}
     >
@@ -128,6 +130,7 @@ const WordCell = memo(function WordCell({ word, verseKey, script, active, g, fad
         >
           {word.translation.text}
         </Text>}
+        {known ? <View pointerEvents="none" accessible={false} style={styles.knownDot} /> : null}
       </Animated.View>
     </Pressable>
   );
@@ -176,6 +179,8 @@ interface VerseTileProps {
   /** Whose repeat setting the ring counts against. */
   learnerId?: string | null;
   highlightStyle?: HighlightStyle;
+  /** Mastered lemmas for the visible chapter; omitted outside the Reader. */
+  knownLemmas?: ReadonlySet<string>;
 }
 
 /** One ayah: a right-to-left wrap of word cells, the ayah ring and the translation. */
@@ -193,6 +198,7 @@ export const VerseTile = memo(function VerseTile({
   onMarkDone,
   learnerId = null,
   highlightStyle = 'box',
+  knownLemmas,
 }: VerseTileProps) {
   const j = useJariya();
   const readerColors = readingStyleColors(readerStyle, j);
@@ -204,6 +210,9 @@ export const VerseTile = memo(function VerseTile({
   const systemScale = PixelRatio.getFontScale();
   const g = useMemo(() => wordGeometry(fontScale, systemScale, script, showWordMeanings), [fontScale, systemScale, script, showWordMeanings]);
   const words = useMemo(() => verse.words.filter((w) => w.charType === 'word'), [verse.words]);
+  const renderWords = (knownLocations: ReadonlySet<string>) => words.map((w) => (
+    <WordCell key={w.location} word={w} verseKey={verse.verseKey} script={script} active={w.position === word} g={g} fadeMs={fadeMs} hl={hl} showGloss={showWordMeanings} textColor={wordTextColor} mutedColor={glossMutedColor} tajweed={tajweed} readerStyle={readerStyle} readerBackground={readerColors.background} highlightStyle={highlightStyle} known={knownLocations.has(w.location)} />
+  ));
   const translations = useMemo(
     () => verse.translations.map((t) => ({ id: t.resourceId, text: translationForDisplay(t.text) })),
     [verse.translations],
@@ -224,9 +233,9 @@ export const VerseTile = memo(function VerseTile({
     <View style={styles.tile}>
       <Animated.View testID={`band-${verse.verseKey}`} style={[styles.band, fadeStyle(active ? hl.band : hl.clear, fadeMs)]}>
         <View style={styles.wrap}>
-          {words.map((w) => (
-            <WordCell key={w.location} word={w} verseKey={verse.verseKey} script={script} active={w.position === word} g={g} fadeMs={fadeMs} hl={hl} showGloss={showWordMeanings} textColor={wordTextColor} mutedColor={glossMutedColor} tajweed={tajweed} readerStyle={readerStyle} readerBackground={readerColors.background} highlightStyle={highlightStyle} />
-          ))}
+          {knownLemmas ? (
+            <KnownWordLocations verseKey={verse.verseKey} knownLemmas={knownLemmas} render={renderWords} />
+          ) : renderWords(NO_KNOWN_LOCATIONS)}
           <View style={styles.marker}>
             <Pressable
               testID={`ring-${verse.verseKey}`}
@@ -291,11 +300,31 @@ export const VerseTile = memo(function VerseTile({
   );
 });
 
+const NO_KNOWN_LOCATIONS: ReadonlySet<string> = new Set();
+
+function KnownWordLocations({
+  verseKey,
+  knownLemmas,
+  render,
+}: {
+  verseKey: string;
+  knownLemmas: ReadonlySet<string>;
+  render: (locations: ReadonlySet<string>) => ReactNode;
+}) {
+  const roots = useAyahRoots(verseKey, knownLemmas.size > 0);
+  const locations = useMemo(
+    () => new Set((roots.data ?? []).filter((root) => root.lemma && knownLemmas.has(root.lemma)).map((root) => root.location)),
+    [roots.data, knownLemmas],
+  );
+  return <>{render(locations)}</>;
+}
+
 const styles = StyleSheet.create({
   tile: { paddingHorizontal: 12 },
   band: { borderRadius: 18, padding: 12, gap: 12 },
   wrap: { flexDirection: 'row-reverse', flexWrap: 'wrap', alignItems: 'center', columnGap: 14, rowGap: 8 },
   word: { minWidth: 44, borderRadius: 12, paddingHorizontal: 4, paddingBottom: 4, alignItems: 'center' },
+  knownDot: { position: 'absolute', top: 1, right: 1, width: 5, height: 5, borderRadius: 3, backgroundColor: '#718b78' },
   arabic: { fontFamily: 'AmiriQuran', writingDirection: 'rtl', textAlign: 'center' },
   gloss: { fontFamily: 'Inter-Regular', textAlign: 'center' },
   marker: { flexDirection: 'row-reverse', alignItems: 'center' },
