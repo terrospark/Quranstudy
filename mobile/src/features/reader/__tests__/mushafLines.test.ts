@@ -1,5 +1,5 @@
 import type { Verse, Word } from '../../../api/types';
-import { fitMushafLine, groupMushafLines } from '../MushafLines';
+import { fitMushafPage, groupMushafLines, mushafLineAlignment } from '../MushafLines';
 
 jest.mock('@react-native-async-storage/async-storage', () =>
   // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -77,17 +77,41 @@ describe('Mushaf line grouping', () => {
   });
 });
 
-describe('Mushaf line fitting', () => {
-  it('keeps measured line width within the container for a normal row', () => {
-    const fit = fitMushafLine(358, [72, 88, 94, 60]);
-    expect(fit.scale).toBe(1);
-    expect(fit.width).toBeLessThanOrEqual(358);
+describe('Mushaf page layout', () => {
+  it('uses one font size for every line and distributes full-line slack between words', () => {
+    const page = fitMushafPage(358, [372, 400, 350]);
+    const fontSizes = [27, 27, 27].map((baseFont) => baseFont * page.scale);
+    expect(new Set(fontSizes).size).toBe(1);
+
+    const lineNaturalWidth = 350 * page.scale;
+    const gap = (358 - lineNaturalWidth) / (5 - 1);
+    expect(mushafLineAlignment(3, 3, false, lineNaturalWidth, 358)).toBe('space-between');
+    expect(lineNaturalWidth + gap * 4).toBeCloseTo(358);
   });
 
-  it('scales an extreme row below the former 0.3 floor and never computes overflow', () => {
-    const fit = fitMushafLine(358, Array.from({ length: 80 }, () => 500));
+  it('keeps short, explicitly centered, and Mushaf-special lines at natural width', () => {
+    const page = fitMushafPage(360, [500, 240]);
+    const shortNaturalWidth = 240 * page.scale;
+    expect(mushafLineAlignment(3, 2, false, shortNaturalWidth, 360)).toBe('center');
+    expect(mushafLineAlignment(3, 3, true, 340, 360)).toBe('center');
+    expect(mushafLineAlignment(1, 7, false, 340, 360)).toBe('center');
+    expect(mushafLineAlignment(255, 2, false, 340, 360)).toBe('center');
+    expect(shortNaturalWidth).toBeLessThan(360);
+  });
+
+  it('never overflows even at extreme widths below the nominal minimum font ratio', () => {
+    const fit = fitMushafPage(18, Array.from({ length: 80 }, () => 500));
     expect(fit.scale).toBeGreaterThan(0);
     expect(fit.scale).toBeLessThan(0.3);
-    expect(fit.width).toBeLessThanOrEqual(358);
+    expect(fit.widestLine * fit.scale).toBeLessThanOrEqual(18);
+  });
+
+  it('recomputes the uniform page size when the container width changes', () => {
+    const naturalLineWidths = [400, 360, 315];
+    const wide = fitMushafPage(360, naturalLineWidths);
+    const narrow = fitMushafPage(180, naturalLineWidths);
+    expect(wide.scale).toBe(0.9);
+    expect(narrow.scale).toBe(0.45);
+    expect(narrow.widestLine * narrow.scale).toBe(180);
   });
 });

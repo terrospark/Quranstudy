@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createContext, memo, useCallback, useContext, useEffect, useMemo, useRef, useState, type PropsWithChildren } from 'react';
 import { PixelRatio, Pressable, StyleSheet, View, type TextStyle } from 'react-native';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import Animated from 'react-native-reanimated';
@@ -11,10 +11,11 @@ import { blend } from '../../theme/contrast';
 import { arabicFace, wordText } from './script';
 import { wordGeometry } from './geometry';
 import { parseTajweed, tajweedColour } from './tajweed';
-import { verseHighlight, wordFadeMs } from './highlight';
+import { markStyle, verseHighlight, wordFadeMs } from './highlight';
 import { useReaderSettings, type HighlightStyle, type Script } from './readerSettings';
 import { measureAndReport, type Measurable } from './follow';
 import { markTipSeen } from '../../state/tips';
+import { useUserHighlights } from './userHighlights';
 
 export interface MushafToken {
   key: string;
@@ -120,19 +121,174 @@ function ayahMarker(source: string, verseNumber: number) {
   return `۝${arabicIndic(verseNumber)}`;
 }
 
-/** Fit measured token widths into a Mushaf row without a minimum scale that can reintroduce overflow. */
-export function fitMushafLine(containerWidth: number, tokenWidths: readonly number[]) {
-  const horizontalPadding = Math.min(12, Math.max(0, containerWidth / 2));
-  const availableWidth = Math.max(0, containerWidth - horizontalPadding * 2);
-  const measuredContentWidth = tokenWidths.reduce((sum, current) => sum + current, 0) + tokenWidths.length * 3;
-  const scale = measuredContentWidth > availableWidth && measuredContentWidth > 0
-    ? availableWidth / measuredContentWidth
-    : 1;
-  return {
-    scale,
-    width: horizontalPadding * 2 + Math.min(availableWidth, measuredContentWidth * scale),
-    horizontalPadding,
-  };
+const MUSHAF_MIN_FONT_RATIO = 0.65;
+const SHORT_LINE_RATIO = 0.72;
+const CENTER_ALIGNED_LINES: Record<number, readonly number[]> = {
+  255: [2],
+  528: [9],
+  534: [6],
+  545: [6],
+  586: [1],
+  593: [2],
+  594: [5],
+  600: [10],
+  602: [5, 15],
+  603: [10, 15],
+  604: [4, 9, 14, 15],
+};
+
+/** Uniformly fit all measured lines on a page; relax the minimum only to prevent overflow. */
+export function fitMushafPage(containerWidth: number, lineWidths: readonly number[]) {
+  const availableWidth = Math.max(0, containerWidth);
+  const widestLine = Math.max(0, ...lineWidths);
+  const naturalScale = widestLine > 0 ? availableWidth / widestLine : 1;
+  const clampedScale = Math.min(1, Math.max(MUSHAF_MIN_FONT_RATIO, naturalScale));
+  const scale = widestLine * clampedScale > availableWidth ? naturalScale : clampedScale;
+  return { scale, width: Math.min(availableWidth, widestLine * scale), availableWidth, widestLine };
+}
+
+export function isMushafLineCentered(
+  pageNumber: number,
+  lineNumber: number,
+  centered: boolean,
+  naturalWidth: number,
+  containerWidth: number,
+) {
+  return centered
+    || pageNumber === 1
+    || pageNumber === 2
+    || (CENTER_ALIGNED_LINES[pageNumber] ?? []).includes(lineNumber)
+    || (containerWidth > 0 && naturalWidth <= containerWidth * SHORT_LINE_RATIO);
+}
+
+export function mushafLineAlignment(
+  pageNumber: number,
+  lineNumber: number,
+  centered: boolean,
+  naturalWidth: number,
+  containerWidth: number,
+): 'center' | 'space-between' {
+  return isMushafLineCentered(pageNumber, lineNumber, centered, naturalWidth, containerWidth)
+    ? 'center'
+    : 'space-between';
+}
+
+interface PageMeasurements {
+  fontKey: string;
+  containerWidth: number;
+}
+
+interface MushafLayoutContextValue {
+  fontKey: string;
+  pageScale: (pageNumber: number) => number;
+  pageMeasured: (pageNumber: number, containerWidth: number) => boolean;
+  lineWidth: (pageNumber: number, lineKey: string) => number;
+  reportContainerWidth: (pageNumber: number, width: number, fontKey: string) => void;
+}
+
+const MushafLayoutContext = createContext<MushafLayoutContextValue | null>(null);
+
+export function MushafPageLayoutProvider({
+  fontScale,
+  script,
+  tajweed,
+  items,
+  children,
+}: PropsWithChildren<{ fontScale: number; script: Script; tajweed: boolean; items: readonly MushafItem[] }>) {
+  const baseFont = wordGeometry(fontScale, PixelRatio.getFontScale(), script, false).arabicFont;
+  const lineHeight = wordGeometry(fontScale, PixelRatio.getFontScale(), script, false).arabicLine;
+  const face = arabicFace(script);
+  const fontKey = `${script}:${baseFont}`;
+  const lines = useMemo(() => items.filter((item): item is MushafLineItem => item.type === 'line'), [items]);
+  const linesByPage = useMemo(() => {
+    const result: Record<number, MushafLineItem[]> = {};
+    lines.forEach((line) => (result[line.pageNumber] ??= []).push(line));
+    return result;
+  }, [lines]);
+  const [tokenWidths, setTokenWidths] = useState<Record<string, number>>({});
+  const [measurements, setMeasurements] = useState<Record<number, PageMeasurements>>({});
+
+  const reportTokenWidth = useCallback((tokenKey: string, measuredWidth: number, measuredFontKey: string) => {
+    if (measuredWidth <= 0) return;
+    const key = `${measuredFontKey}:${tokenKey}`;
+    setTokenWidths((current) => current[key] === measuredWidth ? current : { ...current, [key]: measuredWidth });
+  }, []);
+
+  const reportContainerWidth = useCallback((pageNumber: number, containerWidth: number, measuredFontKey: string) => {
+    if (containerWidth <= 0) return;
+    setMeasurements((current) => {
+      const page = current[pageNumber];
+      if (page?.fontKey === measuredFontKey && page.containerWidth === containerWidth) return current;
+      return {
+        ...current,
+        [pageNumber]: {
+          fontKey: measuredFontKey,
+          containerWidth,
+        },
+      };
+    });
+  }, []);
+
+  const lineWidthsByPage = useMemo(() => {
+    const result: Record<number, Record<string, number>> = {};
+    lines.forEach((line) => {
+      const widths = line.tokens.map((token) => tokenWidths[`${fontKey}:${token.key}`]);
+      if (widths.some((width) => width === undefined)) return;
+      (result[line.pageNumber] ??= {})[line.key] = widths.reduce((sum, width) => sum + (width ?? 0), 0);
+    });
+    return result;
+  }, [fontKey, lines, tokenWidths]);
+
+  const pageScale = useCallback((pageNumber: number) => {
+    const page = measurements[pageNumber];
+    const lineWidths = lineWidthsByPage[pageNumber] ?? {};
+    if (
+      !page
+      || page.fontKey !== fontKey
+      || Object.keys(lineWidths).length !== (linesByPage[pageNumber]?.length ?? 0)
+    ) return 1;
+    return fitMushafPage(page.containerWidth, Object.values(lineWidths)).scale;
+  }, [fontKey, lineWidthsByPage, linesByPage, measurements]);
+
+  const pageMeasured = useCallback((pageNumber: number, containerWidth: number) => {
+    const page = measurements[pageNumber];
+    return page?.fontKey === fontKey
+      && page.containerWidth === containerWidth
+      && Object.keys(lineWidthsByPage[pageNumber] ?? {}).length === (linesByPage[pageNumber]?.length ?? 0)
+      && (linesByPage[pageNumber]?.length ?? 0) > 0;
+  }, [fontKey, lineWidthsByPage, linesByPage, measurements]);
+  const lineWidth = useCallback((pageNumber: number, lineKey: string) => (
+    lineWidthsByPage[pageNumber]?.[lineKey] ?? 0
+  ), [lineWidthsByPage]);
+
+  const value = useMemo(
+    () => ({ fontKey, pageScale, pageMeasured, lineWidth, reportContainerWidth }),
+    [fontKey, pageScale, pageMeasured, lineWidth, reportContainerWidth],
+  );
+  return (
+    <MushafLayoutContext.Provider value={value}>
+      {children}
+      <View
+        pointerEvents="none"
+        style={styles.measurement}
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+      >
+        {lines.flatMap((line) => line.tokens.map((token) => (
+          <Text
+            key={`${fontKey}:${token.key}`}
+            testID={`mushaf-measure-${token.key}`}
+            allowFontScaling={false}
+            numberOfLines={1}
+            onLayout={(event) => reportTokenWidth(token.key, event.nativeEvent.layout.width, fontKey)}
+            style={[styles.arabic, { fontFamily: face.family, fontSize: baseFont, lineHeight }]}
+          >
+            {measureTokenText(token, tajweed, face.family)}
+          </Text>
+        )))}
+      </View>
+    </MushafLayoutContext.Provider>
+  );
 }
 
 interface MushafLineProps {
@@ -162,42 +318,49 @@ export const MushafLine = memo(function MushafLine({
   const geometry = wordGeometry(fontScale, PixelRatio.getFontScale(), script, false);
   const baseFont = geometry.arabicFont;
   const lineHeight = geometry.arabicLine;
+  const layout = useContext(MushafLayoutContext);
+  const fontKey = layout?.fontKey ?? `${script}:${baseFont}`;
+  const pageScale = layout?.pageScale(item.pageNumber) ?? 1;
   const [width, setWidth] = useState(0);
-  const baseWidths = useMemo<Record<string, number>>(() => ({}), [item.key, baseFont]);
-  const [fitState, setFitState] = useState({ key: item.key, font: baseFont, scale: 1 });
-  const fit = fitState.key === item.key && fitState.font === baseFont ? fitState.scale : 1;
-  const updateFit = useCallback((scale: number) => setFitState({ key: item.key, font: baseFont, scale }), [item.key, baseFont]);
-
-  useEffect(() => {
-    const measuredWidths = Object.values(baseWidths);
-    if (width > 0 && measuredWidths.length === item.tokens.length) {
-      updateFit(fitMushafLine(width, measuredWidths).scale);
-    }
-  }, [baseWidths, item.tokens.length, updateFit, width]);
-
-  const reportWidth = useCallback((key: string, measured: number) => {
-    if (measured <= 0 || baseWidths[key] !== undefined) return;
-    baseWidths[key] = measured;
-    const measuredWidths = Object.values(baseWidths);
-    if (measuredWidths.length === item.tokens.length && width > 0) {
-      updateFit(fitMushafLine(width, measuredWidths).scale);
-    }
-  }, [baseWidths, item.tokens.length, updateFit, width]);
+  const measured = layout?.pageMeasured(item.pageNumber, width) ?? true;
+  const naturalWidth = layout?.lineWidth(item.pageNumber, item.key) ?? 0;
+  const alignment = mushafLineAlignment(
+    item.pageNumber,
+    item.lineNumber,
+    item.centered,
+    naturalWidth * pageScale,
+    width,
+  );
+  const markedWordKey = useUserHighlights((s) =>
+    s.words.filter((location) => item.tokens.some((token) => token.word.location === location)).join(','),
+  );
+  const markedWords = useMemo(() => new Set(markedWordKey ? markedWordKey.split(',') : []), [markedWordKey]);
+  const markedAyahKey = useUserHighlights((s) =>
+    s.ayahs.filter((key) => item.verseKeys.includes(key)).join(','),
+  );
+  const markedAyahs = useMemo(() => new Set(markedAyahKey ? markedAyahKey.split(',') : []), [markedAyahKey]);
+  const mark = useMemo(() => markStyle(j, readerStyle, glowColour), [j, readerStyle, glowColour]);
 
   return (
     <View
       testID={item.key}
-      onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
-      style={[styles.line, { paddingHorizontal: width > 0 ? fitMushafLine(width, []).horizontalPadding : 12, minHeight: lineHeight * fit + 8, justifyContent: item.centered || item.tokens.filter((token) => !token.marker).length <= 3 ? 'center' : 'space-between' }]}
+      onLayout={(event) => {
+        const nextWidth = event.nativeEvent.layout.width;
+        setWidth((current) => current === nextWidth ? current : nextWidth);
+        layout?.reportContainerWidth(item.pageNumber, nextWidth, fontKey);
+      }}
+      style={[styles.line, {
+        minHeight: lineHeight * pageScale + 8,
+        justifyContent: alignment,
+      }]}
     >
-      {item.tokens.map((token) => (
+      {measured && item.tokens.map((token) => (
         <MushafWord
           key={token.key}
           token={token}
           family={face.family}
-          fit={fit}
-          fontSize={baseFont * fit}
-          lineHeight={lineHeight * fit}
+          fontSize={baseFont * pageScale}
+          lineHeight={lineHeight * pageScale}
           ink={colors.text}
           accent={hl.accent}
           glow={hl.glow}
@@ -207,7 +370,7 @@ export const MushafLine = memo(function MushafLine({
           readerBackground={colors.background}
           highlightStyle={highlightStyle}
           fadeMs={fadeMs}
-          onLayout={reportWidth}
+          mark={markedWords.has(token.word.location) || markedAyahs.has(token.verseKey) ? mark.word : undefined}
         />
       ))}
     </View>
@@ -217,7 +380,6 @@ export const MushafLine = memo(function MushafLine({
 const MushafWord = memo(function MushafWord({
   token,
   family,
-  fit,
   fontSize,
   lineHeight,
   ink,
@@ -229,11 +391,10 @@ const MushafWord = memo(function MushafWord({
   readerBackground,
   highlightStyle,
   fadeMs,
-  onLayout,
+  mark,
 }: {
   token: MushafToken;
   family: string;
-  fit: number;
   fontSize: number;
   lineHeight: number;
   ink: string;
@@ -245,7 +406,7 @@ const MushafWord = memo(function MushafWord({
   readerBackground: string;
   highlightStyle: HighlightStyle;
   fadeMs: number;
-  onLayout: (key: string, width: number) => void;
+  mark?: ReturnType<typeof markStyle>['word'];
 }) {
   const active = usePlayer((s) => !token.marker && s.verseKey === token.verseKey && s.word === token.word.position);
   const measurable = useRef<Measurable>(null);
@@ -254,7 +415,7 @@ const MushafWord = memo(function MushafWord({
   }, [active]);
   const segments = useMemo(
     () => (!token.marker && tajweed && scriptSupportsTajweed(family) && token.word.textTajweed ? parseTajweed(token.word.textTajweed) : null),
-    [family, readerStyle, tajweed, token],
+    [family, tajweed, token],
   );
   const onPress = () => {
     if (token.marker) return;
@@ -274,17 +435,19 @@ const MushafWord = memo(function MushafWord({
       accessibilityLabel={token.marker ? `Ayah ${token.verseNumber}` : `${token.word.transliteration.text}: ${token.word.translation.text}`}
       onPress={(event) => { event.stopPropagation(); onPress(); }}
       onLongPress={(event) => { event.stopPropagation(); onLongPress(); }}
-      onLayout={(event) => onLayout(token.key, event.nativeEvent.layout.width)}
-      style={[styles.token, { paddingHorizontal: fit }]}
+      style={styles.token}
     >
-      <Animated.View style={[styles.tokenSurface, { paddingHorizontal: 2 * fit, backgroundColor: active && highlightStyle === 'box' ? box : 'transparent', borderRadius: 8, transitionProperty: 'backgroundColor', transitionDuration: wordFadeMs(fadeMs) }]}>
+      <Animated.View style={[styles.tokenSurface, mark, {
+        backgroundColor: mark?.backgroundColor ?? (active && highlightStyle === 'box' ? box : 'transparent'),
+        borderRadius: 8,
+        transitionProperty: 'backgroundColor',
+        transitionDuration: wordFadeMs(fadeMs),
+      }]}>
         <Text
           accessibilityLanguage="ar"
-          // Mushaf layout sizes Quran text to fit each line's fixed page width.
+          // Every line on a page uses the same measured page font size.
           allowFontScaling={false}
           numberOfLines={1}
-          adjustsFontSizeToFit
-          minimumFontScale={0.3}
           style={[
             styles.arabic,
             ({
@@ -317,6 +480,13 @@ const MushafWord = memo(function MushafWord({
   );
 });
 
+function measureTokenText(token: MushafToken, tajweed: boolean, family: string) {
+  if (!token.marker && tajweed && scriptSupportsTajweed(family) && token.word.textTajweed) {
+    return parseTajweed(token.word.textTajweed).map((segment) => segment.text).join('');
+  }
+  return token.text;
+}
+
 function scriptSupportsTajweed(family: string) {
   return family === 'AmiriQuran' || family === 'ScheherazadeNew';
 }
@@ -335,15 +505,15 @@ export const MushafPageSeparator = memo(function MushafPageSeparator({ pageNumbe
 const styles = StyleSheet.create({
   line: {
     width: '100%',
-    paddingHorizontal: 12,
     paddingVertical: 3,
     flexDirection: 'row-reverse',
     flexWrap: 'nowrap',
     alignItems: 'center',
-    overflow: 'visible',
+    overflow: 'hidden',
   },
-  token: { flexShrink: 0, paddingHorizontal: 1 },
-  tokenSurface: { paddingHorizontal: 2 },
+  token: { flexShrink: 0 },
+  tokenSurface: {},
+  measurement: { position: 'absolute', left: -10000, top: 0, opacity: 0 },
   arabic: { textAlign: 'center', writingDirection: 'rtl', includeFontPadding: true },
   page: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 24, paddingVertical: 8 },
   rule: { flex: 1, height: StyleSheet.hairlineWidth },

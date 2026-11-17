@@ -34,7 +34,7 @@ import { useAutoScroll } from './useAutoScroll';
 import { useCollapsingBar } from './useCollapsingBar';
 import { useReadingTimer } from './useReadingTimer';
 import { VerseTile, type WirdMark } from './VerseTile';
-import { groupMushafLines, MushafLine, MushafPageSeparator, type MushafItem } from './MushafLines';
+import { groupMushafLines, MushafLine, MushafPageLayoutProvider, MushafPageSeparator, type MushafItem } from './MushafLines';
 
 const PILL_HEIGHT = 56;
 /** Room under the text for the player (56), the toolbar (64), their gaps and the margin. */
@@ -325,27 +325,35 @@ export function ReaderScreen({ chapter, initialVerse }: Props) {
     );
   } else {
     body = (
-      <FlashList
-        ref={list}
-        testID="reader-list"
-        data={(layout === 'mushaf' ? mushafItems : verses.data) as ReaderListItem[]}
-        extraData={renderItem}
-        keyExtractor={readerItemKey}
-        renderItem={renderItem}
-        initialScrollIndex={initialIndex > 0 ? initialIndex : undefined}
-        // FlashList puts the item at the top and adds viewOffset: negative clears the header.
-        initialScrollIndexParams={{ viewOffset: -top }}
-        onScrollBeginDrag={onScrollBeginDrag}
-        onScrollEndDrag={onScrollEndDrag}
-        onMomentumScrollEnd={onMomentumScrollEnd}
-        onScroll={onScroll}
-        scrollEventThrottle={32}
-        drawDistance={1500}
-        onViewableItemsChanged={onViewableItemsChanged}
-        viewabilityConfig={VIEWABILITY}
-        contentContainerStyle={{ paddingTop: top, paddingBottom: insets.bottom + BOTTOM_CLEARANCE }}
-        ListHeaderComponent={surahHeader}
-      />
+      <MushafPageLayoutProvider
+        key={chapter}
+        fontScale={fontScale}
+        script={script}
+        tajweed={tajweed}
+        items={layout === 'mushaf' ? mushafItems : []}
+      >
+        <FlashList
+          ref={list}
+          testID="reader-list"
+          data={(layout === 'mushaf' ? mushafItems : verses.data) as ReaderListItem[]}
+          extraData={renderItem}
+          keyExtractor={readerItemKey}
+          renderItem={renderItem}
+          initialScrollIndex={initialIndex > 0 ? initialIndex : undefined}
+          // FlashList puts the item at the top and adds viewOffset: negative clears the header.
+          initialScrollIndexParams={{ viewOffset: -top }}
+          onScrollBeginDrag={onScrollBeginDrag}
+          onScrollEndDrag={onScrollEndDrag}
+          onMomentumScrollEnd={onMomentumScrollEnd}
+          onScroll={onScroll}
+          scrollEventThrottle={32}
+          drawDistance={1500}
+          onViewableItemsChanged={onViewableItemsChanged}
+          viewabilityConfig={VIEWABILITY}
+          contentContainerStyle={{ paddingTop: top, paddingBottom: insets.bottom + BOTTOM_CLEARANCE }}
+          ListHeaderComponent={surahHeader}
+        />
+      </MushafPageLayoutProvider>
     );
   }
 

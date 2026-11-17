@@ -1,6 +1,6 @@
 import { Profiler, type ReactElement } from 'react';
 import { AccessibilityInfo, AppState, StyleSheet, type AppStateStatus } from 'react-native';
-import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import {
@@ -38,7 +38,7 @@ let mockSwift = true;
 jest.mock('../../../ui/swift/available', () => ({ swiftUIScreens: () => mockSwift }));
 jest.mock('expo-router', () => ({
   router: { push: jest.fn(), back: jest.fn(), replace: jest.fn(), canGoBack: jest.fn(() => false) },
-  useFocusEffect: (callback: () => void | (() => void)) => require('react').useEffect(callback, [callback]),
+  useFocusEffect: (callback: () => void | (() => void)) => jest.requireActual<typeof import('react')>('react').useEffect(callback, [callback]),
 }));
 jest.mock('expo-keep-awake', () => ({ useKeepAwake: jest.fn() }));
 jest.mock('../../../haptics', () => ({
@@ -269,8 +269,17 @@ describe('Mushaf layout and glow highlight', () => {
     await fireEvent.press(screen.getByRole('radio', { name: 'Mushaf' }));
 
     expect(useReaderSettings.getState().layout).toBe('mushaf');
-    expect(screen.getByTestId('mushaf-word-1:1:1')).toBeTruthy();
-    expect(screen.getByTestId('mushaf-word-1:1:end')).toBeTruthy();
+    const line = screen.getByTestId('line-1:1');
+    await act(async () => {
+      fireEvent(line, 'layout', { nativeEvent: { layout: { width: 360, height: 40, x: 0, y: 0 } } });
+      screen.getAllByTestId(/^mushaf-measure-/, { includeHiddenElements: true }).forEach((token) => {
+        fireEvent(token, 'layout', { nativeEvent: { layout: { width: 40, height: 30, x: 0, y: 0 } } });
+      });
+    });
+    await waitFor(() => {
+      expect(screen.getByTestId('mushaf-word-1:1:1')).toBeTruthy();
+      expect(screen.getByTestId('mushaf-word-1:1:end')).toBeTruthy();
+    });
     expect(screen.queryByText('In (the) name')).toBeNull();
     expect(screen.queryByText('Translation 1')).toBeNull();
     expect(screen.queryByTestId('ring-1:1')).toBeNull();
