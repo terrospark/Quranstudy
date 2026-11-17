@@ -25,8 +25,7 @@ export function ReadStatsNative({ streak, week, points, seconds, ayatRead }: Rea
     { key: 'done', value: formatPercent(ayatRead, TOTAL_AYAT), caption: copy.statCompleted },
   ];
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.statsRow}>
-      <StatTile value={String(streak)} caption={copy.statStreak} />
+    <View style={styles.statsBlock}>
       <Glass radius={16} style={styles.weekCard}>
         <View style={styles.weekDots}>
           {week.map((day) => (
@@ -46,10 +45,13 @@ export function ReadStatsNative({ streak, week, points, seconds, ayatRead }: Rea
           ))}
         </View>
       </Glass>
-      {tiles.map((tile) => (
-        <StatTile key={tile.key} value={tile.value} caption={tile.caption} />
-      ))}
-    </ScrollView>
+      <View style={styles.statsRow}>
+        <StatTile value={String(streak)} caption={copy.statStreak} />
+        {tiles.map((tile) => (
+          <StatTile key={tile.key} value={tile.value} caption={tile.caption} />
+        ))}
+      </View>
+    </View>
   );
 }
 
@@ -107,11 +109,12 @@ export function ContinueNative({
 }
 
 const styles = StyleSheet.create({
-  statsRow: { gap: 10, paddingHorizontal: 1 },
-  statTile: { minWidth: 96, paddingHorizontal: 14, paddingVertical: 12, justifyContent: 'center', gap: 2 },
+  statsBlock: { gap: 10 },
+  statsRow: { flexDirection: 'row', gap: 8 },
+  statTile: { flex: 1, minWidth: 0, paddingHorizontal: 14, paddingVertical: 12, justifyContent: 'center', gap: 2 },
   statValue: { fontFamily: 'Inter-SemiBold', fontSize: 17 },
   statCaption: { fontFamily: 'Inter-Regular', fontSize: 12 },
-  weekCard: { paddingHorizontal: 12, paddingVertical: 15, justifyContent: 'center' },
+  weekCard: { paddingHorizontal: 12, paddingVertical: 15, justifyContent: 'center', alignItems: 'center' },
   weekDots: { flexDirection: 'row', gap: 5 },
   weekDot: { width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   weekLetter: { fontFamily: 'Inter-Medium', fontSize: 11 },

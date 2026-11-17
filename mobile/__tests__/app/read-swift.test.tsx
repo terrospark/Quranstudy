@@ -154,4 +154,12 @@ describe('Read home in SwiftUI', () => {
     expect(screen.queryByTestId('stats-scroll')).toBeNull();
     expect(screen.getByTestId('stats-row')).toBeTruthy();
   });
+
+  it('on a phone every stat is visible at once: a stacked block, no horizontal scroll', async () => {
+    mockWidth = 393;
+    await render(ui);
+    expect(screen.queryByTestId('stats-scroll')).toBeNull();
+    expect(screen.queryByTestId('stats-row')).toBeNull();
+    expect(screen.getByTestId('stats-block')).toBeTruthy();
+  });
 });
