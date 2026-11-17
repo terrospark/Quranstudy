@@ -12,6 +12,7 @@ import { useReaderSettings } from './readerSettings';
 import { useNowPlayingMeta } from './useNowPlayingMeta';
 import { sheet } from './sheetStyles';
 import { chapterOf } from './useVerse';
+import { useUserHighlights } from './userHighlights';
 
 /** What can be done with one ayah: play from it, and mark it done in today's portion. */
 export function AyahActions({ verseKey }: { verseKey: string }) {
@@ -24,6 +25,8 @@ export function AyahActions({ verseKey }: { verseKey: string }) {
   const portion = useWird(learnerId).data?.portion;
   const markDone = useMarkDone(learnerId);
   const canMark = !!portion?.keys.includes(verseKey) && !portion.done.includes(verseKey);
+  const ayahHighlighted = useUserHighlights((s) => s.ayahs.includes(verseKey));
+  const toggleAyah = useUserHighlights((s) => s.toggleAyah);
 
   const playFromHere = () => {
     if (!ayahs) return;
@@ -35,10 +38,16 @@ export function AyahActions({ verseKey }: { verseKey: string }) {
     void haptics.tick();
     router.back();
   };
+  const toggleHighlight = () => {
+    toggleAyah(verseKey);
+    void haptics.tick();
+    router.back();
+  };
 
   return (
     <ScrollView contentContainerStyle={sheet.body}>
       <Text accessibilityRole="header" style={[sheet.heading, { color: j.ink }]}>{`Ayah ${verseKey}`}</Text>
+      <Item icon="bookmark" label={ayahHighlighted ? copy.removeHighlight : copy.highlightAyah} onPress={toggleHighlight} />
       {ayahs ? <Item icon="play" label="Play from here" onPress={playFromHere} /> : null}
       <Item icon="list" label={copy.wordsAndRoots} onPress={() => router.push(`/reader/ayah-words?key=${verseKey}`)} />
       <Item icon="tafsir" label={copy.tafsir} onPress={() => router.push(`/reader/tafsir?key=${verseKey}`)} />

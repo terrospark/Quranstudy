@@ -19,7 +19,8 @@ import { readingStyleColors } from '../../theme/readingStyles';
 import { blend } from '../../theme/contrast';
 import { arabicFace, wordText } from './script';
 import { parseTajweed, tajweedColour } from './tajweed';
-import { verseHighlight, wordFadeMs } from './highlight';
+import { markStyle, verseHighlight, wordFadeMs } from './highlight';
+import { useUserHighlights } from './userHighlights';
 import { Icon } from '../../ui/icons';
 import { useEasedProgress } from '../../ui/ProgressLine';
 import { AyahStudy } from '../tafsir/AyahStudy';
@@ -67,6 +68,8 @@ interface WordCellProps {
   readerStyle: TafsirReadingStyle;
   readerBackground: string;
   highlightStyle: HighlightStyle;
+  /** Set when the reader marked this word by hand: the glass-glow look. */
+  mark?: ReturnType<typeof markStyle>['word'];
   known: boolean;
 }
 
@@ -74,7 +77,7 @@ interface WordCellProps {
  * Memoised with stable props: a recitation tick changes `active` on two cells (the word that stops
  * and the one that starts), and only those two re-render, not every word of a long ayah.
  */
-const WordCell = memo(function WordCell({ word, verseKey, script, active, g, fadeMs, hl, showGloss, textColor, mutedColor, tajweed, readerStyle, readerBackground, highlightStyle, known }: WordCellProps) {
+const WordCell = memo(function WordCell({ word, verseKey, script, active, g, fadeMs, hl, showGloss, textColor, mutedColor, tajweed, readerStyle, readerBackground, highlightStyle, known, mark }: WordCellProps) {
   const face = arabicFace(script);
   const segments = useMemo(
     () => (tajweed && (script === 'uthmani' || script === 'naskh') && word.textTajweed ? parseTajweed(word.textTajweed) : null),
@@ -98,6 +101,7 @@ const WordCell = memo(function WordCell({ word, verseKey, script, active, g, fad
       accessibilityLabel={`${word.transliteration.text}: ${word.translation.text}${known ? `, ${copy.knownWord}` : ''}`}
       onPress={(event) => { event.stopPropagation(); onPress(); }}
       onLongPress={(event) => { event.stopPropagation(); router.push(`/reader/ayah?key=${verseKey}`); }}
+      style={mark ? [styles.markedWord, mark] : undefined}
     >
       {/* Only this background fades; the Quran text inside never animates. */}
       <Animated.View
@@ -207,11 +211,16 @@ export const VerseTile = memo(function VerseTile({
   // Stable across renders, so the memoised word cells keep the same props.
   const glowColour = useReaderSettings((s) => s.glowColour);
   const hl = useMemo(() => verseHighlight(j, readerStyle, highlightStyle, glowColour), [j, readerStyle, highlightStyle, glowColour]);
+  const mark = useMemo(() => markStyle(j, readerStyle, glowColour), [j, readerStyle, glowColour]);
+  // A primitive, so only tiles whose own marks change re-render.
+  const markedKey = useUserHighlights((s) => s.words.filter((l) => l.startsWith(`${verse.verseKey}:`)).join(','));
+  const markedWords = useMemo(() => new Set(markedKey ? markedKey.split(',') : []), [markedKey]);
+  const ayahMarked = useUserHighlights((s) => s.ayahs.includes(verse.verseKey));
   const systemScale = PixelRatio.getFontScale();
   const g = useMemo(() => wordGeometry(fontScale, systemScale, script, showWordMeanings), [fontScale, systemScale, script, showWordMeanings]);
   const words = useMemo(() => verse.words.filter((w) => w.charType === 'word'), [verse.words]);
   const renderWords = (knownLocations: ReadonlySet<string>) => words.map((w) => (
-    <WordCell key={w.location} word={w} verseKey={verse.verseKey} script={script} active={w.position === word} g={g} fadeMs={fadeMs} hl={hl} showGloss={showWordMeanings} textColor={wordTextColor} mutedColor={glossMutedColor} tajweed={tajweed} readerStyle={readerStyle} readerBackground={readerColors.background} highlightStyle={highlightStyle} known={knownLocations.has(w.location)} />
+    <WordCell key={w.location} word={w} verseKey={verse.verseKey} script={script} active={w.position === word} g={g} fadeMs={fadeMs} hl={hl} showGloss={showWordMeanings} textColor={wordTextColor} mutedColor={glossMutedColor} tajweed={tajweed} readerStyle={readerStyle} readerBackground={readerColors.background} highlightStyle={highlightStyle} known={knownLocations.has(w.location)} mark={markedWords.has(w.location) ? mark.word : undefined} />
   ));
   const translations = useMemo(
     () => verse.translations.map((t) => ({ id: t.resourceId, text: translationForDisplay(t.text) })),
@@ -231,7 +240,7 @@ export const VerseTile = memo(function VerseTile({
 
   return (
     <View style={styles.tile}>
-      <Animated.View testID={`band-${verse.verseKey}`} style={[styles.band, fadeStyle(active ? hl.band : hl.clear, fadeMs)]}>
+      <Animated.View testID={`band-${verse.verseKey}`} style={[styles.band, ayahMarked ? [styles.markedBand, mark.band] : null, fadeStyle(active ? hl.band : hl.clear, fadeMs)]}>
         <View style={styles.wrap}>
           {knownLemmas ? (
             <KnownWordLocations verseKey={verse.verseKey} knownLemmas={knownLemmas} render={renderWords} />
@@ -323,6 +332,8 @@ const styles = StyleSheet.create({
   tile: { paddingHorizontal: 12 },
   band: { borderRadius: 18, padding: 12, gap: 12 },
   wrap: { flexDirection: 'row-reverse', flexWrap: 'wrap', alignItems: 'center', columnGap: 14, rowGap: 8 },
+  markedWord: { borderRadius: 12 },
+  markedBand: { borderWidth: 1 },
   word: { minWidth: 44, borderRadius: 12, paddingHorizontal: 4, paddingBottom: 4, alignItems: 'center' },
   knownDot: { position: 'absolute', top: 1, right: 1, width: 5, height: 5, borderRadius: 3, backgroundColor: '#718b78' },
   arabic: { fontFamily: 'AmiriQuran', writingDirection: 'rtl', textAlign: 'center' },

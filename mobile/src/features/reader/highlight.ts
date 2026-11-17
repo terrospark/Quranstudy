@@ -64,3 +64,19 @@ export const WORD_FADE_MS = 120;
 export function wordFadeMs(fadeMs: number): number {
   return Math.min(fadeMs, WORD_FADE_MS);
 }
+
+/**
+ * The look of a word or ayah the reader marked by hand: a translucent glass tint with a bright
+ * hairline edge and a soft glow around it. Kept apart from the follow-along colours so both can
+ * show at once.
+ */
+export function markStyle(t: Jariya, style: TafsirReadingStyle = 'classic', glowColour: GlowColour = 'accent') {
+  const colour = glowColourFor(t, style, glowColour);
+  return {
+    word: {
+      backgroundColor: withAlpha(colour, t.highContrast ? 0.24 : 0.14),
+      boxShadow: [{ offsetX: 0, offsetY: 0, blurRadius: t.highContrast ? 12 : 10, color: withAlpha(colour, t.highContrast ? 0.7 : 0.45) }],
+    },
+    band: { backgroundColor: withAlpha(colour, t.highContrast ? 0.1 : 0.06), borderColor: withAlpha(colour, 0.3) },
+  };
+}

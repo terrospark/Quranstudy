@@ -1,6 +1,5 @@
 import { Pressable, ScrollView, View } from 'react-native';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
-import { useMemo } from 'react';
 import { useActiveLearnerId } from '../../api/queries';
 import { useWordGrammar } from '../../api/roots';
 import { useKnownWords, useStartWord, useVocabWord } from '../../api/vocab';
@@ -17,6 +16,7 @@ import { WordRootSection } from '../roots/WordRootSection';
 import { WordGrammarLine, WordLemmaSection } from '../roots/WordGrammarSection';
 import { sheet } from './sheetStyles';
 import { useVerse } from './useVerse';
+import { useUserHighlights } from './userHighlights';
 
 /** Adds the tapped word to practice (never resets a word already being learned). */
 function AddToPractice({ loc }: { loc: string }) {
@@ -52,6 +52,8 @@ function AddToPractice({ loc }: { loc: string }) {
 /** Word study for the word at `loc` ("chapter:verse:position"). */
 export function WordSheet({ loc }: { loc: string }) {
   const j = useJariya();
+  const wordHighlighted = useUserHighlights((s) => s.words.includes(loc));
+  const toggleWord = useUserHighlights((s) => s.toggleWord);
   const [c = '', v = '', p = ''] = loc.split(':');
   const verseKey = `${c}:${v}`;
   const { verse, settled, error, refetch } = useVerse(verseKey);
@@ -64,10 +66,9 @@ export function WordSheet({ loc }: { loc: string }) {
   const tajweed = useReaderSettings((s) => s.tajweed);
   const readerStyle = useReaderSettings((s) => s.readerStyle);
   const face = arabicFace(script);
-  const segments = useMemo(
-    () => (tajweed && (script === 'uthmani' || script === 'naskh') && word?.textTajweed ? parseTajweed(word.textTajweed) : null),
-    [tajweed, script, word?.textTajweed],
-  );
+  const segments = tajweed && (script === 'uthmani' || script === 'naskh') && word?.textTajweed
+    ? parseTajweed(word.textTajweed)
+    : null;
 
   let body;
   if (word) {
@@ -110,6 +111,17 @@ export function WordSheet({ loc }: { loc: string }) {
             <Text style={[sheet.buttonText, { color: j.buttonInk }]}>Play</Text>
           </Pressable>
         )}
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={wordHighlighted ? copy.removeHighlight : copy.highlightWord}
+          onPress={() => toggleWord(loc)}
+          style={[sheet.button, { backgroundColor: j.buttonFill, alignSelf: 'flex-start' }]}
+        >
+          <Icon name="bookmark" color={j.buttonInk} size={20} />
+          <Text style={[sheet.buttonText, { color: j.buttonInk }]}>
+            {wordHighlighted ? copy.removeHighlight : copy.highlightWord}
+          </Text>
+        </Pressable>
         <AddToPractice loc={loc} />
         <WordRootSection location={loc} />
         <WordLemmaSection location={loc} />

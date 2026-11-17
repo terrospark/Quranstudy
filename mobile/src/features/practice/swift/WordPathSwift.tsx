@@ -9,13 +9,14 @@ import {
   foregroundStyle,
   tint,
 } from '@expo/ui/swift-ui/modifiers';
-import { View } from 'react-native';
+import { useWindowDimensions, View } from 'react-native';
 import { usePlayer } from '../../../audio/player';
 import type { Word } from '../../../api/types';
 import type { WordRating } from '../../../api/vocab';
 import { copy } from '../../../copy';
 import { useJariya } from '../../../theme/theme';
 import { AccessibleText } from '../../../ui/AccessibleText';
+import { useLayout } from '../../../ui/primitives/useLayout';
 import {
   SwiftButton,
   SwiftCard,
@@ -412,10 +413,13 @@ function AyahExample({
   verseKey: string;
 }) {
   const j = useJariya();
+  const { margin, columnWidth } = useLayout();
+  // A fixed width: with a % width SwiftUI sizes the host to the whole unwrapped verse and the card overflows the screen.
+  const textWidth = Math.max(160, Math.min(columnWidth, useWindowDimensions().width - 2 * margin) - 40);
   return (
     <VStack alignment="leading" spacing={7}>
       <RNHostView matchContents>
-        <View style={{ width: '100%' }}>
+        <View style={{ width: textWidth }}>
           <AccessibleText
             accessibilityLanguage="ar"
             style={{
