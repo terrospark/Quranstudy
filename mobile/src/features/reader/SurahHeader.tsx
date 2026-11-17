@@ -27,11 +27,11 @@ function Seal({ color }: { color: string }) {
 }
 
 /** A thin rule, a seal, a thin rule. */
-function Rule({ color }: { color: string }) {
+function Rule({ color, ornament = true }: { color: string; ornament?: boolean }) {
   return (
     <View style={styles.rule} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
       <View style={[styles.line, { backgroundColor: color }]} />
-      <Seal color={color} />
+      {ornament && <Seal color={color} />}
       <View style={[styles.line, { backgroundColor: color }]} />
     </View>
   );
@@ -46,17 +46,18 @@ interface Props {
   showBismillah: boolean;
   fontScale: number;
   script?: Script;
+  readingMode?: boolean;
 }
 
 /** The surah's frame: ornament, the Arabic name with an info button, then the basmala. */
-export function SurahHeader({ chapter, chapterId, showBismillah, fontScale, script = 'uthmani', textColor }: Props) {
+export function SurahHeader({ chapter, chapterId, showBismillah, fontScale, script = 'uthmani', textColor, readingMode = false }: Props) {
   const j = useJariya();
   const ink = textColor ?? j.ink;
   const g = wordGeometry(fontScale, PixelRatio.getFontScale(), script, false);
   const face = arabicFace(script);
   return (
-    <View style={styles.root}>
-      <Rule color={j.goldBadge} />
+    <View testID={readingMode ? 'mushaf-chapter-header' : undefined} style={[styles.root, readingMode && styles.readingModeRoot]}>
+      <Rule color={j.goldBadge} ornament={!readingMode} />
       <View style={styles.nameRow}>
         {chapter ? (
           <Text
@@ -88,7 +89,7 @@ export function SurahHeader({ chapter, chapterId, showBismillah, fontScale, scri
           <Icon name="info" color={j.soft} size={20} />
         </Pressable>
       </View>
-      <Rule color={j.goldBadge} />
+      <Rule color={j.goldBadge} ornament={!readingMode} />
       {showBismillah && (
         // Size and line height already include the system scale from wordGeometry.
         <Text accessibilityLanguage="ar" allowFontScaling={false} style={[styles.bismillah, { color: ink, fontFamily: face.family, fontSize: g.arabicFont, lineHeight: g.arabicLine }]}>{BISMILLAH}</Text>
@@ -99,6 +100,7 @@ export function SurahHeader({ chapter, chapterId, showBismillah, fontScale, scri
 
 const styles = StyleSheet.create({
   root: { paddingHorizontal: 12, paddingTop: 4 },
+  readingModeRoot: { paddingTop: 12, paddingBottom: 8, marginBottom: 12 },
   rule: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8 },
   line: { flex: 1, height: StyleSheet.hairlineWidth * 2 },
   nameRow: { minHeight: 56, alignItems: 'center', justifyContent: 'center' },

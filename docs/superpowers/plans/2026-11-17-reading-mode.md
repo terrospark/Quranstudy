@@ -63,7 +63,7 @@
 **Observed gaps (not assumptions):**
 
 - **Centered lines:** local `MushafLines.tsx` centers every line at or below 72% of the width and forces the final verse line centered (`SHORT_LINE_RATIO`, `finalLine.centered`). Quran.com `Verse/pageUtils.ts` centers pages 1–2 and only its explicit short-line exceptions: 255:2, 528:9, 534:6, 545:6, 586:1, 593:2, 594:5, 600:10, 602:5/15, 603:10/15, 604:4/9/14/15. Other lines are `space-between`.
-- **Surah header:** Quran.com `ReadingView/Page.tsx` inserts `ChapterHeader` only when the page's first verse is verse 1; it includes chapter title and Bismillah. Local `ReaderScreen.tsx` currently puts its custom `SurahHeader` (including Jariya's seal ornament and Bismillah) in `ListHeaderComponent` for every Mushaf route, rather than at the chapter's first page.
+- **Surah header:** Quran.com `ReadingView/Page.tsx` inserts `ChapterHeader` only when the page's first verse is verse 1; it includes chapter title and Bismillah. Local `ReaderScreen.tsx` put its custom `SurahHeader` (Jariya's seal ornament and Bismillah) in `ListHeaderComponent` for every Mushaf route, rather than at the chapter's first page.
 - **Page footer:** Quran.com `PageFooter.tsx` puts that page's number centered at its bottom and the page container draws a bottom hairline. Local grouping inserts `MushafPageSeparator` before the next page and labels it with the *next* page number, between two rules.
 - **Word interaction:** Quran.com `VerseText.tsx` wraps words in interactive `QuranWord`; mobile uses a word-actions bottom modal (`WordMobileModal`) and desktop a popover (`WordPopover`) while selecting/highlighting the verse. Local Mushaf tap opens the existing word sheet but also starts word audio immediately; its long press opens the ayah sheet. Keep the existing app sheet navigation, but remove the surprising auto-play from a reading-mode word tap.
 - **Starting verse:** Quran.com waits for the page lookup/list, scrolls to the target page/verse position, then highlights that verse for 5 seconds (`STARTING_VERSE_HIGHLIGHT_DURATION_MS = 5000`). Local list already starts at the exact target line (Task 2), but has no transient starting-verse highlight. Keep the more precise line-at-top anchor and add the observed temporary highlight.
@@ -73,7 +73,7 @@
 **Files:** modify `mobile/src/features/reader/MushafLines.tsx`, `ReaderScreen.tsx`, and focused tests; no dependencies or server schema changes.
 
 - [x] **Gap group 1 — Centering:** tests cover ordinary/final lines staying justified and the documented page exceptions centered; removed generic short-line/final-line centering. Focused Jest (6/6) and ESLint pass.
-- [ ] **Gap group 2 — Surah header:** test Mushaf header placement; render the chapter banner/Bismillah at the chapter's first verse, not as an unconditional list header.
+- [x] **Gap group 2 — Surah header:** Mushaf now omits the global list header and renders the title/Bismillah frame before the verse-1 line only; the Mushaf variant omits the Jariya seal. Reader tests (74/74) and focused ESLint pass.
 - [ ] **Gap group 3 — Page footer:** test that each page footer follows that page and displays its own page number; then move/fix the separator and number.
 - [ ] **Gap group 4 — Word tap:** test that a Mushaf word tap opens the existing word sheet without starting playback; remove auto-play from Mushaf word taps only.
 - [ ] **Gap group 5 — Starting verse highlight:** test that a valid requested verse receives a transient 5-second highlight and invalid verses do not; retain Task 2 line positioning.

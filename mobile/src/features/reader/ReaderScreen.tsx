@@ -282,7 +282,22 @@ export function ReaderScreen({ chapter, initialVerse }: Props) {
     ({ item }) => (
       'type' in item
         ? item.type === 'line'
-          ? <MushafLine item={item} fontScale={fontScale} script={script} tajweed={tajweed} readerStyle={readerStyle} highlightStyle={highlightStyle} fadeMs={fadeMs} />
+          ? (
+            <>
+              {layout === 'mushaf' && item.firstVerseNumber === 1 && (
+                <SurahHeader
+                  chapter={meta}
+                  chapterId={chapter}
+                  showBismillah={!!showBismillah}
+                  fontScale={fontScale}
+                  script={script}
+                  textColor={readerStyle === 'classic' ? undefined : readerColors.text}
+                  readingMode
+                />
+              )}
+              <MushafLine item={item} fontScale={fontScale} script={script} tajweed={tajweed} readerStyle={readerStyle} highlightStyle={highlightStyle} fadeMs={fadeMs} />
+            </>
+          )
           : <MushafPageSeparator pageNumber={item.pageNumber} />
         : <VerseTile
             verse={item}
@@ -301,7 +316,7 @@ export function ReaderScreen({ chapter, initialVerse }: Props) {
             knownLemmas={knownLemmas}
           />
     ),
-    [fontScale, script, showTranslation, showWordMeanings, tajweed, translationScale, readerStyle, highlightStyle, wirdMark, fadeMs, onMarkDone, learnerId, knownLemmas],
+    [layout, meta, chapter, showBismillah, fontScale, script, readerStyle, readerColors.text, showTranslation, showWordMeanings, tajweed, translationScale, highlightStyle, wirdMark, fadeMs, onMarkDone, learnerId, knownLemmas],
   );
 
   const surahHeader = useMemo(
@@ -351,7 +366,7 @@ export function ReaderScreen({ chapter, initialVerse }: Props) {
           onViewableItemsChanged={onViewableItemsChanged}
           viewabilityConfig={VIEWABILITY}
           contentContainerStyle={{ paddingTop: top, paddingBottom: insets.bottom + BOTTOM_CLEARANCE }}
-          ListHeaderComponent={surahHeader}
+          ListHeaderComponent={layout === 'mushaf' ? undefined : surahHeader}
         />
       </MushafPageLayoutProvider>
     );

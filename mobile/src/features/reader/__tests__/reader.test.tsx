@@ -1,4 +1,4 @@
-import { Profiler, type ReactElement } from 'react';
+import { Profiler, type ReactElement, type ReactNode } from 'react';
 import { AccessibilityInfo, AppState, StyleSheet, type AppStateStatus } from 'react-native';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -155,6 +155,15 @@ const fatihah: Chapter = {
   revelationPlace: 'makkah',
   firstPage: 1,
   bismillahPre: false,
+};
+
+const baqarah: Chapter = {
+  ...fatihah,
+  id: 2,
+  nameSimple: 'Al-Baqarah',
+  nameArabic: 'البقرة',
+  firstPage: 3,
+  bismillahPre: true,
 };
 
 const wird = (done: string[] = []): WirdState => ({
@@ -467,6 +476,33 @@ describe('reader screen', () => {
 
 describe('leaving the reader', () => {
   const BISMILLAH = 'بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ';
+
+  it('renders the Surah banner with verse 1 instead of as a global Mushaf list header', async () => {
+    useReaderSettings.setState({ layout: 'mushaf' });
+    (useChapters as jest.Mock).mockReturnValue({ data: [baqarah], isLoading: false, error: null });
+    (useVerses as jest.Mock).mockReturnValue({ data: baqarahVerses, isLoading: false, error: null, refetch: jest.fn() });
+    await render(wrap(<ReaderScreen chapter={2} />));
+
+    const listProps = (FlashList as unknown as jest.Mock).mock.calls.at(-1)![0];
+    expect(listProps.ListHeaderComponent).toBeUndefined();
+    expect(screen.getByTestId('mushaf-chapter-header')).toBeTruthy();
+    expect(screen.getByText('البقرة')).toBeTruthy();
+    expect(screen.getByText(BISMILLAH)).toBeTruthy();
+  });
+
+  it('keeps the Surah banner off the requested mid-chapter line', async () => {
+    useReaderSettings.setState({ layout: 'mushaf' });
+    (useVerses as jest.Mock).mockReturnValue({ data: baqarahVerses, isLoading: false, error: null, refetch: jest.fn() });
+    await render(wrap(<ReaderScreen chapter={2} initialVerse={12} />));
+
+    const listProps = (FlashList as unknown as jest.Mock).mock.calls.at(-1)![0];
+    const targetLine = listProps.data.find(
+      (item: { type: string; verseKeys?: string[] }) => item.type === 'line' && item.verseKeys?.includes('2:12'),
+    );
+    const rendered = listProps.renderItem({ item: targetLine }) as ReactElement<{ children: ReactNode }>;
+    const children = rendered.props.children;
+    expect(Array.isArray(children) ? children[0] : null).toBeFalsy();
+  });
 
   it('renders verses through FlashList', async () => {
     await render(wrap(<ReaderScreen chapter={1} />));
