@@ -51,8 +51,9 @@ describe('Mushaf line grouping', () => {
     expect(items.map((item) => item.type === 'line' ? item.key : item.key)).toEqual([
       'line-1:1',
       'line-1:2',
-      'page-2',
+      'footer-1',
       'line-2:1',
+      'footer-2',
     ]);
     const firstLine = items[0];
     expect(firstLine?.type).toBe('line');
@@ -84,7 +85,7 @@ describe('Mushaf page layout', () => {
 
     const lineNaturalWidth = 350 * page.scale;
     const gap = (358 - lineNaturalWidth) / (5 - 1);
-    expect(mushafLineAlignment(3, 3, false, lineNaturalWidth, 358)).toBe('space-between');
+    expect(mushafLineAlignment(3, 3)).toBe('space-between');
     expect(lineNaturalWidth + gap * 4).toBeCloseTo(358);
   });
 

@@ -504,6 +504,32 @@ describe('leaving the reader', () => {
     expect(Array.isArray(children) ? children[0] : null).toBeFalsy();
   });
 
+  it('places each Mushaf page footer after its lines and labels that page', async () => {
+    useReaderSettings.setState({ layout: 'mushaf' });
+    const pagedVerses = baqarahVerses.slice(0, 3).map((item, index) => {
+      const pageNumber = index < 2 ? 3 : 4;
+      const lineNumber = index < 2 ? index + 1 : 1;
+      return {
+        ...item,
+        pageNumber,
+        words: item.words.map((w) => ({ ...w, pageNumber, lineNumber })),
+      };
+    });
+    (useVerses as jest.Mock).mockReturnValue({ data: pagedVerses, isLoading: false, error: null, refetch: jest.fn() });
+    await render(wrap(<ReaderScreen chapter={2} />));
+
+    const listProps = (FlashList as unknown as jest.Mock).mock.calls.at(-1)![0];
+    expect(listProps.data.map((item: { key: string }) => item.key)).toEqual([
+      'line-3:1',
+      'line-3:2',
+      'footer-3',
+      'line-4:1',
+      'footer-4',
+    ]);
+    expect(within(screen.getByTestId('mushaf-page-footer-3')).getByText('٣')).toBeTruthy();
+    expect(within(screen.getByTestId('mushaf-page-footer-4')).getByText('٤')).toBeTruthy();
+  });
+
   it('renders verses through FlashList', async () => {
     await render(wrap(<ReaderScreen chapter={1} />));
     const calls = (FlashList as unknown as jest.Mock).mock.calls;

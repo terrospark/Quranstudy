@@ -38,7 +38,7 @@ export interface MushafLineItem {
 }
 
 export interface MushafPageItem {
-  type: 'page';
+  type: 'footer';
   key: string;
   pageNumber: number;
 }
@@ -96,11 +96,12 @@ export function groupMushafLines(verses: readonly Verse[], script: Script = 'uth
   for (const line of lines) {
     line.tokens.sort((a, b) => a.sequence - b.sequence);
     if (line.pageNumber !== previousPage) {
-      if (previousPage !== null) result.push({ type: 'page', key: `page-${line.pageNumber}`, pageNumber: line.pageNumber });
+      if (previousPage !== null) result.push({ type: 'footer', key: `footer-${previousPage}`, pageNumber: previousPage });
       previousPage = line.pageNumber;
     }
     result.push(line);
   }
+  if (previousPage !== null) result.push({ type: 'footer', key: `footer-${previousPage}`, pageNumber: previousPage });
   return result;
 }
 
@@ -463,13 +464,12 @@ function scriptSupportsTajweed(family: string) {
   return family === 'AmiriQuran' || family === 'ScheherazadeNew';
 }
 
-export const MushafPageSeparator = memo(function MushafPageSeparator({ pageNumber }: { pageNumber: number }) {
+export const MushafPageFooter = memo(function MushafPageFooter({ pageNumber }: { pageNumber: number }) {
   const j = useJariya();
   return (
-    <View testID={`mushaf-page-${pageNumber}`} style={styles.page}>
-      <View style={[styles.rule, { backgroundColor: j.glassEdge }]} />
+    <View testID={`mushaf-page-footer-${pageNumber}`} style={styles.pageFooter}>
       <Text accessibilityLanguage="ar" style={[styles.pageText, { color: j.muted }]}>{arabicIndic(pageNumber)}</Text>
-      <View style={[styles.rule, { backgroundColor: j.glassEdge }]} />
+      <View style={[styles.footerRule, { backgroundColor: j.glassEdge }]} />
     </View>
   );
 });
@@ -487,7 +487,7 @@ const styles = StyleSheet.create({
   tokenSurface: {},
   measurement: { position: 'absolute', left: -10000, top: 0, opacity: 0 },
   arabic: { textAlign: 'center', writingDirection: 'rtl', includeFontPadding: true },
-  page: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 24, paddingVertical: 8 },
-  rule: { flex: 1, height: StyleSheet.hairlineWidth },
+  pageFooter: { alignItems: 'center', gap: 6, paddingTop: 8, paddingBottom: 12 },
+  footerRule: { alignSelf: 'stretch', height: StyleSheet.hairlineWidth },
   pageText: { fontFamily: 'NotoKufiArabic-Regular', fontSize: 13 },
 });

@@ -34,7 +34,7 @@ import { useAutoScroll } from './useAutoScroll';
 import { useCollapsingBar } from './useCollapsingBar';
 import { useReadingTimer } from './useReadingTimer';
 import { VerseTile, type WirdMark } from './VerseTile';
-import { groupMushafLines, MushafLine, MushafPageLayoutProvider, MushafPageSeparator, type MushafItem } from './MushafLines';
+import { groupMushafLines, MushafLine, MushafPageFooter, MushafPageLayoutProvider, type MushafItem } from './MushafLines';
 
 const PILL_HEIGHT = 56;
 /** Room under the text for the player (56), the toolbar (64), their gaps and the margin. */
@@ -298,7 +298,7 @@ export function ReaderScreen({ chapter, initialVerse }: Props) {
               <MushafLine item={item} fontScale={fontScale} script={script} tajweed={tajweed} readerStyle={readerStyle} highlightStyle={highlightStyle} fadeMs={fadeMs} />
             </>
           )
-          : <MushafPageSeparator pageNumber={item.pageNumber} />
+          : <MushafPageFooter pageNumber={item.pageNumber} />
         : <VerseTile
             verse={item}
             fontScale={fontScale}
