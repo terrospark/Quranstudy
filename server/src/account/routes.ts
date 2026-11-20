@@ -96,6 +96,10 @@ const settingsBody = z
     font_scale: z.number().min(0.8).max(2).optional(),
     reader_mode: z.enum(['verse', 'mushaf']).optional(),
     new_words_per_day: z.number().int().min(0).max(50).optional(),
+    max_vocab_reviews: z.number().int().min(0).max(200).optional(),
+    max_new_words: z.number().int().min(0).max(50).optional(),
+    min_new_words: z.number().int().min(0).max(50).optional(),
+    daily_study_minutes: z.number().int().min(0).max(480).nullable().optional(),
   })
   .strict();
 
@@ -361,7 +365,11 @@ export async function accountRoutes(app: FastifyInstance, deps: AccountRouteDeps
     const settings = await db.asUser(user.id, async (q) => {
       const { rows } = await q.query(
         `select translation_id, reciter_id, playback_rate::float, font_scale::float, reader_mode,
-                coalesce(new_words_per_day, 10)::int as new_words_per_day
+                coalesce(new_words_per_day, 10)::int as new_words_per_day,
+                coalesce(max_vocab_reviews, 30)::int as max_vocab_reviews,
+                coalesce(max_new_words, 10)::int as max_new_words,
+                coalesce(min_new_words, 0)::int as min_new_words,
+                daily_study_minutes
            from learner_settings where learner_id = $1`,
         [id],
       );
@@ -377,8 +385,10 @@ export async function accountRoutes(app: FastifyInstance, deps: AccountRouteDeps
     const settings = await db.asUser(user.id, async (q) => {
       const { rows } = await q.query(
         `insert into learner_settings
-           (learner_id, translation_id, reciter_id, playback_rate, font_scale, reader_mode, new_words_per_day)
-         values ($1, $2, $3, coalesce($4, 1.0), coalesce($5, 1.0), coalesce($6, 'verse'), coalesce($7, 10))
+           (learner_id, translation_id, reciter_id, playback_rate, font_scale, reader_mode, new_words_per_day,
+            max_vocab_reviews, max_new_words, min_new_words, daily_study_minutes)
+         values ($1, $2, $3, coalesce($4, 1.0), coalesce($5, 1.0), coalesce($6, 'verse'), coalesce($7, 10),
+                 coalesce($8, 30), coalesce($9, 10), coalesce($10, 0), $11)
          on conflict (learner_id) do update set
            translation_id = coalesce($2, learner_settings.translation_id),
            reciter_id = coalesce($3, learner_settings.reciter_id),
@@ -386,9 +396,13 @@ export async function accountRoutes(app: FastifyInstance, deps: AccountRouteDeps
            font_scale = coalesce($5, learner_settings.font_scale),
            reader_mode = coalesce($6, learner_settings.reader_mode),
            new_words_per_day = coalesce($7, learner_settings.new_words_per_day),
+           max_vocab_reviews = coalesce($8, learner_settings.max_vocab_reviews),
+           max_new_words = coalesce($9, learner_settings.max_new_words),
+           min_new_words = coalesce($10, learner_settings.min_new_words),
+           daily_study_minutes = case when $11 is null then learner_settings.daily_study_minutes else $11 end,
            updated_at = now()
          returning translation_id, reciter_id, playback_rate::float, font_scale::float, reader_mode,
-                   new_words_per_day`,
+                   new_words_per_day, max_vocab_reviews, max_new_words, min_new_words, daily_study_minutes`,
         [
           id,
           b.translation_id ?? null,
@@ -397,6 +411,10 @@ export async function accountRoutes(app: FastifyInstance, deps: AccountRouteDeps
           b.font_scale ?? null,
           b.reader_mode ?? null,
           b.new_words_per_day ?? null,
+          b.max_vocab_reviews ?? null,
+          b.max_new_words ?? null,
+          b.min_new_words ?? null,
+          b.daily_study_minutes ?? null,
         ],
       );
       return rows[0];

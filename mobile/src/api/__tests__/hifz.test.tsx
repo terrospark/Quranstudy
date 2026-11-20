@@ -175,7 +175,11 @@ describe('useReview', () => {
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     const [path, init] = apiMock.mock.calls[0];
     expect(path).toBe('/v1/learners/L/hifz/67:1/review');
-    expect(init.body).toEqual({ result: 'hard', date: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/) });
+    expect(init.body).toEqual({
+      result: 'hard',
+      date: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
+      request_id: expect.stringMatching(/^[0-9a-f-]{36}$/i),
+    });
     const keys = spy.mock.calls.map((c) => (c[0] as { queryKey: unknown[] }).queryKey[0]);
     expect(keys).toEqual(expect.arrayContaining(['hifz-due', 'hifz-summary']));
   });

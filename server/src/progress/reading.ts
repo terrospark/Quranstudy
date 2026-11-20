@@ -3,6 +3,7 @@ import { z } from 'zod';
 import type { Db, Queryable } from '../db/db.js';
 import { currentUser, parseInput } from '../http.js';
 import { isValidDate } from './dates.js';
+import { withReplay } from './replay.js';
 import type { QuranMeta } from './quranMeta.js';
 
 /** What the reading routes borrow from the wird routes, so both resolve days and owners alike. */
@@ -99,19 +100,36 @@ export async function readingRoutes(app: FastifyInstance, deps: ReadingRouteDeps
     const { id } = parseInput(app, learnerParams, req.params);
     const b = parseInput(
       app,
-      z.object({ date: localDate.optional(), seconds: z.number().int().min(1).max(3600) }).strict(),
+      z
+        .object({
+          date: localDate.optional(),
+          seconds: z.number().int().min(1).max(3600),
+          request_id: z.uuid().optional(),
+        })
+        .strict(),
       req.body,
     );
     return db.asUser(user.id, async (q) => {
       await deps.ownLearner(q, id);
-      const today = deps.resolveToday(b.date, await deps.timezone(q, id));
-      const { rows } = await q.query<{ seconds: number }>(
-        `insert into reading_time (learner_id, local_date, seconds) values ($1, $2, $3)
-         on conflict (learner_id, local_date) do update set seconds = reading_time.seconds + $3
-         returning seconds`,
-        [id, today, b.seconds],
-      );
-      return { date: today, seconds: rows[0]!.seconds };
+      // A buffered /reading/time replay must not add the same seconds twice. The
+      // replay ledger stores the exact response and short-circuits the additive write.
+      const { value } = await withReplay({
+        q,
+        learnerId: id,
+        requestId: b.request_id,
+        endpoint: 'reading-time',
+        mutate: async () => {
+          const today = deps.resolveToday(b.date, await deps.timezone(q, id));
+          const { rows } = await q.query<{ seconds: number }>(
+            `insert into reading_time (learner_id, local_date, seconds) values ($1, $2, $3)
+             on conflict (learner_id, local_date) do update set seconds = reading_time.seconds + $3
+             returning seconds`,
+            [id, today, b.seconds],
+          );
+          return { date: today, seconds: rows[0]!.seconds };
+        },
+      });
+      return value;
     });
   });
 }

@@ -31,6 +31,10 @@ export interface Word {
   textImlaei: string;
   /** The IndoPak spelling; the Uthmani one when the source has none. */
   textIndopak: string;
+  /** KFGQPC QCF V2 page-font glyph sequence for authentic printed Mushaf rendering. */
+  codeV2?: string;
+  /** The QCF V2 printed page number (1..604) corresponding to `codeV2`. */
+  v2Page?: number;
   translation: WordText;
   transliteration: WordText;
   audioUrl: string | null;
@@ -52,6 +56,7 @@ export interface Verse {
   textUthmani: string;
   pageNumber: number;
   juzNumber: number;
+  hizbNumber?: number;
   words: Word[];
   translations: VerseTranslation[];
 }
@@ -204,3 +209,216 @@ export interface ReadingStats {
 }
 
 export const TOTAL_AYAT = 6236;
+
+// ---- QHVLE Phase 1: reading habit engine ------------------------------------
+
+export interface HabitDayStat {
+  date: string;
+  qualifying: boolean;
+  target_met: boolean;
+  ayahs_read: number;
+  seconds: number;
+}
+
+export interface HabitMetrics {
+  consistency_pct: number;
+  goal_completion_pct: number;
+  qualifying_days_7: number;
+  qualifying_days_28: number;
+  target_days_7: number;
+  target_days_28: number;
+  sessions_7: number;
+  active_seconds_7: number;
+  window_days: number;
+  last_qualifying_date: string | null;
+  inactivity_days: number | null;
+  weekly_consistent: boolean;
+}
+
+export type GoalAdjustment = 'increase_5' | 'maintain' | 'reduce_10' | 'restart' | 'none';
+export type RecoveryMode = 'none' | 'smaller_goal' | 'manageable_restart' | 'reassess';
+
+export interface GoalRecommendation {
+  adjustment: GoalAdjustment;
+  recommendedAmount: number;
+  reason: string;
+  autoApply?: false;
+  algo_version?: string;
+  created_at?: string;
+  current_amount?: number;
+}
+
+export interface HabitRecovery {
+  mode: RecoveryMode;
+  recommendedAmount: number | null;
+  reason: string;
+}
+
+export interface HabitGoal {
+  unit: WirdUnit;
+  amount: number;
+  fixed: boolean;
+  max_daily_target: number | null;
+}
+
+export interface HabitDashboard {
+  today: HabitDayStat & { date: string };
+  goal: HabitGoal;
+  metrics: HabitMetrics;
+  recovery: HabitRecovery;
+  recommendation: GoalRecommendation;
+}
+
+export interface HabitConsistency {
+  date: string;
+  consistency_28d: number;
+  goal_completion_28d: number;
+  qualifying_days_7: number;
+  qualifying_days_28: number;
+  sessions_7: number;
+  active_seconds_7: number;
+  weekly_consistent: boolean;
+  days: HabitDayStat[];
+}
+
+export interface HabitGoalResponse {
+  goal: HabitGoal;
+  pending: GoalRecommendation | null;
+}
+
+/** A completed reading session for the habit engine (spec §4.2). */
+export interface ReadingSessionInput {
+  requestId: string;
+  startedAt: string;
+  endedAt: string;
+  startSurah?: number;
+  startAyah?: number;
+  endSurah?: number;
+  endAyah?: number;
+  ayahsCompleted: number;
+  pagesCompleted?: number;
+  activeDurationSeconds: number;
+  readingMode?: string;
+}
+
+export interface LoggedSession {
+  id: string;
+  date: string;
+  ayahs_completed: number;
+  created_at: string;
+}
+
+/** Response of `POST /habits/recalculate`: the fresh proposal, not a dashboard. */
+export interface HabitRecalculation {
+  date: string;
+  recommendation: GoalRecommendation;
+  recovery: HabitRecovery;
+  metrics: HabitMetrics;
+}
+
+/** QHVLE Phase 5 — one-call aggregate learner profile (spec §16-19). */
+export interface ProfileVocabulary {
+  introduced: number;
+  learning: number;
+  establishedMastered: number;
+  total: number;
+  due: number;
+  stageCounts: Record<string, number>;
+  dimensions: {
+    recognition: number | null;
+    meaning: number | null;
+    context: number | null;
+    retention: number | null;
+  };
+}
+
+export interface ProfileHabit {
+  goal: { unit: string; amount: number; fixed: boolean; max_daily_target: number | null };
+  consistency_28d: number;
+  goal_completion_28d: number;
+  qualifying_days_7: number;
+  qualifying_days_28: number;
+  weekly_consistent: boolean;
+  last_qualifying_date: string | null;
+}
+
+/** §19 progress analytics. A null metric means "not yet assessed" (spec :1409). */
+export interface ProfileAnalytics {
+  readingFrequency: number;
+  targetCompletion: number;
+  avgReadingSeconds: number | null;
+  wordsIntroduced: number;
+  wordsRetained: number;
+  recallAccuracy: number | null;
+  reviewDays28: number;
+  contextualUnderstanding: number | null;
+}
+
+export interface LearnerProfile {
+  identity: {
+    id: string;
+    kind: string;
+    displayName: string;
+    ageBand: string | null;
+    level: string | null;
+    goal: string | null;
+    childMode: boolean;
+    avatarKey: string | null;
+    createdAt: string;
+    timezone: string | null;
+  };
+  date: string;
+  reading: {
+    ayat_read: number;
+    seconds: number;
+    chapters: ChapterRead[];
+    last_position: string | null;
+  };
+  habit: ProfileHabit | null;
+  vocabulary: ProfileVocabulary;
+  hifz: { memorized: number; learning: number };
+  todayPlan: {
+    id: string;
+    date: string;
+    status: string;
+    reading: unknown;
+    vocabulary: { dueReviews: number; newWords: number; contextExercises: number };
+    estimatedDurationMinutes: number | null;
+  } | null;
+  analytics: ProfileAnalytics;
+  algorithmVersion: string;
+  /** Forgiving streak — one missed day is pardoned, two break it. */
+  streak: { current: number; longest: number; lastCompleted: string | null; graceAvailable: boolean };
+  /** 28-day activity window (one entry per day). */
+  activity: ProfileActivityDay[];
+  /** Hifz per-surah/juz breakdown + memorization target. */
+  hifzDetail: {
+    chapters: { chapter: number; learning: number; memorized: number }[];
+    juzs: { juz: number; learning: number; memorized: number }[];
+    target: {
+      scope: 'juz' | 'surahs' | null;
+      juz: number | null;
+      fromChapter: number | null;
+      toChapter: number | null;
+      weeklyPace: number | null;
+      memorizedInScope: number;
+      thisWeek: number;
+      paceStatus: 'on_pace' | 'behind' | null;
+    } | null;
+  };
+  badges: { badgeKey: string; awardedAt: string }[];
+  lessons: { lessonId: string; stars: number }[];
+  planHistory: { id: string; date: string; status: string; activitiesTotal: number; activitiesCompleted: number }[];
+  /** Curated daily reflection reference (verse key only, no Quran text). */
+  reflection: { from: string; to: string };
+}
+
+export interface ProfileActivityDay {
+  date: string;
+  ayahsRead: number;
+  seconds: number;
+  sessions: number;
+  targetMet: boolean;
+  restDay: boolean;
+  wirdCompleted: boolean;
+}

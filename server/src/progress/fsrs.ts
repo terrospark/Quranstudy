@@ -7,7 +7,17 @@ import {
   type Grade,
 } from 'ts-fsrs';
 
+import { getActiveAlgorithmConfig, schedulerVersionNumber } from './algorithmConfigStore.js';
+
+/**
+ * Integer snapshot stored with every FSRS card so a config version change can be
+ * detected. Derived from the active config's pinned scheduler version (spec §22).
+ * Kept as a getter-backed function so late config loads are reflected.
+ */
 export const SCHEDULER_VERSION = 1;
+export function currentSchedulerVersion(): number {
+  return schedulerVersionNumber(getActiveAlgorithmConfig());
+}
 
 export type WordRating = 'again' | 'hard' | 'good' | 'easy';
 export type StoredWordCard = {
@@ -18,6 +28,8 @@ export type StoredWordCard = {
   reps: number;
   lapses: number;
   last_reviewed_at: Date | string | null;
+  /** The learner's local review date. Preferred over `last_reviewed_at`, whose UTC date can differ. */
+  last_reviewed_on?: string | null;
   due_on: string | null;
 };
 
@@ -55,6 +67,20 @@ function utcDate(date: string): Date {
   return new Date(`${date}T00:00:00.000Z`);
 }
 
+/**
+ * The calendar date of the previous review, in the learner's own time zone.
+ *
+ * `last_reviewed_on` is written by the review path as the learner-local date. Older rows
+ * only have `last_reviewed_at`, so fall back to its UTC date (the previous behaviour) and
+ * never let a stored date run past `today`.
+ */
+function previousReviewDate(card: StoredWordCard, today: string): string {
+  const stored =
+    card.last_reviewed_on ??
+    (card.last_reviewed_at ? new Date(card.last_reviewed_at).toISOString().slice(0, 10) : today);
+  return stored > today ? today : stored;
+}
+
 function cardFromStored(card: StoredWordCard, today: string): Card {
   if (
     card.fsrs_state === null ||
@@ -65,10 +91,7 @@ function cardFromStored(card: StoredWordCard, today: string): Card {
   ) {
     return createEmptyCard(utcDate(today));
   }
-  const previousUtcDate = card.last_reviewed_at
-    ? new Date(card.last_reviewed_at).toISOString().slice(0, 10)
-    : today;
-  const lastReview = utcDate(previousUtcDate > today ? today : previousUtcDate);
+  const lastReview = utcDate(previousReviewDate(card, today));
   return {
     due: utcDate(card.due_on ?? today),
     stability: Number(card.stability),
@@ -98,6 +121,7 @@ export function scheduleWordReview(
     reps: 0,
     lapses: 0,
     last_reviewed_at: null,
+    last_reviewed_on: null,
     due_on: null,
   };
   const result = fsrs().next(cardFromStored(old, today), reviewDate, ratingValues[rating]);
@@ -127,6 +151,7 @@ export function previewWordIntervals(previous: StoredWordCard | null, today: str
     reps: 0,
     lapses: 0,
     last_reviewed_at: null,
+    last_reviewed_on: null,
     due_on: null,
   }, today), now);
   const intervalLabel = (due: Date) => {

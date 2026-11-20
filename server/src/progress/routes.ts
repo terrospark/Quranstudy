@@ -3,9 +3,15 @@ import { z } from 'zod';
 import type { Db, Queryable } from '../db/db.js';
 import { currentUser, parseInput } from '../http.js';
 import { addDays, isValidDate, localToday } from './dates.js';
+import { withReplay } from './replay.js';
 import { applyReview, applyStatus } from './revision.js';
 import { readingRoutes } from './reading.js';
+import { habitRoutes } from './habitRoutes.js';
+import { planRoutes } from './planRoutes.js';
+import { profileRoutes } from './profileRoutes.js';
 import { vocabRoutes } from './vocab.js';
+import { vocabRecordsRoutes } from './vocabRecordsRoutes.js';
+import { reviewRoutes } from './reviewRoutes.js';
 import { wordPathRoutes } from './wordPath.js';
 import { computeStreak, type Streak } from './streak.js';
 import { streakBadges } from '../lessons/catalog.js';
@@ -13,6 +19,7 @@ import { awardBadges } from '../lessons/routes.js';
 import { ayahPortion, nextPosition, normalizePosition, pagePortion } from './portion.js';
 import type { QuranMeta } from './quranMeta.js';
 import { scopeTotal, targetProgress, type ProgressRow, type Target } from './target.js';
+import { getActiveAlgorithmConfig } from './algorithmConfigStore.js';
 
 export interface ProgressRouteDeps {
   db: Db;
@@ -66,6 +73,9 @@ export async function progressRoutes(app: FastifyInstance, deps: ProgressRouteDe
   const { db } = deps;
   const now = deps.now ?? (() => new Date());
   const meta = deps.meta ?? null;
+
+  // Public, read-only: which algorithm version is driving the rules (spec §22).
+  app.get('/algorithm-version', async () => ({ config: getActiveAlgorithmConfig() }));
 
   /** Ensures the learner belongs to the caller (RLS hides others' rows). */
   async function ownLearner(q: Queryable, id: string) {
@@ -122,7 +132,35 @@ export async function progressRoutes(app: FastifyInstance, deps: ProgressRouteDe
     resolveToday,
   });
   await vocabRoutes(app, { db, ownLearner, resolveToday });
+  await vocabRecordsRoutes(app, { db, ownLearner, resolveToday });
   await wordPathRoutes(app, { db, ownLearner, resolveToday });
+  await reviewRoutes(app, {
+    db,
+    ownLearner,
+    resolveToday,
+    timezone: async (q, id) => (await wirdSettings(q, id))?.timezone,
+  });
+  await habitRoutes(app, {
+    db,
+    now,
+    ownLearner,
+    resolveToday,
+    timezone: async (q, id) => (await wirdSettings(q, id))?.timezone,
+  });
+  await planRoutes(app, {
+    db,
+    now,
+    ownLearner,
+    resolveToday,
+    timezone: async (q, id) => (await wirdSettings(q, id))?.timezone,
+  });
+  await profileRoutes(app, {
+    db,
+    now,
+    ownLearner,
+    resolveToday,
+    timezone: async (q, id) => (await wirdSettings(q, id))?.timezone,
+  });
 
   // ---- Wird -------------------------------------------------------------------------------
 
@@ -248,7 +286,9 @@ export async function progressRoutes(app: FastifyInstance, deps: ProgressRouteDe
     const { id } = parseInput(app, learnerParams, req.params);
     const b = parseInput(
       app,
-      z.object({ verse_key: verseKey, date: localDate.optional() }).strict(),
+      z
+        .object({ verse_key: verseKey, date: localDate.optional(), request_id: z.uuid().optional() })
+        .strict(),
       req.body,
     );
     const [c, v] = b.verse_key.split(':').map(Number);
@@ -257,64 +297,75 @@ export async function progressRoutes(app: FastifyInstance, deps: ProgressRouteDe
       await ownLearner(q, id);
       // Serialize done taps per learner so concurrent last taps see each other's rows.
       await q.query('select pg_advisory_xact_lock(hashtext($1))', [id]);
-      const settings = await wirdSettings(q, id);
-      if (!settings) throw app.httpErrors.conflict('Set a daily goal first');
-      const today = resolveToday(b.date, settings.timezone);
-      if (settings.unit === 'minutes') {
-        throw app.httpErrors.badRequest("verse_key not in today's portion");
-      }
-      let dp: DayPortion | null = null;
-      try {
-        dp = meta ? await dayPortion(q, id, settings, today, meta) : null;
-      } catch (err) {
-        app.log.warn({ err }, 'wird portion unavailable');
-      }
-      if (!dp) throw app.httpErrors.serviceUnavailable('Quran content is unavailable');
-      if (!dp.keys.includes(key)) {
-        throw app.httpErrors.badRequest("verse_key not in today's portion");
-      }
-      await q.query(
-        `insert into wird_ayah_done (learner_id, local_date, verse_key) values ($1, $2, $3)
-         on conflict do nothing`,
-        [id, today, key],
-      );
-      const { rows: doneRows } = await q.query<{ verse_key: string }>(
-        `select verse_key from wird_ayah_done where learner_id = $1 and local_date = $2`,
-        [id, today],
-      );
-      const doneSet = new Set(doneRows.map((r) => r.verse_key));
-      const doneCount = dp.keys.filter((k) => doneSet.has(k)).length;
-      const allDone = doneCount === dp.keys.length;
-      const amountDone = dp.pages
-        ? dp.pages.filter((p) => p.every((k) => doneSet.has(k))).length
-        : doneCount;
-      await q.query(
-        `insert into wird_days (learner_id, local_date, amount_done, completed, portion_from)
-         values ($1, $2, $3, $4, $5)
-         on conflict (learner_id, local_date) do update set amount_done = $3,
-           completed = wird_days.completed or $4,
-           portion_from = coalesce(wird_days.portion_from, $5)`,
-        [id, today, amountDone, allDone, dp.from],
-      );
-      const streak = await recomputeStreak(q, id, today);
-      const newBadges = allDone ? await awardBadges(q, id, streakBadges(streak.current)) : [];
-      // Advance only while the stored position still yields this portion's start, so a
-      // finished portion advances once even if the day was already completed via /wird/log,
-      // and a re-tap on an older day never moves the position back. For page wirds the
-      // position may sit mid-page, so compare the start of its page.
-      const notAdvanced =
-        allDone &&
-        (await portionStartFor(settings.position ?? settings.start_position, settings, meta!)) ===
-          dp.from;
-      if (notAdvanced) {
-        const counts = await meta!.verseCounts();
-        await q.query(
-          `update wird_settings set position = $2, updated_at = now() where learner_id = $1`,
-          [id, nextPosition(dp.to, counts)],
-        );
-        settings.position = nextPosition(dp.to, counts);
-      }
-      return { ...(await wirdView(q, id, settings, today, streak)), new_badges: newBadges };
+      // A buffered /wird/done replay must not re-award badges or advance the position.
+      // withReplay short-circuits when request_id repeats; with no id it just runs once.
+      const { value } = await withReplay({
+        q,
+        learnerId: id,
+        requestId: b.request_id,
+        endpoint: 'wird-done',
+        mutate: async () => {
+          const settings = await wirdSettings(q, id);
+          if (!settings) throw app.httpErrors.conflict('Set a daily goal first');
+          const today = resolveToday(b.date, settings.timezone);
+          if (settings.unit === 'minutes') {
+            throw app.httpErrors.badRequest("verse_key not in today's portion");
+          }
+          let dp: DayPortion | null = null;
+          try {
+            dp = meta ? await dayPortion(q, id, settings, today, meta) : null;
+          } catch (err) {
+            app.log.warn({ err }, 'wird portion unavailable');
+          }
+          if (!dp) throw app.httpErrors.serviceUnavailable('Quran content is unavailable');
+          if (!dp.keys.includes(key)) {
+            throw app.httpErrors.badRequest("verse_key not in today's portion");
+          }
+          await q.query(
+            `insert into wird_ayah_done (learner_id, local_date, verse_key) values ($1, $2, $3)
+             on conflict do nothing`,
+            [id, today, key],
+          );
+          const { rows: doneRows } = await q.query<{ verse_key: string }>(
+            `select verse_key from wird_ayah_done where learner_id = $1 and local_date = $2`,
+            [id, today],
+          );
+          const doneSet = new Set(doneRows.map((r) => r.verse_key));
+          const doneCount = dp.keys.filter((k) => doneSet.has(k)).length;
+          const allDone = doneCount === dp.keys.length;
+          const amountDone = dp.pages
+            ? dp.pages.filter((p) => p.every((k) => doneSet.has(k))).length
+            : doneCount;
+          await q.query(
+            `insert into wird_days (learner_id, local_date, amount_done, completed, portion_from)
+             values ($1, $2, $3, $4, $5)
+             on conflict (learner_id, local_date) do update set amount_done = $3,
+               completed = wird_days.completed or $4,
+               portion_from = coalesce(wird_days.portion_from, $5)`,
+            [id, today, amountDone, allDone, dp.from],
+          );
+          const streak = await recomputeStreak(q, id, today);
+          const newBadges = allDone ? await awardBadges(q, id, streakBadges(streak.current)) : [];
+          // Advance only while the stored position still yields this portion's start, so a
+          // finished portion advances once even if the day was already completed via /wird/log,
+          // and a re-tap on an older day never moves the position back. For page wirds the
+          // position may sit mid-page, so compare the start of its page.
+          const notAdvanced =
+            allDone &&
+            (await portionStartFor(settings.position ?? settings.start_position, settings, meta!)) ===
+              dp.from;
+          if (notAdvanced) {
+            const counts = await meta!.verseCounts();
+            await q.query(
+              `update wird_settings set position = $2, updated_at = now() where learner_id = $1`,
+              [id, nextPosition(dp.to, counts)],
+            );
+            settings.position = nextPosition(dp.to, counts);
+          }
+          return { ...(await wirdView(q, id, settings, today, streak)), new_badges: newBadges };
+        },
+      });
+      return value;
     });
   });
 
@@ -357,7 +408,11 @@ export async function progressRoutes(app: FastifyInstance, deps: ProgressRouteDe
     const b = parseInput(
       app,
       z
-        .object({ date: localDate.optional(), amount: z.number().int().min(-604).max(604) })
+        .object({
+          date: localDate.optional(),
+          amount: z.number().int().min(-604).max(604),
+          request_id: z.uuid().optional(),
+        })
         .strict(),
       req.body,
     );
@@ -365,19 +420,29 @@ export async function progressRoutes(app: FastifyInstance, deps: ProgressRouteDe
       await ownLearner(q, id);
       const settings = await wirdSettings(q, id);
       if (!settings) throw app.httpErrors.conflict('Set a daily goal first');
-      const today = resolveToday(b.date, settings.timezone);
-      const { rows } = await q.query<{ amount_done: number; completed: boolean }>(
-        `insert into wird_days (learner_id, local_date, amount_done, completed)
-         values ($1, $2, greatest($3, 0), greatest($3, 0) >= $4)
-         on conflict (learner_id, local_date) do update set
-           amount_done = greatest(wird_days.amount_done + $3, 0),
-           completed = greatest(wird_days.amount_done + $3, 0) >= $4
-         returning amount_done, completed`,
-        [id, today, b.amount, settings.amount],
-      );
-      const streak = await recomputeStreak(q, id, today);
-      const newBadges = await awardBadges(q, id, streakBadges(streak.current));
-      return { today: { date: today, ...rows[0] }, streak, new_badges: newBadges };
+      // A buffered /wird/log replay must not add the same amount twice (additive counter).
+      const { value } = await withReplay({
+        q,
+        learnerId: id,
+        requestId: b.request_id,
+        endpoint: 'wird-log',
+        mutate: async () => {
+          const today = resolveToday(b.date, settings.timezone);
+          const { rows } = await q.query<{ amount_done: number; completed: boolean }>(
+            `insert into wird_days (learner_id, local_date, amount_done, completed)
+             values ($1, $2, greatest($3, 0), greatest($3, 0) >= $4)
+             on conflict (learner_id, local_date) do update set
+               amount_done = greatest(wird_days.amount_done + $3, 0),
+               completed = greatest(wird_days.amount_done + $3, 0) >= $4
+             returning amount_done, completed`,
+            [id, today, b.amount, settings.amount],
+          );
+          const streak = await recomputeStreak(q, id, today);
+          const newBadges = await awardBadges(q, id, streakBadges(streak.current));
+          return { today: { date: today, ...rows[0] }, streak, new_badges: newBadges };
+        },
+      });
+      return value;
     });
   });
 
@@ -490,24 +555,40 @@ export async function progressRoutes(app: FastifyInstance, deps: ProgressRouteDe
     const p = parseInput(app, z.object({ id: z.uuid(), verse: verseKey }), req.params);
     const b = parseInput(
       app,
-      z.object({ result: z.enum(['good', 'hard']), date: localDate.optional() }).strict(),
+      z
+        .object({
+          result: z.enum(['good', 'hard']),
+          date: localDate.optional(),
+          request_id: z.uuid().optional(),
+        })
+        .strict(),
       req.body,
     );
     const today = resolveToday(b.date, undefined);
     return db.asUser(user.id, async (q) => {
       await ownLearner(q, p.id);
-      const { rows } = await q.query<{ box: number }>(
-        `select box from ayah_progress where learner_id = $1 and verse_key = $2 and status = 'memorized'`,
-        [p.id, p.verse],
-      );
-      if (!rows[0]) throw app.httpErrors.notFound('This ayah is not marked as memorized');
-      const s = applyReview(rows[0].box, b.result, today);
-      await q.query(
-        `update ayah_progress set box = $3, next_review_on = $4, last_reviewed_at = now(), updated_at = now()
-          where learner_id = $1 and verse_key = $2`,
-        [p.id, p.verse, s.box, s.next_review_on],
-      );
-      return { verse_key: p.verse, ...s };
+      // A buffered replay must not advance the memorization box twice.
+      const { value } = await withReplay({
+        q,
+        learnerId: p.id,
+        requestId: b.request_id,
+        endpoint: 'hifz-review',
+        mutate: async () => {
+          const { rows } = await q.query<{ box: number }>(
+            `select box from ayah_progress where learner_id = $1 and verse_key = $2 and status = 'memorized'`,
+            [p.id, p.verse],
+          );
+          if (!rows[0]) throw app.httpErrors.notFound('This ayah is not marked as memorized');
+          const s = applyReview(rows[0].box, b.result, today);
+          await q.query(
+            `update ayah_progress set box = $3, next_review_on = $4, last_reviewed_at = now(), updated_at = now()
+              where learner_id = $1 and verse_key = $2`,
+            [p.id, p.verse, s.box, s.next_review_on],
+          );
+          return { verse_key: p.verse, ...s };
+        },
+      });
+      return value;
     });
   });
 

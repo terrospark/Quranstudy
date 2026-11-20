@@ -1,5 +1,5 @@
 import type { Queryable } from '../db/db.js';
-import { SCHEDULER_VERSION, scheduleWordReview, type StoredWordCard, type WordRating } from './fsrs.js';
+import { currentSchedulerVersion, scheduleWordReview, type StoredWordCard, type WordRating } from './fsrs.js';
 
 export type WordReviewResult = {
   item_type: 'word';
@@ -50,7 +50,8 @@ export async function reviewWord(options: ReviewWordOptions): Promise<WordReview
     StoredWordCard & { streak: number; example: string | null }
   >(
     `select stability, difficulty, fsrs_state, scheduled_days, reps, lapses,
-            last_reviewed_at, to_char(due_on, 'YYYY-MM-DD') as due_on, streak, example
+            last_reviewed_at, to_char(last_reviewed_on, 'YYYY-MM-DD') as last_reviewed_on,
+            to_char(due_on, 'YYYY-MM-DD') as due_on, streak, example
        from word_progress where learner_id = $1 and lemma = $2 for update`,
     [learnerId, lemma],
   );
@@ -76,14 +77,17 @@ export async function reviewWord(options: ReviewWordOptions): Promise<WordReview
   await q.query(
     `insert into word_progress
        (learner_id, lemma, state, due_on, streak, example, stability, difficulty, fsrs_state,
-        scheduled_days, reps, lapses, last_rating, scheduler_version, last_reviewed_at, updated_at)
-     values ($1, $2, $3, $4::date, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, now(), now())
+        scheduled_days, reps, lapses, last_rating, scheduler_version, last_reviewed_at,
+        last_reviewed_on, started_on, updated_at)
+     values ($1, $2, $3, $4::date, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, now(),
+             $15::date, $15::date, now())
      on conflict (learner_id, lemma) do update set
        state = excluded.state, due_on = excluded.due_on, streak = excluded.streak,
        stability = excluded.stability, difficulty = excluded.difficulty,
        fsrs_state = excluded.fsrs_state, scheduled_days = excluded.scheduled_days,
        reps = excluded.reps, lapses = excluded.lapses, last_rating = excluded.last_rating,
        scheduler_version = excluded.scheduler_version, last_reviewed_at = now(),
+       last_reviewed_on = excluded.last_reviewed_on,
        updated_at = now()`,
     [
       learnerId,
@@ -99,7 +103,8 @@ export async function reviewWord(options: ReviewWordOptions): Promise<WordReview
       schedule.reps,
       schedule.lapses,
       schedule.last_rating,
-      SCHEDULER_VERSION,
+      currentSchedulerVersion(),
+      today,
     ],
   );
   const reviewed = await q.query<{ last_reviewed_at: Date }>(

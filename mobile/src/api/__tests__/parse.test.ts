@@ -104,6 +104,22 @@ describe('parseVerse', () => {
     expect(w.audioUrl).toBe('https://verses.quran.com/wbw/036_052_007.mp3');
   });
 
+  it('preserves QCF V2 glyph code and v2_page byte-for-byte without touching textUthmani', () => {
+    const w = parseWord({
+      position: 1,
+      char_type_name: 'word',
+      text_uthmani: 'بِسْمِ',
+      code_v2: 'ﱁ',
+      v2_page: 1,
+      page_number: 1,
+      line_number: 2,
+      location: '1:1:1',
+    });
+    expect(w.textUthmani).toBe('بِسْمِ');
+    expect(w.codeV2).toBe('ﱁ');
+    expect(w.v2Page).toBe(1);
+  });
+
   it('parses pagination with defaults', () => {
     const p = parseVersePage({ verses: [fixture], pagination: { current_page: 1, next_page: 2, total_pages: 3 } });
     expect(p.verses).toHaveLength(1);
@@ -156,5 +172,19 @@ describe('parseWord script text', () => {
     expect(parseWord({ position: 1, text_uthmani: 'بِسْمِ' }).textIndopak).toBe('بِسْمِ');
     expect(parseWord({}).textImlaei).toBe('');
     expect(parseWord({}).textIndopak).toBe('');
+  });
+
+  it('aligns the four disputed word line numbers with quran.com web', () => {
+    const cases = [
+      ['2:181:5', 15, 14],
+      ['8:6:10', 12, 11],
+      ['29:33:11', 6, 5],
+      ['36:52:10', 13, 12],
+    ] as const;
+    for (const [location, feedLine, webLine] of cases) {
+      expect(parseWord({ location, line_number: feedLine }).lineNumber).toBe(webLine);
+    }
+    // Every other word keeps the feed's line number.
+    expect(parseWord({ location: '1:1:1', line_number: 2 }).lineNumber).toBe(2);
   });
 });

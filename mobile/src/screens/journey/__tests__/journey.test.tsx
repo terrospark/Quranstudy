@@ -1,0 +1,66 @@
+import { describe, expect, it, jest } from '@jest/globals';
+import { render, screen } from '@testing-library/react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import React from 'react';
+import { JourneyNative } from '../JourneyNative';
+import { JourneySwift } from '../JourneySwift';
+
+const mockProfile = {
+  identity: { id: 'l1', kind: 'self', displayName: 'Aminu', avatarKey: null, level: 'reads_fluently', goal: 'daily_reading' },
+  reading: { ayat_read: 120, points: 1200, seconds: 5400, chapters: [], last_position: '2:5' },
+  habit: { goal: { unit: 'ayahs', amount: 5, fixed: false, max_daily_target: null }, consistency_28d: 75, goal_completion_28d: 60, qualifying_days_7: 5, qualifying_days_28: 21, weekly_consistent: true, last_qualifying_date: '2026-11-18' },
+  vocabulary: { introduced: 12, retained: 9, total: 4817, due: 4, stages: {}, dimensions: { recognition: 0.8, meaning: null, context: 0.5, retention: 0.7 } },
+  hifz: { memorized: 3, learning: 2, chapters: 1, juzs: 0 },
+  todayPlan: null,
+  analytics: { readingFrequency: 0.75, targetCompletion: 0.6, avgReadingSeconds: 1542, recallAccuracy: 0.73, contextualUnderstanding: 0.5, wordsIntroduced: 12, wordsRetained: 9, reviewDays28: 10 },
+  algorithmVersion: '1.0.0',
+};
+
+const mockUseLearnerProfile = jest.fn((_learnerId: string | null) => ({ data: mockProfile, isLoading: false, error: null, refetch: jest.fn() }));
+
+jest.mock('@react-native-async-storage/async-storage', () => ({
+  __esModule: true,
+  default: {
+    getItem: jest.fn(() => Promise.resolve(null)),
+    setItem: jest.fn(() => Promise.resolve()),
+    removeItem: jest.fn(() => Promise.resolve()),
+  },
+}));
+jest.mock('../../../api/client', () => ({ api: jest.fn() }));
+jest.mock('../../../api/supabase', () => ({ supabase: null }));
+
+jest.mock('../../../api/queries', () => ({
+  useActiveLearnerId: () => 'l1',
+  useMe: () => ({ data: { learners: [] } }),
+}));
+jest.mock('../../../api/profile', () => ({
+  useLearnerProfile: (learnerId: string | null) => mockUseLearnerProfile(learnerId),
+}));
+
+const insets = { top: 47, right: 0, bottom: 34, left: 0 };
+const frame = { x: 0, y: 0, width: 390, height: 844 };
+const wrap = (el: React.ReactElement) => <SafeAreaProvider initialMetrics={{ frame, insets }}>{el}</SafeAreaProvider>;
+
+describe('Journey screens (QHVLE Phase 5)', () => {
+  beforeEach(() => {
+    mockUseLearnerProfile.mockReturnValue({ data: mockProfile, isLoading: false, error: null, refetch: jest.fn() });
+  });
+
+  it('renders the native Journey dashboard with profile stats', async () => {
+    await render(wrap(<JourneyNative />));
+    expect(screen.getByText('Build your connection with the Quran, one day at a time.')).toBeTruthy();
+    expect(screen.getByText('Consistency')).toBeTruthy();
+    expect(screen.getByText('Goal completion')).toBeTruthy();
+    expect(screen.getByLabelText('120')).toBeTruthy();
+    expect(screen.getByText('Open Mushaf')).toBeTruthy();
+    expect(screen.getByText('Not yet assessed')).toBeTruthy();
+  });
+
+  it('renders the SwiftUI Journey dashboard with profile stats', async () => {
+    await render(wrap(<JourneySwift />));
+    expect(screen.getByText('Build your connection with the Quran, one day at a time.')).toBeTruthy();
+    expect(screen.getByText('Consistency')).toBeTruthy();
+    expect(screen.getByText('Goal completion')).toBeTruthy();
+    expect(screen.getAllByText('Not yet assessed').length).toBeGreaterThan(0);
+  });
+});

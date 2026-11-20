@@ -4,7 +4,7 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import { contrast } from '../../../theme/contrast';
 import { palette } from '../../../theme/palettes';
 import { TabletTabBar } from '../TabletTabBar';
-import { TAB_ITEMS, TABLET_BAR_GAP, TABLET_BAR_HEIGHT } from '../tabItems';
+import { SEARCH_TAB, TAB_ITEMS, TABLET_BAR_GAP, TABLET_BAR_HEIGHT } from '../tabItems';
 
 let mockDark = false;
 jest.mock('../../../theme/theme', () => {
@@ -21,7 +21,7 @@ jest.mock('@react-native-async-storage/async-storage', () =>
   require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
 );
 
-const NAMES = ['today', 'read', 'memorize', 'settings', 'search'] as const;
+const NAMES: string[] = [...TAB_ITEMS.map((t) => t.name), SEARCH_TAB.name];
 const insets = { top: 0, bottom: 20, left: 0, right: 0 };
 
 function props(index: number, prevented = false) {
@@ -43,9 +43,9 @@ describe('TabletTabBar', () => {
     const p = props(1);
     await render(bar(p));
     const tabs = screen.getAllByRole('tab');
-    expect(tabs).toHaveLength(5);
-    expect(tabs.map((t) => t.props.accessibilityLabel)).toEqual(['Today', 'Read', 'Practice', 'Settings', 'Search']);
-    expect(tabs.map((t) => t.props.accessibilityState.selected)).toEqual([false, true, false, false, false]);
+    expect(tabs).toHaveLength(TAB_ITEMS.length + 1);
+    expect(tabs.map((t) => t.props.accessibilityLabel)).toEqual([...TAB_ITEMS.map((t) => t.label), SEARCH_TAB.label]);
+    expect(tabs.map((t) => t.props.accessibilityState.selected)).toEqual(TAB_ITEMS.map((_, i) => i === 1).concat(false));
 
     await fireEvent.press(screen.getByRole('tab', { name: 'Practice' }));
     expect(p.emitter.emit).toHaveBeenCalledWith({ type: 'tabPress', target: 'memorize-k', canPreventDefault: true });
@@ -97,7 +97,7 @@ describe('TabletTabBar', () => {
 
   it('lays the tabs out like the phone bar: equal widths, a search circle the bar height', async () => {
     await render(bar(props(0)));
-    for (const t of screen.getAllByRole('tab').slice(0, 4)) expect(StyleSheet.flatten(t.props.style).flex).toBe(1);
+    for (const t of screen.getAllByRole('tab').slice(0, TAB_ITEMS.length)) expect(StyleSheet.flatten(t.props.style).flex).toBe(1);
     const search = StyleSheet.flatten(screen.getByTestId('tablet-tab-search').props.style);
     expect(search.width).toBe(TABLET_BAR_HEIGHT);
     expect(search.height).toBe(TABLET_BAR_HEIGHT);
@@ -112,6 +112,6 @@ describe('TabletTabBar', () => {
     Platform.OS = 'android';
     await render(bar(props(0)));
     expect(screen.queryByTestId(`symbol-${TAB_ITEMS[0].sfSelected}`)).toBeNull();
-    expect(screen.getAllByRole('tab')).toHaveLength(5);
+    expect(screen.getAllByRole('tab')).toHaveLength(TAB_ITEMS.length + 1);
   });
 });

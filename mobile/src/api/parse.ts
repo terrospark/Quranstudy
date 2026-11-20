@@ -91,8 +91,19 @@ function wordAudioUrl(url: string | null, location: string): string | null {
   return origin ? `${origin}/wbw/${file}.mp3` : url;
 }
 
+// The authenticated Quran Foundation feed and quran.com's web reader disagree on the line
+// placement of exactly four words in the whole Quran (verified across all 604 pages, 4 passes).
+// Align them to the printed Madinah layout quran.com actually displays.
+const V2_LINE_OVERRIDES: Record<string, number> = {
+  '2:181:5': 14,
+  '8:6:10': 11,
+  '29:33:11': 5,
+  '36:52:10': 12,
+};
+
 export function parseWord(json: unknown): Word {
   const j = obj(json);
+  const location = str(j.location);
   return {
     position: int(j.position),
     charType: str(j.char_type_name),
@@ -100,12 +111,14 @@ export function parseWord(json: unknown): Word {
     ...(typeof j.text_uthmani_tajweed === 'string' ? { textTajweed: j.text_uthmani_tajweed } : {}),
     textImlaei: str(j.text_imlaei ?? j.text_uthmani ?? j.text),
     textIndopak: str(j.text_indopak ?? j.text_uthmani ?? j.text),
+    ...(typeof j.code_v2 === 'string' && j.code_v2.length > 0 ? { codeV2: j.code_v2 } : {}),
+    ...(j.v2_page != null ? { v2Page: int(j.v2_page) } : {}),
     translation: parseWordText(j.translation),
     transliteration: parseWordText(j.transliteration),
     audioUrl: wordAudioUrl(strOrNull(j.audio_url), str(j.location)),
     pageNumber: int(j.page_number),
-    lineNumber: int(j.line_number),
-    location: str(j.location),
+    lineNumber: V2_LINE_OVERRIDES[location] ?? int(j.line_number),
+    location,
   };
 }
 
@@ -123,6 +136,7 @@ export function parseVerse(json: unknown): Verse {
     textUthmani: str(j.text_uthmani),
     pageNumber: int(j.page_number),
     juzNumber: int(j.juz_number),
+    hizbNumber: int(j.hizb_number),
     words: objs(j.words).map(parseWord),
     translations: objs(j.translations).map(parseTranslation),
   };

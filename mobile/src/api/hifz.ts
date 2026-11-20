@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useReaderSettings } from '../features/reader/readerSettings';
 import { haptics } from '../haptics';
+import { createRequestId, writeOrQueue } from '../sync/queue';
 import { ApiError, api } from './client';
 import { parseVerse } from './parse';
 import { LIVE_STALE_MS, localDate } from './queries';
@@ -227,10 +228,14 @@ export function useReview(learnerId: string | null) {
   return useMutation({
     mutationFn: async ({ verseKey, good }: { verseKey: string; good: boolean }) => {
       if (!learnerId) throw noLearner();
-      await api(`/v1/learners/${learnerId}/hifz/${verseKey}/review`, {
-        method: 'POST',
-        body: { result: good ? 'good' : 'hard', date: localDate() },
-      });
+      const requestId = createRequestId();
+      const path = `/v1/learners/${learnerId}/hifz/${verseKey}/review`;
+      const body = { result: good ? 'good' : 'hard', date: localDate(), request_id: requestId };
+      await writeOrQueue(
+        { type: 'hifz_review', path, method: 'POST', body, learnerId, requestId },
+        () => api(path, { method: 'POST', body }),
+        null, // the due list refreshes on reconnect; no local state to fabricate
+      );
     },
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: dueKey(learnerId) });

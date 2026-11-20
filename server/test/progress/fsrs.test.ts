@@ -35,6 +35,31 @@ describe('FSRS-6 word scheduler', () => {
     expect(schedules[3]).toMatchObject({ due_on: '2026-11-25', scheduled_days: 8 });
   });
 
+  it('uses the learner-local review date instead of the UTC date of last_reviewed_at', () => {
+    const base = {
+      stability: 8.2956,
+      difficulty: 1,
+      fsrs_state: 2,
+      scheduled_days: 8,
+      reps: 1,
+      lapses: 0,
+      due_on: '2026-11-25',
+    };
+    // Reviewed locally on the 24th, but the instant lands on the 25th in UTC.
+    const localDate = scheduleWordReview(
+      { ...base, last_reviewed_at: '2026-11-25T01:00:00.000Z', last_reviewed_on: '2026-11-24' },
+      'good',
+      '2026-11-26',
+    );
+    // The same two-day gap expressed as an instant that is already on the 24th in UTC.
+    const utcDate = scheduleWordReview(
+      { ...base, last_reviewed_at: '2026-11-24T01:00:00.000Z' },
+      'good',
+      '2026-11-26',
+    );
+    expect(localDate).toEqual(utcDate);
+  });
+
   it('counts Again as a lapse from Review and marks a stable Review card mastered', () => {
     const reviewed = scheduleWordReview(
       {

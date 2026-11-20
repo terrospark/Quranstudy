@@ -1,6 +1,7 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ApiError, api } from './client';
 import { LIVE_STALE_MS, localDate } from './queries';
+import { writeOrQueue } from '../sync/queue';
 
 // Vocabulary practice (spec §6.5, §8). Parsers never throw: a missing field falls back to a default.
 
@@ -370,9 +371,20 @@ export function useAnswerWord(learnerId: string | null) {
   return useMutation({
     mutationFn: async (input: { lemma: string; correct: boolean }): Promise<AnswerResult> => {
       if (!learnerId) throw new ApiError(0, 'no_learner', 'Choose a learner first.');
-      const j = obj(
-        await api(`/v1/learners/${learnerId}/vocab/answer`, { method: 'POST', body: { ...input, date: localDate() } }),
+      const date = localDate();
+      const requestId = createReviewRequestId();
+      const path = `/v1/learners/${learnerId}/vocab/answer`;
+      const body = { ...input, date, request_id: requestId };
+      const { result: j, queued } = await writeOrQueue<Record<string, unknown>>(
+        { type: 'vocab_answer', path, method: 'POST', body, learnerId, requestId },
+        () => api(path, { method: 'POST', body }),
+        { lemma: input.lemma },
       );
+      // A queued answer is treated as correct-for-now locally; the server corrects
+      // the real schedule when it replays with the same request_id.
+      if (queued) {
+        return { lemma: input.lemma, state: input.correct ? 'mastered' : 'learning', streak: input.correct ? 1 : 0, dueOn: date };
+      }
       return { lemma: str(j.lemma), state: state(j.state), streak: int(j.streak), dueOn: typeof j.due_on === 'string' ? j.due_on : null };
     },
     onSuccess: () => {
@@ -488,12 +500,15 @@ export function useReviewWord(learnerId: string | null) {
   return useMutation({
     mutationFn: async (input: { lemma: string; rating: WordRating; requestId: string; date?: string }) => {
       if (!learnerId) throw new ApiError(0, 'no_learner', 'Choose a learner first.');
-      return parseWordReview(
-        await api(`/v1/learners/${learnerId}/vocab/words/${encodeURIComponent(input.lemma)}/review`, {
-          method: 'POST',
-          body: { rating: input.rating, date: input.date ?? localDate(), request_id: input.requestId },
-        }),
+      const date = input.date ?? localDate();
+      const path = `/v1/learners/${learnerId}/vocab/words/${encodeURIComponent(input.lemma)}/review`;
+      const body = { rating: input.rating, date, request_id: input.requestId };
+      const { result: j } = await writeOrQueue<Record<string, unknown>>(
+        { type: 'vocab_word_review', path, method: 'POST', body, learnerId, requestId: input.requestId },
+        () => api(path, { method: 'POST', body }),
+        {},
       );
+      return parseWordReview(j);
     },
     onSuccess: (_result, input) => {
       void qc.invalidateQueries({ queryKey: [VOCAB_KEYS.due, learnerId] });
