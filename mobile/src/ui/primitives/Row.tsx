@@ -13,6 +13,7 @@ type Props = {
   label: string;
   subtitle?: string;
   onPress?: () => void;
+  onLongPress?: () => void;
   trailing?: ReactNode;
   last?: boolean;
   /**
@@ -22,12 +23,12 @@ type Props = {
   comingSoon?: boolean;
 };
 
-export function Row({ icon, label, subtitle, onPress, trailing, last, comingSoon }: Props) {
+export function Row({ icon, label, subtitle, onPress, onLongPress, trailing, last, comingSoon }: Props) {
   const j = useJariya();
   const ink = comingSoon ? j.muted : j.ink;
   // A coming-soon row keeps its subtitle ("System: English · Coming soon").
   const sub = comingSoon ? (subtitle ? `${subtitle} · ${copy.comingSoon}` : copy.comingSoon) : subtitle;
-  const action = comingSoon ? undefined : onPress;
+  const action = comingSoon ? undefined : (onPress ?? onLongPress);
   const body = (
     <>
       <View testID="row-icon" style={styles.icon}>
@@ -55,7 +56,13 @@ export function Row({ icon, label, subtitle, onPress, trailing, last, comingSoon
   const a11yLabel = sub ? `${label}, ${sub}` : label;
   if (action) {
     return (
-      <Pressable accessibilityRole="button" accessibilityLabel={a11yLabel} onPress={action} style={styles.row}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={a11yLabel}
+        onPress={onPress}
+        onLongPress={onLongPress}
+        style={styles.row}
+      >
         {body}
       </Pressable>
     );

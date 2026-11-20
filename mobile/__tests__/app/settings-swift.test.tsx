@@ -139,8 +139,8 @@ describe('Settings in SwiftUI', () => {
 
   it('Theme and Mode pickers change the settings; Reduce glass toggles', async () => {
     await render(ui);
-    await fireEvent.press(screen.getByRole('radio', { name: 'Night & Gold' }));
-    expect(useThemeSettings.getState().family).toBe('nightGold');
+    await fireEvent.press(screen.getByRole('radio', { name: 'Night' }));
+    expect(useThemeSettings.getState().family).toBe('night');
     await fireEvent.press(screen.getByRole('radio', { name: 'Dark' }));
     expect(useThemeSettings.getState().appearance).toBe('dark');
     await fireEvent(screen.getByLabelText(copy.settingsReduceGlass), 'valueChange', true);

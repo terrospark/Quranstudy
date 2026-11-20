@@ -1,7 +1,8 @@
 import { router } from 'expo-router';
 import Constants from 'expo-constants';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { StyleSheet, Switch, View } from 'react-native';
+import { flags } from '../../src/config/flags';
 import { useActiveLearnerId } from '../../src/api/queries';
 import { useReadingStats } from '../../src/api/reading';
 import { TOTAL_AYAT } from '../../src/api/types';
@@ -59,11 +60,12 @@ export function SettingsNative() {
   const { family, appearance, reduceGlass, haptics, setFamily, setAppearance, setReduceGlass, setHaptics } = useThemeSettings();
   const appVersion = Constants.expoConfig?.version ?? '—';
   const locale = Intl.DateTimeFormat().resolvedOptions().locale;
+  const [showFlags, setShowFlags] = useState(false);
 
   return (
     <LargeTitle title={copy.settingsTitle} bottomInset={contentInset}>
       <Column wide style={styles.stack}>
-        <PrayerSettingsPanel />
+        {flags.prayer && <PrayerSettingsPanel />}
         <Section title={copy.settingsReading}>
           <Row icon="book" label={copy.settingsReader} subtitle={copy.settingsReaderHint} onPress={() => router.push('/reader/settings')} />
           <Row
@@ -130,15 +132,34 @@ export function SettingsNative() {
         </Section>
 
         <Section title={copy.settingsAboutGroup}>
-          <Row icon="info" label={copy.settingsAppVersion} subtitle={copy.settingsAppVersionValue(appVersion)} />
+          <Row
+            icon="info"
+            label={copy.settingsAppVersion}
+            subtitle={copy.settingsAppVersionValue(appVersion)}
+            onLongPress={() => setShowFlags((v) => !v)}
+          />
           <Row icon="sparkle" label={copy.settingsWhatsNew} onPress={() => router.push('/account/whats-new')} />
           <Row icon="lock" label={copy.settingsPrivacy} onPress={() => router.push('/account/privacy')} />
           <Row icon="info" label={copy.settingsAcknowledgements} onPress={() => router.push('/account/about')} last />
         </Section>
 
+        {showFlags && (
+          <Section title="Experimental Flags">
+            {Object.entries(flags).map(([key, val], idx, arr) => (
+              <Row
+                key={key}
+                icon="gear"
+                label={key}
+                subtitle={String(val)}
+                last={idx === arr.length - 1}
+              />
+            ))}
+          </Section>
+        )}
+
         <Section title={copy.settingsProfileGroup}>
-          <Row icon="person" label={copy.settingsProfile} subtitle={copy.settingsProfileHint} onPress={() => router.push('/account/profile')} />
-          <Row icon="profiles" label={copy.settingsFamily} onPress={() => router.navigate('/family')} last />
+          <Row icon="person" label={copy.settingsProfile} subtitle={copy.settingsProfileHint} onPress={() => router.push('/account/profile')} last={!flags.family} />
+          {flags.family && <Row icon="profiles" label={copy.settingsFamily} onPress={() => router.navigate('/family')} last />}
         </Section>
       </Column>
     </LargeTitle>

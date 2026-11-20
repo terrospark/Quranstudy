@@ -84,15 +84,13 @@ beforeEach(() => {
   });
 });
 
-it("draws the system tab bar with six triggers and a search role", async () => {
+it("draws the system tab bar with four triggers and a search role", async () => {
   await renderRouter(routes, { initialUrl: "/today" });
   const { props, triggers } = await tabs();
   expect(triggers.map((t) => t.props.name)).toEqual([
     "today",
     "read",
-    "journey",
     "memorize",
-    "settings",
     "search",
   ]);
   const searchIndex = triggers.length - 1;
@@ -101,24 +99,10 @@ it("draws the system tab bar with six triggers and a search role", async () => {
     triggers
       .slice(0, searchIndex)
       .map((t) => part(t, NativeTabs.Trigger.Label)?.props.children),
-  ).toEqual(["Today", "Read", "Journey", "Practice", "Settings"]);
+  ).toEqual(["Today", "Mushaf", "Hifz"]);
   const icons = triggers.map((t) => part(t, NativeTabs.Trigger.Icon)?.props);
-  expect(icons.slice(0, searchIndex)).toEqual([
-    { sf: { default: "sun.max", selected: "sun.max.fill" }, md: "light_mode" },
-    { sf: { default: "book", selected: "book.fill" }, md: "menu_book" },
-    {
-      sf: { default: "chart.line.uptrend.xyaxis", selected: "chart.line.uptrend.xyaxis" },
-      md: "monitoring",
-    },
-    {
-      sf: { default: "dumbbell", selected: "dumbbell.fill" },
-      md: "fitness_center",
-    },
-    {
-      sf: { default: "gearshape", selected: "gearshape.fill" },
-      md: "settings",
-    },
-  ]);
+  expect(icons[1]).toEqual({ sf: { default: "book.pages", selected: "book.pages.fill" }, md: "menu_book" });
+  expect(icons[2]).toEqual({ sf: { default: "text.book.closed", selected: "text.book.closed.fill" }, md: "auto_stories" });
   // Search keeps iOS's own glyph (no sf) but needs a Material icon and a label on Android.
   expect(icons[searchIndex]).toEqual({ md: "search" });
   expect(part(triggers[searchIndex], NativeTabs.Trigger.Label)?.props.children).toBe("Search");
@@ -192,7 +176,7 @@ describe("on a tablet", () => {
     expect(screen.getByTestId("tablet-tab-bar")).toBeTruthy();
     expect(seen).toHaveLength(0);
     expect(screen.getByText("Today screen")).toBeTruthy();
-    await fireEvent.press(screen.getByRole("tab", { name: "Read" }));
+    await fireEvent.press(screen.getByRole("tab", { name: "Mushaf" }));
     expect(screen.getByText("Read screen")).toBeTruthy();
     expect(screen).toHavePathname("/read");
     await fireEvent.press(screen.getByRole("tab", { name: "Search" }));

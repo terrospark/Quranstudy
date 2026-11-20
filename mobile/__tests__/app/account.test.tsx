@@ -7,7 +7,7 @@ import Index from '../../app/index';
 import SignIn from '../../app/sign-in';
 import TabsLayout from '../../app/(tabs)/_layout';
 import Family from '../../app/family/index';
-import Settings from '../../app/(tabs)/settings';
+import Settings from '../../app/settings';
 import Privacy from '../../app/account/privacy';
 import About from '../../app/account/about';
 import Profile from '../../app/account/profile';
@@ -82,7 +82,7 @@ const routes = {
   '(tabs)/read': () => null,
   '(tabs)/memorize': () => null,
   'family/index': Family,
-  '(tabs)/settings': Settings,
+  settings: Settings,
   'account/privacy': Privacy,
   'account/about': About,
   'account/profile': Profile,

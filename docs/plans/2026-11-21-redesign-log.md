@@ -21,3 +21,28 @@
    - All 168 mobile Jest test suites passed (1,464 tests).
    - All 50 server test files passed (235 tests).
    - 604/604 pages and 8,820/8,820 lines passed zero-defect cross-check audit.
+
+## Phase 2: Navigation & Feature Flags
+**Date:** 2026-11-21
+**Commit:** `feat(nav): Today / Mushaf / Hifz tabs and feature flags`
+
+### What Changed
+1. **Feature Flags Engine (`mobile/src/config/flags.ts`):**
+   - Implemented clean feature flags for: `family`, `roots`, `wordPath`, `quizVariants`, `prayer`, `reflections`, `algorithmLab`, `iosWidget`, `liveActivity`, `appIntents`, `androidWidget`, `twoPageSpread: true`, `onboarding: true`.
+   - Added hidden "Experimental Flags" section at the bottom of Settings (revealed by long-pressing the App Version row) in both SwiftUI (`SettingsSwift.tsx`) and React Native (`SettingsNative`).
+   - Added redirects to `/(tabs)/today` for all flagged-off routes (`app/family/index.tsx`, `app/root/[letters].tsx`, `app/practice/word-path.tsx`, `app/prayer/qibla.tsx`, `app/session/reflect.tsx`, `app/algorithm-lab.tsx`).
+2. **3 Core Tabs + Search Role:**
+   - Streamlined bottom navigation to 3 core tabs: **Today** (`today`, with time-of-day contextual SF/Material icons via `getTodayIcons`), **Mushaf** (`read`, open book with `book.pages`), and **Hifz** (`memorize`, closed book with review count badge), plus global **Search** role.
+   - Removed `journey` from the tab bar; deep links to `/journey` now redirect to `/(tabs)/today`.
+   - Moved `settings` out of the tab bar into an accessible modal formSheet presented from the learner profile initial button (`ProfileButton.tsx`).
+   - Preserved deep-link compatibility for `/settings` via `app/settings.tsx` and `app/(tabs)/settings.tsx`.
+3. **Permissions and Configuration (`app.json`):**
+   - Removed `NSLocationWhenInUseUsageDescription` and `expo-location` plugin since location is only needed for prayer times which is flagged off in MVP.
+   - Enabled `predictiveBackGestureEnabled: true` for Android.
+   - Updated Android adaptive icon background and splash screen dark mode to Madinah Night (`#0B1A15`) and light mode to Limestone (`#ECEEEA`).
+4. **Theme Picker Options (`options.ts`):**
+   - Updated `FAMILIES` options to: Madinah Night (`madinahNight`), Limestone (`limestone`), Night (`night`).
+5. **Verification:**
+   - All 169 mobile Jest test suites passed (1,465 tests).
+   - All 50 server test files passed (235 tests).
+   - 604/604 pages and 8,820/8,820 lines passed zero-defect cross-check audit.

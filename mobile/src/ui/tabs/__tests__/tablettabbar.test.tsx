@@ -39,7 +39,7 @@ beforeEach(() => {
 });
 
 describe('TabletTabBar', () => {
-  it('draws four tabs and a search tab, marks the current one selected, and navigates on press', async () => {
+  it('draws three tabs and a search tab, marks the current one selected, and navigates on press', async () => {
     const p = props(1);
     await render(bar(p));
     const tabs = screen.getAllByRole('tab');
@@ -47,13 +47,13 @@ describe('TabletTabBar', () => {
     expect(tabs.map((t) => t.props.accessibilityLabel)).toEqual([...TAB_ITEMS.map((t) => t.label), SEARCH_TAB.label]);
     expect(tabs.map((t) => t.props.accessibilityState.selected)).toEqual(TAB_ITEMS.map((_, i) => i === 1).concat(false));
 
-    await fireEvent.press(screen.getByRole('tab', { name: 'Practice' }));
+    await fireEvent.press(screen.getByRole('tab', { name: 'Hifz' }));
     expect(p.emitter.emit).toHaveBeenCalledWith({ type: 'tabPress', target: 'memorize-k', canPreventDefault: true });
     expect(p.navigateToTab).toHaveBeenCalledWith('memorize-k');
 
     // The focused tab emits (so a stack can pop to top) but does not navigate again.
     p.navigateToTab.mockClear();
-    await fireEvent.press(screen.getByRole('tab', { name: 'Read' }));
+    await fireEvent.press(screen.getByRole('tab', { name: 'Mushaf' }));
     expect(p.emitter.emit).toHaveBeenLastCalledWith({ type: 'tabPress', target: 'read-k', canPreventDefault: true });
     expect(p.navigateToTab).not.toHaveBeenCalled();
   });
@@ -61,7 +61,7 @@ describe('TabletTabBar', () => {
   it('respects a prevented tabPress', async () => {
     const p = props(0, true);
     await render(bar(p));
-    await fireEvent.press(screen.getByRole('tab', { name: 'Settings' }));
+    await fireEvent.press(screen.getByRole('tab', { name: 'Hifz' }));
     expect(p.navigateToTab).not.toHaveBeenCalled();
   });
 
@@ -87,7 +87,7 @@ describe('TabletTabBar', () => {
       expect(contrast(j.muted, j.surface)).toBeGreaterThanOrEqual(3);
       const selected = screen.getByText('Today');
       expect(StyleSheet.flatten(selected.props.style).color).toBe(j.tabActiveInk);
-      expect(StyleSheet.flatten(screen.getByText('Read').props.style).color).toBe(j.muted);
+      expect(StyleSheet.flatten(screen.getByText('Mushaf').props.style).color).toBe(j.muted);
       const indicators = screen.getAllByTestId('tab-indicator');
       expect(indicators).toHaveLength(1);
       expect(StyleSheet.flatten(indicators[0].props.style).backgroundColor).toBe(j.tabActive);

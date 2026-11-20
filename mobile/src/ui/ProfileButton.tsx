@@ -4,7 +4,7 @@ import { AccessibleText as Text } from './AccessibleText';
 import { useActiveLearnerId, useMe } from '../api/queries';
 import { useJariya } from '../theme/theme';
 import { Glass } from './Glass';
-import { MAX_FONT_SCALE } from '../theme/type';
+import { MAX_FONT_SCALE, type as font } from '../theme/type';
 
 /** Glass circle with the active learner's initial; opens Settings. */
 export function ProfileButton() {
@@ -31,5 +31,5 @@ export function ProfileButton() {
 
 const styles = StyleSheet.create({
   circle: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  initial: { fontFamily: 'Inter-SemiBold', fontSize: 17 },
+  initial: { fontFamily: font.uiSemiBold, fontSize: 17 },
 });

@@ -14,7 +14,7 @@ import RootLayout from '../../app/_layout';
 import Index from '../../app/index';
 import SignIn from '../../app/sign-in';
 import TabsLayout from '../../app/(tabs)/_layout';
-import Settings from '../../app/(tabs)/settings';
+import Settings from '../../app/settings';
 
 jest.mock('../../src/ui/swift/available', () => ({ swiftUIScreens: () => false }));
 jest.mock('expo-font', () => ({ ...jest.requireActual('expo-font'), useFonts: () => [true, null] }));
@@ -49,7 +49,7 @@ const routes = {
   '(tabs)/today': () => null,
   '(tabs)/read': () => null,
   '(tabs)/memorize': () => null,
-  '(tabs)/settings': Settings,
+  settings: Settings,
   'account/profile': () => <Text>Profile screen</Text>,
   'account/whats-new': () => <Text>{"What's new screen"}</Text>,
   'account/privacy': () => <Text>Privacy screen</Text>,

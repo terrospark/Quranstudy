@@ -1,5 +1,6 @@
-import { router } from 'expo-router';
+import { Redirect, router } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
+import { flags } from '../../src/config/flags';
 import { AccessibleText as Text } from '../../src/ui/AccessibleText';
 import { useActiveLearnerId, useMe } from '../../src/api/queries';
 import { usePlayer } from '../../src/audio/player';
@@ -16,6 +17,7 @@ import { ShimmerList } from '../../src/ui/Shimmer';
 const leave = () => (router.canGoBack() ? router.back() : router.replace('/settings'));
 
 export default function Family() {
+  if (!flags.family) return <Redirect href="/(tabs)/today" />;
   const j = useJariya();
   const me = useMe();
   const activeId = useActiveLearnerId();

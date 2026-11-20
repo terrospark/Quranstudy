@@ -50,6 +50,7 @@ function Gate() {
         <Stack.Protected guard={!!session}>
           <Stack.Screen name="index" />
           <Stack.Screen name="(tabs)" />
+          <Stack.Screen name="settings" options={sheet} />
           <Stack.Screen name="account/privacy" />
           <Stack.Screen name="account/about" />
           <Stack.Screen name="account/profile" />

@@ -1,8 +1,6 @@
-import { JourneySwift } from '../../src/screens/journey/JourneySwift';
-import { JourneyNative } from '../../src/screens/journey/JourneyNative';
-import { swiftUIScreens } from '../../src/ui/swift/available';
+import { Redirect } from 'expo-router';
 
-/** Journey dashboard (QHVLE Phase 5): SwiftUI on iOS, React Native elsewhere. */
-export default function Journey() {
-  return swiftUIScreens() ? <JourneySwift /> : <JourneyNative />;
+/** Journey tab is merged into Today (streak/portions) and Hifz (memorisation map); redirects for deep link compatibility. */
+export default function JourneyTabRedirect() {
+  return <Redirect href="/(tabs)/today" />;
 }

@@ -9,7 +9,7 @@ import SignIn from '../../app/sign-in';
 import TabsLayout from '../../app/(tabs)/_layout';
 import Today from '../../app/(tabs)/today';
 import Family from '../../app/family/index';
-import Settings from '../../app/(tabs)/settings';
+import Settings from '../../app/settings';
 import Profile from '../../app/account/profile';
 import { useThemeSettings } from '../../src/theme/settings';
 import { Alert, type AlertButton } from 'react-native';
@@ -69,7 +69,7 @@ const routes = {
   '(tabs)/read': () => null,
   '(tabs)/memorize': () => null,
   'family/index': Family,
-  '(tabs)/settings': Settings,
+  settings: Settings,
   'account/profile': Profile,
 };
 
@@ -109,8 +109,8 @@ it('Sign out and the account tools live on the Profile screen', async () => {
 
 it('switches theme, appearance and reduce glass', async () => {
   await renderRouter(routes, { initialUrl: '/settings' });
-  await fireEvent.press(await until(() => screen.getByText('Night & Gold')));
-  expect(useThemeSettings.getState().family).toBe('nightGold');
+  await fireEvent.press(await until(() => screen.getByText('Night')));
+  expect(useThemeSettings.getState().family).toBe('night');
   await fireEvent.press(screen.getByText('Dark'));
   expect(useThemeSettings.getState().appearance).toBe('dark');
   await fireEvent(screen.getByRole('switch', { name: 'Reduce glass effects' }), 'valueChange', true);
@@ -119,7 +119,7 @@ it('switches theme, appearance and reduce glass', async () => {
 
 it('the theme control is a SwiftUI segmented control on iOS', async () => {
   await renderRouter(routes, { initialUrl: '/settings' });
-  await until(() => screen.getByText('Night & Gold'));
+  await until(() => screen.getByText('Night'));
   expect(screen.getAllByTestId('swiftui-host').length).toBeGreaterThanOrEqual(1);
 });
 

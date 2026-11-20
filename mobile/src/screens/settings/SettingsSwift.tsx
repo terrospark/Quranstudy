@@ -1,12 +1,13 @@
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Divider, HStack, Image, Picker, Spacer, Text, Toggle, VStack } from '@expo/ui/swift-ui';
 import {
   accessibilityElement,
   accessibilityLabel,
   foregroundStyle,
   frame,
+  onLongPressGesture,
   padding,
   pickerStyle,
   tag,
@@ -17,6 +18,7 @@ import { useActiveLearnerId } from '../../api/queries';
 import { useReadingStats } from '../../api/reading';
 import { TOTAL_AYAT } from '../../api/types';
 import { copy } from '../../copy';
+import { flags } from '../../config/flags';
 import { PRAYER_CITIES, cityById } from '../../features/prayer/cities';
 import { usePrayerLocation } from '../../features/prayer/location';
 import { PRAYER_NAMES, type PrayerName } from '../../features/prayer/times';
@@ -38,14 +40,20 @@ type RowProps = {
   label: string;
   subtitle?: string;
   onPress?: () => void;
+  onLongPress?: () => void;
   trailing?: ReactNode;
   last?: boolean;
 };
 
 /** A paper settings row as SwiftUI: monochrome icon, wrapping text and a quiet chevron. */
-function SwiftRow({ icon, label, subtitle, onPress, trailing, last }: RowProps) {
+function SwiftRow({ icon, label, subtitle, onPress, onLongPress, trailing, last }: RowProps) {
   const j = useJariya();
   const a11y = subtitle ? `${label}, ${subtitle}` : label;
+  const interactionModifiers = onPress
+    ? tappable(a11y, onPress)
+    : onLongPress
+    ? [onLongPressGesture(onLongPress), accessibilityElement('ignore'), accessibilityLabel(a11y)]
+    : [accessibilityElement('ignore'), accessibilityLabel(a11y)];
   return (
     <VStack alignment="leading" spacing={0}>
       <HStack
@@ -53,7 +61,7 @@ function SwiftRow({ icon, label, subtitle, onPress, trailing, last }: RowProps) 
         alignment="center"
         modifiers={[
           frame({ minHeight: 56 }),
-          ...(onPress ? tappable(a11y, onPress) : [accessibilityElement('ignore'), accessibilityLabel(a11y)]),
+          ...interactionModifiers,
         ]}
       >
         <Image systemName={(SF[icon] ?? 'circle') as SFSymbol} size={22} color={j.ink} />
@@ -281,10 +289,11 @@ export function SettingsSwift() {
   const share = () => void shareJariya();
   const appVersion = Constants.expoConfig?.version ?? '—';
   const locale = Intl.DateTimeFormat().resolvedOptions().locale;
+  const [showFlags, setShowFlags] = useState(false);
 
   return (
     <SwiftScreen title={copy.settingsTitle} column="narrow" testID="settings-swift">
-      <PrayerSettingsSwift />
+      {flags.prayer && <PrayerSettingsSwift />}
 
       <Group title={copy.settingsReading}>
         <SwiftRow icon="book" label={copy.settingsReader} subtitle={copy.settingsReaderHint} onPress={() => router.push('/reader/settings')} />
@@ -346,16 +355,35 @@ export function SettingsSwift() {
       </Group>
 
       <Group title={copy.settingsAboutGroup}>
-        <SwiftRow icon="info" label={copy.settingsAppVersion} subtitle={copy.settingsAppVersionValue(appVersion)} />
+        <SwiftRow
+          icon="info"
+          label={copy.settingsAppVersion}
+          subtitle={copy.settingsAppVersionValue(appVersion)}
+          onLongPress={() => setShowFlags((v) => !v)}
+        />
         <SwiftRow icon="language" label={copy.settingsLanguage} subtitle={copy.settingsLanguageValue(locale)} />
         <SwiftRow icon="sparkle" label={copy.settingsWhatsNew} onPress={() => router.push('/account/whats-new')} />
         <SwiftRow icon="lock" label={copy.settingsPrivacy} onPress={() => router.push('/account/privacy')} />
         <SwiftRow icon="info" label={copy.settingsAcknowledgements} onPress={() => router.push('/account/about')} last />
       </Group>
 
+      {showFlags && (
+        <Group title="Experimental Flags">
+          {Object.entries(flags).map(([key, val], idx, arr) => (
+            <SwiftRow
+              key={key}
+              icon="gear"
+              label={key}
+              subtitle={String(val)}
+              last={idx === arr.length - 1}
+            />
+          ))}
+        </Group>
+      )}
+
       <Group title={copy.settingsProfileGroup}>
-        <SwiftRow icon="person" label={copy.settingsProfile} subtitle={copy.settingsProfileHint} onPress={() => router.push('/account/profile')} />
-        <SwiftRow icon="profiles" label={copy.settingsFamily} onPress={() => router.navigate('/family')} last />
+        <SwiftRow icon="person" label={copy.settingsProfile} subtitle={copy.settingsProfileHint} onPress={() => router.push('/account/profile')} last={!flags.family} />
+        {flags.family && <SwiftRow icon="profiles" label={copy.settingsFamily} onPress={() => router.navigate('/family')} last />}
       </Group>
     </SwiftScreen>
   );

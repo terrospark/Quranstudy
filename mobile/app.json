@@ -7,18 +7,15 @@
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "supportsTablet": true,
-      "infoPlist": {
-        "NSLocationWhenInUseUsageDescription": "Jariya uses your location to calculate local prayer times and the direction of the Qibla."
-      }
+      "supportsTablet": true
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#121212",
+        "backgroundColor": "#0B1A15",
         "foregroundImage": "./assets/adaptive-icon.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": true
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -38,18 +35,17 @@
         "expo-splash-screen",
         {
           "image": "./assets/splash-light.png",
-          "backgroundColor": "#F4F6F9",
+          "backgroundColor": "#ECEEEA",
           "imageWidth": 160,
           "resizeMode": "contain",
           "dark": {
             "image": "./assets/splash-dark.png",
-            "backgroundColor": "#0A0C10"
+            "backgroundColor": "#0B1A15"
           }
         }
       ],
       "expo-sharing",
       "expo-asset",
-      "expo-location",
       "expo-notifications"
     ],
     "scheme": "jariya",
