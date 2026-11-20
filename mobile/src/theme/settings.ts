@@ -14,18 +14,21 @@ interface ThemeSettings {
   setHaptics: (haptics: boolean) => void;
 }
 
-/** Version 3 replaces the old Sand family with Paper while preserving alternate themes. */
+/** Version 4 sets Madinah Night as the signature default theme. */
 export function migrateTheme(state: unknown, version: number) {
   const stored = state as { family?: string } | null;
   if (version < 2) return { ...(state as object), family: 'paper' as Family };
   if (stored?.family === 'sand') return { ...(state as object), family: 'paper' as Family };
+  if (version < 4 && (!stored?.family || stored?.family === 'paper')) {
+    return { ...(state as object), family: 'madinahNight' as Family };
+  }
   return state;
 }
 
 export const useThemeSettings = create<ThemeSettings>()(
   persist(
     (set) => ({
-      family: 'paper',
+      family: 'madinahNight',
       appearance: 'system',
       reduceGlass: false,
       haptics: true,
@@ -37,7 +40,7 @@ export const useThemeSettings = create<ThemeSettings>()(
     {
       name: 'jariya.theme',
       storage: createJSONStorage(() => AsyncStorage),
-      version: 3,
+      version: 4,
       migrate: (state, version) => migrateTheme(state, version) as ThemeSettings,
     },
   ),

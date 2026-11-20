@@ -176,7 +176,7 @@ describe('shared UI components', () => {
     mockDark = false;
   });
 
-  it('editorial text uses Fraunces headings and small-caps secondary labels', async () => {
+  it('editorial text uses Reem Kufi headings and small-caps secondary labels', async () => {
     const { EditorialHeading, SectionLabel } = require('../EditorialText') as typeof import('../EditorialText');
     await render(
       <>
@@ -184,9 +184,9 @@ describe('shared UI components', () => {
         <SectionLabel>Continue</SectionLabel>
       </>,
     );
-    expect(flat(screen.getByText('Read'))).toMatchObject({ fontFamily: 'Fraunces-SemiBold', fontSize: 22 });
+    expect(flat(screen.getByText('Read'))).toMatchObject({ fontFamily: 'ReemKufi-SemiBold', fontSize: 22 });
     expect(flat(screen.getByText('Continue'))).toMatchObject({
-      fontFamily: 'Inter-Medium',
+      fontFamily: 'Figtree-Medium',
       fontSize: 12,
       letterSpacing: 0.6,
       textTransform: 'uppercase',
@@ -211,8 +211,8 @@ describe('shared UI components', () => {
       );
       const ring = flat(screen.getByTestId('segmented-pill-selected'));
       expect(ring.borderWidth).toBe(1);
-      expect(ring.borderColor).toBe(pj.goldText);
-      expect(contrast(pj.goldText, pj.track)).toBeGreaterThanOrEqual(3);
+      expect(ring.borderColor).toBe(pj.buttonFill);
+      expect(contrast(pj.buttonFill, pj.track)).toBeGreaterThanOrEqual(3);
       const other = flat(screen.getByRole('radio', { name: 'B' }));
       expect(other.borderWidth).toBe(1);
       expect(other.borderColor).toBe('transparent');

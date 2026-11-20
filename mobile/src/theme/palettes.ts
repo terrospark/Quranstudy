@@ -1,6 +1,6 @@
 import { blend, withAlpha } from './contrast';
 
-export type Family = 'noor' | 'nightGold' | 'paper';
+export type Family = 'limestone' | 'night' | 'madinahNight' | 'paper' | 'noor' | 'nightGold';
 export type Appearance = 'system' | 'light' | 'dark';
 export type DayBand = 'afterFajr' | 'midday' | 'maghrib' | 'night';
 
@@ -15,10 +15,15 @@ export interface Jariya {
   dark: boolean;
   highContrast: boolean;
   bg: string;
+  page: string;
   ink: string;
+  quiet: string;
   soft: string;
   muted: string;
   accent: string;
+  madinah: string;
+  illumination: string;
+  hairline: string;
   buttonFill: string;
   buttonInk: string;
   ringTrack: string;
@@ -42,7 +47,6 @@ export interface Jariya {
   goldFaint: string;
   track: string;
   tabActive: string;
-  /** Icon and label on the active tab capsule. */
   tabActiveInk: string;
   chipOn: string;
   teal: string;
@@ -85,226 +89,179 @@ type Extras = Pick<
   | 'flameText'
   | 'washes'
 >;
+
 type Base = Omit<Jariya, 'highContrast' | 'outline' | 'surface' | keyof Extras>;
 type FullBase = Base & Extras;
 
 const darkGlass = {
-  glassTop: 'rgba(255,255,255,0.12)',
-  glassBottom: 'rgba(255,255,255,0.03)',
-  glassHighlight: 'rgba(255,255,255,0.14)',
+  glassTop: 'rgba(255,255,255,0.08)',
+  glassBottom: 'rgba(255,255,255,0.02)',
+  glassHighlight: 'rgba(255,255,255,0.10)',
   glassShadow: null,
   error: '#F28B82',
 };
+
 const lightGlass = {
-  glassTop: 'rgba(255,255,255,0.95)',
-  glassBottom: 'rgba(255,255,255,0.66)',
+  glassTop: 'rgba(255,255,255,0.92)',
+  glassBottom: 'rgba(255,255,255,0.60)',
   glassHighlight: '#FFFFFF',
   error: '#B3261E',
 };
 
-const noorDark: Base = {
-  family: 'noor',
-  dark: true,
-  bg: '#0A0C10',
-  ink: '#F3F5F8',
-  soft: '#C9D0D9',
-  muted: '#9AA3AF',
-  accent: '#9CC3FF',
-  buttonFill: '#F3F5F8',
-  buttonInk: '#0A0C10',
-  stream2: '#8FB4E8',
-  stream3: '#C9A0DC',
-  ringTrack: 'rgba(255,255,255,0.12)',
-  glassEdge: 'rgba(255,255,255,0.14)',
-  ...darkGlass,
-  sky: { afterFajr: '#1C3550', midday: '#2A2C33', maghrib: '#3A2A1E', night: '#191C3A' },
-};
-
-const noorLight: Base = {
-  family: 'noor',
+// 1. Limestone (Light) - cool stone grey app, warm paper for the Mushaf
+const limestoneLight: FullBase = {
+  family: 'limestone',
   dark: false,
-  bg: '#F4F6F9',
-  ink: '#0D1117',
-  soft: '#3A4350',
-  muted: '#5B6573',
-  accent: '#2F6BD8',
-  buttonFill: '#0D1117',
-  buttonInk: '#F4F6F9',
-  stream2: '#2C7A6B',
-  stream3: '#7A4E9A',
-  ringTrack: 'rgba(13,17,23,0.08)',
-  glassEdge: 'rgba(13,17,23,0.07)',
-  glassShadow: { color: 'rgba(13,17,23,0.10)', blur: 26, y: 8 },
+  bg: '#ECEEEA',
+  page: '#FAF6EC',
+  ink: '#1A1D1B',
+  quiet: '#484F4B',
+  soft: '#484F4B',
+  muted: '#484F4B',
+  madinah: '#1F5A4A',
+  accent: '#1F5A4A',
+  illumination: '#8A6A26',
+  hairline: '#D3D7D1',
+  buttonFill: '#1F5A4A',
+  buttonInk: '#FAF6EC',
+  ringTrack: 'rgba(31,90,74,0.12)',
+  glassEdge: '#D3D7D1',
+  glassShadow: { color: 'rgba(26,29,27,0.08)', blur: 26, y: 8 },
   ...lightGlass,
-  sky: { afterFajr: '#D3E4FA', midday: '#ECEDEF', maghrib: '#F6DCC4', night: '#D9DCF2' },
+  sky: { afterFajr: '#FAF6EC', midday: '#ECEEEA', maghrib: '#FAF6EC', night: '#ECEEEA' },
+  card: '#FAF6EC',
+  cardBorder: '#D3D7D1',
+  sheet: '#FAF6EC',
+  gold: '#8A6A26',
+  goldText: '#8A6A26',
+  goldBadge: 'rgba(138,106,38,0.25)',
+  goldFaint: 'rgba(138,106,38,0.12)',
+  track: '#D3D7D1',
+  tabActive: '#1F5A4A',
+  tabActiveInk: '#FAF6EC',
+  chipOn: '#1F5A4A',
+  teal: '#1F5A4A',
+  tealGraphic: '#1F5A4A',
+  tealInk: '#1F5A4A',
+  tealDeep: '#1A1D1B',
+  tealOutline: '#484F4B',
+  flame: '#1F5A4A',
+  flameText: '#1F5A4A',
+  stream2: '#1F5A4A',
+  stream3: '#8A6A26',
+  washes: {
+    practice: ['#ECEEEA', '#FAF6EC'],
+    banner: ['#FAF6EC', '#ECEEEA'],
+    progress: ['#1F5A4A', '#1F5A4A'],
+    reflect: ['#FAF6EC', '#FAF6EC'],
+  },
 };
 
-const goldDark: Base = {
-  family: 'nightGold',
+// 2. Night (Neutral Dark) - deep slate
+const nightDark: FullBase = {
+  family: 'night',
   dark: true,
-  bg: '#0B1020',
-  ink: '#F4EFE6',
-  soft: '#D6CFC2',
-  muted: '#A49C8D',
-  accent: '#E3BE74',
-  buttonFill: '#E3BE74',
-  buttonInk: '#1A1405',
-  stream2: '#8FB4E8',
-  stream3: '#C9A0DC',
+  bg: '#101312',
+  page: '#171A19',
+  ink: '#EDE9E1',
+  quiet: '#A7ADA9',
+  soft: '#A7ADA9',
+  muted: '#A7ADA9',
+  madinah: '#7FBFA8',
+  accent: '#7FBFA8',
+  illumination: '#D4B26A',
+  hairline: '#262B29',
+  buttonFill: '#7FBFA8',
+  buttonInk: '#101312',
   ringTrack: 'rgba(255,255,255,0.10)',
-  glassEdge: 'rgba(227,190,116,0.20)',
+  glassEdge: '#262B29',
   ...darkGlass,
-  sky: { afterFajr: '#22305A', midday: '#2B2A33', maghrib: '#4A321A', night: '#171C3F' },
-};
-
-const goldLight: Base = {
-  family: 'nightGold',
-  dark: false,
-  bg: '#F7F1E6',
-  ink: '#1B1A17',
-  soft: '#3F3A31',
-  muted: '#6D6455',
-  accent: '#845A0A',
-  buttonFill: '#1B1A17',
-  buttonInk: '#F7F1E6',
-  stream2: '#2C6E8F',
-  stream3: '#7A4E9A',
-  ringTrack: 'rgba(27,26,23,0.08)',
-  glassEdge: 'rgba(27,26,23,0.07)',
-  glassShadow: { color: 'rgba(27,26,23,0.10)', blur: 26, y: 8 },
-  ...lightGlass,
-  sky: { afterFajr: '#F3DDB3', midday: '#EFE9DD', maghrib: '#F2D2B0', night: '#DED9EC' },
-};
-
-const paperLight: FullBase = {
-  family: 'paper',
-  dark: false,
-  bg: '#F5F2EA',
-  ink: '#14202D',
-  soft: '#4A5666',
-  muted: '#4A5666',
-  accent: '#2F5D8C',
-  buttonFill: '#2F5D8C',
-  buttonInk: '#FFFFFF',
-  stream2: '#2F5D8C',
-  stream3: '#7A4E9A',
-  ringTrack: '#DCD6C8',
-  glassTop: '#FBF9F4',
-  glassBottom: '#FBF9F4',
-  glassEdge: '#DCD6C8',
-  glassHighlight: '#FBF9F4',
-  glassShadow: null,
-  error: '#B3261E',
-  sky: { afterFajr: '#FBF9F4', midday: '#FBF9F4', maghrib: '#FBF9F4', night: '#FBF9F4' },
-  card: '#FBF9F4',
-  cardBorder: '#DCD6C8',
-  sheet: '#FBF9F4',
-  gold: '#2F5D8C',
-  goldText: '#2F5D8C',
-  goldBadge: '#DCD6C8',
-  goldFaint: '#DCD6C8',
-  track: '#DCD6C8',
-  tabActive: '#2F5D8C',
-  tabActiveInk: '#FFFFFF',
-  chipOn: '#2F5D8C',
-  teal: '#2F5D8C',
-  tealGraphic: '#2F5D8C',
-  tealInk: '#2F5D8C',
-  tealDeep: '#14202D',
-  tealOutline: '#4A5666',
-  flame: '#2F5D8C',
-  flameText: '#2F5D8C',
+  sky: { afterFajr: '#171A19', midday: '#101312', maghrib: '#171A19', night: '#101312' },
+  card: '#171A19',
+  cardBorder: '#262B29',
+  sheet: '#171A19',
+  gold: '#D4B26A',
+  goldText: '#D4B26A',
+  goldBadge: 'rgba(212,178,106,0.30)',
+  goldFaint: 'rgba(212,178,106,0.15)',
+  track: '#262B29',
+  tabActive: '#7FBFA8',
+  tabActiveInk: '#101312',
+  chipOn: '#7FBFA8',
+  teal: '#7FBFA8',
+  tealGraphic: '#7FBFA8',
+  tealInk: '#7FBFA8',
+  tealDeep: '#EDE9E1',
+  tealOutline: '#A7ADA9',
+  flame: '#7FBFA8',
+  flameText: '#7FBFA8',
+  stream2: '#7FBFA8',
+  stream3: '#D4B26A',
   washes: {
-    practice: ['#F5F2EA', '#F5F2EA'],
-    banner: ['#FBF9F4', '#FBF9F4'],
-    progress: ['#2F5D8C', '#2F5D8C'],
-    reflect: ['#FBF9F4', '#FBF9F4'],
+    practice: ['#101312', '#171A19'],
+    banner: ['#171A19', '#101312'],
+    progress: ['#7FBFA8', '#7FBFA8'],
+    reflect: ['#171A19', '#171A19'],
   },
 };
 
-const paperDark: FullBase = {
-  family: 'paper',
+// 3. Madinah Night (Green Dark) ⭐ The Signature Theme
+const madinahNightDark: FullBase = {
+  family: 'madinahNight',
   dark: true,
-  bg: '#0E141B',
-  ink: '#E9E4D8',
-  soft: '#A3AEBB',
-  muted: '#A3AEBB',
-  accent: '#8DB8EA',
-  buttonFill: '#8DB8EA',
-  buttonInk: '#0E141B',
-  stream2: '#8DB8EA',
-  stream3: '#C9A0DC',
-  ringTrack: '#2A3441',
-  glassTop: '#161E27',
-  glassBottom: '#161E27',
-  glassEdge: '#2A3441',
-  glassHighlight: '#161E27',
-  glassShadow: null,
-  error: '#F28B82',
-  sky: { afterFajr: '#161E27', midday: '#161E27', maghrib: '#161E27', night: '#161E27' },
-  card: '#161E27',
-  cardBorder: '#2A3441',
-  sheet: '#161E27',
-  gold: '#8DB8EA',
-  goldText: '#8DB8EA',
-  goldBadge: '#2A3441',
-  goldFaint: '#2A3441',
-  track: '#2A3441',
-  tabActive: '#8DB8EA',
-  tabActiveInk: '#0E141B',
-  chipOn: '#8DB8EA',
-  teal: '#8DB8EA',
-  tealGraphic: '#8DB8EA',
-  tealInk: '#8DB8EA',
-  tealDeep: '#E9E4D8',
-  tealOutline: '#A3AEBB',
-  flame: '#8DB8EA',
-  flameText: '#8DB8EA',
+  bg: '#0B1A15',
+  page: '#10241D',
+  ink: '#EFE7D2',
+  quiet: '#A9B8AE',
+  soft: '#A9B8AE',
+  muted: '#A9B8AE',
+  madinah: '#5FC79F',
+  accent: '#5FC79F',
+  illumination: '#E2BC62',
+  hairline: '#1C3A30',
+  buttonFill: '#5FC79F',
+  buttonInk: '#0B1A15',
+  ringTrack: 'rgba(95,199,159,0.15)',
+  glassEdge: '#1C3A30',
+  ...darkGlass,
+  sky: { afterFajr: '#10241D', midday: '#0B1A15', maghrib: '#10241D', night: '#0B1A15' },
+  card: '#10241D',
+  cardBorder: '#1C3A30',
+  sheet: '#10241D',
+  gold: '#E2BC62',
+  goldText: '#E2BC62',
+  goldBadge: 'rgba(226,188,98,0.30)',
+  goldFaint: 'rgba(226,188,98,0.15)',
+  track: '#1C3A30',
+  tabActive: '#5FC79F',
+  tabActiveInk: '#0B1A15',
+  chipOn: '#5FC79F',
+  teal: '#5FC79F',
+  tealGraphic: '#5FC79F',
+  tealInk: '#5FC79F',
+  tealDeep: '#EFE7D2',
+  tealOutline: '#A9B8AE',
+  flame: '#5FC79F',
+  flameText: '#5FC79F',
+  stream2: '#5FC79F',
+  stream3: '#E2BC62',
   washes: {
-    practice: ['#0E141B', '#0E141B'],
-    banner: ['#161E27', '#161E27'],
-    progress: ['#8DB8EA', '#8DB8EA'],
-    reflect: ['#161E27', '#161E27'],
+    practice: ['#0B1A15', '#10241D'],
+    banner: ['#10241D', '#0B1A15'],
+    progress: ['#5FC79F', '#5FC79F'],
+    reflect: ['#10241D', '#10241D'],
   },
 };
 
-/** The Sand tokens for the older families, filled from what they already have. */
-function extrasFrom(base: Base, surface: string, outline: string): Extras {
-  return {
-    card: surface,
-    cardBorder: withAlpha(outline, 0.2),
-    sheet: surface,
-    gold: base.accent,
-    goldText: base.accent,
-    goldBadge: withAlpha(base.accent, 0.35),
-    goldFaint: withAlpha(base.accent, 0.15),
-    track: base.ringTrack,
-    tabActive: withAlpha(base.accent, 0.18),
-    tabActiveInk: base.ink,
-    chipOn: base.buttonFill,
-    teal: base.accent,
-    tealGraphic: base.accent,
-    tealInk: base.accent,
-    tealDeep: base.ink,
-    tealOutline: withAlpha(base.accent, 0.4),
-    flame: base.accent,
-    flameText: base.accent,
-    washes: {
-      practice: [base.bg, base.sky.afterFajr],
-      banner: [base.sky.night, base.sky.maghrib],
-      progress: [base.accent, base.stream2],
-      reflect: [base.sky.midday, base.bg],
-    },
-  };
-}
-
-const bases: Record<Family, { light: Base | FullBase; dark: Base | FullBase }> = {
-  noor: { light: noorLight, dark: noorDark },
-  nightGold: { light: goldLight, dark: goldDark },
-  paper: { light: paperLight, dark: paperDark },
+const bases: Record<Family, { light: FullBase; dark: FullBase }> = {
+  limestone: { light: limestoneLight, dark: nightDark },
+  night: { light: limestoneLight, dark: nightDark },
+  madinahNight: { light: limestoneLight, dark: madinahNightDark },
+  // Backward compatibility aliases:
+  paper: { light: limestoneLight, dark: nightDark },
+  noor: { light: limestoneLight, dark: nightDark },
+  nightGold: { light: limestoneLight, dark: madinahNightDark },
 };
-
-const isFull = (base: Base | FullBase): base is FullBase => 'washes' in base;
 
 const cache = new Map<string, Jariya>();
 
@@ -312,22 +269,42 @@ export function palette(family: Family, dark: boolean, highContrast = false): Ja
   const key = `${family}:${dark}:${highContrast}`;
   const hit = cache.get(key);
   if (hit) return hit;
-  const base = dark ? bases[family].dark : bases[family].light;
-  const outline = base.muted;
+
+  const resolvedFamily = bases[family] ? family : 'madinahNight';
+  const base = dark ? bases[resolvedFamily].dark : bases[resolvedFamily].light;
+  const outline = highContrast ? (dark ? '#FFFFFF' : '#000000') : base.muted;
   const surface = blend(base.glassTop, base.bg);
-  const full: FullBase = isFull(base) ? base : { ...base, ...extrasFrom(base, surface, outline) };
+
   const built: Jariya = highContrast
     ? {
-        ...full,
-        highContrast,
-        muted: base.soft,
-        outline: base.ink,
-        cardBorder: withAlpha(base.ink, dark ? 0.48 : 0.32),
-        glassEdge: withAlpha(base.ink, dark ? 0.38 : 0.26),
-        ringTrack: withAlpha(base.ink, dark ? 0.3 : 0.2),
-        surface,
+        ...base,
+        highContrast: true,
+        bg: dark ? '#000000' : '#FFFFFF',
+        page: dark ? '#000000' : '#FFFFFF',
+        ink: dark ? '#FFFFFF' : '#000000',
+        quiet: dark ? '#E6E6E6' : '#1A1A1A',
+        soft: dark ? '#E6E6E6' : '#1A1A1A',
+        muted: dark ? '#E6E6E6' : '#1A1A1A',
+        madinah: dark ? '#8FFFD0' : '#004D3A',
+        accent: dark ? '#8FFFD0' : '#004D3A',
+        illumination: dark ? '#FFD670' : '#5C4300',
+        hairline: dark ? '#FFFFFF' : '#000000',
+        buttonFill: dark ? '#8FFFD0' : '#004D3A',
+        buttonInk: dark ? '#000000' : '#FFFFFF',
+        outline: dark ? '#FFFFFF' : '#000000',
+        card: dark ? '#000000' : '#FFFFFF',
+        cardBorder: dark ? '#FFFFFF' : '#000000',
+        sheet: dark ? '#000000' : '#FFFFFF',
+        track: dark ? '#FFFFFF' : '#000000',
+        surface: dark ? '#000000' : '#FFFFFF',
       }
-    : { ...full, highContrast, outline, surface };
+    : {
+        ...base,
+        highContrast: false,
+        outline,
+        surface,
+      };
+
   cache.set(key, built);
   return built;
 }

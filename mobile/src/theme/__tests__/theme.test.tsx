@@ -84,15 +84,15 @@ describe('useJariya', () => {
 
     const { result } = await renderHook(() => useJariya());
     await act(async () => {});
-    expect(result.current.fonts.ui).toBe('Inter-Regular');
+    expect(result.current.fonts.ui).toBe('Figtree-Regular');
     expect(result.current.highContrast).toBe(false);
 
     await act(async () => {
       listeners.boldTextChanged(true);
       listeners[contrastEvent](true);
     });
-    expect(result.current.fonts.ui).toBe('Inter-Medium');
-    expect(result.current.fonts.uiMedium).toBe('Inter-SemiBold');
+    expect(result.current.fonts.ui).toBe('Figtree-Medium');
+    expect(result.current.fonts.uiMedium).toBe('Figtree-SemiBold');
     expect(result.current.highContrast).toBe(true);
     expect(result.current.muted).toBe(result.current.soft);
     expect(result.current.outline).toBe(result.current.ink);
@@ -115,24 +115,24 @@ describe('persistence', () => {
   });
 });
 
-describe('paper default', () => {
-  it('migrates legacy Sand to Paper and preserves alternate themes', () => {
+describe('theme migration and default', () => {
+  it('migrates legacy Sand and Paper to Madinah Night signature theme', () => {
     expect(migrateTheme({ family: 'noor' }, 1)).toEqual({ family: 'paper' });
     expect(migrateTheme({ family: 'noor' }, 0)).toEqual({ family: 'paper' });
     expect(migrateTheme({ family: 'sand' }, 2)).toEqual({ family: 'paper' });
-    expect(migrateTheme({ family: 'noor' }, 2)).toEqual({ family: 'noor' });
+    expect(migrateTheme({ family: 'paper' }, 3)).toEqual({ family: 'madinahNight' });
     const options = useThemeSettings.persist.getOptions();
-    expect(options.version).toBe(3);
+    expect(options.version).toBe(4);
     expect(options.migrate?.({ family: 'sand' }, 2)).toEqual({ family: 'paper' });
     expect(options.migrate?.({ family: 'nightGold' }, 2)).toEqual({ family: 'nightGold' });
   });
 
-  it('the default theme is sand', () => {
+  it('the default theme is madinahNight', () => {
     let fresh: typeof useThemeSettings | undefined;
     jest.isolateModules(() => {
       // eslint-disable-next-line @typescript-eslint/no-require-imports
       fresh = require('../settings').useThemeSettings;
     });
-    expect(fresh?.getInitialState().family).toBe('paper');
+    expect(fresh?.getInitialState().family).toBe('madinahNight');
   });
 });

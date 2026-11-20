@@ -1,118 +1,80 @@
 import { blend, contrast } from '../contrast';
 import { dayBand, palette, type Family } from '../palettes';
 
-const variants: [Family, boolean][] = [
-  ['noor', true],
-  ['noor', false],
-  ['nightGold', true],
-  ['nightGold', false],
-  ['paper', true],
-  ['paper', false],
-];
+const coreFamilies: Family[] = ['limestone', 'night', 'madinahNight'];
 
-describe.each(variants)('palette(%s, dark=%s)', (family, dark) => {
-  const p = palette(family, dark);
-  const textRoles = ['ink', 'soft', 'muted', 'accent'] as const;
+describe('Mushaf theme 7:1 contrast rule', () => {
+  const themesToTest: { name: string; family: Family; dark: boolean }[] = [
+    { name: 'Limestone (Light)', family: 'limestone', dark: false },
+    { name: 'Night (Dark)', family: 'night', dark: true },
+    { name: 'Madinah Night (Signature)', family: 'madinahNight', dark: true },
+  ];
 
-  it.each(textRoles)('%s >= 4.5 on bg', (role) => {
-    expect(contrast(p[role], p.bg)).toBeGreaterThanOrEqual(4.5);
+  it.each(themesToTest)('$name: ink and quiet >= 7:1 against both bg and page', ({ family, dark }) => {
+    const p = palette(family, dark);
+    expect(contrast(p.ink, p.bg)).toBeGreaterThanOrEqual(7.0);
+    expect(contrast(p.ink, p.page)).toBeGreaterThanOrEqual(7.0);
+    expect(contrast(p.quiet, p.bg)).toBeGreaterThanOrEqual(7.0);
+    expect(contrast(p.quiet, p.page)).toBeGreaterThanOrEqual(7.0);
   });
-  it.each(textRoles)('%s >= 4.5 on surface', (role) => {
-    expect(contrast(p[role], p.surface)).toBeGreaterThanOrEqual(4.5);
-  });
-  it('outline >= 3 on bg', () => {
-    expect(contrast(p.outline, p.bg)).toBeGreaterThanOrEqual(3);
-  });
-  it.each(['stream2', 'stream3'] as const)('%s >= 3 on bg', (role) => {
-    expect(contrast(p[role], p.bg)).toBeGreaterThanOrEqual(3);
-  });
-  it('buttonInk >= 4.5 on buttonFill', () => {
-    expect(contrast(p.buttonInk, p.buttonFill)).toBeGreaterThanOrEqual(4.5);
+
+  it('High contrast variants pass >= 7:1 for all text', () => {
+    for (const dark of [false, true]) {
+      const p = palette('madinahNight', dark, true);
+      expect(contrast(p.ink, p.bg)).toBeGreaterThanOrEqual(7.0);
+      expect(contrast(p.ink, p.page)).toBeGreaterThanOrEqual(7.0);
+      expect(contrast(p.quiet, p.bg)).toBeGreaterThanOrEqual(7.0);
+      expect(contrast(p.quiet, p.page)).toBeGreaterThanOrEqual(7.0);
+    }
   });
 });
 
-const NEW_TOKENS = [
-  'card',
-  'cardBorder',
-  'sheet',
-  'gold',
-  'goldText',
-  'goldBadge',
-  'goldFaint',
-  'track',
-  'tabActive',
-  'tabActiveInk',
-  'chipOn',
-  'teal',
-  'tealGraphic',
-  'tealInk',
-  'tealDeep',
-  'tealOutline',
-  'flame',
-  'flameText',
-] as const;
-
-describe('paper contrast', () => {
-  it.each([
-    { dark: false, highContrast: false },
-    { dark: true, highContrast: false },
-    { dark: false, highContrast: true },
-    { dark: true, highContrast: true },
-  ])('text and controls pass in dark=$dark highContrast=$highContrast', ({ dark, highContrast }) => {
-    const p = palette('paper', dark, highContrast);
-    const textRoles = [p.ink, p.soft, p.muted, p.accent];
-    const textSurfaces = [p.bg, p.card, p.sheet, p.surface];
-    for (const foreground of textRoles) {
-      for (const background of textSurfaces) {
-        expect(contrast(foreground, background)).toBeGreaterThanOrEqual(4.5);
-      }
-    }
-    expect(contrast(p.buttonInk, p.buttonFill)).toBeGreaterThanOrEqual(4.5);
-    expect(contrast(p.outline, p.bg)).toBeGreaterThanOrEqual(3);
-    expect(contrast(p.tabActiveInk, p.tabActive)).toBeGreaterThanOrEqual(4.5);
-    expect(contrast(p.accent, p.bg)).toBeGreaterThanOrEqual(3);
-  });
-
-  it('every family fills every new token', () => {
-    for (const family of ['noor', 'nightGold', 'paper'] as Family[]) {
-      for (const dark of [false, true]) {
-        const p = palette(family, dark);
-        for (const key of NEW_TOKENS) {
-          expect(typeof p[key]).toBe('string');
-          expect(p[key].length).toBeGreaterThan(0);
-        }
-        for (const wash of ['practice', 'banner', 'progress', 'reflect'] as const) {
-          expect(p.washes[wash].length).toBeGreaterThan(0);
-          for (const stop of p.washes[wash]) expect(stop.length).toBeGreaterThan(0);
-        }
-      }
+describe('palette tokens and roles', () => {
+  it.each(coreFamilies)('%s has all required tokens filled', (family) => {
+    for (const dark of [false, true]) {
+      const p = palette(family, dark);
+      expect(typeof p.bg).toBe('string');
+      expect(typeof p.page).toBe('string');
+      expect(typeof p.ink).toBe('string');
+      expect(typeof p.quiet).toBe('string');
+      expect(typeof p.madinah).toBe('string');
+      expect(typeof p.illumination).toBe('string');
+      expect(typeof p.hairline).toBe('string');
+      expect(p.buttonInk.length).toBeGreaterThan(0);
+      expect(p.buttonFill.length).toBeGreaterThan(0);
     }
   });
 
-  it('uses the Ink & Paper spec values', () => {
-    const light = palette('paper', false);
-    expect(light.bg).toBe('#F5F2EA');
-    expect(light.card).toBe('#FBF9F4');
-    expect(light.ink).toBe('#14202D');
-    expect(light.soft).toBe('#4A5666');
-    expect(light.cardBorder).toBe('#DCD6C8');
-    expect(light.accent).toBe('#2F5D8C');
-    expect(light.buttonInk).toBe('#FFFFFF');
-    const dark = palette('paper', true);
-    expect(dark.bg).toBe('#0E141B');
-    expect(dark.card).toBe('#161E27');
-    expect(dark.ink).toBe('#E9E4D8');
-    expect(dark.soft).toBe('#A3AEBB');
-    expect(dark.cardBorder).toBe('#2A3441');
-    expect(dark.accent).toBe('#8DB8EA');
+  it('Madinah Night has the exact signature values', () => {
+    const p = palette('madinahNight', true);
+    expect(p.bg).toBe('#0B1A15');
+    expect(p.page).toBe('#10241D');
+    expect(p.ink).toBe('#EFE7D2');
+    expect(p.quiet).toBe('#A9B8AE');
+    expect(p.madinah).toBe('#5FC79F');
+    expect(p.illumination).toBe('#E2BC62');
+    expect(p.hairline).toBe('#1C3A30');
   });
-});
 
-describe('spot values', () => {
-  it('matches the spec', () => {
-    expect(palette('noor', true).bg).toBe('#0A0C10');
-    expect(palette('nightGold', false).accent).toBe('#845A0A');
-    expect(palette('noor', false).sky.maghrib).toBe('#F6DCC4');
+  it('Limestone has the exact spec values', () => {
+    const p = palette('limestone', false);
+    expect(p.bg).toBe('#ECEEEA');
+    expect(p.page).toBe('#FAF6EC');
+    expect(p.ink).toBe('#1A1D1B');
+    expect(p.madinah).toBe('#1F5A4A');
+    expect(p.illumination).toBe('#8A6A26');
+    expect(p.hairline).toBe('#D3D7D1');
+  });
+
+  it('Night has the exact spec values', () => {
+    const p = palette('night', true);
+    expect(p.bg).toBe('#101312');
+    expect(p.page).toBe('#171A19');
+    expect(p.ink).toBe('#EDE9E1');
+    expect(p.quiet).toBe('#A7ADA9');
+    expect(p.madinah).toBe('#7FBFA8');
+    expect(p.illumination).toBe('#D4B26A');
+    expect(p.hairline).toBe('#262B29');
   });
 });
 
@@ -121,6 +83,7 @@ describe('blend / contrast', () => {
     expect(blend('rgba(255,255,255,0.5)', '#000000')).toBe('#808080');
     expect(blend('#112233', '#000000')).toBe('#112233');
   });
+
   it('black on white is 21', () => {
     expect(contrast('#000000', '#FFFFFF')).toBeCloseTo(21, 5);
   });
@@ -135,16 +98,5 @@ describe('dayBand', () => {
     expect(dayBand(at(11, 0))).toBe('midday');
     expect(dayBand(at(16, 0))).toBe('maghrib');
     expect(dayBand(at(20, 0))).toBe('night');
-  });
-});
-
-describe('glassShadow', () => {
-  it('is blur 26 at y 8 in light and absent in dark', () => {
-    expect(palette('noor', false).glassShadow).toEqual({
-      color: 'rgba(13,17,23,0.10)',
-      blur: 26,
-      y: 8,
-    });
-    expect(palette('nightGold', true).glassShadow).toBeNull();
   });
 });

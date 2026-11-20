@@ -13,32 +13,36 @@ describe('type tokens', () => {
     }
   });
 
-  it('keeps the existing families registered', () => {
-    for (const k of ['Sora-SemiBold', 'Inter-Regular', 'AmiriQuran', 'NotoKufiArabic-Regular']) {
+  it('keeps the core Quran and UI families registered', () => {
+    for (const k of ['AmiriQuran', 'UthmanicHafs', 'NotoKufiArabic-Regular', 'Figtree-Regular', 'CrimsonPro-Regular', 'ReemKufi']) {
       expect(Object.keys(fonts)).toContain(k);
     }
   });
 
-  it('has the exact family names and scale', () => {
-    expect(type).toEqual({
-      display: 'Fraunces-SemiBold',
-      inter: 'Inter-Regular',
-      interMedium: 'Inter-Medium',
-      interSemiBold: 'Inter-SemiBold',
-      ui: 'Inter-Regular',
-      uiMedium: 'Inter-Medium',
-      uiSemiBold: 'Inter-SemiBold',
-      reading: 'CrimsonPro-Regular',
-      readingBold: 'CrimsonPro-SemiBold',
+  it('has the exact family names and scale per Mushaf spec', () => {
+    expect(type.display).toBe('ReemKufi-SemiBold');
+    expect(type.ui).toBe('Figtree-Regular');
+    expect(type.uiMedium).toBe('Figtree-Medium');
+    expect(type.uiSemiBold).toBe('Figtree-SemiBold');
+    expect(type.reading).toBe('CrimsonPro-Regular');
+    expect(type.readingBold).toBe('CrimsonPro-SemiBold');
+
+    expect(scale).toEqual({
+      display: 40,
+      title: 40,
+      headline: 28,
+      heading: 22,
+      body: 17,
+      small: 15,
+      caption: 13,
     });
-    expect(scale).toEqual({ title: 32, heading: 22, body: 17, small: 14, caption: 12 });
     expect(Object.isFrozen(type)).toBe(true);
     expect(Object.isFrozen(scale)).toBe(true);
   });
 
-  it('ships an OFL licence file for each new family', () => {
+  it('ships an OFL licence file for bundled families', () => {
     const files = fs.readdirSync(path.join(__dirname, '../../../assets/fonts'));
-    for (const f of ['OFL-Fraunces.txt', 'OFL-CrimsonPro.txt']) {
+    for (const f of ['OFL-ReemKufi.txt', 'OFL-CrimsonPro.txt', 'OFL-Figtree.txt']) {
       expect(files).toContain(f);
     }
   });
