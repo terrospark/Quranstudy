@@ -1,4 +1,4 @@
-import { Children, Profiler, type ReactElement, type ReactNode } from 'react';
+import { Profiler, type ReactElement } from 'react';
 import { AccessibilityInfo, AppState, StyleSheet, type AppStateStatus } from 'react-native';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -10,6 +10,7 @@ import {
   useRecitation,
   useReciters,
   useVerses,
+  useVersesByPage,
   useWird,
 } from '../../../api/queries';
 import { copy } from '../../../copy';
@@ -26,6 +27,7 @@ import { useTips } from '../../../state/tips';
 import { AyahActions } from '../AyahActions';
 import { verseHighlight } from '../highlight';
 import { ReaderScreen } from '../ReaderScreen';
+import { uthmanicHafsText } from '../MushafLines';
 import { ReaderSettingsSheet } from '../ReaderSettingsSheet';
 import { ReciterSheet } from '../ReciterSheet';
 import { useReaderSettings } from '../readerSettings';
@@ -56,6 +58,7 @@ jest.mock('../../../api/queries', () => ({
   useRecitation: jest.fn(),
   useReciters: jest.fn(),
   useVerses: jest.fn(),
+  useVersesByPage: jest.fn(),
   useWird: jest.fn(),
 }));
 jest.mock('../../../api/vocab', () => ({
@@ -166,6 +169,11 @@ const baqarah: Chapter = {
   bismillahPre: true,
 };
 
+/** Serve a fixture as printed pages, cut by the page number each verse carries. */
+const pagesFrom = (data: readonly Verse[]) => (page: number) => ({
+  data: data.filter((item) => item.pageNumber === page),
+});
+
 const wird = (done: string[] = []): WirdState => ({
   settings: { unit: 'ayahs', amount: 3, reminderTime: null, timezone: 'UTC' },
   today: { date: '2026-11-08', amountDone: done.length, completed: false },
@@ -190,10 +198,6 @@ const insets = { top: 0, bottom: 0, left: 0, right: 0 };
 const wrap = (el: ReactElement) => <SafeAreaProvider initialMetrics={{ frame, insets }}>{el}</SafeAreaProvider>;
 
 const bg = (testID: string) => StyleSheet.flatten(screen.getByTestId(testID).props.style).backgroundColor;
-const renderedMushafLine = (listProps: { renderItem: (info: { item: unknown }) => ReactNode }, item: unknown) => {
-  const row = listProps.renderItem({ item }) as ReactElement<{ children?: ReactNode }>;
-  return Children.toArray(row.props.children)[0] as ReactElement;
-};
 
 beforeEach(() => {
   jest.clearAllMocks();
@@ -218,6 +222,7 @@ beforeEach(() => {
   (useActiveLearnerId as jest.Mock).mockReturnValue('l1');
   (useChapters as jest.Mock).mockReturnValue({ data: [fatihah], isLoading: false, error: null, refetch: jest.fn() });
   (useVerses as jest.Mock).mockReturnValue({ data: verses, isLoading: false, error: null, refetch: jest.fn() });
+  (useVersesByPage as jest.Mock).mockReturnValue({ data: [] });
   (useWird as jest.Mock).mockReturnValue({ data: wird(['1:1']) });
   (useMarkDone as jest.Mock).mockReturnValue({ mutate: markDone });
   (useRecitation as jest.Mock).mockReturnValue({ data: recitation });
@@ -289,7 +294,8 @@ describe('follow-along highlight', () => {
 });
 
 describe('Mushaf layout and glow highlight', () => {
-  it.skip('renders Quran lines without glosses or translations when Mushaf is selected', async () => {
+  it('renders Quran lines without glosses or translations when Mushaf is selected', async () => {
+    (useVersesByPage as jest.Mock).mockImplementation(pagesFrom(verses));
     await render(wrap(
       <>
         <ReaderSettingsSheet />
@@ -302,9 +308,6 @@ describe('Mushaf layout and glow highlight', () => {
     const line = screen.getByTestId('line-1:1');
     await act(async () => {
       fireEvent(line, 'layout', { nativeEvent: { layout: { width: 360, height: 40, x: 0, y: 0 } } });
-      screen.getAllByTestId(/^mushaf-measure-/, { includeHiddenElements: true }).forEach((token) => {
-        fireEvent(token, 'layout', { nativeEvent: { layout: { width: 40, height: 30, x: 0, y: 0 } } });
-      });
     });
     await waitFor(() => {
       expect(screen.getByTestId('mushaf-word-1:1:1')).toBeTruthy();
@@ -481,34 +484,66 @@ describe('reader screen', () => {
 describe('leaving the reader', () => {
   const BISMILLAH = 'بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ';
 
-  it('renders the Surah banner with verse 1 instead of as a global Mushaf list header', async () => {
+  it('renders the Mushaf as a paged book, not the word-by-word list', async () => {
     useReaderSettings.setState({ layout: 'mushaf' });
     (useChapters as jest.Mock).mockReturnValue({ data: [baqarah], isLoading: false, error: null });
     (useVerses as jest.Mock).mockReturnValue({ data: baqarahVerses, isLoading: false, error: null, refetch: jest.fn() });
     await render(wrap(<ReaderScreen chapter={2} />));
 
-    const listProps = (FlashList as unknown as jest.Mock).mock.calls.at(-1)![0];
-    expect(listProps.ListHeaderComponent).toBeUndefined();
-    expect(screen.getByTestId('mushaf-chapter-header')).toBeTruthy();
-    expect(screen.getByText('البقرة')).toBeTruthy();
-    expect(screen.getByText(BISMILLAH)).toBeTruthy();
+    expect(screen.getByTestId('mushaf-pager')).toBeTruthy();
+    expect(screen.queryByTestId('reader-list')).toBeNull();
   });
 
-  it('keeps the Surah banner off the requested mid-chapter line', async () => {
+  it('opens the Mushaf with tappable chrome, and tapping the page hides it for immersive reading', async () => {
     useReaderSettings.setState({ layout: 'mushaf' });
     (useVerses as jest.Mock).mockReturnValue({ data: baqarahVerses, isLoading: false, error: null, refetch: jest.fn() });
-    await render(wrap(<ReaderScreen chapter={2} initialVerse={12} />));
+    await render(wrap(<ReaderScreen chapter={2} />));
 
-    const listProps = (FlashList as unknown as jest.Mock).mock.calls.at(-1)![0];
-    const targetLine = listProps.data.find(
-      (item: { type: string; verseKeys?: string[] }) => item.type === 'line' && item.verseKeys?.includes('2:12'),
-    );
-    const rendered = listProps.renderItem({ item: targetLine }) as ReactElement<{ children: ReactNode }>;
-    const children = rendered.props.children;
-    expect(Array.isArray(children) ? children[0] : null).toBeFalsy();
+    // One chrome system: the old floating toolbar stack is not rendered in Mushaf at all,
+    // but the replacement overlay IS available on open so the reader's buttons work immediately.
+    expect(screen.queryByTestId('reader-bottom-stack')).toBeNull();
+    expect(screen.getByTestId('mushaf-overlay')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Reader settings' })).toBeTruthy();
+    expect(screen.getByTestId('mushaf-page-input')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Search' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Playback options' })).toBeTruthy();
+    await act(async () => { await Promise.resolve(); });
+    await fireEvent.press(screen.getByTestId('reader-page-background'));
+    expect(screen.queryByTestId('mushaf-overlay')).toBeNull();
   });
 
-  it('places each Mushaf page footer after its lines and labels that page', async () => {
+  it('keeps the printed Mushaf page perfectly static when the chrome disappears', async () => {
+    useReaderSettings.setState({ layout: 'mushaf' });
+    (useChapters as jest.Mock).mockReturnValue({ data: [baqarah], isLoading: false, error: null });
+    (useVerses as jest.Mock).mockReturnValue({ data: baqarahVerses, isLoading: false, error: null, refetch: jest.fn() });
+    (useVersesByPage as jest.Mock).mockImplementation(pagesFrom(baqarahVerses));
+    await render(wrap(<ReaderScreen chapter={2} />));
+
+    const before = JSON.stringify(screen.getByTestId('mushaf-page-3').props.style);
+    await act(async () => { await Promise.resolve(); });
+    await fireEvent.press(screen.getByTestId('reader-page-background'));
+
+    expect(screen.queryByTestId('mushaf-overlay')).toBeNull();
+    // The chrome fades, but the page's frame (padding / height) must not change by a single point.
+    expect(JSON.stringify(screen.getByTestId('mushaf-page-3').props.style)).toBe(before);
+  });
+
+  it('puts the surah banner on the page that holds verse 1, once', async () => {
+    useReaderSettings.setState({ layout: 'mushaf' });
+    (useChapters as jest.Mock).mockReturnValue({ data: [baqarah], isLoading: false, error: null });
+    (useVerses as jest.Mock).mockReturnValue({ data: baqarahVerses, isLoading: false, error: null, refetch: jest.fn() });
+    (useVersesByPage as jest.Mock).mockImplementation(pagesFrom(baqarahVerses));
+    await render(wrap(<ReaderScreen chapter={2} />));
+
+    expect(screen.getAllByTestId('mushaf-chapter-header')).toHaveLength(1);
+    // The name is in the page header as well as the panel; the panel is the one under test here.
+    expect(within(screen.getByTestId('mushaf-chapter-header')).getByText('سُورَةُ البقرة')).toBeTruthy();
+    expect(screen.getAllByTestId('mushaf-page-surah').length).toBeGreaterThan(0);
+    // The page sets the basmala in the Madinah face, so it carries the font's own marks.
+    expect(screen.getByText(uthmanicHafsText(BISMILLAH))).toBeTruthy();
+  });
+
+  it('gives each printed page its own footer with the page number', async () => {
     useReaderSettings.setState({ layout: 'mushaf' });
     const pagedVerses = baqarahVerses.slice(0, 3).map((item, index) => {
       const pageNumber = index < 2 ? 3 : 4;
@@ -519,114 +554,34 @@ describe('leaving the reader', () => {
         words: item.words.map((w) => ({ ...w, pageNumber, lineNumber })),
       };
     });
+    (useChapters as jest.Mock).mockReturnValue({ data: [baqarah], isLoading: false, error: null });
     (useVerses as jest.Mock).mockReturnValue({ data: pagedVerses, isLoading: false, error: null, refetch: jest.fn() });
-    await render(wrap(<ReaderScreen chapter={2} />));
+    (useVersesByPage as jest.Mock).mockImplementation(pagesFrom(pagedVerses));
+    const first = await render(wrap(<ReaderScreen chapter={2} />));
+    const footer = screen.getByTestId('mushaf-page-footer-3');
+    expect(within(footer).getByText('3')).toBeTruthy();
+    // The number sits in a reserved strip in normal flow — never absolutely positioned over
+    // the text, which is what made it overlap the last line on surah-heavy pages like 603.
+    expect(StyleSheet.flatten(footer.parent?.props.style)?.position).not.toBe('absolute');
+    await first.unmount();
 
-    const listProps = (FlashList as unknown as jest.Mock).mock.calls.at(-1)![0];
-    expect(listProps.data.map((item: { key: string }) => item.key)).toEqual([
-      'line-3:1',
-      'line-3:2',
-      'footer-3',
-      'line-4:1',
-      'footer-4',
-    ]);
-    expect(within(screen.getByTestId('mushaf-page-footer-3')).getByText('٣')).toBeTruthy();
-    expect(within(screen.getByTestId('mushaf-page-footer-4')).getByText('٤')).toBeTruthy();
+    // Opening at the ayah on page 4 turns the book to page 4.
+    await render(wrap(<ReaderScreen chapter={2} initialVerse={3} />));
+    expect(within(screen.getByTestId('mushaf-page-footer-4')).getByText('4')).toBeTruthy();
   });
 
-  it('renders verses through FlashList', async () => {
-    await render(wrap(<ReaderScreen chapter={1} />));
-    const calls = (FlashList as unknown as jest.Mock).mock.calls;
-    expect(calls.length).toBeGreaterThan(0);
-    expect(calls[calls.length - 1][0].data).toHaveLength(verses.length);
-    // An ayah only half hidden under the header does not count as on screen.
-    expect(calls[calls.length - 1][0].viewabilityConfig).toEqual({ itemVisiblePercentThreshold: 20 });
-  });
-
-  it('opens at ?verse=N on the first render, with the ayah below the header', async () => {
-    await render(wrap(<ReaderScreen chapter={1} initialVerse={3} />));
-    const calls = (FlashList as unknown as jest.Mock).mock.calls;
-    // Right from the list's first render: it never shows ayah 1 first and then jumps.
-    const first = calls[0][0];
-    expect(first.initialScrollIndex).toBe(2);
-    // FlashList scrolls to the item's top plus viewOffset, so the ayah sits -viewOffset from
-    // the top of the screen: the header is 44 pt here (no inset), and it must clear it.
-    const onScreen = -first.initialScrollIndexParams.viewOffset;
-    // Header 44, plus the 8 pt the text keeps clear of it (the player sits at the bottom now).
-    expect(onScreen).toBe(52);
-    expect(onScreen).toBeGreaterThanOrEqual(44);
-  });
-
-  it('opens Mushaf layout at the line containing the requested verse', async () => {
+  it('highlights only the ayah the reader opened at', async () => {
     useReaderSettings.setState({ layout: 'mushaf' });
     (useVerses as jest.Mock).mockReturnValue({ data: baqarahVerses, isLoading: false, error: null, refetch: jest.fn() });
+    (useVersesByPage as jest.Mock).mockImplementation(pagesFrom(baqarahVerses));
     await render(wrap(<ReaderScreen chapter={2} initialVerse={12} />));
-    const listProps = (FlashList as unknown as jest.Mock).mock.calls.at(-1)![0];
-    const verseLineIndex = listProps.data.findIndex(
-      (item: { type: string; verseKeys?: string[] }) => item.type === 'line' && item.verseKeys?.includes('2:12'),
-    );
-    expect(verseLineIndex).toBeGreaterThan(0);
-    expect(listProps.initialScrollIndex).toBe(verseLineIndex);
-  });
-
-  it('renders Mushaf layout at the top for a verse beyond the chapter', async () => {
-    useReaderSettings.setState({ layout: 'mushaf' });
-    (useVerses as jest.Mock).mockReturnValue({ data: baqarahVerses, isLoading: false, error: null, refetch: jest.fn() });
-    await render(wrap(<ReaderScreen chapter={2} initialVerse={9999} />));
-    expect(screen.getByTestId('reader-list')).toBeTruthy();
-    const listProps = (FlashList as unknown as jest.Mock).mock.calls.at(-1)![0];
-    expect(listProps.initialScrollIndex).toBeUndefined();
-  });
-
-  it('opens the Mushaf word sheet without auto-playing the word', async () => {
-    useReaderSettings.setState({ layout: 'mushaf' });
-    (useVerses as jest.Mock).mockReturnValue({ data: baqarahVerses, isLoading: false, error: null, refetch: jest.fn() });
-    await render(wrap(<ReaderScreen chapter={2} />));
     await act(async () => {
-      fireEvent(screen.getByTestId('line-3:1'), 'layout', { nativeEvent: { layout: { width: 360, height: 40, x: 0, y: 0 } } });
-      screen.getAllByTestId(/^mushaf-measure-/, { includeHiddenElements: true }).forEach((token) => {
-        fireEvent(token, 'layout', { nativeEvent: { layout: { width: 40, height: 30, x: 0, y: 0 } } });
+      screen.getAllByTestId(/^line-/, { includeHiddenElements: true }).forEach((line) => {
+        fireEvent(line, 'layout', { nativeEvent: { layout: { width: 360, height: 40, x: 0, y: 0 } } });
       });
     });
-    const wordButton = await screen.findByTestId('mushaf-word-2:1:1');
-
-    await fireEvent.press(wordButton);
-
-    expect(router.push).toHaveBeenCalledWith('/reader/word?loc=2:1:1');
-    expect(actions.playWord).not.toHaveBeenCalled();
-  });
-
-  it('highlights only the requested Mushaf verse', async () => {
-    useReaderSettings.setState({ layout: 'mushaf' });
-    (useVerses as jest.Mock).mockReturnValue({ data: baqarahVerses, isLoading: false, error: null, refetch: jest.fn() });
-    await render(wrap(<ReaderScreen chapter={2} initialVerse={12} />));
-    const listProps = (FlashList as unknown as jest.Mock).mock.calls.at(-1)![0];
-    const targetLine = listProps.data.find(
-      (item: { type: string; verseKeys?: string[] }) => item.type === 'line' && item.verseKeys?.includes('2:12'),
-    );
-    const previousLine = listProps.data.find(
-      (item: { type: string; verseKeys?: string[] }) => item.type === 'line' && item.verseKeys?.includes('2:11'),
-    );
-    const line = renderedMushafLine(listProps, targetLine);
-    const previous = renderedMushafLine(listProps, previousLine);
-    await screen.unmount();
-    await render(wrap(<>{line}{previous}</>));
     expect(bg('mushaf-word-surface-2:12:1')).toBe(hl.band);
     expect(bg('mushaf-word-surface-2:11:1')).toBe('transparent');
-  });
-
-  it('does not highlight an invalid starting verse', async () => {
-    useReaderSettings.setState({ layout: 'mushaf' });
-    (useVerses as jest.Mock).mockReturnValue({ data: baqarahVerses, isLoading: false, error: null, refetch: jest.fn() });
-    await render(wrap(<ReaderScreen chapter={2} initialVerse={9999} />));
-    const listProps = (FlashList as unknown as jest.Mock).mock.calls.at(-1)![0];
-    const targetLine = listProps.data.find(
-      (item: { type: string; verseKeys?: string[] }) => item.type === 'line' && item.verseKeys?.includes('2:12'),
-    );
-    const line = renderedMushafLine(listProps, targetLine);
-    await screen.unmount();
-    await render(wrap(line));
-    expect(bg('mushaf-word-surface-2:12:1')).toBe('transparent');
   });
 
   it('opens at the top without ?verse= (or at ayah 1)', async () => {

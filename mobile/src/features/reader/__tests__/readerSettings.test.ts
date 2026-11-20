@@ -53,9 +53,9 @@ describe('reader settings persistence defaults', () => {
     expect(merged.highlightStyle).toBe('box');
   });
 
-  it('opens the word-by-word reader even when Mushaf was saved, and drops a saved edition', () => {
+  it('honours a saved Mushaf choice and drops a saved edition', () => {
     const merged = mergeReaderSettings({ layout: 'mushaf', edition: 'madinah-print' }, useReaderSettings.getState());
-    expect(merged.layout).toBe('wordByWord');
+    expect(merged.layout).toBe('mushaf');
     expect(merged).not.toHaveProperty('edition');
   });
 

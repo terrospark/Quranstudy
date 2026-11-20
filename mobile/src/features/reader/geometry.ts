@@ -27,6 +27,17 @@ const GLOSS_MAX_WIDTH = 110;
 export const SYSTEM_SCALE_CAP = MAX_FONT_SCALE;
 
 /**
+ * Mushaf page type snaps to a small ladder so a page never renders at a hair's-breadth
+ * different size from the one before it. Snapping rounds down, so a page always still fits.
+ */
+export const MUSHAF_TYPE_STEP = 0.025;
+
+export function snapMushafTypeScale(scale: number): number {
+  if (!Number.isFinite(scale) || scale <= 0) return MUSHAF_TYPE_STEP;
+  return Math.floor(scale / MUSHAF_TYPE_STEP + 1e-6) * MUSHAF_TYPE_STEP;
+}
+
+/**
  * `fontScale` is the reader's text-size setting; `systemScale` is the device's text size
  * (`PixelRatio.getFontScale()`), capped at 200% and applied by hand, since the texts themselves
  * are told not to scale. `script` picks the Arabic face, whose glyphs differ in height.

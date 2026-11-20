@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { Button, Text } from '@expo/ui/swift-ui';
+import { Button, Text, VStack } from '@expo/ui/swift-ui';
 import { accessibilityLabel, buttonBorderShape, buttonStyle, foregroundStyle, frame, lineLimit, tint } from '@expo/ui/swift-ui/modifiers';
 import { StyleSheet, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -22,10 +22,14 @@ interface Props {
   portion?: string;
   /** Opens the tafsir for the ayah in view. */
   onTafsir?: () => void;
+  /** Reveals the header with a native spring; omit for chrome that is always shown. */
+  revealed?: boolean;
+  /** "Page N, Juz' N" under the surah name in the Mushaf layout. */
+  mushafSubtitle?: string;
 }
 
 /** The reader's header with native buttons: back, the surah chip, tafsir, the map, more and close. */
-export function ReaderHeaderSwift({ chapter, meta, onClose, portion, onTafsir }: Props) {
+export function ReaderHeaderSwift({ chapter, meta, onClose, portion, onTafsir, revealed, mushafSubtitle }: Props) {
   const j = useJariya();
   const insets = useSafeAreaInsets();
   const showTranslation = useReaderSettings((s) => s.showTranslation);
@@ -35,7 +39,7 @@ export function ReaderHeaderSwift({ chapter, meta, onClose, portion, onTafsir }:
 
   return (
     <Glass kind="chrome" strength="bar" radius={0} style={[styles.header, { paddingTop: insets.top, height: insets.top + HEADER_HEIGHT }]}>
-      <ChromeHost height={HEADER_HEIGHT} width={width} radius={0} spacing={2}>
+      <ChromeHost height={HEADER_HEIGHT} width={width} radius={0} spacing={2} revealed={revealed} hiddenOffset={-24}>
         <SwiftIconButton hitArea systemImage="chevron.left" label={copy.readerBack} onPress={onClose} />
         {portion ? (
           <Text modifiers={[swiftFont('uiSemiBold', 12), foregroundStyle(j.ink), accessibilityLabel(`Today’s portion: ${portion.replace('/', ' of ')} ayahs`)]}>
@@ -46,7 +50,14 @@ export function ReaderHeaderSwift({ chapter, meta, onClose, portion, onTafsir }:
           onPress={() => router.push('/reader/playback')}
           modifiers={[buttonStyle('bordered'), buttonBorderShape('capsule'), tint(j.ink), accessibilityLabel(copy.chipLabel(name))]}
         >
-          <Text modifiers={[swiftFont('uiSemiBold', 15), foregroundStyle(j.ink), lineLimit(1), frame({ maxWidth: Infinity })]}>{name}</Text>
+          <VStack>
+            <Text modifiers={[swiftFont('uiSemiBold', 15), foregroundStyle(j.ink), lineLimit(1), frame({ maxWidth: Infinity })]}>{name}</Text>
+            {mushafSubtitle ? (
+              <Text modifiers={[swiftFont('ui', 11), foregroundStyle(j.muted), lineLimit(1), frame({ maxWidth: Infinity })]}>
+                {mushafSubtitle}
+              </Text>
+            ) : null}
+          </VStack>
         </Button>
         {onTafsir && (
           <SwiftIconButton hitArea systemImage="text.book.closed" label={copy.readerTafsir} onPress={onTafsir} />

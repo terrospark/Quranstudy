@@ -66,6 +66,19 @@ export function wordFadeMs(fadeMs: number): number {
 }
 
 /**
+ * The letter glow eases in and out while the recitation plays. It is slower than the pill on
+ * purpose: the pill tracks the word, the glow is the after-image that lingers and fades.
+ * Reduce Motion (fadeMs 0) stays 0.
+ */
+export const GLOW_FADE_MS = 280;
+export function glowFadeMs(fadeMs: number): number {
+  return fadeMs === 0 ? 0 : GLOW_FADE_MS;
+}
+
+/** A marker colour name, the same set the glow offers. */
+export type MarkColour = keyof typeof GLOW_HEX;
+
+/**
  * The look of a word or ayah the reader marked by hand: a translucent glass tint with a bright
  * hairline edge and a soft glow around it. Kept apart from the follow-along colours so both can
  * show at once.

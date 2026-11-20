@@ -1,0 +1,83 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { create } from 'zustand';
+import { createJSONStorage, persist } from 'zustand/middleware';
+
+/** The marker colours. Names only; the page turns them into ink. */
+export const MUSHAF_HIGHLIGHT_COLOURS = ['gold', 'emerald', 'rose', 'sky', 'violet'] as const;
+export type MushafHighlightColour = (typeof MUSHAF_HIGHLIGHT_COLOURS)[number];
+
+export type HighlightMap = Record<string, MushafHighlightColour>;
+
+interface MushafHighlights {
+  /** The colour new marks take. */
+  colour: MushafHighlightColour;
+  /** Word locations ("chapter:verse:position") to colour. */
+  words: HighlightMap;
+  /** Ayah keys ("chapter:verse") to colour. */
+  ayahs: HighlightMap;
+  setColour: (colour: MushafHighlightColour) => void;
+  paint: (locations: readonly string[], colour?: MushafHighlightColour) => void;
+  erase: (locations: readonly string[]) => void;
+  toggleAyah: (verseKey: string) => void;
+  clear: () => void;
+}
+
+const isColour = (value: unknown): value is MushafHighlightColour =>
+  (MUSHAF_HIGHLIGHT_COLOURS as readonly unknown[]).includes(value);
+
+/** Keeps only entries whose value is a known colour. */
+function colourMap(value: unknown): HighlightMap {
+  if (!value || typeof value !== 'object') return {};
+  const result: HighlightMap = {};
+  for (const [key, colour] of Object.entries(value as Record<string, unknown>)) {
+    if (isColour(colour)) result[key] = colour;
+  }
+  return result;
+}
+
+export const useMushafHighlights = create<MushafHighlights>()(
+  persist(
+    (set) => ({
+      colour: 'gold',
+      words: {},
+      ayahs: {},
+      setColour: (colour) => set({ colour }),
+      paint: (locations, colour) =>
+        set((state) => {
+          if (locations.length === 0) return state;
+          const next = { ...state.words };
+          for (const location of locations) next[location] = colour ?? state.colour;
+          return { words: next };
+        }),
+      erase: (locations) =>
+        set((state) => {
+          if (locations.length === 0) return state;
+          const next = { ...state.words };
+          for (const location of locations) delete next[location];
+          return { words: next };
+        }),
+      toggleAyah: (verseKey) =>
+        set((state) => {
+          const next = { ...state.ayahs };
+          if (next[verseKey]) delete next[verseKey];
+          else next[verseKey] = state.colour;
+          return { ayahs: next };
+        }),
+      clear: () => set({ words: {}, ayahs: {} }),
+    }),
+    {
+      name: 'jariya.mushaf-highlights',
+      storage: createJSONStorage(() => AsyncStorage),
+      partialize: (state) => ({ colour: state.colour, words: state.words, ayahs: state.ayahs }),
+      merge: (persisted, current) => {
+        const saved = (persisted ?? {}) as Partial<MushafHighlights>;
+        return {
+          ...current,
+          colour: isColour(saved.colour) ? saved.colour : current.colour,
+          words: colourMap(saved.words),
+          ayahs: colourMap(saved.ayahs),
+        };
+      },
+    },
+  ),
+);

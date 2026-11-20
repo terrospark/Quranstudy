@@ -2,7 +2,9 @@ import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/rea
 import { router } from 'expo-router';
 import { haptics } from '../haptics';
 import { useCelebration, useLearner } from '../state/learner';
+import { createRequestId, writeOrQueue } from '../sync/queue';
 import { ApiError, api } from './client';
+import { queryClient } from './queryClient';
 import {
   parseChapter,
   parseHifzSummary,
@@ -112,6 +114,19 @@ export const versesByPageQuery = (pageNumber: number, translationId = 20) => ({
 export const useVersesByPage = (pageNumber: number, translationId = 20) =>
   useQuery<Verse[]>(versesByPageQuery(pageNumber, translationId));
 
+/**
+ * Opportunistically warms adjacent printed pages (`p+1`, `p-1`, `p+2`) into the React Query
+ * cache so turning a page in the Mushaf pager renders on the very first frame.
+ */
+export function prefetchAdjacentPages(centerPage: number, translationId = 20): void {
+  const pages = [centerPage + 1, centerPage - 1, centerPage + 2];
+  for (const page of pages) {
+    if (page >= 1 && page <= 604) {
+      void queryClient.prefetchQuery(versesByPageQuery(page, translationId)).catch(() => undefined);
+    }
+  }
+}
+
 export const useReciters = () =>
   useQuery<Reciter[]>({
     queryKey: ['reciters'],
@@ -171,12 +186,18 @@ export function useMarkDone(learnerId: string | null) {
   return useMutation({
     mutationFn: async (verseKey: string) => {
       if (!learnerId) throw new ApiError(0, 'no_learner', 'Choose a learner first.');
-      return parseWird(
-        await api(`/v1/learners/${learnerId}/wird/done`, {
-          method: 'POST',
-          body: { verse_key: verseKey, date: localDate() },
-        }),
+      const date = localDate();
+      const requestId = createRequestId();
+      const path = `/v1/learners/${learnerId}/wird/done`;
+      const body = { verse_key: verseKey, date, request_id: requestId };
+      const { result } = await writeOrQueue(
+        { type: 'wird_done', path, method: 'POST', body, learnerId, requestId },
+        async () => parseWird(await api(path, { method: 'POST', body })),
+        // Offline fallback: nothing to parse optimistically; useMarkDone's onMutate
+        // already patched the local wird cache, so this value is not applied.
+        undefined as unknown as ReturnType<typeof parseWird>,
       );
+      return result;
     },
     onMutate: async (verseKey: string) => {
       await qc.cancelQueries({ queryKey: key });
@@ -198,6 +219,8 @@ export function useMarkDone(learnerId: string | null) {
       void haptics.warn();
     },
     onSuccess: (state, _key, ctx) => {
+      // Queued offline: onMutate already patched the cache; there is no server state yet.
+      if (!state) return;
       // Still cached means the session lives (sign-out clears the cache); a cold cache never celebrates.
       const live = ctx?.previous !== undefined && qc.getQueryData(key) !== undefined;
       qc.setQueryData(key, state);

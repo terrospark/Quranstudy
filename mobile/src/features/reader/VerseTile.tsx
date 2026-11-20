@@ -204,7 +204,7 @@ export const VerseTile = memo(function VerseTile({
   const j = useJariya();
   const readerColors = readingStyleColors(readerStyle, j);
   const wordTextColor = readerStyle === 'classic' ? j.ink : readerColors.text;
-  const glossMutedColor = readerStyle === 'classic' ? j.muted : readerColors.text;
+  const glossMutedColor = readerStyle === 'classic' ? j.soft : readerColors.text;
   // Stable across renders, so the memoised word cells keep the same props.
   const glowColour = useReaderSettings((s) => s.glowColour);
   const hl = useMemo(() => verseHighlight(j, readerStyle, highlightStyle, glowColour), [j, readerStyle, highlightStyle, glowColour]);

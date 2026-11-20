@@ -22,9 +22,9 @@ export type TajweedRule =
   | 'ghunnah';
 
 const RULE_COLOURS: Record<TajweedRule, string> = {
-  ham_wasl: '#AAAAAA',
-  slnt: '#AAAAAA',
-  laam_shamsiyah: '#AAAAAA',
+  ham_wasl: '#606770',
+  slnt: '#606770',
+  laam_shamsiyah: '#606770',
   madda_normal: '#537FFF',
   madda_permissible: '#4050FF',
   madda_necessary: '#000EBC',
@@ -35,8 +35,8 @@ const RULE_COLOURS: Record<TajweedRule, string> = {
   iqlab: '#26BFFD',
   idgham_ghunnah: '#169777',
   idgham_wo_ghunnah: '#169200',
-  idgham_mutajanisayn: '#A1A1A1',
-  idgham_mutaqaribayn: '#A1A1A1',
+  idgham_mutajanisayn: '#606770',
+  idgham_mutaqaribayn: '#606770',
   idgham_shafawi: '#58B800',
   ghunnah: '#FF7E1E',
 };

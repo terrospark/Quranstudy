@@ -41,7 +41,7 @@ const pagination = {
 const VERSE_QUERY = {
   words: 'true',
   fields: 'text_uthmani,chapter_id',
-  word_fields: 'text_uthmani,text_uthmani_tajweed,text_imlaei,text_indopak,verse_key,location,line_number',
+  word_fields: 'text_uthmani,text_uthmani_tajweed,text_imlaei,text_indopak,code_v2,v2_page,verse_key,location,line_number,page_number',
   translation_fields: 'resource_name,language_name',
 } as const;
 
@@ -118,8 +118,16 @@ export async function contentRoutes(app: FastifyInstance, deps: ContentRouteDeps
 
   app.get('/pages/:page/verses', async (req, reply) => {
     const { page } = parse(z.object({ page: pageNumber }), req.params);
-    const q = parse(z.object({ language, translations: translationIds }).strict(), req.query);
-    return proxy(reply, `/verses/by_page/${page}`, { ...verseQuery(q), per_page: '50' });
+    // A printed page is small, but the book pager still walks the pagination cursor.
+    const q = parse(
+      z.object({ language, translations: translationIds, ...pagination }).strict(),
+      req.query,
+    );
+    return proxy(reply, `/verses/by_page/${page}`, {
+      ...verseQuery(q),
+      page: String(q.page),
+      per_page: String(q.per_page),
+    });
   });
 
   app.get('/chapters/:id/verses', async (req, reply) => {

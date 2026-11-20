@@ -1,6 +1,6 @@
 import { FONT_SCALE_MAX, FONT_SCALE_MIN, FONT_SCALE_STEP } from '../readerSettings';
 import { MAX_FONT_SCALE } from '../../../theme/type';
-import { SYSTEM_SCALE_CAP, wordGeometry } from '../geometry';
+import { SYSTEM_SCALE_CAP, MUSHAF_TYPE_STEP, snapMushafTypeScale, wordGeometry } from '../geometry';
 
 jest.mock('@react-native-async-storage/async-storage', () =>
   // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -67,5 +67,26 @@ describe('wordGeometry per script', () => {
         last = h;
       }
     }
+  });
+});
+
+describe('snapMushafTypeScale', () => {
+  it('rounds down to the ladder, so a page never overflows to gain a hair of size', () => {
+    expect(snapMushafTypeScale(0.987)).toBeCloseTo(0.975);
+    expect(snapMushafTypeScale(1)).toBeCloseTo(1);
+    expect(snapMushafTypeScale(0.999)).toBeCloseTo(0.975);
+  });
+
+  it('leaves values already on the ladder alone, and never grows a scale', () => {
+    for (const scale of [0.7, 0.8, 0.925, 1.15, 1.6]) {
+      expect(snapMushafTypeScale(scale)).toBeCloseTo(scale);
+      expect(snapMushafTypeScale(scale + 0.01)).toBeLessThanOrEqual(scale + 0.01);
+    }
+  });
+
+  it('falls back to one step for values that cannot be laid out', () => {
+    expect(snapMushafTypeScale(0)).toBe(MUSHAF_TYPE_STEP);
+    expect(snapMushafTypeScale(Number.NaN)).toBe(MUSHAF_TYPE_STEP);
+    expect(snapMushafTypeScale(-1)).toBe(MUSHAF_TYPE_STEP);
   });
 });

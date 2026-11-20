@@ -92,6 +92,17 @@ describe('ReaderHeaderSwift', () => {
     expect(screen.getByText('2/5')).toBeTruthy();
   });
 
+  it('reveals and hides with a native SwiftUI spring, not a React Native animation', async () => {
+    const mods = () => (screen.getByTestId('chrome-bar').props.modifiers as Mod[]);
+    await render(wrap(header({ revealed: false })));
+    expect(mods().some((m) => m.$type === 'opacity' && m.params[0] === 0)).toBe(true);
+    expect(mods().some((m) => m.$type === 'offset' && (m.params[0] as { y: number }).y === -24)).toBe(true);
+    expect(mods().some((m) => m.$type === 'animation' && (m.params[0] as { kind: string }).kind === 'snappy')).toBe(true);
+    await screen.unmount();
+    await render(wrap(header({ revealed: true })));
+    expect(mods().some((m) => m.$type === 'opacity' && m.params[0] === 1)).toBe(true);
+  });
+
   it('each button does what its React Native twin does', async () => {
     const onClose = jest.fn();
     await render(wrap(header({ onClose })));

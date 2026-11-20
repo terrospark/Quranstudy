@@ -5,6 +5,7 @@ import { router, useIsFocused } from 'expo-router';
 import { useActiveLearnerId, useChapters, useJuzs, useMe, useWird } from '../../src/api/queries';
 import { useWirdHistory } from '../../src/api/family';
 import { useReadingStats } from '../../src/api/reading';
+import { localDate } from '../../src/api/dates';
 import { useVerseByKey } from '../../src/api/hifz';
 
 jest.mock('../../src/ui/swift/available', () => ({ swiftUIScreens: () => false }));
@@ -91,7 +92,7 @@ it('switches between grouped surahs and juz starts', async () => {
 it('shows real recent reads and opens the saved reading position', async () => {
   (useReadingStats as jest.Mock).mockReturnValue({
     data: {
-      chapters: [{ chapter: 2, read: 3, lastVerse: 3, lastDate: '2026-11-17' }],
+      chapters: [{ chapter: 2, read: 3, lastVerse: 3, lastDate: localDate() }],
       ayatRead: 3,
       points: 0,
       seconds: 0,

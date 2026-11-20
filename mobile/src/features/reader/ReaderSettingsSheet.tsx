@@ -6,6 +6,7 @@ import { useJariya } from '../../theme/theme';
 import { MAX_FONT_SCALE, type as font } from '../../theme/type';
 import { readingStyleColors, readingStyleSwatchBackground, readingStyleSwatchText, TAFSIR_READING_STYLES } from '../../theme/readingStyles';
 import { glowColourFor } from './highlight';
+import { getMushafStyle } from './mushafStyles';
 import { READING_STYLE_COPY } from '../tafsir/TafsirText';
 import { arabicFace, SCRIPTS } from './script';
 import {
@@ -28,6 +29,11 @@ const HIGHLIGHTS = [
   { value: 'glow', label: copy.readerHighlightGlow },
 ] as const;
 
+const LAYOUTS = [
+  { value: 'wordByWord', label: copy.readerLayoutWordByWord },
+  { value: 'mushaf', label: copy.readerLayoutMushaf },
+] as const;
+
 export function ReaderSettingsSheet() {
   const j = useJariya();
   const {
@@ -40,8 +46,10 @@ export function ReaderSettingsSheet() {
     readerStyle,
     translationId,
     keepScreenOn,
+    layout,
     highlightStyle,
     glowColour,
+    mushafStyle,
     setGlowColour,
     setFontScale,
     setTranslationScale,
@@ -52,6 +60,7 @@ export function ReaderSettingsSheet() {
     setReaderStyle,
     setTranslation,
     setKeepScreenOn,
+    setLayout,
     setHighlightStyle,
   } = useReaderSettings();
 
@@ -104,11 +113,41 @@ export function ReaderSettingsSheet() {
 
   return (
     <ScrollView contentContainerStyle={sheet.body}>
-      <View>
-        <Text style={[sheet.label, { color: j.muted }]}>{copy.readerLayout}</Text>
-        <Text style={{ color: j.soft, fontFamily: font.ui, fontSize: 14 }}>{copy.readerLayoutWordByWord}</Text>
-        <Text style={{ color: j.muted, fontFamily: font.ui, fontSize: 13, marginTop: 4 }}>{copy.readerMushafSoon}</Text>
-      </View>
+      <Text style={[sheet.label, { color: j.muted }]}>{copy.readerSettingsReading}</Text>
+      <SegmentedControl label={copy.readerLayout} options={LAYOUTS} value={layout} onChange={setLayout} />
+      {layout === 'mushaf' && (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={copy.readerMushafStyle}
+          onPress={() => router.push('/mushaf-style')}
+          style={[sheet.row, { justifyContent: 'space-between', minHeight: 48 }]}
+        >
+          <View>
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[sheet.buttonText, { color: j.ink }]}>{copy.readerMushafStyle}</Text>
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={{ color: j.muted, fontFamily: font.ui, fontSize: 12 }}>
+              {getMushafStyle(mushafStyle).name} · {copy.readerMushafStyleHint}
+            </Text>
+          </View>
+          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={{ color: j.muted, fontSize: 22 }}>›</Text>
+        </Pressable>
+      )}
+      {layout === 'mushaf' && (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Offline Mushaf Pack"
+          onPress={() => router.push('/offline-mushaf')}
+          style={[sheet.row, { justifyContent: 'space-between', minHeight: 48 }]}
+        >
+          <View>
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[sheet.buttonText, { color: j.ink }]}>Offline Mushaf Pack</Text>
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={{ color: j.muted, fontFamily: font.ui, fontSize: 12 }}>
+              Download full Quran or by Juz for offline reading
+            </Text>
+          </View>
+          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={{ color: j.muted, fontSize: 22 }}>›</Text>
+        </Pressable>
+      )}
+      <Text style={[sheet.label, { color: j.muted }]}>{copy.readerSettingsAppearance}</Text>
       <View>
         <SegmentedControl label={copy.readerWordHighlight} options={HIGHLIGHTS} value={highlightStyle} onChange={setHighlightStyle} />
         <Text style={{ color: j.muted, fontFamily: font.ui, fontSize: 13, marginTop: 6 }}>{copy.readerGlowHint}</Text>
@@ -139,9 +178,13 @@ export function ReaderSettingsSheet() {
           </View>
         </View>
       )}
+      <Text style={[sheet.label, { color: j.muted }]}>{copy.readerSettingsText}</Text>
       {stepper(copy.readerTextSize, fontScale, FONT_SCALE_MIN, FONT_SCALE_MAX, FONT_SCALE_STEP, setFontScale, copy.readerSmallerText, copy.readerLargerText)}
       {stepper(copy.readerTranslationSize, translationScale, TRANSLATION_SCALE_MIN, TRANSLATION_SCALE_MAX, TRANSLATION_SCALE_STEP, setTranslationScale, copy.readerSmallerTranslation, copy.readerLargerTranslation)}
       <Text style={[sheet.label, { color: j.muted }]}>{copy.readerScript}</Text>
+      {layout === 'mushaf' && (
+        <Text style={{ color: j.muted, fontFamily: font.ui, fontSize: 13, marginTop: -8, marginBottom: 4 }}>{copy.readerMushafScriptNote}</Text>
+      )}
       <View accessibilityRole="radiogroup" accessibilityLabel={copy.readerScript}>
         {SCRIPTS.map((choice) => {
           const selected = script === choice.value;
@@ -202,6 +245,7 @@ export function ReaderSettingsSheet() {
       </View>
       {switchRow(copy.showTranslation, showTranslation, setShowTranslation)}
       {switchRow(copy.readerWordMeanings, showWordMeanings, setShowWordMeanings)}
+      <Text style={[sheet.label, { color: j.muted }]}>{copy.readerSettingsRecitation}</Text>
       <View>
         <View style={sheet.row}>
           <Text style={[sheet.rowText, { color: j.ink }]}>{copy.readerTajweed}</Text>

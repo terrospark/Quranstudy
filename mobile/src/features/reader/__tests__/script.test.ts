@@ -18,7 +18,7 @@ describe('the script setting', () => {
 
   it('lists the four choices with their names and descriptions', () => {
     expect(SCRIPTS).toEqual([
-      { value: 'uthmani', label: 'Uthmani', description: 'Madani mushaf style in Amiri Quran', preview: 'بِسْمِ ٱللَّهِ' },
+      { value: 'uthmani', label: 'Uthmani', description: 'Uthmani script in Amiri Quran', preview: 'بِسْمِ ٱللَّهِ' },
       { value: 'naskh', label: 'Naskh', description: 'Same Uthmani text in Scheherazade New, a clearer book face', preview: 'بِسْمِ ٱللَّهِ' },
       { value: 'imlaei', label: 'Modern spelling', description: 'Everyday Arabic spelling in Scheherazade New', preview: 'بِسْمِ اللَّهِ' },
       { value: 'indopak', label: 'IndoPak', description: 'IndoPak Quran spelling in a Nastaliq face', preview: 'بِسۡمِ اللَّهِ' },

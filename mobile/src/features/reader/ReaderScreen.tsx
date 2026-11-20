@@ -4,7 +4,7 @@ import { FlashList, type ListRenderItem } from '@shopify/flash-list';
 import { AccessibilityInfo, Animated, AppState, Pressable, StyleSheet, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useActiveLearnerId, useChapters, useMarkDone, useVerses, useWird } from '../../api/queries';
+import { useActiveLearnerId, useChapters, useMarkDone, useVerses, useVersesByPage, useWird } from '../../api/queries';
 import { useKnownWords } from '../../api/vocab';
 import type { Verse } from '../../api/types';
 import { usePlayer } from '../../audio/player';
@@ -35,16 +35,22 @@ import { useAutoScroll } from './useAutoScroll';
 import { useCollapsingBar } from './useCollapsingBar';
 import { useReadingTimer } from './useReadingTimer';
 import { VerseTile, type WirdMark } from './VerseTile';
-import { groupMushafLines, MushafLine, MushafPageFooter, MushafPageLayoutProvider, type MushafItem } from './MushafLines';
+import { MushafLine, MushafPageFooter, MushafPageLayoutProvider, type MushafItem } from './MushafLines';
+import { MushafPager, type MushafPagerHandle } from './MushafPager';
+import { MushafOverlay } from './MushafOverlay';
+import { getMushafStyle } from './mushafStyles';
 
 const PILL_HEIGHT = 56;
 /** Room under the text for the player (56), the toolbar (64), their gaps and the margin. */
 const BOTTOM_CLEARANCE = 56 + 8 + 64 + 16 + 24;
+const EMPTY_VERSES: readonly Verse[] = [];
 
 interface Props {
   chapter: number;
   /** Ayah number to open at (from a juz row or a bookmark). */
   initialVerse?: number;
+  /** Printed page to open at (from the page map); wins over `initialVerse` in Mushaf layout. */
+  initialPage?: number;
 }
 
 type ReaderListItem = Verse | MushafItem;
@@ -62,12 +68,20 @@ function close() {
   else router.replace('/read');
 }
 
-export function ReaderScreen({ chapter, initialVerse }: Props) {
+export function ReaderScreen({ chapter, initialVerse, initialPage }: Props) {
   const j = useJariya();
   const insets = useSafeAreaInsets();
+  // Snapshot once: the Mushaf page geometry must never depend on layout driven by chrome state.
+  const [stableInsets] = useState(() => insets);
   const { reduceMotion } = useA11y();
   const [screenReaderEnabled, setScreenReaderEnabled] = useState(true);
-  const [chromeHidden, setChromeHidden] = useState(false);
+  // `null` follows the layout default: the Mushaf opens as a printed page with the chrome put away.
+  const [chromeOverride, setChromeOverride] = useState<boolean | null>(null);
+  // The player and toolbar float over the page, so the printed page has to clear their height.
+  const [controlsHeight, setControlsHeight] = useState(0);
+  // The printed page's current number, driven by the pager so the overlay shows where you are.
+  const [mushafPage, setMushafPage] = useState(initialPage ?? 1);
+  const pagerRef = useRef<MushafPagerHandle>(null);
   const headerMotion = useRef(new Animated.Value(0)).current;
   const toolbarMotion = useRef(new Animated.Value(0)).current;
   const fontScale = useReaderSettings((s) => s.fontScale);
@@ -80,8 +94,19 @@ export function ReaderScreen({ chapter, initialVerse }: Props) {
   const readerStyle = useReaderSettings((s) => s.readerStyle);
   const keepScreenOn = useReaderSettings((s) => s.keepScreenOn);
   const layout = useReaderSettings((s) => s.layout);
+  // Chrome is visible by default in every layout. The reader's Back/Close, map, search,
+  // bookmark and settings buttons must be reachable the moment the screen opens — a fully
+  // hidden-by-default Mushaf left no tappable controls at all. Tapping the page still hides
+  // it for immersive reading (see toggleChrome), but that is now an explicit user choice.
+  const chromeHidden = chromeOverride ?? false;
   const highlightStyle = useReaderSettings((s) => s.highlightStyle);
   const readerColors = readingStyleColors(readerStyle, j);
+  const mushafStyle = getMushafStyle(useReaderSettings((s) => s.mushafStyle));
+  // The page-fetch query is already cached by the pager; reading it here gives the header its
+  // "Page N, Juz' N" subtitle without a second request.
+  const { data: pageVerses } = useVersesByPage(layout === 'mushaf' ? mushafPage : 0, translationId);
+  const mushafJuz = pageVerses?.[0]?.juzNumber ?? 0;
+  const mushafSubtitle = layout === 'mushaf' && mushafJuz > 0 ? `Page ${mushafPage}, Juz' ${mushafJuz}` : undefined;
 
   const { data: chapters, error: chaptersError } = useChapters();
   const meta = chapters?.find((c) => c.id === chapter);
@@ -117,22 +142,23 @@ export function ReaderScreen({ chapter, initialVerse }: Props) {
   // During a guided session a bar sits under the header, so the text starts below both.
   const sessionBar = useSessionBarVisible('read');
   const headerBottom = insets.top + HEADER_HEIGHT + (sessionBar ? SESSION_BAR_HEIGHT : 0);
+  // Full-bleed printed page frame: uses the full safe-area height with the header and audio pill
+  // floating cleanly over top/bottom. Frozen once so toggling chrome never reflows a single line.
+  const [mushafTop] = useState(() => stableInsets.top + 6);
+  const [mushafBottom] = useState(() => stableInsets.bottom + 4);
   const keys = useMemo(() => verses.data?.map((v) => v.verseKey), [verses.data]);
   // The text is read in the band between the header and the bottom controls; it follows the
   // recitation inside that band (open controls: player 56 + gap 8 + toolbar 64 + margin 16).
   const bottomInset = insets.bottom + 16 + 56 + 8 + 64;
-  const mushafItems = useMemo(() => groupMushafLines(verses.data ?? [], script), [verses.data, script]);
+  // In Mushaf mode `MushafPager` groups each printed page on demand via `useVersesByPage`, so we
+  // never waste JS thread work grouping an entire 286-verse surah on mount.
   const itemIndexByVerse = useMemo(() => {
     const indices = new Map<string, number>();
-    if (layout === 'mushaf') {
-      mushafItems.forEach((item, index) => {
-        if (item.type === 'line') item.verseKeys.forEach((key) => indices.set(key, index));
-      });
-    } else {
+    if (layout !== 'mushaf') {
       (keys ?? []).forEach((key, index) => indices.set(key, index));
     }
     return indices;
-  }, [layout, mushafItems, keys]);
+  }, [layout, keys]);
   const indexForKey = useCallback((key: string) => itemIndexByVerse.get(key) ?? -1, [itemIndexByVerse]);
   const follow = useAutoScroll<ReaderListItem>(chapter, keys, headerBottom, bottomInset, indexForKey);
   const { list, onScrollBeginDrag: followPause, onScroll: followScroll } = follow;
@@ -140,19 +166,21 @@ export function ReaderScreen({ chapter, initialVerse }: Props) {
   // and return on pause, on the way up, and on a tap.
   const playing = usePlayer((s) => s.chapter === chapter && s.playing);
   const anyPlayback = usePlayer((s) => s.playing);
+  // One subscription for the highlighted word, passed into MushafLine rather than one per word.
+  const activeWordKey = usePlayer((s) => (s.verseKey !== null && s.word !== null ? `${s.verseKey}:${s.word}` : null));
   const playbackControlsNeeded = usePlayer((s) => s.chapter !== null && (s.verseKey !== null || s.loading || s.playing));
-  const bar = useCollapsingBar(playing);
+  const bar = useCollapsingBar(playing || layout === 'mushaf');
   useEffect(() => {
     let alive = true;
     void AccessibilityInfo.isScreenReaderEnabled().then((enabled) => {
       if (alive) {
         setScreenReaderEnabled(enabled);
-        if (enabled) setChromeHidden(false);
+        if (enabled) setChromeOverride(false);
       }
     });
     const subscription = AccessibilityInfo.addEventListener('screenReaderChanged', (enabled) => {
       setScreenReaderEnabled(enabled);
-      if (enabled) setChromeHidden(false);
+      if (enabled) setChromeOverride(false);
     });
     return () => {
       alive = false;
@@ -174,23 +202,23 @@ export function ReaderScreen({ chapter, initialVerse }: Props) {
     return () => animations.forEach((animation) => animation.stop());
   }, [chromeHidden, reduceMotion, headerMotion, toolbarMotion]);
   useFocusEffect(useCallback(() => {
-    setChromeHidden(false);
-    return () => setChromeHidden(false);
+    setChromeOverride(null);
+    return () => setChromeOverride(null);
   }, []));
   const { onScrollBeginDrag: barBeginDrag, onScroll: barScroll } = bar;
   const onScrollBeginDrag = useCallback(() => {
     followPause();
     barBeginDrag();
-    if (!screenReaderEnabled) setChromeHidden(true);
+    if (!screenReaderEnabled) setChromeOverride(true);
   }, [followPause, barBeginDrag, screenReaderEnabled]);
   const expandAll = useCallback(() => {
     bar.expand();
-    setChromeHidden(false);
+    setChromeOverride(false);
   }, [bar.expand]);
   // Scrolling back up (or reaching the top) brings the bars back.
   const barCollapsed = bar.collapsed;
   useEffect(() => {
-    if (!barCollapsed) setChromeHidden(false);
+    if (!barCollapsed) setChromeOverride(false);
   }, [barCollapsed]);
   const { onScrollEndDrag: followEndDrag, onMomentumScrollEnd: followMomentumEnd } = follow;
   const { onScrollEndDrag: barEndDrag, onMomentumScrollEnd: barMomentumEnd } = bar;
@@ -217,11 +245,8 @@ export function ReaderScreen({ chapter, initialVerse }: Props) {
   // on its first render and the list never shows ayah 1 first.
   const initialIndex = useMemo(() => {
     if (!initialVerse || !verses.data) return -1;
-    const key = `${chapter}:${initialVerse}`;
-    return layout === 'mushaf'
-      ? itemIndexByVerse.get(key) ?? -1
-      : verses.data.findIndex((v) => v.verseNumber === initialVerse);
-  }, [chapter, initialVerse, verses.data, layout, itemIndexByVerse]);
+    return verses.data.findIndex((v) => v.verseNumber === initialVerse);
+  }, [initialVerse, verses.data]);
   const startingVerseKey = layout === 'mushaf' && initialVerse && initialIndex >= 0
     ? `${chapter}:${initialVerse}`
     : null;
@@ -309,6 +334,7 @@ export function ReaderScreen({ chapter, initialVerse }: Props) {
                 highlightStyle={highlightStyle}
                 fadeMs={fadeMs}
                 startingVerseKey={highlightedStartingVerseKey}
+                activeWordKey={activeWordKey}
               />
             </>
           )
@@ -338,13 +364,45 @@ export function ReaderScreen({ chapter, initialVerse }: Props) {
     [meta, chapter, showBismillah, fontScale, script, readerStyle, readerColors.text, anyPlayback],
   );
 
-  const top = headerBottom + 8;
+  const toggleChrome = useCallback(() => setChromeOverride((hidden) => !(hidden ?? false)), []);
+  // The Mushaf page keeps the SAME geometry whether the chrome is shown or hidden — only the
+  // chrome fades. This is what keeps every page static when the widget disappears.
+  const top = layout === 'mushaf' ? mushafTop : headerBottom + 8;
+  // In Mushaf mode, mount the pager IMMEDIATELY as soon as we know which printed page to open
+  // (from `initialPage` or the cached chapter `firstPage`) — never block on fetching all 286
+  // verses of a long surah before rendering page 1!
+  const canMountMushafImmediately = layout === 'mushaf'
+    && !verses.error
+    && (initialPage != null || (meta?.firstPage != null && !initialVerse));
   let body;
   if (verses.error) {
     body = (
       <View style={{ paddingTop: top }}>
         <ErrorCard error={verses.error} message={copy.errorVerses} onRetry={() => void verses.refetch()} />
       </View>
+    );
+  } else if (canMountMushafImmediately || (layout === 'mushaf' && !verses.isLoading && verses.data)) {
+    body = (
+      <MushafPager
+        ref={pagerRef}
+        chapter={chapter}
+        meta={meta}
+        verses={verses.data ?? EMPTY_VERSES}
+        onPageChange={setMushafPage}
+        initialVerse={initialVerse}
+        initialPage={initialPage}
+        fontScale={fontScale}
+        script={script}
+        tajweed={tajweed}
+        readerStyle={readerStyle}
+        highlightStyle={highlightStyle}
+        fadeMs={fadeMs}
+        showBismillah={!!showBismillah}
+        startingVerseKey={highlightedStartingVerseKey}
+        translationId={translationId}
+        top={top}
+        bottom={mushafBottom}
+      />
     );
   } else if (verses.isLoading || !verses.data) {
     body = (
@@ -359,12 +417,12 @@ export function ReaderScreen({ chapter, initialVerse }: Props) {
         fontScale={fontScale}
         script={script}
         tajweed={tajweed}
-        items={layout === 'mushaf' ? mushafItems : []}
+        items={[]}
       >
         <FlashList
           ref={list}
           testID="reader-list"
-          data={(layout === 'mushaf' ? mushafItems : verses.data) as ReaderListItem[]}
+          data={verses.data as ReaderListItem[]}
           extraData={renderItem}
           keyExtractor={readerItemKey}
           renderItem={renderItem}
@@ -380,23 +438,34 @@ export function ReaderScreen({ chapter, initialVerse }: Props) {
           onViewableItemsChanged={onViewableItemsChanged}
           viewabilityConfig={VIEWABILITY}
           contentContainerStyle={{ paddingTop: top, paddingBottom: insets.bottom + BOTTOM_CLEARANCE }}
-          ListHeaderComponent={layout === 'mushaf' ? undefined : surahHeader}
+          ListHeaderComponent={surahHeader}
         />
       </MushafPageLayoutProvider>
     );
   }
 
   return (
-    <View testID="reader-root" style={[styles.root, { backgroundColor: readerBackground(readerStyle, j.bg, readerColors.background) }]}>
+    <View testID="reader-root" style={[styles.root, { backgroundColor: layout === 'mushaf' ? mushafStyle.page : readerBackground(readerStyle, j.bg, readerColors.background) }]}>
       {keepScreenOn && <KeepReaderScreenAwake />}
-      <StatusBar hidden={chromeHidden} animated={!reduceMotion} />
-      <Pressable testID="reader-page-background" accessible={false} style={styles.readerBody}>
+      <StatusBar
+        hidden={chromeHidden}
+        style={layout === 'mushaf' ? (mushafStyle.isDark ? 'light' : 'dark') : undefined}
+        animated={!reduceMotion}
+      />
+      <Pressable
+        testID="reader-page-background"
+        accessible={false}
+        onPress={layout === 'mushaf' ? toggleChrome : undefined}
+        style={styles.readerBody}
+      >
         {body}
       </Pressable>
       <Animated.View
         testID="reader-header-chrome"
         pointerEvents={chromeHidden ? 'none' : 'box-none'}
-        style={[styles.headerChrome, { opacity: headerMotion.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }), transform: [{ translateY: headerMotion.interpolate({ inputRange: [0, 1], outputRange: [0, -72] }) }] }]}
+        style={swift
+          ? styles.headerChrome
+          : [styles.headerChrome, { opacity: headerMotion.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }), transform: [{ translateY: headerMotion.interpolate({ inputRange: [0, 1], outputRange: [0, -72] }) }] }]}
       >
         <Header
           chapter={chapter}
@@ -404,6 +473,8 @@ export function ReaderScreen({ chapter, initialVerse }: Props) {
           onClose={close}
           onTafsir={layout === 'mushaf' ? undefined : openTafsir}
           portion={inChapter.length > 0 && portion ? `${portion.done.length}/${portion.total}` : undefined}
+          mushafSubtitle={mushafSubtitle}
+          {...(swift ? { revealed: !chromeHidden } : {})}
         />
       </Animated.View>
       {sessionBar && (
@@ -411,22 +482,35 @@ export function ReaderScreen({ chapter, initialVerse }: Props) {
           <SessionBar step="read" />
         </View>
       )}
-      <View
-        testID="reader-bottom-stack"
-        pointerEvents="box-none"
-        style={[styles.bottom, { bottom: insets.bottom + 16 }, bar.collapsed ? styles.bottomCollapsed : styles.bottomOpen]}
-      >
-        <Animated.View pointerEvents={chromeHidden && !playbackControlsNeeded ? 'none' : 'box-none'} style={[bar.collapsed ? undefined : styles.audioPill, { opacity: chromeHidden && !playbackControlsNeeded ? 0 : 1 }]}>
-          <Pill chapter={chapter} visibleVerse={visibleVerse} collapsed={bar.collapsed} />
-        </Animated.View>
-        <Animated.View
-          testID="reader-toolbar-chrome"
-          pointerEvents={chromeHidden && !bar.collapsed ? 'none' : 'auto'}
-          style={{ opacity: bar.collapsed ? 1 : toolbarMotion.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }), transform: [{ translateY: toolbarMotion.interpolate({ inputRange: [0, 1], outputRange: [0, 72] }) }] }}
+      {layout === 'mushaf' && !chromeHidden && (
+        <View style={[styles.mushafOverlay, { bottom: insets.bottom + 16 }]}>
+          <MushafOverlay chapter={chapter} page={mushafPage} onJump={(page) => pagerRef.current?.goToPage(page)} />
+        </View>
+      )}
+      {layout !== 'mushaf' && (
+        <View
+          testID="reader-bottom-stack"
+          pointerEvents="box-none"
+          onLayout={(event) => {
+            const next = Math.round(event.nativeEvent.layout.height);
+            setControlsHeight((current) => (current === next ? current : next));
+          }}
+          style={[styles.bottom, { bottom: insets.bottom + 16 }, bar.collapsed ? styles.bottomCollapsed : styles.bottomOpen]}
         >
-          <Toolbar chapter={chapter} visibleVerse={visibleVerse} collapsed={bar.collapsed} onExpand={expandAll} />
-        </Animated.View>
-      </View>
+          <Animated.View pointerEvents={chromeHidden && !playbackControlsNeeded ? 'none' : 'box-none'} style={[bar.collapsed ? undefined : styles.audioPill, { opacity: chromeHidden && !playbackControlsNeeded ? 0 : 1 }]}>
+            <Pill chapter={chapter} visibleVerse={visibleVerse} collapsed={bar.collapsed} />
+          </Animated.View>
+          <Animated.View
+            testID="reader-toolbar-chrome"
+            pointerEvents={chromeHidden && !bar.collapsed ? 'none' : 'auto'}
+            style={swift
+              ? undefined
+              : { opacity: bar.collapsed ? 1 : toolbarMotion.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }), transform: [{ translateY: toolbarMotion.interpolate({ inputRange: [0, 1], outputRange: [0, 72] }) }] }}
+          >
+            <Toolbar chapter={chapter} visibleVerse={visibleVerse} collapsed={bar.collapsed} onExpand={expandAll} {...(swift ? { revealed: !chromeHidden } : {})} />
+          </Animated.View>
+        </View>
+      )}
     </View>
   );
 }
@@ -450,5 +534,6 @@ const styles = StyleSheet.create({
   bottomOpen: { alignItems: 'stretch' },
   bottomCollapsed: { alignItems: 'flex-end', paddingRight: 12 },
   audioPill: { marginHorizontal: 12, height: PILL_HEIGHT },
+  mushafOverlay: { position: 'absolute', left: 0, right: 0, alignItems: 'center', zIndex: 3 },
   sessionBar: { position: 'absolute', left: 0, right: 0 },
 });

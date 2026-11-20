@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { copy } from '../../copy';
@@ -20,13 +21,23 @@ interface Props {
   collapsed?: boolean;
 }
 
+/**
+ * Only this leaf subscribes to the ticking clock, and with a selector returning the formatted
+ * string: the store ticks ~2x/s but the label changes ~1x/s, so the pill (and its glass subtree)
+ * no longer rebuilds on every tick. Mirrors AudioPillSwift's ClockText.
+ */
+const ClockText = memo(function ClockText({ active, color }: { active: boolean; color: string }) {
+  const label = useAudioClock((s) =>
+    active ? `${formatClock(s.positionMs)} / ${formatClock(s.durationMs)}` : '0:00 / 0:00',
+  );
+  return <Text maxFontSizeMultiplier={MAX_FONT_SCALE} numberOfLines={2} style={[styles.clock, { color }]}>{label}</Text>;
+});
+
 /** The floating pill under the header: play and pause, how far through, the ayah's clock and the points. */
-export function AudioPill({ chapter, visibleVerse, collapsed }: Props) {
+export const AudioPill = memo(function AudioPill({ chapter, visibleVerse, collapsed }: Props) {
   const j = useJariya();
   const { play, playing, loading, mine, index, total, disabled } = usePlayAction(chapter, visibleVerse);
-  const clock = useAudioClock();
   const points = useReadingStats(useActiveLearnerId()).data?.points ?? null;
-  const shown = mine ? clock : { positionMs: 0, durationMs: 0 };
   const label = loading ? 'Loading' : playing ? copy.pause : copy.play;
   const fraction = mine && index >= 0 && total > 0 ? (index + 1) / total : 0;
 
@@ -62,9 +73,7 @@ export function AudioPill({ chapter, visibleVerse, collapsed }: Props) {
       <View style={styles.bar}>
         <ProgressLine value={fraction} marker />
       </View>
-      <Text maxFontSizeMultiplier={MAX_FONT_SCALE} numberOfLines={2} style={[styles.clock, { color: j.soft }]}>
-        {`${formatClock(shown.positionMs)} / ${formatClock(shown.durationMs)}`}
-      </Text>
+      <ClockText active={mine} color={j.soft} />
       {points !== null && (
         <View accessible accessibilityLabel={`${formatCompact(points)}${copy.pointsSuffix}`} style={styles.points}>
           <Icon name="star" color={j.goldText} size={14} />
@@ -75,7 +84,7 @@ export function AudioPill({ chapter, visibleVerse, collapsed }: Props) {
       )}
     </Glass>
   );
-}
+});
 
 const styles = StyleSheet.create({
   pill: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 6, paddingHorizontal: 8 },

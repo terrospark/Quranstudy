@@ -6,7 +6,7 @@ import type { Chapter } from '../../api/types';
 import { useJariya } from '../../theme/theme';
 import { Icon } from '../../ui/icons';
 import { wordGeometry } from './geometry';
-import { arabicFace } from './script';
+import { arabicFace, mushafFace } from './script';
 import type { Script } from './readerSettings';
 import { MAX_FONT_SCALE } from '../../theme/type';
 
@@ -27,9 +27,9 @@ function Seal({ color }: { color: string }) {
 }
 
 /** A thin rule, a seal, a thin rule. */
-function Rule({ color, ornament = true }: { color: string; ornament?: boolean }) {
+function Rule({ color, ornament = true, compact = false }: { color: string; ornament?: boolean; compact?: boolean }) {
   return (
-    <View style={styles.rule} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+    <View style={[styles.rule, compact && styles.compactRule]} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
       <View style={[styles.line, { backgroundColor: color }]} />
       {ornament && <Seal color={color} />}
       <View style={[styles.line, { backgroundColor: color }]} />
@@ -47,24 +47,28 @@ interface Props {
   fontScale: number;
   script?: Script;
   readingMode?: boolean;
+  /** Tighter frame for a printed page, where the panel must give its lines room. */
+  compact?: boolean;
+  /** Sets the basmala in the Madinah-mushaf face, matching the page's lines. */
+  mushaf?: boolean;
 }
 
 /** The surah's frame: ornament, the Arabic name with an info button, then the basmala. */
-export function SurahHeader({ chapter, chapterId, showBismillah, fontScale, script = 'uthmani', textColor, readingMode = false }: Props) {
+export function SurahHeader({ chapter, chapterId, showBismillah, fontScale, script = 'uthmani', textColor, readingMode = false, compact = false, mushaf = false }: Props) {
   const j = useJariya();
   const ink = textColor ?? j.ink;
   const g = wordGeometry(fontScale, PixelRatio.getFontScale(), script, false);
-  const face = arabicFace(script);
+  const face = mushaf ? mushafFace(script) : arabicFace(script);
   return (
-    <View testID={readingMode ? 'mushaf-chapter-header' : undefined} style={[styles.root, readingMode && styles.readingModeRoot]}>
-      <Rule color={j.goldBadge} ornament={!readingMode} />
-      <View style={styles.nameRow}>
+    <View testID={readingMode ? 'mushaf-chapter-header' : undefined} style={[styles.root, readingMode && styles.readingModeRoot, compact && styles.compactRoot]}>
+      <Rule color={j.goldBadge} ornament={!readingMode} compact={compact} />
+      <View style={[styles.nameRow, compact && styles.compactNameRow]}>
         {chapter ? (
           <Text
             accessibilityRole="header"
             accessibilityLanguage="ar"
             maxFontSizeMultiplier={MAX_FONT_SCALE}
-            style={[styles.name, { color: ink }]}>
+            style={[styles.name, compact && styles.compactName, { color: ink }]}>
             {chapter.nameArabic}
           </Text>
         ) : (
@@ -89,10 +93,10 @@ export function SurahHeader({ chapter, chapterId, showBismillah, fontScale, scri
           <Icon name="info" color={j.soft} size={20} />
         </Pressable>
       </View>
-      <Rule color={j.goldBadge} ornament={!readingMode} />
+      <Rule color={j.goldBadge} ornament={!readingMode} compact={compact} />
       {showBismillah && (
         // Size and line height already include the system scale from wordGeometry.
-        <Text accessibilityLanguage="ar" allowFontScaling={false} style={[styles.bismillah, { color: ink, fontFamily: face.family, fontSize: g.arabicFont, lineHeight: g.arabicLine }]}>{BISMILLAH}</Text>
+        <Text accessibilityLanguage="ar" allowFontScaling={false} style={[styles.bismillah, compact && styles.compactBismillah, { color: ink, fontFamily: face.family, fontSize: g.arabicFont, lineHeight: compact ? Math.round(g.arabicFont * face.lineRatio) : g.arabicLine }]}>{BISMILLAH}</Text>
       )}
     </View>
   );
@@ -101,11 +105,16 @@ export function SurahHeader({ chapter, chapterId, showBismillah, fontScale, scri
 const styles = StyleSheet.create({
   root: { paddingHorizontal: 12, paddingTop: 4 },
   readingModeRoot: { paddingTop: 12, paddingBottom: 8, marginBottom: 12 },
+  compactRoot: { paddingTop: 2, paddingBottom: 2, marginBottom: 4 },
   rule: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8 },
+  compactRule: { paddingVertical: 3, gap: 8 },
   line: { flex: 1, height: StyleSheet.hairlineWidth * 2 },
   nameRow: { minHeight: 56, alignItems: 'center', justifyContent: 'center' },
+  compactNameRow: { minHeight: 36 },
   name: { fontFamily: 'NotoKufiArabic-SemiBold', fontSize: 26, writingDirection: 'rtl', textAlign: 'center' },
+  compactName: { fontSize: 22 },
   nameLatin: { fontFamily: 'Inter-SemiBold', fontSize: 20, textAlign: 'center' },
   info: { position: 'absolute', right: 0, minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   bismillah: { textAlign: 'center', writingDirection: 'rtl', paddingVertical: 12 },
+  compactBismillah: { paddingVertical: 4 },
 });

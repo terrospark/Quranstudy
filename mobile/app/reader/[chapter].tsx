@@ -5,7 +5,7 @@ import { ReaderScreen } from '../../src/features/reader/ReaderScreen';
 const isSurah = (n: number) => Number.isInteger(n) && n >= 1 && n <= 114;
 
 export default function Reader() {
-  const { chapter, verse } = useLocalSearchParams<{ chapter: string; verse?: string }>();
+  const { chapter, verse, page } = useLocalSearchParams<{ chapter: string; verse?: string; page?: string }>();
   const number = Number(chapter);
   const valid = isSurah(number);
   useEffect(() => {
@@ -13,5 +13,6 @@ export default function Reader() {
   }, [valid]);
   if (!valid) return null;
   const initialVerse = verse ? Number(verse) : undefined;
-  return <ReaderScreen key={chapter} chapter={number} initialVerse={initialVerse} />;
+  const initialPage = page ? Number(page) : undefined;
+  return <ReaderScreen key={chapter} chapter={number} initialVerse={initialVerse} initialPage={initialPage} />;
 }

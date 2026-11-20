@@ -20,10 +20,12 @@ interface Props {
   /** Shrunk to one round button while the reader scrolls the text down. */
   collapsed?: boolean;
   onExpand?: () => void;
+  /** Reveals the toolbar with a native spring; omit for chrome that is always shown. */
+  revealed?: boolean;
 }
 
 /** The reader's floating toolbar with native buttons: translation, search, the playback sheet, bookmark and settings. */
-export function ReaderToolbarSwift({ chapter, visibleVerse, collapsed, onExpand }: Props) {
+export function ReaderToolbarSwift({ chapter, visibleVerse, collapsed, onExpand, revealed }: Props) {
   const j = useJariya();
   const showTranslation = useReaderSettings((s) => s.showTranslation);
   const setShowTranslation = useReaderSettings((s) => s.setShowTranslation);
@@ -39,11 +41,11 @@ export function ReaderToolbarSwift({ chapter, visibleVerse, collapsed, onExpand 
         </View>
       )}
       {collapsed ? (
-        <ChromeHost height={52} width={52} radius={26}>
+        <ChromeHost height={52} width={52} radius={26} revealed={revealed} hiddenOffset={24}>
           <SwiftIconButton hitArea systemImage="chevron.up" label={copy.readerShowToolbar} onPress={() => onExpand?.()} />
         </ChromeHost>
       ) : (
-      <ChromeHost height={HEIGHT} radius={30} spacing={6}>
+      <ChromeHost height={HEIGHT} radius={30} spacing={6} revealed={revealed} hiddenOffset={24}>
         <SwiftIconButton
           hitArea
           systemImage="rectangle.grid.1x2"

@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { AppState, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { queryClient } from '../src/api/queryClient';
+import { useOutboxDrain } from '../src/sync/useOutboxDrain';
 import { introShown, markIntroShown } from '../src/state/intro';
 import { useSession } from '../src/state/session';
 import { JeemIntro } from '../src/ui/brand/JeemIntro';
@@ -32,6 +33,9 @@ function Gate() {
     contentStyle: { backgroundColor: j.card },
   };
   const { session, loading } = useSession();
+  // Drain durably-queued offline writes when the app resumes. No UI badge yet —
+  // the count is available here if one is wanted later.
+  useOutboxDrain(!!session);
   if (loading) return <View style={{ flex: 1, backgroundColor: j.bg }} />;
   return (
     <View style={{ flex: 1, backgroundColor: j.bg }}>
@@ -50,7 +54,10 @@ function Gate() {
           <Stack.Screen name="account/about" />
           <Stack.Screen name="account/profile" />
           <Stack.Screen name="account/whats-new" />
-          <Stack.Screen name="reader/[chapter]" />
+          {/* Dev-only QHVLE algorithm test harness — never reachable in a release build. */}
+          {__DEV__ ? <Stack.Screen name="algorithm-lab" /> : null}
+          {/* No swipe-back: it fights the Mushaf's horizontal page turns. The header's Back/Close still work. */}
+          <Stack.Screen name="reader/[chapter]" options={{ gestureEnabled: false }} />
           <Stack.Screen name="reader/word" options={sheet} />
           <Stack.Screen name="reader/ayah" options={sheet} />
           <Stack.Screen name="reader/ayah-words" options={{ ...sheet, sheetAllowedDetents: [0.75, 1] }} />

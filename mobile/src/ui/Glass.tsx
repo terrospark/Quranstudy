@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Platform, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { BlurView } from 'expo-blur';
 import { GlassView } from 'expo-glass-effect';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
@@ -60,7 +60,9 @@ function ChromeGlass({ strength = 'card', radius = 20, style, children, testID }
   const tint = j.dark ? 'systemChromeMaterialDark' : 'systemChromeMaterialLight';
   const frame = useFrame(radius);
 
-  if (!glassOn) return <SolidCard radius={radius} style={style} testID={testID}>{children}</SolidCard>;
+  // A live BlurView re-samples the backdrop every frame and is very expensive on Android,
+  // especially over scrolling Mushaf text. Use the solid surface there; iOS keeps its glass.
+  if (!glassOn || Platform.OS !== 'ios') return <SolidCard radius={radius} style={style} testID={testID}>{children}</SolidCard>;
 
   if (liquid) {
     return (

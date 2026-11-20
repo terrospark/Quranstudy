@@ -80,10 +80,19 @@ describe('content routes', () => {
     expect(url.searchParams.get('translations')).toBe('20,131');
     expect(url.searchParams.get('language')).toBe('ha');
     expect(url.searchParams.get('word_fields')).toBe(
-      'text_uthmani,text_uthmani_tajweed,text_imlaei,text_indopak,verse_key,location,line_number',
+      'text_uthmani,text_uthmani_tajweed,text_imlaei,text_indopak,code_v2,v2_page,verse_key,location,line_number,page_number',
     );
     expect(upstream()[0]!.headers['x-client-id']).toBe('cid');
     expect(upstream()[0]!.headers['x-auth-token']).toBe('t');
+  });
+
+  it('walks the page pagination cursor for the book pager', async () => {
+    const { upstream } = await setup(() => json(versesFixture));
+    await app.inject('/v1/content/pages/293/verses?translations=20&page=2&per_page=50');
+    const url = new URL(upstream()[0]!.url);
+    expect(url.pathname).toBe('/content/api/v4/verses/by_page/293');
+    expect(url.searchParams.get('page')).toBe('2');
+    expect(url.searchParams.get('per_page')).toBe('50');
   });
 
   it('makes word audio URLs absolute', async () => {

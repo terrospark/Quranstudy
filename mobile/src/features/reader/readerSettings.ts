@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import type { TafsirReadingStyle } from '../../theme/readingStyles';
+import { MUSHAF_STYLES, type MushafStyleId } from './mushafStyles';
 import { READER_TRANSLATIONS } from './translations';
 
 export const FONT_SCALE_MIN = 0.85;
@@ -33,6 +34,8 @@ interface ReaderSettings {
   glowColour: GlowColour;
   reciterId: number;
   translationId: number;
+  /** Which printed-mushaf colour scheme the Mushaf layout uses. */
+  mushafStyle: MushafStyleId;
   setTranslationScale: (scale: number) => void;
   setFontScale: (scale: number) => void;
   setScript: (script: Script) => void;
@@ -46,6 +49,7 @@ interface ReaderSettings {
   setGlowColour: (colour: GlowColour) => void;
   setReciter: (id: number) => void;
   setTranslation: (id: number) => void;
+  setMushafStyle: (id: MushafStyleId) => void;
 }
 
 const clampScale = (s: number) =>
@@ -68,10 +72,11 @@ export function mergeReaderSettings(persisted: unknown, current: ReaderSettings)
     translationScale: typeof saved.translationScale === 'number' ? clampTranslationScale(saved.translationScale) : 1,
     readerStyle: ['classic', 'paper', 'easy', 'night', 'highContrast'].includes(saved.readerStyle ?? '') ? saved.readerStyle! : 'classic',
     keepScreenOn: typeof saved.keepScreenOn === 'boolean' ? saved.keepScreenOn : false,
-    // The Mushaf layout is not offered yet: a saved choice of it opens the word-by-word reader.
-    layout: 'wordByWord',
+    // The Mushaf layout is a page-at-a-time book; a saved choice of it is honoured again.
+    layout: ['wordByWord', 'mushaf'].includes(saved.layout ?? '') ? saved.layout! : 'wordByWord',
     highlightStyle: ['box', 'glow'].includes(saved.highlightStyle ?? '') ? saved.highlightStyle! : 'box',
     glowColour: (GLOW_COLOURS as readonly string[]).includes(saved.glowColour ?? '') ? saved.glowColour! : 'accent',
+    mushafStyle: Object.prototype.hasOwnProperty.call(MUSHAF_STYLES, saved.mushafStyle ?? '') ? saved.mushafStyle! : 'green',
   };
 }
 
@@ -91,6 +96,7 @@ export const useReaderSettings = create<ReaderSettings>()(
       glowColour: 'accent',
       reciterId: 7,
       translationId: 20,
+      mushafStyle: 'green',
       setFontScale: (scale) => set({ fontScale: clampScale(scale) }),
       setTranslationScale: (scale) => set({ translationScale: clampTranslationScale(scale) }),
       setScript: (script) => set({ script }),
@@ -104,11 +110,12 @@ export const useReaderSettings = create<ReaderSettings>()(
       setGlowColour: (glowColour) => set({ glowColour }),
       setReciter: (reciterId) => set({ reciterId }),
       setTranslation: (translationId) => set({ translationId }),
+      setMushafStyle: (mushafStyle) => set({ mushafStyle }),
     }),
     {
       name: 'jariya.reader',
       storage: createJSONStorage(() => AsyncStorage),
-      partialize: ({ fontScale, script, showTranslation, showWordMeanings, tajweed, translationScale, readerStyle, keepScreenOn, layout, highlightStyle, glowColour, reciterId, translationId }) => ({
+      partialize: ({ fontScale, script, showTranslation, showWordMeanings, tajweed, translationScale, readerStyle, keepScreenOn, layout, highlightStyle, glowColour, reciterId, translationId, mushafStyle }) => ({
         fontScale,
         script,
         showTranslation,
@@ -122,6 +129,7 @@ export const useReaderSettings = create<ReaderSettings>()(
         glowColour,
         reciterId,
         translationId,
+        mushafStyle,
       }),
       merge: (persisted, current) => mergeReaderSettings(persisted, current),
     },

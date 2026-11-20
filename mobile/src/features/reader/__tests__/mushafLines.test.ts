@@ -1,5 +1,8 @@
 import type { Verse, Word } from '../../../api/types';
-import { fitMushafPage, groupMushafLines, mushafLineAlignment } from '../MushafLines';
+import type { Jariya } from '../../../theme/palettes';
+import { markStyle } from '../highlight';
+import { MUSHAF_HIGHLIGHT_COLOURS } from '../mushafHighlights';
+import { groupMushafLines, isMushafLineCentered, uthmanicHafsText } from '../MushafLines';
 
 jest.mock('@react-native-async-storage/async-storage', () =>
   // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -72,42 +75,27 @@ describe('Mushaf line grouping', () => {
     if (line?.type === 'line') {
       expect(line.tokens.map((token) => token.text)).toEqual(['صَٰبِرِينَ', '۝١٢']);
       expect(line.tokens[1]?.marker).toBe(true);
-      expect(mushafLineAlignment(line.pageNumber, line.lineNumber)).toBe('space-between');
+      expect(isMushafLineCentered(line.pageNumber, line.lineNumber)).toBe(false);
     }
   });
 });
 
 describe('Mushaf page layout', () => {
-  it('uses one font size for every line and distributes full-line slack between words', () => {
-    const page = fitMushafPage(358, [372, 400, 350]);
-    const fontSizes = [27, 27, 27].map((baseFont) => baseFont * page.scale);
-    expect(new Set(fontSizes).size).toBe(1);
-
-    const lineNaturalWidth = 350 * page.scale;
-    const gap = (358 - lineNaturalWidth) / (5 - 1);
-    expect(mushafLineAlignment(3, 3)).toBe('space-between');
-    expect(lineNaturalWidth + gap * 4).toBeCloseTo(358);
+  it('gives each selectable marker colour a distinct tint', () => {
+    // A hand mark must show the colour chosen in the Mushaf toolbar. If the style ever collapses
+    // back to the follow-along accent, every colour would share one tint — this guards against it.
+    const theme = { highContrast: false } as Jariya;
+    const tints = MUSHAF_HIGHLIGHT_COLOURS.map((colour) => markStyle(theme, 'paper', colour).word.backgroundColor);
+    expect(new Set(tints).size).toBe(MUSHAF_HIGHLIGHT_COLOURS.length);
   });
 
-  it('centers only the documented pages and short-line exceptions', () => {
-    expect(mushafLineAlignment(3, 2)).toBe('space-between');
-    expect(mushafLineAlignment(1, 7)).toBe('center');
-    expect(mushafLineAlignment(255, 2)).toBe('center');
-  });
-
-  it('never overflows even at extreme widths below the nominal minimum font ratio', () => {
-    const fit = fitMushafPage(18, Array.from({ length: 80 }, () => 500));
-    expect(fit.scale).toBeGreaterThan(0);
-    expect(fit.scale).toBeLessThan(0.3);
-    expect(fit.widestLine * fit.scale).toBeLessThanOrEqual(18);
-  });
-
-  it('recomputes the uniform page size when the container width changes', () => {
-    const naturalLineWidths = [400, 360, 315];
-    const wide = fitMushafPage(360, naturalLineWidths);
-    const narrow = fitMushafPage(180, naturalLineWidths);
-    expect(wide.scale).toBe(0.9);
-    expect(narrow.scale).toBe(0.45);
-    expect(narrow.widestLine * narrow.scale).toBe(180);
+  it('normalizes Tanzil Uthmani text and ayah markers for UthmanicHafs font', () => {
+    // Strips U+06DD from ayah markers so UthmanicHafs does not draw two medallions.
+    expect(uthmanicHafsText('۝١', true)).toBe('١');
+    expect(uthmanicHafsText('۝١٢', true)).toBe('١٢');
+    // Maps Tanzil U+0652 sukun to U+06E1 and Tanzil U+06DF silent zero to U+0652.
+    expect(uthmanicHafsText('كَفَرُوا۟')).toBe('كَفَرُواْ');
+    expect(uthmanicHafsText('عَلَيْهِمْ')).toBe('عَلَيۡهِمۡ');
+    expect(uthmanicHafsText('ٱلْـَٔاخِرِ')).toBe('ٱلۡأٓخِرِ');
   });
 });

@@ -22,6 +22,8 @@ interface Props {
   portion?: string;
   /** Opens the tafsir for the ayah in view. */
   onTafsir?: () => void;
+  /** "Page N, Juz' N" under the surah name in the Mushaf layout. */
+  mushafSubtitle?: string;
 }
 
 function Button({ icon, label, onPress }: { icon: IconName; label: string; onPress: () => void }) {
@@ -34,7 +36,7 @@ function Button({ icon, label, onPress }: { icon: IconName; label: string; onPre
 }
 
 /** Back, the surah that is playing (or open), tafsir, the map, more and close. */
-export function ReaderHeader({ chapter, meta, onClose, portion, onTafsir }: Props) {
+export function ReaderHeader({ chapter, meta, onClose, portion, onTafsir, mushafSubtitle }: Props) {
   const j = useJariya();
   const insets = useSafeAreaInsets();
   const showTranslation = useReaderSettings((s) => s.showTranslation);
@@ -57,9 +59,16 @@ export function ReaderHeader({ chapter, meta, onClose, portion, onTafsir }: Prop
         onPress={() => router.push('/reader/playback')}
         style={[styles.chip, { borderColor: j.outline }]}
       >
-        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} numberOfLines={2} style={[styles.chipText, { color: j.ink }]}>
-          {name}
-        </Text>
+        <View style={styles.chipStack}>
+          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} numberOfLines={1} style={[styles.chipText, { color: j.ink }]}>
+            {name}
+          </Text>
+          {mushafSubtitle && (
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} numberOfLines={1} style={[styles.chipSub, { color: j.muted }]}>
+              {mushafSubtitle}
+            </Text>
+          )}
+        </View>
       </Pressable>
       {onTafsir && <Button icon="tafsir" label={copy.readerTafsir} onPress={onTafsir} />}
       <Button icon="map" label={copy.readerMap} onPress={() => router.push('/reader/map')} />
@@ -93,5 +102,7 @@ const styles = StyleSheet.create({
   portion: { borderWidth: 1, borderRadius: 14, paddingHorizontal: 8, minHeight: 44, justifyContent: 'center' },
   portionText: { fontFamily: 'Inter-SemiBold', fontSize: 12 },
   chip: { flex: 1, minHeight: 44, minWidth: 0, borderWidth: 1, borderRadius: 22, paddingHorizontal: 12, justifyContent: 'center', alignItems: 'center' },
-  chipText: { fontFamily: 'Inter-SemiBold', fontSize: 15 },
+  chipText: { fontFamily: 'Inter-SemiBold', fontSize: 15, textAlign: 'center' },
+  chipStack: { alignItems: 'center', justifyContent: 'center', gap: 1 },
+  chipSub: { fontFamily: 'Inter-Regular', fontSize: 11, textAlign: 'center' },
 });

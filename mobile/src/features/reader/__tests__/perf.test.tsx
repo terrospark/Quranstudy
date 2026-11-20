@@ -36,6 +36,7 @@ jest.mock('../../../api/queries', () => ({
   useRecitation: jest.fn(),
   useReciters: jest.fn(),
   useVerses: jest.fn(),
+  useVersesByPage: jest.fn(() => ({ data: undefined })),
   useWird: jest.fn(),
 }));
 jest.mock('../../../api/vocab', () => ({

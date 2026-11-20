@@ -1,4 +1,4 @@
-import { HStack, Image, Spacer, Text, VStack } from '@expo/ui/swift-ui';
+import { HStack, Image, LazyVStack, Spacer, Text, VStack } from '@expo/ui/swift-ui';
 import { accessibilityAddTraits, foregroundStyle, frame } from '@expo/ui/swift-ui/modifiers';
 import { useReciters } from '../../../api/queries';
 import { usePlayer } from '../../../audio/player';
@@ -31,28 +31,31 @@ export function ReciterSheetSwift() {
       ) : reciters.isLoading || !reciters.data ? (
         <SwiftLoading label="Loading" />
       ) : (
-        reciters.data.map((r) => {
-          const selected = r.id === reciterId;
-          return (
-            <HStack
-              key={r.id}
-              spacing={12}
-              alignment="center"
-              modifiers={[
-                frame({ minHeight: 52 }),
-                ...tappable(r.style ? `${r.name}, ${r.style}` : r.name, () => choose(r.id)),
-                ...(selected ? [accessibilityAddTraits(['isSelected'])] : []),
-              ]}
-            >
-              <VStack alignment="leading" spacing={2}>
-                <Text modifiers={[swiftFont('ui', 16), foregroundStyle(j.ink)]}>{r.name}</Text>
-                {r.style ? <Text modifiers={[swiftFont('ui', 13), foregroundStyle(j.muted)]}>{r.style}</Text> : null}
-              </VStack>
-              <Spacer />
-              {selected ? <Image systemName="checkmark" size={15} color={j.accent} /> : null}
-            </HStack>
-          );
-        })
+        <LazyVStack alignment="leading" spacing={0}>
+          <LazyVStack.ForEach data={reciters.data} keyExtractor={(r) => String(r.id)}>
+            {({ item: r }) => {
+              const selected = r.id === reciterId;
+              return (
+                <HStack
+                  spacing={12}
+                  alignment="center"
+                  modifiers={[
+                    frame({ minHeight: 52 }),
+                    ...tappable(r.style ? `${r.name}, ${r.style}` : r.name, () => choose(r.id)),
+                    ...(selected ? [accessibilityAddTraits(['isSelected'])] : []),
+                  ]}
+                >
+                  <VStack alignment="leading" spacing={2}>
+                    <Text modifiers={[swiftFont('ui', 16), foregroundStyle(j.ink)]}>{r.name}</Text>
+                    {r.style ? <Text modifiers={[swiftFont('ui', 13), foregroundStyle(j.muted)]}>{r.style}</Text> : null}
+                  </VStack>
+                  <Spacer />
+                  {selected ? <Image systemName="checkmark" size={15} color={j.accent} /> : null}
+                </HStack>
+              );
+            }}
+          </LazyVStack.ForEach>
+        </LazyVStack>
       )}
     </SwiftSheet>
   );

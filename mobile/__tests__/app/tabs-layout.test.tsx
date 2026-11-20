@@ -84,26 +84,32 @@ beforeEach(() => {
   });
 });
 
-it("draws the system tab bar with five triggers and a search role", async () => {
+it("draws the system tab bar with six triggers and a search role", async () => {
   await renderRouter(routes, { initialUrl: "/today" });
   const { props, triggers } = await tabs();
   expect(triggers.map((t) => t.props.name)).toEqual([
     "today",
     "read",
+    "journey",
     "memorize",
     "settings",
     "search",
   ]);
-  expect(triggers[4].props.role).toBe("search");
+  const searchIndex = triggers.length - 1;
+  expect(triggers[searchIndex].props.role).toBe("search");
   expect(
     triggers
-      .slice(0, 4)
+      .slice(0, searchIndex)
       .map((t) => part(t, NativeTabs.Trigger.Label)?.props.children),
-  ).toEqual(["Today", "Read", "Practice", "Settings"]);
+  ).toEqual(["Today", "Read", "Journey", "Practice", "Settings"]);
   const icons = triggers.map((t) => part(t, NativeTabs.Trigger.Icon)?.props);
-  expect(icons.slice(0, 4)).toEqual([
+  expect(icons.slice(0, searchIndex)).toEqual([
     { sf: { default: "sun.max", selected: "sun.max.fill" }, md: "light_mode" },
     { sf: { default: "book", selected: "book.fill" }, md: "menu_book" },
+    {
+      sf: { default: "chart.line.uptrend.xyaxis", selected: "chart.line.uptrend.xyaxis" },
+      md: "monitoring",
+    },
     {
       sf: { default: "dumbbell", selected: "dumbbell.fill" },
       md: "fitness_center",
@@ -114,8 +120,8 @@ it("draws the system tab bar with five triggers and a search role", async () => 
     },
   ]);
   // Search keeps iOS's own glyph (no sf) but needs a Material icon and a label on Android.
-  expect(icons[4]).toEqual({ md: "search" });
-  expect(part(triggers[4], NativeTabs.Trigger.Label)?.props.children).toBe("Search");
+  expect(icons[searchIndex]).toEqual({ md: "search" });
+  expect(part(triggers[searchIndex], NativeTabs.Trigger.Label)?.props.children).toBe("Search");
   expect(props.minimizeBehavior).toBe("onScrollDown");
 });
 

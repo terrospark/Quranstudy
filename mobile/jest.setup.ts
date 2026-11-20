@@ -239,6 +239,11 @@ jest.mock('@expo/ui/swift-ui/modifiers', () => {
       get: (target, name) => {
         if (name === 'tag') return (value: unknown) => ({ $type: 'tag', value });
         if (name === 'shapes') return { rectangle: () => ({ $type: 'rectangle' }), roundedRectangle: (p: unknown) => ({ $type: 'roundedRectangle', p }) };
+        // Animation factories return an opaque descriptor consumed by the `animation` modifier.
+        if (name === 'Animation') {
+          const factory = (kind: string) => (params?: unknown) => ({ $type: 'animationPreset', kind, params });
+          return { spring: factory('spring'), snappy: factory('snappy'), smooth: factory('smooth'), easeInOut: factory('easeInOut'), default: { $type: 'animationPreset', kind: 'default' } };
+        }
         if (typeof name !== 'string' || name in target) return Reflect.get(target, name);
         return modifier(name);
       },
