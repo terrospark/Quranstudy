@@ -1,13 +1,15 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { useActiveLearnerId, useChapters, useMarkDone, useRecitation, useWird } from '../../api/queries';
 import { usePlayer } from '../../audio/player';
 import { copy } from '../../copy';
 import { haptics } from '../../haptics';
-import { useBookmarks, type AyahMemoStatus } from '../../state/bookmarks';
+import { useBookmarks, type AyahMemoConfidence, type AyahMemoStatus } from '../../state/bookmarks';
+import { withAlpha } from '../../theme/contrast';
 import { useJariya } from '../../theme/theme';
+import { type as font } from '../../theme/type';
 import { ErrorCard } from '../../ui/ErrorCard';
 import { Glass } from '../../ui/Glass';
 import { Icon, type IconName } from '../../ui/icons';
@@ -26,6 +28,16 @@ const MEMO_LABELS: Record<AyahMemoStatus, string> = {
   learning: 'Memorize: Learning (tap for Memorized)',
   memorized: 'Memorized ✓',
 };
+
+const REP_TARGETS: readonly (3 | 5 | 10 | 20)[] = [3, 5, 10, 20];
+
+function formatRelativeReview(nextReviewAt: number | null): string {
+  if (!nextReviewAt) return 'Not scheduled yet';
+  const diffMs = nextReviewAt - Date.now();
+  if (diffMs <= 0) return 'Due today';
+  const days = Math.ceil(diffMs / (24 * 60 * 60 * 1000));
+  return days === 1 ? 'Due tomorrow' : `Due in ${days} days`;
+}
 
 /** What can be done with one ayah: preview & share its illuminated card, play from it, track memorization, and mark it done. */
 export function AyahActions({ verseKey }: { verseKey: string }) {
@@ -50,7 +62,43 @@ export function AyahActions({ verseKey }: { verseKey: string }) {
   const toggleAyah = useUserHighlights((s) => s.toggleAyah);
   const toggleMushafAyah = useMushafHighlights((s) => s.toggleAyah);
   const memoStatus = useBookmarks((s) => s.memos[verseKey] ?? 'new');
+  const memoDetailsMap = useBookmarks((s) => s.memoDetails);
+  const memosMap = useBookmarks((s) => s.memos);
   const cycleMemo = useBookmarks((s) => s.cycleMemo);
+  const setMemoStatus = useBookmarks((s) => s.setMemoStatus);
+  const incrementMemoRep = useBookmarks((s) => s.incrementMemoRep);
+  const setMemoRepsTarget = useBookmarks((s) => s.setMemoRepsTarget);
+  const recordMemoReview = useBookmarks((s) => s.recordMemoReview);
+
+  const memoDetail = useMemo(() => {
+    const existing = memoDetailsMap[verseKey];
+    return existing
+      ? { ...existing, status: memoStatus }
+      : {
+          verseKey,
+          chapter,
+          status: memoStatus,
+          repsCompleted: 0,
+          repsTarget: 10 as const,
+          reviewsCount: 0,
+          confidence: null,
+          lastReviewedAt: null,
+          nextReviewAt: null,
+          updatedAt: 0,
+        };
+  }, [chapter, memoDetailsMap, memoStatus, verseKey]);
+
+  const chapterStats = useMemo(() => {
+    const prefix = `${chapter}:`;
+    let learning = 0;
+    let memorized = 0;
+    for (const [k, st] of Object.entries(memosMap)) {
+      if (!k.startsWith(prefix)) continue;
+      if (st === 'learning') learning++;
+      else if (st === 'memorized') memorized++;
+    }
+    return { learning, memorized, totalVertices: chapterMeta?.versesCount ?? 0 };
+  }, [chapter, chapterMeta?.versesCount, memosMap]);
 
   const arabicText = verse?.textUthmani
     ?? verse?.words?.filter((w) => w.charType !== 'end').map((w) => w.textUthmani).join(' ')
@@ -93,6 +141,24 @@ export function AyahActions({ verseKey }: { verseKey: string }) {
     void haptics.tick();
     cycleMemo(verseKey);
   };
+  const loopThisAyah = () => {
+    if (!ayahs) return;
+    void haptics.tick();
+    router.back();
+    void usePlayer.getState().playChapter(chapter, ayahs, verseKey, {
+      range: 'ayah',
+      prefs: { repeatAyah: 5, repeatRange: 1, rate: 1, translationAudio: false },
+      meta,
+    });
+  };
+
+  const repFraction = Math.min(1, memoDetail.repsCompleted / Math.max(1, memoDetail.repsTarget));
+  const statusAccent =
+    memoStatus === 'memorized'
+      ? '#10A36B'
+      : memoStatus === 'learning'
+        ? '#D4A017'
+        : j.accent;
 
   return (
     <ScrollView contentContainerStyle={sheet.body}>
@@ -111,6 +177,235 @@ export function AyahActions({ verseKey }: { verseKey: string }) {
         styleId={shareStyleId}
         onChangeStyleId={setShareStyleId}
       />
+
+      {/* Detailed Hifz & Spaced-Repetition Tracker Card */}
+      <Glass testID="hifz-tracker-card" style={[styles.hifzCard, { borderColor: withAlpha(statusAccent, 0.35) }]}>
+        <View style={styles.hifzHeaderRow}>
+          <View style={styles.hifzTitleGroup}>
+            <View style={[styles.hifzBadgeIcon, { backgroundColor: withAlpha(statusAccent, 0.14) }]}>
+              <Icon name="target" color={statusAccent} size={17} />
+            </View>
+            <View>
+              <Text style={[styles.hifzTitle, { color: j.ink }]}>Hifz & Memorization</Text>
+              <Text style={[styles.hifzSubtitle, { color: j.muted }]}>
+                {chapterStats.totalVertices > 0
+                  ? `${surahNameSimple}: ${chapterStats.memorized} memorized · ${chapterStats.learning} learning of ${chapterStats.totalVertices}`
+                  : `${chapterStats.memorized} memorized · ${chapterStats.learning} learning in this surah`}
+              </Text>
+            </View>
+          </View>
+          <View style={[styles.statusPill, { backgroundColor: withAlpha(statusAccent, 0.14) }]}>
+            <Text style={[styles.statusPillText, { color: statusAccent }]}>
+              {memoStatus === 'memorized' ? 'Memorized' : memoStatus === 'learning' ? 'Learning' : 'New'}
+            </Text>
+          </View>
+        </View>
+
+        {/* 3-Stage Segmented Stage Picker */}
+        <View
+          accessibilityRole="radiogroup"
+          accessibilityLabel="Hifz stage"
+          style={[styles.stageRow, { backgroundColor: withAlpha(j.ink, 0.05) }]}
+        >
+          {(
+            [
+              { id: 'new', label: 'New' },
+              { id: 'learning', label: 'Learning' },
+              { id: 'memorized', label: 'Memorized ✓' },
+            ] as const
+          ).map((stage) => {
+            const active = memoStatus === stage.id;
+            return (
+              <Pressable
+                key={stage.id}
+                testID={`hifz-stage-${stage.id}`}
+                accessibilityRole="radio"
+                accessibilityLabel={`Stage ${stage.label}`}
+                accessibilityState={{ selected: active }}
+                onPress={() => {
+                  void haptics.select();
+                  setMemoStatus(verseKey, stage.id);
+                }}
+                style={[
+                  styles.stageChip,
+                  active && {
+                    backgroundColor: j.card,
+                    borderColor: withAlpha(statusAccent, 0.45),
+                    borderWidth: 1,
+                  },
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.stageChipText,
+                    {
+                      color: active ? statusAccent : j.muted,
+                      fontFamily: active ? font.uiSemiBold : font.uiMedium,
+                    },
+                  ]}
+                >
+                  {stage.label}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+
+        {/* Repetition Counter & Target Goal Bar */}
+        <View style={styles.repSection}>
+          <View style={styles.repHeader}>
+            <Text style={[styles.repLabel, { color: j.ink }]}>
+              {`Repetitions: ${memoDetail.repsCompleted} / ${memoDetail.repsTarget}`}
+            </Text>
+            <View style={styles.targetChipsRow}>
+              {REP_TARGETS.map((target) => {
+                const active = memoDetail.repsTarget === target;
+                return (
+                  <Pressable
+                    key={target}
+                    testID={`hifz-rep-target-${target}`}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Target ${target} repetitions`}
+                    onPress={() => {
+                      void haptics.select();
+                      setMemoRepsTarget(verseKey, target);
+                    }}
+                    style={[
+                      styles.targetMiniChip,
+                      {
+                        backgroundColor: active ? withAlpha(statusAccent, 0.16) : 'transparent',
+                        borderColor: active ? statusAccent : j.outline,
+                      },
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.targetMiniText,
+                        { color: active ? statusAccent : j.muted },
+                      ]}
+                    >
+                      {`${target}×`}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </View>
+
+          <View style={[styles.repProgressTrack, { backgroundColor: withAlpha(j.ink, 0.08) }]}>
+            <View
+              style={[
+                styles.repProgressFill,
+                {
+                  backgroundColor: statusAccent,
+                  width: `${Math.round(repFraction * 100)}%`,
+                },
+              ]}
+            />
+          </View>
+
+          <View style={styles.repControlsRow}>
+            <Pressable
+              testID="hifz-rep-decrement"
+              accessibilityRole="button"
+              accessibilityLabel="Decrease repetition count"
+              disabled={memoDetail.repsCompleted <= 0}
+              onPress={() => {
+                void haptics.tick();
+                incrementMemoRep(verseKey, -1);
+              }}
+              style={[
+                styles.repStepBtn,
+                { borderColor: j.outline, opacity: memoDetail.repsCompleted <= 0 ? 0.4 : 1 },
+              ]}
+            >
+              <Text style={[styles.repStepBtnText, { color: j.ink }]}>−1</Text>
+            </Pressable>
+
+            <Pressable
+              testID="hifz-rep-increment"
+              accessibilityRole="button"
+              accessibilityLabel="Log repetition"
+              onPress={() => {
+                void haptics.tick();
+                incrementMemoRep(verseKey, 1);
+              }}
+              style={[styles.repPrimaryBtn, { backgroundColor: withAlpha(statusAccent, 0.15), borderColor: statusAccent }]}
+            >
+              <Text style={[styles.repPrimaryBtnText, { color: statusAccent }]}>+1 Recited</Text>
+            </Pressable>
+
+            {ayahs ? (
+              <Pressable
+                testID="hifz-loop-5x"
+                accessibilityRole="button"
+                accessibilityLabel="Practice loop 5x"
+                onPress={loopThisAyah}
+                style={[styles.repLoopBtn, { backgroundColor: j.goldFaint, borderColor: j.glassEdge }]}
+              >
+                <Icon name="play" color={j.ink} size={13} />
+                <Text style={[styles.repLoopBtnText, { color: j.ink }]}>Loop 5×</Text>
+              </Pressable>
+            ) : null}
+          </View>
+        </View>
+
+        {/* Spaced-Repetition Confidence Check-In & Review Schedule */}
+        <View style={[styles.reviewSection, { borderTopColor: j.glassEdge }]}>
+          <View style={styles.reviewMetaRow}>
+            <Text style={[styles.reviewLabel, { color: j.muted }]}>
+              {`Reviews: ${memoDetail.reviewsCount} · ${formatRelativeReview(memoDetail.nextReviewAt)}`}
+            </Text>
+            {memoDetail.confidence && (
+              <Text style={[styles.confidenceTag, { color: statusAccent }]}>
+                {`Last: ${memoDetail.confidence.toUpperCase()}`}
+              </Text>
+            )}
+          </View>
+          <View style={styles.confidenceRow}>
+            {(
+              [
+                { id: 'hard', label: 'Hard · 1d' },
+                { id: 'good', label: 'Good · 2d+' },
+                { id: 'easy', label: 'Easy · 4d+' },
+              ] as { id: AyahMemoConfidence; label: string }[]
+            ).map((c) => {
+              const selected = memoDetail.confidence === c.id;
+              return (
+                <Pressable
+                  key={c.id}
+                  testID={`hifz-confidence-${c.id}`}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Rate recall ${c.id}`}
+                  onPress={() => {
+                    void haptics.select();
+                    recordMemoReview(verseKey, c.id);
+                  }}
+                  style={[
+                    styles.confidenceBtn,
+                    {
+                      backgroundColor: selected ? withAlpha(statusAccent, 0.16) : 'transparent',
+                      borderColor: selected ? statusAccent : j.outline,
+                    },
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.confidenceBtnText,
+                      {
+                        color: selected ? statusAccent : j.ink,
+                        fontFamily: selected ? font.uiSemiBold : font.uiMedium,
+                      },
+                    ]}
+                  >
+                    {c.label}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        </View>
+      </Glass>
 
       <Glass style={styles.card}>
         <Item icon="bookmark" label={ayahHighlighted ? copy.removeHighlight : copy.highlightAyah} onPress={toggleHighlight} />
@@ -173,6 +468,183 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     paddingHorizontal: 14,
     paddingVertical: 4,
+  },
+  hifzCard: {
+    borderRadius: 20,
+    borderWidth: 1,
+    paddingHorizontal: 14,
+    paddingVertical: 14,
+    gap: 12,
+  },
+  hifzHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
+  },
+  hifzTitleGroup: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    flex: 1,
+  },
+  hifzBadgeIcon: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  hifzTitle: {
+    fontFamily: font.uiSemiBold,
+    fontSize: 15,
+  },
+  hifzSubtitle: {
+    fontFamily: font.ui,
+    fontSize: 11.5,
+    marginTop: 1,
+  },
+  statusPill: {
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 999,
+  },
+  statusPillText: {
+    fontFamily: font.uiSemiBold,
+    fontSize: 11.5,
+  },
+  stageRow: {
+    flexDirection: 'row',
+    borderRadius: 12,
+    padding: 3,
+    gap: 4,
+  },
+  stageChip: {
+    flex: 1,
+    height: 34,
+    borderRadius: 9,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  stageChipText: {
+    fontSize: 12.5,
+  },
+  repSection: {
+    gap: 8,
+  },
+  repHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  repLabel: {
+    fontFamily: font.uiSemiBold,
+    fontSize: 13,
+  },
+  targetChipsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+  },
+  targetMiniChip: {
+    paddingHorizontal: 7,
+    height: 22,
+    borderRadius: 7,
+    borderWidth: StyleSheet.hairlineWidth,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  targetMiniText: {
+    fontFamily: font.uiSemiBold,
+    fontSize: 10.5,
+  },
+  repProgressTrack: {
+    height: 6,
+    borderRadius: 3,
+    overflow: 'hidden',
+  },
+  repProgressFill: {
+    height: '100%',
+    borderRadius: 3,
+  },
+  repControlsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  repStepBtn: {
+    width: 42,
+    height: 36,
+    borderRadius: 10,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  repStepBtnText: {
+    fontFamily: font.uiSemiBold,
+    fontSize: 13,
+  },
+  repPrimaryBtn: {
+    flex: 1,
+    height: 36,
+    borderRadius: 10,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  repPrimaryBtnText: {
+    fontFamily: font.uiSemiBold,
+    fontSize: 13,
+  },
+  repLoopBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 5,
+    paddingHorizontal: 11,
+    height: 36,
+    borderRadius: 10,
+    borderWidth: 1,
+  },
+  repLoopBtnText: {
+    fontFamily: font.uiSemiBold,
+    fontSize: 12.5,
+  },
+  reviewSection: {
+    borderTopWidth: StyleSheet.hairlineWidth,
+    paddingTop: 10,
+    gap: 8,
+  },
+  reviewMetaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  reviewLabel: {
+    fontFamily: font.uiMedium,
+    fontSize: 12,
+  },
+  confidenceTag: {
+    fontFamily: font.uiSemiBold,
+    fontSize: 11,
+    letterSpacing: 0.3,
+  },
+  confidenceRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  confidenceBtn: {
+    flex: 1,
+    height: 32,
+    borderRadius: 9,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  confidenceBtnText: {
+    fontSize: 11.5,
   },
   row: {
     minHeight: 54,

@@ -126,6 +126,17 @@ describe('user highlight controls', () => {
     await fireEvent.press(screen.getByTestId('share-card-theme-night'));
     expect(screen.getByTestId('ayah-share-card-night')).toBeTruthy();
 
+    // Detailed Hifz tracker card: repetitions, target selector, and confidence review
+    expect(screen.getByTestId('hifz-tracker-card')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('hifz-rep-target-5'));
+    expect(useBookmarks.getState().getMemoDetail('1:1').repsTarget).toBe(5);
+    await fireEvent.press(screen.getByTestId('hifz-rep-increment'));
+    expect(useBookmarks.getState().getMemoDetail('1:1').repsCompleted).toBe(1);
+    await fireEvent.press(screen.getByTestId('hifz-confidence-easy'));
+    expect(useBookmarks.getState().getMemoDetail('1:1').confidence).toBe('easy');
+    expect(useBookmarks.getState().getMemoDetail('1:1').reviewsCount).toBe(1);
+    expect(useBookmarks.getState().getMemoDetail('1:1').nextReviewAt).toBeGreaterThan(Date.now());
+
     await fireEvent.press(screen.getByRole('button', { name: 'Share ayah' }));
     expect(shareSpy).toHaveBeenCalled();
     shareSpy.mockRestore();

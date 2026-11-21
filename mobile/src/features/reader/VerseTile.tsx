@@ -23,6 +23,7 @@ import { parseTajweed, tajweedColour } from './tajweed';
 import { markStyle, verseHighlight } from './highlight';
 import { useUserHighlights } from './userHighlights';
 import { MUSHAF_HIGHLIGHT_COLOURS, useMushafHighlights, type MushafHighlightColour } from './mushafHighlights';
+import { useBookmarks } from '../../state/bookmarks';
 import { Icon } from '../../ui/icons';
 import { useEasedProgress } from '../../ui/ProgressLine';
 import { AyahStudy } from '../tafsir/AyahStudy';
@@ -267,6 +268,7 @@ export const VerseTile = memo(function VerseTile({
   );
   const userAyahMarked = useUserHighlights((s) => s.ayahs.includes(verse.verseKey));
   const mushafAyahColour = useMushafHighlights((s) => s.ayahs[verse.verseKey]);
+  const hifzMemoStatus = useBookmarks((s) => s.memos[verse.verseKey] ?? 'new');
   const ayahMarked = userAyahMarked || Boolean(mushafAyahColour);
   const ayahMarkBand = useMemo(
     () => (mushafAyahColour ? markStyle(j, readerStyle, mushafAyahColour).band : mark.band),
@@ -344,10 +346,40 @@ export const VerseTile = memo(function VerseTile({
         >
           {/* Quick Ayah Utility Header Strip */}
           <View style={[styles.ayahHeader, { borderBottomColor: withAlpha(wordTextColor, 0.08) }]}>
-            <View style={[styles.verseKeyPill, { backgroundColor: withAlpha(hl.accent, 0.12) }]}>
-              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.verseKeyText, { color: active ? hl.accent : wordTextColor }]}>
-                {verse.verseKey}
-              </Text>
+            <View style={styles.ayahHeaderLeft}>
+              <View style={[styles.verseKeyPill, { backgroundColor: withAlpha(hl.accent, 0.12) }]}>
+                <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.verseKeyText, { color: active ? hl.accent : wordTextColor }]}>
+                  {verse.verseKey}
+                </Text>
+              </View>
+              {hifzMemoStatus !== 'new' && (
+                <Pressable
+                  testID={`hifz-badge-${verse.verseKey}`}
+                  accessibilityRole="button"
+                  accessibilityLabel={hifzMemoStatus === 'memorized' ? 'Memorized ayah' : 'Learning ayah'}
+                  onPress={(event) => {
+                    event.stopPropagation();
+                    router.push(`/reader/ayah?key=${verse.verseKey}`);
+                  }}
+                  style={[
+                    styles.hifzStatusBadge,
+                    {
+                      backgroundColor: hifzMemoStatus === 'memorized' ? 'rgba(16, 163, 107, 0.14)' : 'rgba(212, 160, 23, 0.15)',
+                      borderColor: hifzMemoStatus === 'memorized' ? 'rgba(16, 163, 107, 0.35)' : 'rgba(212, 160, 23, 0.38)',
+                    },
+                  ]}
+                >
+                  <Text
+                    maxFontSizeMultiplier={MAX_FONT_SCALE}
+                    style={[
+                      styles.hifzStatusBadgeText,
+                      { color: hifzMemoStatus === 'memorized' ? '#10A36B' : '#D4A017' },
+                    ]}
+                  >
+                    {hifzMemoStatus === 'memorized' ? 'Memorized ✓' : 'Learning'}
+                  </Text>
+                </Pressable>
+              )}
             </View>
             <View style={styles.quickActions}>
               <Pressable
@@ -493,6 +525,22 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingBottom: 8,
     borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  ayahHeaderLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  hifzStatusBadge: {
+    paddingHorizontal: 8,
+    paddingVertical: 2.5,
+    borderRadius: 999,
+    borderWidth: StyleSheet.hairlineWidth,
+  },
+  hifzStatusBadgeText: {
+    fontFamily: 'Inter-SemiBold',
+    fontSize: 11,
+    letterSpacing: 0.2,
   },
   verseKeyPill: {
     paddingHorizontal: 10,
