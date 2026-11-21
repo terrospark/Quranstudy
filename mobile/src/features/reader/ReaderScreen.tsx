@@ -291,12 +291,23 @@ export function ReaderScreen({ chapter, initialVerse, initialPage }: Props) {
     };
   }, [chapter, initialVerse, visibleVerse]);
 
-  // The ayah reciting in this surah, else the one at the top of the screen.
+  // The ayah reciting in this surah, else the one at the top of the screen (or on the current Mushaf page).
   const openTafsir = useCallback(() => {
     const { chapter: playingChapter, verseKey } = usePlayer.getState();
-    const key = playingChapter === chapter && verseKey ? verseKey : `${chapter}:${visibleVerse() ?? 1}`;
+    if (playingChapter === chapter && verseKey) {
+      router.push(`/reader/tafsir?key=${verseKey}` as never);
+      return;
+    }
+    if (layout === 'mushaf') {
+      const mushafKey = pageVerses?.find((v) => v.verseKey.startsWith(`${chapter}:`))?.verseKey
+        ?? pageVerses?.[0]?.verseKey
+        ?? `${chapter}:${mushafVisibleVerse() ?? 1}`;
+      router.push(`/reader/tafsir?key=${mushafKey}` as never);
+      return;
+    }
+    const key = `${chapter}:${visibleVerse() ?? 1}`;
     router.push(`/reader/tafsir?key=${key}` as never);
-  }, [chapter, visibleVerse]);
+  }, [chapter, layout, pageVerses, mushafVisibleVerse, visibleVerse]);
 
   const inChapter = (portion?.keys ?? []).filter((k) => k.startsWith(`${chapter}:`));
   const wirdMark = useCallback(
@@ -475,7 +486,7 @@ export function ReaderScreen({ chapter, initialVerse, initialPage }: Props) {
           chapter={chapter}
           meta={meta}
           onClose={close}
-          onTafsir={layout === 'mushaf' ? undefined : openTafsir}
+          onTafsir={openTafsir}
           portion={inChapter.length > 0 && portion ? `${portion.done.length}/${portion.total}` : undefined}
           mushafSubtitle={mushafSubtitle}
           {...(swift ? { revealed: !chromeHidden } : {})}
@@ -493,6 +504,7 @@ export function ReaderScreen({ chapter, initialVerse, initialPage }: Props) {
             page={mushafPage}
             onJump={(page) => pagerRef.current?.goToPage(page)}
             visibleVerse={mushafVisibleVerse}
+            onTafsir={openTafsir}
           />
         </View>
       )}

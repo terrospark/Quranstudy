@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { useActiveLearnerId } from '../../api/queries';
 import { usePlayer } from '../../audio/player';
+import { copy } from '../../copy';
 import { haptics } from '../../haptics';
 import { usePlayback } from '../../state/playback';
 import { Icon } from '../../ui/icons';
@@ -37,11 +38,13 @@ export const MushafOverlay = memo(function MushafOverlay({
   page,
   onJump,
   visibleVerse = NO_VISIBLE_VERSE,
+  onTafsir,
 }: {
   chapter: number;
   page: number;
   onJump: (page: number) => void;
   visibleVerse?: () => number | null;
+  onTafsir?: () => void;
 }) {
   const { play, playing, loading, disabled } = usePlayAction(chapter, visibleVerse);
   const bookmark = useBookmark(chapter, visibleVerse);
@@ -109,6 +112,24 @@ export const MushafOverlay = memo(function MushafOverlay({
           );
         })}
         <View style={[styles.rowDivider, { backgroundColor: dividerColor }]} />
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={copy.readerTafsir}
+          onPress={() => {
+            void haptics.tick();
+            if (onTafsir) {
+              onTafsir();
+              return;
+            }
+            const { chapter: playingChapter, verseKey } = usePlayer.getState();
+            const key = playingChapter === chapter && verseKey ? verseKey : `${chapter}:${visibleVerse() ?? 1}`;
+            router.push(`/reader/tafsir?key=${key}` as never);
+          }}
+          hitSlop={6}
+          style={styles.tool}
+        >
+          <Icon name="tafsir" color={style.ink} size={16} />
+        </Pressable>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Mushaf style"

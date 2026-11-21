@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { useActiveLearnerId } from '../../api/queries';
@@ -154,6 +155,15 @@ export function WordSheet({ loc }: { loc: string }) {
             <Text style={[sheet.buttonText, { color: j.buttonInk }]}>
               {wordHighlighted ? copy.removeHighlight : copy.highlightWord}
             </Text>
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={copy.readerTafsir}
+            onPress={() => router.push(`/reader/tafsir?key=${verseKey}` as never)}
+            style={[sheet.button, styles.actionButton, { backgroundColor: j.buttonFill }]}
+          >
+            <Icon name="tafsir" color={j.buttonInk} size={20} />
+            <Text style={[sheet.buttonText, { color: j.buttonInk }]}>{copy.tafsir}</Text>
           </Pressable>
           <AddToPractice loc={loc} />
         </Glass>
