@@ -9,6 +9,7 @@ import { copy } from '../../copy';
 import { useJariya } from '../../theme/theme';
 import { useReaderSettings } from './readerSettings';
 import { arabicFace, wordText } from './script';
+import { nastaliqText } from './MushafLines';
 import { parseTajweed, tajweedColour } from './tajweed';
 import { ErrorCard } from '../../ui/ErrorCard';
 import { Shimmer } from '../../ui/Shimmer';
@@ -112,7 +113,7 @@ export function WordSheet({ loc }: { loc: string }) {
                     {segment.text}
                   </Text>
                 ))
-              : wordText(word, script)}
+              : (script === 'indopak' ? nastaliqText(wordText(word, script)) : wordText(word, script))}
           </Text>
           {word.transliteration.text !== '' && (
             <Text style={[styles.transliteration, { color: j.muted, fontSize: 16 * translationScale }]}>

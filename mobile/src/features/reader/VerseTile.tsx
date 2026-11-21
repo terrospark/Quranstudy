@@ -18,6 +18,7 @@ import type { TafsirReadingStyle } from '../../theme/readingStyles';
 import { readingStyleColors } from '../../theme/readingStyles';
 import { blend } from '../../theme/contrast';
 import { arabicFace, wordText } from './script';
+import { nastaliqText } from './MushafLines';
 import { parseTajweed, tajweedColour } from './tajweed';
 import { markStyle, verseHighlight } from './highlight';
 import { useUserHighlights } from './userHighlights';
@@ -118,7 +119,7 @@ const WordCell = memo(function WordCell({ word, verseKey, script, active, g, fad
                   {segment.text}
                 </Text>
               ))
-            : wordText(word, script)}
+            : (script === 'indopak' ? nastaliqText(wordText(word, script)) : wordText(word, script))}
         </Text>
         {showGloss && <Text
           // Gloss font and line height are manually matched to the cell geometry.

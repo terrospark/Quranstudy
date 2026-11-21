@@ -8,6 +8,7 @@ import { copy } from '../../copy';
 import { useJariya } from '../../theme/theme';
 import { useReaderSettings } from './readerSettings';
 import { arabicFace, wordText } from './script';
+import { nastaliqText } from './MushafLines';
 import { parseTajweed, tajweedColour } from './tajweed';
 import { ErrorCard } from '../../ui/ErrorCard';
 import { Shimmer } from '../../ui/Shimmer';
@@ -56,7 +57,8 @@ function WordRow({ word, info }: { word: Word; info: WordRoot | null | undefined
   const fontScale = useReaderSettings((s) => s.fontScale) ?? 1;
   const translationScale = useReaderSettings((s) => s.translationScale) ?? 1;
   const face = arabicFace(script);
-  const text = wordText(word, script);
+  const rawText = wordText(word, script);
+  const text = script === 'indopak' ? nastaliqText(rawText) : rawText;
   const segments = useMemo(
     () => (tajweed && (script === 'uthmani' || script === 'naskh') && word.textTajweed ? parseTajweed(word.textTajweed) : null),
     [tajweed, script, word.textTajweed],

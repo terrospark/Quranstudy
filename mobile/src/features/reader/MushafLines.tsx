@@ -176,8 +176,9 @@ export function isMushafLineCentered(
  */
 export function uthmanicHafsText(text: string, marker = false): string {
   if (marker) return text.replace(/\u06dd/g, '').trim() || text;
-  if (/\u06e1/.test(text)) return text;
+  if (/\u06e1/.test(text)) return text.replace(/&gt;|&lt;/g, '');
   return text
+    .replace(/&gt;|&lt;/g, '')
     .replace(/\u0652/g, '\u06e1')
     .replace(/\u06df/g, '\u0652')
     .replace(/\u064b\u06ed/g, '\u0657')
@@ -189,6 +190,33 @@ export function uthmanicHafsText(text: string, marker = false): string {
     .replace(/\u0640\u0670/g, '\u0670')
     .replace(/\u0640\u0654\u064e\u0627/g, '\u0623\u0653')
     .replace(/ +([\u06d6-\u06dc])/g, '$1');
+}
+
+/**
+ * Normalizes Quran.com `text_indopak` strings for `NotoNastaliqUrdu.ttf`:
+ * - Strips proprietary PUA codepoints (`U+E000..U+F8FF`) and zero-width BOM/space artifacts so no
+ *   `.notdef` tofu boxes appear on iOS or Android.
+ * - Maps `U+06E4` (small high madda) -> `U+0653` (combining maddah), `U+06AA` -> `U+06A9` (Nastaliq kaf),
+ *   `U+FE8E` -> `U+0627` (alif), `U+0674` -> `U+0654` (hamza above), `U+06DF` -> `U+06E0`, and
+ *   waqf signs `U+06D6..U+06DC` -> `U+0615` (IndoPak small high tah), achieving 100% cmap coverage.
+ */
+export function nastaliqText(text: string): string {
+  return text
+    .replace(/[\uE000-\uF8FF\uFEFF\u2002\u2003\u200B\u200C\u200D\u200E\u200F]/g, '')
+    .replace(/\u06E4/g, '\u0653')
+    .replace(/\u06AA/g, '\u06A9')
+    .replace(/\uFE8E/g, '\u0627')
+    .replace(/\u0674/g, '\u0654')
+    .replace(/\u06DF/g, '\u06E0')
+    .replace(/[\u06D6-\u06DC]/g, '\u0615')
+    .replace(/[\u06E2\u06ED\u06E8\u06E6\u06EB]/g, '')
+    .trim() || text;
+}
+
+export function formatScriptText(text: string, family: string, marker = false): string {
+  if (marker || family === 'UthmanicHafs') return uthmanicHafsText(text, marker);
+  if (family === 'NotoNastaliqUrdu') return nastaliqText(text);
+  return text;
 }
 
 interface MushafLayoutContextValue {
@@ -551,7 +579,8 @@ const MushafWord = memo(function MushafWord({
   }, [token.marker, token.verseKey]);
 
   const tint = highlight ? withAlpha(GLOW_HEX[highlight], preview ? 0.34 : 0.22) : undefined;
-  const resolvedFontFamily = useQcf ? qcfFamily! : family;
+  // Ayah end markers always use UthmanicHafs when not in QCF mode so every script gets an ornate medallion.
+  const resolvedFontFamily = useQcf ? qcfFamily! : (token.marker ? 'UthmanicHafs' : family);
 
   return (
     <Pressable
@@ -605,10 +634,10 @@ const MushafWord = memo(function MushafWord({
                       color: tajweedColour(segment.rule, readerStyle, active ? blend(box, readerBackground) : readerBackground),
                     } : undefined}
                   >
-                    {family === 'UthmanicHafs' ? uthmanicHafsText(segment.text, false) : segment.text}
+                    {formatScriptText(segment.text, family, false)}
                   </Text>
                 ))
-              : (family === 'UthmanicHafs' ? uthmanicHafsText(token.text, token.marker) : token.text)}
+              : formatScriptText(token.text, family, token.marker)}
         </Text>
       </WordSurface>
     </Pressable>

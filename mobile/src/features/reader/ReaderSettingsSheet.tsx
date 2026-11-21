@@ -16,7 +16,8 @@ import { useMushafHighlights } from './mushafHighlights';
 import { getMushafStyle } from './mushafStyles';
 import { READING_STYLE_COPY } from '../tafsir/TafsirText';
 import { useTafsirReading } from '../../state/tafsirReading';
-import { arabicFace, SCRIPTS } from './script';
+import { arabicFace, mushafFace, SCRIPTS } from './script';
+import { uthmanicHafsText } from './MushafLines';
 import {
   FONT_SCALE_MAX,
   FONT_SCALE_MIN,
@@ -45,9 +46,9 @@ const LAYOUTS = [
 ] as const;
 
 const PREVIEW_WORDS = [
-  { arabic: 'نُورٌ', gloss: 'Light' },
-  { arabic: 'عَلَىٰ', gloss: 'upon' },
-  { arabic: 'نُورٍ', gloss: 'light' },
+  { arabic: 'نُورٌ', imlaei: 'نُورٌ', indopak: 'نُوۡرٌ', gloss: 'Light' },
+  { arabic: 'عَلَىٰ', imlaei: 'عَلَى', indopak: 'عَلٰى', gloss: 'upon' },
+  { arabic: 'نُورٍ', imlaei: 'نُورٍ', indopak: 'نُوۡرٍ', gloss: 'light' },
 ] as const;
 
 export function ReaderSettingsSheet() {
@@ -86,7 +87,8 @@ export function ReaderSettingsSheet() {
   const activeMushafStyle = getMushafStyle(mushafStyle);
   const pageColors = readingStyleColors(readerStyle, j);
   const previewHl = verseHighlight(j, layout === 'mushaf' ? 'classic' : readerStyle, highlightStyle, glowColour);
-  const previewFace = arabicFace(layout === 'mushaf' ? 'uthmani' : script);
+  const previewFace = layout === 'mushaf' ? mushafFace(script) : arabicFace(script);
+  const activeScriptLabel = SCRIPTS.find((s) => s.value === script)?.label ?? 'Uthmani';
 
   const stepper = (
     title: string,
@@ -227,8 +229,8 @@ export function ReaderSettingsSheet() {
               ]}
             >
               {layout === 'mushaf'
-                ? `${copy.readerLayoutMushaf} · ${activeMushafStyle.name} · ${Math.round(fontScale * 100)}%`
-                : `${copy.readerLayoutWordByWord} · ${READING_STYLE_COPY[readerStyle]} · ${Math.round(fontScale * 100)}%`}
+                ? `${copy.readerLayoutMushaf} · ${activeMushafStyle.name} · ${activeScriptLabel} · ${Math.round(fontScale * 100)}%`
+                : `${copy.readerLayoutWordByWord} · ${READING_STYLE_COPY[readerStyle]} · ${activeScriptLabel} · ${Math.round(fontScale * 100)}%`}
             </Text>
           </View>
         </View>
@@ -244,6 +246,13 @@ export function ReaderSettingsSheet() {
             const wordBg = isHighlighted && highlightStyle === 'box' ? previewHl.word : 'transparent';
             const wordColor = isHighlighted && highlightStyle === 'glow' ? previewHl.glow.color : inkColor;
             const fontSize = Math.round(24 * previewFace.sizeFactor * Math.min(1.45, Math.max(0.75, fontScale)));
+            const previewWord = script === 'indopak'
+              ? w.indopak
+              : script === 'imlaei'
+                ? w.imlaei
+                : previewFace.family === 'UthmanicHafs'
+                  ? uthmanicHafsText(w.arabic)
+                  : w.arabic;
             return (
               <View
                 key={idx}
@@ -256,15 +265,15 @@ export function ReaderSettingsSheet() {
                   style={[
                     styles.previewArabic,
                     {
-                      fontFamily: layout === 'mushaf' ? 'UthmanicHafs' : previewFace.family,
+                      fontFamily: previewFace.family,
                       fontSize,
-                      lineHeight: Math.round(fontSize * 1.65),
+                      lineHeight: Math.round(fontSize * Math.min(2.2, Math.max(1.55, previewFace.lineRatio))),
                       color: wordColor,
                     },
                     isHighlighted && highlightStyle === 'glow' ? previewHl.glow : undefined,
                   ]}
                 >
-                  {w.arabic}
+                  {previewWord}
                 </Text>
                 {layout !== 'mushaf' && showWordMeanings && (
                   <Text

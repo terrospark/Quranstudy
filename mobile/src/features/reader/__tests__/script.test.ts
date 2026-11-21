@@ -1,6 +1,6 @@
 import { fonts } from '../../../theme/fonts';
 import { useReaderSettings } from '../readerSettings';
-import { arabicFace, SCRIPTS, wordText } from '../script';
+import { arabicFace, mushafFace, SCRIPTS, wordText } from '../script';
 
 jest.mock('@react-native-async-storage/async-storage', () =>
   // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -49,5 +49,12 @@ describe('arabicFace', () => {
     expect(arabicFace('imlaei')).toMatchObject({ family: 'ScheherazadeNew', sizeFactor: 1, lineRatio: 2.2 });
     expect(arabicFace('indopak').family).toBe('NotoNastaliqUrdu');
     expect(arabicFace('indopak').lineRatio).toBeGreaterThan(2.1);
+  });
+
+  it('gives every script a 15-line Mushaf face that fits the page block cleanly', () => {
+    expect(mushafFace('uthmani')).toMatchObject({ family: 'UthmanicHafs', lineRatio: 1.35 });
+    expect(mushafFace('naskh')).toMatchObject({ family: 'ScheherazadeNew', lineRatio: 1.48 });
+    expect(mushafFace('imlaei')).toMatchObject({ family: 'ScheherazadeNew', lineRatio: 1.48 });
+    expect(mushafFace('indopak')).toMatchObject({ family: 'NotoNastaliqUrdu', lineRatio: 1.72 });
   });
 });

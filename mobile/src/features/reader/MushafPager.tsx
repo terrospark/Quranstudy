@@ -615,6 +615,7 @@ const MushafPageLines = memo(function MushafPageLines({
                 showBismillah={surahId !== 1 && surahId !== 9 && (surahMeta?.bismillahPre ?? showBismillah)}
                 fit={fit}
                 family={mushafFace(script).family}
+                script={script}
                 style={style}
               />
             )}
@@ -644,8 +645,17 @@ const MushafPageLines = memo(function MushafPageLines({
 });
 
 const MUSHAF_BISMILLAH = 'بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ';
+const MUSHAF_BISMILLAH_IMLAEI = 'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ';
+const MUSHAF_BISMILLAH_INDOPAK = 'بِسۡمِ اللّٰهِ الرَّحۡمٰنِ الرَّحِيۡمِ';
 /** The print writes the surah heading with the word "سورة", matching the reference Mushaf. */
 const SURAH_BANNER_PREFIX = 'سُورَةُ ';
+
+function bismillahForScript(script: Script, family: string): string {
+  if (script === 'indopak') return MUSHAF_BISMILLAH_INDOPAK;
+  if (script === 'imlaei') return MUSHAF_BISMILLAH_IMLAEI;
+  if (family === 'UthmanicHafs') return uthmanicHafsText(MUSHAF_BISMILLAH);
+  return MUSHAF_BISMILLAH;
+}
 
 /**
  * A surah's panel on the printed page. It takes exactly the share of the grid the fit reserved
@@ -657,6 +667,7 @@ const MushafSurahPanel = memo(function MushafSurahPanel({
   showBismillah,
   fit,
   family,
+  script = 'uthmani',
   style,
 }: {
   chapter: Chapter | undefined;
@@ -664,6 +675,7 @@ const MushafSurahPanel = memo(function MushafSurahPanel({
   showBismillah: boolean;
   fit: MushafPageFit | null;
   family: string;
+  script?: Script;
   style: ReturnType<typeof getMushafStyle>;
 }) {
   const lineBox = fit?.lineBox ?? 34;
@@ -685,7 +697,7 @@ const MushafSurahPanel = memo(function MushafSurahPanel({
             color: style.ink,
           }}
         >
-          {uthmanicHafsText(MUSHAF_BISMILLAH)}
+          {bismillahForScript(script, family)}
         </Text>
       )}
     </View>

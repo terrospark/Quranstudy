@@ -29,15 +29,14 @@ export const arabicFace = (script: Script): ArabicFace => FACES[script];
 /**
  * The face printed Mushaf pages are set in. Uthmanic Hafs is drawn to the Madinah print's
  * own line breaks, so a printed line fills the measure at a larger size than Amiri does.
- * Other scripts keep their reader face; only Uthmani text has a print face.
+ * Every script gets a 15-line Mushaf leading ratio so Naskh, Modern spelling, and IndoPak
+ * fill the printed page block cleanly without shrinking to fit tall verse-list cell ratios.
  */
 const MUSHAF_FACES: Record<Script, ArabicFace> = {
-  ...FACES,
-  // The Madinah print sets 15 tight lines in the page block. An earlier 1.65 leading spent so
-  // much vertical room on line spacing that the height budget forced every page into a small
-  // font, which made the gaps look scattered. 1.35 leaves room for the page's widest line to
-  // decide the size, which is what gives the reference's close-set, fully-justified lines.
   uthmani: { family: 'UthmanicHafs', sizeFactor: 1, lineRatio: 1.35 },
+  naskh: { family: 'ScheherazadeNew', sizeFactor: 1, lineRatio: 1.48 },
+  imlaei: { family: 'ScheherazadeNew', sizeFactor: 1, lineRatio: 1.48 },
+  indopak: { family: 'NotoNastaliqUrdu', sizeFactor: 0.92, lineRatio: 1.72 },
 };
 
 export const mushafFace = (script: Script): ArabicFace => MUSHAF_FACES[script];

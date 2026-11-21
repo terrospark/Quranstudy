@@ -14,8 +14,10 @@ jest.mock('@react-native-async-storage/async-storage', () =>
   require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
 );
 
-import { uthmanicHafsText } from '../MushafLines';
+import { nastaliqText, uthmanicHafsText } from '../MushafLines';
 import uniqueWords from './fixtures/quran-unique-words.json';
+import scheherazadeWidths from '../../../../assets/data/mushaf-widths-scheherazadenew.json';
+import nastaliqWidths from '../../../../assets/data/mushaf-widths-notonastaliqurdu.json';
 import { fonts } from '../../../theme/fonts';
 
 // The project has no Node typings, so describe the few calls used here (same as type.test.ts).
@@ -32,6 +34,8 @@ const { readFont } = jest.requireActual('../../../../scripts/mushaf-font-cmap.cj
   readFont(path: string): FontAudit;
 };
 const font = readFont(path.join(__dirname, '../../../../assets/fonts/UthmanicHafs1Ver18.ttf'));
+const scheherazadeFont = readFont(path.join(__dirname, '../../../../assets/fonts/ScheherazadeNew-Regular.ttf'));
+const nastaliqFont = readFont(path.join(__dirname, '../../../../assets/fonts/NotoNastaliqUrdu.ttf'));
 
 const codepointsOf = (words: string[]): Set<number> =>
   new Set(words.flatMap((w) => Array.from(w).map((c) => c.codePointAt(0)!)));
@@ -91,5 +95,17 @@ describe('Mushaf font glyph coverage', () => {
     expect(font.features('GPOS')).toEqual(expect.arrayContaining([
       'mark', 'mkmk', 'curs', 'kern',
     ]));
+  });
+
+  it('covers 100% of Naskh and Modern spelling words in ScheherazadeNew-Regular.ttf', () => {
+    const cps = codepointsOf(Object.keys(scheherazadeWidths));
+    const missing = [...cps].filter((cp) => !scheherazadeFont.map.has(cp));
+    expect(missing.map((cp) => `U+${cp.toString(16).toUpperCase()}`)).toEqual([]);
+  });
+
+  it('covers 100% of IndoPak words in NotoNastaliqUrdu.ttf after nastaliqText normalization', () => {
+    const cps = codepointsOf(Object.keys(nastaliqWidths).map((w) => nastaliqText(w)));
+    const missing = [...cps].filter((cp) => !nastaliqFont.map.has(cp));
+    expect(missing.map((cp) => `U+${cp.toString(16).toUpperCase()}`)).toEqual([]);
   });
 });
