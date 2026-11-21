@@ -19,6 +19,7 @@ interface MushafHighlights {
   paint: (locations: readonly string[], colour?: MushafHighlightColour) => void;
   erase: (locations: readonly string[]) => void;
   toggleAyah: (verseKey: string) => void;
+  recolourChapter: (chapter: number, colour: MushafHighlightColour) => void;
   clear: () => void;
 }
 
@@ -59,9 +60,29 @@ export const useMushafHighlights = create<MushafHighlights>()(
       toggleAyah: (verseKey) =>
         set((state) => {
           const next = { ...state.ayahs };
-          if (next[verseKey]) delete next[verseKey];
+          if (next[verseKey] === state.colour) delete next[verseKey];
           else next[verseKey] = state.colour;
           return { ayahs: next };
+        }),
+      recolourChapter: (chapter, colour) =>
+        set((state) => {
+          const prefix = `${chapter}:`;
+          let changed = false;
+          const nextWords = { ...state.words };
+          for (const key of Object.keys(nextWords)) {
+            if (key.startsWith(prefix) && nextWords[key] !== colour) {
+              nextWords[key] = colour;
+              changed = true;
+            }
+          }
+          const nextAyahs = { ...state.ayahs };
+          for (const key of Object.keys(nextAyahs)) {
+            if (key.startsWith(prefix) && nextAyahs[key] !== colour) {
+              nextAyahs[key] = colour;
+              changed = true;
+            }
+          }
+          return changed ? { colour, words: nextWords, ayahs: nextAyahs } : { colour };
         }),
       clear: () => set({ words: {}, ayahs: {} }),
     }),

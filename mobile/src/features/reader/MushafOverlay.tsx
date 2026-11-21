@@ -54,6 +54,10 @@ export const MushafOverlay = memo(function MushafOverlay({
   const prefs = usePlayback((s) => s.prefsFor(learnerId));
   const colour = useMushafHighlights((s) => s.colour);
   const setColour = useMushafHighlights((s) => s.setColour);
+  const recolourChapter = useMushafHighlights((s) => s.recolourChapter);
+  const glowColour = useReaderSettings((s) => s.glowColour);
+  const setGlowColour = useReaderSettings((s) => s.setGlowColour);
+  const activeColour: MushafHighlightColour = glowColour !== 'accent' ? glowColour : colour;
   // Keep a local draft so digits can be typed cleanly; refresh when swiping changes the page.
   const [draft, setDraft] = useState(String(page));
   const [lastPage, setLastPage] = useState(page);
@@ -88,16 +92,19 @@ export const MushafOverlay = memo(function MushafOverlay({
         ]}
       >
         {MUSHAF_HIGHLIGHT_COLOURS.map((choice) => {
-          const active = colour === choice;
+          const active = activeColour === choice;
           return (
             <Pressable
               key={choice}
+              testID={`mushaf-glow-${choice}`}
               accessibilityRole="radio"
               accessibilityLabel={choice}
               accessibilityState={{ selected: active }}
               onPress={() => {
                 void haptics.tick();
                 setColour(choice);
+                setGlowColour(choice);
+                recolourChapter(chapter, choice);
               }}
               hitSlop={5}
               style={[

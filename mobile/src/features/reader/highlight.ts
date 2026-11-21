@@ -43,14 +43,13 @@ export function verseHighlight(
   highlightStyle: HighlightStyle = 'box',
   glowColour: GlowColour = 'accent',
 ): { word: string; band: string; clear: string; accent: string; glow: { color: string; textShadowColor: string; textShadowRadius: number; textShadowOffset: { width: number; height: number } } } {
-  const accent = readingStyleColors(style, t).accent;
-  const glow = highlightStyle === 'glow' ? glowColourFor(t, style, glowColour) : accent;
+  const chosen = glowColourFor(t, style, glowColour);
   return {
-    word: highlightStyle === 'box' ? withAlpha(accent, t.highContrast ? 0.38 : 0.26) : withAlpha(accent, 0),
-    band: withAlpha(accent, highlightStyle === 'glow' ? (t.highContrast ? 0.08 : 0.045) : (t.highContrast ? 0.15 : 0.09)),
-    clear: withAlpha(accent, 0),
-    accent: glow,
-    glow: { color: glow, textShadowColor: withAlpha(glow, t.highContrast ? 0.82 : 0.6), textShadowRadius: t.highContrast ? 12 : 9, textShadowOffset: { width: 0, height: 0 } },
+    word: highlightStyle === 'box' ? withAlpha(chosen, t.highContrast ? 0.38 : 0.26) : withAlpha(chosen, 0),
+    band: withAlpha(chosen, highlightStyle === 'glow' ? (t.highContrast ? 0.08 : 0.045) : (t.highContrast ? 0.15 : 0.09)),
+    clear: withAlpha(chosen, 0),
+    accent: chosen,
+    glow: { color: chosen, textShadowColor: withAlpha(chosen, t.highContrast ? 0.82 : 0.6), textShadowRadius: t.highContrast ? 12 : 9, textShadowOffset: { width: 0, height: 0 } },
   };
 }
 

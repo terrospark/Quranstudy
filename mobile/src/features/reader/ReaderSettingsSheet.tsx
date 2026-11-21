@@ -11,7 +11,8 @@ import {
   readingStyleSwatchText,
   TAFSIR_READING_STYLES,
 } from '../../theme/readingStyles';
-import { glowColourFor, verseHighlight } from './highlight';
+import { glowColourFor, readableOn, GLOW_HEX, verseHighlight } from './highlight';
+import { useMushafHighlights } from './mushafHighlights';
 import { getMushafStyle } from './mushafStyles';
 import { READING_STYLE_COPY } from '../tafsir/TafsirText';
 import { arabicFace, SCRIPTS } from './script';
@@ -412,70 +413,76 @@ export function ReaderSettingsSheet() {
             {copy.readerGlowHint}
           </Text>
         </View>
-        {highlightStyle === 'glow' && (
-          <View style={{ paddingTop: 4 }}>
-            <Text style={[styles.subLabel, { color: j.muted }]}>{copy.readerGlowColour}</Text>
-            <View
-              accessibilityRole="radiogroup"
-              accessibilityLabel={copy.readerGlowColour}
-              style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginTop: 8 }}
-            >
-              {GLOW_COLOURS.map((choice) => {
-                const selected = glowColour === choice;
-                const colour = glowColourFor(j, readerStyle, choice);
-                return (
-                  <Pressable
-                    key={choice}
-                    testID={`glow-colour-${choice}`}
-                    accessibilityRole="radio"
-                    accessibilityLabel={copy.readerGlowColours[choice]}
-                    accessibilityState={{ selected }}
-                    onPress={() => {
-                      void haptics.select();
-                      setGlowColour(choice);
-                    }}
+        <View style={{ paddingTop: 4 }}>
+          <Text style={[styles.subLabel, { color: j.muted }]}>{copy.readerGlowColour}</Text>
+          <View
+            accessibilityRole="radiogroup"
+            accessibilityLabel={copy.readerGlowColour}
+            style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginTop: 8 }}
+          >
+            {GLOW_COLOURS.map((choice) => {
+              const selected = glowColour === choice;
+              const swatchBg = layout === 'mushaf'
+                ? activeMushafStyle.page
+                : readingStyleColors(readerStyle, j).background;
+              const colour = layout === 'mushaf'
+                ? (choice === 'accent' ? activeMushafStyle.medallion : readableOn(GLOW_HEX[choice], swatchBg))
+                : glowColourFor(j, readerStyle, choice);
+              return (
+                <Pressable
+                  key={choice}
+                  testID={`glow-colour-${choice}`}
+                  accessibilityRole="radio"
+                  accessibilityLabel={copy.readerGlowColours[choice]}
+                  accessibilityState={{ selected }}
+                  onPress={() => {
+                    void haptics.select();
+                    setGlowColour(choice);
+                    if (choice !== 'accent') {
+                      useMushafHighlights.getState().setColour(choice);
+                    }
+                  }}
+                  style={{
+                    width: 44,
+                    height: 44,
+                    borderRadius: 22,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    borderWidth: 2,
+                    borderColor: selected ? j.ink : 'transparent',
+                  }}
+                >
+                  <View
                     style={{
-                      width: 44,
-                      height: 44,
-                      borderRadius: 22,
+                      width: 32,
+                      height: 32,
+                      borderRadius: 16,
+                      backgroundColor: swatchBg,
                       alignItems: 'center',
                       justifyContent: 'center',
-                      borderWidth: 2,
-                      borderColor: selected ? j.ink : 'transparent',
+                      borderWidth: 1,
+                      borderColor: j.outline,
                     }}
                   >
-                    <View
+                    <Text
                       style={{
-                        width: 32,
-                        height: 32,
-                        borderRadius: 16,
-                        backgroundColor: readingStyleColors(readerStyle, j).background,
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        borderWidth: 1,
-                        borderColor: j.outline,
+                        color: colour,
+                        fontSize: 18,
+                        lineHeight: 24,
+                        textShadowColor: colour,
+                        textShadowRadius: 6,
                       }}
+                      accessibilityElementsHidden
+                      importantForAccessibility="no"
                     >
-                      <Text
-                        style={{
-                          color: colour,
-                          fontSize: 18,
-                          lineHeight: 24,
-                          textShadowColor: colour,
-                          textShadowRadius: 6,
-                        }}
-                        accessibilityElementsHidden
-                        importantForAccessibility="no"
-                      >
-                        ع
-                      </Text>
-                    </View>
-                  </Pressable>
-                );
-              })}
-            </View>
+                      ع
+                    </Text>
+                  </View>
+                </Pressable>
+              );
+            })}
           </View>
-        )}
+        </View>
         <View style={{ borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: j.glassEdge, paddingTop: 12, gap: 10 }}>
           <Text style={[styles.subLabel, { color: j.muted }]}>{copy.readerPageStyle}</Text>
           <View

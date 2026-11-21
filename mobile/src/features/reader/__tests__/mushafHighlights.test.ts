@@ -31,6 +31,23 @@ describe('Mushaf highlighter', () => {
     expect(useMushafHighlights.getState().ayahs).toEqual({});
   });
 
+  it('recolours an already marked ayah when a new colour is selected or recolourChapter runs', () => {
+    const store = useMushafHighlights.getState();
+    store.toggleAyah('2:1');
+    store.paint(['2:1:3', '3:1:1']);
+    expect(useMushafHighlights.getState().ayahs['2:1']).toBe('gold');
+
+    store.setColour('emerald');
+    store.toggleAyah('2:1');
+    expect(useMushafHighlights.getState().ayahs['2:1']).toBe('emerald');
+
+    store.recolourChapter(2, 'rose');
+    expect(useMushafHighlights.getState().colour).toBe('rose');
+    expect(useMushafHighlights.getState().ayahs['2:1']).toBe('rose');
+    expect(useMushafHighlights.getState().words['2:1:3']).toBe('rose');
+    expect(useMushafHighlights.getState().words['3:1:1']).toBe('gold');
+  });
+
   it('clears every mark', () => {
     const store = useMushafHighlights.getState();
     store.paint(['2:1:1']);
