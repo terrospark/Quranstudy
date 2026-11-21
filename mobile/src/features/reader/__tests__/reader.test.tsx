@@ -1098,4 +1098,21 @@ describe('user-friendly reader controls', () => {
       meta: { surahName: 'Al-Fatihah', reciterName: 'Mishari Rashid al-`Afasy' },
     });
   });
+
+  it('keeps Mushaf pager scrollable at 1x zoom and clears the 2-line header', async () => {
+    useReaderSettings.setState({ layout: 'mushaf' });
+    (useChapters as jest.Mock).mockReturnValue({ data: [baqarah], isLoading: false, error: null });
+    (useVerses as jest.Mock).mockReturnValue({ data: baqarahVerses, isLoading: false, error: null, refetch: jest.fn() });
+    (useVersesByPage as jest.Mock).mockImplementation(pagesFrom(baqarahVerses));
+    await render(wrap(<ReaderScreen chapter={2} />));
+
+    const pager = screen.getByTestId('mushaf-pager');
+    expect(pager.props.scrollEnabled).toBe(true);
+
+    const page = screen.getByTestId('mushaf-page-3');
+    const flattenedStyle = Array.isArray(page.props.style)
+      ? Object.assign({}, ...page.props.style.filter(Boolean))
+      : page.props.style;
+    expect(flattenedStyle.paddingTop).toBeGreaterThanOrEqual(60);
+  });
 });

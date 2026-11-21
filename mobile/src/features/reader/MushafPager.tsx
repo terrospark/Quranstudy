@@ -1,15 +1,18 @@
 import { router } from 'expo-router';
-import { Fragment, forwardRef, memo, useCallback, useEffect, useImperativeHandle, useMemo, useRef } from 'react';
+import { Fragment, forwardRef, memo, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   FlatList,
   PixelRatio,
   Platform,
+  Pressable,
   StyleSheet,
   View,
   useWindowDimensions,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
 } from 'react-native';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
+import Animated, { runOnJS, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Chapter, Verse } from '../../api/types';
@@ -194,11 +197,12 @@ export const MushafPager = forwardRef<MushafPagerHandle, MushafPagerProps>(funct
   const maxLines = MUSHAF_GRID_LINES;
 
   // Full-bleed page height minus only the slim page chrome and footer bar (compact in phone landscape).
-  const chromeAllowance = isCompactLandscape ? 48 : 72;
+  const chromeAllowance = isCompactLandscape ? 50 : 76;
   const blockHeight = useMemo(
     () => Math.max(0, height - top - bottom - chromeAllowance),
     [bottom, chromeAllowance, height, top],
   );
+  const [pagerScrollEnabled, setPagerScrollEnabled] = useState(true);
 
   const pageFontScale = useMemo(() => {
     const geometry = wordGeometry(1, PixelRatio.getFontScale(), script, false);
@@ -279,6 +283,7 @@ export const MushafPager = forwardRef<MushafPagerHandle, MushafPagerProps>(funct
           highlightStyle={highlightStyle}
           fadeMs={fadeMs}
           startingVerseKey={startingVerseKey}
+          onZoomActiveChange={(zoomed) => setPagerScrollEnabled(!zoomed)}
         />
       );
       return twoUp ? (
@@ -324,7 +329,7 @@ export const MushafPager = forwardRef<MushafPagerHandle, MushafPagerProps>(funct
         style={styles.pager}
         horizontal
         pagingEnabled
-        scrollEnabled
+        scrollEnabled={pagerScrollEnabled}
         decelerationRate="fast"
         data={twoUp ? SPREADS : PAGE_NUMBERS}
         keyExtractor={(item) => String(item)}
@@ -390,6 +395,220 @@ interface PageViewProps {
   compact?: boolean;
   /** Whether two pages are open side-by-side on a tablet/desktop spread. */
   twoUp?: boolean;
+  /** Called when pinch/double-tap zoom toggles above/back to 1x so the pager locks horizontal swipes while zoomed. */
+  onZoomActiveChange?: (zoomed: boolean) => void;
+}
+
+const MIN_ZOOM = 1;
+const MAX_ZOOM = 2.6;
+const DOUBLE_TAP_ZOOM = 1.85;
+
+/**
+ * Smart pinch-to-zoom, double-tap zoom, and zoomed-pan container for a single Mushaf page.
+ * Leaves horizontal swipe-to-turn-page completely untouched at 1× scale.
+ */
+function MushafZoomSurface({
+  width,
+  height,
+  pageNumber,
+  onZoomActiveChange,
+  accentColor,
+  pillBg,
+  pillBorder,
+  inkColor,
+  topOffset,
+  children,
+}: {
+  width: number;
+  height: number;
+  pageNumber: number;
+  onZoomActiveChange?: (zoomed: boolean) => void;
+  accentColor: string;
+  pillBg: string;
+  pillBorder: string;
+  inkColor: string;
+  topOffset: number;
+  children: ReactNode;
+}) {
+  const scale = useSharedValue(1);
+  const savedScale = useSharedValue(1);
+  const translateX = useSharedValue(0);
+  const translateY = useSharedValue(0);
+  const savedX = useSharedValue(0);
+  const savedY = useSharedValue(0);
+  const [zoomed, setZoomed] = useState(false);
+
+  const reportZoom = useCallback(
+    (isZoomed: boolean) => {
+      setZoomed(isZoomed);
+      onZoomActiveChange?.(isZoomed);
+    },
+    [onZoomActiveChange],
+  );
+
+  // Reset zoom whenever the page number changes or component unmounts.
+  useEffect(() => {
+    scale.value = 1;
+    savedScale.value = 1;
+    translateX.value = 0;
+    translateY.value = 0;
+    savedX.value = 0;
+    savedY.value = 0;
+    reportZoom(false);
+    return () => onZoomActiveChange?.(false);
+  }, [pageNumber, onZoomActiveChange, reportZoom, savedScale, savedX, savedY, scale, translateX, translateY]);
+
+  const resetZoom = useCallback(() => {
+    void haptics.tick();
+    scale.value = withTiming(1, { duration: 220 });
+    savedScale.value = 1;
+    translateX.value = withTiming(0, { duration: 220 });
+    translateY.value = withTiming(0, { duration: 220 });
+    savedX.value = 0;
+    savedY.value = 0;
+    reportZoom(false);
+  }, [reportZoom, savedScale, savedX, savedY, scale, translateX, translateY]);
+
+  const hasGestureBuilder = typeof Gesture?.Pinch === 'function' && typeof Gesture?.Pan === 'function' && typeof Gesture?.Tap === 'function';
+
+  const composedGesture = useMemo(() => {
+    if (!hasGestureBuilder) return null;
+    const clampX = (x: number, s: number) => {
+      'worklet';
+      const max = Math.max(0, (width * (s - 1)) / 2);
+      return Math.min(max, Math.max(-max, x));
+    };
+    const clampY = (y: number, s: number) => {
+      'worklet';
+      const max = Math.max(0, (height * (s - 1)) / 2);
+      return Math.min(max, Math.max(-max, y));
+    };
+
+    const pinch = Gesture.Pinch()
+      .onStart(() => {
+        savedScale.value = scale.value;
+        savedX.value = translateX.value;
+        savedY.value = translateY.value;
+      })
+      .onUpdate((e) => {
+        const next = Math.min(3.0, Math.max(0.85, savedScale.value * e.scale));
+        scale.value = next;
+        const factor = next / Math.max(0.01, savedScale.value);
+        const focalDx = (e.focalX - width / 2) * (1 - factor);
+        const focalDy = (e.focalY - height / 2) * (1 - factor);
+        translateX.value = clampX(savedX.value * factor + focalDx, Math.max(1, next));
+        translateY.value = clampY(savedY.value * factor + focalDy, Math.max(1, next));
+      })
+      .onEnd(() => {
+        if (scale.value < 1.08) {
+          scale.value = withSpring(MIN_ZOOM, { damping: 20, stiffness: 220 });
+          savedScale.value = MIN_ZOOM;
+          translateX.value = withSpring(0, { damping: 20, stiffness: 220 });
+          translateY.value = withSpring(0, { damping: 20, stiffness: 220 });
+          savedX.value = 0;
+          savedY.value = 0;
+          runOnJS(reportZoom)(false);
+        } else {
+          const finalScale = Math.min(MAX_ZOOM, scale.value);
+          scale.value = withSpring(finalScale, { damping: 20, stiffness: 220 });
+          savedScale.value = finalScale;
+          const cx = clampX(translateX.value, finalScale);
+          const cy = clampY(translateY.value, finalScale);
+          translateX.value = withSpring(cx, { damping: 20, stiffness: 220 });
+          translateY.value = withSpring(cy, { damping: 20, stiffness: 220 });
+          savedX.value = cx;
+          savedY.value = cy;
+          runOnJS(reportZoom)(true);
+        }
+      });
+
+    const pan = Gesture.Pan()
+      .minPointers(1)
+      .maxPointers(2)
+      .manualActivation(true)
+      .onTouchesMove((_e, stateManager) => {
+        if (scale.value > 1.03) stateManager.activate();
+        else stateManager.fail();
+      })
+      .onStart(() => {
+        savedX.value = translateX.value;
+        savedY.value = translateY.value;
+      })
+      .onUpdate((e) => {
+        if (scale.value <= 1.03) return;
+        translateX.value = clampX(savedX.value + e.translationX, scale.value);
+        translateY.value = clampY(savedY.value + e.translationY, scale.value);
+      })
+      .onEnd(() => {
+        savedX.value = translateX.value;
+        savedY.value = translateY.value;
+      });
+
+    const doubleTap = Gesture.Tap()
+      .numberOfTaps(2)
+      .maxDistance(20)
+      .onEnd((e) => {
+        if (scale.value > 1.08) {
+          scale.value = withTiming(1, { duration: 220 });
+          savedScale.value = 1;
+          translateX.value = withTiming(0, { duration: 220 });
+          translateY.value = withTiming(0, { duration: 220 });
+          savedX.value = 0;
+          savedY.value = 0;
+          runOnJS(reportZoom)(false);
+        } else {
+          const target = DOUBLE_TAP_ZOOM;
+          const cx = clampX((width / 2 - e.x) * (target - 1), target);
+          const cy = clampY((height / 2 - e.y) * (target - 1), target);
+          scale.value = withTiming(target, { duration: 220 });
+          savedScale.value = target;
+          translateX.value = withTiming(cx, { duration: 220 });
+          translateY.value = withTiming(cy, { duration: 220 });
+          savedX.value = cx;
+          savedY.value = cy;
+          runOnJS(reportZoom)(true);
+        }
+      });
+
+    return Gesture.Race(doubleTap, Gesture.Simultaneous(pinch, pan));
+  }, [hasGestureBuilder, height, reportZoom, savedScale, savedX, savedY, scale, translateX, translateY, width]);
+
+  const animatedStyle = useAnimatedStyle(() => ({
+    transform: [
+      { translateX: translateX.value },
+      { translateY: translateY.value },
+      { scale: scale.value },
+    ],
+  }));
+
+  if (!composedGesture) {
+    return <View style={{ flex: 1 }}>{children}</View>;
+  }
+
+  return (
+    <View style={{ flex: 1 }}>
+      <GestureDetector gesture={composedGesture}>
+        <Animated.View style={[{ flex: 1 }, animatedStyle]}>
+          {children}
+        </Animated.View>
+      </GestureDetector>
+      {zoomed && (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Reset page zoom"
+          onPress={resetZoom}
+          style={[
+            styles.zoomResetPill,
+            { top: topOffset + 4, backgroundColor: pillBg, borderColor: pillBorder },
+          ]}
+        >
+          <Text style={[styles.zoomResetText, { color: inkColor }]}>
+            Reset zoom <Text style={{ color: accentColor }}>1×</Text>
+          </Text>
+        </Pressable>
+      )}
+    </View>
+  );
 }
 
 const MushafPageView = memo(function MushafPageView({
@@ -413,8 +632,10 @@ const MushafPageView = memo(function MushafPageView({
   blockHeight,
   compact = false,
   twoUp = false,
+  onZoomActiveChange,
 }: PageViewProps) {
   const j = useJariya();
+  const { height: windowHeight } = useWindowDimensions();
   const style = getMushafStyle(useReaderSettings((s) => s.mushafStyle));
   const glowColour = useReaderSettings((s) => s.glowColour);
   const words = useMushafHighlights((state) => state.words);
@@ -453,34 +674,46 @@ const MushafPageView = memo(function MushafPageView({
   );
 
   return (
-    <View
-      testID={`mushaf-page-${page.pageNumber}`}
-      style={[
-        styles.page,
-        {
-          width,
-          paddingTop: top,
-          paddingBottom: bottom,
-          paddingHorizontal: horizontalInset,
-          backgroundColor: style.page,
-          ...(twoUp && isOddPage ? { borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: `${style.rule}55` } : {}),
-        },
-      ]}
+    <MushafZoomSurface
+      width={width}
+      height={windowHeight}
+      pageNumber={page.pageNumber}
+      onZoomActiveChange={onZoomActiveChange}
+      accentColor={hl.accent}
+      pillBg={style.pill}
+      pillBorder={style.pillBorder}
+      inkColor={style.ink}
+      topOffset={top}
     >
-      {/* Tactile crimson/gold Mushaf bookmark ribbon hanging from the top outer margin */}
-      {isBookmarked && (
-        <View
-          testID={`mushaf-bookmark-ribbon-${page.pageNumber}`}
-          pointerEvents="none"
-          style={[
-            styles.bookmarkRibbon,
-            isOddPage ? styles.bookmarkRibbonRight : styles.bookmarkRibbonLeft,
-          ]}
-        >
-          <View style={[styles.bookmarkRibbonBody, { backgroundColor: hl.accent }]} />
-          <View style={[styles.bookmarkRibbonTail, { borderTopColor: hl.accent }]} />
-        </View>
-      )}
+      <View
+        testID={`mushaf-page-${page.pageNumber}`}
+        style={[
+          styles.page,
+          {
+            width,
+            paddingTop: top,
+            paddingBottom: bottom,
+            paddingHorizontal: horizontalInset,
+            backgroundColor: style.page,
+            ...(twoUp && isOddPage ? { borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: `${style.rule}55` } : {}),
+          },
+        ]}
+      >
+        {/* Tactile crimson/gold Mushaf bookmark ribbon hanging cleanly below the top header */}
+        {isBookmarked && (
+          <View
+            testID={`mushaf-bookmark-ribbon-${page.pageNumber}`}
+            pointerEvents="none"
+            style={[
+              styles.bookmarkRibbon,
+              { top },
+              isOddPage ? styles.bookmarkRibbonRight : styles.bookmarkRibbonLeft,
+            ]}
+          >
+            <View style={[styles.bookmarkRibbonBody, { backgroundColor: hl.accent }]} />
+            <View style={[styles.bookmarkRibbonTail, { borderTopColor: hl.accent }]} />
+          </View>
+        )}
       {/* Tactile open-book inner spine shadow along the binding edge */}
       <View
         pointerEvents="none"
@@ -547,6 +780,7 @@ const MushafPageView = memo(function MushafPageView({
         <MushafPageFooter pageNumber={page.pageNumber} />
       </View>
     </View>
+    </MushafZoomSurface>
   );
 });
 
@@ -771,9 +1005,21 @@ const styles = StyleSheet.create({
   spineRight: { right: 0 },
   bookmarkRibbon: {
     position: 'absolute',
-    top: 0,
     zIndex: 4,
     alignItems: 'center',
+  },
+  zoomResetPill: {
+    position: 'absolute',
+    right: 16,
+    zIndex: 5,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 999,
+    borderWidth: StyleSheet.hairlineWidth,
+  },
+  zoomResetText: {
+    fontFamily: 'Inter-SemiBold',
+    fontSize: 12,
   },
   bookmarkRibbonLeft: { left: 26 },
   bookmarkRibbonRight: { right: 26 },

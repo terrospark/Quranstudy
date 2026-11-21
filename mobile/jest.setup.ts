@@ -297,3 +297,34 @@ jest.mock('./src/audio/bismillah', () => ({
   bismillahCached: () => null,
   bismillahFor: async () => null,
 }));
+
+jest.mock('react-native-gesture-handler', () => {
+  const React = jest.requireActual('react');
+  const { View } = jest.requireActual('react-native');
+  const makeGesture = () => {
+    const proxy: Record<string, any> = new Proxy(
+      {},
+      {
+        get(_target, prop) {
+          if (prop === 'then' || prop === Symbol.toPrimitive) return undefined;
+          return () => proxy;
+        },
+      },
+    );
+    return proxy;
+  };
+  return {
+    GestureHandlerRootView: ({ children, ...props }: { children?: React.ReactNode }) =>
+      React.createElement(View, props, children),
+    GestureDetector: ({ children }: { children?: React.ReactNode }) =>
+      React.createElement(React.Fragment, null, children),
+    Gesture: {
+      Pinch: makeGesture,
+      Pan: makeGesture,
+      Tap: makeGesture,
+      Simultaneous: (..._args: unknown[]) => makeGesture(),
+      Race: (..._args: unknown[]) => makeGesture(),
+      Exclusive: (..._args: unknown[]) => makeGesture(),
+    },
+  };
+});

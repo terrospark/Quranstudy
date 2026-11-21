@@ -91,14 +91,17 @@ export function ReaderScreen({ chapter, initialVerse, initialPage }: Props) {
   const insets = useSafeAreaInsets();
   const { width: windowWidth, height: windowHeight } = useWindowDimensions();
   const isLandscape = windowWidth > windowHeight;
-  // Snapshot per orientation: toggling chrome never reflows the Mushaf page, while rotating
-  // between portrait and landscape refreshes the safe-area top/bottom for the new orientation.
+  // Snapshot per orientation, while still picking up async SafeAreaProvider updates when insets grow.
   const [stableInsets, setStableInsets] = useState(() => ({
     top: insets.top,
     bottom: insets.bottom,
     isLandscape,
   }));
-  if (stableInsets.isLandscape !== isLandscape) {
+  if (
+    stableInsets.isLandscape !== isLandscape ||
+    insets.top > stableInsets.top ||
+    insets.bottom > stableInsets.bottom
+  ) {
     setStableInsets({ top: insets.top, bottom: insets.bottom, isLandscape });
   }
   const { reduceMotion } = useA11y();
@@ -204,9 +207,9 @@ export function ReaderScreen({ chapter, initialVerse, initialPage }: Props) {
   // During a guided session a bar sits under the header, so the text starts below both.
   const sessionBar = useSessionBarVisible('read');
   const headerBottom = insets.top + HEADER_HEIGHT + (sessionBar ? SESSION_BAR_HEIGHT : 0);
-  // Printed page frame clears the top header bar (`HEADER_HEIGHT`) so the top bar never overlaps
-  // the page's Juz'/Surah strip or top ayahs, and remains frozen across chrome toggles.
-  const mushafTop = stableInsets.top + HEADER_HEIGHT + (sessionBar ? SESSION_BAR_HEIGHT : 0) + 6;
+  // Printed page frame clears the 2-line top header bar (surah name + "Page N, Juz' N") so
+  // the top bar never overlaps the page's Juz'/Surah strip or top ayahs.
+  const mushafTop = stableInsets.top + HEADER_HEIGHT + (sessionBar ? SESSION_BAR_HEIGHT : 0) + 16;
   const mushafBottom = stableInsets.bottom + 4;
   const keys = useMemo(() => verses.data?.map((v) => v.verseKey), [verses.data]);
   // The text is read in the band between the header and the bottom controls; it follows the
