@@ -1,38 +1,17 @@
-import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { router } from 'expo-router';
+import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { AccessibleText as Text } from '../../src/ui/AccessibleText';
-import { useFamilyWeek, useWirdHistory } from '../../src/api/family';
-import { useHifzDue } from '../../src/api/hifz';
-import { useActiveLearnerId, useHifzSummary, useMe, useReflection, useWirds } from '../../src/api/queries';
-import { usePlayer } from '../../src/audio/player';
-import { copy } from '../../src/copy';
-import { streamFill } from '../../src/features/river/fill';
-import { RIVER_HEIGHT } from '../../src/features/river/layout';
-import { RiverView } from '../../src/features/river/RiverView';
-import { WeekDrops } from '../../src/features/river/WeekDrops';
-import { YourStreamCard } from '../../src/features/river/YourStreamCard';
-import { SessionButton } from '../../src/features/session/SessionButton';
-import { RootOfTheDayCard } from '../../src/features/roots/RootOfTheDayCard';
-import { MemorizeCard } from '../../src/features/today/MemorizeCard';
-import { ReflectionCard } from '../../src/features/today/ReflectionCard';
-import { TodayHeader } from '../../src/features/today/TodayHeader';
 import { haptics } from '../../src/haptics';
-import { useLearner } from '../../src/state/learner';
-import { dayBand } from '../../src/theme/palettes';
 import { useJariya } from '../../src/theme/theme';
 import { ErrorCard } from '../../src/ui/ErrorCard';
-import { LargeTitle } from '../../src/ui/LargeTitle';
-import { useTabContentInset } from '../../src/ui/NowPlaying';
 import { ProfileButton } from '../../src/ui/ProfileButton';
 import { ShimmerList } from '../../src/ui/Shimmer';
-import { rippleRefreshControl } from '../../src/ui/ripple/RippleRefresh';
+import { useTabContentInset } from '../../src/ui/NowPlaying';
 import { TodaySwift } from '../../src/screens/today/TodaySwift';
 import { swiftUIScreens } from '../../src/ui/swift/available';
-import { PrayerCard } from '../../src/features/prayer/PrayerCard';
+import { useTodayData } from '../../src/features/today/useTodayData';
+import { MAX_FONT_SCALE, type } from '../../src/theme/type';
 
-const WEEK = 7;
-
-/** SwiftUI on iOS (spec §4.6); the React Native screen everywhere else. */
 export default function Today() {
   return swiftUIScreens() ? <TodaySwift /> : <TodayNative />;
 }
@@ -40,133 +19,230 @@ export default function Today() {
 export function TodayNative() {
   const j = useJariya();
   const contentInset = useTabContentInset();
-  const now = new Date();
-  const band = dayBand(now);
-  const me = useMe();
-  const activeId = useActiveLearnerId();
-  const setLearner = useLearner((s) => s.setLearner);
-  const learners = me.data?.learners ?? [];
-  const ids = learners.map((l) => l.id);
-  const wirds = useWirds(ids);
-  const history = useWirdHistory(activeId, WEEK);
-  const week = useFamilyWeek(ids);
-  const due = useHifzDue(activeId);
-  const summary = useHifzSummary(activeId);
-  const reflection = useReflection();
-  const [refreshing, setRefreshing] = useState(false);
+  const data = useTodayData();
 
-  const activeWird = activeId ? wirds[ids.indexOf(activeId)] : undefined;
-  const meFailed = !me.data && !!me.error;
-  const settled = wirds.every((w) => w.data || w.error);
-
-  // The Family tab's rules: playback never crosses profiles, paused or not.
-  const choose = (id: string) => {
-    if (id === activeId) return;
+  const handleContinue = () => {
     void haptics.select();
-    const player = usePlayer.getState();
-    if (player.chapter !== null || player.playing) player.stop();
-    setLearner(id);
+    router.push(data.targetPath as never);
   };
 
-  const refresh = async () => {
-    setRefreshing(true);
-    try {
-      // refetch ignores `enabled`, so never ask for a learner's data without one.
-      await Promise.all(
-        activeId
-          ? [
-              ...wirds.map((w) => w.refetch()),
-              // The week shares the active learner's 7-day history key, so this also refreshes the drops.
-              week.refetch(),
-              due.refetch(),
-              summary.refetch(),
-              reflection.refetch(),
-            ]
-          : [me.refetch(), reflection.refetch()],
-      );
-    } finally {
-      setRefreshing(false);
+  const handleReview = () => {
+    void haptics.select();
+    router.push('/review');
+  };
+
+  const handleReflection = () => {
+    if (data.reflectionPath) {
+      void haptics.select();
+      router.push(data.reflectionPath as never);
     }
   };
 
-  // Only goals counted in ayat add up to the family's ayat.
-  const weekAyat = week.data
-    ? learners.reduce(
-        (sum, l, i) => (wirds[i]?.data?.settings?.unit === 'ayahs' ? sum + (week.data?.[l.id] ?? 0) : sum),
-        0,
-      )
-    : null;
-  const anyAyat = wirds.some((w) => w.data?.settings?.unit === 'ayahs');
-
   return (
-    <LargeTitle
-      title={copy.riverTitle[band]}
-      header={<TodayHeader band={band} date={now} />}
-      right={<ProfileButton />}
-      bottomInset={contentInset}
-      refreshing={refreshing}
-      refreshControl={rippleRefreshControl(j, refresh, refreshing)}
+    <ScrollView
+      testID="today-native"
+      style={[styles.container, { backgroundColor: j.bg }]}
+      contentContainerStyle={[styles.content, { paddingBottom: contentInset + 24 }]}
+      refreshControl={
+        <RefreshControl refreshing={data.refreshing} onRefresh={() => void data.refresh()} tintColor={j.accent} />
+      }
     >
-      <View style={styles.stack}>
-        <PrayerCard />
-        {meFailed && me.error ? (
-          <ErrorCard error={me.error} onRetry={() => void me.refetch()} />
-        ) : !me.data || !settled ? (
-          <View style={styles.pad}>
-            <ShimmerList rows={1} rowHeight={RIVER_HEIGHT} />
-          </View>
-        ) : (
-          <RiverView
-            learners={learners.map((l, i) => ({
-              id: l.id,
-              name: l.displayName,
-              fill: streamFill(wirds[i]?.data),
-              unknown: !wirds[i]?.data,
-            }))}
-            activeId={activeId}
-            onPick={choose}
-          />
-        )}
-        {activeId && activeWird && !activeWird.isPending && !due.isPending && (
-          <SessionButton learnerId={activeId} portion={activeWird.data?.portion ?? null} dueCount={due.data?.length ?? 0} />
-        )}
-        {activeId && activeWird && (
-          <YourStreamCard
-            learnerId={activeId}
-            state={activeWird.data}
-            error={activeWird.data ? null : activeWird.error}
-            onRetry={() => void activeWird.refetch()}
-            dueCount={due.data?.length ?? 0}
-          />
-        )}
-        {history.data && (
-          <View accessibilityLabel="This week" style={styles.week}>
-            {weekAyat !== null && anyAyat ? (
-              <Text style={[styles.weekText, { color: j.soft }]}>{copy.familyWeek(weekAyat)}</Text>
-            ) : (
-              <View style={styles.weekText} />
-            )}
-            <WeekDrops days={history.data} />
-          </View>
-        )}
-        <RootOfTheDayCard />
-        <MemorizeCard />
-        <ReflectionCard />
+      <View style={styles.topRow}>
+        <Text style={[styles.dateText, { color: j.quiet }]}>{data.dateFormatted}</Text>
+        <ProfileButton />
       </View>
-    </LargeTitle>
+
+      {data.meFailed && data.meError ? (
+        <ErrorCard error={data.meError} onRetry={() => void data.refresh()} />
+      ) : data.isLoading ? (
+        <View style={styles.pad}>
+          <ShimmerList rows={3} rowHeight={70} />
+        </View>
+      ) : (
+        <View style={styles.body}>
+          <View style={styles.heroSection} testID="hero-section">
+            <Text
+              accessibilityRole="header"
+              maxFontSizeMultiplier={MAX_FONT_SCALE}
+              style={[styles.heroTitle, { color: j.ink }]}
+            >
+              {data.heroTitle}
+            </Text>
+            <Text
+              maxFontSizeMultiplier={MAX_FONT_SCALE}
+              style={[styles.heroSubtitle, { color: j.quiet }]}
+            >
+              {data.heroSubtitle}
+            </Text>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={data.buttonLabel}
+              onPress={handleContinue}
+              style={[styles.continueButton, { backgroundColor: j.buttonFill }]}
+            >
+              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.continueButtonText, { color: j.buttonInk }]}>
+                {data.buttonLabel}
+              </Text>
+            </Pressable>
+          </View>
+
+          <View style={[styles.hairline, { backgroundColor: j.hairline }]} />
+
+          <View
+            testID="quarters-row"
+            style={styles.quartersRow}
+            accessibilityLabel={data.quarters.label}
+          >
+            <View style={styles.markersRow}>
+              {data.quarters.markers.map((filled, i) => (
+                <Text
+                  key={i}
+                  style={[
+                    styles.quarterMarker,
+                    { color: filled ? j.illumination : j.quiet },
+                  ]}
+                >
+                  {filled ? '۞' : '◇'}
+                </Text>
+              ))}
+            </View>
+            <Text style={[styles.quartersLabel, { color: j.quiet }]}>
+              {data.quarters.label}
+            </Text>
+          </View>
+
+          <View style={[styles.hairline, { backgroundColor: j.hairline }]} />
+
+          {data.dueCount > 0 && (
+            <Pressable
+              testID="due-row"
+              accessibilityRole="button"
+              accessibilityLabel={data.dueLabel}
+              onPress={handleReview}
+              style={styles.actionRow}
+            >
+              <Text style={[styles.actionRowText, { color: j.ink }]}>{data.dueLabel}</Text>
+              <Text style={[styles.chevron, { color: j.quiet }]}>›</Text>
+            </Pressable>
+          )}
+
+          {data.reflectionQuote && (
+            <Pressable
+              testID="reflection-row"
+              accessibilityRole="button"
+              accessibilityLabel={`${data.reflectionQuote} ${data.reflectionRef ?? ''}`}
+              onPress={handleReflection}
+              style={styles.actionRow}
+            >
+              <Text
+                numberOfLines={1}
+                ellipsizeMode="tail"
+                style={[styles.reflectionText, { color: j.ink }]}
+              >
+                {`${data.reflectionQuote} ${data.reflectionRef ?? ''}`}
+              </Text>
+              <Text style={[styles.chevron, { color: j.quiet }]}>›</Text>
+            </Pressable>
+          )}
+        </View>
+      )}
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  stack: { gap: 16, paddingTop: 4 },
-  pad: { paddingHorizontal: 20 },
-  week: {
-    marginHorizontal: 20,
+  container: { flex: 1 },
+  content: { paddingHorizontal: 20, paddingTop: 16 },
+  pad: { paddingTop: 16 },
+  topRow: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 20,
+    minHeight: 44,
+  },
+  dateText: {
+    fontFamily: type.ui,
+    fontSize: 15,
+    lineHeight: 20,
+  },
+  body: {
+    gap: 16,
+  },
+  heroSection: {
+    gap: 8,
+    paddingTop: 4,
+    paddingBottom: 8,
+  },
+  heroTitle: {
+    fontFamily: type.display,
+    fontSize: 40,
+    lineHeight: 46,
+  },
+  heroSubtitle: {
+    fontFamily: type.ui,
+    fontSize: 15,
+    lineHeight: 20,
+  },
+  continueButton: {
+    marginTop: 12,
+    minHeight: 48,
+    borderRadius: 24,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 24,
+  },
+  continueButtonText: {
+    fontFamily: type.uiSemiBold,
+    fontSize: 17,
+  },
+  hairline: {
+    height: StyleSheet.hairlineWidth,
+    width: '100%',
+    marginVertical: 4,
+  },
+  quartersRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingVertical: 8,
+  },
+  markersRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  quarterMarker: {
+    fontFamily: type.display,
+    fontSize: 20,
+    lineHeight: 24,
+  },
+  quartersLabel: {
+    fontFamily: type.ui,
+    fontSize: 14,
+    lineHeight: 20,
+  },
+  actionRow: {
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: 10,
+    paddingVertical: 12,
+    minHeight: 44,
   },
-  weekText: { flexShrink: 1, flexBasis: 160, flexGrow: 1, fontFamily: 'Inter-Regular', fontSize: 14, lineHeight: 20 },
+  actionRowText: {
+    fontFamily: type.ui,
+    fontSize: 16,
+    lineHeight: 22,
+  },
+  reflectionText: {
+    fontFamily: type.reading,
+    fontSize: 16,
+    lineHeight: 22,
+    flex: 1,
+    marginRight: 8,
+  },
+  chevron: {
+    fontSize: 18,
+    lineHeight: 22,
+  },
 });

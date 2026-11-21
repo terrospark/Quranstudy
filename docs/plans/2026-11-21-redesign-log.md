@@ -46,3 +46,29 @@
    - All 169 mobile Jest test suites passed (1,465 tests).
    - All 50 server test files passed (235 tests).
    - 604/604 pages and 8,820/8,820 lines passed zero-defect cross-check audit.
+
+## Phase 3: Today Screen (Portion-First Design)
+**Date:** 2026-11-21
+**Commit:** `feat(today): portion-first Today screen`
+
+### What Changed
+1. **Portion-First Layout (§3 Wireframe Implementation):**
+   - Top date line formatted with Gregorian date + offline Hijri date (`Sat 21 Nov · 6 Jumada II`) and profile avatar button.
+   - Portion hero: Reem Kufi 40 display title (`Al-Mulk 1–10` / `Al-Kahf 1–20`), quiet subtitle (`Page 562 · about 5 minutes`), and a single filled primary button (`[ Continue reading ]`) in `madinah` (`#5FC79F` in Madinah Night) with white/ink text.
+   - Hairline divider (`j.hairline`).
+   - Weekly hizb-quarters progress row: `۞ ۞ ۞ ◇   This week: 3 of 4 quarters` using `illumination` gold markers (`#E2BC62`) and a single orchestrated completion haptic on daily portion complete.
+   - Hairline divider (`j.hairline`).
+   - Due review row: `${dueCount} ayahs due for review ›` linking directly to `/review`.
+   - Daily reflection row: `"Indeed, with hardship comes ease." 94:6 ›` linking directly to that verse in the reader.
+2. **Shared Data Engine (`mobile/src/features/today/useTodayData.ts` & `quarters.ts`):**
+   - Unified data fetching, portion derivation, reading time estimation, and weekly quarters calculation between SwiftUI and React Native.
+   - Added unit test suite `src/features/today/__tests__/quarters.test.ts`.
+3. **Clean-up of Clutter:**
+   - Removed `YourStreamSwift`, `TodayBarSwift`, `cards.tsx` stack, and gradient washes from the Today screen.
+4. **Dual Platform Implementation:**
+   - SwiftUI: `TodaySwift.tsx` with native `SwiftScreen`, `VStack`, `HStack`, `Divider`, `Image(systemName: "chevron.right")`, `swiftFont`.
+   - React Native: `TodayNative` in `app/(tabs)/today.tsx` with identical visual tokens, responsive layout, and pull-to-refresh.
+5. **Verification:**
+   - All 170 mobile Jest test suites passed (1,439 tests).
+   - All 50 server test files passed (235 tests).
+   - 604/604 pages and 8,820/8,820 lines passed zero-defect cross-check audit.
