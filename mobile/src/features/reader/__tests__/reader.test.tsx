@@ -1115,4 +1115,22 @@ describe('user-friendly reader controls', () => {
       : page.props.style;
     expect(flattenedStyle.paddingTop).toBeGreaterThanOrEqual(60);
   });
+
+  it('renders continuous Freeroam Mushaf mode and toggles between Paged and Freeroam', async () => {
+    useReaderSettings.setState({ layout: 'freeroam' });
+    (useChapters as jest.Mock).mockReturnValue({ data: [baqarah], isLoading: false, error: null });
+    (useVerses as jest.Mock).mockReturnValue({ data: baqarahVerses, isLoading: false, error: null, refetch: jest.fn() });
+    (useVersesByPage as jest.Mock).mockImplementation(pagesFrom(baqarahVerses));
+    await render(wrap(<ReaderScreen chapter={2} />));
+
+    expect(screen.getByTestId('mushaf-freeroam')).toBeTruthy();
+    expect(screen.getByTestId('mushaf-page-3')).toBeTruthy();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Switch to Paged Mushaf' }));
+    expect(useReaderSettings.getState().layout).toBe('mushaf');
+    expect(screen.getByTestId('mushaf-pager')).toBeTruthy();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Switch to Freeroam Mushaf' }));
+    expect(useReaderSettings.getState().layout).toBe('freeroam');
+  });
 });

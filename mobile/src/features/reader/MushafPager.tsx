@@ -80,7 +80,7 @@ export interface MushafPagerHandle {
 
 /** The Madinah Mushaf has 604 printed pages; page numbers are fixed, not computed. */
 export const MUSHAF_PAGE_COUNT = 604;
-const PAGE_NUMBERS = Array.from({ length: MUSHAF_PAGE_COUNT }, (_, index) => index + 1);
+export const PAGE_NUMBERS = Array.from({ length: MUSHAF_PAGE_COUNT }, (_, index) => index + 1);
 /** Two-up spreads: each item is a spread number holding pages 2n-1 and 2n. */
 const SPREADS = Array.from({ length: MUSHAF_PAGE_COUNT / 2 }, (_, index) => index + 1);
 /** A tablet or desktop window shows the book open at two pages; phones in landscape stay single-page. */
@@ -88,7 +88,7 @@ export const TWO_UP_MIN_WIDTH = 700;
 export const TWO_UP_MIN_HEIGHT = 520;
 const SKELETON_ROWS = Array.from({ length: 13 }, (_, i) => i);
 
-function emptyPage(pageNumber: number): MushafPage {
+export function emptyPage(pageNumber: number): MushafPage {
   return { pageNumber, juzNumber: 0, hizbNumber: 0, lines: [], verseKeys: [], chapterIds: [], firstVerseNumber: 0 };
 }
 
@@ -357,7 +357,7 @@ interface PageSlotProps extends Omit<PageViewProps, 'page' | 'isLoading'> {
  * One printed page, fetched by its number. The page's verses come from the page endpoint, so a
  * page that ends one surah and opens the next is rendered whole.
  */
-const MushafPageSlot = memo(function MushafPageSlot({ pageNumber, translationId, script, onRegisterVerses, ...rest }: PageSlotProps) {
+export const MushafPageSlot = memo(function MushafPageSlot({ pageNumber, translationId, script, onRegisterVerses, ...rest }: PageSlotProps) {
   const query = useVersesByPage(pageNumber, translationId);
   useEffect(() => {
     if (query.data && query.data.length > 0) {
@@ -395,6 +395,8 @@ interface PageViewProps {
   compact?: boolean;
   /** Whether two pages are open side-by-side on a tablet/desktop spread. */
   twoUp?: boolean;
+  /** Whether per-page pinch/double-tap zoom wrapper is active (disabled in continuous Freeroam mode). */
+  zoomEnabled?: boolean;
   /** Called when pinch/double-tap zoom toggles above/back to 1x so the pager locks horizontal swipes while zoomed. */
   onZoomActiveChange?: (zoomed: boolean) => void;
 }
@@ -611,7 +613,7 @@ function MushafZoomSurface({
   );
 }
 
-const MushafPageView = memo(function MushafPageView({
+export const MushafPageView = memo(function MushafPageView({
   page,
   isLoading = false,
   width,
@@ -632,6 +634,7 @@ const MushafPageView = memo(function MushafPageView({
   blockHeight,
   compact = false,
   twoUp = false,
+  zoomEnabled = true,
   onZoomActiveChange,
 }: PageViewProps) {
   const j = useJariya();
@@ -673,20 +676,9 @@ const MushafPageView = memo(function MushafPageView({
     s.items.some((item) => item.pageNumber === page.pageNumber || page.verseKeys.includes(item.verseKey)),
   );
 
-  return (
-    <MushafZoomSurface
-      width={width}
-      height={windowHeight}
-      pageNumber={page.pageNumber}
-      onZoomActiveChange={onZoomActiveChange}
-      accentColor={hl.accent}
-      pillBg={style.pill}
-      pillBorder={style.pillBorder}
-      inkColor={style.ink}
-      topOffset={top}
-    >
-      <View
-        testID={`mushaf-page-${page.pageNumber}`}
+  const pageBody = (
+    <View
+      testID={`mushaf-page-${page.pageNumber}`}
         style={[
           styles.page,
           {
@@ -780,6 +772,23 @@ const MushafPageView = memo(function MushafPageView({
         <MushafPageFooter pageNumber={page.pageNumber} />
       </View>
     </View>
+  );
+
+  if (!zoomEnabled) return pageBody;
+
+  return (
+    <MushafZoomSurface
+      width={width}
+      height={windowHeight}
+      pageNumber={page.pageNumber}
+      onZoomActiveChange={onZoomActiveChange}
+      accentColor={hl.accent}
+      pillBg={style.pill}
+      pillBorder={style.pillBorder}
+      inkColor={style.ink}
+      topOffset={top}
+    >
+      {pageBody}
     </MushafZoomSurface>
   );
 });

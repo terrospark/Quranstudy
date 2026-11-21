@@ -44,6 +44,7 @@ const HIGHLIGHTS = [
 const LAYOUTS = [
   { value: 'wordByWord', label: copy.readerLayoutWordByWord },
   { value: 'mushaf', label: copy.readerLayoutMushaf },
+  { value: 'freeroam', label: copy.readerLayoutFreeroam },
 ] as const;
 
 const PREVIEW_WORDS: readonly {
@@ -113,8 +114,9 @@ export function ReaderSettingsSheet() {
   const isCustomized = hasCustomReaderVisualSettings(settings);
   const activeMushafStyle = getMushafStyle(mushafStyle);
   const pageColors = readingStyleColors(readerStyle, j);
-  const previewHl = verseHighlight(j, layout === 'mushaf' ? 'classic' : readerStyle, highlightStyle, glowColour);
-  const previewFace = layout === 'mushaf' ? mushafFace(script) : arabicFace(script);
+  const isMushafLayout = layout === 'mushaf' || layout === 'freeroam';
+  const previewHl = verseHighlight(j, isMushafLayout ? 'classic' : readerStyle, highlightStyle, glowColour);
+  const previewFace = isMushafLayout ? mushafFace(script) : arabicFace(script);
   const activeScriptLabel = SCRIPTS.find((s) => s.value === script)?.label ?? 'Uthmani';
 
   const stepper = (
@@ -234,7 +236,7 @@ export function ReaderSettingsSheet() {
         testID="reader-settings-preview"
         style={[
           styles.previewCard,
-          layout === 'mushaf'
+          isMushafLayout
             ? { backgroundColor: activeMushafStyle.page, borderColor: activeMushafStyle.bannerFrame }
             : { backgroundColor: readerStyle === 'classic' ? j.surface : pageColors.background, borderColor: j.outline },
         ]}
@@ -244,19 +246,19 @@ export function ReaderSettingsSheet() {
             style={[
               styles.previewModePill,
               {
-                backgroundColor: layout === 'mushaf' ? activeMushafStyle.bannerBand : j.goldFaint,
-                borderColor: layout === 'mushaf' ? activeMushafStyle.bannerFrame : 'transparent',
+                backgroundColor: isMushafLayout ? activeMushafStyle.bannerBand : j.goldFaint,
+                borderColor: isMushafLayout ? activeMushafStyle.bannerFrame : 'transparent',
               },
             ]}
           >
             <Text
               style={[
                 styles.previewModeText,
-                { color: layout === 'mushaf' ? activeMushafStyle.bannerNameInk : j.goldText },
+                { color: isMushafLayout ? activeMushafStyle.bannerNameInk : j.goldText },
               ]}
             >
-              {layout === 'mushaf'
-                ? `${copy.readerLayoutMushaf} · ${activeMushafStyle.name} · ${activeScriptLabel} · ${Math.round(fontScale * 100)}%`
+              {isMushafLayout
+                ? `${layout === 'freeroam' ? copy.readerLayoutFreeroam : copy.readerLayoutMushaf} · ${activeMushafStyle.name} · ${activeScriptLabel} · ${Math.round(fontScale * 100)}%`
                 : `${copy.readerLayoutWordByWord} · ${READING_STYLE_COPY[readerStyle]} · ${activeScriptLabel} · ${Math.round(fontScale * 100)}%`}
             </Text>
           </View>
@@ -265,7 +267,7 @@ export function ReaderSettingsSheet() {
         <View style={styles.previewWordsRow}>
           {PREVIEW_WORDS.map((w, idx) => {
             const isHighlighted = idx === 0;
-            const inkColor = layout === 'mushaf'
+            const inkColor = isMushafLayout
               ? activeMushafStyle.ink
               : readerStyle === 'classic'
                 ? j.ink
@@ -281,7 +283,7 @@ export function ReaderSettingsSheet() {
                   ? uthmanicHafsText(w.arabic)
                   : w.arabic;
             const showPreviewTajweed = tajweed && (script === 'uthmani' || script === 'naskh');
-            const previewBg = layout === 'mushaf'
+            const previewBg = isMushafLayout
               ? activeMushafStyle.page
               : readerStyle === 'classic'
                 ? j.surface
@@ -314,7 +316,7 @@ export function ReaderSettingsSheet() {
                         const segColor = seg.rule
                           ? tajweedColour(
                               seg.rule,
-                              layout === 'mushaf' ? 'classic' : readerStyle,
+                              isMushafLayout ? 'classic' : readerStyle,
                               previewBg,
                               previewHl.glow.color,
                               isHighlighted ? 0.36 : 0.22,
@@ -348,7 +350,7 @@ export function ReaderSettingsSheet() {
             style={[
               styles.previewMedallion,
               {
-                borderColor: layout === 'mushaf' ? activeMushafStyle.medallion : previewHl.accent,
+                borderColor: isMushafLayout ? activeMushafStyle.medallion : previewHl.accent,
               },
             ]}
           >
@@ -356,7 +358,7 @@ export function ReaderSettingsSheet() {
               style={{
                 fontFamily: 'NotoKufiArabic-Regular',
                 fontSize: 11,
-                color: layout === 'mushaf' ? activeMushafStyle.medallionInk : previewHl.accent,
+                color: isMushafLayout ? activeMushafStyle.medallionInk : previewHl.accent,
               }}
             >
               ٣٥
@@ -369,7 +371,7 @@ export function ReaderSettingsSheet() {
             style={[
               styles.previewTranslation,
               {
-                color: layout === 'mushaf'
+                color: isMushafLayout
                   ? activeMushafStyle.muted
                   : readerStyle === 'classic'
                     ? j.soft
@@ -396,7 +398,7 @@ export function ReaderSettingsSheet() {
             setLayout(next);
           }}
         />
-        {layout === 'mushaf' && (
+        {isMushafLayout && (
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={copy.readerMushafStyle}
@@ -432,7 +434,7 @@ export function ReaderSettingsSheet() {
             </Text>
           </Pressable>
         )}
-        {layout === 'mushaf' && (
+        {isMushafLayout && (
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Offline Mushaf Pack"
@@ -493,10 +495,10 @@ export function ReaderSettingsSheet() {
           >
             {GLOW_COLOURS.map((choice) => {
               const selected = glowColour === choice;
-              const swatchBg = layout === 'mushaf'
+              const swatchBg = isMushafLayout
                 ? activeMushafStyle.page
                 : readingStyleColors(readerStyle, j).background;
-              const colour = layout === 'mushaf'
+              const colour = isMushafLayout
                 ? (choice === 'accent' ? activeMushafStyle.medallion : readableOn(GLOW_HEX[choice], swatchBg))
                 : glowColourFor(j, readerStyle, choice);
               return (
@@ -652,7 +654,7 @@ export function ReaderSettingsSheet() {
 
       {/* Script Selection */}
       <Text style={[sheet.label, { color: j.muted }]}>{copy.readerScript}</Text>
-      {layout === 'mushaf' && (
+      {isMushafLayout && (
         <Text style={{ color: j.muted, fontFamily: font.ui, fontSize: 13, marginTop: -8, marginBottom: 4 }}>
           {copy.readerMushafScriptNote}
         </Text>

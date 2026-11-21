@@ -39,6 +39,7 @@ import { useCollapsingBar } from './useCollapsingBar';
 import { useReadingTimer } from './useReadingTimer';
 import { VerseTile, type WirdMark } from './VerseTile';
 import { MushafLine, MushafPageFooter, type MushafItem } from './MushafLines';
+import { MushafFreeroam } from './MushafFreeroam';
 import { MushafPager, type MushafPagerHandle } from './MushafPager';
 import { MushafOverlay } from './MushafOverlay';
 import { getMushafStyle } from './mushafStyles';
@@ -135,11 +136,12 @@ export function ReaderScreen({ chapter, initialVerse, initialPage }: Props) {
   const highlightStyle = useReaderSettings((s) => s.highlightStyle);
   const readerColors = readingStyleColors(readerStyle, j);
   const mushafStyle = getMushafStyle(useReaderSettings((s) => s.mushafStyle));
+  const isMushafMode = layout === 'mushaf' || layout === 'freeroam';
   // The page-fetch query is already cached by the pager; reading it here gives the header its
   // "Page N, Juz' N" subtitle without a second request.
-  const { data: pageVerses } = useVersesByPage(layout === 'mushaf' ? mushafPage : 0, translationId);
+  const { data: pageVerses } = useVersesByPage(isMushafMode ? mushafPage : 0, translationId);
   const mushafJuz = pageVerses?.[0]?.juzNumber ?? 0;
-  const mushafSubtitle = layout === 'mushaf' && mushafJuz > 0 ? `Page ${mushafPage}, Juz' ${mushafJuz}` : undefined;
+  const mushafSubtitle = isMushafMode && mushafJuz > 0 ? `Page ${mushafPage}, Juz' ${mushafJuz}` : undefined;
 
   const { data: chapters, error: chaptersError } = useChapters();
   const meta = chapters?.find((c) => c.id === chapter);
@@ -234,7 +236,7 @@ export function ReaderScreen({ chapter, initialVerse, initialPage }: Props) {
   const anyPlayback = usePlayer((s) => s.playing);
   const playbackControlsNeeded = usePlayer((s) => s.chapter !== null && (s.verseKey !== null || s.loading || s.playing));
   const revealChrome = useCallback(() => setChromeOverride(false), []);
-  const bar = useCollapsingBar(playing || layout === 'mushaf', revealChrome);
+  const bar = useCollapsingBar(playing || isMushafMode, revealChrome);
   useEffect(() => {
     let alive = true;
     void AccessibilityInfo.isScreenReaderEnabled().then((enabled) => {
@@ -376,7 +378,7 @@ export function ReaderScreen({ chapter, initialVerse, initialPage }: Props) {
       router.push(`/reader/tafsir?key=${verseKey}` as never);
       return;
     }
-    if (layout === 'mushaf') {
+    if (isMushafMode) {
       const mushafKey = pageVerses?.find((v) => v.verseKey.startsWith(`${chapter}:`))?.verseKey
         ?? pageVerses?.[0]?.verseKey
         ?? `${chapter}:${mushafVisibleVerse() ?? 1}`;
@@ -385,7 +387,7 @@ export function ReaderScreen({ chapter, initialVerse, initialPage }: Props) {
     }
     const key = `${chapter}:${visibleVerse() ?? 1}`;
     router.push(`/reader/tafsir?key=${key}` as never);
-  }, [chapter, layout, pageVerses, mushafVisibleVerse, visibleVerse]);
+  }, [chapter, isMushafMode, pageVerses, mushafVisibleVerse, visibleVerse]);
 
   const portionKeysJoined = useMemo(() => (portion?.keys ?? []).join(','), [portion?.keys]);
   const portionDoneJoined = useMemo(() => (portion?.done ?? []).join(','), [portion?.done]);
@@ -581,13 +583,14 @@ export function ReaderScreen({ chapter, initialVerse, initialPage }: Props) {
   const handleMushafJump = useCallback((page: number) => pagerRef.current?.goToPage(page), []);
   // The Mushaf page keeps the SAME geometry whether the chrome is shown or hidden — only the
   // chrome fades. This is what keeps every page static when the widget disappears.
-  const top = layout === 'mushaf' ? mushafTop : headerBottom + 8;
-  // In Mushaf mode, mount the pager IMMEDIATELY as soon as we know which printed page to open
+  const top = isMushafMode ? mushafTop : headerBottom + 8;
+  // In Mushaf / Freeroam mode, mount the pager IMMEDIATELY as soon as we know which printed page to open
   // (from `initialPage` or the cached chapter `firstPage`) — never block on fetching all 286
   // verses of a long surah before rendering page 1!
-  const canMountMushafImmediately = layout === 'mushaf'
+  const canMountMushafImmediately = isMushafMode
     && !verses.error
     && (initialPage != null || (meta?.firstPage != null && !initialVerse));
+  const MushafComponent = layout === 'freeroam' ? MushafFreeroam : MushafPager;
   let body;
   if (verses.error) {
     body = (
@@ -595,9 +598,9 @@ export function ReaderScreen({ chapter, initialVerse, initialPage }: Props) {
         <ErrorCard error={verses.error} message={copy.errorVerses} onRetry={() => void verses.refetch()} />
       </View>
     );
-  } else if (canMountMushafImmediately || (layout === 'mushaf' && !verses.isLoading && verses.data)) {
+  } else if (canMountMushafImmediately || (isMushafMode && !verses.isLoading && verses.data)) {
     body = (
-      <MushafPager
+      <MushafComponent
         ref={pagerRef}
         chapter={chapter}
         meta={meta}
@@ -658,18 +661,18 @@ export function ReaderScreen({ chapter, initialVerse, initialPage }: Props) {
   }
 
   return (
-    <View testID="reader-root" style={[styles.root, { backgroundColor: layout === 'mushaf' ? mushafStyle.page : readerBackground(readerStyle, j.bg, readerColors.background) }]}>
+    <View testID="reader-root" style={[styles.root, { backgroundColor: isMushafMode ? mushafStyle.page : readerBackground(readerStyle, j.bg, readerColors.background) }]}>
       {keepScreenOn && <KeepReaderScreenAwake />}
       <StatusBar
         hidden={chromeHidden}
-        style={layout === 'mushaf' ? (mushafStyle.isDark ? 'light' : 'dark') : undefined}
+        style={isMushafMode ? (mushafStyle.isDark ? 'light' : 'dark') : undefined}
         animated={!reduceMotion}
       />
       <Pressable
         testID="reader-page-background"
         accessible={false}
-        disabled={layout !== 'mushaf'}
-        onPress={layout === 'mushaf' ? toggleChrome : undefined}
+        disabled={!isMushafMode}
+        onPress={isMushafMode ? toggleChrome : undefined}
         style={styles.readerBody}
       >
         {body}
@@ -696,7 +699,7 @@ export function ReaderScreen({ chapter, initialVerse, initialPage }: Props) {
           <SessionBar step="read" />
         </View>
       )}
-      {layout === 'mushaf' && !chromeHidden && (
+      {isMushafMode && !chromeHidden && (
         <View style={[styles.mushafOverlay, { bottom: insets.bottom + 16 }]}>
           <MushafOverlay
             chapter={chapter}
@@ -707,7 +710,7 @@ export function ReaderScreen({ chapter, initialVerse, initialPage }: Props) {
           />
         </View>
       )}
-      {layout !== 'mushaf' && showReturnToPlaying && (
+      {!isMushafMode && showReturnToPlaying && (
         <View style={[styles.returnPillWrap, { bottom: insets.bottom + (bar.collapsed ? 84 : 152) }]}>
           <Pressable
             accessibilityRole="button"

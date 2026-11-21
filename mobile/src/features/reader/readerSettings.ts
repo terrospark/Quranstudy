@@ -14,7 +14,7 @@ export const TRANSLATION_SCALE_STEP = 0.1;
 
 /** How the Arabic is written and typeset in the reader. */
 export type Script = 'uthmani' | 'naskh' | 'imlaei' | 'indopak';
-export type ReaderLayout = 'wordByWord' | 'mushaf';
+export type ReaderLayout = 'wordByWord' | 'mushaf' | 'freeroam';
 export type HighlightStyle = 'box' | 'glow';
 /** Colours the glow highlight can take. 'accent' follows the page style. */
 export const GLOW_COLOURS = ['accent', 'gold', 'emerald', 'sky', 'rose', 'violet'] as const;
@@ -131,7 +131,7 @@ export function mergeReaderSettings(persisted: unknown, current: ReaderSettings)
     readerStyle: ['classic', 'paper', 'easy', 'night', 'highContrast'].includes(saved.readerStyle ?? '') ? saved.readerStyle! : 'classic',
     keepScreenOn: typeof saved.keepScreenOn === 'boolean' ? saved.keepScreenOn : false,
     // The Mushaf layout is a page-at-a-time book; a saved choice of it is honoured again.
-    layout: ['wordByWord', 'mushaf'].includes(saved.layout ?? '') ? saved.layout! : 'wordByWord',
+    layout: ['wordByWord', 'mushaf', 'freeroam'].includes(saved.layout ?? '') ? saved.layout! : 'wordByWord',
     highlightStyle: ['box', 'glow'].includes(saved.highlightStyle ?? '') ? saved.highlightStyle! : 'box',
     glowColour: (GLOW_COLOURS as readonly string[]).includes(saved.glowColour ?? '') ? saved.glowColour! : 'accent',
     mushafStyle: Object.prototype.hasOwnProperty.call(MUSHAF_STYLES, saved.mushafStyle ?? '') ? saved.mushafStyle! : 'green',

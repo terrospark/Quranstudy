@@ -59,6 +59,11 @@ describe('reader settings persistence defaults', () => {
     expect(merged).not.toHaveProperty('edition');
   });
 
+  it('honours a saved Freeroam layout choice', () => {
+    const merged = mergeReaderSettings({ layout: 'freeroam' }, useReaderSettings.getState());
+    expect(merged.layout).toBe('freeroam');
+  });
+
 });
 
 describe('glow colour', () => {

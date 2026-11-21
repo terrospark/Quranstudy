@@ -46,7 +46,7 @@ export function ReaderHeader({ chapter, meta, onClose, portion, onTafsir, mushaf
   const mushafStyle = getMushafStyle(useReaderSettings((s) => s.mushafStyle));
   const name = useChipName(chapter, meta);
 
-  const isMushaf = layout === 'mushaf';
+  const isMushaf = layout === 'mushaf' || layout === 'freeroam';
   const ink = isMushaf ? mushafStyle.ink : j.ink;
   const muted = isMushaf ? mushafStyle.muted : j.muted;
   const iconColor = isMushaf ? mushafStyle.ink : j.soft;
