@@ -88,7 +88,7 @@ describe('ReaderHeaderSwift', () => {
   it('has back, the surah chip, map, more and close, in a SwiftUI host', async () => {
     await render(wrap(header({ portion: '2/5' })));
     expect(screen.getByTestId('swiftui-host')).toBeTruthy();
-    expect(labels()).toEqual(['Back', "Al-A'raf, playback", 'Surah and juz map', 'More', 'Close']);
+    expect(labels()).toEqual(['Back', "Al-A'raf, surah and juz map", 'Surah and juz map', 'More', 'Close']);
     expect(screen.getByText('2/5')).toBeTruthy();
   });
 
@@ -106,8 +106,8 @@ describe('ReaderHeaderSwift', () => {
   it('each button does what its React Native twin does', async () => {
     const onClose = jest.fn();
     await render(wrap(header({ onClose })));
-    await fireEvent.press(screen.getByRole('button', { name: "Al-A'raf, playback" }));
-    expect(router.push).toHaveBeenLastCalledWith('/reader/playback');
+    await fireEvent.press(screen.getByRole('button', { name: "Al-A'raf, surah and juz map" }));
+    expect(router.push).toHaveBeenLastCalledWith('/reader/map');
     await fireEvent.press(screen.getByRole('button', { name: 'Surah and juz map' }));
     expect(router.push).toHaveBeenLastCalledWith('/reader/map');
     await fireEvent.press(screen.getByRole('button', { name: 'Back' }));
@@ -123,7 +123,7 @@ describe('ReaderHeaderSwift', () => {
     (useChapters as jest.Mock).mockReturnValue({ data: [araf, { ...araf, id: 2, nameSimple: 'Al-Baqarah' }], isLoading: false, error: null, refetch: jest.fn() });
     usePlayer.setState({ chapter: 2, verseKey: '2:1', playing: true });
     await render(wrap(header()));
-    expect(screen.getByRole('button', { name: 'Al-Baqarah, playback' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Al-Baqarah, surah and juz map' })).toBeTruthy();
   });
 
   it('the tafsir button opens the tafsir for the ayah in view', async () => {

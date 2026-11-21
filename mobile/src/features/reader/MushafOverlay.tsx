@@ -192,6 +192,21 @@ export const MushafOverlay = memo(function MushafOverlay({
         >
           <Icon name="more" color={style.ink} size={18} />
         </Pressable>
+        <View style={[styles.rowDivider, { backgroundColor: dividerColor }]} />
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Switch to Word-by-Word"
+          onPress={() => {
+            void haptics.select();
+            useReaderSettings.getState().setLayout('wordByWord');
+          }}
+          hitSlop={6}
+          style={[styles.studyChip, { backgroundColor: inputBg }]}
+        >
+          <Text allowFontScaling={false} style={[styles.studyChipText, { color: style.ink }]}>
+            Study
+          </Text>
+        </Pressable>
       </View>
 
       {/* Expandable RTL Page & Juz Quick Scrubber Bar */}
@@ -480,6 +495,14 @@ const styles = StyleSheet.create({
   pageTotal: { fontFamily: font.uiMedium, fontSize: 11.5 },
   control: { width: 32, height: 36, alignItems: 'center', justifyContent: 'center' },
   play: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
+  studyChip: {
+    height: 26,
+    paddingHorizontal: 9,
+    borderRadius: 13,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  studyChipText: { fontFamily: 'Inter-SemiBold', fontSize: 11.5 },
   reciterWrap: { flex: 1, minHeight: 38, justifyContent: 'center', paddingHorizontal: 2 },
   reciter: { fontFamily: font.uiMedium, fontSize: 14, textAlign: 'center' },
   reciterSub: { fontFamily: font.ui, fontSize: 10.5, textAlign: 'center', marginTop: 1 },

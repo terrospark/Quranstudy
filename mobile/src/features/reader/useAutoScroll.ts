@@ -146,5 +146,13 @@ export function useAutoScroll<T>(
     if (userScrolling.current) lastDrag.current = Date.now();
   }, []);
 
-  return { list, onScrollBeginDrag, onScrollEndDrag, onMomentumScrollEnd, onScroll, scrollTo };
+  const resumeFollow = useCallback(() => {
+    const key = usePlayer.getState().verseKey;
+    if (!key || !keys) return;
+    lastDrag.current = -Infinity;
+    const index = indexForKey ? indexForKey(key) : keys.indexOf(key);
+    if (index >= 0) scrollTo(index, !motion.current);
+  }, [keys, indexForKey, scrollTo]);
+
+  return { list, onScrollBeginDrag, onScrollEndDrag, onMomentumScrollEnd, onScroll, scrollTo, resumeFollow };
 }

@@ -114,6 +114,7 @@ export function ReaderScreen({ chapter, initialVerse, initialPage }: Props) {
   const script = useReaderSettings((s) => s.script);
   const showTranslation = useReaderSettings((s) => s.showTranslation);
   const showWordMeanings = useReaderSettings((s) => s.showWordMeanings);
+  const showTransliteration = useReaderSettings((s) => s.showTransliteration);
   const tajweed = useReaderSettings((s) => s.tajweed);
   const translationScale = useReaderSettings((s) => s.translationScale);
   const translationId = useReaderSettings((s) => s.translationId);
@@ -212,6 +213,7 @@ export function ReaderScreen({ chapter, initialVerse, initialPage }: Props) {
   // The controls fold away while the recitation plays and while the reader scrolls the text down,
   // and return on pause, on the way up, and on a tap.
   const playing = usePlayer((s) => s.chapter === chapter && s.playing);
+  const playingVerseKey = usePlayer((s) => (s.chapter === chapter && s.playing ? s.verseKey : null));
   const anyPlayback = usePlayer((s) => s.playing);
   const playbackControlsNeeded = usePlayer((s) => s.chapter !== null && (s.verseKey !== null || s.loading || s.playing));
   const revealChrome = useCallback(() => setChromeOverride(false), []);
@@ -299,11 +301,24 @@ export function ReaderScreen({ chapter, initialVerse, initialPage }: Props) {
   const highlightedStartingVerseKey = useStartingVerseHighlight(startingVerseKey);
 
   const firstVisible = useRef<number | null>(null);
+  const [visibleVerseKeys, setVisibleVerseKeys] = useState<string[]>([]);
   const onViewableItemsChanged = useCallback(({ viewableItems }: { viewableItems: { item: ReaderListItem }[] }) => {
     // Nothing over the threshold (inside a very tall ayah): keep the last ayah seen.
     const first = viewableItems.find(({ item }) => !('type' in item) || item.type === 'line')?.item;
     if (first) firstVisible.current = 'type' in first ? (first.type === 'line' ? first.firstVerseNumber : firstVisible.current) : first.verseNumber;
+    const keysInView = viewableItems
+      .map(({ item }) => ('type' in item ? null : item.verseKey))
+      .filter((k): k is string => k !== null);
+    setVisibleVerseKeys((prev) => {
+      if (prev.length === keysInView.length && prev.every((k, i) => k === keysInView[i])) return prev;
+      return keysInView;
+    });
   }, []);
+  const showReturnToPlaying = layout !== 'mushaf'
+    && playing
+    && playingVerseKey !== null
+    && visibleVerseKeys.length > 0
+    && !visibleVerseKeys.includes(playingVerseKey);
   // Before the list reports (its first 250 ms), the ayah the reader opened at stands in.
   const visibleVerse = useCallback(() => firstVisible.current ?? initialVerse ?? null, [initialVerse]);
   const mushafVisibleVerse = useCallback(
@@ -418,6 +433,7 @@ export function ReaderScreen({ chapter, initialVerse, initialPage }: Props) {
             script={script}
             showTranslation={showTranslation}
             showWordMeanings={showWordMeanings}
+            showTransliteration={showTransliteration}
             tajweed={tajweed}
             translationScale={translationScale}
             readerStyle={readerStyle}
@@ -430,7 +446,7 @@ export function ReaderScreen({ chapter, initialVerse, initialPage }: Props) {
             knownLemmas={knownLemmas}
           />
     ),
-    [layout, meta, chapter, showBismillah, fontScale, script, readerStyle, readerColors.text, showTranslation, showWordMeanings, tajweed, translationScale, highlightStyle, wirdMark, fadeMs, highlightedStartingVerseKey, onMarkDone, onPlayAyah, learnerId, knownLemmas],
+    [layout, meta, chapter, showBismillah, fontScale, script, readerStyle, readerColors.text, showTranslation, showWordMeanings, showTransliteration, tajweed, translationScale, highlightStyle, wirdMark, fadeMs, highlightedStartingVerseKey, onMarkDone, onPlayAyah, learnerId, knownLemmas],
   );
 
   const surahHeader = useMemo(
@@ -614,6 +630,23 @@ export function ReaderScreen({ chapter, initialVerse, initialPage }: Props) {
           />
         </View>
       )}
+      {layout !== 'mushaf' && showReturnToPlaying && (
+        <View style={[styles.returnPillWrap, { bottom: insets.bottom + (bar.collapsed ? 84 : 152) }]}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Return to playing ayah ${playingVerseKey}`}
+            onPress={() => {
+              void haptics.select();
+              follow.resumeFollow();
+            }}
+            style={[styles.returnPill, { backgroundColor: j.buttonFill, shadowColor: j.ink }]}
+          >
+            <Text style={[styles.returnPillText, { color: j.buttonInk }]}>
+              {`Return to ${playingVerseKey} ↑`}
+            </Text>
+          </Pressable>
+        </View>
+      )}
       {layout !== 'mushaf' && (
         <View
           testID="reader-bottom-stack"
@@ -668,6 +701,27 @@ const styles = StyleSheet.create({
   audioPill: { marginHorizontal: 12, height: PILL_HEIGHT },
   mushafOverlay: { position: 'absolute', left: 0, right: 0, alignItems: 'center', zIndex: 3 },
   sessionBar: { position: 'absolute', left: 0, right: 0 },
+  returnPillWrap: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    alignItems: 'center',
+    zIndex: 4,
+    pointerEvents: 'box-none',
+  },
+  returnPill: {
+    paddingHorizontal: 16,
+    paddingVertical: 9,
+    borderRadius: 999,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.16,
+    shadowRadius: 10,
+    elevation: 4,
+  },
+  returnPillText: {
+    fontFamily: 'Inter-SemiBold',
+    fontSize: 13,
+  },
   surahFooter: {
     paddingHorizontal: 16,
     paddingTop: 20,

@@ -74,12 +74,12 @@ export function ReaderHeader({ chapter, meta, onClose, portion, onTafsir, mushaf
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={copy.chipLabel(name)}
-        onPress={() => router.push('/reader/playback')}
+        onPress={() => router.push('/reader/map')}
         style={[styles.chip, { borderColor }]}
       >
         <View style={styles.chipStack}>
           <Text maxFontSizeMultiplier={MAX_FONT_SCALE} numberOfLines={1} style={[styles.chipText, { color: ink }]}>
-            {name}
+            {`${name} ▾`}
           </Text>
           {mushafSubtitle && (
             <Text maxFontSizeMultiplier={MAX_FONT_SCALE} numberOfLines={1} style={[styles.chipSub, { color: muted }]}>

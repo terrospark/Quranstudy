@@ -63,11 +63,11 @@ export function ReaderHeaderSwift({ chapter, meta, onClose, portion, onTafsir, r
           </Text>
         ) : null}
         <Button
-          onPress={() => router.push('/reader/playback')}
+          onPress={() => router.push('/reader/map')}
           modifiers={[buttonStyle('bordered'), buttonBorderShape('capsule'), tint(ink), accessibilityLabel(copy.chipLabel(name))]}
         >
           <VStack>
-            <Text modifiers={[swiftFont('uiSemiBold', 15), foregroundStyle(ink), lineLimit(1), frame({ maxWidth: Infinity })]}>{name}</Text>
+            <Text modifiers={[swiftFont('uiSemiBold', 15), foregroundStyle(ink), lineLimit(1), frame({ maxWidth: Infinity })]}>{`${name} ▾`}</Text>
             {mushafSubtitle ? (
               <Text modifiers={[swiftFont('ui', 11), foregroundStyle(muted), lineLimit(1), frame({ maxWidth: Infinity })]}>
                 {mushafSubtitle}

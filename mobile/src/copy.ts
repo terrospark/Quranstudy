@@ -440,7 +440,7 @@ export const copy = Object.freeze({
   readerEnglishTranslations: 'English',
   readerHausaTranslations: 'Hausa',
   cancel: 'Cancel',
-  chipLabel: (name: string) => `${name}, playback`,
+  chipLabel: (name: string) => `${name}, surah and juz map`,
   reciter: 'Reciter',
   play: 'Play',
   pause: 'Pause',

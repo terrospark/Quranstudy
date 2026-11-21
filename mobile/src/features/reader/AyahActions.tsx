@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, Share, StyleSheet, View } from 'react-native';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { useActiveLearnerId, useChapters, useMarkDone, useRecitation, useWird } from '../../api/queries';
 import { usePlayer } from '../../audio/player';
@@ -123,6 +123,13 @@ export function AyahActions({ verseKey }: { verseKey: string }) {
     toggleMushafAyah(verseKey);
     void haptics.tick();
     router.back();
+  };
+  const shareAyahText = async () => {
+    void haptics.tick();
+    const msg = englishText
+      ? `${arabicText}\n\n“${englishText}”\n— ${surahNameSimple} (${verseKey})`
+      : `${arabicText}\n— ${surahNameSimple} (${verseKey})`;
+    await Share.share({ message: msg });
   };
   const shareAyah = async () => {
     await shareAyahCard({
@@ -413,6 +420,7 @@ export function AyahActions({ verseKey }: { verseKey: string }) {
         <Item icon="list" label={copy.wordsAndRoots} chevron onPress={() => router.push(`/reader/ayah-words?key=${verseKey}`)} />
         <Item icon="tafsir" label={copy.tafsir} chevron onPress={() => router.push(`/reader/tafsir?key=${verseKey}`)} />
         <Item icon="target" label={MEMO_LABELS[memoStatus]} onPress={handleCycleMemo} />
+        <Item icon="file" label="Copy / share text" onPress={() => void shareAyahText()} />
         <Item icon="share" label="Share ayah" last={!canMark} onPress={() => void shareAyah()} />
         {canMark && <Item icon="check" label="Mark done" last onPress={mark} />}
       </Glass>

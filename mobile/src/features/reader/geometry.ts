@@ -10,6 +10,8 @@ import { MAX_FONT_SCALE } from '../../theme/type';
 export interface WordGeometry {
   arabicFont: number;
   arabicLine: number;
+  translitFont: number;
+  translitLine: number;
   glossFont: number;
   glossLine: number;
   glossLines: 2;
@@ -48,21 +50,26 @@ export function wordGeometry(
   script: Script = 'uthmani',
   showGloss = true,
   translationScale = 1,
+  showTransliteration = false,
 ): WordGeometry {
   const sys = Math.min(Math.max(systemScale, 0.5), SYSTEM_SCALE_CAP);
   const tScale = Math.min(Math.max(translationScale, 0.75), 1.6);
   const face = arabicFace(script);
   const arabicFont = ARABIC_BASE * fontScale * sys * face.sizeFactor;
   const arabicLine = arabicFont * face.lineRatio;
+  const translitFont = 11 * sys * tScale;
+  const translitLine = 15 * sys * tScale;
   const glossFont = GLOSS_FONT * sys * tScale;
   const glossLine = GLOSS_LINE * sys * tScale;
   return {
     arabicFont,
     arabicLine,
+    translitFont,
+    translitLine,
     glossFont,
     glossLine,
     glossLines: GLOSS_LINES,
-    cellHeight: arabicLine + (showGloss ? glossLine * GLOSS_LINES : 0) + CELL_PADDING,
+    cellHeight: arabicLine + (showTransliteration ? translitLine : 0) + (showGloss ? glossLine * GLOSS_LINES : 0) + CELL_PADDING,
     glossMaxWidth: GLOSS_MAX_WIDTH * Math.max(fontScale, tScale) * sys,
   };
 }

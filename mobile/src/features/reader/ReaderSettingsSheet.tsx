@@ -85,6 +85,7 @@ export function ReaderSettingsSheet() {
     script,
     showTranslation,
     showWordMeanings,
+    showTransliteration,
     tajweed,
     readerStyle,
     translationId,
@@ -99,6 +100,7 @@ export function ReaderSettingsSheet() {
     setScript,
     setShowTranslation,
     setShowWordMeanings,
+    setShowTransliteration,
     setTajweed,
     setReaderStyle,
     setTranslation,
@@ -644,7 +646,8 @@ export function ReaderSettingsSheet() {
         )}
         <View style={[styles.divider, { backgroundColor: j.glassEdge }]} />
         {switchRow(copy.showTranslation, showTranslation, setShowTranslation)}
-        {switchRow(copy.readerWordMeanings, showWordMeanings, setShowWordMeanings, true)}
+        {switchRow(copy.readerWordMeanings, showWordMeanings, setShowWordMeanings)}
+        {switchRow('Transliteration', showTransliteration, setShowTransliteration, true)}
       </View>
 
       {/* Script Selection */}

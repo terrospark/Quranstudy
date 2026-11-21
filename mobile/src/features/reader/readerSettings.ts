@@ -25,6 +25,7 @@ interface ReaderSettings {
   script: Script;
   showTranslation: boolean;
   showWordMeanings: boolean;
+  showTransliteration: boolean;
   tajweed: boolean;
   translationScale: number;
   readerStyle: TafsirReadingStyle;
@@ -41,6 +42,7 @@ interface ReaderSettings {
   setScript: (script: Script) => void;
   setShowTranslation: (show: boolean) => void;
   setShowWordMeanings: (show: boolean) => void;
+  setShowTransliteration: (show: boolean) => void;
   setTajweed: (show: boolean) => void;
   setReaderStyle: (style: TafsirReadingStyle) => void;
   setKeepScreenOn: (keepScreenOn: boolean) => void;
@@ -59,6 +61,7 @@ export const READER_VISUAL_DEFAULTS = {
   script: 'uthmani' as Script,
   showTranslation: true,
   showWordMeanings: true,
+  showTransliteration: false,
   tajweed: false,
   readerStyle: 'classic' as TafsirReadingStyle,
   highlightStyle: 'box' as HighlightStyle,
@@ -74,6 +77,7 @@ export function hasCustomReaderVisualSettings(state: Pick<
   | 'script'
   | 'showTranslation'
   | 'showWordMeanings'
+  | 'showTransliteration'
   | 'tajweed'
   | 'readerStyle'
   | 'highlightStyle'
@@ -87,6 +91,7 @@ export function hasCustomReaderVisualSettings(state: Pick<
     state.script !== READER_VISUAL_DEFAULTS.script ||
     state.showTranslation !== READER_VISUAL_DEFAULTS.showTranslation ||
     state.showWordMeanings !== READER_VISUAL_DEFAULTS.showWordMeanings ||
+    state.showTransliteration !== READER_VISUAL_DEFAULTS.showTransliteration ||
     state.tajweed !== READER_VISUAL_DEFAULTS.tajweed ||
     state.readerStyle !== READER_VISUAL_DEFAULTS.readerStyle ||
     state.highlightStyle !== READER_VISUAL_DEFAULTS.highlightStyle ||
@@ -112,6 +117,7 @@ export function mergeReaderSettings(persisted: unknown, current: ReaderSettings)
       ? saved.translationId!
       : 20,
     showWordMeanings: typeof saved.showWordMeanings === 'boolean' ? saved.showWordMeanings : true,
+    showTransliteration: typeof saved.showTransliteration === 'boolean' ? saved.showTransliteration : false,
     tajweed: typeof saved.tajweed === 'boolean' ? saved.tajweed : false,
     translationScale: typeof saved.translationScale === 'number' ? clampTranslationScale(saved.translationScale) : 1,
     readerStyle: ['classic', 'paper', 'easy', 'night', 'highContrast'].includes(saved.readerStyle ?? '') ? saved.readerStyle! : 'classic',
@@ -131,6 +137,7 @@ export const useReaderSettings = create<ReaderSettings>()(
       script: 'uthmani',
       showTranslation: true,
       showWordMeanings: true,
+      showTransliteration: false,
       tajweed: false,
       translationScale: 1,
       readerStyle: 'classic',
@@ -146,6 +153,7 @@ export const useReaderSettings = create<ReaderSettings>()(
       setScript: (script) => set({ script }),
       setShowTranslation: (showTranslation) => set({ showTranslation }),
       setShowWordMeanings: (showWordMeanings) => set({ showWordMeanings }),
+      setShowTransliteration: (showTransliteration) => set({ showTransliteration }),
       setTajweed: (tajweed) => set({ tajweed }),
       setReaderStyle: (readerStyle) => set({ readerStyle }),
       setKeepScreenOn: (keepScreenOn) => set({ keepScreenOn }),

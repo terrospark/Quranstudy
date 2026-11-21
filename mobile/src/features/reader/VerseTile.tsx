@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { memo, useEffect, useMemo, useRef, type ReactNode } from 'react';
-import { PixelRatio, Pressable, StyleSheet, View } from 'react-native';
+import { PixelRatio, Pressable, Share, StyleSheet, View } from 'react-native';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import Animated, { useAnimatedProps } from 'react-native-reanimated';
 import Svg, { Circle } from 'react-native-svg';
@@ -65,6 +65,7 @@ interface WordCellProps {
   fadeMs: number;
   hl: Highlight;
   showGloss: boolean;
+  showTransliteration: boolean;
   textColor: string;
   mutedColor: string;
   tajweed: boolean;
@@ -80,7 +81,7 @@ interface WordCellProps {
  * Memoised with stable props: a recitation tick changes `active` on two cells (the word that stops
  * and the one that starts), and only those two re-render, not every word of a long ayah.
  */
-const WordCell = memo(function WordCell({ word, verseKey, script, active, g, fadeMs, hl, showGloss, textColor, mutedColor, tajweed, readerStyle, readerBackground, highlightStyle, known, mark }: WordCellProps) {
+const WordCell = memo(function WordCell({ word, verseKey, script, active, g, fadeMs, hl, showGloss, showTransliteration, textColor, mutedColor, tajweed, readerStyle, readerBackground, highlightStyle, known, mark }: WordCellProps) {
   const face = arabicFace(script);
   const segments = useMemo(
     () => (tajweed && (script === 'uthmani' || script === 'naskh') && word.textTajweed ? parseTajweed(word.textTajweed) : null),
@@ -149,6 +150,18 @@ const WordCell = memo(function WordCell({ word, verseKey, script, active, g, fad
               })
             : (script === 'indopak' ? nastaliqText(wordText(word, script)) : wordText(word, script))}
         </Text>
+        {showTransliteration && word.transliteration.text !== '' && (
+          <Text
+            maxFontSizeMultiplier={1}
+            numberOfLines={1}
+            style={[
+              styles.translit,
+              { maxWidth: g.glossMaxWidth, fontSize: g.translitFont, lineHeight: g.translitLine, height: g.translitLine, color: active ? hl.accent : mutedColor },
+            ]}
+          >
+            {word.transliteration.text}
+          </Text>
+        )}
         {showGloss && <Text
           // Gloss font and line height are manually matched to the cell geometry.
           maxFontSizeMultiplier={1}
@@ -198,6 +211,7 @@ interface VerseTileProps {
   script?: Script;
   showTranslation: boolean;
   showWordMeanings?: boolean;
+  showTransliteration?: boolean;
   tajweed?: boolean;
   translationScale?: number;
   readerStyle?: TafsirReadingStyle;
@@ -222,6 +236,7 @@ export const VerseTile = memo(function VerseTile({
   script = 'uthmani',
   showTranslation,
   showWordMeanings = true,
+  showTransliteration = false,
   tajweed = false,
   translationScale = 1,
   readerStyle = 'classic',
@@ -286,8 +301,8 @@ export const VerseTile = memo(function VerseTile({
   );
   const systemScale = PixelRatio.getFontScale();
   const g = useMemo(
-    () => wordGeometry(fontScale, systemScale, script, showWordMeanings, translationScale),
-    [fontScale, systemScale, script, showWordMeanings, translationScale],
+    () => wordGeometry(fontScale, systemScale, script, showWordMeanings, translationScale, showTransliteration),
+    [fontScale, systemScale, script, showWordMeanings, translationScale, showTransliteration],
   );
   const words = useMemo(() => verse.words.filter((w) => w.charType === 'word'), [verse.words]);
   const renderWords = (knownLocations: ReadonlySet<string>) => words.map((w) => {
@@ -308,6 +323,7 @@ export const VerseTile = memo(function VerseTile({
         fadeMs={fadeMs}
         hl={hl}
         showGloss={showWordMeanings}
+        showTransliteration={showTransliteration}
         textColor={wordTextColor}
         mutedColor={glossMutedColor}
         tajweed={tajweed}
@@ -441,6 +457,21 @@ export const VerseTile = memo(function VerseTile({
                 style={[styles.quickActionHit, { backgroundColor: withAlpha(wordTextColor, 0.05) }]}
               >
                 <Icon name="list" size={16} color={glossMutedColor} />
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`Share or copy ayah ${verse.verseKey}`}
+                onPress={(event) => {
+                  event.stopPropagation();
+                  const arabic = verse.textUthmani || words.map((w) => w.textUthmani).join(' ');
+                  const eng = translations[0]?.text ?? '';
+                  const msg = eng ? `${arabic}\n\n“${eng}”\n— Qur’an ${verse.verseKey}` : `${arabic}\n— Qur’an ${verse.verseKey}`;
+                  void Share.share({ message: msg });
+                }}
+                hitSlop={6}
+                style={[styles.quickActionHit, { backgroundColor: withAlpha(wordTextColor, 0.05) }]}
+              >
+                <Icon name="share" size={15} color={glossMutedColor} />
               </Pressable>
               <Pressable
                 accessibilityRole="button"
@@ -609,6 +640,7 @@ const styles = StyleSheet.create({
   wordWithGloss: { borderWidth: StyleSheet.hairlineWidth },
   knownDot: { position: 'absolute', top: 3, right: 3, width: 5, height: 5, borderRadius: 3, backgroundColor: '#718b78' },
   arabic: { fontFamily: 'AmiriQuran', writingDirection: 'rtl', textAlign: 'center' },
+  translit: { fontFamily: 'Inter-Medium', fontStyle: 'italic', textAlign: 'center', opacity: 0.88 },
   gloss: { fontFamily: 'Inter-Regular', textAlign: 'center' },
   marker: { flexDirection: 'row-reverse', alignItems: 'center' },
   ringHit: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },

@@ -660,7 +660,7 @@ describe('leaving the reader', () => {
     (useChapters as jest.Mock).mockReturnValue({ data: undefined, isLoading: false, error: new Error('Offline'), refetch: jest.fn() });
     await render(wrap(<ReaderScreen chapter={2} />));
     expect(screen.getByRole('header', { name: 'Surah 2' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Surah 2, playback' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Surah 2, surah and juz map' })).toBeTruthy();
     expect(screen.getByText(BISMILLAH)).toBeTruthy();
   });
 
@@ -1031,5 +1031,37 @@ describe('user-friendly reader controls', () => {
     expect(screen.getByRole('button', { name: 'Next surah: Al-Baqarah' })).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Switch to Mushaf view' }));
     expect(useReaderSettings.getState().layout).toBe('mushaf');
+  });
+
+  it('switches back to Word-by-Word from the Mushaf smart quick row', async () => {
+    useReaderSettings.setState({ layout: 'mushaf' });
+    (useVerses as jest.Mock).mockReturnValue({ data: baqarahVerses, isLoading: false, error: null, refetch: jest.fn() });
+    await render(wrap(<ReaderScreen chapter={2} />));
+    await fireEvent.press(screen.getByRole('button', { name: 'Switch to Word-by-Word' }));
+    expect(useReaderSettings.getState().layout).toBe('wordByWord');
+  });
+
+  it('shows inline word transliteration when enabled in settings', async () => {
+    useReaderSettings.setState({ showTransliteration: true });
+    await render(wrap(<ReaderScreen chapter={1} />));
+    expect(screen.getByText('tr-In (the) name')).toBeTruthy();
+  });
+
+  it('shows toolbar micro-labels and a Return to playing ayah pill when scrolled away', async () => {
+    mockSwift = false;
+    try {
+      usePlayer.setState({ chapter: 1, verseKey: '1:3', playing: true });
+      await render(wrap(<ReaderScreen chapter={1} />));
+      await fireEvent.press(screen.getByRole('button', { name: 'Show toolbar' }));
+      expect(screen.getByText('English')).toBeTruthy();
+      expect(screen.getByText('Audio')).toBeTruthy();
+      expect(screen.getByText('Save')).toBeTruthy();
+      expect(screen.getByText('Settings')).toBeTruthy();
+
+      await fireEvent(screen.getByTestId('reader-list'), 'viewableItemsChanged', { viewableItems: [{ item: verses[0] }] });
+      expect(screen.getByRole('button', { name: 'Return to playing ayah 1:3' })).toBeTruthy();
+    } finally {
+      mockSwift = true;
+    }
   });
 });
