@@ -54,6 +54,8 @@ describe('Journey screens (QHVLE Phase 5)', () => {
     expect(screen.getByLabelText('120')).toBeTruthy();
     expect(screen.getByText('Open Mushaf')).toBeTruthy();
     expect(screen.getByText('Not yet assessed')).toBeTruthy();
+    expect(screen.getByTestId('journey-khatm-depth')).toBeTruthy();
+    expect(screen.getByTestId('journey-telemetry')).toBeTruthy();
   });
 
   it('renders the SwiftUI Journey dashboard with profile stats', async () => {
@@ -62,5 +64,7 @@ describe('Journey screens (QHVLE Phase 5)', () => {
     expect(screen.getByText('Consistency')).toBeTruthy();
     expect(screen.getByText('Goal completion')).toBeTruthy();
     expect(screen.getAllByText('Not yet assessed').length).toBeGreaterThan(0);
+    expect(screen.getByTestId('journey-khatm-depth')).toBeTruthy();
+    expect(screen.getByTestId('journey-telemetry')).toBeTruthy();
   });
 });

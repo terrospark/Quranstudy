@@ -1,17 +1,20 @@
-import { Fragment, useCallback, useState } from 'react';
+import { Fragment, useCallback, useMemo, useState } from 'react';
 import { router } from 'expo-router';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { useActiveLearnerId } from '../../api/queries';
 import { useLearnerProfile } from '../../api/profile';
-import type { LearnerProfile, ProfileActivityDay } from '../../api/types';
+import { TOTAL_AYAT, type LearnerProfile, type ProfileActivityDay } from '../../api/types';
 import { copy } from '../../copy';
 import { openReader } from '../../features/reader/SurahList';
 import { haptics } from '../../haptics';
+import { useBookmarks } from '../../state/bookmarks';
 import { SyncBadge } from '../../sync/SyncBadge';
+import { withAlpha } from '../../theme/contrast';
 import { useJariya } from '../../theme/theme';
-import { MAX_FONT_SCALE } from '../../theme/type';
+import { MAX_FONT_SCALE, type as font } from '../../theme/type';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { ErrorCard } from '../../ui/ErrorCard';
+import { Icon } from '../../ui/icons';
 import { LargeTitle } from '../../ui/LargeTitle';
 import { useTabContentInset } from '../../ui/NowPlaying';
 import { ProfileButton } from '../../ui/ProfileButton';
@@ -24,32 +27,90 @@ const unknown = (v: number | null, suffix = '%') => (v === null ? copy.journeyNo
 const labelOf = (v: string | null) =>
   v ? v.split('_').map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ') : '—';
 
-function Ring({ value, caption }: { value: number; caption: string }) {
+export function formatDuration(seconds: number | null | undefined): string {
+  const s = Math.max(0, Math.round(seconds ?? 0));
+  if (s === 0) return '0m';
+  const hrs = Math.floor(s / 3600);
+  const mins = Math.max(1, Math.round((s % 3600) / 60));
+  if (hrs > 0) return `${hrs}h ${mins}m`;
+  return `${mins}m`;
+}
+
+function Ring({ value, caption, subtitle }: { value: number; caption: string; subtitle?: string }) {
   const j = useJariya();
+  const percentage = pct(value);
   return (
     <View style={styles.ring}>
-      <ProgressRing value={value} size={64} label={`${caption}: ${pct(value)}%`} />
-      <Text style={[styles.ringCaption, { color: j.muted }]}>{caption}</Text>
+      <View style={styles.ringGraphic}>
+        <ProgressRing value={value} size={74} label={`${caption}: ${percentage}%`} />
+        <View pointerEvents="none" style={styles.ringCenterOverlay}>
+          <Text allowFontScaling={false} style={[styles.ringPercentText, { color: j.ink }]}>
+            {`${percentage}%`}
+          </Text>
+        </View>
+      </View>
+      <Text style={[styles.ringCaption, { color: j.ink }]}>{caption}</Text>
+      {subtitle ? <Text style={[styles.ringSub, { color: j.muted }]}>{subtitle}</Text> : null}
     </View>
   );
 }
 
-function Metric({ value, caption }: { value: string; caption: string }) {
+function Metric({
+  value,
+  caption,
+  sub,
+  accentColor,
+}: {
+  value: string;
+  caption: string;
+  sub?: string;
+  accentColor?: string;
+}) {
   const j = useJariya();
   return (
     <Card style={styles.metric}>
+      <View style={[styles.metricAccentDot, { backgroundColor: accentColor ?? j.accent }]} />
       <Text accessibilityLabel={value} style={[styles.metricValue, { color: j.ink }]}>{value}</Text>
       <Text style={[styles.metricCaption, { color: j.muted }]}>{caption}</Text>
+      {sub ? <Text style={[styles.metricSub, { color: j.soft }]}>{sub}</Text> : null}
     </Card>
   );
 }
 
-function Row({ label, value }: { label: string; value: string }) {
+function Row({ label, value, highlight }: { label: string; value: string; highlight?: boolean }) {
   const j = useJariya();
   return (
     <View style={styles.row}>
       <Text style={[styles.rowLabel, { color: j.soft }]}>{label}</Text>
-      <Text style={[styles.rowValue, { color: j.ink }]}>{value}</Text>
+      <Text style={[styles.rowValue, { color: highlight ? j.accent : j.ink }]}>{value}</Text>
+    </View>
+  );
+}
+
+function DimensionBar({ label, value }: { label: string; value: number | null }) {
+  const j = useJariya();
+  const ratio = value === null ? 0 : Math.min(1, Math.max(0, value));
+  return (
+    <View style={styles.dimBlock}>
+      <View style={styles.dimHeader}>
+        <Text style={[styles.rowLabel, { color: j.soft }]}>{label}</Text>
+        <Text style={[styles.rowValue, { color: value === null ? j.muted : j.ink }]}>
+          {unknown(value)}
+        </Text>
+      </View>
+      <View style={[styles.dimTrack, { backgroundColor: j.track }]}>
+        {value !== null && (
+          <View
+            style={[
+              styles.dimFill,
+              {
+                backgroundColor: ratio >= 0.75 ? j.teal : j.accent,
+                width: `${Math.round(ratio * 100)}%`,
+              },
+            ]}
+          />
+        )}
+      </View>
     </View>
   );
 }
@@ -57,37 +118,77 @@ function Row({ label, value }: { label: string; value: string }) {
 function ActivityDots({ days }: { days: ProfileActivityDay[] }) {
   const j = useJariya();
   const shown = days.slice(-28);
+  const totalAyat28 = shown.reduce((acc, d) => acc + (d.ayahsRead ?? 0), 0);
+  const totalSec28 = shown.reduce((acc, d) => acc + (d.seconds ?? 0), 0);
+  const completed28 = shown.filter((d) => d.wirdCompleted || d.targetMet).length;
+
   return (
-    <View style={styles.dots}>
-      {shown.map((d) => {
-        const bg = d.restDay ? j.muted : d.ayahsRead >= 3 ? j.accent : d.ayahsRead >= 1 ? j.teal : j.track;
-        return (
-          <View
-            key={d.date}
-            accessibilityLabel={`${d.date}: ${d.ayahsRead} ayat`}
-            style={[styles.dot, { backgroundColor: bg, borderRadius: d.wirdCompleted ? 6 : 3 }]}
-          />
-        );
-      })}
+    <View style={styles.activityWrap}>
+      <View style={styles.dots}>
+        {shown.map((d) => {
+          const bg = d.restDay ? j.muted : d.ayahsRead >= 3 ? j.accent : d.ayahsRead >= 1 ? j.teal : j.track;
+          return (
+            <View
+              key={d.date}
+              accessibilityLabel={`${d.date}: ${d.ayahsRead} ayat`}
+              style={[styles.dot, { backgroundColor: bg, borderRadius: d.wirdCompleted ? 6 : 3 }]}
+            />
+          );
+        })}
+      </View>
+      <View style={styles.activityLegendRow}>
+        <View style={styles.legendItem}>
+          <View style={[styles.legendSwatch, { backgroundColor: j.accent, borderRadius: 5 }]} />
+          <Text style={[styles.legendText, { color: j.muted }]}>Goal met</Text>
+        </View>
+        <View style={styles.legendItem}>
+          <View style={[styles.legendSwatch, { backgroundColor: j.teal, borderRadius: 2 }]} />
+          <Text style={[styles.legendText, { color: j.muted }]}>Active</Text>
+        </View>
+        <View style={styles.legendItem}>
+          <View style={[styles.legendSwatch, { backgroundColor: j.muted, borderRadius: 2 }]} />
+          <Text style={[styles.legendText, { color: j.muted }]}>Rest day</Text>
+        </View>
+      </View>
+      <Text style={[styles.activitySummaryText, { color: j.soft }]}>
+        {`${totalAyat28} ayat · ${formatDuration(totalSec28)} read · ${completed28} goals met in 28d`}
+      </Text>
     </View>
   );
 }
 
-/** A collapsible section used for the longer profile lists (no RN accordion exists). */
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
-  const [open, setOpen] = useState(false);
+/** A collapsible section used for the longer profile lists (defaulting open when desired). */
+function Section({
+  title,
+  badge,
+  defaultOpen = false,
+  children,
+}: {
+  title: string;
+  badge?: string;
+  defaultOpen?: boolean;
+  children: React.ReactNode;
+}) {
+  const [open, setOpen] = useState(defaultOpen);
   const j = useJariya();
   return (
     <View style={styles.sectionWrap}>
-      <Text
-        accessibilityRole="button"
-        accessibilityLabel={`${title}, ${open ? 'collapse' : 'expand'}`}
-        accessibilityState={{ expanded: open }}
-        onPress={() => setOpen((v) => !v)}
-        style={[styles.section, { color: j.ink }]}
-      >
-        {`${open ? '▾' : '▸'}  ${title}`}
-      </Text>
+      <View style={styles.sectionHeaderRow}>
+        <Text
+          accessibilityRole="button"
+          accessibilityLabel={`${title}, ${open ? 'collapse' : 'expand'}`}
+          accessibilityState={{ expanded: open }}
+          onPress={() => setOpen((v) => !v)}
+          style={[styles.section, { color: j.ink }]}
+        >
+          {`${open ? '▾' : '▸'}  ${title}`}
+        </Text>
+        {badge ? (
+          <View style={[styles.sectionBadge, { backgroundColor: j.goldFaint, borderColor: j.outline }]}>
+            <Text style={[styles.sectionBadgeText, { color: j.soft }]}>{badge}</Text>
+          </View>
+        ) : null}
+      </View>
       {open ? <Card style={styles.card}>{children}</Card> : null}
     </View>
   );
@@ -103,6 +204,39 @@ function JourneyContent({ profile }: { profile: LearnerProfile }) {
   const lessons = profile.lessons ?? [];
   const planHistory = profile.planHistory ?? [];
   const stageCounts = vocabulary.stageCounts ?? {};
+
+  // Live on-device Hifz & bookmark tracking from the reader
+  const memosMap = useBookmarks((s) => s.memos);
+  const memoDetailsMap = useBookmarks((s) => s.memoDetails);
+  const savedBookmarksCount = useBookmarks((s) => s.items.length);
+
+  const localHifzStats = useMemo(() => {
+    let learning = 0;
+    let memorized = 0;
+    let totalReps = 0;
+    let totalReviews = 0;
+    let dueNow = 0;
+    const now = Date.now();
+    for (const st of Object.values(memosMap)) {
+      if (st === 'learning') learning++;
+      else if (st === 'memorized') memorized++;
+    }
+    for (const d of Object.values(memoDetailsMap)) {
+      totalReps += d.repsCompleted ?? 0;
+      totalReviews += d.reviewsCount ?? 0;
+      if (d.nextReviewAt && d.nextReviewAt <= now) dueNow++;
+    }
+    return { learning, memorized, totalReps, totalReviews, dueNow };
+  }, [memoDetailsMap, memosMap]);
+
+  const effectiveMemorized = Math.max(hifz.memorized, localHifzStats.memorized);
+  const effectiveLearning = Math.max(hifz.learning, localHifzStats.learning);
+  const khatmFraction = Math.min(1, Math.max(0, reading.ayat_read / TOTAL_AYAT));
+  const khatmPercent = (Math.min(100, (reading.ayat_read / TOTAL_AYAT) * 100)).toFixed(1);
+  const estimatedPagesRead = Math.min(604, Math.round((reading.ayat_read / TOTAL_AYAT) * 604));
+  const estimatedJuzRead = Math.min(30, Math.round((reading.ayat_read / TOTAL_AYAT) * 30 * 10) / 10);
+  const surahsTouched = reading.chapters?.length ?? 0;
+
   const openMushaf = useCallback(() => {
     const pos = reading.last_position;
     const [chapter, verse] = pos ? pos.split(':').map(Number) : [];
@@ -126,20 +260,51 @@ function JourneyContent({ profile }: { profile: LearnerProfile }) {
           Algorithm Lab (dev) ›
         </Text>
       ) : null}
+
       {/* Hafiz identity header */}
-      <Card style={styles.card} testID="journey-identity">
+      <Card style={[styles.card, styles.identityCard, { borderColor: j.goldBadge }]} testID="journey-identity">
         <View style={styles.identity}>
-          <Text accessibilityLabel="avatar" style={[styles.avatar, { color: j.accent, borderColor: j.outline }]}>
-            {(profile.identity.displayName[0] ?? 'L').toUpperCase()}
-          </Text>
+          <View style={[styles.avatarRing, { borderColor: j.accent, backgroundColor: j.goldFaint }]}>
+            <Text accessibilityLabel="avatar" style={[styles.avatar, { color: j.accent }]}>
+              {(profile.identity.displayName[0] ?? 'L').toUpperCase()}
+            </Text>
+          </View>
           <View style={styles.identityText}>
-            <Text style={[styles.name, { color: j.ink }]}>{profile.identity.displayName}</Text>
+            <View style={styles.nameHeaderRow}>
+              <Text style={[styles.name, { color: j.ink }]}>{profile.identity.displayName}</Text>
+              {habit?.weekly_consistent ? (
+                <View style={[styles.consistentBadge, { backgroundColor: withAlpha(j.teal, 0.14) }]}>
+                  <Text style={[styles.consistentBadgeText, { color: j.teal }]}>Consistent ✓</Text>
+                </View>
+              ) : null}
+            </View>
             <Text style={[styles.subtleLeft, { color: j.soft }]}>
               {labelOf(profile.identity.level)} · {labelOf(profile.identity.goal)}
             </Text>
             {since ? (
               <Text style={[styles.subtleLeft, { color: j.muted }]}>{copy.journeyMemberSince} {since}</Text>
             ) : null}
+          </View>
+        </View>
+
+        <View style={[styles.identityFooterStrip, { borderTopColor: j.outline }]}>
+          <View style={styles.identityMiniStat}>
+            <Text style={[styles.identityMiniValue, { color: j.ink }]}>{formatDuration(reading.seconds)}</Text>
+            <Text style={[styles.identityMiniLabel, { color: j.muted }]}>Total time</Text>
+          </View>
+          <View style={[styles.identityDivider, { backgroundColor: j.outline }]} />
+          <View style={styles.identityMiniStat}>
+            <Text style={[styles.identityMiniValue, { color: j.ink }]}>
+              {reading.last_position ?? '1:1'}
+            </Text>
+            <Text style={[styles.identityMiniLabel, { color: j.muted }]}>Last ayah</Text>
+          </View>
+          <View style={[styles.identityDivider, { backgroundColor: j.outline }]} />
+          <View style={styles.identityMiniStat}>
+            <Text style={[styles.identityMiniValue, { color: j.ink }]}>
+              {habit?.goal ? `${habit.goal.amount} ${habit.goal.unit}` : 'Flex'}
+            </Text>
+            <Text style={[styles.identityMiniLabel, { color: j.muted }]}>Daily goal</Text>
           </View>
         </View>
       </Card>
@@ -149,19 +314,66 @@ function JourneyContent({ profile }: { profile: LearnerProfile }) {
       {/* C and G kept separate */}
       <Card style={styles.card} testID="journey-rings">
         <View style={styles.rings}>
-          <Ring value={(habit?.consistency_28d ?? 0) / 100} caption={copy.journeyConsistency} />
-          <Ring value={(habit?.goal_completion_28d ?? 0) / 100} caption={copy.journeyGoalCompletion} />
+          <Ring
+            value={(habit?.consistency_28d ?? 0) / 100}
+            caption={copy.journeyConsistency}
+            subtitle={`${habit?.qualifying_days_28 ?? 0}/28 days active`}
+          />
+          <Ring
+            value={(habit?.goal_completion_28d ?? 0) / 100}
+            caption={copy.journeyGoalCompletion}
+            subtitle={`${habit?.qualifying_days_7 ?? 0}/7 this week`}
+          />
         </View>
         <Text style={[styles.subtle, { color: j.muted }]}>
           C {habit?.consistency_28d ?? 0}% · G {habit?.goal_completion_28d ?? 0}% · last 28 days
         </Text>
       </Card>
 
+      {/* Qur'an Khatm & Reading Depth Tracker */}
+      <Card style={styles.card} testID="journey-khatm-depth">
+        <View style={styles.cardHeaderRow}>
+          <Text style={[styles.planTitle, { color: j.ink, marginBottom: 0 }]}>Qur&apos;an Completion & Depth</Text>
+          <Text style={[styles.khatmBadge, { color: j.accent }]}>{`${khatmPercent}% of Qur'an`}</Text>
+        </View>
+        <ProgressLine value={khatmFraction} />
+        <View style={styles.khatmStatsGrid}>
+          <View style={styles.khatmStatCell}>
+            <Text style={[styles.khatmStatVal, { color: j.ink }]}>{`${reading.ayat_read.toLocaleString()} / ${TOTAL_AYAT.toLocaleString()}`}</Text>
+            <Text style={[styles.khatmStatCap, { color: j.muted }]}>Ayat read</Text>
+          </View>
+          <View style={styles.khatmStatCell}>
+            <Text style={[styles.khatmStatVal, { color: j.ink }]}>{`~${estimatedPagesRead} / 604`}</Text>
+            <Text style={[styles.khatmStatCap, { color: j.muted }]}>Mushaf pages</Text>
+          </View>
+          <View style={styles.khatmStatCell}>
+            <Text style={[styles.khatmStatVal, { color: j.ink }]}>{`~${estimatedJuzRead} / 30`}</Text>
+            <Text style={[styles.khatmStatCap, { color: j.muted }]}>Juz&apos; covered</Text>
+          </View>
+          <View style={styles.khatmStatCell}>
+            <Text style={[styles.khatmStatVal, { color: j.ink }]}>
+              {analytics.avgReadingSeconds ? `${formatDuration(analytics.avgReadingSeconds)}/day` : `${surahsTouched} surahs`}
+            </Text>
+            <Text style={[styles.khatmStatCap, { color: j.muted }]}>
+              {analytics.avgReadingSeconds ? 'Avg session' : 'Surahs explored'}
+            </Text>
+          </View>
+        </View>
+      </Card>
+
       <Card style={styles.card} testID="journey-streak">
-        <Text style={[styles.planTitle, { color: j.ink }]}>{copy.journeyStreak}</Text>
-        <Row label={copy.journeyStreak} value={`${streak?.current ?? 0}`} />
+        <View style={styles.cardHeaderRow}>
+          <Text style={[styles.planTitle, { color: j.ink, marginBottom: 0 }]}>{copy.journeyStreak}</Text>
+          {streak?.graceAvailable ? (
+            <View style={[styles.graceBadge, { backgroundColor: j.goldFaint }]}>
+              <Text style={[styles.graceBadgeText, { color: j.goldText }]}>Grace shield ready</Text>
+            </View>
+          ) : null}
+        </View>
+        <Row label={copy.journeyStreak} value={`${streak?.current ?? 0}`} highlight />
         <Row label={copy.journeyLongestStreak} value={`${streak?.longest ?? 0}`} />
         {streak?.lastCompleted ? <Row label={copy.journeyLastRead} value={streak.lastCompleted} /> : null}
+        {habit?.last_qualifying_date ? <Row label="Last qualifying session" value={habit.last_qualifying_date} /> : null}
       </Card>
 
       {activity.length ? (
@@ -195,25 +407,88 @@ function JourneyContent({ profile }: { profile: LearnerProfile }) {
 
       <Text style={[styles.section, { color: j.ink }]}>{copy.journeyAnalytics}</Text>
       <View style={styles.metrics}>
-        <Metric value={String(reading.ayat_read)} caption={copy.journeyReading} />
-        <Metric value={String(vocabulary.introduced)} caption={copy.journeyWordsLearned} />
-        <Metric value={String(vocabulary.due)} caption={copy.journeyDue} />
-        <Metric value={String(hifz.memorized)} caption={copy.journeyMemorized} />
+        <Metric
+          value={String(reading.ayat_read)}
+          caption={copy.journeyReading}
+          sub={formatDuration(reading.seconds)}
+          accentColor={j.accent}
+        />
+        <Metric
+          value={String(vocabulary.introduced)}
+          caption={copy.journeyWordsLearned}
+          sub={`${analytics.wordsRetained ?? 0} retained`}
+          accentColor={j.goldText}
+        />
+        <Metric
+          value={String(vocabulary.due)}
+          caption={copy.journeyDue}
+          sub={`${analytics.reviewDays28 ?? 0}d reviewed`}
+          accentColor={j.teal}
+        />
+        <Metric
+          value={String(effectiveMemorized)}
+          caption={copy.journeyMemorized}
+          sub={`${effectiveLearning} learning`}
+          accentColor={j.flame}
+        />
       </View>
+
+      {/* Deep Learning & Recall Telemetry Card */}
+      <Card style={styles.card} testID="journey-telemetry">
+        <Text style={[styles.planTitle, { color: j.ink }]}>Learning & Recall Telemetry</Text>
+        <Row label="Reading frequency (28d)" value={`${pct(analytics.readingFrequency)}%`} />
+        <Row label="Daily target completion" value={`${pct(analytics.targetCompletion)}%`} />
+        <Row label="Recall accuracy" value={unknown(analytics.recallAccuracy)} />
+        <Row label="Contextual understanding" value={unknown(analytics.contextualUnderstanding)} />
+        <Row
+          label="Vocabulary retention"
+          value={
+            analytics.wordsIntroduced > 0
+              ? `${analytics.wordsRetained} / ${analytics.wordsIntroduced} (${Math.round((analytics.wordsRetained / analytics.wordsIntroduced) * 100)}%)`
+              : `${analytics.wordsRetained} words`
+          }
+        />
+        {localHifzStats.totalReps > 0 || savedBookmarksCount > 0 ? (
+          <Row
+            label="Reader Hifz reps & bookmarks"
+            value={`${localHifzStats.totalReps} reps · ${savedBookmarksCount} saved`}
+          />
+        ) : null}
+      </Card>
 
       {todayPlan ? (
         <Card style={styles.card} testID="journey-today-plan">
-          <Text style={[styles.planTitle, { color: j.ink }]}>Today&apos;s plan</Text>
+          <View style={styles.cardHeaderRow}>
+            <Text style={[styles.planTitle, { color: j.ink, marginBottom: 0 }]}>Today&apos;s plan</Text>
+            {todayPlan.estimatedDurationMinutes ? (
+              <Text style={[styles.subtleLeft, { color: j.muted, marginTop: 0 }]}>{`~${todayPlan.estimatedDurationMinutes} min`}</Text>
+            ) : null}
+          </View>
           <ProgressLine value={Math.min(1, analytics.targetCompletion)} />
-          {todayPlan.estimatedDurationMinutes ? (
-            <Text style={[styles.subtleLeft, { color: j.muted }]}>{`~${todayPlan.estimatedDurationMinutes} min`}</Text>
-          ) : null}
+          <View style={styles.todayPlanPills}>
+            <View style={[styles.planChip, { backgroundColor: j.goldFaint }]}>
+              <Text style={[styles.planChipText, { color: j.ink }]}>{`${todayPlan.vocabulary.dueReviews} due reviews`}</Text>
+            </View>
+            <View style={[styles.planChip, { backgroundColor: j.goldFaint }]}>
+              <Text style={[styles.planChipText, { color: j.ink }]}>{`${todayPlan.vocabulary.newWords} new words`}</Text>
+            </View>
+            <View style={[styles.planChip, { backgroundColor: j.goldFaint }]}>
+              <Text style={[styles.planChipText, { color: j.ink }]}>{`${todayPlan.vocabulary.contextExercises} context`}</Text>
+            </View>
+          </View>
         </Card>
       ) : null}
 
-      <Section title={copy.journeyHifz}>
-        <Row label={copy.journeyMemorized} value={`${hifz.memorized}`} />
-        <Row label={copy.journeyLearning} value={`${hifz.learning}`} />
+      <Section
+        title={copy.journeyHifz}
+        badge={`${effectiveMemorized} by heart`}
+        defaultOpen
+      >
+        <Row label={copy.journeyMemorized} value={`${effectiveMemorized}`} highlight />
+        <Row label={copy.journeyLearning} value={`${effectiveLearning}`} />
+        {localHifzStats.totalReps > 0 ? (
+          <Row label="Logged ayah repetitions" value={`${localHifzStats.totalReps}× (${localHifzStats.totalReviews} reviews)`} />
+        ) : null}
         {hifzDetail?.target ? (
           <>
             <Row label={copy.journeyTarget} value={labelOf(hifzDetail.target.scope)} />
@@ -225,9 +500,21 @@ function JourneyContent({ profile }: { profile: LearnerProfile }) {
         ) : (
           <Text style={[styles.subtleLeft, { color: j.muted }]}>{copy.journeyNoTarget}</Text>
         )}
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Open Hifz memorization workspace"
+          onPress={() => router.push('/memorize' as never)}
+          style={[styles.inlineCta, { borderColor: j.outline }]}
+        >
+          <Icon name="target" color={j.accent} size={15} />
+          <Text style={[styles.inlineCtaText, { color: j.accent }]}>Open Hifz & Target Workspace ›</Text>
+        </Pressable>
       </Section>
 
-      <Section title={copy.journeyStages}>
+      <Section
+        title={copy.journeyStages}
+        badge={`${vocabulary.establishedMastered ?? 0} mastered`}
+      >
         {(['unseen', 'introduced', 'learning', 'developing', 'established', 'mastered'] as const).map((stage) => (
           <Row key={stage} label={labelOf(stage)} value={`${stageCounts[stage] ?? 0}`} />
         ))}
@@ -236,11 +523,14 @@ function JourneyContent({ profile }: { profile: LearnerProfile }) {
       <Text style={[styles.section, { color: j.ink }]}>{copy.journeyVocabulary}</Text>
       <Card style={styles.card}>
         {(['recognition', 'meaning', 'context', 'retention'] as const).map((dim) => (
-          <Row key={dim} label={labelOf(dim)} value={unknown(vocabulary.dimensions[dim])} />
+          <DimensionBar key={dim} label={labelOf(dim)} value={vocabulary.dimensions[dim]} />
         ))}
       </Card>
 
-      <Section title={copy.journeyAchievements}>
+      <Section
+        title={copy.journeyAchievements}
+        badge={badges.length ? `${badges.length} earned` : undefined}
+      >
         {badges.length || lessons.length ? (
           <>
             {badges.map((b) => <Row key={b.badgeKey} label={labelOf(b.badgeKey)} value={b.awardedAt.slice(0, 10)} />)}
@@ -263,7 +553,7 @@ function JourneyContent({ profile }: { profile: LearnerProfile }) {
       ) : null}
 
       {planHistory.length ? (
-        <Section title={copy.journeyPlanHistory}>
+        <Section title={copy.journeyPlanHistory} badge={`${planHistory.length}d`}>
           {planHistory.slice(0, 7).map((p) => (
             <Row key={p.id} label={p.date} value={`${p.activitiesCompleted}/${p.activitiesTotal} ${copy.journeyPlanDay}`} />
           ))}
@@ -277,34 +567,121 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: 18, paddingTop: 8 },
   stack: { gap: 14 },
   devLink: { fontSize: 12 * MAX_FONT_SCALE, textAlign: 'right' },
-  tagline: { fontSize: 15 * MAX_FONT_SCALE, lineHeight: 21 * MAX_FONT_SCALE },
-  subtle: { fontSize: 12 * MAX_FONT_SCALE, textAlign: 'center', marginTop: 8 },
+  tagline: { fontFamily: font.reading, fontSize: 16 * MAX_FONT_SCALE, lineHeight: 22 * MAX_FONT_SCALE },
+  subtle: { fontSize: 12 * MAX_FONT_SCALE, textAlign: 'center', marginTop: 10 },
   subtleLeft: { fontSize: 12 * MAX_FONT_SCALE, marginTop: 4 },
-  card: { padding: 16, borderRadius: 16 },
+  card: { padding: 16, borderRadius: 18, gap: 8 },
+  identityCard: { borderWidth: 1, gap: 12 },
   identity: { flexDirection: 'row', gap: 14, alignItems: 'center' },
-  avatar: { fontSize: 28 * MAX_FONT_SCALE, fontWeight: '700', borderWidth: 1, borderRadius: 26, width: 52, height: 52, textAlign: 'center', textAlignVertical: 'center' },
+  avatarRing: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    borderWidth: 1.5,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  avatar: { fontSize: 26 * MAX_FONT_SCALE, fontWeight: '700', textAlign: 'center' },
   identityText: { flex: 1 },
+  nameHeaderRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   name: { fontSize: 18 * MAX_FONT_SCALE, fontWeight: '700' },
-  rings: { flexDirection: 'row', justifyContent: 'space-around' },
-  ring: { alignItems: 'center', gap: 6 },
-  ringCaption: { fontSize: 12 * MAX_FONT_SCALE, textAlign: 'center' },
-  section: { fontSize: 18 * MAX_FONT_SCALE, fontWeight: '600', marginTop: 6 },
+  consistentBadge: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999 },
+  consistentBadgeText: { fontFamily: font.uiSemiBold, fontSize: 11 },
+  identityFooterStrip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-around',
+    borderTopWidth: StyleSheet.hairlineWidth,
+    paddingTop: 10,
+  },
+  identityMiniStat: { alignItems: 'center', flex: 1 },
+  identityMiniValue: { fontFamily: font.uiSemiBold, fontSize: 13.5 },
+  identityMiniLabel: { fontFamily: font.ui, fontSize: 11, marginTop: 1 },
+  identityDivider: { width: StyleSheet.hairlineWidth, height: 24 },
+  rings: { flexDirection: 'row', justifyContent: 'space-around', paddingVertical: 4 },
+  ring: { alignItems: 'center', gap: 6, flex: 1 },
+  ringGraphic: { position: 'relative', alignItems: 'center', justifyContent: 'center' },
+  ringCenterOverlay: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  ringPercentText: { fontFamily: font.uiSemiBold, fontSize: 14 },
+  ringCaption: { fontFamily: font.uiSemiBold, fontSize: 13 * MAX_FONT_SCALE, textAlign: 'center' },
+  ringSub: { fontFamily: font.ui, fontSize: 11 * MAX_FONT_SCALE, textAlign: 'center' },
+  cardHeaderRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 },
+  khatmBadge: { fontFamily: font.uiSemiBold, fontSize: 12.5 },
+  khatmStatsGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginTop: 6,
+  },
+  khatmStatCell: {
+    flexGrow: 1,
+    flexBasis: '45%',
+    paddingVertical: 4,
+  },
+  khatmStatVal: { fontFamily: font.uiSemiBold, fontSize: 13.5 },
+  khatmStatCap: { fontFamily: font.ui, fontSize: 11, marginTop: 1 },
+  graceBadge: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999 },
+  graceBadgeText: { fontFamily: font.uiSemiBold, fontSize: 11 },
+  sectionHeaderRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 6 },
+  section: { fontSize: 18 * MAX_FONT_SCALE, fontWeight: '600' },
+  sectionBadge: { paddingHorizontal: 9, paddingVertical: 3, borderRadius: 999, borderWidth: StyleSheet.hairlineWidth },
+  sectionBadgeText: { fontFamily: font.uiSemiBold, fontSize: 11 },
   sectionWrap: { gap: 6 },
-  row: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 6 },
+  row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 5 },
   rowLabel: { fontSize: 14 * MAX_FONT_SCALE, textTransform: 'capitalize' },
   rowValue: { fontSize: 14 * MAX_FONT_SCALE, fontWeight: '600' },
-  dots: { flexDirection: 'row', flexWrap: 'wrap', gap: 4, marginTop: 10 },
-  dot: { width: 10, height: 10 },
+  dimBlock: { gap: 5, paddingVertical: 4 },
+  dimHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  dimTrack: { height: 6, borderRadius: 3, overflow: 'hidden' },
+  dimFill: { height: '100%', borderRadius: 3 },
+  activityWrap: { gap: 10 },
+  dots: { flexDirection: 'row', flexWrap: 'wrap', gap: 5, marginTop: 4 },
+  dot: { width: 11, height: 11 },
+  activityLegendRow: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  legendItem: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  legendSwatch: { width: 9, height: 9 },
+  legendText: { fontFamily: font.ui, fontSize: 11 },
+  activitySummaryText: { fontFamily: font.uiMedium, fontSize: 12 },
   actions: { flexDirection: 'row', gap: 10 },
   action: {
-    flex: 1, textAlign: 'center', paddingVertical: 12, borderRadius: 14,
-    borderWidth: 1, fontSize: 14 * MAX_FONT_SCALE, fontWeight: '600', overflow: 'hidden',
+    flex: 1,
+    textAlign: 'center',
+    paddingVertical: 13,
+    borderRadius: 14,
+    borderWidth: 1,
+    fontSize: 14 * MAX_FONT_SCALE,
+    fontWeight: '600',
+    overflow: 'hidden',
   },
   metrics: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  metric: { flexGrow: 1, flexBasis: '22%', alignItems: 'center', padding: 12, borderRadius: 14 },
-  metricValue: { fontSize: 19 * MAX_FONT_SCALE, fontWeight: '700' },
-  metricCaption: { fontSize: 11 * MAX_FONT_SCALE, marginTop: 2, textAlign: 'center' },
-  planTitle: { fontSize: 15 * MAX_FONT_SCALE, fontWeight: '600', marginBottom: 10 },
+  metric: { flexGrow: 1, flexBasis: '46%', alignItems: 'center', padding: 13, borderRadius: 16, gap: 2 },
+  metricAccentDot: { width: 6, height: 6, borderRadius: 3, marginBottom: 2 },
+  metricValue: { fontSize: 20 * MAX_FONT_SCALE, fontWeight: '700' },
+  metricCaption: { fontSize: 11.5 * MAX_FONT_SCALE, textAlign: 'center', fontWeight: '600' },
+  metricSub: { fontSize: 10.5 * MAX_FONT_SCALE, textAlign: 'center' },
+  planTitle: { fontSize: 15 * MAX_FONT_SCALE, fontWeight: '600', marginBottom: 6 },
+  todayPlanPills: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 4 },
+  planChip: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999 },
+  planChipText: { fontFamily: font.uiMedium, fontSize: 11.5 },
+  inlineCta: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    marginTop: 6,
+    paddingVertical: 9,
+    borderRadius: 12,
+    borderWidth: StyleSheet.hairlineWidth,
+  },
+  inlineCtaText: { fontFamily: font.uiSemiBold, fontSize: 13 },
 });
 
 /** The Journey tab on Android/web (QHVLE Phase 5, spec §16-17). */
