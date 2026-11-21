@@ -1,7 +1,6 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
 import {
   PixelRatio,
-  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -337,9 +336,10 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   flowParagraph: {
+    width: '100%',
     writingDirection: 'rtl',
-    textAlign: Platform.OS === 'ios' ? 'justify' : 'right',
-    paddingVertical: 8,
+    textAlign: 'center',
+    paddingVertical: 10,
   },
   medallion: {
     fontWeight: '600',
