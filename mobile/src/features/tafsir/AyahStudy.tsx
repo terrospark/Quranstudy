@@ -384,6 +384,11 @@ export const AyahStudy = memo(function AyahStudy({
   const j = useJariya();
   const translationColors = readingStyleColors(readerStyle, j);
   const [tab, setTab] = useState<Tab>('translation');
+  const [trackedVerseKey, setTrackedVerseKey] = useState(verseKey);
+  if (trackedVerseKey !== verseKey) {
+    setTrackedVerseKey(verseKey);
+    if (tab !== 'translation') setTab('translation');
+  }
   const choose = (t: Tab) => {
     if (t === tab) return;
     void haptics.select();

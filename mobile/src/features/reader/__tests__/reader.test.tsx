@@ -827,6 +827,34 @@ describe('distraction-free reader chrome', () => {
     await fireEvent.press(screen.getByTestId('reader-page-background'));
     expect(screen.getByTestId('reader-header-chrome').props.pointerEvents).toBe('box-none');
   });
+
+  it('restores header chrome when scrolling back up or returning to the top after a short drag', async () => {
+    jest.spyOn(AccessibilityInfo, 'isScreenReaderEnabled').mockResolvedValue(false);
+    await render(wrap(<ReaderScreen chapter={1} />));
+    await act(async () => { await Promise.resolve(); });
+    const header = () => screen.getByTestId('reader-header-chrome');
+    const list = () => (FlashList as unknown as jest.Mock).mock.calls.at(-1)![0];
+
+    // Start dragging and make a tiny downward nudge (< 24px so bar.collapsed never flipped to true)
+    await act(async () => list().onScrollBeginDrag());
+    await act(async () => list().onScroll({ nativeEvent: { contentOffset: { x: 0, y: 100 } } }));
+    await act(async () => list().onScroll({ nativeEvent: { contentOffset: { x: 0, y: 110 } } }));
+    expect(header().props.pointerEvents).toBe('none');
+
+    // Scrolling back up brings the header back even though bar.collapsed stayed false
+    await act(async () => list().onScroll({ nativeEvent: { contentOffset: { x: 0, y: 70 } } }));
+    expect(header().props.pointerEvents).toBe('box-none');
+  });
+
+  it('configures Word-by-Word FlashList for smooth 60fps scrolling with item-type bucketing and no offset jump', async () => {
+    await render(wrap(<ReaderScreen chapter={1} />));
+    const listProps = (FlashList as unknown as jest.Mock).mock.calls.at(-1)![0];
+    expect(listProps.scrollEventThrottle).toBe(16);
+    expect(listProps.drawDistance).toBe(750);
+    expect(listProps.maintainVisibleContentPosition).toEqual({ disabled: true });
+    expect(typeof listProps.getItemType).toBe('function');
+    expect(listProps.getItemType(verses[0])).toBe('verse-xs');
+  });
 });
 
 describe('reader settings sheet: script', () => {

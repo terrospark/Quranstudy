@@ -143,6 +143,7 @@ export function useAutoScroll<T>(
 
   const onScroll = useCallback((e: NativeSyntheticEvent<NativeScrollEvent>) => {
     scrollY.current = e.nativeEvent.contentOffset.y;
+    if (userScrolling.current) lastDrag.current = Date.now();
   }, []);
 
   return { list, onScrollBeginDrag, onScrollEndDrag, onMomentumScrollEnd, onScroll, scrollTo };

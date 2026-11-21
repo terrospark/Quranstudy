@@ -102,9 +102,13 @@ const WordCell = memo(function WordCell({ word, verseKey, script, active, g, fad
       ref={cell as never}
       accessibilityRole="button"
       accessibilityLabel={`${word.transliteration.text}: ${word.translation.text}${known ? `, ${copy.knownWord}` : ''}`}
+      unstable_pressDelay={60}
       onPress={(event) => { event.stopPropagation(); onPress(); }}
       onLongPress={(event) => { event.stopPropagation(); router.push(`/reader/ayah?key=${verseKey}`); }}
-      style={mark ? [styles.markedWord, mark] : undefined}
+      style={({ pressed }) => [
+        mark ? [styles.markedWord, mark] : undefined,
+        pressed ? styles.wordPressed : undefined,
+      ]}
     >
       {/* A plain view: a colour transition on every word made scrolling stutter. */}
       <View
@@ -236,7 +240,10 @@ export const VerseTile = memo(function VerseTile({
   const mark = useMemo(() => markStyle(j, readerStyle, glowColour), [j, readerStyle, glowColour]);
   // A primitive, so only tiles whose own marks change re-render.
   const markedKey = useUserHighlights((s) => s.words.filter((l) => l.startsWith(`${verse.verseKey}:`)).join(','));
-  const markedWords = useMemo(() => new Set(markedKey ? markedKey.split(',') : []), [markedKey]);
+  const markedWords = useMemo(
+    () => (markedKey ? new Set(markedKey.split(',')) : NO_KNOWN_LOCATIONS),
+    [markedKey],
+  );
   const mushafWordsKey = useMushafHighlights((s) => {
     const prefix = `${verse.verseKey}:`;
     let out = '';
@@ -248,8 +255,8 @@ export const VerseTile = memo(function VerseTile({
     return out;
   });
   const mushafWordColours = useMemo(() => {
+    if (!mushafWordsKey) return EMPTY_MUSHAF_MAP;
     const map = new Map<string, MushafHighlightColour>();
-    if (!mushafWordsKey) return map;
     for (const pair of mushafWordsKey.split(',')) {
       const [loc, col] = pair.split('=');
       if (loc && col) map.set(loc, col as MushafHighlightColour);
@@ -333,6 +340,10 @@ export const VerseTile = memo(function VerseTile({
         ? j.glassEdge
         : withAlpha(readerColors.text, 0.14);
 
+  // Keep a stable Animated.View container so toggling `active` between ayahs never unmounts
+  // the memoized WordCell subtree, while only attaching a CSS transition to the active tile.
+  const bandDynamicStyle = active && fadeMs > 0 ? fadeStyle(hl.band, fadeMs) : { backgroundColor: active ? hl.band : hl.clear };
+
   return (
     <View style={styles.tile}>
       <View style={[styles.cardShell, { borderColor: cardBorderColor }]}>
@@ -341,7 +352,7 @@ export const VerseTile = memo(function VerseTile({
           style={[
             styles.band,
             ayahMarked ? [styles.markedBand, ayahMarkBand] : null,
-            fadeStyle(active ? hl.band : hl.clear, fadeMs),
+            bandDynamicStyle,
           ]}
         >
           {/* Quick Ayah Utility Header Strip */}
@@ -493,6 +504,7 @@ export const VerseTile = memo(function VerseTile({
 });
 
 const NO_KNOWN_LOCATIONS: ReadonlySet<string> = new Set();
+const EMPTY_MUSHAF_MAP: ReadonlyMap<string, MushafHighlightColour> = new Map();
 
 function KnownWordLocations({
   verseKey,
@@ -504,10 +516,10 @@ function KnownWordLocations({
   render: (locations: ReadonlySet<string>) => ReactNode;
 }) {
   const roots = useAyahRoots(verseKey, knownLemmas.size > 0);
-  const locations = useMemo(
-    () => new Set((roots.data ?? []).filter((root) => root.lemma && knownLemmas.has(root.lemma)).map((root) => root.location)),
-    [roots.data, knownLemmas],
-  );
+  const locations = useMemo(() => {
+    const matched = (roots.data ?? []).filter((root) => root.lemma && knownLemmas.has(root.lemma));
+    return matched.length > 0 ? new Set(matched.map((root) => root.location)) : NO_KNOWN_LOCATIONS;
+  }, [roots.data, knownLemmas]);
   return <>{render(locations)}</>;
 }
 
@@ -566,6 +578,7 @@ const styles = StyleSheet.create({
   },
   wrap: { flexDirection: 'row-reverse', flexWrap: 'wrap', alignItems: 'center', columnGap: 10, rowGap: 10 },
   markedWord: { borderRadius: 12 },
+  wordPressed: { opacity: 0.72, transform: [{ scale: 0.97 }] },
   markedBand: { borderWidth: 1 },
   word: { minWidth: 48, borderRadius: 12, paddingHorizontal: 6, paddingBottom: 4, alignItems: 'center' },
   wordWithGloss: { borderWidth: StyleSheet.hairlineWidth },

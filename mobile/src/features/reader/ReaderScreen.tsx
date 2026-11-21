@@ -35,7 +35,7 @@ import { useAutoScroll } from './useAutoScroll';
 import { useCollapsingBar } from './useCollapsingBar';
 import { useReadingTimer } from './useReadingTimer';
 import { VerseTile, type WirdMark } from './VerseTile';
-import { MushafLine, MushafPageFooter, MushafPageLayoutProvider, type MushafItem } from './MushafLines';
+import { MushafLine, MushafPageFooter, type MushafItem } from './MushafLines';
 import { MushafPager, type MushafPagerHandle } from './MushafPager';
 import { MushafOverlay } from './MushafOverlay';
 import { getMushafStyle } from './mushafStyles';
@@ -44,6 +44,7 @@ const PILL_HEIGHT = 56;
 /** Room under the text for the player (56), the toolbar (64), their gaps and the margin. */
 const BOTTOM_CLEARANCE = 56 + 8 + 64 + 16 + 24;
 const EMPTY_VERSES: readonly Verse[] = [];
+const EMPTY_LEMMAS: ReadonlySet<string> = new Set();
 
 interface Props {
   chapter: number;
@@ -55,6 +56,20 @@ interface Props {
 
 type ReaderListItem = Verse | MushafItem;
 const readerItemKey = (item: ReaderListItem) => ('type' in item ? item.key : item.verseKey);
+
+/**
+ * Bucket word-by-word verses by word count so FlashList recycles comparable-height cards
+ * together and maintains accurate per-tier height estimates without layout jumps.
+ */
+function readerItemType(item: ReaderListItem): string {
+  if ('type' in item) return item.type;
+  const wordCount = item.words.length;
+  if (wordCount <= 7) return 'verse-xs';
+  if (wordCount <= 15) return 'verse-sm';
+  if (wordCount <= 28) return 'verse-md';
+  if (wordCount <= 52) return 'verse-lg';
+  return 'verse-xl';
+}
 /**
  * An ayah counts as on screen once a fifth of it shows, so a sliver left under the floating
  * header is not "the first ayah" for bookmarks, the saved place or the pill's Play. A fifth
@@ -87,8 +102,6 @@ export function ReaderScreen({ chapter, initialVerse, initialPage }: Props) {
   const [screenReaderEnabled, setScreenReaderEnabled] = useState(true);
   // `null` follows the layout default: the Mushaf opens as a printed page with the chrome put away.
   const [chromeOverride, setChromeOverride] = useState<boolean | null>(null);
-  // The player and toolbar float over the page, so the printed page has to clear their height.
-  const [controlsHeight, setControlsHeight] = useState(0);
   // The printed page's current number, driven by the pager so the overlay shows where you are.
   const [mushafPage, setMushafPage] = useState(initialPage ?? 1);
   const pagerRef = useRef<MushafPagerHandle>(null);
@@ -126,7 +139,11 @@ export function ReaderScreen({ chapter, initialVerse, initialPage }: Props) {
   const verses = useVerses(chapter, translationId);
   const learnerId = useActiveLearnerId();
   const knownWords = useKnownWords(learnerId, chapter);
-  const knownLemmas = useMemo(() => new Set(knownWords.data?.lemmas ?? []), [knownWords.data]);
+  const knownLemmasKey = useMemo(() => (knownWords.data?.lemmas ?? []).join(','), [knownWords.data]);
+  const knownLemmas = useMemo(
+    () => (knownLemmasKey ? new Set(knownLemmasKey.split(',')) : EMPTY_LEMMAS),
+    [knownLemmasKey],
+  );
   const portion = useWird(learnerId).data?.portion ?? null;
   const { mutate: markDone } = useMarkDone(learnerId);
   // Foreground time in the reader feeds the "time read" stat.
@@ -177,7 +194,8 @@ export function ReaderScreen({ chapter, initialVerse, initialPage }: Props) {
   const playing = usePlayer((s) => s.chapter === chapter && s.playing);
   const anyPlayback = usePlayer((s) => s.playing);
   const playbackControlsNeeded = usePlayer((s) => s.chapter !== null && (s.verseKey !== null || s.loading || s.playing));
-  const bar = useCollapsingBar(playing || layout === 'mushaf');
+  const revealChrome = useCallback(() => setChromeOverride(false), []);
+  const bar = useCollapsingBar(playing || layout === 'mushaf', revealChrome);
   useEffect(() => {
     let alive = true;
     void AccessibilityInfo.isScreenReaderEnabled().then((enabled) => {
@@ -317,11 +335,24 @@ export function ReaderScreen({ chapter, initialVerse, initialPage }: Props) {
     router.push(`/reader/tafsir?key=${key}` as never);
   }, [chapter, layout, pageVerses, mushafVisibleVerse, visibleVerse]);
 
-  const inChapter = (portion?.keys ?? []).filter((k) => k.startsWith(`${chapter}:`));
+  const portionKeysJoined = useMemo(() => (portion?.keys ?? []).join(','), [portion?.keys]);
+  const portionDoneJoined = useMemo(() => (portion?.done ?? []).join(','), [portion?.done]);
+  const portionKeysSet = useMemo(
+    () => (portionKeysJoined ? new Set(portionKeysJoined.split(',')) : EMPTY_LEMMAS),
+    [portionKeysJoined],
+  );
+  const portionDoneSet = useMemo(
+    () => (portionDoneJoined ? new Set(portionDoneJoined.split(',')) : EMPTY_LEMMAS),
+    [portionDoneJoined],
+  );
+  const inChapter = useMemo(
+    () => (portion?.keys ?? []).filter((k) => k.startsWith(`${chapter}:`)),
+    [portion?.keys, chapter],
+  );
   const wirdMark = useCallback(
     (key: string): WirdMark =>
-      !portion?.keys.includes(key) ? 'none' : portion.done.includes(key) ? 'done' : 'todo',
-    [portion],
+      !portionKeysSet.has(key) ? 'none' : portionDoneSet.has(key) ? 'done' : 'todo',
+    [portionKeysSet, portionDoneSet],
   );
 
   // SwiftUI chrome on iOS (Reader spec §3); the React Native chrome everywhere else.
@@ -435,39 +466,33 @@ export function ReaderScreen({ chapter, initialVerse, initialPage }: Props) {
     );
   } else {
     body = (
-      <MushafPageLayoutProvider
-        key={chapter}
-        fontScale={fontScale}
-        script={script}
-        tajweed={tajweed}
-        items={[]}
-      >
-        <FlashList
-          ref={list}
-          testID="reader-list"
-          data={verses.data as ReaderListItem[]}
-          extraData={renderItem}
-          keyExtractor={readerItemKey}
-          renderItem={renderItem}
-          initialScrollIndex={initialIndex > 0 ? initialIndex : undefined}
-          // FlashList puts the item at the top and adds viewOffset: negative clears the header.
-          initialScrollIndexParams={{ viewOffset: -top }}
-          onScrollBeginDrag={onScrollBeginDrag}
-          onScrollEndDrag={onScrollEndDrag}
-          onMomentumScrollEnd={onMomentumScrollEnd}
-          onScroll={onScroll}
-          scrollEventThrottle={32}
-          drawDistance={450}
-          onViewableItemsChanged={onViewableItemsChanged}
-          viewabilityConfig={VIEWABILITY}
-          contentContainerStyle={{
-            paddingTop: top,
-            paddingBottom: insets.bottom + BOTTOM_CLEARANCE,
-            ...(windowWidth >= 768 ? { paddingHorizontal: Math.max(0, Math.round((windowWidth - 720) / 2)) } : {}),
-          }}
-          ListHeaderComponent={surahHeader}
-        />
-      </MushafPageLayoutProvider>
+      <FlashList
+        ref={list}
+        testID="reader-list"
+        data={verses.data as ReaderListItem[]}
+        extraData={renderItem}
+        keyExtractor={readerItemKey}
+        getItemType={readerItemType}
+        renderItem={renderItem}
+        initialScrollIndex={initialIndex > 0 ? initialIndex : undefined}
+        // FlashList puts the item at the top and adds viewOffset: negative clears the header.
+        initialScrollIndexParams={{ viewOffset: -top }}
+        maintainVisibleContentPosition={{ disabled: true }}
+        onScrollBeginDrag={onScrollBeginDrag}
+        onScrollEndDrag={onScrollEndDrag}
+        onMomentumScrollEnd={onMomentumScrollEnd}
+        onScroll={onScroll}
+        scrollEventThrottle={16}
+        drawDistance={750}
+        onViewableItemsChanged={onViewableItemsChanged}
+        viewabilityConfig={VIEWABILITY}
+        contentContainerStyle={{
+          paddingTop: top,
+          paddingBottom: insets.bottom + BOTTOM_CLEARANCE,
+          ...(windowWidth >= 768 ? { paddingHorizontal: Math.max(0, Math.round((windowWidth - 720) / 2)) } : {}),
+        }}
+        ListHeaderComponent={surahHeader}
+      />
     );
   }
 
@@ -482,6 +507,7 @@ export function ReaderScreen({ chapter, initialVerse, initialPage }: Props) {
       <Pressable
         testID="reader-page-background"
         accessible={false}
+        disabled={layout !== 'mushaf'}
         onPress={layout === 'mushaf' ? toggleChrome : undefined}
         style={styles.readerBody}
       >
@@ -524,13 +550,15 @@ export function ReaderScreen({ chapter, initialVerse, initialPage }: Props) {
         <View
           testID="reader-bottom-stack"
           pointerEvents="box-none"
-          onLayout={(event) => {
-            const next = Math.round(event.nativeEvent.layout.height);
-            setControlsHeight((current) => (current === next ? current : next));
-          }}
           style={[styles.bottom, { bottom: insets.bottom + 16 }, bar.collapsed ? styles.bottomCollapsed : styles.bottomOpen]}
         >
-          <Animated.View pointerEvents={chromeHidden && !playbackControlsNeeded ? 'none' : 'box-none'} style={[bar.collapsed ? undefined : styles.audioPill, { opacity: chromeHidden && !playbackControlsNeeded ? 0 : 1 }]}>
+          <Animated.View
+            pointerEvents={chromeHidden && !playbackControlsNeeded && !bar.collapsed ? 'none' : 'box-none'}
+            style={[
+              bar.collapsed ? undefined : styles.audioPill,
+              { opacity: chromeHidden && !playbackControlsNeeded && !bar.collapsed ? 0 : 1 },
+            ]}
+          >
             <Pill chapter={chapter} visibleVerse={visibleVerse} collapsed={bar.collapsed} />
           </Animated.View>
           <Animated.View
@@ -538,9 +566,12 @@ export function ReaderScreen({ chapter, initialVerse, initialPage }: Props) {
             pointerEvents={chromeHidden && !bar.collapsed ? 'none' : 'auto'}
             style={swift
               ? undefined
-              : { opacity: bar.collapsed ? 1 : toolbarMotion.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }), transform: [{ translateY: toolbarMotion.interpolate({ inputRange: [0, 1], outputRange: [0, 72] }) }] }}
+              : {
+                  opacity: bar.collapsed ? 1 : toolbarMotion.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }),
+                  transform: [{ translateY: bar.collapsed ? 0 : toolbarMotion.interpolate({ inputRange: [0, 1], outputRange: [0, 72] }) }],
+                }}
           >
-            <Toolbar chapter={chapter} visibleVerse={visibleVerse} collapsed={bar.collapsed} onExpand={expandAll} {...(swift ? { revealed: !chromeHidden } : {})} />
+            <Toolbar chapter={chapter} visibleVerse={visibleVerse} collapsed={bar.collapsed} onExpand={expandAll} {...(swift ? { revealed: !chromeHidden || bar.collapsed } : {})} />
           </Animated.View>
         </View>
       )}
