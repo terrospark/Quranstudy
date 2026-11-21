@@ -10,6 +10,7 @@ import { copy } from '../../copy';
 import { haptics } from '../../haptics';
 import { FADE_MS, springs } from '../../theme/motion';
 import { useJariya } from '../../theme/theme';
+import { type } from '../../theme/type';
 import { useA11y } from '../../ui/a11y';
 import { ErrorCard } from '../../ui/ErrorCard';
 import { Glass } from '../../ui/Glass';
@@ -93,8 +94,9 @@ function ActiveSession({ learnerId, queue, onLeave, onFinish, banner }: ActiveSe
 
   const post = (key: string, result: ReviewResult) => {
     posting.current = true;
+    const isGood = result === 'good' || result === 'easy';
     review.mutate(
-      { verseKey: key, good: result === 'good' },
+      { verseKey: key, good: isGood },
       {
         onSuccess: () => {
           void haptics.tick();
@@ -197,21 +199,33 @@ function ActiveSession({ learnerId, queue, onLeave, onFinish, banner }: ActiveSe
         <View style={[styles.answers, styles.margin]}>
           <Pressable
             accessibilityRole="button"
+            accessibilityLabel="Again"
             accessibilityState={{ disabled: busy || !!state.failed, busy }}
             disabled={busy || !!state.failed}
-            onPress={() => onAnswer('hard')}
-            style={[styles.answer, { borderColor: j.outline, borderWidth: 1.5 }]}
+            onPress={() => onAnswer('again')}
+            style={[styles.answer, { borderColor: j.hairline, borderWidth: 1 }]}
           >
-            <Text style={[styles.answerText, { color: j.ink }]}>I struggled</Text>
+            <Text style={[styles.answerText, { color: j.ink }]}>Again</Text>
           </Pressable>
           <Pressable
             accessibilityRole="button"
+            accessibilityLabel="Good"
             accessibilityState={{ disabled: busy || !!state.failed, busy }}
             disabled={busy || !!state.failed}
             onPress={() => onAnswer('good')}
             style={[styles.answer, { backgroundColor: j.buttonFill }]}
           >
-            <Text style={[styles.answerText, { color: j.buttonInk }]}>I remembered</Text>
+            <Text style={[styles.answerText, { color: j.buttonInk }]}>Good</Text>
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Easy"
+            accessibilityState={{ disabled: busy || !!state.failed, busy }}
+            disabled={busy || !!state.failed}
+            onPress={() => onAnswer('easy')}
+            style={[styles.answer, { borderColor: j.madinah, borderWidth: 1.5 }]}
+          >
+            <Text style={[styles.answerText, { color: j.madinah }]}>Easy</Text>
           </Pressable>
         </View>
       )}
@@ -267,25 +281,24 @@ const styles = StyleSheet.create({
     minHeight: 52,
   },
   close: { minHeight: 44, minWidth: 64, justifyContent: 'center', paddingHorizontal: 8 },
-  closeText: { fontFamily: 'Inter-SemiBold', fontSize: 16 },
-  progress: { fontFamily: 'Inter-Medium', fontSize: 15 },
+  closeText: { fontFamily: type.uiSemiBold, fontSize: 16 },
+  progress: { fontFamily: type.uiMedium, fontSize: 15 },
   body: { gap: 16, paddingTop: 8 },
   pad: { paddingHorizontal: 20 },
   margin: { marginHorizontal: 20 },
-  answers: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
+  answers: { flexDirection: 'row', gap: 10 },
   answer: {
-    flexGrow: 1,
-    flexBasis: 140,
+    flex: 1,
     minHeight: 48,
     borderRadius: 24,
-    paddingHorizontal: 16,
+    paddingHorizontal: 8,
     alignItems: 'center',
     justifyContent: 'center',
   },
   done: { minHeight: 48, borderRadius: 24, paddingHorizontal: 28, justifyContent: 'center' },
-  answerText: { fontFamily: 'Inter-SemiBold', fontSize: 16, textAlign: 'center' },
+  answerText: { fontFamily: type.uiSemiBold, fontSize: 15, textAlign: 'center' },
   retry: { minHeight: 44, justifyContent: 'center' },
-  retryText: { fontFamily: 'Inter-SemiBold', fontSize: 15 },
+  retryText: { fontFamily: type.uiSemiBold, fontSize: 15 },
   empty: { padding: 20, gap: 16, alignItems: 'flex-start' },
-  emptyText: { fontFamily: 'Inter-Medium', fontSize: 16, lineHeight: 22 },
+  emptyText: { fontFamily: type.uiMedium, fontSize: 16, lineHeight: 22 },
 });

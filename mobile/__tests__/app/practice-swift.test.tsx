@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { router, useIsFocused } from 'expo-router';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import Memorize from '../../app/(tabs)/memorize';
+import { PracticeSwift as Memorize } from '../../src/screens/practice/PracticeSwift';
 import { useHifzDue, useTarget, type AyahProgress, type TargetState } from '../../src/api/hifz';
 import { useActiveLearnerId, useChapters, useHifzSummary, useJuzs, useMe } from '../../src/api/queries';
 import { useVocabSummary } from '../../src/api/vocab';

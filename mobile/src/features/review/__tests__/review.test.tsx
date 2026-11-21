@@ -100,7 +100,7 @@ const press = (label: string) => fireEvent.press(screen.getByRole('button', { na
 /** Lets refetches started by invalidation finish inside act. */
 const settle = () => waitFor(() => expect(qc.isFetching()).toBe(0));
 
-async function answer(label: 'I remembered' | 'I struggled') {
+async function answer(label: 'Good' | 'Again' | 'Easy') {
   await press('Reveal');
   await press(label);
 }
@@ -126,7 +126,7 @@ it('hides the ayah until Reveal: the Uthmani text is not on screen', async () =>
   await waitFor(() => expect(apiMock).toHaveBeenCalledWith(expect.stringContaining('/content/verses/67:1'), expect.anything()));
   await act(async () => {});
   expect(screen.queryByText('ARABIC-1')).toBeNull();
-  expect(screen.queryByRole('button', { name: 'I remembered' })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Good' })).toBeNull();
 });
 
 it('Reveal fires the reveal haptic and shows static text and the translation; Play plays the ayah', async () => {
@@ -148,9 +148,9 @@ it('Reveal fires the reveal haptic and shows static text and the translation; Pl
   expect(playWord).toHaveBeenCalledWith('https://audio/67-1.mp3');
 });
 
-it('"I struggled" posts hard, ticks, and moves to the next ayah', async () => {
+it('"Again" posts hard, ticks, and moves to the next ayah', async () => {
   await show();
-  await answer('I struggled');
+  await answer('Again');
   await waitFor(() => screen.getByText('2 of 3'));
   expect(reviewCalls()).toEqual([['/v1/learners/l1/hifz/67:1/review', 'hard']]);
   expect(review.mock.calls[0][1]).toMatchObject({ method: 'POST', body: { date: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/) } });
@@ -164,9 +164,9 @@ it('ignores more answer taps while one is being saved', async () => {
   review.mockImplementationOnce(() => new Promise((r) => (resolve = r)));
   await show();
   await press('Reveal');
-  await press('I remembered');
-  await press('I remembered');
-  await press('I struggled');
+  await press('Good');
+  await press('Good');
+  await press('Again');
   expect(review).toHaveBeenCalledTimes(1);
   await act(async () => resolve({}));
   await waitFor(() => screen.getByText('2 of 3'));
@@ -176,7 +176,7 @@ it('ignores more answer taps while one is being saved', async () => {
 it('a failed post keeps the card with a retry, which posts the same result once more', async () => {
   review.mockRejectedValueOnce(new Error('offline'));
   await show();
-  await answer('I remembered');
+  await answer('Good');
   await waitFor(() => screen.getByRole('button', { name: "Couldn't save. Try again" }));
   expect(haptics.warn).toHaveBeenCalled();
   expect(screen.getByText('1 of 3')).toBeTruthy();
@@ -192,7 +192,7 @@ it('a failed post keeps the card with a retry, which posts the same result once 
 it('keeps its queue when the due list refetches after an answer', async () => {
   await show();
   due = ['67:3'];
-  await answer('I remembered');
+  await answer('Good');
   await waitFor(() => screen.getByText('2 of 3'));
   await act(async () => {
     await qc.refetchQueries({ queryKey: ['hifz-due', 'l1'] });
@@ -214,7 +214,7 @@ it('a verse that fails to load shows a retry inside the card', async () => {
 it('closing mid-session asks first, then leaves', async () => {
   const alert = jest.spyOn(Alert, 'alert');
   const onExit = await show();
-  await answer('I remembered');
+  await answer('Good');
   await waitFor(() => screen.getByText('2 of 3'));
   await press('Close review');
   expect(alert).toHaveBeenCalledWith('End review?', 'Your answers so far are saved.', expect.any(Array));
@@ -229,11 +229,11 @@ it('closing mid-session asks first, then leaves', async () => {
 
 it('shows the summary, and Done leaves and refreshes the due list and summary', async () => {
   const onExit = await show();
-  await answer('I remembered');
+  await answer('Good');
   await waitFor(() => screen.getByText('2 of 3'));
-  await answer('I struggled');
+  await answer('Again');
   await waitFor(() => screen.getByText('3 of 3'));
-  await answer('I remembered');
+  await answer('Easy');
   await waitFor(() => screen.getByText('You remembered 2 of 3'));
   expect(reviewCalls().map(([, r]) => r)).toEqual(['good', 'hard', 'good']);
   const invalidate = jest.spyOn(qc, 'invalidateQueries');

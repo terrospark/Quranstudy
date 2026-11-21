@@ -9,6 +9,7 @@ import type { Verse } from '../../api/types';
 import { usePlayer } from '../../audio/player';
 import { FADE_MS } from '../../theme/motion';
 import { useJariya } from '../../theme/theme';
+import { type } from '../../theme/type';
 import { ErrorCard } from '../../ui/ErrorCard';
 import { Glass } from '../../ui/Glass';
 import { Shimmer } from '../../ui/Shimmer';
@@ -40,12 +41,12 @@ export function ReviewCard({ verseKey, revealed, onReveal }: ReviewCardProps) {
   const url = recitation.data?.find((a) => a.verseKey === verseKey)?.url || null;
 
   return (
-    <Glass style={styles.card}>
+    <View style={[styles.card, { backgroundColor: j.page, borderColor: j.hairline }]}>
       <Text style={[styles.title, { color: j.soft }]}>{`${name} · Ayah ${verseOf(verseKey)}`}</Text>
       {revealed ? (
         <Revealed verse={verse} url={url} />
       ) : (
-        <Animated.View exiting={FadeOut.duration(FADE_MS)} style={[styles.cover, { backgroundColor: j.surface, borderColor: j.outline }]}>
+        <Animated.View exiting={FadeOut.duration(FADE_MS)} style={[styles.cover, { backgroundColor: j.bg, borderColor: j.hairline }]}>
           <Text style={[styles.prompt, { color: j.ink }]}>Recite from memory</Text>
           <Pressable
             accessibilityRole="button"
@@ -56,7 +57,7 @@ export function ReviewCard({ verseKey, revealed, onReveal }: ReviewCardProps) {
           </Pressable>
         </Animated.View>
       )}
-    </Glass>
+    </View>
   );
 }
 
@@ -106,8 +107,8 @@ function Revealed({ verse, url }: { verse: UseQueryResult<Verse>; url: string | 
 }
 
 const styles = StyleSheet.create({
-  card: { padding: 20, gap: 16 },
-  title: { fontFamily: 'Inter-Medium', fontSize: 15, lineHeight: 20 },
+  card: { padding: 20, gap: 16, borderRadius: 16, borderWidth: 1 },
+  title: { fontFamily: type.uiMedium, fontSize: 15, lineHeight: 20 },
   cover: {
     borderRadius: 14,
     borderWidth: 1,
@@ -116,19 +117,19 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 20,
   },
-  prompt: { fontFamily: 'Sora-SemiBold', fontSize: 20, lineHeight: 28, textAlign: 'center' },
+  prompt: { fontFamily: type.display, fontSize: 22, lineHeight: 28, textAlign: 'center' },
   button: {
     minHeight: 44,
     paddingHorizontal: 28,
     borderRadius: 22,
     justifyContent: 'center',
   },
-  buttonText: { fontFamily: 'Inter-SemiBold', fontSize: 16 },
+  buttonText: { fontFamily: type.uiSemiBold, fontSize: 16 },
   loading: { gap: 12 },
   shortLine: { width: '70%' },
   revealed: { gap: 14 },
   arabic: { fontFamily: 'AmiriQuran', writingDirection: 'rtl', textAlign: 'right' },
-  translation: { fontFamily: 'Inter-Regular', fontSize: 16, lineHeight: 24 },
+  translation: { fontFamily: type.reading, fontSize: 16, lineHeight: 24 },
   play: {
     minHeight: 44,
     paddingHorizontal: 20,
@@ -137,5 +138,5 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-start',
     justifyContent: 'center',
   },
-  playText: { fontFamily: 'Inter-SemiBold', fontSize: 15 },
+  playText: { fontFamily: type.uiSemiBold, fontSize: 15 },
 });

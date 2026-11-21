@@ -97,3 +97,33 @@
    - All 170 mobile Jest test suites passed (1,439 tests).
    - All 50 server test files passed (235 tests).
    - 604/604 pages and 8,820/8,820 lines passed zero-defect cross-check audit.
+
+## Phase 5: Hifz Screen & Review System
+**Date:** 2026-11-21
+**Commit:** `feat(hifz): review queue and khatm grid`
+
+### What Changed
+1. **Persistent Khatm Store (`mobile/src/features/memorize/khatmStore.ts`):**
+   - Built offline-first, AsyncStorage-persisted store tracking all 604 pages with statuses (`unread`, `reading`, `read`, `memorized`).
+   - Computes overall progress, memorized page count, read page count, and provides toggle helpers.
+2. **604-Cell Khatm Grid (`mobile/src/features/memorize/KhatmGrid.tsx`):**
+   - Rendered interactive 604-cell progress matrix arranged in 30 Juz columns (ordered RTL for authentic Quran navigation).
+   - Styled cells with `madinah` (`#5FC79F`) for memorized pages and `quiet` (`#A9B8AE`) for read pages.
+   - Tapping any cell navigates straight to that page in the Mushaf reader (`/reader/${chapter}?page=${pageNumber}`).
+   - Includes calm legend and clean statistics indicator (`${memorizedCount}/604 memorized`).
+3. **Weekly Review Chart (`mobile/src/features/memorize/WeeklyReviewChart.tsx`):**
+   - Clean, calm day-of-week bar chart rendered strictly in `j.madinah` with current day indicator and review count summary.
+4. **Memorized Surah List (`mobile/src/features/memorize/MemorizedSurahList.tsx`):**
+   - Displays mastered and in-progress surahs with authentic Arabic calligraphy in Reem Kufi display font, quiet ayah counts, and thin progress lines.
+5. **3-Choice Review Grading (Again / Good / Easy):**
+   - Updated `mobile/src/features/review/session.ts` and `ReviewSession.tsx` to 3 deliberate choices: **Again** (`hard`), **Good** (`good`), and **Easy** (`good`).
+   - Cleanly mapped to the backend FSRS/Leitner box schema without breaking server contracts or tests.
+   - Redesigned `ReviewCard.tsx` and `ReviewSummary.tsx` with clean `j.page` backgrounds, eliminating glassmorphism and gradient clutter in favor of calm typography.
+6. **Dual Platform Hifz Screen:**
+   - SwiftUI: `HifzSwift.tsx` with native `SwiftScreen`, `VStack`, `HStack`, and `SwiftRNHostView` embeddings.
+   - React Native: `HifzNative.tsx` for Android with responsive layouts and full gesture support.
+   - Tab 3 routing updated in `mobile/app/(tabs)/memorize.tsx`.
+7. **Verification:**
+   - All 171 mobile Jest test suites passed (1,436 tests).
+   - All 50 server test files passed (235 tests).
+   - 604/604 pages and 8,820/8,820 lines passed zero-defect cross-check audit.

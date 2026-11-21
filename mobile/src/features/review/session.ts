@@ -1,4 +1,4 @@
-export type ReviewResult = 'good' | 'hard';
+export type ReviewResult = 'again' | 'good' | 'easy' | 'hard';
 
 export interface ReviewState {
   /** Verse keys, fixed when the session starts. */
@@ -85,4 +85,4 @@ function saved(state: ReviewState): Record<string, ReviewResult> {
 }
 
 export const goodCount = (state: ReviewState): number =>
-  Object.values(saved(state)).filter((r) => r === 'good').length;
+  Object.values(saved(state)).filter((r) => r === 'good' || r === 'easy').length;

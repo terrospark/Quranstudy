@@ -34,6 +34,12 @@ jest.mock('../../src/api/vocab', () => ({
   ...jest.requireActual('../../src/api/vocab'),
   useVocabSummary: jest.fn(),
 }));
+jest.mock('../../src/api/habits', () => ({
+  useHabitConsistency: jest.fn(() => ({ data: undefined, isLoading: false, error: null, refetch: jest.fn() })),
+}));
+jest.mock('../../src/api/reading', () => ({
+  useReadingStats: jest.fn(() => ({ data: undefined, isLoading: false, error: null, refetch: jest.fn() })),
+}));
 jest.mock('../../src/api/supabase', () => ({}));
 jest.mock('@react-native-async-storage/async-storage', () =>
   // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -118,118 +124,33 @@ beforeEach(() => {
   );
 });
 
-describe('Practice tab', () => {
-  it('shows the vocabulary header, the practice rows, and the Memorize section', async () => {
+describe('Hifz tab', () => {
+  it('shows the review callout, Khatm grid, weekly chart, and memorized surahs', async () => {
     await render(inSafeArea(<Memorize />));
-    expect(screen.getByRole('header', { name: 'Practice' })).toBeTruthy();
-    expect(screen.getByText('4.70% · Qur’an covered')).toBeTruthy();
-    expect(screen.getByText('47 mastered · 10 learning · 943 remaining')).toBeTruthy();
-    await fireEvent.press(screen.getByRole('button', { name: 'Custom practice' }));
-    expect(router.push).toHaveBeenCalledWith('/practice/surah');
-    await fireEvent.press(screen.getByRole('button', { name: 'Quick practice' }));
-    expect(router.push).toHaveBeenCalledWith('/practice/length?mode=meaning');
-    expect(screen.getByLabelText('Words, 57 of 1,000 known · 60% of the Qur’an’s words')).toBeTruthy();
-    await fireEvent.press(screen.getByRole('button', { name: 'Audio questions' }));
-    expect(router.push).toHaveBeenCalledWith('/practice/length?mode=audio');
-    await fireEvent.press(screen.getByRole('button', { name: 'Review and strengthen, 3 due' }));
-    expect(router.push).toHaveBeenCalledWith('/practice/length?mode=review');
-    await fireEvent.press(screen.getByRole('button', { name: 'Words by surah' }));
-    expect(router.push).toHaveBeenCalledWith('/practice/surah');
-    expect(screen.getByText('Memorize')).toBeTruthy();
-  });
+    expect(screen.getByRole('header', { name: 'Hifz' })).toBeTruthy();
+    expect(screen.getByTestId('due-review-banner')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Start review, 2 ayahs due' })).toBeTruthy();
+    expect(screen.getByTestId('khatm-grid')).toBeTruthy();
+    expect(screen.getByTestId('weekly-review-chart')).toBeTruthy();
+    expect(screen.getByTestId('memorized-surah-list')).toBeTruthy();
 
-  it('mounts the sky on the tab’s first focus, not before', async () => {
-    (useIsFocused as jest.Mock).mockReturnValue(false);
-    const { rerender } = await render(inSafeArea(<Memorize />));
-    expect(screen.queryByTestId('quran-sky')).toBeNull();
-    (useIsFocused as jest.Mock).mockReturnValue(true);
-    await rerender(inSafeArea(<Memorize />));
-    expect(screen.getByTestId('quran-sky')).toBeTruthy();
-  });
-
-  it('shows the counts, the target line and starts a review', async () => {
-    await render(inSafeArea(<Memorize />));
-    expect(screen.getByRole('header', { name: 'Practice' })).toBeTruthy();
-    expect(screen.getByLabelText('Memorized: 12 ayat')).toBeTruthy();
-    expect(screen.getByLabelText('Learning: 4 ayat')).toBeTruthy();
-    expect(screen.getByLabelText('Due today: 2 ayat')).toBeTruthy();
-    expect(screen.getByText('Juz 30 · 3 / 564 ayat · On pace')).toBeTruthy();
-    await fireEvent.press(screen.getByRole('button', { name: 'Start review (2 due)' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Start review, 2 ayahs due' }));
     expect(router.push).toHaveBeenCalledWith('/review');
   });
 
-  it('disables the review button when nothing is due', async () => {
+  it('shows all caught up when no ayahs are due', async () => {
     (useHifzDue as jest.Mock).mockReturnValue(query({ data: [] }));
     await render(inSafeArea(<Memorize />));
-    const button = screen.getByRole('button', { name: 'Nothing to review today' });
-    expect(button.props.accessibilityState).toMatchObject({ disabled: true });
-    await fireEvent.press(button);
-    expect(router.push).not.toHaveBeenCalled();
-  });
-
-  it('opens a surah from its star', async () => {
-    await render(inSafeArea(<Memorize />));
-    const sky = screen.getByTestId('quran-sky');
-    await act(async () =>
-      fireEvent(sky, 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 350, height: 350 } } }),
-    );
-    const s = starLayout()[66];
-    await fireEvent.press(sky, { nativeEvent: { locationX: s.x * 350, locationY: s.y * 350 } });
-    expect(router.push).toHaveBeenCalledWith('/memorize/surah/67');
-  });
-
-  it('keeps the rest of the screen when the summary fails', async () => {
-    (useHifzSummary as jest.Mock).mockReturnValue(query({ error: new Error('Summary unavailable') }));
-    await render(inSafeArea(<Memorize />));
-    expect(screen.getByText(copy.errorMemorize)).toBeTruthy();
-    expect(screen.getByLabelText('Due today: 2 ayat')).toBeTruthy();
-    expect(screen.getByText('Juz 30 · 3 / 564 ayat · On pace')).toBeTruthy();
-    expect(screen.getByTestId('quran-sky')).toBeTruthy();
-    expect(screen.getAllByRole('button', { name: 'Try again' })).toHaveLength(1);
-  });
-
-  it('keeps the rest of the screen when the due list fails', async () => {
-    (useHifzDue as jest.Mock).mockReturnValue(query({ error: new Error('Due unavailable') }));
-    await render(inSafeArea(<Memorize />));
-    expect(screen.getByText(copy.errorReview)).toBeTruthy();
-    expect(screen.getByLabelText('Memorized: 12 ayat')).toBeTruthy();
-    expect(screen.getByText('Juz 30 · 3 / 564 ayat · On pace')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: /Start review/ })).toBeNull();
-    expect(screen.getAllByRole('button', { name: 'Try again' })).toHaveLength(1);
-  });
-
-  it('keeps the rest of the screen when the target fails', async () => {
-    const t = query({ error: new Error('Target unavailable') });
-    (useTarget as jest.Mock).mockReturnValue(t);
-    await render(inSafeArea(<Memorize />));
-    expect(screen.getByText(copy.errorMemorize)).toBeTruthy();
-    expect(screen.getByLabelText('Memorized: 12 ayat')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Start review (2 due)' })).toBeTruthy();
-    expect(screen.getAllByRole('button', { name: 'Try again' })).toHaveLength(1);
-    await fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
-    expect(t.refetch).toHaveBeenCalled();
-  });
-
-  it('shows loading placeholders, not a blank screen, while data loads', async () => {
-    (useHifzSummary as jest.Mock).mockReturnValue(query());
-    (useHifzDue as jest.Mock).mockReturnValue(query());
-    (useTarget as jest.Mock).mockReturnValue(query());
-    await render(inSafeArea(<Memorize />));
-    // Memorized and Learning, Due today, the target card and the review button.
-    expect(screen.getAllByLabelText('Loading')).toHaveLength(5);
-    expect(screen.getByTestId('quran-sky')).toBeTruthy();
+    expect(screen.getByText('All caught up')).toBeTruthy();
+    expect(screen.getByText('No ayahs due for review today')).toBeTruthy();
   });
 
   it('shows an error with retry when the profiles fail', async () => {
     const m = query({ error: new Error('Offline') });
     (useMe as jest.Mock).mockReturnValue(m);
     (useActiveLearnerId as jest.Mock).mockReturnValue(null);
-    (useHifzSummary as jest.Mock).mockReturnValue(query());
-    (useHifzDue as jest.Mock).mockReturnValue(query());
-    (useTarget as jest.Mock).mockReturnValue(query());
     await render(inSafeArea(<Memorize />));
     expect(screen.getByText('Offline')).toBeTruthy();
-    expect(screen.queryAllByLabelText('Loading')).toHaveLength(0);
     await fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
     expect(m.refetch).toHaveBeenCalled();
   });
@@ -238,7 +159,7 @@ describe('Practice tab', () => {
     (useMe as jest.Mock).mockReturnValue(query({ data: me, error: new Error('Offline') }));
     await render(inSafeArea(<Memorize />));
     expect(screen.queryByText('Offline')).toBeNull();
-    expect(screen.getByLabelText('Memorized: 12 ayat')).toBeTruthy();
+    expect(screen.getByTestId('khatm-grid')).toBeTruthy();
   });
 });
 

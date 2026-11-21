@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { useJariya } from '../../theme/theme';
+import { type } from '../../theme/type';
 import { RippleStreak } from '../../ui/ripple/RippleStreak';
 
 interface ReviewSummaryProps {
@@ -31,7 +32,7 @@ export function ReviewSummary({ good, total, onDone }: ReviewSummaryProps) {
 
 const styles = StyleSheet.create({
   wrap: { alignItems: 'center', gap: 24, paddingHorizontal: 20, paddingVertical: 32 },
-  headline: { fontFamily: 'Sora-SemiBold', fontSize: 24, lineHeight: 32, textAlign: 'center' },
+  headline: { fontFamily: type.display, fontSize: 24, lineHeight: 32, textAlign: 'center' },
   button: {
     minHeight: 48,
     minWidth: 160,
@@ -40,5 +41,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  buttonText: { fontFamily: 'Inter-SemiBold', fontSize: 16 },
+  buttonText: { fontFamily: type.uiSemiBold, fontSize: 16 },
 });
