@@ -28,14 +28,14 @@ export const SurahBanner = memo(function SurahBanner({
   const s = style ?? styleFromLegacyColor(color);
   const cleanName = name.trim();
   const gold = s.bannerGold ?? (s.id === 'green' ? '#C59B27' : s.id === 'warm' ? '#B58932' : s.bannerAccent);
-  const cartoucheHeight = Math.max(18, Math.round(height * 0.80));
+  const cartoucheHeight = Math.max(20, Math.round(height * 0.78));
   const cartoucheRadius = Math.round(cartoucheHeight / 2);
   const nameSize = cleanName.length > 16
-    ? Math.round(height * 0.48)
+    ? Math.max(12, Math.round(height * 0.42))
     : cleanName.length > 12
-      ? Math.round(height * 0.54)
-      : Math.round(height * 0.58);
-  const earSize = Math.max(6, Math.round(height * 0.24));
+      ? Math.max(13, Math.round(height * 0.46))
+      : Math.max(14, Math.round(height * 0.5));
+  const earSize = Math.max(6, Math.round(height * 0.22));
 
   return (
     <View
@@ -49,7 +49,7 @@ export const SurahBanner = memo(function SurahBanner({
         },
       ]}
     >
-      {/* Inner double-ruled ornamental band with symmetric left & right arabesque panels */}
+      {/* Inner double-ruled ornamental band with symmetric flex:1 left & right arabesque panels */}
       <View style={[styles.inner, { borderColor: s.bannerFrame }]}>
         {/* Corner accent ticks */}
         <View pointerEvents="none" style={[styles.cornerTick, styles.cornerTL, { borderColor: gold }]} />
@@ -57,20 +57,12 @@ export const SurahBanner = memo(function SurahBanner({
         <View pointerEvents="none" style={[styles.cornerTick, styles.cornerBL, { borderColor: gold }]} />
         <View pointerEvents="none" style={[styles.cornerTick, styles.cornerBR, { borderColor: gold }]} />
 
-        <View style={styles.wingWrap}>
-          <Floral style={s} gold={gold} mirrored={false} />
-        </View>
-        <View style={styles.wingSpacer} />
-        <View style={styles.wingWrap}>
-          <Floral style={s} gold={gold} mirrored />
-        </View>
-      </View>
+        <Floral style={s} gold={gold} mirrored={false} />
 
-      {/* Mathematically dead-center absolute overlay for the scalloped cartouche and calligraphy */}
-      <View pointerEvents="none" style={styles.centerOverlay}>
         <View style={styles.cartoucheAssembly}>
           {/* Left finial lobe */}
           <View
+            pointerEvents="none"
             style={[
               styles.finialEar,
               styles.finialEarLeft,
@@ -83,10 +75,10 @@ export const SurahBanner = memo(function SurahBanner({
             ]}
           />
 
-          {/* Main double-ringed cartouche */}
+          {/* Central double-ringed cartouche */}
           <View
             style={[
-              styles.cartoucheOuter,
+              styles.cartouche,
               {
                 height: cartoucheHeight,
                 borderRadius: cartoucheRadius,
@@ -96,37 +88,35 @@ export const SurahBanner = memo(function SurahBanner({
             ]}
           >
             <View
+              pointerEvents="none"
               style={[
-                styles.cartoucheInner,
+                styles.cartoucheInnerRing,
                 {
                   borderRadius: Math.max(4, cartoucheRadius - 2),
                   borderColor: `${gold}88`,
                 },
               ]}
+            />
+            <Text
+              accessibilityLanguage="ar"
+              allowFontScaling={false}
+              maxFontSizeMultiplier={MAX_FONT_SCALE}
+              numberOfLines={1}
+              style={[
+                styles.name,
+                {
+                  color: s.bannerNameInk,
+                  fontSize: nameSize,
+                },
+              ]}
             >
-              <Text
-                accessibilityLanguage="ar"
-                allowFontScaling={false}
-                maxFontSizeMultiplier={MAX_FONT_SCALE}
-                numberOfLines={1}
-                adjustsFontSizeToFit
-                minimumFontScale={0.75}
-                style={[
-                  styles.name,
-                  {
-                    color: s.bannerNameInk,
-                    fontSize: nameSize,
-                    lineHeight: Math.round(cartoucheHeight * 0.92),
-                  },
-                ]}
-              >
-                {cleanName}
-              </Text>
-            </View>
+              {cleanName}
+            </Text>
           </View>
 
           {/* Right finial lobe */}
           <View
+            pointerEvents="none"
             style={[
               styles.finialEar,
               styles.finialEarRight,
@@ -139,6 +129,8 @@ export const SurahBanner = memo(function SurahBanner({
             ]}
           />
         </View>
+
+        <Floral style={s} gold={gold} mirrored />
       </View>
     </View>
   );
@@ -265,7 +257,6 @@ const styles = StyleSheet.create({
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
     borderWidth: 0.9,
     borderRadius: 3,
     margin: 2,
@@ -281,34 +272,19 @@ const styles = StyleSheet.create({
   cornerTR: { top: 1, right: 1, borderTopWidth: 1.2, borderRightWidth: 1.2 },
   cornerBL: { bottom: 1, left: 1, borderBottomWidth: 1.2, borderLeftWidth: 1.2 },
   cornerBR: { bottom: 1, right: 1, borderBottomWidth: 1.2, borderRightWidth: 1.2 },
-  wingWrap: {
-    width: '33%',
-    height: '100%',
-  },
-  wingSpacer: {
-    flex: 1,
-  },
   floral: {
-    width: '100%',
+    flex: 1,
+    minWidth: 20,
     height: '100%',
   },
   mirrored: {
     transform: [{ scaleX: -1 }],
   },
-  centerOverlay: {
-    position: 'absolute',
-    top: 0,
-    right: 0,
-    bottom: 0,
-    left: 0,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   cartoucheAssembly: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    maxWidth: '64%',
+    paddingHorizontal: 2,
   },
   finialEar: {
     borderWidth: 1.2,
@@ -321,21 +297,21 @@ const styles = StyleSheet.create({
   finialEarRight: {
     marginLeft: -4,
   },
-  cartoucheOuter: {
+  cartouche: {
     borderWidth: 1.35,
-    minWidth: 124,
-    padding: 1.5,
+    minWidth: 118,
+    paddingHorizontal: 16,
     alignItems: 'center',
     justifyContent: 'center',
     zIndex: 2,
   },
-  cartoucheInner: {
-    flex: 1,
-    alignSelf: 'stretch',
+  cartoucheInnerRing: {
+    position: 'absolute',
+    top: 2,
+    right: 2,
+    bottom: 2,
+    left: 2,
     borderWidth: 0.8,
-    paddingHorizontal: 14,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   name: {
     fontFamily: 'UthmanicHafs',
@@ -343,6 +319,5 @@ const styles = StyleSheet.create({
     textAlignVertical: 'center',
     includeFontPadding: false,
     writingDirection: 'rtl',
-    width: '100%',
   },
 });
