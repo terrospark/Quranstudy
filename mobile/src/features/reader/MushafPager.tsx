@@ -10,6 +10,7 @@ import {
   type NativeSyntheticEvent,
 } from 'react-native';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Chapter, Verse } from '../../api/types';
 import { prefetchAdjacentPages, useChapters, useVersesByPage } from '../../api/queries';
 import { queryClient } from '../../api/queryClient';
@@ -77,8 +78,9 @@ export const MUSHAF_PAGE_COUNT = 604;
 const PAGE_NUMBERS = Array.from({ length: MUSHAF_PAGE_COUNT }, (_, index) => index + 1);
 /** Two-up spreads: each item is a spread number holding pages 2n-1 and 2n. */
 const SPREADS = Array.from({ length: MUSHAF_PAGE_COUNT / 2 }, (_, index) => index + 1);
-/** A tablet or desktop window shows the book open at two pages. */
-const TWO_UP_MIN_WIDTH = 700;
+/** A tablet or desktop window shows the book open at two pages; phones in landscape stay single-page. */
+export const TWO_UP_MIN_WIDTH = 700;
+export const TWO_UP_MIN_HEIGHT = 520;
 const SKELETON_ROWS = Array.from({ length: 13 }, (_, i) => i);
 
 function emptyPage(pageNumber: number): MushafPage {
@@ -108,6 +110,7 @@ export const MushafPager = forwardRef<MushafPagerHandle, MushafPagerProps>(funct
     ...rest
   } = props;
   const { width, height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
   const chapters = useChapters()?.data;
   const pageOfVerse = useMemo(
     () => new Map(verses.map((verse) => [verse.verseKey, verse.pageNumber])),
@@ -121,15 +124,20 @@ export const MushafPager = forwardRef<MushafPagerHandle, MushafPagerProps>(funct
     }
     return meta?.firstPage ?? 1;
   }, [initialVerse, meta?.firstPage, requestedPage, verses]);
-  const twoUp = width >= TWO_UP_MIN_WIDTH;
+  const twoUp = width >= TWO_UP_MIN_WIDTH && height >= TWO_UP_MIN_HEIGHT;
+  const isCompactLandscape = height < 500 && width > height;
   const pageWidth = twoUp ? Math.floor(width / 2) : width;
+  // On phones rotated to landscape, keep single-page text clear of the camera notch / Dynamic Island.
+  const horizontalInset = twoUp ? 0 : Math.max(insets.left, insets.right);
   const spreadIndex = useCallback(
     (page: number) => Math.max(0, Math.min((twoUp ? SPREADS.length : MUSHAF_PAGE_COUNT) - 1, twoUp ? Math.floor((page - 1) / 2) : page - 1)),
     [twoUp],
   );
-  const initialIndex = spreadIndex(initialPage);
+  const currentPageRef = useRef(initialPage);
+  const initialIndex = spreadIndex(currentPageRef.current);
   const indexRef = useRef(initialIndex);
   const listRef = useRef<FlatList<number>>(null);
+  const prevGeometryRef = useRef({ width, twoUp });
 
   const warmNeighbours = useCallback(
     (page: number) => {
@@ -141,21 +149,35 @@ export const MushafPager = forwardRef<MushafPagerHandle, MushafPagerProps>(funct
 
   const jumpToPage = useCallback(
     (page: number) => {
-      const target = spreadIndex(page);
+      const clampedPage = Math.max(1, Math.min(MUSHAF_PAGE_COUNT, page));
+      const target = spreadIndex(clampedPage);
+      currentPageRef.current = clampedPage;
       indexRef.current = target;
-      onPageChange?.(page);
-      warmNeighbours(page);
+      onPageChange?.(clampedPage);
+      warmNeighbours(clampedPage);
       listRef.current?.scrollToIndex({ index: target, animated: true });
     },
     [onPageChange, spreadIndex, warmNeighbours],
   );
   useImperativeHandle(ref, () => ({ goToPage: jumpToPage }), [jumpToPage]);
 
+  // Keep the open printed page anchored when the device rotates or resizes (iPad Split View / Stage Manager).
+  useEffect(() => {
+    const prev = prevGeometryRef.current;
+    if (prev.width === width && prev.twoUp === twoUp) return;
+    prevGeometryRef.current = { width, twoUp };
+    const target = spreadIndex(currentPageRef.current);
+    indexRef.current = target;
+    listRef.current?.scrollToOffset({ offset: target * width, animated: false });
+  }, [spreadIndex, twoUp, width]);
+
   // Report the page we opened at and immediately prefetch adjacent pages & QCF V2 fonts.
   useEffect(() => {
+    currentPageRef.current = initialPage;
+    indexRef.current = spreadIndex(initialPage);
     onPageChange?.(initialPage);
     warmNeighbours(initialPage);
-  }, [initialPage, onPageChange, warmNeighbours]);
+  }, [initialPage, onPageChange, spreadIndex, warmNeighbours]);
 
   const registeredPages = useRef(new Map<string, number>());
   const onRegisterVerses = useCallback((pageNum: number, loaded: readonly Verse[]) => {
@@ -168,10 +190,11 @@ export const MushafPager = forwardRef<MushafPagerHandle, MushafPagerProps>(funct
 
   const maxLines = MUSHAF_GRID_LINES;
 
-  // Full-bleed page height minus only the slim page chrome (28pt) and footer bar (36pt) + 8pt cushion.
+  // Full-bleed page height minus only the slim page chrome and footer bar (compact in phone landscape).
+  const chromeAllowance = isCompactLandscape ? 48 : 72;
   const blockHeight = useMemo(
-    () => Math.max(0, height - top - bottom - 72),
-    [bottom, height, top],
+    () => Math.max(0, height - top - bottom - chromeAllowance),
+    [bottom, chromeAllowance, height, top],
   );
 
   const pageFontScale = useMemo(() => {
@@ -217,6 +240,7 @@ export const MushafPager = forwardRef<MushafPagerHandle, MushafPagerProps>(funct
       }
       indexRef.current = clamped;
       const settledPage = twoUp ? clamped * 2 + 1 : clamped + 1;
+      currentPageRef.current = settledPage;
       onPageChange?.(settledPage);
       warmNeighbours(settledPage);
     },
@@ -235,6 +259,7 @@ export const MushafPager = forwardRef<MushafPagerHandle, MushafPagerProps>(funct
           translationId={translationId}
           onRegisterVerses={onRegisterVerses}
           width={pageWidth}
+          horizontalInset={horizontalInset}
           chapter={chapter}
           chapters={chapters}
           meta={meta}
@@ -245,6 +270,8 @@ export const MushafPager = forwardRef<MushafPagerHandle, MushafPagerProps>(funct
           top={top}
           bottom={bottom}
           blockHeight={blockHeight}
+          compact={isCompactLandscape}
+          twoUp={twoUp}
           readerStyle={readerStyle}
           highlightStyle={highlightStyle}
           fadeMs={fadeMs}
@@ -259,7 +286,7 @@ export const MushafPager = forwardRef<MushafPagerHandle, MushafPagerProps>(funct
         </View>
       ) : slot(item);
     },
-    [blockHeight, bottom, chapter, chapters, fadeMs, highlightStyle, meta, onRegisterVerses, pageFontScale,
+    [blockHeight, bottom, chapter, chapters, fadeMs, highlightStyle, horizontalInset, isCompactLandscape, meta, onRegisterVerses, pageFontScale,
       pageWidth, readerStyle, script, showBismillah, startingVerseKey, tajweed, top,
       translationId, twoUp, width],
   );
@@ -288,6 +315,7 @@ export const MushafPager = forwardRef<MushafPagerHandle, MushafPagerProps>(funct
     <View style={styles.pagerRoot}>
       <MushafWidthCalibrator family={mushafFace(script).family} />
       <FlatList
+        key={twoUp ? 'two-up' : 'one-up'}
         ref={listRef}
         testID="mushaf-pager"
         style={styles.pager}
@@ -339,6 +367,7 @@ interface PageViewProps {
   page: MushafPage;
   isLoading?: boolean;
   width: number;
+  horizontalInset?: number;
   chapter: number;
   chapters: Chapter[] | undefined;
   meta: Chapter | undefined;
@@ -354,12 +383,17 @@ interface PageViewProps {
   bottom: number;
   /** Height of the text block; a short page is set on the same block as a full one. */
   blockHeight: number;
+  /** Compact chrome heights when a phone is rotated to landscape. */
+  compact?: boolean;
+  /** Whether two pages are open side-by-side on a tablet/desktop spread. */
+  twoUp?: boolean;
 }
 
 const MushafPageView = memo(function MushafPageView({
   page,
   isLoading = false,
   width,
+  horizontalInset = 0,
   chapter,
   chapters,
   meta,
@@ -374,6 +408,8 @@ const MushafPageView = memo(function MushafPageView({
   top,
   bottom,
   blockHeight,
+  compact = false,
+  twoUp = false,
 }: PageViewProps) {
   const j = useJariya();
   const style = getMushafStyle(useReaderSettings((s) => s.mushafStyle));
@@ -409,7 +445,17 @@ const MushafPageView = memo(function MushafPageView({
   return (
     <View
       testID={`mushaf-page-${page.pageNumber}`}
-      style={[styles.page, { width, paddingTop: top, paddingBottom: bottom, backgroundColor: style.page }]}
+      style={[
+        styles.page,
+        {
+          width,
+          paddingTop: top,
+          paddingBottom: bottom,
+          paddingHorizontal: horizontalInset,
+          backgroundColor: style.page,
+          ...(twoUp && isOddPage ? { borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: `${style.rule}55` } : {}),
+        },
+      ]}
     >
       {/* Tactile open-book inner spine shadow along the binding edge */}
       <View
@@ -420,7 +466,7 @@ const MushafPageView = memo(function MushafPageView({
           { backgroundColor: style.spine },
         ]}
       />
-      <View style={[styles.chrome, { borderBottomColor: `${style.rule}44` }]}>
+      <View style={[styles.chrome, compact && styles.chromeCompact, { borderBottomColor: `${style.rule}44` }]}>
         <Text style={[styles.chromeText, { color: style.muted }]}>
           {page.juzNumber > 0
             ? `Juz' ${page.juzNumber}${page.hizbNumber && page.hizbNumber > 0 ? ` · Hizb ${page.hizbNumber}` : ''}`
@@ -447,7 +493,7 @@ const MushafPageView = memo(function MushafPageView({
           items={page.lines}
           blockHeight={blockHeight}
           headers={headers}
-          containerWidth={Math.max(0, width - 36)}
+          containerWidth={Math.max(0, width - 36 - 2 * horizontalInset)}
         >
           <MushafPageLines
             page={page}
@@ -472,7 +518,7 @@ const MushafPageView = memo(function MushafPageView({
       )}
       {/* Reserved strip in normal flow — never floats over the text, so the page number can
           never sit on top of the last line, however many surah panels the page carries. */}
-      <View style={styles.bottomBar}>
+      <View style={[styles.bottomBar, compact && styles.bottomBarCompact]}>
         <MushafPageFooter pageNumber={page.pageNumber} />
       </View>
     </View>
@@ -656,6 +702,11 @@ const styles = StyleSheet.create({
     marginBottom: 4,
     minHeight: 26,
   },
+  chromeCompact: {
+    paddingBottom: 2,
+    marginBottom: 2,
+    minHeight: 20,
+  },
   chromeText: { fontSize: 11.5, fontFamily: 'Inter-Medium', letterSpacing: 0.2 },
   chromeSurah: {
     flex: 1,
@@ -668,6 +719,7 @@ const styles = StyleSheet.create({
   },
   lines: { flex: 1, paddingHorizontal: 18, justifyContent: 'center', overflow: 'hidden' },
   bottomBar: { height: 36, justifyContent: 'center' },
+  bottomBarCompact: { height: 24 },
   skeletonWrap: { flex: 1, paddingHorizontal: 22, justifyContent: 'space-evenly', alignItems: 'center' },
   skeletonBar: { height: 14, borderRadius: 7, opacity: 0.14 },
 });

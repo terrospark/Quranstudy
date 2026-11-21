@@ -1,7 +1,7 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps } from 'react';
 import { FlashList, type ListRenderItem } from '@shopify/flash-list';
-import { AccessibilityInfo, Animated, AppState, Pressable, StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, Animated, AppState, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useActiveLearnerId, useChapters, useMarkDone, useVerses, useVersesByPage, useWird } from '../../api/queries';
@@ -71,8 +71,18 @@ function close() {
 export function ReaderScreen({ chapter, initialVerse, initialPage }: Props) {
   const j = useJariya();
   const insets = useSafeAreaInsets();
-  // Snapshot once: the Mushaf page geometry must never depend on layout driven by chrome state.
-  const [stableInsets] = useState(() => insets);
+  const { width: windowWidth, height: windowHeight } = useWindowDimensions();
+  const isLandscape = windowWidth > windowHeight;
+  // Snapshot per orientation: toggling chrome never reflows the Mushaf page, while rotating
+  // between portrait and landscape refreshes the safe-area top/bottom for the new orientation.
+  const [stableInsets, setStableInsets] = useState(() => ({
+    top: insets.top,
+    bottom: insets.bottom,
+    isLandscape,
+  }));
+  if (stableInsets.isLandscape !== isLandscape) {
+    setStableInsets({ top: insets.top, bottom: insets.bottom, isLandscape });
+  }
   const { reduceMotion } = useA11y();
   const [screenReaderEnabled, setScreenReaderEnabled] = useState(true);
   // `null` follows the layout default: the Mushaf opens as a printed page with the chrome put away.
@@ -143,9 +153,9 @@ export function ReaderScreen({ chapter, initialVerse, initialPage }: Props) {
   const sessionBar = useSessionBarVisible('read');
   const headerBottom = insets.top + HEADER_HEIGHT + (sessionBar ? SESSION_BAR_HEIGHT : 0);
   // Full-bleed printed page frame: uses the full safe-area height with the header and audio pill
-  // floating cleanly over top/bottom. Frozen once so toggling chrome never reflows a single line.
-  const [mushafTop] = useState(() => stableInsets.top + 6);
-  const [mushafBottom] = useState(() => stableInsets.bottom + 4);
+  // floating cleanly over top/bottom. Frozen per orientation so toggling chrome never reflows a line.
+  const mushafTop = stableInsets.top + 6;
+  const mushafBottom = stableInsets.bottom + 4;
   const keys = useMemo(() => verses.data?.map((v) => v.verseKey), [verses.data]);
   // The text is read in the band between the header and the bottom controls; it follows the
   // recitation inside that band (open controls: player 56 + gap 8 + toolbar 64 + margin 16).
@@ -452,7 +462,11 @@ export function ReaderScreen({ chapter, initialVerse, initialPage }: Props) {
           drawDistance={900}
           onViewableItemsChanged={onViewableItemsChanged}
           viewabilityConfig={VIEWABILITY}
-          contentContainerStyle={{ paddingTop: top, paddingBottom: insets.bottom + BOTTOM_CLEARANCE }}
+          contentContainerStyle={{
+            paddingTop: top,
+            paddingBottom: insets.bottom + BOTTOM_CLEARANCE,
+            ...(windowWidth >= 768 ? { paddingHorizontal: Math.max(0, Math.round((windowWidth - 720) / 2)) } : {}),
+          }}
           ListHeaderComponent={surahHeader}
         />
       </MushafPageLayoutProvider>
