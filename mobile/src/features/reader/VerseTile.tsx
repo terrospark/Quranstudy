@@ -432,6 +432,8 @@ export const VerseTile = memo(function VerseTile({
           {showTranslation && (
             <AyahStudy
               verseKey={verse.verseKey}
+              words={words}
+              script={script}
               translations={translations}
               translationScale={translationScale}
               readerStyle={readerStyle}
