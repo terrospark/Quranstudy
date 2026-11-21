@@ -199,7 +199,7 @@ export const MushafPager = forwardRef<MushafPagerHandle, MushafPagerProps>(funct
   );
 
   const pageFontScale = useMemo(() => {
-    const geometry = wordGeometry(fontScale, PixelRatio.getFontScale(), script, false);
+    const geometry = wordGeometry(1, PixelRatio.getFontScale(), script, false);
     const face = mushafFace(script);
     const lineHeight = geometry.arabicFont * face.lineRatio;
     const verticalFit = Math.min(1, blockHeight / Math.max(1, maxLines * lineHeight));
@@ -439,6 +439,10 @@ const MushafPageView = memo(function MushafPageView({
     .map((id) => byChapter.get(id)?.nameArabic ?? '')
     .filter(Boolean)
     .join(' · ');
+  const userFontScale = useReaderSettings((s) => s.fontScale);
+  const horizontalPad = userFontScale > 1
+    ? Math.max(4, Math.round(18 - (userFontScale - 1) * 30))
+    : 18;
   const face = mushafFace(script);
   const headers = useMemo(() => page.lines.filter((line) => lineStartsSurah(line)).length, [page.lines]);
   const isOddPage = page.pageNumber % 2 === 1;
@@ -494,7 +498,7 @@ const MushafPageView = memo(function MushafPageView({
           items={page.lines}
           blockHeight={blockHeight}
           headers={headers}
-          containerWidth={Math.max(0, width - 36 - 2 * horizontalInset)}
+          containerWidth={Math.max(0, width - 2 * horizontalPad - 2 * horizontalInset)}
         >
           <MushafPageLines
             page={page}
@@ -505,6 +509,7 @@ const MushafPageView = memo(function MushafPageView({
             markStyles={markStyles}
             showBismillah={showBismillah}
             fontScale={fontScale}
+            horizontalPad={horizontalPad}
             script={script}
             tajweed={tajweed}
             readerStyle={readerStyle}
@@ -558,6 +563,7 @@ const MushafPageLines = memo(function MushafPageLines({
   markStyles,
   showBismillah,
   fontScale,
+  horizontalPad = 18,
   script,
   tajweed,
   readerStyle,
@@ -576,6 +582,7 @@ const MushafPageLines = memo(function MushafPageLines({
   markStyles: MushafMarkStyles;
   showBismillah: boolean;
   fontScale: number;
+  horizontalPad?: number;
   script: Script;
   tajweed: boolean;
   readerStyle: TafsirReadingStyle;
@@ -593,7 +600,7 @@ const MushafPageLines = memo(function MushafPageLines({
   const activeVerseKey = activeWordKey ? activeWordKey.slice(0, activeWordKey.lastIndexOf(':')) : null;
 
   return (
-    <View style={[styles.lines, { gap: fit?.leading ?? 0 }]}>
+    <View style={[styles.lines, { gap: fit?.leading ?? 0, paddingHorizontal: horizontalPad }]}>
       {page.lines.map((line) => {
         const startsSurah = lineStartsSurah(line);
         const surahId = chapterIdOf(line.verseKeys[0] ?? `${chapter}:1`);

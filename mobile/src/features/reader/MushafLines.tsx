@@ -239,6 +239,7 @@ export function MushafPageLayoutProvider({
   containerWidth?: number;
 }>) {
   const face = faceProp ?? arabicFace(script);
+  const userFontScale = useReaderSettings((s) => s.fontScale);
   const baseFont = wordGeometry(fontScale, PixelRatio.getFontScale(), script, false).arabicFont;
   const lineRatio = face.lineRatio
     ?? wordGeometry(fontScale, PixelRatio.getFontScale(), script, false).arabicLine / baseFont;
@@ -272,11 +273,17 @@ export function MushafPageLayoutProvider({
     void calibrationVersion;
     const result: Record<number, MushafPageFit> = {};
     if (containerWidth <= 0) return result;
+    // Scale factor from the user's Text Size setting (1.0 at 100%, <1 shrinks, >1 enlarges glyphs within lineBox).
+    const glyphMultiplier = userFontScale === 1
+      ? 1
+      : userFontScale < 1
+        ? Math.max(0.75, userFontScale)
+        : 1 + (userFontScale - 1) * 0.38;
     Object.entries(linesByPage).forEach(([rawPageNumber, pageLines]) => {
       const pageNumber = Number(rawPageNumber);
       if (pageLines.length === 0) return;
       if (activeQcfFamily) {
-        result[pageNumber] = fitQcfPageBox({
+        const rawFit = fitQcfPageBox({
           pageNumber,
           lines: pageLines.map((line) => ({
             key: line.key,
@@ -289,6 +296,9 @@ export function MushafPageLayoutProvider({
           // QCF V2 glyphs are slightly more compact per em than UthmanicHafs; allow larger tablets to scale cleanly.
           maxFontSize: Math.max(baseFont * 1.15, 28, Math.min(48, containerWidth / 15)),
         });
+        result[pageNumber] = glyphMultiplier === 1
+          ? rawFit
+          : { ...rawFit, fontSize: rawFit.fontSize * glyphMultiplier };
         return;
       }
       const inputs: { key: string; widths: number[]; centered: boolean }[] = [];
@@ -306,7 +316,7 @@ export function MushafPageLayoutProvider({
       const maxFallbackFont = containerWidth > 440
         ? Math.max(baseFont, Math.min(46, containerWidth / 15))
         : baseFont;
-      result[pageNumber] = fitMushafPageBox({
+      const rawFit = fitMushafPageBox({
         lines: inputs,
         headers,
         availableWidth: containerWidth,
@@ -316,9 +326,12 @@ export function MushafPageLayoutProvider({
         maxFontSize: maxFallbackFont,
         minFontSize: baseFont * MUSHAF_MIN_FONT_RATIO,
       });
+      result[pageNumber] = glyphMultiplier === 1
+        ? rawFit
+        : { ...rawFit, fontSize: rawFit.fontSize * glyphMultiplier };
     });
     return result;
-  }, [activeQcfFamily, baseFont, blockHeight, calibrationVersion, containerWidth, face.family, headers, lineRatio, linesByPage, tajweed]);
+  }, [activeQcfFamily, baseFont, blockHeight, calibrationVersion, containerWidth, face.family, headers, lineRatio, linesByPage, tajweed, userFontScale]);
 
   const pageFit = useCallback((pageNumber: number) => fits[pageNumber] ?? null, [fits]);
 

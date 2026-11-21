@@ -76,6 +76,8 @@ export function WordSheet({ loc }: { loc: string }) {
   const script = useReaderSettings((s) => s.script);
   const tajweed = useReaderSettings((s) => s.tajweed);
   const readerStyle = useReaderSettings((s) => s.readerStyle);
+  const fontScale = useReaderSettings((s) => s.fontScale) ?? 1;
+  const translationScale = useReaderSettings((s) => s.translationScale) ?? 1;
   const face = arabicFace(script);
   const segments = tajweed && (script === 'uthmani' || script === 'naskh') && word?.textTajweed
     ? parseTajweed(word.textTajweed)
@@ -83,6 +85,7 @@ export function WordSheet({ loc }: { loc: string }) {
 
   let body;
   if (word) {
+    const heroFont = 56 * face.sizeFactor * fontScale;
     body = (
       <>
         <Glass testID="word-sheet-hero" style={styles.hero}>
@@ -93,8 +96,8 @@ export function WordSheet({ loc }: { loc: string }) {
               styles.word,
               {
                 fontFamily: face.family,
-                fontSize: 56 * face.sizeFactor,
-                lineHeight: 56 * face.sizeFactor * face.lineRatio,
+                fontSize: heroFont,
+                lineHeight: heroFont * face.lineRatio,
                 color: j.ink,
               },
             ]}
@@ -112,12 +115,14 @@ export function WordSheet({ loc }: { loc: string }) {
               : wordText(word, script)}
           </Text>
           {word.transliteration.text !== '' && (
-            <Text style={[styles.transliteration, { color: j.muted }]}>
+            <Text style={[styles.transliteration, { color: j.muted, fontSize: 16 * translationScale }]}>
               {word.transliteration.text}
             </Text>
           )}
           <View style={[styles.meaning, { backgroundColor: j.goldFaint }]}>
-            <Text style={[styles.translation, { color: j.ink }]}>{word.translation.text}</Text>
+            <Text style={[styles.translation, { color: j.ink, fontSize: 18 * translationScale }]}>
+              {word.translation.text}
+            </Text>
           </View>
           <Text style={[sheet.label, styles.location, { color: j.muted }]}>{`Word ${p} · Ayah ${verseKey}`}</Text>
           {isKnown ? (

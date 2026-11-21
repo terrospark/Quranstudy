@@ -15,6 +15,7 @@ import { glowColourFor, readableOn, GLOW_HEX, verseHighlight } from './highlight
 import { useMushafHighlights } from './mushafHighlights';
 import { getMushafStyle } from './mushafStyles';
 import { READING_STYLE_COPY } from '../tafsir/TafsirText';
+import { useTafsirReading } from '../../state/tafsirReading';
 import { arabicFace, SCRIPTS } from './script';
 import {
   FONT_SCALE_MAX,
@@ -226,8 +227,8 @@ export function ReaderSettingsSheet() {
               ]}
             >
               {layout === 'mushaf'
-                ? `${copy.readerLayoutMushaf} · ${activeMushafStyle.name}`
-                : `${copy.readerLayoutWordByWord} · ${ READING_STYLE_COPY[readerStyle] } · ${Math.round(fontScale * 100)}%`}
+                ? `${copy.readerLayoutMushaf} · ${activeMushafStyle.name} · ${Math.round(fontScale * 100)}%`
+                : `${copy.readerLayoutWordByWord} · ${READING_STYLE_COPY[readerStyle]} · ${Math.round(fontScale * 100)}%`}
             </Text>
           </View>
         </View>
@@ -242,7 +243,7 @@ export function ReaderSettingsSheet() {
                 : pageColors.text;
             const wordBg = isHighlighted && highlightStyle === 'box' ? previewHl.word : 'transparent';
             const wordColor = isHighlighted && highlightStyle === 'glow' ? previewHl.glow.color : inkColor;
-            const fontSize = Math.round(24 * previewFace.sizeFactor * Math.min(1.35, Math.max(0.85, fontScale)));
+            const fontSize = Math.round(24 * previewFace.sizeFactor * Math.min(1.45, Math.max(0.75, fontScale)));
             return (
               <View
                 key={idx}
@@ -269,7 +270,10 @@ export function ReaderSettingsSheet() {
                   <Text
                     style={[
                       styles.previewGloss,
-                      { color: readerStyle === 'classic' ? j.soft : pageColors.text },
+                      {
+                        color: readerStyle === 'classic' ? j.soft : pageColors.text,
+                        fontSize: Math.round(11.5 * Math.min(1.35, Math.max(0.85, translationScale))),
+                      },
                     ]}
                   >
                     {w.gloss}
@@ -298,13 +302,18 @@ export function ReaderSettingsSheet() {
           </View>
         </View>
 
-        {layout !== 'mushaf' && showTranslation && (
+        {showTranslation && (
           <Text
             style={[
               styles.previewTranslation,
               {
-                color: readerStyle === 'classic' ? j.soft : pageColors.text,
-                fontSize: Math.round(13.5 * Math.min(1.3, Math.max(0.85, translationScale))),
+                color: layout === 'mushaf'
+                  ? activeMushafStyle.muted
+                  : readerStyle === 'classic'
+                    ? j.soft
+                    : pageColors.text,
+                fontSize: Math.round(13.5 * Math.min(1.45, Math.max(0.85, translationScale))),
+                lineHeight: Math.round(19 * Math.min(1.45, Math.max(0.85, translationScale))),
               },
             ]}
           >
@@ -566,7 +575,10 @@ export function ReaderSettingsSheet() {
           TRANSLATION_SCALE_MIN,
           TRANSLATION_SCALE_MAX,
           TRANSLATION_SCALE_STEP,
-          setTranslationScale,
+          (next) => {
+            setTranslationScale(next);
+            useTafsirReading.getState().setSize(next);
+          },
           copy.readerSmallerTranslation,
           copy.readerLargerTranslation,
         )}

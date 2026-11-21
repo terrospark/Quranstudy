@@ -18,7 +18,15 @@ const openSheet = (key: string, level: 'simple' | 'moderate') =>
   router.push(`/reader/tafsir?key=${key}&level=${level}` as never);
 
 /** Simple tafsir under one ayah. Mounted only once the Tafsir tab is chosen, so nothing fetches before. */
-function InlineTafsir({ verseKey, readerStyle }: { verseKey: string; readerStyle: TafsirReadingStyle }) {
+function InlineTafsir({
+  verseKey,
+  readerStyle,
+  translationScale = 1,
+}: {
+  verseKey: string;
+  readerStyle: TafsirReadingStyle;
+  translationScale?: number;
+}) {
   const j = useJariya();
   const language = useTafsirReading((state) => state.language);
   const { data, error, refetch } = useTafsir('simple', verseKey, true, language);
@@ -51,7 +59,7 @@ function InlineTafsir({ verseKey, readerStyle }: { verseKey: string; readerStyle
   return (
     <View style={styles.inline}>
       {data.html ? (
-          <TafsirText html={data.html} size={15.5} language={language} {...(readerStyle === 'classic' ? {} : { style: readerStyle })} />
+          <TafsirText html={data.html} size={15.5 * translationScale} language={language} {...(readerStyle === 'classic' ? {} : { style: readerStyle })} />
       ) : (
         <Text style={[styles.linkText, { color: j.soft }]}>{copy.tafsirEmpty}</Text>
       )}
@@ -123,7 +131,7 @@ export const AyahStudy = memo(function AyahStudy({
           </Text>
         ))
       ) : (
-        <InlineTafsir verseKey={verseKey} readerStyle={readerStyle} />
+        <InlineTafsir verseKey={verseKey} readerStyle={readerStyle} translationScale={translationScale} />
       )}
     </View>
   );

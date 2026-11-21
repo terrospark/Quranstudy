@@ -53,6 +53,8 @@ function WordRow({ word, info }: { word: Word; info: WordRoot | null | undefined
   const script = useReaderSettings((s) => s.script);
   const tajweed = useReaderSettings((s) => s.tajweed);
   const readerStyle = useReaderSettings((s) => s.readerStyle);
+  const fontScale = useReaderSettings((s) => s.fontScale) ?? 1;
+  const translationScale = useReaderSettings((s) => s.translationScale) ?? 1;
   const face = arabicFace(script);
   const text = wordText(word, script);
   const segments = useMemo(
@@ -61,6 +63,7 @@ function WordRow({ word, info }: { word: Word; info: WordRoot | null | undefined
   );
   // Nothing while loading, and nothing when roots are unavailable or failed: the word row still works.
   const root = info === undefined ? '' : info?.root ? info.root.letters.split('').join(' ') : '—';
+  const wordFontSize = 28 * face.sizeFactor * fontScale;
   return (
     <Pressable
       accessibilityRole="button"
@@ -68,7 +71,7 @@ function WordRow({ word, info }: { word: Word; info: WordRoot | null | undefined
       onPress={() => router.push(`/reader/word?loc=${word.location}`)}
       style={[sheet.row, styles.row]}
     >
-      <Text accessibilityLanguage="ar" style={[styles.arabic, { color: j.ink, fontFamily: face.family, fontSize: 28 * face.sizeFactor, lineHeight: 28 * face.sizeFactor * face.lineRatio }]}>
+      <Text accessibilityLanguage="ar" style={[styles.arabic, { color: j.ink, fontFamily: face.family, fontSize: wordFontSize, lineHeight: wordFontSize * face.lineRatio }]}>
         {segments
           ? segments.map((segment, i) => (
               <Text key={`${i}-${segment.text}`} accessibilityLanguage="ar" style={segment.rule ? { color: tajweedColour(segment.rule, readerStyle, j.bg) } : undefined}>
@@ -78,7 +81,7 @@ function WordRow({ word, info }: { word: Word; info: WordRoot | null | undefined
           : text}
       </Text>
       <View style={styles.meaning}>
-        <Text style={[sheet.rowText, { color: j.ink }]}>{word.translation.text}</Text>
+        <Text style={[sheet.rowText, { color: j.ink, fontSize: 16 * translationScale }]}>{word.translation.text}</Text>
       </View>
       <Text style={[styles.root, { color: j.muted }]}>{root}</Text>
     </Pressable>
