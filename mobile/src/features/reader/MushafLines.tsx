@@ -287,7 +287,7 @@ export function MushafPageLayoutProvider({
           availableWidth: containerWidth,
           availableHeight: blockHeight,
           // QCF V2 glyphs are slightly more compact per em than UthmanicHafs; allow larger tablets to scale cleanly.
-          maxFontSize: Math.max(baseFont * 1.15, 28, Math.min(44, containerWidth / 15)),
+          maxFontSize: Math.max(baseFont * 1.15, 28, Math.min(48, containerWidth / 15)),
         });
         return;
       }
@@ -304,7 +304,7 @@ export function MushafPageLayoutProvider({
       }
       if (inputs.length === 0) return;
       const maxFallbackFont = containerWidth > 440
-        ? Math.max(baseFont, Math.min(38, containerWidth / 15.5))
+        ? Math.max(baseFont, Math.min(46, containerWidth / 15))
         : baseFont;
       result[pageNumber] = fitMushafPageBox({
         lines: inputs,

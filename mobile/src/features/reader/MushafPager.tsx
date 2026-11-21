@@ -124,8 +124,9 @@ export const MushafPager = forwardRef<MushafPagerHandle, MushafPagerProps>(funct
     }
     return meta?.firstPage ?? 1;
   }, [initialVerse, meta?.firstPage, requestedPage, verses]);
-  const twoUp = width >= TWO_UP_MIN_WIDTH && height >= TWO_UP_MIN_HEIGHT;
-  const isCompactLandscape = height < 500 && width > height;
+  const isLandscape = width > height;
+  const twoUp = isLandscape && width >= TWO_UP_MIN_WIDTH && height >= TWO_UP_MIN_HEIGHT;
+  const isCompactLandscape = isLandscape && height < 500;
   const pageWidth = twoUp ? Math.floor(width / 2) : width;
   // On phones rotated to landscape, keep single-page text clear of the camera notch / Dynamic Island.
   const horizontalInset = twoUp ? 0 : Math.max(insets.left, insets.right);
