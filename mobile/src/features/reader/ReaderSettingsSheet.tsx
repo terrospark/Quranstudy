@@ -112,7 +112,13 @@ export function ReaderSettingsSheet() {
   );
 
   return (
-    <ScrollView contentContainerStyle={sheet.body}>
+    <View style={{ flex: 1, backgroundColor: j.page }}>
+      <ScrollView contentContainerStyle={sheet.body}>
+        <View style={sheet.sheetHeader}>
+          <Text accessibilityRole="header" style={[sheet.sheetTitle, { color: j.ink }]}>
+            Reader Settings
+          </Text>
+        </View>
       <Text style={[sheet.label, { color: j.muted }]}>{copy.readerSettingsReading}</Text>
       <SegmentedControl label={copy.readerLayout} options={LAYOUTS} value={layout} onChange={setLayout} />
       {layout === 'mushaf' && (
@@ -279,7 +285,21 @@ export function ReaderSettingsSheet() {
         ))}
       </View>
       {switchRow(copy.readerKeepScreenOn, keepScreenOn, setKeepScreenOn)}
-    </ScrollView>
+      </ScrollView>
+
+      <View style={[sheet.primaryActionContainer, { borderTopColor: j.hairline }]}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Done"
+          onPress={() => router.back()}
+          style={[sheet.primaryButton, { backgroundColor: j.madinah }]}
+        >
+          <Text style={[sheet.primaryButtonText, { color: j.buttonInk }]}>
+            Done
+          </Text>
+        </Pressable>
+      </View>
+    </View>
   );
 }
 

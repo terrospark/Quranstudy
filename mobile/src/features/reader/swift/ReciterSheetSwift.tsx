@@ -26,6 +26,7 @@ export function ReciterSheetSwift() {
 
   return (
     <SwiftSheet testID="reciter-sheet-swift">
+      <Text modifiers={[swiftFont('display', 22), foregroundStyle(j.ink)]}>Reciters</Text>
       {reciters.error ? (
         <SwiftError error={reciters.error} message={copy.errorReciters} onRetry={() => void reciters.refetch()} />
       ) : reciters.isLoading || !reciters.data ? (

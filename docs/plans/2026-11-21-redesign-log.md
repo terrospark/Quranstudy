@@ -127,3 +127,36 @@
    - All 171 mobile Jest test suites passed (1,436 tests).
    - All 50 server test files passed (235 tests).
    - 604/604 pages and 8,820/8,820 lines passed zero-defect cross-check audit.
+
+## Phase 6: Unified Sheets & Onboarding
+**Date:** 2026-11-21
+**Commit:** `feat(ui): unified sheets and onboarding`
+
+### What Changed
+1. **Unified Sheet Design System (`mobile/src/features/reader/sheetStyles.ts`):**
+   - Unified all sheet presentations on the authentic `page` background color (`contentStyle: { backgroundColor: j.page }` in `_layout.tsx`).
+   - Replaced all legacy font references (Inter, Fraunces) with Reem Kufi display headers and Figtree UI typography.
+   - Standardized sheet headers: Reem Kufi or Crimson title, clean hairlines, and removed gradient/glass card clutter.
+   - Standardized single primary action at the bottom with plain, deliberate wording.
+2. **Refactored Core Sheets:**
+   - **WordSheet** (`mobile/src/features/reader/WordSheet.tsx`): Title `Word ${p} · Ayah ${verseKey}`, transliteration in Crimson, word actions card on `page`, primary action at bottom ("Add to Practice" / "In Practice").
+   - **ReciterSheet** (`mobile/src/features/reader/ReciterSheet.tsx` & `mobile/src/features/reader/swift/ReciterSheetSwift.tsx`): Reem Kufi title "Reciters", Figtree typography, primary action "Keep listening".
+   - **OfflineMushafSheet** (`mobile/src/features/reader/OfflineMushafSheet.tsx`): Reem Kufi title, storage stats, single primary action ("Download Full Mushaf (604 Pages)" / "Remove saved pages").
+   - **ReaderSettingsSheet** (`mobile/src/features/reader/ReaderSettingsSheet.tsx`): Reem Kufi title, content on `page`, primary action "Done".
+3. **3-Screen Sacred Onboarding:**
+   - Built persistent store `mobile/src/features/onboarding/onboardingStore.ts` tracking daily goal, reciter, theme atmosphere, and completion state.
+   - Built `mobile/src/features/onboarding/MiniMushafPage.tsx`: renders an authentic miniature Quran page (Al-Fatihah 1–7) with illuminated header banner and calligraphic script, live-adapting to the selected theme.
+   - **Step 1 (Daily Goal):** Pages vs. minutes switcher, large stepper display, quick preset chips (`[1, 2, 4, 10, 20]`), and "Continue to Reciter" primary button.
+   - **Step 2 (Reciter with 5s Preview):** Reciter radio selector (Alafasy, Abdul Basit, Husary, Minshawi) paired with a 5-second audio preview button that plays an authentic clip and automatically stops after 5s. Primary action: "Continue to Atmosphere".
+   - **Step 3 (Atmosphere Preview & Launch):** 3-choice theme selector (Madinah Night ⭐, Limestone, Night) featuring live real miniature Mushaf page preview, concluding with primary button **"Begin Reading (Page 1)"** navigating straight to `/reader/1?page=1`.
+4. **Dual Platform Implementation:**
+   - SwiftUI: `mobile/src/screens/onboarding/OnboardingSwift.tsx` with native `SwiftScreen`, `VStack`, `HStack`, `SwiftButton`, and `SwiftRNHostView`.
+   - React Native: `mobile/src/features/onboarding/OnboardingNative.tsx` for Android with edge-to-edge support, touch targets, and full accessibility roles.
+   - Route: `mobile/app/onboarding.tsx` and entry routing in `mobile/app/index.tsx`.
+5. **Unit Tests:**
+   - Added `mobile/src/features/onboarding/__tests__/onboarding.test.tsx` (5 tests passing).
+   - Added `mobile/src/features/reader/__tests__/unifiedSheets.test.tsx` (3 tests passing).
+6. **Verification:**
+   - All 173 mobile Jest test suites passed (1,444 tests).
+   - All 50 server test files passed (235 tests).
+   - 604/604 pages and 8,820/8,820 lines passed zero-defect cross-check audit.

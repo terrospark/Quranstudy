@@ -30,7 +30,7 @@ function Gate() {
     presentation: 'formSheet' as const,
     sheetAllowedDetents: [0.5, 1],
     sheetGrabberVisible: true,
-    contentStyle: { backgroundColor: j.card },
+    contentStyle: { backgroundColor: j.page },
   };
   const { session, loading } = useSession();
   // Drain durably-queued offline writes when the app resumes. No UI badge yet —
@@ -49,6 +49,7 @@ function Gate() {
       >
         <Stack.Protected guard={!!session}>
           <Stack.Screen name="index" />
+          <Stack.Screen name="onboarding" options={{ headerShown: false, gestureEnabled: false }} />
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="settings" options={sheet} />
           <Stack.Screen name="account/privacy" />

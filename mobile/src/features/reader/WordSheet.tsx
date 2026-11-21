@@ -6,13 +6,13 @@ import { useKnownWords, useStartWord, useVocabWord } from '../../api/vocab';
 import { usePlayer } from '../../audio/player';
 import { copy } from '../../copy';
 import { useJariya } from '../../theme/theme';
+import { type as fontType } from '../../theme/type';
 import { useReaderSettings } from './readerSettings';
 import { arabicFace, wordText } from './script';
 import { parseTajweed, tajweedColour } from './tajweed';
 import { ErrorCard } from '../../ui/ErrorCard';
 import { Shimmer } from '../../ui/Shimmer';
 import { Icon } from '../../ui/icons';
-import { Glass } from '../../ui/Glass';
 import { WordRootSection } from '../roots/WordRootSection';
 import { WordGrammarLine, WordLemmaSection } from '../roots/WordGrammarSection';
 import { sheet } from './sheetStyles';
@@ -36,14 +36,14 @@ function AddToPractice({ loc }: { loc: string }) {
       disabled={inPractice || start.isPending}
       onPress={() => start.mutate({ lemma, example: loc })}
       style={[
-        sheet.button,
-        { alignSelf: 'flex-start' },
+        sheet.primaryButton,
+        { width: '100%', marginTop: 8 },
         inPractice
-          ? { borderWidth: 1.5, borderColor: j.outline }
-          : { backgroundColor: j.buttonFill },
+          ? { borderWidth: 1.5, borderColor: j.hairline, backgroundColor: 'transparent' }
+          : { backgroundColor: j.madinah },
       ]}
     >
-      <Text style={[sheet.buttonText, { color: inPractice ? j.muted : j.buttonInk }]}>
+      <Text style={[sheet.primaryButtonText, { color: inPractice ? j.quiet : j.buttonInk }]}>
         {inPractice ? copy.inPractice : copy.addToPractice}
       </Text>
     </Pressable>
@@ -75,7 +75,14 @@ export function WordSheet({ loc }: { loc: string }) {
   if (word) {
     body = (
       <>
-        <Glass testID="word-sheet-hero" style={styles.hero}>
+        {/* Unified Sheet Header: Reem Kufi / Crimson title */}
+        <View style={[styles.header, { borderBottomColor: j.hairline }]}>
+          <Text accessibilityRole="header" style={[styles.headerTitle, { color: j.ink }]}>
+            {`Word ${p} · Ayah ${verseKey}`}
+          </Text>
+        </View>
+
+        <View testID="word-sheet-hero" style={[styles.hero, { backgroundColor: j.page, borderColor: j.hairline }]}>
           <Text
             accessibilityRole="header"
             accessibilityLanguage="ar"
@@ -102,52 +109,54 @@ export function WordSheet({ loc }: { loc: string }) {
               : wordText(word, script)}
           </Text>
           {word.transliteration.text !== '' && (
-            <Text style={[styles.transliteration, { color: j.muted }]}>
+            <Text style={[styles.transliteration, { color: j.quiet }]}>
               {word.transliteration.text}
             </Text>
           )}
           <View style={[styles.meaning, { backgroundColor: j.goldFaint }]}>
             <Text style={[styles.translation, { color: j.ink }]}>{word.translation.text}</Text>
           </View>
-          <Text style={[sheet.label, styles.location, { color: j.muted }]}>{`Word ${p} · Ayah ${verseKey}`}</Text>
           {isKnown ? (
             <Text
               accessibilityLabel={copy.knownWord}
-              style={{ alignSelf: 'flex-start', color: j.accent, fontFamily: 'Inter-Medium', fontSize: 12 }}
+              style={{ alignSelf: 'center', color: j.madinah, fontFamily: fontType.uiMedium, fontSize: 13 }}
             >
               {copy.knownWord}
             </Text>
           ) : null}
-        </Glass>
+        </View>
         <WordGrammarLine location={loc} variant="panel" />
-        <Glass testID="word-actions-card" style={styles.actions}>
+        <View testID="word-actions-card" style={[styles.actions, { backgroundColor: j.page, borderColor: j.hairline }]}>
           <Text accessibilityRole="header" style={[styles.sectionTitle, { color: j.ink }]}>
             {copy.wordActionsTitle}
           </Text>
-          {word.audioUrl && (
+          <View style={styles.actionButtonsRow}>
+            {word.audioUrl && (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Play"
+                onPress={() => word.audioUrl && void usePlayer.getState().playWord(word.audioUrl)}
+                style={[sheet.button, styles.actionButton, { backgroundColor: j.buttonFill }]}
+              >
+                <Icon name="sound" color={j.buttonInk} size={18} />
+                <Text style={[sheet.buttonText, { color: j.buttonInk }]}>Play</Text>
+              </Pressable>
+            )}
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Play"
-              onPress={() => word.audioUrl && void usePlayer.getState().playWord(word.audioUrl)}
-              style={[sheet.button, styles.actionButton, { backgroundColor: j.buttonFill }]}
+              accessibilityLabel={wordHighlighted ? copy.removeHighlight : copy.highlightWord}
+              onPress={() => toggleWord(loc)}
+              style={[sheet.button, styles.actionButton, { backgroundColor: 'transparent', borderWidth: 1, borderColor: j.hairline }]}
             >
-              <Icon name="sound" color={j.buttonInk} size={20} />
-              <Text style={[sheet.buttonText, { color: j.buttonInk }]}>Play</Text>
+              <Icon name="bookmark" color={j.ink} size={18} />
+              <Text style={[sheet.buttonText, { color: j.ink }]}>
+                {wordHighlighted ? copy.removeHighlight : copy.highlightWord}
+              </Text>
             </Pressable>
-          )}
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={wordHighlighted ? copy.removeHighlight : copy.highlightWord}
-            onPress={() => toggleWord(loc)}
-            style={[sheet.button, styles.actionButton, { backgroundColor: j.buttonFill }]}
-          >
-            <Icon name="bookmark" color={j.buttonInk} size={20} />
-            <Text style={[sheet.buttonText, { color: j.buttonInk }]}>
-              {wordHighlighted ? copy.removeHighlight : copy.highlightWord}
-            </Text>
-          </Pressable>
+          </View>
+          {/* Primary Action at Bottom */}
           <AddToPractice loc={loc} />
-        </Glass>
+        </View>
         <WordRootSection location={loc} />
         <WordLemmaSection location={loc} variant="cards" />
       </>
@@ -168,14 +177,17 @@ export function WordSheet({ loc }: { loc: string }) {
 }
 
 const styles = StyleSheet.create({
-  content: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 24, gap: 16 },
-  hero: { padding: 20, gap: 16, borderRadius: 24, alignItems: 'center' },
+  content: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 32, gap: 16 },
+  header: { paddingVertical: 12, borderBottomWidth: StyleSheet.hairlineWidth },
+  headerTitle: { fontFamily: fontType.display, fontSize: 20, textAlign: 'center' },
+  hero: { padding: 20, gap: 14, borderRadius: 20, borderWidth: StyleSheet.hairlineWidth, alignItems: 'center' },
   word: { textAlign: 'center', writingDirection: 'rtl' },
-  transliteration: { fontFamily: 'Inter-Regular', fontStyle: 'italic', fontSize: 16, textAlign: 'center' },
-  meaning: { alignSelf: 'center', borderRadius: 18, paddingHorizontal: 14, paddingVertical: 8 },
-  translation: { fontFamily: 'Inter-Medium', fontSize: 18, textAlign: 'center' },
-  location: { textAlign: 'center' },
-  actions: { padding: 16, gap: 8, borderRadius: 20 },
-  sectionTitle: { fontFamily: 'Sora-SemiBold', fontSize: 17 },
-  actionButton: { alignSelf: 'flex-start' },
+  transliteration: { fontFamily: fontType.reading, fontStyle: 'italic', fontSize: 16, textAlign: 'center' },
+  meaning: { alignSelf: 'center', borderRadius: 16, paddingHorizontal: 16, paddingVertical: 8 },
+  translation: { fontFamily: fontType.uiMedium, fontSize: 17, textAlign: 'center' },
+  actions: { padding: 18, gap: 12, borderRadius: 20, borderWidth: StyleSheet.hairlineWidth },
+  actionButtonsRow: { flexDirection: 'row', gap: 10, flexWrap: 'wrap' },
+  sectionTitle: { fontFamily: fontType.uiSemiBold, fontSize: 16 },
+  actionButton: { minHeight: 44, paddingHorizontal: 16 },
 });
+

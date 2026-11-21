@@ -10,6 +10,7 @@ import {
 } from 'react-native';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { useJariya } from '../../theme/theme';
+import { type as fontType } from '../../theme/type';
 import { haptics } from '../../haptics';
 import {
   JUZ_PAGE_RANGES,
@@ -17,11 +18,11 @@ import {
   useOfflineMushaf,
   type JuzPageRange,
 } from './qcfFont';
+import { sheet } from './sheetStyles';
 
 /**
  * Offline Mushaf Pack manager.
- * Allows downloading the entire 604-page Madinah Mushaf font pack (~45 MB) or individual
- * Juz packs (~1.5 MB/Juz) for guaranteed zero-network offline reading across all 604 pages.
+ * Unified sheet pattern: Reem Kufi title, content on page colour, plain wording.
  */
 export const OfflineMushafSheet = memo(function OfflineMushafSheet() {
   const j = useJariya();
@@ -54,11 +55,11 @@ export const OfflineMushafSheet = memo(function OfflineMushafSheet() {
       return;
     }
     Alert.alert(
-      'Clear Offline Fonts',
-      'This will remove all downloaded Mushaf font files from disk. The reader will fall back to bundled UthmanicHafs and re-download page fonts on demand.',
+      'Remove saved pages',
+      'This will remove all downloaded Mushaf font files from disk. The reader will re-download page fonts on demand.',
       [
         { text: 'Cancel', style: 'cancel' },
-        { text: 'Clear', style: 'destructive', onPress: () => void clearCache() },
+        { text: 'Remove', style: 'destructive', onPress: () => void clearCache() },
       ],
     );
   }, [clearCache]);
@@ -68,16 +69,16 @@ export const OfflineMushafSheet = memo(function OfflineMushafSheet() {
   const renderJuzItem = useCallback(({ item }: { item: JuzPageRange }) => {
     const ready = isQcfJuzCached(item.juz);
     return (
-      <View style={[styles.juzRow, { borderBottomColor: j.glassEdge }]}>
+      <View style={[styles.juzRow, { borderBottomColor: j.hairline }]}>
         <View style={styles.juzMeta}>
           <Text style={[styles.juzTitle, { color: j.ink }]}>{`Juz ${item.juz}`}</Text>
-          <Text style={[styles.juzSubtitle, { color: j.muted }]}>
+          <Text style={[styles.juzSubtitle, { color: j.quiet }]}>
             {`Pages ${item.startPage}–${item.endPage} (${item.pageCount} pages)`}
           </Text>
         </View>
         {ready ? (
-          <View style={[styles.badgeReady, { backgroundColor: `${j.accent}1A` }]}>
-            <Text style={[styles.badgeReadyText, { color: j.accent }]}>✓ Ready</Text>
+          <View style={[styles.badgeReady, { backgroundColor: `${j.madinah}1A` }]}>
+            <Text style={[styles.badgeReadyText, { color: j.madinah }]}>✓ Ready</Text>
           </View>
         ) : (
           <Pressable
@@ -87,10 +88,10 @@ export const OfflineMushafSheet = memo(function OfflineMushafSheet() {
             onPress={() => handleDownloadJuz(item.juz)}
             style={[
               styles.juzDownloadBtn,
-              { borderColor: j.outline, opacity: isDownloading ? 0.5 : 1 },
+              { borderColor: j.hairline, opacity: isDownloading ? 0.5 : 1 },
             ]}
           >
-            <Text style={[styles.juzDownloadText, { color: j.ink }]}>Download</Text>
+            <Text style={[styles.juzDownloadText, { color: j.ink }]}>{`Download Juz ${item.juz}`}</Text>
           </Pressable>
         )}
       </View>
@@ -98,12 +99,19 @@ export const OfflineMushafSheet = memo(function OfflineMushafSheet() {
   }, [handleDownloadJuz, isDownloading, j]);
 
   return (
-    <View style={[styles.root, { backgroundColor: j.bg }]}>
+    <View style={[styles.root, { backgroundColor: j.page }]}>
+      {/* Title in Reem Kufi */}
+      <View style={sheet.sheetHeader}>
+        <Text accessibilityRole="header" style={[sheet.sheetTitle, { color: j.ink }]}>
+          Offline Mushaf
+        </Text>
+      </View>
+
       {/* Overview Card */}
-      <View style={[styles.card, { backgroundColor: j.surface, borderColor: j.outline }]}>
+      <View style={[styles.card, { backgroundColor: j.page, borderColor: j.hairline }]}>
         <View style={styles.cardHeader}>
           <Text style={[styles.cardTitle, { color: j.ink }]}>Madinah Mushaf Fonts</Text>
-          <Text style={[styles.cardSubtitle, { color: j.muted }]}>
+          <Text style={[styles.cardSubtitle, { color: j.quiet }]}>
             {stats.isComplete
               ? `All 604 pages ready for offline reading (~${stats.totalSizeMb} MB)`
               : `${stats.downloadedCount} of 604 pages cached (~${stats.totalSizeMb} MB)`}
@@ -115,7 +123,7 @@ export const OfflineMushafSheet = memo(function OfflineMushafSheet() {
           <View
             style={[
               styles.progressBar,
-              { width: `${Math.round(progressFraction * 100)}%`, backgroundColor: j.accent },
+              { width: `${Math.round(progressFraction * 100)}%`, backgroundColor: j.madinah },
             ]}
           />
         </View>
@@ -123,17 +131,17 @@ export const OfflineMushafSheet = memo(function OfflineMushafSheet() {
         {/* Batch Status / Primary Action */}
         {isDownloading ? (
           <View style={styles.downloadingRow}>
-            <ActivityIndicator size="small" color={j.accent} />
+            <ActivityIndicator size="small" color={j.madinah} />
             <Text style={[styles.downloadingText, { color: j.ink }]}>
               {`${currentTaskName ?? 'Downloading'}: ${completed} / ${total}`}
             </Text>
             <Pressable accessibilityRole="button" onPress={cancel} style={styles.cancelBtn}>
-              <Text style={{ color: j.muted, fontWeight: '600' }}>Cancel</Text>
+              <Text style={{ color: j.quiet, fontWeight: '600' }}>Cancel</Text>
             </Pressable>
           </View>
         ) : stats.isComplete ? (
           <View style={styles.completeRow}>
-            <Text style={[styles.completeText, { color: j.accent }]}>
+            <Text style={[styles.completeText, { color: j.madinah }]}>
               ✓ Complete Mushaf is stored on your device.
             </Text>
           </View>
@@ -153,7 +161,7 @@ export const OfflineMushafSheet = memo(function OfflineMushafSheet() {
 
       {/* Per-Juz Breakdown Header */}
       <View style={styles.sectionHeader}>
-        <Text style={[styles.sectionTitle, { color: j.muted }]}>DOWNLOAD BY JUZ (PARAH)</Text>
+        <Text style={[styles.sectionTitle, { color: j.quiet }]}>DOWNLOAD BY JUZ</Text>
       </View>
 
       {/* Juz List */}
@@ -167,11 +175,11 @@ export const OfflineMushafSheet = memo(function OfflineMushafSheet() {
             <View style={styles.footerWrap}>
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel="Clear Font Cache"
+                accessibilityLabel="Remove saved pages"
                 onPress={handleClear}
                 style={styles.clearBtn}
               >
-                <Text style={[styles.clearBtnText, { color: j.muted }]}>Clear Font Cache</Text>
+                <Text style={[styles.clearBtnText, { color: j.quiet }]}>Remove saved pages</Text>
               </Pressable>
             </View>
           ) : undefined
@@ -182,7 +190,7 @@ export const OfflineMushafSheet = memo(function OfflineMushafSheet() {
 });
 
 const styles = StyleSheet.create({
-  root: { flex: 1, paddingHorizontal: 16, paddingTop: 16 },
+  root: { flex: 1, paddingHorizontal: 16, paddingTop: 8 },
   card: {
     padding: 18,
     borderRadius: 16,
@@ -191,8 +199,8 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   cardHeader: { gap: 4 },
-  cardTitle: { fontFamily: 'Inter-SemiBold', fontSize: 18 },
-  cardSubtitle: { fontFamily: 'Inter-Regular', fontSize: 13 },
+  cardTitle: { fontFamily: fontType.uiSemiBold, fontSize: 18 },
+  cardSubtitle: { fontFamily: fontType.ui, fontSize: 13 },
   progressTrack: { height: 6, borderRadius: 3, overflow: 'hidden' },
   progressBar: { height: '100%', borderRadius: 3 },
   downloadingRow: {
@@ -201,20 +209,20 @@ const styles = StyleSheet.create({
     gap: 10,
     paddingTop: 4,
   },
-  downloadingText: { flex: 1, fontFamily: 'Inter-Medium', fontSize: 13 },
+  downloadingText: { flex: 1, fontFamily: fontType.uiMedium, fontSize: 13 },
   cancelBtn: { paddingVertical: 4, paddingHorizontal: 8 },
   completeRow: { paddingTop: 4 },
-  completeText: { fontFamily: 'Inter-SemiBold', fontSize: 14 },
+  completeText: { fontFamily: fontType.uiSemiBold, fontSize: 14 },
   primaryBtn: {
-    height: 44,
-    borderRadius: 12,
+    height: 48,
+    borderRadius: 24,
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: 4,
   },
-  primaryBtnText: { fontFamily: 'Inter-SemiBold', fontSize: 14 },
+  primaryBtnText: { fontFamily: fontType.uiSemiBold, fontSize: 15 },
   sectionHeader: { paddingVertical: 8, paddingHorizontal: 4 },
-  sectionTitle: { fontFamily: 'Inter-SemiBold', fontSize: 12, letterSpacing: 0.8 },
+  sectionTitle: { fontFamily: fontType.uiSemiBold, fontSize: 12, letterSpacing: 0.8 },
   listContent: { paddingBottom: 32 },
   juzRow: {
     flexDirection: 'row',
@@ -224,22 +232,23 @@ const styles = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
   juzMeta: { gap: 2 },
-  juzTitle: { fontFamily: 'Inter-SemiBold', fontSize: 15 },
-  juzSubtitle: { fontFamily: 'Inter-Regular', fontSize: 12 },
+  juzTitle: { fontFamily: fontType.uiSemiBold, fontSize: 15 },
+  juzSubtitle: { fontFamily: fontType.ui, fontSize: 12 },
   badgeReady: {
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderRadius: 8,
   },
-  badgeReadyText: { fontFamily: 'Inter-SemiBold', fontSize: 12 },
+  badgeReadyText: { fontFamily: fontType.uiSemiBold, fontSize: 12 },
   juzDownloadBtn: {
     borderWidth: 1,
-    borderRadius: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
+    borderRadius: 16,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
   },
-  juzDownloadText: { fontFamily: 'Inter-Medium', fontSize: 13 },
+  juzDownloadText: { fontFamily: fontType.uiMedium, fontSize: 13 },
   footerWrap: { paddingVertical: 24, alignItems: 'center' },
   clearBtn: { padding: 8 },
-  clearBtnText: { fontFamily: 'Inter-Regular', fontSize: 13, textDecorationLine: 'underline' },
+  clearBtnText: { fontFamily: fontType.ui, fontSize: 14, textDecorationLine: 'underline' },
 });
+
