@@ -21,6 +21,7 @@ export type PrayerSettings = {
   cityId: string;
   useDeviceLocation: boolean;
   hijriAdjustment: -1 | 0 | 1;
+  adjustments?: Record<PrayerName, number>;
   notificationsEnabled: boolean;
   enabledPrayers: Record<PrayerName, boolean>;
   advanceMinutes: (typeof NOTIFICATION_ADVANCES)[number];
@@ -31,6 +32,8 @@ export type PrayerSettings = {
   setCity: (cityId: string) => void;
   setUseDeviceLocation: (enabled: boolean) => void;
   setHijriAdjustment: (adjustment: -1 | 0 | 1) => void;
+  setPrayerAdjustment?: (prayer: PrayerName, minutes: number) => void;
+  resetPrayerAdjustments?: () => void;
   setNotificationsEnabled: (enabled: boolean) => void;
   setPrayerEnabled: (prayer: PrayerName, enabled: boolean) => void;
   setAdvanceMinutes: (minutes: (typeof NOTIFICATION_ADVANCES)[number]) => void;
@@ -40,6 +43,30 @@ export type PrayerSettings = {
 };
 
 export const DEFAULT_PRAYER_COLOURS: PrayerColours = { accent: null, highlight: null, text: null };
+export const DEFAULT_PRAYER_ADJUSTMENTS: Record<PrayerName, number> = {
+  Fajr: 0,
+  Dhuhr: 0,
+  Asr: 0,
+  Maghrib: 0,
+  Isha: 0,
+};
+
+function clampAdjustment(val: unknown): number {
+  if (typeof val !== 'number' || !Number.isFinite(val)) return 0;
+  return Math.max(-15, Math.min(15, Math.round(val)));
+}
+
+function validatedAdjustments(value: unknown): Record<PrayerName, number> {
+  if (!value || typeof value !== 'object') return { ...DEFAULT_PRAYER_ADJUSTMENTS };
+  const raw = value as Partial<Record<PrayerName, unknown>>;
+  return {
+    Fajr: clampAdjustment(raw.Fajr),
+    Dhuhr: clampAdjustment(raw.Dhuhr),
+    Asr: clampAdjustment(raw.Asr),
+    Maghrib: clampAdjustment(raw.Maghrib),
+    Isha: clampAdjustment(raw.Isha),
+  };
+}
 
 function validHsb(value: unknown): HsbColour | null {
   if (!value || typeof value !== 'object') return null;
@@ -84,6 +111,7 @@ export function mergePrayerSettings(persisted: unknown, current: PrayerSettings)
     cityId: typeof saved.cityId === 'string' ? saved.cityId : DEFAULT_CITY_ID,
     useDeviceLocation: typeof saved.useDeviceLocation === 'boolean' ? saved.useDeviceLocation : true,
     hijriAdjustment: saved.hijriAdjustment === -1 || saved.hijriAdjustment === 1 ? saved.hijriAdjustment : 0,
+    ...(saved.adjustments ? { adjustments: validatedAdjustments(saved.adjustments) } : {}),
     notificationsEnabled: saved.notificationsEnabled === true,
     enabledPrayers: {
       Fajr: typeof enabled?.Fajr === 'boolean' ? enabled.Fajr : true,
@@ -106,6 +134,7 @@ export const usePrayerSettings = create<PrayerSettings>()(
       cityId: DEFAULT_CITY_ID,
       useDeviceLocation: true,
       hijriAdjustment: 0,
+      adjustments: { ...DEFAULT_PRAYER_ADJUSTMENTS },
       notificationsEnabled: false,
       enabledPrayers: defaultEnabledPrayers,
       advanceMinutes: 0,
@@ -116,6 +145,14 @@ export const usePrayerSettings = create<PrayerSettings>()(
       setCity: (cityId) => set({ cityId, useDeviceLocation: false }),
       setUseDeviceLocation: (useDeviceLocation) => set({ useDeviceLocation }),
       setHijriAdjustment: (hijriAdjustment) => set({ hijriAdjustment }),
+      setPrayerAdjustment: (prayer, minutes) =>
+        set((state) => ({
+          adjustments: {
+            ...(state.adjustments ?? DEFAULT_PRAYER_ADJUSTMENTS),
+            [prayer]: clampAdjustment(minutes),
+          },
+        })),
+      resetPrayerAdjustments: () => set({ adjustments: { ...DEFAULT_PRAYER_ADJUSTMENTS } }),
       setNotificationsEnabled: (notificationsEnabled) => set({ notificationsEnabled }),
       setPrayerEnabled: (prayer, enabled) => set((state) => ({ enabledPrayers: { ...state.enabledPrayers, [prayer]: enabled } })),
       setAdvanceMinutes: (advanceMinutes) => set({ advanceMinutes }),
@@ -130,13 +167,14 @@ export const usePrayerSettings = create<PrayerSettings>()(
     {
       name: 'jariya.prayer',
       storage: createJSONStorage(() => AsyncStorage),
-      partialize: ({ method, asrSchool, highLatitudeRule, cityId, useDeviceLocation, hijriAdjustment, notificationsEnabled, enabledPrayers, advanceMinutes, colours }) => ({
+      partialize: ({ method, asrSchool, highLatitudeRule, cityId, useDeviceLocation, hijriAdjustment, adjustments, notificationsEnabled, enabledPrayers, advanceMinutes, colours }) => ({
         method,
         asrSchool,
         highLatitudeRule,
         cityId,
         useDeviceLocation,
         hijriAdjustment,
+        adjustments,
         notificationsEnabled,
         enabledPrayers,
         advanceMinutes,

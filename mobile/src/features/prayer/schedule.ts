@@ -14,6 +14,7 @@ export type PrayerScheduleSettings = {
   asrSchool: AsrSchool;
   highLatitudeRule?: HighLatitudeRuleId;
   hijriAdjustment?: -1 | 0 | 1;
+  adjustments?: Partial<Record<PrayerName, number>>;
   cityId: string;
   city?: PrayerCity;
   advanceMinutes: 0 | 5 | 10 | 15 | 30;
@@ -52,6 +53,8 @@ export function buildPrayerSchedule(
     const times = calculatePrayerTimes(city, date, settings.method, settings.asrSchool, {
       highLatitudeRule: settings.highLatitudeRule,
       hijriAdjustment: settings.hijriAdjustment,
+      elevation: city.elevation,
+      adjustments: settings.adjustments,
     });
     for (const prayer of PRAYER_NAMES) {
       if (!settings.enabledPrayers[prayer]) continue;

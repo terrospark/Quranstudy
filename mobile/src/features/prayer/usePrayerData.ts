@@ -25,6 +25,8 @@ export function usePrayerData() {
   const calcOpts = {
     highLatitudeRule: settings.highLatitudeRule ?? 'auto',
     hijriAdjustment: settings.hijriAdjustment,
+    elevation: location.elevation,
+    adjustments: settings.adjustments,
   } as const;
   const times = calculatePrayerTimes(location, calendarDate, settings.method, settings.asrSchool, calcOpts);
   const tomorrow = calculatePrayerTimes(location, tomorrowDate, settings.method, settings.asrSchool, calcOpts);

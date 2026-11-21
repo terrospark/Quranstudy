@@ -1,10 +1,27 @@
 import * as Location from 'expo-location';
 import { useEffect } from 'react';
 import { create } from 'zustand';
-import { cityById, cityForTimeZone, DEFAULT_CITY_ID, type PrayerCity } from './cities';
+import { cityById, cityForTimeZone, DEFAULT_CITY_ID, PRAYER_CITIES, type PrayerCity } from './cities';
 import { usePrayerSettings } from './settings';
 
-export type PrayerLocation = Pick<PrayerCity, 'latitude' | 'longitude' | 'timeZone' | 'name'>;
+export type PrayerLocation = Pick<PrayerCity, 'latitude' | 'longitude' | 'elevation' | 'timeZone' | 'name'>;
+
+/** Finds the closest offline city within `maxDegrees` (~350 km) of the given coordinates. */
+function nearestCity(latitude: number, longitude: number, maxDegrees = 3.2): PrayerCity | undefined {
+  let best: PrayerCity | undefined;
+  let bestDistSq = maxDegrees * maxDegrees;
+  for (const city of PRAYER_CITIES) {
+    const dLat = city.latitude - latitude;
+    const dLon = city.longitude - longitude;
+    const distSq = dLat * dLat + dLon * dLon;
+    if (distSq < bestDistSq) {
+      bestDistSq = distSq;
+      best = city;
+    }
+  }
+  return best;
+}
+
 type LocationState = {
   current: PrayerLocation | null;
   status: 'idle' | 'loading' | 'available' | 'denied' | 'unavailable';
@@ -30,6 +47,11 @@ export function useCurrentPrayerLocation() {
 export function selectedPrayerLocation(current = useLocationState.getState().current): PrayerLocation {
   const settings = usePrayerSettings.getState();
   if (settings.useDeviceLocation && current) return current;
+  // If the user explicitly picked a city other than the default, honor their chosen city as the fallback.
+  if (settings.cityId && settings.cityId !== DEFAULT_CITY_ID) {
+    const chosen = cityById(settings.cityId);
+    return { ...chosen, name: chosen.name };
+  }
   if (settings.useDeviceLocation) {
     // No device fix yet (or permission declined): a city in the phone's own time zone is far closer
     // than the London default, so the times are at least in the right part of the world.
@@ -53,12 +75,18 @@ export async function requestPrayerLocation(): Promise<boolean> {
       return false;
     }
     const position = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
-    const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+    const matchedCity = nearestCity(position.coords.latitude, position.coords.longitude);
+    const deviceTimeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+    const rawAltitude = position.coords.altitude;
+    const elevation = typeof rawAltitude === 'number' && Number.isFinite(rawAltitude) && rawAltitude > 0
+      ? Math.round(rawAltitude)
+      : (matchedCity?.elevation ?? 0);
     state.setCurrent({
       latitude: position.coords.latitude,
       longitude: position.coords.longitude,
-      timeZone: timezone,
-      name: 'Current location',
+      elevation,
+      timeZone: matchedCity?.timeZone ?? deviceTimeZone,
+      name: matchedCity ? matchedCity.name : 'Current location',
     });
     state.setStatus('available');
     return true;

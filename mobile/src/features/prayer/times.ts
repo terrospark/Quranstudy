@@ -171,9 +171,27 @@ export const METHOD_SPECS: Record<CalculationMethodId, MethodAstronomicalSpec> =
 
 export const PRAYER_NAMES: readonly PrayerName[] = ['Fajr', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'];
 
+export type PrayerMinuteAdjustments = Partial<Record<PrayerName, number>>;
+
 export interface PrayerCalculationOptions {
   highLatitudeRule?: HighLatitudeRuleId;
   hijriAdjustment?: -1 | 0 | 1;
+  /** Meters above sea level for horizon-dip sunset/Maghrib calculation. */
+  elevation?: number;
+  /** Per-prayer manual minute adjustments (-15..+15 min). */
+  adjustments?: PrayerMinuteAdjustments;
+}
+
+/**
+ * Computes the apparent solar depression angle at sunset/sunrise for an observer at `elevationMeters`
+ * above sea level:
+ *   h0 = 50' (0.8333° refraction + solar semi-diameter) + 0.0347° * sqrt(elevationMeters)
+ * At elevated cities (e.g. Abuja at 480m, Medina at 608m, Riyadh at 612m), the horizon dips by
+ * 0.76°..0.86°, meaning actual sunset (Maghrib) occurs ~3–4 minutes later than sea-level 0m sunset.
+ */
+export function sunsetDepressionAngle(elevationMeters = 0): number {
+  const safeElevation = Number.isFinite(elevationMeters) && elevationMeters > 0 ? Math.min(elevationMeters, 5000) : 0;
+  return 50 / 60 + 0.0347 * Math.sqrt(safeElevation);
 }
 
 function resolveHighLatitudeRule(
@@ -215,6 +233,35 @@ export function buildCalculationParameters(
   result.highLatitudeRule = resolveHighLatitudeRule(options?.highLatitudeRule, coordinates);
   result.polarCircleResolution = PolarCircleResolution.AqrabYaum;
 
+  // Apply observer elevation horizon-dip correction to Maghrib for all sunset-based methods
+  // (Tehran uses its own 4.5° redness-disappearance angle).
+  const elevation = options?.elevation ?? 0;
+  if (method !== 'tehran' && elevation > 0) {
+    result.maghribAngle = sunsetDepressionAngle(elevation);
+  }
+
+  // Standard 1-minute precautionary Ihtiyat for Maghrib on methods where adhan left maghrib=0
+  // (matching adhan's +1m Dhuhr precaution), ensuring Maghrib is never called before the solar
+  // upper limb has completely vanished below local terrain and atmospheric refraction.
+  if (result.methodAdjustments.maghrib === 0 && method !== 'tehran' && method !== 'singapore') {
+    result.methodAdjustments = {
+      ...result.methodAdjustments,
+      maghrib: 1,
+    };
+  }
+
+  // Apply user per-prayer manual minute adjustments if configured.
+  if (options?.adjustments) {
+    result.adjustments = {
+      ...result.adjustments,
+      fajr: options.adjustments.Fajr ?? 0,
+      dhuhr: options.adjustments.Dhuhr ?? 0,
+      asr: options.adjustments.Asr ?? 0,
+      maghrib: options.adjustments.Maghrib ?? 0,
+      isha: options.adjustments.Isha ?? 0,
+    };
+  }
+
   // Official Umm al-Qura and Qatar calendars extend the Isha interval from 90 min to 120 min during Ramadan.
   if (method === 'umm-al-qura' || method === 'qatar') {
     const h = hijriDate(utcCalendarDate, options?.hijriAdjustment ?? 0);
@@ -228,7 +275,7 @@ export function buildCalculationParameters(
 
 /** Input date is interpreted as a calendar date in the selected location's timezone. */
 export function calculatePrayerTimes(
-  location: Pick<PrayerCity, 'latitude' | 'longitude'> & { timeZone?: string },
+  location: Pick<PrayerCity, 'latitude' | 'longitude' | 'elevation'> & { timeZone?: string },
   date: Date,
   method: CalculationMethodId = 'mwl',
   asrSchool: AsrSchool = 'standard',
@@ -239,8 +286,21 @@ export function calculatePrayerTimes(
   const localDate = new Date(date.getFullYear(), date.getMonth(), date.getDate(), 12);
   const utcCalendarDate = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate(), 12));
   const coords = new Coordinates(location.latitude, location.longitude);
-  const params = buildCalculationParameters(method, asrSchool, coords, utcCalendarDate, options);
+  const mergedOptions: PrayerCalculationOptions = {
+    ...options,
+    elevation: options?.elevation ?? location.elevation ?? 0,
+  };
+  const params = buildCalculationParameters(method, asrSchool, coords, utcCalendarDate, mergedOptions);
   const times = new PrayerTimes(coords, localDate, params);
+
+  // For interval-based Isha methods (Umm al-Qura & Qatar), adhan adds ishaInterval to raw 0m
+  // sunsetTime rather than elevation-corrected maghribTime. Keep Isha anchored to Maghrib + interval.
+  let ishaInstant = times.isha;
+  if (params.ishaInterval > 0) {
+    const ishaUserAdj = params.adjustments.isha || 0;
+    ishaInstant = new Date(times.maghrib.getTime() + (params.ishaInterval + ishaUserAdj) * 60_000);
+  }
+
   // adhan returns true instants; the rest of the feature works in the city's wall clock (UTC fields).
   const wall = (instant: Date) => (location.timeZone ? instantToWallTime(instant, location.timeZone) : instant);
   return {
@@ -248,13 +308,13 @@ export function calculatePrayerTimes(
     Dhuhr: wall(times.dhuhr),
     Asr: wall(times.asr),
     Maghrib: wall(times.maghrib),
-    Isha: wall(times.isha),
+    Isha: wall(ishaInstant),
   };
 }
 
 /** Computes Sunrise (Shuruq), Islamic Midnight, and Last Third of the Night (Tahajjud) in city wall time. */
 export function calculateSunnahTimes(
-  location: Pick<PrayerCity, 'latitude' | 'longitude'> & { timeZone?: string },
+  location: Pick<PrayerCity, 'latitude' | 'longitude' | 'elevation'> & { timeZone?: string },
   date: Date,
   method: CalculationMethodId = 'mwl',
   asrSchool: AsrSchool = 'standard',
@@ -263,7 +323,11 @@ export function calculateSunnahTimes(
   const localDate = new Date(date.getFullYear(), date.getMonth(), date.getDate(), 12);
   const utcCalendarDate = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate(), 12));
   const coords = new Coordinates(location.latitude, location.longitude);
-  const params = buildCalculationParameters(method, asrSchool, coords, utcCalendarDate, options);
+  const mergedOptions: PrayerCalculationOptions = {
+    ...options,
+    elevation: options?.elevation ?? location.elevation ?? 0,
+  };
+  const params = buildCalculationParameters(method, asrSchool, coords, utcCalendarDate, mergedOptions);
   const prayerTimes = new PrayerTimes(coords, localDate, params);
   const sunnah = new SunnahTimes(prayerTimes);
   const wall = (instant: Date) => (location.timeZone ? instantToWallTime(instant, location.timeZone) : instant);

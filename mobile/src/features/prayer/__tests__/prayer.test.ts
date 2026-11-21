@@ -11,6 +11,7 @@ import {
   CALCULATION_METHOD_IDS,
   formatPrayerTime,
   METHOD_SPECS,
+  sunsetDepressionAngle,
   wallTimeToInstant,
 } from '../times';
 import { Coordinates } from 'adhan';
@@ -56,9 +57,38 @@ const wallTimes = (hours: number[]): PrayerTimesByName => ({
 });
 
 describe('prayer calculations', () => {
-  it('ships a useful offline city list and safe default', () => {
-    expect(PRAYER_CITIES.length).toBeGreaterThanOrEqual(40);
+  it('ships a useful offline city list including Abuja and safe default', () => {
+    expect(PRAYER_CITIES.length).toBeGreaterThanOrEqual(42);
     expect(cityById('missing-city').id).toBe('london');
+    const abuja = cityById('abuja');
+    expect(abuja).toMatchObject({
+      id: 'abuja',
+      name: 'Abuja',
+      country: 'Nigeria',
+      elevation: 480,
+      timeZone: 'Africa/Lagos',
+    });
+  });
+
+  it('applies horizon-dip elevation correction and precautionary offset to Maghrib', () => {
+    const abuja = cityById('abuja');
+    const date = new Date(2025, 10, 21, 12);
+    expect(sunsetDepressionAngle(0)).toBeCloseTo(50 / 60, 4);
+    expect(sunsetDepressionAngle(480)).toBeGreaterThan(sunsetDepressionAngle(0));
+
+    const seaLevel = calculatePrayerTimes({ ...abuja, elevation: 0 }, date, 'mwl', 'standard', { elevation: 0 });
+    const elevated = calculatePrayerTimes(abuja, date, 'mwl', 'standard');
+    expect(elevated.Maghrib.getTime()).toBeGreaterThan(seaLevel.Maghrib.getTime());
+
+    // Manual per-prayer adjustment shifts Maghrib and anchored Umm al-Qura Isha together.
+    const baseUaq = calculatePrayerTimes(abuja, date, 'umm-al-qura', 'standard');
+    const adjustedUaq = calculatePrayerTimes(abuja, date, 'umm-al-qura', 'standard', {
+      adjustments: { Maghrib: 2 },
+    });
+    expect(adjustedUaq.Maghrib.getTime() - baseUaq.Maghrib.getTime()).toBe(120_000);
+    expect(adjustedUaq.Isha.getTime() - adjustedUaq.Maghrib.getTime()).toBe(
+      baseUaq.Isha.getTime() - baseUaq.Maghrib.getTime(),
+    );
   });
 
   it('calculates five valid local-clock prayer times and formats them without the device timezone', () => {
@@ -182,12 +212,19 @@ describe('prayer schedule and preferences', () => {
       enabledPrayers: { Fajr: true, Dhuhr: true, Asr: true, Maghrib: true, Isha: true },
       advanceMinutes: 0,
     } as PrayerSettings;
-    const merged = mergePrayerSettings({ method: 'invalid', cityId: 'paris', hijriAdjustment: 9, advanceMinutes: 7 }, current);
+    const merged = mergePrayerSettings({
+      method: 'invalid',
+      cityId: 'paris',
+      hijriAdjustment: 9,
+      advanceMinutes: 7,
+      adjustments: { Maghrib: 42, Fajr: -3 },
+    }, current);
     expect(merged.method).toBe('mwl');
     expect(merged.cityId).toBe('paris');
     expect(merged.hijriAdjustment).toBe(0);
     expect(merged.advanceMinutes).toBe(0);
     expect(merged.notificationsEnabled).toBe(false);
+    expect(merged.adjustments).toEqual({ Fajr: -3, Dhuhr: 0, Asr: 0, Maghrib: 15, Isha: 0 });
   });
 
   it('replaces only its own local notifications and schedules enabled prayers', async () => {
