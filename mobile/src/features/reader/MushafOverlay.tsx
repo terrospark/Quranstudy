@@ -154,7 +154,7 @@ export const MushafOverlay = memo(function MushafOverlay({
           hitSlop={6}
           style={styles.tool}
         >
-          <Icon name="tafsir" color={style.ink} size={15} />
+          <Icon name="tafsir" color={style.ink} size={18} />
         </Pressable>
         <Pressable
           accessibilityRole="button"
@@ -163,7 +163,7 @@ export const MushafOverlay = memo(function MushafOverlay({
           hitSlop={6}
           style={styles.tool}
         >
-          <Icon name="palette" color={style.ink} size={15} />
+          <Icon name="palette" color={style.ink} size={18} />
         </Pressable>
         <Pressable
           accessibilityRole="button"
@@ -172,7 +172,7 @@ export const MushafOverlay = memo(function MushafOverlay({
           hitSlop={6}
           style={styles.tool}
         >
-          <Icon name="bookmark" color={pageBookmarked ? INK[activeColour] : style.ink} size={15} />
+          <Icon name="bookmark" color={pageBookmarked ? INK[activeColour] : style.ink} size={18} />
         </Pressable>
         <Pressable
           accessibilityRole="button"
@@ -181,7 +181,7 @@ export const MushafOverlay = memo(function MushafOverlay({
           hitSlop={6}
           style={styles.tool}
         >
-          <Icon name="search" color={style.ink} size={15} />
+          <Icon name="search" color={style.ink} size={18} />
         </Pressable>
         <Pressable
           accessibilityRole="button"
@@ -190,7 +190,7 @@ export const MushafOverlay = memo(function MushafOverlay({
           hitSlop={6}
           style={styles.tool}
         >
-          <Icon name="more" color={style.ink} size={15} />
+          <Icon name="more" color={style.ink} size={18} />
         </Pressable>
       </View>
 
@@ -320,7 +320,7 @@ export const MushafOverlay = memo(function MushafOverlay({
             hitSlop={6}
             style={styles.control}
           >
-            <Icon name="stop" color={style.ink} size={15} />
+            <Icon name="stop" color={style.ink} size={17} />
           </Pressable>
         )}
 
@@ -335,7 +335,7 @@ export const MushafOverlay = memo(function MushafOverlay({
           hitSlop={6}
           style={[styles.play, { backgroundColor: style.play, opacity: disabled ? 0.5 : 1 }]}
         >
-          <Icon name={playing ? 'pause' : 'play'} color={style.playInk} size={18} />
+          <Icon name={playing ? 'pause' : 'play'} color={style.playInk} size={20} />
         </Pressable>
 
         <Pressable
@@ -361,7 +361,7 @@ export const MushafOverlay = memo(function MushafOverlay({
           hitSlop={8}
           style={styles.sliders}
         >
-          <Icon name="sliders" color={style.ink} size={19} />
+          <Icon name="sliders" color={style.ink} size={21} />
         </Pressable>
       </View>
     </View>
@@ -476,25 +476,25 @@ const styles = StyleSheet.create({
     fontFamily: font.uiSemiBold,
     fontSize: 11.5,
   },
-  input: { fontFamily: font.uiSemiBold, fontSize: 13.5, minWidth: 22, textAlign: 'center', padding: 0 },
-  pageTotal: { fontFamily: font.uiMedium, fontSize: 11 },
-  control: { width: 28, height: 34, alignItems: 'center', justifyContent: 'center' },
-  play: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
-  reciterWrap: { flex: 1, minHeight: 36, justifyContent: 'center', paddingHorizontal: 2 },
-  reciter: { fontFamily: font.uiMedium, fontSize: 13.5, textAlign: 'center' },
+  input: { fontFamily: font.uiSemiBold, fontSize: 14, minWidth: 24, textAlign: 'center', padding: 0 },
+  pageTotal: { fontFamily: font.uiMedium, fontSize: 11.5 },
+  control: { width: 32, height: 36, alignItems: 'center', justifyContent: 'center' },
+  play: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
+  reciterWrap: { flex: 1, minHeight: 38, justifyContent: 'center', paddingHorizontal: 2 },
+  reciter: { fontFamily: font.uiMedium, fontSize: 14, textAlign: 'center' },
   reciterSub: { fontFamily: font.ui, fontSize: 10.5, textAlign: 'center', marginTop: 1 },
-  sliders: { width: 34, height: 38, alignItems: 'center', justifyContent: 'center' },
+  sliders: { width: 36, height: 40, alignItems: 'center', justifyContent: 'center' },
   dotRing: {
-    width: 22,
-    height: 22,
-    borderRadius: 11,
-    borderWidth: 1.6,
+    width: 25,
+    height: 25,
+    borderRadius: 12.5,
+    borderWidth: 1.8,
     borderColor: 'transparent',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  dot: { width: 15, height: 15, borderRadius: 7.5, alignItems: 'center', justifyContent: 'center' },
-  dotCenter: { width: 4.5, height: 4.5, borderRadius: 2.25, backgroundColor: '#FFFFFF' },
-  rowDivider: { width: 1, height: 15, marginHorizontal: 2 },
-  tool: { width: 26, height: 26, alignItems: 'center', justifyContent: 'center' },
+  dot: { width: 17, height: 17, borderRadius: 8.5, alignItems: 'center', justifyContent: 'center' },
+  dotCenter: { width: 5, height: 5, borderRadius: 2.5, backgroundColor: '#FFFFFF' },
+  rowDivider: { width: 1, height: 17, marginHorizontal: 2 },
+  tool: { width: 30, height: 30, alignItems: 'center', justifyContent: 'center' },
 });
