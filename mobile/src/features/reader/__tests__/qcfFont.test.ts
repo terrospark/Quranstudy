@@ -1,3 +1,6 @@
+import React from 'react';
+import { StyleSheet } from 'react-native';
+import { render, screen } from '@testing-library/react-native';
 import * as Font from 'expo-font';
 import {
   __resetQcfFontsForTests,
@@ -9,6 +12,7 @@ import {
 } from '../qcfFont';
 import { fitQcfPageBox, QCF_LINE_RATIO, QCF_OPENING_LINE_EM, QCF_REGULAR_LINE_EM } from '../mushafLayout';
 import { getMushafStyle, MUSHAF_STYLE_IDS } from '../mushafStyles';
+import { SurahBanner } from '../SurahBanner';
 
 jest.mock('expo-font', () => ({
   isLoaded: jest.fn(() => false),
@@ -140,6 +144,16 @@ describe('Mushaf themes', () => {
     expect(getMushafStyle('night').page).toBe('#15171A');
     expect(getMushafStyle('night').ink).toBe('#EDE9E1');
     expect(getMushafStyle('warm').isDark).toBe(false);
+  });
+
+  it.each(MUSHAF_STYLE_IDS)('renders SurahBanner in %s style with centered UthmanicHafs calligraphy', async (styleId) => {
+    const style = getMushafStyle(styleId);
+    await render(React.createElement(SurahBanner, { name: 'سُورَةُ البقرة ', height: 38, style }));
+    const title = screen.getByText('سُورَةُ البقرة');
+    const textStyle = StyleSheet.flatten(title.props.style);
+    expect(textStyle.fontFamily).toBe('UthmanicHafs');
+    expect(textStyle.textAlign).toBe('center');
+    expect(textStyle.color).toBe(style.bannerNameInk);
   });
 });
 

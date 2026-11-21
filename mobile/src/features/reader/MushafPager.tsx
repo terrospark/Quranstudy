@@ -614,7 +614,7 @@ const MushafSurahPanel = memo(function MushafSurahPanel({
 }) {
   const lineBox = fit?.lineBox ?? 34;
   const fontSize = fit?.fontSize ?? 20;
-  const banner = Math.round(lineBox * 1.1);
+  const banner = Math.round(lineBox * 1.18);
   return (
     <View testID="mushaf-chapter-header" style={{ height: fit?.headerBox, flexShrink: 0, justifyContent: 'center', overflow: 'hidden' }}>
       <SurahBanner name={`${SURAH_BANNER_PREFIX}${chapter?.nameArabic ?? chapterId}`} style={style} height={banner} />

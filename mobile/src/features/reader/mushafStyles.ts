@@ -23,10 +23,11 @@ export interface MushafStyle {
   rule: string;
   /** Tactile inner book-spine shadow tint at the binding edge. */
   spine: string;
-  /** Surah banner: frame, band fill, flower/curl accent, cartouche fill & ink. */
+  /** Surah banner: frame, band fill, flower/curl accent, secondary gold/filigree, cartouche fill & ink. */
   bannerFrame: string;
   bannerBand: string;
   bannerAccent: string;
+  bannerGold?: string;
   bannerCartouche: string;
   bannerNameInk: string;
   /** Ayah medallion ring + numeral. */
@@ -53,8 +54,9 @@ export const MUSHAF_STYLES: Record<MushafStyleId, MushafStyle> = {
     rule: '#0B7A5B',
     spine: 'rgba(20, 20, 16, 0.055)',
     bannerFrame: '#0B7A5B',
-    bannerBand: '#F3F7F4',
+    bannerBand: '#EBF5F0',
     bannerAccent: '#0B7A5B',
+    bannerGold: '#C59B27',
     bannerCartouche: '#FFFFFF',
     bannerNameInk: '#0D261E',
     medallion: '#0E8F6B',
@@ -78,6 +80,7 @@ export const MUSHAF_STYLES: Record<MushafStyleId, MushafStyle> = {
     bannerFrame: '#196B88',
     bannerBand: '#D8F1FB',
     bannerAccent: '#D93D75',
+    bannerGold: '#196B88',
     bannerCartouche: '#FFFFFF',
     bannerNameInk: '#0F2530',
     medallion: '#D93D75',
@@ -101,6 +104,7 @@ export const MUSHAF_STYLES: Record<MushafStyleId, MushafStyle> = {
     bannerFrame: '#8B6926',
     bannerBand: '#ECE0C3',
     bannerAccent: '#8B6926',
+    bannerGold: '#B58932',
     bannerCartouche: '#FAF4E4',
     bannerNameInk: '#241B0E',
     medallion: '#8B6926',
@@ -124,6 +128,7 @@ export const MUSHAF_STYLES: Record<MushafStyleId, MushafStyle> = {
     bannerFrame: '#B89A5B',
     bannerBand: '#1E2126',
     bannerAccent: '#D7B56D',
+    bannerGold: '#9E8248',
     bannerCartouche: '#15171A',
     bannerNameInk: '#F0ECE4',
     medallion: '#D7B56D',

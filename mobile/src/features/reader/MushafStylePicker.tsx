@@ -28,8 +28,18 @@ function Thumbnail({ id }: { id: MushafStyleId }) {
       <View style={[styles.thumbSpine, { backgroundColor: s.spine }]} />
       <View style={[styles.thumbBanner, { borderColor: s.bannerFrame, backgroundColor: s.bannerBand }]}>
         <View style={[styles.thumbCartouche, { borderColor: s.bannerFrame, backgroundColor: s.bannerCartouche }]}>
-          <Text style={{ color: s.bannerNameInk, fontSize: 7.5, fontFamily: 'NotoKufiArabic-SemiBold' }} accessibilityLanguage="ar">
-            سورة البقرة
+          <Text
+            style={{
+              color: s.bannerNameInk,
+              fontSize: 9,
+              lineHeight: 13,
+              fontFamily: 'UthmanicHafs',
+              textAlign: 'center',
+              includeFontPadding: false,
+            }}
+            accessibilityLanguage="ar"
+          >
+            سُورَةُ البقرة
           </Text>
         </View>
       </View>
