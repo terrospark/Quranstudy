@@ -297,3 +297,31 @@ jest.mock('./src/audio/bismillah', () => ({
   bismillahCached: () => null,
   bismillahFor: async () => null,
 }));
+
+// Set default gcTime to Infinity for QueryClient in tests to prevent open handle timers
+jest.mock('@tanstack/react-query', () => {
+  const actual = jest.requireActual('@tanstack/react-query');
+  class MockQueryClient extends actual.QueryClient {
+    constructor(config: Record<string, any> = {}) {
+      super({
+        ...config,
+        defaultOptions: {
+          ...config?.defaultOptions,
+          queries: {
+            gcTime: Infinity,
+            ...config?.defaultOptions?.queries,
+          },
+          mutations: {
+            gcTime: Infinity,
+            ...config?.defaultOptions?.mutations,
+          },
+        },
+      });
+    }
+  }
+  return {
+    ...actual,
+    QueryClient: MockQueryClient,
+  };
+});
+

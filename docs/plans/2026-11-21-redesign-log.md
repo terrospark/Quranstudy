@@ -187,3 +187,27 @@
    - All 174 mobile Jest test suites passed (1,451 tests).
    - All 50 server test files passed (235 tests).
    - 604/604 pages and 8,820/8,820 lines passed zero-defect cross-check audit.
+
+## Phase 8: MVP Launch Readiness
+**Date:** 2026-11-21
+**Commit:** `chore(release): MVP launch readiness`
+
+### What Changed
+1. **Account Deletion & Data Privacy (App Store Guideline 5.1.1(v)):**
+   - Verified end-to-end account deletion: `DELETE /me` endpoint on server (`server/src/account/routes.ts`), client hook `useDeleteAccount` (`mobile/src/api/account.ts`), and 2-step destructive confirmation sheet requiring the user to type "DELETE" (`mobile/src/features/account/AccountSection.tsx`).
+2. **Performance Monitoring & Swipe Smoothness:**
+   - Implemented dev-only frame drop / FPS overlay (`mobile/src/ui/perf/FpsOverlay.tsx`), mounted to root `_layout.tsx`.
+   - Measures instantaneous frame delta over rolling 60-frame window, detects dropped frames exceeding 24ms budget, and displays real-time status pill.
+   - Added unit test suite `mobile/src/ui/perf/__tests__/FpsOverlay.test.tsx`.
+3. **Jest Open-Handle Resolution:**
+   - Isolated open handle warning under Jest to React Query's default garbage collection timers (`gcTime: 5min`).
+   - Configured `gcTime: Infinity` under test in `mobile/src/api/queryClient.ts` and `mobile/jest.setup.ts`, eliminating worker teardown warnings and enabling clean graceful test exits.
+4. **App Icons & Splash Screen:**
+   - Verified `mobile/app.json` configuration for Limestone (`#ECEEEA`) and Madinah Night (`#0B1A15`) splash screens, predictive back gestures, and monochrome adaptive icons.
+5. **Empty, Offline & Error States:**
+   - Verified state handling across Today, Mushaf, Hifz, and Search tabs with plain descriptive copy and actionable recovery steps.
+6. **Full Verification:**
+   - Mobile TypeScript (`tsc --noEmit`): 0 errors.
+   - Mobile Test Suites: 175 passed (1,452 tests passed).
+   - Server Test Files: 50 passed (235 tests passed).
+   - Complete Quran Cross-Check Audit: 604/604 pages, 8,820/8,820 lines, 114 surahs, 6,236 verses passed zero-defect validation.

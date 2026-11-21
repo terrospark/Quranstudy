@@ -12,6 +12,7 @@ import { JeemIntro } from '../src/ui/brand/JeemIntro';
 import { ThemeStatusBar, useJariya } from '../src/theme/theme';
 import { useAppearanceSync } from '../src/theme/appearanceSync';
 import { fonts } from '../src/theme/fonts';
+import { FpsOverlay } from '../src/ui/perf/FpsOverlay';
 
 function useAppStateFocus() {
   useEffect(() => {
@@ -125,6 +126,7 @@ export default function RootLayout() {
         <ThemeStatusBar />
         <Gate />
         {!introDone && <JeemIntro onDone={finishIntro} />}
+        {__DEV__ && <FpsOverlay />}
       </QueryClientProvider>
     </GestureHandlerRootView>
   );
