@@ -154,7 +154,7 @@ export const MushafOverlay = memo(function MushafOverlay({
           hitSlop={6}
           style={styles.tool}
         >
-          <Icon name="tafsir" color={style.ink} size={16} />
+          <Icon name="tafsir" color={style.ink} size={15} />
         </Pressable>
         <Pressable
           accessibilityRole="button"
@@ -163,7 +163,7 @@ export const MushafOverlay = memo(function MushafOverlay({
           hitSlop={6}
           style={styles.tool}
         >
-          <Icon name="palette" color={style.ink} size={16} />
+          <Icon name="palette" color={style.ink} size={15} />
         </Pressable>
         <Pressable
           accessibilityRole="button"
@@ -172,23 +172,7 @@ export const MushafOverlay = memo(function MushafOverlay({
           hitSlop={6}
           style={styles.tool}
         >
-          <Icon name="bookmark" color={pageBookmarked ? INK[activeColour] : style.ink} size={16} />
-        </Pressable>
-        <Pressable
-          testID="mushaf-scrubber-toggle"
-          accessibilityRole="button"
-          accessibilityLabel="Page scrubber"
-          accessibilityState={{ expanded: showScrubber }}
-          onPress={() => {
-            void haptics.tick();
-            setShowScrubber((v) => !v);
-          }}
-          hitSlop={6}
-          style={[styles.juzBadgeBtn, showScrubber && { backgroundColor: inputBg }]}
-        >
-          <Text allowFontScaling={false} style={[styles.juzBadgeText, { color: style.ink }]}>
-            {`J${currentJuz}`}
-          </Text>
+          <Icon name="bookmark" color={pageBookmarked ? INK[activeColour] : style.ink} size={15} />
         </Pressable>
         <Pressable
           accessibilityRole="button"
@@ -197,7 +181,7 @@ export const MushafOverlay = memo(function MushafOverlay({
           hitSlop={6}
           style={styles.tool}
         >
-          <Icon name="search" color={style.ink} size={16} />
+          <Icon name="search" color={style.ink} size={15} />
         </Pressable>
         <Pressable
           accessibilityRole="button"
@@ -206,7 +190,7 @@ export const MushafOverlay = memo(function MushafOverlay({
           hitSlop={6}
           style={styles.tool}
         >
-          <Icon name="more" color={style.ink} size={16} />
+          <Icon name="more" color={style.ink} size={15} />
         </Pressable>
       </View>
 
@@ -266,7 +250,7 @@ export const MushafOverlay = memo(function MushafOverlay({
               <Pressable
                 key={s.label}
                 accessibilityRole="button"
-                accessibilityLabel={`Step page ${s.label}`}
+                accessibilityLabel={s.delta === -1 ? 'Previous page' : s.delta === 1 ? 'Next page' : `Step page ${s.label}`}
                 onPress={() => stepPage(s.delta)}
                 style={[styles.stepChip, { backgroundColor: inputBg }]}
               >
@@ -288,16 +272,6 @@ export const MushafOverlay = memo(function MushafOverlay({
         ]}
       >
         <View style={[styles.pageChip, { backgroundColor: inputBg }]}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Previous page"
-            disabled={page <= 1}
-            onPress={() => stepPage(-1)}
-            hitSlop={6}
-            style={[styles.pageStepBtn, page <= 1 && { opacity: 0.35 }]}
-          >
-            <Text allowFontScaling={false} style={[styles.pageStepGlyph, { color: style.ink }]}>−</Text>
-          </Pressable>
           <TextInput
             testID="mushaf-page-input"
             accessibilityLabel="Page number"
@@ -320,18 +294,21 @@ export const MushafOverlay = memo(function MushafOverlay({
             }}
             style={[styles.input, { color: style.ink }]}
           />
-          <Text allowFontScaling={false} style={[styles.pageTotal, { color: style.muted }]}>
-            /{MUSHAF_PAGES}
-          </Text>
           <Pressable
+            testID="mushaf-scrubber-toggle"
             accessibilityRole="button"
-            accessibilityLabel="Next page"
-            disabled={page >= MUSHAF_PAGES}
-            onPress={() => stepPage(1)}
+            accessibilityLabel="Page scrubber"
+            accessibilityState={{ expanded: showScrubber }}
+            onPress={() => {
+              void haptics.tick();
+              setShowScrubber((v) => !v);
+            }}
             hitSlop={6}
-            style={[styles.pageStepBtn, page >= MUSHAF_PAGES && { opacity: 0.35 }]}
+            style={styles.pageTotalBtn}
           >
-            <Text allowFontScaling={false} style={[styles.pageStepGlyph, { color: style.ink }]}>+</Text>
+            <Text allowFontScaling={false} style={[styles.pageTotal, { color: showScrubber ? INK[activeColour] : style.muted }]}>
+              /{MUSHAF_PAGES} ▾
+            </Text>
           </Pressable>
         </View>
 
@@ -392,13 +369,15 @@ export const MushafOverlay = memo(function MushafOverlay({
 });
 
 const styles = StyleSheet.create({
-  anchor: { alignItems: 'center', gap: 8, width: '100%', paddingHorizontal: 14 },
+  anchor: { alignItems: 'center', gap: 8, width: '100%', paddingHorizontal: 18 },
   markerRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
+    justifyContent: 'center',
+    gap: 5,
+    maxWidth: '100%',
+    paddingHorizontal: 11,
+    paddingVertical: 5,
     borderRadius: 999,
     borderWidth: StyleSheet.hairlineWidth,
   },
@@ -406,11 +385,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    minHeight: 54,
+    minHeight: 52,
     width: '100%',
-    maxWidth: 460,
+    maxWidth: 420,
     paddingHorizontal: 10,
-    borderRadius: 27,
+    borderRadius: 26,
     borderWidth: 1,
   },
   shadowLight: {
@@ -431,36 +410,17 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     borderRadius: 14,
-    paddingHorizontal: 5,
-    height: 34,
-    gap: 2,
+    paddingHorizontal: 8,
+    height: 33,
   },
-  pageStepBtn: {
-    width: 22,
-    height: 28,
-    alignItems: 'center',
+  pageTotalBtn: {
+    height: 30,
     justifyContent: 'center',
-  },
-  pageStepGlyph: {
-    fontFamily: font.uiSemiBold,
-    fontSize: 15,
-    lineHeight: 17,
-  },
-  juzBadgeBtn: {
-    paddingHorizontal: 7,
-    height: 24,
-    borderRadius: 10,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  juzBadgeText: {
-    fontFamily: font.uiSemiBold,
-    fontSize: 11,
-    letterSpacing: 0.2,
+    paddingLeft: 1,
   },
   scrubberCard: {
     width: '100%',
-    maxWidth: 460,
+    maxWidth: 420,
     borderRadius: 20,
     borderWidth: StyleSheet.hairlineWidth,
     paddingHorizontal: 12,
@@ -516,25 +476,25 @@ const styles = StyleSheet.create({
     fontFamily: font.uiSemiBold,
     fontSize: 11.5,
   },
-  input: { fontFamily: font.uiSemiBold, fontSize: 14, minWidth: 24, textAlign: 'center', padding: 0 },
-  pageTotal: { fontFamily: font.ui, fontSize: 11, marginLeft: 1 },
-  control: { width: 30, height: 34, alignItems: 'center', justifyContent: 'center' },
-  play: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
-  reciterWrap: { flex: 1, minHeight: 38, justifyContent: 'center', paddingHorizontal: 2 },
-  reciter: { fontFamily: font.uiMedium, fontSize: 14, textAlign: 'center' },
+  input: { fontFamily: font.uiSemiBold, fontSize: 13.5, minWidth: 22, textAlign: 'center', padding: 0 },
+  pageTotal: { fontFamily: font.uiMedium, fontSize: 11 },
+  control: { width: 28, height: 34, alignItems: 'center', justifyContent: 'center' },
+  play: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
+  reciterWrap: { flex: 1, minHeight: 36, justifyContent: 'center', paddingHorizontal: 2 },
+  reciter: { fontFamily: font.uiMedium, fontSize: 13.5, textAlign: 'center' },
   reciterSub: { fontFamily: font.ui, fontSize: 10.5, textAlign: 'center', marginTop: 1 },
-  sliders: { width: 36, height: 40, alignItems: 'center', justifyContent: 'center' },
+  sliders: { width: 34, height: 38, alignItems: 'center', justifyContent: 'center' },
   dotRing: {
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-    borderWidth: 1.8,
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    borderWidth: 1.6,
     borderColor: 'transparent',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  dot: { width: 16, height: 16, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
-  dotCenter: { width: 5, height: 5, borderRadius: 2.5, backgroundColor: '#FFFFFF' },
-  rowDivider: { width: 1, height: 16, marginHorizontal: 2 },
-  tool: { width: 28, height: 28, alignItems: 'center', justifyContent: 'center' },
+  dot: { width: 15, height: 15, borderRadius: 7.5, alignItems: 'center', justifyContent: 'center' },
+  dotCenter: { width: 4.5, height: 4.5, borderRadius: 2.25, backgroundColor: '#FFFFFF' },
+  rowDivider: { width: 1, height: 15, marginHorizontal: 2 },
+  tool: { width: 26, height: 26, alignItems: 'center', justifyContent: 'center' },
 });
