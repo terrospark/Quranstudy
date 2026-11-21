@@ -40,7 +40,7 @@ export function ReaderHeaderSwift({ chapter, meta, onClose, portion, onTafsir, r
   const name = useChipName(chapter, meta);
   const { width } = useWindowDimensions();
 
-  const isMushaf = layout === 'mushaf' || layout === 'freeroam';
+  const isMushaf = layout === 'mushaf';
   const ink = isMushaf ? mushafStyle.ink : j.ink;
   const muted = isMushaf ? mushafStyle.muted : j.muted;
 

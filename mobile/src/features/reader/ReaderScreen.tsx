@@ -39,7 +39,7 @@ import { useCollapsingBar } from './useCollapsingBar';
 import { useReadingTimer } from './useReadingTimer';
 import { VerseTile, type WirdMark } from './VerseTile';
 import { MushafLine, MushafPageFooter, type MushafItem } from './MushafLines';
-import { MushafFreeroam } from './MushafFreeroam';
+import { FreeroamReader } from './FreeroamReader';
 import { MushafPager, type MushafPagerHandle } from './MushafPager';
 import { MushafOverlay } from './MushafOverlay';
 import { getMushafStyle } from './mushafStyles';
@@ -136,7 +136,7 @@ export function ReaderScreen({ chapter, initialVerse, initialPage }: Props) {
   const highlightStyle = useReaderSettings((s) => s.highlightStyle);
   const readerColors = readingStyleColors(readerStyle, j);
   const mushafStyle = getMushafStyle(useReaderSettings((s) => s.mushafStyle));
-  const isMushafMode = layout === 'mushaf' || layout === 'freeroam';
+  const isMushafMode = layout === 'mushaf';
   // The page-fetch query is already cached by the pager; reading it here gives the header its
   // "Page N, Juz' N" subtitle without a second request.
   const { data: pageVerses } = useVersesByPage(isMushafMode ? mushafPage : 0, translationId);
@@ -590,7 +590,6 @@ export function ReaderScreen({ chapter, initialVerse, initialPage }: Props) {
   const canMountMushafImmediately = isMushafMode
     && !verses.error
     && (initialPage != null || (meta?.firstPage != null && !initialVerse));
-  const MushafComponent = layout === 'freeroam' ? MushafFreeroam : MushafPager;
   let body;
   if (verses.error) {
     body = (
@@ -600,7 +599,7 @@ export function ReaderScreen({ chapter, initialVerse, initialPage }: Props) {
     );
   } else if (canMountMushafImmediately || (isMushafMode && !verses.isLoading && verses.data)) {
     body = (
-      <MushafComponent
+      <MushafPager
         ref={pagerRef}
         chapter={chapter}
         meta={meta}
@@ -626,6 +625,31 @@ export function ReaderScreen({ chapter, initialVerse, initialPage }: Props) {
       <View style={[styles.loading, { paddingTop: top }]}>
         <ShimmerList rows={6} rowHeight={120} gap={16} />
       </View>
+    );
+  } else if (layout === 'freeroam') {
+    body = (
+      <FreeroamReader
+        verses={verses.data}
+        script={script}
+        tajweed={tajweed}
+        fontScale={fontScale}
+        translationScale={translationScale}
+        showTranslation={showTranslation}
+        readerStyle={readerStyle}
+        highlightStyle={highlightStyle}
+        playingVerseKey={playingVerseKey}
+        startingVerseKey={highlightedStartingVerseKey}
+        initialVerse={initialVerse}
+        top={top}
+        bottom={insets.bottom + BOTTOM_CLEARANCE}
+        header={surahHeader}
+        footer={surahFooter}
+        onVersePress={(v) => onPlayAyah(v.verseKey)}
+        onScrollBeginDrag={onScrollBeginDrag}
+        onScrollEndDrag={onScrollEndDrag}
+        onMomentumScrollEnd={onMomentumScrollEnd}
+        onScroll={onScroll}
+      />
     );
   } else {
     body = (

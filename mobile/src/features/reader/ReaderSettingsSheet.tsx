@@ -114,7 +114,7 @@ export function ReaderSettingsSheet() {
   const isCustomized = hasCustomReaderVisualSettings(settings);
   const activeMushafStyle = getMushafStyle(mushafStyle);
   const pageColors = readingStyleColors(readerStyle, j);
-  const isMushafLayout = layout === 'mushaf' || layout === 'freeroam';
+  const isMushafLayout = layout === 'mushaf';
   const previewHl = verseHighlight(j, isMushafLayout ? 'classic' : readerStyle, highlightStyle, glowColour);
   const previewFace = isMushafLayout ? mushafFace(script) : arabicFace(script);
   const activeScriptLabel = SCRIPTS.find((s) => s.value === script)?.label ?? 'Uthmani';
@@ -258,8 +258,8 @@ export function ReaderSettingsSheet() {
               ]}
             >
               {isMushafLayout
-                ? `${layout === 'freeroam' ? copy.readerLayoutFreeroam : copy.readerLayoutMushaf} · ${activeMushafStyle.name} · ${activeScriptLabel} · ${Math.round(fontScale * 100)}%`
-                : `${copy.readerLayoutWordByWord} · ${READING_STYLE_COPY[readerStyle]} · ${activeScriptLabel} · ${Math.round(fontScale * 100)}%`}
+                ? `${copy.readerLayoutMushaf} · ${activeMushafStyle.name} · ${activeScriptLabel} · ${Math.round(fontScale * 100)}%`
+                : `${layout === 'freeroam' ? copy.readerLayoutFreeroam : copy.readerLayoutWordByWord} · ${READING_STYLE_COPY[readerStyle]} · ${activeScriptLabel} · ${Math.round(fontScale * 100)}%`}
             </Text>
           </View>
         </View>

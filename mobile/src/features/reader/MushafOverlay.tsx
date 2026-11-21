@@ -60,7 +60,6 @@ export const MushafOverlay = memo(function MushafOverlay({
   const recolourChapter = useMushafHighlights((s) => s.recolourChapter);
   const glowColour = useReaderSettings((s) => s.glowColour);
   const setGlowColour = useReaderSettings((s) => s.setGlowColour);
-  const layout = useReaderSettings((s) => s.layout);
   const activeColour: MushafHighlightColour = glowColour !== 'accent' ? glowColour : colour;
   // Keep a local draft so digits can be typed cleanly; refresh when swiping changes the page.
   const [draft, setDraft] = useState(String(page));
@@ -194,20 +193,6 @@ export const MushafOverlay = memo(function MushafOverlay({
           <Icon name="more" color={style.ink} size={18} />
         </Pressable>
         <View style={[styles.rowDivider, { backgroundColor: dividerColor }]} />
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={layout === 'freeroam' ? 'Switch to Paged Mushaf' : 'Switch to Freeroam Mushaf'}
-          onPress={() => {
-            void haptics.select();
-            useReaderSettings.getState().setLayout(layout === 'freeroam' ? 'mushaf' : 'freeroam');
-          }}
-          hitSlop={6}
-          style={[styles.studyChip, { backgroundColor: inputBg, marginRight: 2 }]}
-        >
-          <Text allowFontScaling={false} style={[styles.studyChipText, { color: style.medallion }]}>
-            {layout === 'freeroam' ? 'Paged' : 'Freeroam'}
-          </Text>
-        </Pressable>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Switch to Word-by-Word"
