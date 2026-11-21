@@ -152,9 +152,9 @@ export function ReaderScreen({ chapter, initialVerse, initialPage }: Props) {
   // During a guided session a bar sits under the header, so the text starts below both.
   const sessionBar = useSessionBarVisible('read');
   const headerBottom = insets.top + HEADER_HEIGHT + (sessionBar ? SESSION_BAR_HEIGHT : 0);
-  // Full-bleed printed page frame: uses the full safe-area height with the header and audio pill
-  // floating cleanly over top/bottom. Frozen per orientation so toggling chrome never reflows a line.
-  const mushafTop = stableInsets.top + 6;
+  // Printed page frame clears the top header bar (`HEADER_HEIGHT`) so the top bar never overlaps
+  // the page's Juz'/Surah strip or top ayahs, and remains frozen across chrome toggles.
+  const mushafTop = stableInsets.top + HEADER_HEIGHT + (sessionBar ? SESSION_BAR_HEIGHT : 0) + 6;
   const mushafBottom = stableInsets.bottom + 4;
   const keys = useMemo(() => verses.data?.map((v) => v.verseKey), [verses.data]);
   // The text is read in the band between the header and the bottom controls; it follows the
