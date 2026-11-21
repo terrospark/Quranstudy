@@ -1,6 +1,7 @@
 import { memo } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, G, Path, Polygon, Rect } from 'react-native-svg';
+import { withAlpha } from '../../theme/contrast';
 import { MAX_FONT_SCALE } from '../../theme/type';
 import { getMushafStyle, type MushafStyle } from './mushafStyles';
 
@@ -9,8 +10,8 @@ import { getMushafStyle, type MushafStyle } from './mushafStyles';
  * arabesque end-panels, 8-pointed khatam star-rosettes, and a dead-center scalloped cartouche
  * holding the surah name in KFGQPC UthmanicHafs calligraphy.
  *
- * Each Mushaf style (Madinah Green, Cyan & Rose, Warm Parchment, Madinah Night) carries its
- * own dual-tone illumination palette and ornament detailing.
+ * When `onPress` is provided, the banner acts as a smart surah-selection chip that opens the
+ * Surah & Juz map directly from the Mushaf page.
  */
 export const SurahBanner = memo(function SurahBanner({
   name,
@@ -19,6 +20,7 @@ export const SurahBanner = memo(function SurahBanner({
   color,
   revelationPlace,
   versesCount,
+  onPress,
 }: {
   name: string;
   height: number;
@@ -30,6 +32,8 @@ export const SurahBanner = memo(function SurahBanner({
   revelationPlace?: string;
   /** Optional ayah count for illuminated side medallions. */
   versesCount?: number;
+  /** Optional tap handler turning the banner into a smart surah selector chip. */
+  onPress?: () => void;
 }) {
   const s = style ?? styleFromLegacyColor(color);
   const cleanName = name.trim();
@@ -39,17 +43,17 @@ export const SurahBanner = memo(function SurahBanner({
   // Strip diacritics when measuring visual character count so long names like "سُورَةُ الممتحنة" scale cleanly.
   const baseCharCount = cleanName.replace(/[\u064B-\u065F\u0670]/g, '').length;
   const nameSize = baseCharCount > 13
-    ? Math.max(11.5, Math.round(height * 0.39))
+    ? Math.max(11.5, Math.round(height * 0.4))
     : baseCharCount > 10
-      ? Math.max(12.5, Math.round(height * 0.43))
-      : Math.max(13.5, Math.round(height * 0.47));
+      ? Math.max(13, Math.round(height * 0.45))
+      : Math.max(14, Math.round(height * 0.5));
   const earSize = Math.max(6, Math.round(height * 0.22));
   void revelationPlace;
   void versesCount;
 
-  return (
+  const content = (
     <View
-      accessibilityLabel={`Surah ${cleanName}`}
+      accessibilityLabel={onPress ? undefined : `Surah ${cleanName}`}
       style={[
         styles.outer,
         {
@@ -103,26 +107,40 @@ export const SurahBanner = memo(function SurahBanner({
                 styles.cartoucheInnerRing,
                 {
                   borderRadius: Math.max(4, cartoucheRadius - 2),
-                  borderColor: `${gold}88`,
+                  borderColor: `${gold}99`,
                 },
               ]}
             />
-            <Text
-              accessibilityLanguage="ar"
-              allowFontScaling={false}
-              maxFontSizeMultiplier={MAX_FONT_SCALE}
-              numberOfLines={1}
-              style={[
-                styles.name,
-                {
-                  color: s.bannerNameInk,
-                  fontSize: nameSize,
-                  lineHeight: Math.max(16, Math.round(cartoucheHeight - 3)),
-                },
-              ]}
-            >
-              {cleanName}
-            </Text>
+            <View style={styles.cartoucheContent}>
+              {onPress && (
+                <Text
+                  accessibilityElementsHidden
+                  allowFontScaling={false}
+                  style={[styles.chevronHint, { color: gold }]}
+                >
+                  ▾
+                </Text>
+              )}
+              <Text
+                accessibilityLanguage="ar"
+                allowFontScaling={false}
+                maxFontSizeMultiplier={MAX_FONT_SCALE}
+                numberOfLines={1}
+                style={[
+                  styles.name,
+                  {
+                    color: s.bannerNameInk,
+                    fontSize: nameSize,
+                    lineHeight: Math.max(16, Math.round(cartoucheHeight - 3)),
+                    textShadowColor: withAlpha(gold, 0.24),
+                    textShadowOffset: { width: 0, height: 0.5 },
+                    textShadowRadius: 1.5,
+                  },
+                ]}
+              >
+                {cleanName}
+              </Text>
+            </View>
           </View>
 
           {/* Right finial lobe */}
@@ -144,6 +162,22 @@ export const SurahBanner = memo(function SurahBanner({
         <Floral style={s} gold={gold} mirrored />
       </View>
     </View>
+  );
+
+  if (!onPress) return content;
+
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`Surah ${cleanName}, switch surah`}
+      onPress={(event) => {
+        event.stopPropagation();
+        onPress();
+      }}
+      style={({ pressed }) => pressed && styles.pressed}
+    >
+      {content}
+    </Pressable>
   );
 });
 
@@ -319,12 +353,27 @@ const styles = StyleSheet.create({
   },
   cartouche: {
     borderWidth: 1.35,
-    minWidth: 112,
-    maxWidth: 196,
-    paddingHorizontal: 14,
+    minWidth: 118,
+    maxWidth: 224,
+    paddingHorizontal: 16,
     alignItems: 'center',
     justifyContent: 'center',
     zIndex: 2,
+  },
+  cartoucheContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 5,
+  },
+  chevronHint: {
+    fontFamily: 'Inter-SemiBold',
+    fontSize: 10,
+    opacity: 0.9,
+  },
+  pressed: {
+    opacity: 0.88,
+    transform: [{ scale: 0.992 }],
   },
   cartoucheInnerRing: {
     position: 'absolute',

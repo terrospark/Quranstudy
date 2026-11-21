@@ -36,6 +36,8 @@ describe('SurahHeader', () => {
     expect(screen.getByText('بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Surah information' }));
     expect(router.push).toHaveBeenCalledWith('/reader/info?chapter=7');
+    await fireEvent.press(screen.getByRole('button', { name: "Al-A'raf, switch surah" }));
+    expect(router.push).toHaveBeenCalledWith('/reader/map');
   });
 
   it('leaves the basmala out when the surah has none above it', async () => {

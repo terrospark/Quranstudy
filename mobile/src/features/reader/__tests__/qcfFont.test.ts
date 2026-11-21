@@ -1,6 +1,6 @@
 import React from 'react';
 import { StyleSheet } from 'react-native';
-import { render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen } from '@testing-library/react-native';
 import * as Font from 'expo-font';
 import {
   __resetQcfFontsForTests,
@@ -231,5 +231,15 @@ describe('Offline Mushaf Pack Downloader', () => {
     writeCachedPageVerses(1, 20, sample);
     const restored = await readCachedPageVerses(1, 20);
     expect(restored).toEqual(sample);
+  });
+
+  it('turns SurahBanner into a smart surah selection chip when onPress is provided', async () => {
+    const onPress = jest.fn();
+    const style = getMushafStyle('green');
+    await render(React.createElement(SurahBanner, { name: 'سُورَةُ الفاتحة', height: 38, style, onPress }));
+    const chip = screen.getByRole('button', { name: 'Surah سُورَةُ الفاتحة, switch surah' });
+    expect(chip).toBeTruthy();
+    await fireEvent.press(chip);
+    expect(onPress).toHaveBeenCalledTimes(1);
   });
 });

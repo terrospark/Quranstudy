@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { Fragment, forwardRef, memo, useCallback, useEffect, useImperativeHandle, useMemo, useRef } from 'react';
 import {
   FlatList,
@@ -727,7 +728,17 @@ const MushafSurahPanel = memo(function MushafSurahPanel({
         paddingVertical: 1,
       }}
     >
-      <SurahBanner name={`${SURAH_BANNER_PREFIX}${chapter?.nameArabic ?? chapterId}`} style={style} height={banner} />
+      <SurahBanner
+        name={`${SURAH_BANNER_PREFIX}${chapter?.nameArabic ?? chapterId}`}
+        style={style}
+        height={banner}
+        revelationPlace={chapter?.revelationPlace}
+        versesCount={chapter?.versesCount}
+        onPress={() => {
+          void haptics.select();
+          router.push('/reader/map');
+        }}
+      />
       {showBismillah && (
         <Text
           accessibilityLanguage="ar"
