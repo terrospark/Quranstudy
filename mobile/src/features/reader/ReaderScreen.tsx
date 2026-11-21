@@ -260,6 +260,10 @@ export function ReaderScreen({ chapter, initialVerse, initialPage }: Props) {
   }, []);
   // Before the list reports (its first 250 ms), the ayah the reader opened at stands in.
   const visibleVerse = useCallback(() => firstVisible.current ?? initialVerse ?? null, [initialVerse]);
+  const mushafVisibleVerse = useCallback(
+    () => pageVerses?.find((v) => v.verseKey.startsWith(`${chapter}:`))?.verseNumber ?? initialVerse ?? null,
+    [pageVerses, chapter, initialVerse],
+  );
 
   // The playback sheet asks which ayah is on screen through this.
   useEffect(() => {
@@ -484,7 +488,12 @@ export function ReaderScreen({ chapter, initialVerse, initialPage }: Props) {
       )}
       {layout === 'mushaf' && !chromeHidden && (
         <View style={[styles.mushafOverlay, { bottom: insets.bottom + 16 }]}>
-          <MushafOverlay chapter={chapter} page={mushafPage} onJump={(page) => pagerRef.current?.goToPage(page)} />
+          <MushafOverlay
+            chapter={chapter}
+            page={mushafPage}
+            onJump={(page) => pagerRef.current?.goToPage(page)}
+            visibleVerse={mushafVisibleVerse}
+          />
         </View>
       )}
       {layout !== 'mushaf' && (

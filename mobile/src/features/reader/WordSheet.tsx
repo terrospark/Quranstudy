@@ -18,6 +18,7 @@ import { WordGrammarLine, WordLemmaSection } from '../roots/WordGrammarSection';
 import { sheet } from './sheetStyles';
 import { useVerse } from './useVerse';
 import { useUserHighlights } from './userHighlights';
+import { useMushafHighlights } from './mushafHighlights';
 
 /** Adds the tapped word to practice (never resets a word already being learned). */
 function AddToPractice({ loc }: { loc: string }) {
@@ -53,8 +54,16 @@ function AddToPractice({ loc }: { loc: string }) {
 /** Word study for the word at `loc` ("chapter:verse:position"). */
 export function WordSheet({ loc }: { loc: string }) {
   const j = useJariya();
-  const wordHighlighted = useUserHighlights((s) => s.words.includes(loc));
+  const userWordHighlighted = useUserHighlights((s) => s.words.includes(loc));
+  const mushafWordHighlighted = useMushafHighlights((s) => Boolean(s.words[loc]));
+  const wordHighlighted = userWordHighlighted || mushafWordHighlighted;
   const toggleWord = useUserHighlights((s) => s.toggleWord);
+  const handleToggleWord = () => {
+    toggleWord(loc);
+    const mh = useMushafHighlights.getState();
+    if (mh.words[loc]) mh.erase([loc]);
+    else mh.paint([loc]);
+  };
   const [c = '', v = '', p = ''] = loc.split(':');
   const verseKey = `${c}:${v}`;
   const { verse, settled, error, refetch } = useVerse(verseKey);
@@ -138,7 +147,7 @@ export function WordSheet({ loc }: { loc: string }) {
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={wordHighlighted ? copy.removeHighlight : copy.highlightWord}
-            onPress={() => toggleWord(loc)}
+            onPress={handleToggleWord}
             style={[sheet.button, styles.actionButton, { backgroundColor: j.buttonFill }]}
           >
             <Icon name="bookmark" color={j.buttonInk} size={20} />

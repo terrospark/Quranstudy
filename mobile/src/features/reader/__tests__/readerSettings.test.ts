@@ -1,4 +1,4 @@
-import { mergeReaderSettings, useReaderSettings } from '../readerSettings';
+import { hasCustomReaderVisualSettings, mergeReaderSettings, useReaderSettings } from '../readerSettings';
 import { READER_TRANSLATIONS } from '../translations';
 
 jest.mock('@react-native-async-storage/async-storage', () =>
@@ -67,5 +67,45 @@ describe('glow colour', () => {
     const current = store.getState();
     expect(mergeReaderSettings({ glowColour: 'neon' }, current).glowColour).toBe('accent');
     expect(mergeReaderSettings({ glowColour: 'rose' }, current).glowColour).toBe('rose');
+  });
+});
+
+describe('resetVisualSettings', () => {
+  it('detects customized visual settings and resets them while preserving reciter and translation', () => {
+    useReaderSettings.setState({
+      fontScale: 1.3,
+      translationScale: 1.2,
+      script: 'indopak',
+      showTranslation: false,
+      showWordMeanings: false,
+      tajweed: true,
+      readerStyle: 'night',
+      highlightStyle: 'glow',
+      glowColour: 'emerald',
+      mushafStyle: 'warm',
+      keepScreenOn: true,
+      reciterId: 2,
+      translationId: 85,
+    });
+    expect(hasCustomReaderVisualSettings(useReaderSettings.getState())).toBe(true);
+
+    useReaderSettings.getState().resetVisualSettings();
+    const after = useReaderSettings.getState();
+    expect(hasCustomReaderVisualSettings(after)).toBe(false);
+    expect(after).toMatchObject({
+      fontScale: 1,
+      translationScale: 1,
+      script: 'uthmani',
+      showTranslation: true,
+      showWordMeanings: true,
+      tajweed: false,
+      readerStyle: 'classic',
+      highlightStyle: 'box',
+      glowColour: 'accent',
+      mushafStyle: 'green',
+      keepScreenOn: false,
+      reciterId: 2,
+      translationId: 85,
+    });
   });
 });

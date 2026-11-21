@@ -93,6 +93,12 @@ export function MushafStylePicker() {
               )}
               <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.name, { color: j.ink }]}>{s.name}</Text>
               <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.description, { color: j.muted }]}>{s.description}</Text>
+              <View style={styles.paletteStrip} accessibilityElementsHidden>
+                <View style={[styles.paletteDot, { backgroundColor: s.page, borderColor: s.rule }]} />
+                <View style={[styles.paletteDot, { backgroundColor: s.bannerFrame, borderColor: s.bannerFrame }]} />
+                <View style={[styles.paletteDot, { backgroundColor: s.medallion, borderColor: s.medallion }]} />
+                <View style={[styles.paletteDot, { backgroundColor: s.highlight, borderColor: s.rule }]} />
+              </View>
             </View>
             <Thumbnail id={id} />
           </Pressable>
@@ -112,6 +118,8 @@ const styles = StyleSheet.create({
   badge: { fontFamily: font.uiSemiBold, fontSize: 10, letterSpacing: 0.8 },
   name: { fontFamily: font.uiSemiBold, fontSize: 17 },
   description: { fontFamily: font.ui, fontSize: 13, lineHeight: 18 },
+  paletteStrip: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4 },
+  paletteDot: { width: 16, height: 16, borderRadius: 8, borderWidth: 1 },
   thumb: {
     width: 108,
     height: 148,

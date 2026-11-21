@@ -2,10 +2,13 @@ import { router } from 'expo-router';
 import { memo, useState } from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
+import { useActiveLearnerId } from '../../api/queries';
 import { usePlayer } from '../../audio/player';
 import { haptics } from '../../haptics';
+import { usePlayback } from '../../state/playback';
 import { Icon } from '../../ui/icons';
 import { MUSHAF_PAGES } from './PageJump';
+import { useBookmark } from './readerChrome';
 import { usePlayAction } from './usePlayAction';
 import { useNowPlayingMeta } from './useNowPlayingMeta';
 import { getMushafStyle } from './mushafStyles';
@@ -22,6 +25,8 @@ const INK: Record<MushafHighlightColour, string> = {
   violet: '#8B5CF6',
 };
 
+const NO_VISIBLE_VERSE = () => null;
+
 /**
  * The refined floating Mushaf overlay: quick marker-pen palette + Mushaf paper shortcut tucked
  * above a crisp capsule pill with page jump, recitation transport, reciter title, and settings.
@@ -31,14 +36,19 @@ export const MushafOverlay = memo(function MushafOverlay({
   chapter,
   page,
   onJump,
+  visibleVerse = NO_VISIBLE_VERSE,
 }: {
   chapter: number;
   page: number;
   onJump: (page: number) => void;
+  visibleVerse?: () => number | null;
 }) {
-  const { play, playing, loading, disabled } = usePlayAction(chapter, () => null);
+  const { play, playing, loading, disabled } = usePlayAction(chapter, visibleVerse);
+  const bookmark = useBookmark(chapter, visibleVerse);
   const style = getMushafStyle(useReaderSettings((s) => s.mushafStyle));
   const { reciterName } = useNowPlayingMeta(chapter);
+  const learnerId = useActiveLearnerId();
+  const prefs = usePlayback((s) => s.prefsFor(learnerId));
   const colour = useMushafHighlights((s) => s.colour);
   const setColour = useMushafHighlights((s) => s.setColour);
   // Keep a local draft so digits can be typed cleanly; refresh when swiping changes the page.
@@ -55,6 +65,12 @@ export const MushafOverlay = memo(function MushafOverlay({
   };
   const dividerColor = style.isDark ? 'rgba(255,255,255,0.14)' : 'rgba(0,0,0,0.12)';
   const inputBg = style.isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.045)';
+
+  const playbackBadges: string[] = [];
+  if (prefs.rate !== 1) playbackBadges.push(`${prefs.rate}×`);
+  if (prefs.repeatAyah > 1) playbackBadges.push(`Ayah ${prefs.repeatAyah}×`);
+  if (prefs.repeatRange > 1) playbackBadges.push(`Range ${prefs.repeatRange}×`);
+  const playbackSub = playbackBadges.join(' · ');
 
   return (
     <View testID="mushaf-overlay" style={styles.anchor}>
@@ -86,7 +102,9 @@ export const MushafOverlay = memo(function MushafOverlay({
                 active && { borderColor: style.ink },
               ]}
             >
-              <View style={[styles.dot, { backgroundColor: INK[choice] }]} />
+              <View style={[styles.dot, { backgroundColor: INK[choice] }]}>
+                {active && <View style={styles.dotCenter} />}
+              </View>
             </Pressable>
           );
         })}
@@ -99,6 +117,15 @@ export const MushafOverlay = memo(function MushafOverlay({
           style={styles.tool}
         >
           <Icon name="palette" color={style.ink} size={16} />
+        </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Bookmark"
+          onPress={bookmark}
+          hitSlop={6}
+          style={styles.tool}
+        >
+          <Icon name="bookmark" color={style.ink} size={16} />
         </Pressable>
         <Pressable
           accessibilityRole="button"
@@ -191,6 +218,11 @@ export const MushafOverlay = memo(function MushafOverlay({
           <Text numberOfLines={1} style={[styles.reciter, { color: style.ink }]}>
             {reciterName ?? 'Mishari with Ibrahim Walk'}
           </Text>
+          {playbackSub !== '' && (
+            <Text numberOfLines={1} style={[styles.reciterSub, { color: style.muted }]}>
+              {playbackSub}
+            </Text>
+          )}
         </Pressable>
 
         <Pressable
@@ -256,6 +288,7 @@ const styles = StyleSheet.create({
   play: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
   reciterWrap: { flex: 1, minHeight: 38, justifyContent: 'center', paddingHorizontal: 2 },
   reciter: { fontFamily: font.uiMedium, fontSize: 14, textAlign: 'center' },
+  reciterSub: { fontFamily: font.ui, fontSize: 10.5, textAlign: 'center', marginTop: 1 },
   sliders: { width: 36, height: 40, alignItems: 'center', justifyContent: 'center' },
   dotRing: {
     width: 24,
@@ -266,7 +299,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  dot: { width: 16, height: 16, borderRadius: 8 },
+  dot: { width: 16, height: 16, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
+  dotCenter: { width: 5, height: 5, borderRadius: 2.5, backgroundColor: '#FFFFFF' },
   rowDivider: { width: 1, height: 16, marginHorizontal: 2 },
   tool: { width: 28, height: 28, alignItems: 'center', justifyContent: 'center' },
 });

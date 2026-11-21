@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { Pressable, ScrollView } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { useActiveLearnerId, useMarkDone, useRecitation, useWird } from '../../api/queries';
 import { usePlayer } from '../../audio/player';
@@ -7,12 +7,14 @@ import { copy } from '../../copy';
 import { haptics } from '../../haptics';
 import { useJariya } from '../../theme/theme';
 import { ErrorCard } from '../../ui/ErrorCard';
+import { Glass } from '../../ui/Glass';
 import { Icon, type IconName } from '../../ui/icons';
 import { useReaderSettings } from './readerSettings';
 import { useNowPlayingMeta } from './useNowPlayingMeta';
 import { sheet } from './sheetStyles';
 import { chapterOf } from './useVerse';
 import { useUserHighlights } from './userHighlights';
+import { useMushafHighlights } from './mushafHighlights';
 
 /** What can be done with one ayah: play from it, and mark it done in today's portion. */
 export function AyahActions({ verseKey }: { verseKey: string }) {
@@ -25,11 +27,15 @@ export function AyahActions({ verseKey }: { verseKey: string }) {
   const portion = useWird(learnerId).data?.portion;
   const markDone = useMarkDone(learnerId);
   const canMark = !!portion?.keys.includes(verseKey) && !portion.done.includes(verseKey);
-  const ayahHighlighted = useUserHighlights((s) => s.ayahs.includes(verseKey));
+  const userAyahHighlighted = useUserHighlights((s) => s.ayahs.includes(verseKey));
+  const mushafAyahHighlighted = useMushafHighlights((s) => Boolean(s.ayahs[verseKey]));
+  const ayahHighlighted = userAyahHighlighted || mushafAyahHighlighted;
   const toggleAyah = useUserHighlights((s) => s.toggleAyah);
+  const toggleMushafAyah = useMushafHighlights((s) => s.toggleAyah);
 
   const playFromHere = () => {
     if (!ayahs) return;
+    void haptics.tick();
     router.back();
     void usePlayer.getState().playChapter(chapter, ayahs, verseKey, { meta });
   };
@@ -40,6 +46,7 @@ export function AyahActions({ verseKey }: { verseKey: string }) {
   };
   const toggleHighlight = () => {
     toggleAyah(verseKey);
+    toggleMushafAyah(verseKey);
     void haptics.tick();
     router.back();
   };
@@ -47,17 +54,33 @@ export function AyahActions({ verseKey }: { verseKey: string }) {
   return (
     <ScrollView contentContainerStyle={sheet.body}>
       <Text accessibilityRole="header" style={[sheet.heading, { color: j.ink }]}>{`Ayah ${verseKey}`}</Text>
-      <Item icon="bookmark" label={ayahHighlighted ? copy.removeHighlight : copy.highlightAyah} onPress={toggleHighlight} />
-      {ayahs ? <Item icon="play" label="Play from here" onPress={playFromHere} /> : null}
-      <Item icon="list" label={copy.wordsAndRoots} onPress={() => router.push(`/reader/ayah-words?key=${verseKey}`)} />
-      <Item icon="tafsir" label={copy.tafsir} onPress={() => router.push(`/reader/tafsir?key=${verseKey}`)} />
+      <Glass style={styles.card}>
+        <Item icon="bookmark" label={ayahHighlighted ? copy.removeHighlight : copy.highlightAyah} onPress={toggleHighlight} />
+        {ayahs ? <Item icon="play" label="Play from here" onPress={playFromHere} /> : null}
+        <Item icon="list" label={copy.wordsAndRoots} chevron onPress={() => router.push(`/reader/ayah-words?key=${verseKey}`)} />
+        <Item icon="tafsir" label={copy.tafsir} chevron last={!canMark} onPress={() => router.push(`/reader/tafsir?key=${verseKey}`)} />
+        {canMark && <Item icon="check" label="Mark done" last onPress={mark} />}
+      </Glass>
       {error && !ayahs && <ErrorCard error={error} message={copy.errorAyah} onRetry={() => void refetch()} />}
-      {canMark && <Item icon="check" label="Mark done" onPress={mark} />}
     </ScrollView>
   );
 }
 
-function Item({ icon, label, onPress, disabled = false }: { icon: IconName; label: string; onPress: () => void; disabled?: boolean }) {
+function Item({
+  icon,
+  label,
+  onPress,
+  disabled = false,
+  chevron = false,
+  last = false,
+}: {
+  icon: IconName;
+  label: string;
+  onPress: () => void;
+  disabled?: boolean;
+  chevron?: boolean;
+  last?: boolean;
+}) {
   const j = useJariya();
   return (
     <Pressable
@@ -65,10 +88,40 @@ function Item({ icon, label, onPress, disabled = false }: { icon: IconName; labe
       accessibilityState={{ disabled }}
       disabled={disabled}
       onPress={onPress}
-      style={[sheet.row, { opacity: disabled ? 0.5 : 1 }]}
+      style={[
+        sheet.row,
+        styles.row,
+        !last && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: j.glassEdge },
+        { opacity: disabled ? 0.5 : 1 },
+      ]}
     >
-      <Icon name={icon} color={j.soft} />
+      <View style={[styles.iconWrap, { backgroundColor: j.goldFaint }]}>
+        <Icon name={icon} color={j.ink} size={18} />
+      </View>
       <Text style={[sheet.rowText, { color: j.ink }]}>{label}</Text>
+      {chevron && (
+        <Text accessibilityElementsHidden style={{ color: j.muted, fontSize: 20 }}>
+          ›
+        </Text>
+      )}
     </Pressable>
   );
 }
+
+const styles = StyleSheet.create({
+  card: {
+    borderRadius: 20,
+    paddingHorizontal: 14,
+    paddingVertical: 4,
+  },
+  row: {
+    minHeight: 54,
+  },
+  iconWrap: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+});

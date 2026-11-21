@@ -897,6 +897,25 @@ describe('reader settings sheet', () => {
     expect(useReaderSettings.getState().reciterId).toBe(2);
     expect(actions.stop).toHaveBeenCalled();
   });
+
+  it('shows the live preview card and resets customized visual settings on demand', async () => {
+    await render(wrap(<ReaderSettingsSheet />));
+    expect(screen.getByTestId('reader-settings-preview')).toBeTruthy();
+    expect(screen.queryByTestId('reader-settings-reset')).toBeNull();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Larger text' }));
+    expect(useReaderSettings.getState().fontScale).toBeCloseTo(1.1);
+    expect(screen.getByTestId('reader-settings-reset')).toBeTruthy();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Reset text size to 100%' }));
+    expect(useReaderSettings.getState().fontScale).toBe(1);
+
+    await fireEvent.press(screen.getByRole('radio', { name: 'Night' }));
+    expect(useReaderSettings.getState().readerStyle).toBe('night');
+    await fireEvent.press(screen.getByTestId('reader-settings-reset'));
+    expect(useReaderSettings.getState().readerStyle).toBe('classic');
+    expect(screen.queryByTestId('reader-settings-reset')).toBeNull();
+  });
 });
 
 describe('reader keep-awake preference', () => {

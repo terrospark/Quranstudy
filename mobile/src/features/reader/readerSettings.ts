@@ -50,6 +50,50 @@ interface ReaderSettings {
   setReciter: (id: number) => void;
   setTranslation: (id: number) => void;
   setMushafStyle: (id: MushafStyleId) => void;
+  resetVisualSettings: () => void;
+}
+
+export const READER_VISUAL_DEFAULTS = {
+  fontScale: 1,
+  translationScale: 1,
+  script: 'uthmani' as Script,
+  showTranslation: true,
+  showWordMeanings: true,
+  tajweed: false,
+  readerStyle: 'classic' as TafsirReadingStyle,
+  highlightStyle: 'box' as HighlightStyle,
+  glowColour: 'accent' as GlowColour,
+  mushafStyle: 'green' as MushafStyleId,
+  keepScreenOn: false,
+} as const;
+
+export function hasCustomReaderVisualSettings(state: Pick<
+  ReaderSettings,
+  | 'fontScale'
+  | 'translationScale'
+  | 'script'
+  | 'showTranslation'
+  | 'showWordMeanings'
+  | 'tajweed'
+  | 'readerStyle'
+  | 'highlightStyle'
+  | 'glowColour'
+  | 'mushafStyle'
+  | 'keepScreenOn'
+>): boolean {
+  return (
+    state.fontScale !== READER_VISUAL_DEFAULTS.fontScale ||
+    state.translationScale !== READER_VISUAL_DEFAULTS.translationScale ||
+    state.script !== READER_VISUAL_DEFAULTS.script ||
+    state.showTranslation !== READER_VISUAL_DEFAULTS.showTranslation ||
+    state.showWordMeanings !== READER_VISUAL_DEFAULTS.showWordMeanings ||
+    state.tajweed !== READER_VISUAL_DEFAULTS.tajweed ||
+    state.readerStyle !== READER_VISUAL_DEFAULTS.readerStyle ||
+    state.highlightStyle !== READER_VISUAL_DEFAULTS.highlightStyle ||
+    state.glowColour !== READER_VISUAL_DEFAULTS.glowColour ||
+    state.mushafStyle !== READER_VISUAL_DEFAULTS.mushafStyle ||
+    state.keepScreenOn !== READER_VISUAL_DEFAULTS.keepScreenOn
+  );
 }
 
 const clampScale = (s: number) =>
@@ -111,6 +155,7 @@ export const useReaderSettings = create<ReaderSettings>()(
       setReciter: (reciterId) => set({ reciterId }),
       setTranslation: (translationId) => set({ translationId }),
       setMushafStyle: (mushafStyle) => set({ mushafStyle }),
+      resetVisualSettings: () => set({ ...READER_VISUAL_DEFAULTS }),
     }),
     {
       name: 'jariya.reader',
