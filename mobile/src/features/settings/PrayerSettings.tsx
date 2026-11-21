@@ -16,7 +16,14 @@ import { SfSymbol } from '../../ui/native/Symbol';
 import { SettingsGroup, SettingsRow } from '../../ui/SettingsGroup';
 import { cityById, PRAYER_CITIES } from '../prayer/cities';
 import { usePrayerLocation } from '../prayer/location';
-import { CALCULATION_METHODS, PRAYER_NAMES, type PrayerName } from '../prayer/times';
+import {
+  CALCULATION_METHODS,
+  HIGH_LATITUDE_RULES,
+  METHOD_SPECS,
+  PRAYER_NAMES,
+  type HighLatitudeRuleId,
+  type PrayerName,
+} from '../prayer/times';
 import { HIJRI_ADJUSTMENTS, NOTIFICATION_ADVANCES, usePrayerSettings } from '../prayer/settings';
 import { usePrayerNotificationSync } from '../prayer/usePrayerNotificationSync';
 import { PrayerColoursSettings } from './PrayerColoursSettings';
@@ -124,6 +131,16 @@ export function PrayerSettingsPanel() {
           value={settings.method}
           onChange={settings.setMethod}
         />
+        {(() => {
+          const spec = METHOD_SPECS[settings.method] ?? METHOD_SPECS.mwl;
+          return (
+            <View testID="prayer-method-spec" style={styles.specBox}>
+              <Text style={[styles.specText, { color: j.muted }]}>
+                {`Fajr ${spec.fajrAngle}° · Isha ${spec.ishaSpec}${spec.maghribSpec ? ` · Maghrib ${spec.maghribSpec}` : ''} · ${spec.region}`}
+              </Text>
+            </View>
+          );
+        })()}
         <Choice label="Asr calculation">
           <ChoicePill
             label="Asr calculation"
@@ -132,6 +149,16 @@ export function PrayerSettingsPanel() {
             onChange={settings.setAsrSchool}
           />
         </Choice>
+        {settings.setHighLatitudeRule ? (
+          <Choice label="High-latitude rule">
+            <ChoicePill
+              label="High-latitude rule"
+              options={HIGH_LATITUDE_RULES}
+              value={settings.highLatitudeRule ?? 'auto'}
+              onChange={(rule) => settings.setHighLatitudeRule?.(rule as HighLatitudeRuleId)}
+            />
+          </Choice>
+        ) : null}
         <Choice label="Hijri date adjustment">
           <ChoicePill
             label="Hijri date adjustment"
@@ -190,6 +217,8 @@ export function PrayerSettingsPanel() {
 const styles = StyleSheet.create({
   stack: { gap: 16 },
   choice: { gap: 8, paddingHorizontal: 16, paddingVertical: 12 },
+  specBox: { paddingHorizontal: 16, paddingBottom: 8, marginTop: -4 },
+  specText: { fontFamily: 'Inter-Regular', fontSize: 12, lineHeight: 17 },
   controlLabel: { fontFamily: 'Inter-Medium', fontSize: 14 },
   switchRow: { minHeight: 58, paddingHorizontal: 16, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 14 },
   switchText: { flex: 1, gap: 2 },

@@ -1,4 +1,11 @@
-export type HijriDate = { day: number; month: string; year: number; formatted: string };
+export type HijriDate = {
+  day: number;
+  month: string;
+  monthNumber: number;
+  year: number;
+  formatted: string;
+  isRamadan: boolean;
+};
 
 /** Intl's Umm al-Qura calendar supplies the offline Hijri date; adjustment is clamped to ±1 day. */
 export function hijriDate(date: Date, adjustment = 0, locale = 'en'): HijriDate {
@@ -10,9 +17,22 @@ export function hijriDate(date: Date, adjustment = 0, locale = 'en'): HijriDate 
     year: 'numeric',
     timeZone: 'UTC',
   });
+  const numericFormatter = new Intl.DateTimeFormat('en-u-ca-islamic-umalqura', {
+    month: 'numeric',
+    timeZone: 'UTC',
+  });
   const parts = formatter.formatToParts(adjusted);
+  const numParts = numericFormatter.formatToParts(adjusted);
   const day = Number(parts.find((part) => part.type === 'day')?.value);
   const year = Number(parts.find((part) => part.type === 'year')?.value);
   const month = parts.find((part) => part.type === 'month')?.value ?? '';
-  return { day, month, year, formatted: formatter.format(adjusted) };
+  const monthNumber = Number(numParts.find((part) => part.type === 'month')?.value) || 0;
+  return {
+    day,
+    month,
+    monthNumber,
+    year,
+    formatted: formatter.format(adjusted),
+    isRamadan: monthNumber === 9 || /ramadan/i.test(month),
+  };
 }

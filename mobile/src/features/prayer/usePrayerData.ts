@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { getZonedDateParts, calculatePrayerTimes } from './times';
+import { getZonedDateParts, calculatePrayerTimes, calculateSunnahTimes, METHOD_SPECS } from './times';
 import { cityById } from './cities';
 import { currentPrayerName, formatCountdown, nextPrayer } from './nextPrayer';
 import { hijriDate } from './hijri';
@@ -22,8 +22,13 @@ export function usePrayerData() {
   const dateParts = getZonedDateParts(now, location.timeZone);
   const calendarDate = localCalendarDate(dateParts.year, dateParts.month, dateParts.day);
   const tomorrowDate = localCalendarDate(dateParts.year, dateParts.month, dateParts.day + 1);
-  const times = calculatePrayerTimes(location, calendarDate, settings.method, settings.asrSchool);
-  const tomorrow = calculatePrayerTimes(location, tomorrowDate, settings.method, settings.asrSchool);
+  const calcOpts = {
+    highLatitudeRule: settings.highLatitudeRule ?? 'auto',
+    hijriAdjustment: settings.hijriAdjustment,
+  } as const;
+  const times = calculatePrayerTimes(location, calendarDate, settings.method, settings.asrSchool, calcOpts);
+  const tomorrow = calculatePrayerTimes(location, tomorrowDate, settings.method, settings.asrSchool, calcOpts);
+  const sunnah = calculateSunnahTimes(location, calendarDate, settings.method, settings.asrSchool, calcOpts);
   const next = nextPrayer(times, tomorrow, location, now);
   return {
     location,
@@ -32,6 +37,8 @@ export function usePrayerData() {
       : cityById(settings.cityId).name,
     now,
     times,
+    sunnah,
+    methodSpec: METHOD_SPECS[settings.method] ?? METHOD_SPECS.mwl,
     currentPrayer: currentPrayerName(times, location, now),
     nextPrayer: next.name,
     nextPrayerTime: next.time,

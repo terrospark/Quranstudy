@@ -4,7 +4,16 @@ import { currentPrayerName, formatCountdown, nextPrayer } from '../nextPrayer';
 import { qiblaBearing, normalizeHeading, signedTurn, distanceToKaabaKm } from '../qibla';
 import { buildPrayerSchedule } from '../schedule';
 import { mergePrayerSettings } from '../settings';
-import { calculatePrayerTimes, formatPrayerTime, wallTimeToInstant } from '../times';
+import {
+  buildCalculationParameters,
+  calculatePrayerTimes,
+  calculateSunnahTimes,
+  CALCULATION_METHOD_IDS,
+  formatPrayerTime,
+  METHOD_SPECS,
+  wallTimeToInstant,
+} from '../times';
+import { Coordinates } from 'adhan';
 import type { PrayerTimesByName } from '../times';
 import type { PrayerSettings } from '../settings';
 import * as Notifications from 'expo-notifications';
@@ -70,6 +79,36 @@ describe('prayer calculations', () => {
     const standard = calculatePrayerTimes(london, date, 'mwl', 'standard');
     const hanafi = calculatePrayerTimes(london, date, 'mwl', 'hanafi');
     expect(hanafi.Asr.getTime()).toBeGreaterThan(standard.Asr.getTime());
+  });
+
+  it('validates all 12 official calculation methods, high-latitude safety in summer London, and 120-min Ramadan Isha for Umm al-Qura & Qatar', () => {
+    const london = cityById('london');
+    const summerSolstice = new Date(2025, 5, 21, 12);
+
+    expect(CALCULATION_METHOD_IDS).toHaveLength(12);
+    for (const methodId of CALCULATION_METHOD_IDS) {
+      expect(METHOD_SPECS[methodId]).toBeDefined();
+      const times = calculatePrayerTimes(london, summerSolstice, methodId, 'standard');
+      // With SeventhOfTheNight recommended for London (lat 51.5N > 48N), Fajr is around 01:40..02:45, never collapsing to 00:02 solar midnight!
+      expect(times.Fajr.getUTCHours()).toBeGreaterThanOrEqual(1);
+      expect(times.Fajr.getTime()).toBeLessThan(times.Dhuhr.getTime());
+      expect(times.Dhuhr.getTime()).toBeLessThan(times.Asr.getTime());
+      expect(times.Asr.getTime()).toBeLessThan(times.Maghrib.getTime());
+      expect(times.Maghrib.getTime()).toBeLessThan(times.Isha.getTime());
+    }
+
+    // Verify Sunrise, Islamic Midnight, and Last Third of the Night (Tahajjud)
+    const sunnah = calculateSunnahTimes(london, summerSolstice, 'mwl', 'standard');
+    expect(sunnah.sunrise.getTime()).toBeGreaterThan(calculatePrayerTimes(london, summerSolstice, 'mwl', 'standard').Fajr.getTime());
+    expect(sunnah.lastThirdOfTheNight.getTime()).toBeGreaterThan(sunnah.middleOfTheNight.getTime());
+
+    // 2025-03-05 is in Ramadan 1446 AH -> Umm al-Qura and Qatar must use 120-min Isha interval
+    const meccaCoords = new Coordinates(21.3891, 39.8579);
+    const ramadanUtc = new Date(Date.UTC(2025, 2, 5, 12));
+    const nonRamadanUtc = new Date(Date.UTC(2025, 4, 15, 12));
+    expect(buildCalculationParameters('umm-al-qura', 'standard', meccaCoords, ramadanUtc).ishaInterval).toBe(120);
+    expect(buildCalculationParameters('qatar', 'standard', meccaCoords, ramadanUtc).ishaInterval).toBe(120);
+    expect(buildCalculationParameters('umm-al-qura', 'standard', meccaCoords, nonRamadanUtc).ishaInterval).toBe(90);
   });
 
   it('converts city wall time correctly across standard and daylight time', () => {

@@ -1,9 +1,19 @@
 import { DEFAULT_CITY_ID, cityById, type PrayerCity } from './cities';
-import { calculatePrayerTimes, PRAYER_NAMES, type CalculationMethodId, type PrayerName, type AsrSchool, wallTimeToInstant } from './times';
+import {
+  calculatePrayerTimes,
+  PRAYER_NAMES,
+  type CalculationMethodId,
+  type HighLatitudeRuleId,
+  type PrayerName,
+  type AsrSchool,
+  wallTimeToInstant,
+} from './times';
 
 export type PrayerScheduleSettings = {
   method: CalculationMethodId;
   asrSchool: AsrSchool;
+  highLatitudeRule?: HighLatitudeRuleId;
+  hijriAdjustment?: -1 | 0 | 1;
   cityId: string;
   city?: PrayerCity;
   advanceMinutes: 0 | 5 | 10 | 15 | 30;
@@ -39,7 +49,10 @@ export function buildPrayerSchedule(
   const events: PrayerNotification[] = [];
   for (let offset = 0; offset < days; offset += 1) {
     const date = dateForOffset(now, city.timeZone, offset);
-    const times = calculatePrayerTimes(city, date, settings.method, settings.asrSchool);
+    const times = calculatePrayerTimes(city, date, settings.method, settings.asrSchool, {
+      highLatitudeRule: settings.highLatitudeRule,
+      hijriAdjustment: settings.hijriAdjustment,
+    });
     for (const prayer of PRAYER_NAMES) {
       if (!settings.enabledPrayers[prayer]) continue;
       const prayerAt = wallTimeToInstant(times[prayer], city.timeZone);

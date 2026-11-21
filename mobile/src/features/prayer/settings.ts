@@ -3,7 +3,13 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { DEFAULT_CITY_ID } from './cities';
 import { clampHsb, type HsbColour, type PrayerColourSlot, type PrayerColours } from './colours';
-import type { AsrSchool, CalculationMethodId, PrayerName } from './times';
+import {
+  CALCULATION_METHOD_IDS,
+  type AsrSchool,
+  type CalculationMethodId,
+  type HighLatitudeRuleId,
+  type PrayerName,
+} from './times';
 
 export const HIJRI_ADJUSTMENTS = [-1, 0, 1] as const;
 export const NOTIFICATION_ADVANCES = [0, 5, 10, 15, 30] as const;
@@ -11,6 +17,7 @@ export const NOTIFICATION_ADVANCES = [0, 5, 10, 15, 30] as const;
 export type PrayerSettings = {
   method: CalculationMethodId;
   asrSchool: AsrSchool;
+  highLatitudeRule?: HighLatitudeRuleId;
   cityId: string;
   useDeviceLocation: boolean;
   hijriAdjustment: -1 | 0 | 1;
@@ -20,6 +27,7 @@ export type PrayerSettings = {
   colours: PrayerColours;
   setMethod: (method: CalculationMethodId) => void;
   setAsrSchool: (school: AsrSchool) => void;
+  setHighLatitudeRule?: (rule: HighLatitudeRuleId) => void;
   setCity: (cityId: string) => void;
   setUseDeviceLocation: (enabled: boolean) => void;
   setHijriAdjustment: (adjustment: -1 | 0 | 1) => void;
@@ -65,12 +73,14 @@ const defaultEnabledPrayers: Record<PrayerName, boolean> = {
 export function mergePrayerSettings(persisted: unknown, current: PrayerSettings): PrayerSettings {
   const saved = (persisted ?? {}) as Partial<PrayerSettings>;
   const advances: readonly number[] = NOTIFICATION_ADVANCES;
-  const methods: readonly string[] = ['mwl', 'isna', 'umm-al-qura', 'egyptian', 'karachi'];
+  const methods: readonly string[] = CALCULATION_METHOD_IDS;
+  const highLatRules: readonly string[] = ['auto', 'middle-of-the-night', 'seventh-of-the-night', 'twilight-angle'];
   const enabled = saved.enabledPrayers;
   return {
     ...current,
     method: methods.includes(saved.method ?? '') ? saved.method! : 'mwl',
     asrSchool: saved.asrSchool === 'hanafi' ? 'hanafi' : 'standard',
+    ...(highLatRules.includes(saved.highLatitudeRule ?? '') ? { highLatitudeRule: saved.highLatitudeRule! } : {}),
     cityId: typeof saved.cityId === 'string' ? saved.cityId : DEFAULT_CITY_ID,
     useDeviceLocation: typeof saved.useDeviceLocation === 'boolean' ? saved.useDeviceLocation : true,
     hijriAdjustment: saved.hijriAdjustment === -1 || saved.hijriAdjustment === 1 ? saved.hijriAdjustment : 0,
@@ -92,6 +102,7 @@ export const usePrayerSettings = create<PrayerSettings>()(
     (set) => ({
       method: 'mwl',
       asrSchool: 'standard',
+      highLatitudeRule: 'auto',
       cityId: DEFAULT_CITY_ID,
       useDeviceLocation: true,
       hijriAdjustment: 0,
@@ -101,6 +112,7 @@ export const usePrayerSettings = create<PrayerSettings>()(
       colours: { ...DEFAULT_PRAYER_COLOURS },
       setMethod: (method) => set({ method }),
       setAsrSchool: (asrSchool) => set({ asrSchool }),
+      setHighLatitudeRule: (highLatitudeRule) => set({ highLatitudeRule }),
       setCity: (cityId) => set({ cityId, useDeviceLocation: false }),
       setUseDeviceLocation: (useDeviceLocation) => set({ useDeviceLocation }),
       setHijriAdjustment: (hijriAdjustment) => set({ hijriAdjustment }),
@@ -118,9 +130,10 @@ export const usePrayerSettings = create<PrayerSettings>()(
     {
       name: 'jariya.prayer',
       storage: createJSONStorage(() => AsyncStorage),
-      partialize: ({ method, asrSchool, cityId, useDeviceLocation, hijriAdjustment, notificationsEnabled, enabledPrayers, advanceMinutes, colours }) => ({
+      partialize: ({ method, asrSchool, highLatitudeRule, cityId, useDeviceLocation, hijriAdjustment, notificationsEnabled, enabledPrayers, advanceMinutes, colours }) => ({
         method,
         asrSchool,
+        highLatitudeRule,
         cityId,
         useDeviceLocation,
         hijriAdjustment,

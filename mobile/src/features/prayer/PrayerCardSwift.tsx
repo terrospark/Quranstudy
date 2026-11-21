@@ -5,7 +5,7 @@ import { useJariya } from '../../theme/theme';
 import { SwiftGlassCard, swiftFont } from '../../ui/swift';
 import { usePrayerData } from './usePrayerData';
 import { usePrayerNotificationSync } from './usePrayerNotificationSync';
-import { formatPrayerTime, PRAYER_NAMES, type PrayerName } from './times';
+import { formatPrayerTime, METHOD_SPECS, PRAYER_NAMES, type PrayerName } from './times';
 import { resolvePrayerColours } from './colours';
 import { usePrayerSettings } from './settings';
 
@@ -15,11 +15,20 @@ export function PrayerCardSwift() {
   const settings = usePrayerSettings();
   const colours = resolvePrayerColours(settings.colours, { accent: j.accent, highlight: j.surface, text: j.ink });
   usePrayerNotificationSync();
+  const methodSpec = prayer.methodSpec ?? METHOD_SPECS[settings.method] ?? METHOD_SPECS.mwl;
+  const sunnah = prayer.sunnah;
+  const asrLabel = settings.asrSchool === 'hanafi' ? 'Hanafi' : 'Standard';
+
   return (
     <SwiftGlassCard testID="prayer-card-swift">
       <HStack alignment="center" spacing={8}>
         <VStack alignment="leading" spacing={2}>
-          <Text modifiers={[swiftFont('display', 20), foregroundStyle(j.ink)]}>Prayer times</Text>
+          <HStack spacing={6} alignment="center">
+            <Text modifiers={[swiftFont('display', 20), foregroundStyle(j.ink)]}>Prayer times</Text>
+            <Text modifiers={[swiftFont('uiSemiBold', 11), foregroundStyle(colours.accent)]}>
+              {`${methodSpec.shortLabel} · ${asrLabel}`}
+            </Text>
+          </HStack>
           <Text modifiers={[swiftFont('ui', 13), foregroundStyle(j.muted)]}>{`${prayer.city} · ${prayer.hijri.formatted}`}</Text>
         </VStack>
         <Spacer />
@@ -47,6 +56,21 @@ export function PrayerCardSwift() {
           );
         })}
       </HStack>
+      {sunnah ? (
+        <HStack spacing={8} alignment="center">
+          <Text modifiers={[swiftFont('ui', 11), foregroundStyle(j.muted)]}>
+            {`Sunrise ${formatPrayerTime(sunnah.sunrise)}`}
+          </Text>
+          <Spacer />
+          <Text modifiers={[swiftFont('ui', 11), foregroundStyle(j.muted)]}>
+            {`Midnight ${formatPrayerTime(sunnah.middleOfTheNight)}`}
+          </Text>
+          <Spacer />
+          <Text modifiers={[swiftFont('uiSemiBold', 11), foregroundStyle(colours.accent)]}>
+            {`Last 3rd ${formatPrayerTime(sunnah.lastThirdOfTheNight)}`}
+          </Text>
+        </HStack>
+      ) : null}
       <Text modifiers={[swiftFont('uiMedium', 13), foregroundStyle(j.soft)]}>
         {`${prayer.nextPrayer} in ${prayer.countdown} · ${formatPrayerTime(prayer.nextPrayerTime)}`}
       </Text>

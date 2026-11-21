@@ -1,10 +1,49 @@
-import { CalculationMethod, Coordinates, Madhab, PrayerTimes } from 'adhan';
+import {
+  CalculationMethod,
+  Coordinates,
+  HighLatitudeRule,
+  Madhab,
+  PolarCircleResolution,
+  PrayerTimes,
+  SunnahTimes,
+} from 'adhan';
 import type { PrayerCity } from './cities';
+import { hijriDate } from './hijri';
 
-export type CalculationMethodId = 'mwl' | 'isna' | 'umm-al-qura' | 'egyptian' | 'karachi';
+export type CalculationMethodId =
+  | 'mwl'
+  | 'isna'
+  | 'umm-al-qura'
+  | 'egyptian'
+  | 'karachi'
+  | 'moonsighting'
+  | 'dubai'
+  | 'qatar'
+  | 'kuwait'
+  | 'singapore'
+  | 'turkey'
+  | 'tehran';
+
+export type HighLatitudeRuleId = 'auto' | 'middle-of-the-night' | 'seventh-of-the-night' | 'twilight-angle';
 export type AsrSchool = 'standard' | 'hanafi';
 export type PrayerName = 'Fajr' | 'Dhuhr' | 'Asr' | 'Maghrib' | 'Isha';
 export type PrayerTimesByName = Record<PrayerName, Date>;
+
+export interface SunnahTimesByName {
+  sunrise: Date;
+  middleOfTheNight: Date;
+  lastThirdOfTheNight: Date;
+}
+
+export interface MethodAstronomicalSpec {
+  id: CalculationMethodId;
+  label: string;
+  shortLabel: string;
+  region: string;
+  fajrAngle: number;
+  ishaSpec: string;
+  maghribSpec?: string;
+}
 
 export const CALCULATION_METHODS: readonly { value: CalculationMethodId; label: string }[] = [
   { value: 'mwl', label: 'Muslim World League' },
@@ -12,19 +51,178 @@ export const CALCULATION_METHODS: readonly { value: CalculationMethodId; label: 
   { value: 'umm-al-qura', label: 'Umm al-Qura' },
   { value: 'egyptian', label: 'Egyptian' },
   { value: 'karachi', label: 'Karachi' },
+  { value: 'moonsighting', label: 'Moonsighting Committee' },
+  { value: 'dubai', label: 'Dubai (UAE)' },
+  { value: 'qatar', label: 'Qatar' },
+  { value: 'kuwait', label: 'Kuwait' },
+  { value: 'singapore', label: 'Singapore (MUIS)' },
+  { value: 'turkey', label: 'Türkiye (Diyanet)' },
+  { value: 'tehran', label: 'Tehran' },
 ];
+
+export const CALCULATION_METHOD_IDS: readonly CalculationMethodId[] = CALCULATION_METHODS.map((m) => m.value);
+
+export const HIGH_LATITUDE_RULES: readonly { value: HighLatitudeRuleId; label: string }[] = [
+  { value: 'auto', label: 'Auto' },
+  { value: 'middle-of-the-night', label: 'Mid Night' },
+  { value: 'seventh-of-the-night', label: '1/7 Night' },
+  { value: 'twilight-angle', label: 'Angle' },
+];
+
+export const METHOD_SPECS: Record<CalculationMethodId, MethodAstronomicalSpec> = {
+  mwl: {
+    id: 'mwl',
+    label: 'Muslim World League',
+    shortLabel: 'MWL',
+    region: 'Europe, Far East & parts of Americas',
+    fajrAngle: 18,
+    ishaSpec: '17°',
+  },
+  isna: {
+    id: 'isna',
+    label: 'ISNA (North America)',
+    shortLabel: 'ISNA',
+    region: 'United States & Canada',
+    fajrAngle: 15,
+    ishaSpec: '15°',
+  },
+  'umm-al-qura': {
+    id: 'umm-al-qura',
+    label: 'Umm al-Qura University, Makkah',
+    shortLabel: 'Umm al-Qura',
+    region: 'Saudi Arabia & Arabian Peninsula',
+    fajrAngle: 18.5,
+    ishaSpec: '90 min (120 min in Ramadan)',
+  },
+  egyptian: {
+    id: 'egyptian',
+    label: 'Egyptian General Authority of Survey',
+    shortLabel: 'Egyptian',
+    region: 'Egypt, Africa, Syria & Lebanon',
+    fajrAngle: 19.5,
+    ishaSpec: '17.5°',
+  },
+  karachi: {
+    id: 'karachi',
+    label: 'University of Islamic Sciences, Karachi',
+    shortLabel: 'Karachi',
+    region: 'Pakistan, Bangladesh, India & Afghanistan',
+    fajrAngle: 18,
+    ishaSpec: '18°',
+  },
+  moonsighting: {
+    id: 'moonsighting',
+    label: 'Moonsighting Committee Worldwide',
+    shortLabel: 'Moonsighting',
+    region: 'UK, high-latitude Europe & North America',
+    fajrAngle: 18,
+    ishaSpec: '18° (season-adjusted shafaq)',
+  },
+  dubai: {
+    id: 'dubai',
+    label: 'Dubai / UAE AWQAF',
+    shortLabel: 'Dubai',
+    region: 'United Arab Emirates',
+    fajrAngle: 18.2,
+    ishaSpec: '18.2° (+3m Dhuhr/Asr/Maghrib)',
+  },
+  qatar: {
+    id: 'qatar',
+    label: 'Qatar Calendar House',
+    shortLabel: 'Qatar',
+    region: 'Qatar & Gulf',
+    fajrAngle: 18,
+    ishaSpec: '90 min (120 min in Ramadan)',
+  },
+  kuwait: {
+    id: 'kuwait',
+    label: 'Kuwait Ministry of Awqaf',
+    shortLabel: 'Kuwait',
+    region: 'Kuwait',
+    fajrAngle: 18,
+    ishaSpec: '17.5°',
+  },
+  singapore: {
+    id: 'singapore',
+    label: 'MUIS Singapore',
+    shortLabel: 'Singapore',
+    region: 'Singapore, Malaysia & Indonesia',
+    fajrAngle: 20,
+    ishaSpec: '18° (rounded up)',
+  },
+  turkey: {
+    id: 'turkey',
+    label: 'Diyanet İşleri Başkanlığı',
+    shortLabel: 'Diyanet',
+    region: 'Türkiye & Balkans',
+    fajrAngle: 18,
+    ishaSpec: '17° (with Diyanet tamkin offsets)',
+  },
+  tehran: {
+    id: 'tehran',
+    label: 'Institute of Geophysics, Tehran',
+    shortLabel: 'Tehran',
+    region: 'Iran',
+    fajrAngle: 17.7,
+    ishaSpec: '14°',
+    maghribSpec: '4.5°',
+  },
+};
 
 export const PRAYER_NAMES: readonly PrayerName[] = ['Fajr', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'];
 
-function parameters(method: CalculationMethodId, asrSchool: AsrSchool) {
-  const result = {
+export interface PrayerCalculationOptions {
+  highLatitudeRule?: HighLatitudeRuleId;
+  hijriAdjustment?: -1 | 0 | 1;
+}
+
+function resolveHighLatitudeRule(
+  rule: HighLatitudeRuleId | undefined,
+  coordinates: Coordinates,
+): (typeof HighLatitudeRule)[keyof typeof HighLatitudeRule] {
+  if (rule === 'middle-of-the-night') return HighLatitudeRule.MiddleOfTheNight;
+  if (rule === 'seventh-of-the-night') return HighLatitudeRule.SeventhOfTheNight;
+  if (rule === 'twilight-angle') return HighLatitudeRule.TwilightAngle;
+  // Auto: use latitude-aware recommendation (SeventhOfTheNight above 48° N/S, MiddleOfTheNight otherwise).
+  const absCoords = new Coordinates(Math.abs(coordinates.latitude), coordinates.longitude);
+  return HighLatitudeRule.recommended(absCoords);
+}
+
+export function buildCalculationParameters(
+  method: CalculationMethodId,
+  asrSchool: AsrSchool,
+  coordinates: Coordinates,
+  utcCalendarDate: Date,
+  options?: PrayerCalculationOptions,
+) {
+  const factory = {
     mwl: CalculationMethod.MuslimWorldLeague,
     isna: CalculationMethod.NorthAmerica,
     'umm-al-qura': CalculationMethod.UmmAlQura,
     egyptian: CalculationMethod.Egyptian,
     karachi: CalculationMethod.Karachi,
-  }[method]();
+    moonsighting: CalculationMethod.MoonsightingCommittee,
+    dubai: CalculationMethod.Dubai,
+    qatar: CalculationMethod.Qatar,
+    kuwait: CalculationMethod.Kuwait,
+    singapore: CalculationMethod.Singapore,
+    turkey: CalculationMethod.Turkey,
+    tehran: CalculationMethod.Tehran,
+  }[method] ?? CalculationMethod.MuslimWorldLeague;
+
+  const result = factory();
   result.madhab = asrSchool === 'hanafi' ? Madhab.Hanafi : Madhab.Shafi;
+  result.highLatitudeRule = resolveHighLatitudeRule(options?.highLatitudeRule, coordinates);
+  result.polarCircleResolution = PolarCircleResolution.AqrabYaum;
+
+  // Official Umm al-Qura and Qatar calendars extend the Isha interval from 90 min to 120 min during Ramadan.
+  if (method === 'umm-al-qura' || method === 'qatar') {
+    const h = hijriDate(utcCalendarDate, options?.hijriAdjustment ?? 0);
+    if (h.isRamadan) {
+      result.ishaInterval = 120;
+    }
+  }
+
   return result;
 }
 
@@ -34,11 +232,15 @@ export function calculatePrayerTimes(
   date: Date,
   method: CalculationMethodId = 'mwl',
   asrSchool: AsrSchool = 'standard',
+  options?: PrayerCalculationOptions,
 ): PrayerTimesByName {
   // adhan uses the input's local calendar fields and emits Dates whose UTC clock
   // fields represent local wall time. Noon avoids crossing calendar boundaries.
   const localDate = new Date(date.getFullYear(), date.getMonth(), date.getDate(), 12);
-  const times = new PrayerTimes(new Coordinates(location.latitude, location.longitude), localDate, parameters(method, asrSchool));
+  const utcCalendarDate = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate(), 12));
+  const coords = new Coordinates(location.latitude, location.longitude);
+  const params = buildCalculationParameters(method, asrSchool, coords, utcCalendarDate, options);
+  const times = new PrayerTimes(coords, localDate, params);
   // adhan returns true instants; the rest of the feature works in the city's wall clock (UTC fields).
   const wall = (instant: Date) => (location.timeZone ? instantToWallTime(instant, location.timeZone) : instant);
   return {
@@ -47,6 +249,28 @@ export function calculatePrayerTimes(
     Asr: wall(times.asr),
     Maghrib: wall(times.maghrib),
     Isha: wall(times.isha),
+  };
+}
+
+/** Computes Sunrise (Shuruq), Islamic Midnight, and Last Third of the Night (Tahajjud) in city wall time. */
+export function calculateSunnahTimes(
+  location: Pick<PrayerCity, 'latitude' | 'longitude'> & { timeZone?: string },
+  date: Date,
+  method: CalculationMethodId = 'mwl',
+  asrSchool: AsrSchool = 'standard',
+  options?: PrayerCalculationOptions,
+): SunnahTimesByName {
+  const localDate = new Date(date.getFullYear(), date.getMonth(), date.getDate(), 12);
+  const utcCalendarDate = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate(), 12));
+  const coords = new Coordinates(location.latitude, location.longitude);
+  const params = buildCalculationParameters(method, asrSchool, coords, utcCalendarDate, options);
+  const prayerTimes = new PrayerTimes(coords, localDate, params);
+  const sunnah = new SunnahTimes(prayerTimes);
+  const wall = (instant: Date) => (location.timeZone ? instantToWallTime(instant, location.timeZone) : instant);
+  return {
+    sunrise: wall(prayerTimes.sunrise),
+    middleOfTheNight: wall(sunnah.middleOfTheNight),
+    lastThirdOfTheNight: wall(sunnah.lastThirdOfTheNight),
   };
 }
 

@@ -19,7 +19,7 @@ import { TOTAL_AYAT } from '../../api/types';
 import { copy } from '../../copy';
 import { PRAYER_CITIES, cityById } from '../../features/prayer/cities';
 import { usePrayerLocation } from '../../features/prayer/location';
-import { PRAYER_NAMES, type PrayerName } from '../../features/prayer/times';
+import { METHOD_SPECS, PRAYER_NAMES, type CalculationMethodId, type PrayerName } from '../../features/prayer/times';
 import { HIJRI_ADJUSTMENTS, NOTIFICATION_ADVANCES, usePrayerSettings } from '../../features/prayer/settings';
 import { usePrayerNotificationSync } from '../../features/prayer/usePrayerNotificationSync';
 import { PrayerColoursSwift } from '../../features/settings/swift/PrayerColoursSwift';
@@ -96,13 +96,21 @@ function PrayerSettingsSwift() {
   const { status, request } = usePrayerLocation();
   usePrayerNotificationSync();
   const city = cityById(settings.cityId);
-  const methodLabels = {
+  const methodLabels: Record<CalculationMethodId, string> = {
     mwl: copy.prayerMethodMwl,
     isna: copy.prayerMethodIsna,
     'umm-al-qura': copy.prayerMethodUmmAlQura,
     egyptian: copy.prayerMethodEgyptian,
     karachi: copy.prayerMethodKarachi,
-  } as const;
+    moonsighting: copy.prayerMethodMoonsighting,
+    dubai: copy.prayerMethodDubai,
+    qatar: copy.prayerMethodQatar,
+    kuwait: copy.prayerMethodKuwait,
+    singapore: copy.prayerMethodSingapore,
+    turkey: copy.prayerMethodTurkey,
+    tehran: copy.prayerMethodTehran,
+  };
+  const activeSpec = METHOD_SPECS[settings.method] ?? METHOD_SPECS.mwl;
   const prayerLabels: Record<PrayerName, string> = {
     Fajr: copy.prayerFajr,
     Dhuhr: copy.prayerDhuhr,
@@ -164,9 +172,10 @@ function PrayerSettingsSwift() {
         <SwiftRow
           icon="sun"
           label={copy.prayerCalculationMethod}
+          subtitle={`Fajr ${activeSpec.fajrAngle}° · Isha ${activeSpec.ishaSpec}`}
           trailing={
             <Picker
-              label={methodLabels[settings.method]}
+              label={methodLabels[settings.method] ?? copy.prayerMethodMwl}
               selection={settings.method}
               onSelectionChange={(value) => settings.setMethod(value as typeof settings.method)}
               modifiers={[pickerStyle('menu'), accessibilityLabel(copy.prayerCalculationMethod), frame({ minHeight: 44 })]}
