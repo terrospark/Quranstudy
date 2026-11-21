@@ -59,7 +59,7 @@ function Gate() {
           {/* No swipe-back: it fights the Mushaf's horizontal page turns. The header's Back/Close still work. */}
           <Stack.Screen name="reader/[chapter]" options={{ gestureEnabled: false }} />
           <Stack.Screen name="reader/word" options={sheet} />
-          <Stack.Screen name="reader/ayah" options={sheet} />
+          <Stack.Screen name="reader/ayah" options={{ ...sheet, sheetAllowedDetents: [0.85, 1] }} />
           <Stack.Screen name="reader/ayah-words" options={{ ...sheet, sheetAllowedDetents: [0.75, 1] }} />
           <Stack.Screen name="reader/settings" options={{ ...sheet, sheetAllowedDetents: [0.75, 1] }} />
           <Stack.Screen name="reader/playback" options={{ ...sheet, sheetAllowedDetents: [0.75, 1] }} />

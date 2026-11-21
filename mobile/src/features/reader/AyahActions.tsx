@@ -1,7 +1,8 @@
 import { router } from 'expo-router';
-import { Pressable, ScrollView, Share, StyleSheet, View } from 'react-native';
+import { useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
-import { useActiveLearnerId, useMarkDone, useRecitation, useWird } from '../../api/queries';
+import { useActiveLearnerId, useChapters, useMarkDone, useRecitation, useWird } from '../../api/queries';
 import { usePlayer } from '../../audio/player';
 import { copy } from '../../copy';
 import { haptics } from '../../haptics';
@@ -10,6 +11,8 @@ import { useJariya } from '../../theme/theme';
 import { ErrorCard } from '../../ui/ErrorCard';
 import { Glass } from '../../ui/Glass';
 import { Icon, type IconName } from '../../ui/icons';
+import { AyahShareCard, shareAyahCard } from './AyahShareCard';
+import type { MushafStyleId } from './mushafStyles';
 import { useReaderSettings } from './readerSettings';
 import { useNowPlayingMeta } from './useNowPlayingMeta';
 import { sheet } from './sheetStyles';
@@ -24,13 +27,18 @@ const MEMO_LABELS: Record<AyahMemoStatus, string> = {
   memorized: 'Memorized ✓',
 };
 
-/** What can be done with one ayah: play from it, share it, track memorization, and mark it done in today's portion. */
+/** What can be done with one ayah: preview & share its illuminated card, play from it, track memorization, and mark it done. */
 export function AyahActions({ verseKey }: { verseKey: string }) {
   const j = useJariya();
   const chapter = chapterOf(verseKey);
+  const verseNumber = Number(verseKey.split(':')[1]) || 1;
   const reciterId = useReaderSettings((s) => s.reciterId);
+  const defaultMushafStyle = useReaderSettings((s) => s.mushafStyle);
+  const [shareStyleId, setShareStyleId] = useState<MushafStyleId>(defaultMushafStyle ?? 'green');
   const { data: ayahs, error, refetch } = useRecitation(reciterId, chapter);
   const { verse } = useVerse(verseKey);
+  const chaptersResult = typeof useChapters === 'function' ? useChapters() : undefined;
+  const chapterMeta = chaptersResult?.data?.find((c) => c.id === chapter);
   const meta = useNowPlayingMeta(chapter);
   const learnerId = useActiveLearnerId();
   const portion = useWird(learnerId).data?.portion;
@@ -43,6 +51,13 @@ export function AyahActions({ verseKey }: { verseKey: string }) {
   const toggleMushafAyah = useMushafHighlights((s) => s.toggleAyah);
   const memoStatus = useBookmarks((s) => s.memos[verseKey] ?? 'new');
   const cycleMemo = useBookmarks((s) => s.cycleMemo);
+
+  const arabicText = verse?.textUthmani
+    ?? verse?.words?.filter((w) => w.charType !== 'end').map((w) => w.textUthmani).join(' ')
+    ?? '';
+  const rawTranslation = verse?.translations?.[0]?.text ?? '';
+  const englishText = rawTranslation ? translationForDisplay(rawTranslation) : '';
+  const surahNameSimple = chapterMeta?.nameSimple ?? meta.surahName ?? `Surah ${chapter}`;
 
   const playFromHere = () => {
     if (!ayahs) return;
@@ -62,19 +77,17 @@ export function AyahActions({ verseKey }: { verseKey: string }) {
     router.back();
   };
   const shareAyah = async () => {
-    void haptics.tick();
-    const arabic = verse?.textUthmani
-      ?? verse?.words?.filter((w) => w.charType !== 'end').map((w) => w.textUthmani).join(' ')
-      ?? '';
-    const rawTranslation = verse?.translations?.[0]?.text ?? '';
-    const english = rawTranslation ? translationForDisplay(rawTranslation) : '';
-    const surahTitle = meta.surahName ? `${meta.surahName} (${verseKey})` : `Qur'an ${verseKey}`;
-    const lines = [arabic, english ? `“${english}”` : '', `— ${surahTitle}`].filter(Boolean);
-    try {
-      await Share.share({ message: lines.join('\n\n') });
-    } catch {
-      // User dismissed share sheet.
-    }
+    await shareAyahCard({
+      verseKey,
+      verseNumber: verse?.verseNumber ?? verseNumber,
+      arabicText,
+      englishText,
+      surahNameSimple,
+      surahNameArabic: chapterMeta?.nameArabic,
+      juzNumber: verse?.juzNumber,
+      pageNumber: verse?.pageNumber,
+      styleId: shareStyleId,
+    });
   };
   const handleCycleMemo = () => {
     void haptics.tick();
@@ -84,6 +97,21 @@ export function AyahActions({ verseKey }: { verseKey: string }) {
   return (
     <ScrollView contentContainerStyle={sheet.body}>
       <Text accessibilityRole="header" style={[sheet.heading, { color: j.ink }]}>{`Ayah ${verseKey}`}</Text>
+
+      <AyahShareCard
+        verseKey={verseKey}
+        verseNumber={verse?.verseNumber ?? verseNumber}
+        arabicText={arabicText}
+        englishText={englishText}
+        surahNameSimple={surahNameSimple}
+        surahNameArabic={chapterMeta?.nameArabic}
+        revelationPlace={chapterMeta?.revelationPlace}
+        juzNumber={verse?.juzNumber}
+        pageNumber={verse?.pageNumber}
+        styleId={shareStyleId}
+        onChangeStyleId={setShareStyleId}
+      />
+
       <Glass style={styles.card}>
         <Item icon="bookmark" label={ayahHighlighted ? copy.removeHighlight : copy.highlightAyah} onPress={toggleHighlight} />
         {ayahs ? <Item icon="play" label="Play from here" onPress={playFromHere} /> : null}

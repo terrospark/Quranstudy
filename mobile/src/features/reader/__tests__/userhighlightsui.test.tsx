@@ -11,9 +11,10 @@ import { WordSheet } from '../WordSheet';
 import { useUserHighlights } from '../userHighlights';
 
 jest.mock('expo-router', () => ({ router: { push: jest.fn(), back: jest.fn() } }));
-jest.mock('../../../haptics', () => ({ haptics: { tick: jest.fn() } }));
+jest.mock('../../../haptics', () => ({ haptics: { tick: jest.fn(), select: jest.fn() } }));
 jest.mock('../../../api/queries', () => ({
   useActiveLearnerId: jest.fn(() => 'L1'),
+  useChapters: jest.fn(() => ({ data: [{ id: 1, nameSimple: 'Al-Fatihah', nameArabic: 'الفاتحة', revelationPlace: 'makkah' }] })),
   useMarkDone: jest.fn(() => ({ mutate: jest.fn() })),
   useRecitation: jest.fn(() => ({ data: undefined, error: null, refetch: jest.fn() })),
   useWird: jest.fn(() => ({ data: undefined })),
@@ -119,6 +120,11 @@ describe('user highlight controls', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Memorize: Learning (tap for Memorized)' }));
     expect(useBookmarks.getState().getMemo('1:1')).toBe('memorized');
     expect(screen.getByRole('button', { name: 'Memorized ✓' })).toBeTruthy();
+
+    expect(screen.getByTestId('ayah-share-template')).toBeTruthy();
+    expect(screen.getByTestId('ayah-share-card-green')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('share-card-theme-night'));
+    expect(screen.getByTestId('ayah-share-card-night')).toBeTruthy();
 
     await fireEvent.press(screen.getByRole('button', { name: 'Share ayah' }));
     expect(shareSpy).toHaveBeenCalled();
