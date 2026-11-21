@@ -58,8 +58,13 @@ function InlineTafsir({
   }
   return (
     <View style={styles.inline}>
+      {data.source ? (
+        <Text accessibilityElementsHidden style={[styles.inlineSource, { color: j.muted }]}>
+          {data.source}
+        </Text>
+      ) : null}
       {data.html ? (
-          <TafsirText html={data.html} size={15.5 * translationScale} language={language} {...(readerStyle === 'classic' ? {} : { style: readerStyle })} />
+        <TafsirText html={data.html} size={15.5 * translationScale} language={language} {...(readerStyle === 'classic' ? {} : { style: readerStyle })} />
       ) : (
         <Text style={[styles.linkText, { color: j.soft }]}>{copy.tafsirEmpty}</Text>
       )}
@@ -142,7 +147,8 @@ const styles = StyleSheet.create({
   tab: { minHeight: 44, justifyContent: 'center' },
   tabText: { fontFamily: font.uiMedium, fontSize: 13, paddingBottom: 3, borderBottomWidth: 1.5 },
   translation: { fontFamily: 'Inter-Regular', fontSize: 14.5, lineHeight: 22 },
-  inline: { gap: 4 },
+  inline: { gap: 6, paddingTop: 2 },
+  inlineSource: { fontFamily: font.uiSemiBold, fontSize: 11.5, letterSpacing: 0.3 },
   loading: { gap: 8, paddingVertical: 4 },
   link: { minHeight: 44, justifyContent: 'center' },
   linkText: { fontFamily: font.uiMedium, fontSize: 14 },

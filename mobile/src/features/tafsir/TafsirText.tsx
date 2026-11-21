@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, View, type LayoutChangeEvent, type TextStyle } f
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { copy } from '../../copy';
 import { useJariya } from '../../theme/theme';
+import { withAlpha } from '../../theme/contrast';
 import { type as font } from '../../theme/type';
 import type { TafsirReadingStyle } from '../../state/tafsirReading';
 import { readingStyleColors } from '../../theme/readingStyles';
@@ -233,16 +234,27 @@ export const TafsirText = memo(function TafsirText({
       if (block.kind === 'li') {
         content = (
           <View style={styles.item}>
-            <Text style={[base, styles.bullet]}>{block.bullet}</Text>
+            <Text style={[base, styles.bullet, { color: j.goldText }]}>{block.bullet}</Text>
             <View style={styles.itemBody}>{text}</View>
           </View>
         );
       } else if (block.kind === 'quote') {
-        content = <View style={[styles.quote, { borderColor: j.outline }]}>{text}</View>;
+        content = (
+          <View style={[styles.quote, { borderColor: j.gold, backgroundColor: withAlpha(j.gold, 0.06) }]}>
+            {text}
+          </View>
+        );
+      } else if (block.rtl && language === 'en') {
+        content = (
+          <View style={[styles.arabicCallout, { borderColor: j.gold, backgroundColor: withAlpha(j.gold, 0.055) }]}>
+            {text}
+          </View>
+        );
       } else {
         content = text;
       }
     }
+    const isDarkSurface = style === 'night' || style === 'highContrast' || (style === 'classic' && j.dark);
     return (
       <View
         key={blockIndex}
@@ -250,15 +262,23 @@ export const TafsirText = memo(function TafsirText({
         style={[
           styles.block,
           block.kind === 'p' && { marginBottom: palette.paragraphGap - 12 },
-          highlightedBlock === blockIndex && styles.highlighted,
+          highlightedBlock === blockIndex && [
+            styles.highlighted,
+            isDarkSurface && { backgroundColor: 'rgba(212, 160, 23, 0.22)' },
+          ],
         ]}
       >
         {content}
         {selectedGlossary?.blockIndex === blockIndex && (
-          <View style={[styles.glossaryPopover, { backgroundColor: palette.background, borderColor: j.outline }]}>
-            <Text style={[styles.glossaryDefinition, { color: palette.text }]}>
-              {selectedGlossary.entry.definition}
-            </Text>
+          <View style={[styles.glossaryPopover, { backgroundColor: palette.background, borderColor: j.gold }]}>
+            <View style={styles.glossaryContent}>
+              <Text accessibilityElementsHidden style={[styles.glossaryTermTitle, { color: j.goldText }]}>
+                {selectedGlossary.entry.term.toUpperCase()}
+              </Text>
+              <Text style={[styles.glossaryDefinition, { color: palette.text }]}>
+                {selectedGlossary.entry.definition}
+              </Text>
+            </View>
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={copy.tafsirGlossaryDismiss}
@@ -294,7 +314,14 @@ const styles = StyleSheet.create({
   item: { flexDirection: 'row', gap: 8 },
   bullet: { minWidth: 18 },
   itemBody: { flex: 1 },
-  quote: { borderLeftWidth: 2, paddingLeft: 12 },
+  quote: { borderLeftWidth: 3, paddingLeft: 14, paddingVertical: 6, borderRadius: 8 },
+  arabicCallout: {
+    borderRightWidth: 3,
+    paddingRight: 14,
+    paddingLeft: 10,
+    paddingVertical: 8,
+    borderRadius: 12,
+  },
   highlighted: { backgroundColor: '#F4E4B8', paddingHorizontal: 8, paddingVertical: 4, marginHorizontal: -8 },
   arabic: { fontFamily: QURAN, textAlign: 'right', writingDirection: 'rtl' },
   arabicChip: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start', paddingHorizontal: 12, borderRadius: 22, backgroundColor: '#F2E8CE' },
@@ -303,8 +330,21 @@ const styles = StyleSheet.create({
   chipText: { fontFamily: font.uiMedium, fontSize: 14 },
   inlineRuns: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' },
   glossaryTerm: { textDecorationLine: 'underline', textDecorationStyle: 'dotted' },
-  glossaryPopover: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderRadius: 12, paddingLeft: 12, paddingRight: 4 },
-  glossaryDefinition: { flex: 1, fontFamily: font.ui, fontSize: 13, lineHeight: 18 },
+  glossaryPopover: {
+    minHeight: 52,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    borderWidth: 1,
+    borderRadius: 14,
+    paddingLeft: 14,
+    paddingRight: 4,
+    paddingVertical: 8,
+    marginTop: 6,
+  },
+  glossaryContent: { flex: 1, gap: 2 },
+  glossaryTermTitle: { fontFamily: font.uiSemiBold, fontSize: 11, letterSpacing: 0.6 },
+  glossaryDefinition: { fontFamily: font.ui, fontSize: 13, lineHeight: 18 },
   glossaryDismiss: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   glossaryDismissText: { fontFamily: font.uiMedium, fontSize: 22 },
 });
