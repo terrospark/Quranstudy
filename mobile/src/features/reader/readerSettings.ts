@@ -26,6 +26,8 @@ interface ReaderSettings {
   showTranslation: boolean;
   showWordMeanings: boolean;
   showTransliteration: boolean;
+  recallMode: boolean;
+  pronounceOnTap: boolean;
   tajweed: boolean;
   translationScale: number;
   readerStyle: TafsirReadingStyle;
@@ -43,6 +45,8 @@ interface ReaderSettings {
   setShowTranslation: (show: boolean) => void;
   setShowWordMeanings: (show: boolean) => void;
   setShowTransliteration: (show: boolean) => void;
+  setRecallMode: (enabled: boolean) => void;
+  setPronounceOnTap: (enabled: boolean) => void;
   setTajweed: (show: boolean) => void;
   setReaderStyle: (style: TafsirReadingStyle) => void;
   setKeepScreenOn: (keepScreenOn: boolean) => void;
@@ -62,6 +66,8 @@ export const READER_VISUAL_DEFAULTS = {
   showTranslation: true,
   showWordMeanings: true,
   showTransliteration: false,
+  recallMode: false,
+  pronounceOnTap: false,
   tajweed: false,
   readerStyle: 'classic' as TafsirReadingStyle,
   highlightStyle: 'box' as HighlightStyle,
@@ -118,6 +124,8 @@ export function mergeReaderSettings(persisted: unknown, current: ReaderSettings)
       : 20,
     showWordMeanings: typeof saved.showWordMeanings === 'boolean' ? saved.showWordMeanings : true,
     showTransliteration: typeof saved.showTransliteration === 'boolean' ? saved.showTransliteration : false,
+    recallMode: typeof saved.recallMode === 'boolean' ? saved.recallMode : false,
+    pronounceOnTap: typeof saved.pronounceOnTap === 'boolean' ? saved.pronounceOnTap : false,
     tajweed: typeof saved.tajweed === 'boolean' ? saved.tajweed : false,
     translationScale: typeof saved.translationScale === 'number' ? clampTranslationScale(saved.translationScale) : 1,
     readerStyle: ['classic', 'paper', 'easy', 'night', 'highContrast'].includes(saved.readerStyle ?? '') ? saved.readerStyle! : 'classic',
@@ -138,6 +146,8 @@ export const useReaderSettings = create<ReaderSettings>()(
       showTranslation: true,
       showWordMeanings: true,
       showTransliteration: false,
+      recallMode: false,
+      pronounceOnTap: false,
       tajweed: false,
       translationScale: 1,
       readerStyle: 'classic',
@@ -154,6 +164,8 @@ export const useReaderSettings = create<ReaderSettings>()(
       setShowTranslation: (showTranslation) => set({ showTranslation }),
       setShowWordMeanings: (showWordMeanings) => set({ showWordMeanings }),
       setShowTransliteration: (showTransliteration) => set({ showTransliteration }),
+      setRecallMode: (recallMode) => set({ recallMode }),
+      setPronounceOnTap: (pronounceOnTap) => set({ pronounceOnTap }),
       setTajweed: (tajweed) => set({ tajweed }),
       setReaderStyle: (readerStyle) => set({ readerStyle }),
       setKeepScreenOn: (keepScreenOn) => set({ keepScreenOn }),

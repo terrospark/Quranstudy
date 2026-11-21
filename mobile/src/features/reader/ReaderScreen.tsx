@@ -1,7 +1,7 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps } from 'react';
 import { FlashList, type ListRenderItem } from '@shopify/flash-list';
-import { AccessibilityInfo, Animated, AppState, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { AccessibilityInfo, Animated, AppState, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useActiveLearnerId, useChapters, useMarkDone, useRecitation, useVerses, useVersesByPage, useWird } from '../../api/queries';
@@ -115,6 +115,8 @@ export function ReaderScreen({ chapter, initialVerse, initialPage }: Props) {
   const showTranslation = useReaderSettings((s) => s.showTranslation);
   const showWordMeanings = useReaderSettings((s) => s.showWordMeanings);
   const showTransliteration = useReaderSettings((s) => s.showTransliteration);
+  const recallMode = useReaderSettings((s) => s.recallMode);
+  const pronounceOnTap = useReaderSettings((s) => s.pronounceOnTap);
   const tajweed = useReaderSettings((s) => s.tajweed);
   const translationScale = useReaderSettings((s) => s.translationScale);
   const translationId = useReaderSettings((s) => s.translationId);
@@ -173,6 +175,18 @@ export function ReaderScreen({ chapter, initialVerse, initialPage }: Props) {
       if (!recitation) return;
       void haptics.tick();
       void player.playChapter(chapter, recitation, verseKey, { meta: nowPlayingMeta });
+    },
+    [chapter, recitation, nowPlayingMeta],
+  );
+  const onLoopAyah = useCallback(
+    (verseKey: string) => {
+      if (!recitation) return;
+      void haptics.select();
+      void usePlayer.getState().playChapter(chapter, recitation, verseKey, {
+        range: 'ayah',
+        prefs: { repeatAyah: 5, repeatRange: 1, rate: 0.75, translationAudio: false },
+        meta: nowPlayingMeta,
+      });
     },
     [chapter, recitation, nowPlayingMeta],
   );
@@ -434,6 +448,8 @@ export function ReaderScreen({ chapter, initialVerse, initialPage }: Props) {
             showTranslation={showTranslation}
             showWordMeanings={showWordMeanings}
             showTransliteration={showTransliteration}
+            recallMode={recallMode}
+            pronounceOnTap={pronounceOnTap}
             tajweed={tajweed}
             translationScale={translationScale}
             readerStyle={readerStyle}
@@ -442,16 +458,74 @@ export function ReaderScreen({ chapter, initialVerse, initialPage }: Props) {
             fadeMs={fadeMs}
             onMarkDone={onMarkDone}
             onPlayAyah={onPlayAyah}
+            onLoopAyah={onLoopAyah}
             learnerId={learnerId}
             knownLemmas={knownLemmas}
           />
     ),
-    [layout, meta, chapter, showBismillah, fontScale, script, readerStyle, readerColors.text, showTranslation, showWordMeanings, showTransliteration, tajweed, translationScale, highlightStyle, wirdMark, fadeMs, highlightedStartingVerseKey, onMarkDone, onPlayAyah, learnerId, knownLemmas],
+    [layout, meta, chapter, showBismillah, fontScale, script, readerStyle, readerColors.text, showTranslation, showWordMeanings, showTransliteration, recallMode, pronounceOnTap, tajweed, translationScale, highlightStyle, wirdMark, fadeMs, highlightedStartingVerseKey, onMarkDone, onPlayAyah, onLoopAyah, learnerId, knownLemmas],
   );
 
+  const studyQuickBar = useMemo(() => {
+    const canTajweed = script === 'uthmani' || script === 'naskh';
+    const settings = useReaderSettings.getState();
+    const border = readerStyle === 'classic' ? j.outline : withAlpha(readerColors.text, 0.16);
+    const chipBg = readerStyle === 'classic' ? j.surface : withAlpha(readerColors.text, 0.06);
+    const activeBg = withAlpha(j.accent, 0.14);
+    const activeBorder = withAlpha(j.accent, 0.45);
+    const chipInk = readerStyle === 'classic' ? j.ink : readerColors.text;
+    const chips: { key: string; label: string; active: boolean; disabled?: boolean; onPress: () => void }[] = [
+      { key: 'meanings', label: 'Meanings', active: showWordMeanings, onPress: () => settings.setShowWordMeanings(!showWordMeanings) },
+      { key: 'translit', label: 'Translit', active: showTransliteration, onPress: () => settings.setShowTransliteration(!showTransliteration) },
+      { key: 'tajweed', label: 'Tajweed', active: canTajweed && tajweed, disabled: !canTajweed, onPress: () => settings.setTajweed(!tajweed) },
+      { key: 'recall', label: 'Recall', active: recallMode, onPress: () => settings.setRecallMode(!recallMode) },
+      { key: 'pronounce', label: 'Tap-to-Hear', active: pronounceOnTap, onPress: () => settings.setPronounceOnTap(!pronounceOnTap) },
+    ];
+    return (
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.studyBar}
+        accessibilityLabel="Word-by-word study controls"
+      >
+        {chips.map((c) => (
+          <Pressable
+            key={c.key}
+            accessibilityRole="switch"
+            accessibilityLabel={c.label}
+            accessibilityState={{ checked: c.active, disabled: !!c.disabled }}
+            disabled={c.disabled}
+            onPress={() => {
+              void haptics.select();
+              c.onPress();
+            }}
+            style={[
+              styles.studyChip,
+              {
+                backgroundColor: c.active ? activeBg : chipBg,
+                borderColor: c.active ? activeBorder : border,
+                opacity: c.disabled ? 0.4 : 1,
+              },
+            ]}
+          >
+            <Text style={[styles.studyChipText, { color: c.active ? j.accent : chipInk }]}>
+              {c.label}
+            </Text>
+          </Pressable>
+        ))}
+      </ScrollView>
+    );
+  }, [script, readerStyle, j.outline, j.surface, j.accent, j.ink, readerColors.text, showWordMeanings, showTransliteration, tajweed, recallMode, pronounceOnTap]);
+
   const surahHeader = useMemo(
-    () => <><Tip id="reader" hidden={anyPlayback} /><SurahHeader chapter={meta} chapterId={chapter} showBismillah={!!showBismillah} fontScale={fontScale} script={script} textColor={readerStyle === 'classic' ? undefined : readerColors.text} /></>,
-    [meta, chapter, showBismillah, fontScale, script, readerStyle, readerColors.text, anyPlayback],
+    () => (
+      <>
+        <Tip id="reader" hidden={anyPlayback} />
+        <SurahHeader chapter={meta} chapterId={chapter} showBismillah={!!showBismillah} fontScale={fontScale} script={script} textColor={readerStyle === 'classic' ? undefined : readerColors.text} />
+        {studyQuickBar}
+      </>
+    ),
+    [meta, chapter, showBismillah, fontScale, script, readerStyle, readerColors.text, anyPlayback, studyQuickBar],
   );
   const prevChapterMeta = chapter > 1 ? chapters?.find((c) => c.id === chapter - 1) : undefined;
   const nextChapterMeta = chapter < 114 ? chapters?.find((c) => c.id === chapter + 1) : undefined;
@@ -721,6 +795,23 @@ const styles = StyleSheet.create({
   returnPillText: {
     fontFamily: 'Inter-SemiBold',
     fontSize: 13,
+  },
+  studyBar: {
+    paddingHorizontal: 14,
+    paddingBottom: 8,
+    gap: 8,
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  studyChip: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 999,
+    borderWidth: 1,
+  },
+  studyChipText: {
+    fontFamily: 'Inter-SemiBold',
+    fontSize: 12,
   },
   surahFooter: {
     paddingHorizontal: 16,

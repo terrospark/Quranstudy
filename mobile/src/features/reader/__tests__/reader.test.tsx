@@ -209,6 +209,9 @@ beforeEach(() => {
     script: 'uthmani',
     showTranslation: true,
     showWordMeanings: true,
+    showTransliteration: false,
+    recallMode: false,
+    pronounceOnTap: false,
     tajweed: false,
     readerStyle: 'classic',
     keepScreenOn: false,
@@ -1063,5 +1066,36 @@ describe('user-friendly reader controls', () => {
     } finally {
       mockSwift = true;
     }
+  });
+
+  it('supports Recall tap-to-reveal mode, Tap-to-Hear in place, inline Study Quick-Bar & 1-tap 5x Loop', async () => {
+    await render(wrap(<ReaderScreen chapter={1} />));
+    // Toggle Recall mode from the inline Study Quick-Bar
+    await fireEvent.press(screen.getByRole('switch', { name: 'Recall' }));
+    expect(useReaderSettings.getState().recallMode).toBe(true);
+    expect(screen.getByTestId('recall-mask-1:1:1')).toBeTruthy();
+    expect(screen.queryByText('In (the) name')).toBeNull();
+
+    // Tapping masked word reveals its meaning & plays its audio without leaving the page
+    await fireEvent.press(screen.getByTestId('word-1:1:1'));
+    expect(screen.queryByTestId('recall-mask-1:1:1')).toBeNull();
+    expect(screen.getByText('In (the) name')).toBeTruthy();
+    expect(actions.playWord).toHaveBeenCalledWith('https://audio/1:1:1.mp3');
+    expect(router.push).not.toHaveBeenCalled();
+
+    // Toggle Tap-to-Hear: tapping a word pronounces it in place without pushing WordSheet
+    await fireEvent.press(screen.getByRole('switch', { name: 'Tap-to-Hear' }));
+    expect(useReaderSettings.getState().pronounceOnTap).toBe(true);
+    await fireEvent.press(screen.getByTestId('word-1:1:2'));
+    expect(actions.playWord).toHaveBeenCalledWith('https://audio/1:1:2.mp3');
+    expect(router.push).not.toHaveBeenCalled();
+
+    // 1-tap 5x Loop on Ayah 1:2
+    await fireEvent.press(screen.getByRole('button', { name: 'Loop ayah 1:2' }));
+    expect(actions.playChapter).toHaveBeenCalledWith(1, recitation, '1:2', {
+      range: 'ayah',
+      prefs: { repeatAyah: 5, repeatRange: 1, rate: 0.75, translationAudio: false },
+      meta: { surahName: 'Al-Fatihah', reciterName: 'Mishari Rashid al-`Afasy' },
+    });
   });
 });

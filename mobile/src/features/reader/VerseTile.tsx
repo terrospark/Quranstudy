@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { memo, useEffect, useMemo, useRef, type ReactNode } from 'react';
+import { memo, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { PixelRatio, Pressable, Share, StyleSheet, View } from 'react-native';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import Animated, { useAnimatedProps } from 'react-native-reanimated';
@@ -9,6 +9,7 @@ import type { Verse, Word } from '../../api/types';
 import { useAyahRoots } from '../../api/roots';
 import { usePlayer } from '../../audio/player';
 import { copy } from '../../copy';
+import { haptics } from '../../haptics';
 import { usePlayback } from '../../state/playback';
 import { useJariya } from '../../theme/theme';
 import { measureAndReport, type Measurable } from './follow';
@@ -66,6 +67,8 @@ interface WordCellProps {
   hl: Highlight;
   showGloss: boolean;
   showTransliteration: boolean;
+  recallMode: boolean;
+  pronounceOnTap: boolean;
   textColor: string;
   mutedColor: string;
   tajweed: boolean;
@@ -81,31 +84,80 @@ interface WordCellProps {
  * Memoised with stable props: a recitation tick changes `active` on two cells (the word that stops
  * and the one that starts), and only those two re-render, not every word of a long ayah.
  */
-const WordCell = memo(function WordCell({ word, verseKey, script, active, g, fadeMs, hl, showGloss, showTransliteration, textColor, mutedColor, tajweed, readerStyle, readerBackground, highlightStyle, known, mark }: WordCellProps) {
+const WordCell = memo(function WordCell({ word, verseKey, script, active, g, fadeMs, hl, showGloss, showTransliteration, recallMode, pronounceOnTap, textColor, mutedColor, tajweed, readerStyle, readerBackground, highlightStyle, known, mark }: WordCellProps) {
   const face = arabicFace(script);
   const segments = useMemo(
     () => (tajweed && (script === 'uthmani' || script === 'naskh') && word.textTajweed ? parseTajweed(word.textTajweed) : null),
     [tajweed, script, word.textTajweed],
   );
+  const [revealed, setRevealed] = useState(false);
+  const [trackedLoc, setTrackedLoc] = useState(word.location);
+  const [trackedRecall, setTrackedRecall] = useState(recallMode);
+  if (trackedLoc !== word.location || trackedRecall !== recallMode) {
+    setTrackedLoc(word.location);
+    setTrackedRecall(recallMode);
+    if (revealed) setRevealed(false);
+  }
+  const [tappedPulse, setTappedPulse] = useState(false);
+  const pulseTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => {
+    if (pulseTimer.current) clearTimeout(pulseTimer.current);
+  }, []);
+
   // When the recitation reaches this word, tell the reader where it is on screen so the text can
   // follow it inside a long ayah. Only the recited word measures; nothing else pays for this.
   const cell = useRef<Measurable>(null);
   useEffect(() => {
     if (active) measureAndReport(cell);
   }, [active]);
+  const triggerPulse = () => {
+    setTappedPulse(true);
+    if (pulseTimer.current) clearTimeout(pulseTimer.current);
+    pulseTimer.current = setTimeout(() => setTappedPulse(false), 450);
+  };
   const onPress = () => {
     markTipSeen('reader');
+    if (recallMode && !revealed) {
+      setRevealed(true);
+      void haptics.tick();
+      if (word.audioUrl) void usePlayer.getState().playWord(word.audioUrl);
+      triggerPulse();
+      return;
+    }
+    if (pronounceOnTap) {
+      void haptics.tick();
+      if (word.audioUrl) void usePlayer.getState().playWord(word.audioUrl);
+      triggerPulse();
+      return;
+    }
     if (word.audioUrl) void usePlayer.getState().playWord(word.audioUrl);
     router.push(`/reader/word?loc=${word.location}`);
   };
+  const onLongPress = () => {
+    if (pronounceOnTap) {
+      router.push(`/reader/word?loc=${word.location}`);
+      return;
+    }
+    router.push(`/reader/ayah?key=${verseKey}`);
+  };
+  const maskGloss = recallMode && !revealed;
+  const cellBg = active || tappedPulse
+    ? hl.word
+    : known
+      ? 'rgba(16, 163, 107, 0.06)'
+      : hl.clear;
+  const cellBorder = known
+    ? 'rgba(16, 163, 107, 0.32)'
+    : withAlpha(mutedColor, 0.14);
+
   return (
     <Pressable
       ref={cell as never}
       accessibilityRole="button"
-      accessibilityLabel={`${word.transliteration.text}: ${word.translation.text}${known ? `, ${copy.knownWord}` : ''}`}
+      accessibilityLabel={`${word.transliteration.text}: ${maskGloss ? 'Tap to reveal meaning' : word.translation.text}${known ? `, ${copy.knownWord}` : ''}`}
       unstable_pressDelay={60}
       onPress={(event) => { event.stopPropagation(); onPress(); }}
-      onLongPress={(event) => { event.stopPropagation(); router.push(`/reader/ayah?key=${verseKey}`); }}
+      onLongPress={(event) => { event.stopPropagation(); onLongPress(); }}
       style={({ pressed }) => [
         mark ? [styles.markedWord, mark] : undefined,
         pressed ? styles.wordPressed : undefined,
@@ -116,9 +168,9 @@ const WordCell = memo(function WordCell({ word, verseKey, script, active, g, fad
         testID={`word-${word.location}`}
         style={[
           styles.word,
-          showGloss && styles.wordWithGloss,
-          showGloss && { borderColor: withAlpha(mutedColor, 0.14) },
-          { height: g.cellHeight, backgroundColor: active ? hl.word : hl.clear },
+          (showGloss || known) && styles.wordWithGloss,
+          (showGloss || known) && { borderColor: cellBorder },
+          { height: g.cellHeight, backgroundColor: cellBg },
         ]}
       >
         <Text
@@ -162,17 +214,30 @@ const WordCell = memo(function WordCell({ word, verseKey, script, active, g, fad
             {word.transliteration.text}
           </Text>
         )}
-        {showGloss && <Text
-          // Gloss font and line height are manually matched to the cell geometry.
-          maxFontSizeMultiplier={1}
-          numberOfLines={g.glossLines}
-          style={[
-            styles.gloss,
-            { maxWidth: g.glossMaxWidth, fontSize: g.glossFont, lineHeight: g.glossLine, height: g.glossLine * g.glossLines, color: active ? textColor : mutedColor },
-          ]}
-        >
-          {word.translation.text}
-        </Text>}
+        {showGloss && (
+          maskGloss ? (
+            <View
+              testID={`recall-mask-${word.location}`}
+              style={[styles.recallMask, { backgroundColor: withAlpha(mutedColor, 0.1), height: g.glossLine * g.glossLines }]}
+            >
+              <Text maxFontSizeMultiplier={1} style={[styles.recallMaskText, { color: mutedColor }]}>
+                ••••
+              </Text>
+            </View>
+          ) : (
+            <Text
+              // Gloss font and line height are manually matched to the cell geometry.
+              maxFontSizeMultiplier={1}
+              numberOfLines={g.glossLines}
+              style={[
+                styles.gloss,
+                { maxWidth: g.glossMaxWidth, fontSize: g.glossFont, lineHeight: g.glossLine, height: g.glossLine * g.glossLines, color: active ? textColor : mutedColor },
+              ]}
+            >
+              {word.translation.text}
+            </Text>
+          )
+        )}
         {known ? <View pointerEvents="none" accessible={false} style={styles.knownDot} /> : null}
       </View>
     </Pressable>
@@ -212,6 +277,8 @@ interface VerseTileProps {
   showTranslation: boolean;
   showWordMeanings?: boolean;
   showTransliteration?: boolean;
+  recallMode?: boolean;
+  pronounceOnTap?: boolean;
   tajweed?: boolean;
   translationScale?: number;
   readerStyle?: TafsirReadingStyle;
@@ -227,6 +294,8 @@ interface VerseTileProps {
   knownLemmas?: ReadonlySet<string>;
   /** One-tap play/pause from this ayah. */
   onPlayAyah?: (verseKey: string) => void;
+  /** One-tap 5x loop from this ayah. */
+  onLoopAyah?: (verseKey: string) => void;
 }
 
 /** One ayah: a right-to-left wrap of word cells, the ayah ring and the translation. */
@@ -237,6 +306,8 @@ export const VerseTile = memo(function VerseTile({
   showTranslation,
   showWordMeanings = true,
   showTransliteration = false,
+  recallMode = false,
+  pronounceOnTap = false,
   tajweed = false,
   translationScale = 1,
   readerStyle = 'classic',
@@ -247,6 +318,7 @@ export const VerseTile = memo(function VerseTile({
   highlightStyle = 'box',
   knownLemmas,
   onPlayAyah,
+  onLoopAyah,
 }: VerseTileProps) {
   const j = useJariya();
   const readerColors = readingStyleColors(readerStyle, j);
@@ -324,6 +396,8 @@ export const VerseTile = memo(function VerseTile({
         hl={hl}
         showGloss={showWordMeanings}
         showTransliteration={showTransliteration}
+        recallMode={recallMode}
+        pronounceOnTap={pronounceOnTap}
         textColor={wordTextColor}
         mutedColor={glossMutedColor}
         tajweed={tajweed}
@@ -431,7 +505,26 @@ export const VerseTile = memo(function VerseTile({
                     { backgroundColor: activePlaying ? withAlpha(hl.accent, 0.16) : withAlpha(wordTextColor, 0.05) },
                   ]}
                 >
-                  <Icon name={activePlaying ? 'pause' : 'play'} size={14} color={activePlaying ? hl.accent : glossMutedColor} />
+                  <Icon name={activePlaying ? 'pause' : 'play'} size={13} color={activePlaying ? hl.accent : glossMutedColor} />
+                </Pressable>
+              )}
+              {onLoopAyah && (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`Loop ayah ${verse.verseKey}`}
+                  onPress={(event) => {
+                    event.stopPropagation();
+                    onLoopAyah(verse.verseKey);
+                  }}
+                  hitSlop={6}
+                  style={[
+                    styles.quickActionHit,
+                    { backgroundColor: repeating ? withAlpha(hl.accent, 0.16) : withAlpha(wordTextColor, 0.05) },
+                  ]}
+                >
+                  <Text maxFontSizeMultiplier={1} style={[styles.loopBadgeText, { color: repeating ? hl.accent : glossMutedColor }]}>
+                    5×
+                  </Text>
                 </Pressable>
               )}
               <Pressable
@@ -490,7 +583,7 @@ export const VerseTile = memo(function VerseTile({
 
           <View style={styles.wrap}>
           {knownLemmas && knownLemmas.size > 0 ? (
-            <KnownWordLocations verseKey={verse.verseKey} knownLemmas={knownLemmas} render={renderWords} />
+            <KnownWordLocations verseKey={verse.verseKey} totalWords={words.length} knownLemmas={knownLemmas} render={renderWords} />
           ) : renderWords(NO_KNOWN_LOCATIONS)}
           <View style={styles.marker}>
             <Pressable
@@ -564,10 +657,12 @@ const EMPTY_MUSHAF_MAP: ReadonlyMap<string, MushafHighlightColour> = new Map();
 
 function KnownWordLocations({
   verseKey,
+  totalWords,
   knownLemmas,
   render,
 }: {
   verseKey: string;
+  totalWords: number;
   knownLemmas: ReadonlySet<string>;
   render: (locations: ReadonlySet<string>) => ReactNode;
 }) {
@@ -576,7 +671,21 @@ function KnownWordLocations({
     const matched = (roots.data ?? []).filter((root) => root.lemma && knownLemmas.has(root.lemma));
     return matched.length > 0 ? new Set(matched.map((root) => root.location)) : NO_KNOWN_LOCATIONS;
   }, [roots.data, knownLemmas]);
-  return <>{render(locations)}</>;
+  return (
+    <>
+      {locations.size > 0 && (
+        <View style={styles.knownSummaryWrap}>
+          <View style={styles.knownSummaryPill}>
+            <View style={styles.knownSummaryDot} />
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.knownSummaryText}>
+              {`${locations.size}/${totalWords} known`}
+            </Text>
+          </View>
+        </View>
+      )}
+      {render(locations)}
+    </>
+  );
 }
 
 const styles = StyleSheet.create({
@@ -589,8 +698,10 @@ const styles = StyleSheet.create({
   band: { borderRadius: 19, padding: 14, gap: 12 },
   ayahHeader: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     justifyContent: 'space-between',
+    rowGap: 6,
     paddingBottom: 8,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
@@ -626,11 +737,15 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   quickActionHit: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
+    width: 28,
+    height: 28,
+    borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  loopBadgeText: {
+    fontFamily: 'Inter-SemiBold',
+    fontSize: 10.5,
   },
   wrap: { flexDirection: 'row-reverse', flexWrap: 'wrap', alignItems: 'center', columnGap: 10, rowGap: 10 },
   markedWord: { borderRadius: 12 },
@@ -642,6 +757,26 @@ const styles = StyleSheet.create({
   arabic: { fontFamily: 'AmiriQuran', writingDirection: 'rtl', textAlign: 'center' },
   translit: { fontFamily: 'Inter-Medium', fontStyle: 'italic', textAlign: 'center', opacity: 0.88 },
   gloss: { fontFamily: 'Inter-Regular', textAlign: 'center' },
+  recallMask: {
+    minWidth: 42,
+    paddingHorizontal: 8,
+    borderRadius: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  recallMaskText: { fontFamily: 'Inter-SemiBold', fontSize: 12, letterSpacing: 1.5, opacity: 0.7 },
+  knownSummaryWrap: { width: '100%', alignItems: 'flex-start', marginBottom: 2 },
+  knownSummaryPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 999,
+    backgroundColor: 'rgba(16, 163, 107, 0.12)',
+  },
+  knownSummaryDot: { width: 5, height: 5, borderRadius: 2.5, backgroundColor: '#10A36B' },
+  knownSummaryText: { fontFamily: 'Inter-SemiBold', fontSize: 11, color: '#10A36B' },
   marker: { flexDirection: 'row-reverse', alignItems: 'center' },
   ringHit: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   ring: { width: 30, height: 30, borderRadius: 15, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
