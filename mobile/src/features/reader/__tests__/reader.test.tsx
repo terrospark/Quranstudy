@@ -1017,3 +1017,19 @@ describe('guided session in the reader', () => {
     expect(withBar - plain).toBe(64);
   });
 });
+
+describe('user-friendly reader controls', () => {
+  it('plays a specific ayah in one tap from its header button', async () => {
+    await render(wrap(<ReaderScreen chapter={1} />));
+    await fireEvent.press(screen.getByRole('button', { name: 'Play ayah 1:2' }));
+    expect(actions.playChapter).toHaveBeenCalledWith(1, recitation, '1:2', { meta: { surahName: 'Al-Fatihah', reciterName: 'Mishari Rashid al-`Afasy' } });
+  });
+
+  it('switches to Mushaf view in one tap from the Surah header and offers Next surah at the end', async () => {
+    (useChapters as jest.Mock).mockReturnValue({ data: [fatihah, baqarah], isLoading: false, error: null, refetch: jest.fn() });
+    await render(wrap(<ReaderScreen chapter={1} />));
+    expect(screen.getByRole('button', { name: 'Next surah: Al-Baqarah' })).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Switch to Mushaf view' }));
+    expect(useReaderSettings.getState().layout).toBe('mushaf');
+  });
+});

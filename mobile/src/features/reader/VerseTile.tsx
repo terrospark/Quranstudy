@@ -211,6 +211,8 @@ interface VerseTileProps {
   highlightStyle?: HighlightStyle;
   /** Mastered lemmas for the visible chapter; omitted outside the Reader. */
   knownLemmas?: ReadonlySet<string>;
+  /** One-tap play/pause from this ayah. */
+  onPlayAyah?: (verseKey: string) => void;
 }
 
 /** One ayah: a right-to-left wrap of word cells, the ayah ring and the translation. */
@@ -229,6 +231,7 @@ export const VerseTile = memo(function VerseTile({
   learnerId = null,
   highlightStyle = 'box',
   knownLemmas,
+  onPlayAyah,
 }: VerseTileProps) {
   const j = useJariya();
   const readerColors = readingStyleColors(readerStyle, j);
@@ -321,10 +324,15 @@ export const VerseTile = memo(function VerseTile({
     [verse.translations],
   );
   // Only this ayah's slice of the player, so a word change re-renders the playing tile alone.
-  const { active, word, ayahRep } = usePlayer(
+  const { active, activePlaying, word, ayahRep } = usePlayer(
     useShallow((s) => {
       const mine = s.verseKey === verse.verseKey;
-      return { active: mine, word: mine ? s.word : null, ayahRep: mine && s.cursor ? s.cursor.ayahRep : 0 };
+      return {
+        active: mine,
+        activePlaying: mine && s.playing,
+        word: mine ? s.word : null,
+        ayahRep: mine && s.cursor ? s.cursor.ayahRep : 0,
+      };
     }),
   );
   // Primitive and 1 for every tile but the playing one, so a prefs change re-renders that tile alone.
@@ -393,6 +401,23 @@ export const VerseTile = memo(function VerseTile({
               )}
             </View>
             <View style={styles.quickActions}>
+              {onPlayAyah && (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={activePlaying ? `Pause ayah ${verse.verseKey}` : `Play ayah ${verse.verseKey}`}
+                  onPress={(event) => {
+                    event.stopPropagation();
+                    onPlayAyah(verse.verseKey);
+                  }}
+                  hitSlop={6}
+                  style={[
+                    styles.quickActionHit,
+                    { backgroundColor: activePlaying ? withAlpha(hl.accent, 0.16) : withAlpha(wordTextColor, 0.05) },
+                  ]}
+                >
+                  <Icon name={activePlaying ? 'pause' : 'play'} size={14} color={activePlaying ? hl.accent : glossMutedColor} />
+                </Pressable>
+              )}
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={`Open tafsir for ayah ${verse.verseKey}`}
@@ -401,7 +426,7 @@ export const VerseTile = memo(function VerseTile({
                   router.push(`/reader/tafsir?key=${verse.verseKey}` as never);
                 }}
                 hitSlop={6}
-                style={styles.quickActionHit}
+                style={[styles.quickActionHit, { backgroundColor: withAlpha(wordTextColor, 0.05) }]}
               >
                 <Icon name="tafsir" size={16} color={glossMutedColor} />
               </Pressable>
@@ -413,7 +438,7 @@ export const VerseTile = memo(function VerseTile({
                   router.push(`/reader/ayah-words?key=${verse.verseKey}` as never);
                 }}
                 hitSlop={6}
-                style={styles.quickActionHit}
+                style={[styles.quickActionHit, { backgroundColor: withAlpha(wordTextColor, 0.05) }]}
               >
                 <Icon name="list" size={16} color={glossMutedColor} />
               </Pressable>
@@ -425,7 +450,7 @@ export const VerseTile = memo(function VerseTile({
                   router.push(`/reader/ayah?key=${verse.verseKey}`);
                 }}
                 hitSlop={6}
-                style={styles.quickActionHit}
+                style={[styles.quickActionHit, { backgroundColor: withAlpha(wordTextColor, 0.05) }]}
               >
                 <Icon name="more" size={16} color={glossMutedColor} />
               </Pressable>

@@ -124,6 +124,20 @@ export function SurahHeader({ chapter, chapterId, showBismillah, fontScale, scri
                   {`${chapter.nameSimple} · ${chapter.translatedName}${placeLabel ? ` · ${placeLabel}` : ''} · ${chapter.versesCount} Ayahs`}
                 </Text>
               )}
+              {!readingMode && !compact && (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Switch to Mushaf view"
+                  onPress={(event) => {
+                    event.stopPropagation();
+                    useReaderSettings.getState().setLayout('mushaf');
+                  }}
+                  hitSlop={6}
+                  style={[styles.modeChip, { borderColor: `${frameColor}66`, backgroundColor: j.card }]}
+                >
+                  <Text style={[styles.modeChipText, { color: j.accent }]}>Mushaf view ›</Text>
+                </Pressable>
+              )}
             </View>
             <Pressable
               accessibilityRole="button"
@@ -220,6 +234,14 @@ const styles = StyleSheet.create({
   },
   compactName: { fontSize: 22, lineHeight: 32 },
   metaSubtitle: { fontFamily: 'Inter-Medium', fontSize: 12, letterSpacing: 0.2, textAlign: 'center' },
+  modeChip: {
+    marginTop: 2,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 999,
+    borderWidth: StyleSheet.hairlineWidth,
+  },
+  modeChipText: { fontFamily: 'Inter-SemiBold', fontSize: 11.5 },
   nameLatin: { fontFamily: 'Inter-SemiBold', fontSize: 20, lineHeight: 28, textAlign: 'center' },
   info: { position: 'absolute', right: 0, minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   bismillahWrap: { alignItems: 'center', justifyContent: 'center', paddingTop: 6 },

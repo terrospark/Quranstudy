@@ -4,7 +4,7 @@ import { FlashList, type ListRenderItem } from '@shopify/flash-list';
 import { AccessibilityInfo, Animated, AppState, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useActiveLearnerId, useChapters, useMarkDone, useVerses, useVersesByPage, useWird } from '../../api/queries';
+import { useActiveLearnerId, useChapters, useMarkDone, useRecitation, useVerses, useVersesByPage, useWird } from '../../api/queries';
 import { useKnownWords } from '../../api/vocab';
 import type { Verse } from '../../api/types';
 import { usePlayer } from '../../audio/player';
@@ -13,7 +13,9 @@ import { haptics } from '../../haptics';
 import { setVisibleVerseSource, usePlayRange } from '../../state/playRange';
 import { markReaderMounted, useReaderPosition } from '../../state/readerPosition';
 import { HIGHLIGHT_MS } from '../../theme/motion';
+import { withAlpha } from '../../theme/contrast';
 import { useJariya } from '../../theme/theme';
+import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { readingStyleColors, type TafsirReadingStyle } from '../../theme/readingStyles';
 import { useKeepAwake } from 'expo-keep-awake';
 import { useA11y } from '../../ui/a11y';
@@ -26,6 +28,7 @@ import { HEADER_HEIGHT, ReaderHeader } from './ReaderHeader';
 import { ReaderToolbar } from './ReaderToolbar';
 import { SurahHeader } from './SurahHeader';
 import { useReaderSettings } from './readerSettings';
+import { useNowPlayingMeta } from './useNowPlayingMeta';
 import { useStartingVerseHighlight } from './startingVerseHighlight';
 import { AudioPillSwift } from './swift/AudioPillSwift';
 import { ReaderHeaderSwift } from './swift/ReaderHeaderSwift';
@@ -114,6 +117,7 @@ export function ReaderScreen({ chapter, initialVerse, initialPage }: Props) {
   const tajweed = useReaderSettings((s) => s.tajweed);
   const translationScale = useReaderSettings((s) => s.translationScale);
   const translationId = useReaderSettings((s) => s.translationId);
+  const reciterId = useReaderSettings((s) => s.reciterId);
   const readerStyle = useReaderSettings((s) => s.readerStyle);
   const keepScreenOn = useReaderSettings((s) => s.keepScreenOn);
   const layout = useReaderSettings((s) => s.layout);
@@ -137,6 +141,8 @@ export function ReaderScreen({ chapter, initialVerse, initialPage }: Props) {
   const noMeta = !meta && !!chaptersError;
   const showBismillah = meta ? meta.bismillahPre : noMeta && chapter !== 1 && chapter !== 9;
   const verses = useVerses(chapter, translationId);
+  const recitation = useRecitation(reciterId, chapter).data;
+  const nowPlayingMeta = useNowPlayingMeta(chapter);
   const learnerId = useActiveLearnerId();
   const knownWords = useKnownWords(learnerId, chapter);
   const knownLemmasKey = useMemo(() => (knownWords.data?.lemmas ?? []).join(','), [knownWords.data]);
@@ -154,6 +160,20 @@ export function ReaderScreen({ chapter, initialVerse, initialPage }: Props) {
       void haptics.tick();
     },
     [markDone],
+  );
+  const onPlayAyah = useCallback(
+    (verseKey: string) => {
+      const player = usePlayer.getState();
+      if (player.chapter === chapter && player.verseKey === verseKey) {
+        void haptics.tick();
+        player.toggle();
+        return;
+      }
+      if (!recitation) return;
+      void haptics.tick();
+      void player.playChapter(chapter, recitation, verseKey, { meta: nowPlayingMeta });
+    },
+    [chapter, recitation, nowPlayingMeta],
   );
 
   // While this reader is open it saves its own place; the player follows the recitation only after.
@@ -405,17 +425,64 @@ export function ReaderScreen({ chapter, initialVerse, initialPage }: Props) {
             wird={wirdMark(item.verseKey)}
             fadeMs={fadeMs}
             onMarkDone={onMarkDone}
+            onPlayAyah={onPlayAyah}
             learnerId={learnerId}
             knownLemmas={knownLemmas}
           />
     ),
-    [layout, meta, chapter, showBismillah, fontScale, script, readerStyle, readerColors.text, showTranslation, showWordMeanings, tajweed, translationScale, highlightStyle, wirdMark, fadeMs, highlightedStartingVerseKey, onMarkDone, learnerId, knownLemmas],
+    [layout, meta, chapter, showBismillah, fontScale, script, readerStyle, readerColors.text, showTranslation, showWordMeanings, tajweed, translationScale, highlightStyle, wirdMark, fadeMs, highlightedStartingVerseKey, onMarkDone, onPlayAyah, learnerId, knownLemmas],
   );
 
   const surahHeader = useMemo(
     () => <><Tip id="reader" hidden={anyPlayback} /><SurahHeader chapter={meta} chapterId={chapter} showBismillah={!!showBismillah} fontScale={fontScale} script={script} textColor={readerStyle === 'classic' ? undefined : readerColors.text} /></>,
     [meta, chapter, showBismillah, fontScale, script, readerStyle, readerColors.text, anyPlayback],
   );
+  const prevChapterMeta = chapter > 1 ? chapters?.find((c) => c.id === chapter - 1) : undefined;
+  const nextChapterMeta = chapter < 114 ? chapters?.find((c) => c.id === chapter + 1) : undefined;
+  const surahFooter = useMemo(() => {
+    const border = readerStyle === 'classic' ? j.outline : withAlpha(readerColors.text, 0.16);
+    const labelColor = readerStyle === 'classic' ? j.ink : readerColors.text;
+    const subColor = readerStyle === 'classic' ? j.soft : withAlpha(readerColors.text, 0.72);
+    return (
+      <View style={styles.surahFooter}>
+        <Text style={[styles.surahFooterCaption, { color: subColor }]}>
+          {meta ? `End of ${meta.nameSimple}` : `End of Surah ${chapter}`}
+        </Text>
+        <View style={styles.surahFooterButtons}>
+          {chapter > 1 && (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Previous surah${prevChapterMeta ? `: ${prevChapterMeta.nameSimple}` : ''}`}
+              onPress={() => {
+                void haptics.select();
+                router.replace(`/reader/${chapter - 1}` as never);
+              }}
+              style={[styles.surahNavBtn, { borderColor: border }]}
+            >
+              <Text numberOfLines={1} style={[styles.surahNavBtnText, { color: labelColor }]}>
+                {`‹ ${prevChapterMeta ? prevChapterMeta.nameSimple : `Surah ${chapter - 1}`}`}
+              </Text>
+            </Pressable>
+          )}
+          {chapter < 114 && (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Next surah${nextChapterMeta ? `: ${nextChapterMeta.nameSimple}` : ''}`}
+              onPress={() => {
+                void haptics.select();
+                router.replace(`/reader/${chapter + 1}` as never);
+              }}
+              style={[styles.surahNavBtn, styles.surahNavBtnPrimary, { backgroundColor: j.buttonFill, borderColor: j.buttonFill }]}
+            >
+              <Text numberOfLines={1} style={[styles.surahNavBtnText, { color: j.buttonInk }]}>
+                {`Next: ${nextChapterMeta ? nextChapterMeta.nameSimple : `Surah ${chapter + 1}`} ›`}
+              </Text>
+            </Pressable>
+          )}
+        </View>
+      </View>
+    );
+  }, [chapter, meta, prevChapterMeta, nextChapterMeta, readerStyle, readerColors.text, j.outline, j.ink, j.soft, j.buttonFill, j.buttonInk]);
 
   const toggleChrome = useCallback(() => setChromeOverride((hidden) => !(hidden ?? false)), []);
   const handleMushafJump = useCallback((page: number) => pagerRef.current?.goToPage(page), []);
@@ -492,6 +559,7 @@ export function ReaderScreen({ chapter, initialVerse, initialPage }: Props) {
           ...(windowWidth >= 768 ? { paddingHorizontal: Math.max(0, Math.round((windowWidth - 720) / 2)) } : {}),
         }}
         ListHeaderComponent={surahHeader}
+        ListFooterComponent={surahFooter}
       />
     );
   }
@@ -600,4 +668,38 @@ const styles = StyleSheet.create({
   audioPill: { marginHorizontal: 12, height: PILL_HEIGHT },
   mushafOverlay: { position: 'absolute', left: 0, right: 0, alignItems: 'center', zIndex: 3 },
   sessionBar: { position: 'absolute', left: 0, right: 0 },
+  surahFooter: {
+    paddingHorizontal: 16,
+    paddingTop: 20,
+    paddingBottom: 12,
+    alignItems: 'center',
+    gap: 12,
+  },
+  surahFooterCaption: {
+    fontFamily: 'Inter-Medium',
+    fontSize: 13,
+  },
+  surahFooterButtons: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 10,
+    width: '100%',
+  },
+  surahNavBtn: {
+    flex: 1,
+    minHeight: 46,
+    borderRadius: 23,
+    borderWidth: 1,
+    paddingHorizontal: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  surahNavBtnPrimary: {
+    borderWidth: 0,
+  },
+  surahNavBtnText: {
+    fontFamily: 'Inter-SemiBold',
+    fontSize: 14,
+  },
 });
