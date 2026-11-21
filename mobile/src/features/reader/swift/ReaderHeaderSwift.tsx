@@ -12,6 +12,7 @@ import { HEADER_HEIGHT } from '../ReaderHeader';
 import { useChipName } from '../readerChrome';
 import { readerMenuItems, showReaderMenu } from '../readerMenu';
 import { useReaderSettings } from '../readerSettings';
+import { getMushafStyle } from '../mushafStyles';
 import { ChromeHost } from './chrome';
 
 interface Props {
@@ -34,42 +35,58 @@ export function ReaderHeaderSwift({ chapter, meta, onClose, portion, onTafsir, r
   const insets = useSafeAreaInsets();
   const showTranslation = useReaderSettings((s) => s.showTranslation);
   const setShowTranslation = useReaderSettings((s) => s.setShowTranslation);
+  const layout = useReaderSettings((s) => s.layout);
+  const mushafStyle = getMushafStyle(useReaderSettings((s) => s.mushafStyle));
   const name = useChipName(chapter, meta);
   const { width } = useWindowDimensions();
 
+  const isMushaf = layout === 'mushaf';
+  const ink = isMushaf ? mushafStyle.ink : j.ink;
+  const muted = isMushaf ? mushafStyle.muted : j.muted;
+
   return (
-    <Glass kind="chrome" strength="bar" radius={0} style={[styles.header, { paddingTop: insets.top, height: insets.top + HEADER_HEIGHT }]}>
+    <Glass
+      kind="chrome"
+      strength="bar"
+      radius={0}
+      style={[
+        styles.header,
+        { paddingTop: insets.top, height: insets.top + HEADER_HEIGHT },
+        isMushaf && { backgroundColor: mushafStyle.pill, borderBottomColor: mushafStyle.pillBorder },
+      ]}
+    >
       <ChromeHost height={HEADER_HEIGHT} width={width} radius={0} spacing={2} revealed={revealed} hiddenOffset={-24}>
-        <SwiftIconButton hitArea systemImage="chevron.left" label={copy.readerBack} onPress={onClose} />
+        <SwiftIconButton hitArea systemImage="chevron.left" label={copy.readerBack} color={ink} onPress={onClose} />
         {portion ? (
-          <Text modifiers={[swiftFont('uiSemiBold', 12), foregroundStyle(j.ink), accessibilityLabel(`Today’s portion: ${portion.replace('/', ' of ')} ayahs`)]}>
+          <Text modifiers={[swiftFont('uiSemiBold', 12), foregroundStyle(ink), accessibilityLabel(`Today’s portion: ${portion.replace('/', ' of ')} ayahs`)]}>
             {portion}
           </Text>
         ) : null}
         <Button
           onPress={() => router.push('/reader/playback')}
-          modifiers={[buttonStyle('bordered'), buttonBorderShape('capsule'), tint(j.ink), accessibilityLabel(copy.chipLabel(name))]}
+          modifiers={[buttonStyle('bordered'), buttonBorderShape('capsule'), tint(ink), accessibilityLabel(copy.chipLabel(name))]}
         >
           <VStack>
-            <Text modifiers={[swiftFont('uiSemiBold', 15), foregroundStyle(j.ink), lineLimit(1), frame({ maxWidth: Infinity })]}>{name}</Text>
+            <Text modifiers={[swiftFont('uiSemiBold', 15), foregroundStyle(ink), lineLimit(1), frame({ maxWidth: Infinity })]}>{name}</Text>
             {mushafSubtitle ? (
-              <Text modifiers={[swiftFont('ui', 11), foregroundStyle(j.muted), lineLimit(1), frame({ maxWidth: Infinity })]}>
+              <Text modifiers={[swiftFont('ui', 11), foregroundStyle(muted), lineLimit(1), frame({ maxWidth: Infinity })]}>
                 {mushafSubtitle}
               </Text>
             ) : null}
           </VStack>
         </Button>
         {onTafsir && (
-          <SwiftIconButton hitArea systemImage="text.book.closed" label={copy.readerTafsir} onPress={onTafsir} />
+          <SwiftIconButton hitArea systemImage="text.book.closed" label={copy.readerTafsir} color={ink} onPress={onTafsir} />
         )}
-        <SwiftIconButton hitArea systemImage="map" label={copy.readerMap} onPress={() => router.push('/reader/map')} />
+        <SwiftIconButton hitArea systemImage="map" label={copy.readerMap} color={ink} onPress={() => router.push('/reader/map')} />
         <SwiftIconButton
           hitArea
           systemImage="ellipsis"
           label={copy.readerMore}
+          color={ink}
           onPress={() => showReaderMenu(readerMenuItems({ showTranslation, setShowTranslation, push: (p) => router.push(p as never) }))}
         />
-        <SwiftIconButton hitArea systemImage="xmark" label={copy.readerClose} onPress={onClose} />
+        <SwiftIconButton hitArea systemImage="xmark" label={copy.readerClose} color={ink} onPress={onClose} />
       </ChromeHost>
     </Glass>
   );

@@ -44,9 +44,17 @@ function emit(pageNumber: number) {
   listeners.get(pageNumber)?.forEach((fn) => fn());
 }
 
+let cachedStats: OfflineMushafStats | null = null;
+let statsDirty = true;
+
+function invalidateOfflineStats() {
+  statsDirty = true;
+}
+
 function setStatus(pageNumber: number, status: QcfFontStatus) {
   if (statuses.get(pageNumber) === status) return;
   statuses.set(pageNumber, status);
+  if (status === 'loaded') invalidateOfflineStats();
   emit(pageNumber);
 }
 
@@ -204,6 +212,8 @@ export function __resetQcfFontsForTests(): void {
   statuses.clear();
   inFlight.clear();
   listeners.clear();
+  cachedStats = null;
+  statsDirty = true;
   cancelBatchDownload();
 }
 
@@ -291,20 +301,29 @@ export interface OfflineMushafStats {
 }
 
 export function getOfflineMushafStats(): OfflineMushafStats {
+  if (!statsDirty && cachedStats !== null) {
+    return cachedStats;
+  }
   let downloadedCount = 0;
   for (let p = QCF_PAGE_MIN; p <= QCF_PAGE_MAX; p++) {
     if (isQcfPageCached(p)) downloadedCount++;
   }
+  if (cachedStats !== null && cachedStats.downloadedCount === downloadedCount) {
+    statsDirty = false;
+    return cachedStats;
+  }
   const totalPages = QCF_PAGE_MAX;
   const percent = Math.round((downloadedCount / totalPages) * 100);
   const totalSizeMb = Math.round((downloadedCount * 75) / 1024 * 10) / 10;
-  return {
+  cachedStats = {
     downloadedCount,
     totalPages,
     percent,
     isComplete: downloadedCount === totalPages,
     totalSizeMb,
   };
+  statsDirty = false;
+  return cachedStats;
 }
 
 let activeBatchAbort: (() => void) | null = null;
@@ -316,6 +335,7 @@ export function subscribeBatchProgress(listener: () => void): () => void {
 }
 
 function emitBatchProgress() {
+  invalidateOfflineStats();
   batchListeners.forEach((fn) => fn());
 }
 

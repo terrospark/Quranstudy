@@ -6,6 +6,7 @@ import type { Chapter } from '../../api/types';
 import { copy } from '../../copy';
 import { useChipName } from './readerChrome';
 import { useReaderSettings } from './readerSettings';
+import { getMushafStyle } from './mushafStyles';
 import { readerMenuItems, showReaderMenu } from './readerMenu';
 import { useJariya } from '../../theme/theme';
 import { Glass } from '../../ui/Glass';
@@ -26,11 +27,11 @@ interface Props {
   mushafSubtitle?: string;
 }
 
-function Button({ icon, label, onPress }: { icon: IconName; label: string; onPress: () => void }) {
+function Button({ icon, label, onPress, color }: { icon: IconName; label: string; onPress: () => void; color?: string }) {
   const j = useJariya();
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={styles.button}>
-      <Icon name={icon} color={j.soft} size={20} />
+      <Icon name={icon} color={color ?? j.soft} size={20} />
     </Pressable>
   );
 }
@@ -41,14 +42,31 @@ export function ReaderHeader({ chapter, meta, onClose, portion, onTafsir, mushaf
   const insets = useSafeAreaInsets();
   const showTranslation = useReaderSettings((s) => s.showTranslation);
   const setShowTranslation = useReaderSettings((s) => s.setShowTranslation);
+  const layout = useReaderSettings((s) => s.layout);
+  const mushafStyle = getMushafStyle(useReaderSettings((s) => s.mushafStyle));
   const name = useChipName(chapter, meta);
 
+  const isMushaf = layout === 'mushaf';
+  const ink = isMushaf ? mushafStyle.ink : j.ink;
+  const muted = isMushaf ? mushafStyle.muted : j.muted;
+  const iconColor = isMushaf ? mushafStyle.ink : j.soft;
+  const borderColor = isMushaf ? mushafStyle.pillBorder : j.outline;
+
   return (
-    <Glass kind="chrome" strength="bar" radius={0} style={[styles.header, { paddingTop: insets.top, minHeight: insets.top + HEADER_HEIGHT }]}>
-      <Button icon="back" label={copy.readerBack} onPress={onClose} />
+    <Glass
+      kind="chrome"
+      strength="bar"
+      radius={0}
+      style={[
+        styles.header,
+        { paddingTop: insets.top, minHeight: insets.top + HEADER_HEIGHT },
+        isMushaf && { backgroundColor: mushafStyle.pill, borderBottomColor: mushafStyle.pillBorder },
+      ]}
+    >
+      <Button icon="back" label={copy.readerBack} color={iconColor} onPress={onClose} />
       {portion && (
-        <View accessible accessibilityLabel={`Today’s portion: ${portion.replace('/', ' of ')} ayahs`} style={[styles.portion, { borderColor: j.outline }]}>
-          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.portionText, { color: j.ink }]}>
+        <View accessible accessibilityLabel={`Today’s portion: ${portion.replace('/', ' of ')} ayahs`} style={[styles.portion, { borderColor }]}>
+          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.portionText, { color: ink }]}>
             {portion}
           </Text>
         </View>
@@ -57,27 +75,28 @@ export function ReaderHeader({ chapter, meta, onClose, portion, onTafsir, mushaf
         accessibilityRole="button"
         accessibilityLabel={copy.chipLabel(name)}
         onPress={() => router.push('/reader/playback')}
-        style={[styles.chip, { borderColor: j.outline }]}
+        style={[styles.chip, { borderColor }]}
       >
         <View style={styles.chipStack}>
-          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} numberOfLines={1} style={[styles.chipText, { color: j.ink }]}>
+          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} numberOfLines={1} style={[styles.chipText, { color: ink }]}>
             {name}
           </Text>
           {mushafSubtitle && (
-            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} numberOfLines={1} style={[styles.chipSub, { color: j.muted }]}>
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} numberOfLines={1} style={[styles.chipSub, { color: muted }]}>
               {mushafSubtitle}
             </Text>
           )}
         </View>
       </Pressable>
-      {onTafsir && <Button icon="tafsir" label={copy.readerTafsir} onPress={onTafsir} />}
-      <Button icon="map" label={copy.readerMap} onPress={() => router.push('/reader/map')} />
+      {onTafsir && <Button icon="tafsir" label={copy.readerTafsir} color={iconColor} onPress={onTafsir} />}
+      <Button icon="map" label={copy.readerMap} color={iconColor} onPress={() => router.push('/reader/map')} />
       <Button
         icon="more"
         label={copy.readerMore}
+        color={iconColor}
         onPress={() => showReaderMenu(readerMenuItems({ showTranslation, setShowTranslation, push: (p) => router.push(p as never) }))}
       />
-      <Button icon="close" label={copy.readerClose} onPress={onClose} />
+      <Button icon="close" label={copy.readerClose} color={iconColor} onPress={onClose} />
     </Glass>
   );
 }

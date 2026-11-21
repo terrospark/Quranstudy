@@ -13,6 +13,8 @@ type Props = {
    * else (a floating bar, a sheet) a bare button is only as big as its glyph.
    */
   hitArea?: boolean;
+  /** Optional explicit icon tint (e.g. for dark/light Mushaf pages independent of app theme). */
+  color?: string;
 };
 
 const HIT = 44;
@@ -21,14 +23,14 @@ const HIT = 44;
  * An icon button. The native button ignores `systemImage` unless it also has a text `label`, so the
  * symbol is its child; `label` is for VoiceOver.
  */
-export function SwiftIconButton({ systemImage, label, onPress, disabled, hitArea }: Props) {
+export function SwiftIconButton({ systemImage, label, onPress, disabled, hitArea, color }: Props) {
   const j = useJariya();
   return (
     <Button onPress={disabled ? undefined : onPress} modifiers={[accessibilityLabel(label), disabledModifier(!!disabled)]}>
       <Image
         systemName={systemImage}
         size={20}
-        color={disabled ? j.muted : j.ink}
+        color={disabled ? j.muted : (color ?? j.ink)}
         modifiers={hitArea ? [frame({ width: HIT, height: HIT }), contentShape(shapes.rectangle())] : []}
       />
     </Button>

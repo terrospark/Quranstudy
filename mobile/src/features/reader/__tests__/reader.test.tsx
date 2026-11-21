@@ -28,6 +28,7 @@ import { AyahActions } from '../AyahActions';
 import { verseHighlight } from '../highlight';
 import { ReaderScreen } from '../ReaderScreen';
 import { uthmanicHafsText } from '../MushafLines';
+import { OfflineMushafSheet } from '../OfflineMushafSheet';
 import { ReaderSettingsSheet } from '../ReaderSettingsSheet';
 import { ReciterSheet } from '../ReciterSheet';
 import { useReaderSettings } from '../readerSettings';
@@ -915,6 +916,14 @@ describe('reader settings sheet', () => {
     await fireEvent.press(screen.getByTestId('reader-settings-reset'));
     expect(useReaderSettings.getState().readerStyle).toBe('classic');
     expect(screen.queryByTestId('reader-settings-reset')).toBeNull();
+  });
+
+  it('mounts OfflineMushafSheet without infinite re-renders and lists all 30 Juz packs', async () => {
+    await render(wrap(<OfflineMushafSheet />));
+    expect(screen.getByRole('header', { name: 'Offline Mushaf' })).toBeTruthy();
+    expect(screen.getByText('Madinah Mushaf Fonts')).toBeTruthy();
+    expect(screen.getByText('Juz 1')).toBeTruthy();
+    expect(screen.getByText('Juz 30')).toBeTruthy();
   });
 });
 

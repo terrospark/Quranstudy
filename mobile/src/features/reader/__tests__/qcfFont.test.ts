@@ -172,4 +172,17 @@ describe('Offline Mushaf Pack Downloader', () => {
     const stats = getOfflineMushafStats();
     expect(stats.downloadedCount).toBeGreaterThanOrEqual(21);
   });
+
+  it('returns referentially stable snapshots from getOfflineMushafStats for useSyncExternalStore', async () => {
+    const { getOfflineMushafStats, downloadJuzFonts } = require('../qcfFont');
+    const first = getOfflineMushafStats();
+    const second = getOfflineMushafStats();
+    expect(Object.is(first, second)).toBe(true);
+
+    await downloadJuzFonts(1);
+    const afterDownload = getOfflineMushafStats();
+    const afterDownloadSecond = getOfflineMushafStats();
+    expect(Object.is(afterDownload, afterDownloadSecond)).toBe(true);
+    expect(afterDownload.downloadedCount).toBe(21);
+  });
 });
