@@ -42,13 +42,20 @@ export function snapMushafTypeScale(scale: number): number {
  * (`PixelRatio.getFontScale()`), capped at 200% and applied by hand, since the texts themselves
  * are told not to scale. `script` picks the Arabic face, whose glyphs differ in height.
  */
-export function wordGeometry(fontScale: number, systemScale = 1, script: Script = 'uthmani', showGloss = true): WordGeometry {
+export function wordGeometry(
+  fontScale: number,
+  systemScale = 1,
+  script: Script = 'uthmani',
+  showGloss = true,
+  translationScale = 1,
+): WordGeometry {
   const sys = Math.min(Math.max(systemScale, 0.5), SYSTEM_SCALE_CAP);
+  const tScale = Math.min(Math.max(translationScale, 0.75), 1.6);
   const face = arabicFace(script);
   const arabicFont = ARABIC_BASE * fontScale * sys * face.sizeFactor;
   const arabicLine = arabicFont * face.lineRatio;
-  const glossFont = GLOSS_FONT * sys;
-  const glossLine = GLOSS_LINE * sys;
+  const glossFont = GLOSS_FONT * sys * tScale;
+  const glossLine = GLOSS_LINE * sys * tScale;
   return {
     arabicFont,
     arabicLine,
@@ -56,6 +63,6 @@ export function wordGeometry(fontScale: number, systemScale = 1, script: Script 
     glossLine,
     glossLines: GLOSS_LINES,
     cellHeight: arabicLine + (showGloss ? glossLine * GLOSS_LINES : 0) + CELL_PADDING,
-    glossMaxWidth: GLOSS_MAX_WIDTH * fontScale * sys,
+    glossMaxWidth: GLOSS_MAX_WIDTH * Math.max(fontScale, tScale) * sys,
   };
 }

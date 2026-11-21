@@ -2,17 +2,19 @@ import { router } from 'expo-router';
 import { memo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
+import { useAyahRoots } from '../../api/roots';
 import { useTafsir } from '../../api/tafsir';
 import { copy } from '../../copy';
 import { haptics } from '../../haptics';
 import { useTafsirReading } from '../../state/tafsirReading';
+import { withAlpha } from '../../theme/contrast';
 import { useJariya } from '../../theme/theme';
 import { type as font } from '../../theme/type';
 import { Shimmer } from '../../ui/Shimmer';
 import { TafsirText } from './TafsirText';
 import { readingStyleColors, type TafsirReadingStyle } from '../../theme/readingStyles';
 
-type Tab = 'translation' | 'tafsir';
+type Tab = 'translation' | 'tafsir' | 'roots';
 
 const openSheet = (key: string, level: 'simple' | 'moderate') =>
   router.push(`/reader/tafsir?key=${key}&level=${level}` as never);
@@ -75,6 +77,75 @@ function InlineTafsir({
   );
 }
 
+/** Inline triliteral roots preview under an ayah, fetched only when the Roots tab is selected. */
+function InlineRoots({
+  verseKey,
+  readerStyle,
+  translationScale = 1,
+}: {
+  verseKey: string;
+  readerStyle: TafsirReadingStyle;
+  translationScale?: number;
+}) {
+  const j = useJariya();
+  const colors = readingStyleColors(readerStyle, j);
+  const textColor = readerStyle === 'classic' ? j.ink : colors.text;
+  const mutedColor = readerStyle === 'classic' ? j.muted : withAlpha(colors.text, 0.7);
+  const { data, isPending } = useAyahRoots(verseKey, true);
+  if (isPending && !data) {
+    return (
+      <View style={styles.loading} testID={`roots-loading-${verseKey}`}>
+        <Shimmer width="100%" height={14} />
+      </View>
+    );
+  }
+  const withRoots = (data ?? []).filter((item) => item.root?.letters);
+  return (
+    <View style={styles.inline}>
+      {withRoots.length > 0 ? (
+        <View style={styles.rootsWrap}>
+          {withRoots.map((item) => {
+            const letters = item.root!.letters.split('').join(' ');
+            return (
+              <Pressable
+                key={item.location}
+                accessibilityRole="button"
+                accessibilityLabel={`Root ${letters}`}
+                onPress={(event) => {
+                  event.stopPropagation();
+                  router.push(`/reader/word?loc=${item.location}` as never);
+                }}
+                style={[styles.rootChip, { backgroundColor: j.goldFaint, borderColor: j.outline }]}
+              >
+                <Text accessibilityLanguage="ar" style={[styles.rootArabic, { color: textColor, fontSize: 16 * translationScale }]}>
+                  {letters}
+                </Text>
+                {item.lemma ? (
+                  <Text style={[styles.rootLemma, { color: mutedColor, fontSize: 12 * translationScale }]}>
+                    {item.lemma}
+                  </Text>
+                ) : null}
+              </Pressable>
+            );
+          })}
+        </View>
+      ) : (
+        <Text style={[styles.linkText, { color: mutedColor }]}>{copy.wordsAndRoots}</Text>
+      )}
+      <Pressable
+        accessibilityRole="link"
+        onPress={(event) => {
+          event.stopPropagation();
+          router.push(`/reader/ayah-words?key=${verseKey}` as never);
+        }}
+        style={styles.link}
+      >
+        <Text style={[styles.linkText, { color: j.goldText }]}>{`${copy.wordsAndRoots} ›`}</Text>
+      </Pressable>
+    </View>
+  );
+}
+
 interface Props {
   verseKey: string;
   translations: { id: number; text: string }[];
@@ -118,6 +189,7 @@ export const AyahStudy = memo(function AyahStudy({
       <View accessibilityRole="tablist" accessibilityLabel={copy.tafsirTabs} style={styles.tabs}>
         {tabButton('translation', copy.translationTab)}
         {tabButton('tafsir', copy.tafsir)}
+        {tabButton('roots', 'Roots')}
       </View>
       {tab === 'translation' ? (
         translations.map((t) => (
@@ -135,8 +207,10 @@ export const AyahStudy = memo(function AyahStudy({
             {t.text}
           </Text>
         ))
-      ) : (
+      ) : tab === 'tafsir' ? (
         <InlineTafsir verseKey={verseKey} readerStyle={readerStyle} translationScale={translationScale} />
+      ) : (
+        <InlineRoots verseKey={verseKey} readerStyle={readerStyle} translationScale={translationScale} />
       )}
     </View>
   );
@@ -149,6 +223,18 @@ const styles = StyleSheet.create({
   translation: { fontFamily: 'Inter-Regular', fontSize: 14.5, lineHeight: 22 },
   inline: { gap: 6, paddingTop: 2 },
   inlineSource: { fontFamily: font.uiSemiBold, fontSize: 11.5, letterSpacing: 0.3 },
+  rootsWrap: { flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8, paddingTop: 4 },
+  rootChip: {
+    flexDirection: 'row-reverse',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 12,
+    borderWidth: StyleSheet.hairlineWidth,
+  },
+  rootArabic: { fontFamily: 'AmiriQuran' },
+  rootLemma: { fontFamily: font.ui },
   loading: { gap: 8, paddingVertical: 4 },
   link: { minHeight: 44, justifyContent: 'center' },
   linkText: { fontFamily: font.uiMedium, fontSize: 14 },

@@ -59,41 +59,57 @@ export function SurahHeader({ chapter, chapterId, showBismillah, fontScale, scri
   const ink = textColor ?? j.ink;
   const g = wordGeometry(fontScale, PixelRatio.getFontScale(), script, false);
   const face = mushaf ? mushafFace(script) : arabicFace(script);
+  const placeLabel = chapter?.revelationPlace === 'madinah' ? 'Madinah' : chapter?.revelationPlace === 'makkah' ? 'Makkah' : null;
   return (
     <View testID={readingMode ? 'mushaf-chapter-header' : undefined} style={[styles.root, readingMode && styles.readingModeRoot, compact && styles.compactRoot]}>
-      <Rule color={j.goldBadge} ornament={!readingMode} compact={compact} />
-      <View style={[styles.nameRow, compact && styles.compactNameRow]}>
-        {chapter ? (
-          <Text
-            accessibilityRole="header"
-            accessibilityLanguage="ar"
-            maxFontSizeMultiplier={MAX_FONT_SCALE}
-            style={[styles.name, compact && styles.compactName, { color: ink }]}>
-            {chapter.nameArabic}
-          </Text>
-        ) : (
-          <Text
-            accessibilityRole="header"
-            maxFontSizeMultiplier={MAX_FONT_SCALE}
-            style={[styles.nameLatin, { color: ink }]}>
-            {`Surah ${chapterId}`}
-          </Text>
-        )}
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Surah information"
-          accessibilityState={{ disabled: !chapter }}
-          disabled={!chapter}
-          onPress={(event) => {
-            event.stopPropagation();
-            router.push(`/reader/info?chapter=${chapterId}`);
-          }}
-          style={[styles.info, { opacity: chapter ? 1 : 0.4 }]}
-        >
-          <Icon name="info" color={j.soft} size={20} />
-        </Pressable>
+      <View style={[styles.bannerCard, { borderColor: j.goldBadge, backgroundColor: j.goldFaint }]}>
+        <Rule color={j.goldBadge} ornament={!readingMode} compact={compact} />
+        <View style={[styles.nameRow, compact && styles.compactNameRow]}>
+          <View style={styles.titleStack}>
+            {chapter ? (
+              <Text
+                accessibilityRole="header"
+                accessibilityLanguage="ar"
+                maxFontSizeMultiplier={MAX_FONT_SCALE}
+                style={[styles.name, compact && styles.compactName, { color: ink }]}
+              >
+                {chapter.nameArabic}
+              </Text>
+            ) : (
+              <Text
+                accessibilityRole="header"
+                maxFontSizeMultiplier={MAX_FONT_SCALE}
+                style={[styles.nameLatin, { color: ink }]}
+              >
+                {`Surah ${chapterId}`}
+              </Text>
+            )}
+            {chapter && !compact && (
+              <Text
+                accessibilityElementsHidden
+                numberOfLines={1}
+                style={[styles.metaSubtitle, { color: j.muted }]}
+              >
+                {`${chapter.nameSimple} · ${chapter.translatedName}${placeLabel ? ` · ${placeLabel}` : ''} · ${chapter.versesCount} Ayahs`}
+              </Text>
+            )}
+          </View>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Surah information"
+            accessibilityState={{ disabled: !chapter }}
+            disabled={!chapter}
+            onPress={(event) => {
+              event.stopPropagation();
+              router.push(`/reader/info?chapter=${chapterId}`);
+            }}
+            style={[styles.info, { opacity: chapter ? 1 : 0.4 }]}
+          >
+            <Icon name="info" color={j.soft} size={20} />
+          </Pressable>
+        </View>
+        <Rule color={j.goldBadge} ornament={!readingMode} compact={compact} />
       </View>
-      <Rule color={j.goldBadge} ornament={!readingMode} compact={compact} />
       {showBismillah && (
         // Size and line height already include the system scale from wordGeometry.
         <Text accessibilityLanguage="ar" allowFontScaling={false} style={[styles.bismillah, compact && styles.compactBismillah, { color: ink, fontFamily: face.family, fontSize: g.arabicFont, lineHeight: compact ? Math.round(g.arabicFont * face.lineRatio) : g.arabicLine }]}>{BISMILLAH}</Text>
@@ -103,16 +119,24 @@ export function SurahHeader({ chapter, chapterId, showBismillah, fontScale, scri
 }
 
 const styles = StyleSheet.create({
-  root: { paddingHorizontal: 12, paddingTop: 4 },
+  root: { paddingHorizontal: 12, paddingTop: 4, paddingBottom: 6 },
   readingModeRoot: { paddingTop: 12, paddingBottom: 8, marginBottom: 12 },
   compactRoot: { paddingTop: 2, paddingBottom: 2, marginBottom: 4 },
-  rule: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8 },
+  bannerCard: {
+    borderRadius: 18,
+    borderWidth: 1,
+    paddingHorizontal: 14,
+    paddingVertical: 4,
+  },
+  rule: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 6 },
   compactRule: { paddingVertical: 3, gap: 8 },
   line: { flex: 1, height: StyleSheet.hairlineWidth * 2 },
-  nameRow: { minHeight: 56, alignItems: 'center', justifyContent: 'center' },
+  nameRow: { minHeight: 58, alignItems: 'center', justifyContent: 'center' },
   compactNameRow: { minHeight: 36 },
-  name: { fontFamily: 'NotoKufiArabic-SemiBold', fontSize: 26, writingDirection: 'rtl', textAlign: 'center' },
+  titleStack: { alignItems: 'center', justifyContent: 'center', gap: 2, paddingHorizontal: 36 },
+  name: { fontFamily: 'UthmanicHafs', fontSize: 30, writingDirection: 'rtl', textAlign: 'center' },
   compactName: { fontSize: 22 },
+  metaSubtitle: { fontFamily: 'Inter-Medium', fontSize: 12, textAlign: 'center' },
   nameLatin: { fontFamily: 'Inter-SemiBold', fontSize: 20, textAlign: 'center' },
   info: { position: 'absolute', right: 0, minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   bismillah: { textAlign: 'center', writingDirection: 'rtl', paddingVertical: 12 },

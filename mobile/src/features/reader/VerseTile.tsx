@@ -16,12 +16,13 @@ import { wordGeometry, type WordGeometry } from './geometry';
 import { useReaderSettings, type HighlightStyle, type Script } from './readerSettings';
 import type { TafsirReadingStyle } from '../../theme/readingStyles';
 import { readingStyleColors } from '../../theme/readingStyles';
-import { blend } from '../../theme/contrast';
+import { blend, withAlpha } from '../../theme/contrast';
 import { arabicFace, wordText } from './script';
 import { nastaliqText } from './MushafLines';
 import { parseTajweed, tajweedColour } from './tajweed';
 import { markStyle, verseHighlight } from './highlight';
 import { useUserHighlights } from './userHighlights';
+import { useMushafHighlights, type MushafHighlightColour } from './mushafHighlights';
 import { Icon } from '../../ui/icons';
 import { useEasedProgress } from '../../ui/ProgressLine';
 import { AyahStudy } from '../tafsir/AyahStudy';
@@ -105,7 +106,15 @@ const WordCell = memo(function WordCell({ word, verseKey, script, active, g, fad
       style={mark ? [styles.markedWord, mark] : undefined}
     >
       {/* A plain view: a colour transition on every word made scrolling stutter. */}
-      <View testID={`word-${word.location}`} style={[styles.word, { height: g.cellHeight, backgroundColor: active ? hl.word : hl.clear }]}>
+      <View
+        testID={`word-${word.location}`}
+        style={[
+          styles.word,
+          showGloss && styles.wordWithGloss,
+          showGloss && { borderColor: withAlpha(mutedColor, 0.14) },
+          { height: g.cellHeight, backgroundColor: active ? hl.word : hl.clear },
+        ]}
+      >
         <Text
           accessibilityLanguage="ar"
           // Font size and cell height are computed together in wordGeometry.
@@ -227,13 +236,63 @@ export const VerseTile = memo(function VerseTile({
   // A primitive, so only tiles whose own marks change re-render.
   const markedKey = useUserHighlights((s) => s.words.filter((l) => l.startsWith(`${verse.verseKey}:`)).join(','));
   const markedWords = useMemo(() => new Set(markedKey ? markedKey.split(',') : []), [markedKey]);
-  const ayahMarked = useUserHighlights((s) => s.ayahs.includes(verse.verseKey));
+  const mushafWordsKey = useMushafHighlights((s) =>
+    Object.entries(s.words)
+      .filter(([loc]) => loc.startsWith(`${verse.verseKey}:`))
+      .map(([loc, col]) => `${loc}=${col}`)
+      .join(','),
+  );
+  const mushafWordColours = useMemo(() => {
+    const map = new Map<string, MushafHighlightColour>();
+    if (!mushafWordsKey) return map;
+    for (const pair of mushafWordsKey.split(',')) {
+      const [loc, col] = pair.split('=');
+      if (loc && col) map.set(loc, col as MushafHighlightColour);
+    }
+    return map;
+  }, [mushafWordsKey]);
+  const userAyahMarked = useUserHighlights((s) => s.ayahs.includes(verse.verseKey));
+  const mushafAyahColour = useMushafHighlights((s) => s.ayahs[verse.verseKey]);
+  const ayahMarked = userAyahMarked || Boolean(mushafAyahColour);
+  const ayahMarkBand = useMemo(
+    () => (mushafAyahColour ? markStyle(j, readerStyle, mushafAyahColour).band : mark.band),
+    [j, mark.band, mushafAyahColour, readerStyle],
+  );
   const systemScale = PixelRatio.getFontScale();
-  const g = useMemo(() => wordGeometry(fontScale, systemScale, script, showWordMeanings), [fontScale, systemScale, script, showWordMeanings]);
+  const g = useMemo(
+    () => wordGeometry(fontScale, systemScale, script, showWordMeanings, translationScale),
+    [fontScale, systemScale, script, showWordMeanings, translationScale],
+  );
   const words = useMemo(() => verse.words.filter((w) => w.charType === 'word'), [verse.words]);
-  const renderWords = (knownLocations: ReadonlySet<string>) => words.map((w) => (
-    <WordCell key={w.location} word={w} verseKey={verse.verseKey} script={script} active={w.position === word} g={g} fadeMs={fadeMs} hl={hl} showGloss={showWordMeanings} textColor={wordTextColor} mutedColor={glossMutedColor} tajweed={tajweed} readerStyle={readerStyle} readerBackground={readerColors.background} highlightStyle={highlightStyle} known={knownLocations.has(w.location)} mark={markedWords.has(w.location) ? mark.word : undefined} />
-  ));
+  const renderWords = (knownLocations: ReadonlySet<string>) => words.map((w) => {
+    const mushafCol = mushafWordColours.get(w.location);
+    const wordMark = mushafCol
+      ? markStyle(j, readerStyle, mushafCol).word
+      : markedWords.has(w.location)
+        ? mark.word
+        : undefined;
+    return (
+      <WordCell
+        key={w.location}
+        word={w}
+        verseKey={verse.verseKey}
+        script={script}
+        active={w.position === word}
+        g={g}
+        fadeMs={fadeMs}
+        hl={hl}
+        showGloss={showWordMeanings}
+        textColor={wordTextColor}
+        mutedColor={glossMutedColor}
+        tajweed={tajweed}
+        readerStyle={readerStyle}
+        readerBackground={readerColors.background}
+        highlightStyle={highlightStyle}
+        known={knownLocations.has(w.location)}
+        mark={wordMark}
+      />
+    );
+  });
   const translations = useMemo(
     () => verse.translations.map((t) => ({ id: t.resourceId, text: translationForDisplay(t.text) })),
     [verse.translations],
@@ -250,10 +309,73 @@ export const VerseTile = memo(function VerseTile({
   const repeating = active && repeatAyah > 1 && ayahRep > 0;
   const ringColor = active ? readerColors.accent : readerStyle === 'classic' ? j.muted : readerColors.text;
 
+  const cardBorderColor = active
+    ? withAlpha(hl.accent, 0.45)
+    : ayahMarked
+      ? ayahMarkBand.borderColor
+      : readerStyle === 'classic'
+        ? j.glassEdge
+        : withAlpha(readerColors.text, 0.14);
+
   return (
     <View style={styles.tile}>
-      <Animated.View testID={`band-${verse.verseKey}`} style={[styles.band, ayahMarked ? [styles.markedBand, mark.band] : null, fadeStyle(active ? hl.band : hl.clear, fadeMs)]}>
-        <View style={styles.wrap}>
+      <View style={[styles.cardShell, { borderColor: cardBorderColor }]}>
+        <Animated.View
+          testID={`band-${verse.verseKey}`}
+          style={[
+            styles.band,
+            ayahMarked ? [styles.markedBand, ayahMarkBand] : null,
+            fadeStyle(active ? hl.band : hl.clear, fadeMs),
+          ]}
+        >
+          {/* Quick Ayah Utility Header Strip */}
+          <View style={[styles.ayahHeader, { borderBottomColor: withAlpha(wordTextColor, 0.08) }]}>
+            <View style={[styles.verseKeyPill, { backgroundColor: withAlpha(hl.accent, 0.12) }]}>
+              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.verseKeyText, { color: active ? hl.accent : wordTextColor }]}>
+                {verse.verseKey}
+              </Text>
+            </View>
+            <View style={styles.quickActions}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`Open tafsir for ayah ${verse.verseKey}`}
+                onPress={(event) => {
+                  event.stopPropagation();
+                  router.push(`/reader/tafsir?key=${verse.verseKey}` as never);
+                }}
+                hitSlop={6}
+                style={styles.quickActionHit}
+              >
+                <Icon name="tafsir" size={16} color={glossMutedColor} />
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`Words and roots for ayah ${verse.verseKey}`}
+                onPress={(event) => {
+                  event.stopPropagation();
+                  router.push(`/reader/ayah-words?key=${verse.verseKey}` as never);
+                }}
+                hitSlop={6}
+                style={styles.quickActionHit}
+              >
+                <Icon name="list" size={16} color={glossMutedColor} />
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`More actions for ayah ${verse.verseKey}`}
+                onPress={(event) => {
+                  event.stopPropagation();
+                  router.push(`/reader/ayah?key=${verse.verseKey}`);
+                }}
+                hitSlop={6}
+                style={styles.quickActionHit}
+              >
+                <Icon name="more" size={16} color={glossMutedColor} />
+              </Pressable>
+            </View>
+          </View>
+
+          <View style={styles.wrap}>
           {knownLemmas ? (
             <KnownWordLocations verseKey={verse.verseKey} knownLemmas={knownLemmas} render={renderWords} />
           ) : renderWords(NO_KNOWN_LOCATIONS)}
@@ -307,16 +429,17 @@ export const VerseTile = memo(function VerseTile({
             )}
           </View>
         </View>
-        {showTranslation && (
-          <AyahStudy
-            verseKey={verse.verseKey}
-            translations={translations}
-            translationScale={translationScale}
-            readerStyle={readerStyle}
-          />
-        )}
-      </Animated.View>
-      <View style={[styles.divider, { backgroundColor: j.glassEdge }]} />
+          {showTranslation && (
+            <AyahStudy
+              verseKey={verse.verseKey}
+              translations={translations}
+              translationScale={translationScale}
+              readerStyle={readerStyle}
+            />
+          )}
+        </Animated.View>
+      </View>
+      <View style={[styles.divider, { backgroundColor: 'transparent' }]} />
     </View>
   );
 });
@@ -341,13 +464,48 @@ function KnownWordLocations({
 }
 
 const styles = StyleSheet.create({
-  tile: { paddingHorizontal: 12 },
-  band: { borderRadius: 18, padding: 12, gap: 12 },
-  wrap: { flexDirection: 'row-reverse', flexWrap: 'wrap', alignItems: 'center', columnGap: 14, rowGap: 8 },
+  tile: { paddingHorizontal: 12, paddingVertical: 5 },
+  cardShell: {
+    borderRadius: 20,
+    borderWidth: 1,
+    overflow: 'hidden',
+  },
+  band: { borderRadius: 19, padding: 14, gap: 12 },
+  ayahHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingBottom: 8,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  verseKeyPill: {
+    paddingHorizontal: 10,
+    paddingVertical: 3,
+    borderRadius: 999,
+  },
+  verseKeyText: {
+    fontFamily: 'Inter-SemiBold',
+    fontSize: 12,
+    letterSpacing: 0.3,
+  },
+  quickActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+  quickActionHit: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  wrap: { flexDirection: 'row-reverse', flexWrap: 'wrap', alignItems: 'center', columnGap: 10, rowGap: 10 },
   markedWord: { borderRadius: 12 },
   markedBand: { borderWidth: 1 },
-  word: { minWidth: 44, borderRadius: 12, paddingHorizontal: 4, paddingBottom: 4, alignItems: 'center' },
-  knownDot: { position: 'absolute', top: 1, right: 1, width: 5, height: 5, borderRadius: 3, backgroundColor: '#718b78' },
+  word: { minWidth: 48, borderRadius: 12, paddingHorizontal: 6, paddingBottom: 4, alignItems: 'center' },
+  wordWithGloss: { borderWidth: StyleSheet.hairlineWidth },
+  knownDot: { position: 'absolute', top: 3, right: 3, width: 5, height: 5, borderRadius: 3, backgroundColor: '#718b78' },
   arabic: { fontFamily: 'AmiriQuran', writingDirection: 'rtl', textAlign: 'center' },
   gloss: { fontFamily: 'Inter-Regular', textAlign: 'center' },
   marker: { flexDirection: 'row-reverse', alignItems: 'center' },
@@ -359,5 +517,5 @@ const styles = StyleSheet.create({
   // The repeat ring draws its own track in place of the border.
   ringBare: { borderWidth: 0 },
   ringText: { fontFamily: 'NotoKufiArabic-Regular', fontSize: 12 },
-  divider: { height: StyleSheet.hairlineWidth, marginTop: 4 },
+  divider: { height: 2 },
 });
