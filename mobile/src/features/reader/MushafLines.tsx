@@ -590,6 +590,9 @@ const MushafWord = memo(function MushafWord({
   // Ayah end markers always use UthmanicHafs when not in QCF mode so every script gets an ornate medallion.
   const resolvedFontFamily = useQcf ? qcfFamily! : (token.marker ? 'UthmanicHafs' : family);
 
+  const isLit = Boolean(active || startingVerse || highlight || mark || preview);
+  const Surface = isLit ? WordSurface : View;
+
   return (
     <Pressable
       ref={measurable as never}
@@ -600,17 +603,21 @@ const MushafWord = memo(function MushafWord({
       onLongPress={handleLongPress}
       style={styles.token}
     >
-      <WordSurface
+      <Surface
         testID={`mushaf-word-surface-${token.key}`}
-        style={[
-          styles.tokenSurface,
-          mark,
-          {
-            backgroundColor: surfaceBg,
-            borderRadius: 8,
-            ...(WordSurface === Animated.View ? { transitionProperty: 'backgroundColor', transitionDuration: wordFadeMs(fadeMs) } : {}),
-          },
-        ]}
+        style={
+          isLit
+            ? [
+                styles.tokenSurface,
+                mark,
+                {
+                  backgroundColor: surfaceBg,
+                  borderRadius: 8,
+                  ...(Surface === Animated.View ? { transitionProperty: 'backgroundColor', transitionDuration: wordFadeMs(fadeMs) } : {}),
+                },
+              ]
+            : styles.tokenSurfaceIdle
+        }
       >
         <Text
           accessibilityLanguage="ar"
@@ -624,7 +631,7 @@ const MushafWord = memo(function MushafWord({
               lineHeight,
               color: token.marker ? (medallionColor ?? ink) : (active && highlightStyle === 'glow' ? accent : ink),
             },
-            ...(Platform.OS === 'ios' ? [{
+            ...(Platform.OS === 'ios' && active ? [{
               transitionProperty: 'color, textShadowColor, textShadowRadius',
               transitionDuration: glowFadeMs(fadeMs),
             } as TextStyle & { transitionProperty: string }] : []),
@@ -657,7 +664,7 @@ const MushafWord = memo(function MushafWord({
                 })
               : formatScriptText(token.text, family, token.marker)}
         </Text>
-      </WordSurface>
+      </Surface>
     </Pressable>
   );
 });
@@ -695,6 +702,7 @@ const styles = StyleSheet.create({
   },
   token: { flexShrink: 0 },
   tokenSurface: {},
+  tokenSurfaceIdle: { backgroundColor: 'transparent', borderRadius: 8 },
   arabic: { textAlign: 'center', writingDirection: 'rtl', includeFontPadding: true },
   pageFooter: { alignItems: 'center', gap: 5, paddingTop: 4, paddingBottom: 6, paddingHorizontal: 20 },
   footerRule: { alignSelf: 'stretch', height: StyleSheet.hairlineWidth },

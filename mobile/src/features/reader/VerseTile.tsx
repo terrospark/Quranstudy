@@ -22,7 +22,7 @@ import { nastaliqText } from './MushafLines';
 import { parseTajweed, tajweedColour } from './tajweed';
 import { markStyle, verseHighlight } from './highlight';
 import { useUserHighlights } from './userHighlights';
-import { useMushafHighlights, type MushafHighlightColour } from './mushafHighlights';
+import { MUSHAF_HIGHLIGHT_COLOURS, useMushafHighlights, type MushafHighlightColour } from './mushafHighlights';
 import { Icon } from '../../ui/icons';
 import { useEasedProgress } from '../../ui/ProgressLine';
 import { AyahStudy } from '../tafsir/AyahStudy';
@@ -236,12 +236,16 @@ export const VerseTile = memo(function VerseTile({
   // A primitive, so only tiles whose own marks change re-render.
   const markedKey = useUserHighlights((s) => s.words.filter((l) => l.startsWith(`${verse.verseKey}:`)).join(','));
   const markedWords = useMemo(() => new Set(markedKey ? markedKey.split(',') : []), [markedKey]);
-  const mushafWordsKey = useMushafHighlights((s) =>
-    Object.entries(s.words)
-      .filter(([loc]) => loc.startsWith(`${verse.verseKey}:`))
-      .map(([loc, col]) => `${loc}=${col}`)
-      .join(','),
-  );
+  const mushafWordsKey = useMushafHighlights((s) => {
+    const prefix = `${verse.verseKey}:`;
+    let out = '';
+    for (const loc in s.words) {
+      if (loc.startsWith(prefix)) {
+        out += `${out ? ',' : ''}${loc}=${s.words[loc]}`;
+      }
+    }
+    return out;
+  });
   const mushafWordColours = useMemo(() => {
     const map = new Map<string, MushafHighlightColour>();
     if (!mushafWordsKey) return map;
@@ -251,6 +255,16 @@ export const VerseTile = memo(function VerseTile({
     }
     return map;
   }, [mushafWordsKey]);
+  const mushafWordMarks = useMemo(
+    () =>
+      (mushafWordsKey
+        ? (Object.fromEntries(MUSHAF_HIGHLIGHT_COLOURS.map((c) => [c, markStyle(j, readerStyle, c).word])) as Record<
+            MushafHighlightColour,
+            ReturnType<typeof markStyle>['word']
+          >)
+        : null),
+    [j, mushafWordsKey, readerStyle],
+  );
   const userAyahMarked = useUserHighlights((s) => s.ayahs.includes(verse.verseKey));
   const mushafAyahColour = useMushafHighlights((s) => s.ayahs[verse.verseKey]);
   const ayahMarked = userAyahMarked || Boolean(mushafAyahColour);
@@ -266,8 +280,8 @@ export const VerseTile = memo(function VerseTile({
   const words = useMemo(() => verse.words.filter((w) => w.charType === 'word'), [verse.words]);
   const renderWords = (knownLocations: ReadonlySet<string>) => words.map((w) => {
     const mushafCol = mushafWordColours.get(w.location);
-    const wordMark = mushafCol
-      ? markStyle(j, readerStyle, mushafCol).word
+    const wordMark = mushafCol && mushafWordMarks
+      ? mushafWordMarks[mushafCol]
       : markedWords.has(w.location)
         ? mark.word
         : undefined;
@@ -376,7 +390,7 @@ export const VerseTile = memo(function VerseTile({
           </View>
 
           <View style={styles.wrap}>
-          {knownLemmas ? (
+          {knownLemmas && knownLemmas.size > 0 ? (
             <KnownWordLocations verseKey={verse.verseKey} knownLemmas={knownLemmas} render={renderWords} />
           ) : renderWords(NO_KNOWN_LOCATIONS)}
           <View style={styles.marker}>

@@ -176,8 +176,6 @@ export function ReaderScreen({ chapter, initialVerse, initialPage }: Props) {
   // and return on pause, on the way up, and on a tap.
   const playing = usePlayer((s) => s.chapter === chapter && s.playing);
   const anyPlayback = usePlayer((s) => s.playing);
-  // One subscription for the highlighted word, passed into MushafLine rather than one per word.
-  const activeWordKey = usePlayer((s) => (s.verseKey !== null && s.word !== null ? `${s.verseKey}:${s.word}` : null));
   const playbackControlsNeeded = usePlayer((s) => s.chapter !== null && (s.verseKey !== null || s.loading || s.playing));
   const bar = useCollapsingBar(playing || layout === 'mushaf');
   useEffect(() => {
@@ -359,7 +357,6 @@ export function ReaderScreen({ chapter, initialVerse, initialPage }: Props) {
                 highlightStyle={highlightStyle}
                 fadeMs={fadeMs}
                 startingVerseKey={highlightedStartingVerseKey}
-                activeWordKey={activeWordKey}
               />
             </>
           )
@@ -390,6 +387,7 @@ export function ReaderScreen({ chapter, initialVerse, initialPage }: Props) {
   );
 
   const toggleChrome = useCallback(() => setChromeOverride((hidden) => !(hidden ?? false)), []);
+  const handleMushafJump = useCallback((page: number) => pagerRef.current?.goToPage(page), []);
   // The Mushaf page keeps the SAME geometry whether the chrome is shown or hidden — only the
   // chrome fades. This is what keeps every page static when the widget disappears.
   const top = layout === 'mushaf' ? mushafTop : headerBottom + 8;
@@ -459,7 +457,7 @@ export function ReaderScreen({ chapter, initialVerse, initialPage }: Props) {
           onMomentumScrollEnd={onMomentumScrollEnd}
           onScroll={onScroll}
           scrollEventThrottle={32}
-          drawDistance={900}
+          drawDistance={450}
           onViewableItemsChanged={onViewableItemsChanged}
           viewabilityConfig={VIEWABILITY}
           contentContainerStyle={{
@@ -516,7 +514,7 @@ export function ReaderScreen({ chapter, initialVerse, initialPage }: Props) {
           <MushafOverlay
             chapter={chapter}
             page={mushafPage}
-            onJump={(page) => pagerRef.current?.goToPage(page)}
+            onJump={handleMushafJump}
             visibleVerse={mushafVisibleVerse}
             onTafsir={openTafsir}
           />

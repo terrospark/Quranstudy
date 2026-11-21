@@ -214,9 +214,12 @@ function mix(hex: string, target: string, amount: number): string {
   return `#${channels.join('')}`.toUpperCase();
 }
 
+const TAJWEED_COLOUR_CACHE = new Map<string, string>();
+
 /**
  * Moves a palette colour (optionally harmonized with an active `glowTint`) toward black or white
- * only as far as needed for WCAG AA contrast on `background`.
+ * only as far as needed for WCAG AA contrast on `background`. Memoized so the 24-step sRGB
+ * contrast solver runs at most once per unique `(rule, readerStyle, background, glowTint, glowMix)`.
  */
 export function tajweedColour(
   rule: TajweedRule,
@@ -225,11 +228,18 @@ export function tajweedColour(
   glowTint?: string,
   glowMix = 0.28,
 ): string {
+  const cacheKey = `${rule}|${readerStyle}|${background}|${glowTint ?? ''}|${glowMix}`;
+  const cached = TAJWEED_COLOUR_CACHE.get(cacheKey);
+  if (cached !== undefined) return cached;
+
   const raw = RULE_COLOURS[rule];
   const validGlow = glowTint && /^#[0-9A-Fa-f]{6}$/.test(glowTint) ? glowTint : undefined;
   const clampedMix = Math.max(0, Math.min(0.65, glowMix));
   const original = validGlow && clampedMix > 0 ? mix(raw, validGlow, clampedMix) : raw;
-  if (contrast(original, background) >= 4.5) return original;
+  if (contrast(original, background) >= 4.5) {
+    TAJWEED_COLOUR_CACHE.set(cacheKey, original);
+    return original;
+  }
   const target = luminance(background) > 0.5 ? '#000000' : '#FFFFFF';
   let low = 0;
   let high = 1;
@@ -238,5 +248,7 @@ export function tajweedColour(
     if (contrast(mix(original, target, middle), background) >= 4.5) high = middle;
     else low = middle;
   }
-  return mix(original, target, high);
+  const resolved = mix(original, target, high);
+  TAJWEED_COLOUR_CACHE.set(cacheKey, resolved);
+  return resolved;
 }
