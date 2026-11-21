@@ -100,6 +100,8 @@ interface FsModule {
       size?: number;
       modificationTime?: number | null;
       delete?: () => void;
+      write?: (content: string) => void;
+      text?: () => Promise<string>;
     };
     downloadFileAsync: (url: string, destination: unknown, options?: { idempotent?: boolean }) => Promise<{ uri: string }>;
   };
@@ -215,6 +217,49 @@ export function __resetQcfFontsForTests(): void {
   cachedStats = null;
   statsDirty = true;
   cancelBatchDownload();
+}
+
+/**
+ * Persists a page's parsed Verse[] payload to disk (`Paths.cache/qcf-v2/pages/p{page}_t{translation}.json`)
+ * so downloaded Mushaf pages work 100% offline across cold app restarts.
+ */
+export function writeCachedPageVerses(pageNumber: number, translationId: number, verses: unknown): void {
+  if (!isValidPage(pageNumber) || Platform.OS === 'web') return;
+  const fs = loadFsModule();
+  if (!fs) return;
+  try {
+    const dir = new fs.Directory(fs.Paths.cache, 'qcf-v2', 'pages');
+    if (!dir.exists) dir.create({ intermediates: true, idempotent: true });
+    const file = new fs.File(dir, `p${pageNumber}_t${translationId}.json`);
+    if (typeof file.write === 'function') {
+      file.write(JSON.stringify(verses));
+    }
+  } catch {
+    // Non-fatal cache write failure
+  }
+}
+
+/**
+ * Reads a previously cached page's Verse[] payload from disk when offline.
+ */
+export async function readCachedPageVerses<T>(pageNumber: number, translationId: number): Promise<T[] | null> {
+  if (!isValidPage(pageNumber) || Platform.OS === 'web') return null;
+  const fs = loadFsModule();
+  if (!fs) return null;
+  try {
+    const dir = new fs.Directory(fs.Paths.cache, 'qcf-v2', 'pages');
+    if (!dir.exists) return null;
+    const file = new fs.File(dir, `p${pageNumber}_t${translationId}.json`);
+    if (!file.exists || typeof file.text !== 'function') return null;
+    const modTime = file.modificationTime ?? 0;
+    const modTimeMs = modTime > 0 && modTime < 1e12 ? modTime * 1000 : modTime;
+    if (modTimeMs > 0 && Date.now() - modTimeMs >= QCF_CACHE_TTL_MS) return null;
+    const raw = await file.text();
+    const parsed = JSON.parse(raw) as unknown;
+    return Array.isArray(parsed) ? (parsed as T[]) : null;
+  } catch {
+    return null;
+  }
 }
 
 export interface JuzPageRange {

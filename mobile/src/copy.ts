@@ -445,6 +445,12 @@ export const copy = Object.freeze({
   translationAudioOff: 'Off',
   translationAudioOn: 'After each ayah',
   translationAudioCredit: 'Sahih International read by Ibrahim Walk. Audio from everyayah.com.',
+  autoAdvanceSurah: 'When surah finishes',
+  autoAdvanceOff: 'Stop at end',
+  autoAdvanceOn: 'Next surah',
+  sleepTimer: 'Sleep timer',
+  sleepTimerOff: 'Off',
+  sleepTimerEndSurah: 'End of surah',
   speed: 'Speed',
   /** A repeat count or speed: "3×", "1.25×". */
   times: (n: number) => `${n}×`,

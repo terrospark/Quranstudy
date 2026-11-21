@@ -42,6 +42,7 @@ import { getMushafStyle } from './mushafStyles';
 import { prefetchQcfFonts, useQcfPageFont } from './qcfFont';
 import { mushafFace } from './script';
 import { useReaderSettings, type HighlightStyle, type Script } from './readerSettings';
+import { useBookmarks } from '../../state/bookmarks';
 
 interface MushafPagerProps {
   chapter: number;
@@ -446,6 +447,9 @@ const MushafPageView = memo(function MushafPageView({
   const face = mushafFace(script);
   const headers = useMemo(() => page.lines.filter((line) => lineStartsSurah(line)).length, [page.lines]);
   const isOddPage = page.pageNumber % 2 === 1;
+  const isBookmarked = useBookmarks((s) =>
+    s.items.some((item) => item.pageNumber === page.pageNumber || page.verseKeys.includes(item.verseKey)),
+  );
 
   return (
     <View
@@ -462,6 +466,20 @@ const MushafPageView = memo(function MushafPageView({
         },
       ]}
     >
+      {/* Tactile crimson/gold Mushaf bookmark ribbon hanging from the top outer margin */}
+      {isBookmarked && (
+        <View
+          testID={`mushaf-bookmark-ribbon-${page.pageNumber}`}
+          pointerEvents="none"
+          style={[
+            styles.bookmarkRibbon,
+            isOddPage ? styles.bookmarkRibbonRight : styles.bookmarkRibbonLeft,
+          ]}
+        >
+          <View style={[styles.bookmarkRibbonBody, { backgroundColor: hl.accent }]} />
+          <View style={[styles.bookmarkRibbonTail, { borderTopColor: hl.accent }]} />
+        </View>
+      )}
       {/* Tactile open-book inner spine shadow along the binding edge */}
       <View
         pointerEvents="none"
@@ -712,6 +730,31 @@ const styles = StyleSheet.create({
   spine: { position: 'absolute', top: 0, bottom: 0, width: 5, zIndex: 1 },
   spineLeft: { left: 0 },
   spineRight: { right: 0 },
+  bookmarkRibbon: {
+    position: 'absolute',
+    top: 0,
+    zIndex: 4,
+    alignItems: 'center',
+  },
+  bookmarkRibbonLeft: { left: 26 },
+  bookmarkRibbonRight: { right: 26 },
+  bookmarkRibbonBody: {
+    width: 14,
+    height: 28,
+    borderBottomLeftRadius: 3,
+    borderBottomRightRadius: 3,
+    opacity: 0.9,
+  },
+  bookmarkRibbonTail: {
+    width: 0,
+    height: 0,
+    borderLeftWidth: 7,
+    borderRightWidth: 7,
+    borderTopWidth: 6,
+    borderLeftColor: 'transparent',
+    borderRightColor: 'transparent',
+    opacity: 0.9,
+  },
   chrome: {
     flexDirection: 'row',
     justifyContent: 'space-between',

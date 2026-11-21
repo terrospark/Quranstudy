@@ -106,6 +106,25 @@ describe('user highlight controls', () => {
     expect(useUserHighlights.getState().ayahs).toEqual([]);
   });
 
+  it('cycles ayah memorization status and shares the ayah from AyahActions', async () => {
+    const { Share } = require('react-native');
+    const shareSpy = jest.spyOn(Share, 'share').mockResolvedValue({ action: 'sharedAction' });
+    const { useBookmarks } = require('../../../state/bookmarks');
+    useBookmarks.getState().clear();
+
+    await render(wrap(<AyahActions verseKey="1:1" />));
+    await fireEvent.press(screen.getByRole('button', { name: 'Memorize: Start learning' }));
+    expect(useBookmarks.getState().getMemo('1:1')).toBe('learning');
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Memorize: Learning (tap for Memorized)' }));
+    expect(useBookmarks.getState().getMemo('1:1')).toBe('memorized');
+    expect(screen.getByRole('button', { name: 'Memorized ✓' })).toBeTruthy();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Share ayah' }));
+    expect(shareSpy).toHaveBeenCalled();
+    shareSpy.mockRestore();
+  });
+
   it('toggles the word highlight from WordSheet', async () => {
     await render(wrap(<WordSheet loc="1:1:1" />));
 

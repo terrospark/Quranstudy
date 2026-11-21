@@ -5,7 +5,16 @@ import { copy } from '../../../copy';
 import { useJariya } from '../../../theme/theme';
 import { snapToStep } from '../../../ui/native/Slider';
 import { SwiftButton, SwiftCard, SwiftChips, SwiftSheet, SwiftStepper, swiftFont } from '../../../ui/swift';
-import { RANGES, RATES, REPEAT_AYAH, REPEAT_RANGE, TRANSLATION_AUDIO, usePlaybackSheet } from '../usePlaybackSheet';
+import {
+  AUTO_ADVANCE,
+  RANGES,
+  RATES,
+  REPEAT_AYAH,
+  REPEAT_RANGE,
+  SLEEP_TIMER_OPTIONS,
+  TRANSLATION_AUDIO,
+  usePlaybackSheet,
+} from '../usePlaybackSheet';
 
 const SPEED = { min: 0.5, max: 2, step: 0.25 };
 
@@ -64,6 +73,20 @@ export function PlaybackSheetSwift() {
       {s.prefs.translationAudio ? (
         <Text modifiers={[swiftFont('ui', 12), foregroundStyle(j.muted)]}>{copy.translationAudioCredit}</Text>
       ) : null}
+
+      <SwiftChips
+        label={copy.autoAdvanceSurah}
+        options={AUTO_ADVANCE}
+        value={s.prefs.autoAdvance ? 'on' : 'off'}
+        onChange={(v) => s.choosePrefs({ autoAdvance: v === 'on' })}
+      />
+
+      <SwiftChips
+        label={copy.sleepTimer}
+        options={SLEEP_TIMER_OPTIONS}
+        value={s.sleepTimer}
+        onChange={s.setSleepTimer}
+      />
 
       <SwiftButton label={s.primaryLabel} disabled={s.primaryDisabled} onPress={s.press} />
     </SwiftSheet>

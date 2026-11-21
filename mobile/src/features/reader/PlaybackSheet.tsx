@@ -8,7 +8,16 @@ import { Chips } from '../../ui/Chips';
 import { Icon } from '../../ui/icons';
 import { Slider } from '../../ui/native/Slider';
 import { sheet } from './sheetStyles';
-import { RANGES, RATES, REPEAT_AYAH, REPEAT_RANGE, TRANSLATION_AUDIO, usePlaybackSheet } from './usePlaybackSheet';
+import {
+  AUTO_ADVANCE,
+  RANGES,
+  RATES,
+  REPEAT_AYAH,
+  REPEAT_RANGE,
+  SLEEP_TIMER_OPTIONS,
+  TRANSLATION_AUDIO,
+  usePlaybackSheet,
+} from './usePlaybackSheet';
 import { TRANSLATION_CREDIT_URL } from '../../audio/translation';
 import { MAX_FONT_SCALE } from '../../theme/type';
 
@@ -38,8 +47,25 @@ function Stepper({ label, value, min, max, onChange }: { label: string; value: n
 
 export function PlaybackSheet() {
   const j = useJariya();
-  const { positionLine, reciterName, range, chooseRange, count, bounds, setFrom, setTo, canSetRate, prefs, choosePrefs, primaryLabel: label, primaryDisabled, press } =
-    usePlaybackSheet();
+  const {
+    positionLine,
+    reciterName,
+    range,
+    chooseRange,
+    count,
+    bounds,
+    setFrom,
+    setTo,
+    canSetRate,
+    prefs,
+    choosePrefs,
+    sleepTimer,
+    sleepRemaining,
+    setSleepTimer,
+    primaryLabel: label,
+    primaryDisabled,
+    press,
+  } = usePlaybackSheet();
 
   return (
     <ScrollView contentContainerStyle={sheet.body}>
@@ -108,6 +134,25 @@ export function PlaybackSheet() {
         <Pressable accessibilityRole="link" onPress={() => void Linking.openURL(TRANSLATION_CREDIT_URL)} style={styles.credit}>
           <Text style={[styles.creditText, { color: j.muted }]}>{copy.translationAudioCredit}</Text>
         </Pressable>
+      )}
+
+      <Chips
+        label={copy.autoAdvanceSurah}
+        options={AUTO_ADVANCE}
+        value={prefs.autoAdvance ? 'on' : 'off'}
+        onChange={(v) => choosePrefs({ autoAdvance: v === 'on' })}
+      />
+
+      <Chips
+        label={copy.sleepTimer}
+        options={SLEEP_TIMER_OPTIONS}
+        value={sleepTimer}
+        onChange={setSleepTimer}
+      />
+      {sleepRemaining !== null && (
+        <Text testID="sleep-timer-countdown" style={[styles.creditText, { color: j.accent }]}>
+          {`Pausing recitation in ${sleepRemaining} min`}
+        </Text>
       )}
 
       <Pressable

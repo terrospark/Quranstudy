@@ -562,6 +562,14 @@ const MushafWord = memo(function MushafWord({
       : null),
     [useQcf, family, tajweed, token],
   );
+  const formattedText = useMemo(
+    () => (useQcf ? token.codeV2! : segments ? null : formatScriptText(token.text, family, token.marker)),
+    [useQcf, token.codeV2, token.text, token.marker, segments, family],
+  );
+  const formattedSegments = useMemo(
+    () => (segments ? segments.map((s) => ({ rule: s.rule, text: formatScriptText(s.text, family, false) })) : null),
+    [segments, family],
+  );
 
   const handlePress = useCallback((event: { stopPropagation: () => void }) => {
     event.stopPropagation();
@@ -623,46 +631,56 @@ const MushafWord = memo(function MushafWord({
           accessibilityLanguage="ar"
           // Every line on a page uses the same measured page font size. Never ellipsize Quranic words.
           allowFontScaling={false}
-          style={[
-            styles.arabic,
-            {
-              fontFamily: resolvedFontFamily,
-              fontSize,
-              lineHeight,
-              color: token.marker ? (medallionColor ?? ink) : (active && highlightStyle === 'glow' ? accent : ink),
-            },
-            ...(Platform.OS === 'ios' && active ? [{
-              transitionProperty: 'color, textShadowColor, textShadowRadius',
-              transitionDuration: glowFadeMs(fadeMs),
-            } as TextStyle & { transitionProperty: string }] : []),
-            active && highlightStyle === 'glow' ? glow : undefined,
-          ]}
+          style={
+            active && highlightStyle === 'glow'
+              ? [
+                  styles.arabic,
+                  {
+                    fontFamily: resolvedFontFamily,
+                    fontSize,
+                    lineHeight,
+                    color: token.marker ? (medallionColor ?? ink) : accent,
+                  },
+                  ...(Platform.OS === 'ios' ? [{
+                    transitionProperty: 'color, textShadowColor, textShadowRadius',
+                    transitionDuration: glowFadeMs(fadeMs),
+                  } as TextStyle & { transitionProperty: string }] : []),
+                  glow,
+                ]
+              : [
+                  styles.arabic,
+                  {
+                    fontFamily: resolvedFontFamily,
+                    fontSize,
+                    lineHeight,
+                    color: token.marker ? (medallionColor ?? ink) : ink,
+                  },
+                ]
+          }
         >
-          {useQcf
-            ? token.codeV2
-            : segments
-              ? segments.map((segment, index) => {
-                  const ruleColor = segment.rule
-                    ? tajweedColour(segment.rule, readerStyle, effectiveReaderBg, segmentGlowTint, segmentGlowMix)
-                    : undefined;
-                  return (
-                    <Text
-                      key={`${index}-${segment.text}`}
-                      accessibilityLanguage="ar"
-                      style={ruleColor ? {
-                        color: ruleColor,
-                        ...((active || highlight) ? {
-                          textShadowColor: withAlpha(segmentGlowTint, active ? 0.55 : 0.38),
-                          textShadowRadius: active ? 8 : 5,
-                          textShadowOffset: { width: 0, height: 0 },
-                        } : {}),
-                      } : undefined}
-                    >
-                      {formatScriptText(segment.text, family, false)}
-                    </Text>
-                  );
-                })
-              : formatScriptText(token.text, family, token.marker)}
+          {formattedSegments
+            ? formattedSegments.map((segment, index) => {
+                const ruleColor = segment.rule
+                  ? tajweedColour(segment.rule, readerStyle, effectiveReaderBg, segmentGlowTint, segmentGlowMix)
+                  : undefined;
+                return (
+                  <Text
+                    key={`${index}-${segment.text}`}
+                    accessibilityLanguage="ar"
+                    style={ruleColor ? {
+                      color: ruleColor,
+                      ...((active || highlight) ? {
+                        textShadowColor: withAlpha(segmentGlowTint, active ? 0.55 : 0.38),
+                        textShadowRadius: active ? 8 : 5,
+                        textShadowOffset: { width: 0, height: 0 },
+                      } : {}),
+                    } : undefined}
+                  >
+                    {segment.text}
+                  </Text>
+                );
+              })
+            : formattedText}
         </Text>
       </Surface>
     </Pressable>

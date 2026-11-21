@@ -20,6 +20,7 @@ import type { AyahAudio, Chapter, HifzSummary, Juz, Me, Reciter, Reflection, Ver
 
 import { localDate } from './dates';
 import { recitationQuery } from './recitationQuery';
+import { readCachedPageVerses, writeCachedPageVerses } from '../features/reader/qcfFont';
 
 type Json = Record<string, unknown>;
 const list = (body: unknown, key: string): unknown[] => {
@@ -94,20 +95,27 @@ export const versesByPageQuery = (pageNumber: number, translationId = 20) => ({
     staleTime: Infinity,
     gcTime: 1000 * 60 * 30,
     queryFn: async ({ signal }: { signal: AbortSignal }) => {
-      const verses: Verse[] = [];
-      let page: number | null = 1;
-      while (page !== null) {
-        const result = parseVersePage(
-          await api(
-            `/v1/content/pages/${pageNumber}/verses?language=en&translations=${translationId}&page=${page}&per_page=50`,
-            { signal },
-          ),
-        );
-        verses.push(...result.verses);
-        const next = result.pagination.nextPage;
-        page = next !== null && next > page ? next : null;
+      try {
+        const verses: Verse[] = [];
+        let page: number | null = 1;
+        while (page !== null) {
+          const result = parseVersePage(
+            await api(
+              `/v1/content/pages/${pageNumber}/verses?language=en&translations=${translationId}&page=${page}&per_page=50`,
+              { signal },
+            ),
+          );
+          verses.push(...result.verses);
+          const next = result.pagination.nextPage;
+          page = next !== null && next > page ? next : null;
+        }
+        writeCachedPageVerses(pageNumber, translationId, verses);
+        return verses;
+      } catch (err) {
+        const cached = await readCachedPageVerses<Verse>(pageNumber, translationId);
+        if (cached && cached.length > 0) return cached;
+        throw err;
       }
-      return verses;
     },
   });
 

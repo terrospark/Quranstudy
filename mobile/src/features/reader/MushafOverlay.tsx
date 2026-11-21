@@ -16,6 +16,8 @@ import { getMushafStyle } from './mushafStyles';
 import { useReaderSettings } from './readerSettings';
 import { type as font } from '../../theme/type';
 import { MUSHAF_HIGHLIGHT_COLOURS, useMushafHighlights, type MushafHighlightColour } from './mushafHighlights';
+import { JUZ_PAGE_RANGES, juzForPage } from './qcfFont';
+import { useBookmarks } from '../../state/bookmarks';
 
 /** The palette inks, readable on both light and dark Mushaf papers. */
 const INK: Record<MushafHighlightColour, string> = {
@@ -47,7 +49,8 @@ export const MushafOverlay = memo(function MushafOverlay({
   onTafsir?: () => void;
 }) {
   const { play, playing, loading, disabled } = usePlayAction(chapter, visibleVerse);
-  const bookmark = useBookmark(chapter, visibleVerse);
+  const bookmark = useBookmark(chapter, visibleVerse, page);
+  const pageBookmarked = useBookmarks((s) => s.items.some((i) => i.pageNumber === page || (i.chapter === chapter && !i.pageNumber)));
   const style = getMushafStyle(useReaderSettings((s) => s.mushafStyle));
   const { reciterName } = useNowPlayingMeta(chapter);
   const learnerId = useActiveLearnerId();
@@ -61,10 +64,26 @@ export const MushafOverlay = memo(function MushafOverlay({
   // Keep a local draft so digits can be typed cleanly; refresh when swiping changes the page.
   const [draft, setDraft] = useState(String(page));
   const [lastPage, setLastPage] = useState(page);
+  const [showScrubber, setShowScrubber] = useState(false);
   if (page !== lastPage) {
     setLastPage(page);
     setDraft(String(page));
   }
+
+  const currentJuz = juzForPage(page);
+  const stepPage = (delta: number) => {
+    const next = Math.max(1, Math.min(MUSHAF_PAGES, page + delta));
+    if (next === page) return;
+    void haptics.tick();
+    onJump(next);
+  };
+  const stepJuz = (delta: number) => {
+    const targetJuz = Math.max(1, Math.min(30, currentJuz + delta));
+    const range = JUZ_PAGE_RANGES[targetJuz - 1];
+    if (!range || range.startPage === page) return;
+    void haptics.select();
+    onJump(range.startPage);
+  };
 
   const stop = () => {
     void haptics.tick();
@@ -153,7 +172,23 @@ export const MushafOverlay = memo(function MushafOverlay({
           hitSlop={6}
           style={styles.tool}
         >
-          <Icon name="bookmark" color={style.ink} size={16} />
+          <Icon name="bookmark" color={pageBookmarked ? INK[activeColour] : style.ink} size={16} />
+        </Pressable>
+        <Pressable
+          testID="mushaf-scrubber-toggle"
+          accessibilityRole="button"
+          accessibilityLabel="Page scrubber"
+          accessibilityState={{ expanded: showScrubber }}
+          onPress={() => {
+            void haptics.tick();
+            setShowScrubber((v) => !v);
+          }}
+          hitSlop={6}
+          style={[styles.juzBadgeBtn, showScrubber && { backgroundColor: inputBg }]}
+        >
+          <Text allowFontScaling={false} style={[styles.juzBadgeText, { color: style.ink }]}>
+            {`J${currentJuz}`}
+          </Text>
         </Pressable>
         <Pressable
           accessibilityRole="button"
@@ -175,6 +210,75 @@ export const MushafOverlay = memo(function MushafOverlay({
         </Pressable>
       </View>
 
+      {/* Expandable RTL Page & Juz Quick Scrubber Bar */}
+      {showScrubber && (
+        <View
+          testID="mushaf-page-scrubber"
+          style={[
+            styles.scrubberCard,
+            { backgroundColor: style.pill, borderColor: style.pillBorder },
+            style.isDark ? styles.shadowDark : styles.shadowLight,
+          ]}
+        >
+          <View style={styles.scrubberHeader}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Previous juz"
+              disabled={currentJuz <= 1}
+              onPress={() => stepJuz(-1)}
+              style={[styles.scrubPill, { backgroundColor: inputBg, opacity: currentJuz <= 1 ? 0.4 : 1 }]}
+            >
+              <Text allowFontScaling={false} style={[styles.scrubPillText, { color: style.ink }]}>− Juz</Text>
+            </Pressable>
+            <Text allowFontScaling={false} style={[styles.scrubberTitle, { color: style.ink }]}>
+              {`Juz' ${currentJuz} · Page ${page} of ${MUSHAF_PAGES}`}
+            </Text>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Next juz"
+              disabled={currentJuz >= 30}
+              onPress={() => stepJuz(1)}
+              style={[styles.scrubPill, { backgroundColor: inputBg, opacity: currentJuz >= 30 ? 0.4 : 1 }]}
+            >
+              <Text allowFontScaling={false} style={[styles.scrubPillText, { color: style.ink }]}>+ Juz</Text>
+            </Pressable>
+          </View>
+          <View style={[styles.scrubTrack, { backgroundColor: inputBg }]}>
+            <View
+              style={[
+                styles.scrubFill,
+                {
+                  backgroundColor: INK[activeColour],
+                  width: `${Math.max(1.5, Math.min(100, (page / MUSHAF_PAGES) * 100))}%`,
+                },
+              ]}
+            />
+          </View>
+          <View style={styles.scrubberSteps}>
+            {[
+              { label: '−20', delta: -20 },
+              { label: '−5', delta: -5 },
+              { label: '−1', delta: -1 },
+              { label: '+1', delta: 1 },
+              { label: '+5', delta: 5 },
+              { label: '+20', delta: 20 },
+            ].map((s) => (
+              <Pressable
+                key={s.label}
+                accessibilityRole="button"
+                accessibilityLabel={`Step page ${s.label}`}
+                onPress={() => stepPage(s.delta)}
+                style={[styles.stepChip, { backgroundColor: inputBg }]}
+              >
+                <Text allowFontScaling={false} style={[styles.stepChipText, { color: style.ink }]}>
+                  {s.label}
+                </Text>
+              </Pressable>
+            ))}
+          </View>
+        </View>
+      )}
+
       {/* Main floating audio & navigation capsule */}
       <View
         style={[
@@ -184,6 +288,16 @@ export const MushafOverlay = memo(function MushafOverlay({
         ]}
       >
         <View style={[styles.pageChip, { backgroundColor: inputBg }]}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Previous page"
+            disabled={page <= 1}
+            onPress={() => stepPage(-1)}
+            hitSlop={6}
+            style={[styles.pageStepBtn, page <= 1 && { opacity: 0.35 }]}
+          >
+            <Text allowFontScaling={false} style={[styles.pageStepGlyph, { color: style.ink }]}>−</Text>
+          </Pressable>
           <TextInput
             testID="mushaf-page-input"
             accessibilityLabel="Page number"
@@ -209,6 +323,16 @@ export const MushafOverlay = memo(function MushafOverlay({
           <Text allowFontScaling={false} style={[styles.pageTotal, { color: style.muted }]}>
             /{MUSHAF_PAGES}
           </Text>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Next page"
+            disabled={page >= MUSHAF_PAGES}
+            onPress={() => stepPage(1)}
+            hitSlop={6}
+            style={[styles.pageStepBtn, page >= MUSHAF_PAGES && { opacity: 0.35 }]}
+          >
+            <Text allowFontScaling={false} style={[styles.pageStepGlyph, { color: style.ink }]}>+</Text>
+          </Pressable>
         </View>
 
         {playing && (
@@ -307,8 +431,90 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     borderRadius: 14,
-    paddingHorizontal: 8,
+    paddingHorizontal: 5,
     height: 34,
+    gap: 2,
+  },
+  pageStepBtn: {
+    width: 22,
+    height: 28,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  pageStepGlyph: {
+    fontFamily: font.uiSemiBold,
+    fontSize: 15,
+    lineHeight: 17,
+  },
+  juzBadgeBtn: {
+    paddingHorizontal: 7,
+    height: 24,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  juzBadgeText: {
+    fontFamily: font.uiSemiBold,
+    fontSize: 11,
+    letterSpacing: 0.2,
+  },
+  scrubberCard: {
+    width: '100%',
+    maxWidth: 460,
+    borderRadius: 20,
+    borderWidth: StyleSheet.hairlineWidth,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    gap: 8,
+  },
+  scrubberHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  scrubberTitle: {
+    fontFamily: font.uiSemiBold,
+    fontSize: 12,
+    textAlign: 'center',
+    flex: 1,
+  },
+  scrubPill: {
+    paddingHorizontal: 10,
+    height: 26,
+    borderRadius: 13,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  scrubPillText: {
+    fontFamily: font.uiSemiBold,
+    fontSize: 11,
+  },
+  scrubTrack: {
+    height: 5,
+    borderRadius: 3,
+    overflow: 'hidden',
+    flexDirection: 'row-reverse',
+  },
+  scrubFill: {
+    height: '100%',
+    borderRadius: 3,
+  },
+  scrubberSteps: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    gap: 6,
+  },
+  stepChip: {
+    flex: 1,
+    height: 28,
+    borderRadius: 9,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  stepChipText: {
+    fontFamily: font.uiSemiBold,
+    fontSize: 11.5,
   },
   input: { fontFamily: font.uiSemiBold, fontSize: 14, minWidth: 24, textAlign: 'center', padding: 0 },
   pageTotal: { fontFamily: font.ui, fontSize: 11, marginLeft: 1 },

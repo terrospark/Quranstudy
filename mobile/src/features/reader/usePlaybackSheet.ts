@@ -5,6 +5,7 @@ import { chapterAyahs, usePlayer, type PlayBounds, type PlayRange, type RangeExt
 import { copy } from '../../copy';
 import { usePlayback, type PlaybackPrefs } from '../../state/playback';
 import { usePlayRange, visibleVerseNow } from '../../state/playRange';
+import { useSleepTimer, type SleepTimerOption } from '../../audio/sleepTimer';
 import { pageRangeOf } from './pageRange';
 import { useReaderSettings } from './readerSettings';
 import { usePlayAction } from './usePlayAction';
@@ -25,6 +26,17 @@ export const TRANSLATION_AUDIO = [
   { value: 'off', label: copy.translationAudioOff },
   { value: 'on', label: copy.translationAudioOn },
 ] as const;
+export const AUTO_ADVANCE = [
+  { value: 'off', label: copy.autoAdvanceOff },
+  { value: 'on', label: copy.autoAdvanceOn },
+] as const;
+export const SLEEP_TIMER_OPTIONS: { value: SleepTimerOption; label: string }[] = [
+  { value: 'off', label: copy.sleepTimerOff },
+  { value: 15, label: '15 min' },
+  { value: 30, label: '30 min' },
+  { value: 60, label: '60 min' },
+  { value: 'surah', label: copy.sleepTimerEndSurah },
+];
 export const RATES = times([0.5, 0.75, 1, 1.25, 1.5, 2]);
 
 /**
@@ -71,6 +83,9 @@ function restart(range: PlayRange, bounds: RangeExtra) {
 export function usePlaybackSheet() {
   const learnerId = useActiveLearnerId();
   const prefs = usePlayback((s) => s.prefsFor(learnerId));
+  const sleepTimer = useSleepTimer((s) => s.option);
+  const sleepRemaining = useSleepTimer((s) => s.remainingMinutes);
+  const setSleepTimer = useSleepTimer((s) => s.setOption);
   const canSetRate = usePlayer((s) => s.canSetRate);
   const playingKey = usePlayer((s) => s.verseKey);
   const playingChapter = usePlayer((s) => s.chapter);
@@ -136,6 +151,9 @@ export function usePlaybackSheet() {
     canSetRate,
     prefs,
     choosePrefs,
+    sleepTimer,
+    sleepRemaining,
+    setSleepTimer,
     primaryLabel: label,
     primaryDisabled: action.disabled,
     press,

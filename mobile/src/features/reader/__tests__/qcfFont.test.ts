@@ -21,6 +21,7 @@ jest.mock('expo-font', () => ({
 
 jest.mock('expo-file-system', () => {
   const created = new Set<string>();
+  const fileContents = new Map<string, string>();
   return {
     Paths: { cache: '/tmp/test-cache' },
     Directory: class {
@@ -42,6 +43,14 @@ jest.mock('expo-file-system', () => {
       uri: string;
       constructor(dir: { uri: string }, name: string) {
         this.uri = `${dir.uri}/${name}`;
+        this.exists = fileContents.has(this.uri);
+      }
+      write(content: string) {
+        fileContents.set(this.uri, content);
+        this.exists = true;
+      }
+      async text() {
+        return fileContents.get(this.uri) ?? '';
       }
       static downloadFileAsync: jest.Mock = jest.fn(async (_url: string, target: { uri: string }) => ({ uri: target.uri }));
     },
@@ -198,5 +207,13 @@ describe('Offline Mushaf Pack Downloader', () => {
     const afterDownloadSecond = getOfflineMushafStats();
     expect(Object.is(afterDownload, afterDownloadSecond)).toBe(true);
     expect(afterDownload.downloadedCount).toBe(21);
+  });
+
+  it('persists and reads back cached page verse JSON for offline Mushaf reading', async () => {
+    const { writeCachedPageVerses, readCachedPageVerses } = require('../qcfFont');
+    const sample = [{ id: 1, verseKey: '1:1', pageNumber: 1 }];
+    writeCachedPageVerses(1, 20, sample);
+    const restored = await readCachedPageVerses(1, 20);
+    expect(restored).toEqual(sample);
   });
 });

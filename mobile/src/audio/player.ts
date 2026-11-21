@@ -15,6 +15,10 @@ import { nextCursor, type Cursor } from './plan';
 import { bismillahCached, bismillahFor } from './bismillah';
 import { translationUrl } from './translation';
 import { wordAt } from './wordTiming';
+import { useSleepTimer } from './sleepTimer';
+import { useReaderSettings } from '../features/reader/readerSettings';
+import { recitationQuery } from '../api/recitationQuery';
+import type { Chapter } from '../api/types';
 
 export type { PlayBounds, PlayRange };
 
@@ -387,6 +391,12 @@ function onChapterStatus(s: EngineStatus): void {
       if (next.index === index && loaded && !wasTranslation) void rewindAyah();
       else void startAyah(next.index);
     } else {
+      const finishedChapter = usePlayer.getState().chapter;
+      const finishedWholeSurah = range?.first === 0 && range?.last === ayahs.length - 1;
+      const sleepOption = useSleepTimer.getState().option;
+      if (sleepOption === 'surah') {
+        useSleepTimer.getState().clear();
+      }
       token += 1;
       clearSyncTimer();
       loaded = false;
@@ -397,6 +407,25 @@ function onChapterStatus(s: EngineStatus): void {
       chapterEngine?.hideFromLockScreen();
       resetClock();
       usePlayer.setState({ playing: false, verseKey: null, word: null, cursor: null });
+
+      if (sleepOption !== 'surah' && prefs.autoAdvance && finishedWholeSurah && finishedChapter !== null && finishedChapter >= 1 && finishedChapter < 114) {
+        const nextChapter = finishedChapter + 1;
+        const reciterId = useReaderSettings.getState().reciterId;
+        const chapters = queryClient.getQueryData<Chapter[]>(['chapters']);
+        const nextSurahName = chapters?.find((c) => c.id === nextChapter)?.nameSimple ?? `Surah ${nextChapter}`;
+        const prevReciterName = nowPlaying?.reciterName ?? null;
+        void queryClient
+          .fetchQuery(recitationQuery(reciterId, nextChapter))
+          .then((nextAyahs) => {
+            if (nextAyahs && nextAyahs.length > 0 && !usePlayer.getState().playing) {
+              void usePlayer.getState().playChapter(nextChapter, nextAyahs, undefined, {
+                range: 'surah',
+                meta: { surahName: nextSurahName, reciterName: prevReciterName },
+              });
+            }
+          })
+          .catch(() => undefined);
+      }
     }
     return;
   }

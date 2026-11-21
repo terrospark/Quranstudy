@@ -171,6 +171,23 @@ describe('playback sheet', () => {
     expect(group('Repeat each ayah')).toBeTruthy();
     expect(group('Repeat the range')).toBeTruthy();
   });
+
+  it('offers auto-advance to next surah and sleep timer controls', async () => {
+    const { useSleepTimer } = require('../../../audio/sleepTimer');
+    useSleepTimer.getState().clear();
+    await render(wrap(<PlaybackSheet />));
+
+    const autoAdvance = group('When surah finishes');
+    expect(within(autoAdvance).getByRole('radio', { name: 'Stop at end' }).props.accessibilityState).toMatchObject({ selected: true });
+    await fireEvent.press(within(autoAdvance).getByRole('radio', { name: 'Next surah' }));
+    expect(usePlayback.getState().prefsFor('L1').autoAdvance).toBe(true);
+
+    const sleep = group('Sleep timer');
+    await fireEvent.press(within(sleep).getByRole('radio', { name: '15 min' }));
+    expect(useSleepTimer.getState().option).toBe(15);
+    expect(screen.getByTestId('sleep-timer-countdown')).toBeTruthy();
+    await act(async () => useSleepTimer.getState().clear());
+  });
 });
 
 describe('reader settings sheet after the split', () => {
