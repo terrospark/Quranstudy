@@ -59,7 +59,7 @@ export function YourStreamSwift({ learnerId, state, error, onRetry, dueCount }: 
   return (
     <SwiftCard testID="your-stream">
       <HStack spacing={8} alignment="center">
-        <Text modifiers={[swiftFont('uiSemiBold', 11), foregroundStyle(j.accent)]}>TODAY’S WIRD</Text>
+        <Text modifiers={[swiftFont('uiSemiBold', 11), foregroundStyle(j.accent)]}>DAILY READING</Text>
         <Spacer />
         <Text modifiers={[swiftFont('uiSemiBold', 12), foregroundStyle(j.accent)]}>
           {joined ? 'Completed ✓' : `${Math.min(done, goal)}/${goal} · ${pct}%`}

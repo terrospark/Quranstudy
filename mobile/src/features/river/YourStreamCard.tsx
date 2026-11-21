@@ -107,7 +107,7 @@ export function YourStreamCard({ learnerId, state, error, onRetry, dueCount }: P
   return (
     <Card testID="your-stream" style={styles.card}>
       <View style={styles.eyebrowRow}>
-        <Text style={[styles.eyebrow, { color: j.accent }]}>TODAY’S WIRD</Text>
+        <Text style={[styles.eyebrow, { color: j.accent }]}>DAILY READING</Text>
         <View style={[styles.pctPill, { backgroundColor: withAlpha(j.accent, 0.12) }]}>
           <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.pctText, { color: j.accent }]}>
             {joined ? 'Completed ✓' : `${Math.min(done, goal)}/${goal} · ${pct}%`}

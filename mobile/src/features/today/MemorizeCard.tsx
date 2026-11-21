@@ -47,11 +47,14 @@ export function MemorizeCard() {
           </View>
         </View>
         <View style={styles.countRow}>
-          <Text style={[styles.count, { color: j.ink }]}>{total > 0 ? `${memorized} / ${total}` : `${memorized}`}</Text>
+          <View style={styles.countGroup}>
+            <Text style={[styles.count, { color: j.ink }]}>{total > 0 ? `${memorized} / ${total}` : `${memorized}`}</Text>
+            <Text style={[styles.countUnit, { color: j.soft }]}>ayahs memorized</Text>
+          </View>
           {pct !== null ? (
-            <Text style={[styles.pct, { color: j.soft }]}>{`${pct}% · Ayahs ›`}</Text>
+            <Text style={[styles.pct, { color: j.soft }]}>{`${pct}% · Open ›`}</Text>
           ) : (
-            <Text style={[styles.pct, { color: j.soft }]}>Ayahs ›</Text>
+            <Text style={[styles.pct, { color: j.soft }]}>Open ›</Text>
           )}
         </View>
         {total > 0 ? (
@@ -73,7 +76,9 @@ const styles = StyleSheet.create({
   juzPill: { paddingHorizontal: 10, paddingVertical: 3, borderRadius: 999 },
   juzPillText: { fontFamily: 'Inter-SemiBold', fontSize: 12 },
   countRow: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 8 },
+  countGroup: { flexDirection: 'row', alignItems: 'baseline', gap: 6, flexShrink: 1 },
   count: { fontFamily: 'Fraunces-SemiBold', fontSize: 28, fontVariant: ['tabular-nums'] },
+  countUnit: { fontFamily: 'Inter-Regular', fontSize: 13 },
   pct: { fontFamily: 'Inter-Medium', fontSize: 13 },
   track: { height: 5, width: '100%', borderRadius: 2.5, overflow: 'hidden' },
   fill: { height: '100%', borderRadius: 2.5 },

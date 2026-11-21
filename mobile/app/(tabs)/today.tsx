@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { router } from 'expo-router';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { AccessibleText as Text } from '../../src/ui/AccessibleText';
 import { useFamilyWeek, useWirdHistory } from '../../src/api/family';
 import { useHifzDue } from '../../src/api/hifz';
@@ -21,8 +22,10 @@ import { useLearner } from '../../src/state/learner';
 import { dayBand } from '../../src/theme/palettes';
 import { useJariya } from '../../src/theme/theme';
 import { ErrorCard } from '../../src/ui/ErrorCard';
+import { Icon, type IconName } from '../../src/ui/icons';
 import { LargeTitle } from '../../src/ui/LargeTitle';
 import { Card } from '../../src/ui/primitives/Card';
+import { withAlpha } from '../../src/theme/contrast';
 import { useTabContentInset } from '../../src/ui/NowPlaying';
 import { ProfileButton } from '../../src/ui/ProfileButton';
 import { ShimmerList } from '../../src/ui/Shimmer';
@@ -36,6 +39,57 @@ const WEEK = 7;
 /** SwiftUI on iOS (spec §4.6); the React Native screen everywhere else. */
 export default function Today() {
   return swiftUIScreens() ? <TodaySwift /> : <TodayNative />;
+}
+
+const QUICK_ACTIONS: readonly { label: string; a11y: string; icon: IconName; route: string }[] = [
+  { label: 'Surahs', a11y: 'Browse Surahs', icon: 'book', route: '/read' },
+  { label: 'Hifz', a11y: 'Open Hifz memorization', icon: 'target', route: '/memorize' },
+  { label: 'Qibla', a11y: 'Open Qibla compass', icon: 'map', route: '/prayer/qibla' },
+  { label: 'Search', a11y: 'Search the Qur’an', icon: 'search', route: '/search' },
+];
+
+function QuickActionsStrip() {
+  const j = useJariya();
+  return (
+    <View style={styles.quickRow}>
+      {QUICK_ACTIONS.map((item) => (
+        <Pressable
+          key={item.label}
+          accessibilityRole="button"
+          accessibilityLabel={item.a11y}
+          onPress={() => {
+            void haptics.select();
+            router.push(item.route as never);
+          }}
+          style={({ pressed }) => [
+            styles.quickTile,
+            {
+              backgroundColor: j.card,
+              borderColor: j.cardBorder,
+              opacity: pressed ? 0.78 : 1,
+              transform: pressed ? [{ scale: 0.97 }] : undefined,
+            },
+          ]}
+        >
+          <View style={[styles.quickIconWrap, { backgroundColor: withAlpha(j.accent, 0.11) }]}>
+            <Icon name={item.icon} size={18} color={j.accent} />
+          </View>
+          <Text numberOfLines={1} style={[styles.quickLabel, { color: j.ink }]}>
+            {item.label}
+          </Text>
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+
+function SectionHeading({ title }: { title: string }) {
+  const j = useJariya();
+  return (
+    <Text accessibilityRole="header" style={[styles.sectionHeading, { color: j.soft }]}>
+      {title}
+    </Text>
+  );
 }
 
 export function TodayNative() {
@@ -112,7 +166,9 @@ export function TodayNative() {
       refreshControl={rippleRefreshControl(j, refresh, refreshing)}
     >
       <View style={styles.stack}>
+        <QuickActionsStrip />
         <PrayerCard />
+        <SectionHeading title="Daily Practice" />
         {meFailed && me.error ? (
           <ErrorCard error={me.error} onRetry={() => void me.refetch()} />
         ) : !me.data || !settled ? (
@@ -155,6 +211,7 @@ export function TodayNative() {
             </View>
           </Card>
         )}
+        <SectionHeading title="Explore & Reflect" />
         <RootOfTheDayCard />
         <MemorizeCard />
         <ReflectionCard />
@@ -166,6 +223,42 @@ export function TodayNative() {
 const styles = StyleSheet.create({
   stack: { gap: 16, paddingTop: 4 },
   pad: { paddingHorizontal: 20 },
+  quickRow: {
+    flexDirection: 'row',
+    paddingHorizontal: 20,
+    gap: 10,
+  },
+  quickTile: {
+    flex: 1,
+    minHeight: 72,
+    borderRadius: 18,
+    borderWidth: StyleSheet.hairlineWidth,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: 10,
+    paddingHorizontal: 6,
+  },
+  quickIconWrap: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  quickLabel: {
+    fontFamily: 'Inter-SemiBold',
+    fontSize: 12,
+  },
+  sectionHeading: {
+    paddingHorizontal: 22,
+    paddingTop: 4,
+    marginBottom: -4,
+    fontFamily: 'Inter-SemiBold',
+    fontSize: 12,
+    letterSpacing: 0.7,
+    textTransform: 'uppercase',
+  },
   weekCard: { marginHorizontal: 20, paddingHorizontal: 18, paddingVertical: 14 },
   week: {
     flexDirection: 'row',

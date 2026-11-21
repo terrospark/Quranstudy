@@ -1,5 +1,6 @@
-import { RNHostView, Text } from '@expo/ui/swift-ui';
-import { foregroundStyle } from '@expo/ui/swift-ui/modifiers';
+import { router } from 'expo-router';
+import { HStack, Image, RNHostView, Spacer, Text, VStack } from '@expo/ui/swift-ui';
+import { background, clipShape, cornerRadius, foregroundStyle, frame, padding } from '@expo/ui/swift-ui/modifiers';
 import { useFamilyWeek, useWirdHistory } from '../../api/family';
 import { useHifzDue } from '../../api/hifz';
 import { useActiveLearnerId, useHifzSummary, useMe, useReflection, useWirds } from '../../api/queries';
@@ -14,13 +15,49 @@ import { useLearner } from '../../state/learner';
 import { dayBand } from '../../theme/palettes';
 import { useJariya } from '../../theme/theme';
 import { useLayout } from '../../ui/primitives/useLayout';
-import { ProfileToolbarButton, SwiftButton, SwiftError, SwiftLoading, SwiftScreen, swiftFont } from '../../ui/swift';
+import { ProfileToolbarButton, SwiftButton, SwiftError, SwiftLoading, SwiftScreen, swiftFont, tappable } from '../../ui/swift';
 import { TodayBarSwift } from './TodayBarSwift';
 import { MemorizeSwift, ReflectionSwift, RootOfTheDaySwift, WeekLineSwift } from './cards';
 import { YourStreamSwift } from './YourStreamSwift';
 import { PrayerCardSwift } from '../../features/prayer/PrayerCardSwift';
 
 const WEEK = 7;
+
+const QUICK_ACTIONS_SWIFT = [
+  { label: 'Surahs', a11y: 'Browse Surahs', sf: 'book.fill', route: '/read' },
+  { label: 'Hifz', a11y: 'Open Hifz memorization', sf: 'target', route: '/memorize' },
+  { label: 'Qibla', a11y: 'Open Qibla compass', sf: 'safari.fill', route: '/prayer/qibla' },
+  { label: 'Search', a11y: 'Search the Qur’an', sf: 'magnifyingglass', route: '/search' },
+] as const;
+
+function QuickActionsSwift() {
+  const j = useJariya();
+  return (
+    <HStack spacing={10}>
+      {QUICK_ACTIONS_SWIFT.map((item) => (
+        <VStack
+          key={item.label}
+          alignment="center"
+          spacing={6}
+          modifiers={[
+            padding({ vertical: 12, horizontal: 8 }),
+            frame({ maxWidth: Infinity, minHeight: 68 }),
+            background(j.card),
+            clipShape('roundedRectangle'),
+            cornerRadius(16),
+            ...tappable(item.a11y, () => {
+              void haptics.select();
+              router.push(item.route as never);
+            }),
+          ]}
+        >
+          <Image systemName={item.sf} size={18} color={j.accent} />
+          <Text modifiers={[swiftFont('uiSemiBold', 12), foregroundStyle(j.ink)]}>{item.label}</Text>
+        </VStack>
+      ))}
+    </HStack>
+  );
+}
 
 function SessionSwift({ learnerId, portion, dueCount }: { learnerId: string; portion: WirdPortion | null; dueCount: number }) {
   const { label, press } = useSessionAction(learnerId, portion, dueCount);
@@ -87,7 +124,9 @@ export function TodaySwift() {
           return fill ? { done: fill.done, goal: fill.goal, unit: fill.unit } : null;
         })()}
       />
+      <QuickActionsSwift />
       <PrayerCardSwift />
+      <Text modifiers={[swiftFont('uiSemiBold', 12), foregroundStyle(j.soft)]}>DAILY PRACTICE</Text>
       <Text modifiers={[swiftFont('display', 26), foregroundStyle(j.ink)]}>{copy.riverTitle[band]}</Text>
       {meFailed && me.error ? (
         <SwiftError error={me.error} onRetry={() => void me.refetch()} />
@@ -121,6 +160,7 @@ export function TodaySwift() {
         />
       ) : null}
       {history.data ? <WeekLineSwift days={history.data} weekAyat={weekAyat !== null && anyAyat ? weekAyat : null} /> : null}
+      <Text modifiers={[swiftFont('uiSemiBold', 12), foregroundStyle(j.soft)]}>EXPLORE & REFLECT</Text>
       <RootOfTheDaySwift />
       <MemorizeSwift />
       <ReflectionSwift />

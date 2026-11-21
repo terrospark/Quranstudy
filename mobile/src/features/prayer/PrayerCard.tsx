@@ -33,7 +33,14 @@ export function PrayerCard() {
               </Text>
             </View>
           </View>
-          <Text style={[styles.subtitle, { color: j.muted }]}>{prayer.city} · {prayer.hijri.formatted}</Text>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Prayer location ${prayer.city}, tap to change settings`}
+            onPress={() => router.navigate('/settings')}
+            hitSlop={4}
+          >
+            <Text style={[styles.subtitle, { color: j.muted }]}>{prayer.city} · {prayer.hijri.formatted} ›</Text>
+          </Pressable>
         </View>
         <Pressable
           accessibilityRole="button"

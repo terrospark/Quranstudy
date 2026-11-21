@@ -78,9 +78,10 @@ export function MemorizeSwift() {
       </HStack>
       <HStack spacing={8} alignment="firstTextBaseline">
         <Text modifiers={[swiftFont('display', 28), foregroundStyle(j.ink)]}>{total > 0 ? `${memorized} / ${total}` : `${memorized}`}</Text>
+        <Text modifiers={[swiftFont('ui', 13), foregroundStyle(j.soft)]}>ayahs memorized</Text>
         <Spacer />
         <Text modifiers={[swiftFont('uiMedium', 13), foregroundStyle(j.soft)]}>
-          {pct !== null ? `${pct}% · Ayahs ›` : 'Ayahs ›'}
+          {pct !== null ? `${pct}% · Open ›` : 'Open ›'}
         </Text>
       </HStack>
       {total > 0 ? (
