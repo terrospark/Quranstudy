@@ -569,6 +569,17 @@ const MushafPageSkeleton = memo(function MushafPageSkeleton({ tint }: { tint: st
 });
 
 /**
+ * Finds the surah ID whose opening word (`c:1:1`) begins on `line`, or falls back to the line's
+ * first verse key. Ensures that even if a line ever shared tokens from two surahs, the banner
+ * always names the surah that actually starts on that line.
+ */
+function startingSurahIdOf(line: { tokens: readonly { marker: boolean; verseNumber: number; key: string; verseKey: string }[]; verseKeys: readonly string[] }, fallbackChapter: number): number {
+  const startToken = line.tokens.find((t) => !t.marker && t.verseNumber === 1 && t.key.endsWith(':1:1'));
+  if (startToken) return chapterIdOf(startToken.verseKey);
+  return chapterIdOf(line.verseKeys[0] ?? `${fallbackChapter}:1`);
+}
+
+/**
  * The page's lines, set on the printed grid: the fit decides the size, the word gap and the
  * leading, so every page carries the same block no matter how many lines it holds.
  */
@@ -621,7 +632,7 @@ const MushafPageLines = memo(function MushafPageLines({
     <View style={[styles.lines, { gap: fit?.leading ?? 0, paddingHorizontal: horizontalPad }]}>
       {page.lines.map((line) => {
         const startsSurah = lineStartsSurah(line);
-        const surahId = chapterIdOf(line.verseKeys[0] ?? `${chapter}:1`);
+        const surahId = startingSurahIdOf(line, chapter);
         const surahMeta = byChapter.get(surahId);
         const lineActiveWordKey = activeVerseKey && line.verseKeys.includes(activeVerseKey) ? activeWordKey : null;
         return (
@@ -697,22 +708,39 @@ const MushafSurahPanel = memo(function MushafSurahPanel({
   style: ReturnType<typeof getMushafStyle>;
 }) {
   const lineBox = fit?.lineBox ?? 34;
+  const headerBox = fit?.headerBox ?? Math.round(lineBox * 2.65);
   const fontSize = fit?.fontSize ?? 20;
-  const banner = Math.round(lineBox * 1.18);
+  // Keep banner + basmala strictly inside headerBox with breathing room so neither ever clips or overlaps the first ayah line.
+  const banner = showBismillah
+    ? Math.max(24, Math.min(Math.round(lineBox * 1.15), Math.round(headerBox * 0.48)))
+    : Math.max(26, Math.min(Math.round(lineBox * 1.24), Math.round(headerBox * 0.72)));
+  const basmalaLineHeight = Math.max(18, Math.min(Math.round(lineBox * 0.96), headerBox - banner - 2));
+  const basmalaFontSize = Math.min(fontSize * 1.02, 23, Math.round(basmalaLineHeight * 0.78));
   return (
-    <View testID="mushaf-chapter-header" style={{ height: fit?.headerBox, flexShrink: 0, justifyContent: 'center', overflow: 'hidden' }}>
+    <View
+      testID="mushaf-chapter-header"
+      style={{
+        height: fit?.headerBox,
+        flexShrink: 0,
+        justifyContent: showBismillah ? 'space-evenly' : 'center',
+        overflow: 'hidden',
+        paddingVertical: 1,
+      }}
+    >
       <SurahBanner name={`${SURAH_BANNER_PREFIX}${chapter?.nameArabic ?? chapterId}`} style={style} height={banner} />
       {showBismillah && (
         <Text
           accessibilityLanguage="ar"
           allowFontScaling={false}
+          numberOfLines={1}
           style={{
             fontFamily: family,
-            fontSize: Math.min(fontSize * 1.05, 24),
-            lineHeight: lineBox,
+            fontSize: basmalaFontSize,
+            lineHeight: basmalaLineHeight,
             textAlign: 'center',
             writingDirection: 'rtl',
             color: style.ink,
+            includeFontPadding: false,
           }}
         >
           {bismillahForScript(script, family)}

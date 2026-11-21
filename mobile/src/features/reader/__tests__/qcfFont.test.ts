@@ -164,6 +164,22 @@ describe('Mushaf themes', () => {
     expect(textStyle.textAlign).toBe('center');
     expect(textStyle.color).toBe(style.bannerNameInk);
   });
+
+  it.each([
+    'سُورَةُ ق',
+    'سُورَةُ طه',
+    'سُورَةُ الفاتحة',
+    'سُورَةُ آل عمران',
+    'سُورَةُ الممتحنة',
+    'سُورَةُ المنافقون',
+  ])('scales SurahBanner calligraphy cleanly for %s without clipping', async (name) => {
+    const style = getMushafStyle('green');
+    await render(React.createElement(SurahBanner, { name, height: 38, style }));
+    const title = screen.getByText(name);
+    const textStyle = StyleSheet.flatten(title.props.style);
+    expect(textStyle.fontSize).toBeGreaterThanOrEqual(11.5);
+    expect(textStyle.lineHeight).toBeLessThanOrEqual(38);
+  });
 });
 
 describe('Offline Mushaf Pack Downloader', () => {

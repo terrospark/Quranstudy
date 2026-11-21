@@ -17,6 +17,8 @@ export const SurahBanner = memo(function SurahBanner({
   height,
   style,
   color,
+  revelationPlace,
+  versesCount,
 }: {
   name: string;
   height: number;
@@ -24,18 +26,26 @@ export const SurahBanner = memo(function SurahBanner({
   style?: MushafStyle;
   /** Back-compat: a single frame colour when no style is given. */
   color?: string;
+  /** Optional revelation place ('makkah' | 'madinah') for illuminated side medallions. */
+  revelationPlace?: string;
+  /** Optional ayah count for illuminated side medallions. */
+  versesCount?: number;
 }) {
   const s = style ?? styleFromLegacyColor(color);
   const cleanName = name.trim();
   const gold = s.bannerGold ?? (s.id === 'green' ? '#C59B27' : s.id === 'warm' ? '#B58932' : s.bannerAccent);
   const cartoucheHeight = Math.max(20, Math.round(height * 0.78));
   const cartoucheRadius = Math.round(cartoucheHeight / 2);
-  const nameSize = cleanName.length > 16
-    ? Math.max(12, Math.round(height * 0.42))
-    : cleanName.length > 12
-      ? Math.max(13, Math.round(height * 0.46))
-      : Math.max(14, Math.round(height * 0.5));
+  // Strip diacritics when measuring visual character count so long names like "سُورَةُ الممتحنة" scale cleanly.
+  const baseCharCount = cleanName.replace(/[\u064B-\u065F\u0670]/g, '').length;
+  const nameSize = baseCharCount > 13
+    ? Math.max(11.5, Math.round(height * 0.39))
+    : baseCharCount > 10
+      ? Math.max(12.5, Math.round(height * 0.43))
+      : Math.max(13.5, Math.round(height * 0.47));
   const earSize = Math.max(6, Math.round(height * 0.22));
+  void revelationPlace;
+  void versesCount;
 
   return (
     <View
@@ -107,6 +117,7 @@ export const SurahBanner = memo(function SurahBanner({
                 {
                   color: s.bannerNameInk,
                   fontSize: nameSize,
+                  lineHeight: Math.max(16, Math.round(cartoucheHeight - 3)),
                 },
               ]}
             >
@@ -164,12 +175,12 @@ const Floral = memo(function Floral({
   return (
     <Svg
       viewBox="0 0 110 40"
-      preserveAspectRatio="xMinYMid slice"
+      preserveAspectRatio="xMidYMid meet"
       style={[styles.floral, mirrored && styles.mirrored]}
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
     >
-      {/* Subtle horizontal centerline filigree thread */}
+      {/* Subtle horizontal centerline filigree thread & beaded border pearls */}
       <Path
         d="M4 20 L108 20"
         stroke={primary}
@@ -177,9 +188,17 @@ const Floral = memo(function Floral({
         strokeDasharray="2,2"
         opacity={0.35}
       />
+      <Path
+        d="M6 3.5 L106 3.5 M6 36.5 L106 36.5"
+        stroke={gold}
+        strokeWidth={0.75}
+        strokeDasharray="1.5,3"
+        opacity={0.45}
+      />
 
       {/* Outer 8-pointed Rub el Hizb khatam rosette at x=16, y=20 */}
-      <Circle cx={16} cy={20} r={12.5} stroke={primary} strokeWidth={1.1} fill={centerFill} opacity={0.92} />
+      <Circle cx={16} cy={20} r={12.5} stroke={primary} strokeWidth={1.15} fill={centerFill} opacity={0.95} />
+      <Circle cx={16} cy={20} r={10.4} stroke={gold} strokeWidth={0.65} fill="none" opacity={0.65} />
       <Rect
         x={9.5}
         y={13.5}
@@ -212,7 +231,7 @@ const Floral = memo(function Floral({
         strokeWidth={1.15}
         fill="none"
         strokeLinecap="round"
-        opacity={0.88}
+        opacity={0.9}
       />
       {/* Delicate leaf tendrils */}
       <Path
@@ -221,7 +240,7 @@ const Floral = memo(function Floral({
         strokeWidth={0.95}
         fill="none"
         strokeLinecap="round"
-        opacity={0.75}
+        opacity={0.78}
       />
 
       {/* Mid-wing blossoms & geometric buds */}
@@ -229,6 +248,7 @@ const Floral = memo(function Floral({
       <Flower cx={88} cy={20} r={3.1} fill={primary} petal={gold} />
       <Circle cx={39} cy={20} r={1.9} fill={gold} />
       <Circle cx={73} cy={20} r={1.9} fill={accent} />
+      <Circle cx={101} cy={20} r={1.5} fill={gold} />
     </Svg>
   );
 });
@@ -299,8 +319,9 @@ const styles = StyleSheet.create({
   },
   cartouche: {
     borderWidth: 1.35,
-    minWidth: 118,
-    paddingHorizontal: 16,
+    minWidth: 112,
+    maxWidth: 196,
+    paddingHorizontal: 14,
     alignItems: 'center',
     justifyContent: 'center',
     zIndex: 2,
