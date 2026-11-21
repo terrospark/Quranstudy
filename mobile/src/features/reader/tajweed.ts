@@ -214,13 +214,21 @@ function mix(hex: string, target: string, amount: number): string {
   return `#${channels.join('')}`.toUpperCase();
 }
 
-/** Moves a palette colour toward black or white only as far as needed for WCAG AA contrast. */
+/**
+ * Moves a palette colour (optionally harmonized with an active `glowTint`) toward black or white
+ * only as far as needed for WCAG AA contrast on `background`.
+ */
 export function tajweedColour(
   rule: TajweedRule,
   readerStyle: TafsirReadingStyle,
   background = REFERENCE_BACKGROUNDS[readerStyle],
+  glowTint?: string,
+  glowMix = 0.28,
 ): string {
-  const original = RULE_COLOURS[rule];
+  const raw = RULE_COLOURS[rule];
+  const validGlow = glowTint && /^#[0-9A-Fa-f]{6}$/.test(glowTint) ? glowTint : undefined;
+  const clampedMix = Math.max(0, Math.min(0.65, glowMix));
+  const original = validGlow && clampedMix > 0 ? mix(raw, validGlow, clampedMix) : raw;
   if (contrast(original, background) >= 4.5) return original;
   const target = luminance(background) > 0.5 ? '#000000' : '#FFFFFF';
   let low = 0;

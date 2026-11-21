@@ -579,6 +579,14 @@ const MushafWord = memo(function MushafWord({
   }, [token.marker, token.verseKey]);
 
   const tint = highlight ? withAlpha(GLOW_HEX[highlight], preview ? 0.34 : 0.22) : undefined;
+  const surfaceBg = tint ?? mark?.backgroundColor ?? (active && highlightStyle === 'box' ? box : startingVerse ? startingBand : 'transparent');
+  const effectiveReaderBg = surfaceBg !== 'transparent' ? blend(surfaceBg, readerBackground) : readerBackground;
+  const segmentGlowTint = active
+    ? accent
+    : highlight
+      ? GLOW_HEX[highlight]
+      : accent;
+  const segmentGlowMix = active ? 0.36 : highlight ? 0.32 : 0.18;
   // Ayah end markers always use UthmanicHafs when not in QCF mode so every script gets an ornate medallion.
   const resolvedFontFamily = useQcf ? qcfFamily! : (token.marker ? 'UthmanicHafs' : family);
 
@@ -598,7 +606,7 @@ const MushafWord = memo(function MushafWord({
           styles.tokenSurface,
           mark,
           {
-            backgroundColor: tint ?? mark?.backgroundColor ?? (active && highlightStyle === 'box' ? box : startingVerse ? startingBand : 'transparent'),
+            backgroundColor: surfaceBg,
             borderRadius: 8,
             ...(WordSurface === Animated.View ? { transitionProperty: 'backgroundColor', transitionDuration: wordFadeMs(fadeMs) } : {}),
           },
@@ -626,17 +634,27 @@ const MushafWord = memo(function MushafWord({
           {useQcf
             ? token.codeV2
             : segments
-              ? segments.map((segment, index) => (
-                  <Text
-                    key={`${index}-${segment.text}`}
-                    accessibilityLanguage="ar"
-                    style={segment.rule && !(active && highlightStyle === 'glow') ? {
-                      color: tajweedColour(segment.rule, readerStyle, active ? blend(box, readerBackground) : readerBackground),
-                    } : undefined}
-                  >
-                    {formatScriptText(segment.text, family, false)}
-                  </Text>
-                ))
+              ? segments.map((segment, index) => {
+                  const ruleColor = segment.rule
+                    ? tajweedColour(segment.rule, readerStyle, effectiveReaderBg, segmentGlowTint, segmentGlowMix)
+                    : undefined;
+                  return (
+                    <Text
+                      key={`${index}-${segment.text}`}
+                      accessibilityLanguage="ar"
+                      style={ruleColor ? {
+                        color: ruleColor,
+                        ...((active || highlight) ? {
+                          textShadowColor: withAlpha(segmentGlowTint, active ? 0.55 : 0.38),
+                          textShadowRadius: active ? 8 : 5,
+                          textShadowOffset: { width: 0, height: 0 },
+                        } : {}),
+                      } : undefined}
+                    >
+                      {formatScriptText(segment.text, family, false)}
+                    </Text>
+                  );
+                })
               : formatScriptText(token.text, family, token.marker)}
         </Text>
       </WordSurface>

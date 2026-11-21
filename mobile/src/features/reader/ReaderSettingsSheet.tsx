@@ -14,6 +14,7 @@ import {
 import { glowColourFor, readableOn, GLOW_HEX, verseHighlight } from './highlight';
 import { useMushafHighlights } from './mushafHighlights';
 import { getMushafStyle } from './mushafStyles';
+import { tajweedColour, type TajweedRule } from './tajweed';
 import { READING_STYLE_COPY } from '../tafsir/TafsirText';
 import { useTafsirReading } from '../../state/tafsirReading';
 import { arabicFace, mushafFace, SCRIPTS } from './script';
@@ -45,11 +46,35 @@ const LAYOUTS = [
   { value: 'mushaf', label: copy.readerLayoutMushaf },
 ] as const;
 
-const PREVIEW_WORDS = [
-  { arabic: 'نُورٌ', imlaei: 'نُورٌ', indopak: 'نُوۡرٌ', gloss: 'Light' },
-  { arabic: 'عَلَىٰ', imlaei: 'عَلَى', indopak: 'عَلٰى', gloss: 'upon' },
-  { arabic: 'نُورٍ', imlaei: 'نُورٍ', indopak: 'نُوۡرٍ', gloss: 'light' },
-] as const;
+const PREVIEW_WORDS: readonly {
+  arabic: string;
+  imlaei: string;
+  indopak: string;
+  gloss: string;
+  tajweedSegments: readonly { text: string; rule?: TajweedRule }[];
+}[] = [
+  {
+    arabic: 'نُورٌ',
+    imlaei: 'نُورٌ',
+    indopak: 'نُوۡرٌ',
+    gloss: 'Light',
+    tajweedSegments: [{ text: 'نُو' }, { text: 'رٌ', rule: 'ghunnah' }],
+  },
+  {
+    arabic: 'عَلَىٰ',
+    imlaei: 'عَلَى',
+    indopak: 'عَلٰى',
+    gloss: 'upon',
+    tajweedSegments: [{ text: 'عَلَ' }, { text: 'ىٰ', rule: 'madda_normal' }],
+  },
+  {
+    arabic: 'نُورٍ',
+    imlaei: 'نُورٍ',
+    indopak: 'نُوۡرٍ',
+    gloss: 'light',
+    tajweedSegments: [{ text: 'نُ' }, { text: 'و', rule: 'madda_permissible' }, { text: 'رٍ' }],
+  },
+];
 
 export function ReaderSettingsSheet() {
   const j = useJariya();
@@ -253,6 +278,12 @@ export function ReaderSettingsSheet() {
                 : previewFace.family === 'UthmanicHafs'
                   ? uthmanicHafsText(w.arabic)
                   : w.arabic;
+            const showPreviewTajweed = tajweed && (script === 'uthmani' || script === 'naskh');
+            const previewBg = layout === 'mushaf'
+              ? activeMushafStyle.page
+              : readerStyle === 'classic'
+                ? j.surface
+                : pageColors.background;
             return (
               <View
                 key={idx}
@@ -273,7 +304,27 @@ export function ReaderSettingsSheet() {
                     isHighlighted && highlightStyle === 'glow' ? previewHl.glow : undefined,
                   ]}
                 >
-                  {previewWord}
+                  {showPreviewTajweed
+                    ? w.tajweedSegments.map((seg, segIdx) => {
+                        const segText = previewFace.family === 'UthmanicHafs'
+                          ? uthmanicHafsText(seg.text)
+                          : seg.text;
+                        const segColor = seg.rule
+                          ? tajweedColour(
+                              seg.rule,
+                              layout === 'mushaf' ? 'classic' : readerStyle,
+                              previewBg,
+                              previewHl.glow.color,
+                              isHighlighted ? 0.36 : 0.22,
+                            )
+                          : undefined;
+                        return (
+                          <Text key={segIdx} style={segColor ? { color: segColor } : undefined}>
+                            {segText}
+                          </Text>
+                        );
+                      })
+                    : previewWord}
                 </Text>
                 {layout !== 'mushaf' && showWordMeanings && (
                   <Text

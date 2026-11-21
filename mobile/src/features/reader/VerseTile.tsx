@@ -114,11 +114,25 @@ const WordCell = memo(function WordCell({ word, verseKey, script, active, g, fad
           style={[styles.arabic, { fontFamily: face.family, fontSize: g.arabicFont, lineHeight: g.arabicLine, height: g.arabicLine, color: active && highlightStyle === 'glow' ? hl.glow.color : textColor }, active && highlightStyle === 'glow' ? hl.glow : undefined]}
         >
           {segments
-            ? segments.map((segment, i) => (
-                <Text key={`${i}-${segment.text}`} accessibilityLanguage="ar" style={segment.rule && !(active && highlightStyle === 'glow') ? { color: tajweedColour(segment.rule, readerStyle, active ? blend(hl.word, readerBackground) : readerBackground) } : undefined}>
-                  {segment.text}
-                </Text>
-              ))
+            ? segments.map((segment, i) => {
+                const effectiveBg = active
+                  ? blend(hl.word, readerBackground)
+                  : mark?.backgroundColor
+                    ? blend(mark.backgroundColor, readerBackground)
+                    : readerBackground;
+                const glowMix = active ? 0.36 : mark ? 0.3 : 0.18;
+                return (
+                  <Text
+                    key={`${i}-${segment.text}`}
+                    accessibilityLanguage="ar"
+                    style={segment.rule ? {
+                      color: tajweedColour(segment.rule, readerStyle, effectiveBg, hl.glow.color, glowMix),
+                    } : undefined}
+                  >
+                    {segment.text}
+                  </Text>
+                );
+              })
             : (script === 'indopak' ? nastaliqText(wordText(word, script)) : wordText(word, script))}
         </Text>
         {showGloss && <Text

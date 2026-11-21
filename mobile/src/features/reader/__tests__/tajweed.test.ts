@@ -48,6 +48,18 @@ describe('Tajweed palette contrast', () => {
       }
     }
   });
+
+  it('blends Tajweed rule colours with an active glow colour while maintaining 4.5:1 WCAG contrast', () => {
+    const bg = '#FBF4E4';
+    const plain = tajweedColour('ghunnah', 'classic', bg);
+    const roseBlended = tajweedColour('ghunnah', 'classic', bg, '#E0457B', 0.35);
+    const skyBlended = tajweedColour('ghunnah', 'classic', bg, '#1E9BE0', 0.35);
+    expect(roseBlended).not.toBe(plain);
+    expect(skyBlended).not.toBe(plain);
+    expect(roseBlended).not.toBe(skyBlended);
+    expect(contrast(roseBlended, bg)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(skyBlended, bg)).toBeGreaterThanOrEqual(4.5);
+  });
 });
 
 it('lists the complete Tajweed rule set in the colour key metadata', () => {
