@@ -633,8 +633,6 @@ export function ReaderScreen({ chapter, initialVerse, initialPage }: Props) {
         script={script}
         tajweed={tajweed}
         fontScale={fontScale}
-        translationScale={translationScale}
-        showTranslation={showTranslation}
         readerStyle={readerStyle}
         highlightStyle={highlightStyle}
         playingVerseKey={playingVerseKey}

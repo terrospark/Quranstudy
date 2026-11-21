@@ -2,6 +2,7 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FlashList, type FlashListRef, type ListRenderItem } from '@shopify/flash-list';
 import {
   PixelRatio,
+  Platform,
   Pressable,
   StyleSheet,
   View,
@@ -10,9 +11,15 @@ import {
   type NativeSyntheticEvent,
 } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import { runOnJS } from 'react-native-reanimated';
+import Animated, {
+  runOnJS,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from 'react-native-reanimated';
 import type { Verse } from '../../api/types';
 import { haptics } from '../../haptics';
+import { withAlpha } from '../../theme/contrast';
 import { useJariya } from '../../theme/theme';
 import { readingStyleColors, type TafsirReadingStyle } from '../../theme/readingStyles';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
@@ -28,10 +35,10 @@ const toArabicDigits = (n: number): string =>
     .map((d) => ARABIC_DIGITS[Number(d)] ?? d)
     .join('');
 
-const CHUNK_SIZE = 6;
+const CHUNK_SIZE = 8;
 const MIN_ZOOM = 0.75;
 const MAX_ZOOM = 2.6;
-const DOUBLE_TAP_ZOOM = 1.6;
+const DOUBLE_TAP_ZOOM = 1.55;
 
 interface FreeroamChunk {
   key: string;
@@ -43,8 +50,6 @@ interface FreeroamReaderProps {
   script: Script;
   tajweed: boolean;
   fontScale: number;
-  translationScale: number;
-  showTranslation: boolean;
   readerStyle: TafsirReadingStyle;
   highlightStyle: HighlightStyle;
   playingVerseKey: string | null;
@@ -61,8 +66,6 @@ interface FreeroamReaderProps {
   onScroll?: (event: NativeSyntheticEvent<NativeScrollEvent>) => void;
 }
 
-const stripTags = (raw: string): string => raw.replace(/<[^>]+>/g, '').trim();
-
 const verseArabicText = (verse: Verse, script: Script): string => {
   const words = verse.words.filter((w) => w.charType !== 'end');
   if (words.length > 0) return words.map((w) => wordText(w, script)).join(' ');
@@ -75,8 +78,6 @@ const FreeroamChunkBlock = memo(function FreeroamChunkBlock({
   tajweed,
   zoom,
   fontScale,
-  translationScale,
-  showTranslation,
   readerStyle,
   highlightStyle,
   glowColour,
@@ -89,8 +90,6 @@ const FreeroamChunkBlock = memo(function FreeroamChunkBlock({
   tajweed: boolean;
   zoom: number;
   fontScale: number;
-  translationScale: number;
-  showTranslation: boolean;
   readerStyle: TafsirReadingStyle;
   highlightStyle: HighlightStyle;
   glowColour: Parameters<typeof verseHighlight>[3];
@@ -104,15 +103,23 @@ const FreeroamChunkBlock = memo(function FreeroamChunkBlock({
   const face = arabicFace(script);
   const effectiveScale = fontScale * zoom;
   const fontRatio = PixelRatio.getFontScale();
-  const arabicSize = Math.round(25 * face.sizeFactor * effectiveScale * Math.min(1.15, Math.max(0.9, fontRatio)));
-  const lineHeight = Math.round(arabicSize * Math.max(1.85, face.lineRatio * 0.92));
+  const arabicSize = Math.round(26 * face.sizeFactor * effectiveScale * Math.min(1.12, Math.max(0.92, fontRatio)));
+  const lineHeight = Math.round(arabicSize * Math.max(1.9, face.lineRatio * 0.94));
   const ink = readerStyle === 'classic' ? j.ink : colors.text;
-  const muted = readerStyle === 'classic' ? j.soft : colors.text;
   const pageBg = readerStyle === 'classic' ? j.bg : colors.background;
+  const medallionColor = readerStyle === 'classic' ? j.goldText : hl.accent;
   const showTajweed = tajweed && (script === 'uthmani' || script === 'naskh');
 
   return (
-    <View style={styles.chunkWrap}>
+    <View
+      style={[
+        styles.chunkCard,
+        {
+          borderColor: withAlpha(j.goldBadge, 0.24),
+          backgroundColor: readerStyle === 'classic' ? withAlpha(j.surface, 0.55) : withAlpha(colors.text, 0.025),
+        },
+      ]}
+    >
       <Text
         accessibilityLanguage="ar"
         style={[
@@ -173,49 +180,37 @@ const FreeroamChunkBlock = memo(function FreeroamChunkBlock({
                     );
                   })
                 : `${verseArabicText(verse, script)} `}
-              <Text style={[styles.medallion, { color: hl.accent, fontSize: Math.round(arabicSize * 0.82) }]}>
-                {`﴿${toArabicDigits(verse.verseNumber)}﴾`}
+              <Text
+                style={[
+                  styles.medallion,
+                  {
+                    color: medallionColor,
+                    fontSize: Math.round(arabicSize * 0.8),
+                  },
+                ]}
+              >
+                {`\u2009﴿${toArabicDigits(verse.verseNumber)}﴾\u2009`}
               </Text>
-              {idx < chunk.verses.length - 1 ? '  ' : ''}
+              {idx < chunk.verses.length - 1 ? ' ' : ''}
             </Text>
           );
         })}
       </Text>
-
-      {showTranslation && (
-        <View style={[styles.translationBlock, { borderTopColor: j.outline }]}>
-          {chunk.verses.map((verse) => {
-            const tr = verse.translations[0]?.text ? stripTags(verse.translations[0].text) : '';
-            if (!tr) return null;
-            const trSize = Math.round(14.5 * translationScale * Math.min(1.35, Math.max(0.85, zoom)));
-            return (
-              <Text
-                key={`tr-${verse.verseKey}`}
-                style={[styles.translationLine, { color: muted, fontSize: trSize, lineHeight: Math.round(trSize * 1.48) }]}
-              >
-                <Text style={{ color: hl.accent, fontWeight: '600' }}>{`${verse.verseNumber}. `}</Text>
-                {tr}
-              </Text>
-            );
-          })}
-        </View>
-      )}
     </View>
   );
 });
 
 /**
  * Quran Majeed-style Freeroam Reader:
- * Continuous flowing Arabic script with inline ayah medallions (`﴿١﴾`) and live pinch-to-reflow
- * zoom that dynamically scales typography to always fit the screen width with zero horizontal clipping.
+ * Pure continuous flowing Arabic script with ornate inline ayah medallions (`﴿١﴾`),
+ * 60fps GPU-accelerated pinch preview that commits to crisp vector reflow on release,
+ * double-tap zoom, and quick one-handed zoom controls.
  */
 export function FreeroamReader({
   verses,
   script,
   tajweed,
   fontScale,
-  translationScale,
-  showTranslation,
   readerStyle,
   highlightStyle,
   playingVerseKey,
@@ -237,60 +232,47 @@ export function FreeroamReader({
   const listRef = useRef<FlashListRef<FreeroamChunk>>(null);
 
   const [zoom, setZoom] = useState(1);
-  const [pinching, setPinching] = useState(false);
-  const baseZoomRef = useRef(1);
+  const [livePercent, setLivePercent] = useState<number | null>(null);
+  const committedZoom = useSharedValue(1);
+  const previewScale = useSharedValue(1);
   const zoomRef = useRef(1);
-  const lastReportedRef = useRef(1);
 
   const clampZoom = useCallback((z: number) => Math.round(Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, z)) * 100) / 100, []);
 
-  const applyLiveZoom = useCallback(
-    (next: number) => {
-      const clamped = clampZoom(next);
-      // Update smoothly without spamming redundant re-renders for sub-2% jitters.
-      if (Math.abs(clamped - lastReportedRef.current) >= 0.03) {
-        lastReportedRef.current = clamped;
-        zoomRef.current = clamped;
-        setZoom(clamped);
-      }
-    },
-    [clampZoom],
-  );
-
-  const finishZoom = useCallback(
+  const commitZoom = useCallback(
     (next: number) => {
       const clamped = clampZoom(next);
       const snapped = Math.abs(clamped - 1) < 0.06 ? 1 : clamped;
-      lastReportedRef.current = snapped;
       zoomRef.current = snapped;
-      baseZoomRef.current = snapped;
+      committedZoom.value = snapped;
+      previewScale.value = 1;
       setZoom(snapped);
-      setPinching(false);
+      setLivePercent(null);
     },
-    [clampZoom],
+    [clampZoom, committedZoom, previewScale],
   );
 
-  const startPinch = useCallback(() => {
-    baseZoomRef.current = zoomRef.current;
-    setPinching(true);
-  }, []);
+  const stepZoom = useCallback(
+    (delta: number) => {
+      void haptics.tick();
+      const next = clampZoom(zoomRef.current + delta);
+      commitZoom(next);
+    },
+    [clampZoom, commitZoom],
+  );
 
   const toggleDoubleTapZoom = useCallback(() => {
     void haptics.select();
     const next = zoomRef.current > 1.08 ? 1 : DOUBLE_TAP_ZOOM;
-    lastReportedRef.current = next;
-    zoomRef.current = next;
-    baseZoomRef.current = next;
-    setZoom(next);
-  }, []);
+    previewScale.value = withTiming(next / zoomRef.current, { duration: 160 }, () => {
+      runOnJS(commitZoom)(next);
+    });
+  }, [commitZoom, previewScale]);
 
   const resetZoom = useCallback(() => {
     void haptics.tick();
-    lastReportedRef.current = 1;
-    zoomRef.current = 1;
-    baseZoomRef.current = 1;
-    setZoom(1);
-  }, []);
+    commitZoom(1);
+  }, [commitZoom]);
 
   const chunks = useMemo<FreeroamChunk[]>(() => {
     const out: FreeroamChunk[] = [];
@@ -322,13 +304,16 @@ export function FreeroamReader({
     if (!hasGestureBuilder) return null;
     const pinch = Gesture.Pinch()
       .onStart(() => {
-        runOnJS(startPinch)();
+        runOnJS(setLivePercent)(Math.round(committedZoom.value * 100));
       })
       .onUpdate((e) => {
-        runOnJS(applyLiveZoom)(baseZoomRef.current * e.scale);
+        const target = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, committedZoom.value * e.scale));
+        previewScale.value = target / committedZoom.value;
+        runOnJS(setLivePercent)(Math.round(target * 100));
       })
       .onEnd((e) => {
-        runOnJS(finishZoom)(baseZoomRef.current * e.scale);
+        const target = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, committedZoom.value * e.scale));
+        runOnJS(commitZoom)(target);
       });
 
     const doubleTap = Gesture.Tap()
@@ -339,7 +324,11 @@ export function FreeroamReader({
       });
 
     return Gesture.Simultaneous(pinch, doubleTap);
-  }, [applyLiveZoom, finishZoom, hasGestureBuilder, startPinch, toggleDoubleTapZoom]);
+  }, [commitZoom, committedZoom, hasGestureBuilder, previewScale, toggleDoubleTapZoom]);
+
+  const previewStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: previewScale.value }],
+  }));
 
   const renderItem = useCallback<ListRenderItem<FreeroamChunk>>(
     ({ item }) => (
@@ -349,8 +338,6 @@ export function FreeroamReader({
         tajweed={tajweed}
         zoom={zoom}
         fontScale={fontScale}
-        translationScale={translationScale}
-        showTranslation={showTranslation}
         readerStyle={readerStyle}
         highlightStyle={highlightStyle}
         glowColour={glowColour}
@@ -367,14 +354,13 @@ export function FreeroamReader({
       playingVerseKey,
       readerStyle,
       script,
-      showTranslation,
       startingVerseKey,
       tajweed,
-      translationScale,
       zoom,
     ],
   );
 
+  const horizontalPad = windowWidth >= 768 ? Math.max(24, Math.round((windowWidth - 700) / 2)) : 14;
   const list = (
     <FlashList
       ref={listRef}
@@ -391,38 +377,64 @@ export function FreeroamReader({
       contentContainerStyle={{
         paddingTop: top,
         paddingBottom: bottom,
-        paddingHorizontal: windowWidth >= 768 ? Math.max(24, Math.round((windowWidth - 720) / 2)) : 18,
+        paddingHorizontal: horizontalPad,
       }}
       ListHeaderComponent={header}
       ListFooterComponent={footer}
     />
   );
 
+  const displayPercent = livePercent ?? Math.round(zoom * 100);
+  const showControls = livePercent !== null || Math.abs(zoom - 1) >= 0.03;
+
   return (
     <View style={styles.root}>
       {gesture ? (
         <GestureDetector gesture={gesture}>
-          <View style={styles.root}>{list}</View>
+          <Animated.View style={[styles.root, previewStyle]}>{list}</Animated.View>
         </GestureDetector>
       ) : (
         list
       )}
-      {(pinching || Math.abs(zoom - 1) >= 0.03) && (
-        <Pressable
+      {showControls && (
+        <View
           testID="freeroam-zoom-pill"
-          accessibilityRole="button"
-          accessibilityLabel="Reset freeroam zoom"
-          onPress={resetZoom}
           style={[
             styles.zoomPill,
-            { top: top + 4, backgroundColor: j.surface, borderColor: j.outline, shadowColor: j.ink },
+            { top: top + 6, backgroundColor: j.surface, borderColor: j.outline, shadowColor: j.ink },
           ]}
         >
-          <Text style={[styles.zoomPillText, { color: j.ink }]}>
-            {`${Math.round(zoom * 100)}%`}
-            {zoom !== 1 ? <Text style={{ color: j.accent }}> · Reset</Text> : null}
-          </Text>
-        </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Zoom out"
+            onPress={() => stepZoom(-0.2)}
+            hitSlop={6}
+            style={styles.stepBtn}
+          >
+            <Text style={[styles.stepText, { color: j.soft }]}>−</Text>
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Reset freeroam zoom"
+            onPress={resetZoom}
+            hitSlop={4}
+            style={styles.percentBtn}
+          >
+            <Text style={[styles.zoomPillText, { color: j.ink }]}>
+              {`${displayPercent}%`}
+              {zoom !== 1 ? <Text style={{ color: j.accent }}> · Reset</Text> : null}
+            </Text>
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Zoom in"
+            onPress={() => stepZoom(0.2)}
+            hitSlop={6}
+            style={styles.stepBtn}
+          >
+            <Text style={[styles.stepText, { color: j.soft }]}>+</Text>
+          </Pressable>
+        </View>
       )}
     </View>
   );
@@ -432,37 +444,47 @@ const styles = StyleSheet.create({
   root: {
     flex: 1,
   },
-  chunkWrap: {
-    paddingVertical: 8,
+  chunkCard: {
+    marginVertical: 5,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    borderRadius: 14,
+    borderWidth: StyleSheet.hairlineWidth,
   },
   flowParagraph: {
     writingDirection: 'rtl',
-    textAlign: 'right',
+    textAlign: Platform.OS === 'ios' ? 'justify' : 'right',
   },
   medallion: {
     fontWeight: '600',
-  },
-  translationBlock: {
-    marginTop: 10,
-    paddingTop: 10,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    gap: 6,
-  },
-  translationLine: {
-    textAlign: 'left',
   },
   zoomPill: {
     position: 'absolute',
     right: 16,
     zIndex: 25,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 16,
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 6,
+    paddingVertical: 4,
+    borderRadius: 18,
     borderWidth: StyleSheet.hairlineWidth,
     shadowOpacity: 0.14,
     shadowRadius: 8,
     shadowOffset: { width: 0, height: 2 },
     elevation: 4,
+    gap: 2,
+  },
+  stepBtn: {
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+  },
+  stepText: {
+    fontSize: 15,
+    fontWeight: '600',
+  },
+  percentBtn: {
+    paddingHorizontal: 4,
+    paddingVertical: 2,
   },
   zoomPillText: {
     fontSize: 12,
