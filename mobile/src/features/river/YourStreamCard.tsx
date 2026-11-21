@@ -7,6 +7,7 @@ import { copy } from '../../copy';
 import { haptics } from '../../haptics';
 import { useReaderPosition } from '../../state/readerPosition';
 import { useJariya } from '../../theme/theme';
+import { withAlpha } from '../../theme/contrast';
 import { ErrorCard } from '../../ui/ErrorCard';
 import { Card } from '../../ui/primitives/Card';
 import { ShimmerList } from '../../ui/Shimmer';
@@ -102,8 +103,17 @@ export function YourStreamCard({ learnerId, state, error, onRetry, dueCount }: P
   const { done, goal, fraction, unit } = fill;
   const joined = state.today.completed || fraction >= 1;
   const title = joined ? copy.streamJoined : copy.streamToGo(Math.max(0, goal - done), unit);
+  const pct = Math.min(100, Math.round(fraction * 100));
   return (
     <Card testID="your-stream" style={styles.card}>
+      <View style={styles.eyebrowRow}>
+        <Text style={[styles.eyebrow, { color: j.accent }]}>TODAY’S WIRD</Text>
+        <View style={[styles.pctPill, { backgroundColor: withAlpha(j.accent, 0.12) }]}>
+          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.pctText, { color: j.accent }]}>
+            {joined ? 'Completed ✓' : `${Math.min(done, goal)}/${goal} · ${pct}%`}
+          </Text>
+        </View>
+      </View>
       <View style={styles.row}>
         <View style={styles.texts}>
           <Text style={[styles.title, { color: j.ink }]}>{title}</Text>
@@ -115,7 +125,7 @@ export function YourStreamCard({ learnerId, state, error, onRetry, dueCount }: P
         accessibilityRole="progressbar"
         accessibilityLabel={`${done} of ${goal} ${copy.unitLabel(goal, unit)} read`}
         accessibilityValue={{ min: 0, max: goal, now: Math.min(done, goal) }}
-        style={[styles.progressTrack, { backgroundColor: j.outline }]}
+        style={[styles.progressTrack, { backgroundColor: withAlpha(j.accent, 0.14) }]}
       >
         <View style={[styles.progressFill, { width: `${Math.min(1, fraction) * 100}%`, backgroundColor: j.accent }]} />
       </View>
@@ -124,7 +134,7 @@ export function YourStreamCard({ learnerId, state, error, onRetry, dueCount }: P
           accessibilityRole="button"
           accessibilityLabel={copy.continueReading}
           onPress={() => go(target ?? '/read')}
-          style={[styles.primary, { backgroundColor: j.buttonFill }]}
+          style={({ pressed }) => [styles.primary, { backgroundColor: j.buttonFill, opacity: pressed ? 0.88 : 1 }]}
         >
           <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.primaryText, { color: j.buttonInk }]}>
             {copy.continueReading}
@@ -139,12 +149,16 @@ export function YourStreamCard({ learnerId, state, error, onRetry, dueCount }: P
 const styles = StyleSheet.create({
   pad: { paddingHorizontal: 20 },
   card: { marginHorizontal: 20, padding: 18, gap: 14 },
+  eyebrowRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  eyebrow: { fontFamily: 'Inter-SemiBold', fontSize: 11, letterSpacing: 0.9 },
+  pctPill: { paddingHorizontal: 9, paddingVertical: 3, borderRadius: 999 },
+  pctText: { fontFamily: 'Inter-SemiBold', fontSize: 11.5, fontVariant: ['tabular-nums'] },
   row: { flexDirection: 'row', alignItems: 'center', gap: 14 },
-  texts: { flex: 1, gap: 2 },
+  texts: { flex: 1, gap: 3 },
   title: { fontFamily: 'Fraunces-SemiBold', fontSize: 20, lineHeight: 26 },
   detail: { fontFamily: 'Inter-Regular', fontSize: 14, lineHeight: 20 },
-  progressTrack: { height: 4, width: '100%', overflow: 'hidden', borderRadius: 2 },
-  progressFill: { height: '100%', borderRadius: 2 },
+  progressTrack: { height: 6, width: '100%', overflow: 'hidden', borderRadius: 3 },
+  progressFill: { height: '100%', borderRadius: 3 },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   primary: {
     flexGrow: 1,

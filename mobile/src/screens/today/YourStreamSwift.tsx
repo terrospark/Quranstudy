@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { HStack, ProgressView, Text, VStack } from '@expo/ui/swift-ui';
+import { HStack, ProgressView, Spacer, Text, VStack } from '@expo/ui/swift-ui';
 import { accessibilityLabel, accessibilityValue, foregroundStyle, progressViewStyle, tint } from '@expo/ui/swift-ui/modifiers';
 import { useChapters } from '../../api/queries';
 import type { WirdState } from '../../api/types';
@@ -55,8 +55,16 @@ export function YourStreamSwift({ learnerId, state, error, onRetry, dueCount }: 
   const title = joined ? copy.streamJoined : copy.streamToGo(Math.max(0, goal - done), unit);
   const target = lastReaderPath ?? (state.portion ? continuePath(state.portion) : null);
   const where = target ? whereLabel(target, chapters) : null;
+  const pct = Math.min(100, Math.round(fraction * 100));
   return (
     <SwiftCard testID="your-stream">
+      <HStack spacing={8} alignment="center">
+        <Text modifiers={[swiftFont('uiSemiBold', 11), foregroundStyle(j.accent)]}>TODAY’S WIRD</Text>
+        <Spacer />
+        <Text modifiers={[swiftFont('uiSemiBold', 12), foregroundStyle(j.accent)]}>
+          {joined ? 'Completed ✓' : `${Math.min(done, goal)}/${goal} · ${pct}%`}
+        </Text>
+      </HStack>
       <HStack spacing={14} alignment="center">
         <VStack alignment="leading" spacing={4}>
           <Text modifiers={[swiftFont('display', 20), foregroundStyle(j.ink)]}>{title}</Text>

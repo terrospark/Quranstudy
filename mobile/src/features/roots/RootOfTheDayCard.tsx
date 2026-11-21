@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { copy } from '../../copy';
+import { withAlpha } from '../../theme/contrast';
 import { useJariya } from '../../theme/theme';
 import { Card } from '../../ui/primitives/Card';
 import { Shimmer } from '../../ui/Shimmer';
@@ -26,10 +27,25 @@ export function RootOfTheDayCard() {
   }
   const { letters, meaning, words } = card;
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={card.a11yLabel} onPress={card.open} style={styles.pad}>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={card.a11yLabel}
+      onPress={card.open}
+      style={({ pressed }) => [styles.pad, pressed && styles.pressed]}
+    >
       <Card style={styles.card}>
-        <Text style={[styles.label, { color: j.ink }]}>{copy.rootOfTheDay}</Text>
-        <Text accessibilityLanguage="ar" style={[styles.letters, { color: j.ink }]}>{letters}</Text>
+        <View style={styles.headerRow}>
+          <Text style={[styles.label, { color: j.ink }]}>{copy.rootOfTheDay}</Text>
+          <Text style={[styles.explore, { color: j.accent }]}>Explore ›</Text>
+        </View>
+        <View
+          style={[
+            styles.medallion,
+            { backgroundColor: withAlpha(j.accent, 0.08), borderColor: withAlpha(j.accent, 0.22) },
+          ]}
+        >
+          <Text accessibilityLanguage="ar" style={[styles.letters, { color: j.ink }]}>{letters}</Text>
+        </View>
         {meaning !== '' && <Text style={[styles.meaning, { color: j.ink }]}>{meaning}</Text>}
         {words !== '' && <Text accessibilityLanguage="ar" style={[styles.words, { color: j.muted }]}>{words}</Text>}
       </Card>
@@ -39,15 +55,26 @@ export function RootOfTheDayCard() {
 
 const styles = StyleSheet.create({
   pad: { paddingHorizontal: 20 },
-  card: { padding: 20, gap: 6 },
+  pressed: { opacity: 0.9, transform: [{ scale: 0.99 }] },
+  card: { padding: 20, gap: 10 },
+  headerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   label: {
     fontFamily: 'Fraunces-SemiBold',
     fontSize: 18,
   },
+  explore: { fontFamily: 'Inter-SemiBold', fontSize: 13 },
+  medallion: {
+    alignSelf: 'center',
+    paddingHorizontal: 28,
+    paddingVertical: 4,
+    borderRadius: 18,
+    borderWidth: 1,
+    marginVertical: 2,
+  },
   letters: {
     fontFamily: 'AmiriQuran',
     fontSize: 40,
-    lineHeight: 80,
+    lineHeight: 76,
     textAlign: 'center',
     writingDirection: 'rtl',
   },

@@ -22,6 +22,7 @@ import { dayBand } from '../../src/theme/palettes';
 import { useJariya } from '../../src/theme/theme';
 import { ErrorCard } from '../../src/ui/ErrorCard';
 import { LargeTitle } from '../../src/ui/LargeTitle';
+import { Card } from '../../src/ui/primitives/Card';
 import { useTabContentInset } from '../../src/ui/NowPlaying';
 import { ProfileButton } from '../../src/ui/ProfileButton';
 import { ShimmerList } from '../../src/ui/Shimmer';
@@ -98,10 +99,13 @@ export function TodayNative() {
     : null;
   const anyAyat = wirds.some((w) => w.data?.settings?.unit === 'ayahs');
 
+  const activeName = learners.find((l) => l.id === activeId)?.displayName;
+  const activeStreak = activeWird?.data ? activeWird.data.streak.current : null;
+
   return (
     <LargeTitle
       title={copy.riverTitle[band]}
-      header={<TodayHeader band={band} date={now} />}
+      header={<TodayHeader band={band} date={now} name={activeName} streak={activeStreak} />}
       right={<ProfileButton />}
       bottomInset={contentInset}
       refreshing={refreshing}
@@ -140,14 +144,16 @@ export function TodayNative() {
           />
         )}
         {history.data && (
-          <View accessibilityLabel="This week" style={styles.week}>
-            {weekAyat !== null && anyAyat ? (
-              <Text style={[styles.weekText, { color: j.soft }]}>{copy.familyWeek(weekAyat)}</Text>
-            ) : (
-              <View style={styles.weekText} />
-            )}
-            <WeekDrops days={history.data} />
-          </View>
+          <Card style={styles.weekCard}>
+            <View accessibilityLabel="This week" style={styles.week}>
+              {weekAyat !== null && anyAyat ? (
+                <Text style={[styles.weekText, { color: j.soft }]}>{copy.familyWeek(weekAyat)}</Text>
+              ) : (
+                <View style={styles.weekText} />
+              )}
+              <WeekDrops days={history.data} />
+            </View>
+          </Card>
         )}
         <RootOfTheDayCard />
         <MemorizeCard />
@@ -160,8 +166,8 @@ export function TodayNative() {
 const styles = StyleSheet.create({
   stack: { gap: 16, paddingTop: 4 },
   pad: { paddingHorizontal: 20 },
+  weekCard: { marginHorizontal: 20, paddingHorizontal: 18, paddingVertical: 14 },
   week: {
-    marginHorizontal: 20,
     flexDirection: 'row',
     flexWrap: 'wrap',
     alignItems: 'center',
