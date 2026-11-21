@@ -125,6 +125,14 @@ describe('paper default', () => {
     expect(options.version).toBe(3);
     expect(options.migrate?.({ family: 'sand' }, 2)).toEqual({ family: 'paper' });
     expect(options.migrate?.({ family: 'nightGold' }, 2)).toEqual({ family: 'nightGold' });
+    expect(options.migrate?.({ family: 'madinah' }, 2)).toEqual({ family: 'paper' });
+  });
+
+  it('safely handles unknown or invalid families in palette()', () => {
+    // Should never throw Cannot read property 'light' of undefined
+    expect(() => palette('madinah' as any, false)).not.toThrow();
+    expect(() => palette('unknown' as any, true)).not.toThrow();
+    expect(palette('madinah' as any, false)).toEqual(palette('paper', false));
   });
 
   it('the default theme is sand', () => {

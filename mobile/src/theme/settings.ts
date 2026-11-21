@@ -14,11 +14,15 @@ interface ThemeSettings {
   setHaptics: (haptics: boolean) => void;
 }
 
+export const VALID_FAMILIES: readonly Family[] = ['noor', 'nightGold', 'paper'] as const;
+
 /** Version 3 replaces the old Sand family with Paper while preserving alternate themes. */
 export function migrateTheme(state: unknown, version: number) {
   const stored = state as { family?: string } | null;
   if (version < 2) return { ...(state as object), family: 'paper' as Family };
-  if (stored?.family === 'sand') return { ...(state as object), family: 'paper' as Family };
+  if (stored?.family === 'sand' || (stored?.family && !VALID_FAMILIES.includes(stored.family as Family))) {
+    return { ...(state as object), family: 'paper' as Family };
+  }
   return state;
 }
 
@@ -29,7 +33,7 @@ export const useThemeSettings = create<ThemeSettings>()(
       appearance: 'system',
       reduceGlass: false,
       haptics: true,
-      setFamily: (family) => set({ family }),
+      setFamily: (family) => set({ family: VALID_FAMILIES.includes(family) ? family : 'paper' }),
       setAppearance: (appearance) => set({ appearance }),
       setReduceGlass: (reduceGlass) => set({ reduceGlass }),
       setHaptics: (haptics) => set({ haptics }),
@@ -39,6 +43,15 @@ export const useThemeSettings = create<ThemeSettings>()(
       storage: createJSONStorage(() => AsyncStorage),
       version: 3,
       migrate: (state, version) => migrateTheme(state, version) as ThemeSettings,
+      merge: (persisted, current) => {
+        const saved = (persisted ?? {}) as Partial<ThemeSettings>;
+        const family = VALID_FAMILIES.includes(saved.family as Family) ? (saved.family as Family) : 'paper';
+        return {
+          ...current,
+          ...saved,
+          family,
+        };
+      },
     },
   ),
 );

@@ -309,10 +309,12 @@ const isFull = (base: Base | FullBase): base is FullBase => 'washes' in base;
 const cache = new Map<string, Jariya>();
 
 export function palette(family: Family, dark: boolean, highContrast = false): Jariya {
-  const key = `${family}:${dark}:${highContrast}`;
+  const safeFamily: Family = bases[family] ? family : 'paper';
+  const key = `${safeFamily}:${dark}:${highContrast}`;
   const hit = cache.get(key);
   if (hit) return hit;
-  const base = dark ? bases[family].dark : bases[family].light;
+  const pair = bases[safeFamily];
+  const base = dark ? pair.dark : pair.light;
   const outline = base.muted;
   const surface = blend(base.glassTop, base.bg);
   const full: FullBase = isFull(base) ? base : { ...base, ...extrasFrom(base, surface, outline) };
