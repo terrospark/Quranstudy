@@ -3,7 +3,12 @@ import { localDate } from '../../api/queries';
 import { useRootOfTheDay } from '../../api/roots';
 import { copy } from '../../copy';
 import { useReaderPosition } from '../../state/readerPosition';
-import { chapterOfPath } from './RootOfTheDayCard';
+
+/** The surah of the saved reading place, or null when there is none. */
+export function chapterOfPath(path: string | null): number | null {
+  const m = /^\/reader\/(\d{1,3})(?:\D|$)/.exec(path ?? '');
+  return m ? Number(m[1]) : null;
+}
 
 export type RootOfTheDayCardState =
   | { status: 'hidden' }

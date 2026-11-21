@@ -4,13 +4,9 @@ import { copy } from '../../copy';
 import { useJariya } from '../../theme/theme';
 import { Card } from '../../ui/primitives/Card';
 import { Shimmer } from '../../ui/Shimmer';
-import { useRootOfTheDayCard } from './useRootOfTheDayCard';
+import { chapterOfPath, useRootOfTheDayCard } from './useRootOfTheDayCard';
 
-/** The surah of the saved reading place, or null when there is none. */
-export function chapterOfPath(path: string | null): number | null {
-  const m = /^\/reader\/(\d{1,3})(?:\D|$)/.exec(path ?? '');
-  return m ? Number(m[1]) : null;
-}
+export { chapterOfPath };
 
 /**
  * One root a day, picked by the server from the surah being read. The card is a teaser, so any
