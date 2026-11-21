@@ -121,11 +121,11 @@ async function playThenClose() {
   const play = await until(() => screen.getByRole('button', { name: 'Play', disabled: false }));
   await fireEvent.press(play);
   await until(() => expect(usePlayer.getState()).toMatchObject({ chapter: 2, verseKey: '2:1', playing: true }));
-  expect(screen.getByTestId('reader-list')).toBeTruthy();
+  expect(screen.getByTestId('reader-root')).toBeTruthy();
   await fireEvent.press(screen.getByRole('button', { name: 'Close' }));
   await until(() => expect(screen).toHavePathname('/today'));
   // The reader is really gone, so what keeps playing is the player alone.
-  await until(() => expect(screen.queryByTestId('reader-list')).toBeNull());
+  await until(() => expect(screen.queryByTestId('reader-root')).toBeNull());
   expect(screen.queryByRole('button', { name: 'Close' })).toBeNull();
 }
 

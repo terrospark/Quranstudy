@@ -23,7 +23,7 @@ import { useFirstFocus } from '../../src/ui/useFirstFocus';
 import { ReadSwift } from '../../src/screens/read/ReadSwift';
 import { swiftUIScreens } from '../../src/ui/swift/available';
 import { haptics } from '../../src/haptics';
-import { MAX_FONT_SCALE } from '../../src/theme/type';
+import { MAX_FONT_SCALE, type } from '../../src/theme/type';
 
 /** SwiftUI on iOS (spec §4.6); the React Native screen everywhere else. */
 export default function Read() {
@@ -173,10 +173,10 @@ function SurahGroups({ chapters, juzs }: { chapters: Chapter[]; juzs: Juz[] }) {
               <Text style={[styles.chevron, { color: j.soft }]}>{isCollapsed ? '›' : '⌄'}</Text>
             </Pressable>
             {!isCollapsed && (
-              <Glass radius={18} style={styles.groupCard} testID={`surah-group-${group.juz}`}>
+              <View style={styles.groupCard} testID={`surah-group-${group.juz}`}>
                 {group.chapters.map((chapter, index) => (
                   <View key={chapter.id}>
-                    {index > 0 && <View style={[styles.divider, { backgroundColor: j.glassEdge }]} />}
+                    {index > 0 && <View style={[styles.divider, { backgroundColor: j.hairline }]} />}
                     <Pressable
                       accessibilityRole="button"
                       accessibilityLabel={`${chapter.id}. ${chapter.nameSimple}, ${surahDescriptor(chapter)}, page ${chapter.firstPage}`}
@@ -193,15 +193,15 @@ function SurahGroups({ chapters, juzs }: { chapters: Chapter[]; juzs: Juz[] }) {
                           </Text>
                           <Text accessibilityLanguage="ar" style={[styles.arabicName, { color: j.ink }]}>{chapter.nameArabic}</Text>
                         </View>
-                        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.surahSubtitle, { color: j.muted }]}>
+                        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.surahSubtitle, { color: j.soft }]}>
                           {surahDescriptor(chapter)}
                         </Text>
                       </View>
-                      <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.page, { color: j.soft }]}>{chapter.firstPage}</Text>
+                      <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.page, { color: j.quiet }]}>{chapter.firstPage}</Text>
                     </Pressable>
                   </View>
                 ))}
-              </Glass>
+              </View>
             )}
           </View>
         );
@@ -270,22 +270,22 @@ const styles = StyleSheet.create({
   content: { gap: 18, paddingHorizontal: 20, paddingTop: 8 },
   switchRow: { flexDirection: 'row', gap: 3 },
   segment: { flex: 1, minHeight: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
-  segmentText: { fontFamily: 'Inter-SemiBold', fontSize: 14 },
+  segmentText: { fontFamily: type.uiSemiBold, fontSize: 14 },
   groups: { gap: 16 },
   group: { gap: 8 },
   groupHeader: { minHeight: 32, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  groupTitle: { fontFamily: 'Inter-SemiBold', fontSize: 17 },
-  chevron: { fontFamily: 'Inter-Medium', fontSize: 22, paddingHorizontal: 8 },
+  groupTitle: { fontFamily: type.uiSemiBold, fontSize: 17 },
+  chevron: { fontFamily: type.uiMedium, fontSize: 22, paddingHorizontal: 8 },
   groupCard: { overflow: 'hidden' },
   divider: { height: StyleSheet.hairlineWidth, marginLeft: 18 },
   surahRow: { minHeight: 76, flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 18, paddingVertical: 12 },
   surahNames: { flex: 1, gap: 3 },
   surahNameLine: { flexDirection: 'row', alignItems: 'baseline', gap: 8 },
-  surahTitle: { fontFamily: 'Inter-SemiBold', fontSize: 15 },
-  arabicName: { fontFamily: 'NotoKufiArabic-Regular', fontSize: 16, writingDirection: 'rtl' },
-  surahSubtitle: { fontFamily: 'Inter-Regular', fontSize: 13 },
-  page: { fontFamily: 'Inter-Medium', fontSize: 13 },
-  quarterNote: { fontFamily: 'Inter-Regular', fontSize: 13, marginBottom: 2 },
+  surahTitle: { fontFamily: type.uiSemiBold, fontSize: 15 },
+  arabicName: { fontFamily: type.display, fontSize: 18, writingDirection: 'rtl' },
+  surahSubtitle: { fontFamily: type.ui, fontSize: 13 },
+  page: { fontFamily: type.uiMedium, fontSize: 13 },
+  quarterNote: { fontFamily: type.ui, fontSize: 13, marginBottom: 2 },
   juzRow: { minHeight: 78, flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 18, paddingVertical: 12 },
   juzNames: { flex: 1, gap: 3 },
   ayahPreview: { fontFamily: 'AmiriQuran', fontSize: 17, writingDirection: 'rtl' },

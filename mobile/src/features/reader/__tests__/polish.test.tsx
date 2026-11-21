@@ -187,7 +187,7 @@ beforeEach(() => {
   // The sheet is opened from the reader of chapter 1.
   usePlayRange.getState().enterChapter(1);
   useThemeSettings.setState({ family: 'noor', appearance: 'light', reduceGlass: false });
-  useReaderSettings.setState({ fontScale: 1, showTranslation: true, reciterId: 7, translationId: 20 });
+  useReaderSettings.setState({ layout: 'wordByWord', fontScale: 1, showTranslation: true, reciterId: 7, translationId: 20 });
   (useActiveLearnerId as jest.Mock).mockReturnValue('L1');
   (useChapters as jest.Mock).mockReturnValue({ data: [fatihah], isLoading: false, error: null, refetch: jest.fn() });
   (useVerses as jest.Mock).mockReturnValue({ data: verses, isLoading: false, error: null, refetch: jest.fn() });

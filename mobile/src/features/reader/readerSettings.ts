@@ -72,8 +72,8 @@ export function mergeReaderSettings(persisted: unknown, current: ReaderSettings)
     translationScale: typeof saved.translationScale === 'number' ? clampTranslationScale(saved.translationScale) : 1,
     readerStyle: ['classic', 'paper', 'easy', 'night', 'highContrast'].includes(saved.readerStyle ?? '') ? saved.readerStyle! : 'classic',
     keepScreenOn: typeof saved.keepScreenOn === 'boolean' ? saved.keepScreenOn : false,
-    // The Mushaf layout is a page-at-a-time book; a saved choice of it is honoured again.
-    layout: ['wordByWord', 'mushaf'].includes(saved.layout ?? '') ? saved.layout! : 'wordByWord',
+    // The Mushaf layout is a page-at-a-time book; default is mushaf.
+    layout: ['wordByWord', 'mushaf'].includes(saved.layout ?? '') ? saved.layout! : 'mushaf',
     highlightStyle: ['box', 'glow'].includes(saved.highlightStyle ?? '') ? saved.highlightStyle! : 'box',
     glowColour: (GLOW_COLOURS as readonly string[]).includes(saved.glowColour ?? '') ? saved.glowColour! : 'accent',
     mushafStyle: Object.prototype.hasOwnProperty.call(MUSHAF_STYLES, saved.mushafStyle ?? '') ? saved.mushafStyle! : 'green',
@@ -91,7 +91,7 @@ export const useReaderSettings = create<ReaderSettings>()(
       translationScale: 1,
       readerStyle: 'classic',
       keepScreenOn: false,
-      layout: 'wordByWord',
+      layout: 'mushaf',
       highlightStyle: 'box',
       glowColour: 'accent',
       reciterId: 7,

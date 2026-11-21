@@ -1,4 +1,5 @@
 import { Fragment, forwardRef, memo, useCallback, useEffect, useImperativeHandle, useMemo, useRef } from 'react';
+import { router } from 'expo-router';
 import {
   FlatList,
   PixelRatio,
@@ -41,6 +42,7 @@ import { getMushafStyle } from './mushafStyles';
 import { prefetchQcfFonts, useQcfPageFont } from './qcfFont';
 import { mushafFace } from './script';
 import { useReaderSettings, type HighlightStyle, type Script } from './readerSettings';
+import { flags } from '../../config/flags';
 
 interface MushafPagerProps {
   chapter: number;
@@ -75,8 +77,8 @@ export interface MushafPagerHandle {
 /** The Madinah Mushaf has 604 printed pages; page numbers are fixed, not computed. */
 export const MUSHAF_PAGE_COUNT = 604;
 const PAGE_NUMBERS = Array.from({ length: MUSHAF_PAGE_COUNT }, (_, index) => index + 1);
-/** Two-up spreads: each item is a spread number holding pages 2n-1 and 2n. */
-const SPREADS = Array.from({ length: MUSHAF_PAGE_COUNT / 2 }, (_, index) => index + 1);
+/** Two-up spreads: spread 0 holds page 1; spread k (k >= 1) holds page 2k (right) and 2k+1 (left). */
+const SPREADS = Array.from({ length: Math.floor(MUSHAF_PAGE_COUNT / 2) + 1 }, (_, index) => index);
 /** A tablet or desktop window shows the book open at two pages. */
 const TWO_UP_MIN_WIDTH = 700;
 const SKELETON_ROWS = Array.from({ length: 13 }, (_, i) => i);
@@ -121,10 +123,14 @@ export const MushafPager = forwardRef<MushafPagerHandle, MushafPagerProps>(funct
     }
     return meta?.firstPage ?? 1;
   }, [initialVerse, meta?.firstPage, requestedPage, verses]);
-  const twoUp = width >= TWO_UP_MIN_WIDTH;
+  const twoUp = flags.twoPageSpread && width >= TWO_UP_MIN_WIDTH;
   const pageWidth = twoUp ? Math.floor(width / 2) : width;
   const spreadIndex = useCallback(
-    (page: number) => Math.max(0, Math.min((twoUp ? SPREADS.length : MUSHAF_PAGE_COUNT) - 1, twoUp ? Math.floor((page - 1) / 2) : page - 1)),
+    (page: number) => {
+      if (!twoUp) return Math.max(0, Math.min(MUSHAF_PAGE_COUNT - 1, page - 1));
+      if (page <= 1) return 0;
+      return Math.min(SPREADS.length - 1, Math.floor(page / 2));
+    },
     [twoUp],
   );
   const initialIndex = spreadIndex(initialPage);
@@ -216,7 +222,7 @@ export const MushafPager = forwardRef<MushafPagerHandle, MushafPagerProps>(funct
         void haptics.tick();
       }
       indexRef.current = clamped;
-      const settledPage = twoUp ? clamped * 2 + 1 : clamped + 1;
+      const settledPage = twoUp ? (clamped === 0 ? 1 : clamped * 2) : clamped + 1;
       onPageChange?.(settledPage);
       warmNeighbours(settledPage);
     },
@@ -252,10 +258,19 @@ export const MushafPager = forwardRef<MushafPagerHandle, MushafPagerProps>(funct
         />
       );
       return twoUp ? (
-        // Book order: the odd page sits on the right, as in an open printed Mushaf.
+        // Facing pages: even on the right, odd on the left (as in printed Madinah Mushaf).
         <View style={[styles.spread, { width }]}>
-          {slot(item * 2 - 1)}
-          {slot(item * 2)}
+          {item === 0 ? (
+            <>
+              {slot(1)}
+              <View style={{ width: pageWidth }} />
+            </>
+          ) : (
+            <>
+              {slot(item * 2)}
+              {item * 2 + 1 <= MUSHAF_PAGE_COUNT ? slot(item * 2 + 1) : <View style={{ width: pageWidth }} />}
+            </>
+          )}
         </View>
       ) : slot(item);
     },
@@ -264,21 +279,30 @@ export const MushafPager = forwardRef<MushafPagerHandle, MushafPagerProps>(funct
       translationId, twoUp, width],
   );
 
-  // Desktop: the arrows turn pages. Arabic reads right to left, so left advances.
+  // Keyboard navigation on iPad / desktop / web.
   useEffect(() => {
-    if (Platform.OS !== 'web') return;
     const win = globalThis as unknown as {
-      addEventListener?: (type: string, listener: (event: { key?: string; target?: { tagName?: string } }) => void) => void;
-      removeEventListener?: (type: string, listener: (event: { key?: string; target?: { tagName?: string } }) => void) => void;
+      addEventListener?: (type: string, listener: (event: any) => void) => void;
+      removeEventListener?: (type: string, listener: (event: any) => void) => void;
     };
     if (!win.addEventListener) return;
-    const onKey = (event: { key?: string; target?: { tagName?: string } }) => {
-      if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+    const onKey = (event: { key?: string; code?: string; metaKey?: boolean; ctrlKey?: boolean; preventDefault?: () => void; target?: { tagName?: string } }) => {
       if (event.target?.tagName && /^(INPUT|TEXTAREA|SELECT)$/.test(event.target.tagName)) return;
+      if (event.key === ' ' || event.code === 'Space') {
+        event.preventDefault?.();
+        void usePlayer.getState().toggle();
+        return;
+      }
+      if ((event.metaKey || event.ctrlKey) && (event.key === 'f' || event.key === 'F')) {
+        event.preventDefault?.();
+        router.navigate('/search' as never);
+        return;
+      }
+      if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
       const delta = event.key === 'ArrowLeft' ? 1 : -1;
       const next = Math.max(0, Math.min(spreadIndex(MUSHAF_PAGE_COUNT), indexRef.current + delta));
       if (next === indexRef.current) return;
-      jumpToPage(twoUp ? next * 2 + 1 : next + 1);
+      jumpToPage(twoUp ? (next === 0 ? 1 : next * 2) : next + 1);
     };
     win.addEventListener('keydown', onKey);
     return () => win.removeEventListener?.('keydown', onKey);

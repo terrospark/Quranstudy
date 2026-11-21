@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Divider, HStack, Image, LazyVStack, Picker, Spacer, Text, VStack } from '@expo/ui/swift-ui';
-import { foregroundStyle, lineLimit, padding, pickerStyle, tag } from '@expo/ui/swift-ui/modifiers';
+import { Divider, HStack, Image, LazyVStack, Picker, ProgressView, Spacer, Text, VStack } from '@expo/ui/swift-ui';
+import { foregroundStyle, lineLimit, padding, pickerStyle, progressViewStyle, tag, tint } from '@expo/ui/swift-ui/modifiers';
 import { useWirdHistory } from '../../api/family';
 import { useVerseByKey } from '../../api/hifz';
 import { useActiveLearnerId, useChapters, useJuzs, useWird } from '../../api/queries';
@@ -44,45 +44,48 @@ function SurahGroupSwift({
     <VStack alignment="leading" spacing={8}>
       <HStack
         alignment="center"
-        modifiers={[padding({ vertical: 4 }), ...tappable(`Juz' ${juz}, ${collapsed ? 'expand' : 'collapse'}`, onToggle)]}
+        modifiers={[padding({ vertical: 6 }), ...tappable(`Juz' ${juz}, ${collapsed ? 'expand' : 'collapse'}`, onToggle)]}
       >
         <Text modifiers={[swiftFont('uiSemiBold', 17), foregroundStyle(j.ink)]}>{`Juz' ${juz}`}</Text>
         <Spacer />
         <Image systemName={collapsed ? 'chevron.right' : 'chevron.down'} size={14} color={j.soft} />
       </HStack>
       {!collapsed ? (
-        <SwiftGlassCard radius={18} testID={`surah-group-${juz}`}>
-          <VStack alignment="leading" spacing={0}>
-            {chapters.map((chapter, index) => {
-              const sub = surahSubtitle(chapter, reads.get(chapter.id));
-              return (
-                <VStack key={chapter.id} alignment="leading" spacing={0}>
-                  <HStack
-                    spacing={12}
-                    alignment="center"
-                    modifiers={[
-                      padding({ vertical: 10 }),
-                      ...tappable(`${chapter.id}. ${chapter.nameSimple}, ${surahDescriptor(chapter)}, page ${chapter.firstPage}`, () =>
-                        openReader(sub.verse ? `/reader/${chapter.id}?verse=${sub.verse}` : `/reader/${chapter.id}`),
-                      ),
-                    ]}
-                  >
-                    <VStack alignment="leading" spacing={3}>
-                      <HStack spacing={8} alignment="center">
-                        <Text modifiers={[swiftFont('uiSemiBold', 16), foregroundStyle(j.ink)]}>{`${chapter.id}. ${chapter.nameSimple}`}</Text>
-                        <Text modifiers={[foregroundStyle(j.ink)]}>{chapter.nameArabic}</Text>
-                      </HStack>
-                      <Text modifiers={[swiftFont('ui', 13), foregroundStyle(j.goldText)]}>{surahDescriptor(chapter)}</Text>
-                    </VStack>
-                    <Spacer />
-                    <Text modifiers={[swiftFont('uiMedium', 13), foregroundStyle(j.soft)]}>{String(chapter.firstPage)}</Text>
-                  </HStack>
-                  {index < chapters.length - 1 ? <Divider /> : null}
-                </VStack>
-              );
-            })}
-          </VStack>
-        </SwiftGlassCard>
+        <VStack alignment="leading" spacing={0} testID={`surah-group-${juz}`}>
+          {chapters.map((chapter, index) => {
+            const sub = surahSubtitle(chapter, reads.get(chapter.id));
+            const readCount = reads.get(chapter.id)?.read ?? 0;
+            const progress = chapter.versesCount > 0 ? readCount / chapter.versesCount : 0;
+            return (
+              <VStack key={chapter.id} alignment="leading" spacing={0}>
+                <HStack
+                  spacing={12}
+                  alignment="center"
+                  modifiers={[
+                    padding({ vertical: 10 }),
+                    ...tappable(`${chapter.id}. ${chapter.nameSimple}, ${surahDescriptor(chapter)}, page ${chapter.firstPage}`, () =>
+                      openReader(sub.verse ? `/reader/${chapter.id}?verse=${sub.verse}` : `/reader/${chapter.id}`),
+                    ),
+                  ]}
+                >
+                  <VStack alignment="leading" spacing={3}>
+                    <HStack spacing={8} alignment="center">
+                      <Text modifiers={[swiftFont('uiSemiBold', 16), foregroundStyle(j.ink)]}>{`${chapter.id}. ${chapter.nameSimple}`}</Text>
+                      <Text modifiers={[swiftFont('display', 18), foregroundStyle(j.ink)]}>{chapter.nameArabic}</Text>
+                    </HStack>
+                    <Text modifiers={[swiftFont('ui', 13), foregroundStyle(j.soft)]}>{surahDescriptor(chapter)}</Text>
+                    {progress > 0 ? (
+                      <ProgressView value={progress} modifiers={[progressViewStyle('linear'), tint(j.accent), padding({ top: 4, bottom: 2 })]} />
+                    ) : null}
+                  </VStack>
+                  <Spacer />
+                  <Text modifiers={[swiftFont('uiMedium', 13), foregroundStyle(j.soft)]}>{String(chapter.firstPage)}</Text>
+                </HStack>
+                {index < chapters.length - 1 ? <Divider /> : null}
+              </VStack>
+            );
+          })}
+        </VStack>
       ) : null}
     </VStack>
   );

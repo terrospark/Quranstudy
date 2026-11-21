@@ -10,6 +10,7 @@ import AyahRoute from '../../app/reader/ayah';
 import ReaderSettingsRoute from '../../app/reader/settings';
 import WordRoute from '../../app/reader/word';
 import { isReaderMounted, useReaderPosition } from '../../src/state/readerPosition';
+import { useReaderSettings } from '../../src/features/reader/readerSettings';
 import { waitFor } from '../../src/test-utils/waitFor';
 
 jest.mock('expo-font', () => ({
@@ -92,6 +93,7 @@ const wordEngine = fakeEngine();
 beforeEach(() => {
   setEngine(fakeEngine(), wordEngine);
   useReaderPosition.setState({ lastReaderPath: null });
+  useReaderSettings.setState({ layout: 'wordByWord' });
   (api as jest.Mock).mockImplementation(async (path: string) => {
     const hit = Object.keys(responses).find((p) => path.split('?')[0] === p);
     return hit ? responses[hit] : {};

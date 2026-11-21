@@ -5,7 +5,7 @@ import { isLiquidGlassAvailable } from 'expo-glass-effect';
 import { withSpring, withTiming } from 'react-native-reanimated';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { router, usePathname } from 'expo-router';
-import { useChapters, useRecitation } from '../../api/queries';
+import { useChapters, useRecitation, useReciters } from '../../api/queries';
 import type { AudioEngine, EngineStatus } from '../../audio/engine';
 import { setEngine, usePlayer } from '../../audio/player';
 import { useA11y } from '../a11y';
@@ -35,7 +35,7 @@ jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
   __esModule: true,
   default: () => ({ width: mockWidth, height: 844, scale: 2, fontScale: 1 }),
 }));
-jest.mock('../../api/queries', () => ({ useChapters: jest.fn(), useRecitation: jest.fn() }));
+jest.mock('../../api/queries', () => ({ useChapters: jest.fn(), useRecitation: jest.fn(), useReciters: jest.fn() }));
 jest.mock('../../haptics', () => ({ haptics: { warn: jest.fn() } }));
 jest.mock('@react-native-async-storage/async-storage', () => ({
   getItem: jest.fn(async () => null),
@@ -97,6 +97,7 @@ beforeEach(() => {
   (usePathname as jest.Mock).mockReturnValue('/today');
   (useChapters as jest.Mock).mockReturnValue({ data: [baqarah], error: null });
   (useRecitation as jest.Mock).mockReturnValue({ data: undefined, error: null });
+  (useReciters as jest.Mock).mockReturnValue({ data: [], error: null });
 });
 
 describe('nowPlayingVisible', () => {

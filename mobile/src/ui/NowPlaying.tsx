@@ -6,8 +6,10 @@ import { AccessibleText as Text } from './AccessibleText';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useShallow } from 'zustand/react/shallow';
-import { useChapters, useRecitation } from '../api/queries';
+import { useChapters, useRecitation, useReciters } from '../api/queries';
 import { usePlayer } from '../audio/player';
+import { useLearner } from '../state/learner';
+import { usePlayback } from '../state/playback';
 import { Icon } from './icons';
 import { FADE_MS, springs } from '../theme/motion';
 import { useJariya } from '../theme/theme';
@@ -17,7 +19,7 @@ import { ProgressLine } from './ProgressLine';
 import { liquidGlassAvailable } from './native/liquidGlass';
 import { useLayout } from './primitives/useLayout';
 import { TABLET_BAR_GAP, TABLET_BAR_HEIGHT } from './tabs/tabItems';
-import { MAX_FONT_SCALE } from '../theme/type';
+import { MAX_FONT_SCALE, type } from '../theme/type';
 
 const HEIGHT = 56;
 const GAP = 8;
@@ -88,9 +90,10 @@ function Pill({ chapter, reciterId }: { chapter: number; reciterId: number }) {
   );
 }
 
-/** Surah, ayah, play/pause, stop and the progress line; `compact` keeps the surah, progress and play/pause. */
+/** Surah, reciter, ayah, play/pause, speed and the progress line. */
 function PillContent({ chapter, reciterId, compact }: { chapter: number; reciterId: number; compact: boolean }) {
   const j = useJariya();
+  const activeLearnerId = useLearner((s) => s.learnerId);
   const { verseKey, playing, index, toggle, stop } = usePlayer(
     useShallow((s) => ({
       verseKey: s.verseKey,
@@ -104,26 +107,46 @@ function PillContent({ chapter, reciterId, compact }: { chapter: number; reciter
   const total = useRecitation(reciterId, chapter).data?.length ?? 0;
   const name = useChapters().data?.find((c) => c.id === chapter)?.nameSimple ?? `Surah ${chapter}`;
   const ayah = verseKey ? Number(verseKey.split(':')[1]) : null;
+  const reciters = typeof useReciters === 'function' ? useReciters()?.data ?? [] : [];
+  const reciterName = reciters.find((r) => r.id === reciterId)?.name ?? null;
+
+  const currentRate = usePlayback((s) => s.prefsFor(activeLearnerId ?? 'default').rate);
+  const RATES = [0.75, 1, 1.25, 1.5, 2] as const;
+  const cycleRate = () => {
+    const nextIdx = (RATES.indexOf(currentRate as never) + 1) % RATES.length;
+    const nextRate = RATES[nextIdx];
+    usePlayback.getState().setPrefs(activeLearnerId ?? 'default', { rate: nextRate });
+  };
 
   const open = () => router.push((ayah ? `/reader/${chapter}?verse=${ayah}` : `/reader/${chapter}`) as never);
+
+  const subLine = [ayah ? `Ayah ${ayah}` : null, reciterName].filter(Boolean).join(' · ');
 
   return (
     <>
       <Pressable
         testID="now-playing-body"
         accessibilityRole="button"
-        accessibilityLabel={`Now playing ${name}${ayah ? `, ayah ${ayah}` : ''}. Open reader`}
+        accessibilityLabel={`Now playing ${name}${ayah ? `, ayah ${ayah}` : ''}${reciterName ? `, ${reciterName}` : ''}. Open reader`}
         onPress={open}
         style={styles.body}
       >
-        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} numberOfLines={2} style={[styles.name, { color: j.ink }]}>
+        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} numberOfLines={1} style={[styles.name, { color: j.ink }]}>
           {name}
         </Text>
-        {ayah && !compact ? (
-          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} numberOfLines={2} style={[styles.ayah, { color: j.soft }]}>
-            {`Ayah ${ayah}`}
+        {subLine.length > 0 && !compact ? (
+          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} numberOfLines={1} style={[styles.ayah, { color: j.soft }]}>
+            {subLine}
           </Text>
         ) : null}
+      </Pressable>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`Speed ${currentRate}x`}
+        onPress={cycleRate}
+        style={styles.rateButton}
+      >
+        <Text style={[styles.rateText, { color: j.ink }]}>{`${currentRate}x`}</Text>
       </Pressable>
       <Pressable accessibilityRole="button" accessibilityLabel={playing ? 'Pause' : 'Play'} onPress={toggle} style={styles.button}>
         <Icon name={playing ? 'pause' : 'play'} color={j.ink} size={22} />
@@ -149,8 +172,10 @@ const styles = StyleSheet.create({
   accessory: { ...row, flex: 1 },
   pill: { ...row, minHeight: HEIGHT },
   body: { flex: 1, minHeight: 44, justifyContent: 'center' },
-  name: { fontFamily: 'Inter-SemiBold', fontSize: 15 },
-  ayah: { fontFamily: 'Inter-Regular', fontSize: 12 },
+  name: { fontFamily: type.uiSemiBold, fontSize: 15 },
+  ayah: { fontFamily: type.ui, fontSize: 12 },
+  rateButton: { minWidth: 40, minHeight: 44, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
+  rateText: { fontFamily: type.uiSemiBold, fontSize: 13 },
   // Along the pill's bottom edge, inside its rounded ends; the height stays 56.
   progress: { position: 'absolute', left: 24, right: 24, bottom: 3 },
   button: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },

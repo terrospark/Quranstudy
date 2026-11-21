@@ -115,7 +115,7 @@ const noop = () => undefined;
 beforeEach(() => {
   jest.clearAllMocks();
   useThemeSettings.setState({ family: 'noor', appearance: 'light', reduceGlass: false });
-  useReaderSettings.setState({ fontScale: 1, showTranslation: true, reciterId: 7, translationId: 20 });
+  useReaderSettings.setState({ layout: 'wordByWord', fontScale: 1, showTranslation: true, reciterId: 7, translationId: 20 });
   usePlayer.setState({ chapter: 2, verseKey: '2:1', word: 1, playing: true, loading: false, cursor: null, ...actions });
   (useActiveLearnerId as jest.Mock).mockReturnValue('l1');
   (useChapters as jest.Mock).mockReturnValue({ data: [baqarah], isLoading: false, error: null, refetch: jest.fn() });

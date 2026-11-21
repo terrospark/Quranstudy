@@ -102,17 +102,19 @@ export function ReaderScreen({ chapter, initialVerse, initialPage }: Props) {
   const highlightStyle = useReaderSettings((s) => s.highlightStyle);
   const readerColors = readingStyleColors(readerStyle, j);
   const mushafStyle = getMushafStyle(useReaderSettings((s) => s.mushafStyle));
-  // The page-fetch query is already cached by the pager; reading it here gives the header its
-  // "Page N, Juz' N" subtitle without a second request.
-  const { data: pageVerses } = useVersesByPage(layout === 'mushaf' ? mushafPage : 0, translationId);
-  const mushafJuz = pageVerses?.[0]?.juzNumber ?? 0;
-  const mushafSubtitle = layout === 'mushaf' && mushafJuz > 0 ? `Page ${mushafPage}, Juz' ${mushafJuz}` : undefined;
-
   const { data: chapters, error: chaptersError } = useChapters();
   const meta = chapters?.find((c) => c.id === chapter);
   // Without the chapter list, fall back to a plain title and the usual basmala rule.
   const noMeta = !meta && !!chaptersError;
   const showBismillah = meta ? meta.bismillahPre : noMeta && chapter !== 1 && chapter !== 9;
+
+  // The page-fetch query is already cached by the pager; reading it here gives the header its
+  // "Page N, Juz' N" subtitle without a second request.
+  const { data: pageVerses } = useVersesByPage(layout === 'mushaf' ? mushafPage : 0, translationId);
+  const mushafJuz = pageVerses?.[0]?.juzNumber ?? 0;
+  const mushafSubtitle = layout === 'mushaf' && mushafJuz > 0
+    ? `Juz' ${mushafJuz} · ${meta?.nameSimple ?? 'Surah ' + chapter} · ${mushafPage}`
+    : undefined;
   const verses = useVerses(chapter, translationId);
   const learnerId = useActiveLearnerId();
   const knownWords = useKnownWords(learnerId, chapter);
@@ -364,7 +366,36 @@ export function ReaderScreen({ chapter, initialVerse, initialPage }: Props) {
     [meta, chapter, showBismillah, fontScale, script, readerStyle, readerColors.text, anyPlayback],
   );
 
-  const toggleChrome = useCallback(() => setChromeOverride((hidden) => !(hidden ?? false)), []);
+  const autoHideTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const resetAutoHide = useCallback(() => {
+    if (autoHideTimerRef.current) clearTimeout(autoHideTimerRef.current);
+    if (layout === 'mushaf' && !screenReaderEnabled) {
+      autoHideTimerRef.current = setTimeout(() => {
+        setChromeOverride(true);
+      }, 2000);
+    }
+  }, [layout, screenReaderEnabled]);
+
+  useEffect(() => {
+    if (layout === 'mushaf') {
+      resetAutoHide();
+    }
+    return () => {
+      if (autoHideTimerRef.current) clearTimeout(autoHideTimerRef.current);
+    };
+  }, [layout, resetAutoHide]);
+
+  const toggleChrome = useCallback(() => {
+    setChromeOverride((hidden) => {
+      const next = !(hidden ?? false);
+      if (!next) {
+        resetAutoHide();
+      } else if (autoHideTimerRef.current) {
+        clearTimeout(autoHideTimerRef.current);
+      }
+      return next;
+    });
+  }, [resetAutoHide]);
   // The Mushaf page keeps the SAME geometry whether the chrome is shown or hidden — only the
   // chrome fades. This is what keeps every page static when the widget disappears.
   const top = layout === 'mushaf' ? mushafTop : headerBottom + 8;

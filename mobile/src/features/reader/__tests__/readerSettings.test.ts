@@ -19,7 +19,7 @@ describe('reader settings persistence defaults', () => {
       translationScale: 1,
       readerStyle: 'classic',
       keepScreenOn: false,
-      layout: 'wordByWord',
+      layout: 'mushaf',
       highlightStyle: 'box',
     });
     expect(useReaderSettings.getState()).not.toHaveProperty('edition');
@@ -37,7 +37,7 @@ describe('reader settings persistence defaults', () => {
       translationScale: 1,
       readerStyle: 'classic',
       keepScreenOn: false,
-      layout: 'wordByWord',
+      layout: 'mushaf',
       highlightStyle: 'box',
     });
     expect(migrated).not.toHaveProperty('edition');
@@ -48,7 +48,7 @@ describe('reader settings persistence defaults', () => {
     const merged = mergeReaderSettings({ script: 'unknown', translationId: 234, layout: 'columns', edition: 'other', highlightStyle: 'pulse' }, useReaderSettings.getState());
     expect(merged.script).toBe('uthmani');
     expect(merged.translationId).toBe(20);
-    expect(merged.layout).toBe('wordByWord');
+    expect(merged.layout).toBe('mushaf');
     expect(merged).not.toHaveProperty('edition');
     expect(merged.highlightStyle).toBe('box');
   });

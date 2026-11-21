@@ -72,3 +72,28 @@
    - All 170 mobile Jest test suites passed (1,439 tests).
    - All 50 server test files passed (235 tests).
    - 604/604 pages and 8,820/8,820 lines passed zero-defect cross-check audit.
+
+## Phase 4: Mushaf / Read Screen (Default Mushaf, iPad Spread, Quiet Chrome)
+**Date:** 2026-11-21
+**Commit:** `feat(reader): Mushaf default, iPad spread, quiet chrome`
+
+### What Changed
+1. **Default Mushaf Mode:**
+   - Changed `defaultReaderSettings.layout` to `'mushaf'` in `mobile/src/features/reader/readerSettings.ts`.
+   - Removed "coming soon" gating so all 604 pages are immediately accessible. Verse-by-verse mode remains accessible via reader settings toggle.
+2. **Quiet Chrome & Auto-Hide:**
+   - Reader chrome automatically fades after 2 seconds of inactivity and toggles with a single tap in `ReaderScreen.tsx`.
+   - Running head updated to crisp calm format: `Juz' ${juz} · ${name} · ${page}`.
+3. **Facing Two-Page Spread on iPad Landscape:**
+   - Implemented authentic Arabic book orientation: Even page on the right, Odd page on the left in two-up landscape mode on iPad.
+   - Added `mobile/plugins/withIpadOrientation.js` to enable iPad landscape orientations while keeping iPhone locked to portrait.
+4. **Keyboard Navigation:**
+   - Added physical/hardware keyboard shortcuts in `MushafPager.tsx`: Spacebar toggles recitation play/pause, Arrow Left/Right navigates pages, Cmd/Ctrl+F navigates to `/search`.
+5. **Surah List Revamp:**
+   - Cleaned `ReadSwift.tsx` and `app/(tabs)/read.tsx`: Arabic titles in Reem Kufi display font, quiet subtitles, progress lines, and eliminated glass card clutter.
+6. **Recitation Accessory & Speed Control:**
+   - Updated `NowPlaying.tsx` with reciter name, ayah indicator, speed cycling (`0.75x`, `1x`, `1.25x`, `1.5x`, `2x`), and progress line.
+7. **Verification:**
+   - All 170 mobile Jest test suites passed (1,439 tests).
+   - All 50 server test files passed (235 tests).
+   - 604/604 pages and 8,820/8,820 lines passed zero-defect cross-check audit.
