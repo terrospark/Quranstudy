@@ -1,5 +1,7 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
-import { Pressable, ScrollView, StyleSheet, Switch, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { useCallback, useContext, useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
+import { Modal, Pressable, ScrollView, StyleSheet, Switch, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
+import Svg, { Path } from 'react-native-svg';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import * as Speech from 'expo-speech';
 import { useChapters } from '../../api/queries';
@@ -68,13 +70,41 @@ function StepButton({
   );
 }
 
+function FullScreenGlyph({ active, color }: { active: boolean; color: string }) {
+  return (
+    <Svg width={16} height={16} viewBox="0 0 24 24" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      {active ? (
+        <Path
+          d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7"
+          stroke={color}
+          strokeWidth={2}
+          fill="none"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      ) : (
+        <Path
+          d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"
+          stroke={color}
+          strokeWidth={2}
+          fill="none"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      )}
+    </Svg>
+  );
+}
+
 /** The tafsir of one ayah (or the group of ayahs it is explained with), at three depths. */
 export function TafsirSheet({ verseKey, level: initialLevel }: { verseKey: string; level: TafsirLevel }) {
   const j = useJariya();
+  const insets = useContext(SafeAreaInsetsContext) ?? { top: 44, bottom: 24, left: 0, right: 0 };
   const [key, setKey] = useState(verseKey);
   const [level, setLevel] = useState<TafsirLevel>(initialLevel);
   const [showInfo, setShowInfo] = useState(false);
   const [showControls, setShowControls] = useState(false);
+  const [fullScreen, setFullScreen] = useState(false);
   const [chunkCount, setChunkCount] = useState(1);
   const [progress, setProgress] = useState(0);
   const [speechStatus, setSpeechStatus] = useState<'idle' | 'speaking' | 'paused'>('idle');
@@ -214,15 +244,23 @@ export function TafsirSheet({ verseKey, level: initialLevel }: { verseKey: strin
     return chapters?.find((ch) => ch.id === chapterId)?.nameSimple;
   }, [chapters, covers, key]);
 
-  return (
+  const content = (
     <ScrollView
       ref={scrollRef}
       onScroll={onScroll}
       scrollEventThrottle={32}
       style={{ flex: 1, backgroundColor: pageColors.background }}
-      contentContainerStyle={[sheet.body, styles.sheetBody, { backgroundColor: pageColors.background }]}
+      contentContainerStyle={[
+        sheet.body,
+        styles.sheetBody,
+        { backgroundColor: pageColors.background },
+        fullScreen && {
+          paddingTop: Math.max(20, insets.top + 10),
+          paddingBottom: Math.max(36, insets.bottom + 24),
+        },
+      ]}
     >
-      <View style={styles.column}>
+      <View style={[styles.column, fullScreen && styles.columnFullScreen]}>
         {/* Top Reading Progress Bar */}
         <View style={[styles.progressTrack, { backgroundColor: borderInk }]}>
           <View testID="tafsir-progress" style={[styles.progressFill, { width: `${progress * 100}%`, backgroundColor: j.gold }]} />
@@ -287,6 +325,28 @@ export function TafsirSheet({ verseKey, level: initialLevel }: { verseKey: strin
               ]}
             >
               <Text style={[styles.actionText, { color: showControls ? accentInk : ink }]}>Aa</Text>
+            </Pressable>
+            <Pressable
+              testID="tafsir-fullscreen-button"
+              accessibilityRole="button"
+              accessibilityLabel={fullScreen ? 'Exit full screen' : 'Full screen'}
+              accessibilityState={{ expanded: fullScreen }}
+              onPress={() => {
+                void haptics.select();
+                setFullScreen((prev) => !prev);
+              }}
+              style={[
+                styles.fullScreenButton,
+                {
+                  borderColor: fullScreen ? accentInk : borderInk,
+                  backgroundColor: fullScreen ? accentFaint : 'transparent',
+                },
+              ]}
+            >
+              <FullScreenGlyph active={fullScreen} color={fullScreen ? accentInk : ink} />
+              <Text style={[styles.actionText, { color: fullScreen ? accentInk : ink }]}>
+                {fullScreen ? 'Exit full screen' : 'Full screen'}
+              </Text>
             </Pressable>
             <Pressable
               accessibilityRole="button"
@@ -485,11 +545,29 @@ export function TafsirSheet({ verseKey, level: initialLevel }: { verseKey: strin
       </View>
     </ScrollView>
   );
+
+  if (fullScreen) {
+    return (
+      <Modal
+        visible
+        animationType="slide"
+        presentationStyle="fullScreen"
+        onRequestClose={() => setFullScreen(false)}
+      >
+        <View testID="tafsir-fullscreen-modal" style={{ flex: 1, backgroundColor: pageColors.background }}>
+          {content}
+        </View>
+      </Modal>
+    );
+  }
+
+  return content;
 }
 
 const styles = StyleSheet.create({
   sheetBody: { paddingBottom: 36 },
   column: { width: '100%', maxWidth: 680, alignSelf: 'center', gap: 14 },
+  columnFullScreen: { maxWidth: 820 },
   progressTrack: { height: 3, overflow: 'hidden', borderRadius: 2 },
   progressFill: { height: 3, borderRadius: 2 },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
@@ -520,6 +598,16 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderRadius: 20,
     paddingHorizontal: 14,
+  },
+  fullScreenButton: {
+    minHeight: 40,
+    paddingHorizontal: 12,
+    borderRadius: 20,
+    borderWidth: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
   },
   listenButton: {
     flex: 1,

@@ -164,4 +164,14 @@ describe('TafsirSheet', () => {
     await fireEvent.press(screen.getByLabelText('Listen'));
     expect(Speech.speak).toHaveBeenCalledWith('simple on 2:3', expect.objectContaining({ language: 'ar' }));
   });
+
+  it('toggles full screen mode on and off without losing the current passage', async () => {
+    await render(<TafsirSheet verseKey="2:3" level="simple" />);
+    expect(screen.queryByTestId('tafsir-fullscreen-modal')).toBeNull();
+    await fireEvent.press(screen.getByLabelText('Full screen'));
+    expect(screen.getByTestId('tafsir-fullscreen-modal')).toBeTruthy();
+    expect(screen.getByText('simple on 2:3')).toBeTruthy();
+    await fireEvent.press(screen.getByLabelText('Exit full screen'));
+    expect(screen.queryByTestId('tafsir-fullscreen-modal')).toBeNull();
+  });
 });
