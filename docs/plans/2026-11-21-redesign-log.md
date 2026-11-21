@@ -160,3 +160,30 @@
    - All 173 mobile Jest test suites passed (1,444 tests).
    - All 50 server test files passed (235 tests).
    - 604/604 pages and 8,820/8,820 lines passed zero-defect cross-check audit.
+
+## Phase 7: Android Compatibility & Performance Pass
+**Date:** 2026-11-21
+**Commit:** `fix(android): compatibility and performance pass`
+
+### What Changed
+1. **Screen Size Budgets (320 dp & 360 dp):**
+   - Verified responsive grid fitting across narrow 320 dp viewports (`containerWidth = Math.max(0, width - 36)`) and standard 360 dp Android viewports with zero column overflows.
+   - Tested responsive wrapping on Today, Hifz, and Onboarding screens.
+2. **Font Scale & Accessibility:**
+   - Configured dynamic type support scaling Latin UI elements up to `MAX_FONT_SCALE = 2.0` (200%) while preserving calligraphic geometric stability on sacred Mushaf lines.
+   - Maintained automatic fallback to High Contrast monochrome palettes (`#000000` / `#FFFFFF`) when system accessibility contrast is enabled.
+3. **Low-RAM (2 GB) Device Optimizations:**
+   - Paging window clamped to `windowSize={3}`, `maxToRenderPerBatch={1}`, and `initialNumToRender={1}`.
+   - Unmounted off-screen pages via `removeClippedSubviews={Platform.OS === 'android'}`.
+   - Isolated word-level audio highlight re-renders strictly to the single line containing the active verse; the other 14 lines skip re-renders.
+   - Replaced `Animated.View` on word tokens with lightweight native `View` on Android to eliminate thread bridge overhead.
+4. **Android Manifest & System Bars:**
+   - Enabled `predictiveBackGestureEnabled: true` in `app.json`.
+   - Verified Madinah Night adaptive icon and dark splash screen background.
+5. **Release Documentation:**
+   - Created `docs/RELEASE.md` covering EAS build profiles, OTA channels, 9 Supabase database migrations, Android compatibility guidelines, and app store submission checklist.
+6. **Unit Tests & Verification:**
+   - Added `mobile/src/__tests__/androidCompatibility.test.ts` (7 tests passing).
+   - All 174 mobile Jest test suites passed (1,451 tests).
+   - All 50 server test files passed (235 tests).
+   - 604/604 pages and 8,820/8,820 lines passed zero-defect cross-check audit.
