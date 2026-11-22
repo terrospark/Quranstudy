@@ -43,11 +43,11 @@ export default function TabsLayout() {
     <View style={{ flex: 1 }}>
       <NativeTabs
         minimizeBehavior='onScrollDown'
-        tintColor={j.ink}
+        tintColor={j.accent}
         labelStyle={{ fontFamily: font.uiMedium, color: j.ink }}
         indicatorColor={j.tabActive}
         backgroundColor={j.card}
-        iconColor={{ default: j.muted, selected: j.ink }}
+        iconColor={{ default: j.muted, selected: j.accent }}
       >
         {TAB_ITEMS.map((t) => (
           <NativeTabs.Trigger key={t.name} name={t.name}>

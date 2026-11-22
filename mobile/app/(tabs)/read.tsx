@@ -169,7 +169,10 @@ function SurahGroups({ chapters, juzs }: { chapters: Chapter[]; juzs: Juz[] }) {
               }
               style={styles.groupHeader}
             >
-              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.groupTitle, { color: j.ink }]}>{`Juz' ${group.juz}`}</Text>
+              <View style={styles.groupTitleRow}>
+                <Text style={[styles.groupDiamond, { color: j.goldText }]}>◆</Text>
+                <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.groupTitle, { color: j.ink }]}>{`Juz' ${group.juz}`}</Text>
+              </View>
               <Text style={[styles.chevron, { color: j.soft }]}>{isCollapsed ? '›' : '⌄'}</Text>
             </Pressable>
             {!isCollapsed && (
@@ -184,20 +187,35 @@ function SurahGroups({ chapters, juzs }: { chapters: Chapter[]; juzs: Juz[] }) {
                         void haptics.select();
                         router.push(`/reader/${chapter.id}`);
                       }}
-                      style={styles.surahRow}
+                      style={({ pressed }) => [styles.surahRow, pressed && { opacity: 0.72 }]}
                     >
+                      <View style={styles.medallionWrap}>
+                        <View
+                          style={[
+                            styles.medallionDiamond,
+                            { borderColor: j.goldBadge, backgroundColor: j.goldFaint },
+                          ]}
+                        />
+                        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.medallionNum, { color: j.goldText }]}>
+                          {chapter.id}
+                        </Text>
+                      </View>
                       <View style={styles.surahNames}>
-                        <View style={styles.surahNameLine}>
-                          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.surahTitle, { color: j.ink }]}>
-                            {`${chapter.id}. ${chapter.nameSimple}`}
-                          </Text>
-                          <Text accessibilityLanguage="ar" style={[styles.arabicName, { color: j.ink }]}>{chapter.nameArabic}</Text>
-                        </View>
+                        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.surahTitle, { color: j.ink }]}>
+                          {chapter.nameSimple}
+                        </Text>
                         <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.surahSubtitle, { color: j.muted }]}>
                           {surahDescriptor(chapter)}
                         </Text>
                       </View>
-                      <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.page, { color: j.soft }]}>{chapter.firstPage}</Text>
+                      <View style={styles.surahRight}>
+                        <Text accessibilityLanguage="ar" style={[styles.arabicName, { color: j.accent }]}>
+                          {chapter.nameArabic}
+                        </Text>
+                        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.page, { color: j.muted }]}>
+                          {`p. ${chapter.firstPage}`}
+                        </Text>
+                      </View>
                     </Pressable>
                   </View>
                 ))}
@@ -274,17 +292,30 @@ const styles = StyleSheet.create({
   groups: { gap: 16 },
   group: { gap: 8 },
   groupHeader: { minHeight: 32, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  groupTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  groupDiamond: { fontSize: 10 },
   groupTitle: { fontFamily: 'Inter-SemiBold', fontSize: 17 },
   chevron: { fontFamily: 'Inter-Medium', fontSize: 22, paddingHorizontal: 8 },
   groupCard: { overflow: 'hidden' },
-  divider: { height: StyleSheet.hairlineWidth, marginLeft: 18 },
-  surahRow: { minHeight: 76, flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 18, paddingVertical: 12 },
+  divider: { height: StyleSheet.hairlineWidth, marginLeft: 66 },
+  surahRow: { minHeight: 72, flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 16, paddingVertical: 12 },
+  medallionWrap: { width: 34, height: 34, alignItems: 'center', justifyContent: 'center' },
+  medallionDiamond: {
+    position: 'absolute',
+    width: 28,
+    height: 28,
+    borderRadius: 6,
+    borderWidth: 1,
+    transform: [{ rotate: '45deg' }],
+  },
+  medallionNum: { fontFamily: 'Inter-SemiBold', fontSize: 12 },
   surahNames: { flex: 1, gap: 3 },
   surahNameLine: { flexDirection: 'row', alignItems: 'baseline', gap: 8 },
   surahTitle: { fontFamily: 'Inter-SemiBold', fontSize: 15 },
-  arabicName: { fontFamily: 'NotoKufiArabic-Regular', fontSize: 16, writingDirection: 'rtl' },
+  surahRight: { alignItems: 'flex-end', gap: 2 },
+  arabicName: { fontFamily: 'NotoKufiArabic-Regular', fontSize: 17, writingDirection: 'rtl' },
   surahSubtitle: { fontFamily: 'Inter-Regular', fontSize: 13 },
-  page: { fontFamily: 'Inter-Medium', fontSize: 13 },
+  page: { fontFamily: 'Inter-Medium', fontSize: 12 },
   quarterNote: { fontFamily: 'Inter-Regular', fontSize: 13, marginBottom: 2 },
   juzRow: { minHeight: 78, flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 18, paddingVertical: 12 },
   juzNames: { flex: 1, gap: 3 },

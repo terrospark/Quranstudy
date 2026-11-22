@@ -65,14 +65,14 @@ function QuickActionsStrip() {
             styles.quickTile,
             {
               backgroundColor: j.card,
-              borderColor: j.cardBorder,
+              borderColor: j.goldBadge ? withAlpha(j.goldBadge, 0.45) : j.cardBorder,
               opacity: pressed ? 0.78 : 1,
               transform: pressed ? [{ scale: 0.97 }] : undefined,
             },
           ]}
         >
-          <View style={[styles.quickIconWrap, { backgroundColor: withAlpha(j.accent, 0.11) }]}>
-            <Icon name={item.icon} size={18} color={j.accent} />
+          <View style={[styles.quickIconWrap, { backgroundColor: j.goldFaint }]}>
+            <Icon name={item.icon} size={18} color={j.goldText} />
           </View>
           <Text numberOfLines={1} style={[styles.quickLabel, { color: j.ink }]}>
             {item.label}
