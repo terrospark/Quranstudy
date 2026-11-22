@@ -17,6 +17,21 @@ enable_signup = true
 enable_signup = true
 enable_confirmations = true
 
+[auth.email.template.confirmation]
+subject = "Your Jariya verification code"
+content_path = "./templates/confirmation.html"
+
+# Hostinger SMTP: set SUPABASE_SMTP_USER, SUPABASE_SMTP_PASS, and SUPABASE_SMTP_ADMIN_EMAIL
+# in supabase/.env, then set enabled = true and run `supabase stop && supabase start`.
+[auth.email.smtp]
+enabled = false
+host = "smtp.hostinger.com"
+port = 587
+user = "env(SUPABASE_SMTP_USER)"
+pass = "env(SUPABASE_SMTP_PASS)"
+admin_email = "env(SUPABASE_SMTP_ADMIN_EMAIL)"
+sender_name = "Jariya"
+
 [studio]
 enabled = false
 
