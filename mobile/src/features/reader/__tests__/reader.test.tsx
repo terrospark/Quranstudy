@@ -1123,6 +1123,8 @@ describe('user-friendly reader controls', () => {
     await render(wrap(<ReaderScreen chapter={2} />));
 
     expect(screen.getByTestId('freeroam-list')).toBeTruthy();
+    expect(screen.getByTestId('freeroam-pyramid-canvas')).toBeTruthy();
+    expect(screen.getAllByTestId('freeroam-tier-0').length).toBeGreaterThan(0);
     expect(screen.queryByTestId('mushaf-pager')).toBeNull();
     expect(screen.getByTestId('freeroam-verse-2:1')).toBeTruthy();
 

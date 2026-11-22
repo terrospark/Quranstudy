@@ -6,6 +6,7 @@ import {
   StyleSheet,
   View,
   useWindowDimensions,
+  type DimensionValue,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
 } from 'react-native';
@@ -18,6 +19,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import type { Verse } from '../../api/types';
 import { haptics } from '../../haptics';
+import { withAlpha } from '../../theme/contrast';
 import { useJariya } from '../../theme/theme';
 import { readingStyleColors, type TafsirReadingStyle } from '../../theme/readingStyles';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
@@ -36,6 +38,10 @@ const toArabicDigits = (n: number): string =>
 const MIN_ZOOM = 0.75;
 const MAX_ZOOM = 2.6;
 const DOUBLE_TAP_ZOOM = 1.55;
+
+/** Progressive apex-to-base widths creating a symmetrical calligraphic pyramid. */
+const PYRAMID_TIER_WIDTHS: readonly DimensionValue[] = ['62%', '74%', '86%', '95%', '100%'];
+const STANZA_SIZE = 5;
 
 interface FreeroamReaderProps {
   verses: readonly Verse[];
@@ -65,10 +71,10 @@ const verseArabicText = (verse: Verse, script: Script): string => {
 };
 
 /**
- * Quran Majeed-style Freeroam Reader:
- * One unbroken, borderless continuous Arabic text stream with inline ayah medallions (`﴿١﴾`),
- * 60fps GPU-accelerated pinch preview that reflows typography cleanly to fit the screen width,
- * and double-tap zoom.
+ * Illuminated Pyramid Freeroam Reader:
+ * Arranges pure Arabic verses into symmetrical apex-to-base calligraphic pyramids
+ * (`62%` → `74%` → `86%` → `95%` → `100%`) with gold finial ornaments, inline medallions,
+ * 60fps GPU pinch preview, and crisp vector reflow that preserves the pyramid silhouette at any zoom.
  */
 export function FreeroamReader({
   verses,
@@ -172,13 +178,88 @@ export function FreeroamReader({
   const face = arabicFace(script);
   const effectiveScale = fontScale * zoom;
   const fontRatio = PixelRatio.getFontScale();
-  const arabicSize = Math.round(26 * face.sizeFactor * effectiveScale * Math.min(1.12, Math.max(0.92, fontRatio)));
-  const lineHeight = Math.round(arabicSize * Math.max(1.9, face.lineRatio * 0.94));
+  const arabicSize = Math.round(25 * face.sizeFactor * effectiveScale * Math.min(1.12, Math.max(0.92, fontRatio)));
+  const lineHeight = Math.round(arabicSize * Math.max(1.88, face.lineRatio * 0.94));
   const ink = readerStyle === 'classic' ? j.ink : colors.text;
   const pageBg = readerStyle === 'classic' ? j.bg : colors.background;
   const medallionColor = readerStyle === 'classic' ? j.goldText : hl.accent;
+  const ornamentColor = withAlpha(j.goldBadge, 0.55);
+  const ruleColor = withAlpha(j.goldBadge, 0.25);
   const showTajweed = tajweed && (script === 'uthmani' || script === 'naskh');
-  const horizontalPad = windowWidth >= 768 ? Math.max(28, Math.round((windowWidth - 700) / 2)) : 18;
+  const horizontalPad = windowWidth >= 768 ? Math.max(32, Math.round((windowWidth - 680) / 2)) : 16;
+
+  // Group short surahs (<= 7 verses) into one single grand pyramid; longer surahs into 5-verse pyramids.
+  const pyramids = useMemo(() => {
+    if (verses.length <= 7) return [verses];
+    const groups: (readonly Verse[])[] = [];
+    for (let i = 0; i < verses.length; i += STANZA_SIZE) {
+      groups.push(verses.slice(i, i + STANZA_SIZE));
+    }
+    return groups;
+  }, [verses]);
+
+  const renderVerseInline = (verse: Verse) => {
+    const isActive = playingVerseKey === verse.verseKey || startingVerseKey === verse.verseKey;
+    const ayahWords = verse.words.filter((w) => w.charType !== 'end');
+    const verseHighlightStyle = isActive
+      ? highlightStyle === 'glow'
+        ? hl.glow
+        : { backgroundColor: hl.word }
+      : undefined;
+
+    return (
+      <Text
+        key={verse.verseKey}
+        testID={`freeroam-verse-${verse.verseKey}`}
+        onPress={onVersePress ? () => onVersePress(verse) : undefined}
+        style={verseHighlightStyle}
+      >
+        {showTajweed && ayahWords.length > 0
+          ? ayahWords.map((w, wIdx) => {
+              const segs = w.textTajweed ? parseTajweed(w.textTajweed) : null;
+              return (
+                <Text key={`${verse.verseKey}-${w.position ?? wIdx}`}>
+                  {segs
+                    ? segs.map((seg, sIdx) => (
+                        <Text
+                          key={sIdx}
+                          style={
+                            seg.rule
+                              ? {
+                                  color: tajweedColour(
+                                    seg.rule,
+                                    readerStyle,
+                                    pageBg,
+                                    hl.glow.color,
+                                    isActive ? 0.36 : 0.22,
+                                  ),
+                                }
+                              : undefined
+                          }
+                        >
+                          {seg.text}
+                        </Text>
+                      ))
+                    : wordText(w, script)}
+                  {' '}
+                </Text>
+              );
+            })
+          : `${verseArabicText(verse, script)} `}
+        <Text
+          style={[
+            styles.medallion,
+            {
+              color: medallionColor,
+              fontSize: Math.round(arabicSize * 0.8),
+            },
+          ]}
+        >
+          {`\u2009﴿${toArabicDigits(verse.verseNumber)}﴾\u2009`}
+        </Text>
+      </Text>
+    );
+  };
 
   const content = (
     <ScrollView
@@ -195,82 +276,49 @@ export function FreeroamReader({
       }}
     >
       {header}
-      <Text
-        accessibilityLanguage="ar"
-        style={[
-          styles.flowParagraph,
-          {
-            fontFamily: face.family,
-            fontSize: arabicSize,
-            lineHeight,
-            color: ink,
-          },
-        ]}
-      >
-        {verses.map((verse, idx) => {
-          const isActive = playingVerseKey === verse.verseKey || startingVerseKey === verse.verseKey;
-          const ayahWords = verse.words.filter((w) => w.charType !== 'end');
-          const verseHighlightStyle = isActive
-            ? highlightStyle === 'glow'
-              ? hl.glow
-              : { backgroundColor: hl.word }
-            : undefined;
+      <View testID="freeroam-pyramid-canvas" style={styles.canvas}>
+        {pyramids.map((group, gIdx) => (
+          <View key={group[0]?.verseKey ?? gIdx} style={styles.pyramidSection}>
+            {/* Gold apex finial */}
+            <View style={styles.apexRow} accessibilityElementsHidden>
+              <View style={[styles.apexRule, { backgroundColor: ruleColor }]} />
+              <Text style={[styles.apexDiamond, { color: ornamentColor }]}>◆</Text>
+              <View style={[styles.apexRule, { backgroundColor: ruleColor }]} />
+            </View>
 
-          return (
-            <Text
-              key={verse.verseKey}
-              testID={`freeroam-verse-${verse.verseKey}`}
-              onPress={onVersePress ? () => onVersePress(verse) : undefined}
-              style={verseHighlightStyle}
-            >
-              {showTajweed && ayahWords.length > 0
-                ? ayahWords.map((w, wIdx) => {
-                    const segs = w.textTajweed ? parseTajweed(w.textTajweed) : null;
-                    return (
-                      <Text key={`${verse.verseKey}-${w.position ?? wIdx}`}>
-                        {segs
-                          ? segs.map((seg, sIdx) => (
-                              <Text
-                                key={sIdx}
-                                style={
-                                  seg.rule
-                                    ? {
-                                        color: tajweedColour(
-                                          seg.rule,
-                                          readerStyle,
-                                          pageBg,
-                                          hl.glow.color,
-                                          isActive ? 0.36 : 0.22,
-                                        ),
-                                      }
-                                    : undefined
-                                }
-                              >
-                                {seg.text}
-                              </Text>
-                            ))
-                          : wordText(w, script)}
-                        {' '}
-                      </Text>
-                    );
-                  })
-                : `${verseArabicText(verse, script)} `}
-              <Text
-                style={[
-                  styles.medallion,
-                  {
-                    color: medallionColor,
-                    fontSize: Math.round(arabicSize * 0.8),
-                  },
-                ]}
-              >
-                {`\u2009﴿${toArabicDigits(verse.verseNumber)}﴾\u2009`}
-              </Text>
-              {idx < verses.length - 1 ? ' ' : ''}
-            </Text>
-          );
-        })}
-      </Text>
+            {/* Symmetrical stepped tiers: narrow apex widening progressively to the full base */}
+            {group.map((verse, tierIdx) => {
+              const tierWidth =
+                PYRAMID_TIER_WIDTHS[Math.min(tierIdx, PYRAMID_TIER_WIDTHS.length - 1)] ?? '100%';
+              return (
+                <View
+                  key={verse.verseKey}
+                  testID={`freeroam-tier-${tierIdx}`}
+                  style={[styles.tierRow, { width: tierWidth }]}
+                >
+                  <Text
+                    accessibilityLanguage="ar"
+                    style={[
+                      styles.tierText,
+                      {
+                        fontFamily: face.family,
+                        fontSize: arabicSize,
+                        lineHeight,
+                        color: ink,
+                      },
+                    ]}
+                  >
+                    {renderVerseInline(verse)}
+                  </Text>
+                </View>
+              );
+            })}
+
+            {/* Subtle tapered base rule */}
+            <View style={[styles.baseRule, { backgroundColor: ruleColor }]} accessibilityElementsHidden />
+          </View>
+        ))}
+      </View>
       {footer}
     </ScrollView>
   );
@@ -335,14 +383,48 @@ const styles = StyleSheet.create({
   root: {
     flex: 1,
   },
-  flowParagraph: {
+  canvas: {
+    width: '100%',
+    alignItems: 'center',
+    paddingVertical: 8,
+    gap: 20,
+  },
+  pyramidSection: {
+    width: '100%',
+    alignItems: 'center',
+    gap: 4,
+  },
+  apexRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    width: '36%',
+    gap: 8,
+    marginBottom: 4,
+  },
+  apexRule: {
+    flex: 1,
+    height: StyleSheet.hairlineWidth,
+  },
+  apexDiamond: {
+    fontSize: 10,
+    lineHeight: 14,
+  },
+  tierRow: {
+    alignSelf: 'center',
+    alignItems: 'center',
+  },
+  tierText: {
     width: '100%',
     writingDirection: 'rtl',
     textAlign: 'center',
-    paddingVertical: 10,
   },
   medallion: {
     fontWeight: '600',
+  },
+  baseRule: {
+    width: '88%',
+    height: StyleSheet.hairlineWidth,
+    marginTop: 8,
   },
   zoomPill: {
     position: 'absolute',
