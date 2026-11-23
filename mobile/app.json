@@ -26,6 +26,7 @@
       }
     },
     "android": {
+      "package": "org.alameenfoundation.jariya",
       "adaptiveIcon": {
         "backgroundColor": "#121212",
         "foregroundImage": "./assets/adaptive-icon.png",
