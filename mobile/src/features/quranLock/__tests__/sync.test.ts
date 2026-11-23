@@ -72,6 +72,46 @@ describe('syncQuranLock', () => {
     expect(native.clear).not.toHaveBeenCalled();
   });
 
+  describe('goal-completion unlock survives syncs', () => {
+    const configured = () => native.configure.mock.calls[0][0];
+
+    it('locked:false inside the window yields unlockedUntilMs = lockUntilMs', async () => {
+      apiMock.mockResolvedValue({ ...state, locked: false, unlockedUntilMs: null });
+      await syncQuranLock('kid', () => NOW);
+      expect(configured().unlockedUntilMs).toBe(state.lockUntilMs);
+    });
+
+    it('a later parent override wins over lockUntilMs', async () => {
+      const later = state.lockUntilMs + 600_000;
+      apiMock.mockResolvedValue({ ...state, locked: false, unlockedUntilMs: later });
+      await syncQuranLock('kid', () => NOW);
+      expect(configured().unlockedUntilMs).toBe(later);
+    });
+
+    it('an earlier override does not shorten the unlock', async () => {
+      apiMock.mockResolvedValue({ ...state, locked: false, unlockedUntilMs: NOW + 60_000 });
+      await syncQuranLock('kid', () => NOW);
+      expect(configured().unlockedUntilMs).toBe(state.lockUntilMs);
+    });
+
+    it('locked:true passes state.unlockedUntilMs through', async () => {
+      apiMock.mockResolvedValue({ ...state, locked: true, unlockedUntilMs: null });
+      await syncQuranLock('kid', () => NOW);
+      expect(configured().unlockedUntilMs).toBeNull();
+    });
+
+    it('locked:false outside the window is unchanged', async () => {
+      const before = { ...state, locked: false, lockFromMs: NOW + 1000, lockUntilMs: NOW + 5000, serverNowMs: NOW };
+      apiMock.mockResolvedValue(before);
+      await syncQuranLock('kid', () => NOW);
+      expect(configured().unlockedUntilMs).toBeNull();
+      native.configure.mockClear();
+      apiMock.mockResolvedValue({ ...before, lockFromMs: NOW - 5000, lockUntilMs: NOW - 1000 });
+      await syncQuranLock('kid', () => NOW);
+      expect(configured().unlockedUntilMs).toBeNull();
+    });
+  });
+
   it('clears on enabled false', async () => {
     apiMock.mockResolvedValue({ ...state, enabled: false, locked: false });
     await expect(syncQuranLock('kid', () => NOW)).resolves.toBe('cleared');

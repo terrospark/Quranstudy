@@ -19,6 +19,7 @@ interface LockCache {
 
 interface DeviceState {
   enabled: boolean;
+  locked: boolean;
   lockFromMs: number;
   lockUntilMs: number;
   unlockedUntilMs: number | null;
@@ -102,6 +103,20 @@ async function reportTamper(learnerId: string, canPost: boolean): Promise<void> 
   await writePendingTamper(keep);
 }
 
+/**
+ * The server only reports unlockedUntilMs for parent overrides. A finished goal
+ * arrives as locked:false with no unlock time, and the native guard has no
+ * `locked` field, so inside the window turn that into an unlock until the window
+ * ends. Otherwise a later sync would relock a child who already did their goal.
+ */
+function effectiveUnlockedUntil(state: DeviceState): number | null {
+  const inWindow = state.lockFromMs <= state.serverNowMs && state.serverNowMs < state.lockUntilMs;
+  if (state.locked === false && inWindow) {
+    return Math.max(state.unlockedUntilMs ?? 0, state.lockUntilMs);
+  }
+  return state.unlockedUntilMs;
+}
+
 async function clearLock(): Promise<'cleared'> {
   try {
     await quranLockNative.clear();
@@ -147,7 +162,7 @@ export async function syncQuranLock(
       enabled: true,
       lockFromMs: state.lockFromMs,
       lockUntilMs: state.lockUntilMs,
-      unlockedUntilMs: state.unlockedUntilMs,
+      unlockedUntilMs: effectiveUnlockedUntil(state),
       allowlist: state.allowlist.map((a) => a.package),
       lastCheckinMs: state.serverNowMs,
       failOpenAfterMs: FAIL_OPEN_AFTER_MS,
