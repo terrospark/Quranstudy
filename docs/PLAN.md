@@ -342,5 +342,6 @@ Amiri Quran for Quran text only) built on a shared widget kit in `app/lib/core/n
 - **B2 Word anatomy:** roots and lemmas shipped (imported from the Quranic Arabic Corpus, see
   `supabase/migrations/20261110000001_word_roots.sql`); finer word parts (prefixes, suffixes) are
   still open.
-- **B3 Daily Portion Lock:** locking other apps until the daily portion is done.
+- **B3 Quran Lock:** locking other apps until the Daily Portion is done. Design and rationale: `docs/adr/0001-quran-lock-enforcement.md`; Android spikes: `docs/quran-lock-android-spikes.md`.
+- **B3b Quran Lock strict mode (Android, later):** optional setup where Jariya is device owner on a new phone, so the OS enforces the block (`setPackagesSuspended`). Needs a Play-policy check and a provisioning guide first. Not built until the standard Android lock ships.
 - **B4 Letter tracing and in-reader search.**
