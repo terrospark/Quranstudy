@@ -71,7 +71,8 @@
       "expo-asset",
       "expo-location",
       "expo-notifications",
-      "expo-background-task"
+      "expo-background-task",
+      "./plugins/withQuranLock.js"
     ],
     "scheme": "jariya",
     "experiments": {

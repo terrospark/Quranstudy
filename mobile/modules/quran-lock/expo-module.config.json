@@ -1,0 +1,6 @@
+{
+  "platforms": ["android"],
+  "android": {
+    "modules": ["com.jariya.quranlock.QuranLockModule"]
+  }
+}

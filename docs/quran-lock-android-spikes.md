@@ -13,7 +13,7 @@ Sources: https://developer.android.com/about/versions/14/changes/fgs-types-requi
 - **No timeout for `specialUse`.** The 6-hour-per-24-hours limit in Android 15 applies to `dataSync` and `mediaProcessing`. `shortService` stops after about 3 minutes, so it is unsuitable. Do not use `dataSync` for the lock.
 - **Android 15 and `BOOT_COMPLETED`:** a boot receiver may not start `dataSync`, `camera`, `mediaPlayback`, `phoneCall`, `mediaProjection` or `microphone` services. `specialUse` is not on that list, so the lock service can restart after a reboot.
 - **Android 15 and the overlay permission:** `SYSTEM_ALERT_WINDOW` no longer lets an app start a foreground service from the background unless it also has a **visible** `TYPE_APPLICATION_OVERLAY` window first. If the service is killed and needs restarting from the background, restart it from a visible overlay, from a boot receiver, or from a user tap on the app. This needs a test on Android 15.
-- **Background activity launches** have been restricted since Android 10. The lock screen must therefore be an overlay window, not an activity the service launches. Tapping "Start today's Daily Portion" on the overlay to open Jariya is a user action, but test it.
+- **Background activity launches** have been restricted since Android 10. The lock screen must therefore be an overlay window, not an activity the service launches. Tapping "Start today's daily goal" on the overlay to open Jariya is a user action, but test it.
 - **Not checked:** Android 16 behavior changes, and vendor-specific killing of background services on Tecno, Infinix, Xiaomi and Samsung. The phone test covers the second.
 - On an Android 11 phone none of the Android 14 and 15 rules apply, even to an app built for API 35, because they depend on the OS version the app runs on.
 
@@ -45,3 +45,17 @@ Only needed if Spike A fails. Needs a phone on Android 17 with Advanced Protecti
 ## What to send back
 
 Paste the filled-in checklist. I will update ADR 0001 with the result and either confirm the design or propose a change.
+
+## Quran Lock module — manual acceptance (not yet run)
+
+Run on the Android 11 phone with a dev client build (`npx expo prebuild -p android`, then
+`npx expo run:android`). None of these has been run yet; tick each one only after seeing it
+on the device.
+
+- [ ] The permissions screen opens both settings pages (Usage Access and Display over other apps).
+- [ ] During the lock window, opening a blocked app shows the overlay within about 2 seconds.
+- [ ] Phone (dialer) and Settings are not blocked.
+- [ ] The "Start today's daily goal" button opens Jariya and the overlay goes away.
+- [ ] Revoking Usage Access creates a `usage_access_revoked` tamper after reopening Jariya.
+- [ ] Rebooting the phone restarts the service (the "Quran Lock is on" notification returns).
+- [ ] Swiping Jariya away from Recents keeps the service running.
