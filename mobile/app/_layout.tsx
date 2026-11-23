@@ -50,6 +50,7 @@ function Gate() {
       >
         {/* Guests read, listen and browse: these screens never need an account. */}
         <Stack.Screen name="index" />
+        <Stack.Screen name="welcome" options={{ gestureEnabled: false, animation: 'fade' }} />
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="settings" />
         <Stack.Screen name="sign-in" options={{ presentation: 'modal' }} />

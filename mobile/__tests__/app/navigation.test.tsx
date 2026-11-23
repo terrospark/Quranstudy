@@ -2,6 +2,7 @@ import { act, fireEvent, screen } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import { renderRouter, type RenderRouterResult } from 'expo-router/testing-library';
 import { Text } from 'react-native';
+import { useWelcome } from '../../src/state/welcome';
 import RootLayout from '../../app/_layout';
 import TabsLayout from '../../app/(tabs)/_layout';
 import Settings from '../../app/settings';
@@ -96,6 +97,7 @@ const rootStack = (r: RenderRouterResult) => {
 };
 
 beforeEach(() => {
+  useWelcome.setState({ done: true });
   jest.clearAllMocks();
   queryClient.clear();
   auth.getSession.mockResolvedValue({ data: { session: { access_token: 't' } } });

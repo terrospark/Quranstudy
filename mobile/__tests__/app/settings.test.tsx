@@ -3,6 +3,7 @@ import { waitFor } from '../../src/test-utils/waitFor';
 import { renderRouter, type RenderRouterResult } from 'expo-router/testing-library';
 import { supabase } from '../../src/api/supabase';
 import { api } from '../../src/api/client';
+import { useWelcome } from '../../src/state/welcome';
 import RootLayout from '../../app/_layout';
 import Index from '../../app/index';
 import SignIn from '../../app/sign-in';
@@ -74,6 +75,7 @@ const routes = {
 };
 
 beforeEach(() => {
+  useWelcome.setState({ done: true });
   jest.clearAllMocks();
   useThemeSettings.setState({ family: 'noor', appearance: 'system', reduceGlass: false });
   auth.getSession.mockResolvedValue({ data: { session: { access_token: 't' } } });

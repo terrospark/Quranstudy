@@ -4,6 +4,7 @@ import { renderRouter } from 'expo-router/testing-library';
 import { Text } from 'react-native';
 import { supabase } from '../../src/api/supabase';
 import { api } from '../../src/api/client';
+import { useWelcome } from '../../src/state/welcome';
 import RootLayout from '../../app/_layout';
 import Index from '../../app/index';
 import SignIn from '../../app/sign-in';
@@ -64,6 +65,7 @@ const routes = {
 };
 
 beforeEach(() => {
+  useWelcome.setState({ done: true });
   jest.clearAllMocks();
   auth.getSession.mockResolvedValue({ data: { session: null } });
   auth.onAuthStateChange.mockImplementation((cb: (e: string, s: unknown) => void) => {
