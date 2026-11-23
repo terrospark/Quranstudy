@@ -5,7 +5,8 @@ import { useChapters, useVersesByPage } from '../../../../api/queries';
 import type { Chapter, Verse, Word } from '../../../../api/types';
 import { FreeroamHeader } from '../FreeroamHeader';
 import { Platform } from 'react-native';
-import { useFreeroamPosition } from '../useFreeroamPosition';
+import { ayahInView, useFreeroamPosition } from '../useFreeroamPosition';
+import type { MushafLineItem } from '../../MushafLines';
 
 jest.mock('../../../../api/queries', () => ({ useChapters: jest.fn(), useVersesByPage: jest.fn() }));
 jest.mock('@react-native-async-storage/async-storage', () =>
@@ -86,6 +87,34 @@ describe('useFreeroamPosition', () => {
     expect(result.current.chapter).toBe(33);
     await act(async () => result.current.onViewableChange([421], 0.95));
     expect(result.current.chapter).toBe(34);
+  });
+});
+
+describe('ayahInView', () => {
+  /** A line holding the given words, written "chapter:verse:word", or "chapter:verse:end" for a marker. */
+  const line = (n: number, ...words: string[]): MushafLineItem => ({
+    type: 'line',
+    key: `l${n}`,
+    pageNumber: 580,
+    lineNumber: n,
+    tokens: words.map((key, sequence) => {
+      const [c, v] = key.split(':');
+      return { key, word: {} as Word, verseKey: `${c}:${v}`, verseNumber: Number(v), marker: key.endsWith(':end'), text: '', sequence };
+    }),
+    verseKeys: [...new Set(words.map((key) => key.split(':').slice(0, 2).join(':')))],
+    firstVerseNumber: 0,
+  });
+  // 77:2 begins on line 1 and runs onto line 2; 77:3 begins on line 2; line 3 only finishes 77:3.
+  const lines = [line(1, '77:1:3', '77:1:end', '77:2:1', '77:2:2'), line(2, '77:2:3', '77:2:end', '77:3:1'), line(3, '77:3:2', '77:3:end')];
+
+  it('skips an ayah cut off by the header and takes the next one to begin', () => {
+    expect(ayahInView(lines, 0)).toBe('77:2');
+    expect(ayahInView(lines, 0.4)).toBe('77:3');
+  });
+
+  it("falls back to the line's own ayah when no ayah begins below it", () => {
+    expect(ayahInView(lines, 0.9)).toBe('77:3');
+    expect(ayahInView([], 0.5)).toBeUndefined();
   });
 });
 

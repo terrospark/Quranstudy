@@ -36,6 +36,8 @@ interface Props {
   autoScroll: FreeroamAutoScroll;
   /** Reading on down: the bar folds into a small capsule with Play and Auto Scroll. */
   compact?: boolean;
+  /** Called as Play starts or pauses, so the reader can hand the selection's light to the Recited ayah. */
+  onPlay?: () => void;
 }
 
 /** What each bar view is given. */
@@ -119,9 +121,9 @@ function FreeroamBarNative({ juzRemaining, autoScroll, palette, compact, actions
 }
 
 /** Play, Bookmarks, Auto Scroll, Share, Translation and More: floating Liquid Glass on iOS, a solid strip elsewhere, in the Mushaf style's bar colour. */
-export const FreeroamBar = memo(function FreeroamBar({ chapter, visibleVerse, page, tappedVerseKey, juzRemaining, autoScroll, compact = false }: Props) {
+export const FreeroamBar = memo(function FreeroamBar({ chapter, visibleVerse, page, tappedVerseKey, juzRemaining, autoScroll, compact = false, onPlay }: Props) {
   const style = getMushafStyle(useReaderSettings((s) => s.mushafStyle));
-  const actions = useFreeroamBarActions({ chapter, visibleVerse, page, tappedVerseKey });
+  const actions = useFreeroamBarActions({ chapter, visibleVerse, page, tappedVerseKey, onPlay });
   const props: FreeroamBarViewProps = { juzRemaining, autoScroll, palette: chromePalette(style), compact, actions };
   return (
     <>

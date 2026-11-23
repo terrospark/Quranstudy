@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen, within } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import type { ReactElement } from 'react';
@@ -151,6 +151,35 @@ describe('FreeroamPage', () => {
 
     it('lights the selected ayah on the fixed page too', async () => {
       await render(wrap(<FreeroamPage {...props} selectedVerseKey="2:3" zoom={ZOOM.min} />));
+      const surface = (id: string) => StyleSheet.flatten(screen.getByTestId(`mushaf-word-surface-${id}`).props.style)?.backgroundColor;
+      expect(surface('2:3:1')).not.toBe('transparent');
+      expect(surface('2:4:1')).toBe('transparent');
+    });
+  });
+
+  describe('the Recited ayah', () => {
+    const word = (id: string) => StyleSheet.flatten(screen.getByTestId(id).props.style);
+    const letters = (id: string) => StyleSheet.flatten(within(screen.getByTestId(id)).getAllByText(/./)[0]!.props.style);
+
+    it('glows when reflowed, letters and all, and wins over the selection', async () => {
+      await render(wrap(<FreeroamPage {...props} playingVerseKey="2:3" selectedVerseKey="2:3" zoom={1.6} />));
+      const lit = word('freeroam-word-2:3:2').backgroundColor;
+      expect(lit).toBeTruthy();
+      expect(letters('freeroam-word-2:3:2').textShadowRadius).toBeGreaterThan(0);
+      expect(word('freeroam-word-2:4:1').backgroundColor).toBeUndefined();
+      // The selection tint alone looks different from the recitation glow.
+      await render(wrap(<FreeroamPage {...props} selectedVerseKey="2:3" zoom={1.6} />));
+      expect(word('freeroam-word-2:3:2').backgroundColor).not.toBe(lit);
+    });
+
+    it('is a filled box without letter glow when the Glow setting is box', async () => {
+      await render(wrap(<FreeroamPage {...props} highlightStyle="box" playingVerseKey="2:3" zoom={1.6} />));
+      expect(word('freeroam-word-2:3:2').backgroundColor).toBeTruthy();
+      expect(letters('freeroam-word-2:3:2').textShadowRadius).toBeFalsy();
+    });
+
+    it('lights on the fixed page too', async () => {
+      await render(wrap(<FreeroamPage {...props} playingVerseKey="2:3" zoom={ZOOM.min} />));
       const surface = (id: string) => StyleSheet.flatten(screen.getByTestId(`mushaf-word-surface-${id}`).props.style)?.backgroundColor;
       expect(surface('2:3:1')).not.toBe('transparent');
       expect(surface('2:4:1')).toBe('transparent');

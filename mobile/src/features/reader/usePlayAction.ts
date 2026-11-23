@@ -1,7 +1,7 @@
 import { useShallow } from 'zustand/react/shallow';
 import { useRecitation, useVerses } from '../../api/queries';
 import { usePlayer, type RangeExtra } from '../../audio/player';
-import { usePlayRange } from '../../state/playRange';
+import { usePlayRange, type PlayRange } from '../../state/playRange';
 import { pageRangeOf } from './pageRange';
 import { useReaderSettings } from './readerSettings';
 import { useNowPlayingMeta } from './useNowPlayingMeta';
@@ -10,8 +10,10 @@ import { useNowPlayingMeta } from './useNowPlayingMeta';
  * Play, pause and resume for the open reader's chapter, shared by the playback sheet, the
  * toolbar and the audio pill. Starting uses the sheet's Play choice; "This ayah" and "From
  * this ayah" start at the ayah on screen (or the first, when none is known yet).
+ * `defaultRange` is used when the listener has made no Play choice for this chapter: Freeroam
+ * passes 'from', so Play starts at the Ayah in view rather than the top of the surah.
  */
-export function usePlayAction(chapter: number, visibleVerse: () => number | null) {
+export function usePlayAction(chapter: number, visibleVerse: () => number | null, defaultRange?: PlayRange) {
   const reciterId = useReaderSettings((s) => s.reciterId);
   const translationId = useReaderSettings((s) => s.translationId);
   const { data: ayahs, error, refetch } = useRecitation(reciterId, chapter);
@@ -37,7 +39,7 @@ export function usePlayAction(chapter: number, visibleVerse: () => number | null
       return;
     }
     if (!ayahs) return;
-    const range = usePlayRange.getState().rangeFor(chapter);
+    const range = usePlayRange.getState().rangeFor(chapter) ?? defaultRange ?? null;
     if (!range) {
       void player.playChapter(chapter, ayahs, undefined, { meta });
       return;

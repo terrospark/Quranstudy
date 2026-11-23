@@ -14,14 +14,16 @@ interface Options {
   visibleVerse: () => number | null;
   page: number;
   tappedVerseKey: string | null;
+  onPlay?: () => void;
 }
 
 /** What the six buttons do, shared by the glass bar and its fallback. */
-export function useFreeroamBarActions({ chapter, visibleVerse, page, tappedVerseKey }: Options) {
+export function useFreeroamBarActions({ chapter, visibleVerse, page, tappedVerseKey, onPlay }: Options) {
   const translationId = useReaderSettings((s) => s.translationId);
   const showTranslation = useReaderSettings((s) => s.showTranslation);
   const setShowTranslation = useReaderSettings((s) => s.setShowTranslation);
-  const { play, playing } = usePlayAction(chapter, visibleVerse);
+  // With no Play choice made, Play reads on from the selected ayah or the Ayah in view.
+  const { play, playing } = usePlayAction(chapter, visibleVerse, 'from');
   const bookmark = useBookmark(chapter, visibleVerse, page);
   const verses = useVerses(chapter, translationId).data;
   const meta = useChapters().data?.find((c) => c.id === chapter);
@@ -48,7 +50,10 @@ export function useFreeroamBarActions({ chapter, visibleVerse, page, tappedVerse
 
   return {
     playing,
-    play: () => void play(),
+    play: () => {
+      void play();
+      onPlay?.();
+    },
     bookmark,
     share,
     openTranslation: () => {

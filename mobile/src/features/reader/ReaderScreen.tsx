@@ -615,7 +615,6 @@ export function ReaderScreen({ chapter, initialVerse, initialPage, initialPrint 
         fontScale={fontScale}
         readerStyle={readerStyle}
         highlightStyle={highlightStyle}
-        playingVerseKey={playingVerseKey}
         startingVerseKey={highlightedStartingVerseKey}
         bottom={insets.bottom + FREEROAM_BAR_ESTIMATE + 24}
         onClose={close}

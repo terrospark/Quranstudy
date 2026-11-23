@@ -40,6 +40,7 @@ export interface FreeroamPageProps {
   tajweed: boolean;
   readerStyle: TafsirReadingStyle;
   highlightStyle: HighlightStyle;
+  /** The Recited ayah, glowing in the Glow colour; it wins over the selection. */
   playingVerseKey: string | null;
   startingVerseKey: string | null;
   /** A tap on any word of an ayah. */
@@ -99,16 +100,26 @@ export const FreeroamPage = memo(function FreeroamPage(props: FreeroamPageProps)
           markStyles={markStyles}
           qcfFamily={qcfFamily}
           words={words}
-          ayahs={selectedVerseKey ? { ...ayahs, [selectedVerseKey]: markerColour } : ayahs}
+          ayahs={litAyahs(ayahs, selectedVerseKey, markerColour, props.playingVerseKey, recitedMark(glowColour))}
           toggleAyah={toggleAyah}
         />
       ) : (
-        <ReflowedPage {...props} page={page} byChapter={byChapter} style={style} selectionTint={withAlpha(GLOW_HEX[markerColour], 0.22)} />
+        <ReflowedPage {...props} page={page} byChapter={byChapter} style={style} hl={hl} selectionTint={withAlpha(GLOW_HEX[markerColour], 0.22)} />
       )}
       <PageDivider pageNumber={pageNumber} />
     </View>
   );
 });
+
+/** The highlighter colour the Recited ayah is washed in on the printed page: the Glow colour, gold for the style's accent. */
+const recitedMark = (glow: ReturnType<typeof useReaderSettings.getState>['glowColour']): Exclude<typeof glow, 'accent'> =>
+  glow === 'accent' ? 'gold' : glow;
+
+/** The saved marks, then the selection over them, then the Recited ayah over everything. */
+function litAyahs<C extends string>(saved: Readonly<Record<string, C>>, selected: string | null, selectedColour: C, recited: string | null, recitedColour: C) {
+  if (!selected && !recited) return saved;
+  return { ...saved, ...(selected ? { [selected]: selectedColour } : {}), ...(recited ? { [recited]: recitedColour } : {}) };
+}
 
 type FixedProps = FreeroamPageProps & {
   fontScale: number;
@@ -212,16 +223,24 @@ function ReflowedPage({
   script,
   tajweed,
   readerStyle,
+  highlightStyle,
   playingVerseKey,
   selectedVerseKey = null,
+  hl,
   selectionTint,
   onVersePress,
 }: FreeroamPageProps & {
   page: MushafPage;
   byChapter: Map<number, Chapter>;
   style: ReturnType<typeof getMushafStyle>;
+  hl: ReturnType<typeof verseHighlight>;
   selectionTint: string;
 }) {
+  // The Recited ayah wears the reader's Glow setting: a filled box, or a soft band with glowing letters.
+  const recited = useMemo(
+    () => ({ background: highlightStyle === 'box' ? hl.word : withAlpha(hl.accent, 0.14), glow: highlightStyle === 'glow' ? hl.glow : null }),
+    [highlightStyle, hl],
+  );
   const face = mushafFace(script);
   const fontSize = reflowFontSize(zoom, REFLOW_BASE_FONT);
   const columnWidth = width - 2 * REFLOW_SIDE_PAD;
@@ -279,6 +298,7 @@ function ReflowedPage({
                         playing={token.verseKey === playingVerseKey}
                         selected={token.verseKey === selectedVerseKey}
                         selectionTint={selectionTint}
+                        recited={recited}
                         // Lines run right to left: the earlier word is on the right, the later on the left.
                         bridgeRight={joins(line[index - 1]) ? gap / 2 : 0}
                         bridgeLeft={joins(line[index + 1]) ? gap / 2 : 0}
@@ -306,6 +326,7 @@ const ReflowWord = memo(function ReflowWord({
   playing,
   selected,
   selectionTint,
+  recited,
   bridgeRight,
   bridgeLeft,
   onPress,
@@ -319,6 +340,8 @@ const ReflowWord = memo(function ReflowWord({
   playing: boolean;
   selected: boolean;
   selectionTint: string;
+  /** How the Recited ayah is lit: its wash, and the letter glow when the Glow setting is 'glow'. */
+  recited: { background: string; glow: ReturnType<typeof verseHighlight>['glow'] | null };
   /** How far the highlight reaches across the gap to a neighbour of the same ayah. */
   bridgeRight: number;
   bridgeLeft: number;
@@ -335,7 +358,7 @@ const ReflowWord = memo(function ReflowWord({
       style={[
         styles.word,
         (playing || selected) && {
-          backgroundColor: playing ? style.highlight : selectionTint,
+          backgroundColor: playing ? recited.background : selectionTint,
           // The padding and the matching negative margin cancel, so lighting a word never moves it.
           paddingLeft: bridgeLeft,
           marginLeft: -bridgeLeft,
@@ -351,7 +374,7 @@ const ReflowWord = memo(function ReflowWord({
       <Text
         accessibilityLanguage="ar"
         allowFontScaling={false}
-        style={[styles.arabic, { fontFamily: drawn.family, fontSize, lineHeight: fontSize * REFLOW_LINE_RATIO, color }]}
+        style={[styles.arabic, { fontFamily: drawn.family, fontSize, lineHeight: fontSize * REFLOW_LINE_RATIO, color }, playing && recited.glow ? { textShadowColor: recited.glow.textShadowColor, textShadowRadius: recited.glow.textShadowRadius, textShadowOffset: recited.glow.textShadowOffset } : null]}
       >
         {segments
           ? segments.map((segment, index) => (
