@@ -1,4 +1,4 @@
-import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueries, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { haptics } from '../haptics';
 import { useAuth } from '../state/auth';
@@ -19,7 +19,7 @@ import {
 } from './parse';
 import type { AyahAudio, Chapter, HifzSummary, Juz, Me, Reciter, Reflection, Verse, DailyPortionState } from './types';
 
-import { localDate } from './dates';
+import { dateInTimeZone, localDate } from './dates';
 import { recitationQuery } from './recitationQuery';
 import { readCachedPageVerses, writeCachedPageVerses } from '../features/reader/qcfFont';
 import { MADANI_EDITION, type MushafEdition } from '../features/reader/mushafEditions';
@@ -32,6 +32,15 @@ const list = (body: unknown, key: string): unknown[] => {
 };
 
 export { localDate };
+
+/**
+ * The learner's "today" as the server's Quran Lock sees it: the date in the
+ * daily-portion settings time zone cached for this learner, else the device date.
+ */
+export function doneDate(qc: QueryClient, learnerId: string | null, now: Date = new Date()): string {
+  const tz = qc.getQueryData<DailyPortionState>(['daily-portion', learnerId])?.settings?.timezone;
+  return dateInTimeZone(tz, now);
+}
 
 /**
  * How long learner data counts as fresh. Mutations invalidate what they change,
@@ -204,10 +213,9 @@ export function useMarkDone(learnerId: string | null) {
   return useMutation({
     mutationFn: async (verseKey: string) => {
       if (!learnerId) throw new ApiError(0, 'no_learner', 'Choose a learner first.');
-      // TODO(quran-lock): this is the device-local date, but the server's Quran Lock
-      // evaluates "today" in daily_portion_settings.timezone. They can disagree
-      // (travel, device clock zone), so a done tap may count toward a different day.
-      const date = localDate();
+      // The server's Quran Lock decides the day in daily_portion_settings.timezone, which
+      // can differ from the device zone (travel, clock zone). Send the date in that zone.
+      const date = doneDate(qc, learnerId);
       const requestId = createRequestId();
       const path = `/v1/learners/${learnerId}/daily-portion/done`;
       const body = { verse_key: verseKey, date, request_id: requestId };
@@ -261,7 +269,7 @@ export function useMarkDone(learnerId: string | null) {
       // The goal flipped to met on this tap: open "session complete", once per learner per day.
       if (live && learnerId && ctx.previous?.today.completed !== true && state.today.completed) {
         const celebration = useCelebration.getState();
-        const date = localDate();
+        const date = doneDate(qc, learnerId);
         if (celebration.shouldShow(learnerId, date)) {
           celebration.markShown(learnerId, date);
           router.push('/done');

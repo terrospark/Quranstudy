@@ -7,7 +7,8 @@ import { useCelebration, useLearner } from '../../state/learner';
 import { api } from '../client';
 import { useFamilyWeek } from '../family';
 import { unlockForToday } from '../../features/quranLock/sync';
-import { localDate, useActiveLearnerId, useMarkDone } from '../queries';
+import { dateInTimeZone } from '../dates';
+import { doneDate, localDate, useActiveLearnerId, useMarkDone } from '../queries';
 import type { DailyPortionState } from '../types';
 
 jest.mock('../client', () => {
@@ -104,6 +105,62 @@ function dailyPortion(remaining: number, done: string[], completed = false): Dai
 const dailyPortionJson = (remaining: number, done: string[], completed = remaining === 0) => ({
   today: { date: localDate(), amount_done: done.length, completed },
   portion: { from: '1:1', to: '1:2', keys: ['1:1', '1:2'], total: 2, done, remaining },
+});
+
+describe('done date time zone', () => {
+  // 2026-11-23 23:30 UTC: already the 24th in Lagos (UTC+1), still the 23rd in Honolulu (UTC-10).
+  const instant = new Date('2026-11-23T23:30:00Z');
+
+  it('formats the date in the given zone and falls back for a bad or missing zone', () => {
+    expect(dateInTimeZone('Africa/Lagos', instant)).toBe('2026-11-24');
+    expect(dateInTimeZone('Pacific/Honolulu', instant)).toBe('2026-11-23');
+    expect(dateInTimeZone('Not/AZone', instant)).toBe(localDate(instant));
+    expect(dateInTimeZone(null, instant)).toBe(localDate(instant));
+  });
+
+  it('uses the stored daily-portion zone, not the device zone', () => {
+    qc.setQueryData(['daily-portion', 'a'], {
+      ...dailyPortion(2, []),
+      settings: { unit: 'ayahs', amount: 2, reminderTime: null, timezone: 'Africa/Lagos' },
+    });
+    qc.setQueryData(['daily-portion', 'b'], {
+      ...dailyPortion(2, []),
+      settings: { unit: 'ayahs', amount: 2, reminderTime: null, timezone: 'Pacific/Honolulu' },
+    });
+    expect(doneDate(qc, 'a', instant)).toBe('2026-11-24');
+    expect(doneDate(qc, 'b', instant)).toBe('2026-11-23');
+  });
+
+  it('falls back to the device date with no cached settings or an invalid zone', () => {
+    expect(doneDate(qc, 'none', instant)).toBe(localDate(instant));
+    qc.setQueryData(['daily-portion', 'a'], dailyPortion(2, []));
+    expect(doneDate(qc, 'a', instant)).toBe(localDate(instant));
+    qc.setQueryData(['daily-portion', 'bad'], {
+      ...dailyPortion(2, []),
+      settings: { unit: 'ayahs', amount: 2, reminderTime: null, timezone: 'Not/AZone' },
+    });
+    expect(doneDate(qc, 'bad', instant)).toBe(localDate(instant));
+  });
+
+  it('sends the stored-zone date in the done request body', async () => {
+    jest.useFakeTimers({ doNotFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'setImmediate', 'nextTick', 'queueMicrotask'] });
+    jest.setSystemTime(instant);
+    try {
+      qc.setQueryData(['daily-portion', 'a'], {
+        ...dailyPortion(2, []),
+        settings: { unit: 'ayahs', amount: 2, reminderTime: null, timezone: 'Africa/Lagos' },
+      });
+      apiMock.mockResolvedValue(dailyPortionJson(1, ['1:1']));
+      const { result } = await renderHook(() => useMarkDone('a'), { wrapper });
+      await act(async () => {
+        result.current.mutate('1:1');
+      });
+      await waitFor(() => expect(apiMock).toHaveBeenCalledTimes(1));
+      expect(apiMock.mock.calls[0][1].body.date).toBe('2026-11-24');
+    } finally {
+      jest.useRealTimers();
+    }
+  });
 });
 
 describe('useMarkDone quran lock', () => {
