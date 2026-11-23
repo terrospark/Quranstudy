@@ -1,7 +1,7 @@
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
 import type { ReactNode } from 'react';
-import { Divider, HStack, Image, Picker, Spacer, Text, Toggle, VStack } from '@expo/ui/swift-ui';
+import { Button, Divider, HStack, Image, Picker, Spacer, Text, Toggle, VStack } from '@expo/ui/swift-ui';
 import {
   accessibilityElement,
   accessibilityLabel,
@@ -292,7 +292,19 @@ export function SettingsSwift() {
   const locale = Intl.DateTimeFormat().resolvedOptions().locale;
 
   return (
-    <SwiftScreen title={copy.settingsTitle} column="narrow" testID="settings-swift">
+    <SwiftScreen
+      title={copy.settingsTitle}
+      column="narrow"
+      testID="settings-swift"
+      leading={
+        <Button
+          label="Back"
+          systemImage="chevron.left"
+          onPress={() => (router.canGoBack() ? router.back() : router.replace('/today'))}
+          modifiers={[accessibilityLabel('Back')]}
+        />
+      }
+    >
       <PrayerSettingsSwift />
 
       <Group title={copy.settingsReading}>

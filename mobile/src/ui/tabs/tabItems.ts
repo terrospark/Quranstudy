@@ -8,7 +8,7 @@ type MaterialIcon = Extract<MaterialIconProps['md'], string>;
 
 /** One tab, as both bars draw it: the native bar on phones, the tablet bar on iPad. */
 export interface TabItem {
-  name: 'today' | 'read' | 'journey' | 'memorize' | 'settings';
+  name: 'today' | 'read' | 'journey' | 'memorize';
   label: string;
   sf: SFSymbol;
   sfSelected: SFSymbol;
@@ -20,10 +20,9 @@ export interface TabItem {
 
 export const TAB_ITEMS: readonly TabItem[] = [
   { name: 'today', label: 'Today', sf: 'sun.max', sfSelected: 'sun.max.fill', md: 'light_mode', icon: 'sun' },
-  { name: 'read', label: 'Read', sf: 'book', sfSelected: 'book.fill', md: 'menu_book', icon: 'book' },
-  { name: 'journey', label: 'Journey', sf: 'chart.line.uptrend.xyaxis', sfSelected: 'chart.line.uptrend.xyaxis', md: 'monitoring', icon: 'journey' },
+  { name: 'read', label: 'Surahs', sf: 'book', sfSelected: 'book.fill', md: 'menu_book', icon: 'book' },
+  { name: 'journey', label: 'Progress', sf: 'chart.line.uptrend.xyaxis', sfSelected: 'chart.line.uptrend.xyaxis', md: 'monitoring', icon: 'journey' },
   { name: 'memorize', label: 'Practice', sf: 'dumbbell', sfSelected: 'dumbbell.fill', md: 'fitness_center', icon: 'dumbbell' },
-  { name: 'settings', label: 'Settings', sf: 'gearshape', sfSelected: 'gearshape.fill', md: 'settings', icon: 'gear' },
 ];
 
 export const SEARCH_TAB = { name: 'search', label: copy.search, sf: 'magnifyingglass', md: 'search', icon: 'search' } as const;

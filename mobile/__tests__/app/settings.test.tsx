@@ -9,7 +9,7 @@ import SignIn from '../../app/sign-in';
 import TabsLayout from '../../app/(tabs)/_layout';
 import Today from '../../app/(tabs)/today';
 import Family from '../../app/family/index';
-import Settings from '../../app/(tabs)/settings';
+import Settings from '../../app/settings';
 import Profile from '../../app/account/profile';
 import { useThemeSettings } from '../../src/theme/settings';
 import { Alert, type AlertButton } from 'react-native';
@@ -69,7 +69,7 @@ const routes = {
   '(tabs)/read': () => null,
   '(tabs)/memorize': () => null,
   'family/index': Family,
-  '(tabs)/settings': Settings,
+  'settings': Settings,
   'account/profile': Profile,
 };
 

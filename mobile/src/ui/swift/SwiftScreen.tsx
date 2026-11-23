@@ -28,6 +28,8 @@ type Props = {
   title: string;
   /** Trailing toolbar content, e.g. the profile button. */
   trailing?: ReactNode;
+  /** Leading toolbar content, e.g. a Back button on a screen pushed above the tabs. */
+  leading?: ReactNode;
   onRefresh?: () => Promise<void>;
   /** The page fill behind the content (a colour or gradient, edge to edge); the paper colour by default. */
   wash?: ShapeStyle;
@@ -41,7 +43,7 @@ type Props = {
  * One SwiftUI host per tab screen (spec §4.6): a navigation stack with the native large title and
  * toolbar over a scroll view of content, with room at the bottom for the tab bar and the pill.
  */
-export function SwiftScreen({ title, trailing, onRefresh, wash, column = 'wide', testID, children }: Props) {
+export function SwiftScreen({ title, trailing, leading, onRefresh, wash, column = 'wide', testID, children }: Props) {
   const j = useJariya();
   const { margin, columnWidth } = useLayout();
   const insets = useSafeAreaInsets();
@@ -77,9 +79,10 @@ export function SwiftScreen({ title, trailing, onRefresh, wash, column = 'wide',
                 <Spacer testID="swift-bottom-clearance" minLength={bottomClearance} />
               </VStack>
             </ScrollView>
-            {trailing ? (
+            {trailing || leading ? (
               <Toolbar.Content>
-                <ToolbarItem placement="topBarTrailing">{trailing}</ToolbarItem>
+                {leading ? <ToolbarItem placement="topBarLeading">{leading}</ToolbarItem> : null}
+                {trailing ? <ToolbarItem placement="topBarTrailing">{trailing}</ToolbarItem> : null}
               </Toolbar.Content>
             ) : null}
           </Toolbar>

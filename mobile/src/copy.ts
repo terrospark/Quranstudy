@@ -11,7 +11,7 @@ const unitLabel = (n: number, unit: Unit) => UNITS[unit][n === 1 ? 0 : 1];
 export const copy = Object.freeze({
   search: 'Search',
   searchPlaceholder: 'Search the Qur’an',
-  journey: 'Journey',
+  journey: 'Progress',
   journeyTagline: 'Build your connection with the Quran, one day at a time.',
   journeyConsistency: 'Consistency',
   journeyGoalCompletion: 'Goal completion',

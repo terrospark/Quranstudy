@@ -51,7 +51,6 @@ const routes = {
   "(tabs)/today": () => <Text>Today screen</Text>,
   "(tabs)/read": () => <Text>Read screen</Text>,
   "(tabs)/memorize": () => <Text>Memorize screen</Text>,
-  "(tabs)/settings": () => <Text>Settings screen</Text>,
   "(tabs)/search/_layout": SearchLayout,
   "(tabs)/search/index": () => <Text>Search screen</Text>,
 };
@@ -92,7 +91,6 @@ it("draws the system tab bar with six triggers and a search role", async () => {
     "read",
     "journey",
     "memorize",
-    "settings",
     "search",
   ]);
   const searchIndex = triggers.length - 1;
@@ -101,7 +99,7 @@ it("draws the system tab bar with six triggers and a search role", async () => {
     triggers
       .slice(0, searchIndex)
       .map((t) => part(t, NativeTabs.Trigger.Label)?.props.children),
-  ).toEqual(["Today", "Read", "Journey", "Practice", "Settings"]);
+  ).toEqual(["Today", "Surahs", "Progress", "Practice"]);
   const icons = triggers.map((t) => part(t, NativeTabs.Trigger.Icon)?.props);
   expect(icons.slice(0, searchIndex)).toEqual([
     { sf: { default: "sun.max", selected: "sun.max.fill" }, md: "light_mode" },
@@ -113,10 +111,6 @@ it("draws the system tab bar with six triggers and a search role", async () => {
     {
       sf: { default: "dumbbell", selected: "dumbbell.fill" },
       md: "fitness_center",
-    },
-    {
-      sf: { default: "gearshape", selected: "gearshape.fill" },
-      md: "settings",
     },
   ]);
   // Search keeps iOS's own glyph (no sf) but needs a Material icon and a label on Android.
@@ -192,7 +186,7 @@ describe("on a tablet", () => {
     expect(screen.getByTestId("tablet-tab-bar")).toBeTruthy();
     expect(seen).toHaveLength(0);
     expect(screen.getByText("Today screen")).toBeTruthy();
-    await fireEvent.press(screen.getByRole("tab", { name: "Read" }));
+    await fireEvent.press(screen.getByRole("tab", { name: "Surahs" }));
     expect(screen.getByText("Read screen")).toBeTruthy();
     expect(screen).toHavePathname("/read");
     await fireEvent.press(screen.getByRole("tab", { name: "Search" }));

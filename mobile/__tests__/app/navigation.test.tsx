@@ -4,7 +4,7 @@ import { renderRouter, type RenderRouterResult } from 'expo-router/testing-libra
 import { Text } from 'react-native';
 import RootLayout from '../../app/_layout';
 import TabsLayout from '../../app/(tabs)/_layout';
-import Settings from '../../app/(tabs)/settings';
+import Settings from '../../app/settings';
 import Family from '../../app/family/index';
 import Remove from '../../app/family/remove';
 import Index from '../../app/index';
@@ -65,7 +65,7 @@ const routes = {
   ),
   '(tabs)/read': () => <Text>Read screen</Text>,
   '(tabs)/memorize': () => <Text>Memorize screen</Text>,
-  '(tabs)/settings': Settings,
+  'settings': Settings,
   '(tabs)/search/_layout': SearchLayout,
   '(tabs)/search/index': SearchTab,
   'family/index': Family,
@@ -106,28 +106,31 @@ beforeEach(() => {
 });
 
 describe('four-tab navigation', () => {
-  it('/settings opens the Settings tab and /family opens Family as a stack screen with Back', async () => {
+  it('/settings opens Settings as a stack screen above the tabs and /family opens Family above it, each with Back', async () => {
     const r = await renderRouter(routes, { initialUrl: '/today' });
     await until(() => screen.getByText('Today screen'));
 
-    // The profile button switches to the Settings tab, without a second tabs navigator.
+    // The profile button pushes Settings above the tabs, without a second tabs navigator.
     await fireEvent.press(await until(() => screen.getByRole('button', { name: 'Profile and settings' })));
     await until(() => screen.getByRole('button', { name: 'Profile, Your account and data' }));
     expect(screen).toHavePathname('/settings');
-    expect(rootStack(r)).toEqual(['(tabs)']);
-    expect(stackNames(r)).toContain('settings');
-    // A tab root has no Back or Done.
-    expect(screen.queryByRole('button', { name: 'Back' })).toBeNull();
+    expect(rootStack(r)).toEqual(['(tabs)', 'settings']);
+    expect(screen.getByRole('button', { name: 'Back' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Done' })).toBeNull();
 
     await act(async () => router.push('/family'));
     await until(() => screen.getByText('Add a child'));
     expect(screen).toHavePathname('/family');
-    expect(rootStack(r)).toEqual(['(tabs)', 'family/index']);
+    expect(rootStack(r)).toEqual(['(tabs)', 'settings', 'family/index']);
 
     await fireEvent.press(screen.getByRole('button', { name: 'Back' }));
     await until(() => screen.getByRole('button', { name: 'Profile, Your account and data' }));
     expect(screen).toHavePathname('/settings');
+    expect(rootStack(r)).toEqual(['(tabs)', 'settings']);
+
+    // Back from Settings returns to the tab it was opened from.
+    await fireEvent.press(screen.getByRole('button', { name: 'Back' }));
+    await until(() => screen.getByText('Today screen'));
     expect(rootStack(r)).toEqual(['(tabs)']);
   });
 
@@ -158,7 +161,7 @@ describe('four-tab navigation', () => {
     await fireEvent.press(await until(() => screen.getByRole('button', { name: 'Family' })));
     await until(() => screen.getByText('Add a child'));
     expect(screen).toHavePathname('/family');
-    expect(rootStack(r)).toEqual(['(tabs)', 'family/index']);
+    expect(rootStack(r)).toEqual(['settings', 'family/index']);
   });
 
   it('the /search deep link opens the Search tab', async () => {
@@ -168,7 +171,7 @@ describe('four-tab navigation', () => {
     expect(rootStack(r)).toEqual(['(tabs)']);
   });
 
-  it('opening Settings from the avatar on Read leaves a single tab shell', async () => {
+  it('opening Settings from the avatar on Surahs leaves a single tab shell', async () => {
     const r = await renderRouter(
       { ...routes, '(tabs)/today': () => <Text>Today screen</Text>, '(tabs)/read': () => <ProfileButton /> },
       { initialUrl: '/read' },
@@ -176,7 +179,7 @@ describe('four-tab navigation', () => {
     await fireEvent.press(await until(() => screen.getByRole('button', { name: 'Profile and settings' })));
     await until(() => screen.getByRole('button', { name: 'Profile, Your account and data' }));
     expect(screen).toHavePathname('/settings');
-    expect(rootStack(r)).toEqual(['(tabs)']);
+    expect(rootStack(r)).toEqual(['(tabs)', 'settings']);
     expect(stackNames(r).filter((n) => n === '(tabs)')).toHaveLength(1);
   });
 });
@@ -219,14 +222,14 @@ describe('removing a child', () => {
     await act(async () => router.push('/family'));
     await until(() => screen.getByText('Add a child'));
     await removeYusuf();
-    await waitFor(() => expect(rootStack(r)).toEqual(['(tabs)', 'family/index']));
+    await waitFor(() => expect(rootStack(r)).toEqual(['settings', 'family/index']));
     expect(screen).toHavePathname('/family');
     expect(stackNames(r)).not.toContain('family/[id]');
 
     // Back leaves Family for the Settings tab it came from, not the removed profile.
     expect(router.canGoBack()).toBe(true);
     await act(async () => router.back());
-    await waitFor(() => expect(rootStack(r)).toEqual(['(tabs)']));
+    await waitFor(() => expect(rootStack(r)).toEqual(['settings']));
     expect(screen).toHavePathname('/settings');
   });
 

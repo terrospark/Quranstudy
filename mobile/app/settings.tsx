@@ -1,27 +1,32 @@
 import { router } from 'expo-router';
 import Constants from 'expo-constants';
 import type { ReactNode } from 'react';
-import { StyleSheet, Switch, View } from 'react-native';
-import { useActiveLearnerId } from '../../src/api/queries';
-import { useReadingStats } from '../../src/api/reading';
-import { TOTAL_AYAT } from '../../src/api/types';
-import { formatCompact, formatPercent } from '../../src/format';
-import { copy } from '../../src/copy';
-import { APPEARANCES, FAMILIES } from '../../src/features/settings/options';
-import { shareJariya } from '../../src/features/settings/share';
-import { useThemeSettings } from '../../src/theme/settings';
-import { useJariya } from '../../src/theme/theme';
-import { LargeTitle } from '../../src/ui/LargeTitle';
-import { SegmentedControl } from '../../src/ui/native/SegmentedControl';
-import { useTabContentInset } from '../../src/ui/NowPlaying';
-import { Card } from '../../src/ui/primitives/Card';
-import { Column } from '../../src/ui/primitives/Column';
-import { Row } from '../../src/ui/primitives/Row';
-import { SettingsSwift } from '../../src/screens/settings/SettingsSwift';
-import { swiftUIScreens } from '../../src/ui/swift/available';
-import { useTips } from '../../src/state/tips';
-import { SectionLabel } from '../../src/ui/primitives/EditorialText';
-import { PrayerSettingsPanel } from '../../src/features/settings/PrayerSettings';
+import { Pressable, StyleSheet, Switch, View } from 'react-native';
+import { AccessibleText as Text } from '../src/ui/AccessibleText';
+import { type as font } from '../src/theme/type';
+import { useActiveLearnerId } from '../src/api/queries';
+import { useReadingStats } from '../src/api/reading';
+import { TOTAL_AYAT } from '../src/api/types';
+import { formatCompact, formatPercent } from '../src/format';
+import { copy } from '../src/copy';
+import { APPEARANCES, FAMILIES } from '../src/features/settings/options';
+import { shareJariya } from '../src/features/settings/share';
+import { useThemeSettings } from '../src/theme/settings';
+import { useJariya } from '../src/theme/theme';
+import { LargeTitle } from '../src/ui/LargeTitle';
+import { SegmentedControl } from '../src/ui/native/SegmentedControl';
+import { useTabContentInset } from '../src/ui/NowPlaying';
+import { Card } from '../src/ui/primitives/Card';
+import { Column } from '../src/ui/primitives/Column';
+import { Row } from '../src/ui/primitives/Row';
+import { SettingsSwift } from '../src/screens/settings/SettingsSwift';
+import { swiftUIScreens } from '../src/ui/swift/available';
+import { useTips } from '../src/state/tips';
+import { SectionLabel } from '../src/ui/primitives/EditorialText';
+import { PrayerSettingsPanel } from '../src/features/settings/PrayerSettings';
+
+// A stack screen above the tabs, opened from the profile button.
+const leave = () => (router.canGoBack() ? router.back() : router.replace('/today'));
 
 /** SwiftUI on iOS (spec §4.6); the React Native screen everywhere else. */
 export default function Settings() {
@@ -61,7 +66,15 @@ export function SettingsNative() {
   const locale = Intl.DateTimeFormat().resolvedOptions().locale;
 
   return (
-    <LargeTitle title={copy.settingsTitle} bottomInset={contentInset}>
+    <LargeTitle
+      title={copy.settingsTitle}
+      bottomInset={contentInset}
+      top={
+        <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={leave} style={styles.back}>
+          <Text style={[styles.backText, { color: j.accent }]}>‹ Back</Text>
+        </Pressable>
+      }
+    >
       <Column wide style={styles.stack}>
         <PrayerSettingsPanel />
         <Section title={copy.settingsReading}>
@@ -146,6 +159,8 @@ export function SettingsNative() {
 }
 
 const styles = StyleSheet.create({
+  back: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' },
+  backText: { fontFamily: font.uiSemiBold, fontSize: 16 },
   stack: { gap: 16, paddingTop: 4 },
   section: { gap: 8 },
   sectionTitle: { marginHorizontal: 8 },

@@ -53,7 +53,7 @@ describe('TabletTabBar', () => {
 
     // The focused tab emits (so a stack can pop to top) but does not navigate again.
     p.navigateToTab.mockClear();
-    await fireEvent.press(screen.getByRole('tab', { name: 'Read' }));
+    await fireEvent.press(screen.getByRole('tab', { name: 'Surahs' }));
     expect(p.emitter.emit).toHaveBeenLastCalledWith({ type: 'tabPress', target: 'read-k', canPreventDefault: true });
     expect(p.navigateToTab).not.toHaveBeenCalled();
   });
@@ -61,7 +61,7 @@ describe('TabletTabBar', () => {
   it('respects a prevented tabPress', async () => {
     const p = props(0, true);
     await render(bar(p));
-    await fireEvent.press(screen.getByRole('tab', { name: 'Settings' }));
+    await fireEvent.press(screen.getByRole('tab', { name: 'Practice' }));
     expect(p.navigateToTab).not.toHaveBeenCalled();
   });
 
@@ -87,7 +87,7 @@ describe('TabletTabBar', () => {
       expect(contrast(j.muted, j.surface)).toBeGreaterThanOrEqual(3);
       const selected = screen.getByText('Today');
       expect(StyleSheet.flatten(selected.props.style).color).toBe(j.tabActiveInk);
-      expect(StyleSheet.flatten(screen.getByText('Read').props.style).color).toBe(j.muted);
+      expect(StyleSheet.flatten(screen.getByText('Surahs').props.style).color).toBe(j.muted);
       const indicators = screen.getAllByTestId('tab-indicator');
       expect(indicators).toHaveLength(1);
       expect(StyleSheet.flatten(indicators[0].props.style).backgroundColor).toBe(j.tabActive);

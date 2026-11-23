@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import { Share } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import Settings from '../../app/(tabs)/settings';
+import Settings from '../../app/settings';
 import { useActiveLearnerId, useMe } from '../../src/api/queries';
 import { useReadingStats } from '../../src/api/reading';
 import { copy } from '../../src/copy';

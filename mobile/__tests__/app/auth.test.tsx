@@ -9,7 +9,7 @@ import Index from '../../app/index';
 import SignIn from '../../app/sign-in';
 import TabsLayout from '../../app/(tabs)/_layout';
 import Family from '../../app/family/index';
-import Settings from '../../app/(tabs)/settings';
+import Settings from '../../app/settings';
 
 jest.mock('expo-font', () => ({
   ...jest.requireActual('expo-font'),
@@ -60,7 +60,7 @@ const routes = {
   '(tabs)/read': () => null,
   '(tabs)/memorize': () => null,
   'family/index': Family,
-  '(tabs)/settings': Settings,
+  'settings': Settings,
 };
 
 beforeEach(() => {
