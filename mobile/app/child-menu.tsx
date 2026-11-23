@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { childSignOut } from '../src/api/childSession';
 import { PIN_RE } from '../src/api/childLink';
 import { useActiveLearnerId, useMe } from '../src/api/queries';
+import { useIsChildDevice } from '../src/state/childDevice';
 import { useJariya } from '../src/theme/theme';
 import { AccessibleText as Text } from '../src/ui/AccessibleText';
 
@@ -13,6 +14,7 @@ export default function ChildMenu() {
   const { data: me } = useMe();
   const id = useActiveLearnerId();
   const name = me?.learners.find((l) => l.id === id)?.displayName;
+  const isChildDevice = useIsChildDevice();
   const [asking, setAsking] = useState(false);
   const [pin, setPin] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -39,6 +41,16 @@ export default function ChildMenu() {
         {name ? `Salam, ${name}` : 'My profile'}
       </Text>
       <Text style={[styles.note, { color: j.soft }]}>Your reading and practice are saved to your profile.</Text>
+      {isChildDevice && (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Quran Lock"
+          onPress={() => router.push('/quran-lock')}
+          style={styles.link}
+        >
+          <Text style={[styles.linkText, { color: j.accent }]}>Quran Lock</Text>
+        </Pressable>
+      )}
       {asking ? (
         <View style={{ gap: 12 }}>
           <Text style={[styles.note, { color: j.ink }]}>A parent needs to type their PIN to sign out.</Text>

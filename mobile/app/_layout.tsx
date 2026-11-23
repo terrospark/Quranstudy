@@ -63,6 +63,7 @@ function Gate() {
         </Stack.Protected>
         <Stack.Screen name="child-join" options={{ presentation: 'modal' }} />
         <Stack.Screen name="child-menu" options={{ ...sheet, sheetAllowedDetents: [0.5, 1] }} />
+        <Stack.Screen name="quran-lock" />
         <Stack.Screen name="sign-in" options={{ presentation: 'modal' }} />
         <Stack.Screen name="account/privacy" />
         <Stack.Screen name="account/about" />

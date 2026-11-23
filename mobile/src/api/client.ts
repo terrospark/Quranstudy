@@ -51,8 +51,8 @@ async function readJson(res: Response): Promise<unknown> {
   }
 }
 
-async function failure(res: Response): Promise<ApiError> {
-  const body = await readJson(res);
+async function failure(res: Response, read?: unknown): Promise<ApiError> {
+  const body = read !== undefined ? read : await readJson(res);
   const j = typeof body === 'object' && body !== null ? (body as Record<string, unknown>) : {};
   // Server shape is { error: { code, message } }; flat { error, message } is a fallback.
   const nested = typeof j.error === 'object' && j.error !== null ? (j.error as Record<string, unknown>) : null;
@@ -93,6 +93,10 @@ export async function api<T>(path: string, init: ApiInit = {}): Promise<T> {
   let res = await send(path, init, sentToken);
 
   if (res.status === 401) {
+    // A wrong parent PIN on a child's phone is also a 401, but the session is fine: show the error.
+    const body = await readJson(res);
+    const err = await failure(res, body ?? {});
+    if (err.code === 'wrong_pin') throw err;
     let token: string | null = null;
     // Another request may already have refreshed while this one was in flight.
     const current = (await supabase.auth.getSession()).data.session?.access_token ?? null;
