@@ -4,6 +4,19 @@ Two questions decide whether ADR 0001 works on real phones. Run them on a **phys
 
 Phone model and Android version: ______  Vendor skin (Samsung One UI, Xiaomi, Tecno, etc.): ______
 
+## What Google's docs already tell us (read 2026-11-23, no phone needed)
+
+Sources: https://developer.android.com/about/versions/14/changes/fgs-types-required and https://developer.android.com/about/versions/15/behavior-changes-15
+
+- **Android 14+, apps targeting API 34+:** every foreground service must declare a type, or `startForeground()` throws `MissingForegroundServiceTypeException`. None of the named types fits an app-lock monitor except **`specialUse`**. It needs the normal permissions `FOREGROUND_SERVICE` and `FOREGROUND_SERVICE_SPECIAL_USE`, a `<property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE">` explaining the use, and a declaration in Play Console (Policy > App content). Google reviews that explanation, so the review outcome is **unverified**.
+- **`systemExempted` is not available to us.** It is reserved for device owner, profile owner, device admin and similar. Only the strict-mode tier (B3b) could use it.
+- **No timeout for `specialUse`.** The 6-hour-per-24-hours limit in Android 15 applies to `dataSync` and `mediaProcessing`. `shortService` stops after about 3 minutes, so it is unsuitable. Do not use `dataSync` for the lock.
+- **Android 15 and `BOOT_COMPLETED`:** a boot receiver may not start `dataSync`, `camera`, `mediaPlayback`, `phoneCall`, `mediaProjection` or `microphone` services. `specialUse` is not on that list, so the lock service can restart after a reboot.
+- **Android 15 and the overlay permission:** `SYSTEM_ALERT_WINDOW` no longer lets an app start a foreground service from the background unless it also has a **visible** `TYPE_APPLICATION_OVERLAY` window first. If the service is killed and needs restarting from the background, restart it from a visible overlay, from a boot receiver, or from a user tap on the app. This needs a test on Android 15.
+- **Background activity launches** have been restricted since Android 10. The lock screen must therefore be an overlay window, not an activity the service launches. Tapping "Start today's Daily Portion" on the overlay to open Jariya is a user action, but test it.
+- **Not checked:** Android 16 behavior changes, and vendor-specific killing of background services on Tecno, Infinix, Xiaomi and Samsung. The phone test covers the second.
+- On an Android 11 phone none of the Android 14 and 15 rules apply, even to an app built for API 35, because they depend on the OS version the app runs on.
+
 ## Spike A: can Usage Access plus an overlay block apps in the background on Android 14+?
 
 Test app: a small Expo or native app that polls `UsageStatsManager` every 1 second from a foreground service, and shows a full-screen overlay (`SYSTEM_ALERT_WINDOW`) when the foreground app is not on the allowlist (allow: itself, Phone, Settings).
