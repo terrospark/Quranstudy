@@ -14,6 +14,7 @@ import { ApiError } from '../../src/api/client';
 import { localDate, useActiveLearnerId, useChapters, useMe, useDailyPortion } from '../../src/api/queries';
 import type { Me } from '../../src/api/types';
 import { usePlayer } from '../../src/audio/player';
+import { config } from '../../src/config';
 import { haptics } from '../../src/haptics';
 import { useLearner } from '../../src/state/learner';
 import { palette } from '../../src/theme/palettes';
@@ -100,6 +101,7 @@ const dailyPortionWith = (settings: typeof SETTINGS | null) =>
   });
 
 beforeEach(() => {
+  config.quranLockEnabled = false;
   jest.clearAllMocks();
   // These tests pin Noor colours; Sand is the default since the redesign.
   useThemeSettings.setState({ family: 'noor' });
@@ -238,7 +240,13 @@ describe('Child page', () => {
     expect(router.push).toHaveBeenCalledWith({ pathname: '/family/remove', params: { id: 'l2' } });
   });
 
+  it('a child profile has no Quran Lock row while the feature flag is off', async () => {
+    await render(wrap(<Child />));
+    expect(screen.queryByRole('button', { name: /^Quran Lock/ })).toBeNull();
+  });
+
   it('a child profile has a Quran Lock row that opens the parent screen', async () => {
+    config.quranLockEnabled = true;
     await render(wrap(<Child />));
     await press('Quran Lock: Keep other apps closed until the goal is done');
     expect(router.push).toHaveBeenCalledWith({ pathname: '/family/quran-lock', params: { id: 'l2' } });

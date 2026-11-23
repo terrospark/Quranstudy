@@ -16,6 +16,17 @@ describe('config', () => {
     });
   });
 
+  it('keeps Quran Lock off unless EXPO_PUBLIC_QURAN_LOCK=1', () => {
+    delete process.env.EXPO_PUBLIC_QURAN_LOCK;
+    jest.isolateModules(() => {
+      expect(jest.requireActual<typeof import('../config')>('../config').config.quranLockEnabled).toBe(false);
+    });
+    process.env.EXPO_PUBLIC_QURAN_LOCK = '1';
+    jest.isolateModules(() => {
+      expect(jest.requireActual<typeof import('../config')>('../config').config.quranLockEnabled).toBe(true);
+    });
+  });
+
   it('uses EXPO_PUBLIC_API_BASE_URL when set', () => {
     process.env.EXPO_PUBLIC_API_BASE_URL = 'http://example.test:9999';
     jest.isolateModules(() => {

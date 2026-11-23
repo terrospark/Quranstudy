@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { childSignOut } from '../src/api/childSession';
 import { PIN_RE } from '../src/api/childLink';
 import { useActiveLearnerId, useMe } from '../src/api/queries';
+import { config } from '../src/config';
 import { useIsChildDevice } from '../src/state/childDevice';
 import { useJariya } from '../src/theme/theme';
 import { AccessibleText as Text } from '../src/ui/AccessibleText';
@@ -41,7 +42,7 @@ export default function ChildMenu() {
         {name ? `Salam, ${name}` : 'My profile'}
       </Text>
       <Text style={[styles.note, { color: j.soft }]}>Your reading and practice are saved to your profile.</Text>
-      {isChildDevice && (
+      {isChildDevice && config.quranLockEnabled && (
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Quran Lock"

@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import ChildMenu from '../../app/child-menu';
+import { config } from '../../src/config';
 import { useChildDevice } from '../../src/state/childDevice';
 
 jest.mock('expo-router', () => ({
@@ -17,13 +18,26 @@ jest.mock('@react-native-async-storage/async-storage', () =>
 jest.mock('../../src/api/childSession', () => ({ childSignOut: jest.fn() }));
 
 describe('Child menu Quran Lock link', () => {
-  beforeEach(() => jest.clearAllMocks());
+  beforeEach(() => {
+    jest.clearAllMocks();
+    config.quranLockEnabled = true;
+  });
+  afterAll(() => {
+    config.quranLockEnabled = false;
+  });
 
   it('opens Quran Lock on a child device', async () => {
     useChildDevice.setState({ learnerId: 'l2' });
     await render(<ChildMenu />);
     await fireEvent.press(screen.getByLabelText('Quran Lock'));
     expect(router.push).toHaveBeenCalledWith('/quran-lock');
+  });
+
+  it('is hidden on a child device while the feature flag is off', async () => {
+    config.quranLockEnabled = false;
+    useChildDevice.setState({ learnerId: 'l2' });
+    await render(<ChildMenu />);
+    expect(screen.queryByLabelText('Quran Lock')).toBeNull();
   });
 
   it('is not shown on a parent device', async () => {

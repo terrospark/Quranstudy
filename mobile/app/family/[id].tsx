@@ -16,6 +16,7 @@ import { haptics } from '../../src/haptics';
 import { useJariya } from '../../src/theme/theme';
 import { ErrorCard } from '../../src/ui/ErrorCard';
 import { Glass } from '../../src/ui/Glass';
+import { config } from '../../src/config';
 import { LargeTitle } from '../../src/ui/LargeTitle';
 import { Shimmer } from '../../src/ui/Shimmer';
 
@@ -232,7 +233,7 @@ export default function ChildPage() {
           />
         )}
 
-        {!own && (
+        {!own && config.quranLockEnabled && (
           <SettingCard
             label={copy.quranLockTitle}
             value={copy.quranLockRowValue}

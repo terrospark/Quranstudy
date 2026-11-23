@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { AppState } from 'react-native';
+import { config } from '../../config';
 import { useChildDevice } from '../../state/childDevice';
 import { registerQuranLockTask } from './backgroundTask';
 import { syncQuranLock } from './sync';
@@ -12,7 +13,7 @@ import { syncQuranLock } from './sync';
 export function useQuranLockSync(): void {
   const learnerId = useChildDevice((s) => s.learnerId);
   useEffect(() => {
-    if (!learnerId) return;
+    if (!config.quranLockEnabled || !learnerId) return;
     void registerQuranLockTask();
     void syncQuranLock(learnerId).catch(() => {});
     const sub = AppState.addEventListener('change', (s) => {
