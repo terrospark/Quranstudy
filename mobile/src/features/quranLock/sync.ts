@@ -3,14 +3,14 @@ import { api, ApiError } from '../../api/client';
 import { quranLockNative, type TamperType } from '../../native/quranLock';
 import { drainOutbox } from '../../sync/drain';
 import { currentUserId } from '../../sync/identity';
+import { CACHE_KEY, TAMPER_KEY, clearQuranLockLocal } from './clearLocal';
 
 // Past this long without a successful check-in the native guard fails open, so
 // a dead phone or lost network can never lock a child out for good.
 export const FAIL_OPEN_AFTER_MS = 86_400_000;
 export const OPEN_APP_URI = 'jariya://today';
 
-const CACHE_KEY = 'jariya.quran-lock.cache';
-const TAMPER_KEY = 'jariya.quran-lock.tamper-pending';
+export { clearQuranLockLocal };
 
 interface LockCache {
   learnerId: string;

@@ -9,6 +9,7 @@ import { useReaderPosition } from './readerPosition';
 import { useBookmarks } from './bookmarks';
 import { useChildDevice } from './childDevice';
 import { useSleepTimer } from '../audio/sleepTimer';
+import { clearQuranLockLocal } from '../features/quranLock/clearLocal';
 
 /**
  * Drops everything the signed-out user left behind (shared family phone).
@@ -19,6 +20,8 @@ import { useSleepTimer } from '../audio/sleepTimer';
 export function resetSignedOutState(): void {
   queryClient.clear();
   void wipeAll();
+  // Shared phone: the next person must not inherit a child's native lock.
+  clearQuranLockLocal();
   usePlayer.getState().stop();
   useSleepTimer.getState().clear();
   useLearner.getState().setLearner(null);
