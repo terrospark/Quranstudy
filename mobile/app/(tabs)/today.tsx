@@ -32,6 +32,8 @@ import { ShimmerList } from '../../src/ui/Shimmer';
 import { rippleRefreshControl } from '../../src/ui/ripple/RippleRefresh';
 import { TodaySwift } from '../../src/screens/today/TodaySwift';
 import { swiftUIScreens } from '../../src/ui/swift/available';
+import { GuestAccountCard, GuestNudgeCard } from '../../src/features/guest/GuestCards';
+import { useIsGuest } from '../../src/state/auth';
 import { PrayerCard } from '../../src/features/prayer/PrayerCard';
 
 const WEEK = 7;
@@ -97,6 +99,7 @@ export function TodayNative() {
   const contentInset = useTabContentInset();
   const now = new Date();
   const band = dayBand(now);
+  const guest = useIsGuest();
   const me = useMe();
   const activeId = useActiveLearnerId();
   const setLearner = useLearner((s) => s.setLearner);
@@ -168,8 +171,9 @@ export function TodayNative() {
       <View style={styles.stack}>
         <QuickActionsStrip />
         <PrayerCard />
-        <SectionHeading title="Daily Practice" />
-        {meFailed && me.error ? (
+        {guest ? <GuestNudgeCard /> : null}
+        {guest ? null : <SectionHeading title="Daily Practice" />}
+        {guest ? null : meFailed && me.error ? (
           <ErrorCard error={me.error} onRetry={() => void me.refetch()} />
         ) : !me.data || !settled ? (
           <View style={styles.pad}>
@@ -213,7 +217,7 @@ export function TodayNative() {
         )}
         <SectionHeading title="Explore & Reflect" />
         <RootOfTheDayCard />
-        <MemorizeCard />
+        {guest ? <GuestAccountCard /> : <MemorizeCard />}
         <ReflectionCard />
       </View>
     </LargeTitle>

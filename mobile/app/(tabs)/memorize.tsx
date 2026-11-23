@@ -17,10 +17,14 @@ import { ProfileButton } from '../../src/ui/ProfileButton';
 import { useFirstFocus } from '../../src/ui/useFirstFocus';
 import { Card } from '../../src/ui/primitives/Card';
 import { PracticeSwift } from '../../src/screens/practice/PracticeSwift';
+import { GuestPractice } from '../../src/features/guest/GuestTabs';
+import { useIsGuest } from '../../src/state/auth';
 import { swiftUIScreens } from '../../src/ui/swift/available';
 
 /** SwiftUI on iOS (spec §4.6); the React Native screen everywhere else. */
 export default function Memorize() {
+  const guest = useIsGuest();
+  if (guest) return <GuestPractice />;
   return swiftUIScreens() ? <PracticeSwift /> : <MemorizeNative />;
 }
 

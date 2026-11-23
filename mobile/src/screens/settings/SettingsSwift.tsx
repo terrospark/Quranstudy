@@ -1,7 +1,7 @@
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
 import type { ReactNode } from 'react';
-import { Button, Divider, HStack, Image, Picker, Spacer, Text, Toggle, VStack } from '@expo/ui/swift-ui';
+import { Button, Divider, HStack, Image, Picker, RNHostView, Spacer, Text, Toggle, VStack } from '@expo/ui/swift-ui';
 import {
   accessibilityElement,
   accessibilityLabel,
@@ -32,6 +32,8 @@ import { SF } from '../../ui/native/Symbol';
 import { SwiftCard, SwiftScreen, SwiftSectionLabel, swiftFont, tappable } from '../../ui/swift';
 import type { IconName } from '../../ui/icons';
 import { useTips } from '../../state/tips';
+import { useIsGuest } from '../../state/auth';
+import { GuestAccountCard } from '../../features/guest/GuestCards';
 
 type RowProps = {
   icon: IconName;
@@ -284,6 +286,7 @@ function PrayerSettingsSwift() {
 /** The Settings tab as a SwiftUI screen: settings controls stay native and share the app stores. */
 export function SettingsSwift() {
   const j = useJariya();
+  const guest = useIsGuest();
   const activeId = useActiveLearnerId();
   const stats = useReadingStats(activeId);
   const { family, appearance, reduceGlass, haptics, setFamily, setAppearance, setReduceGlass, setHaptics } = useThemeSettings();
@@ -305,15 +308,22 @@ export function SettingsSwift() {
         />
       }
     >
+      {guest ? (
+        <RNHostView matchContents={{ vertical: true }}>
+          <GuestAccountCard />
+        </RNHostView>
+      ) : null}
       <PrayerSettingsSwift />
 
       <Group title={copy.settingsReading}>
         <SwiftRow icon="book" label={copy.settingsReader} subtitle={copy.settingsReaderHint} onPress={() => router.push('/reader/settings')} />
-        <SwiftRow
-          icon="target"
-          label={copy.settingsDailyGoal}
-          onPress={activeId ? () => router.push({ pathname: '/family/daily-goal', params: { id: activeId } }) : undefined}
-        />
+        {guest ? null : (
+          <SwiftRow
+            icon="target"
+            label={copy.settingsDailyGoal}
+            onPress={activeId ? () => router.push({ pathname: '/family/daily-goal', params: { id: activeId } }) : undefined}
+          />
+        )}
         <SwiftRow
           icon="star"
           label={copy.settingsCounter}
@@ -374,10 +384,12 @@ export function SettingsSwift() {
         <SwiftRow icon="info" label={copy.settingsAcknowledgements} onPress={() => router.push('/account/about')} last />
       </Group>
 
-      <Group title={copy.settingsProfileGroup}>
-        <SwiftRow icon="person" label={copy.settingsProfile} subtitle={copy.settingsProfileHint} onPress={() => router.push('/account/profile')} />
-        <SwiftRow icon="profiles" label={copy.settingsFamily} onPress={() => router.navigate('/family')} last />
-      </Group>
+      {guest ? null : (
+        <Group title={copy.settingsProfileGroup}>
+          <SwiftRow icon="person" label={copy.settingsProfile} subtitle={copy.settingsProfileHint} onPress={() => router.push('/account/profile')} />
+          <SwiftRow icon="profiles" label={copy.settingsFamily} onPress={() => router.navigate('/family')} last />
+        </Group>
+      )}
     </SwiftScreen>
   );
 }

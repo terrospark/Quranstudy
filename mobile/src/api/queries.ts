@@ -1,6 +1,7 @@
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { haptics } from '../haptics';
+import { useAuth } from '../state/auth';
 import { useCelebration, useLearner } from '../state/learner';
 import { createRequestId, writeOrQueue } from '../sync/queue';
 import { ApiError, api } from './client';
@@ -40,6 +41,8 @@ export const LIVE_STALE_MS = 60_000;
 export const useMe = () =>
   useQuery<Me>({
     queryKey: ['me'],
+    // Guests have no profile to load; 'unknown' still fetches so tests and cold starts behave as before.
+    enabled: useAuth((s) => s.state !== 'out'),
     staleTime: LIVE_STALE_MS,
     queryFn: async () => parseMe(await api('/v1/me')),
   });

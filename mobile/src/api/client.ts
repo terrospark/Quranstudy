@@ -1,6 +1,7 @@
 import { config } from '../config';
 import { ApiError, GENERIC_MESSAGE, OFFLINE_MESSAGE } from './errors';
 import { supabase } from './supabase';
+import { useAuth } from '../state/auth';
 import { resetSignedOutState } from '../state/reset';
 
 export { ApiError };
@@ -76,6 +77,8 @@ function refreshRejected(error: { status?: number; name?: string; message?: stri
 }
 
 async function signOutAndThrow(): Promise<never> {
+  // A guest has no session to end; keep their local reading data.
+  if (useAuth.getState().state === 'out') throw new ApiError(401, 'unauthorized', 'Please sign in to use this.');
   try {
     await supabase.auth.signOut();
   } finally {

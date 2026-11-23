@@ -19,6 +19,8 @@ import { ProfileToolbarButton, SwiftButton, SwiftError, SwiftLoading, SwiftScree
 import { TodayBarSwift } from './TodayBarSwift';
 import { MemorizeSwift, ReflectionSwift, RootOfTheDaySwift, WeekLineSwift } from './cards';
 import { YourStreamSwift } from './YourStreamSwift';
+import { GuestAccountCard, GuestNudgeCard } from '../../features/guest/GuestCards';
+import { useIsGuest } from '../../state/auth';
 import { PrayerCardSwift } from '../../features/prayer/PrayerCardSwift';
 
 const WEEK = 7;
@@ -70,6 +72,7 @@ export function TodaySwift() {
   const { width, margin } = useLayout();
   const now = new Date();
   const band = dayBand(now);
+  const guest = useIsGuest();
   const me = useMe();
   const activeId = useActiveLearnerId();
   const setLearner = useLearner((s) => s.setLearner);
@@ -126,9 +129,14 @@ export function TodaySwift() {
       />
       <QuickActionsSwift />
       <PrayerCardSwift />
-      <Text modifiers={[swiftFont('uiSemiBold', 12), foregroundStyle(j.soft)]}>DAILY PRACTICE</Text>
-      <Text modifiers={[swiftFont('display', 26), foregroundStyle(j.ink)]}>{copy.riverTitle[band]}</Text>
-      {meFailed && me.error ? (
+      {guest ? (
+        <RNHostView matchContents={{ vertical: true }}>
+          <GuestNudgeCard />
+        </RNHostView>
+      ) : null}
+      {guest ? null : <Text modifiers={[swiftFont('uiSemiBold', 12), foregroundStyle(j.soft)]}>DAILY PRACTICE</Text>}
+      {guest ? null : <Text modifiers={[swiftFont('display', 26), foregroundStyle(j.ink)]}>{copy.riverTitle[band]}</Text>}
+      {guest ? null : meFailed && me.error ? (
         <SwiftError error={me.error} onRetry={() => void me.refetch()} />
       ) : !me.data || !settled ? (
         <SwiftLoading label="Loading" />
@@ -162,7 +170,13 @@ export function TodaySwift() {
       {history.data ? <WeekLineSwift days={history.data} weekAyat={weekAyat !== null && anyAyat ? weekAyat : null} /> : null}
       <Text modifiers={[swiftFont('uiSemiBold', 12), foregroundStyle(j.soft)]}>EXPLORE & REFLECT</Text>
       <RootOfTheDaySwift />
-      <MemorizeSwift />
+      {guest ? (
+        <RNHostView matchContents={{ vertical: true }}>
+          <GuestAccountCard />
+        </RNHostView>
+      ) : (
+        <MemorizeSwift />
+      )}
       <ReflectionSwift />
     </SwiftScreen>
   );

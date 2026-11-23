@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { AccessibleText as Text } from '../src/ui/AccessibleText';
@@ -12,6 +13,7 @@ import {
   OTP_LENGTH,
   RESEND_COOLDOWN_SECONDS,
 } from '../src/features/auth/authErrors';
+import { useSignedIn } from '../src/state/auth';
 import { useJariya } from '../src/theme/theme';
 import { MAX_FONT_SCALE } from '../src/theme/type';
 
@@ -31,6 +33,9 @@ function withTimeout<T>(promise: Promise<T>): Promise<T | typeof TIMED_OUT> {
   ]).finally(() => clearTimeout(timer));
 }
 
+/** Guests open this over the app, so leaving goes back; a cold start with no history lands on Today. */
+const leave = () => (router.canGoBack() ? router.back() : router.replace('/today'));
+
 export default function SignIn() {
   const j = useJariya();
   const insets = useSafeAreaInsets();
@@ -43,6 +48,12 @@ export default function SignIn() {
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [cooldown, setCooldown] = useState(0);
+  const signedIn = useSignedIn();
+
+  // Signing in or finishing sign-up closes this screen and returns to wherever the person was.
+  useEffect(() => {
+    if (signedIn) leave();
+  }, [signedIn]);
 
   // Counts the resend lock down one second at a time; Supabase rate-limits sends per address.
   useEffect(() => {
@@ -185,7 +196,7 @@ export default function SignIn() {
         {isVerify
           ? 'Enter the 6-digit code sent to your email to verify your account.'
           : isSignUp
-            ? 'Create an account to sync your reading and memorization.'
+            ? 'Create a free account to track your reading, streaks and memorisation. Everything you have saved so far comes with you.'
             : 'Sign in to continue your Qur’an journey.'}
       </Text>
 
@@ -303,6 +314,9 @@ export default function SignIn() {
           </Text>
         </Pressable>
       )}
+      <Pressable accessibilityRole="button" accessibilityLabel="Not now" onPress={leave} style={styles.link}>
+        <Text style={[styles.linkText, { color: j.muted }]}>Not now, keep reading as a guest</Text>
+      </Pressable>
     </View>
   );
 }

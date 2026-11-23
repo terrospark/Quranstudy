@@ -248,7 +248,7 @@ it('stays on the adult with an inline error when the withdraw fails', async () =
   alert.mockRestore();
 });
 
-it('keeps Delete disabled until DELETE is typed, then deletes and lands on Sign in', async () => {
+it('keeps Delete disabled until DELETE is typed, then deletes and leaves the account screen as a guest', async () => {
   await renderRouter(routes, { initialUrl: '/account/profile' });
   const button = await until(() => screen.getByRole('button', { name: 'Delete my account' }));
   expect(button.props.accessibilityState.disabled).toBe(true);
@@ -257,7 +257,7 @@ it('keeps Delete disabled until DELETE is typed, then deletes and lands on Sign 
   expect(screen.getByRole('button', { name: 'Delete my account' }).props.accessibilityState.disabled).toBe(true);
   await fireEvent.changeText(input, ' DELETE ');
   await fireEvent.press(screen.getByRole('button', { name: 'Delete my account' }));
-  expect(await until(() => screen.getByRole('button', { name: 'Sign in' }))).toBeTruthy();
+  await until(() => expect(screen.queryByRole('button', { name: 'Delete my account' })).toBeNull());
   expect(apiMock).toHaveBeenCalledWith('/v1/me', { method: 'DELETE' });
 });
 
@@ -279,7 +279,7 @@ it('does not send two deletes on a double tap', async () => {
     fireEvent.press(press);
     fireEvent.press(press);
   });
-  await until(() => screen.getByRole('button', { name: 'Sign in' }));
+  await until(() => expect(screen.queryByRole('button', { name: 'Delete my account' })).toBeNull());
   expect(apiMock.mock.calls.filter(([p, i]) => p === '/v1/me' && i?.method === 'DELETE')).toHaveLength(1);
 });
 

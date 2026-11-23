@@ -74,7 +74,7 @@ beforeEach(() => {
 });
 
 it('shows Sign in when there is no session', async () => {
-  await renderRouter(routes, { initialUrl: '/today' });
+  await renderRouter(routes, { initialUrl: '/sign-in' });
   expect(await until(() => screen.getByRole('button', { name: 'Sign in' }))).toBeTruthy();
 });
 
@@ -83,7 +83,7 @@ it('signs in with the typed credentials and lands on Today', async () => {
     emit({ access_token: 't' });
     return { data: {}, error: null };
   });
-  await renderRouter(routes, { initialUrl: '/today' });
+  await renderRouter(routes, { initialUrl: '/sign-in' });
   await fireEvent.changeText(await until(() => screen.getByPlaceholderText('Email')), 'a@b.co');
   await fireEvent.changeText(screen.getByPlaceholderText('Password'), 'pw12345');
   await fireEvent.press(screen.getByRole('button', { name: 'Sign in' }));
@@ -94,7 +94,7 @@ it('signs in with the typed credentials and lands on Today', async () => {
 
 it('renders a sign-in error inline', async () => {
   auth.signInWithPassword.mockResolvedValue({ data: {}, error: { message: 'Invalid login credentials' } });
-  await renderRouter(routes, { initialUrl: '/today' });
+  await renderRouter(routes, { initialUrl: '/sign-in' });
   await fireEvent.changeText(await until(() => screen.getByPlaceholderText('Email')), 'a@b.co');
   await fireEvent.changeText(screen.getByPlaceholderText('Password'), 'nope');
   await fireEvent.press(screen.getByRole('button', { name: 'Sign in' }));
@@ -102,7 +102,7 @@ it('renders a sign-in error inline', async () => {
 });
 
 it('offers in-app account creation from the sign-in screen', async () => {
-  await renderRouter(routes, { initialUrl: '/today' });
+  await renderRouter(routes, { initialUrl: '/sign-in' });
   await fireEvent.press(await until(() => screen.getByText('Create account')));
   expect(screen.getByPlaceholderText('Confirm password')).toBeTruthy();
   expect(screen.getByRole('button', { name: 'Create account' })).toBeTruthy();
@@ -120,17 +120,22 @@ it('sends a signed-in user away from /sign-in', async () => {
   await until(() => expect(screen).toHavePathname('/today'));
 });
 
-it('mounts no signed-in screen and calls no API on a signed-out cold start', async () => {
+it('opens a signed-out cold start on Today as a guest and calls no signed-in API', async () => {
   await renderRouter(routes, { initialUrl: '/' });
-  expect(await until(() => screen.getByRole('button', { name: 'Sign in' }))).toBeTruthy();
-  expect(screen).toHavePathname('/sign-in');
-  expect(screen.queryByText('Today screen')).toBeNull();
+  expect(await until(() => screen.getByText('Today screen'))).toBeTruthy();
+  expect(screen).toHavePathname('/today');
   expect(api).not.toHaveBeenCalled();
+});
+
+it('keeps signed-in screens out of reach for a guest', async () => {
+  await renderRouter(routes, { initialUrl: '/family' });
+  expect(await until(() => screen.getByText('Today screen'))).toBeTruthy();
+  expect(screen.queryByText('Add a child')).toBeNull();
 });
 
 it('re-enables Sign in and says offline when sign-in hangs for 15 s', async () => {
   auth.signInWithPassword.mockReturnValue(new Promise(() => undefined));
-  await renderRouter(routes, { initialUrl: '/today' });
+  await renderRouter(routes, { initialUrl: '/sign-in' });
   await fireEvent.changeText(await until(() => screen.getByPlaceholderText('Email')), 'a@b.co');
   await fireEvent.changeText(screen.getByPlaceholderText('Password'), 'pw12345');
   // The press's act scope stays open until the handler settles, so drive the clock from outside it.

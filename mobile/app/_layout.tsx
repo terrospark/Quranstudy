@@ -21,8 +21,9 @@ function useAppStateFocus() {
 }
 
 /**
- * Signed-in and signed-out routes are separate protected groups, so signing out
- * drops every signed-in screen from the history instead of stacking Sign in on top.
+ * Reading, listening and browsing are open to guests. Only the account screens (Family, Practice,
+ * the daily session, profile) sit behind the session guard, so signing out drops them from the
+ * history and leaves the person on the tabs as a guest.
  */
 function Gate() {
   const j = useJariya();
@@ -47,31 +48,34 @@ function Gate() {
           contentStyle: { backgroundColor: j.bg },
         }}
       >
+        {/* Guests read, listen and browse: these screens never need an account. */}
+        <Stack.Screen name="index" />
+        <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="settings" />
+        <Stack.Screen name="sign-in" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="account/privacy" />
+        <Stack.Screen name="account/about" />
+        <Stack.Screen name="account/whats-new" />
+        {/* No swipe-back: it fights the Mushaf's horizontal page turns. The header's Back/Close still work. */}
+        <Stack.Screen name="reader/[chapter]" options={{ gestureEnabled: false }} />
+        <Stack.Screen name="reader/word" options={sheet} />
+        <Stack.Screen name="reader/ayah" options={{ ...sheet, sheetAllowedDetents: [0.85, 1] }} />
+        <Stack.Screen name="reader/ayah-words" options={{ ...sheet, sheetAllowedDetents: [0.75, 1] }} />
+        <Stack.Screen name="reader/settings" options={{ ...sheet, sheetAllowedDetents: [0.75, 1] }} />
+        <Stack.Screen name="reader/playback" options={{ ...sheet, sheetAllowedDetents: [0.75, 1] }} />
+        <Stack.Screen name="reader/reciter" options={sheet} />
+        <Stack.Screen name="reader/info" options={sheet} />
+        <Stack.Screen name="reader/map" options={{ ...sheet, sheetAllowedDetents: [0.75, 1] }} />
+        <Stack.Screen name="reader/tafsir" options={{ ...sheet, sheetAllowedDetents: [0.75, 1] }} />
+        <Stack.Screen name="reader/tajweed" options={{ ...sheet, sheetAllowedDetents: [0.75, 1] }} />
+        <Stack.Screen name="mushaf-style" options={{ ...sheet, sheetAllowedDetents: [0.75, 1] }} />
+        <Stack.Screen name="offline-mushaf" options={{ ...sheet, sheetAllowedDetents: [0.75, 1] }} />
+        <Stack.Screen name="prayer/qibla" />
+        <Stack.Screen name="root/[letters]" />
         <Stack.Protected guard={!!session}>
-          <Stack.Screen name="index" />
-          <Stack.Screen name="(tabs)" />
-          <Stack.Screen name="settings" />
-          <Stack.Screen name="account/privacy" />
-          <Stack.Screen name="account/about" />
           <Stack.Screen name="account/profile" />
-          <Stack.Screen name="account/whats-new" />
           {/* Dev-only QHVLE algorithm test harness — never reachable in a release build. */}
           {__DEV__ ? <Stack.Screen name="algorithm-lab" /> : null}
-          {/* No swipe-back: it fights the Mushaf's horizontal page turns. The header's Back/Close still work. */}
-          <Stack.Screen name="reader/[chapter]" options={{ gestureEnabled: false }} />
-          <Stack.Screen name="reader/word" options={sheet} />
-          <Stack.Screen name="reader/ayah" options={{ ...sheet, sheetAllowedDetents: [0.85, 1] }} />
-          <Stack.Screen name="reader/ayah-words" options={{ ...sheet, sheetAllowedDetents: [0.75, 1] }} />
-          <Stack.Screen name="reader/settings" options={{ ...sheet, sheetAllowedDetents: [0.75, 1] }} />
-          <Stack.Screen name="reader/playback" options={{ ...sheet, sheetAllowedDetents: [0.75, 1] }} />
-          <Stack.Screen name="reader/reciter" options={sheet} />
-          <Stack.Screen name="reader/info" options={sheet} />
-          <Stack.Screen name="reader/map" options={{ ...sheet, sheetAllowedDetents: [0.75, 1] }} />
-          <Stack.Screen name="reader/tafsir" options={{ ...sheet, sheetAllowedDetents: [0.75, 1] }} />
-          <Stack.Screen name="reader/tajweed" options={{ ...sheet, sheetAllowedDetents: [0.75, 1] }} />
-          <Stack.Screen name="mushaf-style" options={{ ...sheet, sheetAllowedDetents: [0.75, 1] }} />
-          <Stack.Screen name="offline-mushaf" options={{ ...sheet, sheetAllowedDetents: [0.75, 1] }} />
-          <Stack.Screen name="prayer/qibla" />
           <Stack.Screen name="family/index" />
           <Stack.Screen name="family/add" options={{ ...sheet, sheetAllowedDetents: [0.75, 1] }} />
           <Stack.Screen name="family/target" options={{ ...sheet, sheetAllowedDetents: [0.75, 1] }} />
@@ -81,7 +85,6 @@ function Gate() {
           <Stack.Screen name="family/name" options={sheet} />
           <Stack.Screen name="family/remove" options={sheet} />
           <Stack.Screen name="family/[id]" />
-          <Stack.Screen name="root/[letters]" />
           <Stack.Screen name="words/study" />
           {/* The guided daily session's steps (reading and reviewing use their own screens). */}
           <Stack.Screen name="session/root" />
@@ -100,9 +103,6 @@ function Gate() {
           <Stack.Screen name="practice/word" options={{ ...sheet, sheetAllowedDetents: [0.75, 1] }} />
           {/* Opens once a day when the goal is met; no swipe-down, the buttons close it. */}
           <Stack.Screen name="done" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
-        </Stack.Protected>
-        <Stack.Protected guard={!session}>
-          <Stack.Screen name="sign-in" />
         </Stack.Protected>
       </Stack>
     </View>

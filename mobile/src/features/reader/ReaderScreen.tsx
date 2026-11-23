@@ -44,6 +44,8 @@ import { MushafPager, type MushafPagerHandle } from './MushafPager';
 import { MushafOverlay } from './MushafOverlay';
 import { getMushafStyle } from './mushafStyles';
 import { mushafEdition, type MushafEditionId } from './mushafEditions';
+import { localDate } from '../../api/dates';
+import { useGuestNudges } from '../guest/guestNudges';
 
 const PILL_HEIGHT = 56;
 /** Room under the text for the player (56), the toolbar (64), their gaps and the margin. */
@@ -201,6 +203,10 @@ export function ReaderScreen({ chapter, initialVerse, initialPage, initialPrint 
 
   // While this reader is open it saves its own place; the player follows the recitation only after.
   useEffect(() => markReaderMounted(chapter), [chapter]);
+  // Days spent reading decide when a guest is first invited to make an account (on Today, not here).
+  useEffect(() => {
+    useGuestNudges.getState().noteReadingDay(localDate());
+  }, []);
   // The sheet's Play choice belongs to this chapter; opening another surah drops it.
   useEffect(() => usePlayRange.getState().enterChapter(chapter), [chapter]);
 

@@ -23,6 +23,8 @@ import { SettingsSwift } from '../src/screens/settings/SettingsSwift';
 import { swiftUIScreens } from '../src/ui/swift/available';
 import { useTips } from '../src/state/tips';
 import { SectionLabel } from '../src/ui/primitives/EditorialText';
+import { GuestAccountCard } from '../src/features/guest/GuestCards';
+import { useIsGuest } from '../src/state/auth';
 import { PrayerSettingsPanel } from '../src/features/settings/PrayerSettings';
 
 // A stack screen above the tabs, opened from the profile button.
@@ -59,6 +61,7 @@ function Control({ children }: { children: ReactNode }) {
 export function SettingsNative() {
   const j = useJariya();
   const contentInset = useTabContentInset();
+  const guest = useIsGuest();
   const activeId = useActiveLearnerId();
   const stats = useReadingStats(activeId);
   const { family, appearance, reduceGlass, haptics, setFamily, setAppearance, setReduceGlass, setHaptics } = useThemeSettings();
@@ -76,14 +79,17 @@ export function SettingsNative() {
       }
     >
       <Column wide style={styles.stack}>
+        {guest ? <GuestAccountCard /> : null}
         <PrayerSettingsPanel />
         <Section title={copy.settingsReading}>
           <Row icon="book" label={copy.settingsReader} subtitle={copy.settingsReaderHint} onPress={() => router.push('/reader/settings')} />
-          <Row
-            icon="target"
-            label={copy.settingsDailyGoal}
-            onPress={activeId ? () => router.push({ pathname: '/family/daily-goal', params: { id: activeId } }) : undefined}
-          />
+          {guest ? null : (
+            <Row
+              icon="target"
+              label={copy.settingsDailyGoal}
+              onPress={activeId ? () => router.push({ pathname: '/family/daily-goal', params: { id: activeId } }) : undefined}
+            />
+          )}
           <Row
             icon="star"
             label={copy.settingsCounter}
@@ -149,10 +155,12 @@ export function SettingsNative() {
           <Row icon="info" label={copy.settingsAcknowledgements} onPress={() => router.push('/account/about')} last />
         </Section>
 
-        <Section title={copy.settingsProfileGroup}>
-          <Row icon="person" label={copy.settingsProfile} subtitle={copy.settingsProfileHint} onPress={() => router.push('/account/profile')} />
-          <Row icon="profiles" label={copy.settingsFamily} onPress={() => router.navigate('/family')} last />
-        </Section>
+        {guest ? null : (
+          <Section title={copy.settingsProfileGroup}>
+            <Row icon="person" label={copy.settingsProfile} subtitle={copy.settingsProfileHint} onPress={() => router.push('/account/profile')} />
+            <Row icon="profiles" label={copy.settingsFamily} onPress={() => router.navigate('/family')} last />
+          </Section>
+        )}
       </Column>
     </LargeTitle>
   );

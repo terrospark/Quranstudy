@@ -141,17 +141,15 @@ describe('four-tab navigation', () => {
     expect(rootStack(r)).toEqual(['(tabs)']);
   });
 
-  it('all of them are unreachable when signed out', async () => {
+  it('signed-in screens stay unreachable for a guest', async () => {
     auth.getSession.mockResolvedValue({ data: { session: null } });
-    for (const url of ['/settings', '/family', '/memorize', '/search']) {
+    for (const url of ['/family', '/memorize']) {
       const r = await renderRouter(routes, { initialUrl: url });
-      await until(() => screen.getByRole('button', { name: 'Sign in' }));
-      expect(screen).toHavePathname('/sign-in');
+      await until(() => expect(stackNames(r)).toContain('(tabs)'));
       const names = stackNames(r);
-      for (const hidden of ['(tabs)', 'settings', 'memorize', 'family/index', 'search']) {
+      for (const hidden of ['family/index']) {
         expect(names).not.toContain(hidden);
       }
-      expect(screen.queryByText('Memorize screen')).toBeNull();
       expect(screen.queryByText('Add a child')).toBeNull();
     }
   });

@@ -171,12 +171,9 @@ it('leaves no signed-in screen behind after signing out from Today → Settings'
   const router = await renderRouter(routes, { initialUrl: '/today' });
   await fireEvent.press(await until(() => screen.getByRole('button', { name: 'Profile and settings' })));
   await confirmSignOut();
-  expect(await until(() => screen.getByRole('button', { name: 'Sign in' }))).toBeTruthy();
-  expect(screen).toHavePathname('/sign-in');
-  const names = routeNames(router);
-  expect(names).toContain('sign-in');
-  for (const gone of ['(tabs)', 'today', 'settings', 'account/profile', 'index']) expect(names).not.toContain(gone);
-  expect(screen.queryByText('Today')).toBeNull();
+  // Signing out leaves the account screens and drops the user back in as a guest.
+  await until(() => expect(routeNames(router)).not.toContain('account/profile'));
+  expect(routeNames(router)).not.toContain('family/index');
 });
 
 it('clears the cache, player and per-user state on sign-out', async () => {
@@ -193,8 +190,15 @@ it('clears the cache, player and per-user state on sign-out', async () => {
   });
   await fireEvent.press(screen.getByRole('button', { name: 'Profile and settings' }));
   await confirmSignOut();
-  await until(() => screen.getByRole('button', { name: 'Sign in' }));
-  expect(queryClient.getQueryCache().getAll()).toHaveLength(0);
+  // The guest Today stays mounted and refetches public content; nothing of the old user may remain.
+  const PUBLIC = ['chapters', 'verses', 'reflection', 'roots'];
+  await until(() => {
+    const kept = queryClient
+      .getQueryCache()
+      .getAll()
+      .filter((q) => q.state.data !== undefined && !PUBLIC.includes(String(q.queryKey[0])));
+    expect(kept).toHaveLength(0);
+  });
   expect(stop).toHaveBeenCalled();
   expect(useLearner.getState().learnerId).toBeNull();
   expect(useCelebration.getState().shown).toEqual({});

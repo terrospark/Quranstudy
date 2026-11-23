@@ -1,3 +1,4 @@
+import { useGuestNudges } from '../guest/guestNudges';
 import { useChapters } from '../../api/queries';
 import type { Chapter } from '../../api/types';
 import { usePlayer } from '../../audio/player';
@@ -15,6 +16,8 @@ export function useBookmark(chapter: number, visibleVerse: () => number | null, 
     const verse = playingVerse ?? visibleVerse();
     useReaderPosition.getState().set(`/reader/${chapter}${verse ? `?verse=${verse}` : ''}`);
     useBookmarks.getState().toggleBookmark(chapter, verse ?? 1, currentPage);
+    // A saved bookmark earns a guest one gentle invitation later (on Today, never while reading).
+    useGuestNudges.getState().noteBookmark();
     void haptics.tick();
   };
 }
