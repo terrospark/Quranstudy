@@ -224,6 +224,14 @@ export default function ChildPage() {
           )}
         </Section>
 
+        {!own && (
+          <SettingCard
+            label={`Sign in on ${name}'s device`}
+            value="QR code, username and PIN"
+            href={{ pathname: '/family/devices', params }}
+          />
+        )}
+
         <Text style={[styles.note, styles.center, { color: j.soft }]}>{copy.savesAsYouGo}</Text>
 
         {!own && (

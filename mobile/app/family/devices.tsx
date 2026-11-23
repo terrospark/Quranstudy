@@ -1,0 +1,257 @@
+import { router, useLocalSearchParams } from 'expo-router';
+import { useCallback, useEffect, useState } from 'react';
+import { Alert, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import {
+  PIN_RE,
+  USERNAME_RE,
+  pairingLink,
+  useChildDevices,
+  useChildLogin,
+  useCreatePairing,
+  useParentPinSet,
+  useRevokeDevice,
+  useSetChildLogin,
+  useSetParentPin,
+  type Pairing,
+} from '../../src/api/childLogin';
+import { useMe } from '../../src/api/queries';
+import { QrCode } from '../../src/features/family/QrCode';
+import { useJariya } from '../../src/theme/theme';
+import { AccessibleText as Text } from '../../src/ui/AccessibleText';
+import { ErrorCard } from '../../src/ui/ErrorCard';
+import { Glass } from '../../src/ui/Glass';
+import { LargeTitle } from '../../src/ui/LargeTitle';
+
+const leave = () => (router.canGoBack() ? router.back() : router.replace('/family'));
+const message = (e: unknown) => (e instanceof Error ? e.message : 'Something went wrong. Please try again.');
+
+function Field(props: React.ComponentProps<typeof TextInput> & { label: string }) {
+  const j = useJariya();
+  const { label, ...rest } = props;
+  return (
+    <View style={{ gap: 6 }}>
+      <Text style={[styles.label, { color: j.soft }]}>{label}</Text>
+      <TextInput
+        accessibilityLabel={label}
+        placeholderTextColor={j.muted}
+        autoCapitalize="none"
+        autoCorrect={false}
+        style={[styles.input, { color: j.ink, borderColor: j.outline, backgroundColor: j.surface }]}
+        {...rest}
+      />
+    </View>
+  );
+}
+
+function Button({ title, onPress, disabled, quiet }: { title: string; onPress: () => void; disabled?: boolean; quiet?: boolean }) {
+  const j = useJariya();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={title}
+      accessibilityState={{ disabled: !!disabled }}
+      disabled={disabled}
+      onPress={onPress}
+      style={[styles.button, quiet ? styles.quiet : { backgroundColor: j.buttonFill }, disabled && { opacity: 0.5 }]}
+    >
+      <Text style={[styles.buttonText, { color: quiet ? j.accent : j.buttonInk }]}>{title}</Text>
+    </Pressable>
+  );
+}
+
+function ParentPinCard() {
+  const j = useJariya();
+  const status = useParentPinSet();
+  const save = useSetParentPin();
+  const [pin, setPin] = useState('');
+  const [editing, setEditing] = useState(false);
+  if (status.data?.set && !editing) {
+    return (
+      <Glass style={styles.card}>
+        <Text style={[styles.title, { color: j.ink }]}>Your parent PIN</Text>
+        <Text style={[styles.note, { color: j.soft }]}>
+          Needed to sign a child out on their own device. Only you should know it.
+        </Text>
+        <Button title="Change parent PIN" quiet onPress={() => setEditing(true)} />
+      </Glass>
+    );
+  }
+  return (
+    <Glass style={styles.card}>
+      <Text accessibilityRole="header" style={[styles.title, { color: j.ink }]}>Choose a parent PIN</Text>
+      <Text style={[styles.note, { color: j.soft }]}>
+        6 digits. Your child will need it to sign out, so keep it to yourself.
+      </Text>
+      <Field label="Parent PIN" value={pin} onChangeText={(t) => setPin(t.replace(/\D/g, '').slice(0, 6))} keyboardType="number-pad" secureTextEntry maxLength={6} />
+      {save.error && <Text accessibilityRole="alert" style={[styles.note, { color: j.error }]}>{message(save.error)}</Text>}
+      <Button
+        title="Save parent PIN"
+        disabled={!PIN_RE.test(pin) || save.isPending}
+        onPress={() => save.mutate(pin, { onSuccess: () => { setPin(''); setEditing(false); } })}
+      />
+    </Glass>
+  );
+}
+
+function LoginCard({ learnerId, name }: { learnerId: string; name: string }) {
+  const j = useJariya();
+  const login = useChildLogin(learnerId);
+  const save = useSetChildLogin(learnerId);
+  const [username, setUsername] = useState('');
+  const [pin, setPin] = useState('');
+  const [editing, setEditing] = useState(false);
+  const current = login.data?.username ?? null;
+  if (current && !editing) {
+    return (
+      <Glass style={styles.card}>
+        <Text style={[styles.title, { color: j.ink }]}>{`${name}'s sign-in`}</Text>
+        <Text style={[styles.note, { color: j.soft }]}>{`Username: ${current}`}</Text>
+        <Button title="Change username or PIN" quiet onPress={() => { setUsername(current); setEditing(true); }} />
+      </Glass>
+    );
+  }
+  const ok = USERNAME_RE.test(username) && PIN_RE.test(pin);
+  return (
+    <Glass style={styles.card}>
+      <Text accessibilityRole="header" style={[styles.title, { color: j.ink }]}>{`Set up ${name}'s sign-in`}</Text>
+      <Text style={[styles.note, { color: j.soft }]}>
+        A username and a 6-digit PIN, for when a QR code is not handy. Please do not use a real name.
+      </Text>
+      <Field label="Username" value={username} onChangeText={(t) => setUsername(t.toLowerCase().replace(/[^a-z0-9_]/g, '').slice(0, 20))} maxLength={20} />
+      <Field label="Child's PIN" value={pin} onChangeText={(t) => setPin(t.replace(/\D/g, '').slice(0, 6))} keyboardType="number-pad" secureTextEntry maxLength={6} />
+      <Text style={[styles.note, { color: j.soft }]}>3–20 letters, numbers or underscores. PIN: 6 digits.</Text>
+      {save.error && <Text accessibilityRole="alert" style={[styles.note, { color: j.error }]}>{message(save.error)}</Text>}
+      <Button
+        title="Save sign-in"
+        disabled={!ok || save.isPending}
+        onPress={() => save.mutate({ username, pin }, { onSuccess: () => { setPin(''); setEditing(false); } })}
+      />
+    </Glass>
+  );
+}
+
+function QrCard({ learnerId, name }: { learnerId: string; name: string }) {
+  const j = useJariya();
+  const create = useCreatePairing(learnerId);
+  const [pairing, setPairing] = useState<Pairing | null>(null);
+  const [left, setLeft] = useState(0);
+  const { mutate } = create;
+  const start = useCallback(() => mutate(undefined, { onSuccess: setPairing }), [mutate]);
+
+  useEffect(() => {
+    if (!pairing) return;
+    const tick = () => setLeft(Math.max(0, Math.round((new Date(pairing.expiresAt).getTime() - Date.now()) / 1000)));
+    tick();
+    const id = setInterval(tick, 1000);
+    return () => clearInterval(id);
+  }, [pairing]);
+
+  const live = pairing && left > 0;
+  return (
+    <Glass style={styles.card}>
+      <Text accessibilityRole="header" style={[styles.title, { color: j.ink }]}>{`Sign in on ${name}'s device`}</Text>
+      <Text style={[styles.note, { color: j.soft }]}>
+        On their device choose "My parent set this up for me", then scan this code. It works once, for 10 minutes.
+      </Text>
+      {live ? (
+        <View style={styles.qr}>
+          <QrCode value={pairingLink(pairing.token)} />
+          <Text style={[styles.note, { color: j.soft }]}>{`Expires in ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`}</Text>
+        </View>
+      ) : (
+        <Button title={pairing ? 'Show a new code' : 'Show code'} disabled={create.isPending} onPress={start} />
+      )}
+      {create.error && <Text accessibilityRole="alert" style={[styles.note, { color: j.error }]}>{message(create.error)}</Text>}
+    </Glass>
+  );
+}
+
+function DevicesCard({ learnerId, name }: { learnerId: string; name: string }) {
+  const j = useJariya();
+  const devices = useChildDevices(learnerId);
+  const revoke = useRevokeDevice(learnerId);
+  return (
+    <Glass style={styles.card}>
+      <Text accessibilityRole="header" style={[styles.title, { color: j.ink }]}>Signed-in devices</Text>
+      {devices.error && !devices.data ? (
+        <ErrorCard error={devices.error} onRetry={() => void devices.refetch()} />
+      ) : !devices.data ? (
+        <Text style={[styles.note, { color: j.soft }]}>…</Text>
+      ) : devices.data.length === 0 ? (
+        <Text style={[styles.note, { color: j.soft }]}>{`${name} is not signed in on any device.`}</Text>
+      ) : (
+        devices.data.map((d) => (
+          <View key={d.id} style={styles.row}>
+            <View style={{ flex: 1 }}>
+              <Text style={[styles.body, { color: j.ink }]}>{d.label}</Text>
+              <Text style={[styles.note, { color: j.soft }]}>
+                {d.lastSeenAt ? `Last used ${new Date(d.lastSeenAt).toLocaleDateString()}` : 'Not used yet'}
+              </Text>
+            </View>
+            <Button
+              title="Sign out"
+              quiet
+              disabled={revoke.isPending}
+              onPress={() =>
+                Alert.alert(`Sign out ${d.label}?`, `${name} will be signed out on that device straight away.`, [
+                  { text: 'Cancel', style: 'cancel' },
+                  { text: 'Sign out', style: 'destructive', onPress: () => revoke.mutate(d.id) },
+                ])
+              }
+            />
+          </View>
+        ))
+      )}
+      {revoke.error && <Text accessibilityRole="alert" style={[styles.note, { color: j.error }]}>{message(revoke.error)}</Text>}
+    </Glass>
+  );
+}
+
+/** Parent screen: set up a child's sign-in, show the pairing QR code, and manage their devices. */
+export default function ChildDevices() {
+  const j = useJariya();
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const me = useMe();
+  const learner = me.data?.learners.find((l) => l.id === id && l.kind === 'child');
+  return (
+    <LargeTitle
+      title="Sign-in & devices"
+      top={
+        <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={leave} style={styles.back}>
+          <Text style={[styles.buttonText, { color: j.accent }]}>‹ Back</Text>
+        </Pressable>
+      }
+    >
+      <View style={styles.stack}>
+        {!me.data && me.error ? (
+          <ErrorCard error={me.error} onRetry={() => void me.refetch()} />
+        ) : !learner ? (
+          <Text style={[styles.note, { color: j.soft }]}>This profile is not available.</Text>
+        ) : (
+          <>
+            <ParentPinCard />
+            <LoginCard learnerId={learner.id} name={learner.displayName} />
+            <QrCard learnerId={learner.id} name={learner.displayName} />
+            <DevicesCard learnerId={learner.id} name={learner.displayName} />
+          </>
+        )}
+      </View>
+    </LargeTitle>
+  );
+}
+
+const styles = StyleSheet.create({
+  stack: { gap: 14, paddingTop: 4, paddingBottom: 40, paddingHorizontal: 20 },
+  card: { padding: 16, gap: 10 },
+  title: { fontFamily: 'Inter-SemiBold', fontSize: 16 },
+  body: { fontFamily: 'Inter-Medium', fontSize: 16 },
+  note: { fontFamily: 'Inter-Regular', fontSize: 13, lineHeight: 18 },
+  label: { fontFamily: 'Inter-Medium', fontSize: 13 },
+  input: { minHeight: 48, borderWidth: 1, borderRadius: 14, paddingHorizontal: 14, fontFamily: 'Inter-Regular', fontSize: 16 },
+  button: { minHeight: 48, borderRadius: 24, paddingHorizontal: 20, alignItems: 'center', justifyContent: 'center' },
+  quiet: { minHeight: 44 },
+  buttonText: { fontFamily: 'Inter-SemiBold', fontSize: 16, textAlign: 'center' },
+  qr: { alignItems: 'center', gap: 8, paddingVertical: 8 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  back: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' },
+});
