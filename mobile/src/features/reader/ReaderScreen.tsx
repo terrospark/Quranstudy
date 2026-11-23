@@ -600,7 +600,32 @@ export function ReaderScreen({ chapter, initialVerse, initialPage, initialPrint 
     && !verses.error
     && (initialPage != null || (meta?.firstPage != null && !initialVerse));
   let body;
-  if (verses.error) {
+  if (layout === 'freeroam') {
+    // Page-driven: the continuous scroll never waits on (or fails with) the per-surah fetch.
+    body = (
+      <FreeroamReader
+        chapter={chapter}
+        initialVerse={initialVerse}
+        initialPage={initialPage}
+        initialPrint={initialPrint}
+        script={script}
+        tajweed={tajweed}
+        fontScale={fontScale}
+        readerStyle={readerStyle}
+        highlightStyle={highlightStyle}
+        playingVerseKey={playingVerseKey}
+        startingVerseKey={highlightedStartingVerseKey}
+        bottom={insets.bottom + BOTTOM_CLEARANCE}
+        onVersePress={onPlayAyah}
+        onClose={close}
+        onOpenMap={() => router.push('/reader/map')}
+        onSwitchLayout={() => {
+          void haptics.select();
+          useReaderSettings.getState().setLayout('wordByWord');
+        }}
+      />
+    );
+  } else if (verses.error) {
     body = (
       <View style={{ paddingTop: top }}>
         <ErrorCard error={verses.error} message={copy.errorVerses} onRetry={() => void verses.refetch()} />
@@ -635,29 +660,6 @@ export function ReaderScreen({ chapter, initialVerse, initialPage, initialPrint 
       <View style={[styles.loading, { paddingTop: top }]}>
         <ShimmerList rows={6} rowHeight={120} gap={16} />
       </View>
-    );
-  } else if (layout === 'freeroam') {
-    body = (
-      <FreeroamReader
-        verses={verses.data}
-        script={script}
-        tajweed={tajweed}
-        fontScale={fontScale}
-        readerStyle={readerStyle}
-        highlightStyle={highlightStyle}
-        playingVerseKey={playingVerseKey}
-        startingVerseKey={highlightedStartingVerseKey}
-        initialVerse={initialVerse}
-        top={top}
-        bottom={insets.bottom + BOTTOM_CLEARANCE}
-        header={surahHeader}
-        footer={surahFooter}
-        onVersePress={(v) => onPlayAyah(v.verseKey)}
-        onScrollBeginDrag={onScrollBeginDrag}
-        onScrollEndDrag={onScrollEndDrag}
-        onMomentumScrollEnd={onMomentumScrollEnd}
-        onScroll={onScroll}
-      />
     );
   } else {
     body = (
@@ -709,6 +711,7 @@ export function ReaderScreen({ chapter, initialVerse, initialPage, initialPrint 
       >
         {body}
       </Pressable>
+      {layout !== 'freeroam' && (
       <Animated.View
         testID="reader-header-chrome"
         pointerEvents={chromeHidden ? 'none' : 'box-none'}
@@ -726,7 +729,8 @@ export function ReaderScreen({ chapter, initialVerse, initialPage, initialPrint 
           {...(swift ? { revealed: !chromeHidden } : {})}
         />
       </Animated.View>
-      {sessionBar && (
+      )}
+      {sessionBar && layout !== 'freeroam' && (
         <View style={[styles.sessionBar, { top: insets.top + HEADER_HEIGHT }]}>
           <SessionBar step="read" />
         </View>
@@ -774,6 +778,7 @@ export function ReaderScreen({ chapter, initialVerse, initialPage, initialPrint 
           >
             <Pill chapter={chapter} visibleVerse={visibleVerse} collapsed={bar.collapsed} />
           </Animated.View>
+          {layout !== 'freeroam' && (
           <Animated.View
             testID="reader-toolbar-chrome"
             pointerEvents={chromeHidden && !bar.collapsed ? 'none' : 'auto'}
@@ -786,6 +791,7 @@ export function ReaderScreen({ chapter, initialVerse, initialPage, initialPrint 
           >
             <Toolbar chapter={chapter} visibleVerse={visibleVerse} collapsed={bar.collapsed} onExpand={expandAll} {...(swift ? { revealed: !chromeHidden || bar.collapsed } : {})} />
           </Animated.View>
+          )}
         </View>
       )}
     </View>

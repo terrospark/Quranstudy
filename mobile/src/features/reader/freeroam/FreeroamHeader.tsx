@@ -15,6 +15,8 @@ interface Props {
   onOpenJuz: () => void;
   onOpenPage: () => void;
   onOpenSurah: () => void;
+  /** Leaves Freeroam for the Study view. */
+  onSwitchLayout?: () => void;
 }
 
 const HEADER_INK = '#FFFFFF';
@@ -36,7 +38,7 @@ function Pill({ testID, label, onPress, fill, border }: { testID: string; label:
 }
 
 /** The green strip over the scroll: back, then Juz, page and surah pills that open the map. */
-export const FreeroamHeader = memo(function FreeroamHeader({ page, juz, chapterName, onBack, onOpenJuz, onOpenPage, onOpenSurah }: Props) {
+export const FreeroamHeader = memo(function FreeroamHeader({ page, juz, chapterName, onBack, onOpenJuz, onOpenPage, onOpenSurah, onSwitchLayout }: Props) {
   const style = getMushafStyle(useReaderSettings((s) => s.mushafStyle));
   const insets = useSafeAreaInsets();
   const fill = 'rgba(255,255,255,0.16)';
@@ -51,6 +53,11 @@ export const FreeroamHeader = memo(function FreeroamHeader({ page, juz, chapterN
         <Pill testID="freeroam-pill-page" label={String(page)} onPress={onOpenPage} fill={fill} border={border} />
         <Pill testID="freeroam-pill-surah" label={chapterName} onPress={onOpenSurah} fill={fill} border={border} />
       </View>
+      {onSwitchLayout && (
+        <Pressable accessibilityRole="button" accessibilityLabel="Switch to Study view" onPress={onSwitchLayout} style={styles.back}>
+          <Icon name="list" color={HEADER_INK} size={20} />
+        </Pressable>
+      )}
     </View>
   );
 });

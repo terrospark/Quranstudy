@@ -175,6 +175,11 @@ const pagesFrom = (data: readonly Verse[]) => (page: number) => ({
   data: data.filter((item) => item.pageNumber === page),
 });
 
+/** Serve a fixture as printed page `only` whatever page numbers it carries; other pages are empty. */
+const onEveryPage = (data: readonly Verse[], only: number) => (page: number) => ({
+  data: page !== only ? [] : data.map((item) => ({ ...item, pageNumber: page, words: item.words.map((w) => ({ ...w, pageNumber: page })) })),
+});
+
 const dailyPortion = (done: string[] = []): DailyPortionState => ({
   settings: { unit: 'ayahs', amount: 3, reminderTime: null, timezone: 'UTC' },
   today: { date: '2026-11-08', amountDone: done.length, completed: false },
@@ -1141,19 +1146,34 @@ describe('user-friendly reader controls', () => {
     expect(flattenedStyle.paddingTop).toBeGreaterThanOrEqual(60);
   });
 
-  it('renders Quran Majeed-style flowing Freeroam mode and switches back to Study', async () => {
+  it('renders Freeroam as a continuous page scroll with a header strip, and switches back to Study', async () => {
     useReaderSettings.setState({ layout: 'freeroam' });
     (useChapters as jest.Mock).mockReturnValue({ data: [baqarah], isLoading: false, error: null });
-    (useVerses as jest.Mock).mockReturnValue({ data: baqarahVerses, isLoading: false, error: null, refetch: jest.fn() });
+    // The scroll is page-driven: the per-surah verse fetch is still loading and nothing waits on it.
+    (useVerses as jest.Mock).mockReturnValue({ data: undefined, isLoading: true, error: null, refetch: jest.fn() });
+    (useVersesByPage as jest.Mock).mockImplementation(onEveryPage(baqarahVerses, 2));
     await render(wrap(<ReaderScreen chapter={2} />));
 
     expect(screen.getByTestId('freeroam-list')).toBeTruthy();
-    expect(screen.getByTestId('freeroam-pyramid-canvas')).toBeTruthy();
-    expect(screen.getAllByTestId('freeroam-tier-0').length).toBeGreaterThan(0);
+    expect(screen.getByTestId('freeroam-page-2')).toBeTruthy();
+    expect(screen.queryByTestId('freeroam-pyramid-canvas')).toBeNull();
     expect(screen.queryByTestId('mushaf-pager')).toBeNull();
-    expect(screen.getByTestId('freeroam-verse-2:1')).toBeTruthy();
+    expect(screen.getByTestId('freeroam-header')).toBeTruthy();
+    expect(screen.getByText('Al-Baqarah')).toBeTruthy();
 
     await fireEvent.press(screen.getByRole('button', { name: 'Switch to Study view' }));
     expect(useReaderSettings.getState().layout).toBe('wordByWord');
+  });
+
+  it('opens Freeroam at the page of the requested ayah', async () => {
+    useReaderSettings.setState({ layout: 'freeroam' });
+    (useChapters as jest.Mock).mockReturnValue({ data: [baqarah], isLoading: false, error: null });
+    (useVerses as jest.Mock).mockReturnValue({ data: baqarahVerses, isLoading: false, error: null, refetch: jest.fn() });
+    (useVersesByPage as jest.Mock).mockImplementation(onEveryPage(baqarahVerses, 42));
+    await render(wrap(<ReaderScreen chapter={2} initialVerse={255} />));
+
+    // Al-Baqarah 2:255 (Ayat al-Kursi) is on printed page 42; the list opens there, not at page 1.
+    expect(screen.getByTestId('freeroam-page-42')).toBeTruthy();
+    expect(screen.queryByTestId('freeroam-page-1')).toBeNull();
   });
 });
