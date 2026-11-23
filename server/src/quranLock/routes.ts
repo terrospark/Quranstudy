@@ -2,7 +2,9 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { hasConsent, pinErrorReply, verifyParentPin } from '../child/parentPin.js';
 import type { Db, Queryable } from '../db/db.js';
+import type { Mailer } from '../email/mailer.js';
 import { currentUser, parseInput } from '../http.js';
+import { shouldSendAlertEmail, tamperAlertEmail } from './alerts.js';
 import {
   mergeAllowlist,
   normaliseTime,
@@ -10,13 +12,27 @@ import {
   putBody,
   type AllowlistEntry,
 } from './settingsInput.js';
-import { isStale } from './state.js';
+import { computeLockState, isStale } from './state.js';
 
 export interface QuranLockDeps {
   db: Db;
   /** Recorded as policy_version when a parent enables the lock (PRIVACY_POLICY_VERSION). */
   policyVersion: string;
+  /** Sends the tamper alert email. Optional: without it, alerts are skipped (tests, other callers). */
+  mailer?: Mailer;
   now?: () => Date;
+}
+
+/** What GET /state returns to the lock device. Usage data is never part of it. */
+export interface DeviceState {
+  enabled: boolean;
+  locked: boolean;
+  lockFromMs: number;
+  lockUntilMs: number;
+  unlockedUntilMs: number | null;
+  serverNowMs: number;
+  allowlist: AllowlistEntry[];
+  reason: 'moved' | null;
 }
 
 type TamperType = 'usage_access_revoked' | 'overlay_revoked' | 'service_stopped';
@@ -36,6 +52,9 @@ export interface LockView {
 
 const DEFAULT_START = '16:00';
 const uuid = z.string().uuid();
+const tamperBody = z
+  .object({ type: z.enum(['usage_access_revoked', 'overlay_revoked', 'service_stopped']) })
+  .strict();
 
 const fail = (reply: FastifyReply, status: number, code: string, message: string) =>
   reply.status(status).send({ error: { code, message } });
@@ -314,5 +333,164 @@ export async function quranLockRoutes(app: FastifyInstance, deps: QuranLockDeps)
       ),
     );
     return { overrideUntil: null };
+  });
+
+  app.get('/learners/:id/quran-lock/state', async (req, reply) => {
+    const child = req.child;
+    if (!child) return fail(reply, 403, 'child_device_only', 'Only the child device can read this');
+    const { id } = parseInput(app, z.object({ id: uuid }), req.params);
+    const t = now();
+    const serverNowMs = t.getTime();
+    const off = (reason: 'moved' | null): DeviceState => ({
+      enabled: false,
+      locked: false,
+      lockFromMs: 0,
+      lockUntilMs: 0,
+      unlockedUntilMs: null,
+      serverNowMs,
+      allowlist: [],
+      reason,
+    });
+
+    return db.asService(async (q): Promise<DeviceState> => {
+      const s = (
+        await q.query<{
+          enabled: boolean;
+          lock_start_time: string;
+          device_id: string | null;
+          allowlist: AllowlistEntry[];
+        }>(
+          `select enabled, to_char(lock_start_time, 'HH24:MI') as lock_start_time, device_id, allowlist
+             from quran_lock_settings where learner_id = $1`,
+          [id],
+        )
+      ).rows[0];
+      if (!s || !s.enabled) return off(null);
+      // Another phone took over the lock (or this one was unpaired): tell this one to let go.
+      if (s.device_id !== child.deviceId) return off('moved');
+
+      await q.query('update quran_lock_settings set last_checkin_at = $2 where learner_id = $1', [
+        id,
+        t,
+      ]);
+
+      const goal = (
+        await q.query<{ unit: string; timezone: string }>(
+          'select unit, timezone from daily_portion_settings where learner_id = $1',
+          [id],
+        )
+      ).rows[0];
+      // No goal, or one that cannot be "completed" (minutes), must never leave the phone locked.
+      const goalCompletable = !!goal && goal.unit !== 'minutes';
+      const timezone = goal?.timezone ?? 'UTC';
+
+      const overrideUntil =
+        (
+          await q.query<{ until: Date | null }>(
+            'select max(expires_at) as until from quran_lock_overrides where learner_id = $1 and expires_at > $2',
+            [id, t],
+          )
+        ).rows[0]?.until ?? null;
+
+      const inputs = {
+        enabled: true,
+        lockStartTime: s.lock_start_time,
+        timezone,
+        now: t,
+        completedToday: false,
+        goalCompletable,
+        overrideUntil,
+      };
+      let lock = computeLockState(inputs);
+      if (goalCompletable) {
+        const done = (
+          await q.query<{ completed: boolean }>(
+            'select completed from daily_portion_days where learner_id = $1 and local_date = $2',
+            [id, lock.localDate],
+          )
+        ).rows[0]?.completed;
+        if (done) lock = computeLockState({ ...inputs, completedToday: true });
+      }
+
+      return {
+        enabled: true,
+        locked: lock.locked,
+        lockFromMs: lock.lockFromMs,
+        lockUntilMs: lock.lockUntilMs,
+        unlockedUntilMs: lock.unlockedUntilMs,
+        serverNowMs,
+        allowlist: s.allowlist ?? [],
+        reason: null,
+      };
+    });
+  });
+
+  app.post('/learners/:id/quran-lock/tamper', async (req, reply) => {
+    const child = req.child;
+    if (!child) return fail(reply, 403, 'not_lock_device', 'Only the locked phone can report this');
+    const { id } = parseInput(app, z.object({ id: uuid }), req.params);
+    const body = parseInput(app, tamperBody, req.body);
+    const t = now();
+
+    const outcome = await db.asService(async (q) => {
+      // Lock the row so two quick reports cannot both claim the 24h alert slot.
+      const s = (
+        await q.query<{
+          enabled: boolean;
+          device_id: string | null;
+          email_alerts: boolean;
+          last_alert_email_at: Date | null;
+        }>(
+          `select enabled, device_id, email_alerts, last_alert_email_at
+             from quran_lock_settings where learner_id = $1 for update`,
+          [id],
+        )
+      ).rows[0];
+      if (!s || !s.enabled || s.device_id !== child.deviceId) return { refused: true } as const;
+
+      await q.query(
+        'insert into quran_lock_tamper (learner_id, device_id, type, at) values ($1, $2, $3, $4)',
+        [id, child.deviceId, body.type, t],
+      );
+
+      if (!deps.mailer || !shouldSendAlertEmail(s.last_alert_email_at, t, s.email_alerts))
+        return { refused: false, mailTo: null, previous: null } as const;
+      const parent = (
+        await q.query<{ email: string | null }>(
+          `select u.email from learners l join auth.users u on u.id = l.account_id where l.id = $1`,
+          [id],
+        )
+      ).rows[0];
+      if (!parent?.email) return { refused: false, mailTo: null, previous: null } as const;
+      await q.query(
+        'update quran_lock_settings set last_alert_email_at = $2 where learner_id = $1',
+        [id, t],
+      );
+      return { refused: false, mailTo: parent.email, previous: s.last_alert_email_at } as const;
+    });
+    if (outcome.refused)
+      return fail(reply, 403, 'not_lock_device', 'Only the locked phone can report this');
+
+    if (outcome.mailTo && deps.mailer) {
+      try {
+        await deps.mailer.send(tamperAlertEmail(outcome.mailTo));
+      } catch (err) {
+        // The report is stored either way. Hand the slot back so the next report can retry.
+        // Log the error class only: transport errors can echo the recipient address.
+        app.log.warn(
+          { errorName: err instanceof Error ? err.name : 'unknown' },
+          'quran lock alert email failed',
+        );
+        await db
+          .asService((q) =>
+            q.query(
+              'update quran_lock_settings set last_alert_email_at = $3 where learner_id = $1 and last_alert_email_at = $2',
+              [id, t, outcome.previous],
+            ),
+          )
+          .catch(() => undefined);
+      }
+    }
+    return reply.status(204).send();
   });
 }
