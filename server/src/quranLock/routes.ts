@@ -488,7 +488,12 @@ export async function quranLockRoutes(app: FastifyInstance, deps: QuranLockDeps)
               [id, t, outcome.previous],
             ),
           )
-          .catch(() => undefined);
+          .catch((releaseErr: unknown) => {
+            app.log.warn(
+              { errorName: releaseErr instanceof Error ? releaseErr.name : 'unknown' },
+              'quran-lock alert slot release failed',
+            );
+          });
       }
     }
     return reply.status(204).send();
