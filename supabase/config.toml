@@ -7,30 +7,38 @@ major_version = 15
 
 [api]
 port = 54321
-schemas = ["public"]
+schemas = ["public", "graphql_public"]
 
 [auth]
-site_url = "http://localhost:3000"
+site_url = "https://alameenfoundation.org"
 enable_signup = true
 
 [auth.email]
 enable_signup = true
 enable_confirmations = true
+# The code emailed on sign-up: 6 digits, valid for an hour, one send per address per minute.
+otp_length = 6
+otp_expiry = 3600
+max_frequency = "60s"
 
 [auth.email.template.confirmation]
-subject = "Your Jariya verification code"
-content_path = "./templates/confirmation.html"
+subject = "Jariya Quran Study App verification code"
+content_path = "./supabase/templates/confirmation.html"
 
 # Hostinger SMTP: set SUPABASE_SMTP_USER, SUPABASE_SMTP_PASS, and SUPABASE_SMTP_ADMIN_EMAIL
 # in supabase/.env, then set enabled = true and run `supabase stop && supabase start`.
 [auth.email.smtp]
-enabled = false
+enabled = true
 host = "smtp.hostinger.com"
 port = 587
 user = "env(SUPABASE_SMTP_USER)"
 pass = "env(SUPABASE_SMTP_PASS)"
 admin_email = "env(SUPABASE_SMTP_ADMIN_EMAIL)"
 sender_name = "Jariya"
+
+# Local default is 2 emails/hour, which blocks testing the sign-up code flow after one or two tries.
+[auth.rate_limit]
+email_sent = 30
 
 [studio]
 enabled = false

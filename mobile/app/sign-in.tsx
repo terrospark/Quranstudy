@@ -1,9 +1,17 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { AccessibleText as Text } from '../src/ui/AccessibleText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { OFFLINE_MESSAGE } from '../src/api/errors';
 import { supabase } from '../src/api/supabase';
+import {
+  authErrorMessage,
+  isEmailNotConfirmed,
+  isValidEmail,
+  normaliseEmail,
+  OTP_LENGTH,
+  RESEND_COOLDOWN_SECONDS,
+} from '../src/features/auth/authErrors';
 import { useJariya } from '../src/theme/theme';
 import { MAX_FONT_SCALE } from '../src/theme/type';
 
@@ -34,6 +42,14 @@ export default function SignIn() {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [cooldown, setCooldown] = useState(0);
+
+  // Counts the resend lock down one second at a time; Supabase rate-limits sends per address.
+  useEffect(() => {
+    if (cooldown <= 0) return undefined;
+    const timer = setTimeout(() => setCooldown((seconds) => seconds - 1), 1000);
+    return () => clearTimeout(timer);
+  }, [cooldown]);
 
   const switchMode = (next: AuthMode) => {
     setMode(next);
@@ -42,10 +58,10 @@ export default function SignIn() {
   };
 
   const submit = async () => {
-    const trimmedEmail = email.trim();
+    const trimmedEmail = normaliseEmail(email);
     if (mode === 'verify') {
-      const token = otpCode.replace(/\s+/g, '');
-      if (token.length !== 6) {
+      const token = otpCode.replace(/\D/g, '');
+      if (token.length !== OTP_LENGTH) {
         setError('Enter the 6-digit verification code from your email.');
         return;
       }
@@ -57,7 +73,7 @@ export default function SignIn() {
           supabase.auth.verifyOtp({ email: trimmedEmail, token, type: 'signup' }),
         );
         if (result === TIMED_OUT) setError(OFFLINE_MESSAGE);
-        else if (result.error) setError(result.error.message);
+        else if (result.error) setError(authErrorMessage(result.error));
         // On success, Supabase returns a session and the auth listener opens Today.
       } catch {
         setError(OFFLINE_MESSAGE);
@@ -69,6 +85,10 @@ export default function SignIn() {
 
     if (!trimmedEmail || !password) {
       setError('Please enter your email and password.');
+      return;
+    }
+    if (!isValidEmail(trimmedEmail)) {
+      setError('Enter a valid email address.');
       return;
     }
     if (mode === 'signUp') {
@@ -96,12 +116,17 @@ export default function SignIn() {
       if (result === TIMED_OUT) {
         setError(OFFLINE_MESSAGE);
       } else if (result.error) {
-        setError(result.error.message);
+        if (mode === 'signIn' && isEmailNotConfirmed(result.error)) {
+          await sendCodeForUnverifiedAccount(trimmedEmail);
+        } else {
+          setError(authErrorMessage(result.error));
+        }
+      } else if (mode === 'signUp' && result.data.user && result.data.user.identities?.length === 0) {
+        // Supabase hides whether an address is registered: it answers success with no identities and
+        // sends no code. Without this the user would wait on an email that never arrives.
+        setError('An account with this email already exists. Sign in instead.');
       } else if (mode === 'signUp' && !result.data.session) {
-        setOtpCode('');
-        setConfirmPassword('');
-        setNotice(`We sent a 6-digit verification code to ${trimmedEmail}.`);
-        setMode('verify');
+        showCodeScreen(`We sent a 6-digit verification code to ${trimmedEmail}.`);
       }
     } catch {
       setError(OFFLINE_MESSAGE);
@@ -110,17 +135,37 @@ export default function SignIn() {
     }
   };
 
+  const showCodeScreen = (message: string) => {
+    setOtpCode('');
+    setConfirmPassword('');
+    setError(null);
+    setNotice(message);
+    setCooldown(RESEND_COOLDOWN_SECONDS);
+    setMode('verify');
+  };
+
+  /** The account exists but never entered its code: send a new one and continue where they left off. */
+  const sendCodeForUnverifiedAccount = async (address: string) => {
+    const result = await withTimeout(supabase.auth.resend({ type: 'signup', email: address }));
+    if (result === TIMED_OUT) setError(OFFLINE_MESSAGE);
+    else if (result.error) setError(authErrorMessage(result.error));
+    else showCodeScreen(`Let’s finish verifying your email. We sent a new 6-digit code to ${address}.`);
+  };
+
   const resendCode = async () => {
-    const trimmedEmail = email.trim();
-    if (!trimmedEmail) return;
+    const trimmedEmail = normaliseEmail(email);
+    if (!trimmedEmail || cooldown > 0) return;
     setBusy(true);
     setError(null);
     setNotice(null);
     try {
       const result = await withTimeout(supabase.auth.resend({ type: 'signup', email: trimmedEmail }));
       if (result === TIMED_OUT) setError(OFFLINE_MESSAGE);
-      else if (result.error) setError(result.error.message);
-      else setNotice(`A new 6-digit code was sent to ${trimmedEmail}.`);
+      else if (result.error) setError(authErrorMessage(result.error));
+      else {
+        setNotice(`A new 6-digit code was sent to ${trimmedEmail}.`);
+        setCooldown(RESEND_COOLDOWN_SECONDS);
+      }
     } catch {
       setError(OFFLINE_MESSAGE);
     } finally {
@@ -149,11 +194,10 @@ export default function SignIn() {
           placeholder="6-digit code"
           placeholderTextColor={j.muted}
           keyboardType="number-pad"
-          maxLength={6}
           textContentType="oneTimeCode"
           autoComplete="one-time-code"
           value={otpCode}
-          onChangeText={setOtpCode}
+          onChangeText={(text) => setOtpCode(text.replace(/\D/g, '').slice(0, OTP_LENGTH))}
           style={[...field, styles.otpInput]}
         />
       ) : (
@@ -162,6 +206,7 @@ export default function SignIn() {
             placeholder="Email"
             placeholderTextColor={j.muted}
             autoCapitalize="none"
+            autoCorrect={false}
             autoComplete="email"
             keyboardType="email-address"
             value={email}
@@ -225,10 +270,20 @@ export default function SignIn() {
 
       {isVerify ? (
         <View style={styles.verifyLinks}>
-          <Pressable accessibilityRole="button" disabled={busy} onPress={resendCode} style={styles.link}>
-            <Text style={[styles.linkText, { color: j.accent, fontFamily: 'Inter-SemiBold' }]}>
-              Resend 6-digit code
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={cooldown > 0 ? `Resend code in ${cooldown}s` : 'Resend 6-digit code'}
+            accessibilityState={{ disabled: busy || cooldown > 0 }}
+            disabled={busy || cooldown > 0}
+            onPress={resendCode}
+            style={styles.link}
+          >
+            <Text style={[styles.linkText, { color: cooldown > 0 ? j.muted : j.accent, fontFamily: 'Inter-SemiBold' }]}>
+              {cooldown > 0 ? `Resend code in ${cooldown}s` : 'Resend 6-digit code'}
             </Text>
+          </Pressable>
+          <Pressable accessibilityRole="button" onPress={() => switchMode('signUp')} style={styles.link}>
+            <Text style={[styles.linkText, { color: j.soft }]}>Use a different email</Text>
           </Pressable>
           <Pressable accessibilityRole="button" onPress={() => switchMode('signIn')} style={styles.link}>
             <Text style={[styles.linkText, { color: j.soft }]}>Back to Sign in</Text>

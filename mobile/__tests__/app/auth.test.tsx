@@ -1,7 +1,7 @@
 import { fireEvent, screen } from '@testing-library/react-native';
 import { waitFor } from '../../src/test-utils/waitFor';
 import { renderRouter } from 'expo-router/testing-library';
-import { Linking, Text } from 'react-native';
+import { Text } from 'react-native';
 import { supabase } from '../../src/api/supabase';
 import { api } from '../../src/api/client';
 import RootLayout from '../../app/_layout';
@@ -101,11 +101,11 @@ it('renders a sign-in error inline', async () => {
   expect(await until(() => screen.getByText('Invalid login credentials'))).toBeTruthy();
 });
 
-it('opens the web preview from the create-account link', async () => {
-  const open = jest.spyOn(Linking, 'openURL').mockResolvedValue();
+it('offers in-app account creation from the sign-in screen', async () => {
   await renderRouter(routes, { initialUrl: '/today' });
-  await fireEvent.press(await until(() => screen.getByText(/Create your account on the web/)));
-  expect(open).toHaveBeenCalledWith('http://192.168.68.164:8081');
+  await fireEvent.press(await until(() => screen.getByText('Create account')));
+  expect(screen.getByPlaceholderText('Confirm password')).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Create account' })).toBeTruthy();
 });
 
 it('sends a signed-in user from / to Today', async () => {
