@@ -5,7 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:jariya/core/jariya/sidebar.dart';
 import 'package:jariya/core/jariya/tab_bar.dart';
 import 'package:jariya/features/account/ui/profile_button.dart';
-import 'package:jariya/features/wird/domain/continue_reading.dart';
+import 'package:jariya/features/daily_portion/domain/continue_reading.dart';
 
 /// Navigation shell for the adult/teen experience: a tucking glass tab bar on phones and
 /// a collapsible sidebar from 600 dp.

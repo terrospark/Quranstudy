@@ -10,7 +10,7 @@ Per the user's request (m03109) for a unique profile per learner with all their 
 
 ### Server
 - `server/src/progress/profile.ts` — pure `profileMetrics(input)` (readingFrequency, targetCompletion 0–1, avgReadingSeconds, recallAccuracy, contextualUnderstanding — all null-safe) + `stageCounts()` for the 6 stages.
-- `server/src/progress/profileRoutes.ts` — `GET /v1/learners/:id/profile?date=`; one `db.asUser` transaction joins identity (learners+accounts+wird_settings), reading, habit (`loadGoal`/`loadHabitDays`/`calculateHabitMetrics`), vocabulary (both stores), hifz, today's plan, §19 analytics, and active algorithm version. The service-only verified-lemma count is read via `db.asService` (outside the user tx). Tests: 5 pure + 3 PG/RLS (USER_B gets 404 on USER_A's profile).
+- `server/src/progress/profileRoutes.ts` — `GET /v1/learners/:id/profile?date=`; one `db.asUser` transaction joins identity (learners+accounts+daily_portion_settings), reading, habit (`loadGoal`/`loadHabitDays`/`calculateHabitMetrics`), vocabulary (both stores), hifz, today's plan, §19 analytics, and active algorithm version. The service-only verified-lemma count is read via `db.asService` (outside the user tx). Tests: 5 pure + 3 PG/RLS (USER_B gets 404 on USER_A's profile).
 - Registered in `server/src/progress/routes.ts`.
 
 ### Mobile
@@ -20,7 +20,7 @@ Per the user's request (m03109) for a unique profile per learner with all their 
 ### Hafiz profile expansion (m03513)
 The Journey dashboard was expanded into a full per-learner **Hafiz profile** — "details of everything about the user". Two read-only research agents inventoried all unused data sources and the reusable UI primitives (mobile reports of 2026-11-19). The profile endpoint now enriches its response with everything already in the DB (no new data invented):
 - `streak` — forgiving streak via `computeStreak` (`GRACE_COOLDOWN_DAYS = 7`), one missed day pardoned.
-- `activity` — 28-day daily window (ayahs, seconds, sessions, target met, rest day, wird completed).
+- `activity` — 28-day daily window (ayahs, seconds, sessions, target met, rest day, daily portion completed).
 - `hifzDetail` — per-surah and per-juz breakdown plus the memorisation target scoped through `juzOf`, with `pace_status` (`on_pace`/`behind`).
 - `badges` / `lessons` — earned badge keys + lesson stars (server `lessons` catalog); UI reads only what the server exposes.
 - `planHistory` — last 30 days of plans with activity completion counts.
@@ -63,7 +63,7 @@ Per spec execution rule :1390 ("keep algorithm logic separate from UI components
 - Independent cross-check agent (10 findings) — resolved:
   - **P1:** due reviews deduped across the two unreconciled stores (`union` not `union all`).
   - **P2:** stored study-time budget is now a real preference (`20261123000003_study_time_preference.sql` + account settings) wired into the trimming path; the previously dead "available study time" input is live.
-  - **P2:** the two unused §8.1 inputs are now consumed — learner `level` caps the reading target for early readers, and `wird_settings.position` biases contextual ayah selection toward the current Mushaf reading.
+  - **P2:** the two unused §8.1 inputs are now consumed — learner `level` caps the reading target for early readers, and `daily_portion_settings.position` biases contextual ayah selection toward the current Mushaf reading.
   - **P2:** plan date now comes from the stored timezone (`localToday`), with the client date advisory only (`:796`).
   - **P2:** `plan_activities` rows are bound to their plan's owner by a DB trigger (`20261123000002_plan_activity_owner.sql`), closing a cross-learner insert hole.
   - **P2:** `due` and `known` are computed independently from real due dates, reviving the due-first new-word branch.
@@ -125,8 +125,8 @@ Pure logic + DB + API; no UI changes. Server-authoritative, timezone-aware, idem
 
 **New files**
 - `server/src/progress/habit.ts` — pure rules: `calculateHabitMetrics` (C=D/28×100, G=T/28×100, 7-day counts, 3-of-7 North Star, inactivity), `adaptReadingGoal` (all 4 weekly bands + every safeguard: fixed goal, +10% cap, max target, rest days, proposals never auto-applied), `inactivityRecovery` (4 bands, never deletes progress), `increaseAmount`.
-- `server/src/progress/habitRoutes.ts` — `GET /habits/dashboard`, `GET /habits/consistency`, `GET /habits/goal`, `PATCH /habits/goal`, `POST /habits/recalculate`, `POST /reading/sessions` (idempotent by `request_id`). Aggregates `habit_daily_summaries` + legacy `wird_days`/`reading_time` into one HabitDay per local date; a day qualifies only on real ayah progress, never time alone.
-- `supabase/migrations/20261119000001_habit_engine.sql` — `reading_sessions` (with `UNIQUE(learner_id,request_id)`), `habit_daily_summaries` (per-day aggregate), `habit_goal_recommendations` (proposals), goal columns on `wird_settings` (`fixed_goal`, `max_daily_target`, `last_adjusted_on`, `goal_adjustment_algo_version`), all with RLS via `is_my_learner`.
+- `server/src/progress/habitRoutes.ts` — `GET /habits/dashboard`, `GET /habits/consistency`, `GET /habits/goal`, `PATCH /habits/goal`, `POST /habits/recalculate`, `POST /reading/sessions` (idempotent by `request_id`). Aggregates `habit_daily_summaries` + legacy `daily_portion_days`/`reading_time` into one HabitDay per local date; a day qualifies only on real ayah progress, never time alone.
+- `supabase/migrations/20261119000001_habit_engine.sql` — `reading_sessions` (with `UNIQUE(learner_id,request_id)`), `habit_daily_summaries` (per-day aggregate), `habit_goal_recommendations` (proposals), goal columns on `daily_portion_settings` (`fixed_goal`, `max_daily_target`, `last_adjusted_on`, `goal_adjustment_algo_version`), all with RLS via `is_my_learner`.
 - `server/test/progress/habit.test.ts` (20 pure tests), `server/test/progress/habitRoutes.test.ts` (8 PG+RLS integration tests).
 - `mobile/src/api/habits.ts` — React Query hooks `useHabitDashboard`, `useHabitConsistency`, `useHabitGoal`, `useSetHabitGoal`, `useRecalculateHabitGoal`, `useLogReadingSession`, plus tolerant parsers. Habit types appended to `mobile/src/api/types.ts`; 6 parser tests in `mobile/src/api/__tests__/habits.test.ts`.
 
@@ -134,7 +134,7 @@ Pure logic + DB + API; no UI changes. Server-authoritative, timezone-aware, idem
 
 **Cross-check pass (independent review):** 7 of 8 findings fixed — stale goal proposals re-validated against current fixed/max settings on accept; all-time last-active query drives inactivity recovery beyond the 28-day window; removed the client `date` override on session logging (day derives only from `started_at`); rest days can no longer inflate into an increase band; `target_completed` needs a real goal; legacy session counts no longer use the ayah count; migration columns use `if not exists`. §22 runtime algorithm config/versioning is now CLOSED (see dedicated section above).
 
-**Documented decisions (spec ambiguities resolved):** qualifying = ayah progress (time is supporting only); one canonical goal in `wird_settings`; adjustments are proposals only; small-goal raises hit the +10% cap and become "maintain"; sessions derive their local day from `started_at` so backfills are correct.
+**Documented decisions (spec ambiguities resolved):** qualifying = ayah progress (time is supporting only); one canonical goal in `daily_portion_settings`; adjustments are proposals only; small-goal raises hit the +10% cap and become "maintain"; sessions derive their local day from `started_at` so backfills are correct.
 
 **Verification:** server `npx tsc --noEmit` clean; full server suite **281/281 pass** (35 files) against local Supabase on :54322; migration applied locally. Mobile: `npx tsc --noEmit` clean; full suite **156 suites / 1464 tests pass** (including the 6 new habit parser tests).
 **Spec source:** `/home/erowmajor/Downloads/algo/Gmail - Algorithm.pdf` (30 pp., "Quran Habit & Vocabulary Learning Engine", v1.0, 18 Nov 2026). Extracted text: `/tmp/opencode/algo.txt`.
@@ -189,7 +189,7 @@ Almost all learning state is **server-authoritative**; mobile holds only UI/sess
 │ PostgreSQL (Supabase) — RLS default deny                                │
 │  accounts · learners · learner_settings                                 │
 │  word_progress (FSRS cols) · progress_review_events (idempotency)       │
-│  ayah_progress (Leitner box) · wird_* · streaks · reading_time          │
+│  ayah_progress (Leitner box) · daily_portion_* · streaks · reading_time          │
 │  quran_words · quran_roots · memorization_targets                       │
 └────────────────────────────────────────────────────────────────────────┘
 ```
@@ -200,8 +200,8 @@ Almost all learning state is **server-authoritative**; mobile holds only UI/sess
 
 | Spec module | App today | Verdict |
 |---|---|---|
-| **1. Quran Reading Engine** | Reading timer, ayat-read, points, Wird portion, reading stats, session recovery, position persistence | **Mostly exists.** Gaps: per-surah/page time, offline queue, reading→vocab bridge. |
-| **2. Habit Formation Engine** | Single server-side Wird goal + streak with grace; history/week endpoints; adaptive target **absent** | **Partial.** Need habit model, adaptive goals, inactivity recovery, 28-day analytics. |
+| **1. Quran Reading Engine** | Reading timer, ayat-read, points, Daily Portion portion, reading stats, session recovery, position persistence | **Mostly exists.** Gaps: per-surah/page time, offline queue, reading→vocab bridge. |
+| **2. Habit Formation Engine** | Single server-side Daily Portion goal + streak with grace; history/week endpoints; adaptive target **absent** | **Partial.** Need habit model, adaptive goals, inactivity recovery, 28-day analytics. |
 | **3. Vocabulary Learning Engine** | `quran_words`/`quran_roots` (lemma/root/POS/gloss/morphology), frequency derived in SQL, Word Path stages `[50,150,300,500]`, per-user `word_progress` | **Strong.** Core data + frequency-first ranking exist. Need 6-stage model, 4 knowledge dimensions, more exercise types. |
 | **4. Memory & Retention Engine** | Real FSRS-6 (`ts-fsrs 5.2.3`), 4 ratings (Again/Hard/Good/Easy), idempotent server-side scheduling, `nextIntervals` previews | **Strong for words.** Gaps: FSRS for ayahs (still Leitner), unified due queue, per-review log, elapsed_days/learning_steps persistence, parameter versioning. |
 | **5. Contextual Learning Engine** | Word→ayah occurrences, word study, root screens, learned-words API | **Partial.** Need learned-word recognition during reading + contextual exposure tracking. |
@@ -213,7 +213,7 @@ Almost all learning state is **server-authoritative**; mobile holds only UI/sess
 
 ## 4. Database integration proposal
 
-**Reuse as-is:** `accounts`, `learners`, `learner_settings`, `word_progress`, `progress_review_events`, `quran_words`, `quran_roots`, `wird_*`, `streaks`, `reading_time`, `ayah_progress`.
+**Reuse as-is:** `accounts`, `learners`, `learner_settings`, `word_progress`, `progress_review_events`, `quran_words`, `quran_roots`, `daily_portion_*`, `streaks`, `reading_time`, `ayah_progress`.
 
 **New tables needed (keyed by existing `learner_id`, inherit `is_my_learner()` RLS):**
 - `habit_definitions` / `habit_completions` — habit model + check-offs (spec §2 has no analogue today).
@@ -302,18 +302,18 @@ The app is an unusually strong fit: a real FSRS-6 word scheduler, verified word/
 User chose "Design offline sync first" (m04291) and approved with "do your thing" (m04305). Three read-only research agents (architecture, server idempotency, mobile persistence) informed the design. Verdict: a **hand-rolled durable outbox in AsyncStorage** is the single source of truth for offline writes; React Query stays UI/optimistic state only (TanStack persisted mutations are a state snapshot that can't resume after reload without `setMutationDefaults`, throttle can drop the newest write, and one cache blob isn't per-learner).
 
 ### Design decisions
-- **Endpoint tiering** — Tier A (already replay-safe): `/reading/sessions`, `/vocab/records/:lemma/exercise`, `/vocab/words/:lemma/review`, `/vocab/answer` (now always sends `request_id`). Tier B (now replay-safe via generic ledger — see below): `/wird/log`, `/reading/time`, `/vocab/.../exposure`, `/hifz/:verse/review`, `/plans/activities/:id`, `/wird/done`. Tier C (never queue, online-only): `/plans/generate?force` (deletes activities), goal/settings/family/account writes, and local-only highlights/bookmarks/notes.
+- **Endpoint tiering** — Tier A (already replay-safe): `/reading/sessions`, `/vocab/records/:lemma/exercise`, `/vocab/words/:lemma/review`, `/vocab/answer` (now always sends `request_id`). Tier B (now replay-safe via generic ledger — see below): `/daily-portion/log`, `/reading/time`, `/vocab/.../exposure`, `/hifz/:verse/review`, `/plans/activities/:id`, `/daily-portion/done`. Tier C (never queue, online-only): `/plans/generate?force` (deletes activities), goal/settings/family/account writes, and local-only highlights/bookmarks/notes.
 - **Clock** — server authoritative; `occurred_at_utc` is display/ordering only. `/reading/sessions` passes the exact `startedAt`. Date-sensitive buffered writes limited to 48h, matching the server's ±2-day `resolveToday` window.
 - **Drain** — sequential FIFO per account (order matters: introduce → review); server UNIQUE + advisory locks are the final replay net. Backoff 30s→1m→2m…cap 30m. 401 pauses the drain (never send under a rejected token); retryable = offline/5xx; 4xx = permanent fail. Trigger on AppState active + app root mount; no NetInfo dependency needed.
 - **Privacy** — queue keyed `jariya.outbox:<userId>`; `resetSignedOutState()` wipes all outbox keys on sign-out/hard-401/account deletion. Per-account keys prevent cross-account replay.
 
 ### Implemented (server — Tier B)
 - Migration `20261124000001_offline_replay_events.sql`: generic `offline_replay_events` ledger (learner_id, request_id, endpoint, result jsonb, UNIQUE(learner_id,request_id), RLS via is_my_learner).
-- `server/src/progress/replay.ts`: `withReplay({q,learnerId,requestId,endpoint,mutate})` — advisory lock on `offline-replay:<learner>:<request>`, pre-SELECT returns stored result on replay, else mutate + insert ledger (ON CONFLICT DO NOTHING, re-read on race). `request_id` undefined → direct mutate (back-compat). Wrapped 6 additive endpoints: `/reading/time`, `/wird/log`, `/hifz/:verse/review`, `/wird/done`, `/vocab/.../exposure`, `PATCH /plans/activities/:id`. `offlineReplay.test.ts` (6 PG/RLS tests).
+- `server/src/progress/replay.ts`: `withReplay({q,learnerId,requestId,endpoint,mutate})` — advisory lock on `offline-replay:<learner>:<request>`, pre-SELECT returns stored result on replay, else mutate + insert ledger (ON CONFLICT DO NOTHING, re-read on race). `request_id` undefined → direct mutate (back-compat). Wrapped 6 additive endpoints: `/reading/time`, `/daily-portion/log`, `/hifz/:verse/review`, `/daily-portion/done`, `/vocab/.../exposure`, `PATCH /plans/activities/:id`. `offlineReplay.test.ts` (6 PG/RLS tests).
 
 ### Implemented (mobile)
 - `src/sync/id.ts` shared `createRequestId()`; `outbox.ts` (enqueue/due/inflight/done/retry/failed/recover/wipe + pub/sub, 8 unit tests); `drain.ts` (drain engine + AppState trigger, 4 unit tests); `identity.ts`, `queue.ts` (`writeOrQueue`), `useOutboxDrain.ts` hook (mounted in `app/_layout.tsx`).
-- Tier A hooks offline-safe: `useLogReadingSession`, `useReviewWord`, `useVocabExercise`, `useAnswerWord`. Tier B hooks now also enqueue: `useLogReadingTime` (reading_time), `useMarkDone` (wird_done), `useVocabExposure` (vocab_exposure), `useReview` (hifz_review), `useUpdatePlanActivity` (plan_activity). On `ApiError(0,'offline')` they enqueue + return a local optimistic result. Also fixed two pre-existing double-stringify bugs in `dailyPlan.ts`.
+- Tier A hooks offline-safe: `useLogReadingSession`, `useReviewWord`, `useVocabExercise`, `useAnswerWord`. Tier B hooks now also enqueue: `useLogReadingTime` (reading_time), `useMarkDone` (daily_portion_done), `useVocabExposure` (vocab_exposure), `useReview` (hifz_review), `useUpdatePlanActivity` (plan_activity). On `ApiError(0,'offline')` they enqueue + return a local optimistic result. Also fixed two pre-existing double-stringify bugs in `dailyPlan.ts`.
 - Pending-changes badge: `usePendingSyncCount.ts` + `SyncBadge.tsx` (RN chip) shown on native Journey header; Swift Journey shows a `PendingSyncNotice` card. Both subscribe only — the root `useOutboxDrain` owns the drain.
 
 ### Verification

@@ -36,7 +36,7 @@ export type ProfileActivityDay = {
   sessions: number;
   targetMet: boolean;
   restDay: boolean;
-  wirdCompleted: boolean;
+  dailyPortionCompleted: boolean;
 };
 
 export type ProfileHifzChapter = { chapter: number; learning: number; memorized: number };

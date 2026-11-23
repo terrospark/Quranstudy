@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import { StyleSheet } from 'react-native';
-import type { WirdDay } from '../../../api/family';
+import type { DailyPortionDay } from '../../../api/family';
 import { HistoryDots } from '../HistoryDots';
 import { JourneyStones } from '../JourneyStones';
 import { ProfileHeader } from '../ProfileHeader';
@@ -80,7 +80,7 @@ describe('SettingCard', () => {
 
 describe('HistoryDots', () => {
   it('history shows 14 drops oldest first with rest days distinct', async () => {
-    const statuses: WirdDay['status'][] = ['missed', 'grace', ...Array(11).fill('done'), 'missed'];
+    const statuses: DailyPortionDay['status'][] = ['missed', 'grace', ...Array(11).fill('done'), 'missed'];
     const days = statuses.map((status, i) => ({ date: `2026-11-${String(i + 1).padStart(2, '0')}`, status }));
     await render(<HistoryDots days={days} current={1} longest={4} />);
     const drops = screen.getAllByTestId(/^drop-/);

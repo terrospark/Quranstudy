@@ -139,7 +139,7 @@ async function generate(
       }>(
         `select l.level, w.position, s.daily_study_minutes
            from learners l
-           left join wird_settings w on w.learner_id = l.id
+           left join daily_portion_settings w on w.learner_id = l.id
            left join learner_settings s on s.learner_id = l.id
           where l.id = $1`,
         [learnerId],

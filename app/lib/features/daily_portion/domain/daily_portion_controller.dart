@@ -3,14 +3,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jariya/core/dates.dart';
 import 'package:jariya/features/account/domain/account_state.dart';
 import 'package:jariya/features/family/domain/family_providers.dart';
-import 'package:jariya/features/wird/data/reminders.dart';
-import 'package:jariya/features/wird/data/wird_repository.dart';
-import 'package:jariya/features/wird/domain/wird_models.dart';
+import 'package:jariya/features/daily_portion/data/reminders.dart';
+import 'package:jariya/features/daily_portion/data/daily_portion_repository.dart';
+import 'package:jariya/features/daily_portion/domain/daily_portion_models.dart';
 
 final clockProvider = Provider<Clock>((_) => DateTime.now);
 
-/// Daily wird for the active learner. `null` when there is no active learner.
-class WirdController extends AsyncNotifier<WirdState?> {
+/// Daily portion for the active learner. `null` when there is no active learner.
+class DailyPortionController extends AsyncNotifier<DailyPortionState?> {
   String? get _learnerId => ref.read(activeLearnerProvider)?.id;
   String get _today => isoDate(ref.read(clockProvider)());
 
@@ -30,22 +30,22 @@ class WirdController extends AsyncNotifier<WirdState?> {
   }
 
   @override
-  Future<WirdState?> build() async {
+  Future<DailyPortionState?> build() async {
     final learner = ref.watch(activeLearnerProvider);
     if (learner == null) return null;
-    return await ref.read(wirdRepositoryProvider).load(learner.id, _today);
+    return await ref.read(dailyPortionRepositoryProvider).load(learner.id, _today);
   }
 
-  Future<void> saveSettings(WirdSettings settings) async {
+  Future<void> saveSettings(DailyPortionSettings settings) async {
     final id = _learnerId;
     if (id == null) return;
     final learner = ref.read(activeLearnerProvider)!;
     final timezone = await ref.read(deviceTimezoneProvider)();
     final saved = await ref
-        .read(wirdRepositoryProvider)
+        .read(dailyPortionRepositoryProvider)
         .save(
           id,
-          WirdSettings(
+          DailyPortionSettings(
             unit: settings.unit,
             amount: settings.amount,
             reminderTime: settings.reminderTime,
@@ -62,7 +62,7 @@ class WirdController extends AsyncNotifier<WirdState?> {
         name: learner.nickname,
       );
     }
-    state = AsyncData(await ref.read(wirdRepositoryProvider).load(id, _today));
+    state = AsyncData(await ref.read(dailyPortionRepositoryProvider).load(id, _today));
   }
 
   /// Adds (or with a negative number, corrects) today's progress.
@@ -70,10 +70,10 @@ class WirdController extends AsyncNotifier<WirdState?> {
     final id = _learnerId;
     final current = state.value;
     if (id == null || current?.settings == null) return;
-    final next = await ref.read(wirdRepositoryProvider).log(id, _today, amount, current!.settings!);
+    final next = await ref.read(dailyPortionRepositoryProvider).log(id, _today, amount, current!.settings!);
     // The log response has no portion; logging does not change it, so keep the one we have.
     state = AsyncData(
-      WirdState(
+      DailyPortionState(
         settings: next.settings,
         today: next.today,
         streak: next.streak,
@@ -85,7 +85,7 @@ class WirdController extends AsyncNotifier<WirdState?> {
   }
 
   /// Family shows each learner's streak; refresh it when this learner's streak changes.
-  void _refreshSummary(String id, WirdState before, WirdState after) {
+  void _refreshSummary(String id, DailyPortionState before, DailyPortionState after) {
     if (before.streak.current != after.streak.current ||
         before.today.completed != after.today.completed) {
       ref.invalidate(learnerSummaryProvider(id));
@@ -108,7 +108,7 @@ class WirdController extends AsyncNotifier<WirdState?> {
       ),
     );
     try {
-      final next = await ref.read(wirdRepositoryProvider).markDone(id, _today, verseKey);
+      final next = await ref.read(dailyPortionRepositoryProvider).markDone(id, _today, verseKey);
       state = AsyncData(next);
       _refreshSummary(id, before, next);
     } on Object {
@@ -124,20 +124,20 @@ class WirdController extends AsyncNotifier<WirdState?> {
   }
 }
 
-final wirdControllerProvider = AsyncNotifierProvider<WirdController, WirdState?>(
-  WirdController.new,
+final dailyPortionControllerProvider = AsyncNotifierProvider<DailyPortionController, DailyPortionState?>(
+  DailyPortionController.new,
 );
 
 /// Completed days over the last 5 weeks, for the calendar strip.
-final wirdHistoryProvider = FutureProvider<Map<String, bool>>((ref) async {
+final dailyPortionHistoryProvider = FutureProvider<Map<String, bool>>((ref) async {
   final learner = ref.watch(activeLearnerProvider);
   // Refresh after logging or completing the day, not on every optimistic done tap.
   ref.watch(
-    wirdControllerProvider.select((s) => (s.value?.today.amountDone, s.value?.today.completed)),
+    dailyPortionControllerProvider.select((s) => (s.value?.today.amountDone, s.value?.today.completed)),
   );
   if (learner == null) return {};
   final today = ref.read(clockProvider)();
   return await ref
-      .read(wirdRepositoryProvider)
+      .read(dailyPortionRepositoryProvider)
       .history(learner.id, isoDate(today.subtract(const Duration(days: 34))), isoDate(today));
 });

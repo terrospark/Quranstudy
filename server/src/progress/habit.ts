@@ -26,7 +26,7 @@ export interface HabitDay {
   seconds: number;
   /** Number of qualifying sessions aggregated into this day (0 when none). */
   sessions: number;
-  /** Whether the day's reading target was met (wird_days.completed). */
+  /** Whether the day's reading target was met (daily_portion_days.completed). */
   targetMet: boolean;
   /** Learner explicitly marked a rest day; excluded from "struggling" decisions. */
   restDay?: boolean;

@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import Today from '../../app/(tabs)/today';
-import { useFamilyWeek, useWirdHistory } from '../../src/api/family';
+import { useFamilyWeek, useDailyPortionHistory } from '../../src/api/family';
 import { useHifzDue } from '../../src/api/hifz';
 import {
   useActiveLearnerId,
@@ -12,9 +12,9 @@ import {
   useMe,
   useReflection,
   useVerses,
-  useWirds,
+  useDailyPortions,
 } from '../../src/api/queries';
-import type { Chapter, HifzSummary, Me, Reflection, Verse, WirdState } from '../../src/api/types';
+import type { Chapter, HifzSummary, Me, Reflection, Verse, DailyPortionState } from '../../src/api/types';
 import { ApiError } from '../../src/api/errors';
 import { localDate } from '../../src/api/queries';
 import { useRootOfTheDay } from '../../src/api/roots';
@@ -41,10 +41,10 @@ jest.mock('../../src/api/queries', () => ({
   useMe: jest.fn(),
   useReflection: jest.fn(),
   useVerses: jest.fn(),
-  useWirds: jest.fn(),
+  useDailyPortions: jest.fn(),
 }));
 jest.mock('../../src/api/family', () => ({
-  useWirdHistory: jest.fn(),
+  useDailyPortionHistory: jest.fn(),
   useFamilyWeek: jest.fn(),
 }));
 jest.mock('../../src/api/roots', () => ({
@@ -97,7 +97,7 @@ const mulk: Chapter = {
 const baqarah: Chapter = { ...mulk, id: 2, nameSimple: 'Al-Baqarah', versesCount: 286 };
 
 const keys = Array.from({ length: 10 }, (_, i) => `67:${i + 1}`);
-const wird = (doneCount: number, completed = false): WirdState => ({
+const dailyPortion = (doneCount: number, completed = false): DailyPortionState => ({
   settings: { unit: 'ayahs', amount: 10, reminderTime: null, timezone: 'Africa/Lagos' },
   today: { date: '2026-11-09', amountDone: doneCount, completed },
   streak: { current: 5, longest: 9, graceAvailable: true, graceUsedOn: null },
@@ -111,7 +111,7 @@ const wird = (doneCount: number, completed = false): WirdState => ({
   },
   portionError: null,
 });
-const noGoal: WirdState = { ...wird(0), settings: null, portion: null };
+const noGoal: DailyPortionState = { ...dailyPortion(0), settings: null, portion: null };
 
 const summary: HifzSummary = {
   memorized: 12,
@@ -143,8 +143,8 @@ const ui = (
   </SafeAreaProvider>
 );
 
-const setWirds = (byId: Record<string, WirdState | undefined>) =>
-  (useWirds as jest.Mock).mockImplementation((ids: string[]) => ids.map((id) => query({ data: byId[id] })));
+const setDailyPortions = (byId: Record<string, DailyPortionState | undefined>) =>
+  (useDailyPortions as jest.Mock).mockImplementation((ids: string[]) => ids.map((id) => query({ data: byId[id] })));
 
 beforeEach(() => {
   jest.clearAllMocks();
@@ -152,8 +152,8 @@ beforeEach(() => {
   useLearner.setState({ learnerId: null });
   (useMe as jest.Mock).mockReturnValue(query({ data: me }));
   (useActiveLearnerId as jest.Mock).mockReturnValue('l1');
-  setWirds({ l1: wird(4), l2: wird(7, true) });
-  (useWirdHistory as jest.Mock).mockReturnValue(
+  setDailyPortions({ l1: dailyPortion(4), l2: dailyPortion(7, true) });
+  (useDailyPortionHistory as jest.Mock).mockReturnValue(
     query({ data: days(['done', 'done', 'grace', 'done', 'done', 'done', 'missed']) }),
   );
   (useFamilyWeek as jest.Mock).mockReturnValue({ data: { l1: 60, l2: 80 }, refetch: jest.fn() });
@@ -202,7 +202,7 @@ describe('Today: the family river', () => {
   });
 
   it('a learner without a daily goal reads "No daily goal yet" and the card offers "Set a daily goal" to /family/[id]', async () => {
-    setWirds({ l1: noGoal, l2: wird(3) });
+    setDailyPortions({ l1: noGoal, l2: dailyPortion(3) });
     await render(ui);
     expect(screen.getByRole('button', { name: 'You · Aisha, No daily goal yet' })).toBeTruthy();
     expect(screen.getAllByText('No daily goal yet').length).toBeGreaterThanOrEqual(1);
@@ -227,7 +227,7 @@ describe('Today: the family river', () => {
   });
 
   it('shows "Your stream joined the family flow" when complete', async () => {
-    setWirds({ l1: wird(3, true), l2: wird(3) });
+    setDailyPortions({ l1: dailyPortion(3, true), l2: dailyPortion(3) });
     await render(ui);
     expect(screen.getByText('Your stream joined the family flow')).toBeTruthy();
     expect(screen.queryByText(/until your stream joins/)).toBeNull();
@@ -259,7 +259,7 @@ describe('Today: the family river', () => {
 
   it('week drops: full for done, outlined for rest days, dashed for today open', async () => {
     await render(ui);
-    expect(useWirdHistory).toHaveBeenCalledWith('l1', 7);
+    expect(useDailyPortionHistory).toHaveBeenCalledWith('l1', 7);
     expect(screen.getAllByTestId('drop-full')).toHaveLength(5);
     expect(screen.getAllByTestId('drop-rest')).toHaveLength(1);
     expect(screen.getAllByTestId('drop-open')).toHaveLength(1);
@@ -267,9 +267,9 @@ describe('Today: the family river', () => {
   });
 
   it('shows an error card with retry when the active learner could not load', async () => {
-    const failed = query<WirdState>({ error: new Error('Could not reach Jariya.') });
-    (useWirds as jest.Mock).mockImplementation((ids: string[]) =>
-      ids.map((id) => (id === 'l1' ? failed : query({ data: wird(3) }))),
+    const failed = query<DailyPortionState>({ error: new Error('Could not reach Jariya.') });
+    (useDailyPortions as jest.Mock).mockImplementation((ids: string[]) =>
+      ids.map((id) => (id === 'l1' ? failed : query({ data: dailyPortion(3) }))),
     );
     await render(ui);
     await fireEvent.press(screen.getByText('Try again'));
@@ -289,17 +289,17 @@ describe('Today: the family river', () => {
   });
 
   it('shows a shimmer while loading', async () => {
-    (useWirds as jest.Mock).mockImplementation((ids: string[]) => ids.map(() => query()));
+    (useDailyPortions as jest.Mock).mockImplementation((ids: string[]) => ids.map(() => query()));
     (useReflection as jest.Mock).mockReturnValue(query());
     await render(ui);
     expect(screen.getAllByLabelText('Loading').length).toBeGreaterThanOrEqual(2);
   });
 
   it('refetches every stream, the week (once), due, summary and reflection on pull to refresh', async () => {
-    const w = [query({ data: wird(4) }), query({ data: wird(2) })];
-    (useWirds as jest.Mock).mockReturnValue(w);
+    const w = [query({ data: dailyPortion(4) }), query({ data: dailyPortion(2) })];
+    (useDailyPortions as jest.Mock).mockReturnValue(w);
     const h = query({ data: days(['done', 'done', 'done', 'done', 'done', 'done', 'missed']) });
-    (useWirdHistory as jest.Mock).mockReturnValue(h);
+    (useDailyPortionHistory as jest.Mock).mockReturnValue(h);
     const s = query({ data: summary });
     const r = query({ data: reflection });
     const d = query({ data: [] });
@@ -459,13 +459,13 @@ describe('Today: the daily session button', () => {
   });
 
   it('waits until the portion is known, so reading starts in the right place', async () => {
-    (useWirds as jest.Mock).mockImplementation((ids: string[]) =>
-      ids.map((id) => ({ ...query({ data: id === 'l2' ? wird(7, true) : undefined }), isPending: id !== 'l2' })),
+    (useDailyPortions as jest.Mock).mockImplementation((ids: string[]) =>
+      ids.map((id) => ({ ...query({ data: id === 'l2' ? dailyPortion(7, true) : undefined }), isPending: id !== 'l2' })),
     );
     await render(ui);
     expect(screen.queryByRole('button', { name: "Start today's session" })).toBeNull();
     // ...and appears once it is.
-    setWirds({ l1: wird(4), l2: wird(7, true) });
+    setDailyPortions({ l1: dailyPortion(4), l2: dailyPortion(7, true) });
     await render(ui);
     expect(screen.getByRole('button', { name: "Start today's session" })).toBeTruthy();
   });

@@ -1,15 +1,15 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jariya/features/reader/data/reader_providers.dart';
 import 'package:jariya/features/today/domain/reading_estimate.dart';
-import 'package:jariya/features/wird/domain/wird_controller.dart';
+import 'package:jariya/features/daily_portion/domain/daily_portion_controller.dart';
 
 /// 'about 1 minute' / 'about N minutes'.
 String estimateLabel(int minutes) => 'about $minutes ${minutes == 1 ? 'minute' : 'minutes'}';
 
-/// Minutes to read what is left of today's wird portion. Counts the words of the
+/// Minutes to read what is left of today's daily portion. Counts the words of the
 /// undone ayahs; until the text has loaded (or if it cannot), assumes 10 words an ayah.
-final wirdRemainingMinutesProvider = Provider<int>((ref) {
-  final portion = ref.watch(wirdControllerProvider).value?.portion;
+final dailyPortionRemainingMinutesProvider = Provider<int>((ref) {
+  final portion = ref.watch(dailyPortionControllerProvider).value?.portion;
   if (portion == null) return 1;
   final remainingKeys = {
     for (final k in portion.keys)

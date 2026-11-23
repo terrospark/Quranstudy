@@ -24,7 +24,7 @@
 - All type scales with Dynamic Type; fixed-height controls cap text at 1.3×.
 
 **Copy and formatting**
-- Copy lives in `mobile/src/copy.ts` and never says "wird".
+- Copy lives in `mobile/src/copy.ts` and never says "daily portion".
 - In `mobile/` never run `prettier --write` on existing files (no config; it rewrites quotes). New files may use `npx prettier --single-quote --print-width 110 --trailing-comma all --write <new files only>`.
 
 **Tests and commits**

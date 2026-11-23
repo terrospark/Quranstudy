@@ -120,7 +120,7 @@ function ActivityDots({ days }: { days: ProfileActivityDay[] }) {
   const shown = days.slice(-28);
   const totalAyat28 = shown.reduce((acc, d) => acc + (d.ayahsRead ?? 0), 0);
   const totalSec28 = shown.reduce((acc, d) => acc + (d.seconds ?? 0), 0);
-  const completed28 = shown.filter((d) => d.wirdCompleted || d.targetMet).length;
+  const completed28 = shown.filter((d) => d.dailyPortionCompleted || d.targetMet).length;
 
   return (
     <View style={styles.activityWrap}>
@@ -131,7 +131,7 @@ function ActivityDots({ days }: { days: ProfileActivityDay[] }) {
             <View
               key={d.date}
               accessibilityLabel={`${d.date}: ${d.ayahsRead} ayat`}
-              style={[styles.dot, { backgroundColor: bg, borderRadius: d.wirdCompleted ? 6 : 3 }]}
+              style={[styles.dot, { backgroundColor: bg, borderRadius: d.dailyPortionCompleted ? 6 : 3 }]}
             />
           );
         })}

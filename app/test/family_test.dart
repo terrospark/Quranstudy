@@ -8,8 +8,8 @@ import 'package:jariya/features/account/data/auth_service.dart';
 import 'package:jariya/features/account/domain/account_models.dart';
 import 'package:jariya/features/account/domain/account_state.dart';
 import 'package:jariya/features/lessons/domain/lesson_models.dart';
-import 'package:jariya/features/wird/domain/wird_controller.dart';
-import 'package:jariya/features/wird/domain/wird_models.dart';
+import 'package:jariya/features/daily_portion/domain/daily_portion_controller.dart';
+import 'package:jariya/features/daily_portion/domain/daily_portion_models.dart';
 
 import 'helpers/fakes.dart';
 import 'helpers/test_app.dart';
@@ -47,7 +47,7 @@ void main() {
     WidgetTester tester, {
     FakeAccountRepository? accounts,
     FakeLessonRepository? lessons,
-    FakeWirdRepository? wird,
+    FakeDailyPortionRepository? dailyPortion,
     bool signedIn = true,
     String active = 'l1',
   }) async {
@@ -58,7 +58,7 @@ void main() {
       auth: FakeAuthService(user: signedIn ? parent : null),
       accounts: accounts ?? family(),
       lessons: lessons,
-      wird: wird,
+      dailyPortion: dailyPortion,
     );
     await tester.pumpWidget(jariyaScope(overrides: overrides, child: const JariyaApp()));
     await tester.pumpAndSettle();
@@ -69,8 +69,8 @@ void main() {
 
   testWidgets('shows each learner with stars and streak', (tester) async {
     final lessons = FakeLessonRepository()..stars.addAll({'a': 2, 'b': 1});
-    final wird = FakeWirdRepository()..days['2026-11-07'] = 5;
-    await pump(tester, lessons: lessons, wird: wird);
+    final dailyPortion = FakeDailyPortionRepository()..days['2026-11-07'] = 5;
+    await pump(tester, lessons: lessons, dailyPortion: dailyPortion);
     expect(find.text('Aisha'), findsOneWidget);
     expect(find.text('You'), findsOneWidget);
     expect(find.text('Little star'), findsOneWidget);
@@ -123,15 +123,15 @@ void main() {
     expect(find.text('Create a family account'), findsOneWidget);
   });
 
-  testWidgets("the active learner's streak updates after completing the wird", (tester) async {
-    final wird = FakeWirdRepository()
-      ..settings = const WirdSettings(unit: WirdUnit.ayahs, amount: 2)
+  testWidgets("the active learner's streak updates after completing the daily portion", (tester) async {
+    final dailyPortion = FakeDailyPortionRepository()
+      ..settings = const DailyPortionSettings(unit: DailyPortionUnit.ayahs, amount: 2)
       ..portionKeys = ['1:1', '1:2'];
-    await pump(tester, wird: wird);
+    await pump(tester, dailyPortion: dailyPortion);
     expect(find.text('0 stars · 0-day streak'), findsNWidgets(2));
-    container.listen(wirdControllerProvider, (_, _) {});
-    await container.read(wirdControllerProvider.future);
-    final ctrl = container.read(wirdControllerProvider.notifier);
+    container.listen(dailyPortionControllerProvider, (_, _) {});
+    await container.read(dailyPortionControllerProvider.future);
+    final ctrl = container.read(dailyPortionControllerProvider.notifier);
     await ctrl.markDone('1:1');
     await ctrl.markDone('1:2');
     await tester.pumpAndSettle();

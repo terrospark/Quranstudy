@@ -22,8 +22,8 @@ export type OutboxWriteType =
   | 'vocab_word_review'
   | 'vocab_answer'
   | 'reading_time'
-  | 'wird_log'
-  | 'wird_done'
+  | 'daily_portion_log'
+  | 'daily_portion_done'
   | 'vocab_exposure'
   | 'hifz_review'
   | 'plan_activity';

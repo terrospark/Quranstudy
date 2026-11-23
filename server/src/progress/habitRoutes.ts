@@ -37,7 +37,7 @@ export type GoalSettings = {
 export async function loadGoal(q: Queryable, id: string): Promise<GoalSettings | null> {
   const { rows } = await q.query<GoalSettings>(
     `select unit, amount, fixed_goal, max_daily_target, timezone
-       from wird_settings where learner_id = $1`,
+       from daily_portion_settings where learner_id = $1`,
     [id],
   );
   return rows[0] ?? null;
@@ -46,7 +46,7 @@ export async function loadGoal(q: Queryable, id: string): Promise<GoalSettings |
 /**
  * Aggregate every source of reading activity into one HabitDay per local date.
  * - habit_daily_summaries is the canonical store written by session logging.
- * - wird_days / reading_time provide back-compat for data logged before this engine.
+ * - daily_portion_days / reading_time provide back-compat for data logged before this engine.
  * A day qualifies only when real ayah progress exists (never time alone).
  */
 export async function loadHabitDays(
@@ -85,10 +85,10 @@ export async function loadHabitDays(
               case when coalesce(a.n, 0) > 0 then 1 else 0 end as sessions,
               w.completed as target_met,
               false as rest_day
-         from wird_days w
+         from daily_portion_days w
          left join (
            select local_date, count(distinct verse_key)::int as n
-             from wird_ayah_done where learner_id = $1 and local_date between $2 and $3
+             from daily_portion_ayah_done where learner_id = $1 and local_date between $2 and $3
             group by local_date
          ) a on a.local_date = w.local_date
          left join reading_time t
@@ -132,7 +132,7 @@ export async function lastQualifyingDateAllTime(q: Queryable, id: string): Promi
        select max(activity_date) as d from habit_daily_summaries
          where learner_id = $1 and ayahs_read > 0
        union all
-       select max(local_date) as d from wird_ayah_done where learner_id = $1
+       select max(local_date) as d from daily_portion_ayah_done where learner_id = $1
      ) x where d is not null`,
     [id],
   );
@@ -310,7 +310,7 @@ export async function habitRoutes(app: FastifyInstance, deps: HabitRouteDeps) {
           (goal.max_daily_target == null || rec.recommended_amount <= goal.max_daily_target);
         if (valid) {
           await q.query(
-            `update wird_settings set amount = $2, last_adjusted_on = current_date,
+            `update daily_portion_settings set amount = $2, last_adjusted_on = current_date,
                goal_adjustment_algo_version = $3, updated_at = now()
              where learner_id = $1`,
             [id, rec.recommended_amount, rec.algo_version],
@@ -321,7 +321,7 @@ export async function habitRoutes(app: FastifyInstance, deps: HabitRouteDeps) {
       } else {
         if (b.amount !== undefined) {
           await q.query(
-            `update wird_settings set amount = $2, updated_at = now() where learner_id = $1`,
+            `update daily_portion_settings set amount = $2, updated_at = now() where learner_id = $1`,
             [id, b.amount],
           );
         }
@@ -333,7 +333,7 @@ export async function habitRoutes(app: FastifyInstance, deps: HabitRouteDeps) {
 
       if (b.fixed_goal !== undefined || b.max_daily_target !== undefined) {
         await q.query(
-          `update wird_settings set
+          `update daily_portion_settings set
              fixed_goal = coalesce($2, fixed_goal),
              max_daily_target = case when $3 then $4 else max_daily_target end,
              updated_at = now()

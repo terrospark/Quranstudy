@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { useChapters } from '../../api/queries';
-import type { Chapter, WirdPortion, WirdState } from '../../api/types';
+import type { Chapter, DailyPortionSlice, DailyPortionState } from '../../api/types';
 import { copy } from '../../copy';
 import { haptics } from '../../haptics';
 import { useReaderPosition } from '../../state/readerPosition';
@@ -18,7 +18,7 @@ import { MAX_FONT_SCALE } from '../../theme/type';
 const PASSAGE_ERROR = "Couldn't load today's passage.";
 
 /** The first unread ayah of today's portion, or its surah once all are read. */
-export function continuePath(portion: WirdPortion): string {
+export function continuePath(portion: DailyPortionSlice): string {
   const next = portion.keys.find((k) => !portion.done.includes(k));
   if (next) return `/reader/${chapterOf(next)}?verse=${Number(next.split(':')[1])}`;
   return `/reader/${chapterOf(portion.keys[0] ?? portion.from)}`;
@@ -35,7 +35,7 @@ export function whereLabel(path: string, chapters: Chapter[]): string | null {
 
 interface Props {
   learnerId: string;
-  state: WirdState | undefined;
+  state: DailyPortionState | undefined;
   error: Error | null;
   onRetry: () => void;
   dueCount: number;

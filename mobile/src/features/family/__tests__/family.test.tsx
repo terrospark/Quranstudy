@@ -5,7 +5,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import FamilyAdd from '../../../../app/family/add';
 import { ApiError } from '../../../api/client';
 import { useTarget } from '../../../api/hifz';
-import { useActiveLearnerId, useChapters, useMe, useWird } from '../../../api/queries';
+import { useActiveLearnerId, useChapters, useMe, useDailyPortion } from '../../../api/queries';
 import type { Me } from '../../../api/types';
 import { usePlayer } from '../../../audio/player';
 import { useLearner } from '../../../state/learner';
@@ -24,7 +24,7 @@ jest.mock('../../../api/queries', () => ({
   useActiveLearnerId: jest.fn(),
   useChapters: jest.fn(),
   useMe: jest.fn(),
-  useWird: jest.fn(),
+  useDailyPortion: jest.fn(),
 }));
 jest.mock('../../../api/hifz', () => ({
   ...jest.requireActual('../../../api/hifz'),
@@ -76,7 +76,7 @@ beforeEach(() => {
   (useMe as jest.Mock).mockReturnValue(query({ data: me }));
   (useActiveLearnerId as jest.Mock).mockReturnValue('l1');
   (useChapters as jest.Mock).mockReturnValue(query({ data: [] }));
-  (useWird as jest.Mock).mockImplementation((id: string) =>
+  (useDailyPortion as jest.Mock).mockImplementation((id: string) =>
     query({ data: { streak: { current: id === 'l1' ? 5 : 2, longest: 9, graceAvailable: false, graceUsedOn: null } } }),
   );
   (useTarget as jest.Mock).mockImplementation((id: string) =>

@@ -11,8 +11,8 @@ import 'package:jariya/core/jariya/ripple.dart';
 import 'package:jariya/core/retry.dart';
 import 'package:jariya/features/account/data/auth_service.dart';
 import 'package:jariya/features/today/ui/today_screen.dart';
-import 'package:jariya/features/wird/domain/wird_controller.dart';
-import 'package:jariya/features/wird/domain/wird_models.dart';
+import 'package:jariya/features/daily_portion/domain/daily_portion_controller.dart';
+import 'package:jariya/features/daily_portion/domain/daily_portion_models.dart';
 
 import '../helpers/fakes.dart';
 import '../helpers/test_app.dart';
@@ -260,16 +260,16 @@ void main() {
     });
   });
 
-  group('wird completion', () {
-    Future<(ProviderContainer, FakeWirdRepository)> pump(
+  group('daily portion completion', () {
+    Future<(ProviderContainer, FakeDailyPortionRepository)> pump(
       WidgetTester tester, {
       bool covered = false,
     }) async {
       tester.view.physicalSize = const Size(780, 3000);
       tester.view.devicePixelRatio = 2;
       addTearDown(tester.view.reset);
-      final wird = FakeWirdRepository()
-        ..settings = const WirdSettings(unit: WirdUnit.ayahs, amount: 2)
+      final dailyPortion = FakeDailyPortionRepository()
+        ..settings = const DailyPortionSettings(unit: DailyPortionUnit.ayahs, amount: 2)
         ..portionKeys = ['1:1', '1:2'];
       final overrides = [
         ...await testOverrides(
@@ -278,7 +278,7 @@ void main() {
             user: const AuthUser(id: 'u1', email: 'a@example.org'),
           ),
           accounts: adultWithProfile(),
-          wird: wird,
+          dailyPortion: dailyPortion,
         ),
       ];
       final router = GoRouter(
@@ -308,14 +308,14 @@ void main() {
       }
       return (
         ProviderScope.containerOf(tester.element(find.byType(TodayScreen, skipOffstage: false))),
-        wird,
+        dailyPortion,
       );
     }
 
-    testWidgets('finishing the wird makes the streak card celebrate once', (tester) async {
+    testWidgets('finishing the daily portion makes the streak card celebrate once', (tester) async {
       final calls = _haptics(tester);
       final (c, _) = await pump(tester);
-      final ctrl = c.read(wirdControllerProvider.notifier);
+      final ctrl = c.read(dailyPortionControllerProvider.notifier);
       await ctrl.markDone('1:1');
       await tester.pumpAndSettle();
       expect(calls.where((x) => x == 'HapticFeedbackType.mediumImpact'), isEmpty);
@@ -329,20 +329,20 @@ void main() {
     ) async {
       final calls = _haptics(tester);
       final (c, _) = await pump(tester);
-      c.invalidate(wirdControllerProvider);
+      c.invalidate(dailyPortionControllerProvider);
       await tester.pumpAndSettle();
-      final ctrl = c.read(wirdControllerProvider.notifier);
+      final ctrl = c.read(dailyPortionControllerProvider.notifier);
       await ctrl.markDone('1:1');
       await ctrl.markDone('1:2');
       await tester.pumpAndSettle();
-      expect(c.read(wirdControllerProvider).value!.portion!.remaining, 0);
+      expect(c.read(dailyPortionControllerProvider).value!.portion!.remaining, 0);
       expect(calls.where((x) => x == 'HapticFeedbackType.mediumImpact').length, 1);
     });
 
     testWidgets('a completion behind the reader plays when Today is seen again', (tester) async {
       final calls = _haptics(tester);
       final (c, _) = await pump(tester, covered: true);
-      final ctrl = c.read(wirdControllerProvider.notifier);
+      final ctrl = c.read(dailyPortionControllerProvider.notifier);
       await ctrl.markDone('1:1');
       await ctrl.markDone('1:2');
       await tester.pumpAndSettle();

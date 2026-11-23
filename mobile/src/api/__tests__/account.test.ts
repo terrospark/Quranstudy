@@ -104,17 +104,17 @@ describe('useRevokeConsent', () => {
         { id: 'c1', kind: 'child' },
       ],
     });
-    qc.setQueryData(['wird', 'c1'], 1);
+    qc.setQueryData(['daily-portion', 'c1'], 1);
     qc.setQueryData(['hifz', 'c1'], 1);
-    qc.setQueryData(['wird', 'self1'], 1);
+    qc.setQueryData(['daily-portion', 'self1'], 1);
     apiMock.mockResolvedValue({ status: 'revoked' });
     const { result } = await renderHook(() => useRevokeConsent(), { wrapper });
     await act(async () => {
       await result.current.mutateAsync();
     });
-    expect(qc.getQueryData(['wird', 'c1'])).toBeUndefined();
+    expect(qc.getQueryData(['daily-portion', 'c1'])).toBeUndefined();
     expect(qc.getQueryData(['hifz', 'c1'])).toBeUndefined();
-    expect(qc.getQueryData(['wird', 'self1'])).toBe(1);
+    expect(qc.getQueryData(['daily-portion', 'self1'])).toBe(1);
   });
 });
 

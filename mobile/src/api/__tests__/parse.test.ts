@@ -4,7 +4,7 @@ import {
   parseMe,
   parseVerse,
   parseVersePage,
-  parseWird,
+  parseDailyPortion,
   parseWord,
 } from '../parse';
 
@@ -24,17 +24,17 @@ describe('parseAyahAudio', () => {
   });
 });
 
-describe('parseWird', () => {
+describe('parseDailyPortion', () => {
   it('defaults an empty payload', () => {
-    const w = parseWird({});
+    const w = parseDailyPortion({});
     expect(w.portion).toBeNull();
     expect(w.settings).toBeNull();
     expect(w.streak).toEqual({ current: 0, longest: 0, graceAvailable: true, graceUsedOn: null });
-    expect(parseWird('junk').portion).toBeNull();
+    expect(parseDailyPortion('junk').portion).toBeNull();
   });
 
   it('parses a portion', () => {
-    const w = parseWird({
+    const w = parseDailyPortion({
       settings: { unit: 'pages', amount: 2 },
       portion: { from: '1:1', to: '1:3', keys: ['1:1', '1:2', '1:3'], total: 3, done: ['1:1'], remaining: 2 },
       portion_error: 'content_unavailable',

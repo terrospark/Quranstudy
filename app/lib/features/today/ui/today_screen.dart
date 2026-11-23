@@ -12,10 +12,10 @@ import 'package:jariya/features/today/ui/cards/learn_card.dart';
 import 'package:jariya/features/today/ui/cards/memorize_card.dart';
 import 'package:jariya/features/today/ui/cards/reflection_card.dart';
 import 'package:jariya/features/today/ui/cards/streak_card.dart';
-import 'package:jariya/features/today/ui/cards/wird_card.dart';
-import 'package:jariya/features/wird/domain/wird_controller.dart';
+import 'package:jariya/features/today/ui/cards/daily_portion_card.dart';
+import 'package:jariya/features/daily_portion/domain/daily_portion_controller.dart';
 
-/// The learner's start screen: greeting, today's wird, streak, memorization and a reflection.
+/// The learner's start screen: greeting, today's daily portion, streak, memorization and a reflection.
 class TodayScreen extends ConsumerWidget {
   const TodayScreen({super.key});
 
@@ -63,7 +63,7 @@ class TodayScreen extends ConsumerWidget {
                   child: Text('Create a profile', style: t.titleMedium),
                 )
               else ...[
-                const WirdCard(),
+                const DailyPortionCard(),
                 gap,
                 const StreakCard(),
                 gap,

@@ -7,7 +7,7 @@ import type { WordState } from './ladder.js';
 import { reviewWord } from './wordReview.js';
 import { calculateNewWordLimit, type WorkloadConfig } from './workload.js';
 
-/** What the vocabulary routes borrow from the wird routes. */
+/** What the vocabulary routes borrow from the daily portion routes. */
 export interface VocabRouteDeps {
   db: Db;
   ownLearner(q: Queryable, id: string): Promise<void>;

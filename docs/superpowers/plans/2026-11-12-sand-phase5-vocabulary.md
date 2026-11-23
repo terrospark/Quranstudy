@@ -14,7 +14,7 @@
 
 - Vocabulary = distinct `lemma` of `quran_words` rows with `pos in ('N','V','ADJ','PN')` and a non-null `gloss` (4,738 in the imported corpus). A word's identity for progress is its **lemma**; `location` is the example shown.
 - Learner data only through `db.asUser` + `ownLearner` (RLS); `quran_words` is read as the service role, as the roots routes do.
-- Copy in `src/copy.ts`; no "wird" in user-visible text; colours from `useJariya()`; type from `type.ts`; no shimmer or loops on the SwiftUI screens (§4.4, §4.6).
+- Copy in `src/copy.ts`; no "daily portion" in user-visible text; colours from `useJariya()`; type from `type.ts`; no shimmer or loops on the SwiftUI screens (§4.4, §4.6).
 - The Practice tab file stays `app/(tabs)/memorize.tsx` (route name `memorize`; label already "Practice").
 - Never stage `supabase/config.toml`; never `supabase db reset` (use `supabase migration up`); never print `.env`; commit trailer from the latest reminder; `mobile/` files are never run through `prettier --write`.
 - Gate per task: the named tests; last task: full server vitest, full `npx jest`, `tsc`, `eslint`, `expo export --platform ios`.

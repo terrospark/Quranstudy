@@ -121,8 +121,8 @@ toggle and close as 40 px outlined circle buttons (right), 1 px bottom line.
 
 - Tapping the ayah number (44 px hit area) opens a sheet titled "Ayah c:v" with: Play from here,
   Repeat this ayah, memorization status (New / Learning / Memorized, for learners), and Mark done
-  (only for ayahs in today's wird portion; shows "Done" when done).
-- Ayahs in today's wird show a small check beside the ring: grey outline when not done, sky when
+  (only for ayahs in today's daily portion; shows "Done" when done).
+- Ayahs in today's daily portion show a small check beside the ring: grey outline when not done, sky when
   done. Tapping the check marks the ayah done (the same action as in the sheet).
 - Semantics: the ring is a button labelled "Ayah n, actions".
 
@@ -154,7 +154,7 @@ options. Search is added in part 3 if feasible.
   parsing; controller with a fake engine emitting positions updates `currentWord` and resets it on
   ayah change and stop.
 - App widget: ayah block renders without the action row; tapping the ring opens the sheet with
-  the right actions; the playing word gets the highlight; wird check marks done.
+  the right actions; the playing word gets the highlight; daily portion check marks done.
 - Browser check on the web preview: Al-Fātiḥah plays through and the highlighted word advances.
 
 ## 8. Out of scope

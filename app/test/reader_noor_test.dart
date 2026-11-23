@@ -15,13 +15,13 @@ import 'package:jariya/features/reader/domain/models.dart';
 import 'package:jariya/features/reader/ui/reader_screen.dart';
 import 'package:jariya/features/reader/ui/verse_tile.dart';
 import 'package:jariya/features/reader/ui/word_sheet.dart';
-import 'package:jariya/features/wird/domain/wird_models.dart';
+import 'package:jariya/features/daily_portion/domain/daily_portion_models.dart';
 
 import 'helpers/fakes.dart';
 import 'helpers/test_app.dart';
 
 void main() {
-  Future<(List<Override>, FakeWirdRepository)> setup({
+  Future<(List<Override>, FakeDailyPortionRepository)> setup({
     FakeAudioEngine? engine,
     List<String> portion = const ['1:1', '1:2'],
     List<String> done = const ['1:2'],
@@ -29,8 +29,8 @@ void main() {
     ContentRepository? content,
     HifzRepository? hifz,
   }) async {
-    final wird = FakeWirdRepository()
-      ..settings = const WirdSettings(unit: WirdUnit.ayahs, amount: 2)
+    final dailyPortion = FakeDailyPortionRepository()
+      ..settings = const DailyPortionSettings(unit: DailyPortionUnit.ayahs, amount: 2)
       ..portionKeys = portion
       ..doneKeys.addAll(done);
     final overrides = await testOverrides(
@@ -39,12 +39,12 @@ void main() {
         user: const AuthUser(id: 'u1', email: 'a@example.org'),
       ),
       accounts: adultWithProfile(),
-      wird: wird,
+      dailyPortion: dailyPortion,
       ayahEngine: engine,
       content: content,
       hifz: hifz,
     );
-    return (overrides, wird);
+    return (overrides, dailyPortion);
   }
 
   void phone(WidgetTester tester) {
@@ -69,7 +69,7 @@ void main() {
 
   testWidgets('done button only inside the portion, calls markDone, shows Done', (tester) async {
     phone(tester);
-    final (o, wird) = await setup();
+    final (o, dailyPortion) = await setup();
     await tester.pumpWidget(wrap(const ReaderScreen(chapterId: 1), o));
     await tester.pumpAndSettle();
     // 1:1 pending, 1:2 done, 1:3 outside the portion.
@@ -77,7 +77,7 @@ void main() {
     expect(find.byTooltip('Done'), findsOneWidget);
     await tester.tap(find.byTooltip('Mark ayah done'));
     await tester.pumpAndSettle();
-    expect(wird.doneKeys, contains('1:1'));
+    expect(dailyPortion.doneKeys, contains('1:1'));
     expect(find.byTooltip('Done'), findsNWidgets(2));
     expect(find.byTooltip('Mark ayah done'), findsNothing);
   });
@@ -91,7 +91,7 @@ void main() {
     expect(find.byTooltip('Repeat this ayah'), findsNothing);
   });
 
-  testWidgets('wird check meets the 44 px touch target', (tester) async {
+  testWidgets('daily portion check meets the 44 px touch target', (tester) async {
     phone(tester);
     final (o, _) = await setup();
     await tester.pumpWidget(wrap(const ReaderScreen(chapterId: 1), o));
@@ -238,8 +238,8 @@ void main() {
 
   testWidgets('a failed done tap shows a snackbar', (tester) async {
     phone(tester);
-    final (o, wird) = await setup(done: const []);
-    wird.failNext = Exception('down');
+    final (o, dailyPortion) = await setup(done: const []);
+    dailyPortion.failNext = Exception('down');
     await tester.pumpWidget(wrap(const ReaderScreen(chapterId: 1), o));
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Mark ayah done').first);

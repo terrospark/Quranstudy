@@ -3,7 +3,7 @@ import { StyleSheet } from 'react-native';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import type { Verse } from '../../../api/types';
-import { useActiveLearnerId, useMarkDone, useRecitation, useWird } from '../../../api/queries';
+import { useActiveLearnerId, useMarkDone, useRecitation, useDailyPortion } from '../../../api/queries';
 import { copy } from '../../../copy';
 import { AyahActions } from '../AyahActions';
 import { VerseTile } from '../VerseTile';
@@ -17,7 +17,7 @@ jest.mock('../../../api/queries', () => ({
   useChapters: jest.fn(() => ({ data: [{ id: 1, nameSimple: 'Al-Fatihah', nameArabic: 'الفاتحة', revelationPlace: 'makkah' }] })),
   useMarkDone: jest.fn(() => ({ mutate: jest.fn() })),
   useRecitation: jest.fn(() => ({ data: undefined, error: null, refetch: jest.fn() })),
-  useWird: jest.fn(() => ({ data: undefined })),
+  useDailyPortion: jest.fn(() => ({ data: undefined })),
 }));
 jest.mock('../useNowPlayingMeta', () => ({ useNowPlayingMeta: () => ({}) }));
 jest.mock('../useVerse', () => ({
@@ -93,7 +93,7 @@ beforeEach(() => {
   (useActiveLearnerId as jest.Mock).mockReturnValue('L1');
   (useMarkDone as jest.Mock).mockReturnValue({ mutate: jest.fn() });
   (useRecitation as jest.Mock).mockReturnValue({ data: undefined, error: null, refetch: jest.fn() });
-  (useWird as jest.Mock).mockReturnValue({ data: undefined });
+  (useDailyPortion as jest.Mock).mockReturnValue({ data: undefined });
 });
 
 describe('user highlight controls', () => {
@@ -160,7 +160,7 @@ describe('user highlight controls', () => {
         verse={verse}
         fontScale={1}
         showTranslation={false}
-        wird="none"
+        dailyPortion="none"
         fadeMs={0}
         onMarkDone={noop}
       />,

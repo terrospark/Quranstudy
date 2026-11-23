@@ -23,17 +23,17 @@ describe.skipIf(!TEST_DATABASE_URL)('aggregate learner profile (Postgres + RLS)'
     // Seed a goal so habit metrics are produced, plus real reading + vocab + hifz data.
     await t.db.asService(async (q) => {
       await q.query(
-        `insert into wird_settings (learner_id, unit, amount, timezone, position)
+        `insert into daily_portion_settings (learner_id, unit, amount, timezone, position)
          values ($1, 'ayahs', 5, 'Africa/Lagos', '2:5')`,
         [learner],
       );
       await q.query(
-        `insert into wird_days (learner_id, local_date, amount_done, completed) values
+        `insert into daily_portion_days (learner_id, local_date, amount_done, completed) values
            ($1, '2026-11-19', 2, true), ($1, '2026-11-18', 1, false)`,
         [learner],
       );
       await q.query(
-        `insert into wird_ayah_done (learner_id, local_date, verse_key) values
+        `insert into daily_portion_ayah_done (learner_id, local_date, verse_key) values
            ($1, '2026-11-19', '2:1'), ($1, '2026-11-19', '2:2'), ($1, '2026-11-18', '2:3')`,
         [learner],
       );

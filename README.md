@@ -67,7 +67,7 @@ npm start                 # Expo dev server on port 8082
 | Quran reader (**Read** tab): verse-by-verse and Mushaf page views, translations, RTL Uthmani text | `app/lib/features/reader`, `server/src/content` |
 | Recitation: reciter choice, repeat an ayah or range, loop, slow playback | `app/lib/features/audio` |
 | Word-by-word: tap a word for meaning, transliteration and audio | `app/lib/features/reader/ui/word_sheet.dart` |
-| **Today** tab: daily wird with gentle on-device reminders and forgiving streaks | `app/lib/features/wird`, `server/src/progress` |
+| **Today** tab: daily portion with gentle on-device reminders and forgiving streaks | `app/lib/features/daily_portion`, `server/src/progress` |
 | **Memorize** tab: Quran sky, memorization tracker with revision schedule, progress by surah and juz | `app/lib/features/hifz`, `server/src/progress` |
 | Qaida lessons (placeholder content, audio slots) | `server/content/qaida.json`, `app/lib/features/lessons` |
 | **Family** tab and child mode (audio first, stars and badges, parent gate) | `app/lib/features/kids` |

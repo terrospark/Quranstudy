@@ -2,7 +2,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { localDate } from '../../api/dates';
-import { useActiveLearnerId, useWird } from '../../api/queries';
+import { useActiveLearnerId, useDailyPortion } from '../../api/queries';
 import { copy } from '../../copy';
 import { currentStep, useDailySession, type StepKind } from '../../state/dailySession';
 import { useJariya } from '../../theme/theme';
@@ -29,13 +29,13 @@ function useBarState(step: StepKind): BarState | null {
   const learnerId = useActiveLearnerId();
   const date = localDate();
   const session = useDailySession((s) => (learnerId ? s.byLearner[learnerId] : undefined));
-  const wird = useWird(learnerId).data;
+  const dailyPortion = useDailyPortion(learnerId).data;
 
   if (!learnerId || !session || session.date !== date) return null;
   const cur = currentStep(session);
   if (!cur || cur.kind !== step) return null;
 
-  const portion = wird?.portion ?? null;
+  const portion = dailyPortion?.portion ?? null;
   const later = session.steps.slice(cur.index + 1).find((s) => s.state === 'todo');
   return {
     learnerId,
@@ -45,9 +45,9 @@ function useBarState(step: StepKind): BarState | null {
     readProgress: step === 'read' && portion ? { done: portion.done.length, total: portion.total } : null,
     // Reading is done when today's portion is complete (with no goal, up to the reader). The review
     // moves on by finishing. The root and reflect steps are read at the person's own pace.
-    ready: step === 'read' ? wird !== undefined && (!portion || portion.remaining === 0) : step !== 'review',
+    ready: step === 'read' ? dailyPortion !== undefined && (!portion || portion.remaining === 0) : step !== 'review',
     nextText: later ? copy.nextStep(copy.stepLabel[later.kind]) : copy.finish,
-    goalMet: !!wird?.today.completed,
+    goalMet: !!dailyPortion?.today.completed,
   };
 }
 

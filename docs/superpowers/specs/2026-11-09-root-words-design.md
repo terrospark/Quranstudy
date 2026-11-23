@@ -10,7 +10,7 @@ This builds on the stage 1, 2 and 2.5 specs. Every rule from those specs still a
 - Quran text never animates, blurs or glows;
 - every screen has a retry card;
 - Reduce Motion is respected;
-- no "wird" in user-facing copy, and copy lives in `src/copy.ts`.
+- no "daily portion" in user-facing copy, and copy lives in `src/copy.ts`.
 
 ## 1. Why
 

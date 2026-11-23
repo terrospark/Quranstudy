@@ -6,12 +6,12 @@ import { isValidDate } from './dates.js';
 import { withReplay } from './replay.js';
 import type { QuranMeta } from './quranMeta.js';
 
-/** What the reading routes borrow from the wird routes, so both resolve days and owners alike. */
+/** What the reading routes borrow from the daily portion routes, so both resolve days and owners alike. */
 export interface ReadingRouteDeps {
   db: Db;
   meta: QuranMeta | null;
   ownLearner(q: Queryable, id: string): Promise<void>;
-  /** The learner's wird time zone, if a wird is set. */
+  /** The learner's daily portion time zone, if a daily portion is set. */
   timezone(q: Queryable, id: string): Promise<string | undefined>;
   resolveToday(clientDate: string | undefined, tz: string | undefined): string;
 }
@@ -25,7 +25,7 @@ const LETTER_CONCURRENCY = 6;
 type ChapterRow = { chapter: number; read: number; last_verse: number; last_date: string };
 
 /**
- * GET /learners/:id/reading/stats — ayat read (distinct wird done taps), points (10 per Arabic
+ * GET /learners/:id/reading/stats — ayat read (distinct daily portion done taps), points (10 per Arabic
  * letter of each ayah read; null when the content API is unavailable), seconds in the reader,
  * and per-surah reads. POST /learners/:id/reading/time — adds foreground seconds to a day.
  */
@@ -36,7 +36,7 @@ export async function readingRoutes(app: FastifyInstance, deps: ReadingRouteDeps
   async function readVerses(q: Queryable, id: string): Promise<Map<number, number[]>> {
     const { rows } = await q.query<{ chapter: number; verse: number }>(
       `select distinct split_part(verse_key, ':', 1)::int as chapter, split_part(verse_key, ':', 2)::int as verse
-         from wird_ayah_done where learner_id = $1`,
+         from daily_portion_ayah_done where learner_id = $1`,
       [id],
     );
     const byChapter = new Map<number, number[]>();
@@ -77,7 +77,7 @@ export async function readingRoutes(app: FastifyInstance, deps: ReadingRouteDeps
                 count(distinct verse_key)::int as read,
                 max(split_part(verse_key, ':', 2)::int) as last_verse,
                 to_char(max(local_date), 'YYYY-MM-DD') as last_date
-           from wird_ayah_done where learner_id = $1
+           from daily_portion_ayah_done where learner_id = $1
           group by 1 order by max(local_date) desc, 1`,
         [id],
       );

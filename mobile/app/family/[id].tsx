@@ -2,10 +2,10 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useRef, useState, type ReactNode } from 'react';
 import { Alert, Pressable, StyleSheet, View } from 'react-native';
 import { AccessibleText as Text } from '../../src/ui/AccessibleText';
-import { GOAL_LABELS, LEVEL_LABELS, useUpdateLearner, useWirdHistory, type Level } from '../../src/api/family';
+import { GOAL_LABELS, LEVEL_LABELS, useUpdateLearner, useDailyPortionHistory, type Level } from '../../src/api/family';
 import { targetLabel, useTarget } from '../../src/api/hifz';
-import { useChapters, useHifzSummary, useMe, useWird } from '../../src/api/queries';
-import type { WirdState } from '../../src/api/types';
+import { useChapters, useHifzSummary, useMe, useDailyPortion } from '../../src/api/queries';
+import type { DailyPortionState } from '../../src/api/types';
 import { copy } from '../../src/copy';
 import { HistoryDots } from '../../src/features/family/HistoryDots';
 import { JourneyStones } from '../../src/features/family/JourneyStones';
@@ -44,7 +44,7 @@ function Section({ title, hint, children }: { title?: string; hint?: string; chi
   );
 }
 
-const dailyGoalLabel = (w: WirdState | undefined, failed: boolean) => {
+const dailyGoalLabel = (w: DailyPortionState | undefined, failed: boolean) => {
   if (!w) return failed ? copy.couldNotLoad : '…';
   const s = w.settings;
   return s ? `${s.amount} ${copy.unitLabel(s.amount, s.unit)} a day` : copy.noGoal;
@@ -58,8 +58,8 @@ export default function ChildPage() {
   const learner = me.data?.learners.find((l) => l.id === id);
   // A foreign or removed id must not fetch (the server would only answer 404s).
   const knownId = learner ? learner.id : null;
-  const wird = useWird(knownId);
-  const history = useWirdHistory(knownId, 14);
+  const dailyPortion = useDailyPortion(knownId);
+  const history = useDailyPortionHistory(knownId, 14);
   const target = useTarget(knownId);
   const summary = useHifzSummary(knownId);
   const update = useUpdateLearner(id ?? null);
@@ -135,11 +135,11 @@ export default function ChildPage() {
   const p = target.data?.progress ?? null;
   const tLabel = t ? targetLabel(t, chapters.data ?? []) : null;
   // Each load the page needs that failed with nothing cached: one card retries them all.
-  const failed = [wird, summary, target].filter((q) => !q.data && q.error);
+  const failed = [dailyPortion, summary, target].filter((q) => !q.data && q.error);
   const retryFailed = () => failed.forEach((q) => void q.refetch());
   const stats: Stat[] = [];
-  if (wird.data && summary.data) {
-    const days = wird.data.streak?.current ?? 0;
+  if (dailyPortion.data && summary.data) {
+    const days = dailyPortion.data.streak?.current ?? 0;
     stats.push({ figure: String(days), label: copy.daysFlowingLabel(days) });
     stats.push({ figure: String(summary.data.memorized), label: copy.byHeartLabel(summary.data.memorized) });
     if (t && p && tLabel) {
@@ -196,7 +196,7 @@ export default function ChildPage() {
             />
             <SettingCard
               label={copy.dailyGoal}
-              value={dailyGoalLabel(wird.data, !!wird.error)}
+              value={dailyGoalLabel(dailyPortion.data, !!dailyPortion.error)}
               href={{ pathname: '/family/daily-goal', params }}
             />
           </View>
@@ -214,8 +214,8 @@ export default function ChildPage() {
           {history.data ? (
             <HistoryDots
               days={history.data}
-              current={wird.data?.streak?.current ?? null}
-              longest={wird.data?.streak?.longest ?? null}
+              current={dailyPortion.data?.streak?.current ?? null}
+              longest={dailyPortion.data?.streak?.longest ?? null}
             />
           ) : history.error ? (
             <ErrorCard error={history.error} onRetry={() => void history.refetch()} />

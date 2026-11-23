@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { localDate } from '../../api/dates';
-import { useActiveLearnerId, useWird } from '../../api/queries';
+import { useActiveLearnerId, useDailyPortion } from '../../api/queries';
 import { copy } from '../../copy';
 import { useDailySession } from '../../state/dailySession';
 import { useJariya } from '../../theme/theme';
@@ -17,7 +17,7 @@ export function SessionSummary() {
   const insets = useSafeAreaInsets();
   const learnerId = useActiveLearnerId();
   const session = useDailySession((s) => (learnerId ? s.byLearner[learnerId] : undefined));
-  const portion = useWird(learnerId).data?.portion ?? null;
+  const portion = useDailyPortion(learnerId).data?.portion ?? null;
   const valid = session && session.date === localDate() ? session : null;
 
   // No session today (a stale link): nothing to summarise, so go back to Today.

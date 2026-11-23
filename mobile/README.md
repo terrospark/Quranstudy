@@ -41,7 +41,7 @@ in `server/.env` (`PUBLIC_BASE_URL`), then restart the API and `npm start`.
 - **Memorize:** a Quran sky with a star for each surah, which grows brighter as you memorize it. You can set a target (a juz or a range of surahs, with an optional weekly pace) and tap a surah to mark its ayat as learning or memorized.
 - **Review session:** reviews one ayah at a time. Recite it from memory, reveal the text, play the recitation if you want to check, then answer "I struggled" or "I remembered". A summary shows at the end.
 - **Family:** a card for each profile. Tap a card to switch to that profile, or add a child (this needs parental consent by email).
-- **Child page:** move a child along the learning path, and set their main goal, daily wird and memorization target. It also shows the last 14 days and their streaks. You can rename or remove a child here.
+- **Child page:** move a child along the learning path, and set their main goal, daily portion and memorization target. It also shows the last 14 days and their streaks. You can rename or remove a child here.
 - **Mini player:** recitation keeps playing when you close the reader. A pill above the tab bar shows the surah and ayah, with play/pause and stop. Tap it to go back to the reader.
 - **Word explanations:** in the reader, open a word's sheet and tap "Explain this word" to get a short note on the root, the form and a couple of related words. The note is written by a language model on the server and is shown while it is written, so the first words arrive after about 10 s and the finished note after 20–25 s. A word that somebody already asked about comes back at once. It needs `LLM_BASE_URL` in `server/.env` (see [`../docs/self-hosting-llm.md`](../docs/self-hosting-llm.md)); without it the sheet says the feature is not set up. It is capped at 30 new notes per account per day and is hidden in child mode.
 - **Account (in Settings):** download your data, withdraw parental consent, delete your account, and read Privacy and About & credits.
@@ -49,7 +49,7 @@ in `server/.env` (`PUBLIC_BASE_URL`), then restart the API and `npm start`.
 ## What's new in stage 2.5
 
 - **The family flow (Today):** every person on the account is a stream that fills as they read toward their daily goal, and all the streams join into one family flow. Tap a name on a stream to switch to that person. Below it: your progress ring, where to continue, and the week as seven water drops.
-- **Daily goal and streaks:** "wird" is now called your **daily goal**. Your streak counts the days you met it ("12 days flowing"). A rest day keeps your streak.
+- **Daily goal and streaks:** "daily portion" is now called your **daily goal**. Your streak counts the days you met it ("12 days flowing"). A rest day keeps your streak.
 - **Your stream joined the family flow:** when you reach your daily goal, a short celebration shows how many ayat you read, your streak, and who in the family is still reading. It shows once a day per person.
 - **Child page:** a header with three numbers at a glance, the learning path as stepping stones, and four cards (main goal, daily goal, memorization target, rest days). Changes save as you make them; there are no Save buttons.
 - **Settings:** grouped rows with icons. Buttons you can't use yet are outlined with grey text instead of faded.

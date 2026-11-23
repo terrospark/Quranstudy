@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { HStack, ProgressView, RNHostView, Spacer, Text } from '@expo/ui/swift-ui';
 import { foregroundStyle, progressViewStyle, tint } from '@expo/ui/swift-ui/modifiers';
 import { AccessibleText as RNText } from '../../ui/AccessibleText';
-import type { WirdDay } from '../../api/family';
+import type { DailyPortionDay } from '../../api/family';
 import { copy } from '../../copy';
 import { WeekDrops } from '../../features/river/WeekDrops';
 import { useRootOfTheDayCard } from '../../features/roots/useRootOfTheDayCard';
@@ -13,7 +13,7 @@ import { useJariya } from '../../theme/theme';
 import { SwiftCard, SwiftError, SwiftLoading, swiftFont } from '../../ui/swift';
 
 /** "The family flowed N ayat this week" beside the week's drops. */
-export function WeekLineSwift({ days, weekAyat }: { days: WirdDay[]; weekAyat: number | null }) {
+export function WeekLineSwift({ days, weekAyat }: { days: DailyPortionDay[]; weekAyat: number | null }) {
   const j = useJariya();
   return (
     <SwiftCard>

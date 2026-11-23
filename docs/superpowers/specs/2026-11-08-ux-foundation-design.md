@@ -19,9 +19,9 @@ iPhone app and can compete with the best Quran and habit apps.
 | iPad | Sidebar navigation, wide layouts, two-page Mushaf in landscape, side panels instead of bottom sheets |
 | Phone navigation | Glass tab bar that tucks into a pill (current tab) while scrolling, with a "continue" button beside it |
 | App icon | Nasta'liq ج with the Ripple dot (logo pack `arabic-nastaliq/app-icons/`) |
-| Greeting | Header shows time of day and name; السَّلَامُ عَلَيْكُمْ opens the wird card |
+| Greeting | Header shows time of day and name; السَّلَامُ عَلَيْكُمْ opens the daily portion card |
 | Themes | Two themes, user's choice: **Noor** and **Night & Gold**, each with dark and light mode |
-| Wird streak | **Ripple streak**: one ring per streak day; finishing the wird sends a new ring outward with a haptic |
+| Daily Portion streak | **Ripple streak**: one ring per streak day; finishing the daily portion sends a new ring outward with a haptic |
 | Signature moments | All ten: drawn-in opening, living sky, card-to-reader morph, gliding word highlight, Ripple streak celebration, haptics language, long-press previews, Live Activity and widgets, Quran sky in depth, never a spinner |
 | Logo rule | The logo stays one flat colour (white on dark, charcoal on light): no gradients, shadows or outlines (logo pack README). Glass and motion come from surfaces and from animating the mark's rings |
 
@@ -124,7 +124,7 @@ the accent at 20%.
 - Components: `RollingNumber` (digits roll on change), `ShimmerPlaceholder` (glass skeleton; no spinners
   anywhere), `HeroMorph` helper for card-to-screen transitions.
 - Haptics vocabulary (`Haptics` service; no-ops on web): `select` (tab switch, chips), `tick` (mark ayah done),
-  `reveal` (show meaning), `complete` (wird done: medium then light), `refresh` (pull-to-refresh trigger),
+  `reveal` (show meaning), `complete` (daily portion done: medium then light), `refresh` (pull-to-refresh trigger),
   `warn` (failed save).
 
 ## 9. Brand
@@ -137,8 +137,8 @@ the accent at 20%.
   Uses the logo's SVG path data; colour = `ink`.
 - **Ripple components** (drawn with `CustomPainter` from the mark's geometry):
   - `RippleStreak`: centre dot plus one ring per streak day (up to 7 visible, older rings fade outward),
-    "N-day streak" label. On wird completion a new ring spreads out (spring.gentle) with `Haptics.complete`.
-    Streak data comes from the existing server streak (wird days with grace day).
+    "N-day streak" label. On daily portion completion a new ring spreads out (spring.gentle) with `Haptics.complete`.
+    Streak data comes from the existing server streak (daily portion days with grace day).
   - `RippleRefresh`: pull-to-refresh where the dot sends out ripples.
   - `RippleLoader`: the same for inline loading where a placeholder doesn't fit.
 

@@ -19,7 +19,7 @@
 - Glass falls back to solid (glass top colour at full opacity) when reduced motion, high contrast, the Settings toggle "Reduce glass effects", or the low-end frame-time check applies. Reduced motion turns springs/morphs into 200 ms fades and stops the sheen.
 - Quran text never animates, blurs or glows. The logo is one flat colour (`ink`); no gradients, shadows or outlines on it.
 - Breakpoint: width ≥ 600 dp = sidebar; < 600 dp = tab bar. Tabs: Today, Read, Memorize, Words (hidden until part 3), Family.
-- Full-screen routes (reader, lessons and lesson, wird setup, onboarding, kids, consent, profiles) use the root navigator: no tab bar or sidebar.
+- Full-screen routes (reader, lessons and lesson, daily portion setup, onboarding, kids, consent, profiles) use the root navigator: no tab bar or sidebar.
 - Haptics no-op on web. No spinners: `CircularProgressIndicator` is replaced by `ShimmerPlaceholder` or `RippleLoader`.
 - Commits authored with `-c user.name=terrospark -c user.email=123837678+terrospark@users.noreply.github.com` and end with `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`. Flutter: `~/development/flutter/bin/flutter`, run from `app/`. `flutter analyze` must report "No issues found!".
 - Logo files come from `/home/erowmajor/Downloads/jariya-logo-pack/` and are copied unchanged.
@@ -120,7 +120,7 @@
 - `Haptics` with static methods `select()`, `tick()`, `reveal()`, `complete()`, `refresh()`, `warn()` mapping to `HapticFeedback.selectionClick / lightImpact / lightImpact / mediumImpact then lightImpact after 120 ms / selectionClick / heavyImpact`; all no-op when `kIsWeb`.
 - `RollingNumber({required String text, TextStyle? style})`: when `text` changes, the new value slides up from below over the old (spring.smooth), instant when `!motionOn`.
 - `ShimmerPlaceholder({double? width, double height, BorderRadius? radius})` and `ShimmerList({int count = 4})`: glass-coloured blocks with a moving highlight (static when `!motionOn`).
-- `HeroMorph({required Object tag, required Widget child})`: a `Hero` whose flight interpolates the border radius and glass surface between source and destination (spring.gentle curve); when `!motionOn` it renders `child` without a `Hero` so the route uses the 200 ms fade. Used by part 2 for the wird card → reader morph.
+- `HeroMorph({required Object tag, required Widget child})`: a `Hero` whose flight interpolates the border radius and glass surface between source and destination (spring.gentle curve); when `!motionOn` it renders `child` without a `Hero` so the route uses the 200 ms fade. Used by part 2 for the daily portion card → reader morph.
 
 - [ ] **Step 1: Write failing tests:** `HeroMorph` builds a `Hero` with motion on and none with `disableAnimations`; `RollingNumber` shows the new text after settling and both old and new during the transition when motion is on, only the new immediately when `disableAnimations`; `Haptics.complete()` calls `HapticFeedback` twice in order (use `TestDefaultBinaryMessengerBinding` to capture `SystemChannels.platform` `HapticFeedback.vibrate` calls); `grep`-style test: no `CircularProgressIndicator` remains under `lib/` (read the files from disk in the test).
 - [ ] **Step 2: Run** — FAIL.
@@ -138,7 +138,7 @@
 **Interfaces:**
 - Consumes: `GlassSurface(strength: bar)`, `JariyaSprings.snappy`, `Haptics.select`.
 - Produces: `class ShellDestination { final IconData icon, selectedIcon; final String label; final bool visible; }`; `TuckingTabBar({required List<ShellDestination> items, required int index, required ValueChanged<int> onSelect, required bool tucked, VoidCallback? onContinue})`; `JariyaSidebar({items, index, onSelect, Widget? footer})`; `final shellTuckedProvider = NotifierProvider<ShellTucked, bool>` (methods `tuck()`, `expand()`) set by the shell from `UserScrollNotification` direction (reverse → tucked, forward → expanded) of the active branch; `const kTabBarHeight = 64.0` and `double shellBottomInset(BuildContext)` that screens add to list bottom padding.
-- Continue button: shown only when tucked; resumes the last reader location (`/read/surah/:id` from the wird position, else Read tab) — use the existing wird/reader providers; hidden when nothing to continue.
+- Continue button: shown only when tucked; resumes the last reader location (`/read/surah/:id` from the daily portion position, else Read tab) — use the existing daily portion/reader providers; hidden when nothing to continue.
 - Words destination: `visible: false` until part 3.
 
 - [ ] **Step 1: Write failing tests:**
@@ -207,15 +207,15 @@
 
 **Files:**
 - Create: `app/lib/core/jariya/ripple.dart`
-- Modify: `app/lib/features/today/ui/cards/streak_card.dart` (use `RippleStreak`), wird completion path (`app/lib/features/wird/domain/wird_controller.dart` exposes a completion event the Today card listens to), `LargeTitleScaffold.onRefresh` (Task 7) uses `RippleRefresh`; delete `app/lib/core/noor/widgets/streak_pattern.dart` and its golden
+- Modify: `app/lib/features/today/ui/cards/streak_card.dart` (use `RippleStreak`), daily portion completion path (`app/lib/features/daily_portion/domain/daily_portion_controller.dart` exposes a completion event the Today card listens to), `LargeTitleScaffold.onRefresh` (Task 7) uses `RippleRefresh`; delete `app/lib/core/noor/widgets/streak_pattern.dart` and its golden
 - Test: `app/test/jariya/ripple_test.dart`
 
 **Interfaces:**
-- Consumes: `StreakInfo` (`current`, `graceAvailable`) from `wird_models.dart`; `Haptics.complete`, `JariyaSprings.gentle`, `motionOn`.
+- Consumes: `StreakInfo` (`current`, `graceAvailable`) from `daily_portion_models.dart`; `Haptics.complete`, `JariyaSprings.gentle`, `motionOn`.
 - Produces: `RippleStreak({required int days, double size = 76, bool celebrate = false})`: centre dot (radius 9% of size) + one ring per day up to 7 (ring i radius grows linearly to 47% of size; older rings lower opacity: 0.9 → 0.3); `celebrate: true` animates a new outermost ring from the dot outward (spring.gentle) and fires `Haptics.complete()` once; static when `!motionOn`. `RippleRefresh` (a `RefreshIndicator` replacement: while pulling, rings appear in proportion to the pull; on refresh, rings ripple out until the future completes; `Haptics.refresh` at trigger). `RippleLoader({double size = 40})`: dot with rippling rings, loops.
-- `WirdController` gains `Stream<void> get completedToday` (emits when the last portion item is marked done) — the streak card sets `celebrate` for that build.
+- `DailyPortionController` gains `Stream<void> get completedToday` (emits when the last portion item is marked done) — the streak card sets `celebrate` for that build.
 
-- [ ] **Step 1: Write failing tests:** `RippleStreak(days: 3)` paints 3 rings, `days: 12` paints 7; `celebrate` triggers exactly one `Haptics.complete`; marking the final ayah done in the wird flow (reuse `wird_portion_test` setup) makes the Today streak card celebrate; `RippleRefresh` calls `onRefresh` after pulling past the threshold; goldens for `RippleStreak(days: 5)` in all 4 variants.
+- [ ] **Step 1: Write failing tests:** `RippleStreak(days: 3)` paints 3 rings, `days: 12` paints 7; `celebrate` triggers exactly one `Haptics.complete`; marking the final ayah done in the daily portion flow (reuse `daily_portion_slice_test` setup) makes the Today streak card celebrate; `RippleRefresh` calls `onRefresh` after pulling past the threshold; goldens for `RippleStreak(days: 5)` in all 4 variants.
 - [ ] **Step 2: Run** — FAIL.
 - [ ] **Step 3: Implement** with `CustomPainter`s using `ink` (dot and rings) — no gradients on the mark itself.
 - [ ] **Step 4: Run** full suite + analyze — PASS.

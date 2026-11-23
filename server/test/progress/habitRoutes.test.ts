@@ -63,7 +63,7 @@ describe.skipIf(!TEST_DATABASE_URL)('habit engine + reading sessions (Postgres +
     });
 
   async function setGoal(id: string, amount = 3) {
-    const res = await call(id, 'PUT', '/wird', { unit: 'ayahs', amount });
+    const res = await call(id, 'PUT', '/daily-portion', { unit: 'ayahs', amount });
     expect(res.statusCode).toBe(200);
   }
 

@@ -73,18 +73,18 @@ describe.skipIf(!TEST_DATABASE_URL)('offline replay idempotency (Postgres + RLS)
     expect(rows[0]!.seconds).toBe(60);
   });
 
-  it('wird/log: replay does not add the amount twice', async () => {
+  it('daily portion/log: replay does not add the amount twice', async () => {
     const id = await newLearner();
-    await call(id, 'PUT', '/wird', { unit: 'ayahs', amount: 10 });
+    await call(id, 'PUT', '/daily-portion', { unit: 'ayahs', amount: 10 });
     const req = { date: D, amount: 5, request_id: rid(2) };
-    const first = await call(id, 'POST', '/wird/log', req);
+    const first = await call(id, 'POST', '/daily-portion/log', req);
     expect(first.statusCode).toBe(200);
-    const replay = await call(id, 'POST', '/wird/log', req);
+    const replay = await call(id, 'POST', '/daily-portion/log', req);
     expect(replay.statusCode).toBe(200);
     expect(replay.json()).toEqual(first.json());
 
     const { rows } = await t.db.asService((q) => q.query<{ amount_done: number }>(
-      `select amount_done from wird_days where learner_id = $1 and local_date = $2`, [id, D],
+      `select amount_done from daily_portion_days where learner_id = $1 and local_date = $2`, [id, D],
     ));
     expect(rows[0]!.amount_done).toBe(5);
   });
@@ -134,7 +134,7 @@ describe.skipIf(!TEST_DATABASE_URL)('offline replay idempotency (Postgres + RLS)
 
   it('plan activity: replay does not re-stamp or re-run advancement', async () => {
     const id = await newLearner();
-    await call(id, 'PUT', '/wird', { unit: 'ayahs', amount: 3 });
+    await call(id, 'PUT', '/daily-portion', { unit: 'ayahs', amount: 3 });
     const gen = await call(id, 'POST', '/plans/generate', { date: D, force: true });
     expect(gen.statusCode).toBe(200);
     const activity = gen.json().plan.activities[0] as { id: string };

@@ -1,13 +1,13 @@
-import type { WirdState, WirdUnit } from "../../api/types";
+import type { DailyPortionState, DailyPortionUnit } from "../../api/types";
 
 export interface StreamFill {
   fraction: number;
   done: number;
   goal: number;
-  unit: WirdUnit;
+  unit: DailyPortionUnit;
 }
 
-export function streamFill(w: WirdState | undefined): StreamFill | null {
+export function streamFill(w: DailyPortionState | undefined): StreamFill | null {
   if (!w || !w.settings) return null;
   const { unit, amount } = w.settings;
   const usePortion =

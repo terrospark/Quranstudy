@@ -3,7 +3,7 @@ import { renderHook } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
 import { api } from '../../../api/client';
 import { ApiError } from '../../../api/errors';
-import type { WirdPortion } from '../../../api/types';
+import type { DailyPortionSlice } from '../../../api/types';
 import { useReaderPosition } from '../../../state/readerPosition';
 import { waitFor } from '../../../test-utils/waitFor';
 import { pickRootWord, useSessionRoot } from '../rootPick';
@@ -48,7 +48,7 @@ let qc: QueryClient;
 const wrapper = ({ children }: { children: ReactNode }) => (
   <QueryClientProvider client={qc}>{children}</QueryClientProvider>
 );
-const portion = (keys: string[]): WirdPortion => ({
+const portion = (keys: string[]): DailyPortionSlice => ({
   from: keys[0]!,
   to: keys[keys.length - 1]!,
   keys,

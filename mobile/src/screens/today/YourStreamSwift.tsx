@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { HStack, ProgressView, Spacer, Text, VStack } from '@expo/ui/swift-ui';
 import { accessibilityLabel, accessibilityValue, foregroundStyle, progressViewStyle, tint } from '@expo/ui/swift-ui/modifiers';
 import { useChapters } from '../../api/queries';
-import type { WirdState } from '../../api/types';
+import type { DailyPortionState } from '../../api/types';
 import { copy } from '../../copy';
 import { streamFill } from '../../features/river/fill';
 import { continuePath, whereLabel } from '../../features/river/YourStreamCard';
@@ -15,7 +15,7 @@ const PASSAGE_ERROR = "Couldn't load today's passage.";
 
 interface Props {
   learnerId: string;
-  state: WirdState | undefined;
+  state: DailyPortionState | undefined;
   error: Error | null;
   onRetry: () => void;
   dueCount: number;

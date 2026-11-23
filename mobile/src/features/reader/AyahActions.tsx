@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, Share, StyleSheet, View } from 'react-native';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
-import { useActiveLearnerId, useChapters, useMarkDone, useRecitation, useWird } from '../../api/queries';
+import { useActiveLearnerId, useChapters, useMarkDone, useRecitation, useDailyPortion } from '../../api/queries';
 import { usePlayer } from '../../audio/player';
 import { copy } from '../../copy';
 import { haptics } from '../../haptics';
@@ -53,7 +53,7 @@ export function AyahActions({ verseKey }: { verseKey: string }) {
   const chapterMeta = chaptersResult?.data?.find((c) => c.id === chapter);
   const meta = useNowPlayingMeta(chapter);
   const learnerId = useActiveLearnerId();
-  const portion = useWird(learnerId).data?.portion;
+  const portion = useDailyPortion(learnerId).data?.portion;
   const markDone = useMarkDone(learnerId);
   const canMark = !!portion?.keys.includes(verseKey) && !portion.done.includes(verseKey);
   const userAyahHighlighted = useUserHighlights((s) => s.ayahs.includes(verseKey));

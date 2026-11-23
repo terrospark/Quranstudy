@@ -23,7 +23,7 @@ Stage 1 gave the Expo app Today and the reader. Memorize and Family are still pl
 | Topic | Decision |
 |---|---|
 | Review | Focused session: one ayah at a time, full screen, recite then reveal, optional recitation check, then "I struggled" / "I remembered", ending with a Ripple summary |
-| Family scope | Profiles, add a child, and parent controls per child: path stage, main goal, daily wird, memorization target, progress view, edit/remove |
+| Family scope | Profiles, add a child, and parent controls per child: path stage, main goal, daily portion, memorization target, progress view, edit/remove |
 | Memorization target | A juz or a surah range, with an optional weekly pace of new ayat. Stored on the server (new) |
 | Now playing | Closing the reader keeps recitation playing. A glass mini player above the tab bar controls it. This replaces stage 1's "stop on close" |
 | Remaining stages | 3 Learning: alphabet lessons, quizzes (letters, words, ayah recall) and vocabulary, all following the parent-set path. 4: child mode, onboarding and reminders, then retire Flutter |
@@ -105,13 +105,13 @@ Stage 1 gave the Expo app Today and the reader. Memorize and Family are still pl
 
   Tapping another stage asks "Move [name] to [stage]?" and then sends `PATCH { level }`. The current stage is accented.
 - **Main goal:** a segmented control (Learn to read / Understand / Memorize / Daily reading) that sends `PATCH { goal }`.
-- **Daily wird:** a unit (ayat / pages / minutes) and an amount stepper, sent with `PUT /v1/learners/:id/wird` using the same body as Flutter's `WirdSetupSheet`.
+- **Daily portion:** a unit (ayat / pages / minutes) and an amount stepper, sent with `PUT /v1/learners/:id/daily-portion` using the same body as Flutter's `DailyPortionSetupSheet`.
 - **Memorization target:**
   - the current target, or "Not set";
   - a sheet to choose either "A juz" (1–30) or "Surahs" (from–to pickers, from ≤ to), plus an optional weekly pace (1–50 new ayat a week, or off);
   - saved with `PUT /v1/learners/:id/hifz/target`, and cleared with `DELETE`.
 - **Progress:**
-  - the last 14 days of wird as 14 dots (done / missed / grace), from `/wird/history`;
+  - the last 14 days of daily portion as 14 dots (done / missed / grace), from `/daily-portion/history`;
   - the current and longest streak;
   - the memorized count against the target.
 - **Remove child:** asks the parent to confirm by typing the child's nickname, then calls `DELETE /v1/learners/:id`.
@@ -187,7 +187,7 @@ These follow the stage 1 rules:
   - target label formatting;
   - pace status;
   - stage ↔ level mapping;
-  - wird history dots;
+  - daily portion history dots;
   - review session state machine (reveal, answer, advance, summary, close mid-session);
   - mini player visibility rules.
 - **Component and route tests:**

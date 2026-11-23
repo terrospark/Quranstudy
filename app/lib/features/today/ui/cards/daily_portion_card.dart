@@ -3,39 +3,39 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:jariya/core/noor/widgets.dart';
 import 'package:jariya/features/reader/data/reader_providers.dart';
-import 'package:jariya/features/today/domain/wird_estimate.dart';
-import 'package:jariya/features/wird/domain/continue_reading.dart';
-import 'package:jariya/features/wird/domain/wird_controller.dart';
-import 'package:jariya/features/wird/domain/wird_models.dart';
+import 'package:jariya/features/today/domain/daily_portion_estimate.dart';
+import 'package:jariya/features/daily_portion/domain/continue_reading.dart';
+import 'package:jariya/features/daily_portion/domain/daily_portion_controller.dart';
+import 'package:jariya/features/daily_portion/domain/daily_portion_models.dart';
 
-/// Today's wird: the passage and a way into it, or a count when there is no passage.
-class WirdCard extends ConsumerWidget {
-  const WirdCard({super.key});
+/// Today's daily portion: the passage and a way into it, or a count when there is no passage.
+class DailyPortionCard extends ConsumerWidget {
+  const DailyPortionCard({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final wird = ref.watch(wirdControllerProvider);
-    final state = wird.value;
-    if (wird.isLoading && state == null) return const SizedBox(height: 168);
+    final dailyPortion = ref.watch(dailyPortionControllerProvider);
+    final state = dailyPortion.value;
+    if (dailyPortion.isLoading && state == null) return const SizedBox(height: 168);
     if (state == null) {
       return NoorCard(
-        child: wird.hasError
-            ? _TryAgain(onRetry: () => ref.invalidate(wirdControllerProvider))
+        child: dailyPortion.hasError
+            ? _TryAgain(onRetry: () => ref.invalidate(dailyPortionControllerProvider))
             : const SizedBox.shrink(),
       );
     }
     final settings = state.settings;
     if (settings == null) {
       return NoorCard(
-        onTap: () => context.push('/wird'),
+        onTap: () => context.push('/daily-portion'),
         child: Row(
           children: [
-            const Expanded(child: _Heading('Set a daily wird')),
+            const Expanded(child: _Heading('Set a daily portion')),
             NoorButton(
               label: 'Set up',
               expand: false,
               kind: NoorButtonKind.secondary,
-              onPressed: () => context.push('/wird'),
+              onPressed: () => context.push('/daily-portion'),
             ),
           ],
         ),
@@ -62,7 +62,7 @@ class _Heading extends StatelessWidget {
 
 class _PortionView extends ConsumerWidget {
   const _PortionView({required this.portion});
-  final WirdPortion portion;
+  final DailyPortionSlice portion;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -86,7 +86,7 @@ class _PortionView extends ConsumerWidget {
 
     final finished = portion.remaining == 0;
     final continuePath = ref.watch(continueReadingPathProvider);
-    final minutes = ref.watch(wirdRemainingMinutesProvider);
+    final minutes = ref.watch(dailyPortionRemainingMinutesProvider);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -101,10 +101,10 @@ class _PortionView extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const SectionLabel("Today's wird"),
+                  const SectionLabel("Today's daily portion"),
                   const SizedBox(height: 4),
                   Text(
-                    finished ? "Today's wird is done" : title,
+                    finished ? "Today's daily portion is done" : title,
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
                   const SizedBox(height: 4),
@@ -115,7 +115,7 @@ class _PortionView extends ConsumerWidget {
                 ],
               ),
             ),
-            const _EditWird(),
+            const _EditDailyPortion(),
           ],
         ),
         const SizedBox(height: 16),
@@ -136,15 +136,15 @@ class _PortionView extends ConsumerWidget {
   }
 }
 
-/// Count of what has been read, for minutes wirds and when the passage is unavailable.
+/// Count of what has been read, for minutes dailyPortions and when the passage is unavailable.
 class _CountView extends ConsumerWidget {
   const _CountView({required this.state, required this.settings});
-  final WirdState state;
-  final WirdSettings settings;
+  final DailyPortionState state;
+  final DailyPortionSettings settings;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final ctrl = ref.read(wirdControllerProvider.notifier);
+    final ctrl = ref.read(dailyPortionControllerProvider.notifier);
     final unavailable = state.portionError != null;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -160,11 +160,11 @@ class _CountView extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const SectionLabel("Today's wird"),
+                  const SectionLabel("Today's daily portion"),
                   const SizedBox(height: 4),
                   Text(
                     state.today.completed
-                        ? "Today's wird is done"
+                        ? "Today's daily portion is done"
                         : '${settings.amount} ${settings.unit.label} today',
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
@@ -178,7 +178,7 @@ class _CountView extends ConsumerWidget {
                 ],
               ),
             ),
-            const _EditWird(),
+            const _EditDailyPortion(),
           ],
         ),
         const SizedBox(height: 16),
@@ -198,23 +198,23 @@ class _CountView extends ConsumerWidget {
         ),
         if (unavailable) ...[
           const SizedBox(height: 12),
-          _TryAgain(onRetry: () => ref.invalidate(wirdControllerProvider)),
+          _TryAgain(onRetry: () => ref.invalidate(dailyPortionControllerProvider)),
         ],
       ],
     );
   }
 }
 
-/// Opens the wird screen, where the daily portion can be changed.
-class _EditWird extends StatelessWidget {
-  const _EditWird();
+/// Opens the daily portion screen, where the daily portion can be changed.
+class _EditDailyPortion extends StatelessWidget {
+  const _EditDailyPortion();
 
   @override
   Widget build(BuildContext context) => IconButton(
-    tooltip: 'Edit daily wird',
+    tooltip: 'Edit daily portion',
     constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
     icon: const Icon(Icons.edit_outlined, size: 20),
-    onPressed: () => context.push('/wird'),
+    onPressed: () => context.push('/daily-portion'),
   );
 }
 

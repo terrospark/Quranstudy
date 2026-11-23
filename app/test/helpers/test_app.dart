@@ -12,9 +12,9 @@ import 'package:jariya/features/hifz/data/hifz_repository.dart';
 import 'package:jariya/features/lessons/data/lesson_repository.dart';
 import 'package:jariya/features/reader/data/content_repository.dart';
 import 'package:jariya/features/today/data/reflection_repository.dart';
-import 'package:jariya/features/wird/data/reminders.dart';
-import 'package:jariya/features/wird/data/wird_repository.dart';
-import 'package:jariya/features/wird/domain/wird_controller.dart';
+import 'package:jariya/features/daily_portion/data/reminders.dart';
+import 'package:jariya/features/daily_portion/data/daily_portion_repository.dart';
+import 'package:jariya/features/daily_portion/domain/daily_portion_controller.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fakes.dart';
@@ -25,7 +25,7 @@ Future<List<Override>> testOverrides({
   ContentRepository? content,
   AuthService? auth,
   AccountRepository? accounts,
-  WirdRepository? wird,
+  DailyPortionRepository? dailyPortion,
   ReminderScheduler? reminders,
   HifzRepository? hifz,
   ReflectionRepository? reflection,
@@ -43,7 +43,7 @@ Future<List<Override>> testOverrides({
     wordAudioEngineProvider.overrideWithValue(FakeAudioEngine()),
     authServiceProvider.overrideWithValue(auth ?? FakeAuthService()),
     accountRepositoryProvider.overrideWithValue(accounts ?? FakeAccountRepository()),
-    wirdRepositoryProvider.overrideWithValue(wird ?? FakeWirdRepository()),
+    dailyPortionRepositoryProvider.overrideWithValue(dailyPortion ?? FakeDailyPortionRepository()),
     reminderSchedulerProvider.overrideWithValue(reminders ?? FakeReminderScheduler()),
     deviceTimezoneProvider.overrideWithValue(() async => 'Africa/Lagos'),
     hifzRepositoryProvider.overrideWithValue(hifz ?? FakeHifzRepository()),

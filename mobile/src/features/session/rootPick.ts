@@ -1,7 +1,7 @@
 import { useQueries } from '@tanstack/react-query';
 import { localDate } from '../../api/queries';
 import { ayahRootsQuery, useRootOfTheDay, type WordRoot } from '../../api/roots';
-import type { WirdPortion } from '../../api/types';
+import type { DailyPortionSlice } from '../../api/types';
 import { useReaderPosition } from '../../state/readerPosition';
 import { chapterOfPath } from '../roots/RootOfTheDayCard';
 
@@ -33,7 +33,7 @@ export interface SessionRoot {
 const verseKeyOf = (location: string) => location.split(':').slice(0, 2).join(':');
 
 /** The word for the session's root step: from the portion just read, else the root of the day. */
-export function useSessionRoot(portion: WirdPortion | null): SessionRoot {
+export function useSessionRoot(portion: DailyPortionSlice | null): SessionRoot {
   const keys = portion ? portion.keys.slice(0, MAX_AYAT) : [];
   const results = useQueries({ queries: keys.map((verseKey) => ayahRootsQuery(verseKey)) });
   // The root of the day is only the fallback for a session with no portion.

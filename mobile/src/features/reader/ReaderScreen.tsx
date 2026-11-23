@@ -4,7 +4,7 @@ import { FlashList, type ListRenderItem } from '@shopify/flash-list';
 import { AccessibilityInfo, Animated, AppState, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useActiveLearnerId, useChapters, useMarkDone, useRecitation, useVerses, useVersesByPage, useWird } from '../../api/queries';
+import { useActiveLearnerId, useChapters, useMarkDone, useRecitation, useVerses, useVersesByPage, useDailyPortion } from '../../api/queries';
 import { useKnownWords } from '../../api/vocab';
 import type { Verse } from '../../api/types';
 import { usePlayer } from '../../audio/player';
@@ -37,7 +37,7 @@ import { swiftUIScreens } from '../../ui/swift/available';
 import { useAutoScroll } from './useAutoScroll';
 import { useCollapsingBar } from './useCollapsingBar';
 import { useReadingTimer } from './useReadingTimer';
-import { VerseTile, type WirdMark } from './VerseTile';
+import { VerseTile, type DailyPortionMark } from './VerseTile';
 import { MushafLine, MushafPageFooter, type MushafItem } from './MushafLines';
 import { FreeroamReader } from './FreeroamReader';
 import { MushafPager, type MushafPagerHandle } from './MushafPager';
@@ -163,7 +163,7 @@ export function ReaderScreen({ chapter, initialVerse, initialPage, initialPrint 
     () => (knownLemmasKey ? new Set(knownLemmasKey.split(',')) : EMPTY_LEMMAS),
     [knownLemmasKey],
   );
-  const portion = useWird(learnerId).data?.portion ?? null;
+  const portion = useDailyPortion(learnerId).data?.portion ?? null;
   const { mutate: markDone } = useMarkDone(learnerId);
   // Foreground time in the reader feeds the "time read" stat.
   useReadingTimer(learnerId);
@@ -412,8 +412,8 @@ export function ReaderScreen({ chapter, initialVerse, initialPage, initialPrint 
     () => (portion?.keys ?? []).filter((k) => k.startsWith(`${chapter}:`)),
     [portion?.keys, chapter],
   );
-  const wirdMark = useCallback(
-    (key: string): WirdMark =>
+  const dailyPortionMark = useCallback(
+    (key: string): DailyPortionMark =>
       !portionKeysSet.has(key) ? 'none' : portionDoneSet.has(key) ? 'done' : 'todo',
     [portionKeysSet, portionDoneSet],
   );
@@ -468,7 +468,7 @@ export function ReaderScreen({ chapter, initialVerse, initialPage, initialPrint 
             translationScale={translationScale}
             readerStyle={readerStyle}
             highlightStyle={highlightStyle}
-            wird={wirdMark(item.verseKey)}
+            dailyPortion={dailyPortionMark(item.verseKey)}
             fadeMs={fadeMs}
             onMarkDone={onMarkDone}
             onPlayAyah={onPlayAyah}
@@ -477,7 +477,7 @@ export function ReaderScreen({ chapter, initialVerse, initialPage, initialPrint 
             knownLemmas={knownLemmas}
           />
     ),
-    [layout, meta, chapter, showBismillah, fontScale, script, readerStyle, readerColors.text, showTranslation, showWordMeanings, showTransliteration, recallMode, pronounceOnTap, tajweed, translationScale, highlightStyle, wirdMark, fadeMs, highlightedStartingVerseKey, onMarkDone, onPlayAyah, onLoopAyah, learnerId, knownLemmas],
+    [layout, meta, chapter, showBismillah, fontScale, script, readerStyle, readerColors.text, showTranslation, showWordMeanings, showTransliteration, recallMode, pronounceOnTap, tajweed, translationScale, highlightStyle, dailyPortionMark, fadeMs, highlightedStartingVerseKey, onMarkDone, onPlayAyah, onLoopAyah, learnerId, knownLemmas],
   );
 
   const studyQuickBar = useMemo(() => {

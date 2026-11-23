@@ -52,13 +52,13 @@ describe('copy', () => {
     expect(copy.streamJoined).toBe('Your stream joined the family flow');
   });
 
-  it('no user-facing file says wird', () => {
+  it('no user-facing file says daily portion', () => {
     const root = path.resolve(__dirname, '../..');
     const bad: string[] = [];
     for (const dir of ['app', 'src']) {
       for (const f of files(path.join(root, dir))) {
         for (const s of rendered(fs.readFileSync(f, 'utf8'))) {
-          if (/\bwird\b/i.test(s)) bad.push(`${path.relative(root, f)}: ${s.trim()}`);
+          if (/\bdaily[ -]portion\b/i.test(s)) bad.push(`${path.relative(root, f)}: ${s.trim()}`);
         }
       }
     }
@@ -67,10 +67,10 @@ describe('copy', () => {
 });
 
 describe('legal text', () => {
-  it('the privacy policy and credits never say "wird"', () => {
+  it('the privacy policy and credits never say "daily portion"', () => {
     const { PRIVACY_MD, CREDITS_MD } = jest.requireActual('../features/account/content') as Record<string, string>;
     expect(PRIVACY_MD).toMatch(/daily goal/);
-    expect(`${PRIVACY_MD}\n${CREDITS_MD ?? ''}`).not.toMatch(/wird/i);
+    expect(`${PRIVACY_MD}\n${CREDITS_MD ?? ''}`).not.toMatch(/daily[ -]portion/i);
   });
 });
 

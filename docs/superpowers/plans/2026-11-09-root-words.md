@@ -23,7 +23,7 @@
 - **Contrast:** 4.5:1 for text, 3:1 for UI. Use only design tokens from `useJariya()`; no new hard-coded colours.
 - **States:** no spinners, so loading uses `Shimmer`. Every screen has an `ErrorCard` with retry.
 - **Quran text:** it never animates, blurs or glows. The root-word highlight is a static background tint.
-- **Copy:** user-facing copy lives in `mobile/src/copy.ts` and never says "wird".
+- **Copy:** user-facing copy lives in `mobile/src/copy.ts` and never says "daily portion".
 - **Database:** never run `supabase db reset`; apply migrations with `supabase migration up`. Never stage `supabase/config.toml`.
 - **Corpus file:** never modified, committed or bundled into the app. The credit "Root and grammar data: Quranic Arabic Corpus (corpus.quran.com), © Kais Dukes, GNU GPL", with a link, appears in About & credits.
 - **Commits:** `git -c user.name=terrospark -c user.email=123837678+terrospark@users.noreply.github.com commit`, with messages ending `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.

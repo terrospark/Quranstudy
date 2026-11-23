@@ -37,8 +37,8 @@ const RING_STROKE = 2.5;
 const RING_R = (RING_SIZE - RING_STROKE) / 2;
 const RING_C = 2 * Math.PI * RING_R;
 
-/** How an ayah stands in today's wird portion. */
-export type WirdMark = 'none' | 'todo' | 'done';
+/** How an ayah stands in today's daily portion. */
+export type DailyPortionMark = 'none' | 'todo' | 'done';
 
 /** Eastern Arabic-Indic digits for the ayah marker. */
 export const arabicIndic = (n: number) =>
@@ -282,7 +282,7 @@ interface VerseTileProps {
   tajweed?: boolean;
   translationScale?: number;
   readerStyle?: TafsirReadingStyle;
-  wird: WirdMark;
+  dailyPortion: DailyPortionMark;
   /** HIGHLIGHT_MS, or 0 under Reduce Motion. */
   fadeMs: number;
   /** Marks a portion ayah done (the check beside the ring). Keep it stable for memo. */
@@ -311,7 +311,7 @@ export const VerseTile = memo(function VerseTile({
   tajweed = false,
   translationScale = 1,
   readerStyle = 'classic',
-  wird,
+  dailyPortion,
   fadeMs,
   onMarkDone,
   learnerId = null,
@@ -618,12 +618,12 @@ export const VerseTile = memo(function VerseTile({
                 </Text>
               </View>
             )}
-            {wird === 'done' && (
+            {dailyPortion === 'done' && (
               <View accessible accessibilityLabel={`Ayah ${verse.verseNumber} done`} style={styles.checkHit}>
                 <Icon name="check" size={20} color={readerColors.accent} />
               </View>
             )}
-            {wird === 'todo' && (
+            {dailyPortion === 'todo' && (
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={`Mark ayah ${verse.verseNumber} done`}

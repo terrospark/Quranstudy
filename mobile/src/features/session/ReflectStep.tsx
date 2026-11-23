@@ -4,7 +4,7 @@ import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { localDate } from '../../api/dates';
 import { copy } from '../../copy';
-import { useActiveLearnerId, useWird } from '../../api/queries';
+import { useActiveLearnerId, useDailyPortion } from '../../api/queries';
 import { useDailySession } from '../../state/dailySession';
 import { useJariya } from '../../theme/theme';
 import { ErrorCard } from '../../ui/ErrorCard';
@@ -23,7 +23,7 @@ export function ReflectStep() {
   useStepGuard('reflect');
   const active = useSessionBarVisible('reflect');
   const learnerId = useActiveLearnerId();
-  const wird = useWird(learnerId);
+  const dailyPortion = useDailyPortion(learnerId);
   const reflection = useReflectionText();
 
   // Nothing to reflect on today: finish this step quietly.
@@ -32,8 +32,8 @@ export function ReflectStep() {
     if (reflection.status !== 'empty' || !active || !learnerId || left.current) return;
     left.current = true;
     useDailySession.getState().complete(learnerId, 'reflect');
-    goNext(learnerId, localDate(), { readRoute: '/reader/1', goalMet: !!wird.data?.today.completed });
-  }, [reflection.status, active, learnerId, wird.data]);
+    goNext(learnerId, localDate(), { readRoute: '/reader/1', goalMet: !!dailyPortion.data?.today.completed });
+  }, [reflection.status, active, learnerId, dailyPortion.data]);
 
   let body;
   if (reflection.status === 'error') {

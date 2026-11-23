@@ -90,16 +90,16 @@ export interface AyahAudio {
   segments: WordSegment[];
 }
 
-export type WirdUnit = 'ayahs' | 'pages' | 'minutes';
+export type DailyPortionUnit = 'ayahs' | 'pages' | 'minutes';
 
-export interface WirdSettings {
-  unit: WirdUnit;
+export interface DailyPortionSettings {
+  unit: DailyPortionUnit;
   amount: number;
   reminderTime: string | null;
   timezone: string;
 }
 
-export interface WirdToday {
+export interface DailyPortionToday {
   date: string;
   amountDone: number;
   completed: boolean;
@@ -112,7 +112,7 @@ export interface Streak {
   graceUsedOn: string | null;
 }
 
-export interface WirdPortion {
+export interface DailyPortionSlice {
   from: string;
   to: string;
   keys: string[];
@@ -121,12 +121,12 @@ export interface WirdPortion {
   remaining: number;
 }
 
-export interface WirdState {
-  settings: WirdSettings | null;
-  today: WirdToday;
+export interface DailyPortionState {
+  settings: DailyPortionSettings | null;
+  today: DailyPortionToday;
   streak: Streak;
-  /** Null when no wird is set or the portion could not be worked out. */
-  portion: WirdPortion | null;
+  /** Null when no daily portion is set or the portion could not be worked out. */
+  portion: DailyPortionSlice | null;
   /** `content_unavailable` when Quran Foundation could not be reached. */
   portionError: string | null;
 }
@@ -255,7 +255,7 @@ export interface HabitRecovery {
 }
 
 export interface HabitGoal {
-  unit: WirdUnit;
+  unit: DailyPortionUnit;
   amount: number;
   fixed: boolean;
   max_daily_target: number | null;
@@ -420,5 +420,5 @@ export interface ProfileActivityDay {
   sessions: number;
   targetMet: boolean;
   restDay: boolean;
-  wirdCompleted: boolean;
+  dailyPortionCompleted: boolean;
 }

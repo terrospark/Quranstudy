@@ -101,7 +101,7 @@ function ActivityDots({ days }: { days: ProfileActivityDay[] }) {
   const shown = days.slice(-28);
   const totalAyat28 = shown.reduce((acc, d) => acc + (d.ayahsRead ?? 0), 0);
   const totalSec28 = shown.reduce((acc, d) => acc + (d.seconds ?? 0), 0);
-  const completed28 = shown.filter((d) => d.wirdCompleted || d.targetMet).length;
+  const completed28 = shown.filter((d) => d.dailyPortionCompleted || d.targetMet).length;
   // Two rows of 14 keep the 28 dots inside a phone's content width (one row overflows).
   const rows = [shown.slice(0, 14), shown.slice(14, 28)];
   return (
@@ -114,7 +114,7 @@ function ActivityDots({ days }: { days: ProfileActivityDay[] }) {
               return (
                 <Image
                   key={d.date}
-                  systemName={d.wirdCompleted ? 'circle.fill' : 'circle'}
+                  systemName={d.dailyPortionCompleted ? 'circle.fill' : 'circle'}
                   size={10}
                   color={color}
                 />

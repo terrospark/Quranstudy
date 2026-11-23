@@ -12,8 +12,8 @@ import 'package:jariya/features/home/home_shell.dart';
 import 'package:jariya/features/lessons/ui/learn_screen.dart';
 import 'package:jariya/features/reader/ui/reader_screen.dart';
 import 'package:jariya/features/today/ui/cards/learn_card.dart';
-import 'package:jariya/features/wird/domain/wird_models.dart';
-import 'package:jariya/features/wird/ui/wird_screen.dart';
+import 'package:jariya/features/daily_portion/domain/daily_portion_models.dart';
+import 'package:jariya/features/daily_portion/ui/daily_portion_screen.dart';
 
 import '../helpers/fakes.dart';
 import '../helpers/test_app.dart';
@@ -38,8 +38,8 @@ Future<void> _pumpApp(
           )
         : null,
     accounts: signedIn ? (accounts ?? adultWithProfile()) : null,
-    wird: FakeWirdRepository()
-      ..settings = const WirdSettings(unit: WirdUnit.ayahs, amount: 5)
+    dailyPortion: FakeDailyPortionRepository()
+      ..settings = const DailyPortionSettings(unit: DailyPortionUnit.ayahs, amount: 5)
       ..portionKeys = const ['1:1', '1:2', '1:3', '1:4', '1:5'],
   );
   await tester.pumpWidget(jariyaScope(overrides: overrides, child: const JariyaApp()));
@@ -94,7 +94,7 @@ void main() {
     expect(_inBar(find.text('Family')), findsOneWidget);
   });
 
-  testWidgets('the continue button opens the wird reader position', (tester) async {
+  testWidgets('the continue button opens the daily portion reader position', (tester) async {
     await _pumpApp(tester);
     await tester.drag(find.byType(CustomScrollView).first, const Offset(0, -300));
     await tester.pumpAndSettle();
@@ -190,7 +190,7 @@ void main() {
     expect(find.byType(TuckingTabBar), findsNothing);
   }
 
-  testWidgets('Today wird card -> reader -> Close returns to Today', (tester) async {
+  testWidgets('Today daily portion card -> reader -> Close returns to Today', (tester) async {
     await openFromToday(tester, viaButton: false);
     await tester.tap(find.byTooltip('Close'));
     await tester.pumpAndSettle();
@@ -274,20 +274,20 @@ void main() {
     expect(selected(tester), 'Family');
   });
 
-  testWidgets('Today -> wird -> Continue reading -> reader Close returns to the wird', (
+  testWidgets('Today -> daily portion -> Continue reading -> reader Close returns to the daily portion', (
     tester,
   ) async {
     await _pumpApp(tester);
-    await tester.tap(find.byTooltip('Edit daily wird'));
+    await tester.tap(find.byTooltip('Edit daily portion'));
     await tester.pumpAndSettle();
-    expect(find.byType(WirdScreen), findsOneWidget);
+    expect(find.byType(DailyPortionScreen), findsOneWidget);
     await tester.tap(find.text('Continue reading'));
     await tester.pumpAndSettle();
     expect(find.byType(ReaderScreen), findsOneWidget);
     await tester.tap(find.byTooltip('Close'));
     await tester.pumpAndSettle();
     expect(find.byType(ReaderScreen), findsNothing);
-    expect(find.byType(WirdScreen), findsOneWidget);
+    expect(find.byType(DailyPortionScreen), findsOneWidget);
     await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
     expect(selected(tester), 'Today');

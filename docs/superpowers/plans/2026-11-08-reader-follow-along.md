@@ -109,20 +109,20 @@
 **Files:**
 - Create: `app/lib/features/reader/ui/ayah_actions_sheet.dart`
 - Modify: `app/lib/features/reader/ui/verse_tile.dart` (remove `_Actions`, `_HifzStatusButton`, the `trailingActions` parameter; restyle `_AyahMarker`, `_WordCell`, translation)
-- Test: `app/test/reader_noor_test.dart`, `app/test/wird_portion_test.dart`
+- Test: `app/test/reader_noor_test.dart`, `app/test/daily_portion_slice_test.dart`
 
 **Interfaces:**
 - Consumes: `AudioState.currentWord`, `currentVerseKey` (Task 3).
-- Produces: `Future<void> showAyahActions(BuildContext context, Verse verse)` in `ayah_actions_sheet.dart`. Sheet items, in order, with these exact labels: `Play from here`, `Repeat this ayah`, `Memorization: <status label>` (only when `activeLearnerProvider` is non-null; tapping cycles status as `_HifzStatusButton` did), `Mark done` / `Done` (only when the ayah is in today's wird portion; same lookup as the old `_Actions`). Title `Ayah c:v`.
-- Produces (verse tile): ring is a `Semantics(button: true, label: 'Ayah n, actions')` with 44 px hit area opening the sheet; wird check beside the ring has tooltip `Mark ayah done` (outline, `NoorColors.grey`) or `Done` (filled, `NoorColors.sky`).
+- Produces: `Future<void> showAyahActions(BuildContext context, Verse verse)` in `ayah_actions_sheet.dart`. Sheet items, in order, with these exact labels: `Play from here`, `Repeat this ayah`, `Memorization: <status label>` (only when `activeLearnerProvider` is non-null; tapping cycles status as `_HifzStatusButton` did), `Mark done` / `Done` (only when the ayah is in today's daily portion; same lookup as the old `_Actions`). Title `Ayah c:v`.
+- Produces (verse tile): ring is a `Semantics(button: true, label: 'Ayah n, actions')` with 44 px hit area opening the sheet; daily portion check beside the ring has tooltip `Mark ayah done` (outline, `NoorColors.grey`) or `Done` (filled, `NoorColors.sky`).
 
 - [ ] **Step 1: Update and add widget tests.**
-  - In `reader_noor_test.dart`: the existing `'Mark ayah done'` flows still pass using the wird check (tooltip unchanged).
+  - In `reader_noor_test.dart`: the existing `'Mark ayah done'` flows still pass using the daily portion check (tooltip unchanged).
   - New `'ayah block has no action row'`: `find.byTooltip('Play from this ayah')` and `find.byTooltip('Repeat this ayah')` find nothing.
   - New `'ayah number opens the actions sheet'`: tap `find.bySemanticsLabel('Ayah 1, actions')` → finds texts `Ayah 1:1`, `Play from here`, `Repeat this ayah`; tapping `Play from here` loads `https://audio.test/7/1/1.mp3` in the fake engine.
   - New `'signed-out sheet hides learner actions'`: with no active learner, the sheet has no `Memorization:` text and no `Mark done`.
   - New `'playing word is highlighted'`: play chapter 1, `emitPosition(700ms)` → the word-2 cell's decoration colour is `NoorColors.white.withValues(alpha: 0.12)` (find via `Key('word-1:1:2')` on the cell container); word 1 is transparent.
-- [ ] **Step 2: Run** `flutter test test/reader_noor_test.dart test/wird_portion_test.dart` — expected FAIL on the new tests.
+- [ ] **Step 2: Run** `flutter test test/reader_noor_test.dart test/daily_portion_slice_test.dart` — expected FAIL on the new tests.
 - [ ] **Step 3: Implement** the sheet and the verse tile per spec §5.2–5.4: word box `Key('word-${location}')` with 12 px radius, Arabic 27 px × `fontScale`, meaning Inter 12.5 px; ring 30 px, white when the ayah plays else `#6B6B6B`; tile background white 4.5% when playing; translation Inter 14.5 px `#E6E6E6` followed by ` (n)` in `#8F8F8F`; 1 px `#262626` divider; fades use `NoorMotion.highlight` when `effectsEnabledProvider` is true, `Duration.zero` otherwise.
 - [ ] **Step 4: Run** `flutter test` (all) and `flutter analyze` — expected PASS, no issues.
 - [ ] **Step 5: Commit** `feat(app): mockup ayah layout with word highlight and ayah actions sheet`.

@@ -11,10 +11,10 @@ import {
   useReciters,
   useVerses,
   useVersesByPage,
-  useWird,
+  useDailyPortion,
 } from '../../../api/queries';
 import { copy } from '../../../copy';
-import type { AyahAudio, Chapter, Verse, Word, WirdState } from '../../../api/types';
+import type { AyahAudio, Chapter, Verse, Word, DailyPortionState } from '../../../api/types';
 import { usePlayer } from '../../../audio/player';
 import { haptics } from '../../../haptics';
 import { useReaderPosition } from '../../../state/readerPosition';
@@ -60,7 +60,7 @@ jest.mock('../../../api/queries', () => ({
   useReciters: jest.fn(),
   useVerses: jest.fn(),
   useVersesByPage: jest.fn(),
-  useWird: jest.fn(),
+  useDailyPortion: jest.fn(),
 }));
 jest.mock('../../../api/vocab', () => ({
   useKnownWords: () => ({ data: { lemmas: [] } }),
@@ -175,7 +175,7 @@ const pagesFrom = (data: readonly Verse[]) => (page: number) => ({
   data: data.filter((item) => item.pageNumber === page),
 });
 
-const wird = (done: string[] = []): WirdState => ({
+const dailyPortion = (done: string[] = []): DailyPortionState => ({
   settings: { unit: 'ayahs', amount: 3, reminderTime: null, timezone: 'UTC' },
   today: { date: '2026-11-08', amountDone: done.length, completed: false },
   streak: { current: 1, longest: 1, graceAvailable: false, graceUsedOn: null },
@@ -227,7 +227,7 @@ beforeEach(() => {
   (useChapters as jest.Mock).mockReturnValue({ data: [fatihah], isLoading: false, error: null, refetch: jest.fn() });
   (useVerses as jest.Mock).mockReturnValue({ data: verses, isLoading: false, error: null, refetch: jest.fn() });
   (useVersesByPage as jest.Mock).mockReturnValue({ data: [] });
-  (useWird as jest.Mock).mockReturnValue({ data: wird(['1:1']) });
+  (useDailyPortion as jest.Mock).mockReturnValue({ data: dailyPortion(['1:1']) });
   (useMarkDone as jest.Mock).mockReturnValue({ mutate: markDone });
   (useRecitation as jest.Mock).mockReturnValue({ data: recitation });
   (useReciters as jest.Mock).mockReturnValue({
@@ -283,7 +283,7 @@ describe('follow-along highlight', () => {
         <>
           {verses.map((v) => (
             <Profiler key={v.verseKey} id={v.verseKey} onRender={count}>
-              <VerseTile verse={v} fontScale={1} showTranslation wird="none" fadeMs={600} onMarkDone={noop} />
+              <VerseTile verse={v} fontScale={1} showTranslation dailyPortion="none" fadeMs={600} onMarkDone={noop} />
             </Profiler>
           ))}
         </>,
@@ -330,7 +330,7 @@ describe('Mushaf layout and glow highlight', () => {
         verse={verses[0]!}
         fontScale={1}
         showTranslation
-        wird="none"
+        dailyPortion="none"
         fadeMs={120}
         highlightStyle="glow"
         onMarkDone={noop}
@@ -380,7 +380,7 @@ describe('reader screen', () => {
   it('hides Mark done for done ayahs and ayahs outside the portion', async () => {
     await render(wrap(<AyahActions verseKey="1:1" />));
     expect(screen.queryByText('Mark done')).toBeNull();
-    (useWird as jest.Mock).mockReturnValue({ data: { ...wird(), portion: null } });
+    (useDailyPortion as jest.Mock).mockReturnValue({ data: { ...dailyPortion(), portion: null } });
     await render(wrap(<AyahActions verseKey="1:2" />));
     expect(screen.queryByText('Mark done')).toBeNull();
   });
@@ -407,7 +407,7 @@ describe('reader screen', () => {
     expect(router.back).toHaveBeenCalled();
   });
 
-  it('shows the wird chip when this surah is in today’s portion', async () => {
+  it('shows the daily portion chip when this surah is in today’s portion', async () => {
     await render(wrap(<ReaderScreen chapter={1} />));
     expect(screen.getByText('1/3')).toBeTruthy();
   });

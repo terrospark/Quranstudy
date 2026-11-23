@@ -24,7 +24,7 @@ export interface AppDeps {
   content?: ContentRouteDeps | null;
   /** User data API. null = database/auth not configured. */
   userData?: (AccountRouteDeps & { verifyToken: TokenVerifier }) | null;
-  /** Quran structure for wird portions; defaults to one backed by `content`. */
+  /** Quran structure for daily portions; defaults to one backed by `content`. */
   meta?: QuranMeta | null;
   /** Qaida lesson catalog; defaults to server/content/qaida.json. */
   catalog?: LessonCatalog;

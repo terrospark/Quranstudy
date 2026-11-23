@@ -2,9 +2,9 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Divider, HStack, Image, LazyVStack, Picker, Spacer, Text, VStack } from '@expo/ui/swift-ui';
 import { foregroundStyle, lineLimit, padding, pickerStyle, tag } from '@expo/ui/swift-ui/modifiers';
-import { useWirdHistory } from '../../api/family';
+import { useDailyPortionHistory } from '../../api/family';
 import { useVerseByKey } from '../../api/hifz';
-import { useActiveLearnerId, useChapters, useJuzs, useWird } from '../../api/queries';
+import { useActiveLearnerId, useChapters, useJuzs, useDailyPortion } from '../../api/queries';
 import { chapterReads, recentReads, useReadingStats } from '../../api/reading';
 import type { Chapter, Juz } from '../../api/types';
 import { copy } from '../../copy';
@@ -179,8 +179,8 @@ export function ReadSwift() {
   const activeId = useActiveLearnerId();
   const chapters = useChapters();
   const juzs = useJuzs();
-  const wird = useWird(activeId);
-  const history = useWirdHistory(activeId, 7);
+  const dailyPortion = useDailyPortion(activeId);
+  const history = useDailyPortionHistory(activeId, 7);
   const stats = useReadingStats(activeId);
   const lastReaderPath = useReaderPosition((s) => s.lastReaderPath);
 
@@ -230,7 +230,7 @@ export function ReadSwift() {
         ))}
       </Picker>
       <StatsStripSwift
-        streak={wird.data?.streak.current ?? 0}
+        streak={dailyPortion.data?.streak.current ?? 0}
         week={weekDays(history.data)}
         points={stats.data ? stats.data.points : null}
         seconds={stats.data?.seconds ?? 0}

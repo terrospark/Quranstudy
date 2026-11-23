@@ -6,9 +6,9 @@ import 'package:timezone/timezone.dart' as tz;
 
 /// Gentle, guilt-free reminder messages. Rotated by day.
 const reminderMessages = [
-  'A few minutes with the Quran today? Your wird is waiting.',
+  'A few minutes with the Quran today? Your daily portion is waiting.',
   'Whenever you are ready, your daily portion is here.',
-  'Even a little, done consistently, is beloved. Time for your wird?',
+  'Even a little, done consistently, is beloved. Time for your dailyPortion?',
   'Take a calm moment for the Quran today.',
 ];
 
@@ -77,12 +77,12 @@ class LocalReminderScheduler implements ReminderScheduler {
     await _plugin.zonedSchedule(
       id: _id(learnerKey),
       scheduledDate: at,
-      title: 'Daily wird · $name',
+      title: 'Daily portion · $name',
       body: reminderMessageFor(at),
       notificationDetails: const NotificationDetails(
         android: AndroidNotificationDetails(
-          'wird_reminders',
-          'Daily wird reminders',
+          'daily_portion_reminders',
+          'Daily portion reminders',
           channelDescription: 'A gentle daily reminder for your Quran portion',
         ),
         iOS: DarwinNotificationDetails(),
@@ -101,7 +101,7 @@ class LocalReminderScheduler implements ReminderScheduler {
 
 final reminderSchedulerProvider = Provider<ReminderScheduler>((_) => LocalReminderScheduler());
 
-/// The device's IANA time zone (used for wird day boundaries on the server).
+/// The device's IANA time zone (used for daily portion day boundaries on the server).
 final deviceTimezoneProvider = Provider<Future<String> Function()>(
   (_) => () async {
     try {

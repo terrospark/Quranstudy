@@ -2,7 +2,7 @@
 
 Status: draft for review · 2026-11-07
 Source: "Jariya — Noor UI" mockups (8 frames: Today, Reader · ayah focus, Word by word,
-Quran sky, Vocabulary review, Wird Lock, Child mode, Noor tokens).
+Quran sky, Vocabulary review, Daily Portion Lock, Child mode, Noor tokens).
 
 ## 1. Intent
 
@@ -28,7 +28,7 @@ from Quran Foundation, 7-day cache, no Quran text modified, minimal data, no tra
 - B2 Word anatomy: word parts, root family, occurrence counts ("See all 63"). Blocked on a
   permitted data source: the Quran Foundation Content API v4 operations we found
   (via the official SDK catalog) expose no morphology or root data.
-- B3 Wird Lock (iOS Screen Time, Android usage access), still out of scope.
+- B3 Daily Portion Lock (iOS Screen Time, Android usage access), still out of scope.
 - B4 Letter tracing in child mode, and in-reader search.
 
 ## 2. Decisions
@@ -40,7 +40,7 @@ from Quran Foundation, 7-day cache, no Quran text modified, minimal data, no tra
 | Navigation | Floating bar with 4 tabs: Today · Read · Memorize · Family. Words tab arrives with B1 |
 | Account items | Profiles, Settings, Support Jariya, Privacy policy, About & credits open from the profile button (account sheet) |
 | Reflection of the day | Foundation-curated list of ayah references in server content; text and translation fetched from Quran Foundation |
-| Wird progress | Saved reading position per learner + a "done" tap per ayah in the reader |
+| Daily Portion progress | Saved reading position per learner + a "done" tap per ayah in the reader |
 | Fonts | Bundled, SIL OFL: Sora, Inter, Noto Kufi Arabic (from the `@expo-google-fonts/*` npm packages, TTF + licence) and the existing Amiri Quran. No runtime font downloads |
 
 ## 3. Foundations
@@ -66,7 +66,7 @@ amber, night 20:00–03:59 indigo. Exact tint colours are chosen in implementati
 against the mockup.
 
 Radii: 14, 16, 20, 24, 32. Spacing: 4 px grid. Motion: highlights fade in over ~600 ms;
-Wird-ring-style "breathing" only where the mockup shows it; Quran text never animates, blurs or
+Daily Portion-ring-style "breathing" only where the mockup shows it; Quran text never animates, blurs or
 glows.
 
 These build one dark `ThemeData` (Material 3) plus a `NoorTheme` `ThemeExtension` for values
@@ -81,7 +81,7 @@ Material can't hold (glass, glow, tints, effects flag).
 | Quran text only | Amiri Quran | 24–30 px, line height 2.1, user-adjustable |
 | Arabic UI (letters, roots, ayah numbers, menus) | Noto Kufi Arabic | as needed |
 
-Section labels ("TODAY'S WIRD") are Inter, small, uppercase, letter-spaced.
+Section labels ("TODAY'S DAILY_PORTION") are Inter, small, uppercase, letter-spaced.
 
 ### 3.3 Effects switch
 
@@ -128,11 +128,11 @@ About & credits. Onboarding keeps its steps and logic and is restyled.
 Top: tinted gradient, band label ("AFTER FAJR"), "Assalamu alaikum", profile button. Cards, each
 loading and failing independently:
 
-1. **Wird card**: `ProgressRing` (done/total), "TODAY'S WIRD", passage title (e.g.
+1. **Daily Portion card**: `ProgressRing` (done/total), "TODAY'S DAILY_PORTION", passage title (e.g.
    "Al-Fātiḥah 1:1–7"; spans shown as "Al-Fātiḥah 1:5 – Al-Baqarah 2:3"), "N ayat left · about
    M minutes", primary button "Continue reading" (opens the reader at the first undone ayah).
-   When complete: "Today's wird is done" and a secondary "Read more" button. Minutes-based wirds
-   show the count and the existing log buttons. No wird set: a card inviting the user to set one.
+   When complete: "Today's daily portion is done" and a secondary "Read more" button. Minutes-based dailyPortions
+   show the count and the existing log buttons. No daily portion set: a card inviting the user to set one.
 2. **Streak card**: `StreakPattern`, "N-day streak", "One grace day left" or "Grace day used,
    keep going". Copy stays gentle.
 3. **Memorize card**: "MEMORIZE", memorized/total ayahs in the learner's current juz (the juz of
@@ -148,7 +148,7 @@ loading and failing independently:
 - **Reader, ayah focus layout:** top bar with star count chip, Arabic surah name, Mushaf toggle,
   close. Each ayah: words in a right-to-left grid, each word's meaning under it (Inter, grey);
   ayah-end marker in a ringed circle (Noto Kufi numerals); translation underneath; the playing
-  ayah gets a soft highlight band (fade 600 ms). Ayahs in today's wird portion show a quiet
+  ayah gets a soft highlight band (fade 600 ms). Ayahs in today's daily portion show a quiet
   "done" check button.
 - **PillBar:** Mushaf view · play/pause (raised centre) · memorization status (bookmark icon) ·
   reading settings. Search is not shown until B4.
@@ -198,7 +198,7 @@ loading and failing independently:
 
 ### 4.7 Other screens
 
-Profiles, add learner, consent panel, settings, Support Jariya, privacy, credits, wird setup,
+Profiles, add learner, consent panel, settings, Support Jariya, privacy, credits, daily portion setup,
 lessons, practice and results are restyled with the kit; their content and logic are unchanged.
 
 ## 5. Data and server changes
@@ -206,8 +206,8 @@ lessons, practice and results are restyled with the kit; their content and logic
 ### 5.1 Reading position and per-ayah done
 
 Migration (new file; RLS policies follow the existing learner-scoped pattern):
-- `wird_settings.position text` (verse key, default from `start_position` or `'1:1'`).
-- `wird_ayah_done (learner_id uuid, local_date date, verse_key text, primary key (learner_id,
+- `daily_portion_settings.position text` (verse key, default from `start_position` or `'1:1'`).
+- `daily_portion_ayah_done (learner_id uuid, local_date date, verse_key text, primary key (learner_id,
   local_date, verse_key))`, RLS like the other learner tables.
 
 Portion computation (pure function, server):
@@ -219,16 +219,16 @@ Portion computation (pure function, server):
 - **minutes:** no portion; current behaviour.
 
 Routes:
-- `GET /v1/learners/:id/wird` adds `portion: { from, to, total, done: [verse_key], remaining }`
+- `GET /v1/learners/:id/daily-portion` adds `portion: { from, to, total, done: [verse_key], remaining }`
   (null for minutes or no settings).
-- `POST /v1/learners/:id/wird/done { verse_key, date }`: idempotent insert; 400 if the key is not
-  in today's portion; sets `wird_days.amount_done` to the done count (ayahs) or completed pages
+- `POST /v1/learners/:id/daily-portion/done { verse_key, date }`: idempotent insert; 400 if the key is not
+  in today's portion; sets `daily_portion_days.amount_done` to the done count (ayahs) or completed pages
   (pages); when every ayah in the portion is done, marks the day completed, recomputes the streak
   (existing logic), awards streak badges, and moves `position` to the ayah after `to`. Returns
   the same shape as GET.
 - The portion for a day is fixed from the position at the start of that day; an unfinished
   portion is offered again the next day.
-- If Quran Foundation is unreachable, wird GET still returns settings, today and streak, with
+- If Quran Foundation is unreachable, daily portion GET still returns settings, today and streak, with
   `portion: null` and `portion_error: "content_unavailable"`; done returns 503.
 
 ### 5.2 Reflection of the day
@@ -243,12 +243,12 @@ Routes:
 
 - Quran sky: existing hifz summary + chapters (verse counts) + due list. "Last revised" uses a new
   `last_reviewed_at` field added to the existing per-chapter hifz response (already stored).
-- Family cards: existing `/v1/me`, `/learners/:id/lessons`, `/learners/:id/wird`.
+- Family cards: existing `/v1/me`, `/learners/:id/lessons`, `/learners/:id/daily-portion`.
 - Child home: lesson catalog + lesson progress.
 
 ### 5.4 App data
 
-- `WirdState` gains `portion`; `WirdController.markDone(verseKey)` with optimistic update and
+- `DailyPortionState` gains `portion`; `DailyPortionController.markDone(verseKey)` with optimistic update and
   rollback.
 - `reflectionProvider` (reference → verse with translation).
 - `skyProvider` (per-surah status derived from summary + chapters).

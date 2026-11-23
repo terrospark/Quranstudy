@@ -173,7 +173,7 @@ function parseActivity(v: unknown): ProfileActivityDay[] {
     sessions: int(d.sessions),
     targetMet: d.targetMet === true,
     restDay: d.restDay === true,
-    wirdCompleted: d.wirdCompleted === true,
+    dailyPortionCompleted: d.dailyPortionCompleted === true,
   }));
 }
 

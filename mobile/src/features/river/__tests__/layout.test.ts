@@ -1,4 +1,4 @@
-import type { WirdState } from "../../../api/types";
+import type { DailyPortionState } from "../../../api/types";
 import { streamFill } from "../fill";
 import { riverLayout } from "../layout";
 
@@ -48,7 +48,7 @@ describe("riverLayout", () => {
   });
 });
 
-const state = (over: Partial<WirdState>): WirdState => ({
+const state = (over: Partial<DailyPortionState>): DailyPortionState => ({
   settings: { unit: "ayahs", amount: 10, reminderTime: null, timezone: "UTC" },
   today: { date: "2026-11-09", amountDone: 0, completed: false },
   streak: { current: 0, longest: 0, graceAvailable: false, graceUsedOn: null },

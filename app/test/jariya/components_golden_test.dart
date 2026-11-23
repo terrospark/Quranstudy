@@ -212,7 +212,7 @@ void main() {
         unawaited(
           showJariyaSheet<void>(
             tester.element(find.byType(Scaffold)),
-            title: 'Daily wird',
+            title: 'Daily portion',
             builder: (context) => Padding(
               padding: const EdgeInsets.symmetric(horizontal: 24),
               child: Text(

@@ -74,7 +74,7 @@ describe.skipIf(!TEST_DATABASE_URL)('QHVLE §21 acceptance criteria (Postgres + 
     });
 
   async function setGoal(id: string, amount = 3, extra: object = {}) {
-    const res = await call(id, 'PUT', '/wird', { unit: 'ayahs', amount, ...extra });
+    const res = await call(id, 'PUT', '/daily-portion', { unit: 'ayahs', amount, ...extra });
     expect(res.statusCode).toBe(200);
   }
 

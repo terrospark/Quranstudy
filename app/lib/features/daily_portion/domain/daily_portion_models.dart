@@ -1,32 +1,32 @@
-enum WirdUnit {
+enum DailyPortionUnit {
   ayahs('ayahs', 'ayahs'),
   pages('pages', 'pages'),
   minutes('minutes', 'minutes');
 
-  WirdUnit(this.wire, this.label);
+  DailyPortionUnit(this.wire, this.label);
   final String wire;
   final String label;
 
-  static WirdUnit fromWire(String? v) =>
-      values.firstWhere((e) => e.wire == v, orElse: () => WirdUnit.ayahs);
+  static DailyPortionUnit fromWire(String? v) =>
+      values.firstWhere((e) => e.wire == v, orElse: () => DailyPortionUnit.ayahs);
 }
 
-class WirdSettings {
-  const WirdSettings({
+class DailyPortionSettings {
+  const DailyPortionSettings({
     required this.unit,
     required this.amount,
     this.reminderTime,
     this.timezone = 'Africa/Lagos',
   });
 
-  factory WirdSettings.fromJson(Map<String, dynamic> j) => WirdSettings(
-    unit: WirdUnit.fromWire(j['unit'] as String?),
+  factory DailyPortionSettings.fromJson(Map<String, dynamic> j) => DailyPortionSettings(
+    unit: DailyPortionUnit.fromWire(j['unit'] as String?),
     amount: (j['amount'] as num?)?.toInt() ?? 1,
     reminderTime: j['reminder_time'] as String?,
     timezone: j['timezone'] as String? ?? 'Africa/Lagos',
   );
 
-  final WirdUnit unit;
+  final DailyPortionUnit unit;
   final int amount;
 
   /// 'HH:MM' local time, or null for no reminder.
@@ -62,9 +62,9 @@ class StreakInfo {
   final String? graceUsedOn;
 }
 
-class WirdToday {
-  const WirdToday({required this.date, required this.amountDone, required this.completed});
-  factory WirdToday.fromJson(Map<String, dynamic>? j) => WirdToday(
+class DailyPortionToday {
+  const DailyPortionToday({required this.date, required this.amountDone, required this.completed});
+  factory DailyPortionToday.fromJson(Map<String, dynamic>? j) => DailyPortionToday(
     date: j?['date'] as String? ?? '',
     amountDone: (j?['amount_done'] as num?)?.toInt() ?? 0,
     completed: j?['completed'] == true,
@@ -74,9 +74,9 @@ class WirdToday {
   final bool completed;
 }
 
-/// Today's slice of the Quran for the wird, as chosen by the server.
-class WirdPortion {
-  const WirdPortion({
+/// Today's slice of the Quran for the daily portion, as chosen by the server.
+class DailyPortionSlice {
+  const DailyPortionSlice({
     required this.from,
     required this.to,
     required this.keys,
@@ -85,7 +85,7 @@ class WirdPortion {
     required this.remaining,
   });
 
-  factory WirdPortion.fromJson(Map<String, dynamic> j) => WirdPortion(
+  factory DailyPortionSlice.fromJson(Map<String, dynamic> j) => DailyPortionSlice(
     from: j['from'] as String? ?? '',
     to: j['to'] as String? ?? '',
     keys: _strings(j['keys']),
@@ -108,7 +108,7 @@ class WirdPortion {
   bool contains(String key) => keys.contains(key);
   bool isDone(String key) => done.contains(key);
 
-  WirdPortion copyWith({List<String>? done, int? remaining}) => WirdPortion(
+  DailyPortionSlice copyWith({List<String>? done, int? remaining}) => DailyPortionSlice(
     from: from,
     to: to,
     keys: keys,
@@ -118,25 +118,25 @@ class WirdPortion {
   );
 }
 
-class WirdState {
-  const WirdState({
+class DailyPortionState {
+  const DailyPortionState({
     required this.settings,
     required this.today,
     required this.streak,
     this.portion,
     this.portionError,
   });
-  final WirdSettings? settings;
-  final WirdToday today;
+  final DailyPortionSettings? settings;
+  final DailyPortionToday today;
   final StreakInfo streak;
 
-  /// Null when no wird is set or the portion could not be worked out.
-  final WirdPortion? portion;
+  /// Null when no daily portion is set or the portion could not be worked out.
+  final DailyPortionSlice? portion;
 
   /// `content_unavailable` when Quran Foundation could not be reached.
   final String? portionError;
 
-  WirdState copyWith({WirdPortion? portion}) => WirdState(
+  DailyPortionState copyWith({DailyPortionSlice? portion}) => DailyPortionState(
     settings: settings,
     today: today,
     streak: streak,

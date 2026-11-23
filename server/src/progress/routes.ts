@@ -24,11 +24,11 @@ import { getActiveAlgorithmConfig } from './algorithmConfigStore.js';
 export interface ProgressRouteDeps {
   db: Db;
   now?: () => Date;
-  /** Quran structure for wird portions. null = content API not configured. */
+  /** Quran structure for daily portions. null = content API not configured. */
   meta?: QuranMeta | null;
 }
 
-type WirdSettings = {
+type DailyPortionSettings = {
   unit: string;
   amount: number;
   reminder_time: string | null;
@@ -51,7 +51,7 @@ const localDate = z.string().refine(isValidDate, 'date must be YYYY-MM-DD');
 const status = z.enum(['new', 'learning', 'memorized']);
 const juz = z.number().int().min(1).max(30);
 
-const wirdBody = z
+const dailyPortionBody = z
   .object({
     unit: z.enum(['ayahs', 'pages', 'minutes']),
     amount: z.number().int().min(1).max(604),
@@ -83,11 +83,11 @@ export async function progressRoutes(app: FastifyInstance, deps: ProgressRouteDe
     if (rowCount !== 1) throw app.httpErrors.notFound('Profile not found');
   }
 
-  async function wirdSettings(q: Queryable, learnerId: string) {
-    const { rows } = await q.query<WirdSettings>(
+  async function dailyPortionSettings(q: Queryable, learnerId: string) {
+    const { rows } = await q.query<DailyPortionSettings>(
       `select unit, amount, to_char(reminder_time, 'HH24:MI') as reminder_time, timezone,
               start_position, position
-         from wird_settings where learner_id = $1`,
+         from daily_portion_settings where learner_id = $1`,
       [learnerId],
     );
     return rows[0] ?? null;
@@ -95,7 +95,7 @@ export async function progressRoutes(app: FastifyInstance, deps: ProgressRouteDe
 
   async function recomputeStreak(q: Queryable, learnerId: string, today: string): Promise<Streak> {
     const { rows } = await q.query<{ d: string }>(
-      `select to_char(local_date, 'YYYY-MM-DD') as d from wird_days
+      `select to_char(local_date, 'YYYY-MM-DD') as d from daily_portion_days
         where learner_id = $1 and completed order by local_date`,
       [learnerId],
     );
@@ -128,7 +128,7 @@ export async function progressRoutes(app: FastifyInstance, deps: ProgressRouteDe
     db,
     meta,
     ownLearner,
-    timezone: async (q, id) => (await wirdSettings(q, id))?.timezone,
+    timezone: async (q, id) => (await dailyPortionSettings(q, id))?.timezone,
     resolveToday,
   });
   await vocabRoutes(app, { db, ownLearner, resolveToday });
@@ -138,55 +138,55 @@ export async function progressRoutes(app: FastifyInstance, deps: ProgressRouteDe
     db,
     ownLearner,
     resolveToday,
-    timezone: async (q, id) => (await wirdSettings(q, id))?.timezone,
+    timezone: async (q, id) => (await dailyPortionSettings(q, id))?.timezone,
   });
   await habitRoutes(app, {
     db,
     now,
     ownLearner,
     resolveToday,
-    timezone: async (q, id) => (await wirdSettings(q, id))?.timezone,
+    timezone: async (q, id) => (await dailyPortionSettings(q, id))?.timezone,
   });
   await planRoutes(app, {
     db,
     now,
     ownLearner,
     resolveToday,
-    timezone: async (q, id) => (await wirdSettings(q, id))?.timezone,
+    timezone: async (q, id) => (await dailyPortionSettings(q, id))?.timezone,
   });
   await profileRoutes(app, {
     db,
     now,
     ownLearner,
     resolveToday,
-    timezone: async (q, id) => (await wirdSettings(q, id))?.timezone,
+    timezone: async (q, id) => (await dailyPortionSettings(q, id))?.timezone,
   });
 
-  // ---- Wird -------------------------------------------------------------------------------
+  // ---- Daily Portion -------------------------------------------------------------------------------
 
-  app.get('/learners/:id/wird', async (req) => {
+  app.get('/learners/:id/daily-portion', async (req) => {
     const user = currentUser(req);
     const { id } = parseInput(app, learnerParams, req.params);
     const q0 = parseInput(app, z.object({ date: localDate.optional() }), req.query);
     return db.asUser(user.id, async (q) => {
       await ownLearner(q, id);
-      const settings = await wirdSettings(q, id);
+      const settings = await dailyPortionSettings(q, id);
       const today = resolveToday(q0.date, settings?.timezone);
       const streak = await recomputeStreak(q, id, today);
-      return wirdView(q, id, settings, today, streak);
+      return dailyPortionView(q, id, settings, today, streak);
     });
   });
 
   /** Settings, today's progress, streak and (when it can be computed) today's portion. */
-  async function wirdView(
+  async function dailyPortionView(
     q: Queryable,
     id: string,
-    settings: WirdSettings | null,
+    settings: DailyPortionSettings | null,
     today: string,
     streak: Streak,
   ) {
     const { rows } = await q.query<{ amount_done: number; completed: boolean }>(
-      `select amount_done, completed from wird_days where learner_id = $1 and local_date = $2`,
+      `select amount_done, completed from daily_portion_days where learner_id = $1 and local_date = $2`,
       [id, today],
     );
     let portion: Awaited<ReturnType<typeof portionView>> | null = null;
@@ -197,7 +197,7 @@ export async function progressRoutes(app: FastifyInstance, deps: ProgressRouteDe
         if (!dp) portion_error = 'content_unavailable';
         else portion = await portionView(q, id, today, dp);
       } catch (err) {
-        app.log.warn({ err }, 'wird portion unavailable');
+        app.log.warn({ err }, 'daily portion unavailable');
         portion_error = 'content_unavailable';
       }
     }
@@ -216,7 +216,7 @@ export async function progressRoutes(app: FastifyInstance, deps: ProgressRouteDe
 
   async function portionView(q: Queryable, id: string, today: string, dp: DayPortion) {
     const { rows } = await q.query<{ verse_key: string }>(
-      `select verse_key from wird_ayah_done where learner_id = $1 and local_date = $2`,
+      `select verse_key from daily_portion_ayah_done where learner_id = $1 and local_date = $2`,
       [id, today],
     );
     const inPortion = new Set(dp.keys);
@@ -238,14 +238,14 @@ export async function progressRoutes(app: FastifyInstance, deps: ProgressRouteDe
   async function dayPortion(
     q: Queryable,
     id: string,
-    s: WirdSettings,
+    s: DailyPortionSettings,
     date: string,
     m: QuranMeta,
   ): Promise<DayPortion | null> {
     if (s.unit === 'minutes') return null;
     const counts = await m.verseCounts();
     const { rows } = await q.query<{ portion_from: string | null }>(
-      `select portion_from from wird_days where learner_id = $1 and local_date = $2`,
+      `select portion_from from daily_portion_days where learner_id = $1 and local_date = $2`,
       [id, date],
     );
     const start = await resolveStart(rows[0]?.portion_from ?? s.position ?? s.start_position, m);
@@ -273,7 +273,7 @@ export async function progressRoutes(app: FastifyInstance, deps: ProgressRouteDe
   /** The first key of the portion a stored position would produce (page start for pages). */
   async function portionStartFor(
     raw: string | null,
-    s: WirdSettings,
+    s: DailyPortionSettings,
     m: QuranMeta,
   ): Promise<string> {
     const start = await resolveStart(raw, m);
@@ -281,7 +281,7 @@ export async function progressRoutes(app: FastifyInstance, deps: ProgressRouteDe
     return (await m.pageKeys(await m.pageOf(start)))[0] ?? start;
   }
 
-  app.post('/learners/:id/wird/done', async (req) => {
+  app.post('/learners/:id/daily-portion/done', async (req) => {
     const user = currentUser(req);
     const { id } = parseInput(app, learnerParams, req.params);
     const b = parseInput(
@@ -297,15 +297,15 @@ export async function progressRoutes(app: FastifyInstance, deps: ProgressRouteDe
       await ownLearner(q, id);
       // Serialize done taps per learner so concurrent last taps see each other's rows.
       await q.query('select pg_advisory_xact_lock(hashtext($1))', [id]);
-      // A buffered /wird/done replay must not re-award badges or advance the position.
+      // A buffered /daily-portion/done replay must not re-award badges or advance the position.
       // withReplay short-circuits when request_id repeats; with no id it just runs once.
       const { value } = await withReplay({
         q,
         learnerId: id,
         requestId: b.request_id,
-        endpoint: 'wird-done',
+        endpoint: 'daily-portion-done',
         mutate: async () => {
-          const settings = await wirdSettings(q, id);
+          const settings = await dailyPortionSettings(q, id);
           if (!settings) throw app.httpErrors.conflict('Set a daily goal first');
           const today = resolveToday(b.date, settings.timezone);
           if (settings.unit === 'minutes') {
@@ -315,19 +315,19 @@ export async function progressRoutes(app: FastifyInstance, deps: ProgressRouteDe
           try {
             dp = meta ? await dayPortion(q, id, settings, today, meta) : null;
           } catch (err) {
-            app.log.warn({ err }, 'wird portion unavailable');
+            app.log.warn({ err }, 'daily portion unavailable');
           }
           if (!dp) throw app.httpErrors.serviceUnavailable('Quran content is unavailable');
           if (!dp.keys.includes(key)) {
             throw app.httpErrors.badRequest("verse_key not in today's portion");
           }
           await q.query(
-            `insert into wird_ayah_done (learner_id, local_date, verse_key) values ($1, $2, $3)
+            `insert into daily_portion_ayah_done (learner_id, local_date, verse_key) values ($1, $2, $3)
              on conflict do nothing`,
             [id, today, key],
           );
           const { rows: doneRows } = await q.query<{ verse_key: string }>(
-            `select verse_key from wird_ayah_done where learner_id = $1 and local_date = $2`,
+            `select verse_key from daily_portion_ayah_done where learner_id = $1 and local_date = $2`,
             [id, today],
           );
           const doneSet = new Set(doneRows.map((r) => r.verse_key));
@@ -337,18 +337,18 @@ export async function progressRoutes(app: FastifyInstance, deps: ProgressRouteDe
             ? dp.pages.filter((p) => p.every((k) => doneSet.has(k))).length
             : doneCount;
           await q.query(
-            `insert into wird_days (learner_id, local_date, amount_done, completed, portion_from)
+            `insert into daily_portion_days (learner_id, local_date, amount_done, completed, portion_from)
              values ($1, $2, $3, $4, $5)
              on conflict (learner_id, local_date) do update set amount_done = $3,
-               completed = wird_days.completed or $4,
-               portion_from = coalesce(wird_days.portion_from, $5)`,
+               completed = daily_portion_days.completed or $4,
+               portion_from = coalesce(daily_portion_days.portion_from, $5)`,
             [id, today, amountDone, allDone, dp.from],
           );
           const streak = await recomputeStreak(q, id, today);
           const newBadges = allDone ? await awardBadges(q, id, streakBadges(streak.current)) : [];
           // Advance only while the stored position still yields this portion's start, so a
-          // finished portion advances once even if the day was already completed via /wird/log,
-          // and a re-tap on an older day never moves the position back. For page wirds the
+          // finished portion advances once even if the day was already completed via /daily-portion/log,
+          // and a re-tap on an older day never moves the position back. For page dailyPortions the
           // position may sit mid-page, so compare the start of its page.
           const notAdvanced =
             allDone &&
@@ -357,22 +357,22 @@ export async function progressRoutes(app: FastifyInstance, deps: ProgressRouteDe
           if (notAdvanced) {
             const counts = await meta!.verseCounts();
             await q.query(
-              `update wird_settings set position = $2, updated_at = now() where learner_id = $1`,
+              `update daily_portion_settings set position = $2, updated_at = now() where learner_id = $1`,
               [id, nextPosition(dp.to, counts)],
             );
             settings.position = nextPosition(dp.to, counts);
           }
-          return { ...(await wirdView(q, id, settings, today, streak)), new_badges: newBadges };
+          return { ...(await dailyPortionView(q, id, settings, today, streak)), new_badges: newBadges };
         },
       });
       return value;
     });
   });
 
-  app.put('/learners/:id/wird', async (req) => {
+  app.put('/learners/:id/daily-portion', async (req) => {
     const user = currentUser(req);
     const { id } = parseInput(app, learnerParams, req.params);
-    const b = parseInput(app, wirdBody, req.body);
+    const b = parseInput(app, dailyPortionBody, req.body);
     if (b.timezone && !isValidTimeZone(b.timezone))
       throw app.httpErrors.badRequest('unknown time zone');
     return db.asUser(user.id, async (q) => {
@@ -380,13 +380,13 @@ export async function progressRoutes(app: FastifyInstance, deps: ProgressRouteDe
       // A provided start_position that differs from the stored one restarts the reading
       // position; an omitted one leaves both start_position and position alone.
       await q.query(
-        `insert into wird_settings (learner_id, unit, amount, reminder_time, timezone, start_position, updated_at)
+        `insert into daily_portion_settings (learner_id, unit, amount, reminder_time, timezone, start_position, updated_at)
          values ($1, $2, $3, $4, coalesce($5, 'Africa/Lagos'), $6, now())
          on conflict (learner_id) do update set unit = $2, amount = $3, reminder_time = $4,
-           timezone = coalesce($5, wird_settings.timezone),
-           start_position = case when $7 then $6 else wird_settings.start_position end,
-           position = case when $7 and wird_settings.start_position is distinct from $6
-                           then null else wird_settings.position end,
+           timezone = coalesce($5, daily_portion_settings.timezone),
+           start_position = case when $7 then $6 else daily_portion_settings.start_position end,
+           position = case when $7 and daily_portion_settings.start_position is distinct from $6
+                           then null else daily_portion_settings.position end,
            updated_at = now()`,
         [
           id,
@@ -398,11 +398,11 @@ export async function progressRoutes(app: FastifyInstance, deps: ProgressRouteDe
           b.start_position !== undefined,
         ],
       );
-      return { settings: await wirdSettings(q, id) };
+      return { settings: await dailyPortionSettings(q, id) };
     });
   });
 
-  app.post('/learners/:id/wird/log', async (req) => {
+  app.post('/learners/:id/daily-portion/log', async (req) => {
     const user = currentUser(req);
     const { id } = parseInput(app, learnerParams, req.params);
     const b = parseInput(
@@ -418,22 +418,22 @@ export async function progressRoutes(app: FastifyInstance, deps: ProgressRouteDe
     );
     return db.asUser(user.id, async (q) => {
       await ownLearner(q, id);
-      const settings = await wirdSettings(q, id);
+      const settings = await dailyPortionSettings(q, id);
       if (!settings) throw app.httpErrors.conflict('Set a daily goal first');
-      // A buffered /wird/log replay must not add the same amount twice (additive counter).
+      // A buffered /daily-portion/log replay must not add the same amount twice (additive counter).
       const { value } = await withReplay({
         q,
         learnerId: id,
         requestId: b.request_id,
-        endpoint: 'wird-log',
+        endpoint: 'daily-portion-log',
         mutate: async () => {
           const today = resolveToday(b.date, settings.timezone);
           const { rows } = await q.query<{ amount_done: number; completed: boolean }>(
-            `insert into wird_days (learner_id, local_date, amount_done, completed)
+            `insert into daily_portion_days (learner_id, local_date, amount_done, completed)
              values ($1, $2, greatest($3, 0), greatest($3, 0) >= $4)
              on conflict (learner_id, local_date) do update set
-               amount_done = greatest(wird_days.amount_done + $3, 0),
-               completed = greatest(wird_days.amount_done + $3, 0) >= $4
+               amount_done = greatest(daily_portion_days.amount_done + $3, 0),
+               completed = greatest(daily_portion_days.amount_done + $3, 0) >= $4
              returning amount_done, completed`,
             [id, today, b.amount, settings.amount],
           );
@@ -446,7 +446,7 @@ export async function progressRoutes(app: FastifyInstance, deps: ProgressRouteDe
     });
   });
 
-  app.get('/learners/:id/wird/history', async (req) => {
+  app.get('/learners/:id/daily-portion/history', async (req) => {
     const user = currentUser(req);
     const { id } = parseInput(app, learnerParams, req.params);
     const r = parseInput(app, z.object({ from: localDate, to: localDate }), req.query);
@@ -456,7 +456,7 @@ export async function progressRoutes(app: FastifyInstance, deps: ProgressRouteDe
     return db.asUser(user.id, async (q) => {
       await ownLearner(q, id);
       const { rows } = await q.query(
-        `select to_char(local_date, 'YYYY-MM-DD') as date, amount_done, completed from wird_days
+        `select to_char(local_date, 'YYYY-MM-DD') as date, amount_done, completed from daily_portion_days
           where learner_id = $1 and local_date between $2 and $3 order by local_date`,
         [id, r.from, r.to],
       );

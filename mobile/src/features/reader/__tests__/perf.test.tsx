@@ -6,7 +6,7 @@ import type { ReactElement } from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
-import { useActiveLearnerId, useChapters, useMarkDone, useRecitation, useReciters, useVerses, useWird } from '../../../api/queries';
+import { useActiveLearnerId, useChapters, useMarkDone, useRecitation, useReciters, useVerses, useDailyPortion } from '../../../api/queries';
 import type { Chapter, Verse, Word } from '../../../api/types';
 import { usePlayer } from '../../../audio/player';
 import { useThemeSettings } from '../../../theme/settings';
@@ -37,7 +37,7 @@ jest.mock('../../../api/queries', () => ({
   useReciters: jest.fn(),
   useVerses: jest.fn(),
   useVersesByPage: jest.fn(() => ({ data: undefined })),
-  useWird: jest.fn(),
+  useDailyPortion: jest.fn(),
 }));
 jest.mock('../../../api/vocab', () => ({
   useKnownWords: () => ({ data: { lemmas: [] } }),
@@ -120,7 +120,7 @@ beforeEach(() => {
   (useActiveLearnerId as jest.Mock).mockReturnValue('l1');
   (useChapters as jest.Mock).mockReturnValue({ data: [baqarah], isLoading: false, error: null, refetch: jest.fn() });
   (useVerses as jest.Mock).mockReturnValue({ data: verses, isLoading: false, error: null, refetch: jest.fn() });
-  (useWird as jest.Mock).mockReturnValue({ data: undefined });
+  (useDailyPortion as jest.Mock).mockReturnValue({ data: undefined });
   (useMarkDone as jest.Mock).mockReturnValue({ mutate: jest.fn() });
   (useRecitation as jest.Mock).mockReturnValue({ data: [] });
   (useReciters as jest.Mock).mockReturnValue({ data: [], isLoading: false, error: null, refetch: jest.fn() });
@@ -128,7 +128,7 @@ beforeEach(() => {
 
 describe('a playback tick in a long ayah', () => {
   it('re-renders only the word that stops and the word that starts', async () => {
-    await render(<VerseTile verse={verses[0]} fontScale={1} showTranslation wird="none" fadeMs={600} onMarkDone={noop} />);
+    await render(<VerseTile verse={verses[0]} fontScale={1} showTranslation dailyPortion="none" fadeMs={600} onMarkDone={noop} />);
     expect(cellRenders()).toBe(LONG);
     (wordText as jest.Mock).mockClear();
     await tick({ word: 2 });

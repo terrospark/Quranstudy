@@ -3,14 +3,14 @@ import { router } from 'expo-router';
 import type { ReactNode } from 'react';
 import Review from '../../app/review';
 import { localDate } from '../../src/api/dates';
-import { useActiveLearnerId, useWird } from '../../src/api/queries';
+import { useActiveLearnerId, useDailyPortion } from '../../src/api/queries';
 import { ReviewSession } from '../../src/features/review/ReviewSession';
 import { useDailySession } from '../../src/state/dailySession';
 
 jest.mock('expo-router', () => ({
   router: { back: jest.fn(), replace: jest.fn(), push: jest.fn(), dismissTo: jest.fn(), canGoBack: jest.fn(() => true) },
 }));
-jest.mock('../../src/api/queries', () => ({ useActiveLearnerId: jest.fn(), useWird: jest.fn() }));
+jest.mock('../../src/api/queries', () => ({ useActiveLearnerId: jest.fn(), useDailyPortion: jest.fn() }));
 jest.mock('../../src/ui/a11y', () => ({
   useA11y: () => ({ reduceMotion: true, reduceTransparency: false }),
   useGlassOn: () => true,
@@ -33,7 +33,7 @@ beforeEach(() => {
   jest.clearAllMocks();
   useDailySession.setState({ byLearner: {} });
   (useActiveLearnerId as jest.Mock).mockReturnValue('l1');
-  (useWird as jest.Mock).mockReturnValue({ data: { today: { completed: false }, portion: null } });
+  (useDailyPortion as jest.Mock).mockReturnValue({ data: { today: { completed: false }, portion: null } });
 });
 
 describe('review inside the daily session', () => {

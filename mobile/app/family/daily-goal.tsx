@@ -1,8 +1,8 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 import { AccessibleText as Text } from '../../src/ui/AccessibleText';
-import { useSetWird } from '../../src/api/family';
-import { useWird } from '../../src/api/queries';
-import type { Learner, WirdSettings, WirdUnit } from '../../src/api/types';
+import { useSetDailyPortion } from '../../src/api/family';
+import { useDailyPortion } from '../../src/api/queries';
+import type { Learner, DailyPortionSettings, DailyPortionUnit } from '../../src/api/types';
 import { copy } from '../../src/copy';
 import { ProfileSheet, SheetError, SheetLoading } from '../../src/features/family/ProfileSheet';
 import { useAutoSave } from '../../src/features/family/useAutoSave';
@@ -16,26 +16,26 @@ const UNITS = [
   { value: 'pages', label: 'Pages' },
   { value: 'minutes', label: 'Minutes' },
 ] as const;
-const MAX: Record<WirdUnit, number> = { ayahs: 300, pages: 40, minutes: 120 };
+const MAX: Record<DailyPortionUnit, number> = { ayahs: 300, pages: 40, minutes: 120 };
 /** Repeated stepper taps settle into one request. */
 const STEP_SAVE_MS = 600;
 
 interface Daily {
-  unit: WirdUnit;
+  unit: DailyPortionUnit;
   amount: number;
 }
 const DEFAULT: Daily = { unit: 'ayahs', amount: 5 };
-const clamp = (unit: WirdUnit, n: number) => Math.min(MAX[unit], Math.max(1, n));
+const clamp = (unit: DailyPortionUnit, n: number) => Math.min(MAX[unit], Math.max(1, n));
 
-function DailyForm({ learnerId, current }: { learnerId: string; current: WirdSettings | null }) {
+function DailyForm({ learnerId, current }: { learnerId: string; current: DailyPortionSettings | null }) {
   const j = useJariya();
-  const setWird = useSetWird(learnerId);
+  const setDailyPortion = useSetDailyPortion(learnerId);
   // null until a goal exists: then any choice (or the default) is a change worth saving.
   const goal = useAutoSave<Daily | null>(
     current ? { unit: current.unit, amount: current.amount } : null,
     async (d) => {
       if (!d) return;
-      await setWird.mutateAsync({
+      await setDailyPortion.mutateAsync({
         unit: d.unit,
         amount: clamp(d.unit, d.amount),
         // Same body as before: keep the reminder and the saved timezone, else the device's.
@@ -49,7 +49,7 @@ function DailyForm({ learnerId, current }: { learnerId: string; current: WirdSet
   const { unit, amount } = shown;
 
   const step = (d: number) => goal.commit({ unit, amount: clamp(unit, amount + d) }, STEP_SAVE_MS);
-  const pickUnit = (u: WirdUnit) => goal.commit({ unit: u, amount: clamp(u, amount) });
+  const pickUnit = (u: DailyPortionUnit) => goal.commit({ unit: u, amount: clamp(u, amount) });
 
   return (
     <>
@@ -91,10 +91,10 @@ function Round({ label, sign, disabled, onPress }: { label: string; sign: string
 }
 
 function DailyGoal({ learner }: { learner: Learner }) {
-  const wird = useWird(learner.id);
-  if (!wird.data && wird.error) return <ErrorCard error={wird.error} onRetry={() => void wird.refetch()} />;
-  if (!wird.data) return <SheetLoading height={140} />;
-  return <DailyForm learnerId={learner.id} current={wird.data.settings} />;
+  const dailyPortion = useDailyPortion(learner.id);
+  if (!dailyPortion.data && dailyPortion.error) return <ErrorCard error={dailyPortion.error} onRetry={() => void dailyPortion.refetch()} />;
+  if (!dailyPortion.data) return <SheetLoading height={140} />;
+  return <DailyForm learnerId={learner.id} current={dailyPortion.data.settings} />;
 }
 
 /** The daily goal: unit and amount, each change saved (stepper taps settle for 600 ms first). */

@@ -15,9 +15,9 @@ import {
   parseReflection,
   pickDefaultLearner,
   parseVersePage,
-  parseWird,
+  parseDailyPortion,
 } from './parse';
-import type { AyahAudio, Chapter, HifzSummary, Juz, Me, Reciter, Reflection, Verse, WirdState } from './types';
+import type { AyahAudio, Chapter, HifzSummary, Juz, Me, Reciter, Reflection, Verse, DailyPortionState } from './types';
 
 import { localDate } from './dates';
 import { recitationQuery } from './recitationQuery';
@@ -155,19 +155,19 @@ export const useReciters = () =>
 export const useRecitation = (reciterId: number, chapter: number) =>
   useQuery<AyahAudio[]>(recitationQuery(reciterId, chapter));
 
-const wirdQuery = (learnerId: string | null) => ({
-  queryKey: ['wird', learnerId],
+const dailyPortionQuery = (learnerId: string | null) => ({
+  queryKey: ['daily-portion', learnerId],
   staleTime: LIVE_STALE_MS,
   enabled: !!learnerId,
-  queryFn: async ({ signal }: { signal: AbortSignal }): Promise<WirdState> =>
-    parseWird(await api(`/v1/learners/${learnerId}/wird?date=${localDate()}`, { signal })),
+  queryFn: async ({ signal }: { signal: AbortSignal }): Promise<DailyPortionState> =>
+    parseDailyPortion(await api(`/v1/learners/${learnerId}/daily-portion?date=${localDate()}`, { signal })),
 });
 
-export const useWird = (learnerId: string | null) => useQuery<WirdState>(wirdQuery(learnerId));
+export const useDailyPortion = (learnerId: string | null) => useQuery<DailyPortionState>(dailyPortionQuery(learnerId));
 
-/** `useWird` for each learner, sharing its cache; one result per id, in order. */
-export const useWirds = (learnerIds: string[]) =>
-  useQueries({ queries: learnerIds.map((id) => wirdQuery(id)) });
+/** `useDailyPortion` for each learner, sharing its cache; one result per id, in order. */
+export const useDailyPortions = (learnerIds: string[]) =>
+  useQueries({ queries: learnerIds.map((id) => dailyPortionQuery(id)) });
 
 export const useHifzSummary = (learnerId: string | null) =>
   useQuery<HifzSummary>({
@@ -199,28 +199,28 @@ export function useActiveLearnerId(): string | null {
 /** Marks one ayah of today's portion as read, updating the cache optimistically. */
 export function useMarkDone(learnerId: string | null) {
   const qc = useQueryClient();
-  const key = ['wird', learnerId];
+  const key = ['daily-portion', learnerId];
   return useMutation({
     mutationFn: async (verseKey: string) => {
       if (!learnerId) throw new ApiError(0, 'no_learner', 'Choose a learner first.');
       const date = localDate();
       const requestId = createRequestId();
-      const path = `/v1/learners/${learnerId}/wird/done`;
+      const path = `/v1/learners/${learnerId}/daily-portion/done`;
       const body = { verse_key: verseKey, date, request_id: requestId };
       const { result } = await writeOrQueue(
-        { type: 'wird_done', path, method: 'POST', body, learnerId, requestId },
-        async () => parseWird(await api(path, { method: 'POST', body })),
+        { type: 'daily_portion_done', path, method: 'POST', body, learnerId, requestId },
+        async () => parseDailyPortion(await api(path, { method: 'POST', body })),
         // Offline fallback: nothing to parse optimistically; useMarkDone's onMutate
-        // already patched the local wird cache, so this value is not applied.
-        undefined as unknown as ReturnType<typeof parseWird>,
+        // already patched the local daily portion cache, so this value is not applied.
+        undefined as unknown as ReturnType<typeof parseDailyPortion>,
       );
       return result;
     },
     onMutate: async (verseKey: string) => {
       await qc.cancelQueries({ queryKey: key });
-      const previous = qc.getQueryData<WirdState>(key);
+      const previous = qc.getQueryData<DailyPortionState>(key);
       if (previous?.portion && !previous.portion.done.includes(verseKey)) {
-        qc.setQueryData<WirdState>(key, {
+        qc.setQueryData<DailyPortionState>(key, {
           ...previous,
           portion: {
             ...previous.portion,
@@ -242,7 +242,7 @@ export function useMarkDone(learnerId: string | null) {
       const live = ctx?.previous !== undefined && qc.getQueryData(key) !== undefined;
       qc.setQueryData(key, state);
       // Prefix match: refreshes the 7-day (Today) and 14-day (Family) history alike.
-      void qc.invalidateQueries({ queryKey: ['wird-history', learnerId] });
+      void qc.invalidateQueries({ queryKey: ['daily-portion-history', learnerId] });
       void qc.invalidateQueries({ queryKey: ['reading-stats', learnerId] });
       // The goal flipped to met on this tap: open "session complete", once per learner per day.
       if (live && learnerId && ctx.previous?.today.completed !== true && state.today.completed) {

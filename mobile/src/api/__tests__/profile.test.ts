@@ -45,8 +45,8 @@ const sample = {
   algorithmVersion: '1.0.0',
   streak: { current: 4, longest: 9, lastCompleted: '2026-11-18', graceAvailable: true },
   activity: [
-    { date: '2026-11-18', ayahsRead: 5, seconds: 300, sessions: 1, targetMet: true, restDay: false, wirdCompleted: true },
-    { date: '2026-11-17', ayahsRead: 0, seconds: 0, sessions: 0, targetMet: false, restDay: false, wirdCompleted: false },
+    { date: '2026-11-18', ayahsRead: 5, seconds: 300, sessions: 1, targetMet: true, restDay: false, dailyPortionCompleted: true },
+    { date: '2026-11-17', ayahsRead: 0, seconds: 0, sessions: 0, targetMet: false, restDay: false, dailyPortionCompleted: false },
   ],
   hifzDetail: {
     chapters: [{ chapter: 2, learning: 3, memorized: 5 }],
@@ -80,7 +80,7 @@ describe('Phase 5 aggregate profile parser', () => {
     expect(p?.algorithmVersion).toBe('1.0.0');
     expect(p?.streak.current).toBe(4);
     expect(p?.activity).toHaveLength(2);
-    expect(p?.activity[1].wirdCompleted).toBe(false);
+    expect(p?.activity[1].dailyPortionCompleted).toBe(false);
     expect(p?.hifzDetail.chapters[0].memorized).toBe(5);
     expect(p?.hifzDetail.target?.paceStatus).toBe('on_pace');
     expect(p?.badges[0].badgeKey).toBe('first_memorized');

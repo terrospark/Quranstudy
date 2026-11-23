@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { localDate } from '../../api/dates';
 import { isRootsUnavailable, useRootOfTheDay } from '../../api/roots';
-import type { WirdPortion } from '../../api/types';
+import type { DailyPortionSlice } from '../../api/types';
 import { copy } from '../../copy';
 import { currentStep, useDailySession } from '../../state/dailySession';
 import { useReaderPosition } from '../../state/readerPosition';
@@ -12,7 +12,7 @@ import { buildSteps, readStart, routeFor } from './steps';
  * The daily session's one button: Start, then Continue where you left off, then (once every step
  * is done or skipped) a way to keep reading. Shared by the React Native and SwiftUI Today.
  */
-export function useSessionAction(learnerId: string, portion: WirdPortion | null, dueCount: number): { label: string; press: () => void } {
+export function useSessionAction(learnerId: string, portion: DailyPortionSlice | null, dueCount: number): { label: string; press: () => void } {
   const date = localDate();
   const lastReaderPath = useReaderPosition((s) => s.lastReaderPath);
   const session = useDailySession((s) => s.byLearner[learnerId]);

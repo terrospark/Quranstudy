@@ -1,6 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jariya/features/audio/domain/audio_controller.dart';
-import 'package:jariya/features/wird/domain/wird_controller.dart';
+import 'package:jariya/features/daily_portion/domain/daily_portion_controller.dart';
 
 const kidsListenGoal = 3;
 

@@ -10,7 +10,7 @@ Every rule from the earlier specs still applies, except where this spec changes 
 - Quran text never animates, blurs or glows;
 - every screen has a retry card;
 - Reduce Motion is respected;
-- no "wird" in user-facing copy, and copy lives in `mobile/src/copy.ts`;
+- no "daily portion" in user-facing copy, and copy lives in `mobile/src/copy.ts`;
 - contrast is at least 4.5:1 for text and 3:1 for UI.
 
 ## 1. Decisions (agreed with the user)
@@ -199,7 +199,7 @@ Each screen below names the existing Jariya code it changes and what is new.
 - **Changes:** `app/(tabs)/read.tsx`.
 - **Top stats strip** (new): streak (flame and count); the week as seven circles (done are teal with a check, today is outlined, others are sand with the weekday letter); points (a four-point star icon and a count such as 894.7k); time read (a clock icon and "16h 30m"); percentage of the Qur'an completed (an open-book icon).
   - On iPhone the strip scrolls horizontally.
-  - Data: streak from `useWird`, the week from the wird history, time and completion from the new reading stats (§8).
+  - Data: streak from `useDailyPortion`, the week from the daily portion history, time and completion from the new reading stats (§8).
 - **Title row:** "The Holy Qur'an" in the display font, with mic, bookmark and search icon buttons on the right (44 pt targets). The mic opens recitation search (§9); bookmark opens the bookmarks list.
 - **Continue reading:** a small label left and "See progress ›" right. A horizontal carousel of cards: the surah-number star badge, the surah name, "Verse 6 · Today", and a large faint number in `goldFaint` cropped at the card's bottom right. Cards are 280 × 96 on iPad and 240 × 88 on iPhone.
 - **Segmented pill:** Surah / Juz / Hizb / Page, with a white selected pill over a `sand` track.

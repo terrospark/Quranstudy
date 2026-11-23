@@ -121,10 +121,10 @@ describe.skipIf(!TEST_DATABASE_URL)('child login (Postgres)', () => {
     expect(me.learners).toHaveLength(1);
     expect(me.learners[0].id).toBe(otherChildId);
     expect(
-      (await call('GET', `/v1/learners/${otherChildId}/wird`, bearer(token))).statusCode,
+      (await call('GET', `/v1/learners/${otherChildId}/daily-portion`, bearer(token))).statusCode,
     ).not.toBe(403);
     for (const [method, url] of [
-      ['GET', `/v1/learners/${childId}/wird`],
+      ['GET', `/v1/learners/${childId}/daily-portion`],
       ['GET', '/v1/learners'],
       ['DELETE', '/v1/me'],
       ['POST', '/v1/consent/revoke'],

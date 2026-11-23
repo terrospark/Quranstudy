@@ -1,10 +1,10 @@
 import { useCallback, useMemo, useState } from 'react';
 import { router } from 'expo-router';
 import { PanResponder, Pressable, StyleSheet, View } from 'react-native';
-import { useActiveLearnerId, useChapters, useJuzs, useWird } from '../../src/api/queries';
+import { useActiveLearnerId, useChapters, useJuzs, useDailyPortion } from '../../src/api/queries';
 import { recentReads, useReadingStats } from '../../src/api/reading';
 import { useVerseByKey } from '../../src/api/hifz';
-import { useWirdHistory } from '../../src/api/family';
+import { useDailyPortionHistory } from '../../src/api/family';
 import type { Chapter, Juz } from '../../src/api/types';
 import { AccessibleText as Text } from '../../src/ui/AccessibleText';
 import { copy } from '../../src/copy';
@@ -70,8 +70,8 @@ export function ReadNative() {
   const activeId = useActiveLearnerId();
   const chapters = useChapters();
   const juzs = useJuzs();
-  const wird = useWird(activeId);
-  const history = useWirdHistory(activeId, 7);
+  const dailyPortion = useDailyPortion(activeId);
+  const history = useDailyPortionHistory(activeId, 7);
   const stats = useReadingStats(activeId);
   const show = useCallback((next: Tab) => {
     if (next === tab) return;
@@ -125,7 +125,7 @@ export function ReadNative() {
     >
       <View style={styles.content} {...swipe.panHandlers}>
         <ReadStatsNative
-          streak={wird.data?.streak.current ?? 0}
+          streak={dailyPortion.data?.streak.current ?? 0}
           week={weekDays(history.data)}
           points={stats.data?.points ?? null}
           seconds={stats.data?.seconds ?? 0}

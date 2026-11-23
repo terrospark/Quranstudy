@@ -21,11 +21,11 @@ import type {
   VersePage,
   VerseTranslation,
   Word,
-  WirdPortion,
-  WirdSettings,
-  WirdState,
-  WirdToday,
-  WirdUnit,
+  DailyPortionSlice,
+  DailyPortionSettings,
+  DailyPortionState,
+  DailyPortionToday,
+  DailyPortionUnit,
   WordSegment,
   WordText,
 } from './types';
@@ -192,9 +192,9 @@ export function parseAyahAudio(json: unknown): AyahAudio {
   return { verseKey: str(j.verse_key), url: str(j.url), segments: parseSegments(j.segments) };
 }
 
-const UNITS: readonly WirdUnit[] = ['ayahs', 'pages', 'minutes'];
+const UNITS: readonly DailyPortionUnit[] = ['ayahs', 'pages', 'minutes'];
 
-export function parseWirdSettings(json: unknown): WirdSettings {
+export function parseDailyPortionSettings(json: unknown): DailyPortionSettings {
   const j = obj(json);
   return {
     unit: oneOf(j.unit, UNITS, 'ayahs'),
@@ -204,7 +204,7 @@ export function parseWirdSettings(json: unknown): WirdSettings {
   };
 }
 
-export function parseWirdToday(json: unknown): WirdToday {
+export function parseDailyPortionToday(json: unknown): DailyPortionToday {
   const j = obj(json);
   return { date: str(j.date), amountDone: int(j.amount_done), completed: j.completed === true };
 }
@@ -219,7 +219,7 @@ export function parseStreak(json: unknown): Streak {
   };
 }
 
-export function parseWirdPortion(json: unknown): WirdPortion {
+export function parseDailyPortionSlice(json: unknown): DailyPortionSlice {
   const j = obj(json);
   return {
     from: str(j.from),
@@ -231,13 +231,13 @@ export function parseWirdPortion(json: unknown): WirdPortion {
   };
 }
 
-export function parseWird(json: unknown): WirdState {
+export function parseDailyPortion(json: unknown): DailyPortionState {
   const j = obj(json);
   return {
-    settings: isObj(j.settings) ? parseWirdSettings(j.settings) : null,
-    today: parseWirdToday(j.today),
+    settings: isObj(j.settings) ? parseDailyPortionSettings(j.settings) : null,
+    today: parseDailyPortionToday(j.today),
     streak: parseStreak(j.streak),
-    portion: isObj(j.portion) ? parseWirdPortion(j.portion) : null,
+    portion: isObj(j.portion) ? parseDailyPortionSlice(j.portion) : null,
     portionError: strOrNull(j.portion_error),
   };
 }

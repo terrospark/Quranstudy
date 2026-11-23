@@ -74,7 +74,7 @@ export async function profileRoutes(app: FastifyInstance, deps: ProfileRouteDeps
                 l.child_mode, l.avatar_key, l.created_at::text, w.timezone
            from learners l
            left join accounts a on a.id = l.account_id
-           left join wird_settings w on w.learner_id = l.id
+           left join daily_portion_settings w on w.learner_id = l.id
           where l.id = $1`,
         [id],
       );
@@ -92,7 +92,7 @@ export async function profileRoutes(app: FastifyInstance, deps: ProfileRouteDeps
                 count(distinct verse_key)::int as read,
                 max(split_part(verse_key, ':', 2)::int) as last_verse,
                 to_char(max(local_date), 'YYYY-MM-DD') as last_date
-           from wird_ayah_done where learner_id = $1
+           from daily_portion_ayah_done where learner_id = $1
           group by 1 order by max(local_date) desc, 1`,
         [id],
       );
@@ -101,7 +101,7 @@ export async function profileRoutes(app: FastifyInstance, deps: ProfileRouteDeps
         [id],
       );
       const { rows: posRows } = await q.query<{ position: string | null }>(
-        `select position from wird_settings where learner_id = $1`,
+        `select position from daily_portion_settings where learner_id = $1`,
         [id],
       );
       const ayatRead = readingChapters.reduce((n, c) => n + c.read, 0);
@@ -265,14 +265,14 @@ export async function profileRoutes(app: FastifyInstance, deps: ProfileRouteDeps
       });
 
       // --- Enrichment (Hafiz profile): streak, activity, Hifz detail, badges, lessons, plan history ---
-      // Forgiving streak from completed wird days (spec §4.3).
-      const { rows: wirdCompletedRows } = await q.query<{ local_date: string }>(
-        `select to_char(local_date, 'YYYY-MM-DD') as local_date from wird_days
+      // Forgiving streak from completed daily portion days (spec §4.3).
+      const { rows: dailyPortionCompletedRows } = await q.query<{ local_date: string }>(
+        `select to_char(local_date, 'YYYY-MM-DD') as local_date from daily_portion_days
           where learner_id = $1 and completed = true order by local_date`,
         [id],
       );
       const streak = computeStreak(
-        wirdCompletedRows.map((r) => r.local_date),
+        dailyPortionCompletedRows.map((r) => r.local_date),
         today,
       );
       const activity = days.map((d) => ({
@@ -282,7 +282,7 @@ export async function profileRoutes(app: FastifyInstance, deps: ProfileRouteDeps
         sessions: d.sessions,
         targetMet: d.targetMet,
         restDay: d.restDay ?? false,
-        wirdCompleted: wirdCompletedRows.some((w) => w.local_date === d.date),
+        dailyPortionCompleted: dailyPortionCompletedRows.some((w) => w.local_date === d.date),
       }));
 
       // Hifz per-surah / per-juz breakdown and memorization target.

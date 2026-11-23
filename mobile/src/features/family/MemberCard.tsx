@@ -2,7 +2,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { targetLabel, useTarget } from '../../api/hifz';
 import { LEVEL_LABELS } from '../../api/family';
-import { useChapters, useWird } from '../../api/queries';
+import { useChapters, useDailyPortion } from '../../api/queries';
 import type { Learner } from '../../api/types';
 import { useJariya } from '../../theme/theme';
 import { Glass } from '../../ui/Glass';
@@ -19,11 +19,11 @@ interface Props {
 /** One profile: avatar initial, nickname, path stage, streak and the memorization target line. */
 export function MemberCard({ learner, active, onChoose, onOpen }: Props) {
   const j = useJariya();
-  const wird = useWird(learner.id);
+  const dailyPortion = useDailyPortion(learner.id);
   const target = useTarget(learner.id);
   const chapters = useChapters();
 
-  const streak = wird.data?.streak?.current;
+  const streak = dailyPortion.data?.streak?.current;
   const t = target.data?.target;
   const p = target.data?.progress;
   const targetLine =

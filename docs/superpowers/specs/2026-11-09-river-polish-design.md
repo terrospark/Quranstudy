@@ -18,7 +18,7 @@ The approved concept is the "Jariya River Concept" canvas: https://claude.ai/art
 The user approved the river concept. *Jariya* means "flowing", so every ayah read adds water, each family member is a stream, and the streams join into one family river.
 
 They also asked for three things:
-- drop "wird" in favour of streaks;
+- drop "daily portion" in favour of streaks;
 - polish the app to the best possible standard;
 - make it faster and smoother.
 
@@ -26,7 +26,7 @@ They also asked for three things:
 
 | Topic | Decision |
 |---|---|
-| Wird | The daily goal stays, but the word "wird" disappears from the app. It becomes "daily goal", and the streak counts days the goal was met. Server routes and fields keep their names; this is UI only. |
+| Daily Portion | The daily goal stays, but the word "daily portion" disappears from the app. It becomes "daily goal", and the streak counts days the goal was met. Server routes and fields keep their names; this is UI only. |
 | Scope now | River Today, session-complete moment, child profile, Settings restyle, reader and player polish, the known rough edges, and a measured performance pass. |
 | Later (stage 3) | Recordings and parent listening, voice notes, the three-lantern memorization plan, "keep slipping", and word meanings under each word. |
 
@@ -34,8 +34,8 @@ They also asked for three things:
 
 | Old | New |
 |---|---|
-| Wird, daily wird | Daily goal |
-| "Wird done" | "Your stream joined the river" |
+| Daily Portion, daily portion | Daily goal |
+| "Daily Portion done" | "Your stream joined the river" |
 | N-day streak | "N days flowing", with "Longest: N" where it fits |
 | Grace day | Rest day: kept, but explained as "a rest day keeps your streak" |
 
@@ -46,7 +46,7 @@ All copy changes are in one place, `src/copy.ts`, so tests import strings rather
 **Layout, top to bottom**
 - The header shows the time-of-day line ("After Isha · Monday", using the existing `dayBand`) and the title "Tonight's river". The title follows the time of day: "This morning's river", "Today's river", "Tonight's river". The profile button sits on the right.
 - **River:** one stream per learner on the account, from `/v1/me`, merging into one river.
-  - A stream's fill shows today's progress against that learner's goal, from `useWird(learnerId)` for each learner.
+  - A stream's fill shows today's progress against that learner's goal, from `useDailyPortion(learnerId)` for each learner.
   - A full stream is solid. A stream not yet started is dotted.
   - Each stream has a label button: name and "4 of 10 ayat".
   - The active learner's stream is outlined and labelled "You · Name".
@@ -191,7 +191,7 @@ Measure first, change, then measure again. Device checks use a production JS bun
    - Keep it only if the full test suite, lint and the iOS export stay green.
 5. **Queries**
    - Content queries (`chapters`, verses) use `staleTime: Infinity`.
-   - `/me`, wird, hifz summary and due use 60 s.
+   - `/me`, dailyPortion, hifz summary and due use 60 s.
    - Refetch on focus only for Today and Memorize.
 6. **Startup**
    - The intro shows only on a cold start, for at most 900 ms, and is skipped when Reduce Motion is on.
@@ -211,7 +211,7 @@ The automated proxy: a jest test asserts that `LargeTitle` scrolling triggers no
 
 **Unit tests**
 - `riverLayout` (1–6 learners, overflow to "+N", no overlaps).
-- Copy has no "wird" left in user-facing strings (a test that scans `src/copy.ts` and the screens' rendered text).
+- Copy has no "daily portion" left in user-facing strings (a test that scans `src/copy.ts` and the screens' rendered text).
 - The player repeat and range state machine.
 - When the celebration shows (once a day per learner).
 - Stream fill fraction.

@@ -6,7 +6,7 @@ const split = (key: string): [number, number] => {
 };
 
 /**
- * A wird portion as a title: "Al-Fatihah 1–7" within one surah, "Al-Fatihah 1 – Al-Baqarah 2:3"
+ * A daily portion as a title: "Al-Fatihah 1–7" within one surah, "Al-Fatihah 1 – Al-Baqarah 2:3"
  * across two, and "Surah 1 · 1–7" while the surah names are still loading.
  */
 export function portionTitle(from: string, to: string, chapters: Chapter[]): string {

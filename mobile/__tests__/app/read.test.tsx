@@ -2,8 +2,8 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import Read from '../../app/(tabs)/read';
 import { router, useIsFocused } from 'expo-router';
-import { useActiveLearnerId, useChapters, useJuzs, useMe, useWird } from '../../src/api/queries';
-import { useWirdHistory } from '../../src/api/family';
+import { useActiveLearnerId, useChapters, useJuzs, useMe, useDailyPortion } from '../../src/api/queries';
+import { useDailyPortionHistory } from '../../src/api/family';
 import { useReadingStats } from '../../src/api/reading';
 import { localDate } from '../../src/api/dates';
 import { useVerseByKey } from '../../src/api/hifz';
@@ -16,9 +16,9 @@ jest.mock('../../src/api/queries', () => ({
   useChapters: jest.fn(),
   useJuzs: jest.fn(),
   useMe: jest.fn(),
-  useWird: jest.fn(),
+  useDailyPortion: jest.fn(),
 }));
-jest.mock('../../src/api/family', () => ({ useWirdHistory: jest.fn() }));
+jest.mock('../../src/api/family', () => ({ useDailyPortionHistory: jest.fn() }));
 jest.mock('../../src/api/reading', () => ({
   ...jest.requireActual('../../src/api/reading'),
   useReadingStats: jest.fn(),
@@ -57,8 +57,8 @@ beforeEach(() => {
     error: null,
     refetch: jest.fn(),
   });
-  (useWird as jest.Mock).mockReturnValue({ data: { streak: { current: 2 } } });
-  (useWirdHistory as jest.Mock).mockReturnValue({ data: [] });
+  (useDailyPortion as jest.Mock).mockReturnValue({ data: { streak: { current: 2 } } });
+  (useDailyPortionHistory as jest.Mock).mockReturnValue({ data: [] });
   (useReadingStats as jest.Mock).mockReturnValue({ data: undefined });
   (useVerseByKey as jest.Mock).mockImplementation((key: string) => ({
     data: key === '1:1' ? { verseKey: '1:1', textUthmani: 'بِسْمِ اللَّهِ', pageNumber: 1 } : undefined,

@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
-import type { WirdPortion } from '../../api/types';
+import type { DailyPortionSlice } from '../../api/types';
 import { useJariya } from '../../theme/theme';
 import { Icon } from '../../ui/icons';
 import { useSessionAction } from './useSessionAction';
@@ -9,7 +9,7 @@ import { MAX_FONT_SCALE } from '../../theme/type';
 interface Props {
   learnerId: string;
   /** Today's portion, or null with no daily goal. */
-  portion: WirdPortion | null;
+  portion: DailyPortionSlice | null;
   dueCount: number;
 }
 

@@ -5,7 +5,7 @@ import 'package:jariya/features/account/domain/account_state.dart';
 import 'package:jariya/features/hifz/data/hifz_repository.dart';
 import 'package:jariya/features/hifz/domain/hifz_models.dart';
 import 'package:jariya/features/reader/domain/models.dart';
-import 'package:jariya/features/wird/domain/wird_controller.dart';
+import 'package:jariya/features/daily_portion/domain/daily_portion_controller.dart';
 
 final hifzSummaryProvider = FutureProvider<HifzSummary?>((ref) async {
   final learner = ref.watch(activeLearnerProvider);

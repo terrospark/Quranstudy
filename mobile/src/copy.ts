@@ -7,7 +7,7 @@ const UNITS: Record<Unit, [string, string]> = {
 };
 const unitLabel = (n: number, unit: Unit) => UNITS[unit][n === 1 ? 0 : 1];
 
-/** Copy the product spec fixes. User-facing text never says "wird": it is the daily goal, and days flowing. */
+/** Copy the product spec fixes. User-facing text never says "daily portion": it is the daily goal, and days flowing. */
 export const copy = Object.freeze({
   search: 'Search',
   searchPlaceholder: 'Search the Qur’an',

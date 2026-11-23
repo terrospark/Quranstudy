@@ -21,7 +21,7 @@ import 'package:jariya/features/onboarding/ui/onboarding_screen.dart';
 import 'package:jariya/features/reader/ui/reader_screen.dart';
 import 'package:jariya/features/reader/ui/surah_list_screen.dart';
 import 'package:jariya/features/today/ui/today_screen.dart';
-import 'package:jariya/features/wird/ui/wird_screen.dart';
+import 'package:jariya/features/daily_portion/ui/daily_portion_screen.dart';
 
 /// True once the opening has played, been skipped (reduced motion) or been passed
 /// by a cold start on another route. The app starts its low-end frame sample then.
@@ -99,7 +99,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                 ),
               ),
       ),
-      GoRoute(path: '/wird', builder: (_, _) => const WirdScreen()),
+      GoRoute(path: '/daily-portion', builder: (_, _) => const DailyPortionScreen()),
       GoRoute(
         path: '/learn',
         builder: (_, _) => const LearnScreen(),

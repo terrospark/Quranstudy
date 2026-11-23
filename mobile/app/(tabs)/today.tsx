@@ -2,9 +2,9 @@ import { useState } from 'react';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { AccessibleText as Text } from '../../src/ui/AccessibleText';
-import { useFamilyWeek, useWirdHistory } from '../../src/api/family';
+import { useFamilyWeek, useDailyPortionHistory } from '../../src/api/family';
 import { useHifzDue } from '../../src/api/hifz';
-import { useActiveLearnerId, useHifzSummary, useMe, useReflection, useWirds } from '../../src/api/queries';
+import { useActiveLearnerId, useHifzSummary, useMe, useReflection, useDailyPortions } from '../../src/api/queries';
 import { usePlayer } from '../../src/audio/player';
 import { copy } from '../../src/copy';
 import { streamFill } from '../../src/features/river/fill';
@@ -105,17 +105,17 @@ export function TodayNative() {
   const setLearner = useLearner((s) => s.setLearner);
   const learners = me.data?.learners ?? [];
   const ids = learners.map((l) => l.id);
-  const wirds = useWirds(ids);
-  const history = useWirdHistory(activeId, WEEK);
+  const dailyPortions = useDailyPortions(ids);
+  const history = useDailyPortionHistory(activeId, WEEK);
   const week = useFamilyWeek(ids);
   const due = useHifzDue(activeId);
   const summary = useHifzSummary(activeId);
   const reflection = useReflection();
   const [refreshing, setRefreshing] = useState(false);
 
-  const activeWird = activeId ? wirds[ids.indexOf(activeId)] : undefined;
+  const activeDailyPortion = activeId ? dailyPortions[ids.indexOf(activeId)] : undefined;
   const meFailed = !me.data && !!me.error;
-  const settled = wirds.every((w) => w.data || w.error);
+  const settled = dailyPortions.every((w) => w.data || w.error);
 
   // The Family tab's rules: playback never crosses profiles, paused or not.
   const choose = (id: string) => {
@@ -133,7 +133,7 @@ export function TodayNative() {
       await Promise.all(
         activeId
           ? [
-              ...wirds.map((w) => w.refetch()),
+              ...dailyPortions.map((w) => w.refetch()),
               // The week shares the active learner's 7-day history key, so this also refreshes the drops.
               week.refetch(),
               due.refetch(),
@@ -150,14 +150,14 @@ export function TodayNative() {
   // Only goals counted in ayat add up to the family's ayat.
   const weekAyat = week.data
     ? learners.reduce(
-        (sum, l, i) => (wirds[i]?.data?.settings?.unit === 'ayahs' ? sum + (week.data?.[l.id] ?? 0) : sum),
+        (sum, l, i) => (dailyPortions[i]?.data?.settings?.unit === 'ayahs' ? sum + (week.data?.[l.id] ?? 0) : sum),
         0,
       )
     : null;
-  const anyAyat = wirds.some((w) => w.data?.settings?.unit === 'ayahs');
+  const anyAyat = dailyPortions.some((w) => w.data?.settings?.unit === 'ayahs');
 
   const activeName = learners.find((l) => l.id === activeId)?.displayName;
-  const activeStreak = activeWird?.data ? activeWird.data.streak.current : null;
+  const activeStreak = activeDailyPortion?.data ? activeDailyPortion.data.streak.current : null;
 
   return (
     <LargeTitle
@@ -184,22 +184,22 @@ export function TodayNative() {
             learners={learners.map((l, i) => ({
               id: l.id,
               name: l.displayName,
-              fill: streamFill(wirds[i]?.data),
-              unknown: !wirds[i]?.data,
+              fill: streamFill(dailyPortions[i]?.data),
+              unknown: !dailyPortions[i]?.data,
             }))}
             activeId={activeId}
             onPick={choose}
           />
         )}
-        {activeId && activeWird && !activeWird.isPending && !due.isPending && (
-          <SessionButton learnerId={activeId} portion={activeWird.data?.portion ?? null} dueCount={due.data?.length ?? 0} />
+        {activeId && activeDailyPortion && !activeDailyPortion.isPending && !due.isPending && (
+          <SessionButton learnerId={activeId} portion={activeDailyPortion.data?.portion ?? null} dueCount={due.data?.length ?? 0} />
         )}
-        {activeId && activeWird && (
+        {activeId && activeDailyPortion && (
           <YourStreamCard
             learnerId={activeId}
-            state={activeWird.data}
-            error={activeWird.data ? null : activeWird.error}
-            onRetry={() => void activeWird.refetch()}
+            state={activeDailyPortion.data}
+            error={activeDailyPortion.data ? null : activeDailyPortion.error}
+            onRetry={() => void activeDailyPortion.refetch()}
             dueCount={due.data?.length ?? 0}
           />
         )}

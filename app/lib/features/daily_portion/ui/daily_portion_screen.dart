@@ -8,36 +8,36 @@ import 'package:jariya/core/noor/widgets.dart';
 import 'package:jariya/core/widgets/async_view.dart';
 import 'package:jariya/core/widgets/needs_profile.dart';
 import 'package:jariya/features/account/ui/profile_button.dart';
-import 'package:jariya/features/wird/domain/continue_reading.dart';
-import 'package:jariya/features/wird/domain/wird_controller.dart';
-import 'package:jariya/features/wird/domain/wird_models.dart';
+import 'package:jariya/features/daily_portion/domain/continue_reading.dart';
+import 'package:jariya/features/daily_portion/domain/daily_portion_controller.dart';
+import 'package:jariya/features/daily_portion/domain/daily_portion_models.dart';
 
-class WirdScreen extends ConsumerWidget {
-  const WirdScreen({super.key});
+class DailyPortionScreen extends ConsumerWidget {
+  const DailyPortionScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final wird = ref.watch(wirdControllerProvider);
+    final dailyPortion = ref.watch(dailyPortionControllerProvider);
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Daily wird'),
+        title: const Text('Daily portion'),
         actions: [
-          if (wird.value?.settings != null)
+          if (dailyPortion.value?.settings != null)
             IconButton(
               tooltip: 'Change daily portion',
               icon: const Icon(Icons.edit_outlined),
-              onPressed: () => showWirdSetup(context, wird.value!.settings),
+              onPressed: () => showDailyPortionSetup(context, dailyPortion.value!.settings),
             ),
           const ProfileButton(),
         ],
       ),
-      body: AsyncView<WirdState?>(
-        value: wird,
-        onRetry: () => ref.invalidate(wirdControllerProvider),
+      body: AsyncView<DailyPortionState?>(
+        value: dailyPortion,
+        onRetry: () => ref.invalidate(dailyPortionControllerProvider),
         builder: (state) {
-          if (state == null) return const NeedsProfile(feature: 'a daily wird');
+          if (state == null) return const NeedsProfile(feature: 'a daily portion');
           if (state.settings == null) return const _SetupPrompt();
-          return _WirdToday(state: state);
+          return _DailyPortionToday(state: state);
         },
       ),
     );
@@ -64,8 +64,8 @@ class _SetupPrompt extends StatelessWidget {
           ),
           const SizedBox(height: 16),
           FilledButton(
-            onPressed: () => showWirdSetup(context, null),
-            child: const Text('Set my wird'),
+            onPressed: () => showDailyPortionSetup(context, null),
+            child: const Text('Set my daily portion'),
           ),
         ],
       ),
@@ -73,19 +73,19 @@ class _SetupPrompt extends StatelessWidget {
   );
 }
 
-class _WirdToday extends ConsumerWidget {
-  const _WirdToday({required this.state});
-  final WirdState state;
+class _DailyPortionToday extends ConsumerWidget {
+  const _DailyPortionToday({required this.state});
+  final DailyPortionState state;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final s = state.settings!;
     final t = Theme.of(context).textTheme;
-    final ctrl = ref.read(wirdControllerProvider.notifier);
-    final steps = s.unit == WirdUnit.pages ? [1, 2] : [1, 5, 10];
-    // Ayah and page wirds are read in the reader, ayah by ayah; logging counts is only for
+    final ctrl = ref.read(dailyPortionControllerProvider.notifier);
+    final steps = s.unit == DailyPortionUnit.pages ? [1, 2] : [1, 5, 10];
+    // Ayah and page dailyPortions are read in the reader, ayah by ayah; logging counts is only for
     // minutes, or when today's passage could not be loaded.
-    final portion = s.unit == WirdUnit.minutes ? null : state.portion;
+    final portion = s.unit == DailyPortionUnit.minutes ? null : state.portion;
     final completed = state.today.completed || (portion != null && portion.remaining == 0);
     final nextKey = portion?.keys.where((k) => !portion.isDone(k)).firstOrNull;
     return ListView(
@@ -126,7 +126,7 @@ class _WirdToday extends ConsumerWidget {
               const SizedBox(height: 12),
               Text(
                 completed
-                    ? 'MashaAllah, today’s wird is done.'
+                    ? 'MashaAllah, today’s daily portion is done.'
                     : 'Today: ${s.amount} ${s.unit.label}',
                 style: t.titleMedium,
               ),
@@ -204,7 +204,7 @@ class _CalendarStrip extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final history = ref.watch(wirdHistoryProvider).value ?? const {};
+    final history = ref.watch(dailyPortionHistoryProvider).value ?? const {};
     final today = ref.read(clockProvider)();
     return NoorCard(
       padding: const EdgeInsets.all(16),
@@ -236,27 +236,27 @@ class _CalendarStrip extends ConsumerWidget {
   }
 }
 
-Future<void> showWirdSetup(BuildContext context, WirdSettings? current) =>
-    showJariyaSheet<void>(context, builder: (_) => WirdSetupSheet(current: current));
+Future<void> showDailyPortionSetup(BuildContext context, DailyPortionSettings? current) =>
+    showJariyaSheet<void>(context, builder: (_) => DailyPortionSetupSheet(current: current));
 
-class WirdSetupSheet extends ConsumerStatefulWidget {
-  const WirdSetupSheet({this.current, super.key});
-  final WirdSettings? current;
+class DailyPortionSetupSheet extends ConsumerStatefulWidget {
+  const DailyPortionSetupSheet({this.current, super.key});
+  final DailyPortionSettings? current;
 
   @override
-  ConsumerState<WirdSetupSheet> createState() => _WirdSetupSheetState();
+  ConsumerState<DailyPortionSetupSheet> createState() => _DailyPortionSetupSheetState();
 }
 
-class _WirdSetupSheetState extends ConsumerState<WirdSetupSheet> {
-  late WirdUnit _unit = widget.current?.unit ?? WirdUnit.ayahs;
+class _DailyPortionSetupSheetState extends ConsumerState<DailyPortionSetupSheet> {
+  late DailyPortionUnit _unit = widget.current?.unit ?? DailyPortionUnit.ayahs;
   late int _amount = widget.current?.amount ?? 5;
   late String? _reminder = widget.current?.reminderTime;
   bool _saving = false;
 
   int get _max => switch (_unit) {
-    WirdUnit.ayahs => 300,
-    WirdUnit.pages => 40,
-    WirdUnit.minutes => 120,
+    DailyPortionUnit.ayahs => 300,
+    DailyPortionUnit.pages => 40,
+    DailyPortionUnit.minutes => 120,
   };
 
   Future<void> _pickTime() async {
@@ -277,9 +277,9 @@ class _WirdSetupSheetState extends ConsumerState<WirdSetupSheet> {
     setState(() => _saving = true);
     try {
       await ref
-          .read(wirdControllerProvider.notifier)
+          .read(dailyPortionControllerProvider.notifier)
           .saveSettings(
-            WirdSettings(
+            DailyPortionSettings(
               unit: _unit,
               amount: _amount.clamp(1, _max),
               reminderTime: _reminder,
@@ -300,11 +300,11 @@ class _WirdSetupSheetState extends ConsumerState<WirdSetupSheet> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('My daily wird', style: Theme.of(context).textTheme.titleLarge),
+          Text('My daily portion', style: Theme.of(context).textTheme.titleLarge),
           const SizedBox(height: 12),
-          SegmentedButton<WirdUnit>(
+          SegmentedButton<DailyPortionUnit>(
             segments: [
-              for (final u in WirdUnit.values) ButtonSegment(value: u, label: Text(u.label)),
+              for (final u in DailyPortionUnit.values) ButtonSegment(value: u, label: Text(u.label)),
             ],
             selected: {_unit},
             onSelectionChanged: (s) => setState(() {

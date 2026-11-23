@@ -3,9 +3,9 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jariya/core/jariya/ripple.dart';
 import 'package:jariya/core/noor/widgets.dart';
-import 'package:jariya/features/wird/domain/wird_controller.dart';
+import 'package:jariya/features/daily_portion/domain/daily_portion_controller.dart';
 
-/// Today's streak. Finishing the wird sets [WirdController.pendingCelebration]; the
+/// Today's streak. Finishing the daily portion sets [DailyPortionController.pendingCelebration]; the
 /// card consumes it only while it is actually visible (this route current and its
 /// shell branch ticking), so a completion made in the reader plays on return, once.
 class StreakCard extends ConsumerStatefulWidget {
@@ -25,7 +25,7 @@ class _StreakCardState extends ConsumerState<StreakCard> {
   @override
   void initState() {
     super.initState();
-    _completions = ref.read(wirdControllerProvider.notifier).completedToday..addListener(_maybe);
+    _completions = ref.read(dailyPortionControllerProvider.notifier).completedToday..addListener(_maybe);
   }
 
   // Runs when the route or branch visibility changes.
@@ -37,7 +37,7 @@ class _StreakCardState extends ConsumerState<StreakCard> {
 
   void _maybe() {
     if (!mounted || _celebrate || !_visible) return;
-    if (!ref.read(wirdControllerProvider.notifier).takePendingCelebration()) return;
+    if (!ref.read(dailyPortionControllerProvider.notifier).takePendingCelebration()) return;
     void start() {
       if (!mounted) return;
       setState(() => _celebrate = true);
@@ -62,7 +62,7 @@ class _StreakCardState extends ConsumerState<StreakCard> {
 
   @override
   Widget build(BuildContext context) {
-    final state = ref.watch(wirdControllerProvider).value;
+    final state = ref.watch(dailyPortionControllerProvider).value;
     if (state == null || state.settings == null) return const SizedBox.shrink();
     final streak = state.streak;
     final t = Theme.of(context).textTheme;

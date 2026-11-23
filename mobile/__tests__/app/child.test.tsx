@@ -11,7 +11,7 @@ import Remove from '../../app/family/remove';
 import SurahPick from '../../app/family/surah-pick';
 import Target from '../../app/family/target';
 import { ApiError } from '../../src/api/client';
-import { localDate, useActiveLearnerId, useChapters, useMe, useWird } from '../../src/api/queries';
+import { localDate, useActiveLearnerId, useChapters, useMe, useDailyPortion } from '../../src/api/queries';
 import type { Me } from '../../src/api/types';
 import { usePlayer } from '../../src/audio/player';
 import { haptics } from '../../src/haptics';
@@ -42,7 +42,7 @@ jest.mock('../../src/api/queries', () => ({
   useActiveLearnerId: jest.fn(),
   useChapters: jest.fn(),
   useMe: jest.fn(),
-  useWird: jest.fn(),
+  useDailyPortion: jest.fn(),
 }));
 jest.mock('../../src/api/supabase', () => ({}));
 jest.mock('../../src/haptics', () => ({
@@ -94,7 +94,7 @@ const JUZ_30 = {
 };
 let targetResponse: unknown;
 
-const wirdWith = (settings: typeof SETTINGS | null) =>
+const dailyPortionWith = (settings: typeof SETTINGS | null) =>
   query({
     data: { settings, streak: { current: 3, longest: 8, graceAvailable: false, graceUsedOn: null } },
   });
@@ -111,9 +111,9 @@ beforeEach(() => {
   (useChapters as jest.Mock).mockReturnValue(
     query({ data: [{ id: 67, nameSimple: 'Al-Mulk' }, { id: 114, nameSimple: 'An-Nas' }] }),
   );
-  (useWird as jest.Mock).mockReturnValue(wirdWith(SETTINGS));
+  (useDailyPortion as jest.Mock).mockReturnValue(dailyPortionWith(SETTINGS));
   mockApi.mockImplementation(async (path: string, opts?: { method?: string }) => {
-    if (path.includes('/wird/history')) return { days: [{ date: localDate(), completed: true }] };
+    if (path.includes('/daily-portion/history')) return { days: [{ date: localDate(), completed: true }] };
     if (path.endsWith('/hifz/summary')) return { chapters: [{ chapter: 78, memorized: 86, learning: 2 }] };
     if (path.endsWith('/hifz/target') && !opts?.method) return targetResponse;
     return {};
@@ -158,17 +158,17 @@ describe('Child page', () => {
   });
 
   it.each([
-    ['daily goal', '/wird', 'Daily goal'],
+    ['daily goal', '/daily-portion', 'Daily goal'],
     ['target', '/hifz/target', 'Memorization target'],
     ['memorized summary', '/hifz/summary', null],
   ] as const)('shows an ErrorCard with retry when the %s fails', async (_what, failing, card) => {
     const refetch = jest.fn().mockResolvedValue(undefined);
-    if (failing === '/wird') {
-      (useWird as jest.Mock).mockReturnValue({ ...query({ error: new Error('Network down') }), refetch });
+    if (failing === '/daily-portion') {
+      (useDailyPortion as jest.Mock).mockReturnValue({ ...query({ error: new Error('Network down') }), refetch });
     } else {
       mockApi.mockImplementation(async (path: string) => {
         if (path.endsWith(failing)) throw new ApiError(500, 'server', 'Network down');
-        if (path.includes('/wird/history')) return { days: [] };
+        if (path.includes('/daily-portion/history')) return { days: [] };
         if (path.endsWith('/hifz/summary')) return { chapters: [{ chapter: 78, memorized: 86, learning: 2 }] };
         return { target: null };
       });
@@ -179,7 +179,7 @@ describe('Child page', () => {
     if (card) expect(screen.getByRole('button', { name: `${card}: Couldn't load` })).toBeTruthy();
     const apiCalls = mockApi.mock.calls.length;
     await press('Try again');
-    if (failing === '/wird') expect(refetch).toHaveBeenCalled();
+    if (failing === '/daily-portion') expect(refetch).toHaveBeenCalled();
     else await waitFor(() => expect(mockApi.mock.calls.slice(apiCalls).some(([p]) => String(p).endsWith(failing))).toBe(true));
   });
 
@@ -260,7 +260,7 @@ describe('Child page', () => {
     await render(wrap(<Child />));
     await act(async () => {});
     expect(mockApi.mock.calls.filter(([path]) => String(path).includes('zzz'))).toEqual([]);
-    expect((useWird as jest.Mock).mock.calls.every(([id]) => id === null)).toBe(true);
+    expect((useDailyPortion as jest.Mock).mock.calls.every(([id]) => id === null)).toBe(true);
   });
 
   it('shows an error card with retry when /me fails', async () => {
@@ -317,7 +317,7 @@ describe('Daily goal sheet', () => {
     await fireEvent.press(screen.getByRole('radio', { name: 'Pages' }));
     await waitFor(() => expect(writes('PUT')).toHaveLength(1));
     expect(writes('PUT')[0]).toEqual([
-      '/v1/learners/l2/wird',
+      '/v1/learners/l2/daily-portion',
       { method: 'PUT', body: { unit: 'pages', amount: 5, reminder_time: '06:00', timezone: 'Asia/Dubai' } },
     ]);
     // Repeated stepper taps are debounced into one request.
@@ -329,7 +329,7 @@ describe('Daily goal sheet', () => {
   });
 
   it('uses the device timezone when there are no settings yet', async () => {
-    (useWird as jest.Mock).mockReturnValue(wirdWith(null));
+    (useDailyPortion as jest.Mock).mockReturnValue(dailyPortionWith(null));
     const spy = jest
       .spyOn(Intl, 'DateTimeFormat')
       .mockImplementation(() => ({ resolvedOptions: () => ({ timeZone: 'Asia/Karachi' }) }) as Intl.DateTimeFormat);

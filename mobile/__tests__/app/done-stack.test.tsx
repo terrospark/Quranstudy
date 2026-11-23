@@ -30,7 +30,7 @@ jest.mock('../../src/api/queries', () => ({
     },
     refetch: jest.fn(),
   }),
-  useWirds: () => [
+  useDailyPortions: () => [
     {
       data: {
         settings: { unit: 'ayahs', amount: 2, reminderTime: null, timezone: 'x' },
@@ -43,7 +43,7 @@ jest.mock('../../src/api/queries', () => ({
     },
   ],
 }));
-jest.mock('../../src/api/family', () => ({ useWirdHistory: () => ({ data: undefined }) }));
+jest.mock('../../src/api/family', () => ({ useDailyPortionHistory: () => ({ data: undefined }) }));
 jest.mock('../../src/api/reading', () => ({ useReadingStats: () => ({ data: undefined }) }));
 jest.mock('@react-native-async-storage/async-storage', () =>
   // eslint-disable-next-line @typescript-eslint/no-require-imports

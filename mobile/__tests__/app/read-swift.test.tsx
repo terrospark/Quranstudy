@@ -3,9 +3,9 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import Read from '../../app/(tabs)/read';
-import { useWirdHistory } from '../../src/api/family';
+import { useDailyPortionHistory } from '../../src/api/family';
 import { useVerseByKey } from '../../src/api/hifz';
-import { useActiveLearnerId, useChapters, useJuzs, useMe, useWird } from '../../src/api/queries';
+import { useActiveLearnerId, useChapters, useJuzs, useMe, useDailyPortion } from '../../src/api/queries';
 import { useReadingStats } from '../../src/api/reading';
 import type { Chapter, ReadingStats } from '../../src/api/types';
 import { copy } from '../../src/copy';
@@ -18,9 +18,9 @@ jest.mock('../../src/api/queries', () => ({
   useChapters: jest.fn(),
   useJuzs: jest.fn(),
   useMe: jest.fn(),
-  useWird: jest.fn(),
+  useDailyPortion: jest.fn(),
 }));
-jest.mock('../../src/api/family', () => ({ useWirdHistory: jest.fn() }));
+jest.mock('../../src/api/family', () => ({ useDailyPortionHistory: jest.fn() }));
 jest.mock('../../src/api/hifz', () => ({ useVerseByKey: jest.fn() }));
 jest.mock('../../src/api/reading', () => ({
   ...jest.requireActual('../../src/api/reading'),
@@ -71,8 +71,8 @@ beforeEach(() => {
     { number: 2, verseMapping: { 2: '142-252' } },
     { number: 3, verseMapping: { 2: '253-286', 3: '1-92' } },
   ]));
-  (useWird as jest.Mock).mockReturnValue(query({ streak: { current: 5, longest: 9, graceAvailable: true, graceUsedOn: null } }));
-  (useWirdHistory as jest.Mock).mockReturnValue(query(['done', 'done', 'grace', 'missed', 'done', 'done', 'missed'].map((status, i) => ({ date: `2026-11-0${i + 3}`, status }))));
+  (useDailyPortion as jest.Mock).mockReturnValue(query({ streak: { current: 5, longest: 9, graceAvailable: true, graceUsedOn: null } }));
+  (useDailyPortionHistory as jest.Mock).mockReturnValue(query(['done', 'done', 'grace', 'missed', 'done', 'done', 'missed'].map((status, i) => ({ date: `2026-11-0${i + 3}`, status }))));
   (useReadingStats as jest.Mock).mockReturnValue(query(stats));
   (useVerseByKey as jest.Mock).mockImplementation((key: string) =>
     query(key === '1:1' ? { verseKey: '1:1', textUthmani: 'بِسْمِ اللَّهِ', pageNumber: 1 } : undefined),

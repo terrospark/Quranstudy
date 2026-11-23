@@ -3,8 +3,8 @@ import { useEffect } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { AccessibleText as Text } from '../src/ui/AccessibleText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useWirdHistory } from '../src/api/family';
-import { useActiveLearnerId, useChapters, useMe, useWirds } from '../src/api/queries';
+import { useDailyPortionHistory } from '../src/api/family';
+import { useActiveLearnerId, useChapters, useMe, useDailyPortions } from '../src/api/queries';
 import { copy } from '../src/copy';
 import { MAX_RINGS, Ripples } from '../src/features/river/Ripples';
 import { ReadingTotals } from '../src/features/read/ReadingTotals';
@@ -24,8 +24,8 @@ export default function Done() {
   const me = useMe();
   const activeId = useActiveLearnerId();
   const learners = me.data?.learners ?? [];
-  const wirds = useWirds(learners.map((l) => l.id));
-  const history = useWirdHistory(activeId, WEEK);
+  const dailyPortions = useDailyPortions(learners.map((l) => l.id));
+  const history = useDailyPortionHistory(activeId, WEEK);
   const chapters = useChapters();
   const lastReaderPath = useReaderPosition((s) => s.lastReaderPath);
   const navigation = useNavigation();
@@ -33,12 +33,12 @@ export default function Done() {
     void haptics.success();
   }, []);
 
-  const activeWird = activeId ? wirds[learners.findIndex((l) => l.id === activeId)] : undefined;
-  const state = activeWird?.data;
-  const failure = me.data ? (activeWird?.error ?? null) : me.error;
+  const activeDailyPortion = activeId ? dailyPortions[learners.findIndex((l) => l.id === activeId)] : undefined;
+  const state = activeDailyPortion?.data;
+  const failure = me.data ? (activeDailyPortion?.error ?? null) : me.error;
   const retry = () => {
     if (!me.data) void me.refetch();
-    wirds.forEach((w) => void w.refetch());
+    dailyPortions.forEach((w) => void w.refetch());
   };
   const keepReading = () => {
     const routes = navigation.getState()?.routes ?? [];
@@ -61,9 +61,9 @@ export default function Done() {
   const portion = state?.portion ?? null;
   const readToday = unit === 'ayahs' && portion ? portion.done.length : (state?.today.amountDone ?? 0);
 
-  const pending = learners.filter((_, i) => wirds[i]?.data?.today.completed !== true);
+  const pending = learners.filter((_, i) => dailyPortions[i]?.data?.today.completed !== true);
   const family =
-    learners.length < 2 || !wirds.every((w) => w.data)
+    learners.length < 2 || !dailyPortions.every((w) => w.data)
       ? null
       : pending.length === 0
         ? copy.allStreamsFlowed(learners.length)

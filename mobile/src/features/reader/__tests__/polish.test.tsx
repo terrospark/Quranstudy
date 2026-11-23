@@ -10,7 +10,7 @@ import {
   useRecitation,
   useReciters,
   useVerses,
-  useWird,
+  useDailyPortion,
 } from '../../../api/queries';
 import { queryClient } from '../../../api/queryClient';
 import type { AyahAudio, Chapter, Me, Verse, Word } from '../../../api/types';
@@ -53,7 +53,7 @@ jest.mock('../../../api/queries', () => ({
   useReciters: jest.fn(),
   useVerses: jest.fn(),
   useVersesByPage: jest.fn(() => ({ data: undefined })),
-  useWird: jest.fn(),
+  useDailyPortion: jest.fn(),
 }));
 jest.mock('../../../api/vocab', () => ({
   useKnownWords: () => ({ data: { lemmas: [] } }),
@@ -191,7 +191,7 @@ beforeEach(() => {
   (useActiveLearnerId as jest.Mock).mockReturnValue('L1');
   (useChapters as jest.Mock).mockReturnValue({ data: [fatihah], isLoading: false, error: null, refetch: jest.fn() });
   (useVerses as jest.Mock).mockReturnValue({ data: verses, isLoading: false, error: null, refetch: jest.fn() });
-  (useWird as jest.Mock).mockReturnValue({ data: undefined });
+  (useDailyPortion as jest.Mock).mockReturnValue({ data: undefined });
   (useMarkDone as jest.Mock).mockReturnValue({ mutate: jest.fn() });
   (useRecitation as jest.Mock).mockReturnValue({ data: recitation, error: null, refetch: jest.fn() });
   (useReciters as jest.Mock).mockReturnValue({
@@ -448,7 +448,7 @@ describe('repeat ring', () => {
 
   it('shows no ring without repeats, and fills it directly under Reduce Motion', async () => {
     usePlayer.setState({ chapter: 1, verseKey: '1:1', playing: true, cursor: { index: 0, ayahRep: 1, rangeRep: 1 } });
-    await render(wrap(<VerseTile verse={verses[0]} fontScale={1} showTranslation wird="none" fadeMs={0} onMarkDone={noop} learnerId="L1" />));
+    await render(wrap(<VerseTile verse={verses[0]} fontScale={1} showTranslation dailyPortion="none" fadeMs={0} onMarkDone={noop} learnerId="L1" />));
     expect(screen.queryByTestId('repeat-ring-1:1')).toBeNull();
     expect(screen.queryByText(/ of /)).toBeNull();
 
@@ -475,7 +475,7 @@ describe('repeat ring', () => {
         <>
           {verses.map((v) => (
             <Profiler key={v.verseKey} id={v.verseKey} onRender={count}>
-              <VerseTile verse={v} fontScale={1} showTranslation wird="none" fadeMs={600} onMarkDone={noop} learnerId="L1" />
+              <VerseTile verse={v} fontScale={1} showTranslation dailyPortion="none" fadeMs={600} onMarkDone={noop} learnerId="L1" />
             </Profiler>
           ))}
         </>,

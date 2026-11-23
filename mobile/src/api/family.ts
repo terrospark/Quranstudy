@@ -1,13 +1,13 @@
 import { useCallback } from 'react';
 import { useMutation, useQueries, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { ApiError, api } from './client';
-import { LIVE_STALE_MS, localDate, useWird } from './queries';
+import { LIVE_STALE_MS, localDate, useDailyPortion } from './queries';
 import type {
   AgeBand,
   ConsentStatus,
   LearningGoal,
   ReadingLevel,
-  WirdUnit,
+  DailyPortionUnit,
 } from './types';
 
 export type Level = ReadingLevel;
@@ -41,20 +41,20 @@ export interface LearnerChanges {
   goal?: Goal;
 }
 
-export interface WirdInput {
-  unit: WirdUnit;
+export interface DailyPortionInput {
+  unit: DailyPortionUnit;
   amount: number;
   reminderTime: string | null;
   timezone: string;
 }
 
-export type WirdDayStatus = 'done' | 'missed' | 'grace';
-export interface WirdDay {
+export type DailyPortionDayStatus = 'done' | 'missed' | 'grace';
+export interface DailyPortionDay {
   date: string;
-  status: WirdDayStatus;
+  status: DailyPortionDayStatus;
 }
 
-const LEARNER_KEYS = ['wird', 'wird-history', 'hifz', 'hifz-due', 'hifz-summary', 'hifz-target', 'reading-stats', 'vocab-summary', 'vocab-words'];
+const LEARNER_KEYS = ['daily-portion', 'daily-portion-history', 'hifz', 'hifz-due', 'hifz-summary', 'hifz-target', 'reading-stats', 'vocab-summary', 'vocab-words'];
 
 type Json = Record<string, unknown>;
 const noLearner = () => new ApiError(0, 'no_learner', 'Choose a learner first.');
@@ -137,12 +137,12 @@ export function useRemoveLearner(id: string | null) {
   });
 }
 
-export function useSetWird(id: string | null) {
+export function useSetDailyPortion(id: string | null) {
   const refresh = useRefresh();
   return useMutation({
-    mutationFn: (w: WirdInput) => {
+    mutationFn: (w: DailyPortionInput) => {
       if (!id) throw noLearner();
-      return api(`/v1/learners/${id}/wird`, {
+      return api(`/v1/learners/${id}/daily-portion`, {
         method: 'PUT',
         body: {
           unit: w.unit,
@@ -174,14 +174,14 @@ interface HistoryRow {
 
 /** One learner's server rows for the last `days` days; shared by the history and the family week. */
 const historyQuery = (learnerId: string | null, days: number) => ({
-  queryKey: ['wird-history', learnerId, days],
+  queryKey: ['daily-portion-history', learnerId, days],
   staleTime: LIVE_STALE_MS,
   enabled: !!learnerId,
   queryFn: async ({ signal }: { signal: AbortSignal }): Promise<HistoryRow[]> => {
     const today = new Date();
     const from = localDate(shiftDays(today, -(days - 1)));
     const to = localDate(today);
-    const body = await api<Json>(`/v1/learners/${learnerId}/wird/history?from=${from}&to=${to}`, {
+    const body = await api<Json>(`/v1/learners/${learnerId}/daily-portion/history?from=${from}&to=${to}`, {
       signal,
     });
     const rows = Array.isArray(body?.days) ? (body.days as Json[]) : [];
@@ -198,17 +198,17 @@ const historyQuery = (learnerId: string | null, days: number) => ({
 /**
  * The last `days` days ending today, oldest first. Days the server has no row
  * for are 'missed'; an unfinished day is 'grace' when the streak's grace day fell on it.
- * Grace is derived from the live wird query, so it follows that query without a refetch.
+ * Grace is derived from the live daily portion query, so it follows that query without a refetch.
  */
-export function useWirdHistory(learnerId: string | null, days = 14) {
-  const graceOn = useWird(learnerId).data?.streak?.graceUsedOn ?? null;
+export function useDailyPortionHistory(learnerId: string | null, days = 14) {
+  const graceOn = useDailyPortion(learnerId).data?.streak?.graceUsedOn ?? null;
   const select = useCallback(
-    (rows: HistoryRow[]): WirdDay[] => {
+    (rows: HistoryRow[]): DailyPortionDay[] => {
       const done = new Set(rows.filter((r) => r.completed).map((r) => r.date));
       const today = new Date();
       return Array.from({ length: days }, (_, i) => {
         const date = localDate(shiftDays(today, i - (days - 1)));
-        const status: WirdDayStatus = done.has(date)
+        const status: DailyPortionDayStatus = done.has(date)
           ? 'done'
           : date === graceOn
             ? 'grace'
@@ -225,7 +225,7 @@ const WEEK = 7;
 
 /**
  * Each learner's amount read over the last 7 days, by id (in that learner's own unit).
- * Shares its cache with `useWirdHistory(id, 7)`. `data` is undefined until every learner has loaded.
+ * Shares its cache with `useDailyPortionHistory(id, 7)`. `data` is undefined until every learner has loaded.
  */
 export function useFamilyWeek(learnerIds: string[]) {
   return useQueries({
