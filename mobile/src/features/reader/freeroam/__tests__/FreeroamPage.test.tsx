@@ -72,7 +72,7 @@ const props = {
   script: 'uthmani' as const,
   tajweed: false,
   readerStyle: 'classic' as const,
-  highlightStyle: 'classic' as const,
+  highlightStyle: 'glow' as const,
   playingVerseKey: null,
   startingVerseKey: null,
   onVersePress: jest.fn(),

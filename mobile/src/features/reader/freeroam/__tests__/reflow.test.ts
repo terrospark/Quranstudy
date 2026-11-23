@@ -11,7 +11,7 @@ jest.mock('@react-native-async-storage/async-storage', () => ({
 function token(n: number, marker = false): MushafToken {
   return {
     key: `1:1:${n}`,
-    word: { id: n } as MushafToken['word'],
+    word: { id: n } as unknown as MushafToken['word'],
     verseKey: '1:1',
     verseNumber: 1,
     marker,
