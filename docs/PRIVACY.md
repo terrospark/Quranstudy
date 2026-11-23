@@ -1,7 +1,7 @@
 <!-- Keep in sync with app/assets/legal/privacy_policy.md (the app shows that file). -->
 # Jariya privacy policy
 
-DRAFT: placeholder text for Alameen Foundation to finalise with legal advice. Version 2026-11-draft.
+DRAFT: placeholder text for Alameen Foundation to finalise with legal advice. Version 2026-11-quran-lock.
 
 ## The short version
 - Jariya is a waqf: free forever, no ads, no paywalls.
