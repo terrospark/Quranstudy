@@ -1,5 +1,5 @@
 /* eslint-disable react-hooks/immutability -- Reanimated shared values are written through `.value` by design. */
-import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useState } from 'react';
 import type { LayoutChangeEvent } from 'react-native';
 import { Gesture } from 'react-native-gesture-handler';
 import {
@@ -43,10 +43,8 @@ export function previewScaleFor(reduceMotion: boolean, target: number, committed
   return reduceMotion ? 1 : target / committed;
 }
 
-const MAX_PREVIEW_BLUR = 4;
-const SETTLE_SPRING = { damping: 16, stiffness: 240, mass: 0.7 } as const;
-const RELEASE_SPRING = { damping: 20, stiffness: 260, mass: 0.8 } as const;
-const DOUBLE_TAP_MS = 260;
+const RELEASE_SPRING = { damping: 22, stiffness: 340, mass: 0.7 } as const;
+const DOUBLE_TAP_MS = 190;
 
 /** Zoom to the nearest 5%, so the readout changes a few times a second, not every frame. */
 const readoutStep = (zoom: number) => {
@@ -72,8 +70,6 @@ export function usePinchReflow() {
   const [held, setHeld] = useState(false);
   const committed = useSharedValue(1);
   const previewScale = useSharedValue(1);
-  const previewBlur = useSharedValue(0);
-  const previewOpacity = useSharedValue(1);
   const reduce = useSharedValue(reduceMotion);
   // The pinch pins the point the fingers started on: `origin` is where they began, `drift` how far the
   // fingers have moved since, and `centre` the middle of the view the scale is taken about.
@@ -86,31 +82,21 @@ export function usePinchReflow() {
   const startScale = useSharedValue(1);
   const zone = useSharedValue(1);
   const lastReadout = useSharedValue(0);
-  const mounted = useRef(false);
 
   useEffect(() => {
     reduce.value = reduceMotion;
   }, [reduce, reduceMotion]);
 
-  // A new committed zoom reflows the text; the old preview gives way to it with a quick fade-in and a spring.
-  useEffect(() => {
+  // A new committed zoom reflows the text at its real size, so the preview transform must drop to
+  // identity in the very same commit; a layout effect keeps the two from ever painting apart.
+  useLayoutEffect(() => {
     committed.value = state.zoom;
-    previewBlur.value = 0;
+    previewScale.value = 1;
     driftX.value = 0;
     driftY.value = 0;
     originX.value = centreX.value;
     originY.value = centreY.value;
-    if (!mounted.current || reduce.value) {
-      mounted.current = true;
-      previewScale.value = 1;
-      previewOpacity.value = 1;
-      return;
-    }
-    previewScale.value = 1.018;
-    previewScale.value = withSpring(1, SETTLE_SPRING);
-    previewOpacity.value = 0.5;
-    previewOpacity.value = withTiming(1, { duration: 240, easing: Easing.out(Easing.quad) });
-  }, [state.zoom, committed, previewScale, previewBlur, previewOpacity, driftX, driftY, originX, originY, centreX, centreY, reduce]);
+  }, [state.zoom, committed, previewScale, driftX, driftY, originX, originY, centreX, centreY]);
 
   useEffect(() => {
     if (!state.showFixedLabel) return;
@@ -157,9 +143,8 @@ export function usePinchReflow() {
     const settleBack = () => {
       'worklet';
       previewScale.value = withSpring(1, RELEASE_SPRING);
-      previewBlur.value = withTiming(0, { duration: 160 });
-      driftX.value = withTiming(0, { duration: 200, easing: Easing.out(Easing.cubic) });
-      driftY.value = withTiming(0, { duration: 200, easing: Easing.out(Easing.cubic) });
+      driftX.value = withTiming(0, { duration: 160, easing: Easing.out(Easing.cubic) });
+      driftY.value = withTiming(0, { duration: 160, easing: Easing.out(Easing.cubic) });
     };
 
     const pinch = Gesture.Pinch()
@@ -184,7 +169,6 @@ export function usePinchReflow() {
           previewScale.value = scale;
           driftX.value = e.focalX - originX.value;
           driftY.value = e.focalY - originY.value;
-          previewBlur.value = Math.min(MAX_PREVIEW_BLUR, Math.abs(scale - 1) * 8);
         }
         const nextZone = zoneOf(raw);
         if (nextZone !== zone.value) {
@@ -256,7 +240,6 @@ export function usePinchReflow() {
     lingerReadout,
     originX,
     originY,
-    previewBlur,
     previewScale,
     reduce,
     showReadout,
@@ -267,14 +250,12 @@ export function usePinchReflow() {
   const previewStyle = useAnimatedStyle(() => {
     const scale = previewScale.value;
     return {
-      opacity: previewOpacity.value,
       transform: [
         // Scaling about the view's middle, then sliding so the touched point stays under the fingers.
         { translateX: driftX.value + (originX.value - centreX.value) * (1 - scale) },
         { translateY: driftY.value + (originY.value - centreY.value) * (1 - scale) },
         { scale },
       ],
-      filter: [{ blur: previewBlur.value }],
     };
   });
 
