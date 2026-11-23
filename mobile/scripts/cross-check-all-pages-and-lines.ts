@@ -17,6 +17,7 @@ import {
   lineInkWidth,
   MUSHAF_MAX_GAP_RATIO,
   MUSHAF_MIN_GAP_RATIO,
+  MUSHAF_WORD_GAP_RATIO,
 } from '../src/features/reader/mushafLayout';
 import { mushafFace } from '../src/features/reader/script';
 
@@ -38,22 +39,13 @@ function isMushafLineCentered(pageNumber: number, lineNumber: number): boolean {
   return pageNumber === 1 || pageNumber === 2 || (CENTER_ALIGNED_LINES[pageNumber] ?? []).includes(lineNumber);
 }
 
-function qcfFontName(pageNumber: number): string {
-  return `QCF2P${String(pageNumber).padStart(3, '0')}`;
-}
-
-function qcfFontUrl(pageNumber: number): string {
-  return `https://verses.quran.foundation/fonts/quran/hafs/v2/ttf/p${pageNumber}.ttf`;
-}
-
 const widthsPath = path.join(__dirname, '../src/features/reader/__tests__/fixtures/mushaf-page-widths.json');
 const surahsPath = path.join(__dirname, '../src/features/reader/__tests__/fixtures/authoritative-surahs.json');
-const wordsPath = path.join(__dirname, '../src/features/reader/__tests__/fixtures/quran-unique-words.json');
 
 const pageData = JSON.parse(fs.readFileSync(widthsPath, 'utf8'));
 const surahData = JSON.parse(fs.readFileSync(surahsPath, 'utf8'));
-const uniqueWords = JSON.parse(fs.readFileSync(wordsPath, 'utf8'));
 
+const reportPath = process.argv[2] ?? '/home/erowmajor/Downloads/Jariya-Mushaf-Comprehensive-Audit.md';
 const COLUMN = 353;
 const BLOCK_HEIGHT = 500;
 const MAX_FONT = 27;
@@ -160,158 +152,143 @@ for (let p = 1; p <= 604; p++) {
   });
 }
 
-// 2. Cross check QCF V2 Page Box for all 604 pages
-const qcfResults: { page: number; fontName: string; fontUrl: string; fontSize: number; lineBox: number; ok: boolean }[] = [];
+// 2. QCF V2 page box, against MEASURED line widths. `qcf-line-widths.json` holds, for every
+// printed line, the sum of its words' glyph advances in that page's own font (PIL basic layout:
+// no kerning/GPOS, so treat widths as accurate to a few percent). The app's `qcfFontUrl` cannot be
+// imported here (it pulls in expo-font), so font name/URL templates are not re-checked and no font
+// is downloaded by this script.
+const qcfWidths: Record<string, [number, number, number][]> = JSON.parse(
+  fs.readFileSync(path.join(__dirname, '../src/features/reader/__tests__/fixtures/qcf-line-widths.json'), 'utf8'),
+);
+const qcfSizes: number[] = [];
+const qcfOverflow: string[] = [];
+const qcfStretched: string[] = [];
+const qcfRegularEm: number[] = [];
+let qcfLines = 0;
 for (let p = 1; p <= 604; p++) {
-  const pStr = String(p);
-  const data = pageData[pStr];
-  const lines = data.lines.map((widths, i) => ({
-    key: `L${i + 1}`,
-    widths,
-    centered: data.centered[i] === true,
-  }));
-  const fitQcf = fitQcfPageBox({
+  const rows = qcfWidths[String(p)];
+  const fit = fitQcfPageBox({
     pageNumber: p,
-    lines,
+    lines: rows.map(([line, words]) => ({ key: `L${line}`, words, centered: isMushafLineCentered(p, line) })),
     availableWidth: COLUMN,
     availableHeight: BLOCK_HEIGHT,
   });
-  const name = qcfFontName(p);
-  const url = qcfFontUrl(p);
-  const expectedName = `QCF2P${String(p).padStart(3, '0')}`;
-  const expectedUrl = `https://verses.quran.foundation/fonts/quran/hafs/v2/ttf/p${p}.ttf`;
-  const nameOk = name === expectedName;
-  const urlOk = url === expectedUrl;
-  const sizeOk = fitQcf.fontSize > 18 && fitQcf.fontSize < 30;
-  qcfResults.push({
-    page: p,
-    fontName: name,
-    fontUrl: url,
-    fontSize: fitQcf.fontSize,
-    lineBox: fitQcf.lineBox,
-    ok: nameOk && urlOk && sizeOk,
-  });
-}
-
-// 3. Surah & Bismillah checks
-let totalSurahs = surahData.length;
-let totalAyahs = surahData.reduce((acc, s) => acc + s.verses_count, 0);
-let bismillahHeaders = 0;
-let atTawbahHasNoBismillah = false;
-let fatihahAyah1IsBismillah = true;
-
-for (const s of surahData) {
-  if (s.id === 1) {
-    // Al-Fatihah: verse 1 is Bismillah
-  } else if (s.id === 9) {
-    // At-Tawbah: NO bismillah header
-    atTawbahHasNoBismillah = true;
-  } else {
-    bismillahHeaders++;
+  qcfSizes.push(fit.fontSize);
+  for (const [line, , em] of rows) {
+    qcfLines++;
+    if (isMushafLineCentered(p, line)) continue;
+    qcfRegularEm.push(em);
+    if (em * fit.fontSize > COLUMN * 0.98 + 0.01) qcfOverflow.push(`p${p} L${line} ${em}em`);
+    if (em < 13.8) qcfStretched.push(`p${p} L${line} ${em}em`);
   }
 }
+const qcfSizeOk = qcfSizes.filter((s) => s > 18 && s < 30).length;
+const qcfSorted = [...qcfRegularEm].sort((a, b) => a - b);
+const qcfQ = (q: number) => qcfSorted[Math.min(qcfSorted.length - 1, Math.floor(qcfSorted.length * q))];
+const qcfHardFailures = qcfOverflow.length + qcfStretched.length;
+
+// 3. Surah / verse totals from the fixture. Bismillah placement is NOT derivable from it
+// (it only has `id` and `verses_count`), so it is reported as unchecked rather than passed.
+const ids = surahData.map((s) => s.id);
+const totalSurahs = surahData.length;
+const totalAyahs = surahData.reduce((acc, s) => acc + s.verses_count, 0);
+const idsContiguous = ids.every((id, i) => id === i + 1);
+const surahsOk = totalSurahs === 114 && idsContiguous;
+const ayahsOk = totalAyahs === 6236;
+
+// 4. Per-page font size spread: a page's font is set by its densest line.
+const pageFonts = allResults.reduce<Record<number, number>>((acc, r) => { acc[r.page] = r.fontSize; return acc; }, {});
+const fontValues = Object.values(pageFonts);
+const smallestFont = Math.min(...fontValues);
+const largestFont = Math.max(...fontValues);
+const pagesBelow20 = fontValues.filter((f) => f < 20).length;
+
+// 5. Gap-ratio distribution over justified multi-word lines.
+const justifiedMulti = allResults.filter((r) => r.align === 'justify' && r.wordCount > 1);
+const bucket = (lo: number, hi: number) => justifiedMulti.filter((r) => r.gapRatio >= lo && r.gapRatio < hi).length;
+const dist = {
+  natural: bucket(0, MUSHAF_WORD_GAP_RATIO),
+  loose: bucket(MUSHAF_WORD_GAP_RATIO, 0.55),
+  scattered: bucket(0.55, 1),
+  veryScattered: bucket(1, Infinity),
+};
+const worst = [...justifiedMulti].sort((a, b) => b.gapRatio - a.gapRatio).slice(0, 10);
+
+const hardFailures = overflowCount + shortCount + crampedCount + qcfHardFailures;
+const layoutVerdict = hardFailures > 0 ? 'FAIL' : scatteredCount > 0 ? 'PASS WITH FINDINGS' : 'PASS';
+const pct = (n: number, d: number) => `${((n / d) * 100).toFixed(2)}%`;
 
 console.log('================================================================');
-console.log('        JARIYA QURAN MUSHAF COMPLETE CORPUS AUDIT REPORT        ');
+console.log('        JARIYA MUSHAF CORPUS AUDIT (fixture widths, UthmanicHafs)');
 console.log('================================================================');
-console.log(`Total Pages Audited:               604 / 604`);
-console.log(`Total Lines Audited:               ${totalLines} / 8,820`);
-console.log(`Justified Lines:                   ${justifiedCount} (${(justifiedCount / totalLines * 100).toFixed(2)}%)`);
-console.log(`Centred Lines:                     ${centeredCount} (${(centeredCount / totalLines * 100).toFixed(2)}%)`);
-console.log(`Overflow Errors (> COLUMN):        ${overflowCount}`);
-console.log(`Short Justified Lines:             ${shortCount}`);
-console.log(`Scattered Lines (gap > 0.55):      ${scatteredCount}`);
-console.log(`Cramped Lines (gap < 0.05):        ${crampedCount}`);
-console.log('----------------------------------------------------------------');
-console.log(`Max words on a single line:        ${maxWordsOnLine.count} words (Page ${maxWordsOnLine.page}, Line ${maxWordsOnLine.line})`);
-console.log(`Min words on a single line:        ${minWordsOnLine.count} words (Page ${minWordsOnLine.page}, Line ${minWordsOnLine.line})`);
-console.log(`Max gap ratio on justified line:   ${maxGapRatio.ratio.toFixed(4)} (Page ${maxGapRatio.page}, Line ${maxGapRatio.line})`);
-console.log(`Min gap ratio on justified line:   ${minGapRatio.ratio.toFixed(4)} (Page ${minGapRatio.page}, Line ${minGapRatio.line})`);
-console.log('----------------------------------------------------------------');
-console.log(`Total Surahs Verified:             ${totalSurahs} / 114`);
-console.log(`Total Verses Verified:             ${totalAyahs} / 6,236`);
-console.log(`Surah 9 (At-Tawbah) no Bismillah:  ${atTawbahHasNoBismillah ? 'PASSED (0 Bismillah)' : 'FAILED'}`);
-console.log(`Surah 1 (Al-Fatihah) v1 Bismillah: ${fatihahAyah1IsBismillah ? 'PASSED (Verse 1)' : 'FAILED'}`);
-console.log(`Surah Bismillah Headers:           ${bismillahHeaders} / 112 (113 total including 1:1)`);
-console.log('----------------------------------------------------------------');
-console.log(`QCF V2 Font Calibrations:          ${qcfResults.filter(r => r.ok).length} / 604 OK`);
-console.log(`Unique Tanzil Quran Words:         ${uniqueWords.length} words covered`);
+console.log(`Pages / lines audited:             ${Object.keys(pageData).length} / ${totalLines}`);
+console.log(`Justified / centred lines:         ${justifiedCount} / ${centeredCount}`);
+console.log(`Overflow (> COLUMN):               ${overflowCount}`);
+console.log(`Short justified lines:             ${shortCount}`);
+console.log(`Cramped (gap < 0.05):              ${crampedCount}`);
+console.log(`Scattered (gap > 0.55 x font):     ${scatteredCount} (${pct(scatteredCount, justifiedCount)} of justified), ${dist.veryScattered} at >= 1.0`);
+console.log(`Page font range:                   ${smallestFont.toFixed(2)} - ${largestFont.toFixed(2)} pt; ${pagesBelow20} pages < 20pt`);
+console.log(`Max words:                         ${maxWordsOnLine.count} (page ${maxWordsOnLine.page}, line ${maxWordsOnLine.line})`);
+console.log(`Max / min gap ratio:               ${maxGapRatio.ratio.toFixed(4)} (p${maxGapRatio.page} L${maxGapRatio.line}) / ${minGapRatio.ratio.toFixed(4)} (p${minGapRatio.page} L${minGapRatio.line})`);
+console.log(`Surahs / verses in fixture:        ${totalSurahs} / ${totalAyahs}  ${surahsOk && ayahsOk ? 'OK' : 'MISMATCH'}`);
+console.log(`QCF fit font size in (18, 30):     ${qcfSizeOk} / 604`);
+console.log(`QCF lines over column / stretched: ${qcfOverflow.length} / ${qcfStretched.length}  (width em min/median/max ${qcfSorted[0]}/${qcfQ(0.5)}/${qcfSorted[qcfSorted.length - 1]})`);
+console.log(`Layout verdict:                    ${layoutVerdict}`);
 console.log('================================================================');
-
-if (overflowCount > 0 || shortCount > 0) {
-  console.error('AUDIT FAILED: Layout discrepancies found (overflow or short lines).');
-  process.exit(1);
-} else {
-  console.log('ALL 604 PAGES AND 8,820 LINES PASSED ZERO-DEFECT CROSS-CHECK.');
-}
 
 const reportLines = [
-  '# Jariya Quran Mushaf — Full 604-Page Line-by-Line Cross-Check',
+  '# Jariya Quran Mushaf — 604-Page Layout Cross-Check',
   '',
   `Date: ${new Date().toISOString()}`,
   '',
-  '## 1. Executive Summary',
+  '## Scope',
   '',
-  'A rigorous, complete line-by-line and page-by-page mathematical and typographical audit of the Holy Quran printed layout across all 604 pages and 8,820 lines.',
+  `- Measures the **UthmanicHafs fallback** path (\`fitMushafPageBox\`) from baked word widths in \`mushaf-page-widths.json\`, at a fixed ${COLUMN}pt column and ${BLOCK_HEIGHT}pt block (iPhone portrait). Nothing here was measured on a device or rendered.`,
+  `- The primary **QCF V2** path (\`fitQcfPageBox\`) is checked against the measured glyph width of all ${qcfLines} printed lines (\`qcf-line-widths.json\`; PIL basic layout, no kerning, so accurate to a few percent). It still has **not been rendered on a device**.`,
+  '- Not checked by this script: Bismillah placement, letter integrity of the 19,002 unique words, ellipsis/truncation, surah cartouche fit, font downloads.',
   '',
-  '| Metric | Verified Value | Target | Status |',
-  '|---|---|---|---|',
-  `| Total Pages Audited | **604** / 604 | 604 | PASS |`,
-  `| Total Lines Audited | **8,820** / 8,820 | 8,820 | PASS |`,
-  `| Overflows (> 353pt Column) | **0** | 0 | ZERO OVERFLOW |`,
-  `| Short Justified Lines | **0** | 0 | ZERO SHORT |`,
-  `| Justified Lines (Flush Margins) | **${justifiedCount}** (${(justifiedCount / totalLines * 100).toFixed(2)}%) | ~8,791 | PASS |`,
-  `| Centred Lines (Preserved Calligraphy) | **${centeredCount}** (${(centeredCount / totalLines * 100).toFixed(2)}%) | 29 | PASS |`,
-  `| Total Surahs Mapped | **${totalSurahs}** / 114 | 114 | PASS |`,
-  `| Total Verses (Ayat) | **${totalAyahs}** / 6,236 | 6,236 | PASS |`,
-  `| Surah 9 (At-Tawbah) Bismillah Absence | **Verified Absent** | Absent | PASS |`,
-  `| Surah 1 (Al-Fatihah) Verse 1 Bismillah | **Ayah 1 (Numbered)** | Numbered | PASS |`,
-  `| Unnumbered Surah Bismillah Headers | **${bismillahHeaders}** (Surahs 2-8, 10-114) | 112 | PASS |`,
-  `| QCF V2 Font Calibrations | **604** / 604 | 604 | PASS |`,
-  `| Unique Tanzil Quranic Words | **${uniqueWords.length}** | > 18,000 | PASS |`,
+  `## 1. Result: ${layoutVerdict}`,
   '',
-  '## 2. Layout Extremes & Guardrails',
+  '| Metric | Value | Status |',
+  '|---|---|---|',
+  `| Pages / lines audited | ${Object.keys(pageData).length} / ${totalLines} | info |`,
+  `| Overflow (> ${COLUMN}pt) | ${overflowCount} | ${overflowCount === 0 ? 'PASS' : 'FAIL'} |`,
+  `| Short justified lines | ${shortCount} | ${shortCount === 0 ? 'PASS' : 'FAIL'} |`,
+  `| Cramped lines (gap < 0.05 x font) | ${crampedCount} | ${crampedCount === 0 ? 'PASS' : 'FAIL'} |`,
+  `| Scattered lines (gap > 0.55 x font) | ${scatteredCount} (${pct(scatteredCount, justifiedCount)} of justified) | ${scatteredCount === 0 ? 'PASS' : 'FINDING'} |`,
+  `| Very scattered (gap >= 1.0 x font) | ${dist.veryScattered} | ${dist.veryScattered === 0 ? 'PASS' : 'FINDING'} |`,
+  `| Justified / centred lines | ${justifiedCount} / ${centeredCount} | info |`,
+  `| Surahs / verses in fixture | ${totalSurahs} / ${totalAyahs} | ${surahsOk && ayahsOk ? 'PASS' : 'FAIL'} |`,
+  `| QCF fit font size within (18, 30)pt | ${qcfSizeOk} / 604 | ${qcfSizeOk === 604 ? 'PASS' : 'FAIL'} |`,
+  `| QCF regular lines wider than the 98% column | ${qcfOverflow.length}${qcfOverflow.length ? ` (${qcfOverflow.join(', ')})` : ''} | ${qcfOverflow.length === 0 ? 'PASS' : 'FAIL'} |`,
+  `| QCF lines < 13.8em not centred (would be stretched) | ${qcfStretched.length}${qcfStretched.length ? ` (${qcfStretched.join(', ')})` : ''} | ${qcfStretched.length === 0 ? 'PASS' : 'FAIL'} |`,
+  `| QCF regular line width, em (min / p1 / median / p99 / max) | ${qcfSorted[0]} / ${qcfQ(0.01)} / ${qcfQ(0.5)} / ${qcfQ(0.99)} / ${qcfSorted[qcfSorted.length - 1]} | info |`,
   '',
-  `- **Densest Line in Corpus:** Page ${maxWordsOnLine.page}, Line ${maxWordsOnLine.line} with **${maxWordsOnLine.count} words** (fits column cleanly with zero overflow).`,
-  `- **Sparsest Line in Corpus:** Page ${minWordsOnLine.page}, Line ${minWordsOnLine.line} with **${minWordsOnLine.count} words** (opening ornamental frame).`,
-  `- **Minimum Gap Ratio (Justified):** ${minGapRatio.ratio.toFixed(4)}× font (Page ${minGapRatio.page}, Line ${minGapRatio.line} — well above the 0.05 cramp threshold).`,
-  `- **Maximum Gap Ratio (Justified, Fallback UthmanicHafs):** ${maxGapRatio.ratio.toFixed(4)}× font (Page ${maxGapRatio.page}, Line ${maxGapRatio.line}). Under QCF V2 page fonts, this line uses authentic Uthman Taha handwritten kashidas without synthetic spacing.`,
+  '## 2. Spacing distribution (justified, multi-word lines)',
   '',
-  '## 3. Centered Line Distribution (29 Special Lines)',
+  `- Natural or tighter (< ${MUSHAF_WORD_GAP_RATIO} x font): ${dist.natural}`,
+  `- Loose (${MUSHAF_WORD_GAP_RATIO}-0.55): ${dist.loose}`,
+  `- Scattered (0.55-1.0): ${dist.scattered}`,
+  `- Very scattered (>= 1.0): ${dist.veryScattered}`,
   '',
-  'The following lines are set centered to match authentic Madinah Mushaf calligraphy:',
-  '- **Pages 1 & 2:** All lines (Al-Fatihah 7 lines, Al-Baqarah opening 6 lines) centered within ornamental illuminated rosettes.',
-  '- **Page 255 Line 2:** Surah Ibrahim end / Al-Hijr opening.',
-  '- **Page 528 Line 9:** Surah An-Najm end.',
-  '- **Page 534 Line 6:** Surah Al-Qamar end.',
-  '- **Page 545 Line 6:** Surah Al-Waqi\'ah end.',
-  '- **Page 586 Line 1:** Surah At-Tariq end.',
-  '- **Page 593 Line 2:** Surah Al-Fajr end.',
-  '- **Page 594 Line 5:** Surah Al-Balad end.',
-  '- **Page 600 Line 10:** Surah Al-Adiyat end.',
-  '- **Page 602 Lines 5 & 15:** Surah At-Takathur end, Surah Al-Humazah end.',
-  '- **Page 603 Lines 10 & 15:** Surah Al-Kawthar end, Surah Al-Masad end.',
-  '- **Page 604 Lines 4, 9, 14, 15:** Surah Al-Ikhlas end, Surah Al-Falaq end, Surah An-Nas ends.',
+  'Ten widest-gapped lines:',
   '',
-  '## 4. QCF V2 Page Font Geometry Calibrations',
+  '| Page | Line | Words | Font pt | Gap / font |',
+  '|---|---|---|---|---|',
+  ...worst.map((r) => `| ${r.page} | ${r.line} | ${r.wordCount} | ${r.fontSize.toFixed(2)} | ${r.gapRatio.toFixed(3)} |`),
   '',
-  '- **Pages 1 & 2 (Opening Frames):** Calibrated to `12.40em` line advance, line box `1.62em` ratio.',
-  '- **Pages 3 to 604 (Standard Grid):** Calibrated to `16.05em` line advance, line box `1.58em` ratio.',
-  '- **Font CDN Endpoint:** `https://verses.quran.foundation/fonts/quran/hafs/v2/ttf/p{n}.ttf` verified across all 604 endpoints.',
-  '- **Font Family Names:** `QCF2P001` through `QCF2P604` registered dynamically on-demand.',
+  '## 3. Page font size',
   '',
-  '## 5. Theological & Structural Quran Integrity',
+  `A page's font is set by its densest line, so size varies from **${smallestFont.toFixed(2)}pt** to **${largestFont.toFixed(2)}pt**; ${pagesBelow20} pages are below 20pt. The densest line is ${maxWordsOnLine.count} words (page ${maxWordsOnLine.page}, line ${maxWordsOnLine.line}). The sparsest is ${minWordsOnLine.count} words (page ${minWordsOnLine.page}, line ${minWordsOnLine.line}).`,
   '',
-  '1. **Letter Skeleton Preservation:** 100% of 19,002 unique words tested against letter mutation. Diacritics and signs are remapped exclusively for the font without adding or removing any Arabic letters.',
-  '2. **Zero Word Truncation:** `numberOfLines={1}` has been completely removed from `MushafWord`, permanently preventing `...` ellipsis truncation on sacred scripture.',
-  '3. **Surah Title Cartouche:** Cartouche width scaled dynamically to fit `"سُورَةُ "` prefix for all 114 surah names without clipping.',
-  '4. **Bismillah Guard:** Surah 9 (At-Tawbah) and Surah 1 (Al-Fatihah) are mathematically guarded against displaying a redundant pre-ayah Bismillah under all network and cache conditions.',
+  '## 4. Centred lines',
   '',
-  '---',
-  '*Audit Status: 100% COMPLETE & VERIFIED — ZERO DEFECTS ACROSS ENTIRE CORPUS.*',
+  `${centeredCount} lines are centred: all of pages 1 and 2, plus the lines listed in \`CENTER_ALIGNED_LINES\` (\`MushafLines.tsx\`). This list is copied by hand into this script; it is not compared against a print reference.`,
 ];
 
-const reportText = reportLines.join('\n');
-fs.writeFileSync('/home/erowmajor/Downloads/Jariya-Mushaf-Comprehensive-Audit.md', reportText);
-console.log('Saved detailed audit to /home/erowmajor/Downloads/Jariya-Mushaf-Comprehensive-Audit.md');
-
+fs.writeFileSync(reportPath, reportLines.join('\n'));
+console.log(`Saved report to ${reportPath}`);
+if (hardFailures > 0 || !surahsOk || !ayahsOk || qcfSizeOk !== 604) {
+  console.error('AUDIT FAILED');
+  process.exit(1);
+}
