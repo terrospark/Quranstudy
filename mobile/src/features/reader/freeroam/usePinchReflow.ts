@@ -76,7 +76,11 @@ export function usePinchReflow() {
   const hasGestureBuilder = typeof Gesture?.Pinch === 'function' && typeof Gesture?.Tap === 'function';
   const gesture = useMemo(() => {
     if (!hasGestureBuilder) return null;
-    const target = (scale: number) => Math.min(ZOOM.max, Math.max(ZOOM.min, committed.value * scale));
+    // Called from the gesture callbacks, which run on the UI thread, so it must be a worklet itself.
+    const target = (scale: number) => {
+      'worklet';
+      return Math.min(ZOOM.max, Math.max(ZOOM.min, committed.value * scale));
+    };
     const pinch = Gesture.Pinch()
       .onUpdate((e) => {
         const t = target(e.scale);
