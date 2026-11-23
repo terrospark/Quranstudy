@@ -20,6 +20,11 @@ export const auth = (u: { id: string; email: string }) => ({
   authorization: `Bearer test:${u.id}:${u.email}`,
 });
 
+let deviceCounter = 0;
+/** Fake device logins: ids look like real users and the token is the usual "test:<id>:" form. */
+export const deviceUserId = (n: number) =>
+  `00000000-0000-4000-8000-0000000d${n.toString(16).padStart(4, '0')}`;
+
 export async function buildUserDataApp(
   db: Db,
   opts: { now?: () => Date; meta?: QuranMeta | null } = {},
@@ -34,7 +39,18 @@ export async function buildUserDataApp(
       db,
       verifyToken: fakeVerifier,
       mailer: { send: async (e) => void sent.push(e) },
-      authAdmin: { deleteUser: async (id) => void deletedUsers.push(id) },
+      authAdmin: {
+        deleteUser: async (id) => void deletedUsers.push(id),
+        createDeviceSession: async () => {
+          const userId = deviceUserId(++deviceCounter);
+          return {
+            userId,
+            accessToken: `test:${userId}:`,
+            refreshToken: `r-${userId}`,
+            expiresIn: 3600,
+          };
+        },
+      },
       publicBaseUrl: 'https://api.jariya.test',
       policyVersion: 'test-v1',
       ...(opts.now ? { now: opts.now } : {}),

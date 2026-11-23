@@ -1,3 +1,5 @@
+import { childGuard } from './child/devices.js';
+import { childDeviceRoutes, childParentRoutes } from './child/routes.js';
 import Fastify, { type FastifyInstance } from 'fastify';
 import sensible from '@fastify/sensible';
 import rateLimit from '@fastify/rate-limit';
@@ -68,22 +70,30 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     415: 'unsupported_media_type',
     429: 'too_many_requests',
   };
-  app.setErrorHandler((err: { statusCode?: number; message: string; errorCode?: string }, req, reply) => {
-    const pgErr = pgErrorStatus(err);
-    if (pgErr) {
-      return reply.status(pgErr.status).send({
-        error: { code: pgErr.code, message: pgErr.status === 403 ? 'Not allowed' : 'Invalid data' },
+  app.setErrorHandler(
+    (err: { statusCode?: number; message: string; errorCode?: string }, req, reply) => {
+      const pgErr = pgErrorStatus(err);
+      if (pgErr) {
+        return reply.status(pgErr.status).send({
+          error: {
+            code: pgErr.code,
+            message: pgErr.status === 403 ? 'Not allowed' : 'Invalid data',
+          },
+        });
+      }
+      const status = err.statusCode && err.statusCode >= 400 ? err.statusCode : 500;
+      if (status >= 500) req.log.error({ err }, 'request failed');
+      return reply.status(status).send({
+        error: {
+          code:
+            err.errorCode ??
+            codeForStatus[status] ??
+            (status >= 500 ? 'internal_error' : 'bad_request'),
+          message: status >= 500 ? 'Something went wrong' : err.message,
+        },
       });
-    }
-    const status = err.statusCode && err.statusCode >= 400 ? err.statusCode : 500;
-    if (status >= 500) req.log.error({ err }, 'request failed');
-    return reply.status(status).send({
-      error: {
-        code: err.errorCode ?? codeForStatus[status] ?? (status >= 500 ? 'internal_error' : 'bad_request'),
-        message: status >= 500 ? 'Something went wrong' : err.message,
-      },
-    });
-  });
+    },
+  );
 
   app.get('/health', async () => ({ status: 'ok' }));
 
@@ -126,8 +136,22 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   if (userData) {
     await app.register(async (scope) => consentConfirmRoute(scope, userData), { prefix: '/v1' });
     await app.register(
+      async (scope) =>
+        childDeviceRoutes(scope, {
+          db: userData.db,
+          authAdmin: userData.authAdmin,
+          now: userData.now,
+          signedIn: false,
+        }),
+      { prefix: '/v1' },
+    );
+    await app.register(
       async (scope) => {
         requireAuth(scope, userData.verifyToken);
+        scope.decorateRequest('child', null);
+        scope.addHook('preHandler', childGuard(userData.db, userData.now ?? (() => new Date())));
+        await childParentRoutes(scope, userData);
+        await childDeviceRoutes(scope, { ...userData, signedIn: true });
         await accountRoutes(scope, userData);
         await progressRoutes(scope, {
           ...userData,
@@ -138,13 +162,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       { prefix: '/v1' },
     );
   } else {
-    for (const path of [
-      '/v1/me',
-      '/v1/me/*',
-      '/v1/learners',
-      '/v1/learners/*',
-      '/v1/consent/*',
-    ]) {
+    for (const path of ['/v1/me', '/v1/me/*', '/v1/learners', '/v1/learners/*', '/v1/consent/*']) {
       app.all(path, async (_req, reply) =>
         reply.status(503).send({
           error: { code: 'accounts_not_configured', message: 'Accounts are not configured' },

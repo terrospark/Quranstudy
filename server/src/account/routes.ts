@@ -4,10 +4,20 @@ import { z } from 'zod';
 import type { Db } from '../db/db.js';
 import type { Mailer } from '../email/mailer.js';
 import { currentUser, parseInput } from '../http.js';
+import { revokeDevices } from '../child/devices.js';
+
+export interface DeviceSession {
+  userId: string;
+  accessToken: string;
+  refreshToken: string;
+  expiresIn: number;
+}
 
 export interface AuthAdmin {
   /** Deletes the user's login (Supabase Auth). */
   deleteUser(userId: string): Promise<void>;
+  /** Creates a hidden login (no email, random password) for a child device and signs it in. */
+  createDeviceSession(): Promise<DeviceSession>;
 }
 
 export interface AccountRouteDeps {
@@ -133,6 +143,15 @@ export async function accountRoutes(app: FastifyInstance, deps: AccountRouteDeps
 
   app.get('/me', async (req) => {
     const user = currentUser(req);
+    if (req.child) {
+      // A child device sees only its own profile: no account, email or other learners.
+      const own = req.child.learnerId;
+      const learners = await db.asUser(user.id, async (q) => {
+        const { rows } = await q.query(`select ${LEARNER_COLUMNS} from learners where id = $1`, [own]);
+        return rows;
+      });
+      return { account: null, learners, consent: { status: 'confirmed' }, email: null, child: true };
+    }
     const [account, learners, consent] = await Promise.all([
       db.asUser(user.id, async (q) => {
         const { rows } = await q.query(
@@ -171,6 +190,7 @@ export async function accountRoutes(app: FastifyInstance, deps: AccountRouteDeps
 
   app.delete('/me', async (req, reply) => {
     const user = currentUser(req);
+    await revokeDevices(db, deps.authAdmin, { accountId: user.id }, now());
     await db.asService(async (q) => {
       await q.query('delete from accounts where id = $1', [user.id]);
     });
@@ -271,6 +291,7 @@ export async function accountRoutes(app: FastifyInstance, deps: AccountRouteDeps
 
   app.post('/consent/revoke', async (req) => {
     const user = currentUser(req);
+    await revokeDevices(db, deps.authAdmin, { accountId: user.id }, now());
     await db.asService(async (q) => {
       // The database trigger deletes all child profiles and their progress.
       await q.query(
@@ -351,6 +372,7 @@ export async function accountRoutes(app: FastifyInstance, deps: AccountRouteDeps
   app.delete('/learners/:id', async (req, reply) => {
     const user = currentUser(req);
     const { id } = parseInput(app, learnerParams, req.params);
+    await revokeDevices(db, deps.authAdmin, { accountId: user.id, learnerId: id }, now());
     const deleted = await db.asUser(user.id, async (q) => {
       const { rowCount } = await q.query('delete from learners where id = $1', [id]);
       return rowCount === 1;
