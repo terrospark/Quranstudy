@@ -22,7 +22,7 @@ _Avoid_: assignment. The Expo app's UI copy currently says "daily goal" (`mobile
 
 **Quran Lock**:
 An opt-in, off-by-default feature that blocks other apps on a Child Device until the Learner's Daily Portion for the day is done. The lock follows the Learner's `daily_portion_settings.timezone`: that timezone decides which day it is and when the Lock Start Time falls.
-_Avoid_: Quran Lock, app blocker, screen lock, parental lock
+_Avoid_: app blocker, screen lock, parental lock
 
 **Child Device**:
 A phone signed in as one child Learner through a one-time QR pairing from the Parent. A Parent can revoke it, which takes effect at once.
