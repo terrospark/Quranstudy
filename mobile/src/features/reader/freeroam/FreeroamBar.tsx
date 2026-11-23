@@ -14,6 +14,7 @@ import { useBookmark } from '../readerChrome';
 import { useReaderSettings } from '../readerSettings';
 import { usePlayAction } from '../usePlayAction';
 import { translationForDisplay } from '../VerseTile';
+import { freeroamStripColour } from './FreeroamHeader';
 import { TranslationSheet } from './TranslationSheet';
 import { remainingLabel } from './useTimedAutoScroll';
 
@@ -93,7 +94,7 @@ export const FreeroamBar = memo(function FreeroamBar({ chapter, visibleVerse, pa
   };
 
   return (
-    <View testID="freeroam-bar" style={[styles.wrap, { backgroundColor: style.bannerFrame, paddingBottom: insets.bottom + 8 }]}>
+    <View testID="freeroam-bar" style={[styles.wrap, { backgroundColor: freeroamStripColour(style), paddingBottom: insets.bottom + 8 }]}>
       {autoScroll.running && (
         <View style={styles.paceRow}>
           <View testID="freeroam-autoscroll-pill" style={styles.pill}>

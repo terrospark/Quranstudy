@@ -91,13 +91,13 @@ export function FreeroamReader({
   const position = useFreeroamPosition(startPage);
   const { zoom, showFixedLabel, gesture, previewStyle } = usePinchReflow();
   const { reduceMotion } = useA11y();
-  const [tappedVerseKey, setTappedVerseKey] = useState<string | null>(null);
+  const [tapped, setTapped] = useState<{ verseKey: string; page: number } | null>(null);
   const handleVersePress = useCallback(
     (verseKey: string) => {
-      setTappedVerseKey(verseKey);
+      setTapped({ verseKey, page: position.page });
       onVersePress(verseKey);
     },
-    [onVersePress],
+    [onVersePress, position.page],
   );
 
   const listRef = useRef<React.ComponentRef<typeof FlashList<number>>>(null);
@@ -121,6 +121,8 @@ export function FreeroamReader({
     remainingPx: juzRemaining * juzPages * pxPerPage,
     reduceMotion,
   });
+  // A tap only stands for the Translation button while it is still on or next to the page in view.
+  const tappedVerseKey = tapped && Math.abs(tapped.page - position.page) <= 1 ? tapped.verseKey : null;
   const visibleVerse = useCallback(() => position.verse, [position.verse]);
 
   const { onViewableChange } = position;
