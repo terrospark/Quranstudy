@@ -1,21 +1,17 @@
-import { router } from 'expo-router';
-import { memo, useState } from 'react';
+import { memo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AccessibleText as Text } from '../../../ui/AccessibleText';
-import { useChapters, useVerses } from '../../../api/queries';
 import { copy } from '../../../copy';
-import { haptics } from '../../../haptics';
 import { Icon, type IconName } from '../../../ui/icons';
-import { shareAyahCard } from '../AyahShareCard';
+import { swiftUIScreens } from '../../../ui/swift/available';
 import { getMushafStyle } from '../mushafStyles';
-import { readerMenuItems, showReaderMenu } from '../readerMenu';
-import { useBookmark } from '../readerChrome';
 import { useReaderSettings } from '../readerSettings';
-import { usePlayAction } from '../usePlayAction';
-import { translationForDisplay } from '../VerseTile';
 import { freeroamStripColour } from './FreeroamHeader';
+import { FreeroamBarSwift } from './FreeroamBarSwift';
+import { Slide } from './Slide';
 import { TranslationSheet } from './TranslationSheet';
+import { useFreeroamBarActions, type FreeroamBarActions } from './useFreeroamBarActions';
 import { remainingLabel } from './useTimedAutoScroll';
 
 export interface FreeroamAutoScroll {
@@ -38,6 +34,17 @@ interface Props {
   /** Share of the current juz still ahead, 0 to 1. */
   juzRemaining: number;
   autoScroll: FreeroamAutoScroll;
+  /** Reading on down: the bar folds into a small capsule with Play and Auto Scroll. */
+  compact?: boolean;
+}
+
+/** What each bar view is given. */
+export interface FreeroamBarViewProps {
+  juzRemaining: number;
+  autoScroll: FreeroamAutoScroll;
+  strip: string;
+  compact: boolean;
+  actions: FreeroamBarActions;
 }
 
 /** "¾" for the juz left, to the nearest quarter (never below ¼). */
@@ -61,75 +68,65 @@ function BarButton({ icon, label, onPress, active }: { icon: IconName; label: st
   );
 }
 
-/** Play, Bookmarks, Auto Scroll, Share, Translation and More, with the Auto Scroll countdown above them. */
-export const FreeroamBar = memo(function FreeroamBar({ chapter, visibleVerse, page, tappedVerseKey, juzRemaining, autoScroll }: Props) {
+/** Where glass is not available: the green strip, which slides away as a small Play / Auto Scroll capsule slides in. */
+function FreeroamBarNative({ juzRemaining, autoScroll, strip, compact, actions }: FreeroamBarViewProps) {
   const insets = useSafeAreaInsets();
-  const style = getMushafStyle(useReaderSettings((s) => s.mushafStyle));
-  const translationId = useReaderSettings((s) => s.translationId);
-  const showTranslation = useReaderSettings((s) => s.showTranslation);
-  const setShowTranslation = useReaderSettings((s) => s.setShowTranslation);
-  const { play, playing } = usePlayAction(chapter, visibleVerse);
-  const bookmark = useBookmark(chapter, visibleVerse, page);
-  const verses = useVerses(chapter, translationId).data;
-  const meta = useChapters().data?.find((c) => c.id === chapter);
-  const [sheetKey, setSheetKey] = useState<string | null>(null);
-
-  const targetKey = () => tappedVerseKey ?? `${chapter}:${visibleVerse() ?? 1}`;
-
-  const share = () => {
-    const verse = verses?.find((v) => v.verseNumber === (visibleVerse() ?? 1)) ?? verses?.[0];
-    if (!verse) return;
-    const raw = verse.translations?.[0]?.text ?? '';
-    void shareAyahCard({
-      verseKey: verse.verseKey,
-      verseNumber: verse.verseNumber,
-      arabicText: verse.textUthmani ?? '',
-      englishText: raw ? translationForDisplay(raw) : '',
-      surahNameSimple: meta?.nameSimple ?? `Surah ${chapter}`,
-      surahNameArabic: meta?.nameArabic,
-      juzNumber: verse.juzNumber,
-      pageNumber: verse.pageNumber,
-      styleId: useReaderSettings.getState().mushafStyle,
-    });
-  };
-
+  const toggleAuto = () => (autoScroll.running ? autoScroll.stop() : autoScroll.start());
   return (
-    <View testID="freeroam-bar" style={[styles.wrap, { backgroundColor: freeroamStripColour(style), paddingBottom: insets.bottom + 8 }]}>
-      {autoScroll.running && (
-        <View style={styles.paceRow}>
-          <View testID="freeroam-autoscroll-pill" style={styles.pill}>
-            <Text style={styles.pillText}>{copy.freeroamRemaining(juzFractionLabel(juzRemaining), remainingLabel(autoScroll.remainingMs))}</Text>
+    <View testID="freeroam-bar" pointerEvents="box-none">
+      <Slide shown={!compact} offset={180}>
+        <View style={[styles.wrap, { backgroundColor: strip, paddingBottom: insets.bottom + 8 }]}>
+          {autoScroll.running && (
+            <View style={styles.paceRow}>
+              <View testID="freeroam-autoscroll-pill" style={styles.pill}>
+                <Text style={styles.pillText}>{copy.freeroamRemaining(juzFractionLabel(juzRemaining), remainingLabel(autoScroll.remainingMs))}</Text>
+              </View>
+              <Pressable accessibilityRole="button" accessibilityLabel={copy.freeroamSlower} onPress={autoScroll.slower} style={styles.step}>
+                <Text style={styles.stepText}>−</Text>
+              </Pressable>
+              <Text style={styles.pillText}>{copy.freeroamPace(autoScroll.minutesPerJuz)}</Text>
+              <Pressable accessibilityRole="button" accessibilityLabel={copy.freeroamFaster} onPress={autoScroll.faster} style={styles.step}>
+                <Text style={styles.stepText}>+</Text>
+              </Pressable>
+            </View>
+          )}
+          <View style={styles.row}>
+            <BarButton icon={actions.playing ? 'pause' : 'play'} label={copy.freeroamPlay} active={actions.playing} onPress={actions.play} />
+            <BarButton icon="bookmark" label={copy.freeroamBookmarks} onPress={actions.bookmark} />
+            <BarButton icon="sound" label={copy.freeroamAutoScroll} active={autoScroll.running} onPress={toggleAuto} />
+            <BarButton icon="share" label={copy.freeroamShare} onPress={actions.share} />
+            <BarButton icon="language" label={copy.freeroamTranslation} onPress={actions.openTranslation} />
+            <BarButton icon="more" label={copy.readerMore} onPress={actions.more} />
           </View>
-          <Pressable accessibilityRole="button" accessibilityLabel={copy.freeroamSlower} onPress={autoScroll.slower} style={styles.step}>
-            <Text style={styles.stepText}>−</Text>
-          </Pressable>
-          <Text style={styles.pillText}>{copy.freeroamPace(autoScroll.minutesPerJuz)}</Text>
-          <Pressable accessibilityRole="button" accessibilityLabel={copy.freeroamFaster} onPress={autoScroll.faster} style={styles.step}>
-            <Text style={styles.stepText}>+</Text>
-          </Pressable>
         </View>
-      )}
-      <View style={styles.row}>
-        <BarButton icon={playing ? 'pause' : 'play'} label={copy.freeroamPlay} active={playing} onPress={() => void play()} />
-        <BarButton icon="bookmark" label={copy.freeroamBookmarks} onPress={bookmark} />
-        <BarButton icon="sound" label={copy.freeroamAutoScroll} active={autoScroll.running} onPress={() => (autoScroll.running ? autoScroll.stop() : autoScroll.start())} />
-        <BarButton icon="share" label={copy.freeroamShare} onPress={share} />
-        <BarButton
-          icon="language"
-          label={copy.freeroamTranslation}
-          onPress={() => {
-            void haptics.select();
-            setSheetKey(targetKey());
-          }}
-        />
-        <BarButton
-          icon="more"
-          label={copy.readerMore}
-          onPress={() => showReaderMenu(readerMenuItems({ showTranslation, setShowTranslation, push: (path) => router.push(path as never) }))}
-        />
-      </View>
-      <TranslationSheet verseKey={sheetKey} onClose={() => setSheetKey(null)} />
+      </Slide>
+      <Slide shown={compact} offset={120} style={[styles.compactRow, { bottom: insets.bottom + 10 }]}>
+        <View testID="freeroam-bar-compact" style={[styles.capsule, { backgroundColor: strip }]}>
+          <Pressable accessibilityRole="button" accessibilityLabel={copy.freeroamPlay} onPress={actions.play} style={styles.capsuleButton}>
+            <Icon name={actions.playing ? 'pause' : 'play'} color={BUTTON_INK} size={20} />
+          </Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel={copy.freeroamAutoScroll} onPress={toggleAuto} style={styles.capsuleButton}>
+            <Icon name="sound" color={BUTTON_INK} size={20} />
+          </Pressable>
+          {autoScroll.running && (
+            <Text style={styles.pillText}>{`${juzFractionLabel(juzRemaining)} · ${remainingLabel(autoScroll.remainingMs)}`}</Text>
+          )}
+        </View>
+      </Slide>
     </View>
+  );
+}
+
+/** Play, Bookmarks, Auto Scroll, Share, Translation and More: floating Liquid Glass on iOS, a green strip elsewhere. */
+export const FreeroamBar = memo(function FreeroamBar({ chapter, visibleVerse, page, tappedVerseKey, juzRemaining, autoScroll, compact = false }: Props) {
+  const style = getMushafStyle(useReaderSettings((s) => s.mushafStyle));
+  const actions = useFreeroamBarActions({ chapter, visibleVerse, page, tappedVerseKey });
+  const props: FreeroamBarViewProps = { juzRemaining, autoScroll, strip: freeroamStripColour(style), compact, actions };
+  return (
+    <>
+      {swiftUIScreens() ? <FreeroamBarSwift {...props} /> : <FreeroamBarNative {...props} />}
+      <TranslationSheet verseKey={actions.sheetKey} onClose={actions.closeSheet} />
+    </>
   );
 });
 
@@ -145,4 +142,7 @@ const styles = StyleSheet.create({
   pillText: { color: BUTTON_INK, fontFamily: 'Inter-Medium', fontSize: 12 },
   step: { width: 32, height: 32, borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.18)', alignItems: 'center', justifyContent: 'center' },
   stepText: { color: BUTTON_INK, fontFamily: 'Inter-SemiBold', fontSize: 18 },
+  compactRow: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
+  capsule: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 48, paddingHorizontal: 8, borderRadius: 24 },
+  capsuleButton: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
 });

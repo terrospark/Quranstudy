@@ -4,6 +4,7 @@ import type { ReactElement } from 'react';
 import { useChapters, useVersesByPage } from '../../../../api/queries';
 import type { Chapter, Verse, Word } from '../../../../api/types';
 import { FreeroamHeader } from '../FreeroamHeader';
+import { Platform } from 'react-native';
 import { useFreeroamPosition } from '../useFreeroamPosition';
 
 jest.mock('../../../../api/queries', () => ({ useChapters: jest.fn(), useVersesByPage: jest.fn() }));
@@ -85,6 +86,37 @@ describe('useFreeroamPosition', () => {
     expect(result.current.chapter).toBe(33);
     await act(async () => result.current.onViewableChange([421], 0.95));
     expect(result.current.chapter).toBe(34);
+  });
+});
+
+describe('FreeroamHeader as it tucks away while reading', () => {
+  const header = (over: Partial<React.ComponentProps<typeof FreeroamHeader>> = {}) =>
+    wrap(<FreeroamHeader page={420} juz={21} chapterName="Al-Ahzab" onBack={jest.fn()} onOpenJuz={jest.fn()} onOpenPage={jest.fn()} onOpenSurah={jest.fn()} {...over} />);
+
+  it('folds into a capsule naming the surah and page that opens the header again when pressed', async () => {
+    const onReveal = jest.fn();
+    await render(header({ compact: true, onReveal }));
+    expect(screen.getByTestId('freeroam-header-open', { includeHiddenElements: true }).props.accessibilityElementsHidden).toBe(true);
+    await fireEvent.press(screen.getByRole('button', { name: 'Al-Ahzab, page 420' }));
+    expect(onReveal).toHaveBeenCalledTimes(1);
+  });
+
+  it('hides the capsule from accessibility while the header is open', async () => {
+    await render(header());
+    expect(screen.getByTestId('freeroam-header-compact', { includeHiddenElements: true }).props.accessibilityElementsHidden).toBe(true);
+  });
+
+  it('keeps working in a green strip where there is no SwiftUI (Android)', async () => {
+    jest.replaceProperty(Platform, 'OS', 'android');
+    try {
+      const onReveal = jest.fn();
+      await render(header({ compact: true, onReveal }));
+      await fireEvent.press(screen.getByTestId('freeroam-header-compact'));
+      expect(onReveal).toHaveBeenCalledTimes(1);
+      expect(screen.getByText('Juz 21')).toBeTruthy();
+    } finally {
+      jest.restoreAllMocks();
+    }
   });
 });
 

@@ -11,6 +11,7 @@ import { haptics } from '../../haptics';
 import { FreeroamBar } from './freeroam/FreeroamBar';
 import { FreeroamHeader } from './freeroam/FreeroamHeader';
 import { FreeroamPage } from './freeroam/FreeroamPage';
+import { useAdaptiveChrome } from './freeroam/chromeMotion';
 import { ZoomReadout } from './freeroam/ZoomReadout';
 import { useFreeroamPosition, type FreeroamPosition } from './freeroam/useFreeroamPosition';
 import { usePinchReflow } from './freeroam/usePinchReflow';
@@ -20,7 +21,7 @@ import { getMushafStyle } from './mushafStyles';
 import { useReaderSettings, type HighlightStyle, type Script } from './readerSettings';
 
 /** Room the header strip takes under the status bar before it has been measured. */
-const HEADER_ESTIMATE = 52;
+const HEADER_ESTIMATE = 64;
 const VIEWABILITY = { itemVisiblePercentThreshold: 10 } as const;
 
 export interface FreeroamReaderProps {
@@ -103,12 +104,15 @@ export function FreeroamReader({
   const listRef = useRef<React.ComponentRef<typeof FlashList<number>>>(null);
   const offsetRef = useRef(0);
   const [contentHeight, setContentHeight] = useState(0);
+  // Reading on down tucks the header and bar away; pulling up, or reaching the top, brings them back.
+  const { compact, onOffset, reveal } = useAdaptiveChrome();
   const onScroll = useCallback((event: NativeSyntheticEvent<NativeScrollEvent>) => {
     offsetRef.current = event.nativeEvent.contentOffset.y;
+    onOffset(offsetRef.current);
     const next = event.nativeEvent.contentSize.height;
     // Pages are measured as they scroll in, so the total drifts; only a real change is worth a render.
     setContentHeight((previous) => (Math.abs(next - previous) > next * 0.02 ? next : previous));
-  }, []);
+  }, [onOffset]);
   // Juz are uneven in pages, so a juz's height is its share of the pages times the whole scroll.
   const juzStart = edition.juzStartPages;
   const juzIndex = Math.max(0, juzStart.findLastIndex((start) => start <= position.page));
@@ -121,6 +125,13 @@ export function FreeroamReader({
     remainingPx: juzRemaining * juzPages * pxPerPage,
     reduceMotion,
   });
+  // Stopping Auto Scroll brings the chrome back, ready for the next thing the reader wants to do.
+  const autoRunning = autoScroll.running;
+  const wasRunning = useRef(false);
+  useEffect(() => {
+    if (wasRunning.current && !autoRunning) reveal();
+    wasRunning.current = autoRunning;
+  }, [autoRunning, reveal]);
   // A tap only stands for the Translation button while it is still on or next to the page in view.
   const tappedVerseKey = tapped && Math.abs(tapped.page - position.page) <= 1 ? tapped.verseKey : null;
   // Play, Bookmarks and Share act on the selected ayah while it is in this surah, else the one in view.
@@ -202,9 +213,11 @@ export function FreeroamReader({
           onOpenPage={onOpenMap}
           onOpenSurah={onOpenMap}
           onSwitchLayout={onSwitchLayout}
+          compact={compact}
+          onReveal={reveal}
         />
       </View>
-      <View style={styles.bar} onLayout={(event) => onBarLayout?.(event.nativeEvent.layout.height)}>
+      <View style={styles.bar} pointerEvents="box-none" onLayout={(event) => onBarLayout?.(event.nativeEvent.layout.height)}>
         <FreeroamBar
           chapter={shownChapter}
           visibleVerse={visibleVerse}
@@ -212,6 +225,7 @@ export function FreeroamReader({
           tappedVerseKey={tappedVerseKey}
           juzRemaining={juzRemaining}
           autoScroll={autoScroll}
+          compact={compact}
         />
       </View>
       <ZoomReadout zoom={hudZoom} gridLines={edition.gridLines} top={headerHeight + 12} style={style} />

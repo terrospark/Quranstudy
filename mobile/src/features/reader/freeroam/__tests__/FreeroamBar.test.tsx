@@ -1,6 +1,7 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen, within } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import type { ReactElement } from 'react';
+import { Platform } from 'react-native';
 import { useVerses, useChapters } from '../../../../api/queries';
 import { shareAyahCard } from '../../AyahShareCard';
 import { showReaderMenu } from '../../readerMenu';
@@ -118,6 +119,55 @@ describe('FreeroamBar', () => {
     await render(bar());
     await fireEvent.press(screen.getByRole('button', { name: 'More' }));
     expect(showReaderMenu).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('FreeroamBar as it tucks away while reading', () => {
+  it('shows the open bar when not compact and hides the compact capsule from accessibility', async () => {
+    await render(bar());
+    expect(within(screen.getByTestId('freeroam-bar-open')).getByRole('button', { name: 'More' })).toBeTruthy();
+    expect(screen.getByTestId('freeroam-bar-compact', { includeHiddenElements: true }).props.accessibilityElementsHidden).toBe(true);
+  });
+
+  it('folds into a capsule with Play and Auto Scroll once compact, and the open bar is hidden', async () => {
+    await render(bar({ compact: true }));
+    expect(screen.getByTestId('freeroam-bar-open', { includeHiddenElements: true }).props.accessibilityElementsHidden).toBe(true);
+    const capsule = within(screen.getByTestId('freeroam-bar-compact'));
+    await fireEvent.press(capsule.getByRole('button', { name: 'Play' }));
+    expect(play).toHaveBeenCalledTimes(1);
+    await fireEvent.press(capsule.getByRole('button', { name: 'Auto Scroll' }));
+    expect(start).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the time left in the capsule while Auto Scroll runs', async () => {
+    await render(bar({ compact: true, autoScroll: { running: true, start, stop, minutesPerJuz: 30, faster, slower, remainingMs: 260000 } }));
+    expect(within(screen.getByTestId('freeroam-bar-compact')).getByText('¾ · 4m 20s')).toBeTruthy();
+  });
+});
+
+describe('FreeroamBar where there is no SwiftUI (Android)', () => {
+  beforeEach(() => {
+    jest.replaceProperty(Platform, 'OS', 'android');
+  });
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it('keeps the six buttons in a green strip', async () => {
+    await render(bar());
+    for (const name of ['Play', 'Bookmarks', 'Auto Scroll', 'Share', 'Translation', 'More']) {
+      expect(screen.getAllByRole('button', { name }).length).toBeGreaterThan(0);
+    }
+    await fireEvent.press(screen.getAllByRole('button', { name: 'Bookmarks' })[0]);
+    expect(bookmark).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows the compact capsule with Play, Auto Scroll and the time left', async () => {
+    await render(bar({ compact: true, autoScroll: { running: true, start, stop, minutesPerJuz: 30, faster, slower, remainingMs: 260000 } }));
+    const capsule = within(screen.getByTestId('freeroam-bar-compact'));
+    expect(capsule.getByText('¾ · 4m 20s')).toBeTruthy();
+    await fireEvent.press(capsule.getByRole('button', { name: 'Auto Scroll' }));
+    expect(stop).toHaveBeenCalledTimes(1);
   });
 });
 
