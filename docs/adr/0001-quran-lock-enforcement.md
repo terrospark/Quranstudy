@@ -19,7 +19,7 @@ We chose this for three reasons. Google Play restricts AccessibilityService for 
 
 - The Parent PIN is checked on the server, online only. Offline, the settings stay locked, but enforcement keeps working.
 - If the device has not checked in for 24 hours, the lock fails open and the Parent sees a flag in the Family tab.
-- Pairing a device and turning the lock on needs a new NDPA parental consent version first. A new Learner timezone column is needed so the server can decide the day.
+- Pairing a device and turning the lock on needs a new NDPA parental consent version first, and the server must decide the day in the Learner's timezone. As built, no new column was added: the day uses `daily_portion_settings.timezone`, and the consent version was bumped to `2026-11-quran-lock`. See the build addendum (2026-11-23) below.
 
 ## Addendum 2026-11-23: iOS scope and device count
 
