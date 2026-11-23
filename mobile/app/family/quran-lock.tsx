@@ -113,6 +113,9 @@ export default function ParentQuranLockScreen() {
             {error}
           </Text>
         )}
+        {error === copy.quranLockParentPinNeeded && (
+          <Button quiet title="Open Sign in on your child's device" onPress={() => router.push({ pathname: '/family/devices', params: { id } })} />
+        )}
 
         {lock.isError ? (
           <ErrorCard error={lock.error} onRetry={() => void lock.refetch()} message={friendly(lock.error)} />
@@ -175,7 +178,7 @@ export default function ParentQuranLockScreen() {
             {disclosing && !data.enabled && (
               <Glass style={styles.card}>
                 <Text accessibilityRole="header" style={[styles.title, { color: j.ink }]}>{copy.quranLockDisclosureTitle}</Text>
-                {copy.quranLockDisclosure.map((line) => (
+                {copy.quranLockParentDisclosure.map((line) => (
                   <Text key={line} style={[styles.note, { color: j.ink }]}>{line}</Text>
                 ))}
                 <Button

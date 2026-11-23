@@ -558,7 +558,14 @@ export const copy = Object.freeze({
   // The parent's side of Quran Lock (family/quran-lock).
   quranLockRowValue: 'Keep other apps closed until the goal is done',
   quranLockSetGoal: 'Set a daily goal first',
-  quranLockParentPinNeeded: 'Set a Parent PIN first, then try again',
+  quranLockParentPinNeeded: "Set a Parent PIN first (under Sign in on your child's device), then try again",
+  quranLockParentDisclosure: [
+    "Quran Lock blocks other apps on your child's phone from the Lock Start Time until today's daily goal is done. Apps on the allowed list stay open, and Jariya shows its own screen instead of the blocked app.",
+    "Usage Access lets your child's phone see which app is open right now, so Jariya knows when to step in. It is not recorded.",
+    "Display over other apps lets Jariya show its screen on top of a blocked app. Both permissions are turned on from your child's phone.",
+    "Jariya never sends which apps your child uses or what they do in them. Only the apps you choose to keep open are saved to your family's account, and Jariya can tell you if these permissions are turned off.",
+    'You can turn Quran Lock off at any time.',
+  ],
   quranLockParentNoConsent: 'Parental consent is needed first',
   quranLockStale: "Hasn't checked in for over a day, so it isn't locking",
   quranLockMoves: 'Quran Lock will move to this phone',

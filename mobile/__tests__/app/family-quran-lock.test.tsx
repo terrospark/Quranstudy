@@ -109,6 +109,20 @@ describe('Parent Quran Lock screen', () => {
     expect(puts()[0][1].body).toEqual({ enabled: true, deviceId: 'd1', acknowledgedPolicy: true });
   });
 
+  it('shows the parent-voiced disclosure before enabling', async () => {
+    await renderScreen();
+    await fireEvent.press(await find(() => screen.getByLabelText("Use Yusuf's tablet")));
+    await fireEvent.press(screen.getByLabelText('Turn on Quran Lock'));
+    await find(() => screen.getByText('Before you turn this on'));
+    expect(screen.getByText(/Quran Lock blocks other apps on your child's phone/)).toBeTruthy();
+    expect(screen.getByText(/Usage Access lets your child's phone see which app is open/)).toBeTruthy();
+    expect(screen.getByText(/Both permissions are turned on from your child's phone/)).toBeTruthy();
+    expect(screen.getByText(/Jariya can tell you if these permissions are turned off/)).toBeTruthy();
+    expect(screen.getByText('You can turn Quran Lock off at any time.')).toBeTruthy();
+    expect(screen.queryByText(/your parent/i)).toBeNull();
+    expect(screen.queryByText(/this phone/i)).toBeNull();
+  });
+
   it('says the lock will move when another phone is already set', async () => {
     view = { ...view, device: DEVICES[1] };
     await renderScreen();
@@ -243,7 +257,11 @@ describe('Parent Quran Lock screen', () => {
     await fireEvent.press(screen.getByLabelText('Turn on Quran Lock'));
     await fireEvent.press(await find(() => screen.getByLabelText('I understand, turn on Quran Lock')));
     const alert = await find(() => screen.getByRole('alert'));
-    expect(alert.props.children).toBe('Set a Parent PIN first, then try again');
+    expect(alert.props.children).toBe(
+      "Set a Parent PIN first (under Sign in on your child's device), then try again",
+    );
+    await fireEvent.press(screen.getByLabelText("Open Sign in on your child's device"));
+    expect(router.push).toHaveBeenCalledWith({ pathname: '/family/devices', params: { id: 'l2' } });
     // The disclosure is dismissed so the message is not buried.
     expect(screen.queryByText('Before you turn this on')).toBeNull();
   });
