@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { View } from 'react-native';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { captureRef } from 'react-native-view-shot';
@@ -7,11 +8,13 @@ jest.mock('react-native-view-shot', () => ({ captureRef: jest.fn() }));
 
 let run: (change: () => void) => void = () => undefined;
 function Host() {
-  const swap = useSnapshotSwap(true);
-  run = swap.run;
+  const { hostRef, overlay, run: swapRun } = useSnapshotSwap(true);
+  useEffect(() => {
+    run = swapRun;
+  }, [swapRun]);
   return (
-    <View ref={swap.hostRef} collapsable={false}>
-      {swap.overlay}
+    <View ref={hostRef} collapsable={false}>
+      {overlay}
     </View>
   );
 }
