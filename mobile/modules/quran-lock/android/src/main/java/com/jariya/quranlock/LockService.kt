@@ -13,6 +13,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
+import android.media.AudioManager
 import android.os.Build
 import android.os.Handler
 import android.os.IBinder
@@ -170,6 +171,12 @@ class LockService : Service() {
       lastEventQueryMs = 0L // next active tick re-reads a fresh window
       return
     }
+    if (inCall()) {
+      // Ringing or in a call (cellular or VoIP): never cover the in-call UI,
+      // whatever package draws it on this OEM. Fails open for any call.
+      overlay.hide()
+      return
+    }
     if (!hasUsageAccess(this)) {
       // Without Usage Access the last known app would go stale and the overlay
       // could cover Jariya itself. Fail open; the permission check records it.
@@ -184,6 +191,11 @@ class LockService : Service() {
     } else {
       overlay.hide()
     }
+  }
+
+  private fun inCall(): Boolean {
+    val am = getSystemService(Context.AUDIO_SERVICE) as? AudioManager ?: return false
+    return CallState.isCallAudioMode(am.mode, CALL_MODES)
   }
 
   /**
@@ -219,6 +231,11 @@ class LockService : Service() {
     private const val PERMISSION_MS = 5_000L
     private const val FIRST_LOOKBACK_MS = 60 * 60 * 1000L
     private const val EVENT_OVERLAP_MS = 2_000L
+    private val CALL_MODES = setOf(
+      AudioManager.MODE_RINGTONE,
+      AudioManager.MODE_IN_CALL,
+      AudioManager.MODE_IN_COMMUNICATION,
+    )
     private const val STOP_GAP_MS = 2 * 60 * 1000L
 
     /** In-process liveness; the persisted `running` flag is for crash detection. */
@@ -263,7 +280,11 @@ class LockService : Service() {
     /** Packages that are never blocked, resolved on this device. */
     fun resolveSystemAllow(ctx: Context): Set<String> {
       val pm = ctx.packageManager
-      val out = mutableSetOf("com.android.phone", "com.android.systemui", "com.android.emergency")
+      val out = mutableSetOf(
+        "com.android.phone", "com.android.systemui", "com.android.emergency",
+        // In-call screens on AOSP/Xiaomi/Transsion and Samsung skins, and Telecom.
+        "com.android.incallui", "com.samsung.android.incallui", "com.android.server.telecom",
+      )
       fun resolve(intent: Intent) {
         try {
           pm.resolveActivity(intent, PackageManager.MATCH_DEFAULT_ONLY)?.activityInfo?.packageName

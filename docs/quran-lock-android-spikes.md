@@ -55,6 +55,7 @@ on the device.
 - [ ] The permissions screen opens both settings pages (Usage Access and Display over other apps).
 - [ ] During the lock window, opening a blocked app shows the overlay within about 2 seconds.
 - [ ] Phone (dialer) and Settings are not blocked.
+- [ ] Receive a call and place a call during the lock window; the in-call screen is never covered; hang up works.
 - [ ] The "Start today's daily goal" button opens Jariya and the overlay goes away.
 - [ ] Revoking Usage Access creates a `usage_access_revoked` tamper after reopening Jariya.
 - [ ] Rebooting the phone restarts the service (the "Quran Lock is on" notification returns).

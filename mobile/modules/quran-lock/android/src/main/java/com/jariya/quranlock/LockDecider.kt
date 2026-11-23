@@ -41,3 +41,12 @@ object LockDecider {
   fun isActive(cfg: LockConfig, nowMs: Long): Boolean =
     shouldBlock("\u0000", cfg, nowMs, "", emptySet())
 }
+
+object CallState {
+  /**
+   * True when the audio mode means a call is ringing or active (cellular or
+   * VoIP). The service passes AudioManager's MODE_* values in, keeping this
+   * pure. While true the lock never shows: calls are never covered.
+   */
+  fun isCallAudioMode(mode: Int, callModes: Set<Int>): Boolean = mode in callModes
+}
