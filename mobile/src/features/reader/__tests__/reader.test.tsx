@@ -507,13 +507,36 @@ describe('leaving the reader', () => {
     // but the replacement overlay IS available on open so the reader's buttons work immediately.
     expect(screen.queryByTestId('reader-bottom-stack')).toBeNull();
     expect(screen.getByTestId('mushaf-overlay')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Reader settings' })).toBeTruthy();
-    expect(screen.getByTestId('mushaf-page-input')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Search' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Playback options' })).toBeTruthy();
+    // Four labelled buttons, and nothing else until More is opened.
+    for (const name of ['Play', 'Bookmark', 'Page number', 'More']) expect(screen.getByRole('button', { name })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Reader settings' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Search' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Previous juz' })).toBeNull();
+    expect(screen.queryByTestId('mushaf-page-input')).toBeNull();
     await act(async () => { await Promise.resolve(); });
     await fireEvent.press(screen.getByTestId('reader-page-background'));
     expect(screen.queryByTestId('mushaf-overlay')).toBeNull();
+  });
+
+  it('keeps the other controls in the labelled More list, and Page opens the jump box', async () => {
+    useReaderSettings.setState({ layout: 'mushaf' });
+    (useVerses as jest.Mock).mockReturnValue({ data: baqarahVerses, isLoading: false, error: null, refetch: jest.fn() });
+    await render(wrap(<ReaderScreen chapter={2} />));
+
+    await fireEvent.press(screen.getByRole('button', { name: 'More' }));
+    for (const name of ['Tafsir', 'Word-by-word', 'Search', 'Mushaf style', 'Reciter', 'Playback options', 'Reader settings']) {
+      expect(screen.getByRole('button', { name })).toBeTruthy();
+    }
+    expect(screen.getByLabelText('Marker colour')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Reader settings' }));
+    expect(router.push).toHaveBeenLastCalledWith('/reader/settings');
+    // Choosing an item closes the list.
+    expect(screen.queryByTestId('mushaf-more')).toBeNull();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Page number' }));
+    expect(screen.getByTestId('mushaf-page-input')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'More' }));
+    expect(screen.queryByTestId('mushaf-page-input')).toBeNull();
   });
 
   it('keeps the printed Mushaf page perfectly static when the chrome disappears', async () => {
@@ -1036,11 +1059,12 @@ describe('user-friendly reader controls', () => {
     expect(useReaderSettings.getState().layout).toBe('mushaf');
   });
 
-  it('switches back to Word-by-Word from the Mushaf smart quick row', async () => {
+  it('switches back to Word-by-Word from the Mushaf More list', async () => {
     useReaderSettings.setState({ layout: 'mushaf' });
     (useVerses as jest.Mock).mockReturnValue({ data: baqarahVerses, isLoading: false, error: null, refetch: jest.fn() });
     await render(wrap(<ReaderScreen chapter={2} />));
-    await fireEvent.press(screen.getByRole('button', { name: 'Switch to Word-by-Word' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'More' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Word-by-word' }));
     expect(useReaderSettings.getState().layout).toBe('wordByWord');
   });
 

@@ -75,18 +75,23 @@ export function ReaderHeaderSwift({ chapter, meta, onClose, portion, onTafsir, r
             ) : null}
           </VStack>
         </Button>
-        {onTafsir && (
+        {/* The Mushaf keeps just Back and the surah name: the rest is in the bar's More list. */}
+        {!isMushaf && onTafsir && (
           <SwiftIconButton hitArea systemImage="text.book.closed" label={copy.readerTafsir} color={ink} onPress={onTafsir} />
         )}
-        <SwiftIconButton hitArea systemImage="map" label={copy.readerMap} color={ink} onPress={() => router.push('/reader/map')} />
-        <SwiftIconButton
-          hitArea
-          systemImage="ellipsis"
-          label={copy.readerMore}
-          color={ink}
-          onPress={() => showReaderMenu(readerMenuItems({ showTranslation, setShowTranslation, push: (p) => router.push(p as never) }))}
-        />
-        <SwiftIconButton hitArea systemImage="xmark" label={copy.readerClose} color={ink} onPress={onClose} />
+        {!isMushaf && (
+          <SwiftIconButton hitArea systemImage="map" label={copy.readerMap} color={ink} onPress={() => router.push('/reader/map')} />
+        )}
+        {!isMushaf && (
+          <SwiftIconButton
+            hitArea
+            systemImage="ellipsis"
+            label={copy.readerMore}
+            color={ink}
+            onPress={() => showReaderMenu(readerMenuItems({ showTranslation, setShowTranslation, push: (p) => router.push(p as never) }))}
+          />
+        )}
+        {!isMushaf && <SwiftIconButton hitArea systemImage="xmark" label={copy.readerClose} color={ink} onPress={onClose} />}
       </ChromeHost>
     </Glass>
   );

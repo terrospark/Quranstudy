@@ -88,15 +88,20 @@ export function ReaderHeader({ chapter, meta, onClose, portion, onTafsir, mushaf
           )}
         </View>
       </Pressable>
-      {onTafsir && <Button icon="tafsir" label={copy.readerTafsir} color={iconColor} onPress={onTafsir} />}
-      <Button icon="map" label={copy.readerMap} color={iconColor} onPress={() => router.push('/reader/map')} />
-      <Button
-        icon="more"
-        label={copy.readerMore}
-        color={iconColor}
-        onPress={() => showReaderMenu(readerMenuItems({ showTranslation, setShowTranslation, push: (p) => router.push(p as never) }))}
-      />
-      <Button icon="close" label={copy.readerClose} color={iconColor} onPress={onClose} />
+      {/* The Mushaf keeps just Back and the surah name: tafsir, settings and the rest are in the bar's More list. */}
+      {!isMushaf && (
+        <>
+          {onTafsir && <Button icon="tafsir" label={copy.readerTafsir} color={iconColor} onPress={onTafsir} />}
+          <Button icon="map" label={copy.readerMap} color={iconColor} onPress={() => router.push('/reader/map')} />
+          <Button
+            icon="more"
+            label={copy.readerMore}
+            color={iconColor}
+            onPress={() => showReaderMenu(readerMenuItems({ showTranslation, setShowTranslation, push: (p) => router.push(p as never) }))}
+          />
+          <Button icon="close" label={copy.readerClose} color={iconColor} onPress={onClose} />
+        </>
+      )}
     </Glass>
   );
 }
