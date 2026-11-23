@@ -48,6 +48,8 @@ import { localDate } from '../../api/dates';
 import { useGuestNudges } from '../guest/guestNudges';
 
 const PILL_HEIGHT = 56;
+/** Height of the Freeroam bar before it has been measured: buttons, padding and the home indicator. */
+const FREEROAM_BAR_ESTIMATE = 84;
 /** Room under the text for the player (56), the toolbar (64), their gaps and the margin. */
 const BOTTOM_CLEARANCE = 56 + 8 + 64 + 16 + 24;
 const EMPTY_VERSES: readonly Verse[] = [];
@@ -111,6 +113,7 @@ export function ReaderScreen({ chapter, initialVerse, initialPage, initialPrint 
     setStableInsets({ top: insets.top, bottom: insets.bottom, isLandscape });
   }
   const { reduceMotion } = useA11y();
+  const [freeroamBarHeight, setFreeroamBarHeight] = useState(FREEROAM_BAR_ESTIMATE);
   const [screenReaderEnabled, setScreenReaderEnabled] = useState(true);
   // `null` follows the layout default: the Mushaf opens as a printed page with the chrome put away.
   const [chromeOverride, setChromeOverride] = useState<boolean | null>(null);
@@ -615,7 +618,8 @@ export function ReaderScreen({ chapter, initialVerse, initialPage, initialPrint 
         highlightStyle={highlightStyle}
         playingVerseKey={playingVerseKey}
         startingVerseKey={highlightedStartingVerseKey}
-        bottom={insets.bottom + BOTTOM_CLEARANCE}
+        bottom={insets.bottom + FREEROAM_BAR_ESTIMATE + 24}
+        onBarLayout={setFreeroamBarHeight}
         onVersePress={onPlayAyah}
         onClose={close}
         onOpenMap={() => router.push('/reader/map')}
@@ -767,7 +771,7 @@ export function ReaderScreen({ chapter, initialVerse, initialPage, initialPrint 
         <View
           testID="reader-bottom-stack"
           pointerEvents="box-none"
-          style={[styles.bottom, { bottom: insets.bottom + 16 }, bar.collapsed ? styles.bottomCollapsed : styles.bottomOpen]}
+          style={[styles.bottom, { bottom: layout === 'freeroam' ? freeroamBarHeight + 8 : insets.bottom + 16 }, bar.collapsed ? styles.bottomCollapsed : styles.bottomOpen]}
         >
           <Animated.View
             pointerEvents={chromeHidden && !playbackControlsNeeded && !bar.collapsed ? 'none' : 'box-none'}

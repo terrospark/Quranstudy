@@ -13,6 +13,8 @@ export interface FreeroamPosition {
   page: number;
   juz: number;
   chapter: number;
+  /** Ayah number of the first ayah at the top of the screen, or null before the page loads. */
+  verse: number | null;
 }
 
 /** Where the reader is in the continuous scroll: the page, its juz and the surah at the top of the screen. */
@@ -34,6 +36,12 @@ export function useFreeroamPosition(initialPage = 1): FreeroamPosition {
     const lines = grouped?.lines ?? [];
     const line = lines[Math.min(lines.length - 1, Math.max(0, Math.floor(view.topFraction * lines.length)))];
     const verseKey = line?.verseKeys[0] ?? grouped?.verseKeys[0] ?? data[0]?.verseKey;
-    return { onViewableChange, page: view.page, juz, chapter: verseKey ? chapterIdOf(verseKey) : 0 };
+    return {
+      onViewableChange,
+      page: view.page,
+      juz,
+      chapter: verseKey ? chapterIdOf(verseKey) : 0,
+      verse: verseKey ? Number(verseKey.split(':')[1]) || null : null,
+    };
   }, [onViewableChange, query.data, script, view.page, view.topFraction]);
 }

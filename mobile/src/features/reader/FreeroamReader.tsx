@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { StyleSheet, View, useWindowDimensions } from 'react-native';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { StyleSheet, View, useWindowDimensions, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { FlashList, type ListRenderItem, type ViewToken } from '@shopify/flash-list';
 import { GestureDetector } from 'react-native-gesture-handler';
 import Animated from 'react-native-reanimated';
@@ -7,10 +7,13 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { prefetchAdjacentPages, useChapters } from '../../api/queries';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import type { TafsirReadingStyle } from '../../theme/readingStyles';
+import { useA11y } from '../../ui/a11y';
+import { FreeroamBar } from './freeroam/FreeroamBar';
 import { FreeroamHeader } from './freeroam/FreeroamHeader';
 import { FreeroamPage } from './freeroam/FreeroamPage';
 import { useFreeroamPosition, type FreeroamPosition } from './freeroam/useFreeroamPosition';
 import { usePinchReflow } from './freeroam/usePinchReflow';
+import { useTimedAutoScroll } from './freeroam/useTimedAutoScroll';
 import { INDOPAK_16_EDITION, MADANI_EDITION, convertPage, mushafEdition, pageForLocation, type MushafEditionId } from './mushafEditions';
 import { getMushafStyle } from './mushafStyles';
 import { useReaderSettings, type HighlightStyle, type Script } from './readerSettings';
@@ -33,7 +36,10 @@ export interface FreeroamReaderProps {
   highlightStyle: HighlightStyle;
   playingVerseKey: string | null;
   startingVerseKey: string | null;
+  /** Room under the last page for the bar. */
   bottom: number;
+  /** Reports the bar's height so the player pill can sit above it. */
+  onBarLayout?: (height: number) => void;
   onVersePress: (verseKey: string) => void;
   onClose: () => void;
   onOpenMap: () => void;
@@ -59,6 +65,7 @@ export function FreeroamReader({
   playingVerseKey,
   startingVerseKey,
   bottom,
+  onBarLayout,
   onVersePress,
   onClose,
   onOpenMap,
@@ -83,6 +90,38 @@ export function FreeroamReader({
 
   const position = useFreeroamPosition(startPage);
   const { zoom, showFixedLabel, gesture, previewStyle } = usePinchReflow();
+  const { reduceMotion } = useA11y();
+  const [tappedVerseKey, setTappedVerseKey] = useState<string | null>(null);
+  const handleVersePress = useCallback(
+    (verseKey: string) => {
+      setTappedVerseKey(verseKey);
+      onVersePress(verseKey);
+    },
+    [onVersePress],
+  );
+
+  const listRef = useRef<React.ComponentRef<typeof FlashList<number>>>(null);
+  const offsetRef = useRef(0);
+  const [contentHeight, setContentHeight] = useState(0);
+  const onScroll = useCallback((event: NativeSyntheticEvent<NativeScrollEvent>) => {
+    offsetRef.current = event.nativeEvent.contentOffset.y;
+    const next = event.nativeEvent.contentSize.height;
+    // Pages are measured as they scroll in, so the total drifts; only a real change is worth a render.
+    setContentHeight((previous) => (Math.abs(next - previous) > next * 0.02 ? next : previous));
+  }, []);
+  // Juz are uneven in pages, so a juz's height is its share of the pages times the whole scroll.
+  const juzStart = edition.juzStartPages;
+  const juzIndex = Math.max(0, juzStart.findLastIndex((start) => start <= position.page));
+  const juzPages = (juzStart[juzIndex + 1] ?? edition.pageCount + 1) - juzStart[juzIndex];
+  const juzRemaining = Math.min(1, Math.max(0, ((juzStart[juzIndex + 1] ?? edition.pageCount + 1) - position.page) / juzPages));
+  const pxPerPage = contentHeight > 0 ? contentHeight / edition.pageCount : width * 1.6;
+  const autoScroll = useTimedAutoScroll(listRef, {
+    pxPerJuz: pxPerPage * (edition.pageCount / 30),
+    offsetRef,
+    remainingPx: juzRemaining * juzPages * pxPerPage,
+    reduceMotion,
+  });
+  const visibleVerse = useCallback(() => position.verse, [position.verse]);
 
   const { onViewableChange } = position;
   const onViewableItemsChanged = useCallback(
@@ -111,11 +150,11 @@ export function FreeroamReader({
         highlightStyle={highlightStyle}
         playingVerseKey={playingVerseKey}
         startingVerseKey={startingVerseKey}
-        onVersePress={onVersePress}
+        onVersePress={handleVersePress}
         fontScale={fontScale}
       />
     ),
-    [zoom, width, script, tajweed, readerStyle, highlightStyle, playingVerseKey, startingVerseKey, onVersePress, fontScale],
+    [zoom, width, script, tajweed, readerStyle, highlightStyle, playingVerseKey, startingVerseKey, handleVersePress, fontScale],
   );
 
   const shownChapter = position.chapter || chapter;
@@ -125,7 +164,11 @@ export function FreeroamReader({
   const list = (
     <Animated.View style={[styles.fill, previewStyle]}>
       <FlashList
+        ref={listRef}
         testID="freeroam-list"
+        onScroll={onScroll}
+        scrollEventThrottle={32}
+        onScrollBeginDrag={autoScroll.noteUserDrag}
         data={pages}
         extraData={renderItem}
         keyExtractor={String}
@@ -155,6 +198,16 @@ export function FreeroamReader({
           onSwitchLayout={onSwitchLayout}
         />
       </View>
+      <View style={styles.bar} onLayout={(event) => onBarLayout?.(event.nativeEvent.layout.height)}>
+        <FreeroamBar
+          chapter={shownChapter}
+          visibleVerse={visibleVerse}
+          page={position.page}
+          tappedVerseKey={tappedVerseKey}
+          juzRemaining={juzRemaining}
+          autoScroll={autoScroll}
+        />
+      </View>
       {showFixedLabel && (
         <View pointerEvents="none" style={[styles.labelWrap, { top: headerHeight + 12 }]}>
           <View testID="freeroam-fixed-label" style={[styles.label, { backgroundColor: style.pill, borderColor: style.pillBorder }]}>
@@ -169,6 +222,7 @@ export function FreeroamReader({
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   header: { position: 'absolute', top: 0, left: 0, right: 0 },
+  bar: { position: 'absolute', bottom: 0, left: 0, right: 0 },
   labelWrap: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
   label: { paddingHorizontal: 14, paddingVertical: 6, borderRadius: 16, borderWidth: StyleSheet.hairlineWidth },
   labelText: { fontFamily: 'Inter-SemiBold', fontSize: 13 },
