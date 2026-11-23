@@ -14,9 +14,9 @@ export const ZOOM = {
   snapBand: 0.06,
   /** How long the "15-lines" label stays up after settling on the fixed page. */
   labelMs: 900,
-  /** How far past the zoom range a pinch can stretch, at most, before it resists completely. */
+  /** How far past the top of the zoom range a pinch can stretch before it resists completely. The
+   * bottom is a hard floor: the 15-line page never shrinks below its own size. */
   overshoot: 0.14,
-  undershoot: 0.07,
   /** How long the zoom readout stays up after the fingers lift. */
   hudLingerMs: 650,
 } as const;
@@ -42,13 +42,14 @@ export function reflowFontSize(zoom: number, baseFont: number): number {
 }
 
 /**
- * Resistance past either end of the zoom range: the page keeps stretching but ever more reluctantly,
- * like a scroll view's rubber band, and springs back when the fingers lift.
+ * Resistance past the top of the zoom range: the page keeps stretching but ever more reluctantly,
+ * like a scroll view's rubber band, and springs back when the fingers lift. Below the range it stops
+ * dead at the 15-line page.
  */
 export function rubberBand(raw: number): number {
   'worklet';
   if (raw > ZOOM.max) return ZOOM.max + ZOOM.overshoot * (1 - Math.exp(-(raw - ZOOM.max) * 3));
-  if (raw < ZOOM.min) return ZOOM.min - ZOOM.undershoot * (1 - Math.exp(-(ZOOM.min - raw) * 4));
+  if (raw < ZOOM.min) return ZOOM.min;
   return raw;
 }
 

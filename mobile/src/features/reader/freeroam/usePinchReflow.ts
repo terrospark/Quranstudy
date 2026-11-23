@@ -63,7 +63,14 @@ const zoneOf = (zoom: number) => {
  * under them and stretches against a rubber band at the ends; on release the zoom is committed and the
  * text reflows crisp at the new size, settling in with a small spring.
  */
-export function usePinchReflow() {
+export interface PinchReflowOptions {
+  /** Makes a zoom change behind a cover, so the re-layout is never seen. Defaults to making it at once. */
+  swap?: (change: () => void) => void;
+}
+
+const immediately = (change: () => void) => change();
+
+export function usePinchReflow({ swap = immediately }: PinchReflowOptions = {}) {
   const { reduceMotion } = useA11y();
   const [state, dispatch] = useReducer(zoomReducer, { zoom: 1, showFixedLabel: false });
   const [liveZoom, setLiveZoom] = useState<number | null>(null);
@@ -117,11 +124,11 @@ export function usePinchReflow() {
   }, []);
   const lingerReadout = useCallback(() => setHeld(false), []);
   const crossing = useCallback(() => void haptics.select(), []);
-  const commit = useCallback((zoom: number) => dispatch({ type: 'commit', zoom }), []);
+  const commit = useCallback((zoom: number) => swap(() => dispatch({ type: 'commit', zoom })), [swap]);
   const doubleTap = useCallback(() => {
     void haptics.select();
-    dispatch({ type: 'doubleTap' });
-  }, []);
+    swap(() => dispatch({ type: 'doubleTap' }));
+  }, [swap]);
   const reset = useCallback(() => dispatch({ type: 'reset' }), []);
 
   const onLayout = useCallback(

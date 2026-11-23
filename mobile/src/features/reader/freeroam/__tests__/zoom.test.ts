@@ -31,11 +31,14 @@ describe('rubberBand', () => {
     expect(rubberBand(ZOOM.max)).toBe(ZOOM.max);
   });
 
-  it('stretches past the ends but never by more than the overshoot', () => {
+  it('stretches past the top but never by more than the overshoot', () => {
     expect(rubberBand(ZOOM.max + 0.2)).toBeGreaterThan(ZOOM.max);
     expect(rubberBand(ZOOM.max + 5)).toBeLessThanOrEqual(ZOOM.max + ZOOM.overshoot);
-    expect(rubberBand(ZOOM.min - 0.2)).toBeLessThan(ZOOM.min);
-    expect(rubberBand(0)).toBeGreaterThanOrEqual(ZOOM.min - ZOOM.undershoot);
+  });
+
+  it('stops dead at the 15-line page when zooming out', () => {
+    expect(rubberBand(ZOOM.min - 0.2)).toBe(ZOOM.min);
+    expect(rubberBand(0)).toBe(ZOOM.min);
   });
 
   it('resists more the further it is pulled', () => {
