@@ -40,8 +40,6 @@ export interface FreeroamReaderProps {
   startingVerseKey: string | null;
   /** Room under the last page for the bar. */
   bottom: number;
-  /** Reports the bar's height so the player pill can sit above it. */
-  onBarLayout?: (height: number) => void;
   onClose: () => void;
   onOpenMap: () => void;
   onSwitchLayout: () => void;
@@ -66,7 +64,6 @@ export function FreeroamReader({
   playingVerseKey,
   startingVerseKey,
   bottom,
-  onBarLayout,
   onClose,
   onOpenMap,
   onSwitchLayout,
@@ -217,7 +214,7 @@ export function FreeroamReader({
           onReveal={reveal}
         />
       </View>
-      <View style={styles.bar} pointerEvents="box-none" onLayout={(event) => onBarLayout?.(event.nativeEvent.layout.height)}>
+      <View style={styles.bar} pointerEvents="box-none">
         <FreeroamBar
           chapter={shownChapter}
           visibleVerse={visibleVerse}

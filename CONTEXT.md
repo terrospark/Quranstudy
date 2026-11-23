@@ -71,3 +71,19 @@ _Avoid_: Page view
 **Freeroam**:
 The Reading Layout that scrolls the whole Quran continuously by printed page, with a divider between pages. Pinching reflows the text to a larger or smaller size, and zooming out far enough returns to the Mushaf layout.
 _Avoid_: Pyramid, free scroll
+
+**Mushaf style**:
+The colour scheme of the printed page: Madinah Green, Cyan & Rose, Warm Parchment or Madinah Night. It colours the paper, ink, banners, medallions and the reader's bars, and one choice applies to both the Mushaf layout and Freeroam.
+_Avoid_: Theme, skin
+
+**Ayah in view**:
+The first ayah fully visible below the header. The header names its surah and page, and Play starts from it when no ayah is selected.
+_Avoid_: Current verse, top verse
+
+**Selected ayah**:
+The ayah the Learner last tapped, lit whole until tapped again. Play, Bookmarks, Share and Translation act on it in place of the Ayah in view.
+_Avoid_: Tapped verse, marked ayah
+
+**Recited ayah**:
+The ayah the reciter is reading aloud right now. It glows, and the page follows it unless the Learner has just scrolled.
+_Avoid_: Playing verse, active ayah

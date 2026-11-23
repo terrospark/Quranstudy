@@ -7,6 +7,7 @@ import { Icon } from '../../../ui/icons';
 import { swiftUIScreens } from '../../../ui/swift/available';
 import { getMushafStyle } from '../mushafStyles';
 import { useReaderSettings } from '../readerSettings';
+import { chromePalette, type ChromePalette } from './chromePalette';
 import { FreeroamHeaderSwift } from './FreeroamHeaderSwift';
 import { Slide } from './Slide';
 import { TopScrim } from './TopScrim';
@@ -27,17 +28,10 @@ interface Props {
   onReveal?: () => void;
 }
 
-/** What each header view is given: the props, the strip colour and a compact flag that is always set. */
-export type FreeroamHeaderViewProps = Omit<Props, 'compact' | 'onReveal'> & { strip: string; compact: boolean; onReveal: () => void };
+/** What each header view is given: the props, the Mushaf style's bar colours and a compact flag that is always set. */
+export type FreeroamHeaderViewProps = Omit<Props, 'compact' | 'onReveal'> & { palette: ChromePalette; compact: boolean; onReveal: () => void };
 
-const HEADER_INK = '#FFFFFF';
-/** Majeed's strip is green on every page colour; the night style's own banner colour is gold, so it gets a deep green here. */
-const NIGHT_STRIP = '#14573F';
-
-/** The strip colour for the header and the bar under the scroll. */
-export const freeroamStripColour = (style: { isDark: boolean; bannerFrame: string }) => (style.isDark ? NIGHT_STRIP : style.bannerFrame);
-
-function Pill({ testID, label, onPress, fill, border }: { testID: string; label: string; onPress: () => void; fill: string; border: string }) {
+function Pill({ testID, label, onPress, fill, border, ink }: { testID: string; label: string; onPress: () => void; fill: string; border: string; ink: string }) {
   return (
     <Pressable
       testID={testID}
@@ -46,33 +40,32 @@ function Pill({ testID, label, onPress, fill, border }: { testID: string; label:
       onPress={onPress}
       style={[styles.pill, { backgroundColor: fill, borderColor: border }]}
     >
-      <Text numberOfLines={1} style={styles.pillText}>
+      <Text numberOfLines={1} style={[styles.pillText, { color: ink }]}>
         {label}
       </Text>
     </Pressable>
   );
 }
 
-/** Where glass is not available: the green strip, which slides away as the compact capsule slides in. */
-function FreeroamHeaderNative({ page, juz, chapterName, strip, compact, onBack, onOpenJuz, onOpenPage, onOpenSurah, onSwitchLayout, onReveal }: FreeroamHeaderViewProps) {
+/** Where glass is not available: a solid strip, which slides away as the compact capsule slides in. */
+function FreeroamHeaderNative({ page, juz, chapterName, palette, compact, onBack, onOpenJuz, onOpenPage, onOpenSurah, onSwitchLayout, onReveal }: FreeroamHeaderViewProps) {
   const insets = useSafeAreaInsets();
-  const fill = 'rgba(255,255,255,0.16)';
-  const border = 'rgba(255,255,255,0.32)';
+  const { strip, ink, active: fill, inkSoft: border } = palette;
   return (
     <View testID="freeroam-header" pointerEvents="box-none">
       <Slide shown={!compact} offset={-(insets.top + 80)}>
         <View style={[styles.strip, { paddingTop: insets.top + 6, backgroundColor: strip }]}>
           <Pressable accessibilityRole="button" accessibilityLabel={copy.readerBack} onPress={onBack} style={styles.back}>
-            <Icon name="back" color={HEADER_INK} size={20} />
+            <Icon name="back" color={ink} size={20} />
           </Pressable>
           <View style={styles.pills}>
-            <Pill testID="freeroam-pill-juz" label={juz > 0 ? `Juz ${juz}` : 'Juz'} onPress={onOpenJuz} fill={fill} border={border} />
-            <Pill testID="freeroam-pill-page" label={String(page)} onPress={onOpenPage} fill={fill} border={border} />
-            <Pill testID="freeroam-pill-surah" label={chapterName} onPress={onOpenSurah} fill={fill} border={border} />
+            <Pill testID="freeroam-pill-juz" label={juz > 0 ? `Juz ${juz}` : 'Juz'} onPress={onOpenJuz} fill={fill} border={border} ink={ink} />
+            <Pill testID="freeroam-pill-page" label={String(page)} onPress={onOpenPage} fill={fill} border={border} ink={ink} />
+            <Pill testID="freeroam-pill-surah" label={chapterName} onPress={onOpenSurah} fill={fill} border={border} ink={ink} />
           </View>
           {onSwitchLayout && (
             <Pressable accessibilityRole="button" accessibilityLabel="Switch to Study view" onPress={onSwitchLayout} style={styles.back}>
-              <Icon name="list" color={HEADER_INK} size={20} />
+              <Icon name="list" color={ink} size={20} />
             </Pressable>
           )}
         </View>
@@ -85,18 +78,18 @@ function FreeroamHeaderNative({ page, juz, chapterName, strip, compact, onBack, 
           onPress={onReveal}
           style={[styles.capsule, { backgroundColor: strip }]}
         >
-          <Text numberOfLines={1} style={styles.pillText}>{`${chapterName}  ·  ${page}`}</Text>
+          <Text numberOfLines={1} style={[styles.pillText, { color: ink }]}>{`${chapterName}  ·  ${page}`}</Text>
         </Pressable>
       </Slide>
     </View>
   );
 }
 
-/** The green strip over the scroll: back, then Juz, page and surah pills that open the map. */
+/** The header over the scroll, in the Mushaf style's bar colour: back, then Juz, page and surah pills that open the map. */
 export const FreeroamHeader = memo(function FreeroamHeader({ compact = false, onReveal, ...rest }: Props) {
   const style = getMushafStyle(useReaderSettings((s) => s.mushafStyle));
   const insets = useSafeAreaInsets();
-  const props: FreeroamHeaderViewProps = { ...rest, strip: freeroamStripColour(style), compact, onReveal: onReveal ?? (() => undefined) };
+  const props: FreeroamHeaderViewProps = { ...rest, palette: chromePalette(style), compact, onReveal: onReveal ?? (() => undefined) };
   return (
     <>
       <TopScrim colour={style.page} height={insets.top + 28} />
@@ -110,7 +103,7 @@ const styles = StyleSheet.create({
   back: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
   pills: { flex: 1, flexDirection: 'row', gap: 8 },
   pill: { flexShrink: 1, minHeight: 32, paddingHorizontal: 14, borderRadius: 16, borderWidth: StyleSheet.hairlineWidth, alignItems: 'center', justifyContent: 'center' },
-  pillText: { color: HEADER_INK, fontFamily: 'Inter-SemiBold', fontSize: 13 },
+  pillText: { fontFamily: 'Inter-SemiBold', fontSize: 13 },
   compactRow: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
   capsule: { minHeight: 34, paddingHorizontal: 16, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
 });

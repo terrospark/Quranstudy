@@ -7,18 +7,17 @@ import { SwiftIconButton, swiftFont } from '../../../ui/swift';
 import { GlassHost } from './GlassHost';
 import type { FreeroamHeaderViewProps } from './FreeroamHeader';
 
-const INK = '#FFFFFF';
 export const HEADER_BAR_HEIGHT = 52;
 export const HEADER_MARGIN = 12;
 
-function Pill({ testID, label, onPress, grow }: { testID: string; label: string; onPress: () => void; grow?: boolean }) {
+function Pill({ testID, label, onPress, grow, ink }: { testID: string; label: string; onPress: () => void; grow?: boolean; ink: string }) {
   return (
     <Button
       testID={testID}
       onPress={onPress}
-      modifiers={[buttonStyle('bordered'), buttonBorderShape('capsule'), tint(INK), accessibilityLabel(label)]}
+      modifiers={[buttonStyle('bordered'), buttonBorderShape('capsule'), tint(ink), accessibilityLabel(label)]}
     >
-      <Text modifiers={[swiftFont('uiSemiBold', 13), foregroundStyle(INK), lineLimit(1), ...(grow ? [frame({ maxWidth: Infinity })] : [])]}>{label}</Text>
+      <Text modifiers={[swiftFont('uiSemiBold', 13), foregroundStyle(ink), lineLimit(1), ...(grow ? [frame({ maxWidth: Infinity })] : [])]}>{label}</Text>
     </Button>
   );
 }
@@ -27,10 +26,11 @@ function Pill({ testID, label, onPress, grow }: { testID: string; label: string;
  * The header as floating Liquid Glass: back, Juz, page and surah pills and the Study switch in one
  * glass bar; reading on down folds it into a small capsule that names the surah and page.
  */
-export function FreeroamHeaderSwift({ page, juz, chapterName, strip, compact, onBack, onOpenJuz, onOpenPage, onOpenSurah, onSwitchLayout, onReveal }: FreeroamHeaderViewProps) {
+export function FreeroamHeaderSwift({ page, juz, chapterName, palette, compact, onBack, onOpenJuz, onOpenPage, onOpenSurah, onSwitchLayout, onReveal }: FreeroamHeaderViewProps) {
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const top = insets.top + 6;
+  const { strip, ink, inkSoft, scheme } = palette;
   return (
     <View testID="freeroam-header" pointerEvents="box-none" style={styles.fill}>
       <GlassHost
@@ -39,22 +39,23 @@ export function FreeroamHeaderSwift({ page, juz, chapterName, strip, compact, on
         height={HEADER_BAR_HEIGHT}
         radius={HEADER_BAR_HEIGHT / 2}
         tint={strip}
+        scheme={scheme}
         revealed={!compact}
         hiddenOffset={-(top + HEADER_BAR_HEIGHT + 24)}
         placement={{ position: 'absolute', top, left: HEADER_MARGIN }}
       >
-        <SwiftIconButton hitArea systemImage="chevron.left" label={copy.readerBack} color={INK} onPress={onBack} />
-        <Pill testID="freeroam-pill-juz" label={juz > 0 ? `Juz ${juz}` : 'Juz'} onPress={onOpenJuz} />
-        <Pill testID="freeroam-pill-page" label={String(page)} onPress={onOpenPage} />
-        <Pill testID="freeroam-pill-surah" label={chapterName} onPress={onOpenSurah} grow />
-        {onSwitchLayout ? <SwiftIconButton hitArea systemImage="list.bullet" label="Switch to Study view" color={INK} onPress={onSwitchLayout} /> : null}
+        <SwiftIconButton hitArea systemImage="chevron.left" label={copy.readerBack} color={ink} onPress={onBack} />
+        <Pill testID="freeroam-pill-juz" label={juz > 0 ? `Juz ${juz}` : 'Juz'} onPress={onOpenJuz} ink={ink} />
+        <Pill testID="freeroam-pill-page" label={String(page)} onPress={onOpenPage} ink={ink} />
+        <Pill testID="freeroam-pill-surah" label={chapterName} onPress={onOpenSurah} grow ink={ink} />
+        {onSwitchLayout ? <SwiftIconButton hitArea systemImage="list.bullet" label="Switch to Study view" color={ink} onPress={onSwitchLayout} /> : null}
       </GlassHost>
       <View pointerEvents="box-none" style={[styles.compactRow, { top }]}>
-        <GlassHost testID="freeroam-header-compact" height={36} radius={18} tint={strip} revealed={compact} hiddenOffset={-(top + 60)}>
+        <GlassHost testID="freeroam-header-compact" height={36} radius={18} tint={strip} scheme={scheme} revealed={compact} hiddenOffset={-(top + 60)}>
           <Button onPress={onReveal} modifiers={[buttonStyle('plain'), accessibilityLabel(`${chapterName}, page ${page}`)]}>
             <HStack spacing={6}>
-              <Text modifiers={[swiftFont('uiSemiBold', 13), foregroundStyle(INK), lineLimit(1)]}>{chapterName}</Text>
-              <Text modifiers={[swiftFont('ui', 13), foregroundStyle('#FFFFFFB3')]}>{String(page)}</Text>
+              <Text modifiers={[swiftFont('uiSemiBold', 13), foregroundStyle(ink), lineLimit(1)]}>{chapterName}</Text>
+              <Text modifiers={[swiftFont('ui', 13), foregroundStyle(inkSoft)]}>{String(page)}</Text>
             </HStack>
           </Button>
         </GlassHost>

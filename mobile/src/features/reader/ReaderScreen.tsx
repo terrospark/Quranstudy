@@ -113,7 +113,6 @@ export function ReaderScreen({ chapter, initialVerse, initialPage, initialPrint 
     setStableInsets({ top: insets.top, bottom: insets.bottom, isLandscape });
   }
   const { reduceMotion } = useA11y();
-  const [freeroamBarHeight, setFreeroamBarHeight] = useState(FREEROAM_BAR_ESTIMATE);
   const [screenReaderEnabled, setScreenReaderEnabled] = useState(true);
   // `null` follows the layout default: the Mushaf opens as a printed page with the chrome put away.
   const [chromeOverride, setChromeOverride] = useState<boolean | null>(null);
@@ -619,7 +618,6 @@ export function ReaderScreen({ chapter, initialVerse, initialPage, initialPrint 
         playingVerseKey={playingVerseKey}
         startingVerseKey={highlightedStartingVerseKey}
         bottom={insets.bottom + FREEROAM_BAR_ESTIMATE + 24}
-        onBarLayout={setFreeroamBarHeight}
         onClose={close}
         onOpenMap={() => router.push('/reader/map')}
         onSwitchLayout={() => {
@@ -766,11 +764,12 @@ export function ReaderScreen({ chapter, initialVerse, initialPage, initialPrint 
           </Pressable>
         </View>
       )}
-      {layout !== 'mushaf' && (
+      {/* The Mushaf pager and Freeroam carry their own playback controls, so the audio pill is Study view's alone. */}
+      {layout === 'wordByWord' && (
         <View
           testID="reader-bottom-stack"
           pointerEvents="box-none"
-          style={[styles.bottom, { bottom: layout === 'freeroam' ? freeroamBarHeight + 8 : insets.bottom + 16 }, bar.collapsed ? styles.bottomCollapsed : styles.bottomOpen]}
+          style={[styles.bottom, { bottom: insets.bottom + 16 }, bar.collapsed ? styles.bottomCollapsed : styles.bottomOpen]}
         >
           <Animated.View
             pointerEvents={chromeHidden && !playbackControlsNeeded && !bar.collapsed ? 'none' : 'box-none'}
@@ -781,7 +780,6 @@ export function ReaderScreen({ chapter, initialVerse, initialPage, initialPrint 
           >
             <Pill chapter={chapter} visibleVerse={visibleVerse} collapsed={bar.collapsed} />
           </Animated.View>
-          {layout !== 'freeroam' && (
           <Animated.View
             testID="reader-toolbar-chrome"
             pointerEvents={chromeHidden && !bar.collapsed ? 'none' : 'auto'}
@@ -794,7 +792,6 @@ export function ReaderScreen({ chapter, initialVerse, initialPage, initialPrint 
           >
             <Toolbar chapter={chapter} visibleVerse={visibleVerse} collapsed={bar.collapsed} onExpand={expandAll} {...(swift ? { revealed: !chromeHidden || bar.collapsed } : {})} />
           </Animated.View>
-          )}
         </View>
       )}
     </View>

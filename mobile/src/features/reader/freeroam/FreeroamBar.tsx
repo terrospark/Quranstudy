@@ -7,7 +7,7 @@ import { Icon, type IconName } from '../../../ui/icons';
 import { swiftUIScreens } from '../../../ui/swift/available';
 import { getMushafStyle } from '../mushafStyles';
 import { useReaderSettings } from '../readerSettings';
-import { freeroamStripColour } from './FreeroamHeader';
+import { chromePalette, type ChromePalette } from './chromePalette';
 import { FreeroamBarSwift } from './FreeroamBarSwift';
 import { Slide } from './Slide';
 import { TranslationSheet } from './TranslationSheet';
@@ -42,7 +42,7 @@ interface Props {
 export interface FreeroamBarViewProps {
   juzRemaining: number;
   autoScroll: FreeroamAutoScroll;
-  strip: string;
+  palette: ChromePalette;
   compact: boolean;
   actions: FreeroamBarActions;
 }
@@ -53,24 +53,25 @@ export function juzFractionLabel(remaining: number): string {
   return ['', '¼', '½', '¾', '1'][quarters];
 }
 
-const BUTTON_INK = '#FFFFFF';
-
-function BarButton({ icon, label, onPress, active }: { icon: IconName; label: string; onPress: () => void; active?: boolean }) {
+function BarButton({ icon, label, onPress, active, palette }: { icon: IconName; label: string; onPress: () => void; active?: boolean; palette: ChromePalette }) {
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected: !!active }} onPress={onPress} style={styles.button}>
-      <View style={[styles.disc, active && styles.discActive]}>
-        <Icon name={icon} color={BUTTON_INK} size={20} />
+      <View style={[styles.disc, active && { backgroundColor: palette.active }]}>
+        <Icon name={icon} color={palette.ink} size={20} />
       </View>
-      <Text numberOfLines={1} style={styles.caption}>
+      <Text numberOfLines={1} style={[styles.caption, { color: palette.ink }]}>
         {label}
       </Text>
     </Pressable>
   );
 }
 
-/** Where glass is not available: the green strip, which slides away as a small Play / Auto Scroll capsule slides in. */
-function FreeroamBarNative({ juzRemaining, autoScroll, strip, compact, actions }: FreeroamBarViewProps) {
+/** Where glass is not available: a solid strip, which slides away as a small Play / Auto Scroll capsule slides in. */
+function FreeroamBarNative({ juzRemaining, autoScroll, palette, compact, actions }: FreeroamBarViewProps) {
   const insets = useSafeAreaInsets();
+  const { strip, ink, active } = palette;
+  const inkText = { color: ink };
+  const wash = { backgroundColor: active };
   const toggleAuto = () => (autoScroll.running ? autoScroll.stop() : autoScroll.start());
   return (
     <View testID="freeroam-bar" pointerEvents="box-none">
@@ -78,38 +79,38 @@ function FreeroamBarNative({ juzRemaining, autoScroll, strip, compact, actions }
         <View style={[styles.wrap, { backgroundColor: strip, paddingBottom: insets.bottom + 8 }]}>
           {autoScroll.running && (
             <View style={styles.paceRow}>
-              <View testID="freeroam-autoscroll-pill" style={styles.pill}>
-                <Text style={styles.pillText}>{copy.freeroamRemaining(juzFractionLabel(juzRemaining), remainingLabel(autoScroll.remainingMs))}</Text>
+              <View testID="freeroam-autoscroll-pill" style={[styles.pill, wash]}>
+                <Text style={[styles.pillText, inkText]}>{copy.freeroamRemaining(juzFractionLabel(juzRemaining), remainingLabel(autoScroll.remainingMs))}</Text>
               </View>
-              <Pressable accessibilityRole="button" accessibilityLabel={copy.freeroamSlower} onPress={autoScroll.slower} style={styles.step}>
-                <Text style={styles.stepText}>−</Text>
+              <Pressable accessibilityRole="button" accessibilityLabel={copy.freeroamSlower} onPress={autoScroll.slower} style={[styles.step, wash]}>
+                <Text style={[styles.stepText, inkText]}>−</Text>
               </Pressable>
-              <Text style={styles.pillText}>{copy.freeroamPace(autoScroll.minutesPerJuz)}</Text>
-              <Pressable accessibilityRole="button" accessibilityLabel={copy.freeroamFaster} onPress={autoScroll.faster} style={styles.step}>
-                <Text style={styles.stepText}>+</Text>
+              <Text style={[styles.pillText, inkText]}>{copy.freeroamPace(autoScroll.minutesPerJuz)}</Text>
+              <Pressable accessibilityRole="button" accessibilityLabel={copy.freeroamFaster} onPress={autoScroll.faster} style={[styles.step, wash]}>
+                <Text style={[styles.stepText, inkText]}>+</Text>
               </Pressable>
             </View>
           )}
           <View style={styles.row}>
-            <BarButton icon={actions.playing ? 'pause' : 'play'} label={copy.freeroamPlay} active={actions.playing} onPress={actions.play} />
-            <BarButton icon="bookmark" label={copy.freeroamBookmarks} onPress={actions.bookmark} />
-            <BarButton icon="sound" label={copy.freeroamAutoScroll} active={autoScroll.running} onPress={toggleAuto} />
-            <BarButton icon="share" label={copy.freeroamShare} onPress={actions.share} />
-            <BarButton icon="language" label={copy.freeroamTranslation} onPress={actions.openTranslation} />
-            <BarButton icon="more" label={copy.readerMore} onPress={actions.more} />
+            <BarButton icon={actions.playing ? 'pause' : 'play'} label={copy.freeroamPlay} active={actions.playing} onPress={actions.play} palette={palette} />
+            <BarButton icon="bookmark" label={copy.freeroamBookmarks} onPress={actions.bookmark} palette={palette} />
+            <BarButton icon="sound" label={copy.freeroamAutoScroll} active={autoScroll.running} onPress={toggleAuto} palette={palette} />
+            <BarButton icon="share" label={copy.freeroamShare} onPress={actions.share} palette={palette} />
+            <BarButton icon="language" label={copy.freeroamTranslation} onPress={actions.openTranslation} palette={palette} />
+            <BarButton icon="more" label={copy.readerMore} onPress={actions.more} palette={palette} />
           </View>
         </View>
       </Slide>
       <Slide shown={compact} offset={120} style={[styles.compactRow, { bottom: insets.bottom + 10 }]}>
         <View testID="freeroam-bar-compact" style={[styles.capsule, { backgroundColor: strip }]}>
           <Pressable accessibilityRole="button" accessibilityLabel={copy.freeroamPlay} onPress={actions.play} style={styles.capsuleButton}>
-            <Icon name={actions.playing ? 'pause' : 'play'} color={BUTTON_INK} size={20} />
+            <Icon name={actions.playing ? 'pause' : 'play'} color={ink} size={20} />
           </Pressable>
           <Pressable accessibilityRole="button" accessibilityLabel={copy.freeroamAutoScroll} onPress={toggleAuto} style={styles.capsuleButton}>
-            <Icon name="sound" color={BUTTON_INK} size={20} />
+            <Icon name="sound" color={ink} size={20} />
           </Pressable>
           {autoScroll.running && (
-            <Text style={styles.pillText}>{`${juzFractionLabel(juzRemaining)} · ${remainingLabel(autoScroll.remainingMs)}`}</Text>
+            <Text style={[styles.pillText, inkText]}>{`${juzFractionLabel(juzRemaining)} · ${remainingLabel(autoScroll.remainingMs)}`}</Text>
           )}
         </View>
       </Slide>
@@ -117,11 +118,11 @@ function FreeroamBarNative({ juzRemaining, autoScroll, strip, compact, actions }
   );
 }
 
-/** Play, Bookmarks, Auto Scroll, Share, Translation and More: floating Liquid Glass on iOS, a green strip elsewhere. */
+/** Play, Bookmarks, Auto Scroll, Share, Translation and More: floating Liquid Glass on iOS, a solid strip elsewhere, in the Mushaf style's bar colour. */
 export const FreeroamBar = memo(function FreeroamBar({ chapter, visibleVerse, page, tappedVerseKey, juzRemaining, autoScroll, compact = false }: Props) {
   const style = getMushafStyle(useReaderSettings((s) => s.mushafStyle));
   const actions = useFreeroamBarActions({ chapter, visibleVerse, page, tappedVerseKey });
-  const props: FreeroamBarViewProps = { juzRemaining, autoScroll, strip: freeroamStripColour(style), compact, actions };
+  const props: FreeroamBarViewProps = { juzRemaining, autoScroll, palette: chromePalette(style), compact, actions };
   return (
     <>
       {swiftUIScreens() ? <FreeroamBarSwift {...props} /> : <FreeroamBarNative {...props} />}
@@ -135,13 +136,12 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', justifyContent: 'space-between' },
   button: { flex: 1, alignItems: 'center', gap: 4, minHeight: 56 },
   disc: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
-  discActive: { backgroundColor: 'rgba(255,255,255,0.22)' },
-  caption: { color: BUTTON_INK, fontFamily: 'Inter-Medium', fontSize: 11 },
+  caption: { fontFamily: 'Inter-Medium', fontSize: 11 },
   paceRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 },
-  pill: { paddingHorizontal: 12, minHeight: 28, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.18)', justifyContent: 'center' },
-  pillText: { color: BUTTON_INK, fontFamily: 'Inter-Medium', fontSize: 12 },
-  step: { width: 32, height: 32, borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.18)', alignItems: 'center', justifyContent: 'center' },
-  stepText: { color: BUTTON_INK, fontFamily: 'Inter-SemiBold', fontSize: 18 },
+  pill: { paddingHorizontal: 12, minHeight: 28, borderRadius: 14, justifyContent: 'center' },
+  pillText: { fontFamily: 'Inter-Medium', fontSize: 12 },
+  step: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
+  stepText: { fontFamily: 'Inter-SemiBold', fontSize: 18 },
   compactRow: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
   capsule: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 48, paddingHorizontal: 8, borderRadius: 24 },
   capsuleButton: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },

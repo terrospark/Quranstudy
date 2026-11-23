@@ -919,6 +919,14 @@ describe('reader settings sheet: script', () => {
 });
 
 describe('reader settings sheet', () => {
+  it('offers the Mushaf style in Freeroam, where the printed page is scrolled', async () => {
+    await act(async () => useReaderSettings.setState({ layout: 'freeroam' }));
+    await render(wrap(<ReaderSettingsSheet />));
+    expect(screen.getByRole('button', { name: 'Mushaf style' })).toBeTruthy();
+    await act(async () => useReaderSettings.setState({ layout: 'wordByWord' }));
+    expect(screen.queryByRole('button', { name: 'Mushaf style' })).toBeNull();
+  });
+
   it('steps both text sizes and toggles translation and word meanings', async () => {
     await render(wrap(<ReaderSettingsSheet />));
     await fireEvent.press(screen.getByRole('button', { name: 'Larger text' }));
@@ -1160,6 +1168,8 @@ describe('user-friendly reader controls', () => {
     expect(screen.queryByTestId('mushaf-pager')).toBeNull();
     expect(screen.getByTestId('freeroam-header')).toBeTruthy();
     expect(screen.getByText('Al-Baqarah')).toBeTruthy();
+    // Freeroam's own bar plays; the Study view's audio pill does not float over it.
+    expect(screen.queryByTestId('reader-bottom-stack')).toBeNull();
 
     await fireEvent.press(screen.getByRole('button', { name: 'Switch to Study view' }));
     expect(useReaderSettings.getState().layout).toBe('wordByWord');
