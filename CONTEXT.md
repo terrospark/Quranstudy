@@ -21,7 +21,7 @@ A Learner's Quran portion for the day, marked done once per Learner-day. The ser
 _Avoid_: assignment. The Expo app's UI copy currently says "daily goal" (`mobile/src/copy.ts`); reconcile the wording when Quran Lock copy is written.
 
 **Quran Lock**:
-An opt-in, off-by-default feature that blocks other apps on a Child Device until the Learner's Daily Portion for the day is done.
+An opt-in, off-by-default feature that blocks other apps on a Child Device until the Learner's Daily Portion for the day is done. The lock follows the Learner's `daily_portion_settings.timezone`: that timezone decides which day it is and when the Lock Start Time falls.
 _Avoid_: Quran Lock, app blocker, screen lock, parental lock
 
 **Child Device**:
@@ -51,3 +51,11 @@ _Avoid_: Whitelist, exceptions
 **Parent Override**:
 A time-bounded, logged unlock of a Quran Lock granted by a Parent from their own phone.
 _Avoid_: Bypass, emergency unlock
+
+**Fail-open**:
+When a Child Device has not checked in for 24 hours (`FAIL_OPEN_AFTER_MS` in `server/src/quranLock/state.ts`), the server marks its Quran Lock stale and the phone stops locking. The Parent sees a stale notice in the Family tab.
+_Avoid_: Auto-unlock, timeout
+
+**Tamper report**:
+A report from a Child Device that a Quran Lock safeguard was turned off: `usage_access_revoked`, `overlay_revoked` or `service_stopped`. It is shown in the Family tab. The Parent can also opt in to an email (off by default), sent at most once per 24 hours per Learner.
+_Avoid_: Violation, breach alert

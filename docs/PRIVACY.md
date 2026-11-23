@@ -50,6 +50,18 @@ You can, at any time and inside the app:
 - delete a child profile, withdraw parental consent (this deletes all child profiles), or delete your whole account
 You may also contact us at [contact email] or complain to the Nigeria Data Protection Commission.
 
+## Quran Lock (optional, Android)
+Quran Lock is off unless a parent turns it on for a child's phone. When it is on, we store:
+- whether it is on or off
+- the time of day the lock starts
+- the apps the parent keeps open during the lock
+- which phone it is turned on for
+- when that phone last checked in
+- the times a parent let the child in early
+- which permission was turned off, if one was (so the parent can be told)
+
+We never store which apps are used or opened, for how long, or anything done in them. The phone checks on the device which app is in front so it knows when to show the Jariya screen, and that is not recorded or sent to us. If a parent chooses email alerts, we send at most one email a day to the parent's account address.
+
 ## Reminders
 Daily goal reminders are scheduled on your phone. No push notification service is used.
 
