@@ -1,0 +1,325 @@
+import { Fragment, memo, useMemo } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { AccessibleText as Text } from '../../../ui/AccessibleText';
+import { useChapters, useVersesByPage } from '../../../api/queries';
+import type { Chapter } from '../../../api/types';
+import { useJariya } from '../../../theme/theme';
+import type { TafsirReadingStyle } from '../../../theme/readingStyles';
+import { markStyle, verseHighlight } from '../highlight';
+import { MushafPageLayoutProvider, drawnToken, isMushafLineCentered, type MushafMarkStyles, type MushafToken } from '../MushafLines';
+import { MushafPageLines, MushafSurahPanel, emptyPage } from '../MushafPager';
+import { mushafEdition } from '../mushafEditions';
+import { MUSHAF_HIGHLIGHT_COLOURS, useMushafHighlights } from '../mushafHighlights';
+import { mushafPageColumn } from '../mushafLayout';
+import { groupMushafPages, lineStartsSurah, type MushafPage } from '../mushafPages';
+import { getMushafStyle } from '../mushafStyles';
+import { useQcfPageFont } from '../qcfFont';
+import { useReaderSettings, type HighlightStyle, type Script } from '../readerSettings';
+import { mushafFace } from '../script';
+import { parseTajweed, tajweedColour } from '../tajweed';
+import { PageDivider } from './PageDivider';
+import { reflowTokens } from './reflow';
+import { isFixedPage, reflowFontSize } from './zoom';
+
+/** The fixed page is set on a block this many times as tall as it is wide. Tunable. */
+const FIXED_PAGE_ASPECT = 1.5;
+/** Side margin of the reflowed text column. */
+const REFLOW_SIDE_PAD = 20;
+/** Font size of reflowed text at zoom 1. */
+const REFLOW_BASE_FONT = 22;
+const REFLOW_LINE_RATIO = 1.9;
+
+export interface FreeroamPageProps {
+  pageNumber: number;
+  zoom: number;
+  width: number;
+  script: Script;
+  tajweed: boolean;
+  readerStyle: TafsirReadingStyle;
+  highlightStyle: HighlightStyle;
+  playingVerseKey: string | null;
+  startingVerseKey: string | null;
+  onVersePress: (verseKey: string) => void;
+  fontScale?: number;
+  fadeMs?: number;
+}
+
+/**
+ * One printed page of the continuous scroll, followed by its divider. At minimum zoom it is the
+ * fixed 15-line Mushaf page; zoomed in, the same words are broken into new lines to fit.
+ */
+export const FreeroamPage = memo(function FreeroamPage(props: FreeroamPageProps) {
+  const { pageNumber, zoom, width, script, tajweed, fontScale = 1 } = props;
+  const j = useJariya();
+  const style = getMushafStyle(useReaderSettings((s) => s.mushafStyle));
+  const glowColour = useReaderSettings((s) => s.glowColour);
+  const words = useMushafHighlights((state) => state.words);
+  const ayahs = useMushafHighlights((state) => state.ayahs);
+  const toggleAyah = useMushafHighlights((state) => state.toggleAyah);
+  const { data: chapters } = useChapters();
+  const query = useVersesByPage(pageNumber, undefined, mushafEdition(script));
+  const fixed = isFixedPage(zoom);
+
+  const page = useMemo(() => {
+    const grouped = groupMushafPages(query.data ?? [], script);
+    return grouped.find((entry) => entry.pageNumber === pageNumber) ?? emptyPage(pageNumber);
+  }, [query.data, pageNumber, script]);
+  const byChapter = useMemo(() => {
+    const map = new Map<number, Chapter>();
+    chapters?.forEach((entry) => map.set(entry.id, entry));
+    return map;
+  }, [chapters]);
+  const hl = useMemo(() => verseHighlight(j, 'classic', props.highlightStyle, glowColour), [j, props.highlightStyle, glowColour]);
+  const markStyles = useMemo(
+    () => Object.fromEntries(MUSHAF_HIGHLIGHT_COLOURS.map((c) => [c, markStyle(j, props.readerStyle, c).word])) as MushafMarkStyles,
+    [j, props.readerStyle],
+  );
+  const qcfFamily = useQcfPageFont(pageNumber, fixed && script === 'uthmani' && !tajweed);
+
+  const loading = Boolean(query.isLoading && page.lines.length === 0);
+  return (
+    <View testID={`freeroam-page-${pageNumber}`} style={{ width, backgroundColor: style.page }}>
+      {loading ? (
+        <View style={{ height: width * FIXED_PAGE_ASPECT }} />
+      ) : fixed ? (
+        <FixedPage
+          {...props}
+          fontScale={fontScale}
+          page={page}
+          byChapter={byChapter}
+          style={style}
+          hl={hl}
+          markStyles={markStyles}
+          qcfFamily={qcfFamily}
+          words={words}
+          ayahs={ayahs}
+          toggleAyah={toggleAyah}
+        />
+      ) : (
+        <ReflowedPage {...props} page={page} byChapter={byChapter} style={style} />
+      )}
+      <PageDivider pageNumber={pageNumber} />
+    </View>
+  );
+});
+
+type FixedProps = FreeroamPageProps & {
+  fontScale: number;
+  page: MushafPage;
+  byChapter: Map<number, Chapter>;
+  style: ReturnType<typeof getMushafStyle>;
+  hl: ReturnType<typeof verseHighlight>;
+  markStyles: MushafMarkStyles;
+  qcfFamily: string | null;
+  words: ReturnType<typeof useMushafHighlights.getState>['words'];
+  ayahs: ReturnType<typeof useMushafHighlights.getState>['ayahs'];
+  toggleAyah: (verseKey: string) => void;
+};
+
+/** The printed page, exactly as the Mushaf layout sets it, without the book's chrome. */
+function FixedPage(p: FixedProps) {
+  const userFontScale = useReaderSettings((s) => s.fontScale);
+  const face = mushafFace(p.script);
+  const blockHeight = Math.round(p.width * FIXED_PAGE_ASPECT);
+  const { containerWidth, horizontalPad } = mushafPageColumn({
+    pageWidth: p.width,
+    horizontalInset: 0,
+    blockHeight,
+    lineRatio: face.lineRatio,
+    script: p.script,
+    userScale: userFontScale,
+    gridLines: mushafEdition(p.script).gridLines,
+  });
+  const headers = useMemo(() => p.page.lines.filter((line) => lineStartsSurah(line)).length, [p.page.lines]);
+  return (
+    <View style={{ height: blockHeight }}>
+      <MushafPageLayoutProvider
+        fontScale={p.fontScale}
+        script={p.script}
+        tajweed={p.tajweed}
+        face={face}
+        qcfFamily={p.qcfFamily}
+        items={p.page.lines}
+        blockHeight={blockHeight}
+        headers={headers}
+        containerWidth={containerWidth}
+      >
+        <MushafPageLines
+          page={p.page}
+          chapter={p.page.chapterIds[0] ?? 1}
+          byChapter={p.byChapter}
+          style={p.style}
+          hl={p.hl}
+          markStyles={p.markStyles}
+          showBismillah
+          fontScale={p.fontScale}
+          horizontalPad={horizontalPad}
+          script={p.script}
+          tajweed={p.tajweed}
+          readerStyle={p.readerStyle}
+          highlightStyle={p.highlightStyle}
+          fadeMs={p.fadeMs ?? 0}
+          startingVerseKey={p.startingVerseKey}
+          words={p.words}
+          ayahs={p.ayahs}
+          toggleAyah={p.toggleAyah}
+        />
+      </MushafPageLayoutProvider>
+    </View>
+  );
+}
+
+interface Segment {
+  /** The surah whose banner opens this run of lines, if one starts it. */
+  surahId: number | null;
+  tokens: MushafToken[];
+  centred: boolean;
+}
+
+/** Splits a page at each surah start so a banner sits where the surah begins. */
+function segmentsOf(page: MushafPage): Segment[] {
+  const out: Segment[] = [];
+  let current: Segment | null = null;
+  for (const line of page.lines) {
+    const startToken = line.tokens.find((t) => !t.marker && t.verseNumber === 1 && t.key.endsWith(':1:1'));
+    if (lineStartsSurah(line) && startToken) {
+      current = { surahId: Number(startToken.verseKey.split(':')[0]), tokens: [], centred: true };
+      out.push(current);
+    } else if (!current) {
+      current = { surahId: null, tokens: [], centred: true };
+      out.push(current);
+    }
+    current.tokens.push(...line.tokens);
+    if (!isMushafLineCentered(line.pageNumber, line.lineNumber)) current.centred = false;
+  }
+  return out;
+}
+
+function ReflowedPage({
+  page,
+  byChapter,
+  style,
+  width,
+  zoom,
+  script,
+  tajweed,
+  readerStyle,
+  playingVerseKey,
+  onVersePress,
+}: FreeroamPageProps & { page: MushafPage; byChapter: Map<number, Chapter>; style: ReturnType<typeof getMushafStyle> }) {
+  const face = mushafFace(script);
+  const fontSize = reflowFontSize(zoom, REFLOW_BASE_FONT);
+  const columnWidth = width - 2 * REFLOW_SIDE_PAD;
+  const segments = useMemo(
+    () =>
+      segmentsOf(page).map((segment) => ({
+        ...segment,
+        lines: reflowTokens(segment.tokens, { family: face.family, fontSize, columnWidth, tajweed }),
+      })),
+    [page, face.family, fontSize, columnWidth, tajweed],
+  );
+  let lineIndex = 0;
+  return (
+    <View testID={`freeroam-reflow-${page.pageNumber}`} style={{ paddingHorizontal: REFLOW_SIDE_PAD }}>
+      {segments.map((segment, segmentIndex) => {
+        const meta = segment.surahId ? byChapter.get(segment.surahId) : undefined;
+        return (
+          <Fragment key={`${segmentIndex}-${segment.surahId ?? 'cont'}`}>
+            {segment.surahId !== null && (
+              <MushafSurahPanel
+                chapter={meta}
+                chapterId={segment.surahId}
+                showBismillah={segment.surahId !== 1 && segment.surahId !== 9 && (meta?.bismillahPre ?? true)}
+                fit={null}
+                family={face.family}
+                script={script}
+                style={style}
+              />
+            )}
+            {segment.lines.map((line, i) => {
+              const last = i === segment.lines.length - 1;
+              const justify = !last && !segment.centred;
+              const key = lineIndex++;
+              return (
+                <View
+                  key={`${page.pageNumber}-${key}`}
+                  testID={`freeroam-line-${page.pageNumber}-${key}`}
+                  style={[styles.line, { justifyContent: justify ? 'space-between' : 'center', minHeight: fontSize * REFLOW_LINE_RATIO, gap: justify ? 0 : fontSize * 0.28 }]}
+                >
+                  {line.map((token) => (
+                    <ReflowWord
+                      key={token.key}
+                      token={token}
+                      family={face.family}
+                      fontSize={fontSize}
+                      tajweed={tajweed}
+                      readerStyle={readerStyle}
+                      style={style}
+                      playing={token.verseKey === playingVerseKey}
+                      onPress={onVersePress}
+                    />
+                  ))}
+                </View>
+              );
+            })}
+          </Fragment>
+        );
+      })}
+    </View>
+  );
+}
+
+const ReflowWord = memo(function ReflowWord({
+  token,
+  family,
+  fontSize,
+  tajweed,
+  readerStyle,
+  style,
+  playing,
+  onPress,
+}: {
+  token: MushafToken;
+  family: string;
+  fontSize: number;
+  tajweed: boolean;
+  readerStyle: TafsirReadingStyle;
+  style: ReturnType<typeof getMushafStyle>;
+  playing: boolean;
+  onPress: (verseKey: string) => void;
+}) {
+  const drawn = drawnToken(token, tajweed, family);
+  const segments =
+    !token.marker && tajweed && token.word.textTajweed ? parseTajweed(token.word.textTajweed) : null;
+  const color = token.marker ? style.medallion : style.ink;
+  return (
+    <Pressable
+      testID={`freeroam-word-${token.key}`}
+      onPress={() => onPress(token.verseKey)}
+      style={[styles.word, playing && { backgroundColor: style.highlight, borderRadius: 6 }]}
+    >
+      <Text
+        accessibilityLanguage="ar"
+        allowFontScaling={false}
+        style={[styles.arabic, { fontFamily: drawn.family, fontSize, lineHeight: fontSize * REFLOW_LINE_RATIO, color }]}
+      >
+        {segments
+          ? segments.map((segment, index) => (
+              <Text
+                key={`${index}-${segment.text}`}
+                style={segment.rule ? { color: tajweedColour(segment.rule, readerStyle, style.page) } : undefined}
+              >
+                {segment.text}
+              </Text>
+            ))
+          : drawn.text}
+      </Text>
+    </Pressable>
+  );
+});
+
+const styles = StyleSheet.create({
+  line: { width: '100%', flexDirection: 'row-reverse', alignItems: 'center' },
+  word: { flexShrink: 0 },
+  arabic: { textAlign: 'center', writingDirection: 'rtl', includeFontPadding: true },
+});

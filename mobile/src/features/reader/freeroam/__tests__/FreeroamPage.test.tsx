@@ -1,0 +1,124 @@
+import { render, screen } from '@testing-library/react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import type { ReactElement } from 'react';
+import { useChapters, useVersesByPage } from '../../../../api/queries';
+import type { Chapter, Verse, Word } from '../../../../api/types';
+import { FreeroamPage } from '../FreeroamPage';
+import { ZOOM } from '../zoom';
+
+jest.mock('expo-router', () => ({
+  router: { push: jest.fn(), back: jest.fn(), replace: jest.fn(), canGoBack: jest.fn(() => false) },
+}));
+jest.mock('../../../../haptics', () => ({ haptics: { select: jest.fn(), tick: jest.fn(), warn: jest.fn() } }));
+jest.mock('../../../../api/queries', () => ({ useChapters: jest.fn(), useVersesByPage: jest.fn() }));
+jest.mock('@react-native-async-storage/async-storage', () =>
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
+);
+
+const frame = { x: 0, y: 0, width: 390, height: 844 };
+const insets = { top: 0, bottom: 0, left: 0, right: 0 };
+const wrap = (el: ReactElement) => <SafeAreaProvider initialMetrics={{ frame, insets }}>{el}</SafeAreaProvider>;
+
+const PAGE = 3;
+const WORDS_PER_LINE = 4;
+
+function word(key: string, position: number, line: number, charType = 'word'): Word {
+  const text = charType === 'word' ? `كلمةطويلة${line}${position}` : '';
+  return {
+    position,
+    charType,
+    textUthmani: text,
+    textImlaei: text,
+    textIndopak: text,
+    translation: { text: 'gloss', languageName: 'english' },
+    transliteration: { text: 'tr', languageName: 'english' },
+    audioUrl: null,
+    pageNumber: PAGE,
+    lineNumber: line,
+    location: `${key}:${position}`,
+  };
+}
+
+/** One verse per printed line: surah 2 verses 1-7 on lines 1-7, surah 3 verses 1-8 on lines 8-15. */
+const verses: Verse[] = Array.from({ length: 15 }, (_, i) => {
+  const line = i + 1;
+  const chapter = line <= 7 ? 2 : 3;
+  const verseNumber = line <= 7 ? line : line - 7;
+  const key = `${chapter}:${verseNumber}`;
+  return {
+    id: line,
+    verseKey: key,
+    verseNumber,
+    textUthmani: '',
+    pageNumber: PAGE,
+    juzNumber: 1,
+    words: [
+      ...Array.from({ length: WORDS_PER_LINE }, (_, p) => word(key, p + 1, line)),
+      word(key, WORDS_PER_LINE + 1, line, 'end'),
+    ],
+    translations: [],
+  };
+});
+
+const chapters = [
+  { id: 2, nameArabic: 'البقرة', nameSimple: 'Al-Baqarah', revelationPlace: 'madinah', versesCount: 286, bismillahPre: true },
+  { id: 3, nameArabic: 'آل عمران', nameSimple: 'Ali Imran', revelationPlace: 'madinah', versesCount: 200, bismillahPre: true },
+] as unknown as Chapter[];
+
+const props = {
+  pageNumber: PAGE,
+  width: 390,
+  script: 'uthmani' as const,
+  tajweed: false,
+  readerStyle: 'classic' as const,
+  highlightStyle: 'classic' as const,
+  playingVerseKey: null,
+  startingVerseKey: null,
+  onVersePress: jest.fn(),
+};
+
+const allWordText = verses.flatMap((v) => v.words.filter((w) => w.charType === 'word').map((w) => w.textUthmani));
+
+beforeEach(() => {
+  (useVersesByPage as jest.Mock).mockImplementation((page: number) => ({
+    data: verses.filter((v) => v.pageNumber === page),
+    isLoading: false,
+  }));
+  (useChapters as jest.Mock).mockReturnValue({ data: chapters });
+});
+
+describe('FreeroamPage', () => {
+  it('at minimum zoom sets the fixed 15-line page', async () => {
+    await render(wrap(<FreeroamPage {...props} zoom={ZOOM.min} />));
+    for (let line = 1; line <= 15; line += 1) {
+      expect(screen.getByTestId(`line-${PAGE}:${line}`)).toBeTruthy();
+    }
+    expect(screen.queryByTestId(`freeroam-reflow-${PAGE}`)).toBeNull();
+  });
+
+  it('when zoomed in reflows into a different number of lines with the same words in the same order', async () => {
+    await render(wrap(<FreeroamPage {...props} zoom={1.6} />));
+    const reflow = screen.getByTestId(`freeroam-reflow-${PAGE}`);
+    const lines = screen.getAllByTestId(/^freeroam-line-/);
+    expect(lines.length).not.toBe(15);
+    expect(reflow).toBeTruthy();
+    const drawn = screen
+      .getAllByTestId(/^freeroam-word-/)
+      .map((node) => node.props.testID as string)
+      .filter((id) => !id.endsWith(':end'));
+    expect(drawn).toEqual(verses.flatMap((v) => v.words.filter((w) => w.charType === 'word').map((w) => `freeroam-word-${w.location}`)));
+    expect(allWordText.length).toBe(15 * WORDS_PER_LINE);
+  });
+
+  it('draws a page divider carrying the page number after the page', async () => {
+    await render(wrap(<FreeroamPage {...props} zoom={ZOOM.min} />));
+    const divider = screen.getByTestId(`freeroam-divider-${PAGE}`);
+    expect(divider).toHaveTextContent(String(PAGE));
+  });
+
+  it('draws one surah banner for each surah that starts on the page', async () => {
+    await render(wrap(<FreeroamPage {...props} zoom={1.6} />));
+    expect(screen.getAllByTestId('mushaf-chapter-header')).toHaveLength(2);
+  });
+});
