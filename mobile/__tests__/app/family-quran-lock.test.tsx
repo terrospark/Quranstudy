@@ -118,7 +118,9 @@ describe('Parent Quran Lock screen', () => {
     expect(screen.getByText(/Usage Access lets your child's phone see which app is open/)).toBeTruthy();
     expect(screen.getByText(/Both permissions are turned on from your child's phone/)).toBeTruthy();
     expect(screen.getByText(/Jariya can tell you if these permissions are turned off/)).toBeTruthy();
-    expect(screen.getByText('You can turn Quran Lock off at any time.')).toBeTruthy();
+    expect(screen.getByText(/Phone, calls and Settings/)).toBeTruthy();
+    expect(screen.getByText(/has not checked in with Jariya for a day, Quran Lock turns itself off/)).toBeTruthy();
+    expect(screen.getByText(/You can also turn it off at any time/)).toBeTruthy();
     expect(screen.queryByText(/your parent/i)).toBeNull();
     expect(screen.queryByText(/this phone/i)).toBeNull();
   });

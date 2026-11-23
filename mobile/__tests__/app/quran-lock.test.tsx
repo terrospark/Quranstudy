@@ -125,7 +125,9 @@ describe('Quran Lock child screen', () => {
     expect((await find(() => screen.getByText('Before you turn this on')))).toBeTruthy();
     expect(screen.getByText(/Usage Access lets this phone see which app is open/)).toBeTruthy();
     expect(screen.getByText(/Jariya never sends which apps you use/)).toBeTruthy();
-    expect(screen.getByText(/Jariya tells your parent if these permissions are turned off/)).toBeTruthy();
+    expect(screen.getByText(/Jariya can tell your parent if these permissions are turned off/)).toBeTruthy();
+    expect(screen.getByText(/Phone, calls and Settings/)).toBeTruthy();
+    expect(screen.getByText(/has not checked in with Jariya for a day, Quran Lock turns itself off/)).toBeTruthy();
     expect(screen.queryByText(/stays on this phone/)).toBeNull();
     expect(puts()).toHaveLength(0);
     await fireEvent.press(screen.getByLabelText('I understand, turn on Quran Lock'));
