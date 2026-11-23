@@ -170,7 +170,9 @@ const dailyPortionQuery = (learnerId: string | null) => ({
   staleTime: LIVE_STALE_MS,
   enabled: !!learnerId,
   queryFn: async ({ signal }: { signal: AbortSignal }): Promise<DailyPortionState> =>
-    parseDailyPortion(await api(`/v1/learners/${learnerId}/daily-portion?date=${localDate()}`, { signal })),
+    // No `date`: the server resolves "today" in the stored time zone, the same day the Quran Lock
+    // and doneDate() use, so the Today screen and the done tap always agree.
+    parseDailyPortion(await api(`/v1/learners/${learnerId}/daily-portion`, { signal })),
 });
 
 export const useDailyPortion = (learnerId: string | null) => useQuery<DailyPortionState>(dailyPortionQuery(learnerId));

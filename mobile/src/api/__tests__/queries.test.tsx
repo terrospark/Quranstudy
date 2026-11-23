@@ -8,7 +8,7 @@ import { api } from '../client';
 import { useFamilyWeek } from '../family';
 import { unlockForToday } from '../../features/quranLock/sync';
 import { dateInTimeZone } from '../dates';
-import { doneDate, localDate, useActiveLearnerId, useMarkDone } from '../queries';
+import { doneDate, localDate, useActiveLearnerId, useDailyPortion, useMarkDone } from '../queries';
 import type { DailyPortionState } from '../types';
 
 jest.mock('../client', () => {
@@ -140,6 +140,13 @@ describe('done date time zone', () => {
       settings: { unit: 'ayahs', amount: 2, reminderTime: null, timezone: 'Not/AZone' },
     });
     expect(doneDate(qc, 'bad', instant)).toBe(localDate(instant));
+  });
+
+  it('asks for today without a client date, so the server uses the stored zone like the done tap', async () => {
+    apiMock.mockResolvedValue(dailyPortionJson(2, []));
+    const { result } = await renderHook(() => useDailyPortion('a'), { wrapper });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(apiMock.mock.calls[0][0]).toBe('/v1/learners/a/daily-portion');
   });
 
   it('sends the stored-zone date in the done request body', async () => {
