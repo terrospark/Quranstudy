@@ -529,3 +529,24 @@ export const MUSHAF_INK_PAD_EM = 0.4;
 export function mushafInkPad(fontSize: number, extraEm = 0): number {
   return Math.round(fontSize * Math.max(MUSHAF_INK_PAD_EM, extraEm) * 100) / 100;
 }
+
+/**
+ * Marks and long strokes also reach past a line's box vertically: the line box is only 1.35–1.72em
+ * tall, while stacked Arabic marks stand 1.2–2.9em above the baseline. Per face, how far (in ems)
+ * the tallest/lowest ink of any string it draws reaches beyond the box, under both ways iOS places
+ * the baseline in a short line box (centred, or with the descent kept at the bottom), plus 0.03em.
+ * Measured over every drawn string; padding the Text by this much (and pulling it back with an
+ * equal negative margin) keeps the layout unchanged and gives the ink its room.
+ */
+export const MUSHAF_INK_PAD_Y_EM: Readonly<Record<string, { top: number; bottom: number }>> = {
+  qcf: { top: 0.9, bottom: 0.45 },
+  UthmanicHafs: { top: 0.49, bottom: 0.28 },
+  ScheherazadeNew: { top: 1.09, bottom: 0.83 },
+  NotoNastaliqUrdu: { top: 1.84, bottom: 0.62 },
+};
+
+/** Vertical ink padding for a word drawn in `face` (a font family, or 'qcf' for the page fonts). */
+export function mushafInkPadY(fontSize: number, face: string): { top: number; bottom: number } {
+  const em = MUSHAF_INK_PAD_Y_EM[face] ?? MUSHAF_INK_PAD_Y_EM.NotoNastaliqUrdu!;
+  return { top: Math.round(fontSize * em.top * 100) / 100, bottom: Math.round(fontSize * em.bottom * 100) / 100 };
+}

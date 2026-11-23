@@ -17,6 +17,7 @@ import {
   MUSHAF_CHROME_MAX_FONT_SCALE,
   mushafFallbackMaxFont,
   mushafInkPad,
+  mushafInkPadY,
   type MushafLineFit,
   type MushafPageFit,
 } from './mushafLayout';
@@ -596,6 +597,16 @@ const MushafWord = memo(function MushafWord({
   const resolvedFontFamily = useQcf ? qcfFamily! : (token.marker ? 'UthmanicHafs' : family);
 
   const inkPad = mushafInkPad(fontSize, useQcf ? QCF_INK_OVERHANG_EM[`${token.word.v2Page ?? ''}|${token.codeV2}`] : 0);
+  const padY = mushafInkPadY(fontSize, useQcf ? 'qcf' : resolvedFontFamily);
+  // The drawn box is larger than the layout slot on every side; the negative margins cancel it.
+  const inkBox = {
+    paddingHorizontal: inkPad,
+    marginHorizontal: -inkPad,
+    paddingTop: padY.top,
+    paddingBottom: padY.bottom,
+    marginTop: -padY.top,
+    marginBottom: -padY.bottom,
+  };
   const isLit = Boolean(active || startingVerse || highlight || mark || preview);
   const Surface = isLit ? WordSurface : View;
 
@@ -637,8 +648,7 @@ const MushafWord = memo(function MushafWord({
                     fontFamily: resolvedFontFamily,
                     fontSize,
                     lineHeight,
-                    paddingHorizontal: inkPad,
-                    marginHorizontal: -inkPad,
+                    ...inkBox,
                     color: token.marker ? (medallionColor ?? ink) : accent,
                   },
                   ...(Platform.OS === 'ios' ? [{
@@ -653,8 +663,7 @@ const MushafWord = memo(function MushafWord({
                     fontFamily: resolvedFontFamily,
                     fontSize,
                     lineHeight,
-                    paddingHorizontal: inkPad,
-                    marginHorizontal: -inkPad,
+                    ...inkBox,
                     color: token.marker ? (medallionColor ?? ink) : ink,
                   },
                 ]
