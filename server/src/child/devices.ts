@@ -30,15 +30,22 @@ export async function revokeDevices(
   now: Date,
 ): Promise<number> {
   const rows = await db.asService(async (q) => {
-    const { rows } = await q.query<{ auth_user_id: string }>(
+    const { rows } = await q.query<{ id: string; auth_user_id: string }>(
       `update child_devices set revoked_at = $4
         where revoked_at is null
           and ($1::uuid is null or parent_account_id = $1)
           and ($2::uuid is null or learner_id = $2)
           and ($3::uuid is null or id = $3)
-        returning auth_user_id`,
+        returning id, auth_user_id`,
       [scope.accountId ?? null, scope.learnerId ?? null, scope.deviceId ?? null, now],
     );
+    // A revoked phone can no longer be the Quran Lock device.
+    if (rows.length > 0) {
+      await q.query(
+        'update quran_lock_settings set device_id = null, updated_at = $2 where device_id = any($1::uuid[])',
+        [rows.map((r) => r.id), now],
+      );
+    }
     return rows;
   });
   await Promise.allSettled(rows.map((r) => authAdmin.deleteUser(r.auth_user_id)));
@@ -47,7 +54,7 @@ export async function revokeDevices(
 
 /** Routes a child device may call. The learner in the path must be the device's own learner. */
 const LEARNER_AREAS =
-  /^\/v1\/learners\/([0-9a-f-]{36})\/(daily-portion|hifz|reading|plans|vocab|habits|reviews|profile|lessons|word-path|settings)(\/.*)?$/i;
+  /^\/v1\/learners\/([0-9a-f-]{36})\/(daily-portion|hifz|reading|plans|vocab|habits|reviews|profile|lessons|word-path|settings|quran-lock)(\/.*)?$/i;
 const OPEN_PATHS = new Set(['/v1/me', '/v1/algorithm-version', '/v1/lessons']);
 
 export function childMayCall(method: string, path: string, learnerId: string): boolean {

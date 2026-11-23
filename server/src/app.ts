@@ -1,4 +1,5 @@
 import { childGuard } from './child/devices.js';
+import { quranLockRoutes } from './quranLock/routes.js';
 import { childDeviceRoutes, childParentRoutes } from './child/routes.js';
 import Fastify, { type FastifyInstance } from 'fastify';
 import sensible from '@fastify/sensible';
@@ -153,6 +154,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
         await childParentRoutes(scope, userData);
         await childDeviceRoutes(scope, { ...userData, signedIn: true });
         await accountRoutes(scope, userData);
+        await quranLockRoutes(scope, userData);
         await progressRoutes(scope, {
           ...userData,
           meta: deps.meta ?? (content ? createQuranMeta(content) : null),
