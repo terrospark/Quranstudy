@@ -23,6 +23,7 @@ import { localDate } from './dates';
 import { recitationQuery } from './recitationQuery';
 import { readCachedPageVerses, writeCachedPageVerses } from '../features/reader/qcfFont';
 import { MADANI_EDITION, type MushafEdition } from '../features/reader/mushafEditions';
+import { unlockForToday } from '../features/quranLock/sync';
 
 type Json = Record<string, unknown>;
 const list = (body: unknown, key: string): unknown[] => {
@@ -203,6 +204,9 @@ export function useMarkDone(learnerId: string | null) {
   return useMutation({
     mutationFn: async (verseKey: string) => {
       if (!learnerId) throw new ApiError(0, 'no_learner', 'Choose a learner first.');
+      // TODO(quran-lock): this is the device-local date, but the server's Quran Lock
+      // evaluates "today" in daily_portion_settings.timezone. They can disagree
+      // (travel, device clock zone), so a done tap may count toward a different day.
       const date = localDate();
       const requestId = createRequestId();
       const path = `/v1/learners/${learnerId}/daily-portion/done`;
@@ -228,6 +232,16 @@ export function useMarkDone(learnerId: string | null) {
             remaining: Math.max(0, previous.portion.remaining - 1),
           },
         });
+        // Goal met on this tap: lift Quran Lock locally right away. The done write is
+        // in the outbox, so the server reconciles on the next check-in. Must never
+        // throw into the mutation, and is a no-op when no lock is active here.
+        if (qc.getQueryData<DailyPortionState>(key)?.portion?.remaining === 0) {
+          try {
+            void Promise.resolve(unlockForToday(Date.now, learnerId ?? undefined)).catch(() => {});
+          } catch {
+            // ignore
+          }
+        }
       }
       return { previous };
     },

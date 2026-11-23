@@ -70,7 +70,8 @@
       "expo-sharing",
       "expo-asset",
       "expo-location",
-      "expo-notifications"
+      "expo-notifications",
+      "expo-background-task"
     ],
     "scheme": "jariya",
     "experiments": {
