@@ -547,7 +547,7 @@ export const copy = Object.freeze({
     "Quran Lock blocks other apps from the Lock Start Time until today's daily goal is done. Apps on your allowed list stay open, and Jariya shows its own screen instead of the blocked app.",
     'Usage Access lets this phone see which app is open right now, so Jariya knows when to step in. It is not recorded.',
     'Display over other apps lets Jariya show its screen on top of a blocked app.',
-    'No app names and no app usage are sent anywhere. Everything stays on this phone.',
+    "Jariya never sends which apps you use or what you do in them. Only the apps your parent chooses to keep open are saved to your family's account, and Jariya tells your parent if these permissions are turned off.",
     'Your parent can turn Quran Lock off at any time.',
   ],
   quranLockConfirm: 'I understand, turn on Quran Lock',

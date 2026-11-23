@@ -124,7 +124,9 @@ describe('Quran Lock child screen', () => {
     // Disclosure first: nothing is sent yet.
     expect((await find(() => screen.getByText('Before you turn this on')))).toBeTruthy();
     expect(screen.getByText(/Usage Access lets this phone see which app is open/)).toBeTruthy();
-    expect(screen.getByText(/No app names and no app usage are sent anywhere/)).toBeTruthy();
+    expect(screen.getByText(/Jariya never sends which apps you use/)).toBeTruthy();
+    expect(screen.getByText(/Jariya tells your parent if these permissions are turned off/)).toBeTruthy();
+    expect(screen.queryByText(/stays on this phone/)).toBeNull();
     expect(puts()).toHaveLength(0);
     await fireEvent.press(screen.getByLabelText('I understand, turn on Quran Lock'));
     await waitFor(() => expect(puts()).toHaveLength(1));
@@ -161,7 +163,7 @@ describe('Quran Lock child screen', () => {
     expect(puts()).toHaveLength(1);
   });
 
-  it('shows a calm message when the parent has not set a PIN', async () => {
+  it('shows a calm message when the parent has not set a PIN (parent_pin_required)', async () => {
     mockApi.mockImplementation(async (_p: string, init?: { method?: string }) => {
       if (init?.method === 'PUT') throw new ApiError(409, 'parent_pin_required', 'Set a parent PIN first');
       return VIEW;

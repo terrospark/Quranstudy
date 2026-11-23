@@ -20,7 +20,7 @@ const leave = () => (router.canGoBack() ? router.back() : router.replace('/today
 /** Calm wording for the errors a child can meet; anything else shows the server's own message. */
 function friendly(e: unknown): string {
   if (e instanceof ApiError) {
-    if (e.code === 'parent_pin_required' || e.code === 'no_pin') return copy.quranLockPinNeeded;
+    if (e.code === 'parent_pin_required') return copy.quranLockPinNeeded;
     if (e.code === 'daily_goal_required') return copy.quranLockGoalNeeded;
     if (e.code === 'consent_required') return copy.quranLockNoConsent;
     return e.message || copy.quranLockGeneric;
