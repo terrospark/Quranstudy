@@ -1165,6 +1165,24 @@ describe('user-friendly reader controls', () => {
     expect(useReaderSettings.getState().layout).toBe('wordByWord');
   });
 
+  it('selects and lights the whole ayah on tap in Freeroam, without playing it, and a second tap clears it', async () => {
+    useReaderSettings.setState({ layout: 'freeroam' });
+    (useChapters as jest.Mock).mockReturnValue({ data: [baqarah], isLoading: false, error: null });
+    (useVerses as jest.Mock).mockReturnValue({ data: baqarahVerses, isLoading: false, error: null, refetch: jest.fn() });
+    (useVersesByPage as jest.Mock).mockImplementation(onEveryPage(baqarahVerses, 2));
+    (actions.playChapter as jest.Mock).mockClear();
+    await render(wrap(<ReaderScreen chapter={2} />));
+
+    const surface = () => StyleSheet.flatten(screen.getByTestId('mushaf-word-surface-2:2:1').props.style)?.backgroundColor;
+    expect(surface()).toBe('transparent');
+    await fireEvent.press(screen.getByTestId('mushaf-word-2:2:1'));
+    expect(surface()).not.toBe('transparent');
+    expect(actions.playChapter).not.toHaveBeenCalled();
+
+    await fireEvent.press(screen.getByTestId('mushaf-word-2:2:1'));
+    expect(surface()).toBe('transparent');
+  });
+
   it('opens Freeroam at the page of the requested ayah', async () => {
     useReaderSettings.setState({ layout: 'freeroam' });
     (useChapters as jest.Mock).mockReturnValue({ data: [baqarah], isLoading: false, error: null });

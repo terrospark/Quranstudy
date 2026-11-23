@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { prefetchAdjacentPages, useChapters } from '../../api/queries';
 import type { TafsirReadingStyle } from '../../theme/readingStyles';
 import { useA11y } from '../../ui/a11y';
+import { haptics } from '../../haptics';
 import { FreeroamBar } from './freeroam/FreeroamBar';
 import { FreeroamHeader } from './freeroam/FreeroamHeader';
 import { FreeroamPage } from './freeroam/FreeroamPage';
@@ -40,7 +41,6 @@ export interface FreeroamReaderProps {
   bottom: number;
   /** Reports the bar's height so the player pill can sit above it. */
   onBarLayout?: (height: number) => void;
-  onVersePress: (verseKey: string) => void;
   onClose: () => void;
   onOpenMap: () => void;
   onSwitchLayout: () => void;
@@ -66,7 +66,6 @@ export function FreeroamReader({
   startingVerseKey,
   bottom,
   onBarLayout,
-  onVersePress,
   onClose,
   onOpenMap,
   onSwitchLayout,
@@ -92,12 +91,13 @@ export function FreeroamReader({
   const { zoom, hudZoom, gesture, previewStyle, onLayout } = usePinchReflow();
   const { reduceMotion } = useA11y();
   const [tapped, setTapped] = useState<{ verseKey: string; page: number } | null>(null);
+  // Tapping an ayah selects it, lighting the whole ayah; tapping it again, or another, moves on.
   const handleVersePress = useCallback(
     (verseKey: string) => {
-      setTapped({ verseKey, page: position.page });
-      onVersePress(verseKey);
+      void haptics.select();
+      setTapped((previous) => (previous?.verseKey === verseKey ? null : { verseKey, page: position.page }));
     },
-    [onVersePress, position.page],
+    [position.page],
   );
 
   const listRef = useRef<React.ComponentRef<typeof FlashList<number>>>(null);
@@ -123,7 +123,10 @@ export function FreeroamReader({
   });
   // A tap only stands for the Translation button while it is still on or next to the page in view.
   const tappedVerseKey = tapped && Math.abs(tapped.page - position.page) <= 1 ? tapped.verseKey : null;
-  const visibleVerse = useCallback(() => position.verse, [position.verse]);
+  // Play, Bookmarks and Share act on the selected ayah while it is in this surah, else the one in view.
+  const shownChapterId = position.chapter || chapter;
+  const selectedVerse = tappedVerseKey?.startsWith(`${shownChapterId}:`) ? Number(tappedVerseKey.split(':')[1]) : null;
+  const visibleVerse = useCallback(() => selectedVerse ?? position.verse, [selectedVerse, position.verse]);
 
   const { onViewableChange } = position;
   const onViewableItemsChanged = useCallback(
@@ -152,11 +155,12 @@ export function FreeroamReader({
         highlightStyle={highlightStyle}
         playingVerseKey={playingVerseKey}
         startingVerseKey={startingVerseKey}
+        selectedVerseKey={tapped?.verseKey ?? null}
         onVersePress={handleVersePress}
         fontScale={fontScale}
       />
     ),
-    [zoom, width, script, tajweed, readerStyle, highlightStyle, playingVerseKey, startingVerseKey, handleVersePress, fontScale],
+    [zoom, width, script, tajweed, readerStyle, highlightStyle, playingVerseKey, startingVerseKey, tapped, handleVersePress, fontScale],
   );
 
   const shownChapter = position.chapter || chapter;

@@ -394,6 +394,8 @@ interface MushafLineProps {
   preview?: ReadonlySet<string>;
   /** Tapping an ayah number toggles the ayah's mark. Kept stable so MushafWord's memo holds. */
   onMarkerPress?: (verseKey: string) => void;
+  /** When given, tapping any word or ayah number calls this instead of opening the word sheet. Kept stable. */
+  onAyahPress?: (verseKey: string) => void;
   /** Colour of the ornate ayah medallion (from the Mushaf style). */
   medallionColor?: string;
   /** The single active word (`verseKey:position`), scoped to this line so unaffected lines skip re-render. */
@@ -419,6 +421,7 @@ export const MushafLine = memo(function MushafLine({
   ayahMarks,
   preview,
   onMarkerPress,
+  onAyahPress,
   medallionColor,
   activeWordKey,
   mushafStyle: mushafStyleProp,
@@ -490,6 +493,7 @@ export const MushafLine = memo(function MushafLine({
             preview={preview?.has(token.word.location) ?? false}
             verseKey={token.verseKey}
             onMarkerPress={onMarkerPress}
+            onAyahPress={onAyahPress}
             medallionColor={medallionColor}
             active={!token.marker && activeWordKey === token.key}
           />
@@ -521,6 +525,7 @@ const MushafWord = memo(function MushafWord({
   preview,
   verseKey,
   onMarkerPress,
+  onAyahPress,
   medallionColor,
   active,
 }: {
@@ -545,6 +550,7 @@ const MushafWord = memo(function MushafWord({
   preview?: boolean;
   verseKey: string;
   onMarkerPress?: (verseKey: string) => void;
+  onAyahPress?: (verseKey: string) => void;
   medallionColor?: string;
   active: boolean;
 }) {
@@ -571,13 +577,17 @@ const MushafWord = memo(function MushafWord({
 
   const handlePress = useCallback((event: { stopPropagation: () => void }) => {
     event.stopPropagation();
+    if (onAyahPress) {
+      onAyahPress(verseKey);
+      return;
+    }
     if (token.marker) {
       onMarkerPress?.(verseKey);
       return;
     }
     markTipSeen('reader');
     router.push(`/reader/word?loc=${token.word.location}`);
-  }, [onMarkerPress, token.marker, token.word.location, verseKey]);
+  }, [onAyahPress, onMarkerPress, token.marker, token.word.location, verseKey]);
 
   const handleLongPress = useCallback((event: { stopPropagation: () => void }) => {
     event.stopPropagation();

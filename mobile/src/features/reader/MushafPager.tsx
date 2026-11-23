@@ -672,6 +672,7 @@ export const MushafPageLines = memo(function MushafPageLines({
   words,
   ayahs,
   toggleAyah,
+  onAyahPress,
 }: {
   page: MushafPage;
   chapter: number;
@@ -691,6 +692,8 @@ export const MushafPageLines = memo(function MushafPageLines({
   words: ReturnType<typeof useMushafHighlights.getState>['words'];
   ayahs: ReturnType<typeof useMushafHighlights.getState>['ayahs'];
   toggleAyah: (verseKey: string) => void;
+  /** Freeroam: a tap on any word selects its ayah instead of opening the word sheet. */
+  onAyahPress?: (verseKey: string) => void;
 }) {
   const fit = useMushafLayout()?.pageFit(page.pageNumber) ?? null;
   // Subscribe once per page and scope `activeWordKey` strictly to the line holding the active
@@ -730,6 +733,7 @@ export const MushafPageLines = memo(function MushafPageLines({
               marks={words}
               ayahMarks={ayahs}
               onMarkerPress={toggleAyah}
+              onAyahPress={onAyahPress}
               medallionColor={style.medallion}
               activeWordKey={lineActiveWordKey}
               mushafStyle={style}

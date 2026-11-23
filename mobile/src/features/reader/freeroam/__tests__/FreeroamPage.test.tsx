@@ -1,4 +1,5 @@
-import { render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import type { ReactElement } from 'react';
 import { useChapters, useVersesByPage } from '../../../../api/queries';
@@ -120,5 +121,39 @@ describe('FreeroamPage', () => {
   it('draws one surah banner for each surah that starts on the page', async () => {
     await render(wrap(<FreeroamPage {...props} zoom={1.6} />));
     expect(screen.getAllByTestId('mushaf-chapter-header')).toHaveLength(2);
+  });
+
+  describe('tapping an ayah', () => {
+    const fill = (id: string) => StyleSheet.flatten(screen.getByTestId(id).props.style)?.backgroundColor;
+
+    it('reports the ayah when a reflowed word is pressed', async () => {
+      const onVersePress = jest.fn();
+      await render(wrap(<FreeroamPage {...props} onVersePress={onVersePress} zoom={1.6} />));
+      await fireEvent.press(screen.getByTestId('freeroam-word-2:3:2'));
+      expect(onVersePress).toHaveBeenCalledWith('2:3');
+    });
+
+    it('lights every word of the selected ayah and no other when reflowed', async () => {
+      await render(wrap(<FreeroamPage {...props} selectedVerseKey="2:3" zoom={1.6} />));
+      const ofAyah = screen.getAllByTestId(/^freeroam-word-2:3:/).map((node) => node.props.testID as string);
+      expect(ofAyah.length).toBeGreaterThan(4);
+      for (const id of ofAyah) expect(fill(id)).toBeTruthy();
+      expect(fill('freeroam-word-2:4:1')).toBeUndefined();
+    });
+
+    it('reports the ayah, instead of opening the word sheet, when a fixed-page word is pressed', async () => {
+      const onVersePress = jest.fn();
+      await render(wrap(<FreeroamPage {...props} onVersePress={onVersePress} zoom={ZOOM.min} />));
+      await fireEvent.press(screen.getByTestId('mushaf-word-2:3:2'));
+      expect(onVersePress).toHaveBeenCalledWith('2:3');
+      expect(jest.requireMock('expo-router').router.push).not.toHaveBeenCalled();
+    });
+
+    it('lights the selected ayah on the fixed page too', async () => {
+      await render(wrap(<FreeroamPage {...props} selectedVerseKey="2:3" zoom={ZOOM.min} />));
+      const surface = (id: string) => StyleSheet.flatten(screen.getByTestId(`mushaf-word-surface-${id}`).props.style)?.backgroundColor;
+      expect(surface('2:3:1')).not.toBe('transparent');
+      expect(surface('2:4:1')).toBe('transparent');
+    });
   });
 });

@@ -5,7 +5,8 @@ import { useChapters, useVersesByPage } from '../../../api/queries';
 import type { Chapter } from '../../../api/types';
 import { useJariya } from '../../../theme/theme';
 import type { TafsirReadingStyle } from '../../../theme/readingStyles';
-import { markStyle, verseHighlight } from '../highlight';
+import { GLOW_HEX, markStyle, verseHighlight } from '../highlight';
+import { withAlpha } from '../../../theme/contrast';
 import { MushafPageLayoutProvider, drawnToken, isMushafLineCentered, type MushafMarkStyles, type MushafToken } from '../MushafLines';
 import { MushafPageLines, MushafSurahPanel, emptyPage } from '../MushafPager';
 import { mushafEdition } from '../mushafEditions';
@@ -18,7 +19,7 @@ import { useReaderSettings, type HighlightStyle, type Script } from '../readerSe
 import { mushafFace } from '../script';
 import { parseTajweed, tajweedColour } from '../tajweed';
 import { PageDivider } from './PageDivider';
-import { reflowTokens } from './reflow';
+import { reflowTokens, tokenAdvance } from './reflow';
 import { isFixedPage, reflowFontSize } from './zoom';
 
 /** The fixed page is set on a block this many times as tall as it is wide. Tunable. */
@@ -28,6 +29,8 @@ const REFLOW_SIDE_PAD = 20;
 /** Font size of reflowed text at zoom 1. */
 const REFLOW_BASE_FONT = 22;
 const REFLOW_LINE_RATIO = 1.9;
+/** Gap between words on a line that is not stretched to the column. */
+const REFLOW_GAP_RATIO = 0.28;
 
 export interface FreeroamPageProps {
   pageNumber: number;
@@ -39,7 +42,10 @@ export interface FreeroamPageProps {
   highlightStyle: HighlightStyle;
   playingVerseKey: string | null;
   startingVerseKey: string | null;
+  /** A tap on any word of an ayah. */
   onVersePress: (verseKey: string) => void;
+  /** The ayah the reader tapped, highlighted whole. */
+  selectedVerseKey?: string | null;
   fontScale?: number;
   fadeMs?: number;
 }
@@ -49,13 +55,14 @@ export interface FreeroamPageProps {
  * fixed 15-line Mushaf page; zoomed in, the same words are broken into new lines to fit.
  */
 export const FreeroamPage = memo(function FreeroamPage(props: FreeroamPageProps) {
-  const { pageNumber, zoom, width, script, tajweed, fontScale = 1 } = props;
+  const { pageNumber, zoom, width, script, tajweed, fontScale = 1, selectedVerseKey = null } = props;
   const j = useJariya();
   const style = getMushafStyle(useReaderSettings((s) => s.mushafStyle));
   const glowColour = useReaderSettings((s) => s.glowColour);
   const words = useMushafHighlights((state) => state.words);
   const ayahs = useMushafHighlights((state) => state.ayahs);
   const toggleAyah = useMushafHighlights((state) => state.toggleAyah);
+  const markerColour = useMushafHighlights((state) => state.colour);
   const { data: chapters } = useChapters();
   const query = useVersesByPage(pageNumber, undefined, mushafEdition(script));
   const fixed = isFixedPage(zoom);
@@ -92,11 +99,11 @@ export const FreeroamPage = memo(function FreeroamPage(props: FreeroamPageProps)
           markStyles={markStyles}
           qcfFamily={qcfFamily}
           words={words}
-          ayahs={ayahs}
+          ayahs={selectedVerseKey ? { ...ayahs, [selectedVerseKey]: markerColour } : ayahs}
           toggleAyah={toggleAyah}
         />
       ) : (
-        <ReflowedPage {...props} page={page} byChapter={byChapter} style={style} />
+        <ReflowedPage {...props} page={page} byChapter={byChapter} style={style} selectionTint={withAlpha(GLOW_HEX[markerColour], 0.22)} />
       )}
       <PageDivider pageNumber={pageNumber} />
     </View>
@@ -163,6 +170,7 @@ function FixedPage(p: FixedProps) {
           words={p.words}
           ayahs={p.ayahs}
           toggleAyah={p.toggleAyah}
+          onAyahPress={p.onVersePress}
         />
       </MushafPageLayoutProvider>
     </View>
@@ -205,8 +213,15 @@ function ReflowedPage({
   tajweed,
   readerStyle,
   playingVerseKey,
+  selectedVerseKey = null,
+  selectionTint,
   onVersePress,
-}: FreeroamPageProps & { page: MushafPage; byChapter: Map<number, Chapter>; style: ReturnType<typeof getMushafStyle> }) {
+}: FreeroamPageProps & {
+  page: MushafPage;
+  byChapter: Map<number, Chapter>;
+  style: ReturnType<typeof getMushafStyle>;
+  selectionTint: string;
+}) {
   const face = mushafFace(script);
   const fontSize = reflowFontSize(zoom, REFLOW_BASE_FONT);
   const columnWidth = width - 2 * REFLOW_SIDE_PAD;
@@ -240,25 +255,37 @@ function ReflowedPage({
               const last = i === segment.lines.length - 1;
               const justify = !last && !segment.centred;
               const key = lineIndex++;
+              // The space between words, so a lit ayah can be painted across it as one band.
+              const spare = columnWidth - line.reduce((sum, token) => sum + tokenAdvance(token, face.family, fontSize, tajweed), 0);
+              const gap = justify && line.length > 1 ? Math.max(0, spare / (line.length - 1)) : fontSize * REFLOW_GAP_RATIO;
               return (
                 <View
                   key={`${page.pageNumber}-${key}`}
                   testID={`freeroam-line-${page.pageNumber}-${key}`}
-                  style={[styles.line, { justifyContent: justify ? 'space-between' : 'center', minHeight: fontSize * REFLOW_LINE_RATIO, gap: justify ? 0 : fontSize * 0.28 }]}
+                  style={[styles.line, { justifyContent: justify ? 'space-between' : 'center', minHeight: fontSize * REFLOW_LINE_RATIO, gap: justify ? 0 : fontSize * REFLOW_GAP_RATIO }]}
                 >
-                  {line.map((token) => (
-                    <ReflowWord
-                      key={token.key}
-                      token={token}
-                      family={face.family}
-                      fontSize={fontSize}
-                      tajweed={tajweed}
-                      readerStyle={readerStyle}
-                      style={style}
-                      playing={token.verseKey === playingVerseKey}
-                      onPress={onVersePress}
-                    />
-                  ))}
+                  {line.map((token, index) => {
+                    const lit = (t: MushafToken | undefined) => !!t && (t.verseKey === playingVerseKey || t.verseKey === selectedVerseKey);
+                    const joins = (other: MushafToken | undefined) => lit(token) && !!other && other.verseKey === token.verseKey;
+                    return (
+                      <ReflowWord
+                        key={token.key}
+                        token={token}
+                        family={face.family}
+                        fontSize={fontSize}
+                        tajweed={tajweed}
+                        readerStyle={readerStyle}
+                        style={style}
+                        playing={token.verseKey === playingVerseKey}
+                        selected={token.verseKey === selectedVerseKey}
+                        selectionTint={selectionTint}
+                        // Lines run right to left: the earlier word is on the right, the later on the left.
+                        bridgeRight={joins(line[index - 1]) ? gap / 2 : 0}
+                        bridgeLeft={joins(line[index + 1]) ? gap / 2 : 0}
+                        onPress={onVersePress}
+                      />
+                    );
+                  })}
                 </View>
               );
             })}
@@ -277,6 +304,10 @@ const ReflowWord = memo(function ReflowWord({
   readerStyle,
   style,
   playing,
+  selected,
+  selectionTint,
+  bridgeRight,
+  bridgeLeft,
   onPress,
 }: {
   token: MushafToken;
@@ -286,6 +317,11 @@ const ReflowWord = memo(function ReflowWord({
   readerStyle: TafsirReadingStyle;
   style: ReturnType<typeof getMushafStyle>;
   playing: boolean;
+  selected: boolean;
+  selectionTint: string;
+  /** How far the highlight reaches across the gap to a neighbour of the same ayah. */
+  bridgeRight: number;
+  bridgeLeft: number;
   onPress: (verseKey: string) => void;
 }) {
   const drawn = drawnToken(token, tajweed, family);
@@ -296,7 +332,21 @@ const ReflowWord = memo(function ReflowWord({
     <Pressable
       testID={`freeroam-word-${token.key}`}
       onPress={() => onPress(token.verseKey)}
-      style={[styles.word, playing && { backgroundColor: style.highlight, borderRadius: 6 }]}
+      style={[
+        styles.word,
+        (playing || selected) && {
+          backgroundColor: playing ? style.highlight : selectionTint,
+          // The padding and the matching negative margin cancel, so lighting a word never moves it.
+          paddingLeft: bridgeLeft,
+          marginLeft: -bridgeLeft,
+          paddingRight: bridgeRight,
+          marginRight: -bridgeRight,
+          borderTopLeftRadius: bridgeLeft ? 0 : 8,
+          borderBottomLeftRadius: bridgeLeft ? 0 : 8,
+          borderTopRightRadius: bridgeRight ? 0 : 8,
+          borderBottomRightRadius: bridgeRight ? 0 : 8,
+        },
+      ]}
     >
       <Text
         accessibilityLanguage="ar"

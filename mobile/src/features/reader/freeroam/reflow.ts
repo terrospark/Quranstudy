@@ -13,6 +13,12 @@ interface ReflowOptions {
   widthOf?: (token: MushafToken) => number;
 }
 
+/** Advance of one token at `fontSize`, from the baked width tables. */
+export function tokenAdvance(token: MushafToken, family: string, fontSize: number, tajweed = false): number {
+  const drawn = drawnToken(token, tajweed, family);
+  return (mushafWidth(drawn.family, drawn.text) * fontSize) / MUSHAF_MEASURE_SIZE;
+}
+
 /**
  * Breaks a run of Mushaf tokens into lines that fit `columnWidth` at `fontSize`.
  * Greedy, like a text editor: it only decides where lines end. Tokens are never split, changed

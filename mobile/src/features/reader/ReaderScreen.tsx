@@ -620,7 +620,6 @@ export function ReaderScreen({ chapter, initialVerse, initialPage, initialPrint 
         startingVerseKey={highlightedStartingVerseKey}
         bottom={insets.bottom + FREEROAM_BAR_ESTIMATE + 24}
         onBarLayout={setFreeroamBarHeight}
-        onVersePress={onPlayAyah}
         onClose={close}
         onOpenMap={() => router.push('/reader/map')}
         onSwitchLayout={() => {
