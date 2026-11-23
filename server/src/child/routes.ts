@@ -1,16 +1,23 @@
 import { createHash, randomBytes } from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { deriveConsentStatus, type AccountRouteDeps } from '../account/routes.js';
-import type { Queryable } from '../db/db.js';
+import type { AccountRouteDeps } from '../account/routes.js';
 import { currentUser, parseInput } from '../http.js';
 import {
-  LOCK_MINUTES,
   MAX_DEVICES_PER_CHILD,
   MAX_FAILED_TRIES,
   PAIRING_TTL_MINUTES,
   revokeDevices,
 } from './devices.js';
+import {
+  clearFailures,
+  failedTries,
+  hasConsent,
+  LOCKED,
+  noteFailure,
+  pinErrorReply,
+  verifyParentPin,
+} from './parentPin.js';
 import { hashPin, verifyPin } from './pin.js';
 
 const pinSchema = z.string().regex(/^\d{6}$/, 'The PIN must be 6 digits');
@@ -24,37 +31,8 @@ const uuid = z.string().uuid();
 
 const sha256 = (s: string) => createHash('sha256').update(s).digest('hex');
 const WRONG = { error: { code: 'wrong_credentials', message: 'Wrong username or PIN' } };
-const LOCKED = {
-  error: { code: 'locked', message: 'Too many tries. Please wait 15 minutes and try again.' },
-};
 
 type Deps = Pick<AccountRouteDeps, 'db' | 'authAdmin' | 'now'> & { signedIn?: boolean };
-
-async function hasConsent(q: Queryable, accountId: string, now: Date): Promise<boolean> {
-  const { rows } = await q.query<{
-    confirmed_at: Date | null;
-    revoked_at: Date | null;
-    expires_at: Date;
-  }>('select confirmed_at, revoked_at, expires_at from parental_consents where account_id = $1', [
-    accountId,
-  ]);
-  return deriveConsentStatus(rows, now) === 'confirmed';
-}
-
-async function failedTries(q: Queryable, key: string, now: Date): Promise<number> {
-  const since = new Date(now.getTime() - LOCK_MINUTES * 60_000);
-  const { rows } = await q.query<{ n: string }>(
-    'select count(*) as n from child_login_attempts where key = $1 and at > $2',
-    [key, since],
-  );
-  return Number(rows[0]?.n ?? 0);
-}
-
-const noteFailure = (q: Queryable, key: string, now: Date) =>
-  q.query('insert into child_login_attempts (key, at) values ($1, $2)', [key, now]);
-
-const clearFailures = (q: Queryable, key: string) =>
-  q.query('delete from child_login_attempts where key = $1', [key]);
 
 /** Parent-side child login: usernames, PINs, QR pairings and the device list. */
 export async function childParentRoutes(app: FastifyInstance, deps: Deps) {
@@ -325,23 +303,13 @@ export async function childDeviceRoutes(app: FastifyInstance, deps: Deps) {
         .send({ error: { code: 'forbidden', message: 'Not a child device' } });
     const body = parseInput(app, z.object({ parentPin: pinSchema }), req.body);
     const accountId = currentUser(req).id;
-    const key = `parent:${accountId}`;
     const t = now();
-    if ((await db.asService((q) => failedTries(q, key, t))) >= MAX_FAILED_TRIES) {
-      return reply.status(429).send(LOCKED);
+    const check = await verifyParentPin(db, accountId, body.parentPin, t);
+    if (check !== 'ok') {
+      // Sign-out has always answered a missing PIN like a wrong one.
+      const r = pinErrorReply(check === 'no_pin' ? 'wrong_pin' : check);
+      return reply.status(r.status).send(r.body);
     }
-    const stored = await db.asService(async (q) => {
-      const { rows } = await q.query<{ pin_hash: string }>(
-        'select pin_hash from parent_pins where account_id = $1',
-        [accountId],
-      );
-      return rows[0]?.pin_hash ?? null;
-    });
-    if (!(await verifyPin(body.parentPin, stored))) {
-      await db.asService((q) => noteFailure(q, key, t));
-      return reply.status(401).send({ error: { code: 'wrong_pin', message: 'Wrong parent PIN' } });
-    }
-    await db.asService((q) => clearFailures(q, key));
     await revokeDevices(db, authAdmin, { deviceId: child.deviceId }, t);
     return reply.status(204).send();
   });
