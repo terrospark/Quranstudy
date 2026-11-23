@@ -20,6 +20,8 @@ interface Props {
 }
 
 const HEADER_INK = '#FFFFFF';
+/** Majeed's strip is green on every page colour; the night style's own banner colour is gold, so it gets a deep green here. */
+const NIGHT_STRIP = '#14573F';
 
 function Pill({ testID, label, onPress, fill, border }: { testID: string; label: string; onPress: () => void; fill: string; border: string }) {
   return (
@@ -44,7 +46,7 @@ export const FreeroamHeader = memo(function FreeroamHeader({ page, juz, chapterN
   const fill = 'rgba(255,255,255,0.16)';
   const border = 'rgba(255,255,255,0.32)';
   return (
-    <View testID="freeroam-header" style={[styles.strip, { paddingTop: insets.top + 6, backgroundColor: style.bannerFrame }]}>
+    <View testID="freeroam-header" style={[styles.strip, { paddingTop: insets.top + 6, backgroundColor: style.isDark ? NIGHT_STRIP : style.bannerFrame }]}>
       <Pressable accessibilityRole="button" accessibilityLabel={copy.readerBack} onPress={onBack} style={styles.back}>
         <Icon name="back" color={HEADER_INK} size={20} />
       </Pressable>
