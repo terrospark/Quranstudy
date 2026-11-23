@@ -1,6 +1,6 @@
 # Quran Lock: Android spike checklist
 
-Two questions decide whether ADR 0001 works on real phones. Run them on a **physical Android 14 or newer phone** (an emulator does not reproduce vendor battery limits). Write the result next to each step: pass, fail, or what you saw. Use a throwaway test app; nothing here needs the Jariya codebase.
+Two questions decide whether ADR 0001 works on real phones. Run them on a **physical Android phone** (an emulator does not reproduce vendor battery limits). Android 14 or newer is ideal. An Android 11 phone is still useful: it shows how the vendor skin and battery settings behave, and many children's phones in Nigeria run Android 11 to 13. Mark each result with the Android version it was tested on, and treat anything Android 14+ specific as **unverified** until tested or checked against the official docs. Write the result next to each step: pass, fail, or what you saw. Use a throwaway test app; nothing here needs the Jariya codebase.
 
 Phone model and Android version: ______  Vendor skin (Samsung One UI, Xiaomi, Tecno, etc.): ______
 
@@ -21,7 +21,7 @@ Test app: a small Expo or native app that polls `UsageStatsManager` every 1 seco
 
 ## Spike B: does the AccessibilityService fallback survive Advanced Protection on Android 17?
 
-Only needed if Spike A fails. Needs a phone on Android 17 with Advanced Protection turned on (Settings > Security).
+Only needed if Spike A fails. Needs a phone on Android 17 with Advanced Protection turned on (Settings > Security). It can't be run on Android 11, so it stays a docs-research item until someone has such a phone.
 
 1. Install a test app that declares an AccessibilityService (not flagged `isAccessibilityTool`). **Can you enable it with Advanced Protection on?** ______
 2. If blocked, what message does Android show? ______
