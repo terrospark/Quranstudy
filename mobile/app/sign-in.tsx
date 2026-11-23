@@ -314,6 +314,14 @@ export default function SignIn() {
           </Text>
         </Pressable>
       )}
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="My parent set this up for me"
+        onPress={() => router.push('/child-join')}
+        style={styles.link}
+      >
+        <Text style={[styles.linkText, { color: j.accent }]}>My parent set this up for me</Text>
+      </Pressable>
       <Pressable accessibilityRole="button" accessibilityLabel="Not now" onPress={leave} style={styles.link}>
         <Text style={[styles.linkText, { color: j.muted }]}>Not now, keep reading as a guest</Text>
       </Pressable>

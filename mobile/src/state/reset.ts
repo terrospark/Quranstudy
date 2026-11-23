@@ -7,6 +7,7 @@ import { usePlayback } from './playback';
 import { usePlayRange } from './playRange';
 import { useReaderPosition } from './readerPosition';
 import { useBookmarks } from './bookmarks';
+import { useChildDevice } from './childDevice';
 import { useSleepTimer } from '../audio/sleepTimer';
 
 /**
@@ -27,4 +28,5 @@ export function resetSignedOutState(): void {
   useDailySession.getState().clear();
   useReaderPosition.setState({ lastReaderPath: null });
   useBookmarks.getState().clear();
+  useChildDevice.getState().set(null);
 }

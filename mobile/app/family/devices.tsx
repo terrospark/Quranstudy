@@ -151,7 +151,7 @@ function QrCard({ learnerId, name }: { learnerId: string; name: string }) {
     <Glass style={styles.card}>
       <Text accessibilityRole="header" style={[styles.title, { color: j.ink }]}>{`Sign in on ${name}'s device`}</Text>
       <Text style={[styles.note, { color: j.soft }]}>
-        On their device choose "My parent set this up for me", then scan this code. It works once, for 10 minutes.
+        On their device choose “My parent set this up for me”, then scan this code. It works once, for 10 minutes.
       </Text>
       {live ? (
         <View style={styles.qr}>

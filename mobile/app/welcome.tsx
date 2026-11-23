@@ -83,6 +83,11 @@ export default function Welcome() {
             ))}
           </>
         )}
+        {step === 'who' && (
+          <Pressable accessibilityRole="button" accessibilityLabel="My parent set this up for me" onPress={() => router.push('/child-join')} style={styles.link}>
+            <Text style={[styles.linkText, { color: j.accent }]}>My parent set this up for me</Text>
+          </Pressable>
+        )}
         {step === 'level' && (
           <>
             <Text accessibilityRole="header" style={[styles.title, { color: j.ink }]}>

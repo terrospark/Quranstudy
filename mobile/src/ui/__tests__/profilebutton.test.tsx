@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { router } from 'expo-router';
+import { useChildDevice } from '../../state/childDevice';
 import { ProfileButton } from '../ProfileButton';
 
 jest.mock('expo-router', () => ({ router: { push: jest.fn(), navigate: jest.fn() } }));
@@ -22,4 +23,13 @@ it('opens Settings with navigate, so a pushed screen never stacks a second tab s
   await fireEvent.press(screen.getByRole('button', { name: 'Profile and settings' }));
   expect(router.navigate).toHaveBeenCalledWith('/settings');
   expect(router.push).not.toHaveBeenCalled();
+});
+
+it('opens the child menu, not Settings, on a child device', async () => {
+  (router.navigate as jest.Mock).mockClear();
+  useChildDevice.getState().set('l1');
+  await render(<ProfileButton />);
+  await fireEvent.press(screen.getByRole('button', { name: 'My profile' }));
+  expect(router.navigate).toHaveBeenCalledWith('/child-menu');
+  useChildDevice.getState().set(null);
 });

@@ -7,6 +7,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { queryClient } from '../src/api/queryClient';
 import { useOutboxDrain } from '../src/sync/useOutboxDrain';
 import { introShown, markIntroShown } from '../src/state/intro';
+import { useIsChildDevice } from '../src/state/childDevice';
 import { useSession } from '../src/state/session';
 import { JeemIntro } from '../src/ui/brand/JeemIntro';
 import { ThemeStatusBar, useJariya } from '../src/theme/theme';
@@ -34,6 +35,8 @@ function Gate() {
     contentStyle: { backgroundColor: j.card },
   };
   const { session, loading } = useSession();
+  // A child's phone has no account settings, family, sign-up or practice set-up.
+  const isChild = useIsChildDevice();
   // Drain durably-queued offline writes when the app resumes. No UI badge yet —
   // the count is available here if one is wanted later.
   useOutboxDrain(!!session);
@@ -52,7 +55,11 @@ function Gate() {
         <Stack.Screen name="index" />
         <Stack.Screen name="welcome" options={{ gestureEnabled: false, animation: 'fade' }} />
         <Stack.Screen name="(tabs)" />
-        <Stack.Screen name="settings" />
+        <Stack.Protected guard={!isChild}>
+          <Stack.Screen name="settings" />
+        </Stack.Protected>
+        <Stack.Screen name="child-join" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="child-menu" options={{ ...sheet, sheetAllowedDetents: [0.5, 1] }} />
         <Stack.Screen name="sign-in" options={{ presentation: 'modal' }} />
         <Stack.Screen name="account/privacy" />
         <Stack.Screen name="account/about" />
@@ -74,9 +81,12 @@ function Gate() {
         <Stack.Screen name="prayer/qibla" />
         <Stack.Screen name="root/[letters]" />
         <Stack.Protected guard={!!session}>
-          <Stack.Screen name="account/profile" />
           {/* Dev-only QHVLE algorithm test harness — never reachable in a release build. */}
           {__DEV__ ? <Stack.Screen name="algorithm-lab" /> : null}
+        </Stack.Protected>
+        {/* Account and family screens: never on a child's phone. */}
+        <Stack.Protected guard={!!session && !isChild}>
+          <Stack.Screen name="account/profile" />
           <Stack.Screen name="family/index" />
           <Stack.Screen name="family/add" options={{ ...sheet, sheetAllowedDetents: [0.75, 1] }} />
           <Stack.Screen name="family/target" options={{ ...sheet, sheetAllowedDetents: [0.75, 1] }} />
@@ -87,6 +97,8 @@ function Gate() {
           <Stack.Screen name="family/remove" options={sheet} />
           <Stack.Screen name="family/[id]" />
           <Stack.Screen name="family/devices" />
+        </Stack.Protected>
+        <Stack.Protected guard={!!session}>
           <Stack.Screen name="words/study" />
           {/* The guided daily session's steps (reading and reviewing use their own screens). */}
           <Stack.Screen name="session/root" />
