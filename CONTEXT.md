@@ -59,3 +59,15 @@ _Avoid_: Auto-unlock, timeout
 **Tamper report**:
 A report from a Child Device that a Quran Lock safeguard was turned off: `usage_access_revoked`, `overlay_revoked` or `service_stopped`. It is shown in the Family tab. The Parent can also opt in to an email (off by default), sent at most once per 24 hours per Learner.
 _Avoid_: Violation, breach alert
+
+**Reading Layout**:
+How the reader presents the Quran: word-by-word, Mushaf or Freeroam. The Learner picks one in reader settings.
+_Avoid_: Reading mode, view
+
+**Mushaf layout**:
+The fixed printed page of 15 lines, with the same line breaks as the printed Mushaf. It is the Mushaf Reading Layout, and Freeroam falls back to it at minimum zoom.
+_Avoid_: Page view
+
+**Freeroam**:
+The Reading Layout that scrolls the whole Quran continuously by printed page, with a divider between pages. Pinching reflows the text to a larger or smaller size, and zooming out far enough returns to the Mushaf layout.
+_Avoid_: Pyramid, free scroll
