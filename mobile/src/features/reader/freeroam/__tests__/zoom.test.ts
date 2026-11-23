@@ -1,4 +1,4 @@
-import { ZOOM, clampZoom, isFixedPage, reflowFontSize, snapZoom } from '../zoom';
+import { ZOOM, clampZoom, hudText, isFixedPage, reflowFontSize, rubberBand, snapZoom } from '../zoom';
 
 describe('freeroam zoom', () => {
   it('clamps to the zoom range', () => {
@@ -21,5 +21,33 @@ describe('freeroam zoom', () => {
   it('grows the reflow font linearly with zoom', () => {
     expect(reflowFontSize(1, 24)).toBe(24);
     expect(reflowFontSize(2, 24)).toBe(48);
+  });
+});
+
+describe('rubberBand', () => {
+  it('passes through zooms inside the range', () => {
+    expect(rubberBand(1.7)).toBe(1.7);
+    expect(rubberBand(ZOOM.min)).toBe(ZOOM.min);
+    expect(rubberBand(ZOOM.max)).toBe(ZOOM.max);
+  });
+
+  it('stretches past the ends but never by more than the overshoot', () => {
+    expect(rubberBand(ZOOM.max + 0.2)).toBeGreaterThan(ZOOM.max);
+    expect(rubberBand(ZOOM.max + 5)).toBeLessThanOrEqual(ZOOM.max + ZOOM.overshoot);
+    expect(rubberBand(ZOOM.min - 0.2)).toBeLessThan(ZOOM.min);
+    expect(rubberBand(0)).toBeGreaterThanOrEqual(ZOOM.min - ZOOM.undershoot);
+  });
+
+  it('resists more the further it is pulled', () => {
+    const first = rubberBand(ZOOM.max + 0.1) - ZOOM.max;
+    const second = rubberBand(ZOOM.max + 0.2) - rubberBand(ZOOM.max + 0.1);
+    expect(second).toBeLessThan(first);
+  });
+});
+
+describe('hudText', () => {
+  it('names the fixed page and otherwise gives a percentage', () => {
+    expect(hudText(1, 15)).toBe('15-lines');
+    expect(hudText(1.55, 15)).toBe('155%');
   });
 });

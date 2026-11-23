@@ -5,12 +5,12 @@ import { GestureDetector } from 'react-native-gesture-handler';
 import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { prefetchAdjacentPages, useChapters } from '../../api/queries';
-import { AccessibleText as Text } from '../../ui/AccessibleText';
 import type { TafsirReadingStyle } from '../../theme/readingStyles';
 import { useA11y } from '../../ui/a11y';
 import { FreeroamBar } from './freeroam/FreeroamBar';
 import { FreeroamHeader } from './freeroam/FreeroamHeader';
 import { FreeroamPage } from './freeroam/FreeroamPage';
+import { ZoomReadout } from './freeroam/ZoomReadout';
 import { useFreeroamPosition, type FreeroamPosition } from './freeroam/useFreeroamPosition';
 import { usePinchReflow } from './freeroam/usePinchReflow';
 import { useTimedAutoScroll } from './freeroam/useTimedAutoScroll';
@@ -89,7 +89,7 @@ export function FreeroamReader({
   const [startIndex] = useState(() => startPage - 1);
 
   const position = useFreeroamPosition(startPage);
-  const { zoom, showFixedLabel, gesture, previewStyle } = usePinchReflow();
+  const { zoom, hudZoom, gesture, previewStyle, onLayout } = usePinchReflow();
   const { reduceMotion } = useA11y();
   const [tapped, setTapped] = useState<{ verseKey: string; page: number } | null>(null);
   const handleVersePress = useCallback(
@@ -164,7 +164,7 @@ export function FreeroamReader({
   const headerHeight = insets.top + HEADER_ESTIMATE;
 
   const list = (
-    <Animated.View style={[styles.fill, previewStyle]}>
+    <Animated.View style={[styles.fill, previewStyle]} onLayout={onLayout}>
       <FlashList
         ref={listRef}
         testID="freeroam-list"
@@ -210,13 +210,7 @@ export function FreeroamReader({
           autoScroll={autoScroll}
         />
       </View>
-      {showFixedLabel && (
-        <View pointerEvents="none" style={[styles.labelWrap, { top: headerHeight + 12 }]}>
-          <View testID="freeroam-fixed-label" style={[styles.label, { backgroundColor: style.pill, borderColor: style.pillBorder }]}>
-            <Text style={[styles.labelText, { color: style.ink }]}>{`${edition.gridLines}-lines`}</Text>
-          </View>
-        </View>
-      )}
+      <ZoomReadout zoom={hudZoom} gridLines={edition.gridLines} top={headerHeight + 12} style={style} />
     </View>
   );
 }
@@ -225,7 +219,4 @@ const styles = StyleSheet.create({
   fill: { flex: 1 },
   header: { position: 'absolute', top: 0, left: 0, right: 0 },
   bar: { position: 'absolute', bottom: 0, left: 0, right: 0 },
-  labelWrap: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
-  label: { paddingHorizontal: 14, paddingVertical: 6, borderRadius: 16, borderWidth: StyleSheet.hairlineWidth },
-  labelText: { fontFamily: 'Inter-SemiBold', fontSize: 13 },
 });
