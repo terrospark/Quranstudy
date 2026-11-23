@@ -12,7 +12,9 @@ import { Glass } from '../../ui/Glass';
 import { Icon } from '../../ui/icons';
 import { SegmentedControl } from '../../ui/native/SegmentedControl';
 import { JuzList } from './JuzList';
-import { PageJump, chapterForPage } from './PageJump';
+import { PageJump, pageDeepLink } from './PageJump';
+import { mushafEdition } from './mushafEditions';
+import { useReaderSettings } from './readerSettings';
 import { sheet } from './sheetStyles';
 import { SurahList } from './SurahList';
 
@@ -30,6 +32,7 @@ export function MapSheet() {
   const open = usePlayRange((s) => s.chapter);
   const chapters = useChapters();
   const bookmarks = useBookmarks((s) => s.items);
+  const script = useReaderSettings((s) => s.script);
   const removeBookmark = useBookmarks((s) => s.removeBookmark);
   const go = (path: string) => {
     void haptics.select();
@@ -93,7 +96,8 @@ export function MapSheet() {
       {tab === 'juz' ? <JuzList onOpen={go} /> : null}
       {tab === 'page' ? (
         <PageJump
-          onGo={(page) => go(`/reader/${chapterForPage(chapters.data, page)}?page=${page}`)}
+          edition={mushafEdition(script)}
+          onGo={(page) => go(pageDeepLink(chapters.data, mushafEdition(script), page))}
         />
       ) : null}
     </ScrollView>

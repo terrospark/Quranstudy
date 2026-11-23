@@ -43,6 +43,7 @@ import { FreeroamReader } from './FreeroamReader';
 import { MushafPager, type MushafPagerHandle } from './MushafPager';
 import { MushafOverlay } from './MushafOverlay';
 import { getMushafStyle } from './mushafStyles';
+import { mushafEdition, type MushafEditionId } from './mushafEditions';
 
 const PILL_HEIGHT = 56;
 /** Room under the text for the player (56), the toolbar (64), their gaps and the margin. */
@@ -56,6 +57,8 @@ interface Props {
   initialVerse?: number;
   /** Printed page to open at (from the page map); wins over `initialVerse` in Mushaf layout. */
   initialPage?: number;
+  /** The printed Mushaf `initialPage` is numbered in; absent means the Madani print. */
+  initialPrint?: MushafEditionId;
 }
 
 type ReaderListItem = Verse | MushafItem;
@@ -87,7 +90,7 @@ function close() {
   else router.replace('/read');
 }
 
-export function ReaderScreen({ chapter, initialVerse, initialPage }: Props) {
+export function ReaderScreen({ chapter, initialVerse, initialPage, initialPrint }: Props) {
   const j = useJariya();
   const insets = useSafeAreaInsets();
   const { width: windowWidth, height: windowHeight } = useWindowDimensions();
@@ -139,7 +142,7 @@ export function ReaderScreen({ chapter, initialVerse, initialPage }: Props) {
   const isMushafMode = layout === 'mushaf';
   // The page-fetch query is already cached by the pager; reading it here gives the header its
   // "Page N, Juz' N" subtitle without a second request.
-  const { data: pageVerses } = useVersesByPage(isMushafMode ? mushafPage : 0, translationId);
+  const { data: pageVerses } = useVersesByPage(isMushafMode ? mushafPage : 0, translationId, mushafEdition(script));
   const mushafJuz = pageVerses?.[0]?.juzNumber ?? 0;
   const mushafSubtitle = isMushafMode && mushafJuz > 0 ? `Page ${mushafPage}, Juz' ${mushafJuz}` : undefined;
 
@@ -607,6 +610,7 @@ export function ReaderScreen({ chapter, initialVerse, initialPage }: Props) {
         onPageChange={setMushafPage}
         initialVerse={initialVerse}
         initialPage={initialPage}
+        initialPrint={initialPrint}
         fontScale={fontScale}
         script={script}
         tajweed={tajweed}

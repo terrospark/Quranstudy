@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { memo, useState } from 'react';
-import { Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, TextInput, View, useWindowDimensions } from 'react-native';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { useActiveLearnerId } from '../../api/queries';
 import { usePlayer } from '../../audio/player';
@@ -8,7 +8,8 @@ import { copy } from '../../copy';
 import { haptics } from '../../haptics';
 import { usePlayback } from '../../state/playback';
 import { Icon } from '../../ui/icons';
-import { MUSHAF_PAGES } from './PageJump';
+import { juzForEditionPage, mushafEdition } from './mushafEditions';
+import { mushafToolbarLayout } from './mushafLayout';
 import { useBookmark } from './readerChrome';
 import { usePlayAction } from './usePlayAction';
 import { useNowPlayingMeta } from './useNowPlayingMeta';
@@ -16,7 +17,6 @@ import { getMushafStyle } from './mushafStyles';
 import { useReaderSettings } from './readerSettings';
 import { type as font } from '../../theme/type';
 import { MUSHAF_HIGHLIGHT_COLOURS, useMushafHighlights, type MushafHighlightColour } from './mushafHighlights';
-import { JUZ_PAGE_RANGES, juzForPage } from './qcfFont';
 import { useBookmarks } from '../../state/bookmarks';
 
 /** The palette inks, readable on both light and dark Mushaf papers. */
@@ -48,9 +48,17 @@ export const MushafOverlay = memo(function MushafOverlay({
   visibleVerse?: () => number | null;
   onTafsir?: () => void;
 }) {
+  const { width: screenWidth } = useWindowDimensions();
+  const layout = mushafToolbarLayout(screenWidth);
+  const stacked = layout === 'stacked';
   const { play, playing, loading, disabled } = usePlayAction(chapter, visibleVerse);
-  const bookmark = useBookmark(chapter, visibleVerse, page);
-  const pageBookmarked = useBookmarks((s) => s.items.some((i) => i.pageNumber === page || (i.chapter === chapter && !i.pageNumber)));
+  const script = useReaderSettings((s) => s.script);
+  const edition = mushafEdition(script);
+  // Saved pages carry Madani numbers, so another print saves the ayah alone.
+  const bookmark = useBookmark(chapter, visibleVerse, edition.id === 'madani' ? page : undefined);
+  // Pages are numbered by the open print; compare saved (Madani) pages only there.
+  const pageCount = edition.pageCount;
+  const pageBookmarked = useBookmarks((s) => s.items.some((i) => (edition.id === 'madani' && i.pageNumber === page) || (i.chapter === chapter && !i.pageNumber)));
   const style = getMushafStyle(useReaderSettings((s) => s.mushafStyle));
   const { reciterName } = useNowPlayingMeta(chapter);
   const learnerId = useActiveLearnerId();
@@ -70,19 +78,19 @@ export const MushafOverlay = memo(function MushafOverlay({
     setDraft(String(page));
   }
 
-  const currentJuz = juzForPage(page);
+  const currentJuz = juzForEditionPage(edition, page);
   const stepPage = (delta: number) => {
-    const next = Math.max(1, Math.min(MUSHAF_PAGES, page + delta));
+    const next = Math.max(1, Math.min(pageCount, page + delta));
     if (next === page) return;
     void haptics.tick();
     onJump(next);
   };
   const stepJuz = (delta: number) => {
     const targetJuz = Math.max(1, Math.min(30, currentJuz + delta));
-    const range = JUZ_PAGE_RANGES[targetJuz - 1];
-    if (!range || range.startPage === page) return;
+    const startPage = edition.juzStartPages[targetJuz - 1];
+    if (!startPage || startPage === page) return;
     void haptics.select();
-    onJump(range.startPage);
+    onJump(startPage);
   };
 
   const stop = () => {
@@ -106,10 +114,13 @@ export const MushafOverlay = memo(function MushafOverlay({
         accessibilityLabel="Marker colour"
         style={[
           styles.markerRow,
+          layout === 'compact' && styles.markerRowCompact,
+          stacked && styles.markerRowStacked,
           { borderColor: style.pillBorder, backgroundColor: style.pill },
           style.isDark ? styles.shadowDark : styles.shadowLight,
         ]}
       >
+        <View style={[styles.markerGroup, layout === 'compact' && styles.markerGroupCompact]}>
         {MUSHAF_HIGHLIGHT_COLOURS.map((choice) => {
           const active = activeColour === choice;
           return (
@@ -128,6 +139,7 @@ export const MushafOverlay = memo(function MushafOverlay({
               hitSlop={5}
               style={[
                 styles.dotRing,
+                layout === 'compact' && styles.dotRingCompact,
                 active && { borderColor: style.ink },
               ]}
             >
@@ -137,7 +149,9 @@ export const MushafOverlay = memo(function MushafOverlay({
             </Pressable>
           );
         })}
-        <View style={[styles.rowDivider, { backgroundColor: dividerColor }]} />
+        </View>
+        {!stacked && <View style={[styles.rowDivider, { backgroundColor: dividerColor }]} />}
+        <View style={[styles.markerGroup, layout === 'compact' && styles.markerGroupCompact]}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={copy.readerTafsir}
@@ -152,7 +166,7 @@ export const MushafOverlay = memo(function MushafOverlay({
             router.push(`/reader/tafsir?key=${key}` as never);
           }}
           hitSlop={6}
-          style={styles.tool}
+          style={layout === 'compact' ? [styles.tool, styles.toolCompact] : styles.tool}
         >
           <Icon name="tafsir" color={style.ink} size={18} />
         </Pressable>
@@ -161,7 +175,7 @@ export const MushafOverlay = memo(function MushafOverlay({
           accessibilityLabel="Mushaf style"
           onPress={() => router.push('/mushaf-style')}
           hitSlop={6}
-          style={styles.tool}
+          style={layout === 'compact' ? [styles.tool, styles.toolCompact] : styles.tool}
         >
           <Icon name="palette" color={style.ink} size={18} />
         </Pressable>
@@ -170,7 +184,7 @@ export const MushafOverlay = memo(function MushafOverlay({
           accessibilityLabel="Bookmark"
           onPress={bookmark}
           hitSlop={6}
-          style={styles.tool}
+          style={layout === 'compact' ? [styles.tool, styles.toolCompact] : styles.tool}
         >
           <Icon name="bookmark" color={pageBookmarked ? INK[activeColour] : style.ink} size={18} />
         </Pressable>
@@ -179,7 +193,7 @@ export const MushafOverlay = memo(function MushafOverlay({
           accessibilityLabel="Search"
           onPress={() => router.push('/search')}
           hitSlop={6}
-          style={styles.tool}
+          style={layout === 'compact' ? [styles.tool, styles.toolCompact] : styles.tool}
         >
           <Icon name="search" color={style.ink} size={18} />
         </Pressable>
@@ -188,7 +202,7 @@ export const MushafOverlay = memo(function MushafOverlay({
           accessibilityLabel="Playback options"
           onPress={() => router.push('/reader/playback')}
           hitSlop={6}
-          style={styles.tool}
+          style={layout === 'compact' ? [styles.tool, styles.toolCompact] : styles.tool}
         >
           <Icon name="more" color={style.ink} size={18} />
         </Pressable>
@@ -201,12 +215,13 @@ export const MushafOverlay = memo(function MushafOverlay({
             useReaderSettings.getState().setLayout('wordByWord');
           }}
           hitSlop={6}
-          style={[styles.studyChip, { backgroundColor: inputBg }]}
+          style={[styles.studyChip, layout === 'compact' && styles.studyChipCompact, { backgroundColor: inputBg }]}
         >
           <Text allowFontScaling={false} style={[styles.studyChipText, { color: style.ink }]}>
             Study
           </Text>
         </Pressable>
+        </View>
       </View>
 
       {/* Expandable RTL Page & Juz Quick Scrubber Bar */}
@@ -230,7 +245,7 @@ export const MushafOverlay = memo(function MushafOverlay({
               <Text allowFontScaling={false} style={[styles.scrubPillText, { color: style.ink }]}>− Juz</Text>
             </Pressable>
             <Text allowFontScaling={false} style={[styles.scrubberTitle, { color: style.ink }]}>
-              {`Juz' ${currentJuz} · Page ${page} of ${MUSHAF_PAGES}`}
+              {`Juz' ${currentJuz} · Page ${page} of ${pageCount}`}
             </Text>
             <Pressable
               accessibilityRole="button"
@@ -248,7 +263,7 @@ export const MushafOverlay = memo(function MushafOverlay({
                 styles.scrubFill,
                 {
                   backgroundColor: INK[activeColour],
-                  width: `${Math.max(1.5, Math.min(100, (page / MUSHAF_PAGES) * 100))}%`,
+                  width: `${Math.max(1.5, Math.min(100, (page / pageCount) * 100))}%`,
                 },
               ]}
             />
@@ -300,11 +315,11 @@ export const MushafOverlay = memo(function MushafOverlay({
               if (value === '') return;
               setDraft(value);
               const parsed = Number(value);
-              if (Number.isInteger(parsed) && parsed >= 1 && parsed <= MUSHAF_PAGES) onJump(parsed);
+              if (Number.isInteger(parsed) && parsed >= 1 && parsed <= pageCount) onJump(parsed);
             }}
             onSubmitEditing={() => {
               const parsed = Number(draft);
-              if (Number.isInteger(parsed) && parsed >= 1 && parsed <= MUSHAF_PAGES) onJump(parsed);
+              if (Number.isInteger(parsed) && parsed >= 1 && parsed <= pageCount) onJump(parsed);
               else setDraft(String(page));
             }}
             style={[styles.input, { color: style.ink }]}
@@ -322,7 +337,7 @@ export const MushafOverlay = memo(function MushafOverlay({
             style={styles.pageTotalBtn}
           >
             <Text allowFontScaling={false} style={[styles.pageTotal, { color: showScrubber ? INK[activeColour] : style.muted }]}>
-              /{MUSHAF_PAGES} ▾
+              /{pageCount} ▾
             </Text>
           </Pressable>
         </View>
@@ -396,6 +411,18 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     borderWidth: StyleSheet.hairlineWidth,
   },
+  markerRowCompact: { gap: 3, paddingHorizontal: 7 },
+  markerRowStacked: {
+    flexDirection: 'column',
+    gap: 4,
+    paddingVertical: 6,
+    borderRadius: 22,
+  },
+  markerGroup: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  markerGroupCompact: { gap: 3 },
+  dotRingCompact: { width: 20, height: 20, borderRadius: 10, borderWidth: 1.5 },
+  toolCompact: { width: 25, height: 28 },
+  studyChipCompact: { paddingHorizontal: 6 },
   pill: {
     flexDirection: 'row',
     alignItems: 'center',

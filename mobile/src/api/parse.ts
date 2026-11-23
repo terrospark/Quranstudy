@@ -91,17 +91,22 @@ function wordAudioUrl(url: string | null, location: string): string | null {
   return origin ? `${origin}/wbw/${file}.mp3` : url;
 }
 
-// The authenticated Quran Foundation feed and quran.com's web reader disagree on the line
-// placement of exactly four words in the whole Quran (verified across all 604 pages, 4 passes).
-// Align them to the printed Madinah layout quran.com actually displays.
+// One verse-end marker is on the wrong line in the quran.com feeds: 84:21:6 is on line 14 of page
+// 589 but its closing marker 84:21:7 is on line 13, which runs the reading order backwards and
+// makes line 13 16.5em wide (a full printed line is ~15.6em). Put it on the line of the word it closes.
+//
+// Do not "align" 2:181:5, 8:6:10, 29:33:11 or 36:52:10 with quran.com web: web has each one line too
+// early (lines 14/11/5/12), which stretches that line to 17.1–18.2em and leaves the next at
+// 13.3–14.1em. The authenticated feed already has them where the page fonts need them (15/12/6/13).
 const V2_LINE_OVERRIDES: Record<string, number> = {
-  '2:181:5': 14,
-  '8:6:10': 11,
-  '29:33:11': 5,
-  '36:52:10': 12,
+  '84:21:7': 14,
 };
 
-export function parseWord(json: unknown): Word {
+/**
+ * `madaniLines` (default) applies the Madani page-font line fixes above. Pass false for any other
+ * printed layout (the IndoPak print), whose `line_number` already belongs to that print.
+ */
+export function parseWord(json: unknown, madaniLines = true): Word {
   const j = obj(json);
   const location = str(j.location);
   return {
@@ -117,7 +122,7 @@ export function parseWord(json: unknown): Word {
     transliteration: parseWordText(j.transliteration),
     audioUrl: wordAudioUrl(strOrNull(j.audio_url), str(j.location)),
     pageNumber: int(j.page_number),
-    lineNumber: V2_LINE_OVERRIDES[location] ?? int(j.line_number),
+    lineNumber: (madaniLines ? V2_LINE_OVERRIDES[location] : undefined) ?? int(j.line_number),
     location,
   };
 }
@@ -127,7 +132,7 @@ function parseTranslation(json: unknown): VerseTranslation {
   return { resourceId: int(j.resource_id), text: str(j.text), resourceName: str(j.resource_name) };
 }
 
-export function parseVerse(json: unknown): Verse {
+export function parseVerse(json: unknown, madaniLines = true): Verse {
   const j = obj(json);
   return {
     id: int(j.id),
@@ -137,7 +142,7 @@ export function parseVerse(json: unknown): Verse {
     pageNumber: int(j.page_number),
     juzNumber: int(j.juz_number),
     hizbNumber: int(j.hizb_number),
-    words: objs(j.words).map(parseWord),
+    words: objs(j.words).map((word) => parseWord(word, madaniLines)),
     translations: objs(j.translations).map(parseTranslation),
   };
 }
@@ -151,9 +156,12 @@ export function parsePagination(json: unknown): Pagination {
   };
 }
 
-export function parseVersePage(json: unknown): VersePage {
+export function parseVersePage(json: unknown, madaniLines = true): VersePage {
   const j = obj(json);
-  return { verses: objs(j.verses).map(parseVerse), pagination: parsePagination(j.pagination) };
+  return {
+    verses: objs(j.verses).map((verse) => parseVerse(verse, madaniLines)),
+    pagination: parsePagination(j.pagination),
+  };
 }
 
 export function parseReciter(json: unknown): Reciter {

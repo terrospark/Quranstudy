@@ -94,6 +94,41 @@ describe('every printed Mushaf page', () => {
     expect(loose).toEqual([]);
   });
 
+  // The page font is sized by its single widest line, so every looser line gets the surplus as word
+  // gap. A natural gap is 0.19em; past 0.55em a line reads as scattered. Headroom for native
+  // shaping is what separates the two goals, so both sides are pinned here.
+  test('scattered lines (gap > 0.55em) stay under 11% of justified lines', () => {
+    let justified = 0;
+    let scattered = 0;
+    for (const data of Object.values(fixture)) {
+      const fit = fitPage(data);
+      data.lines.forEach((widths, i) => {
+        if (fit.lines[i].align !== 'justify' || widths.length < 2) return;
+        justified++;
+        if (fit.lines[i].gap / fit.fontSize > 0.55) scattered++;
+      });
+    }
+    expect(scattered / justified).toBeLessThan(0.11);
+  });
+
+  test('fewer than 200 of the 604 pages render below 20pt', () => {
+    const small = Object.values(fixture).filter((data) => fitPage(data).fontSize < 20).length;
+    expect(small).toBeLessThan(200);
+  });
+
+  test('a device that shapes every word 2% wider than the baked table still clips nothing', () => {
+    const clipped: string[] = [];
+    for (const [number, data] of Object.entries(fixture)) {
+      const fit = fitPage(data);
+      data.lines.forEach((widths, i) => {
+        if (fit.lines[i].align !== 'justify') return;
+        const ink = widths.reduce((sum, w) => sum + w, 0) / MUSHAF_MEASURE_SIZE * fit.fontSize * 1.02;
+        if (ink > COLUMN) clipped.push(`page ${number} line ${i + 1}: ink ${ink.toFixed(1)} > ${COLUMN}`);
+      });
+    }
+    expect(clipped).toEqual([]);
+  });
+
   test('no page is set below a readable size because of height alone', () => {
     const tiny: string[] = [];
     for (const [number, data] of Object.entries(fixture)) {

@@ -4,8 +4,9 @@ import { AccessibleText as Text } from '../../ui/AccessibleText';
 import type { Chapter } from '../../api/types';
 import { useJariya } from '../../theme/theme';
 import { MAX_FONT_SCALE } from '../../theme/type';
+import { MADANI_EDITION, chapterForEditionPage, type MushafEdition } from './mushafEditions';
 
-export const MUSHAF_PAGES = 604;
+export const MUSHAF_PAGES = MADANI_EDITION.pageCount;
 
 /** The surah a printed page belongs to: the last one that starts on or before it. */
 export function chapterForPage(chapters: readonly Chapter[] | undefined, page: number): number {
@@ -17,12 +18,18 @@ export function chapterForPage(chapters: readonly Chapter[] | undefined, page: n
   return id;
 }
 
+/** The reader link for a page of `edition`; the `print` param says which print the number is in. */
+export function pageDeepLink(chapters: readonly Chapter[] | undefined, edition: MushafEdition, page: number): string {
+  if (edition.id === 'madani') return `/reader/${chapterForPage(chapters, page)}?page=${page}`;
+  return `/reader/${chapterForEditionPage(edition, page)}?page=${page}&print=${edition.id}`;
+}
+
 /** Type a printed page number and go there; the reader turns to that page. */
-export function PageJump({ onGo }: { onGo: (page: number) => void }) {
+export function PageJump({ onGo, edition = MADANI_EDITION }: { onGo: (page: number) => void; edition?: MushafEdition }) {
   const j = useJariya();
   const [value, setValue] = useState('');
   const page = Number(value);
-  const valid = Number.isInteger(page) && page >= 1 && page <= MUSHAF_PAGES;
+  const valid = Number.isInteger(page) && page >= 1 && page <= edition.pageCount;
 
   const submit = () => {
     if (valid) onGo(page);
@@ -38,7 +45,7 @@ export function PageJump({ onGo }: { onGo: (page: number) => void }) {
         value={value}
         onChangeText={(next) => setValue(next.replace(/\D/g, ''))}
         onSubmitEditing={submit}
-        placeholder={`Page 1–${MUSHAF_PAGES}`}
+        placeholder={`Page 1–${edition.pageCount}`}
         placeholderTextColor={j.muted}
         style={[styles.input, { color: j.ink, borderColor: j.outline }]}
       />

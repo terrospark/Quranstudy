@@ -9,7 +9,9 @@ import { useJariya } from '../../../theme/theme';
 import { copy } from '../../../copy';
 import { SwiftError, SwiftLoading, SwiftSheet, swiftFont, tappable } from '../../../ui/swift';
 import { juzStart } from '../JuzList';
-import { MUSHAF_PAGES, chapterForPage } from '../PageJump';
+import { pageDeepLink } from '../PageJump';
+import { mushafEdition } from '../mushafEditions';
+import { useReaderSettings } from '../readerSettings';
 
 const TABS = [
   { value: 'surah', label: 'Surah' },
@@ -54,10 +56,11 @@ export function MapSheetSwift() {
   const chapters = useChapters();
   const juzs = useJuzs();
   const source = tab === 'surah' ? chapters : juzs;
+  const edition = mushafEdition(useReaderSettings((s) => s.script));
   const page = Number(pageText);
-  const pageValid = Number.isInteger(page) && page >= 1 && page <= MUSHAF_PAGES;
+  const pageValid = Number.isInteger(page) && page >= 1 && page <= edition.pageCount;
   const openPage = () => {
-    if (pageValid) go(`/reader/${chapterForPage(chapters.data, page)}?page=${page}`);
+    if (pageValid) go(pageDeepLink(chapters.data, edition, page));
   };
 
   return (
@@ -72,7 +75,7 @@ export function MapSheetSwift() {
       {tab === 'page' ? (
         <VStack alignment="leading" spacing={12}>
           <TextField
-            placeholder={`Page 1–${MUSHAF_PAGES}`}
+            placeholder={`Page 1–${edition.pageCount}`}
             maxLength={3}
             onTextChange={(text) => setPageText(text.replace(/\D/g, ''))}
           />

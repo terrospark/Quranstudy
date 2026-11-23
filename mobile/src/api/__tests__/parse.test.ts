@@ -174,17 +174,33 @@ describe('parseWord script text', () => {
     expect(parseWord({}).textIndopak).toBe('');
   });
 
-  it('aligns the four disputed word line numbers with quran.com web', () => {
-    const cases = [
-      ['2:181:5', 15, 14],
-      ['8:6:10', 12, 11],
-      ['29:33:11', 6, 5],
-      ['36:52:10', 13, 12],
+  // quran.com web puts these four words one line too early (2:181:5 on 14, 8:6:10 on 11,
+  // 29:33:11 on 5, 36:52:10 on 12). Measured against the QCF V2 page fonts that makes the line
+  // 17.1–18.2em wide while the next one is 13.3–14.1em; on the following line both are 15.5–15.8em,
+  // a full printed line. The authenticated feed already has them on the following line.
+  it('keeps the feed line number for the four words quran.com web places one line too early', () => {
+    const feed = [
+      ['2:181:5', 15],
+      ['8:6:10', 12],
+      ['29:33:11', 6],
+      ['36:52:10', 13],
     ] as const;
-    for (const [location, feedLine, webLine] of cases) {
-      expect(parseWord({ location, line_number: feedLine }).lineNumber).toBe(webLine);
+    for (const [location, line] of feed) {
+      expect(parseWord({ location, line_number: line }).lineNumber).toBe(line);
     }
-    // Every other word keeps the feed's line number.
+  });
+
+  it('moves the 84:21:7 verse-end marker onto the line of the word it closes', () => {
+    // Both quran.com feeds can put it on line 13 although 84:21:6 is on 14 (reading order runs backwards).
+    expect(parseWord({ location: '84:21:7', line_number: 13 }).lineNumber).toBe(14);
+    expect(parseWord({ location: '84:21:7', line_number: 14 }).lineNumber).toBe(14);
+  });
+
+  it('leaves the feed line alone on another print, where the Madani correction does not apply', () => {
+    expect(parseWord({ location: '84:21:7', line_number: 13 }, false).lineNumber).toBe(13);
+  });
+
+  it('keeps the feed line number for every other word', () => {
     expect(parseWord({ location: '1:1:1', line_number: 2 }).lineNumber).toBe(2);
   });
 });

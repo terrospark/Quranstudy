@@ -3,6 +3,7 @@ import {
   MUSHAF_HEADER_UNITS,
   MUSHAF_LEADING_RATIO,
   MUSHAF_MEASURE_SIZE,
+  MUSHAF_COLUMN_FILL,
   MUSHAF_MAX_GAP_RATIO,
   MUSHAF_WORD_GAP_RATIO,
   fitMushafPageBox,
@@ -40,12 +41,17 @@ describe('justifyMushafLine', () => {
     expect(fit.gap).toBeCloseTo(20 * MUSHAF_WORD_GAP_RATIO + 15 / 9);
   });
 
-  it('justifies every multi-word line so it reaches both margins', () => {
-    // The renderer spreads the spare width with space-between, so even a sparse line stays flush;
-    // centring is reserved for lines the print itself sets short (printedCenter / single word).
+  it('justifies every multi-word line that can reach both margins without scattering', () => {
     expect(justifyMushafLine(320, 335, 10, 20).align).toBe('justify');
-    expect(justifyMushafLine(200, 335, 2, 20).align).toBe('justify');
-    expect(justifyMushafLine(120, 335, 4, 20).align).toBe('justify');
+    expect(justifyMushafLine(295, 335, 4, 20).align).toBe('justify');
+    expect(justifyMushafLine(240, 335, 8, 20).align).toBe('justify');
+  });
+
+  it('justifies a short line rather than centring it, as quran.com does', () => {
+    // 4 words over 215pt of slack: quran.com still sets it space-between, never centred by width.
+    const fit = justifyMushafLine(120, 335, 4, 20);
+    expect(fit.align).toBe('justify');
+    expect(fit.gap).toBeCloseTo(20 * MUSHAF_WORD_GAP_RATIO + 215 / 3);
   });
 
   it('centres only what the print itself sets centred', () => {
@@ -63,12 +69,13 @@ describe('justifyMushafLine', () => {
     expect(fit.gap).toBeCloseTo(20 * 0.05);
   });
 
-  it('keeps even a sparse line within the sanity bound', () => {
+  it('never sets a word gap past the sanity bound, justified or centred', () => {
     const fontSize = 20;
-    const fit = justifyMushafLine(120, 335, 4, fontSize);
-    expect(fit.align).toBe('justify');
-    expect(fit.gap).toBeLessThanOrEqual(fontSize * MUSHAF_MAX_GAP_RATIO + 0.001);
-    expect(fit.gap).toBeGreaterThan(fontSize * MUSHAF_WORD_GAP_RATIO);
+    for (const natural of [60, 120, 200, 300]) {
+      const fit = justifyMushafLine(natural, 335, 4, fontSize);
+      expect(fit.gap).toBeLessThanOrEqual(fontSize * MUSHAF_MAX_GAP_RATIO + 0.001);
+      expect(fit.gap).toBeGreaterThanOrEqual(fontSize * MUSHAF_WORD_GAP_RATIO - 0.001);
+    }
   });
 
 });
@@ -84,7 +91,7 @@ describe('fitMushafPageBox', () => {
     const fit = fitMushafPageBox({ lines: page, availableWidth: 335, lineRatio: 1.65, maxFontSize: 40 });
     expect(fit.fontSize).toBeLessThan(24);
     // The widest line lands short of the measure, leaving headroom for native shaping.
-    expect(fit.widest).toBeLessThanOrEqual(335 * 0.94 + 0.0001);
+    expect(fit.widest).toBeLessThanOrEqual(335 * MUSHAF_COLUMN_FILL + 0.0001);
     expect(fit.widest).toBeGreaterThan(300);
     expect(new Set(fit.lines.map(() => fit.fontSize)).size).toBe(1);
   });
@@ -110,6 +117,17 @@ describe('fitMushafPageBox', () => {
     expect(fit.blockHeight).toBeLessThanOrEqual(400.5);
   });
 
+  it('spreads a full page whose width sets the font over the whole block, not a band in the middle', () => {
+    // Naskh / Modern spelling: the widest line caps the font well below what the height allows,
+    // so 15 tight lines filled ~62% of the screen and sat centred between two empty bands.
+    const lines = Array.from({ length: MUSHAF_GRID_LINES }, (_, index) => line(`3:${index}`, 9, 200));
+    const fit = fitMushafPageBox({ lines, availableWidth: 339, availableHeight: 655, lineRatio: 1.48, maxFontSize: 27 });
+    expect(fit.fontSize * 1.48 * MUSHAF_GRID_LINES).toBeLessThan(655 * 0.8);
+    expect(fit.leading).toBeGreaterThan(0);
+    expect(fit.blockHeight).toBeGreaterThan(655 * 0.9);
+    expect(fit.blockHeight).toBeLessThanOrEqual(655.5);
+  });
+
   it('lets an overlong line shrink below the soft floor instead of overflowing', () => {
     // A hard minimum used to force 12pt here, which clipped the line in the 60pt column. The
     // minimum is now a preference: the widest line decides the size so no word is ever lost.
@@ -125,15 +143,14 @@ describe('fitMushafPageBox', () => {
     expect(ink + 11 * fit.lines[0].gap).toBeLessThanOrEqual(60.5);
   });
 
-  it('justifies every multi-word line, even a sparse one', () => {
+  it('justifies every line, sparse or full, and centres only printed-centre lines', () => {
     const fit = fitMushafPageBox({
-      lines: [line('3:1', 10, 150), line('3:2', 3, 300)],
+      lines: [line('3:1', 10, 150), line('3:2', 3, 300), { ...line('3:3', 3, 300), centered: true }],
       availableWidth: 335,
       lineRatio: 1.65,
       maxFontSize: 40,
     });
-    expect(fit.lines[0]?.align).toBe('justify');
-    expect(fit.lines[1]?.align).toBe('justify');
+    expect(fit.lines.map((l) => l.align)).toEqual(['justify', 'justify', 'center']);
   });
 
   it('never distorts glyphs: every line keeps scaleX at 1', () => {

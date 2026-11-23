@@ -21,6 +21,7 @@ import type { AyahAudio, Chapter, HifzSummary, Juz, Me, Reciter, Reflection, Ver
 import { localDate } from './dates';
 import { recitationQuery } from './recitationQuery';
 import { readCachedPageVerses, writeCachedPageVerses } from '../features/reader/qcfFont';
+import { MADANI_EDITION, type MushafEdition } from '../features/reader/mushafEditions';
 
 type Json = Record<string, unknown>;
 const list = (body: unknown, key: string): unknown[] => {
@@ -88,49 +89,54 @@ export const useVerses = (chapter: number, translationId = 20) =>
     },
   });
 
-/** Page-local data for the book pager; page responses may cross surah boundaries. */
-export const versesByPageQuery = (pageNumber: number, translationId = 20) => ({
-    queryKey: ['verses-by-page', pageNumber, translationId],
-    enabled: pageNumber >= 1 && pageNumber <= 604,
+/**
+ * Page-local data for the book pager; page responses may cross surah boundaries. `edition` picks the
+ * printed Mushaf: the Madani print (the API default) or the 16-line IndoPak print, whose page and
+ * line numbers are its own. Its pages are cached under their own key and file.
+ */
+export const versesByPageQuery = (pageNumber: number, translationId = 20, edition: MushafEdition = MADANI_EDITION) => ({
+    queryKey: edition.apiMushaf === null
+      ? ['verses-by-page', pageNumber, translationId]
+      : ['verses-by-page', pageNumber, translationId, edition.id],
+    enabled: pageNumber >= 1 && pageNumber <= edition.pageCount,
     staleTime: Infinity,
     gcTime: 1000 * 60 * 30,
     queryFn: async ({ signal }: { signal: AbortSignal }) => {
+      const mushafParam = edition.apiMushaf === null ? '' : `&mushaf=${edition.apiMushaf}`;
+      const madaniLines = edition.apiMushaf === null;
       try {
         const verses: Verse[] = [];
         let page: number | null = 1;
         while (page !== null) {
           const result = parseVersePage(
             await api(
-              `/v1/content/pages/${pageNumber}/verses?language=en&translations=${translationId}&page=${page}&per_page=50`,
+              `/v1/content/pages/${pageNumber}/verses?language=en&translations=${translationId}${mushafParam}&page=${page}&per_page=50`,
               { signal },
             ),
+            madaniLines,
           );
           verses.push(...result.verses);
           const next = result.pagination.nextPage;
           page = next !== null && next > page ? next : null;
         }
-        writeCachedPageVerses(pageNumber, translationId, verses);
+        writeCachedPageVerses(pageNumber, translationId, verses, edition.apiMushaf);
         return verses;
       } catch (err) {
-        const cached = await readCachedPageVerses<Verse>(pageNumber, translationId);
+        const cached = await readCachedPageVerses<Verse>(pageNumber, translationId, edition.apiMushaf);
         if (cached && cached.length > 0) return cached;
         throw err;
       }
     },
   });
 
-export const useVersesByPage = (pageNumber: number, translationId = 20) =>
-  useQuery<Verse[]>(versesByPageQuery(pageNumber, translationId));
+export const useVersesByPage = (pageNumber: number, translationId = 20, edition: MushafEdition = MADANI_EDITION) =>
+  useQuery<Verse[]>(versesByPageQuery(pageNumber, translationId, edition));
 
-/**
- * Opportunistically warms adjacent printed pages (`p+1`, `p-1`, `p+2`) into the React Query
- * cache so turning a page in the Mushaf pager renders on the very first frame.
- */
-export function prefetchAdjacentPages(centerPage: number, translationId = 20): void {
+export function prefetchAdjacentPages(centerPage: number, translationId = 20, edition: MushafEdition = MADANI_EDITION): void {
   const pages = [centerPage + 1, centerPage - 1, centerPage + 2];
   for (const page of pages) {
-    if (page >= 1 && page <= 604) {
-      void queryClient.prefetchQuery(versesByPageQuery(page, translationId)).catch(() => undefined);
+    if (page >= 1 && page <= edition.pageCount) {
+      void queryClient.prefetchQuery(versesByPageQuery(page, translationId, edition)).catch(() => undefined);
     }
   }
 }

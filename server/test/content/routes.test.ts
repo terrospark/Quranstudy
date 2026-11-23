@@ -86,6 +86,23 @@ describe('content routes', () => {
     expect(upstream()[0]!.headers['x-auth-token']).toBe('t');
   });
 
+  it('asks for the 16-line IndoPak print when mushaf=7, and caps its pages at 548', async () => {
+    const { upstream } = await setup(() => json(versesFixture));
+    const res = await app.inject('/v1/content/pages/548/verses?translations=20&mushaf=7');
+    expect(res.statusCode).toBe(200);
+    const url = new URL(upstream()[0]!.url);
+    expect(url.pathname).toBe('/content/api/v4/verses/by_page/548');
+    expect(url.searchParams.get('mushaf')).toBe('7');
+    expect((await app.inject('/v1/content/pages/549/verses?mushaf=7')).statusCode).toBe(400);
+    expect((await app.inject('/v1/content/pages/549/verses')).statusCode).toBe(200);
+  });
+
+  it('leaves the mushaf off by default, so the page-font layout is unchanged', async () => {
+    const { upstream } = await setup(() => json(versesFixture));
+    await app.inject('/v1/content/pages/12/verses?translations=20');
+    expect(new URL(upstream()[0]!.url).searchParams.has('mushaf')).toBe(false);
+  });
+
   it('walks the page pagination cursor for the book pager', async () => {
     const { upstream } = await setup(() => json(versesFixture));
     await app.inject('/v1/content/pages/293/verses?translations=20&page=2&per_page=50');
@@ -174,6 +191,8 @@ describe('content routes', () => {
   it.each([
     '/v1/content/pages/0/verses',
     '/v1/content/pages/605/verses',
+    '/v1/content/pages/1/verses?mushaf=3',
+    '/v1/content/pages/1/verses?mushaf=abc',
     '/v1/content/chapters/115',
     '/v1/content/verses/2-255',
     '/v1/content/verses/115:1',

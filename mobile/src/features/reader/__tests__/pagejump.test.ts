@@ -1,5 +1,6 @@
 import type { Chapter } from '../../../api/types';
-import { chapterForPage, MUSHAF_PAGES } from '../PageJump';
+import { chapterForPage, MUSHAF_PAGES, pageDeepLink } from '../PageJump';
+import { INDOPAK_16_EDITION, MADANI_EDITION } from '../mushafEditions';
 
 jest.mock('@react-native-async-storage/async-storage', () =>
   // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -37,5 +38,17 @@ describe('chapterForPage', () => {
 
   it('covers the 604 printed pages', () => {
     expect(MUSHAF_PAGES).toBe(604);
+  });
+});
+
+describe('pageDeepLink', () => {
+  it('links a Madani page by the surah that owns it', () => {
+    expect(pageDeepLink(undefined, MADANI_EDITION, 1)).toMatch(/^\/reader\/1\?page=1$/);
+    expect(pageDeepLink(undefined, MADANI_EDITION, 1)).not.toContain('print=');
+  });
+
+  it('tags an IndoPak page with its print so the number is not read as a Madani page', () => {
+    expect(pageDeepLink(undefined, INDOPAK_16_EDITION, 45)).toBe('/reader/3?page=45&print=indopak16');
+    expect(pageDeepLink(undefined, INDOPAK_16_EDITION, 548)).toBe('/reader/114?page=548&print=indopak16');
   });
 });

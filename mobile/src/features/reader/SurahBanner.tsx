@@ -5,6 +5,23 @@ import { withAlpha } from '../../theme/contrast';
 import { MAX_FONT_SCALE } from '../../theme/type';
 import { getMushafStyle, type MushafStyle } from './mushafStyles';
 
+const CARTOUCHE_MAX_WIDTH = 224;
+const CARTOUCHE_PAD = 16;
+const CHEVRON_ROOM = 15; // 10pt glyph + 5pt gap
+
+/** Width available to the surah name inside the cartouche. */
+export function textRoom(hasChevron: boolean): number {
+  return CARTOUCHE_MAX_WIDTH - 2 * CARTOUCHE_PAD - (hasChevron ? CHEVRON_ROOM : 0);
+}
+
+/**
+ * Upper bound, in ems of UthmanicHafs, for a "سُورَةُ …" name of `chars` base letters. Measured
+ * over all 114 names (2.26–4.82em; widest "سُورَةُ المرسلات"); this line sits above every one of them even with 3% native shaping drift.
+ */
+export function estimateNameEm(chars: number): number {
+  return 0.34 * chars + 0.98;
+}
+
 /**
  * The printed Madinah surah banner: a layered double-ruled illuminated frame with mirrored
  * arabesque end-panels, 8-pointed khatam star-rosettes, and a dead-center scalloped cartouche
@@ -42,11 +59,16 @@ export const SurahBanner = memo(function SurahBanner({
   const cartoucheRadius = Math.round(cartoucheHeight / 2);
   // Strip diacritics when measuring visual character count so long names like "سُورَةُ الممتحنة" scale cleanly.
   const baseCharCount = cleanName.replace(/[\u064B-\u065F\u0670]/g, '').length;
-  const nameSize = baseCharCount > 13
+  const preferredSize = baseCharCount > 13
     ? Math.max(11.5, Math.round(height * 0.4))
     : baseCharCount > 10
       ? Math.max(13, Math.round(height * 0.45))
       : Math.max(14, Math.round(height * 0.5));
+  // Never let a name outgrow the cartouche: cap the size so the estimated width fits the text room.
+  const nameSize = Math.max(
+    11,
+    Math.min(preferredSize, Math.floor(textRoom(Boolean(onPress)) / estimateNameEm(baseCharCount))),
+  );
   const earSize = Math.max(6, Math.round(height * 0.22));
   void revelationPlace;
   void versesCount;
@@ -126,6 +148,8 @@ export const SurahBanner = memo(function SurahBanner({
                 allowFontScaling={false}
                 maxFontSizeMultiplier={MAX_FONT_SCALE}
                 numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.8}
                 style={[
                   styles.name,
                   {
@@ -354,8 +378,8 @@ const styles = StyleSheet.create({
   cartouche: {
     borderWidth: 1.35,
     minWidth: 118,
-    maxWidth: 224,
-    paddingHorizontal: 16,
+    maxWidth: CARTOUCHE_MAX_WIDTH,
+    paddingHorizontal: CARTOUCHE_PAD,
     alignItems: 'center',
     justifyContent: 'center',
     zIndex: 2,

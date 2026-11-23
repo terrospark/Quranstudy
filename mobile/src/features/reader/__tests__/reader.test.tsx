@@ -1099,7 +1099,7 @@ describe('user-friendly reader controls', () => {
     });
   });
 
-  it('keeps Mushaf pager scrollable at 1x zoom and clears the 2-line header', async () => {
+  it('keeps the Mushaf pager scrollable, with no page zoom, and clears the 2-line header', async () => {
     useReaderSettings.setState({ layout: 'mushaf' });
     (useChapters as jest.Mock).mockReturnValue({ data: [baqarah], isLoading: false, error: null });
     (useVerses as jest.Mock).mockReturnValue({ data: baqarahVerses, isLoading: false, error: null, refetch: jest.fn() });
@@ -1107,7 +1107,8 @@ describe('user-friendly reader controls', () => {
     await render(wrap(<ReaderScreen chapter={2} />));
 
     const pager = screen.getByTestId('mushaf-pager');
-    expect(pager.props.scrollEnabled).toBe(true);
+    expect(pager.props.scrollEnabled).not.toBe(false);
+    expect(screen.queryByLabelText('Reset page zoom')).toBeNull();
 
     const page = screen.getByTestId('mushaf-page-3');
     const flattenedStyle = Array.isArray(page.props.style)

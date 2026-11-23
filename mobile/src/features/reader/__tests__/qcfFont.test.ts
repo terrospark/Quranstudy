@@ -10,7 +10,13 @@ import {
   qcfFontFamily,
   qcfFontUrl,
 } from '../qcfFont';
-import { fitQcfPageBox, QCF_LINE_RATIO, QCF_OPENING_LINE_EM, QCF_REGULAR_LINE_EM } from '../mushafLayout';
+import {
+  fitQcfPageBox,
+  QCF_LINE_RATIO,
+  QCF_OPENING_LINE_EM,
+  QCF_REGULAR_LINE_EM,
+  QCF_WIDE_PAGE_EM,
+} from '../mushafLayout';
 import { getMushafStyle, MUSHAF_STYLE_IDS } from '../mushafStyles';
 import { SurahBanner } from '../SurahBanner';
 
@@ -114,6 +120,27 @@ describe('fitQcfPageBox', () => {
     expect(fit.lineBox).toBeCloseTo(fit.fontSize * QCF_LINE_RATIO, 4);
     expect(fit.blockHeight).toBeLessThanOrEqual(680.5);
     expect(fit.lines.every((l) => l.align === 'justify' && l.gap === 0 && l.scaleX === 1)).toBe(true);
+  });
+
+  it('keeps the widest printed line inside the 98% column on the pages with a line wider than 16.05em', () => {
+    // Measured from the page fonts: p72 line 10, p254 line 7 and p575 line 12 are wider than a
+    // typical full line, so a 16.05em measure would push them to 99.9% of the column and beyond.
+    for (const [pageNumber, widestEm] of Object.entries(QCF_WIDE_PAGE_EM) as [string, number][]) {
+      const lines = Array.from({ length: 15 }, (_, i) => ({ key: `line-${pageNumber}:${i + 1}`, words: 9 }));
+      const fit = fitQcfPageBox({
+        pageNumber: Number(pageNumber),
+        lines,
+        availableWidth: 340,
+        availableHeight: 680,
+        maxFontSize: 32,
+      });
+      expect(widestEm).toBeGreaterThan(QCF_REGULAR_LINE_EM);
+      expect(widestEm * fit.fontSize).toBeLessThanOrEqual(340 * 0.98 + 1e-6);
+      expect(fit.widest).toBeCloseTo(widestEm * fit.fontSize, 4);
+    }
+    // A page without a wide line keeps the shared measure, so the font size does not jump between pages.
+    const plain = fitQcfPageBox({ pageNumber: 3, lines: [{ key: 'a', words: 9 }], availableWidth: 340, maxFontSize: 32 });
+    expect(plain.fontSize).toBeCloseTo((340 * 0.98) / QCF_REGULAR_LINE_EM, 4);
   });
 
   it('uses the 12.4em measure and centred lines for opening pages 1 and 2', () => {

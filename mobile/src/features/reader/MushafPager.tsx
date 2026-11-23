@@ -1,22 +1,19 @@
 import { router } from 'expo-router';
-import { Fragment, forwardRef, memo, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Fragment, forwardRef, memo, useCallback, useEffect, useImperativeHandle, useMemo, useRef } from 'react';
 import {
   FlatList,
   PixelRatio,
   Platform,
-  Pressable,
   StyleSheet,
   View,
   useWindowDimensions,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
 } from 'react-native';
-import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import Animated, { runOnJS, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Chapter, Verse } from '../../api/types';
-import { prefetchAdjacentPages, useChapters, useVersesByPage } from '../../api/queries';
+import { prefetchAdjacentPages, useChapters, useVersesByPage, versesByPageQuery } from '../../api/queries';
 import { queryClient } from '../../api/queryClient';
 import { usePlayer } from '../../audio/player';
 import { haptics } from '../../haptics';
@@ -40,11 +37,27 @@ import {
 } from './MushafLines';
 import { MushafWidthCalibrator } from './MushafWidthCalibrator';
 import { SurahBanner } from './SurahBanner';
-import { MUSHAF_GRID_LINES, type MushafPageFit } from './mushafLayout';
+import {
+  MUSHAF_CHROME,
+  MUSHAF_CHROME_MAX_FONT_SCALE,
+  mushafChromeHeight,
+  mushafPageColumn,
+  type MushafPageFit,
+} from './mushafLayout';
 import { MUSHAF_HIGHLIGHT_COLOURS, useMushafHighlights } from './mushafHighlights';
 import { getMushafStyle } from './mushafStyles';
 import { prefetchQcfFonts, useQcfPageFont } from './qcfFont';
 import { mushafFace } from './script';
+import {
+  INDOPAK_16_EDITION,
+  MADANI_EDITION,
+  convertPage,
+  mushafEdition,
+  pageForLocation,
+  pageForVerseKey,
+  type MushafEdition,
+  type MushafEditionId,
+} from './mushafEditions';
 import { useReaderSettings, type HighlightStyle, type Script } from './readerSettings';
 import { useBookmarks } from '../../state/bookmarks';
 
@@ -56,6 +69,8 @@ interface MushafPagerProps {
   initialVerse?: number;
   /** Printed page to open at; takes precedence over the verse's own page. */
   initialPage?: number;
+  /** The printed Mushaf `initialPage` is numbered in; absent means the Madani print. */
+  initialPrint?: MushafEditionId;
   /** Called with the printed page the reader turns to. */
   onPageChange?: (page: number) => void;
   fontScale: number;
@@ -79,10 +94,14 @@ export interface MushafPagerHandle {
 }
 
 /** The Madinah Mushaf has 604 printed pages; page numbers are fixed, not computed. */
-export const MUSHAF_PAGE_COUNT = 604;
-export const PAGE_NUMBERS = Array.from({ length: MUSHAF_PAGE_COUNT }, (_, index) => index + 1);
+export const MUSHAF_PAGE_COUNT = MADANI_EDITION.pageCount;
+const pageNumbersFor = (edition: MushafEdition) => Array.from({ length: edition.pageCount }, (_, index) => index + 1);
 /** Two-up spreads: each item is a spread number holding pages 2n-1 and 2n. */
-const SPREADS = Array.from({ length: MUSHAF_PAGE_COUNT / 2 }, (_, index) => index + 1);
+const spreadsFor = (edition: MushafEdition) => Array.from({ length: Math.ceil(edition.pageCount / 2) }, (_, index) => index + 1);
+const PAGES_BY_EDITION = new Map<MushafEditionId, { pages: number[]; spreads: number[] }>(
+  [MADANI_EDITION, INDOPAK_16_EDITION].map((edition) => [edition.id, { pages: pageNumbersFor(edition), spreads: spreadsFor(edition) }]),
+);
+export const PAGE_NUMBERS = PAGES_BY_EDITION.get('madani')!.pages;
 /** A tablet or desktop window shows the book open at two pages; phones in landscape stay single-page. */
 export const TWO_UP_MIN_WIDTH = 700;
 export const TWO_UP_MIN_HEIGHT = 520;
@@ -104,6 +123,7 @@ export const MushafPager = forwardRef<MushafPagerHandle, MushafPagerProps>(funct
     verses,
     initialVerse,
     initialPage: requestedPage,
+    initialPrint,
     onPageChange,
     script,
     fontScale,
@@ -117,18 +137,32 @@ export const MushafPager = forwardRef<MushafPagerHandle, MushafPagerProps>(funct
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const chapters = useChapters()?.data;
+  // Each script is read from its own printed Mushaf: IndoPak has its own 16-line, 548-page print.
+  // Page numbers inside the pager (and reported by onPageChange) are that print's; links and
+  // bookmarks outside the reader always carry Madani page numbers.
+  const edition = mushafEdition(script);
+  const { pages: pageNumbers, spreads } = PAGES_BY_EDITION.get(edition.id)!;
+  const pageCount = edition.pageCount;
   const pageOfVerse = useMemo(
-    () => new Map(verses.map((verse) => [verse.verseKey, verse.pageNumber])),
-    [verses],
+    () => new Map(verses.map((verse) => [
+      verse.verseKey,
+      edition.id === 'madani' ? verse.pageNumber : pageForVerseKey(edition, verse.verseKey),
+    ])),
+    [edition, verses],
   );
   const initialPage = useMemo(() => {
-    if (requestedPage && requestedPage >= 1) return Math.min(MUSHAF_PAGE_COUNT, requestedPage);
+    if (requestedPage && requestedPage >= 1) {
+      const from = initialPrint === 'indopak16' ? INDOPAK_16_EDITION : MADANI_EDITION;
+      return convertPage(from, edition, requestedPage);
+    }
     if (initialVerse) {
       const match = verses.find((verse) => verse.verseNumber === initialVerse);
-      if (match) return match.pageNumber;
+      if (match) return pageOfVerse.get(match.verseKey) ?? 1;
+      if (edition.id !== 'madani') return pageForLocation(edition, chapter, initialVerse);
     }
+    if (edition.id !== 'madani') return edition.chapterStartPages[chapter - 1] ?? 1;
     return meta?.firstPage ?? 1;
-  }, [initialVerse, meta?.firstPage, requestedPage, verses]);
+  }, [chapter, edition, initialPrint, initialVerse, meta?.firstPage, pageOfVerse, requestedPage, verses]);
   const isLandscape = width > height;
   const twoUp = isLandscape && width >= TWO_UP_MIN_WIDTH && height >= TWO_UP_MIN_HEIGHT;
   const isCompactLandscape = isLandscape && height < 500;
@@ -136,10 +170,18 @@ export const MushafPager = forwardRef<MushafPagerHandle, MushafPagerProps>(funct
   // On phones rotated to landscape, keep single-page text clear of the camera notch / Dynamic Island.
   const horizontalInset = twoUp ? 0 : Math.max(insets.left, insets.right);
   const spreadIndex = useCallback(
-    (page: number) => Math.max(0, Math.min((twoUp ? SPREADS.length : MUSHAF_PAGE_COUNT) - 1, twoUp ? Math.floor((page - 1) / 2) : page - 1)),
-    [twoUp],
+    (page: number) => Math.max(0, Math.min((twoUp ? spreads.length : pageCount) - 1, twoUp ? Math.floor((page - 1) / 2) : page - 1)),
+    [pageCount, spreads.length, twoUp],
   );
   const currentPageRef = useRef(initialPage);
+  // Switching to or from IndoPak keeps the reader on the same words: the open page is mapped to the
+  // page of the new print that starts with the same word. Done during render so the remounted list
+  // opens at the mapped page.
+  const editionRef = useRef(edition);
+  if (editionRef.current.id !== edition.id) {
+    currentPageRef.current = convertPage(editionRef.current, edition, currentPageRef.current);
+    editionRef.current = edition;
+  }
   const initialIndex = spreadIndex(currentPageRef.current);
   const indexRef = useRef(initialIndex);
   const listRef = useRef<FlatList<number>>(null);
@@ -147,15 +189,15 @@ export const MushafPager = forwardRef<MushafPagerHandle, MushafPagerProps>(funct
 
   const warmNeighbours = useCallback(
     (page: number) => {
-      if (typeof prefetchAdjacentPages === 'function') prefetchAdjacentPages(page, translationId);
+      if (typeof prefetchAdjacentPages === 'function') prefetchAdjacentPages(page, translationId, edition);
       if (script === 'uthmani' && !tajweed) prefetchQcfFonts(page);
     },
-    [script, tajweed, translationId],
+    [edition, script, tajweed, translationId],
   );
 
   const jumpToPage = useCallback(
     (page: number) => {
-      const clampedPage = Math.max(1, Math.min(MUSHAF_PAGE_COUNT, page));
+      const clampedPage = Math.max(1, Math.min(pageCount, page));
       const target = spreadIndex(clampedPage);
       currentPageRef.current = clampedPage;
       indexRef.current = target;
@@ -163,7 +205,7 @@ export const MushafPager = forwardRef<MushafPagerHandle, MushafPagerProps>(funct
       warmNeighbours(clampedPage);
       listRef.current?.scrollToIndex({ index: target, animated: true });
     },
-    [onPageChange, spreadIndex, warmNeighbours],
+    [onPageChange, pageCount, spreadIndex, warmNeighbours],
   );
   useImperativeHandle(ref, () => ({ goToPage: jumpToPage }), [jumpToPage]);
 
@@ -177,14 +219,6 @@ export const MushafPager = forwardRef<MushafPagerHandle, MushafPagerProps>(funct
     listRef.current?.scrollToOffset({ offset: target * width, animated: false });
   }, [spreadIndex, twoUp, width]);
 
-  // Report the page we opened at and immediately prefetch adjacent pages & QCF V2 fonts.
-  useEffect(() => {
-    currentPageRef.current = initialPage;
-    indexRef.current = spreadIndex(initialPage);
-    onPageChange?.(initialPage);
-    warmNeighbours(initialPage);
-  }, [initialPage, onPageChange, spreadIndex, warmNeighbours]);
-
   const registeredPages = useRef(new Map<string, number>());
   const onRegisterVerses = useCallback((pageNum: number, loaded: readonly Verse[]) => {
     for (const v of loaded) {
@@ -192,17 +226,31 @@ export const MushafPager = forwardRef<MushafPagerHandle, MushafPagerProps>(funct
     }
   }, []);
 
+  // Report the page we opened at and immediately prefetch adjacent pages & QCF V2 fonts. After a
+  // switch to or from IndoPak, report the mapped page instead of jumping back to the opening page.
+  const reportedEditionRef = useRef(edition.id);
+  useEffect(() => {
+    if (reportedEditionRef.current !== edition.id) {
+      reportedEditionRef.current = edition.id;
+      registeredPages.current.clear();
+    } else {
+      currentPageRef.current = initialPage;
+    }
+    indexRef.current = spreadIndex(currentPageRef.current);
+    onPageChange?.(currentPageRef.current);
+    warmNeighbours(currentPageRef.current);
+  }, [edition.id, initialPage, onPageChange, spreadIndex, warmNeighbours]);
+
   const playingVerse = usePlayer((state) => (state.playing && state.verseKey ? state.verseKey : null));
 
-  const maxLines = MUSHAF_GRID_LINES;
+  const maxLines = edition.gridLines;
 
   // Full-bleed page height minus only the slim page chrome and footer bar (compact in phone landscape).
-  const chromeAllowance = isCompactLandscape ? 50 : 76;
+  const chromeAllowance = mushafChromeHeight(isCompactLandscape);
   const blockHeight = useMemo(
     () => Math.max(0, height - top - bottom - chromeAllowance),
     [bottom, chromeAllowance, height, top],
   );
-  const [pagerScrollEnabled, setPagerScrollEnabled] = useState(true);
 
   const pageFontScale = useMemo(() => {
     const geometry = wordGeometry(1, PixelRatio.getFontScale(), script, false);
@@ -220,8 +268,8 @@ export const MushafPager = forwardRef<MushafPagerHandle, MushafPagerProps>(funct
       const current = twoUp ? indexRef.current * 2 + 1 : indexRef.current + 1;
       const candidates = [current, current + 1, current + 2, current - 1];
       for (const p of candidates) {
-        if (p < 1 || p > MUSHAF_PAGE_COUNT) continue;
-        const cached = queryClient.getQueryData<Verse[]>(['verses-by-page', p, translationId]);
+        if (p < 1 || p > pageCount) continue;
+        const cached = queryClient.getQueryData<Verse[]>(versesByPageQuery(p, translationId, edition).queryKey);
         if (cached?.some((v) => v.verseKey === playingVerse)) {
           page = p;
           break;
@@ -236,12 +284,12 @@ export const MushafPager = forwardRef<MushafPagerHandle, MushafPagerProps>(funct
     warmNeighbours(page);
     listRef.current?.scrollToIndex({ index: target, animated: true });
     void haptics.tick();
-  }, [onPageChange, pageOfVerse, playingVerse, spreadIndex, translationId, twoUp, warmNeighbours]);
+  }, [edition, onPageChange, pageCount, pageOfVerse, playingVerse, spreadIndex, translationId, twoUp, warmNeighbours]);
 
   const onMomentumScrollEnd = useCallback(
     (event: NativeSyntheticEvent<NativeScrollEvent>) => {
       const next = Math.round(event.nativeEvent.contentOffset.x / width);
-      const clamped = Math.max(0, Math.min(spreadIndex(MUSHAF_PAGE_COUNT), next));
+      const clamped = Math.max(0, Math.min(spreadIndex(pageCount), next));
       if (clamped !== indexRef.current) {
         void haptics.tick();
       }
@@ -251,7 +299,7 @@ export const MushafPager = forwardRef<MushafPagerHandle, MushafPagerProps>(funct
       onPageChange?.(settledPage);
       warmNeighbours(settledPage);
     },
-    [onPageChange, spreadIndex, twoUp, warmNeighbours, width],
+    [onPageChange, pageCount, spreadIndex, twoUp, warmNeighbours, width],
   );
 
   // A stable renderItem keeps FlatList from remounting every page on each parent render.
@@ -283,7 +331,6 @@ export const MushafPager = forwardRef<MushafPagerHandle, MushafPagerProps>(funct
           highlightStyle={highlightStyle}
           fadeMs={fadeMs}
           startingVerseKey={startingVerseKey}
-          onZoomActiveChange={(zoomed) => setPagerScrollEnabled(!zoomed)}
         />
       );
       return twoUp ? (
@@ -311,27 +358,26 @@ export const MushafPager = forwardRef<MushafPagerHandle, MushafPagerProps>(funct
       if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
       if (event.target?.tagName && /^(INPUT|TEXTAREA|SELECT)$/.test(event.target.tagName)) return;
       const delta = event.key === 'ArrowLeft' ? 1 : -1;
-      const next = Math.max(0, Math.min(spreadIndex(MUSHAF_PAGE_COUNT), indexRef.current + delta));
+      const next = Math.max(0, Math.min(spreadIndex(pageCount), indexRef.current + delta));
       if (next === indexRef.current) return;
       jumpToPage(twoUp ? next * 2 + 1 : next + 1);
     };
     win.addEventListener('keydown', onKey);
     return () => win.removeEventListener?.('keydown', onKey);
-  }, [jumpToPage, spreadIndex, twoUp]);
+  }, [jumpToPage, pageCount, spreadIndex, twoUp]);
 
   return (
     <View style={styles.pagerRoot}>
       <MushafWidthCalibrator family={mushafFace(script).family} />
       <FlatList
-        key={twoUp ? 'two-up' : 'one-up'}
+        key={`${edition.id}-${twoUp ? 'two-up' : 'one-up'}`}
         ref={listRef}
         testID="mushaf-pager"
         style={styles.pager}
         horizontal
         pagingEnabled
-        scrollEnabled={pagerScrollEnabled}
         decelerationRate="fast"
-        data={twoUp ? SPREADS : PAGE_NUMBERS}
+        data={twoUp ? spreads : pageNumbers}
         keyExtractor={(item) => String(item)}
         getItemLayout={(_, index) => ({ length: width, offset: width * index, index })}
         initialScrollIndex={initialIndex > 0 ? initialIndex : undefined}
@@ -358,7 +404,7 @@ interface PageSlotProps extends Omit<PageViewProps, 'page' | 'isLoading'> {
  * page that ends one surah and opens the next is rendered whole.
  */
 export const MushafPageSlot = memo(function MushafPageSlot({ pageNumber, translationId, script, onRegisterVerses, ...rest }: PageSlotProps) {
-  const query = useVersesByPage(pageNumber, translationId);
+  const query = useVersesByPage(pageNumber, translationId, mushafEdition(script));
   useEffect(() => {
     if (query.data && query.data.length > 0) {
       onRegisterVerses?.(pageNumber, query.data);
@@ -395,222 +441,6 @@ interface PageViewProps {
   compact?: boolean;
   /** Whether two pages are open side-by-side on a tablet/desktop spread. */
   twoUp?: boolean;
-  /** Whether per-page pinch/double-tap zoom wrapper is active (disabled in continuous Freeroam mode). */
-  zoomEnabled?: boolean;
-  /** Called when pinch/double-tap zoom toggles above/back to 1x so the pager locks horizontal swipes while zoomed. */
-  onZoomActiveChange?: (zoomed: boolean) => void;
-}
-
-const MIN_ZOOM = 1;
-const MAX_ZOOM = 2.6;
-const DOUBLE_TAP_ZOOM = 1.85;
-
-/**
- * Smart pinch-to-zoom, double-tap zoom, and zoomed-pan container for a single Mushaf page.
- * Leaves horizontal swipe-to-turn-page completely untouched at 1× scale.
- */
-function MushafZoomSurface({
-  width,
-  height,
-  pageNumber,
-  onZoomActiveChange,
-  accentColor,
-  pillBg,
-  pillBorder,
-  inkColor,
-  topOffset,
-  children,
-}: {
-  width: number;
-  height: number;
-  pageNumber: number;
-  onZoomActiveChange?: (zoomed: boolean) => void;
-  accentColor: string;
-  pillBg: string;
-  pillBorder: string;
-  inkColor: string;
-  topOffset: number;
-  children: ReactNode;
-}) {
-  const scale = useSharedValue(1);
-  const savedScale = useSharedValue(1);
-  const translateX = useSharedValue(0);
-  const translateY = useSharedValue(0);
-  const savedX = useSharedValue(0);
-  const savedY = useSharedValue(0);
-  const [zoomed, setZoomed] = useState(false);
-
-  const reportZoom = useCallback(
-    (isZoomed: boolean) => {
-      setZoomed(isZoomed);
-      onZoomActiveChange?.(isZoomed);
-    },
-    [onZoomActiveChange],
-  );
-
-  // Reset zoom whenever the page number changes or component unmounts.
-  useEffect(() => {
-    scale.value = 1;
-    savedScale.value = 1;
-    translateX.value = 0;
-    translateY.value = 0;
-    savedX.value = 0;
-    savedY.value = 0;
-    reportZoom(false);
-    return () => onZoomActiveChange?.(false);
-  }, [pageNumber, onZoomActiveChange, reportZoom, savedScale, savedX, savedY, scale, translateX, translateY]);
-
-  const resetZoom = useCallback(() => {
-    void haptics.tick();
-    scale.value = withTiming(1, { duration: 220 });
-    savedScale.value = 1;
-    translateX.value = withTiming(0, { duration: 220 });
-    translateY.value = withTiming(0, { duration: 220 });
-    savedX.value = 0;
-    savedY.value = 0;
-    reportZoom(false);
-  }, [reportZoom, savedScale, savedX, savedY, scale, translateX, translateY]);
-
-  const hasGestureBuilder = typeof Gesture?.Pinch === 'function' && typeof Gesture?.Pan === 'function' && typeof Gesture?.Tap === 'function';
-
-  const composedGesture = useMemo(() => {
-    if (!hasGestureBuilder) return null;
-    const clampX = (x: number, s: number) => {
-      'worklet';
-      const max = Math.max(0, (width * (s - 1)) / 2);
-      return Math.min(max, Math.max(-max, x));
-    };
-    const clampY = (y: number, s: number) => {
-      'worklet';
-      const max = Math.max(0, (height * (s - 1)) / 2);
-      return Math.min(max, Math.max(-max, y));
-    };
-
-    const pinch = Gesture.Pinch()
-      .onStart(() => {
-        savedScale.value = scale.value;
-        savedX.value = translateX.value;
-        savedY.value = translateY.value;
-      })
-      .onUpdate((e) => {
-        const next = Math.min(3.0, Math.max(0.85, savedScale.value * e.scale));
-        scale.value = next;
-        const factor = next / Math.max(0.01, savedScale.value);
-        const focalDx = (e.focalX - width / 2) * (1 - factor);
-        const focalDy = (e.focalY - height / 2) * (1 - factor);
-        translateX.value = clampX(savedX.value * factor + focalDx, Math.max(1, next));
-        translateY.value = clampY(savedY.value * factor + focalDy, Math.max(1, next));
-      })
-      .onEnd(() => {
-        if (scale.value < 1.08) {
-          scale.value = withSpring(MIN_ZOOM, { damping: 20, stiffness: 220 });
-          savedScale.value = MIN_ZOOM;
-          translateX.value = withSpring(0, { damping: 20, stiffness: 220 });
-          translateY.value = withSpring(0, { damping: 20, stiffness: 220 });
-          savedX.value = 0;
-          savedY.value = 0;
-          runOnJS(reportZoom)(false);
-        } else {
-          const finalScale = Math.min(MAX_ZOOM, scale.value);
-          scale.value = withSpring(finalScale, { damping: 20, stiffness: 220 });
-          savedScale.value = finalScale;
-          const cx = clampX(translateX.value, finalScale);
-          const cy = clampY(translateY.value, finalScale);
-          translateX.value = withSpring(cx, { damping: 20, stiffness: 220 });
-          translateY.value = withSpring(cy, { damping: 20, stiffness: 220 });
-          savedX.value = cx;
-          savedY.value = cy;
-          runOnJS(reportZoom)(true);
-        }
-      });
-
-    const pan = Gesture.Pan()
-      .minPointers(1)
-      .maxPointers(2)
-      .manualActivation(true)
-      .onTouchesMove((_e, stateManager) => {
-        if (scale.value > 1.03) stateManager.activate();
-        else stateManager.fail();
-      })
-      .onStart(() => {
-        savedX.value = translateX.value;
-        savedY.value = translateY.value;
-      })
-      .onUpdate((e) => {
-        if (scale.value <= 1.03) return;
-        translateX.value = clampX(savedX.value + e.translationX, scale.value);
-        translateY.value = clampY(savedY.value + e.translationY, scale.value);
-      })
-      .onEnd(() => {
-        savedX.value = translateX.value;
-        savedY.value = translateY.value;
-      });
-
-    const doubleTap = Gesture.Tap()
-      .numberOfTaps(2)
-      .maxDistance(20)
-      .onEnd((e) => {
-        if (scale.value > 1.08) {
-          scale.value = withTiming(1, { duration: 220 });
-          savedScale.value = 1;
-          translateX.value = withTiming(0, { duration: 220 });
-          translateY.value = withTiming(0, { duration: 220 });
-          savedX.value = 0;
-          savedY.value = 0;
-          runOnJS(reportZoom)(false);
-        } else {
-          const target = DOUBLE_TAP_ZOOM;
-          const cx = clampX((width / 2 - e.x) * (target - 1), target);
-          const cy = clampY((height / 2 - e.y) * (target - 1), target);
-          scale.value = withTiming(target, { duration: 220 });
-          savedScale.value = target;
-          translateX.value = withTiming(cx, { duration: 220 });
-          translateY.value = withTiming(cy, { duration: 220 });
-          savedX.value = cx;
-          savedY.value = cy;
-          runOnJS(reportZoom)(true);
-        }
-      });
-
-    return Gesture.Race(doubleTap, Gesture.Simultaneous(pinch, pan));
-  }, [hasGestureBuilder, height, reportZoom, savedScale, savedX, savedY, scale, translateX, translateY, width]);
-
-  const animatedStyle = useAnimatedStyle(() => ({
-    transform: [
-      { translateX: translateX.value },
-      { translateY: translateY.value },
-      { scale: scale.value },
-    ],
-  }));
-
-  if (!composedGesture) {
-    return <View style={{ flex: 1 }}>{children}</View>;
-  }
-
-  return (
-    <View style={{ flex: 1 }}>
-      <GestureDetector gesture={composedGesture}>
-        <Animated.View style={[{ flex: 1 }, animatedStyle]}>
-          {children}
-        </Animated.View>
-      </GestureDetector>
-      {zoomed && (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Reset page zoom"
-          onPress={resetZoom}
-          style={[
-            styles.zoomResetPill,
-            { top: topOffset + 4, backgroundColor: pillBg, borderColor: pillBorder },
-          ]}
-        >
-          <Text style={[styles.zoomResetText, { color: inkColor }]}>
-            Reset zoom <Text style={{ color: accentColor }}>1×</Text>
-          </Text>
-        </Pressable>
-      )}
-    </View>
-  );
 }
 
 export const MushafPageView = memo(function MushafPageView({
@@ -634,11 +464,8 @@ export const MushafPageView = memo(function MushafPageView({
   blockHeight,
   compact = false,
   twoUp = false,
-  zoomEnabled = true,
-  onZoomActiveChange,
 }: PageViewProps) {
   const j = useJariya();
-  const { height: windowHeight } = useWindowDimensions();
   const style = getMushafStyle(useReaderSettings((s) => s.mushafStyle));
   const glowColour = useReaderSettings((s) => s.glowColour);
   const words = useMushafHighlights((state) => state.words);
@@ -666,14 +493,24 @@ export const MushafPageView = memo(function MushafPageView({
     .filter(Boolean)
     .join(' · ');
   const userFontScale = useReaderSettings((s) => s.fontScale);
-  const horizontalPad = userFontScale > 1
-    ? Math.max(4, Math.round(18 - (userFontScale - 1) * 30))
-    : 18;
   const face = mushafFace(script);
+  // One centred text column for every page of this screen: wide screens get a book-width column
+  // instead of lines stretched across the glass, and the reader's Text Size narrows it, never loosens it.
+  const { containerWidth, horizontalPad } = mushafPageColumn({
+    pageWidth: width,
+    horizontalInset,
+    blockHeight,
+    lineRatio: face.lineRatio,
+    script,
+    userScale: userFontScale,
+    gridLines: mushafEdition(script).gridLines,
+  });
   const headers = useMemo(() => page.lines.filter((line) => lineStartsSurah(line)).length, [page.lines]);
   const isOddPage = page.pageNumber % 2 === 1;
+  // Saved pages carry Madani page numbers, so another print matches by ayah only.
+  const isMadaniPrint = mushafEdition(script).id === 'madani';
   const isBookmarked = useBookmarks((s) =>
-    s.items.some((item) => item.pageNumber === page.pageNumber || page.verseKeys.includes(item.verseKey)),
+    s.items.some((item) => (isMadaniPrint && item.pageNumber === page.pageNumber) || page.verseKeys.includes(item.verseKey)),
   );
 
   const pageBody = (
@@ -716,7 +553,11 @@ export const MushafPageView = memo(function MushafPageView({
         ]}
       />
       <View style={[styles.chrome, compact && styles.chromeCompact, { borderBottomColor: `${style.rule}44` }]}>
-        <Text style={[styles.chromeText, { color: style.muted }]}>
+        <Text
+          numberOfLines={1}
+          maxFontSizeMultiplier={MUSHAF_CHROME_MAX_FONT_SCALE}
+          style={[styles.chromeText, { color: style.muted }]}
+        >
           {page.juzNumber > 0
             ? `Juz' ${page.juzNumber}${page.hizbNumber && page.hizbNumber > 0 ? ` · Hizb ${page.hizbNumber}` : ''}`
             : ''}
@@ -725,7 +566,8 @@ export const MushafPageView = memo(function MushafPageView({
           testID="mushaf-page-surah"
           accessibilityLanguage="ar"
           numberOfLines={1}
-          style={[styles.chromeSurah, { color: style.ink }]}
+          maxFontSizeMultiplier={MUSHAF_CHROME_MAX_FONT_SCALE}
+          style={[styles.chromeSurah, compact && styles.chromeSurahCompact, { color: style.ink }]}
         >
           {surahNames}
         </Text>
@@ -742,7 +584,7 @@ export const MushafPageView = memo(function MushafPageView({
           items={page.lines}
           blockHeight={blockHeight}
           headers={headers}
-          containerWidth={Math.max(0, width - 2 * horizontalPad - 2 * horizontalInset)}
+          containerWidth={containerWidth}
         >
           <MushafPageLines
             page={page}
@@ -769,28 +611,12 @@ export const MushafPageView = memo(function MushafPageView({
       {/* Reserved strip in normal flow — never floats over the text, so the page number can
           never sit on top of the last line, however many surah panels the page carries. */}
       <View style={[styles.bottomBar, compact && styles.bottomBarCompact]}>
-        <MushafPageFooter pageNumber={page.pageNumber} />
+        <MushafPageFooter pageNumber={page.pageNumber} compact={compact} />
       </View>
     </View>
   );
 
-  if (!zoomEnabled) return pageBody;
-
-  return (
-    <MushafZoomSurface
-      width={width}
-      height={windowHeight}
-      pageNumber={page.pageNumber}
-      onZoomActiveChange={onZoomActiveChange}
-      accentColor={hl.accent}
-      pillBg={style.pill}
-      pillBorder={style.pillBorder}
-      inkColor={style.ink}
-      topOffset={top}
-    >
-      {pageBody}
-    </MushafZoomSurface>
-  );
+  return pageBody;
 });
 
 const MushafPageSkeleton = memo(function MushafPageSkeleton({ tint }: { tint: string }) {
@@ -1017,19 +843,6 @@ const styles = StyleSheet.create({
     zIndex: 4,
     alignItems: 'center',
   },
-  zoomResetPill: {
-    position: 'absolute',
-    right: 16,
-    zIndex: 5,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 999,
-    borderWidth: StyleSheet.hairlineWidth,
-  },
-  zoomResetText: {
-    fontFamily: 'Inter-SemiBold',
-    fontSize: 12,
-  },
   bookmarkRibbonLeft: { left: 26 },
   bookmarkRibbonRight: { right: 26 },
   bookmarkRibbonBody: {
@@ -1056,14 +869,16 @@ const styles = StyleSheet.create({
     paddingHorizontal: 18,
     paddingBottom: 4,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    marginBottom: 4,
-    minHeight: 26,
+    marginBottom: MUSHAF_CHROME.normal.headerGap,
+    height: MUSHAF_CHROME.normal.header,
+    overflow: 'hidden',
   },
   chromeCompact: {
     paddingBottom: 2,
-    marginBottom: 2,
-    minHeight: 20,
+    marginBottom: MUSHAF_CHROME.compact.headerGap,
+    height: MUSHAF_CHROME.compact.header,
   },
+  chromeSurahCompact: { lineHeight: 17 },
   chromeText: { fontSize: 11.5, fontFamily: 'Inter-Medium', letterSpacing: 0.2 },
   chromeSurah: {
     flex: 1,
@@ -1072,11 +887,12 @@ const styles = StyleSheet.create({
     writingDirection: 'rtl',
     paddingLeft: 12,
     fontSize: 13.5,
+    lineHeight: 20,
     fontFamily: 'NotoKufiArabic-SemiBold',
   },
   lines: { flex: 1, paddingHorizontal: 18, justifyContent: 'center', overflow: 'hidden' },
-  bottomBar: { height: 36, justifyContent: 'center' },
-  bottomBarCompact: { height: 24 },
+  bottomBar: { height: MUSHAF_CHROME.normal.footer, justifyContent: 'center', overflow: 'hidden' },
+  bottomBarCompact: { height: MUSHAF_CHROME.compact.footer },
   skeletonWrap: { flex: 1, paddingHorizontal: 22, justifyContent: 'space-evenly', alignItems: 'center' },
   skeletonBar: { height: 14, borderRadius: 7, opacity: 0.14 },
 });

@@ -83,12 +83,18 @@ export const MUSHAF_SCALE_MAX = 1;
 /**
  * Fraction of the column the WIDEST line fills before justification. We size from the widest
  * line, never the median: a median fit lets any line wider than the median overflow the clipped
- * column, which is how the first and last words of long ayat were lost. A hairline of slack keeps
- * rounding from pushing the widest line past the edge. The 6% headroom also absorbs the small
- * difference between the baked PIL/raqm advances and iOS CoreText / Android HarfBuzz, so a line
- * can never be wider on the device than the table predicted (which clipped edge words).
+ * column, which is how the first and last words of long ayat were lost.
+ *
+ * The page font follows this fill directly, and every looser line turns its surplus into word gap,
+ * so it is also what scatters lines. Measured over all 604 pages at a 353pt column:
+ *   0.94 -> 15.7% of justified lines scattered (gap > 0.55em), 273 pages under 20pt
+ *   0.97 ->  9.1%                                           , 182 pages under 20pt
+ * The headroom left is the 3% here plus the 0.05em minimum gap on every word break (up to ~3.5%
+ * more on a 15-word line), so ink can run ~6% wider than the baked table before words touch. The
+ * table is also calibrated against native shaping on the device (`calibrateFamily`), which removes
+ * the systematic part of that difference; a test pins that a uniform +2% still clips nothing.
  */
-const MUSHAF_COLUMN_FILL = 0.94;
+export const MUSHAF_COLUMN_FILL = 0.97;
 
 /**
  * Sanity bound on the word gap, as a fraction of the font size. A *sparse* line (few, short
@@ -159,9 +165,10 @@ export function justifyMushafLine(
   const gaps = words - 1;
   const fillGap = naturalGap + slack / gaps;
   const gap = Math.min(maxGap, Math.max(minGap, fillGap));
-  // Every printed line is justified. The renderer uses `space-between`, so the real on-device
-  // word advances decide the gaps; this model value is the prediction used by the page audit.
-  // Centring is reserved for the lines the printer actually set short (a surah opening).
+  // quran.com's rule (src/components/Verse/pageUtils.ts): every reading-view line is set
+  // `space-between` except pages 1–2 and a fixed list of printed short lines. A line is never
+  // centred just because it is short in this font. The renderer uses `space-between`, so the real
+  // on-device word advances decide the gaps; this model value is the audit's prediction.
   return { gap, align: 'justify', slack };
 }
 
@@ -227,7 +234,7 @@ export function fitMushafPageBox(input: MushafFitInput): MushafPageFit {
     // API compatibility but is 1 for every line — see MUSHAF_MAX_GAP_RATIO's cap.
     return { key: line.key, naturalWidth, ...fit, scaleX: 1 };
   });
-  const leading = leadingFor(totalLines, gridLines, lineBox, availableHeight);
+  const leading = leadingFor(totalLines, gridLines, lineBox, availableHeight, true);
   return {
     fontSize,
     lineBox,
@@ -248,16 +255,138 @@ export function leadingFor(
   gridLines: number,
   lineBox: number,
   availableHeight?: number,
+  fillFullPage = false,
 ): number {
   const base = lineBox * MUSHAF_LEADING_RATIO;
-  // A full grid is already tight: its `lineRatio` fills the block, and adding inter-line leading
-  // on top would push lines past the bottom margin. Only short pages get the extra breathing.
-  if (lineCount >= gridLines) return 0;
+  if (lineCount >= gridLines) {
+    // A full grid set by the screen's HEIGHT already fills the block: extra leading would push its
+    // lines past the bottom margin. But when the WIDEST LINE sets the font (Naskh and Modern
+    // spelling on a phone), 15 lines fill only ~60% of the block and the page sat as a band in
+    // the middle of the screen. `fillFullPage` spreads such a page over the block instead, as the
+    // printed page fills its frame — never past it, and capped like a short page's leading.
+    if (!fillFullPage || !availableHeight || availableHeight <= 0 || lineCount < 2) return 0;
+    const room = (availableHeight - lineCount * lineBox) / (lineCount - 1);
+    return Math.max(0, Math.min(room, lineBox * MAX_LEADING_RATIO));
+  }
   if (!availableHeight || availableHeight <= 0 || lineCount < 1) return base;
   const gaps = Math.max(1, lineCount - 1);
+  // Never let the leading push the block past `availableHeight`: when the lines alone already
+  // fill it (a page with a surah panel on a short screen) the leading shrinks toward zero.
+  const room = (availableHeight - lineCount * lineBox) / gaps;
+  if (room <= base) return Math.max(0, room);
   const spare = availableHeight - lineCount * lineBox - (lineCount - 1) * base;
-  if (spare <= 0) return base;
   return base + Math.min(spare / gaps, lineBox * MAX_LEADING_RATIO);
+}
+
+/**
+ * The widest line any page can carry, in ems at the page's own font, including the minimum word
+ * spaces — measured over all 604 pages and each script's drawn strings (see
+ * `__tests__/mushafColumn.test.ts`, which fails if a page ever exceeds it). Sizing the column from
+ * this is what keeps every page on the SAME column on a big or short screen.
+ */
+export const MUSHAF_WIDEST_LINE_UNITS: Readonly<Record<string, number>> = {
+  uthmani: 20.6,
+  naskh: 22.5,
+  imlaei: 22.6,
+  indopak: 22.9,
+  /** QCF V2 page fonts: 16.37em widest line plus a little for kerning. */
+  qcf: 16.5,
+};
+
+/**
+ * A typical page's widest line, per script (about the 25th percentile over all 604 pages). The
+ * column is sized from THIS, not from the single widest page: sizing from the extreme leaves
+ * every ordinary page with a loose line when the screen's height, not its width, sets the font.
+ * The few wider pages simply set slightly smaller, exactly as they do on a phone.
+ */
+export const MUSHAF_TYPICAL_LINE_UNITS: Readonly<Record<string, number>> = {
+  uthmani: 15.5,
+  naskh: 17.3,
+  imlaei: 17.3,
+  indopak: 17.3,
+};
+
+/**
+ * Widest text column the book pager sets. Past this a line of print stops being a comfortable
+ * measure and the page font would have to grow beyond what a screen reads well, so the column
+ * stays centred at this width instead of stretching every line across a tablet.
+ */
+export const MUSHAF_MAX_COLUMN = 820;
+
+/** Smallest the reader's "text size" setting shrinks the column to (it never enlarges it). */
+export const MUSHAF_MIN_TEXT_SCALE = 0.75;
+
+/**
+ * Width of the one text column every page of the reader is set on. It is the room the screen
+ * gives, but never wider than `MUSHAF_MAX_COLUMN`, and never wider than the page font the SCREEN'S
+ * HEIGHT allows can fill: a 15-line page on a short landscape phone is set small, and spreading
+ * those lines across 800pt would turn every word gap into a gutter. The text-size setting below
+ * 100% narrows the column in the same proportion, so the page gets smaller instead of looser.
+ */
+export function mushafColumnWidth(input: {
+  available: number;
+  blockHeight: number;
+  lineRatio: number;
+  maxFontSize: number;
+  widestUnits: number;
+  textScale?: number;
+  fill?: number;
+  /** Lines on a full page of the printed Mushaf (15 Madani, 16 IndoPak). */
+  gridLines?: number;
+}): number {
+  const { available, blockHeight, lineRatio, maxFontSize, widestUnits, textScale = 1, fill = MUSHAF_COLUMN_FILL, gridLines = MUSHAF_GRID_LINES } = input;
+  if (!(available > 0)) return 0;
+  const heightFont = blockHeight > 0 ? blockHeight / (gridLines * lineRatio) : maxFontSize;
+  const fontCap = Math.max(1, Math.min(heightFont, maxFontSize));
+  const forFont = (fontCap * widestUnits) / fill;
+  const scale = textScale >= 1 ? 1 : Math.max(MUSHAF_MIN_TEXT_SCALE, textScale);
+  return Math.max(1, Math.min(available, MUSHAF_MAX_COLUMN, forFont) * scale);
+}
+
+/** Largest page font any screen sets. A 15-line page this large still fits a 12.9" tablet's height. */
+export const MUSHAF_MAX_FONT = 56;
+
+/** Side padding of a page on a phone, in points; it tightens a little as the reader's text grows. */
+export function mushafSidePad(userScale: number): number {
+  return userScale > 1 ? Math.max(4, Math.round(18 - (userScale - 1) * 30)) : 18;
+}
+
+/**
+ * The font ceiling for a page set on `containerWidth`. A phone-width column never grows past the
+ * reader's own size; a tablet column may, up to what its width can carry.
+ */
+export function mushafFallbackMaxFont(containerWidth: number, baseFont: number): number {
+  return containerWidth > 440
+    ? Math.max(baseFont, Math.min(MUSHAF_MAX_FONT, containerWidth / 15))
+    : baseFont;
+}
+
+/**
+ * The one text column every page of a screen is set on, and the side padding that centres it.
+ * Pager and audit both call this, so what the audit proves is what the reader draws.
+ */
+export function mushafPageColumn(input: {
+  pageWidth: number;
+  horizontalInset: number;
+  blockHeight: number;
+  lineRatio: number;
+  script: string;
+  userScale: number;
+  gridLines?: number;
+}): { containerWidth: number; horizontalPad: number } {
+  const { pageWidth, horizontalInset, blockHeight, lineRatio, script, userScale, gridLines } = input;
+  const pad = mushafSidePad(userScale);
+  const available = Math.max(0, pageWidth - 2 * pad - 2 * horizontalInset);
+  const containerWidth = Math.floor(mushafColumnWidth({
+    available,
+    blockHeight,
+    lineRatio,
+    maxFontSize: MUSHAF_MAX_FONT,
+    widestUnits: MUSHAF_TYPICAL_LINE_UNITS[script] ?? MUSHAF_TYPICAL_LINE_UNITS.uthmani,
+    textScale: userScale,
+    gridLines,
+  }));
+  return { containerWidth, horizontalPad: pad + (available - containerWidth) / 2 };
 }
 
 /**
@@ -270,6 +399,18 @@ export function leadingFor(
  */
 export const QCF_REGULAR_LINE_EM = 16.05;
 export const QCF_OPENING_LINE_EM = 12.4;
+/**
+ * The only three pages whose widest line is wider than the shared 16.05em measure. Measured by
+ * summing every word's glyph advance in that page's own font (8,791 lines, all 604 pages): every
+ * other regular line is 13.97–16.07em (99% between 15.2 and 15.8em). Rounded up to the next 0.01em.
+ * Without this, p72 L10 and p254 L7 would sit at ~99.9% of the column, leaving no margin for the
+ * kerning the measurement did not model.
+ */
+export const QCF_WIDE_PAGE_EM: Readonly<Record<number, number>> = {
+  72: 16.36,
+  254: 16.37,
+  575: 16.07,
+};
 export const QCF_LINE_RATIO = 1.68;
 export const QCF_HEADER_UNITS = 2.65;
 
@@ -295,7 +436,7 @@ export function fitQcfPageBox(input: QcfFitInput): MushafPageFit {
   } = input;
   const width = Math.max(1, availableWidth);
   const isOpening = pageNumber === 1 || pageNumber === 2;
-  const lineEm = isOpening ? QCF_OPENING_LINE_EM : QCF_REGULAR_LINE_EM;
+  const lineEm = isOpening ? QCF_OPENING_LINE_EM : QCF_WIDE_PAGE_EM[pageNumber] ?? QCF_REGULAR_LINE_EM;
   // 98% fill leaves a subtle 2% safety margin against sub-pixel rounding on iOS/Android.
   const byWidth = (width * 0.98) / lineEm;
   const totalLines = lines.length + Math.max(0, headers) * QCF_HEADER_UNITS;
@@ -324,4 +465,67 @@ export function fitQcfPageBox(input: QcfFitInput): MushafPageFit {
     blockHeight: totalLines * lineBox + Math.max(0, totalLines - 1) * leading,
     lines: lineFits,
   };
+}
+
+/**
+ * Fixed heights of the page's own chrome: the Juz'/surah strip above the lines and the footer
+ * strip below them. The text block is sized from their sum, so they are FIXED boxes (the text in
+ * them has its font scaling capped), never content-sized: a larger system text size must not
+ * grow them and squeeze the lines out of the room the layout gave them.
+ */
+export const MUSHAF_CHROME = {
+  normal: { header: 36, headerGap: 12, footer: 36 },
+  compact: { header: 24, headerGap: 6, footer: 24 },
+} as const;
+
+/** Largest system text-size multiplier the page strips honour; they must still fit their box. */
+export const MUSHAF_CHROME_MAX_FONT_SCALE = 1.15;
+
+export function mushafChromeHeight(compact: boolean): number {
+  const c = compact ? MUSHAF_CHROME.compact : MUSHAF_CHROME.normal;
+  return c.header + c.headerGap + c.footer;
+}
+
+/**
+ * The floating Mushaf toolbar's marker/tool row: 5 colour dots, 5 tools and the Study chip.
+ * `single` is the roomy one-capsule row, `compact` the same row with tighter controls, and
+ * `stacked` splits it in two rows so nothing is pushed past the screen edge on the narrowest
+ * phones. Widths mirror the styles in MushafOverlay.tsx.
+ */
+export type MushafToolbarLayout = 'single' | 'compact' | 'stacked';
+
+export const MUSHAF_TOOLBAR = {
+  single: { dot: 25, tool: 30, studyChip: 52, gap: 5, padX: 11 },
+  compact: { dot: 20, tool: 25, studyChip: 46, gap: 3, padX: 7 },
+  divider: 5,
+  sidePad: 18,
+} as const;
+
+export function mushafToolbarWidth(layout: 'single' | 'compact'): number {
+  const t = MUSHAF_TOOLBAR[layout];
+  // 5 dots + 5 tools + study chip, 2 dividers, the gaps between all 13 children, side padding.
+  return 5 * t.dot + 5 * t.tool + t.studyChip + 2 * MUSHAF_TOOLBAR.divider + 12 * t.gap + 2 * t.padX;
+}
+
+export function mushafToolbarLayout(screenWidth: number): MushafToolbarLayout {
+  const room = screenWidth - 2 * MUSHAF_TOOLBAR.sidePad;
+  if (room >= mushafToolbarWidth('single')) return 'single';
+  if (room >= mushafToolbarWidth('compact')) return 'compact';
+  return 'stacked';
+}
+
+/**
+ * Arabic glyph ink can overhang its advance width (long final strokes, QCF sidebearings). Native
+ * text views clip anything outside their own frame, which cut the last letter of words such as
+ * ٱلْبَصَر. Each word's Text gets this much padding on both sides and the same negative margin, so
+ * the drawn box is larger while the layout slot (and so every measured width) is unchanged.
+ */
+export const MUSHAF_INK_PAD_EM = 0.4;
+
+/**
+ * `extraEm` widens the pad for the few QCF words whose ink reaches past 0.4em (see
+ * `qcfInkOverhang.ts`); the result is never below the default.
+ */
+export function mushafInkPad(fontSize: number, extraEm = 0): number {
+  return Math.round(fontSize * Math.max(MUSHAF_INK_PAD_EM, extraEm) * 100) / 100;
 }

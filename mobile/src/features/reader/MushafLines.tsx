@@ -8,13 +8,19 @@ import { useJariya } from '../../theme/theme';
 import { type TafsirReadingStyle } from '../../theme/readingStyles';
 import { blend, withAlpha } from '../../theme/contrast';
 import { arabicFace, wordText } from './script';
+import { mushafEdition } from './mushafEditions';
 import {
   fitMushafPageBox,
   fitQcfPageBox,
+  MUSHAF_MAX_FONT,
   MUSHAF_WORD_GAP_RATIO,
+  MUSHAF_CHROME_MAX_FONT_SCALE,
+  mushafFallbackMaxFont,
+  mushafInkPad,
   type MushafLineFit,
   type MushafPageFit,
 } from './mushafLayout';
+import { QCF_INK_OVERHANG_EM } from './qcfInkOverhang';
 import { wordGeometry } from './geometry';
 import { parseTajweed, tajweedColour } from './tajweed';
 import { GLOW_HEX, glowFadeMs, markStyle, verseHighlight, wordFadeMs, type MarkColour } from './highlight';
@@ -267,7 +273,7 @@ export function MushafPageLayoutProvider({
   containerWidth?: number;
 }>) {
   const face = faceProp ?? arabicFace(script);
-  const userFontScale = useReaderSettings((s) => s.fontScale);
+  const edition = mushafEdition(script);
   const baseFont = wordGeometry(fontScale, PixelRatio.getFontScale(), script, false).arabicFont;
   const lineRatio = face.lineRatio
     ?? wordGeometry(fontScale, PixelRatio.getFontScale(), script, false).arabicLine / baseFont;
@@ -301,12 +307,6 @@ export function MushafPageLayoutProvider({
     void calibrationVersion;
     const result: Record<number, MushafPageFit> = {};
     if (containerWidth <= 0) return result;
-    // Scale factor from the user's Text Size setting (1.0 at 100%, <1 shrinks, >1 enlarges glyphs within lineBox).
-    const glyphMultiplier = userFontScale === 1
-      ? 1
-      : userFontScale < 1
-        ? Math.max(0.75, userFontScale)
-        : 1 + (userFontScale - 1) * 0.38;
     Object.entries(linesByPage).forEach(([rawPageNumber, pageLines]) => {
       const pageNumber = Number(rawPageNumber);
       if (pageLines.length === 0) return;
@@ -316,50 +316,47 @@ export function MushafPageLayoutProvider({
           lines: pageLines.map((line) => ({
             key: line.key,
             words: line.tokens.length,
-            centered: isMushafLineCentered(line.pageNumber, line.lineNumber),
+            centered: edition.centresPrintedShortLines && isMushafLineCentered(line.pageNumber, line.lineNumber),
           })),
           headers,
           availableWidth: containerWidth,
           availableHeight: blockHeight,
           // QCF V2 glyphs are slightly more compact per em than UthmanicHafs; allow larger tablets to scale cleanly.
-          maxFontSize: Math.max(baseFont * 1.15, 28, Math.min(48, containerWidth / 15)),
+          maxFontSize: Math.max(baseFont * 1.15, containerWidth > 440 ? Math.min(MUSHAF_MAX_FONT, containerWidth / 15) : 0),
         });
-        result[pageNumber] = glyphMultiplier === 1
-          ? rawFit
-          : { ...rawFit, fontSize: rawFit.fontSize * glyphMultiplier };
+        result[pageNumber] = rawFit;
         return;
       }
       const inputs: { key: string; widths: number[]; centered: boolean }[] = [];
       for (const line of pageLines) {
-        const widths = line.tokens.map((token) =>
-          mushafWidth(face.family, measureTokenText(token, tajweed, face.family)));
+        const widths = line.tokens.map((token) => {
+          const drawn = drawnToken(token, tajweed, face.family);
+          return mushafWidth(drawn.family, drawn.text);
+        });
         if (widths.some((width) => width <= 0)) return;
         inputs.push({
           key: line.key,
           widths,
-          centered: isMushafLineCentered(line.pageNumber, line.lineNumber),
+          centered: edition.centresPrintedShortLines && isMushafLineCentered(line.pageNumber, line.lineNumber),
         });
       }
       if (inputs.length === 0) return;
-      const maxFallbackFont = containerWidth > 440
-        ? Math.max(baseFont, Math.min(46, containerWidth / 15))
-        : baseFont;
+      const maxFallbackFont = mushafFallbackMaxFont(containerWidth, baseFont);
       const rawFit = fitMushafPageBox({
         lines: inputs,
         headers,
         availableWidth: containerWidth,
         availableHeight: blockHeight,
+        gridLines: edition.gridLines,
         lineRatio,
         // The reader's size is the page's ceiling: a short page is never set larger than a full one.
         maxFontSize: maxFallbackFont,
         minFontSize: baseFont * MUSHAF_MIN_FONT_RATIO,
       });
-      result[pageNumber] = glyphMultiplier === 1
-        ? rawFit
-        : { ...rawFit, fontSize: rawFit.fontSize * glyphMultiplier };
+      result[pageNumber] = rawFit;
     });
     return result;
-  }, [activeQcfFamily, baseFont, blockHeight, calibrationVersion, containerWidth, face.family, headers, lineRatio, linesByPage, tajweed, userFontScale]);
+  }, [activeQcfFamily, baseFont, blockHeight, calibrationVersion, containerWidth, edition, face.family, headers, lineRatio, linesByPage, tajweed]);
 
   const pageFit = useCallback((pageNumber: number) => fits[pageNumber] ?? null, [fits]);
 
@@ -598,6 +595,7 @@ const MushafWord = memo(function MushafWord({
   // Ayah end markers always use UthmanicHafs when not in QCF mode so every script gets an ornate medallion.
   const resolvedFontFamily = useQcf ? qcfFamily! : (token.marker ? 'UthmanicHafs' : family);
 
+  const inkPad = mushafInkPad(fontSize, useQcf ? QCF_INK_OVERHANG_EM[`${token.word.v2Page ?? ''}|${token.codeV2}`] : 0);
   const isLit = Boolean(active || startingVerse || highlight || mark || preview);
   const Surface = isLit ? WordSurface : View;
 
@@ -609,7 +607,7 @@ const MushafWord = memo(function MushafWord({
       accessibilityLabel={token.marker ? `Ayah ${token.verseNumber}` : `${token.word.transliteration.text}: ${token.word.translation.text}`}
       onPress={handlePress}
       onLongPress={handleLongPress}
-      style={styles.token}
+      style={token.marker ? styles.tokenMarker : styles.token}
     >
       <Surface
         testID={`mushaf-word-surface-${token.key}`}
@@ -639,6 +637,8 @@ const MushafWord = memo(function MushafWord({
                     fontFamily: resolvedFontFamily,
                     fontSize,
                     lineHeight,
+                    paddingHorizontal: inkPad,
+                    marginHorizontal: -inkPad,
                     color: token.marker ? (medallionColor ?? ink) : accent,
                   },
                   ...(Platform.OS === 'ios' ? [{
@@ -653,6 +653,8 @@ const MushafWord = memo(function MushafWord({
                     fontFamily: resolvedFontFamily,
                     fontSize,
                     lineHeight,
+                    paddingHorizontal: inkPad,
+                    marginHorizontal: -inkPad,
                     color: token.marker ? (medallionColor ?? ink) : ink,
                   },
                 ]
@@ -687,23 +689,43 @@ const MushafWord = memo(function MushafWord({
   );
 });
 
-function measureTokenText(token: MushafToken, tajweed: boolean, family: string) {
+/**
+ * The exact string and font a token is drawn with. Layout widths MUST be looked up with this, not
+ * the raw token text: ayah medallions are always drawn in UthmanicHafs (stripped of `۝`), and
+ * IndoPak words are normalised by `nastaliqText` before drawing. Measuring anything else sizes the
+ * slot for a different glyph run and the word clips or the line drifts out of the column.
+ */
+export function drawnToken(token: MushafToken, tajweed: boolean, family: string): { family: string; text: string } {
   const raw = !token.marker && tajweed && scriptSupportsTajweed(family) && token.word.textTajweed
     ? parseTajweed(token.word.textTajweed).map((segment) => segment.text).join('')
     : token.text;
-  return family === 'UthmanicHafs' ? uthmanicHafsText(raw, token.marker) : raw;
+  return {
+    family: token.marker ? 'UthmanicHafs' : family,
+    text: formatScriptText(raw, family, token.marker),
+  };
 }
 
 function scriptSupportsTajweed(family: string) {
   return family === 'AmiriQuran' || family === 'ScheherazadeNew' || family === 'UthmanicHafs';
 }
 
-export const MushafPageFooter = memo(function MushafPageFooter({ pageNumber }: { pageNumber: number }) {
+export const MushafPageFooter = memo(function MushafPageFooter({
+  pageNumber,
+  compact = false,
+}: {
+  pageNumber: number;
+  compact?: boolean;
+}) {
   const style = getMushafStyle(useReaderSettings((s) => s.mushafStyle));
   return (
-    <View testID={`mushaf-page-footer-${pageNumber}`} style={styles.pageFooter}>
+    <View testID={`mushaf-page-footer-${pageNumber}`} style={[styles.pageFooter, compact && styles.pageFooterCompact]}>
       <View style={[styles.footerRule, { backgroundColor: style.rule, opacity: 0.35 }]} />
-      <AccessibleText accessibilityLanguage="en" style={[styles.pageText, { color: style.muted }]}>
+      <AccessibleText
+        accessibilityLanguage="en"
+        numberOfLines={1}
+        maxFontSizeMultiplier={MUSHAF_CHROME_MAX_FONT_SCALE}
+        style={[styles.pageText, compact && styles.pageTextCompact, { color: style.muted }]}
+      >
         {pageNumber}
       </AccessibleText>
     </View>
@@ -719,10 +741,15 @@ const styles = StyleSheet.create({
     overflow: 'visible',
   },
   token: { flexShrink: 0 },
+  // An ayah medallion's ink can overhang into the neighbouring word's box; paint it on top so a
+  // later (left-hand) word's surface never covers its edge.
+  tokenMarker: { flexShrink: 0, zIndex: 1 },
   tokenSurface: {},
   tokenSurfaceIdle: { backgroundColor: 'transparent', borderRadius: 8 },
   arabic: { textAlign: 'center', writingDirection: 'rtl', includeFontPadding: true },
   pageFooter: { alignItems: 'center', gap: 5, paddingTop: 4, paddingBottom: 6, paddingHorizontal: 20 },
+  pageFooterCompact: { gap: 2, paddingTop: 2, paddingBottom: 2 },
   footerRule: { alignSelf: 'stretch', height: StyleSheet.hairlineWidth },
-  pageText: { fontFamily: 'Inter-SemiBold', fontSize: 12, letterSpacing: 0.4 },
+  pageText: { fontFamily: 'Inter-SemiBold', fontSize: 12, lineHeight: 16, letterSpacing: 0.4 },
+  pageTextCompact: { lineHeight: 14 },
 });

@@ -219,18 +219,23 @@ export function __resetQcfFontsForTests(): void {
   cancelBatchDownload();
 }
 
+/** Cache file for a page: Madani pages keep their original name; other prints add `_m{mushaf}`. */
+function cachedPageFileName(pageNumber: number, translationId: number, mushaf: number | null): string {
+  return `p${pageNumber}_t${translationId}${mushaf === null ? '' : `_m${mushaf}`}.json`;
+}
+
 /**
- * Persists a page's parsed Verse[] payload to disk (`Paths.cache/qcf-v2/pages/p{page}_t{translation}.json`)
- * so downloaded Mushaf pages work 100% offline across cold app restarts.
+ * Persists a page's parsed Verse[] payload to disk (`Paths.cache/qcf-v2/pages/p{page}_t{translation}.json`,
+ * `…_m{mushaf}.json` for a non-Madani print) so downloaded Mushaf pages work offline across restarts.
  */
-export function writeCachedPageVerses(pageNumber: number, translationId: number, verses: unknown): void {
+export function writeCachedPageVerses(pageNumber: number, translationId: number, verses: unknown, mushaf: number | null = null): void {
   if (!isValidPage(pageNumber) || Platform.OS === 'web') return;
   const fs = loadFsModule();
   if (!fs) return;
   try {
     const dir = new fs.Directory(fs.Paths.cache, 'qcf-v2', 'pages');
     if (!dir.exists) dir.create({ intermediates: true, idempotent: true });
-    const file = new fs.File(dir, `p${pageNumber}_t${translationId}.json`);
+    const file = new fs.File(dir, cachedPageFileName(pageNumber, translationId, mushaf));
     if (typeof file.write === 'function') {
       file.write(JSON.stringify(verses));
     }
@@ -242,14 +247,14 @@ export function writeCachedPageVerses(pageNumber: number, translationId: number,
 /**
  * Reads a previously cached page's Verse[] payload from disk when offline.
  */
-export async function readCachedPageVerses<T>(pageNumber: number, translationId: number): Promise<T[] | null> {
+export async function readCachedPageVerses<T>(pageNumber: number, translationId: number, mushaf: number | null = null): Promise<T[] | null> {
   if (!isValidPage(pageNumber) || Platform.OS === 'web') return null;
   const fs = loadFsModule();
   if (!fs) return null;
   try {
     const dir = new fs.Directory(fs.Paths.cache, 'qcf-v2', 'pages');
     if (!dir.exists) return null;
-    const file = new fs.File(dir, `p${pageNumber}_t${translationId}.json`);
+    const file = new fs.File(dir, cachedPageFileName(pageNumber, translationId, mushaf));
     if (!file.exists || typeof file.text !== 'function') return null;
     const modTime = file.modificationTime ?? 0;
     const modTimeMs = modTime > 0 && modTime < 1e12 ? modTime * 1000 : modTime;

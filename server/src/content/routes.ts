@@ -20,6 +20,15 @@ const language = z
 const chapterId = z.coerce.number().int().min(1).max(114);
 const juzNumber = z.coerce.number().int().min(1).max(30);
 const pageNumber = z.coerce.number().int().min(1).max(604);
+/**
+ * Printed Mushaf layouts a page can be read from (Quran Foundation `mushaf` ids). Omitted means the
+ * API default, the 604-page Madani print the page fonts are cut for. 7 is the 16-line IndoPak print.
+ */
+const MUSHAF_PAGE_COUNTS = { 1: 604, 7: 548 } as const;
+const mushaf = z.coerce
+  .number()
+  .pipe(z.union([z.literal(1), z.literal(7)], { message: 'mushaf must be 1 or 7' }))
+  .optional();
 const verseKey = z
   .string()
   .regex(/^\d{1,3}:\d{1,3}$/, 'verse key must look like "2:255"')
@@ -120,11 +129,16 @@ export async function contentRoutes(app: FastifyInstance, deps: ContentRouteDeps
     const { page } = parse(z.object({ page: pageNumber }), req.params);
     // A printed page is small, but the book pager still walks the pagination cursor.
     const q = parse(
-      z.object({ language, translations: translationIds, ...pagination }).strict(),
+      z.object({ language, translations: translationIds, mushaf, ...pagination }).strict(),
       req.query,
     );
+    // Each printed Mushaf has its own page count: 548 pages for the 16-line IndoPak print.
+    if (q.mushaf !== undefined && page > MUSHAF_PAGE_COUNTS[q.mushaf]) {
+      throw app.httpErrors.badRequest(`page must be at most ${MUSHAF_PAGE_COUNTS[q.mushaf]} for mushaf ${q.mushaf}`);
+    }
     return proxy(reply, `/verses/by_page/${page}`, {
       ...verseQuery(q),
+      ...(q.mushaf !== undefined ? { mushaf: String(q.mushaf) } : {}),
       page: String(q.page),
       per_page: String(q.per_page),
     });
