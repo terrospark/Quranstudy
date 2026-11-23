@@ -232,6 +232,14 @@ export default function ChildPage() {
           />
         )}
 
+        {!own && (
+          <SettingCard
+            label={copy.quranLockTitle}
+            value={copy.quranLockRowValue}
+            href={{ pathname: '/family/quran-lock', params }}
+          />
+        )}
+
         <Text style={[styles.note, styles.center, { color: j.soft }]}>{copy.savesAsYouGo}</Text>
 
         {!own && (

@@ -7,6 +7,9 @@ import { api } from './client';
 export type TamperKind = 'usage_access_revoked' | 'overlay_revoked' | 'service_stopped';
 const TAMPER_KINDS: TamperKind[] = ['usage_access_revoked', 'overlay_revoked', 'service_stopped'];
 
+/** 'HH:MM', 24-hour. */
+export const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
+
 export interface LockApp {
   package: string;
   label: string;

@@ -101,6 +101,7 @@ function Gate() {
           <Stack.Screen name="family/remove" options={sheet} />
           <Stack.Screen name="family/[id]" />
           <Stack.Screen name="family/devices" />
+          <Stack.Screen name="family/quran-lock" />
         </Stack.Protected>
         <Stack.Protected guard={!!session}>
           <Stack.Screen name="words/study" />

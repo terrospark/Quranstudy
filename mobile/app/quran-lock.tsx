@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { AppState, Pressable, StyleSheet, Switch, TextInput, View } from 'react-native';
 import { PIN_RE } from '../src/api/childLink';
 import { ApiError } from '../src/api/client';
-import { useQuranLock, useUpdateQuranLock, type QuranLockChanges } from '../src/api/quranLock';
+import { TIME_RE, useQuranLock, useUpdateQuranLock, type QuranLockChanges } from '../src/api/quranLock';
 import { copy } from '../src/copy';
 import { syncQuranLock } from '../src/features/quranLock/sync';
 import { quranLockNative, type LaunchableApp, type Permissions } from '../src/native/quranLock';
@@ -14,7 +14,6 @@ import { ErrorCard } from '../src/ui/ErrorCard';
 import { Glass } from '../src/ui/Glass';
 import { LargeTitle } from '../src/ui/LargeTitle';
 
-const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 const leave = () => (router.canGoBack() ? router.back() : router.replace('/today'));
 
 /** Calm wording for the errors a child can meet; anything else shows the server's own message. */

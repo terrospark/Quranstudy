@@ -555,4 +555,18 @@ export const copy = Object.freeze({
   quranLockGoalNeeded: 'Your parent needs to set a daily goal first',
   quranLockNoConsent: 'Your parent needs to give permission first',
   quranLockGeneric: 'Something went wrong. Please try again.',
+  // The parent's side of Quran Lock (family/quran-lock).
+  quranLockRowValue: 'Keep other apps closed until the goal is done',
+  quranLockSetGoal: 'Set a daily goal first',
+  quranLockParentPinNeeded: 'Set a Parent PIN first, then try again',
+  quranLockParentNoConsent: 'Parental consent is needed first',
+  quranLockStale: "Hasn't checked in for over a day, so it isn't locking",
+  quranLockMoves: 'Quran Lock will move to this phone',
+  quranLockAddOnChild: "To add apps, open Quran Lock on your child's phone.",
+  quranLockEmailAlerts: 'Email me if Quran Lock is switched off or stops running (at most once a day)',
+  quranLockTamper: {
+    usage_access_revoked: 'Usage Access was turned off',
+    overlay_revoked: 'Overlay permission was turned off',
+    service_stopped: 'Quran Lock stopped running',
+  },
 });

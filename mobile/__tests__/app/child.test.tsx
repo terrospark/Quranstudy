@@ -238,6 +238,20 @@ describe('Child page', () => {
     expect(router.push).toHaveBeenCalledWith({ pathname: '/family/remove', params: { id: 'l2' } });
   });
 
+  it('a child profile has a Quran Lock row that opens the parent screen', async () => {
+    await render(wrap(<Child />));
+    await press('Quran Lock: Keep other apps closed until the goal is done');
+    expect(router.push).toHaveBeenCalledWith({ pathname: '/family/quran-lock', params: { id: 'l2' } });
+    expect(mockApi.mock.calls.some(([p]) => String(p).includes('quran-lock'))).toBe(false); // no extra request here
+  });
+
+  it('the adult own profile has no Quran Lock row', async () => {
+    mockParams = { id: 'l1' };
+    await render(wrap(<Child />));
+    expect(screen.getByRole('button', { name: /^Main goal/ })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /^Quran Lock/ })).toBeNull();
+  });
+
   it('own profile has no Remove', async () => {
     mockParams = { id: 'l1' };
     await render(wrap(<Child />));

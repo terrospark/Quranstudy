@@ -1,0 +1,250 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { fireEvent, render, screen } from '@testing-library/react-native';
+import { router } from 'expo-router';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import ParentQuranLock from '../../app/family/quran-lock';
+import { ApiError } from '../../src/api/client';
+import { waitFor } from '../../src/test-utils/waitFor';
+
+const mockApi = jest.fn();
+jest.mock('expo-router', () => ({
+  router: { push: jest.fn(), replace: jest.fn(), back: jest.fn(), canGoBack: jest.fn(() => true) },
+  useLocalSearchParams: () => ({ id: 'l2' }),
+}));
+jest.mock('../../src/api/client', () => ({
+  ...jest.requireActual('../../src/api/client'),
+  api: (...a: unknown[]) => mockApi(...a),
+}));
+jest.mock('../../src/api/supabase', () => ({}));
+jest.mock('@react-native-async-storage/async-storage', () =>
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
+);
+
+const VIEW = {
+  enabled: false,
+  lockStartTime: '16:00',
+  allowlist: [{ package: 'com.example.maps', label: 'Maps' }],
+  device: null as { id: string; label: string } | null,
+  lastCheckinAt: null as string | null,
+  stale: false,
+  overrideUntil: null as string | null,
+  emailAlerts: false,
+  goalReady: true,
+  tamper: [] as { id: string; type: string; at: string }[],
+};
+const DEVICES = [
+  { id: 'd1', label: "Yusuf's tablet", createdAt: '2026-11-01T00:00:00Z', lastSeenAt: null },
+  { id: 'd2', label: 'Old phone', createdAt: '2026-10-01T00:00:00Z', lastSeenAt: null },
+];
+
+let view: typeof VIEW;
+let qc: QueryClient;
+const frame = { x: 0, y: 0, width: 390, height: 844 };
+const insets = { top: 0, bottom: 0, left: 0, right: 0 };
+const renderScreen = async () =>
+  await render(
+    <QueryClientProvider client={qc}>
+      <SafeAreaProvider initialMetrics={{ frame, insets }}>
+        <ParentQuranLock />
+      </SafeAreaProvider>
+    </QueryClientProvider>,
+  );
+
+async function find<T>(q: () => T): Promise<T> {
+  let r!: T;
+  await waitFor(() => {
+    r = q();
+  });
+  return r;
+}
+
+const calls = (method: string) => mockApi.mock.calls.filter((c) => c[1]?.method === method);
+const puts = () => calls('PUT');
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  qc = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
+  view = { ...VIEW };
+  mockApi.mockImplementation(async (path: string, init?: { method?: string }) => {
+    if (path.endsWith('/devices')) return { devices: DEVICES };
+    if (path.endsWith('/override')) {
+      return init?.method === 'DELETE' ? { overrideUntil: null } : { overrideUntil: '2030-01-01T10:00:00Z' };
+    }
+    if (init?.method === 'PUT') return { ...view, enabled: true };
+    return view;
+  });
+});
+
+afterEach(() => qc.clear());
+
+describe('Parent Quran Lock screen', () => {
+  it('shows stale notice when stale', async () => {
+    view = { ...view, enabled: true, stale: true, device: DEVICES[0], lastCheckinAt: '2026-11-20T09:00:00Z' };
+    await renderScreen();
+    expect(await find(() => screen.getByText("Hasn't checked in for over a day, so it isn't locking"))).toBeTruthy();
+    expect(screen.getByText('Quran Lock is on')).toBeTruthy();
+    expect(screen.getByText(/Yusuf's tablet/)).toBeTruthy();
+  });
+
+  it('does not show the stale notice for a fresh lock', async () => {
+    view = { ...view, enabled: true, device: DEVICES[0], lastCheckinAt: '2026-11-23T09:00:00Z' };
+    await renderScreen();
+    await find(() => screen.getByText('Quran Lock is on'));
+    expect(screen.queryByText("Hasn't checked in for over a day, so it isn't locking")).toBeNull();
+  });
+
+  it('enable requires picking a device and sends acknowledgedPolicy', async () => {
+    await renderScreen();
+    const turnOn = await find(() => screen.getByLabelText('Turn on Quran Lock'));
+    expect(turnOn.props.accessibilityState.disabled).toBe(true);
+    await fireEvent.press(screen.getByLabelText("Use Yusuf's tablet"));
+    await fireEvent.press(screen.getByLabelText('Turn on Quran Lock'));
+    // The disclosure comes first; nothing is sent yet.
+    expect(await find(() => screen.getByText('Before you turn this on'))).toBeTruthy();
+    expect(puts()).toHaveLength(0);
+    await fireEvent.press(screen.getByLabelText('I understand, turn on Quran Lock'));
+    await waitFor(() => expect(puts()).toHaveLength(1));
+    expect(puts()[0][0]).toBe('/v1/learners/l2/quran-lock');
+    expect(puts()[0][1].body).toEqual({ enabled: true, deviceId: 'd1', acknowledgedPolicy: true });
+  });
+
+  it('says the lock will move when another phone is already set', async () => {
+    view = { ...view, device: DEVICES[1] };
+    await renderScreen();
+    await find(() => screen.getByLabelText('Turn on Quran Lock'));
+    // The current phone is pre-chosen, so there is nothing to move yet.
+    expect(screen.queryByText('Quran Lock will move to this phone')).toBeNull();
+    await fireEvent.press(screen.getByLabelText("Use Yusuf's tablet"));
+    expect(screen.getByText('Quran Lock will move to this phone')).toBeTruthy();
+  });
+
+  it('override buttons send 30/60/120', async () => {
+    view = { ...view, enabled: true, device: DEVICES[0] };
+    await renderScreen();
+    for (const [label, minutes] of [
+      ['Unlock for 30 minutes', 30],
+      ['Unlock for 1 hour', 60],
+      ['Unlock for 2 hours', 120],
+    ] as const) {
+      await fireEvent.press(await find(() => screen.getByLabelText(label)));
+      await waitFor(() => expect(calls('POST').some((c) => c[1].body.minutes === minutes)).toBe(true));
+    }
+    const posts = calls('POST');
+    expect(posts.map((c) => c[1].body)).toEqual([{ minutes: 30 }, { minutes: 60 }, { minutes: 120 }]);
+    expect(posts[0][0]).toBe('/v1/learners/l2/quran-lock/override');
+    expect(screen.queryByLabelText('Unlock for 4 hours')).toBeNull();
+  });
+
+  it('shows when the unlock ends and "Lock again" ends it', async () => {
+    view = { ...view, enabled: true, device: DEVICES[0], overrideUntil: '2999-01-01T10:00:00Z' };
+    await renderScreen();
+    expect(await find(() => screen.getByText(/^Unlocked until /))).toBeTruthy();
+    await fireEvent.press(screen.getByLabelText('Lock again'));
+    await waitFor(() => expect(calls('DELETE')).toHaveLength(1));
+    expect(calls('DELETE')[0][0]).toBe('/v1/learners/l2/quran-lock/override');
+  });
+
+  it('tamper types render plain wording, newest first, capped at 10', async () => {
+    view = {
+      ...view,
+      enabled: true,
+      device: DEVICES[0],
+      tamper: [
+        { id: 't1', type: 'usage_access_revoked', at: '2026-11-20T08:00:00Z' },
+        { id: 't3', type: 'service_stopped', at: '2026-11-22T08:00:00Z' },
+        { id: 't2', type: 'overlay_revoked', at: '2026-11-21T08:00:00Z' },
+      ],
+    };
+    await renderScreen();
+    await find(() => screen.getByText('Quran Lock stopped running', { exact: false }));
+    const texts = screen
+      .getAllByText(/was turned off|stopped running/)
+      .map((n) => String(n.props.children).split(' · ')[0]);
+    expect(texts).toEqual([
+      'Quran Lock stopped running',
+      'Overlay permission was turned off',
+      'Usage Access was turned off',
+    ]);
+  });
+
+  it('lists at most 10 tamper events', async () => {
+    view = {
+      ...view,
+      tamper: Array.from({ length: 14 }, (_, i) => ({
+        id: `t${i}`,
+        type: 'service_stopped',
+        at: `2026-11-${String(i + 1).padStart(2, '0')}T08:00:00Z`,
+      })),
+    };
+    await renderScreen();
+    await find(() => screen.getAllByText(/Quran Lock stopped running/));
+    expect(screen.getAllByText(/Quran Lock stopped running/)).toHaveLength(10);
+  });
+
+  it('goalReady false disables enabling and points to the daily goal', async () => {
+    view = { ...view, goalReady: false };
+    await renderScreen();
+    expect(await find(() => screen.getByText('Set a daily goal first'))).toBeTruthy();
+    await fireEvent.press(screen.getByLabelText("Use Yusuf's tablet"));
+    expect(screen.getByLabelText('Turn on Quran Lock').props.accessibilityState.disabled).toBe(true);
+    await fireEvent.press(screen.getByLabelText('Set a daily goal'));
+    expect(router.push).toHaveBeenCalledWith({ pathname: '/family/daily-goal', params: { id: 'l2' } });
+  });
+
+  it('removing an allowlist app sends allowlistRemove only, and apps cannot be added here', async () => {
+    await renderScreen();
+    await fireEvent.press(await find(() => screen.getByLabelText('Remove Maps')));
+    await waitFor(() => expect(puts()).toHaveLength(1));
+    expect(puts()[0][1].body).toEqual({ allowlistRemove: ['com.example.maps'] });
+    expect(screen.getByText("To add apps, open Quran Lock on your child's phone.")).toBeTruthy();
+    expect(screen.queryByLabelText('Add an app')).toBeNull();
+  });
+
+  it('email alerts toggle is off by default and sends emailAlerts only', async () => {
+    await renderScreen();
+    const sw = await find(() => screen.getByLabelText('Email alerts'));
+    expect(sw.props.value).toBe(false);
+    expect(
+      screen.getByText('Email me if Quran Lock is switched off or stops running (at most once a day)'),
+    ).toBeTruthy();
+    await fireEvent(sw, 'valueChange', true);
+    await waitFor(() => expect(puts()).toHaveLength(1));
+    expect(puts()[0][1].body).toEqual({ emailAlerts: true });
+  });
+
+  it('turning off sends enabled:false only, with no disclosure', async () => {
+    view = { ...view, enabled: true, device: DEVICES[0] };
+    await renderScreen();
+    await fireEvent.press(await find(() => screen.getByLabelText('Turn off Quran Lock')));
+    await waitFor(() => expect(puts()).toHaveLength(1));
+    expect(puts()[0][1].body).toEqual({ enabled: false });
+    expect(screen.queryByText('Before you turn this on')).toBeNull();
+  });
+
+  it('saves a new Lock Start Time on its own', async () => {
+    await renderScreen();
+    await fireEvent.changeText(await find(() => screen.getByLabelText('Lock Start Time')), '17:30');
+    await fireEvent.press(screen.getByLabelText('Save start time'));
+    await waitFor(() => expect(puts()).toHaveLength(1));
+    expect(puts()[0][1].body).toEqual({ lockStartTime: '17:30' });
+    await fireEvent.changeText(screen.getByLabelText('Lock Start Time'), '25:00');
+    expect(screen.getByLabelText('Save start time').props.accessibilityState.disabled).toBe(true);
+  });
+
+  it('a failed change shows the mapped error calmly', async () => {
+    mockApi.mockImplementation(async (path: string, init?: { method?: string }) => {
+      if (path.endsWith('/devices')) return { devices: DEVICES };
+      if (init?.method === 'PUT') throw new ApiError(409, 'parent_pin_required', 'Set a parent PIN first');
+      return view;
+    });
+    await renderScreen();
+    await fireEvent.press(await find(() => screen.getByLabelText("Use Yusuf's tablet")));
+    await fireEvent.press(screen.getByLabelText('Turn on Quran Lock'));
+    await fireEvent.press(await find(() => screen.getByLabelText('I understand, turn on Quran Lock')));
+    const alert = await find(() => screen.getByRole('alert'));
+    expect(alert.props.children).toBe('Set a Parent PIN first, then try again');
+    // The disclosure is dismissed so the message is not buried.
+    expect(screen.queryByText('Before you turn this on')).toBeNull();
+  });
+});
