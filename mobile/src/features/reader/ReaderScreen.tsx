@@ -746,7 +746,7 @@ export function ReaderScreen({ chapter, initialVerse, initialPage, initialPrint 
           />
         </View>
       )}
-      {!isMushafMode && showReturnToPlaying && (
+      {layout === 'wordByWord' && showReturnToPlaying && (
         <View style={[styles.returnPillWrap, { bottom: insets.bottom + (bar.collapsed ? 84 : 152) }]}>
           <Pressable
             accessibilityRole="button"
