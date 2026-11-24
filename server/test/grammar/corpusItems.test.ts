@@ -178,6 +178,34 @@ describe('generateCorpusItems', () => {
     expect(items.map((i) => i.id)).not.toContain('q.cases.1:1:3');
   });
 
+  it('skips word-types for words with prefix segments but keeps their other topics', () => {
+    const items = generateCorpusItems([
+      row('1:1:1', prefix('bi', 'bi+'), stem('somi', 'POS:N', 'MS', 'GEN')),
+      row('1:1:2', prefix('Al', 'Al+'), stem('rajuli', 'POS:N', 'MS', 'GEN')),
+      row('1:1:3', stem('kitaAbN', 'POS:N', 'MS', 'NOM', 'INDEF')),
+    ]);
+    const ids = items.map((i) => i.id);
+    expect(ids).not.toContain('q.word-types.1:1:1');
+    expect(ids).not.toContain('q.word-types.1:1:2');
+    expect(ids).toContain('q.word-types.1:1:3');
+    expect(ids).toContain('q.definite-indefinite.1:1:2');
+    expect(ids).toContain('q.cases.1:1:1');
+  });
+
+  it('explains definiteness without claiming the word starts with al', () => {
+    const items = generateCorpusItems([
+      row('1:1:1', prefix('bi', 'bi+'), prefix('Al', 'Al+'), stem('rajuli', 'POS:N', 'MS', 'GEN')),
+      row('1:1:2', stem('kitaAbN', 'POS:N', 'MS', 'NOM', 'INDEF')),
+    ]);
+    const explanation = (id: string) => items.find((i) => i.id === id)!.explanation;
+    expect(explanation('q.definite-indefinite.1:1:1')).toBe(
+      "It has al (ٱلْ), so it is definite (ma'rifa).",
+    );
+    expect(explanation('q.definite-indefinite.1:1:2')).toBe(
+      'It has no al (ٱلْ), so it is indefinite (nakira).',
+    );
+  });
+
   it('skips a topic when its feature is missing', () => {
     const items = generateCorpusItems([row('1:1:1', stem('kitaAbN', 'POS:N', 'NOM'))]);
     const topics = items.map((i) => i.topic);

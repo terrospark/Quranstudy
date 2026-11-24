@@ -106,15 +106,9 @@ function definiteItem(g: WordGrammar, arabic: string): Draft | null {
   const options = ['Definite', 'Indefinite'];
   const prompt = 'Is this noun definite or indefinite?';
   if (g.state === 'definite')
-    return choice(prompt, arabic, options, 0, "It starts with al, so it is definite (ma'rifa).");
+    return choice(prompt, arabic, options, 0, "It has al (ٱلْ), so it is definite (ma'rifa).");
   if (g.state === 'indefinite')
-    return choice(
-      prompt,
-      arabic,
-      options,
-      1,
-      'It does not start with al, so it is indefinite (nakira).',
-    );
+    return choice(prompt, arabic, options, 1, 'It has no al (ٱلْ), so it is indefinite (nakira).');
   return null;
 }
 
@@ -235,7 +229,11 @@ function draftsFor(segments: CorpusSegment[]): [string, Draft | null][] {
   if (!arabic) return [];
   const isNoun = pos === 'N';
   return [
-    ['word-types', wordTypeItem(pos, arabic)],
+    // A word with a prefix (وَٱلْعَصْرِ, بِسْمِ) is several words in one; its type is ambiguous for a child.
+    [
+      'word-types',
+      segments.some((s) => s.features.includes('PREFIX')) ? null : wordTypeItem(pos, arabic),
+    ],
     ['definite-indefinite', isNoun ? definiteItem(g, arabic) : null],
     ['gender', isNoun ? genderItem(g, arabic) : null],
     ['number', isNoun ? numberItem(g, arabic) : null],
