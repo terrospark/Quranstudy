@@ -27,7 +27,7 @@ const AGES = [
   { value: '13_17', label: '13–17' },
 ] as const;
 
-export function Chips<T extends string>({
+function Chips<T extends string>({
   label,
   labels,
   value,

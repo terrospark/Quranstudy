@@ -36,21 +36,45 @@ beforeEach(() => {
   jest.mocked(router.push).mockClear();
 });
 
-it('creates the account and the adult learner, then opens Today', async () => {
-  useWelcome.setState({ audience: 'me', level: 'some' });
-  await render(ui());
-  await fireEvent.changeText(screen.getByLabelText('Your name'), '  Aisha ');
+async function nameStep(name: string) {
+  await fireEvent.changeText(screen.getByLabelText('Your name'), name);
+  await fireEvent.press(screen.getByTestId('create-profile-next'));
+}
+
+async function begin() {
   await fireEvent.press(screen.getByTestId('create-profile-adult'));
   await fireEvent.press(screen.getByTestId('create-profile-save'));
+}
+
+it('walks name, goal and preview, then creates the account and learner and opens Today', async () => {
+  useWelcome.setState({ audience: 'me', level: 'some' });
+  await render(ui());
+  await nameStep('  Aisha Bint Ali ');
+  expect(screen.getByText(/What brings you to the Quran, Aisha\?/)).toBeTruthy();
+  await fireEvent.press(screen.getByTestId('create-profile-goal-memorize'));
+  await fireEvent.press(screen.getByTestId('create-profile-next'));
+  // The preview shows the Learner card they will get.
+  expect(screen.getByText('AA')).toBeTruthy();
+  expect(screen.getByText('Reading slowly · Memorize')).toBeTruthy();
+  await begin();
   await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/today'));
   expect(mockApi).toHaveBeenNthCalledWith(1, '/v1/me', {
     method: 'POST',
-    body: { role: 'learner', adult_attested: true, display_name: 'Aisha' },
+    body: { role: 'learner', adult_attested: true, display_name: 'Aisha Bint Ali' },
   });
   expect(mockApi).toHaveBeenNthCalledWith(2, '/v1/learners', {
     method: 'POST',
-    body: { kind: 'self', nickname: 'Aisha', age_band: '18_plus', level: 'reads_slowly', goal: 'daily_reading' },
+    body: { kind: 'self', nickname: 'Aisha Bint Ali', age_band: '18_plus', level: 'reads_slowly', goal: 'memorize' },
   });
+});
+
+it('cannot move on without a name, and Back returns to the previous step', async () => {
+  useWelcome.setState({ audience: 'me', level: null });
+  await render(ui());
+  expect(screen.getByTestId('create-profile-next')).toBeDisabled();
+  await nameStep('Aisha');
+  await fireEvent.press(screen.getByTestId('create-profile-back'));
+  expect(screen.getByLabelText('Your name')).toBeTruthy();
 });
 
 it('caches the new profile before leaving, so the tabs do not send the user back to setup', async () => {
@@ -68,42 +92,39 @@ it('caches the new profile before leaving, so the tabs do not send the user back
       </SafeAreaProvider>
     </QueryClientProvider>,
   );
-  await fireEvent.changeText(screen.getByLabelText('Your name'), 'Aisha');
-  await fireEvent.press(screen.getByTestId('create-profile-adult'));
-  await fireEvent.press(screen.getByTestId('create-profile-save'));
+  await nameStep('Aisha');
+  await fireEvent.press(screen.getByTestId('create-profile-next'));
+  await begin();
   await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/today'));
   expect(qc.getQueryData<{ learners: unknown[] }>(['me'])?.learners).toHaveLength(1);
 });
 
-it('a parent setting up only for a child creates the account and goes to add the child', async () => {
+it('a parent setting up only for a child skips the goal and goes to add the child', async () => {
   useWelcome.setState({ audience: 'child', level: null });
   await render(ui());
-  await fireEvent.changeText(screen.getByLabelText('Your name'), 'Umm Yusuf');
-  await fireEvent.press(screen.getByTestId('create-profile-adult'));
-  await fireEvent.press(screen.getByTestId('create-profile-save'));
+  await nameStep('Umm Yusuf');
+  expect(screen.getByText('Your parent account')).toBeTruthy();
+  await begin();
   await waitFor(() => expect(router.push).toHaveBeenCalledWith('/family/add'));
   expect(mockApi.mock.calls.filter(([, init]) => init?.method === 'POST')).toHaveLength(1);
   expect(mockApi.mock.calls[0]![1].body.role).toBe('parent');
 });
 
-it('asks for a name and the 18+ confirmation before saving', async () => {
-  useWelcome.setState({ audience: 'me', level: null });
+it('asks for the 18+ confirmation before saving', async () => {
+  useWelcome.setState({ audience: 'child', level: null });
   await render(ui());
-  await fireEvent.press(screen.getByTestId('create-profile-save'));
-  expect(screen.getByText(/enter your name/)).toBeTruthy();
-  await fireEvent.changeText(screen.getByLabelText('Your name'), 'Aisha');
+  await nameStep('Aisha');
   await fireEvent.press(screen.getByTestId('create-profile-save'));
   expect(screen.getByText(/18 or older\. Younger/)).toBeTruthy();
   expect(mockApi).not.toHaveBeenCalled();
 });
 
 it('shows the server error and stays on the form', async () => {
-  useWelcome.setState({ audience: 'me', level: null });
+  useWelcome.setState({ audience: 'child', level: null });
   mockApi.mockRejectedValueOnce(new Error('Network down'));
   await render(ui());
-  await fireEvent.changeText(screen.getByLabelText('Your name'), 'Aisha');
-  await fireEvent.press(screen.getByTestId('create-profile-adult'));
-  await fireEvent.press(screen.getByTestId('create-profile-save'));
+  await nameStep('Aisha');
+  await begin();
   await waitFor(() => expect(screen.getByText('Network down')).toBeTruthy());
   expect(router.replace).not.toHaveBeenCalled();
 });
