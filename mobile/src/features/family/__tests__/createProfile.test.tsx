@@ -53,6 +53,28 @@ it('creates the account and the adult learner, then opens Today', async () => {
   });
 });
 
+it('caches the new profile before leaving, so the tabs do not send the user back to setup', async () => {
+  useWelcome.setState({ audience: 'me', level: null });
+  const qc = new QueryClient();
+  mockApi.mockImplementation(async (path: string, init?: { method?: string }) =>
+    path === '/v1/me' && !init
+      ? { account: { id: 'a1', role: 'learner' }, learners: [{ id: 'l1', kind: 'self', nickname: 'Aisha' }] }
+      : {},
+  );
+  await render(
+    <QueryClientProvider client={qc}>
+      <SafeAreaProvider initialMetrics={{ frame, insets }}>
+        <CreateProfileForm />
+      </SafeAreaProvider>
+    </QueryClientProvider>,
+  );
+  await fireEvent.changeText(screen.getByLabelText('Your name'), 'Aisha');
+  await fireEvent.press(screen.getByTestId('create-profile-adult'));
+  await fireEvent.press(screen.getByTestId('create-profile-save'));
+  await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/today'));
+  expect(qc.getQueryData<{ learners: unknown[] }>(['me'])?.learners).toHaveLength(1);
+});
+
 it('a parent setting up only for a child creates the account and goes to add the child', async () => {
   useWelcome.setState({ audience: 'child', level: null });
   await render(ui());
@@ -60,7 +82,7 @@ it('a parent setting up only for a child creates the account and goes to add the
   await fireEvent.press(screen.getByTestId('create-profile-adult'));
   await fireEvent.press(screen.getByTestId('create-profile-save'));
   await waitFor(() => expect(router.push).toHaveBeenCalledWith('/family/add'));
-  expect(mockApi).toHaveBeenCalledTimes(1);
+  expect(mockApi.mock.calls.filter(([, init]) => init?.method === 'POST')).toHaveLength(1);
   expect(mockApi.mock.calls[0]![1].body.role).toBe('parent');
 });
 

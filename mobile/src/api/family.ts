@@ -1,6 +1,7 @@
 import { useCallback } from 'react';
 import { useMutation, useQueries, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { ApiError, api } from './client';
+import { parseMe } from './parse';
 import { LIVE_STALE_MS, localDate, useDailyPortion } from './queries';
 import type {
   AgeBand,
@@ -105,7 +106,7 @@ export interface NewProfile {
  * setting up a child, their own adult Learner. Safe to retry: the account write is an upsert.
  */
 export function useCreateProfile() {
-  const refresh = useRefresh();
+  const qc = useQueryClient();
   return useMutation({
     mutationFn: async (p: NewProfile) => {
       await api('/v1/me', {
@@ -118,7 +119,12 @@ export function useCreateProfile() {
         body: { kind: 'self', nickname: p.name, age_band: '18_plus', level: p.level, goal: p.goal },
       });
     },
-    onSuccess: () => refresh(),
+    // Load the new profile before the form navigates away: the tabs read the cached /v1/me and would
+    // otherwise still see "no profile" and send the user straight back to setup.
+    onSuccess: async () => {
+      qc.setQueryData(['me'], parseMe(await api('/v1/me')));
+      void qc.invalidateQueries({ queryKey: ['consent'] });
+    },
   });
 }
 
