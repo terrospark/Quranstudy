@@ -162,7 +162,7 @@
     "id": "gender.13",
     "topic": "gender",
     "type": "build_sentence",
-    "prompt": "Put the words in the right order.",
+    "prompt": "Start with السَّيَّارَةُ.",
     "english": "The big car is new.",
     "tokens": ["السَّيَّارَةُ", "الْكَبِيرَةُ", "جَدِيدَةٌ"],
     "explanation": "السَّيَّارَةُ is feminine, so both words that describe it end with ـة.",

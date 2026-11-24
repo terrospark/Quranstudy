@@ -137,7 +137,7 @@
     "id": "definite-indefinite.11",
     "topic": "definite-indefinite",
     "type": "build_sentence",
-    "prompt": "Put the words in the right order.",
+    "prompt": "Start with الْوَلَدُ.",
     "english": "The boy is in a garden.",
     "tokens": ["الْوَلَدُ", "فِي", "حَدِيقَةٍ"],
     "explanation": "الْوَلَدُ has الْ (the boy) and حَدِيقَةٍ has tanwin (a garden).",

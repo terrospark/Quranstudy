@@ -116,7 +116,7 @@
     "id": "inna-sisters.10",
     "topic": "inna-sisters",
     "type": "build_sentence",
-    "prompt": "Put the words in the right order.",
+    "prompt": "Start with الْبَيْتُ.",
     "english": "The house is small, but the garden is big.",
     "tokens": ["الْبَيْتُ", "صَغِيرٌ", "لَكِنَّ", "الْحَدِيقَةَ", "كَبِيرَةٌ"],
     "explanation": "After لَكِنَّ (but), الْحَدِيقَةَ becomes mansūb; before it, الْبَيْتُ stays marfū'.",

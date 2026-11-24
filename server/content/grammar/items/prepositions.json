@@ -174,7 +174,7 @@
     "id": "prepositions.14",
     "topic": "prepositions",
     "type": "build_sentence",
-    "prompt": "Put the words in the right order.",
+    "prompt": "Start with الْكِتَابُ.",
     "english": "The book is on the table.",
     "tokens": ["الْكِتَابُ", "عَلَى", "الطَّاوِلَةِ"],
     "explanation": "عَلَى means on, and the noun after it, الطَّاوِلَةِ, is majrūr with a kasra.",

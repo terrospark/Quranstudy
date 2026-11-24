@@ -121,7 +121,7 @@
     "id": "word-types.10",
     "topic": "word-types",
     "type": "build_sentence",
-    "prompt": "Put the words in the right order.",
+    "prompt": "Start with the verb.",
     "english": "The girl went to the school.",
     "tokens": ["ذَهَبَتِ", "الْبِنْتُ", "إِلَى", "الْمَدْرَسَةِ"],
     "explanation": "The verb ذَهَبَتِ comes first, then the noun الْبِنْتُ, then the particle إِلَى and the noun الْمَدْرَسَةِ.",
