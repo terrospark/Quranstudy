@@ -287,12 +287,19 @@ function segmentsOf(value: unknown): CorpusSegment[] {
   );
 }
 
+/** The slice of a Fastify logger the corpus source needs. */
+export type WarnLogger = { warn(obj: object, msg: string): void };
+
 /**
  * Generates the corpus items from `quran_words` the first time they are asked for and keeps
- * the result. If the query fails (for example before the corpus is imported) it answers `[]`
- * and tries again on the next call.
+ * a non-empty result. If the query fails (for example before the corpus is imported) the
+ * error is logged and the answer is `[]`; an empty result is not kept either, so the next
+ * call tries again once the corpus has been imported.
  */
-export function createCorpusItemSource(db: Db): { get(): Promise<GrammarItem[]> } {
+export function createCorpusItemSource(
+  db: Db,
+  log?: WarnLogger,
+): { get(): Promise<GrammarItem[]> } {
   let cached: Promise<GrammarItem[]> | undefined;
   const load = async (): Promise<GrammarItem[]> => {
     const rows = await db.asService(async (q) => {
@@ -307,11 +314,18 @@ export function createCorpusItemSource(db: Db): { get(): Promise<GrammarItem[]> 
   };
   return {
     get() {
-      cached ??= load().catch(() => {
-        cached = undefined;
-        return [];
-      });
-      return cached;
+      if (cached) return cached;
+      const attempt = load()
+        .catch((err: unknown) => {
+          log?.warn({ err }, 'grammar corpus items could not be generated');
+          return [] as GrammarItem[];
+        })
+        .then((items) => {
+          if (items.length === 0 && cached === attempt) cached = undefined;
+          return items;
+        });
+      cached = attempt;
+      return attempt;
     },
   };
 }

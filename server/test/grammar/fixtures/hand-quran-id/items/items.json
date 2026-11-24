@@ -1,0 +1,12 @@
+[
+  {
+    "id": "q.cases.1:1:1",
+    "topic": "cases",
+    "type": "multiple_choice",
+    "prompt": "Pick one.",
+    "explanation": "Because.",
+    "source": { "kind": "quran", "chapter": 1, "verse": 1 },
+    "options": ["a", "b", "c"],
+    "answer": 1
+  }
+]

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { grammarItemSchema, type GrammarItem } from '../../src/grammar/bank.js';
 import {
   createCorpusItemSource,
@@ -243,7 +243,7 @@ describe('createCorpusItemSource', () => {
     expect(calls.n).toBe(1);
   });
 
-  it('returns [] when the query throws, and tries again next time', async () => {
+  it('returns [] when the query throws, logs the error, and tries again next time', async () => {
     let fail = true;
     const { db, calls } = dbReturning(async () => {
       if (fail) throw new Error('relation "quran_words" does not exist');
@@ -251,10 +251,29 @@ describe('createCorpusItemSource', () => {
         { location: '1:2:3', chapter: 1, verse: 2, segments: [stem('rab~i', 'POS:N', 'M', 'GEN')] },
       ];
     });
-    const source = createCorpusItemSource(db);
+    const warn = vi.fn();
+    const source = createCorpusItemSource(db, { warn });
     expect(await source.get()).toEqual([]);
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(String(warn.mock.calls[0]![1])).toMatch(/corpus/i);
+    expect(warn.mock.calls[0]![0]).toMatchObject({ err: expect.any(Error) });
     fail = false;
     expect((await source.get()).length).toBeGreaterThan(0);
+    expect(calls.n).toBe(2);
+  });
+
+  it('does not cache an empty result, so it retries once the corpus is imported', async () => {
+    let rows: unknown[] = [];
+    const { db, calls } = dbReturning(async () => rows);
+    const source = createCorpusItemSource(db);
+    expect(await source.get()).toEqual([]);
+    rows = [
+      { location: '1:2:3', chapter: 1, verse: 2, segments: [stem('rab~i', 'POS:N', 'M', 'GEN')] },
+    ];
+    const second = await source.get();
+    expect(second.map((i) => i.id)).toContain('q.cases.1:2:3');
+    expect(calls.n).toBe(2);
+    expect(await source.get()).toBe(second);
     expect(calls.n).toBe(2);
   });
 

@@ -12,6 +12,7 @@ import { profileRoutes } from './profileRoutes.js';
 import { vocabRoutes } from './vocab.js';
 import { vocabRecordsRoutes } from './vocabRecordsRoutes.js';
 import { reviewRoutes } from './reviewRoutes.js';
+import { grammarLearnerRoutes, type GrammarCatalog } from '../grammar/routes.js';
 import { wordPathRoutes } from './wordPath.js';
 import { computeStreak, type Streak } from './streak.js';
 import { streakBadges } from '../lessons/catalog.js';
@@ -26,6 +27,8 @@ export interface ProgressRouteDeps {
   now?: () => Date;
   /** Quran structure for daily portions. null = content API not configured. */
   meta?: QuranMeta | null;
+  /** Hand-authored and corpus-generated Grammar Items, built once in app.ts. */
+  grammar: GrammarCatalog;
 }
 
 type DailyPortionSettings = {
@@ -136,6 +139,13 @@ export async function progressRoutes(app: FastifyInstance, deps: ProgressRouteDe
   await wordPathRoutes(app, { db, ownLearner, resolveToday });
   await reviewRoutes(app, {
     db,
+    ownLearner,
+    resolveToday,
+    timezone: async (q, id) => (await dailyPortionSettings(q, id))?.timezone,
+  });
+  await grammarLearnerRoutes(app, {
+    db,
+    catalog: deps.grammar,
     ownLearner,
     resolveToday,
     timezone: async (q, id) => (await dailyPortionSettings(q, id))?.timezone,

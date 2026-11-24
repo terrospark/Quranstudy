@@ -50,6 +50,7 @@ describe('grammar bank', () => {
     ['rejects a Quran source outside chapter 1 and 78-114', 'quran-bad-chapter'],
     ['rejects verse < 1', 'quran-verse-zero'],
     ['rejects an item id not matching its topic prefix', 'id-prefix-mismatch'],
+    ['rejects a hand-authored item with a generated q. id', 'hand-quran-id'],
   ])('%s', (_name, dir) => {
     expect(() => loadGrammarBank(fixture(dir))).toThrow();
   });

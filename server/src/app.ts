@@ -18,6 +18,9 @@ import { publicReflectionRoutes } from './reflections/routes.js';
 import { rootsRoutes, rootsUnavailableRoutes } from './roots/routes.js';
 import type { Db } from './db/db.js';
 import { lessonProgressRoutes, publicLessonRoutes } from './lessons/routes.js';
+import { loadGrammarBank, type GrammarBank, type GrammarItem } from './grammar/bank.js';
+import { createCorpusItemSource } from './grammar/corpusItems.js';
+import { createGrammarCatalog, grammarPublicRoutes } from './grammar/routes.js';
 
 export interface AppDeps {
   config: Config;
@@ -33,6 +36,10 @@ export interface AppDeps {
   reflections?: Reflections;
   /** Word roots (imported from the Quranic Arabic Corpus). null = no database. */
   roots?: { db: Db } | null;
+  /** Hand-authored Grammar Practice bank; defaults to server/content/grammar/. */
+  grammarBank?: GrammarBank;
+  /** Source of corpus-generated Grammar Items; defaults to one backed by the roots/user database. */
+  grammarCorpus?: { get(): Promise<GrammarItem[]> };
 }
 
 export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
@@ -128,6 +135,14 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   const catalog = deps.catalog ?? loadCatalog();
   await app.register(async (scope) => publicLessonRoutes(scope, catalog), { prefix: '/v1' });
 
+  const corpusDb = deps.userData?.db ?? deps.roots?.db;
+  const grammar = createGrammarCatalog(
+    deps.grammarBank ?? loadGrammarBank(),
+    deps.grammarCorpus ??
+      (corpusDb ? createCorpusItemSource(corpusDb, app.log) : { get: async () => [] }),
+  );
+  await app.register(async (scope) => grammarPublicRoutes(scope, grammar), { prefix: '/v1' });
+
   const reflections = deps.reflections ?? loadReflections();
   await app.register(async (scope) => publicReflectionRoutes(scope, reflections), {
     prefix: '/v1',
@@ -158,6 +173,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
         await progressRoutes(scope, {
           ...userData,
           meta: deps.meta ?? (content ? createQuranMeta(content) : null),
+          grammar,
         });
         await lessonProgressRoutes(scope, { db: userData.db, catalog });
       },

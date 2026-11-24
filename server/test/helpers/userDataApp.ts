@@ -5,6 +5,7 @@ import { AuthError, type TokenVerifier } from '../../src/auth/verifier.js';
 import type { Email } from '../../src/email/mailer.js';
 import type { QuranMeta } from '../../src/progress/quranMeta.js';
 import type { Db } from '../../src/db/db.js';
+import type { GrammarBank, GrammarItem } from '../../src/grammar/bank.js';
 
 export const USER_A = { id: '00000000-0000-4000-8000-00000000000a', email: 'a@example.org' };
 export const USER_B = { id: '00000000-0000-4000-8000-00000000000b', email: 'b@example.org' };
@@ -27,7 +28,12 @@ export const deviceUserId = (n: number) =>
 
 export async function buildUserDataApp(
   db: Db,
-  opts: { now?: () => Date; meta?: QuranMeta | null } = {},
+  opts: {
+    now?: () => Date;
+    meta?: QuranMeta | null;
+    grammarBank?: GrammarBank;
+    grammarCorpus?: { get(): Promise<GrammarItem[]> };
+  } = {},
 ) {
   const sent: Email[] = [];
   const deletedUsers: string[] = [];
@@ -35,6 +41,8 @@ export async function buildUserDataApp(
     config: loadConfig({ NODE_ENV: 'test', RATE_LIMIT_PER_MINUTE: '10000' }),
     content: null,
     ...(opts.meta !== undefined ? { meta: opts.meta } : {}),
+    ...(opts.grammarBank ? { grammarBank: opts.grammarBank } : {}),
+    ...(opts.grammarCorpus ? { grammarCorpus: opts.grammarCorpus } : {}),
     userData: {
       db,
       verifyToken: fakeVerifier,

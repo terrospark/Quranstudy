@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "topics": [
+    {
+      "id": "cases",
+      "level": "beginner",
+      "order": 1,
+      "title": "cases",
+      "arabicTerm": "اسم",
+      "transliteration": "ism",
+      "rule": "A rule.",
+      "examples": [
+        { "arabic": "كِتَابٌ", "english": "a book" },
+        { "arabic": "بَيْتٌ", "english": "a house" }
+      ]
+    }
+  ]
+}
