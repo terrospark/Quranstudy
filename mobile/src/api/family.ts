@@ -92,6 +92,36 @@ export function useRequestConsent() {
   });
 }
 
+export interface NewProfile {
+  /** 'parent' when the app is set up only for a child; otherwise the adult learns too. */
+  role: 'learner' | 'parent';
+  name: string;
+  level: Level;
+  goal: Goal;
+}
+
+/**
+ * First sign-in: creates the Account (the holder attests they are 18+), then, unless they are only
+ * setting up a child, their own adult Learner. Safe to retry: the account write is an upsert.
+ */
+export function useCreateProfile() {
+  const refresh = useRefresh();
+  return useMutation({
+    mutationFn: async (p: NewProfile) => {
+      await api('/v1/me', {
+        method: 'POST',
+        body: { role: p.role, adult_attested: true, display_name: p.name },
+      });
+      if (p.role === 'parent') return;
+      await api('/v1/learners', {
+        method: 'POST',
+        body: { kind: 'self', nickname: p.name, age_band: '18_plus', level: p.level, goal: p.goal },
+      });
+    },
+    onSuccess: () => refresh(),
+  });
+}
+
 /** Rejects with ApiError code 'consent_required' (403) while parental consent is not confirmed. */
 export function useAddChild() {
   const refresh = useRefresh();
