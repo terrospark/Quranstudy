@@ -225,6 +225,8 @@ export const copy = Object.freeze({
   settingsPrayerNotifications: 'Prayer notifications',
   settingsTitle: 'Settings',
   settingsCommunity: 'Community',
+  settingsDonate: 'Support Alameen Foundation',
+  settingsDonateHint: 'alameenfoundation.org · Sadaqah Jariyah',
   settingsAboutGroup: 'About Jariya',
   settingsProfileGroup: 'Profile',
   shareMessage: 'I read the Qur’an with Jariya, a free app with no ads, built as a waqf. Read with me.',
