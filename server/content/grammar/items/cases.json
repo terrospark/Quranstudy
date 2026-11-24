@@ -8,17 +8,171 @@
     "options": ["الْمَسْجِدُ", "الْمَسْجِدَ", "الْمَسْجِدِ"],
     "answer": 2,
     "explanation": "إِلَى is a preposition, so the noun after it is majrūr and ends in a kasra: الْمَسْجِدِ.",
-    "source": { "kind": "invented" }
+    "source": {
+      "kind": "invented"
+    }
   },
   {
     "id": "cases.02",
     "topic": "cases",
     "type": "multiple_choice",
-    "prompt": "What case is the word الصِّرَاطَ in this verse?",
-    "arabic": "اهْدِنَا الصِّرَاطَ الْمُسْتَقِيمَ",
+    "prompt": "What case is the word ٱلصِّرَٰطَ in this verse?",
+    "arabic": "ٱهْدِنَا ٱلصِّرَٰطَ ٱلْمُسْتَقِيمَ",
     "options": ["marfū' (ends in a damma)", "mansūb (ends in a fatha)", "majrūr (ends in a kasra)"],
     "answer": 1,
-    "explanation": "الصِّرَاطَ is the thing the action lands on (guide us to what?), so it is the object and is mansūb, with a fatha.",
-    "source": { "kind": "quran", "chapter": 1, "verse": 6 }
+    "explanation": "ٱلصِّرَٰطَ is the thing the action lands on (guide us to what?), so it is the object and is mansūb, with a fatha.",
+    "source": {
+      "kind": "quran",
+      "chapter": 1,
+      "verse": 6
+    }
+  },
+  {
+    "id": "cases.03",
+    "topic": "cases",
+    "type": "choose_ending",
+    "prompt": "Choose the correct form of the missing word.",
+    "arabic": "حَضَرَ ____",
+    "options": ["الطَّالِبُ", "الطَّالِبَ", "الطَّالِبِ"],
+    "answer": 0,
+    "explanation": "The doer of the action is marfū', so it ends in a damma: الطَّالِبُ.",
+    "source": {
+      "kind": "invented"
+    }
+  },
+  {
+    "id": "cases.04",
+    "topic": "cases",
+    "type": "choose_ending",
+    "prompt": "Choose the correct form of the missing word.",
+    "arabic": "شَرِبَ الْوَلَدُ ____",
+    "options": ["الْحَلِيبُ", "الْحَلِيبَ", "الْحَلِيبِ"],
+    "answer": 1,
+    "explanation": "الْحَلِيبَ receives the action (drank what?), so it is mansūb and ends in a fatha.",
+    "source": {
+      "kind": "invented"
+    }
+  },
+  {
+    "id": "cases.05",
+    "topic": "cases",
+    "type": "choose_ending",
+    "prompt": "Choose the correct form of the missing word.",
+    "arabic": "نَظَرْتُ إِلَى ____",
+    "options": ["الْقَمَرُ", "الْقَمَرَ", "الْقَمَرِ"],
+    "answer": 2,
+    "explanation": "The noun after the preposition إِلَى is majrūr, so it ends in a kasra: الْقَمَرِ.",
+    "source": {
+      "kind": "invented"
+    }
+  },
+  {
+    "id": "cases.06",
+    "topic": "cases",
+    "type": "multiple_choice",
+    "prompt": "What case is the word الشَّجَرَةَ?",
+    "arabic": "رَسَمَتِ الْبِنْتُ الشَّجَرَةَ",
+    "options": ["marfū' (ends in a damma)", "mansūb (ends in a fatha)", "majrūr (ends in a kasra)"],
+    "answer": 1,
+    "explanation": "الشَّجَرَةَ receives the action (drew what?), so it is mansūb and ends in a fatha.",
+    "source": {
+      "kind": "invented"
+    }
+  },
+  {
+    "id": "cases.07",
+    "topic": "cases",
+    "type": "multiple_choice",
+    "prompt": "What case is the word الْمَطَرُ?",
+    "arabic": "نَزَلَ الْمَطَرُ",
+    "options": ["marfū' (ends in a damma)", "mansūb (ends in a fatha)", "majrūr (ends in a kasra)"],
+    "answer": 0,
+    "explanation": "الْمَطَرُ (the rain) is the doer of the action, so it is marfū' and ends in a damma.",
+    "source": {
+      "kind": "invented"
+    }
+  },
+  {
+    "id": "cases.08",
+    "topic": "cases",
+    "type": "tap_word",
+    "prompt": "Tap the word that is majrūr.",
+    "words": ["يَلْعَبُ", "الْأَطْفَالُ", "فِي", "الْحَدِيقَةِ"],
+    "answer": 3,
+    "explanation": "الْحَدِيقَةِ comes after the preposition فِي, so it is majrūr and ends in a kasra.",
+    "source": {
+      "kind": "invented"
+    }
+  },
+  {
+    "id": "cases.09",
+    "topic": "cases",
+    "type": "tap_word",
+    "prompt": "Tap the word that is mansūb.",
+    "words": ["أَكَلَ", "الْوَلَدُ", "التُّفَّاحَةَ"],
+    "answer": 2,
+    "explanation": "التُّفَّاحَةَ receives the action (ate what?), so it is mansūb and ends in a fatha.",
+    "source": {
+      "kind": "invented"
+    }
+  },
+  {
+    "id": "cases.10",
+    "topic": "cases",
+    "type": "multiple_choice",
+    "prompt": "What case is the word ٱلْحَمْدُ?",
+    "arabic": "ٱلْحَمْدُ لِلَّهِ رَبِّ ٱلْعَـٰلَمِينَ",
+    "options": ["marfū' (ends in a damma)", "mansūb (ends in a fatha)", "majrūr (ends in a kasra)"],
+    "answer": 0,
+    "explanation": "ٱلْحَمْدُ is the main subject of the sentence, so it is marfū' and ends in a damma.",
+    "source": {
+      "kind": "quran",
+      "chapter": 1,
+      "verse": 2
+    }
+  },
+  {
+    "id": "cases.11",
+    "topic": "cases",
+    "type": "multiple_choice",
+    "prompt": "What case is the word رَبِّ in بِرَبِّ?",
+    "arabic": "قُلْ أَعُوذُ بِرَبِّ ٱلْفَلَقِ",
+    "options": ["marfū' (ends in a damma)", "mansūb (ends in a fatha)", "majrūr (ends in a kasra)"],
+    "answer": 2,
+    "explanation": "رَبِّ comes right after the preposition بِ, so it is majrūr and ends in a kasra.",
+    "source": {
+      "kind": "quran",
+      "chapter": 113,
+      "verse": 1
+    }
+  },
+  {
+    "id": "cases.12",
+    "topic": "cases",
+    "type": "tap_word",
+    "prompt": "Tap the noun that is marfū'.",
+    "words": ["يَوْمَ", "يَفِرُّ", "ٱلْمَرْءُ", "مِنْ", "أَخِيهِ"],
+    "answer": 2,
+    "explanation": "ٱلْمَرْءُ (a person) is the one who runs away, the doer, so it is marfū' with a damma.",
+    "source": {
+      "kind": "quran",
+      "chapter": 80,
+      "verse": 34
+    }
+  },
+  {
+    "id": "cases.13",
+    "topic": "cases",
+    "type": "choose_ending",
+    "prompt": "Choose the correct form of the missing word.",
+    "arabic": "خَلَقَ ٱلْإِنسَـٰنَ مِنْ ____",
+    "options": ["عَلَقٌ", "عَلَقًا", "عَلَقٍ"],
+    "answer": 2,
+    "explanation": "The noun after the preposition مِنْ is majrūr, so it ends in tanwin kasra: عَلَقٍ.",
+    "source": {
+      "kind": "quran",
+      "chapter": 96,
+      "verse": 2
+    }
   }
 ]

@@ -1,0 +1,172 @@
+[
+  {
+    "id": "definite-indefinite.01",
+    "topic": "definite-indefinite",
+    "type": "multiple_choice",
+    "prompt": "Is this word definite or indefinite?",
+    "arabic": "بَيْتٌ",
+    "options": ["Definite (ma'rifa)", "Indefinite (nakira)"],
+    "answer": 1,
+    "explanation": "بَيْتٌ has no الْ and ends with tanwin, so it is indefinite (nakira): a house.",
+    "source": {
+      "kind": "invented"
+    }
+  },
+  {
+    "id": "definite-indefinite.02",
+    "topic": "definite-indefinite",
+    "type": "multiple_choice",
+    "prompt": "Is this word definite or indefinite?",
+    "arabic": "الشَّمْسُ",
+    "options": ["Definite (ma'rifa)", "Indefinite (nakira)"],
+    "answer": 0,
+    "explanation": "الشَّمْسُ starts with الْ, so it is definite (ma'rifa): the sun.",
+    "source": {
+      "kind": "invented"
+    }
+  },
+  {
+    "id": "definite-indefinite.03",
+    "topic": "definite-indefinite",
+    "type": "choose_ending",
+    "prompt": "Choose the word that means 'the book'.",
+    "arabic": "قَرَأْتُ ____",
+    "options": ["كِتَابًا", "الْكِتَابَ", "الْكِتَابًا"],
+    "answer": 1,
+    "explanation": "The book is definite, so it takes الْ and never tanwin: الْكِتَابَ.",
+    "source": {
+      "kind": "invented"
+    }
+  },
+  {
+    "id": "definite-indefinite.04",
+    "topic": "definite-indefinite",
+    "type": "choose_ending",
+    "prompt": "Choose the word that means 'a pen'.",
+    "arabic": "مَعِي ____",
+    "options": ["قَلَمٌ", "الْقَلَمُ", "الْقَلَمٌ"],
+    "answer": 0,
+    "explanation": "A pen is indefinite, so it has no الْ and ends with tanwin: قَلَمٌ.",
+    "source": {
+      "kind": "invented"
+    }
+  },
+  {
+    "id": "definite-indefinite.05",
+    "topic": "definite-indefinite",
+    "type": "tap_word",
+    "prompt": "Tap the indefinite noun.",
+    "words": ["رَأَى", "الْوَلَدُ", "قِطَّةً"],
+    "answer": 2,
+    "explanation": "قِطَّةً has no الْ and ends with tanwin, so it is indefinite (nakira): a cat.",
+    "source": {
+      "kind": "invented"
+    }
+  },
+  {
+    "id": "definite-indefinite.06",
+    "topic": "definite-indefinite",
+    "type": "tap_word",
+    "prompt": "Tap the definite noun.",
+    "words": ["فِي", "الْحَدِيقَةِ", "شَجَرَةٌ"],
+    "answer": 1,
+    "explanation": "الْحَدِيقَةِ starts with الْ, so it is definite (ma'rifa): the garden.",
+    "source": {
+      "kind": "invented"
+    }
+  },
+  {
+    "id": "definite-indefinite.07",
+    "topic": "definite-indefinite",
+    "type": "tap_word",
+    "prompt": "Tap the indefinite noun.",
+    "words": ["فَإِنَّ", "مَعَ", "ٱلْعُسْرِ", "يُسْرًا"],
+    "answer": 3,
+    "explanation": "يُسْرًا (ease) has no الْ and ends with tanwin, so it is indefinite (nakira).",
+    "source": {
+      "kind": "quran",
+      "chapter": 94,
+      "verse": 5
+    }
+  },
+  {
+    "id": "definite-indefinite.08",
+    "topic": "definite-indefinite",
+    "type": "tap_word",
+    "prompt": "Tap the noun that starts with الْ.",
+    "words": ["خَلَقَ", "ٱلْإِنسَـٰنَ", "مِنْ", "عَلَقٍ"],
+    "answer": 1,
+    "explanation": "ٱلْإِنسَـٰنَ (the human being) starts with الْ, so it is definite (ma'rifa).",
+    "source": {
+      "kind": "quran",
+      "chapter": 96,
+      "verse": 2
+    }
+  },
+  {
+    "id": "definite-indefinite.09",
+    "topic": "definite-indefinite",
+    "type": "multiple_choice",
+    "prompt": "Is the word عَيْنٌ (a spring) definite or indefinite?",
+    "arabic": "فِيهَا عَيْنٌ جَارِيَةٌ",
+    "options": ["Definite (ma'rifa)", "Indefinite (nakira)"],
+    "answer": 1,
+    "explanation": "عَيْنٌ has no الْ and ends with tanwin, so it is indefinite (nakira).",
+    "source": {
+      "kind": "quran",
+      "chapter": 88,
+      "verse": 12
+    }
+  },
+  {
+    "id": "definite-indefinite.10",
+    "topic": "definite-indefinite",
+    "type": "multiple_choice",
+    "prompt": "How can you tell that ٱلْعَصْرِ (the time) is definite?",
+    "arabic": "وَٱلْعَصْرِ",
+    "options": ["It starts with الْ", "It ends with tanwin", "It ends with a kasra"],
+    "answer": 0,
+    "explanation": "A noun that starts with الْ is definite (ma'rifa).",
+    "source": {
+      "kind": "quran",
+      "chapter": 103,
+      "verse": 1
+    }
+  },
+  {
+    "id": "definite-indefinite.11",
+    "topic": "definite-indefinite",
+    "type": "build_sentence",
+    "prompt": "Put the words in the right order.",
+    "english": "The boy is in a garden.",
+    "tokens": ["الْوَلَدُ", "فِي", "حَدِيقَةٍ"],
+    "explanation": "الْوَلَدُ has الْ (the boy) and حَدِيقَةٍ has tanwin (a garden).",
+    "source": {
+      "kind": "invented"
+    }
+  },
+  {
+    "id": "definite-indefinite.12",
+    "topic": "definite-indefinite",
+    "type": "multiple_choice",
+    "prompt": "Which word means 'the moon'?",
+    "options": ["قَمَرٌ", "الْقَمَرُ", "قَمَرٍ"],
+    "answer": 1,
+    "explanation": "The moon is definite, so it starts with الْ and has no tanwin: الْقَمَرُ.",
+    "source": {
+      "kind": "invented"
+    }
+  },
+  {
+    "id": "definite-indefinite.13",
+    "topic": "definite-indefinite",
+    "type": "multiple_choice",
+    "prompt": "Which word is indefinite?",
+    "options": ["الْمَدْرَسَةُ", "الْمُعَلِّمُ", "سَيَّارَةٌ", "الْبَابُ"],
+    "answer": 2,
+    "explanation": "سَيَّارَةٌ has no الْ and ends with tanwin, so it is indefinite (nakira): a car.",
+    "source": {
+      "kind": "invented"
+    }
+  }
+]

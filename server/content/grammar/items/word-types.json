@@ -1,0 +1,172 @@
+[
+  {
+    "id": "word-types.01",
+    "topic": "word-types",
+    "type": "multiple_choice",
+    "prompt": "Is this word a noun, a verb or a particle?",
+    "arabic": "كَتَبَ",
+    "options": ["Noun (ism)", "Verb (fi'l)", "Particle (harf)"],
+    "answer": 1,
+    "explanation": "كَتَبَ (he wrote) tells an action that happened, so it is a verb (fi'l).",
+    "source": {
+      "kind": "invented"
+    }
+  },
+  {
+    "id": "word-types.02",
+    "topic": "word-types",
+    "type": "multiple_choice",
+    "prompt": "Is this word a noun, a verb or a particle?",
+    "arabic": "فِي",
+    "options": ["Noun (ism)", "Verb (fi'l)", "Particle (harf)"],
+    "answer": 2,
+    "explanation": "فِي (in) only makes sense with other words, so it is a particle (harf).",
+    "source": {
+      "kind": "invented"
+    }
+  },
+  {
+    "id": "word-types.03",
+    "topic": "word-types",
+    "type": "multiple_choice",
+    "prompt": "Is this word a noun, a verb or a particle?",
+    "arabic": "مَدْرَسَةٌ",
+    "options": ["Noun (ism)", "Verb (fi'l)", "Particle (harf)"],
+    "answer": 0,
+    "explanation": "مَدْرَسَةٌ (a school) names a place, so it is a noun (ism).",
+    "source": {
+      "kind": "invented"
+    }
+  },
+  {
+    "id": "word-types.04",
+    "topic": "word-types",
+    "type": "tap_word",
+    "prompt": "Tap the verb.",
+    "words": ["جَلَسَ", "الْوَلَدُ", "فِي", "الْمَسْجِدِ"],
+    "answer": 0,
+    "explanation": "جَلَسَ (sat) tells the action, so it is the verb (fi'l).",
+    "source": {
+      "kind": "invented"
+    }
+  },
+  {
+    "id": "word-types.05",
+    "topic": "word-types",
+    "type": "tap_word",
+    "prompt": "Tap the particle.",
+    "words": ["الْقَلَمُ", "عَلَى", "الْمَكْتَبِ"],
+    "answer": 1,
+    "explanation": "عَلَى (on) is a small linking word, so it is a particle (harf).",
+    "source": {
+      "kind": "invented"
+    }
+  },
+  {
+    "id": "word-types.06",
+    "topic": "word-types",
+    "type": "tap_word",
+    "prompt": "Tap the noun.",
+    "words": ["خَرَجَ", "مِنَ", "الْبَيْتِ"],
+    "answer": 2,
+    "explanation": "الْبَيْتِ (the house) names a place, so it is a noun (ism).",
+    "source": {
+      "kind": "invented"
+    }
+  },
+  {
+    "id": "word-types.07",
+    "topic": "word-types",
+    "type": "tap_word",
+    "prompt": "Tap the verb.",
+    "words": ["خَلَقَ", "ٱلْإِنسَـٰنَ", "مِنْ", "عَلَقٍ"],
+    "answer": 0,
+    "explanation": "خَلَقَ (He created) tells an action, so it is the verb (fi'l).",
+    "source": {
+      "kind": "quran",
+      "chapter": 96,
+      "verse": 2
+    }
+  },
+  {
+    "id": "word-types.08",
+    "topic": "word-types",
+    "type": "tap_word",
+    "prompt": "Tap the particle that stands as its own word.",
+    "words": ["وَرَأَيْتَ", "ٱلنَّاسَ", "يَدْخُلُونَ", "فِى", "دِينِ", "ٱللَّهِ", "أَفْوَاجًا"],
+    "answer": 3,
+    "explanation": "فِى (in) only makes sense with the words around it, so it is a particle (harf).",
+    "source": {
+      "kind": "quran",
+      "chapter": 110,
+      "verse": 2
+    }
+  },
+  {
+    "id": "word-types.09",
+    "topic": "word-types",
+    "type": "multiple_choice",
+    "prompt": "In this verse, what kind of word is قُلْ (say)?",
+    "arabic": "قُلْ أَعُوذُ بِرَبِّ ٱلْفَلَقِ",
+    "options": ["Noun (ism)", "Verb (fi'l)", "Particle (harf)"],
+    "answer": 1,
+    "explanation": "قُلْ (say!) tells someone to do an action, so it is a verb (fi'l).",
+    "source": {
+      "kind": "quran",
+      "chapter": 113,
+      "verse": 1
+    }
+  },
+  {
+    "id": "word-types.10",
+    "topic": "word-types",
+    "type": "build_sentence",
+    "prompt": "Put the words in the right order.",
+    "english": "The girl went to the school.",
+    "tokens": ["ذَهَبَتِ", "الْبِنْتُ", "إِلَى", "الْمَدْرَسَةِ"],
+    "explanation": "The verb ذَهَبَتِ comes first, then the noun الْبِنْتُ, then the particle إِلَى and the noun الْمَدْرَسَةِ.",
+    "source": {
+      "kind": "invented"
+    }
+  },
+  {
+    "id": "word-types.11",
+    "topic": "word-types",
+    "type": "find_root",
+    "prompt": "Find the three root letters of this word.",
+    "word": "مَسْجِدٌ",
+    "options": ["سجد", "جسد", "مسد"],
+    "answer": 0,
+    "explanation": "مَسْجِدٌ is the place of sujūd, so its root is س ج د; the مَـ at the front is an extra letter.",
+    "source": {
+      "kind": "invented"
+    }
+  },
+  {
+    "id": "word-types.12",
+    "topic": "word-types",
+    "type": "multiple_choice",
+    "prompt": "Which of these words is a verb?",
+    "options": ["قَرَأَ", "قَلَمٌ", "عَلَى", "بَيْتٌ"],
+    "answer": 0,
+    "explanation": "قَرَأَ (he read) tells an action, so it is a verb (fi'l).",
+    "source": {
+      "kind": "invented"
+    }
+  },
+  {
+    "id": "word-types.13",
+    "topic": "word-types",
+    "type": "multiple_choice",
+    "prompt": "In this verse, what kind of word is نَعْبُدُ (we worship)?",
+    "arabic": "إِيَّاكَ نَعْبُدُ وَإِيَّاكَ نَسْتَعِينُ",
+    "options": ["Noun (ism)", "Verb (fi'l)", "Particle (harf)"],
+    "answer": 1,
+    "explanation": "نَعْبُدُ (we worship) tells an action, so it is a verb (fi'l).",
+    "source": {
+      "kind": "quran",
+      "chapter": 1,
+      "verse": 5
+    }
+  }
+]

@@ -1,0 +1,185 @@
+[
+  {
+    "id": "prepositions.01",
+    "topic": "prepositions",
+    "type": "multiple_choice",
+    "prompt": "Which word is a preposition?",
+    "options": ["مِنْ", "بَيْتٌ", "ذَهَبَ", "كَبِيرٌ"],
+    "answer": 0,
+    "explanation": "مِنْ (from) is a preposition (harf jarr) that links a noun to the sentence.",
+    "source": {
+      "kind": "invented"
+    }
+  },
+  {
+    "id": "prepositions.02",
+    "topic": "prepositions",
+    "type": "multiple_choice",
+    "prompt": "What does the preposition عَلَى mean?",
+    "options": ["on", "in", "from", "to"],
+    "answer": 0,
+    "explanation": "The preposition عَلَى means on.",
+    "source": {
+      "kind": "invented"
+    }
+  },
+  {
+    "id": "prepositions.03",
+    "topic": "prepositions",
+    "type": "multiple_choice",
+    "prompt": "What does فِي mean in this sentence?",
+    "arabic": "الْمَاءُ فِي الْكُوبِ",
+    "options": ["in", "on", "to", "about"],
+    "answer": 0,
+    "explanation": "The preposition فِي means in: the water is in the cup.",
+    "source": {
+      "kind": "invented"
+    }
+  },
+  {
+    "id": "prepositions.04",
+    "topic": "prepositions",
+    "type": "choose_ending",
+    "prompt": "Choose the correct form of the missing word.",
+    "arabic": "ذَهَبْنَا إِلَى ____",
+    "options": ["الْحَدِيقَةُ", "الْحَدِيقَةَ", "الْحَدِيقَةِ"],
+    "answer": 2,
+    "explanation": "The noun after a preposition is always majrūr, so it ends in a kasra: الْحَدِيقَةِ.",
+    "source": {
+      "kind": "invented"
+    }
+  },
+  {
+    "id": "prepositions.05",
+    "topic": "prepositions",
+    "type": "choose_ending",
+    "prompt": "Choose the correct form of the missing word.",
+    "arabic": "خَرَجَ الْأَبُ مِنَ ____",
+    "options": ["السُّوقُ", "السُّوقَ", "السُّوقِ"],
+    "answer": 2,
+    "explanation": "The noun after a preposition is always majrūr, so it ends in a kasra: السُّوقِ.",
+    "source": {
+      "kind": "invented"
+    }
+  },
+  {
+    "id": "prepositions.06",
+    "topic": "prepositions",
+    "type": "choose_ending",
+    "prompt": "Choose the correct form of the missing word.",
+    "arabic": "جَلَسَ الْوَلَدُ عَلَى ____",
+    "options": ["كُرْسِيٌّ", "كُرْسِيًّا", "كُرْسِيٍّ"],
+    "answer": 2,
+    "explanation": "After a preposition a noun without الْ ends in tanwin kasra: كُرْسِيٍّ.",
+    "source": {
+      "kind": "invented"
+    }
+  },
+  {
+    "id": "prepositions.07",
+    "topic": "prepositions",
+    "type": "choose_ending",
+    "prompt": "Choose the preposition that means 'to'.",
+    "arabic": "ذَهَبَ الطِّفْلُ ____ الْمَدْرَسَةِ",
+    "options": ["إِلَى", "عَلَى", "عَنْ"],
+    "answer": 0,
+    "explanation": "The preposition إِلَى means to: the child went to the school.",
+    "source": {
+      "kind": "invented"
+    }
+  },
+  {
+    "id": "prepositions.08",
+    "topic": "prepositions",
+    "type": "tap_word",
+    "prompt": "Tap the preposition.",
+    "words": ["يَسْبَحُ", "السَّمَكُ", "فِي", "الْبَحْرِ"],
+    "answer": 2,
+    "explanation": "فِي (in) is the preposition; the noun after it, الْبَحْرِ, is majrūr.",
+    "source": {
+      "kind": "invented"
+    }
+  },
+  {
+    "id": "prepositions.09",
+    "topic": "prepositions",
+    "type": "tap_word",
+    "prompt": "Tap the noun that comes after the preposition.",
+    "words": ["تَعَلَّمْتُ", "الدَّرْسَ", "مِنَ", "الْمُعَلِّمِ"],
+    "answer": 3,
+    "explanation": "الْمُعَلِّمِ comes after the preposition مِنَ, so it is majrūr and ends in a kasra.",
+    "source": {
+      "kind": "invented"
+    }
+  },
+  {
+    "id": "prepositions.10",
+    "topic": "prepositions",
+    "type": "tap_word",
+    "prompt": "Tap the preposition.",
+    "words": ["إِنَّآ", "أَنزَلْنَـٰهُ", "فِى", "لَيْلَةِ", "ٱلْقَدْرِ"],
+    "answer": 2,
+    "explanation": "فِى (in) is the preposition, so the noun after it, لَيْلَةِ, is majrūr.",
+    "source": {
+      "kind": "quran",
+      "chapter": 97,
+      "verse": 1
+    }
+  },
+  {
+    "id": "prepositions.11",
+    "topic": "prepositions",
+    "type": "tap_word",
+    "prompt": "Tap the preposition.",
+    "words": ["يَوْمَ", "يَفِرُّ", "ٱلْمَرْءُ", "مِنْ", "أَخِيهِ"],
+    "answer": 3,
+    "explanation": "مِنْ (from) is the preposition: a person runs away from his brother.",
+    "source": {
+      "kind": "quran",
+      "chapter": 80,
+      "verse": 34
+    }
+  },
+  {
+    "id": "prepositions.12",
+    "topic": "prepositions",
+    "type": "multiple_choice",
+    "prompt": "What case is the word سِجِّيلٍ (baked clay)?",
+    "arabic": "تَرْمِيهِم بِحِجَارَةٍ مِّن سِجِّيلٍ",
+    "options": ["marfū' (ends in a damma)", "mansūb (ends in a fatha)", "majrūr (ends in a kasra)"],
+    "answer": 2,
+    "explanation": "سِجِّيلٍ comes after the preposition مِّن, so it is majrūr and ends in tanwin kasra.",
+    "source": {
+      "kind": "quran",
+      "chapter": 105,
+      "verse": 4
+    }
+  },
+  {
+    "id": "prepositions.13",
+    "topic": "prepositions",
+    "type": "multiple_choice",
+    "prompt": "What does the preposition بِ mean in بِٱلْقَلَمِ?",
+    "arabic": "ٱلَّذِى عَلَّمَ بِٱلْقَلَمِ",
+    "options": ["with / by", "in", "from", "on"],
+    "answer": 0,
+    "explanation": "The preposition بِ means with or by: He taught by means of the pen.",
+    "source": {
+      "kind": "quran",
+      "chapter": 96,
+      "verse": 4
+    }
+  },
+  {
+    "id": "prepositions.14",
+    "topic": "prepositions",
+    "type": "build_sentence",
+    "prompt": "Put the words in the right order.",
+    "english": "The book is on the table.",
+    "tokens": ["الْكِتَابُ", "عَلَى", "الطَّاوِلَةِ"],
+    "explanation": "عَلَى means on, and the noun after it, الطَّاوِلَةِ, is majrūr with a kasra.",
+    "source": {
+      "kind": "invented"
+    }
+  }
+]

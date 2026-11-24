@@ -36,7 +36,9 @@ describe('GET /v1/grammar (public)', () => {
     const body = res.json();
     expect(body.version).toBe(loadGrammarBank().version);
     expect(body.topics).toHaveLength(13);
-    expect(body.items.map((i: { id: string }) => i.id)).toEqual(['cases.01', 'cases.02']);
+    const ids = body.items.map((i: { id: string }) => i.id);
+    expect(ids).toEqual(loadGrammarBank().items.map((i) => i.id));
+    expect(ids).toEqual(expect.arrayContaining(['cases.01', 'cases.02']));
     await app.close();
   });
 
@@ -44,7 +46,7 @@ describe('GET /v1/grammar (public)', () => {
     const app = await build([GENERATED]);
     const res = await app.inject({ method: 'GET', url: '/v1/grammar' });
     const ids = res.json().items.map((i: { id: string }) => i.id);
-    expect(ids).toEqual(['cases.01', 'cases.02', 'q.word-types.1:1:1']);
+    expect(ids).toEqual([...loadGrammarBank().items.map((i) => i.id), 'q.word-types.1:1:1']);
     await app.close();
   });
 
@@ -52,7 +54,7 @@ describe('GET /v1/grammar (public)', () => {
     const clash = { ...GENERATED, id: 'cases.01' } as GrammarItem;
     const cat = await createGrammarCatalog(loadGrammarBank(), corpus([GENERATED, clash])).get();
     expect(cat.byId.get('q.word-types.1:1:1')).toBe(GENERATED);
-    expect(cat.bank.items).toHaveLength(3);
+    expect(cat.bank.items).toHaveLength(loadGrammarBank().items.length + 1);
     expect(cat.byId.get('cases.01')?.type).toBe('choose_ending');
   });
 });
@@ -241,22 +243,24 @@ describe.skipIf(!TEST_DATABASE_URL)('grammar learner routes (Postgres + RLS)', (
       topics: { topic: string; new: number; learning: number; mastered: number }[];
       items: { item_id: string; state: string; due_on: string }[];
     };
+    const countTopic = (topic: string) =>
+      loadGrammarBank().items.filter((i) => i.topic === topic).length;
     expect(body.topics.map((x) => x.topic)).toHaveLength(13);
     expect(body.topics.find((x) => x.topic === 'cases')).toEqual({
       topic: 'cases',
-      new: 0,
+      new: countTopic('cases') - 2,
       learning: 1,
       mastered: 1,
     });
     expect(body.topics.find((x) => x.topic === 'word-types')).toEqual({
       topic: 'word-types',
-      new: 0,
+      new: countTopic('word-types'),
       learning: 1,
       mastered: 0,
     });
     expect(body.topics.find((x) => x.topic === 'gender')).toEqual({
       topic: 'gender',
-      new: 0,
+      new: countTopic('gender'),
       learning: 0,
       mastered: 0,
     });

@@ -1,0 +1,171 @@
+[
+  {
+    "id": "nominal-sentence.01",
+    "topic": "nominal-sentence",
+    "type": "tap_word",
+    "prompt": "Tap the mubtada' (what the sentence is about).",
+    "words": ["الْجَوُّ", "جَمِيلٌ"],
+    "answer": 0,
+    "explanation": "الْجَوُّ (the weather) is what we are talking about, so it is the mubtada'.",
+    "source": {
+      "kind": "invented"
+    }
+  },
+  {
+    "id": "nominal-sentence.02",
+    "topic": "nominal-sentence",
+    "type": "tap_word",
+    "prompt": "Tap the khabar (the news about it).",
+    "words": ["الْبَحْرُ", "وَاسِعٌ"],
+    "answer": 1,
+    "explanation": "وَاسِعٌ (wide) is the news about الْبَحْرُ (the sea), so it is the khabar.",
+    "source": {
+      "kind": "invented"
+    }
+  },
+  {
+    "id": "nominal-sentence.03",
+    "topic": "nominal-sentence",
+    "type": "tap_word",
+    "prompt": "Tap the khabar (the news about it).",
+    "words": ["ٱللَّهُ", "ٱلصَّمَدُ"],
+    "answer": 1,
+    "explanation": "ٱللَّهُ is the mubtada' and ٱلصَّمَدُ is the khabar, the news about Him.",
+    "source": {
+      "kind": "quran",
+      "chapter": 112,
+      "verse": 2
+    }
+  },
+  {
+    "id": "nominal-sentence.04",
+    "topic": "nominal-sentence",
+    "type": "tap_word",
+    "prompt": "Tap the khabar (the news about it).",
+    "words": ["لَيْلَةُ", "ٱلْقَدْرِ", "خَيْرٌ", "مِّنْ", "أَلْفِ", "شَهْرٍ"],
+    "answer": 2,
+    "explanation": "لَيْلَةُ ٱلْقَدْرِ is what the verse talks about, and خَيْرٌ (better) is the khabar.",
+    "source": {
+      "kind": "quran",
+      "chapter": 97,
+      "verse": 3
+    }
+  },
+  {
+    "id": "nominal-sentence.05",
+    "topic": "nominal-sentence",
+    "type": "tap_word",
+    "prompt": "Tap the mubtada' (what the sentence is about).",
+    "words": ["وَٱلْـَٔاخِرَةُ", "خَيْرٌ", "وَأَبْقَىٰٓ"],
+    "answer": 0,
+    "explanation": "ٱلْـَٔاخِرَةُ (the Hereafter) is what the verse talks about, so it is the mubtada'.",
+    "source": {
+      "kind": "quran",
+      "chapter": 87,
+      "verse": 17
+    }
+  },
+  {
+    "id": "nominal-sentence.06",
+    "topic": "nominal-sentence",
+    "type": "multiple_choice",
+    "prompt": "Which word is the mubtada'?",
+    "arabic": "ٱلْحَمْدُ لِلَّهِ رَبِّ ٱلْعَـٰلَمِينَ",
+    "options": ["ٱلْحَمْدُ", "لِلَّهِ", "رَبِّ"],
+    "answer": 0,
+    "explanation": "The sentence starts with the noun ٱلْحَمْدُ (the praise), so it is the mubtada' and ends in a damma.",
+    "source": {
+      "kind": "quran",
+      "chapter": 1,
+      "verse": 2
+    }
+  },
+  {
+    "id": "nominal-sentence.07",
+    "topic": "nominal-sentence",
+    "type": "choose_ending",
+    "prompt": "Choose the correct form of the khabar.",
+    "arabic": "الطَّقْسُ ____",
+    "options": ["حَارٌّ", "حَارًّا", "حَارٍّ"],
+    "answer": 0,
+    "explanation": "The khabar is marfū', so it ends in a damma (here tanwin damma): حَارٌّ.",
+    "source": {
+      "kind": "invented"
+    }
+  },
+  {
+    "id": "nominal-sentence.08",
+    "topic": "nominal-sentence",
+    "type": "choose_ending",
+    "prompt": "Choose the correct form of the mubtada'.",
+    "arabic": "____ نَظِيفٌ",
+    "options": ["الْفَصْلُ", "الْفَصْلَ", "الْفَصْلِ"],
+    "answer": 0,
+    "explanation": "The mubtada' is marfū', so it ends in a damma: الْفَصْلُ.",
+    "source": {
+      "kind": "invented"
+    }
+  },
+  {
+    "id": "nominal-sentence.09",
+    "topic": "nominal-sentence",
+    "type": "choose_ending",
+    "prompt": "Choose the correct khabar.",
+    "arabic": "الْأُمُّ ____",
+    "options": ["رَحِيمَةٌ", "رَحِيمٌ", "رَحِيمَةً"],
+    "answer": 0,
+    "explanation": "The khabar is marfū' and matches the feminine mubtada' الْأُمُّ, so it is رَحِيمَةٌ.",
+    "source": {
+      "kind": "invented"
+    }
+  },
+  {
+    "id": "nominal-sentence.10",
+    "topic": "nominal-sentence",
+    "type": "multiple_choice",
+    "prompt": "In this sentence, what is الْقَمَرُ?",
+    "arabic": "الْقَمَرُ مُنِيرٌ",
+    "options": ["The mubtada' (what we talk about)", "The khabar (the news about it)"],
+    "answer": 0,
+    "explanation": "The sentence is about الْقَمَرُ (the moon), so it is the mubtada'; مُنِيرٌ (shining) is the khabar.",
+    "source": {
+      "kind": "invented"
+    }
+  },
+  {
+    "id": "nominal-sentence.11",
+    "topic": "nominal-sentence",
+    "type": "multiple_choice",
+    "prompt": "Which one is a full nominal sentence?",
+    "options": ["الْبَيْتُ كَبِيرٌ", "الْبَيْتُ الْكَبِيرُ", "بَيْتٌ كَبِيرٌ"],
+    "answer": 0,
+    "explanation": "الْبَيْتُ كَبِيرٌ means 'The house is big'; the others mean 'the big house' and 'a big house'.",
+    "source": {
+      "kind": "invented"
+    }
+  },
+  {
+    "id": "nominal-sentence.12",
+    "topic": "nominal-sentence",
+    "type": "build_sentence",
+    "prompt": "Put the words in the right order.",
+    "english": "The lesson is easy.",
+    "tokens": ["الدَّرْسُ", "سَهْلٌ"],
+    "explanation": "The mubtada' الدَّرْسُ comes first and the khabar سَهْلٌ comes next; Arabic needs no word for is.",
+    "source": {
+      "kind": "invented"
+    }
+  },
+  {
+    "id": "nominal-sentence.13",
+    "topic": "nominal-sentence",
+    "type": "build_sentence",
+    "prompt": "Put the words in the right order.",
+    "english": "The car is fast.",
+    "tokens": ["السَّيَّارَةُ", "سَرِيعَةٌ"],
+    "explanation": "The mubtada' السَّيَّارَةُ comes first, then the khabar سَرِيعَةٌ, and both end in a damma.",
+    "source": {
+      "kind": "invented"
+    }
+  }
+]

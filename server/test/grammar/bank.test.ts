@@ -26,7 +26,9 @@ describe('grammar bank', () => {
     expect(bank.topics.slice(0, 7).every((t) => t.level === 'beginner')).toBe(true);
     expect(bank.topics.slice(7).every((t) => t.level === 'intermediate')).toBe(true);
     for (const t of bank.topics) expect(t.examples).toHaveLength(2);
-    expect(bank.items.map((i) => i.id)).toEqual(['cases.01', 'cases.02']);
+    const ids = bank.items.map((i) => i.id);
+    expect(ids).toContain('cases.01');
+    expect(ids).toContain('cases.02');
   });
 
   it('loads a fixture with all five item types', () => {
