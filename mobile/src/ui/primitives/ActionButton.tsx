@@ -63,6 +63,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 8,
     paddingHorizontal: 24,
+    paddingVertical: 8,
   },
-  text: { fontFamily: font.uiSemiBold, fontSize: 17 },
+  // Shrinks and wraps so a long label at a large text size grows the button instead of overflowing.
+  text: { fontFamily: font.uiSemiBold, fontSize: 17, flexShrink: 1, textAlign: 'center' },
 });

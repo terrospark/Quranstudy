@@ -26,6 +26,7 @@ export type OutboxWriteType =
   | 'daily_portion_done'
   | 'vocab_exposure'
   | 'hifz_review'
+  | 'grammar_item_review'
   | 'plan_activity';
 
 export interface QueuedWrite {
