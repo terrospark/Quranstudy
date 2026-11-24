@@ -23,13 +23,10 @@ import { nextAyah, prevAyah } from './step';
 import { READING_STYLE_COPY, TafsirText } from './TafsirText';
 import { blocksText, chunkTafsirBlocks, readingTime, tafsirBlocks } from './tafsirBlocks';
 import { Tip } from '../../ui/Tip';
+import { AyahPicker } from './AyahPicker';
+import { TafsirBookPicker } from './TafsirBookPicker';
 import { markTipSeen } from '../../state/tips';
 
-const LEVELS = [
-  { value: 'simple', label: copy.tafsirSimple },
-  { value: 'moderate', label: copy.tafsirModerate },
-  { value: 'detailed', label: copy.tafsirDetailed },
-] as const;
 const LANGUAGES: readonly { value: TafsirLanguage; label: string }[] = [
   { value: 'en', label: copy.tafsirLanguageEnglish },
   { value: 'ar', label: copy.tafsirLanguageArabic },
@@ -103,6 +100,7 @@ export function TafsirSheet({ verseKey, level: initialLevel }: { verseKey: strin
   const [key, setKey] = useState(verseKey);
   const [level, setLevel] = useState<TafsirLevel>(initialLevel);
   const [showInfo, setShowInfo] = useState(false);
+  const [picking, setPicking] = useState(false);
   const [showControls, setShowControls] = useState(false);
   const [fullScreen, setFullScreen] = useState(false);
   const [chunkCount, setChunkCount] = useState(1);
@@ -276,16 +274,31 @@ export function TafsirSheet({ verseKey, level: initialLevel }: { verseKey: strin
             backgroundColor={cardBg}
             onPress={go(prevAyah(covers, versesIn))}
           />
-          <View style={styles.titleCenter}>
+          <Pressable
+            testID="tafsir-choose-ayah"
+            accessibilityRole="button"
+            accessibilityLabel={copy.tafsirChooseAyah}
+            accessibilityHint={chapterName ? `${chapterName}, ${range.text}` : undefined}
+            onPress={() => {
+              void haptics.select();
+              setPicking(true);
+            }}
+            style={({ pressed }) => [styles.titleCenter, pressed && { opacity: 0.6 }]}
+          >
             <Text accessibilityRole="header" style={[sheet.heading, styles.title, { color: headingInk }]}>
               {copy.tafsir}
             </Text>
             {chapterName ? (
-              <Text accessibilityElementsHidden numberOfLines={1} style={[styles.surahSub, { color: mutedInk }]}>
-                {chapterName}
-              </Text>
+              <View style={styles.surahPickRow}>
+                <Text accessibilityElementsHidden numberOfLines={1} style={[styles.surahSub, { color: accentInk }]}>
+                  {`${chapterName} · ${range.text}`}
+                </Text>
+                <View style={styles.surahPickChevron}>
+                  <Icon name="chevron" size={12} color={accentInk} />
+                </View>
+              </View>
             ) : null}
-          </View>
+          </Pressable>
           <StepButton
             icon="info"
             label={copy.tafsirLevel}
@@ -306,7 +319,19 @@ export function TafsirSheet({ verseKey, level: initialLevel }: { verseKey: strin
 
         {/* Depth Selector & Quick Actions Toolbar */}
         <View style={[styles.toolbarCard, { backgroundColor: cardBg, borderColor: borderInk }]}>
-          <SegmentedControl label={copy.tafsirLevel} hideLabel options={LEVELS} value={level} onChange={setLevel} />
+          <TafsirBookPicker
+            language={reading.language}
+            level={level}
+            onChoose={(language, next) => {
+              if (language !== reading.language) reading.setLanguage(language);
+              setLevel(next);
+            }}
+            ink={ink}
+            mutedInk={mutedInk}
+            borderInk={borderInk}
+            accentInk={accentInk}
+            accentFaint={accentFaint}
+          />
           <View style={styles.actionRow}>
             <Pressable
               accessibilityRole="button"
@@ -543,6 +568,17 @@ export function TafsirSheet({ verseKey, level: initialLevel }: { verseKey: strin
           <Text style={[styles.info, { color: softInk }]}>{copy.tafsirEmpty}</Text>
         )}
       </View>
+      <AyahPicker
+        visible={picking}
+        chapters={chapters}
+        current={key}
+        colours={{ background: pageColors.background, ink, mutedInk, borderInk, cardBg, accentInk, accentFaint }}
+        onChoose={(next) => {
+          setPicking(false);
+          setKey(next);
+        }}
+        onClose={() => setPicking(false)}
+      />
     </ScrollView>
   );
 
@@ -574,6 +610,8 @@ const styles = StyleSheet.create({
   titleCenter: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   title: { textAlign: 'center' },
   surahSub: { fontFamily: font.uiMedium, fontSize: 12, marginTop: 1 },
+  surahPickRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 1 },
+  surahPickChevron: { transform: [{ rotate: '90deg' }] },
   step: {
     width: 44,
     height: 44,
