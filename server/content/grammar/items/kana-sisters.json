@@ -1,0 +1,184 @@
+[
+  {
+    "id": "kana-sisters.01",
+    "topic": "kana-sisters",
+    "type": "choose_ending",
+    "prompt": "Choose the correct khabar of kāna.",
+    "arabic": "كَانَ الطَّرِيقُ ____",
+    "options": ["طَوِيلًا", "طَوِيلٌ", "طَوِيلٍ"],
+    "answer": 0,
+    "explanation": "The road was long: the khabar of kāna is mansūb, so it is طَوِيلًا.",
+    "source": {
+      "kind": "invented"
+    }
+  },
+  {
+    "id": "kana-sisters.02",
+    "topic": "kana-sisters",
+    "type": "choose_ending",
+    "prompt": "Choose the correct ism of kāna.",
+    "arabic": "كَانَ ____ مُمْتِعًا",
+    "options": ["الدَّرْسُ", "الدَّرْسَ", "الدَّرْسِ"],
+    "answer": 0,
+    "explanation": "The lesson was fun: the ism of kāna stays marfū', so it is الدَّرْسُ.",
+    "source": {
+      "kind": "invented"
+    }
+  },
+  {
+    "id": "kana-sisters.03",
+    "topic": "kana-sisters",
+    "type": "choose_ending",
+    "prompt": "Choose the correct khabar of لَيْسَ.",
+    "arabic": "لَيْسَ الْمَاءُ ____",
+    "options": ["سَاخِنًا", "سَاخِنٌ", "سَاخِنٍ"],
+    "answer": 0,
+    "explanation": "The water is not hot: لَيْسَ works like kāna, so its khabar سَاخِنًا is mansūb.",
+    "source": {
+      "kind": "invented"
+    }
+  },
+  {
+    "id": "kana-sisters.04",
+    "topic": "kana-sisters",
+    "type": "choose_ending",
+    "prompt": "Choose the correct khabar of أَصْبَحَتْ.",
+    "arabic": "أَصْبَحَتِ السَّمَاءُ ____",
+    "options": ["صَافِيَةً", "صَافِيَةٌ", "صَافِيًا"],
+    "answer": 0,
+    "explanation": "The sky became clear in the morning: the khabar is mansūb and feminine like السَّمَاءُ, so it is صَافِيَةً.",
+    "source": {
+      "kind": "invented"
+    }
+  },
+  {
+    "id": "kana-sisters.05",
+    "topic": "kana-sisters",
+    "type": "tap_word",
+    "prompt": "Tap the ism of kāna.",
+    "words": ["كَانَ", "الْفَصْلُ", "هَادِئًا"],
+    "answer": 1,
+    "explanation": "The classroom was quiet: الْفَصْلُ is the ism of kāna, so it stays marfū' with a damma.",
+    "source": {
+      "kind": "invented"
+    }
+  },
+  {
+    "id": "kana-sisters.06",
+    "topic": "kana-sisters",
+    "type": "tap_word",
+    "prompt": "Tap the khabar of kāna.",
+    "words": ["كَانَتِ", "الْحَدِيقَةُ", "خَضْرَاءَ"],
+    "answer": 2,
+    "explanation": "The garden was green: خَضْرَاءَ is the khabar of kāna, so it is mansūb; this word never takes tanwin, so it ends in a plain fatha.",
+    "source": {
+      "kind": "invented"
+    }
+  },
+  {
+    "id": "kana-sisters.07",
+    "topic": "kana-sisters",
+    "type": "multiple_choice",
+    "prompt": "Which sentence is correct?",
+    "options": ["كَانَ الْجَدُّ مَرِيضًا", "كَانَ الْجَدَّ مَرِيضًا", "كَانَ الْجَدُّ مَرِيضٌ"],
+    "answer": 0,
+    "explanation": "Grandfather was ill: الْجَدُّ (ism of kāna) is marfū' and مَرِيضًا (khabar) is mansūb.",
+    "source": {
+      "kind": "invented"
+    }
+  },
+  {
+    "id": "kana-sisters.08",
+    "topic": "kana-sisters",
+    "type": "multiple_choice",
+    "prompt": "What does ظَلَّ mean here?",
+    "arabic": "ظَلَّ الطِّفْلُ نَائِمًا",
+    "options": ["stayed", "is not", "became in the evening"],
+    "answer": 0,
+    "explanation": "The child stayed asleep: ظَلَّ means stayed, and like kāna it makes its khabar نَائِمًا mansūb.",
+    "source": {
+      "kind": "invented"
+    }
+  },
+  {
+    "id": "kana-sisters.09",
+    "topic": "kana-sisters",
+    "type": "build_sentence",
+    "prompt": "Put the words in the right order.",
+    "english": "The test was easy.",
+    "tokens": ["كَانَ", "الِاخْتِبَارُ", "سَهْلًا"],
+    "explanation": "كَانَ comes first, then its ism الِاخْتِبَارُ (marfū'), then its khabar سَهْلًا (mansūb).",
+    "source": {
+      "kind": "invented"
+    }
+  },
+  {
+    "id": "kana-sisters.10",
+    "topic": "kana-sisters",
+    "type": "build_sentence",
+    "prompt": "Put the words in the right order.",
+    "english": "The boy became tall.",
+    "tokens": ["صَارَ", "الْوَلَدُ", "طَوِيلًا"],
+    "explanation": "صَارَ (became) comes first, then its ism الْوَلَدُ (marfū'), then its khabar طَوِيلًا (mansūb).",
+    "source": {
+      "kind": "invented"
+    }
+  },
+  {
+    "id": "kana-sisters.11",
+    "topic": "kana-sisters",
+    "type": "tap_word",
+    "prompt": "Tap the khabar of kāna.",
+    "words": ["يَـٰلَيْتَنِى", "كُنتُ", "تُرَٰبًۢا"],
+    "answer": 2,
+    "explanation": "كُنتُ means I was; تُرَٰبًۢا (dust) is its khabar, so it is mansūb with tanwin fatha.",
+    "source": {
+      "kind": "quran",
+      "chapter": 78,
+      "verse": 40
+    }
+  },
+  {
+    "id": "kana-sisters.12",
+    "topic": "kana-sisters",
+    "type": "tap_word",
+    "prompt": "Tap the khabar of kāna.",
+    "words": ["إِنَّهُۥ", "كَانَ", "تَوَّابًۢا"],
+    "answer": 2,
+    "explanation": "تَوَّابًۢا (always accepting repentance) is the khabar of كَانَ, so it is mansūb with tanwin fatha.",
+    "source": {
+      "kind": "quran",
+      "chapter": 110,
+      "verse": 3
+    }
+  },
+  {
+    "id": "kana-sisters.13",
+    "topic": "kana-sisters",
+    "type": "tap_word",
+    "prompt": "Tap the ism of تَكُونُ.",
+    "words": ["وَتَكُونُ", "ٱلْجِبَالُ", "كَٱلْعِهْنِ", "ٱلْمَنفُوشِ"],
+    "answer": 1,
+    "explanation": "تَكُونُ is the present form of kāna; ٱلْجِبَالُ (the mountains) is its ism, so it stays marfū' with a damma.",
+    "source": {
+      "kind": "quran",
+      "chapter": 101,
+      "verse": 5
+    }
+  },
+  {
+    "id": "kana-sisters.14",
+    "topic": "kana-sisters",
+    "type": "multiple_choice",
+    "prompt": "Which word is the ism of يَكُن? (It is marfū'.)",
+    "arabic": "وَلَمْ يَكُن لَّهُۥ كُفُوًا أَحَدٌۢ",
+    "options": ["أَحَدٌۢ", "كُفُوًا", "لَّهُۥ"],
+    "answer": 0,
+    "explanation": "أَحَدٌۢ (anyone) is the ism of يَكُن, so it is marfū', even though it comes at the end.",
+    "source": {
+      "kind": "quran",
+      "chapter": 112,
+      "verse": 4
+    }
+  }
+]

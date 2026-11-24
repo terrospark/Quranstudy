@@ -1,0 +1,194 @@
+[
+  {
+    "id": "naat.01",
+    "topic": "naat",
+    "type": "choose_ending",
+    "prompt": "Choose the correct adjective.",
+    "arabic": "رَأَيْتُ قِطَّةً ____",
+    "options": ["صَغِيرَةً", "صَغِيرَةٌ", "صَغِيرًا"],
+    "answer": 0,
+    "explanation": "I saw a small cat: قِطَّةً is feminine, indefinite and mansūb, so the adjective is صَغِيرَةً.",
+    "source": {
+      "kind": "invented"
+    }
+  },
+  {
+    "id": "naat.02",
+    "topic": "naat",
+    "type": "choose_ending",
+    "prompt": "Choose the correct adjective.",
+    "arabic": "حَضَرَ الضَّيْفُ ____",
+    "options": ["الْكَرِيمُ", "كَرِيمٌ", "الْكَرِيمَ"],
+    "answer": 0,
+    "explanation": "The generous guest came: الضَّيْفُ has الْ and is marfū', so the adjective is الْكَرِيمُ.",
+    "source": {
+      "kind": "invented"
+    }
+  },
+  {
+    "id": "naat.03",
+    "topic": "naat",
+    "type": "choose_ending",
+    "prompt": "Choose the correct adjective.",
+    "arabic": "سَبَحْتُ فِي بَحْرٍ ____",
+    "options": ["هَادِئٍ", "هَادِئٌ", "الْهَادِئِ"],
+    "answer": 0,
+    "explanation": "I swam in a calm sea: بَحْرٍ is masculine, indefinite and majrūr, so the adjective is هَادِئٍ.",
+    "source": {
+      "kind": "invented"
+    }
+  },
+  {
+    "id": "naat.04",
+    "topic": "naat",
+    "type": "choose_ending",
+    "prompt": "Choose the correct adjective.",
+    "arabic": "نَجَحَ الطَّالِبَانِ ____",
+    "options": ["الْمُجْتَهِدَانِ", "الْمُجْتَهِدُ", "الْمُجْتَهِدَيْنِ"],
+    "answer": 0,
+    "explanation": "The two hardworking students passed: الطَّالِبَانِ is two, definite and marfū', so the adjective is الْمُجْتَهِدَانِ.",
+    "source": {
+      "kind": "invented"
+    }
+  },
+  {
+    "id": "naat.05",
+    "topic": "naat",
+    "type": "tap_word",
+    "prompt": "Tap the adjective.",
+    "words": ["قَرَأْتُ", "قِصَّةً", "جَمِيلَةً"],
+    "answer": 2,
+    "explanation": "I read a beautiful story: جَمِيلَةً describes قِصَّةً and matches it (feminine, indefinite, mansūb).",
+    "source": {
+      "kind": "invented"
+    }
+  },
+  {
+    "id": "naat.06",
+    "topic": "naat",
+    "type": "tap_word",
+    "prompt": "Tap the adjective.",
+    "words": ["الْوَلَدُ", "الصَّغِيرُ", "نَائِمٌ"],
+    "answer": 1,
+    "explanation": "The small boy is asleep: الصَّغِيرُ matches الْوَلَدُ even in الْ, so it is the adjective; نَائِمٌ has no الْ, so it is the khabar.",
+    "source": {
+      "kind": "invented"
+    }
+  },
+  {
+    "id": "naat.07",
+    "topic": "naat",
+    "type": "multiple_choice",
+    "prompt": "Which one means 'the clean room'?",
+    "options": [
+      "الْغُرْفَةُ النَّظِيفَةُ",
+      "الْغُرْفَةُ نَظِيفَةٌ",
+      "النَّظِيفَةُ الْغُرْفَةُ",
+      "الْغُرْفَةُ النَّظِيفُ"
+    ],
+    "answer": 0,
+    "explanation": "The adjective comes after الْغُرْفَةُ and matches it: feminine, with الْ, marfū'. الْغُرْفَةُ نَظِيفَةٌ means the room is clean.",
+    "source": {
+      "kind": "invented"
+    }
+  },
+  {
+    "id": "naat.08",
+    "topic": "naat",
+    "type": "multiple_choice",
+    "prompt": "Why does كَبِيرَةٍ end in a kasra?",
+    "arabic": "سَكَنَّا فِي مَدِينَةٍ كَبِيرَةٍ",
+    "options": [
+      "Its noun مَدِينَةٍ is majrūr, and the adjective matches it",
+      "It is a mudāf ilayhi",
+      "It is the khabar"
+    ],
+    "answer": 0,
+    "explanation": "We lived in a big city: مَدِينَةٍ is majrūr after فِي, and كَبِيرَةٍ copies its case.",
+    "source": {
+      "kind": "invented"
+    }
+  },
+  {
+    "id": "naat.09",
+    "topic": "naat",
+    "type": "build_sentence",
+    "prompt": "Put the words in the right order.",
+    "english": "The new teacher is kind.",
+    "tokens": ["الْمُعَلِّمُ", "الْجَدِيدُ", "لَطِيفٌ"],
+    "explanation": "The adjective الْجَدِيدُ comes right after its noun الْمُعَلِّمُ and matches it; لَطِيفٌ is the khabar.",
+    "source": {
+      "kind": "invented"
+    }
+  },
+  {
+    "id": "naat.10",
+    "topic": "naat",
+    "type": "build_sentence",
+    "prompt": "Put the words in the right order.",
+    "english": "a tall tree",
+    "tokens": ["شَجَرَةٌ", "طَوِيلَةٌ"],
+    "explanation": "The adjective comes after the noun: شَجَرَةٌ طَوِيلَةٌ, both feminine, indefinite and marfū'.",
+    "source": {
+      "kind": "invented"
+    }
+  },
+  {
+    "id": "naat.11",
+    "topic": "naat",
+    "type": "tap_word",
+    "prompt": "Tap the adjective.",
+    "words": ["ٱهْدِنَا", "ٱلصِّرَٰطَ", "ٱلْمُسْتَقِيمَ"],
+    "answer": 2,
+    "explanation": "ٱلْمُسْتَقِيمَ (the straight) describes ٱلصِّرَٰطَ (the path) and matches it: masculine, definite and mansūb.",
+    "source": {
+      "kind": "quran",
+      "chapter": 1,
+      "verse": 6
+    }
+  },
+  {
+    "id": "naat.12",
+    "topic": "naat",
+    "type": "tap_word",
+    "prompt": "Tap the adjective.",
+    "words": ["فِى", "جَنَّةٍ", "عَالِيَةٍ"],
+    "answer": 2,
+    "explanation": "عَالِيَةٍ (lofty) describes جَنَّةٍ (a garden) and matches it: feminine, indefinite and majrūr.",
+    "source": {
+      "kind": "quran",
+      "chapter": 88,
+      "verse": 10
+    }
+  },
+  {
+    "id": "naat.13",
+    "topic": "naat",
+    "type": "choose_ending",
+    "prompt": "Choose the correct adjective.",
+    "arabic": "تَصْلَىٰ نَارًا ____",
+    "options": ["حَامِيَةً", "حَامِيَةٌ", "حَامِيَةٍ"],
+    "answer": 0,
+    "explanation": "نَارًا (a fire) is a feminine word, indefinite and mansūb, so the adjective is حَامِيَةً (blazing).",
+    "source": {
+      "kind": "quran",
+      "chapter": 88,
+      "verse": 4
+    }
+  },
+  {
+    "id": "naat.14",
+    "topic": "naat",
+    "type": "multiple_choice",
+    "prompt": "Which word is the adjective?",
+    "arabic": "فِيهَا عَيْنٌ جَارِيَةٌ",
+    "options": ["جَارِيَةٌ", "عَيْنٌ", "فِيهَا"],
+    "answer": 0,
+    "explanation": "جَارِيَةٌ (flowing) describes عَيْنٌ (a spring) and matches it: feminine, indefinite and marfū'.",
+    "source": {
+      "kind": "quran",
+      "chapter": 88,
+      "verse": 12
+    }
+  }
+]

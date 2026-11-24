@@ -2,16 +2,22 @@ import { describe, expect, it } from 'vitest';
 import { loadGrammarBank } from '../../src/grammar/bank.js';
 
 const bank = loadGrammarBank();
-const beginner = bank.topics.filter((t) => t.level === 'beginner').map((t) => t.id);
+const topicsAt = (level: 'beginner' | 'intermediate') =>
+  bank.topics.filter((t) => t.level === level).map((t) => t.id);
 const handItems = (topic: string) =>
   bank.items.filter((i) => i.topic === topic && !i.id.startsWith('q.'));
 
-describe('grammar bank content: Beginner topics', () => {
-  it('has the seven Beginner topics', () => {
-    expect(beginner).toHaveLength(7);
+describe.each([
+  { level: 'beginner' as const, name: 'Beginner', count: 7 },
+  { level: 'intermediate' as const, name: 'Intermediate', count: 6 },
+])('grammar bank content: $name topics', ({ level, count }) => {
+  const topics = topicsAt(level);
+
+  it(`has the ${count} topics of its level`, () => {
+    expect(topics).toHaveLength(count);
   });
 
-  describe.each(beginner)('%s', (topic) => {
+  describe.each(topics)('%s', (topic) => {
     const items = handItems(topic);
 
     it('has 12-15 hand-authored items', () => {

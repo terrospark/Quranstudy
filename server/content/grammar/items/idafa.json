@@ -1,0 +1,192 @@
+[
+  {
+    "id": "idafa.01",
+    "topic": "idafa",
+    "type": "tap_word",
+    "prompt": "Tap the mudāf ilayhi (the owner).",
+    "words": ["قَلَمُ", "الْمُعَلِّمِ"],
+    "answer": 1,
+    "explanation": "In the teacher's pen, الْمُعَلِّمِ (the teacher) is the owner, so it is the mudāf ilayhi and ends in a kasra.",
+    "source": {
+      "kind": "invented"
+    }
+  },
+  {
+    "id": "idafa.02",
+    "topic": "idafa",
+    "type": "tap_word",
+    "prompt": "Tap the mudāf (the owned thing).",
+    "words": ["حَدِيقَةُ", "الْمَدْرَسَةِ"],
+    "answer": 0,
+    "explanation": "In the garden of the school, حَدِيقَةُ (garden) is the owned thing, so it is the mudāf: no الْ and no tanwin.",
+    "source": {
+      "kind": "invented"
+    }
+  },
+  {
+    "id": "idafa.03",
+    "topic": "idafa",
+    "type": "choose_ending",
+    "prompt": "Choose the correct form of the mudāf ilayhi.",
+    "arabic": "هَذَا بَابُ ____",
+    "options": ["الْمَسْجِدِ", "الْمَسْجِدُ", "الْمَسْجِدَ"],
+    "answer": 0,
+    "explanation": "This is the door of the masjid: الْمَسْجِدِ is the mudāf ilayhi, so it is majrūr with a kasra.",
+    "source": {
+      "kind": "invented"
+    }
+  },
+  {
+    "id": "idafa.04",
+    "topic": "idafa",
+    "type": "choose_ending",
+    "prompt": "Choose the correct form of the mudāf.",
+    "arabic": "____ الْوَلَدِ جَدِيدٌ",
+    "options": ["قَمِيصُ", "الْقَمِيصُ", "قَمِيصٌ"],
+    "answer": 0,
+    "explanation": "The boy's shirt is new: the mudāf takes no الْ and no tanwin, so it is قَمِيصُ.",
+    "source": {
+      "kind": "invented"
+    }
+  },
+  {
+    "id": "idafa.05",
+    "topic": "idafa",
+    "type": "choose_ending",
+    "prompt": "Choose the correct form of the mudāf ilayhi.",
+    "arabic": "جَلَسْتُ تَحْتَ ظِلِّ ____",
+    "options": ["الشَّجَرَةِ", "الشَّجَرَةَ", "الشَّجَرَةُ"],
+    "answer": 0,
+    "explanation": "I sat under the shade of the tree: الشَّجَرَةِ is the mudāf ilayhi of ظِلِّ, so it is majrūr with a kasra.",
+    "source": {
+      "kind": "invented"
+    }
+  },
+  {
+    "id": "idafa.06",
+    "topic": "idafa",
+    "type": "multiple_choice",
+    "prompt": "Which one correctly says 'the key of the car'?",
+    "options": ["مِفْتَاحُ السَّيَّارَةِ", "الْمِفْتَاحُ السَّيَّارَةِ", "مِفْتَاحُ السَّيَّارَةُ"],
+    "answer": 0,
+    "explanation": "مِفْتَاحُ has no الْ and no tanwin, and السَّيَّارَةِ is majrūr with a kasra.",
+    "source": {
+      "kind": "invented"
+    }
+  },
+  {
+    "id": "idafa.07",
+    "topic": "idafa",
+    "type": "multiple_choice",
+    "prompt": "Why does the mudāf كِتَابَ end in a fatha here?",
+    "arabic": "قَرَأَتْ مَرْيَمُ كِتَابَ الْقِصَصِ",
+    "options": [
+      "It is the maf'ūl bihi (object) of قَرَأَتْ, so it is mansūb",
+      "Every mudāf ends in a fatha",
+      "It is the mudāf ilayhi"
+    ],
+    "answer": 0,
+    "explanation": "Maryam read the book of stories: كِتَابَ is what she read, so here the mudāf is mansūb.",
+    "source": {
+      "kind": "invented"
+    }
+  },
+  {
+    "id": "idafa.08",
+    "topic": "idafa",
+    "type": "multiple_choice",
+    "prompt": "Which word is the mudāf ilayhi?",
+    "arabic": "صَوْتُ الْمُؤَذِّنِ جَمِيلٌ",
+    "options": ["الْمُؤَذِّنِ", "صَوْتُ", "جَمِيلٌ"],
+    "answer": 0,
+    "explanation": "The voice of the mu'adhdhin is beautiful: الْمُؤَذِّنِ is the mudāf ilayhi, so it ends in a kasra.",
+    "source": {
+      "kind": "invented"
+    }
+  },
+  {
+    "id": "idafa.09",
+    "topic": "idafa",
+    "type": "build_sentence",
+    "prompt": "Put the words in the right order.",
+    "english": "The imam of the masjid is kind.",
+    "tokens": ["إِمَامُ", "الْمَسْجِدِ", "لَطِيفٌ"],
+    "explanation": "إِمَامُ الْمَسْجِدِ (the imam of the masjid) comes first as one unit, then لَطِيفٌ (kind).",
+    "source": {
+      "kind": "invented"
+    }
+  },
+  {
+    "id": "idafa.10",
+    "topic": "idafa",
+    "type": "build_sentence",
+    "prompt": "Put the words in the right order.",
+    "english": "The water of the river is cold.",
+    "tokens": ["مَاءُ", "النَّهْرِ", "بَارِدٌ"],
+    "explanation": "مَاءُ النَّهْرِ (the water of the river) comes first as one unit, then بَارِدٌ (cold).",
+    "source": {
+      "kind": "invented"
+    }
+  },
+  {
+    "id": "idafa.11",
+    "topic": "idafa",
+    "type": "tap_word",
+    "prompt": "Tap the mudāf ilayhi (the second noun of the idafa).",
+    "words": ["قُلْ", "أَعُوذُ", "بِرَبِّ", "ٱلنَّاسِ"],
+    "answer": 3,
+    "explanation": "رَبِّ is the mudāf and ٱلنَّاسِ (mankind) is the mudāf ilayhi, so it is majrūr with a kasra.",
+    "source": {
+      "kind": "quran",
+      "chapter": 114,
+      "verse": 1
+    }
+  },
+  {
+    "id": "idafa.12",
+    "topic": "idafa",
+    "type": "tap_word",
+    "prompt": "Tap the mudāf ilayhi of بِأَصْحَـٰبِ.",
+    "words": ["فَعَلَ", "رَبُّكَ", "بِأَصْحَـٰبِ", "ٱلْفِيلِ"],
+    "answer": 3,
+    "explanation": "أَصْحَـٰبِ ٱلْفِيلِ means the companions of the elephant; ٱلْفِيلِ is the mudāf ilayhi, majrūr with a kasra.",
+    "source": {
+      "kind": "quran",
+      "chapter": 105,
+      "verse": 1
+    }
+  },
+  {
+    "id": "idafa.13",
+    "topic": "idafa",
+    "type": "tap_word",
+    "prompt": "Tap the mudāf ilayhi (the second noun of the idafa).",
+    "words": ["وَرَأَيْتَ", "ٱلنَّاسَ", "يَدْخُلُونَ", "فِى", "دِينِ", "ٱللَّهِ", "أَفْوَاجًا"],
+    "answer": 5,
+    "explanation": "دِينِ (the religion) is the mudāf and ٱللَّهِ is the mudāf ilayhi, majrūr with a kasra.",
+    "source": {
+      "kind": "quran",
+      "chapter": 110,
+      "verse": 2
+    }
+  },
+  {
+    "id": "idafa.14",
+    "topic": "idafa",
+    "type": "multiple_choice",
+    "prompt": "Why does the mudāf ٱسْمَ end in a fatha here?",
+    "arabic": "سَبِّحِ ٱسْمَ رَبِّكَ ٱلْأَعْلَى",
+    "options": [
+      "It is the maf'ūl bihi (object) of سَبِّحِ, so it is mansūb",
+      "Every mudāf ends in a fatha",
+      "It is the mudāf ilayhi"
+    ],
+    "answer": 0,
+    "explanation": "ٱسْمَ (the name) is what we glorify, so here the mudāf is mansūb; رَبِّكَ after it is the mudāf ilayhi.",
+    "source": {
+      "kind": "quran",
+      "chapter": 87,
+      "verse": 1
+    }
+  }
+]

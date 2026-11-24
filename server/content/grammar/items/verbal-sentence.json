@@ -1,0 +1,184 @@
+[
+  {
+    "id": "verbal-sentence.01",
+    "topic": "verbal-sentence",
+    "type": "tap_word",
+    "prompt": "Tap the verb.",
+    "words": ["شَرِبَ", "الطِّفْلُ", "الْحَلِيبَ"],
+    "answer": 0,
+    "explanation": "The sentence starts with شَرِبَ (drank), so it is the verb: The child drank the milk.",
+    "source": {
+      "kind": "invented"
+    }
+  },
+  {
+    "id": "verbal-sentence.02",
+    "topic": "verbal-sentence",
+    "type": "tap_word",
+    "prompt": "Tap the fā'il (the one who does the action).",
+    "words": ["قَرَأَ", "الْإِمَامُ", "الْقُرْآنَ"],
+    "answer": 1,
+    "explanation": "الْإِمَامُ (the imam) did the reading, so it is the fā'il and ends in a damma.",
+    "source": {
+      "kind": "invented"
+    }
+  },
+  {
+    "id": "verbal-sentence.03",
+    "topic": "verbal-sentence",
+    "type": "tap_word",
+    "prompt": "Tap the maf'ūl bihi (the object).",
+    "words": ["زَرَعَ", "الْفَلَّاحُ", "شَجَرَةً"],
+    "answer": 2,
+    "explanation": "شَجَرَةً (a tree) is what the farmer planted, so it is the maf'ūl bihi and ends in tanwin fatha.",
+    "source": {
+      "kind": "invented"
+    }
+  },
+  {
+    "id": "verbal-sentence.04",
+    "topic": "verbal-sentence",
+    "type": "choose_ending",
+    "prompt": "Choose the correct form of the fā'il.",
+    "arabic": "رَكِبَ ____ الدَّرَّاجَةَ",
+    "options": ["الْوَلَدُ", "الْوَلَدَ", "الْوَلَدِ"],
+    "answer": 0,
+    "explanation": "The boy is the one riding the bike, so الْوَلَدُ is the fā'il and takes a damma.",
+    "source": {
+      "kind": "invented"
+    }
+  },
+  {
+    "id": "verbal-sentence.05",
+    "topic": "verbal-sentence",
+    "type": "choose_ending",
+    "prompt": "Choose the correct form of the maf'ūl bihi.",
+    "arabic": "غَسَلَتِ الْبِنْتُ ____",
+    "options": ["التُّفَّاحَةَ", "التُّفَّاحَةُ", "التُّفَّاحَةِ"],
+    "answer": 0,
+    "explanation": "The apple is what the girl washed, so التُّفَّاحَةَ is the maf'ūl bihi and takes a fatha.",
+    "source": {
+      "kind": "invented"
+    }
+  },
+  {
+    "id": "verbal-sentence.06",
+    "topic": "verbal-sentence",
+    "type": "choose_ending",
+    "prompt": "The doer here is a woman. Choose the verb that matches her.",
+    "arabic": "____ الْمُعَلِّمَةُ الدَّرْسَ",
+    "options": ["شَرَحَتِ", "شَرَحَ"],
+    "answer": 0,
+    "explanation": "The doer الْمُعَلِّمَةُ (the teacher) is a woman and comes right after the verb, so the verb takes ـتْ: شَرَحَتِ (the kasra joins it to the next word).",
+    "source": {
+      "kind": "invented"
+    }
+  },
+  {
+    "id": "verbal-sentence.07",
+    "topic": "verbal-sentence",
+    "type": "multiple_choice",
+    "prompt": "What is the job of الْغُرْفَةَ in this sentence?",
+    "arabic": "نَظَّفَ أَحْمَدُ الْغُرْفَةَ",
+    "options": ["maf'ūl bihi (the object)", "fā'il (the doer)", "the verb"],
+    "answer": 0,
+    "explanation": "الْغُرْفَةَ (the room) is what Ahmad cleaned, so it is the maf'ūl bihi and ends in a fatha.",
+    "source": {
+      "kind": "invented"
+    }
+  },
+  {
+    "id": "verbal-sentence.08",
+    "topic": "verbal-sentence",
+    "type": "multiple_choice",
+    "prompt": "Which word is the fā'il?",
+    "arabic": "سَقَى الْبُسْتَانِيُّ الْوُرُودَ",
+    "options": ["الْبُسْتَانِيُّ", "الْوُرُودَ", "سَقَى"],
+    "answer": 0,
+    "explanation": "The gardener did the watering, so الْبُسْتَانِيُّ is the fā'il and ends in a damma; الْوُرُودَ (the roses) is the object.",
+    "source": {
+      "kind": "invented"
+    }
+  },
+  {
+    "id": "verbal-sentence.09",
+    "topic": "verbal-sentence",
+    "type": "build_sentence",
+    "prompt": "Make a verbal sentence: verb, then doer, then object.",
+    "english": "The boy helped his mother.",
+    "tokens": ["سَاعَدَ", "الْوَلَدُ", "أُمَّهُ"],
+    "explanation": "The verb سَاعَدَ comes first, then the doer الْوَلَدُ, then the object أُمَّهُ (his mother).",
+    "source": {
+      "kind": "invented"
+    }
+  },
+  {
+    "id": "verbal-sentence.10",
+    "topic": "verbal-sentence",
+    "type": "build_sentence",
+    "prompt": "Make a verbal sentence: verb, then doer, then object.",
+    "english": "The bird ate the seed.",
+    "tokens": ["أَكَلَ", "الْعُصْفُورُ", "الْحَبَّةَ"],
+    "explanation": "The verb أَكَلَ comes first, then the doer الْعُصْفُورُ (damma), then the object الْحَبَّةَ (fatha).",
+    "source": {
+      "kind": "invented"
+    }
+  },
+  {
+    "id": "verbal-sentence.11",
+    "topic": "verbal-sentence",
+    "type": "tap_word",
+    "prompt": "Tap the fā'il (the one who does the action).",
+    "words": ["وَأَخْرَجَتِ", "ٱلْأَرْضُ", "أَثْقَالَهَا"],
+    "answer": 1,
+    "explanation": "ٱلْأَرْضُ (the earth) is what brings out its burdens, so it is the fā'il and ends in a damma.",
+    "source": {
+      "kind": "quran",
+      "chapter": 99,
+      "verse": 2
+    }
+  },
+  {
+    "id": "verbal-sentence.12",
+    "topic": "verbal-sentence",
+    "type": "tap_word",
+    "prompt": "Tap the maf'ūl bihi (the object).",
+    "words": ["خَلَقَ", "ٱلْإِنسَـٰنَ", "مِنْ", "عَلَقٍ"],
+    "answer": 1,
+    "explanation": "ٱلْإِنسَـٰنَ (the human being) is what was created, so it is the maf'ūl bihi and ends in a fatha. The doer (He, Allah) is understood, not written.",
+    "source": {
+      "kind": "quran",
+      "chapter": 96,
+      "verse": 2
+    }
+  },
+  {
+    "id": "verbal-sentence.13",
+    "topic": "verbal-sentence",
+    "type": "multiple_choice",
+    "prompt": "Which word is the fā'il of جَآءَ (came)?",
+    "arabic": "إِذَا جَآءَ نَصْرُ ٱللَّهِ وَٱلْفَتْحُ",
+    "options": ["نَصْرُ", "ٱللَّهِ", "إِذَا"],
+    "answer": 0,
+    "explanation": "نَصْرُ (the help) is what comes, so it is the fā'il and ends in a damma; ٱللَّهِ after it is majrūr.",
+    "source": {
+      "kind": "quran",
+      "chapter": 110,
+      "verse": 1
+    }
+  },
+  {
+    "id": "verbal-sentence.14",
+    "topic": "verbal-sentence",
+    "type": "tap_word",
+    "prompt": "Tap the fā'il (the one who does the action).",
+    "words": ["فَعَلَ", "رَبُّكَ", "بِأَصْحَـٰبِ", "ٱلْفِيلِ"],
+    "answer": 1,
+    "explanation": "رَبُّكَ (your Lord) is the One who acted, so it is the fā'il; it ends in a damma before the ـكَ.",
+    "source": {
+      "kind": "quran",
+      "chapter": 105,
+      "verse": 1
+    }
+  }
+]
