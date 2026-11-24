@@ -443,6 +443,9 @@ export const copy = Object.freeze({
   cancel: 'Cancel',
   chipLabel: (name: string) => `${name}, surah and juz map`,
   reciter: 'Reciter',
+  fullSurahAudio: 'Full-surah audio',
+  alQuranCloudRecitation: 'AlQuranCloud · educational use',
+  alQuranCloudRights: 'Recitations remain copyrighted by their reciters; AlQuranCloud may remove them on request.',
   play: 'Play',
   pause: 'Pause',
   /** Where the recitation is: "Currently on: Surah Al-Fatihah verse 2 | Page 1". */

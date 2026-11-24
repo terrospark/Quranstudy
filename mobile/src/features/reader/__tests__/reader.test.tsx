@@ -55,6 +55,7 @@ jest.mock('../../../api/reading', () => ({
 jest.mock('../../../api/queries', () => ({
   useActiveLearnerId: jest.fn(),
   useChapters: jest.fn(),
+  useJuzs: jest.fn(() => ({ data: [] })),
   useMarkDone: jest.fn(),
   useRecitation: jest.fn(),
   useReciters: jest.fn(),
@@ -200,7 +201,17 @@ const wrap = (el: ReactElement) => <SafeAreaProvider initialMetrics={{ frame, in
 
 const bg = (testID: string) => StyleSheet.flatten(screen.getByTestId(testID).props.style).backgroundColor;
 
-beforeEach(() => {
+const settleInitialViewability = () =>
+  act(async () => {
+    await new Promise<void>((resolve) => setTimeout(resolve, 300));
+  });
+
+beforeAll(async () => {
+  await useReaderPosition.persist.rehydrate();
+});
+
+beforeEach(async () => {
+  await useReaderPosition.persist.clearStorage();
   jest.clearAllMocks();
   useThemeSettings.setState({ family: 'noor', appearance: 'light', reduceGlass: false });
   useReaderSettings.setState({
@@ -218,9 +229,10 @@ beforeEach(() => {
     layout: 'wordByWord',
     highlightStyle: 'box',
     reciterId: 7,
+    reciterKind: 'ayah',
     translationId: 20,
   });
-  useReaderPosition.setState({ lastReaderPath: null });
+  useReaderPosition.setState({ lastReaderPath: null, lastReaderPaths: {} });
   useTips.setState({ seen: [] });
   usePlayer.setState({ chapter: null, verseKey: null, word: null, playing: false, loading: false, ...actions });
   (useActiveLearnerId as jest.Mock).mockReturnValue('l1');
@@ -232,8 +244,8 @@ beforeEach(() => {
   (useRecitation as jest.Mock).mockReturnValue({ data: recitation });
   (useReciters as jest.Mock).mockReturnValue({
     data: [
-      { id: 7, name: 'Mishari Rashid al-`Afasy', style: null },
-      { id: 2, name: 'AbdulBaset AbdulSamad', style: 'Murattal' },
+      { id: 7, name: 'Mishari Rashid al-`Afasy', style: null, kind: 'ayah', source: 'qf' },
+      { id: 2, name: 'AbdulBaset AbdulSamad', style: 'Murattal', kind: 'ayah', source: 'qf' },
     ],
     isLoading: false,
     error: null,
@@ -641,17 +653,24 @@ describe('leaving the reader', () => {
 
   it('saves the first ayah on screen on close when nothing plays', async () => {
     await render(wrap(<ReaderScreen chapter={1} />));
-    await fireEvent(screen.getByTestId('reader-list'), 'viewableItemsChanged', { viewableItems: [{ item: verses[1] }] });
+    await settleInitialViewability();
+    const onViewableItemsChanged = screen.getByTestId('reader-list').props.onViewableItemsChanged as (info: {
+      viewableItems: { item: Verse }[];
+    }) => void;
+    await act(async () => onViewableItemsChanged({ viewableItems: [{ item: verses[1] }] }));
     await screen.unmount();
     expect(useReaderPosition.getState().lastReaderPath).toBe('/reader/1?verse=2');
   });
 
   it('keeps the last ayah seen when no ayah reaches the visibility threshold', async () => {
     await render(wrap(<ReaderScreen chapter={1} initialVerse={1} />));
-    const list = screen.getByTestId('reader-list');
-    await fireEvent(list, 'viewableItemsChanged', { viewableItems: [{ item: verses[1] }] });
+    await settleInitialViewability();
+    const onViewableItemsChanged = screen.getByTestId('reader-list').props.onViewableItemsChanged as (info: {
+      viewableItems: { item: Verse }[];
+    }) => void;
+    await act(async () => onViewableItemsChanged({ viewableItems: [{ item: verses[1] }] }));
     // Inside a tall ayah nothing is viewable; it must not fall back to the opening ayah.
-    await fireEvent(list, 'viewableItemsChanged', { viewableItems: [] });
+    await act(async () => onViewableItemsChanged({ viewableItems: [] }));
     await fireEvent.press(screen.getByRole('button', { name: 'Bookmark' }));
     expect(useReaderPosition.getState().lastReaderPath).toBe('/reader/1?verse=2');
     await screen.unmount();
@@ -667,7 +686,11 @@ describe('leaving the reader', () => {
     }) as typeof AppState.addEventListener;
     try {
       await render(wrap(<ReaderScreen chapter={1} />));
-      await fireEvent(screen.getByTestId('reader-list'), 'viewableItemsChanged', { viewableItems: [{ item: verses[2] }] });
+      await settleInitialViewability();
+      const onViewableItemsChanged = screen.getByTestId('reader-list').props.onViewableItemsChanged as (info: {
+        viewableItems: { item: Verse }[];
+      }) => void;
+      await act(async () => onViewableItemsChanged({ viewableItems: [{ item: verses[2] }] }));
       await act(async () => listeners.forEach((l) => l('background')));
       expect(useReaderPosition.getState().lastReaderPath).toBe('/reader/1?verse=3');
     } finally {
@@ -1085,7 +1108,11 @@ describe('user-friendly reader controls', () => {
       expect(screen.getByText('Save')).toBeTruthy();
       expect(screen.getByText('Settings')).toBeTruthy();
 
-      await fireEvent(screen.getByTestId('reader-list'), 'viewableItemsChanged', { viewableItems: [{ item: verses[0] }] });
+      await settleInitialViewability();
+      const onViewableItemsChanged = screen.getByTestId('reader-list').props.onViewableItemsChanged as (info: {
+        viewableItems: { item: Verse }[];
+      }) => void;
+      await act(async () => onViewableItemsChanged({ viewableItems: [{ item: verses[0] }] }));
       expect(screen.getByRole('button', { name: 'Return to playing ayah 1:3' })).toBeTruthy();
     } finally {
       mockSwift = true;

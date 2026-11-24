@@ -166,7 +166,37 @@ export function parseVersePage(json: unknown, madaniLines = true): VersePage {
 
 export function parseReciter(json: unknown): Reciter {
   const j = obj(json);
-  return { id: int(j.id), name: str(j.reciter_name), style: strOrNull(j.style) };
+  return {
+    id: int(j.id),
+    name: str(j.reciter_name),
+    style: strOrNull(j.style),
+    kind: 'ayah',
+    source: 'qf',
+  };
+}
+
+export function parseChapterReciter(json: unknown): Reciter {
+  const j = obj(json);
+  const style = obj(j.style);
+  return {
+    id: int(j.id),
+    name: str(j.name) || str(j.reciter_name),
+    style: strOrNull(style.name) ?? strOrNull(j.style),
+    kind: 'chapter',
+    source: 'qf',
+  };
+}
+
+export function parseAlQuranCloudReciter(json: unknown): Reciter {
+  const j = obj(json);
+  const id = str(j.id) || str(j.identifier);
+  return {
+    id,
+    name: str(j.name) || str(j.englishName) || id,
+    style: strOrNull(j.style),
+    kind: 'ayah',
+    source: 'alquranCloud',
+  };
 }
 
 /** Keeps only well-formed `[position, startMs, endMs]` integer tuples. */
@@ -190,6 +220,21 @@ function parseSegments(v: unknown): WordSegment[] {
 export function parseAyahAudio(json: unknown): AyahAudio {
   const j = obj(json);
   return { verseKey: str(j.verse_key), url: str(j.url), segments: parseSegments(j.segments) };
+}
+
+/** Converts QF's one-file-per-chapter timestamps into the player's per-ayah interval model. */
+export function parseChapterAudio(json: unknown): AyahAudio[] {
+  const audioFile = obj(obj(json).audio_file);
+  const url = str(audioFile.audio_url);
+  if (!/^https?:\/\//.test(url)) return [];
+
+  return objs(audioFile.timestamps).flatMap((timestamp) => {
+    const verseKey = str(timestamp.verse_key);
+    const startMs = int(timestamp.timestamp_from, -1);
+    const endMs = int(timestamp.timestamp_to, -1);
+    if (!/^\d{1,3}:\d{1,3}$/.test(verseKey) || startMs < 0 || endMs <= startMs) return [];
+    return [{ verseKey, url, startMs, endMs, segments: parseSegments(timestamp.segments) }];
+  });
 }
 
 const UNITS: readonly DailyPortionUnit[] = ['ayahs', 'pages', 'minutes'];

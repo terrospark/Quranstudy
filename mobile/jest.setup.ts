@@ -292,6 +292,16 @@ jest.mock('expo-notifications', () => ({
   scheduleNotificationAsync: jest.fn().mockResolvedValue('scheduled-id'),
 }));
 
+jest.mock('expo-speech-recognition', () => ({
+  ExpoSpeechRecognitionModule: {
+    abort: jest.fn(),
+    requestPermissionsAsync: jest.fn().mockResolvedValue({ granted: true }),
+    start: jest.fn(),
+    stop: jest.fn(),
+  },
+  useSpeechRecognitionEvent: jest.fn(),
+}));
+
 // The player looks up the reciter's basmala before a surah starts; tests do not play it unless they say so.
 jest.mock('./src/audio/bismillah', () => ({
   bismillahCached: () => null,

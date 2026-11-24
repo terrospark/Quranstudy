@@ -45,11 +45,13 @@ export function AyahActions({ verseKey }: { verseKey: string }) {
   const chapter = chapterOf(verseKey);
   const verseNumber = Number(verseKey.split(':')[1]) || 1;
   const reciterId = useReaderSettings((s) => s.reciterId);
+  const reciterKind = useReaderSettings((s) => s.reciterKind);
+  const reciterSource = useReaderSettings((s) => s.reciterSource);
   const defaultMushafStyle = useReaderSettings((s) => s.mushafStyle);
   const [shareStyleId, setShareStyleId] = useState<MushafStyleId>(defaultMushafStyle ?? 'green');
-  const { data: ayahs, error, refetch } = useRecitation(reciterId, chapter);
+  const { data: ayahs, error, refetch } = useRecitation(reciterId, chapter, reciterKind, reciterSource);
   const { verse } = useVerse(verseKey);
-  const chaptersResult = typeof useChapters === 'function' ? useChapters() : undefined;
+  const chaptersResult = useChapters();
   const chapterMeta = chaptersResult?.data?.find((c) => c.id === chapter);
   const meta = useNowPlayingMeta(chapter);
   const learnerId = useActiveLearnerId();

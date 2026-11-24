@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
+import type { ReciterId, ReciterKind, ReciterSource } from '../../api/types';
 import type { TafsirReadingStyle } from '../../theme/readingStyles';
 import { MUSHAF_STYLES, type MushafStyleId } from './mushafStyles';
 import { READER_TRANSLATIONS } from './translations';
@@ -35,7 +36,9 @@ interface ReaderSettings {
   layout: ReaderLayout;
   highlightStyle: HighlightStyle;
   glowColour: GlowColour;
-  reciterId: number;
+  reciterId: ReciterId;
+  reciterKind: ReciterKind;
+  reciterSource: ReciterSource;
   translationId: number;
   /** Which printed-mushaf colour scheme the Mushaf layout uses. */
   mushafStyle: MushafStyleId;
@@ -53,7 +56,7 @@ interface ReaderSettings {
   setLayout: (layout: ReaderLayout) => void;
   setHighlightStyle: (style: HighlightStyle) => void;
   setGlowColour: (colour: GlowColour) => void;
-  setReciter: (id: number) => void;
+  setReciter: (id: ReciterId, kind?: ReciterKind, source?: ReciterSource) => void;
   setTranslation: (id: number) => void;
   setMushafStyle: (id: MushafStyleId) => void;
   resetVisualSettings: () => void;
@@ -134,6 +137,8 @@ export function mergeReaderSettings(persisted: unknown, current: ReaderSettings)
     layout: ['wordByWord', 'mushaf', 'freeroam'].includes(saved.layout ?? '') ? saved.layout! : 'wordByWord',
     highlightStyle: ['box', 'glow'].includes(saved.highlightStyle ?? '') ? saved.highlightStyle! : 'box',
     glowColour: (GLOW_COLOURS as readonly string[]).includes(saved.glowColour ?? '') ? saved.glowColour! : 'accent',
+    reciterKind: saved.reciterKind === 'chapter' ? 'chapter' : 'ayah',
+    reciterSource: saved.reciterSource === 'alquranCloud' ? 'alquranCloud' : 'qf',
     mushafStyle: Object.prototype.hasOwnProperty.call(MUSHAF_STYLES, saved.mushafStyle ?? '') ? saved.mushafStyle! : 'green',
   };
 }
@@ -156,6 +161,8 @@ export const useReaderSettings = create<ReaderSettings>()(
       highlightStyle: 'box',
       glowColour: 'accent',
       reciterId: 7,
+      reciterKind: 'ayah',
+      reciterSource: 'qf',
       translationId: 20,
       mushafStyle: 'green',
       setFontScale: (scale) => set({ fontScale: clampScale(scale) }),
@@ -172,7 +179,8 @@ export const useReaderSettings = create<ReaderSettings>()(
       setLayout: (layout) => set({ layout }),
       setHighlightStyle: (highlightStyle) => set({ highlightStyle }),
       setGlowColour: (glowColour) => set({ glowColour }),
-      setReciter: (reciterId) => set({ reciterId }),
+      setReciter: (reciterId, reciterKind = 'ayah', reciterSource = 'qf') =>
+        set({ reciterId, reciterKind, reciterSource }),
       setTranslation: (translationId) => set({ translationId }),
       setMushafStyle: (mushafStyle) => set({ mushafStyle }),
       resetVisualSettings: () => set({ ...READER_VISUAL_DEFAULTS }),
@@ -180,7 +188,7 @@ export const useReaderSettings = create<ReaderSettings>()(
     {
       name: 'jariya.reader',
       storage: createJSONStorage(() => AsyncStorage),
-      partialize: ({ fontScale, script, showTranslation, showWordMeanings, tajweed, translationScale, readerStyle, keepScreenOn, layout, highlightStyle, glowColour, reciterId, translationId, mushafStyle }) => ({
+      partialize: ({ fontScale, script, showTranslation, showWordMeanings, tajweed, translationScale, readerStyle, keepScreenOn, layout, highlightStyle, glowColour, reciterId, reciterKind, reciterSource, translationId, mushafStyle }) => ({
         fontScale,
         script,
         showTranslation,
@@ -193,6 +201,8 @@ export const useReaderSettings = create<ReaderSettings>()(
         highlightStyle,
         glowColour,
         reciterId,
+        reciterKind,
+        reciterSource,
         translationId,
         mushafStyle,
       }),

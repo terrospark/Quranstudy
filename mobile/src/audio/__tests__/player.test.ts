@@ -1,13 +1,19 @@
 import { AppState } from 'react-native';
 
 import { queryClient } from '../../api/queryClient';
+import { recitationQuery } from '../../api/recitationQuery';
 import type { AyahAudio, Me } from '../../api/types';
 import { useLearner } from '../../state/learner';
 import { usePlayback, type PlaybackPrefs } from '../../state/playback';
 import { markReaderMounted, useReaderPosition } from '../../state/readerPosition';
+import { useReaderSettings } from '../../features/reader/readerSettings';
+import { useAudioClock } from '../clock';
 import type { AudioEngine, EngineStatus } from '../engine';
 import { usePlayer, setEngine } from '../player';
 
+jest.mock('../alQuranCloudCache', () => ({
+  cacheAlQuranCloudAudio: jest.fn(async (url: string) => `file:///cache/${url.split('/').at(-1)}`),
+}));
 jest.mock('../../haptics', () => ({ haptics: { warn: jest.fn() } }));
 jest.mock('@react-native-async-storage/async-storage', () =>
   // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -15,6 +21,10 @@ jest.mock('@react-native-async-storage/async-storage', () =>
 );
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const { haptics } = require('../../haptics') as { haptics: { warn: jest.Mock } };
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const { cacheAlQuranCloudAudio: mockCacheAlQuranCloudAudio } = require('../alQuranCloudCache') as {
+  cacheAlQuranCloudAudio: jest.Mock;
+};
 
 class FakeEngine implements AudioEngine {
   loads: string[] = [];
@@ -124,7 +134,10 @@ beforeEach(() => {
   queryClient.clear();
   useLearner.setState({ learnerId: null });
   usePlayback.setState({ prefs: {} });
+  useReaderSettings.setState({ reciterId: 7, reciterKind: 'ayah', reciterSource: 'qf' });
   useReaderPosition.setState({ lastReaderPath: null });
+  mockCacheAlQuranCloudAudio.mockReset();
+  mockCacheAlQuranCloudAudio.mockImplementation(async (url: string) => `file:///cache/${url.split('/').at(-1)}`);
   setEngine(main, word);
 });
 
@@ -135,6 +148,16 @@ describe('usePlayer', () => {
     expect(usePlayer.getState().verseKey).toBe('1:1');
     expect(usePlayer.getState().playing).toBe(true);
     expect(usePlayer.getState().loading).toBe(false);
+  });
+
+  it('loads AlQuranCloud recitation from its on-device cached file', async () => {
+    const url = 'https://cdn.islamic.network/quran/audio/192/ar.abdullahbasfar/1.mp3';
+    useReaderSettings.getState().setReciter('ar.abdullahbasfar', 'ayah', 'alquranCloud');
+
+    await usePlayer.getState().playChapter(1, [{ verseKey: '1:1', url, segments: [] }]);
+
+    expect(mockCacheAlQuranCloudAudio).toHaveBeenCalledWith(url);
+    expect(main.loads).toEqual(['file:///cache/1.mp3']);
   });
 
   it('tracks the current word from status', async () => {
@@ -890,6 +913,117 @@ describe('usePlayer', () => {
     } finally {
       // Even when an expectation fails, later tests get the real engine module back.
       jest.dontMock('../engine');
+    }
+  });
+});
+
+describe('chapter-file recitation intervals', () => {
+  const chapterAyahs: AyahAudio[] = [
+    {
+      verseKey: '2:1',
+      url: 'https://audio.example/surah-2.mp3',
+      startMs: 1000,
+      endMs: 2000,
+      segments: [{ position: 1, startMs: 1200, endMs: 1500 }],
+    },
+    {
+      verseKey: '2:2',
+      url: 'https://audio.example/surah-2.mp3',
+      startMs: 2200,
+      endMs: 3000,
+      segments: [{ position: 1, startMs: 2300, endMs: 2600 }],
+    },
+  ];
+
+  beforeEach(() => {
+    useReaderSettings.setState({ reciterId: 97, reciterKind: 'chapter' });
+  });
+
+  it('loads a chapter once, seeks to each ayah interval, and highlights absolute word timings', async () => {
+    await usePlayer.getState().playChapter(2, chapterAyahs);
+    expect(main.loads).toEqual(['https://audio.example/surah-2.mp3']);
+    expect(main.seeks).toEqual([1000]);
+
+    main.emit({ positionMs: 1000 });
+    const clockNow = Date.now();
+    const nowSpy = jest.spyOn(Date, 'now').mockReturnValue(clockNow + 600);
+    main.emit({ positionMs: 1300 });
+    nowSpy.mockRestore();
+    expect(usePlayer.getState().word).toBe(1);
+    expect(useAudioClock.getState()).toMatchObject({ positionMs: 300, durationMs: 1000 });
+
+    main.emit({ positionMs: 2000 });
+    await flush();
+    expect(usePlayer.getState().verseKey).toBe('2:2');
+    expect(main.loads).toEqual(['https://audio.example/surah-2.mp3']);
+    expect(main.seeks).toEqual([1000, 2200]);
+
+    main.emit({ positionMs: 2200 });
+    main.emit({ positionMs: 3000 });
+    expect(usePlayer.getState()).toMatchObject({ chapter: 2, verseKey: null, playing: false });
+  });
+
+  it('repeats an ayah by seeking to its chapter-file start, without loading the file again', async () => {
+    await usePlayer.getState().playChapter(2, chapterAyahs, undefined, {
+      range: 'ayah',
+      prefs: prefs({ repeatAyah: 2 }),
+    });
+    main.emit({ positionMs: 1000 });
+    main.emit({ positionMs: 2000 });
+    await flush();
+    expect(usePlayer.getState().cursor).toEqual({ index: 0, ayahRep: 2, rangeRep: 1 });
+    expect(main.loads).toEqual(['https://audio.example/surah-2.mp3']);
+    expect(main.seeks).toEqual([1000, 1000]);
+
+    main.emit({ positionMs: 1000 });
+    main.emit({ positionMs: 2000 });
+    expect(usePlayer.getState().verseKey).toBeNull();
+  });
+
+  it('waits for translation audio to finish instead of comparing its clock with the ayah interval', async () => {
+    await usePlayer.getState().playChapter(2, chapterAyahs, undefined, {
+      prefs: prefs({ translationAudio: true }),
+    });
+    main.emit({ positionMs: 1000 });
+    main.emit({ positionMs: 2000 });
+    await flush();
+    expect(usePlayer.getState().phase).toBe('translation');
+
+    main.emit({ positionMs: 0 });
+    const clockNow = Date.now();
+    const nowSpy = jest.spyOn(Date, 'now').mockReturnValue(clockNow + 600);
+    main.emit({ positionMs: 2500 });
+    nowSpy.mockRestore();
+    expect(usePlayer.getState()).toMatchObject({ verseKey: '2:1', phase: 'translation' });
+    expect(useAudioClock.getState().positionMs).toBe(2500);
+    main.emit({ didJustFinish: true });
+    await flush();
+    expect(usePlayer.getState().verseKey).toBe('2:2');
+    expect(main.loads).toEqual([
+      'https://audio.example/surah-2.mp3',
+      expect.stringMatching(/\/002001\.mp3$/),
+      'https://audio.example/surah-2.mp3',
+    ]);
+  });
+
+  it('uses the chapter-reciter query when auto-advancing to the next surah', async () => {
+    const fetchQuery = jest.spyOn(queryClient, 'fetchQuery').mockResolvedValue([]);
+    try {
+      await usePlayer.getState().playChapter(2, chapterAyahs, undefined, {
+        range: 'surah',
+        prefs: prefs({ autoAdvance: true }),
+      });
+      main.emit({ positionMs: 1000 });
+      main.emit({ positionMs: 2000 });
+      await flush();
+      main.emit({ positionMs: 2200 });
+      main.emit({ positionMs: 3000 });
+      await flush();
+
+      expect(fetchQuery).toHaveBeenCalledTimes(1);
+      expect(fetchQuery.mock.calls[0]?.[0].queryKey).toEqual(recitationQuery(97, 3, 'chapter').queryKey);
+    } finally {
+      fetchQuery.mockRestore();
     }
   });
 });

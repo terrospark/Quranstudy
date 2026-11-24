@@ -12,12 +12,15 @@ import {
   parseJuz,
   parseMe,
   parseReciter,
+  parseChapterReciter,
+  parseAlQuranCloudReciter,
   parseReflection,
   pickDefaultLearner,
+  parseVerse,
   parseVersePage,
   parseDailyPortion,
 } from './parse';
-import type { AyahAudio, Chapter, HifzSummary, Juz, Me, Reciter, Reflection, Verse, DailyPortionState } from './types';
+import type { AyahAudio, Chapter, HifzSummary, Juz, Me, QuranSearchResponse, Reciter, ReciterId, ReciterKind, ReciterSource, Reflection, Verse, DailyPortionState } from './types';
 
 import { dateInTimeZone, localDate } from './dates';
 import { recitationQuery } from './recitationQuery';
@@ -102,6 +105,37 @@ export const useVerses = (chapter: number, translationId = 20) =>
     },
   });
 
+export const useVerseByKey = (key: string, translationId = 20) =>
+  useQuery<Verse>({
+    queryKey: ['verse-by-key', key, translationId],
+    enabled: /^\d{1,3}:\d{1,3}$/.test(key) && translationId > 0,
+    staleTime: Infinity,
+    queryFn: async ({ signal }) => {
+      const response = await api<{ verse: unknown }>(
+        `/v1/content/verses/${key}?language=en&translations=${translationId}`,
+        { signal },
+      );
+      return parseVerse(response.verse);
+    },
+  });
+
+export const useQuranSearch = (query: string, translationId = 20, page = 1) => {
+  const normalized = query.trim();
+  return useQuery<QuranSearchResponse>({
+    queryKey: ['quran-search', normalized, translationId, page],
+    enabled: normalized.length > 0 && normalized.length <= 200,
+    staleTime: 60_000,
+    queryFn: async ({ signal }) => {
+      const params = new URLSearchParams({
+        q: normalized,
+        translation_id: String(translationId),
+        page: String(page),
+      });
+      return api(`/v1/search?${params.toString()}`, { signal });
+    },
+  });
+};
+
 /**
  * Page-local data for the book pager; page responses may cross surah boundaries. `edition` picks the
  * printed Mushaf: the Madani print (the API default) or the 16-line IndoPak print, whose page and
@@ -156,14 +190,47 @@ export function prefetchAdjacentPages(centerPage: number, translationId = 20, ed
 
 export const useReciters = () =>
   useQuery<Reciter[]>({
-    queryKey: ['reciters'],
-    staleTime: Infinity,
-    queryFn: async () =>
-      list(await api('/v1/content/reciters?language=en'), 'recitations').map(parseReciter),
+    // Bump the catalog key when adding sources so an already-open app cannot keep
+    // rendering a cached QF-only list forever. Refresh the combined catalog daily.
+    queryKey: ['reciters', 'catalog-v2'],
+    staleTime: 24 * 60 * 60 * 1000,
+    queryFn: async () => {
+      const ayahReciters = list(await api('/v1/content/reciters?language=en'), 'recitations').map(parseReciter);
+      // These are the four current QF chapter-audio choices not present in its ayah catalog.
+      const chapterOnlyIds = new Set([97, 161, 168, 173]);
+      let reciters = ayahReciters;
+      try {
+        const chapterReciters = list(await api('/v1/content/chapter-reciters?language=en'), 'reciters')
+          .map(parseChapterReciter)
+          .filter(
+            (reciter) =>
+              reciter.source === 'qf' &&
+              typeof reciter.id === 'number' &&
+              chapterOnlyIds.has(reciter.id),
+          );
+        reciters = [...reciters, ...chapterReciters];
+      } catch {
+        // Keep the existing ayah-by-ayah list usable if chapter-audio metadata is unavailable.
+      }
+      try {
+        const externalReciters = list(
+          await api('/v1/content/alquran-cloud/reciters'),
+          'reciters',
+        ).map(parseAlQuranCloudReciter);
+        reciters = [...reciters, ...externalReciters];
+      } catch {
+        // External catalog outages should not hide the QF-approved choices.
+      }
+      return reciters;
+    },
   });
 
-export const useRecitation = (reciterId: number, chapter: number) =>
-  useQuery<AyahAudio[]>(recitationQuery(reciterId, chapter));
+export const useRecitation = (
+  reciterId: ReciterId,
+  chapter: number,
+  kind: ReciterKind = 'ayah',
+  source: ReciterSource = 'qf',
+) => useQuery<AyahAudio[]>(recitationQuery(reciterId, chapter, kind, source));
 
 const dailyPortionQuery = (learnerId: string | null) => ({
   queryKey: ['daily-portion', learnerId],

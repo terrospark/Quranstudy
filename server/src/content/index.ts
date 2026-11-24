@@ -24,5 +24,6 @@ export function createContentDeps(
       ttlSeconds: config.CONTENT_CACHE_TTL_SECONDS,
       maxEntries: config.CONTENT_CACHE_MAX_ENTRIES,
     }),
+    externalFetch: fetchFn,
   };
 }

@@ -72,10 +72,36 @@ export interface VersePage {
   pagination: Pagination;
 }
 
+export interface QuranSearchHit {
+  resultType?: string;
+  key: string;
+  name: string;
+  arabic?: string;
+}
+
+export interface QuranSearchResponse {
+  pagination?: {
+    currentPage?: number;
+    nextPage?: number | null;
+    totalPages?: number;
+    totalRecords?: number;
+  };
+  result?: {
+    navigation?: unknown[];
+    verses?: QuranSearchHit[];
+  };
+}
+
+export type ReciterKind = 'ayah' | 'chapter';
+export type ReciterSource = 'qf' | 'alquranCloud';
+export type ReciterId = number | string;
+
 export interface Reciter {
-  id: number;
+  id: ReciterId;
   name: string;
   style: string | null;
+  kind: ReciterKind;
+  source: ReciterSource;
 }
 
 export interface WordSegment {
@@ -88,6 +114,9 @@ export interface AyahAudio {
   verseKey: string;
   url: string;
   segments: WordSegment[];
+  /** Absolute positions within a shared chapter file; absent for ayah-by-ayah files. */
+  startMs?: number;
+  endMs?: number;
 }
 
 export type DailyPortionUnit = 'ayahs' | 'pages' | 'minutes';

@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   PixelRatio,
   Pressable,
@@ -9,6 +9,7 @@ import {
   type DimensionValue,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
+  type ScrollViewInstance,
 } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
@@ -53,6 +54,8 @@ interface FreeroamReaderProps {
   playingVerseKey: string | null;
   startingVerseKey: string | null;
   initialVerse?: number;
+  scrollToVerse?: number;
+  onVisibleVerseChange?: (verse: number) => void;
   top: number;
   bottom: number;
   header?: React.ReactElement | null;
@@ -85,6 +88,8 @@ export function FreeroamReader({
   highlightStyle,
   playingVerseKey,
   startingVerseKey,
+  initialVerse,
+  scrollToVerse,
   top,
   bottom,
   header,
@@ -94,10 +99,36 @@ export function FreeroamReader({
   onScrollEndDrag,
   onMomentumScrollEnd,
   onScroll,
+  onVisibleVerseChange,
 }: FreeroamReaderProps) {
   const j = useJariya();
   const glowColour = useReaderSettings((s) => s.glowColour);
   const { width: windowWidth } = useWindowDimensions();
+  const scrollRef = useRef<ScrollViewInstance>(null);
+  const canvasTop = useRef(0);
+  const verseTops = useRef(new Map<number, number>());
+  const targetVerse = scrollToVerse ?? initialVerse;
+
+  const scrollToTarget = useCallback((verse: number | undefined) => {
+    if (!verse) return;
+    const verseTop = verseTops.current.get(verse);
+    if (verseTop === undefined) return;
+    scrollRef.current?.scrollTo({ y: Math.max(0, canvasTop.current + verseTop - top - 8), animated: true });
+  }, [top]);
+
+  useEffect(() => {
+    scrollToTarget(targetVerse);
+  }, [scrollToTarget, targetVerse]);
+
+  const handleScroll = useCallback((event: NativeSyntheticEvent<NativeScrollEvent>) => {
+    onScroll?.(event);
+    const readingY = event.nativeEvent.contentOffset.y + top + 8 - canvasTop.current;
+    let visible: number | null = null;
+    for (const [verse, y] of verseTops.current) {
+      if (y <= readingY && (visible === null || y > (verseTops.current.get(visible) ?? -1))) visible = verse;
+    }
+    if (visible !== null) onVisibleVerseChange?.(visible);
+  }, [onScroll, onVisibleVerseChange, top]);
 
   const [zoom, setZoom] = useState(1);
   const [livePercent, setLivePercent] = useState<number | null>(null);
@@ -263,11 +294,12 @@ export function FreeroamReader({
 
   const content = (
     <ScrollView
+      ref={scrollRef}
       testID="freeroam-list"
       onScrollBeginDrag={onScrollBeginDrag}
       onScrollEndDrag={onScrollEndDrag}
       onMomentumScrollEnd={onMomentumScrollEnd}
-      onScroll={onScroll}
+      onScroll={handleScroll}
       scrollEventThrottle={16}
       contentContainerStyle={{
         paddingTop: top,
@@ -276,7 +308,14 @@ export function FreeroamReader({
       }}
     >
       {header}
-      <View testID="freeroam-pyramid-canvas" style={styles.canvas}>
+      <View
+        testID="freeroam-pyramid-canvas"
+        style={styles.canvas}
+        onLayout={(event) => {
+          canvasTop.current = event.nativeEvent.layout.y;
+          scrollToTarget(targetVerse);
+        }}
+      >
         {pyramids.map((group, gIdx) => (
           <View key={group[0]?.verseKey ?? gIdx} style={styles.pyramidSection}>
             {/* Gold apex finial */}
@@ -295,6 +334,10 @@ export function FreeroamReader({
                   key={verse.verseKey}
                   testID={`freeroam-tier-${tierIdx}`}
                   style={[styles.tierRow, { width: tierWidth }]}
+                  onLayout={(event) => {
+                    verseTops.current.set(verse.verseNumber, event.nativeEvent.layout.y);
+                    if (targetVerse === verse.verseNumber) scrollToTarget(targetVerse);
+                  }}
                 >
                   <Text
                     accessibilityLanguage="ar"

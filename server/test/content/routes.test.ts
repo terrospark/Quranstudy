@@ -176,6 +176,118 @@ describe('content routes', () => {
     expect(url.searchParams.get('fields')).toBe('verse_key');
   });
 
+  it('routes chapter reciters and returns timestamped chapter audio', async () => {
+    const { upstream } = await setup(() =>
+      json({
+        reciters: [{ id: 97, name: 'Yasser ad-Dussary', style: { name: 'Murattal' } }],
+      }),
+    );
+    const list = await app.inject('/v1/content/chapter-reciters?language=en');
+    expect(list.statusCode).toBe(200);
+    await app.inject('/v1/content/chapter-reciters/97/chapters/1');
+    expect(upstream().map((call) => new URL(call.url).pathname)).toEqual([
+      '/content/api/v4/resources/chapter_reciters',
+      '/content/api/v4/chapter_recitations/97/1',
+    ]);
+    expect(new URL(upstream()[1]!.url).searchParams.get('segments')).toBe('true');
+  });
+
+  it.each([
+    '/v1/content/chapter-reciters?evil=1',
+    '/v1/content/chapter-reciters/0/chapters/1',
+    '/v1/content/chapter-reciters/97/chapters/115',
+    '/v1/content/chapter-reciters/97/chapters/1?segments=false',
+  ])('rejects invalid chapter-reciter input %s', async (url) => {
+    const { upstream } = await setup(() => json({}));
+    expect((await app.inject(url)).statusCode).toBe(400);
+    expect(upstream()).toHaveLength(0);
+  });
+
+  it('lists only the approved AlQuranCloud verse-by-verse editions', async () => {
+    const { fake } = await setup((req) => {
+      if (req.url.startsWith('https://api.alquran.cloud/v1/edition')) {
+        return json({
+          code: 200,
+          data: [
+            { identifier: 'ar.abdullahbasfar', englishName: 'Abdullah Basfar' },
+            { identifier: 'ar.alafasy', englishName: 'Alafasy' },
+            { identifier: 'en.sahih', englishName: 'Translation' },
+          ],
+        });
+      }
+      return json({});
+    });
+    const response = await app.inject('/v1/content/alquran-cloud/reciters');
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual({
+      reciters: [{ id: 'ar.abdullahbasfar', name: 'Abdullah Basfar' }],
+    });
+    const external = fake.calls.find((call) => call.url.startsWith('https://api.alquran.cloud/'));
+    const url = new URL(external!.url);
+    expect(url.pathname).toBe('/v1/edition');
+    expect(url.searchParams.get('format')).toBe('audio');
+    expect(url.searchParams.get('language')).toBe('ar');
+    expect(url.searchParams.get('type')).toBe('versebyverse');
+    expect((await app.inject('/v1/content/alquran-cloud/reciters')).statusCode).toBe(200);
+    expect(fake.calls.filter((call) => call.url.startsWith('https://api.alquran.cloud/'))).toHaveLength(1);
+  });
+
+  it('returns normalized audio-only rows and rejects non-CDN URLs', async () => {
+    const { fake } = await setup((req) => {
+      if (req.url.startsWith('https://api.alquran.cloud/v1/surah/2/ar.abdullahbasfar')) {
+        return json({
+          code: 200,
+          data: {
+            ayahs: [
+              { numberInSurah: 1, text: 'not returned', audio: 'https://cdn.islamic.network/quran/audio/192/ar.abdullahbasfar/8.mp3' },
+              { numberInSurah: 2, text: 'not returned', audio: 'https://attacker.example/2.mp3' },
+              { numberInSurah: 3, text: 'not returned', audio: 'http://cdn.islamic.network/3.mp3' },
+            ],
+          },
+        });
+      }
+      return json({});
+    });
+    const response = await app.inject('/v1/content/alquran-cloud/reciters/ar.abdullahbasfar/chapters/2');
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual({
+      audio_files: [
+        {
+          verse_key: '2:1',
+          url: 'https://cdn.islamic.network/quran/audio/192/ar.abdullahbasfar/8.mp3',
+          segments: [],
+        },
+      ],
+    });
+    const external = fake.calls.find((call) => call.url.startsWith('https://api.alquran.cloud/v1/surah/'));
+    expect(external?.url).toBe('https://api.alquran.cloud/v1/surah/2/ar.abdullahbasfar');
+    expect(JSON.stringify(response.json())).not.toContain('not returned');
+  });
+
+  it.each([
+    '/v1/content/alquran-cloud/reciters/ar.unknown/chapters/1',
+    '/v1/content/alquran-cloud/reciters/ar.abdullahbasfar/chapters/115',
+  ])('rejects unsupported AlQuranCloud input %s', async (url) => {
+    const { fake } = await setup(() => json({ code: 200, data: {} }));
+    expect((await app.inject(url)).statusCode).toBe(400);
+    expect(fake.calls.filter((call) => call.url.startsWith('https://api.alquran.cloud/'))).toHaveLength(0);
+  });
+
+  it('returns a sanitized error when AlQuranCloud is unavailable', async () => {
+    await setup((req) => {
+      if (req.url.startsWith('https://api.alquran.cloud/')) return new Response('private upstream details', { status: 500 });
+      return json({});
+    });
+    const response = await app.inject('/v1/content/alquran-cloud/reciters');
+    expect(response.statusCode).toBe(502);
+    expect(response.json()).toEqual({
+      error: {
+        code: 'upstream_error',
+        message: 'Additional recitations are temporarily unavailable',
+      },
+    });
+  });
+
   it('caches responses and sets Cache-Control no longer than the TTL', async () => {
     const { upstream } = await setup(() => json({ chapters: [] }));
     const a = await app.inject('/v1/content/chapters');

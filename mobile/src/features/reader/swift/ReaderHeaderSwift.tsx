@@ -23,6 +23,7 @@ interface Props {
   portion?: string;
   /** Opens the tafsir for the ayah in view. */
   onTafsir?: () => void;
+  onVoice?: () => void;
   /** Reveals the header with a native spring; omit for chrome that is always shown. */
   revealed?: boolean;
   /** "Page N, Juz' N" under the surah name in the Mushaf layout. */
@@ -30,7 +31,7 @@ interface Props {
 }
 
 /** The reader's header with native buttons: back, the surah chip, tafsir, the map, more and close. */
-export function ReaderHeaderSwift({ chapter, meta, onClose, portion, onTafsir, revealed, mushafSubtitle }: Props) {
+export function ReaderHeaderSwift({ chapter, meta, onClose, portion, onTafsir, onVoice, revealed, mushafSubtitle }: Props) {
   const j = useJariya();
   const insets = useSafeAreaInsets();
   const showTranslation = useReaderSettings((s) => s.showTranslation);
@@ -88,7 +89,7 @@ export function ReaderHeaderSwift({ chapter, meta, onClose, portion, onTafsir, r
             systemImage="ellipsis"
             label={copy.readerMore}
             color={ink}
-            onPress={() => showReaderMenu(readerMenuItems({ showTranslation, setShowTranslation, push: (p) => router.push(p as never) }))}
+            onPress={() => showReaderMenu(readerMenuItems({ showTranslation, setShowTranslation, push: (p) => router.push(p as never), onVoice }))}
           />
         )}
         {!isMushaf && <SwiftIconButton hitArea systemImage="xmark" label={copy.readerClose} color={ink} onPress={onClose} />}

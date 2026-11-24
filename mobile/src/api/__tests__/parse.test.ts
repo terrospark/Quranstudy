@@ -1,5 +1,8 @@
 import {
   parseAyahAudio,
+  parseChapterAudio,
+  parseChapterReciter,
+  parseAlQuranCloudReciter,
   parseHifzSummary,
   parseMe,
   parseVerse,
@@ -21,6 +24,68 @@ describe('parseAyahAudio', () => {
   it('defaults missing segments to []', () => {
     expect(parseAyahAudio({ verse_key: '1:1', url: 'u' }).segments).toEqual([]);
     expect(parseAyahAudio(null).segments).toEqual([]);
+  });
+});
+
+describe('chapter recitation parsing', () => {
+  it('parses chapter-reciter resources with their nested style label', () => {
+    expect(
+      parseChapterReciter({
+        id: 97,
+        name: 'Yasser ad-Dussary',
+        style: { name: 'Murattal' },
+      }),
+    ).toEqual({
+      id: 97,
+      name: 'Yasser ad-Dussary',
+      style: 'Murattal',
+      kind: 'chapter',
+      source: 'qf',
+    });
+  });
+
+  it('parses an AlQuranCloud audio edition as a source-qualified string ID', () => {
+    expect(parseAlQuranCloudReciter({ id: 'ar.abdullahbasfar', name: 'Abdullah Basfar' })).toEqual({
+      id: 'ar.abdullahbasfar',
+      name: 'Abdullah Basfar',
+      style: null,
+      kind: 'ayah',
+      source: 'alquranCloud',
+    });
+  });
+
+  it('maps one chapter audio URL to valid per-ayah absolute intervals', () => {
+    const audio = parseChapterAudio({
+      audio_file: {
+        audio_url: 'https://audio.example/surah-2.mp3',
+        timestamps: [
+          { verse_key: '2:1', timestamp_from: 1200, timestamp_to: 3400, segments: [[1, 1300, 1900]] },
+          { verse_key: '2:2', timestamp_from: 3500, timestamp_to: 5600, segments: [[1, 3510, 4000]] },
+          { verse_key: 'bad', timestamp_from: 0, timestamp_to: 100, segments: [] },
+          { verse_key: '2:3', timestamp_from: 700, timestamp_to: 600, segments: [] },
+        ],
+      },
+    });
+    expect(audio).toEqual([
+      {
+        verseKey: '2:1',
+        url: 'https://audio.example/surah-2.mp3',
+        startMs: 1200,
+        endMs: 3400,
+        segments: [{ position: 1, startMs: 1300, endMs: 1900 }],
+      },
+      {
+        verseKey: '2:2',
+        url: 'https://audio.example/surah-2.mp3',
+        startMs: 3500,
+        endMs: 5600,
+        segments: [{ position: 1, startMs: 3510, endMs: 4000 }],
+      },
+    ]);
+  });
+
+  it('rejects relative chapter-audio URLs', () => {
+    expect(parseChapterAudio({ audio_file: { audio_url: '/surah.mp3', timestamps: [] } })).toEqual([]);
   });
 });
 

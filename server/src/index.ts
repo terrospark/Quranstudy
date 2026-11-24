@@ -1,6 +1,7 @@
 import { loadConfig } from './config.js';
 import { buildApp, type AppDeps } from './app.js';
 import { createContentDeps } from './content/index.js';
+import { createSearchDeps } from './search/index.js';
 import { Db } from './db/db.js';
 import { createSupabaseVerifier } from './auth/verifier.js';
 import { SupabaseAuthAdmin } from './auth/supabaseAdmin.js';
@@ -8,6 +9,7 @@ import { LogMailer, SmtpMailer, type Mailer } from './email/mailer.js';
 
 const config = loadConfig();
 const content = createContentDeps(config);
+const search = createSearchDeps(config);
 
 let userData: AppDeps['userData'] = null;
 const verifyToken = createSupabaseVerifier({
@@ -43,7 +45,7 @@ if (db) {
   );
   setActiveAlgorithmConfig(await db.asService((q) => loadActiveAlgorithmConfig(q)));
 }
-const app = await buildApp({ config, content, userData, roots: db ? { db } : null });
+const app = await buildApp({ config, content, search, userData, roots: db ? { db } : null });
 if (db) {
   const { getActiveAlgorithmConfig } = await import('./progress/algorithmConfigStore.js');
   app.log.info(
@@ -52,6 +54,7 @@ if (db) {
   );
 }
 if (!content) app.log.warn('QF_CLIENT_ID/QF_CLIENT_SECRET not set: /v1/content is disabled');
+if (!search) app.log.warn('QF_CLIENT_ID/QF_CLIENT_SECRET not set: /v1/search is disabled');
 if (!userData) app.log.warn('Database/Supabase not configured: account routes are disabled');
 app.addHook('onClose', async () => db?.close());
 

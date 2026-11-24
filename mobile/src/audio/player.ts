@@ -3,7 +3,7 @@ import { create } from 'zustand';
 
 import { pickDefaultLearner } from '../api/parse';
 import { queryClient } from '../api/queryClient';
-import type { AyahAudio, Me } from '../api/types';
+import type { AyahAudio, Chapter, Me } from '../api/types';
 import { haptics } from '../haptics';
 import { useLearner } from '../state/learner';
 import { usePlayback, type PlaybackPrefs } from '../state/playback';
@@ -15,10 +15,10 @@ import { nextCursor, type Cursor } from './plan';
 import { bismillahCached, bismillahFor } from './bismillah';
 import { translationUrl } from './translation';
 import { wordAt } from './wordTiming';
+import { cacheAlQuranCloudAudio } from './alQuranCloudCache';
 import { useSleepTimer } from './sleepTimer';
 import { useReaderSettings } from '../features/reader/readerSettings';
 import { recitationQuery } from '../api/recitationQuery';
-import type { Chapter } from '../api/types';
 
 export type { PlayBounds, PlayRange };
 
@@ -86,6 +86,8 @@ let unsubscribe: (() => void)[] = [];
 let appStateSub: { remove: () => void } | null = null;
 
 let ayahs: AyahAudio[] = [];
+/** Currently loaded source; chapter recordings reuse one URL across all verse intervals. */
+let activeSourceUrl: string | null = null;
 /** The reciter's basmala file for the open chapter, or null (Al-Fatihah, At-Tawbah, none found). */
 let bismillahUrl: string | null = null;
 /** Set while the ayah that follows the basmala starts, so it does not start the basmala again. */
@@ -102,6 +104,7 @@ let resumeAfterWord = false;
  * Until then statuses may still belong to the previous source (stale position or finish).
  */
 let synced = false;
+let syncTargetMs = 0;
 const SYNC_WINDOW_MS = 500;
 /** If nothing synced this long after play(), the next status is trusted anyway. */
 const SYNC_TIMEOUT_MS = 1000;
@@ -235,6 +238,7 @@ export function setEngine(chapter: AudioEngine, word?: AudioEngine): void {
   unsubscribe = [chapter.onStatus(onChapterStatus)];
   if (word) unsubscribe.push(word.onStatus(onWordStatus));
   ayahs = [];
+  activeSourceUrl = null;
   index = -1;
   loaded = false;
   synced = false;
@@ -289,6 +293,7 @@ function fail(): void {
   clearSyncTimer();
   token += 1;
   loaded = false;
+  activeSourceUrl = null;
   resumeAfterWord = false;
   enginePause();
   chapterEngine?.hideFromLockScreen();
@@ -304,15 +309,39 @@ async function startAyah(i: number, kind: 'recitation' | 'translation' | 'bismil
   if (kind === 'recitation' && !bismillahDone && i === 0 && bismillahUrl && usePlayer.getState().cursor?.rangeRep === 1 && ayah.verseKey.endsWith(':1')) {
     kind = 'bismillah';
   }
+  const sourceUrl =
+    kind === 'translation'
+      ? (translationUrl(ayah.verseKey) as string)
+      : kind === 'bismillah'
+        ? (bismillahUrl as string)
+        : ayah.url;
+  const startMs = kind === 'recitation' ? ayah.startMs ?? 0 : 0;
   bismillahDone = false;
   index = i;
   synced = false;
+  syncTargetMs = startMs;
   failed = false;
   clearSyncTimer();
   usePlayer.setState({ verseKey: ayah.verseKey, word: null, phase: kind, loading: true });
   try {
+    const reciterSource = useReaderSettings.getState().reciterSource;
+    const playbackUrl =
+      kind === 'recitation' && reciterSource === 'alquranCloud'
+        ? await cacheAlQuranCloudAudio(sourceUrl)
+        : sourceUrl;
+    if (mine !== token) return;
+    const reuseChapterSource =
+      kind === 'recitation' && ayah.startMs !== undefined && activeSourceUrl === playbackUrl;
     const engine = chapterAudio();
-    await engine.load(kind === 'translation' ? (translationUrl(ayah.verseKey) as string) : kind === 'bismillah' ? (bismillahUrl as string) : ayah.url);
+    if (reuseChapterSource) {
+      enginePause();
+      await engine.seekTo(startMs);
+    } else {
+      await engine.load(playbackUrl);
+      if (mine !== token) return;
+      activeSourceUrl = playbackUrl;
+      if (kind === 'recitation' && ayah.startMs !== undefined) await engine.seekTo(startMs);
+    }
     // A pause while loading bumps the token, so it is never overridden here.
     if (mine !== token) return;
     applyRate();
@@ -338,7 +367,7 @@ async function rewindAyah(): Promise<void> {
   usePlayer.setState({ word: null });
   try {
     const engine = chapterAudio();
-    await engine.seekTo(0);
+    await engine.seekTo(ayahs[index]?.startMs ?? 0);
     if (mine !== token) return;
     // Paused (or a word clip started) during the seek: stay paused at the start; toggle resumes.
     if (!usePlayer.getState().playing) return;
@@ -363,13 +392,19 @@ function onChapterStatus(s: EngineStatus): void {
   }
   if (failed) return;
   if (!synced) {
-    if (s.didJustFinish || s.positionMs > SYNC_WINDOW_MS) return;
+    if (s.didJustFinish || Math.abs(s.positionMs - syncTargetMs) > SYNC_WINDOW_MS) return;
     synced = true;
     clearSyncTimer();
   }
-  if (s.didJustFinish) {
+  const currentAyah = ayahs[index];
+  const phase = usePlayer.getState().phase;
+  const intervalFinished =
+    phase === 'recitation' &&
+    currentAyah.endMs !== undefined &&
+    s.positionMs >= currentAyah.endMs;
+  if (s.didJustFinish || intervalFinished) {
     clearOutsidePause();
-    const { range, cursor, phase } = usePlayer.getState();
+    const { range, cursor } = usePlayer.getState();
     // After the last recitation of an ayah, its English reading plays before the next step.
     const prefs = currentPrefs();
     if (phase === 'bismillah') {
@@ -400,6 +435,7 @@ function onChapterStatus(s: EngineStatus): void {
       token += 1;
       clearSyncTimer();
       loaded = false;
+      activeSourceUrl = null;
       // The engine stopped by itself at the end; nothing to confirm.
       commanded = false;
       confirmed = true;
@@ -411,11 +447,13 @@ function onChapterStatus(s: EngineStatus): void {
       if (sleepOption !== 'surah' && prefs.autoAdvance && finishedWholeSurah && finishedChapter !== null && finishedChapter >= 1 && finishedChapter < 114) {
         const nextChapter = finishedChapter + 1;
         const reciterId = useReaderSettings.getState().reciterId;
+        const reciterKind = useReaderSettings.getState().reciterKind;
+        const reciterSource = useReaderSettings.getState().reciterSource;
         const chapters = queryClient.getQueryData<Chapter[]>(['chapters']);
         const nextSurahName = chapters?.find((c) => c.id === nextChapter)?.nameSimple ?? `Surah ${nextChapter}`;
         const prevReciterName = nowPlaying?.reciterName ?? null;
         void queryClient
-          .fetchQuery(recitationQuery(reciterId, nextChapter))
+          .fetchQuery(recitationQuery(reciterId, nextChapter, reciterKind, reciterSource))
           .then((nextAyahs) => {
             if (nextAyahs && nextAyahs.length > 0 && !usePlayer.getState().playing) {
               void usePlayer.getState().playChapter(nextChapter, nextAyahs, undefined, {
@@ -430,7 +468,14 @@ function onChapterStatus(s: EngineStatus): void {
     return;
   }
   followEnginePlaying(s);
-  publishClock(s.positionMs, s.durationMs ?? 0);
+  const displayAyah = ayahs[index];
+  const intervalStart = displayAyah.startMs;
+  const intervalEnd = displayAyah.endMs;
+  const isChapterInterval =
+    phase === 'recitation' && intervalStart !== undefined && intervalEnd !== undefined;
+  const displayPosition = isChapterInterval ? Math.max(0, s.positionMs - intervalStart) : s.positionMs;
+  const displayDuration = isChapterInterval ? intervalEnd - intervalStart : s.durationMs ?? 0;
+  publishClock(displayPosition, displayDuration);
   // The English reading and the Bismillah have no word timings of this ayah: it stays lit, no single word does.
   const word = usePlayer.getState().phase === 'recitation' ? wordAt(ayahs[index].segments, s.positionMs) : null;
   if (word !== usePlayer.getState().word) usePlayer.setState({ word });
@@ -534,6 +579,7 @@ export const usePlayer = create<PlayerState>()((set, get) => ({
     token += 1;
     if (list.length === 0) {
       ayahs = [];
+      activeSourceUrl = null;
       index = -1;
       loaded = false;
       set({ ...IDLE, chapter });
@@ -594,6 +640,7 @@ export const usePlayer = create<PlayerState>()((set, get) => ({
     clearSyncTimer();
     resumeAfterWord = false;
     loaded = false;
+    activeSourceUrl = null;
     prefsOverride = null;
     nowPlaying = null;
     ayahs = [];

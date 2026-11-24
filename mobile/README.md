@@ -11,7 +11,9 @@
 
 ## Every time you want to run the app
 
-1. Start the API server (port 3001) and local Supabase (port 54321). Both must be running.
+1. Start the updated API server (port 3001) and local Supabase (port 54321). Both must be running.
+   The expanded reciter list is served by the server routes, so an older server will only show
+   the existing Quran Foundation reciters.
 2. In this folder, run: `npm start`
 3. A QR code appears in the terminal. Open the iPhone **Camera** app and scan it.
    Tap the banner to open the app in Expo Go.
@@ -114,7 +116,16 @@ Controls are hybrid: the system draws them where it has one, Jariya keeps its ow
 - `src/ui/Glass.tsx`: chrome glass is `expo-glass-effect` on iOS 26 and the blur elsewhere; both are off under Reduce Transparency, Reduce Motion or **Settings → Reduce glass**.
 - Tests: `jest.setup.ts` mocks the native packages with plain views that keep roles, labels and selection, so route tests find the controls as before.
 
-All of this is included in Expo Go; nothing needs a development build.
+Most screens can still run in Expo Go, including reciter selection and audio playback. **Reader
+voice commands require a native development build** because speech recognition uses the phone's
+native speech service; in Expo Go that action explains the limitation without blocking the reader.
+After installing dependencies, create a development build with `npx expo run:ios` or
+`npx expo run:android`, then use `npx expo start --dev-client`. Expo Go cannot provide speech
+recognition.
+
+Voice audio is not saved by Jariya. Recognition may use the device's configured speech service.
+Quran search uses the selected Quran Foundation translation through the app server; the server's
+Quran Foundation credentials must have the separate `search` permission enabled.
 
 ### iPad (phase 1c)
 

@@ -97,8 +97,13 @@ export function usePlaybackSheet() {
   const range = chosen ?? initial;
 
   const reciterId = useReaderSettings((s) => s.reciterId);
+  const reciterKind = useReaderSettings((s) => s.reciterKind);
+  const reciterSource = useReaderSettings((s) => s.reciterSource);
   const translationId = useReaderSettings((s) => s.translationId);
-  const reciterName = useReciters().data?.find((r) => r.id === reciterId)?.name ?? '';
+  const reciterName =
+    useReciters().data?.find(
+      (r) => r.id === reciterId && r.kind === reciterKind && r.source === reciterSource,
+    )?.name ?? '';
   const chapter = useChapters().data?.find((c) => c.id === readerChapter);
   const verses = useVerses(readerChapter ?? 0, translationId).data;
   const action = usePlayAction(readerChapter ?? 0, visibleVerseNow);

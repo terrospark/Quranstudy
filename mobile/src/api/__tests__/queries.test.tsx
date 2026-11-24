@@ -8,7 +8,7 @@ import { api } from '../client';
 import { useFamilyWeek } from '../family';
 import { unlockForToday } from '../../features/quranLock/sync';
 import { dateInTimeZone } from '../dates';
-import { doneDate, localDate, useActiveLearnerId, useDailyPortion, useMarkDone } from '../queries';
+import { doneDate, localDate, useActiveLearnerId, useDailyPortion, useMarkDone, useReciters } from '../queries';
 import type { DailyPortionState } from '../types';
 
 jest.mock('../client', () => {
@@ -90,6 +90,65 @@ describe('useActiveLearnerId', () => {
     useLearner.setState({ learnerId: 'deleted' });
     const { result } = await renderHook(() => useActiveLearnerId(), { wrapper });
     await waitFor(() => expect(result.current).toBe('adult'));
+  });
+});
+
+describe('useReciters', () => {
+  it('adds the four QF chapter-audio reciters alongside the ayah reciters', async () => {
+    apiMock.mockImplementation(async (path: string) => {
+      if (path === '/v1/content/reciters?language=en') {
+        return { recitations: [{ id: 7, reciter_name: 'Mishari Rashid al-Afasy', style: null }] };
+      }
+      if (path === '/v1/content/chapter-reciters?language=en') {
+        return {
+          reciters: [
+            { id: 97, name: 'Yasser ad-Dussary', style: { name: 'Murattal' } },
+            { id: 161, name: 'Khalifah Al Tunaiji', style: { name: 'Murattal' } },
+            { id: 168, name: 'Muhammad Siddiq al-Minshawi', style: { name: 'with kids' } },
+            { id: 173, name: 'Mishari Rashid al-Afasy', style: { name: 'Streaming' } },
+            { id: 1, name: 'Already available as ayah audio', style: { name: 'Murattal' } },
+          ],
+        };
+      }
+      if (path === '/v1/content/alquran-cloud/reciters') {
+        return {
+          reciters: [
+            { id: 'ar.abdullahbasfar', name: 'Abdullah Basfar' },
+            { id: 'ar.mahermuaiqly', name: 'Maher Al Muaiqly' },
+          ],
+        };
+      }
+      throw new Error(`Unexpected API request: ${path}`);
+    });
+
+    const { result } = await renderHook(() => useReciters(), { wrapper });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+
+    expect(result.current.data?.map(({ id, kind, source }) => [id, kind, source])).toEqual([
+      [7, 'ayah', 'qf'],
+      [97, 'chapter', 'qf'],
+      [161, 'chapter', 'qf'],
+      [168, 'chapter', 'qf'],
+      [173, 'chapter', 'qf'],
+      ['ar.abdullahbasfar', 'ayah', 'alquranCloud'],
+      ['ar.mahermuaiqly', 'ayah', 'alquranCloud'],
+    ]);
+    expect(qc.getQueryData(['reciters', 'catalog-v2'])).toEqual(result.current.data);
+  });
+
+  it('keeps the ayah catalog available when chapter-reciter metadata fails', async () => {
+    apiMock.mockImplementation(async (path: string) => {
+      if (path === '/v1/content/reciters?language=en') {
+        return { recitations: [{ id: 7, reciter_name: 'Mishari Rashid al-Afasy', style: null }] };
+      }
+      throw new Error(`Unavailable: ${path}`);
+    });
+
+    const { result } = await renderHook(() => useReciters(), { wrapper });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(result.current.data?.map(({ id, kind, source }) => [id, kind, source])).toEqual([
+      [7, 'ayah', 'qf'],
+    ]);
   });
 });
 

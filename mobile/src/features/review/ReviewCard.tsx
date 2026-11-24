@@ -36,7 +36,9 @@ export function ReviewCard({ verseKey, revealed, onReveal }: ReviewCardProps) {
   // Loaded while hidden, so Reveal shows the ayah at once.
   const verse = useVerseByKey(verseKey);
   const reciterId = useReaderSettings((s) => s.reciterId);
-  const recitation = useRecitation(reciterId, chapter);
+  const reciterKind = useReaderSettings((s) => s.reciterKind);
+  const reciterSource = useReaderSettings((s) => s.reciterSource);
+  const recitation = useRecitation(reciterId, chapter, reciterKind, reciterSource);
   const url = recitation.data?.find((a) => a.verseKey === verseKey)?.url || null;
 
   return (

@@ -61,13 +61,13 @@ beforeEach(() => {
   usePlayRange.getState().reset();
   usePlayRange.getState().enterChapter(7);
   useAudioClock.setState({ positionMs: 0, durationMs: 0 });
-  useReaderSettings.setState({ reciterId: 7, translationId: 20, fontScale: 1.3, showTranslation: true });
+  useReaderSettings.setState({ reciterId: 7, reciterKind: 'ayah', translationId: 20, fontScale: 1.3, showTranslation: true });
   [router.push, router.back, router.replace].forEach((f) => (f as jest.Mock).mockClear());
   (useActiveLearnerId as jest.Mock).mockReturnValue('L1');
   (useChapters as jest.Mock).mockReturnValue({ data: [araf], isLoading: false, error: null, refetch: jest.fn() });
   (useVerses as jest.Mock).mockReturnValue({ data: verses, isLoading: false, error: null, refetch: jest.fn() });
   (useRecitation as jest.Mock).mockReturnValue({ data: recitation, error: null, refetch: jest.fn() });
-  (useReciters as jest.Mock).mockReturnValue({ data: [{ id: 7, name: 'Mishari Alafasy', style: null }], isLoading: false, error: null, refetch: jest.fn() });
+  (useReciters as jest.Mock).mockReturnValue({ data: [{ id: 7, name: 'Mishari Alafasy', style: null, kind: 'ayah', source: 'qf' }], isLoading: false, error: null, refetch: jest.fn() });
   stats(1234);
 });
 

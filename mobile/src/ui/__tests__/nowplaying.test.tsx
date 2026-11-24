@@ -243,7 +243,7 @@ describe('NowPlaying', () => {
     (useRecitation as jest.Mock).mockReturnValue({ data: ayahs, error: null });
     usePlayer.setState({ chapter: 2, verseKey: '2:5', playing: true, cursor: { index: 4, ayahRep: 1, rangeRep: 1 }, ...actions });
     await render(wrap(<NowPlaying reciterId={7} />));
-    expect(useRecitation).toHaveBeenCalledWith(7, 2);
+    expect(useRecitation).toHaveBeenCalledWith(7, 2, 'ayah', 'qf');
     const bar = screen.getByRole('progressbar');
     expect(bar.props.accessibilityValue).toEqual({ min: 0, max: 100, now: 50 });
     expect(StyleSheet.flatten(bar.props.style).height).toBe(3);

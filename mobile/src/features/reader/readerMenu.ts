@@ -11,8 +11,10 @@ export function readerMenuItems(opts: {
   showTranslation: boolean;
   setShowTranslation: (show: boolean) => void;
   push: (path: string) => void;
+  onVoice?: () => void;
 }): MenuItem[] {
   return [
+    ...(opts.onVoice ? [{ title: 'Voice commands', run: opts.onVoice }] : []),
     { title: copy.readerPlayback, run: () => opts.push('/reader/playback') },
     { title: copy.readerSettings, run: () => opts.push('/reader/settings') },
     {

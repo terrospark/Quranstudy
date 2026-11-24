@@ -50,7 +50,7 @@ const wrap = (el: ReactElement) => (
 beforeEach(() => {
   setEngine(stub(), stub());
   usePlayer.setState({ chapter: null, verseKey: null, playing: false, loading: false, range: null, cursor: null });
-  useReaderSettings.setState({ reciterId: 7, translationId: 20, fontScale: 1, showTranslation: true });
+  useReaderSettings.setState({ reciterId: 7, reciterKind: 'ayah', translationId: 20, fontScale: 1, showTranslation: true });
   useReaderPosition.setState({ lastReaderPath: '/reader/1' });
   [router.push, router.navigate, haptics.tick].forEach((f) => (f as jest.Mock).mockClear());
   (useActiveLearnerId as jest.Mock).mockReturnValue('L1');

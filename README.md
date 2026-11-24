@@ -93,9 +93,13 @@ npm start                 # Expo dev server on port 8082
 
 ## Rules we never break
 
-- **Quran content** (text, translations, audio, word-by-word) comes only from the Quran
-  Foundation Content APIs, through our server. The app never holds QF credentials.
-- Cache Quran content for **at most 7 days**. Never bundle a Quran database in the app.
+- **Quran text, translations and word-by-word content** come only from the Quran Foundation
+  Content APIs through our server. The app never holds QF credentials. For recitation audio,
+  use QF or the separately attributed AlQuranCloud educational-use catalog through our server.
+- Cache Quran content for **at most 7 days**. Never bundle a Quran database in the app. Follow
+  each audio provider’s caching and attribution terms; AlQuranCloud recordings remain copyrighted
+  by their reciters, and removal requests must be honored. Obtain permission before using this
+  catalog in a commercial offering.
 - **Never modify Quran text.** Never machine-translate anything Quranic.
 - **No ad, analytics or tracking SDKs.** Collect the minimum: child profiles store only a
   nickname, age band and progress.

@@ -9,6 +9,8 @@ import { toTafsir, TAFSIR_LANGUAGES, TAFSIR_LEVELS, TAFSIR_RESOURCES } from './t
 export interface ContentRouteDeps {
   client: QfContentClient;
   cache: ContentCache;
+  /** Public audio-source APIs use fixed hosts; injected separately for tests. */
+  externalFetch?: typeof fetch;
 }
 
 // ---- Validation ------------------------------------------------------------------------------
@@ -46,6 +48,21 @@ const pagination = {
   per_page: z.coerce.number().int().min(1).max(50).default(50),
 };
 
+const ALQURAN_CLOUD_BASE = 'https://api.alquran.cloud/v1';
+const ALQURAN_CLOUD_AUDIO_HOST = 'cdn.islamic.network';
+const ALQURAN_CLOUD_EDITIONS = [
+  'ar.abdullahbasfar',
+  'ar.ahmedajamy',
+  'ar.hudhaify',
+  'ar.ibrahimakhbar',
+  'ar.mahermuaiqly',
+  'ar.muhammadayyoub',
+  'ar.muhammadjibreel',
+  'ar.parhizgar',
+  'ar.aymanswoaid',
+] as const;
+const alQuranCloudEditionSet: ReadonlySet<string> = new Set(ALQURAN_CLOUD_EDITIONS);
+
 /** Fields Jariya needs for verse and word-by-word views. Fixed server-side. */
 const VERSE_QUERY = {
   words: 'true',
@@ -66,6 +83,7 @@ function verseQuery(q: { language: string; translations?: string | undefined }) 
 
 export async function contentRoutes(app: FastifyInstance, deps: ContentRouteDeps) {
   const { client, cache } = deps;
+  const externalFetch = deps.externalFetch ?? fetch;
 
   async function proxy(
     reply: FastifyReply,
@@ -102,6 +120,98 @@ export async function contentRoutes(app: FastifyInstance, deps: ContentRouteDeps
     }
     return r.data;
   };
+
+  async function alQuranCloudData(path: string): Promise<unknown> {
+    const response = await externalFetch(`${ALQURAN_CLOUD_BASE}${path}`, {
+      headers: { accept: 'application/json' },
+      signal: AbortSignal.timeout(10_000),
+    });
+    if (!response.ok) throw new Error(`AlQuranCloud returned ${response.status}`);
+    const payload = (await response.json()) as { code?: unknown; data?: unknown };
+    if (payload.code !== 200 || payload.data == null) throw new Error('Invalid AlQuranCloud response');
+    return payload.data;
+  }
+
+  async function cachedExternal(
+    reply: FastifyReply,
+    key: string,
+    loader: () => Promise<unknown>,
+  ) {
+    try {
+      const result = await cache.getOrLoad(`alquran-cloud:${key}`, loader);
+      void reply.header('cache-control', `public, max-age=${result.remainingSeconds}`);
+      return result.value;
+    } catch {
+      return reply.status(502).send({
+        error: {
+          code: 'upstream_error',
+          message: 'Additional recitations are temporarily unavailable',
+        },
+      });
+    }
+  }
+
+  app.get('/alquran-cloud/reciters', async (_req, reply) =>
+    cachedExternal(reply, 'reciters:ar:versebyverse', async () => {
+      const editions = await alQuranCloudData(
+        '/edition?format=audio&language=ar&type=versebyverse',
+      );
+      const reciters = Array.isArray(editions)
+        ? editions.flatMap((item) => {
+            if (typeof item !== 'object' || item === null) return [];
+            const edition = item as Record<string, unknown>;
+            const id = typeof edition.identifier === 'string' ? edition.identifier : '';
+            if (!alQuranCloudEditionSet.has(id)) return [];
+            const name =
+              typeof edition.englishName === 'string' && edition.englishName.trim()
+                ? edition.englishName.trim()
+                : typeof edition.name === 'string'
+                  ? edition.name
+                  : id;
+            return [{ id, name }];
+          })
+        : [];
+      return { reciters };
+    }),
+  );
+
+  app.get('/alquran-cloud/reciters/:edition/chapters/:chapter', async (req, reply) => {
+    const { edition, chapter } = parse(
+      z.object({ edition: z.enum(ALQURAN_CLOUD_EDITIONS), chapter: chapterId }).strict(),
+      req.params,
+    );
+    return cachedExternal(reply, `recitation:${edition}:${chapter}`, async () => {
+      const data = await alQuranCloudData(`/surah/${chapter}/${encodeURIComponent(edition)}`);
+      const ayahs =
+        typeof data === 'object' && data !== null && Array.isArray((data as { ayahs?: unknown }).ayahs)
+          ? (data as { ayahs: unknown[] }).ayahs
+          : [];
+      const audioFiles = ayahs.flatMap((item) => {
+        if (typeof item !== 'object' || item === null) return [];
+        const ayah = item as Record<string, unknown>;
+        const verseNumber = Number(ayah.numberInSurah);
+        const urlValue = typeof ayah.audio === 'string' ? ayah.audio : '';
+        let url: URL;
+        try {
+          url = new URL(urlValue);
+        } catch {
+          return [];
+        }
+        if (
+          !Number.isInteger(verseNumber) ||
+          verseNumber < 1 ||
+          verseNumber > 286 ||
+          url.protocol !== 'https:' ||
+          url.hostname !== ALQURAN_CLOUD_AUDIO_HOST
+        ) {
+          return [];
+        }
+        return [{ verse_key: `${chapter}:${verseNumber}`, url: url.toString(), segments: [] }];
+      });
+      if (audioFiles.length === 0) throw new Error('No approved AlQuranCloud audio files');
+      return { audio_files: audioFiles };
+    });
+  });
 
   app.get('/chapters', async (req, reply) => {
     const q = parse(z.object({ language }).strict(), req.query);
@@ -186,6 +296,11 @@ export async function contentRoutes(app: FastifyInstance, deps: ContentRouteDeps
     return proxy(reply, '/resources/recitations', { language: q.language });
   });
 
+  app.get('/chapter-reciters', async (req, reply) => {
+    const q = parse(z.object({ language }).strict(), req.query);
+    return proxy(reply, '/resources/chapter_reciters', { language: q.language });
+  });
+
   app.get('/recitations/:id/chapters/:chapter', async (req, reply) => {
     const { id, chapter } = parse(z.object({ id: resourceId, chapter: chapterId }), req.params);
     const q = parse(z.object(pagination).strict(), req.query);
@@ -201,6 +316,12 @@ export async function contentRoutes(app: FastifyInstance, deps: ContentRouteDeps
       },
       versesToAudioFiles,
     );
+  });
+
+  app.get('/chapter-reciters/:id/chapters/:chapter', async (req, reply) => {
+    const { id, chapter } = parse(z.object({ id: resourceId, chapter: chapterId }), req.params);
+    parse(z.object({}).strict(), req.query);
+    return proxy(reply, `/chapter_recitations/${id}/${chapter}`, { segments: 'true' });
   });
 
   app.get('/recitations/:id/ayahs/:key', async (req, reply) => {

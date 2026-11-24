@@ -16,6 +16,8 @@ describe('reader settings persistence defaults', () => {
       showWordMeanings: true,
       tajweed: false,
       translationId: 20,
+      reciterKind: 'ayah',
+      reciterSource: 'qf',
       translationScale: 1,
       readerStyle: 'classic',
       keepScreenOn: false,
@@ -32,6 +34,8 @@ describe('reader settings persistence defaults', () => {
       script: 'indopak',
       showTranslation: false,
       translationId: 85,
+      reciterKind: 'ayah',
+      reciterSource: 'qf',
       showWordMeanings: true,
       tajweed: false,
       translationScale: 1,
@@ -90,6 +94,8 @@ describe('resetVisualSettings', () => {
       mushafStyle: 'warm',
       keepScreenOn: true,
       reciterId: 2,
+      reciterKind: 'chapter',
+      reciterSource: 'qf',
       translationId: 85,
     });
     expect(hasCustomReaderVisualSettings(useReaderSettings.getState())).toBe(true);
@@ -110,7 +116,42 @@ describe('resetVisualSettings', () => {
       mushafStyle: 'green',
       keepScreenOn: false,
       reciterId: 2,
+      reciterKind: 'chapter',
+      reciterSource: 'qf',
       translationId: 85,
+    });
+  });
+});
+
+describe('reciter kind setting', () => {
+  it('keeps legacy reciters as ayah files and persists chapter kind separately from the ID', () => {
+    const current = useReaderSettings.getState();
+    expect(mergeReaderSettings({ reciterId: 97 }, current).reciterKind).toBe('ayah');
+    expect(mergeReaderSettings({ reciterId: 97, reciterKind: 'chapter' }, current)).toMatchObject({
+      reciterId: 97,
+      reciterKind: 'chapter',
+    });
+    current.setReciter(97, 'chapter');
+    expect(useReaderSettings.getState()).toMatchObject({ reciterId: 97, reciterKind: 'chapter' });
+  });
+
+  it('migrates old reciters to QF and persists AlQuranCloud string identifiers separately', () => {
+    const current = useReaderSettings.getState();
+    expect(mergeReaderSettings({ reciterId: 7 }, current).reciterSource).toBe('qf');
+    const external = mergeReaderSettings(
+      { reciterId: 'ar.abdullahbasfar', reciterSource: 'alquranCloud' },
+      current,
+    );
+    expect(external).toMatchObject({
+      reciterId: 'ar.abdullahbasfar',
+      reciterKind: 'ayah',
+      reciterSource: 'alquranCloud',
+    });
+    current.setReciter('ar.abdullahbasfar', 'ayah', 'alquranCloud');
+    expect(useReaderSettings.getState()).toMatchObject({
+      reciterId: 'ar.abdullahbasfar',
+      reciterKind: 'ayah',
+      reciterSource: 'alquranCloud',
     });
   });
 });

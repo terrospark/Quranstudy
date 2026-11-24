@@ -8,6 +8,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useShallow } from 'zustand/react/shallow';
 import { useChapters, useRecitation } from '../api/queries';
 import { usePlayer } from '../audio/player';
+import { useReaderSettings } from '../features/reader/readerSettings';
+import type { ReciterId } from '../api/types';
 import { Icon } from './icons';
 import { FADE_MS, springs } from '../theme/motion';
 import { useJariya } from '../theme/theme';
@@ -44,7 +46,7 @@ export function useTabContentInset(): number {
 }
 
 /** Content of the system's bottom accessory (Liquid Glass); the system draws and places it. */
-export function NowPlayingAccessory({ reciterId }: { reciterId: number }) {
+export function NowPlayingAccessory({ reciterId }: { reciterId: ReciterId }) {
   const pathname = usePathname();
   const chapter = usePlayer((s) => s.chapter);
   const placement = NativeTabs.BottomAccessory.usePlacement();
@@ -57,7 +59,7 @@ export function NowPlayingAccessory({ reciterId }: { reciterId: number }) {
 }
 
 /** The floating pill: tablets (above Jariya's bar) and devices without Liquid Glass. */
-export function NowPlaying({ reciterId }: { reciterId: number }) {
+export function NowPlaying({ reciterId }: { reciterId: ReciterId }) {
   const pathname = usePathname();
   const chapter = usePlayer((s) => s.chapter);
   if (!nowPlayingVisible({ chapter }, pathname) || chapter == null) return null;
@@ -65,7 +67,7 @@ export function NowPlaying({ reciterId }: { reciterId: number }) {
 }
 
 /** `reciterId` is the reader's, so the recitation (cached by the reader that started it) gives the length. */
-function Pill({ chapter, reciterId }: { chapter: number; reciterId: number }) {
+function Pill({ chapter, reciterId }: { chapter: number; reciterId: ReciterId }) {
   const insets = useSafeAreaInsets();
   const { isTablet } = useLayout();
   const { reduceMotion } = useA11y();
@@ -89,7 +91,7 @@ function Pill({ chapter, reciterId }: { chapter: number; reciterId: number }) {
 }
 
 /** Surah, ayah, play/pause, stop and the progress line; `compact` keeps the surah, progress and play/pause. */
-function PillContent({ chapter, reciterId, compact }: { chapter: number; reciterId: number; compact: boolean }) {
+function PillContent({ chapter, reciterId, compact }: { chapter: number; reciterId: ReciterId; compact: boolean }) {
   const j = useJariya();
   const { verseKey, playing, index, toggle, stop } = usePlayer(
     useShallow((s) => ({
@@ -101,7 +103,9 @@ function PillContent({ chapter, reciterId, compact }: { chapter: number; reciter
     })),
   );
   // A reciter change stops the recitation, so the current reciter's list is the one playing.
-  const total = useRecitation(reciterId, chapter).data?.length ?? 0;
+  const reciterKind = useReaderSettings((s) => s.reciterKind);
+  const reciterSource = useReaderSettings((s) => s.reciterSource);
+  const total = useRecitation(reciterId, chapter, reciterKind, reciterSource).data?.length ?? 0;
   const name = useChapters().data?.find((c) => c.id === chapter)?.nameSimple ?? `Surah ${chapter}`;
   const ayah = verseKey ? Number(verseKey.split(':')[1]) : null;
 

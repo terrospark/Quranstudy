@@ -34,8 +34,14 @@ Under the Nigeria Data Protection Act 2023, a parent or guardian must give conse
 ## How we use your data
 Only to provide the app: to save progress, show streaks and reviews, and keep your profiles in sync between devices. We do not use it for advertising or profiling.
 
-## Quran content
-Quran text, translations and recitations come from Quran Foundation. The app asks our server for content; our server asks Quran Foundation. Your personal data is not sent to Quran Foundation.
+## Quran content and recitation audio
+Quran text, translations and word-by-word content come from Quran Foundation. Additional
+recitations are provided for educational use by AlQuranCloud/Islamic Network, with attribution in
+the reciter picker. When you play one of those recordings, your device requests the audio from
+their API/CDN; those services can receive your IP address and ordinary request data. Jariya does
+not send them your account, learner profile or progress data. Their
+[terms](https://alquran.cloud/terms-and-conditions) apply; recordings remain copyrighted by their
+reciters.
 
 ## Word explanations
 When you tap "Explain this word", our server writes a short note from reference data about that word (its lemma, root, part of speech, meanings, counts and related words). The language model that drafts it runs on our own infrastructure: nothing about you — no account, learner, reading or child data — is used, and none of it is sent to any third party. Explanations are saved and shared with everyone who asks about the same word. To limit use, we count how many new explanations each account creates per day (30 per day, UTC). If you report an explanation, we store your account id and which explanation you reported. This feature is hidden in child mode.

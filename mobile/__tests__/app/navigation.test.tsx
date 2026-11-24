@@ -69,6 +69,7 @@ const routes = {
   'settings': Settings,
   '(tabs)/search/_layout': SearchLayout,
   '(tabs)/search/index': SearchTab,
+  'reader/[chapter]': () => <Text>Reader screen</Text>,
   'family/index': Family,
   'family/[id]': () => <Text>Profile screen</Text>,
   'family/remove': Remove,
@@ -169,6 +170,49 @@ describe('four-tab navigation', () => {
     await until(() => screen.getByText('Search for a word, phrase, or surah name.'));
     expect(screen).toHavePathname('/search');
     expect(rootStack(r)).toEqual(['(tabs)']);
+  });
+
+  it('shows the selected QF translation with Arabic and navigates without playback', async () => {
+    const arabic = 'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ';
+    const translation = 'In the name of Allah, the Most Compassionate, Most Merciful.';
+    (api as jest.Mock).mockImplementation(async (path: string) => {
+      if (path.startsWith('/v1/content/chapters')) return { chapters: [] };
+      if (path.startsWith('/v1/search?')) {
+        return {
+          pagination: { currentPage: 1, nextPage: null, perPage: 30, totalPages: 1, totalRecords: 1 },
+          result: { verses: [{ resultType: 'ayah', key: '1:1', name: arabic, isArabic: true }] },
+        };
+      }
+      if (path.startsWith('/v1/content/verses/1:1')) {
+        return {
+          verse: {
+            id: 1,
+            verse_key: '1:1',
+            verse_number: 1,
+            text_uthmani: arabic,
+            page_number: 1,
+            juz_number: 1,
+            hizb_number: 1,
+            words: [],
+            translations: [{ resource_id: 20, text: translation }],
+          },
+        };
+      }
+      return { learners: [{ id: 'l1', kind: 'self', displayName: 'Omar', ageBand: '18_plus', level: 'reads_fluently' }] };
+    });
+    usePlayer.setState({ chapter: 0, playing: false });
+
+    await renderRouter(routes, { initialUrl: '/search?q=mercy' });
+    await until(() => screen.getByText(translation));
+    expect(screen.getByText(arabic)).toBeTruthy();
+    expect(api).toHaveBeenCalledWith(
+      '/v1/content/verses/1:1?language=en&translations=20',
+      expect.objectContaining({ signal: expect.anything() }),
+    );
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Rank 1, Surah 1, ayah 1' }));
+    expect(screen).toHavePathname('/reader/1');
+    expect(usePlayer.getState().playing).toBe(false);
   });
 
   it('opening Settings from the avatar on Surahs leaves a single tab shell', async () => {

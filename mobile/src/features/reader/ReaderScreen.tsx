@@ -4,7 +4,7 @@ import { FlashList, type ListRenderItem } from '@shopify/flash-list';
 import { AccessibilityInfo, Animated, AppState, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useActiveLearnerId, useChapters, useMarkDone, useRecitation, useVerses, useVersesByPage, useDailyPortion } from '../../api/queries';
+import { useActiveLearnerId, useChapters, useJuzs, useMarkDone, useRecitation, useVerses, useVersesByPage, useDailyPortion } from '../../api/queries';
 import { useKnownWords } from '../../api/vocab';
 import type { Verse } from '../../api/types';
 import { usePlayer } from '../../audio/player';
@@ -43,15 +43,34 @@ import { FreeroamReader } from './FreeroamReader';
 import { MushafPager, type MushafPagerHandle } from './MushafPager';
 import { MushafOverlay } from './MushafOverlay';
 import { getMushafStyle } from './mushafStyles';
-import { mushafEdition, type MushafEditionId } from './mushafEditions';
+import { chapterForEditionPage, mushafEdition, pageForVerseKey, type MushafEditionId } from './mushafEditions';
 import { localDate } from '../../api/dates';
 import { useGuestNudges } from '../guest/guestNudges';
+import { VoiceCommandSheet } from './VoiceCommandSheet';
+import { parseVoiceCommand } from './voiceCommands';
+import { useVoiceWordSelection } from './voiceWordSelection';
+import type { ReaderLayout } from './readerSettings';
 
 const PILL_HEIGHT = 56;
 /** Room under the text for the player (56), the toolbar (64), their gaps and the margin. */
 const BOTTOM_CLEARANCE = 56 + 8 + 64 + 16 + 24;
 const EMPTY_VERSES: readonly Verse[] = [];
 const EMPTY_LEMMAS: ReadonlySet<string> = new Set();
+
+function parseReaderPosition(path: string): { chapter: number; verse?: number; page?: number; print?: string } | null {
+  const match = /^\/reader\/(\d+)(?:\?([^#]*))?$/.exec(path);
+  if (!match) return null;
+  const chapter = Number(match[1]);
+  const params = new URLSearchParams(match[2] ?? '');
+  const verse = Number(params.get('verse'));
+  const page = Number(params.get('page'));
+  return {
+    chapter,
+    ...(Number.isInteger(verse) && verse > 0 ? { verse } : {}),
+    ...(Number.isInteger(page) && page > 0 ? { page } : {}),
+    ...(params.get('print') ? { print: params.get('print')! } : {}),
+  };
+}
 
 interface Props {
   chapter: number;
@@ -116,6 +135,13 @@ export function ReaderScreen({ chapter, initialVerse, initialPage, initialPrint 
   const [chromeOverride, setChromeOverride] = useState<boolean | null>(null);
   // The printed page's current number, driven by the pager so the overlay shows where you are.
   const [mushafPage, setMushafPage] = useState(initialPage ?? 1);
+  const [voiceVisible, setVoiceVisible] = useState(false);
+  const [pendingPageJump, setPendingPageJump] = useState<number | null>(null);
+  const [freeroamTargetVerse, setFreeroamTargetVerse] = useState<number | undefined>();
+  const positionInitialized = useRef(false);
+  const lastLayout = useRef(useReaderSettings.getState().layout);
+  const pendingLayoutRestore = useRef<ReaderLayout | null>(null);
+  const skipNextLayoutRestore = useRef(false);
   const pagerRef = useRef<MushafPagerHandle>(null);
   const headerMotion = useRef(new Animated.Value(0)).current;
   const toolbarMotion = useRef(new Animated.Value(0)).current;
@@ -130,6 +156,8 @@ export function ReaderScreen({ chapter, initialVerse, initialPage, initialPrint 
   const translationScale = useReaderSettings((s) => s.translationScale);
   const translationId = useReaderSettings((s) => s.translationId);
   const reciterId = useReaderSettings((s) => s.reciterId);
+  const reciterKind = useReaderSettings((s) => s.reciterKind);
+  const reciterSource = useReaderSettings((s) => s.reciterSource);
   const readerStyle = useReaderSettings((s) => s.readerStyle);
   const keepScreenOn = useReaderSettings((s) => s.keepScreenOn);
   const layout = useReaderSettings((s) => s.layout);
@@ -149,12 +177,38 @@ export function ReaderScreen({ chapter, initialVerse, initialPage, initialPrint 
   const mushafSubtitle = isMushafMode && mushafJuz > 0 ? `Page ${mushafPage}, Juz' ${mushafJuz}` : undefined;
 
   const { data: chapters, error: chaptersError } = useChapters();
+  const { data: juzs } = useJuzs();
   const meta = chapters?.find((c) => c.id === chapter);
   // Without the chapter list, fall back to a plain title and the usual basmala rule.
   const noMeta = !meta && !!chaptersError;
   const showBismillah = meta ? meta.bismillahPre : noMeta && chapter !== 1 && chapter !== 9;
   const verses = useVerses(chapter, translationId);
-  const recitation = useRecitation(reciterId, chapter).data;
+  const voiceWords = useMemo(
+    () => (verses.data ?? []).flatMap((verse) =>
+      verse.words
+        .filter((word) => word.charType === 'word' && !!word.audioUrl)
+        .map((word) => ({
+          location: word.location,
+          audioUrl: word.audioUrl!,
+          verseKey: verse.verseKey,
+          verseNumber: verse.verseNumber,
+        })),
+    ),
+    [verses.data],
+  );
+  useEffect(() => {
+    if (layout !== 'wordByWord') {
+      useVoiceWordSelection.getState().clearPendingStep();
+      return;
+    }
+    if (!voiceWords.length) return;
+    const direction = useVoiceWordSelection.getState().pendingDirection;
+    if (!direction) return;
+    const word = direction > 0 ? voiceWords[0] : voiceWords[voiceWords.length - 1];
+    useVoiceWordSelection.getState().select(word!.location);
+    void usePlayer.getState().playWord(word!.audioUrl);
+  }, [chapter, layout, voiceWords]);
+  const recitation = useRecitation(reciterId, chapter, reciterKind, reciterSource).data;
   const nowPlayingMeta = useNowPlayingMeta(chapter);
   const learnerId = useActiveLearnerId();
   const knownWords = useKnownWords(learnerId, chapter);
@@ -210,10 +264,15 @@ export function ReaderScreen({ chapter, initialVerse, initialPage, initialPrint 
   // The sheet's Play choice belongs to this chapter; opening another surah drops it.
   useEffect(() => usePlayRange.getState().enterChapter(chapter), [chapter]);
 
-  // Keep a bookmarked ayah (`?verse=`) in the stored path rather than overwrite it.
+  // Seed the current layout's path once; later layout changes restore that layout's saved place.
   useEffect(() => {
-    useReaderPosition.getState().set(`/reader/${chapter}${initialVerse ? `?verse=${initialVerse}` : ''}`);
-  }, [chapter, initialVerse]);
+    if (positionInitialized.current) return;
+    positionInitialized.current = true;
+    const path = layout === 'mushaf'
+      ? `/reader/${chapter}?page=${initialPage ?? mushafPage}${initialVerse ? `&verse=${initialVerse}` : ''}&print=${initialPrint ?? mushafEdition(script).id}`
+      : `/reader/${chapter}${initialVerse ? `?verse=${initialVerse}` : ''}`;
+    useReaderPosition.getState().setForLayout(layout, path);
+  }, [chapter, initialVerse, initialPage, initialPrint, layout, mushafPage, script]);
 
   // During a guided session a bar sits under the header, so the text starts below both.
   const sessionBar = useSessionBarVisible('read');
@@ -238,6 +297,7 @@ export function ReaderScreen({ chapter, initialVerse, initialPage, initialPrint 
   const indexForKey = useCallback((key: string) => itemIndexByVerse.get(key) ?? -1, [itemIndexByVerse]);
   const follow = useAutoScroll<ReaderListItem>(chapter, keys, headerBottom, bottomInset, indexForKey);
   const { list, onScrollBeginDrag: followPause, onScroll: followScroll } = follow;
+  const { scrollTo: scrollToVerseIndex } = follow;
   // The controls fold away while the recitation plays and while the reader scrolls the text down,
   // and return on pause, on the way up, and on a tap.
   const playing = usePlayer((s) => s.chapter === chapter && s.playing);
@@ -354,6 +414,61 @@ export function ReaderScreen({ chapter, initialVerse, initialPage, initialPrint 
     [pageVerses, chapter, initialVerse],
   );
 
+  useEffect(() => {
+    if (lastLayout.current !== layout) {
+      lastLayout.current = layout;
+      if (skipNextLayoutRestore.current) {
+        skipNextLayoutRestore.current = false;
+        pendingLayoutRestore.current = null;
+        return;
+      }
+      pendingLayoutRestore.current = layout;
+    }
+
+    const targetLayout = pendingLayoutRestore.current;
+    if (!targetLayout) return;
+    const position = useReaderPosition.getState();
+    const path = position.lastReaderPaths[targetLayout] ?? position.lastReaderPath;
+    if (!path) {
+      pendingLayoutRestore.current = null;
+      return;
+    }
+    const target = parseReaderPosition(path);
+    if (!target) {
+      pendingLayoutRestore.current = null;
+      return;
+    }
+    if (target.chapter !== chapter) {
+      pendingLayoutRestore.current = null;
+      position.setForLayout(targetLayout, path);
+      router.replace(path as never);
+      return;
+    }
+
+    if (targetLayout === 'mushaf') {
+      const edition = mushafEdition(script);
+      const page = target.print === edition.id
+        ? target.page
+        : target.verse
+          ? pageForVerseKey(edition, `${target.chapter}:${target.verse}`)
+          : target.page;
+      if (page) {
+        setMushafPage(page);
+        pagerRef.current?.goToPage(page);
+      }
+    } else if (target.verse && verses.data) {
+      firstVisible.current = target.verse;
+      if (targetLayout === 'freeroam') {
+        setFreeroamTargetVerse(target.verse);
+      } else {
+        const index = indexForKey(`${chapter}:${target.verse}`);
+        if (index >= 0) scrollToVerseIndex(index, true);
+      }
+    }
+    position.setForLayout(targetLayout, path);
+    pendingLayoutRestore.current = null;
+  }, [layout, chapter, verses.data, script, indexForKey, scrollToVerseIndex]);
+
   // The playback sheet asks which ayah is on screen through this.
   useEffect(() => {
     setVisibleVerseSource(visibleVerse);
@@ -368,8 +483,11 @@ export function ReaderScreen({ chapter, initialVerse, initialPage, initialPrint 
       if (useReaderPosition.getState().lastReaderPath === null) return;
       const { chapter: playingChapter, verseKey } = usePlayer.getState();
       const playingVerse = playingChapter === chapter && verseKey ? Number(verseKey.split(':')[1]) : null;
-      const verse = playingVerse ?? visibleVerse();
-      useReaderPosition.getState().set(`/reader/${chapter}${verse ? `?verse=${verse}` : ''}`);
+      const verse = playingVerse ?? (layout === 'mushaf' ? mushafVisibleVerse() : visibleVerse());
+      const path = layout === 'mushaf'
+        ? `/reader/${chapter}?page=${mushafPage}${verse ? `&verse=${verse}` : ''}&print=${mushafEdition(script).id}`
+        : `/reader/${chapter}${verse ? `?verse=${verse}` : ''}`;
+      useReaderPosition.getState().setForLayout(layout, path);
     };
     const sub = AppState.addEventListener('change', (state) => {
       if (state === 'background') save();
@@ -378,7 +496,7 @@ export function ReaderScreen({ chapter, initialVerse, initialPage, initialPrint 
       sub.remove();
       save();
     };
-  }, [chapter, initialVerse, visibleVerse]);
+  }, [chapter, initialVerse, visibleVerse, mushafVisibleVerse, layout, mushafPage, script]);
 
   // The ayah reciting in this surah, else the one at the top of the screen (or on the current Mushaf page).
   const openTafsir = useCallback(() => {
@@ -590,6 +708,162 @@ export function ReaderScreen({ chapter, initialVerse, initialPage, initialPrint 
 
   const toggleChrome = useCallback(() => setChromeOverride((hidden) => !(hidden ?? false)), []);
   const handleMushafJump = useCallback((page: number) => pagerRef.current?.goToPage(page), []);
+  const handleMushafPageChange = useCallback((page: number) => {
+    setMushafPage(page);
+    useReaderPosition.getState().setForLayout(
+      'mushaf',
+      `/reader/${chapter}?page=${page}&print=${mushafEdition(script).id}`,
+    );
+  }, [chapter, script]);
+
+  const jumpToVerse = useCallback((targetChapter: number, verse: number): string | null => {
+    const targetMeta = chapters?.find((item) => item.id === targetChapter);
+    if (!targetMeta || verse < 1 || verse > targetMeta.versesCount) return 'That ayah could not be found.';
+    if (targetChapter !== chapter) {
+      if (layout === 'mushaf') {
+        const edition = mushafEdition(script);
+        const page = pageForVerseKey(edition, `${targetChapter}:${verse}`);
+        router.replace(`/reader/${targetChapter}?page=${page}&verse=${verse}&print=${edition.id}` as never);
+        return null;
+      }
+      router.replace(`/reader/${targetChapter}?verse=${verse}` as never);
+      return null;
+    }
+    if (layout === 'mushaf') {
+      const page = pageForVerseKey(mushafEdition(script), `${chapter}:${verse}`);
+      setMushafPage(page);
+      handleMushafJump(page);
+      return null;
+    }
+    firstVisible.current = verse;
+    if (layout === 'freeroam') {
+      setFreeroamTargetVerse(verse);
+      return null;
+    }
+    const index = indexForKey(`${chapter}:${verse}`);
+    if (index < 0) return 'The ayah is still loading. Please try again.';
+    scrollToVerseIndex(index, true);
+    return null;
+  }, [chapters, chapter, layout, script, handleMushafJump, indexForKey, scrollToVerseIndex]);
+
+  const stepWord = useCallback((direction: 1 | -1): string | null => {
+    if (layout !== 'wordByWord') return 'Word stepping is available in Word-by-word layout.';
+    if (!voiceWords.length) return 'Words are still loading. Please try again.';
+    const selected = useVoiceWordSelection.getState().location;
+    let index = voiceWords.findIndex((word) => word.location === selected);
+    if (index >= 0) {
+      index += direction;
+    } else {
+      const verse = visibleVerse() ?? 1;
+      if (direction > 0) {
+        index = voiceWords.findIndex((word) => word.verseNumber >= verse);
+      } else {
+        index = -1;
+        for (let i = voiceWords.length - 1; i >= 0; i -= 1) {
+          if (voiceWords[i]!.verseNumber <= verse) {
+            index = i;
+            break;
+          }
+        }
+      }
+    }
+    const word = voiceWords[index];
+    if (!word) {
+      const targetChapter = chapter + direction;
+      if (targetChapter < 1 || targetChapter > 114) return direction > 0 ? 'You are at the end of the Quran.' : 'You are at the beginning of the Quran.';
+      const targetMeta = chapters?.find((item) => item.id === targetChapter);
+      const targetVerse = direction > 0 ? 1 : targetMeta?.versesCount ?? 1;
+      useVoiceWordSelection.getState().requestStep(direction);
+      router.replace(`/reader/${targetChapter}?verse=${targetVerse}` as never);
+      return null;
+    }
+    useVoiceWordSelection.getState().select(word.location);
+    firstVisible.current = word.verseNumber;
+    const verseIndex = indexForKey(word.verseKey);
+    if (verseIndex >= 0) scrollToVerseIndex(verseIndex, true);
+    void usePlayer.getState().playWord(word.audioUrl);
+    return null;
+  }, [layout, voiceWords, visibleVerse, chapter, chapters, indexForKey, scrollToVerseIndex]);
+
+  const runVoiceCommand = useCallback((transcript: string): string | null => {
+    const command = parseVoiceCommand(transcript, chapters ?? [], chapter);
+    if (!command) return 'I did not recognize that command. Try one of the examples below.';
+    switch (command.type) {
+      case 'nextAyah':
+      case 'previousAyah': {
+        const current = layout === 'mushaf' ? mushafVisibleVerse() : visibleVerse();
+        const verse = (current ?? initialVerse ?? 1) + (command.type === 'nextAyah' ? 1 : -1);
+        const count = meta?.versesCount ?? verses.data?.length ?? 0;
+        if (verse < 1) {
+          if (chapter === 1) return 'You are at the beginning of the Quran.';
+          const previous = chapters?.find((item) => item.id === chapter - 1);
+          return jumpToVerse(chapter - 1, previous?.versesCount ?? 1);
+        }
+        if (verse > count) {
+          if (chapter === 114) return 'You are at the end of the Quran.';
+          return jumpToVerse(chapter + 1, 1);
+        }
+        return jumpToVerse(chapter, verse);
+      }
+      case 'nextWord':
+        return stepWord(1);
+      case 'previousWord':
+        return stepWord(-1);
+      case 'jumpChapter':
+        return jumpToVerse(command.chapter, 1);
+      case 'jumpAyah':
+        return jumpToVerse(command.chapter, command.verse);
+      case 'jumpJuz': {
+        const juz = juzs?.find((item) => item.number === command.juz);
+        if (!juz) return 'The juz list is still loading. Please try again.';
+        const start = Object.entries(juz.verseMapping)
+          .map(([chapterNumber, range]) => ({ chapter: Number(chapterNumber), verse: Number(range.split('-')[0]) }))
+          .sort((a, b) => a.chapter - b.chapter)[0];
+        return start ? jumpToVerse(start.chapter, start.verse) : 'That juz could not be found.';
+      }
+      case 'jumpPage': {
+        const edition = mushafEdition(script);
+        if (command.page > edition.pageCount) return `This print has ${edition.pageCount} pages.`;
+        if (layout !== 'mushaf') {
+          skipNextLayoutRestore.current = true;
+          useReaderSettings.getState().setLayout('mushaf');
+        }
+        const targetChapter = chapterForEditionPage(edition, command.page);
+        if (targetChapter !== chapter) {
+          router.replace(`/reader/${targetChapter}?page=${command.page}&print=${edition.id}` as never);
+          return null;
+        }
+        setPendingPageJump(command.page);
+        return null;
+      }
+      case 'play':
+        if (!recitation) return 'Recitation audio is not available for this surah.';
+        if (usePlayer.getState().playing) return null;
+        onPlayAyah(`${chapter}:${layout === 'mushaf' ? mushafVisibleVerse() ?? 1 : visibleVerse() ?? 1}`);
+        return null;
+      case 'pause':
+        usePlayer.getState().pause();
+        return null;
+      case 'stop':
+        usePlayer.getState().stop();
+        return null;
+      case 'search':
+        router.push(`/search?q=${encodeURIComponent(command.query)}` as never);
+        return null;
+    }
+  }, [chapters, chapter, layout, mushafVisibleVerse, visibleVerse, initialVerse, meta, verses.data, jumpToVerse, stepWord, juzs, script, recitation, onPlayAyah]);
+
+  useEffect(() => {
+    if (pendingPageJump === null || layout !== 'mushaf' || !pagerRef.current) return;
+    const page = pendingPageJump;
+    setMushafPage(page);
+    handleMushafJump(page);
+    useReaderPosition.getState().setForLayout(
+      'mushaf',
+      `/reader/${chapter}?page=${page}&print=${mushafEdition(script).id}`,
+    );
+    setPendingPageJump(null);
+  }, [pendingPageJump, layout, chapter, script, handleMushafJump, verses.isLoading, verses.data]);
   // The Mushaf page keeps the SAME geometry whether the chrome is shown or hidden — only the
   // chrome fades. This is what keeps every page static when the widget disappears.
   const top = isMushafMode ? mushafTop : headerBottom + 8;
@@ -613,7 +887,7 @@ export function ReaderScreen({ chapter, initialVerse, initialPage, initialPrint 
         chapter={chapter}
         meta={meta}
         verses={verses.data ?? EMPTY_VERSES}
-        onPageChange={setMushafPage}
+        onPageChange={handleMushafPageChange}
         initialVerse={initialVerse}
         initialPage={initialPage}
         initialPrint={initialPrint}
@@ -653,6 +927,8 @@ export function ReaderScreen({ chapter, initialVerse, initialPage, initialPrint 
         header={surahHeader}
         footer={surahFooter}
         onVersePress={(v) => onPlayAyah(v.verseKey)}
+        scrollToVerse={freeroamTargetVerse}
+        onVisibleVerseChange={(verse) => { firstVisible.current = verse; }}
         onScrollBeginDrag={onScrollBeginDrag}
         onScrollEndDrag={onScrollEndDrag}
         onMomentumScrollEnd={onMomentumScrollEnd}
@@ -721,6 +997,7 @@ export function ReaderScreen({ chapter, initialVerse, initialPage, initialPrint 
           meta={meta}
           onClose={close}
           onTafsir={openTafsir}
+          onVoice={() => setVoiceVisible(true)}
           portion={inChapter.length > 0 && portion ? `${portion.done.length}/${portion.total}` : undefined}
           mushafSubtitle={mushafSubtitle}
           {...(swift ? { revealed: !chromeHidden } : {})}
@@ -739,6 +1016,7 @@ export function ReaderScreen({ chapter, initialVerse, initialPage, initialPrint 
             onJump={handleMushafJump}
             visibleVerse={mushafVisibleVerse}
             onTafsir={openTafsir}
+            onVoice={() => setVoiceVisible(true)}
           />
         </View>
       )}
@@ -787,6 +1065,12 @@ export function ReaderScreen({ chapter, initialVerse, initialPage, initialPrint 
             <Toolbar chapter={chapter} visibleVerse={visibleVerse} collapsed={bar.collapsed} onExpand={expandAll} {...(swift ? { revealed: !chromeHidden || bar.collapsed } : {})} />
           </Animated.View>
         </View>
+      )}
+      {voiceVisible && (
+        <VoiceCommandSheet
+          onClose={() => setVoiceVisible(false)}
+          onCommand={runVoiceCommand}
+        />
       )}
     </View>
   );

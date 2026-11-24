@@ -42,12 +42,14 @@ export const MushafOverlay = memo(function MushafOverlay({
   onJump,
   visibleVerse = NO_VISIBLE_VERSE,
   onTafsir,
+  onVoice,
 }: {
   chapter: number;
   page: number;
   onJump: (page: number) => void;
   visibleVerse?: () => number | null;
   onTafsir?: () => void;
+  onVoice?: () => void;
 }) {
   const { play, playing, loading, disabled } = usePlayAction(chapter, visibleVerse);
   const script = useReaderSettings((s) => s.script);
@@ -124,6 +126,9 @@ export const MushafOverlay = memo(function MushafOverlay({
       {panel === 'more' && (
         <View testID="mushaf-more" accessibilityLabel="More" style={[styles.panel, card, shadow]}>
           <MoreRow icon="tafsir" label="Tafsir" hint="Read the explanation of this ayah" ink={style.ink} muted={style.muted} onPress={choose(openTafsir)} />
+          {onVoice && (
+            <MoreRow icon="mic" label="Voice commands" hint="Navigate the Quran by speaking" ink={style.ink} muted={style.muted} onPress={choose(onVoice)} />
+          )}
           <MoreRow
             icon="layout"
             label="Word-by-word"

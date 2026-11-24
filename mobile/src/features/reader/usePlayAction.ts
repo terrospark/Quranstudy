@@ -13,8 +13,10 @@ import { useNowPlayingMeta } from './useNowPlayingMeta';
  */
 export function usePlayAction(chapter: number, visibleVerse: () => number | null) {
   const reciterId = useReaderSettings((s) => s.reciterId);
+  const reciterKind = useReaderSettings((s) => s.reciterKind);
+  const reciterSource = useReaderSettings((s) => s.reciterSource);
   const translationId = useReaderSettings((s) => s.translationId);
-  const { data: ayahs, error, refetch } = useRecitation(reciterId, chapter);
+  const { data: ayahs, error, refetch } = useRecitation(reciterId, chapter, reciterKind, reciterSource);
   const verses = useVerses(chapter, translationId).data;
   const meta = useNowPlayingMeta(chapter);
   const { mine, playing, loading, index } = usePlayer(

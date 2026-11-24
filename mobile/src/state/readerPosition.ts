@@ -1,22 +1,32 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
+import type { ReaderLayout } from '../features/reader/readerSettings';
+
+const READER_LAYOUTS: readonly ReaderLayout[] = ['wordByWord', 'mushaf', 'freeroam'];
 
 interface ReaderPositionState {
   lastReaderPath: string | null;
+  lastReaderPaths: Partial<Record<ReaderLayout, string>>;
   set: (path: string) => void;
+  setForLayout: (layout: ReaderLayout, path: string) => void;
 }
 
 export const useReaderPosition = create<ReaderPositionState>()(
   persist(
-    (set) => ({
+    (set, get) => ({
       lastReaderPath: null,
+      lastReaderPaths: {},
       set: (path) => set({ lastReaderPath: path }),
+      setForLayout: (layout, path) => set({
+        lastReaderPath: path,
+        lastReaderPaths: { ...get().lastReaderPaths, [layout]: path },
+      }),
     }),
     {
       name: 'jariya.readerPos',
       storage: createJSONStorage(() => AsyncStorage),
-      partialize: (s) => ({ lastReaderPath: s.lastReaderPath }),
+      partialize: (s) => ({ lastReaderPath: s.lastReaderPath, lastReaderPaths: s.lastReaderPaths }),
       merge: mergeReaderPosition,
     },
   ),
@@ -24,9 +34,16 @@ export const useReaderPosition = create<ReaderPositionState>()(
 
 export function mergeReaderPosition(persisted: unknown, current: ReaderPositionState): ReaderPositionState {
   const saved = (persisted ?? {}) as Partial<ReaderPositionState>;
+  const savedPaths = (saved.lastReaderPaths ?? {}) as Record<string, unknown>;
+  const lastReaderPaths: Partial<Record<ReaderLayout, string>> = {};
+  for (const layout of READER_LAYOUTS) {
+    const path = savedPaths[layout];
+    if (typeof path === 'string') lastReaderPaths[layout] = path;
+  }
   return {
     ...current,
     lastReaderPath: typeof saved.lastReaderPath === 'string' ? saved.lastReaderPath : null,
+    lastReaderPaths,
   };
 }
 

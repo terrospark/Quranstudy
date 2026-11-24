@@ -49,6 +49,16 @@
       ],
       "expo-secure-store",
       [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "Jariya uses the microphone only while you speak a voice command.",
+          "speechRecognitionPermission": "Jariya uses speech recognition to understand your Quran navigation command.",
+          "androidSpeechServicePackages": [
+            "com.google.android.googlequicksearchbox"
+          ]
+        }
+      ],
+      [
         "expo-camera",
         {
           "cameraPermission": "Jariya uses the camera only to scan the code on your parent's phone.",

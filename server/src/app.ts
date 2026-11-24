@@ -18,6 +18,7 @@ import { publicReflectionRoutes } from './reflections/routes.js';
 import { rootsRoutes, rootsUnavailableRoutes } from './roots/routes.js';
 import type { Db } from './db/db.js';
 import { lessonProgressRoutes, publicLessonRoutes } from './lessons/routes.js';
+import { searchRoutes, type SearchRouteDeps } from './search/routes.js';
 import { loadGrammarBank, type GrammarBank, type GrammarItem } from './grammar/bank.js';
 import { createCorpusItemSource } from './grammar/corpusItems.js';
 import { createGrammarCatalog, grammarPublicRoutes } from './grammar/routes.js';
@@ -26,6 +27,8 @@ export interface AppDeps {
   config: Config;
   /** Quran Foundation content proxy. null = credentials not configured. */
   content?: ContentRouteDeps | null;
+  /** Quran Foundation exact search proxy. null = credentials not configured. */
+  search?: SearchRouteDeps | null;
   /** User data API. null = database/auth not configured. */
   userData?: (AccountRouteDeps & { verifyToken: TokenVerifier }) | null;
   /** Quran structure for daily portions; defaults to one backed by `content`. */
@@ -56,11 +59,13 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   });
 
   await app.register(sensible);
-  // Public cached reads (Quran content and roots) have their own, larger bucket: one screen can
-  // make dozens of them, and they must not lock the user out of saving progress.
+  // Public reads (Quran content, search and roots) have their own, larger bucket: one screen can
+  // make several requests, and they must not lock the user out of saving progress.
   const isCachedRead = (req: { method: string; url: string }) =>
     req.method === 'GET' &&
-    (req.url.startsWith('/v1/content/') || req.url.startsWith('/v1/roots/'));
+    (req.url.startsWith('/v1/content/') ||
+      req.url.startsWith('/v1/search') ||
+      req.url.startsWith('/v1/roots/'));
   await app.register(rateLimit, {
     max: config.RATE_LIMIT_PER_MINUTE,
     timeWindow: '1 minute',
@@ -120,6 +125,14 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       }
     },
     { prefix: '/v1/content' },
+  );
+
+  await app.register(
+    async (scope) => {
+      await scope.register(rateLimit, cachedReadLimit);
+      await searchRoutes(scope, deps.search);
+    },
+    { prefix: '/v1/search' },
   );
 
   const roots = deps.roots;

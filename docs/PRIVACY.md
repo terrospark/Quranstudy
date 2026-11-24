@@ -35,8 +35,17 @@ Under the Nigeria Data Protection Act 2023, a parent or guardian must give conse
 ## How we use your data
 Only to provide the app: to save progress, show streaks and reviews, and keep your profiles in sync between devices. We do not use it for advertising or profiling.
 
-## Quran content
-Quran text, translations and recitations come from Quran Foundation. The app asks our server for content; our server asks Quran Foundation. Your personal data is not sent to Quran Foundation.
+## Quran content and recitation audio
+Quran text, translations and word-by-word content come from Quran Foundation. Additional
+recitations are provided for educational use by AlQuranCloud/Islamic Network, with attribution in
+the reciter picker. Jariya's server requests their reciter catalog and audio URLs; when you play
+one of those recordings, your device downloads the audio from their CDN and keeps it in the app's
+temporary cache for reuse. Their API receives Jariya's server request data, and their CDN can
+receive your device IP address and ordinary audio request data. Jariya does not send them your
+account, learner profile or progress data. The operating system may clear cached audio at any time.
+Their
+[terms](https://alquran.cloud/terms-and-conditions) apply; recordings remain copyrighted by their
+reciters.
 
 ## Where your data is stored
 [Hosting provider and region to be added, with any cross-border transfer safeguards.]

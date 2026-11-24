@@ -23,6 +23,7 @@ interface Props {
   portion?: string;
   /** Opens the tafsir for the ayah in view. */
   onTafsir?: () => void;
+  onVoice?: () => void;
   /** "Page N, Juz' N" under the surah name in the Mushaf layout. */
   mushafSubtitle?: string;
 }
@@ -37,7 +38,7 @@ function Button({ icon, label, onPress, color }: { icon: IconName; label: string
 }
 
 /** Back, the surah that is playing (or open), tafsir, the map, more and close. */
-export function ReaderHeader({ chapter, meta, onClose, portion, onTafsir, mushafSubtitle }: Props) {
+export function ReaderHeader({ chapter, meta, onClose, portion, onTafsir, onVoice, mushafSubtitle }: Props) {
   const j = useJariya();
   const insets = useSafeAreaInsets();
   const showTranslation = useReaderSettings((s) => s.showTranslation);
@@ -97,7 +98,7 @@ export function ReaderHeader({ chapter, meta, onClose, portion, onTafsir, mushaf
             icon="more"
             label={copy.readerMore}
             color={iconColor}
-            onPress={() => showReaderMenu(readerMenuItems({ showTranslation, setShowTranslation, push: (p) => router.push(p as never) }))}
+            onPress={() => showReaderMenu(readerMenuItems({ showTranslation, setShowTranslation, push: (p) => router.push(p as never), onVoice }))}
           />
           <Button icon="close" label={copy.readerClose} color={iconColor} onPress={onClose} />
         </>

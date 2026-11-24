@@ -23,6 +23,7 @@ import { nastaliqText } from './MushafLines';
 import { parseTajweed, tajweedColour } from './tajweed';
 import { markStyle, verseHighlight } from './highlight';
 import { useUserHighlights } from './userHighlights';
+import { useVoiceWordSelection } from './voiceWordSelection';
 import { MUSHAF_HIGHLIGHT_COLOURS, useMushafHighlights, type MushafHighlightColour } from './mushafHighlights';
 import { useBookmarks } from '../../state/bookmarks';
 import { Icon } from '../../ui/icons';
@@ -85,6 +86,8 @@ interface WordCellProps {
  * and the one that starts), and only those two re-render, not every word of a long ayah.
  */
 const WordCell = memo(function WordCell({ word, verseKey, script, active, g, fadeMs, hl, showGloss, showTransliteration, recallMode, pronounceOnTap, textColor, mutedColor, tajweed, readerStyle, readerBackground, highlightStyle, known, mark }: WordCellProps) {
+  const voiceSelected = useVoiceWordSelection((state) => state.location === word.location);
+  const highlighted = active || voiceSelected;
   const face = arabicFace(script);
   const segments = useMemo(
     () => (tajweed && (script === 'uthmani' || script === 'naskh') && word.textTajweed ? parseTajweed(word.textTajweed) : null),
@@ -141,7 +144,7 @@ const WordCell = memo(function WordCell({ word, verseKey, script, active, g, fad
     router.push(`/reader/ayah?key=${verseKey}`);
   };
   const maskGloss = recallMode && !revealed;
-  const cellBg = active || tappedPulse
+  const cellBg = highlighted || tappedPulse
     ? hl.word
     : known
       ? 'rgba(16, 163, 107, 0.06)'
@@ -178,16 +181,16 @@ const WordCell = memo(function WordCell({ word, verseKey, script, active, g, fad
           // Font size and cell height are computed together in wordGeometry.
           allowFontScaling={false}
           numberOfLines={1}
-          style={[styles.arabic, { fontFamily: face.family, fontSize: g.arabicFont, lineHeight: g.arabicLine, height: g.arabicLine, color: active && highlightStyle === 'glow' ? hl.glow.color : textColor }, active && highlightStyle === 'glow' ? hl.glow : undefined]}
+          style={[styles.arabic, { fontFamily: face.family, fontSize: g.arabicFont, lineHeight: g.arabicLine, height: g.arabicLine, color: highlighted && highlightStyle === 'glow' ? hl.glow.color : textColor }, highlighted && highlightStyle === 'glow' ? hl.glow : undefined]}
         >
           {segments
             ? segments.map((segment, i) => {
-                const effectiveBg = active
+                const effectiveBg = highlighted
                   ? blend(hl.word, readerBackground)
                   : mark?.backgroundColor
                     ? blend(mark.backgroundColor, readerBackground)
                     : readerBackground;
-                const glowMix = active ? 0.36 : mark ? 0.3 : 0.18;
+                const glowMix = highlighted ? 0.36 : mark ? 0.3 : 0.18;
                 return (
                   <Text
                     key={`${i}-${segment.text}`}
@@ -208,7 +211,7 @@ const WordCell = memo(function WordCell({ word, verseKey, script, active, g, fad
             numberOfLines={1}
             style={[
               styles.translit,
-              { maxWidth: g.glossMaxWidth, fontSize: g.translitFont, lineHeight: g.translitLine, height: g.translitLine, color: active ? hl.accent : mutedColor },
+              { maxWidth: g.glossMaxWidth, fontSize: g.translitFont, lineHeight: g.translitLine, height: g.translitLine, color: highlighted ? hl.accent : mutedColor },
             ]}
           >
             {word.transliteration.text}
@@ -231,7 +234,7 @@ const WordCell = memo(function WordCell({ word, verseKey, script, active, g, fad
               numberOfLines={g.glossLines}
               style={[
                 styles.gloss,
-                { maxWidth: g.glossMaxWidth, fontSize: g.glossFont, lineHeight: g.glossLine, height: g.glossLine * g.glossLines, color: active ? textColor : mutedColor },
+                { maxWidth: g.glossMaxWidth, fontSize: g.glossFont, lineHeight: g.glossLine, height: g.glossLine * g.glossLines, color: highlighted ? textColor : mutedColor },
               ]}
             >
               {word.translation.text}

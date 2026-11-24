@@ -29,7 +29,7 @@ export function resetSignedOutState(): void {
   usePlayback.setState({ prefs: {} });
   usePlayRange.getState().reset();
   useDailySession.getState().clear();
-  useReaderPosition.setState({ lastReaderPath: null });
+  useReaderPosition.setState({ lastReaderPath: null, lastReaderPaths: {} });
   useBookmarks.getState().clear();
   useChildDevice.getState().set(null);
 }
