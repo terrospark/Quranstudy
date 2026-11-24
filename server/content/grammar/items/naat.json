@@ -70,7 +70,7 @@
     "prompt": "Tap the adjective.",
     "words": ["الْوَلَدُ", "الصَّغِيرُ", "نَائِمٌ"],
     "answer": 1,
-    "explanation": "The small boy is asleep: الصَّغِيرُ matches الْوَلَدُ even in الْ, so it is the adjective; نَائِمٌ has no الْ, so it is the khabar.",
+    "explanation": "The small boy is asleep: الصَّغِيرُ matches الْوَلَدُ even in الْ, so it is the adjective; نَائِمٌ has no الْ while الْوَلَدُ does, so it cannot be its adjective; here it is the khabar.",
     "source": {
       "kind": "invented"
     }
@@ -113,7 +113,7 @@
     "id": "naat.09",
     "topic": "naat",
     "type": "build_sentence",
-    "prompt": "Put the words in the right order.",
+    "prompt": "Start with the noun and its adjective, then say what it is like.",
     "english": "The new teacher is kind.",
     "tokens": ["الْمُعَلِّمُ", "الْجَدِيدُ", "لَطِيفٌ"],
     "explanation": "The adjective الْجَدِيدُ comes right after its noun الْمُعَلِّمُ and matches it; لَطِيفٌ is the khabar.",

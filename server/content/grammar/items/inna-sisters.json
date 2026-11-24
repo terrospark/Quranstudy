@@ -46,7 +46,7 @@
     "arabic": "كَأَنَّ الْقَمَرَ ____",
     "options": ["مِصْبَاحٌ", "مِصْبَاحًا", "مِصْبَاحٍ"],
     "answer": 0,
-    "explanation": "As if the moon is a lamp: the khabar of كَأَنَّ stays marfū', so it is مِصْبَاحٌ.",
+    "explanation": "It is as if the moon were a lamp: the khabar of كَأَنَّ stays marfū', so it is مِصْبَاحٌ.",
     "source": {
       "kind": "invented"
     }
@@ -58,7 +58,7 @@
     "prompt": "Tap the ism of inna.",
     "words": ["إِنَّ", "الْبَحْرَ", "عَمِيقٌ"],
     "answer": 1,
-    "explanation": "Indeed, the sea is deep: الْبَحْرَ comes after إِنَّ, so it is the ism of inna and ends in a fatha.",
+    "explanation": "Indeed, the sea is deep: الْبَحْرَ is what the sentence is about, so it is the ism of inna and ends in a fatha.",
     "source": {
       "kind": "invented"
     }
@@ -131,7 +131,7 @@
     "prompt": "Tap the ism of inna.",
     "words": ["إِنَّ", "ٱلْإِنسَـٰنَ", "لَفِى", "خُسْرٍ"],
     "answer": 1,
-    "explanation": "ٱلْإِنسَـٰنَ (the human being) comes after إِنَّ, so it is the ism of inna and is mansūb with a fatha.",
+    "explanation": "ٱلْإِنسَـٰنَ (the human being) is the subject that إِنَّ was put in front of, so it is the ism of inna and is mansūb with a fatha.",
     "source": {
       "kind": "quran",
       "chapter": 103,
@@ -145,7 +145,7 @@
     "prompt": "Tap the khabar of inna.",
     "words": ["إِنَّ", "بَطْشَ", "رَبِّكَ", "لَشَدِيدٌ"],
     "answer": 3,
-    "explanation": "بَطْشَ رَبِّكَ (the grip of your Lord) is the ism of inna; لَشَدِيدٌ (is severe) is the khabar, marfū'. Its لَـ only adds emphasis.",
+    "explanation": "بَطْشَ (the grip) is the ism of inna and رَبِّكَ is its mudāf ilayhi; لَشَدِيدٌ (is severe) is the khabar, marfū'. Its لَـ only adds emphasis.",
     "source": {
       "kind": "quran",
       "chapter": 85,
@@ -164,7 +164,7 @@
       "It is the fā'il"
     ],
     "answer": 0,
-    "explanation": "رَبَّكَ (your Lord) comes right after إِنَّ as its ism, so it is mansūb.",
+    "explanation": "رَبَّكَ (your Lord) is the One the sentence is about, so it is the ism of inna and is mansūb.",
     "source": {
       "kind": "quran",
       "chapter": 89,
@@ -178,7 +178,7 @@
     "prompt": "Tap the ism of أَنَّ.",
     "words": ["أَلَمْ", "يَعْلَم", "بِأَنَّ", "ٱللَّهَ", "يَرَىٰ"],
     "answer": 3,
-    "explanation": "أَنَّ (that) is a sister of inna, so ٱللَّهَ after it is its ism and is mansūb.",
+    "explanation": "أَنَّ (that) is a sister of inna; ٱللَّهَ is the One the sentence after it is about, so it is the ism of أَنَّ and is mansūb.",
     "source": {
       "kind": "quran",
       "chapter": 96,
