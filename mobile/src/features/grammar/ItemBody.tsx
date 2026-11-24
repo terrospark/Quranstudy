@@ -47,7 +47,7 @@ function SentenceWords({ arabic, size }: { arabic: string; size: number }) {
 }
 
 /** The "Al-Fatiha 1:5" line under a Quran sentence; nothing for an invented one. */
-function Caption({ caption }: { caption: string | null }) {
+export function Caption({ caption }: { caption: string | null }) {
   const j = useJariya();
   if (!caption) return null;
   return (
@@ -58,7 +58,7 @@ function Caption({ caption }: { caption: string | null }) {
 }
 
 /** The card every item's sentence sits in. A Quran sentence (it has a caption) gets a thin accent border. */
-function QuranCard({ caption, style, children }: { caption: string | null; style?: ViewStyle; children: ReactNode }) {
+export function QuranCard({ caption, style, children }: { caption: string | null; style?: ViewStyle; children: ReactNode }) {
   const j = useJariya();
   return (
     <Card style={[styles.sentenceCard, style, caption ? { borderColor: j.accent, borderWidth: 1.5 } : null]}>
@@ -69,7 +69,7 @@ function QuranCard({ caption, style, children }: { caption: string | null; style
 }
 
 /** The Arabic in a card; a Quran sentence gets the accent border and its caption. */
-function SentenceCard({ arabic, caption, size = 28 }: { arabic: string; caption: string | null; size?: number }) {
+export function SentenceCard({ arabic, caption, size = 28 }: { arabic: string; caption: string | null; size?: number }) {
   return (
     <QuranCard caption={caption}>
       <SentenceWords arabic={arabic} size={size} />
@@ -84,7 +84,7 @@ function answerLook(j: ReturnType<typeof useJariya>, mark: 'right' | 'wrong' | n
   return { bg: 'transparent', border: j.outline, ink: j.ink };
 }
 
-function markFor(v: QuestionView, i: number): 'right' | 'wrong' | null {
+export function markFor(v: QuestionView, i: number): 'right' | 'wrong' | null {
   const a = v.question.answer;
   if (!v.answered || a.kind !== 'choice' || a.picked !== i) return null;
   return v.wasRight ? 'right' : 'wrong';
@@ -134,7 +134,7 @@ function Options({ v, options }: { v: QuestionView; options: string[] }) {
 }
 
 /** Tap-the-word: each word of the sentence is a chip, read right to left, wrapping onto new lines. */
-function WordChips({ v, words }: { v: QuestionView; words: string[] }) {
+export function WordChips({ v, words }: { v: QuestionView; words: string[] }) {
   const j = useJariya();
   const locked = v.answered;
   return (
@@ -170,7 +170,7 @@ function WordChips({ v, words }: { v: QuestionView; words: string[] }) {
 }
 
 /** Build-a-sentence: the English on top, the learner's sentence in a dashed row, the unused words below. */
-function Builder({ v, english }: { v: QuestionView; english: string }) {
+export function Builder({ v, english }: { v: QuestionView; english: string }) {
   const j = useJariya();
   const { answer, shuffled = [] } = v.question;
   if (answer.kind !== 'build') return null;
@@ -237,8 +237,24 @@ function Builder({ v, english }: { v: QuestionView; english: string }) {
   );
 }
 
-function Body({ v, item }: { v: QuestionView; item: GrammarItem }) {
+/** Find-the-root: the word large in its card, then the "Root" label over the options. */
+export function RootCard({ word, caption }: { word: string; caption: string | null }) {
   const j = useJariya();
+  return (
+    <View style={styles.body}>
+      <QuranCard caption={caption} style={styles.rootCard}>
+        <Text {...arabicA11y} maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.rootWord, { color: j.ink }]}>
+          {word}
+        </Text>
+      </QuranCard>
+      <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.smallLabel, { color: j.soft }]}>
+        {copy.grammarRootLabel}
+      </Text>
+    </View>
+  );
+}
+
+function Body({ v, item }: { v: QuestionView; item: GrammarItem }) {
   switch (item.type) {
     case 'multiple_choice':
       return (
@@ -257,14 +273,7 @@ function Body({ v, item }: { v: QuestionView; item: GrammarItem }) {
     case 'find_root':
       return (
         <>
-          <QuranCard caption={v.caption} style={styles.rootCard}>
-            <Text {...arabicA11y} maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.rootWord, { color: j.ink }]}>
-              {item.word}
-            </Text>
-          </QuranCard>
-          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.smallLabel, { color: j.soft }]}>
-            {copy.grammarRootLabel}
-          </Text>
+          <RootCard word={item.word} caption={v.caption} />
           <Options v={v} options={item.options} />
         </>
       );

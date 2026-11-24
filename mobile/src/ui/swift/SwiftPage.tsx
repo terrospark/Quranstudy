@@ -19,6 +19,8 @@ type Props = {
   column?: 'wide' | 'narrow';
   /** False draws the body without a scroll view, for a screen whose content is its own list. */
   scroll?: boolean;
+  /** Each new value gives the body a fresh scroll view, so it opens at the top (a new question). */
+  scrollKey?: string | number;
   testID?: string;
   children: ReactNode;
 };
@@ -32,7 +34,7 @@ const SLOT = 64;
  * optional pinned footer. The React Native wrapper insets the host by the status bar and the home
  * indicator, so the SwiftUI side adds no safe-area padding of its own.
  */
-export function SwiftPage({ leading, middle, trailing, footer, column = 'narrow', scroll = true, testID, children }: Props) {
+export function SwiftPage({ leading, middle, trailing, footer, column = 'narrow', scroll = true, scrollKey, testID, children }: Props) {
   const j = useJariya();
   const { margin, columnWidth, width } = useLayout();
   const insets = useSafeAreaInsets();
@@ -64,7 +66,7 @@ export function SwiftPage({ leading, middle, trailing, footer, column = 'narrow'
             <HStack modifiers={[frame({ minWidth: SLOT, alignment: 'trailing' })]}>{trailing}</HStack>
           </HStack>
           {scroll ? (
-            <ScrollView testID="swift-page-scroll" modifiers={[scrollContentBackground('hidden'), wash]}>
+            <ScrollView key={scrollKey} testID="swift-page-scroll" modifiers={[scrollContentBackground('hidden'), wash]}>
               {content}
             </ScrollView>
           ) : (

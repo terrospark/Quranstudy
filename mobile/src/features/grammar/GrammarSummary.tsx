@@ -15,7 +15,7 @@ import type { DrillView } from './useGrammarDrill';
 export type SummaryView = Extract<DrillView, { phase: 'summary' }>;
 
 /** The star ornament, easing in from 0.8 to full size; still under Reduce Motion. */
-function Ornament() {
+export function Ornament() {
   const j = useJariya();
   const { reduceMotion } = useA11y();
   const scale = useSharedValue(reduceMotion ? 1 : 0.8);
