@@ -52,10 +52,16 @@ const readoutStep = (zoom: number) => {
   return Math.round(clampZoom(zoom) * 20) / 20;
 };
 
-/** 0 on the fixed page, 1 while reflowed, 2 at the top of the range: a haptic tick marks each crossing. */
+/**
+ * -2 at the far end of the overview, -1 in the overview, 0 on the fixed page, 1 while reflowed, 2 at
+ * the top of the range: a haptic tick marks each crossing.
+ */
 const zoneOf = (zoom: number) => {
   'worklet';
-  return zoom >= ZOOM.max ? 2 : zoom < ZOOM.fixedPageBelow ? 0 : 1;
+  if (zoom >= ZOOM.max) return 2;
+  if (zoom <= ZOOM.min) return -2;
+  if (zoom < 1 - ZOOM.snapBand) return -1;
+  return zoom < ZOOM.fixedPageBelow ? 0 : 1;
 };
 
 /**
@@ -63,20 +69,15 @@ const zoneOf = (zoom: number) => {
  * under them and stretches against a rubber band at the ends; on release the zoom is committed and the
  * text reflows crisp at the new size, settling in with a small spring.
  */
-export interface PinchReflowOptions {
-  /** Makes a zoom change behind a cover, so the re-layout is never seen. Defaults to making it at once. */
-  swap?: (change: () => void) => void;
-}
-
-const immediately = (change: () => void) => change();
-
-export function usePinchReflow({ swap = immediately }: PinchReflowOptions = {}) {
+export function usePinchReflow() {
   const { reduceMotion } = useA11y();
   const [state, dispatch] = useReducer(zoomReducer, { zoom: 1, showFixedLabel: false });
   const [liveZoom, setLiveZoom] = useState<number | null>(null);
   const [held, setHeld] = useState(false);
   const committed = useSharedValue(1);
   const previewScale = useSharedValue(1);
+  // While pinching the old text dims to a ghost; the reflowed text then fades in sharp over it.
+  const ghost = useSharedValue(1);
   const reduce = useSharedValue(reduceMotion);
   // The pinch pins the point the fingers started on: `origin` is where they began, `drift` how far the
   // fingers have moved since, and `centre` the middle of the view the scale is taken about.
@@ -99,11 +100,12 @@ export function usePinchReflow({ swap = immediately }: PinchReflowOptions = {}) 
   useLayoutEffect(() => {
     committed.value = state.zoom;
     previewScale.value = 1;
+    if (ghost.value < 1) ghost.value = withTiming(1, { duration: ZOOM.ghostFadeInMs, easing: Easing.out(Easing.quad) });
     driftX.value = 0;
     driftY.value = 0;
     originX.value = centreX.value;
     originY.value = centreY.value;
-  }, [state.zoom, committed, previewScale, driftX, driftY, originX, originY, centreX, centreY]);
+  }, [state.zoom, committed, previewScale, ghost, driftX, driftY, originX, originY, centreX, centreY]);
 
   useEffect(() => {
     if (!state.showFixedLabel) return;
@@ -124,11 +126,11 @@ export function usePinchReflow({ swap = immediately }: PinchReflowOptions = {}) 
   }, []);
   const lingerReadout = useCallback(() => setHeld(false), []);
   const crossing = useCallback(() => void haptics.select(), []);
-  const commit = useCallback((zoom: number) => swap(() => dispatch({ type: 'commit', zoom })), [swap]);
+  const commit = useCallback((zoom: number) => dispatch({ type: 'commit', zoom }), []);
   const doubleTap = useCallback(() => {
     void haptics.select();
-    swap(() => dispatch({ type: 'doubleTap' }));
-  }, [swap]);
+    dispatch({ type: 'doubleTap' });
+  }, []);
   const reset = useCallback(() => dispatch({ type: 'reset' }), []);
 
   const onLayout = useCallback(
@@ -150,6 +152,7 @@ export function usePinchReflow({ swap = immediately }: PinchReflowOptions = {}) 
     const settleBack = () => {
       'worklet';
       previewScale.value = withSpring(1, RELEASE_SPRING);
+      ghost.value = withTiming(1, { duration: ZOOM.ghostFadeInMs });
       driftX.value = withTiming(0, { duration: 160, easing: Easing.out(Easing.cubic) });
       driftY.value = withTiming(0, { duration: 160, easing: Easing.out(Easing.cubic) });
     };
@@ -157,6 +160,8 @@ export function usePinchReflow({ swap = immediately }: PinchReflowOptions = {}) 
     const pinch = Gesture.Pinch()
       .onStart((e) => {
         cancelAnimation(previewScale);
+        cancelAnimation(ghost);
+        if (!reduce.value) ghost.value = withTiming(ZOOM.ghostOpacity, { duration: 120 });
         cancelAnimation(driftX);
         cancelAnimation(driftY);
         startScale.value = previewScale.value;
@@ -215,6 +220,7 @@ export function usePinchReflow({ swap = immediately }: PinchReflowOptions = {}) 
           return;
         }
         // Grow or shrink the page about the tapped point, then reflow it at the new size.
+        // From the fixed page or the overview it zooms in to read; from reflowed text, back to the page.
         const next = isFixedPage(committed.value) ? ZOOM.doubleTap : 1;
         cancelAnimation(previewScale);
         startScale.value = 1;
@@ -223,6 +229,7 @@ export function usePinchReflow({ swap = immediately }: PinchReflowOptions = {}) 
         driftX.value = 0;
         driftY.value = 0;
         runOnJS(showReadout)(readoutStep(next));
+        ghost.value = withTiming(ZOOM.ghostOpacity, { duration: DOUBLE_TAP_MS });
         previewScale.value = withTiming(
           next / committed.value,
           { duration: DOUBLE_TAP_MS, easing: Easing.out(Easing.cubic) },
@@ -242,6 +249,7 @@ export function usePinchReflow({ swap = immediately }: PinchReflowOptions = {}) 
     doubleTap,
     driftX,
     driftY,
+    ghost,
     hasGestureBuilder,
     lastReadout,
     lingerReadout,
@@ -257,6 +265,7 @@ export function usePinchReflow({ swap = immediately }: PinchReflowOptions = {}) 
   const previewStyle = useAnimatedStyle(() => {
     const scale = previewScale.value;
     return {
+      opacity: ghost.value,
       transform: [
         // Scaling about the view's middle, then sliding so the touched point stays under the fingers.
         { translateX: driftX.value + (originX.value - centreX.value) * (1 - scale) },

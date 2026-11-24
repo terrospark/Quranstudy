@@ -3,22 +3,26 @@
  * recording; adjust after checking on a device.
  */
 export const ZOOM = {
-  /** Smallest zoom: the fixed 15-line Mushaf page. */
-  min: 1,
-  max: 2.6,
+  /** Smallest zoom: printed pages shrunk so about five fit on a screen, each with its number between. */
+  min: 0.3,
+  /** Largest zoom: one or two words to a line. */
+  max: 4,
   /** Where a double-tap from the fixed page lands. */
   doubleTap: 1.55,
-  /** Below this the fixed 15-line page shows instead of reflowed lines. */
+  /** Below this the printed page shows instead of reflowed lines; below 1 it is shrunk into the overview. */
   fixedPageBelow: 1.08,
-  /** A pinch that ends this close to 1 settles on exactly 1. */
+  /** A pinch that ends this close to 1 settles on exactly 1, the full-width 15-line page. */
   snapBand: 0.06,
   /** How long the "15-lines" label stays up after settling on the fixed page. */
   labelMs: 900,
-  /** How far past the top of the zoom range a pinch can stretch before it resists completely. The
-   * bottom is a hard floor: the 15-line page never shrinks below its own size. */
+  /** How far past either end of the zoom range a pinch can stretch before it resists completely. */
   overshoot: 0.14,
+  undershoot: 0.05,
   /** How long the zoom readout stays up after the fingers lift. */
   hudLingerMs: 650,
+  /** How dim the old text gets while a pinch is under way (Majeed's ghost), and how fast the new text comes in. */
+  ghostOpacity: 0.35,
+  ghostFadeInMs: 220,
 } as const;
 
 export function clampZoom(zoom: number): number {
@@ -36,24 +40,37 @@ export function isFixedPage(zoom: number): boolean {
   return zoom < ZOOM.fixedPageBelow;
 }
 
+/** Zoomed out past the full-width page: printed pages shrunk so several fit on a screen. */
+export function isOverview(zoom: number): boolean {
+  'worklet';
+  return zoom < 1;
+}
+
+/**
+ * How tall a printed page is set at this zoom: its full height at 1, shorter in the overview. The
+ * page keeps the screen's width, as Majeed's does, so its lines get smaller as they get shorter.
+ */
+export function printedPageHeight(zoom: number, fullHeight: number): number {
+  return Math.round(fullHeight * Math.min(1, Math.max(ZOOM.min, zoom)));
+}
+
 /** The font size reflowed lines are set at. */
 export function reflowFontSize(zoom: number, baseFont: number): number {
   return baseFont * zoom;
 }
 
 /**
- * Resistance past the top of the zoom range: the page keeps stretching but ever more reluctantly,
- * like a scroll view's rubber band, and springs back when the fingers lift. Below the range it stops
- * dead at the 15-line page.
+ * Resistance past either end of the zoom range: the page keeps stretching but ever more reluctantly,
+ * like a scroll view's rubber band, and springs back when the fingers lift.
  */
 export function rubberBand(raw: number): number {
   'worklet';
   if (raw > ZOOM.max) return ZOOM.max + ZOOM.overshoot * (1 - Math.exp(-(raw - ZOOM.max) * 3));
-  if (raw < ZOOM.min) return ZOOM.min;
+  if (raw < ZOOM.min) return ZOOM.min - ZOOM.undershoot * (1 - Math.exp(-(ZOOM.min - raw) * 6));
   return raw;
 }
 
-/** What the zoom readout says: the page type at the fixed page, a percentage otherwise. */
+/** What the zoom readout says: the page type at the full-width page, a percentage otherwise. */
 export function hudText(zoom: number, gridLines: number): string {
-  return isFixedPage(zoom) ? `${gridLines}-lines` : `${Math.round(zoom * 100)}%`;
+  return isFixedPage(zoom) && !isOverview(zoom) ? `${gridLines}-lines` : `${Math.round(zoom * 100)}%`;
 }

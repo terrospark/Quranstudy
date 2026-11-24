@@ -5,10 +5,11 @@ import { getMushafStyle } from '../mushafStyles';
 import { useReaderSettings } from '../readerSettings';
 
 /** The rule-and-medallion between two printed pages, carrying the page number just finished. */
-export const PageDivider = memo(function PageDivider({ pageNumber }: { pageNumber: number }) {
+export const PageDivider = memo(function PageDivider({ pageNumber, compact = false }: { pageNumber: number; compact?: boolean }) {
   const style = getMushafStyle(useReaderSettings((s) => s.mushafStyle));
   return (
-    <View testID={`freeroam-divider-${pageNumber}`} style={styles.row} accessibilityLabel={`Page ${pageNumber}`}>
+    // In the overview the pages sit closer, so the divider is tighter.
+    <View testID={`freeroam-divider-${pageNumber}`} style={[styles.row, compact && styles.compactRow]} accessibilityLabel={`Page ${pageNumber}`}>
       <View style={[styles.rule, { backgroundColor: style.rule }]} />
       <View style={[styles.medallion, { borderColor: style.rule, backgroundColor: style.page }]}>
         <Text allowFontScaling={false} style={[styles.number, { color: style.medallionInk }]}>
@@ -22,6 +23,7 @@ export const PageDivider = memo(function PageDivider({ pageNumber }: { pageNumbe
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 20, paddingVertical: 14 },
+  compactRow: { paddingVertical: 4 },
   rule: { flex: 1, height: StyleSheet.hairlineWidth },
   medallion: {
     minWidth: 38,

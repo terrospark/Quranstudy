@@ -15,7 +15,6 @@ import { useAdaptiveChrome } from './freeroam/chromeMotion';
 import { ZoomReadout } from './freeroam/ZoomReadout';
 import { useFreeroamPosition, type FreeroamPosition } from './freeroam/useFreeroamPosition';
 import { usePinchReflow } from './freeroam/usePinchReflow';
-import { useSnapshotSwap } from './freeroam/useSnapshotSwap';
 import { useRecitedAyah } from './freeroam/useRecitedAyah';
 import { useTimedAutoScroll } from './freeroam/useTimedAutoScroll';
 import { ReturnPill } from './freeroam/ReturnPill';
@@ -95,9 +94,7 @@ export function FreeroamReader({
 
   const position = useFreeroamPosition(startPage);
   const { reduceMotion } = useA11y();
-  // A zoom change re-lays every page; it happens under a still picture of the screen so it is never seen.
-  const { hostRef: snapshotRef, overlay: snapshotOverlay, run: swapBehindSnapshot } = useSnapshotSwap(reduceMotion);
-  const { zoom, hudZoom, gesture, previewStyle, onLayout } = usePinchReflow({ swap: swapBehindSnapshot });
+  const { zoom, hudZoom, gesture, previewStyle, onLayout } = usePinchReflow();
   const [tapped, setTapped] = useState<{ verseKey: string; page: number } | null>(null);
   // Tapping an ayah selects it, lighting the whole ayah; tapping it again, or another, moves on.
   const handleVersePress = useCallback(
@@ -260,9 +257,8 @@ export function FreeroamReader({
 
   return (
     <View style={[styles.fill, { backgroundColor: style.page }]}>
-      <View ref={snapshotRef} collapsable={false} style={styles.fill}>
+      <View style={styles.fill}>
         {gesture ? <GestureDetector gesture={gesture}>{list}</GestureDetector> : list}
-        {snapshotOverlay}
       </View>
       <View style={styles.header} pointerEvents="box-none">
         <FreeroamHeader

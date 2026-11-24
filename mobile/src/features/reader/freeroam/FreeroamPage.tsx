@@ -20,7 +20,7 @@ import { mushafFace } from '../script';
 import { parseTajweed, tajweedColour } from '../tajweed';
 import { PageDivider } from './PageDivider';
 import { reflowTokens, tokenAdvance } from './reflow';
-import { isFixedPage, reflowFontSize } from './zoom';
+import { isFixedPage, isOverview, printedPageHeight, reflowFontSize } from './zoom';
 
 /** The fixed page is set on a block this many times as tall as it is wide. Tunable. */
 const FIXED_PAGE_ASPECT = 1.5;
@@ -88,7 +88,7 @@ export const FreeroamPage = memo(function FreeroamPage(props: FreeroamPageProps)
   return (
     <View testID={`freeroam-page-${pageNumber}`} style={{ width, backgroundColor: style.page }}>
       {loading ? (
-        <View style={{ height: width * FIXED_PAGE_ASPECT }} />
+        <View style={{ height: printedPageHeight(zoom, width * FIXED_PAGE_ASPECT) }} />
       ) : fixed ? (
         <FixedPage
           {...props}
@@ -106,7 +106,7 @@ export const FreeroamPage = memo(function FreeroamPage(props: FreeroamPageProps)
       ) : (
         <ReflowedPage {...props} page={page} byChapter={byChapter} style={style} hl={hl} selectionTint={withAlpha(GLOW_HEX[markerColour], 0.22)} />
       )}
-      <PageDivider pageNumber={pageNumber} />
+      <PageDivider pageNumber={pageNumber} compact={isOverview(zoom)} />
     </View>
   );
 });
@@ -138,7 +138,8 @@ type FixedProps = FreeroamPageProps & {
 function FixedPage(p: FixedProps) {
   const userFontScale = useReaderSettings((s) => s.fontScale);
   const face = mushafFace(p.script);
-  const blockHeight = Math.round(p.width * FIXED_PAGE_ASPECT);
+  // In the overview the page is set shorter, so its lines shrink and several pages share a screen.
+  const blockHeight = printedPageHeight(p.zoom, Math.round(p.width * FIXED_PAGE_ASPECT));
   const { containerWidth, horizontalPad } = mushafPageColumn({
     pageWidth: p.width,
     horizontalInset: 0,
@@ -150,7 +151,7 @@ function FixedPage(p: FixedProps) {
   });
   const headers = useMemo(() => p.page.lines.filter((line) => lineStartsSurah(line)).length, [p.page.lines]);
   return (
-    <View style={{ height: blockHeight }}>
+    <View testID={`freeroam-fixed-block-${p.pageNumber}`} style={{ height: blockHeight }}>
       <MushafPageLayoutProvider
         fontScale={p.fontScale}
         script={p.script}
@@ -281,7 +282,16 @@ function ReflowedPage({
                 <View
                   key={`${page.pageNumber}-${key}`}
                   testID={`freeroam-line-${page.pageNumber}-${key}`}
-                  style={[styles.line, { justifyContent: justify ? 'space-between' : 'center', minHeight: fontSize * REFLOW_LINE_RATIO, gap: justify ? 0 : fontSize * REFLOW_GAP_RATIO }]}
+                  style={[
+                    styles.line,
+                    {
+                      justifyContent: justify ? 'space-between' : 'center',
+                      minHeight: fontSize * REFLOW_LINE_RATIO,
+                      gap: justify ? 0 : fontSize * REFLOW_GAP_RATIO,
+                      // Each reflowed line sits on a faint rule, like ruled paper.
+                      borderBottomColor: style.rule,
+                    },
+                  ]}
                 >
                   {line.map((token, index) => {
                     const lit = (t: MushafToken | undefined) => !!t && (t.verseKey === playingVerseKey || t.verseKey === selectedVerseKey);
@@ -392,7 +402,7 @@ const ReflowWord = memo(function ReflowWord({
 });
 
 const styles = StyleSheet.create({
-  line: { width: '100%', flexDirection: 'row-reverse', alignItems: 'center' },
+  line: { width: '100%', flexDirection: 'row-reverse', alignItems: 'center', borderBottomWidth: StyleSheet.hairlineWidth },
   word: { flexShrink: 0 },
   arabic: { textAlign: 'center', writingDirection: 'rtl', includeFontPadding: true },
 });

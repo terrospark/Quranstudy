@@ -5,7 +5,6 @@ import type { ReactElement } from 'react';
 import { useChapters, useVersesByPage } from '../../../../api/queries';
 import type { Chapter, Verse, Word } from '../../../../api/types';
 import { FreeroamPage } from '../FreeroamPage';
-import { ZOOM } from '../zoom';
 
 jest.mock('expo-router', () => ({
   router: { push: jest.fn(), back: jest.fn(), replace: jest.fn(), canGoBack: jest.fn(() => false) },
@@ -91,7 +90,7 @@ beforeEach(() => {
 
 describe('FreeroamPage', () => {
   it('at minimum zoom sets the fixed 15-line page', async () => {
-    await render(wrap(<FreeroamPage {...props} zoom={ZOOM.min} />));
+    await render(wrap(<FreeroamPage {...props} zoom={1} />));
     for (let line = 1; line <= 15; line += 1) {
       expect(screen.getByTestId(`line-${PAGE}:${line}`)).toBeTruthy();
     }
@@ -113,7 +112,7 @@ describe('FreeroamPage', () => {
   });
 
   it('draws a page divider carrying the page number after the page', async () => {
-    await render(wrap(<FreeroamPage {...props} zoom={ZOOM.min} />));
+    await render(wrap(<FreeroamPage {...props} zoom={1} />));
     const divider = screen.getByTestId(`freeroam-divider-${PAGE}`);
     expect(divider).toHaveTextContent(String(PAGE));
   });
@@ -143,14 +142,14 @@ describe('FreeroamPage', () => {
 
     it('reports the ayah, instead of opening the word sheet, when a fixed-page word is pressed', async () => {
       const onVersePress = jest.fn();
-      await render(wrap(<FreeroamPage {...props} onVersePress={onVersePress} zoom={ZOOM.min} />));
+      await render(wrap(<FreeroamPage {...props} onVersePress={onVersePress} zoom={1} />));
       await fireEvent.press(screen.getByTestId('mushaf-word-2:3:2'));
       expect(onVersePress).toHaveBeenCalledWith('2:3');
       expect(jest.requireMock('expo-router').router.push).not.toHaveBeenCalled();
     });
 
     it('lights the selected ayah on the fixed page too', async () => {
-      await render(wrap(<FreeroamPage {...props} selectedVerseKey="2:3" zoom={ZOOM.min} />));
+      await render(wrap(<FreeroamPage {...props} selectedVerseKey="2:3" zoom={1} />));
       const surface = (id: string) => StyleSheet.flatten(screen.getByTestId(`mushaf-word-surface-${id}`).props.style)?.backgroundColor;
       expect(surface('2:3:1')).not.toBe('transparent');
       expect(surface('2:4:1')).toBe('transparent');
@@ -179,10 +178,26 @@ describe('FreeroamPage', () => {
     });
 
     it('lights on the fixed page too', async () => {
-      await render(wrap(<FreeroamPage {...props} playingVerseKey="2:3" zoom={ZOOM.min} />));
+      await render(wrap(<FreeroamPage {...props} playingVerseKey="2:3" zoom={1} />));
       const surface = (id: string) => StyleSheet.flatten(screen.getByTestId(`mushaf-word-surface-${id}`).props.style)?.backgroundColor;
       expect(surface('2:3:1')).not.toBe('transparent');
       expect(surface('2:4:1')).toBe('transparent');
     });
   });
 });
+
+describe('FreeroamPage zoom extremes', () => {
+  it('shrinks the printed page in the overview so several fit on screen', async () => {
+    await render(wrap(<FreeroamPage {...props} zoom={0.5} />));
+    expect(screen.getByTestId(`line-${PAGE}:1`)).toBeTruthy();
+    const block = screen.getByTestId(`freeroam-fixed-block-${PAGE}`);
+    expect(StyleSheet.flatten(block.props.style).height).toBe(Math.round(Math.round(390 * 1.5) * 0.5));
+  });
+
+  it('sets each reflowed line on a faint rule', async () => {
+    await render(wrap(<FreeroamPage {...props} zoom={2} />));
+    const line = screen.getAllByTestId(/^freeroam-line-/)[0];
+    expect(StyleSheet.flatten(line.props.style).borderBottomWidth).toBeGreaterThan(0);
+  });
+});
+
