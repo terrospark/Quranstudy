@@ -20,3 +20,4 @@ Grammar Items are graded automatically instead of by self-rating: wrong on the f
 - Grammar Item IDs must be stable: renaming or deleting one orphans its review state. Content changes keep the ID and edit the text.
 - Review screens must render Grammar Items as well as word cards.
 - Review limits (`max_vocab_reviews`) now count grammar too. Their name and copy may need widening.
+- Grammar Items are opt-in on `GET /reviews/due` (`include=grammar_item`), so older clients that don't opt in never see grammar items.

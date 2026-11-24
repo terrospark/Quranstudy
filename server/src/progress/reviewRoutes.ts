@@ -11,6 +11,7 @@ import { dueQueueCap } from './workload.js';
  * Merges due word cards (word_progress), due vocabulary records
  * (user_vocab_records) and due Grammar Items (grammar_progress) into one oldest-due-first queue with a stable tie-break.
  * No interval is recomputed here; the stored FSRS state is simply surfaced.
+ * Grammar Items are returned only when the request has `include=grammar_item`.
  */
 export interface ReviewRouteDeps {
   db: Db;
@@ -66,7 +67,12 @@ export async function reviewRoutes(app: FastifyInstance, deps: ReviewRouteDeps) 
     const { id } = parseInput(app, learnerParams, req.params);
     const qs = parseInput(
       app,
-      z.object({ date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(), limit: z.coerce.number().int().min(1).max(100).default(50) }),
+      z.object({
+        date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+        limit: z.coerce.number().int().min(1).max(100).default(50),
+        // Comma-separated opt-ins, e.g. `include=grammar_item`. Unknown values are ignored.
+        include: z.string().max(200).optional(),
+      }),
       req.query,
     );
     return db.asUser(user.id, async (q) => {
@@ -75,12 +81,17 @@ export async function reviewRoutes(app: FastifyInstance, deps: ReviewRouteDeps) 
       const today = deps.resolveToday(qs.date, tz ?? undefined);
       // The visible queue is capped by the configurable daily review maximum (:317, :345).
       const cap = dueQueueCap(qs.limit);
-      // Grammar must never take the Review queue down: on failure, word/vocab rows still return.
+      // Grammar rows are opt-in so older clients, which cannot render them, never see them or
+      // spend cap on them. Without the opt-in the catalog is not consulted at all.
+      const includes = new Set((qs.include ?? '').split(',').map((v) => v.trim()));
       let grammarIds: string[] = [];
-      try {
-        grammarIds = [...(await deps.grammar.get()).byId.keys()];
-      } catch (err) {
-        app.log.warn({ err }, 'grammar catalog unavailable for review queue');
+      if (includes.has('grammar_item')) {
+        // Grammar must never take the Review queue down: on failure, word/vocab rows still return.
+        try {
+          grammarIds = [...(await deps.grammar.get()).byId.keys()];
+        } catch (err) {
+          app.log.warn({ err }, 'grammar catalog unavailable for review queue');
+        }
       }
       const { rows } = await q.query<DueRow>(
         `select lemma, example, topic, to_char(due_on, 'YYYY-MM-DD') as due_on, source,
