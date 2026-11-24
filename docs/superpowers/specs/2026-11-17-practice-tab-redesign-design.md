@@ -70,3 +70,11 @@ Source note: the three pages you linked are landing pages with little design con
 
 ## Left to the builder
 Exact copy, icon choices, and whether the hero is a new component or reuses `SwiftCard`. Verify on device in Expo Go (iPhone) with due>0, due=0, and new-learner states.
+
+## Addendum (2026-11-24): Words and Grammar sides
+This replaces the goal "Practice contains only vocabulary practice". Practice now has two sides, chosen with a Words | Grammar switch placed below the header and Next-up card. On iOS the switch is a native segmented Picker; on Android and web it is the RN `Segmented`. The side is remembered (`mobile/src/state/practiceSide.ts`).
+- Words is unchanged from this spec.
+- Grammar lists the Grammar Topics by level. Each Topic has a Rule Card and a Grammar Drill of up to 10 items. There is also a Mixed practice drill. See `mobile/src/features/grammar/`.
+- Grammar Items share the FSRS Review queue: [ADR 0002](../../adr/0002-grammar-items-share-the-review-queue.md). Grammar due items in Review and the Next-up count are a later milestone. Until then the Next-up card counts words only.
+- Plans: [server](../plans/2026-11-24-grammar-practice-server.md), [screens](../plans/2026-11-24-grammar-practice-screens.md).
+- Signed-out (guest) practice has no Grammar side.
