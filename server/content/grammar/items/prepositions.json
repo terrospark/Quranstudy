@@ -70,7 +70,7 @@
     "arabic": "جَلَسَ الْوَلَدُ عَلَى ____",
     "options": ["كُرْسِيٌّ", "كُرْسِيًّا", "كُرْسِيٍّ"],
     "answer": 2,
-    "explanation": "After a preposition a noun without الْ ends in tanwin kasra: كُرْسِيٍّ.",
+    "explanation": "عَلَى is a preposition, so كُرْسِيٍّ is majrūr; it has no الْ, so here it ends in tanwin kasra.",
     "source": {
       "kind": "invented"
     }
@@ -133,7 +133,7 @@
     "prompt": "Tap the preposition.",
     "words": ["يَوْمَ", "يَفِرُّ", "ٱلْمَرْءُ", "مِنْ", "أَخِيهِ"],
     "answer": 3,
-    "explanation": "مِنْ (from) is the preposition: a person runs away from his brother.",
+    "explanation": "مِنْ (from) is the preposition: the person runs away from his brother.",
     "source": {
       "kind": "quran",
       "chapter": 80,

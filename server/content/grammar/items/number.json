@@ -42,7 +42,7 @@
     "topic": "number",
     "type": "multiple_choice",
     "prompt": "What is the plural of وَلَدٌ (a boy)?",
-    "options": ["أَوْلَادٌ", "وَلَدَانِ", "وَلَدَةٌ"],
+    "options": ["أَوْلَادٌ", "وَلَدَانِ", "وَلَدُونَ"],
     "answer": 0,
     "explanation": "أَوْلَادٌ is a broken plural: the shape of وَلَدٌ changes to make it plural.",
     "source": {

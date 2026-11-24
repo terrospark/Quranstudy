@@ -46,5 +46,22 @@ describe('grammar bank content: Beginner topics', () => {
         }
       }
     });
+
+    it('has each find_root answer letters in order inside the word', () => {
+      for (const i of items) {
+        if (i.type === 'find_root') {
+          const bare = i.word.replace(/[^ء-ي]/g, '');
+          const root = [...i.options[i.answer]!];
+          let at = 0;
+          for (const letter of root) {
+            at = bare.indexOf(letter, at);
+            expect(at, `${i.id}: ${letter} not found in order in ${i.word}`).toBeGreaterThanOrEqual(
+              0,
+            );
+            at += 1;
+          }
+        }
+      }
+    });
   });
 });

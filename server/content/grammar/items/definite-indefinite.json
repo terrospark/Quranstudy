@@ -79,7 +79,7 @@
     "id": "definite-indefinite.07",
     "topic": "definite-indefinite",
     "type": "tap_word",
-    "prompt": "Tap the indefinite noun.",
+    "prompt": "Tap the indefinite noun: it ends with tanwin.",
     "words": ["فَإِنَّ", "مَعَ", "ٱلْعُسْرِ", "يُسْرًا"],
     "answer": 3,
     "explanation": "يُسْرًا (ease) has no الْ and ends with tanwin, so it is indefinite (nakira).",

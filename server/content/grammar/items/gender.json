@@ -178,7 +178,7 @@
     "word": "مُعَلِّمَةٌ",
     "options": ["علم", "لمع", "عمل"],
     "answer": 0,
-    "explanation": "Take away the extra مُـ at the start and ـة at the end, and the root is ع ل م (knowing).",
+    "explanation": "Take away the extra مُـ at the start and ـة at the end; the shadda on ل just doubles it, so the root is ع ل م (knowing).",
     "source": {
       "kind": "invented"
     }
