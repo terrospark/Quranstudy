@@ -18,12 +18,17 @@ import { usePinchReflow } from './freeroam/usePinchReflow';
 import { useSnapshotSwap } from './freeroam/useSnapshotSwap';
 import { useRecitedAyah } from './freeroam/useRecitedAyah';
 import { useTimedAutoScroll } from './freeroam/useTimedAutoScroll';
+import { ReturnPill } from './freeroam/ReturnPill';
+import { chromePalette } from './freeroam/chromePalette';
 import { INDOPAK_16_EDITION, MADANI_EDITION, convertPage, mushafEdition, pageForLocation, type MushafEditionId } from './mushafEditions';
 import { getMushafStyle } from './mushafStyles';
 import { useReaderSettings, type HighlightStyle, type Script } from './readerSettings';
 
 /** Room the header strip takes under the status bar before it has been measured. */
 const HEADER_ESTIMATE = 64;
+/** Where the Return pill floats: clear of the open bar, or of the compact bar capsule. */
+const RETURN_ABOVE_BAR = 96;
+const RETURN_ABOVE_COMPACT = 64;
 /** The compact header capsule's height plus its gap, under the status bar. */
 const COMPACT_HEADER = 48;
 const VIEWABILITY = { itemVisiblePercentThreshold: 10 } as const;
@@ -74,6 +79,7 @@ export function FreeroamReader({
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const style = getMushafStyle(useReaderSettings((s) => s.mushafStyle));
+  const palette = useMemo(() => chromePalette(style), [style]);
   const { data: chapters } = useChapters();
   const edition = mushafEdition(script);
   const pages = useMemo(() => Array.from({ length: edition.pageCount }, (_, index) => index + 1), [edition.pageCount]);
@@ -130,10 +136,12 @@ export function FreeroamReader({
     onViewableChange([index + 1], fraction);
     return true;
   }, [headerHeight, onViewableChange, probeTop]);
+  const checkRecitedRef = useRef<() => void>(() => {});
   const onScroll = useCallback((event: NativeSyntheticEvent<NativeScrollEvent>) => {
     offsetRef.current = event.nativeEvent.contentOffset.y;
     onOffset(offsetRef.current);
     probe();
+    checkRecitedRef.current();
     const next = event.nativeEvent.contentSize.height;
     // Pages are measured as they scroll in, so the total drifts; only a real change is worth a render.
     setContentHeight((previous) => (Math.abs(next - previous) > next * 0.02 ? next : previous));
@@ -152,7 +160,13 @@ export function FreeroamReader({
   });
   // The Recited ayah glows wherever it is, and the page follows it unless the Learner just scrolled.
   const { height: windowHeight } = useWindowDimensions();
-  const { recitedVerseKey, noteUserDrag: noteRecitedDrag } = useRecitedAyah({
+  const {
+    recitedVerseKey,
+    noteUserDrag: noteRecitedDrag,
+    away: recitedAway,
+    checkInView: checkRecitedInView,
+    returnToRecited,
+  } = useRecitedAyah({
     script,
     listRef: listRef as never,
     offsetRef,
@@ -160,6 +174,9 @@ export function FreeroamReader({
     viewBottom: windowHeight - bottom,
     reduceMotion,
   });
+  useEffect(() => {
+    checkRecitedRef.current = checkRecitedInView;
+  }, [checkRecitedInView]);
   const playingVerseKey = recitedVerseKey;
   const onScrollBeginDrag = useCallback(() => {
     autoScroll.noteUserDrag();
@@ -273,6 +290,15 @@ export function FreeroamReader({
           onPlay={onPlay}
         />
       </View>
+      {recitedVerseKey && recitedAway && (
+        <ReturnPill
+          verseKey={recitedVerseKey}
+          direction={recitedAway}
+          palette={palette}
+          bottom={insets.bottom + (compact ? RETURN_ABOVE_COMPACT : RETURN_ABOVE_BAR)}
+          onPress={returnToRecited}
+        />
+      )}
       <ZoomReadout zoom={hudZoom} gridLines={edition.gridLines} top={headerHeight + 12} style={style} />
     </View>
   );

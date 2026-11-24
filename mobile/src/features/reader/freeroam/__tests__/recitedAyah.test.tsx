@@ -74,6 +74,52 @@ describe('useRecitedAyah', () => {
   });
 });
 
+describe('the Return pill state', () => {
+  it('says which way the Recited ayah lies once the Learner scrolls away, and returns to it', async () => {
+    const listRef = { current: list() };
+    const offsetRef = { current: 0 };
+    const { result } = await renderHook(() =>
+      useRecitedAyah({ script: 'uthmani', listRef, offsetRef, viewTop: 100, viewBottom: 700, reduceMotion: true }),
+    );
+    await act(async () => usePlayer.setState({ playing: true, verseKey: '77:20' }));
+    expect(result.current.away).toBeNull();
+    // The Learner drags far below it.
+    result.current.noteUserDrag();
+    offsetRef.current = (page + 3) * PAGE_HEIGHT;
+    await act(async () => result.current.checkInView());
+    expect(result.current.away).toBe('up');
+    listRef.current.scrollToOffset.mockClear();
+    await act(async () => result.current.returnToRecited());
+    expect(result.current.away).toBeNull();
+    expect(listRef.current.scrollToOffset).toHaveBeenCalledWith({ offset: (page - 1) * PAGE_HEIGHT - 124, animated: false });
+  });
+
+  it('points down when the Recited ayah is further on', async () => {
+    const listRef = { current: list() };
+    const offsetRef = { current: (page - 1) * PAGE_HEIGHT - 150 };
+    const { result } = await renderHook(() =>
+      useRecitedAyah({ script: 'uthmani', listRef, offsetRef, viewTop: 100, viewBottom: 700, reduceMotion: true }),
+    );
+    await act(async () => usePlayer.setState({ playing: true, verseKey: '77:20' }));
+    offsetRef.current = (page - 4) * PAGE_HEIGHT;
+    await act(async () => result.current.checkInView());
+    expect(result.current.away).toBe('down');
+  });
+
+  it('is away from nothing once recitation stops', async () => {
+    const listRef = { current: list() };
+    const offsetRef = { current: 0 };
+    const { result } = await renderHook(() =>
+      useRecitedAyah({ script: 'uthmani', listRef, offsetRef, viewTop: 100, viewBottom: 700, reduceMotion: true }),
+    );
+    await act(async () => usePlayer.setState({ playing: true, verseKey: '77:20' }));
+    offsetRef.current = (page + 3) * PAGE_HEIGHT;
+    await act(async () => result.current.checkInView());
+    await act(async () => usePlayer.setState({ playing: false }));
+    expect(result.current.away).toBeNull();
+  });
+});
+
 describe('lineFraction', () => {
   it('is how far down the page a line starts', () => {
     expect(lineFraction(0, 15)).toBe(0);

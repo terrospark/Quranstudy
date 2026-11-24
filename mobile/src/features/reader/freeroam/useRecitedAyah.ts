@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useVersesByPage } from '../../../api/queries';
 import { usePlayer } from '../../../audio/player';
 import { FOLLOW_PAUSE_MS } from '../useAutoScroll';
@@ -15,6 +15,7 @@ export interface RecitedFollowList {
   getFirstItemOffset?: () => number;
   scrollToOffset: (params: { offset: number; animated?: boolean }) => void;
   scrollToIndex: (params: { index: number; animated?: boolean; viewOffset?: number }) => unknown;
+  getFirstVisibleIndex?: () => number;
 }
 
 interface Options {
@@ -46,26 +47,78 @@ export function useRecitedAyah({ script, listRef, offsetRef, viewTop, viewBottom
   const noteUserDrag = useCallback(() => {
     lastDrag.current = Date.now();
   }, []);
+  /** Which way the Recited ayah lies when it is off screen, for the Return pill. */
+  const [away, setAway] = useState<'up' | 'down' | null>(null);
 
-  useEffect(() => {
-    if (!recited || !page || Date.now() - lastDrag.current < FOLLOW_PAUSE_MS) return;
+  // Grouping a page into lines is not free, and the in-view check runs as the page scrolls: do it once.
+  const lines = useMemo(
+    () => groupMushafPages(data ?? [], script).find((entry) => entry.pageNumber === page)?.lines ?? [],
+    [data, script, page],
+  );
+
+  /** Where the Recited ayah's line starts, in scroll offset, or null when its page is not measured. */
+  const recitedTop = useCallback((): number | null => {
     const list = listRef.current;
-    if (!list || typeof list.getLayout !== 'function') return;
+    if (!recited || !page || !list || typeof list.getLayout !== 'function') return null;
     const layout = list.getLayout(page - 1);
-    if (!layout) {
+    if (!layout) return null;
+    const lineIndex = lines.findIndex((line) => line.verseKeys.includes(recited));
+    return (list.getFirstItemOffset?.() ?? 0) + layout.y + lineFraction(Math.max(0, lineIndex), lines.length) * layout.height;
+  }, [recited, page, lines, listRef]);
+
+  const scrollToRecited = useCallback(() => {
+    const list = listRef.current;
+    if (!list || !page) return;
+    const top = recitedTop();
+    if (top === null) {
       // Not measured yet (far away): land on its page first; the next ayah refines the spot.
       void list.scrollToIndex({ index: page - 1, animated: !reduceMotion, viewOffset: viewTop });
       return;
     }
-    const lines = groupMushafPages(data ?? [], script).find((entry) => entry.pageNumber === page)?.lines ?? [];
-    const lineIndex = lines.findIndex((line) => line.verseKeys.includes(recited));
-    const top = (list.getFirstItemOffset?.() ?? 0) + layout.y + lineFraction(Math.max(0, lineIndex), lines.length) * layout.height;
+    list.scrollToOffset({ offset: Math.max(0, top - viewTop - 24), animated: !reduceMotion });
+  }, [listRef, page, recitedTop, reduceMotion, viewTop]);
+
+  /** Called as the page scrolls: notes whether the Recited ayah has gone off screen, and which way. */
+  const checkInView = useCallback(() => {
+    if (!recited || !page) {
+      setAway(null);
+      return;
+    }
+    const top = recitedTop();
+    const shownTop = offsetRef.current + viewTop;
+    const shownBottom = offsetRef.current + viewBottom;
+    let next: 'up' | 'down' | null;
+    if (top === null) {
+      // Its page is not laid out, so it is far away: tell the direction from the page on screen.
+      const first = listRef.current?.getFirstVisibleIndex?.() ?? -1;
+      next = first < 0 ? null : page - 1 < first ? 'up' : 'down';
+    } else if (top < shownTop - 40) next = 'up';
+    else if (top > shownBottom - 40) next = 'down';
+    else next = null;
+    setAway((current) => (current === next ? current : next));
+  }, [recited, page, recitedTop, offsetRef, viewTop, viewBottom, listRef]);
+
+  useEffect(() => {
+    if (!recited || !page) return;
+    if (Date.now() - lastDrag.current < FOLLOW_PAUSE_MS) {
+      checkInView();
+      return;
+    }
+    const top = recitedTop();
     const shownTop = offsetRef.current + viewTop;
     const shownBottom = offsetRef.current + viewBottom;
     // Already comfortably in view: leave the page still.
-    if (top >= shownTop && top <= shownBottom - (viewBottom - viewTop) * 0.25) return;
-    list.scrollToOffset({ offset: Math.max(0, top - viewTop - 24), animated: !reduceMotion });
-  }, [recited, page, data, script, listRef, offsetRef, viewTop, viewBottom, reduceMotion]);
+    if (top !== null && top >= shownTop && top <= shownBottom - (viewBottom - viewTop) * 0.25) return;
+    scrollToRecited();
+  }, [recited, page, recitedTop, scrollToRecited, checkInView, offsetRef, viewTop, viewBottom]);
 
-  return { recitedVerseKey: recited, noteUserDrag };
+  /** The Return pill: go back to the Recited ayah and let the page follow it again. */
+  const returnToRecited = useCallback(() => {
+    lastDrag.current = 0;
+    setAway(null);
+    scrollToRecited();
+  }, [scrollToRecited]);
+
+  // With nothing being recited there is nothing to return to, whatever the last check said.
+  return { recitedVerseKey: recited, noteUserDrag, away: recited ? away : null, checkInView, returnToRecited };
 }
