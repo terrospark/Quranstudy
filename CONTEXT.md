@@ -12,6 +12,14 @@ _Avoid_: User, profile
 A person learning the Quran, whether the adult themselves (`self`) or a child added by a parent. A child Learner has no email; they sign in on a Child Device with a username and Child PIN.
 _Avoid_: Student, kid, child account
 
+**Learner card**:
+The top of the Progress tab: the active Learner's name, level and goal, the date they started (Gregorian and Hijri), the current Hijri month and their streak. Tapping it edits the Learner (not on a Child Device).
+_Avoid_: Profile card, user card
+
+**Khatmah**:
+One complete reading of the Quran, from Al-Fatiha to An-Nas. Shown as the Khatmah ring: 30 segments, one per juz, filled from the ayat read in each surah, with a star on each completed juz. Progress is private; milestones say "May Allah accept it", never points or ranks.
+_Avoid_: Khatm, completion score
+
 **Parent**:
 The Account holder who manages one or more child Learners and gave parental consent for them.
 _Avoid_: Guardian, admin
