@@ -30,17 +30,25 @@ interface FrameProps {
   onHint?: () => void;
   /** The pinned bottom bar; it sits above the home indicator and never scrolls away. */
   footer?: ReactNode;
-  /** When this turns true the body scrolls to its end, so the explanation below the fold comes into view. */
-  revealEnd?: boolean;
+  /** Each new value scrolls the body back to the top (a new question opens at its prompt). */
+  scrollKey?: number;
+  /**
+   * While truthy, each new value scrolls the body to its end, so the explanation (and a save note
+   * that appears under it later) below the fold comes into view.
+   */
+  revealEnd?: string | false;
   children: ReactNode;
 }
 
 /** Top bar (close, "3 of 10", Hint), a scrolling body, and a pinned, safe-area-aware bottom bar. */
-function Frame({ onClose, progress, onHint, footer, revealEnd, children }: FrameProps) {
+function Frame({ onClose, progress, onHint, footer, scrollKey, revealEnd, children }: FrameProps) {
   const j = useJariya();
   const insets = useSafeAreaInsets();
   const { reduceMotion } = useA11y();
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  useEffect(() => {
+    scroll.current?.scrollTo({ y: 0, animated: false });
+  }, [scrollKey]);
   useEffect(() => {
     if (revealEnd) scroll.current?.scrollToEnd({ animated: !reduceMotion });
   }, [revealEnd, reduceMotion]);
@@ -301,7 +309,8 @@ export function GrammarDrill({ topicId, onClose }: Props) {
           onClose={onClose}
           progress={{ index: v.index, total: v.total }}
           onHint={v.hint}
-          revealEnd={v.answered}
+          scrollKey={v.index}
+          revealEnd={v.answered && `${v.index}:${v.saveFailed}:${v.savedOffline}`}
           footer={<QuestionActions v={v} />}
         >
           {topicId ? null : (
