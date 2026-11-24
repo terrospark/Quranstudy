@@ -77,6 +77,7 @@ export function RuleSheet({ topic, visible, onClose }: { topic: GrammarTopic; vi
         >
           <View style={[styles.grabber, { backgroundColor: j.outline }]} />
           <View style={styles.sheetHeader}>
+            <View style={styles.closeSpacer} />
             <View style={styles.sheetTitles}>
               <Text {...arabicA11y} maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.sheetArabic, { color: j.ink }]}>
                 {topic.arabicTerm}
@@ -116,8 +117,9 @@ const styles = StyleSheet.create({
   grabber: { alignSelf: 'center', width: 36, height: 4, borderRadius: 2, marginBottom: 8 },
   sheetHeader: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, paddingBottom: 12 },
   sheetTitles: { flex: 1, gap: 2 },
-  sheetArabic: { fontFamily: 'AmiriQuran', fontSize: 24, lineHeight: 48, writingDirection: 'rtl', textAlign: 'right' },
-  sheetTitle: { fontFamily: 'CrimsonPro-SemiBold', fontSize: 22, lineHeight: 28 },
+  closeSpacer: { width: 44 },
+  sheetArabic: { fontFamily: 'AmiriQuran', fontSize: 24, lineHeight: 48, writingDirection: 'rtl', textAlign: 'center' },
+  sheetTitle: { fontFamily: 'CrimsonPro-SemiBold', fontSize: 22, lineHeight: 28, textAlign: 'center' },
   close: { width: 44, height: 44, borderRadius: 22, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   // Shrinks inside the sheet's max height so a long rule scrolls instead of running off screen.
   sheetScroll: { flexShrink: 1 },

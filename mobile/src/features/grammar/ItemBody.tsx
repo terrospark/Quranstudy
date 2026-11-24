@@ -80,47 +80,64 @@ export function SentenceCard({ arabic, caption, size = 28 }: { arabic: string; c
   );
 }
 
-/** How a picked answer is drawn: right in the chip colour with a tick; wrong in the error colour with a cross. */
-function answerLook(j: ReturnType<typeof useJariya>, mark: 'right' | 'wrong' | null) {
-  if (mark === 'right') return { bg: j.chipOn, border: j.chipOn, ink: j.buttonInk };
-  if (mark === 'wrong') return { bg: 'transparent', border: j.error, ink: j.error };
-  return { bg: 'transparent', border: j.outline, ink: j.ink };
+/**
+ * How an option or word is drawn: the right answer in the chip colour with a tick (also when it is
+ * shown after two wrong tries); a wrong pick in the error colour with a cross; one already tried
+ * on an earlier go dimmed (and not pressable).
+ */
+export type Mark = 'right' | 'wrong' | 'tried' | null;
+
+function answerLook(j: ReturnType<typeof useJariya>, mark: Mark) {
+  if (mark === 'right') return { bg: j.chipOn, border: j.chipOn, ink: j.buttonInk, dim: false };
+  if (mark === 'wrong') return { bg: 'transparent', border: j.error, ink: j.error, dim: false };
+  if (mark === 'tried') return { bg: 'transparent', border: j.outline, ink: j.muted, dim: true };
+  return { bg: 'transparent', border: j.outline, ink: j.ink, dim: false };
 }
 
-export function markFor(v: QuestionView, i: number): 'right' | 'wrong' | null {
+export function markFor(v: QuestionView, i: number): Mark {
   const a = v.question.answer;
-  if (!v.answered || a.kind !== 'choice' || a.picked !== i) return null;
-  return v.wasRight ? 'right' : 'wrong';
+  if (a.kind !== 'choice') return null;
+  if (v.answered && a.picked === i) return v.wasRight || v.revealed ? 'right' : 'wrong';
+  return v.question.tried.includes(i) ? 'tried' : null;
 }
 
-const answerValue = (mark: 'right' | 'wrong' | null) =>
+/** Find-the-root options are stored as bare letters ("علم"); they are shown spaced ("ع ل م"). */
+export const spacedRoot = (root: string) => Array.from(root.replace(/\s+/g, '')).join(' ');
+
+/** Which go at the question this is (0 for the first); it moves on at each Try again, not at a check. */
+export const tryNumber = (v: QuestionView) => Math.max(0, v.question.attempts - (v.answered ? 1 : 0));
+
+const answerValue = (mark: Mark) =>
   mark ? { text: mark === 'right' ? copy.grammarAnswerRight : copy.grammarAnswerWrong } : undefined;
 
 /** Full-width answer buttons, one per option. They wrap and grow with their text. */
-function Options({ v, options }: { v: QuestionView; options: string[] }) {
+function Options({ v, options, root = false }: { v: QuestionView; options: string[]; root?: boolean }) {
   const j = useJariya();
-  const locked = v.answered;
   return (
     <View style={styles.options}>
-      {options.map((option, i) => {
+      {options.map((stored, i) => {
+        const option = root ? spacedRoot(stored) : stored;
         const mark = markFor(v, i);
         const look = answerLook(j, mark);
+        const locked = v.answered || mark === 'tried';
         const arabic = isArabic(option);
         return (
           <Pressable
             key={i}
             accessibilityRole="button"
             accessibilityLabel={copy.grammarOptionChip(i + 1, options.length, option)}
-            accessibilityState={{ selected: mark !== null, disabled: locked }}
+            accessibilityState={{ selected: mark === 'right' || mark === 'wrong', disabled: locked }}
             accessibilityValue={answerValue(mark)}
             disabled={locked}
             onPress={() => v.pick(i)}
             style={({ pressed }) => [
               styles.option,
               { backgroundColor: look.bg, borderColor: look.border },
+              look.dim ? styles.dim : null,
               pressed && !locked ? { backgroundColor: j.goldFaint } : null,
             ]}
           >
+            {/* The text takes the row and the mark keeps its size, so a long wrapping option never squeezes the icon. */}
             {arabic ? (
               <Text {...arabicA11y} maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.optionArabic, { color: look.ink }]}>
                 {option}
@@ -130,7 +147,11 @@ function Options({ v, options }: { v: QuestionView; options: string[] }) {
                 {option}
               </MixedText>
             )}
-            {mark ? <Icon name={mark === 'right' ? 'check' : 'close'} color={look.ink} size={18} /> : null}
+            {mark === 'right' || mark === 'wrong' ? (
+              <View style={styles.optionMark}>
+                <Icon name={mark === 'right' ? 'check' : 'close'} color={look.ink} size={18} />
+              </View>
+            ) : null}
           </Pressable>
         );
       })}
@@ -148,19 +169,21 @@ export function WordChips({ v, words }: { v: QuestionView; words: string[] }) {
         {words.map((word, i) => {
           const mark = markFor(v, i);
           const look = answerLook(j, mark);
+          const off = locked || mark === 'tried';
           return (
             <Pressable
               key={i}
               accessibilityRole="button"
               accessibilityLabel={copy.grammarWordChip(i + 1, words.length, word)}
-              accessibilityState={{ selected: mark !== null, disabled: locked }}
+              accessibilityState={{ selected: mark === 'right' || mark === 'wrong', disabled: off }}
               accessibilityValue={answerValue(mark)}
-              disabled={locked}
+              disabled={off}
               onPress={() => v.pick(i)}
               style={({ pressed }) => [
                 styles.chip,
                 { backgroundColor: look.bg, borderColor: look.border },
-                pressed && !locked ? { backgroundColor: j.goldFaint } : null,
+                look.dim ? styles.dim : null,
+                pressed && !off ? { backgroundColor: j.goldFaint } : null,
               ]}
             >
               <Text {...arabicA11y} maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.chipText, { color: look.ink }]}>
@@ -181,7 +204,8 @@ export function Builder({ v, english }: { v: QuestionView; english: string }) {
   if (answer.kind !== 'build') return null;
   const locked = v.answered;
   const n = shuffled.length;
-  const rowBorder = v.answered ? (v.wasRight ? j.chipOn : j.error) : j.outline;
+  const done = v.wasRight || v.revealed;
+  const rowBorder = v.answered ? (done ? j.chipOn : j.error) : j.outline;
   return (
     <View style={styles.builder}>
       <QuranCard caption={v.caption}>
@@ -196,6 +220,11 @@ export function Builder({ v, english }: { v: QuestionView; english: string }) {
         testID="grammar-build-answer"
         style={[styles.answerRow, { borderColor: rowBorder, borderStyle: v.answered ? 'solid' : 'dashed' }]}
       >
+        {answer.order.length === 0 ? (
+          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.placeholder, { color: j.muted }]}>
+            {copy.grammarBuildPlaceholder}
+          </Text>
+        ) : null}
         {answer.order.map((token, position) => (
           <Pressable
             key={`${token}-${position}`}
@@ -207,7 +236,7 @@ export function Builder({ v, english }: { v: QuestionView; english: string }) {
               void haptics.select();
               v.unplace(position);
             }}
-            style={[styles.chip, { backgroundColor: j.buttonFill, borderColor: j.buttonFill }]}
+            style={[styles.chip, done ? { backgroundColor: j.chipOn, borderColor: j.chipOn } : { backgroundColor: j.buttonFill, borderColor: j.buttonFill }]}
           >
             <Text {...arabicA11y} maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.chipText, { color: j.buttonInk }]}>
               {shuffled[token]}
@@ -279,7 +308,7 @@ function Body({ v, item }: { v: QuestionView; item: GrammarItem }) {
       return (
         <>
           <RootCard word={item.word} caption={v.caption} />
-          <Options v={v} options={item.options} />
+          <Options v={v} options={item.options} root />
         </>
       );
     case 'tap_word':
@@ -307,7 +336,7 @@ const styles = StyleSheet.create({
   body: { gap: 16 },
   prompt: { fontFamily: 'CrimsonPro-SemiBold', fontSize: 22, lineHeight: 29 },
   sentenceCard: { paddingHorizontal: 18, paddingVertical: 14, gap: 8 },
-  sentenceRow: { flexDirection: 'row-reverse', flexWrap: 'wrap', columnGap: 8, alignItems: 'stretch' },
+  sentenceRow: { width: '100%', flexDirection: 'row-reverse', flexWrap: 'wrap', columnGap: 8, alignItems: 'stretch' },
   sentenceWord: { fontFamily: 'AmiriQuran', writingDirection: 'rtl', textAlign: 'right' },
   blank: { flexDirection: 'row', alignItems: 'flex-end', gap: 4, paddingBottom: 14, minWidth: 64 },
   blankDash: { width: 8, height: 2, borderRadius: 1 },
@@ -324,14 +353,19 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 10,
   },
-  optionText: { fontFamily: 'Inter-Regular', fontSize: 17, lineHeight: 23, textAlign: 'center', flexShrink: 1 },
+  optionText: { fontFamily: 'Inter-Regular', fontSize: 17, lineHeight: 23, textAlign: 'center', flex: 1 },
+  optionMark: { flexShrink: 0 },
+  dim: { opacity: 0.45 },
+  placeholder: { flex: 1, fontFamily: 'Inter-Regular', fontSize: 15, lineHeight: 20, textAlign: 'center' },
   optionArabic: {
     fontFamily: 'AmiriQuran',
     fontSize: 24,
-    lineHeight: 48,
+    lineHeight: 36,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
     writingDirection: 'rtl',
     textAlign: 'center',
-    flexShrink: 1,
+    flex: 1,
   },
   chipRow: { flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 10 },
   chip: {
@@ -344,7 +378,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  chipText: { fontFamily: 'AmiriQuran', fontSize: 24, lineHeight: 48, writingDirection: 'rtl', textAlign: 'center' },
+  chipText: { fontFamily: 'AmiriQuran', fontSize: 24, lineHeight: 36, includeFontPadding: false, textAlignVertical: 'center', writingDirection: 'rtl', textAlign: 'center' },
   rootCard: { alignItems: 'center' },
   rootWord: { fontFamily: 'AmiriQuran', fontSize: 40, lineHeight: 80, writingDirection: 'rtl', textAlign: 'center' },
   smallLabel: { fontFamily: 'Inter-SemiBold', fontSize: 13, letterSpacing: 0.6, textTransform: 'uppercase' },

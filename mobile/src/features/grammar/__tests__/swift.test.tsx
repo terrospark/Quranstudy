@@ -235,7 +235,8 @@ describe('GrammarDrillSwift question', () => {
     expect(haptics.warn).toHaveBeenCalled();
     expect(mod(button(copy.grammarOptionChip(2, 3, 'verb')), 'accessibilityValue')).toBe(copy.grammarAnswerWrong);
     expect(screen.getByText(copy.grammarWrong)).toBeTruthy();
-    expect(mod(screen.getByText(mc.explanation), 'accessibilityHidden')).toBe(true);
+    expect(screen.queryByText(mc.explanation)).toBeNull();
+    expect(screen.getByText(copy.grammarWrongNudge)).toBeTruthy();
     expect(footer().getByRole('button', { name: copy.grammarNextQuestion })).toBeDisabled();
 
     await press(footer().getByRole('button', { name: copy.grammarTryAgain }));

@@ -33,7 +33,7 @@ export function Ornament() {
 
 /**
  * The end of a drill: score, what was newly mastered, the questions to revisit, and a way to
- * resend answers that did not save. Done / Practise again live in the drill screen's pinned
+ * resend answers that did not save. Done / More practice live in the drill screen's pinned
  * bottom bar.
  */
 export function GrammarSummary({ v }: { v: SummaryView }) {

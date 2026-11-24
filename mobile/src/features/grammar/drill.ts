@@ -72,7 +72,14 @@ export type QuestionState = {
   firstTryCorrect: boolean | null; // set on the first check only
   usedHint: boolean; // hint opened before the first check
   solved: boolean;
+  /** Choice types: options (or words) already picked wrong. They stay dimmed and cannot be picked again. */
+  tried: number[];
+  /** Wrong REVEAL_AFTER times: the right answer is shown and the learner may move on. Grading is unchanged. */
+  revealed: boolean;
 };
+
+/** After this many wrong checks on one question the right answer is shown, so nobody gets stuck. */
+export const REVEAL_AFTER = 2;
 
 export type DrillState = { questions: QuestionState[]; index: number; finished: boolean };
 export type DrillAction =
@@ -101,7 +108,7 @@ function shuffleTokens(tokens: readonly string[], random: () => number): string[
 const range = (n: number) => Array.from({ length: n }, (_, i) => i);
 
 function newQuestion(item: GrammarItem, random: () => number): QuestionState {
-  const base = { item, attempts: 0, firstTryCorrect: null, usedHint: false, solved: false };
+  const base = { item, attempts: 0, firstTryCorrect: null, usedHint: false, solved: false, tried: [], revealed: false };
   if (item.type === 'build_sentence') {
     const shuffled = shuffleTokens(item.tokens, random);
     return { ...base, shuffled, answer: { kind: 'build', order: [], pool: range(shuffled.length) } };
@@ -130,18 +137,44 @@ export function isCorrect(q: QuestionState): boolean {
   return answer.kind === 'choice' && answer.picked === item.answer;
 }
 
-/** Records one check: counts the attempt, grades the first one only, and marks it solved if right. */
-function checked(q: QuestionState): QuestionState {
-  const right = isCorrect(q);
-  return { ...q, attempts: q.attempts + 1, firstTryCorrect: q.firstTryCorrect ?? right, solved: right };
+/** The right answer laid out as this question's answer state (build: the shuffled tokens in order). */
+function rightAnswer(q: QuestionState): Answer {
+  const { item } = q;
+  if (item.type !== 'build_sentence') return { kind: 'choice', picked: item.answer };
+  const left = (q.shuffled ?? []).map((token, i) => ({ token, i }));
+  const order: number[] = [];
+  for (const token of item.tokens) {
+    const at = left.findIndex((x) => x.token === token);
+    if (at >= 0) order.push(left.splice(at, 1)[0]!.i);
+  }
+  return { kind: 'build', order, pool: left.map((x) => x.i) };
 }
 
+/**
+ * Records one check: counts the attempt, grades the first one only, and marks it solved if right.
+ * A wrong pick is remembered (so it stays dimmed); the REVEAL_AFTER-th wrong check reveals the answer.
+ */
+function checked(q: QuestionState): QuestionState {
+  const right = isCorrect(q);
+  const attempts = q.attempts + 1;
+  const base = { ...q, attempts, firstTryCorrect: q.firstTryCorrect ?? right, solved: right };
+  if (right) return base;
+  const { answer } = q;
+  const tried = answer.kind === 'choice' && answer.picked !== null ? [...q.tried, answer.picked] : q.tried;
+  if (attempts < REVEAL_AFTER) return { ...base, tried };
+  return { ...base, tried, revealed: true, answer: rightAnswer(q) };
+}
+
+/** Solved or revealed: the question is over and Next is open. */
+export const isDone = (q: QuestionState) => q.solved || q.revealed;
+
 function reduceQuestion(q: QuestionState, a: DrillAction): QuestionState {
-  if (q.solved) return q;
+  if (isDone(q)) return q;
   const { answer } = q;
   switch (a.type) {
     case 'pick': {
       if (answer.kind !== 'choice' || !Number.isInteger(a.option) || a.option < 0 || a.option >= optionCount(q.item)) return q;
+      if (q.tried.includes(a.option)) return q;
       return checked({ ...q, answer: { kind: 'choice', picked: a.option } });
     }
     case 'place': {
@@ -179,7 +212,7 @@ export function drillReducer(s: DrillState, a: DrillAction): DrillState {
   const current = s.questions[s.index];
   if (!current) return s;
   if (a.type === 'next') {
-    if (!current.solved) return s;
+    if (!isDone(current)) return s;
     return s.index + 1 >= s.questions.length ? { ...s, finished: true } : { ...s, index: s.index + 1 };
   }
   const updated = reduceQuestion(current, a);

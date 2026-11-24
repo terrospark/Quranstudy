@@ -5,7 +5,9 @@ import {
   drillSummary,
   initialDrillState,
   isCorrect,
+  isDone,
   pickDrillItems,
+  REVEAL_AFTER,
   shuffle,
   type DrillState,
 } from '../drill';
@@ -232,6 +234,60 @@ describe('choice questions', () => {
   it('choice actions for build (place/check) are ignored', () => {
     const s = start([mc('a', 't', 1)]);
     expect(run(s, { type: 'place', token: 0 }, { type: 'check' }, { type: 'unplace', position: 0 })).toEqual(s);
+  });
+});
+
+describe('tried options and the reveal', () => {
+  it('a wrong pick stays tried after retry and cannot be picked again', () => {
+    let s = run(start([mc('a', 't', 2)]), { type: 'pick', option: 0 }, { type: 'retry' });
+    expect(s.questions[0].tried).toEqual([0]);
+    const again = run(s, { type: 'pick', option: 0 });
+    expect(again).toEqual(s);
+    s = run(s, { type: 'pick', option: 2 });
+    expect(s.questions[0]).toMatchObject({ solved: true, tried: [0], revealed: false });
+  });
+
+  it(`reveals the right answer after ${REVEAL_AFTER} wrong checks; grading is unchanged and Next opens`, () => {
+    expect(REVEAL_AFTER).toBe(2);
+    let s = run(start([mc('a', 't', 2), mc('b', 't', 1)]), { type: 'pick', option: 0 }, { type: 'retry' });
+    expect(isDone(s.questions[0])).toBe(false);
+    expect(run(s, { type: 'next' })).toEqual(s);
+    s = run(s, { type: 'pick', option: 1 });
+    expect(s.questions[0]).toMatchObject({
+      solved: false, revealed: true, firstTryCorrect: false, attempts: 2, tried: [0, 1],
+      answer: { kind: 'choice', picked: 2 },
+    });
+    expect(isDone(s.questions[0])).toBe(true);
+    // Over: no more picks, retries or hints.
+    expect(run(s, { type: 'retry' }, { type: 'pick', option: 2 }, { type: 'hint' })).toEqual(s);
+    s = run(s, { type: 'next' });
+    expect(s.index).toBe(1);
+    expect(drillSummary(s).missed.map((q) => q.item.id)).toEqual(['a']);
+  });
+
+  it('tap_word reveals too', () => {
+    const s = run(start([tap('w', 't')]), { type: 'pick', option: 0 }, { type: 'retry' }, { type: 'pick', option: 1 });
+    expect(s.questions[0]).toMatchObject({ revealed: true, tried: [0, 1], answer: { kind: 'choice', picked: 2 } });
+  });
+
+  it('build_sentence reveals the tokens in the right order, duplicates included', () => {
+    let s = start([build('b', 't', ['x', 'y', 'x', 'z'])], 3);
+    const shuffled = s.questions[0].shuffled ?? [];
+    const wrong = () => {
+      const pool = (s.questions[0].answer as { pool: number[] }).pool;
+      s = run(s, ...pool.map((token) => ({ type: 'place' as const, token })), { type: 'check' });
+    };
+    // The shuffle never starts in the right order, so placing the pool as-is is wrong.
+    wrong();
+    expect(s.questions[0]).toMatchObject({ revealed: false, tried: [] });
+    s = run(s, { type: 'retry' });
+    wrong();
+    const q = s.questions[0];
+    expect(q.revealed).toBe(true);
+    expect(q.solved).toBe(false);
+    const a = q.answer as { order: number[]; pool: number[] };
+    expect(a.pool).toEqual([]);
+    expect(a.order.map((i) => shuffled[i])).toEqual(['x', 'y', 'x', 'z']);
   });
 });
 

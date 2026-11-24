@@ -19,7 +19,7 @@ const centred = [multilineTextAlignment('center' as const), frame({ maxWidth: In
 
 /**
  * The end of a drill in SwiftUI: the star, the score, what was newly mastered, a way to resend
- * answers that did not save, and the questions to revisit. Done / Practise again sit in the
+ * answers that did not save, and the questions to revisit. Done / More practice sit in the
  * drill page's pinned footer.
  */
 export function GrammarSummarySwift({ v }: { v: SummaryView }) {

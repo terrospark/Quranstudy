@@ -261,6 +261,22 @@ describe('review sending', () => {
 });
 
 describe('answering', () => {
+  it('after two wrong checks the answer is revealed and Next opens, with only the first check sent', async () => {
+    const h = await topicDrill();
+    await act(async () => { question(h).pick(0); });
+    await act(async () => { question(h).retry(); });
+    expect(question(h)).toMatchObject({ answered: false, revealed: false, question: { tried: [0] } });
+    await act(async () => { question(h).pick(2); });
+    expect(question(h)).toMatchObject({ answered: true, wasRight: false, revealed: true, question: { answer: { picked: 1 } } });
+    // No retry once revealed; Next moves on.
+    await act(async () => { question(h).retry(); });
+    expect(question(h).revealed).toBe(true);
+    expect(mutateAsync).toHaveBeenCalledTimes(1);
+    expect(mutateAsync).toHaveBeenLastCalledWith(expect.objectContaining({ itemId: 'mc1', correctFirstTry: false }));
+    await act(async () => { question(h).next(); });
+    expect(question(h)).toMatchObject({ index: 1, answered: false, revealed: false });
+  });
+
   it('blocks pick/place/unplace/check after a wrong answer until retry', async () => {
     const h = await topicDrill();
     await act(async () => { question(h).pick(0); });

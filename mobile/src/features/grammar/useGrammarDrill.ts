@@ -16,6 +16,7 @@ import {
   drillReducer,
   drillSummary,
   initialDrillState,
+  isDone,
   pickDrillItems,
   type DrillAction,
   type DrillScope,
@@ -72,10 +73,15 @@ export type DrillView =
       /** "Al-Fatiha 1:5" for a Quran sentence, else null. */
       caption: string | null;
       topic: GrammarTopic;
-      /** This answer has been checked (right, or wrong and waiting for `retry`). */
+      /** This answer has been checked (right, wrong and waiting for `retry`, or revealed). */
       answered: boolean;
       /** Checked and right. False while unanswered or after a wrong check. */
       wasRight: boolean;
+      /**
+       * Wrong REVEAL_AFTER times: the right answer is filled in, the explanation shows, and Next is
+       * open. `wasRight` stays false.
+       */
+      revealed: boolean;
       /**
        * After a wrong check these four do nothing until `retry` is called (the screen shows "Try
        * again"); they never retry on the learner's behalf.
@@ -307,7 +313,7 @@ export function useGrammarDrill({ topicId, onDone }: GrammarDrillParams = {}): D
     } else if (before && after && after.attempts > before.attempts) {
       // A check. Haptic every time; the server hears only about the first.
       void (after.solved ? haptics.success() : haptics.warn());
-      next = { ...next, locked: !after.solved };
+      next = { ...next, locked: !isDone(after) };
       if (before.attempts === 0 && !s.reviews.has(after.item.id)) {
         s.reviews.set(after.item.id, {
           itemId: after.item.id,
@@ -384,8 +390,9 @@ export function useGrammarDrill({ topicId, onDone }: GrammarDrillParams = {}): D
     question: q,
     caption: sourceCaption(q.item.source, chapterName),
     topic,
-    answered: q.solved || session.locked,
+    answered: isDone(q) || session.locked,
     wasRight: q.solved,
+    revealed: q.revealed,
     pick: (option) => act({ type: 'pick', option }),
     place: (token) => act({ type: 'place', token }),
     unplace: (position) => act({ type: 'unplace', position }),

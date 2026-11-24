@@ -11,6 +11,7 @@ import {
   buttonBorderShape,
   buttonStyle,
   controlSize,
+  disabled,
   foregroundStyle,
   frame,
   multilineTextAlignment,
@@ -29,7 +30,8 @@ import { useJariya } from '../../../theme/theme';
 import { FADE_MS } from '../../../theme/motion';
 import { useA11y } from '../../../ui/a11y';
 import { SwiftButton, SwiftIconButton, SwiftLoading, SwiftPage, SwiftRNHostView, swiftFont } from '../../../ui/swift';
-import { Builder, Caption, isArabic, markFor, RootCard, SentenceCard, WordChips, type QuestionView } from '../ItemBody';
+import { Builder, Caption, isArabic, markFor, RootCard, SentenceCard, spacedRoot, WordChips, type QuestionView } from '../ItemBody';
+import { isolateArabic } from '../MixedText';
 import { RuleCard } from '../RuleCard';
 import { useGrammarDrill } from '../useGrammarDrill';
 import { GrammarSummarySwift } from './GrammarSummarySwift';
@@ -43,26 +45,30 @@ interface Props {
 }
 
 /** Full-width native answer buttons, like QuizSwift's: they wrap and grow with their text. */
-function Options({ v, options }: { v: QuestionView; options: string[] }) {
+function Options({ v, options, root = false }: { v: QuestionView; options: string[]; root?: boolean }) {
   const j = useJariya();
   return (
     <VStack spacing={10} modifiers={[frame({ maxWidth: Infinity })]}>
-      {options.map((option, i) => {
+      {options.map((stored, i) => {
+        const option = root ? spacedRoot(stored) : stored;
         const mark = markFor(v, i);
-        const ink = mark === 'right' ? j.buttonInk : mark === 'wrong' ? j.error : j.ink;
+        const locked = v.answered || mark === 'tried';
+        const ink = mark === 'right' ? j.buttonInk : mark === 'wrong' ? j.error : mark === 'tried' ? j.muted : j.ink;
         return (
           <Button
-            key={`${i}-${option}`}
+            key={`${i}-${stored}`}
             // Not disabled once answered: a disabled button greys out its tint, and the colours are
             // the feedback. A tap after an answer does nothing (the next try starts from Try again).
             onPress={() => {
-              if (!v.answered) v.pick(i);
+              if (!locked) v.pick(i);
             }}
             modifiers={[
               buttonStyle(mark === 'right' ? 'borderedProminent' : 'bordered'),
               buttonBorderShape('roundedRectangle'),
               controlSize('large'),
               tint(mark === 'right' ? j.chipOn : mark === 'wrong' ? j.error : j.ink),
+              ...(mark === 'tried' ? [opacity(0.45), disabled(true)] : []),
+              ...(v.answered ? [disabled(true)] : []),
               accessibilityLabel(copy.grammarOptionChip(i + 1, options.length, option)),
               ...(mark ? [accessibilityAddTraits(['isSelected'])] : []),
               ...(mark ? [accessibilityValue(mark === 'right' ? copy.grammarAnswerRight : copy.grammarAnswerWrong)] : []),
@@ -83,7 +89,7 @@ function Options({ v, options }: { v: QuestionView; options: string[] }) {
               >
                 {option}
               </Text>
-              {mark ? <Image systemName={mark === 'right' ? 'checkmark' : 'xmark'} size={15} color={ink} /> : null}
+              {mark === 'right' || mark === 'wrong' ? <Image systemName={mark === 'right' ? 'checkmark' : 'xmark'} size={15} color={ink} /> : null}
             </HStack>
           </Button>
         );
@@ -131,7 +137,7 @@ function Body({ v }: { v: QuestionView }) {
           <SwiftRNHostView>
             <RootCard word={item.word} caption={v.caption} />
           </SwiftRNHostView>
-          <Options v={v} options={item.options} />
+          <Options v={v} options={item.options} root />
         </>
       );
     case 'tap_word':
@@ -172,20 +178,21 @@ function SaveNote({ v }: { v: QuestionView }) {
 function Explanation({ v }: { v: QuestionView }) {
   const j = useJariya();
   const { reduceMotion } = useA11y();
-  const status = v.wasRight ? copy.grammarRight : copy.grammarWrong;
-  const explanation = v.question.item.explanation;
+  const showBody = v.wasRight || v.revealed;
+  const status = v.wasRight ? copy.grammarRight : v.revealed ? copy.grammarRevealed : copy.grammarWrong;
+  const explanation = isolateArabic(v.question.item.explanation);
   // VoiceOver hears the result once, as it appears.
   useEffect(() => {
     if (!v.answered) return;
-    AccessibilityInfo.announceForAccessibility(v.wasRight ? `${status} ${explanation}` : status);
-  }, [v.answered, v.wasRight, status, explanation]);
+    AccessibilityInfo.announceForAccessibility(showBody ? `${status} ${explanation}` : `${status}. ${copy.grammarWrongNudge}`);
+  }, [v.answered, showBody, status, explanation]);
 
   const fade = (on: boolean) => [
     opacity(on ? 1 : 0),
     ...(reduceMotion ? [] : [animation(Animation.easeInOut({ duration: FADE_MS / 1000 }), on)]),
   ];
-  const colour = v.wasRight ? j.chipOn : j.error;
-  const wrong = v.answered && !v.wasRight;
+  const colour = v.wasRight ? j.chipOn : v.revealed ? j.accent : j.error;
+  const wrong = v.answered && !v.wasRight && !v.revealed;
   return (
     <VStack
       testID="grammar-explanation"
@@ -200,12 +207,12 @@ function Explanation({ v }: { v: QuestionView }) {
       ]}
     >
       <HStack spacing={8} alignment="center">
-        <Image systemName={v.wasRight ? 'checkmark.circle.fill' : 'xmark.circle'} size={18} color={colour} />
+        <Image systemName={v.wasRight ? 'checkmark.circle.fill' : v.revealed ? 'lightbulb.fill' : 'xmark.circle'} size={18} color={colour} />
         {/* Before an answer this holds the longer line, so the reserved space fits either. */}
         <Text modifiers={[swiftFont('uiSemiBold', 16), foregroundStyle(colour)]}>{v.answered ? status : copy.grammarWrong}</Text>
       </HStack>
-      <Text modifiers={[swiftFont('reading', 18), foregroundStyle(j.ink), accessibilityHidden(!v.wasRight), ...fade(v.wasRight)]}>
-        {explanation}
+      <Text modifiers={[swiftFont('reading', 18), foregroundStyle(showBody ? j.ink : j.soft), accessibilityHidden(!v.answered), ...fade(v.answered)]}>
+        {showBody ? explanation : copy.grammarWrongNudge}
       </Text>
     </VStack>
   );
@@ -214,7 +221,8 @@ function Explanation({ v }: { v: QuestionView }) {
 /** "Try again" after a wrong answer, "Check" for an unchecked build; Next is always there. */
 function QuestionActions({ v }: { v: QuestionView }) {
   const { answer } = v.question;
-  const wrong = v.answered && !v.wasRight;
+  const wrong = v.answered && !v.wasRight && !v.revealed;
+  const canAdvance = v.wasRight || v.revealed;
   const build = answer.kind === 'build';
   return (
     <HStack spacing={12}>
@@ -222,9 +230,9 @@ function QuestionActions({ v }: { v: QuestionView }) {
       {build && !v.answered ? <SwiftButton label={copy.grammarCheck} disabled={answer.pool.length > 0} onPress={v.check} /> : null}
       <SwiftButton
         label={copy.grammarNextQuestion}
-        variant={v.wasRight ? 'filled' : 'outlined'}
+        variant={canAdvance ? 'filled' : 'outlined'}
         tone="teal"
-        disabled={!v.wasRight}
+        disabled={!canAdvance}
         onPress={v.next}
       />
     </HStack>

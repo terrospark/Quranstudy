@@ -14,6 +14,7 @@ import {
 } from '../../../api/grammar';
 import { useActiveLearnerId, useChapters } from '../../../api/queries';
 import { copy } from '../../../copy';
+import { isolateArabic } from '../MixedText';
 import { haptics } from '../../../haptics';
 import { GrammarDrill } from '../GrammarDrill';
 import { GrammarHome } from '../GrammarHome';
@@ -189,7 +190,7 @@ describe('GrammarDrill item types', () => {
   ];
   it.each(choiceCases)('%s renders and a right pick shows the explanation', async (_, item, right) => {
     await drill([item]);
-    expect(screen.getByText(item.prompt)).toBeTruthy();
+    expect(screen.getByText(isolateArabic(item.prompt))).toBeTruthy();
     expect(screen.getByText(copy.grammarProgress(1, 1))).toBeTruthy();
     // The explanation is reserved (mounted) but hidden until answered; Next is mounted but disabled.
     expect(explanationHidden()).toBe(true);
@@ -199,7 +200,7 @@ describe('GrammarDrill item types', () => {
     await press(screen.getByRole('button', { name: copy.grammarOptionChip(1, options.length, right) }));
     expect(explanationHidden()).toBe(false);
     expect(screen.getByText(copy.grammarRight)).toBeTruthy();
-    expect(screen.getByText(item.explanation)).toBeTruthy();
+    expect(screen.getByText(isolateArabic(item.explanation))).toBeTruthy();
     expect(screen.getByRole('button', { name: copy.grammarOptionChip(1, options.length, right) }).props.accessibilityValue).toEqual({
       text: copy.grammarAnswerRight,
     });
@@ -222,7 +223,7 @@ describe('GrammarDrill item types', () => {
     await drill([tap]);
     await press(screen.getByRole('button', { name: copy.grammarWordChip(1, 3, 'ذَهَبَ') }));
     expect(explanationHidden()).toBe(false);
-    expect(screen.getByText(tap.explanation)).toBeTruthy();
+    expect(screen.getByText(isolateArabic(tap.explanation))).toBeTruthy();
   });
 
   it('a wrong pick shows Try again and gives nothing away', async () => {
@@ -364,7 +365,7 @@ describe('GrammarDrill phases', () => {
 
     expect(screen.getByText(copy.grammarScore(1, 2))).toBeTruthy();
     expect(screen.getByText(copy.grammarRevisit)).toBeTruthy();
-    expect(screen.getByText(mc.prompt)).toBeTruthy();
+    expect(screen.getByText(isolateArabic(mc.prompt))).toBeTruthy();
     expect(screen.getByText('noun')).toBeTruthy();
     expect(screen.queryByText(tap.prompt)).toBeNull();
 

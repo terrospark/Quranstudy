@@ -1,4 +1,4 @@
-import { Children, useEffect, useRef, type ComponentRef, type ReactNode } from 'react';
+import { Children, useCallback, useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { AccessibilityInfo, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -13,7 +13,7 @@ import { ActionButton } from '../../ui/primitives/ActionButton';
 import { Card } from '../../ui/primitives/Card';
 import { Shimmer } from '../../ui/Shimmer';
 import { GrammarSummary } from './GrammarSummary';
-import { ItemBody, type QuestionView } from './ItemBody';
+import { ItemBody, tryNumber, type QuestionView } from './ItemBody';
 import { MixedText } from './MixedText';
 import { RuleSheet } from './RuleCard';
 import { useGrammarDrill } from './useGrammarDrill';
@@ -31,28 +31,47 @@ interface FrameProps {
   onHint?: () => void;
   /** The pinned bottom bar; it sits above the home indicator and never scrolls away. */
   footer?: ReactNode;
-  /** Each new value scrolls the body back to the top (a new question opens at its prompt). */
-  scrollKey?: number;
+  /** Each new value scrolls the body back to the top (a new question, or a new try, opens at its prompt). */
+  scrollKey?: string | number;
+  /** Drawn after the children: the explanation and the save note, the part `reveal` brings into view. */
+  tail?: ReactNode;
   /**
-   * While truthy, each new value scrolls the body to its end, so the explanation (and a save note
-   * that appears under it later) below the fold comes into view.
+   * While truthy, each new value scrolls the body just far enough that the bottom of `tail` is in
+   * view, and not at all when it already is, so the question stays on screen above it.
    */
-  revealEnd?: string | false;
+  reveal?: string | false;
   children: ReactNode;
 }
 
+/** Room left under the revealed card when the body scrolls to it (the body's own bottom padding). */
+const REVEAL_MARGIN = 24;
+
 /** Top bar (close, "3 of 10", Hint), a scrolling body, and a pinned, safe-area-aware bottom bar. */
-function Frame({ onClose, progress, onHint, footer, scrollKey, revealEnd, children }: FrameProps) {
+function Frame({ onClose, progress, onHint, footer, scrollKey, tail, reveal, children }: FrameProps) {
   const j = useJariya();
   const insets = useSafeAreaInsets();
   const { reduceMotion } = useA11y();
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  const viewport = useRef(0);
+  const offset = useRef(0);
+  const tailBottom = useRef<number | null>(null);
+  const revealing = useRef(reveal);
   useEffect(() => {
+    revealing.current = reveal;
+  }, [reveal]);
+  useEffect(() => {
+    offset.current = 0;
     scroll.current?.scrollTo({ y: 0, animated: false });
   }, [scrollKey]);
+  // The least scroll that shows the whole tail; none when it already fits.
+  const bringTailIntoView = useCallback(() => {
+    if (!revealing.current || tailBottom.current === null || viewport.current === 0) return;
+    const target = tailBottom.current + REVEAL_MARGIN - viewport.current;
+    if (target > offset.current + 1) scroll.current?.scrollTo({ y: target, animated: !reduceMotion });
+  }, [reduceMotion]);
   useEffect(() => {
-    if (revealEnd) scroll.current?.scrollToEnd({ animated: !reduceMotion });
-  }, [revealEnd, reduceMotion]);
+    if (reveal) bringTailIntoView();
+  }, [reveal, bringTailIntoView]);
   return (
     <View style={[styles.screen, { backgroundColor: j.bg, paddingTop: insets.top }]}>
       <View style={styles.header}>
@@ -108,8 +127,28 @@ function Frame({ onClose, progress, onHint, footer, scrollKey, revealEnd, childr
         style={styles.scroll}
         contentContainerStyle={[styles.body, !footer && { paddingBottom: insets.bottom + 24 }]}
         keyboardShouldPersistTaps="handled"
+        scrollEventThrottle={32}
+        onScroll={(e) => {
+          offset.current = e.nativeEvent.contentOffset.y;
+        }}
+        onLayout={(e) => {
+          viewport.current = e.nativeEvent.layout.height;
+        }}
       >
         {children}
+        {tail ? (
+          <View
+            style={styles.tail}
+            onLayout={(e) => {
+              const { y, height } = e.nativeEvent.layout;
+              tailBottom.current = y + height;
+              // A save note can grow the tail after the answer; keep its bottom in view.
+              bringTailIntoView();
+            }}
+          >
+            {tail}
+          </View>
+        ) : null}
       </ScrollView>
       {footer ? (
         <View
@@ -137,59 +176,69 @@ function Message({ text, action, onAction, secondary }: { text: string; action: 
 }
 
 /**
- * The explanation card. Its space is reserved from the first render of a question (it is drawn,
- * invisible and hidden from screen readers, until the answer is checked), so nothing below it
- * jumps. Right: "That's right!" and the explanation. Wrong: "Not quite", nothing given away.
+ * What follows a checked answer. The explanation card's space is reserved from the first render of
+ * a question (drawn invisible and hidden from screen readers), so nothing jumps when it appears.
+ * Right: "That's right!" and the explanation. After two wrong tries: "Here's the right answer" and
+ * the explanation. A wrong try: only a slim "Not quite" banner with a nudge, nothing given away.
  */
 function Explanation({ v }: { v: QuestionView }) {
   const j = useJariya();
   const { reduceMotion } = useA11y();
-  const shown = useSharedValue(v.answered ? 1 : 0);
-  const body = useSharedValue(v.wasRight ? 1 : 0);
+  const done = v.wasRight || v.revealed;
+  const wrong = v.answered && !done;
+  const shown = useSharedValue(done ? 1 : 0);
+  const banner = useSharedValue(wrong ? 1 : 0);
   useEffect(() => {
     const to = (x: number) => (reduceMotion ? x : withTiming(x, { duration: FADE_MS }));
-    shown.value = to(v.answered ? 1 : 0);
-    body.value = to(v.wasRight ? 1 : 0);
-  }, [v.answered, v.wasRight, reduceMotion, shown, body]);
+    shown.value = to(done ? 1 : 0);
+    banner.value = to(wrong ? 1 : 0);
+  }, [done, wrong, reduceMotion, shown, banner]);
   const cardStyle = useAnimatedStyle(() => ({ opacity: shown.value }));
-  const bodyStyle = useAnimatedStyle(() => ({ opacity: body.value }));
+  const bannerStyle = useAnimatedStyle(() => ({ opacity: banner.value }));
 
-  const status = v.wasRight ? copy.grammarRight : copy.grammarWrong;
-  // Android reads the live region below; iOS ignores live regions, so it gets one explicit announcement.
+  const status = v.wasRight ? copy.grammarRight : v.revealed ? copy.grammarRevealed : copy.grammarWrong;
+  const spoken = done ? `${status} ${v.question.item.explanation}` : `${copy.grammarWrong}. ${copy.grammarWrongNudge}`;
+  // Android reads the live regions below; iOS ignores live regions, so it gets one explicit announcement.
   useEffect(() => {
     if (Platform.OS !== 'ios' || !v.answered) return;
-    AccessibilityInfo.announceForAccessibility(v.wasRight ? `${status} ${v.question.item.explanation}` : status);
-  }, [v.answered, v.wasRight, status, v.question.item.explanation]);
+    AccessibilityInfo.announceForAccessibility(spoken);
+  }, [v.answered, spoken]);
 
-  const hidden = !v.answered;
+  if (wrong) {
+    return (
+      <Animated.View testID="grammar-wrong-banner" style={[styles.banner, { backgroundColor: j.card }, bannerStyle]}>
+        <Icon name="close" color={j.error} size={18} />
+        <View style={styles.bannerText}>
+          <Text accessibilityLiveRegion="polite" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.status, { color: j.error }]}>
+            {copy.grammarWrong}
+          </Text>
+          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.nudge, { color: j.soft }]}>
+            {copy.grammarWrongNudge}
+          </Text>
+        </View>
+      </Animated.View>
+    );
+  }
+
+  const colour = v.wasRight || !v.answered ? j.chipOn : j.accent;
   return (
     <Animated.View
       testID="grammar-explanation"
-      accessibilityElementsHidden={hidden}
-      importantForAccessibility={hidden ? 'no-hide-descendants' : 'auto'}
+      accessibilityElementsHidden={!done}
+      importantForAccessibility={done ? 'auto' : 'no-hide-descendants'}
       style={cardStyle}
     >
-      <Card style={[styles.explain, v.answered && !v.wasRight ? { borderColor: j.error } : null]}>
+      <Card style={styles.explain}>
         <View style={styles.statusRow}>
-          <Icon name={v.wasRight ? 'check' : 'close'} color={v.wasRight ? j.chipOn : j.error} size={18} />
-          <Text
-            accessibilityLiveRegion="polite"
-            maxFontSizeMultiplier={MAX_FONT_SCALE}
-            style={[styles.status, { color: v.wasRight ? j.chipOn : j.error }]}
-          >
+          <Icon name={v.revealed ? 'info' : 'check'} color={colour} size={18} />
+          <Text accessibilityLiveRegion="polite" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.status, { color: colour }]}>
             {/* Before an answer this holds the longer line, so the reserved space fits either. */}
-            {v.answered ? status : copy.grammarWrong}
+            {done ? status : copy.grammarRevealed}
           </Text>
         </View>
-        <Animated.View
-          style={bodyStyle}
-          accessibilityElementsHidden={!v.wasRight}
-          importantForAccessibility={v.wasRight ? 'auto' : 'no-hide-descendants'}
-        >
-          <MixedText maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.explainText, { color: j.ink }]}>
-            {v.question.item.explanation}
-          </MixedText>
-        </Animated.View>
+        <MixedText maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.explainText, { color: j.ink }]}>
+          {v.question.item.explanation}
+        </MixedText>
       </Card>
     </Animated.View>
   );
@@ -222,24 +271,50 @@ function SaveNote({ v }: { v: QuestionView }) {
   return null;
 }
 
-/** Past this OS text scale the footer buttons stack. */
+/** Past this OS text scale the footer buttons always stack. */
 const STACK_FONT_SCALE = 1.4;
+/** Below this row width two buttons always stack (a half-width button is under 160 pt on a 320 pt phone). */
+const STACK_WIDTH = 360;
+/** An ActionButton's height with a one-line label, plus a little slack; a taller one has wrapped. */
+const BUTTON_ONE_LINE = 64;
 
-/** Two buttons side by side, stacked once text is large enough that a label would not fit a half-width button. */
+/**
+ * Two buttons side by side; stacked on a narrow screen, at large text, or whenever a label would
+ * wrap in a half-width button (each button reports its height; one taller than the other means a
+ * wrapped label).
+ */
 function ActionRow({ children }: { children: ReactNode }) {
-  const { fontScale } = useWindowDimensions();
-  const stacked = fontScale >= STACK_FONT_SCALE;
+  const { fontScale, width } = useWindowDimensions();
+  const [wraps, setWraps] = useState(false);
+  const heights = useRef<number[]>([]);
+  const slots = Children.toArray(children).filter(Boolean);
+  const stack = slots.length > 1 && (fontScale >= STACK_FONT_SCALE || width < STACK_WIDTH || wraps);
   return (
-    <View style={[styles.actions, stacked && styles.actionsStacked]}>
-      {Children.map(children, (child) => (child ? <View style={stacked ? undefined : styles.actionSlot}>{child}</View> : null))}
+    <View style={[styles.actions, stack && styles.actionsStacked]}>
+      {slots.map((child, i) => (
+        <View
+          key={i}
+          style={stack ? undefined : styles.actionSlot}
+          onLayout={(e) => {
+            if (stack) return;
+            heights.current[i] = e.nativeEvent.layout.height;
+            const [a = 0, b = 0] = heights.current;
+            if (Math.abs(a - b) > 4 || Math.max(a, b) > BUTTON_ONE_LINE) setWraps(true);
+          }}
+        >
+          {child}
+        </View>
+      ))}
     </View>
   );
 }
 
+
 /** "Try again" after a wrong answer, "Check" for an unchecked build; Next is always there. */
 function QuestionActions({ v }: { v: QuestionView }) {
   const { answer } = v.question;
-  const wrong = v.answered && !v.wasRight;
+  const done = v.wasRight || v.revealed;
+  const wrong = v.answered && !done;
   const build = answer.kind === 'build';
   let left: ReactNode = null;
   if (wrong) left = <ActionButton label={copy.grammarTryAgain} variant="outline" onPress={v.retry} />;
@@ -251,9 +326,9 @@ function QuestionActions({ v }: { v: QuestionView }) {
       {left}
       <ActionButton
         label={copy.grammarNextQuestion}
-        variant={v.wasRight ? 'filled' : 'outline'}
-        tone={v.wasRight ? 'teal' : undefined}
-        disabled={!v.wasRight}
+        variant={done ? 'filled' : 'outline'}
+        tone={done ? 'teal' : undefined}
+        disabled={!done}
         onPress={v.next}
       />
     </ActionRow>
@@ -318,9 +393,16 @@ export function GrammarDrill({ topicId, onClose }: Props) {
           onClose={onClose}
           progress={{ index: v.index, total: v.total }}
           onHint={v.hint}
-          scrollKey={v.index}
-          revealEnd={v.answered && `${v.index}:${v.saveFailed}:${v.savedOffline}`}
+          // A new try counts as a new key: after Try again the question opens at its prompt again.
+          scrollKey={`${v.index}:${tryNumber(v)}`}
+          reveal={(v.wasRight || v.revealed) && `${v.index}:${v.saveFailed}:${v.savedOffline}`}
           footer={<QuestionActions v={v} />}
+          tail={
+            <>
+              <SaveNote v={v} />
+              <Explanation key={`explain-${v.index}`} v={v} />
+            </>
+          }
         >
           {topicId ? null : (
             <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.topicTag, { color: j.accent }]}>
@@ -328,8 +410,6 @@ export function GrammarDrill({ topicId, onClose }: Props) {
             </Text>
           )}
           <ItemBody key={`body-${v.index}`} v={v} />
-          <SaveNote v={v} />
-          <Explanation key={`explain-${v.index}`} v={v} />
           <RuleSheet topic={v.topic} visible={v.hintOpen} onClose={v.closeHint} />
         </Frame>
       );
@@ -366,7 +446,11 @@ const styles = StyleSheet.create({
   messageText: { fontFamily: 'CrimsonPro-Regular', fontSize: 20, lineHeight: 28, textAlign: 'center' },
   loading: { gap: 16 },
   topicTag: { fontFamily: 'Inter-SemiBold', fontSize: 13, letterSpacing: 0.6, textTransform: 'uppercase' },
+  tail: { gap: 16 },
   explain: { padding: 16, gap: 8 },
+  banner: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 12 },
+  bannerText: { flex: 1, gap: 2 },
+  nudge: { fontFamily: 'Inter-Regular', fontSize: 15, lineHeight: 21 },
   statusRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   status: { fontFamily: 'Inter-SemiBold', fontSize: 16, lineHeight: 22, flexShrink: 1 },
   explainText: { fontFamily: 'CrimsonPro-Regular', fontSize: 17, lineHeight: 25 },
