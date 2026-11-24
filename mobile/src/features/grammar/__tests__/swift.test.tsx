@@ -307,13 +307,20 @@ describe('GrammarDrillSwift question', () => {
   });
 
   it('Hint opens the Rule Card in the native sheet, and its close button shuts it', async () => {
+    // The module object itself (not an `import *` copy), so the screen renders through the spy.
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const sheetSpy = jest.spyOn(require('@expo/ui/swift-ui') as typeof import('@expo/ui/swift-ui'), 'BottomSheet');
+    const presented = () => sheetSpy.mock.calls.at(-1)?.[0].isPresented;
     await drill([mc]);
+    expect(presented()).toBe(false);
     expect(screen.queryByTestId('grammar-rule-sheet')).toBeNull();
     await press(button(copy.grammarHint));
     const sheet = within(screen.getByTestId('grammar-rule-sheet'));
     expect(sheet.getByText('Rule of t1')).toBeTruthy();
     expect(sheet.getByText('a book')).toBeTruthy();
+    expect(presented()).toBe(true);
     await press(sheet.getByRole('button', { name: copy.readerClose }));
+    expect(presented()).toBe(false);
     // The content stays until the sheet reports it has slid away; the hook's flag is closed.
     expect(screen.getByTestId('grammar-rule-sheet')).toBeTruthy();
   });

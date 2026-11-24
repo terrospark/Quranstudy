@@ -1,7 +1,16 @@
 import type { ReactNode } from 'react';
-import { PixelRatio, View } from 'react-native';
+import { PixelRatio, StyleSheet, View } from 'react-native';
 import { Text, VStack } from '@expo/ui/swift-ui';
-import { font, foregroundStyle, frame, multilineTextAlignment, padding } from '@expo/ui/swift-ui/modifiers';
+import {
+  background,
+  cornerRadius,
+  font,
+  strokeBorder,
+  foregroundStyle,
+  frame,
+  multilineTextAlignment,
+  padding,
+} from '@expo/ui/swift-ui/modifiers';
 import { useJariya } from '../../../theme/theme';
 import { MAX_FONT_SCALE } from '../../../theme/type';
 import { arabicA11y } from '../../../ui/a11y';
@@ -83,4 +92,18 @@ export function SwiftMessage({
       {secondary}
     </VStack>
   );
+}
+
+/** The RN Card's surface as SwiftUI modifiers: card colour, a 16 pt radius and a hairline border. */
+export function cardSurface(j: ReturnType<typeof useJariya>, border?: string) {
+  return [
+    background(j.card),
+    cornerRadius(16),
+    strokeBorder({
+      content: border ?? j.cardBorder,
+      style: { lineWidth: StyleSheet.hairlineWidth },
+      shape: 'roundedRectangle',
+      cornerRadius: 16,
+    }),
+  ];
 }

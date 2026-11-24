@@ -3,20 +3,17 @@ import { View } from 'react-native';
 import { Text, VStack } from '@expo/ui/swift-ui';
 import {
   accessibilityAddTraits,
-  background,
-  cornerRadius,
   foregroundStyle,
   frame,
   multilineTextAlignment,
   padding,
-  strokeBorder,
 } from '@expo/ui/swift-ui/modifiers';
 import { copy } from '../../../copy';
 import { useJariya } from '../../../theme/theme';
-import { SwiftButton, SwiftCard, SwiftRNHostView, swiftFont } from '../../../ui/swift';
+import { SwiftButton, SwiftRNHostView, swiftFont } from '../../../ui/swift';
 import { Ornament, type SummaryView } from '../GrammarSummary';
 import { isArabic } from '../ItemBody';
-import { HostedArabic } from './shared';
+import { cardSurface, HostedArabic } from './shared';
 
 const centred = [multilineTextAlignment('center' as const), frame({ maxWidth: Infinity })];
 
@@ -60,18 +57,7 @@ export function GrammarSummarySwift({ v }: { v: SummaryView }) {
         <VStack
           testID="grammar-unsaved"
           spacing={10}
-          modifiers={[
-            padding({ horizontal: 14, vertical: 12 }),
-            frame({ maxWidth: Infinity }),
-            background(j.card),
-            cornerRadius(14),
-            strokeBorder({
-              content: j.outline,
-              style: { lineWidth: 1 },
-              shape: 'roundedRectangle',
-              cornerRadius: 14,
-            }),
-          ]}
+          modifiers={[padding({ horizontal: 14, vertical: 12 }), frame({ maxWidth: Infinity }), ...cardSurface(j, j.outline)]}
         >
           <Text modifiers={[swiftFont('ui', 15), foregroundStyle(j.soft), ...centred]}>{copy.grammarUnsaved(v.unsaved)}</Text>
           <SwiftButton label={copy.quizRetry} variant="outlined" fill={false} disabled={retrying} onPress={retryUnsaved} />
@@ -84,7 +70,12 @@ export function GrammarSummarySwift({ v }: { v: SummaryView }) {
             {copy.grammarRevisit}
           </Text>
           {v.missed.map((m, i) => (
-            <SwiftCard key={i}>
+            <VStack
+              key={i}
+              alignment="leading"
+              spacing={8}
+              modifiers={[padding({ all: 18 }), frame({ maxWidth: Infinity, alignment: 'leading' }), ...cardSurface(j)]}
+            >
               {m.arabic ? (
                 <HostedArabic text={m.arabic.split('____').join(' … ')} size={22} align="right" />
               ) : m.english ? (
@@ -96,7 +87,7 @@ export function GrammarSummarySwift({ v }: { v: SummaryView }) {
               ) : (
                 <Text modifiers={[swiftFont('uiSemiBold', 16), foregroundStyle(j.accent)]}>{m.rightAnswer}</Text>
               )}
-            </SwiftCard>
+            </VStack>
           ))}
         </VStack>
       ) : null}

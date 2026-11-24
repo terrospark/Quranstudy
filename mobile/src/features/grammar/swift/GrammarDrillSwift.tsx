@@ -8,11 +8,9 @@ import {
   accessibilityValue,
   animation,
   Animation,
-  background,
   buttonBorderShape,
   buttonStyle,
   controlSize,
-  cornerRadius,
   foregroundStyle,
   frame,
   multilineTextAlignment,
@@ -23,7 +21,6 @@ import {
   presentationDragIndicator,
   progressViewStyle,
   scrollContentBackground,
-  strokeBorder,
   tint,
 } from '@expo/ui/swift-ui/modifiers';
 import type { GrammarTopic } from '../../../api/grammar';
@@ -36,7 +33,7 @@ import { Builder, Caption, isArabic, markFor, RootCard, SentenceCard, WordChips,
 import { RuleCard } from '../RuleCard';
 import { useGrammarDrill } from '../useGrammarDrill';
 import { GrammarSummarySwift } from './GrammarSummarySwift';
-import { arabicFont, HostedArabic, SwiftMessage } from './shared';
+import { arabicFont, cardSurface, HostedArabic, SwiftMessage } from './shared';
 
 interface Props {
   /** A topic drill; absent = mixed practice. */
@@ -197,14 +194,7 @@ function Explanation({ v }: { v: QuestionView }) {
       modifiers={[
         padding({ all: 18 }),
         frame({ maxWidth: Infinity, alignment: 'leading' }),
-        background(j.card),
-        cornerRadius(14),
-        strokeBorder({
-          content: wrong ? j.error : j.cardBorder,
-          style: { lineWidth: 1 },
-          shape: 'roundedRectangle',
-          cornerRadius: 14,
-        }),
+        ...cardSurface(j, wrong ? j.error : undefined),
         accessibilityHidden(!v.answered),
         ...fade(v.answered),
       ]}
@@ -291,7 +281,7 @@ function HintButton({ onPress }: { onPress: () => void }) {
       onPress={onPress}
       modifiers={[buttonStyle('bordered'), buttonBorderShape('capsule'), tint(j.accent), accessibilityLabel(copy.grammarHint)]}
     >
-      <HStack spacing={6} alignment="center" modifiers={[frame({ minHeight: 30 })]}>
+      <HStack spacing={6} alignment="center" modifiers={[frame({ minHeight: 44 })]}>
         <Image systemName="sparkles" size={15} color={j.accent} />
         <Text modifiers={[swiftFont('uiSemiBold', 15), foregroundStyle(j.accent)]}>{copy.grammarHint}</Text>
       </HStack>
@@ -366,7 +356,13 @@ export function GrammarDrillSwift({ topicId, onClose }: Props) {
         <SwiftPage
           leading={close}
           middle={<Progress index={v.index} total={v.total} />}
-          trailing={<HintButton onPress={v.hint} />}
+          trailing={
+            <>
+              <HintButton onPress={v.hint} />
+              {/* Here, not in the body: the sheet draws nothing in place, and the body's spacing would add a gap. */}
+              <RuleSheet topic={v.topic} visible={v.hintOpen} onClose={v.closeHint} />
+            </>
+          }
           footer={<QuestionActions v={v} />}
           scrollKey={v.index}
           testID="grammar-drill-swift"
@@ -376,9 +372,9 @@ export function GrammarDrillSwift({ topicId, onClose }: Props) {
             {v.question.item.prompt}
           </Text>
           <Body v={v} />
-          <SaveNote v={v} />
           <Explanation key={`explain-${v.index}`} v={v} />
-          <RuleSheet topic={v.topic} visible={v.hintOpen} onClose={v.closeHint} />
+          {/* After the explanation, so a late note never pushes it down. */}
+          <SaveNote v={v} />
         </SwiftPage>
       );
   }
