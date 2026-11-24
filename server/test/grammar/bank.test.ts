@@ -54,6 +54,15 @@ describe('grammar bank', () => {
     expect(() => loadGrammarBank(fixture(dir))).toThrow();
   });
 
+  it('names the file and item id in load errors', () => {
+    expect(() => loadGrammarBank(fixture('malformed'))).toThrow(
+      /items\/broken\.json.*items\[1\] \(cases\.02\)/,
+    );
+    expect(() => loadGrammarBank(fixture('duplicate-ids'))).toThrow(
+      /items\/items\.json.*cases\.01/,
+    );
+  });
+
   it('grades outcomes', () => {
     expect(gradeGrammarAnswer({ correctFirstTry: true, usedHint: false })).toBe('good');
     expect(gradeGrammarAnswer({ correctFirstTry: true, usedHint: true })).toBe('hard');

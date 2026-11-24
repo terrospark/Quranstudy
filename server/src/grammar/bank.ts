@@ -118,42 +118,72 @@ export type GrammarSource = z.infer<typeof sourceSchema>;
 export type GrammarItem = z.infer<typeof itemSchema>;
 export type GrammarBank = { version: number; topics: GrammarTopic[]; items: GrammarItem[] };
 
-function readJson(path: string): unknown {
-  return JSON.parse(readFileSync(path, 'utf8'));
+function fail(file: string, msg: string, cause?: unknown): never {
+  throw new Error(`grammar bank: ${file}: ${msg}`, { cause });
+}
+
+function readJson(path: string, file: string): unknown {
+  try {
+    return JSON.parse(readFileSync(path, 'utf8'));
+  } catch (cause) {
+    return fail(file, cause instanceof Error ? cause.message : String(cause), cause);
+  }
+}
+
+function formatIssues(error: z.ZodError): string {
+  return error.issues.map((i) => `${i.path.join('.') || '(root)'}: ${i.message}`).join('; ');
 }
 
 /**
  * Loads and validates the grammar bank: `topics.json` (`{ version, topics }`) plus every
  * `items/*.json` (each an array of items) under `dir`
- * (default server/content/grammar/).
+ * (default server/content/grammar/). Every error names the file it came from.
  */
 export function loadGrammarBank(
   dir: URL | string = new URL('../../content/grammar/', import.meta.url),
 ): GrammarBank {
   const root = typeof dir === 'string' ? dir : fileURLToPath(dir);
-  const { version, topics } = topicsFileSchema.parse(readJson(join(root, 'topics.json')));
+
+  const topicsParsed = topicsFileSchema.safeParse(
+    readJson(join(root, 'topics.json'), 'topics.json'),
+  );
+  if (!topicsParsed.success) {
+    return fail('topics.json', formatIssues(topicsParsed.error), topicsParsed.error);
+  }
+  const { version, topics } = topicsParsed.data;
 
   const topicIds = topics.map((t) => t.id);
   const dupTopic = topicIds.find((x, i) => topicIds.indexOf(x) !== i);
-  if (dupTopic) throw new Error(`Duplicate topic id in grammar bank: ${dupTopic}`);
+  if (dupTopic) fail('topics.json', `duplicate topic id: ${dupTopic}`);
 
   const itemsDir = join(root, 'items');
   const files = readdirSync(itemsDir)
     .filter((f) => f.endsWith('.json'))
     .sort();
-  const items = files.flatMap((f) => z.array(itemSchema).parse(readJson(join(itemsDir, f))));
 
   const known = new Set(topicIds);
-  const seen = new Set<string>();
-  for (const item of items) {
-    if (seen.has(item.id)) throw new Error(`Duplicate item id in grammar bank: ${item.id}`);
-    seen.add(item.id);
-    if (!known.has(item.topic)) {
-      throw new Error(`Item ${item.id} references unknown topic: ${item.topic}`);
-    }
-    if (item.id.slice(0, item.id.lastIndexOf('.')) !== item.topic) {
-      throw new Error(`Item id ${item.id} does not start with its topic: ${item.topic}`);
-    }
+  const seen = new Map<string, string>();
+  const items: GrammarItem[] = [];
+  for (const f of files) {
+    const file = `items/${f}`;
+    const raw = readJson(join(itemsDir, f), file);
+    if (!Array.isArray(raw)) fail(file, 'expected an array of items');
+    raw.forEach((entry: unknown, i) => {
+      const rawId = (entry as { id?: unknown } | null)?.id;
+      const where = `items[${i}] (${typeof rawId === 'string' ? rawId : 'no id'})`;
+      const parsed = itemSchema.safeParse(entry);
+      if (!parsed.success)
+        return fail(file, `${where}: ${formatIssues(parsed.error)}`, parsed.error);
+      const item = parsed.data;
+      const prev = seen.get(item.id);
+      if (prev) fail(file, `${where}: duplicate item id (first defined in ${prev})`);
+      seen.set(item.id, file);
+      if (!known.has(item.topic)) fail(file, `${where}: unknown topic ${item.topic}`);
+      if (item.id.slice(0, item.id.lastIndexOf('.')) !== item.topic) {
+        fail(file, `${where}: id does not start with its topic ${item.topic}`);
+      }
+      items.push(item);
+    });
   }
   return { version, topics, items };
 }

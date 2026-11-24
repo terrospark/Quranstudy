@@ -66,7 +66,7 @@
       "title": "Cases",
       "arabicTerm": "الْإِعْرَابُ",
       "transliteration": "al-i'rāb",
-      "rule": "The last vowel of a noun shows its job in the sentence. This is called case. Marfū' (raised) ends in a damma, ـُ, and is used for the doer or the main subject. Mansūb (put forward) ends in a fatha, ـَ, and is used for the thing that receives the action. Majrūr (pulled down) ends in a kasra, ـِ, and is used after a preposition and for the second noun in a possession phrase, like مِنَ الْمُعَلِّمِ (from the teacher).",
+      "rule": "The last vowel of a noun shows its job in the sentence. This is called case. Marfū' (raised) ends in a damma, ـُ, and is used for the doer or the main subject. Mansūb (put forward) ends in a fatha, ـَ, and is used for the thing that receives the action. Majrūr (pulled down) ends in a kasra, ـِ, and is used after a preposition, like مِنَ الْمُعَلِّمِ (from the teacher), and for the second noun in a possession phrase.",
       "examples": [
         {
           "arabic": "جَاءَ الْمُعَلِّمُ",
