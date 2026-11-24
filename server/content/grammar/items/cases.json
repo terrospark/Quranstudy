@@ -1,0 +1,24 @@
+[
+  {
+    "id": "cases.01",
+    "topic": "cases",
+    "type": "choose_ending",
+    "prompt": "Choose the correct form of the missing word.",
+    "arabic": "ذَهَبَ الْوَلَدُ إِلَى ____",
+    "options": ["الْمَسْجِدُ", "الْمَسْجِدَ", "الْمَسْجِدِ"],
+    "answer": 2,
+    "explanation": "إِلَى is a preposition, so the noun after it is majrūr and ends in a kasra: الْمَسْجِدِ.",
+    "source": { "kind": "invented" }
+  },
+  {
+    "id": "cases.02",
+    "topic": "cases",
+    "type": "multiple_choice",
+    "prompt": "What case is the word الصِّرَاطَ in this verse?",
+    "arabic": "اهْدِنَا الصِّرَاطَ الْمُسْتَقِيمَ",
+    "options": ["marfū' (ends in a damma)", "mansūb (ends in a fatha)", "majrūr (ends in a kasra)"],
+    "answer": 1,
+    "explanation": "الصِّرَاطَ is the thing the action lands on (guide us to what?), so it is the object and is mansūb, with a fatha.",
+    "source": { "kind": "quran", "chapter": 1, "verse": 6 }
+  }
+]

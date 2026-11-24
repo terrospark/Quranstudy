@@ -1,0 +1,69 @@
+[
+  {
+    "id": "cases.01",
+    "topic": "cases",
+    "prompt": "Pick one.",
+    "explanation": "Because.",
+    "source": {
+      "kind": "invented"
+    },
+    "type": "multiple_choice",
+    "options": ["a", "b", "c"],
+    "answer": 1,
+    "arabic": "كِتَابٌ"
+  },
+  {
+    "id": "cases.02",
+    "topic": "cases",
+    "prompt": "Pick one.",
+    "explanation": "Because.",
+    "source": {
+      "kind": "quran",
+      "chapter": 1,
+      "verse": 6
+    },
+    "type": "tap_word",
+    "words": ["ذَهَبَ", "الْوَلَدُ", "إِلَى", "الْبَيْتِ"],
+    "answer": 1
+  },
+  {
+    "id": "cases.03",
+    "topic": "cases",
+    "prompt": "Pick one.",
+    "explanation": "Because.",
+    "source": {
+      "kind": "quran",
+      "chapter": 112,
+      "verse": 1
+    },
+    "type": "choose_ending",
+    "arabic": "ذَهَبَ ____",
+    "options": ["الْوَلَدُ", "الْوَلَدَ"],
+    "answer": 0
+  },
+  {
+    "id": "gender.01",
+    "topic": "gender",
+    "prompt": "Pick one.",
+    "explanation": "Because.",
+    "source": {
+      "kind": "invented"
+    },
+    "type": "build_sentence",
+    "english": "The book is big.",
+    "tokens": ["الْكِتَابُ", "كَبِيرٌ"]
+  },
+  {
+    "id": "gender.02",
+    "topic": "gender",
+    "prompt": "Pick one.",
+    "explanation": "Because.",
+    "source": {
+      "kind": "invented"
+    },
+    "type": "find_root",
+    "word": "كَاتِبٌ",
+    "options": ["كتب", "كبر"],
+    "answer": 0
+  }
+]

@@ -1,0 +1,14 @@
+[
+  {
+    "id": "cases.01",
+    "topic": "cases",
+    "prompt": "Pick one.",
+    "explanation": "Because.",
+    "source": {
+      "kind": "invented"
+    },
+    "type": "build_sentence",
+    "english": "Go.",
+    "tokens": ["اذْهَبْ"]
+  }
+]
