@@ -205,6 +205,54 @@ describe('review sending', () => {
     expect(question(h)).toMatchObject({ saveFailed: false, savedOffline: true });
   });
 
+  it('two taps in one tick send one review', async () => {
+    const h = await topicDrill();
+    await act(async () => {
+      const q = question(h);
+      q.pick(0);
+      q.pick(1); // blocked: the first tap was wrong and the drill waits for retry
+    });
+    expect(mutateAsync).toHaveBeenCalledTimes(1);
+    expect(mutateAsync).toHaveBeenCalledWith(expect.objectContaining({ itemId: 'mc1', correctFirstTry: false }));
+    expect(question(h).question.attempts).toBe(1);
+  });
+
+  it('a save that fails after Next shows as unsaved on the summary; retryUnsaved resends the same request id', async () => {
+    mutateAsync.mockRejectedValueOnce(new Error('timeout'));
+    const h = await topicDrill();
+    await act(async () => { question(h).pick(1); });
+    await act(async () => { question(h).next(); });
+    await placeAll(h);
+    await act(async () => { question(h).check(); });
+    await act(async () => { question(h).next(); });
+    await waitFor(() => expect(summary(h).unsaved).toBe(1));
+    const first = mutateAsync.mock.calls[0][0];
+    await act(async () => { await summary(h).retryUnsaved(); });
+    expect(mutateAsync).toHaveBeenCalledTimes(3);
+    expect(mutateAsync.mock.calls[2][0]).toEqual(first);
+    await waitFor(() => expect(summary(h).unsaved).toBe(0));
+    // A second call with nothing failed sends nothing.
+    await act(async () => { await summary(h).retryUnsaved(); });
+    expect(mutateAsync).toHaveBeenCalledTimes(3);
+  });
+
+  it('retryUnsaved refreshes newlyMastered from the refetched progress', async () => {
+    mutateAsync.mockRejectedValueOnce(new Error('timeout'));
+    const h = await topicDrill();
+    await act(async () => { question(h).pick(1); });
+    await act(async () => { question(h).next(); });
+    await placeAll(h);
+    await act(async () => { question(h).check(); });
+    await act(async () => { question(h).next(); });
+    await waitFor(() => expect(summary(h).unsaved).toBe(1));
+    expect(summary(h).newlyMastered).toEqual([]);
+    progressRefetch.mockImplementation(async () => ({
+      data: progressOf({ mc1: { state: 'mastered', dueOn: 'x' } }),
+    }));
+    await act(async () => { await summary(h).retryUnsaved(); });
+    expect(summary(h).newlyMastered).toEqual([{ topic: expect.objectContaining({ id: 't1' }), count: 1 }]);
+  });
+
   it('retrySave with nothing to resend does nothing', async () => {
     const h = await topicDrill();
     await act(async () => { question(h).retrySave(); });
@@ -382,5 +430,57 @@ describe('summary', () => {
     await h.rerender({});
     await act(async () => { summary(h).practiceAgain(); });
     expect(h.result.current.phase).toBe('empty');
+  });
+});
+
+describe('leaving and catalog changes', () => {
+  it('done() on the summary calls onDone', async () => {
+    const onDone = jest.fn();
+    const h = await renderHook(() => useGrammarDrill({ topicId: 't1', onDone }));
+    await act(async () => { question(h).pick(1); });
+    await act(async () => { question(h).next(); });
+    await placeAll(h);
+    await act(async () => { question(h).check(); });
+    await act(async () => { question(h).next(); });
+    expect(onDone).not.toHaveBeenCalled();
+    summary(h).done();
+    expect(onDone).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows error with retry when the current topic leaves the catalog', async () => {
+    const h = await topicDrill();
+    expect(question(h).index).toBe(0);
+    catalog = catalogOf([mc, build, tap], [topic('t2', 2)]);
+    await h.rerender({});
+    const v = h.result.current;
+    expect(v.phase).toBe('error');
+    if (v.phase === 'error') v.retry();
+    expect(catalogRefetch).toHaveBeenCalled();
+  });
+
+  it('a stale effect never rolls the session back after practiceAgain', async () => {
+    const h = await topicDrill();
+    await act(async () => { question(h).pick(1); });
+    await act(async () => { question(h).next(); });
+    await placeAll(h);
+    await act(async () => { question(h).check(); });
+    await act(async () => { question(h).next(); });
+    await act(async () => { summary(h).practiceAgain(); });
+    expect(question(h).index).toBe(0);
+    await h.rerender({});
+    await act(async () => { question(h).pick(1); });
+    expect(question(h).answered).toBe(true);
+  });
+
+  it('losing the learner resets the drill', async () => {
+    const h = await topicDrill();
+    expect(question(h).index).toBe(0);
+    (useActiveLearnerId as jest.Mock).mockReturnValue(null);
+    await h.rerender({});
+    expect(h.result.current.phase).toBe('nolearner');
+    (useActiveLearnerId as jest.Mock).mockReturnValue('L1');
+    await h.rerender({});
+    expect(question(h).index).toBe(0);
+    expect(question(h).answered).toBe(false);
   });
 });

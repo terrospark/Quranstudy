@@ -27,6 +27,8 @@ import { sourceCaption, topicRows } from './topics';
 export interface GrammarDrillParams {
   /** A topic drill; absent = mixed practice across the topics the learner has started. */
   topicId?: string;
+  /** Called by the summary's `done()`; the screen leaves the drill. */
+  onDone?: () => void;
 }
 
 export interface MissedQuestion {
@@ -55,6 +57,12 @@ export type DrillView =
       /** Topics that became fully mastered in this drill. */
       topicMastered: GrammarTopic[];
       practiceAgain: () => void;
+      /** Leaves the drill (calls `onDone`). */
+      done: () => void;
+      /** Answers whose save failed after the learner had moved on; they are not on the server yet. */
+      unsaved: number;
+      /** Sends every unsaved answer again with its original request id, then refreshes the summary. */
+      retryUnsaved: () => Promise<void>;
     }
   | {
       phase: 'question';
@@ -174,7 +182,7 @@ function masteryChanges(catalog: GrammarCatalog, start: GrammarProgress, end: Gr
  * what was newly mastered after the saves settle. Later progress refetches never reshuffle it;
  * `practiceAgain` picks again from the latest progress.
  */
-export function useGrammarDrill({ topicId }: GrammarDrillParams = {}): DrillView {
+export function useGrammarDrill({ topicId, onDone }: GrammarDrillParams = {}): DrillView {
   const learnerId = useActiveLearnerId();
   const catalog = useGrammarCatalog();
   const progress = useGrammarProgress(learnerId);
@@ -184,10 +192,18 @@ export function useGrammarDrill({ topicId }: GrammarDrillParams = {}): DrillView
   // Handlers read the latest session from here, so two taps in one tick both see the first one's
   // result, and async saves can update the drill after the render that started them has gone.
   const ref = useRef<Session | null>(null);
+  // Tokens of sessions the ref already knows. A session made during render is adopted once; after
+  // that only `commit` moves the ref, so a late effect can never put an older session back.
+  const known = useRef(new WeakSet<object>());
   useEffect(() => {
-    ref.current = session;
+    if (!session) ref.current = null;
+    else if (!known.current.has(session.token)) {
+      known.current.add(session.token);
+      ref.current = session;
+    }
   }, [session]);
   const commit = (next: Session | null) => {
+    if (next) known.current.add(next.token);
     ref.current = next;
     setSession(next);
   };
@@ -197,8 +213,8 @@ export function useGrammarDrill({ topicId }: GrammarDrillParams = {}): DrillView
 
   const start = (cat: GrammarCatalog, prog: GrammarProgress): Session => {
     // An item whose topic the catalog does not list has no Rule Card to show; leave it out.
-    const known = new Set(cat.topics.map((t) => t.id));
-    const items = pickDrillItems({ ...cat, items: cat.items.filter((i) => known.has(i.topic)) }, prog, scope, localDate(), Math.random);
+    const topics = new Set(cat.topics.map((t) => t.id));
+    const items = pickDrillItems({ ...cat, items: cat.items.filter((i) => topics.has(i.topic)) }, prog, scope, localDate(), Math.random);
     return {
       token: {},
       key,
@@ -228,9 +244,9 @@ export function useGrammarDrill({ topicId }: GrammarDrillParams = {}): DrillView
     commit(fn(s));
   };
 
-  const send = (s: Session, itemId: string) => {
+  const send = (s: Session, itemId: string): Promise<unknown> | undefined => {
     const r = s.reviews.get(itemId);
-    if (!r || r.saving) return;
+    if (!r || r.saving) return undefined;
     r.saving = true;
     const { requestId, correctFirstTry, usedHint } = r;
     const promise = review.mutateAsync({ itemId, correctFirstTry, usedHint, requestId }).then(
@@ -249,18 +265,28 @@ export function useGrammarDrill({ topicId }: GrammarDrillParams = {}): DrillView
       },
     );
     s.pending.push(promise);
+    return promise;
   };
+
+  // Wait for every save sent so far, then ask the server where the learner stands now.
+  const settle = (s: Session): Promise<void> =>
+    Promise.allSettled(s.pending)
+      .then(() => progress.refetch())
+      .then(
+        (res) => update(s.token, (x) => ({ ...x, endProgress: res?.data ?? x.endProgress })),
+        () => undefined,
+      );
 
   const finish = (s: Session) => {
     s.finishHandled = true;
     void haptics.complete();
-    // Wait for every save, then ask the server where the learner stands now.
-    void Promise.allSettled(s.pending)
-      .then(() => progress.refetch())
-      .then(
-        (res) => update(s.token, (x) => ({ ...x, endProgress: res?.data ?? null })),
-        () => undefined,
-      );
+    void settle(s);
+  };
+
+  const retryUnsaved = async (s: Session) => {
+    const ids = [...(ref.current?.token === s.token ? ref.current.failed : s.failed)];
+    for (const id of ids) send(s, id);
+    await settle(s);
   };
 
   const act = (action: DrillAction) => {
@@ -329,6 +355,9 @@ export function useGrammarDrill({ topicId }: GrammarDrillParams = {}): DrillView
         if (!cat || !latest) return;
         commit(start(cat, latest));
       },
+      done: () => onDone?.(),
+      unsaved: session.failed.size,
+      retryUnsaved: () => retryUnsaved(session),
     };
   }
 
@@ -337,7 +366,17 @@ export function useGrammarDrill({ topicId }: GrammarDrillParams = {}): DrillView
   const chapter = q.item.source.kind === 'quran' ? q.item.source.chapter : null;
   const chapterName = chapter === null ? undefined : chapters.data?.find((c) => c.id === chapter)?.nameSimple;
   const topic = cat?.topics.find((t) => t.id === q.item.topic);
-  if (!topic) return { phase: 'loading' };
+  if (!topic) {
+    // The catalog changed under the drill; there is no Rule Card for this question.
+    return {
+      phase: 'error',
+      error: new Error('This question is not in the grammar catalog any more'),
+      retry: () => {
+        void catalog.refetch();
+        void progress.refetch();
+      },
+    };
+  }
   return {
     phase: 'question',
     index: session.state.index,
@@ -361,6 +400,9 @@ export function useGrammarDrill({ topicId }: GrammarDrillParams = {}): DrillView
     closeHint: () => update(session.token, (x) => ({ ...x, hintOpen: false })),
     saveFailed: session.failed.has(itemId),
     savedOffline: session.savedOffline.has(itemId),
-    retrySave: () => send(session, itemId),
+    retrySave: () => {
+      // Only a failed save is sent again; one in flight or already saved is left alone.
+      if (ref.current?.failed.has(itemId)) void send(session, itemId);
+    },
   };
 }
