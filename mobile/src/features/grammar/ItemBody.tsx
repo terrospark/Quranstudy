@@ -1,4 +1,5 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import type { ReactNode } from 'react';
+import { Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
 import type { GrammarItem } from '../../api/grammar';
 import { copy } from '../../copy';
 import { haptics } from '../../haptics';
@@ -45,18 +46,34 @@ function SentenceWords({ arabic, size }: { arabic: string; size: number }) {
   );
 }
 
-/** The Arabic in a card; a Quran sentence gets a thin accent border and its "Al-Fatiha 1:5" caption. */
-function SentenceCard({ arabic, caption, size = 28 }: { arabic: string; caption: string | null; size?: number }) {
+/** The "Al-Fatiha 1:5" line under a Quran sentence; nothing for an invented one. */
+function Caption({ caption }: { caption: string | null }) {
+  const j = useJariya();
+  if (!caption) return null;
+  return (
+    <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.caption, { color: j.soft }]}>
+      {caption}
+    </Text>
+  );
+}
+
+/** The card every item's sentence sits in. A Quran sentence (it has a caption) gets a thin accent border. */
+function QuranCard({ caption, style, children }: { caption: string | null; style?: ViewStyle; children: ReactNode }) {
   const j = useJariya();
   return (
-    <Card style={[styles.sentenceCard, caption ? { borderColor: j.accent, borderWidth: 1.5 } : null]}>
-      <SentenceWords arabic={arabic} size={size} />
-      {caption ? (
-        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.caption, { color: j.soft }]}>
-          {caption}
-        </Text>
-      ) : null}
+    <Card style={[styles.sentenceCard, style, caption ? { borderColor: j.accent, borderWidth: 1.5 } : null]}>
+      {children}
+      <Caption caption={caption} />
     </Card>
+  );
+}
+
+/** The Arabic in a card; a Quran sentence gets the accent border and its caption. */
+function SentenceCard({ arabic, caption, size = 28 }: { arabic: string; caption: string | null; size?: number }) {
+  return (
+    <QuranCard caption={caption}>
+      <SentenceWords arabic={arabic} size={size} />
+    </QuranCard>
   );
 }
 
@@ -121,7 +138,7 @@ function WordChips({ v, words }: { v: QuestionView; words: string[] }) {
   const j = useJariya();
   const locked = v.answered;
   return (
-    <Card style={styles.sentenceCard}>
+    <QuranCard caption={v.caption}>
       <View style={styles.chipRow}>
         {words.map((word, i) => {
           const mark = markFor(v, i);
@@ -148,12 +165,7 @@ function WordChips({ v, words }: { v: QuestionView; words: string[] }) {
           );
         })}
       </View>
-      {v.caption ? (
-        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.caption, { color: j.soft }]}>
-          {v.caption}
-        </Text>
-      ) : null}
-    </Card>
+    </QuranCard>
   );
 }
 
@@ -167,9 +179,11 @@ function Builder({ v, english }: { v: QuestionView; english: string }) {
   const rowBorder = v.answered ? (v.wasRight ? j.chipOn : j.error) : j.outline;
   return (
     <View style={styles.builder}>
-      <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.english, { color: j.ink }]}>
-        “{english}”
-      </Text>
+      <QuranCard caption={v.caption}>
+        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.english, { color: j.ink }]}>
+          “{english}”
+        </Text>
+      </QuranCard>
       <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.smallLabel, { color: j.soft }]}>
         {copy.grammarBuildAnswer}
       </Text>
@@ -181,7 +195,7 @@ function Builder({ v, english }: { v: QuestionView; english: string }) {
           <Pressable
             key={`${token}-${position}`}
             accessibilityRole="button"
-            accessibilityLabel={copy.grammarWordChipUsed(token + 1, n, shuffled[token] ?? '')}
+            accessibilityLabel={copy.grammarWordChipUsed(position + 1, answer.order.length, shuffled[token] ?? '')}
             accessibilityState={{ disabled: locked }}
             disabled={locked}
             onPress={() => {
@@ -219,11 +233,6 @@ function Builder({ v, english }: { v: QuestionView; english: string }) {
           </Pressable>
         ))}
       </View>
-      {v.caption ? (
-        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.caption, { color: j.soft }]}>
-          {v.caption}
-        </Text>
-      ) : null}
     </View>
   );
 }
@@ -234,7 +243,7 @@ function Body({ v, item }: { v: QuestionView; item: GrammarItem }) {
     case 'multiple_choice':
       return (
         <>
-          {item.arabic ? <SentenceCard arabic={item.arabic} caption={v.caption} /> : null}
+          {item.arabic ? <SentenceCard arabic={item.arabic} caption={v.caption} /> : <Caption caption={v.caption} />}
           <Options v={v} options={item.options} />
         </>
       );
@@ -248,16 +257,11 @@ function Body({ v, item }: { v: QuestionView; item: GrammarItem }) {
     case 'find_root':
       return (
         <>
-          <Card style={[styles.sentenceCard, styles.rootCard]}>
+          <QuranCard caption={v.caption} style={styles.rootCard}>
             <Text {...arabicA11y} maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.rootWord, { color: j.ink }]}>
               {item.word}
             </Text>
-            {v.caption ? (
-              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.caption, { color: j.soft }]}>
-                {v.caption}
-              </Text>
-            ) : null}
-          </Card>
+          </QuranCard>
           <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.smallLabel, { color: j.soft }]}>
             {copy.grammarRootLabel}
           </Text>
@@ -290,7 +294,7 @@ const styles = StyleSheet.create({
   prompt: { fontFamily: 'CrimsonPro-SemiBold', fontSize: 22, lineHeight: 29 },
   sentenceCard: { paddingHorizontal: 18, paddingVertical: 14, gap: 8 },
   sentenceRow: { flexDirection: 'row-reverse', flexWrap: 'wrap', columnGap: 8, alignItems: 'stretch' },
-  sentenceWord: { fontFamily: 'AmiriQuran', writingDirection: 'rtl', textAlign: 'right', flexShrink: 1 },
+  sentenceWord: { fontFamily: 'AmiriQuran', writingDirection: 'rtl', textAlign: 'right' },
   blank: { flexDirection: 'row', alignItems: 'flex-end', gap: 4, paddingBottom: 14, minWidth: 64 },
   blankDash: { width: 8, height: 2, borderRadius: 1 },
   caption: { fontFamily: 'Inter-Medium', fontSize: 13, lineHeight: 18, textAlign: 'center' },

@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { copy } from '../../copy';
 import { useJariya } from '../../theme/theme';
-import { PROGRESS_MS } from '../../theme/motion';
+import { HIGHLIGHT_MS } from '../../theme/motion';
 import { MAX_FONT_SCALE } from '../../theme/type';
 import { arabicA11y, useA11y } from '../../ui/a11y';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
@@ -20,7 +20,7 @@ function Ornament() {
   const { reduceMotion } = useA11y();
   const scale = useSharedValue(reduceMotion ? 1 : 0.8);
   useEffect(() => {
-    scale.value = reduceMotion ? 1 : withTiming(1, { duration: PROGRESS_MS * 2 });
+    scale.value = reduceMotion ? 1 : withTiming(1, { duration: HIGHLIGHT_MS });
   }, [reduceMotion, scale]);
   const style = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
   return (

@@ -255,7 +255,7 @@ describe('GrammarDrill item types', () => {
   it('a placed word can be taken back out', async () => {
     await drill([build]);
     await press(screen.getByRole('button', { name: copy.grammarWordChip(2, 2, 'ذَهَبَ') }));
-    await press(screen.getByRole('button', { name: copy.grammarWordChipUsed(2, 2, 'ذَهَبَ') }));
+    await press(screen.getByRole('button', { name: copy.grammarWordChipUsed(1, 1, 'ذَهَبَ') }));
     expect(screen.getByRole('button', { name: copy.grammarWordChip(2, 2, 'ذَهَبَ') })).toBeTruthy();
   });
 
@@ -266,6 +266,41 @@ describe('GrammarDrill item types', () => {
     expect(screen.getByText(copy.quizSaveFailed)).toBeTruthy();
     expect(screen.getByRole('button', { name: copy.quizRetry })).toBeTruthy();
     expect(screen.getByRole('button', { name: copy.grammarNextQuestion })).toBeEnabled();
+  });
+});
+
+describe('GrammarDrill extras', () => {
+  it('a Quran tap_word item shows its caption', async () => {
+    await drill([{ ...tap, source: { kind: 'quran', chapter: 1, verse: 2 } }]);
+    expect(screen.getByText('Al-Fatiha 1:2')).toBeTruthy();
+  });
+
+  it('notes an answer saved offline, quietly', async () => {
+    mutateAsync.mockResolvedValue({ queued: true });
+    await drill([mc, { ...mc, id: 'mc2' }]);
+    await press(screen.getByRole('button', { name: copy.grammarOptionChip(1, 3, 'noun') }));
+    expect(screen.getByText(copy.grammarSavedOffline)).toBeTruthy();
+    expect(screen.queryByText(copy.quizSaveFailed)).toBeNull();
+  });
+
+  it('Hint opens the Rule Card sheet', async () => {
+    await drill([mc]);
+    expect(screen.queryByText('Rule of t1')).toBeNull();
+    await press(screen.getByRole('button', { name: copy.grammarHint }));
+    expect(screen.getByText('Rule of t1')).toBeTruthy();
+  });
+
+  it('summary shows unsaved answers and Retry sends them again', async () => {
+    mutateAsync.mockRejectedValue(new Error('500'));
+    await drill([mc]);
+    await press(screen.getByRole('button', { name: copy.grammarOptionChip(1, 3, 'noun') }));
+    await press(screen.getByRole('button', { name: copy.grammarNextQuestion }));
+    expect(screen.getByText(copy.grammarUnsaved(1))).toBeTruthy();
+    const calls = mutateAsync.mock.calls.length;
+    mutateAsync.mockResolvedValue({ queued: false });
+    await press(screen.getByRole('button', { name: copy.quizRetry }));
+    expect(mutateAsync.mock.calls.length).toBeGreaterThan(calls);
+    expect(screen.queryByText(copy.grammarUnsaved(1))).toBeNull();
   });
 });
 

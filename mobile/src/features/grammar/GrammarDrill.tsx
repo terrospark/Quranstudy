@@ -1,5 +1,5 @@
-import { useEffect, type ReactNode } from 'react';
-import { AccessibilityInfo, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useEffect, useRef, type ComponentRef, type ReactNode } from 'react';
+import { AccessibilityInfo, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { copy } from '../../copy';
@@ -30,13 +30,20 @@ interface FrameProps {
   onHint?: () => void;
   /** The pinned bottom bar; it sits above the home indicator and never scrolls away. */
   footer?: ReactNode;
+  /** When this turns true the body scrolls to its end, so the explanation below the fold comes into view. */
+  revealEnd?: boolean;
   children: ReactNode;
 }
 
 /** Top bar (close, "3 of 10", Hint), a scrolling body, and a pinned, safe-area-aware bottom bar. */
-function Frame({ onClose, progress, onHint, footer, children }: FrameProps) {
+function Frame({ onClose, progress, onHint, footer, revealEnd, children }: FrameProps) {
   const j = useJariya();
   const insets = useSafeAreaInsets();
+  const { reduceMotion } = useA11y();
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  useEffect(() => {
+    if (revealEnd) scroll.current?.scrollToEnd({ animated: !reduceMotion });
+  }, [revealEnd, reduceMotion]);
   return (
     <View style={[styles.screen, { backgroundColor: j.bg, paddingTop: insets.top }]}>
       <View style={styles.header}>
@@ -88,6 +95,7 @@ function Frame({ onClose, progress, onHint, footer, children }: FrameProps) {
         </View>
       ) : null}
       <ScrollView
+        ref={scroll}
         style={styles.scroll}
         contentContainerStyle={[styles.body, !footer && { paddingBottom: insets.bottom + 24 }]}
         keyboardShouldPersistTaps="handled"
@@ -138,8 +146,9 @@ function Explanation({ v }: { v: QuestionView }) {
   const bodyStyle = useAnimatedStyle(() => ({ opacity: body.value }));
 
   const status = v.wasRight ? copy.grammarRight : copy.grammarWrong;
+  // Android reads the live region below; iOS ignores live regions, so it gets one explicit announcement.
   useEffect(() => {
-    if (!v.answered) return;
+    if (Platform.OS !== 'ios' || !v.answered) return;
     AccessibilityInfo.announceForAccessibility(v.wasRight ? `${status} ${v.question.item.explanation}` : status);
   }, [v.answered, v.wasRight, status, v.question.item.explanation]);
 
@@ -292,6 +301,7 @@ export function GrammarDrill({ topicId, onClose }: Props) {
           onClose={onClose}
           progress={{ index: v.index, total: v.total }}
           onHint={v.hint}
+          revealEnd={v.answered}
           footer={<QuestionActions v={v} />}
         >
           {topicId ? null : (
