@@ -1,4 +1,5 @@
 import type { Queryable } from '../db/db.js';
+import { findReviewReplay, lockReviewRequest } from './reviewRequest.js';
 import { currentSchedulerVersion, scheduleWordReview, type StoredWordCard, type WordRating } from './fsrs.js';
 
 export type WordReviewResult = {
@@ -36,14 +37,9 @@ export async function reviewWord(options: ReviewWordOptions): Promise<WordReview
     `word-card:${learnerId}:${lemma}`,
   ]);
   if (requestId) {
-    await q.query(`select pg_advisory_xact_lock(hashtextextended($1, 0))`, [
-      `word-request:${learnerId}:${requestId}`,
-    ]);
-    const replay = await q.query<{ result: WordReviewResult }>(
-      `select result from progress_review_events where learner_id = $1 and request_id = $2`,
-      [learnerId, requestId],
-    );
-    if (replay.rows[0]) return replay.rows[0].result;
+    await lockReviewRequest(q, learnerId, requestId);
+    const replay = await findReviewReplay<WordReviewResult>(q, learnerId, requestId, 'word', lemma);
+    if (replay) return replay;
   }
 
   const currentResult = await q.query<

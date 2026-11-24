@@ -114,7 +114,7 @@ export async function grammarLearnerRoutes(app: FastifyInstance, deps: GrammarLe
     return db.asUser(user.id, async (q) => {
       await deps.ownLearner(q, p.id);
       const today = deps.resolveToday(b.date, (await deps.timezone(q, p.id)) ?? undefined);
-      const result = await reviewGrammarItem({
+      return reviewGrammarItem({
         queryable: q,
         learnerId: p.id,
         itemId: item.id,
@@ -123,11 +123,6 @@ export async function grammarLearnerRoutes(app: FastifyInstance, deps: GrammarLe
         today,
         requestId: b.request_id,
       });
-      // reviewGrammarItem replays by request_id alone, so a reused id can answer for another item.
-      if (result.key !== item.id) {
-        throw app.httpErrors.conflict('request_id already used for another item');
-      }
-      return result;
     });
   });
 }

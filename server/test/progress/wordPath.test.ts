@@ -210,6 +210,29 @@ describe.skipIf(!TEST_DATABASE_URL)('word path API (Postgres + RLS)', () => {
     ).toBe(404);
   });
 
+  it('does not replay a stored result of another type or lemma for the same request_id', async () => {
+    const lemma = encodeURIComponent('وَ');
+    const path = `/v1/learners/${learner}/vocab/words/${lemma}`;
+    await post(`${path}/start`, { example: '2:1:1', date: '2026-11-17' });
+    const seed = (itemType: string, itemKey: string, requestId: string) =>
+      t.db.asService((q) =>
+        q.query(
+          `insert into progress_review_events (learner_id, item_type, item_key, request_id, result)
+           values ($1, $2, $3, $4, '{"item_type":"x"}'::jsonb)`,
+          [learner, itemType, itemKey, requestId],
+        ),
+      );
+    const grammarReq = '9f132bd4-96ac-4cac-8a50-4f31426a6c10';
+    await seed('grammar_item', 'cases.01', grammarReq);
+    const wordReq = '9f132bd4-96ac-4cac-8a50-4f31426a6c11';
+    await seed('word', 'فِي', wordReq);
+    for (const request_id of [grammarReq, wordReq]) {
+      const res = await post(`${path}/review`, { rating: 'good', date: '2026-11-17', request_id });
+      expect(res.statusCode).toBe(409);
+      expect(res.json().error.message).toBe('request_id already used for another item');
+    }
+  });
+
   it('only returns FSRS-mastered lemmas in the known-word query', async () => {
     await t.db.asService((q) =>
       q.query(

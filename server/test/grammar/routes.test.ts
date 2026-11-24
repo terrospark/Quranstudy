@@ -230,6 +230,23 @@ describe.skipIf(!TEST_DATABASE_URL)('grammar learner routes (Postgres + RLS)', (
     expect(res.json().error.message).toBe('request_id already used for another item');
   });
 
+  it('a request_id already used by a word review -> 409 and nothing is replayed', async () => {
+    await t.db.asService((q) =>
+      q.query(
+        `insert into progress_review_events (learner_id, item_type, item_key, request_id, result)
+         values ($1, 'word', 'cases.01', $2, '{"item_type":"word","key":"cases.01"}'::jsonb)`,
+        [learner, REQ(10)],
+      ),
+    );
+    const res = await review('cases.01', {
+      correct_first_try: true,
+      used_hint: false,
+      request_id: REQ(10),
+    });
+    expect(res.statusCode).toBe(409);
+    expect(res.json().error.message).toBe('request_id already used for another item');
+  });
+
   it('progress counts new/learning/mastered per topic', async () => {
     await t.db.asService((q) =>
       q.query(

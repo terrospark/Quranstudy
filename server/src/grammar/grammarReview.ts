@@ -4,6 +4,7 @@ import {
   scheduleWordReview,
   type StoredWordCard,
 } from '../progress/fsrs.js';
+import { findReviewReplay, lockReviewRequest } from '../progress/reviewRequest.js';
 
 export type GrammarRating = 'again' | 'hard' | 'good';
 
@@ -39,14 +40,15 @@ export async function reviewGrammarItem(o: ReviewGrammarItemOptions): Promise<Gr
   await q.query(`select pg_advisory_xact_lock(hashtextextended($1, 0))`, [
     `grammar-card:${learnerId}:${itemId}`,
   ]);
-  await q.query(`select pg_advisory_xact_lock(hashtextextended($1, 0))`, [
-    `grammar-request:${learnerId}:${requestId}`,
-  ]);
-  const replay = await q.query<{ result: GrammarReviewResult }>(
-    `select result from progress_review_events where learner_id = $1 and request_id = $2`,
-    [learnerId, requestId],
+  await lockReviewRequest(q, learnerId, requestId);
+  const replay = await findReviewReplay<GrammarReviewResult>(
+    q,
+    learnerId,
+    requestId,
+    'grammar_item',
+    itemId,
   );
-  if (replay.rows[0]) return replay.rows[0].result;
+  if (replay) return replay;
 
   const currentResult = await q.query<StoredWordCard>(
     `select stability, difficulty, fsrs_state, scheduled_days, reps, lapses,
