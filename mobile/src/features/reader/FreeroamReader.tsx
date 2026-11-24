@@ -49,6 +49,8 @@ export interface FreeroamReaderProps {
   bottom: number;
   onClose: () => void;
   onOpenMap: () => void;
+  /** Opens Quran search. */
+  onSearch?: () => void;
   onSwitchLayout: () => void;
   /** Reports the page, juz and surah at the top of the screen as the reader scrolls. */
   onPositionChange?: (position: Pick<FreeroamPosition, 'page' | 'juz' | 'chapter'>) => void;
@@ -72,6 +74,7 @@ export function FreeroamReader({
   bottom,
   onClose,
   onOpenMap,
+  onSearch,
   onSwitchLayout,
   onPositionChange,
 }: FreeroamReaderProps) {
@@ -270,6 +273,7 @@ export function FreeroamReader({
           onOpenPage={onOpenMap}
           onOpenSurah={onOpenMap}
           onSwitchLayout={onSwitchLayout}
+          onSearch={onSearch}
           compact={compact}
           onReveal={reveal}
         />

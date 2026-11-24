@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { fireEvent, render, screen, within } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import type { ReactElement } from 'react';
@@ -62,7 +63,7 @@ beforeEach(() => {
 describe('FreeroamBar', () => {
   it('has the six buttons Majeed has, in order', async () => {
     await render(bar());
-    for (const name of ['Play', 'Bookmarks', 'Auto Scroll', 'Share', 'Translation', 'More']) {
+    for (const name of ['Play', 'Bookmarks', 'Auto Scroll', 'Share', 'Tafsir', 'More']) {
       expect(screen.getByRole('button', { name })).toBeTruthy();
     }
   });
@@ -103,16 +104,16 @@ describe('FreeroamBar', () => {
     );
   });
 
-  it('opens the translation of the ayah last tapped', async () => {
+  it('opens the tafsir of the ayah last tapped', async () => {
     await render(bar({ tappedVerseKey: '33:41' }));
-    await fireEvent.press(screen.getByRole('button', { name: 'Translation' }));
-    expect(screen.getByText('O you who believe')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Tafsir' }));
+    expect(router.push).toHaveBeenCalledWith('/reader/tafsir?key=33:41');
   });
 
   it('falls back to the ayah in view when none was tapped', async () => {
     await render(bar());
-    await fireEvent.press(screen.getByRole('button', { name: 'Translation' }));
-    expect(screen.getByText('Praise be to Allah')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Tafsir' }));
+    expect(router.push).toHaveBeenCalledWith('/reader/tafsir?key=33:40');
   });
 
   it('shows the reader menu from More', async () => {
@@ -155,7 +156,7 @@ describe('FreeroamBar where there is no SwiftUI (Android)', () => {
 
   it('keeps the six buttons in a green strip', async () => {
     await render(bar());
-    for (const name of ['Play', 'Bookmarks', 'Auto Scroll', 'Share', 'Translation', 'More']) {
+    for (const name of ['Play', 'Bookmarks', 'Auto Scroll', 'Share', 'Tafsir', 'More']) {
       expect(screen.getAllByRole('button', { name }).length).toBeGreaterThan(0);
     }
     await fireEvent.press(screen.getAllByRole('button', { name: 'Bookmarks' })[0]);

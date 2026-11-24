@@ -22,6 +22,8 @@ interface Props {
   onOpenSurah: () => void;
   /** Leaves Freeroam for the Study view. */
   onSwitchLayout?: () => void;
+  /** Opens Quran search. */
+  onSearch?: () => void;
   /** Reading on down: the header folds into a small capsule naming the surah and page. */
   compact?: boolean;
   /** Opens the header again from its compact capsule. */
@@ -48,7 +50,7 @@ function Pill({ testID, label, onPress, fill, border, ink }: { testID: string; l
 }
 
 /** Where glass is not available: a solid strip, which slides away as the compact capsule slides in. */
-function FreeroamHeaderNative({ page, juz, chapterName, palette, compact, onBack, onOpenJuz, onOpenPage, onOpenSurah, onSwitchLayout, onReveal }: FreeroamHeaderViewProps) {
+function FreeroamHeaderNative({ page, juz, chapterName, palette, compact, onBack, onOpenJuz, onOpenPage, onOpenSurah, onSwitchLayout, onSearch, onReveal }: FreeroamHeaderViewProps) {
   const insets = useSafeAreaInsets();
   const { strip, ink, active: fill, inkSoft: border } = palette;
   return (
@@ -63,6 +65,11 @@ function FreeroamHeaderNative({ page, juz, chapterName, palette, compact, onBack
             <Pill testID="freeroam-pill-page" label={String(page)} onPress={onOpenPage} fill={fill} border={border} ink={ink} />
             <Pill testID="freeroam-pill-surah" label={chapterName} onPress={onOpenSurah} fill={fill} border={border} ink={ink} />
           </View>
+          {onSearch && (
+            <Pressable accessibilityRole="button" accessibilityLabel={copy.search} onPress={onSearch} style={styles.back}>
+              <Icon name="search" color={ink} size={20} />
+            </Pressable>
+          )}
           {onSwitchLayout && (
             <Pressable accessibilityRole="button" accessibilityLabel="Switch to Study view" onPress={onSwitchLayout} style={styles.back}>
               <Icon name="list" color={ink} size={20} />

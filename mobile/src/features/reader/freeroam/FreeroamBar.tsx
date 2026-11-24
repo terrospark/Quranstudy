@@ -10,7 +10,6 @@ import { useReaderSettings } from '../readerSettings';
 import { chromePalette, type ChromePalette } from './chromePalette';
 import { FreeroamBarSwift } from './FreeroamBarSwift';
 import { Slide } from './Slide';
-import { TranslationSheet } from './TranslationSheet';
 import { useFreeroamBarActions, type FreeroamBarActions } from './useFreeroamBarActions';
 import { remainingLabel } from './useTimedAutoScroll';
 
@@ -98,7 +97,7 @@ function FreeroamBarNative({ juzRemaining, autoScroll, palette, compact, actions
             <BarButton icon="bookmark" label={copy.freeroamBookmarks} onPress={actions.bookmark} palette={palette} />
             <BarButton icon="sound" label={copy.freeroamAutoScroll} active={autoScroll.running} onPress={toggleAuto} palette={palette} />
             <BarButton icon="share" label={copy.freeroamShare} onPress={actions.share} palette={palette} />
-            <BarButton icon="language" label={copy.freeroamTranslation} onPress={actions.openTranslation} palette={palette} />
+            <BarButton icon="tafsir" label={copy.tafsir} onPress={actions.openTafsir} palette={palette} />
             <BarButton icon="more" label={copy.readerMore} onPress={actions.more} palette={palette} />
           </View>
         </View>
@@ -120,7 +119,7 @@ function FreeroamBarNative({ juzRemaining, autoScroll, palette, compact, actions
   );
 }
 
-/** Play, Bookmarks, Auto Scroll, Share, Translation and More: floating Liquid Glass on iOS, a solid strip elsewhere, in the Mushaf style's bar colour. */
+/** Play, Bookmarks, Auto Scroll, Share, Tafsir and More: floating Liquid Glass on iOS, a solid strip elsewhere, in the Mushaf style's bar colour. */
 export const FreeroamBar = memo(function FreeroamBar({ chapter, visibleVerse, page, tappedVerseKey, juzRemaining, autoScroll, compact = false, onPlay }: Props) {
   const style = getMushafStyle(useReaderSettings((s) => s.mushafStyle));
   const actions = useFreeroamBarActions({ chapter, visibleVerse, page, tappedVerseKey, onPlay });
@@ -128,7 +127,6 @@ export const FreeroamBar = memo(function FreeroamBar({ chapter, visibleVerse, pa
   return (
     <>
       {swiftUIScreens() ? <FreeroamBarSwift {...props} /> : <FreeroamBarNative {...props} />}
-      <TranslationSheet verseKey={actions.sheetKey} onClose={actions.closeSheet} />
     </>
   );
 });

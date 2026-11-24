@@ -40,7 +40,7 @@ import { WordSheet } from '../WordSheet';
 let mockSwift = true;
 jest.mock('../../../ui/swift/available', () => ({ swiftUIScreens: () => mockSwift }));
 jest.mock('expo-router', () => ({
-  router: { push: jest.fn(), back: jest.fn(), replace: jest.fn(), canGoBack: jest.fn(() => false) },
+  router: { push: jest.fn(), navigate: jest.fn(), back: jest.fn(), replace: jest.fn(), canGoBack: jest.fn(() => false) },
   useFocusEffect: (callback: () => void | (() => void)) => jest.requireActual<typeof import('react')>('react').useEffect(callback, [callback]),
 }));
 jest.mock('expo-keep-awake', () => ({ useKeepAwake: jest.fn() }));
@@ -1170,6 +1170,9 @@ describe('user-friendly reader controls', () => {
     expect(screen.getByText('Al-Baqarah')).toBeTruthy();
     // Freeroam's own bar plays; the Study view's audio pill does not float over it.
     expect(screen.queryByTestId('reader-bottom-stack')).toBeNull();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Search' }));
+    expect(router.navigate).toHaveBeenCalledWith('/search');
 
     await fireEvent.press(screen.getByRole('button', { name: 'Switch to Study view' }));
     expect(useReaderSettings.getState().layout).toBe('wordByWord');

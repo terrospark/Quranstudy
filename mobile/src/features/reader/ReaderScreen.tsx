@@ -619,6 +619,7 @@ export function ReaderScreen({ chapter, initialVerse, initialPage, initialPrint 
         bottom={insets.bottom + FREEROAM_BAR_ESTIMATE + 24}
         onClose={close}
         onOpenMap={() => router.push('/reader/map')}
+        onSearch={() => router.navigate('/search')}
         onSwitchLayout={() => {
           void haptics.select();
           useReaderSettings.getState().setLayout('wordByWord');

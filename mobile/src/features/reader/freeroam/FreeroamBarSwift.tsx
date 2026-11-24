@@ -86,7 +86,7 @@ export function FreeroamBarSwift({ palette, compact, juzRemaining, autoScroll, a
             onPress={() => (autoScroll.running ? autoScroll.stop() : autoScroll.start())}
           />
           <BarButton symbol="square.and.arrow.up" label={copy.freeroamShare} onPress={actions.share} palette={palette} />
-          <BarButton symbol="character.book.closed" label={copy.freeroamTranslation} onPress={actions.openTranslation} palette={palette} />
+          <BarButton symbol="text.book.closed" label={copy.tafsir} onPress={actions.openTafsir} palette={palette} />
           <BarButton symbol="ellipsis" label={copy.readerMore} onPress={actions.more} palette={palette} />
         </GlassHost>
         <GlassHost testID="freeroam-bar-compact" height={48} radius={24} tint={strip} scheme={scheme} revealed={compact} hiddenOffset={hidden} placement={styles.bottom}>

@@ -26,7 +26,7 @@ function Pill({ testID, label, onPress, grow, ink }: { testID: string; label: st
  * The header as floating Liquid Glass: back, Juz, page and surah pills and the Study switch in one
  * glass bar; reading on down folds it into a small capsule that names the surah and page.
  */
-export function FreeroamHeaderSwift({ page, juz, chapterName, palette, compact, onBack, onOpenJuz, onOpenPage, onOpenSurah, onSwitchLayout, onReveal }: FreeroamHeaderViewProps) {
+export function FreeroamHeaderSwift({ page, juz, chapterName, palette, compact, onBack, onOpenJuz, onOpenPage, onOpenSurah, onSwitchLayout, onSearch, onReveal }: FreeroamHeaderViewProps) {
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const top = insets.top + 6;
@@ -48,6 +48,7 @@ export function FreeroamHeaderSwift({ page, juz, chapterName, palette, compact, 
         <Pill testID="freeroam-pill-juz" label={juz > 0 ? `Juz ${juz}` : 'Juz'} onPress={onOpenJuz} ink={ink} />
         <Pill testID="freeroam-pill-page" label={String(page)} onPress={onOpenPage} ink={ink} />
         <Pill testID="freeroam-pill-surah" label={chapterName} onPress={onOpenSurah} grow ink={ink} />
+        {onSearch ? <SwiftIconButton hitArea systemImage="magnifyingglass" label={copy.search} color={ink} onPress={onSearch} /> : null}
         {onSwitchLayout ? <SwiftIconButton hitArea systemImage="list.bullet" label="Switch to Study view" color={ink} onPress={onSwitchLayout} /> : null}
       </GlassHost>
       <View pointerEvents="box-none" style={[styles.compactRow, { top }]}>

@@ -1,5 +1,4 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
 import { useChapters, useVerses } from '../../../api/queries';
 import { haptics } from '../../../haptics';
 import { shareAyahCard } from '../AyahShareCard';
@@ -27,7 +26,6 @@ export function useFreeroamBarActions({ chapter, visibleVerse, page, tappedVerse
   const bookmark = useBookmark(chapter, visibleVerse, page);
   const verses = useVerses(chapter, translationId).data;
   const meta = useChapters().data?.find((c) => c.id === chapter);
-  const [sheetKey, setSheetKey] = useState<string | null>(null);
 
   const targetKey = () => tappedVerseKey ?? `${chapter}:${visibleVerse() ?? 1}`;
 
@@ -56,13 +54,12 @@ export function useFreeroamBarActions({ chapter, visibleVerse, page, tappedVerse
     },
     bookmark,
     share,
-    openTranslation: () => {
+    /** Tafsir of the selected ayah, else the Ayah in view. */
+    openTafsir: () => {
       void haptics.select();
-      setSheetKey(targetKey());
+      router.push(`/reader/tafsir?key=${targetKey()}` as never);
     },
     more: () => showReaderMenu(readerMenuItems({ showTranslation, setShowTranslation, push: (path) => router.push(path as never) })),
-    sheetKey,
-    closeSheet: () => setSheetKey(null),
   };
 }
 
