@@ -139,6 +139,7 @@ export async function progressRoutes(app: FastifyInstance, deps: ProgressRouteDe
   await wordPathRoutes(app, { db, ownLearner, resolveToday });
   await reviewRoutes(app, {
     db,
+    grammar: deps.grammar,
     ownLearner,
     resolveToday,
     timezone: async (q, id) => (await dailyPortionSettings(q, id))?.timezone,
