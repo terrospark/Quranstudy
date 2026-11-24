@@ -1,5 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, renderHook } from '@testing-library/react-native';
+import { readFileSync, readdirSync } from 'fs';
+import { join } from 'path';
 import { createElement, type ReactNode } from 'react';
 import { waitFor } from '../../test-utils/waitFor';
 import { api } from '../client';
@@ -186,5 +188,19 @@ describe('hooks', () => {
     await act(async () => {
       await expect(result.current.mutateAsync({ itemId: 'nouns.01', correctFirstTry: false, usedHint: true, requestId: 'r2' })).rejects.toThrow('conflict');
     });
+  });
+
+  it('keeps every topic and item of the real server bank', () => {
+    const dir = join(__dirname, '../../../../server/content/grammar');
+    const { version, topics } = JSON.parse(readFileSync(join(dir, 'topics.json'), 'utf8'));
+    const items = readdirSync(join(dir, 'items'))
+      .filter((f) => f.endsWith('.json'))
+      .sort()
+      .flatMap((f) => JSON.parse(readFileSync(join(dir, 'items', f), 'utf8')) as unknown[]);
+    expect(items.length).toBeGreaterThan(0);
+    const catalog = parseGrammarCatalog({ version, topics, items });
+    expect(catalog.topics).toHaveLength(topics.length);
+    expect(catalog.items).toHaveLength(items.length);
+    expect(catalog.byId.size).toBe(items.length);
   });
 });
