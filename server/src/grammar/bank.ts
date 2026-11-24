@@ -5,8 +5,11 @@ import { z } from 'zod';
 
 /** Topic ids: lowercase words joined by hyphens. */
 const topicId = z.string().regex(/^[a-z-]{1,30}$/);
-/** Hand-authored item ids: `<topic>.<nn>`; the topic prefix is checked against `topic` on load. */
-const itemId = z.string().regex(/^[a-z-]+\.\d{2}$/);
+/**
+ * Hand-authored item ids are `<topic>.<nn>` (the topic prefix is checked against `topic` on
+ * load). Items generated from the Quran corpus use `q.<topic>.<chapter>:<verse>:<position>`.
+ */
+const itemId = z.string().regex(/^(?:[a-z-]+\.\d{2}|q\.[a-z-]+\.\d{1,3}:\d{1,3}:\d{1,3})$/);
 
 const text = (max: number) => z.string().min(1).max(max);
 const example = z.object({ arabic: text(120), english: text(160) });
@@ -56,7 +59,7 @@ const options = z
 
 const answerInRange = (len: number, answer: number) => answer < len;
 
-const itemSchema = z.discriminatedUnion('type', [
+export const grammarItemSchema = z.discriminatedUnion('type', [
   z
     .object({
       ...base,
@@ -115,7 +118,7 @@ const itemSchema = z.discriminatedUnion('type', [
 export type GrammarLevel = 'beginner' | 'intermediate';
 export type GrammarTopic = z.infer<typeof topicSchema>;
 export type GrammarSource = z.infer<typeof sourceSchema>;
-export type GrammarItem = z.infer<typeof itemSchema>;
+export type GrammarItem = z.infer<typeof grammarItemSchema>;
 export type GrammarBank = { version: number; topics: GrammarTopic[]; items: GrammarItem[] };
 
 function fail(file: string, msg: string, cause?: unknown): never {
@@ -171,7 +174,7 @@ export function loadGrammarBank(
     raw.forEach((entry: unknown, i) => {
       const rawId = (entry as { id?: unknown } | null)?.id;
       const where = `items[${i}] (${typeof rawId === 'string' ? rawId : 'no id'})`;
-      const parsed = itemSchema.safeParse(entry);
+      const parsed = grammarItemSchema.safeParse(entry);
       if (!parsed.success)
         return fail(file, `${where}: ${formatIssues(parsed.error)}`, parsed.error);
       const item = parsed.data;
