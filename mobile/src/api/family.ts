@@ -1,6 +1,7 @@
 import { useCallback } from 'react';
 import { useMutation, useQueries, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { ApiError, api } from './client';
+import { parseMe } from './parse';
 import { LIVE_STALE_MS, localDate, useDailyPortion } from './queries';
 import type {
   AgeBand,
@@ -89,6 +90,41 @@ export function useRequestConsent() {
   return useMutation({
     mutationFn: () => api('/v1/consent/request', { method: 'POST' }),
     onSuccess: () => refresh(),
+  });
+}
+
+export interface NewProfile {
+  /** 'parent' when the app is set up only for a child; otherwise the adult learns too. */
+  role: 'learner' | 'parent';
+  name: string;
+  level: Level;
+  goal: Goal;
+}
+
+/**
+ * First sign-in: creates the Account (the holder attests they are 18+), then, unless they are only
+ * setting up a child, their own adult Learner. Safe to retry: the account write is an upsert.
+ */
+export function useCreateProfile() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (p: NewProfile) => {
+      await api('/v1/me', {
+        method: 'POST',
+        body: { role: p.role, adult_attested: true, display_name: p.name },
+      });
+      if (p.role === 'parent') return;
+      await api('/v1/learners', {
+        method: 'POST',
+        body: { kind: 'self', nickname: p.name, age_band: '18_plus', level: p.level, goal: p.goal },
+      });
+    },
+    // Load the new profile before the form navigates away: the tabs read the cached /v1/me and would
+    // otherwise still see "no profile" and send the user straight back to setup.
+    onSuccess: async () => {
+      qc.setQueryData(['me'], parseMe(await api('/v1/me')));
+      void qc.invalidateQueries({ queryKey: ['consent'] });
+    },
   });
 }
 

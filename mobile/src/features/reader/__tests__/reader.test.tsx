@@ -40,7 +40,7 @@ import { WordSheet } from '../WordSheet';
 let mockSwift = true;
 jest.mock('../../../ui/swift/available', () => ({ swiftUIScreens: () => mockSwift }));
 jest.mock('expo-router', () => ({
-  router: { push: jest.fn(), back: jest.fn(), replace: jest.fn(), canGoBack: jest.fn(() => false) },
+  router: { push: jest.fn(), navigate: jest.fn(), back: jest.fn(), replace: jest.fn(), canGoBack: jest.fn(() => false) },
   useFocusEffect: (callback: () => void | (() => void)) => jest.requireActual<typeof import('react')>('react').useEffect(callback, [callback]),
 }));
 jest.mock('expo-keep-awake', () => ({ useKeepAwake: jest.fn() }));
@@ -174,6 +174,11 @@ const baqarah: Chapter = {
 /** Serve a fixture as printed pages, cut by the page number each verse carries. */
 const pagesFrom = (data: readonly Verse[]) => (page: number) => ({
   data: data.filter((item) => item.pageNumber === page),
+});
+
+/** Serve a fixture as printed page `only` whatever page numbers it carries; other pages are empty. */
+const onEveryPage = (data: readonly Verse[], only: number) => (page: number) => ({
+  data: page !== only ? [] : data.map((item) => ({ ...item, pageNumber: page, words: item.words.map((w) => ({ ...w, pageNumber: page })) })),
 });
 
 const dailyPortion = (done: string[] = []): DailyPortionState => ({
@@ -937,6 +942,14 @@ describe('reader settings sheet: script', () => {
 });
 
 describe('reader settings sheet', () => {
+  it('offers the Mushaf style in Freeroam, where the printed page is scrolled', async () => {
+    await act(async () => useReaderSettings.setState({ layout: 'freeroam' }));
+    await render(wrap(<ReaderSettingsSheet />));
+    expect(screen.getByRole('button', { name: 'Mushaf style' })).toBeTruthy();
+    await act(async () => useReaderSettings.setState({ layout: 'wordByWord' }));
+    expect(screen.queryByRole('button', { name: 'Mushaf style' })).toBeNull();
+  });
+
   it('steps both text sizes and toggles translation and word meanings', async () => {
     await render(wrap(<ReaderSettingsSheet />));
     await fireEvent.press(screen.getByRole('button', { name: 'Larger text' }));
@@ -1168,19 +1181,57 @@ describe('user-friendly reader controls', () => {
     expect(flattenedStyle.paddingTop).toBeGreaterThanOrEqual(60);
   });
 
-  it('renders Quran Majeed-style flowing Freeroam mode and switches back to Study', async () => {
+  it('renders Freeroam as a continuous page scroll with a header strip, and switches back to Study', async () => {
     useReaderSettings.setState({ layout: 'freeroam' });
     (useChapters as jest.Mock).mockReturnValue({ data: [baqarah], isLoading: false, error: null });
-    (useVerses as jest.Mock).mockReturnValue({ data: baqarahVerses, isLoading: false, error: null, refetch: jest.fn() });
+    // The scroll is page-driven: the per-surah verse fetch is still loading and nothing waits on it.
+    (useVerses as jest.Mock).mockReturnValue({ data: undefined, isLoading: true, error: null, refetch: jest.fn() });
+    (useVersesByPage as jest.Mock).mockImplementation(onEveryPage(baqarahVerses, 2));
     await render(wrap(<ReaderScreen chapter={2} />));
 
     expect(screen.getByTestId('freeroam-list')).toBeTruthy();
-    expect(screen.getByTestId('freeroam-pyramid-canvas')).toBeTruthy();
-    expect(screen.getAllByTestId('freeroam-tier-0').length).toBeGreaterThan(0);
+    expect(screen.getByTestId('freeroam-page-2')).toBeTruthy();
+    expect(screen.queryByTestId('freeroam-pyramid-canvas')).toBeNull();
     expect(screen.queryByTestId('mushaf-pager')).toBeNull();
-    expect(screen.getByTestId('freeroam-verse-2:1')).toBeTruthy();
+    expect(screen.getByTestId('freeroam-header')).toBeTruthy();
+    expect(screen.getByText('Al-Baqarah')).toBeTruthy();
+    // Freeroam's own bar plays; the Study view's audio pill does not float over it.
+    expect(screen.queryByTestId('reader-bottom-stack')).toBeNull();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Search' }));
+    expect(router.navigate).toHaveBeenCalledWith('/search');
 
     await fireEvent.press(screen.getByRole('button', { name: 'Switch to Study view' }));
     expect(useReaderSettings.getState().layout).toBe('wordByWord');
+  });
+
+  it('selects and lights the whole ayah on tap in Freeroam, without playing it, and a second tap clears it', async () => {
+    useReaderSettings.setState({ layout: 'freeroam' });
+    (useChapters as jest.Mock).mockReturnValue({ data: [baqarah], isLoading: false, error: null });
+    (useVerses as jest.Mock).mockReturnValue({ data: baqarahVerses, isLoading: false, error: null, refetch: jest.fn() });
+    (useVersesByPage as jest.Mock).mockImplementation(onEveryPage(baqarahVerses, 2));
+    (actions.playChapter as jest.Mock).mockClear();
+    await render(wrap(<ReaderScreen chapter={2} />));
+
+    const surface = () => StyleSheet.flatten(screen.getByTestId('mushaf-word-surface-2:2:1').props.style)?.backgroundColor;
+    expect(surface()).toBe('transparent');
+    await fireEvent.press(screen.getByTestId('mushaf-word-2:2:1'));
+    expect(surface()).not.toBe('transparent');
+    expect(actions.playChapter).not.toHaveBeenCalled();
+
+    await fireEvent.press(screen.getByTestId('mushaf-word-2:2:1'));
+    expect(surface()).toBe('transparent');
+  });
+
+  it('opens Freeroam at the page of the requested ayah', async () => {
+    useReaderSettings.setState({ layout: 'freeroam' });
+    (useChapters as jest.Mock).mockReturnValue({ data: [baqarah], isLoading: false, error: null });
+    (useVerses as jest.Mock).mockReturnValue({ data: baqarahVerses, isLoading: false, error: null, refetch: jest.fn() });
+    (useVersesByPage as jest.Mock).mockImplementation(onEveryPage(baqarahVerses, 42));
+    await render(wrap(<ReaderScreen chapter={2} initialVerse={255} />));
+
+    // Al-Baqarah 2:255 (Ayat al-Kursi) is on printed page 42; the list opens there, not at page 1.
+    expect(screen.getByTestId('freeroam-page-42')).toBeTruthy();
+    expect(screen.queryByTestId('freeroam-page-1')).toBeNull();
   });
 });

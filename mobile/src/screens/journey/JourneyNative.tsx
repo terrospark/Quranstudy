@@ -5,6 +5,8 @@ import { useActiveLearnerId } from '../../api/queries';
 import { useLearnerProfile } from '../../api/profile';
 import { TOTAL_AYAT, type LearnerProfile, type ProfileActivityDay } from '../../api/types';
 import { copy } from '../../copy';
+import { KhatmahRing, useKhatmah } from '../../features/progress/KhatmahRing';
+import { formatGregorian, formatHijri, hijriMonthLabel } from '../../features/progress/hijri';
 import { openReader } from '../../features/reader/SurahList';
 import { haptics } from '../../haptics';
 import { useBookmarks } from '../../state/bookmarks';
@@ -246,7 +248,11 @@ function JourneyContent({ profile }: { profile: LearnerProfile }) {
     void haptics.select();
     router.push('/review');
   }, []);
-  const since = profile.identity.createdAt ? profile.identity.createdAt.slice(0, 10) : null;
+  const khatmah = useKhatmah(reading.chapters);
+  const [today] = useState(() => new Date());
+  const created = profile.identity.createdAt ? new Date(profile.identity.createdAt) : null;
+  const since =
+    created && !Number.isNaN(created.getTime()) ? copy.learnerSince(formatGregorian(created), formatHijri(created)) : null;
 
   return (
     <View style={styles.stack}>
@@ -281,9 +287,8 @@ function JourneyContent({ profile }: { profile: LearnerProfile }) {
             <Text style={[styles.subtleLeft, { color: j.soft }]}>
               {labelOf(profile.identity.level)} · {labelOf(profile.identity.goal)}
             </Text>
-            {since ? (
-              <Text style={[styles.subtleLeft, { color: j.muted }]}>{copy.journeyMemberSince} {since}</Text>
-            ) : null}
+            {since ? <Text style={[styles.subtleLeft, { color: j.muted }]}>{since}</Text> : null}
+            <Text style={[styles.subtleLeft, { color: j.goldText }]}>{hijriMonthLabel(today)}</Text>
           </View>
         </View>
 
@@ -335,6 +340,10 @@ function JourneyContent({ profile }: { profile: LearnerProfile }) {
         <View style={styles.cardHeaderRow}>
           <Text style={[styles.planTitle, { color: j.ink, marginBottom: 0 }]}>Qur&apos;an Completion & Depth</Text>
           <Text style={[styles.khatmBadge, { color: j.accent }]}>{`${khatmPercent}% of Qur'an`}</Text>
+        </View>
+        <View style={styles.khatmRing}>
+          <KhatmahRing chapters={reading.chapters} />
+          <Text style={[styles.khatmRemaining, { color: j.ink }]}>{copy.khatmahRemaining(khatmah.remaining)}</Text>
         </View>
         <ProgressLine value={khatmFraction} />
         <View style={styles.khatmStatsGrid}>
@@ -615,6 +624,8 @@ const styles = StyleSheet.create({
   ringSub: { fontFamily: font.ui, fontSize: 11 * MAX_FONT_SCALE, textAlign: 'center' },
   cardHeaderRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 },
   khatmBadge: { fontFamily: font.uiSemiBold, fontSize: 12.5 },
+  khatmRing: { alignItems: 'center', gap: 10, marginVertical: 8 },
+  khatmRemaining: { fontFamily: font.display, fontSize: 17, textAlign: 'center' },
   khatmStatsGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',

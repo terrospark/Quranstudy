@@ -653,7 +653,7 @@ function startingSurahIdOf(line: { tokens: readonly { marker: boolean; verseNumb
  * The page's lines, set on the printed grid: the fit decides the size, the word gap and the
  * leading, so every page carries the same block no matter how many lines it holds.
  */
-const MushafPageLines = memo(function MushafPageLines({
+export const MushafPageLines = memo(function MushafPageLines({
   page,
   chapter,
   byChapter,
@@ -672,6 +672,7 @@ const MushafPageLines = memo(function MushafPageLines({
   words,
   ayahs,
   toggleAyah,
+  onAyahPress,
 }: {
   page: MushafPage;
   chapter: number;
@@ -691,6 +692,8 @@ const MushafPageLines = memo(function MushafPageLines({
   words: ReturnType<typeof useMushafHighlights.getState>['words'];
   ayahs: ReturnType<typeof useMushafHighlights.getState>['ayahs'];
   toggleAyah: (verseKey: string) => void;
+  /** Freeroam: a tap on any word selects its ayah instead of opening the word sheet. */
+  onAyahPress?: (verseKey: string) => void;
 }) {
   const fit = useMushafLayout()?.pageFit(page.pageNumber) ?? null;
   // Subscribe once per page and scope `activeWordKey` strictly to the line holding the active
@@ -730,6 +733,7 @@ const MushafPageLines = memo(function MushafPageLines({
               marks={words}
               ayahMarks={ayahs}
               onMarkerPress={toggleAyah}
+              onAyahPress={onAyahPress}
               medallionColor={style.medallion}
               activeWordKey={lineActiveWordKey}
               mushafStyle={style}
@@ -760,7 +764,7 @@ function bismillahForScript(script: Script, family: string): string {
  * A surah's panel on the printed page. It takes exactly the share of the grid the fit reserved
  * for it, so the banner and the basmala can never push the page's lines past the page foot.
  */
-const MushafSurahPanel = memo(function MushafSurahPanel({
+export const MushafSurahPanel = memo(function MushafSurahPanel({
   chapter,
   chapterId,
   showBismillah,

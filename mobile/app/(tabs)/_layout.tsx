@@ -1,6 +1,8 @@
-import { Tabs } from 'expo-router';
+import { Redirect, Tabs } from 'expo-router';
 import { NativeTabs } from 'expo-router/native-tabs';
 import { View } from 'react-native';
+import { useMe } from '../../src/api/queries';
+import { useSignedIn } from '../../src/state/auth';
 import { useReaderSettings } from '../../src/features/reader/readerSettings';
 import { usePlayer } from '../../src/audio/player';
 import { useJariya } from '../../src/theme/theme';
@@ -10,6 +12,14 @@ import { NowPlaying, NowPlayingAccessory } from '../../src/ui/NowPlaying';
 import { useLayout } from '../../src/ui/primitives/useLayout';
 import { SEARCH_TAB, TAB_ITEMS } from '../../src/ui/tabs/tabItems';
 import { TabletTabBar } from '../../src/ui/tabs/TabletTabBar';
+
+/**
+ * Nothing on the server yet: no Learner, and no parent Account (a parent may have no child yet).
+ * A child device has no Account but does have its Learner, so it never lands here.
+ */
+function needsProfile(me: { account: { role: string } | null; learners: unknown[] }): boolean {
+  return me.learners.length === 0 && me.account?.role !== 'parent';
+}
 
 /**
  * The tab shell. Phones get the system's bar (Liquid Glass on iOS 26, Material on Android).
@@ -22,6 +32,11 @@ export default function TabsLayout() {
   // Liquid Glass: the system accessory above the tab bar; otherwise a floating pill.
   const glass = liquidGlassAvailable();
   const playing = usePlayer((s) => s.chapter != null);
+  const signedIn = useSignedIn();
+  const me = useMe();
+
+  // Signed in but nothing on the server yet: the first sign-in still has to create the profile.
+  if (signedIn && me.data && needsProfile(me.data)) return <Redirect href="/setup" />;
 
   if (isTablet) {
     return (

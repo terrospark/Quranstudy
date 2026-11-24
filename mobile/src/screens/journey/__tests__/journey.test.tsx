@@ -1,5 +1,5 @@
 import { describe, expect, it, jest } from '@jest/globals';
-import { render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import React from 'react';
 import { JourneyNative } from '../JourneyNative';
@@ -7,7 +7,7 @@ import { JourneySwift } from '../JourneySwift';
 
 const mockProfile = {
   identity: { id: 'l1', kind: 'self', displayName: 'Aminu', avatarKey: null, level: 'reads_fluently', goal: 'daily_reading' },
-  reading: { ayat_read: 120, points: 1200, seconds: 5400, chapters: [], last_position: '2:5' },
+  reading: { ayat_read: 120, points: 1200, seconds: 5400, chapters: [{ chapter: 1, read: 7, lastVerse: 7, lastDate: null }], last_position: '2:5' },
   habit: { goal: { unit: 'ayahs', amount: 5, fixed: false, max_daily_target: null }, consistency_28d: 75, goal_completion_28d: 60, qualifying_days_7: 5, qualifying_days_28: 21, weekly_consistent: true, last_qualifying_date: '2026-11-18' },
   vocabulary: { introduced: 12, retained: 9, total: 4817, due: 4, stages: {}, dimensions: { recognition: 0.8, meaning: null, context: 0.5, retention: 0.7 } },
   hifz: { memorized: 3, learning: 2, chapters: 1, juzs: 0 },
@@ -63,8 +63,15 @@ describe('Journey screens (QHVLE Phase 5)', () => {
     expect(screen.getByText('Build your connection with the Quran, one day at a time.')).toBeTruthy();
     expect(screen.getByText('Consistency')).toBeTruthy();
     expect(screen.getByText('Goal completion')).toBeTruthy();
-    expect(screen.getAllByText('Not yet assessed').length).toBeGreaterThan(0);
     expect(screen.getByTestId('journey-khatm-depth')).toBeTruthy();
+    expect(screen.getByTestId('khatmah-ring-svg')).toBeTruthy();
+    expect(screen.getByText('Aminu')).toBeTruthy();
+    // Detail sits in closed groups until tapped.
+    expect(screen.queryByTestId('journey-telemetry')).toBeNull();
+    await fireEvent.press(screen.getByTestId('journey-group-history-toggle'));
     expect(screen.getByTestId('journey-telemetry')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('journey-group-vocabulary-toggle'));
+    expect(screen.getByTestId('journey-stages')).toBeTruthy();
+    expect(screen.getAllByText('Not yet assessed').length).toBeGreaterThan(0);
   });
 });

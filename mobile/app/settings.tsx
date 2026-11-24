@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import Constants from 'expo-constants';
 import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, Switch, View } from 'react-native';
+import { Linking, Pressable, StyleSheet, Switch, View } from 'react-native';
 import { AccessibleText as Text } from '../src/ui/AccessibleText';
 import { type as font } from '../src/theme/type';
 import { useActiveLearnerId } from '../src/api/queries';
@@ -145,7 +145,14 @@ export function SettingsNative() {
         </Section>
 
         <Section title={copy.settingsCommunity}>
-          <Row icon="share" label={copy.settingsShare} onPress={() => void shareJariya()} last />
+          <Row icon="share" label={copy.settingsShare} onPress={() => void shareJariya()} />
+          <Row
+            icon="heart"
+            label={copy.settingsDonate}
+            subtitle={copy.settingsDonateHint}
+            onPress={() => void Linking.openURL('https://alameenfoundation.org/#waqf')}
+            last
+          />
         </Section>
 
         <Section title={copy.settingsAboutGroup}>

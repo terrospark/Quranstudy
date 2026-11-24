@@ -1,6 +1,7 @@
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
 import type { ReactNode } from 'react';
+import { Linking } from 'react-native';
 import { Button, Divider, HStack, Image, Picker, RNHostView, Spacer, Text, Toggle, VStack } from '@expo/ui/swift-ui';
 import {
   accessibilityElement,
@@ -373,7 +374,14 @@ export function SettingsSwift() {
       </Group>
 
       <Group title={copy.settingsCommunity}>
-        <SwiftRow icon="share" label={copy.settingsShare} onPress={share} last />
+        <SwiftRow icon="share" label={copy.settingsShare} onPress={share} />
+        <SwiftRow
+          icon="heart"
+          label={copy.settingsDonate}
+          subtitle={copy.settingsDonateHint}
+          onPress={() => void Linking.openURL('https://alameenfoundation.org/#waqf')}
+          last
+        />
       </Group>
 
       <Group title={copy.settingsAboutGroup}>

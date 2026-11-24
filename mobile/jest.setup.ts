@@ -41,6 +41,7 @@ jest.mock('@expo/ui/swift-ui', () => {
           testID: props.testID,
           accessibilityLabel: label,
           accessible: label ? true : undefined,
+          accessibilityElementsHidden: mod(props, 'accessibilityHidden')?.params?.[0] === true ? true : undefined,
           modifiers: props.modifiers,
           minLength: props.minLength,
           alignment: props.alignment,

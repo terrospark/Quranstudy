@@ -4,6 +4,7 @@ import { renderRouter } from 'expo-router/testing-library';
 import { Text } from 'react-native';
 import { supabase } from '../../src/api/supabase';
 import { api } from '../../src/api/client';
+import { queryClient } from '../../src/api/queryClient';
 import { useWelcome } from '../../src/state/welcome';
 import RootLayout from '../../app/_layout';
 import Index from '../../app/index';
@@ -62,6 +63,7 @@ const routes = {
   '(tabs)/memorize': () => null,
   'family/index': Family,
   'settings': Settings,
+  setup: () => <Text>Setup screen</Text>,
 };
 
 beforeEach(() => {
@@ -72,7 +74,8 @@ beforeEach(() => {
     emit = (s) => cb('SIGNED_IN', s);
     return { data: { subscription: { unsubscribe: jest.fn() } } };
   });
-  (api as jest.Mock).mockResolvedValue({ learners: [] });
+  // An existing account (a parent with no child yet), so the tabs do not send it to profile setup.
+  (api as jest.Mock).mockResolvedValue({ account: { id: 'a1', role: 'parent' }, learners: [] });
 });
 
 it('shows Sign in when there is no session', async () => {
@@ -153,4 +156,12 @@ it('re-enables Sign in and says offline when sign-in hangs for 15 s', async () =
   expect(screen.getByText(OFFLINE)).toBeTruthy();
   expect(screen.getByRole('button', { name: 'Sign in' })).toBeEnabled();
   expect(auth.signInWithPassword).toHaveBeenCalledTimes(1);
+});
+
+it('sends a signed-in user with nothing on the server yet to profile setup', async () => {
+  queryClient.clear(); // earlier tests cached an existing account
+  (api as jest.Mock).mockResolvedValue({ account: null, learners: [] });
+  auth.getSession.mockResolvedValue({ data: { session: { access_token: 't' } } });
+  await renderRouter(routes, { initialUrl: '/' });
+  await until(() => expect(screen).toHavePathname('/setup'));
 });
