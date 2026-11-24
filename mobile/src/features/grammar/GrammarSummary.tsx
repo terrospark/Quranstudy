@@ -10,6 +10,7 @@ import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { Card } from '../../ui/primitives/Card';
 import { EightPointStar } from './EightPointStar';
 import { isArabic } from './ItemBody';
+import { MixedText } from './MixedText';
 import type { DrillView } from './useGrammarDrill';
 
 export type SummaryView = Extract<DrillView, { phase: 'summary' }>;
@@ -100,16 +101,18 @@ export function GrammarSummary({ v }: { v: SummaryView }) {
                   “{m.english}”
                 </Text>
               ) : null}
-              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.prompt, { color: j.soft }]}>
+              <MixedText maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.prompt, { color: j.soft }]}>
                 {m.prompt}
-              </Text>
-              <Text
-                {...(isArabic(m.rightAnswer) ? arabicA11y : null)}
-                maxFontSizeMultiplier={MAX_FONT_SCALE}
-                style={[isArabic(m.rightAnswer) ? styles.answerArabic : styles.answer, { color: j.accent }]}
-              >
-                {m.rightAnswer}
-              </Text>
+              </MixedText>
+              {isArabic(m.rightAnswer) ? (
+                <Text {...arabicA11y} maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.answerArabic, { color: j.accent }]}>
+                  {m.rightAnswer}
+                </Text>
+              ) : (
+                <MixedText maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.answer, { color: j.accent }]}>
+                  {m.rightAnswer}
+                </MixedText>
+              )}
             </Card>
           ))}
         </View>

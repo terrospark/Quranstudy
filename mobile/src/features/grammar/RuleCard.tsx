@@ -8,6 +8,7 @@ import { arabicA11y, useA11y } from '../../ui/a11y';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { Icon } from '../../ui/icons';
 import { Card } from '../../ui/primitives/Card';
+import { MixedText } from './MixedText';
 
 /** A topic's rule and its two examples. Every line wraps; the card grows with its text. */
 export function RuleCard({ topic }: { topic: GrammarTopic }) {
@@ -21,9 +22,9 @@ export function RuleCard({ topic }: { topic: GrammarTopic }) {
       >
         {copy.grammarRuleTitle}
       </Text>
-      <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.rule, { color: j.ink }]}>
+      <MixedText maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.rule, { color: j.ink }]}>
         {topic.rule}
-      </Text>
+      </MixedText>
       <View style={[styles.divider, { backgroundColor: j.cardBorder }]} />
       <Text
         accessibilityRole="header"
@@ -37,9 +38,9 @@ export function RuleCard({ topic }: { topic: GrammarTopic }) {
           <Text {...arabicA11y} maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.arabic, { color: j.ink }]}>
             {ex.arabic}
           </Text>
-          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.english, { color: j.soft }]}>
+          <MixedText maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.english, { color: j.soft }]}>
             {ex.english}
-          </Text>
+          </MixedText>
         </View>
       ))}
     </Card>

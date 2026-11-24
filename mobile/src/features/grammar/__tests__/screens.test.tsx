@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { Dimensions } from 'react-native';
 import { router } from 'expo-router';
 import type { ReactElement } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -329,6 +330,25 @@ describe('GrammarDrill phases', () => {
     (useActiveLearnerId as jest.Mock).mockReturnValue(null);
     await drill([mc]);
     expect(screen.getByText(copy.grammarNoLearner)).toBeTruthy();
+  });
+
+  it('at the largest text size the footer buttons stack and both stay reachable', async () => {
+    const big = { width: 390, height: 844, scale: 3, fontScale: 2 };
+    const normal = { ...big, fontScale: 1 };
+    await act(async () => Dimensions.set({ window: big, screen: big }));
+    try {
+      await drill([mc]);
+      await press(screen.getByRole('button', { name: copy.grammarOptionChip(2, 3, 'verb') }));
+      expect(screen.getByRole('button', { name: copy.grammarTryAgain })).toBeTruthy();
+      expect(screen.getByRole('button', { name: copy.grammarNextQuestion })).toBeTruthy();
+      await press(screen.getByRole('button', { name: copy.grammarTryAgain }));
+      await press(screen.getByRole('button', { name: copy.grammarOptionChip(1, 3, 'noun') }));
+      await press(screen.getByRole('button', { name: copy.grammarNextQuestion }));
+      expect(screen.getByRole('button', { name: copy.done })).toBeTruthy();
+      expect(screen.getByRole('button', { name: copy.grammarAgain })).toBeTruthy();
+    } finally {
+      await act(async () => Dimensions.set({ window: normal, screen: normal }));
+    }
   });
 
   it('summary lists the missed items with their right answers, and Done leaves', async () => {

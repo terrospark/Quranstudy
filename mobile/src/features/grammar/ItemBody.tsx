@@ -9,12 +9,15 @@ import { arabicA11y } from '../../ui/a11y';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { Icon } from '../../ui/icons';
 import { Card } from '../../ui/primitives/Card';
+import { MixedText } from './MixedText';
 import type { DrillView } from './useGrammarDrill';
 
 export type QuestionView = Extract<DrillView, { phase: 'question' }>;
 
 const ARABIC = /[؀-ۿ]/;
-export const isArabic = (s: string) => ARABIC.test(s);
+const LATIN = /[A-Za-z]/;
+/** True for text that is Arabic all the way through; English with Arabic words in it is not (see MixedText). */
+export const isArabic = (s: string) => ARABIC.test(s) && !LATIN.test(s);
 const BLANK = '____';
 
 /** The sentence's words, right to left, with the blank drawn as a dotted slot in its place. */
@@ -118,13 +121,15 @@ function Options({ v, options }: { v: QuestionView; options: string[] }) {
               pressed && !locked ? { backgroundColor: j.goldFaint } : null,
             ]}
           >
-            <Text
-              {...(arabic ? arabicA11y : null)}
-              maxFontSizeMultiplier={MAX_FONT_SCALE}
-              style={[arabic ? styles.optionArabic : styles.optionText, { color: look.ink }]}
-            >
-              {option}
-            </Text>
+            {arabic ? (
+              <Text {...arabicA11y} maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.optionArabic, { color: look.ink }]}>
+                {option}
+              </Text>
+            ) : (
+              <MixedText maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.optionText, { color: look.ink }]}>
+                {option}
+              </MixedText>
+            )}
             {mark ? <Icon name={mark === 'right' ? 'check' : 'close'} color={look.ink} size={18} /> : null}
           </Pressable>
         );
@@ -290,9 +295,9 @@ export function ItemBody({ v }: { v: QuestionView }) {
   const { item } = v.question;
   return (
     <View style={styles.body}>
-      <Text accessibilityRole="header" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.prompt, { color: j.ink }]}>
+      <MixedText accessibilityRole="header" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.prompt, { color: j.ink }]}>
         {item.prompt}
-      </Text>
+      </MixedText>
       <Body v={v} item={item} />
     </View>
   );

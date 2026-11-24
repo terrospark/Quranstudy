@@ -1,5 +1,5 @@
-import { useEffect, useRef, type ComponentRef, type ReactNode } from 'react';
-import { AccessibilityInfo, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Children, useEffect, useRef, type ComponentRef, type ReactNode } from 'react';
+import { AccessibilityInfo, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { copy } from '../../copy';
@@ -14,6 +14,7 @@ import { Card } from '../../ui/primitives/Card';
 import { Shimmer } from '../../ui/Shimmer';
 import { GrammarSummary } from './GrammarSummary';
 import { ItemBody, type QuestionView } from './ItemBody';
+import { MixedText } from './MixedText';
 import { RuleSheet } from './RuleCard';
 import { useGrammarDrill } from './useGrammarDrill';
 
@@ -185,9 +186,9 @@ function Explanation({ v }: { v: QuestionView }) {
           accessibilityElementsHidden={!v.wasRight}
           importantForAccessibility={v.wasRight ? 'auto' : 'no-hide-descendants'}
         >
-          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.explainText, { color: j.ink }]}>
+          <MixedText maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.explainText, { color: j.ink }]}>
             {v.question.item.explanation}
-          </Text>
+          </MixedText>
         </Animated.View>
       </Card>
     </Animated.View>
@@ -221,6 +222,20 @@ function SaveNote({ v }: { v: QuestionView }) {
   return null;
 }
 
+/** Past this OS text scale the footer buttons stack. */
+const STACK_FONT_SCALE = 1.4;
+
+/** Two buttons side by side, stacked once text is large enough that a label would not fit a half-width button. */
+function ActionRow({ children }: { children: ReactNode }) {
+  const { fontScale } = useWindowDimensions();
+  const stacked = fontScale >= STACK_FONT_SCALE;
+  return (
+    <View style={[styles.actions, stacked && styles.actionsStacked]}>
+      {Children.map(children, (child) => (child ? <View style={stacked ? undefined : styles.actionSlot}>{child}</View> : null))}
+    </View>
+  );
+}
+
 /** "Try again" after a wrong answer, "Check" for an unchecked build; Next is always there. */
 function QuestionActions({ v }: { v: QuestionView }) {
   const { answer } = v.question;
@@ -232,18 +247,16 @@ function QuestionActions({ v }: { v: QuestionView }) {
     left = <ActionButton label={copy.grammarCheck} variant="filled" disabled={answer.pool.length > 0} onPress={v.check} />;
   }
   return (
-    <View style={styles.actions}>
-      {left ? <View style={styles.actionSlot}>{left}</View> : null}
-      <View style={styles.actionSlot}>
-        <ActionButton
-          label={copy.grammarNextQuestion}
-          variant={v.wasRight ? 'filled' : 'outline'}
-          tone={v.wasRight ? 'teal' : undefined}
-          disabled={!v.wasRight}
-          onPress={v.next}
-        />
-      </View>
-    </View>
+    <ActionRow>
+      {left}
+      <ActionButton
+        label={copy.grammarNextQuestion}
+        variant={v.wasRight ? 'filled' : 'outline'}
+        tone={v.wasRight ? 'teal' : undefined}
+        disabled={!v.wasRight}
+        onPress={v.next}
+      />
+    </ActionRow>
   );
 }
 
@@ -290,14 +303,10 @@ export function GrammarDrill({ topicId, onClose }: Props) {
         <Frame
           onClose={onClose}
           footer={
-            <View style={styles.actions}>
-              <View style={styles.actionSlot}>
-                <ActionButton label={copy.grammarAgain} variant="outline" onPress={v.practiceAgain} />
-              </View>
-              <View style={styles.actionSlot}>
-                <ActionButton label={copy.done} variant="filled" onPress={v.done} />
-              </View>
-            </View>
+            <ActionRow>
+              <ActionButton label={copy.grammarAgain} variant="outline" onPress={v.practiceAgain} />
+              <ActionButton label={copy.done} variant="filled" onPress={v.done} />
+            </ActionRow>
           }
         >
           <GrammarSummary v={v} />
@@ -351,6 +360,7 @@ const styles = StyleSheet.create({
   body: { paddingHorizontal: 20, paddingTop: 20, paddingBottom: 24, gap: 16 },
   footer: { paddingHorizontal: 20, paddingTop: 12, borderTopWidth: StyleSheet.hairlineWidth },
   actions: { flexDirection: 'row', gap: 12 },
+  actionsStacked: { flexDirection: 'column' },
   actionSlot: { flex: 1 },
   message: { gap: 16, paddingTop: 32, alignItems: 'stretch' },
   messageText: { fontFamily: 'CrimsonPro-Regular', fontSize: 20, lineHeight: 28, textAlign: 'center' },
