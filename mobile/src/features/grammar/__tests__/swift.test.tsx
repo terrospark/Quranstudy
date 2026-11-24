@@ -151,7 +151,7 @@ const drill = async (items: GrammarItem[], onClose = jest.fn(), topicId: string 
   return onClose;
 };
 const button = (name: string) => screen.getByRole('button', { name });
-const explanationHidden = () => mod(screen.getByTestId('grammar-explanation'), 'accessibilityHidden');
+const explanationHidden = () => mod(screen.getByTestId('grammar-explanation', { includeHiddenElements: true }), 'accessibilityHidden');
 const footer = () => within(screen.getByTestId('swift-page-footer'));
 
 describe('GrammarHomeSwift', () => {
