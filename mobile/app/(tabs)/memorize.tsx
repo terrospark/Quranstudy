@@ -5,6 +5,7 @@ import { useActiveLearnerId, useChapters, useHifzSummary, useMe } from '../../sr
 import { useVocabSummary } from '../../src/api/vocab';
 import { copy } from '../../src/copy';
 import { QuranSky } from '../../src/features/memorize/QuranSky';
+import { GrammarHome } from '../../src/features/grammar/GrammarHome';
 import { PracticeRows, VocabHeader } from '../../src/features/practice/PracticeSections';
 import { ReviewButton, SummaryChips } from '../../src/features/memorize/SummaryChips';
 import { TargetCard } from '../../src/features/memorize/TargetCard';
@@ -19,6 +20,8 @@ import { Card } from '../../src/ui/primitives/Card';
 import { PracticeSwift } from '../../src/screens/practice/PracticeSwift';
 import { GuestPractice } from '../../src/features/guest/GuestTabs';
 import { useIsGuest } from '../../src/state/auth';
+import { usePracticeSide } from '../../src/state/practiceSide';
+import { Segmented } from '../../src/ui/Segmented';
 import { swiftUIScreens } from '../../src/ui/swift/available';
 
 /** SwiftUI on iOS (spec §4.6); the React Native screen everywhere else. */
@@ -28,8 +31,15 @@ export default function Memorize() {
   return swiftUIScreens() ? <PracticeSwift /> : <MemorizeNative />;
 }
 
+const SIDES = [
+  { value: 'words', label: copy.practiceWords },
+  { value: 'grammar', label: copy.practiceGrammar },
+] as const;
+
 export function MemorizeNative() {
   const j = useJariya();
+  const side = usePracticeSide((s) => s.side);
+  const setSide = usePracticeSide((s) => s.setSide);
   const contentInset = useTabContentInset();
   // The 114 stars mount when the tab is first seen, not at launch.
   const ready = useFirstFocus();
@@ -73,36 +83,47 @@ export function MemorizeNative() {
           onCustom={() => router.push('/practice/surah')}
           onQuick={() => router.push('/practice/length?mode=meaning')}
         />
-        <PracticeRows
-          summary={vocab.data}
-          dueCount={vocab.data?.due ?? 0}
-          onWords={() => router.push('/practice/words')}
-          onAudio={() => router.push('/practice/length?mode=audio')}
-          onReview={() => router.push('/practice/length?mode=review')}
-          onWordsBySurah={() => router.push('/practice/surah')}
-          onWordPath={() => router.push('/practice/word-path')}
-        />
-        <Text style={[styles.sectionLabel, { color: j.soft }]}>{copy.memorizeSectionLabel}</Text>
-        <SummaryChips learnerId={learnerId} />
-        <TargetCard learnerId={learnerId} />
-        <View style={styles.sky}>
-          <Text style={[styles.caption, { color: j.soft }]}>
-            Each star is a surah. Memorized surahs shine brightest.
-          </Text>
-          {ready ? (
-            <QuranSky
-              summary={summary.data}
-              chapters={chapters.data}
-              onSelect={(n) => {
-                void haptics.select();
-                router.push(`/memorize/surah/${n}`);
-              }}
-            />
-          ) : (
-            <View style={styles.pendingSky} />
-          )}
+        <View style={styles.switch}>
+          <Segmented label={copy.practiceSideLabel} hideLabel options={SIDES} value={side} onChange={setSide} />
         </View>
-        <ReviewButton learnerId={learnerId} />
+        {side === 'grammar' ? (
+          <View style={styles.grammar}>
+            <GrammarHome />
+          </View>
+        ) : (
+          <>
+            <PracticeRows
+              summary={vocab.data}
+              dueCount={vocab.data?.due ?? 0}
+              onWords={() => router.push('/practice/words')}
+              onAudio={() => router.push('/practice/length?mode=audio')}
+              onReview={() => router.push('/practice/length?mode=review')}
+              onWordsBySurah={() => router.push('/practice/surah')}
+              onWordPath={() => router.push('/practice/word-path')}
+            />
+            <Text style={[styles.sectionLabel, { color: j.soft }]}>{copy.memorizeSectionLabel}</Text>
+            <SummaryChips learnerId={learnerId} />
+            <TargetCard learnerId={learnerId} />
+            <View style={styles.sky}>
+              <Text style={[styles.caption, { color: j.soft }]}>
+                Each star is a surah. Memorized surahs shine brightest.
+              </Text>
+              {ready ? (
+                <QuranSky
+                  summary={summary.data}
+                  chapters={chapters.data}
+                  onSelect={(n) => {
+                    void haptics.select();
+                    router.push(`/memorize/surah/${n}`);
+                  }}
+                />
+              ) : (
+                <View style={styles.pendingSky} />
+              )}
+            </View>
+            <ReviewButton learnerId={learnerId} />
+          </>
+        )}
       </View>
     </LargeTitle>
   );
@@ -110,6 +131,8 @@ export function MemorizeNative() {
 
 const styles = StyleSheet.create({
   stack: { gap: 16, paddingTop: 8 },
+  switch: { paddingHorizontal: 20 },
+  grammar: { paddingHorizontal: 20 },
   sectionLabel: { fontFamily: 'Inter-Medium', fontSize: 13, letterSpacing: 0.4, textTransform: 'uppercase', marginHorizontal: 20 },
   sky: { paddingHorizontal: 20, gap: 8 },
   pendingSky: { width: '100%', aspectRatio: 1 },

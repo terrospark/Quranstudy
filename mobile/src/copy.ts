@@ -541,6 +541,7 @@ export const copy = Object.freeze({
   // Grammar practice (Practice tab, Grammar side). Plain, warm wording for a child.
   practiceWords: 'Words',
   practiceGrammar: 'Grammar',
+  practiceSideLabel: 'What to practise',
   grammarMixedTitle: 'Mixed practice',
   grammarMixedBody: "10 questions across topics you've started",
   grammarMixedNone: "Try a topic first, then come back here for a mix of everything you've started.",
