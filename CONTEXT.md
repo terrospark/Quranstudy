@@ -59,3 +59,23 @@ _Avoid_: Auto-unlock, timeout
 **Tamper report**:
 A report from a Child Device that a Quran Lock safeguard was turned off: `usage_access_revoked`, `overlay_revoked` or `service_stopped`. It is shown in the Family tab. The Parent can also opt in to an email (off by default), sent at most once per 24 hours per Learner.
 _Avoid_: Violation, breach alert
+
+**Grammar Topic**:
+One Arabic grammar concept a Learner practises, such as idafa or inna and its sisters. Each belongs to a level (Beginner or Intermediate) and has one Rule Card.
+_Avoid_: Lesson, chapter, unit
+
+**Rule Card**:
+The short refresher for a Grammar Topic: a few plain lines and two examples, shown before a Grammar Drill and behind the hint button.
+_Avoid_: Lesson, explanation page
+
+**Grammar Item**:
+One question in the grammar bank, with a fixed answer and an explanation. Each has a stable ID and is scheduled for Review like a word. A Grammar Item taken from the Quran carries its surah:ayah reference.
+_Avoid_: Question, exercise, card
+
+**Grammar Drill**:
+One run of up to 10 Grammar Items, from one Grammar Topic or mixed across a level.
+_Avoid_: Session (that is the Daily Session), quiz, test
+
+**Grammar mastery**:
+How far along a Learner is with a Grammar Topic, labelled New, Learning or Mastered like vocabulary and read from the Learner's Review state for its Grammar Items.
+_Avoid_: Score, level
