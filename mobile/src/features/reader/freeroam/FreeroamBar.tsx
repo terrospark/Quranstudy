@@ -56,7 +56,7 @@ export function juzFractionLabel(remaining: number): string {
 
 function BarButton({ icon, label, onPress, active, palette }: { icon: IconName; label: string; onPress: () => void; active?: boolean; palette: ChromePalette }) {
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected: !!active }} onPress={onPress} style={styles.button}>
+    <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected: !!active }} onPress={onPress} style={({ pressed }) => [styles.button, pressed && styles.pressed]}>
       <View style={[styles.disc, active && { backgroundColor: palette.active }]}>
         <Icon name={icon} color={palette.ink} size={20} />
       </View>
@@ -135,6 +135,7 @@ const styles = StyleSheet.create({
   wrap: { paddingTop: 8, paddingHorizontal: 8, gap: 8 },
   row: { flexDirection: 'row', justifyContent: 'space-between' },
   button: { flex: 1, alignItems: 'center', gap: 4, minHeight: 56 },
+  pressed: { opacity: 0.6, transform: [{ scale: 0.94 }] },
   disc: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
   caption: { fontFamily: 'Inter-Medium', fontSize: 11 },
   paceRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 },

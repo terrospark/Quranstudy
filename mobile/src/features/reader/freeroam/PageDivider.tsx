@@ -11,11 +11,13 @@ export const PageDivider = memo(function PageDivider({ pageNumber, compact = fal
     // In the overview the pages sit closer, so the divider is tighter.
     <View testID={`freeroam-divider-${pageNumber}`} style={[styles.row, compact && styles.compactRow]} accessibilityLabel={`Page ${pageNumber}`}>
       <View style={[styles.rule, { backgroundColor: style.rule }]} />
-      <View style={[styles.medallion, { borderColor: style.rule, backgroundColor: style.page }]}>
+      <View style={[styles.diamond, { borderColor: style.medallion }]} />
+      <View style={[styles.medallion, { borderColor: style.medallion, backgroundColor: style.page }]}>
         <Text allowFontScaling={false} style={[styles.number, { color: style.medallionInk }]}>
           {pageNumber}
         </Text>
       </View>
+      <View style={[styles.diamond, { borderColor: style.medallion }]} />
       <View style={[styles.rule, { backgroundColor: style.rule }]} />
     </View>
   );
@@ -25,6 +27,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 20, paddingVertical: 14 },
   compactRow: { paddingVertical: 4 },
   rule: { flex: 1, height: StyleSheet.hairlineWidth },
+  diamond: { width: 6, height: 6, borderWidth: 1, transform: [{ rotate: '45deg' }], opacity: 0.8 },
   medallion: {
     minWidth: 38,
     height: 26,

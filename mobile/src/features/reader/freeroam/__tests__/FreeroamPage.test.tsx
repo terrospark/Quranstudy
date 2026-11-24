@@ -201,3 +201,12 @@ describe('FreeroamPage zoom extremes', () => {
   });
 });
 
+describe('FreeroamPage while its words load', () => {
+  it('shows faint ruled lines in place of the page', async () => {
+    (useVersesByPage as jest.Mock).mockReturnValue({ data: undefined, isLoading: true });
+    await render(wrap(<FreeroamPage {...props} zoom={1} />));
+    expect(screen.getByTestId('freeroam-page-skeleton')).toBeTruthy();
+    expect(screen.getByTestId(`freeroam-divider-${PAGE}`)).toBeTruthy();
+  });
+});
+

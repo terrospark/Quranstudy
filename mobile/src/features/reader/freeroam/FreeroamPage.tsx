@@ -1,5 +1,7 @@
 import { Fragment, memo, useMemo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
+import Animated, { FadeIn } from 'react-native-reanimated';
+import { useA11y } from '../../../ui/a11y';
 import { AccessibleText as Text } from '../../../ui/AccessibleText';
 import { useChapters, useVersesByPage } from '../../../api/queries';
 import type { Chapter } from '../../../api/types';
@@ -85,11 +87,15 @@ export const FreeroamPage = memo(function FreeroamPage(props: FreeroamPageProps)
   const qcfFamily = useQcfPageFont(pageNumber, fixed && script === 'uthmani' && !tajweed);
 
   const loading = Boolean(query.isLoading && page.lines.length === 0);
+  const { reduceMotion } = useA11y();
+  // A page that had to wait for its words fades in; one already cached appears at once.
+  const entering = reduceMotion || !query.isFetchedAfterMount ? undefined : FadeIn.duration(220);
   return (
     <View testID={`freeroam-page-${pageNumber}`} style={{ width, backgroundColor: style.page }}>
       {loading ? (
-        <View style={{ height: printedPageHeight(zoom, width * FIXED_PAGE_ASPECT) }} />
+        <PageSkeleton height={printedPageHeight(zoom, width * FIXED_PAGE_ASPECT)} lines={mushafEdition(script).gridLines} colour={style.rule} />
       ) : fixed ? (
+        <Animated.View key="fixed" entering={entering}>
         <FixedPage
           {...props}
           fontScale={fontScale}
@@ -103,13 +109,30 @@ export const FreeroamPage = memo(function FreeroamPage(props: FreeroamPageProps)
           ayahs={litAyahs(ayahs, selectedVerseKey, markerColour, props.playingVerseKey, recitedMark(glowColour))}
           toggleAyah={toggleAyah}
         />
+        </Animated.View>
       ) : (
-        <ReflowedPage {...props} page={page} byChapter={byChapter} style={style} hl={hl} selectionTint={withAlpha(GLOW_HEX[markerColour], 0.22)} />
+        <Animated.View key="reflow" entering={entering}>
+          <ReflowedPage {...props} page={page} byChapter={byChapter} style={style} hl={hl} selectionTint={withAlpha(GLOW_HEX[markerColour], 0.22)} />
+        </Animated.View>
       )}
       <PageDivider pageNumber={pageNumber} compact={isOverview(zoom)} />
     </View>
   );
 });
+
+/** Faint ruled lines where a page's text will sit, so the scroll never shows an empty hole. */
+function PageSkeleton({ height, lines, colour }: { height: number; lines: number; colour: string }) {
+  const pitch = height / (lines + 1);
+  return (
+    <View testID="freeroam-page-skeleton" style={{ height, paddingHorizontal: 22, paddingTop: pitch * 0.6 }}>
+      {Array.from({ length: lines }, (_, i) => (
+        <View key={i} style={{ height: pitch, justifyContent: 'center' }}>
+          <View style={[styles.skeletonLine, { backgroundColor: colour, width: i === lines - 1 ? '58%' : '100%' }]} />
+        </View>
+      ))}
+    </View>
+  );
+}
 
 /** The highlighter colour the Recited ayah is washed in on the printed page: the Glow colour, gold for the style's accent. */
 const recitedMark = (glow: ReturnType<typeof useReaderSettings.getState>['glowColour']): Exclude<typeof glow, 'accent'> =>
@@ -402,6 +425,7 @@ const ReflowWord = memo(function ReflowWord({
 });
 
 const styles = StyleSheet.create({
+  skeletonLine: { height: 7, borderRadius: 4, alignSelf: 'flex-end', opacity: 0.55 },
   line: { width: '100%', flexDirection: 'row-reverse', alignItems: 'center', borderBottomWidth: StyleSheet.hairlineWidth },
   word: { flexShrink: 0 },
   arabic: { textAlign: 'center', writingDirection: 'rtl', includeFontPadding: true },
