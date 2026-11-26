@@ -5,7 +5,7 @@ import type { LearnerProfile } from '../../api/types';
 import { copy } from '../../copy';
 import { haptics } from '../../haptics';
 import { useJariya } from '../../theme/theme';
-import { SwiftGlassCard, swiftFont } from '../../ui/swift';
+import { SwiftCard, swiftFont } from '../../ui/swift';
 import { formatGregorian, formatHijri, hijriMonthLabel } from './hijri';
 
 export const labelOf = (v: string | null) =>
@@ -42,7 +42,7 @@ export function LearnerCardSwift({ profile, today = new Date() }: { profile: Lea
       };
 
   return (
-    <SwiftGlassCard testID="journey-identity" onPress={edit} label={`${identity.displayName}. ${copy.learnerEdit}`}>
+    <SwiftCard testID="journey-identity" onPress={edit} label={`${identity.displayName}. ${copy.learnerEdit}`}>
       <VStack alignment="leading" spacing={14}>
         <HStack spacing={14} alignment="center">
           {/* Initial on a gold seal: a geometric medallion, not a portrait. */}
@@ -66,6 +66,6 @@ export function LearnerCardSwift({ profile, today = new Date() }: { profile: Lea
           {streak > 0 ? <Chip icon="flame.fill" text={copy.streakDays(streak)} color={j.flameText} wash={j.goldFaint} /> : null}
         </HStack>
       </VStack>
-    </SwiftGlassCard>
+    </SwiftCard>
   );
 }

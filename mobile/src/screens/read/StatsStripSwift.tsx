@@ -8,20 +8,20 @@ import type { WeekDay } from '../../features/read/weekDays';
 import { formatCompact, formatDuration, formatPercent } from '../../format';
 import { useJariya } from '../../theme/theme';
 import { useLayout } from '../../ui/primitives/useLayout';
-import { SwiftGlassCard, swiftFont } from '../../ui/swift';
+import { SwiftCard, swiftFont } from '../../ui/swift';
 
 type Props = { streak: number; week: WeekDay[]; points: number | null; seconds: number; ayatRead: number };
 
 function Tile({ icon, color, value, caption, hug }: { icon: SFSymbol; color: string; value: string; caption: string; hug?: boolean }) {
   const j = useJariya();
   return (
-    <SwiftGlassCard compact hug={hug} radius={16}>
+    <SwiftCard compact hug={hug}>
       <HStack spacing={8} alignment="center">
         <Image systemName={icon} size={18} color={color} />
         <Text modifiers={[swiftFont('uiSemiBold', 17), foregroundStyle(j.ink), lineLimit(1)]}>{value}</Text>
       </HStack>
       <Text modifiers={[swiftFont('ui', 12), foregroundStyle(j.muted), lineLimit(1)]}>{caption}</Text>
-    </SwiftGlassCard>
+    </SwiftCard>
   );
 }
 
@@ -29,13 +29,13 @@ function Tile({ icon, color, value, caption, hug }: { icon: SFSymbol; color: str
 function StackedTile({ icon, color, value, caption }: { icon: SFSymbol; color: string; value: string; caption: string }) {
   const j = useJariya();
   return (
-    <SwiftGlassCard compact radius={16}>
+    <SwiftCard compact>
       <VStack spacing={4} alignment="center" modifiers={[frame({ maxWidth: Infinity })]}>
         <Image systemName={icon} size={18} color={color} />
         <Text modifiers={[swiftFont('uiSemiBold', 16), foregroundStyle(j.ink), lineLimit(1)]}>{value}</Text>
         <Text modifiers={[swiftFont('ui', 11), foregroundStyle(j.muted), lineLimit(1)]}>{caption}</Text>
       </VStack>
-    </SwiftGlassCard>
+    </SwiftCard>
   );
 }
 
@@ -77,11 +77,11 @@ export function StatsStripSwift({ streak, week, seconds, ayatRead }: Props) {
     // Phone: everything visible at once, no hidden horizontal scroll: the week on top, four stats under it.
     return (
       <VStack testID="stats-block" spacing={12} alignment="leading">
-        <SwiftGlassCard compact radius={16}>
+        <SwiftCard compact>
           <HStack alignment="center" modifiers={[frame({ maxWidth: Infinity })]}>
             <WeekCirclesSwift days={week} />
           </HStack>
-        </SwiftGlassCard>
+        </SwiftCard>
         <HStack spacing={8} alignment="top">
           <StackedTile icon="flame.fill" color={j.flame} value={String(streak)} caption={copy.statStreak} />
           <StackedTile icon="text.book.closed" color={j.goldText} value={ayatValue} caption={copy.statAyat} />
@@ -94,9 +94,9 @@ export function StatsStripSwift({ streak, week, seconds, ayatRead }: Props) {
   const hug = false;
   const tiles: ReactNode[] = [
     <Tile key="streak" icon="flame.fill" color={j.flame} value={String(streak)} caption={copy.statStreak} hug={hug} />,
-    <SwiftGlassCard key="week" compact hug={hug} radius={16}>
+    <SwiftCard key="week" compact hug={hug}>
       <WeekCirclesSwift days={week} />
-    </SwiftGlassCard>,
+    </SwiftCard>,
     <Tile key="ayat" icon="text.book.closed" color={j.goldText} value={ayatValue} caption={copy.statAyat} hug={hug} />,
     <Tile key="time" icon="clock" color={j.ink} value={timeValue} caption={copy.statTime} hug={hug} />,
     <Tile key="done" icon="book" color={j.ink} value={doneValue} caption={copy.statCompleted} hug={hug} />,

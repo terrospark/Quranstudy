@@ -15,7 +15,7 @@ import { surahSubtitle } from '../../features/read/surahSubtitle';
 import { openReader } from '../../features/reader/SurahList';
 import { useReaderPosition } from '../../state/readerPosition';
 import { useJariya } from '../../theme/theme';
-import { ProfileToolbarButton, SwiftError, SwiftGlassCard, SwiftIconButton, SwiftLoading, SwiftScreen, swiftFont, tappable } from '../../ui/swift';
+import { ProfileToolbarButton, SwiftError, SwiftCard, SwiftIconButton, SwiftLoading, SwiftScreen, swiftFont, tappable } from '../../ui/swift';
 import { useFirstFocus } from '../../ui/useFirstFocus';
 import { ContinueSwift } from './ContinueSwift';
 import { StatsStripSwift } from './StatsStripSwift';
@@ -51,7 +51,7 @@ function SurahGroupSwift({
         <Image systemName={collapsed ? 'chevron.right' : 'chevron.down'} size={14} color={j.soft} />
       </HStack>
       {!collapsed ? (
-        <SwiftGlassCard radius={18} testID={`surah-group-${juz}`}>
+        <SwiftCard testID={`surah-group-${juz}`}>
           <VStack alignment="leading" spacing={0}>
             {chapters.map((chapter, index) => {
               const sub = surahSubtitle(chapter, reads.get(chapter.id));
@@ -82,7 +82,7 @@ function SurahGroupSwift({
               );
             })}
           </VStack>
-        </SwiftGlassCard>
+        </SwiftCard>
       ) : null}
     </VStack>
   );
@@ -128,7 +128,7 @@ function JuzStartSwift({ juz, chapter, verse }: { juz: Juz; chapter: Chapter; ve
   return (
     <VStack alignment="leading" spacing={8}>
       <Text modifiers={[swiftFont('uiSemiBold', 17), foregroundStyle(j.ink)]}>{`Juz' ${juz.number}`}</Text>
-      <SwiftGlassCard radius={18} testID={`juz-group-${juz.number}`}>
+      <SwiftCard testID={`juz-group-${juz.number}`}>
         <HStack
           spacing={12}
           alignment="center"
@@ -148,7 +148,7 @@ function JuzStartSwift({ juz, chapter, verse }: { juz: Juz; chapter: Chapter; ve
             {String(preview.data?.pageNumber || chapter.firstPage)}
           </Text>
         </HStack>
-      </SwiftGlassCard>
+      </SwiftCard>
     </VStack>
   );
 }
@@ -241,15 +241,14 @@ export function ReadSwift() {
       {tab === 'surah' && beloved.length > 0 ? (
         <HStack spacing={8}>
           {beloved.map((c) => (
-            <SwiftGlassCard
+            <SwiftCard
               key={c.id}
               compact
-              radius={14}
               onPress={() => openReader(`/reader/${c.id}`)}
               label={`Open ${c.nameSimple}`}
             >
               <Text modifiers={[swiftFont('uiSemiBold', 13)]}>{c.nameSimple}</Text>
-            </SwiftGlassCard>
+            </SwiftCard>
           ))}
         </HStack>
       ) : null}

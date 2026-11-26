@@ -72,6 +72,11 @@ describe('what the native views need', () => {
     expect(screen.queryByTestId('swift-toolbar-content')).toBeNull();
   });
 
+  it('content fades softly under the bars instead of showing through them', async () => {
+    await render(wrap(<SwiftScreen title="T"><RNText>x</RNText></SwiftScreen>));
+    expect(mods(screen.getByTestId('swift-scroll')).find((m) => m.$type === 'scrollEdgeEffectStyle')?.params).toEqual(['soft', 'all']);
+  });
+
   it('a card has the shared radius and padding, a hairline border and no glass effect', async () => {
     await render(<SwiftCard testID="card"><RNText>x</RNText></SwiftCard>);
     const card = mods(screen.getByTestId('card'));

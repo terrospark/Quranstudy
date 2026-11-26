@@ -43,7 +43,18 @@ export function Glass({ kind = 'card', ...props }: GlassProps) {
 
 type Rest = Omit<GlassProps, 'kind'>;
 
+/** Content cards are flat: glass belongs to the bars that float over content, not to content. */
 function SolidCard({ radius = 20, style, children, testID }: Rest) {
+  const j = useJariya();
+  return (
+    <View testID={testID} style={[{ borderRadius: radius, borderWidth: 1, borderColor: j.cardBorder, backgroundColor: j.card }, style]}>
+      {children}
+    </View>
+  );
+}
+
+/** Where glass is off or unsupported, a floating bar keeps its edge and shadow on a solid surface. */
+function SolidChrome({ radius = 20, style, children, testID }: Rest) {
   const j = useJariya();
   const frame = useFrame(radius);
   return (
@@ -62,7 +73,7 @@ function ChromeGlass({ strength = 'card', radius = 20, style, children, testID }
 
   // A live BlurView re-samples the backdrop every frame and is very expensive on Android,
   // especially over scrolling Mushaf text. Use the solid surface there; iOS keeps its glass.
-  if (!glassOn || Platform.OS !== 'ios') return <SolidCard radius={radius} style={style} testID={testID}>{children}</SolidCard>;
+  if (!glassOn || Platform.OS !== 'ios') return <SolidChrome radius={radius} style={style} testID={testID}>{children}</SolidChrome>;
 
   if (liquid) {
     return (

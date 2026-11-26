@@ -116,6 +116,14 @@ it("draws the system tab bar with six triggers and a search role", async () => {
   // Search keeps iOS's own glyph (no sf) but needs a Material icon and a label on Android.
   expect(icons[searchIndex]).toEqual({ md: "search" });
   expect(part(triggers[searchIndex], NativeTabs.Trigger.Label)?.props.children).toBe("Search");
+  // Nothing is playing, so the tabs stay put while the page scrolls.
+  expect(props.minimizeBehavior).toBe("never");
+});
+
+it("lets the tab bar shrink on scroll only while audio is playing", async () => {
+  usePlayer.setState({ chapter: 2, verseKey: "2:5" });
+  await renderRouter(routes, { initialUrl: "/today" });
+  const { props } = await tabs();
   expect(props.minimizeBehavior).toBe("onScrollDown");
 });
 

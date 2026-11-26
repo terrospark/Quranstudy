@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { Button, HStack, Image, Spacer, Text, VStack } from '@expo/ui/swift-ui';
 import { background, cornerRadius, foregroundStyle, frame, padding } from '@expo/ui/swift-ui/modifiers';
 import { useJariya } from '../../theme/theme';
-import { SwiftGlassCard, swiftFont } from '../../ui/swift';
+import { SwiftCard, swiftFont } from '../../ui/swift';
 import { usePrayerData } from './usePrayerData';
 import { usePrayerNotificationSync } from './usePrayerNotificationSync';
 import { formatPrayerTime, METHOD_SPECS, PRAYER_NAMES, type PrayerName } from './times';
@@ -20,7 +20,7 @@ export function PrayerCardSwift() {
   const asrLabel = settings.asrSchool === 'hanafi' ? 'Hanafi' : 'Standard';
 
   return (
-    <SwiftGlassCard testID="prayer-card-swift">
+    <SwiftCard testID="prayer-card-swift">
       <HStack alignment="center" spacing={8}>
         <VStack alignment="leading" spacing={2}>
           <HStack spacing={6} alignment="center">
@@ -74,6 +74,6 @@ export function PrayerCardSwift() {
       <Text modifiers={[swiftFont('uiMedium', 13), foregroundStyle(j.soft)]}>
         {`${prayer.nextPrayer} in ${prayer.countdown} · ${formatPrayerTime(prayer.nextPrayerTime)}`}
       </Text>
-    </SwiftGlassCard>
+    </SwiftCard>
   );
 }

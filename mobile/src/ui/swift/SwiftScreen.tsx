@@ -14,6 +14,7 @@ import {
   padding,
   refreshable,
   scrollContentBackground,
+  scrollEdgeEffectStyle,
 } from '@expo/ui/swift-ui/modifiers';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { ShapeStyle } from '@expo/ui/swift-ui/modifiers';
@@ -59,6 +60,8 @@ export function SwiftScreen({ title, trailing, leading, onRefresh, wash, column 
                 navigationTitle(title),
                 navigationBarTitleDisplayMode('large'),
                 scrollContentBackground('hidden'),
+                // iOS 26: content blurs and fades under the title and tab bars, so glass stays legible.
+                scrollEdgeEffectStyle('soft', 'all'),
                 // The navigation stack paints the system background; the page colour goes on top of it.
                 background(wash ?? j.bg, { ignoresSafeAreaEdges: 'all' }),
                 ...(onRefresh ? [refreshable(onRefresh)] : []),

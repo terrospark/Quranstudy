@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Host, HStack, ScrollView, Spacer, VStack } from '@expo/ui/swift-ui';
-import { background, frame, padding, scrollContentBackground } from '@expo/ui/swift-ui/modifiers';
+import { background, frame, padding, scrollContentBackground, scrollEdgeEffectStyle } from '@expo/ui/swift-ui/modifiers';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useJariya } from '../../theme/theme';
 import { useLayout } from '../primitives/useLayout';
@@ -66,7 +66,7 @@ export function SwiftPage({ leading, middle, trailing, footer, column = 'narrow'
             <HStack modifiers={[frame({ minWidth: SLOT, alignment: 'trailing' })]}>{trailing}</HStack>
           </HStack>
           {scroll ? (
-            <ScrollView key={scrollKey} testID="swift-page-scroll" modifiers={[scrollContentBackground('hidden'), wash]}>
+            <ScrollView key={scrollKey} testID="swift-page-scroll" modifiers={[scrollContentBackground('hidden'), scrollEdgeEffectStyle('soft', 'all'), wash]}>
               {content}
             </ScrollView>
           ) : (

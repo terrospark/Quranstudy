@@ -3,7 +3,7 @@ import { foregroundStyle } from '@expo/ui/swift-ui/modifiers';
 import type { Chapter } from '../../api/types';
 import { copy } from '../../copy';
 import { useJariya } from '../../theme/theme';
-import { SwiftGlassCard, SwiftNumberMark, swiftFont } from '../../ui/swift';
+import { SwiftCard, SwiftNumberMark, swiftFont } from '../../ui/swift';
 
 export type ContinueItem = { chapter: Chapter; verse: number; when: string };
 
@@ -14,16 +14,15 @@ export function ContinueSwift({ items, onOpen }: { items: ContinueItem[]; onOpen
   return (
     <VStack alignment="leading" spacing={8}>
       <Text modifiers={[swiftFont('uiMedium', 14), foregroundStyle(j.soft)]}>{copy.continueReading}</Text>
-      <SwiftGlassCard radius={20} testID="recent-pages-card">
+      <SwiftCard testID="recent-pages-card">
         <Text modifiers={[swiftFont('uiSemiBold', 15), foregroundStyle(j.ink)]}>{`Recent pages (${items.length})`}</Text>
         <ScrollView axes="horizontal" showsIndicators={false}>
           <HStack spacing={8}>
             {items.map((item) => (
-              <SwiftGlassCard
+              <SwiftCard
                 key={item.chapter.id}
                 compact
                 hug
-                radius={16}
                 onPress={() => onOpen(item)}
                 label={`${item.chapter.nameSimple}, ${item.when}`}
                 testID="recent-page-pill"
@@ -35,11 +34,11 @@ export function ContinueSwift({ items, onOpen }: { items: ContinueItem[]; onOpen
                     <Text modifiers={[swiftFont('ui', 12), foregroundStyle(j.muted)]}>{item.when}</Text>
                   </VStack>
                 </HStack>
-              </SwiftGlassCard>
+              </SwiftCard>
             ))}
           </HStack>
         </ScrollView>
-      </SwiftGlassCard>
+      </SwiftCard>
     </VStack>
   );
 }

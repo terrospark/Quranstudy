@@ -56,7 +56,8 @@ export default function TabsLayout() {
   return (
     <View style={{ flex: 1 }}>
       <NativeTabs
-        minimizeBehavior='onScrollDown'
+        // The tabs stay put while reading a page; they only shrink to make room for the player.
+        minimizeBehavior={playing ? 'onScrollDown' : 'never'}
         tintColor={j.ink}
         labelStyle={{ fontWeight: '500', color: j.ink }}
         indicatorColor={j.tabActive}

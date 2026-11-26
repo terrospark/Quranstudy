@@ -114,17 +114,15 @@ describe('Glass', () => {
     }
   });
 
-  it('gives a card the same edge, radius and shadow as chrome', async () => {
+  it('draws a card as the flat app card: card colours, hairline, no shadow', async () => {
     await act(async () => {
       useThemeSettings.setState({ appearance: 'light' });
     });
     await render(<Glass testID="g" radius={14} />);
     const style = StyleSheet.flatten(screen.getByTestId('g').props.style);
     const light = palette('noor', false);
-    expect(style).toMatchObject({ borderRadius: 14, borderWidth: 1, borderColor: light.glassEdge });
-    expect(style.boxShadow).toEqual([
-      { offsetX: 0, offsetY: 8, blurRadius: 26, color: light.glassShadow?.color },
-    ]);
+    expect(style).toMatchObject({ borderRadius: 14, borderWidth: 1, borderColor: light.cardBorder, backgroundColor: light.card });
+    expect(style.boxShadow).toBeUndefined();
   });
 
   it('remounts the blur when the theme switches, so iOS picks up the new material', async () => {
