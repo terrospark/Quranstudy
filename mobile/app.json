@@ -83,7 +83,8 @@
       "expo-location",
       "expo-notifications",
       "expo-background-task",
-      "./plugins/withQuranLock.js"
+      "./plugins/withQuranLock.js",
+      "expo-localization"
     ],
     "scheme": "jariya",
     "experiments": {

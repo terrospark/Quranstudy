@@ -339,3 +339,9 @@ jest.mock('react-native-gesture-handler', () => {
     },
   };
 });
+
+// Stores persisted with zustand (e.g. the Interface Language) load through `copy`, so every
+// test needs AsyncStorage. Tests that mock it themselves still win.
+jest.mock('@react-native-async-storage/async-storage', () =>
+  jest.requireActual('@react-native-async-storage/async-storage/jest/async-storage-mock'),
+);
