@@ -49,10 +49,13 @@ function visibleText(message) {
   return parts.join(' ');
 }
 
-/** `term` as a whole word (so "ayah" is not found in "everyayah.com"). */
+/**
+ * `term` as a whole word in any case, plural "-s" included ("Surah", "surahs"), but not inside
+ * another word (so "ayah" is not found in "everyayah.com").
+ */
 function hasWord(text, term) {
   const escaped = term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  return new RegExp(`(^|[^\\p{L}])${escaped}($|[^\\p{L}])`, 'u').test(text);
+  return new RegExp(`(^|[^\\p{L}])${escaped}s?($|[^\\p{L}])`, 'iu').test(text);
 }
 
 /** Errors for one locale's flat messages against English; empty when valid. */

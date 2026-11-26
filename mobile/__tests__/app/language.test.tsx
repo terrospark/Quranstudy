@@ -1,3 +1,4 @@
+import { resetRestartPrompt } from '../../src/i18n/direction';
 import { fireEvent, screen } from '@testing-library/react-native';
 import { renderRouter } from 'expo-router/testing-library';
 import { Alert, I18nManager, Text } from 'react-native';
@@ -51,6 +52,7 @@ beforeEach(() => {
   useLearner.setState({ learnerId: null });
   useAuth.getState().set('out');
   Object.defineProperty(I18nManager, 'isRTL', { value: false, configurable: true });
+  resetRestartPrompt();
   jest.spyOn(I18nManager, 'forceRTL').mockImplementation(() => {});
   jest.spyOn(Alert, 'alert').mockImplementation(() => {});
 });

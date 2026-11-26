@@ -119,3 +119,10 @@ test('validateLocale still checks a protected term inside a plural branch', () =
   const en2 = { a: '{n, plural, one {ayah} other {ayat}}' };
   assert.equal(validateLocale(en2, { a: '{n, plural, one {baiti} other {baitoci}}' }, 'ha', terms).length, 1);
 });
+
+test('validateLocale checks capitalised and plural English forms of a protected term', () => {
+  const terms = { surah: { ha: 'sur' }, khatmah: { ha: 'Khatmah' } };
+  assert.equal(validateLocale({ a: 'Your Khatmah' }, { a: 'Saukarka' }, 'ha', terms).length, 1);
+  assert.equal(validateLocale({ a: 'All surahs' }, { a: 'Duk babi' }, 'ha', terms).length, 1);
+  assert.deepEqual(validateLocale({ a: 'All surahs' }, { a: 'Duk surori' }, 'ha', terms), []);
+});

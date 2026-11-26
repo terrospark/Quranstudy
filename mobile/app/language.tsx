@@ -1,9 +1,9 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { haptics } from '../src/haptics';
-import { applyDirection, restartForDirection } from '../src/i18n/direction';
+import { applyDirection, askToRestart } from '../src/i18n/direction';
 import { formatMessage } from '../src/i18n/format';
 import type { Language, LanguageCode, MessageKey } from '../src/i18n/generated/catalog';
 import { isBeta, visibleLanguages } from '../src/i18n/language';
@@ -58,14 +58,7 @@ export default function LanguageScreen() {
     // From Settings the choice is the active Learner's; during onboarding it is the Account's.
     const learnerId = fromSettings ? useLearner.getState().learnerId : null;
     useInterfaceLanguage.getState().setLanguage(selected, learnerId);
-    if (!applyDirection(selected).needsRestart) {
-      leave();
-      return;
-    }
-    Alert.alert(say('languageRestartTitle'), say('languageRestartBody'), [
-      { text: say('languageRestartLater'), style: 'cancel', onPress: leave },
-      { text: say('languageRestartNow'), onPress: () => void restartForDirection() },
-    ]);
+    if (!applyDirection(selected).needsRestart || !askToRestart(selected, leave)) leave();
   };
 
   return (

@@ -1,8 +1,9 @@
 import * as Updates from 'expo-updates';
-import { useEffect, useSyncExternalStore } from 'react';
-import { DevSettings, I18nManager } from 'react-native';
+import { useEffect, useState, useSyncExternalStore } from 'react';
+import { Alert, DevSettings, I18nManager } from 'react-native';
 import { useLearner } from '../state/learner';
 import { useWelcome } from '../state/welcome';
+import { formatMessage } from './format';
 import type { LanguageCode } from './generated/catalog';
 import { isRtl } from './language';
 import { useInterfaceLanguage, useLanguageCode } from './store';
@@ -13,10 +14,35 @@ import { useInterfaceLanguage, useLanguageCode } from './store';
  */
 export function applyDirection(code: LanguageCode): { needsRestart: boolean } {
   const rtl = isRtl(code);
-  I18nManager.allowRTL(true);
-  if (I18nManager.isRTL === rtl) return { needsRestart: false };
+  // On Android a layout is RTL when forced, or when allowed and the device language is RTL, so an
+  // LTR choice must also stop allowing RTL or an Arabic-locale phone would stay mirrored.
+  I18nManager.allowRTL(rtl);
   I18nManager.forceRTL(rtl);
-  return { needsRestart: true };
+  return { needsRestart: I18nManager.isRTL !== rtl };
+}
+
+/** The direction the user has already been asked to restart for, so one change asks once. */
+let askedFor: boolean | null = null;
+
+/** For tests: forget earlier restart prompts. */
+export function resetRestartPrompt(): void {
+  askedFor = null;
+}
+
+/**
+ * Ask, in `code`'s language, to restart so its direction shows. Returns false without asking if
+ * this direction change was already offered (the choice is saved either way).
+ */
+export function askToRestart(code: LanguageCode, onLater?: () => void): boolean {
+  const rtl = isRtl(code);
+  if (askedFor === rtl) return false;
+  askedFor = rtl;
+  const say = (key: Parameters<typeof formatMessage>[1]) => formatMessage(code, key);
+  Alert.alert(say('languageRestartTitle'), say('languageRestartBody'), [
+    { text: say('languageRestartLater'), style: 'cancel', onPress: onLater },
+    { text: say('languageRestartNow'), onPress: () => void restartForDirection() },
+  ]);
+  return true;
 }
 
 /** Reload the app so a new layout direction takes effect. */
@@ -42,10 +68,22 @@ const subscribe = (notify: () => void) => {
  * declined restart is picked up here at the next launch.
  */
 export function useStartupDirection(): boolean {
-  const ready = useSyncExternalStore(subscribe, hydrated, hydrated);
+  const loaded = useSyncExternalStore(subscribe, hydrated, hydrated);
+  // A store whose saved entry can't be read never reports hydration; open with defaults rather
+  // than a blank screen.
+  const [gaveUp, setGaveUp] = useState(false);
+  useEffect(() => {
+    if (loaded) return undefined;
+    const timer = setTimeout(() => setGaveUp(true), HYDRATION_TIMEOUT_MS);
+    return () => clearTimeout(timer);
+  }, [loaded]);
+  const ready = loaded || gaveUp;
   const code = useLanguageCode();
   useEffect(() => {
-    if (ready) applyDirection(code);
+    // Also covers switching to a Learner whose language has the other direction.
+    if (ready && applyDirection(code).needsRestart) askToRestart(code);
   }, [ready, code]);
   return ready;
 }
+
+const HYDRATION_TIMEOUT_MS = 3000;
