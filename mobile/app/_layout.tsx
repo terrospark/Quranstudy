@@ -1,3 +1,4 @@
+import '../src/i18n/polyfills';
 import { QueryClientProvider, focusManager } from '@tanstack/react-query';
 import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
