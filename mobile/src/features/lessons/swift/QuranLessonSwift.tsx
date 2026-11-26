@@ -93,7 +93,7 @@ export function QuranLessonSwift({ lessonId, onClose }: { lessonId: string; onCl
           <VStack spacing={8} modifiers={[frame({ maxWidth: Infinity })]}>
             <HostedArabic text={item.arabic} size={36} />
             <Text modifiers={[swiftFont('uiMedium', 14), foregroundStyle(j.accent), multilineTextAlignment('center')]}>{item.transliteration}</Text>
-            <Text modifiers={[swiftFont('readingBold', 21), foregroundStyle(j.ink), multilineTextAlignment('center')]}>{item.meaning}</Text>
+            <Text modifiers={[swiftFont('uiSemiBold', 21), foregroundStyle(j.ink), multilineTextAlignment('center')]}>{item.meaning}</Text>
             {item.root ? <Text modifiers={[swiftFont('ui', 13), foregroundStyle(j.muted)]}>{`Root: ${item.root}`}</Text> : null}
             <SwiftPlayAyahButton chapter={v.lesson.apply.chapter} verseKey={v.lesson.apply.verseKey} />
           </VStack>
@@ -159,7 +159,7 @@ export function QuranLessonSwift({ lessonId, onClose }: { lessonId: string; onCl
           </HStack>
         }
       >
-        <Text modifiers={[swiftFont('readingBold', 22), foregroundStyle(j.ink)]}>{v.prompt}</Text>
+        <Text modifiers={[swiftFont('uiSemiBold', 22), foregroundStyle(j.ink)]}>{v.prompt}</Text>
         <SwiftCard>
           <HostedArabic text={item.arabic} size={34} />
         </SwiftCard>
@@ -219,7 +219,7 @@ export function QuranLessonSwift({ lessonId, onClose }: { lessonId: string; onCl
           />
         }
       >
-        <Text modifiers={[swiftFont('readingBold', 20), foregroundStyle(j.ink)]}>Tap any word to check its meaning</Text>
+        <Text modifiers={[swiftFont('uiSemiBold', 20), foregroundStyle(j.ink)]}>Tap any word to check its meaning</Text>
         <SwiftCard>
           <VStack spacing={12}>
             <HStack spacing={8}>
@@ -245,7 +245,7 @@ export function QuranLessonSwift({ lessonId, onClose }: { lessonId: string; onCl
         {selected ? (
           <SwiftCard>
             <VStack alignment="leading" spacing={4}>
-              <Text modifiers={[swiftFont('readingBold', 20), foregroundStyle(j.ink)]}>{selected.gloss}</Text>
+              <Text modifiers={[swiftFont('uiSemiBold', 20), foregroundStyle(j.ink)]}>{selected.gloss}</Text>
               {selected.root ? <Text modifiers={[swiftFont('ui', 13), foregroundStyle(j.muted)]}>{`Root: ${selected.root}`}</Text> : null}
             </VStack>
           </SwiftCard>
@@ -264,7 +264,7 @@ export function QuranLessonSwift({ lessonId, onClose }: { lessonId: string; onCl
       <SwiftCard>
         <VStack spacing={8} modifiers={[frame({ maxWidth: Infinity })]}>
           <HostedArabic text={v.lesson.arabicTitle} size={32} />
-          <Text modifiers={[swiftFont('readingBold', 22), foregroundStyle(j.ink), multilineTextAlignment('center')]}>
+          <Text modifiers={[swiftFont('uiSemiBold', 22), foregroundStyle(j.ink), multilineTextAlignment('center')]}>
             {`Completed: ${v.lesson.title}`}
           </Text>
         </VStack>
@@ -272,7 +272,7 @@ export function QuranLessonSwift({ lessonId, onClose }: { lessonId: string; onCl
       <SwiftCard>
         <VStack alignment="leading" spacing={10}>
           <Text modifiers={[swiftFont('uiSemiBold', 13), foregroundStyle(j.accent)]}>WHAT CHANGED</Text>
-          <Text modifiers={[swiftFont('readingBold', 24), foregroundStyle(j.ink)]}>
+          <Text modifiers={[swiftFont('uiSemiBold', 24), foregroundStyle(j.ink)]}>
             {`+${v.impact.corpusOccurrences.toLocaleString()} Quranic occurrences unlocked`}
           </Text>
           <Text modifiers={[swiftFont('uiMedium', 15), foregroundStyle(j.accent)]}>

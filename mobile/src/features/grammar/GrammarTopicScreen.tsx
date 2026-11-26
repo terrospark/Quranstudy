@@ -106,7 +106,7 @@ const styles = StyleSheet.create({
   hero: { alignItems: 'center', gap: 4 },
   arabic: { fontFamily: 'AmiriQuran', fontSize: 32, lineHeight: 64, writingDirection: 'rtl', textAlign: 'center' },
   translit: { fontFamily: 'Inter-Medium', fontSize: 14, lineHeight: 20, fontStyle: 'italic', textAlign: 'center' },
-  title: { fontFamily: 'CrimsonPro-SemiBold', fontSize: 26, lineHeight: 32, textAlign: 'center' },
+  title: { fontFamily: 'Inter-SemiBold', fontSize: 26, lineHeight: 32, textAlign: 'center' },
   mastered: { fontFamily: 'Inter-Regular', fontSize: 14, lineHeight: 20, textAlign: 'center' },
   footer: { paddingHorizontal: 20, paddingTop: 12, borderTopWidth: StyleSheet.hairlineWidth },
   message: { gap: 16, paddingTop: 32 },

@@ -38,12 +38,12 @@ export function GrammarSummarySwift({ v }: { v: SummaryView }) {
           <Ornament />
         </View>
       </SwiftRNHostView>
-      <Text modifiers={[swiftFont('readingBold', 26), foregroundStyle(j.ink), accessibilityAddTraits(['isHeader']), ...centred]}>
+      <Text modifiers={[swiftFont('uiSemiBold', 26), foregroundStyle(j.ink), accessibilityAddTraits(['isHeader']), ...centred]}>
         {copy.grammarDone}
       </Text>
-      <Text modifiers={[swiftFont('readingBold', 34), foregroundStyle(j.accent), ...centred]}>{copy.grammarScore(v.correct, v.total)}</Text>
+      <Text modifiers={[swiftFont('uiSemiBold', 34), foregroundStyle(j.accent), ...centred]}>{copy.grammarScore(v.correct, v.total)}</Text>
       {v.topicMastered.map((t) => (
-        <Text key={t.id} modifiers={[swiftFont('readingBold', 19), foregroundStyle(j.goldText), ...centred]}>
+        <Text key={t.id} modifiers={[swiftFont('uiSemiBold', 19), foregroundStyle(j.goldText), ...centred]}>
           {copy.grammarTopicMastered(t.title)}
         </Text>
       ))}
@@ -59,7 +59,7 @@ export function GrammarSummarySwift({ v }: { v: SummaryView }) {
         modifiers={[padding({ all: 16 }), frame({ maxWidth: Infinity, alignment: 'leading' }), ...cardSurface(j, j.accent)]}
       >
         <Text modifiers={[swiftFont('uiSemiBold', 12), foregroundStyle(j.accent)]}>WHAT CHANGED</Text>
-        <Text modifiers={[swiftFont('readingBold', 18), foregroundStyle(j.ink)]}>
+        <Text modifiers={[swiftFont('uiSemiBold', 18), foregroundStyle(j.ink)]}>
           {`+${(v.correct * 280).toLocaleString()} Quranic pattern occurrences reinforced`}
         </Text>
         <Text modifiers={[swiftFont('ui', 14), foregroundStyle(j.soft)]}>

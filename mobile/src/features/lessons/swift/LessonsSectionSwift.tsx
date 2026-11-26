@@ -43,7 +43,7 @@ export function LessonsSectionSwift() {
         </HStack>
       ) : null}
       <HStack alignment="center">
-        <Text modifiers={[swiftFont('readingBold', 19), foregroundStyle(j.ink)]}>
+        <Text modifiers={[swiftFont('uiSemiBold', 19), foregroundStyle(j.ink)]}>
           {v.stage ? `Stage ${v.stage.stage}: ${v.stage.title}` : 'Quranic Arabic Lessons'}
         </Text>
         <Spacer />

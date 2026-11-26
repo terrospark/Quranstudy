@@ -136,9 +136,9 @@ export function GrammarSummary({ v }: { v: SummaryView }) {
 const styles = StyleSheet.create({
   wrap: { gap: 12, alignItems: 'stretch' },
   ornament: { alignSelf: 'center', marginTop: 8, marginBottom: 4 },
-  title: { fontFamily: 'CrimsonPro-SemiBold', fontSize: 26, lineHeight: 32, textAlign: 'center' },
-  score: { fontFamily: 'CrimsonPro-SemiBold', fontSize: 34, lineHeight: 42, textAlign: 'center' },
-  praise: { fontFamily: 'CrimsonPro-SemiBold', fontSize: 19, lineHeight: 26, textAlign: 'center' },
+  title: { fontFamily: 'Inter-SemiBold', fontSize: 26, lineHeight: 32, textAlign: 'center' },
+  score: { fontFamily: 'Inter-SemiBold', fontSize: 34, lineHeight: 42, textAlign: 'center' },
+  praise: { fontFamily: 'Inter-SemiBold', fontSize: 19, lineHeight: 26, textAlign: 'center' },
   line: { fontFamily: 'Inter-Regular', fontSize: 15, lineHeight: 21, textAlign: 'center' },
   unsaved: {
     flexDirection: 'row',

@@ -176,7 +176,7 @@ const styles = StyleSheet.create({
   mixed: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 18, minHeight: 56 },
   mixedIcon: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   mixedText: { flex: 1, gap: 2 },
-  mixedTitle: { fontFamily: 'CrimsonPro-SemiBold', fontSize: 20, lineHeight: 26 },
+  mixedTitle: { fontFamily: 'Inter-SemiBold', fontSize: 20, lineHeight: 26 },
   mixedBody: { fontFamily: 'Inter-Regular', fontSize: 14, lineHeight: 20 },
   message: { gap: 16, paddingVertical: 16 },
   messageText: { fontFamily: 'CrimsonPro-Regular', fontSize: 18, lineHeight: 26, textAlign: 'center' },

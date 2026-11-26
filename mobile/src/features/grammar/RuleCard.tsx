@@ -119,7 +119,7 @@ const styles = StyleSheet.create({
   sheetTitles: { flex: 1, gap: 2 },
   closeSpacer: { width: 44 },
   sheetArabic: { fontFamily: 'AmiriQuran', fontSize: 24, lineHeight: 48, writingDirection: 'rtl', textAlign: 'center' },
-  sheetTitle: { fontFamily: 'CrimsonPro-SemiBold', fontSize: 22, lineHeight: 28, textAlign: 'center' },
+  sheetTitle: { fontFamily: 'Inter-SemiBold', fontSize: 22, lineHeight: 28, textAlign: 'center' },
   close: { width: 44, height: 44, borderRadius: 22, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   // Shrinks inside the sheet's max height so a long rule scrolls instead of running off screen.
   sheetScroll: { flexShrink: 1 },

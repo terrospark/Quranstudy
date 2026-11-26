@@ -49,7 +49,7 @@ export function GrammarTopicSwift({ topicId, onBack, onPractise }: Props) {
         <VStack spacing={4} modifiers={[frame({ maxWidth: Infinity })]}>
           <HostedArabic text={view.topic.arabicTerm} size={32} />
           <Text modifiers={[swiftFont('uiMedium', 14), foregroundStyle(j.accent), ...centred]}>{view.topic.transliteration}</Text>
-          <Text modifiers={[swiftFont('readingBold', 26), foregroundStyle(j.ink), accessibilityAddTraits(['isHeader']), ...centred]}>
+          <Text modifiers={[swiftFont('uiSemiBold', 26), foregroundStyle(j.ink), accessibilityAddTraits(['isHeader']), ...centred]}>
             {view.topic.title}
           </Text>
           {row && row.total > 0 ? (
