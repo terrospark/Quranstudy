@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 import { PrayerCard } from '../PrayerCard';
 import { usePrayerSettings } from '../settings';
 
@@ -34,8 +35,8 @@ it('uses the custom accent for the current prayer and Qibla label', async () => 
 
   const activePrayer = screen.getByText('Dhuhr');
   const qibla = screen.getByText('Qibla');
-  expect(activePrayer.props.style).toEqual(expect.arrayContaining([expect.objectContaining({ color: '#00ff00' })]));
-  expect(qibla.props.style).toEqual(expect.arrayContaining([expect.objectContaining({ color: '#00ff00' })]));
+  expect(StyleSheet.flatten(activePrayer.props.style).color).toBe('#00ff00');
+  expect(StyleSheet.flatten(qibla.props.style).color).toBe('#00ff00');
 
   usePrayerSettings.setState({ colours: { accent: null, highlight: null, text: null } });
 });

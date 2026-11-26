@@ -1,5 +1,6 @@
 import { useContext, useMemo, useState } from 'react';
-import { FlatList, Modal, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { FlatList, Modal, Pressable, StyleSheet, View } from 'react-native';
+import { AccessibleTextInput as TextInput } from '../../ui/AccessibleTextInput';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 import type { Chapter } from '../../api/types';
 import { copy } from '../../copy';

@@ -1,6 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, View } from 'react-native';
+import { AccessibleTextInput as TextInput } from '../../src/ui/AccessibleTextInput';
 import {
   PIN_RE,
   USERNAME_RE,

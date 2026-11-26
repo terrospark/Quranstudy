@@ -391,7 +391,7 @@ const styles = StyleSheet.create({
     gap: 5,
   },
   chevronHint: {
-    fontFamily: 'Inter-SemiBold',
+    fontWeight: '600',
     fontSize: 10,
     opacity: 0.9,
   },

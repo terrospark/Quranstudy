@@ -5,9 +5,9 @@ import {
   Pressable,
   StyleSheet,
   Switch,
-  TextInput,
   View,
 } from 'react-native';
+import { AccessibleTextInput as TextInput } from '../../ui/AccessibleTextInput';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { useJariya } from '../../theme/theme';
 import { Segmented } from '../../ui/Segmented';

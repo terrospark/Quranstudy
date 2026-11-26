@@ -1,7 +1,8 @@
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
-import { Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { AccessibleTextInput as TextInput } from '../src/ui/AccessibleTextInput';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PIN_RE, USERNAME_RE, tokenFromPairingLink } from '../src/api/childLink';
 import { joinWithPairing, joinWithPin } from '../src/api/childSession';

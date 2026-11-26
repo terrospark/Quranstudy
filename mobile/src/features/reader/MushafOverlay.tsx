@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { memo, useState, type ReactNode } from 'react';
-import { Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { AccessibleTextInput as TextInput } from '../../ui/AccessibleTextInput';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { useActiveLearnerId } from '../../api/queries';
 import { usePlayer } from '../../audio/player';

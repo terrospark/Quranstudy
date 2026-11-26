@@ -1,6 +1,7 @@
 import { FlashList } from '@shopify/flash-list';
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { AccessibleTextInput as TextInput } from '../../ui/AccessibleTextInput';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { VocabWord, WordsFilter } from '../../api/vocab';

@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { AppState, Pressable, StyleSheet, Switch, TextInput, View } from 'react-native';
+import { AppState, Pressable, StyleSheet, Switch, View } from 'react-native';
+import { AccessibleTextInput as TextInput } from '../src/ui/AccessibleTextInput';
 import { PIN_RE } from '../src/api/childLink';
 import { ApiError } from '../src/api/client';
 import { TIME_RE, useQuranLock, useUpdateQuranLock, type QuranLockChanges } from '../src/api/quranLock';

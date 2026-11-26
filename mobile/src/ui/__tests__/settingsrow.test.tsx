@@ -3,7 +3,6 @@ import { render, screen } from '@testing-library/react-native';
 import { SettingsGroup, SettingsRow } from '../SettingsGroup';
 import { destructiveButton } from '../destructive';
 import { palette } from '../../theme/palettes';
-import { type as font } from '../../theme/type';
 
 jest.mock('@react-native-async-storage/async-storage', () =>
   // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -73,10 +72,11 @@ it('uses shared paper metrics: a 14-radius card, 56-high rows, the UI face, a sh
   expect(card).toMatchObject({ borderRadius: 14, borderWidth: StyleSheet.hairlineWidth, backgroundColor: j.card, borderColor: j.cardBorder });
   const row = screen.getByRole('button', { name: 'Privacy policy' });
   expect(StyleSheet.flatten(row.props.style).minHeight).toBe(56);
-  expect(StyleSheet.flatten(screen.getByText('Privacy policy').props.style)).toMatchObject({ fontFamily: font.ui, fontSize: 17 });
-  expect(StyleSheet.flatten(screen.getByText('What we keep').props.style)).toMatchObject({ fontFamily: font.ui, fontSize: 14, color: j.muted });
+  expect(StyleSheet.flatten(screen.getByText('Privacy policy').props.style)).toMatchObject({ fontFamily: undefined, fontWeight: '400', fontSize: 17 });
+  expect(StyleSheet.flatten(screen.getByText('What we keep').props.style)).toMatchObject({ fontFamily: undefined, fontWeight: '400', fontSize: 14, color: j.muted });
   expect(StyleSheet.flatten(screen.getByText('About').props.style)).toMatchObject({
-    fontFamily: font.uiMedium,
+    fontFamily: undefined,
+    fontWeight: '500',
     fontSize: 12,
     letterSpacing: 0.6,
     textTransform: 'uppercase',

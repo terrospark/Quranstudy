@@ -91,8 +91,9 @@ describe('useJariya', () => {
       listeners.boldTextChanged(true);
       listeners[contrastEvent](true);
     });
-    expect(result.current.fonts.ui).toBe('Inter-Medium');
-    expect(result.current.fonts.uiMedium).toBe('Inter-SemiBold');
+    // UI tokens stay logical names (the text seam steps their weight); the reading serif swaps to its bold.
+    expect(result.current.fonts.ui).toBe('Inter-Regular');
+    expect(result.current.fonts.reading).toBe('CrimsonPro-SemiBold');
     expect(result.current.highContrast).toBe(true);
     expect(result.current.muted).toBe(result.current.soft);
     expect(result.current.outline).toBe(result.current.ink);

@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { AccessibleTextInput as TextInput } from '../src/ui/AccessibleTextInput';
 import { AccessibleText as Text } from '../src/ui/AccessibleText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { OFFLINE_MESSAGE } from '../src/api/errors';

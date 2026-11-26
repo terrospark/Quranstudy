@@ -1,6 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Switch, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, Switch, View } from 'react-native';
+import { AccessibleTextInput as TextInput } from '../../src/ui/AccessibleTextInput';
 import { useChildDevices } from '../../src/api/childLogin';
 import { ApiError } from '../../src/api/client';
 import {

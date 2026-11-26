@@ -1,6 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { AccessibleTextInput as TextInput } from '../src/ui/AccessibleTextInput';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { haptics } from '../src/haptics';
 import { applyDirection, askToRestart } from '../src/i18n/direction';

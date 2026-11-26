@@ -176,7 +176,7 @@ describe('shared UI components', () => {
     mockDark = false;
   });
 
-  it('editorial text uses Fraunces headings and small-caps secondary labels', async () => {
+  it('editorial text uses system-font headings and small-caps secondary labels', async () => {
     const { EditorialHeading, SectionLabel } = require('../EditorialText') as typeof import('../EditorialText');
     await render(
       <>
@@ -184,9 +184,10 @@ describe('shared UI components', () => {
         <SectionLabel>Continue</SectionLabel>
       </>,
     );
-    expect(flat(screen.getByText('Read'))).toMatchObject({ fontFamily: 'Fraunces-SemiBold', fontSize: 22 });
+    expect(flat(screen.getByText('Read'))).toMatchObject({ fontFamily: undefined, fontWeight: '600', fontSize: 22 });
     expect(flat(screen.getByText('Continue'))).toMatchObject({
-      fontFamily: 'Inter-Medium',
+      fontFamily: undefined,
+      fontWeight: '500',
       fontSize: 12,
       letterSpacing: 0.6,
       textTransform: 'uppercase',

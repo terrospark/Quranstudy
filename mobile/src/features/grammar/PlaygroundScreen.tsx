@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { AccessibleTextInput as TextInput } from '../../ui/AccessibleTextInput';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useGrammarPlayground } from '../../api/grammar';
 import { useChapters } from '../../api/queries';
