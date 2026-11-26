@@ -29,6 +29,14 @@ describe.each(variants)('palette(%s, dark=%s)', (family, dark) => {
   it('buttonInk >= 4.5 on buttonFill', () => {
     expect(contrast(p.buttonInk, p.buttonFill)).toBeGreaterThanOrEqual(4.5);
   });
+  it('fills the main button with the accent, so every theme has one action colour', () => {
+    expect(p.buttonFill).toBe(p.accent);
+    expect(p.chipOn).toBe(p.accent);
+  });
+  it('tintInk >= 4.5 on tintFill, and the tint is opaque', () => {
+    expect(p.tintFill).toMatch(/^#[0-9A-F]{6}$/i);
+    expect(contrast(p.tintInk, p.tintFill)).toBeGreaterThanOrEqual(4.5);
+  });
 });
 
 const NEW_TOKENS = [

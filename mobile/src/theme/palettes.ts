@@ -1,4 +1,4 @@
-import { blend, withAlpha } from './contrast';
+import { blend, contrast, withAlpha } from './contrast';
 
 export type Family = 'noor' | 'nightGold' | 'paper';
 export type Appearance = 'system' | 'light' | 'dark';
@@ -21,6 +21,10 @@ export interface Jariya {
   accent: string;
   buttonFill: string;
   buttonInk: string;
+  /** Fill of a secondary (tinted) button: the accent washed over the background. Opaque. */
+  tintFill: string;
+  /** Text on tintFill: the accent where it is readable there, else ink. */
+  tintInk: string;
   ringTrack: string;
   outline: string;
   glassTop: string;
@@ -85,7 +89,7 @@ type Extras = Pick<
   | 'flameText'
   | 'washes'
 >;
-type Base = Omit<Jariya, 'highContrast' | 'outline' | 'surface' | keyof Extras>;
+type Base = Omit<Jariya, 'highContrast' | 'outline' | 'surface' | 'tintFill' | 'tintInk' | keyof Extras>;
 type FullBase = Base & Extras;
 
 const darkGlass = {
@@ -110,7 +114,7 @@ const noorDark: Base = {
   soft: '#C9D0D9',
   muted: '#9AA3AF',
   accent: '#9CC3FF',
-  buttonFill: '#F3F5F8',
+  buttonFill: '#9CC3FF',
   buttonInk: '#0A0C10',
   stream2: '#8FB4E8',
   stream3: '#C9A0DC',
@@ -128,8 +132,8 @@ const noorLight: Base = {
   soft: '#3A4350',
   muted: '#5B6573',
   accent: '#2F6BD8',
-  buttonFill: '#0D1117',
-  buttonInk: '#F4F6F9',
+  buttonFill: '#2F6BD8',
+  buttonInk: '#FFFFFF',
   stream2: '#2C7A6B',
   stream3: '#7A4E9A',
   ringTrack: 'rgba(13,17,23,0.08)',
@@ -165,8 +169,8 @@ const goldLight: Base = {
   soft: '#3F3A31',
   muted: '#6D6455',
   accent: '#845A0A',
-  buttonFill: '#1B1A17',
-  buttonInk: '#F7F1E6',
+  buttonFill: '#845A0A',
+  buttonInk: '#FFFFFF',
   stream2: '#2C6E8F',
   stream3: '#7A4E9A',
   ringTrack: 'rgba(27,26,23,0.08)',
@@ -318,9 +322,13 @@ export function palette(family: Family, dark: boolean, highContrast = false): Ja
   const outline = base.muted;
   const surface = blend(base.glassTop, base.bg);
   const full: FullBase = isFull(base) ? base : { ...base, ...extrasFrom(base, surface, outline) };
+  const tintFill = blend(withAlpha(full.accent, 0.14), full.bg);
+  const tintInk = contrast(full.accent, tintFill) >= 4.5 ? full.accent : full.ink;
   const built: Jariya = highContrast
     ? {
         ...full,
+        tintFill,
+        tintInk,
         highContrast,
         muted: base.soft,
         outline: base.ink,
@@ -329,7 +337,7 @@ export function palette(family: Family, dark: boolean, highContrast = false): Ja
         ringTrack: withAlpha(base.ink, dark ? 0.3 : 0.2),
         surface,
       }
-    : { ...full, highContrast, outline, surface };
+    : { ...full, tintFill, tintInk, highContrast, outline, surface };
   cache.set(key, built);
   return built;
 }
