@@ -22,7 +22,7 @@ export const TAB_ITEMS: readonly TabItem[] = [
   { name: 'today', label: 'Today', sf: 'sun.max', sfSelected: 'sun.max.fill', md: 'light_mode', icon: 'sun' },
   { name: 'read', label: 'Surahs', sf: 'book', sfSelected: 'book.fill', md: 'menu_book', icon: 'book' },
   { name: 'journey', label: 'Progress', sf: 'chart.line.uptrend.xyaxis', sfSelected: 'chart.line.uptrend.xyaxis', md: 'monitoring', icon: 'journey' },
-  { name: 'memorize', label: 'Practice', sf: 'dumbbell', sfSelected: 'dumbbell.fill', md: 'fitness_center', icon: 'dumbbell' },
+  { name: 'memorize', label: 'Practice', sf: 'sparkles', sfSelected: 'sparkles', md: 'auto_awesome', icon: 'sparkle' },
 ];
 
 export const SEARCH_TAB = { name: 'search', get label() { return copy.search; }, sf: 'magnifyingglass', md: 'search', icon: 'search' } as const;

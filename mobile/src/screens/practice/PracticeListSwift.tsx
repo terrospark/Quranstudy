@@ -80,12 +80,16 @@ export function PracticeListSwift({ summary, onWords, onAudio, onQuick, onWordsB
           </VStack>
         </HStack>
       </SwiftCard>
-      <PracticeRow icon="book" title={copy.wordPathTitle} subtitle={copy.wordPathSubtitle} onPress={onWordPath} />
       <Text modifiers={[swiftFont('uiMedium', 12), foregroundStyle(j.soft)]}>{copy.morePracticeLabel.toUpperCase()}</Text>
-      <PracticeRow icon="bolt" title={copy.quickMeaning} onPress={onQuick} />
-      <PracticeRow icon="mic.fill" title={copy.listenQuestions} onPress={onAudio} />
-      <PracticeRow icon="magnifyingglass" title={copy.wordsBySurah} onPress={onWordsBySurah} />
-      <PracticeRow icon="dumbbell" title={copy.memorizeSectionLabel} subtitle={copy.memorizeRowSubtitle} onPress={onMemorize} />
+      <HStack spacing={10}>
+        <PracticeRow icon="book" title={copy.wordPathTitle} subtitle={copy.wordPathSubtitle} onPress={onWordPath} />
+        <PracticeRow icon="magnifyingglass" title={copy.wordsBySurah} onPress={onWordsBySurah} />
+      </HStack>
+      <HStack spacing={10}>
+        <PracticeRow icon="bolt" title={copy.quickMeaning} onPress={onQuick} />
+        <PracticeRow icon="mic.fill" title={copy.listenQuestions} onPress={onAudio} />
+      </HStack>
+      <PracticeRow icon="sparkles" title={copy.memorizeSectionLabel} subtitle={copy.memorizeRowSubtitle} onPress={onMemorize} />
     </VStack>
   );
 }

@@ -7,13 +7,11 @@ import {
   multilineTextAlignment,
   padding,
 } from '@expo/ui/swift-ui/modifiers';
-import { useGrammarCatalog, useGrammarProgress } from '../../../api/grammar';
-import { useActiveLearnerId } from '../../../api/queries';
+import { useGrammarTopic } from '../useGrammarScreens';
 import { copy } from '../../../copy';
 import { useJariya } from '../../../theme/theme';
 import { SwiftButton, SwiftLoading, SwiftPage, SwiftRNHostView, swiftFont } from '../../../ui/swift';
 import { RuleCard } from '../RuleCard';
-import { topicRows } from '../topics';
 import { HostedArabic, SwiftMessage } from './shared';
 
 interface Props {
@@ -40,27 +38,19 @@ function BackButton({ onPress }: { onPress: () => void }) {
 /** A topic's page in SwiftUI: its name in Arabic and English, the Rule Card, and "Practise this topic". */
 export function GrammarTopicSwift({ topicId, onBack, onPractise }: Props) {
   const j = useJariya();
-  const learnerId = useActiveLearnerId();
-  const catalog = useGrammarCatalog();
-  const progress = useGrammarProgress(learnerId);
-  const topic = catalog.data?.topics.find((t) => t.id === topicId);
-  const row =
-    catalog.data && progress.data
-      ? (() => {
-          const rows = topicRows(catalog.data, progress.data);
-          return [...rows.beginner, ...rows.intermediate].find((r) => r.topic.id === topicId);
-        })()
-      : undefined;
+  const view = useGrammarTopic(topicId);
+  const topic = view.status === 'ready' ? view.topic : undefined;
 
   let body;
-  if (topic) {
+  if (view.status === 'ready') {
+    const { row } = view;
     body = (
       <>
         <VStack spacing={4} modifiers={[frame({ maxWidth: Infinity })]}>
-          <HostedArabic text={topic.arabicTerm} size={32} />
-          <Text modifiers={[swiftFont('uiMedium', 14), foregroundStyle(j.accent), ...centred]}>{topic.transliteration}</Text>
+          <HostedArabic text={view.topic.arabicTerm} size={32} />
+          <Text modifiers={[swiftFont('uiMedium', 14), foregroundStyle(j.accent), ...centred]}>{view.topic.transliteration}</Text>
           <Text modifiers={[swiftFont('readingBold', 26), foregroundStyle(j.ink), accessibilityAddTraits(['isHeader']), ...centred]}>
-            {topic.title}
+            {view.topic.title}
           </Text>
           {row && row.total > 0 ? (
             <Text modifiers={[swiftFont('ui', 14), foregroundStyle(j.soft), ...centred]}>
@@ -69,13 +59,13 @@ export function GrammarTopicSwift({ topicId, onBack, onPractise }: Props) {
           ) : null}
         </VStack>
         <SwiftRNHostView>
-          <RuleCard topic={topic} />
+          <RuleCard topic={view.topic} />
         </SwiftRNHostView>
       </>
     );
-  } else if (catalog.error) {
-    body = <SwiftMessage text={copy.grammarLoadError} action={copy.grammarRetry} onAction={() => void catalog.refetch()} />;
-  } else if (catalog.data) {
+  } else if (view.status === 'error') {
+    body = <SwiftMessage text={copy.grammarLoadError} action={copy.grammarRetry} onAction={view.retry} />;
+  } else if (view.status === 'missing') {
     body = <SwiftMessage text={copy.grammarTopicMissing} action={copy.grammarEmptyAction} onAction={onBack} />;
   } else {
     body = (

@@ -22,6 +22,8 @@ import { searchRoutes, type SearchRouteDeps } from './search/routes.js';
 import { loadGrammarBank, type GrammarBank, type GrammarItem } from './grammar/bank.js';
 import { createCorpusItemSource } from './grammar/corpusItems.js';
 import { createGrammarCatalog, grammarPublicRoutes } from './grammar/routes.js';
+import { loadQuranLessons } from './quranLessons/curriculum.js';
+import { quranLessonsLearnerRoutes, quranLessonsPublicRoutes } from './quranLessons/routes.js';
 
 export interface AppDeps {
   config: Config;
@@ -59,6 +61,20 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   });
 
   await app.register(sensible);
+  app.addHook('onRequest', async (req, reply) => {
+    const origin = req.headers.origin;
+    if (origin) {
+      void reply.header('access-control-allow-origin', origin);
+      void reply.header('vary', 'Origin');
+    } else {
+      void reply.header('access-control-allow-origin', '*');
+    }
+    void reply.header('access-control-allow-methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
+    void reply.header('access-control-allow-headers', 'Authorization, Content-Type, Accept');
+    if (req.method === 'OPTIONS') {
+      return reply.status(204).send();
+    }
+  });
   // Public reads (Quran content, search and roots) have their own, larger bucket: one screen can
   // make several requests, and they must not lock the user out of saving progress.
   const isCachedRead = (req: { method: string; url: string }) =>
@@ -154,7 +170,9 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     deps.grammarCorpus ??
       (corpusDb ? createCorpusItemSource(corpusDb, app.log) : { get: async () => [] }),
   );
-  await app.register(async (scope) => grammarPublicRoutes(scope, grammar), { prefix: '/v1' });
+  await app.register(async (scope) => grammarPublicRoutes(scope, grammar, corpusDb ?? undefined), { prefix: '/v1' });
+  const quranLessons = loadQuranLessons();
+  await app.register(async (scope) => quranLessonsPublicRoutes(scope, quranLessons), { prefix: '/v1' });
 
   const reflections = deps.reflections ?? loadReflections();
   await app.register(async (scope) => publicReflectionRoutes(scope, reflections), {
@@ -189,6 +207,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
           grammar,
         });
         await lessonProgressRoutes(scope, { db: userData.db, catalog });
+        await quranLessonsLearnerRoutes(scope, { db: userData.db, curriculum: quranLessons, grammar });
       },
       { prefix: '/v1' },
     );

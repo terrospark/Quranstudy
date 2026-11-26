@@ -157,11 +157,7 @@ describe('AudioPillSwift', () => {
     expect(screen.getByRole('button', { name: 'Pause' })).toBeTruthy();
   });
 
-  it('shows the points in short form, and hides them when there are none', async () => {
-    await render(wrap(<AudioPillSwift chapter={7} visibleVerse={() => null} />));
-    expect(screen.getByText('1.2k')).toBeTruthy();
-    await screen.unmount();
-    stats(null);
+  it('never displays gamified points on the SwiftUI audio pill', async () => {
     await render(wrap(<AudioPillSwift chapter={7} visibleVerse={() => null} />));
     expect(screen.queryByText('1.2k')).toBeNull();
   });

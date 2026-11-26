@@ -8,6 +8,7 @@ import { copy } from '../../copy';
 import { useJariya } from '../../theme/theme';
 import { SwiftCard, SwiftError, SwiftLoading, swiftFont } from '../../ui/swift';
 import { EmptyState } from '../../ui/EmptyState';
+import { useLayout } from '../../ui/primitives/useLayout';
 
 interface Props {
   summary: VocabSummary | undefined;
@@ -18,6 +19,7 @@ interface Props {
 /** Vocabulary stats with a linear progress bar and the empty state (spec §6.5). */
 export function PracticeHeaderSwift({ summary, error, onRetry }: Props) {
   const j = useJariya();
+  const { columnWidth } = useLayout();
   return (
     <VStack alignment="leading" spacing={14}>
       <Text modifiers={[swiftFont('display', 20), foregroundStyle(j.ink)]}>Vocabulary practice</Text>
@@ -48,7 +50,7 @@ export function PracticeHeaderSwift({ summary, error, onRetry }: Props) {
       )}
       {summary && summary.mastered + summary.learning === 0 ? (
         <RNHostView matchContents>
-          <View style={{ width: '100%' }}>
+          <View style={{ width: columnWidth }}>
             <EmptyState
               title={copy.practiceEmptyTitle}
               message={copy.practiceEmptyMessage}

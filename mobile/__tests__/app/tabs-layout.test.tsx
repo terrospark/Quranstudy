@@ -26,6 +26,7 @@ jest.mock("@react-native-async-storage/async-storage", () =>
 jest.mock("../../src/api/queries", () => ({
   useChapters: () => ({ data: undefined }),
   useRecitation: () => ({ data: undefined }),
+  useMe: () => ({ data: undefined }),
 }));
 
 let mockWidth = 390;
@@ -109,8 +110,8 @@ it("draws the system tab bar with six triggers and a search role", async () => {
       md: "monitoring",
     },
     {
-      sf: { default: "dumbbell", selected: "dumbbell.fill" },
-      md: "fitness_center",
+      sf: { default: "sparkles", selected: "sparkles" },
+      md: "auto_awesome",
     },
   ]);
   // Search keeps iOS's own glyph (no sf) but needs a Material icon and a label on Android.

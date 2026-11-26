@@ -72,21 +72,21 @@ it('switches between grouped surahs and juz starts', async () => {
     </SafeAreaProvider>,
   );
   expect(screen.getByRole('tab', { name: 'Surahs' })).toBeTruthy();
-  expect(screen.getByText('1. Al-Fatihah')).toBeTruthy();
+  expect(screen.getByText('Al-Fatihah')).toBeTruthy();
   expect(screen.getByTestId('surah-group-1')).toBeTruthy();
-  expect(screen.getByText('3. Ali-Imran')).toBeTruthy();
+  expect(screen.getByText('Ali-Imran')).toBeTruthy();
   expect(screen.queryByTestId('recent-pages-card')).toBeNull();
 
   await fireEvent.press(screen.getByRole('button', { name: "Juz' 1, collapse" }));
-  expect(screen.queryByText('1. Al-Fatihah')).toBeNull();
+  expect(screen.queryByText('Al-Fatihah')).toBeNull();
   await fireEvent.press(screen.getByRole('tab', { name: "Juz'" }));
   expect(screen.getByText("Juz' 1", { exact: true })).toBeTruthy();
   expect(screen.getByText("Juz' 1 start")).toBeTruthy();
-  expect(screen.queryByText('1. Al-Fatihah')).toBeNull();
+  expect(screen.queryByText('Al-Fatihah')).toBeNull();
   await fireEvent.press(screen.getByRole('button', { name: /^Juz' 1 starts at/ }));
   expect(router.push).toHaveBeenCalledWith('/reader/1?verse=1');
   await fireEvent.press(screen.getByRole('tab', { name: 'Surahs' }));
-  expect(screen.getByText('1. Al-Fatihah')).toBeTruthy();
+  expect(screen.getByText('Al-Fatihah')).toBeTruthy();
 });
 
 it('shows real recent reads and opens the saved reading position', async () => {
@@ -117,12 +117,12 @@ it('mounts the surah list on the tab’s first focus, not before', async () => {
     </SafeAreaProvider>,
   );
   expect(screen.getByRole('tab', { name: 'Surahs' })).toBeTruthy();
-  expect(screen.queryByText('1. Al-Fatihah')).toBeNull();
+  expect(screen.queryByText('Al-Fatihah')).toBeNull();
   (useIsFocused as jest.Mock).mockReturnValue(true);
   await rerender(
     <SafeAreaProvider initialMetrics={{ frame, insets }}>
       <Read />
     </SafeAreaProvider>,
   );
-  expect(screen.getByText('1. Al-Fatihah')).toBeTruthy();
+  expect(screen.getByText('Al-Fatihah')).toBeTruthy();
 });

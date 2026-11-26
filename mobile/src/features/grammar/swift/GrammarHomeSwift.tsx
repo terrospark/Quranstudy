@@ -12,16 +12,13 @@ import {
   strokeBorder,
   tint,
 } from '@expo/ui/swift-ui/modifiers';
-import { useGrammarCatalog, useGrammarProgress, type GrammarProgress } from '../../../api/grammar';
-import { useActiveLearnerId } from '../../../api/queries';
+import { useGrammarHome } from '../useGrammarScreens';
 import { copy } from '../../../copy';
 import { useJariya } from '../../../theme/theme';
 import { SwiftCard, SwiftLoading, SwiftRNHostView, swiftFont, tappable } from '../../../ui/swift';
 import { EightPointStar } from '../EightPointStar';
-import { topicRows, type TopicRow } from '../topics';
+import type { TopicRow } from '../topics';
 import { HostedArabic, SwiftMessage } from './shared';
-
-const NO_PROGRESS: GrammarProgress = { topics: {}, items: {} };
 
 const openTopic = (id: string) => router.push(`/practice/grammar-topic?id=${encodeURIComponent(id)}`);
 
@@ -144,24 +141,13 @@ function MixedCard() {
  * Intermediate topics.
  */
 export function GrammarHomeSwift() {
-  const learnerId = useActiveLearnerId();
-  const catalog = useGrammarCatalog();
-  const progress = useGrammarProgress(learnerId);
+  const j = useJariya();
+  const view = useGrammarHome();
 
-  const error = catalog.error ?? (learnerId ? progress.error : null);
-  if (error) {
-    return (
-      <SwiftMessage
-        text={copy.grammarLoadError}
-        action={copy.grammarRetry}
-        onAction={() => {
-          void catalog.refetch();
-          if (learnerId) void progress.refetch();
-        }}
-      />
-    );
+  if (view.status === 'error') {
+    return <SwiftMessage text={copy.grammarLoadError} action={copy.grammarRetry} onAction={view.retry} />;
   }
-  if (!catalog.data || (learnerId && !progress.data)) {
+  if (view.status === 'loading') {
     return (
       <VStack modifiers={[frame({ maxWidth: Infinity }), padding({ vertical: 24 })]}>
         <SwiftLoading label={copy.grammarLoading} />
@@ -169,11 +155,26 @@ export function GrammarHomeSwift() {
     );
   }
 
-  const rows = topicRows(catalog.data, progress.data ?? NO_PROGRESS);
+  const { rows } = view;
   const anyStarted = [...rows.beginner, ...rows.intermediate].some((r) => r.started);
   return (
     <VStack testID="grammar-home-swift" alignment="leading" spacing={20} modifiers={[frame({ maxWidth: Infinity, alignment: 'leading' })]}>
       {anyStarted ? <MixedCard /> : null}
+      <SwiftCard>
+        <HStack
+          spacing={14}
+          alignment="center"
+          modifiers={tappable('Ayah Grammar Playground', () => router.push('/practice/playground'))}
+        >
+          <VStack alignment="leading" spacing={2} modifiers={[frame({ maxWidth: Infinity, alignment: 'leading' })]}>
+            <Text modifiers={[swiftFont('readingBold', 20), foregroundStyle(j.ink)]}>Ayah Grammar Playground</Text>
+            <Text modifiers={[swiftFont('ui', 14), foregroundStyle(j.soft)]}>
+              Pick any Surah &amp; Ayah for a free-play Nahw quiz
+            </Text>
+          </VStack>
+          <Image systemName="chevron.right" size={16} color={j.muted} />
+        </HStack>
+      </SwiftCard>
       <Section title={copy.grammarBeginner} rows={rows.beginner} />
       <Section title={copy.grammarIntermediate} rows={rows.intermediate} />
     </VStack>

@@ -16,6 +16,11 @@ jest.mock('../../../api/queries', () => ({
   useHifzSummary: jest.fn(),
   useMe: jest.fn(),
 }));
+jest.mock('../../../api/quranLessons', () => ({
+  useQuranLessons: () => ({ data: { version: 1, stages: [{ stage: 1, title: 'Foundations', coverageLabel: '~50%', description: '' }], lessons: [{ id: 'stage1-lesson-1', stage: 1, order: 1, title: 'In the Name & Praise', arabicTitle: '', subtitle: 'Al-Fatihah', estimatedMinutes: 4, teach: [], practice: [], apply: { chapter: 1, verse: 2, verseKey: '1:2', caption: '', translation: '', words: [] } }] } }),
+  useQuranLessonProgress: () => ({ data: { completedIds: [] } }),
+  useUnlockedAyahs: () => ({ data: { unlockedAyahs: [] } }),
+}));
 jest.mock('../../../api/vocab', () => ({ ...jest.requireActual('../../../api/vocab'), useVocabSummary: jest.fn() }));
 jest.mock('../../../api/grammar', () => ({
   ...jest.requireActual('../../../api/grammar'),

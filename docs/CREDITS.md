@@ -4,9 +4,14 @@ Shown in the app under **profile button → About & credits**. Keep this file an
 `app/lib/features/info/info_screens.dart` in sync.
 
 ## Quran content
-All Quran text, translations, recitation audio and word-by-word data are provided by
-**Quran Foundation** (https://quran.foundation) through the Quran Foundation Content APIs.
-Jariya displays this content exactly as provided.
+Quran text, translations, tafsir, Quran Foundation recitation audio and word-by-word data are
+provided by **Quran Foundation** (https://quran.foundation) through its Content APIs. Jariya
+displays this content exactly as provided.
+
+Additional verse-by-verse recitations are streamed from **AlQuranCloud / Islamic Network**
+(https://alquran.cloud) for educational use and are identified in the reciter picker. The
+recordings remain copyrighted by their respective reciters; AlQuranCloud's
+[terms](https://alquran.cloud/terms-and-conditions) apply, and removal requests are honored.
 
 ## Root and grammar data
 Each word's root and grammatical form come from the **Quranic Arabic Corpus**

@@ -66,11 +66,11 @@ export function WeekCirclesSwift({ days }: { days: WeekDay[] }) {
   );
 }
 
-/** Streak, the week, points, time read and % completed (spec §6.1); a stacked block on phones, one row on tablets. */
-export function StatsStripSwift({ streak, week, points, seconds, ayatRead }: Props) {
+/** Streak, the week, ayat read, time read and % completed; a stacked block on phones, one row on tablets. */
+export function StatsStripSwift({ streak, week, seconds, ayatRead }: Props) {
   const j = useJariya();
   const { isTablet } = useLayout();
-  const pointsValue = points === null ? copy.noPoints : formatCompact(points);
+  const ayatValue = formatCompact(ayatRead);
   const timeValue = formatDuration(seconds);
   const doneValue = formatPercent(ayatRead, TOTAL_AYAT);
   if (!isTablet) {
@@ -84,7 +84,7 @@ export function StatsStripSwift({ streak, week, points, seconds, ayatRead }: Pro
         </SwiftGlassCard>
         <HStack spacing={8} alignment="top">
           <StackedTile icon="flame.fill" color={j.flame} value={String(streak)} caption={copy.statStreak} />
-          <StackedTile icon="sparkle" color={j.goldText} value={pointsValue} caption={copy.statPoints} />
+          <StackedTile icon="text.book.closed" color={j.goldText} value={ayatValue} caption={copy.statAyat} />
           <StackedTile icon="clock" color={j.ink} value={timeValue} caption={copy.statTime} />
           <StackedTile icon="book" color={j.ink} value={doneValue} caption={copy.statCompleted} />
         </HStack>
@@ -97,7 +97,7 @@ export function StatsStripSwift({ streak, week, points, seconds, ayatRead }: Pro
     <SwiftGlassCard key="week" compact hug={hug} radius={16}>
       <WeekCirclesSwift days={week} />
     </SwiftGlassCard>,
-    <Tile key="points" icon="sparkle" color={j.goldText} value={pointsValue} caption={copy.statPoints} hug={hug} />,
+    <Tile key="ayat" icon="text.book.closed" color={j.goldText} value={ayatValue} caption={copy.statAyat} hug={hug} />,
     <Tile key="time" icon="clock" color={j.ink} value={timeValue} caption={copy.statTime} hug={hug} />,
     <Tile key="done" icon="book" color={j.ink} value={doneValue} caption={copy.statCompleted} hug={hug} />,
   ];

@@ -29,7 +29,7 @@ export function QiblaScreen() {
   const [heading, setHeading] = useState<number | null>(null);
   const [accuracy, setAccuracy] = useState<number | null>(null);
   const [failed, setFailed] = useState(false);
-  const spin = useRef(new Animated.Value(0)).current;
+  const [spin] = useState(() => new Animated.Value(0));
   const unwrapped = useRef<number | null>(null);
   const wasAligned = useRef(false);
 

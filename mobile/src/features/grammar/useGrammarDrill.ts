@@ -10,6 +10,8 @@ import {
   type GrammarTopic,
 } from '../../api/grammar';
 import { useActiveLearnerId, useChapters } from '../../api/queries';
+import { copy } from '../../copy';
+import { isolateArabic } from './MixedText';
 import { createReviewRequestId } from '../../api/vocab';
 import { haptics } from '../../haptics';
 import {
@@ -43,6 +45,36 @@ export interface MissedQuestion {
 }
 
 /** What the drill screen draws, one phase at a time. */
+export type OptionMark = 'right' | 'wrong' | 'tried' | null;
+
+export interface DrillOptionView {
+  /** Display label (find_root options are spaced, e.g. "ع ل م"). */
+  label: string;
+  mark: OptionMark;
+  locked: boolean;
+}
+
+export type FeedbackTone = 'right' | 'revealed' | 'wrong' | 'idle';
+
+export interface DrillFeedbackView {
+  tone: FeedbackTone;
+  status: string;
+  showExplanation: boolean;
+  /** LRM-isolated explanation (right/revealed) or wrong-answer nudge. */
+  body: string;
+}
+
+export interface DrillActionsView {
+  canRetry: boolean;
+  canCheck: boolean;
+  canAdvance: boolean;
+  /** Which go at the question this is (0 on first try). */
+  tryNumber: number;
+}
+
+/** Find-the-root options are stored as bare letters ("علم"); they are shown spaced ("ع ل م"). */
+export const spacedRoot = (root: string) => Array.from(root.replace(/\s+/g, '')).join(' ');
+
 export type DrillView =
   | { phase: 'nolearner' }
   | { phase: 'loading' }
@@ -70,6 +102,12 @@ export type DrillView =
       index: number;
       total: number;
       question: QuestionState;
+      /** Pre-formatted choice options with their marks and lock state (empty for tap/build items). */
+      options: DrillOptionView[];
+      /** Unified feedback state for both RN and SwiftUI adapters. */
+      feedback: DrillFeedbackView;
+      /** Unified footer action flags for both RN and SwiftUI adapters. */
+      actions: DrillActionsView;
       /** "Al-Fatiha 1:5" for a Quran sentence, else null. */
       caption: string | null;
       topic: GrammarTopic;
@@ -383,11 +421,44 @@ export function useGrammarDrill({ topicId, onDone }: GrammarDrillParams = {}): D
       },
     };
   }
+  const answered = isDone(q) || session.locked;
+  const wasRight = q.solved;
+  const revealed = q.revealed;
+  const showExplanation = wasRight || revealed;
+  const wrong = answered && !showExplanation;
+  const tone: FeedbackTone = wasRight ? 'right' : revealed ? 'revealed' : wrong ? 'wrong' : 'idle';
+  const status = wasRight ? copy.grammarRight : revealed ? copy.grammarRevealed : copy.grammarWrong;
+  const options: DrillOptionView[] =
+    'options' in q.item
+      ? q.item.options.map((stored, i) => {
+          const label = q.item.type === 'find_root' ? spacedRoot(stored) : stored;
+          let mark: OptionMark = null;
+          if (q.answer.kind === 'choice') {
+            if (answered && q.answer.picked === i) mark = wasRight || revealed ? 'right' : 'wrong';
+            else if (q.tried.includes(i)) mark = 'tried';
+          }
+          return { label, mark, locked: answered || mark === 'tried' };
+        })
+      : [];
+
   return {
     phase: 'question',
     index: session.state.index,
     total: session.state.questions.length,
     question: q,
+    options,
+    feedback: {
+      tone,
+      status,
+      showExplanation,
+      body: showExplanation ? isolateArabic(q.item.explanation) : copy.grammarWrongNudge,
+    },
+    actions: {
+      canRetry: wrong,
+      canCheck: q.answer.kind === 'build' && !answered,
+      canAdvance: showExplanation,
+      tryNumber: Math.max(0, q.attempts - (answered ? 1 : 0)),
+    },
     caption: sourceCaption(q.item.source, chapterName),
     topic,
     answered: isDone(q) || session.locked,

@@ -1,7 +1,6 @@
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { useGrammarCatalog, useGrammarProgress, type GrammarProgress } from '../../api/grammar';
-import { useActiveLearnerId } from '../../api/queries';
+import { useGrammarHome } from './useGrammarScreens';
 import { copy } from '../../copy';
 import { useJariya } from '../../theme/theme';
 import { MAX_FONT_SCALE } from '../../theme/type';
@@ -12,9 +11,7 @@ import { ActionButton } from '../../ui/primitives/ActionButton';
 import { Card } from '../../ui/primitives/Card';
 import { Shimmer } from '../../ui/Shimmer';
 import { EightPointStar } from './EightPointStar';
-import { topicRows, type TopicRow } from './topics';
-
-const NO_PROGRESS: GrammarProgress = { topics: {}, items: {} };
+import type { TopicRow } from './topics';
 
 /** One topic: Arabic term over the English title, a slim progress bar, and its Next pill or star. */
 function TopicRowView({ row }: { row: TopicRow }) {
@@ -90,29 +87,19 @@ function Section({ title, rows }: { title: string; rows: TopicRow[] }) {
  */
 export function GrammarHome() {
   const j = useJariya();
-  const learnerId = useActiveLearnerId();
-  const catalog = useGrammarCatalog();
-  const progress = useGrammarProgress(learnerId);
+  const view = useGrammarHome();
 
-  const error = catalog.error ?? (learnerId ? progress.error : null);
-  if (error) {
+  if (view.status === 'error') {
     return (
       <View style={styles.message}>
         <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.messageText, { color: j.soft }]}>
           {copy.grammarLoadError}
         </Text>
-        <ActionButton
-          label={copy.grammarRetry}
-          variant="filled"
-          onPress={() => {
-            void catalog.refetch();
-            if (learnerId) void progress.refetch();
-          }}
-        />
+        <ActionButton label={copy.grammarRetry} variant="filled" onPress={view.retry} />
       </View>
     );
   }
-  if (!catalog.data || (learnerId && !progress.data)) {
+  if (view.status === 'loading') {
     return (
       <View accessible accessibilityLabel={copy.grammarLoading} accessibilityRole="progressbar" style={styles.wrap}>
         <Shimmer width="100%" height={88} radius={16} />
@@ -122,7 +109,7 @@ export function GrammarHome() {
     );
   }
 
-  const rows = topicRows(catalog.data, progress.data ?? NO_PROGRESS);
+  const { rows } = view;
   const anyStarted = [...rows.beginner, ...rows.intermediate].some((r) => r.started);
   return (
     <View style={styles.wrap}>
@@ -150,6 +137,22 @@ export function GrammarHome() {
           </Card>
         </Pressable>
       ) : null}
+      <Pressable accessibilityRole="button" onPress={() => router.push('/practice/playground')} style={({ pressed }) => [pressed && styles.pressed]}>
+        <Card style={styles.mixed}>
+          <View style={[styles.mixedIcon, { backgroundColor: j.goldFaint }]}>
+            <Icon name="search" color={j.goldText} size={20} />
+          </View>
+          <View style={styles.mixedText}>
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.mixedTitle, { color: j.ink }]}>
+              Ayah Grammar Playground
+            </Text>
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.mixedBody, { color: j.soft }]}>
+              Pick any Surah &amp; Ayah for a free-play Nahw quiz
+            </Text>
+          </View>
+          <Icon name="chevron" color={j.muted} size={18} />
+        </Card>
+      </Pressable>
       <Section title={copy.grammarBeginner} rows={rows.beginner} />
       <Section title={copy.grammarIntermediate} rows={rows.intermediate} />
     </View>

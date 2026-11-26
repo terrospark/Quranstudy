@@ -827,8 +827,8 @@ describe('usePlayer', () => {
       const me = { account: null, learners: [{ id: 'L1', kind: 'self' }], consent: {}, email: null } as unknown as Me;
       queryClient.setQueryData(['me'], me);
       usePlayback.getState().setPrefs('L1', { rate: 1.25, repeatAyah: 2 });
-      expect(usePlayback.getState().prefsFor('L1')).toEqual({ repeatAyah: 2, repeatRange: 1, rate: 1.25, translationAudio: false });
-      expect(usePlayback.getState().prefsFor('other')).toEqual({ repeatAyah: 1, repeatRange: 1, rate: 1, translationAudio: false });
+      expect(usePlayback.getState().prefsFor('L1')).toEqual({ autoAdvance: false, repeatAyah: 2, repeatRange: 1, rate: 1.25, translationAudio: false });
+      expect(usePlayback.getState().prefsFor('other')).toEqual({ autoAdvance: false, repeatAyah: 1, repeatRange: 1, rate: 1, translationAudio: false });
       // Stable between calls, so it can be used as a selector.
       expect(usePlayback.getState().prefsFor('L1')).toBe(usePlayback.getState().prefsFor('L1'));
       expect(usePlayback.getState().prefsFor(null)).toBe(usePlayback.getState().prefsFor('other'));

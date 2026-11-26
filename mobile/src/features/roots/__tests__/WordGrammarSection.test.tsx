@@ -70,8 +70,8 @@ describe('WordGrammarSection', () => {
     await render(<WordGrammarLine location="1:1:1" variant="chips" />);
     expect(screen.getByText('Adjective')).toBeTruthy();
     expect(screen.getByText('Feminine')).toBeTruthy();
-    expect(screen.getByText('Accusative')).toBeTruthy();
-    expect(screen.getByText('Indefinite')).toBeTruthy();
+    expect(screen.getByText('Naṣb (Accusative)')).toBeTruthy();
+    expect(screen.getByText('Nakirah (Indefinite)')).toBeTruthy();
     expect(screen.queryByText('undefined')).toBeNull();
   });
 

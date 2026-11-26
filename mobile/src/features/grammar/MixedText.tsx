@@ -15,8 +15,12 @@ const LRM = '\u200E';
 const INLINE_ARABIC_LINE = 1.7;
 
 /** The same text with an LRM either side of each Arabic run, for native (SwiftUI) text that draws a plain string. */
-export const isolateArabic = (text: string) =>
-  ARABIC_TEST.test(text) ? text.replace(new RegExp(ARABIC_RUN.source, 'g'), `${LRM}$1${LRM}`) : text;
+export const stripLrm = (text: string) => text.replace(/\u200E/g, '');
+
+export const isolateArabic = (text: string) => {
+  const clean = stripLrm(text);
+  return ARABIC_TEST.test(clean) ? clean.replace(new RegExp(ARABIC_RUN.source, 'g'), `${LRM}$1${LRM}`) : clean;
+};
 
 type Props = Omit<ComponentProps<typeof Text>, 'style'> & { style?: StyleProp<TextStyle> };
 

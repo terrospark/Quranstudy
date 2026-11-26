@@ -3,6 +3,8 @@ import { StyleSheet, View } from 'react-native';
 import { AccessibleText as Text } from '../../src/ui/AccessibleText';
 import { useActiveLearnerId, useChapters, useHifzSummary, useMe } from '../../src/api/queries';
 import { useVocabSummary } from '../../src/api/vocab';
+import { LessonsSection } from '../../src/features/lessons/LessonsSection';
+import { TodaysPracticeHero } from '../../src/features/lessons/TodaysPracticeHero';
 import { copy } from '../../src/copy';
 import { QuranSky } from '../../src/features/memorize/QuranSky';
 import { GrammarHome } from '../../src/features/grammar/GrammarHome';
@@ -76,13 +78,7 @@ export function MemorizeNative() {
   return (
     <LargeTitle title="Practice" right={<ProfileButton />} bottomInset={contentInset}>
       <View style={styles.stack}>
-        <VocabHeader
-          summary={vocab.data}
-          error={vocab.error}
-          onRetry={() => void vocab.refetch()}
-          onCustom={() => router.push('/practice/surah')}
-          onQuick={() => router.push('/practice/length?mode=meaning')}
-        />
+        <TodaysPracticeHero />
         <View style={styles.switch}>
           <Segmented label={copy.practiceSideLabel} hideLabel options={SIDES} value={side} onChange={setSide} />
         </View>
@@ -92,6 +88,14 @@ export function MemorizeNative() {
           </View>
         ) : (
           <>
+            <LessonsSection />
+            <VocabHeader
+              summary={vocab.data}
+              error={vocab.error}
+              onRetry={() => void vocab.refetch()}
+              onCustom={() => router.push('/practice/surah')}
+              onQuick={() => router.push('/practice/length?mode=meaning')}
+            />
             <PracticeRows
               summary={vocab.data}
               dueCount={vocab.data?.due ?? 0}

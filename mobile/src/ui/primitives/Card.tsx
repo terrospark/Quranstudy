@@ -12,7 +12,7 @@ export function Card({ children, style, testID }: Props) {
       style={[
         styles.card,
         { backgroundColor: j.card, borderColor: j.cardBorder },
-        !j.dark && styles.lightShadow,
+        !j.dark && [styles.lightShadow, { shadowColor: j.ink }],
         style,
       ]}
     >
@@ -22,9 +22,8 @@ export function Card({ children, style, testID }: Props) {
 }
 
 const styles = StyleSheet.create({
-  card: { borderRadius: 16, borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden' },
+  card: { borderRadius: 14, borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden' },
   lightShadow: {
-    shadowColor: '#13221C',
     shadowOpacity: 0.05,
     shadowRadius: 10,
     shadowOffset: { width: 0, height: 3 },

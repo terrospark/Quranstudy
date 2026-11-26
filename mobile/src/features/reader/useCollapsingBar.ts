@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { NativeScrollEvent, NativeSyntheticEvent } from 'react-native';
 
 /** How far the reader drags in one direction before the bar changes. */
@@ -29,7 +29,9 @@ export function useCollapsingBar(playing = false, onReveal?: () => void) {
   const last = useRef<number | null>(null);
   const travelled = useRef(0);
   const onRevealRef = useRef(onReveal);
-  onRevealRef.current = onReveal;
+  useEffect(() => {
+    onRevealRef.current = onReveal;
+  }, [onReveal]);
 
   const onScrollBeginDrag = useCallback(() => {
     touching.current = true;

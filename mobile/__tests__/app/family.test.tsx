@@ -99,7 +99,7 @@ describe('Family tab', () => {
     expect(screen.getByText('5 days flowing')).toBeTruthy();
     expect(screen.getByText('2 days flowing')).toBeTruthy();
     expect(screen.getByText('Juz 30 · 3 / 564 ayat')).toBeTruthy();
-    expect(screen.getByText('Coming in the next update')).toBeTruthy();
+    expect(screen.getByText('Quranic Arabic Lessons')).toBeTruthy();
   });
 
   it('switches the learner and stops a playing player', async () => {
@@ -119,7 +119,7 @@ describe('Family tab', () => {
 
   it('opens the add sheet', async () => {
     await render(wrap(<Family />));
-    await fireEvent.press(screen.getByRole('button', { name: 'Add a child' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Add family profile' }));
     expect(router.push).toHaveBeenCalledWith('/family/add');
   });
 

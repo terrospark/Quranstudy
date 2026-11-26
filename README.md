@@ -10,7 +10,7 @@ See [`docs/PLAN.md`](docs/PLAN.md) for the architecture, data model, API and mil
 | Path | What |
 |---|---|
 | `app/` | Flutter app (iOS + Android), Riverpod, go_router |
-| `mobile/` | Expo (React Native) app for iOS + Android — the client with word explanations |
+| `mobile/` | Expo (React Native) app for iOS + Android — the active client for word study, voice navigation and recitation |
 | `server/` | Jariya API: Node 22 + TypeScript + Fastify. Holds **all** secrets. |
 | `supabase/` | Postgres migrations, row-level-security policies and pgTAP tests |
 | `docs/` | Plan, privacy policy draft, credits |
@@ -49,7 +49,8 @@ flutter test
 
 The Android emulator reaches your computer at `10.0.2.2`. The iOS simulator uses `localhost`.
 
-The Expo app in `mobile/` is the other client (word explanations live there). Its setup is in
+The Expo app in `mobile/` is the active client for word/root study, reader voice commands and
+expanded reciter choices. Its setup is in
 [`mobile/README.md`](mobile/README.md); in short:
 
 ```bash

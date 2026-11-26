@@ -33,15 +33,27 @@ export function WordGrammarLine({
   if (error) return <ErrorCard error={error} message={copy.errorWord} onRetry={() => void refetch()} />;
   if (isPending || !data) return <Shimmer width="100%" height={32} radius={16} />;
 
-  if (variant === 'panel')
-    return data.line ? (
+  if (variant === 'panel') {
+    const chips = grammarChips(data);
+    if (!data.line && chips.length === 0) return null;
+    return (
       <Glass testID="word-grammar-card" style={styles.panel}>
         <Text accessibilityRole="header" style={[styles.panelTitle, { color: j.ink }]}>
           {copy.wordGrammarTitle}
         </Text>
-        <Text style={[sheet.rowText, { color: j.soft }]}>{data.line}</Text>
+        {chips.length > 0 ? (
+          <View accessibilityLabel="Word grammar" style={styles.chips}>
+            {chips.map((chip) => (
+              <View key={chip} style={[styles.grammarChip, { backgroundColor: j.goldFaint }]}>
+                <Text style={[styles.grammarText, { color: j.ink }]}>{chip}</Text>
+              </View>
+            ))}
+          </View>
+        ) : null}
+        {data.line ? <Text style={[sheet.rowText, { color: j.soft }]}>{data.line}</Text> : null}
       </Glass>
-    ) : null;
+    );
+  }
 
   if (variant === 'legacy')
     return data.line ? <Text style={[sheet.rowText, { color: j.soft }]}>{data.line}</Text> : null;
@@ -60,6 +72,18 @@ export function WordGrammarLine({
   );
 }
 
+const NAHW_CASE: Record<string, string> = {
+  nominative: 'Rafʿ (Nominative)',
+  accusative: 'Naṣb (Accusative)',
+  genitive: 'Jarr (Genitive)',
+};
+
+const NAHW_STATE: Record<string, string> = {
+  definite: 'Maʿrifah (Definite)',
+  indefinite: 'Nakirah (Indefinite)',
+  construct: 'Muḍāf (Construct)',
+};
+
 function grammarChips(grammar: WordGrammar): string[] {
   const title = (value: string | null) =>
     value ? value.charAt(0).toLocaleUpperCase() + value.slice(1) : '';
@@ -72,8 +96,8 @@ function grammarChips(grammar: WordGrammar): string[] {
     title(grammar.number),
     title(grammar.mood),
     title(grammar.voice),
-    title(grammar.case),
-    title(grammar.state),
+    grammar.case ? (NAHW_CASE[grammar.case] ?? title(grammar.case)) : '',
+    grammar.state ? (NAHW_STATE[grammar.state] ?? title(grammar.state)) : '',
     title(grammar.participle),
     grammar.verbalNoun ? 'Verbal noun' : '',
     ...(grammar.prefixes ?? []).map((prefix) => `Prefix · ${prefix}`),
@@ -321,7 +345,7 @@ const INITIAL_OCCURRENCES = 5;
 
 const styles = StyleSheet.create({
   panel: { padding: 16, borderRadius: 20, gap: 8 },
-  panelTitle: { fontFamily: 'Sora-SemiBold', fontSize: 17 },
+  panelTitle: { fontFamily: 'Fraunces-SemiBold', fontSize: 18 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   grammarChip: { minHeight: 36, justifyContent: 'center', borderRadius: 18, paddingHorizontal: 12, paddingVertical: 6 },
   grammarText: { fontFamily: 'Inter-Medium', fontSize: 14, lineHeight: 20 },

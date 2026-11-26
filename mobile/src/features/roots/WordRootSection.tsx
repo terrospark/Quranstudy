@@ -38,15 +38,31 @@ export function WordRootSection({ location }: { location: string }) {
       </Text>
       {siblings.length > 0 && (
         <View style={styles.related}>
-          <Text accessibilityRole="header" style={[styles.sectionTitle, { color: j.ink }]}>
-            {copy.relatedWords}
-          </Text>
-          {siblings.map((s) => (
-            <View key={s.lemma} style={styles.relatedRow} accessible accessibilityLabel={`${s.lemma}, ${s.meaning}`}>
-              <Text accessibilityLanguage="ar" style={[styles.relatedArabic, { color: j.ink }]}>{s.lemma}</Text>
-              <Text style={[sheet.rowText, styles.relatedMeaning, { color: j.ink }]}>{s.meaning}</Text>
-            </View>
-          ))}
+          <View style={styles.shajarahHeader}>
+            <Text accessibilityRole="header" style={[styles.sectionTitle, { color: j.ink }]}>
+              {copy.relatedWords}
+            </Text>
+            <Text style={[styles.shajarahBadge, { color: j.accent }]}>
+              {`Root Family (Shajarah)`}
+            </Text>
+          </View>
+          <View style={styles.siblingGrid}>
+            {siblings.map((s) => (
+              <View
+                key={s.lemma}
+                style={[styles.siblingCard, { borderColor: j.outline, backgroundColor: j.goldFaint }]}
+                accessible
+                accessibilityLabel={`${s.lemma}, ${s.meaning}`}
+              >
+                <Text accessibilityLanguage="ar" style={[styles.relatedArabic, { color: j.ink }]}>
+                  {s.lemma}
+                </Text>
+                <Text style={[sheet.rowText, styles.relatedMeaning, { color: j.ink }]}>
+                  {s.meaning}
+                </Text>
+              </View>
+            ))}
+          </View>
         </View>
       )}
       <Text style={[sheet.rowText, { color: j.muted }]}>{copy.appearsTimes(occurrences, forms)}</Text>
@@ -64,7 +80,7 @@ export function WordRootSection({ location }: { location: string }) {
 
 const styles = StyleSheet.create({
   card: { padding: 16, gap: 8, borderRadius: 20 },
-  sectionTitle: { fontFamily: 'Sora-SemiBold', fontSize: 17 },
+  sectionTitle: { fontFamily: 'Fraunces-SemiBold', fontSize: 18 },
   letters: {
     fontFamily: 'AmiriQuran',
     fontSize: 40,
@@ -73,8 +89,12 @@ const styles = StyleSheet.create({
     writingDirection: 'rtl',
   },
   seeAll: { alignSelf: 'flex-start', borderWidth: 1.5 },
-  related: { gap: 4 },
+  related: { gap: 8, marginTop: 4 },
+  shajarahHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  shajarahBadge: { fontFamily: 'Inter-SemiBold', fontSize: 12, textTransform: 'uppercase' },
+  siblingGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  siblingCard: { flexBasis: '47%', flexGrow: 1, borderWidth: 1, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 8, gap: 2 },
   relatedRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  relatedArabic: { fontFamily: 'AmiriQuran', fontSize: 22, lineHeight: 44, writingDirection: 'rtl' },
+  relatedArabic: { fontFamily: 'AmiriQuran', fontSize: 22, lineHeight: 40, writingDirection: 'rtl' },
   relatedMeaning: { flex: 1 },
 });

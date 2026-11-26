@@ -1,7 +1,6 @@
 import { memo } from 'react';
-import { Button, HStack, Image, ProgressView, Text } from '@expo/ui/swift-ui';
+import { Button, Image, ProgressView, Text } from '@expo/ui/swift-ui';
 import {
-  accessibilityElement,
   accessibilityLabel,
   buttonBorderShape,
   buttonStyle,
@@ -12,11 +11,8 @@ import {
   tint,
 } from '@expo/ui/swift-ui/modifiers';
 import { useWindowDimensions } from 'react-native';
-import { useActiveLearnerId } from '../../../api/queries';
-import { useReadingStats } from '../../../api/reading';
 import { formatClock, useAudioClock } from '../../../audio/clock';
 import { copy } from '../../../copy';
-import { formatCompact } from '../../../format';
 import { useJariya } from '../../../theme/theme';
 import { swiftFont } from '../../../ui/swift';
 import { usePlayAction } from '../usePlayAction';
@@ -46,12 +42,11 @@ const ClockText = memo(function ClockText({ active, color }: { active: boolean; 
   return <Text modifiers={[swiftFont('ui', 12), foregroundStyle(color), lineLimit(1)]}>{text}</Text>;
 });
 
-/** The audio pill with native controls: play or pause, how far through, the ayah's clock and the points. */
+/** The audio pill with native controls: play or pause, how far through, and the ayah's clock. */
 export const AudioPillSwift = memo(function AudioPillSwift({ chapter, visibleVerse, collapsed }: Props) {
   const j = useJariya();
   const { play, playing, loading, mine, index, total, disabled } = usePlayAction(chapter, visibleVerse);
   const { width } = useWindowDimensions();
-  const points = useReadingStats(useActiveLearnerId()).data?.points ?? null;
   const label = loading ? 'Loading' : playing ? copy.pause : copy.play;
   const fraction = mine && index >= 0 && total > 0 ? (index + 1) / total : 0;
 
@@ -78,12 +73,6 @@ export const AudioPillSwift = memo(function AudioPillSwift({ chapter, visibleVer
       </Button>
       <ProgressView value={fraction} modifiers={[tint(j.accent), frame({ maxWidth: Infinity }), accessibilityLabel(copy.surahProgress)]} />
       <ClockText active={mine} color={j.soft} />
-      {points !== null ? (
-        <HStack spacing={4} alignment="center" modifiers={[accessibilityElement('ignore'), accessibilityLabel(`${formatCompact(points)}${copy.pointsSuffix}`)]}>
-          <Image systemName="star.fill" size={13} color={j.goldText} />
-          <Text modifiers={[swiftFont('uiSemiBold', 13), foregroundStyle(j.ink)]}>{formatCompact(points)}</Text>
-        </HStack>
-      ) : null}
     </ChromeHost>
   );
 });

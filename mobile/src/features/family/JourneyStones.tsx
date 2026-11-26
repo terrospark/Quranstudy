@@ -110,6 +110,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   core: { width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center' },
-  initial: { fontFamily: 'Sora-SemiBold', fontSize: 17 },
+  initial: { fontFamily: 'Inter-SemiBold', fontSize: 17 },
   label: { textAlign: 'center', fontSize: 12 },
 });

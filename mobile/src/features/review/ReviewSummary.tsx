@@ -31,7 +31,7 @@ export function ReviewSummary({ good, total, onDone }: ReviewSummaryProps) {
 
 const styles = StyleSheet.create({
   wrap: { alignItems: 'center', gap: 24, paddingHorizontal: 20, paddingVertical: 32 },
-  headline: { fontFamily: 'Sora-SemiBold', fontSize: 24, lineHeight: 32, textAlign: 'center' },
+  headline: { fontFamily: 'Fraunces-SemiBold', fontSize: 24, lineHeight: 32, textAlign: 'center' },
   button: {
     minHeight: 48,
     minWidth: 160,

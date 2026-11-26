@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { HStack, ProgressView, RNHostView, Spacer, Text, VStack } from '@expo/ui/swift-ui';
+import { Button, HStack, ProgressView, RNHostView, Spacer, Text, VStack } from '@expo/ui/swift-ui';
 import { accessibilityLabel, accessibilityValue, foregroundStyle, progressViewStyle, tint } from '@expo/ui/swift-ui/modifiers';
 import { View } from 'react-native';
 import { targetLabel, useHifzDue, useTarget } from '../../api/hifz';
@@ -24,7 +24,7 @@ function Stat({ value, label, accent }: { value: number; label: string; accent?:
 }
 
 /** The Memorize screen as SwiftUI: progress, counts, target, the star sky and the review button. Each source fails on its own. */
-export function MemorizeSwift() {
+export function MemorizeSwift({ showBack = false }: { showBack?: boolean } = {}) {
   const j = useJariya();
   const { columnWidth } = useLayout();
   const ready = useFirstFocus();
@@ -40,18 +40,26 @@ export function MemorizeSwift() {
     haptics.refresh();
     await Promise.allSettled(learnerId ? [summary.refetch(), due.refetch(), target.refetch()] : [me.refetch()]);
   };
+  const leading = showBack ? (
+    <Button
+      label="Back"
+      systemImage="chevron.left"
+      onPress={() => (router.canGoBack() ? router.back() : router.replace('/today'))}
+      modifiers={[accessibilityLabel('Back')]}
+    />
+  ) : undefined;
   const trailing = <ProfileToolbarButton />;
 
   if (!me.data && me.error) {
     return (
-      <SwiftScreen title="Memorize" column="narrow" trailing={trailing} onRefresh={refresh} testID="memorize-swift">
+      <SwiftScreen title="Memorize" column="narrow" leading={leading} trailing={trailing} onRefresh={refresh} testID="memorize-swift">
         <SwiftError error={me.error} onRetry={() => void me.refetch()} />
       </SwiftScreen>
     );
   }
   if (me.data && !learnerId) {
     return (
-      <SwiftScreen title="Memorize" column="narrow" trailing={trailing} onRefresh={refresh} testID="memorize-swift">
+      <SwiftScreen title="Memorize" column="narrow" leading={leading} trailing={trailing} onRefresh={refresh} testID="memorize-swift">
         <SwiftCard>
           <Text modifiers={[swiftFont('ui', 15), foregroundStyle(j.soft)]}>Add a profile in Family to track memorization.</Text>
         </SwiftCard>
@@ -62,7 +70,7 @@ export function MemorizeSwift() {
   const memorized = summary.data?.memorized ?? 0;
   const n = due.data?.length ?? 0;
   return (
-    <SwiftScreen title="Memorize" column="narrow" trailing={trailing} onRefresh={refresh} testID="memorize-swift">
+    <SwiftScreen title="Memorize" column="narrow" leading={leading} trailing={trailing} onRefresh={refresh} testID="memorize-swift">
       {summary.data ? (
         <SwiftCard>
           <VStack alignment="leading" spacing={8}>

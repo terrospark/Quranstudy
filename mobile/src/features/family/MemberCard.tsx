@@ -87,7 +87,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  initial: { fontFamily: 'Sora-SemiBold', fontSize: 20 },
+  initial: { fontFamily: 'Fraunces-SemiBold', fontSize: 20 },
   text: { flex: 1, gap: 4 },
   nameRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   name: { fontFamily: 'Inter-SemiBold', fontSize: 17, flexShrink: 1 },

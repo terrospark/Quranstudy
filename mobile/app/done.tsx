@@ -150,7 +150,7 @@ const styles = StyleSheet.create({
   loading: { alignSelf: 'stretch' },
   head: { alignItems: 'center', gap: 8 },
   title: {
-    fontFamily: 'Sora-SemiBold',
+    fontFamily: 'Fraunces-SemiBold',
     fontSize: 28,
     lineHeight: 34,
     textAlign: 'center',

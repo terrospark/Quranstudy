@@ -146,17 +146,34 @@ export function PracticeRows({ summary, dueCount, onWords, onAudio, onReview, on
       <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.sectionLabel, { color: j.soft }]}>
         {copy.practiceSectionLabel}
       </Text>
-      <Card>
-        <Row icon="book" label={copy.wordPathTitle} subtitle={copy.wordPathSubtitle} onPress={onWordPath} />
-        <Row icon="mic" label={copy.audioQuestions} onPress={onAudio} />
-        <Row
-          icon="star"
-          label={copy.reviewAndStrengthen}
-          subtitle={dueCount > 0 ? copy.dueCount(dueCount) : undefined}
-          onPress={onReview}
-        />
-        <Row icon="search" label={copy.wordsBySurah} onPress={onWordsBySurah} last />
-      </Card>
+      <View style={styles.grid}>
+        <View style={styles.gridCell}>
+          <Card>
+            <Row icon="book" label={copy.wordPathTitle} subtitle={copy.wordPathSubtitle} onPress={onWordPath} last />
+          </Card>
+        </View>
+        <View style={styles.gridCell}>
+          <Card>
+            <Row icon="search" label={copy.wordsBySurah} onPress={onWordsBySurah} last />
+          </Card>
+        </View>
+        <View style={styles.gridCell}>
+          <Card>
+            <Row icon="mic" label={copy.audioQuestions} onPress={onAudio} last />
+          </Card>
+        </View>
+        <View style={styles.gridCell}>
+          <Card>
+            <Row
+              icon="star"
+              label={copy.reviewAndStrengthen}
+              subtitle={dueCount > 0 ? copy.dueCount(dueCount) : undefined}
+              onPress={onReview}
+              last
+            />
+          </Card>
+        </View>
+      </View>
     </View>
   );
 }
@@ -169,8 +186,8 @@ const styles = StyleSheet.create({
   progressFill: { height: '100%', borderRadius: 2 },
   stats: { fontFamily: 'Inter-Regular', fontSize: 14 },
   coverage: { fontFamily: 'Inter-Medium', fontSize: 13 },
-  buttons: { flexDirection: 'row', gap: 12, alignSelf: 'stretch' },
-  buttonSlot: { flex: 1 },
+  buttons: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, alignSelf: 'stretch' },
+  buttonSlot: { flexGrow: 1, flexBasis: 132 },
   rows: { paddingHorizontal: 20, gap: 8 },
   wordsRow: { minHeight: 76, flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 16, paddingVertical: 12 },
   wordsText: { flex: 1, gap: 3 },
@@ -179,4 +196,6 @@ const styles = StyleSheet.create({
   coverageTrack: { height: 4, flexDirection: 'row', overflow: 'hidden', borderRadius: 2, marginTop: 4 },
   coverageSegment: { height: 4 },
   sectionLabel: { fontFamily: 'Inter-Medium', fontSize: 12, letterSpacing: 0.6, textTransform: 'uppercase', marginHorizontal: 4 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  gridCell: { flexBasis: '47%', flexGrow: 1 },
 });

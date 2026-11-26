@@ -20,7 +20,7 @@ const LEVEL_FROM_WELCOME: Record<ArabicLevel, Level> = {
 
 /** Each goal as the learner would say it, with a quiet glyph. */
 const GOAL_CARDS: { goal: Goal; glyph: string; title: string; line: string }[] = [
-  { goal: 'daily_reading', glyph: '☾', title: 'Read every day', line: 'A small daily portion, kept up gently' },
+  { goal: 'daily_reading', glyph: '☾', title: 'Read every day', line: 'A small daily goal, kept up gently' },
   { goal: 'understand', glyph: '✦', title: 'Understand it', line: 'Words, meanings and tafsir as I read' },
   { goal: 'memorize', glyph: '❁', title: 'Memorise it', line: 'Build my hifz, ayah by ayah' },
   { goal: 'learn_to_read', glyph: 'ب', title: 'Learn to read', line: 'Start with the letters, at my pace' },

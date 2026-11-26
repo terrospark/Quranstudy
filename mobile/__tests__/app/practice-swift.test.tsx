@@ -5,6 +5,7 @@ import Memorize from '../../app/(tabs)/memorize';
 import { useHifzDue, useTarget, type AyahProgress, type TargetState } from '../../src/api/hifz';
 import { useActiveLearnerId, useChapters, useHifzSummary, useJuzs, useMe } from '../../src/api/queries';
 import { useVocabSummary } from '../../src/api/vocab';
+import { useQuranLessons } from '../../src/api/quranLessons';
 import type { Chapter, HifzSummary, Me } from '../../src/api/types';
 import { copy } from '../../src/copy';
 
@@ -28,6 +29,11 @@ jest.mock('../../src/api/hifz', () => ({
 jest.mock('../../src/api/vocab', () => ({
   ...jest.requireActual('../../src/api/vocab'),
   useVocabSummary: jest.fn(),
+}));
+jest.mock('../../src/api/quranLessons', () => ({
+  useQuranLessons: jest.fn(() => ({ data: { stages: [], lessons: [] }, isLoading: false, error: null })),
+  useQuranLessonProgress: jest.fn(() => ({ data: { completedIds: [] }, isLoading: false, error: null })),
+  useUnlockedAyahs: jest.fn(() => ({ data: { unlockedAyahs: [], surahComprehension: [] }, isLoading: false, error: null })),
 }));
 jest.mock('../../src/api/supabase', () => ({}));
 jest.mock('@react-native-async-storage/async-storage', () =>
@@ -123,6 +129,10 @@ describe('Practice in SwiftUI', () => {
     mastered: 47, learning: 10, remaining: 943, total: 1000, due: 3, coverage: { mastered: 0.4, learning: 0.2 }, ...over,
   });
 
+  beforeEach(() => {
+    (useQuranLessons as jest.Mock).mockReturnValue({ data: { stages: [], lessons: [] }, isLoading: false, error: null });
+  });
+
   it('shows the stats, the rows, and routes each row', async () => {
     await render(inSafeArea(<Memorize />));
     expect(screen.getByTestId('practice-swift')).toBeTruthy();
@@ -135,22 +145,30 @@ describe('Practice in SwiftUI', () => {
     await go(copy.listenQuestions, '/practice/length?mode=audio');
     await go(copy.wordsBySurah, '/practice/surah');
     await go(copy.wordPathTitle, '/practice/word-path');
-    await go(copy.memorizeSectionLabel, '/memorize');
+    await go(copy.memorizeSectionLabel, '/hifz');
     expect(screen.queryByText('Start review (2 due)')).toBeNull();
   });
 
   it('hero offers review when words are due', async () => {
     await render(inSafeArea(<Memorize />));
-    expect(screen.getByText(copy.nextUpReview(3))).toBeTruthy();
-    await fireEvent.press(screen.getByRole('button', { name: copy.nextUpReviewCta }));
+    expect(screen.getByText('Strengthen 3 due items')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Review 3 due · ~2 min' }));
     expect(router.push).toHaveBeenCalledWith('/practice/length?mode=review');
   });
 
-  it('hero continues the word path when nothing is due', async () => {
+  it('hero promotes the next Quranic Arabic lesson when nothing is due', async () => {
     (useVocabSummary as jest.Mock).mockReturnValue(query({ data: vocabOf({ due: 0 }) }));
+    (useQuranLessons as jest.Mock).mockReturnValue({
+      data: {
+        stages: [{ stage: 1, title: 'Foundations', subtitle: '', coverageLabel: '25%' }],
+        lessons: [{ id: 'stage1-lesson-1', stage: 1, order: 1, title: 'Bismillah', subtitle: 'The Opening', estimatedMinutes: 3, coveragePercent: 2 }],
+      },
+      isLoading: false,
+      error: null,
+    });
     await render(inSafeArea(<Memorize />));
-    await fireEvent.press(screen.getByRole('button', { name: copy.nextUpContinueCta }));
-    expect(router.push).toHaveBeenCalledWith('/practice/word-path');
+    await fireEvent.press(screen.getByRole('button', { name: 'Start lesson · 3 min' }));
+    expect(router.push).toHaveBeenCalledWith('/practice/lesson?id=stage1-lesson-1');
   });
 
   it('a brand-new learner sees the empty state, not a hero', async () => {
@@ -159,7 +177,7 @@ describe('Practice in SwiftUI', () => {
     );
     await render(inSafeArea(<Memorize />));
     expect(screen.getByText(copy.practiceEmptyTitle)).toBeTruthy();
-    expect(screen.queryByText(copy.nextUpLabel.toUpperCase())).toBeNull();
+    expect(screen.queryByText(/TODAY'S PRACTICE/)).toBeNull();
   });
 
   it('keeps the rows when the vocabulary summary fails', async () => {

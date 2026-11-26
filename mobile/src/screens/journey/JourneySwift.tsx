@@ -387,10 +387,10 @@ function JourneyContent({ profile }: { profile: LearnerProfile }) {
           />
         </HStack>
 
-        {/* Deep Learning & Recall Telemetry */}
+        {/* Reading & Memory Insights */}
         <SwiftCard compact testID="journey-telemetry">
           <VStack spacing={6}>
-            <SwiftSectionLabel>Learning & Recall Telemetry</SwiftSectionLabel>
+            <SwiftSectionLabel>Reading & Memory Insights</SwiftSectionLabel>
             <Row label="Reading frequency (28d)" value={`${pct(analytics.readingFrequency)}%`} />
             <Row label="Daily target completion" value={`${pct(analytics.targetCompletion)}%`} />
             <Row label="Recall accuracy" value={unknown(analytics.recallAccuracy)} />

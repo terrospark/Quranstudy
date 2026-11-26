@@ -237,26 +237,26 @@ it('shows an ErrorCard when /me failed with no data', async () => {
   expect(screen.getByRole('button', { name: 'Done' })).toBeTruthy();
 });
 
-it('shows points, time read and the share of the Qur’an completed when the stats are in', async () => {
+it('shows ayat read, time read and the share of the Qur’an completed when the stats are in', async () => {
   (useReadingStats as jest.Mock).mockReturnValue({
     data: { ayatRead: 748, points: 894_700, seconds: 16 * 3600 + 30 * 60, chapters: [] },
   });
   await render(ui);
-  expect(screen.getByLabelText('Points: 894.7k')).toBeTruthy();
+  expect(screen.getByLabelText('Ayat read: 748')).toBeTruthy();
   expect(screen.getByLabelText('Time read: 16h 30m')).toBeTruthy();
   expect(screen.getByLabelText('Completed: 12%')).toBeTruthy();
 });
 
-it('shows — for points the server could not count, and no tiles while the stats load', async () => {
+it('shows 0 ayat read when starting fresh, and no tiles while the stats load', async () => {
   (useReadingStats as jest.Mock).mockReturnValue({
     data: { ayatRead: 0, points: null, seconds: 0, chapters: [] },
   });
   await render(ui);
-  expect(screen.getByLabelText('Points: —')).toBeTruthy();
+  expect(screen.getByLabelText('Ayat read: 0')).toBeTruthy();
   await screen.unmount();
   (useReadingStats as jest.Mock).mockReturnValue({ data: undefined });
   await render(ui);
-  expect(screen.queryByLabelText(/^Points:/)).toBeNull();
+  expect(screen.queryByLabelText(/^Ayat read:/)).toBeNull();
   await fireEvent.press(screen.getByRole('button', { name: 'Done' }));
   expect(router.back).toHaveBeenCalled();
 });

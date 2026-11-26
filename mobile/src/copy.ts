@@ -502,6 +502,9 @@ export const copy = Object.freeze({
   get statStreak() {
     return t("statStreak");
   },
+  get statAyat() {
+    return t("statAyat");
+  },
   get statPoints() {
     return t("statPoints");
   },
@@ -529,6 +532,9 @@ export const copy = Object.freeze({
   },
   get pointsSuffix() {
     return t("pointsSuffix");
+  },
+  get ayatSuffix() {
+    return t("ayatSuffix");
   },
   ofAyat: (read: number, total: number) => t("ofAyat", { read, total }),
   get comingSoon() {
