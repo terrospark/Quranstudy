@@ -60,7 +60,7 @@ export function PracticeListSwift({ summary, onWords, onAudio, onQuick, onWordsB
         <HStack spacing={14} alignment="center">
           <Image systemName="book" size={20} color={j.ink} />
           <VStack alignment="leading" spacing={4}>
-            <Text modifiers={[swiftFont('display', 18), foregroundStyle(j.ink)]}>{copy.wordsCardTitle}</Text>
+            <Text modifiers={[swiftFont('uiSemiBold', 18), foregroundStyle(j.ink)]}>{copy.wordsCardTitle}</Text>
             {wordsLine ? <Text modifiers={[swiftFont('ui', 13), foregroundStyle(j.soft)]}>{wordsLine}</Text> : null}
             {summary ? (
               <RNHostView matchContents>
@@ -80,7 +80,7 @@ export function PracticeListSwift({ summary, onWords, onAudio, onQuick, onWordsB
           </VStack>
         </HStack>
       </SwiftCard>
-      <Text modifiers={[swiftFont('uiMedium', 12), foregroundStyle(j.soft)]}>{copy.morePracticeLabel.toUpperCase()}</Text>
+      <Text modifiers={[swiftFont('uiMedium', 13), foregroundStyle(j.soft)]}>{copy.morePracticeLabel}</Text>
       <HStack spacing={10}>
         <PracticeRow icon="book" title={copy.wordPathTitle} subtitle={copy.wordPathSubtitle} onPress={onWordPath} />
         <PracticeRow icon="magnifyingglass" title={copy.wordsBySurah} onPress={onWordsBySurah} />

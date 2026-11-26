@@ -1,7 +1,6 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import type { VocabSummary } from '../../api/vocab';
-import { coveragePercent } from '../../api/vocab';
 import { copy } from '../../copy';
 import { useJariya } from '../../theme/theme';
 import { Icon } from '../../ui/icons';
@@ -23,7 +22,7 @@ interface HeaderProps {
   onQuick: () => void;
 }
 
-/** The vocabulary stat line, linear progress bar, and Custom/Quick practice (spec §6.5). */
+/** The vocabulary heading, a start-here note for a new Learner, and Custom/Quick practice. The word count lives on the Words card. */
 export function VocabHeader({ summary, error, onRetry, onCustom, onQuick }: HeaderProps) {
   const j = useJariya();
   return (
@@ -31,33 +30,7 @@ export function VocabHeader({ summary, error, onRetry, onCustom, onQuick }: Head
       <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.title, { color: j.ink }]}>
         Vocabulary practice
       </Text>
-      {summary ? (
-        <View style={styles.progressSummary}>
-          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.stats, { color: j.soft }]}>
-            {copy.vocabStatsLine(summary.mastered, summary.learning, summary.remaining)}
-          </Text>
-          <View
-            accessible
-            accessibilityRole="progressbar"
-            accessibilityLabel={copy.vocabCoverageCaption}
-            accessibilityValue={{ min: 0, max: summary.total, now: summary.mastered }}
-            style={[styles.progressTrack, { backgroundColor: j.outline }]}
-          >
-            <View
-              style={[
-                styles.progressFill,
-                {
-                  width: `${summary.total > 0 ? Math.min(1, summary.mastered / summary.total) * 100 : 0}%`,
-                  backgroundColor: j.accent,
-                },
-              ]}
-            />
-          </View>
-          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.coverage, { color: j.ink }]}>
-            {`${coveragePercent(summary)} · ${copy.vocabCoverageCaption}`}
-          </Text>
-        </View>
-      ) : error ? (
+      {summary ? null : error ? (
         <ErrorCard error={error} message={copy.errorPractice} onRetry={onRetry} />
       ) : (
         <View accessible accessibilityLabel="Loading" accessibilityRole="progressbar" style={styles.progressSummary}>
@@ -74,10 +47,10 @@ export function VocabHeader({ summary, error, onRetry, onCustom, onQuick }: Head
       ) : null}
       <View style={styles.buttons}>
         <View style={styles.buttonSlot}>
-          <ActionButton label={copy.customPractice} variant="outline" onPress={onCustom} />
+          <ActionButton label={copy.customPractice} variant="tinted" onPress={onCustom} />
         </View>
         <View style={styles.buttonSlot}>
-          <ActionButton label={copy.quickPractice} variant="filled" tone="teal" onPress={onQuick} />
+          <ActionButton label={copy.quickPractice} variant="tinted" onPress={onQuick} />
         </View>
       </View>
     </View>
@@ -195,7 +168,7 @@ const styles = StyleSheet.create({
   wordsCount: { fontFamily: 'Inter-Regular', fontSize: 14, marginTop: 2 },
   coverageTrack: { height: 4, flexDirection: 'row', overflow: 'hidden', borderRadius: 2, marginTop: 4 },
   coverageSegment: { height: 4 },
-  sectionLabel: { fontFamily: 'Inter-Medium', fontSize: 12, letterSpacing: 0.6, textTransform: 'uppercase', marginHorizontal: 4 },
+  sectionLabel: { fontFamily: 'Inter-Medium', fontSize: 13, marginHorizontal: 4 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   gridCell: { flexBasis: '47%', flexGrow: 1 },
 });

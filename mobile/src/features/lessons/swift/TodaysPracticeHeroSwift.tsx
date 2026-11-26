@@ -24,21 +24,19 @@ export function TodaysPracticeHeroSwift() {
       <SwiftCard>
         <VStack alignment="leading" spacing={10}>
           <Text modifiers={[swiftFont('uiSemiBold', 12), foregroundStyle(j.accent)]}>
-            {"TODAY'S PRACTICE · ~2 MIN"}
+            {"Today's practice · about 2 min"}
           </Text>
-          <Text modifiers={[swiftFont('display', 20), foregroundStyle(j.ink)]}>
+          <Text modifiers={[swiftFont('uiSemiBold', 20), foregroundStyle(j.ink)]}>
             {`Strengthen ${batch} due ${batch === 1 ? 'item' : 'items'}`}
           </Text>
           <Text modifiers={[swiftFont('ui', 13), foregroundStyle(j.soft)]}>
             {v.dueCount > SESSION_CAP
-              ? `${v.dueCount} total in your FSRS queue · capped at ${SESSION_CAP} for a calm session`
-              : 'Words and grammar ready for spaced repetition'}
+              ? `${v.dueCount} are due in all. We keep each session to ${SESSION_CAP}.`
+              : 'Words and grammar you have met, ready to revisit'}
           </Text>
           <SwiftButton
-            label={`Review ${batch} due · ~2 min`}
+            label={`Review ${batch} due`}
             variant="filled"
-            tone="teal"
-            fill={false}
             onPress={() => router.push('/practice/length?mode=review')}
           />
           {v.nextLesson ? (
@@ -66,16 +64,14 @@ export function TodaysPracticeHeroSwift() {
       <VStack alignment="leading" spacing={10}>
         <Text modifiers={[swiftFont('uiSemiBold', 12), foregroundStyle(j.accent)]}>
           {v.allComplete
-            ? `CURRICULUM COMPLETE · ${v.completedCount}/${v.totalCount}`
-            : `TODAY'S PRACTICE · ${v.nextLesson!.estimatedMinutes} MIN`}
+            ? `All lessons complete · ${v.completedCount} of ${v.totalCount}`
+            : `Today's practice · ${v.nextLesson!.estimatedMinutes} min`}
         </Text>
-        <Text modifiers={[swiftFont('display', 20), foregroundStyle(j.ink)]}>{v.nextLesson!.title}</Text>
+        <Text modifiers={[swiftFont('uiSemiBold', 20), foregroundStyle(j.ink)]}>{v.nextLesson!.title}</Text>
         <Text modifiers={[swiftFont('ui', 13), foregroundStyle(j.soft)]}>{v.nextLesson!.subtitle}</Text>
         <SwiftButton
-          label={`Start lesson · ${v.nextLesson!.estimatedMinutes} min`}
+          label="Start lesson"
           variant="filled"
-          tone="teal"
-          fill={false}
           onPress={() => router.push(`/practice/lesson?id=${encodeURIComponent(v.nextLesson!.id)}`)}
         />
       </VStack>

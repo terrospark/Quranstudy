@@ -7,7 +7,7 @@ jest.mock('@react-native-async-storage/async-storage', () =>
 );
 
 describe('VocabHeader', () => {
-  it('shows the coverage percent and the stats line when summary is loaded', async () => {
+  it('leaves the word count to the Words card and offers Custom and Quick practice', async () => {
     const onCustom = jest.fn();
     const onQuick = jest.fn();
     await render(
@@ -19,8 +19,8 @@ describe('VocabHeader', () => {
         onQuick={onQuick}
       />,
     );
-    expect(screen.getByText('4.70% · Qur’an covered')).toBeTruthy();
-    expect(screen.getByText('47 mastered · 10 learning · 943 remaining')).toBeTruthy();
+    expect(screen.queryByText(/Qur’an covered/)).toBeNull();
+    expect(screen.queryByText(/mastered ·/)).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: 'Custom practice' }));
     expect(onCustom).toHaveBeenCalled();
     await fireEvent.press(screen.getByRole('button', { name: 'Quick practice' }));
@@ -43,7 +43,7 @@ describe('VocabHeader', () => {
     expect(onRetry).toHaveBeenCalled();
   });
 
-  it('shows zero coverage for a new learner with nothing mastered', async () => {
+  it('invites a new learner to start instead of showing zeros', async () => {
     await render(
       <VocabHeader
         summary={{ mastered: 0, learning: 0, remaining: 4738, total: 4738, due: 0, coverage: { mastered: 0, learning: 0 } }}
@@ -53,7 +53,8 @@ describe('VocabHeader', () => {
         onQuick={jest.fn()}
       />,
     );
-    expect(screen.getByText('0.00% · Qur’an covered')).toBeTruthy();
+    expect(screen.queryByText(/0\.00%/)).toBeNull();
+    expect(screen.getByRole('button', { name: 'Open the reader' })).toBeTruthy();
   });
 });
 

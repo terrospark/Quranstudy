@@ -136,7 +136,7 @@ describe('Practice in SwiftUI', () => {
   it('shows the stats, the rows, and routes each row', async () => {
     await render(inSafeArea(<Memorize />));
     expect(screen.getByTestId('practice-swift')).toBeTruthy();
-    expect(screen.getByText('4.70% · Qur’an covered')).toBeTruthy();
+    expect(screen.queryByText(/Qur’an covered/)).toBeNull();
     const go = async (name: string, href: string) => {
       await fireEvent.press(screen.getByRole('button', { name: new RegExp(name) }));
       expect(router.push).toHaveBeenLastCalledWith(href);
@@ -152,7 +152,7 @@ describe('Practice in SwiftUI', () => {
   it('hero offers review when words are due', async () => {
     await render(inSafeArea(<Memorize />));
     expect(screen.getByText('Strengthen 3 due items')).toBeTruthy();
-    await fireEvent.press(screen.getByRole('button', { name: 'Review 3 due · ~2 min' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Review 3 due' }));
     expect(router.push).toHaveBeenCalledWith('/practice/length?mode=review');
   });
 
@@ -167,7 +167,7 @@ describe('Practice in SwiftUI', () => {
       error: null,
     });
     await render(inSafeArea(<Memorize />));
-    await fireEvent.press(screen.getByRole('button', { name: 'Start lesson · 3 min' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Start lesson' }));
     expect(router.push).toHaveBeenCalledWith('/practice/lesson?id=stage1-lesson-1');
   });
 

@@ -127,8 +127,8 @@ describe('Practice tab', () => {
   it('shows the vocabulary header, the practice rows, and the Memorize section', async () => {
     await render(inSafeArea(<Memorize />));
     expect(screen.getByRole('header', { name: 'Practice' })).toBeTruthy();
-    expect(screen.getByText('4.70% · Qur’an covered')).toBeTruthy();
-    expect(screen.getByText('47 mastered · 10 learning · 943 remaining')).toBeTruthy();
+    // The word count lives once, in the Words card.
+    expect(screen.queryByText(/Qur’an covered/)).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: 'Custom practice' }));
     expect(router.push).toHaveBeenCalledWith('/practice/surah');
     await fireEvent.press(screen.getByRole('button', { name: 'Quick practice' }));

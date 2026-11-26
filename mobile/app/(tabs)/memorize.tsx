@@ -137,7 +137,7 @@ const styles = StyleSheet.create({
   stack: { gap: 16, paddingTop: 8 },
   switch: { paddingHorizontal: 20 },
   grammar: { paddingHorizontal: 20 },
-  sectionLabel: { fontFamily: 'Inter-Medium', fontSize: 13, letterSpacing: 0.4, textTransform: 'uppercase', marginHorizontal: 20 },
+  sectionLabel: { fontFamily: 'Inter-Medium', fontSize: 13, marginHorizontal: 20 },
   sky: { paddingHorizontal: 20, gap: 8 },
   pendingSky: { width: '100%', aspectRatio: 1 },
   caption: { fontFamily: 'Inter-Regular', fontSize: 14, lineHeight: 20 },

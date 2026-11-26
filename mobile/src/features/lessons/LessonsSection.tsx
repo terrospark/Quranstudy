@@ -186,7 +186,7 @@ const styles = StyleSheet.create({
   heroCard: { padding: 16, flexDirection: 'row', alignItems: 'center', gap: 12 },
   reviewCard: { padding: 14, flexDirection: 'row', alignItems: 'center', gap: 12 },
   heroText: { flex: 1, gap: 3 },
-  eyebrow: { fontFamily: 'Inter-SemiBold', fontSize: 12, textTransform: 'uppercase' },
+  eyebrow: { fontFamily: 'Inter-SemiBold', fontSize: 12 },
   title: { fontFamily: 'Fraunces-SemiBold', fontSize: 18 },
   reviewTitle: { fontFamily: 'Inter-SemiBold', fontSize: 15 },
   sub: { fontFamily: 'Inter-Regular', fontSize: 13 },

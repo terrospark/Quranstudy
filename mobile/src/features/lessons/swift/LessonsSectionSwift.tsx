@@ -31,8 +31,7 @@ export function LessonsSectionSwift() {
             <SwiftButton
               key={s.stage}
               label={`Stage ${s.stage}`}
-              variant={s.stage === activeStageNum ? 'filled' : 'outlined'}
-              tone="teal"
+              variant={s.stage === activeStageNum ? 'tinted' : 'plain'}
               fill={false}
               onPress={() => {
                 setSelectedStage(s.stage);
@@ -58,7 +57,7 @@ export function LessonsSectionSwift() {
         <SwiftCard>
           <VStack alignment="leading" spacing={10}>
             <HStack>
-              <Text modifiers={[swiftFont('uiSemiBold', 12), foregroundStyle(j.accent)]}>SURAH COMPREHENSION</Text>
+              <Text modifiers={[swiftFont('uiSemiBold', 12), foregroundStyle(j.accent)]}>Surah comprehension</Text>
               <Spacer />
               <Text modifiers={[swiftFont('ui', 12), foregroundStyle(j.soft)]}>Words & roots unlocked</Text>
             </HStack>
@@ -115,7 +114,7 @@ export function LessonsSectionSwift() {
 
       <SwiftButton
         label={expanded ? 'Show less' : `Show all lessons (${v.completedCount}/${v.totalCount}) & surahs`}
-        variant="outlined"
+        variant="plain"
         fill={false}
         onPress={() => setExpanded((prev) => !prev)}
       />

@@ -17,7 +17,7 @@ export function NextUpCard({ due, onReview, onWordPath }: Props) {
   return (
     <SwiftCard>
       <VStack alignment="leading" spacing={10}>
-        <Text modifiers={[swiftFont('uiMedium', 12), foregroundStyle(j.soft)]}>{copy.nextUpLabel.toUpperCase()}</Text>
+        <Text modifiers={[swiftFont('uiMedium', 13), foregroundStyle(j.soft)]}>{copy.nextUpLabel}</Text>
         <Text modifiers={[swiftFont('display', 20), foregroundStyle(j.ink)]}>
           {reviewing ? copy.nextUpReview(due) : copy.nextUpContinue}
         </Text>

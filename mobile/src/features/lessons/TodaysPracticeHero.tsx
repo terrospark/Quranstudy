@@ -27,22 +27,21 @@ export function TodaysPracticeHero() {
   if (reviewing) {
     return (
       <View style={styles.wrap}>
-        <Card style={[styles.card, { borderColor: j.accent, borderWidth: 1.5 }]}>
+        <Card style={[styles.card, null]}>
           <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.eyebrow, { color: j.accent }]}>
-            {"TODAY'S PRACTICE · ~2 MIN"}
+            {"Today's practice · about 2 min"}
           </Text>
           <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.title, { color: j.ink }]}>
             {`Strengthen ${batch} due ${batch === 1 ? 'item' : 'items'}`}
           </Text>
           <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.sub, { color: j.soft }]}>
             {v.dueCount > SESSION_CAP
-              ? `${v.dueCount} total in your FSRS queue · capped at ${SESSION_CAP} for a calm session`
-              : 'Words and grammar ready for spaced repetition'}
+              ? `${v.dueCount} are due in all. We keep each session to ${SESSION_CAP}.`
+              : 'Words and grammar you have met, ready to revisit'}
           </Text>
           <ActionButton
-            label={`Review ${batch} due · ~2 min`}
+            label={`Review ${batch} due`}
             variant="filled"
-            tone="teal"
             onPress={() => router.push('/practice/length?mode=review')}
           />
           {v.nextLesson ? (
@@ -64,11 +63,11 @@ export function TodaysPracticeHero() {
 
   return (
     <View style={styles.wrap}>
-      <Card style={[styles.card, { borderColor: j.accent, borderWidth: 1.5 }]}>
+      <Card style={[styles.card, null]}>
         <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.eyebrow, { color: j.accent }]}>
           {v.allComplete
-            ? `CURRICULUM COMPLETE · ${v.completedCount}/${v.totalCount}`
-            : `TODAY'S PRACTICE · ${v.nextLesson!.estimatedMinutes} MIN`}
+            ? `All lessons complete · ${v.completedCount} of ${v.totalCount}`
+            : `Today's practice · ${v.nextLesson!.estimatedMinutes} min`}
         </Text>
         <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.title, { color: j.ink }]}>
           {v.nextLesson!.title}
@@ -77,9 +76,8 @@ export function TodaysPracticeHero() {
           {v.nextLesson!.subtitle}
         </Text>
         <ActionButton
-          label={`Start lesson · ${v.nextLesson!.estimatedMinutes} min`}
+          label="Start lesson"
           variant="filled"
-          tone="teal"
           onPress={() => router.push(`/practice/lesson?id=${encodeURIComponent(v.nextLesson!.id)}`)}
         />
       </Card>
@@ -90,7 +88,7 @@ export function TodaysPracticeHero() {
 const styles = StyleSheet.create({
   wrap: { paddingHorizontal: 20 },
   card: { padding: 18, gap: 10 },
-  eyebrow: { fontFamily: 'Inter-SemiBold', fontSize: 12, letterSpacing: 0.5, textTransform: 'uppercase' },
+  eyebrow: { fontFamily: 'Inter-SemiBold', fontSize: 12, },
   title: { fontFamily: 'Fraunces-SemiBold', fontSize: 20 },
   sub: { fontFamily: 'Inter-Regular', fontSize: 14, lineHeight: 20 },
   secondaryLink: {

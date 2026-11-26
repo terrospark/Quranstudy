@@ -1,12 +1,11 @@
-import { ProgressView, RNHostView, Text, VStack } from '@expo/ui/swift-ui';
-import { accessibilityLabel, accessibilityValue, foregroundStyle, progressViewStyle, tint } from '@expo/ui/swift-ui/modifiers';
+import { RNHostView, Text, VStack } from '@expo/ui/swift-ui';
+import { foregroundStyle } from '@expo/ui/swift-ui/modifiers';
 import { View } from 'react-native';
 import { router } from 'expo-router';
 import type { VocabSummary } from '../../api/vocab';
-import { coveragePercent } from '../../api/vocab';
 import { copy } from '../../copy';
 import { useJariya } from '../../theme/theme';
-import { SwiftCard, SwiftError, SwiftLoading, swiftFont } from '../../ui/swift';
+import { SwiftError, SwiftLoading, swiftFont } from '../../ui/swift';
 import { EmptyState } from '../../ui/EmptyState';
 import { useLayout } from '../../ui/primitives/useLayout';
 
@@ -16,34 +15,14 @@ interface Props {
   onRetry: () => void;
 }
 
-/** Vocabulary stats with a linear progress bar and the empty state (spec §6.5). */
+/** The vocabulary heading and a start-here note for a new Learner. The word count lives on the Words card. */
 export function PracticeHeaderSwift({ summary, error, onRetry }: Props) {
   const j = useJariya();
   const { columnWidth } = useLayout();
   return (
     <VStack alignment="leading" spacing={14}>
-      <Text modifiers={[swiftFont('display', 20), foregroundStyle(j.ink)]}>Vocabulary practice</Text>
-      {summary ? (
-        <SwiftCard>
-          <VStack alignment="leading" spacing={8}>
-            <Text modifiers={[swiftFont('ui', 14), foregroundStyle(j.soft)]}>
-              {copy.vocabStatsLine(summary.mastered, summary.learning, summary.remaining)}
-            </Text>
-            <ProgressView
-              value={summary.total > 0 ? summary.mastered / summary.total : 0}
-              modifiers={[
-                progressViewStyle('linear'),
-                tint(j.accent),
-                accessibilityLabel(copy.vocabCoverageCaption),
-                accessibilityValue(`${summary.mastered} of ${summary.total}`),
-              ]}
-            />
-            <Text modifiers={[swiftFont('uiMedium', 13), foregroundStyle(j.ink)]}>
-              {`${coveragePercent(summary)} · ${copy.vocabCoverageCaption}`}
-            </Text>
-          </VStack>
-        </SwiftCard>
-      ) : error ? (
+      <Text modifiers={[swiftFont('uiSemiBold', 20), foregroundStyle(j.ink)]}>Vocabulary practice</Text>
+      {summary ? null : error ? (
         <SwiftError error={error} onRetry={onRetry} />
       ) : (
         <SwiftLoading label="Loading" />
