@@ -2,7 +2,6 @@ import { AccessibilityInfo, Platform, StyleSheet } from 'react-native';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { SegmentedControl } from '../SegmentedControl';
 import { haptics } from '../../../haptics';
-import { type as font } from '../../../theme/type';
 
 jest.mock('../../../haptics', () => ({ haptics: { select: jest.fn(() => Promise.resolve()) } }));
 jest.mock('@react-native-async-storage/async-storage', () =>
@@ -49,7 +48,7 @@ describe('SegmentedControl', () => {
     const text = screen.getByText('Beta');
     expect(text.props.modifiers).toContainEqual({
       $type: 'font',
-      params: [{ family: font.uiMedium, textStyle: 'body' }],
+      params: [{ weight: 'medium', textStyle: 'body' }],
     });
   });
 

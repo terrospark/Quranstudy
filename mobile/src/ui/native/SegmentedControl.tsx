@@ -3,7 +3,6 @@ import { Host, Picker, Text } from '@expo/ui/swift-ui';
 import { font as fontModifier, pickerStyle, tag } from '@expo/ui/swift-ui/modifiers';
 import { haptics } from '../../haptics';
 import { useJariya } from '../../theme/theme';
-import { type as font } from '../../theme/type';
 import { Segmented } from '../Segmented';
 import { ChoicePill } from '../primitives/ChoicePill';
 
@@ -52,7 +51,7 @@ export function SegmentedControl<T extends string>({
         onSelectionChange={handle}
       >
         {options.map((o) => (
-          <Text key={o.value} modifiers={[tag(o.value), fontModifier({ family: font.uiMedium, textStyle: 'body' })]}>
+          <Text key={o.value} modifiers={[tag(o.value), fontModifier({ weight: 'medium', textStyle: 'body' })]}>
             {o.label}
           </Text>
         ))}

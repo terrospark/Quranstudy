@@ -1,15 +1,16 @@
 import { font } from '@expo/ui/swift-ui/modifiers';
 import { PixelRatio } from 'react-native';
-import { fontFamilyForAccessibility, MAX_FONT_SCALE, type as fontToken } from '../../theme/type';
+import { MAX_FONT_SCALE, resolveFont, type as fontToken } from '../../theme/type';
 import * as accessibility from '../a11y';
 
 export type SwiftFontToken = keyof typeof fontToken;
 const getBoldText = (accessibility as Partial<typeof accessibility>).getBoldText ?? (() => false);
 
-/** A shared type token as a SwiftUI font modifier; always sized, so an unresolved family still reads. */
+const swiftWeight = { '400': 'regular', '500': 'medium', '600': 'semibold', '700': 'bold' } as const;
+
+/** A shared type token as a SwiftUI font modifier: UI tokens are the system font at a weight, reading tokens the bundled serif. */
 export function swiftFont(token: SwiftFontToken, size: number) {
-  return font({
-    family: fontFamilyForAccessibility(fontToken[token], getBoldText()) ?? fontToken[token],
-    size: size * Math.min(PixelRatio.getFontScale(), MAX_FONT_SCALE),
-  });
+  const scaled = size * Math.min(PixelRatio.getFontScale(), MAX_FONT_SCALE);
+  const { fontFamily, fontWeight } = resolveFont(fontToken[token], getBoldText());
+  return fontFamily ? font({ family: fontFamily, size: scaled }) : font({ size: scaled, weight: swiftWeight[fontWeight ?? '400'] });
 }
