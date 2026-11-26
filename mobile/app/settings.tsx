@@ -79,8 +79,15 @@ export function SettingsNative() {
       }
     >
       <Column wide style={styles.stack}>
-        {guest ? <GuestAccountCard /> : null}
-        <PrayerSettingsPanel />
+        {guest ? (
+          <GuestAccountCard />
+        ) : (
+          <Section title={copy.settingsProfileGroup}>
+            <Row icon="person" label={copy.settingsProfile} subtitle={copy.settingsProfileHint} onPress={() => router.push('/account/profile')} />
+            <Row icon="profiles" label={copy.settingsFamily} onPress={() => router.navigate('/family')} last />
+          </Section>
+        )}
+
         <Section title={copy.settingsReading}>
           <Row icon="book" label={copy.settingsReader} subtitle={copy.settingsReaderHint} onPress={() => router.push('/reader/settings')} />
           {guest ? null : (
@@ -93,7 +100,7 @@ export function SettingsNative() {
           <Row
             icon="star"
             label={copy.settingsCounter}
-            subtitle={stats.data ? `${formatCompact(stats.data.points ?? 0)}${copy.pointsSuffix}` : undefined}
+            subtitle={stats.data ? `${formatCompact(stats.data.ayatRead)}${copy.ayatSuffix}` : undefined}
             onPress={() => router.navigate('/read')}
           />
           <Row
@@ -144,6 +151,8 @@ export function SettingsNative() {
           />
         </Section>
 
+        <PrayerSettingsPanel />
+
         <Section title={copy.settingsCommunity}>
           <Row icon="share" label={copy.settingsShare} onPress={() => void shareJariya()} />
           <Row
@@ -161,13 +170,6 @@ export function SettingsNative() {
           <Row icon="lock" label={copy.settingsPrivacy} onPress={() => router.push('/account/privacy')} />
           <Row icon="info" label={copy.settingsAcknowledgements} onPress={() => router.push('/account/about')} last />
         </Section>
-
-        {guest ? null : (
-          <Section title={copy.settingsProfileGroup}>
-            <Row icon="person" label={copy.settingsProfile} subtitle={copy.settingsProfileHint} onPress={() => router.push('/account/profile')} />
-            <Row icon="profiles" label={copy.settingsFamily} onPress={() => router.navigate('/family')} last />
-          </Section>
-        )}
       </Column>
     </LargeTitle>
   );

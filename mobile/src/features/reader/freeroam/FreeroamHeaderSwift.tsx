@@ -49,7 +49,7 @@ export function FreeroamHeaderSwift({ page, juz, chapterName, palette, compact, 
         <Pill testID="freeroam-pill-page" label={String(page)} onPress={onOpenPage} ink={ink} />
         <Pill testID="freeroam-pill-surah" label={chapterName} onPress={onOpenSurah} grow ink={ink} />
         {onSearch ? <SwiftIconButton hitArea systemImage="magnifyingglass" label={copy.search} color={ink} onPress={onSearch} /> : null}
-        {onSwitchLayout ? <SwiftIconButton hitArea systemImage="list.bullet" label="Switch to Study view" color={ink} onPress={onSwitchLayout} /> : null}
+        <SwiftIconButton hitArea systemImage="xmark" label={copy.readerClose} color={ink} onPress={onBack} />
       </GlassHost>
       <View pointerEvents="box-none" style={[styles.compactRow, { top }]}>
         <GlassHost testID="freeroam-header-compact" height={36} radius={18} tint={strip} scheme={scheme} revealed={compact} hiddenOffset={-(top + 60)}>

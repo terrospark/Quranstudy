@@ -152,22 +152,28 @@ export async function accountRoutes(app: FastifyInstance, deps: AccountRouteDeps
       });
       return { account: null, learners, consent: { status: 'confirmed' }, email: null, child: true };
     }
-    const [account, learners, consent] = await Promise.all([
-      db.asUser(user.id, async (q) => {
-        const { rows } = await q.query(
-          'select id, display_name, locale, role, created_at from accounts where id = $1',
-          [user.id],
-        );
-        return rows[0] ?? null;
-      }),
-      db.asUser(user.id, async (q) => {
-        const { rows } = await q.query(
-          `select ${LEARNER_COLUMNS} from learners order by kind desc, created_at`,
-        );
-        return rows;
-      }),
-      consentStatus(user.id),
-    ]);
+    const { account, learners, consent } = await db.asUser(user.id, async (q) => {
+      const accountRes = await q.query(
+        'select id, display_name, locale, role, created_at from accounts where id = $1',
+        [user.id],
+      );
+      const learnersRes = await q.query(
+        `select ${LEARNER_COLUMNS} from learners order by kind desc, created_at`,
+      );
+      const consentRes = await q.query<{
+        confirmed_at: Date | null;
+        revoked_at: Date | null;
+        expires_at: Date;
+      }>(
+        'select confirmed_at, revoked_at, expires_at from parental_consents where account_id = $1',
+        [user.id],
+      );
+      return {
+        account: accountRes.rows[0] ?? null,
+        learners: learnersRes.rows,
+        consent: deriveConsentStatus(consentRes.rows, now()),
+      };
+    });
     return { account, learners, consent: { status: consent }, email: user.email };
   });
 

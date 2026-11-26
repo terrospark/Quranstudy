@@ -331,7 +331,7 @@ export default function SignIn() {
 
 const styles = StyleSheet.create({
   root: { flex: 1, paddingHorizontal: 24, gap: 14 },
-  title: { fontFamily: 'Sora-SemiBold', fontSize: 34 },
+  title: { fontFamily: 'Fraunces-SemiBold', fontSize: 34 },
   subtitle: { fontFamily: 'Inter-Regular', fontSize: 14, lineHeight: 20, marginBottom: 8 },
   input: { minHeight: 48, borderWidth: 1, borderRadius: 14, paddingHorizontal: 16, fontFamily: 'Inter-Regular', fontSize: 16 },
   otpInput: { letterSpacing: 6, fontSize: 22, fontFamily: 'Inter-SemiBold', textAlign: 'center' },

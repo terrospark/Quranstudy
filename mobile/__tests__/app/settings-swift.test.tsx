@@ -126,7 +126,7 @@ describe('Settings in SwiftUI', () => {
 
   it('Reading counter and Qur’an completion show the live numbers and open Read', async () => {
     await render(ui);
-    await fireEvent.press(screen.getByRole('button', { name: `${copy.settingsCounter}, 1.2k${copy.pointsSuffix}` }));
+    await fireEvent.press(screen.getByRole('button', { name: `${copy.settingsCounter}, 748${copy.ayatSuffix}` }));
     expect(router.navigate).toHaveBeenLastCalledWith('/read');
     expect(screen.getByRole('button', { name: `${copy.settingsCompletion}, 12% · ${copy.ofAyat(748, 6236)}` })).toBeTruthy();
   });

@@ -118,7 +118,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 20,
   },
-  prompt: { fontFamily: 'Sora-SemiBold', fontSize: 20, lineHeight: 28, textAlign: 'center' },
+  prompt: { fontFamily: 'Fraunces-SemiBold', fontSize: 20, lineHeight: 28, textAlign: 'center' },
   button: {
     minHeight: 44,
     paddingHorizontal: 28,

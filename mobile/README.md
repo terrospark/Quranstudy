@@ -45,7 +45,7 @@ in `server/.env` (`PUBLIC_BASE_URL`), then restart the API and `npm start`.
 - **Family:** a card for each profile. Tap a card to switch to that profile, or add a child (this needs parental consent by email).
 - **Child page:** move a child along the learning path, and set their main goal, daily portion and memorization target. It also shows the last 14 days and their streaks. You can rename or remove a child here.
 - **Mini player:** recitation keeps playing when you close the reader. A pill above the tab bar shows the surah and ayah, with play/pause and stop. Tap it to go back to the reader.
-- **Word explanations:** in the reader, open a word's sheet and tap "Explain this word" to get a short note on the root, the form and a couple of related words. The note is written by a language model on the server and is shown while it is written, so the first words arrive after about 10 s and the finished note after 20–25 s. A word that somebody already asked about comes back at once. It needs `LLM_BASE_URL` in `server/.env` (see [`../docs/self-hosting-llm.md`](../docs/self-hosting-llm.md)); without it the sheet says the feature is not set up. It is capped at 30 new notes per account per day and is hidden in child mode.
+- **Word study:** in the reader, open a word's sheet to see its meaning, root and grammatical details from the Quranic Arabic Corpus. The review build does not include AI-generated word explanations.
 - **Account (in Settings):** download your data, withdraw parental consent, delete your account, and read Privacy and About & credits.
 
 ## What's new in stage 2.5

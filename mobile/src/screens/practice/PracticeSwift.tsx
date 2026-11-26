@@ -3,13 +3,14 @@ import { Picker, Text } from '@expo/ui/swift-ui';
 import { accessibilityLabel, foregroundStyle, pickerStyle, tag } from '@expo/ui/swift-ui/modifiers';
 import { useActiveLearnerId, useMe } from '../../api/queries';
 import { useVocabSummary } from '../../api/vocab';
+import { LessonsSectionSwift } from '../../features/lessons/swift/LessonsSectionSwift';
+import { TodaysPracticeHeroSwift } from '../../features/lessons/swift/TodaysPracticeHeroSwift';
 import { copy } from '../../copy';
 import { GrammarHomeSwift } from '../../features/grammar/swift/GrammarHomeSwift';
 import { haptics } from '../../haptics';
 import { usePracticeSide, type PracticeSide } from '../../state/practiceSide';
 import { useJariya } from '../../theme/theme';
 import { SwiftCard, SwiftError, SwiftScreen, ProfileToolbarButton, swiftFont } from '../../ui/swift';
-import { NextUpCard } from './NextUpCard';
 import { PracticeHeaderSwift } from './PracticeHeaderSwift';
 import { PracticeListSwift } from './PracticeListSwift';
 
@@ -50,14 +51,7 @@ export function PracticeSwift() {
 
   return (
     <SwiftScreen title="Practice" column="narrow" trailing={trailing} onRefresh={refresh} testID="practice-swift">
-      <PracticeHeaderSwift summary={vocab.data} error={vocab.error} onRetry={() => void vocab.refetch()} />
-      {vocab.data && vocab.data.total > 0 && vocab.data.mastered + vocab.data.learning > 0 ? (
-        <NextUpCard
-          due={vocab.data.due}
-          onReview={() => router.push('/practice/length?mode=review')}
-          onWordPath={() => router.push('/practice/word-path')}
-        />
-      ) : null}
+      <TodaysPracticeHeroSwift />
       <Picker
         label={copy.practiceSideLabel}
         selection={side}
@@ -73,15 +67,19 @@ export function PracticeSwift() {
       {side === 'grammar' ? (
         <GrammarHomeSwift />
       ) : (
-        <PracticeListSwift
-          summary={vocab.data}
-          onWords={() => router.push('/practice/words')}
-          onAudio={() => router.push('/practice/length?mode=audio')}
-          onQuick={() => router.push('/practice/length?mode=meaning')}
-          onWordsBySurah={() => router.push('/practice/surah')}
-          onWordPath={() => router.push('/practice/word-path')}
-          onMemorize={() => router.push('/memorize')}
-        />
+        <>
+          <LessonsSectionSwift />
+          <PracticeHeaderSwift summary={vocab.data} error={vocab.error} onRetry={() => void vocab.refetch()} />
+          <PracticeListSwift
+            summary={vocab.data}
+            onWords={() => router.push('/practice/words')}
+            onAudio={() => router.push('/practice/length?mode=audio')}
+            onQuick={() => router.push('/practice/length?mode=meaning')}
+            onWordsBySurah={() => router.push('/practice/surah')}
+            onWordPath={() => router.push('/practice/word-path')}
+            onMemorize={() => router.push('/hifz')}
+          />
+        </>
       )}
     </SwiftScreen>
   );

@@ -88,16 +88,16 @@ describe('Read home in SwiftUI', () => {
     const mods = (screen.getByTestId('swift-scroll').props.modifiers ?? []) as Mod[];
     expect(mods).toEqual(expect.arrayContaining([expect.objectContaining({ $type: 'navigationTitle', params: [copy.readTitle] })]));
     expect(screen.getByText('5')).toBeTruthy();
-    expect(screen.getByText('894.7k')).toBeTruthy();
+    expect(screen.getByText('748')).toBeTruthy();
     expect(screen.getByText('16h 30m')).toBeTruthy();
     expect(screen.getByText('12%')).toBeTruthy();
     expect(screen.getAllByLabelText(/, (done|today|missed|rest)$/)).toHaveLength(7);
   });
 
-  it('shows — for points when the server could not count them', async () => {
-    (useReadingStats as jest.Mock).mockReturnValue(query({ ...stats, points: null }));
+  it('shows 0 ayat read when no verses have been read yet', async () => {
+    (useReadingStats as jest.Mock).mockReturnValue(query({ ...stats, ayatRead: 0, points: null }));
     await render(ui);
-    expect(screen.getByText(copy.noPoints)).toBeTruthy();
+    expect(screen.getByText('0')).toBeTruthy();
   });
 
   it('continue cards open the reader at the next verse, most recent first', async () => {

@@ -499,4 +499,37 @@ describe('leaving and catalog changes', () => {
     expect(question(h).index).toBe(0);
     expect(question(h).answered).toBe(false);
   });
+
+  it('exposes pre-formatted options, feedback, and footer actions through QuestionView', async () => {
+    const h = await topicDrill('t1');
+    const q0 = question(h);
+    expect(q0.feedback).toEqual({
+      tone: 'idle',
+      status: 'Not quite',
+      showExplanation: false,
+      body: 'Try again, or tap Hint',
+    });
+    expect(q0.actions).toEqual({ canRetry: false, canCheck: false, canAdvance: false, tryNumber: 0 });
+    expect(q0.options.map((o) => o.mark)).toEqual([null, null, null]);
+
+    const item = q0.question.item as { answer: number };
+    const [w1, w2] = [0, 1, 2].filter((i) => i !== item.answer);
+
+    // First wrong pick -> wrong tone, canRetry, locked options
+    await act(async () => { q0.pick(w1); });
+    expect(question(h).feedback.tone).toBe('wrong');
+    expect(question(h).actions).toEqual({ canRetry: true, canCheck: false, canAdvance: false, tryNumber: 0 });
+    expect(question(h).options[w1]).toMatchObject({ mark: 'wrong', locked: true });
+
+    // Retry -> tried option stays dimmed & locked, tryNumber advances
+    await act(async () => { question(h).retry(); });
+    expect(question(h).actions.tryNumber).toBe(1);
+    expect(question(h).options[w1]).toMatchObject({ mark: 'tried', locked: true });
+
+    // Second wrong pick -> revealed tone, explanation shown, canAdvance
+    await act(async () => { question(h).pick(w2); });
+    expect(question(h).feedback.tone).toBe('revealed');
+    expect(question(h).feedback.showExplanation).toBe(true);
+    expect(question(h).actions).toEqual({ canRetry: false, canCheck: false, canAdvance: true, tryNumber: 1 });
+  });
 });

@@ -54,7 +54,7 @@ export function meaningOf(glosses: (string | null)[], limit = MEANINGS): string[
 
 /** At most this many meanings of the word itself, and this many related words. */
 const WORD_MEANINGS = 3;
-const SIBLINGS = 2;
+const SIBLINGS = 4;
 
 export interface Sibling {
   lemma: string;
@@ -114,69 +114,78 @@ export async function rootsRoutes(app: FastifyInstance, deps: { db: Db }) {
     db.asService(async (q) => (await q.query(sql, params)).rows as T[]);
 
   // Before the data is imported (or the migration applied) every route says so, calmly.
+  let confirmedReady = false;
   app.addHook('preHandler', async (_req, reply) => {
-    let ready = false;
-    try {
-      ready = (await query<{ ok: boolean }>('select exists(select 1 from quran_words) as ok'))[0]!
-        .ok;
-    } catch (err) {
-      if ((err as { code?: string }).code !== '42P01') throw err; // undefined_table
+    if (!confirmedReady) {
+      let ready = false;
+      try {
+        ready = (await query<{ ok: boolean }>('select exists(select 1 from quran_words) as ok'))[0]!
+          .ok;
+      } catch (err) {
+        if ((err as { code?: string }).code !== '42P01') throw err; // undefined_table
+      }
+      if (!ready) return reply.status(503).send(unavailable);
+      confirmedReady = true;
     }
-    if (!ready) return reply.status(503).send(unavailable);
     void reply.header('cache-control', CACHE_CONTROL);
   });
 
   app.get('/word/:location', async (req, reply) => {
     const { location: loc } = parseInput(app, z.object({ location }), req.params);
-    const [w] = await query<{
-      root: string | null;
-      lemma: string | null;
-      form_label: string;
-      gloss: string | null;
-      occurrences: number | null;
-      forms: number | null;
-    }>(
-      `select w.root, w.lemma, w.form_label, w.gloss, r.occurrences, r.forms
-       from quran_words w left join quran_roots r on r.root = w.root where w.location = $1`,
-      [loc],
-    );
-    if (!w) return reply.status(404).send({ error: { code: 'not_found', message: 'Not found' } });
-    let root = null;
-    let siblings: Sibling[] = [];
-    if (w.root) {
-      const rows = await query<{ lemma: string | null; gloss: string | null }>(
-        'select lemma, gloss from quran_words where root = $1',
-        [w.root],
+    const data = await db.asService(async (q) => {
+      const { rows: wordRows } = await q.query<{
+        root: string | null;
+        lemma: string | null;
+        form_label: string;
+        gloss: string | null;
+        occurrences: number | null;
+        forms: number | null;
+      }>(
+        `select w.root, w.lemma, w.form_label, w.gloss, r.occurrences, r.forms
+         from quran_words w left join quran_roots r on r.root = w.root where w.location = $1`,
+        [loc],
       );
-      root = {
-        letters: w.root,
-        occurrences: w.occurrences ?? 0,
-        forms: w.forms ?? 0,
-        meaning: meaningOf(rows.map((r) => r.gloss)).map(properNames),
+      const w = wordRows[0];
+      if (!w) return null;
+      let root = null;
+      let siblings: Sibling[] = [];
+      if (w.root) {
+        const { rows } = await q.query<{ lemma: string | null; gloss: string | null }>(
+          'select lemma, gloss from quran_words where root = $1',
+          [w.root],
+        );
+        root = {
+          letters: w.root,
+          occurrences: w.occurrences ?? 0,
+          forms: w.forms ?? 0,
+          meaning: meaningOf(rows.map((r) => r.gloss)).map(properNames),
+        };
+        if (w.lemma) siblings = pickSiblings(rows, w.lemma);
+      }
+      // What the word means wherever it appears: the same lemma under the same root only.
+      const meanings = w.lemma
+        ? meaningOf(
+            (
+              await q.query<{ gloss: string | null }>(
+                `select gloss from quran_words where lemma = $1 and coalesce(root, '') = $2`,
+                [w.lemma, w.root ?? ''],
+              )
+            ).rows.map((g) => g.gloss),
+            WORD_MEANINGS,
+          ).map(properNames)
+        : [];
+      return {
+        location: loc,
+        root,
+        lemma: w.lemma,
+        formLabel: w.form_label,
+        gloss: w.gloss,
+        meanings,
+        siblings,
       };
-      if (w.lemma) siblings = pickSiblings(rows, w.lemma);
-    }
-    // What the word means wherever it appears: the same lemma under the same root only.
-    const meanings = w.lemma
-      ? meaningOf(
-          (
-            await query<{ gloss: string | null }>(
-              `select gloss from quran_words where lemma = $1 and coalesce(root, '') = $2`,
-              [w.lemma, w.root ?? ''],
-            )
-          ).map((g) => g.gloss),
-          WORD_MEANINGS,
-        ).map(properNames)
-      : [];
-    return {
-      location: loc,
-      root,
-      lemma: w.lemma,
-      formLabel: w.form_label,
-      gloss: w.gloss,
-      meanings,
-      siblings,
-    };
+    });
+    if (!data) return reply.status(404).send({ error: { code: 'not_found', message: 'Not found' } });
+    return data;
   });
 
   app.get('/grammar/:location', async (req, reply) => {
@@ -341,51 +350,61 @@ export async function rootsRoutes(app: FastifyInstance, deps: { db: Db }) {
       }),
       req.query,
     );
-    const pick = async (chapter: number | null) => {
-      const eligible = await query<{ root: string }>(
-        `select r.root from quran_roots r
-         where r.occurrences >= $1
-           and ($2::int is null or exists (select 1 from quran_words w where w.root = r.root and w.chapter = $2))
-         order by r.root`,
-        [MIN_ROOT_OCCURRENCES, chapter],
+    const data = await db.asService(async (tx) => {
+      const pick = async (chapter: number | null) => {
+        const { rows: eligible } = await tx.query<{ root: string }>(
+          `select r.root from quran_roots r
+           where r.occurrences >= $1
+             and ($2::int is null or exists (select 1 from quran_words w where w.root = r.root and w.chapter = $2))
+           order by r.root`,
+          [MIN_ROOT_OCCURRENCES, chapter],
+        );
+        if (eligible.length === 0) return null;
+        return eligible[fnv1a(`${q.date}|${chapter ?? 'all'}`) % eligible.length]!.root;
+      };
+      const root = (await pick(q.chapter ?? null)) ?? (await pick(null));
+      if (!root) return null;
+      const { rows: words } = await tx.query<{ location: string; gloss: string | null }>(
+        `select location, gloss from quran_words where root = $1
+         order by (chapter = $2::int) desc nulls last, chapter, verse, position limit 3`,
+        [root, q.chapter ?? null],
       );
-      if (eligible.length === 0) return null;
-      return eligible[fnv1a(`${q.date}|${chapter ?? 'all'}`) % eligible.length]!.root;
-    };
-    const root = (await pick(q.chapter ?? null)) ?? (await pick(null));
-    if (!root)
+      const { rows: glosses } = await tx.query<{ gloss: string | null }>(
+        'select gloss from quran_words where root = $1',
+        [root],
+      );
+      return { letters: root, meaning: meaningOf(glosses.map((g) => g.gloss)), words };
+    });
+    if (!data)
       return reply.status(404).send({ error: { code: 'not_found', message: 'Not found' } });
-    const words = await query<{ location: string; gloss: string | null }>(
-      `select location, gloss from quran_words where root = $1
-       order by (chapter = $2::int) desc nulls last, chapter, verse, position limit 3`,
-      [root, q.chapter ?? null],
-    );
-    const glosses = await query<{ gloss: string | null }>(
-      'select gloss from quran_words where root = $1',
-      [root],
-    );
-    return { letters: root, meaning: meaningOf(glosses.map((g) => g.gloss)), words };
+    return data;
   });
 
   app.get('/:letters', async (req, reply) => {
     const { letters: root } = parseInput(app, z.object({ letters }), req.params);
-    const [r] = await query<{ occurrences: number }>(
-      'select occurrences from quran_roots where root = $1',
-      [root],
-    );
-    if (!r) return reply.status(404).send({ error: { code: 'not_found', message: 'Not found' } });
-    const words = await query<{
-      location: string;
-      chapter: number;
-      verse: number;
-      lemma: string | null;
-      form_label: string;
-      gloss: string | null;
-    }>(
-      `select location, chapter, verse, lemma, form_label, gloss from quran_words
-       where root = $1 order by chapter, verse, position`,
-      [root],
-    );
+    const data = await db.asService(async (tx) => {
+      const { rows: rootRows } = await tx.query<{ occurrences: number }>(
+        'select occurrences from quran_roots where root = $1',
+        [root],
+      );
+      const r = rootRows[0];
+      if (!r) return null;
+      const { rows: words } = await tx.query<{
+        location: string;
+        chapter: number;
+        verse: number;
+        lemma: string | null;
+        form_label: string;
+        gloss: string | null;
+      }>(
+        `select location, chapter, verse, lemma, form_label, gloss from quran_words
+         where root = $1 order by chapter, verse, position`,
+        [root],
+      );
+      return { r, words };
+    });
+    if (!data) return reply.status(404).send({ error: { code: 'not_found', message: 'Not found' } });
+    const { r, words } = data;
     const groups = new Map<string, typeof words>();
     for (const w of words) {
       const key = `${w.lemma ?? ''}|${w.form_label}`;

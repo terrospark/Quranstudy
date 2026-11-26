@@ -466,7 +466,7 @@ describe('reader screen', () => {
     expect(router.replace).toHaveBeenCalledWith('/read');
     (router.canGoBack as jest.Mock).mockReturnValueOnce(true);
     await fireEvent.press(screen.getByRole('button', { name: 'Close' }));
-    expect(router.back).toHaveBeenCalled();
+    expect(router.replace).toHaveBeenCalledWith('/read');
   });
 
   it('starts the chapter on the first play, then toggles', async () => {
@@ -1201,8 +1201,8 @@ describe('user-friendly reader controls', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Search' }));
     expect(router.navigate).toHaveBeenCalledWith('/search');
 
-    await fireEvent.press(screen.getByRole('button', { name: 'Switch to Study view' }));
-    expect(useReaderSettings.getState().layout).toBe('wordByWord');
+    await fireEvent.press(screen.getByRole('button', { name: 'Close' }));
+    expect(router.replace).toHaveBeenCalledWith('/read');
   });
 
   it('selects and lights the whole ayah on tap in Freeroam, without playing it, and a second tap clears it', async () => {

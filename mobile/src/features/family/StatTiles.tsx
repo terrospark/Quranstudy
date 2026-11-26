@@ -34,6 +34,6 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: 8 },
   tile: { flex: 1 },
   inner: { padding: 12, gap: 2 },
-  figure: { fontFamily: 'Sora-SemiBold', fontSize: 22, fontVariant: ['tabular-nums'] },
+  figure: { fontFamily: 'Fraunces-SemiBold', fontSize: 22, fontVariant: ['tabular-nums'] },
   label: { fontFamily: 'Inter-Regular', fontSize: 12, lineHeight: 16 },
 });

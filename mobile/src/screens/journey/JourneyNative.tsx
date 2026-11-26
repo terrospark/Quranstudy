@@ -19,6 +19,7 @@ import { ErrorCard } from '../../ui/ErrorCard';
 import { Icon } from '../../ui/icons';
 import { LargeTitle } from '../../ui/LargeTitle';
 import { useTabContentInset } from '../../ui/NowPlaying';
+import { OrnamentDivider } from '../../ui/OrnamentDivider';
 import { ProfileButton } from '../../ui/ProfileButton';
 import { Card } from '../../ui/primitives/Card';
 import { ProgressLine } from '../../ui/ProgressLine';
@@ -211,6 +212,7 @@ function JourneyContent({ profile }: { profile: LearnerProfile }) {
   const memosMap = useBookmarks((s) => s.memos);
   const memoDetailsMap = useBookmarks((s) => s.memoDetails);
   const savedBookmarksCount = useBookmarks((s) => s.items.length);
+  const [today] = useState(() => new Date());
 
   const localHifzStats = useMemo(() => {
     let learning = 0;
@@ -218,7 +220,7 @@ function JourneyContent({ profile }: { profile: LearnerProfile }) {
     let totalReps = 0;
     let totalReviews = 0;
     let dueNow = 0;
-    const now = Date.now();
+    const now = today.getTime();
     for (const st of Object.values(memosMap)) {
       if (st === 'learning') learning++;
       else if (st === 'memorized') memorized++;
@@ -229,7 +231,7 @@ function JourneyContent({ profile }: { profile: LearnerProfile }) {
       if (d.nextReviewAt && d.nextReviewAt <= now) dueNow++;
     }
     return { learning, memorized, totalReps, totalReviews, dueNow };
-  }, [memoDetailsMap, memosMap]);
+  }, [memoDetailsMap, memosMap, today]);
 
   const effectiveMemorized = Math.max(hifz.memorized, localHifzStats.memorized);
   const effectiveLearning = Math.max(hifz.learning, localHifzStats.learning);
@@ -249,7 +251,6 @@ function JourneyContent({ profile }: { profile: LearnerProfile }) {
     router.push('/review');
   }, []);
   const khatmah = useKhatmah(reading.chapters);
-  const [today] = useState(() => new Date());
   const created = profile.identity.createdAt ? new Date(profile.identity.createdAt) : null;
   const since =
     created && !Number.isNaN(created.getTime()) ? copy.learnerSince(formatGregorian(created), formatHijri(created)) : null;
@@ -314,9 +315,10 @@ function JourneyContent({ profile }: { profile: LearnerProfile }) {
         </View>
       </Card>
 
+      <OrnamentDivider />
       <Text style={[styles.tagline, { color: j.soft }]}>{copy.journeyTagline}</Text>
 
-      {/* C and G kept separate */}
+      {/* Consistency & Goal Completion kept distinct */}
       <Card style={styles.card} testID="journey-rings">
         <View style={styles.rings}>
           <Ring
@@ -331,7 +333,7 @@ function JourneyContent({ profile }: { profile: LearnerProfile }) {
           />
         </View>
         <Text style={[styles.subtle, { color: j.muted }]}>
-          C {habit?.consistency_28d ?? 0}% · G {habit?.goal_completion_28d ?? 0}% · last 28 days
+          Consistent days & completed goals over the last 28 days
         </Text>
       </Card>
 
@@ -442,9 +444,9 @@ function JourneyContent({ profile }: { profile: LearnerProfile }) {
         />
       </View>
 
-      {/* Deep Learning & Recall Telemetry Card */}
+      {/* Reading & Memory Insights Card */}
       <Card style={styles.card} testID="journey-telemetry">
-        <Text style={[styles.planTitle, { color: j.ink }]}>Learning & Recall Telemetry</Text>
+        <Text style={[styles.planTitle, { color: j.ink }]}>Reading & Memory Insights</Text>
         <Row label="Reading frequency (28d)" value={`${pct(analytics.readingFrequency)}%`} />
         <Row label="Daily target completion" value={`${pct(analytics.targetCompletion)}%`} />
         <Row label="Recall accuracy" value={unknown(analytics.recallAccuracy)} />
@@ -512,7 +514,7 @@ function JourneyContent({ profile }: { profile: LearnerProfile }) {
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Open Hifz memorization workspace"
-          onPress={() => router.push('/memorize' as never)}
+          onPress={() => router.push('/hifz' as never)}
           style={[styles.inlineCta, { borderColor: j.outline }]}
         >
           <Icon name="target" color={j.accent} size={15} />
@@ -529,12 +531,11 @@ function JourneyContent({ profile }: { profile: LearnerProfile }) {
         ))}
       </Section>
 
-      <Text style={[styles.section, { color: j.ink }]}>{copy.journeyVocabulary}</Text>
-      <Card style={styles.card}>
+      <Section title={copy.journeyVocabulary} defaultOpen>
         {(['recognition', 'meaning', 'context', 'retention'] as const).map((dim) => (
           <DimensionBar key={dim} label={labelOf(dim)} value={vocabulary.dimensions[dim]} />
         ))}
-      </Card>
+      </Section>
 
       <Section
         title={copy.journeyAchievements}

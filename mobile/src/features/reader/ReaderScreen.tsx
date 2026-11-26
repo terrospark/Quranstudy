@@ -119,13 +119,14 @@ export function ReaderScreen({ chapter, initialVerse, initialPage, initialPrint 
   // The printed page's current number, driven by the pager so the overlay shows where you are.
   const [mushafPage, setMushafPage] = useState(initialPage ?? 1);
   const pagerRef = useRef<MushafPagerHandle>(null);
-  const headerMotion = useRef(new Animated.Value(0)).current;
-  const toolbarMotion = useRef(new Animated.Value(0)).current;
+  const [headerMotion] = useState(() => new Animated.Value(0));
+  const [toolbarMotion] = useState(() => new Animated.Value(0));
   const fontScale = useReaderSettings((s) => s.fontScale);
   const script = useReaderSettings((s) => s.script);
   const showTranslation = useReaderSettings((s) => s.showTranslation);
   const showWordMeanings = useReaderSettings((s) => s.showWordMeanings);
   const showTransliteration = useReaderSettings((s) => s.showTransliteration);
+  const showKnownWords = useReaderSettings((s) => s.showKnownWords);
   const recallMode = useReaderSettings((s) => s.recallMode);
   const pronounceOnTap = useReaderSettings((s) => s.pronounceOnTap);
   const tajweed = useReaderSettings((s) => s.tajweed);
@@ -162,8 +163,8 @@ export function ReaderScreen({ chapter, initialVerse, initialPage, initialPrint 
   const knownWords = useKnownWords(learnerId, chapter);
   const knownLemmasKey = useMemo(() => (knownWords.data?.lemmas ?? []).join(','), [knownWords.data]);
   const knownLemmas = useMemo(
-    () => (knownLemmasKey ? new Set(knownLemmasKey.split(',')) : EMPTY_LEMMAS),
-    [knownLemmasKey],
+    () => (showKnownWords && knownLemmasKey ? new Set(knownLemmasKey.split(',')) : EMPTY_LEMMAS),
+    [showKnownWords, knownLemmasKey],
   );
   const portion = useDailyPortion(learnerId).data?.portion ?? null;
   const { mutate: markDone } = useMarkDone(learnerId);
@@ -283,21 +284,23 @@ export function ReaderScreen({ chapter, initialVerse, initialPage, initialPrint 
     setChromeOverride(null);
     return () => setChromeOverride(null);
   }, []));
-  const { onScrollBeginDrag: barBeginDrag, onScroll: barScroll } = bar;
+  const { onScrollBeginDrag: barBeginDrag, onScroll: barScroll, expand: barExpand } = bar;
   const onScrollBeginDrag = useCallback(() => {
     followPause();
     barBeginDrag();
     if (!screenReaderEnabled) setChromeOverride(true);
   }, [followPause, barBeginDrag, screenReaderEnabled]);
   const expandAll = useCallback(() => {
-    bar.expand();
+    barExpand();
     setChromeOverride(false);
-  }, [bar.expand]);
+  }, [barExpand]);
   // Scrolling back up (or reaching the top) brings the bars back.
   const barCollapsed = bar.collapsed;
-  useEffect(() => {
+  const [prevBarCollapsed, setPrevBarCollapsed] = useState(barCollapsed);
+  if (barCollapsed !== prevBarCollapsed) {
+    setPrevBarCollapsed(barCollapsed);
     if (!barCollapsed) setChromeOverride(false);
-  }, [barCollapsed]);
+  }
   const { onScrollEndDrag: followEndDrag, onMomentumScrollEnd: followMomentumEnd } = follow;
   const { onScrollEndDrag: barEndDrag, onMomentumScrollEnd: barMomentumEnd } = bar;
   const onScrollEndDrag = useCallback(
@@ -492,6 +495,7 @@ export function ReaderScreen({ chapter, initialVerse, initialPage, initialPrint 
     const chipInk = readerStyle === 'classic' ? j.ink : readerColors.text;
     const chips: { key: string; label: string; active: boolean; disabled?: boolean; onPress: () => void }[] = [
       { key: 'meanings', label: 'Meanings', active: showWordMeanings, onPress: () => settings.setShowWordMeanings(!showWordMeanings) },
+      { key: 'known', label: 'Known Words', active: showKnownWords, onPress: () => settings.setShowKnownWords(!showKnownWords) },
       { key: 'translit', label: 'Translit', active: showTransliteration, onPress: () => settings.setShowTransliteration(!showTransliteration) },
       { key: 'tajweed', label: 'Tajweed', active: canTajweed && tajweed, disabled: !canTajweed, onPress: () => settings.setTajweed(!tajweed) },
       { key: 'recall', label: 'Recall', active: recallMode, onPress: () => settings.setRecallMode(!recallMode) },
@@ -531,7 +535,7 @@ export function ReaderScreen({ chapter, initialVerse, initialPage, initialPrint 
         ))}
       </ScrollView>
     );
-  }, [script, readerStyle, j.outline, j.surface, j.accent, j.ink, readerColors.text, showWordMeanings, showTransliteration, tajweed, recallMode, pronounceOnTap]);
+  }, [script, readerStyle, j.outline, j.surface, j.accent, j.ink, readerColors.text, showWordMeanings, showKnownWords, showTransliteration, tajweed, recallMode, pronounceOnTap]);
 
   const surahHeader = useMemo(
     () => (

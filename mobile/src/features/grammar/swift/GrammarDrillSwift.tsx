@@ -30,8 +30,7 @@ import { useJariya } from '../../../theme/theme';
 import { FADE_MS } from '../../../theme/motion';
 import { useA11y } from '../../../ui/a11y';
 import { SwiftButton, SwiftIconButton, SwiftLoading, SwiftPage, SwiftRNHostView, swiftFont } from '../../../ui/swift';
-import { Builder, Caption, isArabic, markFor, RootCard, SentenceCard, spacedRoot, WordChips, type QuestionView } from '../ItemBody';
-import { isolateArabic } from '../MixedText';
+import { Builder, Caption, isArabic, RootCard, SentenceCard, WordChips, type QuestionView } from '../ItemBody';
 import { RuleCard } from '../RuleCard';
 import { useGrammarDrill } from '../useGrammarDrill';
 import { GrammarSummarySwift } from './GrammarSummarySwift';
@@ -45,18 +44,15 @@ interface Props {
 }
 
 /** Full-width native answer buttons, like QuizSwift's: they wrap and grow with their text. */
-function Options({ v, options, root = false }: { v: QuestionView; options: string[]; root?: boolean }) {
+function Options({ v }: { v: QuestionView }) {
   const j = useJariya();
   return (
     <VStack spacing={10} modifiers={[frame({ maxWidth: Infinity })]}>
-      {options.map((stored, i) => {
-        const option = root ? spacedRoot(stored) : stored;
-        const mark = markFor(v, i);
-        const locked = v.answered || mark === 'tried';
+      {v.options.map(({ label: option, mark, locked }, i) => {
         const ink = mark === 'right' ? j.buttonInk : mark === 'wrong' ? j.error : mark === 'tried' ? j.muted : j.ink;
         return (
           <Button
-            key={`${i}-${stored}`}
+            key={`${i}-${option}`}
             // Not disabled once answered: a disabled button greys out its tint, and the colours are
             // the feedback. A tap after an answer does nothing (the next try starts from Try again).
             onPress={() => {
@@ -69,7 +65,7 @@ function Options({ v, options, root = false }: { v: QuestionView; options: strin
               tint(mark === 'right' ? j.chipOn : mark === 'wrong' ? j.error : j.ink),
               ...(mark === 'tried' ? [opacity(0.45), disabled(true)] : []),
               ...(v.answered ? [disabled(true)] : []),
-              accessibilityLabel(copy.grammarOptionChip(i + 1, options.length, option)),
+              accessibilityLabel(copy.grammarOptionChip(i + 1, v.options.length, option)),
               ...(mark ? [accessibilityAddTraits(['isSelected'])] : []),
               ...(mark ? [accessibilityValue(mark === 'right' ? copy.grammarAnswerRight : copy.grammarAnswerWrong)] : []),
             ]}
@@ -119,7 +115,7 @@ function Body({ v }: { v: QuestionView }) {
               </View>
             </SwiftRNHostView>
           ) : null}
-          <Options v={v} options={item.options} />
+          <Options v={v} />
         </>
       );
     case 'choose_ending':
@@ -128,7 +124,7 @@ function Body({ v }: { v: QuestionView }) {
           <SwiftRNHostView>
             <SentenceCard arabic={item.arabic} caption={v.caption} />
           </SwiftRNHostView>
-          <Options v={v} options={item.options} />
+          <Options v={v} />
         </>
       );
     case 'find_root':
@@ -137,7 +133,7 @@ function Body({ v }: { v: QuestionView }) {
           <SwiftRNHostView>
             <RootCard word={item.word} caption={v.caption} />
           </SwiftRNHostView>
-          <Options v={v} options={item.options} root />
+          <Options v={v} />
         </>
       );
     case 'tap_word':
@@ -178,21 +174,19 @@ function SaveNote({ v }: { v: QuestionView }) {
 function Explanation({ v }: { v: QuestionView }) {
   const j = useJariya();
   const { reduceMotion } = useA11y();
-  const showBody = v.wasRight || v.revealed;
-  const status = v.wasRight ? copy.grammarRight : v.revealed ? copy.grammarRevealed : copy.grammarWrong;
-  const explanation = isolateArabic(v.question.item.explanation);
+  const { tone, status, showExplanation: showBody, body: explanation } = v.feedback;
   // VoiceOver hears the result once, as it appears.
   useEffect(() => {
     if (!v.answered) return;
-    AccessibilityInfo.announceForAccessibility(showBody ? `${status} ${explanation}` : `${status}. ${copy.grammarWrongNudge}`);
+    AccessibilityInfo.announceForAccessibility(showBody ? `${status} ${explanation}` : `${status}. ${explanation}`);
   }, [v.answered, showBody, status, explanation]);
 
   const fade = (on: boolean) => [
     opacity(on ? 1 : 0),
     ...(reduceMotion ? [] : [animation(Animation.easeInOut({ duration: FADE_MS / 1000 }), on)]),
   ];
-  const colour = v.wasRight ? j.chipOn : v.revealed ? j.accent : j.error;
-  const wrong = v.answered && !v.wasRight && !v.revealed;
+  const colour = tone === 'right' ? j.chipOn : tone === 'revealed' ? j.accent : j.error;
+  const wrong = tone === 'wrong';
   return (
     <VStack
       testID="grammar-explanation"
@@ -212,7 +206,7 @@ function Explanation({ v }: { v: QuestionView }) {
         <Text modifiers={[swiftFont('uiSemiBold', 16), foregroundStyle(colour)]}>{v.answered ? status : copy.grammarWrong}</Text>
       </HStack>
       <Text modifiers={[swiftFont('reading', 18), foregroundStyle(showBody ? j.ink : j.soft), accessibilityHidden(!v.answered), ...fade(v.answered)]}>
-        {showBody ? explanation : copy.grammarWrongNudge}
+        {explanation}
       </Text>
     </VStack>
   );
@@ -221,13 +215,11 @@ function Explanation({ v }: { v: QuestionView }) {
 /** "Try again" after a wrong answer, "Check" for an unchecked build; Next is always there. */
 function QuestionActions({ v }: { v: QuestionView }) {
   const { answer } = v.question;
-  const wrong = v.answered && !v.wasRight && !v.revealed;
-  const canAdvance = v.wasRight || v.revealed;
-  const build = answer.kind === 'build';
+  const { canRetry, canCheck, canAdvance } = v.actions;
   return (
     <HStack spacing={12}>
-      {wrong ? <SwiftButton label={copy.grammarTryAgain} variant="outlined" onPress={v.retry} /> : null}
-      {build && !v.answered ? <SwiftButton label={copy.grammarCheck} disabled={answer.pool.length > 0} onPress={v.check} /> : null}
+      {canRetry ? <SwiftButton label={copy.grammarTryAgain} variant="outlined" onPress={v.retry} /> : null}
+      {canCheck && answer.kind === 'build' ? <SwiftButton label={copy.grammarCheck} disabled={answer.pool.length > 0} onPress={v.check} /> : null}
       <SwiftButton
         label={copy.grammarNextQuestion}
         variant={canAdvance ? 'filled' : 'outlined'}

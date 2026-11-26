@@ -122,7 +122,7 @@ describe('four-tab navigation', () => {
     expect(screen.queryByRole('button', { name: 'Done' })).toBeNull();
 
     await act(async () => router.push('/family'));
-    await until(() => screen.getByText('Add a child'));
+    await until(() => screen.getByText('Add family profile'));
     expect(screen).toHavePathname('/family');
     expect(rootStack(r)).toEqual(['(tabs)', 'settings', 'family/index']);
 
@@ -153,14 +153,14 @@ describe('four-tab navigation', () => {
       for (const hidden of ['family/index']) {
         expect(names).not.toContain(hidden);
       }
-      expect(screen.queryByText('Add a child')).toBeNull();
+      expect(screen.queryByText('Add family profile')).toBeNull();
     }
   });
 
   it('Settings has a Family row that opens /family', async () => {
     const r = await renderRouter(routes, { initialUrl: '/settings' });
     await fireEvent.press(await until(() => screen.getByRole('button', { name: 'Family' })));
-    await until(() => screen.getByText('Add a child'));
+    await until(() => screen.getByText('Add family profile'));
     expect(screen).toHavePathname('/family');
     expect(rootStack(r)).toEqual(['settings', 'family/index']);
   });
@@ -264,7 +264,7 @@ describe('removing a child', () => {
   it('opened from Family, it closes the sheet and the profile and lands on Family', async () => {
     const r = await renderRouter(routes, { initialUrl: '/settings' });
     await act(async () => router.push('/family'));
-    await until(() => screen.getByText('Add a child'));
+    await until(() => screen.getByText('Add family profile'));
     await removeYusuf();
     await waitFor(() => expect(rootStack(r)).toEqual(['settings', 'family/index']));
     expect(screen).toHavePathname('/family');

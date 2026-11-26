@@ -34,6 +34,11 @@ jest.mock('../../src/api/vocab', () => ({
   ...jest.requireActual('../../src/api/vocab'),
   useVocabSummary: jest.fn(),
 }));
+jest.mock('../../src/api/quranLessons', () => ({
+  useQuranLessons: jest.fn(() => ({ data: { stages: [], lessons: [] }, isLoading: false, error: null })),
+  useQuranLessonProgress: jest.fn(() => ({ data: { completedIds: [] }, isLoading: false, error: null })),
+  useUnlockedAyahs: jest.fn(() => ({ data: { unlockedAyahs: [], surahComprehension: [] }, isLoading: false, error: null })),
+}));
 jest.mock('../../src/api/supabase', () => ({}));
 jest.mock('@react-native-async-storage/async-storage', () =>
   // eslint-disable-next-line @typescript-eslint/no-require-imports

@@ -27,6 +27,7 @@ interface ReaderSettings {
   showTranslation: boolean;
   showWordMeanings: boolean;
   showTransliteration: boolean;
+  showKnownWords: boolean;
   recallMode: boolean;
   pronounceOnTap: boolean;
   tajweed: boolean;
@@ -48,6 +49,7 @@ interface ReaderSettings {
   setShowTranslation: (show: boolean) => void;
   setShowWordMeanings: (show: boolean) => void;
   setShowTransliteration: (show: boolean) => void;
+  setShowKnownWords: (show: boolean) => void;
   setRecallMode: (enabled: boolean) => void;
   setPronounceOnTap: (enabled: boolean) => void;
   setTajweed: (show: boolean) => void;
@@ -69,6 +71,7 @@ export const READER_VISUAL_DEFAULTS = {
   showTranslation: true,
   showWordMeanings: true,
   showTransliteration: false,
+  showKnownWords: true,
   recallMode: false,
   pronounceOnTap: false,
   tajweed: false,
@@ -127,6 +130,7 @@ export function mergeReaderSettings(persisted: unknown, current: ReaderSettings)
       : 20,
     showWordMeanings: typeof saved.showWordMeanings === 'boolean' ? saved.showWordMeanings : true,
     showTransliteration: typeof saved.showTransliteration === 'boolean' ? saved.showTransliteration : false,
+    showKnownWords: typeof saved.showKnownWords === 'boolean' ? saved.showKnownWords : true,
     recallMode: typeof saved.recallMode === 'boolean' ? saved.recallMode : false,
     pronounceOnTap: typeof saved.pronounceOnTap === 'boolean' ? saved.pronounceOnTap : false,
     tajweed: typeof saved.tajweed === 'boolean' ? saved.tajweed : false,
@@ -151,6 +155,7 @@ export const useReaderSettings = create<ReaderSettings>()(
       showTranslation: true,
       showWordMeanings: true,
       showTransliteration: false,
+      showKnownWords: true,
       recallMode: false,
       pronounceOnTap: false,
       tajweed: false,
@@ -171,6 +176,7 @@ export const useReaderSettings = create<ReaderSettings>()(
       setShowTranslation: (showTranslation) => set({ showTranslation }),
       setShowWordMeanings: (showWordMeanings) => set({ showWordMeanings }),
       setShowTransliteration: (showTransliteration) => set({ showTransliteration }),
+      setShowKnownWords: (showKnownWords) => set({ showKnownWords }),
       setRecallMode: (recallMode) => set({ recallMode }),
       setPronounceOnTap: (pronounceOnTap) => set({ pronounceOnTap }),
       setTajweed: (tajweed) => set({ tajweed }),

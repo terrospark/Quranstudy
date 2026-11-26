@@ -13,7 +13,7 @@ import { ActionButton } from '../../ui/primitives/ActionButton';
 import { Card } from '../../ui/primitives/Card';
 import { Shimmer } from '../../ui/Shimmer';
 import { GrammarSummary } from './GrammarSummary';
-import { ItemBody, tryNumber, type QuestionView } from './ItemBody';
+import { ItemBody, type QuestionView } from './ItemBody';
 import { MixedText } from './MixedText';
 import { RuleSheet } from './RuleCard';
 import { useGrammarDrill } from './useGrammarDrill';
@@ -184,8 +184,8 @@ function Message({ text, action, onAction, secondary }: { text: string; action: 
 function Explanation({ v }: { v: QuestionView }) {
   const j = useJariya();
   const { reduceMotion } = useA11y();
-  const done = v.wasRight || v.revealed;
-  const wrong = v.answered && !done;
+  const { tone, status, showExplanation: done, body } = v.feedback;
+  const wrong = tone === 'wrong';
   const shown = useSharedValue(done ? 1 : 0);
   const banner = useSharedValue(wrong ? 1 : 0);
   useEffect(() => {
@@ -196,8 +196,7 @@ function Explanation({ v }: { v: QuestionView }) {
   const cardStyle = useAnimatedStyle(() => ({ opacity: shown.value }));
   const bannerStyle = useAnimatedStyle(() => ({ opacity: banner.value }));
 
-  const status = v.wasRight ? copy.grammarRight : v.revealed ? copy.grammarRevealed : copy.grammarWrong;
-  const spoken = done ? `${status} ${v.question.item.explanation}` : `${copy.grammarWrong}. ${copy.grammarWrongNudge}`;
+  const spoken = done ? `${status} ${body}` : `${status}. ${body}`;
   // Android reads the live regions below; iOS ignores live regions, so it gets one explicit announcement.
   useEffect(() => {
     if (Platform.OS !== 'ios' || !v.answered) return;
@@ -210,10 +209,10 @@ function Explanation({ v }: { v: QuestionView }) {
         <Icon name="close" color={j.error} size={18} />
         <View style={styles.bannerText}>
           <Text accessibilityLiveRegion="polite" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.status, { color: j.error }]}>
-            {copy.grammarWrong}
+            {status}
           </Text>
           <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.nudge, { color: j.soft }]}>
-            {copy.grammarWrongNudge}
+            {body}
           </Text>
         </View>
       </Animated.View>
@@ -313,12 +312,10 @@ function ActionRow({ children }: { children: ReactNode }) {
 /** "Try again" after a wrong answer, "Check" for an unchecked build; Next is always there. */
 function QuestionActions({ v }: { v: QuestionView }) {
   const { answer } = v.question;
-  const done = v.wasRight || v.revealed;
-  const wrong = v.answered && !done;
-  const build = answer.kind === 'build';
+  const { canRetry, canCheck, canAdvance } = v.actions;
   let left: ReactNode = null;
-  if (wrong) left = <ActionButton label={copy.grammarTryAgain} variant="outline" onPress={v.retry} />;
-  else if (build && !v.answered) {
+  if (canRetry) left = <ActionButton label={copy.grammarTryAgain} variant="outline" onPress={v.retry} />;
+  else if (canCheck && answer.kind === 'build') {
     left = <ActionButton label={copy.grammarCheck} variant="filled" disabled={answer.pool.length > 0} onPress={v.check} />;
   }
   return (
@@ -326,9 +323,9 @@ function QuestionActions({ v }: { v: QuestionView }) {
       {left}
       <ActionButton
         label={copy.grammarNextQuestion}
-        variant={done ? 'filled' : 'outline'}
-        tone={done ? 'teal' : undefined}
-        disabled={!done}
+        variant={canAdvance ? 'filled' : 'outline'}
+        tone={canAdvance ? 'teal' : undefined}
+        disabled={!canAdvance}
         onPress={v.next}
       />
     </ActionRow>
@@ -394,7 +391,7 @@ export function GrammarDrill({ topicId, onClose }: Props) {
           progress={{ index: v.index, total: v.total }}
           onHint={v.hint}
           // A new try counts as a new key: after Try again the question opens at its prompt again.
-          scrollKey={`${v.index}:${tryNumber(v)}`}
+          scrollKey={`${v.index}:${v.actions.tryNumber}`}
           reveal={(v.wasRight || v.revealed) && `${v.index}:${v.saveFailed}:${v.savedOffline}`}
           footer={<QuestionActions v={v} />}
           tail={

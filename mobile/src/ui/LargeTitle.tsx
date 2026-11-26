@@ -113,7 +113,7 @@ export function LargeTitle({
         onScroll={handleScroll}
         scrollEventThrottle={16}
         refreshControl={refreshControl}
-        contentContainerStyle={{ paddingTop: insets.top - systemTop + 8, paddingBottom: bottomInset + 24 }}
+        contentContainerStyle={{ paddingTop: insets.top - systemTop + (Platform.OS === 'web' ? 68 : 8), paddingBottom: bottomInset + 24 }}
       >
         {top !== undefined && (
           <View
@@ -217,11 +217,11 @@ const styles = StyleSheet.create({
   },
   top: { paddingHorizontal: 20, alignItems: 'flex-start' },
   titlePress: { flex: 1, justifyContent: 'center' },
-  large: { fontFamily: 'Sora-SemiBold', fontSize: 34 },
+  large: { fontFamily: 'Fraunces-SemiBold', fontSize: 34 },
   loader: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
   bar: { position: 'absolute', top: 0, left: 0, right: 0 },
   barPress: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  small: { fontFamily: 'Sora-SemiBold', fontSize: 17 },
+  small: { fontFamily: 'Fraunces-SemiBold', fontSize: 18 },
   pinned: { paddingHorizontal: 20, paddingVertical: 8 },
   pinnedCollapsed: { position: 'absolute', left: 0, right: 0 },
 });

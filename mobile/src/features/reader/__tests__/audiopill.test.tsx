@@ -92,11 +92,7 @@ describe('AudioPill', () => {
     expect(screen.getByRole('button', { name: 'Pause' })).toBeTruthy();
   });
 
-  it('shows the points in short form, and hides them when there are none', async () => {
-    await render(wrap(<AudioPill chapter={7} visibleVerse={() => null} />));
-    expect(screen.getByText('1.2k')).toBeTruthy();
-    await screen.unmount();
-    stats(null);
+  it('never displays gamified points on the audio pill', async () => {
     await render(wrap(<AudioPill chapter={7} visibleVerse={() => null} />));
     expect(screen.queryByText('1.2k')).toBeNull();
     expect(screen.queryByLabelText(/points/i)).toBeNull();
@@ -132,7 +128,7 @@ describe('ReaderHeader', () => {
     await render(wrap(header()));
     expect(screen.getAllByRole('button').map((b) => b.props.accessibilityLabel)).toEqual([
       'Back',
-      "Al-A'raf, playback",
+      "Al-A'raf, surah and juz map",
       'Surah and juz map',
       'More',
       'Close',
@@ -155,11 +151,11 @@ describe('ReaderHeader', () => {
     expect(screen.getByText('2/5')).toBeTruthy();
   });
 
-  it('the chip opens the playback sheet, the map button the map, back and close leave', async () => {
+  it('the chip and the map button open the map, back and close leave', async () => {
     const onClose = jest.fn();
     await render(wrap(header({ onClose })));
-    await fireEvent.press(screen.getByRole('button', { name: "Al-A'raf, playback" }));
-    expect(router.push).toHaveBeenLastCalledWith('/reader/playback');
+    await fireEvent.press(screen.getByRole('button', { name: "Al-A'raf, surah and juz map" }));
+    expect(router.push).toHaveBeenLastCalledWith('/reader/map');
     await fireEvent.press(screen.getByRole('button', { name: 'Surah and juz map' }));
     expect(router.push).toHaveBeenLastCalledWith('/reader/map');
     await fireEvent.press(screen.getByRole('button', { name: 'Back' }));
@@ -171,12 +167,12 @@ describe('ReaderHeader', () => {
     (useChapters as jest.Mock).mockReturnValue({ data: [araf, { ...araf, id: 2, nameSimple: 'Al-Baqarah' }], isLoading: false, error: null, refetch: jest.fn() });
     usePlayer.setState({ chapter: 2, verseKey: '2:1', playing: true });
     await render(wrap(header()));
-    expect(screen.getByRole('button', { name: 'Al-Baqarah, playback' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Al-Baqarah, surah and juz map' })).toBeTruthy();
   });
 
   it('falls back to "Surah 7" without chapter data', async () => {
     await render(wrap(header({ meta: undefined })));
-    expect(screen.getByRole('button', { name: 'Surah 7, playback' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Surah 7, surah and juz map' })).toBeTruthy();
   });
 
   it('More opens the action sheet with playback, settings and the translation switch', async () => {

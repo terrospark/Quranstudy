@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { HStack, Image, RNHostView, Spacer, Text, VStack } from '@expo/ui/swift-ui';
+import { HStack, Image, RNHostView, Text, VStack } from '@expo/ui/swift-ui';
 import { background, clipShape, cornerRadius, foregroundStyle, frame, padding } from '@expo/ui/swift-ui/modifiers';
 import { useFamilyWeek, useDailyPortionHistory } from '../../api/family';
 import { useHifzDue } from '../../api/hifz';
@@ -21,22 +21,23 @@ import { MemorizeSwift, ReflectionSwift, RootOfTheDaySwift, WeekLineSwift } from
 import { YourStreamSwift } from './YourStreamSwift';
 import { GuestAccountCard, GuestNudgeCard } from '../../features/guest/GuestCards';
 import { useIsGuest } from '../../state/auth';
+import { useReaderPosition } from '../../state/readerPosition';
 import { PrayerCardSwift } from '../../features/prayer/PrayerCardSwift';
 
 const WEEK = 7;
 
-const QUICK_ACTIONS_SWIFT = [
-  { label: 'Surahs', a11y: 'Browse Surahs', sf: 'book.fill', route: '/read' },
-  { label: 'Hifz', a11y: 'Open Hifz memorization', sf: 'target', route: '/memorize' },
-  { label: 'Qibla', a11y: 'Open Qibla compass', sf: 'safari.fill', route: '/prayer/qibla' },
-  { label: 'Search', a11y: 'Search the Qur’an', sf: 'magnifyingglass', route: '/search' },
-] as const;
-
 function QuickActionsSwift() {
   const j = useJariya();
+  const lastReaderPath = useReaderPosition((s) => s.lastReaderPath);
+  const actions = [
+    { label: 'Resume', a11y: 'Resume reading', sf: 'book.fill' as const, route: lastReaderPath ?? '/reader/1' },
+    { label: 'Lessons', a11y: 'Open Quranic Arabic lesson', sf: 'sparkles' as const, route: '/practice/lesson?id=stage1-lesson-1' },
+    { label: 'Hifz', a11y: 'Open Hifz memorization', sf: 'target' as const, route: '/hifz' },
+    { label: 'Qibla', a11y: 'Open Qibla compass', sf: 'safari.fill' as const, route: '/prayer/qibla' },
+  ];
   return (
     <HStack spacing={10}>
-      {QUICK_ACTIONS_SWIFT.map((item) => (
+      {actions.map((item) => (
         <VStack
           key={item.label}
           alignment="center"
@@ -136,6 +137,9 @@ export function TodaySwift() {
       ) : null}
       {guest ? null : <Text modifiers={[swiftFont('uiSemiBold', 12), foregroundStyle(j.soft)]}>DAILY PRACTICE</Text>}
       {guest ? null : <Text modifiers={[swiftFont('display', 26), foregroundStyle(j.ink)]}>{copy.riverTitle[band]}</Text>}
+      {activeId && activeDailyPortion && !activeDailyPortion.isPending && !due.isPending ? (
+        <SessionSwift learnerId={activeId} portion={activeDailyPortion.data?.portion ?? null} dueCount={due.data?.length ?? 0} />
+      ) : null}
       {guest ? null : meFailed && me.error ? (
         <SwiftError error={me.error} onRetry={() => void me.refetch()} />
       ) : !me.data || !settled ? (
@@ -155,9 +159,6 @@ export function TodaySwift() {
           />
         </RNHostView>
       )}
-      {activeId && activeDailyPortion && !activeDailyPortion.isPending && !due.isPending ? (
-        <SessionSwift learnerId={activeId} portion={activeDailyPortion.data?.portion ?? null} dueCount={due.data?.length ?? 0} />
-      ) : null}
       {activeId && activeDailyPortion ? (
         <YourStreamSwift
           learnerId={activeId}

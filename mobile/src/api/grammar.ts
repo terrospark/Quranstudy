@@ -226,3 +226,30 @@ export function useReviewGrammarItem(learnerId: string | null) {
     },
   });
 }
+
+
+export interface PlaygroundQuestion {
+  id: string;
+  location: string;
+  arabic: string;
+  prompt: string;
+  options: string[];
+  answer: number;
+  explanation: string;
+}
+
+export interface PlaygroundResponse {
+  chapter: number;
+  verse: number;
+  questions: PlaygroundQuestion[];
+}
+
+export function useGrammarPlayground(chapter: number, verse: number, enabled: boolean) {
+  return useQuery({
+    queryKey: ['grammar-playground', chapter, verse],
+    enabled,
+    staleTime: 60 * 60 * 1000,
+    queryFn: ({ signal }) =>
+      api<PlaygroundResponse>(`/v1/grammar/playground?chapter=${chapter}&verse=${verse}`, { signal }),
+  });
+}

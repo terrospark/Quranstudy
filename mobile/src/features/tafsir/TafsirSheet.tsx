@@ -119,15 +119,28 @@ export function TafsirSheet({ verseKey, level: initialLevel }: { verseKey: strin
   const chapters = useChapters().data;
   const versesIn = useCallback((c: number) => chapters?.find((ch) => ch.id === c)?.versesCount, [chapters]);
 
-  const covers = data?.covers ?? [key];
+  const html = data?.html;
+  const covers = useMemo(() => data?.covers ?? [key], [data, key]);
   const range = coversLabel(covers);
-  const blocks = useMemo(() => (data?.html ? tafsirBlocks(data.html) : []), [data?.html]);
+  const blocks = useMemo(() => (html ? tafsirBlocks(html) : []), [html]);
   const chunks = useMemo(
     () => (level === 'simple' ? (blocks.length ? [blocks] : []) : chunkTafsirBlocks(blocks)),
     [blocks, level],
   );
   const visibleBlocks = chunks.slice(0, chunkCount).flat();
   const readingMinutes = useMemo(() => readingTime(blocksText(blocks)), [blocks]);
+
+  const resetToken = `${key}|${level}|${html ?? ''}`;
+  const [prevResetToken, setPrevResetToken] = useState(resetToken);
+  if (prevResetToken !== resetToken) {
+    setPrevResetToken(resetToken);
+    setChunkCount(1);
+    setProgress(0);
+  }
+  if (recitationPlaying && speechStatus !== 'idle') {
+    setSpeechStatus('idle');
+    setHighlightedBlock(null);
+  }
 
   const stopSpeech = useCallback(() => {
     speechSession.current += 1;
@@ -139,51 +152,53 @@ export function TafsirSheet({ verseKey, level: initialLevel }: { verseKey: strin
   }, []);
 
   const speakNext = useRef<() => void>(() => undefined);
-  speakNext.current = () => {
-    if (speechIndex.current >= speechQueue.current.length) {
-      setSpeechStatus('idle');
-      setHighlightedBlock(null);
-      return;
-    }
-    const session = speechSession.current;
-    const paragraph = speechQueue.current[speechIndex.current]!;
-    setHighlightedBlock(paragraph.blockIndex);
-    // Open any "Continue reading" sections the speech has reached, so the highlight is on screen.
-    let shown = 0;
-    let needed = 0;
-    for (const chunk of chunks) {
-      needed += 1;
-      shown += chunk.length;
-      if (paragraph.blockIndex < shown) break;
-    }
-    setChunkCount((count) => Math.max(count, needed));
-    const y = readingAreaTop.current + (blockPositions.current.get(paragraph.blockIndex) ?? paragraph.blockIndex * 80);
-    scrollRef.current?.scrollTo({ y: Math.max(0, y - 72), animated: true });
-    Speech.speak(paragraph.text, {
-      ...(reading.language === 'en' ? {} : { language: reading.language }),
-      onDone: () => {
-        if (session !== speechSession.current) return;
-        speechIndex.current += 1;
-        speakNext.current();
-      },
-      onError: () => {
-        if (session === speechSession.current) stopSpeech();
-      },
-    });
-  };
+  useEffect(() => {
+    speakNext.current = () => {
+      if (speechIndex.current >= speechQueue.current.length) {
+        setSpeechStatus('idle');
+        setHighlightedBlock(null);
+        return;
+      }
+      const session = speechSession.current;
+      const paragraph = speechQueue.current[speechIndex.current]!;
+      setHighlightedBlock(paragraph.blockIndex);
+      // Open any "Continue reading" sections the speech has reached, so the highlight is on screen.
+      let shown = 0;
+      let needed = 0;
+      for (const chunk of chunks) {
+        needed += 1;
+        shown += chunk.length;
+        if (paragraph.blockIndex < shown) break;
+      }
+      setChunkCount((count) => Math.max(count, needed));
+      const y = readingAreaTop.current + (blockPositions.current.get(paragraph.blockIndex) ?? paragraph.blockIndex * 80);
+      scrollRef.current?.scrollTo({ y: Math.max(0, y - 72), animated: true });
+      Speech.speak(paragraph.text, {
+        ...(reading.language === 'en' ? {} : { language: reading.language }),
+        onDone: () => {
+          if (session !== speechSession.current) return;
+          speechIndex.current += 1;
+          speakNext.current();
+        },
+        onError: () => {
+          if (session === speechSession.current) stopSpeech();
+        },
+      });
+    };
+  });
 
   useEffect(() => {
-    if (recitationPlaying && speechStatus !== 'idle') stopSpeech();
-  }, [recitationPlaying, speechStatus, stopSpeech]);
+    if (recitationPlaying) {
+      speechSession.current += 1;
+      speechQueue.current = [];
+      speechIndex.current = 0;
+      Speech.stop();
+    }
+  }, [recitationPlaying]);
 
   useEffect(() => {
     return () => stopSpeech();
   }, [key, level, reading.language, stopSpeech]);
-
-  useEffect(() => {
-    setChunkCount(1);
-    setProgress(0);
-  }, [key, level, data?.html]);
 
   const go = (to: string | null) =>
     to

@@ -99,12 +99,12 @@ describe('Settings tab', () => {
     const all = texts();
     const seen = all.filter((t) => ROWS.includes(t) || SECTIONS.includes(t));
     const expected = [
-      copy.settingsPrayerTimes, copy.settingsPrayerNotifications,
+      copy.settingsProfileGroup, ...ROWS.slice(15),
       copy.settingsReading, ...ROWS.slice(0, 5),
       copy.settingsAppearance, ...ROWS.slice(5, 10),
+      copy.settingsPrayerTimes, copy.settingsPrayerNotifications,
       copy.settingsCommunity, ...ROWS.slice(10, 11),
       copy.settingsAboutGroup, ...ROWS.slice(11, 15),
-      copy.settingsProfileGroup, ...ROWS.slice(15),
     ];
     expect(seen).toEqual(expected);
     expect(screen.getByText(copy.settingsLanguageValue(Intl.DateTimeFormat().resolvedOptions().locale))).toBeTruthy();
@@ -149,7 +149,7 @@ describe('Settings tab', () => {
         : { learners: [{ id: 'l1', kind: 'self', nickname: 'Omar', ageBand: '18_plus' }] },
     );
     await renderRouter(routes, { initialUrl: '/settings' });
-    const counter = await until(() => screen.getByRole('button', { name: `${copy.settingsCounter}, 1.2k${copy.pointsSuffix}` }));
+    const counter = await until(() => screen.getByRole('button', { name: `${copy.settingsCounter}, 748${copy.ayatSuffix}` }));
     expect(screen.getByRole('button', { name: `${copy.settingsCompletion}, 12% · ${copy.ofAyat(748, 6236)}` })).toBeTruthy();
     await fireEvent.press(counter);
     expect(screen).toHavePathname('/read');

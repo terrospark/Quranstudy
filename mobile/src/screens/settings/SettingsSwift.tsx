@@ -313,8 +313,12 @@ export function SettingsSwift() {
         <RNHostView matchContents={{ vertical: true }}>
           <GuestAccountCard />
         </RNHostView>
-      ) : null}
-      <PrayerSettingsSwift />
+      ) : (
+        <Group title={copy.settingsProfileGroup}>
+          <SwiftRow icon="person" label={copy.settingsProfile} subtitle={copy.settingsProfileHint} onPress={() => router.push('/account/profile')} />
+          <SwiftRow icon="profiles" label={copy.settingsFamily} onPress={() => router.navigate('/family')} last />
+        </Group>
+      )}
 
       <Group title={copy.settingsReading}>
         <SwiftRow icon="book" label={copy.settingsReader} subtitle={copy.settingsReaderHint} onPress={() => router.push('/reader/settings')} />
@@ -328,7 +332,7 @@ export function SettingsSwift() {
         <SwiftRow
           icon="star"
           label={copy.settingsCounter}
-          subtitle={stats.data ? `${formatCompact(stats.data.points ?? 0)}${copy.pointsSuffix}` : undefined}
+          subtitle={stats.data ? `${formatCompact(stats.data.ayatRead)}${copy.ayatSuffix}` : undefined}
           onPress={() => router.navigate('/read')}
         />
         <SwiftRow
@@ -373,6 +377,8 @@ export function SettingsSwift() {
         />
       </Group>
 
+      <PrayerSettingsSwift />
+
       <Group title={copy.settingsCommunity}>
         <SwiftRow icon="share" label={copy.settingsShare} onPress={share} />
         <SwiftRow
@@ -391,13 +397,6 @@ export function SettingsSwift() {
         <SwiftRow icon="lock" label={copy.settingsPrivacy} onPress={() => router.push('/account/privacy')} />
         <SwiftRow icon="info" label={copy.settingsAcknowledgements} onPress={() => router.push('/account/about')} last />
       </Group>
-
-      {guest ? null : (
-        <Group title={copy.settingsProfileGroup}>
-          <SwiftRow icon="person" label={copy.settingsProfile} subtitle={copy.settingsProfileHint} onPress={() => router.push('/account/profile')} />
-          <SwiftRow icon="profiles" label={copy.settingsFamily} onPress={() => router.navigate('/family')} last />
-        </Group>
-      )}
     </SwiftScreen>
   );
 }

@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AccessibleText as Text } from '../src/ui/AccessibleText';
+import { EightPointStar } from '../src/features/grammar/EightPointStar';
 import { haptics } from '../src/haptics';
 import { firstStep } from '../src/features/welcome/firstStep';
 import { useReaderSettings } from '../src/features/reader/readerSettings';
@@ -72,6 +73,9 @@ export default function Welcome() {
   return (
     <View style={[styles.root, { backgroundColor: j.bg, paddingTop: insets.top + 24, paddingBottom: insets.bottom + 16 }]}>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+        <View style={styles.starWrap}>
+          <EightPointStar size={32} color={j.gold} />
+        </View>
         {step === 'who' && (
           <>
             <Text accessibilityRole="header" style={[styles.title, { color: j.ink }]}>
@@ -157,8 +161,9 @@ function Choice({ label, hint, sample, onPress }: { label: string; hint: string;
 const styles = StyleSheet.create({
   root: { flex: 1, paddingHorizontal: 24 },
   content: { gap: 14, paddingBottom: 16, flexGrow: 1, justifyContent: 'center' },
-  title: { fontFamily: 'Sora-SemiBold', fontSize: 32, lineHeight: 38 },
-  subtitle: { fontFamily: 'Inter-Regular', fontSize: 16, lineHeight: 23, marginBottom: 6 },
+  starWrap: { alignItems: 'center', marginBottom: 4 },
+  title: { fontFamily: 'Fraunces-SemiBold', fontSize: 32, lineHeight: 38 },
+  subtitle: { fontFamily: 'CrimsonPro-Regular', fontSize: 18, lineHeight: 25, marginBottom: 6 },
   choice: { borderWidth: 1, borderRadius: 18, paddingHorizontal: 18, paddingVertical: 16, gap: 4, minHeight: 64 },
   sample: { fontFamily: 'UthmanicHafs', fontSize: 28, lineHeight: 52, textAlign: 'center', writingDirection: 'rtl' },
   choiceLabel: { fontFamily: 'Inter-SemiBold', fontSize: 17 },

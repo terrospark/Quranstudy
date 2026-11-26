@@ -120,9 +120,12 @@ class AboutCreditsScreen extends StatelessWidget {
           Text('Quran content', style: t.titleMedium),
           const SizedBox(height: 4),
           const Text(
-            'Quran text, translations, recitations and word-by-word data are provided by '
-            'Quran Foundation (quran.foundation) through the Quran Foundation Content APIs. '
-            'Jariya shows this content exactly as provided.',
+            'Quran text, translations, tafsir, Quran Foundation recitations and word-by-word '
+            'data are provided by Quran Foundation (quran.foundation) through its Content APIs. '
+            'Jariya shows this content exactly as provided. Additional verse-by-verse recitations '
+            'are streamed from AlQuranCloud / Islamic Network (alquran.cloud) for educational '
+            'use. Recordings remain copyrighted by their reciters; AlQuranCloud terms apply, '
+            'and removal requests are honored.',
           ),
           const SizedBox(height: 20),
           Text('Fonts', style: t.titleMedium),
@@ -138,7 +141,16 @@ class AboutCreditsScreen extends StatelessWidget {
           const SizedBox(height: 4),
           const Text(
             'Each translation and recitation belongs to its translator or reciter, and is '
-            'named where it is shown. They are provided by Quran Foundation.',
+            'named where it is shown. Quran Foundation and AlQuranCloud/Islamic Network sources '
+            'are identified in the reciter picker.',
+          ),
+          const SizedBox(height: 20),
+          Text('Root and grammar data', style: t.titleMedium),
+          const SizedBox(height: 4),
+          const Text(
+            'Word roots and grammatical forms come from the Quranic Arabic Corpus '
+            '(corpus.quran.com), © Kais Dukes, under the GNU General Public License. '
+            'This data is shown unmodified.',
           ),
           const SizedBox(height: 20),
           NoorButton(

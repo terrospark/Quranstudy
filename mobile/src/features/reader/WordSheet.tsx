@@ -140,38 +140,51 @@ export function WordSheet({ loc }: { loc: string }) {
           <Text accessibilityRole="header" style={[styles.sectionTitle, { color: j.ink }]}>
             {copy.wordActionsTitle}
           </Text>
-          {word.audioUrl && (
+          <View style={styles.quickActionRow}>
+            {word.audioUrl && (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Play"
+                onPress={() => word.audioUrl && void usePlayer.getState().playWord(word.audioUrl)}
+                style={[sheet.button, styles.compactBtn, { backgroundColor: j.buttonFill }]}
+              >
+                <Icon name="sound" color={j.buttonInk} size={18} />
+                <Text style={[sheet.buttonText, styles.compactBtnText, { color: j.buttonInk }]}>Play</Text>
+              </Pressable>
+            )}
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Play"
-              onPress={() => word.audioUrl && void usePlayer.getState().playWord(word.audioUrl)}
-              style={[sheet.button, styles.actionButton, { backgroundColor: j.buttonFill }]}
+              accessibilityLabel={wordHighlighted ? copy.removeHighlight : copy.highlightWord}
+              onPress={handleToggleWord}
+              style={[sheet.button, styles.compactBtn, { borderWidth: 1, borderColor: j.outline, backgroundColor: j.surface }]}
             >
-              <Icon name="sound" color={j.buttonInk} size={20} />
-              <Text style={[sheet.buttonText, { color: j.buttonInk }]}>Play</Text>
+              <Icon name="bookmark" color={j.ink} size={18} />
+              <Text style={[sheet.buttonText, styles.compactBtnText, { color: j.ink }]}>
+                {wordHighlighted ? copy.removeHighlight : copy.highlightWord}
+              </Text>
             </Pressable>
-          )}
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={wordHighlighted ? copy.removeHighlight : copy.highlightWord}
-            onPress={handleToggleWord}
-            style={[sheet.button, styles.actionButton, { backgroundColor: j.buttonFill }]}
-          >
-            <Icon name="bookmark" color={j.buttonInk} size={20} />
-            <Text style={[sheet.buttonText, { color: j.buttonInk }]}>
-              {wordHighlighted ? copy.removeHighlight : copy.highlightWord}
-            </Text>
-          </Pressable>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={copy.readerTafsir}
-            onPress={() => router.push(`/reader/tafsir?key=${verseKey}` as never)}
-            style={[sheet.button, styles.actionButton, { backgroundColor: j.buttonFill }]}
-          >
-            <Icon name="tafsir" color={j.buttonInk} size={20} />
-            <Text style={[sheet.buttonText, { color: j.buttonInk }]}>{copy.tafsir}</Text>
-          </Pressable>
-          <AddToPractice loc={loc} />
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={copy.readerTafsir}
+              onPress={() => router.push(`/reader/tafsir?key=${verseKey}` as never)}
+              style={[sheet.button, styles.compactBtn, { borderWidth: 1, borderColor: j.outline, backgroundColor: j.surface }]}
+            >
+              <Icon name="tafsir" color={j.ink} size={18} />
+              <Text style={[sheet.buttonText, styles.compactBtnText, { color: j.ink }]}>{copy.tafsir}</Text>
+            </Pressable>
+          </View>
+          <View style={styles.quickActionRow}>
+            <AddToPractice loc={loc} />
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Practice this Ayah in Playground"
+              onPress={() => router.push(`/practice/playground?chapter=${c}&verse=${v}&start=quiz` as never)}
+              style={[sheet.button, styles.compactBtn, { borderWidth: 1, borderColor: j.goldBadge, backgroundColor: j.goldFaint }]}
+            >
+              <Icon name="sparkle" color={j.goldText} size={18} />
+              <Text style={[sheet.buttonText, styles.compactBtnText, { color: j.ink }]}>Playground Quiz</Text>
+            </Pressable>
+          </View>
         </Glass>
         <WordRootSection location={loc} />
         <WordLemmaSection location={loc} variant="cards" />
@@ -200,7 +213,9 @@ const styles = StyleSheet.create({
   meaning: { alignSelf: 'center', borderRadius: 18, paddingHorizontal: 14, paddingVertical: 8 },
   translation: { fontFamily: 'Inter-Medium', fontSize: 18, textAlign: 'center' },
   location: { textAlign: 'center' },
-  actions: { padding: 16, gap: 8, borderRadius: 20 },
-  sectionTitle: { fontFamily: 'Sora-SemiBold', fontSize: 17 },
-  actionButton: { alignSelf: 'flex-start' },
+  actions: { padding: 16, gap: 10, borderRadius: 20 },
+  sectionTitle: { fontFamily: 'Fraunces-SemiBold', fontSize: 18 },
+  quickActionRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  compactBtn: { paddingHorizontal: 14, minHeight: 44 },
+  compactBtnText: { fontSize: 14.5 },
 });

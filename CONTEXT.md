@@ -26,7 +26,36 @@ _Avoid_: Guardian, admin
 
 **Daily Portion**:
 A Learner's Quran portion for the day, marked done once per Learner-day. The server decides whether it is done. Code and API names use `daily_portion` (routes: `/daily-portion`).
-_Avoid_: assignment. The Expo app's UI copy currently says "daily goal" (`mobile/src/copy.ts`); reconcile the wording when Quran Lock copy is written.
+Learners see the words "Daily Portion" in every client.
+_Avoid_: assignment, daily goal
+
+**Hifz**:
+Memorizing ayat by heart, tracked per ayah for each Learner. The interface calls it "Memorize". It is a different activity from Practice; the two share one Review queue.
+_Avoid_: Practice (that is words and grammar)
+
+**Practice**:
+Studying the meaning and language of the Quran through drills on words and Grammar Items. It is not memorization of ayat.
+_Avoid_: Memorize, hifz
+
+**Review**:
+The one queue of due items for a Learner, drawn from both Hifz and Practice and scheduled by the server. A Learner sees one due count.
+_Avoid_: Revision, flashcards, a separate grammar or hifz review
+
+**Bookmark**:
+An ayah a Learner chose to save. A Learner has many, can group them, and they follow the Learner across devices. Saving a Bookmark never moves the Reading Position.
+_Avoid_: Save point, last read
+
+**Reading Position**:
+Where a Learner last stopped reading. It updates on its own as the Learner reads and is not a Bookmark.
+_Avoid_: Bookmark, last page
+
+**Interface Language**:
+The language of the app's own words: buttons, menus, messages. Each Learner has one; it starts as the Account's choice. Chosen during onboarding and changeable in Settings. It never changes the Quran text and is separate from the Translation.
+_Avoid_: App language, locale, translation
+
+**Translation**:
+A rendering of the Quran's meaning in another language, from Quran Foundation, shown with the Arabic. Picking an Interface Language suggests the matching Translation when one exists; the Learner can still choose any.
+_Avoid_: Interface Language, tafsir (that is commentary)
 
 **Quran Lock**:
 An opt-in, off-by-default feature that blocks other apps on a Child Device until the Learner's Daily Portion for the day is done. The lock follows the Learner's `daily_portion_settings.timezone`: that timezone decides which day it is and when the Lock Start Time falls.

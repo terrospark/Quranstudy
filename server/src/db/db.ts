@@ -13,7 +13,16 @@ export class Db {
   constructor(private readonly pool: pg.Pool) {}
 
   static fromUrl(url: string): Db {
-    return new Db(new pg.Pool({ connectionString: url, max: 10 }));
+    const pool = new pg.Pool({
+      connectionString: url,
+      max: 12,
+      keepAlive: true,
+      keepAliveInitialDelayMillis: 10_000,
+      idleTimeoutMillis: 30_000,
+      connectionTimeoutMillis: 10_000,
+    });
+    pool.on('error', () => undefined);
+    return new Db(pool);
   }
 
   async asUser<T>(userId: string, fn: (q: Queryable) => Promise<T>): Promise<T> {

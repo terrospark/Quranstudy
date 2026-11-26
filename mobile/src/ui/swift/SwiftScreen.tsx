@@ -71,7 +71,10 @@ export function SwiftScreen({ title, trailing, leading, onRefresh, wash, column 
                 modifiers={[
                   padding({ horizontal: margin, top: 4 }),
                   ...(column === 'narrow'
-                    ? [frame({ maxWidth: columnWidth + 2 * margin }), frame({ maxWidth: Infinity, alignment: 'center' })]
+                    ? [
+                        frame({ maxWidth: columnWidth + 2 * margin }),
+                        frame({ maxWidth: Infinity, alignment: 'center' }),
+                      ]
                     : []),
                 ]}
               >

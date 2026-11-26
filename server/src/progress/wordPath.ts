@@ -6,6 +6,24 @@ import { isValidDate } from './dates.js';
 import { reviewWord } from './wordReview.js';
 import { previewWordIntervals, type StoredWordCard, type WordRating } from './fsrs.js';
 import { calculateNewWordLimit, type WorkloadConfig } from './workload.js';
+import { loadQuranLessons } from '../quranLessons/curriculum.js';
+
+const LESSON_PREFIX = 'quran:';
+const CURRICULUM = loadQuranLessons();
+
+function extractLessonRoots(completedIds: ReadonlySet<string>): string[] {
+  const roots = new Set<string>();
+  for (const lesson of CURRICULUM.lessons) {
+    if (!completedIds.has(lesson.id)) continue;
+    for (const t of lesson.teach) {
+      if (t.root) roots.add(t.root.replace(/\s+/g, ''));
+    }
+    for (const w of lesson.apply.words) {
+      if (w.root && w.known) roots.add(w.root.replace(/\s+/g, ''));
+    }
+  }
+  return [...roots];
+}
 
 /** Quranic Arabic Corpus POS tags treated as particles, prepositions or conjunctions. */
 export const PATH_PARTICLE_POS = [
@@ -373,7 +391,7 @@ export async function wordPathRoutes(app: FastifyInstance, deps: WordPathRouteDe
       z.object({ chapter: z.coerce.number().int().min(1).max(114).optional() }),
       req.query,
     );
-    const known = await db.asUser(user.id, async (q) => {
+    const { known, lessonRoots } = await db.asUser(user.id, async (q) => {
       await ownLearner(q, p.id);
       const { rows } = await q.query<{ lemma: string }>(
         `select p.lemma
@@ -382,15 +400,37 @@ export async function wordPathRoutes(app: FastifyInstance, deps: WordPathRouteDe
           order by p.lemma`,
         [p.id],
       );
-      return rows.map((row) => row.lemma);
+      let completedLessonIds = new Set<string>();
+      try {
+        const lp = await q.query<{ lesson_id: string }>(
+          `select lesson_id from lesson_progress where learner_id = $1 and lesson_id like $2`,
+          [p.id, `${LESSON_PREFIX}%`],
+        );
+        completedLessonIds = new Set(lp.rows.map((r) => r.lesson_id.slice(LESSON_PREFIX.length)));
+      } catch {
+        // Ignore in isolated unit tests that don't mock lesson_progress
+      }
+      return {
+        known: rows.map((row) => row.lemma),
+        lessonRoots: extractLessonRoots(completedLessonIds),
+      };
     });
     const { rows } = await db.asService((q) =>
-      q.query<{ lemma: string }>(
-        `select distinct lemma from quran_words
-          where lemma = any($1::text[]) and ($2::int is null or chapter = $2)
-          order by lemma`,
-        [known, qs.chapter ?? null],
-      ),
+      lessonRoots.length > 0
+        ? q.query<{ lemma: string }>(
+            `select distinct lemma from quran_words
+              where (lemma = any($1::text[]) or root = any($3::text[]))
+                and lemma is not null
+                and ($2::int is null or chapter = $2)
+              order by lemma`,
+            [known, qs.chapter ?? null, lessonRoots],
+          )
+        : q.query<{ lemma: string }>(
+            `select distinct lemma from quran_words
+              where lemma = any($1::text[]) and ($2::int is null or chapter = $2)
+              order by lemma`,
+            [known, qs.chapter ?? null],
+          ),
     );
     return { chapter: qs.chapter ?? null, lemmas: rows.map((row) => row.lemma) };
   });

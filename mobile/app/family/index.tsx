@@ -60,17 +60,25 @@ export default function Family() {
         {me.data && (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Add a child"
+            accessibilityLabel="Add family profile"
             onPress={() => router.push('/family/add')}
             style={[styles.add, { backgroundColor: j.buttonFill }]}
           >
-            <Text style={[styles.addText, { color: j.buttonInk }]}>Add a child</Text>
+            <Text style={[styles.addText, { color: j.buttonInk }]}>Add family profile</Text>
           </Pressable>
         )}
-        <Glass style={styles.soon}>
-          <Text style={[styles.soonTitle, { color: j.ink }]}>Learn to read</Text>
-          <Text style={[styles.soonText, { color: j.soft }]}>Coming in the next update</Text>
-        </Glass>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Quranic Arabic Lessons"
+          onPress={() => router.push('/practice/lesson?id=stage1-lesson-1')}
+        >
+          <Glass style={[styles.soon, { borderColor: j.goldBadge, borderWidth: 1 }]}>
+            <Text style={[styles.soonTitle, { color: j.ink }]}>Quranic Arabic Lessons</Text>
+            <Text style={[styles.soonText, { color: j.soft }]}>
+              Learn core roots, particles, and grammar inside real ayahs ›
+            </Text>
+          </Glass>
+        </Pressable>
       </View>
     </LargeTitle>
   );

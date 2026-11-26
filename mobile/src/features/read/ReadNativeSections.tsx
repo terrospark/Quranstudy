@@ -17,10 +17,10 @@ type ReadStatsProps = {
   ayatRead: number;
 };
 
-export function ReadStatsNative({ streak, week, points, seconds, ayatRead }: ReadStatsProps) {
+export function ReadStatsNative({ streak, week, seconds, ayatRead }: ReadStatsProps) {
   const j = useJariya();
   const tiles = [
-    { key: 'points', value: points === null ? copy.noPoints : formatCompact(points), caption: copy.statPoints },
+    { key: 'ayat', value: formatCompact(ayatRead), caption: copy.statAyat },
     { key: 'time', value: formatDuration(seconds), caption: copy.statTime },
     { key: 'done', value: formatPercent(ayatRead, TOTAL_AYAT), caption: copy.statCompleted },
   ];

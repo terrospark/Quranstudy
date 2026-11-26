@@ -154,12 +154,8 @@ function JuzStartSwift({ juz, chapter, verse }: { juz: Juz; chapter: Chapter; ve
 }
 
 function JuzStartsSwift({ juzs, chapters }: { juzs: Juz[]; chapters: Chapter[] }) {
-  const j = useJariya();
   return (
     <LazyVStack alignment="leading" spacing={16}>
-      <Text modifiers={[swiftFont('ui', 13), foregroundStyle(j.muted)]}>
-        Hizb-quarter markers aren’t available yet; showing juz starts.
-      </Text>
       {juzs
         .slice()
         .sort((a, b) => a.number - b.number)
@@ -220,6 +216,11 @@ export function ReadSwift() {
     <JuzStartsSwift juzs={juzs.data} chapters={chapters.data} />
   );
 
+  const belovedIds = [18, 36, 55, 67];
+  const beloved = (chapters.data?.length ?? 0) >= 67
+    ? belovedIds.map((id) => chapters.data?.find((c) => c.id === id)).filter((c): c is Chapter => Boolean(c))
+    : [];
+
   return (
     <SwiftScreen title={copy.readTitle} trailing={trailing} testID="read-swift">
       <Picker label="Read view" selection={tab} onSelectionChange={(v) => setTab(v as Tab)} modifiers={[pickerStyle('segmented')]}>
@@ -237,6 +238,21 @@ export function ReadSwift() {
         ayatRead={stats.data?.ayatRead ?? 0}
       />
       <ContinueSwift items={recent} onOpen={(item) => openReader(`/reader/${item.chapter.id}?verse=${item.verse}`)} />
+      {tab === 'surah' && beloved.length > 0 ? (
+        <HStack spacing={8}>
+          {beloved.map((c) => (
+            <SwiftGlassCard
+              key={c.id}
+              compact
+              radius={14}
+              onPress={() => openReader(`/reader/${c.id}`)}
+              label={`Open ${c.nameSimple}`}
+            >
+              <Text modifiers={[swiftFont('uiSemiBold', 13)]}>{c.nameSimple}</Text>
+            </SwiftGlassCard>
+          ))}
+        </HStack>
+      ) : null}
       {list}
     </SwiftScreen>
   );

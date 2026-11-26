@@ -71,7 +71,7 @@ function Gate() {
         <Stack.Screen name="account/whats-new" />
         {/* No swipe-back: it fights the Mushaf's horizontal page turns. The header's Back/Close still work. */}
         <Stack.Screen name="reader/[chapter]" options={{ gestureEnabled: false }} />
-        <Stack.Screen name="reader/word" options={sheet} />
+        <Stack.Screen name="reader/word" options={{ ...sheet, sheetAllowedDetents: [0.75, 1] }} />
         <Stack.Screen name="reader/ayah" options={{ ...sheet, sheetAllowedDetents: [0.85, 1] }} />
         <Stack.Screen name="reader/ayah-words" options={{ ...sheet, sheetAllowedDetents: [0.75, 1] }} />
         <Stack.Screen name="reader/settings" options={{ ...sheet, sheetAllowedDetents: [0.75, 1] }} />
@@ -85,6 +85,9 @@ function Gate() {
         <Stack.Screen name="offline-mushaf" options={{ ...sheet, sheetAllowedDetents: [0.75, 1] }} />
         <Stack.Screen name="prayer/qibla" />
         <Stack.Screen name="root/[letters]" />
+        {/* Guests can try Lesson 1 and free-play Ayah Grammar Playground before signing up. */}
+        <Stack.Screen name="practice/lesson" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
+        <Stack.Screen name="practice/playground" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
         <Stack.Protected guard={!!session}>
           {/* Dev-only QHVLE algorithm test harness — never reachable in a release build. */}
           {__DEV__ ? <Stack.Screen name="algorithm-lab" /> : null}
@@ -110,6 +113,7 @@ function Gate() {
           <Stack.Screen name="session/root" />
           <Stack.Screen name="session/reflect" />
           <Stack.Screen name="session/summary" />
+          <Stack.Screen name="hifz" />
           <Stack.Screen name="memorize/index" />
           <Stack.Screen name="memorize/surah/[id]" />
           {/* No swipe-down: closing mid-session asks first. */}

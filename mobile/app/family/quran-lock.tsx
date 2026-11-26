@@ -80,6 +80,7 @@ export default function ParentQuranLockScreen() {
   const [disclosing, setDisclosing] = useState(false);
   const [time, setTime] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [now, setNow] = useState(() => Date.now());
 
   const data = lock.data;
   const busy = update.isPending || start.isPending || end.isPending;
@@ -87,13 +88,16 @@ export default function ParentQuranLockScreen() {
   // The phone that already holds the lock is the starting choice; one lock phone per child.
   const chosen = picked ?? (data?.device && phones.some((d) => d.id === data.device?.id) ? data.device.id : null);
   const moving = !!chosen && !!data?.device && chosen !== data.device.id;
-  const overrideActive = !!data?.overrideUntil && new Date(data.overrideUntil).getTime() > Date.now();
+  const overrideActive = !!data?.overrideUntil && new Date(data.overrideUntil).getTime() > now;
 
   // Every action reports through the same calm line; a success clears the last one.
   const run = (go: (cbs: { onSuccess: () => void; onError: (e: unknown) => void }) => void, after?: () => void) => {
     setError(null);
     go({
-      onSuccess: () => after?.(),
+      onSuccess: () => {
+        setNow(Date.now());
+        after?.();
+      },
       onError: (e) => {
         setError(friendly(e));
         setDisclosing(false);

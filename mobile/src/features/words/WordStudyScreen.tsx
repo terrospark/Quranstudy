@@ -116,5 +116,5 @@ const styles = StyleSheet.create({
   lemma: { fontFamily: 'AmiriQuran', fontSize: 52, lineHeight: 96, textAlign: 'center', writingDirection: 'rtl' },
   counts: { fontFamily: 'Inter-Regular', fontSize: 15, textAlign: 'center' },
   note: { fontFamily: 'Inter-Regular', fontSize: 16, lineHeight: 24 },
-  surah: { fontFamily: 'Sora-SemiBold', fontSize: 16, paddingHorizontal: 20, paddingTop: 18, paddingBottom: 6 },
+  surah: { fontFamily: 'Fraunces-SemiBold', fontSize: 17, paddingHorizontal: 20, paddingTop: 18, paddingBottom: 6 },
 });

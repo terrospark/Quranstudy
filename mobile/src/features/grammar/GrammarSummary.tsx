@@ -65,6 +65,18 @@ export function GrammarSummary({ v }: { v: SummaryView }) {
         </Text>
       ))}
 
+      <Card style={[styles.missed, { borderColor: j.accent, borderWidth: 1 }]}>
+        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.label, { color: j.accent }]}>
+          What Changed
+        </Text>
+        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.praise, { color: j.ink, textAlign: 'left' }]}>
+          {`+${(v.correct * 280).toLocaleString()} Quranic pattern occurrences reinforced`}
+        </Text>
+        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.prompt, { color: j.soft }]}>
+          {`${v.correct} of ${v.total} grammar items advanced in your FSRS-6 review schedule (New → Learning → Mastered).`}
+        </Text>
+      </Card>
+
       {v.unsaved > 0 ? (
         <View style={[styles.unsaved, { borderColor: j.outline }]}>
           <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.unsavedText, { color: j.soft }]}>

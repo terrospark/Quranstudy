@@ -27,7 +27,9 @@ import { LargeTitle } from '../../src/ui/LargeTitle';
 import { Card } from '../../src/ui/primitives/Card';
 import { withAlpha } from '../../src/theme/contrast';
 import { useTabContentInset } from '../../src/ui/NowPlaying';
+import { OrnamentDivider } from '../../src/ui/OrnamentDivider';
 import { ProfileButton } from '../../src/ui/ProfileButton';
+import { useReaderPosition } from '../../src/state/readerPosition';
 import { ShimmerList } from '../../src/ui/Shimmer';
 import { rippleRefreshControl } from '../../src/ui/ripple/RippleRefresh';
 import { TodaySwift } from '../../src/screens/today/TodaySwift';
@@ -43,18 +45,18 @@ export default function Today() {
   return swiftUIScreens() ? <TodaySwift /> : <TodayNative />;
 }
 
-const QUICK_ACTIONS: readonly { label: string; a11y: string; icon: IconName; route: string }[] = [
-  { label: 'Surahs', a11y: 'Browse Surahs', icon: 'book', route: '/read' },
-  { label: 'Hifz', a11y: 'Open Hifz memorization', icon: 'target', route: '/memorize' },
-  { label: 'Qibla', a11y: 'Open Qibla compass', icon: 'map', route: '/prayer/qibla' },
-  { label: 'Search', a11y: 'Search the Qur’an', icon: 'search', route: '/search' },
-];
-
 function QuickActionsStrip() {
   const j = useJariya();
+  const lastReaderPath = useReaderPosition((s) => s.lastReaderPath);
+  const actions: readonly { label: string; a11y: string; icon: IconName; route: string }[] = [
+    { label: 'Resume', a11y: 'Resume reading', icon: 'book', route: lastReaderPath ?? '/reader/1' },
+    { label: 'Lessons', a11y: 'Open Quranic Arabic lesson', icon: 'sparkle', route: '/practice/lesson?id=stage1-lesson-1' },
+    { label: 'Hifz', a11y: 'Open Hifz memorization', icon: 'target', route: '/hifz' },
+    { label: 'Qibla', a11y: 'Open Qibla compass', icon: 'map', route: '/prayer/qibla' },
+  ];
   return (
     <View style={styles.quickRow}>
-      {QUICK_ACTIONS.map((item) => (
+      {actions.map((item) => (
         <Pressable
           key={item.label}
           accessibilityRole="button"
@@ -173,6 +175,9 @@ export function TodayNative() {
         <PrayerCard />
         {guest ? <GuestNudgeCard /> : null}
         {guest ? null : <SectionHeading title="Daily Practice" />}
+        {activeId && activeDailyPortion && !activeDailyPortion.isPending && !due.isPending && (
+          <SessionButton learnerId={activeId} portion={activeDailyPortion.data?.portion ?? null} dueCount={due.data?.length ?? 0} />
+        )}
         {guest ? null : meFailed && me.error ? (
           <ErrorCard error={me.error} onRetry={() => void me.refetch()} />
         ) : !me.data || !settled ? (
@@ -190,9 +195,6 @@ export function TodayNative() {
             activeId={activeId}
             onPick={choose}
           />
-        )}
-        {activeId && activeDailyPortion && !activeDailyPortion.isPending && !due.isPending && (
-          <SessionButton learnerId={activeId} portion={activeDailyPortion.data?.portion ?? null} dueCount={due.data?.length ?? 0} />
         )}
         {activeId && activeDailyPortion && (
           <YourStreamCard
@@ -215,6 +217,9 @@ export function TodayNative() {
             </View>
           </Card>
         )}
+        <View style={styles.pad}>
+          <OrnamentDivider />
+        </View>
         <SectionHeading title="Explore & Reflect" />
         <RootOfTheDayCard />
         {guest ? <GuestAccountCard /> : <MemorizeCard />}

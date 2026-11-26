@@ -234,10 +234,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     borderRadius: 16,
   },
-  statValue: { fontFamily: 'Sora-SemiBold', fontSize: 22 },
+  statValue: { fontFamily: 'Fraunces-SemiBold', fontSize: 22 },
   statLabel: { fontFamily: 'Inter-Medium', fontSize: 12, textAlign: 'center' },
   distribution: { padding: 16, gap: 12, borderRadius: 20 },
-  sectionTitle: { fontFamily: 'Sora-SemiBold', fontSize: 17 },
+  sectionTitle: { fontFamily: 'Fraunces-SemiBold', fontSize: 17 },
   sparkline: {
     height: 34,
     flexDirection: 'row',
@@ -263,7 +263,7 @@ const styles = StyleSheet.create({
   chipLemma: { fontFamily: 'AmiriQuran', fontSize: 19 },
   chipCount: { fontFamily: 'Inter-Medium', fontSize: 12 },
   empty: { alignItems: 'center', padding: 24, gap: 8, borderRadius: 20 },
-  emptyTitle: { fontFamily: 'Sora-SemiBold', fontSize: 18, textAlign: 'center' },
+  emptyTitle: { fontFamily: 'Fraunces-SemiBold', fontSize: 18, textAlign: 'center' },
   emptyText: { fontFamily: 'Inter-Regular', fontSize: 15, textAlign: 'center' },
   note: { fontFamily: 'Inter-Regular', fontSize: 16 },
 });

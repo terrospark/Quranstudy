@@ -114,4 +114,60 @@ describe('Quran search routes', () => {
     expect(request!.headers['x-auth-token']).toBe('test-token');
     expect(request!.headers['x-client-id']).toBe('test-client');
   });
+
+  it('falls back to Quran.com v4 search when granular credentials lack the search scope', async () => {
+    const fake = createFakeFetch((request) => {
+      if (request.url.endsWith('/oauth2/token')) {
+        return json({ error: 'invalid_scope', error_description: 'The requested scope is invalid' }, 400);
+      }
+      if (request.url.startsWith('https://api.quran.com/api/v4/search')) {
+        return json({
+          search: {
+            query: 'patience',
+            current_page: 1,
+            total_pages: 2,
+            total_results: 35,
+            results: [
+              {
+                verse_key: '70:5',
+                text: 'فَٱصْبِرْ صَبْرًا جَمِيلًا',
+                translations: [{ resource_id: 20, text: 'So be patient with gracious <em>patience</em>.' }],
+              },
+            ],
+          },
+        });
+      }
+      return json({ error: 'unexpected' }, 500);
+    });
+    const config = loadConfig({
+      NODE_ENV: 'test',
+      QF_CLIENT_ID: 'granular-client',
+      QF_CLIENT_SECRET: 'granular-secret',
+      QF_SCOPE_MODE: 'granular',
+      QF_OAUTH_BASE_URL: 'https://oauth.test',
+      QF_SEARCH_BASE_URL: 'https://search.test',
+    });
+    const search = createSearchDeps(config, fake.fetch);
+    const out = await search!.search({ q: 'patience', translationId: 20, page: 1 });
+    expect(out).toEqual({
+      pagination: {
+        currentPage: 1,
+        nextPage: 2,
+        perPage: 30,
+        totalPages: 2,
+        totalRecords: 35,
+      },
+      result: {
+        navigation: [],
+        verses: [
+          {
+            resultType: 'ayah',
+            key: '70:5',
+            name: 'So be patient with gracious <em>patience</em>.',
+            arabic: 'فَٱصْبِرْ صَبْرًا جَمِيلًا',
+          },
+        ],
+      },
+    });
+  });
 });

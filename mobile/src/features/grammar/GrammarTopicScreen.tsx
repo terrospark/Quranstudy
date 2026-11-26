@@ -1,7 +1,6 @@
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useGrammarCatalog, useGrammarProgress } from '../../api/grammar';
-import { useActiveLearnerId } from '../../api/queries';
+import { useGrammarTopic } from './useGrammarScreens';
 import { copy } from '../../copy';
 import { useJariya } from '../../theme/theme';
 import { MAX_FONT_SCALE } from '../../theme/type';
@@ -10,7 +9,6 @@ import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { ActionButton } from '../../ui/primitives/ActionButton';
 import { Shimmer } from '../../ui/Shimmer';
 import { RuleCard } from './RuleCard';
-import { topicRows } from './topics';
 
 interface Props {
   topicId: string;
@@ -22,31 +20,23 @@ interface Props {
 export function GrammarTopicScreen({ topicId, onBack, onPractise }: Props) {
   const j = useJariya();
   const insets = useSafeAreaInsets();
-  const learnerId = useActiveLearnerId();
-  const catalog = useGrammarCatalog();
-  const progress = useGrammarProgress(learnerId);
-  const topic = catalog.data?.topics.find((t) => t.id === topicId);
-  const row =
-    catalog.data && progress.data
-      ? (() => {
-          const rows = topicRows(catalog.data, progress.data);
-          return [...rows.beginner, ...rows.intermediate].find((r) => r.topic.id === topicId);
-        })()
-      : undefined;
+  const view = useGrammarTopic(topicId);
+  const topic = view.status === 'ready' ? view.topic : undefined;
 
   let body;
-  if (topic) {
+  if (view.status === 'ready') {
+    const { row } = view;
     body = (
       <>
         <View style={styles.hero}>
           <Text {...arabicA11y} maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.arabic, { color: j.ink }]}>
-            {topic.arabicTerm}
+            {view.topic.arabicTerm}
           </Text>
           <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.translit, { color: j.accent }]}>
-            {topic.transliteration}
+            {view.topic.transliteration}
           </Text>
           <Text accessibilityRole="header" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.title, { color: j.ink }]}>
-            {topic.title}
+            {view.topic.title}
           </Text>
           {row && row.total > 0 ? (
             <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.mastered, { color: j.soft }]}>
@@ -54,19 +44,19 @@ export function GrammarTopicScreen({ topicId, onBack, onPractise }: Props) {
             </Text>
           ) : null}
         </View>
-        <RuleCard topic={topic} />
+        <RuleCard topic={view.topic} />
       </>
     );
-  } else if (catalog.error) {
+  } else if (view.status === 'error') {
     body = (
       <View style={styles.message}>
         <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.messageText, { color: j.soft }]}>
           {copy.grammarLoadError}
         </Text>
-        <ActionButton label={copy.grammarRetry} variant="filled" onPress={() => void catalog.refetch()} />
+        <ActionButton label={copy.grammarRetry} variant="filled" onPress={view.retry} />
       </View>
     );
-  } else if (catalog.data) {
+  } else if (view.status === 'missing') {
     body = (
       <View style={styles.message}>
         <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.messageText, { color: j.soft }]}>

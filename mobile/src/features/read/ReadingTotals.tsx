@@ -4,10 +4,9 @@ import { useReadingStats } from '../../api/reading';
 import { TOTAL_AYAT } from '../../api/types';
 import { copy } from '../../copy';
 import { formatCompact, formatDuration, formatPercent } from '../../format';
-import { type as font } from '../../theme/type';
+import { MAX_FONT_SCALE, type as font } from '../../theme/type';
 import { useJariya } from '../../theme/theme';
 import { Card } from '../../ui/primitives/Card';
-import { MAX_FONT_SCALE } from '../../theme/type';
 
 function Tile({ value, caption }: { value: string; caption: string }) {
   const j = useJariya();
@@ -34,7 +33,7 @@ export function ReadingTotals({ learnerId }: { learnerId: string | null }) {
   if (!data) return null;
   return (
     <View style={styles.row}>
-      <Tile value={data.points === null ? copy.noPoints : formatCompact(data.points)} caption={copy.statPoints} />
+      <Tile value={formatCompact(data.ayatRead)} caption={copy.statAyat} />
       <Tile value={formatDuration(data.seconds)} caption={copy.statTime} />
       <Tile value={formatPercent(data.ayatRead, TOTAL_AYAT)} caption={copy.statCompleted} />
     </View>

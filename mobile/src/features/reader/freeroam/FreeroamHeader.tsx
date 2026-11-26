@@ -70,11 +70,9 @@ function FreeroamHeaderNative({ page, juz, chapterName, palette, compact, onBack
               <Icon name="search" color={ink} size={20} />
             </Pressable>
           )}
-          {onSwitchLayout && (
-            <Pressable accessibilityRole="button" accessibilityLabel="Switch to Study view" onPress={onSwitchLayout} style={styles.back}>
-              <Icon name="list" color={ink} size={20} />
-            </Pressable>
-          )}
+          <Pressable accessibilityRole="button" accessibilityLabel={copy.readerClose} onPress={onBack} style={styles.back}>
+            <Icon name="close" color={ink} size={20} />
+          </Pressable>
         </View>
       </Slide>
       <Slide shown={compact} offset={-(insets.top + 60)} style={[styles.compactRow, { top: insets.top + 6 }]}>

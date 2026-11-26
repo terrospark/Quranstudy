@@ -10,7 +10,7 @@ import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { Icon } from '../../ui/icons';
 import { Card } from '../../ui/primitives/Card';
 import { MixedText } from './MixedText';
-import type { DrillView } from './useGrammarDrill';
+import { spacedRoot, type DrillView, type OptionMark } from './useGrammarDrill';
 
 export type QuestionView = Extract<DrillView, { phase: 'question' }>;
 
@@ -85,9 +85,9 @@ export function SentenceCard({ arabic, caption, size = 28 }: { arabic: string; c
  * shown after two wrong tries); a wrong pick in the error colour with a cross; one already tried
  * on an earlier go dimmed (and not pressable).
  */
-export type Mark = 'right' | 'wrong' | 'tried' | null;
+export type Mark = OptionMark;
 
-function answerLook(j: ReturnType<typeof useJariya>, mark: Mark) {
+function answerLook(j: ReturnType<typeof useJariya>, mark: OptionMark) {
   if (mark === 'right') return { bg: j.chipOn, border: j.chipOn, ink: j.buttonInk, dim: false };
   if (mark === 'wrong') return { bg: 'transparent', border: j.error, ink: j.error, dim: false };
   if (mark === 'tried') return { bg: 'transparent', border: j.outline, ink: j.muted, dim: true };
@@ -101,8 +101,7 @@ export function markFor(v: QuestionView, i: number): Mark {
   return v.question.tried.includes(i) ? 'tried' : null;
 }
 
-/** Find-the-root options are stored as bare letters ("علم"); they are shown spaced ("ع ل م"). */
-export const spacedRoot = (root: string) => Array.from(root.replace(/\s+/g, '')).join(' ');
+export { spacedRoot };
 
 /** Which go at the question this is (0 for the first); it moves on at each Try again, not at a check. */
 export const tryNumber = (v: QuestionView) => Math.max(0, v.question.attempts - (v.answered ? 1 : 0));
@@ -111,21 +110,18 @@ const answerValue = (mark: Mark) =>
   mark ? { text: mark === 'right' ? copy.grammarAnswerRight : copy.grammarAnswerWrong } : undefined;
 
 /** Full-width answer buttons, one per option. They wrap and grow with their text. */
-function Options({ v, options, root = false }: { v: QuestionView; options: string[]; root?: boolean }) {
+function Options({ v }: { v: QuestionView }) {
   const j = useJariya();
   return (
     <View style={styles.options}>
-      {options.map((stored, i) => {
-        const option = root ? spacedRoot(stored) : stored;
-        const mark = markFor(v, i);
+      {v.options.map(({ label: option, mark, locked }, i) => {
         const look = answerLook(j, mark);
-        const locked = v.answered || mark === 'tried';
         const arabic = isArabic(option);
         return (
           <Pressable
             key={i}
             accessibilityRole="button"
-            accessibilityLabel={copy.grammarOptionChip(i + 1, options.length, option)}
+            accessibilityLabel={copy.grammarOptionChip(i + 1, v.options.length, option)}
             accessibilityState={{ selected: mark === 'right' || mark === 'wrong', disabled: locked }}
             accessibilityValue={answerValue(mark)}
             disabled={locked}
@@ -294,21 +290,21 @@ function Body({ v, item }: { v: QuestionView; item: GrammarItem }) {
       return (
         <>
           {item.arabic ? <SentenceCard arabic={item.arabic} caption={v.caption} /> : <Caption caption={v.caption} />}
-          <Options v={v} options={item.options} />
+          <Options v={v} />
         </>
       );
     case 'choose_ending':
       return (
         <>
           <SentenceCard arabic={item.arabic} caption={v.caption} />
-          <Options v={v} options={item.options} />
+          <Options v={v} />
         </>
       );
     case 'find_root':
       return (
         <>
           <RootCard word={item.word} caption={v.caption} />
-          <Options v={v} options={item.options} root />
+          <Options v={v} />
         </>
       );
     case 'tap_word':
