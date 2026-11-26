@@ -1,7 +1,7 @@
 // Freezes every English string copy.ts produces, so moving the text into shared/strings/en.json
 // cannot change a word. Never update this snapshot with -u while migrating copy.ts.
 import { copy } from '../copy';
-import { args } from './copy.fixtures';
+import { args } from '../test-utils/copyFixtures';
 
 type Fn = (...a: unknown[]) => unknown;
 const entries = Object.entries(copy) as [keyof typeof copy, unknown][];
