@@ -8,7 +8,10 @@ import { SwiftButton } from '../SwiftButton';
 import { SwiftCard } from '../SwiftCard';
 import { SwiftIconButton } from '../SwiftIconButton';
 import { ProfileToolbarButton, SwiftScreen } from '../SwiftScreen';
+import { SwiftEditorialHeading, SwiftSectionLabel } from '../SwiftText';
 import { ringModifiers } from '../ring';
+import { swiftFont } from '../type';
+import { scale } from '../../../theme/type';
 import { tappable } from '../tappable';
 
 // Things the real @expo/ui does that a plain-view mock would hide (found in the final review).
@@ -149,6 +152,17 @@ describe('what the native views need', () => {
     await render(<SwiftCard testID="tile" compact><RNText>x</RNText></SwiftCard>);
     const pad = mods(screen.getByTestId('tile')).find((m) => m.$type === 'padding')!;
     expect(pad.params[0]).toEqual(expect.objectContaining({ horizontal: shape.cardPaddingCompact, vertical: shape.cardPaddingCompact }));
+  });
+
+  it('headings are system semibold at the shared size; section labels keep their case', async () => {
+    await render(
+      <>
+        <SwiftEditorialHeading>Mixed practice</SwiftEditorialHeading>
+        <SwiftSectionLabel>Lessons</SwiftSectionLabel>
+      </>,
+    );
+    expect(mods(screen.getByText('Mixed practice'))).toContainEqual(swiftFont('uiSemiBold', scale.heading));
+    expect(mods(screen.getByText('Lessons'))).toContainEqual(swiftFont('uiMedium', 13));
   });
 
   it('ring modifiers shrink the native gauge visually before the frame clamps its layout', () => {

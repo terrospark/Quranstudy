@@ -85,7 +85,7 @@ export function SettingsRow({ icon, label, hint, onPress, href, trailing, tone =
 
 const styles = StyleSheet.create({
   group: { gap: 8 },
-  title: { fontFamily: font.uiMedium, fontSize: 12, letterSpacing: 0.6, textTransform: 'uppercase', marginHorizontal: 24 },
+  title: { fontFamily: font.uiMedium, fontSize: 13, marginHorizontal: 24 },
   card: { marginHorizontal: 20 },
   separator: { height: StyleSheet.hairlineWidth, marginLeft: 54 },
   row: { minHeight: 56, paddingHorizontal: 16, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 14 },

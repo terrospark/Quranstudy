@@ -1,8 +1,7 @@
 import { StyleSheet, type TextProps } from 'react-native';
 import { AccessibleText as Text } from '../AccessibleText';
-import { type as font } from '../../theme/type';
 import { useJariya } from '../../theme/theme';
-import { MAX_FONT_SCALE } from '../../theme/type';
+import { MAX_FONT_SCALE, scale, type as font } from '../../theme/type';
 
 export function SectionLabel({ children, style, ...props }: TextProps) {
   const j = useJariya();
@@ -33,6 +32,6 @@ export function EditorialHeading({ children, style, ...props }: TextProps) {
 }
 
 const styles = StyleSheet.create({
-  section: { fontFamily: font.uiMedium, fontSize: 12, letterSpacing: 0.6, textTransform: 'uppercase' },
-  heading: { fontFamily: font.display, fontSize: 22 },
+  section: { fontFamily: font.uiMedium, fontSize: 13 },
+  heading: { fontFamily: font.uiSemiBold, fontSize: scale.heading },
 });

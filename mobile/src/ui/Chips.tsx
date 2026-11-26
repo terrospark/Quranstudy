@@ -50,7 +50,7 @@ export function Chips<T extends string | number>({ label, options, value, onChan
 
 const styles = StyleSheet.create({
   block: { gap: 8 },
-  label: { fontFamily: 'Inter-Medium', fontSize: 13, letterSpacing: 0.4, textTransform: 'uppercase' },
+  label: { fontFamily: 'Inter-Medium', fontSize: 13 },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: {
     minHeight: 44,

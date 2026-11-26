@@ -78,9 +78,8 @@ it('uses shared paper metrics: the shared card shape, 56-high rows, the UI face,
   expect(StyleSheet.flatten(screen.getByText('About').props.style)).toMatchObject({
     fontFamily: undefined,
     fontWeight: '500',
-    fontSize: 12,
-    letterSpacing: 0.6,
-    textTransform: 'uppercase',
+    fontSize: 13,
   });
+  expect(StyleSheet.flatten(screen.getByText('About').props.style).textTransform).toBeUndefined();
   expect(StyleSheet.flatten(screen.getByTestId('settings-separator').props.style).marginLeft).toBe(54);
 });

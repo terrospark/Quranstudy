@@ -65,7 +65,7 @@ describe('Settings in SwiftUI', () => {
       copy.settingsAboutGroup,
       copy.settingsProfileGroup,
     ]) {
-      expect(screen.getAllByText(t.toUpperCase()).length).toBeGreaterThanOrEqual(1);
+      expect(screen.getAllByText(t).length).toBeGreaterThanOrEqual(1);
     }
   });
 

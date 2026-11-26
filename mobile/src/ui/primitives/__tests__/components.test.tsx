@@ -4,6 +4,7 @@ import { contrast } from '../../../theme/contrast';
 import { getAnimatedStyle } from 'react-native-reanimated';
 import { palette } from '../../../theme/palettes';
 import { shape } from '../../../theme/shape';
+import { scale } from '../../../theme/type';
 import { Card } from '../Card';
 import { Row } from '../Row';
 import { ChoicePill } from '../ChoicePill';
@@ -198,7 +199,7 @@ describe('shared UI components', () => {
     mockDark = false;
   });
 
-  it('editorial text uses system-font headings and small-caps secondary labels', async () => {
+  it('headings are system semibold at the shared size; section labels are sentence case', async () => {
     const { EditorialHeading, SectionLabel } = require('../EditorialText') as typeof import('../EditorialText');
     await render(
       <>
@@ -206,14 +207,13 @@ describe('shared UI components', () => {
         <SectionLabel>Continue</SectionLabel>
       </>,
     );
-    expect(flat(screen.getByText('Read'))).toMatchObject({ fontFamily: undefined, fontWeight: '600', fontSize: 22 });
+    expect(flat(screen.getByText('Read'))).toMatchObject({ fontFamily: undefined, fontWeight: '600', fontSize: scale.heading });
     expect(flat(screen.getByText('Continue'))).toMatchObject({
       fontFamily: undefined,
       fontWeight: '500',
-      fontSize: 12,
-      letterSpacing: 0.6,
-      textTransform: 'uppercase',
+      fontSize: 13,
     });
+    expect(flat(screen.getByText('Continue')).textTransform).toBeUndefined();
   });
 
   it.each([false, true])(
