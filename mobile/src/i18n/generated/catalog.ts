@@ -15,7 +15,7 @@ export interface Language {
 
 export const languages: readonly Language[] = [
   { code: 'en', name: 'English', nativeName: 'English', rtl: false, reviewed: true, coverage: 1 },
-  { code: 'ar', name: 'Arabic', nativeName: 'العربية', rtl: true, reviewed: false, coverage: 0 },
+  { code: 'ar', name: 'Arabic', nativeName: 'العربية', rtl: true, reviewed: false, coverage: 1 },
   { code: 'bn', name: 'Bengali', nativeName: 'বাংলা', rtl: false, reviewed: false, coverage: 0 },
   { code: 'ca', name: 'Catalan', nativeName: 'Català', rtl: false, reviewed: false, coverage: 0 },
   { code: 'zh-Hans', name: 'Chinese (Simplified)', nativeName: '简体中文', rtl: false, reviewed: false, coverage: 0 },
@@ -58,7 +58,7 @@ export const languages: readonly Language[] = [
   { code: 'uk', name: 'Ukrainian', nativeName: 'Українська', rtl: false, reviewed: false, coverage: 0 },
   { code: 'ur', name: 'Urdu', nativeName: 'اردو', rtl: true, reviewed: false, coverage: 0 },
   { code: 'vi', name: 'Vietnamese', nativeName: 'Tiếng Việt', rtl: false, reviewed: false, coverage: 0 },
-  { code: 'ha', name: 'Hausa', nativeName: 'Hausa', rtl: false, reviewed: false, coverage: 0 },
+  { code: 'ha', name: 'Hausa', nativeName: 'Hausa', rtl: false, reviewed: false, coverage: 1 },
   { code: 'yo', name: 'Yoruba', nativeName: 'Yorùbá', rtl: false, reviewed: false, coverage: 0 },
   { code: 'sw', name: 'Swahili', nativeName: 'Kiswahili', rtl: false, reviewed: false, coverage: 0 },
   { code: 'so', name: 'Somali', nativeName: 'Soomaali', rtl: false, reviewed: false, coverage: 0 },

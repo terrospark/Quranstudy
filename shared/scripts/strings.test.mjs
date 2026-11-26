@@ -97,3 +97,25 @@ test('generate refuses invalid locales and names the file', () => {
   const root = fixture({ en: { greet: 'Hi {name}' }, ar: { greet: 'مرحبا {nom}' } });
   assert.throws(() => generate(root), /ar\.json/);
 });
+
+test('validateLocale ignores a protected term that is only a placeholder name or part of a word', () => {
+  const en = { a: '{surah} {from}', b: 'Audio from everyayah.com' };
+  const loc = { a: '{surah} {from}', b: 'الصوت من everyayah.com' };
+  const terms = { surah: { ar: 'سور' }, ayah: { ar: 'آي' } };
+  assert.deepEqual(validateLocale(en, loc, 'ar', terms), []);
+});
+
+test('validateLocale accepts a protected term capitalised at the start of a sentence', () => {
+  const en = { a: 'Next surah' };
+  const terms = { surah: { ha: 'sura' } };
+  assert.deepEqual(validateLocale(en, { a: 'Sura ta gaba' }, 'ha', terms), []);
+  assert.equal(validateLocale(en, { a: 'Babi na gaba' }, 'ha', terms).length, 1);
+});
+
+test('validateLocale still checks a protected term inside a plural branch', () => {
+  const en = { a: '{n, plural, one {# ayah} other {# ayat}}' };
+  const terms = { ayah: { ha: 'aya' } };
+  assert.equal(validateLocale(en, { a: '{n, plural, one {# baiti} other {# baitoci}}' }, 'ha', terms).length, 1);
+  const en2 = { a: '{n, plural, one {ayah} other {ayat}}' };
+  assert.equal(validateLocale(en2, { a: '{n, plural, one {baiti} other {baitoci}}' }, 'ha', terms).length, 1);
+});

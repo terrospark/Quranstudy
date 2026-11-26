@@ -36,6 +36,25 @@ export function placeholders(message) {
   return [...collectArgs(parse(message), new Set())].sort();
 }
 
+/** The words a reader sees: the literal text of every branch, without placeholder names. */
+function visibleText(message) {
+  const parts = [];
+  const walk = (elements) => {
+    for (const el of elements) {
+      if (el.type === TYPE.literal) parts.push(el.value);
+      if (el.options) for (const opt of Object.values(el.options)) walk(opt.value);
+    }
+  };
+  walk(parse(message));
+  return parts.join(' ');
+}
+
+/** `term` as a whole word (so "ayah" is not found in "everyayah.com"). */
+function hasWord(text, term) {
+  const escaped = term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return new RegExp(`(^|[^\\p{L}])${escaped}($|[^\\p{L}])`, 'u').test(text);
+}
+
 /** Errors for one locale's flat messages against English; empty when valid. */
 export function validateLocale(enFlat, locFlat, code, protectedTerms) {
   const errors = [];
@@ -55,10 +74,14 @@ export function validateLocale(enFlat, locFlat, code, protectedTerms) {
     if (got.join(',') !== want.join(',')) {
       errors.push(`${code}: "${key}" placeholder mismatch: expected {${want.join('}, {')}}, got {${got.join('}, {')}}`);
     }
+    const enText = visibleText(enFlat[key]);
+    const locText = visibleText(message).toLocaleLowerCase(code);
     for (const [term, renderings] of Object.entries(protectedTerms)) {
       const rendering = renderings[code];
-      if (!rendering || !enFlat[key].includes(term)) continue;
-      if (!message.includes(rendering)) errors.push(`${code}: "${key}" must use the protected term "${rendering}" for "${term}"`);
+      if (!rendering || !hasWord(enText, term)) continue;
+      if (!locText.includes(rendering.toLocaleLowerCase(code))) {
+        errors.push(`${code}: "${key}" must use the protected term "${rendering}" for "${term}"`);
+      }
     }
   }
   return errors;

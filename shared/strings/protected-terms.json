@@ -1,32 +1,52 @@
 {
   "Khatmah": {
-    "en": "Khatmah"
+    "en": "Khatmah",
+    "ar": "ختم",
+    "ha": "Khatmah"
   },
   "Hifz": {
-    "en": "Hifz"
+    "en": "Hifz",
+    "ar": "حفظ",
+    "ha": "Hifz"
   },
   "ayah": {
-    "en": "ayah"
+    "en": "ayah",
+    "ar": "آي",
+    "ha": "aya"
   },
   "ayat": {
-    "en": "ayat"
+    "en": "ayat",
+    "ar": "آي",
+    "ha": "ayoyi"
   },
   "surah": {
-    "en": "surah"
+    "en": "surah",
+    "ar": "سور",
+    "ha": "sur"
   },
   "juz": {
-    "en": "juz"
+    "en": "juz",
+    "ar": "جز",
+    "ha": "juz"
   },
   "Qur’an": {
-    "en": "Qur’an"
+    "en": "Qur’an",
+    "ar": "القرآن",
+    "ha": "Alƙur'ani"
   },
   "Mushaf": {
-    "en": "Mushaf"
+    "en": "Mushaf",
+    "ar": "مصحف",
+    "ha": "Mushaf"
   },
   "tajweed": {
-    "en": "tajweed"
+    "en": "tajweed",
+    "ar": "تجويد",
+    "ha": "tajwid"
   },
   "Assalamu alaykum": {
-    "en": "Assalamu alaykum"
+    "en": "Assalamu alaykum",
+    "ar": "السلام عليكم",
+    "ha": "Assalamu alaykum"
   }
 }
