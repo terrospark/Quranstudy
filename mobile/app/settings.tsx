@@ -8,6 +8,7 @@ import { useActiveLearnerId } from '../src/api/queries';
 import { useReadingStats } from '../src/api/reading';
 import { TOTAL_AYAT } from '../src/api/types';
 import { formatCompact, formatPercent } from '../src/format';
+import { useLanguageName } from '../src/i18n/store';
 import { copy } from '../src/copy';
 import { APPEARANCES, FAMILIES } from '../src/features/settings/options';
 import { shareJariya } from '../src/features/settings/share';
@@ -66,7 +67,7 @@ export function SettingsNative() {
   const stats = useReadingStats(activeId);
   const { family, appearance, reduceGlass, haptics, setFamily, setAppearance, setReduceGlass, setHaptics } = useThemeSettings();
   const appVersion = Constants.expoConfig?.version ?? '—';
-  const locale = Intl.DateTimeFormat().resolvedOptions().locale;
+  const languageName = useLanguageName();
 
   return (
     <LargeTitle
@@ -102,7 +103,7 @@ export function SettingsNative() {
             subtitle={stats.data ? `${formatPercent(stats.data.ayatRead, TOTAL_AYAT)} · ${copy.ofAyat(stats.data.ayatRead, TOTAL_AYAT)}` : undefined}
             onPress={() => router.navigate('/read')}
           />
-          <Row icon="language" label={copy.settingsLanguage} subtitle={copy.settingsLanguageValue(locale)} last />
+          <Row icon="language" label={copy.settingsLanguage} subtitle={languageName} onPress={() => router.push('/language?from=settings')} last />
         </Section>
 
         <Section title={copy.settingsAppearance}>

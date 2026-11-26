@@ -17,6 +17,7 @@ import type { SFSymbol } from 'sf-symbols-typescript';
 import { useActiveLearnerId } from '../../api/queries';
 import { useReadingStats } from '../../api/reading';
 import { TOTAL_AYAT } from '../../api/types';
+import { useLanguageName } from '../../i18n/store';
 import { copy } from '../../copy';
 import { PRAYER_CITIES, cityById } from '../../features/prayer/cities';
 import { usePrayerLocation } from '../../features/prayer/location';
@@ -293,7 +294,7 @@ export function SettingsSwift() {
   const { family, appearance, reduceGlass, haptics, setFamily, setAppearance, setReduceGlass, setHaptics } = useThemeSettings();
   const share = () => void shareJariya();
   const appVersion = Constants.expoConfig?.version ?? '—';
-  const locale = Intl.DateTimeFormat().resolvedOptions().locale;
+  const languageName = useLanguageName();
 
   return (
     <SwiftScreen
@@ -386,7 +387,7 @@ export function SettingsSwift() {
 
       <Group title={copy.settingsAboutGroup}>
         <SwiftRow icon="info" label={copy.settingsAppVersion} subtitle={copy.settingsAppVersionValue(appVersion)} />
-        <SwiftRow icon="language" label={copy.settingsLanguage} subtitle={copy.settingsLanguageValue(locale)} />
+        <SwiftRow icon="language" label={copy.settingsLanguage} subtitle={languageName} onPress={() => router.push('/language?from=settings')} />
         <SwiftRow icon="sparkle" label={copy.settingsWhatsNew} onPress={() => router.push('/account/whats-new')} />
         <SwiftRow icon="lock" label={copy.settingsPrivacy} onPress={() => router.push('/account/privacy')} />
         <SwiftRow icon="info" label={copy.settingsAcknowledgements} onPress={() => router.push('/account/about')} last />

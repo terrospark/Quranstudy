@@ -2,6 +2,7 @@ import { fireEvent, screen } from '@testing-library/react-native';
 import { renderRouter } from 'expo-router/testing-library';
 import { Text } from 'react-native';
 import { useReaderSettings } from '../../src/features/reader/readerSettings';
+import { useInterfaceLanguage } from '../../src/i18n/store';
 import { useAuth } from '../../src/state/auth';
 import { useWelcome } from '../../src/state/welcome';
 import { waitFor } from '../../src/test-utils/waitFor';
@@ -23,10 +24,12 @@ const routes = {
 
 beforeEach(() => {
   useWelcome.setState({ done: false, audience: null, level: null });
+  // The language was picked on the screen before (see language.test.tsx).
+  useInterfaceLanguage.setState({ account: 'en', byLearner: {} });
   useAuth.getState().set('out');
 });
 
-it('asks a brand-new install who the app is for', async () => {
+it('asks a new install who the app is for once its language is chosen', async () => {
   await renderRouter(routes, { initialUrl: '/' });
   await waitFor(() => screen.getByText('Who is this for?'));
 });

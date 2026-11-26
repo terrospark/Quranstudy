@@ -588,7 +588,6 @@ export const copy = Object.freeze({
   get settingsLanguage() {
     return t("settingsLanguage");
   },
-  settingsLanguageValue: (locale: string) => locale,
   get settingsAppVersion() {
     return t("settingsAppVersion");
   },

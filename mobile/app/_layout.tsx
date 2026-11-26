@@ -63,6 +63,7 @@ function Gate() {
       >
         {/* Guests read, listen and browse: these screens never need an account. */}
         <Stack.Screen name="index" />
+        <Stack.Screen name="language" options={{ gestureEnabled: false, animation: 'fade' }} />
         <Stack.Screen name="welcome" options={{ gestureEnabled: false, animation: 'fade' }} />
         <Stack.Screen name="(tabs)" />
         <Stack.Protected guard={!isChild}>

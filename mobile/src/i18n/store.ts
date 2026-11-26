@@ -5,7 +5,7 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 import { useLearner } from '../state/learner';
 import { useWelcome } from '../state/welcome';
 import { formatMessage } from './format';
-import type { LanguageCode, MessageKey } from './generated/catalog';
+import { languages, type LanguageCode, type MessageKey } from './generated/catalog';
 import { isVisible, resolveDeviceLanguage } from './language';
 
 interface InterfaceLanguageState {
@@ -60,4 +60,10 @@ export function useLanguageCode(): LanguageCode {
   const learnerId = useLearner((s) => s.learnerId);
   const welcomed = useWelcome((s) => s.done);
   return pick(account, byLearner, learnerId, welcomed);
+}
+
+/** The current Interface Language's own name ("Hausa", "العربية"), for Settings. */
+export function useLanguageName(): string {
+  const code = useLanguageCode();
+  return languages.find((l) => l.code === code)?.nativeName ?? code;
 }

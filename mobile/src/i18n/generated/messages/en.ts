@@ -222,7 +222,7 @@ const messages: Record<string, string> = {
   "settingsCompletion": "Qur’an completion",
   "settingsNotifications": "Notifications",
   "settingsDownloads": "Downloads",
-  "settingsLanguage": "System language",
+  "settingsLanguage": "App language",
   "settingsAppVersion": "App version",
   "settingsAppVersionValue": "Version {version}",
   "prayerCity": "Prayer city",
@@ -623,7 +623,15 @@ const messages: Record<string, string> = {
   "quranLockTamper.usage_access_revoked": "Usage Access was turned off",
   "quranLockTamper.overlay_revoked": "Overlay permission was turned off",
   "quranLockTamper.service_stopped": "Quran Lock stopped running",
-  "listSeparator": ", "
+  "listSeparator": ", ",
+  "languageTitle": "Choose your language",
+  "languageSearch": "Search languages",
+  "languageBeta": "Beta",
+  "languageContinue": "Continue",
+  "languageRestartTitle": "Restart Jariya",
+  "languageRestartBody": "Jariya needs to restart to change the layout direction.",
+  "languageRestartNow": "Restart now",
+  "languageRestartLater": "Later"
 };
 
 export default messages;

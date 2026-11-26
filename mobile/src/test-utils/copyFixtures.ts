@@ -528,9 +528,6 @@ export const args: Args = {
     [1234, 12],
     [1234, 1234],
   ],
-  settingsLanguageValue: [
-    ["Al-Fatihah"],
-  ],
   settingsAppVersionValue: [
     ["Al-Fatihah"],
   ],

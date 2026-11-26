@@ -87,6 +87,7 @@ describe('Settings in SwiftUI', () => {
     };
     await open(copy.settingsReader, '/reader/settings');
     await open(copy.settingsDailyGoal, { pathname: '/family/daily-goal', params: { id: 'l1' } });
+    await open(copy.settingsLanguage, '/language?from=settings');
     await open(copy.settingsWhatsNew, '/account/whats-new');
     await open(copy.settingsPrivacy, '/account/privacy');
     await open(copy.settingsAcknowledgements, '/account/about');
@@ -94,9 +95,9 @@ describe('Settings in SwiftUI', () => {
     await open(copy.settingsFamily, '/family', 'navigate');
   });
 
-  it('shows current system language and app version, and omits unsupported rows', async () => {
+  it('shows the app language and version, and omits unsupported rows', async () => {
     await render(ui);
-    expect(screen.getByText(copy.settingsLanguageValue(Intl.DateTimeFormat().resolvedOptions().locale))).toBeTruthy();
+    expect(screen.getByText('English')).toBeTruthy();
     expect(screen.getByText(copy.settingsAppVersionValue(Constants.expoConfig?.version ?? '—'))).toBeTruthy();
     for (const label of [
       copy.settingsNotifications,

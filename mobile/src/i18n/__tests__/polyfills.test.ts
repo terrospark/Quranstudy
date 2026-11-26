@@ -3,6 +3,7 @@
 jest.mock('@formatjs/intl-pluralrules/should-polyfill.js', () => ({ shouldPolyfill: () => 'ar' }));
 
 it('loads the forced PluralRules polyfill with Arabic and Hausa data', () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
   require('../polyfills');
   expect(new Intl.PluralRules('ar').select(3)).toBe('few');
   expect(new Intl.PluralRules('ha').select(1)).toBe('one');

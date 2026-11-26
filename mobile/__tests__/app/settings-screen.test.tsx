@@ -107,7 +107,7 @@ describe('Settings tab', () => {
       copy.settingsProfileGroup, ...ROWS.slice(15),
     ];
     expect(seen).toEqual(expected);
-    expect(screen.getByText(copy.settingsLanguageValue(Intl.DateTimeFormat().resolvedOptions().locale))).toBeTruthy();
+    expect(screen.getByText('English')).toBeTruthy();
     expect(screen.getByText(copy.settingsAppVersionValue(Constants.expoConfig?.version ?? '—'))).toBeTruthy();
     expect(screen.getByText(copy.settingsReaderHint)).toBeTruthy();
     expect(screen.getAllByText(copy.prayerCalculationMethod)).toHaveLength(1);
