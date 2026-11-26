@@ -4,7 +4,7 @@ import { Alert, DevSettings, I18nManager } from 'react-native';
 import { useLearner } from '../state/learner';
 import { useWelcome } from '../state/welcome';
 import { formatMessage } from './format';
-import type { LanguageCode } from './generated/catalog';
+import type { LanguageCode, MessageKey } from './generated/catalog';
 import { isRtl } from './language';
 import { useInterfaceLanguage, useLanguageCode } from './store';
 
@@ -21,7 +21,7 @@ export function applyDirection(code: LanguageCode): { needsRestart: boolean } {
   return { needsRestart: I18nManager.isRTL !== rtl };
 }
 
-/** The direction the user has already been asked to restart for, so one change asks once. */
+/** The pending direction the user was last asked to restart for; null when none is pending. */
 let askedFor: boolean | null = null;
 
 /** For tests: forget earlier restart prompts. */
@@ -29,20 +29,14 @@ export function resetRestartPrompt(): void {
   askedFor = null;
 }
 
-/**
- * Ask, in `code`'s language, to restart so its direction shows. Returns false without asking if
- * this direction change was already offered (the choice is saved either way).
- */
-export function askToRestart(code: LanguageCode, onLater?: () => void): boolean {
-  const rtl = isRtl(code);
-  if (askedFor === rtl) return false;
-  askedFor = rtl;
-  const say = (key: Parameters<typeof formatMessage>[1]) => formatMessage(code, key);
+/** Ask, in `code`'s language, to restart so its direction shows. The choice is saved either way. */
+export function askToRestart(code: LanguageCode, onLater?: () => void): void {
+  askedFor = isRtl(code);
+  const say = (key: MessageKey) => formatMessage(code, key);
   Alert.alert(say('languageRestartTitle'), say('languageRestartBody'), [
     { text: say('languageRestartLater'), style: 'cancel', onPress: onLater },
     { text: say('languageRestartNow'), onPress: () => void restartForDirection() },
   ]);
-  return true;
 }
 
 /** Reload the app so a new layout direction takes effect. */
@@ -80,8 +74,17 @@ export function useStartupDirection(): boolean {
   const ready = loaded || gaveUp;
   const code = useLanguageCode();
   useEffect(() => {
-    // Also covers switching to a Learner whose language has the other direction.
-    if (ready && applyDirection(code).needsRestart) askToRestart(code);
+    if (!ready) return;
+    // Also covers switching to a Learner whose language has the other direction. The picker asks
+    // for its own saves, so a change it already asked about is not asked twice.
+    if (!applyDirection(code).needsRestart) {
+      askedFor = null;
+      return;
+    }
+    // A fresh install is on the picker with the device's language preselected; nothing is chosen
+    // yet, and the picker asks when it is.
+    const choosing = useInterfaceLanguage.getState().account === null && !useWelcome.getState().done;
+    if (!choosing && askedFor !== isRtl(code)) askToRestart(code);
   }, [ready, code]);
   return ready;
 }

@@ -7,12 +7,14 @@ import { useLearner } from '../../state/learner';
 import { currentLanguage, useInterfaceLanguage } from '../store';
 
 jest.mock('../generated/catalog', () => jest.requireActual('../../test-utils/catalogMock').catalogMock);
-jest.mock('expo-localization', () => ({ getLocales: () => [{ languageTag: 'en-US' }] }));
+let mockDevice = 'en-US';
+jest.mock('expo-localization', () => ({ getLocales: () => [{ languageTag: mockDevice }] }));
 jest.mock('expo-updates', () => ({ reloadAsync: jest.fn(() => Promise.resolve()) }));
 
 const rtl = (value: boolean) => Object.defineProperty(I18nManager, 'isRTL', { value, configurable: true });
 
 beforeEach(() => {
+  mockDevice = 'en-US';
   jest.restoreAllMocks();
   jest.spyOn(I18nManager, 'allowRTL').mockImplementation(() => {});
   jest.spyOn(I18nManager, 'forceRTL').mockImplementation(() => {});
@@ -61,12 +63,11 @@ it('stops allowing RTL for an LTR language, so an RTL-locale Android phone leave
   expect(applyDirection('en')).toEqual({ needsRestart: false });
 });
 
-it('asks once per pending direction change', () => {
+it('asks every time it is called, so a second explicit choice is not skipped', () => {
   rtl(false);
-  applyDirection('ar');
   askToRestart('ar');
   askToRestart('ar');
-  expect(Alert.alert).toHaveBeenCalledTimes(1);
+  expect(Alert.alert).toHaveBeenCalledTimes(2);
 });
 
 it('restarts the app to apply a new direction', async () => {
@@ -107,4 +108,36 @@ describe('useStartupDirection', () => {
     spy.mockRestore();
     jest.useRealTimers();
   });
+
+  it('does not ask again on its own for a change the picker already asked about', async () => {
+    rtl(false);
+    useInterfaceLanguage.setState({ account: 'en', byLearner: {} });
+    await renderHook(() => useStartupDirection());
+    await act(async () => {
+      useInterfaceLanguage.getState().setLanguage('ar', null);
+      askToRestart('ar');
+    });
+    expect(Alert.alert).toHaveBeenCalledTimes(1);
+  });
+
+  it('asks again when a declined direction is chosen a second time', async () => {
+    rtl(false);
+    useInterfaceLanguage.setState({ account: 'en', byLearner: {} });
+    await renderHook(() => useStartupDirection());
+    await act(async () => useInterfaceLanguage.getState().setLanguage('ar', null));
+    await act(async () => useInterfaceLanguage.getState().setLanguage('en', null));
+    await act(async () => useInterfaceLanguage.getState().setLanguage('ar', null));
+    expect(Alert.alert).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not ask on a fresh install before a language is chosen; the picker asks on Continue', async () => {
+    // An Arabic iPhone opens LTR until the app ships Arabic bundle localisations.
+    mockDevice = 'ar-SA';
+    rtl(false);
+    useWelcome.setState({ done: false });
+    await renderHook(() => useStartupDirection());
+    expect(I18nManager.forceRTL).toHaveBeenLastCalledWith(true);
+    expect(Alert.alert).not.toHaveBeenCalled();
+  });
 });
+

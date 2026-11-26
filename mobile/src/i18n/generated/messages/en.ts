@@ -626,6 +626,7 @@ const messages: Record<string, string> = {
   "listSeparator": ", ",
   "languageTitle": "Choose your language",
   "languageSearch": "Search languages",
+  "languageNoMatch": "No languages found",
   "languageBeta": "Beta",
   "languageContinue": "Continue",
   "languageRestartTitle": "Restart Jariya",

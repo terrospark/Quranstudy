@@ -58,7 +58,8 @@ export default function LanguageScreen() {
     // From Settings the choice is the active Learner's; during onboarding it is the Account's.
     const learnerId = fromSettings ? useLearner.getState().learnerId : null;
     useInterfaceLanguage.getState().setLanguage(selected, learnerId);
-    if (!applyDirection(selected).needsRestart || !askToRestart(selected, leave)) leave();
+    if (applyDirection(selected).needsRestart) askToRestart(selected, leave);
+    else leave();
   };
 
   return (
@@ -76,6 +77,7 @@ export default function LanguageScreen() {
         style={[styles.search, { color: j.ink, backgroundColor: j.card, borderColor: j.outline }]}
       />
       <ScrollView contentContainerStyle={styles.list} keyboardShouldPersistTaps="handled">
+        {shown.length === 0 ? <Text style={[styles.empty, { color: j.soft }]}>{say('languageNoMatch')}</Text> : null}
         {shown.map((lang) => {
           const on = lang.code === selected;
           return (
@@ -124,6 +126,7 @@ const styles = StyleSheet.create({
   names: { flex: 1, gap: 2 },
   native: { fontFamily: 'Inter-SemiBold', fontSize: 18 },
   english: { fontFamily: 'Inter-Regular', fontSize: 14 },
+  empty: { fontFamily: 'Inter-Regular', fontSize: 16, textAlign: 'center', paddingVertical: 24 },
   badge: { borderWidth: 1, borderRadius: 10, paddingHorizontal: 8, paddingVertical: 2 },
   badgeText: { fontFamily: 'Inter-Regular', fontSize: 12 },
   primary: { minHeight: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center' },

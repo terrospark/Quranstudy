@@ -626,6 +626,7 @@ const messages: Record<string, string> = {
   "listSeparator": ", ",
   "languageTitle": "Zaɓi harshenka",
   "languageSearch": "Bincika harsuna",
+  "languageNoMatch": "Ba a sami harshe ba",
   "languageBeta": "Gwaji",
   "languageContinue": "Ci gaba",
   "languageRestartTitle": "Sake kunna Jariya",

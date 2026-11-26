@@ -106,3 +106,30 @@ it('keeps existing installs out of the picker', async () => {
   await renderRouter(routes, { initialUrl: '/' });
   await waitFor(() => screen.getByText('Today screen'));
 });
+
+it('asks to restart again when the same pending direction is saved a second time', async () => {
+  useWelcome.setState({ done: true });
+  useLearner.setState({ learnerId: 'L1' });
+  await renderRouter(routes, { initialUrl: '/language?from=settings' });
+  await fireEvent.press(screen.getByRole('radio', { name: 'العربية, Arabic, Beta' }));
+  // The alert is mocked, so the picker stays open: the second press is a second explicit save.
+  await fireEvent.press(screen.getByRole('button', { name: 'متابعة' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'متابعة' }));
+  expect(Alert.alert).toHaveBeenCalledTimes(2);
+});
+
+it('leaves the entry screen even when saved onboarding state never finishes loading', async () => {
+  // The root layout already waits (with a timeout) before any screen shows; waiting again here
+  // would bring the blank screen back.
+  jest.spyOn(useWelcome.persist, 'hasHydrated').mockReturnValue(false);
+  await renderRouter(routes, { initialUrl: '/' });
+  await waitFor(() => screen.getByText('Choose your language'));
+});
+
+
+it('says so when the search matches no language', async () => {
+  await renderRouter(routes, { initialUrl: '/language' });
+  await fireEvent.changeText(screen.getByPlaceholderText('Search languages'), 'zzz');
+  expect(screen.queryAllByRole('radio')).toHaveLength(0);
+  expect(screen.getByText('No languages found')).toBeTruthy();
+});

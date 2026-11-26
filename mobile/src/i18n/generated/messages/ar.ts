@@ -626,6 +626,7 @@ const messages: Record<string, string> = {
   "listSeparator": "، ",
   "languageTitle": "اختر لغتك",
   "languageSearch": "ابحث عن لغة",
+  "languageNoMatch": "لم يُعثر على لغات",
   "languageBeta": "تجريبي",
   "languageContinue": "متابعة",
   "languageRestartTitle": "إعادة تشغيل جارية",
