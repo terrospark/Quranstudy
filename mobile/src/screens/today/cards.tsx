@@ -110,7 +110,7 @@ export function ReflectionSwift() {
           {arabic}
         </RNText>
       </RNHostView>
-      {translation.length > 0 ? <Text modifiers={[swiftFont('reading', 18), foregroundStyle(j.ink)]}>{`“${translation}”`}</Text> : null}
+      {translation.length > 0 ? <Text modifiers={[swiftFont('reading', 18, translation), foregroundStyle(j.ink)]}>{`“${translation}”`}</Text> : null}
       <Text modifiers={[swiftFont('uiMedium', 12.5), foregroundStyle(j.muted)]}>{credit}</Text>
     </SwiftCard>
   );

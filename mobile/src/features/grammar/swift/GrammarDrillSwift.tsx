@@ -205,7 +205,7 @@ function Explanation({ v }: { v: QuestionView }) {
         {/* Before an answer this holds the longer line, so the reserved space fits either. */}
         <Text modifiers={[swiftFont('uiSemiBold', 16), foregroundStyle(colour)]}>{v.answered ? status : copy.grammarWrong}</Text>
       </HStack>
-      <Text modifiers={[swiftFont('reading', 18), foregroundStyle(showBody ? j.ink : j.soft), accessibilityHidden(!v.answered), ...fade(v.answered)]}>
+      <Text modifiers={[swiftFont('reading', 18, explanation), foregroundStyle(showBody ? j.ink : j.soft), accessibilityHidden(!v.answered), ...fade(v.answered)]}>
         {explanation}
       </Text>
     </VStack>

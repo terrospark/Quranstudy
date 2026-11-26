@@ -38,3 +38,13 @@ describe('AccessibleTextInput', () => {
     expect(styleOf('i').fontWeight).toBe('500');
   });
 });
+
+it('draws serif text the serif cannot draw in the system font', async () => {
+  await render(<AccessibleText testID="t" style={{ fontFamily: 'CrimsonPro-Regular' }}>ɗaya</AccessibleText>);
+  expect(styleOf('t').fontFamily).toBeUndefined();
+  expect(styleOf('t').fontWeight).toBe('400');
+});
+it('checks every string piece of mixed children', async () => {
+  await render(<AccessibleText testID="t" style={{ fontFamily: 'CrimsonPro-Regular' }}>{'Aya '}{3}{' ƙ'}</AccessibleText>);
+  expect(styleOf('t').fontFamily).toBeUndefined();
+});

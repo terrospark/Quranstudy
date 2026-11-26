@@ -6,7 +6,6 @@ import {
   buttonBorderShape,
   buttonStyle,
   controlSize,
-  font,
   foregroundStyle,
   frame,
   multilineTextAlignment,
@@ -82,7 +81,7 @@ export function QuizSwift({ mode, count, chapter, from, to, onClose }: Props) {
             ) : (
               <Text
                 modifiers={[
-                  font({ family: 'CrimsonPro-Regular', size: 24 }),
+                  swiftFont('reading', 24, prompt),
                   foregroundStyle(j.ink),
                   multilineTextAlignment('center'),
                   frame({ maxWidth: Infinity }),

@@ -50,9 +50,25 @@ const systemWeights: Readonly<Record<string, FontWeight>> = Object.freeze({
 const bolder: Readonly<Record<FontWeight, FontWeight>> = Object.freeze({ '400': '500', '500': '600', '600': '700', '700': '700' });
 
 /** A logical family (a `type` token value) as what the platform should draw. No fontFamily means the system font. */
-export function resolveFont(family: string | undefined, boldText: boolean): ResolvedFont {
+/** The reading serif's weights, for when the system font stands in for it. */
+const serifWeights: Readonly<Record<string, FontWeight>> = Object.freeze({ 'CrimsonPro-Regular': '400', 'CrimsonPro-SemiBold': '600' });
+
+// Crimson Pro covers Latin, Latin Extended-A, Vietnamese and common punctuation
+// (ranges read from the file with `fc-query --format='%{charset}'`). It has no Hausa hooked letters, Arabic or Cyrillic.
+const SERIF_GAP = /[^\s\u0020-\u017e\u1ea0-\u1ef9\u2010-\u2026\u2030-\u203a\u2122]/u;
+
+/** True when the reading serif has every character of `text`. */
+export function serifCanDraw(text: string): boolean {
+  return !SERIF_GAP.test(text);
+}
+
+/**
+ * Logical family to what the platform draws. Pass `text` for serif text that is not a fixed English
+ * string: text the serif cannot draw goes to the system font whole, so no letter falls back alone.
+ */
+export function resolveFont(family: string | undefined, boldText: boolean, text?: string): ResolvedFont {
   if (!family) return {};
-  const weight = systemWeights[family];
+  const weight = systemWeights[family] ?? (text !== undefined && !serifCanDraw(text) ? serifWeights[family] : undefined);
   if (weight) return { fontWeight: boldText ? bolder[weight] : weight };
   return { fontFamily: fontFamilyForAccessibility(family, boldText) };
 }

@@ -84,7 +84,7 @@ export function SwiftMessage({
   return (
     <VStack spacing={16} modifiers={[frame({ maxWidth: Infinity }), padding({ top: 32 })]}>
       <Text
-        modifiers={[swiftFont('reading', 20), foregroundStyle(j.soft), multilineTextAlignment('center'), frame({ maxWidth: Infinity })]}
+        modifiers={[swiftFont('reading', 20, text), foregroundStyle(j.soft), multilineTextAlignment('center'), frame({ maxWidth: Infinity })]}
       >
         {text}
       </Text>

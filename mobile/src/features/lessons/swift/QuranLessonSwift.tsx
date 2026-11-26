@@ -108,7 +108,7 @@ export function QuranLessonSwift({ lessonId, onClose }: { lessonId: string; onCl
                 <Text modifiers={[swiftFont('ui', 14), foregroundStyle(j.soft)]}>{seg.gloss}</Text>
               </HStack>
             ))}
-            <Text modifiers={[swiftFont('reading', 17), foregroundStyle(j.ink)]}>{item.grammarNote}</Text>
+            <Text modifiers={[swiftFont('reading', 17, item.grammarNote), foregroundStyle(j.ink)]}>{item.grammarNote}</Text>
           </VStack>
         </SwiftCard>
         {item.root && item.rootSiblings && item.rootSiblings.length > 0 ? (
@@ -196,7 +196,7 @@ export function QuranLessonSwift({ lessonId, onClose }: { lessonId: string; onCl
               >
                 {feedback.status}
               </Text>
-              <Text modifiers={[swiftFont('reading', 17), foregroundStyle(j.ink)]}>{feedback.body}</Text>
+              <Text modifiers={[swiftFont('reading', 17, feedback.body), foregroundStyle(j.ink)]}>{feedback.body}</Text>
             </VStack>
           </SwiftCard>
         ) : null}
@@ -238,7 +238,7 @@ export function QuranLessonSwift({ lessonId, onClose }: { lessonId: string; onCl
                 </Button>
               ))}
             </HStack>
-            <Text modifiers={[swiftFont('reading', 16), foregroundStyle(j.soft)]}>{v.apply.translation}</Text>
+            <Text modifiers={[swiftFont('reading', 16, v.apply.translation), foregroundStyle(j.soft)]}>{v.apply.translation}</Text>
             <SwiftPlayAyahButton chapter={v.apply.chapter} verseKey={v.apply.verseKey} />
           </VStack>
         </SwiftCard>

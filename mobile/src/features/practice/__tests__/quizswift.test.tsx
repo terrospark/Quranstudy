@@ -76,7 +76,8 @@ describe('QuizSwift', () => {
     expect(StyleSheet.flatten(arabicPrompt.props.style).fontFamily).toBe('AmiriQuran');
     await screen.unmount();
     await render(ui({ mode: 'word' }));
-    expect(mod(screen.getByText('كِتَاب'), 'font')).toMatchObject({ family: 'CrimsonPro-Regular' });
+    // The serif has no Arabic, so an Arabic prompt in word mode falls back to the system font.
+    expect(mod(screen.getByText('كِتَاب'), 'font')).not.toHaveProperty('family');
   });
 
   it('a correct tap sends the answer once, shows Next, and locks every option', async () => {

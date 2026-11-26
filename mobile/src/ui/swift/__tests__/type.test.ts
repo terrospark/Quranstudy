@@ -24,3 +24,8 @@ describe('swiftFont', () => {
     expect(params(swiftFont('readingBold', 17))).toEqual({ family: 'CrimsonPro-SemiBold', size: 17 });
   });
 });
+
+it('falls back to the system font when the serif cannot draw the text', () => {
+  expect(JSON.stringify(swiftFont('reading', 18, 'ɗaya'))).not.toContain('CrimsonPro');
+  expect(JSON.stringify(swiftFont('reading', 18, 'one'))).toContain('CrimsonPro-Regular');
+});

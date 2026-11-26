@@ -93,7 +93,7 @@ export function GrammarSummarySwift({ v }: { v: SummaryView }) {
               {m.arabic ? (
                 <HostedArabic text={m.arabic.split('____').join(' … ')} size={22} align="right" />
               ) : m.english ? (
-                <Text modifiers={[swiftFont('reading', 18), foregroundStyle(j.ink)]}>{`“${m.english}”`}</Text>
+                <Text modifiers={[swiftFont('reading', 18, m.english), foregroundStyle(j.ink)]}>{`“${m.english}”`}</Text>
               ) : null}
               <Text modifiers={[swiftFont('ui', 14), foregroundStyle(j.soft)]}>{m.prompt}</Text>
               {isArabic(m.rightAnswer) ? (

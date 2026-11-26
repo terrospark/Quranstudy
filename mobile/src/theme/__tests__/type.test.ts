@@ -1,5 +1,5 @@
 import { fonts } from '../fonts';
-import { resolveFont, scale, type, typeForAccessibility } from '../type';
+import { resolveFont, scale, serifCanDraw, type, typeForAccessibility } from '../type';
 
 // The project has no Node typings, so describe the few calls used here.
 const fs = jest.requireActual('fs') as { readdirSync(dir: string): string[] };
@@ -70,5 +70,21 @@ describe('resolveFont', () => {
     const bold = typeForAccessibility(true);
     expect(bold.ui).toBe('Inter-Regular');
     expect(bold.reading).toBe('CrimsonPro-SemiBold');
+  });
+});
+
+describe('serif fallback', () => {
+  it('serif draws English and Turkish, not Hausa hooked letters or Arabic', () => {
+    expect(serifCanDraw('Guide us to the straight path — “Âmin”')).toBe(true);
+    expect(serifCanDraw('Doğru yola ilet')).toBe(true);
+    expect(serifCanDraw('Ka shiryar da mu ga hanya madaidaiciya, ɗa ƙ')).toBe(false);
+    expect(serifCanDraw('اهدنا الصراط')).toBe(false);
+  });
+  it('resolveFont swaps the serif for the system font when the text does not fit', () => {
+    expect(resolveFont('CrimsonPro-Regular', false, 'ɗaya')).toEqual({ fontWeight: '400' });
+    expect(resolveFont('CrimsonPro-SemiBold', false, 'ɗaya')).toEqual({ fontWeight: '600' });
+    expect(resolveFont('CrimsonPro-Regular', true, 'ɗaya')).toEqual({ fontWeight: '500' });
+    expect(resolveFont('CrimsonPro-Regular', false, 'one')).toEqual({ fontFamily: 'CrimsonPro-Regular' });
+    expect(resolveFont('AmiriQuran', false, 'ɗaya')).toEqual({ fontFamily: 'AmiriQuran' });
   });
 });
