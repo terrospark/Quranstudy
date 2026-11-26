@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import { router } from 'expo-router';
-import { Gauge, HStack, Image, ProgressView, Spacer, Text, VStack } from '@expo/ui/swift-ui';
+import { HStack, Image, ProgressView, Spacer, Text, VStack } from '@expo/ui/swift-ui';
 import {
   accessibilityLabel,
   foregroundStyle,
@@ -28,8 +28,8 @@ import {
   SwiftScreen,
   swiftFont,
   SwiftSectionLabel,
-  ringModifiers,
 } from '../../ui/swift';
+import { readableDate } from '../../i18n/dates';
 import { formatDuration } from './JourneyNative';
 
 const pct = (v: number) => Math.round(Math.min(1, Math.max(0, v)) * 100);
@@ -49,23 +49,21 @@ function PendingSyncNotice() {
   );
 }
 
-function Ring({
-  value,
-  color,
-  caption,
-  subtitle,
-}: {
-  value: number;
-  color: string;
-  caption: string;
-  subtitle?: string;
-}) {
+/** One habit measure as a labelled bar: the name, the percentage, and what it counts. */
+function Bar({ value, color, caption, subtitle, testID }: { value: number; color: string; caption: string; subtitle: string; testID: string }) {
   const j = useJariya();
   return (
-    <VStack alignment="center" spacing={5}>
-      <Gauge value={value} min={0} max={1} modifiers={ringModifiers(62, color, `${caption}: ${pct(value)}%`)} />
-      <Text modifiers={[swiftFont('uiSemiBold', 13), foregroundStyle(j.ink)]}>{caption}</Text>
-      {subtitle ? <Text modifiers={[swiftFont('ui', 11), foregroundStyle(j.muted)]}>{subtitle}</Text> : null}
+    <VStack alignment="leading" spacing={6} testID={testID} modifiers={[frame({ maxWidth: Infinity })]}>
+      <HStack alignment="center">
+        <Text modifiers={[swiftFont('uiMedium', 15), foregroundStyle(j.ink)]}>{caption}</Text>
+        <Spacer />
+        <Text modifiers={[swiftFont('uiSemiBold', 15), foregroundStyle(j.ink)]}>{`${pct(value)}%`}</Text>
+      </HStack>
+      <ProgressView
+        value={Math.min(1, Math.max(0, value))}
+        modifiers={[progressViewStyle('linear'), tint(color), accessibilityLabel(`${caption}: ${pct(value)}%`)]}
+      />
+      <Text modifiers={[swiftFont('ui', 13), foregroundStyle(j.muted)]}>{subtitle}</Text>
     </VStack>
   );
 }
@@ -243,25 +241,30 @@ function JourneyContent({ profile }: { profile: LearnerProfile }) {
 
       {/* Habit: consistency and goal completion kept separate (spec :141-142), then the streak. */}
       <SwiftCard label={copy.journeyHafizProfile} testID="journey-rings">
-        <HStack spacing={16} alignment="center">
-          <Ring
+        <VStack spacing={16} alignment="leading">
+          <Bar
+            testID="journey-bar-consistency"
             value={consistency}
             color={j.teal}
             caption={copy.journeyConsistency}
-            subtitle={`${habit?.qualifying_days_28 ?? 0}/28d active`}
+            subtitle={`${habit?.qualifying_days_28 ?? 0} of the last 28 days`}
           />
-          <Ring
+          <Bar
+            testID="journey-bar-completion"
             value={completion}
             color={j.gold}
             caption={copy.journeyGoalCompletion}
-            subtitle={`${habit?.qualifying_days_7 ?? 0}/7d this week`}
+            subtitle={`${habit?.qualifying_days_7 ?? 0} of the last 7 days`}
           />
-        </HStack>
-        <VStack spacing={6} testID="journey-streak">
-          <Row label={copy.journeyStreak} value={copy.streakDays(streak?.current ?? 0)} />
-          <Row label={copy.journeyLongestStreak} value={`${streak?.longest ?? 0}`} />
-          {streak?.lastCompleted ? <Row label={copy.journeyLastRead} value={streak.lastCompleted} /> : null}
         </VStack>
+        {/* A streak of zero is not shown: nothing to celebrate, and nothing to scold. */}
+        {(streak?.current ?? 0) > 0 || (streak?.longest ?? 0) > 0 || streak?.lastCompleted ? (
+          <VStack spacing={6} testID="journey-streak">
+            {(streak?.current ?? 0) > 0 ? <Row label={copy.journeyStreak} value={copy.streakDays(streak?.current ?? 0)} /> : null}
+            {(streak?.longest ?? 0) > 0 ? <Row label={copy.journeyLongestStreak} value={`${streak?.longest ?? 0}`} /> : null}
+            {streak?.lastCompleted ? <Row label={copy.journeyLastRead} value={readableDate(streak.lastCompleted)} /> : null}
+          </VStack>
+        ) : null}
         <Text modifiers={[swiftFont('ui', 12), foregroundStyle(j.muted)]}>{copy.journeyTagline}</Text>
       </SwiftCard>
 
@@ -418,7 +421,7 @@ function JourneyContent({ profile }: { profile: LearnerProfile }) {
           {badges.length || lessons.length ? (
             <>
               {badges.map((b) => (
-                <Row key={b.badgeKey} label={labelOf(b.badgeKey)} value={b.awardedAt.slice(0, 10)} />
+                <Row key={b.badgeKey} label={labelOf(b.badgeKey)} value={readableDate(b.awardedAt)} />
               ))}
               {lessons.length ? (
                 <Row label={copy.journeyLessons} value={`${lessons.length}`} />
@@ -449,7 +452,7 @@ function JourneyContent({ profile }: { profile: LearnerProfile }) {
               {planHistory.slice(0, 7).map((p) => (
                 <Row
                   key={p.id}
-                  label={p.date}
+                  label={readableDate(p.date)}
                   value={`${p.activitiesCompleted}/${p.activitiesTotal} ${copy.journeyPlanDay}`}
                 />
               ))}

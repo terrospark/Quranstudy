@@ -74,4 +74,37 @@ describe('Journey screens (QHVLE Phase 5)', () => {
     expect(screen.getByTestId('journey-stages')).toBeTruthy();
     expect(screen.getAllByText('Not yet assessed').length).toBeGreaterThan(0);
   });
+
+  const withStreak = (current: number) => ({
+    ...mockProfile,
+    streak: { current, longest: current, graceAvailable: false, lastCompleted: '2026-11-18' },
+    badges: [{ badgeKey: 'first_khatmah', awardedAt: '2026-11-02T08:00:00.000Z' }],
+  });
+
+  describe.each([
+    ['native', JourneyNative],
+    ['SwiftUI', JourneySwift],
+  ])('Progress reads calmly (%s)', (_name, Screen) => {
+    it('shows habit as two labelled bars, not rings', async () => {
+      await render(wrap(<Screen />));
+      expect(screen.getByTestId('journey-bar-consistency')).toBeTruthy();
+      expect(screen.getByTestId('journey-bar-completion')).toBeTruthy();
+      expect(screen.getAllByText('75%').length).toBeGreaterThan(0);
+    });
+
+    it('never shows a streak of zero', async () => {
+      mockUseLearnerProfile.mockReturnValue({ data: withStreak(0), isLoading: false, error: null, refetch: jest.fn() });
+      await render(wrap(<Screen />));
+      expect(screen.queryByText('0 days flowing')).toBeNull();
+      expect(screen.queryByText('Current streak')).toBeNull();
+      expect(screen.queryByText('Best streak')).toBeNull();
+    });
+
+    it('writes dates for people', async () => {
+      mockUseLearnerProfile.mockReturnValue({ data: withStreak(4), isLoading: false, error: null, refetch: jest.fn() });
+      await render(wrap(<Screen />));
+      expect(screen.queryByText('2026-11-18')).toBeNull();
+      expect(screen.getAllByText('Nov 18, 2026').length).toBeGreaterThan(0);
+    });
+  });
 });

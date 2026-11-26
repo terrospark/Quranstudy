@@ -23,7 +23,7 @@ import { OrnamentDivider } from '../../ui/OrnamentDivider';
 import { ProfileButton } from '../../ui/ProfileButton';
 import { Card } from '../../ui/primitives/Card';
 import { ProgressLine } from '../../ui/ProgressLine';
-import { ProgressRing } from '../../ui/primitives/ProgressRing';
+import { readableDate } from '../../i18n/dates';
 
 const pct = (v: number) => Math.round(Math.min(1, Math.max(0, v)) * 100);
 const unknown = (v: number | null, suffix = '%') => (v === null ? copy.journeyNotAssessed : `${pct(v)}${suffix}`);
@@ -39,21 +39,25 @@ export function formatDuration(seconds: number | null | undefined): string {
   return `${mins}m`;
 }
 
-function Ring({ value, caption, subtitle }: { value: number; caption: string; subtitle?: string }) {
+/** One habit measure as a labelled bar: the name, the percentage, and what it counts. */
+function HabitBar({ value, caption, subtitle, color, testID }: { value: number; caption: string; subtitle: string; color: string; testID: string }) {
   const j = useJariya();
   const percentage = pct(value);
   return (
-    <View style={styles.ring}>
-      <View style={styles.ringGraphic}>
-        <ProgressRing value={value} size={74} label={`${caption}: ${percentage}%`} />
-        <View pointerEvents="none" style={styles.ringCenterOverlay}>
-          <Text allowFontScaling={false} style={[styles.ringPercentText, { color: j.ink }]}>
-            {`${percentage}%`}
-          </Text>
-        </View>
+    <View testID={testID} style={styles.dimBlock}>
+      <View style={styles.dimHeader}>
+        <Text style={[styles.habitCaption, { color: j.ink }]}>{caption}</Text>
+        <Text style={[styles.habitCaption, { color: j.ink }]}>{`${percentage}%`}</Text>
       </View>
-      <Text style={[styles.ringCaption, { color: j.ink }]}>{caption}</Text>
-      {subtitle ? <Text style={[styles.ringSub, { color: j.muted }]}>{subtitle}</Text> : null}
+      <View
+        accessible
+        accessibilityRole="progressbar"
+        accessibilityLabel={`${caption}: ${percentage}%`}
+        style={[styles.dimTrack, { backgroundColor: j.track }]}
+      >
+        <View style={[styles.dimFill, { backgroundColor: color, width: `${percentage}%` }]} />
+      </View>
+      <Text style={[styles.habitSub, { color: j.muted }]}>{subtitle}</Text>
     </View>
   );
 }
@@ -320,18 +324,20 @@ function JourneyContent({ profile }: { profile: LearnerProfile }) {
 
       {/* Consistency & Goal Completion kept distinct */}
       <Card style={styles.card} testID="journey-rings">
-        <View style={styles.rings}>
-          <Ring
-            value={(habit?.consistency_28d ?? 0) / 100}
-            caption={copy.journeyConsistency}
-            subtitle={`${habit?.qualifying_days_28 ?? 0}/28 days active`}
-          />
-          <Ring
-            value={(habit?.goal_completion_28d ?? 0) / 100}
-            caption={copy.journeyGoalCompletion}
-            subtitle={`${habit?.qualifying_days_7 ?? 0}/7 this week`}
-          />
-        </View>
+        <HabitBar
+          testID="journey-bar-consistency"
+          value={(habit?.consistency_28d ?? 0) / 100}
+          color={j.teal}
+          caption={copy.journeyConsistency}
+          subtitle={`${habit?.qualifying_days_28 ?? 0} of the last 28 days`}
+        />
+        <HabitBar
+          testID="journey-bar-completion"
+          value={(habit?.goal_completion_28d ?? 0) / 100}
+          color={j.gold}
+          caption={copy.journeyGoalCompletion}
+          subtitle={`${habit?.qualifying_days_7 ?? 0} of the last 7 days`}
+        />
         <Text style={[styles.subtle, { color: j.muted }]}>
           Consistent days & completed goals over the last 28 days
         </Text>
@@ -372,20 +378,23 @@ function JourneyContent({ profile }: { profile: LearnerProfile }) {
         </View>
       </Card>
 
+      {/* A streak of zero is not shown: nothing to celebrate, and nothing to scold. */}
+      {(streak?.current ?? 0) > 0 || (streak?.longest ?? 0) > 0 || streak?.lastCompleted || habit?.last_qualifying_date ? (
       <Card style={styles.card} testID="journey-streak">
         <View style={styles.cardHeaderRow}>
-          <Text style={[styles.planTitle, { color: j.ink, marginBottom: 0 }]}>{copy.journeyStreak}</Text>
+          <Text style={[styles.planTitle, { color: j.ink, marginBottom: 0 }]}>{copy.journeyReading}</Text>
           {streak?.graceAvailable ? (
             <View style={[styles.graceBadge, { backgroundColor: j.goldFaint }]}>
               <Text style={[styles.graceBadgeText, { color: j.goldText }]}>Grace shield ready</Text>
             </View>
           ) : null}
         </View>
-        <Row label={copy.journeyStreak} value={`${streak?.current ?? 0}`} highlight />
-        <Row label={copy.journeyLongestStreak} value={`${streak?.longest ?? 0}`} />
-        {streak?.lastCompleted ? <Row label={copy.journeyLastRead} value={streak.lastCompleted} /> : null}
-        {habit?.last_qualifying_date ? <Row label="Last qualifying session" value={habit.last_qualifying_date} /> : null}
+        {(streak?.current ?? 0) > 0 ? <Row label={copy.journeyStreak} value={copy.streakDays(streak?.current ?? 0)} highlight /> : null}
+        {(streak?.longest ?? 0) > 0 ? <Row label={copy.journeyLongestStreak} value={`${streak?.longest ?? 0}`} /> : null}
+        {streak?.lastCompleted ? <Row label={copy.journeyLastRead} value={readableDate(streak.lastCompleted)} /> : null}
+        {habit?.last_qualifying_date ? <Row label="Last qualifying session" value={readableDate(habit.last_qualifying_date)} /> : null}
       </Card>
+      ) : null}
 
       {activity.length ? (
         <Card style={styles.card} testID="journey-activity">
@@ -543,7 +552,7 @@ function JourneyContent({ profile }: { profile: LearnerProfile }) {
       >
         {badges.length || lessons.length ? (
           <>
-            {badges.map((b) => <Row key={b.badgeKey} label={labelOf(b.badgeKey)} value={b.awardedAt.slice(0, 10)} />)}
+            {badges.map((b) => <Row key={b.badgeKey} label={labelOf(b.badgeKey)} value={readableDate(b.awardedAt)} />)}
             {lessons.length ? <Row label={copy.journeyLessons} value={`${lessons.length}`} /> : null}
           </>
         ) : (
@@ -565,7 +574,7 @@ function JourneyContent({ profile }: { profile: LearnerProfile }) {
       {planHistory.length ? (
         <Section title={copy.journeyPlanHistory} badge={`${planHistory.length}d`}>
           {planHistory.slice(0, 7).map((p) => (
-            <Row key={p.id} label={p.date} value={`${p.activitiesCompleted}/${p.activitiesTotal} ${copy.journeyPlanDay}`} />
+            <Row key={p.id} label={readableDate(p.date)} value={`${p.activitiesCompleted}/${p.activitiesTotal} ${copy.journeyPlanDay}`} />
           ))}
         </Section>
       ) : null}
@@ -650,6 +659,8 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 5 },
   rowLabel: { fontSize: 14 * MAX_FONT_SCALE, textTransform: 'capitalize' },
   rowValue: { fontSize: 14 * MAX_FONT_SCALE, fontWeight: '600' },
+  habitCaption: { fontFamily: 'Inter-Medium', fontSize: 15 },
+  habitSub: { fontFamily: 'Inter-Regular', fontSize: 13 },
   dimBlock: { gap: 5, paddingVertical: 4 },
   dimHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   dimTrack: { height: 6, borderRadius: 3, overflow: 'hidden' },
