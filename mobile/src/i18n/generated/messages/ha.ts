@@ -115,6 +115,8 @@ const messages: Record<string, string> = {
   "continueFrom": "{surah}, daga aya {ayah}",
   "review": "Bita {n}",
   "continueReading": "Ci gaba da karatu",
+  "todayPortion": "Karatun yau",
+  "exploreReflect": "Bincika ka yi tunani",
   "riverTitle.afterFajr": "Kogin iyali na safiyar yau",
   "riverTitle.midday": "Kogin iyali na yau",
   "riverTitle.maghrib": "Kogin iyali na daren yau",

@@ -115,6 +115,8 @@
   "continueFrom": "{surah}، من الآية {ayah}",
   "review": "مراجعة {n}",
   "continueReading": "تابع القراءة",
+  "todayPortion": "ورد اليوم",
+  "exploreReflect": "استكشف وتدبّر",
   "riverTitle_afterFajr": "نهر العائلة هذا الصباح",
   "riverTitle_midday": "نهر العائلة اليوم",
   "riverTitle_maghrib": "نهر العائلة الليلة",

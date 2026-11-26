@@ -115,6 +115,8 @@ const messages: Record<string, string> = {
   "continueFrom": "{surah}, from ayah {ayah}",
   "review": "Review {n}",
   "continueReading": "Continue reading",
+  "todayPortion": "Today's portion",
+  "exploreReflect": "Explore and reflect",
   "riverTitle.afterFajr": "This morning's family flow",
   "riverTitle.midday": "Today's family flow",
   "riverTitle.maghrib": "Tonight's family flow",

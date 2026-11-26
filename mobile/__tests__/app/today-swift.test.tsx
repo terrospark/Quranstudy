@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import Today from '../../app/(tabs)/today';
@@ -192,7 +192,7 @@ describe('Today in SwiftUI', () => {
     }
   });
 
-  it('the Today bar greets the learner, shows the streak and today\'s progress toward the goal', async () => {
+  it('the Today bar greets the learner and shows the streak; progress is in the portion card', async () => {
     jest.useFakeTimers({ now: new Date(2026, 10, 9, 21, 0), doNotFake: ['setTimeout', 'setInterval', 'setImmediate', 'nextTick', 'queueMicrotask'] });
     try {
       await render(ui);
@@ -200,7 +200,7 @@ describe('Today in SwiftUI', () => {
       expect(screen.getByText('Assalamu alaykum, Aisha')).toBeTruthy();
       expect(screen.getByText('After Isha · Monday')).toBeTruthy();
       expect(screen.getByRole('button', { name: '5 days flowing' })).toBeTruthy();
-      const bar = screen.getByRole('progressbar', { name: "Today's goal: 4 of 10 ayat" });
+      const bar = screen.getByRole('progressbar', { name: '4 of 10 ayat read' });
       expect(bar.props.accessibilityValue.now).toBeCloseTo(0.4);
     } finally {
       jest.useRealTimers();
@@ -348,5 +348,43 @@ describe('Today in SwiftUI', () => {
     await render(ui);
     // useTabContentInset() is 0 on an iOS 26 phone (the system insets its own bar); insets.bottom 0 in this harness.
     expect(screen.getByTestId('swift-bottom-clearance').props.minLength).toBe(16);
+  });
+});
+
+describe('Today: one clear next step', () => {
+  it("leads with today's portion: the session button sits in the portion card", async () => {
+    useDailySession.setState({ byLearner: {} });
+    await render(ui);
+    const hero = screen.getByTestId('your-stream');
+    expect(within(hero).getByText("Today's portion")).toBeTruthy();
+    expect(within(hero).getByRole('button', { name: "Start today's session" })).toBeTruthy();
+    expect(within(hero).getByRole('button', { name: 'Continue reading' })).toBeTruthy();
+  });
+
+  it('has no Resume shortcut (the portion card continues reading) and no shouting labels', async () => {
+    await render(ui);
+    expect(screen.queryByRole('button', { name: 'Resume reading' })).toBeNull();
+    expect(screen.getAllByRole('button', { name: 'Open Qibla compass' }).length).toBeGreaterThan(0);
+    expect(screen.queryByText('DAILY PRACTICE')).toBeNull();
+    expect(screen.queryByText('DAILY READING')).toBeNull();
+  });
+
+  it('shows the family river only when there is a family', async () => {
+    (useMe as jest.Mock).mockReturnValue(query({ data: { ...me, learners: [me.learners[0]] } }));
+    await render(ui);
+    expect(screen.queryByTestId('river-svg', { includeHiddenElements: true })).toBeNull();
+    expect(screen.getByTestId('your-stream')).toBeTruthy();
+  });
+
+  it('never shows a streak of zero', async () => {
+    setDailyPortions({ l1: { ...dailyPortion(0), streak: { current: 0, longest: 0, graceAvailable: true, graceUsedOn: null } }, l2: dailyPortion(3) });
+    await render(ui);
+    expect(screen.queryByRole('button', { name: /days? flowing/ })).toBeNull();
+  });
+
+  it('shows progress once, in the portion card', async () => {
+    await render(ui);
+    expect(screen.queryByRole('progressbar', { name: /Today's goal/ })).toBeNull();
+    expect(screen.getByRole('progressbar', { name: '4 of 10 ayat read' })).toBeTruthy();
   });
 });

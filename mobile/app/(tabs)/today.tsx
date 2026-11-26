@@ -12,7 +12,6 @@ import { RIVER_HEIGHT } from '../../src/features/river/layout';
 import { RiverView } from '../../src/features/river/RiverView';
 import { WeekDrops } from '../../src/features/river/WeekDrops';
 import { YourStreamCard } from '../../src/features/river/YourStreamCard';
-import { SessionButton } from '../../src/features/session/SessionButton';
 import { RootOfTheDayCard } from '../../src/features/roots/RootOfTheDayCard';
 import { MemorizeCard } from '../../src/features/today/MemorizeCard';
 import { ReflectionCard } from '../../src/features/today/ReflectionCard';
@@ -29,7 +28,6 @@ import { withAlpha } from '../../src/theme/contrast';
 import { useTabContentInset } from '../../src/ui/NowPlaying';
 import { OrnamentDivider } from '../../src/ui/OrnamentDivider';
 import { ProfileButton } from '../../src/ui/ProfileButton';
-import { useReaderPosition } from '../../src/state/readerPosition';
 import { ShimmerList } from '../../src/ui/Shimmer';
 import { rippleRefreshControl } from '../../src/ui/ripple/RippleRefresh';
 import { TodaySwift } from '../../src/screens/today/TodaySwift';
@@ -47,9 +45,7 @@ export default function Today() {
 
 function QuickActionsStrip() {
   const j = useJariya();
-  const lastReaderPath = useReaderPosition((s) => s.lastReaderPath);
   const actions: readonly { label: string; a11y: string; icon: IconName; route: string }[] = [
-    { label: 'Resume', a11y: 'Resume reading', icon: 'book', route: lastReaderPath ?? '/reader/1' },
     { label: 'Lessons', a11y: 'Open Quranic Arabic lesson', icon: 'sparkle', route: '/practice/lesson?id=stage1-lesson-1' },
     { label: 'Hifz', a11y: 'Open Hifz memorization', icon: 'target', route: '/hifz' },
     { label: 'Qibla', a11y: 'Open Qibla compass', icon: 'map', route: '/prayer/qibla' },
@@ -171,20 +167,27 @@ export function TodayNative() {
       refreshControl={rippleRefreshControl(j, refresh, refreshing)}
     >
       <View style={styles.stack}>
-        <QuickActionsStrip />
-        <PrayerCard />
-        {guest ? <GuestNudgeCard /> : null}
-        {guest ? null : <SectionHeading title="Daily Practice" />}
-        {activeId && activeDailyPortion && !activeDailyPortion.isPending && !due.isPending && (
-          <SessionButton learnerId={activeId} portion={activeDailyPortion.data?.portion ?? null} dueCount={due.data?.length ?? 0} />
+        {activeId && activeDailyPortion && (
+          <YourStreamCard
+            learnerId={activeId}
+            state={activeDailyPortion.data}
+            error={activeDailyPortion.data ? null : activeDailyPortion.error}
+            onRetry={() => void activeDailyPortion.refetch()}
+            dueCount={due.data?.length ?? 0}
+            sessionReady={!activeDailyPortion.isPending && !due.isPending}
+          />
         )}
+        {guest ? <GuestNudgeCard /> : null}
+        <PrayerCard />
+        <QuickActionsStrip />
         {guest ? null : meFailed && me.error ? (
           <ErrorCard error={me.error} onRetry={() => void me.refetch()} />
         ) : !me.data || !settled ? (
           <View style={styles.pad}>
             <ShimmerList rows={1} rowHeight={RIVER_HEIGHT} />
           </View>
-        ) : (
+        ) : learners.length > 1 ? (
+          // The river is the family's picture and its learner switcher; one learner has no use for it.
           <RiverView
             learners={learners.map((l, i) => ({
               id: l.id,
@@ -195,16 +198,7 @@ export function TodayNative() {
             activeId={activeId}
             onPick={choose}
           />
-        )}
-        {activeId && activeDailyPortion && (
-          <YourStreamCard
-            learnerId={activeId}
-            state={activeDailyPortion.data}
-            error={activeDailyPortion.data ? null : activeDailyPortion.error}
-            onRetry={() => void activeDailyPortion.refetch()}
-            dueCount={due.data?.length ?? 0}
-          />
-        )}
+        ) : null}
         {history.data && (
           <Card style={styles.weekCard}>
             <View accessibilityLabel="This week" style={styles.week}>
@@ -220,7 +214,7 @@ export function TodayNative() {
         <View style={styles.pad}>
           <OrnamentDivider />
         </View>
-        <SectionHeading title="Explore & Reflect" />
+        <SectionHeading title={copy.exploreReflect} />
         <RootOfTheDayCard />
         {guest ? <GuestAccountCard /> : <MemorizeCard />}
         <ReflectionCard />
@@ -259,15 +253,7 @@ const styles = StyleSheet.create({
     fontFamily: 'Inter-SemiBold',
     fontSize: 12,
   },
-  sectionHeading: {
-    paddingHorizontal: 22,
-    paddingTop: 4,
-    marginBottom: -4,
-    fontFamily: 'Inter-SemiBold',
-    fontSize: 12,
-    letterSpacing: 0.7,
-    textTransform: 'uppercase',
-  },
+  sectionHeading: { paddingHorizontal: 22, paddingTop: 4, marginBottom: -4, fontFamily: 'Inter-Medium', fontSize: 13 },
   weekCard: { marginHorizontal: 20, paddingHorizontal: 18, paddingVertical: 14 },
   week: {
     flexDirection: 'row',

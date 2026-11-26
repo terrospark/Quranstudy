@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import Today from '../../app/(tabs)/today';
@@ -468,5 +468,31 @@ describe('Today: the daily session button', () => {
     setDailyPortions({ l1: dailyPortion(4), l2: dailyPortion(7, true) });
     await render(ui);
     expect(screen.getByRole('button', { name: "Start today's session" })).toBeTruthy();
+  });
+});
+
+describe('Today: one clear next step', () => {
+  it("leads with today's portion: the session button sits in the portion card", async () => {
+    useDailySession.setState({ byLearner: {} });
+    await render(ui);
+    const hero = screen.getByTestId('your-stream');
+    expect(within(hero).getByText("Today's portion")).toBeTruthy();
+    expect(within(hero).getByRole('button', { name: "Start today's session" })).toBeTruthy();
+    expect(within(hero).getByRole('button', { name: 'Continue reading' })).toBeTruthy();
+  });
+
+  it('has no Resume shortcut (the portion card continues reading) and no shouting labels', async () => {
+    await render(ui);
+    expect(screen.queryByRole('button', { name: 'Resume reading' })).toBeNull();
+    expect(screen.getAllByRole('button', { name: 'Open Qibla compass' }).length).toBeGreaterThan(0);
+    expect(screen.queryByText('DAILY PRACTICE')).toBeNull();
+    expect(screen.queryByText('DAILY READING')).toBeNull();
+  });
+
+  it('shows the family river only when there is a family', async () => {
+    (useMe as jest.Mock).mockReturnValue(query({ data: { ...me, learners: [me.learners[0]] } }));
+    await render(ui);
+    expect(screen.queryByTestId('river-svg', { includeHiddenElements: true })).toBeNull();
+    expect(screen.getByTestId('your-stream')).toBeTruthy();
   });
 });

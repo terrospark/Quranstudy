@@ -115,6 +115,8 @@ const messages: Record<string, string> = {
   "continueFrom": "{surah}، من الآية {ayah}",
   "review": "مراجعة {n}",
   "continueReading": "تابع القراءة",
+  "todayPortion": "ورد اليوم",
+  "exploreReflect": "استكشف وتدبّر",
   "riverTitle.afterFajr": "نهر العائلة هذا الصباح",
   "riverTitle.midday": "نهر العائلة اليوم",
   "riverTitle.maghrib": "نهر العائلة الليلة",

@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { useChapters } from '../../api/queries';
 import type { Chapter, DailyPortionSlice, DailyPortionState } from '../../api/types';
@@ -9,9 +9,11 @@ import { useReaderPosition } from '../../state/readerPosition';
 import { useJariya } from '../../theme/theme';
 import { withAlpha } from '../../theme/contrast';
 import { ErrorCard } from '../../ui/ErrorCard';
+import { ActionButton } from '../../ui/primitives/ActionButton';
 import { Card } from '../../ui/primitives/Card';
 import { ShimmerList } from '../../ui/Shimmer';
 import { chapterOf } from '../reader/useVerse';
+import { useSessionAction } from '../session/useSessionAction';
 import { streamFill } from './fill';
 import { MAX_FONT_SCALE } from '../../theme/type';
 
@@ -39,11 +41,17 @@ interface Props {
   error: Error | null;
   onRetry: () => void;
   dueCount: number;
+  /** The portion and due count are both known, so the session button can say the right thing. */
+  sessionReady: boolean;
 }
 
-/** The active learner's day: how far to go, where to continue, and a way in. */
-export function YourStreamCard({ learnerId, state, error, onRetry, dueCount }: Props) {
+/**
+ * The top card of Today: today's portion, how far along it is, and the one filled button that
+ * starts it. Continue reading and Review sit beside it as quieter choices.
+ */
+export function YourStreamCard({ learnerId, state, error, onRetry, dueCount, sessionReady }: Props) {
   const j = useJariya();
+  const session = useSessionAction(learnerId, state?.portion ?? null, dueCount);
   const chapters = useChapters().data ?? [];
   const lastReaderPath = useReaderPosition((s) => s.lastReaderPath);
 
@@ -65,35 +73,16 @@ export function YourStreamCard({ learnerId, state, error, onRetry, dueCount }: P
     router.push(path as never);
   };
 
-  const review =
-    dueCount > 0 ? (
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={copy.review(dueCount)}
-        onPress={() => go('/review')}
-        style={[styles.secondary, { borderColor: j.accent }]}
-      >
-        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.secondaryText, { color: j.ink }]}>
-          {copy.review(dueCount)}
-        </Text>
-      </Pressable>
-    ) : null;
+  const review = dueCount > 0 ? <ActionButton variant="tinted" label={copy.review(dueCount)} onPress={() => go('/review')} /> : null;
 
   if (!fill) {
     return (
       <Card testID="your-stream" style={styles.card}>
+        <Text style={[styles.eyebrow, { color: j.soft }]}>{copy.todayPortion}</Text>
         <Text style={[styles.title, { color: j.ink }]}>{copy.noGoal}</Text>
+        <ActionButton variant="filled" label={copy.setGoal} onPress={() => go(`/family/${learnerId}`)} />
         <View style={styles.actions}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={copy.setGoal}
-            onPress={() => go(`/family/${learnerId}`)}
-            style={[styles.primary, { backgroundColor: j.buttonFill }]}
-          >
-            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.primaryText, { color: j.buttonInk }]}>
-              {copy.setGoal}
-            </Text>
-          </Pressable>
+          {sessionReady ? <ActionButton variant="tinted" label={session.label} onPress={session.press} /> : null}
           {review}
         </View>
       </Card>
@@ -107,12 +96,10 @@ export function YourStreamCard({ learnerId, state, error, onRetry, dueCount }: P
   return (
     <Card testID="your-stream" style={styles.card}>
       <View style={styles.eyebrowRow}>
-        <Text style={[styles.eyebrow, { color: j.accent }]}>DAILY READING</Text>
-        <View style={[styles.pctPill, { backgroundColor: withAlpha(j.accent, 0.12) }]}>
-          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.pctText, { color: j.accent }]}>
-            {joined ? 'Completed ✓' : `${Math.min(done, goal)}/${goal} · ${pct}%`}
-          </Text>
-        </View>
+        <Text style={[styles.eyebrow, { color: j.soft }]}>{copy.todayPortion}</Text>
+        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.pctText, { color: j.soft }]}>
+          {joined ? 'Completed ✓' : `${Math.min(done, goal)}/${goal} · ${pct}%`}
+        </Text>
       </View>
       <View style={styles.row}>
         <View style={styles.texts}>
@@ -129,17 +116,9 @@ export function YourStreamCard({ learnerId, state, error, onRetry, dueCount }: P
       >
         <View style={[styles.progressFill, { width: `${Math.min(1, fraction) * 100}%`, backgroundColor: j.accent }]} />
       </View>
+      {sessionReady ? <ActionButton variant="filled" label={session.label} onPress={session.press} /> : null}
       <View style={styles.actions}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={copy.continueReading}
-          onPress={() => go(target ?? '/read')}
-          style={({ pressed }) => [styles.primary, { backgroundColor: j.buttonFill, opacity: pressed ? 0.88 : 1 }]}
-        >
-          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.primaryText, { color: j.buttonInk }]}>
-            {copy.continueReading}
-          </Text>
-        </Pressable>
+        <ActionButton variant="tinted" label={copy.continueReading} onPress={() => go(target ?? '/read')} />
         {review}
       </View>
     </Card>
@@ -150,34 +129,13 @@ const styles = StyleSheet.create({
   pad: { paddingHorizontal: 20 },
   card: { marginHorizontal: 20, padding: 18, gap: 14 },
   eyebrowRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  eyebrow: { fontFamily: 'Inter-SemiBold', fontSize: 11, letterSpacing: 0.9 },
-  pctPill: { paddingHorizontal: 9, paddingVertical: 3, borderRadius: 999 },
-  pctText: { fontFamily: 'Inter-SemiBold', fontSize: 11.5, fontVariant: ['tabular-nums'] },
+  eyebrow: { fontFamily: 'Inter-Medium', fontSize: 13 },
+  pctText: { fontFamily: 'Inter-Medium', fontSize: 13, fontVariant: ['tabular-nums'] },
   row: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   texts: { flex: 1, gap: 3 },
-  title: { fontFamily: 'Fraunces-SemiBold', fontSize: 20, lineHeight: 26 },
+  title: { fontFamily: 'Inter-SemiBold', fontSize: 20, lineHeight: 26 },
   detail: { fontFamily: 'Inter-Regular', fontSize: 14, lineHeight: 20 },
   progressTrack: { height: 6, width: '100%', overflow: 'hidden', borderRadius: 3 },
   progressFill: { height: '100%', borderRadius: 3 },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  primary: {
-    flexGrow: 1,
-    minHeight: 48,
-    borderRadius: 24,
-    paddingHorizontal: 20,
-    paddingVertical: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  primaryText: { fontFamily: 'Inter-SemiBold', fontSize: 16, textAlign: 'center' },
-  secondary: {
-    minHeight: 48,
-    borderRadius: 24,
-    borderWidth: 1,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  secondaryText: { fontFamily: 'Inter-Medium', fontSize: 15 },
 });

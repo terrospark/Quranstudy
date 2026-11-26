@@ -291,6 +291,12 @@ export const copy = Object.freeze({
   get continueReading() {
     return t("continueReading");
   },
+  get todayPortion() {
+    return t("todayPortion");
+  },
+  get exploreReflect() {
+    return t("exploreReflect");
+  },
   get riverTitle() {
     return Object.freeze({
       afterFajr: t("riverTitle.afterFajr"),
