@@ -7,9 +7,9 @@ import { Icon } from './icons';
 import { type TipId, useTips } from '../state/tips';
 
 const CONTENT: Record<TipId, string> = {
-  reader: copy.readerTip,
-  tafsir: copy.tafsirTip,
-  practice: copy.practiceTip,
+  get reader() { return copy.readerTip; },
+  get tafsir() { return copy.tafsirTip; },
+  get practice() { return copy.practiceTip; },
 };
 
 export function Tip({ id, hidden = false }: { id: TipId; hidden?: boolean }) {

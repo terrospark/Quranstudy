@@ -7,9 +7,9 @@ import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { TAFSIR_BOOKS } from './tafsirBooks';
 
 const DEPTH: Record<TafsirLevel, string> = {
-  simple: copy.tafsirSimple,
-  moderate: copy.tafsirModerate,
-  detailed: copy.tafsirDetailed,
+  get simple() { return copy.tafsirSimple; },
+  get moderate() { return copy.tafsirModerate; },
+  get detailed() { return copy.tafsirDetailed; },
 };
 const LANGUAGE: Record<TafsirLanguage, string> = { en: 'English', ar: 'Arabic' };
 

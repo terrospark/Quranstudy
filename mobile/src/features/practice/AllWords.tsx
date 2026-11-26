@@ -19,21 +19,21 @@ import { markTipSeen } from '../../state/tips';
 
 
 const FILTERS: readonly { value: WordsFilter['state']; label: string }[] = [
-  { value: 'all', label: copy.filterAll },
-  { value: 'new', label: copy.filterNew },
-  { value: 'learning', label: copy.filterLearning },
-  { value: 'mastered', label: copy.filterMastered },
+  { value: 'all', get label() { return copy.filterAll; } },
+  { value: 'new', get label() { return copy.filterNew; } },
+  { value: 'learning', get label() { return copy.filterLearning; } },
+  { value: 'mastered', get label() { return copy.filterMastered; } },
 ];
 const POSITIONS: readonly { value: NonNullable<WordsFilter['pos']>; label: string }[] = [
-  { value: 'all', label: copy.filterAll },
-  { value: 'N', label: copy.wordsPosNouns },
-  { value: 'V', label: copy.wordsPosVerbs },
-  { value: 'ADJ', label: copy.wordsPosAdjectives },
-  { value: 'PN', label: copy.wordsPosNames },
+  { value: 'all', get label() { return copy.filterAll; } },
+  { value: 'N', get label() { return copy.wordsPosNouns; } },
+  { value: 'V', get label() { return copy.wordsPosVerbs; } },
+  { value: 'ADJ', get label() { return copy.wordsPosAdjectives; } },
+  { value: 'PN', get label() { return copy.wordsPosNames; } },
 ];
 const SORTS: readonly { value: NonNullable<WordsFilter['sort']>; label: string }[] = [
-  { value: 'frequency', label: copy.wordsSortFrequency },
-  { value: 'alpha', label: copy.wordsSortAlpha },
+  { value: 'frequency', get label() { return copy.wordsSortFrequency; } },
+  { value: 'alpha', get label() { return copy.wordsSortAlpha; } },
 ];
 
 function stateLabel(state: VocabWord['state']): string {

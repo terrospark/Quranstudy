@@ -39,11 +39,11 @@ interface ReadingPalette {
 }
 
 export const READING_STYLE_COPY: Record<TafsirReadingStyle, string> = {
-  classic: copy.tafsirClassicStyle,
-  paper: copy.tafsirPaperStyle,
-  easy: copy.tafsirEasyStyle,
-  night: copy.tafsirNightStyle,
-  highContrast: copy.tafsirHighContrastStyle,
+  get classic() { return copy.tafsirClassicStyle; },
+  get paper() { return copy.tafsirPaperStyle; },
+  get easy() { return copy.tafsirEasyStyle; },
+  get night() { return copy.tafsirNightStyle; },
+  get highContrast() { return copy.tafsirHighContrastStyle; },
 };
 
 function stylePalette(style: TafsirReadingStyle, j: ReturnType<typeof useJariya>, size: number): ReadingPalette {

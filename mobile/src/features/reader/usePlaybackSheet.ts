@@ -13,29 +13,29 @@ import { usePlayAction } from './usePlayAction';
 // The playback sheet's choices and actions, shared by its React Native and SwiftUI versions.
 
 export const RANGES: { value: PlayRange; label: string }[] = [
-  { value: 'ayah', label: copy.playThisAyah },
-  { value: 'from', label: copy.playFromAyah },
-  { value: 'page', label: copy.playThisPage },
-  { value: 'surah', label: copy.playWholeSurah },
-  { value: 'custom', label: copy.playCustom },
+  { value: 'ayah', get label() { return copy.playThisAyah; } },
+  { value: 'from', get label() { return copy.playFromAyah; } },
+  { value: 'page', get label() { return copy.playThisPage; } },
+  { value: 'surah', get label() { return copy.playWholeSurah; } },
+  { value: 'custom', get label() { return copy.playCustom; } },
 ];
-const times = <T extends number>(values: T[]) => values.map((value) => ({ value, label: copy.times(value) }));
+const times = <T extends number>(values: T[]) => values.map((value) => ({ value, get label() { return copy.times(value); } }));
 export const REPEAT_AYAH = times<PlaybackPrefs['repeatAyah']>([1, 2, 3, 5]);
 export const REPEAT_RANGE = times<PlaybackPrefs['repeatRange']>([1, 2, 3]);
 export const TRANSLATION_AUDIO = [
-  { value: 'off', label: copy.translationAudioOff },
-  { value: 'on', label: copy.translationAudioOn },
+  { value: 'off', get label() { return copy.translationAudioOff; } },
+  { value: 'on', get label() { return copy.translationAudioOn; } },
 ] as const;
 export const AUTO_ADVANCE = [
-  { value: 'off', label: copy.autoAdvanceOff },
-  { value: 'on', label: copy.autoAdvanceOn },
+  { value: 'off', get label() { return copy.autoAdvanceOff; } },
+  { value: 'on', get label() { return copy.autoAdvanceOn; } },
 ] as const;
 export const SLEEP_TIMER_OPTIONS: { value: SleepTimerOption; label: string }[] = [
-  { value: 'off', label: copy.sleepTimerOff },
+  { value: 'off', get label() { return copy.sleepTimerOff; } },
   { value: 15, label: '15 min' },
   { value: 30, label: '30 min' },
   { value: 60, label: '60 min' },
-  { value: 'surah', label: copy.sleepTimerEndSurah },
+  { value: 'surah', get label() { return copy.sleepTimerEndSurah; } },
 ];
 export const RATES = times([0.5, 0.75, 1, 1.25, 1.5, 2]);
 

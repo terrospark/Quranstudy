@@ -15,6 +15,8 @@ import { JeemIntro } from '../src/ui/brand/JeemIntro';
 import { ThemeStatusBar, useJariya } from '../src/theme/theme';
 import { useAppearanceSync } from '../src/theme/appearanceSync';
 import { fonts } from '../src/theme/fonts';
+import { useLanguageCode } from '../src/i18n/store';
+import { useStartupDirection } from '../src/i18n/direction';
 
 function useAppStateFocus() {
   useEffect(() => {
@@ -44,10 +46,14 @@ function Gate() {
   useOutboxDrain(!!session);
   // On a child's phone, keep the Quran Lock config in step with the server.
   useQuranLockSync();
-  if (loading) return <View style={{ flex: 1, backgroundColor: j.bg }} />;
+  // Every screen re-reads `copy` when the Interface Language changes: the Stack remounts.
+  const language = useLanguageCode();
+  const languageReady = useStartupDirection();
+  if (loading || !languageReady) return <View style={{ flex: 1, backgroundColor: j.bg }} />;
   return (
     <View style={{ flex: 1, backgroundColor: j.bg }}>
       <Stack
+        key={language}
         screenOptions={{
           headerShown: false,
           presentation: 'card',

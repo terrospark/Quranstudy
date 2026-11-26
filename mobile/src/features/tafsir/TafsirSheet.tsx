@@ -28,8 +28,8 @@ import { TafsirBookPicker } from './TafsirBookPicker';
 import { markTipSeen } from '../../state/tips';
 
 const LANGUAGES: readonly { value: TafsirLanguage; label: string }[] = [
-  { value: 'en', label: copy.tafsirLanguageEnglish },
-  { value: 'ar', label: copy.tafsirLanguageArabic },
+  { value: 'en', get label() { return copy.tafsirLanguageEnglish; } },
+  { value: 'ar', get label() { return copy.tafsirLanguageArabic; } },
 ];
 
 function StepButton({

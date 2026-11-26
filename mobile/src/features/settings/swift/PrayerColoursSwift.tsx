@@ -16,9 +16,9 @@ import { contrastRatio, hexToHsb, resolvePrayerColours, type HsbColour, type Pra
 import { usePrayerSettings } from '../../prayer/settings';
 
 const SLOTS: { slot: PrayerColourSlot; label: string }[] = [
-  { slot: 'accent', label: copy.prayerColourAccent },
-  { slot: 'highlight', label: copy.prayerColourHighlight },
-  { slot: 'text', label: copy.prayerColourText },
+  { slot: 'accent', get label() { return copy.prayerColourAccent; } },
+  { slot: 'highlight', get label() { return copy.prayerColourHighlight; } },
+  { slot: 'text', get label() { return copy.prayerColourText; } },
 ];
 
 const SLIDERS: {
@@ -29,9 +29,9 @@ const SLIDERS: {
   step: number;
   format: (value: number) => string;
 }[] = [
-  { key: 'h', label: copy.prayerColourHue, min: 0, max: 360, step: 1, format: (value) => `${Math.round(value)}°` },
-  { key: 's', label: copy.prayerColourSaturation, min: 0, max: 1, step: 0.01, format: (value) => `${Math.round(value * 100)}%` },
-  { key: 'b', label: copy.prayerColourBrightness, min: 0, max: 1, step: 0.01, format: (value) => `${Math.round(value * 100)}%` },
+  { key: 'h', get label() { return copy.prayerColourHue; }, min: 0, max: 360, step: 1, format: (value) => `${Math.round(value)}°` },
+  { key: 's', get label() { return copy.prayerColourSaturation; }, min: 0, max: 1, step: 0.01, format: (value) => `${Math.round(value * 100)}%` },
+  { key: 'b', get label() { return copy.prayerColourBrightness; }, min: 0, max: 1, step: 0.01, format: (value) => `${Math.round(value * 100)}%` },
 ];
 
 function ResetButton({ label, onPress }: { label: string; onPress: () => void }) {

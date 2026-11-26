@@ -25,7 +25,7 @@ export const TAB_ITEMS: readonly TabItem[] = [
   { name: 'memorize', label: 'Practice', sf: 'dumbbell', sfSelected: 'dumbbell.fill', md: 'fitness_center', icon: 'dumbbell' },
 ];
 
-export const SEARCH_TAB = { name: 'search', label: copy.search, sf: 'magnifyingglass', md: 'search', icon: 'search' } as const;
+export const SEARCH_TAB = { name: 'search', get label() { return copy.search; }, sf: 'magnifyingglass', md: 'search', icon: 'search' } as const;
 
 /** The tablet bar's height (the phone bar's, so the two match) and its gap above the bottom safe area. */
 export const TABLET_BAR_HEIGHT = 56;

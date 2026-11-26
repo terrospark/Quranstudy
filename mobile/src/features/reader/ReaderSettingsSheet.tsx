@@ -37,14 +37,14 @@ import { hitSlopFor } from '../../ui/a11y';
 import { Icon } from '../../ui/icons';
 
 const HIGHLIGHTS = [
-  { value: 'box', label: copy.readerHighlightBox },
-  { value: 'glow', label: copy.readerHighlightGlow },
+  { value: 'box', get label() { return copy.readerHighlightBox; } },
+  { value: 'glow', get label() { return copy.readerHighlightGlow; } },
 ] as const;
 
 const LAYOUTS = [
-  { value: 'wordByWord', label: copy.readerLayoutWordByWord },
-  { value: 'mushaf', label: copy.readerLayoutMushaf },
-  { value: 'freeroam', label: copy.readerLayoutFreeroam },
+  { value: 'wordByWord', get label() { return copy.readerLayoutWordByWord; } },
+  { value: 'mushaf', get label() { return copy.readerLayoutMushaf; } },
+  { value: 'freeroam', get label() { return copy.readerLayoutFreeroam; } },
 ] as const;
 
 const PREVIEW_WORDS: readonly {

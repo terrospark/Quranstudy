@@ -32,8 +32,8 @@ export default function Memorize() {
 }
 
 const SIDES = [
-  { value: 'words', label: copy.practiceWords },
-  { value: 'grammar', label: copy.practiceGrammar },
+  { value: 'words', get label() { return copy.practiceWords; } },
+  { value: 'grammar', get label() { return copy.practiceGrammar; } },
 ] as const;
 
 export function MemorizeNative() {
