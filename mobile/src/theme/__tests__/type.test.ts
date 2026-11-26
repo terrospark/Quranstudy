@@ -26,11 +26,15 @@ describe('type tokens', () => {
     expect(Object.isFrozen(scale)).toBe(true);
   });
 
-  it('ships an OFL licence file for each new family', () => {
+  it('ships an OFL licence file for the reading serif', () => {
     const files = fs.readdirSync(path.join(__dirname, '../../../assets/fonts'));
-    for (const f of ['OFL-Fraunces.txt', 'OFL-CrimsonPro.txt']) {
-      expect(files).toContain(f);
-    }
+    expect(files).toContain('OFL-CrimsonPro.txt');
+  });
+
+  it('bundles no UI sans or heading serif; the system font draws those', () => {
+    expect(Object.keys(fonts).filter((k) => /^(Inter|Fraunces|Sora)/.test(k))).toEqual([]);
+    const files = fs.readdirSync(path.join(__dirname, '../../../assets/fonts'));
+    expect(files.filter((f) => /(Inter|Fraunces|Sora)/.test(f))).toEqual([]);
   });
 });
 

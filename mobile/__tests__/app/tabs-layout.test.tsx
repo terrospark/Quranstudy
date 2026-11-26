@@ -16,7 +16,6 @@ import TabsLayout from "../../app/(tabs)/_layout";
 import SearchLayout from "../../app/(tabs)/search/_layout";
 import { palette } from "../../src/theme/palettes";
 import { useThemeSettings } from "../../src/theme/settings";
-import { type as font } from "../../src/theme/type";
 
 jest.mock("@react-native-async-storage/async-storage", () =>
   // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -126,7 +125,7 @@ it("takes its colours from the tokens, in both palettes", async () => {
   let { props } = await tabs();
   expect(props.tintColor).toBe(light.ink);
   expect(props.labelStyle).toEqual({
-    fontFamily: font.uiMedium,
+    fontWeight: "500",
     color: light.ink,
   });
   expect(props.indicatorColor).toBe(light.tabActive);
@@ -144,7 +143,7 @@ it("takes its colours from the tokens, in both palettes", async () => {
   expect(dark.ink).not.toBe(light.ink);
   expect(props.tintColor).toBe(dark.ink);
   expect(props.labelStyle).toEqual({
-    fontFamily: font.uiMedium,
+    fontWeight: "500",
     color: dark.ink,
   });
 });

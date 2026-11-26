@@ -6,7 +6,6 @@ import { useSignedIn } from '../../src/state/auth';
 import { useReaderSettings } from '../../src/features/reader/readerSettings';
 import { usePlayer } from '../../src/audio/player';
 import { useJariya } from '../../src/theme/theme';
-import { type as font } from '../../src/theme/type';
 import { liquidGlassAvailable } from '../../src/ui/native/liquidGlass';
 import { NowPlaying, NowPlayingAccessory } from '../../src/ui/NowPlaying';
 import { useLayout } from '../../src/ui/primitives/useLayout';
@@ -59,7 +58,7 @@ export default function TabsLayout() {
       <NativeTabs
         minimizeBehavior='onScrollDown'
         tintColor={j.ink}
-        labelStyle={{ fontFamily: font.uiMedium, color: j.ink }}
+        labelStyle={{ fontWeight: '500', color: j.ink }}
         indicatorColor={j.tabActive}
         backgroundColor={j.card}
         iconColor={{ default: j.muted, selected: j.ink }}

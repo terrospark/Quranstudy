@@ -25,10 +25,9 @@ The data is used unmodified. The corpus builds on the verified Uthmani Quran tex
 - **Sora** by the Sora Project Authors (headings), **Inter** by Rasmus Andersson (text) and
   **Noto Kufi Arabic** by the Noto Project Authors (Arabic interface), all SIL Open Font
   License 1.1 (`app/assets/fonts/OFL-Sora.txt`, `OFL-Inter.txt`, `OFL-NotoKufiArabic.txt`).
-- **Fraunces** by the Fraunces Project Authors (titles), **Figtree** by the Figtree Project
-  Authors (interface) and **Crimson Pro** by the Crimson Pro Project Authors (reading text),
-  all SIL Open Font License 1.1 (`mobile/assets/fonts/OFL-Fraunces.txt`, `OFL-Figtree.txt`,
-  `OFL-CrimsonPro.txt`).
+- **Figtree** by the Figtree Project Authors (interface) and **Crimson Pro** by the Crimson
+  Pro Project Authors (reading text), both SIL Open Font License 1.1
+  (`mobile/assets/fonts/OFL-Figtree.txt`, `OFL-CrimsonPro.txt`).
 - **Noto Nastaliq Urdu** by the Noto Project Authors, SIL Open Font License 1.1
   (`mobile/assets/fonts/OFL-NotoNastaliqUrdu.txt`). Draws the IndoPak script option.
 - **Scheherazade New** by SIL Global, SIL Open Font License 1.1
