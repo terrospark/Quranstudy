@@ -126,3 +126,13 @@ it('mounts the surah list on the tab’s first focus, not before', async () => {
   );
   expect(screen.getByText('Al-Fatihah')).toBeTruthy();
 });
+
+it('is a list of surahs, not a stats page: no stat tiles', async () => {
+  await render(
+    <SafeAreaProvider initialMetrics={{ frame, insets }}>
+      <Read />
+    </SafeAreaProvider>,
+  );
+  expect(screen.queryByText('Completed')).toBeNull();
+  expect(screen.queryByTestId('read-stats')).toBeNull();
+});

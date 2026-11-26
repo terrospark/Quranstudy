@@ -1,69 +1,11 @@
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
-import { TOTAL_AYAT, type Chapter } from '../../api/types';
+import type { Chapter } from '../../api/types';
 import { copy } from '../../copy';
-import { formatCompact, formatDuration, formatPercent } from '../../format';
 import { useJariya } from '../../theme/theme';
 import { MAX_FONT_SCALE } from '../../theme/type';
 import { Glass } from '../../ui/Glass';
 import { NumberRing } from '../reader/SurahList';
-import type { WeekDay } from './weekDays';
-
-type ReadStatsProps = {
-  streak: number;
-  week: WeekDay[];
-  points: number | null;
-  seconds: number;
-  ayatRead: number;
-};
-
-export function ReadStatsNative({ streak, week, seconds, ayatRead }: ReadStatsProps) {
-  const j = useJariya();
-  const tiles = [
-    { key: 'ayat', value: formatCompact(ayatRead), caption: copy.statAyat },
-    { key: 'time', value: formatDuration(seconds), caption: copy.statTime },
-    { key: 'done', value: formatPercent(ayatRead, TOTAL_AYAT), caption: copy.statCompleted },
-  ];
-  return (
-    <View style={styles.statsBlock}>
-      <Glass radius={16} style={styles.weekCard}>
-        <View style={styles.weekDots}>
-          {week.map((day) => (
-            <View
-              key={day.date}
-              accessibilityLabel={`${day.name}, ${day.status}`}
-              style={[
-                styles.weekDot,
-                { backgroundColor: day.status === 'done' ? j.teal : day.status === 'today' ? j.surface : j.track },
-                day.status === 'today' && { borderColor: j.ink, borderWidth: 1.5 },
-              ]}
-            >
-              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.weekLetter, { color: day.status === 'today' ? j.ink : j.soft }]}>
-                {day.status === 'done' ? '✓' : day.letter}
-              </Text>
-            </View>
-          ))}
-        </View>
-      </Glass>
-      <View style={styles.statsRow}>
-        <StatTile value={String(streak)} caption={copy.statStreak} />
-        {tiles.map((tile) => (
-          <StatTile key={tile.key} value={tile.value} caption={tile.caption} />
-        ))}
-      </View>
-    </View>
-  );
-}
-
-function StatTile({ value, caption }: { value: string; caption: string }) {
-  const j = useJariya();
-  return (
-    <Glass radius={16} style={styles.statTile}>
-      <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.statValue, { color: j.ink }]}>{value}</Text>
-      <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.statCaption, { color: j.muted }]}>{caption}</Text>
-    </Glass>
-  );
-}
 
 export type RecentNativeItem = { chapter: Chapter; verse: number; when: string };
 

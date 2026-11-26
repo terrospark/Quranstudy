@@ -1,17 +1,15 @@
 import { useCallback, useMemo, useState } from 'react';
 import { router } from 'expo-router';
 import { PanResponder, Pressable, StyleSheet, View } from 'react-native';
-import { useActiveLearnerId, useChapters, useJuzs, useDailyPortion } from '../../src/api/queries';
+import { useActiveLearnerId, useChapters, useJuzs } from '../../src/api/queries';
 import { recentReads, useReadingStats } from '../../src/api/reading';
 import { useVerseByKey } from '../../src/api/hifz';
-import { useDailyPortionHistory } from '../../src/api/family';
 import type { Chapter, Juz } from '../../src/api/types';
 import { AccessibleText as Text } from '../../src/ui/AccessibleText';
 import { copy } from '../../src/copy';
 import { relativeDay } from '../../src/features/read/relativeDay';
 import { surahDescriptor, surahsByStartingJuz, juzStart } from '../../src/features/read/readLayout';
-import { weekDays } from '../../src/features/read/weekDays';
-import { ContinueNative, ReadStatsNative, type RecentNativeItem } from '../../src/features/read/ReadNativeSections';
+import { ContinueNative, type RecentNativeItem } from '../../src/features/read/ReadNativeSections';
 import { useJariya } from '../../src/theme/theme';
 import { Glass } from '../../src/ui/Glass';
 import { Icon } from '../../src/ui/icons';
@@ -76,8 +74,6 @@ export function ReadNative() {
   const activeId = useActiveLearnerId();
   const chapters = useChapters();
   const juzs = useJuzs();
-  const dailyPortion = useDailyPortion(activeId);
-  const history = useDailyPortionHistory(activeId, 7);
   const stats = useReadingStats(activeId);
   const lastReaderPath = useReaderPosition((s) => s.lastReaderPath);
   const show = useCallback((next: Tab) => {
@@ -155,13 +151,6 @@ export function ReadNative() {
       pinned={<Switcher value={tab} onChange={show} />}
     >
       <View style={styles.content} {...swipe.panHandlers}>
-        <ReadStatsNative
-          streak={dailyPortion.data?.streak.current ?? 0}
-          week={weekDays(history.data)}
-          points={stats.data?.points ?? null}
-          seconds={stats.data?.seconds ?? 0}
-          ayatRead={stats.data?.ayatRead ?? 0}
-        />
         <ContinueNative
           items={recent}
           onOpen={(item) => {
