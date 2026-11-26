@@ -106,6 +106,36 @@ describe('what the native views need', () => {
     expect(mods(screen.getByTestId('swift-button-label')).find((m) => m.$type === 'frame')).toBeUndefined();
   });
 
+  it('SwiftButton is prominent, tinted or plain, all in the accent', async () => {
+    const j = palette('paper', false);
+    const style = (name: string) => {
+      const m = mods(screen.getByRole('button', { name }));
+      return { style: m.find((x) => x.$type === 'buttonStyle')!.params[0], tint: m.find((x) => x.$type === 'tint')!.params[0] };
+    };
+    await render(
+      <>
+        <SwiftButton label="Main" onPress={jest.fn()} />
+        <SwiftButton label="Second" variant="tinted" onPress={jest.fn()} />
+        <SwiftButton label="Old" variant="outlined" onPress={jest.fn()} />
+        <SwiftButton label="Skip" variant="plain" onPress={jest.fn()} />
+      </>,
+    );
+    expect(style('Main')).toEqual({ style: 'borderedProminent', tint: j.buttonFill });
+    expect(style('Second')).toEqual({ style: 'bordered', tint: j.accent });
+    expect(style('Old')).toEqual({ style: 'bordered', tint: j.accent });
+    expect(style('Skip')).toEqual({ style: 'borderless', tint: j.accent });
+  });
+
+  it('a button that does not fill the width keeps its label on one line, so "Stage 1" never breaks mid-word', async () => {
+    await render(<SwiftButton label="Stage 1" variant="tinted" fill={false} onPress={jest.fn()} />);
+    const label = mods(screen.getByText('Stage 1'));
+    expect(label.find((m) => m.$type === 'fixedSize')?.params[0]).toEqual({ horizontal: true, vertical: false });
+    expect(label.find((m) => m.$type === 'lineLimit')?.params[0]).toBe(1);
+    await screen.unmount();
+    await render(<SwiftButton label="Start today's portion" onPress={jest.fn()} />);
+    expect(mods(screen.getByText("Start today's portion")).find((m) => m.$type === 'fixedSize')).toBeUndefined();
+  });
+
   it('a hugging card sizes to its content, so a tile in a horizontal scroll never truncates its number', async () => {
     await render(<SwiftCard testID="tile" compact hug><RNText>x</RNText></SwiftCard>);
     const m = mods(screen.getByTestId('tile'));

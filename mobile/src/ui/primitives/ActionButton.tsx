@@ -7,10 +7,15 @@ import { type as font } from '../../theme/type';
 import { useJariya } from '../../theme/theme';
 import { MAX_FONT_SCALE } from '../../theme/type';
 
+/** 'outline' is the old name for 'tinted'; call sites move over screen by screen. */
+export type ButtonVariant = 'filled' | 'tinted' | 'plain' | 'outline';
+
 type Props = {
   label: string;
   onPress: () => void;
-  variant: 'filled' | 'outline';
+  /** One filled button per screen (the main action); tinted for the others; plain for text-only actions. */
+  variant: ButtonVariant;
+  /** 'teal' fills with the teal accent. Filled only. */
   tone?: 'brown' | 'teal';
   icon?: IconName;
   disabled?: boolean;
@@ -19,19 +24,17 @@ type Props = {
 export function ActionButton({ label, onPress, variant, tone = 'brown', icon, disabled }: Props) {
   const j = useJariya();
   const teal = tone === 'teal';
-  let bg = 'transparent';
-  let border = 'transparent';
-  let ink = j.ink;
+  let bg = j.tintFill;
+  let ink = j.tintInk;
   if (disabled) {
-    border = j.outline;
     ink = j.muted;
   } else if (variant === 'filled') {
     bg = teal ? j.teal : j.buttonFill;
     // White on the light teal; the dark page colour on the lighter dark-mode teal.
     ink = teal ? (j.dark ? j.bg : j.card) : j.buttonInk;
-  } else {
-    border = teal ? j.tealOutline : j.outline;
-    ink = teal ? j.tealInk : j.ink;
+  } else if (variant === 'plain') {
+    bg = 'transparent';
+    ink = j.accent;
   }
   return (
     <Pressable
@@ -43,7 +46,7 @@ export function ActionButton({ label, onPress, variant, tone = 'brown', icon, di
         void haptics.select();
         onPress();
       }}
-      style={[styles.btn, { backgroundColor: bg, borderColor: border }]}
+      style={[styles.btn, variant === 'plain' && !disabled && styles.plain, { backgroundColor: bg }, disabled && styles.off]}
     >
       {icon ? <SfSymbol name={icon} color={ink} size={20} /> : null}
       <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.text, { color: ink }]}>
@@ -58,6 +61,7 @@ const styles = StyleSheet.create({
     minHeight: 52,
     borderRadius: 999,
     borderWidth: 1,
+    borderColor: 'transparent',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -65,6 +69,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
     paddingVertical: 8,
   },
+  plain: { minHeight: 44, paddingHorizontal: 12 },
+  off: { opacity: 0.5 },
   // Shrinks and wraps so a long label at a large text size grows the button instead of overflowing.
   text: { fontFamily: font.uiSemiBold, fontSize: 17, flexShrink: 1, textAlign: 'center' },
 });

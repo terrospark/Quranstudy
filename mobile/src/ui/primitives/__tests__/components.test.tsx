@@ -116,35 +116,54 @@ describe('shared UI components', () => {
     expect(onChange).toHaveBeenCalledWith('b');
   });
 
-  it('ActionButton variants use the right colours, and disabled is outlined with muted text', async () => {
+  it('ActionButton is filled, tinted or plain; the old outline name draws as tinted', async () => {
     const press = jest.fn();
     await render(
       <>
-        <ActionButton label="Brown" variant="filled" onPress={press} />
+        <ActionButton label="Main" variant="filled" onPress={press} />
         <ActionButton label="Teal" variant="filled" tone="teal" onPress={press} />
-        <ActionButton label="OutTeal" variant="outline" tone="teal" onPress={press} />
-        <ActionButton label="OutBrown" variant="outline" onPress={press} />
-        <ActionButton label="Off" variant="filled" onPress={press} disabled />
+        <ActionButton label="Second" variant="tinted" onPress={press} />
+        <ActionButton label="Old" variant="outline" tone="teal" onPress={press} />
+        <ActionButton label="Skip" variant="plain" onPress={press} />
       </>,
     );
     const btn = (n: string) => flat(screen.getByRole('button', { name: n }));
     const txt = (n: string) => flat(screen.getByText(n));
-    expect(btn('Brown').backgroundColor).toBe(j.buttonFill);
-    expect(txt('Brown').color).toBe(j.buttonInk);
-    expect(btn('Brown').minHeight).toBe(52);
+    expect(btn('Main').backgroundColor).toBe(j.buttonFill);
+    expect(txt('Main').color).toBe(j.buttonInk);
+    expect(btn('Main').minHeight).toBe(52);
     expect(btn('Teal').backgroundColor).toBe(j.teal);
     expect(txt('Teal').color).toBe(j.card);
-    expect(btn('OutTeal').borderColor).toBe(j.tealOutline);
-    expect(txt('OutTeal').color).toBe(j.tealInk);
-    expect(btn('OutBrown').borderColor).toBe(j.outline);
-    expect(txt('OutBrown').color).toBe(j.ink);
-    expect(btn('Off').backgroundColor).toBe('transparent');
-    expect(btn('Off').borderWidth).toBe(1);
-    expect(txt('Off').color).toBe(j.muted);
-    fireEvent.press(screen.getByRole('button', { name: 'Off' }));
-    expect(press).not.toHaveBeenCalled();
-    fireEvent.press(screen.getByRole('button', { name: 'Brown' }));
+    for (const name of ['Second', 'Old']) {
+      expect(btn(name).backgroundColor).toBe(j.tintFill);
+      expect(btn(name).borderColor).toBe('transparent');
+      expect(txt(name).color).toBe(j.tintInk);
+    }
+    expect(btn('Skip').backgroundColor).toBe('transparent');
+    expect(btn('Skip').borderColor).toBe('transparent');
+    expect(txt('Skip').color).toBe(j.accent);
+    expect(btn('Skip').minHeight).toBeGreaterThanOrEqual(44);
+    fireEvent.press(screen.getByRole('button', { name: 'Main' }));
     expect(press).toHaveBeenCalledTimes(1);
+  });
+
+  it('a disabled ActionButton is a faded tint with muted text, whatever its variant', async () => {
+    const press = jest.fn();
+    await render(
+      <>
+        <ActionButton label="OffMain" variant="filled" onPress={press} disabled />
+        <ActionButton label="OffSecond" variant="tinted" onPress={press} disabled />
+      </>,
+    );
+    for (const name of ['OffMain', 'OffSecond']) {
+      const b = flat(screen.getByRole('button', { name }));
+      expect(b.backgroundColor).toBe(j.tintFill);
+      expect(b.borderColor).toBe('transparent');
+      expect(b.opacity).toBe(0.5);
+      expect(flat(screen.getByText(name)).color).toBe(j.muted);
+    }
+    fireEvent.press(screen.getByRole('button', { name: 'OffMain' }));
+    expect(press).not.toHaveBeenCalled();
   });
 
   it('NumberMark shows its number in the 28pt outlined circle', async () => {
