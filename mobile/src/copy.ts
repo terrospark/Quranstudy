@@ -1,661 +1,1604 @@
-type Unit = 'ayahs' | 'pages' | 'minutes';
+import { t } from "./i18n/store";
+import type { MessageKey } from "./i18n/generated/catalog";
 
-const UNITS: Record<Unit, [string, string]> = {
-  ayahs: ['ayah', 'ayat'],
-  pages: ['page', 'pages'],
-  minutes: ['minute', 'minutes'],
-};
-const unitLabel = (n: number, unit: Unit) => UNITS[unit][n === 1 ? 0 : 1];
+type Unit = "ayahs" | "pages" | "minutes";
 
-/** Copy the product spec fixes. User-facing text never says "daily portion": it is the daily goal, and days flowing. */
+/** A JSON array in shared/strings, flattened by the generator to "key.0", "key.1", … */
+const list = (key: string, n: number) =>
+  Array.from({ length: n }, (_, i) => t(`${key}.${i}` as MessageKey));
+
+/**
+ * User-facing text. The words live in shared/strings/en.json (and its translations); each entry
+ * here reads the current Interface Language when accessed, so read `copy.x` at render time.
+ */
 export const copy = Object.freeze({
-  search: 'Search',
-  searchPlaceholder: 'Search the Qur’an',
-  journey: 'Progress',
-  journeyTagline: 'Build your connection with the Quran, one day at a time.',
-  journeyConsistency: 'Consistency',
-  journeyGoalCompletion: 'Goal completion',
-  journeyReading: 'Reading',
-  journeyVocabulary: 'Vocabulary',
-  journeyWordsLearned: 'Words learned',
-  journeyDue: 'Due',
-  journeyContinue: 'Continue your journey',
-  journeyOpenMushaf: 'Open Mushaf',
-  journeyStartRevision: 'Start revision',
-  journeyNotAssessed: 'Not yet assessed',
-  journeyAnalytics: 'Progress analytics',
-  journeyHafizProfile: 'Hafiz profile',
-  journeyMemberSince: 'Learning since',
-  journeyStreak: 'Current streak',
-  journeyLongestStreak: 'Best streak',
-  journeyLastRead: 'Last read',
-  journeyActivity: 'Last 28 days',
-  journeyHifz: 'Memorisation',
-  journeyMemorized: 'Memorized',
-  journeyLearning: 'Learning',
-  journeyTarget: 'My target',
-  journeyOnPace: 'On pace',
-  journeyBehind: 'Behind pace',
-  journeyNoTarget: 'No target set yet',
-  journeyStages: 'Vocabulary stages',
-  journeyAchievements: 'Achievements',
-  journeyNoBadges: 'Keep learning to earn badges',
-  journeyLessons: 'Lessons',
-  journeyDailyReflection: 'A reflection for today',
-  journeyPlanHistory: 'Your recent days',
-  journeyPlanDay: 'day plan',
-  learnerSince: (gregorian: string, hijri: string) => `Learning since ${gregorian} · ${hijri}`,
-  learnerEdit: 'Edit learner',
-  khatmahTitle: 'Your khatmah',
-  khatmahCaption: 'juz complete',
-  khatmahRead: (read: number) => `${read} of 30 juz read`,
-  khatmahRemaining: (n: number) =>
-    n === 0 ? 'Khatmah complete. May Allah accept it.' : n === 1 ? '1 juz remaining' : `${n} juz remaining`,
-  khatmahLabel: (complete: number, read: number) => `Khatmah: ${complete} of 30 juz complete, ${read} juz read`,
-  khatmahEstimate: 'Estimated from the ayat you have read in each surah.',
-  progressHistory: 'History & insights',
-  progressShow: (title: string) => `Show ${title}`,
-  progressHide: (title: string) => `Hide ${title}`,
-  dailyGoal: 'Daily goal',
-  todaysGoal: "Today's goal",
-  goalDone: "Today's goal is done",
-  greeting: (name: string) => (name.trim() ? `Assalamu alaykum, ${name.trim()}` : 'Assalamu alaykum'),
-  todayGoal: (done: number, goal: number, unit: Unit) => `Today's goal: ${done} of ${goal} ${unitLabel(goal, unit)}`,
-  streakDays: (n: number) => (n === 1 ? '1 day flowing' : `${n} days flowing`),
-  longest: (n: number) => `Longest: ${n}`,
-  streamToGo: (n: number, unit: Unit = 'ayahs') => `${n} ${unitLabel(n, unit)} until your stream joins`,
-  unitLabel: (n: number, unit: Unit) => unitLabel(n, unit),
-  flowedIntoRiver: (n: number, unit: Unit = 'ayahs') => `${n} ${unitLabel(n, unit)} added to the family flow`,
-  allStreamsFlowed: (n: number) => `All ${n} streams have flowed tonight`,
+  get search() {
+    return t("search");
+  },
+  get searchPlaceholder() {
+    return t("searchPlaceholder");
+  },
+  get journey() {
+    return t("journey");
+  },
+  get journeyTagline() {
+    return t("journeyTagline");
+  },
+  get journeyConsistency() {
+    return t("journeyConsistency");
+  },
+  get journeyGoalCompletion() {
+    return t("journeyGoalCompletion");
+  },
+  get journeyReading() {
+    return t("journeyReading");
+  },
+  get journeyVocabulary() {
+    return t("journeyVocabulary");
+  },
+  get journeyWordsLearned() {
+    return t("journeyWordsLearned");
+  },
+  get journeyDue() {
+    return t("journeyDue");
+  },
+  get journeyContinue() {
+    return t("journeyContinue");
+  },
+  get journeyOpenMushaf() {
+    return t("journeyOpenMushaf");
+  },
+  get journeyStartRevision() {
+    return t("journeyStartRevision");
+  },
+  get journeyNotAssessed() {
+    return t("journeyNotAssessed");
+  },
+  get journeyAnalytics() {
+    return t("journeyAnalytics");
+  },
+  get journeyHafizProfile() {
+    return t("journeyHafizProfile");
+  },
+  get journeyMemberSince() {
+    return t("journeyMemberSince");
+  },
+  get journeyStreak() {
+    return t("journeyStreak");
+  },
+  get journeyLongestStreak() {
+    return t("journeyLongestStreak");
+  },
+  get journeyLastRead() {
+    return t("journeyLastRead");
+  },
+  get journeyActivity() {
+    return t("journeyActivity");
+  },
+  get journeyHifz() {
+    return t("journeyHifz");
+  },
+  get journeyMemorized() {
+    return t("journeyMemorized");
+  },
+  get journeyLearning() {
+    return t("journeyLearning");
+  },
+  get journeyTarget() {
+    return t("journeyTarget");
+  },
+  get journeyOnPace() {
+    return t("journeyOnPace");
+  },
+  get journeyBehind() {
+    return t("journeyBehind");
+  },
+  get journeyNoTarget() {
+    return t("journeyNoTarget");
+  },
+  get journeyStages() {
+    return t("journeyStages");
+  },
+  get journeyAchievements() {
+    return t("journeyAchievements");
+  },
+  get journeyNoBadges() {
+    return t("journeyNoBadges");
+  },
+  get journeyLessons() {
+    return t("journeyLessons");
+  },
+  get journeyDailyReflection() {
+    return t("journeyDailyReflection");
+  },
+  get journeyPlanHistory() {
+    return t("journeyPlanHistory");
+  },
+  get journeyPlanDay() {
+    return t("journeyPlanDay");
+  },
+  learnerSince: (gregorian: string, hijri: string) =>
+    t("learnerSince", { gregorian, hijri }),
+  get learnerEdit() {
+    return t("learnerEdit");
+  },
+  get khatmahTitle() {
+    return t("khatmahTitle");
+  },
+  get khatmahCaption() {
+    return t("khatmahCaption");
+  },
+  khatmahRead: (read: number) => t("khatmahRead", { read }),
+  khatmahRemaining: (n: number) => t("khatmahRemaining", { n }),
+  khatmahLabel: (complete: number, read: number) =>
+    t("khatmahLabel", { complete, read }),
+  get khatmahEstimate() {
+    return t("khatmahEstimate");
+  },
+  get progressHistory() {
+    return t("progressHistory");
+  },
+  progressShow: (title: string) => t("progressShow", { title }),
+  progressHide: (title: string) => t("progressHide", { title }),
+  get dailyGoal() {
+    return t("dailyGoal");
+  },
+  get todaysGoal() {
+    return t("todaysGoal");
+  },
+  get goalDone() {
+    return t("goalDone");
+  },
+  greeting: (name: string) =>
+    name.trim() ? t("greeting", { name: name.trim() }) : t("greetingNoName"),
+  todayGoal: (done: number, goal: number, unit: Unit) =>
+    t("todayGoal", { done, goal, unit }),
+  streakDays: (n: number) => t("streakDays", { n }),
+  longest: (n: number) => t("longest", { n }),
+  streamToGo: (n: number, unit: Unit = "ayahs") => t("streamToGo", { n, unit }),
+  unitLabel: (n: number, unit: Unit) => t("unitLabel", { n, unit }),
+  flowedIntoRiver: (n: number, unit: Unit = "ayahs") =>
+    t("flowedIntoRiver", { n, unit }),
+  allStreamsFlowed: (n: number) => t("allStreamsFlowed", { n }),
   waitingFor: (names: string[]) =>
     names.length === 1
-      ? `Waiting for ${names[0]}'s stream`
+      ? t("waitingForOne", { name: names[0] })
       : names.length === 2
-        ? `Waiting for ${names[0]}'s and ${names[1]}'s streams`
-        : `Waiting for ${names.length} streams`,
-  ripples: (n: number) => `${n} ${n === 1 ? 'ripple' : 'ripples'} spreading on water, one for each ayah read`,
+        ? t("waitingForTwo", { first: names[0], second: names[1] })
+        : t("waitingForMany", { n: names.length }),
+  ripples: (n: number) => t("ripples", { n }),
   readRange: (surah: string, from: number, to: number) =>
-    from === to ? `${surah} ${from}` : `${surah} ${from} to ${to}`,
-  sessionStep: (i: number, n: number, label: string) => `Step ${i} of ${n} · ${label}`,
-  stepLabel: { read: 'Read', review: 'Review', root: 'Root of the day', reflect: 'Reflect' } as const,
-  readCount: (done: number, total: number) => `Read ${done} of ${total}`,
-  skip: 'Skip',
-  nextStep: (label: string) => `Next: ${label}`,
-  finish: 'Finish',
-  startSession: "Start today's session",
-  continueSession: (i: number, n: number) => `Continue session · step ${i} of ${n}`,
-  sessionDoneToday: 'Session done ✓',
-  sessionDone: 'Session complete',
-  sessionDoneButton: 'Done',
-  summaryRead: (n: number) => (n === 1 ? 'Read 1 ayah' : `Read ${n} ayat`),
-  summaryStep: (label: string, state: 'done' | 'skipped') => `${label}: ${state}`,
-  rootMeaning: (meaning: string[]) => `Root meaning: ${meaning.join(' · ')}`,
-  thisWord: (form: string) => `This word: ${form}`,
-  thisWordMeans: (form: string, meanings: string[]) => `This word: ${form} — ${meanings.join(' · ')}`,
-  relatedWords: 'Related words',
-  wordGrammarTitle: 'Grammar',
-  wordActionsTitle: 'Word actions',
-  appearsTimes: (n: number, forms: number) =>
-    `Appears ${n} ${n === 1 ? 'time' : 'times'} in ${forms} ${forms === 1 ? 'form' : 'forms'}`,
-  rootCounts: (n: number, forms: number) =>
-    `${n} ${n === 1 ? 'time' : 'times'} · ${forms} ${forms === 1 ? 'form' : 'forms'}`,
-  countTimes: (n: number) => `${n} ${n === 1 ? 'time' : 'times'}`,
-  ayahLoadFailed: "Couldn't load this ayah · Tap to retry",
-  rootsUnavailable: "Roots aren't available yet",
-  noRoot: "This word has no root (it's a particle or a name)",
-  seeAll: 'See all',
-  seeAllOccurrences: (n: number) => `See all ${n.toLocaleString()} ›`,
-  seeAllOccurrencesLabel: (n: number) => `See all ${n.toLocaleString()} occurrences`,
-  wordStudyTitle: 'Word study',
-  wordStudySurahHeader: (n: number, name: string, count: number) => `${n} · ${name} · ${count.toLocaleString()}`,
-  wordStudyEmpty: 'No uses of this word were found.',
-  addToPractice: 'Add to practice',
-  inPractice: 'In practice ✓',
-  wordsAndRoots: 'Words and roots',
-  highlightAyah: 'Highlight ayah',
-  highlightWord: 'Highlight word',
-  removeHighlight: 'Remove highlight',
-  rootOfTheDay: 'Root of the day',
-  done: 'Done',
-  keepReading: 'Keep reading',
-  streamJoined: 'Your stream joined the family flow',
-  joinedRiver: 'Joined the flow',
-  riverHint: 'Your stream is the dotted one. Read to fill it in.',
+    from === to
+      ? t("readRangeOne", { surah, from })
+      : t("readRange", { surah, from, to }),
+  sessionStep: (i: number, n: number, label: string) =>
+    t("sessionStep", { i, n, label }),
+  get stepLabel() {
+    return {
+      read: t("stepLabel.read"),
+      review: t("stepLabel.review"),
+      root: t("stepLabel.root"),
+      reflect: t("stepLabel.reflect"),
+    };
+  },
+  readCount: (done: number, total: number) => t("readCount", { done, total }),
+  get skip() {
+    return t("skip");
+  },
+  nextStep: (label: string) => t("nextStep", { label }),
+  get finish() {
+    return t("finish");
+  },
+  get startSession() {
+    return t("startSession");
+  },
+  continueSession: (i: number, n: number) => t("continueSession", { i, n }),
+  get sessionDoneToday() {
+    return t("sessionDoneToday");
+  },
+  get sessionDone() {
+    return t("sessionDone");
+  },
+  get sessionDoneButton() {
+    return t("sessionDoneButton");
+  },
+  summaryRead: (n: number) => t("summaryRead", { n }),
+  summaryStep: (label: string, state: "done" | "skipped") =>
+    t("summaryStep", { label, state }),
+  rootMeaning: (meaning: string[]) =>
+    t("rootMeaning", { meaning: meaning.join(t("rootMeaningSeparator")) }),
+  thisWord: (form: string) => t("thisWord", { form }),
+  thisWordMeans: (form: string, meanings: string[]) =>
+    t("thisWordMeans", {
+      form,
+      meanings: meanings.join(t("rootMeaningSeparator")),
+    }),
+  get relatedWords() {
+    return t("relatedWords");
+  },
+  get wordGrammarTitle() {
+    return t("wordGrammarTitle");
+  },
+  get wordActionsTitle() {
+    return t("wordActionsTitle");
+  },
+  appearsTimes: (n: number, forms: number) => t("appearsTimes", { n, forms }),
+  rootCounts: (n: number, forms: number) => t("rootCounts", { n, forms }),
+  countTimes: (n: number) => t("countTimes", { n }),
+  get ayahLoadFailed() {
+    return t("ayahLoadFailed");
+  },
+  get rootsUnavailable() {
+    return t("rootsUnavailable");
+  },
+  get noRoot() {
+    return t("noRoot");
+  },
+  get seeAll() {
+    return t("seeAll");
+  },
+  seeAllOccurrences: (n: number) => t("seeAllOccurrences", { n }),
+  seeAllOccurrencesLabel: (n: number) => t("seeAllOccurrencesLabel", { n }),
+  get wordStudyTitle() {
+    return t("wordStudyTitle");
+  },
+  wordStudySurahHeader: (n: number, name: string, count: number) =>
+    t("wordStudySurahHeader", { n, name, count }),
+  get wordStudyEmpty() {
+    return t("wordStudyEmpty");
+  },
+  get addToPractice() {
+    return t("addToPractice");
+  },
+  get inPractice() {
+    return t("inPractice");
+  },
+  get wordsAndRoots() {
+    return t("wordsAndRoots");
+  },
+  get highlightAyah() {
+    return t("highlightAyah");
+  },
+  get highlightWord() {
+    return t("highlightWord");
+  },
+  get removeHighlight() {
+    return t("removeHighlight");
+  },
+  get rootOfTheDay() {
+    return t("rootOfTheDay");
+  },
+  get done() {
+    return t("done");
+  },
+  get keepReading() {
+    return t("keepReading");
+  },
+  get streamJoined() {
+    return t("streamJoined");
+  },
+  get joinedRiver() {
+    return t("joinedRiver");
+  },
+  get riverHint() {
+    return t("riverHint");
+  },
   weekDrops: (done: number, days: number, open: boolean) =>
-    `${done} of ${days} days flowed this week${open ? ', today still open' : ''}`,
-  continueFrom: (surah: string, ayah: number | null) => (ayah ? `${surah}, from ayah ${ayah}` : surah),
-  review: (n: number) => `Review ${n}`,
-  continueReading: 'Continue reading',
-  riverTitle: Object.freeze({
-    afterFajr: "This morning's family flow",
-    midday: "Today's family flow",
-    maghrib: "Tonight's family flow",
-    night: "Tonight's family flow",
-  }),
-  familyWeek: (n: number) => (n === 1 ? 'The family flowed 1 ayah this week' : `The family flowed ${n} ayat this week`),
-  restDay: 'A rest day keeps your streak',
-  noGoal: 'No daily goal yet',
-  setGoal: 'Set a daily goal',
-  setGoalWeb: 'Set up your daily goal in the Jariya web app for now',
-  startStreak: 'Start your streak today',
-  saveGoal: 'Save daily goal',
-  /** Stat tile labels, under their figure: "12" over "days flowing". */
-  daysFlowingLabel: (n: number) => (n === 1 ? 'day flowing' : 'days flowing'),
-  byHeartLabel: (n: number) => (n === 1 ? 'ayah by heart' : 'ayat by heart'),
-  ofTargetLabel: (target: string) => `of ${target}`,
-  couldNotLoad: "Couldn't load",
-  journeyHint: 'Tap a stone to change the stage',
-  removeWarning: (name: string) => `This deletes ${name} and all of their progress. Type ${name} to confirm.`,
+    t("weekDrops", { done, days, open: String(open) }),
+  continueFrom: (surah: string, ayah: number | null) =>
+    ayah ? t("continueFrom", { surah, ayah }) : surah,
+  review: (n: number) => t("review", { n }),
+  get continueReading() {
+    return t("continueReading");
+  },
+  get riverTitle() {
+    return Object.freeze({
+      afterFajr: t("riverTitle.afterFajr"),
+      midday: t("riverTitle.midday"),
+      maghrib: t("riverTitle.maghrib"),
+      night: t("riverTitle.night"),
+    });
+  },
+  familyWeek: (n: number) => t("familyWeek", { n }),
+  get restDay() {
+    return t("restDay");
+  },
+  get noGoal() {
+    return t("noGoal");
+  },
+  get setGoal() {
+    return t("setGoal");
+  },
+  get setGoalWeb() {
+    return t("setGoalWeb");
+  },
+  get startStreak() {
+    return t("startStreak");
+  },
+  get saveGoal() {
+    return t("saveGoal");
+  },
+  daysFlowingLabel: (n: number) => t("daysFlowingLabel", { n }),
+  byHeartLabel: (n: number) => t("byHeartLabel", { n }),
+  ofTargetLabel: (target: string) => t("ofTargetLabel", { target }),
+  get couldNotLoad() {
+    return t("couldNotLoad");
+  },
+  get journeyHint() {
+    return t("journeyHint");
+  },
+  removeWarning: (name: string) => t("removeWarning", { name }),
   historyDrops: (done: number, days: number, open: boolean) =>
-    `${done} of ${days} days flowed${open ? ', today still open' : ''}`,
-  restDays: 'Rest days',
-  restDaysValue: '1 a week',
-  savesAsYouGo: 'Changes save as you make them.',
-  saveGoalFailed: 'Could not save the daily goal.',
-  settingsAppearance: 'Appearance',
-  settingsFamilyAccount: 'Family and account',
-  settingsAbout: 'About',
-  settingsDanger: 'Danger zone',
-  settingsTheme: 'Theme',
-  settingsMode: 'Mode',
-  settingsReduceGlass: 'Reduce glass effects',
-  settingsReduceGlassHint: 'Solid surfaces instead of frosted glass',
-  settingsHaptics: 'Haptics',
-  settingsHapticsHint: 'Small taps when you select, finish or save',
-  settingsResetTips: 'Reset tips',
-  settingsResetTipsHint: 'Show helpful tips again',
-  settingsTipsReset: 'Tips reset',
-  emptySearchTitle: (query: string) => `No matches for “${query}”`,
-  emptySearchMessage: 'Try a different spelling, an English word, or a surah name.',
-  emptySearchPrompt: 'Search for a word, phrase, or surah name.',
-  emptySearchExamples: 'Try “mercy”, “patience”, or “Al-Fatihah”.',
-  emptyWordsTitle: 'No words match',
-  emptyWordsMessage: 'Clear your search or filters to see all words.',
-  emptyWordStudyTitle: 'No uses found',
-  emptyWordStudyMessage: 'Try another word or return to your practice list.',
-  clearFilter: 'Clear the filter',
-  practiceEmptyTitle: 'Your practice list is empty',
-  practiceEmptyMessage: 'Tap a word in the reader and choose Add to practice.',
-  openReader: 'Open the reader',
-  reviewEmptyTitle: 'Nothing to review today',
-  reviewEmptyMessage: 'New reviews appear as you memorise.',
-  noBookmarksTitle: 'No bookmarks yet',
-  noBookmarksMessage: 'Save your place from the reader toolbar to find it here.',
-  noReflectionsTitle: 'No saved reflections yet',
-  noReflectionsMessage: 'Save a reflection from Today to keep it here.',
-  noMemorizeTitle: 'No memorization lists yet',
-  noMemorizeMessage: 'Choose a surah and start memorising to build your list.',
-  readerTip: 'Tap a word for its meaning. Hold a word for more about its ayah.',
-  tafsirTip: 'Tap Aa to change the size, style and language.',
-  practiceTip: 'Tap a word to see its meaning and details.',
-  dismissTip: 'Dismiss tip',
-  errorTafsir: "Couldn't load the tafsir. Check your connection.",
-  errorWord: "Couldn't load this word. Check your connection.",
-  errorAyah: "Couldn't load this ayah. Check your connection.",
-  errorSurah: "Couldn't load surah information. Check your connection.",
-  errorVerses: "Couldn't load the verses. Check your connection.",
-  errorReciters: "Couldn't load reciters. Check your connection.",
-  errorPractice: "Couldn't load practice. Check your connection.",
-  errorReview: "Couldn't load your reviews. Check your connection.",
-  errorReflection: "Couldn't load today's reflection. Check your connection.",
-  errorMemorize: "Couldn't load your memorization progress. Check your connection.",
-  errorAudio: "Couldn't load playback options. Check your connection.",
-  errorJuz: "Couldn't load the juz list. Check your connection.",
-  errorToday: "Couldn't load today's reading summary. Check your connection.",
-  retry: 'Try again',
-  errorTitle: 'Something went wrong',
-  readTitle: 'Surahs',
-  statStreak: 'Streak',
-  statPoints: 'Points',
-  statTime: 'Time read',
-  statCompleted: 'Completed',
-  verseAt: (n: number) => `Verse ${n}`,
-  continueFromVerse: (n: number) => `Continue from Verse ${n}`,
-  versesPlace: (n: number, place: string) => `${n} verses · ${place === 'madinah' ? 'Madinah' : 'Makkah'}`,
-  completedVerses: (n: number) => `Completed · ${n} verses`,
-  readToday: 'Today',
-  readYesterday: 'Yesterday',
-  savedPlace: 'Saved place',
-  noPoints: '—',
-  pointsSuffix: ' points',
-  ofAyat: (read: number, total: number) => `${read.toLocaleString()} of ${total.toLocaleString()} ayat`,
-  comingSoon: 'Coming soon',
-  settingsReading: 'Reading',
-  settingsPrayerTimes: 'Prayer times',
-  settingsPrayerNotifications: 'Prayer notifications',
-  settingsTitle: 'Settings',
-  settingsCommunity: 'Community',
-  settingsDonate: 'Support Alameen Foundation',
-  settingsDonateHint: 'alameenfoundation.org · Sadaqah Jariyah',
-  settingsAboutGroup: 'About Jariya',
-  settingsProfileGroup: 'Profile',
-  shareMessage: 'I read the Qur’an with Jariya, a free app with no ads, built as a waqf. Read with me.',
-  settingsReader: 'Reader',
-  settingsReaderHint: 'Font size, translation, playback',
-  settingsDailyGoal: 'Daily reading goal',
-  settingsCounter: 'Reading counter',
-  settingsCompletion: 'Qur’an completion',
-  settingsNotifications: 'Notifications',
-  settingsDownloads: 'Downloads',
-  settingsLanguage: 'System language',
+    t("historyDrops", { done, days, open: String(open) }),
+  get restDays() {
+    return t("restDays");
+  },
+  get restDaysValue() {
+    return t("restDaysValue");
+  },
+  get savesAsYouGo() {
+    return t("savesAsYouGo");
+  },
+  get saveGoalFailed() {
+    return t("saveGoalFailed");
+  },
+  get settingsAppearance() {
+    return t("settingsAppearance");
+  },
+  get settingsFamilyAccount() {
+    return t("settingsFamilyAccount");
+  },
+  get settingsAbout() {
+    return t("settingsAbout");
+  },
+  get settingsDanger() {
+    return t("settingsDanger");
+  },
+  get settingsTheme() {
+    return t("settingsTheme");
+  },
+  get settingsMode() {
+    return t("settingsMode");
+  },
+  get settingsReduceGlass() {
+    return t("settingsReduceGlass");
+  },
+  get settingsReduceGlassHint() {
+    return t("settingsReduceGlassHint");
+  },
+  get settingsHaptics() {
+    return t("settingsHaptics");
+  },
+  get settingsHapticsHint() {
+    return t("settingsHapticsHint");
+  },
+  get settingsResetTips() {
+    return t("settingsResetTips");
+  },
+  get settingsResetTipsHint() {
+    return t("settingsResetTipsHint");
+  },
+  get settingsTipsReset() {
+    return t("settingsTipsReset");
+  },
+  emptySearchTitle: (query: string) => t("emptySearchTitle", { query }),
+  get emptySearchMessage() {
+    return t("emptySearchMessage");
+  },
+  get emptySearchPrompt() {
+    return t("emptySearchPrompt");
+  },
+  get emptySearchExamples() {
+    return t("emptySearchExamples");
+  },
+  get emptyWordsTitle() {
+    return t("emptyWordsTitle");
+  },
+  get emptyWordsMessage() {
+    return t("emptyWordsMessage");
+  },
+  get emptyWordStudyTitle() {
+    return t("emptyWordStudyTitle");
+  },
+  get emptyWordStudyMessage() {
+    return t("emptyWordStudyMessage");
+  },
+  get clearFilter() {
+    return t("clearFilter");
+  },
+  get practiceEmptyTitle() {
+    return t("practiceEmptyTitle");
+  },
+  get practiceEmptyMessage() {
+    return t("practiceEmptyMessage");
+  },
+  get openReader() {
+    return t("openReader");
+  },
+  get reviewEmptyTitle() {
+    return t("reviewEmptyTitle");
+  },
+  get reviewEmptyMessage() {
+    return t("reviewEmptyMessage");
+  },
+  get noBookmarksTitle() {
+    return t("noBookmarksTitle");
+  },
+  get noBookmarksMessage() {
+    return t("noBookmarksMessage");
+  },
+  get noReflectionsTitle() {
+    return t("noReflectionsTitle");
+  },
+  get noReflectionsMessage() {
+    return t("noReflectionsMessage");
+  },
+  get noMemorizeTitle() {
+    return t("noMemorizeTitle");
+  },
+  get noMemorizeMessage() {
+    return t("noMemorizeMessage");
+  },
+  get readerTip() {
+    return t("readerTip");
+  },
+  get tafsirTip() {
+    return t("tafsirTip");
+  },
+  get practiceTip() {
+    return t("practiceTip");
+  },
+  get dismissTip() {
+    return t("dismissTip");
+  },
+  get errorTafsir() {
+    return t("errorTafsir");
+  },
+  get errorWord() {
+    return t("errorWord");
+  },
+  get errorAyah() {
+    return t("errorAyah");
+  },
+  get errorSurah() {
+    return t("errorSurah");
+  },
+  get errorVerses() {
+    return t("errorVerses");
+  },
+  get errorReciters() {
+    return t("errorReciters");
+  },
+  get errorPractice() {
+    return t("errorPractice");
+  },
+  get errorReview() {
+    return t("errorReview");
+  },
+  get errorReflection() {
+    return t("errorReflection");
+  },
+  get errorMemorize() {
+    return t("errorMemorize");
+  },
+  get errorAudio() {
+    return t("errorAudio");
+  },
+  get errorJuz() {
+    return t("errorJuz");
+  },
+  get errorToday() {
+    return t("errorToday");
+  },
+  get retry() {
+    return t("retry");
+  },
+  get errorTitle() {
+    return t("errorTitle");
+  },
+  get readTitle() {
+    return t("readTitle");
+  },
+  get statStreak() {
+    return t("statStreak");
+  },
+  get statPoints() {
+    return t("statPoints");
+  },
+  get statTime() {
+    return t("statTime");
+  },
+  get statCompleted() {
+    return t("statCompleted");
+  },
+  verseAt: (n: number) => t("verseAt", { n }),
+  continueFromVerse: (n: number) => t("continueFromVerse", { n }),
+  versesPlace: (n: number, place: string) => t("versesPlace", { n, place }),
+  completedVerses: (n: number) => t("completedVerses", { n }),
+  get readToday() {
+    return t("readToday");
+  },
+  get readYesterday() {
+    return t("readYesterday");
+  },
+  get savedPlace() {
+    return t("savedPlace");
+  },
+  get noPoints() {
+    return t("noPoints");
+  },
+  get pointsSuffix() {
+    return t("pointsSuffix");
+  },
+  ofAyat: (read: number, total: number) => t("ofAyat", { read, total }),
+  get comingSoon() {
+    return t("comingSoon");
+  },
+  get settingsReading() {
+    return t("settingsReading");
+  },
+  get settingsPrayerTimes() {
+    return t("settingsPrayerTimes");
+  },
+  get settingsPrayerNotifications() {
+    return t("settingsPrayerNotifications");
+  },
+  get settingsTitle() {
+    return t("settingsTitle");
+  },
+  get settingsCommunity() {
+    return t("settingsCommunity");
+  },
+  get settingsDonate() {
+    return t("settingsDonate");
+  },
+  get settingsDonateHint() {
+    return t("settingsDonateHint");
+  },
+  get settingsAboutGroup() {
+    return t("settingsAboutGroup");
+  },
+  get settingsProfileGroup() {
+    return t("settingsProfileGroup");
+  },
+  get shareMessage() {
+    return t("shareMessage");
+  },
+  get settingsReader() {
+    return t("settingsReader");
+  },
+  get settingsReaderHint() {
+    return t("settingsReaderHint");
+  },
+  get settingsDailyGoal() {
+    return t("settingsDailyGoal");
+  },
+  get settingsCounter() {
+    return t("settingsCounter");
+  },
+  get settingsCompletion() {
+    return t("settingsCompletion");
+  },
+  get settingsNotifications() {
+    return t("settingsNotifications");
+  },
+  get settingsDownloads() {
+    return t("settingsDownloads");
+  },
+  get settingsLanguage() {
+    return t("settingsLanguage");
+  },
   settingsLanguageValue: (locale: string) => locale,
-  settingsAppVersion: 'App version',
-  settingsAppVersionValue: (version: string) => `Version ${version}`,
-  prayerCity: 'Prayer city',
-  prayerCurrentLocation: 'Use current location',
-  prayerCurrentLocationHint: 'Location is used only for prayer calculations',
-  prayerLocationDenied: (city: string) => `Permission declined · using ${city}`,
-  prayerLocationUnavailable: (city: string) => `Could not get location · using ${city}`,
-  prayerLocationLoading: 'Finding your location…',
-  prayerUsingDeviceLocation: 'Using device location when available',
-  prayerCityHint: (country: string) => `${country} · tap to choose another city`,
-  prayerCalculationMethod: 'Calculation method',
-  prayerAsrCalculation: 'Asr calculation',
-  prayerHijriAdjustment: 'Hijri date adjustment',
-  prayerReminder: 'Prayer reminders',
-  prayerReminderHint: 'Off by default · scheduled on this device',
-  prayerReminderAccessibilityLabel: (prayer: string) => `${prayer} reminder`,
-  prayerReminderTiming: 'Reminder timing',
-  prayerColours: 'Colours',
-  prayerColourAccent: 'Accent',
-  prayerColourHighlight: 'Highlight',
-  prayerColourText: 'Text',
-  prayerColourHue: 'Hue',
-  prayerColourSaturation: 'Saturation',
-  prayerColourBrightness: 'Brightness',
-  prayerColourReset: (slot: string) => `Reset ${slot}`,
-  prayerColourResetAll: 'Reset all',
-  prayerColourLowContrast: 'Low contrast',
-  prayerColourSlider: (slot: string, adjustment: string) => `${slot} ${adjustment}`,
-  prayerAsrStandard: 'Standard',
-  prayerAsrHanafi: 'Hanafi',
-  prayerHijriMinusOne: '−1',
-  prayerHijriZero: '0',
-  prayerHijriPlusOne: '+1',
-  prayerReminderAtTime: 'At time',
-  prayerReminderMinutes: (minutes: number) => `${minutes} min`,
-  prayerMethodMwl: 'Muslim World League',
-  prayerMethodIsna: 'ISNA',
-  prayerMethodUmmAlQura: 'Umm al-Qura',
-  prayerMethodEgyptian: 'Egyptian',
-  prayerMethodKarachi: 'Karachi',
-  prayerMethodMoonsighting: 'Moonsighting Committee',
-  prayerMethodDubai: 'Dubai (UAE)',
-  prayerMethodQatar: 'Qatar',
-  prayerMethodKuwait: 'Kuwait',
-  prayerMethodSingapore: 'Singapore (MUIS)',
-  prayerMethodTurkey: 'Türkiye (Diyanet)',
-  prayerMethodTehran: 'Tehran',
-  prayerHighLatitude: 'High-latitude rule',
-  prayerFajr: 'Fajr',
-  prayerDhuhr: 'Dhuhr',
-  prayerAsr: 'Asr',
-  prayerMaghrib: 'Maghrib',
-  prayerIsha: 'Isha',
-  settingsFeedback: 'Feedback',
-  settingsFeedbackHint: 'Join our community',
-  settingsContact: 'Contact us',
-  settingsContactHint: 'Private support',
-  settingsRate: 'Rate app',
-  settingsShare: 'Share app',
-  settingsWhatsNew: 'What’s new',
-  settingsPrivacy: 'Privacy policy',
-  settingsTerms: 'Terms of service',
-  settingsAcknowledgements: 'Acknowledgements',
-  settingsProfile: 'Profile',
-  settingsProfileHint: 'Your account and data',
-  settingsFamily: 'Family',
-  whatsNewTitle: 'What’s new',
-  playRange: 'Play',
-  playThisAyah: 'This ayah',
-  playFromAyah: 'From this ayah',
-  playWholeSurah: 'Whole surah',
-  playThisPage: 'This page',
-  playCustom: 'Custom range',
-  fromAyah: 'From ayah',
-  toAyah: 'To ayah',
-  playbackSpeed: 'Playback speed',
-  readerBack: 'Back',
-  readerMap: 'Surah and juz map',
-  readerTafsir: 'Tafsir of this ayah',
-  tafsir: 'Tafsir',
-  tafsirLevel: 'Tafsir depth',
-  tafsirBook: 'Tafsir book',
-  tafsirChooseAyah: 'Choose surah and ayah',
-  tafsirFindSurah: 'Find a surah',
-  tafsirPickAyah: (surah: string) => `Ayah in ${surah}`,
-  tafsirBackToSurahs: 'Back to surahs',
-  tafsirSimple: 'Simple',
-  tafsirModerate: 'Moderate',
-  tafsirDetailed: 'Detailed',
-  tafsirAyah: (key: string) => `Ayah ${key}`,
-  tafsirAyahs: (range: string) => `Ayahs ${range}`,
-  tafsirPrev: 'Previous ayah',
-  tafsirNext: 'Next ayah',
-  tafsirEmpty: 'No tafsir for this ayah in this source.',
-  tafsirReadMore: 'Read more ›',
-  tafsirReadingControls: 'Reading controls',
-  tafsirDecreaseTextSize: 'Decrease text size',
-  tafsirIncreaseTextSize: 'Increase text size',
-  tafsirTextSize: (percent: number) => `${percent}%`,
-  tafsirClassicStyle: 'Classic',
-  tafsirPaperStyle: 'Paper',
-  tafsirEasyStyle: 'Easy',
-  tafsirNightStyle: 'Night',
-  tafsirHighContrastStyle: 'High contrast',
-  tafsirArabicQuotes: 'Arabic quotes',
-  tafsirLanguage: 'Tafsir language',
-  tafsirLanguageEnglish: 'English',
-  tafsirLanguageArabic: 'العربية',
-  tafsirGlossaryDismiss: 'Dismiss definition',
-  tafsirArabicChip: 'Arabic quote ›',
-  tafsirArabicExpand: 'Expand Arabic quote',
-  tafsirArabicCollapse: 'Collapse Arabic quote',
-  tafsirListen: 'Listen',
-  tafsirPauseListening: 'Pause listening',
-  tafsirResumeListening: 'Resume listening',
-  tafsirStopListening: 'Stop listening',
-  tafsirMinutesRead: (minutes: number) => `${minutes} min read`,
-  tafsirContinueReading: 'Continue reading ›',
-  tafsirExplainedWith: (key: string) => `Explained with ayah ${key} ›`,
-  tafsirTabs: 'Translation or tafsir',
-  translationTab: 'Translation',
-  tafsirInfo: 'English: Tazkirul Quran, Ma\'arif al-Qur\'an, and Ibn Kathir (Abridged). Arabic: Tafsir Muyassar, al-Sa\'di, and Ibn Kathir. Sources from Quran Foundation. Hausa tafsir is not available.',
-  readerMore: 'More',
-  freeroamPlay: 'Play',
-  freeroamBookmarks: 'Bookmarks',
-  freeroamAutoScroll: 'Auto Scroll',
-  freeroamShare: 'Share',
-  freeroamFaster: 'Faster',
-  freeroamSlower: 'Slower',
-  freeroamPace: (minutes: number) => `${minutes} min/juz`,
-  freeroamRemaining: (fraction: string, time: string) => `${fraction} Juz: ${time} remaining`,
-  readerShowToolbar: 'Show toolbar',
-  readerClose: 'Close',
-  readerPlayback: 'Playback',
-  readerSettings: 'Reader settings',
-  showTranslation: 'Show translation',
-  hideTranslation: 'Hide translation',
-  readerTextSize: 'Text size',
-  readerTranslationSize: 'Translation size',
-  readerPageStyle: 'Page style',
-  readerWordMeanings: 'Word meanings',
-  readerTranslation: 'Translation',
-  readerScript: 'Script',
-  readerKeepScreenOn: 'Keep screen on',
-  readerTajweed: 'Tajweed colours',
-  readerTajweedScriptNote: 'Tajweed colours need the Uthmani or Naskh script.',
-  readerTajweedLegendLink: 'What do the colours mean?',
-  readerLayout: 'Layout',
-  readerLayoutWordByWord: 'Word by word',
-  readerLayoutMushaf: 'Mushaf',
-  readerLayoutFreeroam: 'Freeroam',
-  readerSettingsReading: 'Reading',
-  readerSettingsAppearance: 'Appearance',
-  readerSettingsText: 'Text and translation',
-  readerSettingsRecitation: 'Recitation',
-  readerMushafScriptNote: 'The Mushaf prints every script in Uthmanic Hafs, the Madinah print’s own face. The script setting changes the word-by-word view.',
-  readerMushafStyle: 'Mushaf style',
-  readerMushafStyleHint: 'Choose the printed page colours.',
-  readerWordHighlight: 'Word highlight',
-  readerHighlightBox: 'Box',
-  readerHighlightGlow: 'Glow',
-  readerGlowHint: 'Glow lights the recited word without a background.',
-  readerGlowColour: 'Glow colour',
-  readerGlowColours: { accent: 'Page colour', gold: 'Gold', emerald: 'Emerald', sky: 'Sky', rose: 'Rose', violet: 'Violet' },
-  tajweedLegendTitle: 'Tajweed colour key',
-  tajweedRuleNames: {
-    ham_wasl: 'Hamzat al-wasl',
-    slnt: 'Silent letter',
-    laam_shamsiyah: 'Sun letter',
-    madda_normal: 'Natural madd',
-    madda_permissible: 'Permissible madd',
-    madda_necessary: 'Necessary madd',
-    madda_obligatory: 'Obligatory madd',
-    qalaqah: 'Qalqalah',
-    ikhafa: 'Ikhfa',
-    ikhafa_shafawi: 'Ikhfa shafawi',
-    iqlab: 'Iqlab',
-    idgham_ghunnah: 'Idgham with ghunnah',
-    idgham_wo_ghunnah: 'Idgham without ghunnah',
-    idgham_mutajanisayn: 'Idgham mutajanisayn',
-    idgham_mutaqaribayn: 'Idgham mutaqaribayn',
-    idgham_shafawi: 'Idgham shafawi',
-    ghunnah: 'Ghunnah',
+  get settingsAppVersion() {
+    return t("settingsAppVersion");
   },
-  tajweedRuleDescriptions: {
-    ham_wasl: 'Join the connecting hamzah to the word before it when continuing.',
-    slnt: 'Do not pronounce this letter in the recitation.',
-    laam_shamsiyah: 'Assimilate the lām before a sun letter.',
-    madda_normal: 'Stretch the madd letter for two counts.',
-    madda_permissible: 'A longer stretch is permitted at this madd.',
-    madda_necessary: 'Stretch this madd for six counts.',
-    madda_obligatory: 'Stretch this connected madd for four or five counts.',
-    qalaqah: 'Qalqalah — an echoing bounce on ق ط ب ج د when they carry a sukun.',
-    ikhafa: 'Blend the nūn sound before one of the ikhfa letters with a light nasal sound.',
-    ikhafa_shafawi: 'Conceal the mīm before ب with a light nasal sound.',
-    iqlab: 'Change the nūn sound to a hidden mīm before ب.',
-    idgham_ghunnah: 'Merge the nūn sound into the next letter with a nasal sound.',
-    idgham_wo_ghunnah: 'Merge the nūn sound into the next letter without a nasal sound.',
-    idgham_mutajanisayn: 'Merge two letters articulated at the same point.',
-    idgham_mutaqaribayn: 'Merge two letters with nearby articulation points.',
-    idgham_shafawi: 'Merge a sākin mīm into the following mīm with a nasal sound.',
-    ghunnah: 'Hold the nasal sound for two counts.',
+  settingsAppVersionValue: (version: string) =>
+    t("settingsAppVersionValue", { version }),
+  get prayerCity() {
+    return t("prayerCity");
   },
-  tajweedRuleExamples: {
-    ham_wasl: 'ٱ',
-    slnt: 'ا',
-    laam_shamsiyah: 'ل',
-    madda_normal: 'ـٰ',
-    madda_permissible: 'ٓ',
-    madda_necessary: 'ٓ',
-    madda_obligatory: 'ٓ',
-    qalaqah: 'ق',
-    ikhafa: 'ن',
-    ikhafa_shafawi: 'م',
-    iqlab: 'ب',
-    idgham_ghunnah: 'ن',
-    idgham_wo_ghunnah: 'ن',
-    idgham_mutajanisayn: 'د',
-    idgham_mutaqaribayn: 'ق',
-    idgham_shafawi: 'م',
-    ghunnah: 'نّ',
+  get prayerCurrentLocation() {
+    return t("prayerCurrentLocation");
   },
-  readerSmallerText: 'Smaller text',
-  readerLargerText: 'Larger text',
-  readerSmallerTranslation: 'Smaller translation text',
-  readerLargerTranslation: 'Larger translation text',
-  readerEnglishTranslations: 'English',
-  readerHausaTranslations: 'Hausa',
-  cancel: 'Cancel',
-  chipLabel: (name: string) => `${name}, surah and juz map`,
-  reciter: 'Reciter',
-  fullSurahAudio: 'Full-surah audio',
-  alQuranCloudRecitation: 'AlQuranCloud · educational use',
-  alQuranCloudRights: 'Recitations remain copyrighted by their reciters; AlQuranCloud may remove them on request.',
-  play: 'Play',
-  pause: 'Pause',
-  /** Where the recitation is: "Currently on: Surah Al-Fatihah verse 2 | Page 1". */
+  get prayerCurrentLocationHint() {
+    return t("prayerCurrentLocationHint");
+  },
+  prayerLocationDenied: (city: string) => t("prayerLocationDenied", { city }),
+  prayerLocationUnavailable: (city: string) =>
+    t("prayerLocationUnavailable", { city }),
+  get prayerLocationLoading() {
+    return t("prayerLocationLoading");
+  },
+  get prayerUsingDeviceLocation() {
+    return t("prayerUsingDeviceLocation");
+  },
+  prayerCityHint: (country: string) => t("prayerCityHint", { country }),
+  get prayerCalculationMethod() {
+    return t("prayerCalculationMethod");
+  },
+  get prayerAsrCalculation() {
+    return t("prayerAsrCalculation");
+  },
+  get prayerHijriAdjustment() {
+    return t("prayerHijriAdjustment");
+  },
+  get prayerReminder() {
+    return t("prayerReminder");
+  },
+  get prayerReminderHint() {
+    return t("prayerReminderHint");
+  },
+  prayerReminderAccessibilityLabel: (prayer: string) =>
+    t("prayerReminderAccessibilityLabel", { prayer }),
+  get prayerReminderTiming() {
+    return t("prayerReminderTiming");
+  },
+  get prayerColours() {
+    return t("prayerColours");
+  },
+  get prayerColourAccent() {
+    return t("prayerColourAccent");
+  },
+  get prayerColourHighlight() {
+    return t("prayerColourHighlight");
+  },
+  get prayerColourText() {
+    return t("prayerColourText");
+  },
+  get prayerColourHue() {
+    return t("prayerColourHue");
+  },
+  get prayerColourSaturation() {
+    return t("prayerColourSaturation");
+  },
+  get prayerColourBrightness() {
+    return t("prayerColourBrightness");
+  },
+  prayerColourReset: (slot: string) => t("prayerColourReset", { slot }),
+  get prayerColourResetAll() {
+    return t("prayerColourResetAll");
+  },
+  get prayerColourLowContrast() {
+    return t("prayerColourLowContrast");
+  },
+  prayerColourSlider: (slot: string, adjustment: string) =>
+    t("prayerColourSlider", { slot, adjustment }),
+  get prayerAsrStandard() {
+    return t("prayerAsrStandard");
+  },
+  get prayerAsrHanafi() {
+    return t("prayerAsrHanafi");
+  },
+  get prayerHijriMinusOne() {
+    return t("prayerHijriMinusOne");
+  },
+  get prayerHijriZero() {
+    return t("prayerHijriZero");
+  },
+  get prayerHijriPlusOne() {
+    return t("prayerHijriPlusOne");
+  },
+  get prayerReminderAtTime() {
+    return t("prayerReminderAtTime");
+  },
+  prayerReminderMinutes: (minutes: number) =>
+    t("prayerReminderMinutes", { minutes }),
+  get prayerMethodMwl() {
+    return t("prayerMethodMwl");
+  },
+  get prayerMethodIsna() {
+    return t("prayerMethodIsna");
+  },
+  get prayerMethodUmmAlQura() {
+    return t("prayerMethodUmmAlQura");
+  },
+  get prayerMethodEgyptian() {
+    return t("prayerMethodEgyptian");
+  },
+  get prayerMethodKarachi() {
+    return t("prayerMethodKarachi");
+  },
+  get prayerMethodMoonsighting() {
+    return t("prayerMethodMoonsighting");
+  },
+  get prayerMethodDubai() {
+    return t("prayerMethodDubai");
+  },
+  get prayerMethodQatar() {
+    return t("prayerMethodQatar");
+  },
+  get prayerMethodKuwait() {
+    return t("prayerMethodKuwait");
+  },
+  get prayerMethodSingapore() {
+    return t("prayerMethodSingapore");
+  },
+  get prayerMethodTurkey() {
+    return t("prayerMethodTurkey");
+  },
+  get prayerMethodTehran() {
+    return t("prayerMethodTehran");
+  },
+  get prayerHighLatitude() {
+    return t("prayerHighLatitude");
+  },
+  get prayerFajr() {
+    return t("prayerFajr");
+  },
+  get prayerDhuhr() {
+    return t("prayerDhuhr");
+  },
+  get prayerAsr() {
+    return t("prayerAsr");
+  },
+  get prayerMaghrib() {
+    return t("prayerMaghrib");
+  },
+  get prayerIsha() {
+    return t("prayerIsha");
+  },
+  get settingsFeedback() {
+    return t("settingsFeedback");
+  },
+  get settingsFeedbackHint() {
+    return t("settingsFeedbackHint");
+  },
+  get settingsContact() {
+    return t("settingsContact");
+  },
+  get settingsContactHint() {
+    return t("settingsContactHint");
+  },
+  get settingsRate() {
+    return t("settingsRate");
+  },
+  get settingsShare() {
+    return t("settingsShare");
+  },
+  get settingsWhatsNew() {
+    return t("settingsWhatsNew");
+  },
+  get settingsPrivacy() {
+    return t("settingsPrivacy");
+  },
+  get settingsTerms() {
+    return t("settingsTerms");
+  },
+  get settingsAcknowledgements() {
+    return t("settingsAcknowledgements");
+  },
+  get settingsProfile() {
+    return t("settingsProfile");
+  },
+  get settingsProfileHint() {
+    return t("settingsProfileHint");
+  },
+  get settingsFamily() {
+    return t("settingsFamily");
+  },
+  get whatsNewTitle() {
+    return t("whatsNewTitle");
+  },
+  get playRange() {
+    return t("playRange");
+  },
+  get playThisAyah() {
+    return t("playThisAyah");
+  },
+  get playFromAyah() {
+    return t("playFromAyah");
+  },
+  get playWholeSurah() {
+    return t("playWholeSurah");
+  },
+  get playThisPage() {
+    return t("playThisPage");
+  },
+  get playCustom() {
+    return t("playCustom");
+  },
+  get fromAyah() {
+    return t("fromAyah");
+  },
+  get toAyah() {
+    return t("toAyah");
+  },
+  get playbackSpeed() {
+    return t("playbackSpeed");
+  },
+  get readerBack() {
+    return t("readerBack");
+  },
+  get readerMap() {
+    return t("readerMap");
+  },
+  get readerTafsir() {
+    return t("readerTafsir");
+  },
+  get tafsir() {
+    return t("tafsir");
+  },
+  get tafsirLevel() {
+    return t("tafsirLevel");
+  },
+  get tafsirBook() {
+    return t("tafsirBook");
+  },
+  get tafsirChooseAyah() {
+    return t("tafsirChooseAyah");
+  },
+  get tafsirFindSurah() {
+    return t("tafsirFindSurah");
+  },
+  tafsirPickAyah: (surah: string) => t("tafsirPickAyah", { surah }),
+  get tafsirBackToSurahs() {
+    return t("tafsirBackToSurahs");
+  },
+  get tafsirSimple() {
+    return t("tafsirSimple");
+  },
+  get tafsirModerate() {
+    return t("tafsirModerate");
+  },
+  get tafsirDetailed() {
+    return t("tafsirDetailed");
+  },
+  tafsirAyah: (key: string) => t("tafsirAyah", { key }),
+  tafsirAyahs: (range: string) => t("tafsirAyahs", { range }),
+  get tafsirPrev() {
+    return t("tafsirPrev");
+  },
+  get tafsirNext() {
+    return t("tafsirNext");
+  },
+  get tafsirEmpty() {
+    return t("tafsirEmpty");
+  },
+  get tafsirReadMore() {
+    return t("tafsirReadMore");
+  },
+  get tafsirReadingControls() {
+    return t("tafsirReadingControls");
+  },
+  get tafsirDecreaseTextSize() {
+    return t("tafsirDecreaseTextSize");
+  },
+  get tafsirIncreaseTextSize() {
+    return t("tafsirIncreaseTextSize");
+  },
+  tafsirTextSize: (percent: number) => t("tafsirTextSize", { percent }),
+  get tafsirClassicStyle() {
+    return t("tafsirClassicStyle");
+  },
+  get tafsirPaperStyle() {
+    return t("tafsirPaperStyle");
+  },
+  get tafsirEasyStyle() {
+    return t("tafsirEasyStyle");
+  },
+  get tafsirNightStyle() {
+    return t("tafsirNightStyle");
+  },
+  get tafsirHighContrastStyle() {
+    return t("tafsirHighContrastStyle");
+  },
+  get tafsirArabicQuotes() {
+    return t("tafsirArabicQuotes");
+  },
+  get tafsirLanguage() {
+    return t("tafsirLanguage");
+  },
+  get tafsirLanguageEnglish() {
+    return t("tafsirLanguageEnglish");
+  },
+  get tafsirLanguageArabic() {
+    return t("tafsirLanguageArabic");
+  },
+  get tafsirGlossaryDismiss() {
+    return t("tafsirGlossaryDismiss");
+  },
+  get tafsirArabicChip() {
+    return t("tafsirArabicChip");
+  },
+  get tafsirArabicExpand() {
+    return t("tafsirArabicExpand");
+  },
+  get tafsirArabicCollapse() {
+    return t("tafsirArabicCollapse");
+  },
+  get tafsirListen() {
+    return t("tafsirListen");
+  },
+  get tafsirPauseListening() {
+    return t("tafsirPauseListening");
+  },
+  get tafsirResumeListening() {
+    return t("tafsirResumeListening");
+  },
+  get tafsirStopListening() {
+    return t("tafsirStopListening");
+  },
+  tafsirMinutesRead: (minutes: number) => t("tafsirMinutesRead", { minutes }),
+  get tafsirContinueReading() {
+    return t("tafsirContinueReading");
+  },
+  tafsirExplainedWith: (key: string) => t("tafsirExplainedWith", { key }),
+  get tafsirTabs() {
+    return t("tafsirTabs");
+  },
+  get translationTab() {
+    return t("translationTab");
+  },
+  get tafsirInfo() {
+    return t("tafsirInfo");
+  },
+  get readerMore() {
+    return t("readerMore");
+  },
+  get freeroamPlay() {
+    return t("freeroamPlay");
+  },
+  get freeroamBookmarks() {
+    return t("freeroamBookmarks");
+  },
+  get freeroamAutoScroll() {
+    return t("freeroamAutoScroll");
+  },
+  get freeroamShare() {
+    return t("freeroamShare");
+  },
+  get freeroamFaster() {
+    return t("freeroamFaster");
+  },
+  get freeroamSlower() {
+    return t("freeroamSlower");
+  },
+  freeroamPace: (minutes: number) => t("freeroamPace", { minutes }),
+  freeroamRemaining: (fraction: string, time: string) =>
+    t("freeroamRemaining", { fraction, time }),
+  get readerShowToolbar() {
+    return t("readerShowToolbar");
+  },
+  get readerClose() {
+    return t("readerClose");
+  },
+  get readerPlayback() {
+    return t("readerPlayback");
+  },
+  get readerSettings() {
+    return t("readerSettings");
+  },
+  get showTranslation() {
+    return t("showTranslation");
+  },
+  get hideTranslation() {
+    return t("hideTranslation");
+  },
+  get readerTextSize() {
+    return t("readerTextSize");
+  },
+  get readerTranslationSize() {
+    return t("readerTranslationSize");
+  },
+  get readerPageStyle() {
+    return t("readerPageStyle");
+  },
+  get readerWordMeanings() {
+    return t("readerWordMeanings");
+  },
+  get readerTranslation() {
+    return t("readerTranslation");
+  },
+  get readerScript() {
+    return t("readerScript");
+  },
+  get readerKeepScreenOn() {
+    return t("readerKeepScreenOn");
+  },
+  get readerTajweed() {
+    return t("readerTajweed");
+  },
+  get readerTajweedScriptNote() {
+    return t("readerTajweedScriptNote");
+  },
+  get readerTajweedLegendLink() {
+    return t("readerTajweedLegendLink");
+  },
+  get readerLayout() {
+    return t("readerLayout");
+  },
+  get readerLayoutWordByWord() {
+    return t("readerLayoutWordByWord");
+  },
+  get readerLayoutMushaf() {
+    return t("readerLayoutMushaf");
+  },
+  get readerLayoutFreeroam() {
+    return t("readerLayoutFreeroam");
+  },
+  get readerSettingsReading() {
+    return t("readerSettingsReading");
+  },
+  get readerSettingsAppearance() {
+    return t("readerSettingsAppearance");
+  },
+  get readerSettingsText() {
+    return t("readerSettingsText");
+  },
+  get readerSettingsRecitation() {
+    return t("readerSettingsRecitation");
+  },
+  get readerMushafScriptNote() {
+    return t("readerMushafScriptNote");
+  },
+  get readerMushafStyle() {
+    return t("readerMushafStyle");
+  },
+  get readerMushafStyleHint() {
+    return t("readerMushafStyleHint");
+  },
+  get readerWordHighlight() {
+    return t("readerWordHighlight");
+  },
+  get readerHighlightBox() {
+    return t("readerHighlightBox");
+  },
+  get readerHighlightGlow() {
+    return t("readerHighlightGlow");
+  },
+  get readerGlowHint() {
+    return t("readerGlowHint");
+  },
+  get readerGlowColour() {
+    return t("readerGlowColour");
+  },
+  get readerGlowColours() {
+    return {
+      accent: t("readerGlowColours.accent"),
+      gold: t("readerGlowColours.gold"),
+      emerald: t("readerGlowColours.emerald"),
+      sky: t("readerGlowColours.sky"),
+      rose: t("readerGlowColours.rose"),
+      violet: t("readerGlowColours.violet"),
+    };
+  },
+  get tajweedLegendTitle() {
+    return t("tajweedLegendTitle");
+  },
+  get tajweedRuleNames() {
+    return {
+      ham_wasl: t("tajweedRuleNames.ham_wasl"),
+      slnt: t("tajweedRuleNames.slnt"),
+      laam_shamsiyah: t("tajweedRuleNames.laam_shamsiyah"),
+      madda_normal: t("tajweedRuleNames.madda_normal"),
+      madda_permissible: t("tajweedRuleNames.madda_permissible"),
+      madda_necessary: t("tajweedRuleNames.madda_necessary"),
+      madda_obligatory: t("tajweedRuleNames.madda_obligatory"),
+      qalaqah: t("tajweedRuleNames.qalaqah"),
+      ikhafa: t("tajweedRuleNames.ikhafa"),
+      ikhafa_shafawi: t("tajweedRuleNames.ikhafa_shafawi"),
+      iqlab: t("tajweedRuleNames.iqlab"),
+      idgham_ghunnah: t("tajweedRuleNames.idgham_ghunnah"),
+      idgham_wo_ghunnah: t("tajweedRuleNames.idgham_wo_ghunnah"),
+      idgham_mutajanisayn: t("tajweedRuleNames.idgham_mutajanisayn"),
+      idgham_mutaqaribayn: t("tajweedRuleNames.idgham_mutaqaribayn"),
+      idgham_shafawi: t("tajweedRuleNames.idgham_shafawi"),
+      ghunnah: t("tajweedRuleNames.ghunnah"),
+    };
+  },
+  get tajweedRuleDescriptions() {
+    return {
+      ham_wasl: t("tajweedRuleDescriptions.ham_wasl"),
+      slnt: t("tajweedRuleDescriptions.slnt"),
+      laam_shamsiyah: t("tajweedRuleDescriptions.laam_shamsiyah"),
+      madda_normal: t("tajweedRuleDescriptions.madda_normal"),
+      madda_permissible: t("tajweedRuleDescriptions.madda_permissible"),
+      madda_necessary: t("tajweedRuleDescriptions.madda_necessary"),
+      madda_obligatory: t("tajweedRuleDescriptions.madda_obligatory"),
+      qalaqah: t("tajweedRuleDescriptions.qalaqah"),
+      ikhafa: t("tajweedRuleDescriptions.ikhafa"),
+      ikhafa_shafawi: t("tajweedRuleDescriptions.ikhafa_shafawi"),
+      iqlab: t("tajweedRuleDescriptions.iqlab"),
+      idgham_ghunnah: t("tajweedRuleDescriptions.idgham_ghunnah"),
+      idgham_wo_ghunnah: t("tajweedRuleDescriptions.idgham_wo_ghunnah"),
+      idgham_mutajanisayn: t("tajweedRuleDescriptions.idgham_mutajanisayn"),
+      idgham_mutaqaribayn: t("tajweedRuleDescriptions.idgham_mutaqaribayn"),
+      idgham_shafawi: t("tajweedRuleDescriptions.idgham_shafawi"),
+      ghunnah: t("tajweedRuleDescriptions.ghunnah"),
+    };
+  },
+  get tajweedRuleExamples() {
+    return {
+      ham_wasl: t("tajweedRuleExamples.ham_wasl"),
+      slnt: t("tajweedRuleExamples.slnt"),
+      laam_shamsiyah: t("tajweedRuleExamples.laam_shamsiyah"),
+      madda_normal: t("tajweedRuleExamples.madda_normal"),
+      madda_permissible: t("tajweedRuleExamples.madda_permissible"),
+      madda_necessary: t("tajweedRuleExamples.madda_necessary"),
+      madda_obligatory: t("tajweedRuleExamples.madda_obligatory"),
+      qalaqah: t("tajweedRuleExamples.qalaqah"),
+      ikhafa: t("tajweedRuleExamples.ikhafa"),
+      ikhafa_shafawi: t("tajweedRuleExamples.ikhafa_shafawi"),
+      iqlab: t("tajweedRuleExamples.iqlab"),
+      idgham_ghunnah: t("tajweedRuleExamples.idgham_ghunnah"),
+      idgham_wo_ghunnah: t("tajweedRuleExamples.idgham_wo_ghunnah"),
+      idgham_mutajanisayn: t("tajweedRuleExamples.idgham_mutajanisayn"),
+      idgham_mutaqaribayn: t("tajweedRuleExamples.idgham_mutaqaribayn"),
+      idgham_shafawi: t("tajweedRuleExamples.idgham_shafawi"),
+      ghunnah: t("tajweedRuleExamples.ghunnah"),
+    };
+  },
+  get readerSmallerText() {
+    return t("readerSmallerText");
+  },
+  get readerLargerText() {
+    return t("readerLargerText");
+  },
+  get readerSmallerTranslation() {
+    return t("readerSmallerTranslation");
+  },
+  get readerLargerTranslation() {
+    return t("readerLargerTranslation");
+  },
+  get readerEnglishTranslations() {
+    return t("readerEnglishTranslations");
+  },
+  get readerHausaTranslations() {
+    return t("readerHausaTranslations");
+  },
+  get cancel() {
+    return t("cancel");
+  },
+  chipLabel: (name: string) => t("chipLabel", { name }),
+  get reciter() {
+    return t("reciter");
+  },
+  get fullSurahAudio() {
+    return t("fullSurahAudio");
+  },
+  get alQuranCloudRecitation() {
+    return t("alQuranCloudRecitation");
+  },
+  get alQuranCloudRights() {
+    return t("alQuranCloudRights");
+  },
+  get play() {
+    return t("play");
+  },
+  get pause() {
+    return t("pause");
+  },
   currentlyOn: (surah: string, verse?: number, page?: number) =>
-    `Currently on: Surah ${surah}${verse ? ` verse ${verse}` : ''}${verse && page ? ` | Page ${page}` : ''}`,
-  repeatEachAyah: 'Repeat each ayah',
-  repeatTheRange: 'Repeat the range',
-  translationAudio: 'English translation audio',
-  translationAudioOff: 'Off',
-  translationAudioOn: 'After each ayah',
-  translationAudioCredit: 'Sahih International read by Ibrahim Walk. Audio from everyayah.com.',
-  autoAdvanceSurah: 'When surah finishes',
-  autoAdvanceOff: 'Stop at end',
-  autoAdvanceOn: 'Next surah',
-  sleepTimer: 'Sleep timer',
-  sleepTimerOff: 'Off',
-  sleepTimerEndSurah: 'End of surah',
-  speed: 'Speed',
-  /** A repeat count or speed: "3×", "1.25×". */
-  times: (n: number) => `${n}×`,
-  /** Beside the repeat ring: "2 of 3". */
-  repeatOf: (rep: number, total: number) => `${rep} of ${total}`,
-  repeatRingLabel: (ayah: number, rep: number, total: number) => `Ayah ${ayah}, repeat ${rep} of ${total}`,
-  knownWord: 'Known word',
-  surahProgress: 'Surah progress',
-  vocabCoverageCaption: 'Qur’an covered',
+    !verse
+      ? t("currentlyOn", { surah })
+      : page
+        ? t("currentlyOnVersePage", { surah, verse, page })
+        : t("currentlyOnVerse", { surah, verse }),
+  get repeatEachAyah() {
+    return t("repeatEachAyah");
+  },
+  get repeatTheRange() {
+    return t("repeatTheRange");
+  },
+  get translationAudio() {
+    return t("translationAudio");
+  },
+  get translationAudioOff() {
+    return t("translationAudioOff");
+  },
+  get translationAudioOn() {
+    return t("translationAudioOn");
+  },
+  get translationAudioCredit() {
+    return t("translationAudioCredit");
+  },
+  get autoAdvanceSurah() {
+    return t("autoAdvanceSurah");
+  },
+  get autoAdvanceOff() {
+    return t("autoAdvanceOff");
+  },
+  get autoAdvanceOn() {
+    return t("autoAdvanceOn");
+  },
+  get sleepTimer() {
+    return t("sleepTimer");
+  },
+  get sleepTimerOff() {
+    return t("sleepTimerOff");
+  },
+  get sleepTimerEndSurah() {
+    return t("sleepTimerEndSurah");
+  },
+  get speed() {
+    return t("speed");
+  },
+  times: (n: number) => t("times", { n }),
+  repeatOf: (rep: number, total: number) => t("repeatOf", { rep, total }),
+  repeatRingLabel: (ayah: number, rep: number, total: number) =>
+    t("repeatRingLabel", { ayah, rep, total }),
+  get knownWord() {
+    return t("knownWord");
+  },
+  get surahProgress() {
+    return t("surahProgress");
+  },
+  get vocabCoverageCaption() {
+    return t("vocabCoverageCaption");
+  },
   vocabStatsLine: (mastered: number, learning: number, remaining: number) =>
-    `${mastered} mastered · ${learning} learning · ${remaining} remaining`,
-  customPractice: 'Custom practice',
-  quickPractice: 'Quick practice',
-  wordsCardTitle: 'Words',
-  wordPathTitle: 'Word path',
-  wordPathSubtitle: 'Learn the first 50 · 150 · 300 · 500 words',
-  wordPathReview: 'Review due',
-  wordsCount: (n: number) => `${n} words`,
-  practiceSectionLabel: 'Practice',
+    t("vocabStatsLine", { mastered, learning, remaining }),
+  get customPractice() {
+    return t("customPractice");
+  },
+  get quickPractice() {
+    return t("quickPractice");
+  },
+  get wordsCardTitle() {
+    return t("wordsCardTitle");
+  },
+  get wordPathTitle() {
+    return t("wordPathTitle");
+  },
+  get wordPathSubtitle() {
+    return t("wordPathSubtitle");
+  },
+  get wordPathReview() {
+    return t("wordPathReview");
+  },
+  wordsCount: (n: number) => t("wordsCount", { n }),
+  get practiceSectionLabel() {
+    return t("practiceSectionLabel");
+  },
   wordsCoverageLine: (known: number, total: number, share: number) =>
-    `${known.toLocaleString()} of ${total.toLocaleString()} known · ${Math.round(share * 100)}% of the Qur’an’s words`,
+    t("wordsCoverageLine", { known, total, percent: Math.round(share * 100) }),
   wordsCoverageBarLabel: (mastered: number, learning: number, fresh: number) =>
-    `Qur’an word coverage: ${Math.round(mastered * 100)}% mastered, ${Math.round(learning * 100)}% learning, ${Math.round(fresh * 100)}% new`,
-  wordOccurrences: (n: number) => `×${n.toLocaleString()}`,
-  wordOccurrencesLabel: (n: number) => `${n.toLocaleString()} occurrences`,
-  topWordsInsight: (share: number) => `The 100 most frequent words make up ${Math.round(share * 100)}% of the Qur’an`,
-  wordsSortLabel: 'Sort words',
-  wordsSortFrequency: 'Most frequent',
-  wordsSortAlpha: 'A–Z',
-  wordsPosLabel: 'Part of speech',
-  wordsPosNouns: 'Nouns',
-  wordsPosVerbs: 'Verbs',
-  wordsPosAdjectives: 'Adjectives',
-  wordsPosNames: 'Names',
-  wordDetailTitle: 'Word details',
-  wordNotFound: 'This word couldn’t be found.',
+    t("wordsCoverageBarLabel", {
+      mastered: Math.round(mastered * 100),
+      learning: Math.round(learning * 100),
+      fresh: Math.round(fresh * 100),
+    }),
+  wordOccurrences: (n: number) => t("wordOccurrences", { n }),
+  wordOccurrencesLabel: (n: number) => t("wordOccurrencesLabel", { n }),
+  topWordsInsight: (share: number) =>
+    t("topWordsInsight", { percent: Math.round(share * 100) }),
+  get wordsSortLabel() {
+    return t("wordsSortLabel");
+  },
+  get wordsSortFrequency() {
+    return t("wordsSortFrequency");
+  },
+  get wordsSortAlpha() {
+    return t("wordsSortAlpha");
+  },
+  get wordsPosLabel() {
+    return t("wordsPosLabel");
+  },
+  get wordsPosNouns() {
+    return t("wordsPosNouns");
+  },
+  get wordsPosVerbs() {
+    return t("wordsPosVerbs");
+  },
+  get wordsPosAdjectives() {
+    return t("wordsPosAdjectives");
+  },
+  get wordsPosNames() {
+    return t("wordsPosNames");
+  },
+  get wordDetailTitle() {
+    return t("wordDetailTitle");
+  },
+  get wordNotFound() {
+    return t("wordNotFound");
+  },
   wordState: (state: string) => state,
-  audioQuestions: 'Audio questions',
-  reviewAndStrengthen: 'Review and strengthen',
-  dueCount: (n: number) => `${n} due`,
-  wordsBySurah: 'Words by surah',
-  memorizeSectionLabel: 'Memorize',
-  memorizeRowSubtitle: 'Progress, target and daily review',
-  nextUpLabel: 'Next up',
-  nextUpReview: (n: number) => `Review ${n > 999 ? '999+' : n} due ${n === 1 ? 'word' : 'words'}`,
-  nextUpReviewCta: 'Start review',
-  nextUpContinue: 'Continue your Word path',
-  nextUpContinueCta: 'Continue',
-  morePracticeLabel: 'More practice',
-  quickMeaning: 'Quick meaning practice',
-  listenQuestions: 'Listen',
-  quizScoreLine: (correct: number, total: number) => `${correct} of ${total} correct`,
-  quizMasteredLine: (n: number) => `+${n} mastered`,
-  quizDone: 'Done',
-  quizPracticeAgain: 'Practice again',
-  quizNext: 'Next',
-  quizCorrect: 'Correct',
-  quizIncorrect: 'Incorrect',
-  quizPlay: 'Play',
-  quizNothing: 'Nothing to practise yet',
-  quizTooFew: 'Not enough different words for a quiz right now.',
-  wordsBySurahIntro: 'Practice vocabulary from a specific surah',
-  recentReadingsLabel: 'Choose from recent readings',
-  customRangeLabel: 'or choose a custom range',
-  startPractice: 'Start practice',
-  practiceSurahLabel: 'Surah',
-  /** A recent reading card: "Verses 1-7". */
-  versesRange: (from: number, to: number) => (from === to ? `Verse ${from}` : `Verses ${from}-${to}`),
-  practiceLengthTitle: 'Choose a practice length',
-  lengthOption: (n: number) => `${n} words`,
-  allWordsTitle: 'All words',
-  searchWords: 'Search words',
-  filterAll: 'All',
-  filterNew: 'New',
-  filterLearning: 'Learning',
-  filterMastered: 'Mastered',
-  filterWordsLabel: 'Filter words',
-  quizSaveFailed: "Couldn't save this answer",
-  // Grammar practice (Practice tab, Grammar side). Plain, warm wording for a child.
-  practiceWords: 'Words',
-  practiceGrammar: 'Grammar',
-  practiceSideLabel: 'What to practise',
-  grammarMixedTitle: 'Mixed practice',
-  grammarMixedBody: "10 questions across topics you've started",
-  grammarMixedNone: "Try a topic first, then come back here for a mix of everything you've started.",
-  grammarMixedNoneAction: 'Pick a topic',
-  grammarBeginner: 'Beginner',
-  grammarIntermediate: 'Intermediate',
-  grammarMastered: (n: number, total: number) => `${n} of ${total} mastered`,
-  grammarNext: 'Next',
-  grammarPractise: 'Practise this topic',
-  grammarHint: 'Hint',
-  grammarCheck: 'Check',
-  grammarTryAgain: 'Try again',
-  grammarNextQuestion: 'Next',
-  grammarProgress: (i: number, n: number) => `${i} of ${n}`,
-  grammarScore: (c: number, n: number) => `${c} of ${n}`,
-  grammarRevisit: 'To revisit',
+  get audioQuestions() {
+    return t("audioQuestions");
+  },
+  get reviewAndStrengthen() {
+    return t("reviewAndStrengthen");
+  },
+  dueCount: (n: number) => t("dueCount", { n }),
+  get wordsBySurah() {
+    return t("wordsBySurah");
+  },
+  get memorizeSectionLabel() {
+    return t("memorizeSectionLabel");
+  },
+  get memorizeRowSubtitle() {
+    return t("memorizeRowSubtitle");
+  },
+  get nextUpLabel() {
+    return t("nextUpLabel");
+  },
+  nextUpReview: (n: number) =>
+    t("nextUpReview", { n, count: n > 999 ? "999+" : n }),
+  get nextUpReviewCta() {
+    return t("nextUpReviewCta");
+  },
+  get nextUpContinue() {
+    return t("nextUpContinue");
+  },
+  get nextUpContinueCta() {
+    return t("nextUpContinueCta");
+  },
+  get morePracticeLabel() {
+    return t("morePracticeLabel");
+  },
+  get quickMeaning() {
+    return t("quickMeaning");
+  },
+  get listenQuestions() {
+    return t("listenQuestions");
+  },
+  quizScoreLine: (correct: number, total: number) =>
+    t("quizScoreLine", { correct, total }),
+  quizMasteredLine: (n: number) => t("quizMasteredLine", { n }),
+  get quizDone() {
+    return t("quizDone");
+  },
+  get quizPracticeAgain() {
+    return t("quizPracticeAgain");
+  },
+  get quizNext() {
+    return t("quizNext");
+  },
+  get quizCorrect() {
+    return t("quizCorrect");
+  },
+  get quizIncorrect() {
+    return t("quizIncorrect");
+  },
+  get quizPlay() {
+    return t("quizPlay");
+  },
+  get quizNothing() {
+    return t("quizNothing");
+  },
+  get quizTooFew() {
+    return t("quizTooFew");
+  },
+  get wordsBySurahIntro() {
+    return t("wordsBySurahIntro");
+  },
+  get recentReadingsLabel() {
+    return t("recentReadingsLabel");
+  },
+  get customRangeLabel() {
+    return t("customRangeLabel");
+  },
+  get startPractice() {
+    return t("startPractice");
+  },
+  get practiceSurahLabel() {
+    return t("practiceSurahLabel");
+  },
+  versesRange: (from: number, to: number) =>
+    from === to
+      ? t("versesRangeOne", { from })
+      : t("versesRange", { from, to }),
+  get practiceLengthTitle() {
+    return t("practiceLengthTitle");
+  },
+  lengthOption: (n: number) => t("lengthOption", { n }),
+  get allWordsTitle() {
+    return t("allWordsTitle");
+  },
+  get searchWords() {
+    return t("searchWords");
+  },
+  get filterAll() {
+    return t("filterAll");
+  },
+  get filterNew() {
+    return t("filterNew");
+  },
+  get filterLearning() {
+    return t("filterLearning");
+  },
+  get filterMastered() {
+    return t("filterMastered");
+  },
+  get filterWordsLabel() {
+    return t("filterWordsLabel");
+  },
+  get quizSaveFailed() {
+    return t("quizSaveFailed");
+  },
+  get practiceWords() {
+    return t("practiceWords");
+  },
+  get practiceGrammar() {
+    return t("practiceGrammar");
+  },
+  get practiceSideLabel() {
+    return t("practiceSideLabel");
+  },
+  get grammarMixedTitle() {
+    return t("grammarMixedTitle");
+  },
+  get grammarMixedBody() {
+    return t("grammarMixedBody");
+  },
+  get grammarMixedNone() {
+    return t("grammarMixedNone");
+  },
+  get grammarMixedNoneAction() {
+    return t("grammarMixedNoneAction");
+  },
+  get grammarBeginner() {
+    return t("grammarBeginner");
+  },
+  get grammarIntermediate() {
+    return t("grammarIntermediate");
+  },
+  grammarMastered: (n: number, total: number) =>
+    t("grammarMastered", { n, total }),
+  get grammarNext() {
+    return t("grammarNext");
+  },
+  get grammarPractise() {
+    return t("grammarPractise");
+  },
+  get grammarHint() {
+    return t("grammarHint");
+  },
+  get grammarCheck() {
+    return t("grammarCheck");
+  },
+  get grammarTryAgain() {
+    return t("grammarTryAgain");
+  },
+  get grammarNextQuestion() {
+    return t("grammarNextQuestion");
+  },
+  grammarProgress: (i: number, n: number) => t("grammarProgress", { i, n }),
+  grammarScore: (c: number, n: number) => t("grammarScore", { c, n }),
+  get grammarRevisit() {
+    return t("grammarRevisit");
+  },
   grammarNewlyMastered: (topic: string, n: number) =>
-    `${n} new ${n === 1 ? 'question' : 'questions'} mastered in ${topic}`,
-  grammarTopicMastered: (topic: string) => `Mā shā' Allāh — you mastered ${topic}!`,
-  grammarDone: 'All done — well done!',
-  /** Summary footer; short so it fits a half-width button at 320 pt. */
-  grammarAgain: 'More practice',
-  grammarEmpty: "You've practised everything here for now — come back later to keep it fresh.",
-  grammarEmptyAction: 'Back to topics',
-  grammarRuleTitle: 'The rule',
-  grammarExamples: 'Examples',
-  grammarBuildAnswer: 'Your sentence',
-  grammarBuildPlaceholder: 'Tap the words in order',
-  grammarRootLabel: 'Root',
-  grammarRight: "That's right!",
-  grammarWrong: 'Not quite',
-  grammarWrongNudge: 'Try again, or tap Hint',
-  /** After two wrong tries the right answer is shown with its explanation. */
-  grammarRevealed: "Here's the right answer",
-  grammarLoadError: "Couldn't load grammar. Check your connection and try again.",
-  grammarRetry: 'Try again',
-  grammarSavedOffline: "Saved on this phone. We'll send it when you're back online.",
-  /** Chip in a tap-the-word or build-a-sentence question: "Word 2 of 5: ٱلْحَمْدُ". */
-  grammarWordChip: (i: number, n: number, word: string) => `Word ${i} of ${n}: ${word}`,
-  grammarWordChipUsed: (i: number, n: number, word: string) => `Word ${i} of ${n}: ${word}, in your sentence. Tap to take it out.`,
-  grammarOptionChip: (i: number, n: number, text: string) => `Choice ${i} of ${n}: ${text}`,
-  grammarNoLearner: 'Choose who is learning first, then come back to practise.',
-  grammarUnsaved: (n: number) => `${n} ${n === 1 ? "answer isn't" : "answers aren't"} saved yet.`,
-  grammarLoading: 'Loading',
-  grammarCompleteBadge: 'Mastered',
-  grammarAnswerRight: 'correct',
-  grammarAnswerWrong: 'incorrect',
-  grammarTopicMissing: "We couldn't find this topic.",
-  quizRetry: 'Retry',
-  quranLockTitle: 'Quran Lock',
-  quranLockUnsupported: 'Quran Lock is available on Android',
-  quranLockIntro: "Quran Lock keeps other apps closed from the Lock Start Time until today's daily goal is done.",
-  quranLockDisclosureTitle: 'Before you turn this on',
-  quranLockDisclosure: [
-    "Quran Lock blocks other apps from the Lock Start Time until today's daily goal is done. Apps on your allowed list stay open, and so do Phone, calls and Settings. Jariya shows its own screen instead of the blocked app.",
-    'Usage Access lets this phone see which app is open right now, so Jariya knows when to step in. It is not recorded.',
-    'Display over other apps lets Jariya show its screen on top of a blocked app.',
-    "Jariya never sends which apps you use or what you do in them. Only the apps your parent chooses to keep open are saved to your family's account, and Jariya can tell your parent if these permissions are turned off.",
-    'If this phone has not checked in with Jariya for a day, Quran Lock turns itself off. Your parent can also turn it off at any time.',
-  ],
-  quranLockConfirm: 'I understand, turn on Quran Lock',
-  quranLockPinNeeded: 'Ask your parent to set a Parent PIN first',
-  quranLockGoalNeeded: 'Your parent needs to set a daily goal first',
-  quranLockNoConsent: 'Your parent needs to give permission first',
-  quranLockGeneric: 'Something went wrong. Please try again.',
-  // The parent's side of Quran Lock (family/quran-lock).
-  quranLockRowValue: 'Keep other apps closed until the goal is done',
-  quranLockSetGoal: 'Set a daily goal first',
-  quranLockParentPinNeeded: "Set a Parent PIN first (under Sign in on your child's device), then try again",
-  quranLockParentDisclosure: [
-    "Quran Lock blocks other apps on your child's phone from the Lock Start Time until today's daily goal is done. Apps on the allowed list stay open, and so do Phone, calls and Settings. Jariya shows its own screen instead of the blocked app.",
-    "Usage Access lets your child's phone see which app is open right now, so Jariya knows when to step in. It is not recorded.",
-    "Display over other apps lets Jariya show its screen on top of a blocked app. Both permissions are turned on from your child's phone.",
-    "Jariya never sends which apps your child uses or what they do in them. Only the apps you choose to keep open are saved to your family's account, and Jariya can tell you if these permissions are turned off.",
-    "If your child's phone has not checked in with Jariya for a day, Quran Lock turns itself off. You can also turn it off at any time.",
-  ],
-  quranLockParentNoConsent: 'Parental consent is needed first',
-  quranLockStale: "Hasn't checked in for over a day, so it isn't locking",
-  quranLockMoves: 'Quran Lock will move to this phone',
-  quranLockAddOnChild: "To add apps, open Quran Lock on your child's phone.",
-  quranLockEmailAlerts: 'Email me if Quran Lock is switched off or stops running (at most once a day)',
-  quranLockTamper: {
-    usage_access_revoked: 'Usage Access was turned off',
-    overlay_revoked: 'Overlay permission was turned off',
-    service_stopped: 'Quran Lock stopped running',
+    t("grammarNewlyMastered", { topic, n }),
+  grammarTopicMastered: (topic: string) => t("grammarTopicMastered", { topic }),
+  get grammarDone() {
+    return t("grammarDone");
+  },
+  get grammarAgain() {
+    return t("grammarAgain");
+  },
+  get grammarEmpty() {
+    return t("grammarEmpty");
+  },
+  get grammarEmptyAction() {
+    return t("grammarEmptyAction");
+  },
+  get grammarRuleTitle() {
+    return t("grammarRuleTitle");
+  },
+  get grammarExamples() {
+    return t("grammarExamples");
+  },
+  get grammarBuildAnswer() {
+    return t("grammarBuildAnswer");
+  },
+  get grammarBuildPlaceholder() {
+    return t("grammarBuildPlaceholder");
+  },
+  get grammarRootLabel() {
+    return t("grammarRootLabel");
+  },
+  get grammarRight() {
+    return t("grammarRight");
+  },
+  get grammarWrong() {
+    return t("grammarWrong");
+  },
+  get grammarWrongNudge() {
+    return t("grammarWrongNudge");
+  },
+  get grammarRevealed() {
+    return t("grammarRevealed");
+  },
+  get grammarLoadError() {
+    return t("grammarLoadError");
+  },
+  get grammarRetry() {
+    return t("grammarRetry");
+  },
+  get grammarSavedOffline() {
+    return t("grammarSavedOffline");
+  },
+  grammarWordChip: (i: number, n: number, word: string) =>
+    t("grammarWordChip", { i, n, word }),
+  grammarWordChipUsed: (i: number, n: number, word: string) =>
+    t("grammarWordChipUsed", { i, n, word }),
+  grammarOptionChip: (i: number, n: number, text: string) =>
+    t("grammarOptionChip", { i, n, text }),
+  get grammarNoLearner() {
+    return t("grammarNoLearner");
+  },
+  grammarUnsaved: (n: number) => t("grammarUnsaved", { n }),
+  get grammarLoading() {
+    return t("grammarLoading");
+  },
+  get grammarCompleteBadge() {
+    return t("grammarCompleteBadge");
+  },
+  get grammarAnswerRight() {
+    return t("grammarAnswerRight");
+  },
+  get grammarAnswerWrong() {
+    return t("grammarAnswerWrong");
+  },
+  get grammarTopicMissing() {
+    return t("grammarTopicMissing");
+  },
+  get quizRetry() {
+    return t("quizRetry");
+  },
+  get quranLockTitle() {
+    return t("quranLockTitle");
+  },
+  get quranLockUnsupported() {
+    return t("quranLockUnsupported");
+  },
+  get quranLockIntro() {
+    return t("quranLockIntro");
+  },
+  get quranLockDisclosureTitle() {
+    return t("quranLockDisclosureTitle");
+  },
+  get quranLockDisclosure() {
+    return list("quranLockDisclosure", 5);
+  },
+  get quranLockConfirm() {
+    return t("quranLockConfirm");
+  },
+  get quranLockPinNeeded() {
+    return t("quranLockPinNeeded");
+  },
+  get quranLockGoalNeeded() {
+    return t("quranLockGoalNeeded");
+  },
+  get quranLockNoConsent() {
+    return t("quranLockNoConsent");
+  },
+  get quranLockGeneric() {
+    return t("quranLockGeneric");
+  },
+  get quranLockRowValue() {
+    return t("quranLockRowValue");
+  },
+  get quranLockSetGoal() {
+    return t("quranLockSetGoal");
+  },
+  get quranLockParentPinNeeded() {
+    return t("quranLockParentPinNeeded");
+  },
+  get quranLockParentDisclosure() {
+    return list("quranLockParentDisclosure", 5);
+  },
+  get quranLockParentNoConsent() {
+    return t("quranLockParentNoConsent");
+  },
+  get quranLockStale() {
+    return t("quranLockStale");
+  },
+  get quranLockMoves() {
+    return t("quranLockMoves");
+  },
+  get quranLockAddOnChild() {
+    return t("quranLockAddOnChild");
+  },
+  get quranLockEmailAlerts() {
+    return t("quranLockEmailAlerts");
+  },
+  get quranLockTamper() {
+    return {
+      usage_access_revoked: t("quranLockTamper.usage_access_revoked"),
+      overlay_revoked: t("quranLockTamper.overlay_revoked"),
+      service_stopped: t("quranLockTamper.service_stopped"),
+    };
   },
 });
