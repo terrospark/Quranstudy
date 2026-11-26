@@ -1,0 +1,13 @@
+{
+  "name": "jariya-shared",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test scripts/*.test.mjs",
+    "gen": "node scripts/strings.mjs",
+    "check": "node scripts/strings.mjs --check"
+  },
+  "devDependencies": {
+    "@formatjs/icu-messageformat-parser": "^2.11.0"
+  }
+}

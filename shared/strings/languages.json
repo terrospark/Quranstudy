@@ -1,0 +1,352 @@
+[
+  {
+    "code": "en",
+    "name": "English",
+    "nativeName": "English",
+    "rtl": false,
+    "reviewed": true
+  },
+  {
+    "code": "ar",
+    "name": "Arabic",
+    "nativeName": "العربية",
+    "rtl": true,
+    "reviewed": false
+  },
+  {
+    "code": "bn",
+    "name": "Bengali",
+    "nativeName": "বাংলা",
+    "rtl": false,
+    "reviewed": false
+  },
+  {
+    "code": "ca",
+    "name": "Catalan",
+    "nativeName": "Català",
+    "rtl": false,
+    "reviewed": false
+  },
+  {
+    "code": "zh-Hans",
+    "name": "Chinese (Simplified)",
+    "nativeName": "简体中文",
+    "rtl": false,
+    "reviewed": false
+  },
+  {
+    "code": "zh-Hant",
+    "name": "Chinese (Traditional)",
+    "nativeName": "繁體中文",
+    "rtl": false,
+    "reviewed": false
+  },
+  {
+    "code": "hr",
+    "name": "Croatian",
+    "nativeName": "Hrvatski",
+    "rtl": false,
+    "reviewed": false
+  },
+  {
+    "code": "cs",
+    "name": "Czech",
+    "nativeName": "Čeština",
+    "rtl": false,
+    "reviewed": false
+  },
+  {
+    "code": "da",
+    "name": "Danish",
+    "nativeName": "Dansk",
+    "rtl": false,
+    "reviewed": false
+  },
+  {
+    "code": "nl",
+    "name": "Dutch",
+    "nativeName": "Nederlands",
+    "rtl": false,
+    "reviewed": false
+  },
+  {
+    "code": "fi",
+    "name": "Finnish",
+    "nativeName": "Suomi",
+    "rtl": false,
+    "reviewed": false
+  },
+  {
+    "code": "fr",
+    "name": "French",
+    "nativeName": "Français",
+    "rtl": false,
+    "reviewed": false
+  },
+  {
+    "code": "de",
+    "name": "German",
+    "nativeName": "Deutsch",
+    "rtl": false,
+    "reviewed": false
+  },
+  {
+    "code": "el",
+    "name": "Greek",
+    "nativeName": "Ελληνικά",
+    "rtl": false,
+    "reviewed": false
+  },
+  {
+    "code": "gu",
+    "name": "Gujarati",
+    "nativeName": "ગુજરાતી",
+    "rtl": false,
+    "reviewed": false
+  },
+  {
+    "code": "he",
+    "name": "Hebrew",
+    "nativeName": "עברית",
+    "rtl": true,
+    "reviewed": false
+  },
+  {
+    "code": "hi",
+    "name": "Hindi",
+    "nativeName": "हिन्दी",
+    "rtl": false,
+    "reviewed": false
+  },
+  {
+    "code": "hu",
+    "name": "Hungarian",
+    "nativeName": "Magyar",
+    "rtl": false,
+    "reviewed": false
+  },
+  {
+    "code": "id",
+    "name": "Indonesian",
+    "nativeName": "Bahasa Indonesia",
+    "rtl": false,
+    "reviewed": false
+  },
+  {
+    "code": "it",
+    "name": "Italian",
+    "nativeName": "Italiano",
+    "rtl": false,
+    "reviewed": false
+  },
+  {
+    "code": "ja",
+    "name": "Japanese",
+    "nativeName": "日本語",
+    "rtl": false,
+    "reviewed": false
+  },
+  {
+    "code": "kn",
+    "name": "Kannada",
+    "nativeName": "ಕನ್ನಡ",
+    "rtl": false,
+    "reviewed": false
+  },
+  {
+    "code": "ko",
+    "name": "Korean",
+    "nativeName": "한국어",
+    "rtl": false,
+    "reviewed": false
+  },
+  {
+    "code": "ms",
+    "name": "Malay",
+    "nativeName": "Bahasa Melayu",
+    "rtl": false,
+    "reviewed": false
+  },
+  {
+    "code": "ml",
+    "name": "Malayalam",
+    "nativeName": "മലയാളം",
+    "rtl": false,
+    "reviewed": false
+  },
+  {
+    "code": "mr",
+    "name": "Marathi",
+    "nativeName": "मराठी",
+    "rtl": false,
+    "reviewed": false
+  },
+  {
+    "code": "nb",
+    "name": "Norwegian Bokmål",
+    "nativeName": "Norsk bokmål",
+    "rtl": false,
+    "reviewed": false
+  },
+  {
+    "code": "or",
+    "name": "Odia",
+    "nativeName": "ଓଡ଼ିଆ",
+    "rtl": false,
+    "reviewed": false
+  },
+  {
+    "code": "pl",
+    "name": "Polish",
+    "nativeName": "Polski",
+    "rtl": false,
+    "reviewed": false
+  },
+  {
+    "code": "pt-BR",
+    "name": "Portuguese (Brazil)",
+    "nativeName": "Português (Brasil)",
+    "rtl": false,
+    "reviewed": false
+  },
+  {
+    "code": "pt-PT",
+    "name": "Portuguese (Portugal)",
+    "nativeName": "Português (Portugal)",
+    "rtl": false,
+    "reviewed": false
+  },
+  {
+    "code": "pa",
+    "name": "Punjabi",
+    "nativeName": "ਪੰਜਾਬੀ",
+    "rtl": false,
+    "reviewed": false
+  },
+  {
+    "code": "ro",
+    "name": "Romanian",
+    "nativeName": "Română",
+    "rtl": false,
+    "reviewed": false
+  },
+  {
+    "code": "ru",
+    "name": "Russian",
+    "nativeName": "Русский",
+    "rtl": false,
+    "reviewed": false
+  },
+  {
+    "code": "sk",
+    "name": "Slovak",
+    "nativeName": "Slovenčina",
+    "rtl": false,
+    "reviewed": false
+  },
+  {
+    "code": "es",
+    "name": "Spanish",
+    "nativeName": "Español",
+    "rtl": false,
+    "reviewed": false
+  },
+  {
+    "code": "sv",
+    "name": "Swedish",
+    "nativeName": "Svenska",
+    "rtl": false,
+    "reviewed": false
+  },
+  {
+    "code": "ta",
+    "name": "Tamil",
+    "nativeName": "தமிழ்",
+    "rtl": false,
+    "reviewed": false
+  },
+  {
+    "code": "te",
+    "name": "Telugu",
+    "nativeName": "తెలుగు",
+    "rtl": false,
+    "reviewed": false
+  },
+  {
+    "code": "th",
+    "name": "Thai",
+    "nativeName": "ไทย",
+    "rtl": false,
+    "reviewed": false
+  },
+  {
+    "code": "tr",
+    "name": "Turkish",
+    "nativeName": "Türkçe",
+    "rtl": false,
+    "reviewed": false
+  },
+  {
+    "code": "uk",
+    "name": "Ukrainian",
+    "nativeName": "Українська",
+    "rtl": false,
+    "reviewed": false
+  },
+  {
+    "code": "ur",
+    "name": "Urdu",
+    "nativeName": "اردو",
+    "rtl": true,
+    "reviewed": false
+  },
+  {
+    "code": "vi",
+    "name": "Vietnamese",
+    "nativeName": "Tiếng Việt",
+    "rtl": false,
+    "reviewed": false
+  },
+  {
+    "code": "ha",
+    "name": "Hausa",
+    "nativeName": "Hausa",
+    "rtl": false,
+    "reviewed": false
+  },
+  {
+    "code": "yo",
+    "name": "Yoruba",
+    "nativeName": "Yorùbá",
+    "rtl": false,
+    "reviewed": false
+  },
+  {
+    "code": "sw",
+    "name": "Swahili",
+    "nativeName": "Kiswahili",
+    "rtl": false,
+    "reviewed": false
+  },
+  {
+    "code": "so",
+    "name": "Somali",
+    "nativeName": "Soomaali",
+    "rtl": false,
+    "reviewed": false
+  },
+  {
+    "code": "fa",
+    "name": "Persian",
+    "nativeName": "فارسی",
+    "rtl": true,
+    "reviewed": false
+  },
+  {
+    "code": "ps",
+    "name": "Pashto",
+    "nativeName": "پښتو",
+    "rtl": true,
+    "reviewed": false
+  }
+]
