@@ -1,9 +1,11 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { shape } from '../../theme/shape';
 import { useJariya } from '../../theme/theme';
 
 type Props = { children?: ReactNode; style?: StyleProp<ViewStyle>; testID?: string };
 
+/** Flat card: one radius, a hairline border, no shadow. Callers set their own padding. */
 export function Card({ children, style, testID }: Props) {
   const j = useJariya();
   return (
@@ -12,7 +14,6 @@ export function Card({ children, style, testID }: Props) {
       style={[
         styles.card,
         { backgroundColor: j.card, borderColor: j.cardBorder },
-        !j.dark && [styles.lightShadow, { shadowColor: j.ink }],
         style,
       ]}
     >
@@ -22,11 +23,5 @@ export function Card({ children, style, testID }: Props) {
 }
 
 const styles = StyleSheet.create({
-  card: { borderRadius: 14, borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden' },
-  lightShadow: {
-    shadowOpacity: 0.05,
-    shadowRadius: 10,
-    shadowOffset: { width: 0, height: 3 },
-    elevation: 2,
-  },
+  card: { borderRadius: shape.cardRadius, borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden' },
 });

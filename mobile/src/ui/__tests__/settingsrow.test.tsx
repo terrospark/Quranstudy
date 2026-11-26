@@ -2,6 +2,7 @@ import { StyleSheet, Text } from 'react-native';
 import { render, screen } from '@testing-library/react-native';
 import { SettingsGroup, SettingsRow } from '../SettingsGroup';
 import { destructiveButton } from '../destructive';
+import { shape } from '../../theme/shape';
 import { palette } from '../../theme/palettes';
 
 jest.mock('@react-native-async-storage/async-storage', () =>
@@ -60,7 +61,7 @@ it('a pressable is not rendered for a row without an action', async () => {
   expect(screen.queryByRole('button')).toBeNull();
 });
 
-it('uses shared paper metrics: a 14-radius card, 56-high rows, the UI face, a short divider', async () => {
+it('uses shared paper metrics: the shared card shape, 56-high rows, the UI face, a short divider', async () => {
   await render(
     <SettingsGroup title="About">
       <SettingsRow icon={icon} label="Privacy policy" hint="What we keep" onPress={() => {}} />
@@ -69,7 +70,7 @@ it('uses shared paper metrics: a 14-radius card, 56-high rows, the UI face, a sh
   );
   const j = palette('paper', false);
   const card = StyleSheet.flatten(screen.getByTestId('settings-card').props.style);
-  expect(card).toMatchObject({ borderRadius: 14, borderWidth: StyleSheet.hairlineWidth, backgroundColor: j.card, borderColor: j.cardBorder });
+  expect(card).toMatchObject({ borderRadius: shape.cardRadius, borderWidth: StyleSheet.hairlineWidth, backgroundColor: j.card, borderColor: j.cardBorder });
   const row = screen.getByRole('button', { name: 'Privacy policy' });
   expect(StyleSheet.flatten(row.props.style).minHeight).toBe(56);
   expect(StyleSheet.flatten(screen.getByText('Privacy policy').props.style)).toMatchObject({ fontFamily: undefined, fontWeight: '400', fontSize: 17 });

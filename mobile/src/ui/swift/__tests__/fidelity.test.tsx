@@ -3,6 +3,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react-native
 import { Text as RNText } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { palette } from '../../../theme/palettes';
+import { shape } from '../../../theme/shape';
 import { SwiftButton } from '../SwiftButton';
 import { SwiftCard } from '../SwiftCard';
 import { SwiftIconButton } from '../SwiftIconButton';
@@ -68,12 +69,13 @@ describe('what the native views need', () => {
     expect(screen.queryByTestId('swift-toolbar-content')).toBeNull();
   });
 
-  it('a raised-paper card has a 14 pt radius, hairline border and no glass effect', async () => {
+  it('a card has the shared radius and padding, a hairline border and no glass effect', async () => {
     await render(<SwiftCard testID="card"><RNText>x</RNText></SwiftCard>);
     const card = mods(screen.getByTestId('card'));
-    expect(card.find((m) => m.$type === 'cornerRadius')?.params[0]).toBe(14);
+    expect(card.find((m) => m.$type === 'cornerRadius')?.params[0]).toBe(shape.cardRadius);
+    expect(card.find((m) => m.$type === 'padding')?.params[0]).toEqual({ horizontal: shape.cardPadding, vertical: shape.cardPadding });
     expect(card.find((m) => m.$type === 'strokeBorder')?.params[0]).toEqual(
-      expect.objectContaining({ style: { lineWidth: 1 }, shape: 'roundedRectangle', cornerRadius: 14 }),
+      expect.objectContaining({ style: { lineWidth: 1 }, shape: 'roundedRectangle', cornerRadius: shape.cardRadius }),
     );
     expect(card.some((m) => m.$type === 'glassEffect')).toBe(false);
   });
@@ -143,10 +145,10 @@ describe('what the native views need', () => {
     expect(m.some((x) => x.$type === 'frame' && (x.params[0] as { maxWidth?: number }).maxWidth === Infinity)).toBe(false);
   });
 
-  it('a compact card uses 14 pt padding for the stats tiles', async () => {
+  it('a compact card uses the tighter shared padding for the stats tiles', async () => {
     await render(<SwiftCard testID="tile" compact><RNText>x</RNText></SwiftCard>);
     const pad = mods(screen.getByTestId('tile')).find((m) => m.$type === 'padding')!;
-    expect(pad.params[0]).toEqual(expect.objectContaining({ horizontal: 14, vertical: 14 }));
+    expect(pad.params[0]).toEqual(expect.objectContaining({ horizontal: shape.cardPaddingCompact, vertical: shape.cardPaddingCompact }));
   });
 
   it('ring modifiers shrink the native gauge visually before the frame clamps its layout', () => {

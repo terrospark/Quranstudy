@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { contrast } from '../../../theme/contrast';
 import { getAnimatedStyle } from 'react-native-reanimated';
 import { palette } from '../../../theme/palettes';
+import { shape } from '../../../theme/shape';
 import { Card } from '../Card';
 import { Row } from '../Row';
 import { ChoicePill } from '../ChoicePill';
@@ -34,10 +35,12 @@ const flat = (el: { props: { style?: unknown } }) =>
 const j = palette('paper' as never, false);
 
 describe('shared UI components', () => {
-  it('Card is a bordered card surface', async () => {
+  it('Card is a flat bordered surface in the shared shape, with no shadow', async () => {
     await render(<Card testID="c" />);
     const s = flat(screen.getByTestId('c'));
-    expect(s.borderRadius).toBe(14);
+    expect(s.borderRadius).toBe(shape.cardRadius);
+    expect(s.shadowOpacity).toBeUndefined();
+    expect(s.elevation).toBeUndefined();
     expect(s.borderWidth).toBe(StyleSheet.hairlineWidth);
     expect(s.backgroundColor).toBe(j.card);
     expect(s.borderColor).toBe(j.cardBorder);
