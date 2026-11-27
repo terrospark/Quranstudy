@@ -7,6 +7,7 @@ import { useReadingStats } from '../../src/api/reading';
 import { useActiveLearnerId, useChapters, useMe, useDailyPortions } from '../../src/api/queries';
 import type { Chapter, Me, DailyPortionState } from '../../src/api/types';
 import { haptics } from '../../src/haptics';
+import { useTodayCards } from '../../src/features/today/useTodayCards';
 import { useReaderPosition } from '../../src/state/readerPosition';
 import { useA11y } from '../../src/ui/a11y';
 
@@ -25,6 +26,7 @@ jest.mock('../../src/api/queries', () => ({
 jest.mock('../../src/api/family', () => ({ useDailyPortionHistory: jest.fn() }));
 jest.mock('../../src/features/session/useGoFurther', () => ({ useGoFurther: jest.fn(() => null) }));
 jest.mock('../../src/api/reading', () => ({ useReadingStats: jest.fn() }));
+jest.mock('../../src/features/today/useTodayCards', () => ({ useTodayCards: jest.fn() }));
 jest.mock('@react-native-async-storage/async-storage', () =>
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
@@ -101,6 +103,7 @@ beforeEach(() => {
     getState: () => ({ routes: [{ name: '(tabs)' }, { name: 'done' }] }),
   });
   (useReadingStats as jest.Mock).mockReturnValue({ data: undefined });
+  (useTodayCards as jest.Mock).mockReturnValue({ stats: null, lesson: null, reviewDue: 0, refetch: jest.fn() });
   setup(['Aisha'], [dailyPortion()]);
 });
 
@@ -113,6 +116,19 @@ it('shows ripple count, streak and longest', async () => {
   expect(screen.getByText('Longest: 26')).toBeTruthy();
   expect(screen.getAllByTestId('drop-full', hidden)).toHaveLength(7);
   expect(haptics.success).toHaveBeenCalledTimes(1);
+});
+
+it('says "Your first day" on day one and the streak after', async () => {
+  setup(['Aisha'], [dailyPortion(true, { streak: { current: 1, longest: 1, graceAvailable: true, graceUsedOn: null } })]);
+  const first = await render(ui);
+  expect(screen.getByText('This week')).toBeTruthy();
+  expect(screen.getByText('Your first day')).toBeTruthy();
+  expect(screen.queryByText('1 day flowing')).toBeNull();
+  await first.unmount();
+  setup(['Aisha'], [dailyPortion()]);
+  await render(ui);
+  expect(screen.getByText('12 days flowing')).toBeTruthy();
+  expect(screen.queryByText('Your first day')).toBeNull();
 });
 
 it('caps the rings at 10 and uses singular copy', async () => {
@@ -266,18 +282,52 @@ describe('Go further', () => {
   const { useGoFurther } = jest.requireMock('../../src/features/session/useGoFurther') as { useGoFurther: jest.Mock };
   afterEach(() => useGoFurther.mockReturnValue(null));
 
-  it('offers the optional steps after the portion', async () => {
-    const start = jest.fn();
-    useGoFurther.mockReturnValue({ steps: ['review', 'root', 'reflect'], start });
+  const lesson = { id: 'stage1-lesson-2', title: 'The Opening Du’a', minutes: 8, first: false };
+  const offer = (steps: string[], open = jest.fn()) => useGoFurther.mockReturnValue({ steps, start: jest.fn(), open });
+
+  it('lists each optional step as its own row', async () => {
+    offer(['review', 'root', 'reflect']);
     await render(ui);
     const card = screen.getByTestId('go-further');
-    expect(within(card).getByText('Review · Root of the day · Reflect')).toBeTruthy();
-    await fireEvent.press(within(card).getByRole('button', { name: 'Go further' }));
-    expect(start).toHaveBeenCalled();
+    expect(within(card).getByText('Go further')).toBeTruthy();
+    expect(within(card).getAllByRole('button').map((b) => b.props.accessibilityLabel)).toEqual([
+      'Review',
+      'Root of the day',
+      'Reflect',
+    ]);
+    expect(within(card).queryByText('Review · Root of the day · Reflect')).toBeNull();
   });
 
-  it('shows no card when nothing is left to offer', async () => {
+  it('a step row opens that step', async () => {
+    const open = jest.fn();
+    offer(['review', 'root', 'reflect'], open);
+    await render(ui);
+    await fireEvent.press(within(screen.getByTestId('go-further')).getByRole('button', { name: 'Root of the day' }));
+    expect(open).toHaveBeenCalledWith('root');
+  });
+
+  it('offers the next lesson', async () => {
+    (useTodayCards as jest.Mock).mockReturnValue({ stats: null, lesson, reviewDue: 0, refetch: jest.fn() });
+    await render(ui);
+    expect(useTodayCards).toHaveBeenCalledWith('l1', expect.objectContaining({ streak: expect.anything() }));
+    await fireEvent.press(
+      within(screen.getByTestId('go-further')).getByRole('button', { name: 'Next lesson, 8 minutes, The Opening Du’a' }),
+    );
+    expect(router.dismiss).toHaveBeenCalled();
+    expect(router.push).toHaveBeenCalledWith('/practice/lesson?id=stage1-lesson-2');
+  });
+
+  it('shows no Go further section when nothing is left and lessons are complete', async () => {
     await render(ui);
     expect(screen.queryByTestId('go-further')).toBeNull();
+    expect(screen.queryByText('Go further')).toBeNull();
+  });
+
+  it('never offers reciting aloud', async () => {
+    offer(['review', 'root', 'reflect']);
+    (useTodayCards as jest.Mock).mockReturnValue({ stats: null, lesson, reviewDue: 0, refetch: jest.fn() });
+    await render(ui);
+    expect(screen.queryByText(/recit/i)).toBeNull();
+    expect(screen.queryByLabelText(/recit/i)).toBeNull();
   });
 });

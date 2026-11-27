@@ -189,6 +189,7 @@ exports[`copy output is unchanged 1`] = `
   "filterNew": "New",
   "filterWordsLabel": "Filter words",
   "finish": "Finish",
+  "firstDay": "Your first day",
   "firstLessonCard([5])": "Your first lesson, 5 minutes",
   "flowedIntoRiver([0,"ayahs"])": "0 ayat added to the family flow",
   "flowedIntoRiver([0,"minutes"])": "0 minutes added to the family flow",

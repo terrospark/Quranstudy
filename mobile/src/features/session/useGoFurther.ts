@@ -12,7 +12,7 @@ import { buildSteps, routeFor } from './steps';
  * reflection. Reading alone completes the Daily Portion, so these are optional and each can be
  * skipped. Returns null when there is nothing left to offer today.
  */
-export function useGoFurther(learnerId: string | null): { steps: StepKind[]; start: () => void } | null {
+export function useGoFurther(learnerId: string | null): { steps: StepKind[]; start: () => void; open: (kind: StepKind) => void } | null {
   const date = localDate();
   const lastReaderPath = useReaderPosition((s) => s.lastReaderPath);
   const session = useDailySession((s) => (learnerId ? s.byLearner[learnerId] : undefined));
@@ -38,5 +38,12 @@ export function useGoFurther(learnerId: string | null): { steps: StepKind[]; sta
     router.dismissTo('/(tabs)/today');
     router.push(routeFor(steps[0]!, '/reader/1') as never);
   };
-  return { steps, start };
+  /** Opens one step. A step screen only stays open for the session's current step, so the picked one goes first. */
+  const open = (kind: StepKind) => {
+    if (!steps.includes(kind)) return;
+    useDailySession.getState().start(learnerId, date, [kind, ...steps.filter((other) => other !== kind)]);
+    router.dismissTo('/(tabs)/today');
+    router.push(routeFor(kind, '/reader/1') as never);
+  };
+  return { steps, start, open };
 }

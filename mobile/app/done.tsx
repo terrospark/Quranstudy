@@ -9,10 +9,11 @@ import { copy } from '../src/copy';
 import { MAX_RINGS, Ripples } from '../src/features/river/Ripples';
 import { ReadingTotals } from '../src/features/read/ReadingTotals';
 import { WeekDrops } from '../src/features/river/WeekDrops';
+import { GoFurtherList } from '../src/features/session/GoFurtherList';
 import { useGoFurther } from '../src/features/session/useGoFurther';
+import { useTodayCards } from '../src/features/today/useTodayCards';
 import { haptics } from '../src/haptics';
 import { ErrorCard } from '../src/ui/ErrorCard';
-import { ActionButton } from '../src/ui/primitives/ActionButton';
 import { Shimmer } from '../src/ui/Shimmer';
 import { useReaderPosition } from '../src/state/readerPosition';
 import { useJariya } from '../src/theme/theme';
@@ -38,6 +39,7 @@ export default function Done() {
 
   const activeDailyPortion = activeId ? dailyPortions[learners.findIndex((l) => l.id === activeId)] : undefined;
   const state = activeDailyPortion?.data;
+  const { lesson } = useTodayCards(activeId, state);
   const failure = me.data ? (activeDailyPortion?.error ?? null) : me.error;
   const retry = () => {
     if (!me.data) void me.refetch();
@@ -107,22 +109,26 @@ export default function Done() {
             {read && <Text style={[styles.sub, { color: j.soft }]}>{read}</Text>}
           </View>
           <View style={[styles.card, { backgroundColor: j.surface, borderColor: j.outline }]}>
+            <Text style={[styles.longest, { color: j.soft }]}>{copy.statThisWeek}</Text>
             <View style={styles.cardRow}>
-              <Text style={[styles.streak, { color: j.ink }]}>{copy.streakDays(state.streak.current)}</Text>
+              <Text style={[styles.streak, { color: j.ink }]}>
+                {state.streak.current === 1 ? copy.firstDay : copy.streakDays(state.streak.current)}
+              </Text>
               <Text style={[styles.longest, { color: j.soft }]}>{copy.longest(state.streak.longest)}</Text>
             </View>
             {history.data && <WeekDrops days={history.data} />}
           </View>
           <ReadingTotals learnerId={activeId} />
-          {further && (
-            <View testID="go-further" style={[styles.card, { backgroundColor: j.surface, borderColor: j.outline }]}>
-              <Text style={[styles.streak, { color: j.ink }]}>{copy.goFurther}</Text>
-              <Text style={[styles.longest, { color: j.soft }]}>
-                {further.steps.map((kind) => copy.stepLabel[kind]).join(' · ')}
-              </Text>
-              <ActionButton variant="tinted" label={copy.goFurther} onPress={further.start} />
-            </View>
-          )}
+          <GoFurtherList
+            steps={further?.steps ?? []}
+            lesson={lesson}
+            onStep={(kind) => further?.open(kind)}
+            onLesson={() => {
+              if (!lesson) return;
+              router.dismiss();
+              router.push(`/practice/lesson?id=${lesson.id}`);
+            }}
+          />
           {family && (
             <View style={[styles.family, { borderColor: j.outline }]}>
               <Text style={[styles.familyText, { color: j.ink }]}>{family}</Text>

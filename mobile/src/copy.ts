@@ -24,6 +24,9 @@ export const copy = Object.freeze({
   get portionUnit() {
     return t("portionUnit");
   },
+  get firstDay() {
+    return t("firstDay");
+  },
   daysCount: (n: number) => t("daysCount", { n }),
   firstLessonCard: (min: number) => t("firstLessonCard", { min }),
   nextLessonCard: (min: number) => t("nextLessonCard", { min }),

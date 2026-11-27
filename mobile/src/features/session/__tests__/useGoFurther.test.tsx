@@ -58,6 +58,34 @@ it('picks up where it was left, and offers nothing once every step is done or sk
   expect((await renderHook(() => useGoFurther('l1'))).result.current).toBeNull();
 });
 
+it('opening one step makes it the current step, keeps the others to do, and brings back nothing finished', async () => {
+  due(1);
+  const fresh = await renderHook(() => useGoFurther('l1'));
+  fresh.result.current!.open('reflect');
+  expect(sessionOf('l1')!.steps).toEqual([
+    { kind: 'reflect', state: 'todo' },
+    { kind: 'review', state: 'todo' },
+    { kind: 'root', state: 'todo' },
+  ]);
+  expect(router.dismissTo).toHaveBeenCalledWith('/(tabs)/today');
+  expect(router.push).toHaveBeenCalledWith('/session/reflect');
+
+  useDailySession.getState().start('l1', localDate(), ['read', 'review', 'root', 'reflect']);
+  useDailySession.getState().complete('l1', 'read');
+  useDailySession.getState().skip('l1', 'review');
+  const later = await renderHook(() => useGoFurther('l1'));
+  later.result.current!.open('reflect');
+  expect(sessionOf('l1')!.steps.map((s) => s.kind)).toEqual(['reflect', 'root']);
+  expect(router.push).toHaveBeenLastCalledWith('/session/reflect');
+});
+
+it('opening a step that is not on offer does nothing', async () => {
+  const { result } = await renderHook(() => useGoFurther('l1'));
+  result.current!.open('review');
+  expect(router.push).not.toHaveBeenCalled();
+  expect(sessionOf('l1')).toBeFalsy();
+});
+
 it('offers nothing without a learner', async () => {
   expect((await renderHook(() => useGoFurther(null))).result.current).toBeNull();
 });

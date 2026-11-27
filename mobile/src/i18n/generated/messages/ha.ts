@@ -59,6 +59,7 @@ const messages: Record<string, string> = {
   "dailyGoal": "Karatun yau da kullum",
   "portionSubtitle": "Kaɗan, kowace rana",
   "portionUnit": "Ma'aunin karatu",
+  "firstDay": "Ranarka ta farko",
   "unitAyat": "Ayoyi",
   "unitPages": "Shafuka",
   "unitMinutes": "Mintoci",

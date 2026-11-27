@@ -59,6 +59,7 @@ const messages: Record<string, string> = {
   "dailyGoal": "الورد اليومي",
   "portionSubtitle": "مقدار يسير، كل يوم",
   "portionUnit": "وحدة الورد",
+  "firstDay": "يومك الأول",
   "unitAyat": "آيات",
   "unitPages": "صفحات",
   "unitMinutes": "دقائق",
