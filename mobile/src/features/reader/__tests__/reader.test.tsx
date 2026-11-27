@@ -1187,8 +1187,9 @@ describe('user-friendly reader controls', () => {
       usePlayer.setState({ chapter: 1, verseKey: '1:3', playing: true });
       await render(wrap(<ReaderScreen chapter={1} />));
       await fireEvent.press(screen.getByRole('button', { name: 'Show toolbar' }));
-      expect(screen.getByText('English')).toBeTruthy();
-      expect(screen.getByText('Audio')).toBeTruthy();
+      // The caption sits beside another Translation label already on the screen.
+      expect(screen.getAllByText(copy.readerTranslation).length).toBeGreaterThanOrEqual(2);
+      expect(screen.getByText(copy.listen)).toBeTruthy();
       expect(screen.getByText('Save')).toBeTruthy();
       expect(screen.getByText('Settings')).toBeTruthy();
 

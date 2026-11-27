@@ -387,6 +387,9 @@ export const args: Args = {
     [1],
     [11],
   ],
+  readerPortionProgress: [
+    [2, 5],
+  ],
   countTimes: [
     [0],
     [1],

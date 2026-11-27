@@ -50,20 +50,20 @@ export function ReaderToolbarSwift({ chapter, visibleVerse, collapsed, onExpand,
         <SwiftIconButton
           hitArea
           systemImage="rectangle.grid.1x2"
-          label={showTranslation ? 'Hide translation' : 'Show translation'}
+          label={showTranslation ? copy.hideTranslation : copy.showTranslation}
           onPress={() => setShowTranslation(!showTranslation)}
         />
         {inMvp('search') ? (
-          <SwiftIconButton hitArea systemImage="magnifyingglass" label="Search" onPress={() => router.navigate('/search')} />
+          <SwiftIconButton hitArea systemImage="magnifyingglass" label={copy.search} onPress={() => router.navigate('/search')} />
         ) : null}
         <Button
           onPress={() => router.push('/reader/playback')}
-          modifiers={[buttonStyle('borderedProminent'), buttonBorderShape('circle'), tint(j.buttonFill), accessibilityLabel('Playback options')]}
+          modifiers={[buttonStyle('borderedProminent'), buttonBorderShape('circle'), tint(j.buttonFill), accessibilityLabel(copy.listen)]}
         >
           <Image systemName="speaker.wave.2.fill" size={18} color={j.buttonInk} />
         </Button>
-        <SwiftIconButton hitArea systemImage="bookmark" label="Bookmark" onPress={bookmark} />
-        <SwiftIconButton hitArea systemImage="slider.horizontal.3" label="Reader settings" onPress={() => router.push('/reader/settings')} />
+        <SwiftIconButton hitArea systemImage="bookmark" label={copy.readerBookmark} onPress={bookmark} />
+        <SwiftIconButton hitArea systemImage="slider.horizontal.3" label={copy.readerSettings} onPress={() => router.push('/reader/settings')} />
       </ChromeHost>
       )}
     </View>

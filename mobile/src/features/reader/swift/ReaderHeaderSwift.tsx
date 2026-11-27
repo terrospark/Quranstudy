@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
-import { Button, Text, VStack } from '@expo/ui/swift-ui';
-import { accessibilityLabel, buttonBorderShape, buttonStyle, foregroundStyle, frame, lineLimit, tint } from '@expo/ui/swift-ui/modifiers';
+import { Button, Text, Toggle, VStack } from '@expo/ui/swift-ui';
+import { accessibilityLabel, buttonBorderShape, buttonStyle, foregroundStyle, frame, lineLimit, tint, toggleStyle } from '@expo/ui/swift-ui/modifiers';
 import { StyleSheet, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Chapter } from '../../../api/types';
@@ -8,7 +8,7 @@ import { copy } from '../../../copy';
 import { useJariya } from '../../../theme/theme';
 import { Glass } from '../../../ui/Glass';
 import { SwiftIconButton, swiftFont } from '../../../ui/swift';
-import { HEADER_HEIGHT } from '../ReaderHeader';
+import { HEADER_HEIGHT, MEANINGS_MIN_WIDTH, portionLabel } from '../ReaderHeader';
 import { MODE_SWITCH_HEIGHT } from '../ReadingModeSwitch';
 import { useChipName } from '../readerChrome';
 import { useStartPortionHere } from '../../river/useStartPortionHere';
@@ -44,6 +44,9 @@ export function ReaderHeaderSwift({ chapter, meta, onClose, portion, onTafsir, o
   const name = useChipName(chapter, meta);
   const startPortion = useStartPortionHere(chapter);
   const { width } = useWindowDimensions();
+  const showWordMeanings = useReaderSettings((s) => s.showWordMeanings);
+  const setShowWordMeanings = useReaderSettings((s) => s.setShowWordMeanings);
+  const roomy = width >= MEANINGS_MIN_WIDTH;
 
   const isMushaf = layout === 'mushaf';
   const ink = isMushaf ? mushafStyle.ink : j.ink;
@@ -63,7 +66,7 @@ export function ReaderHeaderSwift({ chapter, meta, onClose, portion, onTafsir, o
       <ChromeHost height={HEADER_HEIGHT} width={width} radius={0} spacing={2} revealed={revealed} hiddenOffset={-24}>
         <SwiftIconButton hitArea systemImage="chevron.left" label={copy.readerBack} color={ink} onPress={onClose} />
         {portion ? (
-          <Text modifiers={[swiftFont('uiSemiBold', 12), foregroundStyle(ink), accessibilityLabel(`Today’s portion: ${portion.replace('/', ' of ')} ayahs`)]}>
+          <Text modifiers={[swiftFont('uiSemiBold', 12), foregroundStyle(ink), accessibilityLabel(portionLabel(portion))]}>
             {portion}
           </Text>
         ) : null}
@@ -81,6 +84,14 @@ export function ReaderHeaderSwift({ chapter, meta, onClose, portion, onTafsir, o
           </VStack>
         </Button>
         {/* The Mushaf keeps just Back and the surah name: the rest is in the bar's More list. */}
+        {!isMushaf && roomy && (
+          <Toggle
+            isOn={showWordMeanings}
+            label={copy.readerMeanings}
+            onIsOnChange={setShowWordMeanings}
+            modifiers={[toggleStyle('button'), tint(j.accent), swiftFont('uiSemiBold', 12), frame({ minHeight: 44 }), accessibilityLabel(copy.readerMeanings)]}
+          />
+        )}
         {!isMushaf && onTafsir && (
           <SwiftIconButton hitArea systemImage="text.book.closed" label={copy.readerTafsir} color={ink} onPress={onTafsir} />
         )}
@@ -90,7 +101,7 @@ export function ReaderHeaderSwift({ chapter, meta, onClose, portion, onTafsir, o
             systemImage="ellipsis"
             label={copy.readerMore}
             color={ink}
-            onPress={() => showReaderMenu(readerMenuItems({ showTranslation, setShowTranslation, push: (p) => router.push(p as never), onVoice, portion: startPortion }))}
+            onPress={() => showReaderMenu(readerMenuItems({ showTranslation, setShowTranslation, push: (p) => router.push(p as never), onVoice, portion: startPortion, meanings: roomy ? undefined : { shown: showWordMeanings, set: setShowWordMeanings } }))}
           />
         )}
       </ChromeHost>

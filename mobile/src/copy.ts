@@ -1053,6 +1053,28 @@ export const copy = Object.freeze({
   get readerMore() {
     return t("readerMore");
   },
+  get readerMeanings() {
+    return t("readerMeanings");
+  },
+  get readerHideMeanings() {
+    return t("readerHideMeanings");
+  },
+  get readerShowMeanings() {
+    return t("readerShowMeanings");
+  },
+  get listen() {
+    return t("listen");
+  },
+  get bookmarkSave() {
+    return t("bookmarkSave");
+  },
+  get readerBookmark() {
+    return t("readerBookmark");
+  },
+  get readerSettingsShort() {
+    return t("readerSettingsShort");
+  },
+  readerPortionProgress: (done: number, total: number) => t("readerPortionProgress", { done, total }),
   get freeroamPlay() {
     return t("freeroamPlay");
   },

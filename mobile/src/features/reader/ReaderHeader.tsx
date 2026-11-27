@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Chapter } from '../../api/types';
@@ -10,6 +10,7 @@ import { useReaderSettings } from './readerSettings';
 import { getMushafStyle } from './mushafStyles';
 import { useStartPortionHere } from '../river/useStartPortionHere';
 import { readerMenuItems, showReaderMenu } from './readerMenu';
+import { withAlpha } from '../../theme/contrast';
 import { useJariya } from '../../theme/theme';
 import { Glass } from '../../ui/Glass';
 import { Icon, type IconName } from '../../ui/icons';
@@ -54,6 +55,10 @@ export function ReaderHeader({ chapter, meta, onClose, portion, onTafsir, onVoic
   const isMushaf = layout === 'mushaf';
   const ink = isMushaf ? mushafStyle.ink : j.ink;
   const muted = isMushaf ? mushafStyle.muted : j.muted;
+  const showWordMeanings = useReaderSettings((s) => s.showWordMeanings);
+  const setShowWordMeanings = useReaderSettings((s) => s.setShowWordMeanings);
+  // Below 360 pt the row has no room for the toggle; it moves into the More menu.
+  const roomy = useWindowDimensions().width >= MEANINGS_MIN_WIDTH;
   const iconColor = isMushaf ? mushafStyle.ink : j.soft;
   const borderColor = isMushaf ? mushafStyle.pillBorder : j.outline;
 
@@ -71,7 +76,7 @@ export function ReaderHeader({ chapter, meta, onClose, portion, onTafsir, onVoic
       <View style={styles.row}>
         <Button icon="back" label={copy.readerBack} color={iconColor} onPress={onClose} />
         {portion && (
-          <View accessible accessibilityLabel={`Today’s portion: ${portion.replace('/', ' of ')} ayahs`} style={[styles.portion, { borderColor }]}>
+          <View accessible accessibilityLabel={portionLabel(portion)} style={[styles.portion, { borderColor }]}>
             <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.portionText, { color: ink }]}>
               {portion}
             </Text>
@@ -97,12 +102,27 @@ export function ReaderHeader({ chapter, meta, onClose, portion, onTafsir, onVoic
         {/* The Mushaf keeps just Back and the surah name: tafsir, settings and the rest are in the bar's More list. */}
         {!isMushaf && (
           <>
-            {onTafsir && <Button icon="tafsir" label={copy.readerTafsir} color={iconColor} onPress={onTafsir} />}
+            {roomy && (
+            <Pressable
+              accessibilityRole="switch"
+              accessibilityLabel={copy.readerMeanings}
+              accessibilityState={{ checked: showWordMeanings }}
+              onPress={() => setShowWordMeanings(!showWordMeanings)}
+              style={styles.meanings}
+            >
+              <View style={[styles.meaningsPill, { borderColor: showWordMeanings ? j.accent : borderColor, backgroundColor: showWordMeanings ? withAlpha(j.accent, 0.12) : 'transparent' }]}>
+                <Text maxFontSizeMultiplier={1.2} style={[styles.meaningsText, { color: showWordMeanings ? j.accent : iconColor }]}>
+                  {copy.readerMeanings}
+                </Text>
+              </View>
+            </Pressable>
+          )}
+          {onTafsir && <Button icon="tafsir" label={copy.readerTafsir} color={iconColor} onPress={onTafsir} />}
             <Button
               icon="more"
               label={copy.readerMore}
               color={iconColor}
-              onPress={() => showReaderMenu(readerMenuItems({ showTranslation, setShowTranslation, push: (p) => router.push(p as never), onVoice, portion: startPortion }))}
+              onPress={() => showReaderMenu(readerMenuItems({ showTranslation, setShowTranslation, push: (p) => router.push(p as never), onVoice, portion: startPortion, meanings: roomy ? undefined : { shown: showWordMeanings, set: setShowWordMeanings } }))}
             />
           </>
         )}
@@ -112,7 +132,19 @@ export function ReaderHeader({ chapter, meta, onClose, portion, onTafsir, onVoic
   );
 }
 
+/** The narrowest window whose header still fits the Meanings toggle beside the tafsir and More buttons. */
+export const MEANINGS_MIN_WIDTH = 360;
+
+/** "2/5" as a spoken sentence. */
+export const portionLabel = (portion: string): string => {
+  const [done, total] = portion.split('/').map(Number);
+  return copy.readerPortionProgress(done, total);
+};
+
 const styles = StyleSheet.create({
+  meanings: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 2 },
+  meaningsPill: { borderWidth: 1, borderRadius: 14, paddingHorizontal: 10, paddingVertical: 5 },
+  meaningsText: { fontFamily: 'Inter-SemiBold', fontSize: 12 },
   header: {
     position: 'absolute',
     top: 0,
