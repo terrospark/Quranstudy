@@ -12,11 +12,11 @@ import { LockedPreview } from './GuestCards';
 import { inMvp } from '../mvp';
 
 /** Practice for guests: try Lesson 1 (and the Playground, when it is in the MVP) freely, then create an account to save FSRS progress. */
-export function GuestPractice() {
+export function GuestPractice({ title }: { title: string }) {
   const j = useJariya();
   const inset = useTabContentInset();
   return (
-    <LargeTitle title="Practice" right={<ProfileButton />} bottomInset={inset}>
+    <LargeTitle title={title} right={<ProfileButton />} bottomInset={inset}>
       <View style={styles.stack}>
         <Card style={[styles.tryCard, { borderColor: j.goldBadge, borderWidth: 1 }]}>
           <Text style={[styles.eyebrow, { color: j.goldText }]}>TRY FREE · NO ACCOUNT NEEDED</Text>

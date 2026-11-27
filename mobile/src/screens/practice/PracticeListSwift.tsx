@@ -33,13 +33,12 @@ interface Props {
   onWords: () => void;
   onAudio: () => void;
   onQuick: () => void;
-  onMemorize: () => void;
   onWordsBySurah: () => void;
   onWordPath: () => void;
 }
 
 /** The Words card, the Word path card, then More practice (Quick meaning, Listen, Words by surah) and Memorize. */
-export function PracticeListSwift({ summary, onWords, onAudio, onQuick, onWordsBySurah, onWordPath, onMemorize }: Props) {
+export function PracticeListSwift({ summary, onWords, onAudio, onQuick, onWordsBySurah, onWordPath }: Props) {
   const j = useJariya();
   const mastered = summary?.coverage.mastered ?? 0;
   const learning = summary?.coverage.learning ?? 0;
@@ -89,7 +88,6 @@ export function PracticeListSwift({ summary, onWords, onAudio, onQuick, onWordsB
         <PracticeRow icon="bolt" title={copy.quickMeaning} onPress={onQuick} />
         <PracticeRow icon="mic.fill" title={copy.listenQuestions} onPress={onAudio} />
       </HStack>
-      <PracticeRow icon="sparkles" title={copy.memorizeSectionLabel} subtitle={copy.memorizeRowSubtitle} onPress={onMemorize} />
     </VStack>
   );
 }

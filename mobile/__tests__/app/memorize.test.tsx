@@ -123,24 +123,15 @@ beforeEach(() => {
   );
 });
 
-describe('Practice tab', () => {
-  it('shows the vocabulary header, the practice rows, and the Memorize section', async () => {
+describe('Memorize tab', () => {
+  it('holds memorization only: no lessons, word practice or grammar switch', async () => {
     await render(inSafeArea(<Memorize />));
-    expect(screen.getByRole('header', { name: 'Practice' })).toBeTruthy();
-    // The word count lives once, in the Words card.
-    expect(screen.queryByText(/Qur’an covered/)).toBeNull();
-    await fireEvent.press(screen.getByRole('button', { name: 'Custom practice' }));
-    expect(router.push).toHaveBeenCalledWith('/practice/surah');
-    await fireEvent.press(screen.getByRole('button', { name: 'Quick practice' }));
-    expect(router.push).toHaveBeenCalledWith('/practice/length?mode=meaning');
-    expect(screen.getByLabelText('Words, 57 of 1,000 known · 60% of the Qur’an’s words')).toBeTruthy();
-    await fireEvent.press(screen.getByRole('button', { name: 'Audio questions' }));
-    expect(router.push).toHaveBeenCalledWith('/practice/length?mode=audio');
-    await fireEvent.press(screen.getByRole('button', { name: 'Review and strengthen, 3 due' }));
-    expect(router.push).toHaveBeenCalledWith('/practice/length?mode=review');
-    await fireEvent.press(screen.getByRole('button', { name: 'Words by surah' }));
-    expect(router.push).toHaveBeenCalledWith('/practice/surah');
-    expect(screen.getByText('Memorize')).toBeTruthy();
+    expect(screen.getByRole('header', { name: 'Memorize' })).toBeTruthy();
+    expect(screen.getByTestId('quran-sky')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Custom practice' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Quick practice' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Words by surah' })).toBeNull();
+    expect(screen.queryByRole('radio', { name: copy.practiceGrammar })).toBeNull();
   });
 
   it('mounts the sky on the tab’s first focus, not before', async () => {
@@ -154,7 +145,7 @@ describe('Practice tab', () => {
 
   it('shows the counts, the target line and starts a review', async () => {
     await render(inSafeArea(<Memorize />));
-    expect(screen.getByRole('header', { name: 'Practice' })).toBeTruthy();
+    expect(screen.getByRole('header', { name: 'Memorize' })).toBeTruthy();
     expect(screen.getByLabelText('Memorized: 12 ayat')).toBeTruthy();
     expect(screen.getByLabelText('Learning: 4 ayat')).toBeTruthy();
     expect(screen.getByLabelText('Due today: 2 ayat')).toBeTruthy();

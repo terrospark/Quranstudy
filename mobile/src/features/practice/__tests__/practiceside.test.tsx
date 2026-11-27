@@ -6,8 +6,8 @@ import { useActiveLearnerId, useHifzSummary, useMe, useChapters } from '../../..
 import { useVocabSummary } from '../../../api/vocab';
 import { copy } from '../../../copy';
 import { usePracticeSide } from '../../../state/practiceSide';
-import { PracticeSwift } from '../../../screens/practice/PracticeSwift';
-import { MemorizeNative } from '../../../../app/(tabs)/memorize';
+import { LearnSwift } from '../../../screens/learn/LearnSwift';
+import { LearnNative } from '../../../screens/learn/LearnNative';
 
 jest.mock('expo-router', () => ({ router: { push: jest.fn(), back: jest.fn(), replace: jest.fn(), canGoBack: jest.fn() } }));
 jest.mock('../../../api/queries', () => ({
@@ -83,10 +83,10 @@ beforeEach(() => {
   (useGrammarProgress as jest.Mock).mockReturnValue(query({ topics: {}, items: {} }));
 });
 
-describe('Practice Words | Grammar switch (React Native)', () => {
+describe('Learn Words | Grammar switch (React Native)', () => {
   it('opens on Words, and Grammar shows the topics and remembers the choice', async () => {
-    await render(wrap(<MemorizeNative />));
-    expect(screen.getByText(copy.memorizeSectionLabel)).toBeTruthy();
+    await render(wrap(<LearnNative />));
+    expect(screen.getByRole('button', { name: 'Quick practice' })).toBeTruthy();
     expect(screen.queryByText('Topic t1')).toBeNull();
     expect(screen.getByRole('radio', { name: copy.practiceWords }).props.accessibilityState).toMatchObject({ selected: true });
 
@@ -94,25 +94,25 @@ describe('Practice Words | Grammar switch (React Native)', () => {
     expect(usePracticeSide.getState().side).toBe('grammar');
     expect(screen.getByText('Topic t1')).toBeTruthy();
     expect(screen.getByText('Topic t2')).toBeTruthy();
-    expect(screen.queryByText(copy.memorizeSectionLabel)).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Quick practice' })).toBeNull();
 
     await fireEvent.press(screen.getByRole('radio', { name: copy.practiceWords }));
     expect(usePracticeSide.getState().side).toBe('words');
-    expect(screen.getByText(copy.memorizeSectionLabel)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Quick practice' })).toBeTruthy();
     expect(screen.queryByText('Topic t1')).toBeNull();
   });
 
   it('a remembered Grammar side opens on Grammar', async () => {
     await act(async () => usePracticeSide.setState({ side: 'grammar' }));
-    await render(wrap(<MemorizeNative />));
+    await render(wrap(<LearnNative />));
     expect(screen.getByText('Topic t1')).toBeTruthy();
     expect(screen.getByRole('radio', { name: copy.practiceGrammar }).props.accessibilityState).toMatchObject({ selected: true });
   });
 });
 
-describe('Practice Words | Grammar switch (SwiftUI)', () => {
+describe('Learn Words | Grammar switch (SwiftUI)', () => {
   it('Grammar shows the topics, Words brings the practice list back, and each is remembered', async () => {
-    await render(wrap(<PracticeSwift />));
+    await render(wrap(<LearnSwift />));
     expect(screen.queryByText('Topic t1')).toBeNull();
     expect(screen.getByRole('radio', { name: copy.practiceWords }).props.accessibilityState).toMatchObject({ selected: true });
 
@@ -127,7 +127,7 @@ describe('Practice Words | Grammar switch (SwiftUI)', () => {
 
   it('a remembered Grammar side opens on Grammar', async () => {
     await act(async () => usePracticeSide.setState({ side: 'grammar' }));
-    await render(wrap(<PracticeSwift />));
+    await render(wrap(<LearnSwift />));
     expect(screen.getByTestId('grammar-home-swift')).toBeTruthy();
     expect(screen.getByRole('radio', { name: copy.practiceGrammar }).props.accessibilityState).toMatchObject({ selected: true });
   });

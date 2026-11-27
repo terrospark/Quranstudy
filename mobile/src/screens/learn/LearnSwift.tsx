@@ -11,14 +11,14 @@ import { haptics } from '../../haptics';
 import { usePracticeSide, type PracticeSide } from '../../state/practiceSide';
 import { useJariya } from '../../theme/theme';
 import { SwiftCard, SwiftError, SwiftScreen, ProfileToolbarButton, swiftFont } from '../../ui/swift';
-import { PracticeHeaderSwift } from './PracticeHeaderSwift';
-import { PracticeListSwift } from './PracticeListSwift';
+import { PracticeHeaderSwift } from '../practice/PracticeHeaderSwift';
+import { PracticeListSwift } from '../practice/PracticeListSwift';
 
 /**
- * The Practice tab as a SwiftUI screen: vocabulary stats, one due-aware "Next up" action, the Word
+ * The Learn tab as a SwiftUI screen: vocabulary stats, one due-aware "Next up" action, the Word
  * path and the rest of the practice list. Memorize lives on its own screen (/memorize).
  */
-export function PracticeSwift() {
+export function LearnSwift() {
   const j = useJariya();
   const side = usePracticeSide((s) => s.side);
   const setSide = usePracticeSide((s) => s.setSide);
@@ -34,14 +34,14 @@ export function PracticeSwift() {
 
   if (!me.data && me.error) {
     return (
-      <SwiftScreen title="Practice" column="narrow" trailing={trailing} onRefresh={refresh} testID="practice-swift">
+      <SwiftScreen title={copy.tabLearn} column="narrow" trailing={trailing} onRefresh={refresh} testID="learn-swift">
         <SwiftError error={me.error} onRetry={() => void me.refetch()} />
       </SwiftScreen>
     );
   }
   if (me.data && !learnerId) {
     return (
-      <SwiftScreen title="Practice" column="narrow" trailing={trailing} onRefresh={refresh} testID="practice-swift">
+      <SwiftScreen title={copy.tabLearn} column="narrow" trailing={trailing} onRefresh={refresh} testID="learn-swift">
         <SwiftCard>
           <Text modifiers={[swiftFont('ui', 15), foregroundStyle(j.soft)]}>Add a profile in Family to track memorization.</Text>
         </SwiftCard>
@@ -50,7 +50,7 @@ export function PracticeSwift() {
   }
 
   return (
-    <SwiftScreen title="Practice" column="narrow" trailing={trailing} onRefresh={refresh} testID="practice-swift">
+    <SwiftScreen title={copy.tabLearn} column="narrow" trailing={trailing} onRefresh={refresh} testID="learn-swift">
       <TodaysPracticeHeroSwift />
       <Picker
         label={copy.practiceSideLabel}
@@ -77,7 +77,6 @@ export function PracticeSwift() {
             onQuick={() => router.push('/practice/length?mode=meaning')}
             onWordsBySurah={() => router.push('/practice/surah')}
             onWordPath={() => router.push('/practice/word-path')}
-            onMemorize={() => router.push('/hifz')}
           />
         </>
       )}

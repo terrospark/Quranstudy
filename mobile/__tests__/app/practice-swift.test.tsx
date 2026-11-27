@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { router, useIsFocused } from 'expo-router';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import Learn from '../../app/(tabs)/learn';
 import Memorize from '../../app/(tabs)/memorize';
 import { useHifzDue, useTarget, type AyahProgress, type TargetState } from '../../src/api/hifz';
 import { useActiveLearnerId, useChapters, useHifzSummary, useJuzs, useMe } from '../../src/api/queries';
@@ -124,7 +125,14 @@ const refreshHandler = () => {
   return mods.find((m) => m.$type === 'refreshable')!.params[0] as () => Promise<void>;
 };
 
-describe('Practice in SwiftUI', () => {
+describe('Learn in SwiftUI', () => {
+  it('the Memorize tab is the SwiftUI memorization screen, without a Back button', async () => {
+    await render(inSafeArea(<Memorize />));
+    expect(screen.getByTestId('memorize-swift')).toBeTruthy();
+    expect(screen.queryByTestId('learn-swift')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Back' })).toBeNull();
+  });
+
   const vocabOf = (over: object) => ({
     mastered: 47, learning: 10, remaining: 943, total: 1000, due: 3, coverage: { mastered: 0.4, learning: 0.2 }, ...over,
   });
@@ -134,8 +142,8 @@ describe('Practice in SwiftUI', () => {
   });
 
   it('shows the stats, the rows, and routes each row', async () => {
-    await render(inSafeArea(<Memorize />));
-    expect(screen.getByTestId('practice-swift')).toBeTruthy();
+    await render(inSafeArea(<Learn />));
+    expect(screen.getByTestId('learn-swift')).toBeTruthy();
     expect(screen.queryByText(/Qur’an covered/)).toBeNull();
     const go = async (name: string, href: string) => {
       await fireEvent.press(screen.getByRole('button', { name: new RegExp(name) }));
@@ -145,12 +153,13 @@ describe('Practice in SwiftUI', () => {
     await go(copy.listenQuestions, '/practice/length?mode=audio');
     await go(copy.wordsBySurah, '/practice/surah');
     await go(copy.wordPathTitle, '/practice/word-path');
-    await go(copy.memorizeSectionLabel, '/hifz');
+    // Memorization has its own tab now, so Learn does not link to it.
+    expect(screen.queryByRole('button', { name: new RegExp(copy.memorizeSectionLabel) })).toBeNull();
     expect(screen.queryByText('Start review (2 due)')).toBeNull();
   });
 
   it('hero offers review when words are due', async () => {
-    await render(inSafeArea(<Memorize />));
+    await render(inSafeArea(<Learn />));
     expect(screen.getByText('Strengthen 3 due items')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Review 3 due' }));
     expect(router.push).toHaveBeenCalledWith('/practice/length?mode=review');
@@ -166,7 +175,7 @@ describe('Practice in SwiftUI', () => {
       isLoading: false,
       error: null,
     });
-    await render(inSafeArea(<Memorize />));
+    await render(inSafeArea(<Learn />));
     await fireEvent.press(screen.getByRole('button', { name: 'Start lesson' }));
     expect(router.push).toHaveBeenCalledWith('/practice/lesson?id=stage1-lesson-1');
   });
@@ -175,7 +184,7 @@ describe('Practice in SwiftUI', () => {
     (useVocabSummary as jest.Mock).mockReturnValue(
       query({ data: vocabOf({ mastered: 0, learning: 0, remaining: 1000, due: 0 }) }),
     );
-    await render(inSafeArea(<Memorize />));
+    await render(inSafeArea(<Learn />));
     expect(screen.getByText(copy.practiceEmptyTitle)).toBeTruthy();
     expect(screen.queryByText(/TODAY'S PRACTICE/)).toBeNull();
   });
@@ -183,7 +192,7 @@ describe('Practice in SwiftUI', () => {
   it('keeps the rows when the vocabulary summary fails', async () => {
     const v = query({ error: new Error('Vocab unavailable') });
     (useVocabSummary as jest.Mock).mockReturnValue(v);
-    await render(inSafeArea(<Memorize />));
+    await render(inSafeArea(<Learn />));
     expect(screen.getByText('Vocab unavailable')).toBeTruthy();
     expect(screen.getByRole('button', { name: new RegExp(copy.wordPathTitle) })).toBeTruthy();
     expect(screen.queryByText(copy.nextUpLabel.toUpperCase())).toBeNull();
@@ -193,7 +202,7 @@ describe('Practice in SwiftUI', () => {
 
   it('shows a loading view and no hero while the summary loads', async () => {
     (useVocabSummary as jest.Mock).mockReturnValue(query());
-    await render(inSafeArea(<Memorize />));
+    await render(inSafeArea(<Learn />));
     expect(screen.getAllByRole('progressbar', { name: 'Loading' }).length).toBeGreaterThanOrEqual(1);
     expect(screen.queryByText(copy.nextUpLabel.toUpperCase())).toBeNull();
   });
@@ -202,7 +211,7 @@ describe('Practice in SwiftUI', () => {
     const m = query({ error: new Error('Offline') });
     (useMe as jest.Mock).mockReturnValue(m);
     (useActiveLearnerId as jest.Mock).mockReturnValue(null);
-    await render(inSafeArea(<Memorize />));
+    await render(inSafeArea(<Learn />));
     expect(screen.getByText('Offline')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: copy.retry }));
     expect(m.refetch).toHaveBeenCalled();
@@ -210,7 +219,7 @@ describe('Practice in SwiftUI', () => {
 
   it('asks to add a profile when there is no learner', async () => {
     (useActiveLearnerId as jest.Mock).mockReturnValue(null);
-    await render(inSafeArea(<Memorize />));
+    await render(inSafeArea(<Learn />));
     expect(screen.getByText('Add a profile in Family to track memorization.')).toBeTruthy();
   });
 
@@ -218,7 +227,7 @@ describe('Practice in SwiftUI', () => {
     const v = query({ data: vocabOf({}) });
     v.refetch.mockRejectedValue(new Error('offline'));
     (useVocabSummary as jest.Mock).mockReturnValue(v);
-    await render(inSafeArea(<Memorize />));
+    await render(inSafeArea(<Learn />));
     await act(async () => {
       await expect(refreshHandler()()).resolves.toBeUndefined();
     });
