@@ -26,7 +26,8 @@ interface Props {
   state: DailyPortionState | undefined;
   error: Error | null;
   onRetry: () => void;
-  dueCount: number;
+  /** Reviews due. Today leaves this out: its review card is the one way in. */
+  dueCount?: number;
 }
 
 /**
@@ -34,7 +35,7 @@ interface Props {
  * is short, and the one button that opens it. Once the portion is read the hero goes quiet and
  * shows the week instead. What it says comes from `usePortionHero`, shared with the SwiftUI twin.
  */
-export function PortionHero({ learnerId, state, error, onRetry, dueCount }: Props) {
+export function PortionHero({ learnerId, state, error, onRetry, dueCount = 0 }: Props) {
   const j = useJariya();
   const view = usePortionHero(state);
   const history = useDailyPortionHistory(learnerId, WEEK).data ?? [];

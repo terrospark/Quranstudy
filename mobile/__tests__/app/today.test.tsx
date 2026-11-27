@@ -1,9 +1,11 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import { router } from 'expo-router';
+import { StyleSheet } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import Today from '../../app/(tabs)/today';
 import { useFamilyWeek, useDailyPortionHistory } from '../../src/api/family';
 import { useHifzDue } from '../../src/api/hifz';
+import { useTodayCards } from '../../src/features/today/useTodayCards';
 import {
   useActiveLearnerId,
   useChapters,
@@ -52,6 +54,17 @@ jest.mock('../../src/api/roots', () => ({
   isRootsUnavailable: (e: { code?: string } | null) => e?.code === 'roots_unavailable',
 }));
 jest.mock('../../src/api/hifz', () => ({ useHifzDue: jest.fn() }));
+jest.mock('../../src/features/today/useTodayCards', () => ({ useTodayCards: jest.fn(), FIRST_LESSON_ID: 'stage1-lesson-1' }));
+const cards = (over: object = {}) => ({
+  stats: { streak: 5, ayatRead: 84, week: 35, unit: 'ayahs' },
+  lesson: { id: 'stage1-lesson-2', title: 'The Opening Du\u2019a', minutes: 8, first: false },
+  reviewDue: 3,
+  refetch: jest.fn().mockResolvedValue(undefined),
+  ...over,
+});
+beforeEach(() => {
+  (useTodayCards as jest.Mock).mockReturnValue(cards());
+});
 jest.mock('../../src/api/supabase', () => ({}));
 jest.mock('@react-native-async-storage/async-storage', () =>
   // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -262,18 +275,6 @@ describe('Today: the family river', () => {
     expect(router.push).toHaveBeenCalledWith('/reader/67?verse=7');
   });
 
-  it('offers "Review N" when ayat are due', async () => {
-    (useHifzDue as jest.Mock).mockReturnValue(query({ data: [{}, {}, {}] }));
-    await render(ui);
-    await fireEvent.press(screen.getByRole('button', { name: 'Review 3' }));
-    expect(router.push).toHaveBeenCalledWith('/review');
-  });
-
-  it('hides Review when nothing is due', async () => {
-    await render(ui);
-    expect(screen.queryByText(/^Review/)).toBeNull();
-  });
-
   it('shows one retry, in the error card, when /me fails', async () => {
     const q = query<Me>({ error: new Error('Could not reach Jariya.') });
     (useMe as jest.Mock).mockReturnValue(q);
@@ -286,15 +287,6 @@ describe('Today: the family river', () => {
     expect(screen.queryByLabelText('Loading')).toBeNull();
   });
 
-  it('week drops: full for done, outlined for rest days, dashed for today open', async () => {
-    await render(ui);
-    expect(useDailyPortionHistory).toHaveBeenCalledWith('l1', 7);
-    expect(screen.getAllByTestId('drop-full')).toHaveLength(5);
-    expect(screen.getAllByTestId('drop-rest')).toHaveLength(1);
-    expect(screen.getAllByTestId('drop-open')).toHaveLength(1);
-    expect(screen.getByText('The family flowed 140 ayat this week')).toBeTruthy();
-  });
-
   it('shows an error card with retry when the active learner could not load', async () => {
     const failed = query<DailyPortionState>({ error: new Error('Could not reach Jariya.') });
     (useDailyPortions as jest.Mock).mockImplementation((ids: string[]) =>
@@ -303,11 +295,6 @@ describe('Today: the family river', () => {
     await render(ui);
     await fireEvent.press(screen.getByText('Try again'));
     expect(failed.refetch).toHaveBeenCalled();
-  });
-
-  it('shows the memorized count of the busiest juz', async () => {
-    await render(ui);
-    expect(screen.getByText('12 / 564')).toBeTruthy();
   });
 
   it('shows the reflection ayah, its translation and reference', async () => {
@@ -324,32 +311,23 @@ describe('Today: the family river', () => {
     expect(screen.getAllByLabelText('Loading').length).toBeGreaterThanOrEqual(2);
   });
 
-  it('refetches every stream, the week (once), due, summary and reflection on pull to refresh', async () => {
+  it('refetches every stream, the cards and the reflection on pull to refresh', async () => {
     const w = [query({ data: dailyPortion(4) }), query({ data: dailyPortion(2) })];
     (useDailyPortions as jest.Mock).mockReturnValue(w);
-    const h = query({ data: days(['done', 'done', 'done', 'done', 'done', 'done', 'missed']) });
-    (useDailyPortionHistory as jest.Mock).mockReturnValue(h);
-    const s = query({ data: summary });
     const r = query({ data: reflection });
-    const d = query({ data: [] });
-    (useHifzSummary as jest.Mock).mockReturnValue(s);
     (useReflection as jest.Mock).mockReturnValue(r);
-    (useHifzDue as jest.Mock).mockReturnValue(d);
-    const week = { data: { l1: 1 }, refetch: jest.fn().mockResolvedValue(undefined) };
-    (useFamilyWeek as jest.Mock).mockReturnValue(week);
+    const c = cards();
+    (useTodayCards as jest.Mock).mockReturnValue(c);
     await render(ui);
     const control = screen.getByTestId('large-title-scroll').props.refreshControl;
     await act(async () => {
       await control.props.onRefresh();
     });
     expect(haptics.refresh).toHaveBeenCalled();
-    for (const q of [...w, s, r, d]) expect(q.refetch).toHaveBeenCalled();
-    // The week refetches the same 7-day history key; the drops are not fetched twice.
-    expect(week.refetch).toHaveBeenCalledTimes(1);
-    expect(h.refetch).not.toHaveBeenCalled();
+    for (const q of [...w, r]) expect(q.refetch).toHaveBeenCalled();
+    expect(c.refetch).toHaveBeenCalledTimes(1);
   });
 });
-
 
 describe('Today: root of the day', () => {
   const root = {
@@ -414,10 +392,83 @@ describe('Today: root of the day', () => {
 });
 
 describe('Today: one clear next step', () => {
-  it('orders the top of the page: shortcuts, prayer times, then the portion', async () => {
+  it('orders Today: portion, tiles, prayer times, lesson, review, root, reflection', async () => {
+    (useRootOfTheDay as jest.Mock).mockReturnValue({ data: { letters: 'حمد', meaning: ['praise', 'praised'], words: [{ location: '1:2:1', gloss: 'All praises' }] }, error: null, isPending: false, refetch: jest.fn() });
     await render(ui);
-    const ids = screen.getAllByTestId(/^(quick-actions|prayer-card|your-stream)$/).map((node) => node.props.testID as string);
-    expect(ids).toEqual(['quick-actions', 'prayer-card', 'your-stream']);
+    const ids = screen
+      .getAllByTestId(/^(your-stream|stat-tiles|prayer-card|lesson-card|review-card|root-of-the-day|reflection-card)$/)
+      .map((node) => node.props.testID as string);
+    expect(ids).toEqual(['your-stream', 'stat-tiles', 'prayer-card', 'lesson-card', 'review-card', 'root-of-the-day', 'reflection-card']);
+  });
+
+  it('tiles do not clip: three equal columns, minWidth 0, font scaling ≤ 2', async () => {
+    await render(ui);
+    const tiles = screen.getAllByTestId('stat-tile');
+    expect(tiles).toHaveLength(3);
+    for (const tile of tiles) expect(StyleSheet.flatten(tile.props.style)).toMatchObject({ flex: 1, minWidth: 0 });
+    for (const value of screen.getAllByTestId('stat-tile-value')) {
+      expect(value.props.numberOfLines).toBe(1);
+      expect(value.props.adjustsFontSizeToFit).toBe(true);
+      expect(value.props.maxFontSizeMultiplier).toBeLessThanOrEqual(2);
+    }
+    for (const label of screen.getAllByTestId('stat-tile-label')) expect(label.props.maxFontSizeMultiplier).toBeLessThanOrEqual(2);
+  });
+
+  it('has no quick-actions strip', async () => {
+    await render(ui);
+    expect(screen.queryByTestId('quick-actions')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Open Qibla compass' })).toBeNull();
+  });
+
+  it('lesson card opens that lesson', async () => {
+    await render(ui);
+    const card = screen.getByRole('button', { name: 'Next lesson, 8 minutes, The Opening Du\u2019a' });
+    expect(card.props.testID).toBe('lesson-card');
+    await fireEvent.press(card);
+    expect(router.push).toHaveBeenCalledWith('/practice/lesson?id=stage1-lesson-2');
+  });
+
+  it('lesson card says "Your first lesson" before any lesson is done, and is absent with no lesson', async () => {
+    (useTodayCards as jest.Mock).mockReturnValue(cards({ lesson: { id: 'stage1-lesson-1', title: 'Allah', minutes: 5, first: true } }));
+    await render(ui);
+    expect(screen.getByRole('button', { name: 'Your first lesson, 5 minutes, Allah' })).toBeTruthy();
+    await screen.unmount();
+    (useTodayCards as jest.Mock).mockReturnValue(cards({ lesson: null }));
+    await render(ui);
+    expect(screen.queryByTestId('lesson-card')).toBeNull();
+  });
+
+  it('review card opens review, and says how many are due', async () => {
+    await render(ui);
+    await fireEvent.press(screen.getByRole('button', { name: 'Review and strengthen, 3 due' }));
+    expect(router.push).toHaveBeenCalledWith('/review');
+    expect(screen.queryByRole('button', { name: 'Review 3' })).toBeNull();
+  });
+
+  it('review card is absent with nothing due', async () => {
+    (useTodayCards as jest.Mock).mockReturnValue(cards({ reviewDue: 0 }));
+    await render(ui);
+    expect(screen.queryByTestId('review-card')).toBeNull();
+    expect(screen.queryByText(/^Review/)).toBeNull();
+  });
+
+  it('tiles are absent until there is something to show', async () => {
+    (useTodayCards as jest.Mock).mockReturnValue(cards({ stats: null }));
+    await render(ui);
+    expect(screen.queryByTestId('stat-tiles')).toBeNull();
+  });
+
+  it('tiles say the streak, the ayat read and this week, and never a streak of zero', async () => {
+    await render(ui);
+    const tiles = within(screen.getByTestId('stat-tiles'));
+    expect(tiles.getByLabelText('Streak, 5 days')).toBeTruthy();
+    expect(tiles.getByLabelText('Ayat read, 84')).toBeTruthy();
+    expect(tiles.getByLabelText('This week, 35')).toBeTruthy();
+    await screen.unmount();
+    (useTodayCards as jest.Mock).mockReturnValue(cards({ stats: { streak: 0, ayatRead: 84, week: 12, unit: 'pages' } }));
+    await render(ui);
+    expect(screen.queryByLabelText(/^Streak/)).toBeNull();
+    expect(screen.getByLabelText('This week, 12 pages')).toBeTruthy();
   });
 
   it('gives the portion card one main button and no session wording', async () => {
@@ -431,7 +482,6 @@ describe('Today: one clear next step', () => {
   it('has no Resume shortcut (the portion card continues reading) and no shouting labels', async () => {
     await render(ui);
     expect(screen.queryByRole('button', { name: 'Resume reading' })).toBeNull();
-    expect(screen.getAllByRole('button', { name: 'Open Qibla compass' }).length).toBeGreaterThan(0);
     expect(screen.queryByText('DAILY PRACTICE')).toBeNull();
     expect(screen.queryByText('DAILY READING')).toBeNull();
   });

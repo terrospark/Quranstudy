@@ -18,6 +18,15 @@ export const copy = Object.freeze({
   get qiblaLink() {
     return t("qiblaLink");
   },
+  daysCount: (n: number) => t("daysCount", { n }),
+  firstLessonCard: (min: number) => t("firstLessonCard", { min }),
+  nextLessonCard: (min: number) => t("nextLessonCard", { min }),
+  get reviewStrengthen() {
+    return t("reviewStrengthen");
+  },
+  get explore() {
+    return t("explore");
+  },
   get tabToday() {
     return t("tabToday");
   },

@@ -28,6 +28,7 @@ export function RootOfTheDayCard() {
   const { letters, meaning, words } = card;
   return (
     <Pressable
+      testID="root-of-the-day"
       accessibilityRole="button"
       accessibilityLabel={card.a11yLabel}
       onPress={card.open}
@@ -36,7 +37,7 @@ export function RootOfTheDayCard() {
       <Card style={styles.card}>
         <View style={styles.headerRow}>
           <Text style={[styles.label, { color: j.ink }]}>{copy.rootOfTheDay}</Text>
-          <Text style={[styles.explore, { color: j.accent }]}>Explore ›</Text>
+          <Text style={[styles.explore, { color: j.accent }]}>{copy.explore}</Text>
         </View>
         <View
           style={[

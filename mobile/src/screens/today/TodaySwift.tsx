@@ -1,63 +1,20 @@
-import { router } from 'expo-router';
-import { HStack, Image, RNHostView, Text, VStack, ZStack } from '@expo/ui/swift-ui';
-import { background, clipShape, cornerRadius, foregroundStyle, frame, lineLimit, padding, strokeBorder } from '@expo/ui/swift-ui/modifiers';
-import { useFamilyWeek, useDailyPortionHistory } from '../../api/family';
-import { useHifzDue } from '../../api/hifz';
-import { useActiveLearnerId, useHifzSummary, useMe, useReflection, useDailyPortions } from '../../api/queries';
+import { RNHostView } from '@expo/ui/swift-ui';
+import { useActiveLearnerId, useMe, useReflection, useDailyPortions } from '../../api/queries';
 import { usePlayer } from '../../audio/player';
-import { copy } from '../../copy';
 import { streamFill } from '../../features/river/fill';
 import { RiverView } from '../../features/river/RiverView';
 import { haptics } from '../../haptics';
 import { useLearner } from '../../state/learner';
-import { shape } from '../../theme/shape';
-import { useJariya } from '../../theme/theme';
+import { useTodayCards } from '../../features/today/useTodayCards';
 import { useLayout } from '../../ui/primitives/useLayout';
-import { ProfileToolbarButton, SwiftError, SwiftLoading, SwiftScreen, SwiftSectionLabel, swiftFont, tappable } from '../../ui/swift';
+import { ProfileToolbarButton, SwiftError, SwiftLoading, SwiftScreen } from '../../ui/swift';
 import { TodayBarSwift } from './TodayBarSwift';
-import { MemorizeSwift, ReflectionSwift, RootOfTheDaySwift, WeekLineSwift } from './cards';
+import { ReflectionSwift, RootOfTheDaySwift } from './cards';
+import { NextLessonSwift, ReviewSwift, StatTilesSwift } from './TodayCardsSwift';
 import { PortionHeroSwift } from './PortionHeroSwift';
 import { GuestAccountCard, GuestNudgeCard } from '../../features/guest/GuestCards';
 import { useIsGuest } from '../../state/auth';
 import { PrayerCardSwift } from '../../features/prayer/PrayerCardSwift';
-
-const WEEK = 7;
-
-function QuickActionsSwift() {
-  const j = useJariya();
-  const actions = [
-    { label: 'Lessons', a11y: 'Open Quranic Arabic lesson', sf: 'sparkles' as const, route: '/practice/lesson?id=stage1-lesson-1' },
-    { label: 'Hifz', a11y: 'Open Hifz memorization', sf: 'target' as const, route: '/hifz' },
-    { label: 'Qibla', a11y: 'Open Qibla compass', sf: 'safari.fill' as const, route: '/prayer/qibla' },
-  ];
-  return (
-    <HStack testID="quick-actions" spacing={10}>
-      {actions.map((item) => (
-        <VStack
-          key={item.label}
-          alignment="center"
-          spacing={8}
-          modifiers={[
-            padding({ vertical: 14, horizontal: 8 }),
-            frame({ maxWidth: Infinity }),
-            background(j.card),
-            cornerRadius(shape.cardRadius),
-            strokeBorder({ content: j.cardBorder, style: { lineWidth: 1 }, shape: 'roundedRectangle', cornerRadius: shape.cardRadius }),
-            ...tappable(item.a11y, () => {
-              void haptics.select();
-              router.push(item.route as never);
-            }),
-          ]}
-        >
-          <ZStack alignment="center" modifiers={[frame({ width: 40, height: 40 }), background(j.tintFill), clipShape('circle')]}>
-            <Image systemName={item.sf} size={18} color={j.tintInk} />
-          </ZStack>
-          <Text modifiers={[swiftFont('uiSemiBold', 14), foregroundStyle(j.ink), lineLimit(1)]}>{item.label}</Text>
-        </VStack>
-      ))}
-    </HStack>
-  );
-}
 
 /** The Today tab as a SwiftUI screen (spec §4.6): the same data and rules as the React Native one. */
 export function TodaySwift() {
@@ -70,13 +27,10 @@ export function TodaySwift() {
   const learners = me.data?.learners ?? [];
   const ids = learners.map((l) => l.id);
   const dailyPortions = useDailyPortions(ids);
-  const history = useDailyPortionHistory(activeId, WEEK);
-  const week = useFamilyWeek(ids);
-  const due = useHifzDue(activeId);
-  const summary = useHifzSummary(activeId);
   const reflection = useReflection();
 
   const activeDailyPortion = activeId ? dailyPortions[ids.indexOf(activeId)] : undefined;
+  const cards = useTodayCards(activeId, activeDailyPortion?.data);
   const meFailed = !me.data && !!me.error;
   const settled = dailyPortions.every((w) => w.data || w.error);
 
@@ -93,31 +47,20 @@ export function TodaySwift() {
   const refresh = async () => {
     haptics.refresh();
     const jobs = activeId
-      ? [...dailyPortions.map((w) => w.refetch()), week.refetch(), due.refetch(), summary.refetch(), reflection.refetch()]
+      ? [...dailyPortions.map((w) => w.refetch()), cards.refetch(), reflection.refetch()]
       : [me.refetch(), reflection.refetch()];
     await Promise.allSettled(jobs);
   };
 
-  const weekAyat = week.data
-    ? learners.reduce(
-        (sum, l, i) => (dailyPortions[i]?.data?.settings?.unit === 'ayahs' ? sum + (week.data?.[l.id] ?? 0) : sum),
-        0,
-      )
-    : null;
-  const anyAyat = dailyPortions.some((w) => w.data?.settings?.unit === 'ayahs');
-
   return (
     <SwiftScreen title="Today" trailing={<ProfileToolbarButton />} onRefresh={refresh} testID="today-swift">
       <TodayBarSwift date={now} name={learners.find((l) => l.id === activeId)?.displayName ?? ''} />
-      <QuickActionsSwift />
-      <PrayerCardSwift />
       {activeId && activeDailyPortion ? (
         <PortionHeroSwift
           learnerId={activeId}
           state={activeDailyPortion.data}
           error={activeDailyPortion.data ? null : activeDailyPortion.error}
           onRetry={() => void activeDailyPortion.refetch()}
-          dueCount={due.data?.length ?? 0}
         />
       ) : null}
       {guest ? (
@@ -125,6 +68,10 @@ export function TodaySwift() {
           <GuestNudgeCard />
         </RNHostView>
       ) : null}
+      {cards.stats ? <StatTilesSwift stats={cards.stats} /> : null}
+      <PrayerCardSwift />
+      {cards.lesson ? <NextLessonSwift lesson={cards.lesson} /> : null}
+      <ReviewSwift due={cards.reviewDue} />
       {guest ? null : meFailed && me.error ? (
         <SwiftError error={me.error} onRetry={() => void me.refetch()} />
       ) : !me.data || !settled ? (
@@ -147,16 +94,12 @@ export function TodaySwift() {
           </RNHostView>
         </>
       ) : null}
-      {history.data ? <WeekLineSwift days={history.data} weekAyat={weekAyat !== null && anyAyat ? weekAyat : null} /> : null}
-      <SwiftSectionLabel>{copy.exploreReflect}</SwiftSectionLabel>
       <RootOfTheDaySwift />
       {guest ? (
         <RNHostView matchContents={{ vertical: true }}>
           <GuestAccountCard />
         </RNHostView>
-      ) : (
-        <MemorizeSwift />
-      )}
+      ) : null}
       <ReflectionSwift />
     </SwiftScreen>
   );

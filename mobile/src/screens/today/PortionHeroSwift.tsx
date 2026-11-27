@@ -35,7 +35,8 @@ interface Props {
   state: DailyPortionState | undefined;
   error: Error | null;
   onRetry: () => void;
-  dueCount: number;
+  /** Reviews due. Today leaves this out: its review card is the one way in. */
+  dueCount?: number;
 }
 
 /**
@@ -44,7 +45,7 @@ interface Props {
  * quiet and shows the week instead. What it says comes from `usePortionHero`, shared with the
  * React Native twin.
  */
-export function PortionHeroSwift({ learnerId, state, error, onRetry, dueCount }: Props) {
+export function PortionHeroSwift({ learnerId, state, error, onRetry, dueCount = 0 }: Props) {
   const j = useJariya();
   const view = usePortionHero(state);
   const history = useDailyPortionHistory(learnerId, WEEK).data ?? [];

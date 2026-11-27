@@ -5,6 +5,9 @@ import type { copy } from '../copy';
 type Args = Partial<Record<keyof typeof copy, unknown[][]>>;
 
 export const args: Args = {
+  daysCount: [[1], [5]],
+  firstLessonCard: [[5]],
+  nextLessonCard: [[8]],
   learnerSince: [
     ["Al-Fatihah", "Al-Fatihah"],
   ],
