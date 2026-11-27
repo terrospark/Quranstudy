@@ -8,6 +8,7 @@ import { SurahHeader } from '../SurahHeader';
 import { SurahInfoSheet } from '../SurahInfoSheet';
 
 jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
+jest.mock('../../river/useStartPortionHere', () => ({ useStartPortionHere: () => null }));
 jest.mock('../../../api/queries', () => ({ useChapters: jest.fn() }));
 jest.mock('@react-native-async-storage/async-storage', () =>
   // eslint-disable-next-line @typescript-eslint/no-require-imports

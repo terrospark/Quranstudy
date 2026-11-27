@@ -5,12 +5,15 @@ import { useJariya } from '../../theme/theme';
 import { sheet } from './sheetStyles';
 import { ErrorCard } from '../../ui/ErrorCard';
 import { copy } from '../../copy';
+import { ActionButton } from '../../ui/primitives/ActionButton';
+import { useStartPortionHere } from '../river/useStartPortionHere';
 
 /** The surah's names, how many verses it has and where it was revealed. */
 export function SurahInfoSheet({ chapterId }: { chapterId: number }) {
   const j = useJariya();
   const chapters = useChapters();
   const chapter = chapters.data?.find((c) => c.id === chapterId);
+  const portion = useStartPortionHere(chapterId);
   if (!chapter) return <ScrollView contentContainerStyle={sheet.body}>{chapters.error ? <ErrorCard error={chapters.error} message={copy.errorSurah} onRetry={() => void chapters.refetch()} /> : null}</ScrollView>;
   return (
     <ScrollView contentContainerStyle={sheet.body}>
@@ -21,6 +24,9 @@ export function SurahInfoSheet({ chapterId }: { chapterId: number }) {
         <Text style={[sheet.rowText, { color: j.ink, flex: 0 }]}>{`${chapter.versesCount} ayat`}</Text>
         <Text style={[sheet.rowText, { color: j.muted, flex: 0 }]}>{chapter.revelationPlace === 'madinah' ? 'Madinah' : 'Makkah'}</Text>
       </View>
+      {portion ? (
+        <ActionButton variant={portion.done ? 'plain' : 'tinted'} label={portion.label} disabled={portion.done} onPress={portion.start} />
+      ) : null}
     </ScrollView>
   );
 }

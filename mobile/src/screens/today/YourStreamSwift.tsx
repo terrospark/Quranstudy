@@ -48,11 +48,12 @@ export function YourStreamSwift({ learnerId, state, error, onRetry, dueCount }: 
     </VStack>
   );
 
+  const setUp = () => {
+    void haptics.select();
+    router.push({ pathname: '/family/daily-goal', params: { id: learnerId } });
+  };
+
   if (card.kind === 'unset') {
-    const setUp = () => {
-      void haptics.select();
-      router.push({ pathname: '/family/daily-goal', params: { id: learnerId } });
-    };
     return (
       <SwiftCard testID="your-stream">
         {eyebrow}
@@ -71,6 +72,7 @@ export function YourStreamSwift({ learnerId, state, error, onRetry, dueCount }: 
         <HStack spacing={10}>
           <SwiftButton variant="tinted" fill={false} label={copy.keepReading} onPress={() => go(card.path)} />
           {review}
+          <SwiftButton variant="plain" fill={false} label={copy.changePortion} onPress={setUp} />
         </HStack>
       </SwiftCard>
     );
@@ -95,7 +97,10 @@ export function YourStreamSwift({ learnerId, state, error, onRetry, dueCount }: 
         ]}
       />
       <SwiftButton label={card.action} onPress={() => go(card.path)} />
-      {review ? <HStack spacing={10}>{review}</HStack> : null}
+      <HStack spacing={10}>
+        {review}
+        <SwiftButton variant="plain" fill={false} label={copy.changePortion} onPress={setUp} />
+      </HStack>
     </SwiftCard>
   );
 }

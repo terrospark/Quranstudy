@@ -167,6 +167,15 @@ export const copy = Object.freeze({
   get chooseSurah() {
     return t("chooseSurah");
   },
+  get startPortionHere() {
+    return t("startPortionHere");
+  },
+  get portionStartsHere() {
+    return t("portionStartsHere");
+  },
+  get changePortion() {
+    return t("changePortion");
+  },
   amountPerDay: (amount: string) => t("amountPerDay", { amount }),
   get todaysGoal() {
     return t("todaysGoal");

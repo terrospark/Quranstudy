@@ -53,11 +53,12 @@ export function YourStreamCard({ learnerId, state, error, onRetry, dueCount }: P
   const review = dueCount > 0 ? <ActionButton variant="tinted" label={copy.review(dueCount)} onPress={() => go('/review')} /> : null;
   const eyebrow = <Text style={[styles.eyebrow, { color: j.soft }]}>{copy.todayPortion}</Text>;
 
+  const setUp = () => {
+    void haptics.select();
+    router.push({ pathname: '/family/daily-goal', params: { id: learnerId } });
+  };
+
   if (card.kind === 'unset') {
-    const setUp = () => {
-      void haptics.select();
-      router.push({ pathname: '/family/daily-goal', params: { id: learnerId } });
-    };
     return (
       <Card testID="your-stream" style={styles.card}>
         {eyebrow}
@@ -79,6 +80,7 @@ export function YourStreamCard({ learnerId, state, error, onRetry, dueCount }: P
         <View style={styles.actions}>
           <ActionButton variant="tinted" label={copy.keepReading} onPress={() => go(card.path)} />
           {review}
+          <ActionButton variant="plain" label={copy.changePortion} onPress={setUp} />
         </View>
       </Card>
     );
@@ -107,7 +109,10 @@ export function YourStreamCard({ learnerId, state, error, onRetry, dueCount }: P
         <View style={[styles.progressFill, { width: `${(done / Math.max(goal, 1)) * 100}%`, backgroundColor: j.accent }]} />
       </View>
       <ActionButton variant="filled" label={card.action} onPress={() => go(card.path)} />
-      {review ? <View style={styles.actions}>{review}</View> : null}
+      <View style={styles.actions}>
+        {review}
+        <ActionButton variant="plain" label={copy.changePortion} onPress={setUp} />
+      </View>
     </Card>
   );
 }

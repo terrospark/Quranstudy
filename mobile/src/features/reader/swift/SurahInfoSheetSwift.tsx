@@ -3,7 +3,8 @@ import { foregroundStyle } from '@expo/ui/swift-ui/modifiers';
 import { useChapters } from '../../../api/queries';
 import { useJariya } from '../../../theme/theme';
 import { AccessibleText } from '../../../ui/AccessibleText';
-import { SwiftError, SwiftSheet, swiftFont } from '../../../ui/swift';
+import { SwiftButton, SwiftError, SwiftSheet, swiftFont } from '../../../ui/swift';
+import { useStartPortionHere } from '../../river/useStartPortionHere';
 import { copy } from '../../../copy';
 
 /** The surah's names, how many verses it has and where it was revealed, in SwiftUI. */
@@ -11,6 +12,7 @@ export function SurahInfoSheetSwift({ chapterId }: { chapterId: number }) {
   const j = useJariya();
   const chapters = useChapters();
   const chapter = chapters.data?.find((c) => c.id === chapterId);
+  const portion = useStartPortionHere(chapterId);
   return (
     <SwiftSheet testID="info-sheet-swift">
       {!chapter && chapters.error ? <SwiftError error={chapters.error} message={copy.errorSurah} onRetry={() => void chapters.refetch()} /> : null}
@@ -27,6 +29,9 @@ export function SurahInfoSheetSwift({ chapterId }: { chapterId: number }) {
             <Text modifiers={[swiftFont('ui', 16), foregroundStyle(j.ink)]}>{`${chapter.versesCount} ayat`}</Text>
             <Text modifiers={[swiftFont('ui', 16), foregroundStyle(j.muted)]}>{chapter.revelationPlace === 'madinah' ? 'Madinah' : 'Makkah'}</Text>
           </VStack>
+          {portion ? (
+            <SwiftButton variant={portion.done ? 'plain' : 'tinted'} label={portion.label} disabled={portion.done} onPress={portion.start} />
+          ) : null}
         </>
       ) : null}
     </SwiftSheet>

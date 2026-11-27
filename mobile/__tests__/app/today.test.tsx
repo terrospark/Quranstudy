@@ -201,6 +201,19 @@ describe('Today: the family river', () => {
     expect(useLearner.getState().learnerId).toBeNull();
   });
 
+  it('"Change" on the portion card opens the Daily Portion sheet', async () => {
+    setDailyPortions({ l1: dailyPortion(4), l2: dailyPortion(3) });
+    await render(ui);
+    await fireEvent.press(within(screen.getByTestId('your-stream')).getByRole('button', { name: 'Change' }));
+    expect(router.push).toHaveBeenCalledWith({ pathname: '/family/daily-goal', params: { id: 'l1' } });
+  });
+
+  it('keeps "Change" on the card after the portion is done', async () => {
+    setDailyPortions({ l1: dailyPortion(10, true), l2: dailyPortion(3) });
+    await render(ui);
+    expect(within(screen.getByTestId('your-stream')).getByRole('button', { name: 'Change' })).toBeTruthy();
+  });
+
   it('a learner without a Daily Portion reads "No Daily Portion yet" and the card opens the setup sheet', async () => {
     setDailyPortions({ l1: noGoal, l2: dailyPortion(3) });
     await render(ui);
@@ -401,7 +414,7 @@ describe('Today: one clear next step', () => {
     await render(ui);
     const hero = screen.getByTestId('your-stream');
     expect(within(hero).getByText("Today's portion")).toBeTruthy();
-    expect(within(hero).getAllByRole('button').map((b) => b.props.accessibilityLabel)).toEqual(['Continue reading']);
+    expect(within(hero).getAllByRole('button').map((b) => b.props.accessibilityLabel)).toEqual(['Continue reading', 'Change']);
     expect(screen.queryByText(/session/i)).toBeNull();
   });
 
