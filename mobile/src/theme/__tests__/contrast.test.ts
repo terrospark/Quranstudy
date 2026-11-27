@@ -33,6 +33,15 @@ describe.each(variants)('palette(%s, dark=%s)', (family, dark) => {
     expect(p.buttonFill).toBe(p.accent);
     expect(p.chipOn).toBe(p.accent);
   });
+  it('writes tinted buttons in the accent, not in black', () => {
+    expect(p.tintInk).toBe(p.accent);
+  });
+  it('keeps secondary text stronger than tertiary text', () => {
+    expect(contrast(p.soft, p.bg)).toBeGreaterThan(contrast(p.muted, p.bg));
+  });
+  it.each(['goldText', 'flameText', 'tealInk', 'error', 'muted'] as const)('%s >= 4.5 on a card', (role) => {
+    expect(contrast(p[role], blend(p.card, p.bg))).toBeGreaterThanOrEqual(4.5);
+  });
   it('tintInk >= 4.5 on tintFill, and the tint is opaque', () => {
     expect(p.tintFill).toMatch(/^#[0-9A-F]{6}$/i);
     expect(contrast(p.tintInk, p.tintFill)).toBeGreaterThanOrEqual(4.5);
@@ -119,7 +128,7 @@ describe('paper contrast', () => {
 describe('spot values', () => {
   it('matches the spec', () => {
     expect(palette('noor', true).bg).toBe('#0A0C10');
-    expect(palette('nightGold', false).accent).toBe('#845A0A');
+    expect(palette('nightGold', false).accent).toBe('#7C5409');
     expect(palette('noor', false).sky.maghrib).toBe('#F6DCC4');
   });
 });
