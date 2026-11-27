@@ -227,7 +227,13 @@ export function ReaderScreen({ chapter, initialVerse, initialPage, initialPrint 
     return indices;
   }, [layout, keys]);
   const indexForKey = useCallback((key: string) => itemIndexByVerse.get(key) ?? -1, [itemIndexByVerse]);
-  const follow = useAutoScroll<ReaderListItem>(chapter, keys, headerBottom, bottomInset, indexForKey);
+  // Open at the requested ayah. The list mounts only once the verses are in, so this is right
+  // on its first render and the list never shows ayah 1 first.
+  const initialIndex = useMemo(() => {
+    if (!initialVerse || !verses.data) return -1;
+    return verses.data.findIndex((v) => v.verseNumber === initialVerse);
+  }, [initialVerse, verses.data]);
+  const follow = useAutoScroll<ReaderListItem>(chapter, keys, headerBottom, bottomInset, indexForKey, initialIndex);
   const { list, onScrollBeginDrag: followPause, onScroll: followScroll } = follow;
   // The controls fold away while the recitation plays and while the reader scrolls the text down,
   // and return on pause, on the way up, and on a tap.
@@ -310,12 +316,6 @@ export function ReaderScreen({ chapter, initialVerse, initialPage, initialPrint 
     [followScroll, barScroll],
   );
 
-  // Open at the requested ayah. The list mounts only once the verses are in, so this is right
-  // on its first render and the list never shows ayah 1 first.
-  const initialIndex = useMemo(() => {
-    if (!initialVerse || !verses.data) return -1;
-    return verses.data.findIndex((v) => v.verseNumber === initialVerse);
-  }, [initialVerse, verses.data]);
   const startingVerseKey = layout === 'mushaf' && initialVerse && initialIndex >= 0
     ? `${chapter}:${initialVerse}`
     : null;

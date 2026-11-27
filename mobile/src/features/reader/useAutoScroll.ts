@@ -31,6 +31,8 @@ export function useAutoScroll<T>(
   viewOffset = 0,
   bottomInset = 0,
   indexForKey?: (key: string) => number,
+  /** The index the list opens at by itself (its initialScrollIndex), if any. */
+  startIndex = -1,
 ) {
   const list = useRef<FlashListRef<T>>(null);
   const { reduceMotion } = useA11y();
@@ -82,6 +84,8 @@ export function useAutoScroll<T>(
     keys: undefined,
     playing: false,
   });
+  /** False until the first ayah has been placed after the verses arrived. */
+  const opened = useRef(false);
   useEffect(() => {
     const last = prev.current;
     prev.current = { verseKey, keys, playing };
@@ -92,10 +96,19 @@ export function useAutoScroll<T>(
     if (!verseKey || !keys || paused()) return;
     const index = indexForKey ? indexForKey(verseKey) : keys.indexOf(verseKey);
     if (index < 0) return;
+    // The list is already opening at this ayah. A second scroll while it measures its rows leaves
+    // them laid out on stale offsets (tiles drawn over one another), so wait for it to settle.
+    if (!opened.current) {
+      opened.current = true;
+      if (index === startIndex) {
+        movingUntil.current = Date.now() + AYAH_SCROLL_MS;
+        return;
+      }
+    }
     const place = placeOf(index);
     if (place && ayahInView(place.top, band.current)) return;
     scrollTo(index, !motion.current);
-  }, [verseKey, keys, playing, scrollTo, placeOf, indexForKey]);
+  }, [verseKey, keys, playing, scrollTo, placeOf, indexForKey, startIndex]);
 
   // After the pause, the next word brings the playing ayah back if it has left the screen. (A word
   // on screen reports itself below; one scrolled out of the list cannot.) Subscribed outside React
