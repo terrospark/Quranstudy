@@ -22,7 +22,7 @@ type ReadStatsProps = {
 export function ReadStatsNative({ streak, week, seconds, ayatRead }: ReadStatsProps) {
   const j = useJariya();
   const tiles: { key: string; icon: IconName; value: string; caption: string }[] = [
-    { key: 'streak', icon: 'star', value: String(streak), caption: copy.statStreak },
+    { key: 'streak', icon: 'star', value: streak > 0 ? String(streak) : '–', caption: copy.statStreak },
     { key: 'ayat', icon: 'book', value: formatCompact(ayatRead), caption: copy.statAyat },
     { key: 'time', icon: 'sun', value: formatDuration(seconds), caption: copy.statTime },
     { key: 'done', icon: 'check', value: formatPercent(ayatRead, TOTAL_AYAT), caption: copy.statCompleted },

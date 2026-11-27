@@ -84,7 +84,7 @@ export function StatsStripSwift({ streak, week, seconds, ayatRead }: Props) {
           <WeekCirclesSwift days={week} spread />
           <Divider />
           <HStack spacing={4} alignment="top">
-            <StatColumn icon="flame.fill" value={String(streak)} caption={copy.statStreak} />
+            <StatColumn icon="flame.fill" value={streak > 0 ? String(streak) : '–'} caption={copy.statStreak} />
             <StatColumn icon="text.book.closed.fill" value={ayatValue} caption={copy.statAyat} />
             <StatColumn icon="clock.fill" value={timeValue} caption={copy.statTime} />
             <StatColumn icon="checkmark.seal.fill" value={doneValue} caption={copy.statCompleted} />
@@ -95,7 +95,7 @@ export function StatsStripSwift({ streak, week, seconds, ayatRead }: Props) {
   }
   const hug = false;
   const tiles: ReactNode[] = [
-    <Tile key="streak" icon="flame.fill" color={j.tintInk} value={String(streak)} caption={copy.statStreak} hug={hug} />,
+    <Tile key="streak" icon="flame.fill" color={j.tintInk} value={streak > 0 ? String(streak) : '–'} caption={copy.statStreak} hug={hug} />,
     <SwiftCard key="week" compact hug={hug}>
       <WeekCirclesSwift days={week} />
     </SwiftCard>,
