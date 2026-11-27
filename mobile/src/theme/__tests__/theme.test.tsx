@@ -116,17 +116,38 @@ describe('persistence', () => {
   });
 });
 
-describe('paper default', () => {
-  it('migrates legacy Sand to Paper and preserves alternate themes', () => {
-    expect(migrateTheme({ family: 'noor' }, 1)).toEqual({ family: 'paper' });
-    expect(migrateTheme({ family: 'noor' }, 0)).toEqual({ family: 'paper' });
-    expect(migrateTheme({ family: 'sand' }, 2)).toEqual({ family: 'paper' });
+describe('lapis default', () => {
+  it('sends legacy Sand and unknown families to Lapis and preserves alternate themes', () => {
+    expect(migrateTheme({ family: 'noor' }, 1)).toEqual({ family: 'lapis' });
+    expect(migrateTheme({ family: 'noor' }, 0)).toEqual({ family: 'lapis' });
+    expect(migrateTheme({ family: 'sand' }, 2)).toEqual({ family: 'lapis' });
     expect(migrateTheme({ family: 'noor' }, 2)).toEqual({ family: 'noor' });
     const options = useThemeSettings.persist.getOptions();
-    expect(options.version).toBe(3);
-    expect(options.migrate?.({ family: 'sand' }, 2)).toEqual({ family: 'paper' });
+    expect(options.version).toBe(4);
+    expect(options.migrate?.({ family: 'sand' }, 2)).toEqual({ family: 'lapis' });
     expect(options.migrate?.({ family: 'nightGold' }, 2)).toEqual({ family: 'nightGold' });
-    expect(options.migrate?.({ family: 'madinah' }, 2)).toEqual({ family: 'paper' });
+    expect(options.migrate?.({ family: 'madinah' }, 2)).toEqual({ family: 'lapis' });
+  });
+
+  it('the default theme is lapis', () => {
+    expect(useThemeSettings.getInitialState().family).toBe('lapis');
+  });
+  it('moves a saved Paper to Lapis once, at version 4', () => {
+    expect(migrateTheme({ family: 'paper', haptics: false }, 3)).toEqual({ family: 'lapis', haptics: false });
+    expect(migrateTheme({ family: 'paper' }, 4)).toEqual({ family: 'paper' });
+  });
+  it('keeps Noor and Night & Gold', () => {
+    expect(migrateTheme({ family: 'noor' }, 3)).toEqual({ family: 'noor' });
+    expect(migrateTheme({ family: 'nightGold' }, 3)).toEqual({ family: 'nightGold' });
+  });
+  it('loads an unknown or missing family as Lapis', () => {
+    expect(migrateTheme({ family: 'sand' }, 3)).toEqual({ family: 'lapis' });
+    expect(migrateTheme({ family: 42 }, 4)).toEqual({ family: 'lapis' });
+    expect(migrateTheme(null, 1)).toEqual({ family: 'lapis' });
+  });
+  it('falls back to Lapis when asked to set a family that does not exist', () => {
+    act(() => useThemeSettings.getState().setFamily('sand' as never));
+    expect(useThemeSettings.getState().family).toBe('lapis');
   });
 
   it('safely handles unknown or invalid families in palette()', () => {
@@ -136,12 +157,12 @@ describe('paper default', () => {
     expect(palette('madinah' as any, false)).toEqual(palette('lapis' as any, false));
   });
 
-  it('the default theme is sand', () => {
+  it('a fresh install starts on lapis', () => {
     let fresh: typeof useThemeSettings | undefined;
     jest.isolateModules(() => {
       // eslint-disable-next-line @typescript-eslint/no-require-imports
       fresh = require('../settings').useThemeSettings;
     });
-    expect(fresh?.getInitialState().family).toBe('paper');
+    expect(fresh?.getInitialState().family).toBe('lapis');
   });
 });

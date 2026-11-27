@@ -13,6 +13,7 @@ import Family from '../../app/family/index';
 import Settings from '../../app/settings';
 import Profile from '../../app/account/profile';
 import { useThemeSettings } from '../../src/theme/settings';
+import { FAMILIES } from '../../src/features/settings/options';
 import { Alert, type AlertButton } from 'react-native';
 import { usePlayer } from '../../src/audio/player';
 import { useCelebration, useLearner } from '../../src/state/learner';
@@ -107,6 +108,14 @@ it('Sign out and the account tools live on the Profile screen', async () => {
   expect(await until(() => screen.getByText('Sign out'))).toBeTruthy();
   expect(screen.getByRole('button', { name: 'Download my data' })).toBeTruthy();
   expect(screen.getByRole('button', { name: 'Delete my account' })).toBeTruthy();
+});
+
+it('lists Lapis first among the themes and still lets Paper be chosen', async () => {
+  await renderRouter(routes, { initialUrl: '/settings' });
+  await until(() => screen.getByText('Lapis'));
+  expect(FAMILIES.map((f) => f.label)).toEqual(['Lapis', 'Noor', 'Night & Gold', 'Paper']);
+  await fireEvent.press(screen.getByText('Paper'));
+  expect(useThemeSettings.getState().family).toBe('paper');
 });
 
 it('switches theme, appearance and reduce glass', async () => {
