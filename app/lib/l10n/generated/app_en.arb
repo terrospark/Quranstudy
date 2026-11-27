@@ -5,7 +5,7 @@
   "journey": "Progress",
   "journeyTagline": "Build your connection with the Quran, one day at a time.",
   "journeyConsistency": "Consistency",
-  "journeyGoalCompletion": "Goal completion",
+  "journeyGoalCompletion": "Portions completed",
   "journeyReading": "Reading",
   "journeyVocabulary": "Vocabulary",
   "journeyWordsLearned": "Words learned",
@@ -78,9 +78,9 @@
       "title": {}
     }
   },
-  "dailyGoal": "Daily goal",
-  "todaysGoal": "Today's goal",
-  "goalDone": "Today's goal is done",
+  "dailyGoal": "Daily Portion",
+  "todaysGoal": "Today's portion",
+  "goalDone": "Today's portion is done",
   "greeting": "Assalamu alaykum, {name}",
   "@greeting": {
     "placeholders": {
@@ -88,7 +88,7 @@
     }
   },
   "greetingNoName": "Assalamu alaykum",
-  "todayGoal": "Today's goal: {done} of {goal} {unit, select, ayahs {{goal, plural, one {ayah} other {ayat}}} pages {{goal, plural, one {page} other {pages}}} other {{goal, plural, one {minute} other {minutes}}}}",
+  "todayGoal": "Today's portion: {done} of {goal} {unit, select, ayahs {{goal, plural, one {ayah} other {ayat}}} pages {{goal, plural, one {page} other {pages}}} other {{goal, plural, one {minute} other {minutes}}}}",
   "@todayGoal": {
     "placeholders": {
       "done": {},
@@ -342,11 +342,11 @@
     }
   },
   "restDay": "A rest day keeps your streak",
-  "noGoal": "No daily goal yet",
-  "setGoal": "Set a daily goal",
-  "setGoalWeb": "Set up your daily goal in the Jariya web app for now",
+  "noGoal": "No Daily Portion yet",
+  "setGoal": "Set a Daily Portion",
+  "setGoalWeb": "Set up your Daily Portion in the Jariya web app for now",
   "startStreak": "Start your streak today",
-  "saveGoal": "Save daily goal",
+  "saveGoal": "Save Daily Portion",
   "daysFlowingLabel": "{n, plural, one {day flowing} other {days flowing}}",
   "@daysFlowingLabel": {
     "placeholders": {
@@ -384,7 +384,7 @@
   "restDays": "Rest days",
   "restDaysValue": "1 a week",
   "savesAsYouGo": "Changes save as you make them.",
-  "saveGoalFailed": "Could not save the daily goal.",
+  "saveGoalFailed": "Could not save the Daily Portion.",
   "settingsAppearance": "Appearance",
   "settingsFamilyAccount": "Family and account",
   "settingsAbout": "About",
@@ -431,7 +431,7 @@
   "errorWord": "Couldn't load this word. Check your connection.",
   "errorAyah": "Couldn't load this ayah. Check your connection.",
   "errorSurah": "Couldn't load surah information. Check your connection.",
-  "errorVerses": "Couldn't load the verses. Check your connection.",
+  "errorVerses": "Couldn't load the ayat. Check your connection.",
   "errorReciters": "Couldn't load reciters. Check your connection.",
   "errorPractice": "Couldn't load practice. Check your connection.",
   "errorReview": "Couldn't load your reviews. Check your connection.",
@@ -448,26 +448,26 @@
   "statPoints": "Points",
   "statTime": "Time read",
   "statCompleted": "Completed",
-  "verseAt": "Verse {n}",
+  "verseAt": "Ayah {n}",
   "@verseAt": {
     "placeholders": {
       "n": {}
     }
   },
-  "continueFromVerse": "Continue from Verse {n}",
+  "continueFromVerse": "Continue from ayah {n}",
   "@continueFromVerse": {
     "placeholders": {
       "n": {}
     }
   },
-  "versesPlace": "{n} verses · {place, select, madinah {Madinah} other {Makkah}}",
+  "versesPlace": "{n} ayat · {place, select, madinah {Madinah} other {Makkah}}",
   "@versesPlace": {
     "placeholders": {
       "n": {},
       "place": {}
     }
   },
-  "completedVerses": "Completed · {n} verses",
+  "completedVerses": "Completed · {n} ayat",
   "@completedVerses": {
     "placeholders": {
       "n": {}
@@ -499,7 +499,7 @@
   "shareMessage": "I read the Qur’an with Jariya, a free app with no ads, built as a waqf. Read with me.",
   "settingsReader": "Reader",
   "settingsReaderHint": "Font size, translation, playback",
-  "settingsDailyGoal": "Daily reading goal",
+  "settingsDailyGoal": "Daily Portion",
   "settingsCounter": "Reading counter",
   "settingsCompletion": "Qur’an completion",
   "settingsNotifications": "Notifications",
@@ -646,7 +646,7 @@
       "key": {}
     }
   },
-  "tafsirAyahs": "Ayahs {range}",
+  "tafsirAyahs": "Ayat {range}",
   "@tafsirAyahs": {
     "placeholders": {
       "range": {}
@@ -833,14 +833,14 @@
       "surah": {}
     }
   },
-  "currentlyOnVerse": "Currently on: Surah {surah} verse {verse}",
+  "currentlyOnVerse": "Currently on: Surah {surah}, ayah {verse}",
   "@currentlyOnVerse": {
     "placeholders": {
       "surah": {},
       "verse": {}
     }
   },
-  "currentlyOnVersePage": "Currently on: Surah {surah} verse {verse} | Page {page}",
+  "currentlyOnVersePage": "Currently on: Surah {surah}, ayah {verse} · Page {page}",
   "@currentlyOnVersePage": {
     "placeholders": {
       "page": {},
@@ -1001,14 +1001,14 @@
   "customRangeLabel": "or choose a custom range",
   "startPractice": "Start practice",
   "practiceSurahLabel": "Surah",
-  "versesRange": "Verses {from}-{to}",
+  "versesRange": "Ayat {from}–{to}",
   "@versesRange": {
     "placeholders": {
       "from": {},
       "to": {}
     }
   },
-  "versesRangeOne": "Verse {from}",
+  "versesRangeOne": "Ayah {from}",
   "@versesRangeOne": {
     "placeholders": {
       "from": {}
@@ -1134,22 +1134,22 @@
   "quizRetry": "Retry",
   "quranLockTitle": "Quran Lock",
   "quranLockUnsupported": "Quran Lock is available on Android",
-  "quranLockIntro": "Quran Lock keeps other apps closed from the Lock Start Time until today's daily goal is done.",
+  "quranLockIntro": "Quran Lock keeps other apps closed from the Lock Start Time until today's Daily Portion is done.",
   "quranLockDisclosureTitle": "Before you turn this on",
-  "quranLockDisclosure_0": "Quran Lock blocks other apps from the Lock Start Time until today's daily goal is done. Apps on your allowed list stay open, and so do Phone, calls and Settings. Jariya shows its own screen instead of the blocked app.",
+  "quranLockDisclosure_0": "Quran Lock blocks other apps from the Lock Start Time until today's Daily Portion is done. Apps on your allowed list stay open, and so do Phone, calls and Settings. Jariya shows its own screen instead of the blocked app.",
   "quranLockDisclosure_1": "Usage Access lets this phone see which app is open right now, so Jariya knows when to step in. It is not recorded.",
   "quranLockDisclosure_2": "Display over other apps lets Jariya show its screen on top of a blocked app.",
   "quranLockDisclosure_3": "Jariya never sends which apps you use or what you do in them. Only the apps your parent chooses to keep open are saved to your family's account, and Jariya can tell your parent if these permissions are turned off.",
   "quranLockDisclosure_4": "If this phone has not checked in with Jariya for a day, Quran Lock turns itself off. Your parent can also turn it off at any time.",
   "quranLockConfirm": "I understand, turn on Quran Lock",
   "quranLockPinNeeded": "Ask your parent to set a Parent PIN first",
-  "quranLockGoalNeeded": "Your parent needs to set a daily goal first",
+  "quranLockGoalNeeded": "Your parent needs to set a Daily Portion first",
   "quranLockNoConsent": "Your parent needs to give permission first",
   "quranLockGeneric": "Something went wrong. Please try again.",
-  "quranLockRowValue": "Keep other apps closed until the goal is done",
-  "quranLockSetGoal": "Set a daily goal first",
+  "quranLockRowValue": "Keep other apps closed until the Daily Portion is done",
+  "quranLockSetGoal": "Set a Daily Portion first",
   "quranLockParentPinNeeded": "Set a Parent PIN first (under Sign in on your child's device), then try again",
-  "quranLockParentDisclosure_0": "Quran Lock blocks other apps on your child's phone from the Lock Start Time until today's daily goal is done. Apps on the allowed list stay open, and so do Phone, calls and Settings. Jariya shows its own screen instead of the blocked app.",
+  "quranLockParentDisclosure_0": "Quran Lock blocks other apps on your child's phone from the Lock Start Time until today's Daily Portion is done. Apps on the allowed list stay open, and so do Phone, calls and Settings. Jariya shows its own screen instead of the blocked app.",
   "quranLockParentDisclosure_1": "Usage Access lets your child's phone see which app is open right now, so Jariya knows when to step in. It is not recorded.",
   "quranLockParentDisclosure_2": "Display over other apps lets Jariya show its screen on top of a blocked app. Both permissions are turned on from your child's phone.",
   "quranLockParentDisclosure_3": "Jariya never sends which apps your child uses or what they do in them. Only the apps you choose to keep open are saved to your family's account, and Jariya can tell you if these permissions are turned off.",
