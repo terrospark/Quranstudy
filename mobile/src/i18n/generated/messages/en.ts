@@ -57,6 +57,8 @@ const messages: Record<string, string> = {
   "progressShow": "Show {title}",
   "progressHide": "Hide {title}",
   "dailyGoal": "Daily Portion",
+  "portionSubtitle": "A small amount, every day",
+  "portionUnit": "Portion unit",
   "unitAyat": "Ayat",
   "unitPages": "Pages",
   "unitMinutes": "Minutes",

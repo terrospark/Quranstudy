@@ -57,6 +57,8 @@ const messages: Record<string, string> = {
   "progressShow": "إظهار {title}",
   "progressHide": "إخفاء {title}",
   "dailyGoal": "الورد اليومي",
+  "portionSubtitle": "مقدار يسير، كل يوم",
+  "portionUnit": "وحدة الورد",
   "unitAyat": "آيات",
   "unitPages": "صفحات",
   "unitMinutes": "دقائق",

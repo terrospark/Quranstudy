@@ -24,6 +24,8 @@ const units = () =>
 const MAX: Record<DailyPortionUnit, number> = { ayahs: 300, pages: 40, minutes: 120 };
 /** Repeated stepper taps settle into one request. */
 const STEP_SAVE_MS = 600;
+/** The amount sits between two fixed buttons: beyond this the row cannot hold it at 320 pt. */
+const MAX_SCALE = 1.5;
 
 interface Daily {
   unit: DailyPortionUnit;
@@ -77,15 +79,37 @@ function DailyForm({
 
   return (
     <>
-      <SegmentedControl label={copy.dailyGoal} options={units()} value={unit} onChange={pickUnit} />
+      <Text style={[styles.subtitle, { color: j.soft }]}>{copy.portionSubtitle}</Text>
+      <View style={styles.group}>
+        <Text style={[styles.groupLabel, { color: j.soft }]}>{copy.portionUnit}</Text>
+        <SegmentedControl label={copy.portionUnit} options={units()} value={unit} onChange={pickUnit} />
+      </View>
       <View style={styles.stepper}>
         <Round label={copy.decreaseAmount} sign="−" disabled={amount <= 1} onPress={() => step(-1)} />
-        <Text style={[styles.amount, { color: j.ink }]}>{copy.amountPerDay(`${amount} ${copy.unitLabel(amount, unit)}`)}</Text>
+        {/* One element for a screen reader: "5 ayat a day". The number is capped and shrinks to fit, so 300 never clips. */}
+        <View
+          accessible
+          accessibilityLabel={copy.amountPerDay(`${amount} ${copy.unitLabel(amount, unit)}`)}
+          style={styles.amountBox}
+        >
+          <Text
+            testID="portion-amount"
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            maxFontSizeMultiplier={MAX_SCALE}
+            style={[styles.amount, { color: j.ink }]}
+          >
+            {String(amount)}
+          </Text>
+          <Text maxFontSizeMultiplier={MAX_SCALE} style={[styles.amountUnit, { color: j.soft }]}>
+            {copy.amountPerDay(copy.unitLabel(amount, unit))}
+          </Text>
+        </View>
         <Round label={copy.increaseAmount} sign="+" disabled={amount >= MAX[unit]} onPress={() => step(1)} />
       </View>
       {unit !== 'minutes' && (
         <View style={styles.start}>
-          <Text style={[styles.startLabel, { color: j.soft }]}>{copy.startFrom}</Text>
+          <Text style={[styles.groupLabel, { color: j.soft }]}>{copy.startFrom}</Text>
           {startsAt ? <Text style={[styles.startsAt, { color: j.ink }]}>{startsAt}</Text> : null}
           <View style={styles.startActions}>
             {reading ? (
@@ -160,8 +184,10 @@ export default function DailyGoalSheet() {
 
 const styles = StyleSheet.create({
   stepper: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  subtitle: { fontFamily: 'Inter-Regular', fontSize: 15, lineHeight: 20, marginTop: -6 },
+  group: { gap: 8 },
+  groupLabel: { fontFamily: 'Inter-Medium', fontSize: 13 },
   start: { gap: 8 },
-  startLabel: { fontFamily: 'Inter-Medium', fontSize: 13 },
   startsAt: { fontFamily: 'Inter-Regular', fontSize: 16 },
   startActions: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   round: {
@@ -173,5 +199,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   sign: { fontFamily: 'Inter-SemiBold', fontSize: 22 },
-  amount: { flex: 1, textAlign: 'center', fontFamily: 'Inter-SemiBold', fontSize: 17 },
+  amountBox: { flex: 1, minWidth: 0, alignItems: 'center', gap: 2 },
+  amount: { flexShrink: 1, minWidth: 0, textAlign: 'center', fontFamily: 'Fraunces-SemiBold', fontSize: 34, lineHeight: 40 },
+  amountUnit: { textAlign: 'center', fontFamily: 'Inter-Medium', fontSize: 14 },
 });

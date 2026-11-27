@@ -57,6 +57,8 @@ const messages: Record<string, string> = {
   "progressShow": "Nuna {title}",
   "progressHide": "Ɓoye {title}",
   "dailyGoal": "Karatun yau da kullum",
+  "portionSubtitle": "Kaɗan, kowace rana",
+  "portionUnit": "Ma'aunin karatu",
   "unitAyat": "Ayoyi",
   "unitPages": "Shafuka",
   "unitMinutes": "Mintoci",
