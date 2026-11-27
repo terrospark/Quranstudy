@@ -18,4 +18,10 @@ describe('the reader menu and the Daily Portion', () => {
     );
     expect(titles(null)).toEqual(titles(undefined));
   });
+
+  it('the playback item is called Listen', () => {
+    const items = readerMenuItems(base);
+    expect(items.some((i) => i.title === 'Listen')).toBe(true);
+    expect(items.some((i) => i.title === 'Playback')).toBe(false);
+  });
 });

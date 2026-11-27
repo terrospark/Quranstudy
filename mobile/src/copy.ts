@@ -1302,6 +1302,10 @@ export const copy = Object.freeze({
   get reciter() {
     return t("reciter");
   },
+  listenSubtitle: (surah: string) => t("listenSubtitle", { surah }),
+  get reciterSubtitle() {
+    return t("reciterSubtitle");
+  },
   get fullSurahAudio() {
     return t("fullSurahAudio");
   },

@@ -829,7 +829,14 @@
   },
   "readerShowToolbar": "Show toolbar",
   "readerClose": "Close",
-  "readerPlayback": "Playback",
+  "readerPlayback": "Listen",
+  "listenSubtitle": "{surah}, each word lights as it is recited",
+  "@listenSubtitle": {
+    "placeholders": {
+      "surah": {}
+    }
+  },
+  "reciterSubtitle": "Choose whose recitation you hear",
   "readerSettings": "Reader settings",
   "showTranslation": "Show translation",
   "hideTranslation": "Hide translation",

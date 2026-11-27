@@ -144,6 +144,8 @@ export function usePlaybackSheet() {
 
   return {
     /** "Currently on: Surah … verse N | Page P", or null without the surah's data. */
+    /** The open surah's name, once the surah list has loaded. */
+    surahName: chapter?.nameSimple ?? null,
     positionLine: chapter ? copy.currentlyOn(chapter.nameSimple, playing?.verseNumber, playing?.pageNumber) : null,
     reciterName,
     range,

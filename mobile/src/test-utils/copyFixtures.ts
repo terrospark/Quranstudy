@@ -631,6 +631,9 @@ export const args: Args = {
   chipLabel: [
     ["Al-Fatihah"],
   ],
+  listenSubtitle: [
+    ["Al-Fatihah"],
+  ],
   creditTranslation: [
     ["Saheeh International"],
   ],

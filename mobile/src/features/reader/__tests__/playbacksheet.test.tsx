@@ -10,6 +10,7 @@ import { usePlayback } from '../../../state/playback';
 import { usePlayRange } from '../../../state/playRange';
 import { PlaybackSheet } from '../PlaybackSheet';
 import { ReciterSheet } from '../ReciterSheet';
+import { copy } from '../../../copy';
 import { ReaderSettingsSheet } from '../ReaderSettingsSheet';
 import { useReaderSettings } from '../readerSettings';
 
@@ -101,6 +102,39 @@ const group = (name: string) => {
   return found[0];
 };
 const hasGroup = (name: string) => groups(name).length > 0;
+
+const inOrder = (labels: string[]) => {
+  const tree = JSON.stringify(screen.toJSON());
+  const at = labels.map((l) => tree.indexOf(JSON.stringify(l)));
+  expect(at.every((i) => i >= 0)).toBe(true);
+  expect([...at].sort((a, b) => a - b)).toEqual(at);
+};
+
+describe('Listen and Reciter sheets in the new layout (PlaybackSheet)', () => {
+  it('the sheet is titled Listen with the surah subtitle', async () => {
+    await render(wrap(<PlaybackSheet />));
+    expect(screen.getByText(copy.listen)).toBeTruthy();
+    expect(screen.getByText(copy.listenSubtitle("Al-A'raf"))).toBeTruthy();
+  });
+
+  it('the subtitle is left out when the surah is not known', async () => {
+    (useChapters as jest.Mock).mockReturnValue({ data: undefined });
+    await render(wrap(<PlaybackSheet />));
+    expect(screen.getByText(copy.listen)).toBeTruthy();
+    expect(screen.queryByText(copy.listenSubtitle("Al-A'raf"))).toBeNull();
+  });
+
+  it('order: Reciter, Play, Playback speed, Repeat each ayah, Repeat the range, English translation audio, When surah finishes, Sleep timer', async () => {
+    await render(wrap(<PlaybackSheet />));
+    inOrder([copy.listen, 'Reciter, Mishari Alafasy', copy.playRange, copy.playbackSpeed, copy.repeatEachAyah, copy.repeatTheRange, copy.translationAudio, copy.autoAdvanceSurah, copy.sleepTimer]);
+  });
+
+  it('the reciter sheet has the title Reciter and its subtitle from copy', async () => {
+    await render(wrap(<ReciterSheet />));
+    expect(screen.getByText(copy.reciter)).toBeTruthy();
+    expect(screen.getByText(copy.reciterSubtitle)).toBeTruthy();
+  });
+});
 
 describe('playback sheet', () => {
   it('names where the recitation is, with its page', async () => {

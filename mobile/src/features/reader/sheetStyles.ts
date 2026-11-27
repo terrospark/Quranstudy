@@ -4,6 +4,8 @@ export const sheet = StyleSheet.create({
   body: { padding: 24, gap: 16 },
   label: { fontFamily: 'Inter-Medium', fontSize: 13, letterSpacing: 0.4, textTransform: 'uppercase' },
   heading: { fontFamily: 'Fraunces-SemiBold', fontSize: 22 },
+  /** The line under a sheet's heading; pulled up so the pair reads as one block. */
+  subtitle: { fontFamily: 'Inter-Regular', fontSize: 14, lineHeight: 20, marginTop: -10 },
   button: {
     minHeight: 48,
     borderRadius: 24,
