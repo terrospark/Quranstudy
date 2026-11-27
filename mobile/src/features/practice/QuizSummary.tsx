@@ -29,10 +29,10 @@ export function QuizSummary({ correct, total, masteredCount, onDone, onPracticeA
       )}
       <View style={styles.buttons}>
         <View style={styles.slot}>
-          <ActionButton label={copy.quizDone} variant="outline" onPress={onDone} />
+          <ActionButton label={copy.quizDone} variant="tinted" onPress={onDone} />
         </View>
         <View style={styles.slot}>
-          <ActionButton label={copy.quizPracticeAgain} variant="filled" tone="teal" onPress={onPracticeAgain} />
+          <ActionButton label={copy.quizPracticeAgain} variant="filled" onPress={onPracticeAgain} />
         </View>
       </View>
     </View>

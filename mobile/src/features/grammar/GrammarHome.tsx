@@ -163,7 +163,7 @@ const styles = StyleSheet.create({
   wrap: { gap: 20 },
   pressed: { opacity: 0.85 },
   section: { gap: 10 },
-  sectionTitle: { fontFamily: 'Inter-SemiBold', fontSize: 13, letterSpacing: 0.8, textTransform: 'uppercase' },
+  sectionTitle: { fontFamily: 'Inter-SemiBold', fontSize: 13 },
   row: { minHeight: 56, paddingHorizontal: 18, paddingVertical: 12, gap: 6 },
   arabic: { fontFamily: 'AmiriQuran', fontSize: 22, lineHeight: 44, writingDirection: 'rtl', textAlign: 'right' },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },

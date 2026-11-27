@@ -593,7 +593,6 @@ const styles = StyleSheet.create({
     fontFamily: font.uiSemiBold,
     fontSize: 11,
     letterSpacing: 0.3,
-    textTransform: 'uppercase',
   },
   particlesRow: {
     flexDirection: 'row-reverse',

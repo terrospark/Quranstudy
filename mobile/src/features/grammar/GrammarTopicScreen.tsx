@@ -62,7 +62,7 @@ export function GrammarTopicScreen({ topicId, onBack, onPractise }: Props) {
         <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.messageText, { color: j.soft }]}>
           {copy.grammarTopicMissing}
         </Text>
-        <ActionButton label={copy.grammarEmptyAction} variant="outline" onPress={onBack} />
+        <ActionButton label={copy.grammarEmptyAction} variant="tinted" onPress={onBack} />
       </View>
     );
   } else {
@@ -89,7 +89,7 @@ export function GrammarTopicScreen({ topicId, onBack, onPractise }: Props) {
       </ScrollView>
       {topic ? (
         <View style={[styles.footer, { paddingBottom: insets.bottom + 12, borderTopColor: j.cardBorder }]}>
-          <ActionButton label={copy.grammarPractise} variant="filled" tone="teal" onPress={() => onPractise(topic.id)} />
+          <ActionButton label={copy.grammarPractise} variant="filled" onPress={() => onPractise(topic.id)} />
         </View>
       ) : null}
     </View>

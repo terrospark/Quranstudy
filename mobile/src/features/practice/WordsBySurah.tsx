@@ -147,7 +147,7 @@ const styles = StyleSheet.create({
   stack: { gap: 14, paddingTop: 4 },
   title: { fontFamily: 'Fraunces-SemiBold', fontSize: 24 },
   intro: { fontFamily: 'Inter-Regular', fontSize: 15, lineHeight: 21 },
-  sectionLabel: { fontFamily: 'Inter-Medium', fontSize: 13, letterSpacing: 0.4, textTransform: 'uppercase', marginTop: 8 },
+  sectionLabel: { fontFamily: 'Inter-Medium', fontSize: 13, letterSpacing: 0.4, marginTop: 8 },
   recentCard: { borderRadius: 24, borderWidth: 2, borderColor: 'transparent' },
   recentCardInner: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 14 },
   recentText: { flex: 1 },

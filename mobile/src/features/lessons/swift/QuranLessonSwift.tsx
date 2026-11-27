@@ -32,7 +32,7 @@ function SwiftPlayAyahButton({ chapter, verseKey }: { chapter: number; verseKey:
   return (
     <SwiftButton
       label={playing ? 'Pause recitation' : `Listen (${verseKey})`}
-      variant="outlined"
+      variant="tinted"
       fill={false}
       onPress={() => {
         const player = usePlayer.getState();
@@ -84,8 +84,8 @@ export function QuranLessonSwift({ lessonId, onClose }: { lessonId: string; onCl
         middle={<Text modifiers={[swiftFont('uiSemiBold', 14), foregroundStyle(j.soft)]}>{`Teach · ${v.index + 1} of ${v.total}`}</Text>}
         footer={
           <HStack spacing={12}>
-            {v.canPrev ? <SwiftButton label="Back" variant="outlined" onPress={v.prev} /> : null}
-            <SwiftButton label={v.index + 1 < v.total ? 'Next word' : 'Start practice'} variant="filled" tone="teal" onPress={v.next} />
+            {v.canPrev ? <SwiftButton label="Back" variant="tinted" onPress={v.prev} /> : null}
+            <SwiftButton label={v.index + 1 < v.total ? 'Next word' : 'Start practice'} variant="filled" onPress={v.next} />
           </HStack>
         }
       >
@@ -148,11 +148,11 @@ export function QuranLessonSwift({ lessonId, onClose }: { lessonId: string; onCl
         middle={<Text modifiers={[swiftFont('uiSemiBold', 14), foregroundStyle(j.soft)]}>{`Practice · ${v.index + 1} of ${v.total}`}</Text>}
         footer={
           <HStack spacing={12}>
-            {v.canRetry ? <SwiftButton label={copy.grammarTryAgain} variant="outlined" onPress={v.retry} /> : null}
+            {v.canRetry ? <SwiftButton label={copy.grammarTryAgain} variant="tinted" onPress={v.retry} /> : null}
             <SwiftButton
               label={v.index + 1 < v.total ? copy.grammarNextQuestion : 'Apply in an Ayah'}
               variant={v.canAdvance ? 'filled' : 'outlined'}
-              tone="teal"
+             
               disabled={!v.canAdvance}
               onPress={v.next}
             />
@@ -213,7 +213,7 @@ export function QuranLessonSwift({ lessonId, onClose }: { lessonId: string; onCl
           <SwiftButton
             label={v.completing ? 'Saving…' : 'Complete lesson'}
             variant="filled"
-            tone="teal"
+           
             disabled={v.completing}
             onPress={v.complete}
           />
@@ -259,7 +259,7 @@ export function QuranLessonSwift({ lessonId, onClose }: { lessonId: string; onCl
     <SwiftPage
       leading={leading}
       middle={<Text modifiers={[swiftFont('uiSemiBold', 14), foregroundStyle(j.soft)]}>Lesson complete</Text>}
-      footer={<SwiftButton label="Back to Practice" variant="filled" tone="teal" onPress={v.finish} />}
+      footer={<SwiftButton label="Back to Practice" variant="filled" onPress={v.finish} />}
     >
       <SwiftCard>
         <VStack spacing={8} modifiers={[frame({ maxWidth: Infinity })]}>
@@ -276,7 +276,7 @@ export function QuranLessonSwift({ lessonId, onClose }: { lessonId: string; onCl
             {`+${v.impact.corpusOccurrences.toLocaleString()} Quranic occurrences unlocked`}
           </Text>
           <Text modifiers={[swiftFont('uiMedium', 15), foregroundStyle(j.accent)]}>
-            {`New → Learning · ${v.impact.itemsEnrolled || v.lesson.teach.length} items enrolled in FSRS review`}
+            {`${v.impact.itemsEnrolled || v.lesson.teach.length} items added to your Review`}
           </Text>
           {v.impact.rootsUnlocked.length > 0 ? (
             <Text modifiers={[swiftFont('ui', 14), foregroundStyle(j.soft)]}>

@@ -47,7 +47,7 @@ export function GuestPractice() {
         <View style={styles.dividerWrap}>
           <OrnamentDivider />
         </View>
-        <LockedPreview rows={['Quranic Arabic Lessons', 'FSRS Spaced Review', 'Nahw & Root Families', 'Hifz Memorisation']} />
+        <LockedPreview rows={['Quranic Arabic Lessons', 'Spaced Review', 'Nahw & Root Families', 'Hifz Memorisation']} />
       </View>
     </LargeTitle>
   );

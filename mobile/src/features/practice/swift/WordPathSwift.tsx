@@ -174,7 +174,7 @@ function PathContent({
           {session.word?.audioUrl ? (
             <SwiftButton
               label="Play example word"
-              variant="outlined"
+              variant="tinted"
               systemImage="play.fill"
               onPress={() => void usePlayer.getState().playWord(session.word!.audioUrl!)}
             />
@@ -280,7 +280,7 @@ function PathContent({
         );
       })}
       {session.hasMore ? (
-        <SwiftButton label="Load more words" variant="outlined" onPress={session.loadMore} />
+        <SwiftButton label="Load more words" variant="tinted" onPress={session.loadMore} />
       ) : null}
     </>
   );
@@ -327,14 +327,14 @@ function ReviewContent({
           {session.word?.audioUrl ? (
             <SwiftButton
               label="Play example word"
-              variant="outlined"
+              variant="tinted"
               systemImage="play.fill"
               onPress={() => void usePlayer.getState().playWord(session.word!.audioUrl!)}
             />
           ) : null}
         </>
       ) : (
-        <SwiftButton label="Reveal meaning" variant="outlined" onPress={session.reveal} />
+        <SwiftButton label="Reveal meaning" variant="tinted" onPress={session.reveal} />
       )}
       {session.versesLoading && session.revealed ? <SwiftLoading label="Loading" /> : null}
       {session.versesError && session.revealed ? (
@@ -347,7 +347,7 @@ function ReviewContent({
           </Text>
           <SwiftButton
             label="Retry save"
-            variant="outlined"
+            variant="tinted"
             disabled={session.reviewPending}
             onPress={session.retryRate}
           />
@@ -359,7 +359,7 @@ function ReviewContent({
               <SwiftButton
                 key={rating.value}
                 label={`${rating.label} · ${item.nextIntervals[rating.value]}`}
-                variant="outlined"
+                variant="tinted"
                 disabled={session.reviewPending}
                 onPress={() => void session.rate(rating.value)}
               />

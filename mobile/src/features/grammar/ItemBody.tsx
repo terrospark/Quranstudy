@@ -377,7 +377,7 @@ const styles = StyleSheet.create({
   chipText: { fontFamily: 'AmiriQuran', fontSize: 24, lineHeight: 36, includeFontPadding: false, textAlignVertical: 'center', writingDirection: 'rtl', textAlign: 'center' },
   rootCard: { alignItems: 'center' },
   rootWord: { fontFamily: 'AmiriQuran', fontSize: 40, lineHeight: 80, writingDirection: 'rtl', textAlign: 'center' },
-  smallLabel: { fontFamily: 'Inter-SemiBold', fontSize: 13, letterSpacing: 0.6, textTransform: 'uppercase' },
+  smallLabel: { fontFamily: 'Inter-SemiBold', fontSize: 13 },
   builder: { gap: 12 },
   english: { fontFamily: 'CrimsonPro-Regular', fontStyle: 'italic', fontSize: 18, lineHeight: 26 },
   answerRow: {

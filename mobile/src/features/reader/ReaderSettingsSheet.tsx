@@ -915,7 +915,6 @@ const styles = StyleSheet.create({
     fontFamily: font.uiMedium,
     fontSize: 12,
     letterSpacing: 0.4,
-    textTransform: 'uppercase',
   },
   stepperBlock: {
     gap: 6,

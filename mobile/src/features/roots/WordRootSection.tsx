@@ -91,7 +91,7 @@ const styles = StyleSheet.create({
   seeAll: { alignSelf: 'flex-start', borderWidth: 1.5 },
   related: { gap: 8, marginTop: 4 },
   shajarahHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  shajarahBadge: { fontFamily: 'Inter-SemiBold', fontSize: 12, textTransform: 'uppercase' },
+  shajarahBadge: { fontFamily: 'Inter-SemiBold', fontSize: 12 },
   siblingGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   siblingCard: { flexBasis: '47%', flexGrow: 1, borderWidth: 1, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 8, gap: 2 },
   relatedRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },

@@ -15,7 +15,7 @@ export function LengthSheetSwift() {
       <Text modifiers={[swiftFont('display', 20), foregroundStyle(j.ink), accessibilityAddTraits(['isHeader'])]}>{copy.practiceLengthTitle}</Text>
       <HStack spacing={12}>
         {LENGTHS.map((n) => (
-          <SwiftButton key={n} label={copy.lengthOption(n)} variant="outlined" fill={false} onPress={() => router.push(quizPath(params, n) as never)} />
+          <SwiftButton key={n} label={copy.lengthOption(n)} variant="tinted" fill={false} onPress={() => router.push(quizPath(params, n) as never)} />
         ))}
       </HStack>
     </SwiftSheet>

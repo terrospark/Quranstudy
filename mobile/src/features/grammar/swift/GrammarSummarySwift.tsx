@@ -63,7 +63,7 @@ export function GrammarSummarySwift({ v }: { v: SummaryView }) {
           {`+${(v.correct * 280).toLocaleString()} Quranic pattern occurrences reinforced`}
         </Text>
         <Text modifiers={[swiftFont('ui', 14), foregroundStyle(j.soft)]}>
-          {`${v.correct} of ${v.total} grammar items advanced in your FSRS-6 review schedule.`}
+          {`${v.correct} of ${v.total} grammar items moved forward in your Review.`}
         </Text>
       </VStack>
 
@@ -74,7 +74,7 @@ export function GrammarSummarySwift({ v }: { v: SummaryView }) {
           modifiers={[padding({ horizontal: 14, vertical: 12 }), frame({ maxWidth: Infinity }), ...cardSurface(j, j.outline)]}
         >
           <Text modifiers={[swiftFont('ui', 15), foregroundStyle(j.soft), ...centred]}>{copy.grammarUnsaved(v.unsaved)}</Text>
-          <SwiftButton label={copy.quizRetry} variant="outlined" fill={false} disabled={retrying} onPress={retryUnsaved} />
+          <SwiftButton label={copy.quizRetry} variant="tinted" fill={false} disabled={retrying} onPress={retryUnsaved} />
         </VStack>
       ) : null}
 

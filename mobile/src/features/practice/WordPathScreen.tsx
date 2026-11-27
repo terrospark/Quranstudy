@@ -302,7 +302,7 @@ export function WordPathScreen() {
             );
           })}
           {session.hasMore ? (
-            <ActionButton label="Load more words" variant="outline" onPress={session.loadMore} />
+            <ActionButton label="Load more words" variant="tinted" onPress={session.loadMore} />
           ) : null}
         </ScrollView>
       ) : (
@@ -349,7 +349,7 @@ export function WordPathScreen() {
                   ) : null}
                 </>
               ) : (
-                <ActionButton label="Reveal meaning" variant="outline" onPress={session.reveal} />
+                <ActionButton label="Reveal meaning" variant="tinted" onPress={session.reveal} />
               )}
               {session.versesLoading && session.revealed ? (
                 <Shimmer width="100%" height={70} radius={12} />
@@ -368,7 +368,7 @@ export function WordPathScreen() {
                   </Text>
                   <ActionButton
                     label="Retry save"
-                    variant="outline"
+                    variant="tinted"
                     disabled={session.reviewPending}
                     onPress={session.retryRate}
                   />
@@ -514,7 +514,7 @@ const styles = StyleSheet.create({
   lessonText: { alignItems: 'center', flex: 1 },
   lemma: { fontFamily: 'AmiriQuran', fontSize: 36, writingDirection: 'rtl', textAlign: 'center' },
   gloss: { fontFamily: 'Inter-Medium', fontSize: 18, textAlign: 'center' },
-  pos: { fontFamily: 'Inter-Medium', fontSize: 12, textTransform: 'uppercase' },
+  pos: { fontFamily: 'Inter-Medium', fontSize: 12 },
   rule: { height: StyleSheet.hairlineWidth },
   ayah: { gap: 8 },
   ayahArabic: {
@@ -539,7 +539,6 @@ const styles = StyleSheet.create({
     fontSize: 12,
     paddingTop: 12,
     paddingBottom: 4,
-    textTransform: 'uppercase',
     letterSpacing: 0.4,
   },
   wordRow: {

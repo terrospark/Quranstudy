@@ -23,7 +23,7 @@ export function LengthSheet() {
       <View style={{ flexDirection: 'row', gap: 12 }}>
         {LENGTHS.map((n) => (
           <View key={n} style={{ flex: 1 }}>
-            <ActionButton label={copy.lengthOption(n)} variant="outline" onPress={() => choose(n)} />
+            <ActionButton label={copy.lengthOption(n)} variant="tinted" onPress={() => choose(n)} />
           </View>
         ))}
       </View>

@@ -122,7 +122,6 @@ const styles = StyleSheet.create({
     fontFamily: font.uiSemiBold,
     fontSize: 12,
     letterSpacing: 0.4,
-    textTransform: 'uppercase',
   },
   bookmarkRow: {
     flexDirection: 'row',

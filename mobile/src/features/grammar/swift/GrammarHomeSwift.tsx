@@ -103,7 +103,7 @@ function Section({ title, rows }: { title: string; rows: TopicRow[] }) {
   return (
     <VStack alignment="leading" spacing={10} modifiers={[frame({ maxWidth: Infinity, alignment: 'leading' })]}>
       <Text modifiers={[swiftFont('uiSemiBold', 13), foregroundStyle(j.accent), accessibilityAddTraits(['isHeader'])]}>
-        {title.toUpperCase()}
+        {title}
       </Text>
       {rows.map((row) => (
         <TopicRowSwift key={row.topic.id} row={row} />

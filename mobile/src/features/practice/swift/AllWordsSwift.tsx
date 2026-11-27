@@ -68,7 +68,7 @@ export function AllWordsSwift() {
     >
       <SwiftRNHostView><View style={{ width: '100%', paddingHorizontal: 8 }}><Tip id="practice" hidden={playing} /></View></SwiftRNHostView>
       <HStack spacing={12}>
-        <SwiftButton label={copy.customPractice} variant="outlined" fill={false} onPress={() => router.push('/practice/surah')} />
+        <SwiftButton label={copy.customPractice} variant="tinted" fill={false} onPress={() => router.push('/practice/surah')} />
         <SwiftButton label={copy.quickPractice} variant="filled" fill={false} onPress={() => router.push('/practice/length?mode=meaning')} />
       </HStack>
       <TextField

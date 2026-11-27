@@ -73,7 +73,7 @@ export function GrammarSummary({ v }: { v: SummaryView }) {
           {`+${(v.correct * 280).toLocaleString()} Quranic pattern occurrences reinforced`}
         </Text>
         <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.prompt, { color: j.soft }]}>
-          {`${v.correct} of ${v.total} grammar items advanced in your FSRS-6 review schedule (New → Learning → Mastered).`}
+          {`${v.correct} of ${v.total} grammar items moved forward in your Review.`}
         </Text>
       </Card>
 
@@ -156,7 +156,7 @@ const styles = StyleSheet.create({
   linkButton: { minHeight: 44, minWidth: 44, justifyContent: 'center', paddingHorizontal: 4 },
   link: { fontFamily: 'Inter-SemiBold', fontSize: 15 },
   revisit: { gap: 10, marginTop: 12 },
-  label: { fontFamily: 'Inter-SemiBold', fontSize: 13, letterSpacing: 0.8, textTransform: 'uppercase' },
+  label: { fontFamily: 'Inter-SemiBold', fontSize: 13 },
   missed: { padding: 16, gap: 4 },
   arabic: { fontFamily: 'AmiriQuran', fontSize: 24, lineHeight: 48, writingDirection: 'rtl', textAlign: 'right' },
   english: { fontFamily: 'CrimsonPro-Regular', fontStyle: 'italic', fontSize: 18, lineHeight: 26 },

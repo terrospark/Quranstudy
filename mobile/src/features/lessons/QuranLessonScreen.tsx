@@ -95,7 +95,7 @@ export function QuranLessonScreen({ lessonId, onClose }: { lessonId: string; onC
             {v.phase === 'error' ? copy.grammarLoadError : 'Lesson not found.'}
           </Text>
           {v.phase === 'error' ? <ActionButton label={copy.grammarRetry} variant="filled" onPress={v.retry} /> : null}
-          <ActionButton label={copy.grammarEmptyAction} variant="outline" onPress={onClose} />
+          <ActionButton label={copy.grammarEmptyAction} variant="tinted" onPress={onClose} />
         </View>
       </View>
     );
@@ -206,11 +206,11 @@ export function QuranLessonScreen({ lessonId, onClose }: { lessonId: string; onC
           <View style={styles.footerRow}>
             {v.canPrev ? (
               <View style={styles.slot}>
-                <ActionButton label="Back" variant="outline" onPress={v.prev} />
+                <ActionButton label="Back" variant="tinted" onPress={v.prev} />
               </View>
             ) : null}
             <View style={styles.slot}>
-              <ActionButton label={v.index + 1 < v.total ? 'Next word' : 'Start practice'} variant="filled" tone="teal" onPress={v.next} />
+              <ActionButton label={v.index + 1 < v.total ? 'Next word' : 'Start practice'} variant="filled" onPress={v.next} />
             </View>
           </View>
         </View>
@@ -270,14 +270,13 @@ export function QuranLessonScreen({ lessonId, onClose }: { lessonId: string; onC
           <View style={styles.footerRow}>
             {v.canRetry ? (
               <View style={styles.slot}>
-                <ActionButton label={copy.grammarTryAgain} variant="outline" onPress={v.retry} />
+                <ActionButton label={copy.grammarTryAgain} variant="tinted" onPress={v.retry} />
               </View>
             ) : null}
             <View style={styles.slot}>
               <ActionButton
                 label={v.index + 1 < v.total ? copy.grammarNextQuestion : 'Apply in an Ayah'}
                 variant={v.canAdvance ? 'filled' : 'outline'}
-                tone={v.canAdvance ? 'teal' : undefined}
                 disabled={!v.canAdvance}
                 onPress={v.next}
               />
@@ -352,7 +351,7 @@ export function QuranLessonScreen({ lessonId, onClose }: { lessonId: string; onC
           <ActionButton
             label={v.completing ? 'Saving…' : 'Complete lesson'}
             variant="filled"
-            tone="teal"
+           
             disabled={v.completing}
             onPress={v.complete}
           />
@@ -393,7 +392,7 @@ export function QuranLessonScreen({ lessonId, onClose }: { lessonId: string; onC
                 {`New → Learning`}
               </Text>
               <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.segmentGloss, { color: j.soft }]}>
-                {`${v.impact.itemsEnrolled || v.lesson.teach.length} items enrolled in FSRS review`}
+                {`${v.impact.itemsEnrolled || v.lesson.teach.length} items added to your Review`}
               </Text>
             </View>
           </View>
@@ -435,7 +434,7 @@ export function QuranLessonScreen({ lessonId, onClose }: { lessonId: string; onC
         ) : null}
       </ScrollView>
       <View style={[styles.footer, { paddingBottom: insets.bottom + 14, borderTopColor: j.cardBorder }]}>
-        <ActionButton label="Back to Practice" variant="filled" tone="teal" onPress={v.finish} />
+        <ActionButton label="Back to Practice" variant="filled" onPress={v.finish} />
       </View>
     </View>
   );
@@ -453,11 +452,11 @@ const styles = StyleSheet.create({
   translit: { fontFamily: 'Inter-Medium', fontSize: 14 },
   meaning: { fontFamily: 'Inter-SemiBold', fontSize: 21 },
   rootText: { fontFamily: 'Inter-Regular', fontSize: 13 },
-  smallLabel: { fontFamily: 'Inter-SemiBold', fontSize: 13, letterSpacing: 0.6, textTransform: 'uppercase' },
+  smallLabel: { fontFamily: 'Inter-SemiBold', fontSize: 13 },
   segmentRow: { flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 10 },
   segmentChip: { borderWidth: 1, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 8, alignItems: 'center', gap: 2, minWidth: 88 },
   segmentArabic: { fontFamily: 'AmiriQuran', fontSize: 24, lineHeight: 40, writingDirection: 'rtl' },
-  segmentRole: { fontFamily: 'Inter-SemiBold', fontSize: 11, textTransform: 'uppercase' },
+  segmentRole: { fontFamily: 'Inter-SemiBold', fontSize: 11 },
   segmentGloss: { fontFamily: 'Inter-Regular', fontSize: 13 },
   note: { fontFamily: 'CrimsonPro-Regular', fontSize: 17, lineHeight: 25 },
   prompt: { fontFamily: 'Inter-SemiBold', fontSize: 22, lineHeight: 29 },
@@ -478,7 +477,7 @@ const styles = StyleSheet.create({
   siblingGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   siblingCard: { flexBasis: '47%', flexGrow: 1, borderWidth: 1, borderRadius: 12, padding: 10, gap: 4 },
   siblingTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  siblingBadge: { fontFamily: 'Inter-SemiBold', fontSize: 11, textTransform: 'uppercase' },
+  siblingBadge: { fontFamily: 'Inter-SemiBold', fontSize: 11 },
   impactRow: { gap: 12 },
   impactStat: { gap: 2 },
   impactNumber: { fontFamily: 'Inter-SemiBold', fontSize: 24, lineHeight: 30 },

@@ -82,7 +82,7 @@ const styles = StyleSheet.create({
   card: { padding: 16, gap: 14 },
   targetCard: { flexDirection: 'row', alignItems: 'center' },
   text: { flex: 1, gap: 4 },
-  eyebrow: { fontFamily: 'Inter-SemiBold', fontSize: 12, letterSpacing: 0.8, textTransform: 'uppercase' },
+  eyebrow: { fontFamily: 'Inter-SemiBold', fontSize: 12 },
   title: { fontFamily: 'Inter-SemiBold', fontSize: 16 },
   detail: { fontFamily: 'Inter-Regular', fontSize: 15, lineHeight: 21 },
   progressTrack: { height: 4, width: '100%', overflow: 'hidden', borderRadius: 2, marginTop: 4 },

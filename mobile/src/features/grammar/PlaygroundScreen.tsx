@@ -62,7 +62,7 @@ export function PlaygroundScreen({ initialChapter = 1, initialVerse = 2, startIn
             1. Select an Ayah
           </Text>
           <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.sub, { color: j.soft }]}>
-            Free-play practice on any verse — never affects your FSRS review queue.
+            Free practice on any ayah. It never changes your Review.
           </Text>
           <Card style={styles.card}>
             <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.label, { color: j.accent }]}>
@@ -95,7 +95,7 @@ export function PlaygroundScreen({ initialChapter = 1, initialVerse = 2, startIn
           <ActionButton
             label="Start Quiz"
             variant="filled"
-            tone="teal"
+           
             onPress={() => {
               setIndex(0);
               setPicked(null);
@@ -126,7 +126,7 @@ export function PlaygroundScreen({ initialChapter = 1, initialVerse = 2, startIn
           <View style={styles.center}>
             <Text style={[styles.sub, { color: j.soft }]}>{copy.grammarLoadError}</Text>
             <ActionButton label={copy.grammarRetry} variant="filled" onPress={() => void quiz.refetch()} />
-            <ActionButton label="Pick another Ayah" variant="outline" onPress={() => setStep('select')} />
+            <ActionButton label="Pick another Ayah" variant="tinted" onPress={() => setStep('select')} />
           </View>
         </View>
       );
@@ -139,7 +139,7 @@ export function PlaygroundScreen({ initialChapter = 1, initialVerse = 2, startIn
           {header(`${chapter}:${verse}`)}
           <View style={styles.center}>
             <Text style={[styles.sub, { color: j.soft }]}>No corpus questions found for this ayah.</Text>
-            <ActionButton label="Pick another Ayah" variant="outline" onPress={() => setStep('select')} />
+            <ActionButton label="Pick another Ayah" variant="tinted" onPress={() => setStep('select')} />
           </View>
         </View>
       );
@@ -191,7 +191,6 @@ export function PlaygroundScreen({ initialChapter = 1, initialVerse = 2, startIn
           <ActionButton
             label={index + 1 < questions.length ? copy.grammarNextQuestion : 'See Results'}
             variant={answered ? 'filled' : 'outline'}
-            tone={answered ? 'teal' : undefined}
             disabled={!answered}
             onPress={() => {
               setPicked(null);
@@ -210,8 +209,8 @@ export function PlaygroundScreen({ initialChapter = 1, initialVerse = 2, startIn
       {header('Playground Results')}
       <View style={styles.center}>
         <Text style={[styles.heading, { color: j.ink }]}>{`${score} of ${total} on ${chapter}:${verse}`}</Text>
-        <ActionButton label="Try another Ayah" variant="filled" tone="teal" onPress={() => setStep('select')} />
-        <ActionButton label={copy.done} variant="outline" onPress={onClose} />
+        <ActionButton label="Try another Ayah" variant="filled" onPress={() => setStep('select')} />
+        <ActionButton label={copy.done} variant="tinted" onPress={onClose} />
       </View>
     </View>
   );
@@ -226,7 +225,7 @@ const styles = StyleSheet.create({
   heading: { fontFamily: 'Fraunces-SemiBold', fontSize: 22 },
   sub: { fontFamily: 'Inter-Regular', fontSize: 15, lineHeight: 22 },
   card: { padding: 16, gap: 10 },
-  label: { fontFamily: 'Inter-SemiBold', fontSize: 12, textTransform: 'uppercase' },
+  label: { fontFamily: 'Inter-SemiBold', fontSize: 12 },
   surahRow: { gap: 8 },
   surahPill: { borderWidth: 1, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 },
   input: { borderWidth: 1, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, fontSize: 16 },

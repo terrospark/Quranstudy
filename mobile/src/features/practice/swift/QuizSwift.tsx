@@ -54,7 +54,7 @@ export function QuizSwift({ mode, count, chapter, from, to, onClose }: Props) {
               <Text modifiers={[swiftFont('uiMedium', 17), foregroundStyle(j.accent)]}>{copy.quizMasteredLine(v.masteredCount)}</Text>
             ) : null}
             <HStack spacing={12}>
-              <SwiftButton label={copy.quizDone} variant="outlined" fill={false} onPress={onClose} />
+              <SwiftButton label={copy.quizDone} variant="tinted" fill={false} onPress={onClose} />
               <SwiftButton label={copy.quizPracticeAgain} variant="filled" fill={false} onPress={v.practiceAgain} />
             </HStack>
           </VStack>
@@ -118,7 +118,7 @@ export function QuizSwift({ mode, count, chapter, from, to, onClose }: Props) {
             {v.saveFailed ? (
               <HStack spacing={12}>
                 <Text modifiers={[swiftFont('ui', 14), foregroundStyle(j.error)]}>{copy.quizSaveFailed}</Text>
-                <SwiftButton label={copy.quizRetry} variant="outlined" fill={false} onPress={v.retrySave} />
+                <SwiftButton label={copy.quizRetry} variant="tinted" fill={false} onPress={v.retrySave} />
               </HStack>
             ) : null}
             {v.answered ? <SwiftButton label={copy.quizNext} onPress={v.next} /> : null}

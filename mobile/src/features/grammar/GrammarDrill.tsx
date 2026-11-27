@@ -314,7 +314,7 @@ function QuestionActions({ v }: { v: QuestionView }) {
   const { answer } = v.question;
   const { canRetry, canCheck, canAdvance } = v.actions;
   let left: ReactNode = null;
-  if (canRetry) left = <ActionButton label={copy.grammarTryAgain} variant="outline" onPress={v.retry} />;
+  if (canRetry) left = <ActionButton label={copy.grammarTryAgain} variant="tinted" onPress={v.retry} />;
   else if (canCheck && answer.kind === 'build') {
     left = <ActionButton label={copy.grammarCheck} variant="filled" disabled={answer.pool.length > 0} onPress={v.check} />;
   }
@@ -324,7 +324,6 @@ function QuestionActions({ v }: { v: QuestionView }) {
       <ActionButton
         label={copy.grammarNextQuestion}
         variant={canAdvance ? 'filled' : 'outline'}
-        tone={canAdvance ? 'teal' : undefined}
         disabled={!canAdvance}
         onPress={v.next}
       />
@@ -355,7 +354,7 @@ export function GrammarDrill({ topicId, onClose }: Props) {
               {copy.grammarLoadError}
             </Text>
             <ActionButton label={copy.grammarRetry} variant="filled" onPress={v.retry} />
-            <ActionButton label={copy.grammarEmptyAction} variant="outline" onPress={onClose} />
+            <ActionButton label={copy.grammarEmptyAction} variant="tinted" onPress={onClose} />
           </View>
         </Frame>
       );
@@ -376,7 +375,7 @@ export function GrammarDrill({ topicId, onClose }: Props) {
           onClose={onClose}
           footer={
             <ActionRow>
-              <ActionButton label={copy.grammarAgain} variant="outline" onPress={v.practiceAgain} />
+              <ActionButton label={copy.grammarAgain} variant="tinted" onPress={v.practiceAgain} />
               <ActionButton label={copy.done} variant="filled" onPress={v.done} />
             </ActionRow>
           }
@@ -442,7 +441,7 @@ const styles = StyleSheet.create({
   message: { gap: 16, paddingTop: 32, alignItems: 'stretch' },
   messageText: { fontFamily: 'CrimsonPro-Regular', fontSize: 20, lineHeight: 28, textAlign: 'center' },
   loading: { gap: 16 },
-  topicTag: { fontFamily: 'Inter-SemiBold', fontSize: 13, letterSpacing: 0.6, textTransform: 'uppercase' },
+  topicTag: { fontFamily: 'Inter-SemiBold', fontSize: 13 },
   tail: { gap: 16 },
   explain: { padding: 16, gap: 8 },
   banner: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 12 },

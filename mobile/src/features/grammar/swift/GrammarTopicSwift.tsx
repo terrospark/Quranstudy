@@ -78,7 +78,7 @@ export function GrammarTopicSwift({ topicId, onBack, onPractise }: Props) {
   return (
     <SwiftPage
       leading={<BackButton onPress={onBack} />}
-      footer={topic ? <SwiftButton label={copy.grammarPractise} tone="teal" onPress={() => onPractise(topic.id)} /> : undefined}
+      footer={topic ? <SwiftButton label={copy.grammarPractise} onPress={() => onPractise(topic.id)} /> : undefined}
       testID="grammar-topic-swift"
     >
       {body}

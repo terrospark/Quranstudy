@@ -15,7 +15,7 @@ export function SwiftError({ error, onRetry, message }: { error: Error; onRetry:
       title={copy.errorTitle}
       systemImage="exclamationmark.triangle"
       description={message ?? error.message}
-      actions={<SwiftButton label={copy.retry} variant="outlined" onPress={onRetry} />}
+      actions={<SwiftButton label={copy.retry} variant="tinted" onPress={onRetry} />}
     />
   );
 }

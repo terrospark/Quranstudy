@@ -106,7 +106,7 @@ export function RuleSheet({ topic, visible, onClose }: { topic: GrammarTopic; vi
 
 const styles = StyleSheet.create({
   card: { padding: 20, gap: 12 },
-  label: { fontFamily: 'Inter-SemiBold', fontSize: 13, letterSpacing: 0.8, textTransform: 'uppercase' },
+  label: { fontFamily: 'Inter-SemiBold', fontSize: 13 },
   rule: { fontFamily: 'CrimsonPro-Regular', fontSize: 18, lineHeight: 27 },
   divider: { height: StyleSheet.hairlineWidth, marginVertical: 4 },
   example: { gap: 2 },

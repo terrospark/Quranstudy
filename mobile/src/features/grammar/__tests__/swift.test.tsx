@@ -161,8 +161,8 @@ describe('GrammarHomeSwift', () => {
     await act(async () => {
       render(wrap(<GrammarHomeSwift />));
     });
-    expect(screen.getByText(copy.grammarBeginner.toUpperCase())).toBeTruthy();
-    expect(screen.getByText(copy.grammarIntermediate.toUpperCase())).toBeTruthy();
+    expect(screen.getByText(copy.grammarBeginner)).toBeTruthy();
+    expect(screen.getByText(copy.grammarIntermediate)).toBeTruthy();
     expect(screen.getAllByText(copy.grammarNext)).toHaveLength(1);
     expect(screen.getByText(copy.grammarMastered(1, 1))).toBeTruthy();
     expect(screen.queryByText(copy.grammarMastered(0, 0))).toBeNull();

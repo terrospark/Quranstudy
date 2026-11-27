@@ -158,7 +158,7 @@ function SaveNote({ v }: { v: QuestionView }) {
     return (
       <VStack alignment="leading" spacing={8} modifiers={[frame({ maxWidth: Infinity, alignment: 'leading' })]}>
         <Text modifiers={[swiftFont('ui', 14), foregroundStyle(j.soft)]}>{copy.quizSaveFailed}</Text>
-        <SwiftButton label={copy.quizRetry} variant="outlined" fill={false} onPress={v.retrySave} />
+        <SwiftButton label={copy.quizRetry} variant="tinted" fill={false} onPress={v.retrySave} />
       </VStack>
     );
   }
@@ -218,12 +218,12 @@ function QuestionActions({ v }: { v: QuestionView }) {
   const { canRetry, canCheck, canAdvance } = v.actions;
   return (
     <HStack spacing={12}>
-      {canRetry ? <SwiftButton label={copy.grammarTryAgain} variant="outlined" onPress={v.retry} /> : null}
+      {canRetry ? <SwiftButton label={copy.grammarTryAgain} variant="tinted" onPress={v.retry} /> : null}
       {canCheck && answer.kind === 'build' ? <SwiftButton label={copy.grammarCheck} disabled={answer.pool.length > 0} onPress={v.check} /> : null}
       <SwiftButton
         label={copy.grammarNextQuestion}
         variant={canAdvance ? 'filled' : 'outlined'}
-        tone="teal"
+       
         disabled={!canAdvance}
         onPress={v.next}
       />
@@ -326,7 +326,7 @@ export function GrammarDrillSwift({ topicId, onClose }: Props) {
           text={copy.grammarLoadError}
           action={copy.grammarRetry}
           onAction={v.retry}
-          secondary={<SwiftButton label={copy.grammarEmptyAction} variant="outlined" onPress={onClose} />}
+          secondary={<SwiftButton label={copy.grammarEmptyAction} variant="tinted" onPress={onClose} />}
         />,
       );
     case 'loading':
@@ -344,7 +344,7 @@ export function GrammarDrillSwift({ topicId, onClose }: Props) {
             // Stacked, not side by side: each label keeps the full width at the largest text sizes.
             <VStack spacing={10}>
               <SwiftButton label={copy.done} onPress={v.done} />
-              <SwiftButton label={copy.grammarAgain} variant="outlined" onPress={v.practiceAgain} />
+              <SwiftButton label={copy.grammarAgain} variant="tinted" onPress={v.practiceAgain} />
             </VStack>
           }
         >

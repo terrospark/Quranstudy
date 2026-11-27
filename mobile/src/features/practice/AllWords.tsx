@@ -96,10 +96,10 @@ export function AllWords() {
       <View style={styles.tip}><Tip id="practice" hidden={playing} /></View>
       <View style={styles.toolbar}>
         <View style={styles.buttonSlot}>
-          <ActionButton label={copy.customPractice} variant="outline" onPress={() => router.push('/practice/surah')} />
+          <ActionButton label={copy.customPractice} variant="tinted" onPress={() => router.push('/practice/surah')} />
         </View>
         <View style={styles.buttonSlot}>
-          <ActionButton label={copy.quickPractice} variant="filled" tone="teal" onPress={() => router.push('/practice/length?mode=meaning')} />
+          <ActionButton label={copy.quickPractice} variant="filled" onPress={() => router.push('/practice/length?mode=meaning')} />
         </View>
       </View>
       <TextInput
