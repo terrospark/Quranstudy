@@ -350,7 +350,7 @@
       "surahs": {}
     }
   },
-  "rootTheWords": "The {n} {n, plural, one {word} other {words}}",
+  "rootTheWords": "The {n} {n, plural, one {form} other {forms}}",
   "@rootTheWords": {
     "placeholders": {
       "n": {}

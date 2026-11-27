@@ -134,7 +134,7 @@ export function WordSheet({ loc }: { loc: string }) {
             </Text>
           ) : null}
         </Glass>
-        <WordGrammarLine location={loc} />
+        <WordGrammarLine location={loc} quiet />
         <WordRootSection location={loc} />
         <Glass testID="word-actions-card" style={styles.actions}>
           <Text accessibilityRole="header" style={[styles.sectionTitle, { color: j.ink }]}>
@@ -188,7 +188,7 @@ export function WordSheet({ loc }: { loc: string }) {
             ) : null}
           </View>
         </Glass>
-        <WordLemmaSection location={loc} variant="cards" />
+        <WordLemmaSection location={loc} quiet variant="cards" />
       </>
     );
   } else if (error) {

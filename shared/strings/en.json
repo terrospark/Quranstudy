@@ -130,7 +130,7 @@
   "rootEveryPlace": "Every place this root appears in the Quran",
   "rootAcrossSurahs": "Across the 114 surahs",
   "rootAcrossSpoken": "Appears in {surahs} of the 114 surahs",
-  "rootTheWords": "The {n} {n, plural, one {word} other {words}}",
+  "rootTheWords": "The {n} {n, plural, one {form} other {forms}}",
   "rootInItsAyat": "In its ayat",
   "rootsCredit": "Roots: Quranic Arabic Corpus.",
   "rootMeanings": "Root meanings",

@@ -23,13 +23,16 @@ import { WordAyahRow } from './WordAyahRow';
 export function WordGrammarLine({
   location,
   variant = 'legacy',
+  quiet = false,
 }: {
   location: string;
   variant?: 'legacy' | 'chips' | 'panel';
+  /** In the word sheet a failure shows nothing here: the root row already says roots are unreachable. */
+  quiet?: boolean;
 }) {
   const j = useJariya();
   const { data, error, isPending, refetch } = useWordGrammar(location);
-  if (error && isRootsUnavailable(error)) return null;
+  if (error && (quiet || isRootsUnavailable(error))) return null;
   if (error) return <ErrorCard error={error} message={copy.errorWord} onRetry={() => void refetch()} />;
   if (isPending || !data) return <Shimmer width="100%" height={32} radius={16} />;
 
@@ -110,9 +113,12 @@ function grammarChips(grammar: WordGrammar): string[] {
 export function WordLemmaSection({
   location,
   variant = 'legacy',
+  quiet = false,
 }: {
   location: string;
   variant?: 'legacy' | 'cards';
+  /** In the word sheet a failure shows nothing here: the root row already says roots are unreachable. */
+  quiet?: boolean;
 }) {
   const j = useJariya();
   const grammarQuery = useWordGrammar(location);
@@ -122,6 +128,7 @@ export function WordLemmaSection({
   const groupedOccurrences = useMemo(() => groupOccurrences(data?.occurrences ?? []), [data?.occurrences]);
   const shownOccurrences = groupedOccurrences.slice(0, visibleCount);
 
+  if (quiet && (grammarQuery.error || error)) return null;
   if (grammarQuery.error && isRootsUnavailable(grammarQuery.error)) return null;
   if (grammarQuery.error)
     return <ErrorCard error={grammarQuery.error} message={copy.errorWord} onRetry={() => void grammarQuery.refetch()} />;

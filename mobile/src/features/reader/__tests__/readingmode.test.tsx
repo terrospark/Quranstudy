@@ -1,7 +1,14 @@
 import { StyleSheet } from 'react-native';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { copy } from '../../../copy';
-import { MODE_SWITCH_HEIGHT, ReadingModeSwitch } from '../ReadingModeSwitch';
+import { MODE_SWITCH_HEIGHT,
+  ReadingModeSwitch,
+  changeReadingMode,
+  clearCarriedPlace,
+  setReadingPlaceSource,
+  startingPlace,
+  useReadingMode,
+} from '../ReadingModeSwitch';
 import { ReadingModeSwitchSwift } from '../swift/ReadingModeSwitchSwift';
 import { useReaderSettings } from '../readerSettings';
 
@@ -54,5 +61,48 @@ describe('reading mode switch layout', () => {
 
   it('reserves 52 pt under the header', () => {
     expect(MODE_SWITCH_HEIGHT).toBe(52);
+  });
+
+  it('a switch that wraps to more lines reports its real height, and never less than 52', async () => {
+    useReadingMode.setState({ height: MODE_SWITCH_HEIGHT });
+    await render(<ReadingModeSwitch />);
+    const wrap = screen.getByTestId('reading-mode-switch');
+    await fireEvent(wrap, 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 320, height: 109.4 } } });
+    expect(useReadingMode.getState().height).toBe(110);
+    await fireEvent(wrap, 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 320, height: 40 } } });
+    expect(useReadingMode.getState().height).toBe(52);
+  });
+});
+
+describe('a mode switch keeps the ayah in view', () => {
+  beforeEach(() => {
+    clearCarriedPlace();
+    setReadingPlaceSource(null);
+  });
+
+  it.each([
+    ['React Native', ReadingModeSwitch],
+    ['SwiftUI', ReadingModeSwitchSwift],
+  ])('%s: choosing Mushaf carries the ayah on screen', async (_name, Switch) => {
+    setReadingPlaceSource(() => ({ chapter: 2, verse: 150 }));
+    await render(<Switch />);
+    await fireEvent.press(screen.getByRole('radio', { name: copy.readerLayoutMushaf }));
+    expect(useReaderSettings.getState().layout).toBe('mushaf');
+    expect(useReadingMode.getState().carried).toEqual({ chapter: 2, verse: 150 });
+  });
+
+  it('with nothing reporting a place, nothing is carried', () => {
+    changeReadingMode('mushaf');
+    expect(useReadingMode.getState().carried).toBeNull();
+    expect(useReaderSettings.getState().layout).toBe('mushaf');
+  });
+
+  it('the new mode opens on the carried ayah, ahead of the route ayah and page', () => {
+    expect(startingPlace({ chapter: 2, verse: 150 }, 2, 1, 3)).toEqual({ verse: 150, page: undefined });
+  });
+
+  it('a place from another surah is ignored and the route values stand', () => {
+    expect(startingPlace({ chapter: 3, verse: 9 }, 2, 7, 3)).toEqual({ verse: 7, page: 3 });
+    expect(startingPlace(null, 2, undefined, undefined)).toEqual({ verse: undefined, page: undefined });
   });
 });

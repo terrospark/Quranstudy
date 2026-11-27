@@ -22,7 +22,7 @@ import { ReturnPill } from './freeroam/ReturnPill';
 import { chromePalette } from './freeroam/chromePalette';
 import { INDOPAK_16_EDITION, MADANI_EDITION, convertPage, mushafEdition, pageForLocation, type MushafEditionId } from './mushafEditions';
 import { getMushafStyle } from './mushafStyles';
-import { MODE_SWITCH_HEIGHT, ReadingModeSwitch } from './ReadingModeSwitch';
+import { ReadingModeSwitch, setReadingPlaceSource, useModeSwitchHeight } from './ReadingModeSwitch';
 import { ReadingModeSwitchSwift } from './swift/ReadingModeSwitchSwift';
 import { swiftUIScreens } from '../../ui/swift/available';
 import { useReaderSettings, type HighlightStyle, type Script } from './readerSettings';
@@ -118,7 +118,8 @@ export function FreeroamReader({
   // Reading on down tucks the header and bar away; pulling up, or reaching the top, brings them back.
   const { compact, onOffset, reveal } = useAdaptiveChrome();
   const { onViewableChange } = position;
-  const headerHeight = insets.top + HEADER_ESTIMATE + MODE_SWITCH_HEIGHT;
+  const modeSwitchHeight = useModeSwitchHeight();
+  const headerHeight = insets.top + HEADER_ESTIMATE + modeSwitchHeight;
   // The line the header and Play read: just under the open header, or under the compact capsule.
   const probeTop = compact ? insets.top + COMPACT_HEADER : headerHeight;
   // Finds the page under that line from the list's measured page layouts, and how far down it the line is.
@@ -215,6 +216,11 @@ export function FreeroamReader({
   const [selectedChapter, selectedVerse] = tappedVerseKey ? tappedVerseKey.split(':').map(Number) : [0, null];
   const actingChapter = selectedChapter || inViewChapter || chapter;
   const visibleVerse = useCallback(() => selectedVerse ?? inViewVerse, [selectedVerse, inViewVerse]);
+  // The mode switch asks which ayah is in view through this, so Study or Mushaf opens on it.
+  useEffect(() => {
+    setReadingPlaceSource(() => (inViewChapter > 0 && inViewVerse ? { chapter: inViewChapter, verse: inViewVerse } : null));
+    return () => setReadingPlaceSource(null);
+  }, [inViewChapter, inViewVerse]);
 
   const onViewableItemsChanged = useCallback(
     ({ viewableItems }: { viewableItems: ViewToken<number>[] }) => {

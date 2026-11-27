@@ -256,19 +256,18 @@ describe('word sheet root section', () => {
     expect(screen.queryByTestId('word-root-card')).toBeNull();
   });
 
-  it('a root error shows a retry while the word stays', async () => {
-    const refetch = jest.fn();
+  it('a root error shows one calm line, no error card, while the word stays', async () => {
     mockRoot({
       data: undefined,
       error: new ApiError(0, 'offline', 'Offline'),
       isPending: false,
-      refetch,
+      refetch: jest.fn(),
     });
     await render(wrap(<WordSheet loc="1:2:1" />));
     expect(screen.getByText('All praises')).toBeTruthy();
-    expect(screen.getByText(copy.errorWord)).toBeTruthy();
-    await fireEvent.press(screen.getByText('Try again'));
-    expect(refetch).toHaveBeenCalled();
+    expect(screen.getByText(copy.rootsUnavailable)).toBeTruthy();
+    expect(screen.queryByText(copy.errorWord)).toBeNull();
+    expect(screen.queryByText('Try again')).toBeNull();
   });
 
   it('hides the whole section when roots are not available yet', async () => {

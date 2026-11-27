@@ -5,7 +5,7 @@ import { View, useWindowDimensions } from 'react-native';
 import { copy } from '../../../copy';
 import { useJariya } from '../../../theme/theme';
 import { swiftFont } from '../../../ui/swift';
-import { MODE_SWITCH_HEIGHT, readingModes } from '../ReadingModeSwitch';
+import { MODE_SWITCH_HEIGHT, changeReadingMode, readingModes } from '../ReadingModeSwitch';
 import { useReaderSettings, type ReaderLayout } from '../readerSettings';
 
 interface Props {
@@ -18,7 +18,6 @@ export function ReadingModeSwitchSwift({ revealed }: Props) {
   const j = useJariya();
   const { width } = useWindowDimensions();
   const layout = useReaderSettings((s) => s.layout);
-  const setLayout = useReaderSettings((s) => s.setLayout);
   const modifiers = useMemo(
     () => [
       pickerStyle('segmented'),
@@ -36,7 +35,7 @@ export function ReadingModeSwitchSwift({ revealed }: Props) {
   }
   return (
     <Host testID="reading-mode-switch" style={{ width, height: MODE_SWITCH_HEIGHT }} colorScheme={j.dark ? 'dark' : 'light'} seedColor={j.accent}>
-      <Picker label={copy.readingMode} selection={layout} onSelectionChange={(v) => setLayout(v as ReaderLayout)} modifiers={modifiers}>
+      <Picker label={copy.readingMode} selection={layout} onSelectionChange={(v) => changeReadingMode(v as ReaderLayout)} modifiers={modifiers}>
         {readingModes().map((m) => (
           <Text key={m.value} modifiers={[tag(m.value), swiftFont('uiMedium', 14)]}>
             {m.label}

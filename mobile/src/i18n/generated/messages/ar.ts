@@ -129,7 +129,7 @@ const messages: Record<string, string> = {
   "rootEveryPlace": "كل موضع يرد فيه هذا الجذر في القرآن",
   "rootAcrossSurahs": "عبر السور الـ114",
   "rootAcrossSpoken": "يرد في {surahs} من السور الـ114",
-  "rootTheWords": "{n, plural, one {الكلمة ({n})} other {الكلمات ({n})}}",
+  "rootTheWords": "{n, plural, one {الصيغة ({n})} other {الصيغ ({n})}}",
   "rootInItsAyat": "في آياته",
   "rootsCredit": "الجذور: Quranic Arabic Corpus.",
   "rootMeanings": "معاني الجذر",

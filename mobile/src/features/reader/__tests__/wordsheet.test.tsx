@@ -139,6 +139,22 @@ describe('word sheet layout', () => {
     expect(screen.getByRole('button', { name: copy.readerTafsir })).toBeTruthy();
   });
 
+  it('offline or any other roots failure shows no error card, only a calm line, and the rest of the sheet', async () => {
+    mockRoot({ data: undefined, error: new Error('Network request failed'), isPending: false, refetch: jest.fn() });
+    (useWordGrammar as jest.Mock).mockReturnValue({
+      data: undefined,
+      error: new Error('Network request failed'),
+      isPending: false,
+      refetch: jest.fn(),
+    });
+    await render(wrap(<WordSheet loc="1:2:1" />));
+    expect(screen.queryByText(copy.errorWord)).toBeNull();
+    expect(screen.queryByRole('button', { name: copy.retry })).toBeNull();
+    expect(screen.getByText(copy.rootsUnavailable)).toBeTruthy();
+    expect(screen.getByText('All praises')).toBeTruthy();
+    expect(screen.getByText(copy.wordActionsTitle)).toBeTruthy();
+  });
+
   it('the Playground button is absent while Playground is out of the MVP', async () => {
     mockRoot({ data: ROOT, error: null, isPending: false, refetch: jest.fn() });
     await render(wrap(<WordSheet loc="1:2:1" />));

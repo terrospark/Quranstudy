@@ -129,7 +129,7 @@ const messages: Record<string, string> = {
   "rootEveryPlace": "Duk inda wannan tushe ya zo a cikin Alƙur'ani",
   "rootAcrossSurahs": "A cikin surori 114",
   "rootAcrossSpoken": "Yana cikin surori {surahs} daga cikin surori 114",
-  "rootTheWords": "{n, plural, one {Kalma {n}} other {Kalmomi {n}}}",
+  "rootTheWords": "{n, plural, one {Siffa {n}} other {Siffofi {n}}}",
   "rootInItsAyat": "A cikin ayoyinsa",
   "rootsCredit": "Tushen kalmomi: Quranic Arabic Corpus.",
   "rootMeanings": "Ma'anonin tushe",

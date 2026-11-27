@@ -4,7 +4,6 @@ import { router } from 'expo-router';
 import { isRootsUnavailable, useWordRoot } from '../../api/roots';
 import { copy } from '../../copy';
 import { useJariya } from '../../theme/theme';
-import { ErrorCard } from '../../ui/ErrorCard';
 import { Shimmer } from '../../ui/Shimmer';
 import { sheet } from '../reader/sheetStyles';
 
@@ -14,11 +13,12 @@ import { sheet } from '../reader/sheetStyles';
  */
 export function WordRootSection({ location }: { location: string }) {
   const j = useJariya();
-  const { data, error, isPending, refetch } = useWordRoot(location);
+  const { data, error, isPending } = useWordRoot(location);
 
   // Before the server has the data there is simply no Root section: nothing to retry.
   if (error && isRootsUnavailable(error)) return null;
-  if (error) return <ErrorCard error={error} message={copy.errorWord} onRetry={() => void refetch()} />;
+  // Offline or any other failure: the sheet keeps its meaning and actions, and says so in one calm line.
+  if (error) return <Text style={[sheet.rowText, { color: j.soft }]}>{copy.rootsUnavailable}</Text>;
   if (isPending || !data) return <Shimmer width="100%" height={96} radius={16} />;
   if (!data.root) return <Text style={[sheet.rowText, { color: j.soft }]}>{copy.noRoot}</Text>;
 

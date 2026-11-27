@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen } from '@testing-library/react-native';
 import { ApiError } from '../../../api/errors';
 import { useRoot, type RootDetail, type RootForm } from '../../../api/roots';
 import { copy } from '../../../copy';
@@ -114,6 +114,65 @@ describe('RootScreen', () => {
     ]);
     const stray = words(screen.toJSON() as Node).filter((s) => /[A-Za-z]/.test(s) && !allowed.has(s));
     expect(stray).toEqual([]);
+  });
+
+  it('the forms heading counts forms and says forms, beside the count of words', async () => {
+    show(several);
+    await render(<RootScreen letters="كتب" />);
+    expect(copy.rootTheWords(2)).toBe('The 2 forms');
+    expect(copy.rootTheWords(1)).toBe('The 1 form');
+    expect(screen.getByText('The 2 forms')).toBeTruthy();
+  });
+
+  describe('a root with many forms', () => {
+    const many: RootDetail = {
+      letters: 'كتب',
+      occurrences: 20,
+      meaning: [],
+      forms: Array.from({ length: 20 }, (_, i) => form(`form${i + 1}`, [`${i + 1}:1`])),
+    };
+    const cards = () => screen.queryAllByText(/^card form/).length;
+
+    it('mounts only the first six cards, though every chip is offered', async () => {
+      show(many);
+      await render(<RootScreen letters="كتب" />);
+      expect(cards()).toBe(6);
+      expect(screen.getAllByRole('button', { name: /^form\d+, / })).toHaveLength(20);
+    });
+
+    it('scrolling near the end mounts six more', async () => {
+      show(many);
+      await render(<RootScreen letters="كتب" />);
+      await fireEvent.scroll(screen.getByTestId('root-list'), {
+        nativeEvent: {
+          contentOffset: { x: 0, y: 1500 },
+          contentSize: { width: 320, height: 2200 },
+          layoutMeasurement: { width: 320, height: 640 },
+        },
+      });
+      expect(cards()).toBe(12);
+    });
+
+    it('scrolling at the top mounts nothing more', async () => {
+      show(many);
+      await render(<RootScreen letters="كتب" />);
+      await fireEvent.scroll(screen.getByTestId('root-list'), {
+        nativeEvent: {
+          contentOffset: { x: 0, y: 0 },
+          contentSize: { width: 320, height: 2200 },
+          layoutMeasurement: { width: 320, height: 640 },
+        },
+      });
+      expect(cards()).toBe(6);
+    });
+
+    it('choosing a later form mounts through to it', async () => {
+      show(many);
+      await render(<RootScreen letters="كتب" />);
+      await fireEvent.press(screen.getByRole('button', { name: /^form15, / }));
+      expect(screen.getByText('card form15')).toBeTruthy();
+      expect(cards()).toBe(15);
+    });
   });
 
   it('the map has one spoken summary, not 114 elements', async () => {

@@ -1,6 +1,13 @@
 import { router } from 'expo-router';
-import { useMemo, useRef, type ComponentRef } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useMemo, useRef, useState, type ComponentRef } from 'react';
+import {
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  View,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useChapters } from '../../api/queries';
 import { isRootsUnavailable, useRoot } from '../../api/roots';
@@ -17,6 +24,11 @@ import { rootSummary } from './rootSummary';
 const leave = () => (router.canGoBack() ? router.back() : router.replace('/(tabs)/read'));
 
 /** Every place a root appears, grouped by the form of the word. */
+/** Form cards mounted at a time: each asks for its word and its ayat, so a long root comes in as it is read. */
+export const FORMS_PER_PAGE = 6;
+/** How close to the end of the list (pt) before the next cards are mounted. */
+const NEAR_END = 600;
+
 export function RootScreen({ letters }: { letters: string }) {
   const j = useJariya();
   const insets = useSafeAreaInsets();
@@ -29,9 +41,25 @@ export function RootScreen({ letters }: { letters: string }) {
   const surahName = (chapter: number) =>
     chapters?.find((c) => c.id === chapter)?.nameSimple ?? copy.surahNumber(chapter);
 
+  const [mounted, setMounted] = useState(FORMS_PER_PAGE);
+  const pendingJump = useRef<number | null>(null);
+  const scrollToForm = (y: number) => scroll.current?.scrollTo({ y: Math.max(0, y - 12), animated: true });
+
   const jumpToForm = (index: number) => {
     const y = formPositions.current[index];
-    if (y !== undefined) scroll.current?.scrollTo({ y: Math.max(0, y - 12), animated: true });
+    if (y !== undefined) {
+      scrollToForm(y);
+      return;
+    }
+    // Not mounted yet: mount through to it, and go there once it has been laid out.
+    pendingJump.current = index;
+    setMounted((n) => Math.max(n, index + 1));
+  };
+
+  const onScroll = ({ nativeEvent }: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const { contentOffset, contentSize, layoutMeasurement } = nativeEvent;
+    const left = contentSize.height - (contentOffset.y + layoutMeasurement.height);
+    if (left < NEAR_END && data && mounted < data.forms.length) setMounted((n) => n + FORMS_PER_PAGE);
   };
 
   return (
@@ -43,6 +71,8 @@ export function RootScreen({ letters }: { letters: string }) {
         <ScrollView
           ref={scroll}
           testID="root-list"
+          onScroll={onScroll}
+          scrollEventThrottle={64}
           contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 24 }]}
           keyboardShouldPersistTaps="handled"
         >
@@ -134,12 +164,16 @@ export function RootScreen({ letters }: { letters: string }) {
               <Text accessibilityRole="header" style={[styles.sectionTitle, styles.formsHeading, { color: j.ink }]}>
                 {copy.rootInItsAyat}
               </Text>
-              {data.forms.map((form, index) => (
+              {data.forms.slice(0, mounted).map((form, index) => (
                 <RootFormCard
                   key={`${form.lemma ?? form.formLabel}-${index}`}
                   form={form}
                   onLayout={(y) => {
                     formPositions.current[index] = y;
+                    if (pendingJump.current === index) {
+                      pendingJump.current = null;
+                      scrollToForm(y);
+                    }
                   }}
                 />
               ))}
