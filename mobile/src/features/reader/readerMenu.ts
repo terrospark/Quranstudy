@@ -12,6 +12,8 @@ export function readerMenuItems(opts: {
   setShowTranslation: (show: boolean) => void;
   push: (path: string) => void;
   onVoice?: () => void;
+  /** From useStartPortionHere: starts the Daily Portion at the open surah. */
+  portion?: { label: string; done: boolean; start: () => void } | null;
 }): MenuItem[] {
   return [
     ...(opts.onVoice ? [{ title: 'Voice commands', run: opts.onVoice }] : []),
@@ -21,6 +23,7 @@ export function readerMenuItems(opts: {
       title: opts.showTranslation ? copy.hideTranslation : copy.showTranslation,
       run: () => opts.setShowTranslation(!opts.showTranslation),
     },
+    ...(opts.portion && !opts.portion.done ? [{ title: opts.portion.label, run: opts.portion.start }] : []),
   ];
 }
 

@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { useChapters, useVerses } from '../../../api/queries';
 import { haptics } from '../../../haptics';
 import { shareAyahCard } from '../AyahShareCard';
+import { useStartPortionHere } from '../../river/useStartPortionHere';
 import { readerMenuItems, showReaderMenu } from '../readerMenu';
 import { useBookmark } from '../readerChrome';
 import { useReaderSettings } from '../readerSettings';
@@ -26,6 +27,7 @@ export function useFreeroamBarActions({ chapter, visibleVerse, page, tappedVerse
   const bookmark = useBookmark(chapter, visibleVerse, page);
   const verses = useVerses(chapter, translationId).data;
   const meta = useChapters().data?.find((c) => c.id === chapter);
+  const startPortion = useStartPortionHere(chapter);
 
   const targetKey = () => tappedVerseKey ?? `${chapter}:${visibleVerse() ?? 1}`;
 
@@ -59,7 +61,7 @@ export function useFreeroamBarActions({ chapter, visibleVerse, page, tappedVerse
       void haptics.select();
       router.push(`/reader/tafsir?key=${targetKey()}` as never);
     },
-    more: () => showReaderMenu(readerMenuItems({ showTranslation, setShowTranslation, push: (path) => router.push(path as never) })),
+    more: () => showReaderMenu(readerMenuItems({ showTranslation, setShowTranslation, push: (path) => router.push(path as never), portion: startPortion })),
   };
 }
 

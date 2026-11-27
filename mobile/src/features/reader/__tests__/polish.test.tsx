@@ -29,6 +29,7 @@ import { useReaderSettings } from '../readerSettings';
 import { VerseTile } from '../VerseTile';
 import { waitFor } from '../../../test-utils/waitFor';
 
+jest.mock('../../river/useStartPortionHere', () => ({ useStartPortionHere: () => null }));
 jest.mock('react-native-reanimated', () => {
   const actual = jest.requireActual('react-native-reanimated');
   return { __esModule: true, ...actual, default: actual.default, withTiming: jest.fn(actual.withTiming) };

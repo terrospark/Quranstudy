@@ -38,6 +38,7 @@ import { withAlpha } from '../../../theme/contrast';
 import { WordSheet } from '../WordSheet';
 
 let mockSwift = true;
+jest.mock('../../river/useStartPortionHere', () => ({ useStartPortionHere: () => null }));
 jest.mock('../../../ui/swift/available', () => ({ swiftUIScreens: () => mockSwift }));
 jest.mock('expo-router', () => ({
   router: { push: jest.fn(), navigate: jest.fn(), back: jest.fn(), replace: jest.fn(), canGoBack: jest.fn(() => false) },

@@ -7,6 +7,7 @@ import { copy } from '../../copy';
 import { useChipName } from './readerChrome';
 import { useReaderSettings } from './readerSettings';
 import { getMushafStyle } from './mushafStyles';
+import { useStartPortionHere } from '../river/useStartPortionHere';
 import { readerMenuItems, showReaderMenu } from './readerMenu';
 import { useJariya } from '../../theme/theme';
 import { Glass } from '../../ui/Glass';
@@ -46,6 +47,7 @@ export function ReaderHeader({ chapter, meta, onClose, portion, onTafsir, onVoic
   const layout = useReaderSettings((s) => s.layout);
   const mushafStyle = getMushafStyle(useReaderSettings((s) => s.mushafStyle));
   const name = useChipName(chapter, meta);
+  const startPortion = useStartPortionHere(chapter);
 
   const isMushaf = layout === 'mushaf';
   const ink = isMushaf ? mushafStyle.ink : j.ink;
@@ -97,7 +99,7 @@ export function ReaderHeader({ chapter, meta, onClose, portion, onTafsir, onVoic
             icon="more"
             label={copy.readerMore}
             color={iconColor}
-            onPress={() => showReaderMenu(readerMenuItems({ showTranslation, setShowTranslation, push: (p) => router.push(p as never), onVoice }))}
+            onPress={() => showReaderMenu(readerMenuItems({ showTranslation, setShowTranslation, push: (p) => router.push(p as never), onVoice, portion: startPortion }))}
           />
         </>
       )}

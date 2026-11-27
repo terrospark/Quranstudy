@@ -15,6 +15,7 @@ import { ReaderHeader } from '../ReaderHeader';
 import { readerMenuItems, showReaderMenu } from '../readerMenu';
 import { useReaderSettings } from '../readerSettings';
 
+jest.mock('../../river/useStartPortionHere', () => ({ useStartPortionHere: () => null }));
 jest.mock('expo-router', () => ({ router: { push: jest.fn(), back: jest.fn(), replace: jest.fn() } }));
 jest.mock('../../../haptics', () => ({ haptics: { select: jest.fn(), tick: jest.fn(), warn: jest.fn() } }));
 jest.mock('../../../api/queries', () => ({

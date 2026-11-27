@@ -10,6 +10,7 @@ import { Glass } from '../../../ui/Glass';
 import { SwiftIconButton, swiftFont } from '../../../ui/swift';
 import { HEADER_HEIGHT } from '../ReaderHeader';
 import { useChipName } from '../readerChrome';
+import { useStartPortionHere } from '../../river/useStartPortionHere';
 import { readerMenuItems, showReaderMenu } from '../readerMenu';
 import { useReaderSettings } from '../readerSettings';
 import { getMushafStyle } from '../mushafStyles';
@@ -39,6 +40,7 @@ export function ReaderHeaderSwift({ chapter, meta, onClose, portion, onTafsir, o
   const layout = useReaderSettings((s) => s.layout);
   const mushafStyle = getMushafStyle(useReaderSettings((s) => s.mushafStyle));
   const name = useChipName(chapter, meta);
+  const startPortion = useStartPortionHere(chapter);
   const { width } = useWindowDimensions();
 
   const isMushaf = layout === 'mushaf';
@@ -86,7 +88,7 @@ export function ReaderHeaderSwift({ chapter, meta, onClose, portion, onTafsir, o
             systemImage="ellipsis"
             label={copy.readerMore}
             color={ink}
-            onPress={() => showReaderMenu(readerMenuItems({ showTranslation, setShowTranslation, push: (p) => router.push(p as never), onVoice }))}
+            onPress={() => showReaderMenu(readerMenuItems({ showTranslation, setShowTranslation, push: (p) => router.push(p as never), onVoice, portion: startPortion }))}
           />
         )}
       </ChromeHost>

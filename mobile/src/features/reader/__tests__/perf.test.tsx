@@ -15,6 +15,7 @@ import { ReaderScreen } from '../ReaderScreen';
 import { wordText } from '../script';
 import { VerseTile } from '../VerseTile';
 
+jest.mock('../../river/useStartPortionHere', () => ({ useStartPortionHere: () => null }));
 jest.mock('../script', () => {
   const actual = jest.requireActual('../script');
   return { ...actual, wordText: jest.fn(actual.wordText) };

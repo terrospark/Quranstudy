@@ -18,6 +18,7 @@ import { ReaderToolbarSwift } from '../swift/ReaderToolbarSwift';
 import { useReaderSettings } from '../readerSettings';
 import { copy } from '../../../copy';
 
+jest.mock('../../river/useStartPortionHere', () => ({ useStartPortionHere: () => null }));
 jest.mock('expo-router', () => ({ router: { push: jest.fn(), back: jest.fn(), replace: jest.fn(), navigate: jest.fn() } }));
 jest.mock('../../../haptics', () => ({ haptics: { select: jest.fn(), tick: jest.fn(), warn: jest.fn() } }));
 jest.mock('../../../api/queries', () => ({
