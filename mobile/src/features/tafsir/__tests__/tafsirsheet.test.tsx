@@ -85,7 +85,7 @@ describe('TafsirSheet', () => {
     expect(screen.getByText('Tafsir')).toBeTruthy();
     // Named once on its book card and once over the passage.
     expect(screen.getAllByText('Tazkirul Quran')).toHaveLength(2);
-    expect(screen.getByText('Ayahs 2:2–5')).toBeTruthy();
+    expect(screen.getByText('Ayat 2:2–5')).toBeTruthy();
     expect(screen.getByText('simple on 2:3')).toBeTruthy();
     expect(screen.getByText('الَّذِينَ يُؤْمِنُونَ')).toBeTruthy();
   });
@@ -125,7 +125,7 @@ describe('TafsirSheet', () => {
     await fireEvent.press(screen.getByLabelText('Next ayah'));
     expect(screen.getByText('Ayah 2:6')).toBeTruthy();
     await fireEvent.press(screen.getByLabelText('Previous ayah'));
-    expect(screen.getByText('Ayahs 2:2–5')).toBeTruthy();
+    expect(screen.getByText('Ayat 2:2–5')).toBeTruthy();
     await fireEvent.press(screen.getByLabelText('Previous ayah'));
     expect(screen.getByText('Ayah 2:1')).toBeTruthy();
   });

@@ -96,7 +96,7 @@ describe('playback sheet in SwiftUI', () => {
     await act(async () => usePlayer.getState().playChapter(7, recitation, '7:4'));
     await render(wrap(<PlaybackSheetSwift />));
     expect(screen.getByTestId('swift-sheet-scroll')).toBeTruthy();
-    expect(screen.getByText("Currently on: Surah Al-A'raf verse 4 | Page 152")).toBeTruthy();
+    expect(screen.getByText("Currently on: Surah Al-A'raf, ayah 4 · Page 152")).toBeTruthy();
   });
 
   it('the reciter row shows the saved reciter and opens the list', async () => {

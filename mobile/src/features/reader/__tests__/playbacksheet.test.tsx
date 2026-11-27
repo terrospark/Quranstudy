@@ -106,7 +106,7 @@ describe('playback sheet', () => {
   it('names where the recitation is, with its page', async () => {
     await act(async () => usePlayer.getState().playChapter(7, recitation, '7:4'));
     await render(wrap(<PlaybackSheet />));
-    expect(screen.getByText("Currently on: Surah Al-A'raf verse 4 | Page 152")).toBeTruthy();
+    expect(screen.getByText("Currently on: Surah Al-A'raf, ayah 4 · Page 152")).toBeTruthy();
   });
 
   it('names the surah alone when nothing is playing', async () => {
