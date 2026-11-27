@@ -127,7 +127,6 @@ export function TodaySwift() {
           error={activeDailyPortion.data ? null : activeDailyPortion.error}
           onRetry={() => void activeDailyPortion.refetch()}
           dueCount={due.data?.length ?? 0}
-          sessionReady={!activeDailyPortion.isPending && !due.isPending}
         />
       ) : null}
       {guest ? (

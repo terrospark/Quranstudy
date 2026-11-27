@@ -4,10 +4,8 @@ import { accessibilityLabel, accessibilityValue, foregroundStyle, progressViewSt
 import { useChapters } from '../../api/queries';
 import type { DailyPortionState } from '../../api/types';
 import { copy } from '../../copy';
-import { streamFill } from '../../features/river/fill';
-import { continuePath, whereLabel } from '../../features/river/YourStreamCard';
+import { portionCard } from '../../features/river/portionCard';
 import { haptics } from '../../haptics';
-import { useSessionAction } from '../../features/session/useSessionAction';
 import { useReaderPosition } from '../../state/readerPosition';
 import { useJariya } from '../../theme/theme';
 import { SwiftButton, SwiftCard, SwiftError, SwiftLoading, swiftFont } from '../../ui/swift';
@@ -20,17 +18,15 @@ interface Props {
   error: Error | null;
   onRetry: () => void;
   dueCount: number;
-  /** The portion and due count are both known, so the session button can say the right thing. */
-  sessionReady: boolean;
 }
 
 /**
- * The top card of Today in SwiftUI: today's portion, how far along it is, and the one filled button
- * that starts it. Continue reading and Review sit beside it as quieter choices.
+ * The Daily Portion card on Today in SwiftUI: what to read today, how far along it is, and the one
+ * filled button that opens it. Once the portion is read the card goes quiet. What it says comes
+ * from `portionCard`, shared with the React Native twin.
  */
-export function YourStreamSwift({ learnerId, state, error, onRetry, dueCount, sessionReady }: Props) {
+export function YourStreamSwift({ learnerId, state, error, onRetry, dueCount }: Props) {
   const j = useJariya();
-  const session = useSessionAction(learnerId, state?.portion ?? null, dueCount);
   const chapters = useChapters().data ?? [];
   const lastReaderPath = useReaderPosition((s) => s.lastReaderPath);
 
@@ -38,50 +34,59 @@ export function YourStreamSwift({ learnerId, state, error, onRetry, dueCount, se
   if (state?.portionError) return <SwiftError error={new Error(PASSAGE_ERROR)} onRetry={onRetry} />;
   if (!state) return <SwiftLoading label="Loading" />;
 
+  const card = portionCard(state, chapters, lastReaderPath);
   const go = (path: string) => {
     void haptics.select();
     router.push(path as never);
   };
   const review = dueCount > 0 ? <SwiftButton variant="tinted" fill={false} label={copy.review(dueCount)} onPress={() => go('/review')} /> : null;
+  const eyebrow = <Text modifiers={[swiftFont('uiMedium', 13), foregroundStyle(j.soft)]}>{copy.todayPortion}</Text>;
+  const texts = (title: string, detail: string | null) => (
+    <VStack alignment="leading" spacing={4}>
+      <Text modifiers={[swiftFont('uiSemiBold', 20), foregroundStyle(j.ink)]}>{title}</Text>
+      {detail ? <Text modifiers={[swiftFont('ui', 14), foregroundStyle(j.soft)]}>{detail}</Text> : null}
+    </VStack>
+  );
 
-  const fill = streamFill(state);
-  if (!fill) {
+  if (card.kind === 'unset') {
+    const setUp = () => {
+      void haptics.select();
+      router.push({ pathname: '/family/daily-goal', params: { id: learnerId } });
+    };
     return (
       <SwiftCard testID="your-stream">
-        <Text modifiers={[swiftFont('uiMedium', 13), foregroundStyle(j.soft)]}>{copy.todayPortion}</Text>
+        {eyebrow}
         <Text modifiers={[swiftFont('uiSemiBold', 20), foregroundStyle(j.ink)]}>{copy.noGoal}</Text>
-        <SwiftButton label={copy.setGoal} onPress={() => go(`/family/${learnerId}`)} />
+        <SwiftButton label={copy.setGoal} onPress={setUp} />
+        {review ? <HStack spacing={10}>{review}</HStack> : null}
+      </SwiftCard>
+    );
+  }
+
+  if (card.kind === 'done') {
+    return (
+      <SwiftCard testID="your-stream">
+        {eyebrow}
+        {texts(copy.doneToday, card.detail)}
         <HStack spacing={10}>
-          {sessionReady ? <SwiftButton variant="tinted" label={session.label} onPress={session.press} /> : null}
+          <SwiftButton variant="tinted" fill={false} label={copy.keepReading} onPress={() => go(card.path)} />
           {review}
         </HStack>
       </SwiftCard>
     );
   }
 
-  const { done, goal, fraction, unit } = fill;
-  const joined = state.today.completed || fraction >= 1;
-  const title = joined ? copy.streamJoined : copy.streamToGo(Math.max(0, goal - done), unit);
-  const target = lastReaderPath ?? (state.portion ? continuePath(state.portion) : null);
-  const where = target ? whereLabel(target, chapters) : null;
-  const pct = Math.min(100, Math.round(fraction * 100));
+  const { done, goal, unit } = card;
   return (
     <SwiftCard testID="your-stream">
       <HStack spacing={8} alignment="center">
-        <Text modifiers={[swiftFont('uiMedium', 13), foregroundStyle(j.soft)]}>{copy.todayPortion}</Text>
+        {eyebrow}
         <Spacer />
-        <Text modifiers={[swiftFont('uiMedium', 13), foregroundStyle(j.soft)]}>
-          {joined ? 'Completed ✓' : `${Math.min(done, goal)}/${goal} · ${pct}%`}
-        </Text>
+        <Text modifiers={[swiftFont('uiMedium', 13), foregroundStyle(j.soft)]}>{`${done}/${goal}`}</Text>
       </HStack>
-      <HStack spacing={14} alignment="center">
-        <VStack alignment="leading" spacing={4}>
-          <Text modifiers={[swiftFont('uiSemiBold', 20), foregroundStyle(j.ink)]}>{title}</Text>
-          {where ? <Text modifiers={[swiftFont('ui', 14), foregroundStyle(j.soft)]}>{where}</Text> : null}
-        </VStack>
-      </HStack>
+      {texts(card.title, card.detail)}
       <ProgressView
-        value={Math.min(done, goal) / Math.max(goal, 1)}
+        value={done / Math.max(goal, 1)}
         modifiers={[
           progressViewStyle('linear'),
           tint(j.accent),
@@ -89,11 +94,8 @@ export function YourStreamSwift({ learnerId, state, error, onRetry, dueCount, se
           accessibilityValue(`${done} of ${goal}`),
         ]}
       />
-      {sessionReady ? <SwiftButton label={session.label} onPress={session.press} /> : null}
-      <HStack spacing={10}>
-        <SwiftButton variant="tinted" label={copy.continueReading} onPress={() => go(target ?? '/read')} />
-        {review}
-      </HStack>
+      <SwiftButton label={card.action} onPress={() => go(card.path)} />
+      {review ? <HStack spacing={10}>{review}</HStack> : null}
     </SwiftCard>
   );
 }

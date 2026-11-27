@@ -294,6 +294,21 @@ export const copy = Object.freeze({
   get todayPortion() {
     return t("todayPortion");
   },
+  get startReading() {
+    return t("startReading");
+  },
+  get doneToday() {
+    return t("doneToday");
+  },
+  portionReadFor: (amount: string) => t("portionReadFor", { amount }),
+  portionSummary: (amount: string, min: number) =>
+    t("portionSummary", { amount, min }),
+  portionRangeAcross: (
+    surahFrom: string,
+    from: number,
+    surahTo: string,
+    to: number,
+  ) => t("portionRangeAcross", { surahFrom, from, surahTo, to }),
   get exploreReflect() {
     return t("exploreReflect");
   },

@@ -201,36 +201,42 @@ describe('Today: the family river', () => {
     expect(useLearner.getState().learnerId).toBeNull();
   });
 
-  it('a learner without a daily goal reads "No Daily Portion yet" and the card offers "Set a Daily Portion" to /family/[id]', async () => {
+  it('a learner without a Daily Portion reads "No Daily Portion yet" and the card opens the setup sheet', async () => {
     setDailyPortions({ l1: noGoal, l2: dailyPortion(3) });
     await render(ui);
     expect(screen.getByRole('button', { name: 'You · Aisha, No Daily Portion yet' })).toBeTruthy();
     expect(screen.getAllByText('No Daily Portion yet').length).toBeGreaterThanOrEqual(1);
     await fireEvent.press(screen.getByRole('button', { name: 'Set a Daily Portion' }));
-    expect(router.push).toHaveBeenCalledWith('/family/l1');
+    expect(router.push).toHaveBeenCalledWith({ pathname: '/family/daily-goal', params: { id: 'l1' } });
   });
 
-  it('shows "6 ayat until your stream joins" and Continue reading to the last reader position', async () => {
+  it('says plainly what to read today and opens the portion at its first unread ayah', async () => {
     await render(ui);
-    expect(screen.getByText('6 ayat until your stream joins')).toBeTruthy();
-    expect(screen.getByText('Al-Mulk, from ayah 7')).toBeTruthy();
+    expect(screen.getByText('Al-Mulk 1 to 10')).toBeTruthy();
+    expect(screen.getByText('10 ayat · about 5 min')).toBeTruthy();
     expect(screen.getByLabelText('4 of 10 ayat read')).toBeTruthy();
-    await fireEvent.press(screen.getByRole('button', { name: 'Continue reading' }));
-    expect(router.push).toHaveBeenCalledWith('/reader/67?verse=7');
-  });
-
-  it("continues at today's first unread ayah when there is no reader position", async () => {
-    useReaderPosition.setState({ lastReaderPath: null });
-    await render(ui);
+    expect(screen.queryByText(/stream joins/)).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: 'Continue reading' }));
     expect(router.push).toHaveBeenCalledWith('/reader/67?verse=5');
   });
 
-  it('shows "Your stream joined the family flow" when complete', async () => {
-    setDailyPortions({ l1: dailyPortion(3, true), l2: dailyPortion(3) });
+  it('says "Start reading" before the first ayah is read', async () => {
+    setDailyPortions({ l1: dailyPortion(0), l2: dailyPortion(3) });
     await render(ui);
-    expect(screen.getByText('Your stream joined the family flow')).toBeTruthy();
-    expect(screen.queryByText(/until your stream joins/)).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Start reading' }));
+    expect(router.push).toHaveBeenCalledWith('/reader/67?verse=1');
+  });
+
+  it('goes quiet once the portion is read: "Done today", the range, and Keep reading', async () => {
+    setDailyPortions({ l1: dailyPortion(10, true), l2: dailyPortion(3) });
+    await render(ui);
+    const card = screen.getByTestId('your-stream');
+    expect(within(card).getByText('Done today')).toBeTruthy();
+    expect(within(card).getByText('Al-Mulk 1 to 10')).toBeTruthy();
+    expect(within(card).queryByRole('progressbar')).toBeNull();
+    expect(within(card).queryByRole('button', { name: /Start reading|Continue reading/ })).toBeNull();
+    await fireEvent.press(within(card).getByRole('button', { name: 'Keep reading' }));
+    expect(router.push).toHaveBeenCalledWith('/reader/67?verse=7');
   });
 
   it('offers "Review N" when ayat are due', async () => {
@@ -384,93 +390,6 @@ describe('Today: root of the day', () => {
   });
 });
 
-describe('Today: the daily session button', () => {
-  const todayKey = () => localDate();
-  const sessionOf = (id: string) => useDailySession.getState().sessionFor(id, todayKey());
-  const dueRow = { verseKey: '67:5' };
-  const startSession = (kinds: ('read' | 'review' | 'root' | 'reflect')[]) =>
-    useDailySession.getState().start('l1', todayKey(), kinds);
-
-  beforeEach(() => {
-    useDailySession.setState({ byLearner: {} });
-    (useRootOfTheDay as jest.Mock).mockReturnValue({ data: undefined, error: null, isPending: true, refetch: jest.fn() });
-  });
-
-  it('starts a session and opens the reader at the first open ayah of the portion', async () => {
-    (useHifzDue as jest.Mock).mockReturnValue(query({ data: [dueRow, dueRow] }));
-    await render(ui);
-    await fireEvent.press(screen.getByRole('button', { name: "Start today's session" }));
-    expect(sessionOf('l1')!.steps.map((x) => x.kind)).toEqual(['read', 'review', 'root', 'reflect']);
-    expect(router.push).toHaveBeenCalledWith('/reader/67?verse=5');
-  });
-
-  it('leaves out the review when nothing is due', async () => {
-    await render(ui);
-    await fireEvent.press(screen.getByRole('button', { name: "Start today's session" }));
-    expect(sessionOf('l1')!.steps.map((x) => x.kind)).toEqual(['read', 'root', 'reflect']);
-  });
-
-  it('leaves out the root step when roots are not available yet', async () => {
-    (useRootOfTheDay as jest.Mock).mockReturnValue({
-      data: undefined,
-      error: new ApiError(503, 'roots_unavailable', 'x'),
-      isPending: false,
-      refetch: jest.fn(),
-    });
-    await render(ui);
-    await fireEvent.press(screen.getByRole('button', { name: "Start today's session" }));
-    expect(sessionOf('l1')!.steps.map((x) => x.kind)).toEqual(['read', 'reflect']);
-  });
-
-  it('shows Continue with the step number and opens the current step', async () => {
-    startSession(['read', 'review', 'root', 'reflect']);
-    useDailySession.getState().complete('l1', 'read');
-    await render(ui);
-    await fireEvent.press(screen.getByRole('button', { name: 'Continue session · step 2 of 4' }));
-    expect(router.push).toHaveBeenCalledWith('/review');
-    expect(sessionOf('l1')!.steps[0]!.state).toBe('done');
-  });
-
-  it('after leaving a step the session is still where it was', async () => {
-    startSession(['read', 'root']);
-    await render(ui);
-    expect(screen.getByRole('button', { name: 'Continue session · step 1 of 2' })).toBeTruthy();
-  });
-
-  it('shows Session done and then reads from the Continue position', async () => {
-    startSession(['read']);
-    useDailySession.getState().complete('l1', 'read');
-    await render(ui);
-    await fireEvent.press(screen.getByRole('button', { name: 'Session done ✓' }));
-    expect(router.push).toHaveBeenCalledWith('/reader/67?verse=7');
-  });
-
-  it('follows the active learner', async () => {
-    startSession(['read', 'root']);
-    (useActiveLearnerId as jest.Mock).mockReturnValue('l2');
-    await render(ui);
-    expect(screen.getByRole('button', { name: "Start today's session" })).toBeTruthy();
-  });
-
-  it('a session from yesterday starts again', async () => {
-    useDailySession.getState().start('l1', '2000-01-01', ['read']);
-    await render(ui);
-    expect(screen.getByRole('button', { name: "Start today's session" })).toBeTruthy();
-  });
-
-  it('waits until the portion is known, so reading starts in the right place', async () => {
-    (useDailyPortions as jest.Mock).mockImplementation((ids: string[]) =>
-      ids.map((id) => ({ ...query({ data: id === 'l2' ? dailyPortion(7, true) : undefined }), isPending: id !== 'l2' })),
-    );
-    await render(ui);
-    expect(screen.queryByRole('button', { name: "Start today's session" })).toBeNull();
-    // ...and appears once it is.
-    setDailyPortions({ l1: dailyPortion(4), l2: dailyPortion(7, true) });
-    await render(ui);
-    expect(screen.getByRole('button', { name: "Start today's session" })).toBeTruthy();
-  });
-});
-
 describe('Today: one clear next step', () => {
   it('orders the top of the page: shortcuts, prayer times, then the portion', async () => {
     await render(ui);
@@ -478,13 +397,12 @@ describe('Today: one clear next step', () => {
     expect(ids).toEqual(['quick-actions', 'prayer-card', 'your-stream']);
   });
 
-  it('keeps the session button inside the portion card', async () => {
-    useDailySession.setState({ byLearner: {} });
+  it('gives the portion card one main button and no session wording', async () => {
     await render(ui);
     const hero = screen.getByTestId('your-stream');
     expect(within(hero).getByText("Today's portion")).toBeTruthy();
-    expect(within(hero).getByRole('button', { name: "Start today's session" })).toBeTruthy();
-    expect(within(hero).getByRole('button', { name: 'Continue reading' })).toBeTruthy();
+    expect(within(hero).getAllByRole('button').map((b) => b.props.accessibilityLabel)).toEqual(['Continue reading']);
+    expect(screen.queryByText(/session/i)).toBeNull();
   });
 
   it('has no Resume shortcut (the portion card continues reading) and no shouting labels', async () => {

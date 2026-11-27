@@ -167,6 +167,9 @@ export const args: Args = {
     [12],
     [1234],
   ],
+  portionReadFor: [["10 minutes"]],
+  portionSummary: [["5 ayat", 3]],
+  portionRangeAcross: [["Saba", 53, "Fatir", 2]],
   readRange: [
     ["Al-Fatihah", 0, 0],
     ["Al-Fatihah", 0, 1],

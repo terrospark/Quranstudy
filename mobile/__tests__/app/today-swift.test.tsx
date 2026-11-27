@@ -237,30 +237,35 @@ describe('Today in SwiftUI', () => {
     expect(haptics.select).toHaveBeenCalled();
   });
 
-  it('without a daily goal offers "Set a Daily Portion" to /family/[id]', async () => {
+  it('without a Daily Portion offers "Set a Daily Portion", which opens the setup sheet', async () => {
     setDailyPortions({ l1: noGoal, l2: dailyPortion(3) });
     await render(ui);
     expect(screen.getAllByText('No Daily Portion yet').length).toBeGreaterThanOrEqual(1);
     await fireEvent.press(screen.getByRole('button', { name: 'Set a Daily Portion' }));
-    expect(router.push).toHaveBeenCalledWith('/family/l1');
+    expect(router.push).toHaveBeenCalledWith({ pathname: '/family/daily-goal', params: { id: 'l1' } });
   });
 
-  it('shows linear stream progress, the to-go line, where to continue, and Continue reading to the last position', async () => {
+  it('says plainly what to read today, with linear progress, and opens the portion at its first unread ayah', async () => {
     await render(ui);
-    expect(screen.getByText('6 ayat until your stream joins')).toBeTruthy();
-    expect(screen.getByText('Al-Mulk, from ayah 7')).toBeTruthy();
+    expect(screen.getByText('Al-Mulk 1 to 10')).toBeTruthy();
+    expect(screen.getByText('10 ayat · about 5 min')).toBeTruthy();
     const progress = screen.getByRole('progressbar', { name: '4 of 10 ayat read' });
     expect(progress.props.modifiers).toEqual(
       expect.arrayContaining([expect.objectContaining({ $type: 'accessibilityValue', params: ['4 of 10'] })]),
     );
     await fireEvent.press(screen.getByRole('button', { name: 'Continue reading' }));
-    expect(router.push).toHaveBeenCalledWith('/reader/67?verse=7');
+    expect(router.push).toHaveBeenCalledWith('/reader/67?verse=5');
   });
 
-  it('shows "Your stream joined the family flow" when complete', async () => {
-    setDailyPortions({ l1: dailyPortion(3, true), l2: dailyPortion(3) });
+  it('goes quiet once the portion is read: "Done today", the range, and Keep reading', async () => {
+    setDailyPortions({ l1: dailyPortion(10, true), l2: dailyPortion(3) });
     await render(ui);
-    expect(screen.getByText('Your stream joined the family flow')).toBeTruthy();
+    const card = screen.getByTestId('your-stream');
+    expect(within(card).getByText('Done today')).toBeTruthy();
+    expect(within(card).getByText('Al-Mulk 1 to 10')).toBeTruthy();
+    expect(within(card).queryByRole('progressbar')).toBeNull();
+    await fireEvent.press(within(card).getByRole('button', { name: 'Keep reading' }));
+    expect(router.push).toHaveBeenCalledWith('/reader/67?verse=7');
   });
 
   it('offers Review N when ayat are due and hides it otherwise', async () => {
@@ -315,11 +320,11 @@ describe('Today in SwiftUI', () => {
     expect(router.push).toHaveBeenCalledWith(`/root/${encodeURIComponent('حمد')}`);
   });
 
-  it('starts the daily session from the SwiftUI button', async () => {
-    useDailySession.setState({ byLearner: {} });
+  it('says "Start reading" before the first ayah is read', async () => {
+    setDailyPortions({ l1: dailyPortion(0), l2: dailyPortion(3) });
     await render(ui);
-    await fireEvent.press(screen.getByRole('button', { name: "Start today's session" }));
-    expect(router.push).toHaveBeenCalledWith('/reader/67?verse=5');
+    await fireEvent.press(screen.getByRole('button', { name: 'Start reading' }));
+    expect(router.push).toHaveBeenCalledWith('/reader/67?verse=1');
   });
 
   it('pull to refresh refetches everything and resolves even when a refetch rejects', async () => {
@@ -358,13 +363,12 @@ describe('Today: one clear next step', () => {
     expect(ids).toEqual(['quick-actions', 'prayer-card-swift', 'your-stream']);
   });
 
-  it('keeps the session button inside the portion card', async () => {
-    useDailySession.setState({ byLearner: {} });
+  it('gives the portion card one main button and no session wording', async () => {
     await render(ui);
     const hero = screen.getByTestId('your-stream');
     expect(within(hero).getByText("Today's portion")).toBeTruthy();
-    expect(within(hero).getByRole('button', { name: "Start today's session" })).toBeTruthy();
     expect(within(hero).getByRole('button', { name: 'Continue reading' })).toBeTruthy();
+    expect(within(hero).queryByRole('button', { name: /session/i })).toBeNull();
   });
 
   it('has no Resume shortcut (the portion card continues reading) and no shouting labels', async () => {

@@ -117,6 +117,11 @@
   "review": "Review {n}",
   "continueReading": "Continue reading",
   "todayPortion": "Today's portion",
+  "startReading": "Start reading",
+  "doneToday": "Done today",
+  "portionReadFor": "Read for {amount}",
+  "portionSummary": "{amount} · about {min} min",
+  "portionRangeAcross": "{surahFrom} {from} – {surahTo} {to}",
   "exploreReflect": "Explore and reflect",
   "riverTitle": {
     "afterFajr": "This morning's family flow",

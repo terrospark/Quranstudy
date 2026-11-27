@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { useChapters } from '../../api/queries';
-import type { Chapter, DailyPortionSlice, DailyPortionState } from '../../api/types';
+import type { DailyPortionState } from '../../api/types';
 import { copy } from '../../copy';
 import { haptics } from '../../haptics';
 import { useReaderPosition } from '../../state/readerPosition';
@@ -12,28 +12,10 @@ import { ErrorCard } from '../../ui/ErrorCard';
 import { ActionButton } from '../../ui/primitives/ActionButton';
 import { Card } from '../../ui/primitives/Card';
 import { ShimmerList } from '../../ui/Shimmer';
-import { chapterOf } from '../reader/useVerse';
-import { useSessionAction } from '../session/useSessionAction';
-import { streamFill } from './fill';
+import { portionCard } from './portionCard';
 import { MAX_FONT_SCALE } from '../../theme/type';
 
 const PASSAGE_ERROR = "Couldn't load today's passage.";
-
-/** The first unread ayah of today's portion, or its surah once all are read. */
-export function continuePath(portion: DailyPortionSlice): string {
-  const next = portion.keys.find((k) => !portion.done.includes(k));
-  if (next) return `/reader/${chapterOf(next)}?verse=${Number(next.split(':')[1])}`;
-  return `/reader/${chapterOf(portion.keys[0] ?? portion.from)}`;
-}
-
-/** "Al-Mulk, from ayah 5" for a reader path, or null when it is not one. */
-export function whereLabel(path: string, chapters: Chapter[]): string | null {
-  const m = /^\/reader\/(\d+)(?:\?verse=(\d+))?/.exec(path);
-  if (!m) return null;
-  const chapter = Number(m[1]);
-  const name = chapters.find((c) => c.id === chapter)?.nameSimple ?? `Surah ${chapter}`;
-  return copy.continueFrom(name, m[2] ? Number(m[2]) : null);
-}
 
 interface Props {
   learnerId: string;
@@ -41,17 +23,15 @@ interface Props {
   error: Error | null;
   onRetry: () => void;
   dueCount: number;
-  /** The portion and due count are both known, so the session button can say the right thing. */
-  sessionReady: boolean;
 }
 
 /**
- * The top card of Today: today's portion, how far along it is, and the one filled button that
- * starts it. Continue reading and Review sit beside it as quieter choices.
+ * The Daily Portion card on Today: what to read today, how far along it is, and the one filled
+ * button that opens it. Once the portion is read the card goes quiet. What it says comes from
+ * `portionCard`, shared with the SwiftUI twin.
  */
-export function YourStreamCard({ learnerId, state, error, onRetry, dueCount, sessionReady }: Props) {
+export function YourStreamCard({ learnerId, state, error, onRetry, dueCount }: Props) {
   const j = useJariya();
-  const session = useSessionAction(learnerId, state?.portion ?? null, dueCount);
   const chapters = useChapters().data ?? [];
   const lastReaderPath = useReaderPosition((s) => s.lastReaderPath);
 
@@ -65,62 +45,69 @@ export function YourStreamCard({ learnerId, state, error, onRetry, dueCount, ses
     );
   }
 
-  const fill = streamFill(state);
-  const target = lastReaderPath ?? (state.portion ? continuePath(state.portion) : null);
-  const where = target ? whereLabel(target, chapters) : null;
+  const card = portionCard(state, chapters, lastReaderPath);
   const go = (path: string) => {
     void haptics.select();
     router.push(path as never);
   };
-
   const review = dueCount > 0 ? <ActionButton variant="tinted" label={copy.review(dueCount)} onPress={() => go('/review')} /> : null;
+  const eyebrow = <Text style={[styles.eyebrow, { color: j.soft }]}>{copy.todayPortion}</Text>;
 
-  if (!fill) {
+  if (card.kind === 'unset') {
+    const setUp = () => {
+      void haptics.select();
+      router.push({ pathname: '/family/daily-goal', params: { id: learnerId } });
+    };
     return (
       <Card testID="your-stream" style={styles.card}>
-        <Text style={[styles.eyebrow, { color: j.soft }]}>{copy.todayPortion}</Text>
+        {eyebrow}
         <Text style={[styles.title, { color: j.ink }]}>{copy.noGoal}</Text>
-        <ActionButton variant="filled" label={copy.setGoal} onPress={() => go(`/family/${learnerId}`)} />
+        <ActionButton variant="filled" label={copy.setGoal} onPress={setUp} />
+        {review ? <View style={styles.actions}>{review}</View> : null}
+      </Card>
+    );
+  }
+
+  if (card.kind === 'done') {
+    return (
+      <Card testID="your-stream" style={styles.card}>
+        {eyebrow}
+        <View style={styles.texts}>
+          <Text style={[styles.title, { color: j.ink }]}>{copy.doneToday}</Text>
+          {card.detail ? <Text style={[styles.detail, { color: j.soft }]}>{card.detail}</Text> : null}
+        </View>
         <View style={styles.actions}>
-          {sessionReady ? <ActionButton variant="tinted" label={session.label} onPress={session.press} /> : null}
+          <ActionButton variant="tinted" label={copy.keepReading} onPress={() => go(card.path)} />
           {review}
         </View>
       </Card>
     );
   }
 
-  const { done, goal, fraction, unit } = fill;
-  const joined = state.today.completed || fraction >= 1;
-  const title = joined ? copy.streamJoined : copy.streamToGo(Math.max(0, goal - done), unit);
-  const pct = Math.min(100, Math.round(fraction * 100));
+  const { done, goal, unit } = card;
   return (
     <Card testID="your-stream" style={styles.card}>
       <View style={styles.eyebrowRow}>
-        <Text style={[styles.eyebrow, { color: j.soft }]}>{copy.todayPortion}</Text>
-        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.pctText, { color: j.soft }]}>
-          {joined ? 'Completed ✓' : `${Math.min(done, goal)}/${goal} · ${pct}%`}
+        {eyebrow}
+        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.count, { color: j.soft }]}>
+          {`${done}/${goal}`}
         </Text>
       </View>
-      <View style={styles.row}>
-        <View style={styles.texts}>
-          <Text style={[styles.title, { color: j.ink }]}>{title}</Text>
-          {where && <Text style={[styles.detail, { color: j.soft }]}>{where}</Text>}
-        </View>
+      <View style={styles.texts}>
+        <Text style={[styles.title, { color: j.ink }]}>{card.title}</Text>
+        {card.detail ? <Text style={[styles.detail, { color: j.soft }]}>{card.detail}</Text> : null}
       </View>
       <View
         accessible
         accessibilityRole="progressbar"
         accessibilityLabel={`${done} of ${goal} ${copy.unitLabel(goal, unit)} read`}
-        accessibilityValue={{ min: 0, max: goal, now: Math.min(done, goal) }}
+        accessibilityValue={{ min: 0, max: goal, now: done }}
         style={[styles.progressTrack, { backgroundColor: withAlpha(j.accent, 0.14) }]}
       >
-        <View style={[styles.progressFill, { width: `${Math.min(1, fraction) * 100}%`, backgroundColor: j.accent }]} />
+        <View style={[styles.progressFill, { width: `${(done / Math.max(goal, 1)) * 100}%`, backgroundColor: j.accent }]} />
       </View>
-      {sessionReady ? <ActionButton variant="filled" label={session.label} onPress={session.press} /> : null}
-      <View style={styles.actions}>
-        <ActionButton variant="tinted" label={copy.continueReading} onPress={() => go(target ?? '/read')} />
-        {review}
-      </View>
+      <ActionButton variant="filled" label={card.action} onPress={() => go(card.path)} />
+      {review ? <View style={styles.actions}>{review}</View> : null}
     </Card>
   );
 }
@@ -130,9 +117,8 @@ const styles = StyleSheet.create({
   card: { marginHorizontal: 20, padding: 18, gap: 14 },
   eyebrowRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   eyebrow: { fontFamily: 'Inter-Medium', fontSize: 13 },
-  pctText: { fontFamily: 'Inter-Medium', fontSize: 13, fontVariant: ['tabular-nums'] },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 14 },
-  texts: { flex: 1, gap: 3 },
+  count: { fontFamily: 'Inter-Medium', fontSize: 13, fontVariant: ['tabular-nums'] },
+  texts: { gap: 3 },
   title: { fontFamily: 'Inter-SemiBold', fontSize: 20, lineHeight: 26 },
   detail: { fontFamily: 'Inter-Regular', fontSize: 14, lineHeight: 20 },
   progressTrack: { height: 6, width: '100%', overflow: 'hidden', borderRadius: 3 },

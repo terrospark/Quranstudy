@@ -117,6 +117,11 @@
   "review": "مراجعة {n}",
   "continueReading": "تابع القراءة",
   "todayPortion": "ورد اليوم",
+  "startReading": "ابدأ القراءة",
+  "doneToday": "تم ورد اليوم",
+  "portionReadFor": "اقرأ لمدة {amount}",
+  "portionSummary": "{amount} · نحو {min} د",
+  "portionRangeAcross": "{surahFrom} {from} – {surahTo} {to}",
   "exploreReflect": "استكشف وتدبّر",
   "riverTitle": {
     "afterFajr": "نهر العائلة هذا الصباح",

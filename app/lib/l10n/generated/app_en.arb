@@ -330,6 +330,30 @@
   },
   "continueReading": "Continue reading",
   "todayPortion": "Today's portion",
+  "startReading": "Start reading",
+  "doneToday": "Done today",
+  "portionReadFor": "Read for {amount}",
+  "@portionReadFor": {
+    "placeholders": {
+      "amount": {}
+    }
+  },
+  "portionSummary": "{amount} · about {min} min",
+  "@portionSummary": {
+    "placeholders": {
+      "amount": {},
+      "min": {}
+    }
+  },
+  "portionRangeAcross": "{surahFrom} {from} – {surahTo} {to}",
+  "@portionRangeAcross": {
+    "placeholders": {
+      "from": {},
+      "surahFrom": {},
+      "surahTo": {},
+      "to": {}
+    }
+  },
   "exploreReflect": "Explore and reflect",
   "riverTitle_afterFajr": "This morning's family flow",
   "riverTitle_midday": "Today's family flow",
