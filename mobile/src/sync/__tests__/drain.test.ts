@@ -84,4 +84,14 @@ describe('drainOutbox', () => {
     expect(queue.find((w) => w.requestId === 'r1')).toMatchObject({ status: 'pending', attemptCount: 1 });
     expect(queue.find((w) => w.requestId === 'r2')).toMatchObject({ status: 'failed' });
   });
+
+  it.each([408, 425, 429])('retries a %i instead of dropping the write', async (status) => {
+    await enqueue(USER, write('r1'));
+    mockApi.mockRejectedValueOnce(new ApiError(status, 'busy', 'try later'));
+
+    const result = await drainOutbox(USER);
+
+    expect(result.failed).toBe(0);
+    expect((await allWrites(USER))[0]).toMatchObject({ status: 'pending', attemptCount: 1 });
+  });
 });

@@ -12,14 +12,14 @@ import { useSleepTimer } from '../audio/sleepTimer';
 import { clearQuranLockLocal } from '../features/quranLock/clearLocal';
 
 /**
- * Drops everything the signed-out user left behind (shared family phone).
- * The durable outbox is wiped asynchronously but never awaited: sign-out must
- * be instant, and per-account keys guarantee no cross-account replay even if a
- * write is mid-drain when the key is removed.
+ * Drops what the signed-out user left behind on screen (shared family phone).
+ * Unsynced writes are kept: each account has its own queue, so nobody else can
+ * replay them, and they are sent when that account next signs in. Reading done
+ * offline must still count. Only deleting the account wipes the queues.
  */
-export function resetSignedOutState(): void {
+export function resetSignedOutState(opts: { accountDeleted?: boolean } = {}): void {
   queryClient.clear();
-  void wipeAll();
+  if (opts.accountDeleted) void wipeAll();
   // Shared phone: the next person must not inherit a child's native lock.
   clearQuranLockLocal();
   usePlayer.getState().stop();

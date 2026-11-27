@@ -58,7 +58,7 @@ export function useDeleteAccount() {
       } catch {
         // The account is already gone; local state must still be cleared.
       } finally {
-        resetSignedOutState();
+        resetSignedOutState({ accountDeleted: true });
       }
     },
   });

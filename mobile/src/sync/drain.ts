@@ -73,6 +73,8 @@ async function send(write: QueuedWrite): Promise<void> {
 function isRetryable(error: unknown): boolean {
   if (!(error instanceof ApiError)) return true;
   if (error.status === 0) return error.code === 'offline'; // transport/timeout
+  // Timeout, too early, rate limited: the server asks to try again, so the write is kept.
+  if (error.status === 408 || error.status === 425 || error.status === 429) return true;
   return error.status >= 500;
 }
 

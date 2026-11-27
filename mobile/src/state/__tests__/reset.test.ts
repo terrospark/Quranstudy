@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { quranLockNative } from '../../native/quranLock';
 import { resetSignedOutState } from '../reset';
+import { wipeAll } from '../../sync/outbox';
 
 jest.mock('../../api/supabase', () => ({}));
 jest.mock('../../sync/outbox', () => ({ wipeAll: jest.fn(async () => undefined) }));
@@ -33,5 +34,19 @@ describe('resetSignedOutState quran lock', () => {
     expect(() => resetSignedOutState()).not.toThrow();
     (quranLockNative.clear as jest.Mock).mockRejectedValueOnce(new Error('async boom'));
     expect(() => resetSignedOutState()).not.toThrow();
+  });
+});
+
+describe('resetSignedOutState and unsynced writes', () => {
+  beforeEach(() => jest.clearAllMocks());
+
+  it('keeps the queue on sign-out, so reading done offline still counts at the next sign-in', () => {
+    resetSignedOutState();
+    expect(wipeAll).not.toHaveBeenCalled();
+  });
+
+  it('wipes the queue when the account is deleted', () => {
+    resetSignedOutState({ accountDeleted: true });
+    expect(wipeAll).toHaveBeenCalledTimes(1);
   });
 });

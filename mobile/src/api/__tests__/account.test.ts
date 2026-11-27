@@ -130,6 +130,7 @@ describe('useDeleteAccount', () => {
     });
     expect(apiMock).toHaveBeenCalledWith('/v1/me', { method: 'DELETE' });
     expect(order).toEqual(['delete', 'signOut', 'reset']);
+    expect(resetSignedOutState).toHaveBeenCalledWith({ accountDeleted: true });
   });
 
   it('still resolves and resets when signOut rejects', async () => {
