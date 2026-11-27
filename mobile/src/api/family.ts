@@ -47,6 +47,8 @@ export interface DailyPortionInput {
   amount: number;
   reminderTime: string | null;
   timezone: string;
+  /** A verse key to start the portion from; left out, the server keeps the current start. */
+  startPosition?: string;
 }
 
 export type DailyPortionDayStatus = 'done' | 'missed' | 'grace';
@@ -185,6 +187,7 @@ export function useSetDailyPortion(id: string | null) {
           amount: w.amount,
           reminder_time: w.reminderTime,
           timezone: w.timezone,
+          ...(w.startPosition ? { start_position: w.startPosition } : {}),
         },
       });
     },

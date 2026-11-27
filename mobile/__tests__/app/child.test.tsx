@@ -17,6 +17,7 @@ import { usePlayer } from '../../src/audio/player';
 import { config } from '../../src/config';
 import { haptics } from '../../src/haptics';
 import { useLearner } from '../../src/state/learner';
+import { useReaderPosition } from '../../src/state/readerPosition';
 import { palette } from '../../src/theme/palettes';
 import { useThemeSettings } from '../../src/theme/settings';
 import { waitFor } from '../../src/test-utils/waitFor';
@@ -121,6 +122,7 @@ beforeEach(() => {
     return {};
   });
   useLearner.setState({ learnerId: null });
+  useReaderPosition.setState({ lastReaderPath: null });
 });
 
 const writes = (method?: string) =>
@@ -360,6 +362,33 @@ describe('Daily goal sheet', () => {
     await waitFor(() => expect(writes('PUT')).toHaveLength(1));
     expect(writes('PUT')[0][1].body).toEqual({ unit: 'minutes', amount: 5, reminder_time: null, timezone: 'Asia/Karachi' });
     spy.mockRestore();
+  });
+
+  it('starts the portion from where the Learner is reading', async () => {
+    useReaderPosition.setState({ lastReaderPath: '/reader/67?verse=12' });
+    await render(wrap(<DailyGoal />));
+    expect(screen.getByText('Start from')).toBeTruthy();
+    await press("Where I'm reading");
+    await waitFor(() => expect(writes('PUT')).toHaveLength(1));
+    expect(writes('PUT')[0][1].body).toEqual({
+      unit: 'ayahs', amount: 5, reminder_time: '06:00', timezone: 'Asia/Dubai', start_position: '67:12',
+    });
+  });
+
+  it('starts the portion from a chosen surah', async () => {
+    await render(wrap(<DailyGoal />));
+    expect(screen.queryByRole('radio', { name: /An-Nas/ })).toBeNull();
+    await press('Choose a surah');
+    await fireEvent.press(screen.getByRole('radio', { name: /An-Nas/ }));
+    await waitFor(() => expect(writes('PUT')).toHaveLength(1));
+    expect(writes('PUT')[0][1].body.start_position).toBe('114:1');
+    expect(screen.queryByRole('radio', { name: /An-Nas/ })).toBeNull();
+  });
+
+  it('offers no start for a portion counted in minutes', async () => {
+    (useDailyPortion as jest.Mock).mockReturnValue(dailyPortionWith({ ...SETTINGS, unit: 'minutes' }));
+    await render(wrap(<DailyGoal />));
+    expect(screen.queryByText('Start from')).toBeNull();
   });
 
   it('flushes a pending stepper change when the sheet closes', async () => {

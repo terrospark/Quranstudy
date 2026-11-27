@@ -81,3 +81,9 @@ export function portionCard(
   const minutes = Math.max(1, Math.ceil((portion.keys.length * SECONDS_PER_AYAH) / 60));
   return { ...base, title: range, detail: copy.portionSummary(amountLabel, minutes), action, path: continuePath(portion) };
 }
+
+/** The verse key a reader path points at: '/reader/34?verse=18' is '34:18', '/reader/34' is '34:1'. */
+export function startKey(path: string | null): string | null {
+  const m = path ? /^\/reader\/(\d{1,3})(?:\?verse=(\d{1,3}))?/.exec(path) : null;
+  return m ? `${m[1]}:${m[2] ?? '1'}` : null;
+}

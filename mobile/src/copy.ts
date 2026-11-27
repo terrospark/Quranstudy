@@ -143,6 +143,31 @@ export const copy = Object.freeze({
   get dailyGoal() {
     return t("dailyGoal");
   },
+  get unitAyat() {
+    return t("unitAyat");
+  },
+  get unitPages() {
+    return t("unitPages");
+  },
+  get unitMinutes() {
+    return t("unitMinutes");
+  },
+  get decreaseAmount() {
+    return t("decreaseAmount");
+  },
+  get increaseAmount() {
+    return t("increaseAmount");
+  },
+  get startFrom() {
+    return t("startFrom");
+  },
+  get startWhereReading() {
+    return t("startWhereReading");
+  },
+  get chooseSurah() {
+    return t("chooseSurah");
+  },
+  amountPerDay: (amount: string) => t("amountPerDay", { amount }),
   get todaysGoal() {
     return t("todaysGoal");
   },

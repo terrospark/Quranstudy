@@ -79,6 +79,20 @@
     }
   },
   "dailyGoal": "Daily Portion",
+  "unitAyat": "Ayat",
+  "unitPages": "Pages",
+  "unitMinutes": "Minutes",
+  "amountPerDay": "{amount} a day",
+  "@amountPerDay": {
+    "placeholders": {
+      "amount": {}
+    }
+  },
+  "decreaseAmount": "Decrease amount",
+  "increaseAmount": "Increase amount",
+  "startFrom": "Start from",
+  "startWhereReading": "Where I'm reading",
+  "chooseSurah": "Choose a surah",
   "todaysGoal": "Today's portion",
   "goalDone": "Today's portion is done",
   "greeting": "Assalamu alaykum, {name}",

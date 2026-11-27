@@ -189,6 +189,7 @@ export const args: Args = {
     [12],
     [1234],
   ],
+  amountPerDay: [["7 pages"]],
   portionReadFor: [["10 minutes"]],
   portionSummary: [["5 ayat", 3]],
   portionRangeAcross: [["Saba", 53, "Fatir", 2]],
