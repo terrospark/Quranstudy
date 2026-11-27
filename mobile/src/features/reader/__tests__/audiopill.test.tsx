@@ -124,14 +124,12 @@ describe('ReaderHeader', () => {
     <ReaderHeader chapter={7} meta={araf} onClose={jest.fn()} {...extra} />
   );
 
-  it('has exactly back, the surah chip, map, more and close', async () => {
+  it('has exactly back, the surah chip and more: one way to the map, one way out', async () => {
     await render(wrap(header()));
     expect(screen.getAllByRole('button').map((b) => b.props.accessibilityLabel)).toEqual([
       'Back',
       "Al-A'raf, surah and juz map",
-      'Surah and juz map',
       'More',
-      'Close',
     ]);
   });
 
@@ -151,16 +149,15 @@ describe('ReaderHeader', () => {
     expect(screen.getByText('2/5')).toBeTruthy();
   });
 
-  it('the chip and the map button open the map, back and close leave', async () => {
+  it('the chip opens the map, back leaves', async () => {
     const onClose = jest.fn();
     await render(wrap(header({ onClose })));
     await fireEvent.press(screen.getByRole('button', { name: "Al-A'raf, surah and juz map" }));
     expect(router.push).toHaveBeenLastCalledWith('/reader/map');
-    await fireEvent.press(screen.getByRole('button', { name: 'Surah and juz map' }));
-    expect(router.push).toHaveBeenLastCalledWith('/reader/map');
+    expect(screen.queryByRole('button', { name: 'Surah and juz map' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Close' })).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: 'Back' }));
-    await fireEvent.press(screen.getByRole('button', { name: 'Close' }));
-    expect(onClose).toHaveBeenCalledTimes(2);
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 
   it('the chip names the surah that is playing when it is not the open one', async () => {

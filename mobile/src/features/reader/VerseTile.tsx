@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { memo, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { PixelRatio, Pressable, Share, StyleSheet, View } from 'react-native';
+import { PixelRatio, Pressable, StyleSheet, View } from 'react-native';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import Animated, { useAnimatedProps } from 'react-native-reanimated';
 import Svg, { Circle } from 'react-native-svg';
@@ -298,7 +298,6 @@ interface VerseTileProps {
   /** One-tap play/pause from this ayah. */
   onPlayAyah?: (verseKey: string) => void;
   /** One-tap 5x loop from this ayah. */
-  onLoopAyah?: (verseKey: string) => void;
 }
 
 /** One ayah: a right-to-left wrap of word cells, the ayah ring and the translation. */
@@ -321,7 +320,6 @@ export const VerseTile = memo(function VerseTile({
   highlightStyle = 'box',
   knownLemmas,
   onPlayAyah,
-  onLoopAyah,
 }: VerseTileProps) {
   const j = useJariya();
   const readerColors = readingStyleColors(readerStyle, j);
@@ -511,64 +509,6 @@ export const VerseTile = memo(function VerseTile({
                   <Icon name={activePlaying ? 'pause' : 'play'} size={13} color={activePlaying ? hl.accent : glossMutedColor} />
                 </Pressable>
               )}
-              {onLoopAyah && (
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={`Loop ayah ${verse.verseKey}`}
-                  onPress={(event) => {
-                    event.stopPropagation();
-                    onLoopAyah(verse.verseKey);
-                  }}
-                  hitSlop={6}
-                  style={[
-                    styles.quickActionHit,
-                    { backgroundColor: repeating ? withAlpha(hl.accent, 0.16) : withAlpha(wordTextColor, 0.05) },
-                  ]}
-                >
-                  <Text maxFontSizeMultiplier={1} style={[styles.loopBadgeText, { color: repeating ? hl.accent : glossMutedColor }]}>
-                    5×
-                  </Text>
-                </Pressable>
-              )}
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={`Open tafsir for ayah ${verse.verseKey}`}
-                onPress={(event) => {
-                  event.stopPropagation();
-                  router.push(`/reader/tafsir?key=${verse.verseKey}` as never);
-                }}
-                hitSlop={6}
-                style={[styles.quickActionHit, { backgroundColor: withAlpha(wordTextColor, 0.05) }]}
-              >
-                <Icon name="tafsir" size={16} color={glossMutedColor} />
-              </Pressable>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={`Words and roots for ayah ${verse.verseKey}`}
-                onPress={(event) => {
-                  event.stopPropagation();
-                  router.push(`/reader/ayah-words?key=${verse.verseKey}` as never);
-                }}
-                hitSlop={6}
-                style={[styles.quickActionHit, { backgroundColor: withAlpha(wordTextColor, 0.05) }]}
-              >
-                <Icon name="list" size={16} color={glossMutedColor} />
-              </Pressable>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={`Share or copy ayah ${verse.verseKey}`}
-                onPress={(event) => {
-                  event.stopPropagation();
-                  const arabic = verse.textUthmani || words.map((w) => w.textUthmani).join(' ');
-                  const eng = translations[0]?.text ?? '';
-                  const msg = eng ? `${arabic}\n\n“${eng}”\n— Qur’an ${verse.verseKey}` : `${arabic}\n— Qur’an ${verse.verseKey}`;
-                  void Share.share({ message: msg });
-                }}
-                hitSlop={6}
-                style={[styles.quickActionHit, { backgroundColor: withAlpha(wordTextColor, 0.05) }]}
-              >
-                <Icon name="share" size={15} color={glossMutedColor} />
-              </Pressable>
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={`More actions for ayah ${verse.verseKey}`}
@@ -745,10 +685,6 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  loopBadgeText: {
-    fontFamily: 'Inter-SemiBold',
-    fontSize: 10.5,
   },
   wrap: { flexDirection: 'row-reverse', flexWrap: 'wrap', alignItems: 'center', columnGap: 10, rowGap: 10 },
   markedWord: { borderRadius: 12 },

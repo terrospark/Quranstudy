@@ -81,9 +81,6 @@ export function ReaderHeaderSwift({ chapter, meta, onClose, portion, onTafsir, o
           <SwiftIconButton hitArea systemImage="text.book.closed" label={copy.readerTafsir} color={ink} onPress={onTafsir} />
         )}
         {!isMushaf && (
-          <SwiftIconButton hitArea systemImage="map" label={copy.readerMap} color={ink} onPress={() => router.push('/reader/map')} />
-        )}
-        {!isMushaf && (
           <SwiftIconButton
             hitArea
             systemImage="ellipsis"
@@ -92,7 +89,6 @@ export function ReaderHeaderSwift({ chapter, meta, onClose, portion, onTafsir, o
             onPress={() => showReaderMenu(readerMenuItems({ showTranslation, setShowTranslation, push: (p) => router.push(p as never), onVoice }))}
           />
         )}
-        {!isMushaf && <SwiftIconButton hitArea systemImage="xmark" label={copy.readerClose} color={ink} onPress={onClose} />}
       </ChromeHost>
     </Glass>
   );

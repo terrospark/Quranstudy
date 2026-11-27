@@ -462,10 +462,10 @@ describe('reader screen', () => {
 
   it('closes to the Read tab when there is no history', async () => {
     await render(wrap(<ReaderScreen chapter={1} />));
-    await fireEvent.press(screen.getByRole('button', { name: 'Close' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Back' }));
     expect(router.replace).toHaveBeenCalledWith('/read');
     (router.canGoBack as jest.Mock).mockReturnValueOnce(true);
-    await fireEvent.press(screen.getByRole('button', { name: 'Close' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Back' }));
     expect(router.replace).toHaveBeenCalledWith('/read');
   });
 
@@ -840,7 +840,7 @@ describe('reader chrome by platform', () => {
     mockSwift = false;
     await render(wrap(<ReaderScreen chapter={1} />));
     expect(screen.queryAllByTestId('chrome-bar')).toHaveLength(0);
-    for (const name of ['Back', 'Close', 'Play', 'Bookmark', 'Reader settings']) expect(screen.getByRole('button', { name })).toBeTruthy();
+    for (const name of ['Back', 'Play', 'Bookmark', 'Reader settings']) expect(screen.getByRole('button', { name })).toBeTruthy();
   });
 });
 
@@ -1155,13 +1155,14 @@ describe('user-friendly reader controls', () => {
     expect(actions.playWord).toHaveBeenCalledWith('https://audio/1:1:2.mp3');
     expect(router.push).not.toHaveBeenCalled();
 
-    // 1-tap 5x Loop on Ayah 1:2
-    await fireEvent.press(screen.getByRole('button', { name: 'Loop ayah 1:2' }));
-    expect(actions.playChapter).toHaveBeenCalledWith(1, recitation, '1:2', {
-      range: 'ayah',
-      prefs: { repeatAyah: 5, repeatRange: 1, rate: 0.75, translationAudio: false },
-      meta: { surahName: 'Al-Fatihah', reciterName: 'Mishari Rashid al-`Afasy' },
-    });
+    // Each ayah shows two buttons, play and more; the rest live in the ayah sheet.
+    expect(screen.getByRole('button', { name: 'Play ayah 1:2' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Loop ayah 1:2' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Open tafsir for ayah 1:2' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Words and roots for ayah 1:2' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Share or copy ayah 1:2' })).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'More actions for ayah 1:2' }));
+    expect(router.push).toHaveBeenCalledWith('/reader/ayah?key=1:2');
   });
 
   it('keeps the Mushaf pager scrollable, with no page zoom, and clears the 2-line header', async () => {

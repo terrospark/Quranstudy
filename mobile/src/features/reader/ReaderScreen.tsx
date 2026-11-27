@@ -191,18 +191,6 @@ export function ReaderScreen({ chapter, initialVerse, initialPage, initialPrint 
     },
     [chapter, recitation, nowPlayingMeta],
   );
-  const onLoopAyah = useCallback(
-    (verseKey: string) => {
-      if (!recitation) return;
-      void haptics.select();
-      void usePlayer.getState().playChapter(chapter, recitation, verseKey, {
-        range: 'ayah',
-        prefs: { repeatAyah: 5, repeatRange: 1, rate: 0.75, translationAudio: false },
-        meta: nowPlayingMeta,
-      });
-    },
-    [chapter, recitation, nowPlayingMeta],
-  );
 
   // While this reader is open it saves its own place; the player follows the recitation only after.
   useEffect(() => markReaderMounted(chapter), [chapter]);
@@ -477,12 +465,11 @@ export function ReaderScreen({ chapter, initialVerse, initialPage, initialPrint 
             fadeMs={fadeMs}
             onMarkDone={onMarkDone}
             onPlayAyah={onPlayAyah}
-            onLoopAyah={onLoopAyah}
             learnerId={learnerId}
             knownLemmas={knownLemmas}
           />
     ),
-    [layout, meta, chapter, showBismillah, fontScale, script, readerStyle, readerColors.text, showTranslation, showWordMeanings, showTransliteration, recallMode, pronounceOnTap, tajweed, translationScale, highlightStyle, dailyPortionMark, fadeMs, highlightedStartingVerseKey, onMarkDone, onPlayAyah, onLoopAyah, learnerId, knownLemmas],
+    [layout, meta, chapter, showBismillah, fontScale, script, readerStyle, readerColors.text, showTranslation, showWordMeanings, showTransliteration, recallMode, pronounceOnTap, tajweed, translationScale, highlightStyle, dailyPortionMark, fadeMs, highlightedStartingVerseKey, onMarkDone, onPlayAyah, learnerId, knownLemmas],
   );
 
   const studyQuickBar = useMemo(() => {
