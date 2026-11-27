@@ -363,9 +363,20 @@ describe('Today in SwiftUI', () => {
 
   it('leaves room under the content for the tab bar and the home indicator', async () => {
     usePlayer.setState({ chapter: null, playing: false });
-    await render(ui);
-    // useTabContentInset() is 0 on an iOS 26 phone (the system insets its own bar); insets.bottom 0 in this harness.
-    expect(screen.getByTestId('swift-bottom-clearance').props.minLength).toBe(16);
+    const glass = jest.requireMock('expo-glass-effect').isLiquidGlassAvailable as jest.Mock;
+    glass.mockReturnValue(true);
+    try {
+      await render(ui);
+      // useTabContentInset() is 0 on an iOS 26 phone (the system insets its own bar); insets.bottom 0 in this harness.
+      expect(screen.getByTestId('swift-bottom-clearance').props.minLength).toBe(16);
+      await screen.unmount();
+      // Without the system's glass bar Jariya's floating bar (56 + 12) sits over the content.
+      glass.mockReturnValue(false);
+      await render(ui);
+      expect(screen.getByTestId('swift-bottom-clearance').props.minLength).toBe(84);
+    } finally {
+      glass.mockReturnValue(false);
+    }
   });
 });
 

@@ -8,11 +8,11 @@ import { type as font } from '../../theme/type';
 import { Glass } from '../Glass';
 import { Icon, type IconName } from '../icons';
 import { useLayout } from '../primitives/useLayout';
-import { TAB_ITEMS, TABLET_BAR_GAP, TABLET_BAR_HEIGHT } from './tabItems';
+import { TAB_ITEMS, FLOATING_BAR_GAP, FLOATING_BAR_HEIGHT } from './tabItems';
 import { MAX_FONT_SCALE } from '../../theme/type';
 
 const ICON = 26;
-const INDICATOR_HEIGHT = TABLET_BAR_HEIGHT - 8;
+const INDICATOR_HEIGHT = FLOATING_BAR_HEIGHT - 8;
 
 function TabGlyph({ sf, icon, color, size }: { sf: string; icon: IconName; color: string; size: number }) {
   if (Platform.OS === 'ios') {
@@ -22,12 +22,12 @@ function TabGlyph({ sf, icon, color, size }: { sf: string; icon: IconName; color
 }
 
 /**
- * The bottom tab bar on iPad, drawn like the phone's iOS 26 bar: a floating chrome-glass pill
- * spanning the window inside the page margin, whose four tabs share the width, the selected one on a tabActive capsule, and a separate
- * round Search button the bar's height. iPadOS puts the system bar at the top; this one stays
- * at the bottom, where the reference has it. It never minimises.
+ * Jariya's own bottom tab bar: a floating chrome-glass pill spanning the window inside the page
+ * margin, whose tabs share the width, the selected one on a tabActive capsule. It is the bar
+ * everywhere the system does not draw a Liquid Glass one at the bottom: Android, older iOS,
+ * glass reduced, and iPad (where iPadOS puts the system bar at the top). It never minimises.
  */
-export function TabletTabBar({ state, emitter, navigateToTab, insets }: BottomTabBarProps) {
+export function FloatingTabBar({ state, emitter, navigateToTab, insets }: BottomTabBarProps) {
   const j = useJariya();
   const { margin } = useLayout();
   const byName = new Map(state.routes.map((r) => [r.name, r]));
@@ -45,12 +45,12 @@ export function TabletTabBar({ state, emitter, navigateToTab, insets }: BottomTa
 
   return (
     <View
-      testID="tablet-tab-bar"
+      testID="floating-tab-bar"
       pointerEvents="box-none"
-      style={[styles.root, { bottom: insets.bottom + TABLET_BAR_GAP, paddingHorizontal: margin }]}
+      style={[styles.root, { bottom: insets.bottom + FLOATING_BAR_GAP, paddingHorizontal: margin }]}
     >
-      <View accessibilityRole="tablist" testID="tablet-tab-row" style={styles.row}>
-        <Glass kind="chrome" strength="bar" radius={TABLET_BAR_HEIGHT / 2} testID="tablet-tab-pill" style={styles.pill}>
+      <View accessibilityRole="tablist" testID="floating-tab-row" style={styles.row}>
+        <Glass kind="chrome" strength="bar" radius={FLOATING_BAR_HEIGHT / 2} testID="floating-tab-pill" style={styles.pill}>
           {TAB_ITEMS.map((t) => {
             const selected = t.name === current;
             const color = selected ? j.tabActiveInk : j.muted;
@@ -65,7 +65,13 @@ export function TabletTabBar({ state, emitter, navigateToTab, insets }: BottomTa
               >
                 {selected && <View testID="tab-indicator" style={[styles.indicator, { backgroundColor: j.tabActive }]} />}
                 <TabGlyph sf={selected ? t.sfSelected : t.sf} icon={t.icon} color={color} size={ICON} />
-                <Text maxFontSizeMultiplier={MAX_FONT_SCALE} numberOfLines={2} style={[styles.label, { color }]}>
+                <Text
+                  maxFontSizeMultiplier={MAX_FONT_SCALE}
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.6}
+                  style={[styles.label, { color }]}
+                >
                   {t.label}
                 </Text>
               </Pressable>
@@ -80,8 +86,9 @@ export function TabletTabBar({ state, emitter, navigateToTab, insets }: BottomTa
 const styles = StyleSheet.create({
   root: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
   row: { width: '100%', flexDirection: 'row', alignItems: 'center', gap: 8 },
-  pill: { flex: 1, minHeight: TABLET_BAR_HEIGHT, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 4 },
-  tab: { flex: 1, minHeight: INDICATOR_HEIGHT, alignItems: 'center', justifyContent: 'center', gap: 2, paddingVertical: 4 },
-  indicator: { position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, borderRadius: INDICATOR_HEIGHT / 2 },
-  label: { fontFamily: font.uiMedium, fontSize: 11 },
+  pill: { flex: 1, minHeight: FLOATING_BAR_HEIGHT, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 4 },
+  tab: { flex: 1, minWidth: 0, minHeight: INDICATOR_HEIGHT, alignItems: 'center', justifyContent: 'center', gap: 2, paddingVertical: 4, paddingHorizontal: 2 },
+  // start/end, so nothing on the capsule is pinned to a physical side.
+  indicator: { position: 'absolute', top: 0, bottom: 0, start: 0, end: 0, borderRadius: INDICATOR_HEIGHT / 2 },
+  label: { fontFamily: font.uiMedium, fontSize: 11, alignSelf: 'stretch', textAlign: 'center' },
 });

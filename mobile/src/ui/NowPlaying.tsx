@@ -1,7 +1,7 @@
 import { router, usePathname } from 'expo-router';
 import { NativeTabs } from 'expo-router/native-tabs';
 import { useEffect } from 'react';
-import { Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { AccessibleText as Text } from './AccessibleText';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -16,17 +16,15 @@ import { useJariya } from '../theme/theme';
 import { useA11y } from './a11y';
 import { Glass } from './Glass';
 import { ProgressLine } from './ProgressLine';
-import { liquidGlassAvailable } from './native/liquidGlass';
+import { useLiquidGlass } from './native/liquidGlass';
 import { useLayout } from './primitives/useLayout';
-import { TABLET_BAR_GAP, TABLET_BAR_HEIGHT } from './tabs/tabItems';
+import { FLOATING_BAR_GAP, FLOATING_BAR_HEIGHT } from './tabs/tabItems';
 import { MAX_FONT_SCALE } from '../theme/type';
 
 const HEIGHT = 56;
 const GAP = 8;
 const SLIDE = 80;
 const SIDE = 12;
-/** Where the system tab bar's top edge is, above the safe area, when it is the stock one. */
-const FALLBACK_BAR = Platform.select({ ios: 49, android: 80, default: 56 });
 
 /** True when a surah is loaded and its own reader is not the focused screen. */
 export function nowPlayingVisible(player: { chapter: number | null }, focusedRoute: string): boolean {
@@ -34,15 +32,16 @@ export function nowPlayingVisible(player: { chapter: number | null }, focusedRou
 }
 
 /**
- * Extra space tab screens leave under their content. On a tablet Jariya draws the bar, so
- * its clearance plus the floating pill's; on a phone only the pill's, and none when the
- * system accessory insets the content itself.
+ * Extra space tab screens leave under their content. Where Jariya draws the bar (see the tab
+ * layout), its clearance plus the floating pill's; none under the system's Liquid Glass bar,
+ * which insets the content itself, accessory included.
  */
 export function useTabContentInset(): number {
   const loaded = usePlayer((s) => s.chapter != null);
   const { isTablet } = useLayout();
-  if (isTablet) return TABLET_BAR_HEIGHT + TABLET_BAR_GAP + (loaded ? HEIGHT + GAP : 0);
-  return !liquidGlassAvailable() && loaded ? HEIGHT + GAP : 0;
+  const systemBar = useLiquidGlass() && !isTablet;
+  if (systemBar) return 0;
+  return FLOATING_BAR_HEIGHT + FLOATING_BAR_GAP + (loaded ? HEIGHT + GAP : 0);
 }
 
 /** Content of the system's bottom accessory (Liquid Glass); the system draws and places it. */
@@ -58,7 +57,7 @@ export function NowPlayingAccessory({ reciterId }: { reciterId: ReciterId }) {
   );
 }
 
-/** The floating pill: tablets (above Jariya's bar) and devices without Liquid Glass. */
+/** The floating pill, above Jariya's floating bar: wherever the system does not draw the bar. */
 export function NowPlaying({ reciterId }: { reciterId: ReciterId }) {
   const pathname = usePathname();
   const chapter = usePlayer((s) => s.chapter);
@@ -69,7 +68,6 @@ export function NowPlaying({ reciterId }: { reciterId: ReciterId }) {
 /** `reciterId` is the reader's, so the recitation (cached by the reader that started it) gives the length. */
 function Pill({ chapter, reciterId }: { chapter: number; reciterId: ReciterId }) {
   const insets = useSafeAreaInsets();
-  const { isTablet } = useLayout();
   const { reduceMotion } = useA11y();
   const shown = useSharedValue(0);
   useEffect(() => {
@@ -79,7 +77,7 @@ function Pill({ chapter, reciterId }: { chapter: number; reciterId: ReciterId })
     opacity: shown.value,
     transform: [{ translateY: reduceMotion ? 0 : (1 - shown.value) * SLIDE }],
   }));
-  const bottom = insets.bottom + GAP + (isTablet ? TABLET_BAR_GAP + TABLET_BAR_HEIGHT : FALLBACK_BAR);
+  const bottom = insets.bottom + GAP + FLOATING_BAR_GAP + FLOATING_BAR_HEIGHT;
 
   return (
     <Animated.View testID="now-playing" pointerEvents="box-none" style={[styles.wrap, { bottom }, enter]}>

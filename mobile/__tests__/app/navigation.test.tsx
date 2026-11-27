@@ -171,10 +171,23 @@ describe('four-tab navigation', () => {
     expect(rootStack(r)).toEqual(['settings', 'family/index']);
   });
 
-  it('the /search deep link lands on Today on a phone, where Search is left out of the MVP', async () => {
-    await renderRouter(routes, { initialUrl: '/search' });
-    await until(() => screen.getByText('Today screen'));
-    expect(screen.queryByText('Search for a word, phrase, or surah name.')).toBeNull();
+  it('the /search deep link lands on Today under the system tab bar, where Search is left out of the MVP', async () => {
+    const glass = jest.requireMock('expo-glass-effect').isLiquidGlassAvailable as jest.Mock;
+    glass.mockReturnValue(true);
+    try {
+      await renderRouter(routes, { initialUrl: '/search' });
+      await until(() => screen.getByText('Today screen'));
+      expect(screen.queryByText('Search for a word, phrase, or surah name.')).toBeNull();
+    } finally {
+      glass.mockReturnValue(false);
+    }
+  });
+
+  it('the /search deep link still opens Search on a phone with the floating bar, though it has no tab', async () => {
+    const r = await renderRouter(routes, { initialUrl: '/search' });
+    await until(() => screen.getByText('Search for a word, phrase, or surah name.'));
+    expect(screen).toHavePathname('/search');
+    expect(rootStack(r)).toEqual(['(tabs)']);
   });
 
   it('the /search deep link still opens Search on a tablet, though it has no tab', async () => {

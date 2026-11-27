@@ -3,11 +3,14 @@ import { Platform, StyleSheet, View, type StyleProp, type ViewStyle } from 'reac
 import { BlurView } from 'expo-blur';
 import { GlassView } from 'expo-glass-effect';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
+import { withAlpha } from '../theme/contrast';
 import { useJariya } from '../theme/theme';
 import { useGlassOn } from './a11y';
 import { useLiquidGlass } from './native/liquidGlass';
 
 const INTENSITY = { bar: 60, card: 55, sheet: 80 } as const;
+/** Enough of the page shows through to read as glass; text on the bar keeps its contrast. */
+const ANDROID_CHROME_ALPHA = 0.9;
 
 interface GlassProps {
   /**
@@ -71,9 +74,18 @@ function ChromeGlass({ strength = 'card', radius = 20, style, children, testID }
   const tint = j.dark ? 'systemChromeMaterialDark' : 'systemChromeMaterialLight';
   const frame = useFrame(radius);
 
+  if (!glassOn) return <SolidChrome radius={radius} style={style} testID={testID}>{children}</SolidChrome>;
+
   // A live BlurView re-samples the backdrop every frame and is very expensive on Android,
-  // especially over scrolling Mushaf text. Use the solid surface there; iOS keeps its glass.
-  if (!glassOn || Platform.OS !== 'ios') return <SolidChrome radius={radius} style={style} testID={testID}>{children}</SolidChrome>;
+  // especially over scrolling Mushaf text. There the bar is a translucent card with the same
+  // edge and shadow, and no blur; iOS keeps its glass.
+  if (Platform.OS !== 'ios') {
+    return (
+      <View testID={testID} style={[frame, { backgroundColor: withAlpha(j.card, ANDROID_CHROME_ALPHA) }, style]}>
+        {children}
+      </View>
+    );
+  }
 
   if (liquid) {
     return (

@@ -1,4 +1,4 @@
-import { AccessibilityInfo, AppState, StyleSheet, Text } from 'react-native';
+import { AccessibilityInfo, AppState, Platform, StyleSheet, Text } from 'react-native';
 import { render, screen, act, waitFor } from '@testing-library/react-native';
 import { cancelAnimation, withRepeat } from 'react-native-reanimated';
 import { isLiquidGlassAvailable } from 'expo-glass-effect';
@@ -6,6 +6,7 @@ import { Glass } from '../Glass';
 import { resetA11yForTests } from '../a11y';
 import { Shimmer, ShimmerList } from '../Shimmer';
 import { palette } from '../../theme/palettes';
+import { withAlpha } from '../../theme/contrast';
 import { useThemeSettings } from '../../theme/settings';
 
 jest.mock('react-native-reanimated', () => {
@@ -51,7 +52,10 @@ beforeEach(async () => {
     useThemeSettings.setState({ family: 'noor', appearance: 'dark', reduceGlass: false });
   });
 });
-afterEach(() => jest.restoreAllMocks());
+afterEach(() => {
+  jest.restoreAllMocks();
+  Platform.OS = 'ios';
+});
 
 describe('Glass', () => {
   it('card kind paints a solid surface without blur', async () => {
@@ -74,6 +78,35 @@ describe('Glass', () => {
     );
     expect(screen.getByTestId('g-blur')).toBeTruthy();
     expect(screen.getByTestId('g')).toBeTruthy();
+  });
+
+  it('paints a translucent card surface for chrome on Android', async () => {
+    Platform.OS = 'android';
+    await render(
+      <Glass testID="g" kind="chrome" strength="bar">
+        <Text>hi</Text>
+      </Glass>,
+    );
+    const j = palette('noor', true);
+    // No live blur on Android: it re-samples the backdrop every frame.
+    expect(screen.queryByTestId('g-blur')).toBeNull();
+    const s = StyleSheet.flatten(screen.getByTestId('g').props.style);
+    expect(s.backgroundColor).toBe(withAlpha(j.card, 0.9));
+    expect(s.borderColor).toBe(j.glassEdge);
+  });
+
+  it('paints a solid surface when glass is reduced', async () => {
+    await act(async () => {
+      useThemeSettings.setState({ reduceGlass: true });
+    });
+    const j = palette('noor', true);
+    for (const os of ['android', 'ios'] as const) {
+      Platform.OS = os;
+      await render(<Glass testID="g" kind="chrome" strength="bar" />);
+      expect(screen.queryByTestId('g-blur')).toBeNull();
+      expect(StyleSheet.flatten(screen.getByTestId('g').props.style).backgroundColor).toBe(j.surface);
+      await screen.unmount();
+    }
   });
 
   it('falls back to a plain surface when reduceGlass is set', async () => {

@@ -10,7 +10,7 @@ import type { AudioEngine, EngineStatus } from '../../audio/engine';
 import { setEngine, usePlayer } from '../../audio/player';
 import { useA11y } from '../a11y';
 import { NowPlaying, NowPlayingAccessory, nowPlayingVisible, useTabContentInset } from '../NowPlaying';
-import { TABLET_BAR_GAP, TABLET_BAR_HEIGHT } from '../tabs/tabItems';
+import { FLOATING_BAR_GAP, FLOATING_BAR_HEIGHT } from '../tabs/tabItems';
 
 jest.mock('react-native-reanimated', () => {
   const actual = jest.requireActual('react-native-reanimated');
@@ -166,11 +166,12 @@ describe('NowPlaying', () => {
     expect(screen.getByText('Surah 2')).toBeTruthy();
   });
 
-  it('the fallback pill sits above the system bar', async () => {
+  it('on a phone the floating pill sits above the floating bar', async () => {
     usePlayer.setState({ chapter: 2, verseKey: '2:5', playing: true, ...actions });
     await render(wrap(<NowPlaying reciterId={7} />));
-    // iOS tab bar 49 + safe area 34 + gap 8.
-    expect(StyleSheet.flatten(screen.getByTestId('now-playing').props.style).bottom).toBe(49 + insets.bottom + 8);
+    expect(StyleSheet.flatten(screen.getByTestId('now-playing').props.style).bottom).toBe(
+      insets.bottom + FLOATING_BAR_GAP + FLOATING_BAR_HEIGHT + 8,
+    );
   });
 
   it('on a tablet the floating pill sits above the tablet bar', async () => {
@@ -178,7 +179,7 @@ describe('NowPlaying', () => {
     usePlayer.setState({ chapter: 2, verseKey: '2:5', playing: true, ...actions });
     await render(wrap(<NowPlaying reciterId={7} />));
     expect(StyleSheet.flatten(screen.getByTestId('now-playing').props.style).bottom).toBe(
-      insets.bottom + TABLET_BAR_GAP + TABLET_BAR_HEIGHT + 8,
+      insets.bottom + FLOATING_BAR_GAP + FLOATING_BAR_HEIGHT + 8,
     );
   });
 
@@ -295,9 +296,9 @@ describe('useTabContentInset', () => {
     mockWidth = 1194;
     (isLiquidGlassAvailable as jest.Mock).mockReturnValue(true);
     await render(wrap(<Probe />));
-    expect(screen.getByText(String(TABLET_BAR_HEIGHT + TABLET_BAR_GAP))).toBeTruthy();
+    expect(screen.getByText(String(FLOATING_BAR_HEIGHT + FLOATING_BAR_GAP))).toBeTruthy();
     await act(async () => usePlayer.setState({ chapter: 2, verseKey: '2:1' }));
-    expect(screen.getByText(String(TABLET_BAR_HEIGHT + TABLET_BAR_GAP + 64))).toBeTruthy();
+    expect(screen.getByText(String(FLOATING_BAR_HEIGHT + FLOATING_BAR_GAP + 64))).toBeTruthy();
   });
 
   it('is 0 when Liquid Glass is available', async () => {
@@ -307,11 +308,11 @@ describe('useTabContentInset', () => {
     expect(screen.getByText('0')).toBeTruthy();
   });
 
-  it('reserves the pill height otherwise', async () => {
+  it('on a phone with the floating bar clears the bar, and the pill too once a surah is loaded', async () => {
     await render(wrap(<Probe />));
-    expect(screen.getByText('0')).toBeTruthy();
+    expect(screen.getByText(String(FLOATING_BAR_HEIGHT + FLOATING_BAR_GAP))).toBeTruthy();
     await act(async () => usePlayer.setState({ chapter: 2, verseKey: '2:1' }));
-    expect(screen.getByText('64')).toBeTruthy();
+    expect(screen.getByText(String(FLOATING_BAR_HEIGHT + FLOATING_BAR_GAP + 64))).toBeTruthy();
   });
 });
 

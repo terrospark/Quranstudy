@@ -28,5 +28,5 @@ export const TAB_ITEMS: readonly TabItem[] = [
 /** Routes that stay in the tab navigator, so links to them still open, but have no tab. */
 export const HIDDEN_TABS: readonly ('journey' | 'search')[] = ['journey', 'search'];
 
-export const TABLET_BAR_HEIGHT = 56;
-export const TABLET_BAR_GAP = 12;
+export const FLOATING_BAR_HEIGHT = 56;
+export const FLOATING_BAR_GAP = 12;
