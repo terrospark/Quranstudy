@@ -34,9 +34,8 @@ export function useOpenedSurah({ chapter, page, enabled, script, listRef, viewTo
 } {
   const [held, setHeld] = useState(enabled);
   const release = useCallback(() => setHeld(false), []);
-  useEffect(() => {
-    if (currentPage !== page) setHeld(false);
-  }, [currentPage, page]);
+  // The page moved on: let go for good (set while rendering, so no frame shows the stale surah).
+  if (held && currentPage !== page) setHeld(false);
 
   const { data } = useVersesByPage(page, undefined, mushafEdition(script));
   const lines = useMemo(
