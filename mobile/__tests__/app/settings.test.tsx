@@ -202,7 +202,8 @@ it('clears the cache, player and per-user state on sign-out', async () => {
   await fireEvent.press(screen.getByRole('button', { name: 'Profile and settings' }));
   await confirmSignOut();
   // The guest Today stays mounted and refetches public content; nothing of the old user may remain.
-  const PUBLIC = ['chapters', 'verses', 'reflection', 'roots'];
+  // 'quran-lessons' is the course outline, the same for everyone; a learner's progress in it is keyed apart.
+  const PUBLIC = ['chapters', 'verses', 'reflection', 'roots', 'quran-lessons'];
   await until(() => {
     const kept = queryClient
       .getQueryCache()

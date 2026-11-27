@@ -6,6 +6,26 @@
   "tabLearn": "Learn",
   "tabMemorize": "Memorize",
   "qiblaLink": "Qibla",
+  "daysCount": "{n, plural, one {# day} other {# days}}",
+  "@daysCount": {
+    "placeholders": {
+      "n": {}
+    }
+  },
+  "firstLessonCard": "Your first lesson, {min} minutes",
+  "@firstLessonCard": {
+    "placeholders": {
+      "min": {}
+    }
+  },
+  "nextLessonCard": "Next lesson, {min} minutes",
+  "@nextLessonCard": {
+    "placeholders": {
+      "min": {}
+    }
+  },
+  "reviewStrengthen": "Review and strengthen",
+  "explore": "Explore",
   "searchPlaceholder": "Search the Qur’an",
   "journey": "Progress",
   "journeyTagline": "Build your connection with the Quran, one day at a time.",
