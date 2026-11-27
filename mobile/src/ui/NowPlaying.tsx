@@ -1,7 +1,7 @@
 import { router, usePathname } from 'expo-router';
 import { NativeTabs } from 'expo-router/native-tabs';
 import { useEffect } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import { AccessibleText as Text } from './AccessibleText';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -34,14 +34,18 @@ export function nowPlayingVisible(player: { chapter: number | null }, focusedRou
 /**
  * Extra space tab screens leave under their content. Where Jariya draws the bar (see the tab
  * layout), its clearance plus the floating pill's; none under the system's Liquid Glass bar,
- * which insets the content itself, accessory included.
+ * which insets the content itself, accessory included. Android draws edge to edge and its scroll
+ * views do not inset themselves, so there the system navigation bar under the floating bar counts
+ * too. For tab screens only: a screen pushed above the tabs has no bar to clear.
  */
 export function useTabContentInset(): number {
   const loaded = usePlayer((s) => s.chapter != null);
   const { isTablet } = useLayout();
+  const insets = useSafeAreaInsets();
   const systemBar = useLiquidGlass() && !isTablet;
   if (systemBar) return 0;
-  return FLOATING_BAR_HEIGHT + FLOATING_BAR_GAP + (loaded ? HEIGHT + GAP : 0);
+  const system = Platform.OS === 'android' ? insets.bottom : 0;
+  return FLOATING_BAR_HEIGHT + FLOATING_BAR_GAP + system + (loaded ? HEIGHT + GAP : 0);
 }
 
 /** Content of the system's bottom accessory (Liquid Glass); the system draws and places it. */

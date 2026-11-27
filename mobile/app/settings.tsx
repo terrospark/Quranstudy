@@ -16,7 +16,6 @@ import { useThemeSettings } from '../src/theme/settings';
 import { useJariya } from '../src/theme/theme';
 import { LargeTitle } from '../src/ui/LargeTitle';
 import { SegmentedControl } from '../src/ui/native/SegmentedControl';
-import { useTabContentInset } from '../src/ui/NowPlaying';
 import { Card } from '../src/ui/primitives/Card';
 import { Column } from '../src/ui/primitives/Column';
 import { Row } from '../src/ui/primitives/Row';
@@ -61,7 +60,6 @@ function Control({ children }: { children: ReactNode }) {
 
 export function SettingsNative() {
   const j = useJariya();
-  const contentInset = useTabContentInset();
   const guest = useIsGuest();
   const activeId = useActiveLearnerId();
   const stats = useReadingStats(activeId);
@@ -72,7 +70,6 @@ export function SettingsNative() {
   return (
     <LargeTitle
       title={copy.settingsTitle}
-      bottomInset={contentInset}
       top={
         <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={leave} style={styles.back}>
           <Text style={[styles.backText, { color: j.accent }]}>‹ Back</Text>

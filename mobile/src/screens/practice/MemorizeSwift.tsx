@@ -52,14 +52,14 @@ export function MemorizeSwift({ showBack = false }: { showBack?: boolean } = {})
 
   if (!me.data && me.error) {
     return (
-      <SwiftScreen title="Memorize" column="narrow" leading={leading} trailing={trailing} onRefresh={refresh} testID="memorize-swift">
+      <SwiftScreen title="Memorize" column="narrow" pushed={showBack} leading={leading} trailing={trailing} onRefresh={refresh} testID="memorize-swift">
         <SwiftError error={me.error} onRetry={() => void me.refetch()} />
       </SwiftScreen>
     );
   }
   if (me.data && !learnerId) {
     return (
-      <SwiftScreen title="Memorize" column="narrow" leading={leading} trailing={trailing} onRefresh={refresh} testID="memorize-swift">
+      <SwiftScreen title="Memorize" column="narrow" pushed={showBack} leading={leading} trailing={trailing} onRefresh={refresh} testID="memorize-swift">
         <SwiftCard>
           <Text modifiers={[swiftFont('ui', 15), foregroundStyle(j.soft)]}>Add a profile in Family to track memorization.</Text>
         </SwiftCard>
@@ -70,7 +70,7 @@ export function MemorizeSwift({ showBack = false }: { showBack?: boolean } = {})
   const memorized = summary.data?.memorized ?? 0;
   const n = due.data?.length ?? 0;
   return (
-    <SwiftScreen title="Memorize" column="narrow" leading={leading} trailing={trailing} onRefresh={refresh} testID="memorize-swift">
+    <SwiftScreen title="Memorize" column="narrow" pushed={showBack} leading={leading} trailing={trailing} onRefresh={refresh} testID="memorize-swift">
       {summary.data ? (
         <SwiftCard>
           <VStack alignment="leading" spacing={8}>

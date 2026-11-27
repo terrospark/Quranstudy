@@ -83,6 +83,18 @@ describe('FloatingTabBar', () => {
     expect(StyleSheet.flatten(screen.getByTestId('floating-tab-bar').props.style).paddingHorizontal).toBe(16);
   });
 
+  it('stays the height screens reserve for it, however large the text setting', async () => {
+    await render(bar(props(0)));
+    const pill = StyleSheet.flatten(screen.getByTestId('floating-tab-pill').props.style);
+    expect(pill.height).toBe(FLOATING_BAR_HEIGHT);
+    for (const t of TAB_ITEMS) {
+      const label = screen.getByText(t.label);
+      const size = StyleSheet.flatten(label.props.style).fontSize * label.props.maxFontSizeMultiplier;
+      // icon 26 + gap 2 + one line of label (1.3 line box) + 8 padding
+      expect(26 + 2 + Math.ceil(size * 1.3) + 8).toBeLessThanOrEqual(FLOATING_BAR_HEIGHT);
+    }
+  });
+
   it('mirrors tab order in a right-to-left interface', async () => {
     await render(bar(props(0)));
     // 'row' follows the interface direction; nothing on the capsule is pinned to a physical side.
@@ -138,7 +150,7 @@ describe('FloatingTabBar', () => {
       await render(bar(props(0)));
       const root = screen.getByTestId('floating-tab-bar');
       expect(StyleSheet.flatten(root.props.style).bottom).toBe(insets.bottom + FLOATING_BAR_GAP);
-      expect(StyleSheet.flatten(screen.getByTestId('floating-tab-pill').props.style).minHeight).toBe(FLOATING_BAR_HEIGHT);
+      expect(StyleSheet.flatten(screen.getByTestId('floating-tab-pill').props.style).height).toBe(FLOATING_BAR_HEIGHT);
       // Like the phone's bar: the selected tab sits on a tabActive capsule in tabActiveInk (4.5:1);
       // unselected labels are muted (3:1 as UI) on the solid glass surface.
       expect(contrast(j.tabActiveInk, j.tabActive)).toBeGreaterThanOrEqual(4.5);

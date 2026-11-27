@@ -10,7 +10,6 @@ import { type as font } from '../../theme/type';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { ErrorCard } from '../../ui/ErrorCard';
 import { LargeTitle } from '../../ui/LargeTitle';
-import { useTabContentInset } from '../../ui/NowPlaying';
 import { OrnamentDivider } from '../../ui/OrnamentDivider';
 import { ProfileButton } from '../../ui/ProfileButton';
 import { Card } from '../../ui/primitives/Card';
@@ -21,7 +20,6 @@ const leave = () => (router.canGoBack() ? router.back() : router.replace('/today
 /** Dedicated React Native Hifz & Memorization workspace reached from /hifz. */
 export function MemorizeWorkspaceNative() {
   const j = useJariya();
-  const contentInset = useTabContentInset();
   const ready = useFirstFocus();
   const me = useMe();
   const learnerId = useActiveLearnerId();
@@ -36,7 +34,7 @@ export function MemorizeWorkspaceNative() {
 
   if (!me.data && me.error) {
     return (
-      <LargeTitle title="Memorize" top={back} right={<ProfileButton />} bottomInset={contentInset}>
+      <LargeTitle title="Memorize" top={back} right={<ProfileButton />}>
         <View style={styles.stack}>
           <ErrorCard error={me.error} onRetry={() => void me.refetch()} />
         </View>
@@ -46,7 +44,7 @@ export function MemorizeWorkspaceNative() {
 
   if (me.data && !learnerId) {
     return (
-      <LargeTitle title="Memorize" top={back} right={<ProfileButton />} bottomInset={contentInset}>
+      <LargeTitle title="Memorize" top={back} right={<ProfileButton />}>
         <Card style={styles.empty}>
           <Text style={[styles.caption, { color: j.soft }]}>
             Add a profile in Family to track memorization.
@@ -57,7 +55,7 @@ export function MemorizeWorkspaceNative() {
   }
 
   return (
-    <LargeTitle title="Memorize" top={back} right={<ProfileButton />} bottomInset={contentInset}>
+    <LargeTitle title="Memorize" top={back} right={<ProfileButton />}>
       <View style={styles.stack}>
         <SummaryChips learnerId={learnerId} />
         <TargetCard learnerId={learnerId} />

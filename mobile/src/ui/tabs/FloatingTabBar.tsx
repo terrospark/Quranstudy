@@ -13,6 +13,12 @@ import { MAX_FONT_SCALE } from '../../theme/type';
 
 const ICON = 26;
 const INDICATOR_HEIGHT = FLOATING_BAR_HEIGHT - 8;
+/**
+ * The bar keeps one height, because screens and the now-playing pill are placed against it. So the
+ * label grows only as far as fits under the icon; larger text settings are served by the icon,
+ * the selected capsule and the accessibility label.
+ */
+const LABEL_MAX_SCALE = Math.min(MAX_FONT_SCALE, 1.3);
 
 function TabGlyph({ sf, icon, color, size }: { sf: string; icon: IconName; color: string; size: number }) {
   if (Platform.OS === 'ios') {
@@ -66,7 +72,7 @@ export function FloatingTabBar({ state, emitter, navigateToTab, insets }: Bottom
                 {selected && <View testID="tab-indicator" style={[styles.indicator, { backgroundColor: j.tabActive }]} />}
                 <TabGlyph sf={selected ? t.sfSelected : t.sf} icon={t.icon} color={color} size={ICON} />
                 <Text
-                  maxFontSizeMultiplier={MAX_FONT_SCALE}
+                  maxFontSizeMultiplier={LABEL_MAX_SCALE}
                   numberOfLines={1}
                   adjustsFontSizeToFit
                   minimumFontScale={0.6}
@@ -86,7 +92,7 @@ export function FloatingTabBar({ state, emitter, navigateToTab, insets }: Bottom
 const styles = StyleSheet.create({
   root: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
   row: { width: '100%', flexDirection: 'row', alignItems: 'center', gap: 8 },
-  pill: { flex: 1, minHeight: FLOATING_BAR_HEIGHT, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 4 },
+  pill: { flex: 1, height: FLOATING_BAR_HEIGHT, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 4 },
   tab: { flex: 1, minWidth: 0, minHeight: INDICATOR_HEIGHT, alignItems: 'center', justifyContent: 'center', gap: 2, paddingVertical: 4, paddingHorizontal: 2 },
   // start/end, so nothing on the capsule is pinned to a physical side.
   indicator: { position: 'absolute', top: 0, bottom: 0, start: 0, end: 0, borderRadius: INDICATOR_HEIGHT / 2 },

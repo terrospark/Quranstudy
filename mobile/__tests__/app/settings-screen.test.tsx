@@ -1,6 +1,6 @@
 import { fireEvent, screen } from '@testing-library/react-native';
 import { renderRouter } from 'expo-router/testing-library';
-import { Appearance, Share, Text } from 'react-native';
+import { Appearance, Share, StyleSheet, Text } from 'react-native';
 import { waitFor } from '../../src/test-utils/waitFor';
 import { api } from '../../src/api/client';
 import { queryClient } from '../../src/api/queryClient';
@@ -93,6 +93,12 @@ const texts = () =>
   screen.getAllByText(/.+/).map((e) => (Array.isArray(e.props.children) ? e.props.children.join('') : String(e.props.children)));
 
 describe('Settings tab', () => {
+  it('leaves no gap for the tab bar, because Settings is pushed above the tabs', async () => {
+    await renderRouter(routes, { initialUrl: '/settings' });
+    const scroll = await until(() => screen.getByTestId('large-title-scroll'));
+    expect(StyleSheet.flatten(scroll.props.contentContainerStyle).paddingBottom).toBe(24);
+  });
+
   it('shows the settings groups and every row in order without a share banner', async () => {
     await renderRouter(routes, { initialUrl: '/settings' });
     expect(screen.queryByTestId('share-banner')).toBeNull();

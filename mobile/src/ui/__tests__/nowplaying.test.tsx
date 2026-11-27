@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
-import { StyleSheet, Text } from 'react-native';
+import { Platform, StyleSheet, Text } from 'react-native';
 import { NativeTabs } from 'expo-router/native-tabs';
 import { isLiquidGlassAvailable } from 'expo-glass-effect';
 import { withSpring, withTiming } from 'react-native-reanimated';
@@ -313,6 +313,18 @@ describe('useTabContentInset', () => {
     expect(screen.getByText(String(FLOATING_BAR_HEIGHT + FLOATING_BAR_GAP))).toBeTruthy();
     await act(async () => usePlayer.setState({ chapter: 2, verseKey: '2:1' }));
     expect(screen.getByText(String(FLOATING_BAR_HEIGHT + FLOATING_BAR_GAP + 64))).toBeTruthy();
+  });
+
+  it('on Android also clears the system navigation bar, which the bar floats above', async () => {
+    const os = Platform.OS;
+    Platform.OS = 'android';
+    try {
+      await render(wrap(<Probe />));
+      // Android draws edge to edge and scroll views do not inset themselves there.
+      expect(screen.getByText(String(FLOATING_BAR_HEIGHT + FLOATING_BAR_GAP + insets.bottom))).toBeTruthy();
+    } finally {
+      Platform.OS = os;
+    }
   });
 });
 

@@ -1,8 +1,10 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
+import { StyleSheet } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import Memorize from '../../app/(tabs)/memorize';
 import SurahPage from '../../app/memorize/surah/[id]';
+import { MemorizeWorkspaceNative } from '../../src/screens/practice/MemorizeWorkspaceNative';
 import { useHifz, useHifzDue, useSetAyahStatus, useTarget, type AyahProgress, type TargetState } from '../../src/api/hifz';
 import { useActiveLearnerId, useChapters, useHifzSummary, useJuzs, useMe } from '../../src/api/queries';
 import { useVocabSummary } from '../../src/api/vocab';
@@ -121,6 +123,14 @@ beforeEach(() => {
   (useVocabSummary as jest.Mock).mockReturnValue(
      query({ data: { mastered: 47, learning: 10, remaining: 943, total: 1000, due: 3, coverage: { mastered: 0.4, learning: 0.2 } } }),
   );
+});
+
+describe('Memorize workspace pushed above the tabs', () => {
+  it('leaves no gap for the tab bar', async () => {
+    await render(inSafeArea(<MemorizeWorkspaceNative />));
+    const scroll = screen.getByTestId('large-title-scroll');
+    expect(StyleSheet.flatten(scroll.props.contentContainerStyle).paddingBottom).toBe(24);
+  });
 });
 
 describe('Memorize tab', () => {

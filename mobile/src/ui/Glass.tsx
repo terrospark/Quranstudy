@@ -9,8 +9,11 @@ import { useGlassOn } from './a11y';
 import { useLiquidGlass } from './native/liquidGlass';
 
 const INTENSITY = { bar: 60, card: 55, sheet: 80 } as const;
-/** Enough of the page shows through to read as glass; text on the bar keeps its contrast. */
-const ANDROID_CHROME_ALPHA = 0.9;
+/**
+ * A little of the page shows through. No lower: at 0.96 Night & Gold dark drops the inactive tab
+ * label under 4.5:1 over a white backdrop; 0.97 passes in every theme (glass.test.tsx).
+ */
+export const ANDROID_CHROME_ALPHA = 0.97;
 
 interface GlassProps {
   /**

@@ -130,6 +130,13 @@ describe('Family tab', () => {
     expect(screen.queryByRole('button', { name: 'Add family profile' })).toBeNull();
   });
 
+  it('lets an account with no profile at all add its first one', async () => {
+    (useMe as jest.Mock).mockReturnValue(query({ data: { account: { ...me.account, role: 'parent' }, learners: [] } }));
+    await render(wrap(<Family />));
+    await fireEvent.press(screen.getByRole('button', { name: 'Add family profile' }));
+    expect(router.push).toHaveBeenCalledWith('/family/add');
+  });
+
   it('shows an error with retry when the profiles fail', async () => {
     const m = query({ error: new Error('Offline') });
     (useMe as jest.Mock).mockReturnValue(m);

@@ -59,7 +59,7 @@ export default function Family() {
           ))
         )}
         {/* Family setup is left out of the MVP; an account that already has a child keeps it. */}
-        {me.data && (inMvp('family') || me.data.learners.some((l) => l.kind === 'child')) && (
+        {me.data && (inMvp('family') || me.data.learners.length === 0 || me.data.learners.some((l) => l.kind === 'child')) && (
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Add family profile"

@@ -36,6 +36,8 @@ type Props = {
   wash?: ShapeStyle;
   /** 'narrow' centres a 608 pt column on a tablet (Settings, Memorize); 'wide' fills the width. */
   column?: 'wide' | 'narrow';
+  /** Pushed above the tabs (Settings, /hifz): there is no tab bar or pill to clear. */
+  pushed?: boolean;
   testID?: string;
   children: ReactNode;
 };
@@ -44,11 +46,12 @@ type Props = {
  * One SwiftUI host per tab screen (spec §4.6): a navigation stack with the native large title and
  * toolbar over a scroll view of content, with room at the bottom for the tab bar and the pill.
  */
-export function SwiftScreen({ title, trailing, leading, onRefresh, wash, column = 'wide', testID, children }: Props) {
+export function SwiftScreen({ title, trailing, leading, onRefresh, wash, column = 'wide', pushed = false, testID, children }: Props) {
   const j = useJariya();
   const { margin, columnWidth } = useLayout();
   const insets = useSafeAreaInsets();
-  const bottomClearance = useTabContentInset() + insets.bottom + 16;
+  const tabInset = useTabContentInset();
+  const bottomClearance = (pushed ? 0 : tabInset) + insets.bottom + 16;
   return (
     <View style={{ flex: 1, backgroundColor: j.bg }}>
       <Host style={{ flex: 1 }} useViewportSizeMeasurement colorScheme={j.dark ? 'dark' : 'light'} seedColor={j.accent} testID={testID}>

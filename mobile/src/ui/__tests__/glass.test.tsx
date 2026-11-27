@@ -2,11 +2,11 @@ import { AccessibilityInfo, AppState, Platform, StyleSheet, Text } from 'react-n
 import { render, screen, act, waitFor } from '@testing-library/react-native';
 import { cancelAnimation, withRepeat } from 'react-native-reanimated';
 import { isLiquidGlassAvailable } from 'expo-glass-effect';
-import { Glass } from '../Glass';
+import { ANDROID_CHROME_ALPHA, Glass } from '../Glass';
 import { resetA11yForTests } from '../a11y';
 import { Shimmer, ShimmerList } from '../Shimmer';
-import { palette } from '../../theme/palettes';
-import { withAlpha } from '../../theme/contrast';
+import { palette, type Family } from '../../theme/palettes';
+import { blend, contrast, withAlpha } from '../../theme/contrast';
 import { useThemeSettings } from '../../theme/settings';
 
 jest.mock('react-native-reanimated', () => {
@@ -91,8 +91,24 @@ describe('Glass', () => {
     // No live blur on Android: it re-samples the backdrop every frame.
     expect(screen.queryByTestId('g-blur')).toBeNull();
     const s = StyleSheet.flatten(screen.getByTestId('g').props.style);
-    expect(s.backgroundColor).toBe(withAlpha(j.card, 0.9));
+    expect(s.backgroundColor).toBe(withAlpha(j.card, ANDROID_CHROME_ALPHA));
     expect(s.borderColor).toBe(j.glassEdge);
+  });
+
+  it('keeps tab labels readable on Android chrome over any backdrop, in every theme', () => {
+    for (const family of ['lapis', 'noor', 'nightGold', 'paper'] as Family[]) {
+      for (const dark of [false, true]) {
+        for (const highContrast of [false, true]) {
+          const j = palette(family, dark, highContrast);
+          for (const backdrop of ['#000000', '#FFFFFF']) {
+            const chrome = blend(withAlpha(j.card, ANDROID_CHROME_ALPHA), backdrop);
+            const where = `${family} ${dark ? 'dark' : 'light'}${highContrast ? ' high contrast' : ''} over ${backdrop}`;
+            expect([where, contrast(j.muted, chrome) >= 4.5]).toEqual([where, true]);
+            expect([where, contrast(j.tabActiveInk, blend(j.tabActive, chrome)) >= 4.5]).toEqual([where, true]);
+          }
+        }
+      }
+    }
   });
 
   it('paints a solid surface when glass is reduced', async () => {

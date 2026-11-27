@@ -300,6 +300,7 @@ export function SettingsSwift() {
     <SwiftScreen
       title={copy.settingsTitle}
       column="narrow"
+      pushed
       testID="settings-swift"
       leading={
         <Button

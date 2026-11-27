@@ -1,7 +1,7 @@
 import { act, fireEvent, screen } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import { renderRouter, type RenderRouterResult } from 'expo-router/testing-library';
-import { Text } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 import { useWelcome } from '../../src/state/welcome';
 import RootLayout from '../../app/_layout';
 import TabsLayout from '../../app/(tabs)/_layout';
@@ -188,6 +188,8 @@ describe('four-tab navigation', () => {
     await until(() => screen.getByText('Search for a word, phrase, or surah name.'));
     expect(screen).toHavePathname('/search');
     expect(rootStack(r)).toEqual(['(tabs)']);
+    // The floating bar draws over this screen too, so its last result must clear it: 36 + 56 + 12.
+    expect(StyleSheet.flatten(screen.getByTestId('search-scroll').props.contentContainerStyle).paddingBottom).toBe(104);
   });
 
   it('the /search deep link still opens Search on a tablet, though it has no tab', async () => {

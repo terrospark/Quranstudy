@@ -13,6 +13,7 @@ import { MAX_FONT_SCALE, type as font } from '../../../src/theme/type';
 import { arabicA11y } from '../../../src/ui/a11y';
 import { AccessibleText } from '../../../src/ui/AccessibleText';
 import { Icon } from '../../../src/ui/icons';
+import { useTabContentInset } from '../../../src/ui/NowPlaying';
 import { OrnamentDivider } from '../../../src/ui/OrnamentDivider';
 import { Card } from '../../../src/ui/primitives/Card';
 
@@ -112,6 +113,7 @@ export default function Search() {
   const searchBar = useRef<SearchBarCommands>(null);
   const translationId = useReaderSettings((s) => s.translationId);
   const j = useJariya();
+  const tabInset = useTabContentInset();
   const chapterQuery = useChapters();
   const chapters = useMemo(() => chapterQuery.data ?? [], [chapterQuery.data]);
   const directJump = useMemo(() => verseLocation(query), [query]);
@@ -145,8 +147,9 @@ export default function Search() {
       />
       <ScrollView
         style={{ backgroundColor: j.bg }}
+        testID="search-scroll"
         contentInsetAdjustmentBehavior="automatic"
-        contentContainerStyle={styles.content}
+        contentContainerStyle={[styles.content, { paddingBottom: 36 + tabInset }]}
       >
         {directJump && (
           <Pressable

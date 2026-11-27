@@ -70,6 +70,18 @@ describe('swift foundation', () => {
     expect(screen.getByTestId('swift-bottom-clearance').props.minLength).toBe(126);
   });
 
+  it('SwiftScreen pushed above the tabs clears only the home indicator', async () => {
+    await render(
+      wrap(
+        <SwiftScreen title="Settings" pushed testID="screen">
+          <RNText>body</RNText>
+        </SwiftScreen>,
+      ),
+    );
+    // 34 (home indicator) + 16, without the 76 a tab screen leaves for the bar and pill
+    expect(screen.getByTestId('swift-bottom-clearance').props.minLength).toBe(50);
+  });
+
   it('SwiftScreen refresh handler reaches the scroll view', async () => {
     const onRefresh = jest.fn(async () => undefined);
     await render(
