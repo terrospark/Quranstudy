@@ -390,6 +390,66 @@ export const args: Args = {
   readerPortionProgress: [
     [2, 5],
   ],
+  ayahRef: [
+    ["Al-Fatihah", 2],
+  ],
+  surahNumber: [
+    [2],
+  ],
+  hifzSurahProgress: [
+    ["Al-Fatihah", 2, 1, 7],
+  ],
+  hifzSurahProgressNoTotal: [
+    [2, 1],
+  ],
+  hifzStatus: [
+    ["new"],
+    ["learning"],
+    ["memorized"],
+  ],
+  hifzStageChip: [
+    ["new"],
+    ["learning"],
+    ["memorized"],
+  ],
+  hifzStageSpoken: [
+    ["new"],
+    ["learning"],
+    ["memorized"],
+  ],
+  hifzRepetitions: [
+    [3, 10],
+  ],
+  hifzRepTarget: [
+    [5],
+  ],
+  hifzLoop: [
+    [5],
+  ],
+  hifzLoopSpoken: [
+    [5],
+  ],
+  hifzReviews: [
+    [2, "Due today"],
+  ],
+  hifzDueInDays: [
+    [4],
+  ],
+  hifzLast: [
+    ["hard"],
+    ["good"],
+    ["easy"],
+  ],
+  hifzRating: [
+    ["hard"],
+    ["good"],
+    ["easy"],
+  ],
+  hifzRateSpoken: [
+    ["hard"],
+    ["good"],
+    ["easy"],
+  ],
   countTimes: [
     [0],
     [1],

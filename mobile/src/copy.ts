@@ -336,6 +336,76 @@ export const copy = Object.freeze({
   get inPractice() {
     return t("inPractice");
   },
+  get ayahActionsTitle() {
+    return t("ayahActionsTitle");
+  },
+  ayahRef: (surah: string, n: number) => t("ayahRef", { surah, n }),
+  surahNumber: (n: number) => t("surahNumber", { n }),
+  get playFromHere() {
+    return t("playFromHere");
+  },
+  get practiceInPlayground() {
+    return t("practiceInPlayground");
+  },
+  get copyShareText() {
+    return t("copyShareText");
+  },
+  get shareAyah() {
+    return t("shareAyah");
+  },
+  get markDone() {
+    return t("markDone");
+  },
+  get rootsTab() {
+    return t("rootsTab");
+  },
+  get memoStart() {
+    return t("memoStart");
+  },
+  get memoLearningTap() {
+    return t("memoLearningTap");
+  },
+  get memoMemorized() {
+    return t("memoMemorized");
+  },
+  get hifzTitle() {
+    return t("hifzTitle");
+  },
+  hifzSurahProgress: (surah: string, memorized: number, learning: number, total: number) => t("hifzSurahProgress", { surah, memorized, learning, total }),
+  hifzSurahProgressNoTotal: (memorized: number, learning: number) => t("hifzSurahProgressNoTotal", { memorized, learning }),
+  hifzStatus: (stage: string) => t("hifzStatus", { stage }),
+  hifzStageChip: (stage: string) => t("hifzStageChip", { stage }),
+  hifzStageSpoken: (stage: string) => t("hifzStageSpoken", { stage }),
+  get hifzStageGroup() {
+    return t("hifzStageGroup");
+  },
+  hifzRepetitions: (done: number, target: number) => t("hifzRepetitions", { done, target }),
+  hifzRepTarget: (n: number) => t("hifzRepTarget", { n }),
+  get hifzRepDecrease() {
+    return t("hifzRepDecrease");
+  },
+  get hifzRepLog() {
+    return t("hifzRepLog");
+  },
+  get hifzRepRecited() {
+    return t("hifzRepRecited");
+  },
+  hifzLoop: (n: number) => t("hifzLoop", { n }),
+  hifzLoopSpoken: (n: number) => t("hifzLoopSpoken", { n }),
+  hifzReviews: (n: number, when: string) => t("hifzReviews", { n, when }),
+  get hifzNotScheduled() {
+    return t("hifzNotScheduled");
+  },
+  get hifzDueToday() {
+    return t("hifzDueToday");
+  },
+  get hifzDueTomorrow() {
+    return t("hifzDueTomorrow");
+  },
+  hifzDueInDays: (n: number) => t("hifzDueInDays", { n }),
+  hifzLast: (rating: string) => t("hifzLast", { rating }),
+  hifzRating: (rating: string) => t("hifzRating", { rating }),
+  hifzRateSpoken: (rating: string) => t("hifzRateSpoken", { rating }),
   get wordsAndRoots() {
     return t("wordsAndRoots");
   },
