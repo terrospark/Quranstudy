@@ -19,6 +19,7 @@ import {
 import { useDailyPortionHistory } from '../../api/family';
 import type { DailyPortionState } from '../../api/types';
 import { copy } from '../../copy';
+import { openSignUp } from '../../features/guest/GuestCards';
 import { Drops } from '../../features/river/WeekDrops';
 import { heroColours } from '../../features/today/heroColours';
 import { usePortionHero } from '../../features/today/usePortionHero';
@@ -37,6 +38,18 @@ interface Props {
   onRetry: () => void;
   /** Reviews due. Today leaves this out: its review card is the one way in. */
   dueCount?: number;
+}
+
+/** A guest's hero: the same set-up card, and its button leads to an account, which is where a Daily Portion is kept. */
+export function GuestPortionHeroSwift() {
+  const j = useJariya();
+  return (
+    <SwiftCard testID="your-stream">
+      <Text modifiers={[swiftFont('uiMedium', 13), foregroundStyle(j.soft)]}>{copy.todayPortion}</Text>
+      <Text modifiers={[swiftFont('uiSemiBold', 20), foregroundStyle(j.ink)]}>{copy.noGoal}</Text>
+      <SwiftButton label={copy.setGoal} onPress={openSignUp} />
+    </SwiftCard>
+  );
 }
 
 /**

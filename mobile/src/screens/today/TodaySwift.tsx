@@ -11,7 +11,7 @@ import { ProfileToolbarButton, SwiftError, SwiftLoading, SwiftScreen } from '../
 import { TodayBarSwift } from './TodayBarSwift';
 import { ReflectionSwift, RootOfTheDaySwift } from './cards';
 import { NextLessonSwift, ReviewSwift, StatTilesSwift } from './TodayCardsSwift';
-import { PortionHeroSwift } from './PortionHeroSwift';
+import { GuestPortionHeroSwift, PortionHeroSwift } from './PortionHeroSwift';
 import { GuestAccountCard, GuestNudgeCard } from '../../features/guest/GuestCards';
 import { useIsGuest } from '../../state/auth';
 import { PrayerCardSwift } from '../../features/prayer/PrayerCardSwift';
@@ -55,6 +55,7 @@ export function TodaySwift() {
   return (
     <SwiftScreen title="Today" trailing={<ProfileToolbarButton />} onRefresh={refresh} testID="today-swift">
       <TodayBarSwift date={now} name={learners.find((l) => l.id === activeId)?.displayName ?? ''} />
+      {guest ? <GuestPortionHeroSwift /> : null}
       {activeId && activeDailyPortion ? (
         <PortionHeroSwift
           learnerId={activeId}

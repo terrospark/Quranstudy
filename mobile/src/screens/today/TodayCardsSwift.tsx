@@ -20,7 +20,7 @@ export function StatTilesSwift({ stats }: { stats: TodayStats }) {
           <Text testID="stat-tile-value" modifiers={[swiftFont('display', 20), foregroundStyle(j.ink), lineLimit(1), minimumScaleFactor(0.6)]}>
             {tile.value}
           </Text>
-          <Text testID="stat-tile-label" modifiers={[swiftFont('ui', 13), foregroundStyle(j.soft), lineLimit(2), minimumScaleFactor(0.8)]}>
+          <Text testID="stat-tile-label" modifiers={[swiftFont('ui', 13), foregroundStyle(j.soft)]}>
             {tile.label}
           </Text>
         </SwiftCard>

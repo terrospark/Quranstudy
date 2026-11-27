@@ -22,6 +22,7 @@ import { localDate } from '../../src/api/queries';
 import { useRootOfTheDay } from '../../src/api/roots';
 import { usePlayer } from '../../src/audio/player';
 import { haptics } from '../../src/haptics';
+import { useAuth } from '../../src/state/auth';
 import { useLearner } from '../../src/state/learner';
 import { useDailySession } from '../../src/state/dailySession';
 import { useReaderPosition } from '../../src/state/readerPosition';
@@ -163,6 +164,7 @@ beforeEach(() => {
   jest.clearAllMocks();
   useReaderPosition.setState({ lastReaderPath: '/reader/67?verse=7' });
   useLearner.setState({ learnerId: null });
+  useAuth.setState({ state: 'in' });
   (useMe as jest.Mock).mockReturnValue(query({ data: me }));
   (useActiveLearnerId as jest.Mock).mockReturnValue('l1');
   setDailyPortions({ l1: dailyPortion(4), l2: dailyPortion(7, true) });
@@ -469,6 +471,30 @@ describe('Today: one clear next step', () => {
     await render(ui);
     expect(screen.queryByLabelText(/^Streak/)).toBeNull();
     expect(screen.getByLabelText('This week, 12 pages')).toBeTruthy();
+  });
+
+  it('leaves out the week tile when the week is not known', async () => {
+    (useTodayCards as jest.Mock).mockReturnValue(cards({ stats: { streak: 5, ayatRead: 84, week: null, unit: 'ayahs' } }));
+    await render(ui);
+    expect(screen.getAllByTestId('stat-tile')).toHaveLength(2);
+    expect(screen.queryByLabelText(/^This week/)).toBeNull();
+  });
+
+  it('tile labels wrap as far as they need: no line limit', async () => {
+    await render(ui);
+    for (const label of screen.getAllByTestId('stat-tile-label')) expect(label.props.numberOfLines).toBeUndefined();
+  });
+
+  it('a guest gets the set-up hero, and its button leads to an account', async () => {
+    useAuth.setState({ state: 'out' });
+    (useMe as jest.Mock).mockReturnValue(query());
+    (useActiveLearnerId as jest.Mock).mockReturnValue(null);
+    (useTodayCards as jest.Mock).mockReturnValue(cards({ stats: null }));
+    await render(ui);
+    const hero = within(screen.getByTestId('your-stream'));
+    expect(hero.getByText('No Daily Portion yet')).toBeTruthy();
+    await fireEvent.press(hero.getByRole('button', { name: 'Set a Daily Portion' }));
+    expect(router.push).toHaveBeenCalledWith('/sign-in');
   });
 
   it('gives the portion card one main button and no session wording', async () => {

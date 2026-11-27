@@ -6,7 +6,7 @@ import { copy } from '../../src/copy';
 import { streamFill } from '../../src/features/river/fill';
 import { RIVER_HEIGHT } from '../../src/features/river/layout';
 import { RiverView } from '../../src/features/river/RiverView';
-import { PortionHero } from '../../src/features/today/PortionHero';
+import { GuestPortionHero, PortionHero } from '../../src/features/today/PortionHero';
 import { RootOfTheDayCard } from '../../src/features/roots/RootOfTheDayCard';
 import { NextLessonCard } from '../../src/features/today/NextLessonCard';
 import { ReflectionCard } from '../../src/features/today/ReflectionCard';
@@ -93,6 +93,7 @@ export function TodayNative() {
       refreshControl={rippleRefreshControl(j, refresh, refreshing)}
     >
       <View style={styles.stack}>
+        {guest ? <GuestPortionHero /> : null}
         {activeId && activeDailyPortion && (
           <PortionHero
             learnerId={activeId}

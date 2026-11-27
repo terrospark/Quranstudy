@@ -1,6 +1,7 @@
 import { renderHook } from '@testing-library/react-native';
 import { useFamilyWeek } from '../../../api/family';
 import { useHifzDue } from '../../../api/hifz';
+import { useQuranLessonProgress } from '../../../api/quranLessons';
 import { useReadingStats } from '../../../api/reading';
 import type { DailyPortionState } from '../../../api/types';
 import { useIsGuest } from '../../../state/auth';
@@ -10,6 +11,7 @@ import { useTodayCards } from '../useTodayCards';
 
 jest.mock('../../../api/family', () => ({ useFamilyWeek: jest.fn() }));
 jest.mock('../../../api/hifz', () => ({ useHifzDue: jest.fn() }));
+jest.mock('../../../api/quranLessons', () => ({ useQuranLessonProgress: jest.fn() }));
 jest.mock('../../../api/reading', () => ({ useReadingStats: jest.fn() }));
 jest.mock('../../../state/auth', () => ({ useIsGuest: jest.fn() }));
 jest.mock('../../lessons/usePracticeLessons', () => ({ usePracticeLessons: jest.fn() }));
@@ -41,8 +43,29 @@ beforeEach(() => {
   (useIsGuest as jest.Mock).mockReturnValue(false);
   (useFamilyWeek as jest.Mock).mockReturnValue({ data: { l1: 35 } });
   (useHifzDue as jest.Mock).mockReturnValue({ data: [] });
+  (useQuranLessonProgress as jest.Mock).mockReturnValue({ data: { completedIds: ['stage1-lesson-1'] } });
   stats(84);
   lessons({ nextLesson: lesson('stage1-lesson-2') });
+});
+
+it('no lesson for a signed-in learner until their lesson progress is known', async () => {
+  // Progress still loading, failed, or waiting on the learner: the course outline alone would say "first lesson".
+  (useQuranLessonProgress as jest.Mock).mockReturnValue({ data: undefined });
+  lessons({ nextLesson: lesson('stage1-lesson-1') });
+  expect((await renderHook(() => useTodayCards('l1', state()))).result.current.lesson).toBeNull();
+  expect((await renderHook(() => useTodayCards(null, undefined))).result.current.lesson).toBeNull();
+});
+
+it('a guest has no progress to wait for and is offered the first lesson', async () => {
+  (useIsGuest as jest.Mock).mockReturnValue(true);
+  (useQuranLessonProgress as jest.Mock).mockReturnValue({ data: undefined });
+  lessons({ nextLesson: lesson('stage1-lesson-1') });
+  expect((await renderHook(() => useTodayCards(null, undefined))).result.current.lesson?.first).toBe(true);
+});
+
+it('this week is unknown, not zero, until the history has loaded', async () => {
+  (useFamilyWeek as jest.Mock).mockReturnValue({ data: undefined });
+  expect((await renderHook(() => useTodayCards('l1', state()))).result.current.stats).toEqual({ streak: 12, ayatRead: 84, week: null, unit: 'ayahs' });
 });
 
 it('no stats before the first ayah is read', async () => {

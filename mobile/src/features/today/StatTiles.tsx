@@ -31,7 +31,7 @@ export function StatTiles({ stats }: { stats: TodayStats }) {
           >
             {tile.value}
           </Text>
-          <Text testID="stat-tile-label" numberOfLines={2} maxFontSizeMultiplier={MAX_SCALE} style={[styles.label, { color: j.soft }]}>
+          <Text testID="stat-tile-label" maxFontSizeMultiplier={MAX_SCALE} style={[styles.label, { color: j.soft }]}>
             {tile.label}
           </Text>
         </View>

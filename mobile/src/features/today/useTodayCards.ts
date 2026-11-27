@@ -1,5 +1,6 @@
 import { useFamilyWeek } from '../../api/family';
 import { useHifzDue } from '../../api/hifz';
+import { useQuranLessonProgress } from '../../api/quranLessons';
 import { useReadingStats } from '../../api/reading';
 import type { DailyPortionState, DailyPortionUnit } from '../../api/types';
 import { useIsGuest } from '../../state/auth';
@@ -8,7 +9,8 @@ import { usePracticeLessons } from '../lessons/usePracticeLessons';
 
 export const FIRST_LESSON_ID = 'stage1-lesson-1';
 
-export type TodayStats = { streak: number; ayatRead: number; week: number; unit: DailyPortionUnit };
+/** `week` is null until the week's history has loaded: unknown is never shown as zero. */
+export type TodayStats = { streak: number; ayatRead: number; week: number | null; unit: DailyPortionUnit };
 export type TodayLesson = { id: string; title: string; minutes: number; first: boolean };
 export type TodayCards = {
   stats: TodayStats | null;
@@ -26,6 +28,8 @@ export function useTodayCards(learnerId: string | null, state: DailyPortionState
   const week = useFamilyWeek(learnerId ? [learnerId] : []);
   const due = useHifzDue(learnerId);
   const lessons = usePracticeLessons();
+  // The same query usePracticeLessons reads; asked for here to know whether it has answered.
+  const progress = useQuranLessonProgress(learnerId);
 
   const settings = state?.settings ?? null;
   const ayatRead = reading.data?.ayatRead ?? 0;
@@ -34,12 +38,14 @@ export function useTodayCards(learnerId: string | null, state: DailyPortionState
       ? {
           streak: state.streak.current,
           ayatRead,
-          week: (learnerId ? week.data?.[learnerId] : undefined) ?? 0,
+          week: (learnerId ? week.data?.[learnerId] : undefined) ?? null,
           unit: settings.unit,
         }
       : null;
 
-  const next = lessons.loading || lessons.allComplete ? null : lessons.nextLesson;
+  // Without their progress every learner looks like a beginner, so a signed-in learner waits for it. A guest has none.
+  const progressKnown = guest || !!progress.data;
+  const next = lessons.loading || !progressKnown || lessons.allComplete ? null : lessons.nextLesson;
   const lesson: TodayLesson | null = next
     ? { id: next.id, title: next.title, minutes: next.estimatedMinutes, first: next.id === FIRST_LESSON_ID }
     : null;

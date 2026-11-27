@@ -14,6 +14,7 @@ import { ErrorCard } from '../../ui/ErrorCard';
 import { ActionButton } from '../../ui/primitives/ActionButton';
 import { Card } from '../../ui/primitives/Card';
 import { ShimmerList } from '../../ui/Shimmer';
+import { openSignUp } from '../guest/GuestCards';
 import { Drops } from '../river/WeekDrops';
 import { heroColours } from './heroColours';
 import { usePortionHero } from './usePortionHero';
@@ -28,6 +29,18 @@ interface Props {
   onRetry: () => void;
   /** Reviews due. Today leaves this out: its review card is the one way in. */
   dueCount?: number;
+}
+
+/** A guest's hero: the same set-up card, and its button leads to an account, which is where a Daily Portion is kept. */
+export function GuestPortionHero() {
+  const j = useJariya();
+  return (
+    <Card testID="your-stream" style={styles.card}>
+      <Text style={[styles.eyebrow, { color: j.soft }]}>{copy.todayPortion}</Text>
+      <Text style={[styles.title, { color: j.ink }]}>{copy.noGoal}</Text>
+      <ActionButton variant="filled" label={copy.setGoal} onPress={openSignUp} />
+    </Card>
+  );
 }
 
 /**
