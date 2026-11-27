@@ -106,6 +106,12 @@ describe('word sheet root section', () => {
     expect(screen.getByText('Appears 68 times in 16 forms')).toBeTruthy();
   });
 
+  it('offers no Playground quiz, which is left out of the MVP', async () => {
+    mockRoot({ data: ROOT, error: null, isPending: false, refetch: jest.fn() });
+    await render(wrap(<WordSheet loc="1:2:1" />));
+    expect(screen.queryByRole('button', { name: 'Practice this Ayah in Playground' })).toBeNull();
+  });
+
   it('shows grammar as a labeled root-style card and keeps ayah rows below the same-word section', async () => {
     mockRoot({ data: ROOT, error: null, isPending: false, refetch: jest.fn() });
     await render(wrap(<WordSheet loc="1:2:1" />));

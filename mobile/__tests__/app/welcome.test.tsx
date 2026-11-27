@@ -29,9 +29,13 @@ beforeEach(() => {
   useAuth.getState().set('out');
 });
 
-it('asks a new install who the app is for once its language is chosen', async () => {
+it('asks a new install how well it reads Arabic once its language is chosen', async () => {
   await renderRouter(routes, { initialUrl: '/' });
-  await waitFor(() => screen.getByText('Who is this for?'));
+  await waitFor(() => screen.getByText('How well do you read Arabic?'));
+  // Family setup is left out of the MVP, so nobody is asked who the app is for.
+  expect(screen.queryByText('Who is this for?')).toBeNull();
+  expect(screen.queryByRole('button', { name: 'My parent set this up for me' })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Back' })).toBeNull();
 });
 
 it('goes straight to Today once the questions are answered or the user is signed in', async () => {
@@ -40,9 +44,8 @@ it('goes straight to Today once the questions are answered or the user is signed
   await waitFor(() => screen.getByText('Today screen'));
 });
 
-it('walks Me → fluent → Mushaf, switches layout and remembers the answers', async () => {
+it('walks fluent → Mushaf, switches layout and remembers the answers', async () => {
   await renderRouter(routes, { initialUrl: '/welcome' });
-  await fireEvent.press(screen.getByRole('button', { name: 'Me' }));
   await fireEvent.press(screen.getByRole('button', { name: 'I read comfortably' }));
   await fireEvent.press(screen.getByRole('button', { name: 'Open the Mushaf' }));
   await waitFor(() => screen.getByText('Reader screen'));
@@ -50,13 +53,11 @@ it('walks Me → fluent → Mushaf, switches layout and remembers the answers', 
   expect(useWelcome.getState()).toMatchObject({ done: true, audience: 'me', level: 'fluent' });
 });
 
-it('skips the Arabic question for a parent, and a guest parent is sent to create an account', async () => {
+it('goes back from the first step to the Arabic question', async () => {
   await renderRouter(routes, { initialUrl: '/welcome' });
-  await fireEvent.press(screen.getByRole('button', { name: 'My child' }));
-  expect(screen.queryByText('How well do you read Arabic?')).toBeNull();
-  await fireEvent.press(screen.getByRole('button', { name: 'Create your account' }));
-  await waitFor(() => screen.getByText('Sign in screen'));
-  expect(useWelcome.getState()).toMatchObject({ done: true, audience: 'child' });
+  await fireEvent.press(screen.getByRole('button', { name: 'I read comfortably' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Back' }));
+  expect(screen.getByText('How well do you read Arabic?')).toBeTruthy();
 });
 
 it('can be skipped, and is not asked again', async () => {

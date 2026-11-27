@@ -31,6 +31,7 @@ import {
 } from '../../ui/swift';
 import { readableDate } from '../../i18n/dates';
 import { formatDuration } from './JourneyNative';
+import { inMvp } from '../../features/mvp';
 
 const pct = (v: number) => Math.round(Math.min(1, Math.max(0, v)) * 100);
 const unknown = (v: number | null, suffix = '%') => (v === null ? copy.journeyNotAssessed : `${pct(v)}${suffix}`);
@@ -217,7 +218,7 @@ function JourneyContent({ profile }: { profile: LearnerProfile }) {
   return (
     <>
       <PendingSyncNotice />
-      {__DEV__ ? (
+      {__DEV__ && inMvp('algorithmLab') ? (
         <SwiftCard compact onPress={() => router.push('/algorithm-lab')} label="Algorithm Lab" testID="journey-algorithm-lab">
           <Text modifiers={[swiftFont('ui', 13), foregroundStyle(j.muted)]}>Algorithm Lab (dev) ›</Text>
         </SwiftCard>

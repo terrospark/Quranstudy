@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AccessibleText as Text } from '../src/ui/AccessibleText';
 import { EightPointStar } from '../src/features/grammar/EightPointStar';
 import { haptics } from '../src/haptics';
+import { inMvp } from '../src/features/mvp';
 import { firstStep } from '../src/features/welcome/firstStep';
 import { useReaderSettings } from '../src/features/reader/readerSettings';
 import { useSignedIn } from '../src/state/auth';
@@ -34,7 +35,9 @@ export default function Welcome() {
   const j = useJariya();
   const insets = useSafeAreaInsets();
   const signedIn = useSignedIn();
-  const [step, setStep] = useState<Step>('who');
+  // Family setup is left out of the MVP: without it the app is for the person holding it.
+  const askWho = inMvp('family');
+  const [step, setStep] = useState<Step>(askWho ? 'who' : 'level');
   const [audience, setAudience] = useState<Audience | null>(null);
   const [level, setLevel] = useState<ArabicLevel | null>(null);
 
@@ -55,6 +58,7 @@ export default function Welcome() {
   };
   const pickLevel = (l: ArabicLevel) => {
     void haptics.tick();
+    if (!askWho) setAudience('me');
     setLevel(l);
     setStep('start');
   };
@@ -103,9 +107,11 @@ export default function Welcome() {
             {LEVELS.map((l) => (
               <Choice key={l.id} label={l.label} hint={l.hint} sample={l.sample} onPress={() => pickLevel(l.id)} />
             ))}
-            <Pressable accessibilityRole="button" onPress={() => setStep('who')} style={styles.link}>
-              <Text style={[styles.linkText, { color: j.accent }]}>Back</Text>
-            </Pressable>
+            {askWho && (
+              <Pressable accessibilityRole="button" onPress={() => setStep('who')} style={styles.link}>
+                <Text style={[styles.linkText, { color: j.accent }]}>Back</Text>
+              </Pressable>
+            )}
           </>
         )}
         {step === 'start' && plan && (

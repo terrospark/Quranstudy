@@ -14,6 +14,7 @@ import {
   OTP_LENGTH,
   RESEND_COOLDOWN_SECONDS,
 } from '../src/features/auth/authErrors';
+import { inMvp } from '../src/features/mvp';
 import { useSignedIn } from '../src/state/auth';
 import { useJariya } from '../src/theme/theme';
 import { MAX_FONT_SCALE } from '../src/theme/type';
@@ -315,14 +316,16 @@ export default function SignIn() {
           </Text>
         </Pressable>
       )}
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="My parent set this up for me"
-        onPress={() => router.push('/child-join')}
-        style={styles.link}
-      >
-        <Text style={[styles.linkText, { color: j.accent }]}>My parent set this up for me</Text>
-      </Pressable>
+      {inMvp('family') && (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="My parent set this up for me"
+          onPress={() => router.push('/child-join')}
+          style={styles.link}
+        >
+          <Text style={[styles.linkText, { color: j.accent }]}>My parent set this up for me</Text>
+        </Pressable>
+      )}
       <Pressable accessibilityRole="button" accessibilityLabel="Not now" onPress={leave} style={styles.link}>
         <Text style={[styles.linkText, { color: j.muted }]}>Not now, keep reading as a guest</Text>
       </Pressable>

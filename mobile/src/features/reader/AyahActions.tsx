@@ -22,6 +22,7 @@ import { chapterOf, useVerse } from './useVerse';
 import { useUserHighlights } from './userHighlights';
 import { useMushafHighlights } from './mushafHighlights';
 import { translationForDisplay } from './VerseTile';
+import { inMvp } from '../mvp';
 
 const MEMO_LABELS: Record<AyahMemoStatus, string> = {
   new: 'Memorize: Start learning',
@@ -420,12 +421,14 @@ export function AyahActions({ verseKey }: { verseKey: string }) {
         <Item icon="bookmark" label={ayahHighlighted ? copy.removeHighlight : copy.highlightAyah} onPress={toggleHighlight} />
         {ayahs ? <Item icon="play" label="Play from here" onPress={playFromHere} /> : null}
         <Item icon="list" label={copy.wordsAndRoots} chevron onPress={() => router.push(`/reader/ayah-words?key=${verseKey}`)} />
-        <Item
-          icon="sparkle"
-          label="Practice Ayah in Playground"
-          chevron
-          onPress={() => router.push(`/practice/playground?chapter=${chapter}&verse=${verseNumber}&start=quiz` as never)}
-        />
+        {inMvp('playground') ? (
+          <Item
+            icon="sparkle"
+            label="Practice Ayah in Playground"
+            chevron
+            onPress={() => router.push(`/practice/playground?chapter=${chapter}&verse=${verseNumber}&start=quiz` as never)}
+          />
+        ) : null}
         <Item icon="tafsir" label={copy.tafsir} chevron onPress={() => router.push(`/reader/tafsir?key=${verseKey}`)} />
         <Item icon="target" label={MEMO_LABELS[memoStatus]} onPress={handleCycleMemo} />
         <Item icon="file" label="Copy / share text" onPress={() => void shareAyahText()} />

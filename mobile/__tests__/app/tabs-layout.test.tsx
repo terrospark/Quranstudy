@@ -50,6 +50,8 @@ const routes = {
   "(tabs)/_layout": TabsLayout,
   "(tabs)/today": () => <Text>Today screen</Text>,
   "(tabs)/read": () => <Text>Read screen</Text>,
+  "(tabs)/learn": () => <Text>Learn screen</Text>,
+  "(tabs)/journey": () => <Text>Journey screen</Text>,
   "(tabs)/memorize": () => <Text>Memorize screen</Text>,
   "(tabs)/search/_layout": SearchLayout,
   "(tabs)/search/index": () => <Text>Search screen</Text>,
@@ -83,41 +85,51 @@ beforeEach(() => {
   });
 });
 
-it("draws the system tab bar with six triggers and a search role", async () => {
+it("shows four tabs and hides Journey and Search", async () => {
   await renderRouter(routes, { initialUrl: "/today" });
   const { props, triggers } = await tabs();
-  expect(triggers.map((t) => t.props.name)).toEqual([
+  const shown = triggers.filter((t) => !t.props.hidden);
+  expect(shown.map((t) => t.props.name)).toEqual([
     "today",
     "read",
-    "journey",
+    "learn",
     "memorize",
-    "search",
   ]);
-  const searchIndex = triggers.length - 1;
-  expect(triggers[searchIndex].props.role).toBe("search");
   expect(
-    triggers
-      .slice(0, searchIndex)
-      .map((t) => part(t, NativeTabs.Trigger.Label)?.props.children),
-  ).toEqual(["Today", "Surahs", "Progress", "Practice"]);
-  const icons = triggers.map((t) => part(t, NativeTabs.Trigger.Icon)?.props);
-  expect(icons.slice(0, searchIndex)).toEqual([
+    triggers.filter((t) => t.props.hidden).map((t) => t.props.name),
+  ).toEqual(["journey", "search"]);
+  expect(triggers.some((t) => t.props.role === "search")).toBe(false);
+  expect(
+    shown.map((t) => part(t, NativeTabs.Trigger.Label)?.props.children),
+  ).toEqual(["Today", "Read", "Learn", "Memorize"]);
+  expect(shown.map((t) => part(t, NativeTabs.Trigger.Icon)?.props)).toEqual([
     { sf: { default: "sun.max", selected: "sun.max.fill" }, md: "light_mode" },
     { sf: { default: "book", selected: "book.fill" }, md: "menu_book" },
     {
-      sf: { default: "chart.line.uptrend.xyaxis", selected: "chart.line.uptrend.xyaxis" },
-      md: "monitoring",
+      sf: { default: "graduationcap", selected: "graduationcap.fill" },
+      md: "school",
     },
     {
       sf: { default: "sparkles", selected: "sparkles" },
       md: "auto_awesome",
     },
   ]);
-  // Search keeps iOS's own glyph (no sf) but needs a Material icon and a label on Android.
-  expect(icons[searchIndex]).toEqual({ md: "search" });
-  expect(part(triggers[searchIndex], NativeTabs.Trigger.Label)?.props.children).toBe("Search");
   // Nothing is playing, so the tabs stay put while the page scrolls.
   expect(props.minimizeBehavior).toBe("never");
+});
+
+it.each(["/journey", "/search"])("a phone opens Today for a link to %s, without crashing", async (url) => {
+  await renderRouter(routes, { initialUrl: url });
+  expect(await screen.findByText("Today screen")).toBeTruthy();
+});
+
+it.each([
+  ["/journey", "Journey screen"],
+  ["/search", "Search screen"],
+])("a tablet still opens %s from a link, though it has no tab", async (url, text) => {
+  mockWidth = 1194;
+  await renderRouter(routes, { initialUrl: url });
+  expect(await screen.findByText(text)).toBeTruthy();
 });
 
 it("lets the tab bar shrink on scroll only while audio is playing", async () => {
@@ -194,12 +206,15 @@ describe("on a tablet", () => {
     expect(screen.getByTestId("tablet-tab-bar")).toBeTruthy();
     expect(seen).toHaveLength(0);
     expect(screen.getByText("Today screen")).toBeTruthy();
-    await fireEvent.press(screen.getByRole("tab", { name: "Surahs" }));
+    await fireEvent.press(screen.getByRole("tab", { name: "Read" }));
     expect(screen.getByText("Read screen")).toBeTruthy();
     expect(screen).toHavePathname("/read");
-    await fireEvent.press(screen.getByRole("tab", { name: "Search" }));
-    expect(screen.getByText("Search screen")).toBeTruthy();
-    expect(screen).toHavePathname("/search");
+    await fireEvent.press(screen.getByRole("tab", { name: "Learn" }));
+    expect(screen.getByText("Learn screen")).toBeTruthy();
+    expect(screen).toHavePathname("/learn");
+    expect(
+      screen.getAllByRole("tab").map((t) => t.props.accessibilityLabel),
+    ).toEqual(["Today", "Read", "Learn", "Memorize"]);
   });
 
   it("floats the now-playing pill above the tablet bar, with or without Liquid Glass", async () => {

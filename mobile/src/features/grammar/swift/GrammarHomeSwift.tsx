@@ -19,6 +19,7 @@ import { SwiftCard, SwiftLoading, SwiftRNHostView, swiftFont, tappable } from '.
 import { EightPointStar } from '../EightPointStar';
 import type { TopicRow } from '../topics';
 import { HostedArabic, SwiftMessage } from './shared';
+import { inMvp } from '../../mvp';
 
 const openTopic = (id: string) => router.push(`/practice/grammar-topic?id=${encodeURIComponent(id)}`);
 
@@ -160,21 +161,23 @@ export function GrammarHomeSwift() {
   return (
     <VStack testID="grammar-home-swift" alignment="leading" spacing={20} modifiers={[frame({ maxWidth: Infinity, alignment: 'leading' })]}>
       {anyStarted ? <MixedCard /> : null}
-      <SwiftCard>
-        <HStack
-          spacing={14}
-          alignment="center"
-          modifiers={tappable('Ayah Grammar Playground', () => router.push('/practice/playground'))}
-        >
-          <VStack alignment="leading" spacing={2} modifiers={[frame({ maxWidth: Infinity, alignment: 'leading' })]}>
-            <Text modifiers={[swiftFont('uiSemiBold', 20), foregroundStyle(j.ink)]}>Ayah Grammar Playground</Text>
-            <Text modifiers={[swiftFont('ui', 14), foregroundStyle(j.soft)]}>
-              Pick any Surah &amp; Ayah for a free-play Nahw quiz
-            </Text>
-          </VStack>
-          <Image systemName="chevron.right" size={16} color={j.muted} />
-        </HStack>
-      </SwiftCard>
+      {inMvp('playground') ? (
+        <SwiftCard>
+          <HStack
+            spacing={14}
+            alignment="center"
+            modifiers={tappable('Ayah Grammar Playground', () => router.push('/practice/playground'))}
+          >
+            <VStack alignment="leading" spacing={2} modifiers={[frame({ maxWidth: Infinity, alignment: 'leading' })]}>
+              <Text modifiers={[swiftFont('uiSemiBold', 20), foregroundStyle(j.ink)]}>Ayah Grammar Playground</Text>
+              <Text modifiers={[swiftFont('ui', 14), foregroundStyle(j.soft)]}>
+                Pick any Surah &amp; Ayah for a free-play Nahw quiz
+              </Text>
+            </VStack>
+            <Image systemName="chevron.right" size={16} color={j.muted} />
+          </HStack>
+        </SwiftCard>
+      ) : null}
       <Section title={copy.grammarBeginner} rows={rows.beginner} />
       <Section title={copy.grammarIntermediate} rows={rows.intermediate} />
     </VStack>

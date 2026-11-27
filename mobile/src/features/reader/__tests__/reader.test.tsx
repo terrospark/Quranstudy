@@ -542,9 +542,10 @@ describe('leaving the reader', () => {
     await render(wrap(<ReaderScreen chapter={2} />));
 
     await fireEvent.press(screen.getByRole('button', { name: 'More' }));
-    for (const name of ['Tafsir', 'Word-by-word', 'Search', 'Mushaf style', 'Reciter', 'Playback options', 'Reader settings']) {
+    for (const name of ['Tafsir', 'Word-by-word', 'Mushaf style', 'Reciter', 'Playback options', 'Reader settings']) {
       expect(screen.getByRole('button', { name })).toBeTruthy();
     }
+    expect(screen.queryByRole('button', { name: 'Search' })).toBeNull();
     expect(screen.getByLabelText('Marker colour')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Reader settings' }));
     expect(router.push).toHaveBeenLastCalledWith('/reader/settings');
@@ -770,12 +771,12 @@ describe('word sheet states', () => {
 describe('reader player and toolbar', () => {
   it('folds the controls while the recitation plays, and unfolds them when it pauses', async () => {
     await render(wrap(<ReaderScreen chapter={1} />));
-    expect(screen.getByRole('button', { name: 'Search' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Reader settings' })).toBeTruthy();
     await act(async () => usePlayer.setState({ chapter: 1, verseKey: '1:1', playing: true }));
-    expect(screen.queryByRole('button', { name: 'Search' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Reader settings' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Pause' })).toBeTruthy();
     await act(async () => usePlayer.setState({ playing: false }));
-    expect(screen.getByRole('button', { name: 'Search' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Reader settings' })).toBeTruthy();
   });
 
   const list = () => (FlashList as unknown as jest.Mock).mock.calls.at(-1)![0];
@@ -794,12 +795,12 @@ describe('reader player and toolbar', () => {
 
   it('collapses the toolbar while the text is scrolled down, and the toolbar button expands it', async () => {
     await render(wrap(<ReaderScreen chapter={1} />));
-    expect(screen.getByRole('button', { name: 'Search' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Reader settings' })).toBeTruthy();
     await drag([300, 400]);
-    expect(screen.queryByRole('button', { name: 'Search' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Reader settings' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Play' })).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Show toolbar' }));
-    expect(screen.getByRole('button', { name: 'Search' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Reader settings' })).toBeTruthy();
   });
 
   it('collapsed, the player and the toolbar are two round buttons at the right edge', async () => {
@@ -820,7 +821,7 @@ describe('reader player and toolbar', () => {
   it('brings the toolbar back when the text is scrolled up', async () => {
     await render(wrap(<ReaderScreen chapter={1} />));
     await drag([300, 400, 300]);
-    expect(screen.getByRole('button', { name: 'Search' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Reader settings' })).toBeTruthy();
   });
 });
 
@@ -1201,8 +1202,8 @@ describe('user-friendly reader controls', () => {
     // Freeroam's own bar plays; the Study view's audio pill does not float over it.
     expect(screen.queryByTestId('reader-bottom-stack')).toBeNull();
 
-    await fireEvent.press(screen.getByRole('button', { name: 'Search' }));
-    expect(router.navigate).toHaveBeenCalledWith('/search');
+    // Search is left out of the MVP, so the header offers no way into it.
+    expect(screen.queryByRole('button', { name: 'Search' })).toBeNull();
 
     await fireEvent.press(screen.getByRole('button', { name: 'Close' }));
     expect(router.replace).toHaveBeenCalledWith('/read');

@@ -12,6 +12,7 @@ import { Card } from '../../ui/primitives/Card';
 import { Shimmer } from '../../ui/Shimmer';
 import { EightPointStar } from './EightPointStar';
 import type { TopicRow } from './topics';
+import { inMvp } from '../mvp';
 
 /** One topic: Arabic term over the English title, a slim progress bar, and its Next pill or star. */
 function TopicRowView({ row }: { row: TopicRow }) {
@@ -137,22 +138,24 @@ export function GrammarHome() {
           </Card>
         </Pressable>
       ) : null}
-      <Pressable accessibilityRole="button" onPress={() => router.push('/practice/playground')} style={({ pressed }) => [pressed && styles.pressed]}>
-        <Card style={styles.mixed}>
-          <View style={[styles.mixedIcon, { backgroundColor: j.goldFaint }]}>
-            <Icon name="search" color={j.goldText} size={20} />
-          </View>
-          <View style={styles.mixedText}>
-            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.mixedTitle, { color: j.ink }]}>
-              Ayah Grammar Playground
-            </Text>
-            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.mixedBody, { color: j.soft }]}>
-              Pick any Surah &amp; Ayah for a free-play Nahw quiz
-            </Text>
-          </View>
-          <Icon name="chevron" color={j.muted} size={18} />
-        </Card>
-      </Pressable>
+      {inMvp('playground') ? (
+        <Pressable accessibilityRole="button" onPress={() => router.push('/practice/playground')} style={({ pressed }) => [pressed && styles.pressed]}>
+          <Card style={styles.mixed}>
+            <View style={[styles.mixedIcon, { backgroundColor: j.goldFaint }]}>
+              <Icon name="search" color={j.goldText} size={20} />
+            </View>
+            <View style={styles.mixedText}>
+              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.mixedTitle, { color: j.ink }]}>
+                Ayah Grammar Playground
+              </Text>
+              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.mixedBody, { color: j.soft }]}>
+                Pick any Surah &amp; Ayah for a free-play Nahw quiz
+              </Text>
+            </View>
+            <Icon name="chevron" color={j.muted} size={18} />
+          </Card>
+        </Pressable>
+      ) : null}
       <Section title={copy.grammarBeginner} rows={rows.beginner} />
       <Section title={copy.grammarIntermediate} rows={rows.intermediate} />
     </View>

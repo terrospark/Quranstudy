@@ -1,5 +1,9 @@
 {
   "search": "Search",
+  "tabToday": "Today",
+  "tabRead": "Read",
+  "tabLearn": "Learn",
+  "tabMemorize": "Memorize",
   "searchPlaceholder": "Search the Qur’an",
   "journey": "Progress",
   "journeyTagline": "Build your connection with the Quran, one day at a time.",

@@ -339,6 +339,8 @@ describe('playback quick choices', () => {
     const { router } = jest.requireMock('expo-router') as { router: { push: jest.Mock } };
     router.push.mockClear();
     await render(wrap(<AyahActions verseKey="1:2" />));
+    // The Playground is left out of the MVP.
+    expect(screen.queryByText('Practice Ayah in Playground')).toBeNull();
     await fireEvent.press(screen.getByText('Tafsir'));
     expect(router.push).toHaveBeenCalledWith('/reader/tafsir?key=1:2');
   });

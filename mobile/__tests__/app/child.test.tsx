@@ -247,12 +247,11 @@ describe('Child page', () => {
     expect(screen.queryByRole('button', { name: /^Quran Lock/ })).toBeNull();
   });
 
-  it('a child profile has a Quran Lock row that opens the parent screen', async () => {
+  it('a child profile has no Quran Lock row, which is left out of the MVP even where the server enables it', async () => {
     config.quranLockEnabled = true;
     await render(wrap(<Child />));
-    await press('Quran Lock: Keep other apps closed until the Daily Portion is done');
-    expect(router.push).toHaveBeenCalledWith({ pathname: '/family/quran-lock', params: { id: 'l2' } });
-    expect(mockApi.mock.calls.some(([p]) => String(p).includes('quran-lock'))).toBe(false); // no extra request here
+    expect(screen.getByRole('button', { name: /^Main goal/ })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /^Quran Lock/ })).toBeNull();
   });
 
   it('the adult own profile has no Quran Lock row', async () => {

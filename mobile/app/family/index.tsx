@@ -4,6 +4,7 @@ import { AccessibleText as Text } from '../../src/ui/AccessibleText';
 import { useActiveLearnerId, useMe } from '../../src/api/queries';
 import { usePlayer } from '../../src/audio/player';
 import { MemberCard } from '../../src/features/family/MemberCard';
+import { inMvp } from '../../src/features/mvp';
 import { haptics } from '../../src/haptics';
 import { useLearner } from '../../src/state/learner';
 import { useJariya } from '../../src/theme/theme';
@@ -57,7 +58,8 @@ export default function Family() {
             />
           ))
         )}
-        {me.data && (
+        {/* Family setup is left out of the MVP; an account that already has a child keeps it. */}
+        {me.data && (inMvp('family') || me.data.learners.some((l) => l.kind === 'child')) && (
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Add family profile"

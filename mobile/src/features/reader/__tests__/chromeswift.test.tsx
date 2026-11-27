@@ -184,9 +184,9 @@ describe('AudioPillSwift', () => {
 });
 
 describe('ReaderToolbarSwift', () => {
-  it('has the translation switch, search, playback, bookmark and settings in that order', async () => {
+  it('has the translation switch, playback, bookmark and settings in that order, and no search', async () => {
     await render(wrap(<ReaderToolbarSwift chapter={7} visibleVerse={() => null} />));
-    expect(labels()).toEqual(['Hide translation', 'Search', 'Playback options', 'Bookmark', 'Reader settings']);
+    expect(labels()).toEqual(['Hide translation', 'Playback options', 'Bookmark', 'Reader settings']);
   });
 
   it('each button acts as the React Native toolbar does', async () => {
@@ -195,8 +195,6 @@ describe('ReaderToolbarSwift', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Hide translation' }));
     expect(useReaderSettings.getState().showTranslation).toBe(false);
     expect(screen.getByRole('button', { name: 'Show translation' })).toBeTruthy();
-    await fireEvent.press(screen.getByRole('button', { name: 'Search' }));
-    expect(router.navigate).toHaveBeenCalledWith('/search');
     await fireEvent.press(screen.getByRole('button', { name: 'Playback options' }));
     expect(router.push).toHaveBeenLastCalledWith('/reader/playback');
     await fireEvent.press(screen.getByRole('button', { name: 'Bookmark' }));

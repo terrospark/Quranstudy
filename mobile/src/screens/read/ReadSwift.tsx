@@ -20,6 +20,7 @@ import { ProfileToolbarButton, SwiftError, SwiftCard, SwiftIconButton, SwiftLoad
 import { useFirstFocus } from '../../ui/useFirstFocus';
 import { ContinueSwift } from './ContinueSwift';
 import { StatsStripSwift } from './StatsStripSwift';
+import { inMvp } from '../../features/mvp';
 
 type Tab = 'surah' | 'juz';
 const TABS: readonly { value: Tab; label: string }[] = [
@@ -193,7 +194,9 @@ export function ReadSwift() {
   const trailing = (
     <HStack spacing={4}>
       <SwiftIconButton systemImage="bookmark" label={copy.savedPlace} disabled={!lastReaderPath} onPress={() => lastReaderPath && openReader(lastReaderPath)} />
-      <SwiftIconButton systemImage="magnifyingglass" label={copy.search} onPress={() => router.navigate('/search')} />
+      {inMvp('search') ? (
+        <SwiftIconButton systemImage="magnifyingglass" label={copy.search} onPress={() => router.navigate('/search')} />
+      ) : null}
       <ProfileToolbarButton />
     </HStack>
   );

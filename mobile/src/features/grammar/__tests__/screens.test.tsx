@@ -129,6 +129,8 @@ describe('GrammarHome', () => {
     expect(screen.getByText(copy.grammarMastered(1, 1))).toBeTruthy();
     expect(screen.queryByText(copy.grammarMastered(0, 0))).toBeNull();
     expect(screen.getByTestId('grammar-mixed')).toBeTruthy();
+    // The Playground is left out of the MVP.
+    expect(screen.queryByText('Ayah Grammar Playground')).toBeNull();
 
     await press(screen.getByRole('button', { name: /^Topic t2/ }));
     expect(router.push).toHaveBeenCalledWith('/practice/grammar-topic?id=t2');

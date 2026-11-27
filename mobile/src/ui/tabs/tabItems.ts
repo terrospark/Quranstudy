@@ -8,7 +8,7 @@ type MaterialIcon = Extract<MaterialIconProps['md'], string>;
 
 /** One tab, as both bars draw it: the native bar on phones, the tablet bar on iPad. */
 export interface TabItem {
-  name: 'today' | 'read' | 'journey' | 'memorize';
+  name: 'today' | 'read' | 'learn' | 'memorize';
   label: string;
   sf: SFSymbol;
   sfSelected: SFSymbol;
@@ -19,14 +19,14 @@ export interface TabItem {
 }
 
 export const TAB_ITEMS: readonly TabItem[] = [
-  { name: 'today', label: 'Today', sf: 'sun.max', sfSelected: 'sun.max.fill', md: 'light_mode', icon: 'sun' },
-  { name: 'read', label: 'Surahs', sf: 'book', sfSelected: 'book.fill', md: 'menu_book', icon: 'book' },
-  { name: 'journey', label: 'Progress', sf: 'chart.line.uptrend.xyaxis', sfSelected: 'chart.line.uptrend.xyaxis', md: 'monitoring', icon: 'journey' },
-  { name: 'memorize', label: 'Practice', sf: 'sparkles', sfSelected: 'sparkles', md: 'auto_awesome', icon: 'sparkle' },
+  { name: 'today', get label() { return copy.tabToday; }, sf: 'sun.max', sfSelected: 'sun.max.fill', md: 'light_mode', icon: 'sun' },
+  { name: 'read', get label() { return copy.tabRead; }, sf: 'book', sfSelected: 'book.fill', md: 'menu_book', icon: 'book' },
+  { name: 'learn', get label() { return copy.tabLearn; }, sf: 'graduationcap', sfSelected: 'graduationcap.fill', md: 'school', icon: 'language' },
+  { name: 'memorize', get label() { return copy.tabMemorize; }, sf: 'sparkles', sfSelected: 'sparkles', md: 'auto_awesome', icon: 'sparkle' },
 ];
 
-export const SEARCH_TAB = { name: 'search', get label() { return copy.search; }, sf: 'magnifyingglass', md: 'search', icon: 'search' } as const;
+/** Routes that stay in the tab navigator, so links to them still open, but have no tab. */
+export const HIDDEN_TABS: readonly ('journey' | 'search')[] = ['journey', 'search'];
 
-/** The tablet bar's height (the phone bar's, so the two match) and its gap above the bottom safe area. */
 export const TABLET_BAR_HEIGHT = 56;
 export const TABLET_BAR_GAP = 12;

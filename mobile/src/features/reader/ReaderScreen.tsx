@@ -46,6 +46,7 @@ import { getMushafStyle } from './mushafStyles';
 import { mushafEdition, type MushafEditionId } from './mushafEditions';
 import { localDate } from '../../api/dates';
 import { useGuestNudges } from '../guest/guestNudges';
+import { inMvp } from '../mvp';
 
 const PILL_HEIGHT = 56;
 /** Height of the Freeroam bar before it has been measured: buttons, padding and the home indicator. */
@@ -610,7 +611,7 @@ export function ReaderScreen({ chapter, initialVerse, initialPage, initialPrint 
         bottom={insets.bottom + FREEROAM_BAR_ESTIMATE + 24}
         onClose={close}
         onOpenMap={() => router.push('/reader/map')}
-        onSearch={() => router.navigate('/search')}
+        onSearch={inMvp('search') ? () => router.navigate('/search') : undefined}
         onSwitchLayout={() => {
           void haptics.select();
           useReaderSettings.getState().setLayout('wordByWord');

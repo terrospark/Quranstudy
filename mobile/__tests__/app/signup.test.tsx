@@ -57,6 +57,12 @@ beforeEach(() => {
   auth.resend.mockResolvedValue({ data: {}, error: null });
 });
 
+it('offers no child-join link, since family setup is left out of the MVP', async () => {
+  await render(<Screen />);
+  expect(screen.getByRole('button', { name: 'Not now' })).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'My parent set this up for me' })).toBeNull();
+});
+
 describe('creating an account with any email', () => {
   it('signs up with the trimmed, lower-cased address and asks for the 6-digit code', async () => {
     await openSignUp();

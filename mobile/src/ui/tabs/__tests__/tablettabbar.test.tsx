@@ -4,7 +4,7 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import { contrast } from '../../../theme/contrast';
 import { palette } from '../../../theme/palettes';
 import { TabletTabBar } from '../TabletTabBar';
-import { SEARCH_TAB, TAB_ITEMS, TABLET_BAR_GAP, TABLET_BAR_HEIGHT } from '../tabItems';
+import { HIDDEN_TABS, TAB_ITEMS, TABLET_BAR_GAP, TABLET_BAR_HEIGHT } from '../tabItems';
 
 let mockDark = false;
 jest.mock('../../../theme/theme', () => {
@@ -21,7 +21,8 @@ jest.mock('@react-native-async-storage/async-storage', () =>
   require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
 );
 
-const NAMES: string[] = [...TAB_ITEMS.map((t) => t.name), SEARCH_TAB.name];
+// The navigator still holds the hidden routes; the bar must not draw them.
+const NAMES: string[] = [...TAB_ITEMS.map((t) => t.name), ...HIDDEN_TABS];
 const insets = { top: 0, bottom: 20, left: 0, right: 0 };
 
 function props(index: number, prevented = false) {
@@ -39,21 +40,22 @@ beforeEach(() => {
 });
 
 describe('TabletTabBar', () => {
-  it('draws four tabs and a search tab, marks the current one selected, and navigates on press', async () => {
+  it('draws the four tabs and no search, marks the current one selected, and navigates on press', async () => {
     const p = props(1);
     await render(bar(p));
     const tabs = screen.getAllByRole('tab');
-    expect(tabs).toHaveLength(TAB_ITEMS.length + 1);
-    expect(tabs.map((t) => t.props.accessibilityLabel)).toEqual([...TAB_ITEMS.map((t) => t.label), SEARCH_TAB.label]);
-    expect(tabs.map((t) => t.props.accessibilityState.selected)).toEqual(TAB_ITEMS.map((_, i) => i === 1).concat(false));
+    expect(tabs).toHaveLength(4);
+    expect(tabs.map((t) => t.props.accessibilityLabel)).toEqual(['Today', 'Read', 'Learn', 'Memorize']);
+    expect(tabs.map((t) => t.props.accessibilityState.selected)).toEqual([false, true, false, false]);
+    expect(screen.queryByTestId('tablet-tab-search')).toBeNull();
 
-    await fireEvent.press(screen.getByRole('tab', { name: 'Practice' }));
+    await fireEvent.press(screen.getByRole('tab', { name: 'Memorize' }));
     expect(p.emitter.emit).toHaveBeenCalledWith({ type: 'tabPress', target: 'memorize-k', canPreventDefault: true });
     expect(p.navigateToTab).toHaveBeenCalledWith('memorize-k');
 
     // The focused tab emits (so a stack can pop to top) but does not navigate again.
     p.navigateToTab.mockClear();
-    await fireEvent.press(screen.getByRole('tab', { name: 'Surahs' }));
+    await fireEvent.press(screen.getByRole('tab', { name: 'Read' }));
     expect(p.emitter.emit).toHaveBeenLastCalledWith({ type: 'tabPress', target: 'read-k', canPreventDefault: true });
     expect(p.navigateToTab).not.toHaveBeenCalled();
   });
@@ -61,7 +63,7 @@ describe('TabletTabBar', () => {
   it('respects a prevented tabPress', async () => {
     const p = props(0, true);
     await render(bar(p));
-    await fireEvent.press(screen.getByRole('tab', { name: 'Practice' }));
+    await fireEvent.press(screen.getByRole('tab', { name: 'Memorize' }));
     expect(p.navigateToTab).not.toHaveBeenCalled();
   });
 
@@ -70,7 +72,7 @@ describe('TabletTabBar', () => {
     expect(screen.getByTestId(`symbol-${TAB_ITEMS[1].sfSelected}`)).toBeTruthy();
     expect(screen.getByTestId(`symbol-${TAB_ITEMS[0].sf}`)).toBeTruthy();
     expect(screen.queryByTestId(`symbol-${TAB_ITEMS[0].sfSelected}`)).toBeNull();
-    expect(screen.getByTestId('symbol-magnifyingglass')).toBeTruthy();
+    expect(screen.queryByTestId('symbol-magnifyingglass')).toBeNull();
   });
 
   it('sits above the bottom inset, is the bar height, and keeps contrast in both modes', async () => {
@@ -87,7 +89,7 @@ describe('TabletTabBar', () => {
       expect(contrast(j.muted, j.surface)).toBeGreaterThanOrEqual(3);
       const selected = screen.getByText('Today');
       expect(StyleSheet.flatten(selected.props.style).color).toBe(j.tabActiveInk);
-      expect(StyleSheet.flatten(screen.getByText('Surahs').props.style).color).toBe(j.muted);
+      expect(StyleSheet.flatten(screen.getByText('Read').props.style).color).toBe(j.muted);
       const indicators = screen.getAllByTestId('tab-indicator');
       expect(indicators).toHaveLength(1);
       expect(StyleSheet.flatten(indicators[0].props.style).backgroundColor).toBe(j.tabActive);
@@ -95,12 +97,9 @@ describe('TabletTabBar', () => {
     }
   });
 
-  it('lays the tabs out like the phone bar: equal widths, a search circle the bar height', async () => {
+  it('lays the tabs out like the phone bar: equal widths', async () => {
     await render(bar(props(0)));
-    for (const t of screen.getAllByRole('tab').slice(0, TAB_ITEMS.length)) expect(StyleSheet.flatten(t.props.style).flex).toBe(1);
-    const search = StyleSheet.flatten(screen.getByTestId('tablet-tab-search').props.style);
-    expect(search.width).toBe(TABLET_BAR_HEIGHT);
-    expect(search.height).toBe(TABLET_BAR_HEIGHT);
+    for (const t of screen.getAllByRole('tab')) expect(StyleSheet.flatten(t.props.style).flex).toBe(1);
     expect(TABLET_BAR_HEIGHT).toBe(56);
     // Spans the window inside the page margin, as the phone bar spans the phone.
     const row = StyleSheet.flatten(screen.getByTestId('tablet-tab-row').props.style);
@@ -112,6 +111,6 @@ describe('TabletTabBar', () => {
     Platform.OS = 'android';
     await render(bar(props(0)));
     expect(screen.queryByTestId(`symbol-${TAB_ITEMS[0].sfSelected}`)).toBeNull();
-    expect(screen.getAllByRole('tab')).toHaveLength(TAB_ITEMS.length + 1);
+    expect(screen.getAllByRole('tab')).toHaveLength(TAB_ITEMS.length);
   });
 });

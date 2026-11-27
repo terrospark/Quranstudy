@@ -9,8 +9,9 @@ import { OrnamentDivider } from '../../ui/OrnamentDivider';
 import { ProfileButton } from '../../ui/ProfileButton';
 import { Card } from '../../ui/primitives/Card';
 import { LockedPreview } from './GuestCards';
+import { inMvp } from '../mvp';
 
-/** Practice for guests: try Lesson 1 or Playground freely, then create an account to save FSRS progress. */
+/** Practice for guests: try Lesson 1 (and the Playground, when it is in the MVP) freely, then create an account to save FSRS progress. */
 export function GuestPractice() {
   const j = useJariya();
   const inset = useTabContentInset();
@@ -21,7 +22,9 @@ export function GuestPractice() {
           <Text style={[styles.eyebrow, { color: j.goldText }]}>TRY FREE · NO ACCOUNT NEEDED</Text>
           <Text style={[styles.tryTitle, { color: j.ink }]}>Experience Quranic Arabic</Text>
           <Text style={[styles.tryBody, { color: j.soft }]}>
-            Try your first interactive lesson or explore grammar on any ayah before creating a free account.
+            {inMvp('playground')
+              ? 'Try your first interactive lesson or explore grammar on any ayah before creating a free account.'
+              : 'Try your first interactive lesson before creating a free account.'}
           </Text>
           <View style={styles.tryButtons}>
             <Pressable
@@ -34,14 +37,16 @@ export function GuestPractice() {
                 Try Lesson 1: In the Name & Praise (4 min)
               </Text>
             </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Open Ayah Grammar Playground"
-              onPress={() => router.push('/practice/playground')}
-              style={[styles.secondaryBtn, { borderColor: j.outline, backgroundColor: j.surface }]}
-            >
-              <Text style={[styles.secondaryBtnText, { color: j.ink }]}>Open Ayah Grammar Playground</Text>
-            </Pressable>
+            {inMvp('playground') ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Open Ayah Grammar Playground"
+                onPress={() => router.push('/practice/playground')}
+                style={[styles.secondaryBtn, { borderColor: j.outline, backgroundColor: j.surface }]}
+              >
+                <Text style={[styles.secondaryBtnText, { color: j.ink }]}>Open Ayah Grammar Playground</Text>
+              </Pressable>
+            ) : null}
           </View>
         </Card>
         <View style={styles.dividerWrap}>

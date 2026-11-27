@@ -9,7 +9,7 @@ import { useJariya } from '../../src/theme/theme';
 import { liquidGlassAvailable } from '../../src/ui/native/liquidGlass';
 import { NowPlaying, NowPlayingAccessory } from '../../src/ui/NowPlaying';
 import { useLayout } from '../../src/ui/primitives/useLayout';
-import { SEARCH_TAB, TAB_ITEMS } from '../../src/ui/tabs/tabItems';
+import { HIDDEN_TABS, TAB_ITEMS } from '../../src/ui/tabs/tabItems';
 import { TabletTabBar } from '../../src/ui/tabs/TabletTabBar';
 
 /**
@@ -44,8 +44,15 @@ export default function TabsLayout() {
           tabBar={(props) => <TabletTabBar {...props} />}
           screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: j.bg } }}
         >
-          {[...TAB_ITEMS, SEARCH_TAB].map((t) => (
+          {TAB_ITEMS.map((t) => (
             <Tabs.Screen key={t.name} name={t.name} options={{ title: t.label }} />
+          ))}
+          {/*
+            Journey and Search are left out of the MVP. They stay routes here, and the bar draws only
+            TAB_ITEMS, so a link still opens them. (`href: null` would drop the route, as `hidden` does below.)
+          */}
+          {HIDDEN_TABS.map((n) => (
+            <Tabs.Screen key={n} name={n} />
           ))}
         </Tabs>
         <NowPlaying reciterId={reciterId} />
@@ -70,11 +77,10 @@ export default function TabsLayout() {
             <NativeTabs.Trigger.Label>{t.label}</NativeTabs.Trigger.Label>
           </NativeTabs.Trigger>
         ))}
-        <NativeTabs.Trigger name={SEARCH_TAB.name} role='search'>
-          {/* No sf: iOS keeps the role's own glyph; Android needs both of these. */}
-          <NativeTabs.Trigger.Icon md={SEARCH_TAB.md} />
-          <NativeTabs.Trigger.Label>{SEARCH_TAB.label}</NativeTabs.Trigger.Label>
-        </NativeTabs.Trigger>
+        {/* Left out of the MVP. The system bar drops a hidden route, so a link to one opens Today. */}
+        {HIDDEN_TABS.map((n) => (
+          <NativeTabs.Trigger key={n} name={n} hidden />
+        ))}
         {glass && playing && (
           <NativeTabs.BottomAccessory>
             <NowPlayingAccessory reciterId={reciterId} />

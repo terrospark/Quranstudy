@@ -24,6 +24,7 @@ import { ProfileButton } from '../../ui/ProfileButton';
 import { Card } from '../../ui/primitives/Card';
 import { ProgressLine } from '../../ui/ProgressLine';
 import { readableDate } from '../../i18n/dates';
+import { inMvp } from '../../features/mvp';
 
 const pct = (v: number) => Math.round(Math.min(1, Math.max(0, v)) * 100);
 const unknown = (v: number | null, suffix = '%') => (v === null ? copy.journeyNotAssessed : `${pct(v)}${suffix}`);
@@ -261,7 +262,7 @@ function JourneyContent({ profile }: { profile: LearnerProfile }) {
 
   return (
     <View style={styles.stack}>
-      {__DEV__ ? (
+      {__DEV__ && inMvp('algorithmLab') ? (
         <Text
           accessibilityRole="button"
           testID="journey-algorithm-lab"

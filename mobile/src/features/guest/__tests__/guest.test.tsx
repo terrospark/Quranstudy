@@ -1,6 +1,9 @@
 import { act, render, screen } from '@testing-library/react-native';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { dueNudge, NUDGE_READING_DAYS, useGuestNudges } from '../guestNudges';
 import { GUEST_CTA, GUEST_PREVIEW_LINE, LockedPreview } from '../GuestCards';
+import { GuestPractice } from '../GuestTabs';
 import { useAuth } from '../../../state/auth';
 
 jest.mock('@react-native-async-storage/async-storage', () =>
@@ -20,6 +23,22 @@ describe('LockedPreview', () => {
     await render(<LockedPreview rows={['Reading streak', 'Ayat read']} />);
     expect(screen.getByText(GUEST_PREVIEW_LINE)).toBeTruthy();
     expect(screen.getByRole('button', { name: GUEST_CTA })).toBeTruthy();
+  });
+});
+
+describe('GuestPractice', () => {
+  it('offers the first lesson and no Playground, which is left out of the MVP', async () => {
+    useAuth.getState().set('out');
+    await render(
+      <SafeAreaProvider initialMetrics={{ frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 0, left: 0, right: 0, bottom: 0 } }}>
+        <QueryClientProvider client={new QueryClient()}>
+          <GuestPractice />
+        </QueryClientProvider>
+      </SafeAreaProvider>,
+    );
+    expect(screen.getByRole('button', { name: 'Try Lesson 1: In the Name & Praise' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Open Ayah Grammar Playground' })).toBeNull();
+    expect(screen.queryByText(/explore grammar on any ayah/)).toBeNull();
   });
 });
 

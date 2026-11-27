@@ -20,6 +20,11 @@ import { supabase } from '../../src/api/supabase';
 import { ProfileButton } from '../../src/ui/ProfileButton';
 import { waitFor } from '../../src/test-utils/waitFor';
 
+let mockWidth = 390;
+jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
+  __esModule: true,
+  default: () => ({ width: mockWidth, height: 844, scale: 2, fontScale: 1 }),
+}));
 jest.mock('expo-font', () => ({
   ...jest.requireActual('expo-font'),
   useFonts: () => [true, null],
@@ -98,6 +103,7 @@ const rootStack = (r: RenderRouterResult) => {
 };
 
 beforeEach(() => {
+  mockWidth = 390;
   useWelcome.setState({ done: true });
   jest.clearAllMocks();
   queryClient.clear();
@@ -122,8 +128,9 @@ describe('four-tab navigation', () => {
     expect(screen.queryByRole('button', { name: 'Done' })).toBeNull();
 
     await act(async () => router.push('/family'));
-    await until(() => screen.getByText('Add family profile'));
-    expect(screen).toHavePathname('/family');
+    await until(() => expect(screen).toHavePathname('/family'));
+    // Omar has no child, so nothing here offers to add a family profile.
+    expect(screen.queryByText('Add family profile')).toBeNull();
     expect(rootStack(r)).toEqual(['(tabs)', 'settings', 'family/index']);
 
     await fireEvent.press(screen.getByRole('button', { name: 'Back' }));
@@ -160,12 +167,18 @@ describe('four-tab navigation', () => {
   it('Settings has a Family row that opens /family', async () => {
     const r = await renderRouter(routes, { initialUrl: '/settings' });
     await fireEvent.press(await until(() => screen.getByRole('button', { name: 'Family' })));
-    await until(() => screen.getByText('Add family profile'));
-    expect(screen).toHavePathname('/family');
+    await until(() => expect(screen).toHavePathname('/family'));
     expect(rootStack(r)).toEqual(['settings', 'family/index']);
   });
 
-  it('the /search deep link opens the Search tab', async () => {
+  it('the /search deep link lands on Today on a phone, where Search is left out of the MVP', async () => {
+    await renderRouter(routes, { initialUrl: '/search' });
+    await until(() => screen.getByText('Today screen'));
+    expect(screen.queryByText('Search for a word, phrase, or surah name.')).toBeNull();
+  });
+
+  it('the /search deep link still opens Search on a tablet, though it has no tab', async () => {
+    mockWidth = 1194;
     const r = await renderRouter(routes, { initialUrl: '/search' });
     await until(() => screen.getByText('Search for a word, phrase, or surah name.'));
     expect(screen).toHavePathname('/search');
@@ -201,6 +214,7 @@ describe('four-tab navigation', () => {
       return { learners: [{ id: 'l1', kind: 'self', displayName: 'Omar', ageBand: '18_plus', level: 'reads_fluently' }] };
     });
     usePlayer.setState({ chapter: 0, playing: false });
+    mockWidth = 1194; // Search has no tab; a tablet's tab bar still opens it from a link.
 
     await renderRouter(routes, { initialUrl: '/search?q=mercy' });
     await until(() => screen.getByText(translation));

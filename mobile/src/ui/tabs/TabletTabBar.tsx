@@ -8,11 +8,10 @@ import { type as font } from '../../theme/type';
 import { Glass } from '../Glass';
 import { Icon, type IconName } from '../icons';
 import { useLayout } from '../primitives/useLayout';
-import { SEARCH_TAB, TAB_ITEMS, TABLET_BAR_GAP, TABLET_BAR_HEIGHT } from './tabItems';
+import { TAB_ITEMS, TABLET_BAR_GAP, TABLET_BAR_HEIGHT } from './tabItems';
 import { MAX_FONT_SCALE } from '../../theme/type';
 
 const ICON = 26;
-const SEARCH_ICON = 22;
 const INDICATOR_HEIGHT = TABLET_BAR_HEIGHT - 8;
 
 function TabGlyph({ sf, icon, color, size }: { sf: string; icon: IconName; color: string; size: number }) {
@@ -44,7 +43,6 @@ export function TabletTabBar({ state, emitter, navigateToTab, insets }: BottomTa
     }
   };
 
-  const searchSelected = current === SEARCH_TAB.name;
   return (
     <View
       testID="tablet-tab-bar"
@@ -74,17 +72,6 @@ export function TabletTabBar({ state, emitter, navigateToTab, insets }: BottomTa
             );
           })}
         </Glass>
-        <Glass kind="chrome" strength="bar" radius={TABLET_BAR_HEIGHT / 2} testID="tablet-tab-search" style={styles.search}>
-          <Pressable
-            accessibilityRole="tab"
-            accessibilityLabel={SEARCH_TAB.label}
-            accessibilityState={{ selected: searchSelected }}
-            onPress={() => press(SEARCH_TAB.name)}
-            style={styles.searchHit}
-          >
-            <TabGlyph sf={SEARCH_TAB.sf} icon={SEARCH_TAB.icon} color={searchSelected ? j.tabActiveInk : j.muted} size={SEARCH_ICON} />
-          </Pressable>
-        </Glass>
       </View>
     </View>
   );
@@ -97,6 +84,4 @@ const styles = StyleSheet.create({
   tab: { flex: 1, minHeight: INDICATOR_HEIGHT, alignItems: 'center', justifyContent: 'center', gap: 2, paddingVertical: 4 },
   indicator: { position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, borderRadius: INDICATOR_HEIGHT / 2 },
   label: { fontFamily: font.uiMedium, fontSize: 11 },
-  search: { width: TABLET_BAR_HEIGHT, height: TABLET_BAR_HEIGHT },
-  searchHit: { flex: 1, alignItems: 'center', justifyContent: 'center' },
 });

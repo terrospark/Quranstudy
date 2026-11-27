@@ -9,6 +9,7 @@ import { Icon, type IconName } from '../../ui/icons';
 import { useBookmark } from './readerChrome';
 import { useReaderSettings } from './readerSettings';
 import { usePlayAction } from './usePlayAction';
+import { inMvp } from '../mvp';
 
 interface Props {
   chapter: number;
@@ -19,7 +20,7 @@ interface Props {
   onExpand?: () => void;
 }
 
-/** The reader's floating toolbar: translation, search, the playback sheet, bookmark and settings. */
+/** The reader's floating toolbar: translation, search (when it is in the MVP), the playback sheet, bookmark and settings. */
 export function ReaderToolbar({ chapter, visibleVerse, collapsed, onExpand }: Props) {
   const j = useJariya();
   const showTranslation = useReaderSettings((s) => s.showTranslation);
@@ -53,7 +54,9 @@ export function ReaderToolbar({ chapter, visibleVerse, collapsed, onExpand }: Pr
           color={j.soft}
           onPress={() => setShowTranslation(!showTranslation)}
         />
-        <Item icon="search" label="Search" caption="Search" color={j.soft} onPress={() => router.navigate('/search')} />
+        {inMvp('search') ? (
+          <Item icon="search" label="Search" caption="Search" color={j.soft} onPress={() => router.navigate('/search')} />
+        ) : null}
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Playback options"

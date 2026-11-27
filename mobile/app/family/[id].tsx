@@ -12,6 +12,7 @@ import { JourneyStones } from '../../src/features/family/JourneyStones';
 import { initialOf, ProfileHeader } from '../../src/features/family/ProfileHeader';
 import { SettingCard } from '../../src/features/family/SettingCard';
 import { StatTiles, type Stat } from '../../src/features/family/StatTiles';
+import { inMvp } from '../../src/features/mvp';
 import { haptics } from '../../src/haptics';
 import { useJariya } from '../../src/theme/theme';
 import { ErrorCard } from '../../src/ui/ErrorCard';
@@ -233,7 +234,7 @@ export default function ChildPage() {
           />
         )}
 
-        {!own && config.quranLockEnabled && (
+        {!own && config.quranLockEnabled && inMvp('quranLock') && (
           <SettingCard
             label={copy.quranLockTitle}
             value={copy.quranLockRowValue}

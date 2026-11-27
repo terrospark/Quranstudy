@@ -56,10 +56,13 @@ describe('Journey screens (QHVLE Phase 5)', () => {
     expect(screen.getByText('Not yet assessed')).toBeTruthy();
     expect(screen.getByTestId('journey-khatm-depth')).toBeTruthy();
     expect(screen.getByTestId('journey-telemetry')).toBeTruthy();
+    // The algorithm lab is left out of the MVP.
+    expect(screen.queryByTestId('journey-algorithm-lab')).toBeNull();
   });
 
   it('renders the SwiftUI Journey dashboard with profile stats', async () => {
     await render(wrap(<JourneySwift />));
+    expect(screen.queryByTestId('journey-algorithm-lab')).toBeNull();
     expect(screen.getByText('Build your connection with the Quran, one day at a time.')).toBeTruthy();
     expect(screen.getByText('Consistency')).toBeTruthy();
     expect(screen.getByText('Portions completed')).toBeTruthy();

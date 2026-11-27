@@ -61,11 +61,10 @@ beforeEach(() => {
 });
 
 describe('ReaderToolbar', () => {
-  it('has the translation switch, search, playback, bookmark and settings in that order', async () => {
+  it('has the translation switch, playback, bookmark and settings in that order, and no search', async () => {
     await render(wrap(<ReaderToolbar chapter={7} visibleVerse={() => null} />));
     expect(screen.getAllByRole('button').map((b) => b.props.accessibilityLabel)).toEqual([
       'Hide translation',
-      'Search',
       'Playback options',
       'Bookmark',
       'Reader settings',
@@ -83,10 +82,8 @@ describe('ReaderToolbar', () => {
     expect(screen.getByRole('button', { name: 'Show translation' })).toBeTruthy();
   });
 
-  it('search opens the search tab, the centre button the playback sheet, settings the settings sheet', async () => {
+  it('the centre button opens the playback sheet, settings the settings sheet', async () => {
     await render(wrap(<ReaderToolbar chapter={7} visibleVerse={() => null} />));
-    await fireEvent.press(screen.getByRole('button', { name: 'Search' }));
-    expect(router.navigate).toHaveBeenCalledWith('/search');
     await fireEvent.press(screen.getByRole('button', { name: 'Playback options' }));
     expect(router.push).toHaveBeenLastCalledWith('/reader/playback');
     await fireEvent.press(screen.getByRole('button', { name: 'Reader settings' }));

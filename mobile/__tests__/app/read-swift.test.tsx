@@ -144,8 +144,8 @@ describe('Read home in SwiftUI', () => {
     await render(ui);
     await fireEvent.press(screen.getByRole('button', { name: copy.savedPlace }));
     expect(router.push).toHaveBeenCalledWith('/reader/67?verse=7');
-    await fireEvent.press(screen.getByRole('button', { name: copy.search }));
-    expect(router.navigate).toHaveBeenCalledWith('/search');
+    // Search is left out of the MVP.
+    expect(screen.queryByRole('button', { name: copy.search })).toBeNull();
   });
 
   it('on a tablet the strip is one row, not a horizontal scroll', async () => {

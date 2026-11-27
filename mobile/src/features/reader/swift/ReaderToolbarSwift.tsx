@@ -10,6 +10,7 @@ import { useBookmark } from '../readerChrome';
 import { useReaderSettings } from '../readerSettings';
 import { usePlayAction } from '../usePlayAction';
 import { ChromeHost } from './chrome';
+import { inMvp } from '../../mvp';
 
 const HEIGHT = 64;
 
@@ -24,7 +25,7 @@ interface Props {
   revealed?: boolean;
 }
 
-/** The reader's floating toolbar with native buttons: translation, search, the playback sheet, bookmark and settings. */
+/** The reader's floating toolbar with native buttons: translation, search (when it is in the MVP), the playback sheet, bookmark and settings. */
 export function ReaderToolbarSwift({ chapter, visibleVerse, collapsed, onExpand, revealed }: Props) {
   const j = useJariya();
   const showTranslation = useReaderSettings((s) => s.showTranslation);
@@ -52,7 +53,9 @@ export function ReaderToolbarSwift({ chapter, visibleVerse, collapsed, onExpand,
           label={showTranslation ? 'Hide translation' : 'Show translation'}
           onPress={() => setShowTranslation(!showTranslation)}
         />
-        <SwiftIconButton hitArea systemImage="magnifyingglass" label="Search" onPress={() => router.navigate('/search')} />
+        {inMvp('search') ? (
+          <SwiftIconButton hitArea systemImage="magnifyingglass" label="Search" onPress={() => router.navigate('/search')} />
+        ) : null}
         <Button
           onPress={() => router.push('/reader/playback')}
           modifiers={[buttonStyle('borderedProminent'), buttonBorderShape('circle'), tint(j.buttonFill), accessibilityLabel('Playback options')]}

@@ -166,6 +166,8 @@ describe('GrammarHomeSwift', () => {
     expect(screen.getAllByText(copy.grammarNext)).toHaveLength(1);
     expect(screen.getByText(copy.grammarMastered(1, 1))).toBeTruthy();
     expect(screen.queryByText(copy.grammarMastered(0, 0))).toBeNull();
+    // The Playground is left out of the MVP.
+    expect(screen.queryByText('Ayah Grammar Playground')).toBeNull();
     // The topic's Arabic term is React Native text in a host, read as Arabic.
     expect(screen.getAllByText('الاِسْم')[0].props.accessibilityLanguage).toBe('ar');
 

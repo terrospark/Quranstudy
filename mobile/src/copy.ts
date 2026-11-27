@@ -15,6 +15,18 @@ export const copy = Object.freeze({
   get search() {
     return t("search");
   },
+  get tabToday() {
+    return t("tabToday");
+  },
+  get tabRead() {
+    return t("tabRead");
+  },
+  get tabLearn() {
+    return t("tabLearn");
+  },
+  get tabMemorize() {
+    return t("tabMemorize");
+  },
   get searchPlaceholder() {
     return t("searchPlaceholder");
   },

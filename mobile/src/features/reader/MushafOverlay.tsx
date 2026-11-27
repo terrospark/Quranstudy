@@ -17,6 +17,7 @@ import { useReaderSettings } from './readerSettings';
 import { type as font } from '../../theme/type';
 import { MUSHAF_HIGHLIGHT_COLOURS, useMushafHighlights, type MushafHighlightColour } from './mushafHighlights';
 import { useBookmarks } from '../../state/bookmarks';
+import { inMvp } from '../mvp';
 
 /** The palette inks, readable on both light and dark Mushaf papers. */
 const INK: Record<MushafHighlightColour, string> = {
@@ -138,7 +139,9 @@ export const MushafOverlay = memo(function MushafOverlay({
             muted={style.muted}
             onPress={choose(() => useReaderSettings.getState().setLayout('wordByWord'))}
           />
-          <MoreRow icon="search" label="Search" ink={style.ink} muted={style.muted} onPress={choose(() => router.push('/search'))} />
+          {inMvp('search') ? (
+            <MoreRow icon="search" label="Search" ink={style.ink} muted={style.muted} onPress={choose(() => router.push('/search'))} />
+          ) : null}
           <MoreRow icon="palette" label="Mushaf style" hint="Paper colour and script" ink={style.ink} muted={style.muted} onPress={choose(() => router.push('/mushaf-style'))} />
           <MoreRow
             icon="sound"
@@ -271,7 +274,7 @@ export const MushafOverlay = memo(function MushafOverlay({
         <BarButton
           label="More"
           a11yLabel="More"
-          hint="Tafsir, search, reciter and settings"
+          hint={inMvp('search') ? 'Tafsir, search, reciter and settings' : 'Tafsir, reciter and settings'}
           expanded={panel === 'more'}
           ink={panel === 'more' ? INK[activeColour] : style.ink}
           onPress={() => toggle('more')}
