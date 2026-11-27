@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
-import { HStack, Image, RNHostView, Text, VStack } from '@expo/ui/swift-ui';
-import { background, clipShape, cornerRadius, foregroundStyle, frame, padding } from '@expo/ui/swift-ui/modifiers';
+import { HStack, Image, RNHostView, Text, VStack, ZStack } from '@expo/ui/swift-ui';
+import { background, clipShape, cornerRadius, foregroundStyle, frame, lineLimit, padding, strokeBorder } from '@expo/ui/swift-ui/modifiers';
 import { useFamilyWeek, useDailyPortionHistory } from '../../api/family';
 import { useHifzDue } from '../../api/hifz';
 import { useActiveLearnerId, useHifzSummary, useMe, useReflection, useDailyPortions } from '../../api/queries';
@@ -11,6 +11,7 @@ import { RiverView } from '../../features/river/RiverView';
 import { haptics } from '../../haptics';
 import { useLearner } from '../../state/learner';
 import { dayBand } from '../../theme/palettes';
+import { shape } from '../../theme/shape';
 import { useJariya } from '../../theme/theme';
 import { useLayout } from '../../ui/primitives/useLayout';
 import { ProfileToolbarButton, SwiftEditorialHeading, SwiftError, SwiftLoading, SwiftScreen, SwiftSectionLabel, swiftFont, tappable } from '../../ui/swift';
@@ -31,26 +32,28 @@ function QuickActionsSwift() {
     { label: 'Qibla', a11y: 'Open Qibla compass', sf: 'safari.fill' as const, route: '/prayer/qibla' },
   ];
   return (
-    <HStack spacing={10}>
+    <HStack testID="quick-actions" spacing={10}>
       {actions.map((item) => (
         <VStack
           key={item.label}
           alignment="center"
-          spacing={6}
+          spacing={8}
           modifiers={[
-            padding({ vertical: 12, horizontal: 8 }),
-            frame({ maxWidth: Infinity, minHeight: 68 }),
+            padding({ vertical: 14, horizontal: 8 }),
+            frame({ maxWidth: Infinity }),
             background(j.card),
-            clipShape('roundedRectangle'),
-            cornerRadius(16),
+            cornerRadius(shape.cardRadius),
+            strokeBorder({ content: j.cardBorder, style: { lineWidth: 1 }, shape: 'roundedRectangle', cornerRadius: shape.cardRadius }),
             ...tappable(item.a11y, () => {
               void haptics.select();
               router.push(item.route as never);
             }),
           ]}
         >
-          <Image systemName={item.sf} size={18} color={j.accent} />
-          <Text modifiers={[swiftFont('uiSemiBold', 12), foregroundStyle(j.ink)]}>{item.label}</Text>
+          <ZStack alignment="center" modifiers={[frame({ width: 40, height: 40 }), background(j.tintFill), clipShape('circle')]}>
+            <Image systemName={item.sf} size={18} color={j.tintInk} />
+          </ZStack>
+          <Text modifiers={[swiftFont('uiSemiBold', 14), foregroundStyle(j.ink), lineLimit(1)]}>{item.label}</Text>
         </VStack>
       ))}
     </HStack>
@@ -113,6 +116,8 @@ export function TodaySwift() {
         name={learners.find((l) => l.id === activeId)?.displayName ?? ''}
         streak={activeDailyPortion?.data ? activeDailyPortion.data.streak.current : null}
       />
+      <QuickActionsSwift />
+      <PrayerCardSwift />
       {activeId && activeDailyPortion ? (
         <YourStreamSwift
           learnerId={activeId}
@@ -128,8 +133,6 @@ export function TodaySwift() {
           <GuestNudgeCard />
         </RNHostView>
       ) : null}
-      <PrayerCardSwift />
-      <QuickActionsSwift />
       {guest ? null : meFailed && me.error ? (
         <SwiftError error={me.error} onRetry={() => void me.refetch()} />
       ) : !me.data || !settled ? (

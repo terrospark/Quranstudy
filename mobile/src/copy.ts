@@ -505,6 +505,9 @@ export const copy = Object.freeze({
   get readTitle() {
     return t("readTitle");
   },
+  get statThisWeek() {
+    return t("statThisWeek");
+  },
   get statStreak() {
     return t("statStreak");
   },

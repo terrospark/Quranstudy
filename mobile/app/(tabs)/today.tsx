@@ -19,12 +19,12 @@ import { TodayHeader } from '../../src/features/today/TodayHeader';
 import { haptics } from '../../src/haptics';
 import { useLearner } from '../../src/state/learner';
 import { dayBand } from '../../src/theme/palettes';
+import { shape } from '../../src/theme/shape';
 import { useJariya } from '../../src/theme/theme';
 import { ErrorCard } from '../../src/ui/ErrorCard';
 import { Icon, type IconName } from '../../src/ui/icons';
 import { LargeTitle } from '../../src/ui/LargeTitle';
 import { Card } from '../../src/ui/primitives/Card';
-import { withAlpha } from '../../src/theme/contrast';
 import { useTabContentInset } from '../../src/ui/NowPlaying';
 import { OrnamentDivider } from '../../src/ui/OrnamentDivider';
 import { ProfileButton } from '../../src/ui/ProfileButton';
@@ -51,7 +51,7 @@ function QuickActionsStrip() {
     { label: 'Qibla', a11y: 'Open Qibla compass', icon: 'map', route: '/prayer/qibla' },
   ];
   return (
-    <View style={styles.quickRow}>
+    <View testID="quick-actions" style={styles.quickRow}>
       {actions.map((item) => (
         <Pressable
           key={item.label}
@@ -65,14 +65,14 @@ function QuickActionsStrip() {
             styles.quickTile,
             {
               backgroundColor: j.card,
-              borderColor: j.goldBadge ? withAlpha(j.goldBadge, 0.45) : j.cardBorder,
+              borderColor: j.cardBorder,
               opacity: pressed ? 0.78 : 1,
               transform: pressed ? [{ scale: 0.97 }] : undefined,
             },
           ]}
         >
-          <View style={[styles.quickIconWrap, { backgroundColor: j.goldFaint }]}>
-            <Icon name={item.icon} size={18} color={j.goldText} />
+          <View style={[styles.quickIconWrap, { backgroundColor: j.tintFill }]}>
+            <Icon name={item.icon} size={18} color={j.tintInk} />
           </View>
           <Text numberOfLines={1} style={[styles.quickLabel, { color: j.ink }]}>
             {item.label}
@@ -167,6 +167,8 @@ export function TodayNative() {
       refreshControl={rippleRefreshControl(j, refresh, refreshing)}
     >
       <View style={styles.stack}>
+        <QuickActionsStrip />
+        <PrayerCard />
         {activeId && activeDailyPortion && (
           <YourStreamCard
             learnerId={activeId}
@@ -178,8 +180,6 @@ export function TodayNative() {
           />
         )}
         {guest ? <GuestNudgeCard /> : null}
-        <PrayerCard />
-        <QuickActionsStrip />
         {guest ? null : meFailed && me.error ? (
           <ErrorCard error={me.error} onRetry={() => void me.refetch()} />
         ) : !me.data || !settled ? (
@@ -233,25 +233,25 @@ const styles = StyleSheet.create({
   },
   quickTile: {
     flex: 1,
-    minHeight: 72,
-    borderRadius: 18,
-    borderWidth: StyleSheet.hairlineWidth,
+    minHeight: 84,
+    borderRadius: shape.cardRadius,
+    borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 6,
-    paddingVertical: 10,
+    gap: 8,
+    paddingVertical: 14,
     paddingHorizontal: 6,
   },
   quickIconWrap: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
     alignItems: 'center',
     justifyContent: 'center',
   },
   quickLabel: {
     fontFamily: 'Inter-SemiBold',
-    fontSize: 12,
+    fontSize: 14,
   },
   sectionHeading: { paddingHorizontal: 22, paddingTop: 4, marginBottom: -4, fontFamily: 'Inter-Medium', fontSize: 13 },
   weekCard: { marginHorizontal: 20, paddingHorizontal: 18, paddingVertical: 14 },

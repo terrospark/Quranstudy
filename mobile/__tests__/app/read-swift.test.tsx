@@ -82,11 +82,22 @@ beforeEach(() => {
 type Mod = { $type: string; params: unknown[] };
 
 describe('Read home in SwiftUI', () => {
-  it('is titled Surahs', async () => {
+  it('is titled Surahs and shows the stats strip', async () => {
     await render(ui);
     expect(screen.getByTestId('read-swift')).toBeTruthy();
     const mods = (screen.getByTestId('swift-scroll').props.modifiers ?? []) as Mod[];
     expect(mods).toEqual(expect.arrayContaining([expect.objectContaining({ $type: 'navigationTitle', params: [copy.readTitle] })]));
+    expect(screen.getByText('5')).toBeTruthy();
+    expect(screen.getByText('748')).toBeTruthy();
+    expect(screen.getByText('16h 30m')).toBeTruthy();
+    expect(screen.getByText('12%')).toBeTruthy();
+    expect(screen.getAllByLabelText(/, (done|today|missed|rest)$/)).toHaveLength(7);
+  });
+
+  it('shows 0 ayat read when no verses have been read yet', async () => {
+    (useReadingStats as jest.Mock).mockReturnValue(query({ ...stats, ayatRead: 0, points: null }));
+    await render(ui);
+    expect(screen.getByText('0')).toBeTruthy();
   });
 
   it('continue cards open the reader at the next verse, most recent first', async () => {
@@ -137,10 +148,18 @@ describe('Read home in SwiftUI', () => {
     expect(router.navigate).toHaveBeenCalledWith('/search');
   });
 
-  it('is a list of surahs, not a stats page: no stat tiles', async () => {
+  it('on a tablet the strip is one row, not a horizontal scroll', async () => {
+    mockWidth = 1194;
     await render(ui);
+    expect(screen.queryByTestId('stats-scroll')).toBeNull();
+    expect(screen.getByTestId('stats-row')).toBeTruthy();
+  });
+
+  it('on a phone every stat is visible at once: a stacked block, no horizontal scroll', async () => {
+    mockWidth = 393;
+    await render(ui);
+    expect(screen.queryByTestId('stats-scroll')).toBeNull();
     expect(screen.queryByTestId('stats-row')).toBeNull();
-    expect(screen.queryByTestId('stats-block')).toBeNull();
-    expect(screen.queryByText(copy.statCompleted)).toBeNull();
+    expect(screen.getByTestId('stats-block')).toBeTruthy();
   });
 });

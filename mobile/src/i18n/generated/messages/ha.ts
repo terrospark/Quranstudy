@@ -192,6 +192,7 @@ const messages: Record<string, string> = {
   "retry": "Sake gwadawa",
   "errorTitle": "Wani abu ya faru ba daidai ba",
   "readTitle": "Surori",
+  "statThisWeek": "Wannan makon",
   "statStreak": "Jeri",
   "statAyat": "Ayoyin da aka karanta",
   "statPoints": "Maki",

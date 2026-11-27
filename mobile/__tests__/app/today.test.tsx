@@ -472,7 +472,13 @@ describe('Today: the daily session button', () => {
 });
 
 describe('Today: one clear next step', () => {
-  it("leads with today's portion: the session button sits in the portion card", async () => {
+  it('orders the top of the page: shortcuts, prayer times, then the portion', async () => {
+    await render(ui);
+    const ids = screen.getAllByTestId(/^(quick-actions|prayer-card|your-stream)$/).map((node) => node.props.testID as string);
+    expect(ids).toEqual(['quick-actions', 'prayer-card', 'your-stream']);
+  });
+
+  it('keeps the session button inside the portion card', async () => {
     useDailySession.setState({ byLearner: {} });
     await render(ui);
     const hero = screen.getByTestId('your-stream');

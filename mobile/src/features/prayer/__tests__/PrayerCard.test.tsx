@@ -27,16 +27,22 @@ jest.mock('../usePrayerData', () => ({
 }));
 jest.mock('../usePrayerNotificationSync', () => ({ usePrayerNotificationSync: jest.fn() }));
 
-it('uses the custom accent for the current prayer and Qibla label', async () => {
+it('uses the custom accent for the current prayer and the countdown', async () => {
   usePrayerSettings.setState({
     colours: { accent: { h: 120, s: 1, b: 1 }, highlight: null, text: null },
   });
   await render(<PrayerCard />);
 
-  const activePrayer = screen.getByText('Dhuhr');
-  const qibla = screen.getByText('Qibla');
-  expect(StyleSheet.flatten(activePrayer.props.style).color).toBe('#00ff00');
-  expect(StyleSheet.flatten(qibla.props.style).color).toBe('#00ff00');
+  expect(StyleSheet.flatten(screen.getByText('Dhuhr').props.style).color).toBe('#00ff00');
+  expect(StyleSheet.flatten(screen.getByText('in 1h').props.style).color).toBe('#00ff00');
 
   usePrayerSettings.setState({ colours: { accent: null, highlight: null, text: null } });
+});
+
+it('leads with the next prayer and keeps the five times on one line each', async () => {
+  await render(<PrayerCard />);
+  expect(screen.getByRole('header').props.children).toMatch(/^Asr /);
+  expect(screen.getByText('Next prayer')).toBeTruthy();
+  for (const name of ['Fajr', 'Dhuhr', 'Asr', 'Maghrib', 'Isha']) expect(screen.getByText(name).props.numberOfLines).toBe(1);
+  expect(screen.getByText(/London · 1 Ramadan · /).props.numberOfLines).toBe(1);
 });

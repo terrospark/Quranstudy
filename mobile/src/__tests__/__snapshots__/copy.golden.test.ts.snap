@@ -1028,6 +1028,7 @@ exports[`copy output is unchanged 1`] = `
   "statCompleted": "Completed",
   "statPoints": "Points",
   "statStreak": "Streak",
+  "statThisWeek": "This week",
   "statTime": "Time read",
   "stepLabel": {
     "read": "Read",

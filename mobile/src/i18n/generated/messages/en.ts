@@ -192,6 +192,7 @@ const messages: Record<string, string> = {
   "retry": "Try again",
   "errorTitle": "Something went wrong",
   "readTitle": "Surahs",
+  "statThisWeek": "This week",
   "statStreak": "Streak",
   "statAyat": "Ayat read",
   "statPoints": "Points",
