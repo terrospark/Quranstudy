@@ -12,6 +12,7 @@ import { haptics } from '../../haptics';
 import { useLearner } from '../../state/learner';
 import { dayBand } from '../../theme/palettes';
 import { shape } from '../../theme/shape';
+import { useThemeSettings } from '../../theme/settings';
 import { useJariya } from '../../theme/theme';
 import { useLayout } from '../../ui/primitives/useLayout';
 import { ProfileToolbarButton, SwiftEditorialHeading, SwiftError, SwiftLoading, SwiftScreen, SwiftSectionLabel, swiftFont, tappable } from '../../ui/swift';
@@ -108,13 +109,14 @@ export function TodaySwift() {
     : null;
   const anyAyat = dailyPortions.some((w) => w.data?.settings?.unit === 'ayahs');
 
+  const showStats = useThemeSettings((t) => t.showStats);
   return (
     <SwiftScreen title="Today" trailing={<ProfileToolbarButton />} onRefresh={refresh} testID="today-swift">
       <TodayBarSwift
         band={band}
         date={now}
         name={learners.find((l) => l.id === activeId)?.displayName ?? ''}
-        streak={activeDailyPortion?.data ? activeDailyPortion.data.streak.current : null}
+        streak={showStats && activeDailyPortion?.data ? activeDailyPortion.data.streak.current : null}
       />
       <QuickActionsSwift />
       <PrayerCardSwift />

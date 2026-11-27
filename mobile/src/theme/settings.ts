@@ -8,10 +8,13 @@ interface ThemeSettings {
   appearance: Appearance;
   reduceGlass: boolean;
   haptics: boolean;
+  /** Streaks and reading totals outside the Progress tab. Off for a quieter app. */
+  showStats: boolean;
   setFamily: (family: Family) => void;
   setAppearance: (appearance: Appearance) => void;
   setReduceGlass: (reduceGlass: boolean) => void;
   setHaptics: (haptics: boolean) => void;
+  setShowStats: (showStats: boolean) => void;
 }
 
 export const VALID_FAMILIES: readonly Family[] = ['noor', 'nightGold', 'paper'] as const;
@@ -33,10 +36,12 @@ export const useThemeSettings = create<ThemeSettings>()(
       appearance: 'system',
       reduceGlass: false,
       haptics: true,
+      showStats: true,
       setFamily: (family) => set({ family: VALID_FAMILIES.includes(family) ? family : 'paper' }),
       setAppearance: (appearance) => set({ appearance }),
       setReduceGlass: (reduceGlass) => set({ reduceGlass }),
       setHaptics: (haptics) => set({ haptics }),
+      setShowStats: (showStats) => set({ showStats }),
     }),
     {
       name: 'jariya.theme',

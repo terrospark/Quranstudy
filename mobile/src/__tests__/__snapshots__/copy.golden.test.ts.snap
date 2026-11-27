@@ -1009,6 +1009,8 @@ exports[`copy output is unchanged 1`] = `
   "settingsResetTips": "Reset tips",
   "settingsResetTipsHint": "Show helpful tips again",
   "settingsShare": "Share app",
+  "settingsShowStats": "Streaks and stats",
+  "settingsShowStatsHint": "Show your streak and reading totals",
   "settingsTerms": "Terms of service",
   "settingsTheme": "Theme",
   "settingsTipsReset": "Tips reset",

@@ -65,7 +65,7 @@ export function SettingsNative() {
   const guest = useIsGuest();
   const activeId = useActiveLearnerId();
   const stats = useReadingStats(activeId);
-  const { family, appearance, reduceGlass, haptics, setFamily, setAppearance, setReduceGlass, setHaptics } = useThemeSettings();
+  const { family, appearance, reduceGlass, haptics, showStats, setFamily, setAppearance, setReduceGlass, setHaptics, setShowStats } = useThemeSettings();
   const appVersion = Constants.expoConfig?.version ?? '—';
   const languageName = useLanguageName();
 
@@ -131,6 +131,19 @@ export function SettingsNative() {
                 accessibilityLabel={copy.settingsHaptics}
                 value={haptics}
                 onValueChange={setHaptics}
+                trackColor={{ true: j.accent, false: j.ringTrack }}
+              />
+            }
+          />
+          <Row
+            icon="journey"
+            label={copy.settingsShowStats}
+            subtitle={copy.settingsShowStatsHint}
+            trailing={
+              <Switch
+                accessibilityLabel={copy.settingsShowStats}
+                value={showStats}
+                onValueChange={setShowStats}
                 trackColor={{ true: j.accent, false: j.ringTrack }}
               />
             }

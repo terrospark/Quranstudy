@@ -378,6 +378,12 @@ export const copy = Object.freeze({
   get settingsHapticsHint() {
     return t("settingsHapticsHint");
   },
+  get settingsShowStats() {
+    return t("settingsShowStats");
+  },
+  get settingsShowStatsHint() {
+    return t("settingsShowStatsHint");
+  },
   get settingsResetTips() {
     return t("settingsResetTips");
   },

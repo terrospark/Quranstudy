@@ -12,6 +12,7 @@ import { relativeDay } from '../../src/features/read/relativeDay';
 import { surahDescriptor, surahsByStartingJuz, juzStart } from '../../src/features/read/readLayout';
 import { weekDays } from '../../src/features/read/weekDays';
 import { ContinueNative, ReadStatsNative, type RecentNativeItem } from '../../src/features/read/ReadNativeSections';
+import { useThemeSettings } from '../../src/theme/settings';
 import { useJariya } from '../../src/theme/theme';
 import { Glass } from '../../src/ui/Glass';
 import { Icon } from '../../src/ui/icons';
@@ -76,6 +77,7 @@ export function ReadNative() {
   const activeId = useActiveLearnerId();
   const chapters = useChapters();
   const juzs = useJuzs();
+  const showStats = useThemeSettings((t) => t.showStats);
   const dailyPortion = useDailyPortion(activeId);
   const history = useDailyPortionHistory(activeId, 7);
   const stats = useReadingStats(activeId);
@@ -155,13 +157,15 @@ export function ReadNative() {
       pinned={<Switcher value={tab} onChange={show} />}
     >
       <View style={styles.content} {...swipe.panHandlers}>
-        <ReadStatsNative
-          streak={dailyPortion.data?.streak.current ?? 0}
-          week={weekDays(history.data)}
-          points={stats.data?.points ?? null}
-          seconds={stats.data?.seconds ?? 0}
-          ayatRead={stats.data?.ayatRead ?? 0}
-        />
+        {showStats ? (
+          <ReadStatsNative
+            streak={dailyPortion.data?.streak.current ?? 0}
+            week={weekDays(history.data)}
+            points={stats.data?.points ?? null}
+            seconds={stats.data?.seconds ?? 0}
+            ayatRead={stats.data?.ayatRead ?? 0}
+          />
+        ) : null}
         <ContinueNative
           items={recent}
           onOpen={(item) => {

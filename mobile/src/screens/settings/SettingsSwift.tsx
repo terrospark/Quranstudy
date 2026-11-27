@@ -291,7 +291,7 @@ export function SettingsSwift() {
   const guest = useIsGuest();
   const activeId = useActiveLearnerId();
   const stats = useReadingStats(activeId);
-  const { family, appearance, reduceGlass, haptics, setFamily, setAppearance, setReduceGlass, setHaptics } = useThemeSettings();
+  const { family, appearance, reduceGlass, haptics, showStats, setFamily, setAppearance, setReduceGlass, setHaptics, setShowStats } = useThemeSettings();
   const share = () => void shareJariya();
   const appVersion = Constants.expoConfig?.version ?? '—';
   const languageName = useLanguageName();
@@ -367,6 +367,12 @@ export function SettingsSwift() {
           label={copy.settingsHaptics}
           subtitle={copy.settingsHapticsHint}
           trailing={<Toggle isOn={haptics} onIsOnChange={setHaptics} modifiers={[tint(j.accent), accessibilityLabel(copy.settingsHaptics)]} />}
+        />
+        <SwiftRow
+          icon="journey"
+          label={copy.settingsShowStats}
+          subtitle={copy.settingsShowStatsHint}
+          trailing={<Toggle isOn={showStats} onIsOnChange={setShowStats} modifiers={[tint(j.accent), accessibilityLabel(copy.settingsShowStats)]} />}
         />
         <SwiftRow icon="gear" label={copy.settingsResetTips} subtitle={copy.settingsResetTipsHint} onPress={() => useTips.getState().reset()} />
         <SwiftRow

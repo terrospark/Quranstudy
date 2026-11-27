@@ -14,6 +14,7 @@ import { weekDays } from '../../features/read/weekDays';
 import { surahSubtitle } from '../../features/read/surahSubtitle';
 import { openReader } from '../../features/reader/SurahList';
 import { useReaderPosition } from '../../state/readerPosition';
+import { useThemeSettings } from '../../theme/settings';
 import { useJariya } from '../../theme/theme';
 import { ProfileToolbarButton, SwiftError, SwiftCard, SwiftIconButton, SwiftLoading, SwiftScreen, swiftFont, tappable } from '../../ui/swift';
 import { useFirstFocus } from '../../ui/useFirstFocus';
@@ -175,6 +176,7 @@ export function ReadSwift() {
   const activeId = useActiveLearnerId();
   const chapters = useChapters();
   const juzs = useJuzs();
+  const showStats = useThemeSettings((t) => t.showStats);
   const dailyPortion = useDailyPortion(activeId);
   const history = useDailyPortionHistory(activeId, 7);
   const stats = useReadingStats(activeId);
@@ -230,13 +232,15 @@ export function ReadSwift() {
           </Text>
         ))}
       </Picker>
-      <StatsStripSwift
-        streak={dailyPortion.data?.streak.current ?? 0}
-        week={weekDays(history.data)}
-        points={stats.data ? stats.data.points : null}
-        seconds={stats.data?.seconds ?? 0}
-        ayatRead={stats.data?.ayatRead ?? 0}
-      />
+      {showStats ? (
+        <StatsStripSwift
+          streak={dailyPortion.data?.streak.current ?? 0}
+          week={weekDays(history.data)}
+          points={stats.data ? stats.data.points : null}
+          seconds={stats.data?.seconds ?? 0}
+          ayatRead={stats.data?.ayatRead ?? 0}
+        />
+      ) : null}
       <ContinueSwift items={recent} onOpen={(item) => openReader(`/reader/${item.chapter.id}?verse=${item.verse}`)} />
       {tab === 'surah' && beloved.length > 0 ? (
         <HStack spacing={8}>

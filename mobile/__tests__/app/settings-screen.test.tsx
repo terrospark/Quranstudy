@@ -61,7 +61,7 @@ const routes = {
 
 const ROWS: string[] = [
   copy.settingsReader, copy.settingsDailyGoal, copy.settingsCounter, copy.settingsCompletion,
-  copy.settingsLanguage, copy.settingsTheme, copy.settingsMode, copy.settingsHaptics, copy.settingsResetTips, copy.settingsReduceGlass,
+  copy.settingsLanguage, copy.settingsTheme, copy.settingsMode, copy.settingsHaptics, copy.settingsShowStats, copy.settingsResetTips, copy.settingsReduceGlass,
   copy.settingsShare,
   copy.settingsAppVersion, copy.settingsWhatsNew, copy.settingsPrivacy, copy.settingsAcknowledgements,
   copy.settingsProfile, copy.settingsFamily,
@@ -99,12 +99,12 @@ describe('Settings tab', () => {
     const all = texts();
     const seen = all.filter((t) => ROWS.includes(t) || SECTIONS.includes(t));
     const expected = [
-      copy.settingsProfileGroup, ...ROWS.slice(15),
+      copy.settingsProfileGroup, ...ROWS.slice(16),
       copy.settingsReading, ...ROWS.slice(0, 5),
-      copy.settingsAppearance, ...ROWS.slice(5, 10),
+      copy.settingsAppearance, ...ROWS.slice(5, 11),
       copy.settingsPrayerTimes, copy.settingsPrayerNotifications,
-      copy.settingsCommunity, ...ROWS.slice(10, 11),
-      copy.settingsAboutGroup, ...ROWS.slice(11, 15),
+      copy.settingsCommunity, ...ROWS.slice(11, 12),
+      copy.settingsAboutGroup, ...ROWS.slice(12, 16),
     ];
     expect(seen).toEqual(expected);
     expect(screen.getByText('English')).toBeTruthy();

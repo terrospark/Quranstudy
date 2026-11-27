@@ -162,4 +162,17 @@ describe('Read home in SwiftUI', () => {
     expect(screen.queryByTestId('stats-row')).toBeNull();
     expect(screen.getByTestId('stats-block')).toBeTruthy();
   });
+
+  it('hides the stats when the Learner turned streaks and stats off', async () => {
+    mockWidth = 393;
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { useThemeSettings } = require('../../src/theme/settings');
+    useThemeSettings.setState({ showStats: false });
+    try {
+      await render(ui);
+      expect(screen.queryByTestId('stats-block')).toBeNull();
+    } finally {
+      useThemeSettings.setState({ showStats: true });
+    }
+  });
 });

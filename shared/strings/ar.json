@@ -152,6 +152,8 @@
   "settingsReduceGlassHint": "أسطح صلبة بدل الزجاج المصنفر",
   "settingsHaptics": "الاهتزاز",
   "settingsHapticsHint": "نقرات خفيفة عند الاختيار أو الإنهاء أو الحفظ",
+  "settingsShowStats": "السلاسل والإحصاءات",
+  "settingsShowStatsHint": "إظهار سلسلتك ومجموع قراءتك",
   "settingsResetTips": "إعادة ضبط النصائح",
   "settingsResetTipsHint": "إظهار النصائح المفيدة مجددًا",
   "settingsTipsReset": "أُعيد ضبط النصائح",

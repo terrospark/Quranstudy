@@ -20,6 +20,7 @@ import { haptics } from '../../src/haptics';
 import { useLearner } from '../../src/state/learner';
 import { dayBand } from '../../src/theme/palettes';
 import { shape } from '../../src/theme/shape';
+import { useThemeSettings } from '../../src/theme/settings';
 import { useJariya } from '../../src/theme/theme';
 import { ErrorCard } from '../../src/ui/ErrorCard';
 import { Icon, type IconName } from '../../src/ui/icons';
@@ -155,7 +156,8 @@ export function TodayNative() {
   const anyAyat = dailyPortions.some((w) => w.data?.settings?.unit === 'ayahs');
 
   const activeName = learners.find((l) => l.id === activeId)?.displayName;
-  const activeStreak = activeDailyPortion?.data ? activeDailyPortion.data.streak.current : null;
+  const showStats = useThemeSettings((t) => t.showStats);
+  const activeStreak = showStats && activeDailyPortion?.data ? activeDailyPortion.data.streak.current : null;
 
   return (
     <LargeTitle

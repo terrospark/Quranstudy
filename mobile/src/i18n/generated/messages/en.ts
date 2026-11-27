@@ -149,6 +149,8 @@ const messages: Record<string, string> = {
   "settingsReduceGlassHint": "Solid surfaces instead of frosted glass",
   "settingsHaptics": "Haptics",
   "settingsHapticsHint": "Small taps when you select, finish or save",
+  "settingsShowStats": "Streaks and stats",
+  "settingsShowStatsHint": "Show your streak and reading totals",
   "settingsResetTips": "Reset tips",
   "settingsResetTipsHint": "Show helpful tips again",
   "settingsTipsReset": "Tips reset",
