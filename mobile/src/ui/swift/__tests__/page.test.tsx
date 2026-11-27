@@ -37,7 +37,7 @@ describe('SwiftPage', () => {
   it('paints the body with the page colour, edge to edge', async () => {
     await render(wrap(<SwiftPage><RNText>x</RNText></SwiftPage>));
     const bg = mods(screen.getByTestId('swift-page-scroll')).find((m) => m.$type === 'background')!;
-    expect(bg.params[0]).toBe(palette('paper', false).bg);
+    expect(bg.params[0]).toBe(palette('lapis', false).bg);
     expect(bg.params[1]).toEqual({ ignoresSafeAreaEdges: 'all' });
   });
 

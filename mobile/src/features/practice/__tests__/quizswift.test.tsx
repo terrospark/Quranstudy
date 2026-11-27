@@ -31,7 +31,7 @@ const mod = (el: { props: { modifiers?: Mod[] } }, type: string) => mods(el).fin
 const frame = { x: 0, y: 0, width: 390, height: 844 };
 const insets = { top: 0, bottom: 0, left: 0, right: 0 };
 const wrap = (el: ReactElement) => <SafeAreaProvider initialMetrics={{ frame, insets }}>{el}</SafeAreaProvider>;
-const j = palette('paper', false);
+const j = palette('lapis', false);
 
 const pause = jest.fn();
 const playWord = jest.fn();

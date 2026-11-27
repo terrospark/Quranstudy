@@ -68,7 +68,7 @@ it('uses shared paper metrics: the shared card shape, 56-high rows, the UI face,
       <SettingsRow icon={icon} label="Reduce glass" trailing={<Text>sw</Text>} />
     </SettingsGroup>,
   );
-  const j = palette('paper', false);
+  const j = palette('lapis', false);
   const card = StyleSheet.flatten(screen.getByTestId('settings-card').props.style);
   expect(card).toMatchObject({ borderRadius: shape.cardRadius, borderWidth: StyleSheet.hairlineWidth, backgroundColor: j.card, borderColor: j.cardBorder });
   const row = screen.getByRole('button', { name: 'Privacy policy' });
