@@ -9,15 +9,17 @@ import { copy } from '../src/copy';
 import { MAX_RINGS, Ripples } from '../src/features/river/Ripples';
 import { ReadingTotals } from '../src/features/read/ReadingTotals';
 import { WeekDrops } from '../src/features/river/WeekDrops';
+import { useGoFurther } from '../src/features/session/useGoFurther';
 import { haptics } from '../src/haptics';
 import { ErrorCard } from '../src/ui/ErrorCard';
+import { ActionButton } from '../src/ui/primitives/ActionButton';
 import { Shimmer } from '../src/ui/Shimmer';
 import { useReaderPosition } from '../src/state/readerPosition';
 import { useJariya } from '../src/theme/theme';
 
 const WEEK = 7;
 
-/** Session complete: the learner's stream has joined the family river. */
+/** Today's portion is read: what was read, the streak, and what else is on offer today. */
 export default function Done() {
   const j = useJariya();
   const insets = useSafeAreaInsets();
@@ -29,6 +31,7 @@ export default function Done() {
   const chapters = useChapters();
   const lastReaderPath = useReaderPosition((s) => s.lastReaderPath);
   const navigation = useNavigation();
+  const further = useGoFurther(activeId);
   useEffect(() => {
     void haptics.success();
   }, []);
@@ -99,7 +102,7 @@ export default function Done() {
           <Ripples count={Math.min(readToday, MAX_RINGS)} />
           <View style={styles.head}>
             <Text accessibilityRole="header" style={[styles.title, { color: j.ink }]}>
-              {copy.flowedIntoRiver(readToday, unit)}
+              {copy.portionReadToday(readToday, unit)}
             </Text>
             {read && <Text style={[styles.sub, { color: j.soft }]}>{read}</Text>}
           </View>
@@ -111,6 +114,15 @@ export default function Done() {
             {history.data && <WeekDrops days={history.data} />}
           </View>
           <ReadingTotals learnerId={activeId} />
+          {further && (
+            <View testID="go-further" style={[styles.card, { backgroundColor: j.surface, borderColor: j.outline }]}>
+              <Text style={[styles.streak, { color: j.ink }]}>{copy.goFurther}</Text>
+              <Text style={[styles.longest, { color: j.soft }]}>
+                {further.steps.map((kind) => copy.stepLabel[kind]).join(' · ')}
+              </Text>
+              <ActionButton variant="tinted" label={copy.goFurther} onPress={further.start} />
+            </View>
+          )}
           {family && (
             <View style={[styles.family, { borderColor: j.outline }]}>
               <Text style={[styles.familyText, { color: j.ink }]}>{family}</Text>

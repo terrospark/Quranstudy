@@ -57,6 +57,8 @@ const messages: Record<string, string> = {
   "streamToGo": "{n} {unit, select, ayahs {{n, plural, one {ayah} other {ayat}}} pages {{n, plural, one {page} other {pages}}} other {{n, plural, one {minute} other {minutes}}}} until your stream joins",
   "unitLabel": "{unit, select, ayahs {{n, plural, one {ayah} other {ayat}}} pages {{n, plural, one {page} other {pages}}} other {{n, plural, one {minute} other {minutes}}}}",
   "flowedIntoRiver": "{n} {unit, select, ayahs {{n, plural, one {ayah} other {ayat}}} pages {{n, plural, one {page} other {pages}}} other {{n, plural, one {minute} other {minutes}}}} added to the family flow",
+  "portionReadToday": "{n} {unit, select, ayahs {{n, plural, one {ayah} other {ayat}}} pages {{n, plural, one {page} other {pages}}} other {{n, plural, one {minute} other {minutes}}}} read today",
+  "goFurther": "Go further",
   "allStreamsFlowed": "All {n} streams have flowed tonight",
   "waitingForOne": "Waiting for {name}'s stream",
   "waitingForTwo": "Waiting for {first}'s and {second}'s streams",

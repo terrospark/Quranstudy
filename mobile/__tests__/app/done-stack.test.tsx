@@ -45,6 +45,7 @@ jest.mock('../../src/api/queries', () => ({
 }));
 jest.mock('../../src/api/family', () => ({ useDailyPortionHistory: () => ({ data: undefined }) }));
 jest.mock('../../src/api/reading', () => ({ useReadingStats: () => ({ data: undefined }) }));
+jest.mock('../../src/features/session/useGoFurther', () => ({ useGoFurther: () => null }));
 jest.mock('@react-native-async-storage/async-storage', () =>
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   require('@react-native-async-storage/async-storage/jest/async-storage-mock'),

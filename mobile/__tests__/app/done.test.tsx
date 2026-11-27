@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import { router, useNavigation } from 'expo-router';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import Done from '../../app/done';
@@ -14,7 +14,7 @@ jest.mock('expo-router', () => ({
   router: { back: jest.fn(), dismiss: jest.fn(), push: jest.fn(), navigate: jest.fn() },
   useNavigation: jest.fn(),
 }));
-jest.mock('../../src/haptics', () => ({ haptics: { success: jest.fn() } }));
+jest.mock('../../src/haptics', () => ({ haptics: { success: jest.fn(), select: jest.fn() } }));
 jest.mock('../../src/ui/a11y', () => ({ useA11y: jest.fn(), useIsActive: () => true }));
 jest.mock('../../src/api/queries', () => ({
   useActiveLearnerId: jest.fn(),
@@ -23,6 +23,7 @@ jest.mock('../../src/api/queries', () => ({
   useDailyPortions: jest.fn(),
 }));
 jest.mock('../../src/api/family', () => ({ useDailyPortionHistory: jest.fn() }));
+jest.mock('../../src/features/session/useGoFurther', () => ({ useGoFurther: jest.fn(() => null) }));
 jest.mock('../../src/api/reading', () => ({ useReadingStats: jest.fn() }));
 jest.mock('@react-native-async-storage/async-storage', () =>
   // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -105,7 +106,7 @@ beforeEach(() => {
 
 it('shows ripple count, streak and longest', async () => {
   await render(ui);
-  expect(screen.getByText('10 ayat added to the family flow')).toBeTruthy();
+  expect(screen.getByText('10 ayat read today')).toBeTruthy();
   expect(screen.getByText('Al-Mulk 1 to 10')).toBeTruthy();
   expect(screen.getAllByTestId('ripple-ring', hidden)).toHaveLength(10);
   expect(screen.getByText('12 days flowing')).toBeTruthy();
@@ -117,7 +118,7 @@ it('shows ripple count, streak and longest', async () => {
 it('caps the rings at 10 and uses singular copy', async () => {
   setup(['Aisha'], [dailyPortion(true, { portion: { from: '67:1', to: '67:1', keys, total: 1, done: ['67:1'], remaining: 0 } })]);
   await render(ui);
-  expect(screen.getByText('1 ayah added to the family flow')).toBeTruthy();
+  expect(screen.getByText('1 ayah read today')).toBeTruthy();
   expect(screen.getAllByTestId('ripple-ring', hidden)).toHaveLength(1);
 });
 
@@ -133,7 +134,7 @@ it('counts pages and minutes from the amount done', async () => {
     ],
   );
   await render(ui);
-  expect(screen.getByText('2 pages added to the family flow')).toBeTruthy();
+  expect(screen.getByText('2 pages read today')).toBeTruthy();
   setup(
     ['Aisha'],
     [
@@ -145,7 +146,7 @@ it('counts pages and minutes from the amount done', async () => {
     ],
   );
   await render(ui);
-  expect(screen.getByText('1 minute added to the family flow')).toBeTruthy();
+  expect(screen.getByText('1 minute read today')).toBeTruthy();
 });
 
 it('family line: all flowed / waiting for names / none for one learner', async () => {
@@ -259,4 +260,24 @@ it('shows 0 ayat read when starting fresh, and no tiles while the stats load', a
   expect(screen.queryByLabelText(/^Ayat read:/)).toBeNull();
   await fireEvent.press(screen.getByRole('button', { name: 'Done' }));
   expect(router.back).toHaveBeenCalled();
+});
+
+describe('Go further', () => {
+  const { useGoFurther } = jest.requireMock('../../src/features/session/useGoFurther') as { useGoFurther: jest.Mock };
+  afterEach(() => useGoFurther.mockReturnValue(null));
+
+  it('offers the optional steps after the portion', async () => {
+    const start = jest.fn();
+    useGoFurther.mockReturnValue({ steps: ['review', 'root', 'reflect'], start });
+    await render(ui);
+    const card = screen.getByTestId('go-further');
+    expect(within(card).getByText('Review · Root of the day · Reflect')).toBeTruthy();
+    await fireEvent.press(within(card).getByRole('button', { name: 'Go further' }));
+    expect(start).toHaveBeenCalled();
+  });
+
+  it('shows no card when nothing is left to offer', async () => {
+    await render(ui);
+    expect(screen.queryByTestId('go-further')).toBeNull();
+  });
 });

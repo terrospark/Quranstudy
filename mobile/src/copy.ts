@@ -159,6 +159,11 @@ export const copy = Object.freeze({
   unitLabel: (n: number, unit: Unit) => t("unitLabel", { n, unit }),
   flowedIntoRiver: (n: number, unit: Unit = "ayahs") =>
     t("flowedIntoRiver", { n, unit }),
+  portionReadToday: (n: number, unit: Unit = "ayahs") =>
+    t("portionReadToday", { n, unit }),
+  get goFurther() {
+    return t("goFurther");
+  },
   allStreamsFlowed: (n: number) => t("allStreamsFlowed", { n }),
   waitingFor: (names: string[]) =>
     names.length === 1

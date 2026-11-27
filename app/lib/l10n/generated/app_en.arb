@@ -129,6 +129,14 @@
       "unit": {}
     }
   },
+  "portionReadToday": "{n} {unit, select, ayahs {{n, plural, one {ayah} other {ayat}}} pages {{n, plural, one {page} other {pages}}} other {{n, plural, one {minute} other {minutes}}}} read today",
+  "@portionReadToday": {
+    "placeholders": {
+      "n": {},
+      "unit": {}
+    }
+  },
+  "goFurther": "Go further",
   "allStreamsFlowed": "All {n} streams have flowed tonight",
   "@allStreamsFlowed": {
     "placeholders": {

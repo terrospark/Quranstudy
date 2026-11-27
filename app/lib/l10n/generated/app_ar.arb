@@ -57,6 +57,8 @@
   "streamToGo": "بقي {n} {unit, select, ayahs {{n, plural, one {آية} two {آية} few {آيات} many {آية} other {آية}}} pages {{n, plural, one {صفحة} two {صفحة} few {صفحات} many {صفحة} other {صفحة}}} other {{n, plural, one {دقيقة} two {دقيقة} few {دقائق} many {دقيقة} other {دقيقة}}}} حتى يلتحق جدولك بالنهر",
   "unitLabel": "{unit, select, ayahs {{n, plural, one {آية} two {آيتان} few {آيات} many {آية} other {آية}}} pages {{n, plural, one {صفحة} two {صفحتان} few {صفحات} many {صفحة} other {صفحة}}} other {{n, plural, one {دقيقة} two {دقيقتان} few {دقائق} many {دقيقة} other {دقيقة}}}}",
   "flowedIntoRiver": "أُضيف {n} {unit, select, ayahs {{n, plural, one {آية} two {آية} few {آيات} many {آية} other {آية}}} pages {{n, plural, one {صفحة} two {صفحة} few {صفحات} many {صفحة} other {صفحة}}} other {{n, plural, one {دقيقة} two {دقيقة} few {دقائق} many {دقيقة} other {دقيقة}}}} إلى نهر العائلة",
+  "portionReadToday": "قرأت اليوم {n} {unit, select, ayahs {{n, plural, one {آية} two {آية} few {آيات} many {آية} other {آية}}} pages {{n, plural, one {صفحة} two {صفحة} few {صفحات} many {صفحة} other {صفحة}}} other {{n, plural, one {دقيقة} two {دقيقة} few {دقائق} many {دقيقة} other {دقيقة}}}}",
+  "goFurther": "واصل أكثر",
   "allStreamsFlowed": "جرت كل الجداول الليلة، وعددها {n}",
   "waitingForOne": "في انتظار جدول {name}",
   "waitingForTwo": "في انتظار جدولَي {first} و{second}",

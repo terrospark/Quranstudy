@@ -56,6 +56,8 @@
   "streamToGo": "Saura {unit, select, ayahs {{n, plural, one {aya} other {ayoyi}}} pages {{n, plural, one {shafi} other {shafuka}}} other {{n, plural, one {minti} other {mintoci}}}} {n} kafin rafinka ya haɗu",
   "unitLabel": "{unit, select, ayahs {{n, plural, one {aya} other {ayoyi}}} pages {{n, plural, one {shafi} other {shafuka}}} other {{n, plural, one {minti} other {mintoci}}}}",
   "flowedIntoRiver": "An ƙara {unit, select, ayahs {{n, plural, one {aya} other {ayoyi}}} pages {{n, plural, one {shafi} other {shafuka}}} other {{n, plural, one {minti} other {mintoci}}}} {n} a kogin iyali",
+  "portionReadToday": "An karanta {unit, select, ayahs {{n, plural, one {aya} other {ayoyi}}} pages {{n, plural, one {shafi} other {shafuka}}} other {{n, plural, one {minti} other {mintoci}}}} {n} yau",
+  "goFurther": "Ci gaba da ƙari",
   "allStreamsFlowed": "Duk rafuka {n} sun gudana a daren nan",
   "waitingForOne": "Ana jiran rafin {name}",
   "waitingForTwo": "Ana jiran rafukan {first} da {second}",
