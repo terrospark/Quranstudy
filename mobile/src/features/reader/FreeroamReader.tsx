@@ -15,6 +15,7 @@ import { useAdaptiveChrome } from './freeroam/chromeMotion';
 import { ZoomReadout } from './freeroam/ZoomReadout';
 import { useFreeroamPosition, type FreeroamPosition } from './freeroam/useFreeroamPosition';
 import { usePinchReflow } from './freeroam/usePinchReflow';
+import { useOpenedSurah } from './freeroam/useOpenedSurah';
 import { useRecitedAyah } from './freeroam/useRecitedAyah';
 import { useTimedAutoScroll } from './freeroam/useTimedAutoScroll';
 import { ReturnPill } from './freeroam/ReturnPill';
@@ -177,11 +178,25 @@ export function FreeroamReader({
   useEffect(() => {
     checkRecitedRef.current = checkRecitedInView;
   }, [checkRecitedInView]);
+  // Opened on a surah alone (the surah list): go to its first line and treat it as the surah in view.
+  const opened = useOpenedSurah({
+    chapter,
+    page: startPage,
+    enabled: !initialVerse && !(initialPage && initialPage >= 1),
+    script,
+    listRef: listRef as never,
+    viewTop: probeTop,
+    currentPage: position.page,
+  });
+  const releaseOpened = opened.release;
+  const inViewChapter = opened.chapter ?? position.chapter;
+  const inViewVerse = opened.chapter ? 1 : position.verse;
   const playingVerseKey = recitedVerseKey;
   const onScrollBeginDrag = useCallback(() => {
     autoScroll.noteUserDrag();
     noteRecitedDrag();
-  }, [autoScroll, noteRecitedDrag]);
+    releaseOpened();
+  }, [autoScroll, noteRecitedDrag, releaseOpened]);
   // Starting recitation from a selected ayah hands the light to the Recited ayah.
   const onPlay = useCallback(() => setTapped(null), []);
   // Stopping Auto Scroll brings the chrome back, ready for the next thing the reader wants to do.
@@ -195,8 +210,8 @@ export function FreeroamReader({
   const tappedVerseKey = tapped && Math.abs(tapped.page - position.page) <= 1 ? tapped.verseKey : null;
   // Play, Bookmarks and Share act on the Selected ayah (in its own surah), else on the Ayah in view.
   const [selectedChapter, selectedVerse] = tappedVerseKey ? tappedVerseKey.split(':').map(Number) : [0, null];
-  const actingChapter = selectedChapter || position.chapter || chapter;
-  const visibleVerse = useCallback(() => selectedVerse ?? position.verse, [selectedVerse, position.verse]);
+  const actingChapter = selectedChapter || inViewChapter || chapter;
+  const visibleVerse = useCallback(() => selectedVerse ?? inViewVerse, [selectedVerse, inViewVerse]);
 
   const onViewableItemsChanged = useCallback(
     ({ viewableItems }: { viewableItems: ViewToken<number>[] }) => {
@@ -210,8 +225,8 @@ export function FreeroamReader({
   );
 
   useEffect(() => {
-    if (position.chapter > 0) onPositionChange?.({ page: position.page, juz: position.juz, chapter: position.chapter });
-  }, [onPositionChange, position.page, position.juz, position.chapter]);
+    if (inViewChapter > 0) onPositionChange?.({ page: position.page, juz: position.juz, chapter: inViewChapter });
+  }, [onPositionChange, position.page, position.juz, inViewChapter]);
 
   const renderItem = useCallback<ListRenderItem<number>>(
     ({ item }) => (
@@ -233,7 +248,7 @@ export function FreeroamReader({
     [zoom, width, script, tajweed, readerStyle, highlightStyle, playingVerseKey, startingVerseKey, tapped, handleVersePress, fontScale],
   );
 
-  const shownChapter = position.chapter || chapter;
+  const shownChapter = inViewChapter || chapter;
   const chapterName = chapters?.find((entry) => entry.id === shownChapter)?.nameSimple ?? `Surah ${shownChapter}`;
 
   const list = (
