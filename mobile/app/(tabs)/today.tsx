@@ -18,9 +18,7 @@ import { ReflectionCard } from '../../src/features/today/ReflectionCard';
 import { TodayHeader } from '../../src/features/today/TodayHeader';
 import { haptics } from '../../src/haptics';
 import { useLearner } from '../../src/state/learner';
-import { dayBand } from '../../src/theme/palettes';
 import { shape } from '../../src/theme/shape';
-import { useThemeSettings } from '../../src/theme/settings';
 import { useJariya } from '../../src/theme/theme';
 import { ErrorCard } from '../../src/ui/ErrorCard';
 import { Icon, type IconName } from '../../src/ui/icons';
@@ -97,7 +95,6 @@ export function TodayNative() {
   const j = useJariya();
   const contentInset = useTabContentInset();
   const now = new Date();
-  const band = dayBand(now);
   const guest = useIsGuest();
   const me = useMe();
   const activeId = useActiveLearnerId();
@@ -156,13 +153,11 @@ export function TodayNative() {
   const anyAyat = dailyPortions.some((w) => w.data?.settings?.unit === 'ayahs');
 
   const activeName = learners.find((l) => l.id === activeId)?.displayName;
-  const showStats = useThemeSettings((t) => t.showStats);
-  const activeStreak = showStats && activeDailyPortion?.data ? activeDailyPortion.data.streak.current : null;
 
   return (
     <LargeTitle
-      title={copy.riverTitle[band]}
-      header={<TodayHeader band={band} date={now} name={activeName} streak={activeStreak} />}
+      title={copy.tabToday}
+      header={<TodayHeader date={now} name={activeName} />}
       right={<ProfileButton />}
       bottomInset={contentInset}
       refreshing={refreshing}

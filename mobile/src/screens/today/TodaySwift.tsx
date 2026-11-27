@@ -10,12 +10,10 @@ import { streamFill } from '../../features/river/fill';
 import { RiverView } from '../../features/river/RiverView';
 import { haptics } from '../../haptics';
 import { useLearner } from '../../state/learner';
-import { dayBand } from '../../theme/palettes';
 import { shape } from '../../theme/shape';
-import { useThemeSettings } from '../../theme/settings';
 import { useJariya } from '../../theme/theme';
 import { useLayout } from '../../ui/primitives/useLayout';
-import { ProfileToolbarButton, SwiftEditorialHeading, SwiftError, SwiftLoading, SwiftScreen, SwiftSectionLabel, swiftFont, tappable } from '../../ui/swift';
+import { ProfileToolbarButton, SwiftError, SwiftLoading, SwiftScreen, SwiftSectionLabel, swiftFont, tappable } from '../../ui/swift';
 import { TodayBarSwift } from './TodayBarSwift';
 import { MemorizeSwift, ReflectionSwift, RootOfTheDaySwift, WeekLineSwift } from './cards';
 import { PortionHeroSwift } from './PortionHeroSwift';
@@ -65,7 +63,6 @@ function QuickActionsSwift() {
 export function TodaySwift() {
   const { width, margin } = useLayout();
   const now = new Date();
-  const band = dayBand(now);
   const guest = useIsGuest();
   const me = useMe();
   const activeId = useActiveLearnerId();
@@ -109,15 +106,9 @@ export function TodaySwift() {
     : null;
   const anyAyat = dailyPortions.some((w) => w.data?.settings?.unit === 'ayahs');
 
-  const showStats = useThemeSettings((t) => t.showStats);
   return (
     <SwiftScreen title="Today" trailing={<ProfileToolbarButton />} onRefresh={refresh} testID="today-swift">
-      <TodayBarSwift
-        band={band}
-        date={now}
-        name={learners.find((l) => l.id === activeId)?.displayName ?? ''}
-        streak={showStats && activeDailyPortion?.data ? activeDailyPortion.data.streak.current : null}
-      />
+      <TodayBarSwift date={now} name={learners.find((l) => l.id === activeId)?.displayName ?? ''} />
       <QuickActionsSwift />
       <PrayerCardSwift />
       {activeId && activeDailyPortion ? (
@@ -141,7 +132,6 @@ export function TodaySwift() {
       ) : learners.length > 1 ? (
         // The river is the family's picture and its learner switcher; one learner has no use for it.
         <>
-          <SwiftEditorialHeading>{copy.riverTitle[band]}</SwiftEditorialHeading>
           <RNHostView matchContents={{ vertical: true }}>
             <RiverView
               learners={learners.map((l, i) => ({

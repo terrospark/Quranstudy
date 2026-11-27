@@ -1,6 +1,8 @@
 import { router } from 'expo-router';
 import { Divider, HStack, Spacer, Text, VStack } from '@expo/ui/swift-ui';
 import { background, clipShape, cornerRadius, foregroundStyle, frame, lineLimit, minimumScaleFactor, padding } from '@expo/ui/swift-ui/modifiers';
+import { copy } from '../../copy';
+import { haptics } from '../../haptics';
 import { scale } from '../../theme/type';
 import { useJariya } from '../../theme/theme';
 import { SwiftCard, swiftFont, tappable } from '../../ui/swift';
@@ -38,6 +40,18 @@ export function PrayerCardSwift() {
           </Text>
         </VStack>
         <Spacer />
+        <HStack
+          modifiers={[
+            padding({ horizontal: 6 }),
+            frame({ minWidth: 44, minHeight: 44 }),
+            ...tappable(copy.qiblaLink, () => {
+              void haptics.select();
+              router.navigate('/prayer/qibla');
+            }),
+          ]}
+        >
+          <Text modifiers={[swiftFont('uiSemiBold', 14), foregroundStyle(colours.accent), lineLimit(1)]}>{copy.qiblaLink}</Text>
+        </HStack>
         <Text
           modifiers={[
             swiftFont('uiSemiBold', 13),

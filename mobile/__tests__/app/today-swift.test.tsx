@@ -176,7 +176,7 @@ const refreshHandler = () => {
 };
 
 describe('Today in SwiftUI', () => {
-  it('is the SwiftUI screen on iOS, titled by the time of day, with the band line first', async () => {
+  it('is the SwiftUI screen on iOS, titled Today, with the date first', async () => {
     jest.useFakeTimers({ now: new Date(2026, 10, 9, 21, 0), doNotFake: ['setTimeout', 'setInterval', 'setImmediate', 'nextTick', 'queueMicrotask'] });
     try {
       await render(ui);
@@ -184,22 +184,22 @@ describe('Today in SwiftUI', () => {
       const mods = (screen.getByTestId('swift-scroll').props.modifiers ?? []) as Mod[];
       // The native title is short and never truncates; the poetic title is a wrapping heading.
       expect(mods).toEqual(expect.arrayContaining([expect.objectContaining({ $type: 'navigationTitle', params: ['Today'] })]));
-      expect(screen.getByText("Tonight's family flow")).toBeTruthy();
-      expect(screen.getByText('After Isha · Monday')).toBeTruthy();
+      expect(screen.queryByText("Tonight's family flow")).toBeNull();
+      expect(screen.queryByText('After Isha · Monday')).toBeNull();
+      expect(screen.getByText(/^Monday 9 November, .+ 1448 AH$/)).toBeTruthy();
       expect(mods.some((m) => JSON.stringify(m.params).includes('radialGradient'))).toBe(false);
     } finally {
       jest.useRealTimers();
     }
   });
 
-  it('the Today bar greets the learner and shows the streak; progress is in the portion card', async () => {
+  it('greets the learner by name under the date; progress is in the portion card', async () => {
     jest.useFakeTimers({ now: new Date(2026, 10, 9, 21, 0), doNotFake: ['setTimeout', 'setInterval', 'setImmediate', 'nextTick', 'queueMicrotask'] });
     try {
       await render(ui);
       expect(screen.getByTestId('today-bar')).toBeTruthy();
       expect(screen.getByText('Assalamu alaykum, Aisha')).toBeTruthy();
-      expect(screen.getByText('After Isha · Monday')).toBeTruthy();
-      expect(screen.getByRole('button', { name: '5 days flowing' })).toBeTruthy();
+      expect(screen.queryByRole('button', { name: '5 days flowing' })).toBeNull();
       const bar = screen.getByRole('progressbar', { name: '4 of 10 ayat read' });
       expect(bar.props.accessibilityValue.now).toBeCloseTo(0.4);
     } finally {
@@ -214,10 +214,17 @@ describe('Today in SwiftUI', () => {
     expect(screen.queryByRole('progressbar', { name: /Today's goal/ })).toBeNull();
   });
 
-  it('the streak chip opens the Family tab', async () => {
+  it('greets without a name for a guest', async () => {
+    (useMe as jest.Mock).mockReturnValue(query({ data: { ...me, learners: [] } }));
+    (useActiveLearnerId as jest.Mock).mockReturnValue(null);
     await render(ui);
-    await fireEvent.press(screen.getByRole('button', { name: '5 days flowing' }));
-    expect(router.navigate).toHaveBeenCalledWith('/family');
+    expect(screen.getByText('Assalamu alaykum')).toBeTruthy();
+  });
+
+  it('Qibla link on prayer times opens the Qibla screen', async () => {
+    await render(ui);
+    await fireEvent.press(within(screen.getByTestId('prayer-card-swift')).getByRole('button', { name: 'Qibla' }));
+    expect(router.navigate).toHaveBeenCalledWith('/prayer/qibla');
   });
 
   it('draws the river as wide as the content column, not the window', async () => {

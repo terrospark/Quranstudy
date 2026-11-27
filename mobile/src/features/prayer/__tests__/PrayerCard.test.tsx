@@ -1,4 +1,5 @@
-import { render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen } from '@testing-library/react-native';
+import { router } from 'expo-router';
 import { StyleSheet } from 'react-native';
 import { PrayerCard } from '../PrayerCard';
 import { usePrayerSettings } from '../settings';
@@ -7,7 +8,7 @@ jest.mock('@react-native-async-storage/async-storage', () =>
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
 );
-jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
+jest.mock('expo-router', () => ({ router: { push: jest.fn(), navigate: jest.fn() } }));
 jest.mock('../usePrayerData', () => ({
   usePrayerData: () => ({
     city: 'London',
@@ -45,4 +46,12 @@ it('leads with the next prayer and keeps the five times on one line each', async
   expect(screen.getByText('Next prayer')).toBeTruthy();
   for (const name of ['Fajr', 'Dhuhr', 'Asr', 'Maghrib', 'Isha']) expect(screen.getByText(name).props.numberOfLines).toBe(1);
   expect(screen.getByText(/London · 1 Ramadan · /).props.numberOfLines).toBe(1);
+});
+
+it('Qibla link opens the Qibla screen', async () => {
+  await render(<PrayerCard />);
+  const link = screen.getByRole('button', { name: 'Qibla' });
+  expect(StyleSheet.flatten(link.props.style).minHeight).toBeGreaterThanOrEqual(44);
+  await fireEvent.press(link);
+  expect(router.navigate).toHaveBeenCalledWith('/prayer/qibla');
 });

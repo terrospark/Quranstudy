@@ -15,6 +15,9 @@ export const copy = Object.freeze({
   get search() {
     return t("search");
   },
+  get qiblaLink() {
+    return t("qiblaLink");
+  },
   get tabToday() {
     return t("tabToday");
   },

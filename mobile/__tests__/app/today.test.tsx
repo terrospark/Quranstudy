@@ -167,15 +167,25 @@ beforeEach(() => {
 });
 
 describe('Today: the family river', () => {
-  it('titles the river by the time of day', async () => {
+  it('greets the learner by name under the date', async () => {
     jest.useFakeTimers({ now: new Date(2026, 10, 9, 21, 0), doNotFake: ['setTimeout', 'setInterval', 'setImmediate', 'nextTick', 'queueMicrotask'] });
     try {
       await render(ui);
-      expect(screen.getByText("Tonight's family flow")).toBeTruthy();
-      expect(screen.getByText('After Isha · Monday')).toBeTruthy();
+      expect(screen.getByText(/^Monday 9 November, .+ 1448 AH$/)).toBeTruthy();
+      expect(screen.getByRole('header', { name: 'Assalamu alaykum, Aisha' })).toBeTruthy();
+      expect(screen.queryByText("Tonight's family flow")).toBeNull();
+      expect(screen.queryByText('After Isha · Monday')).toBeNull();
+      expect(screen.queryByRole('button', { name: '5 days flowing' })).toBeNull();
     } finally {
       jest.useRealTimers();
     }
+  });
+
+  it('greets without a name for a guest', async () => {
+    (useMe as jest.Mock).mockReturnValue(query({ data: { ...me, learners: [] } }));
+    (useActiveLearnerId as jest.Mock).mockReturnValue(null);
+    await render(ui);
+    expect(screen.getByRole('header', { name: 'Assalamu alaykum' })).toBeTruthy();
   });
 
   it('draws a stream per learner with the active one labelled "You"', async () => {

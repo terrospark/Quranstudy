@@ -5,6 +5,7 @@ const messages: Record<string, string> = {
   "tabRead": "Read",
   "tabLearn": "Learn",
   "tabMemorize": "Memorize",
+  "qiblaLink": "Qibla",
   "searchPlaceholder": "Search the Qur’an",
   "journey": "Progress",
   "journeyTagline": "Build your connection with the Quran, one day at a time.",

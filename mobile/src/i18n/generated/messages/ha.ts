@@ -5,6 +5,7 @@ const messages: Record<string, string> = {
   "tabRead": "Karatu",
   "tabLearn": "Koyo",
   "tabMemorize": "Haddace",
+  "qiblaLink": "Alƙibla",
   "searchPlaceholder": "Bincika Alƙur'ani",
   "journey": "Ci gaba",
   "journeyTagline": "Gina dangantakarka da Alƙur'ani, rana bayan rana.",
