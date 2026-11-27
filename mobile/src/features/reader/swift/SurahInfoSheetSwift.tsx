@@ -24,7 +24,7 @@ export function SurahInfoSheetSwift({ chapterId }: { chapterId: number }) {
             </AccessibleText>
           </RNHostView>
           <VStack alignment="leading" spacing={4}>
-            <Text modifiers={[swiftFont('ui', 16), foregroundStyle(j.ink)]}>{`${chapter.versesCount} verses`}</Text>
+            <Text modifiers={[swiftFont('ui', 16), foregroundStyle(j.ink)]}>{`${chapter.versesCount} ayat`}</Text>
             <Text modifiers={[swiftFont('ui', 16), foregroundStyle(j.muted)]}>{chapter.revelationPlace === 'madinah' ? 'Madinah' : 'Makkah'}</Text>
           </VStack>
         </>

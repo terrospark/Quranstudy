@@ -66,7 +66,7 @@ describe('SurahInfoSheet', () => {
     await render(<SurahInfoSheet chapterId={7} />);
     expect(screen.getByText("Al-A'raf")).toBeTruthy();
     expect(screen.getByText('The Heights')).toBeTruthy();
-    expect(screen.getByText('206 verses')).toBeTruthy();
+    expect(screen.getByText('206 ayat')).toBeTruthy();
     expect(screen.getByText('Makkah')).toBeTruthy();
   });
 });

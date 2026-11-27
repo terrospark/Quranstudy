@@ -60,7 +60,7 @@ describe('surahSubtitle', () => {
   it('unread: verses and place; partial: continue from the next verse; completed', () => {
     expect(surahSubtitle(fatihah, undefined)).toEqual({ text: '7 ayat · Makkah', verse: null, fraction: 0 });
     expect(surahSubtitle(madani, { chapter: 2, read: 0, lastVerse: 0, lastDate: '' })).toEqual({ text: '286 ayat · Madinah', verse: null, fraction: 0 });
-    expect(surahSubtitle(madani, { chapter: 2, read: 2, lastVerse: 2, lastDate: '2026-11-09' })).toEqual({ text: 'Continue from Verse 3', verse: 3, fraction: 2 / 286 });
+    expect(surahSubtitle(madani, { chapter: 2, read: 2, lastVerse: 2, lastDate: '2026-11-09' })).toEqual({ text: 'Continue from ayah 3', verse: 3, fraction: 2 / 286 });
     expect(surahSubtitle(fatihah, { chapter: 1, read: 7, lastVerse: 7, lastDate: '2026-11-09' })).toEqual({ text: 'Completed · 7 verses', verse: null, fraction: 1 });
     // The next verse never passes the surah's length.
     expect(surahSubtitle(fatihah, { chapter: 1, read: 3, lastVerse: 7, lastDate: '2026-11-09' }).verse).toBe(7);

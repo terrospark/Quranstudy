@@ -79,7 +79,7 @@ describe('MapSheetSwift', () => {
 describe('SurahInfoSheetSwift', () => {
   it('shows the names, the verse count and where it was revealed', async () => {
     await render(<SurahInfoSheetSwift chapterId={2} />);
-    for (const t of ['Al-Baqarah', 'T', 'س', '3 verses', 'Makkah']) expect(screen.getByText(t)).toBeTruthy();
+    for (const t of ['Al-Baqarah', 'T', 'س', '3 ayat', 'Makkah']) expect(screen.getByText(t)).toBeTruthy();
   });
 
   it('is empty for a surah it does not know', async () => {
