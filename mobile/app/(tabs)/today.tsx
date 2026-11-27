@@ -11,7 +11,7 @@ import { streamFill } from '../../src/features/river/fill';
 import { RIVER_HEIGHT } from '../../src/features/river/layout';
 import { RiverView } from '../../src/features/river/RiverView';
 import { WeekDrops } from '../../src/features/river/WeekDrops';
-import { YourStreamCard } from '../../src/features/river/YourStreamCard';
+import { PortionHero } from '../../src/features/today/PortionHero';
 import { RootOfTheDayCard } from '../../src/features/roots/RootOfTheDayCard';
 import { MemorizeCard } from '../../src/features/today/MemorizeCard';
 import { ReflectionCard } from '../../src/features/today/ReflectionCard';
@@ -172,7 +172,7 @@ export function TodayNative() {
         <QuickActionsStrip />
         <PrayerCard />
         {activeId && activeDailyPortion && (
-          <YourStreamCard
+          <PortionHero
             learnerId={activeId}
             state={activeDailyPortion.data}
             error={activeDailyPortion.data ? null : activeDailyPortion.error}

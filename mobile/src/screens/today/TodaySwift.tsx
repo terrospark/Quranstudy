@@ -18,7 +18,7 @@ import { useLayout } from '../../ui/primitives/useLayout';
 import { ProfileToolbarButton, SwiftEditorialHeading, SwiftError, SwiftLoading, SwiftScreen, SwiftSectionLabel, swiftFont, tappable } from '../../ui/swift';
 import { TodayBarSwift } from './TodayBarSwift';
 import { MemorizeSwift, ReflectionSwift, RootOfTheDaySwift, WeekLineSwift } from './cards';
-import { YourStreamSwift } from './YourStreamSwift';
+import { PortionHeroSwift } from './PortionHeroSwift';
 import { GuestAccountCard, GuestNudgeCard } from '../../features/guest/GuestCards';
 import { useIsGuest } from '../../state/auth';
 import { PrayerCardSwift } from '../../features/prayer/PrayerCardSwift';
@@ -121,7 +121,7 @@ export function TodaySwift() {
       <QuickActionsSwift />
       <PrayerCardSwift />
       {activeId && activeDailyPortion ? (
-        <YourStreamSwift
+        <PortionHeroSwift
           learnerId={activeId}
           state={activeDailyPortion.data}
           error={activeDailyPortion.data ? null : activeDailyPortion.error}
