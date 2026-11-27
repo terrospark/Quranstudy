@@ -297,6 +297,30 @@ export const copy = Object.freeze({
   appearsTimes: (n: number, forms: number) => t("appearsTimes", { n, forms }),
   rootCounts: (n: number, forms: number) => t("rootCounts", { n, forms }),
   countTimes: (n: number) => t("countTimes", { n }),
+  rootWordsInAyat: (words: number, ayat: number) => t("rootWordsInAyat", { words, ayat }),
+  get rootEveryPlace() {
+    return t("rootEveryPlace");
+  },
+  get rootAcrossSurahs() {
+    return t("rootAcrossSurahs");
+  },
+  rootAcrossSpoken: (surahs: number) => t("rootAcrossSpoken", { surahs }),
+  rootTheWords: (n: number) => t("rootTheWords", { n }),
+  get rootInItsAyat() {
+    return t("rootInItsAyat");
+  },
+  get rootsCredit() {
+    return t("rootsCredit");
+  },
+  get rootMeanings() {
+    return t("rootMeanings");
+  },
+  get rootNoForms() {
+    return t("rootNoForms");
+  },
+  get rootNoFormsBody() {
+    return t("rootNoFormsBody");
+  },
   seeRootWords: (n: number) => t("seeRootWords", { n }),
   get ayahLoadFailed() {
     return t("ayahLoadFailed");

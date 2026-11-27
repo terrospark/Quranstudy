@@ -383,6 +383,19 @@ export const args: Args = {
     [1234, 12],
     [1234, 1234],
   ],
+  rootWordsInAyat: [
+    [1, 1],
+    [2, 1],
+    [319, 230],
+  ],
+  rootAcrossSpoken: [
+    [1],
+    [43],
+  ],
+  rootTheWords: [
+    [1],
+    [12],
+  ],
   seeRootWords: [
     [1],
     [11],

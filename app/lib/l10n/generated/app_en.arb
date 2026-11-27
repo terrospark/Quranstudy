@@ -335,6 +335,32 @@
   },
   "creditWordsAndRoots": "Word meanings and roots: Quranic Arabic Corpus.",
   "seeAll": "See all",
+  "rootWordsInAyat": "{words} {words, plural, one {word} other {words}} in {ayat} {ayat, plural, one {ayah} other {ayat}}",
+  "@rootWordsInAyat": {
+    "placeholders": {
+      "ayat": {},
+      "words": {}
+    }
+  },
+  "rootEveryPlace": "Every place this root appears in the Quran",
+  "rootAcrossSurahs": "Across the 114 surahs",
+  "rootAcrossSpoken": "Appears in {surahs} of the 114 surahs",
+  "@rootAcrossSpoken": {
+    "placeholders": {
+      "surahs": {}
+    }
+  },
+  "rootTheWords": "The {n} {n, plural, one {word} other {words}}",
+  "@rootTheWords": {
+    "placeholders": {
+      "n": {}
+    }
+  },
+  "rootInItsAyat": "In its ayat",
+  "rootsCredit": "Roots: Quranic Arabic Corpus.",
+  "rootMeanings": "Root meanings",
+  "rootNoForms": "No forms found",
+  "rootNoFormsBody": "There are no recorded occurrences for this root yet.",
   "seeRootWords": "See all {n} {n, plural, one {word} other {words}} from this root",
   "@seeRootWords": {
     "placeholders": {
