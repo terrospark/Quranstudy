@@ -30,6 +30,8 @@ interface ReaderSettings {
   showKnownWords: boolean;
   recallMode: boolean;
   pronounceOnTap: boolean;
+  /** The learner has touched a word once, so the reader no longer explains what touching does. */
+  threadHintSeen: boolean;
   tajweed: boolean;
   translationScale: number;
   readerStyle: TafsirReadingStyle;
@@ -74,6 +76,7 @@ export const READER_VISUAL_DEFAULTS = {
   showKnownWords: true,
   recallMode: false,
   pronounceOnTap: false,
+  threadHintSeen: false,
   tajweed: false,
   readerStyle: 'classic' as TafsirReadingStyle,
   highlightStyle: 'box' as HighlightStyle,
@@ -133,6 +136,7 @@ export function mergeReaderSettings(persisted: unknown, current: ReaderSettings)
     showKnownWords: typeof saved.showKnownWords === 'boolean' ? saved.showKnownWords : true,
     recallMode: typeof saved.recallMode === 'boolean' ? saved.recallMode : false,
     pronounceOnTap: typeof saved.pronounceOnTap === 'boolean' ? saved.pronounceOnTap : false,
+    threadHintSeen: saved.threadHintSeen === true,
     tajweed: typeof saved.tajweed === 'boolean' ? saved.tajweed : false,
     translationScale: typeof saved.translationScale === 'number' ? clampTranslationScale(saved.translationScale) : 1,
     readerStyle: ['classic', 'paper', 'easy', 'night', 'highContrast'].includes(saved.readerStyle ?? '') ? saved.readerStyle! : 'classic',
@@ -158,6 +162,7 @@ export const useReaderSettings = create<ReaderSettings>()(
       showKnownWords: true,
       recallMode: false,
       pronounceOnTap: false,
+      threadHintSeen: false,
       tajweed: false,
       translationScale: 1,
       readerStyle: 'classic',
@@ -194,7 +199,7 @@ export const useReaderSettings = create<ReaderSettings>()(
     {
       name: 'jariya.reader',
       storage: createJSONStorage(() => AsyncStorage),
-      partialize: ({ fontScale, script, showTranslation, showWordMeanings, tajweed, translationScale, readerStyle, keepScreenOn, layout, highlightStyle, glowColour, reciterId, reciterKind, reciterSource, translationId, mushafStyle }) => ({
+      partialize: ({ fontScale, script, showTranslation, showWordMeanings, tajweed, translationScale, readerStyle, keepScreenOn, layout, highlightStyle, glowColour, reciterId, reciterKind, reciterSource, translationId, mushafStyle, threadHintSeen }) => ({
         fontScale,
         script,
         showTranslation,
@@ -211,6 +216,7 @@ export const useReaderSettings = create<ReaderSettings>()(
         reciterSource,
         translationId,
         mushafStyle,
+        threadHintSeen,
       }),
       merge: (persisted, current) => mergeReaderSettings(persisted, current),
     },

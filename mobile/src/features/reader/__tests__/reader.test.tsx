@@ -32,6 +32,7 @@ import { OfflineMushafSheet } from '../OfflineMushafSheet';
 import { ReaderSettingsSheet } from '../ReaderSettingsSheet';
 import { ReciterSheet } from '../ReciterSheet';
 import { useReaderSettings } from '../readerSettings';
+import { useRootThread } from '../rootThread';
 import { VerseTile } from '../VerseTile';
 import { useKeepAwake } from 'expo-keep-awake';
 import { withAlpha } from '../../../theme/contrast';
@@ -867,6 +868,71 @@ describe('distraction-free reader chrome', () => {
     await fireEvent.press(screen.getByTestId('word-1:1:1'));
     expect(screen.getByTestId('reader-header-chrome').props.pointerEvents).toBe('box-none');
     expect(router.push).toHaveBeenCalledWith('/reader/word?loc=1:1:1');
+  });
+
+  it('the hint shows above the first ayah until a word is touched, then never again', async () => {
+    useReaderSettings.setState({ threadHintSeen: false });
+    await render(wrap(<ReaderScreen chapter={1} />));
+    await act(async () => { await Promise.resolve(); });
+    expect(screen.getByText(copy.rootThreadIntro)).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('word-1:1:1'));
+    expect(screen.queryByText(copy.rootThreadIntro)).toBeNull();
+    expect(useReaderSettings.getState().threadHintSeen).toBe(true);
+    await screen.unmount();
+    await render(wrap(<ReaderScreen chapter={1} />));
+    expect(screen.queryByText(copy.rootThreadIntro)).toBeNull();
+  });
+
+  it('the credit names the translation the API returned, with footnote markup stripped', async () => {
+    const marked = verses.map((v) => ({ ...v, translations: [{ ...v.translations![0], resourceName: 'Saheeh <i>International</i><sup foot_note=1>1</sup>' }] }));
+    (useVerses as jest.Mock).mockReturnValue({ data: marked, isLoading: false, error: null, refetch: jest.fn() });
+    await render(wrap(<ReaderScreen chapter={1} />));
+    expect(screen.getByText(copy.creditTranslation('Saheeh International'), { exact: false })).toBeTruthy();
+    expect(screen.getByText(copy.creditWordsAndRoots, { exact: false })).toBeTruthy();
+  });
+
+  it('with translation hidden the credit names only the Corpus', async () => {
+    useReaderSettings.setState({ showTranslation: false });
+    await render(wrap(<ReaderScreen chapter={1} />));
+    expect(screen.getByText(copy.creditWordsAndRoots)).toBeTruthy();
+    expect(screen.queryByText(copy.creditTranslation('Sahih'), { exact: false })).toBeNull();
+  });
+
+  it('the credit drops the translation as soon as translation is turned off', async () => {
+    await render(wrap(<ReaderScreen chapter={1} />));
+    expect(screen.getByText(copy.creditTranslation('Sahih'), { exact: false })).toBeTruthy();
+    await act(async () => useReaderSettings.setState({ showTranslation: false }));
+    expect(screen.queryByText(copy.creditTranslation('Sahih'), { exact: false })).toBeNull();
+    expect(screen.getByText(copy.creditWordsAndRoots)).toBeTruthy();
+  });
+
+  it('neither the hint nor the credit shows in Mushaf or Free roam', async () => {
+    useReaderSettings.setState({ threadHintSeen: false, layout: 'mushaf' });
+    (useVersesByPage as jest.Mock).mockImplementation(pagesFrom(verses));
+    await render(wrap(<ReaderScreen chapter={1} />));
+    expect(screen.queryByText(copy.rootThreadIntro)).toBeNull();
+    expect(screen.queryByText(copy.creditWordsAndRoots, { exact: false })).toBeNull();
+    await screen.unmount();
+    useReaderSettings.setState({ layout: 'freeroam' });
+    (useVersesByPage as jest.Mock).mockImplementation(onEveryPage(verses, 1));
+    await render(wrap(<ReaderScreen chapter={1} />));
+    expect(screen.queryByText(copy.rootThreadIntro)).toBeNull();
+    expect(screen.queryByText(copy.creditWordsAndRoots, { exact: false })).toBeNull();
+  });
+
+  it('the root thread clears when the layout changes and when the reader closes', async () => {
+    await render(wrap(<ReaderScreen chapter={1} />));
+    await act(async () => { await Promise.resolve(); });
+    await fireEvent.press(screen.getByTestId('word-1:1:1'));
+    expect(useRootThread.getState().loc).toBe('1:1:1');
+    (useVersesByPage as jest.Mock).mockImplementation(pagesFrom(verses));
+    await act(async () => useReaderSettings.getState().setLayout('mushaf'));
+    expect(useRootThread.getState().loc).toBeNull();
+    await act(async () => useReaderSettings.getState().setLayout('wordByWord'));
+    await fireEvent.press(screen.getByTestId('word-1:1:2'));
+    expect(useRootThread.getState().loc).toBe('1:1:2');
+    await screen.unmount();
+    expect(useRootThread.getState().loc).toBeNull();
   });
 
   it('does not toggle chrome when a tip button is tapped', async () => {

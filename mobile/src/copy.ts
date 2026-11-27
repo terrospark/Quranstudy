@@ -306,6 +306,16 @@ export const copy = Object.freeze({
   get noRoot() {
     return t("noRoot");
   },
+  get rootThreadIntro() {
+    return t("rootThreadIntro");
+  },
+  get rootThreadHint() {
+    return t("rootThreadHint");
+  },
+  creditTranslation: (name: string) => t("creditTranslation", { name }),
+  get creditWordsAndRoots() {
+    return t("creditWordsAndRoots");
+  },
   get seeAll() {
     return t("seeAll");
   },

@@ -15,6 +15,7 @@ import { useJariya } from '../../theme/theme';
 import { measureAndReport, type Measurable } from './follow';
 import { wordGeometry, type WordGeometry } from './geometry';
 import { useReaderSettings, type HighlightStyle, type Script } from './readerSettings';
+import { threadTint, useRootThread, useThreadedLocations } from './rootThread';
 import type { TafsirReadingStyle } from '../../theme/readingStyles';
 import { readingStyleColors } from '../../theme/readingStyles';
 import { blend, withAlpha } from '../../theme/contrast';
@@ -79,13 +80,18 @@ interface WordCellProps {
   /** Set when the reader marked this word by hand: the glass-glow look. */
   mark?: ReturnType<typeof markStyle>['word'];
   known: boolean;
+  /** Shares a root with the word the learner touched. */
+  threaded: boolean;
 }
 
 /**
  * Memoised with stable props: a recitation tick changes `active` on two cells (the word that stops
  * and the one that starts), and only those two re-render, not every word of a long ayah.
  */
-const WordCell = memo(function WordCell({ word, verseKey, script, active, g, fadeMs, hl, showGloss, showTransliteration, recallMode, pronounceOnTap, textColor, mutedColor, tajweed, readerStyle, readerBackground, highlightStyle, known, mark }: WordCellProps) {
+const WordCell = memo(function WordCell({ word, verseKey, script, active, g, fadeMs, hl, showGloss, showTransliteration, recallMode, pronounceOnTap, textColor, mutedColor, tajweed, readerStyle, readerBackground, highlightStyle, known, threaded, mark }: WordCellProps) {
+  const j = useJariya();
+  // Only a lit word asks whether it is the touched one, so a touch that lights nothing re-renders no cell.
+  const threadOrigin = useRootThread((s) => threaded && s.loc === word.location);
   const voiceSelected = useVoiceWordSelection((state) => state.location === word.location);
   const highlighted = active || voiceSelected;
   const face = arabicFace(script);
@@ -134,6 +140,7 @@ const WordCell = memo(function WordCell({ word, verseKey, script, active, g, fad
       return;
     }
     if (word.audioUrl) void usePlayer.getState().playWord(word.audioUrl);
+    useRootThread.getState().touch(word.location);
     router.push(`/reader/word?loc=${word.location}`);
   };
   const onLongPress = () => {
@@ -146,9 +153,11 @@ const WordCell = memo(function WordCell({ word, verseKey, script, active, g, fad
   const maskGloss = recallMode && !revealed;
   const cellBg = highlighted || tappedPulse
     ? hl.word
-    : known
-      ? 'rgba(16, 163, 107, 0.06)'
-      : hl.clear;
+    : threaded
+      ? threadTint(j, readerBackground, threadOrigin)
+      : known
+        ? 'rgba(16, 163, 107, 0.06)'
+        : hl.clear;
   const cellBorder = known
     ? 'rgba(16, 163, 107, 0.32)'
     : withAlpha(mutedColor, 0.14);
@@ -158,6 +167,7 @@ const WordCell = memo(function WordCell({ word, verseKey, script, active, g, fad
       ref={cell as never}
       accessibilityRole="button"
       accessibilityLabel={`${word.transliteration.text}: ${maskGloss ? 'Tap to reveal meaning' : word.translation.text}${known ? `, ${copy.knownWord}` : ''}`}
+      accessibilityHint={threaded && !threadOrigin ? copy.rootThreadHint : undefined}
       unstable_pressDelay={60}
       onPress={(event) => { event.stopPropagation(); onPress(); }}
       onLongPress={(event) => { event.stopPropagation(); onLongPress(); }}
@@ -378,6 +388,7 @@ export const VerseTile = memo(function VerseTile({
     [fontScale, systemScale, script, showWordMeanings, translationScale, showTransliteration],
   );
   const words = useMemo(() => verse.words.filter((w) => w.charType === 'word'), [verse.words]);
+  const threadedLocations = useThreadedLocations(verse.verseKey);
   const renderWords = (knownLocations: ReadonlySet<string>) => words.map((w) => {
     const mushafCol = mushafWordColours.get(w.location);
     const wordMark = mushafCol && mushafWordMarks
@@ -406,6 +417,7 @@ export const VerseTile = memo(function VerseTile({
         readerBackground={readerColors.background}
         highlightStyle={highlightStyle}
         known={knownLocations.has(w.location)}
+        threaded={threadedLocations.has(w.location)}
         mark={wordMark}
       />
     );

@@ -29,6 +29,8 @@ import { ReaderToolbar } from './ReaderToolbar';
 import { SurahHeader } from './SurahHeader';
 import { MODE_SWITCH_HEIGHT } from './ReadingModeSwitch';
 import { useReaderSettings } from './readerSettings';
+import { useRootThread } from './rootThread';
+import { StudyCredit, ThreadHint } from './StudyNotes';
 import { useNowPlayingMeta } from './useNowPlayingMeta';
 import { useStartingVerseHighlight } from './startingVerseHighlight';
 import { AudioPillSwift } from './swift/AudioPillSwift';
@@ -38,7 +40,7 @@ import { swiftUIScreens } from '../../ui/swift/available';
 import { useAutoScroll } from './useAutoScroll';
 import { useCollapsingBar } from './useCollapsingBar';
 import { useReadingTimer } from './useReadingTimer';
-import { VerseTile, type DailyPortionMark } from './VerseTile';
+import { translationForDisplay, VerseTile, type DailyPortionMark } from './VerseTile';
 import { MushafLine, MushafPageFooter, type MushafItem } from './MushafLines';
 import { FreeroamReader } from './FreeroamReader';
 import { MushafPager, type MushafPagerHandle } from './MushafPager';
@@ -196,6 +198,11 @@ export function ReaderScreen({ chapter, initialVerse, initialPage, initialPrint 
 
   // While this reader is open it saves its own place; the player follows the recitation only after.
   useEffect(() => markReaderMounted(chapter), [chapter]);
+  // A root thread belongs to one reading mode and one visit: changing mode or closing puts it out.
+  useEffect(() => {
+    useRootThread.getState().clear();
+    return () => useRootThread.getState().clear();
+  }, [layout]);
   // Days spent reading decide when a guest is first invited to make an account (on Today, not here).
   useEffect(() => {
     useGuestNudges.getState().noteReadingDay(localDate());
@@ -532,18 +539,22 @@ export function ReaderScreen({ chapter, initialVerse, initialPage, initialPrint 
         <Tip id="reader" hidden={anyPlayback} />
         <SurahHeader chapter={meta} chapterId={chapter} showBismillah={!!showBismillah} fontScale={fontScale} script={script} textColor={readerStyle === 'classic' ? undefined : readerColors.text} />
         {studyQuickBar}
+        <ThreadHint color={readerStyle === 'classic' ? undefined : withAlpha(readerColors.text, 0.72)} />
       </>
     ),
     [meta, chapter, showBismillah, fontScale, script, readerStyle, readerColors.text, anyPlayback, studyQuickBar],
   );
   const prevChapterMeta = chapter > 1 ? chapters?.find((c) => c.id === chapter - 1) : undefined;
   const nextChapterMeta = chapter < 114 ? chapters?.find((c) => c.id === chapter + 1) : undefined;
+  const firstTranslation = verses.data?.[0]?.translations[0]?.resourceName;
+  const creditName = showTranslation && firstTranslation ? translationForDisplay(firstTranslation).trim() || null : null;
   const surahFooter = useMemo(() => {
     const border = readerStyle === 'classic' ? j.outline : withAlpha(readerColors.text, 0.16);
     const labelColor = readerStyle === 'classic' ? j.ink : readerColors.text;
     const subColor = readerStyle === 'classic' ? j.soft : withAlpha(readerColors.text, 0.72);
     return (
       <View style={styles.surahFooter}>
+        <StudyCredit translation={creditName} color={subColor} />
         <Text style={[styles.surahFooterCaption, { color: subColor }]}>
           {meta ? `End of ${meta.nameSimple}` : `End of Surah ${chapter}`}
         </Text>
@@ -581,7 +592,7 @@ export function ReaderScreen({ chapter, initialVerse, initialPage, initialPrint 
         </View>
       </View>
     );
-  }, [chapter, meta, prevChapterMeta, nextChapterMeta, readerStyle, readerColors.text, j.outline, j.ink, j.soft, j.buttonFill, j.buttonInk]);
+  }, [chapter, meta, prevChapterMeta, nextChapterMeta, readerStyle, readerColors.text, j.outline, j.ink, j.soft, j.buttonFill, j.buttonInk, creditName]);
 
   const toggleChrome = useCallback(() => setChromeOverride((hidden) => !(hidden ?? false)), []);
   const handleMushafJump = useCallback((page: number) => pagerRef.current?.goToPage(page), []);
