@@ -8,6 +8,8 @@ const variants: [Family, boolean][] = [
   ['nightGold', false],
   ['paper', true],
   ['paper', false],
+  ['lapis', true],
+  ['lapis', false],
 ];
 
 describe.each(variants)('palette(%s, dark=%s)', (family, dark) => {
@@ -91,7 +93,7 @@ describe('paper contrast', () => {
   });
 
   it('every family fills every new token', () => {
-    for (const family of ['noor', 'nightGold', 'paper'] as Family[]) {
+    for (const family of ['noor', 'nightGold', 'paper', 'lapis'] as Family[]) {
       for (const dark of [false, true]) {
         const p = palette(family, dark);
         for (const key of NEW_TOKENS) {
@@ -122,6 +124,40 @@ describe('paper contrast', () => {
     expect(dark.soft).toBe('#A3AEBB');
     expect(dark.cardBorder).toBe('#2A3441');
     expect(dark.accent).toBe('#8DB8EA');
+  });
+});
+
+describe('lapis', () => {
+  it('uses the prototype values', () => {
+    const light = palette('lapis', false);
+    expect(light.bg).toBe('#F4F2EC');
+    expect(light.card).toBe('#FFFFFF');
+    expect(light.ink).toBe('#141A33');
+    expect(light.muted).toBe('#565C76');
+    expect(light.cardBorder).toBe('#DDDEE7');
+    expect(light.accent).toBe('#23389A');
+    expect(light.gold).toBe('#C8922A');
+    expect(light.goldFaint).toBe('#F7E9C4');
+    const dark = palette('lapis', true);
+    expect(dark.bg).toBe('#0D1230');
+    expect(dark.card).toBe('#171D45');
+    expect(dark.ink).toBe('#F1F2F8');
+    expect(dark.muted).toBe('#B3B8D1');
+    expect(dark.cardBorder).toBe('#2F3768');
+    expect(dark.accent).toBe('#9DAEFF');
+    expect(dark.gold).toBe('#E0B458');
+  });
+  it.each([false, true])('passes text contrast with Increase Contrast on (dark=%s)', (dark) => {
+    const p = palette('lapis', dark, true);
+    for (const fg of [p.ink, p.soft, p.muted, p.accent]) {
+      for (const bg of [p.bg, p.card, p.sheet, p.surface]) {
+        expect(contrast(fg, bg)).toBeGreaterThanOrEqual(4.5);
+      }
+    }
+    expect(contrast(p.tabActiveInk, p.tabActive)).toBeGreaterThanOrEqual(4.5);
+  });
+  it('falls back to lapis for an unknown family', () => {
+    expect(palette('sand' as never, false).family).toBe('lapis');
   });
 });
 

@@ -133,7 +133,7 @@ describe('paper default', () => {
     // Should never throw Cannot read property 'light' of undefined
     expect(() => palette('madinah' as any, false)).not.toThrow();
     expect(() => palette('unknown' as any, true)).not.toThrow();
-    expect(palette('madinah' as any, false)).toEqual(palette('paper', false));
+    expect(palette('madinah' as any, false)).toEqual(palette('lapis' as any, false));
   });
 
   it('the default theme is sand', () => {

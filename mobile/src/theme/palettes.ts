@@ -1,6 +1,6 @@
 import { blend, contrast, withAlpha } from './contrast';
 
-export type Family = 'noor' | 'nightGold' | 'paper';
+export type Family = 'lapis' | 'noor' | 'nightGold' | 'paper';
 export type Appearance = 'system' | 'light' | 'dark';
 export type DayBand = 'afterFajr' | 'midday' | 'maghrib' | 'night';
 
@@ -272,6 +272,99 @@ const paperDark: FullBase = {
   },
 };
 
+/** Lapis and lamp gold: the default. Gold is for marks and fills; text uses goldText. */
+const lapisLight: FullBase = {
+  family: 'lapis',
+  dark: false,
+  bg: '#F4F2EC',
+  ink: '#141A33',
+  soft: '#3D4460',
+  muted: '#565C76',
+  accent: '#23389A',
+  buttonFill: '#23389A',
+  buttonInk: '#FFFFFF',
+  stream2: '#23389A',
+  stream3: '#7A5610',
+  ringTrack: '#DDDEE7',
+  glassTop: '#FFFFFF',
+  glassBottom: '#FFFFFF',
+  glassEdge: '#DDDEE7',
+  glassHighlight: '#FFFFFF',
+  glassShadow: { color: 'rgba(20, 26, 51, 0.08)', blur: 26, y: 8 },
+  error: '#B3261E',
+  sky: { afterFajr: '#FFFFFF', midday: '#FFFFFF', maghrib: '#F7E9C4', night: '#E7EAF7' },
+  card: '#FFFFFF',
+  cardBorder: '#DDDEE7',
+  sheet: '#FFFFFF',
+  gold: '#C8922A',
+  goldText: '#7A5610',
+  goldBadge: '#C8922A',
+  goldFaint: '#F7E9C4',
+  track: '#DDDEE7',
+  tabActive: '#23389A',
+  tabActiveInk: '#FFFFFF',
+  chipOn: '#23389A',
+  teal: '#141E5C',
+  tealGraphic: '#23389A',
+  tealInk: '#141E5C',
+  tealDeep: '#141A33',
+  tealOutline: '#565C76',
+  flame: '#C8922A',
+  flameText: '#7A5610',
+  washes: {
+    practice: ['#F4F2EC', '#E7EAF7'],
+    banner: ['#FFFFFF', '#F7E9C4'],
+    progress: ['#141E5C', '#23389A'],
+    reflect: ['#FFFFFF', '#E7EAF7'],
+  },
+};
+
+const lapisDark: FullBase = {
+  family: 'lapis',
+  dark: true,
+  bg: '#0D1230',
+  ink: '#F1F2F8',
+  soft: '#D3D7E8',
+  muted: '#B3B8D1',
+  accent: '#9DAEFF',
+  buttonFill: '#9DAEFF',
+  buttonInk: '#0D1230',
+  stream2: '#9DAEFF',
+  stream3: '#E0B458',
+  ringTrack: '#2F3768',
+  glassTop: '#171D45',
+  glassBottom: '#171D45',
+  glassEdge: '#2F3768',
+  glassHighlight: '#171D45',
+  glassShadow: null,
+  error: '#F28B82',
+  sky: { afterFajr: '#171D45', midday: '#171D45', maghrib: '#171D45', night: '#171D45' },
+  card: '#171D45',
+  cardBorder: '#2F3768',
+  sheet: '#171D45',
+  gold: '#E0B458',
+  goldText: '#E0B458',
+  goldBadge: '#E0B458',
+  goldFaint: '#3A3114',
+  track: '#2F3768',
+  tabActive: '#9DAEFF',
+  tabActiveInk: '#0D1230',
+  chipOn: '#9DAEFF',
+  teal: '#C9D2FF',
+  tealGraphic: '#9DAEFF',
+  tealInk: '#C9D2FF',
+  tealDeep: '#F1F2F8',
+  tealOutline: '#B3B8D1',
+  flame: '#E0B458',
+  flameText: '#E0B458',
+  washes: {
+    practice: ['#0D1230', '#171D45'],
+    banner: ['#171D45', '#222A5C'],
+    progress: ['#222A5C', '#3F56C8'],
+    reflect: ['#171D45', '#222A5C'],
+  },
+};
+
 /** The Sand tokens for the older families, filled from what they already have. */
 function extrasFrom(base: Base, surface: string, outline: string): Extras {
   return {
@@ -306,6 +399,7 @@ const bases: Record<Family, { light: Base | FullBase; dark: Base | FullBase }> =
   noor: { light: noorLight, dark: noorDark },
   nightGold: { light: goldLight, dark: goldDark },
   paper: { light: paperLight, dark: paperDark },
+  lapis: { light: lapisLight, dark: lapisDark },
 };
 
 const isFull = (base: Base | FullBase): base is FullBase => 'washes' in base;
@@ -313,7 +407,7 @@ const isFull = (base: Base | FullBase): base is FullBase => 'washes' in base;
 const cache = new Map<string, Jariya>();
 
 export function palette(family: Family, dark: boolean, highContrast = false): Jariya {
-  const safeFamily: Family = bases[family] ? family : 'paper';
+  const safeFamily: Family = bases[family] ? family : 'lapis';
   const key = `${safeFamily}:${dark}:${highContrast}`;
   const hit = cache.get(key);
   if (hit) return hit;
