@@ -96,7 +96,8 @@ it('caches the new profile before leaving, so the tabs do not send the user back
   await fireEvent.press(screen.getByTestId('create-profile-next'));
   await begin();
   await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/today'));
-  expect(qc.getQueryData<{ learners: unknown[] }>(['me'])?.learners).toHaveLength(1);
+  expect(qc.getQueryData<{ learners: unknown[] }>(['me'])?.learners).toHaveLength(1);  // The Daily Portion sheet opens over Today; closing it skips the step.
+  expect(router.push).toHaveBeenCalledWith({ pathname: '/family/daily-goal', params: { id: 'l1' } });
 });
 
 it('a parent setting up only for a child skips the goal and goes to add the child', async () => {

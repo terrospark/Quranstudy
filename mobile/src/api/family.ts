@@ -110,22 +110,24 @@ export interface NewProfile {
 export function useCreateProfile() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (p: NewProfile) => {
+    /** Resolves to the new Learner's id, or null for a parent-only account. */
+    mutationFn: async (p: NewProfile): Promise<string | null> => {
       await api('/v1/me', {
         method: 'POST',
         body: { role: p.role, adult_attested: true, display_name: p.name },
       });
-      if (p.role === 'parent') return;
-      await api('/v1/learners', {
-        method: 'POST',
-        body: { kind: 'self', nickname: p.name, age_band: '18_plus', level: p.level, goal: p.goal },
-      });
-    },
-    // Load the new profile before the form navigates away: the tabs read the cached /v1/me and would
-    // otherwise still see "no profile" and send the user straight back to setup.
-    onSuccess: async () => {
-      qc.setQueryData(['me'], parseMe(await api('/v1/me')));
+      if (p.role !== 'parent') {
+        await api('/v1/learners', {
+          method: 'POST',
+          body: { kind: 'self', nickname: p.name, age_band: '18_plus', level: p.level, goal: p.goal },
+        });
+      }
+      // Load the new profile before the form navigates away: the tabs read the cached /v1/me and would
+      // otherwise still see "no profile" and send the user straight back to setup.
+      const me = parseMe(await api('/v1/me'));
+      qc.setQueryData(['me'], me);
       void qc.invalidateQueries({ queryKey: ['consent'] });
+      return p.role === 'parent' ? null : (me.learners[0]?.id ?? null);
     },
   });
 }

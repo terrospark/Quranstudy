@@ -75,10 +75,12 @@ export function CreateProfileForm() {
     setError(null);
     inFlight.current = true;
     try {
-      await create.mutateAsync({ role: parentOnly ? 'parent' : 'learner', name: trimmed, level, goal });
+      const learnerId = await create.mutateAsync({ role: parentOnly ? 'parent' : 'learner', name: trimmed, level, goal });
       void haptics.complete();
       router.replace('/today');
       if (parentOnly) router.push('/family/add');
+      // Offer the Daily Portion straight away; closing the sheet skips it (Today then offers it).
+      else if (learnerId) router.push({ pathname: '/family/daily-goal', params: { id: learnerId } });
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not create your profile. Please try again.');
     } finally {
