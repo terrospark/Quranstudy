@@ -346,7 +346,7 @@ describe('Daily goal sheet', () => {
     // Repeated stepper taps are debounced into one request.
     await press('Increase amount');
     await press('Increase amount');
-    expect(screen.getByText('7 pages a day')).toBeTruthy();
+    expect(screen.getByLabelText('7 pages a day')).toBeTruthy();
     await waitFor(() => expect(writes('PUT')).toHaveLength(2), 120);
     expect(writes('PUT')[1][1].body).toEqual({ unit: 'pages', amount: 7, reminder_time: '06:00', timezone: 'Asia/Dubai' });
   });
