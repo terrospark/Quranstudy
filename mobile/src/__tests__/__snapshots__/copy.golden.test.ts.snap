@@ -674,6 +674,7 @@ exports[`copy output is unchanged 1`] = `
   "progressHide(["Al-Fatihah"])": "Hide Al-Fatihah",
   "progressHistory": "History & insights",
   "progressShow(["Al-Fatihah"])": "Show Al-Fatihah",
+  "qiblaLink": "Qibla",
   "quickMeaning": "Quick meaning practice",
   "quickPractice": "Quick practice",
   "quizCorrect": "Correct",
