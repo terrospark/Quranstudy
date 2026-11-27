@@ -237,11 +237,11 @@ describe('Today in SwiftUI', () => {
     expect(haptics.select).toHaveBeenCalled();
   });
 
-  it('without a daily goal offers "Set a daily goal" to /family/[id]', async () => {
+  it('without a daily goal offers "Set a Daily Portion" to /family/[id]', async () => {
     setDailyPortions({ l1: noGoal, l2: dailyPortion(3) });
     await render(ui);
-    expect(screen.getAllByText('No daily goal yet').length).toBeGreaterThanOrEqual(1);
-    await fireEvent.press(screen.getByRole('button', { name: 'Set a daily goal' }));
+    expect(screen.getAllByText('No Daily Portion yet').length).toBeGreaterThanOrEqual(1);
+    await fireEvent.press(screen.getByRole('button', { name: 'Set a Daily Portion' }));
     expect(router.push).toHaveBeenCalledWith('/family/l1');
   });
 

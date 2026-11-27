@@ -50,7 +50,7 @@ describe('Journey screens (QHVLE Phase 5)', () => {
     await render(wrap(<JourneyNative />));
     expect(screen.getByText('Build your connection with the Quran, one day at a time.')).toBeTruthy();
     expect(screen.getByText('Consistency')).toBeTruthy();
-    expect(screen.getByText('Goal completion')).toBeTruthy();
+    expect(screen.getByText('Portions completed')).toBeTruthy();
     expect(screen.getByLabelText('120')).toBeTruthy();
     expect(screen.getByText('Open Mushaf')).toBeTruthy();
     expect(screen.getByText('Not yet assessed')).toBeTruthy();
@@ -62,7 +62,7 @@ describe('Journey screens (QHVLE Phase 5)', () => {
     await render(wrap(<JourneySwift />));
     expect(screen.getByText('Build your connection with the Quran, one day at a time.')).toBeTruthy();
     expect(screen.getByText('Consistency')).toBeTruthy();
-    expect(screen.getByText('Goal completion')).toBeTruthy();
+    expect(screen.getByText('Portions completed')).toBeTruthy();
     expect(screen.getByTestId('journey-khatm-depth')).toBeTruthy();
     expect(screen.getByTestId('khatmah-ring-svg')).toBeTruthy();
     expect(screen.getByText('Aminu')).toBeTruthy();

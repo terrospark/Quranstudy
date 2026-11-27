@@ -201,10 +201,10 @@ describe('Parent Quran Lock screen', () => {
   it('goalReady false disables enabling and points to the daily goal', async () => {
     view = { ...view, goalReady: false };
     await renderScreen();
-    expect(await find(() => screen.getByText('Set a daily goal first'))).toBeTruthy();
+    expect(await find(() => screen.getByText('Set a Daily Portion first'))).toBeTruthy();
     await fireEvent.press(screen.getByLabelText("Use Yusuf's tablet"));
     expect(screen.getByLabelText('Turn on Quran Lock').props.accessibilityState.disabled).toBe(true);
-    await fireEvent.press(screen.getByLabelText('Set a daily goal'));
+    await fireEvent.press(screen.getByLabelText('Set a Daily Portion'));
     expect(router.push).toHaveBeenCalledWith({ pathname: '/family/daily-goal', params: { id: 'l2' } });
   });
 

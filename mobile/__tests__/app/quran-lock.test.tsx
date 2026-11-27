@@ -193,7 +193,7 @@ describe('Quran Lock child screen', () => {
     await unlockWith('123456');
     await fireEvent((await find(() => screen.getByLabelText('Quran Lock on or off'))), 'valueChange', true);
     await fireEvent.press((await find(() => screen.getByLabelText('I understand, turn on Quran Lock'))));
-    expect((await find(() => screen.getByText('Your parent needs to set a daily goal first')))).toBeTruthy();
+    expect((await find(() => screen.getByText('Your parent needs to set a Daily Portion first')))).toBeTruthy();
   });
 
   it('unsupported platform shows "Quran Lock is available on Android" and no controls', async () => {

@@ -143,7 +143,7 @@ describe('Child page', () => {
     // The setting cards open their sheets.
     await press(/^Main goal/);
     expect(router.push).toHaveBeenCalledWith({ pathname: '/family/goal', params: { id: 'l2' } });
-    await press(/^Daily goal/);
+    await press(/^Daily Portion/);
     expect(router.push).toHaveBeenCalledWith({ pathname: '/family/daily-goal', params: { id: 'l2' } });
     await press(/^Memorization target/);
     expect(router.push).toHaveBeenCalledWith({ pathname: '/family/target', params: { id: 'l2' } });
@@ -160,7 +160,7 @@ describe('Child page', () => {
   });
 
   it.each([
-    ['daily goal', '/daily-portion', 'Daily goal'],
+    ['daily goal', '/daily-portion', 'Daily Portion'],
     ['target', '/hifz/target', 'Memorization target'],
     ['memorized summary', '/hifz/summary', null],
   ] as const)('shows an ErrorCard with retry when the %s fails', async (_what, failing, card) => {
@@ -248,7 +248,7 @@ describe('Child page', () => {
   it('a child profile has a Quran Lock row that opens the parent screen', async () => {
     config.quranLockEnabled = true;
     await render(wrap(<Child />));
-    await press('Quran Lock: Keep other apps closed until the goal is done');
+    await press('Quran Lock: Keep other apps closed until the Daily Portion is done');
     expect(router.push).toHaveBeenCalledWith({ pathname: '/family/quran-lock', params: { id: 'l2' } });
     expect(mockApi.mock.calls.some(([p]) => String(p).includes('quran-lock'))).toBe(false); // no extra request here
   });

@@ -84,9 +84,9 @@ describe('RiverView', () => {
     expect(screen.getByText('+3')).toBeTruthy();
   });
 
-  it('reads "No daily goal yet" for a learner without a goal', async () => {
+  it('reads "No Daily Portion yet" for a learner without a goal', async () => {
     await render(<RiverView learners={[{ id: 'l1', name: 'Omar', fill: null }]} activeId="l1" onPick={jest.fn()} />);
-    expect(screen.getByRole('button', { name: 'You · Omar, No daily goal yet' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'You · Omar, No Daily Portion yet' })).toBeTruthy();
   });
 
   it('has no flow loop: nothing repeats, active or not (spec §4.4)', async () => {

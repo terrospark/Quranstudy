@@ -142,7 +142,7 @@ export default function ParentQuranLockScreen() {
                   <Text style={[styles.note, { color: j.soft }]}>{copy.quranLockSetGoal}</Text>
                   <Button
                     quiet
-                    title="Set a daily goal"
+                    title={copy.setGoal}
                     onPress={() => router.push({ pathname: '/family/daily-goal', params: { id } })}
                   />
                 </>

@@ -201,12 +201,12 @@ describe('Today: the family river', () => {
     expect(useLearner.getState().learnerId).toBeNull();
   });
 
-  it('a learner without a daily goal reads "No daily goal yet" and the card offers "Set a daily goal" to /family/[id]', async () => {
+  it('a learner without a daily goal reads "No Daily Portion yet" and the card offers "Set a Daily Portion" to /family/[id]', async () => {
     setDailyPortions({ l1: noGoal, l2: dailyPortion(3) });
     await render(ui);
-    expect(screen.getByRole('button', { name: 'You · Aisha, No daily goal yet' })).toBeTruthy();
-    expect(screen.getAllByText('No daily goal yet').length).toBeGreaterThanOrEqual(1);
-    await fireEvent.press(screen.getByRole('button', { name: 'Set a daily goal' }));
+    expect(screen.getByRole('button', { name: 'You · Aisha, No Daily Portion yet' })).toBeTruthy();
+    expect(screen.getAllByText('No Daily Portion yet').length).toBeGreaterThanOrEqual(1);
+    await fireEvent.press(screen.getByRole('button', { name: 'Set a Daily Portion' }));
     expect(router.push).toHaveBeenCalledWith('/family/l1');
   });
 

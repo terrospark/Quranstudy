@@ -314,7 +314,7 @@ function JourneyContent({ profile }: { profile: LearnerProfile }) {
             <Text style={[styles.identityMiniValue, { color: j.ink }]}>
               {habit?.goal ? `${habit.goal.amount} ${habit.goal.unit}` : 'Flex'}
             </Text>
-            <Text style={[styles.identityMiniLabel, { color: j.muted }]}>Daily goal</Text>
+            <Text style={[styles.identityMiniLabel, { color: j.muted }]}>{copy.dailyGoal}</Text>
           </View>
         </View>
       </Card>
