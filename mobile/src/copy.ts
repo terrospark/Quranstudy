@@ -297,6 +297,7 @@ export const copy = Object.freeze({
   appearsTimes: (n: number, forms: number) => t("appearsTimes", { n, forms }),
   rootCounts: (n: number, forms: number) => t("rootCounts", { n, forms }),
   countTimes: (n: number) => t("countTimes", { n }),
+  seeRootWords: (n: number) => t("seeRootWords", { n }),
   get ayahLoadFailed() {
     return t("ayahLoadFailed");
   },

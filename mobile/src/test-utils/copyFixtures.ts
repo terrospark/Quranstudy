@@ -383,6 +383,10 @@ export const args: Args = {
     [1234, 12],
     [1234, 1234],
   ],
+  seeRootWords: [
+    [1],
+    [11],
+  ],
   countTimes: [
     [0],
     [1],

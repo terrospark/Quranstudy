@@ -987,6 +987,8 @@ exports[`copy output is unchanged 1`] = `
   "seeAllOccurrencesLabel([12])": "See all 12 occurrences",
   "seeAllOccurrencesLabel([1])": "See all 1 occurrences",
   "seeAllOccurrencesLabel([2])": "See all 2 occurrences",
+  "seeRootWords([11])": "See all 11 words from this root",
+  "seeRootWords([1])": "See all 1 word from this root",
   "sessionDone": "Session complete",
   "sessionDoneButton": "Done",
   "sessionDoneToday": "Session done ✓",

@@ -125,6 +125,7 @@ const messages: Record<string, string> = {
   "creditTranslation": "Fassara: {name}.",
   "creditWordsAndRoots": "Ma'anonin kalmomi da tushensu: Quranic Arabic Corpus.",
   "seeAll": "Duba duka",
+  "seeRootWords": "Duba duk kalmomi {n} na wannan tushe",
   "seeAllOccurrences": "Duba duka {n, number} ›",
   "seeAllOccurrencesLabel": "Duba duk wurare {n, number}",
   "wordStudyTitle": "Nazarin kalma",

@@ -125,6 +125,7 @@ const messages: Record<string, string> = {
   "creditTranslation": "الترجمة: {name}.",
   "creditWordsAndRoots": "معاني الكلمات والجذور: Quranic Arabic Corpus.",
   "seeAll": "عرض الكل",
+  "seeRootWords": "عرض كل الكلمات من هذا الجذر ({n})",
   "seeAllOccurrences": "عرض الكل {n, number} ›",
   "seeAllOccurrencesLabel": "عرض كل المواضع وعددها {n, number}",
   "wordStudyTitle": "دراسة الكلمة",
