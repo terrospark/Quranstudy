@@ -22,6 +22,9 @@ import { ReturnPill } from './freeroam/ReturnPill';
 import { chromePalette } from './freeroam/chromePalette';
 import { INDOPAK_16_EDITION, MADANI_EDITION, convertPage, mushafEdition, pageForLocation, type MushafEditionId } from './mushafEditions';
 import { getMushafStyle } from './mushafStyles';
+import { MODE_SWITCH_HEIGHT, ReadingModeSwitch } from './ReadingModeSwitch';
+import { ReadingModeSwitchSwift } from './swift/ReadingModeSwitchSwift';
+import { swiftUIScreens } from '../../ui/swift/available';
 import { useReaderSettings, type HighlightStyle, type Script } from './readerSettings';
 
 /** Room the header strip takes under the status bar before it has been measured. */
@@ -115,7 +118,7 @@ export function FreeroamReader({
   // Reading on down tucks the header and bar away; pulling up, or reaching the top, brings them back.
   const { compact, onOffset, reveal } = useAdaptiveChrome();
   const { onViewableChange } = position;
-  const headerHeight = insets.top + HEADER_ESTIMATE;
+  const headerHeight = insets.top + HEADER_ESTIMATE + MODE_SWITCH_HEIGHT;
   // The line the header and Play read: just under the open header, or under the compact capsule.
   const probeTop = compact ? insets.top + COMPACT_HEADER : headerHeight;
   // Finds the page under that line from the list's measured page layouts, and how far down it the line is.
@@ -292,6 +295,8 @@ export function FreeroamReader({
           compact={compact}
           onReveal={reveal}
         />
+        {/* Under the open header only: reading on tucks it away with the rest. */}
+        {!compact && (swiftUIScreens() ? <ReadingModeSwitchSwift /> : <ReadingModeSwitch />)}
       </View>
       <View style={styles.bar} pointerEvents="box-none">
         <FreeroamBar

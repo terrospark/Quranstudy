@@ -324,7 +324,8 @@ describe('Mushaf layout and glow highlight', () => {
         <ReaderScreen chapter={1} />
       </>,
     ));
-    await fireEvent.press(screen.getByRole('radio', { name: 'Mushaf' }));
+    // The reader's own switch offers Mushaf too; this is the one in the settings sheet, drawn after it.
+    await fireEvent.press(screen.getAllByRole('radio', { name: 'Mushaf' }).at(-1)!);
 
     expect(useReaderSettings.getState().layout).toBe('mushaf');
     const line = screen.getByTestId('line-1:1');
@@ -835,7 +836,8 @@ describe('reader chrome by platform', () => {
     expect(screen.getAllByTestId('chrome-bar')).toHaveLength(3);
     expect(screen.getByTestId('reader-list')).toBeTruthy();
     const first = (FlashList as unknown as jest.Mock).mock.calls[0][0];
-    expect(first.initialScrollIndexParams.viewOffset).toBe(-52);
+    // Header 44, the reading mode switch 52, and 8 of air.
+    expect(first.initialScrollIndexParams.viewOffset).toBe(-104);
   });
 
   it('draws the React Native chrome elsewhere, with the same buttons', async () => {
@@ -1165,6 +1167,49 @@ describe('user-friendly reader controls', () => {
     expect(screen.queryByRole('button', { name: 'Share or copy ayah 1:2' })).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: 'More actions for ayah 1:2' }));
     expect(router.push).toHaveBeenCalledWith('/reader/ayah?key=1:2');
+  });
+
+  it('the switch is under the header in every layout', async () => {
+    await render(wrap(<ReaderScreen chapter={1} />));
+    expect(screen.getByTestId('reading-mode-switch')).toBeTruthy();
+    await screen.unmount();
+
+    useReaderSettings.setState({ layout: 'mushaf' });
+    (useChapters as jest.Mock).mockReturnValue({ data: [baqarah], isLoading: false, error: null });
+    (useVerses as jest.Mock).mockReturnValue({ data: baqarahVerses, isLoading: false, error: null, refetch: jest.fn() });
+    (useVersesByPage as jest.Mock).mockImplementation(pagesFrom(baqarahVerses));
+    await render(wrap(<ReaderScreen chapter={2} />));
+    expect(screen.getByTestId('reading-mode-switch')).toBeTruthy();
+    await screen.unmount();
+
+    useReaderSettings.setState({ layout: 'freeroam' });
+    (useVersesByPage as jest.Mock).mockImplementation(onEveryPage(baqarahVerses, 2));
+    await render(wrap(<ReaderScreen chapter={2} />));
+    expect(screen.getByTestId('reading-mode-switch')).toBeTruthy();
+    // Choosing Study from Free roam leaves it.
+    await fireEvent.press(screen.getByRole('radio', { name: copy.readerModeStudy }));
+    expect(useReaderSettings.getState().layout).toBe('wordByWord');
+  });
+
+  it('content starts below the header and the switch', async () => {
+    await render(wrap(<ReaderScreen chapter={1} />));
+    const study = StyleSheet.flatten(screen.getByTestId('reader-list').props.contentContainerStyle).paddingTop;
+    // Header 44, switch 52, and 8 of air.
+    expect(study).toBeGreaterThanOrEqual(104);
+    await screen.unmount();
+
+    useReaderSettings.setState({ layout: 'mushaf' });
+    (useChapters as jest.Mock).mockReturnValue({ data: [baqarah], isLoading: false, error: null });
+    (useVerses as jest.Mock).mockReturnValue({ data: baqarahVerses, isLoading: false, error: null, refetch: jest.fn() });
+    (useVersesByPage as jest.Mock).mockImplementation(pagesFrom(baqarahVerses));
+    await render(wrap(<ReaderScreen chapter={2} />));
+    expect(StyleSheet.flatten(screen.getByTestId('mushaf-page-3').props.style).paddingTop).toBeGreaterThanOrEqual(112);
+    await screen.unmount();
+
+    useReaderSettings.setState({ layout: 'freeroam' });
+    (useVersesByPage as jest.Mock).mockImplementation(onEveryPage(baqarahVerses, 2));
+    await render(wrap(<ReaderScreen chapter={2} />));
+    expect(StyleSheet.flatten(screen.getByTestId('freeroam-list').props.contentContainerStyle).paddingTop).toBeGreaterThanOrEqual(64 + 52);
   });
 
   it('keeps the Mushaf pager scrollable, with no page zoom, and clears the 2-line header', async () => {

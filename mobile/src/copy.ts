@@ -1123,6 +1123,15 @@ export const copy = Object.freeze({
   get readerLayoutFreeroam() {
     return t("readerLayoutFreeroam");
   },
+  get readingMode() {
+    return t("readingMode");
+  },
+  get readerModeStudy() {
+    return t("readerModeStudy");
+  },
+  get readerModeFreeroam() {
+    return t("readerModeFreeroam");
+  },
   get readerSettingsReading() {
     return t("readerSettingsReading");
   },

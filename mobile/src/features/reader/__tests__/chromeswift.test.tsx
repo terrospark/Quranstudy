@@ -104,6 +104,16 @@ describe('ReaderHeaderSwift', () => {
     expect(mods().some((m) => m.$type === 'opacity' && m.params[0] === 1)).toBe(true);
   });
 
+  it('carries the reading mode switch under the bar, and drops it while the chrome is hidden', async () => {
+    await render(wrap(header({ revealed: true })));
+    expect(screen.getByTestId('reading-mode-switch')).toBeTruthy();
+    expect(screen.getAllByRole('radio')).toHaveLength(3);
+    await screen.unmount();
+    await render(wrap(header({ revealed: false })));
+    expect(screen.queryByTestId('reading-mode-switch')).toBeNull();
+    expect(screen.queryAllByRole('radio')).toHaveLength(0);
+  });
+
   it('each button does what its React Native twin does', async () => {
     const onClose = jest.fn();
     await render(wrap(header({ onClose })));

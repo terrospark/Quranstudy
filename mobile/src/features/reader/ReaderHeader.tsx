@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Chapter } from '../../api/types';
 import { copy } from '../../copy';
 import { useChipName } from './readerChrome';
+import { MODE_SWITCH_HEIGHT, ReadingModeSwitch } from './ReadingModeSwitch';
 import { useReaderSettings } from './readerSettings';
 import { getMushafStyle } from './mushafStyles';
 import { useStartPortionHere } from '../river/useStartPortionHere';
@@ -15,6 +16,7 @@ import { Icon, type IconName } from '../../ui/icons';
 import { MAX_FONT_SCALE } from '../../theme/type';
 
 export const HEADER_HEIGHT = 44;
+
 
 interface Props {
   chapter: number;
@@ -62,47 +64,50 @@ export function ReaderHeader({ chapter, meta, onClose, portion, onTafsir, onVoic
       radius={0}
       style={[
         styles.header,
-        { paddingTop: insets.top, minHeight: insets.top + HEADER_HEIGHT },
+        { paddingTop: insets.top, minHeight: insets.top + HEADER_HEIGHT + MODE_SWITCH_HEIGHT },
         isMushaf && { backgroundColor: mushafStyle.pill, borderBottomColor: mushafStyle.pillBorder },
       ]}
     >
-      <Button icon="back" label={copy.readerBack} color={iconColor} onPress={onClose} />
-      {portion && (
-        <View accessible accessibilityLabel={`Today’s portion: ${portion.replace('/', ' of ')} ayahs`} style={[styles.portion, { borderColor }]}>
-          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.portionText, { color: ink }]}>
-            {portion}
-          </Text>
-        </View>
-      )}
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={copy.chipLabel(name)}
-        onPress={() => router.push('/reader/map')}
-        style={[styles.chip, { borderColor }]}
-      >
-        <View style={styles.chipStack}>
-          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} numberOfLines={1} style={[styles.chipText, { color: ink }]}>
-            {`${name} ▾`}
-          </Text>
-          {mushafSubtitle && (
-            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} numberOfLines={1} style={[styles.chipSub, { color: muted }]}>
-              {mushafSubtitle}
+      <View style={styles.row}>
+        <Button icon="back" label={copy.readerBack} color={iconColor} onPress={onClose} />
+        {portion && (
+          <View accessible accessibilityLabel={`Today’s portion: ${portion.replace('/', ' of ')} ayahs`} style={[styles.portion, { borderColor }]}>
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.portionText, { color: ink }]}>
+              {portion}
             </Text>
-          )}
-        </View>
-      </Pressable>
-      {/* The Mushaf keeps just Back and the surah name: tafsir, settings and the rest are in the bar's More list. */}
-      {!isMushaf && (
-        <>
-          {onTafsir && <Button icon="tafsir" label={copy.readerTafsir} color={iconColor} onPress={onTafsir} />}
-          <Button
-            icon="more"
-            label={copy.readerMore}
-            color={iconColor}
-            onPress={() => showReaderMenu(readerMenuItems({ showTranslation, setShowTranslation, push: (p) => router.push(p as never), onVoice, portion: startPortion }))}
-          />
-        </>
-      )}
+          </View>
+        )}
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={copy.chipLabel(name)}
+          onPress={() => router.push('/reader/map')}
+          style={[styles.chip, { borderColor }]}
+        >
+          <View style={styles.chipStack}>
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} numberOfLines={1} style={[styles.chipText, { color: ink }]}>
+              {`${name} ▾`}
+            </Text>
+            {mushafSubtitle && (
+              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} numberOfLines={1} style={[styles.chipSub, { color: muted }]}>
+                {mushafSubtitle}
+              </Text>
+            )}
+          </View>
+        </Pressable>
+        {/* The Mushaf keeps just Back and the surah name: tafsir, settings and the rest are in the bar's More list. */}
+        {!isMushaf && (
+          <>
+            {onTafsir && <Button icon="tafsir" label={copy.readerTafsir} color={iconColor} onPress={onTafsir} />}
+            <Button
+              icon="more"
+              label={copy.readerMore}
+              color={iconColor}
+              onPress={() => showReaderMenu(readerMenuItems({ showTranslation, setShowTranslation, push: (p) => router.push(p as never), onVoice, portion: startPortion }))}
+            />
+          </>
+        )}
+      </View>
+      <ReadingModeSwitch />
     </Glass>
   );
 }
@@ -113,15 +118,17 @@ const styles = StyleSheet.create({
     top: 0,
     left: 0,
     right: 0,
+    borderTopWidth: 0,
+    borderLeftWidth: 0,
+    borderRightWidth: 0,
+  },
+  row: {
     flexDirection: 'row',
     flexWrap: 'nowrap',
     alignItems: 'center',
     minHeight: HEADER_HEIGHT,
     paddingHorizontal: 4,
     gap: 2,
-    borderTopWidth: 0,
-    borderLeftWidth: 0,
-    borderRightWidth: 0,
   },
   button: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   portion: { borderWidth: 1, borderRadius: 14, paddingHorizontal: 8, minHeight: 44, justifyContent: 'center' },

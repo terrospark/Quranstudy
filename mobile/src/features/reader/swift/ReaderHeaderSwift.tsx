@@ -9,12 +9,14 @@ import { useJariya } from '../../../theme/theme';
 import { Glass } from '../../../ui/Glass';
 import { SwiftIconButton, swiftFont } from '../../../ui/swift';
 import { HEADER_HEIGHT } from '../ReaderHeader';
+import { MODE_SWITCH_HEIGHT } from '../ReadingModeSwitch';
 import { useChipName } from '../readerChrome';
 import { useStartPortionHere } from '../../river/useStartPortionHere';
 import { readerMenuItems, showReaderMenu } from '../readerMenu';
 import { useReaderSettings } from '../readerSettings';
 import { getMushafStyle } from '../mushafStyles';
 import { ChromeHost } from './chrome';
+import { ReadingModeSwitchSwift } from './ReadingModeSwitchSwift';
 
 interface Props {
   chapter: number;
@@ -54,7 +56,7 @@ export function ReaderHeaderSwift({ chapter, meta, onClose, portion, onTafsir, o
       radius={0}
       style={[
         styles.header,
-        { paddingTop: insets.top, height: insets.top + HEADER_HEIGHT },
+        { paddingTop: insets.top, height: insets.top + HEADER_HEIGHT + MODE_SWITCH_HEIGHT },
         isMushaf && { backgroundColor: mushafStyle.pill, borderBottomColor: mushafStyle.pillBorder },
       ]}
     >
@@ -92,6 +94,7 @@ export function ReaderHeaderSwift({ chapter, meta, onClose, portion, onTafsir, o
           />
         )}
       </ChromeHost>
+      <ReadingModeSwitchSwift revealed={revealed} />
     </Glass>
   );
 }
