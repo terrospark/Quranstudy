@@ -76,7 +76,11 @@ it('done: Done today, read amount, week dots and Keep reading', async () => {
   expect(screen.getByText('Done today')).toBeTruthy();
   expect(screen.getByText('5 ayat read today')).toBeTruthy();
   expect(screen.getByText('3 days flowing')).toBeTruthy();
-  expect(screen.getAllByTestId('drop-full')).toHaveLength(6);
+  expect(screen.getAllByTestId('week-day-done')).toHaveLength(6);
+  expect(screen.getAllByTestId('week-day-missed')).toHaveLength(1);
+  expect(screen.getByText('Sat')).toBeTruthy();
+  expect(screen.getByText('Fri')).toBeTruthy();
+  expect(screen.getByLabelText('6 of 7 days flowed this week')).toBeTruthy();
   expect(screen.queryByText(TEXT)).toBeNull();
   await fireEvent.press(screen.getByRole('button', { name: 'Keep reading' }));
   expect(router.push).toHaveBeenCalledWith('/reader/34?verse=22');
@@ -138,4 +142,50 @@ it('offers Review when ayat are due', async () => {
   await render(hero(state(), 3));
   await fireEvent.press(screen.getByRole('button', { name: 'Review 3' }));
   expect(router.push).toHaveBeenCalledWith('/review');
+});
+
+it('open: one flat card in the theme colour, the amount beside the label, a white button', async () => {
+  await render(hero(state()));
+  const c = heroColours(palette('lapis', false));
+  const card = StyleSheet.flatten(screen.getByTestId('your-stream').props.style);
+  expect(card.backgroundColor).toBe(c.fill);
+  expect(c.fill).toBe('#23389A');
+  expect(c.buttonFill).toBe('#FFFFFF');
+  expect(c.buttonInk).toBe('#141E5C');
+  expect(StyleSheet.flatten(screen.getByText(TEXT).props.style).fontSize).toBe(30);
+  expect(StyleSheet.flatten(screen.getByText('Saba 18 to 22').props.style).fontSize).toBe(22);
+  const button = StyleSheet.flatten(screen.getByRole('button', { name: 'Start reading' }).props.style);
+  expect(button.minHeight).toBeGreaterThanOrEqual(52);
+  expect(button.backgroundColor).toBe('#FFFFFF');
+});
+
+it('open after some reading: the count reads done of goal', async () => {
+  await render(hero(state({
+    today: { date: '2026-11-27', amountDone: 2, completed: false },
+    portion: { from: '34:18', to: '34:22', keys, total: 5, done: ['34:18', '34:19'], remaining: 3 },
+  })));
+  expect(screen.getByText('2/5 ayat')).toBeTruthy();
+  expect(screen.getByLabelText('2 of 5 ayat read')).toBeTruthy();
+});
+
+it('done: the same blue card with a gold Done today pill and a white Keep reading', async () => {
+  await render(hero(state({ today: { date: '2026-11-27', amountDone: 5, completed: true } })));
+  const c = heroColours(palette('lapis', false));
+  expect(StyleSheet.flatten(screen.getByTestId('your-stream').props.style).backgroundColor).toBe(c.fill);
+  expect(StyleSheet.flatten(screen.getByTestId('done-pill').props.style).backgroundColor).toBe('#F7E9C4');
+  expect(StyleSheet.flatten(screen.getByText('5 ayat read today').props.style).fontSize).toBe(24);
+  expect(StyleSheet.flatten(screen.getByRole('button', { name: 'Keep reading' }).props.style).backgroundColor).toBe('#FFFFFF');
+  expect(screen.getByRole('button', { name: 'Change' })).toBeTruthy();
+});
+
+it('the Done pill passes 4.5:1 in every family', () => {
+  for (const family of VALID_FAMILIES) {
+    for (const dark of [false, true]) {
+      for (const high of [false, true]) {
+        const c = heroColours(palette(family, dark, high));
+        expect(contrast(c.pillInk, c.pillFill)).toBeGreaterThanOrEqual(4.5);
+        expect(contrast(c.ink, c.fill)).toBeGreaterThanOrEqual(4.5);
+      }
+    }
+  }
 });
