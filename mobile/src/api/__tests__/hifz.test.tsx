@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
+import { copy } from '../../copy';
 import { haptics } from '../../haptics';
 import { waitFor } from '../../test-utils/waitFor';
 import { api } from '../client';
@@ -23,6 +24,8 @@ import { parseHifzSummary } from '../parse';
 import { useReaderSettings } from '../../features/reader/readerSettings';
 import type { Chapter, HifzSummary, Verse } from '../types';
 
+// A plain function: this file's resetAllMocks would empty a jest.fn and leave copy without a language.
+jest.mock('expo-localization', () => ({ getLocales: () => [{ languageTag: 'en-US' }] }));
 jest.mock('../client', () => {
   class ApiError extends Error {
     status: number;
@@ -93,14 +96,17 @@ describe('helpers', () => {
 
   it('labels a juz target', () => {
     expect(targetLabel({ ...surahs, scope: 'juz', juz: 30, fromChapter: null, toChapter: null }, chapters)).toBe(
-      'Juz 30',
+      copy.targetJuz(30),
     );
   });
   it('labels a surah range with names', () => {
-    expect(targetLabel(surahs, chapters)).toBe('Al-Mulk – An-Nas');
+    expect(targetLabel(surahs, chapters)).toBe(copy.targetSurahs('Al-Mulk', 'An-Nas'));
+  });
+  it('labels a single surah by its name', () => {
+    expect(targetLabel({ ...surahs, toChapter: 67 }, chapters)).toBe(copy.targetSurah('Al-Mulk'));
   });
   it('falls back to numbers while names are not loaded', () => {
-    expect(targetLabel(surahs, [])).toBe('Surah 67 – Surah 114');
+    expect(targetLabel(surahs, [])).toBe(copy.targetSurahs(copy.surahNumber(67), copy.surahNumber(114)));
   });
   it('cycles statuses', () => {
     expect(nextStatus('new')).toBe('learning');

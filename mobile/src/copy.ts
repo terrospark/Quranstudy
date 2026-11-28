@@ -508,6 +508,182 @@ export const copy = Object.freeze({
   get learnProgressError() {
     return t("learnProgressError");
   },
+  get reviewTitle() {
+    return t("reviewTitle");
+  },
+  reviewPosition: (n: number, total: number) => t("reviewPosition", { n, total }),
+  reviewAyahTitle: (surah: string, n: number) => t("reviewAyahTitle", { surah, n }),
+  get reciteFromMemory() {
+    return t("reciteFromMemory");
+  },
+  get reviewPrompt() {
+    return t("reviewPrompt");
+  },
+  get reveal() {
+    return t("reveal");
+  },
+  get reviewStruggled() {
+    return t("reviewStruggled");
+  },
+  get reviewRemembered() {
+    return t("reviewRemembered");
+  },
+  reviewScore: (good: number, total: number) => t("reviewScore", { good, total }),
+  get reviewSummaryBody() {
+    return t("reviewSummaryBody");
+  },
+  get reviewEndTitle() {
+    return t("reviewEndTitle");
+  },
+  get reviewEndBody() {
+    return t("reviewEndBody");
+  },
+  get reviewKeepGoing() {
+    return t("reviewKeepGoing");
+  },
+  get reviewEnd() {
+    return t("reviewEnd");
+  },
+  get reviewSaveError() {
+    return t("reviewSaveError");
+  },
+  get reviewClose() {
+    return t("reviewClose");
+  },
+  playAyah: (ref: string) => t("playAyah", { ref }),
+  get ayahGridHint() {
+    return t("ayahGridHint");
+  },
+  ayahCell: (n: number, status: string) => t("ayahCell", { n, status }),
+  ayahCellHint: (status: string) => t("ayahCellHint", { status }),
+  get targetSheetTitle() {
+    return t("targetSheetTitle");
+  },
+  get targetKindJuz() {
+    return t("targetKindJuz");
+  },
+  get targetKindSurahs() {
+    return t("targetKindSurahs");
+  },
+  get targetJuzField() {
+    return t("targetJuzField");
+  },
+  get targetFromSurah() {
+    return t("targetFromSurah");
+  },
+  get targetToSurah() {
+    return t("targetToSurah");
+  },
+  get targetPace() {
+    return t("targetPace");
+  },
+  get targetPaceHint() {
+    return t("targetPaceHint");
+  },
+  get clearTarget() {
+    return t("clearTarget");
+  },
+  targetSurahChoice: (label: string, value: string) => t("targetSurahChoice", { label, value }),
+  get targetNotChosen() {
+    return t("targetNotChosen");
+  },
+  get targetErrJuz() {
+    return t("targetErrJuz");
+  },
+  get targetErrBoth() {
+    return t("targetErrBoth");
+  },
+  get targetErrRange() {
+    return t("targetErrRange");
+  },
+  get targetErrOrder() {
+    return t("targetErrOrder");
+  },
+  get targetErrPace() {
+    return t("targetErrPace");
+  },
+  get targetErrSave() {
+    return t("targetErrSave");
+  },
+  get targetErrClear() {
+    return t("targetErrClear");
+  },
+  get setTarget() {
+    return t("setTarget");
+  },
+  get setTargetBody() {
+    return t("setTargetBody");
+  },
+  get targetLabelTitle() {
+    return t("targetLabelTitle");
+  },
+  targetJuz: (n: number) => t("targetJuz", { n }),
+  targetSurah: (name: string) => t("targetSurah", { name }),
+  targetSurahs: (from: string, to: string) => t("targetSurahs", { from, to }),
+  targetBehind: (n: number) => t("targetBehind", { n }),
+  targetProgress: (label: string) => t("targetProgress", { label }),
+  tileAyat: (label: string, n: number) => t("tileAyat", { label, n }),
+  get skyCaption() {
+    return t("skyCaption");
+  },
+  skyStar: (name: string, memorized: number, total: number) => t("skyStar", { name, memorized, total }),
+  startReviewDue: (n: number) => t("startReviewDue", { n }),
+  get yourMemorizing() {
+    return t("yourMemorizing");
+  },
+  get reciteBody() {
+    return t("reciteBody");
+  },
+  get reciteReady() {
+    return t("reciteReady");
+  },
+  get reciteTapMic() {
+    return t("reciteTapMic");
+  },
+  get reciteListening() {
+    return t("reciteListening");
+  },
+  reciteProgress: (said: number, total: number) => t("reciteProgress", { said, total }),
+  reciteHelped: (n: number) => t("reciteHelped", { n }),
+  get reciteNoHelp() {
+    return t("reciteNoHelp");
+  },
+  reciteAllDone: (n: number) => t("reciteAllDone", { n }),
+  get reciteStart() {
+    return t("reciteStart");
+  },
+  get reciteStop() {
+    return t("reciteStop");
+  },
+  get reciteShowWord() {
+    return t("reciteShowWord");
+  },
+  get reciteStartAgain() {
+    return t("reciteStartAgain");
+  },
+  reciteHiddenWord: (n: number) => t("reciteHiddenWord", { n }),
+  reciteCurrentWord: (n: number) => t("reciteCurrentWord", { n }),
+  get reciteHelpedWord() {
+    return t("reciteHelpedWord");
+  },
+  get reciteUnavailable() {
+    return t("reciteUnavailable");
+  },
+  get reciteNeedsDownload() {
+    return t("reciteNeedsDownload");
+  },
+  get reciteDownload() {
+    return t("reciteDownload");
+  },
+  get reciteDenied() {
+    return t("reciteDenied");
+  },
+  get reciteOpenSettings() {
+    return t("reciteOpenSettings");
+  },
+  get recitePrivacy() {
+    return t("recitePrivacy");
+  },
   get learnAddProfile() {
     return t("learnAddProfile");
   },

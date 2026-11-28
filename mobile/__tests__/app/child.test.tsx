@@ -24,6 +24,8 @@ import { waitFor } from '../../src/test-utils/waitFor';
 
 const mockApi = jest.fn();
 let mockParams: { id?: string; field?: string } = { id: 'l2' };
+import { copy } from '../../src/copy';
+import { useInterfaceLanguage } from '../../src/i18n/store';
 jest.mock('expo-router', () => ({
   router: {
     push: jest.fn(),
@@ -511,18 +513,18 @@ describe('Target sheet', () => {
       opts?.method === 'PUT' ? JUZ_30 : { target: null },
     );
     await render(wrap(<Target />));
-    await waitFor(() => expect(screen.getByLabelText('Juz (1–30)')).toBeTruthy());
+    await waitFor(() => expect(screen.getByLabelText(copy.targetJuzField)).toBeTruthy());
     noSaveButton();
-    await fireEvent.changeText(field('Juz (1–30)'), '30');
-    await fireEvent(field('Juz (1–30)'), 'endEditing');
+    await fireEvent.changeText(field(copy.targetJuzField), '30');
+    await fireEvent(field(copy.targetJuzField), 'endEditing');
     await waitFor(() => expect(writes('PUT')).toHaveLength(1));
     expect(writes('PUT')[0]).toEqual(['/v1/learners/l2/hifz/target', { method: 'PUT', body: { scope: 'juz', juz: 30 } }]);
     expect(haptics.select).toHaveBeenCalled();
   });
 
   it.each([
-    ['juz', 'Juz (1–30)', '12', { scope: 'juz', juz: 12 }],
-    ['pace', 'New ayat a week (optional)', '7', { scope: 'juz', juz: 30, weekly_pace: 7 }],
+    ['juz', copy.targetJuzField, '12', { scope: 'juz', juz: 12 }],
+    ['pace', copy.targetPace, '7', { scope: 'juz', juz: 30, weekly_pace: 7 }],
   ] as const)('saves a typed %s when the sheet closes before editing ends', async (_f, label, typed, body) => {
     targetResponse = JUZ_30;
     const view = await render(wrap(<Target />));
@@ -536,8 +538,8 @@ describe('Target sheet', () => {
 
   it('does not save an invalid typed juz when the sheet closes', async () => {
     const view = await render(wrap(<Target />));
-    await waitFor(() => expect(screen.getByLabelText('Juz (1–30)')).toBeTruthy());
-    await fireEvent.changeText(field('Juz (1–30)'), '40');
+    await waitFor(() => expect(screen.getByLabelText(copy.targetJuzField)).toBeTruthy());
+    await fireEvent.changeText(field(copy.targetJuzField), '40');
     await view.unmount();
     await act(async () => {});
     expect(writes()).toHaveLength(0);
@@ -551,24 +553,24 @@ describe('Target sheet', () => {
       </>
     );
     const view = await render(wrap(both()));
-    await waitFor(() => expect(screen.getByRole('radio', { name: 'Surahs' })).toBeTruthy());
-    await fireEvent.press(screen.getByRole('radio', { name: 'Surahs' }));
+    await waitFor(() => expect(screen.getByRole('radio', { name: copy.targetKindSurahs })).toBeTruthy());
+    await fireEvent.press(screen.getByRole('radio', { name: copy.targetKindSurahs }));
     expect(writes()).toHaveLength(0);
 
-    await press('From surah: not chosen');
+    await press(copy.targetSurahChoice(copy.targetFromSurah, copy.targetNotChosen));
     expect(router.push).toHaveBeenLastCalledWith({ pathname: '/family/surah-pick', params: { id: 'l2', field: 'from' } });
     mockParams = { id: 'l2', field: 'from' };
     await view.rerender(wrap(both()));
     await fireEvent.press(screen.getByRole('radio', { name: '114 · An-Nas' }));
     expect(router.back).toHaveBeenCalled();
-    await waitFor(() => expect(screen.getByRole('button', { name: 'From surah: 114 · An-Nas' })).toBeTruthy());
+    await waitFor(() => expect(screen.getByRole('button', { name: copy.targetSurahChoice(copy.targetFromSurah, '114 · An-Nas') })).toBeTruthy());
 
-    await press('To surah: not chosen');
+    await press(copy.targetSurahChoice(copy.targetToSurah, copy.targetNotChosen));
     expect(router.push).toHaveBeenLastCalledWith({ pathname: '/family/surah-pick', params: { id: 'l2', field: 'to' } });
     mockParams = { id: 'l2', field: 'to' };
     await view.rerender(wrap(both()));
     await fireEvent.press(screen.getByRole('radio', { name: '67 · Al-Mulk' }));
-    await waitFor(() => expect(screen.getByText('The first surah must come before the last')).toBeTruthy());
+    await waitFor(() => expect(screen.getByText(copy.targetErrOrder)).toBeTruthy());
     expect(writes()).toHaveLength(0);
 
     mockParams = { id: 'l2', field: 'from' };
@@ -580,7 +582,7 @@ describe('Target sheet', () => {
       '/v1/learners/l2/hifz/target',
       { method: 'PUT', body: { scope: 'surahs', from_chapter: 67, to_chapter: 67 } },
     ]);
-    expect(screen.queryByText('The first surah must come before the last')).toBeNull();
+    expect(screen.queryByText(copy.targetErrOrder)).toBeNull();
   });
 
   it('starts the pickers from the current range', async () => {
@@ -589,8 +591,8 @@ describe('Target sheet', () => {
       progress: { total: 100, memorized: 3, this_week: 0, pace_status: null },
     };
     await render(wrap(<Target />));
-    await waitFor(() => expect(screen.getByRole('button', { name: 'From surah: 67 · Al-Mulk' })).toBeTruthy());
-    expect(screen.getByRole('button', { name: 'To surah: 114 · An-Nas' })).toBeTruthy();
+    await waitFor(() => expect(screen.getByRole('button', { name: copy.targetSurahChoice(copy.targetFromSurah, '67 · Al-Mulk') })).toBeTruthy());
+    expect(screen.getByRole('button', { name: copy.targetSurahChoice(copy.targetToSurah, '114 · An-Nas') })).toBeTruthy();
   });
 
   it('shows a server 400 inline', async () => {
@@ -599,18 +601,46 @@ describe('Target sheet', () => {
       return { target: null };
     });
     await render(wrap(<Target />));
-    await waitFor(() => expect(screen.getByLabelText('Juz (1–30)')).toBeTruthy());
-    await fireEvent.changeText(field('Juz (1–30)'), '5');
-    await fireEvent(field('Juz (1–30)'), 'endEditing');
+    await waitFor(() => expect(screen.getByLabelText(copy.targetJuzField)).toBeTruthy());
+    await fireEvent.changeText(field(copy.targetJuzField), '5');
+    await fireEvent(field(copy.targetJuzField), 'endEditing');
     await waitFor(() => expect(screen.getByText('Invalid target')).toBeTruthy());
     expect(haptics.warn).toHaveBeenCalled();
+  });
+
+  it('names the sheet, its two kinds and its fields', async () => {
+    await render(wrap(<Target />));
+    await waitFor(() => expect(screen.getByRole('header', { name: copy.targetSheetTitle })).toBeTruthy());
+    expect(screen.getByRole('radio', { name: copy.targetKindJuz })).toBeTruthy();
+    expect(screen.getByText(copy.targetPaceHint)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: copy.clearTarget })).toBeNull();
+    await fireEvent.press(screen.getByRole('radio', { name: copy.targetKindSurahs }));
+    expect(screen.getByText(copy.targetFromSurah)).toBeTruthy();
+    expect(screen.getByText(copy.targetToSurah)).toBeTruthy();
+    expect(screen.getAllByText(copy.chooseSurah)).toHaveLength(2);
+  });
+
+  it('has no English left in Hausa, including the reason a target cannot be saved', async () => {
+    useInterfaceLanguage.setState({ account: 'ha' });
+    try {
+      targetResponse = JUZ_30;
+      await render(wrap(<Target />));
+      await waitFor(() => expect(screen.getByLabelText(copy.targetJuzField)).toBeTruthy());
+      await fireEvent.changeText(field(copy.targetJuzField), '40');
+      await fireEvent(field(copy.targetJuzField), 'endEditing');
+      await waitFor(() => expect(screen.getByText(copy.targetErrJuz)).toBeTruthy());
+      expect(screen.queryByText(/Memorization target|New ayat|Leave empty|Clear target|Choose a juz|Loading/)).toBeNull();
+      expect(writes('PUT')).toHaveLength(0);
+    } finally {
+      useInterfaceLanguage.setState({ account: null });
+    }
   });
 
   it('clears an existing target with DELETE', async () => {
     targetResponse = JUZ_30;
     await render(wrap(<Target />));
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Clear target' })).toBeTruthy());
-    await press('Clear target');
+    await waitFor(() => expect(screen.getByRole('button', { name: copy.clearTarget })).toBeTruthy());
+    await press(copy.clearTarget);
     await waitFor(() => expect(router.back).toHaveBeenCalled());
     expect(writes('DELETE')[0][0]).toBe('/v1/learners/l2/hifz/target');
   });

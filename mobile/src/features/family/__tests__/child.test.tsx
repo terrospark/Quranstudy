@@ -1,3 +1,4 @@
+import { copy } from '../../../copy';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
@@ -31,14 +32,14 @@ describe('validateTarget', () => {
   });
 
   it.each([0, 31, 1.5, NaN, null])('rejects juz %s', (juz) => {
-    expect(validateTarget({ ...base, juz })).toEqual({ ok: false, error: 'Choose a juz from 1 to 30' });
+    expect(validateTarget({ ...base, juz })).toEqual({ ok: false, error: copy.targetErrJuz });
   });
 
   it('asks for both surahs when either is missing', () => {
     for (const [fromChapter, toChapter] of [[null, 70], [67, null], [null, null]] as const) {
       expect(validateTarget({ ...base, scope: 'surahs', juz: null, fromChapter, toChapter })).toEqual({
         ok: false,
-        error: 'Enter both surahs',
+        error: copy.targetErrBoth,
       });
     }
   });
@@ -46,21 +47,21 @@ describe('validateTarget', () => {
   it('rejects a surah outside 1–114', () => {
     expect(validateTarget({ ...base, scope: 'surahs', juz: null, fromChapter: 0, toChapter: 115 })).toEqual({
       ok: false,
-      error: 'Choose surahs from 1 to 114',
+      error: copy.targetErrRange,
     });
   });
 
   it('rejects a first surah after the last', () => {
     expect(validateTarget({ ...base, scope: 'surahs', juz: null, fromChapter: 80, toChapter: 70 })).toEqual({
       ok: false,
-      error: 'The first surah must come before the last',
+      error: copy.targetErrOrder,
     });
   });
 
   it.each([0, 51, 2.5])('rejects pace %s', (pace) => {
     expect(validateTarget({ ...base, pace })).toEqual({
       ok: false,
-      error: 'Pace must be between 1 and 50 ayat a week',
+      error: copy.targetErrPace,
     });
   });
 });

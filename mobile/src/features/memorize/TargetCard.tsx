@@ -10,13 +10,19 @@ import { ErrorCard } from '../../ui/ErrorCard';
 import { Card } from '../../ui/primitives/Card';
 import { Shimmer } from '../../ui/Shimmer';
 
-/** "Juz 30 · 3 / 564 ayat", plus "· On pace" or "· N behind this week" when a weekly pace is set. */
+/** The target and how far along it is, plus the pace the server reported, when it reported one. */
 export function targetLine(t: Target, p: TargetProgress, chapters: Chapter[]): string {
-  const base = `${targetLabel(t, chapters)} · ${p.memorized} / ${p.total} ayat`;
-  if (t.weeklyPace === null) return base;
-  const behind = t.weeklyPace - p.thisWeek;
-  return behind > 0 ? `${base} · ${behind} behind this week` : `${base} · On pace`;
+  const base = `${targetLabel(t, chapters)} · ${copy.ofAyat(p.memorized, p.total)}`;
+  if (p.paceStatus === 'on_pace') return `${base} · ${copy.journeyOnPace}`;
+  if (p.paceStatus !== 'behind') return base;
+  const behind = (t.weeklyPace ?? 0) - p.thisWeek;
+  return `${base} · ${behind > 0 ? copy.targetBehind(behind) : copy.journeyBehind}`;
 }
+
+/** Opens the target sheet for a learner. */
+export const openTarget = (learnerId: string | null) => {
+  if (learnerId) router.push({ pathname: '/family/target', params: { id: learnerId } });
+};
 
 /** The learner's memorization target and pace, or a link to set one. */
 export function TargetCard({ learnerId }: { learnerId: string | null }) {
@@ -27,7 +33,7 @@ export function TargetCard({ learnerId }: { learnerId: string | null }) {
   if (target.error) return <ErrorCard error={target.error} message={copy.errorMemorize} onRetry={() => void target.refetch()} />;
   if (!target.data) {
     return (
-      <View accessible accessibilityLabel="Loading" accessibilityRole="progressbar" style={styles.pad}>
+      <View accessible accessibilityLabel={copy.grammarLoading} accessibilityRole="progressbar" style={styles.pad}>
         <Shimmer width="100%" height={96} radius={20} />
       </View>
     );
@@ -38,16 +44,14 @@ export function TargetCard({ learnerId }: { learnerId: string | null }) {
     return (
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel="Set a memorization target"
-        onPress={() => learnerId && router.push(`/family/${learnerId}`)}
+        accessibilityLabel={copy.setTarget}
+        onPress={() => openTarget(learnerId)}
         style={styles.pad}
       >
         <Card style={styles.card}>
           <View style={styles.text}>
-            <Text style={[styles.title, { color: j.ink }]}>Set a memorization target</Text>
-            <Text style={[styles.detail, { color: j.soft }]}>
-              Choose a juz or a range of surahs, and a weekly pace.
-            </Text>
+            <Text style={[styles.title, { color: j.ink }]}>{copy.setTarget}</Text>
+            <Text style={[styles.detail, { color: j.soft }]}>{copy.setTargetBody}</Text>
           </View>
           <Text style={[styles.chevron, { color: j.ink }]}>›</Text>
         </Card>
@@ -60,12 +64,12 @@ export function TargetCard({ learnerId }: { learnerId: string | null }) {
     <View style={styles.pad}>
       <Card testID="target-card" style={[styles.card, styles.targetCard]}>
         <View style={styles.text}>
-          <Text style={[styles.eyebrow, { color: j.accent }]}>Target</Text>
+          <Text style={[styles.eyebrow, { color: j.accent }]}>{copy.targetLabelTitle}</Text>
           <Text style={[styles.detail, { color: j.ink }]}>{targetLine(t, p, chapters.data ?? [])}</Text>
           <View
             accessible
             accessibilityRole="progressbar"
-            accessibilityLabel={`${targetLabel(t, chapters.data ?? [])} progress`}
+            accessibilityLabel={copy.targetProgress(targetLabel(t, chapters.data ?? []))}
             accessibilityValue={{ min: 0, max: p.total, now: Math.min(p.memorized, p.total) }}
             style={[styles.progressTrack, { backgroundColor: j.outline }]}
           >
