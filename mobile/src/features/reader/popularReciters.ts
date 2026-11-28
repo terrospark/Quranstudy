@@ -1,4 +1,4 @@
-import type { ReciterId, ReciterKind, ReciterSource } from '../../api/types';
+import type { Reciter, ReciterId, ReciterKind, ReciterSource } from '../../api/types';
 
 /**
  * The reciters the picker offers: widely followed voices only, each once. Every Quran.com
@@ -6,8 +6,16 @@ import type { ReciterId, ReciterKind, ReciterSource } from '../../api/types';
  * well-known reciters that Quran.com does not already have, so no name appears twice.
  */
 
-/** Quran.com full-surah recordings worth offering: Yasser ad-Dossari. */
-export const POPULAR_QF_CHAPTER: ReadonlySet<number> = new Set([97]);
+/** Quran.com full-surah recordings worth offering: Yasser ad-Dossari and Hady Toure. */
+export const POPULAR_QF_CHAPTER: ReadonlySet<number> = new Set([97, 172]);
+
+/**
+ * Quran.com full-surah recordings that its chapter-reciter list leaves out but that it serves in
+ * full, with ayah and word timings, through the same chapter-recitation endpoint.
+ */
+export const UNLISTED_QF_CHAPTER: readonly Reciter[] = [
+  { id: 172, name: 'Hady Toure', style: 'Murattal', kind: 'chapter', source: 'qf' },
+];
 
 /** AlQuranCloud ayah editions. */
 export const POPULAR_ALQURAN_CLOUD: ReadonlySet<string> = new Set([

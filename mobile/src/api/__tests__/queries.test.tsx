@@ -130,11 +130,12 @@ describe('useReciters', () => {
     expect(result.current.data?.map(({ id, kind, source }) => [id, kind, source])).toEqual([
       [7, 'ayah', 'qf'],
       [97, 'chapter', 'qf'],
+      [172, 'chapter', 'qf'],
       ['ar.abdullahbasfar', 'ayah', 'alquranCloud'],
       ['ar.mahermuaiqly', 'ayah', 'alquranCloud'],
       [30, 'chapter', 'mp3quran'],
     ]);
-    expect(qc.getQueryData(['reciters', 'catalog-v4'])).toEqual(result.current.data);
+    expect(qc.getQueryData(['reciters', 'catalog-v5'])).toEqual(result.current.data);
   });
 
   it('keeps the other catalogs when mp3quran.net is unavailable', async () => {
@@ -147,7 +148,7 @@ describe('useReciters', () => {
     });
     const { result } = await renderHook(() => useReciters(), { wrapper });
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    expect(result.current.data?.map(({ id }) => id)).toEqual([7]);
+    expect(result.current.data?.map(({ id }) => id)).toEqual([7, 172]);
   });
 
   it('keeps the ayah catalog available when chapter-reciter metadata fails', async () => {
@@ -160,8 +161,10 @@ describe('useReciters', () => {
 
     const { result } = await renderHook(() => useReciters(), { wrapper });
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    // Hady Toure is added by id, so he stays offered even without the chapter-reciter list.
     expect(result.current.data?.map(({ id, kind, source }) => [id, kind, source])).toEqual([
       [7, 'ayah', 'qf'],
+      [172, 'chapter', 'qf'],
     ]);
   });
 });

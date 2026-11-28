@@ -1,5 +1,5 @@
 import { useMutation, useQueries, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
-import { POPULAR_ALQURAN_CLOUD, POPULAR_MP3QURAN, POPULAR_QF_CHAPTER } from '../features/reader/popularReciters';
+import { POPULAR_ALQURAN_CLOUD, POPULAR_MP3QURAN, POPULAR_QF_CHAPTER, UNLISTED_QF_CHAPTER } from '../features/reader/popularReciters';
 import { router } from 'expo-router';
 import { haptics } from '../haptics';
 import { useAuth } from '../state/auth';
@@ -194,7 +194,7 @@ export const useReciters = () =>
   useQuery<Reciter[]>({
     // Bump the catalog key when adding sources so an already-open app cannot keep
     // rendering a cached QF-only list forever. Refresh the combined catalog daily.
-    queryKey: ['reciters', 'catalog-v4'],
+    queryKey: ['reciters', 'catalog-v5'],
     staleTime: 24 * 60 * 60 * 1000,
     queryFn: async () => {
       const ayahReciters = list(await api('/v1/content/reciters?language=en'), 'recitations').map(parseReciter);
@@ -212,6 +212,10 @@ export const useReciters = () =>
       } catch {
         // Keep the existing ayah-by-ayah list usable if chapter-audio metadata is unavailable.
       }
+      const unlisted = UNLISTED_QF_CHAPTER.filter(
+        (u) => !reciters.some((r) => r.source === 'qf' && r.kind === 'chapter' && r.id === u.id),
+      );
+      reciters = [...reciters, ...unlisted];
       try {
         const externalReciters = list(
           await api('/v1/content/alquran-cloud/reciters'),
