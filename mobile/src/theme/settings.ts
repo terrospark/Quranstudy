@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
+import { type AccentId, isAccentId } from './accents';
 import type { Appearance, Family } from './palettes';
 
 /** How much frosted glass and decoration the app shows. Minimal is the old Reduce glass. */
@@ -8,10 +9,31 @@ export type GlassLevel = 'minimal' | 'balanced' | 'immersive';
 export const GLASS_LEVELS: readonly GlassLevel[] = ['minimal', 'balanced', 'immersive'];
 const isGlassLevel = (value: unknown): value is GlassLevel => GLASS_LEVELS.includes(value as GlassLevel);
 
+/** Every choice on the Customise screen: what a preset sets, and what the preview draws. */
+export interface Look {
+  family: Family;
+  appearance: Appearance;
+  glass: GlassLevel;
+  accent: AccentId | null;
+  haptics: boolean;
+  showStats: boolean;
+}
+
+export const lookOf = (s: Look): Look => ({
+  family: s.family,
+  appearance: s.appearance,
+  glass: s.glass,
+  accent: s.accent,
+  haptics: s.haptics,
+  showStats: s.showStats,
+});
+
 interface ThemeSettings {
   family: Family;
   appearance: Appearance;
   glass: GlassLevel;
+  /** The user's accent colour, or null for the theme's own. */
+  accent: AccentId | null;
   /** Kept in step with glass: true exactly when glass is minimal. */
   reduceGlass: boolean;
   haptics: boolean;
@@ -20,6 +42,9 @@ interface ThemeSettings {
   setFamily: (family: Family) => void;
   setAppearance: (appearance: Appearance) => void;
   setGlass: (glass: GlassLevel) => void;
+  setAccent: (accent: AccentId | null) => void;
+  /** Several appearance choices at once: the Customise screen's Apply. */
+  applyLook: (look: Partial<Look>) => void;
   setReduceGlass: (reduceGlass: boolean) => void;
   setHaptics: (haptics: boolean) => void;
   setShowStats: (showStats: boolean) => void;
@@ -56,6 +81,7 @@ export const useThemeSettings = create<ThemeSettings>()(
       family: DEFAULT_FAMILY,
       appearance: 'system',
       glass: 'balanced',
+      accent: null,
       reduceGlass: false,
       haptics: true,
       showStats: true,
@@ -65,6 +91,21 @@ export const useThemeSettings = create<ThemeSettings>()(
         const level = isGlassLevel(glass) ? glass : 'balanced';
         set({ glass: level, reduceGlass: level === 'minimal' });
       },
+      setAccent: (accent) => set({ accent: isAccentId(accent) ? accent : null }),
+      applyLook: (look) =>
+        set((s) => {
+          const next = { ...lookOf(s), ...look };
+          const glass = isGlassLevel(next.glass) ? next.glass : 'balanced';
+          return {
+            family: isFamily(next.family) ? next.family : DEFAULT_FAMILY,
+            appearance: next.appearance,
+            glass,
+            reduceGlass: glass === 'minimal',
+            accent: isAccentId(next.accent) ? next.accent : null,
+            haptics: next.haptics,
+            showStats: next.showStats,
+          };
+        }),
       setReduceGlass: (reduceGlass) => set({ reduceGlass, glass: reduceGlass ? 'minimal' : 'balanced' }),
       setHaptics: (haptics) => set({ haptics }),
       setShowStats: (showStats) => set({ showStats }),
@@ -85,6 +126,7 @@ export const useThemeSettings = create<ThemeSettings>()(
           family,
           glass,
           reduceGlass: glass === 'minimal',
+          accent: isAccentId(saved.accent) ? saved.accent : null,
         };
       },
     },

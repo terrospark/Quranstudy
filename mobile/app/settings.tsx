@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import Constants from 'expo-constants';
 import type { ReactNode } from 'react';
-import { Linking, Pressable, StyleSheet, Switch, View } from 'react-native';
+import { Linking, Pressable, StyleSheet, View } from 'react-native';
 import { AccessibleText as Text } from '../src/ui/AccessibleText';
 import { type as font } from '../src/theme/type';
 import { useActiveLearnerId } from '../src/api/queries';
@@ -10,12 +10,10 @@ import { TOTAL_AYAT } from '../src/api/types';
 import { formatCompact, formatPercent } from '../src/format';
 import { useLanguageName } from '../src/i18n/store';
 import { copy } from '../src/copy';
-import { APPEARANCES, FAMILIES, glassOptions } from '../src/features/settings/options';
+
 import { shareJariya } from '../src/features/settings/share';
-import { useThemeSettings } from '../src/theme/settings';
 import { useJariya } from '../src/theme/theme';
 import { LargeTitle } from '../src/ui/LargeTitle';
-import { SegmentedControl } from '../src/ui/native/SegmentedControl';
 import { Card } from '../src/ui/primitives/Card';
 import { Column } from '../src/ui/primitives/Column';
 import { Row } from '../src/ui/primitives/Row';
@@ -47,23 +45,11 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-/** A segmented control under its row, with the row's divider moved below the control. */
-function Control({ children }: { children: ReactNode }) {
-  const j = useJariya();
-  return (
-    <View>
-      <View style={styles.control}>{children}</View>
-      <View style={[styles.divider, { backgroundColor: j.cardBorder }]} />
-    </View>
-  );
-}
-
 export function SettingsNative() {
   const j = useJariya();
   const guest = useIsGuest();
   const activeId = useActiveLearnerId();
   const stats = useReadingStats(activeId);
-  const { family, appearance, glass, haptics, showStats, setFamily, setAppearance, setGlass, setHaptics, setShowStats } = useThemeSettings();
   const appVersion = Constants.expoConfig?.version ?? '—';
   const languageName = useLanguageName();
 
@@ -111,45 +97,8 @@ export function SettingsNative() {
         </Section>
 
         <Section title={copy.settingsAppearance}>
-          <Row icon="palette" label={copy.settingsTheme} last />
-          <Control>
-            <SegmentedControl label={copy.settingsTheme} hideLabel options={FAMILIES} value={family} onChange={setFamily} />
-          </Control>
-          <Row icon="mode" label={copy.settingsMode} last />
-          <Control>
-            <SegmentedControl label={copy.settingsMode} hideLabel options={APPEARANCES} value={appearance} onChange={setAppearance} />
-          </Control>
-          <Row
-            icon="sparkle"
-            label={copy.settingsHaptics}
-            subtitle={copy.settingsHapticsHint}
-            trailing={
-              <Switch
-                accessibilityLabel={copy.settingsHaptics}
-                value={haptics}
-                onValueChange={setHaptics}
-                trackColor={{ true: j.accent, false: j.ringTrack }}
-              />
-            }
-          />
-          <Row
-            icon="journey"
-            label={copy.settingsShowStats}
-            subtitle={copy.settingsShowStatsHint}
-            trailing={
-              <Switch
-                accessibilityLabel={copy.settingsShowStats}
-                value={showStats}
-                onValueChange={setShowStats}
-                trackColor={{ true: j.accent, false: j.ringTrack }}
-              />
-            }
-          />
-          <Row icon="gear" label={copy.settingsResetTips} subtitle={copy.settingsResetTipsHint} onPress={() => useTips.getState().reset()} />
-          <Row icon="glass" label={copy.settingsGlass} subtitle={copy.settingsGlassHint} last />
-          <Control>
-            <SegmentedControl label={copy.settingsGlass} hideLabel options={glassOptions()} value={glass} onChange={setGlass} />
-          </Control>
+          <Row icon="palette" label={copy.customizeTitle} subtitle={copy.customizeHint} onPress={() => router.push('/customize')} />
+          <Row icon="gear" label={copy.settingsResetTips} subtitle={copy.settingsResetTipsHint} onPress={() => useTips.getState().reset()} last />
         </Section>
 
         <PrayerSettingsPanel />

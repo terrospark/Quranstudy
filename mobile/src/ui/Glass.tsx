@@ -4,7 +4,8 @@ import { BlurView } from 'expo-blur';
 import { GlassView } from 'expo-glass-effect';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { withAlpha } from '../theme/contrast';
-import { type GlassLevel, useThemeSettings } from '../theme/settings';
+import { useLook } from '../theme/look';
+import type { GlassLevel } from '../theme/settings';
 import { useJariya } from '../theme/theme';
 import { useGlassOn } from './a11y';
 import { useLiquidGlass } from './native/liquidGlass';
@@ -79,7 +80,7 @@ function SolidChrome({ radius = 20, style, children, testID }: Rest) {
 function ChromeGlass({ strength = 'card', radius = 20, style, children, testID }: Rest) {
   const j = useJariya();
   const glassOn = useGlassOn();
-  const glass = useThemeSettings((s) => s.glass);
+  const glass = useLook('glass');
   const liquid = useLiquidGlass();
   const tint = j.dark ? 'systemChromeMaterialDark' : 'systemChromeMaterialLight';
   const frame = useFrame(radius);

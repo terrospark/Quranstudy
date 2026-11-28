@@ -3,6 +3,7 @@ import { AccessibilityInfo, AppState, Platform } from 'react-native';
 import { useIsFocused } from 'expo-router';
 import { create } from 'zustand';
 import { useShallow } from 'zustand/react/shallow';
+import { useInLookPreview, useLook } from '../theme/look';
 import { useThemeSettings } from '../theme/settings';
 
 interface A11yFlags {
@@ -113,7 +114,9 @@ export function getBoldText(): boolean {
 
 /** True when the frosted glass look is allowed. */
 export function useGlassOn(): boolean {
-  const reduceGlass = useThemeSettings((s) => s.reduceGlass);
+  const minimal = useLook('glass') === 'minimal';
+  const savedReduce = useThemeSettings((s) => s.reduceGlass);
+  const reduceGlass = useInLookPreview() ? minimal : minimal || savedReduce;
   const { reduceMotion, reduceTransparency } = useA11y();
   return !reduceGlass && !reduceTransparency && !reduceMotion;
 }
@@ -123,7 +126,7 @@ export function useGlassOn(): boolean {
  * 0 hides it (Minimal, or glass off for accessibility), 1 is Balanced, Immersive is stronger.
  */
 export function useDecorStrength(): number {
-  const glass = useThemeSettings((s) => s.glass);
+  const glass = useLook('glass');
   const { reduceTransparency } = useA11y();
   if (glass === 'minimal' || reduceTransparency) return 0;
   return glass === 'immersive' ? 1.6 : 1;

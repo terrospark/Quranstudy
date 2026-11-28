@@ -138,14 +138,9 @@ describe('Settings in SwiftUI', () => {
     expect(screen.queryByRole('button', { name: copy.settingsDailyGoal })).toBeNull();
   });
 
-  it('Theme, Mode and Glass pickers change the settings', async () => {
+  it('the Customise row opens the Customise screen', async () => {
     await render(ui);
-    await fireEvent.press(screen.getByRole('radio', { name: 'Night & Gold' }));
-    expect(useThemeSettings.getState().family).toBe('nightGold');
-    await fireEvent.press(screen.getByRole('radio', { name: 'Dark' }));
-    expect(useThemeSettings.getState().appearance).toBe('dark');
-    await fireEvent.press(screen.getByRole('radio', { name: 'Minimal' }));
-    expect(useThemeSettings.getState().glass).toBe('minimal');
-    expect(useThemeSettings.getState().reduceGlass).toBe(true);
+    await fireEvent.press(screen.getByRole('button', { name: `${copy.customizeTitle}, ${copy.customizeHint}` }));
+    expect(router.push).toHaveBeenCalledWith('/customize');
   });
 });

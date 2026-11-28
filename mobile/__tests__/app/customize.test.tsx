@@ -1,0 +1,67 @@
+import { fireEvent, render, screen } from '@testing-library/react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { copy } from '../../src/copy';
+import { CustomizeNative } from '../../src/features/settings/CustomizeNative';
+import { FAMILIES } from '../../src/features/settings/options';
+import { CustomizeSwift } from '../../src/screens/settings/CustomizeSwift';
+import { useThemeSettings } from '../../src/theme/settings';
+
+jest.mock('expo-router', () => ({ router: { push: jest.fn(), back: jest.fn(), canGoBack: () => true, replace: jest.fn() } }));
+jest.mock('../../src/haptics', () => ({ haptics: { select: jest.fn() } }));
+jest.mock('@react-native-async-storage/async-storage', () =>
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
+);
+
+const frame = { x: 0, y: 0, width: 390, height: 844 };
+const insets = { top: 0, bottom: 0, left: 0, right: 0 };
+const wrap = (node: React.ReactNode) => <SafeAreaProvider initialMetrics={{ frame, insets }}>{node}</SafeAreaProvider>;
+
+beforeEach(() => {
+  useThemeSettings.setState({
+    family: 'paper',
+    appearance: 'system',
+    glass: 'balanced',
+    reduceGlass: false,
+    accent: null,
+    haptics: true,
+    showStats: true,
+  });
+});
+
+describe.each([
+  ['React Native', CustomizeNative],
+  ['SwiftUI', CustomizeSwift],
+] as const)('Customise (%s)', (name, Screen) => {
+  it('lists Lapis first among the themes', () => {
+    expect(FAMILIES[0].label).toBe('Lapis');
+  });
+
+  it('changes only the preview until Apply, then saves every choice at once', async () => {
+    await render(wrap(<Screen />));
+    await fireEvent.press(screen.getByRole('radio', { name: 'Night & Gold' }));
+    await fireEvent.press(screen.getByRole('radio', { name: 'Dark' }));
+    await fireEvent.press(screen.getByRole('radio', { name: 'Minimal' }));
+    await fireEvent.press(screen.getByRole('radio', { name: copy.accentGarnet }));
+    expect(useThemeSettings.getState().family).toBe('paper');
+    expect(screen.getByTestId('look-preview')).toBeTruthy();
+
+    await fireEvent.press(screen.getByRole('button', { name: copy.customizeApply }));
+    const s = useThemeSettings.getState();
+    expect(s.family).toBe('nightGold');
+    expect(s.appearance).toBe('dark');
+    expect(s.glass).toBe('minimal');
+    expect(s.reduceGlass).toBe(true);
+    expect(s.accent).toBe('garnet');
+  });
+
+  it('a preset sets the whole look, and Undo goes back to what is saved', async () => {
+    await render(wrap(<Screen />));
+    await fireEvent.press(screen.getByRole(name === 'SwiftUI' ? 'button' : 'radio', { name: `${copy.presetMidnight}, ${copy.presetMidnightHint}` }));
+    expect(screen.getByRole('radio', { name: copy.accentChampagne }).props.accessibilityState).toEqual(expect.objectContaining({ checked: true }));
+    await fireEvent.press(screen.getByRole('button', { name: copy.customizeUndo }));
+    expect(screen.getByRole('radio', { name: copy.accentTheme }).props.accessibilityState).toEqual(expect.objectContaining({ checked: true }));
+    expect(screen.queryByRole('button', { name: copy.customizeUndo })).toBeNull();
+    expect(useThemeSettings.getState().accent).toBeNull();
+  });
+});

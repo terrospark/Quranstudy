@@ -964,6 +964,105 @@ export const copy = Object.freeze({
   get settingsGlassImmersive() {
     return t("settingsGlassImmersive");
   },
+  get customizeTitle() {
+    return t("customizeTitle");
+  },
+  get customizeHint() {
+    return t("customizeHint");
+  },
+  get customizePreview() {
+    return t("customizePreview");
+  },
+  get customizePreviewNote() {
+    return t("customizePreviewNote");
+  },
+  get customizePresets() {
+    return t("customizePresets");
+  },
+  get customizeAccent() {
+    return t("customizeAccent");
+  },
+  get customizeInterface() {
+    return t("customizeInterface");
+  },
+  get customizeReading() {
+    return t("customizeReading");
+  },
+  get customizeApply() {
+    return t("customizeApply");
+  },
+  get customizeApplied() {
+    return t("customizeApplied");
+  },
+  get customizeUndo() {
+    return t("customizeUndo");
+  },
+  get presetMinimal() {
+    return t("presetMinimal");
+  },
+  get presetMinimalHint() {
+    return t("presetMinimalHint");
+  },
+  get presetClassic() {
+    return t("presetClassic");
+  },
+  get presetClassicHint() {
+    return t("presetClassicHint");
+  },
+  get presetMidnight() {
+    return t("presetMidnight");
+  },
+  get presetMidnightHint() {
+    return t("presetMidnightHint");
+  },
+  get presetImmersive() {
+    return t("presetImmersive");
+  },
+  get presetImmersiveHint() {
+    return t("presetImmersiveHint");
+  },
+  get presetFocus() {
+    return t("presetFocus");
+  },
+  get presetFocusHint() {
+    return t("presetFocusHint");
+  },
+  get accentTheme() {
+    return t("accentTheme");
+  },
+  get accentChampagne() {
+    return t("accentChampagne");
+  },
+  get accentRoseGold() {
+    return t("accentRoseGold");
+  },
+  get accentCopper() {
+    return t("accentCopper");
+  },
+  get accentAmber() {
+    return t("accentAmber");
+  },
+  get accentGarnet() {
+    return t("accentGarnet");
+  },
+  get accentPlum() {
+    return t("accentPlum");
+  },
+  get accentLavender() {
+    return t("accentLavender");
+  },
+  get accentSilver() {
+    return t("accentSilver");
+  },
+  get customizeMushafStyle() {
+    return t("customizeMushafStyle");
+  },
+  get customizeMushafStyleHint() {
+    return t("customizeMushafStyleHint");
+  },
+  get previewSampleTitle() {
+    return t("previewSampleTitle");
+  },
   get settingsHaptics() {
     return t("settingsHaptics");
   },

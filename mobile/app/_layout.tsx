@@ -68,6 +68,7 @@ function Gate() {
         <Stack.Screen name="(tabs)" />
         <Stack.Protected guard={!isChild}>
           <Stack.Screen name="settings" />
+          <Stack.Screen name="customize" />
         </Stack.Protected>
         <Stack.Screen name="child-join" options={{ presentation: 'modal' }} />
         <Stack.Screen name="child-menu" options={{ ...sheet, sheetAllowedDetents: [0.5, 1] }} />

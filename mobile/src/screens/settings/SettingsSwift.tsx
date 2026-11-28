@@ -25,10 +25,8 @@ import { METHOD_SPECS, PRAYER_NAMES, type CalculationMethodId, type PrayerName }
 import { HIJRI_ADJUSTMENTS, NOTIFICATION_ADVANCES, usePrayerSettings } from '../../features/prayer/settings';
 import { usePrayerNotificationSync } from '../../features/prayer/usePrayerNotificationSync';
 import { PrayerColoursSwift } from '../../features/settings/swift/PrayerColoursSwift';
-import { APPEARANCES, FAMILIES, glassOptions } from '../../features/settings/options';
 import { shareJariya } from '../../features/settings/share';
 import { formatCompact, formatPercent } from '../../format';
-import { useThemeSettings, type GlassLevel } from '../../theme/settings';
 import { useJariya } from '../../theme/theme';
 import { SF } from '../../ui/native/Symbol';
 import { SwiftCard, SwiftScreen, SwiftSectionLabel, swiftFont, tappable } from '../../ui/swift';
@@ -47,7 +45,7 @@ type RowProps = {
 };
 
 /** A paper settings row as SwiftUI: monochrome icon, wrapping text and a quiet chevron. */
-function SwiftRow({ icon, label, subtitle, onPress, trailing, last }: RowProps) {
+export function SwiftRow({ icon, label, subtitle, onPress, trailing, last }: RowProps) {
   const j = useJariya();
   const a11y = subtitle ? `${label}, ${subtitle}` : label;
   return (
@@ -74,7 +72,7 @@ function SwiftRow({ icon, label, subtitle, onPress, trailing, last }: RowProps) 
   );
 }
 
-function Group({ title, children }: { title: string; children: ReactNode }) {
+export function Group({ title, children }: { title: string; children: ReactNode }) {
   return (
     <VStack alignment="leading" spacing={8}>
       <SwiftSectionLabel>{title}</SwiftSectionLabel>
@@ -83,7 +81,7 @@ function Group({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-function Choice({ label, children, last }: { label: string; children: ReactNode; last?: boolean }) {
+export function Choice({ label, children, last }: { label: string; children: ReactNode; last?: boolean }) {
   const j = useJariya();
   return (
     <VStack alignment="leading" spacing={8} modifiers={[padding({ vertical: 8 }), frame({ maxWidth: Infinity })]}>
@@ -287,11 +285,9 @@ function PrayerSettingsSwift() {
 
 /** The Settings tab as a SwiftUI screen: settings controls stay native and share the app stores. */
 export function SettingsSwift() {
-  const j = useJariya();
   const guest = useIsGuest();
   const activeId = useActiveLearnerId();
   const stats = useReadingStats(activeId);
-  const { family, appearance, glass, haptics, showStats, setFamily, setAppearance, setGlass, setHaptics, setShowStats } = useThemeSettings();
   const share = () => void shareJariya();
   const appVersion = Constants.expoConfig?.version ?? '—';
   const languageName = useLanguageName();
@@ -347,50 +343,8 @@ export function SettingsSwift() {
       </Group>
 
       <Group title={copy.settingsAppearance}>
-        <SwiftRow icon="palette" label={copy.settingsTheme} last />
-        <Picker label={copy.settingsTheme} selection={family} onSelectionChange={(v) => setFamily(v as typeof family)} modifiers={[pickerStyle('segmented')]}>
-          {FAMILIES.map((o) => (
-            <Text key={o.value} modifiers={[tag(o.value), swiftFont('uiMedium', 15)]}>
-              {o.label}
-            </Text>
-          ))}
-        </Picker>
-        <SwiftRow icon="mode" label={copy.settingsMode} last />
-        <Picker label={copy.settingsMode} selection={appearance} onSelectionChange={(v) => setAppearance(v as typeof appearance)} modifiers={[pickerStyle('segmented')]}>
-          {APPEARANCES.map((o) => (
-            <Text key={o.value} modifiers={[tag(o.value), swiftFont('uiMedium', 15)]}>
-              {o.label}
-            </Text>
-          ))}
-        </Picker>
-        <SwiftRow
-          icon="sparkle"
-          label={copy.settingsHaptics}
-          subtitle={copy.settingsHapticsHint}
-          trailing={<Toggle isOn={haptics} onIsOnChange={setHaptics} modifiers={[tint(j.accent), accessibilityLabel(copy.settingsHaptics)]} />}
-        />
-        <SwiftRow
-          icon="journey"
-          label={copy.settingsShowStats}
-          subtitle={copy.settingsShowStatsHint}
-          trailing={<Toggle isOn={showStats} onIsOnChange={setShowStats} modifiers={[tint(j.accent), accessibilityLabel(copy.settingsShowStats)]} />}
-        />
-        <SwiftRow icon="gear" label={copy.settingsResetTips} subtitle={copy.settingsResetTipsHint} onPress={() => useTips.getState().reset()} />
-        <Choice label={copy.settingsGlass} last>
-          <Text modifiers={[swiftFont('ui', 13), foregroundStyle(j.muted)]}>{copy.settingsGlassHint}</Text>
-          <Picker
-            label={copy.settingsGlass}
-            selection={glass}
-            onSelectionChange={(value) => setGlass(value as GlassLevel)}
-            modifiers={[pickerStyle('segmented'), accessibilityLabel(copy.settingsGlass), frame({ maxWidth: Infinity, minHeight: 44 })]}
-          >
-            {glassOptions().map((option) => (
-              <Text key={option.value} modifiers={[tag(option.value), swiftFont('uiMedium', 15)]}>
-                {option.label}
-              </Text>
-            ))}
-          </Picker>
-        </Choice>
+        <SwiftRow icon="palette" label={copy.customizeTitle} subtitle={copy.customizeHint} onPress={() => router.push('/customize')} />
+        <SwiftRow icon="gear" label={copy.settingsResetTips} subtitle={copy.settingsResetTipsHint} onPress={() => useTips.getState().reset()} last />
       </Group>
 
       <PrayerSettingsSwift />

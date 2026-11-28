@@ -1,4 +1,5 @@
 import { blend, contrast, withAlpha } from './contrast';
+import { withAccent } from './accents';
 
 export type Family =
   | 'lapis'
@@ -599,9 +600,15 @@ const isFull = (base: Base | FullBase): base is FullBase => 'washes' in base;
 
 const cache = new Map<string, Jariya>();
 
-export function palette(family: Family, dark: boolean, highContrast = false): Jariya {
+export function palette(family: Family, dark: boolean, highContrast = false, accent: string | null = null): Jariya {
   const safeFamily: Family = bases[family] ? family : 'lapis';
   const key = `${safeFamily}:${dark}:${highContrast}`;
+  if (accent) {
+    const accentKey = `${key}:${accent}`;
+    const tinted = cache.get(accentKey) ?? withAccent(palette(safeFamily, dark, highContrast), accent);
+    cache.set(accentKey, tinted);
+    return tinted;
+  }
   const hit = cache.get(key);
   if (hit) return hit;
   const pair = bases[safeFamily];

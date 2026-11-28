@@ -15,6 +15,7 @@ import Index from '../../app/index';
 import SignIn from '../../app/sign-in';
 import TabsLayout from '../../app/(tabs)/_layout';
 import Settings from '../../app/settings';
+import Customize from '../../app/customize';
 
 jest.mock('../../src/ui/swift/available', () => ({ swiftUIScreens: () => false }));
 jest.mock('expo-font', () => ({ ...jest.requireActual('expo-font'), useFonts: () => [true, null] }));
@@ -50,6 +51,7 @@ const routes = {
   '(tabs)/read': () => null,
   '(tabs)/memorize': () => null,
   'settings': Settings,
+  'customize': Customize,
   'account/profile': () => <Text>Profile screen</Text>,
   'account/whats-new': () => <Text>{"What's new screen"}</Text>,
   'account/privacy': () => <Text>Privacy screen</Text>,
@@ -61,7 +63,7 @@ const routes = {
 
 const ROWS: string[] = [
   copy.settingsReader, copy.settingsDailyGoal, copy.settingsCounter, copy.settingsCompletion,
-  copy.settingsLanguage, copy.settingsTheme, copy.settingsMode, copy.settingsHaptics, copy.settingsShowStats, copy.settingsResetTips, copy.settingsGlass,
+  copy.settingsLanguage, copy.customizeTitle, copy.settingsResetTips,
   copy.settingsShare,
   copy.settingsAppVersion, copy.settingsWhatsNew, copy.settingsPrivacy, copy.settingsAcknowledgements,
   copy.settingsProfile, copy.settingsFamily,
@@ -105,12 +107,12 @@ describe('Settings tab', () => {
     const all = texts();
     const seen = all.filter((t) => ROWS.includes(t) || SECTIONS.includes(t));
     const expected = [
-      copy.settingsProfileGroup, ...ROWS.slice(16),
+      copy.settingsProfileGroup, ...ROWS.slice(12),
       copy.settingsReading, ...ROWS.slice(0, 5),
-      copy.settingsAppearance, ...ROWS.slice(5, 11),
+      copy.settingsAppearance, ...ROWS.slice(5, 7),
       copy.settingsPrayerTimes, copy.settingsPrayerNotifications,
-      copy.settingsCommunity, ...ROWS.slice(11, 12),
-      copy.settingsAboutGroup, ...ROWS.slice(12, 16),
+      copy.settingsCommunity, ...ROWS.slice(7, 8),
+      copy.settingsAboutGroup, ...ROWS.slice(8, 12),
     ];
     expect(seen).toEqual(expected);
     expect(screen.getByText('English')).toBeTruthy();
@@ -194,10 +196,13 @@ describe('Settings tab', () => {
     });
   }
 
-  it('Appearance → Dark pushes the scheme to UIKit', async () => {
+  it('Customise → Dark → Apply pushes the scheme to UIKit', async () => {
     const scheme = jest.spyOn(Appearance, 'setColorScheme').mockImplementation(() => {});
     await renderRouter(routes, { initialUrl: '/settings' });
+    await fireEvent.press(await until(() => screen.getByRole('button', { name: `${copy.customizeTitle}, ${copy.customizeHint}` })));
     await fireEvent.press(await until(() => screen.getByText('Dark')));
+    expect(useThemeSettings.getState().appearance).not.toBe('dark');
+    await fireEvent.press(screen.getByRole('button', { name: copy.customizeApply }));
     expect(useThemeSettings.getState().appearance).toBe('dark');
     await until(() => expect(scheme).toHaveBeenLastCalledWith('dark'));
   });
