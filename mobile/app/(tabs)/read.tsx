@@ -1,17 +1,16 @@
 import { useCallback, useMemo, useState } from 'react';
 import { router } from 'expo-router';
 import { PanResponder, Pressable, StyleSheet, View } from 'react-native';
-import { useActiveLearnerId, useChapters, useJuzs, useDailyPortion } from '../../src/api/queries';
+import { useActiveLearnerId, useChapters, useJuzs } from '../../src/api/queries';
 import { recentReads, useReadingStats } from '../../src/api/reading';
 import { useVerseByKey } from '../../src/api/hifz';
-import { useDailyPortionHistory } from '../../src/api/family';
 import type { Chapter, Juz } from '../../src/api/types';
 import { AccessibleText as Text } from '../../src/ui/AccessibleText';
 import { copy } from '../../src/copy';
 import { relativeDay } from '../../src/features/read/relativeDay';
 import { surahDescriptor, surahsByStartingJuz, juzStart } from '../../src/features/read/readLayout';
-import { weekDays } from '../../src/features/read/weekDays';
-import { ContinueNative, ReadStatsNative, type RecentNativeItem } from '../../src/features/read/ReadNativeSections';
+import { ContinueNative, type RecentNativeItem } from '../../src/features/read/ReadNativeSections';
+import { KhatmahCard } from '../../src/features/read/KhatmahCard';
 import { useThemeSettings } from '../../src/theme/settings';
 import { useJariya } from '../../src/theme/theme';
 import { Glass } from '../../src/ui/Glass';
@@ -78,8 +77,6 @@ export function ReadNative() {
   const chapters = useChapters();
   const juzs = useJuzs();
   const showStats = useThemeSettings((t) => t.showStats);
-  const dailyPortion = useDailyPortion(activeId);
-  const history = useDailyPortionHistory(activeId, 7);
   const stats = useReadingStats(activeId);
   const lastReaderPath = useReaderPosition((s) => s.lastReaderPath);
   const show = useCallback((next: Tab) => {
@@ -157,15 +154,6 @@ export function ReadNative() {
       pinned={<Switcher value={tab} onChange={show} />}
     >
       <View style={styles.content} {...swipe.panHandlers}>
-        {showStats ? (
-          <ReadStatsNative
-            streak={dailyPortion.data?.streak.current ?? 0}
-            week={weekDays(history.data)}
-            points={stats.data?.points ?? null}
-            seconds={stats.data?.seconds ?? 0}
-            ayatRead={stats.data?.ayatRead ?? 0}
-          />
-        ) : null}
         <ContinueNative
           items={recent}
           onOpen={(item) => {
@@ -173,6 +161,7 @@ export function ReadNative() {
             router.push(`/reader/${item.chapter.id}?verse=${item.verse}`);
           }}
         />
+        {showStats && stats.data ? <KhatmahCard stats={stats.data} /> : null}
         {tab === 'surah' && beloved.length > 0 && (
           <View style={styles.belovedWrap}>
             <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.belovedLabel, { color: j.soft }]}>

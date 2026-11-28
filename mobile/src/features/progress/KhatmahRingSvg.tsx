@@ -101,7 +101,7 @@ export function KhatmahRingSvg({ juz, size, colors, title, caption, label }: Pro
       </Svg>
       <View style={[StyleSheet.absoluteFill, styles.centre]} pointerEvents="none">
         <Text style={[styles.title, { color: colors.ink, fontSize: size * 0.15 }]}>{title}</Text>
-        <Text style={[styles.caption, { color: colors.muted, fontSize: size * 0.058, maxWidth: r * 1.1 }]}>{caption}</Text>
+        <Text style={[styles.caption, { color: colors.muted, fontSize: Math.max(11, size * 0.058), maxWidth: r * 1.3 }]}>{caption}</Text>
       </View>
     </View>
   );

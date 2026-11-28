@@ -2,15 +2,13 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Divider, HStack, Image, LazyVStack, Picker, Spacer, Text, VStack } from '@expo/ui/swift-ui';
 import { background, clipShape, font, foregroundStyle, frame, lineLimit, padding, pickerStyle, tag } from '@expo/ui/swift-ui/modifiers';
-import { useDailyPortionHistory } from '../../api/family';
 import { useVerseByKey } from '../../api/hifz';
-import { useActiveLearnerId, useChapters, useJuzs, useDailyPortion } from '../../api/queries';
+import { useActiveLearnerId, useChapters, useJuzs } from '../../api/queries';
 import { chapterReads, recentReads, useReadingStats } from '../../api/reading';
 import type { Chapter, Juz } from '../../api/types';
 import { copy } from '../../copy';
 import { relativeDay } from '../../features/read/relativeDay';
 import { juzStart, surahDescriptor, surahsByStartingJuz } from '../../features/read/readLayout';
-import { weekDays } from '../../features/read/weekDays';
 import { surahSubtitle } from '../../features/read/surahSubtitle';
 import { openReader } from '../../features/reader/SurahList';
 import { useReaderPosition } from '../../state/readerPosition';
@@ -19,7 +17,7 @@ import { useJariya } from '../../theme/theme';
 import { ProfileToolbarButton, SwiftError, SwiftCard, SwiftIconButton, SwiftLoading, SwiftScreen, swiftFont, tappable } from '../../ui/swift';
 import { useFirstFocus } from '../../ui/useFirstFocus';
 import { ContinueSwift } from './ContinueSwift';
-import { StatsStripSwift } from './StatsStripSwift';
+import { KhatmahCardSwift } from './KhatmahCardSwift';
 import { inMvp } from '../../features/mvp';
 
 type Tab = 'surah' | 'juz';
@@ -187,8 +185,6 @@ export function ReadSwift() {
   const chapters = useChapters();
   const juzs = useJuzs();
   const showStats = useThemeSettings((t) => t.showStats);
-  const dailyPortion = useDailyPortion(activeId);
-  const history = useDailyPortionHistory(activeId, 7);
   const stats = useReadingStats(activeId);
   const lastReaderPath = useReaderPosition((s) => s.lastReaderPath);
 
@@ -244,16 +240,8 @@ export function ReadSwift() {
           </Text>
         ))}
       </Picker>
-      {showStats ? (
-        <StatsStripSwift
-          streak={dailyPortion.data?.streak.current ?? 0}
-          week={weekDays(history.data)}
-          points={stats.data ? stats.data.points : null}
-          seconds={stats.data?.seconds ?? 0}
-          ayatRead={stats.data?.ayatRead ?? 0}
-        />
-      ) : null}
       <ContinueSwift items={recent} onOpen={(item) => openReader(`/reader/${item.chapter.id}?verse=${item.verse}`)} />
+      {showStats && stats.data ? <KhatmahCardSwift stats={stats.data} /> : null}
       {tab === 'surah' && beloved.length > 0 ? (
         <HStack spacing={8}>
           {beloved.map((c) => (

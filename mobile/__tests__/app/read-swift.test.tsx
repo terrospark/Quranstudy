@@ -1,5 +1,5 @@
 import { localDate } from '../../src/api/dates';
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen, within } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import Read from '../../app/(tabs)/read';
@@ -82,22 +82,24 @@ beforeEach(() => {
 type Mod = { $type: string; params: unknown[] };
 
 describe('Read home in SwiftUI', () => {
-  it('is titled Surahs and shows the stats strip', async () => {
+  it('is titled Surahs and shows the khatmah card', async () => {
     await render(ui);
     expect(screen.getByTestId('read-swift')).toBeTruthy();
     const mods = (screen.getByTestId('swift-scroll').props.modifiers ?? []) as Mod[];
     expect(mods).toEqual(expect.arrayContaining([expect.objectContaining({ $type: 'navigationTitle', params: [copy.readTitle] })]));
-    expect(screen.getByText('5')).toBeTruthy();
+    expect(screen.getByTestId('khatmah-card')).toBeTruthy();
+    expect(screen.getByText(copy.khatmahTitle)).toBeTruthy();
     expect(screen.getByText('748')).toBeTruthy();
     expect(screen.getByText('16h 30m')).toBeTruthy();
     expect(screen.getByText('12%')).toBeTruthy();
-    expect(screen.getAllByLabelText(/, (done|today|missed|rest)$/)).toHaveLength(7);
+    expect(screen.getByText(copy.khatmahEstimate)).toBeTruthy();
+    expect(screen.queryAllByLabelText(/, (done|today|missed|rest)$/)).toHaveLength(0);
   });
 
   it('shows 0 ayat read when no verses have been read yet', async () => {
     (useReadingStats as jest.Mock).mockReturnValue(query({ ...stats, ayatRead: 0, points: null }));
     await render(ui);
-    expect(screen.getByText('0')).toBeTruthy();
+    expect(within(screen.getByTestId('khatmah-card')).getByLabelText(`${copy.statAyat}: 0`)).toBeTruthy();
   });
 
   it('continue cards open the reader at the next verse, most recent first', async () => {
@@ -151,19 +153,19 @@ describe('Read home in SwiftUI', () => {
     expect(screen.queryByRole('button', { name: copy.search })).toBeNull();
   });
 
-  it('on a tablet the strip is one row, not a horizontal scroll', async () => {
-    mockWidth = 1194;
-    await render(ui);
-    expect(screen.queryByTestId('stats-scroll')).toBeNull();
-    expect(screen.getByTestId('stats-row')).toBeTruthy();
+  it('shows the khatmah card on a phone and on a tablet', async () => {
+    for (const width of [393, 1194]) {
+      mockWidth = width;
+      await render(ui);
+      expect(screen.getByTestId('khatmah-card')).toBeTruthy();
+      await screen.unmount();
+    }
   });
 
-  it('on a phone every stat is visible at once: a stacked block, no horizontal scroll', async () => {
-    mockWidth = 393;
+  it('shows no khatmah card before the reading stats arrive', async () => {
+    (useReadingStats as jest.Mock).mockReturnValue(query(undefined));
     await render(ui);
-    expect(screen.queryByTestId('stats-scroll')).toBeNull();
-    expect(screen.queryByTestId('stats-row')).toBeNull();
-    expect(screen.getByTestId('stats-block')).toBeTruthy();
+    expect(screen.queryByTestId('khatmah-card')).toBeNull();
   });
 
   it('hides the stats when the Learner turned streaks and stats off', async () => {
@@ -173,7 +175,7 @@ describe('Read home in SwiftUI', () => {
     useThemeSettings.setState({ showStats: false });
     try {
       await render(ui);
-      expect(screen.queryByTestId('stats-block')).toBeNull();
+      expect(screen.queryByTestId('khatmah-card')).toBeNull();
     } finally {
       useThemeSettings.setState({ showStats: true });
     }

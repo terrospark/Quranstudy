@@ -32,14 +32,16 @@ function useRingColors(): KhatmahRingColors {
   return { gold: j.gold, goldDeep: j.goldText, track: j.track, ink: j.ink, muted: j.muted };
 }
 
-type Props = { chapters: readonly ChapterRead[] | undefined; size?: number };
+/** compact: a small ring whose caption is only "juz complete", because the card beside it says the rest. */
+type Props = { chapters: readonly ChapterRead[] | undefined; size?: number; compact?: boolean };
 
 /**
  * The khatmah ring inside a SwiftUI page: the native SwiftUI view (gold sweep, staggered reveal,
  * a haptic per completed juz) when this build has it, otherwise the SVG ring in an RN host.
  */
-export function KhatmahRingSwift({ chapters, size = 232 }: Props) {
+export function KhatmahRingSwift({ chapters, size = 232, compact }: Props) {
   const k = useKhatmah(chapters);
+  const caption = compact ? copy.khatmahCaption : k.caption;
   const colors = useRingColors();
   const { reduceMotion } = useA11y();
   if (NativeRing) {
@@ -50,7 +52,7 @@ export function KhatmahRingSwift({ chapters, size = 232 }: Props) {
         size={size}
         {...colors}
         title={k.title}
-        caption={k.caption}
+        caption={caption}
         label={k.label}
         reduceMotion={reduceMotion}
       />
@@ -59,15 +61,16 @@ export function KhatmahRingSwift({ chapters, size = 232 }: Props) {
   return (
     <SwiftRNHostView>
       <View style={{ alignItems: 'center' }}>
-        <KhatmahRingSvg juz={k.juz} size={size} colors={colors} title={k.title} caption={k.caption} label={k.label} />
+        <KhatmahRingSvg juz={k.juz} size={size} colors={colors} title={k.title} caption={caption} label={k.label} />
       </View>
     </SwiftRNHostView>
   );
 }
 
 /** The khatmah ring on a React Native screen (Android). */
-export function KhatmahRing({ chapters, size = 220 }: Props) {
+export function KhatmahRing({ chapters, size = 220, compact }: Props) {
   const k = useKhatmah(chapters);
   const colors = useRingColors();
-  return <KhatmahRingSvg juz={k.juz} size={size} colors={colors} title={k.title} caption={k.caption} label={k.label} />;
+  const caption = compact ? copy.khatmahCaption : k.caption;
+  return <KhatmahRingSvg juz={k.juz} size={size} colors={colors} title={k.title} caption={caption} label={k.label} />;
 }

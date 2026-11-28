@@ -131,6 +131,41 @@ it('shows real recent reads and opens the saved reading position', async () => {
   expect(router.push).toHaveBeenCalledWith('/reader/2?verse=4');
 });
 
+it('shows the khatmah card as the prototype draws it, from real reading only', async () => {
+  (useReadingStats as jest.Mock).mockReturnValue({
+    data: {
+      chapters: [{ chapter: 1, read: 7, lastVerse: 7, lastDate: '2026-11-01' }],
+      ayatRead: 748,
+      points: 0,
+      seconds: 16 * 3600 + 30 * 60,
+    },
+  });
+  await render(
+    <SafeAreaProvider initialMetrics={{ frame, insets }}>
+      <Read />
+    </SafeAreaProvider>,
+  );
+  const card = within(screen.getByTestId('khatmah-card'));
+  expect(card.getByRole('header', { name: copy.khatmahTitle })).toBeTruthy();
+  expect(card.getByLabelText(`${copy.statAyat}: 748`)).toBeTruthy();
+  expect(card.getByLabelText(`${copy.statTime}: 16h 30m`)).toBeTruthy();
+  expect(card.getByLabelText(`${copy.statCompleted}: 12%`)).toBeTruthy();
+  expect(card.getByText(copy.khatmahEstimate)).toBeTruthy();
+  expect(card.getByTestId('khatmah-ring-svg')).toBeTruthy();
+  expect(StyleSheet.flatten(screen.getByTestId('khatmah-card').props.style)).toMatchObject({ borderRadius: 24 });
+  // Streak and the week live on Today now.
+  expect(screen.queryAllByLabelText(/, (done|today|missed|rest)$/)).toHaveLength(0);
+});
+
+it('shows no khatmah card and no zeros before the reading stats arrive', async () => {
+  await render(
+    <SafeAreaProvider initialMetrics={{ frame, insets }}>
+      <Read />
+    </SafeAreaProvider>,
+  );
+  expect(screen.queryByTestId('khatmah-card')).toBeNull();
+});
+
 it('mounts the surah list on the tab’s first focus, not before', async () => {
   (useIsFocused as jest.Mock).mockReturnValue(false);
   const { rerender } = await render(
