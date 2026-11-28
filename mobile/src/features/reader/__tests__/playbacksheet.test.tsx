@@ -62,7 +62,7 @@ const recitation: AyahAudio[] = pages.map((_, i) => ({ verseKey: `7:${i + 1}`, u
 const reciters = [
   { id: 7, name: 'Mishari Alafasy', style: null, kind: 'ayah' as const, source: 'qf' as const },
   { id: 2, name: 'AbdulBaset AbdulSamad', style: 'Murattal', kind: 'ayah' as const, source: 'qf' as const },
-  { id: 97, name: 'Yasser ad-Dussary', style: 'Murattal', kind: 'chapter' as const, source: 'qf' as const },
+  { id: 174, name: 'Yasser ad-Dussary', style: 'Murattal', kind: 'chapter' as const, source: 'qf' as const },
   { id: 161, name: 'Khalifah Al Tunaiji', style: 'Murattal', kind: 'chapter' as const, source: 'qf' as const },
   { id: 168, name: 'Muhammad Siddiq al-Minshawi(with kids)', style: 'Kids repeat', kind: 'chapter' as const, source: 'qf' as const },
   { id: 173, name: 'Mishari Rashid al-`Afasy Streaming', style: 'Murattal', kind: 'chapter' as const, source: 'qf' as const },
@@ -193,7 +193,7 @@ describe('playback sheet', () => {
     }
 
     await fireEvent.press(screen.getByRole('radio', { name: 'Yasser ad-Dussary, Murattal · Full-surah audio' }));
-    expect(useReaderSettings.getState()).toMatchObject({ reciterId: 97, reciterKind: 'chapter' });
+    expect(useReaderSettings.getState()).toMatchObject({ reciterId: 174, reciterKind: 'chapter' });
   });
 
   it('offers only word-timed reciters in Word by word, and keeps that pick apart from the Mushaf one', async () => {

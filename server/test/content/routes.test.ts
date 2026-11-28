@@ -192,6 +192,20 @@ describe('content routes', () => {
     expect(new URL(upstream()[1]!.url).searchParams.get('segments')).toBe('true');
   });
 
+  it('serves untimed whole-surah audio the Quran Foundation API lacks, without calling it', async () => {
+    const { upstream } = await setup(() => json({}));
+    const res = await app.inject('/v1/content/chapter-reciters/155/chapters/2');
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toEqual({
+      audio_file: {
+        chapter_id: 2,
+        audio_url: 'https://download.quranicaudio.com/quran/noreen_siddiq/002.mp3',
+        timestamps: [],
+      },
+    });
+    expect(upstream()).toHaveLength(0);
+  });
+
   it.each([
     '/v1/content/chapter-reciters?evil=1',
     '/v1/content/chapter-reciters/0/chapters/1',

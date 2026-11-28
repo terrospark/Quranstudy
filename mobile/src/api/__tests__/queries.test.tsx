@@ -102,7 +102,7 @@ describe('useReciters', () => {
       if (path === '/v1/content/chapter-reciters?language=en') {
         return {
           reciters: [
-            { id: 97, name: 'Yasser ad-Dussary', style: { name: 'Murattal' } },
+            { id: 174, name: 'Yasser ad-Dussary', style: { name: 'Murattal' } },
             { id: 161, name: 'Khalifah Al Tunaiji', style: { name: 'Murattal' } },
             { id: 168, name: 'Muhammad Siddiq al-Minshawi', style: { name: 'with kids' } },
             { id: 173, name: 'Mishari Rashid al-Afasy', style: { name: 'Streaming' } },
@@ -129,7 +129,7 @@ describe('useReciters', () => {
 
     expect(result.current.data?.map(({ id, kind, source }) => [id, kind, source])).toEqual([
       [7, 'ayah', 'qf'],
-      [97, 'chapter', 'qf'],
+      [174, 'chapter', 'qf'],
       [172, 'chapter', 'qf'],
       [155, 'chapter', 'qf'],
       ['ar.abdullahbasfar', 'ayah', 'alquranCloud'],

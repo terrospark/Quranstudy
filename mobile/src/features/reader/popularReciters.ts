@@ -7,10 +7,16 @@ import type { Reciter, ReciterId, ReciterKind, ReciterSource } from '../../api/t
  */
 
 /** Quran.com full-surah recordings worth offering: Yasser ad-Dossari, Hady Toure and Noreen Siddiq. */
-export const POPULAR_QF_CHAPTER: ReadonlySet<number> = new Set([97, 172, 155]);
+export const POPULAR_QF_CHAPTER: ReadonlySet<number> = new Set([174, 172, 155]);
 
 /** The Quran.com full-surah recordings that come with word timings (the rest play without highlighting). */
-const WORD_TIMED_QF_CHAPTER: ReadonlySet<number> = new Set([97, 172]);
+const WORD_TIMED_QF_CHAPTER: ReadonlySet<number> = new Set([174, 172]);
+
+/**
+ * Yasser ad-Dossari's number before the app's server moved to the Quran Foundation API, where he is
+ * 174 (97 there is not found). A pick saved under the old number carries over.
+ */
+export const LEGACY_QF_CHAPTER_IDS: ReadonlyMap<number, number> = new Map([[97, 174]]);
 
 /**
  * Quran.com full-surah recordings that its chapter-reciter list leaves out but that it serves in

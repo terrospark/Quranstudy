@@ -62,6 +62,14 @@ const ALQURAN_CLOUD_EDITIONS = [
   'ar.aymanswoaid',
 ] as const;
 const MP3QURAN_BASE = 'https://www.mp3quran.net/api/v3';
+
+/**
+ * Whole-surah recordings the Quran Foundation API does not carry, by the Quran.com chapter-reciter
+ * id the app knows them by. They have no ayah timings. 155: Noreen Siddiq, ad-Duri 'an Abi 'Amr.
+ */
+const UNTIMED_CHAPTER_AUDIO: ReadonlyMap<number, string> = new Map([
+  [155, 'https://download.quranicaudio.com/quran/noreen_siddiq/'],
+]);
 const MP3QURAN_AUDIO_HOST = 'cdn.mp3quran.net';
 /** Hafs from Asim, murattal and mujawwad: the reading the app's text and ayah numbers follow. */
 const MP3QURAN_HAFS: ReadonlySet<string> = new Set(['حفص عن عاصم', 'المصحف المجود']);
@@ -451,6 +459,12 @@ export async function contentRoutes(app: FastifyInstance, deps: ContentRouteDeps
   app.get('/chapter-reciters/:id/chapters/:chapter', async (req, reply) => {
     const { id, chapter } = parse(z.object({ id: resourceId, chapter: chapterId }), req.params);
     parse(z.object({}).strict(), req.query);
+    const untimed = UNTIMED_CHAPTER_AUDIO.get(Number(id));
+    if (untimed) {
+      // Same shape as Quran.com's chapter audio, with no ayah timings to give.
+      void reply.header('cache-control', 'public, max-age=86400');
+      return { audio_file: { chapter_id: Number(chapter), audio_url: `${untimed}${String(chapter).padStart(3, '0')}.mp3`, timestamps: [] } };
+    }
     return proxy(reply, `/chapter_recitations/${id}/${chapter}`, { segments: 'true' });
   });
 

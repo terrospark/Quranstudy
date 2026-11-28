@@ -7,7 +7,7 @@ describe('isPopularReciter', () => {
   });
 
   it('keeps only the listed full-surah and other-source reciters', () => {
-    expect(isPopularReciter(97, 'chapter', 'qf')).toBe(true);
+    expect(isPopularReciter(174, 'chapter', 'qf')).toBe(true);
     expect(isPopularReciter(161, 'chapter', 'qf')).toBe(false);
     expect(isPopularReciter('ar.mahermuaiqly', 'ayah', 'alquranCloud')).toBe(true);
     expect(isPopularReciter('ar.parhizgar', 'ayah', 'alquranCloud')).toBe(false);
@@ -27,7 +27,7 @@ describe('isPopularReciter', () => {
 describe('reciterTiming', () => {
   it('sorts reciters by how closely their audio follows the text', () => {
     expect(reciterTiming(7, 'ayah', 'qf')).toBe('word');
-    expect(reciterTiming(97, 'chapter', 'qf')).toBe('word');
+    expect(reciterTiming(174, 'chapter', 'qf')).toBe('word');
     expect(reciterTiming(172, 'chapter', 'qf')).toBe('word');
     expect(reciterTiming('ar.mahermuaiqly', 'ayah', 'alquranCloud')).toBe('ayah');
     expect(reciterTiming(30, 'chapter', 'mp3quran')).toBe('ayah');
