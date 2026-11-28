@@ -65,8 +65,8 @@ describe.each([
     expect(screen.getByTestId('stage-1')).toBeTruthy();
     expect(screen.getByTestId('stage-2')).toBeTruthy();
     expect(screen.getAllByTestId('stage-number', { includeHiddenElements: true })).toHaveLength(2);
-    // Lesson a is done and c is in a later stage: both are rows; b is the next-lesson card.
-    expect(screen.getAllByTestId('lesson-number', { includeHiddenElements: true })).toHaveLength(2);
+    // Every lesson is a numbered row on the path; the next one (b) also leads the tab as the next-lesson card.
+    expect(screen.getAllByTestId('lesson-number', { includeHiddenElements: true })).toHaveLength(3);
     expect(screen.getByTestId('next-lesson')).toBeTruthy();
   });
 

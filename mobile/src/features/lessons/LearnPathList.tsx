@@ -12,6 +12,7 @@ import { Card } from '../../ui/primitives/Card';
 import type { LearnLesson, LearnStage } from './learnPath';
 import type { LearnPathView } from './useLearnPath';
 import { heroColours } from '../today/heroColours';
+import { HeroBackdrop } from '../today/HeroBackdrop';
 
 export const lessonRoute = (id: string) => `/practice/lesson?id=${id}`;
 export const WORDS_ROUTE = '/practice/vocabulary';
@@ -29,16 +30,18 @@ interface Props {
   topicCount: number | null;
 }
 
-/** The Learn tab: Words and Grammar as two doors, then every stage and lesson as one path. */
+/**
+ * The Learn tab: the lesson to do next leads (above the fold, so starting never needs a scroll),
+ * then Words and Grammar as two doors, then every stage and lesson as one path.
+ */
 export function LearnPathList({ view, topicCount }: Props) {
   const j = useJariya();
   const path = view.path;
   const started = path ? path.stages.some((s) => s.done > 0) : false;
+  const next = path?.stages.flatMap((s) => s.lessons).find((l) => l.isNext) ?? null;
   return (
     <View style={styles.stack}>
-      {path && path.lessonCount > 0 ? (
-        <Text style={[styles.intro, { color: j.soft }]}>{copy.learnIntro(path.stageCount, path.lessonCount)}</Text>
-      ) : null}
+      {next ? <NextLesson lesson={next} started={started} /> : null}
 
       <View style={styles.tiles}>
         <Tile icon="book" title={copy.learnWordsTile} sub={copy.learnWordsTileSub} route={WORDS_ROUTE} />
@@ -82,8 +85,12 @@ export function LearnPathList({ view, topicCount }: Props) {
         </Card>
       ) : null}
 
+      {path && path.lessonCount > 0 ? (
+        <Text style={[styles.intro, { color: j.soft }]}>{copy.learnIntro(path.stageCount, path.lessonCount)}</Text>
+      ) : null}
+
       {path?.stages.map((stage) => (
-        <Stage key={stage.stage} stage={stage} started={started} progressKnown={view.progressKnown} />
+        <Stage key={stage.stage} stage={stage} progressKnown={view.progressKnown} />
       ))}
     </View>
   );
@@ -108,7 +115,7 @@ function Tile({ icon, title, sub, route }: { icon: IconName; title: string; sub:
 }
 
 /** A stage as the prototype draws it: one card, a numbered circle (filled for the current stage), then its lessons. */
-function Stage({ stage, started, progressKnown }: { stage: LearnStage; started: boolean; progressKnown: boolean }) {
+function Stage({ stage, progressKnown }: { stage: LearnStage; progressKnown: boolean }) {
   const j = useJariya();
   const c = heroColours(j);
   const complete = stage.total > 0 && stage.done === stage.total;
@@ -144,25 +151,22 @@ function Stage({ stage, started, progressKnown }: { stage: LearnStage; started: 
       </View>
       {stage.lessons.length > 0 ? (
         <View style={styles.lessons}>
-          {stage.lessons.map((lesson) =>
-            lesson.isNext ? (
-              <NextLesson key={lesson.id} lesson={lesson} started={started} />
-            ) : (
-              <LessonRow key={lesson.id} lesson={lesson} />
-            ),
-          )}
+          {stage.lessons.map((lesson) => (
+            <LessonRow key={lesson.id} lesson={lesson} />
+          ))}
         </View>
       ) : null}
     </Card>
   );
 }
 
-/** The lesson to do next: the hero's filled card, Arabic title, and a light pill button. */
+/** The lesson to do next, at the top: the hero's filled card over the star lattice, Arabic title, a light pill button. */
 function NextLesson({ lesson, started }: { lesson: LearnLesson; started: boolean }) {
   const j = useJariya();
   const c = heroColours(j);
   return (
     <View testID="next-lesson" style={[styles.next, { backgroundColor: c.fill }]}>
+      <HeroBackdrop ink={c.ink} metal={j.gold} />
       <Text style={[styles.nextLine, { color: c.ink }]}>{started ? copy.lessonNext : copy.startHere}</Text>
       {lesson.arabicTitle ? (
         <Text accessibilityLanguage="ar" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.arabic, { color: c.ink }]}>
@@ -185,15 +189,16 @@ function NextLesson({ lesson, started }: { lesson: LearnLesson; started: boolean
 
 function LessonRow({ lesson }: { lesson: LearnLesson }) {
   const j = useJariya();
+  const c = heroColours(j);
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={lesson.completed ? `${lesson.title}, ${copy.lessonDone}` : lesson.title}
+      accessibilityLabel={lesson.completed ? `${lesson.title}, ${copy.lessonDone}` : lesson.isNext ? `${lesson.title}, ${copy.lessonNext}` : lesson.title}
       onPress={() => open(lessonRoute(lesson.id))}
-      style={({ pressed }) => [styles.row, { backgroundColor: j.bg }, pressed && styles.pressed]}
+      style={({ pressed }) => [styles.row, { backgroundColor: j.bg }, lesson.isNext && { borderColor: j.gold, borderWidth: 1.5 }, pressed && styles.pressed]}
     >
-      <View testID="lesson-number" style={[styles.orderCircle, { backgroundColor: j.card }]}>
-        <Text style={[styles.order, { color: j.soft }]}>{lesson.order}</Text>
+      <View testID="lesson-number" style={[styles.orderCircle, { backgroundColor: lesson.isNext ? c.fill : j.card }]}>
+        <Text style={[styles.order, { color: lesson.isNext ? c.ink : j.soft }]}>{lesson.order}</Text>
       </View>
       <Text style={[styles.rowTitle, styles.grow, { color: j.ink }]}>{lesson.title}</Text>
       {lesson.completed ? <SfSymbol name="check" size={18} color={j.accent} /> : <SfSymbol name="chevron" size={14} color={j.soft} />}
@@ -222,11 +227,11 @@ const styles = StyleSheet.create({
   stageTitle: { fontFamily: font.display, lineHeight: 26 },
   progress: { fontFamily: font.ui, fontSize: 13, lineHeight: 18 },
   lessons: { gap: 6 },
-  next: { borderRadius: 22, padding: 16, gap: 10 },
+  next: { borderRadius: 22, paddingHorizontal: 14, paddingTop: 14, paddingBottom: 12, gap: 6, overflow: 'hidden' },
   nextLine: { fontFamily: font.ui, fontSize: 13, lineHeight: 18 },
-  arabic: { fontFamily: 'AmiriQuran', fontSize: 26, lineHeight: 59, writingDirection: 'rtl', textAlign: 'left' },
-  nextTitle: { fontFamily: font.display, fontSize: 19, lineHeight: 25 },
-  nextButton: { alignSelf: 'flex-start', minHeight: 48, paddingHorizontal: 22, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
+  arabic: { fontFamily: 'AmiriQuran', fontSize: 22, lineHeight: 50, writingDirection: 'rtl', textAlign: 'left' },
+  nextTitle: { fontFamily: font.display, fontSize: 17, lineHeight: 22 },
+  nextButton: { alignSelf: 'flex-start', marginTop: 4, minHeight: 44, paddingHorizontal: 20, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
   nextButtonText: { fontFamily: font.uiSemiBold, fontSize: 15, lineHeight: 20 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52, paddingVertical: 6, paddingStart: 6, paddingEnd: 12, borderRadius: 18 },
   orderCircle: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },

@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { Text as RNText } from 'react-native';
-import { Button, HStack, Image, RNHostView, Spacer, Text, VStack } from '@expo/ui/swift-ui';
+import { Background, Button, HStack, Image, RNHostView, Spacer, Text, VStack } from '@expo/ui/swift-ui';
 import {
   accessibilityLabel,
   background,
@@ -14,6 +14,7 @@ import {
   padding,
   tint,
 } from '@expo/ui/swift-ui/modifiers';
+import { HeroBackdrop } from '../../today/HeroBackdrop';
 import { heroColours } from '../../today/heroColours';
 import { copy } from '../../../copy';
 import { haptics } from '../../../haptics';
@@ -34,9 +35,12 @@ export function LearnPathListSwift({ view, topicCount }: { view: LearnPathView; 
   const path = view.path;
   const started = path ? path.stages.some((s) => s.done > 0) : false;
   const grammarSub = topicCount && topicCount > 0 ? copy.learnGrammarTileSub(topicCount) : null;
+  const next = path?.stages.flatMap((s) => s.lessons).find((l) => l.isNext) ?? null;
 
   return (
     <VStack alignment="leading" spacing={16}>
+      {/* The lesson to do next leads, above the fold, so starting never needs a scroll. */}
+      {next ? <NextLesson lesson={next} started={started} /> : null}
       {path && path.lessonCount > 0 ? (
         <Text modifiers={[swiftFont('ui', 16), foregroundStyle(j.soft)]}>
           {copy.learnIntro(path.stageCount, path.lessonCount)}
@@ -157,13 +161,9 @@ function Stage({ stage, started, progressKnown }: { stage: LearnStage; started: 
           </Text>
         ) : null}
       </HStack>
-      {stage.lessons.map((lesson) =>
-        lesson.isNext ? (
-          <NextLesson key={lesson.id} lesson={lesson} started={started} />
-        ) : (
-          <LessonRow key={lesson.id} lesson={lesson} />
-        ),
-      )}
+      {stage.lessons.map((lesson) => (
+        <LessonRow key={lesson.id} lesson={lesson} />
+      ))}
     </VStack>
   );
 }
@@ -172,29 +172,25 @@ function NextLesson({ lesson, started }: { lesson: LearnLesson; started: boolean
   const j = useJariya();
   const c = heroColours(j);
   return (
-    <VStack
-      testID="next-lesson"
-      alignment="leading"
-      spacing={10}
-      modifiers={[
-        padding({ top: 16, bottom: 16, leading: 16, trailing: 16 }),
-        frame({ maxWidth: Infinity, alignment: 'leading' }),
-        background(c.fill),
-        cornerRadius(22),
-      ]}
-    >
+    <Background modifiers={[background(c.fill), cornerRadius(22)]}>
+      <VStack
+        testID="next-lesson"
+        alignment="leading"
+        spacing={6}
+        modifiers={[padding({ top: 14, bottom: 12, leading: 14, trailing: 14 }), frame({ maxWidth: Infinity, alignment: 'leading' })]}
+      >
       <Text modifiers={[swiftFont('ui', 13), foregroundStyle(c.ink)]}>{started ? copy.lessonNext : copy.startHere}</Text>
       {lesson.arabicTitle ? (
         <RNHostView matchContents={{ vertical: true }}>
           <RNText
             accessibilityLanguage="ar"
-            style={{ fontFamily: 'AmiriQuran', fontSize: 26, lineHeight: 59, color: c.ink, writingDirection: 'rtl', textAlign: 'right' }}
+            style={{ fontFamily: 'AmiriQuran', fontSize: 22, lineHeight: 50, color: c.ink, writingDirection: 'rtl', textAlign: 'right' }}
           >
             {lesson.arabicTitle}
           </RNText>
         </RNHostView>
       ) : null}
-      <Text modifiers={[swiftFont('display', 19), foregroundStyle(c.ink)]}>{lesson.title}</Text>
+      <Text modifiers={[swiftFont('display', 17), foregroundStyle(c.ink)]}>{lesson.title}</Text>
       {lesson.minutes ? (
         <Text modifiers={[swiftFont('ui', 13), foregroundStyle(c.ink)]}>{copy.lessonMinutes(lesson.minutes)}</Text>
       ) : null}
@@ -203,18 +199,24 @@ function NextLesson({ lesson, started }: { lesson: LearnLesson; started: boolean
         modifiers={[
           buttonStyle('borderedProminent'),
           buttonBorderShape('capsule'),
-          controlSize('large'),
+          controlSize('regular'),
           tint(c.buttonFill),
           accessibilityLabel(copy.startLesson),
         ]}
       >
-        <HStack testID="swift-button-label" modifiers={[frame({ maxWidth: Infinity, minHeight: 36 })]}>
+        <HStack testID="swift-button-label" modifiers={[frame({ maxWidth: Infinity, minHeight: 30 })]}>
           <Text modifiers={[swiftFont('uiSemiBold', 16), foregroundStyle(c.buttonInk), multilineTextAlignment('center')]}>
             {copy.startLesson}
           </Text>
         </HStack>
       </Button>
-    </VStack>
+      </VStack>
+      <Background.Content>
+        <RNHostView>
+          <HeroBackdrop ink={c.ink} metal={j.gold} />
+        </RNHostView>
+      </Background.Content>
+    </Background>
   );
 }
 
@@ -224,11 +226,18 @@ function LessonRow({ lesson }: { lesson: LearnLesson }) {
     <SwiftCard
       compact
       tint={j.bg}
-      label={lesson.completed ? `${lesson.title}, ${copy.lessonDone}` : lesson.title}
+      selected={lesson.isNext}
+      label={lesson.completed ? `${lesson.title}, ${copy.lessonDone}` : lesson.isNext ? `${lesson.title}, ${copy.lessonNext}` : lesson.title}
       onPress={() => go(lessonRoute(lesson.id))}
     >
       <HStack spacing={12}>
-        <NumberCircle testID="lesson-number" n={lesson.order} size={36} fill={j.card} ink={j.soft} />
+        <NumberCircle
+          testID="lesson-number"
+          n={lesson.order}
+          size={36}
+          fill={lesson.isNext ? heroColours(j).fill : j.card}
+          ink={lesson.isNext ? heroColours(j).ink : j.soft}
+        />
         <Text modifiers={[swiftFont('uiMedium', 15), foregroundStyle(j.ink)]}>{lesson.title}</Text>
         <Spacer />
         {lesson.completed ? (
