@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { router } from 'expo-router';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { copy } from '../../copy';
@@ -89,8 +90,8 @@ export function LearnPathList({ view, topicCount }: Props) {
         <Text style={[styles.intro, { color: j.soft }]}>{copy.learnIntro(path.stageCount, path.lessonCount)}</Text>
       ) : null}
 
-      {path?.stages.map((stage) => (
-        <Stage key={stage.stage} stage={stage} progressKnown={view.progressKnown} />
+      {path?.stages.map((stage, i) => (
+        <Stage key={stage.stage} stage={stage} progressKnown={view.progressKnown} defaultOpen={stageOpensFirst(stage, i, next)} />
       ))}
     </View>
   );
@@ -115,14 +116,26 @@ function Tile({ icon, title, sub, route }: { icon: IconName; title: string; sub:
 }
 
 /** A stage as the prototype draws it: one card, a numbered circle (filled for the current stage), then its lessons. */
-function Stage({ stage, progressKnown }: { stage: LearnStage; progressKnown: boolean }) {
+function Stage({ stage, progressKnown, defaultOpen }: { stage: LearnStage; progressKnown: boolean; defaultOpen: boolean }) {
   const j = useJariya();
   const c = heroColours(j);
   const complete = stage.total > 0 && stage.done === stage.total;
   const current = stage.lessons.some((l) => l.isNext);
+  const [open, setOpen] = useState(defaultOpen);
+  const share = stage.total > 0 ? stage.done / stage.total : 0;
   return (
     <Card testID={`stage-${stage.stage}`} style={styles.stage}>
-      <View style={styles.stageHead}>
+      <Pressable
+        testID={`stage-toggle-${stage.stage}`}
+        accessibilityRole="button"
+        accessibilityState={{ expanded: open }}
+        accessibilityLabel={`${copy.stageNumber(stage.stage)}, ${stage.title ?? ''}, ${open ? copy.stageHideLessons : copy.stageShowLessons}`}
+        onPress={() => {
+          void haptics.select();
+          setOpen((o) => !o);
+        }}
+        style={styles.stageHead}
+      >
         <View
           testID="stage-number"
           accessibilityElementsHidden
@@ -148,8 +161,21 @@ function Stage({ stage, progressKnown }: { stage: LearnStage; progressKnown: boo
             {complete ? copy.stageDone : copy.stageProgress(stage.done, stage.total)}
           </Text>
         ) : null}
-      </View>
-      {stage.lessons.length > 0 ? (
+        <Text style={[styles.stageChevron, { color: j.soft }]}>{open ? '⌄' : '›'}</Text>
+      </Pressable>
+      {progressKnown && stage.total > 0 ? (
+        <View
+          testID={`stage-bar-${stage.stage}`}
+          accessible
+          accessibilityRole="progressbar"
+          accessibilityLabel={copy.stageProgressBar(stage.done, stage.total)}
+          accessibilityValue={{ min: 0, max: stage.total, now: stage.done }}
+          style={[styles.stageBar, { backgroundColor: j.track }]}
+        >
+          <View style={[styles.stageBarFill, { width: `${Math.round(share * 100)}%`, backgroundColor: complete ? j.gold : j.accent }]} />
+        </View>
+      ) : null}
+      {open && stage.lessons.length > 0 ? (
         <View style={styles.lessons}>
           {stage.lessons.map((lesson) => (
             <LessonRow key={lesson.id} lesson={lesson} />
@@ -206,7 +232,16 @@ function LessonRow({ lesson }: { lesson: LearnLesson }) {
   );
 }
 
+/** Only the stage in progress opens at first; with nothing in progress, the first unfinished one does. */
+export function stageOpensFirst(stage: LearnStage, index: number, next: LearnLesson | null): boolean {
+  if (next) return stage.lessons.some((l) => l.isNext);
+  return index === 0;
+}
+
 const styles = StyleSheet.create({
+  stageChevron: { fontFamily: font.uiSemiBold, fontSize: 18, minWidth: 16, textAlign: 'center' },
+  stageBar: { height: 6, borderRadius: 3, overflow: 'hidden' },
+  stageBarFill: { height: 6, borderRadius: 3 },
   stack: { gap: 16, paddingTop: 8, paddingHorizontal: 20 },
   intro: { fontFamily: font.ui, fontSize: 15, lineHeight: 22 },
   tiles: { flexDirection: 'row', gap: 10 },

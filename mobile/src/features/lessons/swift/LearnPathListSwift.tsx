@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
+import { useState } from 'react';
 import { Text as RNText } from 'react-native';
-import { Background, Button, HStack, Image, RNHostView, Spacer, Text, VStack } from '@expo/ui/swift-ui';
+import { Background, Button, Gauge, HStack, Image, RNHostView, Spacer, Text, VStack } from '@expo/ui/swift-ui';
 import {
   accessibilityLabel,
   background,
@@ -10,6 +11,7 @@ import {
   cornerRadius,
   foregroundStyle,
   frame,
+  gaugeStyle,
   multilineTextAlignment,
   padding,
   tint,
@@ -19,9 +21,9 @@ import { heroColours } from '../../today/heroColours';
 import { copy } from '../../../copy';
 import { haptics } from '../../../haptics';
 import { useJariya } from '../../../theme/theme';
-import { SwiftButton, SwiftCard, SwiftLoading, swiftFont } from '../../../ui/swift';
+import { SwiftButton, SwiftCard, SwiftLoading, swiftFont, tappable } from '../../../ui/swift';
 import type { LearnLesson, LearnStage } from '../learnPath';
-import { GRAMMAR_ROUTE, lessonRoute, REVIEW_ROUTE, WORDS_ROUTE } from '../LearnPathList';
+import { GRAMMAR_ROUTE, lessonRoute, REVIEW_ROUTE, stageOpensFirst, WORDS_ROUTE } from '../LearnPathList';
 import type { LearnPathView } from '../useLearnPath';
 
 const go = (route: string) => {
@@ -84,8 +86,14 @@ export function LearnPathListSwift({ view, topicCount }: { view: LearnPathView; 
         </SwiftCard>
       ) : null}
 
-      {path?.stages.map((stage) => (
-        <Stage key={stage.stage} stage={stage} started={started} progressKnown={view.progressKnown} />
+      {path?.stages.map((stage, index) => (
+        <Stage
+          key={stage.stage}
+          stage={stage}
+          started={started}
+          progressKnown={view.progressKnown}
+          defaultOpen={stageOpensFirst(stage, index, next)}
+        />
       ))}
     </VStack>
   );
@@ -122,8 +130,19 @@ function NumberCircle({ n, size, fill, ink, testID }: { n: number; size: number;
   );
 }
 
-function Stage({ stage, started, progressKnown }: { stage: LearnStage; started: boolean; progressKnown: boolean }) {
+function Stage({
+  stage,
+  started,
+  progressKnown,
+  defaultOpen,
+}: {
+  stage: LearnStage;
+  started: boolean;
+  progressKnown: boolean;
+  defaultOpen: boolean;
+}) {
   const j = useJariya();
+  const [open, setOpen] = useState(defaultOpen);
   const c = heroColours(j);
   const complete = stage.total > 0 && stage.done === stage.total;
   const current = stage.lessons.some((l) => l.isNext);
@@ -139,7 +158,13 @@ function Stage({ stage, started, progressKnown }: { stage: LearnStage; started: 
         cornerRadius(28),
       ]}
     >
-      <HStack spacing={12}>
+      <HStack
+        spacing={12}
+        modifiers={tappable(`${copy.stageNumber(stage.stage)}, ${stage.title}, ${open ? copy.stageHideLessons : copy.stageShowLessons}`, () => {
+          void haptics.select();
+          setOpen((o) => !o);
+        })}
+      >
         <NumberCircle
           testID="stage-number"
           n={stage.stage}
@@ -160,10 +185,18 @@ function Stage({ stage, started, progressKnown }: { stage: LearnStage; started: 
             {complete ? copy.stageDone : copy.stageProgress(stage.done, stage.total)}
           </Text>
         ) : null}
+        <Image systemName={open ? 'chevron.up' : 'chevron.down'} size={13} color={j.soft} />
       </HStack>
-      {stage.lessons.map((lesson) => (
-        <LessonRow key={lesson.id} lesson={lesson} />
-      ))}
+      {progressKnown && stage.total > 0 ? (
+        <Gauge
+          testID={`stage-bar-${stage.stage}`}
+          value={stage.done / stage.total}
+          min={0}
+          max={1}
+          modifiers={[gaugeStyle('linearCapacity'), tint(complete ? j.gold : j.accent), accessibilityLabel(copy.stageProgressBar(stage.done, stage.total))]}
+        />
+      ) : null}
+      {open ? stage.lessons.map((lesson) => <LessonRow key={lesson.id} lesson={lesson} />) : null}
     </VStack>
   );
 }

@@ -65,7 +65,9 @@ describe.each([
     expect(screen.getByTestId('stage-1')).toBeTruthy();
     expect(screen.getByTestId('stage-2')).toBeTruthy();
     expect(screen.getAllByTestId('stage-number', { includeHiddenElements: true })).toHaveLength(2);
-    // Every lesson is a numbered row on the path; the next one (b) also leads the tab as the next-lesson card.
+    // Only the stage holding the next lesson starts open; the next one (b) also leads the tab as the next-lesson card.
+    expect(screen.getAllByTestId('lesson-number', { includeHiddenElements: true })).toHaveLength(2);
+    await openStage(2);
     expect(screen.getAllByTestId('lesson-number', { includeHiddenElements: true })).toHaveLength(3);
     expect(screen.getByTestId('next-lesson')).toBeTruthy();
   });
@@ -110,8 +112,27 @@ describe.each([
     await render(<List view={ready(['a'])} topicCount={13} />);
     await fireEvent.press(screen.getByRole('button', { name: `Lesson a, ${copy.lessonDone}` }));
     expect(router.push).toHaveBeenLastCalledWith('/practice/lesson?id=a');
+    await openStage(2);
     await fireEvent.press(screen.getByRole('button', { name: 'Lesson c' }));
     expect(router.push).toHaveBeenLastCalledWith('/practice/lesson?id=c');
+  });
+
+  it('opens only the current stage, folds the others, and draws a progress bar per stage', async () => {
+    await render(<List view={ready(['a'])} topicCount={13} />);
+    expect(screen.getByRole('button', { name: new RegExp(`^${copy.stageNumber(1)},.*${copy.stageHideLessons}$`) })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Lesson c' })).toBeNull();
+    expect(screen.getByLabelText(copy.stageProgressBar(1, 2))).toBeTruthy();
+    expect(screen.getByLabelText(copy.stageProgressBar(0, 1))).toBeTruthy();
+    await openStage(2);
+    expect(screen.getByRole('button', { name: 'Lesson c' })).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: new RegExp(`^${copy.stageNumber(2)},.*${copy.stageHideLessons}$`) }));
+    expect(screen.queryByRole('button', { name: 'Lesson c' })).toBeNull();
+  });
+
+  it('opens the first stage when every lesson is done', async () => {
+    await render(<List view={ready(['a', 'b', 'c'])} topicCount={13} />);
+    expect(screen.getByRole('button', { name: new RegExp(`^${copy.stageNumber(1)},.*${copy.stageHideLessons}$`) })).toBeTruthy();
+    expect(screen.getByRole('button', { name: new RegExp(`^${copy.stageNumber(2)},.*${copy.stageShowLessons}$`) })).toBeTruthy();
   });
 
   it('has no next card when every lesson is complete', async () => {
@@ -149,3 +170,8 @@ describe.each([
     expect(router.push).toHaveBeenLastCalledWith('/practice/length?mode=review');
   });
 });
+
+/** Opens a collapsed stage by its header, as a learner would. */
+async function openStage(n: number) {
+  await fireEvent.press(screen.getByRole('button', { name: new RegExp(`^${copy.stageNumber(n)},.*${copy.stageShowLessons}$`) }));
+}

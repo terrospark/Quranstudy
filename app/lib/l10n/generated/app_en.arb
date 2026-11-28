@@ -564,6 +564,15 @@
     }
   },
   "stageDone": "Stage complete",
+  "stageShowLessons": "Show lessons",
+  "stageHideLessons": "Hide lessons",
+  "stageProgressBar": "{done} of {total} lessons done",
+  "@stageProgressBar": {
+    "placeholders": {
+      "done": {},
+      "total": {}
+    }
+  },
   "startHere": "Start here",
   "lessonMinutes": "{n, plural, one {# minute} other {# minutes}}",
   "@lessonMinutes": {

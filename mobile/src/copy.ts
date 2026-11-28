@@ -489,6 +489,13 @@ export const copy = Object.freeze({
   get stageDone() {
     return t("stageDone");
   },
+  get stageShowLessons() {
+    return t("stageShowLessons");
+  },
+  get stageHideLessons() {
+    return t("stageHideLessons");
+  },
+  stageProgressBar: (done: number, total: number) => t("stageProgressBar", { done, total }),
   get startHere() {
     return t("startHere");
   },
