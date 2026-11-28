@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View, useWindowDimensions, type LayoutChangeEvent } from 'react-native';
 import { router } from 'expo-router';
 import { BlurView } from 'expo-blur';
@@ -96,7 +96,9 @@ export function TranslationCard({ verseKey, anchor, scrollY, headerBottom, barTo
 
   // Under the ayah when it fits above the bar, else over it; docked under the header with no anchor.
   const y0 = anchor?.y ?? 0;
-  const below = !anchor || y0 + GAP + (cardHeight || maxHeight) < barTop;
+  // Which side is chosen where the ayah sits on screen when the card opens (or moves to a new ayah).
+  const screenY = useMemo(() => (anchor ? anchor.y - (scrollY.get() - anchor.scroll) : 0), [anchor, scrollY]);
+  const below = !anchor || screenY + GAP + (cardHeight || maxHeight) < barTop;
   const shift = useDerivedValue(() => (anchor ? scrollY.value - anchor.scroll : 0));
   const ride = useAnimatedStyle(() => {
     if (!anchor) return { transform: [{ translateY: headerBottom + 12 }] };

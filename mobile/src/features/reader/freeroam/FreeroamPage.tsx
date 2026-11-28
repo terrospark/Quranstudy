@@ -45,9 +45,10 @@ export interface FreeroamPageProps {
   /** The Recited ayah, glowing in the Glow colour; it wins over the selection. */
   playingVerseKey: string | null;
   startingVerseKey: string | null;
-  /** A tap on any word of an ayah. */
   /** The ayah tapped, and the screen y of the tap, so a card can open beside it. */
   onVersePress: (verseKey: string, pageY?: number) => void;
+  /** A tap on the paper between and around the words, which selects nothing. */
+  onBlankPress?: () => void;
   /** The ayah the reader tapped, highlighted whole. */
   selectedVerseKey?: string | null;
   fontScale?: number;
@@ -92,7 +93,15 @@ export const FreeroamPage = memo(function FreeroamPage(props: FreeroamPageProps)
   // A page that had to wait for its words fades in; one already cached appears at once.
   const entering = reduceMotion || !query.isFetchedAfterMount ? undefined : FadeIn.duration(220);
   return (
-    <View testID={`freeroam-page-${pageNumber}`} style={{ width, backgroundColor: style.page }}>
+    // The words claim their own taps first, so this only hears the margins and the gaps between lines.
+    // Not an accessibility element: VoiceOver reads the words inside, not one big button.
+    <Pressable
+      testID={`freeroam-page-${pageNumber}`}
+      accessible={false}
+      onPress={props.onBlankPress}
+      disabled={!props.onBlankPress}
+      style={{ width, backgroundColor: style.page }}
+    >
       {loading ? (
         <PageSkeleton height={printedPageHeight(zoom, width * FIXED_PAGE_ASPECT)} lines={mushafEdition(script).gridLines} colour={style.rule} />
       ) : fixed ? (
@@ -117,7 +126,7 @@ export const FreeroamPage = memo(function FreeroamPage(props: FreeroamPageProps)
         </Animated.View>
       )}
       <PageDivider pageNumber={pageNumber} compact={isOverview(zoom)} />
-    </View>
+    </Pressable>
   );
 });
 

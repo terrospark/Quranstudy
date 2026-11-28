@@ -98,6 +98,16 @@ describe('FreeroamBar', () => {
     expect(stop).toHaveBeenCalledTimes(1);
   });
 
+  it('tells VoiceOver the Translation button is selected while the card is open', async () => {
+    type Mod = { $type: string; params: unknown[] };
+    const traits = () =>
+      ((screen.getByRole('button', { name: 'Translation' }).props.modifiers ?? []) as Mod[]).find((m) => m.$type === 'accessibilityAddTraits')?.params[0];
+    const { rerender } = await render(bar());
+    expect(traits()).toBeUndefined();
+    await rerender(bar({ translation: { open: true, toggle } }));
+    expect(traits()).toContain('isSelected');
+  });
+
   it('puts Translation where Share stood, and it opens and closes the card', async () => {
     await render(bar());
     expect(screen.queryByRole('button', { name: 'Share' })).toBeNull();

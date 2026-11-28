@@ -1,5 +1,6 @@
 import { Button, Image, Text, VStack } from '@expo/ui/swift-ui';
 import {
+  accessibilityAddTraits,
   accessibilityLabel,
   background,
   buttonStyle,
@@ -27,7 +28,10 @@ export const BAR_MARGIN = 12;
 function BarButton({ symbol, label, onPress, active, palette }: { symbol: SFSymbol; label: string; onPress: () => void; active?: boolean; palette: ChromePalette }) {
   const { ink, inkSoft } = palette;
   return (
-    <Button onPress={onPress} modifiers={[buttonStyle('plain'), accessibilityLabel(label), frame({ maxWidth: Infinity })]}>
+    <Button
+      onPress={onPress}
+      modifiers={[buttonStyle('plain'), accessibilityLabel(label), ...(active ? [accessibilityAddTraits(['isSelected'])] : []), frame({ maxWidth: Infinity })]}
+    >
       <VStack
         spacing={3}
         modifiers={[frame({ maxWidth: Infinity }), padding({ vertical: 6 }), ...(active ? [background(palette.active), cornerRadius(18)] : [])]}

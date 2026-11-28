@@ -123,6 +123,8 @@ export function FreeroamReader({
     },
     [position.page],
   );
+  // Tapping the paper outside any ayah puts the card away; it never selects anything.
+  const closeCard = useCallback(() => setCardOpen(false), []);
   // A new zoom reflows every line, so the tap point no longer marks the ayah: dock the card instead.
   const [anchorZoom, setAnchorZoom] = useState(zoom);
   if (anchorZoom !== zoom) {
@@ -193,6 +195,7 @@ export function FreeroamReader({
     away: recitedAway,
     checkInView: checkRecitedInView,
     returnToRecited,
+    recitedMiddle,
   } = useRecitedAyah({
     script,
     listRef: listRef as never,
@@ -237,7 +240,14 @@ export function FreeroamReader({
   // The card reads the Recited ayah while recitation plays, else the Selected ayah, else the Ayah in view;
   // only a Selected ayah anchors it (and lights the spotlight) beside its own lines.
   const cardVerseKey = recitedVerseKey ?? tappedVerseKey ?? `${inViewChapter || chapter}:${inViewVerse ?? 1}`;
-  const liveAnchor = !recitedVerseKey && tappedVerseKey ? cardAnchor : null;
+  // The Recited ayah anchors the card too once its page is measured, so the spotlight follows recitation.
+  const recitedAnchor = useMemo<CardAnchor | null>(() => {
+    if (!cardOpen || !recitedVerseKey) return null;
+    const middle = recitedMiddle();
+    // In content coordinates (as if unscrolled): the card subtracts the live scroll as it rides.
+    return middle === null ? null : { y: middle, scroll: 0 };
+  }, [cardOpen, recitedVerseKey, recitedMiddle]);
+  const liveAnchor = recitedVerseKey ? recitedAnchor : tappedVerseKey ? cardAnchor : null;
   const barTop = windowHeight - bottom;
   // Once its ayah scrolls out from between the header and the bar, the card has nothing to explain.
   useEffect(() => {
@@ -296,10 +306,11 @@ export function FreeroamReader({
         startingVerseKey={startingVerseKey}
         selectedVerseKey={tapped?.verseKey ?? null}
         onVersePress={handleVersePress}
+        onBlankPress={closeCard}
         fontScale={fontScale}
       />
     ),
-    [zoom, width, script, tajweed, readerStyle, highlightStyle, playingVerseKey, startingVerseKey, tapped, handleVersePress, fontScale],
+    [zoom, width, script, tajweed, readerStyle, highlightStyle, playingVerseKey, startingVerseKey, tapped, handleVersePress, closeCard, fontScale],
   );
 
   const shownChapter = inViewChapter || chapter;
@@ -371,7 +382,7 @@ export function FreeroamReader({
           palette={palette}
           style={style}
           hidden={hudZoom !== null}
-          onClose={() => setCardOpen(false)}
+          onClose={closeCard}
         />
       )}
       {recitedVerseKey && recitedAway && (

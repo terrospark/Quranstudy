@@ -1357,6 +1357,21 @@ describe('user-friendly reader controls', () => {
     expect(screen.queryByTestId('translation-card')).toBeNull();
   });
 
+  it('puts the Translation card away when the paper outside any ayah is tapped', async () => {
+    useReaderSettings.setState({ layout: 'freeroam' });
+    (useChapters as jest.Mock).mockReturnValue({ data: [baqarah], isLoading: false, error: null });
+    (useVerses as jest.Mock).mockReturnValue({ data: baqarahVerses, isLoading: false, error: null, refetch: jest.fn() });
+    (useVersesByPage as jest.Mock).mockImplementation(onEveryPage(baqarahVerses, 2));
+    await render(wrap(<ReaderScreen chapter={2} />));
+
+    await fireEvent.press(screen.getAllByRole('button', { name: 'Translation' })[0]);
+    expect(screen.getByTestId('translation-card')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('freeroam-page-2'));
+    expect(screen.queryByTestId('translation-card')).toBeNull();
+    // A tap on the paper selects nothing.
+    expect(StyleSheet.flatten(screen.getByTestId('mushaf-word-surface-2:2:1').props.style)?.backgroundColor).toBe('transparent');
+  });
+
   it('opens Freeroam at the page of the requested ayah', async () => {
     useReaderSettings.setState({ layout: 'freeroam' });
     (useChapters as jest.Mock).mockReturnValue({ data: [baqarah], isLoading: false, error: null });

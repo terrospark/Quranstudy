@@ -66,6 +66,14 @@ export function useRecitedAyah({ script, listRef, offsetRef, viewTop, viewBottom
     return (list.getFirstItemOffset?.() ?? 0) + layout.y + lineFraction(Math.max(0, lineIndex), lines.length) * layout.height;
   }, [recited, page, lines, listRef]);
 
+  /** The middle of the Recited ayah's first line, in scroll offset, for the Translation card to open beside. */
+  const recitedMiddle = useCallback((): number | null => {
+    const top = recitedTop();
+    const layout = page ? listRef.current?.getLayout?.(page - 1) : null;
+    if (top === null || !layout || lines.length === 0) return top;
+    return top + layout.height / lines.length / 2;
+  }, [recitedTop, page, lines.length, listRef]);
+
   const scrollToRecited = useCallback(() => {
     const list = listRef.current;
     if (!list || !page) return;
@@ -120,5 +128,5 @@ export function useRecitedAyah({ script, listRef, offsetRef, viewTop, viewBottom
   }, [scrollToRecited]);
 
   // With nothing being recited there is nothing to return to, whatever the last check said.
-  return { recitedVerseKey: recited, noteUserDrag, away: recited ? away : null, checkInView, returnToRecited };
+  return { recitedVerseKey: recited, noteUserDrag, away: recited ? away : null, checkInView, returnToRecited, recitedMiddle };
 }
