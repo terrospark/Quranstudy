@@ -1,7 +1,16 @@
-import { StyleSheet, View, type LayoutChangeEvent } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Pressable, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
+import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { create } from 'zustand';
 import { copy } from '../../copy';
-import { Segmented } from '../../ui/Segmented';
+import { haptics } from '../../haptics';
+import { withAlpha } from '../../theme/contrast';
+import { useJariya } from '../../theme/theme';
+import { MAX_FONT_SCALE } from '../../theme/type';
+import { useA11y } from '../../ui/a11y';
+import { AccessibleText as Text } from '../../ui/AccessibleText';
+import { chromePalette } from './freeroam/chromePalette';
+import { getMushafStyle } from './mushafStyles';
 import { useReaderSettings, type ReaderLayout } from './readerSettings';
 
 /** Least room the switch takes under the reader's header: a 44 pt cell inside its track. */
@@ -35,6 +44,8 @@ export function setReadingPlaceSource(source: (() => ReadingPlace | null) | null
 
 /** Change how the Quran is read, remembering the ayah in view so the new mode opens on it. */
 export function changeReadingMode(next: ReaderLayout) {
+  // Choosing the mode already open must not drop the place an earlier switch carried.
+  if (next === useReaderSettings.getState().layout) return;
   useReadingMode.setState({ carried: placeSource?.() ?? null });
   useReaderSettings.getState().setLayout(next);
 }
@@ -64,21 +75,137 @@ export const readingModes = (): { value: ReaderLayout; label: string }[] => [
   { value: 'freeroam', label: copy.readerModeFreeroam },
 ];
 
+/** The colours of the switch, taken from the bar it sits on so it reads as part of that bar. */
+export interface ModeSwitchTone {
+  track: string;
+  border: string;
+  thumb: string;
+  ink: string;
+  inkSelected: string;
+  /** Which system scheme the native control draws in. */
+  scheme: 'light' | 'dark';
+  /** The native control's accent. */
+  seed: string;
+}
+
+/**
+ * Study sits on the app's own bar, the Mushaf on its paper and ink, Free roam on glass stained in
+ * the Mushaf style's colour. One switch on three surfaces, so changing mode never leaves a control
+ * from the screen before.
+ */
+export function useModeSwitchTone(): ModeSwitchTone {
+  const j = useJariya();
+  const layout = useReaderSettings((s) => s.layout);
+  const style = getMushafStyle(useReaderSettings((s) => s.mushafStyle));
+  if (layout === 'freeroam') {
+    const p = chromePalette(style);
+    return { track: p.strip, border: p.active, thumb: p.active, ink: p.ink, inkSelected: p.ink, scheme: p.scheme, seed: p.ink };
+  }
+  if (layout === 'mushaf') {
+    return {
+      track: withAlpha(style.ink, style.isDark ? 0.08 : 0.05),
+      border: style.pillBorder,
+      thumb: style.page,
+      ink: style.muted,
+      inkSelected: style.ink,
+      scheme: style.isDark ? 'dark' : 'light',
+      seed: style.play,
+    };
+  }
+  return { track: j.surface, border: j.outline, thumb: j.card, ink: j.muted, inkSelected: j.ink, scheme: j.dark ? 'dark' : 'light', seed: j.accent };
+}
+
+const PAD = 3;
+const GAP = 3;
+
 const measured = (event: LayoutChangeEvent) => {
   const height = Math.max(MODE_SWITCH_HEIGHT, Math.ceil(event.nativeEvent.layout.height));
   if (height !== useReadingMode.getState().height) useReadingMode.setState({ height });
 };
 
+interface Props {
+  /** Free roam floats the switch in its own row of the header, with no outer padding of its own. */
+  bare?: boolean;
+}
+
 /** Study, Mushaf or Free roam: one touch changes how the same place in the Quran is read. */
-export function ReadingModeSwitch() {
+export function ReadingModeSwitch({ bare }: Props = {}) {
   const layout = useReaderSettings((s) => s.layout);
+  const tone = useModeSwitchTone();
+  const { reduceMotion } = useA11y();
+  const modes = readingModes();
+  const index = Math.max(0, modes.findIndex((m) => m.value === layout));
+  const [trackWidth, setTrackWidth] = useState(0);
+  const cell = trackWidth > 0 ? (trackWidth - 2 * PAD - (modes.length - 1) * GAP) / modes.length : 0;
+
+  // The thumb slides to the chosen mode, so the change answers the touch that made it.
+  const x = useSharedValue(index);
+  useEffect(() => {
+    x.value = reduceMotion ? index : withTiming(index, { duration: 240, easing: Easing.out(Easing.cubic) });
+  }, [index, reduceMotion, x]);
+  const step = cell + GAP;
+  const thumbMotion = useAnimatedStyle(() => ({ transform: [{ translateX: x.value * step }] }), [step]);
+
   return (
-    <View testID="reading-mode-switch" onLayout={measured} style={styles.wrap}>
-      <Segmented label={copy.readingMode} hideLabel options={readingModes()} value={layout} onChange={changeReadingMode} />
+    <View testID="reading-mode-switch" onLayout={measured} style={bare ? styles.bare : styles.wrap}>
+      <View
+        accessibilityRole="radiogroup"
+        accessibilityLabel={copy.readingMode}
+        onLayout={(e) => setTrackWidth(e.nativeEvent.layout.width)}
+        style={[styles.track, { backgroundColor: tone.track, borderColor: tone.border }]}
+      >
+        {cell > 0 && (
+          <Animated.View
+            pointerEvents="none"
+            testID="reading-mode-thumb"
+            style={[styles.thumb, { width: cell, backgroundColor: tone.thumb }, thumbMotion]}
+          />
+        )}
+        {modes.map((m) => {
+          const selected = m.value === layout;
+          return (
+            <Pressable
+              key={m.value}
+              accessibilityRole="radio"
+              accessibilityState={{ selected }}
+              onPress={() => {
+                if (selected) return;
+                void haptics.select();
+                changeReadingMode(m.value);
+              }}
+              style={styles.segment}
+            >
+              <Text
+                maxFontSizeMultiplier={MAX_FONT_SCALE}
+                style={[styles.text, selected && styles.textSelected, { color: selected ? tone.inkSelected : tone.ink }]}
+              >
+                {m.label}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  wrap: { minHeight: MODE_SWITCH_HEIGHT, paddingHorizontal: 12, justifyContent: 'center' },
+  wrap: { minHeight: MODE_SWITCH_HEIGHT, paddingHorizontal: 12, paddingBottom: 4, justifyContent: 'center' },
+  bare: { justifyContent: 'center' },
+  track: { flexDirection: 'row', borderWidth: StyleSheet.hairlineWidth, borderRadius: 999, padding: PAD, gap: GAP },
+  thumb: {
+    position: 'absolute',
+    top: PAD,
+    bottom: PAD,
+    left: PAD,
+    borderRadius: 999,
+    shadowColor: '#000',
+    shadowOpacity: 0.08,
+    shadowRadius: 6,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 1,
+  },
+  segment: { flex: 1, minHeight: 44, borderRadius: 999, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
+  text: { fontFamily: 'Inter-Medium', fontSize: 14, textAlign: 'center' },
+  textSelected: { fontFamily: 'Inter-SemiBold' },
 });

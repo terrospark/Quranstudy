@@ -22,8 +22,9 @@ import { ReturnPill } from './freeroam/ReturnPill';
 import { chromePalette } from './freeroam/chromePalette';
 import { INDOPAK_16_EDITION, MADANI_EDITION, convertPage, mushafEdition, pageForLocation, type MushafEditionId } from './mushafEditions';
 import { getMushafStyle } from './mushafStyles';
-import { ReadingModeSwitch, setReadingPlaceSource, useModeSwitchHeight } from './ReadingModeSwitch';
-import { ReadingModeSwitchSwift } from './swift/ReadingModeSwitchSwift';
+import { setReadingPlaceSource, useModeSwitchHeight } from './ReadingModeSwitch';
+import { HEADER_BAR_HEIGHT, HEADER_GAP } from './freeroam/FreeroamHeaderSwift';
+import { MODE_CAPSULE_HEIGHT } from './swift/ReadingModeSwitchSwift';
 import { swiftUIScreens } from '../../ui/swift/available';
 import { useReaderSettings, type HighlightStyle, type Script } from './readerSettings';
 
@@ -119,7 +120,11 @@ export function FreeroamReader({
   const { compact, onOffset, reveal } = useAdaptiveChrome();
   const { onViewableChange } = position;
   const modeSwitchHeight = useModeSwitchHeight();
-  const headerHeight = insets.top + HEADER_ESTIMATE + modeSwitchHeight;
+  // The glass bar and the switch capsule under it have fixed sizes, so the line under them is exact;
+  // the plain strip grows with the switch's measured height.
+  const headerHeight = swiftUIScreens()
+    ? insets.top + 6 + HEADER_BAR_HEIGHT + HEADER_GAP + MODE_CAPSULE_HEIGHT + 8
+    : insets.top + HEADER_ESTIMATE + modeSwitchHeight;
   // The line the header and Play read: just under the open header, or under the compact capsule.
   const probeTop = compact ? insets.top + COMPACT_HEADER : headerHeight;
   // Finds the page under that line from the list's measured page layouts, and how far down it the line is.
@@ -300,9 +305,8 @@ export function FreeroamReader({
           onSearch={onSearch}
           compact={compact}
           onReveal={reveal}
+          modeSwitch
         />
-        {/* Under the open header only: reading on tucks it away with the rest. */}
-        {!compact && (swiftUIScreens() ? <ReadingModeSwitchSwift /> : <ReadingModeSwitch />)}
       </View>
       <View style={styles.bar} pointerEvents="box-none">
         <FreeroamBar

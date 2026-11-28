@@ -9,6 +9,7 @@ import { getMushafStyle } from '../mushafStyles';
 import { useReaderSettings } from '../readerSettings';
 import { chromePalette, type ChromePalette } from './chromePalette';
 import { FreeroamHeaderSwift } from './FreeroamHeaderSwift';
+import { ReadingModeSwitch } from '../ReadingModeSwitch';
 import { Slide } from './Slide';
 import { TopScrim } from './TopScrim';
 
@@ -28,6 +29,8 @@ interface Props {
   compact?: boolean;
   /** Opens the header again from its compact capsule. */
   onReveal?: () => void;
+  /** Carries the Study / Mushaf / Free roam switch under the bar, tucking away with it. */
+  modeSwitch?: boolean;
 }
 
 /** What each header view is given: the props, the Mushaf style's bar colours and a compact flag that is always set. */
@@ -50,13 +53,14 @@ function Pill({ testID, label, onPress, fill, border, ink }: { testID: string; l
 }
 
 /** Where glass is not available: a solid strip, which slides away as the compact capsule slides in. */
-function FreeroamHeaderNative({ page, juz, chapterName, palette, compact, onBack, onOpenJuz, onOpenPage, onOpenSurah, onSwitchLayout, onSearch, onReveal }: FreeroamHeaderViewProps) {
+function FreeroamHeaderNative({ page, juz, chapterName, palette, compact, onBack, onOpenJuz, onOpenPage, onOpenSurah, onSearch, onReveal, modeSwitch }: FreeroamHeaderViewProps) {
   const insets = useSafeAreaInsets();
   const { strip, ink, active: fill, inkSoft: border } = palette;
   return (
     <View testID="freeroam-header" pointerEvents="box-none">
-      <Slide shown={!compact} offset={-(insets.top + 80)}>
-        <View style={[styles.strip, { paddingTop: insets.top + 6, backgroundColor: strip }]}>
+      <Slide shown={!compact} offset={-(insets.top + 140)}>
+        <View style={[styles.sheet, { paddingTop: insets.top + 6, backgroundColor: strip }]}>
+        <View style={styles.strip}>
           <Pressable accessibilityRole="button" accessibilityLabel={copy.readerBack} onPress={onBack} style={styles.back}>
             <Icon name="back" color={ink} size={20} />
           </Pressable>
@@ -73,6 +77,13 @@ function FreeroamHeaderNative({ page, juz, chapterName, palette, compact, onBack
           <Pressable accessibilityRole="button" accessibilityLabel={copy.readerClose} onPress={onBack} style={styles.back}>
             <Icon name="close" color={ink} size={20} />
           </Pressable>
+        </View>
+        {/* The switch is part of the strip, in its colours, so it never floats loose over the page. */}
+        {modeSwitch && (
+          <View style={styles.modeRow}>
+            <ReadingModeSwitch bare />
+          </View>
+        )}
         </View>
       </Slide>
       <Slide shown={compact} offset={-(insets.top + 60)} style={[styles.compactRow, { top: insets.top + 6 }]}>
@@ -104,7 +115,9 @@ export const FreeroamHeader = memo(function FreeroamHeader({ compact = false, on
 });
 
 const styles = StyleSheet.create({
-  strip: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, paddingBottom: 10 },
+  sheet: { paddingBottom: 10, gap: 8 },
+  strip: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12 },
+  modeRow: { paddingHorizontal: 12 },
   back: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
   pills: { flex: 1, flexDirection: 'row', gap: 8 },
   pill: { flexShrink: 1, minHeight: 32, paddingHorizontal: 14, borderRadius: 16, borderWidth: StyleSheet.hairlineWidth, alignItems: 'center', justifyContent: 'center' },
