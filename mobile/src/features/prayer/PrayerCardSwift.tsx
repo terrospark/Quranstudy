@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { Divider, HStack, Image, Spacer, Text, VStack } from '@expo/ui/swift-ui';
+import { Divider, HStack, Image, RNHostView, Spacer, Text, VStack } from '@expo/ui/swift-ui';
 import { background, clipShape, cornerRadius, foregroundStyle, frame, lineLimit, minimumScaleFactor, padding } from '@expo/ui/swift-ui/modifiers';
 import { copy } from '../../copy';
 import { haptics } from '../../haptics';
@@ -10,6 +10,7 @@ import { usePrayerNotificationSync } from './usePrayerNotificationSync';
 import { formatPrayerTime, METHOD_SPECS, PRAYER_NAMES, type PrayerName } from './times';
 import { prayerTileColours } from './colours';
 import { usePrayerSettings } from './settings';
+import { PrayerBackdrop } from './PrayerBackdrop';
 
 /** Prayer times on Today: the next prayer leads, the five times sit in one row, the night times close it. */
 export function PrayerCardSwift() {
@@ -30,7 +31,14 @@ export function PrayerCardSwift() {
     : [];
 
   return (
-    <SwiftCard testID="prayer-card-swift">
+    <SwiftCard
+      testID="prayer-card-swift"
+      backdrop={
+        <RNHostView>
+          <PrayerBackdrop times={prayer.times} />
+        </RNHostView>
+      }
+    >
       <HStack alignment="center" spacing={8}>
         <VStack alignment="leading" spacing={2}>
           <Text modifiers={[swiftFont('uiMedium', 13), foregroundStyle(j.muted)]}>Next prayer</Text>

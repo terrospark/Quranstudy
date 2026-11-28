@@ -12,6 +12,7 @@ import { usePrayerNotificationSync } from './usePrayerNotificationSync';
 import { formatPrayerTime, METHOD_SPECS, PRAYER_NAMES, type PrayerName } from './times';
 import { prayerTileColours } from './colours';
 import { usePrayerSettings } from './settings';
+import { PrayerBackdrop } from './PrayerBackdrop';
 
 export function PrayerCard() {
   const j = useJariya();
@@ -33,6 +34,7 @@ export function PrayerCard() {
 
   return (
     <Card testID="prayer-card" style={styles.card}>
+      <PrayerBackdrop times={prayer.times} />
       <View style={styles.heading}>
         <View style={styles.headingText}>
           <Text style={[styles.eyebrow, { color: j.muted }]}>Next prayer</Text>

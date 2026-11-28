@@ -30,7 +30,7 @@ import { SwiftButton, SwiftCard, SwiftError, SwiftLoading, swiftFont } from '../
 
 const PASSAGE_ERROR = "Couldn't load today's passage.";
 const WEEK = 7;
-const HERO_RADIUS = 24;
+const HERO_RADIUS = 22;
 
 interface Props {
   learnerId: string;
@@ -98,8 +98,8 @@ export function PortionHeroSwift({ learnerId, state, error, onRetry, dueCount = 
       <VStack
         testID="your-stream"
         alignment="leading"
-        spacing={10}
-        modifiers={[padding({ top: 16, leading: 16, trailing: 16, bottom: 14 }), frame({ maxWidth: Infinity, alignment: 'leading' })]}
+        spacing={8}
+        modifiers={[padding({ top: 14, leading: 14, trailing: 14, bottom: 12 }), frame({ maxWidth: Infinity, alignment: 'leading' })]}
       >
         {children}
       </VStack>
@@ -153,7 +153,7 @@ export function PortionHeroSwift({ learnerId, state, error, onRetry, dueCount = 
           </HStack>
         </HStack>
         <VStack alignment="leading" spacing={6}>
-          <Text modifiers={[swiftFont('display', 20), ink]}>{view.read}</Text>
+          <Text modifiers={[swiftFont('display', 18), ink]}>{view.read}</Text>
           {view.streak ? <Text modifiers={[swiftFont('ui', 13), soft]}>{view.streak}</Text> : null}
           {view.detail ? <Text modifiers={[swiftFont('ui', 13), soft]}>{view.detail}</Text> : null}
         </VStack>
@@ -181,14 +181,14 @@ export function PortionHeroSwift({ learnerId, state, error, onRetry, dueCount = 
           {/* Amiri Quran carries tall marks above and below the line: the generous line height keeps them clear. */}
           <RNText
             accessibilityLanguage="ar"
-            style={{ fontFamily: 'AmiriQuran', fontSize: 24, lineHeight: 54, textAlign: 'center', writingDirection: 'rtl', color: c.ink }}
+            style={{ fontFamily: 'AmiriQuran', fontSize: 21, lineHeight: 48, textAlign: 'center', writingDirection: 'rtl', color: c.ink }}
           >
             {view.arabic}
           </RNText>
         </RNHostView>
       ) : null}
       <VStack alignment="leading" spacing={4}>
-        <Text modifiers={[swiftFont('display', 19), ink]}>{view.title}</Text>
+        <Text modifiers={[swiftFont('display', 17), ink]}>{view.title}</Text>
         {view.detail ? <Text modifiers={[swiftFont('ui', 13), soft]}>{view.detail}</Text> : null}
       </VStack>
       {done > 0 ? (
