@@ -4,8 +4,6 @@ export type Family =
   | 'lapis'
   | 'pearl'
   | 'aurora'
-  | 'desertSand'
-  | 'arcticPearl'
   | 'solarEclipse'
   | 'noor'
   | 'nightGold'
@@ -395,7 +393,7 @@ interface NoorSpec {
   metal: string;
   /** Metal dark or light enough to be text. */
   metalText: string;
-  /** Supporting accent (lavender, silver, sandstone…), used for the third stream. */
+  /** Supporting accent (lavender, silver, copper…), used for the third stream. */
   support: string;
   /** Faint wash of the metal, for badges and highlights. */
   wash: string;
@@ -523,74 +521,6 @@ const auroraDark = noorTheme({
   wash: '#33243E',
 });
 
-/** Desert Sand: warm beige, sandstone and bronze. */
-const sandLight = noorTheme({
-  family: 'desertSand',
-  dark: false,
-  bg: '#F3EBDD',
-  card: '#FBF6EC',
-  border: '#E1D3BC',
-  ink: '#2A2118',
-  soft: '#4E4234',
-  muted: '#655847',
-  accent: '#7C4C1C',
-  buttonInk: '#FFFFFF',
-  metal: '#B8873F',
-  metalText: '#74501B',
-  support: '#8F6A4A',
-  wash: '#F0E0C4',
-});
-const sandDark = noorTheme({
-  family: 'desertSand',
-  dark: true,
-  bg: '#1C1611',
-  card: '#28201A',
-  border: '#3E3227',
-  ink: '#F3EADB',
-  soft: '#D6C9B4',
-  muted: '#ADA18A',
-  accent: '#DBA86D',
-  buttonInk: '#1C1611',
-  metal: '#D9A15A',
-  metalText: '#DFAE6E',
-  support: '#C9A27E',
-  wash: '#35281B',
-});
-
-/** Arctic Pearl: soft white, silver and muted lilac. */
-const arcticLight = noorTheme({
-  family: 'arcticPearl',
-  dark: false,
-  bg: '#F6F6F9',
-  card: '#FFFFFF',
-  border: '#E2E2EA',
-  ink: '#1A1B22',
-  soft: '#3F4150',
-  muted: '#5A5C6B',
-  accent: '#674D8C',
-  buttonInk: '#FFFFFF',
-  metal: '#A8A9B6',
-  metalText: '#585A68',
-  support: '#7B7290',
-  wash: '#ECE8F3',
-});
-const arcticDark = noorTheme({
-  family: 'arcticPearl',
-  dark: true,
-  bg: '#121318',
-  card: '#1C1D24',
-  border: '#2F313B',
-  ink: '#F1F1F5',
-  soft: '#CECFD9',
-  muted: '#A4A6B4',
-  accent: '#C8B7E7',
-  buttonInk: '#121318',
-  metal: '#C3C4CF',
-  metalText: '#CFD0DA',
-  support: '#B9AED3',
-  wash: '#262431',
-});
-
 /** Solar Eclipse: dark charcoal, copper and warm gold. */
 const eclipseLight = noorTheme({
   family: 'solarEclipse',
@@ -662,8 +592,6 @@ const bases: Record<Family, { light: Base | FullBase; dark: Base | FullBase }> =
   lapis: { light: lapisLight, dark: lapisDark },
   pearl: { light: pearlLight, dark: pearlDark },
   aurora: { light: auroraLight, dark: auroraDark },
-  desertSand: { light: sandLight, dark: sandDark },
-  arcticPearl: { light: arcticLight, dark: arcticDark },
   solarEclipse: { light: eclipseLight, dark: eclipseDark },
 };
 

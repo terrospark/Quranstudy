@@ -21,8 +21,6 @@ export const VALID_FAMILIES: readonly Family[] = [
   'lapis',
   'pearl',
   'aurora',
-  'desertSand',
-  'arcticPearl',
   'solarEclipse',
   'noor',
   'nightGold',

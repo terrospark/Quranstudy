@@ -117,8 +117,6 @@ it('lists Lapis first among the themes and still lets Paper be chosen', async ()
     'Lapis',
     'Pearl & Obsidian',
     'Aurora',
-    'Desert Sand',
-    'Arctic Pearl',
     'Solar Eclipse',
     'Noor',
     'Night & Gold',

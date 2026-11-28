@@ -14,10 +14,6 @@ const variants: [Family, boolean][] = [
   ['pearl', false],
   ['aurora', true],
   ['aurora', false],
-  ['desertSand', true],
-  ['desertSand', false],
-  ['arcticPearl', true],
-  ['arcticPearl', false],
   ['solarEclipse', true],
   ['solarEclipse', false],
 ];
