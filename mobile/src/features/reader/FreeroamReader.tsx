@@ -20,6 +20,9 @@ import { useRecitedAyah } from './freeroam/useRecitedAyah';
 import { useTimedAutoScroll } from './freeroam/useTimedAutoScroll';
 import { ReturnPill } from './freeroam/ReturnPill';
 import { chromePalette } from './freeroam/chromePalette';
+import { PrototypeSwitcher, TranslationCardPrototype, useCardVariant } from './freeroam/translationCard.prototype';
+import { Alert } from 'react-native';
+import { useSharedValue } from 'react-native-reanimated';
 import { INDOPAK_16_EDITION, MADANI_EDITION, convertPage, mushafEdition, pageForLocation, type MushafEditionId } from './mushafEditions';
 import { getMushafStyle } from './mushafStyles';
 import { setReadingPlaceSource, useModeSwitchHeight } from './ReadingModeSwitch';
@@ -104,17 +107,25 @@ export function FreeroamReader({
   const { reduceMotion } = useA11y();
   const { zoom, hudZoom, gesture, previewStyle, onLayout } = usePinchReflow();
   const [tapped, setTapped] = useState<{ verseKey: string; page: number } | null>(null);
+  // PROTOTYPE: the Translation card, where it was opened, and the scroll it rides on.
+  const cardVariant = useCardVariant();
+  const [cardOpen, setCardOpen] = useState(false);
+  const [cardAnchor, setCardAnchor] = useState<{ y: number | null; scroll: number }>({ y: null, scroll: 0 });
+  const scrollY = useSharedValue(0);
   // Tapping an ayah selects it, lighting the whole ayah; tapping it again, or another, moves on.
   const handleVersePress = useCallback(
-    (verseKey: string) => {
+    (verseKey: string, y?: number) => {
       void haptics.select();
       setTapped((previous) => (previous?.verseKey === verseKey ? null : { verseKey, page: position.page }));
+      setCardAnchor({ y: y ?? null, scroll: offsetRef.current });
     },
     [position.page],
   );
 
   const listRef = useRef<React.ComponentRef<typeof FlashList<number>>>(null);
   const offsetRef = useRef(0);
+  // PROTOTYPE: a new zoom reflows the page, so the tap point is stale; re-anchor under the header.
+  useEffect(() => setCardAnchor({ y: null, scroll: offsetRef.current }), [zoom]);
   const [contentHeight, setContentHeight] = useState(0);
   // Reading on down tucks the header and bar away; pulling up, or reaching the top, brings them back.
   const { compact, onOffset, reveal } = useAdaptiveChrome();
@@ -149,13 +160,14 @@ export function FreeroamReader({
   const checkRecitedRef = useRef<() => void>(() => {});
   const onScroll = useCallback((event: NativeSyntheticEvent<NativeScrollEvent>) => {
     offsetRef.current = event.nativeEvent.contentOffset.y;
+    scrollY.value = offsetRef.current;
     onOffset(offsetRef.current);
     probe();
     checkRecitedRef.current();
     const next = event.nativeEvent.contentSize.height;
     // Pages are measured as they scroll in, so the total drifts; only a real change is worth a render.
     setContentHeight((previous) => (Math.abs(next - previous) > next * 0.02 ? next : previous));
-  }, [onOffset, probe]);
+  }, [onOffset, probe, scrollY]);
   // Juz are uneven in pages, so a juz's height is its share of the pages times the whole scroll.
   const juzStart = edition.juzStartPages;
   const juzIndex = Math.max(0, juzStart.findLastIndex((start) => start <= position.page));
@@ -318,8 +330,35 @@ export function FreeroamReader({
           autoScroll={autoScroll}
           compact={compact}
           onPlay={onPlay}
+          translation={{
+            open: cardOpen,
+            toggle: () => {
+              void haptics.select();
+              if (!cardOpen) setCardAnchor((a) => (tapped ? a : { y: null, scroll: offsetRef.current }));
+              setCardOpen((o) => !o);
+            },
+          }}
         />
       </View>
+      {cardOpen && (
+        <TranslationCardPrototype
+          variant={cardVariant}
+          // While recitation plays the card follows the Recited ayah; otherwise the Selected ayah, else the Ayah in view.
+          verseKey={recitedVerseKey ?? tappedVerseKey ?? `${inViewChapter || chapter}:${inViewVerse ?? 1}`}
+          palette={palette}
+          page={style.page}
+          ink={style.ink}
+          isDark={style.isDark}
+          anchorY={recitedVerseKey ? null : cardAnchor.y}
+          scrollAtOpen={recitedVerseKey ? offsetRef.current : cardAnchor.scroll}
+          scrollY={scrollY}
+          headerBottom={headerHeight}
+          barTop={windowHeight - bottom}
+          onClose={() => setCardOpen(false)}
+          onShare={() => Alert.alert('Share', 'Prototype: shares this ayah card.')}
+        />
+      )}
+      <PrototypeSwitcher top={insets.top + 2} />
       {recitedVerseKey && recitedAway && (
         <ReturnPill
           verseKey={recitedVerseKey}

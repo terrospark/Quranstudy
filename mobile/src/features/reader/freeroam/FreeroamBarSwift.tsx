@@ -44,7 +44,7 @@ function BarButton({ symbol, label, onPress, active, palette }: { symbol: SFSymb
  * capsule with just Play and Auto Scroll (and the time left, while it scrolls), and Auto Scroll's
  * pace controls float above while the bar is open.
  */
-export function FreeroamBarSwift({ palette, compact, juzRemaining, autoScroll, actions }: FreeroamBarViewProps) {
+export function FreeroamBarSwift({ palette, compact, juzRemaining, autoScroll, actions, translation }: FreeroamBarViewProps) {
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const { strip, ink, inkSoft, scheme } = palette;
@@ -85,7 +85,11 @@ export function FreeroamBarSwift({ palette, compact, juzRemaining, autoScroll, a
             active={autoScroll.running}
             onPress={() => (autoScroll.running ? autoScroll.stop() : autoScroll.start())}
           />
-          <BarButton symbol="square.and.arrow.up" label={copy.freeroamShare} onPress={actions.share} palette={palette} />
+          {translation ? (
+            <BarButton symbol="character.bubble" label="Translation" active={translation.open} onPress={translation.toggle} palette={palette} />
+          ) : (
+            <BarButton symbol="square.and.arrow.up" label={copy.freeroamShare} onPress={actions.share} palette={palette} />
+          )}
           <BarButton symbol="text.book.closed" label={copy.tafsir} onPress={actions.openTafsir} palette={palette} />
           <BarButton symbol="ellipsis" label={copy.readerMore} onPress={actions.more} palette={palette} />
         </GlassHost>
