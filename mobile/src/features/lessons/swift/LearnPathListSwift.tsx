@@ -1,7 +1,20 @@
 import { router } from 'expo-router';
 import { Text as RNText } from 'react-native';
-import { HStack, Image, RNHostView, Spacer, Text, VStack } from '@expo/ui/swift-ui';
-import { foregroundStyle } from '@expo/ui/swift-ui/modifiers';
+import { Button, HStack, Image, RNHostView, Spacer, Text, VStack } from '@expo/ui/swift-ui';
+import {
+  accessibilityLabel,
+  background,
+  buttonBorderShape,
+  buttonStyle,
+  controlSize,
+  cornerRadius,
+  foregroundStyle,
+  frame,
+  multilineTextAlignment,
+  padding,
+  tint,
+} from '@expo/ui/swift-ui/modifiers';
+import { heroColours } from '../../today/heroColours';
 import { copy } from '../../../copy';
 import { haptics } from '../../../haptics';
 import { useJariya } from '../../../theme/theme';
@@ -78,35 +91,72 @@ function Tile({ title, sub, symbol, route }: { title: string; sub: string | null
   const j = useJariya();
   return (
     <SwiftCard label={sub ? `${title}, ${sub}` : title} onPress={() => go(route)}>
-      <Image systemName={symbol as never} size={20} color={j.accent} />
-      <Text modifiers={[swiftFont('uiSemiBold', 17), foregroundStyle(j.ink)]}>{title}</Text>
-      {sub ? <Text modifiers={[swiftFont('ui', 14), foregroundStyle(j.soft)]}>{sub}</Text> : null}
+      <VStack alignment="leading" spacing={6}>
+        <Image systemName={symbol as never} size={20} color={j.accent} />
+        <Text modifiers={[swiftFont('display', 17), foregroundStyle(j.ink)]}>{title}</Text>
+        {sub ? <Text modifiers={[swiftFont('ui', 13), foregroundStyle(j.soft)]}>{sub}</Text> : null}
+      </VStack>
     </SwiftCard>
+  );
+}
+
+/** A number in a circle: filled for the stage in progress, plain otherwise. */
+function NumberCircle({ n, size, fill, ink, testID }: { n: number; size: number; fill: string; ink: string; testID: string }) {
+  return (
+    <Text
+      testID={testID}
+      modifiers={[
+        swiftFont('uiSemiBold', size > 36 ? 16 : 14),
+        foregroundStyle(ink),
+        frame({ width: size, height: size }),
+        background(fill),
+        cornerRadius(size / 2),
+      ]}
+    >
+      {`${n}`}
+    </Text>
   );
 }
 
 function Stage({ stage, started, progressKnown }: { stage: LearnStage; started: boolean; progressKnown: boolean }) {
   const j = useJariya();
+  const c = heroColours(j);
   const complete = stage.total > 0 && stage.done === stage.total;
+  const current = stage.lessons.some((l) => l.isNext);
   return (
-    <VStack alignment="leading" spacing={8}>
-      <HStack>
-        <Text modifiers={[swiftFont('uiSemiBold', 13), foregroundStyle(j.goldText)]}>
-          {copy.stageNumber(stage.stage)}
-        </Text>
+    <VStack
+      testID={`stage-${stage.stage}`}
+      alignment="leading"
+      spacing={16}
+      modifiers={[
+        padding({ top: 18, bottom: 18, leading: 16, trailing: 16 }),
+        frame({ maxWidth: Infinity, alignment: 'leading' }),
+        background(j.card),
+        cornerRadius(28),
+      ]}
+    >
+      <HStack spacing={12}>
+        <NumberCircle
+          testID="stage-number"
+          n={stage.stage}
+          size={40}
+          fill={current ? c.fill : j.bg}
+          ink={current ? c.ink : j.soft}
+        />
+        <VStack alignment="leading" spacing={2}>
+          <Text modifiers={[swiftFont('uiSemiBold', 13), foregroundStyle(j.goldText)]}>{copy.stageNumber(stage.stage)}</Text>
+          <Text modifiers={[swiftFont('display', current ? 20 : 18), foregroundStyle(j.ink)]}>{stage.title}</Text>
+          {stage.coverageLabel ? (
+            <Text modifiers={[swiftFont('ui', 13), foregroundStyle(j.soft)]}>{stage.coverageLabel}</Text>
+          ) : null}
+        </VStack>
         <Spacer />
         {progressKnown ? (
-          <Text modifiers={[swiftFont('uiSemiBold', 13), foregroundStyle(complete ? j.accent : j.soft)]}>
+          <Text modifiers={[swiftFont('ui', 13), foregroundStyle(j.soft)]}>
             {complete ? copy.stageDone : copy.stageProgress(stage.done, stage.total)}
           </Text>
         ) : null}
       </HStack>
-      {stage.title ? (
-        <Text modifiers={[swiftFont('display', 22), foregroundStyle(j.ink)]}>{stage.title}</Text>
-      ) : null}
-      {stage.coverageLabel ? (
-        <Text modifiers={[swiftFont('ui', 14), foregroundStyle(j.soft)]}>{stage.coverageLabel}</Text>
-      ) : null}
       {stage.lessons.map((lesson) =>
         lesson.isNext ? (
           <NextLesson key={lesson.id} lesson={lesson} started={started} />
@@ -120,28 +170,51 @@ function Stage({ stage, started, progressKnown }: { stage: LearnStage; started: 
 
 function NextLesson({ lesson, started }: { lesson: LearnLesson; started: boolean }) {
   const j = useJariya();
+  const c = heroColours(j);
   return (
-    <SwiftCard testID="next-lesson" selected>
-      <Text modifiers={[swiftFont('uiSemiBold', 13), foregroundStyle(j.goldText)]}>
-        {started ? copy.lessonNext : copy.startHere}
-      </Text>
+    <VStack
+      testID="next-lesson"
+      alignment="leading"
+      spacing={10}
+      modifiers={[
+        padding({ top: 16, bottom: 16, leading: 16, trailing: 16 }),
+        frame({ maxWidth: Infinity, alignment: 'leading' }),
+        background(c.fill),
+        cornerRadius(22),
+      ]}
+    >
+      <Text modifiers={[swiftFont('ui', 13), foregroundStyle(c.ink)]}>{started ? copy.lessonNext : copy.startHere}</Text>
       {lesson.arabicTitle ? (
         <RNHostView matchContents={{ vertical: true }}>
-          {/* Amiri Quran carries tall marks above and below the line: the generous line height keeps them clear. */}
           <RNText
             accessibilityLanguage="ar"
-            style={{ fontFamily: 'AmiriQuran', fontSize: 28, lineHeight: 63, writingDirection: 'rtl', color: j.ink }}
+            style={{ fontFamily: 'AmiriQuran', fontSize: 26, lineHeight: 59, color: c.ink, writingDirection: 'rtl', textAlign: 'right' }}
           >
             {lesson.arabicTitle}
           </RNText>
         </RNHostView>
       ) : null}
-      <Text modifiers={[swiftFont('display', 20), foregroundStyle(j.ink)]}>{lesson.title}</Text>
+      <Text modifiers={[swiftFont('display', 19), foregroundStyle(c.ink)]}>{lesson.title}</Text>
       {lesson.minutes ? (
-        <Text modifiers={[swiftFont('ui', 14), foregroundStyle(j.soft)]}>{copy.lessonMinutes(lesson.minutes)}</Text>
+        <Text modifiers={[swiftFont('ui', 13), foregroundStyle(c.ink)]}>{copy.lessonMinutes(lesson.minutes)}</Text>
       ) : null}
-      <SwiftButton label={copy.startLesson} variant="filled" onPress={() => go(lessonRoute(lesson.id))} />
-    </SwiftCard>
+      <Button
+        onPress={() => go(lessonRoute(lesson.id))}
+        modifiers={[
+          buttonStyle('borderedProminent'),
+          buttonBorderShape('capsule'),
+          controlSize('large'),
+          tint(c.buttonFill),
+          accessibilityLabel(copy.startLesson),
+        ]}
+      >
+        <HStack testID="swift-button-label" modifiers={[frame({ maxWidth: Infinity, minHeight: 36 })]}>
+          <Text modifiers={[swiftFont('uiSemiBold', 16), foregroundStyle(c.buttonInk), multilineTextAlignment('center')]}>
+            {copy.startLesson}
+          </Text>
+        </HStack>
+      </Button>
+    </VStack>
   );
 }
 
@@ -150,18 +223,19 @@ function LessonRow({ lesson }: { lesson: LearnLesson }) {
   return (
     <SwiftCard
       compact
+      tint={j.bg}
       label={lesson.completed ? `${lesson.title}, ${copy.lessonDone}` : lesson.title}
       onPress={() => go(lessonRoute(lesson.id))}
     >
       <HStack spacing={12}>
-        <Text modifiers={[swiftFont('uiSemiBold', 15), foregroundStyle(j.soft)]}>{String(lesson.order)}</Text>
-        <Text modifiers={[swiftFont('ui', 16), foregroundStyle(j.ink)]}>{lesson.title}</Text>
+        <NumberCircle testID="lesson-number" n={lesson.order} size={36} fill={j.card} ink={j.soft} />
+        <Text modifiers={[swiftFont('uiMedium', 15), foregroundStyle(j.ink)]}>{lesson.title}</Text>
         <Spacer />
-        <Image
-          systemName={lesson.completed ? 'checkmark.circle.fill' : 'chevron.forward'}
-          size={lesson.completed ? 18 : 13}
-          color={lesson.completed ? j.accent : j.soft}
-        />
+        {lesson.completed ? (
+          <Image systemName="checkmark.circle.fill" size={18} color={j.accent} />
+        ) : (
+          <Image systemName="chevron.forward" size={13} color={j.soft} />
+        )}
       </HStack>
     </SwiftCard>
   );

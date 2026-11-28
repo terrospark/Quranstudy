@@ -11,6 +11,7 @@ import { ActionButton } from '../../ui/primitives/ActionButton';
 import { Card } from '../../ui/primitives/Card';
 import type { LearnLesson, LearnStage } from './learnPath';
 import type { LearnPathView } from './useLearnPath';
+import { heroColours } from '../today/heroColours';
 
 export const lessonRoute = (id: string) => `/practice/lesson?id=${id}`;
 export const WORDS_ROUTE = '/practice/vocabulary';
@@ -106,16 +107,30 @@ function Tile({ icon, title, sub, route }: { icon: IconName; title: string; sub:
   );
 }
 
+/** A stage as the prototype draws it: one card, a numbered circle (filled for the current stage), then its lessons. */
 function Stage({ stage, started, progressKnown }: { stage: LearnStage; started: boolean; progressKnown: boolean }) {
   const j = useJariya();
+  const c = heroColours(j);
   const complete = stage.total > 0 && stage.done === stage.total;
+  const current = stage.lessons.some((l) => l.isNext);
   return (
-    <View style={styles.stage}>
+    <Card testID={`stage-${stage.stage}`} style={styles.stage}>
       <View style={styles.stageHead}>
+        <View
+          testID="stage-number"
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+          style={[
+            styles.stageNumber,
+            current ? { backgroundColor: c.fill } : { backgroundColor: j.card, borderColor: j.outline, borderWidth: 1.5 },
+          ]}
+        >
+          <Text style={[styles.stageNumberText, { color: current ? c.ink : j.soft }]}>{stage.stage}</Text>
+        </View>
         <View style={styles.stageNames}>
           <Text style={[styles.eyebrow, { color: j.goldText }]}>{copy.stageNumber(stage.stage)}</Text>
           {stage.title ? (
-            <Text accessibilityRole="header" style={[styles.stageTitle, { color: j.ink }]}>
+            <Text accessibilityRole="header" style={[styles.stageTitle, { color: j.ink, fontSize: current ? 20 : 18 }]}>
               {stage.title}
             </Text>
           ) : null}
@@ -127,31 +142,44 @@ function Stage({ stage, started, progressKnown }: { stage: LearnStage; started: 
           </Text>
         ) : null}
       </View>
-      {stage.lessons.map((lesson) =>
-        lesson.isNext ? (
-          <NextLesson key={lesson.id} lesson={lesson} started={started} />
-        ) : (
-          <LessonRow key={lesson.id} lesson={lesson} />
-        ),
-      )}
-    </View>
+      {stage.lessons.length > 0 ? (
+        <View style={styles.lessons}>
+          {stage.lessons.map((lesson) =>
+            lesson.isNext ? (
+              <NextLesson key={lesson.id} lesson={lesson} started={started} />
+            ) : (
+              <LessonRow key={lesson.id} lesson={lesson} />
+            ),
+          )}
+        </View>
+      ) : null}
+    </Card>
   );
 }
 
+/** The lesson to do next: the hero's filled card, Arabic title, and a light pill button. */
 function NextLesson({ lesson, started }: { lesson: LearnLesson; started: boolean }) {
   const j = useJariya();
+  const c = heroColours(j);
   return (
-    <Card testID="next-lesson" style={[styles.next, { borderColor: j.goldBadge, borderWidth: 1 }]}>
-      <Text style={[styles.eyebrow, { color: j.goldText }]}>{started ? copy.lessonNext : copy.startHere}</Text>
+    <View testID="next-lesson" style={[styles.next, { backgroundColor: c.fill }]}>
+      <Text style={[styles.nextLine, { color: c.ink }]}>{started ? copy.lessonNext : copy.startHere}</Text>
       {lesson.arabicTitle ? (
-        <Text accessibilityLanguage="ar" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.arabic, { color: j.ink }]}>
+        <Text accessibilityLanguage="ar" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.arabic, { color: c.ink }]}>
           {lesson.arabicTitle}
         </Text>
       ) : null}
-      <Text style={[styles.nextTitle, { color: j.ink }]}>{lesson.title}</Text>
-      {lesson.minutes ? <Text style={[styles.tileSub, { color: j.soft }]}>{copy.lessonMinutes(lesson.minutes)}</Text> : null}
-      <ActionButton label={copy.startLesson} variant="filled" onPress={() => open(lessonRoute(lesson.id))} />
-    </Card>
+      <Text style={[styles.nextTitle, { color: c.ink }]}>{lesson.title}</Text>
+      {lesson.minutes ? <Text style={[styles.nextLine, { color: c.ink }]}>{copy.lessonMinutes(lesson.minutes)}</Text> : null}
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={copy.startLesson}
+        onPress={() => open(lessonRoute(lesson.id))}
+        style={({ pressed }) => [styles.nextButton, { backgroundColor: c.buttonFill }, pressed && styles.pressed]}
+      >
+        <Text style={[styles.nextButtonText, { color: c.buttonInk }]}>{copy.startLesson}</Text>
+      </Pressable>
+    </View>
   );
 }
 
@@ -162,9 +190,11 @@ function LessonRow({ lesson }: { lesson: LearnLesson }) {
       accessibilityRole="button"
       accessibilityLabel={lesson.completed ? `${lesson.title}, ${copy.lessonDone}` : lesson.title}
       onPress={() => open(lessonRoute(lesson.id))}
-      style={({ pressed }) => [styles.row, { borderColor: j.outline }, pressed && styles.pressed]}
+      style={({ pressed }) => [styles.row, { backgroundColor: j.bg }, pressed && styles.pressed]}
     >
-      <Text style={[styles.order, { color: j.soft }]}>{lesson.order}</Text>
+      <View testID="lesson-number" style={[styles.orderCircle, { backgroundColor: j.card }]}>
+        <Text style={[styles.order, { color: j.soft }]}>{lesson.order}</Text>
+      </View>
       <Text style={[styles.rowTitle, styles.grow, { color: j.ink }]}>{lesson.title}</Text>
       {lesson.completed ? <SfSymbol name="check" size={18} color={j.accent} /> : <SfSymbol name="chevron" size={14} color={j.soft} />}
     </Pressable>
@@ -173,28 +203,35 @@ function LessonRow({ lesson }: { lesson: LearnLesson }) {
 
 const styles = StyleSheet.create({
   stack: { gap: 16, paddingTop: 8, paddingHorizontal: 20 },
-  intro: { fontFamily: font.reading, fontSize: 16, lineHeight: 23 },
-  tiles: { flexDirection: 'row', gap: 12 },
+  intro: { fontFamily: font.ui, fontSize: 15, lineHeight: 22 },
+  tiles: { flexDirection: 'row', gap: 10 },
   tile: { flex: 1 },
-  tileCard: { padding: 16, gap: 4, minHeight: 96 },
-  tileTitle: { fontFamily: font.display, fontSize: 18, lineHeight: 25, marginTop: 4 },
-  tileSub: { fontFamily: font.ui, fontSize: 14, lineHeight: 20 },
+  tileCard: { paddingVertical: 14, paddingHorizontal: 16, gap: 4 },
+  tileTitle: { fontFamily: font.display, fontSize: 17, lineHeight: 23, marginTop: 4 },
+  tileSub: { fontFamily: font.ui, fontSize: 13, lineHeight: 18 },
   review: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: 16, minHeight: 56 },
   due: { fontFamily: font.uiSemiBold, fontSize: 14, lineHeight: 20 },
   loading: { paddingVertical: 24 },
   error: { padding: 18, gap: 12 },
-  stage: { gap: 8 },
-  stageHead: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' },
-  stageNames: { flexShrink: 1, gap: 2 },
+  stage: { borderRadius: 28, paddingVertical: 18, paddingHorizontal: 16, gap: 16 },
+  stageHead: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  stageNumber: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
+  stageNumberText: { fontFamily: font.uiSemiBold, fontSize: 16, lineHeight: 20 },
+  stageNames: { flex: 1, gap: 2 },
   eyebrow: { fontFamily: font.uiSemiBold, fontSize: 12.5, lineHeight: 18, letterSpacing: 0.4 },
-  stageTitle: { fontFamily: font.display, fontSize: 20, lineHeight: 28 },
-  progress: { fontFamily: font.uiSemiBold, fontSize: 14, lineHeight: 20 },
-  next: { padding: 18, gap: 8 },
-  arabic: { fontFamily: 'AmiriQuran', fontSize: 28, lineHeight: 63, writingDirection: 'rtl', textAlign: 'left' },
-  nextTitle: { fontFamily: font.display, fontSize: 19, lineHeight: 27 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48, paddingVertical: 10, borderBottomWidth: StyleSheet.hairlineWidth },
-  order: { fontFamily: font.uiSemiBold, fontSize: 14, lineHeight: 20, minWidth: 20 },
-  rowTitle: { fontFamily: font.ui, fontSize: 16, lineHeight: 23 },
+  stageTitle: { fontFamily: font.display, lineHeight: 26 },
+  progress: { fontFamily: font.ui, fontSize: 13, lineHeight: 18 },
+  lessons: { gap: 6 },
+  next: { borderRadius: 22, padding: 16, gap: 10 },
+  nextLine: { fontFamily: font.ui, fontSize: 13, lineHeight: 18 },
+  arabic: { fontFamily: 'AmiriQuran', fontSize: 26, lineHeight: 59, writingDirection: 'rtl', textAlign: 'left' },
+  nextTitle: { fontFamily: font.display, fontSize: 19, lineHeight: 25 },
+  nextButton: { alignSelf: 'flex-start', minHeight: 48, paddingHorizontal: 22, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
+  nextButtonText: { fontFamily: font.uiSemiBold, fontSize: 15, lineHeight: 20 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52, paddingVertical: 6, paddingStart: 6, paddingEnd: 12, borderRadius: 18 },
+  orderCircle: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
+  order: { fontFamily: font.uiSemiBold, fontSize: 14, lineHeight: 18 },
+  rowTitle: { fontFamily: font.ui, fontSize: 15, lineHeight: 21 },
   grow: { flex: 1 },
   pressed: { opacity: 0.78 },
 });

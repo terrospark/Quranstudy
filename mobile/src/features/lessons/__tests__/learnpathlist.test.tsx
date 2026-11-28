@@ -60,6 +60,16 @@ describe.each([
     expect(router.push).toHaveBeenLastCalledWith('/practice/grammar');
   });
 
+  it('numbers each stage and each lesson in a circle, as the prototype draws the path', async () => {
+    await render(<List view={ready(['a'])} topicCount={13} />);
+    expect(screen.getByTestId('stage-1')).toBeTruthy();
+    expect(screen.getByTestId('stage-2')).toBeTruthy();
+    expect(screen.getAllByTestId('stage-number', { includeHiddenElements: true })).toHaveLength(2);
+    // Lesson a is done and c is in a later stage: both are rows; b is the next-lesson card.
+    expect(screen.getAllByTestId('lesson-number', { includeHiddenElements: true })).toHaveLength(2);
+    expect(screen.getByTestId('next-lesson')).toBeTruthy();
+  });
+
   it('says nothing about topics until the count is known', async () => {
     await render(<List view={ready()} topicCount={null} />);
     expect(screen.queryByText(/topic/)).toBeNull();
