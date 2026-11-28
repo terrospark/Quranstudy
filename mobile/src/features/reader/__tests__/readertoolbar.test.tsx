@@ -180,11 +180,11 @@ describe('Meanings toggle in the header', () => {
     expect(screen.queryByRole('switch', { name: copy.readerMeanings })).toBeNull();
     expect(screen.getByRole('button', { name: copy.readerTafsir })).toBeTruthy();
     const set = jest.fn();
-    const items = readerMenuItems({ showTranslation: true, setShowTranslation: jest.fn(), push: jest.fn(), meanings: { shown: true, set } });
+    const items = readerMenuItems({ translation: { shown: true, set: jest.fn() }, push: jest.fn(), meanings: { shown: true, set } });
     const item = items.find((i) => i.title === copy.readerHideMeanings)!;
     item.run();
     expect(set).toHaveBeenCalledWith(false);
-    expect(readerMenuItems({ showTranslation: true, setShowTranslation: jest.fn(), push: jest.fn(), meanings: { shown: false, set } }).some((i) => i.title === copy.readerShowMeanings)).toBe(true);
+    expect(readerMenuItems({ translation: { shown: true, set: jest.fn() }, push: jest.fn(), meanings: { shown: false, set } }).some((i) => i.title === copy.readerShowMeanings)).toBe(true);
   });
 
   it("the portion chip's spoken label comes from copy", async () => {

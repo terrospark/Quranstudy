@@ -1,6 +1,6 @@
 import { readerMenuItems } from '../readerMenu';
 
-const base = { showTranslation: true, setShowTranslation: jest.fn(), push: jest.fn() };
+const base = { translation: { shown: true, set: jest.fn() }, push: jest.fn() };
 
 describe('the reader menu and the Daily Portion', () => {
   it('offers to start the Daily Portion at the open surah, in every reading mode', () => {

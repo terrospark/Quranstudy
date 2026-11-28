@@ -129,7 +129,7 @@ describe('FreeroamPage', () => {
       const onVersePress = jest.fn();
       await render(wrap(<FreeroamPage {...props} onVersePress={onVersePress} zoom={1.6} />));
       await fireEvent.press(screen.getByTestId('freeroam-word-2:3:2'));
-      expect(onVersePress).toHaveBeenCalledWith('2:3');
+      expect(onVersePress).toHaveBeenCalledWith('2:3', expect.any(Number));
     });
 
     it('lights every word of the selected ayah and no other when reflowed', async () => {
@@ -144,7 +144,7 @@ describe('FreeroamPage', () => {
       const onVersePress = jest.fn();
       await render(wrap(<FreeroamPage {...props} onVersePress={onVersePress} zoom={1} />));
       await fireEvent.press(screen.getByTestId('mushaf-word-2:3:2'));
-      expect(onVersePress).toHaveBeenCalledWith('2:3');
+      expect(onVersePress.mock.calls[0][0]).toBe('2:3');
       expect(jest.requireMock('expo-router').router.push).not.toHaveBeenCalled();
     });
 

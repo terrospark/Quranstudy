@@ -8,8 +8,8 @@ export interface MenuItem {
 
 /** What the reader's three-dot button offers. */
 export function readerMenuItems(opts: {
-  showTranslation: boolean;
-  setShowTranslation: (show: boolean) => void;
+  /** Study and Mushaf only: Free roam shows one ayah's Translation in its card instead. */
+  translation?: { shown: boolean; set: (show: boolean) => void };
   push: (path: string) => void;
   onVoice?: () => void;
   /** Word meanings, offered here when the header has no room for its own toggle. */
@@ -21,10 +21,9 @@ export function readerMenuItems(opts: {
     ...(opts.onVoice ? [{ title: 'Voice commands', run: opts.onVoice }] : []),
     { title: copy.readerPlayback, run: () => opts.push('/reader/playback') },
     { title: copy.readerSettings, run: () => opts.push('/reader/settings') },
-    {
-      title: opts.showTranslation ? copy.hideTranslation : copy.showTranslation,
-      run: () => opts.setShowTranslation(!opts.showTranslation),
-    },
+    ...(opts.translation
+      ? [{ title: opts.translation.shown ? copy.hideTranslation : copy.showTranslation, run: () => opts.translation!.set(!opts.translation!.shown) }]
+      : []),
     ...(opts.meanings ? [{ title: opts.meanings.shown ? copy.readerHideMeanings : copy.readerShowMeanings, run: () => opts.meanings!.set(!opts.meanings!.shown) }] : []),
     ...(opts.portion && !opts.portion.done ? [{ title: opts.portion.label, run: opts.portion.start }] : []),
   ];

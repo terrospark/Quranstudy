@@ -101,7 +101,7 @@ export function ReaderHeaderSwift({ chapter, meta, onClose, portion, onTafsir, o
             systemImage="ellipsis"
             label={copy.readerMore}
             color={ink}
-            onPress={() => showReaderMenu(readerMenuItems({ showTranslation, setShowTranslation, push: (p) => router.push(p as never), onVoice, portion: startPortion, meanings: roomy ? undefined : { shown: showWordMeanings, set: setShowWordMeanings } }))}
+            onPress={() => showReaderMenu(readerMenuItems({ translation: { shown: showTranslation, set: setShowTranslation }, push: (p) => router.push(p as never), onVoice, portion: startPortion, meanings: roomy ? undefined : { shown: showWordMeanings, set: setShowWordMeanings } }))}
           />
         )}
       </ChromeHost>

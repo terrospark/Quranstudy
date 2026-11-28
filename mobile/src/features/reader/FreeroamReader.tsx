@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, View, useWindowDimensions, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { FlashList, type ListRenderItem, type ViewToken } from '@shopify/flash-list';
 import { GestureDetector } from 'react-native-gesture-handler';
-import Animated from 'react-native-reanimated';
+import Animated, { useSharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { prefetchAdjacentPages, useChapters } from '../../api/queries';
 import type { TafsirReadingStyle } from '../../theme/readingStyles';
@@ -20,6 +20,7 @@ import { useRecitedAyah } from './freeroam/useRecitedAyah';
 import { useTimedAutoScroll } from './freeroam/useTimedAutoScroll';
 import { ReturnPill } from './freeroam/ReturnPill';
 import { chromePalette } from './freeroam/chromePalette';
+import { TranslationCard, type CardAnchor } from './freeroam/TranslationCard';
 import { INDOPAK_16_EDITION, MADANI_EDITION, convertPage, mushafEdition, pageForLocation, type MushafEditionId } from './mushafEditions';
 import { getMushafStyle } from './mushafStyles';
 import { setReadingPlaceSource, useModeSwitchHeight } from './ReadingModeSwitch';
@@ -32,6 +33,8 @@ import { useReaderSettings, type HighlightStyle, type Script } from './readerSet
 const HEADER_ESTIMATE = 64;
 /** Where the Return pill floats: clear of the open bar, or of the compact bar capsule. */
 const RETURN_ABOVE_BAR = 96;
+/** How far past the header or bar the tapped ayah may drift before its card lets go. */
+const CARD_LEAVE_SLACK = 24;
 const RETURN_ABOVE_COMPACT = 64;
 /** The compact header capsule's height plus its gap, under the status bar. */
 const COMPACT_HEADER = 48;
@@ -104,17 +107,28 @@ export function FreeroamReader({
   const { reduceMotion } = useA11y();
   const { zoom, hudZoom, gesture, previewStyle, onLayout } = usePinchReflow();
   const [tapped, setTapped] = useState<{ verseKey: string; page: number } | null>(null);
+  // The Translation card: open or not, and where its ayah was tapped. It is never persisted.
+  const [cardOpen, setCardOpen] = useState(false);
+  const [cardAnchor, setCardAnchor] = useState<CardAnchor | null>(null);
+  const scrollY = useSharedValue(0);
+  const listRef = useRef<React.ComponentRef<typeof FlashList<number>>>(null);
+  const offsetRef = useRef(0);
   // Tapping an ayah selects it, lighting the whole ayah; tapping it again, or another, moves on.
+  // An open card follows the tap to the new ayah.
   const handleVersePress = useCallback(
-    (verseKey: string) => {
+    (verseKey: string, pageY?: number) => {
       void haptics.select();
       setTapped((previous) => (previous?.verseKey === verseKey ? null : { verseKey, page: position.page }));
+      setCardAnchor(pageY === undefined ? null : { y: pageY, scroll: offsetRef.current });
     },
     [position.page],
   );
-
-  const listRef = useRef<React.ComponentRef<typeof FlashList<number>>>(null);
-  const offsetRef = useRef(0);
+  // A new zoom reflows every line, so the tap point no longer marks the ayah: dock the card instead.
+  const [anchorZoom, setAnchorZoom] = useState(zoom);
+  if (anchorZoom !== zoom) {
+    setAnchorZoom(zoom);
+    setCardAnchor(null);
+  }
   const [contentHeight, setContentHeight] = useState(0);
   // Reading on down tucks the header and bar away; pulling up, or reaching the top, brings them back.
   const { compact, onOffset, reveal } = useAdaptiveChrome();
@@ -147,15 +161,18 @@ export function FreeroamReader({
     return true;
   }, [headerHeight, onViewableChange, probeTop]);
   const checkRecitedRef = useRef<() => void>(() => {});
+  const closeCardIfGoneRef = useRef<() => void>(() => {});
   const onScroll = useCallback((event: NativeSyntheticEvent<NativeScrollEvent>) => {
     offsetRef.current = event.nativeEvent.contentOffset.y;
+    scrollY.set(offsetRef.current);
+    closeCardIfGoneRef.current();
     onOffset(offsetRef.current);
     probe();
     checkRecitedRef.current();
     const next = event.nativeEvent.contentSize.height;
     // Pages are measured as they scroll in, so the total drifts; only a real change is worth a render.
     setContentHeight((previous) => (Math.abs(next - previous) > next * 0.02 ? next : previous));
-  }, [onOffset, probe]);
+  }, [onOffset, probe, scrollY]);
   // Juz are uneven in pages, so a juz's height is its share of the pages times the whole scroll.
   const juzStart = edition.juzStartPages;
   const juzIndex = Math.max(0, juzStart.findLastIndex((start) => start <= position.page));
@@ -217,6 +234,29 @@ export function FreeroamReader({
   }, [autoRunning, reveal]);
   // A tap only stands for the Translation button while it is still on or next to the page in view.
   const tappedVerseKey = tapped && Math.abs(tapped.page - position.page) <= 1 ? tapped.verseKey : null;
+  // The card reads the Recited ayah while recitation plays, else the Selected ayah, else the Ayah in view;
+  // only a Selected ayah anchors it (and lights the spotlight) beside its own lines.
+  const cardVerseKey = recitedVerseKey ?? tappedVerseKey ?? `${inViewChapter || chapter}:${inViewVerse ?? 1}`;
+  const liveAnchor = !recitedVerseKey && tappedVerseKey ? cardAnchor : null;
+  const barTop = windowHeight - bottom;
+  // Once its ayah scrolls out from between the header and the bar, the card has nothing to explain.
+  useEffect(() => {
+    closeCardIfGoneRef.current = () => {
+      if (!cardOpen || !liveAnchor) return;
+      const y = liveAnchor.y - (offsetRef.current - liveAnchor.scroll);
+      if (y < headerHeight - CARD_LEAVE_SLACK || y > barTop + CARD_LEAVE_SLACK) setCardOpen(false);
+    };
+  }, [cardOpen, liveAnchor, headerHeight, barTop]);
+  const translation = useMemo(
+    () => ({
+      open: cardOpen,
+      toggle: () => {
+        void haptics.select();
+        setCardOpen((open) => !open);
+      },
+    }),
+    [cardOpen],
+  );
   // Play, Bookmarks and Share act on the Selected ayah (in its own surah), else on the Ayah in view.
   const [selectedChapter, selectedVerse] = tappedVerseKey ? tappedVerseKey.split(':').map(Number) : [0, null];
   const actingChapter = selectedChapter || inViewChapter || chapter;
@@ -318,8 +358,22 @@ export function FreeroamReader({
           autoScroll={autoScroll}
           compact={compact}
           onPlay={onPlay}
+          translation={translation}
         />
       </View>
+      {cardOpen && (
+        <TranslationCard
+          verseKey={cardVerseKey}
+          anchor={liveAnchor}
+          scrollY={scrollY}
+          headerBottom={compact ? insets.top + COMPACT_HEADER : headerHeight}
+          barTop={barTop}
+          palette={palette}
+          style={style}
+          hidden={hudZoom !== null}
+          onClose={() => setCardOpen(false)}
+        />
+      )}
       {recitedVerseKey && recitedAway && (
         <ReturnPill
           verseKey={recitedVerseKey}

@@ -4,8 +4,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import type { ReactElement } from 'react';
 import { Platform } from 'react-native';
 import { useVerses, useChapters } from '../../../../api/queries';
-import { shareAyahCard } from '../../AyahShareCard';
-import { showReaderMenu } from '../../readerMenu';
+import { readerMenuItems, showReaderMenu } from '../../readerMenu';
 import { useBookmark } from '../../readerChrome';
 import { usePlayAction } from '../../usePlayAction';
 import { FreeroamBar, juzFractionLabel } from '../FreeroamBar';
@@ -33,6 +32,7 @@ const faster = jest.fn();
 const slower = jest.fn();
 const start = jest.fn();
 const stop = jest.fn();
+const toggle = jest.fn();
 
 const verses = [
   { verseKey: '33:40', verseNumber: 40, textUthmani: 'ٱلْحَمْدُ', pageNumber: 420, juzNumber: 21, words: [], translations: [{ resourceId: 20, resourceName: 'Sahih', text: 'Praise <sup>1</sup>be to Allah' }] },
@@ -48,6 +48,7 @@ function bar(over: Partial<React.ComponentProps<typeof FreeroamBar>> = {}) {
       tappedVerseKey={null}
       juzRemaining={0.75}
       autoScroll={{ running: false, start, stop, minutesPerJuz: 30, faster, slower, remainingMs: 260000 }}
+      translation={{ open: false, toggle }}
       {...over}
     />,
   );
@@ -64,7 +65,7 @@ beforeEach(() => {
 describe('FreeroamBar', () => {
   it('has the six buttons Majeed has, in order', async () => {
     await render(bar());
-    for (const name of ['Play', 'Bookmarks', 'Auto Scroll', 'Share', 'Tafsir', 'More']) {
+    for (const name of ['Play', 'Bookmarks', 'Auto Scroll', 'Translation', 'Tafsir', 'More']) {
       expect(screen.getByRole('button', { name })).toBeTruthy();
     }
   });
@@ -97,13 +98,13 @@ describe('FreeroamBar', () => {
     expect(stop).toHaveBeenCalledTimes(1);
   });
 
-  it('shares the ayah in view as a card', async () => {
+  it('puts Translation where Share stood, and it opens and closes the card', async () => {
     await render(bar());
-    await fireEvent.press(screen.getByRole('button', { name: 'Share' }));
-    expect(shareAyahCard).toHaveBeenCalledWith(
-      expect.objectContaining({ verseKey: '33:40', verseNumber: 40, englishText: 'Praise be to Allah', surahNameSimple: 'Al-Ahzab', pageNumber: 420, juzNumber: 21 }),
-    );
+    expect(screen.queryByRole('button', { name: 'Share' })).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Translation' }));
+    expect(toggle).toHaveBeenCalledTimes(1);
   });
+
 
   it('opens the tafsir of the ayah last tapped', async () => {
     await render(bar({ tappedVerseKey: '33:41' }));
@@ -121,6 +122,8 @@ describe('FreeroamBar', () => {
     await render(bar());
     await fireEvent.press(screen.getByRole('button', { name: 'More' }));
     expect(showReaderMenu).toHaveBeenCalledTimes(1);
+    // The Translation card is how Free roam shows a Translation; the Study switch stays out of its menu.
+    expect(readerMenuItems).toHaveBeenCalledWith(expect.not.objectContaining({ translation: expect.anything() }));
   });
 });
 
@@ -157,11 +160,16 @@ describe('FreeroamBar where there is no SwiftUI (Android)', () => {
 
   it('keeps the six buttons in a green strip', async () => {
     await render(bar());
-    for (const name of ['Play', 'Bookmarks', 'Auto Scroll', 'Share', 'Tafsir', 'More']) {
+    for (const name of ['Play', 'Bookmarks', 'Auto Scroll', 'Translation', 'Tafsir', 'More']) {
       expect(screen.getAllByRole('button', { name }).length).toBeGreaterThan(0);
     }
     await fireEvent.press(screen.getAllByRole('button', { name: 'Bookmarks' })[0]);
     expect(bookmark).toHaveBeenCalledTimes(1);
+  });
+
+  it('marks Translation as selected while the card is open', async () => {
+    await render(bar({ translation: { open: true, toggle } }));
+    expect(screen.getAllByRole('button', { name: 'Translation' })[0].props.accessibilityState).toEqual(expect.objectContaining({ selected: true }));
   });
 
   it('shows the compact capsule with Play, Auto Scroll and the time left', async () => {

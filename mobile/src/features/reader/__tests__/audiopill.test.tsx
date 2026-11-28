@@ -189,7 +189,7 @@ describe('ReaderHeader', () => {
 describe('the reader menu', () => {
   it('lists playback, settings and the translation switch, and each one acts', () => {
     const setShow = jest.fn();
-    const items = readerMenuItems({ showTranslation: false, setShowTranslation: setShow, push: router.push as (p: string) => void });
+    const items = readerMenuItems({ translation: { shown: false, set: setShow }, push: router.push as (p: string) => void });
     expect(items.map((i) => i.title)).toEqual(['Listen', 'Reader settings', 'Show translation']);
     items[0].run();
     expect(router.push).toHaveBeenLastCalledWith('/reader/playback');

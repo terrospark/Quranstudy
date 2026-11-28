@@ -46,7 +46,8 @@ export interface FreeroamPageProps {
   playingVerseKey: string | null;
   startingVerseKey: string | null;
   /** A tap on any word of an ayah. */
-  onVersePress: (verseKey: string) => void;
+  /** The ayah tapped, and the screen y of the tap, so a card can open beside it. */
+  onVersePress: (verseKey: string, pageY?: number) => void;
   /** The ayah the reader tapped, highlighted whole. */
   selectedVerseKey?: string | null;
   fontScale?: number;
@@ -378,7 +379,7 @@ const ReflowWord = memo(function ReflowWord({
   /** How far the highlight reaches across the gap to a neighbour of the same ayah. */
   bridgeRight: number;
   bridgeLeft: number;
-  onPress: (verseKey: string) => void;
+  onPress: (verseKey: string, pageY?: number) => void;
 }) {
   const drawn = drawnToken(token, tajweed, family);
   const segments =
@@ -387,7 +388,7 @@ const ReflowWord = memo(function ReflowWord({
   return (
     <Pressable
       testID={`freeroam-word-${token.key}`}
-      onPress={() => onPress(token.verseKey)}
+      onPress={(e) => onPress(token.verseKey, e.nativeEvent.pageY)}
       style={[
         styles.word,
         (playing || selected) && {

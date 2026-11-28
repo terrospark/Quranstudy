@@ -1338,6 +1338,25 @@ describe('user-friendly reader controls', () => {
     expect(surface()).toBe('transparent');
   });
 
+  it('opens the Translation card from the bar on the Selected ayah, lights its spotlight, and closes it again', async () => {
+    useReaderSettings.setState({ layout: 'freeroam' });
+    (useChapters as jest.Mock).mockReturnValue({ data: [baqarah], isLoading: false, error: null });
+    (useVerses as jest.Mock).mockReturnValue({ data: baqarahVerses, isLoading: false, error: null, refetch: jest.fn() });
+    (useVersesByPage as jest.Mock).mockImplementation(onEveryPage(baqarahVerses, 2));
+    await render(wrap(<ReaderScreen chapter={2} />));
+
+    expect(screen.queryByRole('button', { name: 'Share' })).toBeNull();
+    await fireEvent.press(screen.getByTestId('mushaf-word-2:2:1'), { nativeEvent: { pageY: 300 } });
+    await fireEvent.press(screen.getAllByRole('button', { name: 'Translation' })[0]);
+    expect(screen.getByLabelText('Translation of ayah 2:2')).toBeTruthy();
+    expect(screen.getByTestId('translation-spotlight')).toBeTruthy();
+    // Opening the card leaves the word-by-word Translation of Study alone.
+    expect(useReaderSettings.getState().layout).toBe('freeroam');
+
+    await fireEvent.press(screen.getAllByRole('button', { name: 'Translation' })[0]);
+    expect(screen.queryByTestId('translation-card')).toBeNull();
+  });
+
   it('opens Freeroam at the page of the requested ayah', async () => {
     useReaderSettings.setState({ layout: 'freeroam' });
     (useChapters as jest.Mock).mockReturnValue({ data: [baqarah], isLoading: false, error: null });

@@ -701,6 +701,9 @@ export const args: Args = {
   freeroamRemaining: [
     ["Al-Fatihah", "Al-Fatihah"],
   ],
+  translationCardLabel: [
+    ["2:255"],
+  ],
   chipLabel: [
     ["Al-Fatihah"],
   ],

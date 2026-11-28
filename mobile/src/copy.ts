@@ -1566,6 +1566,13 @@ export const copy = Object.freeze({
   get freeroamShare() {
     return t("freeroamShare");
   },
+  get freeroamTranslation() {
+    return t("freeroamTranslation");
+  },
+  translationCardLabel: (verseKey: string) => t("translationCardLabel", { verseKey }),
+  get translationCardUnavailable() {
+    return t("translationCardUnavailable");
+  },
   get freeroamFaster() {
     return t("freeroamFaster");
   },

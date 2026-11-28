@@ -122,7 +122,7 @@ export function ReaderHeader({ chapter, meta, onClose, portion, onTafsir, onVoic
               icon="more"
               label={copy.readerMore}
               color={iconColor}
-              onPress={() => showReaderMenu(readerMenuItems({ showTranslation, setShowTranslation, push: (p) => router.push(p as never), onVoice, portion: startPortion, meanings: roomy ? undefined : { shown: showWordMeanings, set: setShowWordMeanings } }))}
+              onPress={() => showReaderMenu(readerMenuItems({ translation: { shown: showTranslation, set: setShowTranslation }, push: (p) => router.push(p as never), onVoice, portion: startPortion, meanings: roomy ? undefined : { shown: showWordMeanings, set: setShowWordMeanings } }))}
             />
           </>
         )}

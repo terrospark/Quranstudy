@@ -395,7 +395,8 @@ interface MushafLineProps {
   /** Tapping an ayah number toggles the ayah's mark. Kept stable so MushafWord's memo holds. */
   onMarkerPress?: (verseKey: string) => void;
   /** When given, tapping any word or ayah number calls this instead of opening the word sheet. Kept stable. */
-  onAyahPress?: (verseKey: string) => void;
+  /** With the tap's screen y, for chrome that opens beside the ayah (Free roam's Translation card). */
+  onAyahPress?: (verseKey: string, pageY?: number) => void;
   /** Colour of the ornate ayah medallion (from the Mushaf style). */
   medallionColor?: string;
   /** The single active word (`verseKey:position`), scoped to this line so unaffected lines skip re-render. */
@@ -550,7 +551,8 @@ const MushafWord = memo(function MushafWord({
   preview?: boolean;
   verseKey: string;
   onMarkerPress?: (verseKey: string) => void;
-  onAyahPress?: (verseKey: string) => void;
+  /** With the tap's screen y, for chrome that opens beside the ayah (Free roam's Translation card). */
+  onAyahPress?: (verseKey: string, pageY?: number) => void;
   medallionColor?: string;
   active: boolean;
 }) {
@@ -575,10 +577,10 @@ const MushafWord = memo(function MushafWord({
     [segments, family],
   );
 
-  const handlePress = useCallback((event: { stopPropagation: () => void }) => {
+  const handlePress = useCallback((event: { stopPropagation: () => void; nativeEvent?: { pageY?: number } }) => {
     event.stopPropagation();
     if (onAyahPress) {
-      onAyahPress(verseKey);
+      onAyahPress(verseKey, event.nativeEvent?.pageY);
       return;
     }
     if (token.marker) {

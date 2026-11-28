@@ -37,6 +37,8 @@ interface Props {
   compact?: boolean;
   /** Called as Play starts or pauses, so the reader can hand the selection's light to the Recited ayah. */
   onPlay?: () => void;
+  /** The Translation button, where Share stood: opens and closes the Translation card. */
+  translation: { open: boolean; toggle: () => void };
 }
 
 /** What each bar view is given. */
@@ -46,6 +48,8 @@ export interface FreeroamBarViewProps {
   palette: ChromePalette;
   compact: boolean;
   actions: FreeroamBarActions;
+  /** The Translation button, where Share stood: opens and closes the Translation card. */
+  translation: { open: boolean; toggle: () => void };
 }
 
 /** "¾" for the juz left, to the nearest quarter (never below ¼). */
@@ -68,7 +72,7 @@ function BarButton({ icon, label, onPress, active, palette }: { icon: IconName; 
 }
 
 /** Where glass is not available: a solid strip, which slides away as a small Play / Auto Scroll capsule slides in. */
-function FreeroamBarNative({ juzRemaining, autoScroll, palette, compact, actions }: FreeroamBarViewProps) {
+function FreeroamBarNative({ juzRemaining, autoScroll, palette, compact, actions, translation }: FreeroamBarViewProps) {
   const insets = useSafeAreaInsets();
   const { strip, ink, active } = palette;
   const inkText = { color: ink };
@@ -96,7 +100,7 @@ function FreeroamBarNative({ juzRemaining, autoScroll, palette, compact, actions
             <BarButton icon={actions.playing ? 'pause' : 'play'} label={copy.freeroamPlay} active={actions.playing} onPress={actions.play} palette={palette} />
             <BarButton icon="bookmark" label={copy.freeroamBookmarks} onPress={actions.bookmark} palette={palette} />
             <BarButton icon="sound" label={copy.freeroamAutoScroll} active={autoScroll.running} onPress={toggleAuto} palette={palette} />
-            <BarButton icon="share" label={copy.freeroamShare} onPress={actions.share} palette={palette} />
+            <BarButton icon="language" label={copy.freeroamTranslation} active={translation.open} onPress={translation.toggle} palette={palette} />
             <BarButton icon="tafsir" label={copy.tafsir} onPress={actions.openTafsir} palette={palette} />
             <BarButton icon="more" label={copy.readerMore} onPress={actions.more} palette={palette} />
           </View>
@@ -120,10 +124,10 @@ function FreeroamBarNative({ juzRemaining, autoScroll, palette, compact, actions
 }
 
 /** Play, Bookmarks, Auto Scroll, Share, Tafsir and More: floating Liquid Glass on iOS, a solid strip elsewhere, in the Mushaf style's bar colour. */
-export const FreeroamBar = memo(function FreeroamBar({ chapter, visibleVerse, page, tappedVerseKey, juzRemaining, autoScroll, compact = false, onPlay }: Props) {
+export const FreeroamBar = memo(function FreeroamBar({ chapter, visibleVerse, page, tappedVerseKey, juzRemaining, autoScroll, compact = false, onPlay, translation }: Props) {
   const style = getMushafStyle(useReaderSettings((s) => s.mushafStyle));
   const actions = useFreeroamBarActions({ chapter, visibleVerse, page, tappedVerseKey, onPlay });
-  const props: FreeroamBarViewProps = { juzRemaining, autoScroll, palette: chromePalette(style), compact, actions };
+  const props: FreeroamBarViewProps = { juzRemaining, autoScroll, palette: chromePalette(style), compact, actions, translation };
   return (
     <>
       {swiftUIScreens() ? <FreeroamBarSwift {...props} /> : <FreeroamBarNative {...props} />}

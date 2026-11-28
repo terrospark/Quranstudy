@@ -146,6 +146,10 @@ _Avoid_: Current verse, top verse
 The ayah the Learner last tapped, lit whole until tapped again. Play, Bookmarks, Share and Translation act on it in place of the Ayah in view.
 _Avoid_: Tapped verse, marked ayah
 
+**Translation card**:
+In Freeroam, the Translation of one ayah, the Selected ayah or else the Ayah in view, floating over the page beside it, so the Arabic never moves. While recitation plays it follows the Recited ayah. It is opened from the bar's Translation button, carries Share, and is forgotten when the Learner leaves Freeroam; it does not turn on the Translation shown under every ayah in word-by-word.
+_Avoid_: Translation popup, translation toggle, overlay
+
 **Recited ayah**:
 The ayah the reciter is reading aloud right now. It glows, and the page follows it unless the Learner has just scrolled.
 _Avoid_: Playing verse, active ayah
