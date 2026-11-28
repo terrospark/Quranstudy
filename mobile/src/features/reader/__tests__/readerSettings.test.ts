@@ -154,4 +154,11 @@ describe('reciter kind setting', () => {
       reciterSource: 'alquranCloud',
     });
   });
+
+  it('falls back to Mishari al-Afasy when the saved reciter is no longer offered', () => {
+    const dropped = mergeReaderSettings({ reciterId: 'ar.parhizgar', reciterKind: 'ayah', reciterSource: 'alquranCloud' }, useReaderSettings.getState());
+    expect([dropped.reciterId, dropped.reciterKind, dropped.reciterSource]).toEqual([7, 'ayah', 'qf']);
+    const kept = mergeReaderSettings({ reciterId: 30, reciterKind: 'chapter', reciterSource: 'mp3quran' }, useReaderSettings.getState());
+    expect([kept.reciterId, kept.reciterKind, kept.reciterSource]).toEqual([30, 'chapter', 'mp3quran']);
+  });
 });

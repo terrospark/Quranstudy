@@ -1,0 +1,46 @@
+import type { ReciterId, ReciterKind, ReciterSource } from '../../api/types';
+
+/**
+ * The reciters the picker offers: widely followed voices only, each once. Every Quran.com
+ * ayah reciter stays (they are the best-known and carry word timings). The other sources add only
+ * well-known reciters that Quran.com does not already have, so no name appears twice.
+ */
+
+/** Quran.com full-surah recordings worth offering: Yasser ad-Dossari. */
+export const POPULAR_QF_CHAPTER: ReadonlySet<number> = new Set([97]);
+
+/** AlQuranCloud ayah editions. */
+export const POPULAR_ALQURAN_CLOUD: ReadonlySet<string> = new Set([
+  'ar.abdullahbasfar',
+  'ar.ahmedajamy',
+  'ar.hudhaify',
+  'ar.mahermuaiqly',
+  'ar.muhammadayyoub',
+  'ar.muhammadjibreel',
+]);
+
+/** mp3quran.net read ids, with the spelling the picker shows (theirs is inconsistent). */
+export const POPULAR_MP3QURAN: ReadonlyMap<number, string> = new Map([
+  [30, 'Saad al-Ghamdi'],
+  [81, 'Fares Abbad'],
+  [86, 'Nasser al-Qatami'],
+  [12, 'Idris Abkar'],
+  [20, 'Khalid al-Jalil'],
+  [62, 'Abdullah al-Juhany'],
+  [217, 'Bandar Baleela'],
+  [46, 'Salah Bukhatir'],
+  [288, 'Mustafa Ismail'],
+  [59, 'Abdullah al-Matrood'],
+  [67, 'Abdulmohsen al-Qasim'],
+  [43, 'Salah al-Budair'],
+  [76, 'Ali Jaber'],
+  [122, 'Mahmoud Ali al-Banna'],
+]);
+
+/** Whether a saved or listed reciter is still one the picker offers. */
+export function isPopularReciter(id: ReciterId, kind: ReciterKind, source: ReciterSource): boolean {
+  if (source === 'alquranCloud') return typeof id === 'string' && POPULAR_ALQURAN_CLOUD.has(id);
+  if (source === 'mp3quran') return typeof id === 'number' && POPULAR_MP3QURAN.has(id);
+  if (kind === 'chapter') return typeof id === 'number' && POPULAR_QF_CHAPTER.has(id);
+  return true;
+}

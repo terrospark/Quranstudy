@@ -1,4 +1,5 @@
 import { useMutation, useQueries, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
+import { POPULAR_ALQURAN_CLOUD, POPULAR_MP3QURAN, POPULAR_QF_CHAPTER } from '../features/reader/popularReciters';
 import { router } from 'expo-router';
 import { haptics } from '../haptics';
 import { useAuth } from '../state/auth';
@@ -193,12 +194,10 @@ export const useReciters = () =>
   useQuery<Reciter[]>({
     // Bump the catalog key when adding sources so an already-open app cannot keep
     // rendering a cached QF-only list forever. Refresh the combined catalog daily.
-    queryKey: ['reciters', 'catalog-v3'],
+    queryKey: ['reciters', 'catalog-v4'],
     staleTime: 24 * 60 * 60 * 1000,
     queryFn: async () => {
       const ayahReciters = list(await api('/v1/content/reciters?language=en'), 'recitations').map(parseReciter);
-      // These are the four current QF chapter-audio choices not present in its ayah catalog.
-      const chapterOnlyIds = new Set([97, 161, 168, 173]);
       let reciters = ayahReciters;
       try {
         const chapterReciters = list(await api('/v1/content/chapter-reciters?language=en'), 'reciters')
@@ -207,7 +206,7 @@ export const useReciters = () =>
             (reciter) =>
               reciter.source === 'qf' &&
               typeof reciter.id === 'number' &&
-              chapterOnlyIds.has(reciter.id),
+              POPULAR_QF_CHAPTER.has(reciter.id),
           );
         reciters = [...reciters, ...chapterReciters];
       } catch {
@@ -217,13 +216,18 @@ export const useReciters = () =>
         const externalReciters = list(
           await api('/v1/content/alquran-cloud/reciters'),
           'reciters',
-        ).map(parseAlQuranCloudReciter);
+        ).map(parseAlQuranCloudReciter).filter((r) => typeof r.id === 'string' && POPULAR_ALQURAN_CLOUD.has(r.id));
         reciters = [...reciters, ...externalReciters];
       } catch {
         // External catalog outages should not hide the QF-approved choices.
       }
       try {
-        const mp3QuranReciters = list(await api('/v1/content/mp3quran/reciters'), 'reciters').map(parseMp3QuranReciter);
+        const mp3QuranReciters = list(await api('/v1/content/mp3quran/reciters'), 'reciters')
+          .map(parseMp3QuranReciter)
+          .flatMap((r) => {
+            const name = typeof r.id === 'number' ? POPULAR_MP3QURAN.get(r.id) : undefined;
+            return name ? [{ ...r, name }] : [];
+          });
         reciters = [...reciters, ...mp3QuranReciters];
       } catch {
         // mp3quran.net is optional too; its outage leaves the other catalogs in place.

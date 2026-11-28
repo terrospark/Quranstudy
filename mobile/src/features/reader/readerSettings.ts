@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { isPopularReciter } from './popularReciters';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import type { ReciterId, ReciterKind, ReciterSource } from '../../api/types';
@@ -121,6 +122,18 @@ const clampScale = (s: number) =>
 const clampTranslationScale = (s: number) =>
   Math.round(Math.min(TRANSLATION_SCALE_MAX, Math.max(TRANSLATION_SCALE_MIN, s)) * 100) / 100;
 
+/** The saved reciter, or Mishari al-Afasy when the saved one is no longer offered. */
+function savedReciter(saved: Partial<ReaderSettings>): Pick<ReaderSettings, 'reciterId' | 'reciterKind' | 'reciterSource'> {
+  const reciterKind: ReciterKind = saved.reciterKind === 'chapter' ? 'chapter' : 'ayah';
+  const reciterSource: ReciterSource =
+    saved.reciterSource === 'alquranCloud' || saved.reciterSource === 'mp3quran' ? saved.reciterSource : 'qf';
+  const reciterId = saved.reciterId;
+  if ((typeof reciterId === 'number' || typeof reciterId === 'string') && isPopularReciter(reciterId, reciterKind, reciterSource)) {
+    return { reciterId, reciterKind, reciterSource };
+  }
+  return { reciterId: 7, reciterKind: 'ayah', reciterSource: 'qf' };
+}
+
 export function mergeReaderSettings(persisted: unknown, current: ReaderSettings): ReaderSettings {
   const saved = { ...((persisted ?? {}) as Partial<ReaderSettings> & Record<string, unknown>) };
   delete saved.edition;
@@ -145,8 +158,7 @@ export function mergeReaderSettings(persisted: unknown, current: ReaderSettings)
     layout: ['wordByWord', 'mushaf', 'freeroam'].includes(saved.layout ?? '') ? saved.layout! : 'wordByWord',
     highlightStyle: ['box', 'glow'].includes(saved.highlightStyle ?? '') ? saved.highlightStyle! : 'box',
     glowColour: (GLOW_COLOURS as readonly string[]).includes(saved.glowColour ?? '') ? saved.glowColour! : 'accent',
-    reciterKind: saved.reciterKind === 'chapter' ? 'chapter' : 'ayah',
-    reciterSource: saved.reciterSource === 'alquranCloud' || saved.reciterSource === 'mp3quran' ? saved.reciterSource : 'qf',
+    ...savedReciter(saved),
     mushafStyle: Object.prototype.hasOwnProperty.call(MUSHAF_STYLES, saved.mushafStyle ?? '') ? saved.mushafStyle! : 'green',
   };
 }
