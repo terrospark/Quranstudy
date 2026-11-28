@@ -10,4 +10,8 @@ describe('inMvp', () => {
   it('hides exactly the six features', () => {
     expect([...HIDDEN].sort()).toEqual([...ALL].sort());
   });
+
+  it('keeps reciting aloud in the MVP', () => {
+    expect(inMvp('recite')).toBe(true);
+  });
 });

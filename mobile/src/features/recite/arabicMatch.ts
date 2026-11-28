@@ -23,10 +23,12 @@ export function normaliseArabic(text: string): string {
 
 /**
  * The form two spellings of one word share. The Mushaf writes many long alifs as a small mark
- * (ٱلْعَـٰلَمِينَ) where a speech recogniser writes the letter (العالمين), so alif is left out of the key.
+ * (ٱلْعَـٰلَمِينَ) where a speech recogniser writes the letter (العالمين), so an alif inside a word is
+ * left out of the key. A leading alif stays, which keeps ٱللَّهِ and لِلَّهِ apart.
  */
 export function matchKey(word: string): string {
-  return normaliseArabic(word).replace(/ا/g, '');
+  const plain = normaliseArabic(word);
+  return plain.slice(0, 1) + plain.slice(1).replace(/ا/g, '');
 }
 
 /** A transcript as comparable words. */

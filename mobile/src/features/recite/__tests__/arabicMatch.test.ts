@@ -21,6 +21,7 @@ describe('matchKey', () => {
     expect(matchKey('ٱلْعَـٰلَمِينَ')).toBe(matchKey('العالمين'));
     expect(matchKey('مَـٰلِكِ')).toBe(matchKey('مالك'));
     expect(matchKey('ٱلصِّرَٰطَ')).toBe(matchKey('الصراط'));
+    expect(matchKey('ٱللَّهِ')).not.toBe(matchKey('لِلَّهِ'));
   });
 });
 
