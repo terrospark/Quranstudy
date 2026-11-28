@@ -131,6 +131,7 @@ describe('useReciters', () => {
       [7, 'ayah', 'qf'],
       [97, 'chapter', 'qf'],
       [172, 'chapter', 'qf'],
+      [155, 'chapter', 'qf'],
       ['ar.abdullahbasfar', 'ayah', 'alquranCloud'],
       ['ar.mahermuaiqly', 'ayah', 'alquranCloud'],
       [30, 'chapter', 'mp3quran'],
@@ -148,7 +149,7 @@ describe('useReciters', () => {
     });
     const { result } = await renderHook(() => useReciters(), { wrapper });
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    expect(result.current.data?.map(({ id }) => id)).toEqual([7, 172]);
+    expect(result.current.data?.map(({ id }) => id)).toEqual([7, 172, 155]);
   });
 
   it('keeps the ayah catalog available when chapter-reciter metadata fails', async () => {
@@ -165,6 +166,7 @@ describe('useReciters', () => {
     expect(result.current.data?.map(({ id, kind, source }) => [id, kind, source])).toEqual([
       [7, 'ayah', 'qf'],
       [172, 'chapter', 'qf'],
+      [155, 'chapter', 'qf'],
     ]);
   });
 });

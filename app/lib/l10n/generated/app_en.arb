@@ -1546,6 +1546,10 @@
     }
   },
   "reciterSubtitle": "Choose whose recitation you hear",
+  "reciterWordTimedSubtitle": "Word by word lists the reciters timed to every word. Mushaf and Freeroam offer them all.",
+  "reciterUntimed": "No highlighting",
+  "followRecitation": "Highlight ayat while reciting",
+  "followRecitationHint": "Turn off to listen non-stop without highlighting",
   "readerSettings": "Reader settings",
   "showTranslation": "Show translation",
   "hideTranslation": "Hide translation",

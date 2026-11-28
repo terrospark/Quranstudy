@@ -94,6 +94,10 @@ describe('chapter recitation parsing', () => {
 
   it('rejects relative chapter-audio URLs', () => {
     expect(parseChapterAudio({ audio_file: { audio_url: '/surah.mp3', timestamps: [] } })).toEqual([]);
+    // An untimed recording plays as one stretch for the whole surah.
+    expect(parseChapterAudio({ audio_file: { chapter_id: 2, audio_url: 'https://x/002.mp3', timestamps: [] } })).toEqual([
+      { verseKey: '2:1', url: 'https://x/002.mp3', segments: [] },
+    ]);
   });
 });
 

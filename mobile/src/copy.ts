@@ -2037,6 +2037,18 @@ export const copy = Object.freeze({
   get reciterSubtitle() {
     return t("reciterSubtitle");
   },
+  get reciterWordTimedSubtitle() {
+    return t("reciterWordTimedSubtitle");
+  },
+  get reciterUntimed() {
+    return t("reciterUntimed");
+  },
+  get followRecitation() {
+    return t("followRecitation");
+  },
+  get followRecitationHint() {
+    return t("followRecitationHint");
+  },
   get fullSurahAudio() {
     return t("fullSurahAudio");
   },

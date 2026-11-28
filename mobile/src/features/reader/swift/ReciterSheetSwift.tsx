@@ -16,7 +16,7 @@ import { copy } from '../../../copy';
 import { haptics } from '../../../haptics';
 import { useJariya } from '../../../theme/theme';
 import { SwiftError, SwiftLoading, SwiftSheet, swiftFont, tappable } from '../../../ui/swift';
-import { useReaderSettings } from '../readerSettings';
+import { layoutNeedsWordTimings, reciterFitsLayout, useReaderSettings } from '../readerSettings';
 import { currentReciter, groupReciters } from '../reciterCatalog';
 import { detailOf, groupTitle } from '../ReciterSheet';
 import type { Reciter, ReciterId, ReciterKind, ReciterSource } from '../../../api/types';
@@ -30,7 +30,9 @@ export function ReciterSheetSwift() {
   const setReciter = useReaderSettings((s) => s.setReciter);
   const reciters = useReciters();
   const [query, setQuery] = useState('');
-  const groups = useMemo(() => groupReciters(reciters.data ?? [], query), [reciters.data, query]);
+  const layout = useReaderSettings((s) => s.layout);
+  const offered = useMemo(() => (reciters.data ?? []).filter((r) => reciterFitsLayout(r, layout)), [reciters.data, layout]);
+  const groups = useMemo(() => groupReciters(offered, query), [offered, query]);
   const current = reciters.data ? currentReciter(reciters.data, reciterId, reciterKind, reciterSource) : null;
 
   const choose = (id: ReciterId, kind: ReciterKind, source: ReciterSource) => {
@@ -45,7 +47,7 @@ export function ReciterSheetSwift() {
   return (
     <SwiftSheet testID="reciter-sheet-swift">
       <Text modifiers={[swiftFont('display', 22), foregroundStyle(j.ink), accessibilityAddTraits(['isHeader'])]}>{copy.reciter}</Text>
-      <Text modifiers={[swiftFont('ui', 14), foregroundStyle(j.soft)]}>{copy.reciterSubtitle}</Text>
+      <Text modifiers={[swiftFont('ui', 14), foregroundStyle(j.soft)]}>{layoutNeedsWordTimings(layout) ? copy.reciterWordTimedSubtitle : copy.reciterSubtitle}</Text>
       <TextField
         testID="reciter-search-swift"
         placeholder={copy.reciterSearch}

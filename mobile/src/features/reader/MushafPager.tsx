@@ -21,6 +21,7 @@ import { useJariya } from '../../theme/theme';
 import type { TafsirReadingStyle } from '../../theme/readingStyles';
 import { wordGeometry, snapMushafTypeScale } from './geometry';
 import { markStyle, verseHighlight } from './highlight';
+import { useFollowsRecitation } from './useFollowsRecitation';
 import {
   chapterIdOf,
   groupMushafPages,
@@ -242,7 +243,8 @@ export const MushafPager = forwardRef<MushafPagerHandle, MushafPagerProps>(funct
     warmNeighbours(currentPageRef.current);
   }, [edition.id, initialPage, onPageChange, spreadIndex, warmNeighbours]);
 
-  const playingVerse = usePlayer((state) => (state.playing && state.verseKey ? state.verseKey : null));
+  const follows = useFollowsRecitation();
+  const playingVerse = usePlayer((state) => (follows && state.playing && state.verseKey ? state.verseKey : null));
 
   const maxLines = edition.gridLines;
 
@@ -706,10 +708,10 @@ export const MushafPageLines = memo(function MushafPageLines({
       onAyahPress(verseKey, pageY, pageY === undefined || pitch === null ? undefined : ayahBand(keys, i, verseKey, pitch, pageY)),
     );
   }, [onAyahPress, page.lines, pitch]);
-  // Subscribe once per page and scope `activeWordKey` strictly to the line holding the active
-  // verse so the other 14 lines skip re-rendering on every recitation word tick.
-  const activeWordKey = usePlayer((s) => (s.verseKey !== null && s.word !== null ? `${s.verseKey}:${s.word}` : null));
-  const activeVerseKey = activeWordKey ? activeWordKey.slice(0, activeWordKey.lastIndexOf(':')) : null;
+  // The Mushaf follows the recitation ayah by ayah (word by word is the Word by word layout's).
+  // Only the lines holding the recited ayah get it, so the others skip re-rendering as it moves.
+  const follows = useFollowsRecitation();
+  const recitedVerse = usePlayer((s) => (follows && s.playing && s.phase !== 'bismillah' ? s.verseKey : null));
 
   return (
     <View style={[styles.lines, { gap: fit?.leading ?? 0, paddingHorizontal: horizontalPad }]}>
@@ -717,7 +719,7 @@ export const MushafPageLines = memo(function MushafPageLines({
         const startsSurah = lineStartsSurah(line);
         const surahId = startingSurahIdOf(line, chapter);
         const surahMeta = byChapter.get(surahId);
-        const lineActiveWordKey = activeVerseKey && line.verseKeys.includes(activeVerseKey) ? activeWordKey : null;
+        const lineBandKey = recitedVerse && line.verseKeys.includes(recitedVerse) ? recitedVerse : startingVerseKey;
         return (
           <Fragment key={line.key}>
             {startsSurah && (
@@ -739,13 +741,12 @@ export const MushafPageLines = memo(function MushafPageLines({
               readerStyle={readerStyle}
               highlightStyle={highlightStyle}
               fadeMs={fadeMs}
-              startingVerseKey={startingVerseKey}
+              startingVerseKey={lineBandKey}
               marks={words}
               ayahMarks={ayahs}
               onMarkerPress={toggleAyah}
               onAyahPress={lineHandlers?.[lineIndex]}
               medallionColor={style.medallion}
-              activeWordKey={lineActiveWordKey}
               mushafStyle={style}
               hl={hl}
               markStyles={markStyles}

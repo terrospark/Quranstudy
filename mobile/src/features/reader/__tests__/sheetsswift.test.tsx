@@ -78,7 +78,7 @@ beforeEach(() => {
   usePlayRange.getState().reset();
   usePlayRange.getState().enterChapter(7);
   usePlayback.setState({ prefs: {} });
-  useReaderSettings.setState({ reciterId: 7, reciterKind: 'ayah', reciterSource: 'qf', translationId: 20, fontScale: 1, showTranslation: true });
+  useReaderSettings.setState({ layout: 'mushaf', reciterId: 7, reciterKind: 'ayah', reciterSource: 'qf', translationId: 20, fontScale: 1, showTranslation: true });
   (router.push as jest.Mock).mockClear();
   (useActiveLearnerId as jest.Mock).mockReturnValue('L1');
   (useChapters as jest.Mock).mockReturnValue({ data: [chapter], isLoading: false, error: null, refetch: jest.fn() });

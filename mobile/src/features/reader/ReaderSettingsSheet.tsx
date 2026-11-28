@@ -91,6 +91,7 @@ export function ReaderSettingsSheet() {
     readerStyle,
     translationId,
     keepScreenOn,
+    followRecitation,
     layout,
     highlightStyle,
     glowColour,
@@ -106,6 +107,7 @@ export function ReaderSettingsSheet() {
     setReaderStyle,
     setTranslation,
     setKeepScreenOn,
+    setFollowRecitation,
     setLayout,
     setHighlightStyle,
     resetVisualSettings,
@@ -755,6 +757,12 @@ export function ReaderSettingsSheet() {
           </Text>
         </Pressable>
         <View style={[styles.divider, { backgroundColor: j.glassEdge }]} />
+        {isMushafLayout && (
+          <>
+            {switchRow(copy.followRecitation, followRecitation, setFollowRecitation)}
+            <Text style={[styles.switchHint, { color: j.soft }]}>{copy.followRecitationHint}</Text>
+          </>
+        )}
         {switchRow(copy.readerKeepScreenOn, keepScreenOn, setKeepScreenOn, true)}
       </View>
 
@@ -832,6 +840,7 @@ function TranslationRow({
 }
 
 const styles = StyleSheet.create({
+  switchHint: { fontFamily: font.ui, fontSize: 13, lineHeight: 18, marginTop: -4, marginBottom: 8 },
   titleRow: {
     flexDirection: 'row',
     alignItems: 'center',

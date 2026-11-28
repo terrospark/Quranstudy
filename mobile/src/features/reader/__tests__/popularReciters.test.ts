@@ -1,4 +1,4 @@
-import { isPopularReciter, POPULAR_MP3QURAN } from '../popularReciters';
+import { isPopularReciter, POPULAR_MP3QURAN, reciterTiming } from '../popularReciters';
 
 describe('isPopularReciter', () => {
   it('keeps every Quran.com ayah reciter', () => {
@@ -21,5 +21,16 @@ describe('isPopularReciter', () => {
     for (const dup of [123, 54, 31, 118, 119, 112, 51, 53, 4, 89, 106, 92, 5, 60, 74, 109, 133]) {
       expect(POPULAR_MP3QURAN.has(dup)).toBe(false);
     }
+  });
+});
+
+describe('reciterTiming', () => {
+  it('sorts reciters by how closely their audio follows the text', () => {
+    expect(reciterTiming(7, 'ayah', 'qf')).toBe('word');
+    expect(reciterTiming(97, 'chapter', 'qf')).toBe('word');
+    expect(reciterTiming(172, 'chapter', 'qf')).toBe('word');
+    expect(reciterTiming('ar.mahermuaiqly', 'ayah', 'alquranCloud')).toBe('ayah');
+    expect(reciterTiming(30, 'chapter', 'mp3quran')).toBe('ayah');
+    expect(reciterTiming(155, 'chapter', 'qf')).toBe('none');
   });
 });

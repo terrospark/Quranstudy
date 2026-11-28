@@ -11,16 +11,19 @@ import { MAX_FONT_SCALE } from '../../theme/type';
 import { ErrorCard } from '../../ui/ErrorCard';
 import { ShimmerList } from '../../ui/Shimmer';
 import { Icon } from '../../ui/icons';
-import { useReaderSettings } from './readerSettings';
+import { layoutNeedsWordTimings, reciterFitsLayout, useReaderSettings } from './readerSettings';
 import { currentReciter, groupReciters, reciterDetail } from './reciterCatalog';
+import { reciterTiming } from './popularReciters';
 import { sheet } from './sheetStyles';
 import type { Reciter, ReciterId, ReciterKind, ReciterSource } from '../../api/types';
 
 export const groupTitle = (source: ReciterSource) =>
   source === 'qf' ? copy.reciterGroupQf : source === 'alquranCloud' ? copy.reciterGroupAlQuranCloud : copy.reciterGroupMp3Quran;
 
-export const detailOf = (r: Reciter) =>
-  reciterDetail(r, { alQuranCloud: copy.alQuranCloudRecitation, mp3Quran: copy.mp3QuranRecitation, fullSurah: copy.fullSurahAudio });
+export const detailOf = (r: Reciter) => {
+  const detail = reciterDetail(r, { alQuranCloud: copy.alQuranCloudRecitation, mp3Quran: copy.mp3QuranRecitation, fullSurah: copy.fullSurahAudio });
+  return reciterTiming(r.id, r.kind, r.source) === 'none' ? [detail, copy.reciterUntimed].filter(Boolean).join(' · ') : detail;
+};
 
 /** Every reciter, searchable and grouped by source, one choice. Picking another stops the old recitation. */
 export function ReciterSheet() {
@@ -31,7 +34,9 @@ export function ReciterSheet() {
   const setReciter = useReaderSettings((s) => s.setReciter);
   const reciters = useReciters();
   const [query, setQuery] = useState('');
-  const groups = useMemo(() => groupReciters(reciters.data ?? [], query), [reciters.data, query]);
+  const layout = useReaderSettings((s) => s.layout);
+  const offered = useMemo(() => (reciters.data ?? []).filter((r) => reciterFitsLayout(r, layout)), [reciters.data, layout]);
+  const groups = useMemo(() => groupReciters(offered, query), [offered, query]);
   const current = reciters.data ? currentReciter(reciters.data, reciterId, reciterKind, reciterSource) : null;
 
   const choose = (id: ReciterId, kind: ReciterKind, source: ReciterSource) => {
@@ -48,7 +53,7 @@ export function ReciterSheet() {
       <Text accessibilityRole="header" style={[sheet.heading, { color: j.ink }]}>
         {copy.reciter}
       </Text>
-      <Text style={[sheet.subtitle, { color: j.soft }]}>{copy.reciterSubtitle}</Text>
+      <Text style={[sheet.subtitle, { color: j.soft }]}>{layoutNeedsWordTimings(layout) ? copy.reciterWordTimedSubtitle : copy.reciterSubtitle}</Text>
       <View style={{ backgroundColor: j.bg }}>
         <TextInput
           testID="reciter-search"

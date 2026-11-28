@@ -81,6 +81,7 @@ beforeEach(() => {
   usePlayRange.getState().enterChapter(7);
   usePlayback.setState({ prefs: {} });
   useReaderSettings.setState({
+    layout: 'mushaf',
     reciterId: 7,
     reciterKind: 'ayah',
     reciterSource: 'qf',
@@ -193,6 +194,14 @@ describe('playback sheet', () => {
 
     await fireEvent.press(screen.getByRole('radio', { name: 'Yasser ad-Dussary, Murattal · Full-surah audio' }));
     expect(useReaderSettings.getState()).toMatchObject({ reciterId: 97, reciterKind: 'chapter' });
+  });
+
+  it('offers only word-timed reciters in Word by word, and keeps that pick apart from the Mushaf one', async () => {
+    useReaderSettings.getState().setLayout('wordByWord');
+    await render(wrap(<ReciterSheet />));
+    expect(screen.getByText(copy.reciterWordTimedSubtitle)).toBeTruthy();
+    expect(screen.queryByRole('radio', { name: 'Abdullah Basfar, AlQuranCloud · educational use' })).toBeNull();
+    expect(screen.getByRole('radio', { name: 'Yasser ad-Dussary, Murattal · Full-surah audio' })).toBeTruthy();
   });
 
   it('attributes and saves an external reciter with a source-qualified string ID', async () => {

@@ -6,8 +6,11 @@ import type { Reciter, ReciterId, ReciterKind, ReciterSource } from '../../api/t
  * well-known reciters that Quran.com does not already have, so no name appears twice.
  */
 
-/** Quran.com full-surah recordings worth offering: Yasser ad-Dossari and Hady Toure. */
-export const POPULAR_QF_CHAPTER: ReadonlySet<number> = new Set([97, 172]);
+/** Quran.com full-surah recordings worth offering: Yasser ad-Dossari, Hady Toure and Noreen Siddiq. */
+export const POPULAR_QF_CHAPTER: ReadonlySet<number> = new Set([97, 172, 155]);
+
+/** The Quran.com full-surah recordings that come with word timings (the rest play without highlighting). */
+const WORD_TIMED_QF_CHAPTER: ReadonlySet<number> = new Set([97, 172]);
 
 /**
  * Quran.com full-surah recordings that its chapter-reciter list leaves out but that it serves in
@@ -15,6 +18,7 @@ export const POPULAR_QF_CHAPTER: ReadonlySet<number> = new Set([97, 172]);
  */
 export const UNLISTED_QF_CHAPTER: readonly Reciter[] = [
   { id: 172, name: 'Hady Toure', style: 'Murattal', kind: 'chapter', source: 'qf' },
+  { id: 155, name: 'Noreen Siddiq', style: 'ad-Duri', kind: 'chapter', source: 'qf' },
 ];
 
 /** AlQuranCloud ayah editions. */
@@ -51,4 +55,16 @@ export function isPopularReciter(id: ReciterId, kind: ReciterKind, source: Recit
   if (source === 'mp3quran') return typeof id === 'number' && POPULAR_MP3QURAN.has(id);
   if (kind === 'chapter') return typeof id === 'number' && POPULAR_QF_CHAPTER.has(id);
   return true;
+}
+
+/**
+ * How closely a reciter's audio can follow the text: `word` has word timings (Word by word offers
+ * only these), `ayah` knows where each ayah starts, and `none` is one untimed recording per surah.
+ */
+export type ReciterTiming = 'word' | 'ayah' | 'none';
+
+export function reciterTiming(id: ReciterId, kind: ReciterKind, source: ReciterSource): ReciterTiming {
+  if (source !== 'qf') return 'ayah';
+  if (kind === 'ayah') return 'word';
+  return typeof id === 'number' && WORD_TIMED_QF_CHAPTER.has(id) ? 'word' : 'none';
 }

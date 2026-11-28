@@ -234,7 +234,13 @@ export function parseChapterAudio(json: unknown): AyahAudio[] {
   const url = str(audioFile.audio_url);
   if (!/^https?:\/\//.test(url)) return [];
 
-  return objs(audioFile.timestamps).flatMap((timestamp) => {
+  const timestamps = objs(audioFile.timestamps);
+  // An untimed recording still plays: one entry for the whole surah, with no ayah intervals.
+  if (timestamps.length === 0) {
+    const chapter = int(audioFile.chapter_id, -1);
+    return chapter >= 1 && chapter <= 114 ? [{ verseKey: `${chapter}:1`, url, segments: [] }] : [];
+  }
+  return timestamps.flatMap((timestamp) => {
     const verseKey = str(timestamp.verse_key);
     const startMs = int(timestamp.timestamp_from, -1);
     const endMs = int(timestamp.timestamp_to, -1);

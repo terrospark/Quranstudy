@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useVersesByPage } from '../../../api/queries';
 import { usePlayer } from '../../../audio/player';
+import { useFollowsRecitation } from '../useFollowsRecitation';
 import { FOLLOW_PAUSE_MS } from '../useAutoScroll';
 import { mushafEdition, pageForLocation } from '../mushafEditions';
 import { groupMushafPages } from '../mushafPages';
@@ -38,7 +39,8 @@ export function lineFraction(lineIndex: number, lineCount: number): number {
  * the list scrolls to bring it back, unless the Learner has scrolled in the last few seconds.
  */
 export function useRecitedAyah({ script, listRef, offsetRef, viewTop, viewBottom, reduceMotion }: Options) {
-  const recited = usePlayer((s) => (s.playing && s.phase !== 'bismillah' ? s.verseKey : null));
+  const follows = useFollowsRecitation();
+  const recited = usePlayer((s) => (follows && s.playing && s.phase !== 'bismillah' ? s.verseKey : null));
   const edition = mushafEdition(script);
   const [chapter, verse] = recited ? recited.split(':').map(Number) : [0, 0];
   const page = recited ? pageForLocation(edition, chapter, verse) : 0;
