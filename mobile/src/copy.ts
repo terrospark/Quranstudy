@@ -949,6 +949,21 @@ export const copy = Object.freeze({
   get settingsReduceGlassHint() {
     return t("settingsReduceGlassHint");
   },
+  get settingsGlass() {
+    return t("settingsGlass");
+  },
+  get settingsGlassHint() {
+    return t("settingsGlassHint");
+  },
+  get settingsGlassMinimal() {
+    return t("settingsGlassMinimal");
+  },
+  get settingsGlassBalanced() {
+    return t("settingsGlassBalanced");
+  },
+  get settingsGlassImmersive() {
+    return t("settingsGlassImmersive");
+  },
   get settingsHaptics() {
     return t("settingsHaptics");
   },

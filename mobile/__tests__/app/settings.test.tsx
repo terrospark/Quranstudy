@@ -126,13 +126,17 @@ it('lists Lapis first among the themes and still lets Paper be chosen', async ()
   expect(useThemeSettings.getState().family).toBe('paper');
 });
 
-it('switches theme, appearance and reduce glass', async () => {
+it('switches theme, appearance and glass level', async () => {
   await renderRouter(routes, { initialUrl: '/settings' });
   await fireEvent.press(await until(() => screen.getByText('Night & Gold')));
   expect(useThemeSettings.getState().family).toBe('nightGold');
   await fireEvent.press(screen.getByText('Dark'));
   expect(useThemeSettings.getState().appearance).toBe('dark');
-  await fireEvent(screen.getByRole('switch', { name: 'Reduce glass effects' }), 'valueChange', true);
+  await fireEvent.press(screen.getByText('Immersive'));
+  expect(useThemeSettings.getState().glass).toBe('immersive');
+  await fireEvent.press(screen.getByText('Minimal'));
+  expect(useThemeSettings.getState().glass).toBe('minimal');
+  // Minimal is the old Reduce glass: the solid-surface fallback keeps working.
   expect(useThemeSettings.getState().reduceGlass).toBe(true);
 });
 

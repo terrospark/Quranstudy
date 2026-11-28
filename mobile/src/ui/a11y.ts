@@ -118,6 +118,17 @@ export function useGlassOn(): boolean {
   return !reduceGlass && !reduceTransparency && !reduceMotion;
 }
 
+/**
+ * How strongly decoration behind the glass (the hero lattice, the prayer sky) is drawn:
+ * 0 hides it (Minimal, or glass off for accessibility), 1 is Balanced, Immersive is stronger.
+ */
+export function useDecorStrength(): number {
+  const glass = useThemeSettings((s) => s.glass);
+  const { reduceTransparency } = useA11y();
+  if (glass === 'minimal' || reduceTransparency) return 0;
+  return glass === 'immersive' ? 1.6 : 1;
+}
+
 /** Focus of the enclosing screen; true when there is no navigator (plain unit tests). */
 export function useScreenFocused(): boolean {
   try {

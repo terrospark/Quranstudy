@@ -4,11 +4,17 @@ import { BlurView } from 'expo-blur';
 import { GlassView } from 'expo-glass-effect';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { withAlpha } from '../theme/contrast';
+import { type GlassLevel, useThemeSettings } from '../theme/settings';
 import { useJariya } from '../theme/theme';
 import { useGlassOn } from './a11y';
 import { useLiquidGlass } from './native/liquidGlass';
 
 const INTENSITY = { bar: 60, card: 55, sheet: 80 } as const;
+
+/** Blur for a strength at the user's Glass level: Immersive frosts deeper, up to the 100 cap. */
+export function blurIntensity(strength: keyof typeof INTENSITY, glass: GlassLevel): number {
+  return glass === 'immersive' ? Math.min(100, Math.round(INTENSITY[strength] * 1.3)) : INTENSITY[strength];
+}
 /**
  * A little of the page shows through. No lower: at 0.96 Night & Gold dark drops the inactive tab
  * label under 4.5:1 over a white backdrop; 0.97 passes in every theme (glass.test.tsx).
@@ -73,6 +79,7 @@ function SolidChrome({ radius = 20, style, children, testID }: Rest) {
 function ChromeGlass({ strength = 'card', radius = 20, style, children, testID }: Rest) {
   const j = useJariya();
   const glassOn = useGlassOn();
+  const glass = useThemeSettings((s) => s.glass);
   const liquid = useLiquidGlass();
   const tint = j.dark ? 'systemChromeMaterialDark' : 'systemChromeMaterialLight';
   const frame = useFrame(radius);
@@ -112,7 +119,7 @@ function ChromeGlass({ strength = 'card', radius = 20, style, children, testID }
           key={tint}
           testID={testID ? `${testID}-blur` : undefined}
           tint={tint}
-          intensity={INTENSITY[strength]}
+          intensity={blurIntensity(strength, glass)}
           style={StyleSheet.absoluteFill}
         />
         <Svg style={StyleSheet.absoluteFill} width="100%" height="100%" pointerEvents="none">

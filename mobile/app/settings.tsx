@@ -10,7 +10,7 @@ import { TOTAL_AYAT } from '../src/api/types';
 import { formatCompact, formatPercent } from '../src/format';
 import { useLanguageName } from '../src/i18n/store';
 import { copy } from '../src/copy';
-import { APPEARANCES, FAMILIES } from '../src/features/settings/options';
+import { APPEARANCES, FAMILIES, glassOptions } from '../src/features/settings/options';
 import { shareJariya } from '../src/features/settings/share';
 import { useThemeSettings } from '../src/theme/settings';
 import { useJariya } from '../src/theme/theme';
@@ -63,7 +63,7 @@ export function SettingsNative() {
   const guest = useIsGuest();
   const activeId = useActiveLearnerId();
   const stats = useReadingStats(activeId);
-  const { family, appearance, reduceGlass, haptics, showStats, setFamily, setAppearance, setReduceGlass, setHaptics, setShowStats } = useThemeSettings();
+  const { family, appearance, glass, haptics, showStats, setFamily, setAppearance, setGlass, setHaptics, setShowStats } = useThemeSettings();
   const appVersion = Constants.expoConfig?.version ?? '—';
   const languageName = useLanguageName();
 
@@ -146,20 +146,10 @@ export function SettingsNative() {
             }
           />
           <Row icon="gear" label={copy.settingsResetTips} subtitle={copy.settingsResetTipsHint} onPress={() => useTips.getState().reset()} />
-          <Row
-            icon="glass"
-            label={copy.settingsReduceGlass}
-            subtitle={copy.settingsReduceGlassHint}
-            last
-            trailing={
-              <Switch
-                accessibilityLabel={copy.settingsReduceGlass}
-                value={reduceGlass}
-                onValueChange={setReduceGlass}
-                trackColor={{ true: j.accent, false: j.ringTrack }}
-              />
-            }
-          />
+          <Row icon="glass" label={copy.settingsGlass} subtitle={copy.settingsGlassHint} last />
+          <Control>
+            <SegmentedControl label={copy.settingsGlass} hideLabel options={glassOptions()} value={glass} onChange={setGlass} />
+          </Control>
         </Section>
 
         <PrayerSettingsPanel />

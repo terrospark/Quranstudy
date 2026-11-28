@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import Svg, { Circle, Defs, G, Path, Pattern, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { starPath } from '../today/HeroBackdrop';
 import { useJariya } from '../../theme/theme';
+import { useDecorStrength } from '../../ui/a11y';
 import { PRAYER_NAMES, type PrayerName } from './times';
 
 /**
@@ -44,8 +45,9 @@ interface Props {
  */
 export function PrayerBackdrop({ times, now = new Date() }: Props) {
   const j = useJariya();
+  const k = useDecorStrength();
   const [size, setSize] = useState({ width: 0, height: 0 });
-  if (j.highContrast) return null;
+  if (j.highContrast || k === 0) return null;
   const { width, height } = size;
   const progress = dayProgress(times, now);
   const fajr = times.Fajr?.getTime();
@@ -73,10 +75,10 @@ export function PrayerBackdrop({ times, now = new Date() }: Props) {
       <Svg width="100%" height="100%">
         <Defs>
           <Pattern id="prayer-lattice" width={TILE} height={TILE} patternUnits="userSpaceOnUse">
-            <Path d={TILE_STAR} fill="none" stroke={j.ink} strokeOpacity={0.05} strokeWidth={1} />
+            <Path d={TILE_STAR} fill="none" stroke={j.ink} strokeOpacity={0.05 * k} strokeWidth={1} />
           </Pattern>
           <RadialGradient id="prayer-glow" cx="50%" cy="50%" r="50%">
-            <Stop offset="0" stopColor={j.gold} stopOpacity={0.4} />
+            <Stop offset="0" stopColor={j.gold} stopOpacity={Math.min(1, 0.4 * k)} />
             <Stop offset="1" stopColor={j.gold} stopOpacity={0} />
           </RadialGradient>
         </Defs>
@@ -87,7 +89,7 @@ export function PrayerBackdrop({ times, now = new Date() }: Props) {
             d={`M${arc.x},${arc.base}A${arc.rx},${arc.ry} 0 0 1 ${width - 18},${arc.base}`}
             fill="none"
             stroke={j.gold}
-            strokeOpacity={0.28}
+            strokeOpacity={Math.min(1, 0.28 * k)}
             strokeWidth={1.2}
             strokeDasharray="3 5"
           />

@@ -61,7 +61,7 @@ const routes = {
 
 const ROWS: string[] = [
   copy.settingsReader, copy.settingsDailyGoal, copy.settingsCounter, copy.settingsCompletion,
-  copy.settingsLanguage, copy.settingsTheme, copy.settingsMode, copy.settingsHaptics, copy.settingsShowStats, copy.settingsResetTips, copy.settingsReduceGlass,
+  copy.settingsLanguage, copy.settingsTheme, copy.settingsMode, copy.settingsHaptics, copy.settingsShowStats, copy.settingsResetTips, copy.settingsGlass,
   copy.settingsShare,
   copy.settingsAppVersion, copy.settingsWhatsNew, copy.settingsPrivacy, copy.settingsAcknowledgements,
   copy.settingsProfile, copy.settingsFamily,

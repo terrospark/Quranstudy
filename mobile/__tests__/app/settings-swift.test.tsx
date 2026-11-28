@@ -138,13 +138,14 @@ describe('Settings in SwiftUI', () => {
     expect(screen.queryByRole('button', { name: copy.settingsDailyGoal })).toBeNull();
   });
 
-  it('Theme and Mode pickers change the settings; Reduce glass toggles', async () => {
+  it('Theme, Mode and Glass pickers change the settings', async () => {
     await render(ui);
     await fireEvent.press(screen.getByRole('radio', { name: 'Night & Gold' }));
     expect(useThemeSettings.getState().family).toBe('nightGold');
     await fireEvent.press(screen.getByRole('radio', { name: 'Dark' }));
     expect(useThemeSettings.getState().appearance).toBe('dark');
-    await fireEvent(screen.getByLabelText(copy.settingsReduceGlass), 'valueChange', true);
+    await fireEvent.press(screen.getByRole('radio', { name: 'Minimal' }));
+    expect(useThemeSettings.getState().glass).toBe('minimal');
     expect(useThemeSettings.getState().reduceGlass).toBe(true);
   });
 });

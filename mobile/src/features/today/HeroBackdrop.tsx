@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Svg, { Defs, G, LinearGradient, Path, Pattern, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { useJariya } from '../../theme/theme';
+import { useDecorStrength } from '../../ui/a11y';
 
 /** The eight-point star (two squares turned 45° apart) as one outline, centred on (cx, cy). */
 export function starPath(cx: number, cy: number, r: number): string {
@@ -33,8 +34,9 @@ interface Props {
  */
 export function HeroBackdrop({ ink, metal }: Props) {
   const { highContrast } = useJariya();
+  const k = useDecorStrength();
   const [width, setWidth] = useState(0);
-  if (highContrast) return null;
+  if (highContrast || k === 0) return null;
   return (
     <View
       testID="hero-backdrop"
@@ -47,10 +49,10 @@ export function HeroBackdrop({ ink, metal }: Props) {
       <Svg width="100%" height="100%">
         <Defs>
           <Pattern id="lattice" width={TILE} height={TILE} patternUnits="userSpaceOnUse">
-            <Path d={TILE_STAR} fill="none" stroke={ink} strokeOpacity={0.07} strokeWidth={1} />
+            <Path d={TILE_STAR} fill="none" stroke={ink} strokeOpacity={0.07 * k} strokeWidth={1} />
           </Pattern>
           <RadialGradient id="glow" cx="100%" cy="0%" r="75%">
-            <Stop offset="0" stopColor={metal} stopOpacity={0.32} />
+            <Stop offset="0" stopColor={metal} stopOpacity={0.32 * k} />
             <Stop offset="1" stopColor={metal} stopOpacity={0} />
           </RadialGradient>
           <LinearGradient id="sheen" x1="0" y1="0" x2="0" y2="1">
@@ -63,7 +65,7 @@ export function HeroBackdrop({ ink, metal }: Props) {
         {width > 0 ? (
           <G transform={`translate(${width - 24} 24)`}>
             {MEDALLION.map((d, i) => (
-              <Path key={d} d={d} fill="none" stroke={metal} strokeOpacity={0.3 - i * 0.07} strokeWidth={1.2} />
+              <Path key={d} d={d} fill="none" stroke={metal} strokeOpacity={(0.3 - i * 0.07) * k} strokeWidth={1.2} />
             ))}
           </G>
         ) : null}

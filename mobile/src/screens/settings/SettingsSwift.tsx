@@ -25,10 +25,10 @@ import { METHOD_SPECS, PRAYER_NAMES, type CalculationMethodId, type PrayerName }
 import { HIJRI_ADJUSTMENTS, NOTIFICATION_ADVANCES, usePrayerSettings } from '../../features/prayer/settings';
 import { usePrayerNotificationSync } from '../../features/prayer/usePrayerNotificationSync';
 import { PrayerColoursSwift } from '../../features/settings/swift/PrayerColoursSwift';
-import { APPEARANCES, FAMILIES } from '../../features/settings/options';
+import { APPEARANCES, FAMILIES, glassOptions } from '../../features/settings/options';
 import { shareJariya } from '../../features/settings/share';
 import { formatCompact, formatPercent } from '../../format';
-import { useThemeSettings } from '../../theme/settings';
+import { useThemeSettings, type GlassLevel } from '../../theme/settings';
 import { useJariya } from '../../theme/theme';
 import { SF } from '../../ui/native/Symbol';
 import { SwiftCard, SwiftScreen, SwiftSectionLabel, swiftFont, tappable } from '../../ui/swift';
@@ -291,7 +291,7 @@ export function SettingsSwift() {
   const guest = useIsGuest();
   const activeId = useActiveLearnerId();
   const stats = useReadingStats(activeId);
-  const { family, appearance, reduceGlass, haptics, showStats, setFamily, setAppearance, setReduceGlass, setHaptics, setShowStats } = useThemeSettings();
+  const { family, appearance, glass, haptics, showStats, setFamily, setAppearance, setGlass, setHaptics, setShowStats } = useThemeSettings();
   const share = () => void shareJariya();
   const appVersion = Constants.expoConfig?.version ?? '—';
   const languageName = useLanguageName();
@@ -376,13 +376,21 @@ export function SettingsSwift() {
           trailing={<Toggle isOn={showStats} onIsOnChange={setShowStats} modifiers={[tint(j.accent), accessibilityLabel(copy.settingsShowStats)]} />}
         />
         <SwiftRow icon="gear" label={copy.settingsResetTips} subtitle={copy.settingsResetTipsHint} onPress={() => useTips.getState().reset()} />
-        <SwiftRow
-          icon="glass"
-          label={copy.settingsReduceGlass}
-          subtitle={copy.settingsReduceGlassHint}
-          last
-          trailing={<Toggle isOn={reduceGlass} onIsOnChange={setReduceGlass} modifiers={[tint(j.accent), accessibilityLabel(copy.settingsReduceGlass)]} />}
-        />
+        <Choice label={copy.settingsGlass} last>
+          <Text modifiers={[swiftFont('ui', 13), foregroundStyle(j.muted)]}>{copy.settingsGlassHint}</Text>
+          <Picker
+            label={copy.settingsGlass}
+            selection={glass}
+            onSelectionChange={(value) => setGlass(value as GlassLevel)}
+            modifiers={[pickerStyle('segmented'), accessibilityLabel(copy.settingsGlass), frame({ maxWidth: Infinity, minHeight: 44 })]}
+          >
+            {glassOptions().map((option) => (
+              <Text key={option.value} modifiers={[tag(option.value), swiftFont('uiMedium', 15)]}>
+                {option.label}
+              </Text>
+            ))}
+          </Picker>
+        </Choice>
       </Group>
 
       <PrayerSettingsSwift />
