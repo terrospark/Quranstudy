@@ -508,6 +508,49 @@ export const copy = Object.freeze({
   get learnProgressError() {
     return t("learnProgressError");
   },
+  get reviewTitle() {
+    return t("reviewTitle");
+  },
+  reviewPosition: (n: number, total: number) => t("reviewPosition", { n, total }),
+  reviewAyahTitle: (surah: string, n: number) => t("reviewAyahTitle", { surah, n }),
+  get reciteFromMemory() {
+    return t("reciteFromMemory");
+  },
+  get reviewPrompt() {
+    return t("reviewPrompt");
+  },
+  get reveal() {
+    return t("reveal");
+  },
+  get reviewStruggled() {
+    return t("reviewStruggled");
+  },
+  get reviewRemembered() {
+    return t("reviewRemembered");
+  },
+  reviewScore: (good: number, total: number) => t("reviewScore", { good, total }),
+  get reviewSummaryBody() {
+    return t("reviewSummaryBody");
+  },
+  get reviewEndTitle() {
+    return t("reviewEndTitle");
+  },
+  get reviewEndBody() {
+    return t("reviewEndBody");
+  },
+  get reviewKeepGoing() {
+    return t("reviewKeepGoing");
+  },
+  get reviewEnd() {
+    return t("reviewEnd");
+  },
+  get reviewSaveError() {
+    return t("reviewSaveError");
+  },
+  get reviewClose() {
+    return t("reviewClose");
+  },
+  playAyah: (ref: string) => t("playAyah", { ref }),
   get ayahGridHint() {
     return t("ayahGridHint");
   },

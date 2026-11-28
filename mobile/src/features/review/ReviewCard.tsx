@@ -8,7 +8,9 @@ import { useChapters, useRecitation } from '../../api/queries';
 import type { Verse } from '../../api/types';
 import { usePlayer } from '../../audio/player';
 import { FADE_MS } from '../../theme/motion';
+import { arabicLineHeight } from '../../theme/arabicLine';
 import { useJariya } from '../../theme/theme';
+import { Icon } from '../../ui/icons';
 import { ErrorCard } from '../../ui/ErrorCard';
 import { Glass } from '../../ui/Glass';
 import { Shimmer } from '../../ui/Shimmer';
@@ -32,7 +34,8 @@ export function ReviewCard({ verseKey, revealed, onReveal }: ReviewCardProps) {
   const j = useJariya();
   const chapter = chapterOf(verseKey);
   const chapters = useChapters();
-  const name = chapters.data?.find((c) => c.id === chapter)?.nameSimple ?? `Surah ${chapter}`;
+  const name = chapters.data?.find((c) => c.id === chapter)?.nameSimple ?? copy.surahNumber(chapter);
+  const title = copy.reviewAyahTitle(name, verseOf(verseKey));
   // Loaded while hidden, so Reveal shows the ayah at once.
   const verse = useVerseByKey(verseKey);
   const reciterId = useReaderSettings((s) => s.reciterId);
@@ -43,18 +46,19 @@ export function ReviewCard({ verseKey, revealed, onReveal }: ReviewCardProps) {
 
   return (
     <Glass style={styles.card}>
-      <Text style={[styles.title, { color: j.soft }]}>{`${name} · Ayah ${verseOf(verseKey)}`}</Text>
+      <Text style={[styles.title, { color: j.soft }]}>{title}</Text>
       {revealed ? (
-        <Revealed verse={verse} url={url} />
+        <Revealed verse={verse} url={url} title={title} />
       ) : (
         <Animated.View exiting={FadeOut.duration(FADE_MS)} style={[styles.cover, { backgroundColor: j.surface, borderColor: j.outline }]}>
-          <Text style={[styles.prompt, { color: j.ink }]}>Recite from memory</Text>
+          <Text style={[styles.prompt, { color: j.ink }]}>{copy.reciteFromMemory}</Text>
+          <Text style={[styles.hint, { color: j.soft }]}>{copy.reviewPrompt}</Text>
           <Pressable
             accessibilityRole="button"
             onPress={onReveal}
             style={[styles.button, { backgroundColor: j.buttonFill }]}
           >
-            <Text style={[styles.buttonText, { color: j.buttonInk }]}>Reveal</Text>
+            <Text style={[styles.buttonText, { color: j.buttonInk }]}>{copy.reveal}</Text>
           </Pressable>
         </Animated.View>
       )}
@@ -62,7 +66,7 @@ export function ReviewCard({ verseKey, revealed, onReveal }: ReviewCardProps) {
   );
 }
 
-function Revealed({ verse, url }: { verse: UseQueryResult<Verse>; url: string | null }) {
+function Revealed({ verse, url, title }: { verse: UseQueryResult<Verse>; url: string | null; title: string }) {
   const j = useJariya();
   const fontScale = useReaderSettings((s) => s.fontScale);
   const playWord = usePlayer((s) => s.playWord);
@@ -70,7 +74,7 @@ function Revealed({ verse, url }: { verse: UseQueryResult<Verse>; url: string | 
   if (verse.error) return <ErrorCard error={verse.error} message={copy.errorAyah} onRetry={() => void verse.refetch()} />;
   if (!verse.data) {
     return (
-      <View accessible accessibilityLabel="Loading" accessibilityRole="progressbar" style={styles.loading}>
+      <View accessible accessibilityLabel={copy.grammarLoading} style={styles.loading}>
         <Shimmer width="100%" height={56} radius={10} />
         <View style={styles.shortLine}>
           <Shimmer width="100%" height={18} radius={6} />
@@ -86,7 +90,7 @@ function Revealed({ verse, url }: { verse: UseQueryResult<Verse>; url: string | 
         accessibilityLanguage="ar"
         style={[
           styles.arabic,
-          { color: j.ink, fontSize: 30 * fontScale, lineHeight: 30 * fontScale * 2.1 },
+          { color: j.ink, fontSize: 30 * fontScale, lineHeight: arabicLineHeight(30 * fontScale) },
         ]}
       >
         {verse.data.textUthmani}
@@ -96,12 +100,13 @@ function Revealed({ verse, url }: { verse: UseQueryResult<Verse>; url: string | 
       ) : null}
       <Pressable
         accessibilityRole="button"
+        accessibilityLabel={copy.playAyah(title)}
         accessibilityState={{ disabled: !url }}
         disabled={!url}
         onPress={() => url && void playWord(url)}
         style={[styles.play, { borderColor: url ? j.accent : j.outline }]}
       >
-        <Text style={[styles.playText, { color: url ? j.accent : j.muted }]}>Play</Text>
+        <Icon name="play" color={url ? j.accent : j.muted} size={22} />
       </Pressable>
     </View>
   );
@@ -119,8 +124,9 @@ const styles = StyleSheet.create({
     gap: 20,
   },
   prompt: { fontFamily: 'Fraunces-SemiBold', fontSize: 20, lineHeight: 28, textAlign: 'center' },
+  hint: { fontFamily: 'Inter-Regular', fontSize: 15, lineHeight: 22, textAlign: 'center' },
   button: {
-    minHeight: 44,
+    minHeight: 48,
     paddingHorizontal: 28,
     borderRadius: 22,
     justifyContent: 'center',
@@ -132,12 +138,13 @@ const styles = StyleSheet.create({
   arabic: { fontFamily: 'AmiriQuran', writingDirection: 'rtl', textAlign: 'right' },
   translation: { fontFamily: 'Inter-Regular', fontSize: 16, lineHeight: 24 },
   play: {
-    minHeight: 44,
+    minHeight: 48,
+    minWidth: 48,
     paddingHorizontal: 20,
-    borderRadius: 22,
+    borderRadius: 24,
     borderWidth: 1.5,
     alignSelf: 'flex-start',
+    alignItems: 'center',
     justifyContent: 'center',
   },
-  playText: { fontFamily: 'Inter-SemiBold', fontSize: 15 },
 });

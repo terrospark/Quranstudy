@@ -5,6 +5,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { api } from '../../../api/client';
 import type { AudioEngine, EngineStatus } from '../../../audio/engine';
 import { setEngine, usePlayer } from '../../../audio/player';
+import { copy } from '../../../copy';
 import { waitFor } from '../../../test-utils/waitFor';
 import { ReviewSession } from '../ReviewSession';
 
@@ -99,11 +100,11 @@ it('pauses a playing chapter when the review opens, and a clip does not bring it
   // Paused, not stopped: the pill can resume the surah after the review.
   expect(usePlayer.getState()).toMatchObject({ chapter: 36, playing: false });
 
-  await waitFor(() => screen.getByText('Recite from memory'));
-  await fireEvent.press(screen.getByRole('button', { name: 'Reveal' }));
-  await waitFor(() => expect(screen.getByRole('button', { name: 'Play' }).props.accessibilityState?.disabled).toBeFalsy());
+  await waitFor(() => screen.getByText(copy.reciteFromMemory));
+  await fireEvent.press(screen.getByRole('button', { name: copy.reveal }));
+  await waitFor(() => expect(screen.getByRole('button', { name: /^Play / }).props.accessibilityState?.disabled).toBeFalsy());
   const chapterPlays = chapter.playCalls;
-  await fireEvent.press(screen.getByRole('button', { name: 'Play' }));
+  await fireEvent.press(screen.getByRole('button', { name: /^Play / }));
   await waitFor(() => expect(word.playCalls).toBe(1));
   expect(word.loads).toEqual(['https://audio/67-1.mp3']);
   word.emit({ didJustFinish: true });

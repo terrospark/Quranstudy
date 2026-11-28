@@ -12,6 +12,7 @@ import { FADE_MS, springs } from '../../theme/motion';
 import { useJariya } from '../../theme/theme';
 import { useA11y } from '../../ui/a11y';
 import { ErrorCard } from '../../ui/ErrorCard';
+import { Icon } from '../../ui/icons';
 import { Glass } from '../../ui/Glass';
 import { Shimmer } from '../../ui/Shimmer';
 import { ReviewCard } from './ReviewCard';
@@ -63,13 +64,13 @@ export function ReviewSession({ learnerId, onExit, onFinish, banner }: ReviewSes
     body = <ErrorCard error={due.error} message={copy.errorReview} onRetry={() => void due.refetch()} />;
   } else {
     body = (
-      <View accessible accessibilityLabel="Loading" accessibilityRole="progressbar" style={styles.pad}>
+      <View accessible accessibilityLabel={copy.grammarLoading} style={styles.pad}>
         <Shimmer width="100%" height={260} radius={20} />
       </View>
     );
   }
   return (
-    <Frame onClose={leave} progress={null} banner={banner}>
+    <Frame onClose={leave} position={null} banner={banner}>
       {body}
     </Frame>
   );
@@ -138,10 +139,10 @@ function ActiveSession({ learnerId, queue, onLeave, onFinish, banner }: ActiveSe
       onLeave();
       return;
     }
-    Alert.alert('End review?', 'Your answers so far are saved.', [
-      { text: 'Keep going', style: 'cancel' },
+    Alert.alert(copy.reviewEndTitle, copy.reviewEndBody, [
+      { text: copy.reviewKeepGoing, style: 'cancel' },
       {
-        text: 'End review',
+        text: copy.reviewEnd,
         style: 'destructive',
         onPress: () => {
           dispatch({ type: 'close' });
@@ -161,7 +162,7 @@ function ActiveSession({ learnerId, queue, onLeave, onFinish, banner }: ActiveSe
 
   if (total === 0) {
     return (
-      <Frame onClose={onLeave} progress={null} banner={banner}>
+      <Frame onClose={onLeave} position={null} banner={banner}>
         <EmptyState title={copy.reviewEmptyTitle} message={copy.reviewEmptyMessage} actionLabel={copy.done} onAction={onFinish} />
       </Frame>
     );
@@ -169,9 +170,9 @@ function ActiveSession({ learnerId, queue, onLeave, onFinish, banner }: ActiveSe
 
   if (state.done) {
     // Closed early: the screen is on its way out, so show nothing new.
-    if (state.index < total) return <Frame onClose={onLeave} progress={null} />;
+    if (state.index < total) return <Frame onClose={onLeave} position={null} />;
     return (
-      <Frame onClose={onLeave} progress={null} banner={banner}>
+      <Frame onClose={onLeave} position={null} banner={banner}>
         <ReviewSummary good={goodCount(state)} total={total} onDone={onFinish} />
       </Frame>
     );
@@ -188,7 +189,7 @@ function ActiveSession({ learnerId, queue, onLeave, onFinish, banner }: ActiveSe
             .damping(springs.smooth.damping);
 
   return (
-    <Frame onClose={requestClose} progress={`${state.index + 1} of ${total}`} banner={banner}>
+    <Frame onClose={requestClose} position={{ index: state.index, total }} banner={banner}>
       {/* A new key per ayah: the next card slides in; the revealed one is simply replaced. */}
       <Animated.View key={current} entering={entering} style={styles.margin}>
         <ReviewCard verseKey={current} revealed={state.revealed} onReveal={onReveal} />
@@ -202,7 +203,7 @@ function ActiveSession({ learnerId, queue, onLeave, onFinish, banner }: ActiveSe
             onPress={() => onAnswer('hard')}
             style={[styles.answer, { borderColor: j.outline, borderWidth: 1.5 }]}
           >
-            <Text style={[styles.answerText, { color: j.ink }]}>I struggled</Text>
+            <Text style={[styles.answerText, { color: j.ink }]}>{copy.reviewStruggled}</Text>
           </Pressable>
           <Pressable
             accessibilityRole="button"
@@ -211,13 +212,13 @@ function ActiveSession({ learnerId, queue, onLeave, onFinish, banner }: ActiveSe
             onPress={() => onAnswer('good')}
             style={[styles.answer, { backgroundColor: j.buttonFill }]}
           >
-            <Text style={[styles.answerText, { color: j.buttonInk }]}>I remembered</Text>
+            <Text style={[styles.answerText, { color: j.buttonInk }]}>{copy.reviewRemembered}</Text>
           </Pressable>
         </View>
       )}
       {state.failed && (
         <Pressable accessibilityRole="button" onPress={onRetry} style={[styles.retry, styles.margin]}>
-          <Text style={[styles.retryText, { color: j.error }]}>Couldn&apos;t save. Try again</Text>
+          <Text style={[styles.retryText, { color: j.error }]}>{copy.reviewSaveError}</Text>
         </Pressable>
       )}
     </Frame>
@@ -226,29 +227,48 @@ function ActiveSession({ learnerId, queue, onLeave, onFinish, banner }: ActiveSe
 
 interface FrameProps {
   onClose: () => void;
-  /** "3 of 12", or null outside a running session. */
-  progress: string | null;
+  /** Where the session is (zero-based), or null outside a running session. */
+  position: { index: number; total: number } | null;
   banner?: ReactNode;
   children?: ReactNode;
 }
 
-function Frame({ onClose, progress, banner, children }: FrameProps) {
+function Frame({ onClose, position, banner, children }: FrameProps) {
   const j = useJariya();
   const insets = useSafeAreaInsets();
+  const where = position ? copy.reviewPosition(position.index + 1, position.total) : null;
   return (
     <View style={[styles.screen, { backgroundColor: j.bg, paddingTop: insets.top }]}>
       <View style={styles.header}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Close review"
+          accessibilityLabel={copy.reviewClose}
           onPress={onClose}
           style={styles.close}
         >
-          <Text style={[styles.closeText, { color: j.accent }]}>Close</Text>
+          <Icon name="close" color={j.ink} size={22} />
         </Pressable>
-        {progress && <Text style={[styles.progress, { color: j.soft }]}>{progress}</Text>}
+        <Text accessibilityRole="header" style={[styles.title, { color: j.ink }]}>
+          {copy.reviewTitle}
+        </Text>
         <View style={styles.close} />
       </View>
+      {position && where ? (
+        <View style={styles.position}>
+          <Text style={[styles.progress, { color: j.soft }]}>{where}</Text>
+          <View
+            accessible
+            accessibilityRole="progressbar"
+            accessibilityLabel={copy.reviewTitle}
+            accessibilityValue={{ min: 0, max: position.total, now: position.index, text: where }}
+            style={[styles.track, { backgroundColor: j.outline }]}
+          >
+            <View
+              style={[styles.fill, { backgroundColor: j.gold, width: `${(position.index / position.total) * 100}%` }]}
+            />
+          </View>
+        </View>
+      ) : null}
       {banner}
       <ScrollView contentContainerStyle={[styles.body, { paddingBottom: insets.bottom + 24 }]}>
         {children}
@@ -266,9 +286,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     minHeight: 52,
   },
-  close: { minHeight: 44, minWidth: 64, justifyContent: 'center', paddingHorizontal: 8 },
-  closeText: { fontFamily: 'Inter-SemiBold', fontSize: 16 },
-  progress: { fontFamily: 'Inter-Medium', fontSize: 15 },
+  close: { minHeight: 48, minWidth: 48, alignItems: 'center', justifyContent: 'center' },
+  title: { flex: 1, fontFamily: 'Inter-SemiBold', fontSize: 17, lineHeight: 24, textAlign: 'center' },
+  position: { paddingHorizontal: 20, paddingBottom: 8, gap: 8 },
+  progress: { fontFamily: 'Inter-Medium', fontSize: 15, lineHeight: 22 },
+  track: { height: 6, borderRadius: 3, overflow: 'hidden' },
+  fill: { height: 6, borderRadius: 3 },
   body: { gap: 16, paddingTop: 8 },
   pad: { paddingHorizontal: 20 },
   margin: { marginHorizontal: 20 },
@@ -284,7 +307,7 @@ const styles = StyleSheet.create({
   },
   done: { minHeight: 48, borderRadius: 24, paddingHorizontal: 28, justifyContent: 'center' },
   answerText: { fontFamily: 'Inter-SemiBold', fontSize: 16, textAlign: 'center' },
-  retry: { minHeight: 44, justifyContent: 'center' },
+  retry: { minHeight: 48, justifyContent: 'center' },
   retryText: { fontFamily: 'Inter-SemiBold', fontSize: 15 },
   empty: { padding: 20, gap: 16, alignItems: 'flex-start' },
   emptyText: { fontFamily: 'Inter-Medium', fontSize: 16, lineHeight: 22 },

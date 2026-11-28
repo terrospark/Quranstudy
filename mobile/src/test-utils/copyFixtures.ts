@@ -1171,4 +1171,8 @@ export const args: Args = {
   ayahCell: [[3, 'Learning']],
   ayahCellHint: [['Learning']],
   targetSurahChoice: [['From surah', '67 · Al-Mulk']],
+  reviewPosition: [[2, 12]],
+  reviewAyahTitle: [['Al-Mulk', 3]],
+  reviewScore: [[2, 3]],
+  playAyah: [['Al-Mulk, ayah 3']],
 };
