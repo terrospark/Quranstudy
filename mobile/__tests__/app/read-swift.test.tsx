@@ -102,7 +102,9 @@ describe('Read home in SwiftUI', () => {
 
   it('continue cards open the reader at the next verse, most recent first', async () => {
     await render(ui);
-    const cards = screen.getAllByRole('button', { name: /Al-Baqarah, Today/ });
+    expect(screen.getByTestId('continue-card')).toBeTruthy();
+    expect(screen.queryByText(/Recent pages/)).toBeNull();
+    const cards = screen.getAllByRole('button', { name: /Al-Baqarah/ });
     await fireEvent.press(cards[0]!);
     expect(router.push).toHaveBeenCalledWith('/reader/2?verse=3');
   });
@@ -110,7 +112,7 @@ describe('Read home in SwiftUI', () => {
   it('recent pills are hidden without reading history', async () => {
     (useReadingStats as jest.Mock).mockReturnValue(query({ ...stats, chapters: [] }));
     await render(ui);
-    expect(screen.queryByTestId('recent-pages-card')).toBeNull();
+    expect(screen.queryByTestId('continue-card')).toBeNull();
   });
 
   it('surah rows show grouped metadata and preserve existing reader paths', async () => {

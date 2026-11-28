@@ -1,5 +1,6 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen, within } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
+import { copy } from '../../src/copy';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import Read from '../../app/(tabs)/read';
 import { router, useIsFocused } from 'expo-router';
@@ -76,7 +77,7 @@ it('switches between grouped surahs and juz starts', async () => {
   expect(screen.getByText('Al-Fatihah')).toBeTruthy();
   expect(screen.getByTestId('surah-group-1')).toBeTruthy();
   expect(screen.getByText('Ali-Imran')).toBeTruthy();
-  expect(screen.queryByTestId('recent-pages-card')).toBeNull();
+  expect(screen.queryByTestId('continue-card')).toBeNull();
 
   await fireEvent.press(screen.getByRole('button', { name: "Juz' 1, collapse" }));
   expect(screen.queryByText('Al-Fatihah')).toBeNull();
@@ -118,9 +119,15 @@ it('shows real recent reads and opens the saved reading position', async () => {
       <Read />
     </SafeAreaProvider>,
   );
-  expect(screen.getByText('Recent pages (1)')).toBeTruthy();
-  expect(screen.getByRole('button', { name: 'Al-Baqarah, Today' })).toBeTruthy();
-  await fireEvent.press(screen.getByRole('button', { name: 'Al-Baqarah, Today' }));
+  // As the prototype draws it: one filled card for the latest read, with its Arabic name.
+  expect(screen.getByTestId('continue-card')).toBeTruthy();
+  expect(screen.getByText(copy.continueFromVerse(4))).toBeTruthy();
+  expect(within(screen.getByTestId('continue-card')).getByText('البقرة')).toBeTruthy();
+  expect(screen.queryByText(/Recent pages/)).toBeNull();
+  expect(screen.queryByTestId('recent-page-pill')).toBeNull();
+  const card = screen.getByRole('button', { name: `${copy.continueFromVerse(4)}, Al-Baqarah` });
+  expect(StyleSheet.flatten(card.props.style)).toMatchObject({ borderRadius: 24 });
+  await fireEvent.press(card);
   expect(router.push).toHaveBeenCalledWith('/reader/2?verse=4');
 });
 

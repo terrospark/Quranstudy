@@ -1,14 +1,14 @@
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { TOTAL_AYAT, type Chapter } from '../../api/types';
 import { copy } from '../../copy';
 import { formatCompact, formatDuration, formatPercent } from '../../format';
 import { shape } from '../../theme/shape';
 import { useJariya } from '../../theme/theme';
-import { MAX_FONT_SCALE } from '../../theme/type';
-import { Glass } from '../../ui/Glass';
+import { MAX_FONT_SCALE, type as typeTokens } from '../../theme/type';
+import { arabicLineHeight } from '../../theme/arabicLine';
+import { heroColours } from '../today/heroColours';
 import { Icon, type IconName } from '../../ui/icons';
-import { NumberRing } from '../reader/SurahList';
 import type { WeekDay } from './weekDays';
 
 type ReadStatsProps = {
@@ -73,6 +73,10 @@ export function ReadStatsNative({ streak, week, seconds, ayatRead }: ReadStatsPr
 
 export type RecentNativeItem = { chapter: Chapter; verse: number; when: string };
 
+/**
+ * "Continue reading", as the prototype draws it: one filled card for the latest read, saying the
+ * ayah it opens on, with the surah's Arabic name. Older reads are the rows in the list below.
+ */
 export function ContinueNative({
   items,
   onOpen,
@@ -81,36 +85,30 @@ export function ContinueNative({
   onOpen: (item: RecentNativeItem) => void;
 }) {
   const j = useJariya();
-  if (!items.length) return null;
+  const item = items[0];
+  if (!item) return null;
+  const hero = heroColours(j);
+  const line = copy.continueFromVerse(item.verse);
   return (
-    <View style={styles.continueSection}>
-      <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.sectionLabel, { color: j.soft }]}>{copy.continueReading}</Text>
-      <Glass radius={20} style={styles.recentCard} testID="recent-pages-card">
-        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.recentTitle, { color: j.ink }]}>
-          {`Recent pages (${items.length})`}
-        </Text>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.pills}>
-          {items.map((item) => (
-            <Pressable
-              key={item.chapter.id}
-              testID="recent-page-pill"
-              accessibilityRole="button"
-              accessibilityLabel={`${item.chapter.nameSimple}, ${item.when}`}
-              onPress={() => onOpen(item)}
-              style={[styles.pill, { backgroundColor: j.card, borderColor: j.cardBorder }]}
-            >
-              <NumberRing n={item.chapter.id} />
-              <View style={styles.pillText}>
-                <Text maxFontSizeMultiplier={MAX_FONT_SCALE} numberOfLines={1} style={[styles.pillName, { color: j.ink }]}>
-                  {item.chapter.nameSimple}
-                </Text>
-                <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.pillDate, { color: j.muted }]}>{item.when}</Text>
-              </View>
-            </Pressable>
-          ))}
-        </ScrollView>
-      </Glass>
-    </View>
+    <Pressable
+      testID="continue-card"
+      accessibilityRole="button"
+      accessibilityLabel={`${line}, ${item.chapter.nameSimple}`}
+      onPress={() => onOpen(item)}
+      style={[styles.continueCard, { backgroundColor: hero.fill }]}
+    >
+      <View style={styles.continueText}>
+        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.continueLine, { color: hero.ink }]}>{line}</Text>
+        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.continueName, { color: hero.ink }]}>{item.chapter.nameSimple}</Text>
+      </View>
+      <Text
+        accessibilityLanguage="ar"
+        maxFontSizeMultiplier={MAX_FONT_SCALE}
+        style={[styles.continueArabic, { color: hero.ink, lineHeight: arabicLineHeight(24) }]}
+      >
+        {item.chapter.nameArabic}
+      </Text>
+    </Pressable>
   );
 }
 
@@ -127,13 +125,9 @@ const styles = StyleSheet.create({
   weekSlot: { flex: 1, alignItems: 'center' },
   weekDot: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
   weekLetter: { fontFamily: 'Inter-Medium', fontSize: 11 },
-  continueSection: { gap: 8 },
-  sectionLabel: { fontFamily: 'Inter-Medium', fontSize: 14 },
-  recentCard: { gap: 10, padding: 14 },
-  recentTitle: { fontFamily: 'Inter-SemiBold', fontSize: 15 },
-  pills: { gap: 8, paddingRight: 2 },
-  pill: { minWidth: 164, flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderRadius: 16, padding: 10 },
-  pillText: { flex: 1, gap: 2 },
-  pillName: { fontFamily: 'Inter-SemiBold', fontSize: 14 },
-  pillDate: { fontFamily: 'Inter-Regular', fontSize: 12 },
+  continueCard: { borderRadius: 24, padding: 16, minHeight: 72, flexDirection: 'row', alignItems: 'center', gap: 14 },
+  continueText: { flex: 1, minWidth: 0, gap: 2 },
+  continueLine: { fontFamily: 'Inter-Regular', fontSize: 13, opacity: 0.9 },
+  continueName: { fontFamily: typeTokens.display, fontSize: 19 },
+  continueArabic: { fontFamily: 'AmiriQuran', fontSize: 24, writingDirection: 'rtl' },
 });

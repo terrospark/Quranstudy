@@ -1,44 +1,32 @@
-import { HStack, ScrollView, Text, VStack } from '@expo/ui/swift-ui';
-import { foregroundStyle } from '@expo/ui/swift-ui/modifiers';
+import { HStack, Text, VStack } from '@expo/ui/swift-ui';
+import { foregroundStyle, font } from '@expo/ui/swift-ui/modifiers';
 import type { Chapter } from '../../api/types';
 import { copy } from '../../copy';
+import { heroColours } from '../../features/today/heroColours';
 import { useJariya } from '../../theme/theme';
-import { SwiftCard, SwiftNumberMark, swiftFont } from '../../ui/swift';
+import { SwiftCard, swiftFont } from '../../ui/swift';
 
 export type ContinueItem = { chapter: Chapter; verse: number; when: string };
 
-/** "Continue reading": recent surahs as compact, horizontally scrolling glass pills. */
+/**
+ * "Continue reading", as the prototype draws it: one filled card for the latest read, saying the
+ * ayah it opens on, with the surah's Arabic name. Older reads are the rows in the list below.
+ */
 export function ContinueSwift({ items, onOpen }: { items: ContinueItem[]; onOpen: (item: ContinueItem) => void }) {
   const j = useJariya();
-  if (items.length === 0) return null;
+  const item = items[0];
+  if (!item) return null;
+  const hero = heroColours(j);
+  const line = copy.continueFromVerse(item.verse);
   return (
-    <VStack alignment="leading" spacing={8}>
-      <Text modifiers={[swiftFont('uiMedium', 14), foregroundStyle(j.soft)]}>{copy.continueReading}</Text>
-      <SwiftCard testID="recent-pages-card">
-        <Text modifiers={[swiftFont('uiSemiBold', 15), foregroundStyle(j.ink)]}>{`Recent pages (${items.length})`}</Text>
-        <ScrollView axes="horizontal" showsIndicators={false}>
-          <HStack spacing={8}>
-            {items.map((item) => (
-              <SwiftCard
-                key={item.chapter.id}
-                compact
-                hug
-                onPress={() => onOpen(item)}
-                label={`${item.chapter.nameSimple}, ${item.when}`}
-                testID="recent-page-pill"
-              >
-                <HStack spacing={8} alignment="center">
-                  <SwiftNumberMark n={item.chapter.id} size={26} />
-                  <VStack alignment="leading" spacing={2}>
-                    <Text modifiers={[swiftFont('uiSemiBold', 14), foregroundStyle(j.ink)]}>{item.chapter.nameSimple}</Text>
-                    <Text modifiers={[swiftFont('ui', 12), foregroundStyle(j.muted)]}>{item.when}</Text>
-                  </VStack>
-                </HStack>
-              </SwiftCard>
-            ))}
-          </HStack>
-        </ScrollView>
-      </SwiftCard>
-    </VStack>
+    <SwiftCard tint={hero.fill} onPress={() => onOpen(item)} label={`${line}, ${item.chapter.nameSimple}`} testID="continue-card">
+      <HStack spacing={14} alignment="center">
+        <VStack alignment="leading" spacing={2}>
+          <Text modifiers={[swiftFont('ui', 13), foregroundStyle(hero.ink)]}>{line}</Text>
+          <Text modifiers={[swiftFont('display', 19), foregroundStyle(hero.ink)]}>{item.chapter.nameSimple}</Text>
+        </VStack>
+        <Text modifiers={[font({ family: 'AmiriQuran-Regular', size: 24 }), foregroundStyle(hero.ink)]}>{item.chapter.nameArabic}</Text>
+      </HStack>
+    </SwiftCard>
   );
 }
