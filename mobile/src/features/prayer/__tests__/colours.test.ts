@@ -1,4 +1,5 @@
-import { clampHsb, contrastRatio, hsbToHex, resolvePrayerColours } from '../colours';
+import { palette } from '../../../theme/palettes';
+import { clampHsb, contrastRatio, hsbToHex, prayerTileColours, resolvePrayerColours } from '../colours';
 import { mergePrayerSettings, type PrayerSettings } from '../settings';
 
 jest.mock('@react-native-async-storage/async-storage', () =>
@@ -74,4 +75,20 @@ describe('prayer colour settings persistence', () => {
       colours: { accent: { h: '20', s: 0.5, b: 0.5 } },
     }, current).colours.accent).toBeNull();
   });
+});
+
+describe('prayerTileColours', () => {
+  const none = { accent: null, highlight: null, text: null };
+  for (const family of ['lapis', 'noor', 'nightGold', 'paper'] as const) {
+    for (const dark of [false, true]) {
+      it(`${family} ${dark ? 'dark' : 'light'}: names and times read at 4.5 on both tiles`, () => {
+        const j = palette(family, dark);
+        const c = prayerTileColours(none, j);
+        expect(contrastRatio(c.name, c.tile)).toBeGreaterThanOrEqual(4.5);
+        expect(contrastRatio(c.time, c.tile)).toBeGreaterThanOrEqual(4.5);
+        expect(contrastRatio(c.activeName, c.activeTile)).toBeGreaterThanOrEqual(4.5);
+        expect(contrastRatio(c.accent, c.pill)).toBeGreaterThanOrEqual(4.5);
+      });
+    }
+  }
 });

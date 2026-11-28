@@ -1,5 +1,5 @@
 import { StyleSheet, View } from 'react-native';
-import { shape } from '../../theme/shape';
+import { type as typeTokens } from '../../theme/type';
 import { useJariya } from '../../theme/theme';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { statTiles } from './statTiles';
@@ -31,7 +31,7 @@ export function StatTiles({ stats }: { stats: TodayStats }) {
           >
             {tile.value}
           </Text>
-          <Text testID="stat-tile-label" maxFontSizeMultiplier={MAX_SCALE} style={[styles.label, { color: j.soft }]}>
+          <Text testID="stat-tile-label" maxFontSizeMultiplier={MAX_SCALE} style={[styles.label, { color: j.muted }]}>
             {tile.label}
           </Text>
         </View>
@@ -41,8 +41,8 @@ export function StatTiles({ stats }: { stats: TodayStats }) {
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', gap: 10, paddingHorizontal: 20 },
-  tile: { flex: 1, minWidth: 0, borderWidth: 1, borderRadius: shape.cardRadius, paddingVertical: 14, paddingHorizontal: 12, gap: 4 },
-  value: { fontFamily: 'Fraunces-SemiBold', fontSize: 20 },
-  label: { fontFamily: 'Inter-Regular', fontSize: 13, lineHeight: 18 },
+  row: { flexDirection: 'row', gap: 8, paddingHorizontal: 20 },
+  tile: { flex: 1, minWidth: 0, borderWidth: 1, borderRadius: 20, paddingVertical: 12, paddingHorizontal: 8, gap: 2, alignItems: 'center' },
+  value: { fontFamily: typeTokens.display, fontSize: 20, lineHeight: 24 },
+  label: { fontFamily: 'Inter-Regular', fontSize: 12, lineHeight: 15, textAlign: 'center' },
 });

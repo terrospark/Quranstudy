@@ -3,6 +3,8 @@ import { router } from 'expo-router';
 import { StyleSheet } from 'react-native';
 import { PrayerCard } from '../PrayerCard';
 import { usePrayerSettings } from '../settings';
+import { contrastRatio } from '../colours';
+import { palette } from '../../../theme/palettes';
 
 jest.mock('@react-native-async-storage/async-storage', () =>
   // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -28,13 +30,16 @@ jest.mock('../usePrayerData', () => ({
 }));
 jest.mock('../usePrayerNotificationSync', () => ({ usePrayerNotificationSync: jest.fn() }));
 
-it('uses the custom accent for the current prayer and the countdown', async () => {
+it('fills the current prayer with the custom accent, readable on it, and colours the countdown', async () => {
   usePrayerSettings.setState({
     colours: { accent: { h: 120, s: 1, b: 1 }, highlight: null, text: null },
   });
   await render(<PrayerCard />);
 
-  expect(StyleSheet.flatten(screen.getByText('Dhuhr').props.style).color).toBe('#00ff00');
+  const tile = screen.getByLabelText(/^Dhuhr, current prayer/);
+  expect(StyleSheet.flatten(tile.props.style).backgroundColor).toBe('#00ff00');
+  const ink = StyleSheet.flatten(screen.getByText('Dhuhr').props.style).color;
+  expect(contrastRatio(ink, '#00ff00')).toBeGreaterThanOrEqual(4.5);
   expect(StyleSheet.flatten(screen.getByText('in 1h').props.style).color).toBe('#00ff00');
 
   usePrayerSettings.setState({ colours: { accent: null, highlight: null, text: null } });
@@ -46,6 +51,17 @@ it('leads with the next prayer and keeps the five times on one line each', async
   expect(screen.getByText('Next prayer')).toBeTruthy();
   for (const name of ['Fajr', 'Dhuhr', 'Asr', 'Maghrib', 'Isha']) expect(screen.getByText(name).props.numberOfLines).toBe(1);
   expect(screen.getByText(/London · 1 Ramadan · /).props.numberOfLines).toBe(1);
+});
+
+it('tints every prayer and fills the current one, as the prototype draws them', async () => {
+  await render(<PrayerCard />);
+  const j = palette('lapis', false);
+  const current = screen.getByLabelText(/^Dhuhr, current prayer/);
+  expect(StyleSheet.flatten(current.props.style).backgroundColor).toBe(j.buttonFill);
+  expect(StyleSheet.flatten(screen.getByText('Dhuhr').props.style).color).toBe(j.buttonInk);
+  const other = screen.getByLabelText(/^Fajr, /);
+  expect(StyleSheet.flatten(other.props.style).backgroundColor).toBe(j.tintFill);
+  expect(contrastRatio(StyleSheet.flatten(screen.getByText('Fajr').props.style).color, j.tintFill)).toBeGreaterThanOrEqual(4.5);
 });
 
 it('Qibla link opens the Qibla screen', async () => {

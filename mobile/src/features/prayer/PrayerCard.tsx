@@ -4,19 +4,20 @@ import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { copy } from '../../copy';
 import { haptics } from '../../haptics';
 import { useJariya } from '../../theme/theme';
-import { scale } from '../../theme/type';
+import { type as typeTokens } from '../../theme/type';
+import { Icon } from '../../ui/icons';
 import { Card } from '../../ui/primitives/Card';
 import { usePrayerData } from './usePrayerData';
 import { usePrayerNotificationSync } from './usePrayerNotificationSync';
 import { formatPrayerTime, METHOD_SPECS, PRAYER_NAMES, type PrayerName } from './times';
-import { resolvePrayerColours } from './colours';
+import { prayerTileColours } from './colours';
 import { usePrayerSettings } from './settings';
 
 export function PrayerCard() {
   const j = useJariya();
   const prayer = usePrayerData();
   const settings = usePrayerSettings();
-  const colours = resolvePrayerColours(settings.colours, { accent: j.tintInk, highlight: j.tintFill, text: j.ink });
+  const colours = prayerTileColours(settings.colours, j);
   usePrayerNotificationSync();
   const methodSpec = prayer.methodSpec ?? METHOD_SPECS[settings.method] ?? METHOD_SPECS.mwl;
   const sunnah = prayer.sunnah;
@@ -46,11 +47,12 @@ export function PrayerCard() {
             void haptics.select();
             router.navigate('/prayer/qibla');
           }}
-          style={styles.qibla}
+          style={[styles.qibla, { backgroundColor: colours.pill }]}
         >
+          <Icon name="map" color={colours.accent} size={18} />
           <Text numberOfLines={1} style={[styles.qiblaText, { color: colours.accent }]}>{copy.qiblaLink}</Text>
         </Pressable>
-        <View style={[styles.countdownPill, { backgroundColor: colours.highlight }]}>
+        <View style={[styles.countdownPill, { backgroundColor: colours.pill }]}>
           <Text numberOfLines={1} style={[styles.countdown, { color: colours.accent }]}>{`in ${prayer.countdown}`}</Text>
         </View>
       </View>
@@ -63,10 +65,10 @@ export function PrayerCard() {
               key={name}
               accessible
               accessibilityLabel={`${name}${active ? ', current prayer' : ''}, ${formatPrayerTime(prayer.times[name])}`}
-              style={[styles.prayer, active && { backgroundColor: colours.highlight }]}
+              style={[styles.prayer, { backgroundColor: active ? colours.activeTile : colours.tile }]}
             >
-              <Text numberOfLines={1} style={[styles.prayerName, { color: active ? colours.accent : j.muted }, active && styles.activeText]}>{name}</Text>
-              <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.time, { color: colours.text }, active && styles.activeText]}>
+              <Text numberOfLines={1} style={[styles.prayerName, { color: active ? colours.activeName : colours.name }, active && styles.activeText]}>{name}</Text>
+              <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.time, { color: active ? colours.activeTime : colours.time }]}>
                 {formatPrayerTime(prayer.times[name])}
               </Text>
             </View>
@@ -103,16 +105,16 @@ const styles = StyleSheet.create({
   card: { marginHorizontal: 20, gap: 12 },
   heading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   headingText: { flex: 1 },
-  qibla: { minHeight: 44, minWidth: 44, paddingHorizontal: 6, alignItems: 'center', justifyContent: 'center' },
+  qibla: { minHeight: 44, minWidth: 44, paddingHorizontal: 16, borderRadius: 22, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center' },
   qiblaText: { fontFamily: 'Inter-SemiBold', fontSize: 14 },
   eyebrow: { fontFamily: 'Inter-Medium', fontSize: 13 },
-  title: { fontFamily: 'Fraunces-SemiBold', fontSize: scale.title },
+  title: { fontFamily: typeTokens.display, fontSize: 17, lineHeight: 22 },
   countdownPill: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999 },
   countdown: { fontFamily: 'Inter-SemiBold', fontSize: 13 },
-  prayers: { flexDirection: 'row', gap: 4 },
-  prayer: { flex: 1, alignItems: 'center', justifyContent: 'center', borderRadius: 10, paddingVertical: 8, paddingHorizontal: 2, gap: 3 },
+  prayers: { flexDirection: 'row', gap: 6 },
+  prayer: { flex: 1, alignItems: 'center', justifyContent: 'center', borderRadius: 14, paddingVertical: 10, paddingHorizontal: 2, gap: 4 },
   prayerName: { fontFamily: 'Inter-Regular', fontSize: 12 },
-  time: { fontFamily: 'Inter-Medium', fontSize: 13 },
+  time: { fontFamily: 'Inter-SemiBold', fontSize: 15 },
   activeText: { fontFamily: 'Inter-SemiBold' },
   night: { flexDirection: 'row', gap: 4, borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 12 },
   nightCell: { flex: 1, alignItems: 'center', gap: 2 },

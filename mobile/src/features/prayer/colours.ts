@@ -89,3 +89,33 @@ export function resolvePrayerColours(
     text: custom.text ? hsbToHex(custom.text) : themeColours.text,
   };
 }
+
+/** White or near-black, whichever reads better on the fill. */
+function inkOn(fill: string): string {
+  return contrastRatio('#FFFFFF', fill) >= contrastRatio('#141A33', fill) ? '#FFFFFF' : '#141A33';
+}
+
+/**
+ * Prayer tiles as the prototype draws them: every tile tinted, the current one filled with the accent.
+ * Colours the learner picked in prayer settings win over the theme's: a custom highlight fills the
+ * current tile, else a custom accent does, and the text on it is whichever of white or ink reads better.
+ */
+export function prayerTileColours(
+  custom: PrayerColours,
+  theme: { tintFill: string; tintInk: string; buttonFill: string; buttonInk: string; ink: string; soft: string },
+) {
+  const accent = custom.accent ? hsbToHex(custom.accent) : theme.tintInk;
+  const activeTile = custom.highlight ? hsbToHex(custom.highlight) : custom.accent ? accent : theme.buttonFill;
+  const activeInk = custom.highlight || custom.accent ? inkOn(activeTile) : theme.buttonInk;
+  return {
+    accent,
+    tile: theme.tintFill,
+    // Muted falls under 4.5 on the tint in three light themes; soft reads in all eight.
+    name: theme.soft,
+    time: custom.text ? hsbToHex(custom.text) : theme.ink,
+    activeTile,
+    activeName: activeInk,
+    activeTime: activeInk,
+    pill: theme.tintFill,
+  };
+}
