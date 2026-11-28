@@ -53,20 +53,6 @@ export function GrammarSummarySwift({ v }: { v: SummaryView }) {
         </Text>
       ))}
 
-      <VStack
-        alignment="leading"
-        spacing={6}
-        modifiers={[padding({ all: 16 }), frame({ maxWidth: Infinity, alignment: 'leading' }), ...cardSurface(j, j.accent)]}
-      >
-        <Text modifiers={[swiftFont('uiSemiBold', 12), foregroundStyle(j.accent)]}>WHAT CHANGED</Text>
-        <Text modifiers={[swiftFont('uiSemiBold', 18), foregroundStyle(j.ink)]}>
-          {`+${(v.correct * 280).toLocaleString()} Quranic pattern occurrences reinforced`}
-        </Text>
-        <Text modifiers={[swiftFont('ui', 14), foregroundStyle(j.soft)]}>
-          {`${v.correct} of ${v.total} grammar items moved forward in your Review.`}
-        </Text>
-      </VStack>
-
       {v.unsaved > 0 ? (
         <VStack
           testID="grammar-unsaved"

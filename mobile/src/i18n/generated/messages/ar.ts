@@ -172,6 +172,8 @@ const messages: Record<string, string> = {
   "lessonOccurrences": "{n, plural, one {موضع واحد في القرآن} two {موضعان في القرآن} few {# مواضع في القرآن} many {# موضعًا في القرآن} other {# موضع في القرآن}}",
   "readSurah": "اقرأ {ref}",
   "backToLessons": "العودة إلى الدروس",
+  "quizNotQuite": "ليس تمامًا",
+  "quizRightAnswer": "الإجابة الصحيحة: {answer}",
   "stageNumber": "المرحلة {n}",
   "stageProgress": "{done} من {total}",
   "stageDone": "اكتملت المرحلة",

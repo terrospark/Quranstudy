@@ -414,5 +414,8 @@ describe('GrammarDrill phases', () => {
 
     await press(screen.getByRole('button', { name: copy.done }));
     expect(onClose).toHaveBeenCalled();
+    // No figure the app cannot back up: the old card multiplied the score by 280.
+    expect(screen.queryByText(/reinforced/)).toBeNull();
+    expect(screen.queryByText(/what changed/i)).toBeNull();
   });
 });

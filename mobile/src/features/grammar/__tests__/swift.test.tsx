@@ -416,6 +416,9 @@ describe('GrammarDrillSwift phases', () => {
     expect(screen.getByText(copy.grammarScore(1, 2))).toBeTruthy();
     expect(screen.getByText(copy.grammarRevisit)).toBeTruthy();
     expect(screen.getByText(mc.prompt)).toBeTruthy();
+    // No figure the app cannot back up: the old card multiplied the score by 280.
+    expect(screen.queryByText(/reinforced/)).toBeNull();
+    expect(screen.queryByText(/what changed/i)).toBeNull();
     expect(screen.queryByText(tap.prompt)).toBeNull();
 
     expect(screen.getByText(copy.grammarUnsaved(2))).toBeTruthy();

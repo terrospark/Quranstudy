@@ -395,6 +395,10 @@ export const copy = Object.freeze({
   get backToLessons() {
     return t("backToLessons");
   },
+  get quizNotQuite() {
+    return t("quizNotQuite");
+  },
+  quizRightAnswer: (answer: string) => t("quizRightAnswer", { answer }),
   stageNumber: (n: number) => t("stageNumber", { n }),
   stageProgress: (done: number, total: number) => t("stageProgress", { done, total }),
   get stageDone() {

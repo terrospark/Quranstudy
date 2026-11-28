@@ -118,6 +118,25 @@ describe('QuizSwift', () => {
     expect(find('mercy', 'accessibilityValue')).toBeUndefined();
   });
 
+  it('shows where you are as a bar as well as words', async () => {
+    await render(ui());
+    const bar = screen.getByRole('progressbar', { name: copy.grammarProgress(1, 2) });
+    expect(bar.props.testID).toBe('quiz-progress');
+    expect(bar.props.accessibilityValue.now).toBe(0.5);
+  });
+
+  it('a wrong tap says "Not quite" and names the right answer; a right tap says so', async () => {
+    await render(ui());
+    expect(screen.queryByText(copy.quizNotQuite)).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'light' }));
+    expect(screen.getByText(copy.quizNotQuite)).toBeTruthy();
+    expect(screen.getByText(copy.quizRightAnswer('book'))).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: copy.quizNext }));
+    await fireEvent.press(screen.getByRole('button', { name: 'light' }));
+    expect(screen.getByText(copy.grammarRight)).toBeTruthy();
+    expect(screen.queryByText(copy.quizNotQuite)).toBeNull();
+  });
+
   it('the score on the summary is a heading', async () => {
     (useQuizQuestions as jest.Mock).mockReturnValue(result({ data: [q('كِتَاب', 0)] }));
     await render(ui({ count: 1 }));
@@ -200,7 +219,7 @@ describe('QuizSwift', () => {
     (useActiveLearnerId as jest.Mock).mockReturnValue('L1');
     (useQuizQuestions as jest.Mock).mockReturnValue(result());
     await render(ui());
-    expect(screen.getByRole('progressbar', { name: 'Loading' })).toBeTruthy();
+    expect(screen.getByRole('progressbar', { name: copy.grammarLoading })).toBeTruthy();
     await screen.unmount();
     const refetch = jest.fn();
     (useQuizQuestions as jest.Mock).mockReturnValue(result({ error: new Error('Not enough different words here for a quiz'), refetch }));

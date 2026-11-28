@@ -1,6 +1,7 @@
-import { Button, HStack, Image, Text, VStack } from '@expo/ui/swift-ui';
+import { Button, HStack, Image, ProgressView, Text, VStack } from '@expo/ui/swift-ui';
 import {
   accessibilityAddTraits,
+  accessibilityHidden,
   accessibilityLabel,
   accessibilityValue,
   buttonBorderShape,
@@ -9,6 +10,7 @@ import {
   foregroundStyle,
   frame,
   multilineTextAlignment,
+  progressViewStyle,
   tint,
 } from '@expo/ui/swift-ui/modifiers';
 import { copy } from '../../../copy';
@@ -25,13 +27,25 @@ export function QuizSwift({ mode, count, chapter, from, to, onClose }: Props) {
   const j = useJariya();
   const v = useQuizSession({ mode, count, chapter, from, to });
   const close = <SwiftIconButton hitArea systemImage="xmark" label={copy.readerClose} onPress={onClose} />;
-  const progress = v.phase === 'question' ? `${v.index + 1} of ${v.total}` : undefined;
+  const progress = v.phase === 'question' ? copy.grammarProgress(v.index + 1, v.total) : undefined;
+  const fraction = v.phase === 'question' ? (v.index + 1) / Math.max(1, v.total) : 0;
 
   return (
     <SwiftPage
       testID="quiz-swift"
       leading={close}
-      middle={progress ? <Text modifiers={[swiftFont('uiMedium', 15), foregroundStyle(j.soft)]}>{progress}</Text> : undefined}
+      middle={
+        progress ? (
+          <VStack spacing={6} alignment="center">
+            <Text modifiers={[swiftFont('uiMedium', 15), foregroundStyle(j.soft), accessibilityHidden(true)]}>{progress}</Text>
+            <ProgressView
+              testID="quiz-progress"
+              value={fraction}
+              modifiers={[progressViewStyle('linear'), tint(j.accent), frame({ width: 96 }), accessibilityLabel(progress)]}
+            />
+          </VStack>
+        ) : undefined
+      }
     >
       {body()}
     </SwiftPage>
@@ -45,7 +59,7 @@ export function QuizSwift({ mode, count, chapter, from, to, onClose }: Props) {
       case 'error':
         return <SwiftError error={v.error} message={copy.errorPractice} onRetry={v.retry} />;
       case 'loading':
-        return <SwiftLoading label="Loading" />;
+        return <SwiftLoading label={copy.grammarLoading} />;
       case 'summary':
         return (
           <VStack spacing={16} modifiers={[frame({ maxWidth: Infinity })]}>
@@ -115,6 +129,18 @@ export function QuizSwift({ mode, count, chapter, from, to, onClose }: Props) {
                 );
               })}
             </VStack>
+            {v.answered ? (
+              <VStack spacing={4}>
+                <Text modifiers={[swiftFont('uiSemiBold', 17), foregroundStyle(j.ink), multilineTextAlignment('center'), frame({ maxWidth: Infinity })]}>
+                  {v.picked === answerIdx ? copy.grammarRight : copy.quizNotQuite}
+                </Text>
+                {v.picked === answerIdx ? null : (
+                  <Text modifiers={[swiftFont('ui', 15), foregroundStyle(j.soft), multilineTextAlignment('center'), frame({ maxWidth: Infinity })]}>
+                    {copy.quizRightAnswer(v.question.options[answerIdx] ?? '')}
+                  </Text>
+                )}
+              </VStack>
+            ) : null}
             {v.saveFailed ? (
               <HStack spacing={12}>
                 <Text modifiers={[swiftFont('ui', 14), foregroundStyle(j.error)]}>{copy.quizSaveFailed}</Text>

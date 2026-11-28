@@ -1147,4 +1147,5 @@ export const args: Args = {
   lessonReadBody: [['Al-Fātiḥah 1:2']],
   lessonListen: [['Al-Fātiḥah 1:2']],
   lessonRootOccurs: [[1], [43]],
+  quizRightAnswer: [['book']],
 };

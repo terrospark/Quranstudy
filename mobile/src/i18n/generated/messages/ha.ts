@@ -172,6 +172,8 @@ const messages: Record<string, string> = {
   "lessonOccurrences": "{n, plural, one {Wuri # a cikin Alƙur'ani} other {Wurare # a cikin Alƙur'ani}}",
   "readSurah": "Karanta {ref}",
   "backToLessons": "Koma zuwa darussa",
+  "quizNotQuite": "Ba daidai ba tukuna",
+  "quizRightAnswer": "Amsar daidai: {answer}",
   "stageNumber": "Mataki na {n}",
   "stageProgress": "{done} cikin {total}",
   "stageDone": "An kammala matakin",

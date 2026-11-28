@@ -474,6 +474,13 @@
     }
   },
   "backToLessons": "Back to lessons",
+  "quizNotQuite": "Not quite",
+  "quizRightAnswer": "Right answer: {answer}",
+  "@quizRightAnswer": {
+    "placeholders": {
+      "answer": {}
+    }
+  },
   "stageNumber": "Stage {n}",
   "@stageNumber": {
     "placeholders": {
