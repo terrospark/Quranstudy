@@ -12,6 +12,8 @@ export function readerMenuItems(opts: {
   setShowTranslation: (show: boolean) => void;
   push: (path: string) => void;
   onVoice?: () => void;
+  /** Word meanings, offered here when the header has no room for its own toggle. */
+  meanings?: { shown: boolean; set: (v: boolean) => void };
   /** From useStartPortionHere: starts the Daily Portion at the open surah. */
   portion?: { label: string; done: boolean; start: () => void } | null;
 }): MenuItem[] {
@@ -23,6 +25,7 @@ export function readerMenuItems(opts: {
       title: opts.showTranslation ? copy.hideTranslation : copy.showTranslation,
       run: () => opts.setShowTranslation(!opts.showTranslation),
     },
+    ...(opts.meanings ? [{ title: opts.meanings.shown ? copy.readerHideMeanings : copy.readerShowMeanings, run: () => opts.meanings!.set(!opts.meanings!.shown) }] : []),
     ...(opts.portion && !opts.portion.done ? [{ title: opts.portion.label, run: opts.portion.start }] : []),
   ];
 }

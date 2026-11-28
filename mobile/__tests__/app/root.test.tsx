@@ -26,7 +26,10 @@ jest.mock('../../src/api/roots', () => ({
   useRoot: jest.fn(),
   isRootsUnavailable: (e: { code?: string } | null) => e?.code === 'roots_unavailable',
 }));
-jest.mock('../../src/api/queries', () => ({ useActiveLearnerId: jest.fn(() => 'L1') }));
+jest.mock('../../src/api/queries', () => ({
+  useActiveLearnerId: jest.fn(() => 'L1'),
+  useChapters: jest.fn(() => ({ data: undefined })),
+}));
 jest.mock('../../src/api/vocab', () => ({
   useVocabWord: jest.fn(() => ({ data: { state: 'new' }, isPending: false })),
   useStartWord: jest.fn(() => ({
@@ -127,15 +130,14 @@ beforeEach(() => {
 });
 
 describe('root page', () => {
-  it('hero shows root letters, meaning chips and occurrence/form/surah stats', async () => {
+  it('hero shows root letters, meaning chips and how many words in how many ayat', async () => {
     await render(wrap());
     expect(screen.getByText('ح م د')).toBeTruthy();
     expect(screen.getByText('praise')).toBeTruthy();
     expect(screen.getByText('praised')).toBeTruthy();
-    expect(screen.getByText('Occurrences')).toBeTruthy();
-    expect(screen.getByText('Forms')).toBeTruthy();
-    expect(screen.getByText('Surahs')).toBeTruthy();
-    expect(screen.getByText('4')).toBeTruthy();
+    expect(screen.getByText(copy.rootWordsInAyat(68, 4))).toBeTruthy();
+    expect(screen.getByText(copy.rootEveryPlace)).toBeTruthy();
+    expect(screen.queryByText('Occurrences')).toBeNull();
   });
 
   it('one section per form with lemma, label, gloss and count', async () => {

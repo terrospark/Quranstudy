@@ -1,0 +1,164 @@
+import type { ReactElement } from 'react';
+import { fireEvent, render, screen } from '@testing-library/react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { router } from 'expo-router';
+import { useLemma, useWordGrammar, useWordRoot } from '../../../api/roots';
+import { useKnownWords, useStartWord, useVocabWord } from '../../../api/vocab';
+import { inMvp } from '../../mvp';
+import { copy } from '../../../copy';
+import { WordSheet } from '../WordSheet';
+
+jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
+jest.mock('../../../audio/player', () => ({
+  usePlayer: { getState: () => ({ playWord: jest.fn() }) },
+}));
+jest.mock('../useVerse', () => ({
+  useVerse: () => ({
+    verse: {
+      words: [
+        {
+          location: '1:2:1',
+          position: 1,
+          textUthmani: 'ٱلْحَمْدُ',
+          audioUrl: null,
+          transliteration: { text: 'al-ḥamdu' },
+          translation: { text: 'All praises' },
+        },
+      ],
+    },
+    settled: true,
+    error: null,
+    refetch: jest.fn(),
+  }),
+}));
+jest.mock('../../../api/roots', () => ({
+  useWordRoot: jest.fn(),
+  useWordGrammar: jest.fn(),
+  useLemma: jest.fn(),
+  isRootsUnavailable: (e: { code?: string } | null) => e?.code === 'roots_unavailable',
+}));
+jest.mock('../../../api/queries', () => ({ useActiveLearnerId: () => 'L1' }));
+jest.mock('../../../api/vocab', () => ({
+  useKnownWords: jest.fn(() => ({ data: { lemmas: [] } })),
+  useVocabWord: jest.fn(),
+  useStartWord: jest.fn(),
+}));
+jest.mock('../../../ui/a11y', () => ({
+  useA11y: () => ({ reduceMotion: false, reduceTransparency: false }),
+  useGlassOn: () => true,
+  useIsActive: () => true,
+}));
+
+jest.mock('@react-native-async-storage/async-storage', () =>
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
+);
+
+const frame = { x: 0, y: 0, width: 390, height: 844 };
+const wrap = (el: ReactElement) => (
+  <SafeAreaProvider initialMetrics={{ frame, insets: { top: 0, left: 0, right: 0, bottom: 0 } }}>
+    {el}
+  </SafeAreaProvider>
+);
+const mockRoot = (value: object) => (useWordRoot as jest.Mock).mockReturnValue(value);
+const ROOT = {
+  location: '1:2:1',
+  root: {
+    letters: 'حمد',
+    occurrences: 68,
+    forms: 16,
+    meaning: ['praise', 'praised'],
+  },
+  lemma: 'حَمْد',
+  formLabel: 'noun',
+  gloss: 'All praises',
+};
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  (useKnownWords as jest.Mock).mockReturnValue({ data: { lemmas: [] } });
+  (useWordGrammar as jest.Mock).mockReturnValue({
+    data: { location: '1:2:1', lemma: 'حَمْد', pos: 'noun', line: 'Noun · masculine singular · nominative' },
+    error: null,
+    isPending: false,
+    refetch: jest.fn(),
+  });
+  (useLemma as jest.Mock).mockReturnValue({
+    data: { lemma: 'حَمْد', count: 1, occurrences: [{ location: '1:2:1', verseKey: '1:2' }], paradigm: null },
+    error: null,
+    isPending: false,
+    refetch: jest.fn(),
+  });
+  (useVocabWord as jest.Mock).mockReturnValue({ data: { lemma: 'حَمْد', state: 'new', streak: 0, dueOn: null, example: null } });
+  (useStartWord as jest.Mock).mockReturnValue({ mutate: jest.fn(), isPending: false, isSuccess: false });
+});
+
+describe('word sheet layout', () => {
+  it('order is meaning, transliteration, Arabic, grammar line, root row, actions', async () => {
+    mockRoot({ data: ROOT, error: null, isPending: false, refetch: jest.fn() });
+    await render(wrap(<WordSheet loc="1:2:1" />));
+    const tree = JSON.stringify(screen.toJSON());
+    const at = ['All praises', 'al-ḥamdu', 'ٱلْحَمْدُ', 'Noun · masculine singular · nominative', 'ح م د', copy.wordActionsTitle].map((s) => tree.indexOf(s));
+    expect(at.every((i) => i >= 0)).toBe(true);
+    expect([...at].sort((a, b) => a - b)).toEqual(at);
+  });
+
+  it('the root row shows the spaced letters and how many times the root appears', async () => {
+    mockRoot({ data: ROOT, error: null, isPending: false, refetch: jest.fn() });
+    await render(wrap(<WordSheet loc="1:2:1" />));
+    expect(screen.getByText('ح م د')).toBeTruthy();
+    expect(screen.getByText(copy.countTimes(68))).toBeTruthy();
+  });
+
+  it('the button reads See all 11 words from this root and opens the root page', async () => {
+    mockRoot({ data: { ...ROOT, root: { ...ROOT.root, occurrences: 11 } }, error: null, isPending: false, refetch: jest.fn() });
+    await render(wrap(<WordSheet loc="1:2:1" />));
+    expect(copy.seeRootWords(11)).toBe('See all 11 words from this root');
+    await fireEvent.press(screen.getByRole('button', { name: copy.seeRootWords(11) }));
+    expect(router.push).toHaveBeenCalledWith(`/root/${encodeURIComponent('حمد')}`);
+  });
+
+  it('a root that appears once says 1 word', () => {
+    expect(copy.seeRootWords(1)).toBe('See all 1 word from this root');
+  });
+
+  it('a word with no root says so and offers no button', async () => {
+    mockRoot({ data: { ...ROOT, root: null }, error: null, isPending: false, refetch: jest.fn() });
+    await render(wrap(<WordSheet loc="1:2:1" />));
+    expect(screen.getByText(copy.noRoot)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /from this root/ })).toBeNull();
+  });
+
+  it('when roots are unavailable the root row is absent and the rest of the sheet is intact', async () => {
+    mockRoot({ data: undefined, error: { code: 'roots_unavailable' }, isPending: false, refetch: jest.fn() });
+    await render(wrap(<WordSheet loc="1:2:1" />));
+    expect(screen.queryByTestId('word-root-card')).toBeNull();
+    expect(screen.getByText('All praises')).toBeTruthy();
+    expect(screen.getByText('ٱلْحَمْدُ')).toBeTruthy();
+    expect(screen.getByText(copy.wordActionsTitle)).toBeTruthy();
+    expect(screen.getByRole('button', { name: copy.readerTafsir })).toBeTruthy();
+  });
+
+  it('offline or any other roots failure shows no error card, only a calm line, and the rest of the sheet', async () => {
+    mockRoot({ data: undefined, error: new Error('Network request failed'), isPending: false, refetch: jest.fn() });
+    (useWordGrammar as jest.Mock).mockReturnValue({
+      data: undefined,
+      error: new Error('Network request failed'),
+      isPending: false,
+      refetch: jest.fn(),
+    });
+    await render(wrap(<WordSheet loc="1:2:1" />));
+    expect(screen.queryByText(copy.errorWord)).toBeNull();
+    expect(screen.queryByRole('button', { name: copy.retry })).toBeNull();
+    expect(screen.getByText(copy.rootsUnavailable)).toBeTruthy();
+    expect(screen.getByText('All praises')).toBeTruthy();
+    expect(screen.getByText(copy.wordActionsTitle)).toBeTruthy();
+  });
+
+  it('the Playground button is absent while Playground is out of the MVP', async () => {
+    mockRoot({ data: ROOT, error: null, isPending: false, refetch: jest.fn() });
+    await render(wrap(<WordSheet loc="1:2:1" />));
+    expect(inMvp('playground')).toBe(false);
+    expect(screen.queryByRole('button', { name: /Playground/ })).toBeNull();
+  });
+});

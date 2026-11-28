@@ -1,0 +1,144 @@
+import { fireEvent, render, screen } from '@testing-library/react-native';
+import { router } from 'expo-router';
+import { copy } from '../../../copy';
+import { inMvp } from '../../mvp';
+import { AyahActions } from '../AyahActions';
+
+jest.mock('expo-router', () => ({ router: { push: jest.fn(), back: jest.fn() } }));
+jest.mock('../../../haptics', () => ({ haptics: { tick: jest.fn(), select: jest.fn() } }));
+jest.mock('../../mvp', () => ({ inMvp: jest.fn(() => false) }));
+jest.mock('../../../api/queries', () => ({
+  useActiveLearnerId: jest.fn(() => 'L1'),
+  useChapters: jest.fn(() => ({
+    data: [{ id: 1, nameSimple: 'Al-Fatihah', nameArabic: 'الفاتحة', revelationPlace: 'makkah', versesCount: 7 }],
+  })),
+  useMarkDone: jest.fn(() => ({ mutate: jest.fn() })),
+  useRecitation: jest.fn(() => ({ data: [{ verseKey: '1:1' }], error: null, refetch: jest.fn() })),
+  useDailyPortion: jest.fn(() => ({ data: { portion: { keys: ['1:1'], done: [] } } })),
+}));
+jest.mock('../useNowPlayingMeta', () => ({ useNowPlayingMeta: () => ({}) }));
+jest.mock('../useVerse', () => ({
+  ...jest.requireActual('../useVerse'),
+  useVerse: () => ({ verse: { verseKey: '1:1', verseNumber: 1, textUthmani: 'بِسْمِ ٱللَّهِ', translations: [] }, settled: true }),
+}));
+jest.mock('../AyahShareCard', () => ({ AyahShareCard: () => null, shareAyahCard: jest.fn() }));
+jest.mock('../../../audio/player', () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { create } = require('zustand');
+  return { usePlayer: create(() => ({ playChapter: jest.fn() })) };
+});
+jest.mock('@react-native-async-storage/async-storage', () =>
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
+);
+
+type Node = { props?: Record<string, unknown>; children?: (Node | string)[] | null } | string | null;
+
+/** Every string the sheet shows or speaks, in screen order. */
+function words(node: Node | Node[], out: string[] = []): string[] {
+  if (node == null) return out;
+  if (Array.isArray(node)) {
+    node.forEach((n) => words(n, out));
+    return out;
+  }
+  if (typeof node === 'string') {
+    out.push(node);
+    return out;
+  }
+  const label = node.props?.accessibilityLabel;
+  if (typeof label === 'string') out.push(label);
+  const kids = node.children ?? [];
+  if (kids.length && kids.every((k) => typeof k === 'string')) out.push(kids.join(''));
+  else kids.forEach((k) => words(k, out));
+  return out;
+}
+
+beforeEach(() => {
+  (inMvp as jest.Mock).mockReturnValue(false);
+  (router.push as jest.Mock).mockClear();
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  require('../../../state/bookmarks').useBookmarks.getState().clear();
+});
+
+describe('AyahActions', () => {
+  it('is headed What you can do with this ayah, over the surah name and ayah number', async () => {
+    await render(<AyahActions verseKey="1:1" />);
+    expect(screen.getByRole('header', { name: 'What you can do with this ayah' })).toBeTruthy();
+    expect(screen.getByText(copy.ayahRef('Al-Fatihah', 1))).toBeTruthy();
+  });
+
+  it('Practice Ayah in Playground is absent outside the MVP gate and present inside it', async () => {
+    const first = await render(<AyahActions verseKey="1:1" />);
+    expect(screen.queryByText(copy.practiceInPlayground)).toBeNull();
+    await first.unmount();
+    (inMvp as jest.Mock).mockImplementation((k: string) => k === 'playground');
+    await render(<AyahActions verseKey="1:1" />);
+    await fireEvent.press(screen.getByText(copy.practiceInPlayground));
+    expect(router.push).toHaveBeenCalledWith('/practice/playground?chapter=1&verse=1&start=quiz');
+  });
+
+  it('lists the actions in order, each 48 pt high', async () => {
+    await render(<AyahActions verseKey="1:1" />);
+    const order = [
+      copy.highlightAyah,
+      copy.playFromHere,
+      copy.wordsAndRoots,
+      copy.tafsir,
+      copy.memoStart,
+      copy.copyShareText,
+      copy.shareAyah,
+      copy.markDone,
+    ];
+    const seen = words(screen.toJSON() as Node);
+    const at = order.map((label) => seen.indexOf(label));
+    expect(at.every((i) => i >= 0)).toBe(true);
+    expect([...at].sort((a, b) => a - b)).toEqual(at);
+    for (const label of order) {
+      const row = screen.getByRole('button', { name: label });
+      const style = Object.assign({}, ...[row.props.style].flat(3).filter(Boolean));
+      expect(style.minHeight).toBe(48);
+    }
+  });
+
+  it('shows and speaks nothing that is not in copy', async () => {
+    await render(<AyahActions verseKey="1:1" />);
+    const allowed = new Set<string>([
+      copy.ayahActionsTitle,
+      copy.ayahRef('Al-Fatihah', 1),
+      copy.hifzTitle,
+      copy.hifzSurahProgress('Al-Fatihah', 0, 0, 7),
+      copy.hifzStatus('new'),
+      copy.hifzStageGroup,
+      ...['new', 'learning', 'memorized'].flatMap((s) => [copy.hifzStageChip(s), copy.hifzStageSpoken(s)]),
+      copy.hifzRepetitions(0, 10),
+      ...[3, 5, 10, 20].map((n) => copy.hifzRepTarget(n)),
+      copy.hifzRepDecrease,
+      copy.hifzRepLog,
+      copy.hifzRepRecited,
+      copy.hifzLoop(5),
+      copy.hifzLoopSpoken(5),
+      copy.hifzReviews(0, copy.hifzNotScheduled),
+      ...['hard', 'good', 'easy'].flatMap((r) => [copy.hifzRating(r), copy.hifzRateSpoken(r)]),
+      copy.highlightAyah,
+      copy.playFromHere,
+      copy.wordsAndRoots,
+      copy.tafsir,
+      copy.memoStart,
+      copy.copyShareText,
+      copy.shareAyah,
+      copy.markDone,
+    ]);
+    const stray = words(screen.toJSON() as Node).filter((s) => /[A-Za-z]/.test(s) && !allowed.has(s));
+    expect(stray).toEqual([]);
+  });
+
+  it('says when the next review is due from copy', async () => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { useBookmarks } = require('../../../state/bookmarks');
+    await render(<AyahActions verseKey="1:1" />);
+    await fireEvent.press(screen.getByTestId('hifz-confidence-hard'));
+    expect(useBookmarks.getState().getMemoDetail('1:1').confidence).toBe('hard');
+    expect(screen.getByText(copy.hifzLast('hard'))).toBeTruthy();
+    expect(screen.getByText(copy.hifzReviews(1, copy.hifzDueTomorrow))).toBeTruthy();
+  });
+});

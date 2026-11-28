@@ -179,7 +179,7 @@ describe('ReaderHeader', () => {
     const sheet = jest.spyOn(ActionSheetIOS, 'showActionSheetWithOptions').mockImplementation(() => undefined);
     await render(wrap(header()));
     await fireEvent.press(screen.getByRole('button', { name: 'More' }));
-    expect(sheet.mock.calls[0][0].options).toEqual(['Playback', 'Reader settings', 'Hide translation', 'Cancel']);
+    expect(sheet.mock.calls[0][0].options).toEqual(['Listen', 'Reader settings', 'Hide translation', 'Cancel']);
     expect(sheet.mock.calls[0][0].cancelButtonIndex).toBe(3);
     sheet.mockRestore();
     Object.defineProperty(Platform, 'OS', { configurable: true, value: original, writable: true });
@@ -190,7 +190,7 @@ describe('the reader menu', () => {
   it('lists playback, settings and the translation switch, and each one acts', () => {
     const setShow = jest.fn();
     const items = readerMenuItems({ showTranslation: false, setShowTranslation: setShow, push: router.push as (p: string) => void });
-    expect(items.map((i) => i.title)).toEqual(['Playback', 'Reader settings', 'Show translation']);
+    expect(items.map((i) => i.title)).toEqual(['Listen', 'Reader settings', 'Show translation']);
     items[0].run();
     expect(router.push).toHaveBeenLastCalledWith('/reader/playback');
     items[1].run();

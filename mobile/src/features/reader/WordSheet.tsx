@@ -87,10 +87,18 @@ export function WordSheet({ loc }: { loc: string }) {
 
   let body;
   if (word) {
-    const heroFont = 56 * face.sizeFactor * fontScale;
+    const heroFont = 40 * face.sizeFactor * fontScale;
     body = (
       <>
         <Glass testID="word-sheet-hero" style={styles.hero}>
+          <Text style={[styles.translation, { color: j.ink, fontSize: 20 * translationScale }]}>
+            {word.translation.text}
+          </Text>
+          {word.transliteration.text !== '' && (
+            <Text style={[styles.transliteration, { color: j.muted, fontSize: 16 * translationScale }]}>
+              {word.transliteration.text}
+            </Text>
+          )}
           <Text
             accessibilityRole="header"
             accessibilityLanguage="ar"
@@ -99,8 +107,8 @@ export function WordSheet({ loc }: { loc: string }) {
               {
                 fontFamily: face.family,
                 fontSize: heroFont,
-                lineHeight: heroFont * face.lineRatio,
-                color: j.ink,
+                lineHeight: heroFont * Math.max(face.lineRatio, 2.25),
+                color: j.accent,
               },
             ]}
           >
@@ -116,16 +124,6 @@ export function WordSheet({ loc }: { loc: string }) {
                 ))
               : (script === 'indopak' ? nastaliqText(wordText(word, script)) : wordText(word, script))}
           </Text>
-          {word.transliteration.text !== '' && (
-            <Text style={[styles.transliteration, { color: j.muted, fontSize: 16 * translationScale }]}>
-              {word.transliteration.text}
-            </Text>
-          )}
-          <View style={[styles.meaning, { backgroundColor: j.goldFaint }]}>
-            <Text style={[styles.translation, { color: j.ink, fontSize: 18 * translationScale }]}>
-              {word.translation.text}
-            </Text>
-          </View>
           <Text style={[sheet.label, styles.location, { color: j.muted }]}>{`Word ${p} · Ayah ${verseKey}`}</Text>
           {isKnown ? (
             <Text
@@ -136,7 +134,8 @@ export function WordSheet({ loc }: { loc: string }) {
             </Text>
           ) : null}
         </Glass>
-        <WordGrammarLine location={loc} variant="panel" />
+        <WordGrammarLine location={loc} quiet />
+        <WordRootSection location={loc} />
         <Glass testID="word-actions-card" style={styles.actions}>
           <Text accessibilityRole="header" style={[styles.sectionTitle, { color: j.ink }]}>
             {copy.wordActionsTitle}
@@ -189,8 +188,7 @@ export function WordSheet({ loc }: { loc: string }) {
             ) : null}
           </View>
         </Glass>
-        <WordRootSection location={loc} />
-        <WordLemmaSection location={loc} variant="cards" />
+        <WordLemmaSection location={loc} quiet variant="cards" />
       </>
     );
   } else if (error) {
@@ -210,11 +208,10 @@ export function WordSheet({ loc }: { loc: string }) {
 
 const styles = StyleSheet.create({
   content: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 24, gap: 16 },
-  hero: { padding: 20, gap: 16, borderRadius: 24, alignItems: 'center' },
+  hero: { padding: 20, gap: 8, borderRadius: 24, alignItems: 'center' },
   word: { textAlign: 'center', writingDirection: 'rtl' },
   transliteration: { fontFamily: 'Inter-Regular', fontStyle: 'italic', fontSize: 16, textAlign: 'center' },
-  meaning: { alignSelf: 'center', borderRadius: 18, paddingHorizontal: 14, paddingVertical: 8 },
-  translation: { fontFamily: 'Inter-Medium', fontSize: 18, textAlign: 'center' },
+  translation: { fontFamily: 'Inter-SemiBold', fontSize: 20, textAlign: 'center' },
   location: { textAlign: 'center' },
   actions: { padding: 16, gap: 10, borderRadius: 20 },
   sectionTitle: { fontFamily: 'Fraunces-SemiBold', fontSize: 18 },

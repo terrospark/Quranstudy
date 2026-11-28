@@ -325,7 +325,48 @@
   "ayahLoadFailed": "Couldn't load this ayah · Tap to retry",
   "rootsUnavailable": "Roots aren't available yet",
   "noRoot": "This word has no root (it's a particle or a name)",
+  "rootThreadIntro": "Touch any word. Every word that grows from the same root lights up with it.",
+  "rootThreadHint": "Shares a root with the word you touched",
+  "creditTranslation": "Translation: {name}.",
+  "@creditTranslation": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "creditWordsAndRoots": "Word meanings and roots: Quranic Arabic Corpus.",
   "seeAll": "See all",
+  "rootWordsInAyat": "{words} {words, plural, one {word} other {words}} in {ayat} {ayat, plural, one {ayah} other {ayat}}",
+  "@rootWordsInAyat": {
+    "placeholders": {
+      "ayat": {},
+      "words": {}
+    }
+  },
+  "rootEveryPlace": "Every place this root appears in the Quran",
+  "rootAcrossSurahs": "Across the 114 surahs",
+  "rootAcrossSpoken": "Appears in {surahs} of the 114 surahs",
+  "@rootAcrossSpoken": {
+    "placeholders": {
+      "surahs": {}
+    }
+  },
+  "rootTheWords": "The {n} {n, plural, one {form} other {forms}}",
+  "@rootTheWords": {
+    "placeholders": {
+      "n": {}
+    }
+  },
+  "rootInItsAyat": "In its ayat",
+  "rootsCredit": "Roots: Quranic Arabic Corpus.",
+  "rootMeanings": "Root meanings",
+  "rootNoForms": "No forms found",
+  "rootNoFormsBody": "There are no recorded occurrences for this root yet.",
+  "seeRootWords": "See all {n} {n, plural, one {word} other {words}} from this root",
+  "@seeRootWords": {
+    "placeholders": {
+      "n": {}
+    }
+  },
   "seeAllOccurrences": "See all {n, number} ›",
   "@seeAllOccurrences": {
     "placeholders": {
@@ -350,6 +391,127 @@
   "wordStudyEmpty": "No uses of this word were found.",
   "addToPractice": "Add to practice",
   "inPractice": "In practice ✓",
+  "ayahActionsTitle": "What you can do with this ayah",
+  "ayahRef": "{surah} · Ayah {n}",
+  "@ayahRef": {
+    "placeholders": {
+      "n": {},
+      "surah": {}
+    }
+  },
+  "surahNumber": "Surah {n}",
+  "@surahNumber": {
+    "placeholders": {
+      "n": {}
+    }
+  },
+  "playFromHere": "Play from here",
+  "practiceInPlayground": "Practice Ayah in Playground",
+  "copyShareText": "Copy / share text",
+  "shareAyah": "Share ayah",
+  "markDone": "Mark done",
+  "rootsTab": "Roots",
+  "memoStart": "Memorize: Start learning",
+  "memoLearningTap": "Memorize: Learning (tap for Memorized)",
+  "memoMemorized": "Memorized ✓",
+  "hifzTitle": "Hifz & Memorization",
+  "hifzSurahProgress": "{surah}: {memorized} memorized · {learning} learning of {total}",
+  "@hifzSurahProgress": {
+    "placeholders": {
+      "learning": {},
+      "memorized": {},
+      "surah": {},
+      "total": {}
+    }
+  },
+  "hifzSurahProgressNoTotal": "{memorized} memorized · {learning} learning in this surah",
+  "@hifzSurahProgressNoTotal": {
+    "placeholders": {
+      "learning": {},
+      "memorized": {}
+    }
+  },
+  "hifzStatus": "{stage, select, new {New} learning {Learning} other {Memorized}}",
+  "@hifzStatus": {
+    "placeholders": {
+      "stage": {}
+    }
+  },
+  "hifzStageChip": "{stage, select, new {New} learning {Learning} other {Memorized ✓}}",
+  "@hifzStageChip": {
+    "placeholders": {
+      "stage": {}
+    }
+  },
+  "hifzStageSpoken": "Stage {stage, select, new {New} learning {Learning} other {Memorized ✓}}",
+  "@hifzStageSpoken": {
+    "placeholders": {
+      "stage": {}
+    }
+  },
+  "hifzStageGroup": "Hifz stage",
+  "hifzRepetitions": "Repetitions: {done} / {target}",
+  "@hifzRepetitions": {
+    "placeholders": {
+      "done": {},
+      "target": {}
+    }
+  },
+  "hifzRepTarget": "Target {n} repetitions",
+  "@hifzRepTarget": {
+    "placeholders": {
+      "n": {}
+    }
+  },
+  "hifzRepDecrease": "Decrease repetition count",
+  "hifzRepLog": "Log repetition",
+  "hifzRepRecited": "+1 Recited",
+  "hifzLoop": "Loop {n}×",
+  "@hifzLoop": {
+    "placeholders": {
+      "n": {}
+    }
+  },
+  "hifzLoopSpoken": "Practice loop {n}x",
+  "@hifzLoopSpoken": {
+    "placeholders": {
+      "n": {}
+    }
+  },
+  "hifzReviews": "Reviews: {n} · {when}",
+  "@hifzReviews": {
+    "placeholders": {
+      "n": {},
+      "when": {}
+    }
+  },
+  "hifzNotScheduled": "Not scheduled yet",
+  "hifzDueToday": "Due today",
+  "hifzDueTomorrow": "Due tomorrow",
+  "hifzDueInDays": "Due in {n} days",
+  "@hifzDueInDays": {
+    "placeholders": {
+      "n": {}
+    }
+  },
+  "hifzLast": "Last: {rating, select, hard {HARD} good {GOOD} other {EASY}}",
+  "@hifzLast": {
+    "placeholders": {
+      "rating": {}
+    }
+  },
+  "hifzRating": "{rating, select, hard {Hard · 1d} good {Good · 2d+} other {Easy · 4d+}}",
+  "@hifzRating": {
+    "placeholders": {
+      "rating": {}
+    }
+  },
+  "hifzRateSpoken": "Rate recall {rating, select, hard {hard} good {good} other {easy}}",
+  "@hifzRateSpoken": {
+    "placeholders": {
+      "rating": {}
+    }
+  },
   "wordsAndRoots": "Words and roots",
   "highlightAyah": "Highlight ayah",
   "highlightWord": "Highlight word",
@@ -779,6 +941,20 @@
   "translationTab": "Translation",
   "tafsirInfo": "English: Tazkirul Quran, Ma'arif al-Qur'an, and Ibn Kathir (Abridged). Arabic: Tafsir Muyassar, al-Sa'di, and Ibn Kathir. Sources from Quran Foundation. Hausa tafsir is not available.",
   "readerMore": "More",
+  "readerMeanings": "Meanings",
+  "readerHideMeanings": "Hide meanings",
+  "readerShowMeanings": "Show meanings",
+  "readerPortionProgress": "Today's portion: {done} of {total} read",
+  "@readerPortionProgress": {
+    "placeholders": {
+      "done": {},
+      "total": {}
+    }
+  },
+  "listen": "Listen",
+  "bookmarkSave": "Save",
+  "readerBookmark": "Bookmark",
+  "readerSettingsShort": "Settings",
   "freeroamPlay": "Play",
   "freeroamBookmarks": "Bookmarks",
   "freeroamAutoScroll": "Auto Scroll",
@@ -800,7 +976,14 @@
   },
   "readerShowToolbar": "Show toolbar",
   "readerClose": "Close",
-  "readerPlayback": "Playback",
+  "readerPlayback": "Listen",
+  "listenSubtitle": "{surah}, each word lights as it is recited",
+  "@listenSubtitle": {
+    "placeholders": {
+      "surah": {}
+    }
+  },
+  "reciterSubtitle": "Choose whose recitation you hear",
   "readerSettings": "Reader settings",
   "showTranslation": "Show translation",
   "hideTranslation": "Hide translation",
@@ -818,6 +1001,9 @@
   "readerLayoutWordByWord": "Word by word",
   "readerLayoutMushaf": "Mushaf",
   "readerLayoutFreeroam": "Freeroam",
+  "readingMode": "Reading mode",
+  "readerModeStudy": "Study",
+  "readerModeFreeroam": "Free roam",
   "readerSettingsReading": "Reading",
   "readerSettingsAppearance": "Appearance",
   "readerSettingsText": "Text and translation",

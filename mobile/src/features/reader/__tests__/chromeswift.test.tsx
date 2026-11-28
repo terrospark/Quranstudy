@@ -104,6 +104,16 @@ describe('ReaderHeaderSwift', () => {
     expect(mods().some((m) => m.$type === 'opacity' && m.params[0] === 1)).toBe(true);
   });
 
+  it('carries the reading mode switch under the bar, and drops it while the chrome is hidden', async () => {
+    await render(wrap(header({ revealed: true })));
+    expect(screen.getByTestId('reading-mode-switch')).toBeTruthy();
+    expect(screen.getAllByRole('radio')).toHaveLength(3);
+    await screen.unmount();
+    await render(wrap(header({ revealed: false })));
+    expect(screen.queryByTestId('reading-mode-switch')).toBeNull();
+    expect(screen.queryAllByRole('radio')).toHaveLength(0);
+  });
+
   it('each button does what its React Native twin does', async () => {
     const onClose = jest.fn();
     await render(wrap(header({ onClose })));
@@ -115,7 +125,7 @@ describe('ReaderHeaderSwift', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
     const sheet = jest.spyOn(ActionSheetIOS, 'showActionSheetWithOptions').mockImplementation(() => undefined);
     await fireEvent.press(screen.getByRole('button', { name: 'More' }));
-    expect(sheet.mock.calls[0][0].options).toEqual(['Playback', 'Reader settings', 'Hide translation', 'Cancel']);
+    expect(sheet.mock.calls[0][0].options).toEqual(['Listen', 'Reader settings', 'Hide translation', 'Cancel']);
     sheet.mockRestore();
   });
 
@@ -186,7 +196,7 @@ describe('AudioPillSwift', () => {
 describe('ReaderToolbarSwift', () => {
   it('has the translation switch, playback, bookmark and settings in that order, and no search', async () => {
     await render(wrap(<ReaderToolbarSwift chapter={7} visibleVerse={() => null} />));
-    expect(labels()).toEqual(['Hide translation', 'Playback options', 'Bookmark', 'Reader settings']);
+    expect(labels()).toEqual(['Hide translation', copy.listen, 'Bookmark', 'Reader settings']);
   });
 
   it('each button acts as the React Native toolbar does', async () => {
@@ -195,7 +205,7 @@ describe('ReaderToolbarSwift', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Hide translation' }));
     expect(useReaderSettings.getState().showTranslation).toBe(false);
     expect(screen.getByRole('button', { name: 'Show translation' })).toBeTruthy();
-    await fireEvent.press(screen.getByRole('button', { name: 'Playback options' }));
+    await fireEvent.press(screen.getByRole('button', { name: copy.listen }));
     expect(router.push).toHaveBeenLastCalledWith('/reader/playback');
     await fireEvent.press(screen.getByRole('button', { name: 'Bookmark' }));
     expect(useReaderPosition.getState().lastReaderPath).toBe('/reader/7?verse=3');

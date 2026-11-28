@@ -99,11 +99,10 @@ describe('word sheet root section', () => {
     await render(wrap(<WordSheet loc="1:2:1" />));
     expect(useWordRoot).toHaveBeenCalledWith('1:2:1');
     expect(screen.getByTestId('word-root-card')).toBeTruthy();
-    expect(screen.getByRole('header', { name: 'Root' })).toBeTruthy();
     expect(screen.getByText('ح م د')).toBeTruthy();
     expect(screen.getByText(copy.rootMeaning(['praise', 'praised']))).toBeTruthy();
     expect(screen.getByText(copy.thisWord('noun'))).toBeTruthy();
-    expect(screen.getByText('Appears 68 times in 16 forms')).toBeTruthy();
+    expect(screen.getByText(copy.countTimes(68))).toBeTruthy();
   });
 
   it('offers no Playground quiz, which is left out of the MVP', async () => {
@@ -112,11 +111,11 @@ describe('word sheet root section', () => {
     expect(screen.queryByRole('button', { name: 'Practice this Ayah in Playground' })).toBeNull();
   });
 
-  it('shows grammar as a labeled root-style card and keeps ayah rows below the same-word section', async () => {
+  it('shows grammar as one line and keeps ayah rows below the same-word section', async () => {
     mockRoot({ data: ROOT, error: null, isPending: false, refetch: jest.fn() });
     await render(wrap(<WordSheet loc="1:2:1" />));
-    expect(screen.getByRole('header', { name: copy.wordGrammarTitle })).toBeTruthy();
-    expect(screen.getByTestId('word-grammar-card')).toBeTruthy();
+    expect(screen.getByText('Noun · masculine singular · nominative')).toBeTruthy();
+    expect(screen.queryByTestId('word-grammar-card')).toBeNull();
     expect(screen.getByTestId('word-lemma-section')).toBeTruthy();
     expect(screen.getByText('Same word (lemma)')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Ayah 1:2 · word 1' })).toBeTruthy();
@@ -225,7 +224,7 @@ describe('word sheet root section', () => {
   it('See all opens the root page with the letters URL-encoded', async () => {
     mockRoot({ data: ROOT, error: null, isPending: false, refetch: jest.fn() });
     await render(wrap(<WordSheet loc="1:2:1" />));
-    await fireEvent.press(screen.getByRole('button', { name: copy.seeAll }));
+    await fireEvent.press(screen.getByRole('button', { name: copy.seeRootWords(68) }));
     expect(router.push).toHaveBeenCalledWith(`/root/${encodeURIComponent('حمد')}`);
   });
 
@@ -239,7 +238,7 @@ describe('word sheet root section', () => {
     await render(wrap(<WordSheet loc="1:2:1" />));
     expect(screen.getByText(copy.noRoot)).toBeTruthy();
     expect(screen.queryByTestId('word-root-card')).toBeNull();
-    expect(screen.queryByText(copy.seeAll)).toBeNull();
+    expect(screen.queryByRole('button', { name: /from this root/ })).toBeNull();
   });
 
   it('keeps the word visible without empty grammar or lemma cards when corpus data is absent', async () => {
@@ -257,19 +256,18 @@ describe('word sheet root section', () => {
     expect(screen.queryByTestId('word-root-card')).toBeNull();
   });
 
-  it('a root error shows a retry while the word stays', async () => {
-    const refetch = jest.fn();
+  it('a root error shows one calm line, no error card, while the word stays', async () => {
     mockRoot({
       data: undefined,
       error: new ApiError(0, 'offline', 'Offline'),
       isPending: false,
-      refetch,
+      refetch: jest.fn(),
     });
     await render(wrap(<WordSheet loc="1:2:1" />));
     expect(screen.getByText('All praises')).toBeTruthy();
-    expect(screen.getByText(copy.errorWord)).toBeTruthy();
-    await fireEvent.press(screen.getByText('Try again'));
-    expect(refetch).toHaveBeenCalled();
+    expect(screen.getByText(copy.rootsUnavailable)).toBeTruthy();
+    expect(screen.queryByText(copy.errorWord)).toBeNull();
+    expect(screen.queryByText('Try again')).toBeNull();
   });
 
   it('hides the whole section when roots are not available yet', async () => {
@@ -283,7 +281,7 @@ describe('word sheet root section', () => {
     expect(screen.getByText('All praises')).toBeTruthy();
     expect(screen.queryByText(copy.noRoot)).toBeNull();
     expect(screen.queryByText('Try again')).toBeNull();
-    expect(screen.queryByText(copy.seeAll)).toBeNull();
+    expect(screen.queryByRole('button', { name: /from this root/ })).toBeNull();
   });
 
   it('while loading there is no root text yet', async () => {
@@ -295,7 +293,7 @@ describe('word sheet root section', () => {
     });
     await render(wrap(<WordSheet loc="1:2:1" />));
     expect(screen.getByText('All praises')).toBeTruthy();
-    expect(screen.queryByText(copy.seeAll)).toBeNull();
+    expect(screen.queryByRole('button', { name: /from this root/ })).toBeNull();
   });
 
   it('See all N opens the word study page with the lemma URL-encoded', async () => {

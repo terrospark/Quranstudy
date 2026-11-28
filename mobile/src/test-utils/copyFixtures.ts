@@ -383,6 +383,86 @@ export const args: Args = {
     [1234, 12],
     [1234, 1234],
   ],
+  rootWordsInAyat: [
+    [1, 1],
+    [2, 1],
+    [319, 230],
+  ],
+  rootAcrossSpoken: [
+    [1],
+    [43],
+  ],
+  rootTheWords: [
+    [1],
+    [12],
+  ],
+  seeRootWords: [
+    [1],
+    [11],
+  ],
+  readerPortionProgress: [
+    [2, 5],
+  ],
+  ayahRef: [
+    ["Al-Fatihah", 2],
+  ],
+  surahNumber: [
+    [2],
+  ],
+  hifzSurahProgress: [
+    ["Al-Fatihah", 2, 1, 7],
+  ],
+  hifzSurahProgressNoTotal: [
+    [2, 1],
+  ],
+  hifzStatus: [
+    ["new"],
+    ["learning"],
+    ["memorized"],
+  ],
+  hifzStageChip: [
+    ["new"],
+    ["learning"],
+    ["memorized"],
+  ],
+  hifzStageSpoken: [
+    ["new"],
+    ["learning"],
+    ["memorized"],
+  ],
+  hifzRepetitions: [
+    [3, 10],
+  ],
+  hifzRepTarget: [
+    [5],
+  ],
+  hifzLoop: [
+    [5],
+  ],
+  hifzLoopSpoken: [
+    [5],
+  ],
+  hifzReviews: [
+    [2, "Due today"],
+  ],
+  hifzDueInDays: [
+    [4],
+  ],
+  hifzLast: [
+    ["hard"],
+    ["good"],
+    ["easy"],
+  ],
+  hifzRating: [
+    ["hard"],
+    ["good"],
+    ["easy"],
+  ],
+  hifzRateSpoken: [
+    ["hard"],
+    ["good"],
+    ["easy"],
+  ],
   countTimes: [
     [0],
     [1],
@@ -623,6 +703,12 @@ export const args: Args = {
   ],
   chipLabel: [
     ["Al-Fatihah"],
+  ],
+  listenSubtitle: [
+    ["Al-Fatihah"],
+  ],
+  creditTranslation: [
+    ["Saheeh International"],
   ],
   currentlyOn: [
     ["Al-Fatihah", undefined, undefined],

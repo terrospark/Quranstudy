@@ -49,27 +49,27 @@ export function ReaderToolbar({ chapter, visibleVerse, collapsed, onExpand }: Pr
       <Glass kind="chrome" strength="bar" radius={30} style={styles.bar}>
         <Item
           icon="layout"
-          label={showTranslation ? 'Hide translation' : 'Show translation'}
-          caption={showTranslation ? 'English' : 'Arabic'}
+          label={showTranslation ? copy.hideTranslation : copy.showTranslation}
+          caption={copy.readerTranslation}
           color={j.soft}
           onPress={() => setShowTranslation(!showTranslation)}
         />
         {inMvp('search') ? (
-          <Item icon="search" label="Search" caption="Search" color={j.soft} onPress={() => router.navigate('/search')} />
+          <Item icon="search" label={copy.search} caption={copy.search} color={j.soft} onPress={() => router.navigate('/search')} />
         ) : null}
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Playback options"
+          accessibilityLabel={copy.listen}
           onPress={() => router.push('/reader/playback')}
           style={[styles.centre, { backgroundColor: j.buttonFill }]}
         >
           <Icon name="sound" color={j.buttonInk} size={20} />
           <Text allowFontScaling={false} style={[styles.centreCaption, { color: j.buttonInk }]}>
-            Audio
+            {copy.listen}
           </Text>
         </Pressable>
-        <Item icon="bookmark" label="Bookmark" caption="Save" color={j.soft} onPress={bookmark} />
-        <Item icon="settings" label="Reader settings" caption="Settings" color={j.soft} onPress={() => router.push('/reader/settings')} />
+        <Item icon="bookmark" label={copy.readerBookmark} caption={copy.bookmarkSave} color={j.soft} onPress={bookmark} />
+        <Item icon="settings" label={copy.readerSettings} caption={copy.readerSettingsShort} color={j.soft} onPress={() => router.push('/reader/settings')} />
       </Glass>
       )}
     </View>

@@ -24,20 +24,19 @@ import { useMushafHighlights } from './mushafHighlights';
 import { translationForDisplay } from './VerseTile';
 import { inMvp } from '../mvp';
 
-const MEMO_LABELS: Record<AyahMemoStatus, string> = {
-  new: 'Memorize: Start learning',
-  learning: 'Memorize: Learning (tap for Memorized)',
-  memorized: 'Memorized ✓',
-};
+const memoLabel = (status: AyahMemoStatus): string =>
+  status === 'memorized' ? copy.memoMemorized : status === 'learning' ? copy.memoLearningTap : copy.memoStart;
+
+const LOOP_COUNT = 5;
 
 const REP_TARGETS: readonly (3 | 5 | 10 | 20)[] = [3, 5, 10, 20];
 
 function formatRelativeReview(nextReviewAt: number | null): string {
-  if (!nextReviewAt) return 'Not scheduled yet';
+  if (!nextReviewAt) return copy.hifzNotScheduled;
   const diffMs = nextReviewAt - Date.now();
-  if (diffMs <= 0) return 'Due today';
+  if (diffMs <= 0) return copy.hifzDueToday;
   const days = Math.ceil(diffMs / (24 * 60 * 60 * 1000));
-  return days === 1 ? 'Due tomorrow' : `Due in ${days} days`;
+  return days === 1 ? copy.hifzDueTomorrow : copy.hifzDueInDays(days);
 }
 
 /** What can be done with one ayah: preview & share its illuminated card, play from it, track memorization, and mark it done. */
@@ -108,7 +107,7 @@ export function AyahActions({ verseKey }: { verseKey: string }) {
     ?? '';
   const rawTranslation = verse?.translations?.[0]?.text ?? '';
   const englishText = rawTranslation ? translationForDisplay(rawTranslation) : '';
-  const surahNameSimple = chapterMeta?.nameSimple ?? meta.surahName ?? `Surah ${chapter}`;
+  const surahNameSimple = chapterMeta?.nameSimple ?? meta.surahName ?? copy.surahNumber(chapter);
 
   const playFromHere = () => {
     if (!ayahs) return;
@@ -157,7 +156,7 @@ export function AyahActions({ verseKey }: { verseKey: string }) {
     router.back();
     void usePlayer.getState().playChapter(chapter, ayahs, verseKey, {
       range: 'ayah',
-      prefs: { repeatAyah: 5, repeatRange: 1, rate: 1, translationAudio: false },
+      prefs: { repeatAyah: LOOP_COUNT, repeatRange: 1, rate: 1, translationAudio: false },
       meta,
     });
   };
@@ -172,7 +171,8 @@ export function AyahActions({ verseKey }: { verseKey: string }) {
 
   return (
     <ScrollView contentContainerStyle={sheet.body}>
-      <Text accessibilityRole="header" style={[sheet.heading, { color: j.ink }]}>{`Ayah ${verseKey}`}</Text>
+      <Text accessibilityRole="header" style={[sheet.heading, { color: j.ink }]}>{copy.ayahActionsTitle}</Text>
+      <Text style={[styles.ayahRef, { color: j.muted }]}>{copy.ayahRef(surahNameSimple, verseNumber)}</Text>
 
       <AyahShareCard
         verseKey={verseKey}
@@ -196,17 +196,17 @@ export function AyahActions({ verseKey }: { verseKey: string }) {
               <Icon name="target" color={statusAccent} size={17} />
             </View>
             <View>
-              <Text style={[styles.hifzTitle, { color: j.ink }]}>Hifz & Memorization</Text>
+              <Text style={[styles.hifzTitle, { color: j.ink }]}>{copy.hifzTitle}</Text>
               <Text style={[styles.hifzSubtitle, { color: j.muted }]}>
                 {chapterStats.totalVertices > 0
-                  ? `${surahNameSimple}: ${chapterStats.memorized} memorized · ${chapterStats.learning} learning of ${chapterStats.totalVertices}`
-                  : `${chapterStats.memorized} memorized · ${chapterStats.learning} learning in this surah`}
+                  ? copy.hifzSurahProgress(surahNameSimple, chapterStats.memorized, chapterStats.learning, chapterStats.totalVertices)
+                  : copy.hifzSurahProgressNoTotal(chapterStats.memorized, chapterStats.learning)}
               </Text>
             </View>
           </View>
           <View style={[styles.statusPill, { backgroundColor: withAlpha(statusAccent, 0.14) }]}>
             <Text style={[styles.statusPillText, { color: statusAccent }]}>
-              {memoStatus === 'memorized' ? 'Memorized' : memoStatus === 'learning' ? 'Learning' : 'New'}
+              {copy.hifzStatus(memoStatus)}
             </Text>
           </View>
         </View>
@@ -214,14 +214,14 @@ export function AyahActions({ verseKey }: { verseKey: string }) {
         {/* 3-Stage Segmented Stage Picker */}
         <View
           accessibilityRole="radiogroup"
-          accessibilityLabel="Hifz stage"
+          accessibilityLabel={copy.hifzStageGroup}
           style={[styles.stageRow, { backgroundColor: withAlpha(j.ink, 0.05) }]}
         >
           {(
             [
-              { id: 'new', label: 'New' },
-              { id: 'learning', label: 'Learning' },
-              { id: 'memorized', label: 'Memorized ✓' },
+              { id: 'new', label: copy.hifzStageChip('new') },
+              { id: 'learning', label: copy.hifzStageChip('learning') },
+              { id: 'memorized', label: copy.hifzStageChip('memorized') },
             ] as const
           ).map((stage) => {
             const active = memoStatus === stage.id;
@@ -230,7 +230,7 @@ export function AyahActions({ verseKey }: { verseKey: string }) {
                 key={stage.id}
                 testID={`hifz-stage-${stage.id}`}
                 accessibilityRole="radio"
-                accessibilityLabel={`Stage ${stage.label}`}
+                accessibilityLabel={copy.hifzStageSpoken(stage.id)}
                 accessibilityState={{ selected: active }}
                 onPress={() => {
                   void haptics.select();
@@ -265,7 +265,7 @@ export function AyahActions({ verseKey }: { verseKey: string }) {
         <View style={styles.repSection}>
           <View style={styles.repHeader}>
             <Text style={[styles.repLabel, { color: j.ink }]}>
-              {`Repetitions: ${memoDetail.repsCompleted} / ${memoDetail.repsTarget}`}
+              {copy.hifzRepetitions(memoDetail.repsCompleted, memoDetail.repsTarget)}
             </Text>
             <View style={styles.targetChipsRow}>
               {REP_TARGETS.map((target) => {
@@ -275,7 +275,7 @@ export function AyahActions({ verseKey }: { verseKey: string }) {
                     key={target}
                     testID={`hifz-rep-target-${target}`}
                     accessibilityRole="button"
-                    accessibilityLabel={`Target ${target} repetitions`}
+                    accessibilityLabel={copy.hifzRepTarget(target)}
                     onPress={() => {
                       void haptics.select();
                       setMemoRepsTarget(verseKey, target);
@@ -318,7 +318,7 @@ export function AyahActions({ verseKey }: { verseKey: string }) {
             <Pressable
               testID="hifz-rep-decrement"
               accessibilityRole="button"
-              accessibilityLabel="Decrease repetition count"
+              accessibilityLabel={copy.hifzRepDecrease}
               disabled={memoDetail.repsCompleted <= 0}
               onPress={() => {
                 void haptics.tick();
@@ -335,26 +335,26 @@ export function AyahActions({ verseKey }: { verseKey: string }) {
             <Pressable
               testID="hifz-rep-increment"
               accessibilityRole="button"
-              accessibilityLabel="Log repetition"
+              accessibilityLabel={copy.hifzRepLog}
               onPress={() => {
                 void haptics.tick();
                 incrementMemoRep(verseKey, 1);
               }}
               style={[styles.repPrimaryBtn, { backgroundColor: withAlpha(statusAccent, 0.15), borderColor: statusAccent }]}
             >
-              <Text style={[styles.repPrimaryBtnText, { color: statusAccent }]}>+1 Recited</Text>
+              <Text style={[styles.repPrimaryBtnText, { color: statusAccent }]}>{copy.hifzRepRecited}</Text>
             </Pressable>
 
             {ayahs ? (
               <Pressable
                 testID="hifz-loop-5x"
                 accessibilityRole="button"
-                accessibilityLabel="Practice loop 5x"
+                accessibilityLabel={copy.hifzLoopSpoken(LOOP_COUNT)}
                 onPress={loopThisAyah}
                 style={[styles.repLoopBtn, { backgroundColor: j.goldFaint, borderColor: j.glassEdge }]}
               >
                 <Icon name="play" color={j.ink} size={13} />
-                <Text style={[styles.repLoopBtnText, { color: j.ink }]}>Loop 5×</Text>
+                <Text style={[styles.repLoopBtnText, { color: j.ink }]}>{copy.hifzLoop(LOOP_COUNT)}</Text>
               </Pressable>
             ) : null}
           </View>
@@ -364,20 +364,20 @@ export function AyahActions({ verseKey }: { verseKey: string }) {
         <View style={[styles.reviewSection, { borderTopColor: j.glassEdge }]}>
           <View style={styles.reviewMetaRow}>
             <Text style={[styles.reviewLabel, { color: j.muted }]}>
-              {`Reviews: ${memoDetail.reviewsCount} · ${formatRelativeReview(memoDetail.nextReviewAt)}`}
+              {copy.hifzReviews(memoDetail.reviewsCount, formatRelativeReview(memoDetail.nextReviewAt))}
             </Text>
             {memoDetail.confidence && (
               <Text style={[styles.confidenceTag, { color: statusAccent }]}>
-                {`Last: ${memoDetail.confidence.toUpperCase()}`}
+                {copy.hifzLast(memoDetail.confidence)}
               </Text>
             )}
           </View>
           <View style={styles.confidenceRow}>
             {(
               [
-                { id: 'hard', label: 'Hard · 1d' },
-                { id: 'good', label: 'Good · 2d+' },
-                { id: 'easy', label: 'Easy · 4d+' },
+                { id: 'hard', label: copy.hifzRating('hard') },
+                { id: 'good', label: copy.hifzRating('good') },
+                { id: 'easy', label: copy.hifzRating('easy') },
               ] as { id: AyahMemoConfidence; label: string }[]
             ).map((c) => {
               const selected = memoDetail.confidence === c.id;
@@ -386,7 +386,7 @@ export function AyahActions({ verseKey }: { verseKey: string }) {
                   key={c.id}
                   testID={`hifz-confidence-${c.id}`}
                   accessibilityRole="button"
-                  accessibilityLabel={`Rate recall ${c.id}`}
+                  accessibilityLabel={copy.hifzRateSpoken(c.id)}
                   onPress={() => {
                     void haptics.select();
                     recordMemoReview(verseKey, c.id);
@@ -419,21 +419,21 @@ export function AyahActions({ verseKey }: { verseKey: string }) {
 
       <Glass style={styles.card}>
         <Item icon="bookmark" label={ayahHighlighted ? copy.removeHighlight : copy.highlightAyah} onPress={toggleHighlight} />
-        {ayahs ? <Item icon="play" label="Play from here" onPress={playFromHere} /> : null}
+        {ayahs ? <Item icon="play" label={copy.playFromHere} onPress={playFromHere} /> : null}
         <Item icon="list" label={copy.wordsAndRoots} chevron onPress={() => router.push(`/reader/ayah-words?key=${verseKey}`)} />
         {inMvp('playground') ? (
           <Item
             icon="sparkle"
-            label="Practice Ayah in Playground"
+            label={copy.practiceInPlayground}
             chevron
             onPress={() => router.push(`/practice/playground?chapter=${chapter}&verse=${verseNumber}&start=quiz` as never)}
           />
         ) : null}
         <Item icon="tafsir" label={copy.tafsir} chevron onPress={() => router.push(`/reader/tafsir?key=${verseKey}`)} />
-        <Item icon="target" label={MEMO_LABELS[memoStatus]} onPress={handleCycleMemo} />
-        <Item icon="file" label="Copy / share text" onPress={() => void shareAyahText()} />
-        <Item icon="share" label="Share ayah" last={!canMark} onPress={() => void shareAyah()} />
-        {canMark && <Item icon="check" label="Mark done" last onPress={mark} />}
+        <Item icon="target" label={memoLabel(memoStatus)} onPress={handleCycleMemo} />
+        <Item icon="file" label={copy.copyShareText} onPress={() => void shareAyahText()} />
+        <Item icon="share" label={copy.shareAyah} last={!canMark} onPress={() => void shareAyah()} />
+        {canMark && <Item icon="check" label={copy.markDone} last onPress={mark} />}
       </Glass>
       {error && !ayahs && <ErrorCard error={error} message={copy.errorAyah} onRetry={() => void refetch()} />}
     </ScrollView>
@@ -459,6 +459,7 @@ function Item({
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={label}
       accessibilityState={{ disabled }}
       disabled={disabled}
       onPress={onPress}
@@ -666,7 +667,11 @@ const styles = StyleSheet.create({
     fontSize: 11.5,
   },
   row: {
-    minHeight: 54,
+    minHeight: 48,
+  },
+  ayahRef: {
+    fontSize: 14,
+    marginTop: -6,
   },
   iconWrap: {
     width: 34,

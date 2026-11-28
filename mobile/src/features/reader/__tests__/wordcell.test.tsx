@@ -10,6 +10,7 @@ jest.mock('../follow', () => ({ ...jest.requireActual('../follow'), measureAndRe
 jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
 jest.mock('../../../api/roots', () => ({
   useAyahRoots: jest.fn(() => ({ data: [{ location: '1:1:1', lemma: 'بِسْمِ' }] })),
+  useWordRoot: () => ({ data: undefined }),
 }));
 jest.mock('../../../audio/player', () => {
   // eslint-disable-next-line @typescript-eslint/no-require-imports

@@ -49,6 +49,7 @@ export function PlaybackSheet() {
   const j = useJariya();
   const {
     positionLine,
+    surahName,
     reciterName,
     range,
     chooseRange,
@@ -69,6 +70,10 @@ export function PlaybackSheet() {
 
   return (
     <ScrollView contentContainerStyle={sheet.body}>
+      <Text accessibilityRole="header" style={[sheet.heading, { color: j.ink }]}>
+        {copy.listen}
+      </Text>
+      {surahName && <Text style={[sheet.subtitle, { color: j.soft }]}>{copy.listenSubtitle(surahName)}</Text>}
       {positionLine && (
         <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.position, { color: j.soft }]}>
           {positionLine}

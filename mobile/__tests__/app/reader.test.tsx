@@ -118,7 +118,8 @@ it('opens the word sheet route with the word from the cached verses', async () =
 it('opens the ayah actions route from the ring', async () => {
   await renderRouter(routes, { initialUrl: '/reader/2' });
   await fireEvent.press(await until(() => screen.getByRole('button', { name: 'Ayah 1, actions' })));
-  expect(await until(() => screen.getByText('Ayah 2:1'))).toBeTruthy();
+  expect(await until(() => screen.getByText('What you can do with this ayah'))).toBeTruthy();
+  expect(screen.getByText(/· Ayah 1$/)).toBeTruthy();
   expect(screen.getByText('Play from here')).toBeTruthy();
 });
 

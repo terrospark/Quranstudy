@@ -15,6 +15,7 @@ jest.mock('../script', () => {
   return { ...actual, wordText: jest.fn(actual.wordText) };
 });
 jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
+jest.mock('../../../api/roots', () => ({ useAyahRoots: () => ({ data: [] }), useWordRoot: () => ({ data: undefined }) }));
 jest.mock('../../../audio/player', () => {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const { create } = require('zustand');

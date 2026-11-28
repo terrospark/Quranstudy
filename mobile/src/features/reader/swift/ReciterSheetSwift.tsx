@@ -29,6 +29,8 @@ export function ReciterSheetSwift() {
 
   return (
     <SwiftSheet testID="reciter-sheet-swift">
+      <Text modifiers={[swiftFont('uiSemiBold', 22), foregroundStyle(j.ink), accessibilityAddTraits(['isHeader'])]}>{copy.reciter}</Text>
+      <Text modifiers={[swiftFont('ui', 14), foregroundStyle(j.soft)]}>{copy.reciterSubtitle}</Text>
       {reciters.error ? (
         <SwiftError error={reciters.error} message={copy.errorReciters} onRetry={() => void reciters.refetch()} />
       ) : reciters.isLoading || !reciters.data ? (

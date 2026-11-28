@@ -158,7 +158,6 @@ function InlineRoots({
             const letters = rootObj.letters.split('').join(' ');
             const rootMeanings = Array.isArray(rootObj.meaning) ? rootObj.meaning : [];
             const occurrences = typeof rootObj.occurrences === 'number' && rootObj.occurrences > 0 ? rootObj.occurrences : null;
-            const formsCount = typeof rootObj.forms === 'number' && rootObj.forms > 0 ? rootObj.forms : null;
             const matchedWord = wordByLocation.get(item.location);
             const rawArabic = matchedWord ? wordText(matchedWord, script) : (item.lemma ?? '');
             const displayArabic = script === 'indopak' ? nastaliqText(rawArabic) : rawArabic;
@@ -231,7 +230,7 @@ function InlineRoots({
                     ) : null}
                     {occurrences !== null && (
                       <Text style={[styles.rootFreqText, { color: mutedColor, fontSize: 11.5 * translationScale }]}>
-                        {`${occurrences}× in Qur’an${formsCount ? ` · ${formsCount} forms` : ''}`}
+                        {copy.countTimes(occurrences)}
                       </Text>
                     )}
                   </View>
@@ -415,7 +414,7 @@ export const AyahStudy = memo(function AyahStudy({
       <View accessibilityRole="tablist" accessibilityLabel={copy.tafsirTabs} style={styles.tabs}>
         {tabButton('translation', copy.translationTab)}
         {tabButton('tafsir', copy.tafsir)}
-        {tabButton('roots', 'Roots')}
+        {tabButton('roots', copy.rootsTab)}
       </View>
       {tab === 'translation' ? (
         translations.map((t) => (

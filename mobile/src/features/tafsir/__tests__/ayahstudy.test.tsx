@@ -1,7 +1,8 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen, within } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import { useAyahRoots } from '../../../api/roots';
 import { useTafsir } from '../../../api/tafsir';
+import { copy } from '../../../copy';
 import { AyahStudy } from '../AyahStudy';
 
 jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
@@ -89,7 +90,7 @@ describe('AyahStudy', () => {
     expect(screen.getByText('1 Triliteral Root · 2 Words')).toBeTruthy();
     expect(screen.getByText('ك ت ب')).toBeTruthy();
     expect(screen.getByText('to write · book · decree')).toBeTruthy();
-    expect(screen.getByText('319× in Qur’an · 12 forms')).toBeTruthy();
+    expect(screen.getByText(copy.countTimes(319))).toBeTruthy();
     expect(screen.getByText('Noun')).toBeTruthy();
     expect(screen.getByText('Particles & Pronouns in this Ayah')).toBeTruthy();
 
@@ -98,5 +99,29 @@ describe('AyahStudy', () => {
 
     await fireEvent.press(screen.getByTestId('inline-root-card-2:2:2'));
     expect(router.push).toHaveBeenCalledWith('/reader/word?loc=2:2:2');
+  });
+
+  it('names the third tab from copy', async () => {
+    await render(<AyahStudy verseKey="2:2" translations={translations} />);
+    expect(screen.getByRole('tab', { name: copy.rootsTab })).toBeTruthy();
+  });
+
+  it('a root row shows the word, its meaning, the spaced letters and how many times the root appears', async () => {
+    await render(<AyahStudy verseKey="2:2" translations={translations} />);
+    await fireEvent.press(screen.getByRole('tab', { name: copy.rootsTab }));
+    const card = within(screen.getByTestId('inline-root-card-2:2:2'));
+    expect(card.getAllByText('كِتَٰب').length).toBeGreaterThan(0);
+    expect(card.getByText('“the Book”')).toBeTruthy();
+    expect(card.getByText('ك ت ب')).toBeTruthy();
+    expect(card.getByText(copy.countTimes(319))).toBeTruthy();
+    expect(card.queryByText(/in Qur’an/)).toBeNull();
+  });
+
+  it('a word with no root has no letters and no count', async () => {
+    await render(<AyahStudy verseKey="2:2" translations={translations} />);
+    await fireEvent.press(screen.getByRole('tab', { name: copy.rootsTab }));
+    expect(screen.queryByTestId('inline-root-card-2:2:3')).toBeNull();
+    expect(screen.getAllByText(/^\d+ times?$/)).toHaveLength(1);
+    expect(screen.getAllByText('ك ت ب')).toHaveLength(1);
   });
 });

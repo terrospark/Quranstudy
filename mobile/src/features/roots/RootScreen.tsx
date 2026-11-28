@@ -1,7 +1,15 @@
 import { router } from 'expo-router';
-import { useMemo, useRef, type ComponentRef } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useMemo, useRef, useState, type ComponentRef } from 'react';
+import {
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  View,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useChapters } from '../../api/queries';
 import { isRootsUnavailable, useRoot } from '../../api/roots';
 import { ApiError } from '../../api/errors';
 import { copy } from '../../copy';
@@ -11,10 +19,16 @@ import { Glass } from '../../ui/Glass';
 import { Shimmer } from '../../ui/Shimmer';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { RootFormCard } from './RootFormCard';
+import { rootSummary } from './rootSummary';
 
 const leave = () => (router.canGoBack() ? router.back() : router.replace('/(tabs)/read'));
 
 /** Every place a root appears, grouped by the form of the word. */
+/** Form cards mounted at a time: each asks for its word and its ayat, so a long root comes in as it is read. */
+export const FORMS_PER_PAGE = 6;
+/** How close to the end of the list (pt) before the next cards are mounted. */
+const NEAR_END = 600;
+
 export function RootScreen({ letters }: { letters: string }) {
   const j = useJariya();
   const insets = useSafeAreaInsets();
@@ -22,42 +36,43 @@ export function RootScreen({ letters }: { letters: string }) {
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const formPositions = useRef<Record<number, number>>({});
 
-  const distribution = useMemo(() => {
-    const counts = new Map<number, number>();
-    for (const form of data?.forms ?? []) {
-      for (const occurrence of form.occurrences) {
-        const chapter = Number(occurrence.verseKey.split(':')[0]);
-        if (Number.isInteger(chapter) && chapter >= 1 && chapter <= 114) {
-          counts.set(chapter, (counts.get(chapter) ?? 0) + 1);
-        }
-      }
-    }
-    const values = Array.from({ length: 114 }, (_, index) => counts.get(index + 1) ?? 0);
-    const top = [...counts.entries()]
-      .sort(([chapterA, countA], [chapterB, countB]) => countB - countA || chapterA - chapterB)
-      .slice(0, 5);
-    return {
-      values,
-      top,
-      surahs: counts.size,
-      max: Math.max(0, ...values),
-    };
-  }, [data]);
+  const summary = useMemo(() => (data ? rootSummary(data) : null), [data]);
+  const chapters = useChapters()?.data;
+  const surahName = (chapter: number) =>
+    chapters?.find((c) => c.id === chapter)?.nameSimple ?? copy.surahNumber(chapter);
+
+  const [mounted, setMounted] = useState(FORMS_PER_PAGE);
+  const pendingJump = useRef<number | null>(null);
+  const scrollToForm = (y: number) => scroll.current?.scrollTo({ y: Math.max(0, y - 12), animated: true });
 
   const jumpToForm = (index: number) => {
     const y = formPositions.current[index];
-    if (y !== undefined) scroll.current?.scrollTo({ y: Math.max(0, y - 12), animated: true });
+    if (y !== undefined) {
+      scrollToForm(y);
+      return;
+    }
+    // Not mounted yet: mount through to it, and go there once it has been laid out.
+    pendingJump.current = index;
+    setMounted((n) => Math.max(n, index + 1));
+  };
+
+  const onScroll = ({ nativeEvent }: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const { contentOffset, contentSize, layoutMeasurement } = nativeEvent;
+    const left = contentSize.height - (contentOffset.y + layoutMeasurement.height);
+    if (left < NEAR_END && data && mounted < data.forms.length) setMounted((n) => n + FORMS_PER_PAGE);
   };
 
   return (
     <View style={[styles.root, { backgroundColor: j.bg, paddingTop: insets.top + 8 }]}>
-      <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={leave} style={styles.back}>
-        <Text style={[styles.backText, { color: j.accent }]}>‹ Back</Text>
+      <Pressable accessibilityRole="button" accessibilityLabel={copy.readerBack} onPress={leave} style={styles.back}>
+        <Text style={[styles.backText, { color: j.accent }]}>{`‹ ${copy.readerBack}`}</Text>
       </Pressable>
-      {data ? (
+      {data && summary ? (
         <ScrollView
           ref={scroll}
           testID="root-list"
+          onScroll={onScroll}
+          scrollEventThrottle={64}
           contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 24 }]}
           keyboardShouldPersistTaps="handled"
         >
@@ -69,8 +84,9 @@ export function RootScreen({ letters }: { letters: string }) {
             >
               {data.letters.split('').join('  ')}
             </Text>
+            <Text style={[styles.count, { color: j.ink }]}>{copy.rootWordsInAyat(summary.words, summary.ayat)}</Text>
             {data.meaning.length > 0 ? (
-              <View accessibilityLabel="Root meanings" style={styles.meanings}>
+              <View accessibilityLabel={copy.rootMeanings} style={styles.meanings}>
                 {data.meaning.map((meaning) => (
                   <View key={meaning} style={[styles.meaningChip, { backgroundColor: j.goldFaint }]}>
                     <Text style={[styles.meaning, { color: j.ink }]}>{meaning}</Text>
@@ -78,30 +94,28 @@ export function RootScreen({ letters }: { letters: string }) {
                 ))}
               </View>
             ) : null}
-            <View style={styles.stats}>
-              <StatTile label="Occurrences" value={data.occurrences} />
-              <StatTile label="Forms" value={data.forms.length} />
-              <StatTile label="Surahs" value={distribution.surahs} />
-            </View>
+            <Text style={[styles.everyPlace, { color: j.muted }]}>{copy.rootEveryPlace}</Text>
           </Glass>
 
-          {distribution.top.length > 0 ? (
+          {summary.top.length > 0 ? (
             <Glass style={styles.distribution}>
               <Text accessibilityRole="header" style={[styles.sectionTitle, { color: j.ink }]}>
-                Across the Qur’an
+                {copy.rootAcrossSurahs}
               </Text>
               <View
+                testID="root-map"
                 accessible
-                accessibilityLabel={`Occurrences across ${distribution.surahs} surahs`}
+                accessibilityLabel={copy.rootAcrossSpoken(summary.surahs)}
                 style={styles.sparkline}
               >
-                {distribution.values.map((count, index) => (
+                {summary.perSurah.map((count, index) => (
                   <View
                     key={index}
+                    testID={`root-map-bar-${index + 1}`}
                     style={[
                       styles.sparkBar,
                       {
-                        height: count === 0 ? 3 : Math.max(5, (count / distribution.max) * 30),
+                        height: count === 0 ? 3 : Math.max(5, (count / summary.max) * 30),
                         backgroundColor: count === 0 ? j.track : j.accent,
                       },
                     ]}
@@ -109,10 +123,10 @@ export function RootScreen({ letters }: { letters: string }) {
                 ))}
               </View>
               <View style={styles.topSurahs}>
-                {distribution.top.map(([chapter, count]) => (
+                {summary.top.map(([chapter, count]) => (
                   <View key={chapter} style={[styles.topSurah, { backgroundColor: j.goldFaint }]}>
                     <Text style={[styles.topSurahText, { color: j.ink }]}>
-                      {`Surah ${chapter} · ${count}`}
+                      {`${surahName(chapter)} · ${count}`}
                     </Text>
                   </View>
                 ))}
@@ -123,19 +137,18 @@ export function RootScreen({ letters }: { letters: string }) {
           {data.forms.length > 0 ? (
             <>
               <Text accessibilityRole="header" style={[styles.sectionTitle, styles.formsHeading, { color: j.ink }]}>
-                Forms of this root
+                {copy.rootTheWords(data.forms.length)}
               </Text>
               <ScrollView
                 horizontal
                 showsHorizontalScrollIndicator={false}
                 contentContainerStyle={styles.formNav}
-                accessibilityLabel="Root forms navigation"
               >
                 {data.forms.map((form, index) => (
                   <Pressable
                     key={`${form.lemma ?? form.formLabel}-${index}`}
                     accessibilityRole="button"
-                    accessibilityLabel={`Go to ${form.lemma ?? form.formLabel}, ${copy.countTimes(form.count)}`}
+                    accessibilityLabel={`${form.lemma ?? form.formLabel}, ${copy.countTimes(form.count)}`}
                     onPress={() => jumpToForm(index)}
                     style={[styles.formChip, { backgroundColor: j.surface, borderColor: j.glassEdge }]}
                   >
@@ -148,12 +161,19 @@ export function RootScreen({ letters }: { letters: string }) {
                   </Pressable>
                 ))}
               </ScrollView>
-              {data.forms.map((form, index) => (
+              <Text accessibilityRole="header" style={[styles.sectionTitle, styles.formsHeading, { color: j.ink }]}>
+                {copy.rootInItsAyat}
+              </Text>
+              {data.forms.slice(0, mounted).map((form, index) => (
                 <RootFormCard
                   key={`${form.lemma ?? form.formLabel}-${index}`}
                   form={form}
                   onLayout={(y) => {
                     formPositions.current[index] = y;
+                    if (pendingJump.current === index) {
+                      pendingJump.current = null;
+                      scrollToForm(y);
+                    }
                   }}
                 />
               ))}
@@ -161,13 +181,14 @@ export function RootScreen({ letters }: { letters: string }) {
           ) : (
             <Glass style={styles.empty}>
               <Text accessibilityRole="header" style={[styles.emptyTitle, { color: j.ink }]}>
-                No forms found
+                {copy.rootNoForms}
               </Text>
               <Text style={[styles.emptyText, { color: j.muted }]}>
-                There are no recorded occurrences for this root yet.
+                {copy.rootNoFormsBody}
               </Text>
             </Glass>
           )}
+          <Text style={[styles.credit, { color: j.muted }]}>{copy.rootsCredit}</Text>
         </ScrollView>
       ) : (
         <View style={styles.pad}>
@@ -188,16 +209,6 @@ export function RootScreen({ letters }: { letters: string }) {
           ) : null}
         </View>
       )}
-    </View>
-  );
-}
-
-function StatTile({ label, value }: { label: string; value: number }) {
-  const j = useJariya();
-  return (
-    <View style={[styles.statTile, { backgroundColor: j.goldFaint }]}>
-      <Text style={[styles.statValue, { color: j.ink }]}>{value.toLocaleString()}</Text>
-      <Text style={[styles.statLabel, { color: j.muted }]}>{label}</Text>
     </View>
   );
 }
@@ -225,17 +236,9 @@ const styles = StyleSheet.create({
   meanings: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8 },
   meaningChip: { paddingHorizontal: 12, paddingVertical: 5, borderRadius: 18 },
   meaning: { fontFamily: 'Inter-Medium', fontSize: 14 },
-  stats: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  statTile: {
-    flexGrow: 1,
-    flexBasis: 90,
-    alignItems: 'center',
-    paddingVertical: 12,
-    paddingHorizontal: 8,
-    borderRadius: 16,
-  },
-  statValue: { fontFamily: 'Fraunces-SemiBold', fontSize: 22 },
-  statLabel: { fontFamily: 'Inter-Medium', fontSize: 12, textAlign: 'center' },
+  count: { fontFamily: 'Fraunces-SemiBold', fontSize: 20, textAlign: 'center' },
+  everyPlace: { fontFamily: 'Inter-Regular', fontSize: 14, lineHeight: 20, textAlign: 'center' },
+  credit: { fontFamily: 'Inter-Regular', fontSize: 12, lineHeight: 18, textAlign: 'center' },
   distribution: { padding: 16, gap: 12, borderRadius: 20 },
   sectionTitle: { fontFamily: 'Fraunces-SemiBold', fontSize: 17 },
   sparkline: {

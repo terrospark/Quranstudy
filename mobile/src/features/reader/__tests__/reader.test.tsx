@@ -32,6 +32,7 @@ import { OfflineMushafSheet } from '../OfflineMushafSheet';
 import { ReaderSettingsSheet } from '../ReaderSettingsSheet';
 import { ReciterSheet } from '../ReciterSheet';
 import { useReaderSettings } from '../readerSettings';
+import { useRootThread } from '../rootThread';
 import { VerseTile } from '../VerseTile';
 import { useKeepAwake } from 'expo-keep-awake';
 import { withAlpha } from '../../../theme/contrast';
@@ -324,7 +325,8 @@ describe('Mushaf layout and glow highlight', () => {
         <ReaderScreen chapter={1} />
       </>,
     ));
-    await fireEvent.press(screen.getByRole('radio', { name: 'Mushaf' }));
+    // The reader's own switch offers Mushaf too; this is the one in the settings sheet, drawn after it.
+    await fireEvent.press(screen.getAllByRole('radio', { name: 'Mushaf' }).at(-1)!);
 
     expect(useReaderSettings.getState().layout).toBe('mushaf');
     const line = screen.getByTestId('line-1:1');
@@ -835,7 +837,8 @@ describe('reader chrome by platform', () => {
     expect(screen.getAllByTestId('chrome-bar')).toHaveLength(3);
     expect(screen.getByTestId('reader-list')).toBeTruthy();
     const first = (FlashList as unknown as jest.Mock).mock.calls[0][0];
-    expect(first.initialScrollIndexParams.viewOffset).toBe(-52);
+    // Header 44, the reading mode switch 52, and 8 of air.
+    expect(first.initialScrollIndexParams.viewOffset).toBe(-104);
   });
 
   it('draws the React Native chrome elsewhere, with the same buttons', async () => {
@@ -865,6 +868,71 @@ describe('distraction-free reader chrome', () => {
     await fireEvent.press(screen.getByTestId('word-1:1:1'));
     expect(screen.getByTestId('reader-header-chrome').props.pointerEvents).toBe('box-none');
     expect(router.push).toHaveBeenCalledWith('/reader/word?loc=1:1:1');
+  });
+
+  it('the hint shows above the first ayah until a word is touched, then never again', async () => {
+    useReaderSettings.setState({ threadHintSeen: false });
+    await render(wrap(<ReaderScreen chapter={1} />));
+    await act(async () => { await Promise.resolve(); });
+    expect(screen.getByText(copy.rootThreadIntro)).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('word-1:1:1'));
+    expect(screen.queryByText(copy.rootThreadIntro)).toBeNull();
+    expect(useReaderSettings.getState().threadHintSeen).toBe(true);
+    await screen.unmount();
+    await render(wrap(<ReaderScreen chapter={1} />));
+    expect(screen.queryByText(copy.rootThreadIntro)).toBeNull();
+  });
+
+  it('the credit names the translation the API returned, with footnote markup stripped', async () => {
+    const marked = verses.map((v) => ({ ...v, translations: [{ ...v.translations![0], resourceName: 'Saheeh <i>International</i><sup foot_note=1>1</sup>' }] }));
+    (useVerses as jest.Mock).mockReturnValue({ data: marked, isLoading: false, error: null, refetch: jest.fn() });
+    await render(wrap(<ReaderScreen chapter={1} />));
+    expect(screen.getByText(copy.creditTranslation('Saheeh International'), { exact: false })).toBeTruthy();
+    expect(screen.getByText(copy.creditWordsAndRoots, { exact: false })).toBeTruthy();
+  });
+
+  it('with translation hidden the credit names only the Corpus', async () => {
+    useReaderSettings.setState({ showTranslation: false });
+    await render(wrap(<ReaderScreen chapter={1} />));
+    expect(screen.getByText(copy.creditWordsAndRoots)).toBeTruthy();
+    expect(screen.queryByText(copy.creditTranslation('Sahih'), { exact: false })).toBeNull();
+  });
+
+  it('the credit drops the translation as soon as translation is turned off', async () => {
+    await render(wrap(<ReaderScreen chapter={1} />));
+    expect(screen.getByText(copy.creditTranslation('Sahih'), { exact: false })).toBeTruthy();
+    await act(async () => useReaderSettings.setState({ showTranslation: false }));
+    expect(screen.queryByText(copy.creditTranslation('Sahih'), { exact: false })).toBeNull();
+    expect(screen.getByText(copy.creditWordsAndRoots)).toBeTruthy();
+  });
+
+  it('neither the hint nor the credit shows in Mushaf or Free roam', async () => {
+    useReaderSettings.setState({ threadHintSeen: false, layout: 'mushaf' });
+    (useVersesByPage as jest.Mock).mockImplementation(pagesFrom(verses));
+    await render(wrap(<ReaderScreen chapter={1} />));
+    expect(screen.queryByText(copy.rootThreadIntro)).toBeNull();
+    expect(screen.queryByText(copy.creditWordsAndRoots, { exact: false })).toBeNull();
+    await screen.unmount();
+    useReaderSettings.setState({ layout: 'freeroam' });
+    (useVersesByPage as jest.Mock).mockImplementation(onEveryPage(verses, 1));
+    await render(wrap(<ReaderScreen chapter={1} />));
+    expect(screen.queryByText(copy.rootThreadIntro)).toBeNull();
+    expect(screen.queryByText(copy.creditWordsAndRoots, { exact: false })).toBeNull();
+  });
+
+  it('the root thread clears when the layout changes and when the reader closes', async () => {
+    await render(wrap(<ReaderScreen chapter={1} />));
+    await act(async () => { await Promise.resolve(); });
+    await fireEvent.press(screen.getByTestId('word-1:1:1'));
+    expect(useRootThread.getState().loc).toBe('1:1:1');
+    (useVersesByPage as jest.Mock).mockImplementation(pagesFrom(verses));
+    await act(async () => useReaderSettings.getState().setLayout('mushaf'));
+    expect(useRootThread.getState().loc).toBeNull();
+    await act(async () => useReaderSettings.getState().setLayout('wordByWord'));
+    await fireEvent.press(screen.getByTestId('word-1:1:2'));
+    expect(useRootThread.getState().loc).toBe('1:1:2');
+    await screen.unmount();
+    expect(useRootThread.getState().loc).toBeNull();
   });
 
   it('does not toggle chrome when a tip button is tapped', async () => {
@@ -1119,8 +1187,9 @@ describe('user-friendly reader controls', () => {
       usePlayer.setState({ chapter: 1, verseKey: '1:3', playing: true });
       await render(wrap(<ReaderScreen chapter={1} />));
       await fireEvent.press(screen.getByRole('button', { name: 'Show toolbar' }));
-      expect(screen.getByText('English')).toBeTruthy();
-      expect(screen.getByText('Audio')).toBeTruthy();
+      // The caption sits beside another Translation label already on the screen.
+      expect(screen.getAllByText(copy.readerTranslation).length).toBeGreaterThanOrEqual(2);
+      expect(screen.getByText(copy.listen)).toBeTruthy();
       expect(screen.getByText('Save')).toBeTruthy();
       expect(screen.getByText('Settings')).toBeTruthy();
 
@@ -1165,6 +1234,49 @@ describe('user-friendly reader controls', () => {
     expect(screen.queryByRole('button', { name: 'Share or copy ayah 1:2' })).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: 'More actions for ayah 1:2' }));
     expect(router.push).toHaveBeenCalledWith('/reader/ayah?key=1:2');
+  });
+
+  it('the switch is under the header in every layout', async () => {
+    await render(wrap(<ReaderScreen chapter={1} />));
+    expect(screen.getByTestId('reading-mode-switch')).toBeTruthy();
+    await screen.unmount();
+
+    useReaderSettings.setState({ layout: 'mushaf' });
+    (useChapters as jest.Mock).mockReturnValue({ data: [baqarah], isLoading: false, error: null });
+    (useVerses as jest.Mock).mockReturnValue({ data: baqarahVerses, isLoading: false, error: null, refetch: jest.fn() });
+    (useVersesByPage as jest.Mock).mockImplementation(pagesFrom(baqarahVerses));
+    await render(wrap(<ReaderScreen chapter={2} />));
+    expect(screen.getByTestId('reading-mode-switch')).toBeTruthy();
+    await screen.unmount();
+
+    useReaderSettings.setState({ layout: 'freeroam' });
+    (useVersesByPage as jest.Mock).mockImplementation(onEveryPage(baqarahVerses, 2));
+    await render(wrap(<ReaderScreen chapter={2} />));
+    expect(screen.getByTestId('reading-mode-switch')).toBeTruthy();
+    // Choosing Study from Free roam leaves it.
+    await fireEvent.press(screen.getByRole('radio', { name: copy.readerModeStudy }));
+    expect(useReaderSettings.getState().layout).toBe('wordByWord');
+  });
+
+  it('content starts below the header and the switch', async () => {
+    await render(wrap(<ReaderScreen chapter={1} />));
+    const study = StyleSheet.flatten(screen.getByTestId('reader-list').props.contentContainerStyle).paddingTop;
+    // Header 44, switch 52, and 8 of air.
+    expect(study).toBeGreaterThanOrEqual(104);
+    await screen.unmount();
+
+    useReaderSettings.setState({ layout: 'mushaf' });
+    (useChapters as jest.Mock).mockReturnValue({ data: [baqarah], isLoading: false, error: null });
+    (useVerses as jest.Mock).mockReturnValue({ data: baqarahVerses, isLoading: false, error: null, refetch: jest.fn() });
+    (useVersesByPage as jest.Mock).mockImplementation(pagesFrom(baqarahVerses));
+    await render(wrap(<ReaderScreen chapter={2} />));
+    expect(StyleSheet.flatten(screen.getByTestId('mushaf-page-3').props.style).paddingTop).toBeGreaterThanOrEqual(112);
+    await screen.unmount();
+
+    useReaderSettings.setState({ layout: 'freeroam' });
+    (useVersesByPage as jest.Mock).mockImplementation(onEveryPage(baqarahVerses, 2));
+    await render(wrap(<ReaderScreen chapter={2} />));
+    expect(StyleSheet.flatten(screen.getByTestId('freeroam-list').props.contentContainerStyle).paddingTop).toBeGreaterThanOrEqual(64 + 52);
   });
 
   it('keeps the Mushaf pager scrollable, with no page zoom, and clears the 2-line header', async () => {

@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { HStack, Image, Slider, Spacer, Text } from '@expo/ui/swift-ui';
-import { accessibilityLabel, accessibilityValue, foregroundStyle, lineLimit, tint } from '@expo/ui/swift-ui/modifiers';
+import { accessibilityAddTraits, accessibilityLabel, accessibilityValue, foregroundStyle, lineLimit, tint } from '@expo/ui/swift-ui/modifiers';
 import { copy } from '../../../copy';
 import { useJariya } from '../../../theme/theme';
 import { snapToStep } from '../../../ui/native/Slider';
@@ -24,6 +24,8 @@ export function PlaybackSheetSwift() {
   const s = usePlaybackSheet();
   return (
     <SwiftSheet testID="playback-sheet-swift">
+      <Text modifiers={[swiftFont('uiSemiBold', 22), foregroundStyle(j.ink), accessibilityAddTraits(['isHeader'])]}>{copy.listen}</Text>
+      {s.surahName ? <Text modifiers={[swiftFont('ui', 14), foregroundStyle(j.soft)]}>{copy.listenSubtitle(s.surahName)}</Text> : null}
       {s.positionLine ? <Text modifiers={[swiftFont('ui', 14), foregroundStyle(j.soft)]}>{s.positionLine}</Text> : null}
 
       <SwiftCard compact onPress={() => router.push('/reader/reciter')} label={`${copy.reciter}, ${s.reciterName}`}>

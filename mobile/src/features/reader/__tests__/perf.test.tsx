@@ -46,6 +46,7 @@ jest.mock('../../../api/vocab', () => ({
 }));
 jest.mock('../../../api/roots', () => ({
   useAyahRoots: () => ({ data: [] }),
+  useWordRoot: () => ({ data: undefined }),
 }));
 jest.mock('../../../ui/a11y', () => ({
   useA11y: () => ({ reduceMotion: false, reduceTransparency: false }),

@@ -32,6 +32,10 @@ export function ReciterSheet() {
 
   return (
     <ScrollView contentContainerStyle={sheet.body}>
+      <Text accessibilityRole="header" style={[sheet.heading, { color: j.ink }]}>
+        {copy.reciter}
+      </Text>
+      <Text style={[sheet.subtitle, { color: j.soft }]}>{copy.reciterSubtitle}</Text>
       {reciters.error ? (
         <ErrorCard error={reciters.error} message={copy.errorReciters} onRetry={() => void reciters.refetch()} />
       ) : reciters.isLoading || !reciters.data ? (
