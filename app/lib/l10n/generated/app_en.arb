@@ -576,6 +576,62 @@
   "lessonNext": "Next",
   "learnNoLessons": "Lessons couldn't load",
   "learnProgressError": "Couldn't load your progress",
+  "setTarget": "Set a memorization target",
+  "setTargetBody": "Choose a juz or a range of surahs, and a weekly pace.",
+  "targetLabelTitle": "Target",
+  "targetJuz": "Juz {n}",
+  "@targetJuz": {
+    "placeholders": {
+      "n": {}
+    }
+  },
+  "targetSurah": "Surah {name}",
+  "@targetSurah": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "targetSurahs": "{from} to {to}",
+  "@targetSurahs": {
+    "placeholders": {
+      "from": {},
+      "to": {}
+    }
+  },
+  "targetBehind": "{n} behind this week",
+  "@targetBehind": {
+    "placeholders": {
+      "n": {}
+    }
+  },
+  "targetProgress": "{label} progress",
+  "@targetProgress": {
+    "placeholders": {
+      "label": {}
+    }
+  },
+  "tileAyat": "{label}: {n, plural, one {# ayah} other {# ayat}}",
+  "@tileAyat": {
+    "placeholders": {
+      "label": {},
+      "n": {}
+    }
+  },
+  "skyCaption": "One star for each surah. Memorized surahs shine brightest.",
+  "skyStar": "{name}, {memorized} of {total} ayat memorized",
+  "@skyStar": {
+    "placeholders": {
+      "memorized": {},
+      "name": {},
+      "total": {}
+    }
+  },
+  "startReviewDue": "Start review ({n} due)",
+  "@startReviewDue": {
+    "placeholders": {
+      "n": {}
+    }
+  },
   "yourMemorizing": "Your memorizing",
   "reciteBody": "Recite aloud and each word appears as you say it.",
   "reciteReady": "Ready when you are",

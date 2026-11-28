@@ -1160,4 +1160,12 @@ export const args: Args = {
   reciteAllDone: [[1], [7]],
   reciteHiddenWord: [[4]],
   reciteCurrentWord: [[4]],
+  targetJuz: [[30]],
+  targetSurah: [['Al-Mulk']],
+  targetSurahs: [['Al-Mulk', 'An-Nas']],
+  targetBehind: [[3]],
+  targetProgress: [['Juz 30']],
+  tileAyat: [['Memorized', 1], ['Memorized', 12]],
+  skyStar: [['Al-Mulk', 3, 30]],
+  startReviewDue: [[2]],
 };

@@ -8,6 +8,7 @@ import { useVocabSummary } from '../../src/api/vocab';
 import type { Chapter, HifzSummary, Me } from '../../src/api/types';
 import { starLayout } from '../../src/features/memorize/sky';
 import { copy } from '../../src/copy';
+import { useInterfaceLanguage } from '../../src/i18n/store';
 import { inMvp } from '../../src/features/mvp';
 import { useRecitePassage, type RecitePassage } from '../../src/features/recite/useRecitePassage';
 import { useReciteSession, type ReciteView } from '../../src/features/recite/useReciteSession';
@@ -220,16 +221,19 @@ describe('Memorize tab in SwiftUI', () => {
 });
 
 describe('Memorize in SwiftUI', () => {
-  it('is a SwiftUI screen with the native title and linear memorized progress', async () => {
+  const targetText = (pace: string | null) =>
+    `${copy.targetJuz(30)} · ${copy.ofAyat(3, 564)}${pace ? ` · ${pace}` : ''}`;
+
+  it('is a SwiftUI screen titled Your memorizing, with what it holds underneath', async () => {
     await render(inSafeArea(<Memorize />));
     expect(screen.getByTestId('memorize-swift')).toBeTruthy();
     const mods = (screen.getByTestId('swift-scroll').props.modifiers ?? []) as Mod[];
-    expect(mods).toEqual(expect.arrayContaining([expect.objectContaining({ $type: 'navigationTitle', params: ['Memorize'] })]));
-    const progress = screen.getByRole('progressbar', { name: 'Ayat memorized' });
-    expect(progress.props.modifiers).toEqual(
-      expect.arrayContaining([expect.objectContaining({ $type: 'accessibilityValue', params: ['12 of 6236'] })]),
+    expect(mods).toEqual(
+      expect.arrayContaining([expect.objectContaining({ $type: 'navigationTitle', params: [copy.yourMemorizing] })]),
     );
-    expect(screen.getByText('12 of 6,236 ayat in the Qur’an')).toBeTruthy();
+    expect(screen.getByText(copy.memorizeRowSubtitle)).toBeTruthy();
+    expect(screen.getByText(copy.skyCaption)).toBeTruthy();
+    expect(screen.queryByText(/6,236/)).toBeNull();
   });
 
   it('mounts the sky on the tab’s first focus, not before', async () => {
@@ -241,30 +245,55 @@ describe('Memorize in SwiftUI', () => {
     expect(screen.getByTestId('quran-sky')).toBeTruthy();
   });
 
-  it('shows the counts, the target line and starts a review', async () => {
+  it('shows the two counts, the target line and starts a review', async () => {
     await render(inSafeArea(<Memorize />));
-    expect(screen.getByLabelText('Memorized: 12 ayat')).toBeTruthy();
-    expect(screen.getByLabelText('Learning: 4 ayat')).toBeTruthy();
-    expect(screen.getByLabelText('Due today: 2 ayat')).toBeTruthy();
-    expect(screen.getByText('Juz 30 · 3 / 564 ayat · On pace')).toBeTruthy();
-    await fireEvent.press(screen.getByRole('button', { name: 'Start review (2 due)' }));
+    expect(screen.getByLabelText(copy.tileAyat(copy.journeyMemorized, 12))).toBeTruthy();
+    expect(screen.getByLabelText(copy.tileAyat(copy.journeyLearning, 4))).toBeTruthy();
+    expect(screen.queryByText(copy.hifzDueToday)).toBeNull();
+    expect(screen.getByText(copy.targetLabelTitle)).toBeTruthy();
+    expect(screen.getByText(targetText(copy.journeyOnPace))).toBeTruthy();
+    expect(screen.getByRole('progressbar', { name: copy.targetProgress(copy.targetJuz(30)) })).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: copy.startReviewDue(2) }));
     expect(router.push).toHaveBeenCalledWith('/review');
   });
 
-  it('disables the review button when nothing is due', async () => {
-    (useHifzDue as jest.Mock).mockReturnValue(query({ data: [] }));
+  it('says how far behind this week, and nothing about pace when there is none', async () => {
+    (useTarget as jest.Mock).mockReturnValue(
+      query({ data: { ...target, progress: { ...target.progress!, thisWeek: 4, paceStatus: 'behind' } } }),
+    );
     await render(inSafeArea(<Memorize />));
-    const button = screen.getByRole('button', { name: 'Nothing to review today' });
-    expect(button.props.accessibilityState).toMatchObject({ disabled: true });
-    await fireEvent.press(button);
-    expect(router.push).not.toHaveBeenCalled();
+    expect(screen.getByText(targetText(copy.targetBehind(6)))).toBeTruthy();
   });
 
-  it('offers to set a target when there is none', async () => {
+  it('leaves the pace out when the server gives none', async () => {
+    (useTarget as jest.Mock).mockReturnValue(
+      query({ data: { ...target, progress: { ...target.progress!, paceStatus: null } } }),
+    );
+    await render(inSafeArea(<Memorize />));
+    expect(screen.getByText(targetText(null))).toBeTruthy();
+  });
+
+  it('shows no review button and no filler when nothing is due', async () => {
+    (useHifzDue as jest.Mock).mockReturnValue(query({ data: [] }));
+    await render(inSafeArea(<Memorize />));
+    expect(screen.queryByRole('button', { name: /\(\d+/ })).toBeNull();
+    expect(screen.queryByText(copy.reviewEmptyTitle)).toBeNull();
+    expect(screen.queryByText(/undefined/)).toBeNull();
+  });
+
+  it('shows zero only when the server said zero', async () => {
+    (useHifzSummary as jest.Mock).mockReturnValue(query({ data: { ...summary, memorized: 0, learning: 0 } }));
+    await render(inSafeArea(<Memorize />));
+    expect(screen.getByLabelText(copy.tileAyat(copy.journeyMemorized, 0))).toBeTruthy();
+    expect(screen.getByLabelText(copy.tileAyat(copy.journeyLearning, 0))).toBeTruthy();
+  });
+
+  it('opens the target sheet when there is no target', async () => {
     (useTarget as jest.Mock).mockReturnValue(query({ data: { target: null, progress: null } }));
     await render(inSafeArea(<Memorize />));
-    await fireEvent.press(screen.getByRole('button', { name: 'Set a memorization target' }));
-    expect(router.push).toHaveBeenCalledWith('/family/l1');
+    expect(screen.getByText(copy.setTargetBody)).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: copy.setTarget }));
+    expect(router.push).toHaveBeenCalledWith({ pathname: '/family/target', params: { id: 'l1' } });
   });
 
   it('opens a surah from its star', async () => {
@@ -276,28 +305,37 @@ describe('Memorize in SwiftUI', () => {
     expect(router.push).toHaveBeenCalledWith('/memorize/surah/67');
   });
 
-  it('keeps the rest of the screen when the summary, the due list or the target fails', async () => {
-    (useHifzSummary as jest.Mock).mockReturnValue(query({ error: new Error('Summary unavailable') }));
+  it('keeps the rest of the screen when the summary fails', async () => {
+    const s = query({ error: new Error('Summary unavailable') });
+    (useHifzSummary as jest.Mock).mockReturnValue(s);
     await render(inSafeArea(<Memorize />));
-    expect(screen.getByText('Summary unavailable')).toBeTruthy();
-    expect(screen.getByLabelText('Due today: 2 ayat')).toBeTruthy();
+    expect(screen.getByText(copy.errorMemorize)).toBeTruthy();
+    expect(screen.getByText(targetText(copy.journeyOnPace))).toBeTruthy();
     expect(screen.getByTestId('quran-sky')).toBeTruthy();
     expect(screen.getAllByRole('button', { name: copy.retry })).toHaveLength(1);
-    await screen.unmount();
-    (useHifzSummary as jest.Mock).mockReturnValue(query({ data: summary }));
+    await fireEvent.press(screen.getByRole('button', { name: copy.retry }));
+    expect(s.refetch).toHaveBeenCalled();
+  });
+
+  it('keeps the rest of the screen when the target fails', async () => {
     const t = query({ error: new Error('Target unavailable') });
     (useTarget as jest.Mock).mockReturnValue(t);
     await render(inSafeArea(<Memorize />));
-    expect(screen.getByText('Target unavailable')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Start review (2 due)' })).toBeTruthy();
+    expect(screen.getByText(copy.errorMemorize)).toBeTruthy();
+    expect(screen.getByRole('button', { name: copy.startReviewDue(2) })).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: copy.retry }));
     expect(t.refetch).toHaveBeenCalled();
-    await screen.unmount();
-    (useTarget as jest.Mock).mockReturnValue(query({ data: target }));
-    (useHifzDue as jest.Mock).mockReturnValue(query({ error: new Error('Due unavailable') }));
+  });
+
+  it('keeps the rest of the screen when the due list fails', async () => {
+    const d = query({ error: new Error('Due unavailable') });
+    (useHifzDue as jest.Mock).mockReturnValue(d);
     await render(inSafeArea(<Memorize />));
-    expect(screen.getByText('Due unavailable')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: /Start review/ })).toBeNull();
+    expect(screen.getByText(copy.errorReview)).toBeTruthy();
+    expect(screen.getByLabelText(copy.tileAyat(copy.journeyMemorized, 12))).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /\(\d+/ })).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: copy.retry }));
+    expect(d.refetch).toHaveBeenCalled();
   });
 
   it('shows loading views, not a blank screen, while data loads', async () => {
@@ -305,7 +343,7 @@ describe('Memorize in SwiftUI', () => {
     (useHifzDue as jest.Mock).mockReturnValue(query());
     (useTarget as jest.Mock).mockReturnValue(query());
     await render(inSafeArea(<Memorize />));
-    expect(screen.getAllByRole('progressbar', { name: 'Loading' }).length).toBeGreaterThanOrEqual(3);
+    expect(screen.getAllByRole('progressbar', { name: copy.grammarLoading })).toHaveLength(3);
     expect(screen.getByTestId('quran-sky')).toBeTruthy();
   });
 
@@ -315,6 +353,7 @@ describe('Memorize in SwiftUI', () => {
     (useActiveLearnerId as jest.Mock).mockReturnValue(null);
     await render(inSafeArea(<Memorize />));
     expect(screen.getByText('Offline')).toBeTruthy();
+    expect(screen.queryByText(copy.learnAddProfile)).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: copy.retry }));
     expect(m.refetch).toHaveBeenCalled();
   });
@@ -322,7 +361,28 @@ describe('Memorize in SwiftUI', () => {
   it('asks to add a profile when there is no learner', async () => {
     (useActiveLearnerId as jest.Mock).mockReturnValue(null);
     await render(inSafeArea(<Memorize />));
-    expect(screen.getByText('Add a profile in Family to track memorization.')).toBeTruthy();
+    expect(screen.getByText(copy.learnAddProfile)).toBeTruthy();
+    expect(screen.queryByTestId('quran-sky')).toBeNull();
+  });
+
+  it('goes back, or to the Memorize tab when nothing is behind it', async () => {
+    await render(inSafeArea(<Memorize />));
+    await fireEvent.press(screen.getByRole('button', { name: copy.readerBack }));
+    expect(router.back).toHaveBeenCalledTimes(1);
+    (router.canGoBack as jest.Mock).mockReturnValue(false);
+    await fireEvent.press(screen.getByRole('button', { name: copy.readerBack }));
+    expect(router.replace).toHaveBeenCalledWith('/memorize');
+  });
+
+  it('has no English left when the app is in Hausa', async () => {
+    useInterfaceLanguage.setState({ account: 'ha' });
+    try {
+      await render(inSafeArea(<Memorize />));
+      expect(screen.queryByText(/Memorized|Learning|Target|Start review|Each star|surahs shine|On pace|Back/)).toBeNull();
+      expect(screen.queryByLabelText(/: \d+ ayat$|Loading|Ayat memorized/)).toBeNull();
+    } finally {
+      useInterfaceLanguage.setState({ account: null });
+    }
   });
 
   it('pull to refresh refetches the learner data and resolves even when one refetch rejects', async () => {

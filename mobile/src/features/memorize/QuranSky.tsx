@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Svg, { Circle, G } from 'react-native-svg';
 import type { Chapter, HifzSummary } from '../../api/types';
+import { copy } from '../../copy';
 import type { Jariya } from '../../theme/palettes';
 import { useJariya } from '../../theme/theme';
 import { starAt, starBrightness, starLayout, starStateFor, type StarState } from './sky';
@@ -44,11 +45,11 @@ export function QuranSky({ summary, chapters, onSelect }: Props) {
       const progress = summary?.chapters[s.chapter];
       const memorized = progress?.memorized ?? 0;
       const state = starStateFor(progress, total);
-      const name = chapter?.nameSimple ?? `Surah ${s.chapter}`;
+      const name = chapter?.nameSimple ?? copy.surahNumber(s.chapter);
       return {
         state,
         brightness: starBrightness(memorized, total),
-        label: total > 0 ? `${name}, ${memorized} of ${total} ayat memorized` : name,
+        label: total > 0 ? copy.skyStar(name, memorized, total) : name,
       };
     });
   }, [stars, chapters, summary]);

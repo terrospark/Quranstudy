@@ -1,29 +1,29 @@
 import { router } from 'expo-router';
-import { Button, HStack, ProgressView, RNHostView, Spacer, Text, VStack } from '@expo/ui/swift-ui';
+import { HStack, ProgressView, RNHostView, Spacer, Text, VStack } from '@expo/ui/swift-ui';
 import { accessibilityLabel, accessibilityValue, foregroundStyle, progressViewStyle, tint } from '@expo/ui/swift-ui/modifiers';
 import { View } from 'react-native';
 import { targetLabel, useHifzDue, useTarget } from '../../api/hifz';
 import { useActiveLearnerId, useChapters, useHifzSummary, useMe } from '../../api/queries';
-import { TOTAL_AYAT } from '../../api/types';
+import { copy } from '../../copy';
 import { QuranSky } from '../../features/memorize/QuranSky';
-import { targetLine } from '../../features/memorize/TargetCard';
+import { openTarget, targetLine } from '../../features/memorize/TargetCard';
 import { haptics } from '../../haptics';
 import { useJariya } from '../../theme/theme';
 import { useLayout } from '../../ui/primitives/useLayout';
-import { SwiftButton, SwiftCard, SwiftError, SwiftLoading, SwiftScreen, ProfileToolbarButton, swiftFont } from '../../ui/swift';
+import { SwiftButton, SwiftCard, SwiftError, SwiftIconButton, SwiftLoading, SwiftScreen, ProfileToolbarButton, swiftFont } from '../../ui/swift';
 import { useFirstFocus } from '../../ui/useFirstFocus';
 
 function Stat({ value, label, accent }: { value: number; label: string; accent?: boolean }) {
   const j = useJariya();
   return (
-    <SwiftCard label={`${label}: ${value} ayat`}>
+    <SwiftCard label={copy.tileAyat(label, value)}>
       <Text modifiers={[swiftFont('display', 26), foregroundStyle(accent ? j.accent : j.ink)]}>{String(value)}</Text>
       <Text modifiers={[swiftFont('ui', 13), foregroundStyle(j.soft)]}>{label}</Text>
     </SwiftCard>
   );
 }
 
-/** The Memorize screen as SwiftUI: progress, counts, target, the star sky and the review button. Each source fails on its own. */
+/** "Your memorizing" as SwiftUI: target, counts, the star sky and the review button. Each source fails on its own. */
 export function MemorizeSwift({ showBack = false }: { showBack?: boolean } = {}) {
   const j = useJariya();
   const { columnWidth } = useLayout();
@@ -41,100 +41,79 @@ export function MemorizeSwift({ showBack = false }: { showBack?: boolean } = {})
     await Promise.allSettled(learnerId ? [summary.refetch(), due.refetch(), target.refetch()] : [me.refetch()]);
   };
   const leading = showBack ? (
-    <Button
-      label="Back"
+    <SwiftIconButton
+      hitArea
       systemImage="chevron.left"
-      onPress={() => (router.canGoBack() ? router.back() : router.replace('/today'))}
-      modifiers={[accessibilityLabel('Back')]}
+      label={copy.readerBack}
+      onPress={() => (router.canGoBack() ? router.back() : router.replace('/memorize'))}
     />
   ) : undefined;
   const trailing = <ProfileToolbarButton />;
+  const frame = { title: copy.yourMemorizing, column: 'narrow' as const, pushed: showBack, leading, trailing, onRefresh: refresh, testID: 'memorize-swift' };
 
   if (!me.data && me.error) {
     return (
-      <SwiftScreen title="Memorize" column="narrow" pushed={showBack} leading={leading} trailing={trailing} onRefresh={refresh} testID="memorize-swift">
+      <SwiftScreen {...frame}>
         <SwiftError error={me.error} onRetry={() => void me.refetch()} />
       </SwiftScreen>
     );
   }
   if (me.data && !learnerId) {
     return (
-      <SwiftScreen title="Memorize" column="narrow" pushed={showBack} leading={leading} trailing={trailing} onRefresh={refresh} testID="memorize-swift">
+      <SwiftScreen {...frame}>
         <SwiftCard>
-          <Text modifiers={[swiftFont('ui', 15), foregroundStyle(j.soft)]}>Add a profile in Family to track memorization.</Text>
+          <Text modifiers={[swiftFont('ui', 15), foregroundStyle(j.soft)]}>{copy.learnAddProfile}</Text>
         </SwiftCard>
       </SwiftScreen>
     );
   }
 
-  const memorized = summary.data?.memorized ?? 0;
   const n = due.data?.length ?? 0;
+  const names = chapters.data ?? [];
   return (
-    <SwiftScreen title="Memorize" column="narrow" pushed={showBack} leading={leading} trailing={trailing} onRefresh={refresh} testID="memorize-swift">
-      {summary.data ? (
-        <SwiftCard>
-          <VStack alignment="leading" spacing={8}>
-            <Text modifiers={[swiftFont('display', 20), foregroundStyle(j.ink)]}>Memorized</Text>
-            <Text modifiers={[swiftFont('ui', 14), foregroundStyle(j.soft)]}>{`${memorized.toLocaleString()} of ${TOTAL_AYAT.toLocaleString()} ayat in the Qur’an`}</Text>
-            <ProgressView
-              value={TOTAL_AYAT > 0 ? Math.min(1, memorized / TOTAL_AYAT) : 0}
-              modifiers={[
-                progressViewStyle('linear'),
-                tint(j.accent),
-                accessibilityLabel('Ayat memorized'),
-                accessibilityValue(`${memorized} of ${TOTAL_AYAT}`),
-              ]}
-            />
-          </VStack>
-        </SwiftCard>
-      ) : summary.error ? (
-        <SwiftError error={summary.error} onRetry={() => void summary.refetch()} />
-      ) : (
-        <SwiftLoading label="Loading" />
-      )}
-
-      <HStack spacing={12} alignment="top">
-        {summary.data ? (
-          <>
-            <Stat value={summary.data.memorized} label="Memorized" />
-            <Stat value={summary.data.learning} label="Learning" accent />
-          </>
-        ) : null}
-        {due.data ? <Stat value={n} label="Due today" /> : !due.error ? <SwiftLoading label="Loading" /> : null}
-      </HStack>
-      {due.error ? <SwiftError error={due.error} onRetry={() => void due.refetch()} /> : null}
+    <SwiftScreen {...frame}>
+      <Text modifiers={[swiftFont('ui', 15), foregroundStyle(j.soft)]}>{copy.memorizeRowSubtitle}</Text>
 
       {target.error ? (
-        <SwiftError error={target.error} onRetry={() => void target.refetch()} />
+        <SwiftError error={target.error} message={copy.errorMemorize} onRetry={() => void target.refetch()} />
       ) : !target.data ? (
-        <SwiftLoading label="Loading" />
+        <SwiftLoading label={copy.grammarLoading} />
       ) : target.data.target && target.data.progress ? (
         <SwiftCard testID="target-card">
           <VStack alignment="leading" spacing={8}>
-            <HStack spacing={8}>
-              <Text modifiers={[swiftFont('uiSemiBold', 12), foregroundStyle(j.accent)]}>Target</Text>
-              <Text modifiers={[swiftFont('ui', 15), foregroundStyle(j.ink)]}>{targetLine(target.data.target, target.data.progress, chapters.data ?? [])}</Text>
-            </HStack>
+            <Text modifiers={[swiftFont('uiSemiBold', 12), foregroundStyle(j.accent)]}>{copy.targetLabelTitle}</Text>
+            <Text modifiers={[swiftFont('ui', 15), foregroundStyle(j.ink)]}>{targetLine(target.data.target, target.data.progress, names)}</Text>
             <ProgressView
               value={target.data.progress.total > 0 ? Math.min(1, target.data.progress.memorized / target.data.progress.total) : 0}
               modifiers={[
                 progressViewStyle('linear'),
                 tint(j.accent),
-                accessibilityLabel(targetLabel(target.data.target, chapters.data ?? [])),
-                accessibilityValue(`${target.data.progress.memorized} of ${target.data.progress.total} ayat`),
+                accessibilityLabel(copy.targetProgress(targetLabel(target.data.target, names))),
+                accessibilityValue(copy.ofAyat(target.data.progress.memorized, target.data.progress.total)),
               ]}
             />
           </VStack>
         </SwiftCard>
       ) : (
-        <SwiftCard onPress={() => learnerId && router.push(`/family/${learnerId}`)} label="Set a memorization target">
-          <Text modifiers={[swiftFont('display', 18), foregroundStyle(j.ink)]}>Set a memorization target</Text>
-          <Text modifiers={[swiftFont('ui', 14), foregroundStyle(j.soft)]}>Choose a juz or a range of surahs, and a weekly pace.</Text>
+        <SwiftCard onPress={() => openTarget(learnerId)} label={copy.setTarget}>
+          <Text modifiers={[swiftFont('display', 18), foregroundStyle(j.ink)]}>{copy.setTarget}</Text>
+          <Text modifiers={[swiftFont('ui', 14), foregroundStyle(j.soft)]}>{copy.setTargetBody}</Text>
         </SwiftCard>
       )}
 
+      {summary.data ? (
+        <HStack spacing={12} alignment="top">
+          <Stat value={summary.data.memorized} label={copy.journeyMemorized} />
+          <Stat value={summary.data.learning} label={copy.journeyLearning} accent />
+        </HStack>
+      ) : summary.error ? (
+        <SwiftError error={summary.error} message={copy.errorMemorize} onRetry={() => void summary.refetch()} />
+      ) : (
+        <SwiftLoading label={copy.grammarLoading} />
+      )}
+
       <SwiftCard>
-        <Text modifiers={[swiftFont('ui', 14), foregroundStyle(j.soft)]}>Each star is a surah. Memorized surahs shine brightest.</Text>
+        <Text modifiers={[swiftFont('ui', 14), foregroundStyle(j.soft)]}>{copy.skyCaption}</Text>
         {ready ? (
           <RNHostView matchContents>
             <View style={{ width: skySize, height: skySize }}>
@@ -153,13 +132,12 @@ export function MemorizeSwift({ showBack = false }: { showBack?: boolean } = {})
         )}
       </SwiftCard>
 
-      {due.error ? null : due.data ? (
-        <SwiftButton
-          label={n === 0 ? 'Nothing to review today' : `Start review (${n} due)`}
-          variant={n === 0 ? 'outlined' : 'filled'}
-          disabled={n === 0}
-          onPress={() => router.push('/review')}
-        />
+      {due.error ? (
+        <SwiftError error={due.error} message={copy.errorReview} onRetry={() => void due.refetch()} />
+      ) : !due.data ? (
+        <SwiftLoading label={copy.grammarLoading} />
+      ) : n > 0 ? (
+        <SwiftButton label={copy.startReviewDue(n)} onPress={() => router.push('/review')} />
       ) : null}
     </SwiftScreen>
   );

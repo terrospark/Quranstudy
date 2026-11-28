@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { copy } from '../copy';
 import { useReaderSettings } from '../features/reader/readerSettings';
 import { haptics } from '../haptics';
 import { createRequestId, writeOrQueue } from '../sync/queue';
@@ -95,15 +96,14 @@ export function parseTargetState(json: unknown): TargetState {
   };
 }
 
-/** 'Juz 30', 'Al-Mulk – An-Nas', or 'Surah 67 – Surah 114' while names are not loaded. */
+/** 'Juz 30', 'Surah Al-Mulk', 'Al-Mulk to An-Nas', or surah numbers while names are not loaded. */
 export function targetLabel(t: Target, chapters: Chapter[]): string {
-  if (t.scope === 'juz') return `Juz ${t.juz ?? 0}`;
+  if (t.scope === 'juz') return copy.targetJuz(t.juz ?? 0);
   const name = (id: number | null) => chapters.find((c) => c.id === id)?.nameSimple;
   const from = name(t.fromChapter);
   const to = name(t.toChapter);
-  return from && to
-    ? `${from} – ${to}`
-    : `Surah ${t.fromChapter ?? 0} – Surah ${t.toChapter ?? 0}`;
+  if (!from || !to) return copy.targetSurahs(copy.surahNumber(t.fromChapter ?? 0), copy.surahNumber(t.toChapter ?? 0));
+  return t.fromChapter === t.toChapter ? copy.targetSurah(from) : copy.targetSurahs(from, to);
 }
 
 const listKey = (id: string | null) => ['hifz', id];

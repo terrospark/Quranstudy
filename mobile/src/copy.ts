@@ -508,6 +508,26 @@ export const copy = Object.freeze({
   get learnProgressError() {
     return t("learnProgressError");
   },
+  get setTarget() {
+    return t("setTarget");
+  },
+  get setTargetBody() {
+    return t("setTargetBody");
+  },
+  get targetLabelTitle() {
+    return t("targetLabelTitle");
+  },
+  targetJuz: (n: number) => t("targetJuz", { n }),
+  targetSurah: (name: string) => t("targetSurah", { name }),
+  targetSurahs: (from: string, to: string) => t("targetSurahs", { from, to }),
+  targetBehind: (n: number) => t("targetBehind", { n }),
+  targetProgress: (label: string) => t("targetProgress", { label }),
+  tileAyat: (label: string, n: number) => t("tileAyat", { label, n }),
+  get skyCaption() {
+    return t("skyCaption");
+  },
+  skyStar: (name: string, memorized: number, total: number) => t("skyStar", { name, memorized, total }),
+  startReviewDue: (n: number) => t("startReviewDue", { n }),
   get yourMemorizing() {
     return t("yourMemorizing");
   },

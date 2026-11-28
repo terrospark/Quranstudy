@@ -168,8 +168,11 @@ describe('TargetCard', () => {
       progress: { total: 564, memorized: 3, this_week: 12, pace_status: 'on_pace' },
     });
     await render(wrap(<TargetCard learnerId="l1" />));
-    await waitFor(() => expect(screen.getByText('Juz 30 · 3 / 564 ayat · On pace')).toBeTruthy());
-    const progress = screen.getByRole('progressbar', { name: 'Juz 30 progress' });
+    await waitFor(() =>
+      expect(screen.getByText(`${copy.targetJuz(30)} · ${copy.ofAyat(3, 564)} · ${copy.journeyOnPace}`)).toBeTruthy(),
+    );
+    expect(screen.getByText(copy.targetLabelTitle)).toBeTruthy();
+    const progress = screen.getByRole('progressbar', { name: copy.targetProgress(copy.targetJuz(30)) });
     expect(progress.props.accessibilityValue).toEqual({ min: 0, max: 564, now: 3 });
   });
 
@@ -179,7 +182,9 @@ describe('TargetCard', () => {
       progress: { total: 564, memorized: 3, this_week: 4, pace_status: 'behind' },
     });
     await render(wrap(<TargetCard learnerId="l1" />));
-    await waitFor(() => expect(screen.getByText('Juz 30 · 3 / 564 ayat · 6 behind this week')).toBeTruthy());
+    await waitFor(() =>
+      expect(screen.getByText(`${copy.targetJuz(30)} · ${copy.ofAyat(3, 564)} · ${copy.targetBehind(6)}`)).toBeTruthy(),
+    );
   });
 
   it('has no pace part without a weekly pace', async () => {
@@ -188,15 +193,15 @@ describe('TargetCard', () => {
       progress: { total: 564, memorized: 3, this_week: 0, pace_status: null },
     });
     await render(wrap(<TargetCard learnerId="l1" />));
-    await waitFor(() => expect(screen.getByText('Juz 30 · 3 / 564 ayat')).toBeTruthy());
+    await waitFor(() => expect(screen.getByText(`${copy.targetJuz(30)} · ${copy.ofAyat(3, 564)}`)).toBeTruthy());
   });
 
-  it('without a target, links to the learner page to set one', async () => {
+  it('without a target, opens the target sheet to set one', async () => {
     answer({ target: null, progress: null });
     await render(wrap(<TargetCard learnerId="l1" />));
-    await waitFor(() => expect(screen.getByText('Set a memorization target')).toBeTruthy());
-    await fireEvent.press(screen.getByRole('button', { name: /Set a memorization target/ }));
-    expect(router.push).toHaveBeenCalledWith('/family/l1');
+    await waitFor(() => expect(screen.getByText(copy.setTargetBody)).toBeTruthy());
+    await fireEvent.press(screen.getByRole('button', { name: new RegExp(copy.setTarget) }));
+    expect(router.push).toHaveBeenCalledWith({ pathname: '/family/target', params: { id: 'l1' } });
   });
 
   it('shows its own error with a retry', async () => {
@@ -206,7 +211,7 @@ describe('TargetCard', () => {
     });
     await render(wrap(<TargetCard learnerId="l1" />));
     await waitFor(() => expect(screen.getByText(copy.errorMemorize)).toBeTruthy());
-    expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: copy.retry })).toBeTruthy();
   });
 });
 

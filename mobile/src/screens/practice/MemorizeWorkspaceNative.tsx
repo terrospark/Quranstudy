@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
+import { copy } from '../../copy';
 import { useActiveLearnerId, useChapters, useHifzSummary, useMe } from '../../api/queries';
 import { QuranSky } from '../../features/memorize/QuranSky';
 import { ReviewButton, SummaryChips } from '../../features/memorize/SummaryChips';
@@ -15,7 +16,7 @@ import { ProfileButton } from '../../ui/ProfileButton';
 import { Card } from '../../ui/primitives/Card';
 import { useFirstFocus } from '../../ui/useFirstFocus';
 
-const leave = () => (router.canGoBack() ? router.back() : router.replace('/today'));
+const leave = () => (router.canGoBack() ? router.back() : router.replace('/memorize'));
 
 /** Dedicated React Native Hifz & Memorization workspace reached from /hifz. */
 export function MemorizeWorkspaceNative() {
@@ -27,14 +28,14 @@ export function MemorizeWorkspaceNative() {
   const chapters = useChapters();
 
   const back = (
-    <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={leave} style={styles.back}>
-      <Text style={[styles.backText, { color: j.accent }]}>‹ Back</Text>
+    <Pressable accessibilityRole="button" accessibilityLabel={copy.readerBack} onPress={leave} style={styles.back}>
+      <Text style={[styles.backText, { color: j.accent }]}>‹ {copy.readerBack}</Text>
     </Pressable>
   );
 
   if (!me.data && me.error) {
     return (
-      <LargeTitle title="Memorize" top={back} right={<ProfileButton />}>
+      <LargeTitle title={copy.yourMemorizing} top={back} right={<ProfileButton />}>
         <View style={styles.stack}>
           <ErrorCard error={me.error} onRetry={() => void me.refetch()} />
         </View>
@@ -44,28 +45,25 @@ export function MemorizeWorkspaceNative() {
 
   if (me.data && !learnerId) {
     return (
-      <LargeTitle title="Memorize" top={back} right={<ProfileButton />}>
+      <LargeTitle title={copy.yourMemorizing} top={back} right={<ProfileButton />}>
         <Card style={styles.empty}>
-          <Text style={[styles.caption, { color: j.soft }]}>
-            Add a profile in Family to track memorization.
-          </Text>
+          <Text style={[styles.caption, { color: j.soft }]}>{copy.learnAddProfile}</Text>
         </Card>
       </LargeTitle>
     );
   }
 
   return (
-    <LargeTitle title="Memorize" top={back} right={<ProfileButton />}>
+    <LargeTitle title={copy.yourMemorizing} top={back} right={<ProfileButton />}>
       <View style={styles.stack}>
-        <SummaryChips learnerId={learnerId} />
+        <Text style={[styles.caption, styles.pad, { color: j.soft }]}>{copy.memorizeRowSubtitle}</Text>
         <TargetCard learnerId={learnerId} />
+        <SummaryChips learnerId={learnerId} />
         <View style={styles.pad}>
           <OrnamentDivider />
         </View>
         <View style={styles.sky}>
-          <Text style={[styles.caption, { color: j.soft }]}>
-            Each star is a surah. Memorized surahs shine brightest.
-          </Text>
+          <Text style={[styles.caption, { color: j.soft }]}>{copy.skyCaption}</Text>
           {ready ? (
             <QuranSky
               summary={summary.data}
