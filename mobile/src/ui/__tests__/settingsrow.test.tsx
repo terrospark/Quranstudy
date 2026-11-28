@@ -73,11 +73,11 @@ it('uses shared paper metrics: the shared card shape, 56-high rows, the UI face,
   expect(card).toMatchObject({ borderRadius: shape.cardRadius, borderWidth: StyleSheet.hairlineWidth, backgroundColor: j.card, borderColor: j.cardBorder });
   const row = screen.getByRole('button', { name: 'Privacy policy' });
   expect(StyleSheet.flatten(row.props.style).minHeight).toBe(56);
-  expect(StyleSheet.flatten(screen.getByText('Privacy policy').props.style)).toMatchObject({ fontFamily: undefined, fontWeight: '400', fontSize: 17 });
-  expect(StyleSheet.flatten(screen.getByText('What we keep').props.style)).toMatchObject({ fontFamily: undefined, fontWeight: '400', fontSize: 14, color: j.muted });
+  expect(StyleSheet.flatten(screen.getByText('Privacy policy').props.style)).toMatchObject({ fontFamily: 'InstrumentSans-Regular', fontWeight: undefined, fontSize: 17 });
+  expect(StyleSheet.flatten(screen.getByText('What we keep').props.style)).toMatchObject({ fontFamily: 'InstrumentSans-Regular', fontWeight: undefined, fontSize: 14, color: j.muted });
   expect(StyleSheet.flatten(screen.getByText('About').props.style)).toMatchObject({
-    fontFamily: undefined,
-    fontWeight: '500',
+    fontFamily: 'InstrumentSans-Medium',
+    fontWeight: undefined,
     fontSize: 13,
   });
   expect(StyleSheet.flatten(screen.getByText('About').props.style).textTransform).toBeUndefined();

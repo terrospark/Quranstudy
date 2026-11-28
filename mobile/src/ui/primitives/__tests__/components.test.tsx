@@ -207,10 +207,10 @@ describe('shared UI components', () => {
         <SectionLabel>Continue</SectionLabel>
       </>,
     );
-    expect(flat(screen.getByText('Read'))).toMatchObject({ fontFamily: undefined, fontWeight: '600', fontSize: scale.heading });
+    expect(flat(screen.getByText('Read'))).toMatchObject({ fontFamily: 'InstrumentSans-SemiBold', fontWeight: undefined, fontSize: scale.heading });
     expect(flat(screen.getByText('Continue'))).toMatchObject({
-      fontFamily: undefined,
-      fontWeight: '500',
+      fontFamily: 'InstrumentSans-Medium',
+      fontWeight: undefined,
       fontSize: 13,
     });
     expect(flat(screen.getByText('Continue')).textTransform).toBeUndefined();

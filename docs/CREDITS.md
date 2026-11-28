@@ -28,6 +28,10 @@ The data is used unmodified. The corpus builds on the verified Uthmani Quran tex
 - **Figtree** by the Figtree Project Authors (interface) and **Crimson Pro** by the Crimson
   Pro Project Authors (reading text), both SIL Open Font License 1.1
   (`mobile/assets/fonts/OFL-Figtree.txt`, `OFL-CrimsonPro.txt`).
+- **Instrument Sans** by the Instrument Sans Project Authors (interface text) and
+  **Bricolage Grotesque** by the Bricolage Grotesque Project Authors (headings), both SIL
+  Open Font License 1.1 (`mobile/assets/fonts/OFL-InstrumentSans.txt`,
+  `OFL-BricolageGrotesque.txt`). Used for English; other languages use the system font.
 - **Noto Nastaliq Urdu** by the Noto Project Authors, SIL Open Font License 1.1
   (`mobile/assets/fonts/OFL-NotoNastaliqUrdu.txt`). Draws the IndoPak script option.
 - **Scheherazade New** by SIL Global, SIL Open Font License 1.1

@@ -34,15 +34,15 @@ describe('swift foundation', () => {
     expect(swiftUIScreens()).toBe(true);
   });
 
-  it('swiftFont maps a UI type token to the system font at its size and weight', () => {
+  it('swiftFont maps a UI type token to its bundled English face at its size', () => {
     jest.spyOn(PixelRatio, 'getFontScale').mockReturnValue(1);
-    expect(swiftFont('display', 22)).toEqual(font({ size: 22, weight: 'semibold' }));
+    expect(swiftFont('display', 22)).toEqual(font({ family: 'BricolageGrotesque-Bold', size: 22 }));
     jest.restoreAllMocks();
   });
 
   it('scales SwiftUI text to the shared 200% Dynamic Type cap', () => {
     jest.spyOn(PixelRatio, 'getFontScale').mockReturnValue(3);
-    expect(swiftFont('ui', 16)).toEqual(font({ size: 32, weight: 'regular' }));
+    expect(swiftFont('ui', 16)).toEqual(font({ family: 'InstrumentSans-Regular', size: 32 }));
     jest.restoreAllMocks();
   });
 

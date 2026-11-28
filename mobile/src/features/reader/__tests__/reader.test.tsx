@@ -1103,8 +1103,7 @@ describe('reader translation presentation', () => {
     await render(wrap(<ReaderScreen chapter={1} />));
     const text = screen.getByText('Translation 1');
     const style = StyleSheet.flatten(text.props.style);
-    expect(style.fontFamily).toBeUndefined();
-    expect(style.fontWeight).toBe('400');
+    expect(style.fontFamily).toBe('InstrumentSans-Regular');
     expect(style.writingDirection).not.toBe('rtl');
     expect(style.textAlign).not.toBe('right');
     expect(style.fontSize).toBeCloseTo(14.5 * 1.2);

@@ -13,7 +13,7 @@ describe('TafsirText reading styles', () => {
     const body = getByTestId('tafsir-reading-area');
     expect(body.props.style).toEqual(expect.arrayContaining([expect.objectContaining({ backgroundColor: '#15171A' })]));
     expect(StyleSheet.flatten(screen.getByTestId('tafsir-block-0').props.style)).toEqual(
-      expect.objectContaining({ fontFamily: undefined, fontWeight: '400', color: '#D8D4CC' }),
+      expect.objectContaining({ fontFamily: 'InstrumentSans-Regular', fontWeight: undefined, color: '#D8D4CC' }),
     );
   });
 

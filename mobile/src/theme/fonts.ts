@@ -1,6 +1,12 @@
-// Every font the app bundles, keyed by the fontFamily string used in styles. UI text and headings use the
-// system font (see resolveFont in type.ts), so only the Arabic faces and the reading serif are here.
+// Every font the app bundles, keyed by the fontFamily string used in styles. Keys are the files' PostScript
+// names, which iOS and SwiftUI look faces up by. Instrument Sans and Bricolage Grotesque draw English
+// interface text (see resolveFont in type.ts); other languages use the system font.
 export const fonts = {
+  'InstrumentSans-Regular': require('../../assets/fonts/InstrumentSans-Regular.ttf'),
+  'InstrumentSans-Medium': require('../../assets/fonts/InstrumentSans-Medium.ttf'),
+  'InstrumentSans-SemiBold': require('../../assets/fonts/InstrumentSans-SemiBold.ttf'),
+  'InstrumentSans-Bold': require('../../assets/fonts/InstrumentSans-Bold.ttf'),
+  'BricolageGrotesque-Bold': require('../../assets/fonts/BricolageGrotesque-Bold.ttf'),
   AmiriQuran: require('../../assets/fonts/AmiriQuran-Regular.ttf'),
   UthmanicHafs: require('../../assets/fonts/UthmanicHafs1Ver18.ttf'),
   ScheherazadeNew: require('../../assets/fonts/ScheherazadeNew-Regular.ttf'),
