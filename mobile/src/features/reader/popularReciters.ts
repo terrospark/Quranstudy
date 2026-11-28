@@ -9,8 +9,11 @@ import type { Reciter, ReciterId, ReciterKind, ReciterSource } from '../../api/t
 /** Quran.com full-surah recordings worth offering: Yasser ad-Dossari, Hady Toure and Noreen Siddiq. */
 export const POPULAR_QF_CHAPTER: ReadonlySet<number> = new Set([174, 172, 155]);
 
-/** The Quran.com full-surah recordings that come with word timings (the rest play without highlighting). */
+/** The Quran.com full-surah recordings that come with word timings. */
 const WORD_TIMED_QF_CHAPTER: ReadonlySet<number> = new Set([174, 172]);
+
+/** Full-surah recordings the app's server holds ayah timings for (the rest play without highlighting). */
+const AYAH_TIMED_QF_CHAPTER: ReadonlySet<number> = new Set([155]);
 
 /**
  * Yasser ad-Dossari's number before the app's server moved to the Quran Foundation API, where he is
@@ -19,8 +22,9 @@ const WORD_TIMED_QF_CHAPTER: ReadonlySet<number> = new Set([174, 172]);
 export const LEGACY_QF_CHAPTER_IDS: ReadonlyMap<number, number> = new Map([[97, 174]]);
 
 /**
- * Quran.com full-surah recordings that its chapter-reciter list leaves out but that it serves in
- * full, with ayah and word timings, through the same chapter-recitation endpoint.
+ * Full-surah recordings that the chapter-reciter list leaves out but that the same
+ * chapter-recitation endpoint serves in full: Hady Toure with word timings, Noreen Siddiq with
+ * ayah timings.
  */
 export const UNLISTED_QF_CHAPTER: readonly Reciter[] = [
   { id: 172, name: 'Hady Toure', style: 'Murattal', kind: 'chapter', source: 'qf' },
@@ -72,5 +76,7 @@ export type ReciterTiming = 'word' | 'ayah' | 'none';
 export function reciterTiming(id: ReciterId, kind: ReciterKind, source: ReciterSource): ReciterTiming {
   if (source !== 'qf') return 'ayah';
   if (kind === 'ayah') return 'word';
-  return typeof id === 'number' && WORD_TIMED_QF_CHAPTER.has(id) ? 'word' : 'none';
+  if (typeof id !== 'number') return 'none';
+  if (WORD_TIMED_QF_CHAPTER.has(id)) return 'word';
+  return AYAH_TIMED_QF_CHAPTER.has(id) ? 'ayah' : 'none';
 }

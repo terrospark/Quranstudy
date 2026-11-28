@@ -31,6 +31,7 @@ describe('reciterTiming', () => {
     expect(reciterTiming(172, 'chapter', 'qf')).toBe('word');
     expect(reciterTiming('ar.mahermuaiqly', 'ayah', 'alquranCloud')).toBe('ayah');
     expect(reciterTiming(30, 'chapter', 'mp3quran')).toBe('ayah');
-    expect(reciterTiming(155, 'chapter', 'qf')).toBe('none');
+    expect(reciterTiming(155, 'chapter', 'qf')).toBe('ayah');
+    expect(reciterTiming(160, 'chapter', 'qf')).toBe('none');
   });
 });

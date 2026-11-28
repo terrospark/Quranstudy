@@ -1,4 +1,5 @@
 import type { FastifyInstance, FastifyReply } from 'fastify';
+import { existsSync, readFileSync } from 'node:fs';
 import { z } from 'zod';
 import type { ContentCache } from '../cache/contentCache.js';
 import { UpstreamError, type QfContentClient } from '../qf/contentClient.js';
@@ -65,11 +66,29 @@ const MP3QURAN_BASE = 'https://www.mp3quran.net/api/v3';
 
 /**
  * Whole-surah recordings the Quran Foundation API does not carry, by the Quran.com chapter-reciter
- * id the app knows them by. They have no ayah timings. 155: Noreen Siddiq, ad-Duri 'an Abi 'Amr.
+ * id the app knows them by. 155: Noreen Siddiq, ad-Duri 'an Abi 'Amr.
  */
-const UNTIMED_CHAPTER_AUDIO: ReadonlyMap<number, string> = new Map([
+const LOCAL_CHAPTER_AUDIO: ReadonlyMap<number, string> = new Map([
   [155, 'https://download.quranicaudio.com/quran/noreen_siddiq/'],
 ]);
+
+/**
+ * Where each ayah starts and ends in those recordings, in ms: chapter -> [from, to] per ayah, by the
+ * Hafs ayah numbers the app's text uses. Measured by locating per-ayah cuts of the same recording
+ * (github.com/quranstatic/noreen-siddiq-2) inside the whole-surah files; only the numbers are kept.
+ */
+type ChapterTimings = Readonly<Record<string, readonly (readonly [number, number])[]>>;
+const chapterTimingsSchema = z.record(z.string(), z.array(z.tuple([z.number().int().min(0), z.number().int().min(1)])));
+
+/** Reads server/content/chapter-timings/<id>.json; a recording without the file plays untimed. */
+function loadChapterTimings(id: number): ChapterTimings {
+  const path = new URL(`../../content/chapter-timings/${id}.json`, import.meta.url);
+  if (!existsSync(path)) return {};
+  return chapterTimingsSchema.parse(JSON.parse(readFileSync(path, 'utf8')));
+}
+const LOCAL_CHAPTER_TIMINGS: ReadonlyMap<number, ChapterTimings> = new Map(
+  [...LOCAL_CHAPTER_AUDIO.keys()].map((id) => [id, loadChapterTimings(id)]),
+);
 const MP3QURAN_AUDIO_HOST = 'cdn.mp3quran.net';
 /** Hafs from Asim, murattal and mujawwad: the reading the app's text and ayah numbers follow. */
 const MP3QURAN_HAFS: ReadonlySet<string> = new Set(['حفص عن عاصم', 'المصحف المجود']);
@@ -459,11 +478,17 @@ export async function contentRoutes(app: FastifyInstance, deps: ContentRouteDeps
   app.get('/chapter-reciters/:id/chapters/:chapter', async (req, reply) => {
     const { id, chapter } = parse(z.object({ id: resourceId, chapter: chapterId }), req.params);
     parse(z.object({}).strict(), req.query);
-    const untimed = UNTIMED_CHAPTER_AUDIO.get(Number(id));
-    if (untimed) {
-      // Same shape as Quran.com's chapter audio, with no ayah timings to give.
+    const local = LOCAL_CHAPTER_AUDIO.get(Number(id));
+    if (local) {
+      // Same shape as Quran.com's chapter audio; ayah timings when we have them, none otherwise.
+      const timestamps = (LOCAL_CHAPTER_TIMINGS.get(Number(id))?.[String(chapter)] ?? []).map(([from, to], i) => ({
+        verse_key: `${chapter}:${i + 1}`,
+        timestamp_from: from,
+        timestamp_to: to,
+        segments: [],
+      }));
       void reply.header('cache-control', 'public, max-age=86400');
-      return { audio_file: { chapter_id: Number(chapter), audio_url: `${untimed}${String(chapter).padStart(3, '0')}.mp3`, timestamps: [] } };
+      return { audio_file: { chapter_id: Number(chapter), audio_url: `${local}${String(chapter).padStart(3, '0')}.mp3`, timestamps } };
     }
     return proxy(reply, `/chapter_recitations/${id}/${chapter}`, { segments: 'true' });
   });

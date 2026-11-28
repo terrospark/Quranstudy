@@ -192,17 +192,19 @@ describe('content routes', () => {
     expect(new URL(upstream()[1]!.url).searchParams.get('segments')).toBe('true');
   });
 
-  it('serves untimed whole-surah audio the Quran Foundation API lacks, without calling it', async () => {
+  it('serves whole-surah audio the Quran Foundation API lacks, with its own ayah timings, without calling it', async () => {
     const { upstream } = await setup(() => json({}));
-    const res = await app.inject('/v1/content/chapter-reciters/155/chapters/2');
+    const res = await app.inject('/v1/content/chapter-reciters/155/chapters/112');
     expect(res.statusCode).toBe(200);
-    expect(res.json()).toEqual({
-      audio_file: {
-        chapter_id: 2,
-        audio_url: 'https://download.quranicaudio.com/quran/noreen_siddiq/002.mp3',
-        timestamps: [],
-      },
-    });
+    const { audio_file } = res.json();
+    expect(audio_file.chapter_id).toBe(112);
+    expect(audio_file.audio_url).toBe('https://download.quranicaudio.com/quran/noreen_siddiq/112.mp3');
+    expect(audio_file.timestamps.map((t: { verse_key: string }) => t.verse_key)).toEqual(['112:1', '112:2', '112:3', '112:4']);
+    expect(audio_file.timestamps[0]).toEqual({ verse_key: '112:1', timestamp_from: 5055, timestamp_to: 8216, segments: [] });
+    // Each ayah ends where the next begins, so the highlight never drops out mid-surah.
+    for (let i = 1; i < audio_file.timestamps.length; i += 1) {
+      expect(audio_file.timestamps[i].timestamp_from).toBe(audio_file.timestamps[i - 1].timestamp_to);
+    }
     expect(upstream()).toHaveLength(0);
   });
 
