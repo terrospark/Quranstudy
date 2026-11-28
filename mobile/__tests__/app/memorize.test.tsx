@@ -187,8 +187,14 @@ describe('Memorize tab', () => {
 
   it('hands the chosen passage to the session', async () => {
     await render(inSafeArea(<Memorize />));
-    expect(useReciteSession).toHaveBeenLastCalledWith(passage);
+    expect(useReciteSession).toHaveBeenLastCalledWith(passage, true);
     expect(screen.getByRole('header', { name: 'Al-Fatihah · 1' })).toBeTruthy();
+  });
+
+  it('tells the session when the tab is not in front, so the microphone is let go', async () => {
+    (useIsFocused as jest.Mock).mockReturnValue(false);
+    await render(inSafeArea(<Memorize />));
+    expect(useReciteSession).toHaveBeenLastCalledWith(passage, false);
   });
 
   it('waits for the passage without a blank screen', async () => {

@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, useIsFocused } from 'expo-router';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { useActiveLearnerId, useMe } from '../../api/queries';
 import { copy } from '../../copy';
@@ -25,7 +25,7 @@ export const openReview = () => router.push(REVIEW_ROUTE as never);
 function ReciteSection() {
   const j = useJariya();
   const found = useRecitePassage();
-  const view = useReciteSession(found.passage);
+  const view = useReciteSession(found.passage, useIsFocused());
   if (found.status === 'error') {
     return <ErrorCard error={new Error(copy.errorMemorize)} onRetry={found.retry} message={copy.errorMemorize} />;
   }

@@ -84,7 +84,7 @@ export function MemorizeWorkspaceNative() {
 }
 
 const styles = StyleSheet.create({
-  back: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' },
+  back: { minHeight: 48, justifyContent: 'center', alignSelf: 'flex-start' },
   backText: { fontFamily: font.uiSemiBold, fontSize: 16 },
   stack: { gap: 16, paddingTop: 4 },
   pad: { paddingHorizontal: 20 },

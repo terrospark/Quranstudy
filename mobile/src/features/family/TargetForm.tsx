@@ -254,8 +254,8 @@ function Form({ learnerId, current }: { learnerId: string; current: Target | nul
       await clear.mutateAsync();
       void haptics.select();
       router.back();
-    } catch (e) {
-      draft.reject(e instanceof Error ? e.message : copy.targetErrClear);
+    } catch {
+      draft.reject(copy.targetErrClear);
     } finally {
       clearFlight.current = false;
       setClearing(false);

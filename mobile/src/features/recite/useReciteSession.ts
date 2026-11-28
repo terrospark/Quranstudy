@@ -30,8 +30,10 @@ const startsWith = (words: readonly string[], prefix: readonly string[]) =>
  * Follows a recitation with the phone's own speech recognition. What is heard lives only in
  * this hook's memory while it is compared: it is never stored, logged or sent, and reciting
  * changes no memorization status.
+ *
+ * `active` is whether the screen is in front; the microphone is let go the moment it is not.
  */
-export function useReciteSession(passage: RecitePassage | null): ReciteView {
+export function useReciteSession(passage: RecitePassage | null, active = true): ReciteView {
   const [support, setSupport] = useState<ReciteView['support']>('checking');
   const [listening, setListening] = useState(false);
   const [shown, setShown] = useState(0);
@@ -53,6 +55,22 @@ export function useReciteSession(passage: RecitePassage | null): ReciteView {
   expectedRef.current = expected;
   const supportRef = useRef(support);
   supportRef.current = support;
+  const activeRef = useRef(active);
+  activeRef.current = active;
+  // `starting`: a press is waiting on the permission answer. `started`: the microphone has been
+  // asked for at least once. `staleEnd`: a session was dropped and its ending is still to come.
+  const flight = useRef({ starting: false, started: false, staleEnd: false });
+
+  /** Drops the session at once. Its late ending must not be mistaken for the next session's. */
+  const letGo = useCallback(() => {
+    if (!flight.current.started) return;
+    if (m.current.listening) flight.current.staleEnd = true;
+    try {
+      speech?.abort();
+    } catch {
+      // Nothing was running.
+    }
+  }, [speech]);
 
   const setListen = useCallback((on: boolean) => {
     m.current.listening = on;
@@ -60,12 +78,12 @@ export function useReciteSession(passage: RecitePassage | null): ReciteView {
   }, []);
 
   const forget = useCallback(() => {
-    if (m.current.listening) speech?.abort();
+    if (m.current.listening) letGo();
     m.current = { shown: 0, base: 0, prefix: [], skip: 0, phrase: 0, listening: false };
     setListening(false);
     setShown(0);
     setHelpedAt(new Set());
-  }, [speech]);
+  }, [letGo]);
 
   const show = useCallback(
     (count: number) => {
@@ -96,10 +114,17 @@ export function useReciteSession(passage: RecitePassage | null): ReciteView {
   useEffect(() => {
     forget();
     return () => {
-      if (m.current.listening) speech?.abort();
+      letGo();
       m.current.listening = false;
     };
-  }, [passageId, forget, speech]);
+  }, [passageId, forget, letGo]);
+
+  // Another tab or screen is in front: the microphone goes, the words already shown stay.
+  useEffect(() => {
+    if (active || !m.current.listening) return;
+    letGo();
+    setListen(false);
+  }, [active, letGo, setListen]);
 
   useEffect(() => {
     if (!speech) return;
@@ -120,11 +145,20 @@ export function useReciteSession(passage: RecitePassage | null): ReciteView {
         }
         if (count !== s.shown) show(count);
       }),
+      // A session that begins proves every earlier one has ended.
+      speech.addListener('start', () => {
+        flight.current.staleEnd = false;
+      }),
       speech.addListener('end', () => {
+        if (flight.current.staleEnd) {
+          flight.current.staleEnd = false;
+          return;
+        }
         if (mounted.current) setListen(false);
       }),
       speech.addListener('error', (event) => {
         if (!mounted.current || event.error === 'aborted') return;
+        flight.current.staleEnd = false;
         setListen(false);
         if (event.error === 'not-allowed') setSupport('denied');
         if (event.error === 'language-not-supported' || event.error === 'service-not-allowed') setSupport('unavailable');
@@ -133,10 +167,18 @@ export function useReciteSession(passage: RecitePassage | null): ReciteView {
     return () => subs.forEach((sub) => sub.remove());
   }, [speech, show, setListen]);
 
-  // Coming back from Settings or the system's download: ask the phone again.
+  // Leaving the app lets go of the microphone. Coming back from Settings or the system's
+  // download: ask the phone again.
   useEffect(() => {
     const sub = AppState.addEventListener('change', (state) => {
-      if (state !== 'active' || !speech) return;
+      if (state !== 'active') {
+        if (m.current.listening) {
+          letGo();
+          setListen(false);
+        }
+        return;
+      }
+      if (!speech) return;
       if (supportRef.current === 'needs-download') void check();
       if (supportRef.current === 'denied') {
         speech
@@ -148,18 +190,21 @@ export function useReciteSession(passage: RecitePassage | null): ReciteView {
       }
     });
     return () => sub.remove();
-  }, [speech, check]);
+  }, [speech, check, letGo, setListen]);
 
   const toggle = useCallback(async () => {
     if (!speech || supportRef.current !== 'ready' || expectedRef.current.length === 0) return;
+    if (flight.current.starting) return;
     if (m.current.listening) {
       speech.stop();
       return;
     }
-    if (m.current.shown >= expectedRef.current.length) return;
+    if (!activeRef.current || m.current.shown >= expectedRef.current.length) return;
+    flight.current.starting = true;
     try {
       const permission = await speech.requestPermissionsAsync();
-      if (!mounted.current) return;
+      // The screen may have been left while the phone was asking.
+      if (!mounted.current || !activeRef.current) return;
       if (!permission.granted) {
         setSupport('denied');
         return;
@@ -169,6 +214,7 @@ export function useReciteSession(passage: RecitePassage | null): ReciteView {
       s.prefix = [];
       s.skip = 0;
       s.phrase = 0;
+      flight.current.started = true;
       speech.start({
         lang: RECITE_LOCALE,
         interimResults: true,
@@ -180,6 +226,8 @@ export function useReciteSession(passage: RecitePassage | null): ReciteView {
       setListen(true);
     } catch {
       setListen(false);
+    } finally {
+      flight.current.starting = false;
     }
   }, [speech, setListen]);
 

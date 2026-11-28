@@ -157,6 +157,14 @@ describe('Memorize tab in SwiftUI', () => {
     (useReciteSession as jest.Mock).mockReturnValue(reciteView);
   });
 
+  it('tells the session whether the tab is in front, so the microphone is let go', async () => {
+    await render(inSafeArea(<MemorizeTabSwift />));
+    expect(useReciteSession).toHaveBeenLastCalledWith(passage, true);
+    (useIsFocused as jest.Mock).mockReturnValue(false);
+    await render(inSafeArea(<MemorizeTabSwift />));
+    expect(useReciteSession).toHaveBeenLastCalledWith(passage, false);
+  });
+
   it('leads with reciting, then the two rows', async () => {
     await render(inSafeArea(<MemorizeTabSwift />));
     expect(screen.getByTestId('memorize-tab-swift')).toBeTruthy();

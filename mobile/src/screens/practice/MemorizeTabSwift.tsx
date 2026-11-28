@@ -4,6 +4,7 @@ import { useActiveLearnerId, useMe } from '../../api/queries';
 import { copy } from '../../copy';
 import { inMvp } from '../../features/mvp';
 import { ReciteCardSwift } from '../../features/recite/swift/ReciteCardSwift';
+import { useIsFocused } from 'expo-router';
 import { useRecitePassage } from '../../features/recite/useRecitePassage';
 import { useReciteSession } from '../../features/recite/useReciteSession';
 import { haptics } from '../../haptics';
@@ -13,7 +14,7 @@ import { openMemorizing, openReview } from './MemorizeTabNative';
 
 function ReciteSection() {
   const found = useRecitePassage();
-  const view = useReciteSession(found.passage);
+  const view = useReciteSession(found.passage, useIsFocused());
   if (found.status === 'error') {
     return <SwiftError error={new Error(copy.errorMemorize)} onRetry={found.retry} message={copy.errorMemorize} />;
   }
