@@ -63,25 +63,31 @@ export type LessonView =
   | {
       phase: 'done';
       lesson: QuranLesson;
-      impact: LessonImpact;
+      /** Where the lesson sits in its stage; null when the stage has no name. */
+      place: { n: number; total: number; stage: string } | null;
+      /** Places in the Quran these words reach; null when no real count exists. */
+      occurrences: number | null;
+      itemsAdded: number;
       finish: () => void;
     };
 
-function fallbackImpact(lesson: QuranLesson): LessonImpact {
-  const roots = new Set<string>();
-  let corpusOccurrences = 0;
+/**
+ * How many places in the Quran the lesson's words reach, from real counts only: the server's figure
+ * when it sends one, else the counts the lesson itself carries (once per root). Null when there is none.
+ */
+function realOccurrences(lesson: QuranLesson, impact: LessonImpact | null): number | null {
+  if (impact && impact.corpusOccurrences > 0) return impact.corpusOccurrences;
+  const seen = new Set<string>();
+  let sum = 0;
   for (const t of lesson.teach) {
-    if (t.root) roots.add(t.root);
-    corpusOccurrences += t.rootOccurrences ?? 420;
+    if (!t.rootOccurrences || t.rootOccurrences <= 0) continue;
+    if (t.root) {
+      if (seen.has(t.root)) continue;
+      seen.add(t.root);
+    }
+    sum += t.rootOccurrences;
   }
-  for (const w of lesson.apply.words) {
-    if (w.root && w.known) roots.add(w.root);
-  }
-  return {
-    corpusOccurrences: corpusOccurrences || lesson.teach.length * 450,
-    rootsUnlocked: [...roots],
-    itemsEnrolled: lesson.teach.length,
-  };
+  return sum > 0 ? sum : null;
 }
 
 export function useLessonSession({ lessonId, onDone }: { lessonId: string; onDone: () => void }): LessonView {
@@ -201,7 +207,7 @@ export function useLessonSession({ lessonId, onDone }: { lessonId: string; onDon
         setCompleteError(null);
         if (!learnerId) {
           void haptics.complete();
-          setImpact(fallbackImpact(lesson));
+          setImpact(null);
           setStage('done');
           return;
         }
@@ -209,7 +215,7 @@ export function useLessonSession({ lessonId, onDone }: { lessonId: string; onDon
           .mutateAsync(lesson.id)
           .then((res) => {
             void haptics.complete();
-            setImpact(res.impact ?? fallbackImpact(lesson));
+            setImpact(res.impact ?? null);
             setStage('done');
           })
           .catch(() => {
@@ -219,10 +225,15 @@ export function useLessonSession({ lessonId, onDone }: { lessonId: string; onDon
     };
   }
 
+  const stageTitle = curriculum.data.stages.find((s) => s.stage === lesson.stage)?.title;
+  const inStage = curriculum.data.lessons.filter((l) => l.stage === lesson.stage).length;
+
   return {
     phase: 'done',
     lesson,
-    impact: impact ?? fallbackImpact(lesson),
+    place: stageTitle ? { n: lesson.order, total: inStage, stage: stageTitle } : null,
+    occurrences: realOccurrences(lesson, impact),
+    itemsAdded: impact?.itemsEnrolled || lesson.teach.length,
     finish: onDone,
   };
 }

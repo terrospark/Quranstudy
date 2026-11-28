@@ -440,6 +440,40 @@
       "total": {}
     }
   },
+  "lessonCompleteTitle": "Lesson complete",
+  "lessonCompletePlace": "Lesson {n} of {total} in {stage}.",
+  "@lessonCompletePlace": {
+    "placeholders": {
+      "n": {},
+      "stage": {},
+      "total": {}
+    }
+  },
+  "lessonAyatOpen": "{n, plural, one {This ayah is now open to you.} other {These # ayat are now open to you.}}",
+  "@lessonAyatOpen": {
+    "placeholders": {
+      "n": {}
+    }
+  },
+  "lessonItemsAdded": "{n, plural, one {# word added to your review} other {# words added to your review}}",
+  "@lessonItemsAdded": {
+    "placeholders": {
+      "n": {}
+    }
+  },
+  "lessonOccurrences": "{n, plural, one {# place in the Quran} other {# places in the Quran}}",
+  "@lessonOccurrences": {
+    "placeholders": {
+      "n": {}
+    }
+  },
+  "readSurah": "Read {ref}",
+  "@readSurah": {
+    "placeholders": {
+      "ref": {}
+    }
+  },
+  "backToLessons": "Back to lessons",
   "stageNumber": "Stage {n}",
   "@stageNumber": {
     "placeholders": {

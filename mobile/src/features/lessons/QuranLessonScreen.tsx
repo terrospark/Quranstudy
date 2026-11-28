@@ -339,81 +339,61 @@ export function QuranLessonScreen({ lessonId, onClose }: { lessonId: string; onC
     );
   }
 
+  const opened = v.lesson.unlockedAyahs ?? [];
+  const first = opened[0];
+
   return (
     <View style={[styles.screen, { backgroundColor: j.bg, paddingTop: insets.top }]}>
-      {header('Lesson complete')}
+      {header(copy.lessonCompleteTitle)}
       <ScrollView contentContainerStyle={styles.body}>
-        <View style={{ alignItems: 'center', gap: 10, paddingVertical: 8 }}>
-          <EightPointStar size={64} color={j.accent} />
+        <View style={styles.doneTop}>
+          <EightPointStar size={64} color={j.gold} />
           <Text {...arabicA11y} maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.arabicHero, { color: j.ink }]}>
             {v.lesson.arabicTitle}
           </Text>
-          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.prompt, { color: j.ink, textAlign: 'center' }]}>
-            {`Completed: ${v.lesson.title}`}
+          <Text accessibilityRole="header" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.prompt, styles.centred, { color: j.ink }]}>
+            {v.lesson.title}
           </Text>
+          {v.place ? (
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.doneLine, styles.centred, { color: j.soft }]}>
+              {copy.lessonCompletePlace(v.place.n, v.place.total, v.place.stage)}
+            </Text>
+          ) : null}
         </View>
 
-        <Card style={[styles.sectionCard, { borderColor: j.accent, borderWidth: 1.5 }]}>
-          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.smallLabel, { color: j.accent }]}>
-            What Changed
+        <Card style={styles.sectionCard}>
+          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.doneLine, { color: j.ink }]}>
+            {copy.lessonItemsAdded(v.itemsAdded)}
           </Text>
-          <View style={styles.impactRow}>
-            <View style={styles.impactStat}>
-              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.impactNumber, { color: j.ink }]}>
-                {`+${v.impact.corpusOccurrences.toLocaleString()}`}
-              </Text>
-              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.segmentGloss, { color: j.soft }]}>
-                Quranic occurrences unlocked
-              </Text>
-            </View>
-            <View style={styles.impactStat}>
-              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.impactNumber, { color: j.accent }]}>
-                {`New → Learning`}
-              </Text>
-              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.segmentGloss, { color: j.soft }]}>
-                {`${v.impact.itemsEnrolled || v.lesson.teach.length} items added to your Review`}
-              </Text>
-            </View>
-          </View>
-          {v.impact.rootsUnlocked.length > 0 ? (
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-              {v.impact.rootsUnlocked.map((r) => (
-                <View key={r} style={[styles.rootChip, { borderColor: j.outline, backgroundColor: j.goldFaint }]}>
-                  <Text {...arabicA11y} maxFontSizeMultiplier={MAX_FONT_SCALE} style={{ fontFamily: 'AmiriQuran', fontSize: 18, color: j.ink }}>
-                    {r}
-                  </Text>
-                </View>
-              ))}
-            </View>
+          {v.occurrences !== null ? (
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.doneLine, { color: j.goldText }]}>
+              {copy.lessonOccurrences(v.occurrences)}
+            </Text>
           ) : null}
         </Card>
 
-        {v.lesson.unlockedAyahs && v.lesson.unlockedAyahs.length > 0 ? (
-          <View style={{ width: '100%', gap: 8 }}>
-            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.smallLabel, { color: j.accent }]}>
-              Unlocked in Reader (i+1)
+        {opened.length > 0 ? (
+          <Card style={styles.sectionCard}>
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.doneLine, { color: j.ink }]}>
+              {copy.lessonAyatOpen(opened.length)}
             </Text>
-            {v.lesson.unlockedAyahs.map((a) => (
-              <Pressable
-                key={a.verseKey}
-                accessibilityRole="button"
-                onPress={() => router.push(`/reader/${a.chapter}?verse=${a.verse}`)}
-              >
-                <Card style={{ padding: 14, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={{ fontFamily: 'Inter-SemiBold', fontSize: 15, color: j.ink }}>
-                    {a.caption}
-                  </Text>
-                  <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={{ fontFamily: 'Inter-Medium', fontSize: 13, color: j.accent }}>
-                    {`${a.knownPercent}% known · Open`}
-                  </Text>
-                </Card>
-              </Pressable>
+            {opened.map((a) => (
+              <Text key={a.verseKey} maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.doneRef, { color: j.soft }]}>
+                {a.caption}
+              </Text>
             ))}
-          </View>
+          </Card>
         ) : null}
       </ScrollView>
-      <View style={[styles.footer, { paddingBottom: insets.bottom + 14, borderTopColor: j.cardBorder }]}>
-        <ActionButton label="Back to Practice" variant="filled" onPress={v.finish} />
+      <View style={[styles.footer, styles.doneFooter, { paddingBottom: insets.bottom + 14, borderTopColor: j.cardBorder }]}>
+        {first ? (
+          <ActionButton
+            label={copy.readSurah(first.caption)}
+            variant="filled"
+            onPress={() => router.push(`/reader/${first.chapter}?verse=${first.verse}`)}
+          />
+        ) : null}
+        <ActionButton label={copy.backToLessons} variant={first ? 'tinted' : 'filled'} onPress={v.finish} />
       </View>
     </View>
   );
@@ -447,6 +427,11 @@ const styles = StyleSheet.create({
   footerRow: { flexDirection: 'row', gap: 12 },
   slot: { flex: 1 },
   center: { flex: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 24, gap: 16 },
+  doneTop: { alignItems: 'center', gap: 10, paddingVertical: 8 },
+  centred: { textAlign: 'center' },
+  doneLine: { fontFamily: 'Inter-Medium', fontSize: 16, lineHeight: 23 },
+  doneRef: { fontFamily: 'Inter-Regular', fontSize: 15, lineHeight: 22 },
+  doneFooter: { gap: 10 },
   centerText: { fontFamily: 'CrimsonPro-Regular', fontSize: 18, lineHeight: 26, textAlign: 'center' },
   rootTrunkBadge: { alignSelf: 'center', borderWidth: 1.5, borderRadius: 14, paddingHorizontal: 18, paddingVertical: 6 },
   rootTrunkText: { fontFamily: 'AmiriQuran', fontSize: 28, lineHeight: 46, writingDirection: 'rtl' },
@@ -454,10 +439,6 @@ const styles = StyleSheet.create({
   siblingCard: { flexBasis: '47%', flexGrow: 1, borderWidth: 1, borderRadius: 12, padding: 10, gap: 4 },
   siblingTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   siblingBadge: { fontFamily: 'Inter-SemiBold', fontSize: 11 },
-  impactRow: { gap: 12 },
-  impactStat: { gap: 2 },
-  impactNumber: { fontFamily: 'Inter-SemiBold', fontSize: 24, lineHeight: 30 },
-  rootChip: { borderWidth: 1, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 4 },
   listenPill: {
     flexDirection: 'row',
     alignItems: 'center',

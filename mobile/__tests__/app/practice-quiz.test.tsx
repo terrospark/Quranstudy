@@ -39,7 +39,7 @@ const q: QuizQuestion = {
 const routes = {
   _layout: () => <Stack screenOptions={{ headerShown: false }} />,
   '(tabs)/_layout': () => <Slot />,
-  '(tabs)/memorize': () => <Text>Practice tab</Text>,
+  '(tabs)/learn': () => <Text>Learn tab</Text>,
   'practice/quiz': QuizRoute,
 };
 
@@ -66,7 +66,7 @@ describe('practice/quiz route', () => {
     expect(screen.getByText('Nothing to practise yet')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Close' }));
     expect(router.canGoBack()).toBe(false);
-    expect(screen.getByText('Practice tab')).toBeTruthy();
+    expect(screen.getByText('Learn tab')).toBeTruthy();
   });
 
   it('shows nothing to practise with no mode at all', async () => {

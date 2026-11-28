@@ -1,7 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { PlaygroundScreen } from '../../src/features/grammar/PlaygroundScreen';
 
-const close = () => (router.canGoBack() ? router.back() : router.replace('/memorize'));
+const close = () => (router.canGoBack() ? router.back() : router.replace('/learn'));
 
 export default function GrammarPlaygroundRoute() {
   const { chapter, verse, start } = useLocalSearchParams<{ chapter?: string; verse?: string; start?: string }>();

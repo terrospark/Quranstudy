@@ -384,6 +384,17 @@ export const copy = Object.freeze({
     return t("lessonSaveError");
   },
   lessonProgressLabel: (n: number, total: number) => t("lessonProgressLabel", { n, total }),
+  get lessonCompleteTitle() {
+    return t("lessonCompleteTitle");
+  },
+  lessonCompletePlace: (n: number, total: number, stage: string) => t("lessonCompletePlace", { n, total, stage }),
+  lessonAyatOpen: (n: number) => t("lessonAyatOpen", { n }),
+  lessonItemsAdded: (n: number) => t("lessonItemsAdded", { n }),
+  lessonOccurrences: (n: number) => t("lessonOccurrences", { n }),
+  readSurah: (ref: string) => t("readSurah", { ref }),
+  get backToLessons() {
+    return t("backToLessons");
+  },
   stageNumber: (n: number) => t("stageNumber", { n }),
   stageProgress: (done: number, total: number) => t("stageProgress", { done, total }),
   get stageDone() {

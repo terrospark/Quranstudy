@@ -2,6 +2,7 @@ import type { ReactElement } from 'react';
 import { StyleSheet } from 'react-native';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { router } from 'expo-router';
 import { copy } from '../../../copy';
 import { palette } from '../../../theme/palettes';
 import { contrastRatio } from '../../prayer/colours';
@@ -109,6 +110,20 @@ const read = (over: object = {}) => ({
   complete: jest.fn(),
   ...over,
 });
+
+const done = (over: object = {}) => ({
+  phase: 'done',
+  lesson,
+  place: { n: 1, total: 3, stage: 'Foundations' },
+  occurrences: null,
+  itemsAdded: 2,
+  finish: jest.fn(),
+  ...over,
+});
+const opened = [
+  { chapter: 1, verse: 1, verseKey: '1:1', caption: 'Al-Fātiḥah 1:1', knownPercent: 90 },
+  { chapter: 1, verse: 2, verseKey: '1:2', caption: 'Al-Fātiḥah 1:2', knownPercent: 80 },
+];
 
 const metrics = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 47, left: 0, right: 0, bottom: 34 } };
 const show = (ui: ReactElement) => render(<SafeAreaProvider initialMetrics={metrics}>{ui}</SafeAreaProvider>);
@@ -242,6 +257,43 @@ describe.each([
     const bar = screen.getByRole('progressbar');
     expect(bar.props.accessibilityLabel).toBe(copy.lessonProgressLabel(now, 4));
     expect(bar.props.accessibilityValue).toEqual({ min: 0, max: 4, now });
+  });
+
+  it('the done screen says what was finished and where it sits', async () => {
+    const view = done();
+    await open(view);
+    expect(screen.getByText(copy.lessonCompleteTitle)).toBeTruthy();
+    expect(screen.getByText(lesson.title)).toBeTruthy();
+    expect(screen.getByText(copy.lessonCompletePlace(1, 3, 'Foundations'))).toBeTruthy();
+    expect(screen.getByText(copy.lessonItemsAdded(2))).toBeTruthy();
+    await press(copy.backToLessons);
+    expect(view.finish).toHaveBeenCalled();
+  });
+
+  it('the done screen shows an occurrence count only when there is a real one', async () => {
+    await open(done());
+    expect(screen.queryByText(/in the Quran/)).toBeNull();
+    expect(screen.queryByText(copy.lessonCompletePlace(1, 3, 'Foundations'))).toBeTruthy();
+    await screen.unmount();
+    await open(done({ occurrences: 12, place: null }));
+    expect(screen.getByText(copy.lessonOccurrences(12))).toBeTruthy();
+    expect(screen.queryByText(/Foundations/)).toBeNull();
+  });
+
+  it('the done screen lists the ayat the lesson opened and reads the first', async () => {
+    await open(done({ lesson: { ...lesson, unlockedAyahs: opened } }));
+    expect(screen.getByText(copy.lessonAyatOpen(2))).toBeTruthy();
+    expect(screen.getAllByText('Al-Fātiḥah 1:1').length).toBeGreaterThan(0);
+    expect(screen.getByText('Al-Fātiḥah 1:2')).toBeTruthy();
+    expect(screen.queryByText(/90/)).toBeNull();
+    await press(copy.readSurah('Al-Fātiḥah 1:1'));
+    expect(router.push).toHaveBeenCalledWith('/reader/1?verse=1');
+  });
+
+  it('the done screen offers nothing to read when the lesson opened no ayah', async () => {
+    await open(done());
+    expect(screen.queryByText(copy.lessonAyatOpen(1))).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Read / })).toBeNull();
   });
 
   it('a lesson that does not exist says so and closes', async () => {

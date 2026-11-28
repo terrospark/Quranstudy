@@ -1,5 +1,6 @@
 import { Button, HStack, Spacer, Text, VStack } from '@expo/ui/swift-ui';
 import {
+  accessibilityAddTraits,
   accessibilityLabel,
   buttonBorderShape,
   buttonStyle,
@@ -15,7 +16,7 @@ import { copy } from '../../../copy';
 import { useRecitation } from '../../../api/queries';
 import { usePlayer } from '../../../audio/player';
 import { useJariya } from '../../../theme/theme';
-import { SwiftButton, SwiftCard, SwiftIconButton, SwiftLoading, SwiftPage, SwiftRNHostView, swiftFont, tappable } from '../../../ui/swift';
+import { SwiftButton, SwiftCard, SwiftIconButton, SwiftLoading, SwiftPage, SwiftRNHostView, swiftFont } from '../../../ui/swift';
 import { HostedArabic, SwiftMessage } from '../../grammar/swift/shared';
 import { useReaderSettings } from '../../reader/readerSettings';
 import { useNowPlayingMeta } from '../../reader/useNowPlayingMeta';
@@ -253,49 +254,64 @@ export function QuranLessonSwift({ lessonId, onClose }: { lessonId: string; onCl
     );
   }
 
+  const opened = v.lesson.unlockedAyahs ?? [];
+  const first = opened[0];
+
   return (
     <SwiftPage
       leading={leading}
-      middle={<Text modifiers={[swiftFont('uiSemiBold', 14), foregroundStyle(j.soft)]}>Lesson complete</Text>}
-      footer={<SwiftButton label="Back to Practice" variant="filled" onPress={v.finish} />}
+      middle={<Text modifiers={[swiftFont('uiSemiBold', 14), foregroundStyle(j.soft)]}>{copy.lessonCompleteTitle}</Text>}
+      footer={
+        <VStack spacing={10}>
+          {first ? (
+            <SwiftButton
+              label={copy.readSurah(first.caption)}
+              variant="filled"
+              onPress={() => router.push(`/reader/${first.chapter}?verse=${first.verse}`)}
+            />
+          ) : null}
+          <SwiftButton label={copy.backToLessons} variant={first ? 'tinted' : 'filled'} onPress={v.finish} />
+        </VStack>
+      }
     >
       <SwiftCard>
         <VStack spacing={8} modifiers={[frame({ maxWidth: Infinity })]}>
           <HostedArabic text={v.lesson.arabicTitle} size={32} />
-          <Text modifiers={[swiftFont('uiSemiBold', 22), foregroundStyle(j.ink), multilineTextAlignment('center')]}>
-            {`Completed: ${v.lesson.title}`}
+          <Text
+            modifiers={[
+              swiftFont('uiSemiBold', 22),
+              foregroundStyle(j.ink),
+              multilineTextAlignment('center'),
+              accessibilityAddTraits(['isHeader']),
+            ]}
+          >
+            {v.lesson.title}
           </Text>
-        </VStack>
-      </SwiftCard>
-      <SwiftCard>
-        <VStack alignment="leading" spacing={10}>
-          <Text modifiers={[swiftFont('uiSemiBold', 13), foregroundStyle(j.accent)]}>WHAT CHANGED</Text>
-          <Text modifiers={[swiftFont('uiSemiBold', 24), foregroundStyle(j.ink)]}>
-            {`+${v.impact.corpusOccurrences.toLocaleString()} Quranic occurrences unlocked`}
-          </Text>
-          <Text modifiers={[swiftFont('uiMedium', 15), foregroundStyle(j.accent)]}>
-            {`${v.impact.itemsEnrolled || v.lesson.teach.length} items added to your Review`}
-          </Text>
-          {v.impact.rootsUnlocked.length > 0 ? (
-            <Text modifiers={[swiftFont('ui', 14), foregroundStyle(j.soft)]}>
-              {`Roots unlocked: ${v.impact.rootsUnlocked.join(' · ')}`}
+          {v.place ? (
+            <Text modifiers={[swiftFont('uiMedium', 15), foregroundStyle(j.soft), multilineTextAlignment('center')]}>
+              {copy.lessonCompletePlace(v.place.n, v.place.total, v.place.stage)}
             </Text>
           ) : null}
         </VStack>
       </SwiftCard>
-      {v.lesson.unlockedAyahs && v.lesson.unlockedAyahs.length > 0 ? (
+      <SwiftCard>
+        <VStack alignment="leading" spacing={8}>
+          <Text modifiers={[swiftFont('uiMedium', 16), foregroundStyle(j.ink)]}>{copy.lessonItemsAdded(v.itemsAdded)}</Text>
+          {v.occurrences !== null ? (
+            <Text modifiers={[swiftFont('uiMedium', 16), foregroundStyle(j.goldText)]}>
+              {copy.lessonOccurrences(v.occurrences)}
+            </Text>
+          ) : null}
+        </VStack>
+      </SwiftCard>
+      {opened.length > 0 ? (
         <SwiftCard>
           <VStack alignment="leading" spacing={8}>
-            <Text modifiers={[swiftFont('uiSemiBold', 13), foregroundStyle(j.accent)]}>UNLOCKED IN READER (i+1)</Text>
-            {v.lesson.unlockedAyahs.map((a) => (
-              <HStack
-                key={a.verseKey}
-                modifiers={tappable(a.caption, () => router.push(`/reader/${a.chapter}?verse=${a.verse}`))}
-              >
-                <Text modifiers={[swiftFont('uiSemiBold', 15), foregroundStyle(j.ink)]}>{a.caption}</Text>
-                <Spacer />
-                <Text modifiers={[swiftFont('uiMedium', 13), foregroundStyle(j.accent)]}>{`${a.knownPercent}% known · Open`}</Text>
-              </HStack>
+            <Text modifiers={[swiftFont('uiMedium', 16), foregroundStyle(j.ink)]}>{copy.lessonAyatOpen(opened.length)}</Text>
+            {opened.map((a) => (
+              <Text key={a.verseKey} modifiers={[swiftFont('ui', 15), foregroundStyle(j.soft)]}>
+                {a.caption}
+              </Text>
             ))}
           </VStack>
         </SwiftCard>
