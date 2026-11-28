@@ -1,9 +1,13 @@
 import type { ReactElement } from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useActiveLearnerId, useVerses } from '../../../api/queries';
 import { useAnswerWord, useQuizQuestions, type QuizQuestion } from '../../../api/vocab';
 import { usePlayer } from '../../../audio/player';
+import { copy } from '../../../copy';
+import { contrastRatio } from '../../prayer/colours';
+import { palette } from '../../../theme/palettes';
 import { QuizSession } from '../QuizSession';
 
 jest.mock('../../../api/queries', () => ({ useActiveLearnerId: jest.fn(), useVerses: jest.fn() }));
@@ -62,7 +66,7 @@ describe('QuizSession', () => {
   it('pauses the player on mount and shows question 1 of 2', async () => {
     await render(wrap(<QuizSession mode="meaning" count={2} onClose={jest.fn()} />));
     expect(pause).toHaveBeenCalled();
-    expect(screen.getByText('1 of 2')).toBeTruthy();
+    expect(screen.getByText('1 of 2', { includeHiddenElements: true })).toBeTruthy();
     expect(screen.getAllByRole('button')).toHaveLength(5); // Close + 4 options
   });
 
@@ -101,12 +105,61 @@ describe('QuizSession', () => {
     );
   });
 
+  it('shows where you are as a bar as well as words', async () => {
+    await render(wrap(<QuizSession mode="meaning" count={2} onClose={jest.fn()} />));
+    const bar = screen.getByRole('progressbar', { name: copy.grammarProgress(1, 2) });
+    expect(bar.props.accessibilityValue).toEqual({ min: 0, max: 2, now: 1 });
+  });
+
+  it('the Arabic prompt keeps a line 2.25 times its size and every option is at least 48 pt tall', async () => {
+    await render(wrap(<QuizSession mode="meaning" count={2} onClose={jest.fn()} />));
+    const arabic = StyleSheet.flatten(screen.getByText('كِتَاب').props.style);
+    expect(arabic.fontSize).toBe(36);
+    expect(arabic.lineHeight / arabic.fontSize).toBeGreaterThanOrEqual(2.25);
+    for (const o of ['book', 'light', 'mercy', 'guidance']) {
+      expect(StyleSheet.flatten(screen.getByRole('button', { name: o }).props.style).minHeight).toBeGreaterThanOrEqual(48);
+    }
+  });
+
+  it('a wrong tap says "Not quite", names the right answer, and marks both options in words', async () => {
+    await render(wrap(<QuizSession mode="meaning" count={2} onClose={jest.fn()} />));
+    expect(screen.queryByText(copy.quizNotQuite)).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'light' }));
+    expect(screen.getByText(copy.quizNotQuite)).toBeTruthy();
+    expect(screen.getByText(copy.quizRightAnswer('book'))).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'light' }).props.accessibilityValue).toEqual({ text: copy.quizIncorrect });
+    expect(screen.getByRole('button', { name: 'book' }).props.accessibilityValue).toEqual({ text: copy.quizCorrect });
+    expect(screen.getByRole('button', { name: 'mercy' }).props.accessibilityValue?.text).toBeUndefined();
+    expect(screen.getByTestId('quiz-mark-right')).toBeTruthy();
+    expect(screen.getByTestId('quiz-mark-wrong')).toBeTruthy();
+  });
+
+  it('a right tap says so and shows no "Not quite"', async () => {
+    await render(wrap(<QuizSession mode="meaning" count={2} onClose={jest.fn()} />));
+    await fireEvent.press(screen.getByRole('button', { name: 'book' }));
+    expect(screen.getByText(copy.grammarRight)).toBeTruthy();
+    expect(screen.queryByText(copy.quizNotQuite)).toBeNull();
+    expect(screen.queryByTestId('quiz-mark-wrong')).toBeNull();
+  });
+
+  it('loading is named from the shared strings', async () => {
+    (useQuizQuestions as jest.Mock).mockReturnValue(queryResult());
+    await render(wrap(<QuizSession mode="meaning" count={2} onClose={jest.fn()} />));
+    expect(screen.getByRole('progressbar', { name: copy.grammarLoading })).toBeTruthy();
+  });
+
+  it.each([false, true])('answer colours pass 4.5:1 (dark %s)', (dark) => {
+    const j = palette('lapis', dark);
+    expect(contrastRatio(j.buttonInk, j.chipOn)).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(j.error, j.bg)).toBeGreaterThanOrEqual(4.5);
+  });
+
   it('Next advances, and Close leaves', async () => {
     const onClose = jest.fn();
     await render(wrap(<QuizSession mode="meaning" count={2} onClose={onClose} />));
     await fireEvent.press(screen.getByRole('button', { name: 'book' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Next' }));
-    expect(screen.getByText('2 of 2')).toBeTruthy();
+    expect(screen.getByText('2 of 2', { includeHiddenElements: true })).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Close' }));
     expect(onClose).toHaveBeenCalled();
   });

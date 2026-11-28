@@ -264,7 +264,7 @@ describe('useWordsBySurah', () => {
     expect(router.back).toHaveBeenCalled();
     (router.canGoBack as jest.Mock).mockReturnValue(false);
     h.result.current.back();
-    expect(router.replace).toHaveBeenCalledWith('/memorize');
+    expect(router.replace).toHaveBeenCalledWith('/learn');
   });
 });
 

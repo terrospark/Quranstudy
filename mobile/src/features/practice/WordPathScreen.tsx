@@ -12,14 +12,23 @@ import { Shimmer } from '../../ui/Shimmer';
 import { ActionButton } from '../../ui/primitives/ActionButton';
 import { MAX_FONT_SCALE } from '../../theme/type';
 import { wordText } from '../reader/script';
-import { stageLabel, useWordPathSession, WORD_PATH_STAGES } from './useWordPathSession';
+import { useWordPathSession, WORD_PATH_STAGES } from './useWordPathSession';
 
-const RATINGS: readonly { value: WordRating; label: string }[] = [
-  { value: 'again', label: 'Again' },
-  { value: 'hard', label: 'Hard' },
-  { value: 'good', label: 'Good' },
-  { value: 'easy', label: 'Easy' },
-];
+const RATINGS: readonly WordRating[] = ['again', 'hard', 'good', 'easy'];
+const ratingLabel = (rating: WordRating) =>
+  rating === 'again'
+    ? copy.wordRateAgain
+    : rating === 'hard'
+      ? copy.wordRateHard
+      : rating === 'good'
+        ? copy.wordRateGood
+        : copy.wordRateEasy;
+
+/** Back to where the learner came from; a cold start lands on Learn. */
+function leave() {
+  if (router.canGoBack()) router.back();
+  else router.replace('/learn');
+}
 
 function displayTranslation(value: string) {
   return value
@@ -43,7 +52,7 @@ export function WordPathScreen() {
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={copy.readerBack}
-          onPress={() => router.back()}
+          onPress={leave}
           style={styles.back}
         >
           <Text style={[styles.backText, { color: j.accent }]}>‹ {copy.readerBack}</Text>
@@ -53,19 +62,19 @@ export function WordPathScreen() {
           maxFontSizeMultiplier={MAX_FONT_SCALE}
           style={[styles.title, { color: j.ink }]}
         >
-          Word path
+          {copy.wordPathTitle}
         </Text>
         <View style={styles.back} />
       </View>
 
       <View style={styles.modes}>
         <ModeButton
-          label="Word path"
+          label={copy.wordPathTitle}
           selected={session.mode === 'path'}
           onPress={() => session.selectMode('path')}
         />
         <ModeButton
-          label={session.remainingDue > 0 ? `Review due · ${session.remainingDue}` : 'Review due'}
+          label={session.remainingDue > 0 ? copy.wordPathReviewCount(session.remainingDue) : copy.wordPathReview}
           selected={session.mode === 'review'}
           onPress={() => session.selectMode('review')}
         />
@@ -74,17 +83,17 @@ export function WordPathScreen() {
       {session.mode === 'path' ? (
         <ScrollView contentContainerStyle={[styles.body, { paddingBottom: insets.bottom + 28 }]}>
           <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.intro, { color: j.soft }]}>
-            Learn the most frequent Qur’anic words, grouped by root and ranked by use.
+            {copy.wordPathIntro}
           </Text>
           <Text style={[styles.stageNote, { color: j.accent }]}>
-            {`${session.newWordsRemainingToday} new words left today`}
+            {copy.wordPathNewLeft(session.newWordsRemainingToday)}
           </Text>
           <View style={[styles.capSetting, { borderColor: j.cardBorder }]}>
-            <Text style={[styles.capLabel, { color: j.ink }]}>New words per day</Text>
+            <Text style={[styles.capLabel, { color: j.ink }]}>{copy.wordPathPerDay}</Text>
             <View style={styles.capControls}>
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel="Decrease new words per day"
+                accessibilityLabel={copy.wordPathPerDayLess}
                 accessibilityState={{ disabled: session.newWordsPerDay <= 0 || session.settingPending }}
                 disabled={session.newWordsPerDay <= 0 || session.settingPending}
                 onPress={() => session.setNewWordsPerDay(session.newWordsPerDay - 1)}
@@ -95,7 +104,7 @@ export function WordPathScreen() {
               <Text style={[styles.capValue, { color: j.ink }]}>{session.newWordsPerDay}</Text>
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel="Increase new words per day"
+                accessibilityLabel={copy.wordPathPerDayMore}
                 accessibilityState={{ disabled: session.newWordsPerDay >= 50 || session.settingPending }}
                 disabled={session.newWordsPerDay >= 50 || session.settingPending}
                 onPress={() => session.setNewWordsPerDay(session.newWordsPerDay + 1)}
@@ -107,12 +116,12 @@ export function WordPathScreen() {
           </View>
           {session.settingError ? (
             <Text accessibilityRole="alert" style={[styles.errorText, { color: j.error }]}>
-              Couldn’t update your daily word limit.
+              {copy.wordPathLimitError}
             </Text>
           ) : null}
           {session.newWordsRemainingToday === 0 ? (
             <Text style={[styles.stageNote, { color: j.soft }]}>
-              Daily limit reached. Change the limit above or continue tomorrow.
+              {copy.wordPathLimitReached}
             </Text>
           ) : null}
           <ScrollView
@@ -140,7 +149,7 @@ export function WordPathScreen() {
                   ]}
                 >
                   <Text style={[styles.stageTitle, { color: selected ? j.buttonInk : j.ink }]}>
-                    {stageLabel(count)}
+                    {copy.wordPathStage(count)}
                   </Text>
                   <Text style={[styles.stageCoverage, { color: selected ? j.buttonInk : j.soft }]}>
                     {status ? `${Math.round(status.coverage * 100)}%` : '—'}
@@ -151,11 +160,11 @@ export function WordPathScreen() {
           </ScrollView>
 
           {session.activeStageStatus?.completed ? (
-            <Text style={[styles.stageNote, { color: j.accent }]}>This stage is complete.</Text>
+            <Text style={[styles.stageNote, { color: j.accent }]}>{copy.wordPathStageDone}</Text>
           ) : null}
           {!session.activeStageStatus?.unlocked && session.activeStageStatus ? (
             <Text style={[styles.stageNote, { color: j.soft }]}>
-              Teach every word in the previous stage to unlock this one.
+              {copy.wordPathStageLocked}
             </Text>
           ) : null}
 
@@ -190,15 +199,15 @@ export function WordPathScreen() {
               ) : null}
               <View style={styles.detailMeta}>
                 <Text style={[styles.meta, { color: j.muted }]}>
-                  {`Ranked ${session.items.findIndex((item) => item.lemma === currentItem.lemma) + 1} · ${copy.wordOccurrences(currentItem.occurrences)} · ${currentItem.surahSpread} surahs`}
+                  {`${copy.wordPathRank(session.items.findIndex((item) => item.lemma === currentItem.lemma) + 1)} · ${copy.wordOccurrences(currentItem.occurrences)} · ${copy.wordPathSurahs(currentItem.surahSpread)}`}
                 </Text>
                 {target?.audioUrl ? (
                   <Pressable
                     accessibilityRole="button"
-                    accessibilityLabel="Play example word"
+                    accessibilityLabel={copy.wordPathPlayLabel}
                     onPress={() => void usePlayer.getState().playWord(target.audioUrl!)}
                   >
-                    <Text style={[styles.play, { color: j.accent }]}>Play word</Text>
+                    <Text style={[styles.play, { color: j.accent }]}>{copy.wordPathPlay}</Text>
                   </Pressable>
                 ) : null}
               </View>
@@ -206,7 +215,7 @@ export function WordPathScreen() {
                 <View style={styles.related}>
                   <Text
                     style={[styles.relatedTitle, { color: j.soft }]}
-                  >{`Related forms · ${session.rootLetters}`}</Text>
+                  >{copy.wordPathRelated(session.rootLetters)}</Text>
                   {session.root?.forms
                     .filter((form) => form.lemma && form.lemma !== currentItem.lemma)
                     .slice(0, 6)
@@ -221,7 +230,7 @@ export function WordPathScreen() {
               {session.startError ? (
                 <Text accessibilityRole="alert" style={[styles.errorText, { color: j.error }]}>
                   {session.startErrorCode === 'new_word_daily_cap_reached'
-                    ? 'Daily limit reached. Try again tomorrow or change the limit above.'
+                    ? copy.wordPathLimitTryLater
                     : copy.errorPractice}
                 </Text>
               ) : null}
@@ -229,9 +238,9 @@ export function WordPathScreen() {
                 label={
                   session.startSuccess
                     ? currentItem.state === 'mastered'
-                      ? 'Known'
-                      : 'In your word path'
-                    : 'Start learning this word'
+                      ? copy.lessonKnown
+                      : copy.wordPathInPath
+                    : copy.wordPathStart
                 }
                 variant={session.startSuccess ? 'outline' : 'filled'}
                 disabled={
@@ -246,7 +255,7 @@ export function WordPathScreen() {
           ) : null}
 
           <Text accessibilityRole="header" style={[styles.listHeading, { color: j.ink }]}>
-            {`${stageLabel(session.stage)} · ${session.pathTotal} words`}
+            {copy.wordPathListTitle(session.stage, session.pathTotal)}
           </Text>
           {session.pathError ? (
             <ErrorCard error={session.pathError} message={copy.errorPractice} onRetry={session.retryPath} />
@@ -255,8 +264,8 @@ export function WordPathScreen() {
           {!session.pathLoading && !session.pathError && session.items.length === 0 ? (
             <Text style={[styles.empty, { color: j.soft }]}>
               {session.activeStageStatus?.unlocked
-                ? 'No words are available in this stage yet.'
-                : 'Complete the previous stage to unlock these words.'}
+                ? copy.wordPathNoWords
+                : copy.wordPathNoWordsLocked}
             </Text>
           ) : null}
           {session.items.map((item, index) => {
@@ -290,7 +299,7 @@ export function WordPathScreen() {
                   </Text>
                   {item.state !== 'new' ? (
                     <View
-                      accessibilityLabel={item.state === 'mastered' ? 'Known' : 'Learning'}
+                      accessibilityLabel={item.state === 'mastered' ? copy.lessonKnown : copy.filterLearning}
                       style={[
                         styles.statusDot,
                         { backgroundColor: item.state === 'mastered' ? j.accent : j.soft },
@@ -302,7 +311,7 @@ export function WordPathScreen() {
             );
           })}
           {session.hasMore ? (
-            <ActionButton label="Load more words" variant="tinted" onPress={session.loadMore} />
+            <ActionButton label={copy.wordPathLoadMore} variant="tinted" onPress={session.loadMore} />
           ) : null}
         </ScrollView>
       ) : (
@@ -314,14 +323,14 @@ export function WordPathScreen() {
           {!session.dueLoading && !session.dueError && !dueItem ? (
             <View style={[styles.emptyCard, { backgroundColor: j.card, borderColor: j.cardBorder }]}>
               <Text accessibilityRole="header" style={[styles.listHeading, { color: j.ink }]}>
-                All caught up
+                {copy.wordPathCaughtUp}
               </Text>
-              <Text style={[styles.empty, { color: j.soft }]}>No word reviews are due right now.</Text>
+              <Text style={[styles.empty, { color: j.soft }]}>{copy.wordPathNothingDue}</Text>
             </View>
           ) : null}
           {dueItem ? (
             <View style={[styles.lesson, { backgroundColor: j.card, borderColor: j.cardBorder }]}>
-              <Text style={[styles.reviewProgress, { color: j.muted }]}>{`${session.remainingDue} due`}</Text>
+              <Text style={[styles.reviewProgress, { color: j.muted }]}>{copy.dueCount(session.remainingDue)}</Text>
               <Text accessibilityLanguage="ar" style={[styles.lemma, { color: j.ink }]}>
                 {dueItem.lemma}
               </Text>
@@ -341,15 +350,15 @@ export function WordPathScreen() {
                   {target?.audioUrl ? (
                     <Pressable
                       accessibilityRole="button"
-                      accessibilityLabel="Play example word"
+                      accessibilityLabel={copy.wordPathPlayLabel}
                       onPress={() => void usePlayer.getState().playWord(target.audioUrl!)}
                     >
-                      <Text style={[styles.play, { color: j.accent }]}>Play word</Text>
+                      <Text style={[styles.play, { color: j.accent }]}>{copy.wordPathPlay}</Text>
                     </Pressable>
                   ) : null}
                 </>
               ) : (
-                <ActionButton label="Reveal meaning" variant="tinted" onPress={session.reveal} />
+                <ActionButton label={copy.wordPathReveal} variant="tinted" onPress={session.reveal} />
               )}
               {session.versesLoading && session.revealed ? (
                 <Shimmer width="100%" height={70} radius={12} />
@@ -364,10 +373,10 @@ export function WordPathScreen() {
               {session.saveError ? (
                 <View>
                   <Text accessibilityRole="alert" style={[styles.errorText, { color: j.error }]}>
-                    Couldn’t save this review. Your word has not advanced.
+                    {copy.wordPathSaveError}
                   </Text>
                   <ActionButton
-                    label="Retry save"
+                    label={copy.wordPathRetrySave}
                     variant="tinted"
                     disabled={session.reviewPending}
                     onPress={session.retryRate}
@@ -376,12 +385,12 @@ export function WordPathScreen() {
               ) : session.revealed ? (
                 <View style={styles.ratings}>
                   {RATINGS.map((rating) => (
-                    <View key={rating.value} style={styles.ratingSlot}>
+                    <View key={rating} style={styles.ratingSlot}>
                       <ActionButton
-                        label={`${rating.label} · ${dueItem?.nextIntervals[rating.value] ?? '—'}`}
-                        variant={rating.value === 'good' ? 'filled' : 'outline'}
+                        label={`${ratingLabel(rating)} · ${dueItem?.nextIntervals[rating] ?? '—'}`}
+                        variant={rating === 'good' ? 'filled' : 'outline'}
                         disabled={session.reviewPending}
-                        onPress={() => void session.rate(rating.value)}
+                        onPress={() => void session.rate(rating)}
                       />
                     </View>
                   ))}

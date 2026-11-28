@@ -171,7 +171,7 @@ describe('GrammarHomeSwift', () => {
     // The topic's Arabic term is React Native text in a host, read as Arabic.
     expect(screen.getAllByText('الاِسْم')[0].props.accessibilityLanguage).toBe('ar');
 
-    await press(screen.getByRole('button', { name: new RegExp(`^Topic t2.*${copy.grammarNext}`) }));
+    await press(screen.getByRole('button', { name: new RegExp(`^2, Topic t2.*${copy.grammarNext}`) }));
     expect(router.push).toHaveBeenCalledWith('/practice/grammar-topic?id=t2');
     await press(screen.getByRole('button', { name: `${copy.grammarMixedTitle}, ${copy.grammarMixedBody}` }));
     expect(router.push).toHaveBeenCalledWith('/practice/grammar-drill?mixed=1');
@@ -187,6 +187,45 @@ describe('GrammarHomeSwift', () => {
     expect(screen.queryByText(/boom/)).toBeNull();
     await press(button(copy.grammarRetry));
     expect(refetch).toHaveBeenCalled();
+  });
+});
+
+describe('GrammarHomeSwift as its own screen', () => {
+  it('has a title, a counted subtitle and a way back to Learn', async () => {
+    await act(async () => {
+      render(wrap(<GrammarHomeSwift />));
+    });
+    expect(screen.getByText(copy.grammarHomeTitle)).toBeTruthy();
+    expect(screen.getByText(copy.grammarHomeSub(3))).toBeTruthy();
+    (router.canGoBack as jest.Mock).mockReturnValue(false);
+    await act(async () => {
+      fireEvent.press(screen.getByRole('button', { name: copy.readerBack }));
+    });
+    expect(router.replace).toHaveBeenCalledWith('/learn');
+    (router.canGoBack as jest.Mock).mockReturnValue(true);
+    await act(async () => {
+      fireEvent.press(screen.getByRole('button', { name: copy.readerBack }));
+    });
+    expect(router.back).toHaveBeenCalledTimes(1);
+  });
+
+  it('numbers the topics in the order they are taught, across both levels', async () => {
+    await act(async () => {
+      render(wrap(<GrammarHomeSwift />));
+    });
+    expect(within(screen.getByTestId('grammar-topic-t1')).getByText('1')).toBeTruthy();
+    expect(within(screen.getByTestId('grammar-topic-t2')).getByText('2')).toBeTruthy();
+    expect(within(screen.getByTestId('grammar-topic-t3')).getByText('3')).toBeTruthy();
+  });
+
+  it('keeps the title and the way back, with no count, while topics load or fail', async () => {
+    (useGrammarCatalog as jest.Mock).mockReturnValue({ data: undefined, error: new Error('x'), refetch: jest.fn() });
+    await act(async () => {
+      render(wrap(<GrammarHomeSwift />));
+    });
+    expect(screen.getByText(copy.grammarHomeTitle)).toBeTruthy();
+    expect(screen.getByRole('button', { name: copy.readerBack })).toBeTruthy();
+    expect(screen.queryByText(/topic/)).toBeNull();
   });
 });
 
@@ -377,6 +416,9 @@ describe('GrammarDrillSwift phases', () => {
     expect(screen.getByText(copy.grammarScore(1, 2))).toBeTruthy();
     expect(screen.getByText(copy.grammarRevisit)).toBeTruthy();
     expect(screen.getByText(mc.prompt)).toBeTruthy();
+    // No figure the app cannot back up: the old card multiplied the score by 280.
+    expect(screen.queryByText(/reinforced/)).toBeNull();
+    expect(screen.queryByText(/what changed/i)).toBeNull();
     expect(screen.queryByText(tap.prompt)).toBeNull();
 
     expect(screen.getByText(copy.grammarUnsaved(2))).toBeTruthy();

@@ -361,6 +361,231 @@
   "rootMeanings": "Root meanings",
   "rootNoForms": "No forms found",
   "rootNoFormsBody": "There are no recorded occurrences for this root yet.",
+  "wordsHomeTitle": "Words",
+  "wordsHomeSub": "The words of the Quran, a few at a time",
+  "quickPracticeBody": "See the word, choose its meaning.",
+  "learnIntro": "{stages, plural, one {# stage} other {# stages}}, {lessons, plural, one {# short lesson} other {# short lessons}}. Each one opens real ayat you can then understand.",
+  "@learnIntro": {
+    "placeholders": {
+      "lessons": {},
+      "stages": {}
+    }
+  },
+  "learnWordsTile": "Words",
+  "learnWordsTileSub": "Quick practice",
+  "learnGrammarTile": "Grammar",
+  "learnGrammarTileSub": "{n, plural, one {# topic} other {# topics}}",
+  "@learnGrammarTileSub": {
+    "placeholders": {
+      "n": {}
+    }
+  },
+  "grammarHomeTitle": "Grammar",
+  "grammarHomeSub": "{n, plural, one {# topic} other {# topics}}, one small rule at a time",
+  "@grammarHomeSub": {
+    "placeholders": {
+      "n": {}
+    }
+  },
+  "lessonTeachStep": "Learn · {n} of {total}",
+  "@lessonTeachStep": {
+    "placeholders": {
+      "n": {},
+      "total": {}
+    }
+  },
+  "lessonPracticeStep": "Practise · {n} of {total}",
+  "@lessonPracticeStep": {
+    "placeholders": {
+      "n": {},
+      "total": {}
+    }
+  },
+  "lessonReadStep": "Now read it in an ayah",
+  "lessonReadBody": "{ref}. The gold words are the ones you just learned.",
+  "@lessonReadBody": {
+    "placeholders": {
+      "ref": {}
+    }
+  },
+  "lessonRoot": "Root",
+  "lessonRootOccurs": "Words from this root appear {n, plural, one {# time} other {# times}} in the Quran.",
+  "@lessonRootOccurs": {
+    "placeholders": {
+      "n": {}
+    }
+  },
+  "lessonNextWord": "Next word",
+  "lessonStartPractice": "Start practice",
+  "lessonReadInAyah": "Read it in an ayah",
+  "lessonComplete": "Complete lesson",
+  "lessonSaving": "Saving…",
+  "lessonNotFound": "Lesson not found.",
+  "lessonListen": "Listen to {ref}",
+  "@lessonListen": {
+    "placeholders": {
+      "ref": {}
+    }
+  },
+  "lessonPause": "Pause recitation",
+  "lessonKnown": "Known",
+  "lessonUpcoming": "Upcoming",
+  "lessonLearnedHere": "Learned in this lesson",
+  "lessonPreviewWord": "Preview word",
+  "lessonSaveError": "Couldn't save your lesson. Try again.",
+  "lessonProgressLabel": "Step {n} of {total}",
+  "@lessonProgressLabel": {
+    "placeholders": {
+      "n": {},
+      "total": {}
+    }
+  },
+  "lessonCompleteTitle": "Lesson complete",
+  "lessonCompletePlace": "Lesson {n} of {total} in {stage}.",
+  "@lessonCompletePlace": {
+    "placeholders": {
+      "n": {},
+      "stage": {},
+      "total": {}
+    }
+  },
+  "lessonAyatOpen": "{n, plural, one {This ayah is now open to you.} other {These # ayat are now open to you.}}",
+  "@lessonAyatOpen": {
+    "placeholders": {
+      "n": {}
+    }
+  },
+  "lessonItemsAdded": "{n, plural, one {# word added to your review} other {# words added to your review}}",
+  "@lessonItemsAdded": {
+    "placeholders": {
+      "n": {}
+    }
+  },
+  "lessonOccurrences": "{n, plural, one {# place in the Quran} other {# places in the Quran}}",
+  "@lessonOccurrences": {
+    "placeholders": {
+      "n": {}
+    }
+  },
+  "readSurah": "Read {ref}",
+  "@readSurah": {
+    "placeholders": {
+      "ref": {}
+    }
+  },
+  "backToLessons": "Back to lessons",
+  "quizNotQuite": "Not quite",
+  "quizRightAnswer": "Right answer: {answer}",
+  "@quizRightAnswer": {
+    "placeholders": {
+      "answer": {}
+    }
+  },
+  "wordPathIntro": "Learn the most frequent words of the Qur’an, grouped by root and ranked by use.",
+  "wordPathNewLeft": "{n, plural, one {# new word left today} other {# new words left today}}",
+  "@wordPathNewLeft": {
+    "placeholders": {
+      "n": {}
+    }
+  },
+  "wordPathPerDay": "New words per day",
+  "wordPathPerDayLess": "Fewer new words per day",
+  "wordPathPerDayMore": "More new words per day",
+  "wordPathLimitError": "Couldn’t update your daily word limit.",
+  "wordPathLimitReached": "Daily limit reached. Change the limit above or continue tomorrow.",
+  "wordPathLimitTryLater": "Daily limit reached. Try again tomorrow or change the limit above.",
+  "wordPathStage": "First {n, number}",
+  "@wordPathStage": {
+    "placeholders": {
+      "n": {}
+    }
+  },
+  "wordPathLocked": "Locked",
+  "wordPathStageDone": "This stage is complete.",
+  "wordPathStageLocked": "Teach every word in the previous stage to unlock this one.",
+  "wordPathRank": "Ranked {n, number}",
+  "@wordPathRank": {
+    "placeholders": {
+      "n": {}
+    }
+  },
+  "wordPathSurahs": "{n, plural, one {# surah} other {# surahs}}",
+  "@wordPathSurahs": {
+    "placeholders": {
+      "n": {}
+    }
+  },
+  "wordPathPlayLabel": "Play example word",
+  "wordPathPlay": "Play word",
+  "wordPathRelated": "Related forms · {root}",
+  "@wordPathRelated": {
+    "placeholders": {
+      "root": {}
+    }
+  },
+  "wordPathInPath": "In your word path",
+  "wordPathStart": "Start learning this word",
+  "wordPathListTitle": "First {stage, number} · {total, plural, one {# word} other {# words}}",
+  "@wordPathListTitle": {
+    "placeholders": {
+      "stage": {},
+      "total": {}
+    }
+  },
+  "wordPathNoWords": "No words are available in this stage yet.",
+  "wordPathNoWordsLocked": "Complete the previous stage to unlock these words.",
+  "wordPathLoadMore": "Load more words",
+  "wordPathCaughtUp": "All caught up",
+  "wordPathNothingDue": "No word reviews are due right now.",
+  "wordPathReveal": "Reveal meaning",
+  "wordPathSaveError": "Couldn’t save this review. Your word has not advanced.",
+  "wordPathRetrySave": "Retry save",
+  "wordPathReviewCount": "Review due · {n, number}",
+  "@wordPathReviewCount": {
+    "placeholders": {
+      "n": {}
+    }
+  },
+  "wordRateAgain": "Again",
+  "wordRateHard": "Hard",
+  "wordRateGood": "Good",
+  "wordRateEasy": "Easy",
+  "stageNumber": "Stage {n}",
+  "@stageNumber": {
+    "placeholders": {
+      "n": {}
+    }
+  },
+  "stageProgress": "{done} of {total}",
+  "@stageProgress": {
+    "placeholders": {
+      "done": {},
+      "total": {}
+    }
+  },
+  "stageDone": "Stage complete",
+  "startHere": "Start here",
+  "lessonMinutes": "{n, plural, one {# minute} other {# minutes}}",
+  "@lessonMinutes": {
+    "placeholders": {
+      "n": {}
+    }
+  },
+  "startLesson": "Start lesson",
+  "lessonDone": "Done",
+  "lessonNext": "Next",
+  "learnNoLessons": "Lessons couldn't load",
+  "learnProgressError": "Couldn't load your progress",
+  "learnAddProfile": "Add a profile to keep your lessons and progress.",
+  "guestTryEyebrow": "Try free · no account needed",
+  "guestTryTitle": "Experience Quranic Arabic",
+  "guestTryBody": "Try your first interactive lesson before creating a free account.",
+  "guestTryLesson": "Try lesson 1: {title}",
+  "@guestTryLesson": {
+    "placeholders": {
+      "title": {}
+    }
+  },
   "seeRootWords": "See all {n} {n, plural, one {word} other {words}} from this root",
   "@seeRootWords": {
     "placeholders": {
@@ -1238,9 +1463,6 @@
   "nextUpReviewCta": "Start review",
   "nextUpContinue": "Continue your Word path",
   "nextUpContinueCta": "Continue",
-  "morePracticeLabel": "More practice",
-  "quickMeaning": "Quick meaning practice",
-  "listenQuestions": "Listen",
   "quizScoreLine": "{correct} of {total} correct",
   "@quizScoreLine": {
     "placeholders": {
@@ -1295,9 +1517,6 @@
   "filterMastered": "Mastered",
   "filterWordsLabel": "Filter words",
   "quizSaveFailed": "Couldn't save this answer",
-  "practiceWords": "Words",
-  "practiceGrammar": "Grammar",
-  "practiceSideLabel": "What to practise",
   "grammarMixedTitle": "Mixed practice",
   "grammarMixedBody": "10 questions across topics you've started",
   "grammarMixedNone": "Try a topic first, then come back here for a mix of everything you've started.",

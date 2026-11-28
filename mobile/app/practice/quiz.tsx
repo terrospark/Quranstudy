@@ -11,7 +11,7 @@ import type { QuizMode } from '../../src/api/vocab';
 
 const MODES: readonly QuizMode[] = ['meaning', 'word', 'audio', 'review'];
 const toInt = (s: string | undefined) => (s && /^\d+$/.test(s) ? Number(s) : undefined);
-const close = () => (router.canGoBack() ? router.back() : router.replace('/memorize'));
+const close = () => (router.canGoBack() ? router.back() : router.replace('/learn'));
 
 function Nothing() {
   const j = useJariya();

@@ -97,4 +97,72 @@ describe('useLessonSession', () => {
 
     expect(result.current.phase).toBe('done');
   });
+
+  const finishLesson = async (curriculum: object, completeResponse: object) => {
+    (useActiveLearnerId as jest.Mock).mockReturnValue('L1');
+    (api as jest.Mock).mockImplementation(async (path: string) => {
+      if (path === '/v1/quran-lessons') return curriculum;
+      if (path.endsWith('/complete')) return completeResponse;
+      return {};
+    });
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={qc}>{children}</QueryClientProvider>
+    );
+    const { result } = await renderHook(() => useLessonSession({ lessonId: 'stage1-lesson-1', onDone: jest.fn() }), { wrapper });
+    await waitFor(() => expect(result.current.phase).toBe('teach'));
+    while (result.current.phase === 'teach') {
+      await act(async () => { asPhase(result.current, 'teach').next(); });
+    }
+    await act(async () => { asPhase(result.current, 'practice').pick(1); });
+    await act(async () => { asPhase(result.current, 'practice').next(); });
+    await act(async () => { asPhase(result.current, 'apply').complete(); });
+    await waitFor(() => expect(result.current.phase).toBe('done'));
+    return asPhase(result.current, 'done');
+  };
+  const withTeach = (teach: object[]) => ({
+    ...CURRICULUM,
+    lessons: [{ ...CURRICULUM.lessons[0], teach }, { ...CURRICULUM.lessons[0], id: 'stage1-lesson-2', order: 2 }],
+  });
+  const word = CURRICULUM.lessons[0].teach[0];
+
+  it('makes up no occurrence count when neither the server nor the lesson carries one', async () => {
+    const done = await finishLesson(CURRICULUM, { completedIds: ['stage1-lesson-1'] });
+    expect(done.occurrences).toBeNull();
+    expect(done.itemsAdded).toBeNull();
+    expect(done.place).toEqual({ n: 1, total: 1, stage: 'Foundations' });
+  });
+
+  it('adds up the real counts the lesson carries, once per root', async () => {
+    const done = await finishLesson(
+      withTeach([
+        { ...word, root: 'ح م د', rootOccurrences: 12 },
+        { ...word, id: 't2', root: 'ح م د', rootOccurrences: 12 },
+        { ...word, id: 't3', root: 'ر ب ب', rootOccurrences: 30 },
+        { ...word, id: 't4' },
+      ]),
+      { completedIds: ['stage1-lesson-1'] },
+    );
+    expect(done.occurrences).toBe(42);
+    expect(done.itemsAdded).toBeNull();
+    expect(done.place).toEqual({ n: 1, total: 2, stage: 'Foundations' });
+  });
+
+  it("uses the server's numbers when it sends them", async () => {
+    const done = await finishLesson(CURRICULUM, {
+      completedIds: ['stage1-lesson-1'],
+      impact: { corpusOccurrences: 77, rootsUnlocked: [], itemsEnrolled: 3 },
+    });
+    expect(done.occurrences).toBe(77);
+    expect(done.itemsAdded).toBe(3);
+  });
+
+  it('says nothing was added when the server enrolled none, and shows no zero count', async () => {
+    const done = await finishLesson(CURRICULUM, {
+      completedIds: ['stage1-lesson-1'],
+      impact: { corpusOccurrences: 0, rootsUnlocked: [], itemsEnrolled: 0 },
+    });
+    expect(done.occurrences).toBeNull();
+    expect(done.itemsAdded).toBeNull();
+  });
 });

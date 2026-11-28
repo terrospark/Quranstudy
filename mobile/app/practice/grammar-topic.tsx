@@ -3,7 +3,7 @@ import { GrammarTopicScreen } from '../../src/features/grammar/GrammarTopicScree
 import { GrammarTopicSwift } from '../../src/features/grammar/swift/GrammarTopicSwift';
 import { swiftUIScreens } from '../../src/ui/swift/available';
 
-const back = () => (router.canGoBack() ? router.back() : router.replace('/memorize'));
+const back = () => (router.canGoBack() ? router.back() : router.replace('/learn' as never));
 const practise = (id: string) => router.push(`/practice/grammar-drill?topic=${encodeURIComponent(id)}`);
 
 /** A grammar topic (`?id=`): SwiftUI on iOS, React Native elsewhere. */

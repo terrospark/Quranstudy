@@ -22,18 +22,15 @@ interface HeaderProps {
   onQuick: () => void;
 }
 
-/** The vocabulary heading, a start-here note for a new Learner, and Custom/Quick practice. The word count lives on the Words card. */
+/** Quick practice first, with Custom practice beside it and a start-here note for a new Learner. The word count lives on the Words card. */
 export function VocabHeader({ summary, error, onRetry, onCustom, onQuick }: HeaderProps) {
   const j = useJariya();
   return (
     <View style={styles.header}>
-      <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.title, { color: j.ink }]}>
-        Vocabulary practice
-      </Text>
       {summary ? null : error ? (
         <ErrorCard error={error} message={copy.errorPractice} onRetry={onRetry} />
       ) : (
-        <View accessible accessibilityLabel="Loading" accessibilityRole="progressbar" style={styles.progressSummary}>
+        <View accessible accessibilityLabel={copy.grammarLoading} accessibilityRole="progressbar" style={styles.progressSummary}>
           <Shimmer width="100%" height={4} radius={2} />
         </View>
       )}
@@ -45,14 +42,17 @@ export function VocabHeader({ summary, error, onRetry, onCustom, onQuick }: Head
           onAction={() => router.push('/read')}
         />
       ) : null}
-      <View style={styles.buttons}>
-        <View style={styles.buttonSlot}>
-          <ActionButton label={copy.customPractice} variant="tinted" onPress={onCustom} />
+      <Card style={styles.hero}>
+        <Text style={[styles.heroBody, { color: j.soft }]}>{copy.quickPracticeBody}</Text>
+        <View style={styles.buttons}>
+          <View style={styles.buttonSlot}>
+            <ActionButton label={copy.quickPractice} variant="filled" onPress={onQuick} />
+          </View>
+          <View style={styles.buttonSlot}>
+            <ActionButton label={copy.customPractice} variant="tinted" onPress={onCustom} />
+          </View>
         </View>
-        <View style={styles.buttonSlot}>
-          <ActionButton label={copy.quickPractice} variant="tinted" onPress={onQuick} />
-        </View>
-      </View>
+      </Card>
     </View>
   );
 }
@@ -153,7 +153,8 @@ export function PracticeRows({ summary, dueCount, onWords, onAudio, onReview, on
 
 const styles = StyleSheet.create({
   header: { paddingHorizontal: 20, gap: 12, alignItems: 'center' },
-  title: { fontFamily: 'Fraunces-SemiBold', fontSize: 20, alignSelf: 'flex-start' },
+  hero: { alignSelf: 'stretch', padding: 18, gap: 12 },
+  heroBody: { fontFamily: 'Inter-Medium', fontSize: 15, lineHeight: 22 },
   progressSummary: { width: '100%', gap: 8, paddingVertical: 4 },
   progressTrack: { height: 4, width: '100%', overflow: 'hidden', borderRadius: 2 },
   progressFill: { height: '100%', borderRadius: 2 },

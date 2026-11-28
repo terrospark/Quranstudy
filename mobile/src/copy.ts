@@ -321,6 +321,215 @@ export const copy = Object.freeze({
   get rootNoFormsBody() {
     return t("rootNoFormsBody");
   },
+  learnIntro: (stages: number, lessons: number) => t("learnIntro", { stages, lessons }),
+  get learnWordsTile() {
+    return t("learnWordsTile");
+  },
+  get learnWordsTileSub() {
+    return t("learnWordsTileSub");
+  },
+  get learnGrammarTile() {
+    return t("learnGrammarTile");
+  },
+  learnGrammarTileSub: (n: number) => t("learnGrammarTileSub", { n }),
+  get grammarHomeTitle() {
+    return t("grammarHomeTitle");
+  },
+  grammarHomeSub: (n: number) => t("grammarHomeSub", { n }),
+  lessonTeachStep: (n: number, total: number) => t("lessonTeachStep", { n, total }),
+  lessonPracticeStep: (n: number, total: number) => t("lessonPracticeStep", { n, total }),
+  get lessonReadStep() {
+    return t("lessonReadStep");
+  },
+  lessonReadBody: (ref: string) => t("lessonReadBody", { ref }),
+  get lessonRoot() {
+    return t("lessonRoot");
+  },
+  lessonRootOccurs: (n: number) => t("lessonRootOccurs", { n }),
+  get lessonNextWord() {
+    return t("lessonNextWord");
+  },
+  get lessonStartPractice() {
+    return t("lessonStartPractice");
+  },
+  get lessonReadInAyah() {
+    return t("lessonReadInAyah");
+  },
+  get lessonComplete() {
+    return t("lessonComplete");
+  },
+  get lessonSaving() {
+    return t("lessonSaving");
+  },
+  get lessonNotFound() {
+    return t("lessonNotFound");
+  },
+  lessonListen: (ref: string) => t("lessonListen", { ref }),
+  get lessonPause() {
+    return t("lessonPause");
+  },
+  get lessonKnown() {
+    return t("lessonKnown");
+  },
+  get lessonUpcoming() {
+    return t("lessonUpcoming");
+  },
+  get lessonLearnedHere() {
+    return t("lessonLearnedHere");
+  },
+  get lessonPreviewWord() {
+    return t("lessonPreviewWord");
+  },
+  get lessonSaveError() {
+    return t("lessonSaveError");
+  },
+  lessonProgressLabel: (n: number, total: number) => t("lessonProgressLabel", { n, total }),
+  get lessonCompleteTitle() {
+    return t("lessonCompleteTitle");
+  },
+  lessonCompletePlace: (n: number, total: number, stage: string) => t("lessonCompletePlace", { n, total, stage }),
+  lessonAyatOpen: (n: number) => t("lessonAyatOpen", { n }),
+  lessonItemsAdded: (n: number) => t("lessonItemsAdded", { n }),
+  lessonOccurrences: (n: number) => t("lessonOccurrences", { n }),
+  readSurah: (ref: string) => t("readSurah", { ref }),
+  get backToLessons() {
+    return t("backToLessons");
+  },
+  get quizNotQuite() {
+    return t("quizNotQuite");
+  },
+  quizRightAnswer: (answer: string) => t("quizRightAnswer", { answer }),
+  get wordPathIntro() {
+    return t("wordPathIntro");
+  },
+  wordPathNewLeft: (n: number) => t("wordPathNewLeft", { n }),
+  get wordPathPerDay() {
+    return t("wordPathPerDay");
+  },
+  get wordPathPerDayLess() {
+    return t("wordPathPerDayLess");
+  },
+  get wordPathPerDayMore() {
+    return t("wordPathPerDayMore");
+  },
+  get wordPathLimitError() {
+    return t("wordPathLimitError");
+  },
+  get wordPathLimitReached() {
+    return t("wordPathLimitReached");
+  },
+  get wordPathLimitTryLater() {
+    return t("wordPathLimitTryLater");
+  },
+  wordPathStage: (n: number) => t("wordPathStage", { n }),
+  get wordPathLocked() {
+    return t("wordPathLocked");
+  },
+  get wordPathStageDone() {
+    return t("wordPathStageDone");
+  },
+  get wordPathStageLocked() {
+    return t("wordPathStageLocked");
+  },
+  wordPathRank: (n: number) => t("wordPathRank", { n }),
+  wordPathSurahs: (n: number) => t("wordPathSurahs", { n }),
+  get wordPathPlayLabel() {
+    return t("wordPathPlayLabel");
+  },
+  get wordPathPlay() {
+    return t("wordPathPlay");
+  },
+  wordPathRelated: (root: string) => t("wordPathRelated", { root }),
+  get wordPathInPath() {
+    return t("wordPathInPath");
+  },
+  get wordPathStart() {
+    return t("wordPathStart");
+  },
+  wordPathListTitle: (stage: number, total: number) => t("wordPathListTitle", { stage, total }),
+  get wordPathNoWords() {
+    return t("wordPathNoWords");
+  },
+  get wordPathNoWordsLocked() {
+    return t("wordPathNoWordsLocked");
+  },
+  get wordPathLoadMore() {
+    return t("wordPathLoadMore");
+  },
+  get wordPathCaughtUp() {
+    return t("wordPathCaughtUp");
+  },
+  get wordPathNothingDue() {
+    return t("wordPathNothingDue");
+  },
+  get wordPathReveal() {
+    return t("wordPathReveal");
+  },
+  get wordPathSaveError() {
+    return t("wordPathSaveError");
+  },
+  get wordPathRetrySave() {
+    return t("wordPathRetrySave");
+  },
+  wordPathReviewCount: (n: number) => t("wordPathReviewCount", { n }),
+  get wordRateAgain() {
+    return t("wordRateAgain");
+  },
+  get wordRateHard() {
+    return t("wordRateHard");
+  },
+  get wordRateGood() {
+    return t("wordRateGood");
+  },
+  get wordRateEasy() {
+    return t("wordRateEasy");
+  },
+  stageNumber: (n: number) => t("stageNumber", { n }),
+  stageProgress: (done: number, total: number) => t("stageProgress", { done, total }),
+  get stageDone() {
+    return t("stageDone");
+  },
+  get startHere() {
+    return t("startHere");
+  },
+  lessonMinutes: (n: number) => t("lessonMinutes", { n }),
+  get startLesson() {
+    return t("startLesson");
+  },
+  get lessonDone() {
+    return t("lessonDone");
+  },
+  get lessonNext() {
+    return t("lessonNext");
+  },
+  get learnNoLessons() {
+    return t("learnNoLessons");
+  },
+  get learnProgressError() {
+    return t("learnProgressError");
+  },
+  get learnAddProfile() {
+    return t("learnAddProfile");
+  },
+  get guestTryEyebrow() {
+    return t("guestTryEyebrow");
+  },
+  get guestTryTitle() {
+    return t("guestTryTitle");
+  },
+  get guestTryBody() {
+    return t("guestTryBody");
+  },
+  guestTryLesson: (title: string) => t("guestTryLesson", { title }),
+  get wordsHomeTitle() {
+    return t("wordsHomeTitle");
+  },
+  get wordsHomeSub() {
+    return t("wordsHomeSub");
+  },
+  get quickPracticeBody() {
+    return t("quickPracticeBody");
+  },
   seeRootWords: (n: number) => t("seeRootWords", { n }),
   get ayahLoadFailed() {
     return t("ayahLoadFailed");
@@ -1570,15 +1779,6 @@ export const copy = Object.freeze({
   get nextUpContinueCta() {
     return t("nextUpContinueCta");
   },
-  get morePracticeLabel() {
-    return t("morePracticeLabel");
-  },
-  get quickMeaning() {
-    return t("quickMeaning");
-  },
-  get listenQuestions() {
-    return t("listenQuestions");
-  },
   quizScoreLine: (correct: number, total: number) =>
     t("quizScoreLine", { correct, total }),
   quizMasteredLine: (n: number) => t("quizMasteredLine", { n }),
@@ -1652,15 +1852,6 @@ export const copy = Object.freeze({
   },
   get quizSaveFailed() {
     return t("quizSaveFailed");
-  },
-  get practiceWords() {
-    return t("practiceWords");
-  },
-  get practiceGrammar() {
-    return t("practiceGrammar");
-  },
-  get practiceSideLabel() {
-    return t("practiceSideLabel");
   },
   get grammarMixedTitle() {
     return t("grammarMixedTitle");

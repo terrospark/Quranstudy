@@ -1,33 +1,27 @@
-import { router } from 'expo-router';
-import { Picker, Text } from '@expo/ui/swift-ui';
-import { accessibilityLabel, foregroundStyle, pickerStyle, tag } from '@expo/ui/swift-ui/modifiers';
+import { Text } from '@expo/ui/swift-ui';
+import { foregroundStyle } from '@expo/ui/swift-ui/modifiers';
+import { useGrammarCatalog } from '../../api/grammar';
 import { useActiveLearnerId, useMe } from '../../api/queries';
 import { useVocabSummary } from '../../api/vocab';
-import { LessonsSectionSwift } from '../../features/lessons/swift/LessonsSectionSwift';
-import { TodaysPracticeHeroSwift } from '../../features/lessons/swift/TodaysPracticeHeroSwift';
 import { copy } from '../../copy';
-import { GrammarHomeSwift } from '../../features/grammar/swift/GrammarHomeSwift';
+import { LearnPathListSwift } from '../../features/lessons/swift/LearnPathListSwift';
+import { useLearnPath } from '../../features/lessons/useLearnPath';
 import { haptics } from '../../haptics';
-import { usePracticeSide, type PracticeSide } from '../../state/practiceSide';
 import { useJariya } from '../../theme/theme';
 import { SwiftCard, SwiftError, SwiftScreen, ProfileToolbarButton, swiftFont } from '../../ui/swift';
-import { PracticeHeaderSwift } from '../practice/PracticeHeaderSwift';
-import { PracticeListSwift } from '../practice/PracticeListSwift';
 
-/**
- * The Learn tab as a SwiftUI screen: vocabulary stats, one due-aware "Next up" action, the Word
- * path and the rest of the practice list. Memorize lives on its own screen (/memorize).
- */
+/** The Learn tab as a SwiftUI screen: the whole lesson path, with Words and Grammar one tap away. */
 export function LearnSwift() {
   const j = useJariya();
-  const side = usePracticeSide((s) => s.side);
-  const setSide = usePracticeSide((s) => s.setSide);
   const me = useMe();
   const learnerId = useActiveLearnerId();
   const vocab = useVocabSummary(learnerId);
+  const view = useLearnPath();
+  const topics = useGrammarCatalog().data?.topics.length ?? null;
 
   const refresh = async () => {
     haptics.refresh();
+    view.retry();
     await Promise.allSettled(learnerId ? [vocab.refetch()] : [me.refetch()]);
   };
   const trailing = <ProfileToolbarButton />;
@@ -43,7 +37,7 @@ export function LearnSwift() {
     return (
       <SwiftScreen title={copy.tabLearn} column="narrow" trailing={trailing} onRefresh={refresh} testID="learn-swift">
         <SwiftCard>
-          <Text modifiers={[swiftFont('ui', 15), foregroundStyle(j.soft)]}>Add a profile in Family to track memorization.</Text>
+          <Text modifiers={[swiftFont('ui', 15), foregroundStyle(j.soft)]}>{copy.learnAddProfile}</Text>
         </SwiftCard>
       </SwiftScreen>
     );
@@ -51,35 +45,7 @@ export function LearnSwift() {
 
   return (
     <SwiftScreen title={copy.tabLearn} column="narrow" trailing={trailing} onRefresh={refresh} testID="learn-swift">
-      <TodaysPracticeHeroSwift />
-      <Picker
-        label={copy.practiceSideLabel}
-        selection={side}
-        onSelectionChange={(v) => {
-          void haptics.select();
-          setSide(v as PracticeSide);
-        }}
-        modifiers={[pickerStyle('segmented'), accessibilityLabel(copy.practiceSideLabel)]}
-      >
-        <Text modifiers={[tag('words'), swiftFont('uiMedium', 14)]}>{copy.practiceWords}</Text>
-        <Text modifiers={[tag('grammar'), swiftFont('uiMedium', 14)]}>{copy.practiceGrammar}</Text>
-      </Picker>
-      {side === 'grammar' ? (
-        <GrammarHomeSwift />
-      ) : (
-        <>
-          <LessonsSectionSwift />
-          <PracticeHeaderSwift summary={vocab.data} error={vocab.error} onRetry={() => void vocab.refetch()} />
-          <PracticeListSwift
-            summary={vocab.data}
-            onWords={() => router.push('/practice/words')}
-            onAudio={() => router.push('/practice/length?mode=audio')}
-            onQuick={() => router.push('/practice/length?mode=meaning')}
-            onWordsBySurah={() => router.push('/practice/surah')}
-            onWordPath={() => router.push('/practice/word-path')}
-          />
-        </>
-      )}
+      <LearnPathListSwift view={view} topicCount={topics} />
     </SwiftScreen>
   );
 }

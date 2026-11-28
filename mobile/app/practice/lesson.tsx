@@ -3,7 +3,7 @@ import { QuranLessonScreen } from '../../src/features/lessons/QuranLessonScreen'
 import { QuranLessonSwift } from '../../src/features/lessons/swift/QuranLessonSwift';
 import { swiftUIScreens } from '../../src/ui/swift/available';
 
-const close = () => (router.canGoBack() ? router.back() : router.replace('/memorize'));
+const close = () => (router.canGoBack() ? router.back() : router.replace('/learn'));
 
 export default function PracticeLessonRoute() {
   const { id } = useLocalSearchParams<{ id?: string }>();

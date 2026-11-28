@@ -141,7 +141,7 @@ describe('Memorize tab', () => {
     expect(screen.queryByRole('button', { name: 'Custom practice' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Quick practice' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Words by surah' })).toBeNull();
-    expect(screen.queryByRole('radio', { name: copy.practiceGrammar })).toBeNull();
+    expect(screen.queryByRole('radio', { name: copy.learnGrammarTile })).toBeNull();
   });
 
   it('mounts the sky on the tab’s first focus, not before', async () => {
