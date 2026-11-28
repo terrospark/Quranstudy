@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import Read from '../../app/(tabs)/read';
 import { router, useIsFocused } from 'expo-router';
@@ -87,6 +88,20 @@ it('switches between grouped surahs and juz starts', async () => {
   expect(router.push).toHaveBeenCalledWith('/reader/1?verse=1');
   await fireEvent.press(screen.getByRole('tab', { name: 'Surahs' }));
   expect(screen.getByText('Al-Fatihah')).toBeTruthy();
+});
+
+it('draws each surah as the prototype: a number square, the name, and the Arabic name in Amiri', async () => {
+  await render(
+    <SafeAreaProvider initialMetrics={{ frame, insets }}>
+      <Read />
+    </SafeAreaProvider>,
+  );
+  const squares = screen.getAllByTestId('surah-number');
+  expect(squares.length).toBeGreaterThan(0);
+  const square = StyleSheet.flatten(squares[0].props.style);
+  expect(square).toMatchObject({ width: 44, height: 44, borderRadius: 14 });
+  const arabic = screen.getAllByText('الفاتحة')[0];
+  expect(StyleSheet.flatten(arabic.props.style)).toMatchObject({ fontFamily: 'AmiriQuran', fontSize: 22 });
 });
 
 it('shows real recent reads and opens the saved reading position', async () => {

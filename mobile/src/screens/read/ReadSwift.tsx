@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Divider, HStack, Image, LazyVStack, Picker, Spacer, Text, VStack } from '@expo/ui/swift-ui';
-import { foregroundStyle, lineLimit, padding, pickerStyle, tag } from '@expo/ui/swift-ui/modifiers';
+import { background, clipShape, font, foregroundStyle, frame, lineLimit, padding, pickerStyle, tag } from '@expo/ui/swift-ui/modifiers';
 import { useDailyPortionHistory } from '../../api/family';
 import { useVerseByKey } from '../../api/hifz';
 import { useActiveLearnerId, useChapters, useJuzs, useDailyPortion } from '../../api/queries';
@@ -69,15 +69,24 @@ function SurahGroupSwift({
                       ),
                     ]}
                   >
+                    <Text
+                      testID="surah-number"
+                      modifiers={[
+                        swiftFont('uiSemiBold', 15),
+                        foregroundStyle(j.tintInk),
+                        frame({ width: 44, height: 44 }),
+                        background(j.tintFill),
+                        clipShape('roundedRectangle', 14),
+                      ]}
+                    >
+                      {String(chapter.id)}
+                    </Text>
                     <VStack alignment="leading" spacing={3}>
-                      <HStack spacing={8} alignment="center">
-                        <Text modifiers={[swiftFont('uiSemiBold', 16), foregroundStyle(j.ink)]}>{`${chapter.id}. ${chapter.nameSimple}`}</Text>
-                        <Text modifiers={[foregroundStyle(j.ink)]}>{chapter.nameArabic}</Text>
-                      </HStack>
-                      <Text modifiers={[swiftFont('ui', 13), foregroundStyle(j.goldText)]}>{surahDescriptor(chapter)}</Text>
+                      <Text modifiers={[swiftFont('uiSemiBold', 16), foregroundStyle(j.ink)]}>{chapter.nameSimple}</Text>
+                      <Text modifiers={[swiftFont('ui', 13), foregroundStyle(j.muted)]}>{surahDescriptor(chapter)}</Text>
                     </VStack>
                     <Spacer />
-                    <Text modifiers={[swiftFont('uiMedium', 13), foregroundStyle(j.soft)]}>{String(chapter.firstPage)}</Text>
+                    <Text modifiers={[font({ family: 'AmiriQuran-Regular', size: 22 }), foregroundStyle(j.accent)]}>{chapter.nameArabic}</Text>
                   </HStack>
                   {index < chapters.length - 1 ? <Divider /> : null}
                 </VStack>

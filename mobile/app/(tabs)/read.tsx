@@ -240,7 +240,7 @@ function SurahGroups({ chapters, juzs }: { chapters: Chapter[]; juzs: Juz[] }) {
               <Text style={[styles.chevron, { color: j.soft }]}>{isCollapsed ? '›' : '⌄'}</Text>
             </Pressable>
             {!isCollapsed && (
-              <Glass radius={18} style={styles.groupCard} testID={`surah-group-${group.juz}`}>
+              <Glass radius={24} style={styles.groupCard} testID={`surah-group-${group.juz}`}>
                 {group.chapters.map((chapter, index) => (
                   <View key={chapter.id}>
                     {index > 0 && <View style={[styles.divider, { backgroundColor: j.glassEdge }]} />}
@@ -253,14 +253,8 @@ function SurahGroups({ chapters, juzs }: { chapters: Chapter[]; juzs: Juz[] }) {
                       }}
                       style={({ pressed }) => [styles.surahRow, pressed && { opacity: 0.72 }]}
                     >
-                      <View style={styles.medallionWrap}>
-                        <View
-                          style={[
-                            styles.medallionDiamond,
-                            { borderColor: j.goldBadge, backgroundColor: j.goldFaint },
-                          ]}
-                        />
-                        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.medallionNum, { color: j.goldText }]}>
+                      <View testID="surah-number" style={[styles.numberSquare, { backgroundColor: j.tintFill }]}>
+                        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.medallionNum, { color: j.tintInk }]}>
                           {chapter.id}
                         </Text>
                       </View>
@@ -314,7 +308,7 @@ function JuzStartSection({ juz, chapter, verse }: { juz: Juz; chapter: Chapter; 
   return (
     <View style={styles.group}>
       <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.groupTitle, { color: j.ink }]}>{`Juz' ${juz.number}`}</Text>
-      <Glass radius={18} style={styles.groupCard} testID={`juz-group-${juz.number}`}>
+      <Glass radius={24} style={styles.groupCard} testID={`juz-group-${juz.number}`}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={`Juz' ${juz.number} starts at ${chapter.nameSimple}, ${chapter.id}:${verse}`}
@@ -357,23 +351,16 @@ const styles = StyleSheet.create({
   groupTitle: { fontFamily: 'Inter-SemiBold', fontSize: 17 },
   chevron: { fontFamily: 'Inter-Medium', fontSize: 22, paddingHorizontal: 8 },
   groupCard: { overflow: 'hidden' },
-  divider: { height: StyleSheet.hairlineWidth, marginLeft: 66 },
-  surahRow: { minHeight: 72, flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 16, paddingVertical: 12 },
-  medallionWrap: { width: 34, height: 34, alignItems: 'center', justifyContent: 'center' },
-  medallionDiamond: {
-    position: 'absolute',
-    width: 28,
-    height: 28,
-    borderRadius: 6,
-    borderWidth: 1,
-    transform: [{ rotate: '45deg' }],
-  },
-  medallionNum: { fontFamily: 'Inter-SemiBold', fontSize: 12 },
+  divider: { height: StyleSheet.hairlineWidth, marginStart: 72 },
+  surahRow: { minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 12 },
+  // The prototype's number square: 44, radius 14, on the tint.
+  numberSquare: { width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  medallionNum: { fontFamily: 'Inter-SemiBold', fontSize: 15 },
   surahNames: { flex: 1, gap: 3 },
   surahNameLine: { flexDirection: 'row', alignItems: 'baseline', gap: 8 },
-  surahTitle: { fontFamily: 'Inter-SemiBold', fontSize: 15 },
+  surahTitle: { fontFamily: 'Inter-SemiBold', fontSize: 16 },
   surahRight: { alignItems: 'flex-end', gap: 2 },
-  arabicName: { fontFamily: 'NotoKufiArabic-Regular', fontSize: 17, writingDirection: 'rtl' },
+  arabicName: { fontFamily: 'AmiriQuran', fontSize: 22, writingDirection: 'rtl' },
   surahSubtitle: { fontFamily: 'Inter-Regular', fontSize: 13 },
   page: { fontFamily: 'Inter-Medium', fontSize: 12 },
   quarterNote: { fontFamily: 'Inter-Regular', fontSize: 13, marginBottom: 2 },
