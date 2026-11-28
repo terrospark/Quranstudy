@@ -1129,6 +1129,59 @@
   "retry": "Try again",
   "errorTitle": "Something went wrong",
   "readTitle": "Surahs",
+  "readTabSurahs": "Surahs",
+  "readTabJuz": "Juz'",
+  "readViewLabel": "Read view",
+  "readOftenRecited": "Often recited",
+  "readJuzN": "Juz' {n}",
+  "@readJuzN": {
+    "placeholders": {
+      "n": {}
+    }
+  },
+  "readJuzStart": "Juz' {n} start",
+  "@readJuzStart": {
+    "placeholders": {
+      "n": {}
+    }
+  },
+  "readJuzStartsAt": "Juz' {n} starts at {surah}, {key}",
+  "@readJuzStartsAt": {
+    "placeholders": {
+      "key": {},
+      "n": {},
+      "surah": {}
+    }
+  },
+  "readJuzToggle": "Juz' {n}, {open, select, true {collapse} other {expand}}",
+  "@readJuzToggle": {
+    "placeholders": {
+      "n": {},
+      "open": {}
+    }
+  },
+  "readPageN": "p. {n}",
+  "@readPageN": {
+    "placeholders": {
+      "n": {}
+    }
+  },
+  "readOpenSurah": "Open {name}",
+  "@readOpenSurah": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "readSurahRow": "{n}. {name}, {detail}, page {page}",
+  "@readSurahRow": {
+    "placeholders": {
+      "detail": {},
+      "n": {},
+      "name": {},
+      "page": {}
+    }
+  },
+  "readLoading": "Loading",
   "statThisWeek": "This week",
   "statStreak": "Streak",
   "statAyat": "Ayat read",

@@ -120,9 +120,9 @@ describe('Read home in SwiftUI', () => {
   it('surah rows show grouped metadata and preserve existing reader paths', async () => {
     await render(ui);
     expect(screen.getByTestId('surah-group-1')).toBeTruthy();
-    expect(screen.getByText('The Al-Fatihah · Makki · 7 verses')).toBeTruthy();
-    expect(screen.getByText('The Al-Baqarah · Madani · 286 verses')).toBeTruthy();
-    expect(screen.getByText('The Ali Imran · Madani · 200 verses')).toBeTruthy();
+    expect(screen.getByText('The Al-Fatihah · 7 ayat · Makkah')).toBeTruthy();
+    expect(screen.getByText('The Al-Baqarah · 286 ayat · Madinah')).toBeTruthy();
+    expect(screen.getByText('The Ali Imran · 200 ayat · Madinah')).toBeTruthy();
     expect(screen.getAllByTestId('surah-number').length).toBeGreaterThan(0);
     await fireEvent.press(screen.getByRole('button', { name: /^2\. Al-Baqarah/ }));
     expect(router.push).toHaveBeenCalledWith('/reader/2?verse=3');

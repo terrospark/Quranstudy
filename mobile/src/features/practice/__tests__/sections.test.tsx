@@ -7,28 +7,25 @@ jest.mock('@react-native-async-storage/async-storage', () =>
 );
 
 describe('VocabHeader', () => {
-  it('leaves the word count to the Words card and offers Custom and Quick practice', async () => {
-    const onCustom = jest.fn();
+  it('leaves the word count to the Words card and offers one Quick practice action', async () => {
     const onQuick = jest.fn();
     await render(
       <VocabHeader
         summary={{ mastered: 47, learning: 10, remaining: 943, total: 1000, due: 3, coverage: { mastered: 0.4, learning: 0.2 } }}
         error={null}
         onRetry={jest.fn()}
-        onCustom={onCustom}
         onQuick={onQuick}
       />,
     );
     expect(screen.queryByText(/Qur’an covered/)).toBeNull();
     expect(screen.queryByText(/mastered ·/)).toBeNull();
-    await fireEvent.press(screen.getByRole('button', { name: 'Custom practice' }));
-    expect(onCustom).toHaveBeenCalled();
+    expect(screen.queryByRole('button', { name: 'Custom practice' })).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: 'Quick practice' }));
     expect(onQuick).toHaveBeenCalled();
   });
 
   it('shows a loading placeholder with no summary and no error', async () => {
-    await render(<VocabHeader summary={undefined} error={null} onRetry={jest.fn()} onCustom={jest.fn()} onQuick={jest.fn()} />);
+    await render(<VocabHeader summary={undefined} error={null} onRetry={jest.fn()} onQuick={jest.fn()} />);
     expect(screen.getByLabelText('Loading')).toBeTruthy();
     expect(screen.queryByText(/%/)).toBeNull();
   });
@@ -36,7 +33,7 @@ describe('VocabHeader', () => {
   it('shows an error with retry when the summary fails', async () => {
     const onRetry = jest.fn();
     await render(
-      <VocabHeader summary={undefined} error={new Error('Offline')} onRetry={onRetry} onCustom={jest.fn()} onQuick={jest.fn()} />,
+      <VocabHeader summary={undefined} error={new Error('Offline')} onRetry={onRetry} onQuick={jest.fn()} />,
     );
     expect(screen.getByText("Couldn't load practice. Check your connection.")).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
@@ -49,7 +46,7 @@ describe('VocabHeader', () => {
         summary={{ mastered: 0, learning: 0, remaining: 4738, total: 4738, due: 0, coverage: { mastered: 0, learning: 0 } }}
         error={null}
         onRetry={jest.fn()}
-        onCustom={jest.fn()}
+       
         onQuick={jest.fn()}
       />,
     );

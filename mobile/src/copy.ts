@@ -1202,6 +1202,28 @@ export const copy = Object.freeze({
   get readTitle() {
     return t("readTitle");
   },
+  get readTabSurahs() {
+    return t("readTabSurahs");
+  },
+  get readTabJuz() {
+    return t("readTabJuz");
+  },
+  get readViewLabel() {
+    return t("readViewLabel");
+  },
+  get readOftenRecited() {
+    return t("readOftenRecited");
+  },
+  get readLoading() {
+    return t("readLoading");
+  },
+  readJuzN: (n: number) => t("readJuzN", { n }),
+  readJuzStart: (n: number) => t("readJuzStart", { n }),
+  readJuzStartsAt: (n: number, surah: string, key: string) => t("readJuzStartsAt", { n, surah, key }),
+  readJuzToggle: (n: number, open: boolean) => t("readJuzToggle", { n, open: String(open) }),
+  readPageN: (n: number) => t("readPageN", { n }),
+  readOpenSurah: (name: string) => t("readOpenSurah", { name }),
+  readSurahRow: (n: number, name: string, detail: string, page: number) => t("readSurahRow", { n, name, detail, page }),
   get statThisWeek() {
     return t("statThisWeek");
   },

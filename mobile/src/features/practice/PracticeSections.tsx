@@ -18,12 +18,14 @@ interface HeaderProps {
   summary: VocabSummary | undefined;
   error: Error | null;
   onRetry: () => void;
-  onCustom: () => void;
   onQuick: () => void;
 }
 
-/** Quick practice first, with Custom practice beside it and a start-here note for a new Learner. The word count lives on the Words card. */
-export function VocabHeader({ summary, error, onRetry, onCustom, onQuick }: HeaderProps) {
+/**
+ * Quick practice and a start-here note for a new Learner. Choosing a surah lives in the Words by surah row
+ * below, so the hero has one action. The word count lives on the Words card.
+ */
+export function VocabHeader({ summary, error, onRetry, onQuick }: HeaderProps) {
   const j = useJariya();
   return (
     <View style={styles.header}>
@@ -47,9 +49,6 @@ export function VocabHeader({ summary, error, onRetry, onCustom, onQuick }: Head
         <View style={styles.buttons}>
           <View style={styles.buttonSlot}>
             <ActionButton label={copy.quickPractice} variant="filled" onPress={onQuick} />
-          </View>
-          <View style={styles.buttonSlot}>
-            <ActionButton label={copy.customPractice} variant="tinted" onPress={onCustom} />
           </View>
         </View>
       </Card>

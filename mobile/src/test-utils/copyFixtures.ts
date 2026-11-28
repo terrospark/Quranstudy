@@ -591,6 +591,13 @@ export const args: Args = {
     [12],
     [1234],
   ],
+  readJuzN: [[1], [30]],
+  readJuzStart: [[2]],
+  readJuzStartsAt: [[2, 'Al-Baqarah', '2:142']],
+  readJuzToggle: [[1, true], [1, false]],
+  readPageN: [[1], [604]],
+  readOpenSurah: [['Al-Kahf']],
+  readSurahRow: [[18, 'Al-Kahf', 'The Cave · 110 ayat · Makkah', 293]],
   versesPlace: [
     [0, "madinah"],
     [0, "makkah"],

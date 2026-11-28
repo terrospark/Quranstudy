@@ -7,8 +7,9 @@ import { useVerseByKey } from '../../src/api/hifz';
 import type { Chapter, Juz } from '../../src/api/types';
 import { AccessibleText as Text } from '../../src/ui/AccessibleText';
 import { copy } from '../../src/copy';
+import { Column } from '../../src/ui/primitives/Column';
 import { relativeDay } from '../../src/features/read/relativeDay';
-import { surahDescriptor, surahsByStartingJuz, juzStart } from '../../src/features/read/readLayout';
+import { OFTEN_RECITED, surahDescriptor, surahsByStartingJuz, juzStart } from '../../src/features/read/readLayout';
 import { ContinueNative, type RecentNativeItem } from '../../src/features/read/ReadNativeSections';
 import { KhatmahCard } from '../../src/features/read/KhatmahCard';
 import { useThemeSettings } from '../../src/theme/settings';
@@ -28,7 +29,6 @@ import { haptics } from '../../src/haptics';
 import { useReaderPosition } from '../../src/state/readerPosition';
 import { MAX_FONT_SCALE } from '../../src/theme/type';
 
-const BELOVED_SURAHS = [18, 36, 55, 67] as const;
 
 /** SwiftUI on iOS (spec §4.6); the React Native screen everywhere else. */
 export default function Read() {
@@ -36,9 +36,10 @@ export default function Read() {
 }
 
 type Tab = 'surah' | 'juz';
-const TABS: readonly { value: Tab; label: string }[] = [
-  { value: 'surah', label: 'Surahs' },
-  { value: 'juz', label: "Juz'" },
+/** Read when rendered, so the labels follow a language change. */
+const tabs = (): readonly { value: Tab; label: string }[] => [
+  { value: 'surah', label: copy.readTabSurahs },
+  { value: 'juz', label: copy.readTabJuz },
 ];
 const SWIPE_PX = 50;
 
@@ -47,7 +48,7 @@ function Switcher({ value, onChange }: { value: Tab; onChange: (t: Tab) => void 
   return (
     <Glass strength="bar" radius={22} style={styles.switch}>
       <View accessibilityRole="tablist" style={styles.switchRow}>
-        {TABS.map((t) => {
+        {tabs().map((t) => {
           const selected = t.value === value;
           return (
             <Pressable
@@ -123,7 +124,7 @@ export function ReadNative() {
     );
 
   const beloved = (chapters.data?.length ?? 0) >= 67
-    ? BELOVED_SURAHS.map((id) => chapters.data?.find((c) => c.id === id)).filter((c): c is Chapter => Boolean(c))
+    ? OFTEN_RECITED.map((id) => chapters.data?.find((c) => c.id === id)).filter((c): c is Chapter => Boolean(c))
     : [];
 
   return (
@@ -153,6 +154,7 @@ export function ReadNative() {
       bottomInset={contentInset}
       pinned={<Switcher value={tab} onChange={show} />}
     >
+      <Column wide>
       <View style={styles.content} {...swipe.panHandlers}>
         <ContinueNative
           items={recent}
@@ -165,14 +167,14 @@ export function ReadNative() {
         {tab === 'surah' && beloved.length > 0 && (
           <View style={styles.belovedWrap}>
             <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.belovedLabel, { color: j.soft }]}>
-              OFTEN RECITED
+              {copy.readOftenRecited}
             </Text>
             <View style={styles.belovedRow}>
               {beloved.map((c) => (
                 <Pressable
                   key={c.id}
                   accessibilityRole="button"
-                  accessibilityLabel={`Open ${c.nameSimple}`}
+                  accessibilityLabel={copy.readOpenSurah(c.nameSimple)}
                   onPress={() => {
                     void haptics.select();
                     router.push(`/reader/${c.id}`);
@@ -193,6 +195,7 @@ export function ReadNative() {
         <OrnamentDivider />
         {list}
       </View>
+      </Column>
     </LargeTitle>
   );
 }
@@ -210,7 +213,7 @@ function SurahGroups({ chapters, juzs }: { chapters: Chapter[]; juzs: Juz[] }) {
           <View key={group.juz} style={styles.group}>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={`Juz' ${group.juz}, ${isCollapsed ? 'expand' : 'collapse'}`}
+              accessibilityLabel={copy.readJuzToggle(group.juz, !isCollapsed)}
               accessibilityState={{ expanded: !isCollapsed }}
               onPress={() =>
                 setCollapsed((previous) => {
@@ -224,7 +227,7 @@ function SurahGroups({ chapters, juzs }: { chapters: Chapter[]; juzs: Juz[] }) {
             >
               <View style={styles.groupTitleRow}>
                 <Text style={[styles.groupDiamond, { color: j.goldText }]}>◆</Text>
-                <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.groupTitle, { color: j.ink }]}>{`Juz' ${group.juz}`}</Text>
+                <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.groupTitle, { color: j.ink }]}>{copy.readJuzN(group.juz)}</Text>
               </View>
               <Text style={[styles.chevron, { color: j.soft }]}>{isCollapsed ? '›' : '⌄'}</Text>
             </Pressable>
@@ -235,7 +238,7 @@ function SurahGroups({ chapters, juzs }: { chapters: Chapter[]; juzs: Juz[] }) {
                     {index > 0 && <View style={[styles.divider, { backgroundColor: j.glassEdge }]} />}
                     <Pressable
                       accessibilityRole="button"
-                      accessibilityLabel={`${chapter.id}. ${chapter.nameSimple}, ${surahDescriptor(chapter)}, page ${chapter.firstPage}`}
+                      accessibilityLabel={copy.readSurahRow(chapter.id, chapter.nameSimple, surahDescriptor(chapter), chapter.firstPage)}
                       onPress={() => {
                         void haptics.select();
                         router.push(`/reader/${chapter.id}`);
@@ -260,7 +263,7 @@ function SurahGroups({ chapters, juzs }: { chapters: Chapter[]; juzs: Juz[] }) {
                           {chapter.nameArabic}
                         </Text>
                         <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.page, { color: j.muted }]}>
-                          {`p. ${chapter.firstPage}`}
+                          {copy.readPageN(chapter.firstPage)}
                         </Text>
                       </View>
                     </Pressable>
@@ -296,16 +299,16 @@ function JuzStartSection({ juz, chapter, verse }: { juz: Juz; chapter: Chapter; 
   const preview = useVerseByKey(verseKey);
   return (
     <View style={styles.group}>
-      <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.groupTitle, { color: j.ink }]}>{`Juz' ${juz.number}`}</Text>
+      <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.groupTitle, { color: j.ink }]}>{copy.readJuzN(juz.number)}</Text>
       <Glass radius={24} style={styles.groupCard} testID={`juz-group-${juz.number}`}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`Juz' ${juz.number} starts at ${chapter.nameSimple}, ${chapter.id}:${verse}`}
+          accessibilityLabel={copy.readJuzStartsAt(juz.number, chapter.nameSimple, `${chapter.id}:${verse}`)}
           onPress={() => router.push(`/reader/${chapter.id}?verse=${verse}`)}
           style={styles.juzRow}
         >
           <View style={styles.juzNames}>
-            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.surahTitle, { color: j.ink }]}>{`Juz' ${juz.number} start`}</Text>
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.surahTitle, { color: j.ink }]}>{copy.readJuzStart(juz.number)}</Text>
             <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.surahSubtitle, { color: j.muted }]}>
               {`${chapter.nameSimple} ${chapter.nameArabic} · ${chapter.id}:${verse}`}
             </Text>
@@ -328,7 +331,7 @@ const styles = StyleSheet.create({
   switch: { padding: 3 },
   pending: { minHeight: 140 },
   loading: { paddingTop: 8 },
-  content: { gap: 18, paddingHorizontal: 20, paddingTop: 8 },
+  content: { gap: 18, paddingTop: 8 },
   switchRow: { flexDirection: 'row', gap: 3 },
   segment: { flex: 1, minHeight: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   segmentText: { fontFamily: 'Inter-SemiBold', fontSize: 14 },
@@ -359,7 +362,7 @@ const styles = StyleSheet.create({
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   bookmarkBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   belovedWrap: { gap: 8 },
-  belovedLabel: { fontFamily: 'Inter-SemiBold', fontSize: 11.5, letterSpacing: 0.7 },
+  belovedLabel: { fontFamily: 'Inter-SemiBold', fontSize: 11.5, letterSpacing: 0.7, textTransform: 'uppercase' },
   belovedRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   belovedPill: {
     flexDirection: 'row',

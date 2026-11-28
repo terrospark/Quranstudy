@@ -1,4 +1,4 @@
-import { HStack, Text, VStack } from '@expo/ui/swift-ui';
+import { Text, VStack } from '@expo/ui/swift-ui';
 import { accessibilityAddTraits, foregroundStyle } from '@expo/ui/swift-ui/modifiers';
 import { useActiveLearnerId } from '../../../api/queries';
 import { useVocabSummary } from '../../../api/vocab';
@@ -32,10 +32,7 @@ export function WordsHomeSwift() {
           <PracticeHeaderSwift summary={summary} error={vocab.error ?? null} onRetry={() => void vocab.refetch()} />
           <SwiftCard>
             <Text modifiers={[swiftFont('uiMedium', 15), foregroundStyle(j.soft)]}>{copy.quickPracticeBody}</Text>
-            <HStack spacing={10}>
-              <SwiftButton label={copy.quickPractice} variant="filled" fill={false} onPress={() => openWords(WORDS_ROUTES.quick)} />
-              <SwiftButton label={copy.customPractice} variant="tinted" fill={false} onPress={() => openWords(WORDS_ROUTES.custom)} />
-            </HStack>
+            <SwiftButton label={copy.quickPractice} variant="filled" onPress={() => openWords(WORDS_ROUTES.quick)} />
           </SwiftCard>
           <PracticeListSwift
             summary={summary}

@@ -50,12 +50,11 @@ describe.each([
     expect(screen.getByText(copy.quickPracticeBody)).toBeTruthy();
   });
 
-  it('starts quick practice and custom practice from the hero', async () => {
+  it('starts quick practice from the hero, with surah choice left to Words by surah', async () => {
     await show(<Screen />);
     await press(copy.quickPractice);
     expect(router.push).toHaveBeenLastCalledWith('/practice/length?mode=meaning');
-    await press(copy.customPractice);
-    expect(router.push).toHaveBeenLastCalledWith('/practice/surah');
+    expect(screen.queryByText(copy.customPractice)).toBeNull();
   });
 
   it('opens each kind of practice exactly where Learn used to', async () => {

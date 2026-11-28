@@ -1,4 +1,8 @@
+import { copy } from '../../copy';
 import type { Chapter, Juz } from '../../api/types';
+
+/** Surahs many people recite often: Al-Kahf, Ya-Sin, Ar-Rahman, Al-Mulk. */
+export const OFTEN_RECITED = [18, 36, 55, 67] as const;
 
 export type JuzStart = { chapter: number; verse: number };
 export type SurahGroup = { juz: number; chapters: Chapter[] };
@@ -31,6 +35,5 @@ export function surahsByStartingJuz(chapters: Chapter[], juzs: Juz[]): SurahGrou
 }
 
 export function surahDescriptor(chapter: Chapter): string {
-  const place = chapter.revelationPlace === 'madinah' ? 'Madani' : 'Makki';
-  return `${chapter.translatedName} · ${place} · ${chapter.versesCount} verses`;
+  return `${chapter.translatedName} · ${copy.versesPlace(chapter.versesCount, chapter.revelationPlace)}`;
 }

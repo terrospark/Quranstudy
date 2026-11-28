@@ -27,8 +27,8 @@ describe('Read layout', () => {
 
   it('finds each juz start and formats the requested surah subtitle', () => {
     expect(juzStart(juzs[2]!)).toEqual({ chapter: 2, verse: 253 });
-    expect(surahDescriptor(fatihah)).toBe('The Opener · Makki · 7 verses');
-    expect(surahDescriptor(madani)).toBe('The Opener · Madani · 286 verses');
+    expect(surahDescriptor(fatihah)).toBe('The Opener · 7 ayat · Makkah');
+    expect(surahDescriptor(madani)).toBe('The Opener · 286 ayat · Madinah');
   });
 
   it('returns no groups when no surah starts in the supplied juz data', () => {

@@ -8,22 +8,23 @@ import { chapterReads, recentReads, useReadingStats } from '../../api/reading';
 import type { Chapter, Juz } from '../../api/types';
 import { copy } from '../../copy';
 import { relativeDay } from '../../features/read/relativeDay';
-import { juzStart, surahDescriptor, surahsByStartingJuz } from '../../features/read/readLayout';
+import { OFTEN_RECITED, juzStart, surahDescriptor, surahsByStartingJuz } from '../../features/read/readLayout';
 import { surahSubtitle } from '../../features/read/surahSubtitle';
 import { openReader } from '../../features/reader/SurahList';
 import { useReaderPosition } from '../../state/readerPosition';
 import { useThemeSettings } from '../../theme/settings';
 import { useJariya } from '../../theme/theme';
-import { ProfileToolbarButton, SwiftError, SwiftCard, SwiftIconButton, SwiftLoading, SwiftScreen, swiftFont, tappable } from '../../ui/swift';
+import { ProfileToolbarButton, SwiftError, SwiftCard, SwiftIconButton, SwiftLoading, SwiftScreen, SwiftSectionLabel, swiftFont, tappable } from '../../ui/swift';
 import { useFirstFocus } from '../../ui/useFirstFocus';
 import { ContinueSwift } from './ContinueSwift';
 import { KhatmahCardSwift } from './KhatmahCardSwift';
 import { inMvp } from '../../features/mvp';
 
 type Tab = 'surah' | 'juz';
-const TABS: readonly { value: Tab; label: string }[] = [
-  { value: 'surah', label: 'Surahs' },
-  { value: 'juz', label: "Juz'" },
+/** Read when rendered, so the labels follow a language change. */
+const tabs = (): readonly { value: Tab; label: string }[] => [
+  { value: 'surah', label: copy.readTabSurahs },
+  { value: 'juz', label: copy.readTabJuz },
 ];
 
 function SurahGroupSwift({
@@ -44,9 +45,9 @@ function SurahGroupSwift({
     <VStack alignment="leading" spacing={8}>
       <HStack
         alignment="center"
-        modifiers={[padding({ vertical: 4 }), ...tappable(`Juz' ${juz}, ${collapsed ? 'expand' : 'collapse'}`, onToggle)]}
+        modifiers={[padding({ vertical: 4 }), ...tappable(copy.readJuzToggle(juz, !collapsed), onToggle)]}
       >
-        <Text modifiers={[swiftFont('uiSemiBold', 17), foregroundStyle(j.ink)]}>{`Juz' ${juz}`}</Text>
+        <Text modifiers={[swiftFont('uiSemiBold', 17), foregroundStyle(j.ink)]}>{copy.readJuzN(juz)}</Text>
         <Spacer />
         <Image systemName={collapsed ? 'chevron.right' : 'chevron.down'} size={14} color={j.soft} />
       </HStack>
@@ -62,7 +63,7 @@ function SurahGroupSwift({
                     alignment="center"
                     modifiers={[
                       padding({ vertical: 10 }),
-                      ...tappable(`${chapter.id}. ${chapter.nameSimple}, ${surahDescriptor(chapter)}, page ${chapter.firstPage}`, () =>
+                      ...tappable(copy.readSurahRow(chapter.id, chapter.nameSimple, surahDescriptor(chapter), chapter.firstPage), () =>
                         openReader(sub.verse ? `/reader/${chapter.id}?verse=${sub.verse}` : `/reader/${chapter.id}`),
                       ),
                     ]}
@@ -136,15 +137,15 @@ function JuzStartSwift({ juz, chapter, verse }: { juz: Juz; chapter: Chapter; ve
   const preview = useVerseByKey(`${chapter.id}:${verse}`);
   return (
     <VStack alignment="leading" spacing={8}>
-      <Text modifiers={[swiftFont('uiSemiBold', 17), foregroundStyle(j.ink)]}>{`Juz' ${juz.number}`}</Text>
+      <Text modifiers={[swiftFont('uiSemiBold', 17), foregroundStyle(j.ink)]}>{copy.readJuzN(juz.number)}</Text>
       <SwiftCard testID={`juz-group-${juz.number}`}>
         <HStack
           spacing={12}
           alignment="center"
-          modifiers={[...tappable(`Juz' ${juz.number} starts at ${chapter.nameSimple}, ${chapter.id}:${verse}`, () => openReader(`/reader/${chapter.id}?verse=${verse}`))]}
+          modifiers={[...tappable(copy.readJuzStartsAt(juz.number, chapter.nameSimple, `${chapter.id}:${verse}`), () => openReader(`/reader/${chapter.id}?verse=${verse}`))]}
         >
           <VStack alignment="leading" spacing={3}>
-            <Text modifiers={[swiftFont('uiSemiBold', 16), foregroundStyle(j.ink)]}>{`Juz' ${juz.number} start`}</Text>
+            <Text modifiers={[swiftFont('uiSemiBold', 16), foregroundStyle(j.ink)]}>{copy.readJuzStart(juz.number)}</Text>
             <Text modifiers={[swiftFont('ui', 13), foregroundStyle(j.goldText)]}>
               {`${chapter.nameSimple} ${chapter.nameArabic} · ${chapter.id}:${verse}`}
             </Text>
@@ -179,6 +180,7 @@ function JuzStartsSwift({ juzs, chapters }: { juzs: Juz[]; chapters: Chapter[] }
 
 /** The Read tab as a SwiftUI screen (spec §6.1 on §4.6): stats, continue cards, the pill and the lists. */
 export function ReadSwift() {
+  const j = useJariya();
   const [tab, setTab] = useState<Tab>('surah');
   const ready = useFirstFocus();
   const activeId = useActiveLearnerId();
@@ -209,32 +211,31 @@ export function ReadSwift() {
   const list = chapters.error ? (
     <SwiftError error={chapters.error} onRetry={() => void chapters.refetch()} />
   ) : !ready || !chapters.data ? (
-    <SwiftLoading label="Loading" />
+    <SwiftLoading label={copy.readLoading} />
   ) : tab === 'surah' ? (
     juzs.error ? (
       <SwiftError error={juzs.error} onRetry={() => void juzs.refetch()} />
     ) : juzs.data ? (
       <SurahGroupsSwift chapters={chapters.data} juzs={juzs.data} reads={reads} />
     ) : (
-      <SwiftLoading label="Loading" />
+      <SwiftLoading label={copy.readLoading} />
     )
   ) : juzs.error ? (
     <SwiftError error={juzs.error} onRetry={() => void juzs.refetch()} />
   ) : !juzs.data ? (
-    <SwiftLoading label="Loading" />
+    <SwiftLoading label={copy.readLoading} />
   ) : (
     <JuzStartsSwift juzs={juzs.data} chapters={chapters.data} />
   );
 
-  const belovedIds = [18, 36, 55, 67];
   const beloved = (chapters.data?.length ?? 0) >= 67
-    ? belovedIds.map((id) => chapters.data?.find((c) => c.id === id)).filter((c): c is Chapter => Boolean(c))
+    ? OFTEN_RECITED.map((id) => chapters.data?.find((c) => c.id === id)).filter((c): c is Chapter => Boolean(c))
     : [];
 
   return (
     <SwiftScreen title={copy.readTitle} trailing={trailing} testID="read-swift">
-      <Picker label="Read view" selection={tab} onSelectionChange={(v) => setTab(v as Tab)} modifiers={[pickerStyle('segmented')]}>
-        {TABS.map((t) => (
+      <Picker label={copy.readViewLabel} selection={tab} onSelectionChange={(v) => setTab(v as Tab)} modifiers={[pickerStyle('segmented')]}>
+        {tabs().map((t) => (
           <Text key={t.value} modifiers={[tag(t.value), swiftFont('uiMedium', 15)]}>
             {t.label}
           </Text>
@@ -242,6 +243,7 @@ export function ReadSwift() {
       </Picker>
       <ContinueSwift items={recent} onOpen={(item) => openReader(`/reader/${item.chapter.id}?verse=${item.verse}`)} />
       {showStats && stats.data ? <KhatmahCardSwift stats={stats.data} /> : null}
+      {tab === 'surah' && beloved.length > 0 ? <SwiftSectionLabel>{copy.readOftenRecited}</SwiftSectionLabel> : null}
       {tab === 'surah' && beloved.length > 0 ? (
         <HStack spacing={8}>
           {beloved.map((c) => (
@@ -249,9 +251,12 @@ export function ReadSwift() {
               key={c.id}
               compact
               onPress={() => openReader(`/reader/${c.id}`)}
-              label={`Open ${c.nameSimple}`}
+              label={copy.readOpenSurah(c.nameSimple)}
             >
-              <Text modifiers={[swiftFont('uiSemiBold', 13)]}>{c.nameSimple}</Text>
+              <VStack spacing={2}>
+                <Text modifiers={[swiftFont('uiSemiBold', 13), foregroundStyle(j.ink)]}>{c.nameSimple}</Text>
+                <Text modifiers={[font({ size: 14 }), foregroundStyle(j.goldText)]}>{c.nameArabic}</Text>
+              </VStack>
             </SwiftCard>
           ))}
         </HStack>

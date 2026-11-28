@@ -14,7 +14,6 @@ import { PracticeRows, VocabHeader } from './PracticeSections';
 /** Where each Words row leads; the SwiftUI twin pushes the same routes. */
 export const WORDS_ROUTES = {
   quick: '/practice/length?mode=meaning',
-  custom: '/practice/surah',
   words: '/practice/words',
   audio: '/practice/length?mode=audio',
   review: '/practice/length?mode=review',
@@ -61,7 +60,6 @@ export function WordsHome() {
               summary={summary}
               error={vocab.error ?? null}
               onRetry={() => void vocab.refetch()}
-              onCustom={() => openWords(WORDS_ROUTES.custom)}
               onQuick={() => openWords(WORDS_ROUTES.quick)}
             />
             <PracticeRows
