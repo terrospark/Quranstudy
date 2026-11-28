@@ -366,6 +366,15 @@ export const copy = Object.freeze({
     return t("guestTryBody");
   },
   guestTryLesson: (title: string) => t("guestTryLesson", { title }),
+  get wordsHomeTitle() {
+    return t("wordsHomeTitle");
+  },
+  get wordsHomeSub() {
+    return t("wordsHomeSub");
+  },
+  get quickPracticeBody() {
+    return t("quickPracticeBody");
+  },
   seeRootWords: (n: number) => t("seeRootWords", { n }),
   get ayahLoadFailed() {
     return t("ayahLoadFailed");
@@ -1614,15 +1623,6 @@ export const copy = Object.freeze({
   },
   get nextUpContinueCta() {
     return t("nextUpContinueCta");
-  },
-  get morePracticeLabel() {
-    return t("morePracticeLabel");
-  },
-  get quickMeaning() {
-    return t("quickMeaning");
-  },
-  get listenQuestions() {
-    return t("listenQuestions");
   },
   quizScoreLine: (correct: number, total: number) =>
     t("quizScoreLine", { correct, total }),

@@ -128,6 +128,7 @@ function Gate() {
           <Stack.Screen name="review" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
           {/* A vocabulary quiz; the in-quiz Close button leaves (spec §6.5). */}
           <Stack.Screen name="practice/quiz" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
+          <Stack.Screen name="practice/vocabulary" />
           <Stack.Screen name="practice/surah" />
           <Stack.Screen name="practice/length" options={{ ...sheet, sheetAllowedDetents: [0.4, 1] }} />
           <Stack.Screen name="practice/words" />

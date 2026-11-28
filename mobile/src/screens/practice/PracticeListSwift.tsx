@@ -7,7 +7,7 @@ import { useJariya } from '../../theme/theme';
 import { SwiftCard, swiftFont } from '../../ui/swift';
 
 interface RowProps {
-  icon: 'book' | 'mic.fill' | 'sparkles' | 'magnifyingglass' | 'bolt' | 'dumbbell';
+  icon: 'book' | 'mic.fill' | 'magnifyingglass' | 'star';
   title: string;
   subtitle?: string;
   onPress: () => void;
@@ -30,15 +30,16 @@ function PracticeRow({ icon, title, subtitle, onPress }: RowProps) {
 
 interface Props {
   summary: VocabSummary | undefined;
+  dueCount: number;
   onWords: () => void;
   onAudio: () => void;
-  onQuick: () => void;
+  onReview: () => void;
   onWordsBySurah: () => void;
   onWordPath: () => void;
 }
 
-/** The Words card, the Word path card, then More practice (Quick meaning, Listen, Words by surah) and Memorize. */
-export function PracticeListSwift({ summary, onWords, onAudio, onQuick, onWordsBySurah, onWordPath }: Props) {
+/** The Words card, then the same four ways to practise as the React Native rows: Word path, Words by surah, Audio questions, Review. */
+export function PracticeListSwift({ summary, dueCount, onWords, onAudio, onReview, onWordsBySurah, onWordPath }: Props) {
   const j = useJariya();
   const mastered = summary?.coverage.mastered ?? 0;
   const learning = summary?.coverage.learning ?? 0;
@@ -79,14 +80,19 @@ export function PracticeListSwift({ summary, onWords, onAudio, onQuick, onWordsB
           </VStack>
         </HStack>
       </SwiftCard>
-      <Text modifiers={[swiftFont('uiMedium', 13), foregroundStyle(j.soft)]}>{copy.morePracticeLabel}</Text>
+      <Text modifiers={[swiftFont('uiMedium', 13), foregroundStyle(j.soft)]}>{copy.practiceSectionLabel}</Text>
       <HStack spacing={10}>
         <PracticeRow icon="book" title={copy.wordPathTitle} subtitle={copy.wordPathSubtitle} onPress={onWordPath} />
         <PracticeRow icon="magnifyingglass" title={copy.wordsBySurah} onPress={onWordsBySurah} />
       </HStack>
       <HStack spacing={10}>
-        <PracticeRow icon="bolt" title={copy.quickMeaning} onPress={onQuick} />
-        <PracticeRow icon="mic.fill" title={copy.listenQuestions} onPress={onAudio} />
+        <PracticeRow icon="mic.fill" title={copy.audioQuestions} onPress={onAudio} />
+        <PracticeRow
+          icon="star"
+          title={copy.reviewAndStrengthen}
+          subtitle={dueCount > 0 ? copy.dueCount(dueCount) : undefined}
+          onPress={onReview}
+        />
       </HStack>
     </VStack>
   );

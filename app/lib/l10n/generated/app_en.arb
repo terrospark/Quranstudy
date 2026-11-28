@@ -361,6 +361,9 @@
   "rootMeanings": "Root meanings",
   "rootNoForms": "No forms found",
   "rootNoFormsBody": "There are no recorded occurrences for this root yet.",
+  "wordsHomeTitle": "Words",
+  "wordsHomeSub": "The words of the Quran, a few at a time",
+  "quickPracticeBody": "See the word, choose its meaning.",
   "learnIntro": "{stages, plural, one {# stage} other {# stages}}, {lessons, plural, one {# short lesson} other {# short lessons}}. Each one opens real ayat you can then understand.",
   "@learnIntro": {
     "placeholders": {
@@ -1289,9 +1292,6 @@
   "nextUpReviewCta": "Start review",
   "nextUpContinue": "Continue your Word path",
   "nextUpContinueCta": "Continue",
-  "morePracticeLabel": "More practice",
-  "quickMeaning": "Quick meaning practice",
-  "listenQuestions": "Listen",
   "quizScoreLine": "{correct} of {total} correct",
   "@quizScoreLine": {
     "placeholders": {
