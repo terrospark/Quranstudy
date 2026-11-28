@@ -213,7 +213,7 @@ export function useLessonSession({ lessonId, onDone }: { lessonId: string; onDon
             setStage('done');
           })
           .catch(() => {
-            setCompleteError('Could not save lesson completion. Try again.');
+            setCompleteError(copy.lessonSaveError);
           });
       },
     };

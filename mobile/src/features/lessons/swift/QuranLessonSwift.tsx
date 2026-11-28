@@ -15,13 +15,14 @@ import { copy } from '../../../copy';
 import { useRecitation } from '../../../api/queries';
 import { usePlayer } from '../../../audio/player';
 import { useJariya } from '../../../theme/theme';
-import { SwiftButton, SwiftCard, SwiftIconButton, SwiftLoading, SwiftPage, swiftFont, tappable } from '../../../ui/swift';
+import { SwiftButton, SwiftCard, SwiftIconButton, SwiftLoading, SwiftPage, SwiftRNHostView, swiftFont, tappable } from '../../../ui/swift';
 import { HostedArabic, SwiftMessage } from '../../grammar/swift/shared';
 import { useReaderSettings } from '../../reader/readerSettings';
 import { useNowPlayingMeta } from '../../reader/useNowPlayingMeta';
+import { LessonAyahWords, LessonProgress, lessonStep } from '../LessonParts';
 import { useLessonSession } from '../useLessonSession';
 
-function SwiftPlayAyahButton({ chapter, verseKey }: { chapter: number; verseKey: string }) {
+function SwiftPlayAyahButton({ chapter, verseKey, label }: { chapter: number; verseKey: string; label: string }) {
   const reciterId = useReaderSettings((s) => s.reciterId);
   const reciterKind = useReaderSettings((s) => s.reciterKind);
   const reciterSource = useReaderSettings((s) => s.reciterSource);
@@ -31,7 +32,7 @@ function SwiftPlayAyahButton({ chapter, verseKey }: { chapter: number; verseKey:
   if (!ayahs) return null;
   return (
     <SwiftButton
-      label={playing ? 'Pause recitation' : `Listen (${verseKey})`}
+      label={playing ? copy.lessonPause : copy.lessonListen(label)}
       variant="tinted"
       fill={false}
       onPress={() => {
@@ -69,7 +70,7 @@ export function QuranLessonSwift({ lessonId, onClose }: { lessonId: string; onCl
     return (
       <SwiftPage leading={leading}>
         <SwiftMessage
-          text={v.phase === 'error' ? copy.grammarLoadError : 'Lesson not found.'}
+          text={v.phase === 'error' ? copy.grammarLoadError : copy.lessonNotFound}
           action={v.phase === 'error' ? copy.grammarRetry : copy.grammarEmptyAction}
           onAction={v.phase === 'error' ? v.retry : onClose}
         />
@@ -81,26 +82,27 @@ export function QuranLessonSwift({ lessonId, onClose }: { lessonId: string; onCl
     return (
       <SwiftPage
         leading={leading}
-        middle={<Text modifiers={[swiftFont('uiSemiBold', 14), foregroundStyle(j.soft)]}>{`Teach · ${v.index + 1} of ${v.total}`}</Text>}
+        middle={<Text modifiers={[swiftFont('uiSemiBold', 14), foregroundStyle(j.soft)]}>{copy.lessonTeachStep(v.index + 1, v.total)}</Text>}
         footer={
           <HStack spacing={12}>
-            {v.canPrev ? <SwiftButton label="Back" variant="tinted" onPress={v.prev} /> : null}
-            <SwiftButton label={v.index + 1 < v.total ? 'Next word' : 'Start practice'} variant="filled" onPress={v.next} />
+            {v.canPrev ? <SwiftButton label={copy.readerBack} variant="tinted" onPress={v.prev} /> : null}
+            <SwiftButton label={v.index + 1 < v.total ? copy.lessonNextWord : copy.lessonStartPractice} variant="filled" onPress={v.next} />
           </HStack>
         }
       >
+        <SwiftRNHostView>
+          <LessonProgress {...lessonStep(v)} />
+        </SwiftRNHostView>
         <SwiftCard>
           <VStack spacing={8} modifiers={[frame({ maxWidth: Infinity })]}>
             <HostedArabic text={item.arabic} size={36} />
             <Text modifiers={[swiftFont('uiMedium', 14), foregroundStyle(j.accent), multilineTextAlignment('center')]}>{item.transliteration}</Text>
             <Text modifiers={[swiftFont('uiSemiBold', 21), foregroundStyle(j.ink), multilineTextAlignment('center')]}>{item.meaning}</Text>
-            {item.root ? <Text modifiers={[swiftFont('ui', 13), foregroundStyle(j.muted)]}>{`Root: ${item.root}`}</Text> : null}
-            <SwiftPlayAyahButton chapter={v.lesson.apply.chapter} verseKey={v.lesson.apply.verseKey} />
+            <SwiftPlayAyahButton chapter={v.lesson.apply.chapter} verseKey={v.lesson.apply.verseKey} label={v.lesson.apply.caption} />
           </VStack>
         </SwiftCard>
         <SwiftCard>
           <VStack alignment="leading" spacing={10}>
-            <Text modifiers={[swiftFont('uiSemiBold', 13), foregroundStyle(j.accent)]}>WORD BREAKDOWN</Text>
             {item.segments.map((seg, i) => (
               <HStack key={i} spacing={10}>
                 <Text modifiers={[swiftFont('uiSemiBold', 14), foregroundStyle(j.ink)]}>{seg.arabic}</Text>
@@ -111,26 +113,21 @@ export function QuranLessonSwift({ lessonId, onClose }: { lessonId: string; onCl
             <Text modifiers={[swiftFont('reading', 17, item.grammarNote), foregroundStyle(j.ink)]}>{item.grammarNote}</Text>
           </VStack>
         </SwiftCard>
-        {item.root && item.rootSiblings && item.rootSiblings.length > 0 ? (
+        {item.root ? (
           <SwiftCard>
             <VStack alignment="leading" spacing={10}>
-              <HStack>
-                <Text modifiers={[swiftFont('uiSemiBold', 13), foregroundStyle(j.accent)]}>ROOT FAMILY (SHAJARAH)</Text>
-                <Spacer />
-                {item.rootOccurrences ? (
-                  <Text modifiers={[swiftFont('ui', 13), foregroundStyle(j.soft)]}>
-                    {`${item.rootOccurrences.toLocaleString()}× in Quran`}
-                  </Text>
-                ) : null}
-              </HStack>
+              <Text modifiers={[swiftFont('uiSemiBold', 13), foregroundStyle(j.goldText)]}>{copy.lessonRoot}</Text>
               <HostedArabic text={item.root} size={28} />
-              {item.rootSiblings.map((sib, i) => (
+              {item.rootOccurrences ? (
+                <Text modifiers={[swiftFont('ui', 14), foregroundStyle(j.soft)]}>{copy.lessonRootOccurs(item.rootOccurrences)}</Text>
+              ) : null}
+              {(item.rootSiblings ?? []).map((sib, i) => (
                 <HStack key={i} spacing={10}>
                   <Text modifiers={[swiftFont('uiSemiBold', 16), foregroundStyle(j.ink)]}>{sib.lemma}</Text>
                   <Text modifiers={[swiftFont('ui', 14), foregroundStyle(j.soft)]}>{sib.meaning}</Text>
                   <Spacer />
                   <Text modifiers={[swiftFont('uiSemiBold', 11), foregroundStyle(sib.known ? j.accent : j.muted)]}>
-                    {sib.known ? 'KNOWN' : 'UPCOMING'}
+                    {sib.known ? copy.lessonKnown : copy.lessonUpcoming}
                   </Text>
                 </HStack>
               ))}
@@ -145,12 +142,12 @@ export function QuranLessonSwift({ lessonId, onClose }: { lessonId: string; onCl
     return (
       <SwiftPage
         leading={leading}
-        middle={<Text modifiers={[swiftFont('uiSemiBold', 14), foregroundStyle(j.soft)]}>{`Practice · ${v.index + 1} of ${v.total}`}</Text>}
+        middle={<Text modifiers={[swiftFont('uiSemiBold', 14), foregroundStyle(j.soft)]}>{copy.lessonPracticeStep(v.index + 1, v.total)}</Text>}
         footer={
           <HStack spacing={12}>
             {v.canRetry ? <SwiftButton label={copy.grammarTryAgain} variant="tinted" onPress={v.retry} /> : null}
             <SwiftButton
-              label={v.index + 1 < v.total ? copy.grammarNextQuestion : 'Apply in an Ayah'}
+              label={v.index + 1 < v.total ? copy.grammarNextQuestion : copy.lessonReadInAyah}
               variant={v.canAdvance ? 'filled' : 'outlined'}
              
               disabled={!v.canAdvance}
@@ -159,6 +156,9 @@ export function QuranLessonSwift({ lessonId, onClose }: { lessonId: string; onCl
           </HStack>
         }
       >
+        <SwiftRNHostView>
+          <LessonProgress {...lessonStep(v)} />
+        </SwiftRNHostView>
         <Text modifiers={[swiftFont('uiSemiBold', 22), foregroundStyle(j.ink)]}>{v.prompt}</Text>
         <SwiftCard>
           <HostedArabic text={item.arabic} size={34} />
@@ -208,10 +208,10 @@ export function QuranLessonSwift({ lessonId, onClose }: { lessonId: string; onCl
     return (
       <SwiftPage
         leading={leading}
-        middle={<Text modifiers={[swiftFont('uiSemiBold', 14), foregroundStyle(j.soft)]}>{`Apply · ${v.apply.caption}`}</Text>}
+        middle={<Text modifiers={[swiftFont('uiSemiBold', 14), foregroundStyle(j.soft)]}>{copy.lessonReadStep}</Text>}
         footer={
           <SwiftButton
-            label={v.completing ? 'Saving…' : 'Complete lesson'}
+            label={v.completing ? copy.lessonSaving : copy.lessonComplete}
             variant="filled"
            
             disabled={v.completing}
@@ -219,34 +219,32 @@ export function QuranLessonSwift({ lessonId, onClose }: { lessonId: string; onCl
           />
         }
       >
-        <Text modifiers={[swiftFont('uiSemiBold', 20), foregroundStyle(j.ink)]}>Tap any word to check its meaning</Text>
+        <SwiftRNHostView>
+          <LessonProgress {...lessonStep(v)} />
+        </SwiftRNHostView>
+        <Text modifiers={[swiftFont('uiSemiBold', 20), foregroundStyle(j.ink)]}>{copy.lessonReadBody(v.apply.caption)}</Text>
         <SwiftCard>
           <VStack spacing={12}>
-            <HStack spacing={8}>
-              {v.apply.words.map((w, i) => (
-                <Button
-                  key={i}
-                  onPress={() => v.selectWord(i)}
-                  modifiers={[
-                    buttonStyle(v.selectedWordIndex === i ? 'borderedProminent' : 'bordered'),
-                    tint(w.known ? j.accent : j.gold),
-                  ]}
-                >
-                  <Text modifiers={[swiftFont('uiMedium', 18), foregroundStyle(v.selectedWordIndex === i ? j.buttonInk : j.ink)]}>
-                    {w.arabic}
-                  </Text>
-                </Button>
-              ))}
-            </HStack>
+            <SwiftRNHostView>
+              <LessonAyahWords words={v.apply.words} selected={v.selectedWordIndex} onSelect={v.selectWord} />
+            </SwiftRNHostView>
             <Text modifiers={[swiftFont('reading', 16, v.apply.translation), foregroundStyle(j.soft)]}>{v.apply.translation}</Text>
-            <SwiftPlayAyahButton chapter={v.apply.chapter} verseKey={v.apply.verseKey} />
+            <SwiftPlayAyahButton chapter={v.apply.chapter} verseKey={v.apply.verseKey} label={v.apply.caption} />
           </VStack>
         </SwiftCard>
         {selected ? (
           <SwiftCard>
             <VStack alignment="leading" spacing={4}>
               <Text modifiers={[swiftFont('uiSemiBold', 20), foregroundStyle(j.ink)]}>{selected.gloss}</Text>
-              {selected.root ? <Text modifiers={[swiftFont('ui', 13), foregroundStyle(j.muted)]}>{`Root: ${selected.root}`}</Text> : null}
+              <Text modifiers={[swiftFont('uiSemiBold', 13), foregroundStyle(selected.known ? j.goldText : j.soft)]}>
+                {selected.known ? copy.lessonLearnedHere : copy.lessonPreviewWord}
+              </Text>
+              {selected.root ? (
+                <HStack spacing={8}>
+                  <Text modifiers={[swiftFont('ui', 13), foregroundStyle(j.muted)]}>{copy.lessonRoot}</Text>
+                  <Text modifiers={[swiftFont('uiSemiBold', 15), foregroundStyle(j.ink)]}>{selected.root}</Text>
+                </HStack>
+              ) : null}
             </VStack>
           </SwiftCard>
         ) : null}

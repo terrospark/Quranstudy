@@ -387,6 +387,59 @@
       "n": {}
     }
   },
+  "lessonTeachStep": "Learn · {n} of {total}",
+  "@lessonTeachStep": {
+    "placeholders": {
+      "n": {},
+      "total": {}
+    }
+  },
+  "lessonPracticeStep": "Practise · {n} of {total}",
+  "@lessonPracticeStep": {
+    "placeholders": {
+      "n": {},
+      "total": {}
+    }
+  },
+  "lessonReadStep": "Now read it in an ayah",
+  "lessonReadBody": "{ref}. The gold words are the ones you just learned.",
+  "@lessonReadBody": {
+    "placeholders": {
+      "ref": {}
+    }
+  },
+  "lessonRoot": "Root",
+  "lessonRootOccurs": "Words from this root appear {n, plural, one {# time} other {# times}} in the Quran.",
+  "@lessonRootOccurs": {
+    "placeholders": {
+      "n": {}
+    }
+  },
+  "lessonNextWord": "Next word",
+  "lessonStartPractice": "Start practice",
+  "lessonReadInAyah": "Read it in an ayah",
+  "lessonComplete": "Complete lesson",
+  "lessonSaving": "Saving…",
+  "lessonNotFound": "Lesson not found.",
+  "lessonListen": "Listen to {ref}",
+  "@lessonListen": {
+    "placeholders": {
+      "ref": {}
+    }
+  },
+  "lessonPause": "Pause recitation",
+  "lessonKnown": "Known",
+  "lessonUpcoming": "Upcoming",
+  "lessonLearnedHere": "Learned in this lesson",
+  "lessonPreviewWord": "Preview word",
+  "lessonSaveError": "Couldn't save your lesson. Try again.",
+  "lessonProgressLabel": "Step {n} of {total}",
+  "@lessonProgressLabel": {
+    "placeholders": {
+      "n": {},
+      "total": {}
+    }
+  },
   "stageNumber": "Stage {n}",
   "@stageNumber": {
     "placeholders": {

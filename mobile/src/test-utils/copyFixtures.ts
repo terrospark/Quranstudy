@@ -1136,4 +1136,10 @@ export const args: Args = {
   stageProgress: [[0, 1], [2, 3]],
   lessonMinutes: [[1], [4]],
   guestTryLesson: [['In the Name & Praise']],
+  lessonTeachStep: [[1, 3]],
+  lessonPracticeStep: [[2, 4]],
+  lessonProgressLabel: [[2, 8]],
+  lessonReadBody: [['Al-Fātiḥah 1:2']],
+  lessonListen: [['Al-Fātiḥah 1:2']],
+  lessonRootOccurs: [[1], [43]],
 };

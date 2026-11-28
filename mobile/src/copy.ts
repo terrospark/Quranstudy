@@ -336,6 +336,54 @@ export const copy = Object.freeze({
     return t("grammarHomeTitle");
   },
   grammarHomeSub: (n: number) => t("grammarHomeSub", { n }),
+  lessonTeachStep: (n: number, total: number) => t("lessonTeachStep", { n, total }),
+  lessonPracticeStep: (n: number, total: number) => t("lessonPracticeStep", { n, total }),
+  get lessonReadStep() {
+    return t("lessonReadStep");
+  },
+  lessonReadBody: (ref: string) => t("lessonReadBody", { ref }),
+  get lessonRoot() {
+    return t("lessonRoot");
+  },
+  lessonRootOccurs: (n: number) => t("lessonRootOccurs", { n }),
+  get lessonNextWord() {
+    return t("lessonNextWord");
+  },
+  get lessonStartPractice() {
+    return t("lessonStartPractice");
+  },
+  get lessonReadInAyah() {
+    return t("lessonReadInAyah");
+  },
+  get lessonComplete() {
+    return t("lessonComplete");
+  },
+  get lessonSaving() {
+    return t("lessonSaving");
+  },
+  get lessonNotFound() {
+    return t("lessonNotFound");
+  },
+  lessonListen: (ref: string) => t("lessonListen", { ref }),
+  get lessonPause() {
+    return t("lessonPause");
+  },
+  get lessonKnown() {
+    return t("lessonKnown");
+  },
+  get lessonUpcoming() {
+    return t("lessonUpcoming");
+  },
+  get lessonLearnedHere() {
+    return t("lessonLearnedHere");
+  },
+  get lessonPreviewWord() {
+    return t("lessonPreviewWord");
+  },
+  get lessonSaveError() {
+    return t("lessonSaveError");
+  },
+  lessonProgressLabel: (n: number, total: number) => t("lessonProgressLabel", { n, total }),
   stageNumber: (n: number) => t("stageNumber", { n }),
   stageProgress: (done: number, total: number) => t("stageProgress", { done, total }),
   get stageDone() {
