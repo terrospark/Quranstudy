@@ -152,10 +152,12 @@ it('open: one flat card in the theme colour, the amount beside the label, a whit
   expect(c.fill).toBe('#23389A');
   expect(c.buttonFill).toBe('#FFFFFF');
   expect(c.buttonInk).toBe('#141E5C');
-  expect(StyleSheet.flatten(screen.getByText(TEXT).props.style).fontSize).toBe(30);
-  expect(StyleSheet.flatten(screen.getByText('Saba 18 to 22').props.style).fontSize).toBe(22);
+  expect(StyleSheet.flatten(screen.getByText(TEXT).props.style).fontSize).toBe(24);
+  expect(StyleSheet.flatten(screen.getByText('Saba 18 to 22').props.style).fontSize).toBe(19);
+  // The compact hero still keeps a 44 pt button, and its star-lattice backdrop sits behind the words.
+  expect(screen.getByTestId('hero-backdrop', { includeHiddenElements: true })).toBeTruthy();
   const button = StyleSheet.flatten(screen.getByRole('button', { name: 'Start reading' }).props.style);
-  expect(button.minHeight).toBeGreaterThanOrEqual(52);
+  expect(button.minHeight).toBeGreaterThanOrEqual(44);
   expect(button.backgroundColor).toBe('#FFFFFF');
 });
 
@@ -173,7 +175,7 @@ it('done: the same blue card with a gold Done today pill and a white Keep readin
   const c = heroColours(palette('lapis', false));
   expect(StyleSheet.flatten(screen.getByTestId('your-stream').props.style).backgroundColor).toBe(c.fill);
   expect(StyleSheet.flatten(screen.getByTestId('done-pill').props.style).backgroundColor).toBe('#F7E9C4');
-  expect(StyleSheet.flatten(screen.getByText('5 ayat read today').props.style).fontSize).toBe(24);
+  expect(StyleSheet.flatten(screen.getByText('5 ayat read today').props.style).fontSize).toBe(20);
   expect(StyleSheet.flatten(screen.getByRole('button', { name: 'Keep reading' }).props.style).backgroundColor).toBe('#FFFFFF');
   expect(screen.getByRole('button', { name: 'Change' })).toBeTruthy();
 });

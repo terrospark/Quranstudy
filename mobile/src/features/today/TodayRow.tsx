@@ -29,7 +29,7 @@ export function TodayRow({ testID, icon, tone, subtitle, title, label, onPress }
     >
       <Card style={styles.card}>
         <View style={[styles.square, { backgroundColor: square }]}>
-          <Icon name={icon} color={j.tealInk} size={24} />
+          <Icon name={icon} color={j.tealInk} size={20} />
         </View>
         <View style={styles.texts}>
           <Text style={[styles.subtitle, { color: j.muted }]}>{subtitle}</Text>
@@ -44,9 +44,9 @@ export function TodayRow({ testID, icon, tone, subtitle, title, label, onPress }
 const styles = StyleSheet.create({
   pad: { paddingHorizontal: 20 },
   pressed: { opacity: 0.78 },
-  card: { padding: 16, gap: 14, flexDirection: 'row', alignItems: 'center' },
-  square: { width: 52, height: 52, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
+  card: { padding: 14, gap: 12, flexDirection: 'row', alignItems: 'center' },
+  square: { width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   texts: { flex: 1, gap: 2 },
   subtitle: { fontFamily: 'Inter-Regular', fontSize: 13, lineHeight: 18 },
-  title: { fontFamily: typeTokens.display, fontSize: 17, lineHeight: 22 },
+  title: { fontFamily: typeTokens.display, fontSize: 16, lineHeight: 21 },
 });

@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { Text as RNText } from 'react-native';
-import { Button, HStack, Image, ProgressView, RNHostView, Spacer, Text, VStack } from '@expo/ui/swift-ui';
+import { Background, Button, HStack, Image, ProgressView, RNHostView, Spacer, Text, VStack } from '@expo/ui/swift-ui';
 import {
   accessibilityLabel,
   accessibilityValue,
@@ -20,6 +20,7 @@ import { useDailyPortionHistory } from '../../api/family';
 import type { DailyPortionState } from '../../api/types';
 import { copy } from '../../copy';
 import { openSignUp } from '../../features/guest/GuestCards';
+import { HeroBackdrop } from '../../features/today/HeroBackdrop';
 import { WeekCircles } from '../../features/today/WeekCircles';
 import { heroColours } from '../../features/today/heroColours';
 import { usePortionHero } from '../../features/today/usePortionHero';
@@ -29,7 +30,7 @@ import { SwiftButton, SwiftCard, SwiftError, SwiftLoading, swiftFont } from '../
 
 const PASSAGE_ERROR = "Couldn't load today's passage.";
 const WEEK = 7;
-const HERO_RADIUS = 28;
+const HERO_RADIUS = 24;
 
 interface Props {
   learnerId: string;
@@ -93,40 +94,42 @@ export function PortionHeroSwift({ learnerId, state, error, onRetry, dueCount = 
   const ink = foregroundStyle(c.ink);
   const soft = foregroundStyle(c.ink);
   const card = (children: React.ReactNode) => (
-    <VStack
-      testID="your-stream"
-      alignment="leading"
-      spacing={16}
-      modifiers={[
-        padding({ top: 22, leading: 20, trailing: 20, bottom: 20 }),
-        frame({ maxWidth: Infinity, alignment: 'leading' }),
-        background(c.fill),
-        cornerRadius(HERO_RADIUS),
-      ]}
-    >
-      {children}
-    </VStack>
+    <Background modifiers={[background(c.fill), cornerRadius(HERO_RADIUS)]}>
+      <VStack
+        testID="your-stream"
+        alignment="leading"
+        spacing={10}
+        modifiers={[padding({ top: 16, leading: 16, trailing: 16, bottom: 14 }), frame({ maxWidth: Infinity, alignment: 'leading' })]}
+      >
+        {children}
+      </VStack>
+      <Background.Content>
+        <RNHostView>
+          <HeroBackdrop ink={c.ink} metal={j.gold} />
+        </RNHostView>
+      </Background.Content>
+    </Background>
   );
   const quiet = (label: string, onPress: () => void, outlined: boolean) => (
     <Button
       onPress={onPress}
-      modifiers={[buttonStyle(outlined ? 'bordered' : 'borderless'), buttonBorderShape('capsule'), controlSize('large'), tint(c.ink), accessibilityLabel(label)]}
+      modifiers={[buttonStyle(outlined ? 'bordered' : 'borderless'), buttonBorderShape('capsule'), controlSize('regular'), tint(c.ink), accessibilityLabel(label)]}
     >
-      <Text modifiers={[swiftFont('uiSemiBold', 15), ink]}>{label}</Text>
+      <Text modifiers={[swiftFont('uiSemiBold', 14), ink, frame({ minHeight: 30 })]}>{label}</Text>
     </Button>
   );
   const main = (label: string, path: string) => (
     <Button
       onPress={() => go(path)}
-      modifiers={[buttonStyle('borderedProminent'), buttonBorderShape('capsule'), controlSize('large'), tint(c.buttonFill), accessibilityLabel(label)]}
+      modifiers={[buttonStyle('borderedProminent'), buttonBorderShape('capsule'), controlSize('regular'), tint(c.buttonFill), accessibilityLabel(label)]}
     >
-      <HStack testID="swift-button-label" spacing={8} alignment="center" modifiers={[frame({ maxWidth: Infinity, minHeight: 36 })]}>
-        <Text modifiers={[swiftFont('uiSemiBold', 16), foregroundStyle(c.buttonInk), multilineTextAlignment('center')]}>{label}</Text>
+      <HStack testID="swift-button-label" spacing={8} alignment="center" modifiers={[frame({ maxWidth: Infinity, minHeight: 30 })]}>
+        <Text modifiers={[swiftFont('uiSemiBold', 15), foregroundStyle(c.buttonInk), multilineTextAlignment('center')]}>{label}</Text>
       </HStack>
     </Button>
   );
   const actions = (
-    <HStack spacing={10}>
+    <HStack spacing={8}>
       {dueCount > 0 ? quiet(copy.review(dueCount), () => go('/review'), true) : null}
       {quiet(copy.changePortion, setUp, false)}
     </HStack>
@@ -137,7 +140,7 @@ export function PortionHeroSwift({ learnerId, state, error, onRetry, dueCount = 
     return card(
       <>
         <HStack spacing={8} alignment="center">
-          <Text modifiers={[swiftFont('uiSemiBold', 14), ink]}>{copy.todayPortion}</Text>
+          <Text modifiers={[swiftFont('uiSemiBold', 13), ink]}>{copy.todayPortion}</Text>
           <Spacer />
           <HStack
             testID="done-pill"
@@ -150,9 +153,9 @@ export function PortionHeroSwift({ learnerId, state, error, onRetry, dueCount = 
           </HStack>
         </HStack>
         <VStack alignment="leading" spacing={6}>
-          <Text modifiers={[swiftFont('display', 24), ink]}>{view.read}</Text>
-          {view.streak ? <Text modifiers={[swiftFont('ui', 14), soft]}>{view.streak}</Text> : null}
-          {view.detail ? <Text modifiers={[swiftFont('ui', 14), soft]}>{view.detail}</Text> : null}
+          <Text modifiers={[swiftFont('display', 20), ink]}>{view.read}</Text>
+          {view.streak ? <Text modifiers={[swiftFont('ui', 13), soft]}>{view.streak}</Text> : null}
+          {view.detail ? <Text modifiers={[swiftFont('ui', 13), soft]}>{view.detail}</Text> : null}
         </VStack>
         {week.length > 0 ? (
           <RNHostView matchContents={{ vertical: true }}>
@@ -169,24 +172,24 @@ export function PortionHeroSwift({ learnerId, state, error, onRetry, dueCount = 
   return card(
     <>
       <HStack spacing={8} alignment="center">
-        <Text modifiers={[swiftFont('uiSemiBold', 14), ink]}>{copy.todayPortion}</Text>
+        <Text modifiers={[swiftFont('uiSemiBold', 13), ink]}>{copy.todayPortion}</Text>
         <Spacer />
-        <Text modifiers={[swiftFont('ui', 14), ink]}>{done > 0 ? `${done}/${view.amount}` : view.amount}</Text>
+        <Text modifiers={[swiftFont('ui', 13), ink]}>{done > 0 ? `${done}/${view.amount}` : view.amount}</Text>
       </HStack>
       {view.arabic ? (
         <RNHostView matchContents={{ vertical: true }}>
           {/* Amiri Quran carries tall marks above and below the line: the generous line height keeps them clear. */}
           <RNText
             accessibilityLanguage="ar"
-            style={{ fontFamily: 'AmiriQuran', fontSize: 30, lineHeight: 68, textAlign: 'center', writingDirection: 'rtl', color: c.ink }}
+            style={{ fontFamily: 'AmiriQuran', fontSize: 24, lineHeight: 54, textAlign: 'center', writingDirection: 'rtl', color: c.ink }}
           >
             {view.arabic}
           </RNText>
         </RNHostView>
       ) : null}
       <VStack alignment="leading" spacing={4}>
-        <Text modifiers={[swiftFont('display', 22), ink]}>{view.title}</Text>
-        {view.detail ? <Text modifiers={[swiftFont('ui', 14), soft]}>{view.detail}</Text> : null}
+        <Text modifiers={[swiftFont('display', 19), ink]}>{view.title}</Text>
+        {view.detail ? <Text modifiers={[swiftFont('ui', 13), soft]}>{view.detail}</Text> : null}
       </VStack>
       {done > 0 ? (
         <ProgressView

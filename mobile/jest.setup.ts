@@ -214,6 +214,7 @@ jest.mock('@expo/ui/swift-ui', () => {
     VStack: view('VStack'),
     HStack: view('HStack'),
     ZStack: view('ZStack'),
+    Background: Object.assign(view('Background'), { Content: view('Background.Content') }),
     ScrollView: view('ScrollView'),
     Spacer: view('Spacer'),
     Section: view('Section'),

@@ -18,7 +18,7 @@ export function StatTilesSwift({ stats }: { stats: TodayStats }) {
       {statTiles(stats).map((tile) => (
         <SwiftCard key={tile.key} compact testID="stat-tile" label={`${tile.label}, ${tile.value}`}>
           {/* One line that shrinks to fit: at the largest text sizes a third of the row is narrow. */}
-          <Text testID="stat-tile-value" modifiers={[swiftFont('display', 20), foregroundStyle(j.ink), lineLimit(1), minimumScaleFactor(0.6)]}>
+          <Text testID="stat-tile-value" modifiers={[swiftFont('display', 18), foregroundStyle(j.ink), lineLimit(1), minimumScaleFactor(0.6)]}>
             {tile.value}
           </Text>
           <Text testID="stat-tile-label" modifiers={[swiftFont('ui', 12), foregroundStyle(j.muted)]}>
@@ -34,16 +34,16 @@ export function StatTilesSwift({ stats }: { stats: TodayStats }) {
 function RowContent({ symbol, tone, subtitle, title }: { symbol: SFSymbol; tone: 'gold' | 'blue'; subtitle: string; title: string }) {
   const j = useJariya();
   return (
-    <HStack spacing={14} alignment="center">
+    <HStack spacing={12} alignment="center">
       <Image
         systemName={symbol}
-        size={22}
+        size={19}
         color={j.tealInk}
-        modifiers={[frame({ width: 52, height: 52 }), background(tone === 'gold' ? j.goldFaint : j.sky.night), clipShape('roundedRectangle', 18)]}
+        modifiers={[frame({ width: 44, height: 44 }), background(tone === 'gold' ? j.goldFaint : j.sky.night), clipShape('roundedRectangle', 14)]}
       />
       <VStack alignment="leading" spacing={2}>
         <Text modifiers={[swiftFont('ui', 13), foregroundStyle(j.muted)]}>{subtitle}</Text>
-        <Text modifiers={[swiftFont('display', 17), foregroundStyle(j.ink)]}>{title}</Text>
+        <Text modifiers={[swiftFont('display', 16), foregroundStyle(j.ink)]}>{title}</Text>
       </VStack>
       <Spacer />
       <Image systemName="chevron.right" size={15} color={j.muted} />

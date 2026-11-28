@@ -15,6 +15,7 @@ import { Card } from '../../ui/primitives/Card';
 import { Icon } from '../../ui/icons';
 import { ShimmerList } from '../../ui/Shimmer';
 import { openSignUp } from '../guest/GuestCards';
+import { HeroBackdrop } from './HeroBackdrop';
 import { heroColours } from './heroColours';
 import { usePortionHero } from './usePortionHero';
 import { WeekCircles } from './WeekCircles';
@@ -121,6 +122,7 @@ export function PortionHero({ learnerId, state, error, onRetry, dueCount = 0 }: 
     const week = history.slice(-WEEK);
     return (
       <View testID="your-stream" style={[styles.hero, { backgroundColor: c.fill }]}>
+        <HeroBackdrop ink={c.ink} metal={j.gold} />
         <View style={styles.eyebrowRow}>
           <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.eyebrow, styles.grow, ink]}>
             {copy.todayPortion}
@@ -159,6 +161,7 @@ export function PortionHero({ learnerId, state, error, onRetry, dueCount = 0 }: 
   const { done, goal, unit } = view;
   return (
     <View testID="your-stream" style={[styles.hero, { backgroundColor: c.fill }]}>
+        <HeroBackdrop ink={c.ink} metal={j.gold} />
       <View style={styles.eyebrowRow}>
         <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.eyebrow, styles.grow, ink]}>
           {copy.todayPortion}
@@ -209,25 +212,25 @@ export function PortionHero({ learnerId, state, error, onRetry, dueCount = 0 }: 
 const styles = StyleSheet.create({
   pad: { paddingHorizontal: 20 },
   card: { marginHorizontal: 20, padding: 18, gap: 14 },
-  hero: { marginHorizontal: 20, paddingHorizontal: 20, paddingTop: 22, paddingBottom: 20, gap: 16, borderRadius: 28, overflow: 'hidden' },
+  hero: { marginHorizontal: 20, paddingHorizontal: 16, paddingTop: 16, paddingBottom: 14, gap: 10, borderRadius: 24, overflow: 'hidden' },
   eyebrowRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   grow: { flexShrink: 1 },
-  eyebrow: { fontFamily: 'Inter-SemiBold', fontSize: 14, opacity: 0.9 },
-  count: { fontFamily: 'Inter-Regular', fontSize: 14, opacity: 0.9, fontVariant: ['tabular-nums'] },
+  eyebrow: { fontFamily: 'Inter-SemiBold', fontSize: 13, opacity: 0.9 },
+  count: { fontFamily: 'Inter-Regular', fontSize: 13, opacity: 0.9, fontVariant: ['tabular-nums'] },
   // Amiri Quran carries tall marks above and below the line: the generous line height keeps them clear of the lines around.
-  arabic: { fontFamily: 'AmiriQuran', fontSize: 30, lineHeight: 68, textAlign: 'center', writingDirection: 'rtl', paddingVertical: 2 },
+  arabic: { fontFamily: 'AmiriQuran', fontSize: 24, lineHeight: 54, textAlign: 'center', writingDirection: 'rtl', paddingVertical: 2 },
   texts: { gap: 3 },
-  title: { fontFamily: typeTokens.display, fontSize: 22, lineHeight: 27 },
-  read: { fontFamily: typeTokens.display, fontSize: 24, lineHeight: 29 },
-  detail: { fontFamily: 'Inter-Regular', fontSize: 14, lineHeight: 20, opacity: 0.9 },
+  title: { fontFamily: typeTokens.display, fontSize: 19, lineHeight: 24 },
+  read: { fontFamily: typeTokens.display, fontSize: 20, lineHeight: 25 },
+  detail: { fontFamily: 'Inter-Regular', fontSize: 13, lineHeight: 18, opacity: 0.9 },
   progressTrack: { height: 6, width: '100%', overflow: 'hidden', borderRadius: 3 },
   progressFill: { height: '100%', borderRadius: 3 },
-  main: { minHeight: 52, borderRadius: 26, paddingHorizontal: 20, paddingVertical: 12, alignItems: 'center', justifyContent: 'center' },
-  mainLabel: { fontFamily: 'Inter-SemiBold', fontSize: 16, textAlign: 'center' },
-  quiet: { minHeight: 48, borderRadius: 24, paddingHorizontal: 16, paddingVertical: 10, alignItems: 'center', justifyContent: 'center' },
-  quietLabel: { fontFamily: 'Inter-SemiBold', fontSize: 15, textAlign: 'center' },
+  main: { minHeight: 44, borderRadius: 22, paddingHorizontal: 18, paddingVertical: 10, alignItems: 'center', justifyContent: 'center' },
+  mainLabel: { fontFamily: 'Inter-SemiBold', fontSize: 15, textAlign: 'center' },
+  quiet: { minHeight: 44, borderRadius: 22, paddingHorizontal: 14, paddingVertical: 8, alignItems: 'center', justifyContent: 'center' },
+  quietLabel: { fontFamily: 'Inter-SemiBold', fontSize: 14, textAlign: 'center' },
   pressed: { opacity: 0.7 },
   pill: { minHeight: 30, borderRadius: 15, paddingHorizontal: 10, flexDirection: 'row', alignItems: 'center', gap: 4 },
   pillLabel: { fontFamily: 'Inter-SemiBold', fontSize: 13 },
-  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
 });
