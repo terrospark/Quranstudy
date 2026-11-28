@@ -321,6 +321,51 @@ export const copy = Object.freeze({
   get rootNoFormsBody() {
     return t("rootNoFormsBody");
   },
+  learnIntro: (stages: number, lessons: number) => t("learnIntro", { stages, lessons }),
+  get learnWordsTile() {
+    return t("learnWordsTile");
+  },
+  get learnWordsTileSub() {
+    return t("learnWordsTileSub");
+  },
+  get learnGrammarTile() {
+    return t("learnGrammarTile");
+  },
+  learnGrammarTileSub: (n: number) => t("learnGrammarTileSub", { n }),
+  stageNumber: (n: number) => t("stageNumber", { n }),
+  stageProgress: (done: number, total: number) => t("stageProgress", { done, total }),
+  get stageDone() {
+    return t("stageDone");
+  },
+  get startHere() {
+    return t("startHere");
+  },
+  lessonMinutes: (n: number) => t("lessonMinutes", { n }),
+  get startLesson() {
+    return t("startLesson");
+  },
+  get lessonDone() {
+    return t("lessonDone");
+  },
+  get lessonNext() {
+    return t("lessonNext");
+  },
+  get learnNoLessons() {
+    return t("learnNoLessons");
+  },
+  get learnAddProfile() {
+    return t("learnAddProfile");
+  },
+  get guestTryEyebrow() {
+    return t("guestTryEyebrow");
+  },
+  get guestTryTitle() {
+    return t("guestTryTitle");
+  },
+  get guestTryBody() {
+    return t("guestTryBody");
+  },
+  guestTryLesson: (title: string) => t("guestTryLesson", { title }),
   seeRootWords: (n: number) => t("seeRootWords", { n }),
   get ayahLoadFailed() {
     return t("ayahLoadFailed");
@@ -1652,15 +1697,6 @@ export const copy = Object.freeze({
   },
   get quizSaveFailed() {
     return t("quizSaveFailed");
-  },
-  get practiceWords() {
-    return t("practiceWords");
-  },
-  get practiceGrammar() {
-    return t("practiceGrammar");
-  },
-  get practiceSideLabel() {
-    return t("practiceSideLabel");
   },
   get grammarMixedTitle() {
     return t("grammarMixedTitle");

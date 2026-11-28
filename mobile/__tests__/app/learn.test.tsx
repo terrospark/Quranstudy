@@ -9,7 +9,7 @@ import { useVocabSummary } from '../../src/api/vocab';
 import type { Me } from '../../src/api/types';
 import { copy } from '../../src/copy';
 import { useAuth } from '../../src/state/auth';
-import { usePracticeSide } from '../../src/state/practiceSide';
+import { useQuranLessonProgress, useQuranLessons } from '../../src/api/quranLessons';
 
 jest.mock('../../src/ui/swift/available', () => ({ swiftUIScreens: () => false }));
 jest.mock('expo-router', () => ({
@@ -34,8 +34,8 @@ jest.mock('../../src/api/grammar', () => ({
   useGrammarProgress: jest.fn(),
 }));
 jest.mock('../../src/api/quranLessons', () => ({
-  useQuranLessons: jest.fn(() => ({ data: { stages: [], lessons: [] }, isLoading: false, error: null })),
-  useQuranLessonProgress: jest.fn(() => ({ data: { completedIds: [] }, isLoading: false, error: null })),
+  useQuranLessons: jest.fn(),
+  useQuranLessonProgress: jest.fn(),
   useUnlockedAyahs: jest.fn(() => ({ data: { unlockedAyahs: [], surahComprehension: [] }, isLoading: false, error: null })),
 }));
 jest.mock('../../src/api/supabase', () => ({}));
@@ -85,6 +85,30 @@ const topic = (id: string, order: number): GrammarTopic => ({
 });
 const catalog: GrammarCatalog = { version: 1, topics: [topic('t1', 1), topic('t2', 2)], items: [], byId: new Map() };
 
+const lesson = (id: string, stage: number, order: number, title: string) => ({
+  id,
+  stage,
+  order,
+  title,
+  arabicTitle: 'بِسْمِ ٱللَّهِ',
+  subtitle: '',
+  estimatedMinutes: 4,
+  teach: [],
+  practice: [],
+});
+const curriculum = {
+  version: 1,
+  stages: [
+    { stage: 1, title: 'Foundations', coverageLabel: 'About half of all words', description: '' },
+    { stage: 2, title: 'Building', coverageLabel: '', description: '' },
+  ],
+  lessons: [
+    lesson('stage1-lesson-1', 1, 1, 'In the Name & Praise'),
+    lesson('stage1-lesson-2', 1, 2, 'Lord of the worlds'),
+    lesson('stage2-lesson-1', 2, 1, 'Guide us'),
+  ],
+};
+
 const frame = { x: 0, y: 0, width: 390, height: 844 };
 const insets = { top: 0, bottom: 0, left: 0, right: 0 };
 const inSafeArea = (ui: React.ReactNode) => (
@@ -96,7 +120,6 @@ const inSafeArea = (ui: React.ReactNode) => (
 beforeEach(() => {
   jest.clearAllMocks();
   useAuth.getState().set('in');
-  usePracticeSide.setState({ side: 'words' });
   (useMe as jest.Mock).mockReturnValue(query({ data: me }));
   (useActiveLearnerId as jest.Mock).mockReturnValue('l1');
   (useVocabSummary as jest.Mock).mockReturnValue(
@@ -104,47 +127,68 @@ beforeEach(() => {
   );
   (useGrammarCatalog as jest.Mock).mockReturnValue(query({ data: catalog }));
   (useGrammarProgress as jest.Mock).mockReturnValue(query({ data: { topics: {}, items: {} } }));
+  (useQuranLessons as jest.Mock).mockReturnValue(query({ data: curriculum }));
+  (useQuranLessonProgress as jest.Mock).mockReturnValue(query({ data: { completedIds: ['stage1-lesson-1'] } }));
 });
 
 describe('Learn tab', () => {
-  it('shows lessons, word practice and the grammar switch under the title Learn', async () => {
+  it('shows the whole lesson path under the title Learn, with Words and Grammar as two tiles', async () => {
     await render(inSafeArea(<Learn />));
     expect(screen.getByRole('header', { name: 'Learn' })).toBeTruthy();
-    expect(screen.getByRole('radio', { name: copy.practiceWords }).props.accessibilityState).toMatchObject({ selected: true });
-    expect(screen.getByRole('radio', { name: copy.practiceGrammar })).toBeTruthy();
-    await fireEvent.press(screen.getByRole('button', { name: 'Custom practice' }));
-    expect(router.push).toHaveBeenCalledWith('/practice/surah');
-    await fireEvent.press(screen.getByRole('button', { name: 'Quick practice' }));
-    expect(router.push).toHaveBeenCalledWith('/practice/length?mode=meaning');
-    expect(screen.getByLabelText('Words, 57 of 1,000 known · 60% of the Qur’an’s words')).toBeTruthy();
-    await fireEvent.press(screen.getByRole('button', { name: 'Audio questions' }));
-    expect(router.push).toHaveBeenCalledWith('/practice/length?mode=audio');
-    await fireEvent.press(screen.getByRole('button', { name: 'Review and strengthen, 3 due' }));
-    expect(router.push).toHaveBeenCalledWith('/practice/length?mode=review');
-    await fireEvent.press(screen.getByRole('button', { name: 'Words by surah' }));
-    expect(router.push).toHaveBeenCalledWith('/practice/surah');
+    expect(screen.getByText(copy.learnIntro(2, 3))).toBeTruthy();
+    expect(screen.getByText('Foundations')).toBeTruthy();
+    expect(screen.getByText('Building')).toBeTruthy();
+    expect(screen.getByText(copy.stageProgress(1, 2))).toBeTruthy();
+    // The Words / Grammar switch is gone: each has its own screen.
+    expect(screen.queryByRole('radio')).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: `${copy.learnWordsTile}, ${copy.learnWordsTileSub}` }));
+    expect(router.push).toHaveBeenCalledWith('/practice/vocabulary');
+    await fireEvent.press(screen.getByRole('button', { name: `${copy.learnGrammarTile}, ${copy.learnGrammarTileSub(2)}` }));
+    expect(router.push).toHaveBeenCalledWith('/practice/grammar');
     // Memorization has its own tab.
     expect(screen.queryByText(copy.memorizeSectionLabel)).toBeNull();
     expect(screen.queryByTestId('quran-sky')).toBeNull();
   });
 
-  it('shows grammar topics when Grammar is chosen', async () => {
+  it('marks the next lesson from progress and opens it', async () => {
     await render(inSafeArea(<Learn />));
-    expect(screen.queryByText('Topic t1')).toBeNull();
-    await fireEvent.press(screen.getByRole('radio', { name: copy.practiceGrammar }));
-    expect(usePracticeSide.getState().side).toBe('grammar');
-    expect(screen.getByText('Topic t1')).toBeTruthy();
-    expect(screen.getByText('Topic t2')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Quick practice' })).toBeNull();
+    expect(screen.getByText(copy.lessonNext)).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: copy.startLesson }));
+    expect(router.push).toHaveBeenCalledWith('/practice/lesson?id=stage1-lesson-2');
+    expect(screen.getByRole('button', { name: `In the Name & Praise, ${copy.lessonDone}` })).toBeTruthy();
   });
 
-  it('shows the guest preview to a guest', async () => {
+  it('shows a reviews row only when something is due, and no practice card', async () => {
+    await render(inSafeArea(<Learn />));
+    await fireEvent.press(screen.getByRole('button', { name: `${copy.reviewAndStrengthen}, ${copy.dueCount(3)}` }));
+    expect(router.push).toHaveBeenCalledWith('/practice/length?mode=review');
+    expect(screen.queryByText(/Today's practice/)).toBeNull();
+    expect(screen.queryByText(/Surah comprehension/i)).toBeNull();
+  });
+
+  it('keeps the two tiles and offers a retry when lessons fail to load', async () => {
+    const failed = query({ data: undefined });
+    (useQuranLessons as jest.Mock).mockReturnValue({ ...failed, isError: true });
+    await render(inSafeArea(<Learn />));
+    expect(screen.getByText(copy.learnNoLessons)).toBeTruthy();
+    expect(screen.getByRole('button', { name: `${copy.learnWordsTile}, ${copy.learnWordsTileSub}` })).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: copy.retry }));
+    expect(failed.refetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('asks an account with no learner to add a profile, in the app language', async () => {
+    (useActiveLearnerId as jest.Mock).mockReturnValue(null);
+    await render(inSafeArea(<Learn />));
+    expect(screen.getByText(copy.learnAddProfile)).toBeTruthy();
+  });
+
+  it('shows the guest preview to a guest, with the first lesson read from the course', async () => {
     useAuth.getState().set('out');
     await render(inSafeArea(<Learn />));
     expect(screen.getByRole('header', { name: 'Learn' })).toBeTruthy();
     // The locked rows are hidden from assistive tech, so the visible offer is the marker.
-    expect(screen.getByText('Experience Quranic Arabic')).toBeTruthy();
+    expect(screen.getByText(copy.guestTryTitle)).toBeTruthy();
+    expect(screen.getByRole('button', { name: copy.guestTryLesson('In the Name & Praise') })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Create a free account' })).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Quick practice' })).toBeNull();
   });
 });

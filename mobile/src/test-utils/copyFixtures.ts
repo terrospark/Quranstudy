@@ -1129,4 +1129,10 @@ export const args: Args = {
     [12],
     [1234],
   ],
+  learnIntro: [[1, 1], [4, 11]],
+  learnGrammarTileSub: [[1], [13]],
+  stageNumber: [[1], [4]],
+  stageProgress: [[0, 1], [2, 3]],
+  lessonMinutes: [[1], [4]],
+  guestTryLesson: [['In the Name & Praise']],
 };

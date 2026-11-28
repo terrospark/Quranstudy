@@ -361,6 +361,57 @@
   "rootMeanings": "Root meanings",
   "rootNoForms": "No forms found",
   "rootNoFormsBody": "There are no recorded occurrences for this root yet.",
+  "learnIntro": "{stages, plural, one {# stage} other {# stages}}, {lessons, plural, one {# short lesson} other {# short lessons}}. Each one opens real ayat you can then understand.",
+  "@learnIntro": {
+    "placeholders": {
+      "lessons": {},
+      "stages": {}
+    }
+  },
+  "learnWordsTile": "Words",
+  "learnWordsTileSub": "Quick practice",
+  "learnGrammarTile": "Grammar",
+  "learnGrammarTileSub": "{n, plural, one {# topic} other {# topics}}",
+  "@learnGrammarTileSub": {
+    "placeholders": {
+      "n": {}
+    }
+  },
+  "stageNumber": "Stage {n}",
+  "@stageNumber": {
+    "placeholders": {
+      "n": {}
+    }
+  },
+  "stageProgress": "{done} of {total}",
+  "@stageProgress": {
+    "placeholders": {
+      "done": {},
+      "total": {}
+    }
+  },
+  "stageDone": "Stage complete",
+  "startHere": "Start here",
+  "lessonMinutes": "{n, plural, one {# minute} other {# minutes}}",
+  "@lessonMinutes": {
+    "placeholders": {
+      "n": {}
+    }
+  },
+  "startLesson": "Start lesson",
+  "lessonDone": "Done",
+  "lessonNext": "Next",
+  "learnNoLessons": "Lessons couldn't load",
+  "learnAddProfile": "Add a profile to keep your lessons and progress.",
+  "guestTryEyebrow": "Try free · no account needed",
+  "guestTryTitle": "Experience Quranic Arabic",
+  "guestTryBody": "Try your first interactive lesson before creating a free account.",
+  "guestTryLesson": "Try lesson 1: {title}",
+  "@guestTryLesson": {
+    "placeholders": {
+      "title": {}
+    }
+  },
   "seeRootWords": "See all {n} {n, plural, one {word} other {words}} from this root",
   "@seeRootWords": {
     "placeholders": {
@@ -1295,9 +1346,6 @@
   "filterMastered": "Mastered",
   "filterWordsLabel": "Filter words",
   "quizSaveFailed": "Couldn't save this answer",
-  "practiceWords": "Words",
-  "practiceGrammar": "Grammar",
-  "practiceSideLabel": "What to practise",
   "grammarMixedTitle": "Mixed practice",
   "grammarMixedBody": "10 questions across topics you've started",
   "grammarMixedNone": "Try a topic first, then come back here for a mix of everything you've started.",
