@@ -17,6 +17,7 @@ import { EmptyState } from '../../ui/EmptyState';
 import { Tip } from '../../ui/Tip';
 import { usePlayer } from '../../audio/player';
 import { markTipSeen } from '../../state/tips';
+import { withSessionLength } from '../settings/studyPrefs';
 
 
 const FILTERS: readonly { value: WordsFilter['state']; label: string }[] = [
@@ -99,7 +100,7 @@ export function AllWords() {
           <ActionButton label={copy.customPractice} variant="tinted" onPress={() => router.push('/practice/surah')} />
         </View>
         <View style={styles.buttonSlot}>
-          <ActionButton label={copy.quickPractice} variant="filled" onPress={() => router.push('/practice/length?mode=meaning')} />
+          <ActionButton label={copy.quickPractice} variant="filled" onPress={() => router.push(withSessionLength('/practice/length?mode=meaning') as never)} />
         </View>
       </View>
       <TextInput

@@ -19,6 +19,7 @@ import { useFirstFocus } from '../../ui/useFirstFocus';
 import { ContinueSwift } from './ContinueSwift';
 import { KhatmahCardSwift } from './KhatmahCardSwift';
 import { inMvp } from '../../features/mvp';
+import { useStudyPrefs } from '../../features/settings/studyPrefs';
 
 type Tab = 'surah' | 'juz';
 /** Read when rendered, so the labels follow a language change. */
@@ -41,6 +42,7 @@ function SurahGroupSwift({
   onToggle: () => void;
 }) {
   const j = useJariya();
+  const arabicNames = useStudyPrefs((s) => s.arabicNames);
   const finished = chapters.filter((c) => (reads.get(c.id)?.read ?? 0) >= c.versesCount).length;
   return (
     <VStack alignment="leading" spacing={8}>
@@ -95,7 +97,9 @@ function SurahGroupSwift({
                       </Text>
                     </VStack>
                     <Spacer />
-                    <Text modifiers={[font({ family: 'AmiriQuran-Regular', size: 22 }), foregroundStyle(j.accent)]}>{chapter.nameArabic}</Text>
+                    {arabicNames ? (
+                      <Text modifiers={[font({ family: 'AmiriQuran-Regular', size: 22 }), foregroundStyle(j.accent)]}>{chapter.nameArabic}</Text>
+                    ) : null}
                   </HStack>
                   {index < chapters.length - 1 ? <Divider /> : null}
                 </VStack>
@@ -191,7 +195,7 @@ function JuzStartsSwift({ juzs, chapters }: { juzs: Juz[]; chapters: Chapter[] }
 /** The Read tab as a SwiftUI screen (spec §6.1 on §4.6): stats, continue cards, the pill and the lists. */
 export function ReadSwift() {
   const j = useJariya();
-  const [tab, setTab] = useState<Tab>('surah');
+  const [tab, setTab] = useState<Tab>(() => useStudyPrefs.getState().readTab);
   const ready = useFirstFocus();
   const activeId = useActiveLearnerId();
   const chapters = useChapters();

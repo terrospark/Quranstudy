@@ -14,10 +14,12 @@ import { Shimmer } from '../../ui/Shimmer';
 import { EightPointStar } from './EightPointStar';
 import type { TopicRow } from './topics';
 import { inMvp } from '../mvp';
+import { useStudyPrefs } from '../settings/studyPrefs';
 
 /** One topic: Arabic term over the English title, a slim progress bar, and its Next pill or star. */
 function TopicRowView({ row, number }: { row: TopicRow; number: number }) {
   const j = useJariya();
+  const arabicTerms = useStudyPrefs((s) => s.arabicTerms);
   const { topic, total, mastered, isNext, complete } = row;
   const masteredLine = total > 0 ? copy.grammarMastered(mastered, total) : null;
   const label = [
@@ -39,9 +41,11 @@ function TopicRowView({ row, number }: { row: TopicRow; number: number }) {
       style={({ pressed }) => [pressed && styles.pressed]}
     >
       <Card style={[styles.row, isNext ? { borderColor: j.gold, borderWidth: 1 } : null]}>
-        <Text {...arabicA11y} maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.arabic, { color: j.ink }]}>
-          {topic.arabicTerm}
-        </Text>
+        {arabicTerms ? (
+          <Text {...arabicA11y} maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.arabic, { color: j.ink }]}>
+            {topic.arabicTerm}
+          </Text>
+        ) : null}
         <View style={styles.titleRow}>
           <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.number, { color: j.goldText }]}>
             {number}

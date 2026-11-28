@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useActiveLearnerId, useChapters } from '../../api/queries';
 import { recentReads, useReadingStats } from '../../api/reading';
 import type { ChapterRead } from '../../api/types';
+import { withSessionLength } from '../settings/studyPrefs';
 
 export interface Choice {
   chapter: number;
@@ -65,7 +66,7 @@ export function useWordsBySurah() {
     chosen,
     canStart: chosen !== null,
     start: () => {
-      if (chosen) router.push(`/practice/length?mode=meaning&chapter=${chosen.chapter}&from=${chosen.from}&to=${chosen.to}` as never);
+      if (chosen) router.push(withSessionLength(`/practice/length?mode=meaning&chapter=${chosen.chapter}&from=${chosen.from}&to=${chosen.to}`) as never);
     },
     back: () => (router.canGoBack() ? router.back() : router.replace('/learn')),
   };

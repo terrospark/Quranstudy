@@ -4,6 +4,7 @@ import { copy } from '../../src/copy';
 import { CustomizeNative } from '../../src/features/settings/CustomizeNative';
 import { FAMILIES } from '../../src/features/settings/options';
 import { CustomizeSwift } from '../../src/screens/settings/CustomizeSwift';
+import { DEFAULT_STUDY, useStudyPrefs } from '../../src/features/settings/studyPrefs';
 import { useThemeSettings } from '../../src/theme/settings';
 
 jest.mock('expo-router', () => ({ router: { push: jest.fn(), back: jest.fn(), canGoBack: () => true, replace: jest.fn() } }));
@@ -18,6 +19,7 @@ const insets = { top: 0, bottom: 0, left: 0, right: 0 };
 const wrap = (node: React.ReactNode) => <SafeAreaProvider initialMetrics={{ frame, insets }}>{node}</SafeAreaProvider>;
 
 beforeEach(() => {
+  useStudyPrefs.setState({ ...DEFAULT_STUDY });
   useThemeSettings.setState({
     family: 'paper',
     appearance: 'system',
@@ -53,6 +55,19 @@ describe.each([
     expect(s.glass).toBe('minimal');
     expect(s.reduceGlass).toBe(true);
     expect(s.accent).toBe('garnet');
+  });
+
+  it('saves study preferences the moment they change, without Apply', async () => {
+    await render(wrap(<Screen />));
+    await fireEvent.press(screen.getByRole('radio', { name: copy.readTabJuz }));
+    await fireEvent.press(screen.getByRole('radio', { name: copy.lengthOption(20) }));
+    await fireEvent(screen.getByLabelText(copy.customizeArabicNames), 'valueChange', false);
+    await fireEvent(screen.getByLabelText(copy.customizeArabicTerms), 'valueChange', false);
+    expect(useStudyPrefs.getState()).toEqual(expect.objectContaining({ readTab: 'juz', sessionLength: 20, arabicNames: false, arabicTerms: false }));
+    await fireEvent.press(screen.getByRole('radio', { name: copy.customizeSessionAsk }));
+    expect(useStudyPrefs.getState().sessionLength).toBe('ask');
+    // The look is untouched: study choices never mark the draft dirty.
+    expect(screen.getByRole('button', { name: copy.customizeApplied })).toBeTruthy();
   });
 
   it('a preset sets the whole look, and Undo goes back to what is saved', async () => {

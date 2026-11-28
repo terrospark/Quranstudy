@@ -18,6 +18,7 @@ import { isolateArabic } from '../MixedText';
 import { haptics } from '../../../haptics';
 import { GrammarDrill } from '../GrammarDrill';
 import { GrammarHome } from '../GrammarHome';
+import { DEFAULT_STUDY, useStudyPrefs } from '../../settings/studyPrefs';
 import { GrammarTopicScreen } from '../GrammarTopicScreen';
 
 jest.mock('expo-router', () => ({ router: { push: jest.fn(), back: jest.fn(), replace: jest.fn(), canGoBack: jest.fn() } }));
@@ -136,6 +137,18 @@ describe('GrammarHome', () => {
     expect(router.push).toHaveBeenCalledWith('/practice/grammar-topic?id=t2');
     await press(screen.getByTestId('grammar-mixed'));
     expect(router.push).toHaveBeenCalledWith('/practice/grammar-drill?mixed=1');
+  });
+
+  it('hides the Arabic terms when the learner turns them off in Customise', async () => {
+    catalog = catalogOf([mc]);
+    progress = progressOf({});
+    await act(async () => {
+      render(wrap(<GrammarHome />));
+    });
+    expect(screen.queryAllByText('الاِسْم').length).toBeGreaterThan(0);
+    await act(async () => useStudyPrefs.setState({ ...DEFAULT_STUDY, arabicTerms: false }));
+    expect(screen.queryAllByText('الاِسْم')).toHaveLength(0);
+    useStudyPrefs.setState({ ...DEFAULT_STUDY });
   });
 
   it('hides the mixed practice card while no topic has been started', async () => {

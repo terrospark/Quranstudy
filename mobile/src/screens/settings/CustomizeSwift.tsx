@@ -6,6 +6,7 @@ import { AccentSwatches } from '../../features/settings/AccentSwatches';
 import { LookPreviewCard } from '../../features/settings/LookPreviewCard';
 import { APPEARANCES, FAMILIES, glassOptions } from '../../features/settings/options';
 import { PRESET_IDS, presetLabel } from '../../features/settings/presets';
+import { readTabOptions, sessionFromOption, sessionOptions, useStudyPrefs } from '../../features/settings/studyPrefs';
 import { useLookDraft } from '../../features/settings/useLookDraft';
 import { LookPreview } from '../../theme/look';
 import { useJariya } from '../../theme/theme';
@@ -129,6 +130,51 @@ export function CustomizeSwift() {
       <Group title={copy.customizeReading}>
         <SwiftRow icon="book" label={copy.customizeMushafStyle} subtitle={copy.customizeMushafStyleHint} onPress={() => router.push('/mushaf-style')} last />
       </Group>
+
+      <StudyGroupsSwift />
     </SwiftScreen>
+  );
+}
+
+/** Study preferences, saved as they change: outside the look's preview and Apply. */
+function StudyGroupsSwift() {
+  const j = useJariya();
+  const prefs = useStudyPrefs();
+  return (
+    <>
+      <Text modifiers={[swiftFont('ui', 13), foregroundStyle(j.soft)]}>{copy.customizeStudyNote}</Text>
+      <Group title={copy.customizeReadTab}>
+        <Choice label={copy.customizeOpensOn}>
+          <Segmented label={copy.customizeOpensOn} options={readTabOptions()} value={prefs.readTab} onChange={prefs.setReadTab} />
+        </Choice>
+        <SwiftRow
+          icon="sparkle"
+          label={copy.customizeArabicNames}
+          subtitle={copy.customizeArabicNamesHint}
+          last
+          trailing={<Toggle isOn={prefs.arabicNames} onIsOnChange={prefs.setArabicNames} modifiers={[tint(j.accent), accessibilityLabel(copy.customizeArabicNames)]} />}
+        />
+      </Group>
+      <Group title={copy.customizeWords}>
+        <Choice label={copy.customizeSessionLength} last>
+          <Segmented
+            label={copy.customizeSessionLength}
+            options={sessionOptions()}
+            value={String(prefs.sessionLength)}
+            onChange={(v) => prefs.setSessionLength(sessionFromOption(v))}
+          />
+          <Text modifiers={[swiftFont('ui', 13), foregroundStyle(j.soft)]}>{copy.customizeSessionHint}</Text>
+        </Choice>
+      </Group>
+      <Group title={copy.customizeGrammar}>
+        <SwiftRow
+          icon="book"
+          label={copy.customizeArabicTerms}
+          subtitle={copy.customizeArabicTermsHint}
+          last
+          trailing={<Toggle isOn={prefs.arabicTerms} onIsOnChange={prefs.setArabicTerms} modifiers={[tint(j.accent), accessibilityLabel(copy.customizeArabicTerms)]} />}
+        />
+      </Group>
+    </>
   );
 }

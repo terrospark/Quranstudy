@@ -17,6 +17,7 @@ import { LookPreviewCard } from './LookPreviewCard';
 import { APPEARANCES, FAMILIES, glassOptions } from './options';
 import { AccentSwatches } from './AccentSwatches';
 import { PRESET_IDS, presetLabel } from './presets';
+import { readTabOptions, sessionFromOption, sessionOptions, useStudyPrefs } from './studyPrefs';
 import { useLookDraft } from './useLookDraft';
 
 const leave = () => (router.canGoBack() ? router.back() : router.replace('/settings'));
@@ -133,8 +134,58 @@ export function CustomizeNative() {
         <Section title={copy.customizeReading}>
           <Row icon="book" label={copy.customizeMushafStyle} subtitle={copy.customizeMushafStyleHint} onPress={() => router.push('/mushaf-style')} last />
         </Section>
+
+        <StudySections />
       </Column>
     </LargeTitle>
+  );
+}
+
+/** Study preferences: they save the moment they change, so they sit outside the preview and Apply. */
+function StudySections() {
+  const j = useJariya();
+  const prefs = useStudyPrefs();
+  const track = { true: j.accent, false: j.ringTrack };
+  return (
+    <>
+      <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.note, { color: j.soft }]}>
+        {copy.customizeStudyNote}
+      </Text>
+      <Section title={copy.customizeReadTab}>
+        <Row icon="book" label={copy.customizeOpensOn} last />
+        <View style={styles.control}>
+          <SegmentedControl label={copy.customizeOpensOn} hideLabel options={readTabOptions()} value={prefs.readTab} onChange={prefs.setReadTab} />
+        </View>
+        <Row
+          icon="sparkle"
+          label={copy.customizeArabicNames}
+          subtitle={copy.customizeArabicNamesHint}
+          last
+          trailing={<Switch accessibilityLabel={copy.customizeArabicNames} value={prefs.arabicNames} onValueChange={prefs.setArabicNames} trackColor={track} />}
+        />
+      </Section>
+      <Section title={copy.customizeWords}>
+        <Row icon="target" label={copy.customizeSessionLength} subtitle={copy.customizeSessionHint} last />
+        <View style={styles.control}>
+          <SegmentedControl
+            label={copy.customizeSessionLength}
+            hideLabel
+            options={sessionOptions()}
+            value={String(prefs.sessionLength)}
+            onChange={(v) => prefs.setSessionLength(sessionFromOption(v))}
+          />
+        </View>
+      </Section>
+      <Section title={copy.customizeGrammar}>
+        <Row
+          icon="book"
+          label={copy.customizeArabicTerms}
+          subtitle={copy.customizeArabicTermsHint}
+          last
+          trailing={<Switch accessibilityLabel={copy.customizeArabicTerms} value={prefs.arabicTerms} onValueChange={prefs.setArabicTerms} trackColor={track} />}
+        />
+      </Section>
+    </>
   );
 }
 

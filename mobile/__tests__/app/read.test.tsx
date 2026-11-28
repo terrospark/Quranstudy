@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 import { copy } from '../../src/copy';
+import { DEFAULT_STUDY, useStudyPrefs } from '../../src/features/settings/studyPrefs';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import Read from '../../app/(tabs)/read';
 import { router, useIsFocused } from 'expo-router';
@@ -208,4 +209,23 @@ it('rings each surah with its progress, counts finished surahs per juz, and resu
   expect(screen.queryByTestId('juz-progress-3')).toBeNull();
   await fireEvent.press(screen.getByRole('button', { name: /^2\. Al-Baqarah/ }));
   expect(router.push).toHaveBeenCalledWith('/reader/2?verse=4');
+});
+
+it('opens on the tab chosen in Customise and can hide Arabic surah names', async () => {
+  useStudyPrefs.setState({ ...DEFAULT_STUDY, readTab: 'juz' });
+  const { unmount } = await render(
+    <SafeAreaProvider initialMetrics={{ frame, insets }}>
+      <Read />
+    </SafeAreaProvider>,
+  );
+  expect(screen.getByText(copy.readJuzStart(1))).toBeTruthy();
+  unmount();
+  useStudyPrefs.setState({ ...DEFAULT_STUDY, arabicNames: false });
+  await render(
+    <SafeAreaProvider initialMetrics={{ frame, insets }}>
+      <Read />
+    </SafeAreaProvider>,
+  );
+  expect(within(screen.getByTestId('surah-group-1')).queryByText('الفاتحة')).toBeNull();
+  useStudyPrefs.setState({ ...DEFAULT_STUDY });
 });

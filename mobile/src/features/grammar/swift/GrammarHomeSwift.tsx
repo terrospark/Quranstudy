@@ -21,6 +21,7 @@ import { EightPointStar } from '../EightPointStar';
 import type { TopicRow } from '../topics';
 import { HostedArabic, SwiftMessage } from './shared';
 import { inMvp } from '../../mvp';
+import { useStudyPrefs } from '../../settings/studyPrefs';
 
 const openTopic = (id: string) => router.push(`/practice/grammar-topic?id=${encodeURIComponent(id)}`);
 
@@ -46,6 +47,7 @@ function NextPill() {
 /** One topic: Arabic term over the English title, a slim progress bar, and its Next pill or star. */
 function TopicRowSwift({ row, number }: { row: TopicRow; number: number }) {
   const j = useJariya();
+  const arabicTerms = useStudyPrefs((s) => s.arabicTerms);
   const { topic, total, mastered, isNext, complete } = row;
   const masteredLine = total > 0 ? copy.grammarMastered(mastered, total) : null;
   const label = [
@@ -72,7 +74,7 @@ function TopicRowSwift({ row, number }: { row: TopicRow; number: number }) {
         ...tappable(label, () => openTopic(topic.id)),
       ]}
     >
-      <HostedArabic text={topic.arabicTerm} size={22} align="right" passThrough />
+      {arabicTerms ? <HostedArabic text={topic.arabicTerm} size={22} align="right" passThrough /> : null}
       <HStack spacing={10} alignment="center">
         <Text modifiers={[swiftFont('uiSemiBold', 14), foregroundStyle(j.goldText)]}>{String(number)}</Text>
         <Text modifiers={[swiftFont('uiMedium', 16), foregroundStyle(j.ink), frame({ maxWidth: Infinity, alignment: 'leading' })]}>

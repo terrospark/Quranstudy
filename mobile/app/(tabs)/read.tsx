@@ -31,6 +31,7 @@ import { swiftUIScreens } from '../../src/ui/swift/available';
 import { haptics } from '../../src/haptics';
 import { useReaderPosition } from '../../src/state/readerPosition';
 import { MAX_FONT_SCALE } from '../../src/theme/type';
+import { useStudyPrefs } from '../../src/features/settings/studyPrefs';
 
 
 /** SwiftUI on iOS (spec §4.6); the React Native screen everywhere else. */
@@ -74,7 +75,7 @@ function Switcher({ value, onChange }: { value: Tab; onChange: (t: Tab) => void 
 
 export function ReadNative() {
   const j = useJariya();
-  const [tab, setTab] = useState<Tab>('surah');
+  const [tab, setTab] = useState<Tab>(() => useStudyPrefs.getState().readTab);
   const contentInset = useTabContentInset();
   const ready = useFirstFocus();
   const activeId = useActiveLearnerId();
@@ -213,6 +214,7 @@ export function ReadNative() {
 
 function SurahGroups({ chapters, juzs, reads }: { chapters: Chapter[]; juzs: Juz[]; reads: Map<number, ChapterRead> }) {
   const j = useJariya();
+  const arabicNames = useStudyPrefs((s) => s.arabicNames);
   const groups = surahsByStartingJuz(chapters, juzs);
   const [collapsed, setCollapsed] = useState<Set<number>>(() => new Set());
   if (groups.length === 0) return <View style={styles.pending} />;
@@ -274,9 +276,11 @@ function SurahGroups({ chapters, juzs, reads }: { chapters: Chapter[]; juzs: Juz
                         </Text>
                       </View>
                       <View style={styles.surahRight}>
-                        <Text accessibilityLanguage="ar" style={[styles.arabicName, { color: j.accent }]}>
-                          {chapter.nameArabic}
-                        </Text>
+                        {arabicNames ? (
+                          <Text accessibilityLanguage="ar" style={[styles.arabicName, { color: j.accent }]}>
+                            {chapter.nameArabic}
+                          </Text>
+                        ) : null}
                         <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.page, { color: j.muted }]}>
                           {copy.readPageN(chapter.firstPage)}
                         </Text>

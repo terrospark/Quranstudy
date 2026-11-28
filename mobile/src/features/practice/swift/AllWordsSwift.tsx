@@ -28,6 +28,7 @@ import { EmptyState } from '../../../ui/EmptyState';
 import { Tip } from '../../../ui/Tip';
 import { usePlayer } from '../../../audio/player';
 import { markTipSeen } from '../../../state/tips';
+import { withSessionLength } from '../../settings/studyPrefs';
 
 const FILTERS: readonly { value: WordsFilter['state']; label: string }[] = [
   { value: 'all', get label() { return copy.filterAll; } },
@@ -69,7 +70,7 @@ export function AllWordsSwift() {
       <SwiftRNHostView><View style={{ width: '100%', paddingHorizontal: 8 }}><Tip id="practice" hidden={playing} /></View></SwiftRNHostView>
       <HStack spacing={12}>
         <SwiftButton label={copy.customPractice} variant="tinted" fill={false} onPress={() => router.push('/practice/surah')} />
-        <SwiftButton label={copy.quickPractice} variant="filled" fill={false} onPress={() => router.push('/practice/length?mode=meaning')} />
+        <SwiftButton label={copy.quickPractice} variant="filled" fill={false} onPress={() => router.push(withSessionLength('/practice/length?mode=meaning') as never)} />
       </HStack>
       <TextField
         placeholder={copy.searchWords}

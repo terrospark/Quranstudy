@@ -25,10 +25,11 @@ import { SwiftButton, SwiftCard, SwiftLoading, swiftFont, tappable } from '../..
 import type { LearnLesson, LearnStage } from '../learnPath';
 import { GRAMMAR_ROUTE, lessonRoute, REVIEW_ROUTE, stageOpensFirst, WORDS_ROUTE } from '../LearnPathList';
 import type { LearnPathView } from '../useLearnPath';
+import { withSessionLength } from '../../settings/studyPrefs';
 
 const go = (route: string) => {
   void haptics.select();
-  router.push(route as never);
+  router.push(withSessionLength(route) as never);
 };
 
 /** SwiftUI twin of LearnPathList: the whole course as one path, with Words and Grammar as two tiles. */

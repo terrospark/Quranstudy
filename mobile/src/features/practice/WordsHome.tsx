@@ -1,4 +1,5 @@
 import { router } from 'expo-router';
+import { withSessionLength } from '../settings/studyPrefs';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useActiveLearnerId } from '../../api/queries';
@@ -23,7 +24,7 @@ export const WORDS_ROUTES = {
 
 export function openWords(route: (typeof WORDS_ROUTES)[keyof typeof WORDS_ROUTES]) {
   void haptics.select();
-  router.push(route as never);
+  router.push(withSessionLength(route) as never);
 }
 
 /** Back to wherever Words was opened from; Learn when it was opened cold (a link). */

@@ -14,6 +14,7 @@ import type { LearnLesson, LearnStage } from './learnPath';
 import type { LearnPathView } from './useLearnPath';
 import { heroColours } from '../today/heroColours';
 import { HeroBackdrop } from '../today/HeroBackdrop';
+import { withSessionLength } from '../settings/studyPrefs';
 
 export const lessonRoute = (id: string) => `/practice/lesson?id=${id}`;
 export const WORDS_ROUTE = '/practice/vocabulary';
@@ -22,7 +23,7 @@ export const REVIEW_ROUTE = '/practice/length?mode=review';
 
 function open(route: string) {
   void haptics.select();
-  router.push(route as never);
+  router.push(withSessionLength(route) as never);
 }
 
 interface Props {

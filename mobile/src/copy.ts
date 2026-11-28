@@ -1067,6 +1067,42 @@ export const copy = Object.freeze({
   get customizeMushafStyleHint() {
     return t("customizeMushafStyleHint");
   },
+  get customizeStudyNote() {
+    return t("customizeStudyNote");
+  },
+  get customizeReadTab() {
+    return t("customizeReadTab");
+  },
+  get customizeOpensOn() {
+    return t("customizeOpensOn");
+  },
+  get customizeArabicNames() {
+    return t("customizeArabicNames");
+  },
+  get customizeArabicNamesHint() {
+    return t("customizeArabicNamesHint");
+  },
+  get customizeWords() {
+    return t("customizeWords");
+  },
+  get customizeSessionLength() {
+    return t("customizeSessionLength");
+  },
+  get customizeSessionAsk() {
+    return t("customizeSessionAsk");
+  },
+  get customizeSessionHint() {
+    return t("customizeSessionHint");
+  },
+  get customizeGrammar() {
+    return t("customizeGrammar");
+  },
+  get customizeArabicTerms() {
+    return t("customizeArabicTerms");
+  },
+  get customizeArabicTermsHint() {
+    return t("customizeArabicTermsHint");
+  },
   get previewSampleTitle() {
     return t("previewSampleTitle");
   },
