@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
-import { Button, Image, Picker, RNHostView, Text, Toggle, VStack } from '@expo/ui/swift-ui';
-import { accessibilityLabel, disabled, foregroundStyle, frame, pickerStyle, tag, tint } from '@expo/ui/swift-ui/modifiers';
+import { Button, HStack, Image, Picker, Text, Toggle, VStack } from '@expo/ui/swift-ui';
+import { accessibilityLabel, foregroundStyle, frame, pickerStyle, tag, tint } from '@expo/ui/swift-ui/modifiers';
 import { copy } from '../../copy';
 import { AccentSwatches } from '../../features/settings/AccentSwatches';
 import { LookPreviewCard } from '../../features/settings/LookPreviewCard';
@@ -9,7 +9,7 @@ import { PRESET_IDS, presetLabel } from '../../features/settings/presets';
 import { useLookDraft } from '../../features/settings/useLookDraft';
 import { LookPreview } from '../../theme/look';
 import { useJariya } from '../../theme/theme';
-import { SwiftScreen, swiftFont } from '../../ui/swift';
+import { SwiftButton, SwiftRNHostView, SwiftScreen, SwiftSectionLabel, swiftFont } from '../../ui/swift';
 import { Choice, Group, SwiftRow } from './SettingsSwift';
 
 function Segmented<V extends string>({
@@ -45,21 +45,34 @@ export function CustomizeSwift() {
   const { draft, dirty, preset, set, pick, apply, undo } = useLookDraft();
 
   return (
-    <SwiftScreen title={copy.customizeTitle} column="narrow" pushed testID="customize-swift">
-      <Group title={copy.customizePreview}>
-        <RNHostView matchContents>
+    <SwiftScreen
+      title={copy.customizeTitle}
+      column="narrow"
+      pushed
+      testID="customize-swift"
+      leading={
+        <Button
+          label="Back"
+          systemImage="chevron.left"
+          onPress={() => (router.canGoBack() ? router.back() : router.replace('/settings'))}
+          modifiers={[accessibilityLabel('Back')]}
+        />
+      }
+    >
+      {/* The preview is itself a card, so it sits on the page (not inside another card) and fills the column. */}
+      <VStack alignment="leading" spacing={8} modifiers={[frame({ maxWidth: Infinity, alignment: 'leading' })]}>
+        <SwiftSectionLabel>{copy.customizePreview}</SwiftSectionLabel>
+        <SwiftRNHostView>
           <LookPreview look={draft}>
             <LookPreviewCard />
           </LookPreview>
-        </RNHostView>
-        <Text modifiers={[swiftFont('ui', 13), foregroundStyle(j.soft)]}>{copy.customizePreviewNote}</Text>
-        <Button
-          label={dirty ? copy.customizeApply : copy.customizeApplied}
-          onPress={apply}
-          modifiers={[tint(j.buttonFill), disabled(!dirty), frame({ maxWidth: Infinity, minHeight: 44 })]}
-        />
-        {dirty ? <Button label={copy.customizeUndo} onPress={undo} modifiers={[tint(j.accent), frame({ minHeight: 44 })]} /> : null}
-      </Group>
+        </SwiftRNHostView>
+        <Text modifiers={[swiftFont('ui', 13), foregroundStyle(j.soft), frame({ maxWidth: Infinity, alignment: 'leading' })]}>{copy.customizePreviewNote}</Text>
+        <HStack spacing={12} alignment="center">
+          <SwiftButton label={dirty ? copy.customizeApply : copy.customizeApplied} onPress={apply} disabled={!dirty} />
+          {dirty ? <SwiftButton label={copy.customizeUndo} variant="plain" fill={false} onPress={undo} /> : null}
+        </HStack>
+      </VStack>
 
       <Group title={copy.customizePresets}>
         {PRESET_IDS.map((id, i) => {
@@ -92,11 +105,9 @@ export function CustomizeSwift() {
       </Group>
 
       <Group title={copy.customizeAccent}>
-        <VStack>
-          <RNHostView matchContents>
-            <AccentSwatches value={draft.accent} onChange={(id) => set('accent', id)} />
-          </RNHostView>
-        </VStack>
+        <SwiftRNHostView>
+          <AccentSwatches value={draft.accent} onChange={(id) => set('accent', id)} />
+        </SwiftRNHostView>
       </Group>
 
       <Group title={copy.customizeInterface}>

@@ -6,7 +6,7 @@ import { MAX_FONT_SCALE, type as font } from '../../theme/type';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { ACCENT_CHOICES, accentLabel } from './presets';
 
-/** The accent colours as round swatches (48pt targets) with the chosen one's name underneath. */
+/** The accent colours as round swatches (48pt targets) with the chosen one's name underneath. The parent sets the inset. */
 export function AccentSwatches({ value, onChange }: { value: AccentId | null; onChange: (id: AccentId | null) => void }) {
   const j = useJariya();
   return (
@@ -40,9 +40,9 @@ export function AccentSwatches({ value, onChange }: { value: AccentId | null; on
 }
 
 const styles = StyleSheet.create({
-  swatches: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, paddingHorizontal: 12, paddingTop: 14 },
+  swatches: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   hit: { width: 48, height: 48, borderRadius: 24, borderWidth: 2, borderColor: 'transparent', alignItems: 'center', justifyContent: 'center' },
   swatch: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
   auto: { fontFamily: font.uiSemiBold, fontSize: 14 },
-  name: { fontFamily: font.ui, fontSize: 13, paddingHorizontal: 16, paddingTop: 6, paddingBottom: 14 },
+  name: { fontFamily: font.ui, fontSize: 13, paddingHorizontal: 6, paddingTop: 6 },
 });

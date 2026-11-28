@@ -10,6 +10,7 @@ import { LargeTitle } from '../../ui/LargeTitle';
 import { SegmentedControl } from '../../ui/native/SegmentedControl';
 import { ActionButton } from '../../ui/primitives/ActionButton';
 import { Card } from '../../ui/primitives/Card';
+import { Column } from '../../ui/primitives/Column';
 import { SectionLabel } from '../../ui/primitives/EditorialText';
 import { Row } from '../../ui/primitives/Row';
 import { LookPreviewCard } from './LookPreviewCard';
@@ -39,11 +40,11 @@ export function CustomizeNative() {
       title={copy.customizeTitle}
       top={
         <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={leave} style={styles.back}>
-          <Text style={[styles.backText, { color: j.accent }]}>‹ {copy.settingsTitle}</Text>
+          <Text style={[styles.backText, { color: j.accent }]}>‹ Back</Text>
         </Pressable>
       }
     >
-      <View style={styles.stack}>
+      <Column wide style={styles.stack}>
         <View style={styles.section}>
           <SectionLabel style={styles.sectionTitle}>{copy.customizePreview}</SectionLabel>
           <LookPreview look={draft}>
@@ -104,7 +105,9 @@ export function CustomizeNative() {
         </Section>
 
         <Section title={copy.customizeAccent}>
-          <AccentSwatches value={draft.accent} onChange={(id) => set('accent', id)} />
+          <View style={styles.accent}>
+            <AccentSwatches value={draft.accent} onChange={(id) => set('accent', id)} />
+          </View>
         </Section>
 
         <Section title={copy.customizeInterface}>
@@ -130,23 +133,24 @@ export function CustomizeNative() {
         <Section title={copy.customizeReading}>
           <Row icon="book" label={copy.customizeMushafStyle} subtitle={copy.customizeMushafStyleHint} onPress={() => router.push('/mushaf-style')} last />
         </Section>
-      </View>
+      </Column>
     </LargeTitle>
   );
 }
 
 const styles = StyleSheet.create({
-  back: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 20 },
-  backText: { fontFamily: font.uiMedium, fontSize: 17 },
-  stack: { gap: 16, paddingHorizontal: 20, paddingTop: 4, paddingBottom: 32 },
+  back: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' },
+  backText: { fontFamily: font.uiSemiBold, fontSize: 16 },
+  stack: { gap: 16, paddingTop: 4 },
   section: { gap: 8 },
-  sectionTitle: { paddingHorizontal: 4 },
-  note: { fontFamily: font.ui, fontSize: 13, paddingHorizontal: 4 },
+  sectionTitle: { marginHorizontal: 8 },
+  note: { fontFamily: font.ui, fontSize: 13, marginHorizontal: 8 },
   actions: { flexDirection: 'row', gap: 12, alignItems: 'center' },
+  accent: { paddingHorizontal: 10, paddingVertical: 12 },
   presets: { paddingRight: 8 },
   presetRow: { flexDirection: 'row', gap: 10 },
   preset: { width: 150, minHeight: 76, borderRadius: 18, borderWidth: 1.5, padding: 12, gap: 4 },
   presetName: { fontFamily: font.uiSemiBold, fontSize: 15 },
   presetHint: { fontFamily: font.ui, fontSize: 12, lineHeight: 16 },
-  control: { paddingHorizontal: 16, paddingBottom: 12 },
+  control: { paddingHorizontal: 16, paddingBottom: 14 },
 });
