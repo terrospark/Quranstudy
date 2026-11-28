@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { copy } from '../../copy';
+import { arabicLineHeight } from '../../theme/arabicLine';
 import { useJariya } from '../../theme/theme';
 import { MAX_FONT_SCALE } from '../../theme/type';
 import { arabicA11y } from '../../ui/a11y';
@@ -235,6 +236,9 @@ export function QuranLessonScreen({ lessonId, onClose }: { lessonId: string; onC
                 <Pressable
                   key={i}
                   accessibilityRole="button"
+                  accessibilityValue={
+                    opt.mark === 'right' ? { text: copy.quizCorrect } : opt.mark === 'wrong' ? { text: copy.quizIncorrect } : undefined
+                  }
                   disabled={opt.locked}
                   onPress={() => v.pick(i)}
                   style={[styles.option, { borderColor: border, backgroundColor: bg, opacity: opt.mark === 'tried' ? 0.45 : 1 }]}
@@ -242,6 +246,11 @@ export function QuranLessonScreen({ lessonId, onClose }: { lessonId: string; onC
                   <MixedText maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.optionText, { color: ink }]}>
                     {opt.label}
                   </MixedText>
+                  {opt.mark === 'right' || opt.mark === 'wrong' ? (
+                    <View testID={`lesson-mark-${opt.mark}`} style={styles.optionMark}>
+                      <Icon name={opt.mark === 'right' ? 'check' : 'close'} color={ink} size={18} />
+                    </View>
+                  ) : null}
                 </Pressable>
               );
             })}
@@ -361,16 +370,20 @@ export function QuranLessonScreen({ lessonId, onClose }: { lessonId: string; onC
           ) : null}
         </View>
 
-        <Card style={styles.sectionCard}>
-          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.doneLine, { color: j.ink }]}>
-            {copy.lessonItemsAdded(v.itemsAdded)}
-          </Text>
-          {v.occurrences !== null ? (
-            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.doneLine, { color: j.goldText }]}>
-              {copy.lessonOccurrences(v.occurrences)}
-            </Text>
-          ) : null}
-        </Card>
+        {v.itemsAdded !== null || v.occurrences !== null ? (
+          <Card style={styles.sectionCard}>
+            {v.itemsAdded !== null ? (
+              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.doneLine, { color: j.ink }]}>
+                {copy.lessonItemsAdded(v.itemsAdded)}
+              </Text>
+            ) : null}
+            {v.occurrences !== null ? (
+              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.doneLine, { color: j.goldText }]}>
+                {copy.lessonOccurrences(v.occurrences)}
+              </Text>
+            ) : null}
+          </Card>
+        ) : null}
 
         {opened.length > 0 ? (
           <Card style={styles.sectionCard}>
@@ -407,13 +420,13 @@ const styles = StyleSheet.create({
   body: { paddingHorizontal: 20, paddingBottom: 28, gap: 16 },
   heroCard: { padding: 20, alignItems: 'center', gap: 6 },
   sectionCard: { padding: 18, gap: 12 },
-  arabicHero: { fontFamily: 'AmiriQuran', fontSize: 38, lineHeight: 68, writingDirection: 'rtl', textAlign: 'center' },
+  arabicHero: { fontFamily: 'AmiriQuran', fontSize: 38, lineHeight: arabicLineHeight(38), writingDirection: 'rtl', textAlign: 'center' },
   translit: { fontFamily: 'Inter-Medium', fontSize: 14 },
   meaning: { fontFamily: 'Inter-SemiBold', fontSize: 21 },
   smallLabel: { fontFamily: 'Inter-SemiBold', fontSize: 13 },
   segmentRow: { flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 10 },
   segmentChip: { borderWidth: 1, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 8, alignItems: 'center', gap: 2, minWidth: 88 },
-  segmentArabic: { fontFamily: 'AmiriQuran', fontSize: 24, lineHeight: 40, writingDirection: 'rtl' },
+  segmentArabic: { fontFamily: 'AmiriQuran', fontSize: 24, lineHeight: arabicLineHeight(24), writingDirection: 'rtl' },
   segmentRole: { fontFamily: 'Inter-SemiBold', fontSize: 11 },
   segmentGloss: { fontFamily: 'Inter-Regular', fontSize: 13 },
   note: { fontFamily: 'CrimsonPro-Regular', fontSize: 17, lineHeight: 25 },
@@ -421,7 +434,8 @@ const styles = StyleSheet.create({
   options: { gap: 10 },
   rootLine: { fontFamily: 'Inter-Regular', fontSize: 14, lineHeight: 20 },
   rootRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  option: { minHeight: 54, borderRadius: 14, borderWidth: 1.5, paddingHorizontal: 16, paddingVertical: 10, justifyContent: 'center', alignItems: 'center' },
+  option: { minHeight: 54, borderRadius: 14, borderWidth: 1.5, paddingHorizontal: 40, paddingVertical: 10, justifyContent: 'center', alignItems: 'center' },
+  optionMark: { position: 'absolute', end: 14, top: 0, bottom: 0, justifyContent: 'center' },
   optionText: { fontFamily: 'Inter-Regular', fontSize: 16, textAlign: 'center' },
   footer: { borderTopWidth: StyleSheet.hairlineWidth, paddingHorizontal: 20, paddingTop: 12 },
   footerRow: { flexDirection: 'row', gap: 12 },
@@ -434,7 +448,7 @@ const styles = StyleSheet.create({
   doneFooter: { gap: 10 },
   centerText: { fontFamily: 'CrimsonPro-Regular', fontSize: 18, lineHeight: 26, textAlign: 'center' },
   rootTrunkBadge: { alignSelf: 'center', borderWidth: 1.5, borderRadius: 14, paddingHorizontal: 18, paddingVertical: 6 },
-  rootTrunkText: { fontFamily: 'AmiriQuran', fontSize: 28, lineHeight: 46, writingDirection: 'rtl' },
+  rootTrunkText: { fontFamily: 'AmiriQuran', fontSize: 28, lineHeight: arabicLineHeight(28), writingDirection: 'rtl' },
   siblingGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   siblingCard: { flexBasis: '47%', flexGrow: 1, borderWidth: 1, borderRadius: 12, padding: 10, gap: 4 },
   siblingTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },

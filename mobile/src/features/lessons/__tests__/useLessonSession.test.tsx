@@ -129,7 +129,7 @@ describe('useLessonSession', () => {
   it('makes up no occurrence count when neither the server nor the lesson carries one', async () => {
     const done = await finishLesson(CURRICULUM, { completedIds: ['stage1-lesson-1'] });
     expect(done.occurrences).toBeNull();
-    expect(done.itemsAdded).toBe(1);
+    expect(done.itemsAdded).toBeNull();
     expect(done.place).toEqual({ n: 1, total: 1, stage: 'Foundations' });
   });
 
@@ -144,7 +144,7 @@ describe('useLessonSession', () => {
       { completedIds: ['stage1-lesson-1'] },
     );
     expect(done.occurrences).toBe(42);
-    expect(done.itemsAdded).toBe(4);
+    expect(done.itemsAdded).toBeNull();
     expect(done.place).toEqual({ n: 1, total: 2, stage: 'Foundations' });
   });
 
@@ -157,12 +157,12 @@ describe('useLessonSession', () => {
     expect(done.itemsAdded).toBe(3);
   });
 
-  it('counts the taught words when the server enrolled none, and shows no zero count', async () => {
+  it('says nothing was added when the server enrolled none, and shows no zero count', async () => {
     const done = await finishLesson(CURRICULUM, {
       completedIds: ['stage1-lesson-1'],
       impact: { corpusOccurrences: 0, rootsUnlocked: [], itemsEnrolled: 0 },
     });
     expect(done.occurrences).toBeNull();
-    expect(done.itemsAdded).toBe(1);
+    expect(done.itemsAdded).toBeNull();
   });
 });

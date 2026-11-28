@@ -1,7 +1,8 @@
-import { Button, HStack, Spacer, Text, VStack } from '@expo/ui/swift-ui';
+import { Button, HStack, Image, Spacer, Text, VStack } from '@expo/ui/swift-ui';
 import {
   accessibilityAddTraits,
   accessibilityLabel,
+  accessibilityValue,
   buttonBorderShape,
   buttonStyle,
   foregroundStyle,
@@ -178,10 +179,20 @@ export function QuranLessonSwift({ lessonId, onClose }: { lessonId: string; onCl
                   buttonBorderShape('roundedRectangle'),
                   tint(opt.mark === 'right' ? j.chipOn : opt.mark === 'wrong' ? j.error : j.ink),
                   accessibilityLabel(opt.label),
+                  ...(opt.mark === 'right'
+                    ? [accessibilityValue(copy.quizCorrect)]
+                    : opt.mark === 'wrong'
+                      ? [accessibilityValue(copy.quizIncorrect)]
+                      : []),
                   ...(opt.mark === 'tried' ? [opacity(0.45)] : []),
                 ]}
               >
-                <Text modifiers={[swiftFont('uiMedium', 16), foregroundStyle(ink), frame({ maxWidth: Infinity })]}>{opt.label}</Text>
+                <HStack spacing={8}>
+                  {opt.mark === 'right' || opt.mark === 'wrong' ? (
+                    <Image systemName={opt.mark === 'right' ? 'checkmark' : 'xmark'} size={15} color={ink} />
+                  ) : null}
+                  <Text modifiers={[swiftFont('uiMedium', 16), foregroundStyle(ink), frame({ maxWidth: Infinity })]}>{opt.label}</Text>
+                </HStack>
               </Button>
             );
           })}
@@ -294,16 +305,20 @@ export function QuranLessonSwift({ lessonId, onClose }: { lessonId: string; onCl
           ) : null}
         </VStack>
       </SwiftCard>
-      <SwiftCard>
-        <VStack alignment="leading" spacing={8}>
-          <Text modifiers={[swiftFont('uiMedium', 16), foregroundStyle(j.ink)]}>{copy.lessonItemsAdded(v.itemsAdded)}</Text>
-          {v.occurrences !== null ? (
-            <Text modifiers={[swiftFont('uiMedium', 16), foregroundStyle(j.goldText)]}>
-              {copy.lessonOccurrences(v.occurrences)}
-            </Text>
-          ) : null}
-        </VStack>
-      </SwiftCard>
+      {v.itemsAdded !== null || v.occurrences !== null ? (
+        <SwiftCard>
+          <VStack alignment="leading" spacing={8}>
+            {v.itemsAdded !== null ? (
+              <Text modifiers={[swiftFont('uiMedium', 16), foregroundStyle(j.ink)]}>{copy.lessonItemsAdded(v.itemsAdded)}</Text>
+            ) : null}
+            {v.occurrences !== null ? (
+              <Text modifiers={[swiftFont('uiMedium', 16), foregroundStyle(j.goldText)]}>
+                {copy.lessonOccurrences(v.occurrences)}
+              </Text>
+            ) : null}
+          </VStack>
+        </SwiftCard>
+      ) : null}
       {opened.length > 0 ? (
         <SwiftCard>
           <VStack alignment="leading" spacing={8}>

@@ -505,6 +505,9 @@ export const copy = Object.freeze({
   get learnNoLessons() {
     return t("learnNoLessons");
   },
+  get learnProgressError() {
+    return t("learnProgressError");
+  },
   get learnAddProfile() {
     return t("learnAddProfile");
   },

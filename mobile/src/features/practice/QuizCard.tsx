@@ -3,6 +3,7 @@ import { AccessibleText as Text } from '../../ui/AccessibleText';
 import type { QuizQuestion } from '../../api/vocab';
 import { copy } from '../../copy';
 import { useJariya } from '../../theme/theme';
+import { arabicLineHeight } from '../../theme/arabicLine';
 import { Icon } from '../../ui/icons';
 import { MAX_FONT_SCALE } from '../../theme/type';
 
@@ -106,8 +107,7 @@ export function QuizCard({ question, picked, onPick, arabicPrompt, audioUrl, onP
 
 const styles = StyleSheet.create({
   card: { gap: 20, alignItems: 'center', paddingVertical: 8 },
-  // 2.25 × the 16 pt body size, the same as the grammar drill's Arabic.
-  arabicPrompt: { fontFamily: 'AmiriQuran', fontSize: 36, lineHeight: 68, textAlign: 'center' },
+  arabicPrompt: { fontFamily: 'AmiriQuran', fontSize: 36, lineHeight: arabicLineHeight(36), textAlign: 'center' },
   wordPrompt: { fontFamily: 'CrimsonPro-Regular', fontSize: 24, textAlign: 'center' },
   playButton: { width: 64, height: 64, borderRadius: 32, alignItems: 'center', justifyContent: 'center' },
   options: { alignSelf: 'stretch', gap: 12 },

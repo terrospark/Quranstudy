@@ -571,6 +571,7 @@ exports[`copy output is unchanged 1`] = `
   "learnIntro([1,1])": "1 stage, 1 short lesson. Each one opens real ayat you can then understand.",
   "learnIntro([4,11])": "4 stages, 11 short lessons. Each one opens real ayat you can then understand.",
   "learnNoLessons": "Lessons couldn't load",
+  "learnProgressError": "Couldn't load your progress",
   "learnWordsTile": "Words",
   "learnWordsTileSub": "Quick practice",
   "learnerEdit": "Edit learner",

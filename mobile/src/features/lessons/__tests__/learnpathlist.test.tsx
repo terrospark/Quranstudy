@@ -34,6 +34,7 @@ const curriculum = {
 const retry = jest.fn();
 const ready = (completed: string[] = [], dueCount = 0): LearnPathView => ({
   status: 'ready',
+  progressKnown: true,
   path: learnPath(curriculum, new Set(completed)),
   dueCount,
   retry,
@@ -112,11 +113,21 @@ describe.each([
   });
 
   it('keeps the tiles and offers a retry when lessons fail to load', async () => {
-    await render(<List view={{ status: 'error', path: null, dueCount: 0, retry }} topicCount={13} />);
+    await render(<List view={{ status: 'error', path: null, progressKnown: true, dueCount: 0, retry }} topicCount={13} />);
     expect(screen.getByRole('button', { name: new RegExp(`^${copy.learnWordsTile}`) })).toBeTruthy();
     expect(screen.getByText(copy.learnNoLessons)).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: copy.retry }));
     expect(retry).toHaveBeenCalledTimes(1);
+  });
+
+  it('when progress could not load it shows no counts, says so and offers a retry', async () => {
+    await render(<List view={{ ...ready(), progressKnown: false }} topicCount={13} />);
+    expect(screen.queryByText(copy.stageProgress(0, 2))).toBeNull();
+    expect(screen.queryByText(copy.stageProgress(0, 1))).toBeNull();
+    expect(screen.getByText(copy.learnProgressError)).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: copy.retry }));
+    expect(retry).toHaveBeenCalledTimes(1);
+    expect(screen.getByText('Foundations')).toBeTruthy();
   });
 
   it('shows the reviews row only when something is due', async () => {

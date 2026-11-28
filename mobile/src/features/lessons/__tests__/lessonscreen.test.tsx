@@ -1,6 +1,6 @@
 import type { ReactElement } from 'react';
 import { StyleSheet } from 'react-native';
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen, within } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { copy } from '../../../copy';
@@ -268,6 +268,59 @@ describe.each([
     expect(screen.getByText(copy.lessonItemsAdded(2))).toBeTruthy();
     await press(copy.backToLessons);
     expect(view.finish).toHaveBeenCalled();
+  });
+
+  it('the done screen says nothing was added to review when nothing was', async () => {
+    await open(done({ itemsAdded: null }));
+    expect(screen.queryByText(/review/i)).toBeNull();
+    expect(screen.getByText(copy.lessonCompleteTitle)).toBeTruthy();
+  });
+
+  it.each([
+    ['a word', () => teach()],
+    ['a rooted word', () => teach({ index: 1, item: rooted, canPrev: true })],
+    ['a question', () => practice()],
+    ['the ayah', () => read()],
+  ])('Quran-font Arabic keeps a line 2.25 times its size: %s', async (_step, view) => {
+    await open(view());
+    type Node = { props?: { style?: unknown }; children?: unknown[] | null };
+    const styles: { fontFamily?: string; fontSize?: number; lineHeight?: number }[] = [];
+    const walk = (node: unknown) => {
+      if (Array.isArray(node)) return node.forEach(walk);
+      if (!node || typeof node !== 'object') return;
+      const n = node as Node;
+      if (n.props?.style) styles.push(StyleSheet.flatten(n.props.style as never) ?? {});
+      n.children?.forEach(walk);
+    };
+    walk(screen.toJSON());
+    const arabic = styles.filter((st) => st.fontFamily === 'AmiriQuran');
+    expect(arabic.length).toBeGreaterThan(0);
+    for (const st of arabic) expect(st.lineHeight! / st.fontSize!).toBeGreaterThanOrEqual(2.25);
+  });
+
+  it('marks a right and a wrong answer with a sign and in words, not by colour alone', async () => {
+    await open(
+      practice({
+        options: [option('from', 'wrong'), option('in / with', 'right'), option('upon')],
+        feedback: { tone: 'right', status: copy.grammarRight, showExplanation: true, body: 'It means in or with.' },
+      }),
+    );
+    const said = (name: string) => {
+      const b = screen.getByRole('button', { name });
+      const mod = (b.props.modifiers as { $type: string; params: unknown[] }[] | undefined)?.find((m) => m.$type === 'accessibilityValue');
+      return b.props.accessibilityValue?.text ?? mod?.params[0];
+    };
+    const sign = (name: string, native: string, swift: string) => {
+      const inside = within(screen.getByRole('button', { name }));
+      return inside.queryByTestId(native) ?? inside.queryByTestId(swift);
+    };
+    expect(said('in / with')).toBe(copy.quizCorrect);
+    expect(said('from')).toBe(copy.quizIncorrect);
+    expect(said('upon')).toBeUndefined();
+    expect(sign('in / with', 'lesson-mark-right', 'symbol-checkmark')).toBeTruthy();
+    expect(sign('from', 'lesson-mark-wrong', 'symbol-xmark')).toBeTruthy();
+    expect(sign('upon', 'lesson-mark-right', 'symbol-checkmark')).toBeNull();
+    expect(sign('upon', 'lesson-mark-wrong', 'symbol-xmark')).toBeNull();
   });
 
   it('the done screen shows an occurrence count only when there is a real one', async () => {

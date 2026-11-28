@@ -67,7 +67,8 @@ export type LessonView =
       place: { n: number; total: number; stage: string } | null;
       /** Places in the Quran these words reach; null when no real count exists. */
       occurrences: number | null;
-      itemsAdded: number;
+      /** How many items the server enrolled for review; null when it enrolled none or nothing was saved. */
+  itemsAdded: number | null;
       finish: () => void;
     };
 
@@ -233,7 +234,7 @@ export function useLessonSession({ lessonId, onDone }: { lessonId: string; onDon
     lesson,
     place: stageTitle ? { n: lesson.order, total: inStage, stage: stageTitle } : null,
     occurrences: realOccurrences(lesson, impact),
-    itemsAdded: impact?.itemsEnrolled || lesson.teach.length,
+    itemsAdded: impact && impact.itemsEnrolled > 0 ? impact.itemsEnrolled : null,
     finish: onDone,
   };
 }

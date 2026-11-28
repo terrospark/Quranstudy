@@ -74,7 +74,16 @@ export function LearnPathList({ view, topicCount }: Props) {
         </Card>
       ) : null}
 
-      {path?.stages.map((stage) => <Stage key={stage.stage} stage={stage} started={started} />)}
+      {view.status === 'ready' && !view.progressKnown ? (
+        <Card style={styles.error}>
+          <Text style={[styles.rowTitle, { color: j.ink }]}>{copy.learnProgressError}</Text>
+          <ActionButton label={copy.retry} variant="tinted" onPress={view.retry} />
+        </Card>
+      ) : null}
+
+      {path?.stages.map((stage) => (
+        <Stage key={stage.stage} stage={stage} started={started} progressKnown={view.progressKnown} />
+      ))}
     </View>
   );
 }
@@ -97,7 +106,7 @@ function Tile({ icon, title, sub, route }: { icon: IconName; title: string; sub:
   );
 }
 
-function Stage({ stage, started }: { stage: LearnStage; started: boolean }) {
+function Stage({ stage, started, progressKnown }: { stage: LearnStage; started: boolean; progressKnown: boolean }) {
   const j = useJariya();
   const complete = stage.total > 0 && stage.done === stage.total;
   return (
@@ -112,9 +121,11 @@ function Stage({ stage, started }: { stage: LearnStage; started: boolean }) {
           ) : null}
           {stage.coverageLabel ? <Text style={[styles.tileSub, { color: j.soft }]}>{stage.coverageLabel}</Text> : null}
         </View>
-        <Text style={[styles.progress, { color: complete ? j.accent : j.soft }]}>
-          {complete ? copy.stageDone : copy.stageProgress(stage.done, stage.total)}
-        </Text>
+        {progressKnown ? (
+          <Text style={[styles.progress, { color: complete ? j.accent : j.soft }]}>
+            {complete ? copy.stageDone : copy.stageProgress(stage.done, stage.total)}
+          </Text>
+        ) : null}
       </View>
       {stage.lessons.map((lesson) =>
         lesson.isNext ? (

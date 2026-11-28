@@ -1,5 +1,6 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 import { copy } from '../../copy';
+import { arabicLineHeight } from '../../theme/arabicLine';
 import { useJariya } from '../../theme/theme';
 import { MAX_FONT_SCALE } from '../../theme/type';
 import { arabicA11y } from '../../ui/a11y';
@@ -91,5 +92,5 @@ const styles = StyleSheet.create({
   fill: { height: 4, borderRadius: 2 },
   words: { flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8, justifyContent: 'center' },
   word: { borderRadius: 12, paddingHorizontal: 12, paddingVertical: 4, minHeight: 48, minWidth: 48, alignItems: 'center', justifyContent: 'center' },
-  wordArabic: { fontFamily: 'AmiriQuran', fontSize: 28, lineHeight: 48, writingDirection: 'rtl' },
+  wordArabic: { fontFamily: 'AmiriQuran', fontSize: 28, lineHeight: arabicLineHeight(28), writingDirection: 'rtl' },
 });

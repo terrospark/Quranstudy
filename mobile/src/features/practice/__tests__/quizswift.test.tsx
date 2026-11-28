@@ -118,6 +118,26 @@ describe('QuizSwift', () => {
     expect(find('mercy', 'accessibilityValue')).toBeUndefined();
   });
 
+  it('after a wrong pick each option carries a sign, not colour alone', async () => {
+    await render(ui());
+    const inside = (o: string) => within(screen.getByRole('button', { name: o }));
+    expect(inside('book').queryByTestId('symbol-checkmark')).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'light' }));
+    expect(inside('book').getByTestId('symbol-checkmark')).toBeTruthy();
+    expect(inside('light').getByTestId('symbol-xmark')).toBeTruthy();
+    expect(inside('mercy').queryByTestId('symbol-checkmark')).toBeNull();
+    expect(inside('mercy').queryByTestId('symbol-xmark')).toBeNull();
+  });
+
+  it('the Arabic prompt matches the other quiz: 36 pt on a line 2.25 times its size, capped like the rest', async () => {
+    await render(ui());
+    const node = screen.getByText('كِتَاب');
+    const arabic = StyleSheet.flatten(node.props.style);
+    expect(arabic.fontSize).toBe(36);
+    expect(arabic.lineHeight / arabic.fontSize).toBeGreaterThanOrEqual(2.25);
+    expect(node.props.maxFontSizeMultiplier).toBeDefined();
+  });
+
   it('shows where you are as a bar as well as words', async () => {
     await render(ui());
     const bar = screen.getByRole('progressbar', { name: copy.grammarProgress(1, 2) });

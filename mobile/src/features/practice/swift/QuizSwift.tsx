@@ -14,7 +14,9 @@ import {
   tint,
 } from '@expo/ui/swift-ui/modifiers';
 import { copy } from '../../../copy';
+import { arabicLineHeight } from '../../../theme/arabicLine';
 import { useJariya } from '../../../theme/theme';
+import { MAX_FONT_SCALE } from '../../../theme/type';
 import { SwiftButton, SwiftError, SwiftIconButton, SwiftLoading, SwiftPage, SwiftRNHostView, swiftFont } from '../../../ui/swift';
 import { AccessibleText } from '../../../ui/AccessibleText';
 import type { QuizMode } from '../../../api/vocab';
@@ -88,7 +90,11 @@ export function QuizSwift({ mode, count, chapter, from, to, onClose }: Props) {
               </Button>
             ) : v.arabicPrompt ? (
               <SwiftRNHostView>
-                <AccessibleText accessibilityLanguage="ar" style={{ fontFamily: 'AmiriQuran', fontSize: 34, color: j.ink, textAlign: 'center', writingDirection: 'rtl' }}>
+                <AccessibleText
+                  accessibilityLanguage="ar"
+                  maxFontSizeMultiplier={MAX_FONT_SCALE}
+                  style={{ fontFamily: 'AmiriQuran', fontSize: 36, lineHeight: arabicLineHeight(36), color: j.ink, textAlign: 'center', writingDirection: 'rtl' }}
+                >
                   {prompt}
                 </AccessibleText>
               </SwiftRNHostView>
@@ -118,13 +124,18 @@ export function QuizSwift({ mode, count, chapter, from, to, onClose }: Props) {
                       controlSize('large'),
                       tint(right ? j.chipOn : wrong ? j.error : j.ink),
                       accessibilityLabel(o),
-                      // Not disabled: a disabled button greys out its tint, and the colours are the feedback.
+                      // Not disabled: a disabled button greys out its tint and its mark.
                       // The hook ignores taps once answered.
                       ...(i === v.picked ? [accessibilityAddTraits(['isSelected'])] : []),
                       ...(right ? [accessibilityValue(copy.quizCorrect)] : wrong ? [accessibilityValue(copy.quizIncorrect)] : []),
                     ]}
                   >
-                    <Text modifiers={[swiftFont('uiMedium', 17), foregroundStyle(right ? j.buttonInk : wrong ? j.error : j.ink), multilineTextAlignment('center'), frame({ maxWidth: Infinity })]}>{o}</Text>
+                    <HStack spacing={8}>
+                      {right || wrong ? (
+                        <Image systemName={right ? 'checkmark' : 'xmark'} size={15} color={right ? j.buttonInk : j.error} />
+                      ) : null}
+                      <Text modifiers={[swiftFont('uiMedium', 17), foregroundStyle(right ? j.buttonInk : wrong ? j.error : j.ink), multilineTextAlignment('center'), frame({ maxWidth: Infinity })]}>{o}</Text>
+                    </HStack>
                   </Button>
                 );
               })}

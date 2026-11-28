@@ -60,7 +60,16 @@ export function LearnPathListSwift({ view, topicCount }: { view: LearnPathView; 
         </SwiftCard>
       ) : null}
 
-      {path?.stages.map((stage) => <Stage key={stage.stage} stage={stage} started={started} />)}
+      {view.status === 'ready' && !view.progressKnown ? (
+        <SwiftCard>
+          <Text modifiers={[swiftFont('uiSemiBold', 16), foregroundStyle(j.ink)]}>{copy.learnProgressError}</Text>
+          <SwiftButton label={copy.retry} variant="tinted" onPress={view.retry} />
+        </SwiftCard>
+      ) : null}
+
+      {path?.stages.map((stage) => (
+        <Stage key={stage.stage} stage={stage} started={started} progressKnown={view.progressKnown} />
+      ))}
     </VStack>
   );
 }
@@ -76,7 +85,7 @@ function Tile({ title, sub, symbol, route }: { title: string; sub: string | null
   );
 }
 
-function Stage({ stage, started }: { stage: LearnStage; started: boolean }) {
+function Stage({ stage, started, progressKnown }: { stage: LearnStage; started: boolean; progressKnown: boolean }) {
   const j = useJariya();
   const complete = stage.total > 0 && stage.done === stage.total;
   return (
@@ -86,9 +95,11 @@ function Stage({ stage, started }: { stage: LearnStage; started: boolean }) {
           {copy.stageNumber(stage.stage)}
         </Text>
         <Spacer />
-        <Text modifiers={[swiftFont('uiSemiBold', 13), foregroundStyle(complete ? j.accent : j.soft)]}>
-          {complete ? copy.stageDone : copy.stageProgress(stage.done, stage.total)}
-        </Text>
+        {progressKnown ? (
+          <Text modifiers={[swiftFont('uiSemiBold', 13), foregroundStyle(complete ? j.accent : j.soft)]}>
+            {complete ? copy.stageDone : copy.stageProgress(stage.done, stage.total)}
+          </Text>
+        ) : null}
       </HStack>
       {stage.title ? (
         <Text modifiers={[swiftFont('display', 22), foregroundStyle(j.ink)]}>{stage.title}</Text>

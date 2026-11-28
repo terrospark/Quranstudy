@@ -11,6 +11,7 @@ import {
   multilineTextAlignment,
   padding,
 } from '@expo/ui/swift-ui/modifiers';
+import { arabicLineHeight } from '../../../theme/arabicLine';
 import { useJariya } from '../../../theme/theme';
 import { MAX_FONT_SCALE } from '../../../theme/type';
 import { arabicA11y } from '../../../ui/a11y';
@@ -53,7 +54,7 @@ export function HostedArabic({
           style={{
             fontFamily: 'AmiriQuran',
             fontSize: size,
-            lineHeight: size * 2,
+            lineHeight: arabicLineHeight(size),
             writingDirection: 'rtl',
             textAlign: align,
             color: color ?? j.ink,
