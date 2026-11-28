@@ -118,6 +118,9 @@ describe('useReciters', () => {
           ],
         };
       }
+      if (path === '/v1/content/mp3quran/reciters') {
+        return { reciters: [{ id: 5, name: 'Ahmad Al-Ajmy', arabic_name: 'أحمد العجمي', style: 'Murattal' }] };
+      }
       throw new Error(`Unexpected API request: ${path}`);
     });
 
@@ -132,8 +135,22 @@ describe('useReciters', () => {
       [173, 'chapter', 'qf'],
       ['ar.abdullahbasfar', 'ayah', 'alquranCloud'],
       ['ar.mahermuaiqly', 'ayah', 'alquranCloud'],
+      [5, 'chapter', 'mp3quran'],
     ]);
-    expect(qc.getQueryData(['reciters', 'catalog-v2'])).toEqual(result.current.data);
+    expect(qc.getQueryData(['reciters', 'catalog-v3'])).toEqual(result.current.data);
+  });
+
+  it('keeps the other catalogs when mp3quran.net is unavailable', async () => {
+    apiMock.mockImplementation(async (path: string) => {
+      if (path === '/v1/content/reciters?language=en') {
+        return { recitations: [{ id: 7, reciter_name: 'Mishari Rashid al-Afasy', style: null }] };
+      }
+      if (path === '/v1/content/mp3quran/reciters') throw new Error('mp3quran down');
+      return { reciters: [] };
+    });
+    const { result } = await renderHook(() => useReciters(), { wrapper });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(result.current.data?.map(({ id }) => id)).toEqual([7]);
   });
 
   it('keeps the ayah catalog available when chapter-reciter metadata fails', async () => {

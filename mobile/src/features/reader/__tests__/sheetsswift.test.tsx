@@ -65,6 +65,7 @@ const reciters = [
   { id: 168, name: 'Muhammad Siddiq al-Minshawi(with kids)', style: 'Kids repeat', kind: 'chapter' as const, source: 'qf' as const },
   { id: 173, name: 'Mishari Rashid al-`Afasy Streaming', style: 'Murattal', kind: 'chapter' as const, source: 'qf' as const },
   { id: 'ar.abdullahbasfar', name: 'Abdullah Basfar', style: null, kind: 'ayah' as const, source: 'alquranCloud' as const },
+  { id: 5, name: 'Ahmad Al-Ajmy', style: 'Murattal', kind: 'chapter' as const, source: 'mp3quran' as const },
 ];
 
 const frame = { x: 0, y: 0, width: 390, height: 844 };
@@ -77,7 +78,7 @@ beforeEach(() => {
   usePlayRange.getState().reset();
   usePlayRange.getState().enterChapter(7);
   usePlayback.setState({ prefs: {} });
-  useReaderSettings.setState({ reciterId: 7, reciterKind: 'ayah', translationId: 20, fontScale: 1, showTranslation: true });
+  useReaderSettings.setState({ reciterId: 7, reciterKind: 'ayah', reciterSource: 'qf', translationId: 20, fontScale: 1, showTranslation: true });
   (router.push as jest.Mock).mockClear();
   (useActiveLearnerId as jest.Mock).mockReturnValue('L1');
   (useChapters as jest.Mock).mockReturnValue({ data: [chapter], isLoading: false, error: null, refetch: jest.fn() });
@@ -196,6 +197,30 @@ describe('playback sheet in SwiftUI', () => {
 });
 
 describe('reciter sheet in SwiftUI', () => {
+  it('searches the whole catalog by name, ignoring case and vowels, and says when nothing matches', async () => {
+    await render(wrap(<ReciterSheetSwift />));
+    expect(screen.getByText(copy.reciterGroupMp3Quran)).toBeTruthy();
+    await fireEvent.changeText(screen.getByTestId('reciter-search-swift'), 'AJMY');
+    expect(screen.getByRole('button', { name: /^Ahmad Al-Ajmy/ })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /^Abdullah Basfar/ })).toBeNull();
+    expect(screen.queryByText(copy.reciterGroupQf)).toBeNull();
+    await fireEvent.changeText(screen.getByTestId('reciter-search-swift'), 'zzz');
+    expect(screen.getByText(copy.reciterNoMatch('zzz'))).toBeTruthy();
+  });
+
+  it('saves an mp3quran.net reciter as whole-surah audio from that source', async () => {
+    await render(wrap(<ReciterSheetSwift />));
+    await fireEvent.press(screen.getByRole('button', { name: /^Ahmad Al-Ajmy, Murattal · / }));
+    expect(useReaderSettings.getState()).toMatchObject({ reciterId: 5, reciterKind: 'chapter', reciterSource: 'mp3quran' });
+  });
+
+  it('keeps the saved reciter in view above the long list until a search starts', async () => {
+    await render(wrap(<ReciterSheetSwift />));
+    expect(screen.getByLabelText(`${copy.reciterCurrent}, Mishari Alafasy`)).toBeTruthy();
+    await fireEvent.changeText(screen.getByTestId('reciter-search-swift'), 'basfar');
+    expect(screen.queryByLabelText(`${copy.reciterCurrent}, Mishari Alafasy`)).toBeNull();
+  });
+
   it('marks the saved reciter; choosing another stops playback and saves it', async () => {
     await act(async () => usePlayer.getState().playChapter(7, recitation));
     await render(wrap(<ReciterSheetSwift />));

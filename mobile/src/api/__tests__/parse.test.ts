@@ -3,6 +3,7 @@ import {
   parseChapterAudio,
   parseChapterReciter,
   parseAlQuranCloudReciter,
+  parseMp3QuranReciter,
   parseHifzSummary,
   parseMe,
   parseVerse,
@@ -52,6 +53,13 @@ describe('chapter recitation parsing', () => {
       kind: 'ayah',
       source: 'alquranCloud',
     });
+  });
+
+  it('parses an mp3quran.net read as a whole-surah reciter, falling back to the Arabic name', () => {
+    expect(parseMp3QuranReciter({ id: 5, name: 'Ahmad Al-Ajmy', arabic_name: 'أحمد العجمي', style: 'Murattal' })).toEqual({
+      id: 5, name: 'Ahmad Al-Ajmy', style: 'Murattal', kind: 'chapter', source: 'mp3quran',
+    });
+    expect(parseMp3QuranReciter({ id: 9, name: '', arabic_name: 'أحمد العجمي' })).toMatchObject({ name: 'أحمد العجمي', style: null });
   });
 
   it('maps one chapter audio URL to valid per-ayah absolute intervals', () => {

@@ -273,6 +273,84 @@ describe('content routes', () => {
     expect(fake.calls.filter((call) => call.url.startsWith('https://api.alquran.cloud/'))).toHaveLength(0);
   });
 
+  const mp3Upstream = (req: { url: string }) => {
+    const url = req.url;
+    if (url === 'https://www.mp3quran.net/api/v3/ayat_timing/reads') {
+      return json([
+        { id: 5, name: 'أحمد', rewaya: 'حفص عن عاصم', folder_url: 'https://cdn.mp3quran.net/audio/ahmad/r5/', soar_count: 114 },
+        { id: 6, name: 'ورش', rewaya: 'ورش عن نافع', folder_url: 'https://cdn.mp3quran.net/audio/warsh/r6/', soar_count: 114 },
+        { id: 7, name: 'ناقص', rewaya: 'حفص عن عاصم', folder_url: 'https://cdn.mp3quran.net/audio/part/r7/', soar_count: 30 },
+        { id: 8, name: 'خارج', rewaya: 'حفص عن عاصم', folder_url: 'https://attacker.example/r8/', soar_count: 114 },
+        { id: 9, name: 'مجود', rewaya: 'المصحف المجود', folder_url: 'https://cdn.mp3quran.net/audio/mujawwad/r9/', soar_count: 114 },
+      ]);
+    }
+    if (url.startsWith('https://www.mp3quran.net/api/v3/reciters')) {
+      return json({
+        reciters: [
+          { id: 50, name: 'Ahmad Example', moshaf: [{ id: 5, name: "Rewayat Hafs A'n Assem - Murattal" }] },
+          { id: 90, name: 'Zaid Example', moshaf: [{ id: 9, name: 'Almusshaf Al Mojawwad - Mojawwad' }] },
+        ],
+      });
+    }
+    if (url === 'https://www.mp3quran.net/api/v3/ayat_timing?surah=1&read=5') {
+      return json([
+        { ayah: 0, start_time: 0, end_time: 2000 },
+        { ayah: 1, start_time: 2000, end_time: 5000 },
+        { ayah: 2, start_time: 5000, end_time: 4000 },
+        { ayah: 3, start_time: 5000, end_time: 9000 },
+      ]);
+    }
+    return json({});
+  };
+  const mp3Calls = (fake: { calls: { url: string }[] }) => fake.calls.filter((call) => call.url.includes('mp3quran.net'));
+
+  it('lists only complete, timed Hafs recitations from mp3quran.net on its CDN', async () => {
+    const { fake } = await setup(mp3Upstream);
+    const response = await app.inject('/v1/content/mp3quran/reciters');
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual({
+      reciters: [
+        { id: 5, name: 'Ahmad Example', arabic_name: 'أحمد', style: 'Murattal' },
+        { id: 9, name: 'Zaid Example', arabic_name: 'مجود', style: 'Mojawwad' },
+      ],
+    });
+    expect((await app.inject('/v1/content/mp3quran/reciters')).statusCode).toBe(200);
+    expect(mp3Calls(fake)).toHaveLength(2);
+  });
+
+  it('returns an mp3quran.net surah as one timed chapter file, dropping the intro and bad rows', async () => {
+    await setup(mp3Upstream);
+    const response = await app.inject('/v1/content/mp3quran/reciters/5/chapters/1');
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual({
+      audio_file: {
+        audio_url: 'https://cdn.mp3quran.net/audio/ahmad/r5/001.mp3',
+        timestamps: [
+          { verse_key: '1:1', timestamp_from: 2000, timestamp_to: 5000, segments: [] },
+          { verse_key: '1:3', timestamp_from: 5000, timestamp_to: 9000, segments: [] },
+        ],
+      },
+    });
+  });
+
+  it.each([
+    ['/v1/content/mp3quran/reciters/6/chapters/1', 404],
+    ['/v1/content/mp3quran/reciters/8/chapters/1', 404],
+    ['/v1/content/mp3quran/reciters/5/chapters/115', 400],
+    ['/v1/content/mp3quran/reciters/abc/chapters/1', 400],
+  ])('refuses mp3quran.net input outside the approved set %s', async (url, status) => {
+    const { fake } = await setup(mp3Upstream);
+    expect((await app.inject(url)).statusCode).toBe(status);
+    expect(mp3Calls(fake).some((call) => call.url.includes('ayat_timing?'))).toBe(false);
+  });
+
+  it('returns a sanitized error when mp3quran.net is unavailable', async () => {
+    await setup((req) => (req.url.includes('mp3quran.net') ? new Response('private upstream details', { status: 500 }) : json({})));
+    const response = await app.inject('/v1/content/mp3quran/reciters');
+    expect(response.statusCode).toBe(502);
+    expect(JSON.stringify(response.json())).not.toContain('private');
+  });
+
   it('returns a sanitized error when AlQuranCloud is unavailable', async () => {
     await setup((req) => {
       if (req.url.startsWith('https://api.alquran.cloud/')) return new Response('private upstream details', { status: 500 });

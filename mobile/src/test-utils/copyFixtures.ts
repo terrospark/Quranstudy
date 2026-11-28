@@ -592,6 +592,8 @@ export const args: Args = {
     [1234],
   ],
   readJuzN: [[1], [30]],
+  reciterNoMatch: [['Sudais']],
+  reciterCount: [[1], [2], [3], [11], [160]],
   wordsHeroDue: [[1], [14]],
   wordsHeroRoot: [['ك ت ب']],
   wordsReviewN: [[1], [14]],

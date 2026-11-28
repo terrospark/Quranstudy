@@ -28,6 +28,23 @@ describe('recitationQuery', () => {
     ]);
   });
 
+  it('loads mp3quran.net whole-surah audio with its ayah timings through the app server', async () => {
+    jest.mocked(api).mockResolvedValue({
+      audio_file: {
+        audio_url: 'https://server.mp3quran.net/ajm/002.mp3',
+        timestamps: [{ verse_key: '2:1', timestamp_from: 4000, timestamp_to: 9000 }],
+      },
+    });
+    const query = recitationQuery(5, 2, 'chapter', 'mp3quran');
+    const result = await query.queryFn({ signal: undefined } as Parameters<typeof query.queryFn>[0]);
+
+    expect(query.queryKey).toEqual(['chapter-recitation', 'mp3quran', '5', 2]);
+    expect(api).toHaveBeenCalledWith('/v1/content/mp3quran/reciters/5/chapters/2', { signal: undefined });
+    expect(result).toEqual([
+      expect.objectContaining({ verseKey: '2:1', url: 'https://server.mp3quran.net/ajm/002.mp3', startMs: 4000, endMs: 9000 }),
+    ]);
+  });
+
   it('keeps the existing paginated ayah-recitation endpoint as the default kind', async () => {
     jest.mocked(api).mockResolvedValue({
       audio_files: [{ verse_key: '2:1', url: 'https://audio.example/ayah.mp3', segments: [] }],

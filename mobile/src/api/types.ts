@@ -93,7 +93,7 @@ export interface QuranSearchResponse {
 }
 
 export type ReciterKind = 'ayah' | 'chapter';
-export type ReciterSource = 'qf' | 'alquranCloud';
+export type ReciterSource = 'qf' | 'alquranCloud' | 'mp3quran';
 export type ReciterId = number | string;
 
 export interface Reciter {

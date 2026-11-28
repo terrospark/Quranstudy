@@ -13,6 +13,11 @@ Additional verse-by-verse recitations are streamed from **AlQuranCloud / Islamic
 recordings remain copyrighted by their respective reciters; AlQuranCloud's
 [terms](https://alquran.cloud/terms-and-conditions) apply, and removal requests are honored.
 
+Whole-surah recitations with ayah timings are streamed from **mp3quran.net**
+(https://mp3quran.net), limited to complete Hafs ʿan ʿAsim recordings that come with timings, and
+are identified as such in the reciter picker. The recordings remain copyrighted by their
+respective reciters, and removal requests are honored.
+
 ## Root and grammar data
 Each word's root and grammatical form come from the **Quranic Arabic Corpus**
 (https://corpus.quran.com), © Kais Dukes, licensed under the GNU General Public License.

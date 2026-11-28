@@ -67,6 +67,7 @@ const reciters = [
   { id: 168, name: 'Muhammad Siddiq al-Minshawi(with kids)', style: 'Kids repeat', kind: 'chapter' as const, source: 'qf' as const },
   { id: 173, name: 'Mishari Rashid al-`Afasy Streaming', style: 'Murattal', kind: 'chapter' as const, source: 'qf' as const },
   { id: 'ar.abdullahbasfar', name: 'Abdullah Basfar', style: null, kind: 'ayah' as const, source: 'alquranCloud' as const },
+  { id: 5, name: 'Ahmad Al-Ajmy', style: 'Murattal', kind: 'chapter' as const, source: 'mp3quran' as const },
 ];
 
 const frame = { x: 0, y: 0, width: 390, height: 844 };
@@ -137,6 +138,30 @@ describe('Listen and Reciter sheets in the new layout (PlaybackSheet)', () => {
 });
 
 describe('playback sheet', () => {
+  it('searches the whole catalog by name, ignoring case and vowels, and says when nothing matches', async () => {
+    await render(wrap(<ReciterSheet />));
+    expect(screen.getByText(copy.reciterGroupMp3Quran)).toBeTruthy();
+    await fireEvent.changeText(screen.getByTestId('reciter-search'), 'AJMY');
+    expect(screen.getByRole('radio', { name: /^Ahmad Al-Ajmy/ })).toBeTruthy();
+    expect(screen.queryByRole('radio', { name: /^Abdullah Basfar/ })).toBeNull();
+    expect(screen.queryByText(copy.reciterGroupQf)).toBeNull();
+    await fireEvent.changeText(screen.getByTestId('reciter-search'), 'zzz');
+    expect(screen.getByText(copy.reciterNoMatch('zzz'))).toBeTruthy();
+  });
+
+  it('saves an mp3quran.net reciter as whole-surah audio from that source', async () => {
+    await render(wrap(<ReciterSheet />));
+    await fireEvent.press(screen.getByRole('radio', { name: /^Ahmad Al-Ajmy, Murattal · / }));
+    expect(useReaderSettings.getState()).toMatchObject({ reciterId: 5, reciterKind: 'chapter', reciterSource: 'mp3quran' });
+  });
+
+  it('keeps the saved reciter in view above the long list until a search starts', async () => {
+    await render(wrap(<ReciterSheet />));
+    expect(screen.getByLabelText(`${copy.reciterCurrent}, Mishari Alafasy`)).toBeTruthy();
+    await fireEvent.changeText(screen.getByTestId('reciter-search'), 'basfar');
+    expect(screen.queryByLabelText(`${copy.reciterCurrent}, Mishari Alafasy`)).toBeNull();
+  });
+
   it('names where the recitation is, with its page', async () => {
     await act(async () => usePlayer.getState().playChapter(7, recitation, '7:4'));
     await render(wrap(<PlaybackSheet />));

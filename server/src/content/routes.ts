@@ -61,6 +61,17 @@ const ALQURAN_CLOUD_EDITIONS = [
   'ar.parhizgar',
   'ar.aymanswoaid',
 ] as const;
+const MP3QURAN_BASE = 'https://www.mp3quran.net/api/v3';
+const MP3QURAN_AUDIO_HOST = 'cdn.mp3quran.net';
+/** Hafs from Asim, murattal and mujawwad: the reading the app's text and ayah numbers follow. */
+const MP3QURAN_HAFS: ReadonlySet<string> = new Set(['حفص عن عاصم', 'المصحف المجود']);
+interface Mp3QuranRead {
+  id: number;
+  name: string;
+  arabicName: string;
+  style: string;
+  folder: string;
+}
 const alQuranCloudEditionSet: ReadonlySet<string> = new Set(ALQURAN_CLOUD_EDITIONS);
 
 /** Fields Jariya needs for verse and word-by-word views. Fixed server-side. */
@@ -210,6 +221,125 @@ export async function contentRoutes(app: FastifyInstance, deps: ContentRouteDeps
       });
       if (audioFiles.length === 0) throw new Error('No approved AlQuranCloud audio files');
       return { audio_files: audioFiles };
+    });
+  });
+
+  /** mp3quran.net's API answers automated clients with an HTML page unless they look like a browser. */
+  async function mp3QuranJson(path: string): Promise<unknown> {
+    const response = await externalFetch(`${MP3QURAN_BASE}${path}`, {
+      headers: { accept: 'application/json', 'user-agent': 'Mozilla/5.0 (compatible; Jariya)' },
+      signal: AbortSignal.timeout(10_000),
+    });
+    if (!response.ok) throw new Error(`mp3quran returned ${response.status}`);
+    return response.json();
+  }
+
+  /**
+   * The mp3quran.net recordings that follow the screen ayah by ayah: complete, timed, and in the
+   * Hafs reading the text uses (other riwayat number the ayat differently). Keyed by read id.
+   */
+  async function mp3QuranReads(): Promise<Map<number, Mp3QuranRead>> {
+    const result = await cache.getOrLoad('mp3quran:reads', async () => {
+      const [timed, catalog] = await Promise.all([
+        mp3QuranJson('/ayat_timing/reads'),
+        mp3QuranJson('/reciters?language=eng'),
+      ]);
+      const moshafs = new Map<number, { name: string; style: string }>();
+      const reciters = (catalog as { reciters?: unknown })?.reciters;
+      for (const r of Array.isArray(reciters) ? reciters : []) {
+        const reciter = r as { name?: unknown; moshaf?: unknown };
+        for (const m of Array.isArray(reciter.moshaf) ? reciter.moshaf : []) {
+          const moshaf = m as { id?: unknown; name?: unknown };
+          if (typeof moshaf.id !== 'number' || typeof reciter.name !== 'string') continue;
+          const style = typeof moshaf.name === 'string' ? (moshaf.name.split(' - ')[1] ?? '').trim() : '';
+          moshafs.set(moshaf.id, { name: reciter.name.trim(), style });
+        }
+      }
+      const reads: Mp3QuranRead[] = [];
+      for (const t of Array.isArray(timed) ? timed : []) {
+        const read = t as { id?: unknown; name?: unknown; rewaya?: unknown; folder_url?: unknown; soar_count?: unknown };
+        if (typeof read.id !== 'number' || typeof read.folder_url !== 'string') continue;
+        if (typeof read.rewaya !== 'string' || !MP3QURAN_HAFS.has(read.rewaya.trim())) continue;
+        if (read.soar_count !== 114) continue;
+        let folder: URL;
+        try {
+          folder = new URL(read.folder_url);
+        } catch {
+          continue;
+        }
+        if (folder.protocol !== 'https:' || folder.hostname !== MP3QURAN_AUDIO_HOST || !folder.pathname.endsWith('/')) continue;
+        const known = moshafs.get(read.id);
+        const arabicName = typeof read.name === 'string' ? read.name.trim() : '';
+        const mujawwad = read.rewaya.trim() === 'المصحف المجود';
+        reads.push({
+          id: read.id,
+          name: known?.name || arabicName || `Reciter ${read.id}`,
+          arabicName,
+          style: known?.style || (mujawwad ? 'Mujawwad' : 'Murattal'),
+          folder: folder.toString(),
+        });
+      }
+      if (reads.length === 0) throw new Error('No timed mp3quran recitations');
+      reads.sort((a, b) => a.name.localeCompare(b.name));
+      return reads;
+    });
+    return new Map(result.value.map((r) => [r.id, r]));
+  }
+
+  async function cachedMp3Quran(reply: FastifyReply, load: () => Promise<unknown>) {
+    try {
+      const value = await load();
+      void reply.header('cache-control', 'public, max-age=86400');
+      return value;
+    } catch (error) {
+      // A missing reciter is the caller's mistake, not the upstream's; let Fastify answer 404.
+      if ((error as { statusCode?: number }).statusCode === 404) throw error;
+      return reply.status(502).send({
+        error: { code: 'upstream_error', message: 'Additional recitations are temporarily unavailable' },
+      });
+    }
+  }
+
+  app.get('/mp3quran/reciters', async (_req, reply) =>
+    cachedMp3Quran(reply, async () => ({
+      reciters: [...(await mp3QuranReads()).values()].map(({ id, name, arabicName, style }) => ({
+        id,
+        name,
+        arabic_name: arabicName,
+        style,
+      })),
+    })),
+  );
+
+  // Shaped like Quran.com's chapter audio, so the app reads both the same way.
+  app.get('/mp3quran/reciters/:id/chapters/:chapter', async (req, reply) => {
+    const { id, chapter } = parse(
+      z.object({ id: z.coerce.number().int().min(1).max(100_000), chapter: chapterId }).strict(),
+      req.params,
+    );
+    return cachedMp3Quran(reply, async () => {
+      const read = (await mp3QuranReads()).get(id);
+      if (!read) throw app.httpErrors.notFound('Unknown reciter');
+      const timing = await cache.getOrLoad(`mp3quran:timing:${id}:${chapter}`, async () => {
+        const rows = await mp3QuranJson(`/ayat_timing?surah=${chapter}&read=${id}`);
+        const timestamps = (Array.isArray(rows) ? rows : []).flatMap((row) => {
+          const r = row as { ayah?: unknown; start_time?: unknown; end_time?: unknown };
+          const ayah = Number(r.ayah);
+          const from = Number(r.start_time);
+          const to = Number(r.end_time);
+          if (!Number.isInteger(ayah) || ayah < 1 || ayah > 286) return [];
+          if (!Number.isFinite(from) || !Number.isFinite(to) || from < 0 || to <= from) return [];
+          return [{ verse_key: `${chapter}:${ayah}`, timestamp_from: Math.round(from), timestamp_to: Math.round(to), segments: [] }];
+        });
+        if (timestamps.length === 0) throw new Error('No mp3quran timings');
+        return timestamps;
+      });
+      return {
+        audio_file: {
+          audio_url: new URL(`${String(chapter).padStart(3, '0')}.mp3`, read.folder).toString(),
+          timestamps: timing.value,
+        },
+      };
     });
   });
 

@@ -146,7 +146,7 @@ export function mergeReaderSettings(persisted: unknown, current: ReaderSettings)
     highlightStyle: ['box', 'glow'].includes(saved.highlightStyle ?? '') ? saved.highlightStyle! : 'box',
     glowColour: (GLOW_COLOURS as readonly string[]).includes(saved.glowColour ?? '') ? saved.glowColour! : 'accent',
     reciterKind: saved.reciterKind === 'chapter' ? 'chapter' : 'ayah',
-    reciterSource: saved.reciterSource === 'alquranCloud' ? 'alquranCloud' : 'qf',
+    reciterSource: saved.reciterSource === 'alquranCloud' || saved.reciterSource === 'mp3quran' ? saved.reciterSource : 'qf',
     mushafStyle: Object.prototype.hasOwnProperty.call(MUSHAF_STYLES, saved.mushafStyle ?? '') ? saved.mushafStyle! : 'green',
   };
 }

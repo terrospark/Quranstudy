@@ -187,6 +187,12 @@ export function parseChapterReciter(json: unknown): Reciter {
   };
 }
 
+/** A timed Hafs recitation from mp3quran.net: one file per surah, with ayah timings. */
+export function parseMp3QuranReciter(json: unknown): Reciter {
+  const j = obj(json);
+  return { id: int(j.id), name: str(j.name) || str(j.arabic_name), style: strOrNull(j.style), kind: 'chapter', source: 'mp3quran' };
+}
+
 export function parseAlQuranCloudReciter(json: unknown): Reciter {
   const j = obj(json);
   const id = str(j.id) || str(j.identifier);

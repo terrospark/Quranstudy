@@ -14,6 +14,7 @@ import {
   parseReciter,
   parseChapterReciter,
   parseAlQuranCloudReciter,
+  parseMp3QuranReciter,
   parseReflection,
   pickDefaultLearner,
   parseVerse,
@@ -192,7 +193,7 @@ export const useReciters = () =>
   useQuery<Reciter[]>({
     // Bump the catalog key when adding sources so an already-open app cannot keep
     // rendering a cached QF-only list forever. Refresh the combined catalog daily.
-    queryKey: ['reciters', 'catalog-v2'],
+    queryKey: ['reciters', 'catalog-v3'],
     staleTime: 24 * 60 * 60 * 1000,
     queryFn: async () => {
       const ayahReciters = list(await api('/v1/content/reciters?language=en'), 'recitations').map(parseReciter);
@@ -220,6 +221,12 @@ export const useReciters = () =>
         reciters = [...reciters, ...externalReciters];
       } catch {
         // External catalog outages should not hide the QF-approved choices.
+      }
+      try {
+        const mp3QuranReciters = list(await api('/v1/content/mp3quran/reciters'), 'reciters').map(parseMp3QuranReciter);
+        reciters = [...reciters, ...mp3QuranReciters];
+      } catch {
+        // mp3quran.net is optional too; its outage leaves the other catalogs in place.
       }
       return reciters;
     },

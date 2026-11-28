@@ -10,6 +10,14 @@ export const recitationQuery = (
   kind: ReciterKind = 'ayah',
   source: ReciterSource = 'qf',
 ) => {
+  if (source === 'mp3quran') {
+    return {
+      queryKey: ['chapter-recitation', source, String(reciterId), chapter],
+      staleTime: Infinity,
+      queryFn: async ({ signal }: { signal?: AbortSignal }): Promise<AyahAudio[]> =>
+        parseChapterAudio(await api(`/v1/content/mp3quran/reciters/${encodeURIComponent(String(reciterId))}/chapters/${chapter}`, { signal })),
+    };
+  }
   if (source === 'alquranCloud') {
     return {
       queryKey: ['recitation', source, String(reciterId), chapter],
