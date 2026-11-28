@@ -1218,6 +1218,7 @@ export const copy = Object.freeze({
     return t("readLoading");
   },
   readJuzN: (n: number) => t("readJuzN", { n }),
+  readJuzProgress: (done: number, total: number) => t("readJuzProgress", { done, total }),
   readJuzStart: (n: number) => t("readJuzStart", { n }),
   readJuzStartsAt: (n: number, surah: string, key: string) => t("readJuzStartsAt", { n, surah, key }),
   readJuzToggle: (n: number, open: boolean) => t("readJuzToggle", { n, open: String(open) }),

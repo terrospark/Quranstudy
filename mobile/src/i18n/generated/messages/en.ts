@@ -484,6 +484,7 @@ const messages: Record<string, string> = {
   "readOpenSurah": "Open {name}",
   "readSurahRow": "{n}. {name}, {detail}, page {page}",
   "readLoading": "Loading",
+  "readJuzProgress": "{done} of {total} read",
   "statThisWeek": "This week",
   "statStreak": "Streak",
   "statAyat": "Ayat read",

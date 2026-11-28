@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Divider, HStack, Image, LazyVStack, Picker, Spacer, Text, VStack } from '@expo/ui/swift-ui';
+import { Divider, Gauge, HStack, Image, LazyVStack, Picker, Spacer, Text, VStack, ZStack } from '@expo/ui/swift-ui';
 import { background, clipShape, font, foregroundStyle, frame, lineLimit, padding, pickerStyle, tag } from '@expo/ui/swift-ui/modifiers';
 import { useVerseByKey } from '../../api/hifz';
 import { useActiveLearnerId, useChapters, useJuzs } from '../../api/queries';
@@ -14,7 +14,7 @@ import { openReader } from '../../features/reader/SurahList';
 import { useReaderPosition } from '../../state/readerPosition';
 import { useThemeSettings } from '../../theme/settings';
 import { useJariya } from '../../theme/theme';
-import { ProfileToolbarButton, SwiftError, SwiftCard, SwiftIconButton, SwiftLoading, SwiftScreen, SwiftSectionLabel, swiftFont, tappable } from '../../ui/swift';
+import { ProfileToolbarButton, SwiftError, SwiftCard, SwiftIconButton, SwiftLoading, SwiftScreen, SwiftSectionLabel, ringModifiers, swiftFont, tappable } from '../../ui/swift';
 import { useFirstFocus } from '../../ui/useFirstFocus';
 import { ContinueSwift } from './ContinueSwift';
 import { KhatmahCardSwift } from './KhatmahCardSwift';
@@ -41,6 +41,7 @@ function SurahGroupSwift({
   onToggle: () => void;
 }) {
   const j = useJariya();
+  const finished = chapters.filter((c) => (reads.get(c.id)?.read ?? 0) >= c.versesCount).length;
   return (
     <VStack alignment="leading" spacing={8}>
       <HStack
@@ -48,6 +49,11 @@ function SurahGroupSwift({
         modifiers={[padding({ vertical: 4 }), ...tappable(copy.readJuzToggle(juz, !collapsed), onToggle)]}
       >
         <Text modifiers={[swiftFont('uiSemiBold', 17), foregroundStyle(j.ink)]}>{copy.readJuzN(juz)}</Text>
+        {finished > 0 ? (
+          <Text testID={`juz-progress-${juz}`} modifiers={[swiftFont('uiMedium', 13), foregroundStyle(j.goldText), padding({ leading: 8 })]}>
+            {copy.readJuzProgress(finished, chapters.length)}
+          </Text>
+        ) : null}
         <Spacer />
         <Image systemName={collapsed ? 'chevron.right' : 'chevron.down'} size={14} color={j.soft} />
       </HStack>
@@ -63,26 +69,30 @@ function SurahGroupSwift({
                     alignment="center"
                     modifiers={[
                       padding({ vertical: 10 }),
-                      ...tappable(copy.readSurahRow(chapter.id, chapter.nameSimple, surahDescriptor(chapter), chapter.firstPage), () =>
+                      ...tappable(copy.readSurahRow(chapter.id, chapter.nameSimple, sub.fraction > 0 ? sub.text : surahDescriptor(chapter), chapter.firstPage), () =>
                         openReader(sub.verse ? `/reader/${chapter.id}?verse=${sub.verse}` : `/reader/${chapter.id}`),
                       ),
                     ]}
                   >
-                    <Text
-                      testID="surah-number"
-                      modifiers={[
-                        swiftFont('uiSemiBold', 15),
-                        foregroundStyle(j.tintInk),
-                        frame({ width: 44, height: 44 }),
-                        background(j.tintFill),
-                        clipShape('roundedRectangle', 14),
-                      ]}
-                    >
-                      {String(chapter.id)}
-                    </Text>
+                    <ZStack modifiers={[frame({ width: 44, height: 44 }), background(j.tintFill), clipShape('circle')]}>
+                      {sub.fraction > 0 ? (
+                        <Gauge
+                          testID="surah-progress"
+                          value={sub.fraction}
+                          min={0}
+                          max={1}
+                          modifiers={ringModifiers(44, sub.fraction >= 1 ? j.goldText : j.accent, copy.readSurahRow(chapter.id, chapter.nameSimple, sub.text, chapter.firstPage))}
+                        />
+                      ) : null}
+                      <Text testID="surah-number" modifiers={[swiftFont('uiSemiBold', 15), foregroundStyle(j.tintInk)]}>
+                        {String(chapter.id)}
+                      </Text>
+                    </ZStack>
                     <VStack alignment="leading" spacing={3}>
                       <Text modifiers={[swiftFont('uiSemiBold', 16), foregroundStyle(j.ink)]}>{chapter.nameSimple}</Text>
-                      <Text modifiers={[swiftFont('ui', 13), foregroundStyle(j.muted)]}>{surahDescriptor(chapter)}</Text>
+                      <Text modifiers={[swiftFont('ui', 13), foregroundStyle(sub.fraction > 0 ? j.goldText : j.muted)]}>
+                        {sub.fraction > 0 ? sub.text : surahDescriptor(chapter)}
+                      </Text>
                     </VStack>
                     <Spacer />
                     <Text modifiers={[font({ family: 'AmiriQuran-Regular', size: 22 }), foregroundStyle(j.accent)]}>{chapter.nameArabic}</Text>

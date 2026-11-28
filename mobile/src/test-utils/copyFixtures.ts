@@ -592,6 +592,7 @@ export const args: Args = {
     [1234],
   ],
   readJuzN: [[1], [30]],
+  readJuzProgress: [[0, 7], [3, 7]],
   readJuzStart: [[2]],
   readJuzStartsAt: [[2, 'Al-Baqarah', '2:142']],
   readJuzToggle: [[1, true], [1, false]],

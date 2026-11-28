@@ -1182,6 +1182,13 @@
     }
   },
   "readLoading": "Loading",
+  "readJuzProgress": "{done} of {total} read",
+  "@readJuzProgress": {
+    "placeholders": {
+      "done": {},
+      "total": {}
+    }
+  },
   "statThisWeek": "This week",
   "statStreak": "Streak",
   "statAyat": "Ayat read",

@@ -91,7 +91,7 @@ it('switches between grouped surahs and juz starts', async () => {
   expect(screen.getByText('Al-Fatihah')).toBeTruthy();
 });
 
-it('draws each surah as the prototype: a number square, the name, and the Arabic name in Amiri', async () => {
+it('draws each surah as the prototype: a number medallion, the name, and the Arabic name in Amiri', async () => {
   await render(
     <SafeAreaProvider initialMetrics={{ frame, insets }}>
       <Read />
@@ -100,7 +100,8 @@ it('draws each surah as the prototype: a number square, the name, and the Arabic
   const squares = screen.getAllByTestId('surah-number');
   expect(squares.length).toBeGreaterThan(0);
   const square = StyleSheet.flatten(squares[0].props.style);
-  expect(square).toMatchObject({ width: 44, height: 44, borderRadius: 14 });
+  expect(square).toMatchObject({ width: 44, height: 44, borderRadius: 22 });
+  expect(screen.queryByTestId('surah-progress')).toBeNull();
   const arabic = screen.getAllByText('الفاتحة')[0];
   expect(StyleSheet.flatten(arabic.props.style)).toMatchObject({ fontFamily: 'AmiriQuran', fontSize: 22 });
 });
@@ -121,7 +122,7 @@ it('shows real recent reads and opens the saved reading position', async () => {
   );
   // As the prototype draws it: one filled card for the latest read, with its Arabic name.
   expect(screen.getByTestId('continue-card')).toBeTruthy();
-  expect(screen.getByText(copy.continueFromVerse(4))).toBeTruthy();
+  expect(within(screen.getByTestId('continue-card')).getByText(copy.continueFromVerse(4))).toBeTruthy();
   expect(within(screen.getByTestId('continue-card')).getByText('البقرة')).toBeTruthy();
   expect(screen.queryByText(/Recent pages/)).toBeNull();
   expect(screen.queryByTestId('recent-page-pill')).toBeNull();
@@ -183,4 +184,28 @@ it('mounts the surah list on the tab’s first focus, not before', async () => {
     </SafeAreaProvider>,
   );
   expect(screen.getByText('Al-Fatihah')).toBeTruthy();
+});
+
+it('rings each surah with its progress, counts finished surahs per juz, and resumes where you left off', async () => {
+  (useReadingStats as jest.Mock).mockReturnValue({
+    data: {
+      ayatRead: 10,
+      points: 0,
+      seconds: 0,
+      chapters: [
+        { chapter: 1, read: 7, lastVerse: 7, lastDate: '2026-11-01' },
+        { chapter: 2, read: 3, lastVerse: 3, lastDate: '2026-11-02' },
+      ],
+    },
+  });
+  await render(
+    <SafeAreaProvider initialMetrics={{ frame, insets }}>
+      <Read />
+    </SafeAreaProvider>,
+  );
+  expect(screen.getAllByTestId('surah-progress')).toHaveLength(2);
+  expect(screen.getByTestId('juz-progress-1')).toHaveTextContent('1 of 2 read');
+  expect(screen.queryByTestId('juz-progress-3')).toBeNull();
+  await fireEvent.press(screen.getByRole('button', { name: /^2\. Al-Baqarah/ }));
+  expect(router.push).toHaveBeenCalledWith('/reader/2?verse=4');
 });

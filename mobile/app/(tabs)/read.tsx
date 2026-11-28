@@ -2,11 +2,14 @@ import { useCallback, useMemo, useState } from 'react';
 import { router } from 'expo-router';
 import { PanResponder, Pressable, StyleSheet, View } from 'react-native';
 import { useActiveLearnerId, useChapters, useJuzs } from '../../src/api/queries';
-import { recentReads, useReadingStats } from '../../src/api/reading';
+import { chapterReads, recentReads, useReadingStats } from '../../src/api/reading';
 import { useVerseByKey } from '../../src/api/hifz';
-import type { Chapter, Juz } from '../../src/api/types';
+import type { Chapter, ChapterRead, Juz } from '../../src/api/types';
 import { AccessibleText as Text } from '../../src/ui/AccessibleText';
 import { copy } from '../../src/copy';
+import { inMvp } from '../../src/features/mvp';
+import { SurahMedallion } from '../../src/features/read/SurahMedallion';
+import { surahSubtitle } from '../../src/features/read/surahSubtitle';
 import { Column } from '../../src/ui/primitives/Column';
 import { relativeDay } from '../../src/features/read/relativeDay';
 import { OFTEN_RECITED, surahDescriptor, surahsByStartingJuz, juzStart } from '../../src/features/read/readLayout';
@@ -79,6 +82,7 @@ export function ReadNative() {
   const juzs = useJuzs();
   const showStats = useThemeSettings((t) => t.showStats);
   const stats = useReadingStats(activeId);
+  const reads = useMemo(() => chapterReads(stats.data), [stats.data]);
   const lastReaderPath = useReaderPosition((s) => s.lastReaderPath);
   const show = useCallback((next: Tab) => {
     if (next === tab) return;
@@ -111,7 +115,7 @@ export function ReadNative() {
       chapters.error ? (
         <ErrorCard error={chapters.error} message={copy.errorSurah} onRetry={() => void chapters.refetch()} />
       ) : chapters.data && juzs.data ? (
-        <SurahGroups chapters={chapters.data} juzs={juzs.data} />
+        <SurahGroups chapters={chapters.data} juzs={juzs.data} reads={reads} />
       ) : (
         <View style={styles.loading}><ShimmerList rows={10} /></View>
       )
@@ -148,6 +152,13 @@ export function ReadNative() {
               <Icon name="bookmark" color={j.ink} size={18} />
             </Glass>
           </Pressable>
+          {inMvp('search') ? (
+            <Pressable accessibilityRole="button" accessibilityLabel={copy.search} onPress={() => router.navigate('/search')}>
+              <Glass strength="bar" radius={22} style={styles.bookmarkBtn}>
+                <Icon name="search" color={j.ink} size={18} />
+              </Glass>
+            </Pressable>
+          ) : null}
           <ProfileButton />
         </View>
       }
@@ -200,7 +211,7 @@ export function ReadNative() {
   );
 }
 
-function SurahGroups({ chapters, juzs }: { chapters: Chapter[]; juzs: Juz[] }) {
+function SurahGroups({ chapters, juzs, reads }: { chapters: Chapter[]; juzs: Juz[]; reads: Map<number, ChapterRead> }) {
   const j = useJariya();
   const groups = surahsByStartingJuz(chapters, juzs);
   const [collapsed, setCollapsed] = useState<Set<number>>(() => new Set());
@@ -209,6 +220,7 @@ function SurahGroups({ chapters, juzs }: { chapters: Chapter[]; juzs: Juz[] }) {
     <View style={styles.groups}>
       {groups.map((group) => {
         const isCollapsed = collapsed.has(group.juz);
+        const finished = group.chapters.filter((c) => (reads.get(c.id)?.read ?? 0) >= c.versesCount).length;
         return (
           <View key={group.juz} style={styles.group}>
             <Pressable
@@ -228,34 +240,37 @@ function SurahGroups({ chapters, juzs }: { chapters: Chapter[]; juzs: Juz[] }) {
               <View style={styles.groupTitleRow}>
                 <Text style={[styles.groupDiamond, { color: j.goldText }]}>◆</Text>
                 <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.groupTitle, { color: j.ink }]}>{copy.readJuzN(group.juz)}</Text>
+                {finished > 0 ? (
+                  <Text testID={`juz-progress-${group.juz}`} maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.groupProgress, { color: j.goldText }]}>
+                    {copy.readJuzProgress(finished, group.chapters.length)}
+                  </Text>
+                ) : null}
               </View>
               <Text style={[styles.chevron, { color: j.soft }]}>{isCollapsed ? '›' : '⌄'}</Text>
             </Pressable>
             {!isCollapsed && (
               <Glass radius={24} style={styles.groupCard} testID={`surah-group-${group.juz}`}>
-                {group.chapters.map((chapter, index) => (
+                {group.chapters.map((chapter, index) => {
+                  const sub = surahSubtitle(chapter, reads.get(chapter.id));
+                  return (
                   <View key={chapter.id}>
                     {index > 0 && <View style={[styles.divider, { backgroundColor: j.glassEdge }]} />}
                     <Pressable
                       accessibilityRole="button"
-                      accessibilityLabel={copy.readSurahRow(chapter.id, chapter.nameSimple, surahDescriptor(chapter), chapter.firstPage)}
+                      accessibilityLabel={copy.readSurahRow(chapter.id, chapter.nameSimple, sub.fraction > 0 ? sub.text : surahDescriptor(chapter), chapter.firstPage)}
                       onPress={() => {
                         void haptics.select();
-                        router.push(`/reader/${chapter.id}`);
+                        router.push(sub.verse ? `/reader/${chapter.id}?verse=${sub.verse}` : `/reader/${chapter.id}`);
                       }}
                       style={({ pressed }) => [styles.surahRow, pressed && { opacity: 0.72 }]}
                     >
-                      <View testID="surah-number" style={[styles.numberSquare, { backgroundColor: j.tintFill }]}>
-                        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.medallionNum, { color: j.tintInk }]}>
-                          {chapter.id}
-                        </Text>
-                      </View>
+                      <SurahMedallion n={chapter.id} fraction={sub.fraction} />
                       <View style={styles.surahNames}>
                         <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.surahTitle, { color: j.ink }]}>
                           {chapter.nameSimple}
                         </Text>
-                        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.surahSubtitle, { color: j.muted }]}>
-                          {surahDescriptor(chapter)}
+                        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.surahSubtitle, { color: sub.fraction > 0 ? j.goldText : j.muted }]}>
+                          {sub.fraction > 0 ? sub.text : surahDescriptor(chapter)}
                         </Text>
                       </View>
                       <View style={styles.surahRight}>
@@ -268,7 +283,8 @@ function SurahGroups({ chapters, juzs }: { chapters: Chapter[]; juzs: Juz[] }) {
                       </View>
                     </Pressable>
                   </View>
-                ))}
+                  );
+                })}
               </Glass>
             )}
           </View>
@@ -340,14 +356,13 @@ const styles = StyleSheet.create({
   groupHeader: { minHeight: 32, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   groupTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   groupDiamond: { fontSize: 10 },
+  groupProgress: { fontFamily: 'Inter-Medium', fontSize: 12.5 },
   groupTitle: { fontFamily: 'Inter-SemiBold', fontSize: 17 },
   chevron: { fontFamily: 'Inter-Medium', fontSize: 22, paddingHorizontal: 8 },
   groupCard: { overflow: 'hidden' },
   divider: { height: StyleSheet.hairlineWidth, marginStart: 72 },
   surahRow: { minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 12 },
   // The prototype's number square: 44, radius 14, on the tint.
-  numberSquare: { width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
-  medallionNum: { fontFamily: 'Inter-SemiBold', fontSize: 15 },
   surahNames: { flex: 1, gap: 3 },
   surahNameLine: { flexDirection: 'row', alignItems: 'baseline', gap: 8 },
   surahTitle: { fontFamily: 'Inter-SemiBold', fontSize: 16 },
