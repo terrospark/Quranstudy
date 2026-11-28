@@ -10,6 +10,16 @@ const variants: [Family, boolean][] = [
   ['paper', false],
   ['lapis', true],
   ['lapis', false],
+  ['pearl', true],
+  ['pearl', false],
+  ['aurora', true],
+  ['aurora', false],
+  ['desertSand', true],
+  ['desertSand', false],
+  ['arcticPearl', true],
+  ['arcticPearl', false],
+  ['solarEclipse', true],
+  ['solarEclipse', false],
 ];
 
 describe.each(variants)('palette(%s, dark=%s)', (family, dark) => {

@@ -17,7 +17,17 @@ interface ThemeSettings {
   setShowStats: (showStats: boolean) => void;
 }
 
-export const VALID_FAMILIES: readonly Family[] = ['lapis', 'noor', 'nightGold', 'paper'] as const;
+export const VALID_FAMILIES: readonly Family[] = [
+  'lapis',
+  'pearl',
+  'aurora',
+  'desertSand',
+  'arcticPearl',
+  'solarEclipse',
+  'noor',
+  'nightGold',
+  'paper',
+] as const;
 
 const DEFAULT_FAMILY: Family = 'lapis';
 const isFamily = (value: unknown): value is Family => VALID_FAMILIES.includes(value as Family);

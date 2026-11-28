@@ -1,6 +1,15 @@
 import { blend, contrast, withAlpha } from './contrast';
 
-export type Family = 'lapis' | 'noor' | 'nightGold' | 'paper';
+export type Family =
+  | 'lapis'
+  | 'pearl'
+  | 'aurora'
+  | 'desertSand'
+  | 'arcticPearl'
+  | 'solarEclipse'
+  | 'noor'
+  | 'nightGold'
+  | 'paper';
 export type Appearance = 'system' | 'light' | 'dark';
 export type DayBand = 'afterFajr' | 'midday' | 'maghrib' | 'night';
 
@@ -365,6 +374,257 @@ const lapisDark: FullBase = {
   },
 };
 
+/**
+ * NOOR ambient-glass themes (2026-11-28 brief): no green or blue anywhere. Each theme names
+ * only its own colours; the rest is derived the same way for all of them.
+ */
+interface NoorSpec {
+  family: Family;
+  dark: boolean;
+  bg: string;
+  /** Raised surface: cards, sheets, glass. */
+  card: string;
+  border: string;
+  ink: string;
+  soft: string;
+  muted: string;
+  /** Action colour, readable as text on bg and card. */
+  accent: string;
+  buttonInk: string;
+  /** Decorative metal for marks and fills (not text). */
+  metal: string;
+  /** Metal dark or light enough to be text. */
+  metalText: string;
+  /** Supporting accent (lavender, silver, sandstone…), used for the third stream. */
+  support: string;
+  /** Faint wash of the metal, for badges and highlights. */
+  wash: string;
+}
+
+function noorTheme(s: NoorSpec): FullBase {
+  const glass = s.dark
+    ? { glassTop: s.card, glassBottom: s.card, glassHighlight: withAlpha(s.ink, 0.1), glassShadow: null, error: '#F28B82' }
+    : {
+        glassTop: s.card,
+        glassBottom: s.card,
+        glassHighlight: '#FFFFFF',
+        glassShadow: { color: withAlpha(s.ink, 0.08), blur: 28, y: 10 },
+        error: '#B3261E',
+      };
+  return {
+    family: s.family,
+    dark: s.dark,
+    bg: s.bg,
+    ink: s.ink,
+    soft: s.soft,
+    muted: s.muted,
+    accent: s.accent,
+    buttonFill: s.accent,
+    buttonInk: s.buttonInk,
+    stream2: s.accent,
+    stream3: s.support,
+    ringTrack: s.border,
+    glassEdge: s.border,
+    ...glass,
+    sky: { afterFajr: s.card, midday: s.card, maghrib: s.wash, night: s.card },
+    card: s.card,
+    cardBorder: s.border,
+    sheet: s.card,
+    gold: s.metal,
+    goldText: s.metalText,
+    goldBadge: s.metal,
+    goldFaint: s.wash,
+    track: s.border,
+    tabActive: s.accent,
+    tabActiveInk: s.buttonInk,
+    chipOn: s.accent,
+    teal: s.accent,
+    tealGraphic: s.accent,
+    tealInk: s.accent,
+    tealDeep: s.ink,
+    tealOutline: s.muted,
+    flame: s.metal,
+    flameText: s.metalText,
+    washes: {
+      practice: [s.bg, s.card],
+      banner: [s.card, s.wash],
+      // Today's hero sits on this, so both stops carry the same ink: obsidian in light, the metal wash in dark.
+      progress: s.dark ? [s.wash, s.border] : [s.ink, s.soft],
+      reflect: [s.card, s.bg],
+    },
+  };
+}
+
+/** Pearl & Obsidian: warm pearl, charcoal, champagne gold, muted lavender. Dark is Midnight Obsidian. */
+const pearlLight = noorTheme({
+  family: 'pearl',
+  dark: false,
+  bg: '#F6F2EA',
+  card: '#FFFDF8',
+  border: '#E4DCCD',
+  ink: '#1F1D1A',
+  soft: '#45403A',
+  muted: '#5F5950',
+  accent: '#765722',
+  buttonInk: '#FFFFFF',
+  metal: '#C5A266',
+  metalText: '#765722',
+  support: '#6E5F95',
+  wash: '#F3E8D2',
+});
+const pearlDark = noorTheme({
+  family: 'pearl',
+  dark: true,
+  bg: '#0B0B0D',
+  card: '#17171A',
+  border: '#2C2B30',
+  ink: '#F2EEE6',
+  soft: '#D0CABF',
+  muted: '#A49E93',
+  accent: '#E2C88F',
+  buttonInk: '#17130A',
+  metal: '#E2C88F',
+  metalText: '#E2C88F',
+  support: '#B8A9E0',
+  wash: '#2A2416',
+});
+
+/** Aurora: dark plum, muted violet and silver. */
+const auroraLight = noorTheme({
+  family: 'aurora',
+  dark: false,
+  bg: '#F4F0F6',
+  card: '#FFFFFF',
+  border: '#E3DAE9',
+  ink: '#221A29',
+  soft: '#4A3F55',
+  muted: '#645A6E',
+  accent: '#5B3E8C',
+  buttonInk: '#FFFFFF',
+  metal: '#9C93A8',
+  metalText: '#5D5468',
+  support: '#7A6E86',
+  wash: '#ECE3F3',
+});
+const auroraDark = noorTheme({
+  family: 'aurora',
+  dark: true,
+  bg: '#1A1220',
+  card: '#251A2D',
+  border: '#3B2D46',
+  ink: '#F3EEF6',
+  soft: '#D7CDDE',
+  muted: '#AFA4B8',
+  accent: '#C9B6F0',
+  buttonInk: '#1A1220',
+  metal: '#C8C6D2',
+  metalText: '#D2D0DA',
+  support: '#C8C6D2',
+  wash: '#33243E',
+});
+
+/** Desert Sand: warm beige, sandstone and bronze. */
+const sandLight = noorTheme({
+  family: 'desertSand',
+  dark: false,
+  bg: '#F3EBDD',
+  card: '#FBF6EC',
+  border: '#E1D3BC',
+  ink: '#2A2118',
+  soft: '#4E4234',
+  muted: '#655847',
+  accent: '#7C4C1C',
+  buttonInk: '#FFFFFF',
+  metal: '#B8873F',
+  metalText: '#74501B',
+  support: '#8F6A4A',
+  wash: '#F0E0C4',
+});
+const sandDark = noorTheme({
+  family: 'desertSand',
+  dark: true,
+  bg: '#1C1611',
+  card: '#28201A',
+  border: '#3E3227',
+  ink: '#F3EADB',
+  soft: '#D6C9B4',
+  muted: '#ADA18A',
+  accent: '#DBA86D',
+  buttonInk: '#1C1611',
+  metal: '#D9A15A',
+  metalText: '#DFAE6E',
+  support: '#C9A27E',
+  wash: '#35281B',
+});
+
+/** Arctic Pearl: soft white, silver and muted lilac. */
+const arcticLight = noorTheme({
+  family: 'arcticPearl',
+  dark: false,
+  bg: '#F6F6F9',
+  card: '#FFFFFF',
+  border: '#E2E2EA',
+  ink: '#1A1B22',
+  soft: '#3F4150',
+  muted: '#5A5C6B',
+  accent: '#674D8C',
+  buttonInk: '#FFFFFF',
+  metal: '#A8A9B6',
+  metalText: '#585A68',
+  support: '#7B7290',
+  wash: '#ECE8F3',
+});
+const arcticDark = noorTheme({
+  family: 'arcticPearl',
+  dark: true,
+  bg: '#121318',
+  card: '#1C1D24',
+  border: '#2F313B',
+  ink: '#F1F1F5',
+  soft: '#CECFD9',
+  muted: '#A4A6B4',
+  accent: '#C8B7E7',
+  buttonInk: '#121318',
+  metal: '#C3C4CF',
+  metalText: '#CFD0DA',
+  support: '#B9AED3',
+  wash: '#262431',
+});
+
+/** Solar Eclipse: dark charcoal, copper and warm gold. */
+const eclipseLight = noorTheme({
+  family: 'solarEclipse',
+  dark: false,
+  bg: '#F7F0E7',
+  card: '#FFFBF5',
+  border: '#E7D9C8',
+  ink: '#221A14',
+  soft: '#48392E',
+  muted: '#625245',
+  accent: '#93461A',
+  buttonInk: '#FFFFFF',
+  metal: '#D29A3A',
+  metalText: '#7C5310',
+  support: '#A0582E',
+  wash: '#F6E3C8',
+});
+const eclipseDark = noorTheme({
+  family: 'solarEclipse',
+  dark: true,
+  bg: '#141210',
+  card: '#201C19',
+  border: '#362F29',
+  ink: '#F4ECE2',
+  soft: '#D7CBBC',
+  muted: '#AEA191',
+  accent: '#E39A63',
+  buttonInk: '#141210',
+  metal: '#E6B85C',
+  metalText: '#E6B85C',
+  support: '#D38A5C',
+  wash: '#2F2416',
+});
+
 /** The Sand tokens for the older families, filled from what they already have. */
 function extrasFrom(base: Base, surface: string, outline: string): Extras {
   return {
@@ -400,6 +660,11 @@ const bases: Record<Family, { light: Base | FullBase; dark: Base | FullBase }> =
   nightGold: { light: goldLight, dark: goldDark },
   paper: { light: paperLight, dark: paperDark },
   lapis: { light: lapisLight, dark: lapisDark },
+  pearl: { light: pearlLight, dark: pearlDark },
+  aurora: { light: auroraLight, dark: auroraDark },
+  desertSand: { light: sandLight, dark: sandDark },
+  arcticPearl: { light: arcticLight, dark: arcticDark },
+  solarEclipse: { light: eclipseLight, dark: eclipseDark },
 };
 
 const isFull = (base: Base | FullBase): base is FullBase => 'washes' in base;

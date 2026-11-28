@@ -113,7 +113,17 @@ it('Sign out and the account tools live on the Profile screen', async () => {
 it('lists Lapis first among the themes and still lets Paper be chosen', async () => {
   await renderRouter(routes, { initialUrl: '/settings' });
   await until(() => screen.getByText('Lapis'));
-  expect(FAMILIES.map((f) => f.label)).toEqual(['Lapis', 'Noor', 'Night & Gold', 'Paper']);
+  expect(FAMILIES.map((f) => f.label)).toEqual([
+    'Lapis',
+    'Pearl & Obsidian',
+    'Aurora',
+    'Desert Sand',
+    'Arctic Pearl',
+    'Solar Eclipse',
+    'Noor',
+    'Night & Gold',
+    'Paper',
+  ]);
   await fireEvent.press(screen.getByText('Paper'));
   expect(useThemeSettings.getState().family).toBe('paper');
 });
