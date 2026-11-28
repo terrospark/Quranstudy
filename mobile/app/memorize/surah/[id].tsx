@@ -3,6 +3,7 @@ import { useEffect } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { AccessibleText as Text } from '../../../src/ui/AccessibleText';
 import { useActiveLearnerId, useChapters, useJuzs, useMe } from '../../../src/api/queries';
+import { copy } from '../../../src/copy';
 import { SurahGrid, juzFor } from '../../../src/features/memorize/SurahGrid';
 import { useJariya } from '../../../src/theme/theme';
 import { ErrorCard } from '../../../src/ui/ErrorCard';
@@ -37,7 +38,7 @@ export default function SurahPage() {
   else if (juzs.error) body = <ErrorCard error={juzs.error} onRetry={() => void juzs.refetch()} />;
   else if (!chapter || !juzs.data) {
     body = (
-      <View accessible accessibilityLabel="Loading" accessibilityRole="progressbar" style={styles.pad}>
+      <View accessible accessibilityLabel={copy.grammarLoading} accessibilityRole="progressbar" style={styles.pad}>
         <Shimmer width="100%" height={240} radius={14} />
       </View>
     );
@@ -55,16 +56,16 @@ export default function SurahPage() {
 
   return (
     <LargeTitle
-      title={chapter?.nameSimple ?? `Surah ${chapterId}`}
+      title={chapter?.nameSimple ?? copy.surahNumber(chapterId)}
       right={
-        <Pressable accessibilityRole="button" onPress={back} style={styles.done}>
-          <Text style={[styles.doneText, { color: j.accent }]}>Done</Text>
+        <Pressable accessibilityRole="button" accessibilityLabel={copy.done} onPress={back} style={styles.done}>
+          <Text style={[styles.doneText, { color: j.accent }]}>{copy.done}</Text>
         </Pressable>
       }
     >
       <View style={styles.stack}>
         <Text style={[styles.caption, styles.pad, { color: j.soft }]}>
-          Tap an ayah to change it: New → Learning → Memorized
+          {copy.ayahGridHint}
         </Text>
         {body}
       </View>
@@ -76,6 +77,6 @@ const styles = StyleSheet.create({
   stack: { gap: 16 },
   pad: { paddingHorizontal: 20 },
   caption: { fontFamily: 'Inter-Regular', fontSize: 14, lineHeight: 20 },
-  done: { minHeight: 44, minWidth: 44, alignItems: 'flex-end', justifyContent: 'center' },
+  done: { minHeight: 48, minWidth: 48, alignItems: 'flex-end', justifyContent: 'center' },
   doneText: { fontFamily: 'Inter-SemiBold', fontSize: 16 },
 });

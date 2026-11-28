@@ -227,6 +227,7 @@ describe('SurahGrid', () => {
   });
 
   const hifz = (ayahs: unknown[]) => ({ ayahs });
+  const cell = (n: number, status: string) => copy.ayahCell(n, copy.hifzStatus(status));
   const grid = <SurahGrid learnerId="l1" chapter={67} versesCount={30} juzOf={() => 29} />;
 
   it('cycles a new ayah to learning, posts it and ticks', async () => {
@@ -242,25 +243,25 @@ describe('SurahGrid', () => {
       return hifz(rows);
     });
     await render(wrap(grid));
-    await waitFor(() => expect(screen.getByLabelText('Ayah 3: new')).toBeTruthy());
-    await fireEvent.press(screen.getByLabelText('Ayah 3: new'));
+    await waitFor(() => expect(screen.getByLabelText(cell(3, 'new'))).toBeTruthy());
+    await fireEvent.press(screen.getByLabelText(cell(3, 'new')));
     await waitFor(() => expect(posted).not.toBeNull());
     expect(posted).toMatchObject({ status: 'learning', items: [{ verse_key: '67:3', juz: 29 }] });
     expect(haptics.tick).toHaveBeenCalled();
-    await waitFor(() => expect(screen.getByLabelText('Ayah 3: learning')).toBeTruthy());
+    await waitFor(() => expect(screen.getByLabelText(cell(3, 'learning'))).toBeTruthy());
   });
 
   it('never posts an ayah whose juz is unknown', async () => {
     apiMock.mockResolvedValue(hifz([]));
     await render(wrap(<SurahGrid learnerId="l1" chapter={67} versesCount={30} juzOf={() => 0} />));
-    await waitFor(() => expect(screen.getByLabelText('Ayah 3: new')).toBeTruthy());
+    await waitFor(() => expect(screen.getByLabelText(cell(3, 'new'))).toBeTruthy());
     apiMock.mockClear();
-    await fireEvent.press(screen.getByLabelText('Ayah 3: new'));
+    await fireEvent.press(screen.getByLabelText(cell(3, 'new')));
     await act(async () => {});
     expect(apiMock).not.toHaveBeenCalled();
     expect(haptics.warn).toHaveBeenCalled();
     expect(haptics.tick).not.toHaveBeenCalled();
-    expect(screen.getByLabelText('Ayah 3: new')).toBeTruthy();
+    expect(screen.getByLabelText(cell(3, 'new'))).toBeTruthy();
   });
 
   it('reverts the cell when the change fails', async () => {
@@ -270,11 +271,11 @@ describe('SurahGrid', () => {
       return hifz([{ verse_key: '67:3', chapter: 67, juz: 29, status: 'learning' }]);
     });
     await render(wrap(grid));
-    await waitFor(() => expect(screen.getByLabelText('Ayah 3: learning')).toBeTruthy());
-    await fireEvent.press(screen.getByLabelText('Ayah 3: learning'));
-    await waitFor(() => expect(screen.getByLabelText('Ayah 3: memorized')).toBeTruthy());
+    await waitFor(() => expect(screen.getByLabelText(cell(3, 'learning'))).toBeTruthy());
+    await fireEvent.press(screen.getByLabelText(cell(3, 'learning')));
+    await waitFor(() => expect(screen.getByLabelText(cell(3, 'memorized'))).toBeTruthy());
     await act(async () => reject(new Error('offline')));
-    await waitFor(() => expect(screen.getByLabelText('Ayah 3: learning')).toBeTruthy());
+    await waitFor(() => expect(screen.getByLabelText(cell(3, 'learning'))).toBeTruthy());
   });
 
   it('wraps to fewer columns at font scale 1.6', async () => {
@@ -289,6 +290,49 @@ describe('SurahGrid', () => {
     await waitFor(() => expect(screen.getByTestId('surah-grid')).toBeTruthy());
     expect(gridColumns(350, 1.6)).toBeLessThan(gridColumns(350, 1));
     expect(firstRow()).toHaveLength(gridColumns(350, 1.6));
+  });
+
+  it('says in words what a tap will do', async () => {
+    apiMock.mockResolvedValue(hifz([{ verse_key: '67:3', chapter: 67, juz: 29, status: 'learning' }]));
+    await render(wrap(grid));
+    await waitFor(() => expect(screen.getByLabelText(cell(3, 'learning'))).toBeTruthy());
+    expect(screen.getByLabelText(cell(3, 'learning')).props.accessibilityHint).toBe(copy.ayahCellHint(copy.hifzStatus('memorized')));
+    expect(screen.getByLabelText(cell(4, 'new')).props.accessibilityHint).toBe(copy.ayahCellHint(copy.hifzStatus('learning')));
+  });
+
+  it('marks learning and memorized ayat with a sign as well as colour', async () => {
+    apiMock.mockResolvedValue(
+      hifz([
+        { verse_key: '67:3', chapter: 67, juz: 29, status: 'learning' },
+        { verse_key: '67:4', chapter: 67, juz: 29, status: 'memorized' },
+      ]),
+    );
+    await render(wrap(grid));
+    await waitFor(() => expect(screen.getByLabelText(cell(3, 'learning'))).toBeTruthy());
+    expect(within(screen.getByLabelText(cell(3, 'learning'))).getByTestId('ayah-mark-learning')).toBeTruthy();
+    expect(within(screen.getByLabelText(cell(4, 'memorized'))).getByTestId('ayah-mark-memorized')).toBeTruthy();
+    expect(within(screen.getByLabelText(cell(5, 'new'))).queryByTestId(/^ayah-mark/)).toBeNull();
+  });
+
+  it('keeps every cell at 48 points or more, down to a 320 point screen at twice the text size', async () => {
+    apiMock.mockResolvedValue(hifz([]));
+    Dimensions.set({ window: { width: 320, height: 640, scale: 2, fontScale: 2 } });
+    try {
+      await render(wrap(grid));
+      await waitFor(() => expect(screen.getByLabelText(cell(1, 'new'))).toBeTruthy());
+      const style = screen.getByLabelText(cell(1, 'new')).props.style as { width: number; height: number }[];
+      const size = Object.assign({}, ...[style].flat(3)) as { width: number; height: number };
+      expect(size.width).toBeGreaterThanOrEqual(48);
+      expect(size.height).toBeGreaterThanOrEqual(48);
+    } finally {
+      setFontScale(1);
+    }
+  });
+
+  it('labels the loading state through copy', async () => {
+    apiMock.mockReturnValue(new Promise(() => {}));
+    await render(wrap(grid));
+    expect(screen.getByLabelText(copy.grammarLoading)).toBeTruthy();
   });
 
   it('shows its own error with a retry when the hifz list fails', async () => {

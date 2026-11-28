@@ -508,6 +508,63 @@ export const copy = Object.freeze({
   get learnProgressError() {
     return t("learnProgressError");
   },
+  get ayahGridHint() {
+    return t("ayahGridHint");
+  },
+  ayahCell: (n: number, status: string) => t("ayahCell", { n, status }),
+  ayahCellHint: (status: string) => t("ayahCellHint", { status }),
+  get targetSheetTitle() {
+    return t("targetSheetTitle");
+  },
+  get targetKindJuz() {
+    return t("targetKindJuz");
+  },
+  get targetKindSurahs() {
+    return t("targetKindSurahs");
+  },
+  get targetJuzField() {
+    return t("targetJuzField");
+  },
+  get targetFromSurah() {
+    return t("targetFromSurah");
+  },
+  get targetToSurah() {
+    return t("targetToSurah");
+  },
+  get targetPace() {
+    return t("targetPace");
+  },
+  get targetPaceHint() {
+    return t("targetPaceHint");
+  },
+  get clearTarget() {
+    return t("clearTarget");
+  },
+  targetSurahChoice: (label: string, value: string) => t("targetSurahChoice", { label, value }),
+  get targetNotChosen() {
+    return t("targetNotChosen");
+  },
+  get targetErrJuz() {
+    return t("targetErrJuz");
+  },
+  get targetErrBoth() {
+    return t("targetErrBoth");
+  },
+  get targetErrRange() {
+    return t("targetErrRange");
+  },
+  get targetErrOrder() {
+    return t("targetErrOrder");
+  },
+  get targetErrPace() {
+    return t("targetErrPace");
+  },
+  get targetErrSave() {
+    return t("targetErrSave");
+  },
+  get targetErrClear() {
+    return t("targetErrClear");
+  },
   get setTarget() {
     return t("setTarget");
   },

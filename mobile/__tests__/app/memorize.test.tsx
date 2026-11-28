@@ -426,7 +426,7 @@ describe('Surah page', () => {
     (useLocalSearchParams as jest.Mock).mockReturnValue({ id: '67' });
     await render(inSafeArea(<SurahPage />));
     expect(screen.getByText('Al-Mulk')).toBeTruthy();
-    expect(screen.getByLabelText('Ayah 30: new')).toBeTruthy();
+    expect(screen.getByLabelText(copy.ayahCell(30, copy.hifzStatus('new')))).toBeTruthy();
   });
 
   it('shows its own error when the hifz list fails', async () => {
@@ -448,9 +448,39 @@ describe('Surah page', () => {
     (useHifz as jest.Mock).mockReturnValue(query());
     await render(inSafeArea(<SurahPage />));
     expect(screen.getByText('Offline')).toBeTruthy();
-    expect(screen.queryAllByLabelText('Loading')).toHaveLength(0);
+    expect(screen.queryAllByLabelText(copy.grammarLoading)).toHaveLength(0);
     await fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
     expect(m.refetch).toHaveBeenCalled();
+  });
+
+  it('explains the grid and closes with Done', async () => {
+    (useLocalSearchParams as jest.Mock).mockReturnValue({ id: '67' });
+    (router.canGoBack as jest.Mock).mockReturnValue(true);
+    await render(inSafeArea(<SurahPage />));
+    expect(screen.getByText(copy.ayahGridHint)).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: copy.done }));
+    expect(router.back).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows the surah number and a named loading state until the surah list arrives', async () => {
+    (useLocalSearchParams as jest.Mock).mockReturnValue({ id: '67' });
+    (useChapters as jest.Mock).mockReturnValue(query());
+    await render(inSafeArea(<SurahPage />));
+    expect(screen.getByText(copy.surahNumber(67))).toBeTruthy();
+    expect(screen.getByLabelText(copy.grammarLoading)).toBeTruthy();
+  });
+
+  it('has no English left in Hausa', async () => {
+    useInterfaceLanguage.setState({ account: 'ha' });
+    try {
+      (useLocalSearchParams as jest.Mock).mockReturnValue({ id: '67' });
+      await render(inSafeArea(<SurahPage />));
+      expect(screen.queryByText(/Tap an ayah|Done|Loading/)).toBeNull();
+      expect(screen.queryByLabelText(/^Ayah \d|Loading/)).toBeNull();
+      expect(screen.getByLabelText(copy.ayahCell(30, copy.hifzStatus('new'))).props.accessibilityHint).not.toMatch(/Marks it/);
+    } finally {
+      useInterfaceLanguage.setState({ account: null });
+    }
   });
 
   it('leaves for the Memorize tab on an invalid surah', async () => {

@@ -1168,4 +1168,7 @@ export const args: Args = {
   tileAyat: [['Memorized', 1], ['Memorized', 12]],
   skyStar: [['Al-Mulk', 3, 30]],
   startReviewDue: [[2]],
+  ayahCell: [[3, 'Learning']],
+  ayahCellHint: [['Learning']],
+  targetSurahChoice: [['From surah', '67 · Al-Mulk']],
 };

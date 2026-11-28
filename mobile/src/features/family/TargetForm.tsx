@@ -23,7 +23,7 @@ import { useAutoSave } from './useAutoSave';
 
 const surahLabel = (n: number, chapters: Chapter[]) => {
   const name = chapters.find((c) => c.id === n)?.nameSimple;
-  return name ? `${n} · ${name}` : `Surah ${n}`;
+  return name ? `${n} · ${name}` : copy.surahNumber(n);
 };
 
 export interface TargetInput {
@@ -52,21 +52,21 @@ const inRange = (n: number | null, lo: number, hi: number): n is number =>
 export function validateTarget(input: TargetInput): TargetCheck {
   const body: TargetBody = { scope: input.scope };
   if (input.scope === 'juz') {
-    if (!inRange(input.juz, 1, 30)) return { ok: false, error: 'Choose a juz from 1 to 30' };
+    if (!inRange(input.juz, 1, 30)) return { ok: false, error: copy.targetErrJuz };
     body.juz = input.juz;
   } else {
     const { fromChapter: from, toChapter: to } = input;
-    if (from === null || to === null) return { ok: false, error: 'Enter both surahs' };
+    if (from === null || to === null) return { ok: false, error: copy.targetErrBoth };
     if (!inRange(from, 1, 114) || !inRange(to, 1, 114)) {
-      return { ok: false, error: 'Choose surahs from 1 to 114' };
+      return { ok: false, error: copy.targetErrRange };
     }
-    if (from > to) return { ok: false, error: 'The first surah must come before the last' };
+    if (from > to) return { ok: false, error: copy.targetErrOrder };
     body.from_chapter = from;
     body.to_chapter = to;
   }
   if (input.pace !== null) {
     if (!inRange(input.pace, 1, 50)) {
-      return { ok: false, error: 'Pace must be between 1 and 50 ayat a week' };
+      return { ok: false, error: copy.targetErrPace };
     }
     body.weekly_pace = input.pace;
   }
@@ -81,10 +81,11 @@ const toTarget = (b: TargetBody): Target => ({
   weeklyPace: b.weekly_pace ?? null,
 });
 
-const SCOPES = [
-  { value: 'juz', label: 'A juz' },
-  { value: 'surahs', label: 'Surahs' },
-] as const;
+const scopes = () =>
+  [
+    { value: 'juz', label: copy.targetKindJuz },
+    { value: 'surahs', label: copy.targetKindSurahs },
+  ] as const;
 
 /** Empty is "unset" (null); anything else that is not a whole number stays invalid (NaN). */
 const parse = (s: string): number | null => (s.trim() === '' ? null : Number(s.trim()));
@@ -143,7 +144,7 @@ function SurahButton({ label, value, onOpen }: { label: string; value: number | 
       <Text style={[sheet.label, { color: j.muted }]}>{label}</Text>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`${label}: ${shown ?? 'not chosen'}`}
+        accessibilityLabel={copy.targetSurahChoice(label, shown ?? copy.targetNotChosen)}
         onPress={onOpen}
         style={{
           minHeight: 48,
@@ -156,7 +157,7 @@ function SurahButton({ label, value, onOpen }: { label: string; value: number | 
         }}
       >
         <Text style={{ fontFamily: 'Inter-Regular', fontSize: 16, color: shown ? j.ink : j.muted }}>
-          {shown ?? 'Choose a surah'}
+          {shown ?? copy.chooseSurah}
         </Text>
       </Pressable>
     </View>
@@ -181,8 +182,6 @@ const check = (d: Draft) =>
     pace: parse(d.pace),
   });
 
-const INCOMPLETE = 'Enter both surahs';
-
 function Form({ learnerId, current }: { learnerId: string; current: Target | null }) {
   const j = useJariya();
   const save = useSaveTarget(learnerId);
@@ -199,7 +198,7 @@ function Form({ learnerId, current }: { learnerId: string; current: Target | nul
       const c = check(d);
       if (c.ok) await save.mutateAsync(toTarget(c.body));
     },
-    'Could not save the target.',
+    copy.targetErrSave,
     {
       // Two drafts that send the same body are the same save.
       keyOf: (d) => {
@@ -222,7 +221,7 @@ function Form({ learnerId, current }: { learnerId: string; current: Target | nul
     const c = check(next);
     if (c.ok) return draft.commit(next);
     draft.edit(next);
-    if (quiet === 'all' || (quiet === 'incomplete' && c.error === INCOMPLETE)) return;
+    if (quiet === 'all' || (quiet === 'incomplete' && c.error === copy.targetErrBoth)) return;
     draft.reject(c.error);
   };
 
@@ -256,7 +255,7 @@ function Form({ learnerId, current }: { learnerId: string; current: Target | nul
       void haptics.select();
       router.back();
     } catch (e) {
-      draft.reject(e instanceof Error ? e.message : 'Could not clear the target.');
+      draft.reject(e instanceof Error ? e.message : copy.targetErrClear);
     } finally {
       clearFlight.current = false;
       setClearing(false);
@@ -266,33 +265,33 @@ function Form({ learnerId, current }: { learnerId: string; current: Target | nul
   return (
     <ScrollView contentContainerStyle={sheet.body} keyboardShouldPersistTaps="handled">
       <Text accessibilityRole="header" style={[sheet.heading, { color: j.ink }]}>
-        Memorization target
+        {copy.targetSheetTitle}
       </Text>
       <SegmentedControl
-        label="Target"
-        options={SCOPES}
+        label={copy.targetLabelTitle}
+        options={scopes()}
         value={d.scope}
         onChange={(scope) => attempt({ ...d, scope }, 'all')}
       />
       {d.scope === 'juz' ? (
         <NumberField
-          label="Juz (1–30)"
+          label={copy.targetJuzField}
           value={d.juz}
           onChange={(juz) => draft.edit({ ...d, juz })}
           onDone={() => attempt(d, 'none')}
         />
       ) : (
         <>
-          <SurahButton label="From surah" value={d.from} onOpen={() => openPicker('from')} />
-          <SurahButton label="To surah" value={d.to} onOpen={() => openPicker('to')} />
+          <SurahButton label={copy.targetFromSurah} value={d.from} onOpen={() => openPicker('from')} />
+          <SurahButton label={copy.targetToSurah} value={d.to} onOpen={() => openPicker('to')} />
         </>
       )}
       <NumberField
-        label="New ayat a week (optional)"
+        label={copy.targetPace}
         value={d.pace}
         onChange={(pace) => draft.edit({ ...d, pace })}
         onDone={() => attempt(d, 'none')}
-        hint="Leave empty for no pace"
+        hint={copy.targetPaceHint}
       />
       {draft.error && (
         <Text accessibilityRole="alert" style={{ fontFamily: 'Inter-Regular', fontSize: 15, color: j.error }}>
@@ -305,13 +304,13 @@ function Form({ learnerId, current }: { learnerId: string; current: Target | nul
       {current && (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Clear target"
+          accessibilityLabel={copy.clearTarget}
           accessibilityState={{ disabled: clearing }}
           disabled={clearing}
           onPress={() => void onClear()}
           style={[sheet.button, { borderWidth: 1, borderColor: j.outline }]}
         >
-          <Text style={[sheet.buttonText, { color: clearing ? j.muted : j.ink }]}>Clear target</Text>
+          <Text style={[sheet.buttonText, { color: clearing ? j.muted : j.ink }]}>{copy.clearTarget}</Text>
         </Pressable>
       )}
     </ScrollView>
@@ -330,7 +329,7 @@ export function TargetForm({ learnerId }: { learnerId: string }) {
   }
   if (!target.data) {
     return (
-      <View accessible accessibilityLabel="Loading" accessibilityRole="progressbar" style={{ padding: 24 }}>
+      <View accessible accessibilityLabel={copy.grammarLoading} accessibilityRole="progressbar" style={{ padding: 24 }}>
         <Shimmer width="100%" height={200} radius={14} />
       </View>
     );
