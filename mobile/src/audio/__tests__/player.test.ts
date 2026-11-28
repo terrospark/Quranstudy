@@ -963,6 +963,27 @@ describe('chapter-file recitation intervals', () => {
     expect(usePlayer.getState()).toMatchObject({ chapter: 2, verseKey: null, playing: false });
   });
 
+  it('keeps playing straight into the next ayah when the file runs on without a gap', async () => {
+    const flowing: AyahAudio[] = [
+      { ...chapterAyahs[0], startMs: 1000, endMs: 2000 },
+      { ...chapterAyahs[1], startMs: 2000, endMs: 3000, segments: [{ position: 1, startMs: 2100, endMs: 2600 }] },
+    ];
+    await usePlayer.getState().playChapter(2, flowing);
+    main.emit({ positionMs: 1000 });
+    const pausesBefore = main.pauseCalls;
+    // The status tick lands a little past the boundary, as it does on a device.
+    main.emit({ positionMs: 2070 });
+    await flush();
+    expect(usePlayer.getState()).toMatchObject({ verseKey: '2:2', playing: true });
+    expect(main.seeks).toEqual([1000]);
+    expect(main.pauseCalls).toBe(pausesBefore);
+
+    main.emit({ positionMs: 2200 });
+    expect(usePlayer.getState().word).toBe(1);
+    main.emit({ positionMs: 3000 });
+    expect(usePlayer.getState()).toMatchObject({ verseKey: null, playing: false });
+  });
+
   it('repeats an ayah by seeking to its chapter-file start, without loading the file again', async () => {
     await usePlayer.getState().playChapter(2, chapterAyahs, undefined, {
       range: 'ayah',

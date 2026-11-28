@@ -358,6 +358,35 @@ async function startAyah(i: number, kind: 'recitation' | 'translation' | 'bismil
   }
 }
 
+/** Largest gap (either way) between one ayah's end and the next one's start that still counts as one stream. */
+const CONTIGUOUS_MS = 100;
+
+/**
+ * True when ayah `to` follows ayah `from` in the same chapter file with no gap to skip: the audio can
+ * simply keep playing. Pausing and seeking there instead replays the last moments of the ayah (the
+ * status tick lands past its end), adds a gap while the stream rebuffers, and leaves the highlight
+ * behind the voice.
+ */
+function flowsInto(from: number, to: number): boolean {
+  const a = ayahs[from];
+  const b = ayahs[to];
+  if (!a || !b || to !== from + 1 || a.url !== b.url) return false;
+  if (a.endMs === undefined || b.startMs === undefined || activeSourceUrl === null) return false;
+  return Math.abs(b.startMs - a.endMs) <= CONTIGUOUS_MS;
+}
+
+/** Moves the highlight to the next ayah of the playing chapter file without touching the audio. */
+function continueInto(i: number, positionMs: number): void {
+  token += 1;
+  index = i;
+  synced = true;
+  syncTargetMs = positionMs;
+  failed = false;
+  clearSyncTimer();
+  resetClock();
+  usePlayer.setState({ verseKey: ayahs[i].verseKey, word: null, phase: 'recitation' });
+}
+
 /** Plays the loaded ayah again from its start, without reloading the source. */
 async function rewindAyah(): Promise<void> {
   const mine = ++token;
@@ -424,6 +453,7 @@ function onChapterStatus(s: EngineStatus): void {
     if (next !== 'end') {
       usePlayer.setState({ cursor: next });
       if (next.index === index && loaded && !wasTranslation) void rewindAyah();
+      else if (intervalFinished && !wasTranslation && flowsInto(index, next.index)) continueInto(next.index, s.positionMs);
       else void startAyah(next.index);
     } else {
       const finishedChapter = usePlayer.getState().chapter;
