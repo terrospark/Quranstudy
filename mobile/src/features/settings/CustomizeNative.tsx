@@ -17,7 +17,8 @@ import { LookPreviewCard } from './LookPreviewCard';
 import { APPEARANCES, FAMILIES, glassOptions } from './options';
 import { AccentSwatches } from './AccentSwatches';
 import { PRESET_IDS, presetLabel } from './presets';
-import { readTabOptions, sessionFromOption, sessionOptions, useStudyPrefs } from './studyPrefs';
+import { KhatmahStylePreview } from './KhatmahStylePreview';
+import { khatmahStyleOptions, readTabOptions, sessionFromOption, sessionOptions, useStudyPrefs, type KhatmahStyle } from './studyPrefs';
 import { useLookDraft } from './useLookDraft';
 
 const leave = () => (router.canGoBack() ? router.back() : router.replace('/settings'));
@@ -162,6 +163,26 @@ function StudySections() {
           subtitle={copy.customizeArabicNamesHint}
           last
           trailing={<Switch accessibilityLabel={copy.customizeArabicNames} value={prefs.arabicNames} onValueChange={prefs.setArabicNames} trackColor={track} />}
+        />
+      </Section>
+      <Section title={copy.customizeKhatmah}>
+        <Row icon="book" label={copy.customizeKhatmah} subtitle={copy.customizeKhatmahHint} last />
+        <View style={styles.control}>
+          <KhatmahStylePreview style={prefs.khatmahStyle} />
+          <SegmentedControl
+            label={copy.customizeKhatmah}
+            hideLabel
+            options={khatmahStyleOptions()}
+            value={prefs.khatmahStyle}
+            onChange={(v) => prefs.setKhatmahStyle(v as KhatmahStyle)}
+          />
+        </View>
+        <Row
+          icon="target"
+          label={copy.customizeKhatmahDetails}
+          subtitle={copy.customizeKhatmahDetailsHint}
+          last
+          trailing={<Switch accessibilityLabel={copy.customizeKhatmahDetails} value={prefs.khatmahDetails} onValueChange={prefs.setKhatmahDetails} trackColor={track} />}
         />
       </Section>
       <Section title={copy.customizeWords}>

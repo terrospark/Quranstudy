@@ -1263,6 +1263,27 @@ export const copy = Object.freeze({
   wordsHeroDue: (n: number) => t("wordsHeroDue", { n }),
   wordsHeroRoot: (letters: string) => t("wordsHeroRoot", { letters }),
   wordsReviewN: (n: number) => t("wordsReviewN", { n }),
+  get customizeKhatmah() {
+    return t("customizeKhatmah");
+  },
+  get customizeKhatmahHint() {
+    return t("customizeKhatmahHint");
+  },
+  get khatmahStyleBeads() {
+    return t("khatmahStyleBeads");
+  },
+  get khatmahStyleRing() {
+    return t("khatmahStyleRing");
+  },
+  get khatmahStyleLine() {
+    return t("khatmahStyleLine");
+  },
+  get customizeKhatmahDetails() {
+    return t("customizeKhatmahDetails");
+  },
+  get customizeKhatmahDetailsHint() {
+    return t("customizeKhatmahDetailsHint");
+  },
   get readTitle() {
     return t("readTitle");
   },

@@ -9,6 +9,7 @@ import { useActiveLearnerId, useChapters, useJuzs, useMe, useDailyPortion } from
 import { useReadingStats } from '../../src/api/reading';
 import type { Chapter, ReadingStats } from '../../src/api/types';
 import { copy } from '../../src/copy';
+import { DEFAULT_STUDY, useStudyPrefs } from '../../src/features/settings/studyPrefs';
 import { useReaderPosition } from '../../src/state/readerPosition';
 
 jest.mock('expo-router', () => ({ router: { push: jest.fn(), navigate: jest.fn() }, useIsFocused: () => true }));
@@ -82,7 +83,14 @@ beforeEach(() => {
 type Mod = { $type: string; params: unknown[] };
 
 describe('Read home in SwiftUI', () => {
-  it('is titled Surahs and shows the khatmah card', async () => {
+  it('is titled Surahs and shows a compact khatmah strand by default', async () => {
+    await render(ui);
+    expect(within(screen.getByTestId('khatmah-card')).getByTestId('khatmah-beads')).toBeTruthy();
+    expect(screen.queryByText(copy.khatmahEstimate)).toBeNull();
+  });
+
+  it('shows the khatmah details when turned on in Customise', async () => {
+    useStudyPrefs.setState({ ...DEFAULT_STUDY, khatmahDetails: true });
     await render(ui);
     expect(screen.getByTestId('read-swift')).toBeTruthy();
     const mods = (screen.getByTestId('swift-scroll').props.modifiers ?? []) as Mod[];
@@ -91,15 +99,18 @@ describe('Read home in SwiftUI', () => {
     expect(screen.getByText(copy.khatmahTitle)).toBeTruthy();
     expect(screen.getByText('748')).toBeTruthy();
     expect(screen.getByText('16h 30m')).toBeTruthy();
-    expect(screen.getByText('12%')).toBeTruthy();
+    expect(screen.getAllByText('12%').length).toBeGreaterThan(0);
     expect(screen.getByText(copy.khatmahEstimate)).toBeTruthy();
     expect(screen.queryAllByLabelText(/, (done|today|missed|rest)$/)).toHaveLength(0);
+    useStudyPrefs.setState({ ...DEFAULT_STUDY });
   });
 
   it('shows 0 ayat read when no verses have been read yet', async () => {
+    useStudyPrefs.setState({ ...DEFAULT_STUDY, khatmahDetails: true });
     (useReadingStats as jest.Mock).mockReturnValue(query({ ...stats, ayatRead: 0, points: null }));
     await render(ui);
     expect(within(screen.getByTestId('khatmah-card')).getByLabelText(`${copy.statAyat}: 0`)).toBeTruthy();
+    useStudyPrefs.setState({ ...DEFAULT_STUDY });
   });
 
   it('continue cards open the reader at the next verse, most recent first', async () => {

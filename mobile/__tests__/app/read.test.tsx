@@ -134,7 +134,43 @@ it('shows real recent reads and opens the saved reading position', async () => {
   expect(router.push).toHaveBeenCalledWith('/reader/2?verse=4');
 });
 
-it('shows the khatmah card as the prototype draws it, from real reading only', async () => {
+it('shows a compact khatmah card by default: a strand of 30 juz beads, no tiles', async () => {
+  (useReadingStats as jest.Mock).mockReturnValue({
+    data: { chapters: [{ chapter: 1, read: 7, lastVerse: 7, lastDate: '2026-11-01' }], ayatRead: 748, points: 0, seconds: 60 },
+  });
+  await render(
+    <SafeAreaProvider initialMetrics={{ frame, insets }}>
+      <Read />
+    </SafeAreaProvider>,
+  );
+  const card = within(screen.getByTestId('khatmah-card'));
+  expect(card.getByRole('header', { name: copy.khatmahTitle })).toBeTruthy();
+  expect(card.getByTestId('khatmah-beads')).toBeTruthy();
+  expect(card.queryByLabelText(`${copy.statAyat}: 748`)).toBeNull();
+  expect(card.queryByText(copy.khatmahEstimate)).toBeNull();
+  expect(StyleSheet.flatten(screen.getByTestId('khatmah-card').props.style)).toMatchObject({ borderRadius: 20 });
+});
+
+it.each([
+  ['ring', 'khatmah-ring-svg'],
+  ['line', 'khatmah-line'],
+] as const)('draws the khatmah as a %s when chosen in Customise', async (khatmahStyle, testID) => {
+  useStudyPrefs.setState({ ...DEFAULT_STUDY, khatmahStyle });
+  (useReadingStats as jest.Mock).mockReturnValue({
+    data: { chapters: [{ chapter: 1, read: 7, lastVerse: 7, lastDate: '2026-11-01' }], ayatRead: 748, points: 0, seconds: 60 },
+  });
+  await render(
+    <SafeAreaProvider initialMetrics={{ frame, insets }}>
+      <Read />
+    </SafeAreaProvider>,
+  );
+  expect(within(screen.getByTestId('khatmah-card')).getByTestId(testID)).toBeTruthy();
+  expect(screen.queryByTestId('khatmah-beads')).toBeNull();
+  useStudyPrefs.setState({ ...DEFAULT_STUDY });
+});
+
+it('shows the full khatmah details when turned on in Customise, from real reading only', async () => {
+  useStudyPrefs.setState({ ...DEFAULT_STUDY, khatmahStyle: 'ring', khatmahDetails: true });
   (useReadingStats as jest.Mock).mockReturnValue({
     data: {
       chapters: [{ chapter: 1, read: 7, lastVerse: 7, lastDate: '2026-11-01' }],
@@ -155,9 +191,9 @@ it('shows the khatmah card as the prototype draws it, from real reading only', a
   expect(card.getByLabelText(`${copy.statCompleted}: 12%`)).toBeTruthy();
   expect(card.getByText(copy.khatmahEstimate)).toBeTruthy();
   expect(card.getByTestId('khatmah-ring-svg')).toBeTruthy();
-  expect(StyleSheet.flatten(screen.getByTestId('khatmah-card').props.style)).toMatchObject({ borderRadius: 24 });
   // Streak and the week live on Today now.
   expect(screen.queryAllByLabelText(/, (done|today|missed|rest)$/)).toHaveLength(0);
+  useStudyPrefs.setState({ ...DEFAULT_STUDY });
 });
 
 it('shows no khatmah card and no zeros before the reading stats arrive', async () => {

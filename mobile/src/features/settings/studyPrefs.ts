@@ -5,6 +5,8 @@ import { copy } from '../../copy';
 import { LENGTHS, quizPath } from '../practice/lengthRoute';
 
 export type ReadTab = 'surah' | 'juz';
+/** How the khatmah card on Read draws the 30 juz. */
+export type KhatmahStyle = 'beads' | 'ring' | 'line';
 /** A practice session length, or 'ask' to choose each time on the length sheet. */
 export type SessionLength = 'ask' | (typeof LENGTHS)[number];
 
@@ -14,16 +16,21 @@ export interface StudyPrefs {
   arabicNames: boolean;
   sessionLength: SessionLength;
   arabicTerms: boolean;
+  khatmahStyle: KhatmahStyle;
+  khatmahDetails: boolean;
   setReadTab: (tab: ReadTab) => void;
   setArabicNames: (on: boolean) => void;
   setSessionLength: (length: SessionLength) => void;
   setArabicTerms: (on: boolean) => void;
+  setKhatmahStyle: (style: KhatmahStyle) => void;
+  setKhatmahDetails: (on: boolean) => void;
 }
 
+const isKhatmahStyle = (v: unknown): v is KhatmahStyle => v === 'beads' || v === 'ring' || v === 'line';
 const isReadTab = (v: unknown): v is ReadTab => v === 'surah' || v === 'juz';
 const isSessionLength = (v: unknown): v is SessionLength => v === 'ask' || (LENGTHS as readonly unknown[]).includes(v);
 
-export const DEFAULT_STUDY = { readTab: 'surah', arabicNames: true, sessionLength: 'ask', arabicTerms: true } as const;
+export const DEFAULT_STUDY = { readTab: 'surah', arabicNames: true, sessionLength: 'ask', arabicTerms: true, khatmahStyle: 'beads', khatmahDetails: false } as const;
 
 export const useStudyPrefs = create<StudyPrefs>()(
   persist(
@@ -33,6 +40,8 @@ export const useStudyPrefs = create<StudyPrefs>()(
       setArabicNames: (arabicNames) => set({ arabicNames }),
       setSessionLength: (sessionLength) => set({ sessionLength: isSessionLength(sessionLength) ? sessionLength : 'ask' }),
       setArabicTerms: (arabicTerms) => set({ arabicTerms }),
+      setKhatmahStyle: (khatmahStyle) => set({ khatmahStyle: isKhatmahStyle(khatmahStyle) ? khatmahStyle : 'beads' }),
+      setKhatmahDetails: (khatmahDetails) => set({ khatmahDetails }),
     }),
     {
       name: 'jariya.study',
@@ -46,6 +55,8 @@ export const useStudyPrefs = create<StudyPrefs>()(
           arabicNames: typeof saved.arabicNames === 'boolean' ? saved.arabicNames : current.arabicNames,
           sessionLength: isSessionLength(saved.sessionLength) ? saved.sessionLength : current.sessionLength,
           arabicTerms: typeof saved.arabicTerms === 'boolean' ? saved.arabicTerms : current.arabicTerms,
+          khatmahStyle: isKhatmahStyle(saved.khatmahStyle) ? saved.khatmahStyle : current.khatmahStyle,
+          khatmahDetails: typeof saved.khatmahDetails === 'boolean' ? saved.khatmahDetails : current.khatmahDetails,
         };
       },
     },
@@ -80,3 +91,10 @@ export const sessionFromOption = (v: string): SessionLength => {
   const n = Number(v);
   return (LENGTHS as readonly number[]).includes(n) ? (n as SessionLength) : 'ask';
 };
+
+/** Khatmah card styles for a segmented control. */
+export const khatmahStyleOptions = (): { value: KhatmahStyle; label: string }[] => [
+  { value: 'beads', label: copy.khatmahStyleBeads },
+  { value: 'ring', label: copy.khatmahStyleRing },
+  { value: 'line', label: copy.khatmahStyleLine },
+];

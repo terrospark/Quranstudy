@@ -27,21 +27,22 @@ export function useKhatmah(chapters: readonly ChapterRead[] | undefined) {
 // Resolved once: the build either has the native view or it does not.
 const NativeRing = khatmahRingView();
 
-function useRingColors(): KhatmahRingColors {
+export function useRingColors(): KhatmahRingColors {
   const j = useJariya();
   return { gold: j.gold, goldDeep: j.goldText, track: j.track, ink: j.ink, muted: j.muted };
 }
 
 /** compact: a small ring whose caption is only "juz complete", because the card beside it says the rest. */
-type Props = { chapters: readonly ChapterRead[] | undefined; size?: number; compact?: boolean };
+/** `caption` overrides the words under the count; pass '' for a ring too small for them. */
+type Props = { chapters: readonly ChapterRead[] | undefined; size?: number; compact?: boolean; caption?: string };
 
 /**
  * The khatmah ring inside a SwiftUI page: the native SwiftUI view (gold sweep, staggered reveal,
  * a haptic per completed juz) when this build has it, otherwise the SVG ring in an RN host.
  */
-export function KhatmahRingSwift({ chapters, size = 232, compact }: Props) {
+export function KhatmahRingSwift({ chapters, size = 232, compact, caption: override }: Props) {
   const k = useKhatmah(chapters);
-  const caption = compact ? copy.khatmahCaption : k.caption;
+  const caption = override ?? (compact ? copy.khatmahCaption : k.caption);
   const colors = useRingColors();
   const { reduceMotion } = useA11y();
   if (NativeRing) {
@@ -68,9 +69,9 @@ export function KhatmahRingSwift({ chapters, size = 232, compact }: Props) {
 }
 
 /** The khatmah ring on a React Native screen (Android). */
-export function KhatmahRing({ chapters, size = 220, compact }: Props) {
+export function KhatmahRing({ chapters, size = 220, compact, caption: override }: Props) {
   const k = useKhatmah(chapters);
   const colors = useRingColors();
-  const caption = compact ? copy.khatmahCaption : k.caption;
+  const caption = override ?? (compact ? copy.khatmahCaption : k.caption);
   return <KhatmahRingSvg juz={k.juz} size={size} colors={colors} title={k.title} caption={caption} label={k.label} />;
 }

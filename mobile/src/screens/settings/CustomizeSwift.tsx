@@ -6,7 +6,8 @@ import { AccentSwatches } from '../../features/settings/AccentSwatches';
 import { LookPreviewCard } from '../../features/settings/LookPreviewCard';
 import { APPEARANCES, FAMILIES, glassOptions } from '../../features/settings/options';
 import { PRESET_IDS, presetLabel } from '../../features/settings/presets';
-import { readTabOptions, sessionFromOption, sessionOptions, useStudyPrefs } from '../../features/settings/studyPrefs';
+import { KhatmahStylePreview } from '../../features/settings/KhatmahStylePreview';
+import { khatmahStyleOptions, readTabOptions, sessionFromOption, sessionOptions, useStudyPrefs, type KhatmahStyle } from '../../features/settings/studyPrefs';
 import { useLookDraft } from '../../features/settings/useLookDraft';
 import { LookPreview } from '../../theme/look';
 import { useJariya } from '../../theme/theme';
@@ -153,6 +154,21 @@ function StudyGroupsSwift() {
           subtitle={copy.customizeArabicNamesHint}
           last
           trailing={<Toggle isOn={prefs.arabicNames} onIsOnChange={prefs.setArabicNames} modifiers={[tint(j.accent), accessibilityLabel(copy.customizeArabicNames)]} />}
+        />
+      </Group>
+      <Group title={copy.customizeKhatmah}>
+        <SwiftRNHostView>
+          <KhatmahStylePreview style={prefs.khatmahStyle} />
+        </SwiftRNHostView>
+        <Choice label={copy.customizeKhatmahHint}>
+          <Segmented label={copy.customizeKhatmah} options={khatmahStyleOptions()} value={prefs.khatmahStyle} onChange={(v) => prefs.setKhatmahStyle(v as KhatmahStyle)} />
+        </Choice>
+        <SwiftRow
+          icon="target"
+          label={copy.customizeKhatmahDetails}
+          subtitle={copy.customizeKhatmahDetailsHint}
+          last
+          trailing={<Toggle isOn={prefs.khatmahDetails} onIsOnChange={prefs.setKhatmahDetails} modifiers={[tint(j.accent), accessibilityLabel(copy.customizeKhatmahDetails)]} />}
         />
       </Group>
       <Group title={copy.customizeWords}>
