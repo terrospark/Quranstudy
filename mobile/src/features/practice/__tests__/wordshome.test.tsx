@@ -5,6 +5,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useActiveLearnerId } from '../../../api/queries';
 import { useVocabSummary } from '../../../api/vocab';
 import { copy } from '../../../copy';
+import { useHeroWord } from '../useHeroWord';
 import { WordsHome } from '../WordsHome';
 import { WordsHomeSwift } from '../swift/WordsHomeSwift';
 
@@ -13,6 +14,7 @@ jest.mock('expo-router', () => ({
 }));
 jest.mock('../../../api/queries', () => ({ useActiveLearnerId: jest.fn() }));
 jest.mock('../../../api/vocab', () => ({ ...jest.requireActual('../../../api/vocab'), useVocabSummary: jest.fn() }));
+jest.mock('../useHeroWord', () => ({ useHeroWord: jest.fn() }));
 jest.mock('../../../haptics', () => ({ haptics: { select: jest.fn() } }));
 jest.mock('../../../ui/a11y', () => ({
   useA11y: () => ({ reduceMotion: false, reduceTransparency: false }),
@@ -36,6 +38,7 @@ beforeEach(() => {
   (router.canGoBack as jest.Mock).mockReturnValue(true);
   (useActiveLearnerId as jest.Mock).mockReturnValue('learner-1');
   (useVocabSummary as jest.Mock).mockReturnValue(query({ data: summary }));
+  (useHeroWord as jest.Mock).mockReturnValue(null);
 });
 
 describe.each([
@@ -50,11 +53,35 @@ describe.each([
     expect(screen.getByText(copy.quickPracticeBody)).toBeTruthy();
   });
 
-  it('starts quick practice from the hero, with surah choice left to Words by surah', async () => {
+  it('starts quick practice from the hero when nothing is due, with surah choice left to Words by surah', async () => {
+    (useVocabSummary as jest.Mock).mockReturnValue(query({ data: { ...summary, due: 0 } }));
     await show(<Screen />);
     await press(copy.quickPractice);
     expect(router.push).toHaveBeenLastCalledWith('/practice/length?mode=meaning');
     expect(screen.queryByText(copy.customPractice)).toBeNull();
+  });
+
+  it('leads with a due word and its root, and reviews what is due in one tap', async () => {
+    (useHeroWord as jest.Mock).mockReturnValue({ lemma: 'كَتَبَ', gloss: 'wrote', root: 'كتب' });
+    await show(<Screen />);
+    expect(screen.getByTestId('words-hero')).toBeTruthy();
+    expect(screen.getByText('ك ت ب')).toBeTruthy();
+    expect(screen.getByText('wrote')).toBeTruthy();
+    expect(screen.getByText(copy.wordsHeroDue(3))).toBeTruthy();
+    expect(screen.getByLabelText(`كَتَبَ, ${copy.wordsHeroRoot('كتب')}, wrote, ${copy.wordsHeroDue(3)}`)).toBeTruthy();
+    await press(copy.wordsReviewN(3));
+    expect(router.push).toHaveBeenLastCalledWith('/practice/length?mode=review');
+    expect(screen.queryByRole('button', { name: copy.quickPractice })).toBeNull();
+  });
+
+  it('offers a frequent new word when nothing is due', async () => {
+    (useVocabSummary as jest.Mock).mockReturnValue(query({ data: { ...summary, due: 0 } }));
+    (useHeroWord as jest.Mock).mockReturnValue({ lemma: 'عِلْم', gloss: 'knowledge', root: null });
+    await show(<Screen />);
+    expect(screen.getByText(copy.wordsHeroNew)).toBeTruthy();
+    expect(screen.queryByTestId('words-hero-root')).toBeNull();
+    await press(copy.quickPractice);
+    expect(router.push).toHaveBeenLastCalledWith('/practice/length?mode=meaning');
   });
 
   it('opens each kind of practice exactly where Learn used to', async () => {

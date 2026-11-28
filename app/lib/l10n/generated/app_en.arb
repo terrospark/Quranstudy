@@ -387,6 +387,27 @@
       "n": {}
     }
   },
+  "wordsHeroDue": "{n, plural, one {# word due today} other {# words due today}}",
+  "@wordsHeroDue": {
+    "placeholders": {
+      "n": {}
+    }
+  },
+  "wordsHeroNew": "A frequent word to learn next",
+  "wordsHeroRoot": "Root {letters}",
+  "@wordsHeroRoot": {
+    "placeholders": {
+      "letters": {}
+    }
+  },
+  "wordsReviewN": "{n, plural, one {Review # word} other {Review # words}}",
+  "@wordsReviewN": {
+    "placeholders": {
+      "n": {}
+    }
+  },
+  "wordsMoreWays": "More ways to practise",
+  "wordsAllKnown": "Every word here is mastered. Keep them fresh with a quick practice.",
   "lessonTeachStep": "Learn · {n} of {total}",
   "@lessonTeachStep": {
     "placeholders": {
@@ -1829,6 +1850,9 @@
   "grammarMixedTitle": "Mixed practice",
   "grammarMixedBody": "10 questions across topics you've started",
   "grammarMixedNone": "Try a topic first, then come back here for a mix of everything you've started.",
+  "grammarPlaygroundTitle": "Ayah grammar playground",
+  "grammarPlaygroundBody": "Pick any surah and ayah for a free-play grammar quiz",
+  "grammarTopicsHeading": "Topics",
   "grammarMixedNoneAction": "Pick a topic",
   "grammarBeginner": "Beginner",
   "grammarIntermediate": "Intermediate",

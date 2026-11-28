@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { View } from 'react-native';
-import { HStack, Image, ProgressView, Text, VStack, ZStack } from '@expo/ui/swift-ui';
+import { Divider, HStack, Image, Text, VStack } from '@expo/ui/swift-ui';
 import {
   accessibilityAddTraits,
   background,
@@ -8,9 +8,7 @@ import {
   foregroundStyle,
   frame,
   padding,
-  progressViewStyle,
   strokeBorder,
-  tint,
 } from '@expo/ui/swift-ui/modifiers';
 import { useGrammarHome } from '../useGrammarScreens';
 import { copy } from '../../../copy';
@@ -18,6 +16,7 @@ import { useJariya } from '../../../theme/theme';
 import { SwiftCard, SwiftIconButton, SwiftLoading, SwiftPage, SwiftRNHostView, swiftFont, tappable } from '../../../ui/swift';
 import { leaveGrammar } from '../GrammarHome';
 import { EightPointStar } from '../EightPointStar';
+import { masteryOf, termColour, termFor } from '../harakat';
 import type { TopicRow } from '../topics';
 import { HostedArabic, SwiftMessage } from './shared';
 import { inMvp } from '../../mvp';
@@ -25,31 +24,18 @@ import { useStudyPrefs } from '../../settings/studyPrefs';
 
 const openTopic = (id: string) => router.push(`/practice/grammar-topic?id=${encodeURIComponent(id)}`);
 
-/** The small gold "Next" capsule on the topic to do next. */
-function NextPill() {
-  const j = useJariya();
-  return (
-    <Text
-      modifiers={[
-        swiftFont('uiSemiBold', 12),
-        foregroundStyle(j.goldText),
-        padding({ horizontal: 10, vertical: 3 }),
-        background(j.goldFaint),
-        clipShape('capsule'),
-        strokeBorder({ content: j.gold, style: { lineWidth: 1 }, shape: 'capsule' }),
-      ]}
-    >
-      {copy.grammarNext}
-    </Text>
-  );
-}
-
-/** One topic: Arabic term over the English title, a slim progress bar, and its Next pill or star. */
+/**
+ * One topic: number, title and mastery line on the reading side, the Arabic term on the other.
+ * The term gains its harakat as the topic is learned (bare, vowelled in the accent, then gold);
+ * the next topic has a gold rim.
+ */
 function TopicRowSwift({ row, number }: { row: TopicRow; number: number }) {
   const j = useJariya();
   const arabicTerms = useStudyPrefs((s) => s.arabicTerms);
   const { topic, total, mastered, isNext, complete } = row;
+  const mastery = masteryOf(row);
   const masteredLine = total > 0 ? copy.grammarMastered(mastered, total) : null;
+  const line = isNext ? (masteredLine ? `${copy.grammarNext} · ${masteredLine}` : copy.grammarNext) : (masteredLine ?? topic.transliteration);
   const label = [
     String(number),
     topic.title,
@@ -61,45 +47,36 @@ function TopicRowSwift({ row, number }: { row: TopicRow; number: number }) {
     .filter(Boolean)
     .join(', ');
   return (
-    <VStack
+    <HStack
       testID={`grammar-topic-${topic.id}`}
-      alignment="leading"
-      spacing={6}
+      spacing={12}
+      alignment="center"
       modifiers={[
-        padding({ horizontal: 18, vertical: 12 }),
-        frame({ maxWidth: Infinity, minHeight: 56, alignment: 'leading' }),
+        padding({ horizontal: 16, vertical: 12 }),
+        frame({ maxWidth: Infinity, minHeight: 64, alignment: 'leading' }),
         background(j.card),
-        clipShape('roundedRectangle', 14),
-        strokeBorder({ content: isNext ? j.gold : j.cardBorder, style: { lineWidth: 1 }, shape: 'roundedRectangle', cornerRadius: 14 }),
+        clipShape('roundedRectangle', 16),
+        strokeBorder({ content: isNext ? j.gold : j.cardBorder, style: { lineWidth: isNext ? 1.5 : 1 }, shape: 'roundedRectangle', cornerRadius: 16 }),
         ...tappable(label, () => openTopic(topic.id)),
       ]}
     >
-      {arabicTerms ? <HostedArabic text={topic.arabicTerm} size={22} align="right" passThrough /> : null}
-      <HStack spacing={10} alignment="center">
-        <Text modifiers={[swiftFont('uiSemiBold', 14), foregroundStyle(j.goldText)]}>{String(number)}</Text>
-        <Text modifiers={[swiftFont('uiMedium', 16), foregroundStyle(j.ink), frame({ maxWidth: Infinity, alignment: 'leading' })]}>
-          {topic.title}
-        </Text>
-        {isNext ? <NextPill /> : null}
-        {complete ? (
-          <SwiftRNHostView matchContents>
-            {/* Touches pass through to the row. */}
-            <View pointerEvents="none">
-              <EightPointStar size={22} color={j.gold} filled />
-            </View>
-          </SwiftRNHostView>
-        ) : null}
-      </HStack>
-      {masteredLine ? (
-        <>
-          <ProgressView
-            value={Math.min(1, mastered / total)}
-            modifiers={[progressViewStyle('linear'), tint(j.accent), padding({ top: 4 })]}
-          />
-          <Text modifiers={[swiftFont('ui', 13), foregroundStyle(j.soft)]}>{masteredLine}</Text>
-        </>
-      ) : null}
-    </VStack>
+      <Text modifiers={[swiftFont('uiSemiBold', 14), foregroundStyle(j.goldText), frame({ minWidth: 20, alignment: 'leading' })]}>{String(number)}</Text>
+      <VStack alignment="leading" spacing={3} modifiers={[frame({ maxWidth: Infinity, alignment: 'leading' })]}>
+        <HStack spacing={6} alignment="center">
+          <Text modifiers={[swiftFont('uiSemiBold', 16), foregroundStyle(j.ink)]}>{topic.title}</Text>
+          {complete ? (
+            <SwiftRNHostView matchContents>
+              {/* Touches pass through to the row. */}
+              <View pointerEvents="none">
+                <EightPointStar size={16} color={j.gold} filled />
+              </View>
+            </SwiftRNHostView>
+          ) : null}
+        </HStack>
+        <Text modifiers={[swiftFont(isNext ? 'uiSemiBold' : 'ui', 13), foregroundStyle(isNext ? j.goldText : j.soft)]}>{line}</Text>
+      </VStack>
+      {arabicTerms ? <HostedArabic text={termFor(topic.arabicTerm, mastery)} size={26} color={termColour(j, mastery)} align="right" passThrough /> : null}
+    </HStack>
   );
 }
 
@@ -118,26 +95,23 @@ function Section({ title, rows, offset }: { title: string; rows: TopicRow[]; off
   );
 }
 
-/** "Mixed practice": a sparkle in a gold circle, the title and a line, and a chevron. */
-function MixedCard() {
+/** A quiet row: an icon, a title and a line, and a chevron. Mixed practice and the Playground. */
+function QuietRowSwift({ testID, icon, title, body, onPress }: { testID: string; icon: string; title: string; body: string; onPress: () => void }) {
   const j = useJariya();
   return (
-    <SwiftCard
-      testID="grammar-mixed"
-      label={`${copy.grammarMixedTitle}, ${copy.grammarMixedBody}`}
-      onPress={() => router.push('/practice/grammar-drill?mixed=1')}
+    <HStack
+      testID={testID}
+      spacing={14}
+      alignment="center"
+      modifiers={[padding({ vertical: 10 }), frame({ maxWidth: Infinity, minHeight: 56, alignment: 'leading' }), ...tappable(`${title}, ${body}`, onPress)]}
     >
-      <HStack spacing={14} alignment="center">
-        <ZStack alignment="center" modifiers={[frame({ width: 40, height: 40 }), background(j.goldFaint), clipShape('circle')]}>
-          <Image systemName="sparkles" size={18} color={j.accent} />
-        </ZStack>
-        <VStack alignment="leading" spacing={2} modifiers={[frame({ maxWidth: Infinity, alignment: 'leading' })]}>
-          <Text modifiers={[swiftFont('display', 20), foregroundStyle(j.ink)]}>{copy.grammarMixedTitle}</Text>
-          <Text modifiers={[swiftFont('ui', 14), foregroundStyle(j.soft)]}>{copy.grammarMixedBody}</Text>
-        </VStack>
-        <Image systemName="chevron.right" size={15} color={j.muted} />
-      </HStack>
-    </SwiftCard>
+      <Image systemName={icon as never} size={18} color={j.accent} />
+      <VStack alignment="leading" spacing={2} modifiers={[frame({ maxWidth: Infinity, alignment: 'leading' })]}>
+        <Text modifiers={[swiftFont('uiSemiBold', 16), foregroundStyle(j.ink)]}>{title}</Text>
+        <Text modifiers={[swiftFont('ui', 13), foregroundStyle(j.soft)]}>{body}</Text>
+      </VStack>
+      <Image systemName="chevron.right" size={14} color={j.muted} />
+    </HStack>
   );
 }
 
@@ -168,8 +142,6 @@ export function GrammarHomeSwift() {
 }
 
 function GrammarTopicsSwift({ view }: { view: ReturnType<typeof useGrammarHome> }) {
-  const j = useJariya();
-
   if (view.status === 'error') {
     return <SwiftMessage text={copy.grammarLoadError} action={copy.grammarRetry} onAction={view.retry} />;
   }
@@ -185,22 +157,29 @@ function GrammarTopicsSwift({ view }: { view: ReturnType<typeof useGrammarHome> 
   const anyStarted = [...rows.beginner, ...rows.intermediate].some((r) => r.started);
   return (
     <VStack alignment="leading" spacing={20} modifiers={[frame({ maxWidth: Infinity, alignment: 'leading' })]}>
-      {anyStarted ? <MixedCard /> : null}
-      {inMvp('playground') ? (
+      {anyStarted || inMvp('playground') ? (
         <SwiftCard>
-          <HStack
-            spacing={14}
-            alignment="center"
-            modifiers={tappable('Ayah Grammar Playground', () => router.push('/practice/playground'))}
-          >
-            <VStack alignment="leading" spacing={2} modifiers={[frame({ maxWidth: Infinity, alignment: 'leading' })]}>
-              <Text modifiers={[swiftFont('display', 20), foregroundStyle(j.ink)]}>Ayah Grammar Playground</Text>
-              <Text modifiers={[swiftFont('ui', 14), foregroundStyle(j.soft)]}>
-                Pick any Surah &amp; Ayah for a free-play Nahw quiz
-              </Text>
-            </VStack>
-            <Image systemName="chevron.right" size={16} color={j.muted} />
-          </HStack>
+          <VStack alignment="leading" spacing={0}>
+            {anyStarted ? (
+              <QuietRowSwift
+                testID="grammar-mixed"
+                icon="sparkles"
+                title={copy.grammarMixedTitle}
+                body={copy.grammarMixedBody}
+                onPress={() => router.push('/practice/grammar-drill?mixed=1')}
+              />
+            ) : null}
+            {anyStarted && inMvp('playground') ? <Divider /> : null}
+            {inMvp('playground') ? (
+              <QuietRowSwift
+                testID="grammar-playground"
+                icon="text.magnifyingglass"
+                title={copy.grammarPlaygroundTitle}
+                body={copy.grammarPlaygroundBody}
+                onPress={() => router.push('/practice/playground')}
+              />
+            ) : null}
+          </VStack>
         </SwiftCard>
       ) : null}
       <Section title={copy.grammarBeginner} rows={rows.beginner} offset={0} />

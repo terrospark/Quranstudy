@@ -13,20 +13,25 @@ import { WordsIllustration } from './wordsIllustration';
 import { MAX_FONT_SCALE } from '../../theme/type';
 import { EmptyState } from '../../ui/EmptyState';
 import { router } from 'expo-router';
+import { spacedRoot } from './heroWord';
+import type { HeroWord } from './useHeroWord';
 
 interface HeaderProps {
   summary: VocabSummary | undefined;
   error: Error | null;
   onRetry: () => void;
   onQuick: () => void;
+  /** Review the due words; the hero's main action when any are due. */
+  onReview?: () => void;
+  /** The word the hero leads with; null or absent shows the plain quick-practice hero. */
+  hero?: HeroWord | null;
 }
 
 /**
- * Quick practice and a start-here note for a new Learner. Choosing a surah lives in the Words by surah row
- * below, so the hero has one action. The word count lives on the Words card.
+ * The Words hero: one word to work on now (due for review, else a frequent new one) with its root,
+ * and one main action. Choosing a surah lives in the Words by surah row below.
  */
-export function VocabHeader({ summary, error, onRetry, onQuick }: HeaderProps) {
-  const j = useJariya();
+export function VocabHeader({ summary, error, onRetry, onQuick, onReview, hero }: HeaderProps) {
   return (
     <View style={styles.header}>
       {summary ? null : error ? (
@@ -44,15 +49,54 @@ export function VocabHeader({ summary, error, onRetry, onQuick }: HeaderProps) {
           onAction={() => router.push('/read')}
         />
       ) : null}
-      <Card style={styles.hero}>
-        <Text style={[styles.heroBody, { color: j.soft }]}>{copy.quickPracticeBody}</Text>
-        <View style={styles.buttons}>
-          <View style={styles.buttonSlot}>
-            <ActionButton label={copy.quickPractice} variant="filled" onPress={onQuick} />
-          </View>
-        </View>
-      </Card>
+      <WordHero summary={summary} hero={hero ?? null} onQuick={onQuick} onReview={onReview} />
     </View>
+  );
+}
+
+/**
+ * The Words hero: one real word set large, its root letters spaced beneath it, what it means and why
+ * it is here (due today, or a frequent word to learn), and one main action: review the due words,
+ * else quick practice. With no word to show it falls back to the quick-practice line.
+ */
+function WordHero({ summary, hero, onQuick, onReview }: { summary: VocabSummary | undefined; hero: HeroWord | null; onQuick: () => void; onReview?: () => void }) {
+  const j = useJariya();
+  const due = summary?.due ?? 0;
+  const review = due > 0 && onReview;
+  const allKnown = !!summary && summary.total > 0 && summary.mastered === summary.total;
+  const why = due > 0 ? copy.wordsHeroDue(due) : copy.wordsHeroNew;
+  return (
+    <Card style={styles.hero} testID="words-hero">
+      {hero ? (
+        <View accessible accessibilityLabel={[hero.lemma, hero.root ? copy.wordsHeroRoot(hero.root) : null, hero.gloss, why].filter(Boolean).join(', ')} style={styles.heroWord}>
+          <Text testID="words-hero-lemma" accessibilityLanguage="ar" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.heroArabic, { color: j.ink }]}>
+            {hero.lemma}
+          </Text>
+          {hero.root ? (
+            <Text testID="words-hero-root" accessibilityLanguage="ar" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.heroRoot, { color: j.goldText }]}>
+              {spacedRoot(hero.root)}
+            </Text>
+          ) : null}
+          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.heroGloss, { color: j.ink }]}>
+            {hero.gloss}
+          </Text>
+          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.heroBody, { color: j.soft }]}>
+            {why}
+          </Text>
+        </View>
+      ) : (
+        <Text style={[styles.heroBody, { color: j.soft }]}>{allKnown ? copy.wordsAllKnown : copy.quickPracticeBody}</Text>
+      )}
+      <View style={styles.buttons}>
+        <View style={styles.buttonSlot}>
+          {review ? (
+            <ActionButton label={copy.wordsReviewN(due)} variant="filled" onPress={onReview} />
+          ) : (
+            <ActionButton label={copy.quickPractice} variant="filled" onPress={onQuick} />
+          )}
+        </View>
+      </View>
+    </Card>
   );
 }
 
@@ -154,6 +198,10 @@ const styles = StyleSheet.create({
   header: { paddingHorizontal: 20, gap: 12, alignItems: 'center' },
   hero: { alignSelf: 'stretch', padding: 18, gap: 12 },
   heroBody: { fontFamily: 'Inter-Medium', fontSize: 15, lineHeight: 22 },
+  heroWord: { alignItems: 'center', gap: 6, paddingVertical: 8 },
+  heroArabic: { fontFamily: 'AmiriQuran-Regular', fontSize: 52, lineHeight: 92, textAlign: 'center' },
+  heroRoot: { fontFamily: 'AmiriQuran-Regular', fontSize: 20, lineHeight: 36, letterSpacing: 6, textAlign: 'center' },
+  heroGloss: { fontFamily: 'Fraunces-SemiBold', fontSize: 20, lineHeight: 26, textAlign: 'center' },
   progressSummary: { width: '100%', gap: 8, paddingVertical: 4 },
   progressTrack: { height: 4, width: '100%', overflow: 'hidden', borderRadius: 2 },
   progressFill: { height: '100%', borderRadius: 2 },

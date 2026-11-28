@@ -1242,6 +1242,27 @@ export const copy = Object.freeze({
   get errorTitle() {
     return t("errorTitle");
   },
+  get grammarPlaygroundTitle() {
+    return t("grammarPlaygroundTitle");
+  },
+  get grammarPlaygroundBody() {
+    return t("grammarPlaygroundBody");
+  },
+  get grammarTopicsHeading() {
+    return t("grammarTopicsHeading");
+  },
+  get wordsHeroNew() {
+    return t("wordsHeroNew");
+  },
+  get wordsMoreWays() {
+    return t("wordsMoreWays");
+  },
+  get wordsAllKnown() {
+    return t("wordsAllKnown");
+  },
+  wordsHeroDue: (n: number) => t("wordsHeroDue", { n }),
+  wordsHeroRoot: (letters: string) => t("wordsHeroRoot", { letters }),
+  wordsReviewN: (n: number) => t("wordsReviewN", { n }),
   get readTitle() {
     return t("readTitle");
   },

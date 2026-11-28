@@ -163,7 +163,7 @@ describe('GrammarHomeSwift', () => {
     });
     expect(screen.getByText(copy.grammarBeginner)).toBeTruthy();
     expect(screen.getByText(copy.grammarIntermediate)).toBeTruthy();
-    expect(screen.getAllByText(copy.grammarNext)).toHaveLength(1);
+    expect(screen.getAllByText(new RegExp(`^${copy.grammarNext}`))).toHaveLength(1);
     expect(screen.getByText(copy.grammarMastered(1, 1))).toBeTruthy();
     expect(screen.queryByText(copy.grammarMastered(0, 0))).toBeNull();
     // The Playground is left out of the MVP.

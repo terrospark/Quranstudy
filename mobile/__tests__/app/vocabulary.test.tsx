@@ -13,6 +13,7 @@ jest.mock('../../src/api/vocab', () => ({
   ...jest.requireActual('../../src/api/vocab'),
   useVocabSummary: jest.fn(() => ({ data: undefined, isLoading: true, error: null, refetch: jest.fn() })),
 }));
+jest.mock('../../src/features/practice/useHeroWord', () => ({ useHeroWord: () => null }));
 jest.mock('../../src/haptics', () => ({ haptics: { select: jest.fn() } }));
 jest.mock('@react-native-async-storage/async-storage', () =>
   // eslint-disable-next-line @typescript-eslint/no-require-imports

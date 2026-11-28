@@ -18,6 +18,7 @@ import { isolateArabic } from '../MixedText';
 import { haptics } from '../../../haptics';
 import { GrammarDrill } from '../GrammarDrill';
 import { GrammarHome } from '../GrammarHome';
+import { bareLetters } from '../harakat';
 import { DEFAULT_STUDY, useStudyPrefs } from '../../settings/studyPrefs';
 import { GrammarTopicScreen } from '../GrammarTopicScreen';
 
@@ -125,7 +126,7 @@ describe('GrammarHome', () => {
     expect(screen.getByText(copy.grammarBeginner)).toBeTruthy();
     expect(screen.getByText(copy.grammarIntermediate)).toBeTruthy();
     // t1 is complete, so t2 is next; t3 has no items, so no "0 of 0".
-    expect(screen.getAllByText(copy.grammarNext)).toHaveLength(1);
+    expect(screen.getAllByText(new RegExp(`^${copy.grammarNext}`))).toHaveLength(1);
     expect(screen.getByRole('button', { name: new RegExp(`Topic t2.*${copy.grammarNext}`) })).toBeTruthy();
     expect(screen.getByText(copy.grammarMastered(1, 1))).toBeTruthy();
     expect(screen.queryByText(copy.grammarMastered(0, 0))).toBeNull();
@@ -145,10 +146,31 @@ describe('GrammarHome', () => {
     await act(async () => {
       render(wrap(<GrammarHome />));
     });
-    expect(screen.queryAllByText('الاِسْم').length).toBeGreaterThan(0);
+    expect(screen.getByTestId('grammar-term-t1')).toBeTruthy();
     await act(async () => useStudyPrefs.setState({ ...DEFAULT_STUDY, arabicTerms: false }));
-    expect(screen.queryAllByText('الاِسْم')).toHaveLength(0);
+    expect(screen.queryByTestId('grammar-term-t1')).toBeNull();
     useStudyPrefs.setState({ ...DEFAULT_STUDY });
+  });
+
+  it('writes each term with its vowels only as the topic is learned: bare, then voweled, then gold', async () => {
+    catalog = catalogOf([mc, { ...tap, id: 'tap2', topic: 't2' }]);
+    progress = progressOf({});
+    await act(async () => {
+      render(wrap(<GrammarHome />));
+    });
+    // Untouched topics show the letters alone.
+    expect(screen.getByTestId('grammar-term-t1')).toHaveTextContent(bareLetters('الاِسْم'));
+    expect(screen.getByTestId('grammar-term-t2')).toHaveTextContent(bareLetters('الاِسْم'));
+  });
+
+  it('gives a topic its vowels once learning starts, and the full term once mastered', async () => {
+    catalog = catalogOf([mc, { ...tap, id: 'tap2', topic: 't2' }]);
+    progress = progressOf({ mc1: { state: 'mastered', dueOn: '2026-12-01' }, tap2: { state: 'learning', dueOn: '2026-12-01' } });
+    await act(async () => {
+      render(wrap(<GrammarHome />));
+    });
+    expect(screen.getByTestId('grammar-term-t1')).toHaveTextContent('الاِسْم');
+    expect(screen.getByTestId('grammar-term-t2')).toHaveTextContent('الاِسْم');
   });
 
   it('hides the mixed practice card while no topic has been started', async () => {
