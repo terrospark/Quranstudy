@@ -4,5 +4,5 @@ import { swiftUIScreens } from '../../src/ui/swift/available';
 
 /** Standalone Memorize screen: SwiftUI on iOS, React Native elsewhere. */
 export default function MemorizeIndex() {
-  return swiftUIScreens() ? <MemorizeSwift /> : <MemorizeWorkspaceNative />;
+  return swiftUIScreens() ? <MemorizeSwift showBack /> : <MemorizeWorkspaceNative />;
 }

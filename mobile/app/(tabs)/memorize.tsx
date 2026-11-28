@@ -1,97 +1,13 @@
-import { router } from 'expo-router';
-import { StyleSheet, View } from 'react-native';
-import { AccessibleText as Text } from '../../src/ui/AccessibleText';
-import { useActiveLearnerId, useChapters, useHifzSummary, useMe } from '../../src/api/queries';
 import { copy } from '../../src/copy';
-import { QuranSky } from '../../src/features/memorize/QuranSky';
-import { ReviewButton, SummaryChips } from '../../src/features/memorize/SummaryChips';
-import { TargetCard } from '../../src/features/memorize/TargetCard';
-import { haptics } from '../../src/haptics';
-import { useJariya } from '../../src/theme/theme';
-import { ErrorCard } from '../../src/ui/ErrorCard';
-import { LargeTitle } from '../../src/ui/LargeTitle';
-import { useTabContentInset } from '../../src/ui/NowPlaying';
-import { ProfileButton } from '../../src/ui/ProfileButton';
-import { useFirstFocus } from '../../src/ui/useFirstFocus';
-import { Card } from '../../src/ui/primitives/Card';
-import { MemorizeSwift } from '../../src/screens/practice/MemorizeSwift';
 import { GuestPractice } from '../../src/features/guest/GuestTabs';
+import { MemorizeTabNative } from '../../src/screens/practice/MemorizeTabNative';
+import { MemorizeTabSwift } from '../../src/screens/practice/MemorizeTabSwift';
 import { useIsGuest } from '../../src/state/auth';
 import { swiftUIScreens } from '../../src/ui/swift/available';
 
-/** Memorization only; lessons, words and grammar live on the Learn tab. SwiftUI on iOS (spec §4.6). */
+/** Memorize tab: recite aloud, then progress and review one tap away. SwiftUI on iOS. */
 export default function Memorize() {
   const guest = useIsGuest();
   if (guest) return <GuestPractice title={copy.tabMemorize} />;
-  return swiftUIScreens() ? <MemorizeSwift /> : <MemorizeNative />;
+  return swiftUIScreens() ? <MemorizeTabSwift /> : <MemorizeTabNative />;
 }
-
-export function MemorizeNative() {
-  const j = useJariya();
-  const contentInset = useTabContentInset();
-  // The 114 stars mount when the tab is first seen, not at launch.
-  const ready = useFirstFocus();
-  const me = useMe();
-  const learnerId = useActiveLearnerId();
-  // The sky only draws from these; their failures show in SummaryChips, and stars stay tappable.
-  const summary = useHifzSummary(learnerId);
-  const chapters = useChapters();
-
-  // Without /v1/me there is no learner, so every learner query stays idle: show the failure here.
-  if (!me.data && me.error) {
-    return (
-      <LargeTitle title={copy.tabMemorize} right={<ProfileButton />} bottomInset={contentInset}>
-        <View style={styles.stack}>
-          <ErrorCard error={me.error} onRetry={() => void me.refetch()} />
-        </View>
-      </LargeTitle>
-    );
-  }
-
-  if (me.data && !learnerId) {
-    return (
-      <LargeTitle title={copy.tabMemorize} right={<ProfileButton />} bottomInset={contentInset}>
-        <Card style={styles.empty}>
-          <Text style={[styles.caption, { color: j.soft }]}>
-            Add a profile in Family to track memorization.
-          </Text>
-        </Card>
-      </LargeTitle>
-    );
-  }
-
-  return (
-    <LargeTitle title={copy.tabMemorize} right={<ProfileButton />} bottomInset={contentInset}>
-      <View style={styles.stack}>
-        <SummaryChips learnerId={learnerId} />
-        <TargetCard learnerId={learnerId} />
-        <View style={styles.sky}>
-          <Text style={[styles.caption, { color: j.soft }]}>
-            Each star is a surah. Memorized surahs shine brightest.
-          </Text>
-          {ready ? (
-            <QuranSky
-              summary={summary.data}
-              chapters={chapters.data}
-              onSelect={(n) => {
-                void haptics.select();
-                router.push(`/memorize/surah/${n}`);
-              }}
-            />
-          ) : (
-            <View style={styles.pendingSky} />
-          )}
-        </View>
-        <ReviewButton learnerId={learnerId} />
-      </View>
-    </LargeTitle>
-  );
-}
-
-const styles = StyleSheet.create({
-  stack: { gap: 16, paddingTop: 8 },
-  sky: { paddingHorizontal: 20, gap: 8 },
-  pendingSky: { width: '100%', aspectRatio: 1 },
-  caption: { fontFamily: 'Inter-Regular', fontSize: 14, lineHeight: 20 },
-  empty: { marginHorizontal: 20, padding: 20 },
-});

@@ -576,6 +576,54 @@
   "lessonNext": "Next",
   "learnNoLessons": "Lessons couldn't load",
   "learnProgressError": "Couldn't load your progress",
+  "yourMemorizing": "Your memorizing",
+  "reciteBody": "Recite aloud and each word appears as you say it.",
+  "reciteReady": "Ready when you are",
+  "reciteTapMic": "Tap the microphone and begin",
+  "reciteListening": "Listening",
+  "reciteProgress": "{said} of {total} words recited",
+  "@reciteProgress": {
+    "placeholders": {
+      "said": {},
+      "total": {}
+    }
+  },
+  "reciteHelped": "{n, plural, one {# word shown with help} other {# words shown with help}}",
+  "@reciteHelped": {
+    "placeholders": {
+      "n": {}
+    }
+  },
+  "reciteNoHelp": "Without any help",
+  "reciteAllDone": "{n, plural, one {# ayah recited} other {All # ayat recited}}",
+  "@reciteAllDone": {
+    "placeholders": {
+      "n": {}
+    }
+  },
+  "reciteStart": "Start reciting",
+  "reciteStop": "Stop listening",
+  "reciteShowWord": "Show a word",
+  "reciteStartAgain": "Start again",
+  "reciteHiddenWord": "Word {n}, hidden",
+  "@reciteHiddenWord": {
+    "placeholders": {
+      "n": {}
+    }
+  },
+  "reciteCurrentWord": "Word {n}, next to recite",
+  "@reciteCurrentWord": {
+    "placeholders": {
+      "n": {}
+    }
+  },
+  "reciteHelpedWord": "shown with help",
+  "reciteUnavailable": "This phone can't follow recitation on the device. You can still review from memory.",
+  "reciteNeedsDownload": "Arabic speech isn't on this phone yet.",
+  "reciteDownload": "Download Arabic for offline use",
+  "reciteDenied": "Jariya needs the microphone to follow your recitation. You can allow it in Settings.",
+  "reciteOpenSettings": "Open Settings",
+  "recitePrivacy": "Your voice stays on this phone.",
   "learnAddProfile": "Add a profile to keep your lessons and progress.",
   "guestTryEyebrow": "Try free · no account needed",
   "guestTryTitle": "Experience Quranic Arabic",

@@ -10,6 +10,10 @@ import { useActiveLearnerId, useChapters, useHifzSummary, useJuzs, useMe } from 
 import { useVocabSummary } from '../../src/api/vocab';
 import type { Chapter, HifzSummary, Me } from '../../src/api/types';
 import { copy } from '../../src/copy';
+import { inMvp } from '../../src/features/mvp';
+import { useRecitePassage, type RecitePassage } from '../../src/features/recite/useRecitePassage';
+import { useReciteSession, type ReciteView } from '../../src/features/recite/useReciteSession';
+import { useAuth } from '../../src/state/auth';
 import { starLayout } from '../../src/features/memorize/sky';
 
 jest.mock('../../src/ui/swift/available', () => ({ swiftUIScreens: () => false }));
@@ -42,6 +46,9 @@ jest.mock('../../src/api/quranLessons', () => ({
   useUnlockedAyahs: jest.fn(() => ({ data: { unlockedAyahs: [], surahComprehension: [] }, isLoading: false, error: null })),
 }));
 jest.mock('../../src/api/supabase', () => ({}));
+jest.mock('../../src/features/recite/useRecitePassage', () => ({ useRecitePassage: jest.fn() }));
+jest.mock('../../src/features/recite/useReciteSession', () => ({ useReciteSession: jest.fn() }));
+jest.mock('../../src/features/mvp', () => ({ inMvp: jest.fn() }));
 jest.mock('@react-native-async-storage/async-storage', () =>
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
@@ -108,9 +115,34 @@ const inSafeArea = (ui: React.ReactNode) => (
   <SafeAreaProvider initialMetrics={{ frame, insets }}>{ui}</SafeAreaProvider>
 );
 
+const passage: RecitePassage = {
+  chapter: 1,
+  surahName: 'Al-Fatihah',
+  from: 1,
+  to: 1,
+  ayat: [{ verseKey: '1:1', number: 1, words: [{ text: 'بِسْمِ', key: '1:1:1' }] }],
+};
+const reciteView: ReciteView = {
+  support: 'ready',
+  listening: false,
+  words: [{ key: '1:1:1', text: 'بِسْمِ', ayah: 1, state: 'current' }],
+  said: 0,
+  total: 1,
+  helped: 0,
+  complete: false,
+  toggle: jest.fn(),
+  peek: jest.fn(),
+  restart: jest.fn(),
+  download: jest.fn(),
+};
+
 beforeEach(() => {
   (useIsFocused as jest.Mock).mockReturnValue(true);
   jest.clearAllMocks();
+  useAuth.setState({ state: 'in' });
+  (inMvp as jest.Mock).mockImplementation(() => true);
+  (useRecitePassage as jest.Mock).mockReturnValue({ status: 'ready', passage, retry: jest.fn() });
+  (useReciteSession as jest.Mock).mockReturnValue(reciteView);
   (useMe as jest.Mock).mockReturnValue(query({ data: me }));
   (useActiveLearnerId as jest.Mock).mockReturnValue('l1');
   (useChapters as jest.Mock).mockReturnValue(query({ data: [mulk] }));
@@ -134,8 +166,85 @@ describe('Memorize workspace pushed above the tabs', () => {
 });
 
 describe('Memorize tab', () => {
-  it('holds memorization only: no lessons, word practice or grammar switch', async () => {
+  it('leads with the recite card, then the two rows', async () => {
     await render(inSafeArea(<Memorize />));
+    expect(screen.getByRole('header', { name: copy.tabMemorize })).toBeTruthy();
+    expect(screen.getByTestId('recite-card')).toBeTruthy();
+    expect(screen.getByRole('button', { name: copy.reciteStart })).toBeTruthy();
+    expect(screen.getByRole('button', { name: `${copy.yourMemorizing}, ${copy.memorizeRowSubtitle}` })).toBeTruthy();
+    expect(screen.getByRole('button', { name: copy.reviewAndStrengthen })).toBeTruthy();
+    expect(screen.queryByTestId('quran-sky')).toBeNull();
+  });
+
+  it('opens Your memorizing and Review from the rows', async () => {
+    await render(inSafeArea(<Memorize />));
+    await fireEvent.press(screen.getByRole('button', { name: `${copy.yourMemorizing}, ${copy.memorizeRowSubtitle}` }));
+    expect(router.push).toHaveBeenLastCalledWith('/hifz');
+    await fireEvent.press(screen.getByRole('button', { name: copy.reviewAndStrengthen }));
+    expect(router.push).toHaveBeenLastCalledWith('/review');
+  });
+
+  it('hands the chosen passage to the session', async () => {
+    await render(inSafeArea(<Memorize />));
+    expect(useReciteSession).toHaveBeenLastCalledWith(passage);
+    expect(screen.getByRole('header', { name: 'Al-Fatihah · 1' })).toBeTruthy();
+  });
+
+  it('waits for the passage without a blank screen', async () => {
+    (useRecitePassage as jest.Mock).mockReturnValue({ status: 'loading', passage: null, retry: jest.fn() });
+    await render(inSafeArea(<Memorize />));
+    expect(screen.getByLabelText(copy.grammarLoading)).toBeTruthy();
+    expect(screen.queryByTestId('recite-card')).toBeNull();
+    expect(screen.getByRole('button', { name: copy.reviewAndStrengthen })).toBeTruthy();
+  });
+
+  it('offers a retry when the passage cannot load, and keeps the rows', async () => {
+    const retry = jest.fn();
+    (useRecitePassage as jest.Mock).mockReturnValue({ status: 'error', passage: null, retry });
+    await render(inSafeArea(<Memorize />));
+    expect(screen.getByText(copy.errorMemorize)).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: copy.retry }));
+    expect(retry).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('button', { name: copy.reviewAndStrengthen })).toBeTruthy();
+  });
+
+  it('has no card and starts nothing when reciting is switched off', async () => {
+    (inMvp as jest.Mock).mockImplementation((f: string) => f !== 'recite');
+    await render(inSafeArea(<Memorize />));
+    expect(screen.queryByTestId('recite-card')).toBeNull();
+    expect(useReciteSession).not.toHaveBeenCalled();
+    expect(useRecitePassage).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: copy.reviewAndStrengthen })).toBeTruthy();
+  });
+
+  it('shows the profile hint, not the card, without a learner', async () => {
+    (useActiveLearnerId as jest.Mock).mockReturnValue(null);
+    await render(inSafeArea(<Memorize />));
+    expect(screen.getByText(copy.learnAddProfile)).toBeTruthy();
+    expect(screen.queryByTestId('recite-card')).toBeNull();
+  });
+
+  it('offers one retry when profiles fail to load', async () => {
+    const m = query<Me>({ error: new Error('Offline') });
+    (useMe as jest.Mock).mockReturnValue(m);
+    await render(inSafeArea(<Memorize />));
+    expect(screen.getByText('Offline')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: copy.retry }));
+    expect(m.refetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('still shows a guest the guest screen', async () => {
+    useAuth.setState({ state: 'out' });
+    await render(inSafeArea(<Memorize />));
+    expect(screen.queryByTestId('recite-card')).toBeNull();
+    expect(useReciteSession).not.toHaveBeenCalled();
+    expect(screen.getByRole('header', { name: copy.tabMemorize })).toBeTruthy();
+  });
+});
+
+describe('Your memorizing', () => {
+  it('holds memorization only: no lessons, word practice or grammar switch', async () => {
+    await render(inSafeArea(<MemorizeWorkspaceNative />));
     expect(screen.getByRole('header', { name: 'Memorize' })).toBeTruthy();
     expect(screen.getByTestId('quran-sky')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Custom practice' })).toBeNull();
@@ -146,15 +255,15 @@ describe('Memorize tab', () => {
 
   it('mounts the sky on the tab’s first focus, not before', async () => {
     (useIsFocused as jest.Mock).mockReturnValue(false);
-    const { rerender } = await render(inSafeArea(<Memorize />));
+    const { rerender } = await render(inSafeArea(<MemorizeWorkspaceNative />));
     expect(screen.queryByTestId('quran-sky')).toBeNull();
     (useIsFocused as jest.Mock).mockReturnValue(true);
-    await rerender(inSafeArea(<Memorize />));
+    await rerender(inSafeArea(<MemorizeWorkspaceNative />));
     expect(screen.getByTestId('quran-sky')).toBeTruthy();
   });
 
   it('shows the counts, the target line and starts a review', async () => {
-    await render(inSafeArea(<Memorize />));
+    await render(inSafeArea(<MemorizeWorkspaceNative />));
     expect(screen.getByRole('header', { name: 'Memorize' })).toBeTruthy();
     expect(screen.getByLabelText('Memorized: 12 ayat')).toBeTruthy();
     expect(screen.getByLabelText('Learning: 4 ayat')).toBeTruthy();
@@ -166,7 +275,7 @@ describe('Memorize tab', () => {
 
   it('disables the review button when nothing is due', async () => {
     (useHifzDue as jest.Mock).mockReturnValue(query({ data: [] }));
-    await render(inSafeArea(<Memorize />));
+    await render(inSafeArea(<MemorizeWorkspaceNative />));
     const button = screen.getByRole('button', { name: 'Nothing to review today' });
     expect(button.props.accessibilityState).toMatchObject({ disabled: true });
     await fireEvent.press(button);
@@ -174,7 +283,7 @@ describe('Memorize tab', () => {
   });
 
   it('opens a surah from its star', async () => {
-    await render(inSafeArea(<Memorize />));
+    await render(inSafeArea(<MemorizeWorkspaceNative />));
     const sky = screen.getByTestId('quran-sky');
     await act(async () =>
       fireEvent(sky, 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 350, height: 350 } } }),
@@ -186,7 +295,7 @@ describe('Memorize tab', () => {
 
   it('keeps the rest of the screen when the summary fails', async () => {
     (useHifzSummary as jest.Mock).mockReturnValue(query({ error: new Error('Summary unavailable') }));
-    await render(inSafeArea(<Memorize />));
+    await render(inSafeArea(<MemorizeWorkspaceNative />));
     expect(screen.getByText(copy.errorMemorize)).toBeTruthy();
     expect(screen.getByLabelText('Due today: 2 ayat')).toBeTruthy();
     expect(screen.getByText('Juz 30 · 3 / 564 ayat · On pace')).toBeTruthy();
@@ -196,7 +305,7 @@ describe('Memorize tab', () => {
 
   it('keeps the rest of the screen when the due list fails', async () => {
     (useHifzDue as jest.Mock).mockReturnValue(query({ error: new Error('Due unavailable') }));
-    await render(inSafeArea(<Memorize />));
+    await render(inSafeArea(<MemorizeWorkspaceNative />));
     expect(screen.getByText(copy.errorReview)).toBeTruthy();
     expect(screen.getByLabelText('Memorized: 12 ayat')).toBeTruthy();
     expect(screen.getByText('Juz 30 · 3 / 564 ayat · On pace')).toBeTruthy();
@@ -207,7 +316,7 @@ describe('Memorize tab', () => {
   it('keeps the rest of the screen when the target fails', async () => {
     const t = query({ error: new Error('Target unavailable') });
     (useTarget as jest.Mock).mockReturnValue(t);
-    await render(inSafeArea(<Memorize />));
+    await render(inSafeArea(<MemorizeWorkspaceNative />));
     expect(screen.getByText(copy.errorMemorize)).toBeTruthy();
     expect(screen.getByLabelText('Memorized: 12 ayat')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Start review (2 due)' })).toBeTruthy();
@@ -220,7 +329,7 @@ describe('Memorize tab', () => {
     (useHifzSummary as jest.Mock).mockReturnValue(query());
     (useHifzDue as jest.Mock).mockReturnValue(query());
     (useTarget as jest.Mock).mockReturnValue(query());
-    await render(inSafeArea(<Memorize />));
+    await render(inSafeArea(<MemorizeWorkspaceNative />));
     // Memorized and Learning, Due today, the target card and the review button.
     expect(screen.getAllByLabelText('Loading')).toHaveLength(5);
     expect(screen.getByTestId('quran-sky')).toBeTruthy();
@@ -233,7 +342,7 @@ describe('Memorize tab', () => {
     (useHifzSummary as jest.Mock).mockReturnValue(query());
     (useHifzDue as jest.Mock).mockReturnValue(query());
     (useTarget as jest.Mock).mockReturnValue(query());
-    await render(inSafeArea(<Memorize />));
+    await render(inSafeArea(<MemorizeWorkspaceNative />));
     expect(screen.getByText('Offline')).toBeTruthy();
     expect(screen.queryAllByLabelText('Loading')).toHaveLength(0);
     await fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
@@ -242,7 +351,7 @@ describe('Memorize tab', () => {
 
   it('keeps the cached screen when a profiles refetch fails', async () => {
     (useMe as jest.Mock).mockReturnValue(query({ data: me, error: new Error('Offline') }));
-    await render(inSafeArea(<Memorize />));
+    await render(inSafeArea(<MemorizeWorkspaceNative />));
     expect(screen.queryByText('Offline')).toBeNull();
     expect(screen.getByLabelText('Memorized: 12 ayat')).toBeTruthy();
   });

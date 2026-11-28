@@ -1155,4 +1155,9 @@ export const args: Args = {
   wordPathRelated: [['ر ح م']],
   wordPathListTitle: [[50, 1], [150, 150]],
   wordPathReviewCount: [[5]],
+  reciteProgress: [[3, 29]],
+  reciteHelped: [[1], [2]],
+  reciteAllDone: [[1], [7]],
+  reciteHiddenWord: [[4]],
+  reciteCurrentWord: [[4]],
 };

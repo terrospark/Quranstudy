@@ -41,6 +41,10 @@ jest.mock('../../src/api/grammar', () => ({
   useGrammarCatalog: jest.fn(() => ({ data: undefined })),
 }));
 jest.mock('../../src/api/supabase', () => ({}));
+jest.mock('../../src/features/recite/useRecitePassage', () => ({
+  useRecitePassage: () => ({ status: 'loading', passage: null, retry: jest.fn() }),
+}));
+jest.mock('../../src/features/recite/useReciteSession', () => ({ useReciteSession: jest.fn() }));
 jest.mock('@react-native-async-storage/async-storage', () =>
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
@@ -130,9 +134,10 @@ const refreshHandler = () => {
 };
 
 describe('Learn in SwiftUI', () => {
-  it('the Memorize tab is the SwiftUI memorization screen, without a Back button', async () => {
+  it('the Memorize tab is its own SwiftUI screen, without a Back button', async () => {
     await render(inSafeArea(<Memorize />));
-    expect(screen.getByTestId('memorize-swift')).toBeTruthy();
+    expect(screen.getByTestId('memorize-tab-swift')).toBeTruthy();
+    expect(screen.queryByTestId('memorize-swift')).toBeNull();
     expect(screen.queryByTestId('learn-swift')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Back' })).toBeNull();
   });

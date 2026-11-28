@@ -508,6 +508,62 @@ export const copy = Object.freeze({
   get learnProgressError() {
     return t("learnProgressError");
   },
+  get yourMemorizing() {
+    return t("yourMemorizing");
+  },
+  get reciteBody() {
+    return t("reciteBody");
+  },
+  get reciteReady() {
+    return t("reciteReady");
+  },
+  get reciteTapMic() {
+    return t("reciteTapMic");
+  },
+  get reciteListening() {
+    return t("reciteListening");
+  },
+  reciteProgress: (said: number, total: number) => t("reciteProgress", { said, total }),
+  reciteHelped: (n: number) => t("reciteHelped", { n }),
+  get reciteNoHelp() {
+    return t("reciteNoHelp");
+  },
+  reciteAllDone: (n: number) => t("reciteAllDone", { n }),
+  get reciteStart() {
+    return t("reciteStart");
+  },
+  get reciteStop() {
+    return t("reciteStop");
+  },
+  get reciteShowWord() {
+    return t("reciteShowWord");
+  },
+  get reciteStartAgain() {
+    return t("reciteStartAgain");
+  },
+  reciteHiddenWord: (n: number) => t("reciteHiddenWord", { n }),
+  reciteCurrentWord: (n: number) => t("reciteCurrentWord", { n }),
+  get reciteHelpedWord() {
+    return t("reciteHelpedWord");
+  },
+  get reciteUnavailable() {
+    return t("reciteUnavailable");
+  },
+  get reciteNeedsDownload() {
+    return t("reciteNeedsDownload");
+  },
+  get reciteDownload() {
+    return t("reciteDownload");
+  },
+  get reciteDenied() {
+    return t("reciteDenied");
+  },
+  get reciteOpenSettings() {
+    return t("reciteOpenSettings");
+  },
+  get recitePrivacy() {
+    return t("recitePrivacy");
+  },
   get learnAddProfile() {
     return t("learnAddProfile");
   },
