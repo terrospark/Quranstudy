@@ -93,6 +93,8 @@ export function TodayNative() {
       refreshControl={rippleRefreshControl(j, refresh, refreshing)}
     >
       <View style={styles.stack}>
+        {/* Prayer first, then the portion: both sit above the fold so Start reading needs no scroll. */}
+        <PrayerCard />
         {guest ? <GuestPortionHero /> : null}
         {activeId && activeDailyPortion && (
           <PortionHero
@@ -104,7 +106,6 @@ export function TodayNative() {
         )}
         {guest ? <GuestNudgeCard /> : null}
         {cards.stats ? <StatTiles stats={cards.stats} /> : null}
-        <PrayerCard />
         {cards.lesson ? <NextLessonCard lesson={cards.lesson} /> : null}
         <ReviewCard due={cards.reviewDue} />
         {guest ? null : meFailed && me.error ? (

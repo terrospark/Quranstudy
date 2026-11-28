@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { Divider, HStack, Image, RNHostView, Spacer, Text, VStack } from '@expo/ui/swift-ui';
+import { HStack, Image, RNHostView, Spacer, Text, VStack } from '@expo/ui/swift-ui';
 import { background, clipShape, cornerRadius, foregroundStyle, frame, lineLimit, minimumScaleFactor, padding } from '@expo/ui/swift-ui/modifiers';
 import { copy } from '../../copy';
 import { haptics } from '../../haptics';
@@ -83,9 +83,9 @@ export function PrayerCardSwift() {
             <VStack
               key={name}
               alignment="center"
-              spacing={4}
+              spacing={2}
               modifiers={[
-                padding({ horizontal: 2, vertical: 10 }),
+                padding({ horizontal: 2, vertical: 8 }),
                 frame({ maxWidth: Infinity }),
                 background(active ? colours.activeTile : colours.tile),
                 cornerRadius(14),
@@ -100,17 +100,15 @@ export function PrayerCardSwift() {
         })}
       </HStack>
       {night.length ? (
-        <>
-          <Divider />
-          <HStack spacing={4} alignment="center">
-            {night.map(([label, time]) => (
-              <VStack key={label} alignment="center" spacing={2} modifiers={[frame({ maxWidth: Infinity })]}>
-                <Text modifiers={[swiftFont('ui', 12), foregroundStyle(j.muted), lineLimit(1)]}>{label}</Text>
-                <Text modifiers={[swiftFont('uiMedium', 13), foregroundStyle(j.ink), lineLimit(1)]}>{formatPrayerTime(time)}</Text>
-              </VStack>
-            ))}
-          </HStack>
-        </>
+        <HStack spacing={6} alignment="center">
+          {night.flatMap(([label, time], i) => [
+            ...(i > 0 ? [<Spacer key={`gap-${label}`} />] : []),
+            <HStack key={label} spacing={4} alignment="center">
+              <Text modifiers={[swiftFont('ui', 12), foregroundStyle(j.muted), lineLimit(1)]}>{label}</Text>
+              <Text modifiers={[swiftFont('uiSemiBold', 12), foregroundStyle(j.ink), lineLimit(1)]}>{formatPrayerTime(time)}</Text>
+            </HStack>,
+          ])}
+        </HStack>
       ) : null}
       <Text
         modifiers={[

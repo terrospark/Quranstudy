@@ -79,12 +79,12 @@ export function PrayerCard() {
       </View>
 
       {night.length ? (
-        <View testID="prayer-sunnah-strip" style={[styles.night, { borderTopColor: j.cardBorder }]}>
+        <View testID="prayer-sunnah-strip" style={styles.night}>
           {night.map(([label, time]) => (
-            <View key={label} style={styles.nightCell}>
-              <Text numberOfLines={1} style={[styles.prayerName, { color: j.muted }]}>{label}</Text>
-              <Text numberOfLines={1} style={[styles.time, { color: j.ink }]}>{formatPrayerTime(time)}</Text>
-            </View>
+            <Text key={label} numberOfLines={1} style={[styles.nightText, { color: j.muted }]}>
+              {`${label} `}
+              <Text style={[styles.nightTime, { color: j.ink }]}>{formatPrayerTime(time)}</Text>
+            </Text>
           ))}
         </View>
       ) : null}
@@ -104,7 +104,7 @@ export function PrayerCard() {
 }
 
 const styles = StyleSheet.create({
-  card: { marginHorizontal: 20, gap: 12 },
+  card: { marginHorizontal: 20, gap: 10 },
   heading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   headingText: { flex: 1 },
   qibla: { minHeight: 44, minWidth: 44, paddingHorizontal: 16, borderRadius: 22, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center' },
@@ -114,11 +114,12 @@ const styles = StyleSheet.create({
   countdownPill: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999 },
   countdown: { fontFamily: 'Inter-SemiBold', fontSize: 13 },
   prayers: { flexDirection: 'row', gap: 6 },
-  prayer: { flex: 1, alignItems: 'center', justifyContent: 'center', borderRadius: 14, paddingVertical: 10, paddingHorizontal: 2, gap: 4 },
+  prayer: { flex: 1, alignItems: 'center', justifyContent: 'center', borderRadius: 14, paddingVertical: 8, paddingHorizontal: 2, gap: 2 },
   prayerName: { fontFamily: 'Inter-Regular', fontSize: 12 },
   time: { fontFamily: 'Inter-SemiBold', fontSize: 15 },
   activeText: { fontFamily: 'Inter-SemiBold' },
-  night: { flexDirection: 'row', gap: 4, borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 12 },
-  nightCell: { flex: 1, alignItems: 'center', gap: 2 },
+  night: { flexDirection: 'row', justifyContent: 'space-between', gap: 6 },
+  nightText: { fontFamily: 'Inter-Regular', fontSize: 12, flexShrink: 1 },
+  nightTime: { fontFamily: 'Inter-SemiBold' },
   footnote: { fontFamily: 'Inter-Regular', fontSize: 12 },
 });

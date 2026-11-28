@@ -55,6 +55,7 @@ export function TodaySwift() {
   return (
     <SwiftScreen title="Today" trailing={<ProfileToolbarButton />} onRefresh={refresh} testID="today-swift">
       <TodayBarSwift date={now} name={learners.find((l) => l.id === activeId)?.displayName ?? ''} />
+      <PrayerCardSwift />
       {guest ? <GuestPortionHeroSwift /> : null}
       {activeId && activeDailyPortion ? (
         <PortionHeroSwift
@@ -70,7 +71,6 @@ export function TodaySwift() {
         </RNHostView>
       ) : null}
       {cards.stats ? <StatTilesSwift stats={cards.stats} /> : null}
-      <PrayerCardSwift />
       {cards.lesson ? <NextLessonSwift lesson={cards.lesson} /> : null}
       <ReviewSwift due={cards.reviewDue} />
       {guest ? null : meFailed && me.error ? (

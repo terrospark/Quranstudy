@@ -384,7 +384,7 @@ describe('Today: one clear next step', () => {
     const ids = screen
       .getAllByTestId(/^(your-stream|stat-tiles|prayer-card-swift|lesson-card|review-card|root-of-the-day|reflection-card)$/)
       .map((node) => node.props.testID as string);
-    expect(ids).toEqual(['your-stream', 'stat-tiles', 'prayer-card-swift', 'lesson-card', 'review-card', 'root-of-the-day', 'reflection-card']);
+    expect(ids).toEqual(['prayer-card-swift', 'your-stream', 'stat-tiles', 'lesson-card', 'review-card', 'root-of-the-day', 'reflection-card']);
   });
 
   it('tiles do not clip: three equal columns, minWidth 0, font scaling ≤ 2', async () => {
