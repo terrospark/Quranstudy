@@ -31,7 +31,8 @@ import {
 import { wordText } from '../../reader/script';
 import { useWordPathSession, WORD_PATH_STAGES } from '../useWordPathSession';
 
-const RATINGS: readonly { value: WordRating; label: string }[] = [
+/** Read at render, so the labels follow the chosen language. */
+const ratings = (): readonly { value: WordRating; label: string }[] => [
   { value: 'again', label: copy.wordRateAgain },
   { value: 'hard', label: copy.wordRateHard },
   { value: 'good', label: copy.wordRateGood },
@@ -360,7 +361,7 @@ function ReviewContent({
       ) : session.revealed ? (
         <VStack spacing={8}>
           <HStack spacing={8}>
-            {RATINGS.slice(0, 2).map((rating) => (
+            {ratings().slice(0, 2).map((rating) => (
               <SwiftButton
                 key={rating.value}
                 label={`${rating.label} · ${item.nextIntervals[rating.value]}`}
@@ -371,7 +372,7 @@ function ReviewContent({
             ))}
           </HStack>
           <HStack spacing={8}>
-            {RATINGS.slice(2).map((rating) => (
+            {ratings().slice(2).map((rating) => (
               <SwiftButton
                 key={rating.value}
                 label={`${rating.label} · ${item.nextIntervals[rating.value]}`}
