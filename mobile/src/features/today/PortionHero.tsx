@@ -200,7 +200,7 @@ const styles = StyleSheet.create({
   // Amiri Quran carries tall marks above and below the line: the generous line height keeps them clear of the lines around.
   arabic: { fontFamily: 'AmiriQuran', fontSize: 26, lineHeight: 60, textAlign: 'center', writingDirection: 'rtl', paddingVertical: 2 },
   texts: { gap: 3 },
-  title: { fontFamily: 'Inter-SemiBold', fontSize: 20, lineHeight: 26 },
+  title: { fontFamily: 'Fraunces-SemiBold', fontSize: 20, lineHeight: 26 },
   detail: { fontFamily: 'Inter-Regular', fontSize: 14, lineHeight: 20 },
   progressTrack: { height: 6, width: '100%', overflow: 'hidden', borderRadius: 3 },
   progressFill: { height: '100%', borderRadius: 3 },

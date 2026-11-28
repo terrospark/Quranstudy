@@ -24,7 +24,7 @@ export function PlaybackSheetSwift() {
   const s = usePlaybackSheet();
   return (
     <SwiftSheet testID="playback-sheet-swift">
-      <Text modifiers={[swiftFont('uiSemiBold', 22), foregroundStyle(j.ink), accessibilityAddTraits(['isHeader'])]}>{copy.listen}</Text>
+      <Text modifiers={[swiftFont('display', 22), foregroundStyle(j.ink), accessibilityAddTraits(['isHeader'])]}>{copy.listen}</Text>
       {s.surahName ? <Text modifiers={[swiftFont('ui', 14), foregroundStyle(j.soft)]}>{copy.listenSubtitle(s.surahName)}</Text> : null}
       {s.positionLine ? <Text modifiers={[swiftFont('ui', 14), foregroundStyle(j.soft)]}>{s.positionLine}</Text> : null}
 

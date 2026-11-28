@@ -99,7 +99,7 @@ export function QuranLessonSwift({ lessonId, onClose }: { lessonId: string; onCl
           <VStack spacing={8} modifiers={[frame({ maxWidth: Infinity })]}>
             <HostedArabic text={item.arabic} size={36} />
             <Text modifiers={[swiftFont('uiMedium', 14), foregroundStyle(j.accent), multilineTextAlignment('center')]}>{item.transliteration}</Text>
-            <Text modifiers={[swiftFont('uiSemiBold', 21), foregroundStyle(j.ink), multilineTextAlignment('center')]}>{item.meaning}</Text>
+            <Text modifiers={[swiftFont('display', 21), foregroundStyle(j.ink), multilineTextAlignment('center')]}>{item.meaning}</Text>
             <SwiftPlayAyahButton chapter={v.lesson.apply.chapter} verseKey={v.lesson.apply.verseKey} label={v.lesson.apply.caption} />
           </VStack>
         </SwiftCard>
@@ -161,7 +161,7 @@ export function QuranLessonSwift({ lessonId, onClose }: { lessonId: string; onCl
         <SwiftRNHostView>
           <LessonProgress {...lessonStep(v)} />
         </SwiftRNHostView>
-        <Text modifiers={[swiftFont('uiSemiBold', 22), foregroundStyle(j.ink)]}>{v.prompt}</Text>
+        <Text modifiers={[swiftFont('display', 22), foregroundStyle(j.ink)]}>{v.prompt}</Text>
         <SwiftCard>
           <HostedArabic text={item.arabic} size={34} />
         </SwiftCard>
@@ -234,7 +234,7 @@ export function QuranLessonSwift({ lessonId, onClose }: { lessonId: string; onCl
         <SwiftRNHostView>
           <LessonProgress {...lessonStep(v)} />
         </SwiftRNHostView>
-        <Text modifiers={[swiftFont('uiSemiBold', 20), foregroundStyle(j.ink)]}>{copy.lessonReadBody(v.apply.caption)}</Text>
+        <Text modifiers={[swiftFont('display', 20), foregroundStyle(j.ink)]}>{copy.lessonReadBody(v.apply.caption)}</Text>
         <SwiftCard>
           <VStack spacing={12}>
             <SwiftRNHostView>
@@ -247,7 +247,7 @@ export function QuranLessonSwift({ lessonId, onClose }: { lessonId: string; onCl
         {selected ? (
           <SwiftCard>
             <VStack alignment="leading" spacing={4}>
-              <Text modifiers={[swiftFont('uiSemiBold', 20), foregroundStyle(j.ink)]}>{selected.gloss}</Text>
+              <Text modifiers={[swiftFont('display', 20), foregroundStyle(j.ink)]}>{selected.gloss}</Text>
               <Text modifiers={[swiftFont('uiSemiBold', 13), foregroundStyle(selected.known ? j.goldText : j.soft)]}>
                 {selected.known ? copy.lessonLearnedHere : copy.lessonPreviewWord}
               </Text>
@@ -290,7 +290,7 @@ export function QuranLessonSwift({ lessonId, onClose }: { lessonId: string; onCl
           <HostedArabic text={v.lesson.arabicTitle} size={32} />
           <Text
             modifiers={[
-              swiftFont('uiSemiBold', 22),
+              swiftFont('display', 22),
               foregroundStyle(j.ink),
               multilineTextAlignment('center'),
               accessibilityAddTraits(['isHeader']),

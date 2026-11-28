@@ -33,5 +33,5 @@ export function EditorialHeading({ children, style, ...props }: TextProps) {
 
 const styles = StyleSheet.create({
   section: { fontFamily: font.uiMedium, fontSize: 13 },
-  heading: { fontFamily: font.uiSemiBold, fontSize: scale.heading },
+  heading: { fontFamily: font.display, fontSize: scale.heading },
 });

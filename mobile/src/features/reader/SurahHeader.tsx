@@ -343,7 +343,7 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
   },
   modeChipText: { fontFamily: 'Inter-SemiBold', fontSize: 11.5 },
-  nameLatin: { fontFamily: 'Inter-SemiBold', fontSize: 20, lineHeight: 28, textAlign: 'center' },
+  nameLatin: { fontFamily: 'Fraunces-SemiBold', fontSize: 20, lineHeight: 28, textAlign: 'center' },
   info: { position: 'absolute', right: 0, minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   bismillahWrap: { alignItems: 'center', justifyContent: 'center', paddingTop: 6 },
   compactBismillahWrap: { paddingTop: 2 },

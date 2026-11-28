@@ -120,7 +120,7 @@ export function MushafStylePicker() {
 
 const styles = StyleSheet.create({
   container: { flexGrow: 1, padding: 20, gap: 14 },
-  title: { fontFamily: font.uiSemiBold, fontSize: 28, marginTop: 8 },
+  title: { fontFamily: font.display, fontSize: 28, marginTop: 8 },
   hint: { fontFamily: font.ui, fontSize: 14, marginTop: -6, marginBottom: 4 },
   card: { borderRadius: 18, padding: 16, flexDirection: 'row', alignItems: 'center', gap: 14 },
   cardBody: { flex: 1, gap: 6 },

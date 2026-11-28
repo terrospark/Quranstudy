@@ -38,12 +38,12 @@ export function GrammarSummarySwift({ v }: { v: SummaryView }) {
           <Ornament />
         </View>
       </SwiftRNHostView>
-      <Text modifiers={[swiftFont('uiSemiBold', 26), foregroundStyle(j.ink), accessibilityAddTraits(['isHeader']), ...centred]}>
+      <Text modifiers={[swiftFont('display', 26), foregroundStyle(j.ink), accessibilityAddTraits(['isHeader']), ...centred]}>
         {copy.grammarDone}
       </Text>
-      <Text modifiers={[swiftFont('uiSemiBold', 34), foregroundStyle(j.accent), ...centred]}>{copy.grammarScore(v.correct, v.total)}</Text>
+      <Text modifiers={[swiftFont('display', 34), foregroundStyle(j.accent), ...centred]}>{copy.grammarScore(v.correct, v.total)}</Text>
       {v.topicMastered.map((t) => (
-        <Text key={t.id} modifiers={[swiftFont('uiSemiBold', 19), foregroundStyle(j.goldText), ...centred]}>
+        <Text key={t.id} modifiers={[swiftFont('display', 19), foregroundStyle(j.goldText), ...centred]}>
           {copy.grammarTopicMastered(t.title)}
         </Text>
       ))}

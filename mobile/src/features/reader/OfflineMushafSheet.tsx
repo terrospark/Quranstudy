@@ -241,7 +241,7 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   cardHeader: { gap: 4 },
-  cardTitle: { fontFamily: 'Inter-SemiBold', fontSize: 18 },
+  cardTitle: { fontFamily: 'Fraunces-SemiBold', fontSize: 18 },
   cardSubtitle: { fontFamily: 'Inter-Regular', fontSize: 13 },
   progressTrack: { height: 6, borderRadius: 3, overflow: 'hidden' },
   progressBar: { height: '100%', borderRadius: 3 },

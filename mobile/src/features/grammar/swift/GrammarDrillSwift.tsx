@@ -256,7 +256,7 @@ function RuleSheet({ topic, visible, onClose }: { topic: GrammarTopic; visible: 
               <HStack spacing={12} alignment="top">
                 <VStack alignment="leading" spacing={0} modifiers={[frame({ maxWidth: Infinity, alignment: 'leading' })]}>
                   <HostedArabic text={topic.arabicTerm} size={26} align="right" />
-                  <Text modifiers={[swiftFont('uiSemiBold', 22), foregroundStyle(j.ink), accessibilityAddTraits(['isHeader'])]}>
+                  <Text modifiers={[swiftFont('display', 22), foregroundStyle(j.ink), accessibilityAddTraits(['isHeader'])]}>
                     {topic.title}
                   </Text>
                 </VStack>
@@ -368,7 +368,7 @@ export function GrammarDrillSwift({ topicId, onClose }: Props) {
           testID="grammar-drill-swift"
         >
           {topicId ? null : <Text modifiers={[swiftFont('uiSemiBold', 13), foregroundStyle(j.accent)]}>{v.topic.title}</Text>}
-          <Text modifiers={[swiftFont('uiSemiBold', 22), foregroundStyle(j.ink), accessibilityAddTraits(['isHeader'])]}>
+          <Text modifiers={[swiftFont('display', 22), foregroundStyle(j.ink), accessibilityAddTraits(['isHeader'])]}>
             {v.question.item.prompt}
           </Text>
           <Body v={v} />

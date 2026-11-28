@@ -149,7 +149,7 @@ export default function ChildJoin() {
 
 const styles = StyleSheet.create({
   root: { flex: 1, paddingHorizontal: 24, gap: 14 },
-  title: { fontFamily: 'Inter-SemiBold', fontSize: 26 },
+  title: { fontFamily: 'Fraunces-SemiBold', fontSize: 26 },
   note: { fontFamily: 'Inter-Regular', fontSize: 15, lineHeight: 21 },
   camera: { height: 320, borderRadius: 20, overflow: 'hidden' },
   center: { alignItems: 'center', justifyContent: 'center', padding: 20, gap: 14 },

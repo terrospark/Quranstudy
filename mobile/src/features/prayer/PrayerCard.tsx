@@ -106,7 +106,7 @@ const styles = StyleSheet.create({
   qibla: { minHeight: 44, minWidth: 44, paddingHorizontal: 6, alignItems: 'center', justifyContent: 'center' },
   qiblaText: { fontFamily: 'Inter-SemiBold', fontSize: 14 },
   eyebrow: { fontFamily: 'Inter-Medium', fontSize: 13 },
-  title: { fontFamily: 'Inter-SemiBold', fontSize: scale.title },
+  title: { fontFamily: 'Fraunces-SemiBold', fontSize: scale.title },
   countdownPill: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999 },
   countdown: { fontFamily: 'Inter-SemiBold', fontSize: 13 },
   prayers: { flexDirection: 'row', gap: 4 },

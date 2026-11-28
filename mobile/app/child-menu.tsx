@@ -93,7 +93,7 @@ export default function ChildMenu() {
 
 const styles = StyleSheet.create({
   root: { flex: 1, padding: 24, gap: 14 },
-  title: { fontFamily: 'Inter-SemiBold', fontSize: 24 },
+  title: { fontFamily: 'Fraunces-SemiBold', fontSize: 24 },
   note: { fontFamily: 'Inter-Regular', fontSize: 15, lineHeight: 21 },
   input: { minHeight: 52, borderWidth: 1, borderRadius: 14, paddingHorizontal: 14, fontFamily: 'Inter-Regular', fontSize: 17 },
   button: { minHeight: 50, borderRadius: 25, alignItems: 'center', justifyContent: 'center' },

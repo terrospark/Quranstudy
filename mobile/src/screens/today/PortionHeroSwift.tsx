@@ -46,7 +46,7 @@ export function GuestPortionHeroSwift() {
   return (
     <SwiftCard testID="your-stream">
       <Text modifiers={[swiftFont('uiMedium', 13), foregroundStyle(j.soft)]}>{copy.todayPortion}</Text>
-      <Text modifiers={[swiftFont('uiSemiBold', 20), foregroundStyle(j.ink)]}>{copy.noGoal}</Text>
+      <Text modifiers={[swiftFont('display', 20), foregroundStyle(j.ink)]}>{copy.noGoal}</Text>
       <SwiftButton label={copy.setGoal} onPress={openSignUp} />
     </SwiftCard>
   );
@@ -82,7 +82,7 @@ export function PortionHeroSwift({ learnerId, state, error, onRetry, dueCount = 
     return (
       <SwiftCard testID="your-stream">
         {eyebrow}
-        <Text modifiers={[swiftFont('uiSemiBold', 20), foregroundStyle(j.ink)]}>{copy.noGoal}</Text>
+        <Text modifiers={[swiftFont('display', 20), foregroundStyle(j.ink)]}>{copy.noGoal}</Text>
         <SwiftButton label={copy.setGoal} onPress={setUp} />
         {review ? <HStack spacing={10}>{review}</HStack> : null}
       </SwiftCard>
@@ -95,7 +95,7 @@ export function PortionHeroSwift({ learnerId, state, error, onRetry, dueCount = 
       <SwiftCard testID="your-stream">
         {eyebrow}
         <VStack alignment="leading" spacing={4}>
-          <Text modifiers={[swiftFont('uiSemiBold', 20), foregroundStyle(j.ink)]}>{copy.doneToday}</Text>
+          <Text modifiers={[swiftFont('display', 20), foregroundStyle(j.ink)]}>{copy.doneToday}</Text>
           <Text modifiers={[swiftFont('ui', 14), foregroundStyle(j.soft)]}>{view.read}</Text>
           {view.detail ? <Text modifiers={[swiftFont('ui', 14), foregroundStyle(j.soft)]}>{view.detail}</Text> : null}
         </VStack>
@@ -160,7 +160,7 @@ export function PortionHeroSwift({ learnerId, state, error, onRetry, dueCount = 
         </RNHostView>
       ) : null}
       <VStack alignment="leading" spacing={4}>
-        <Text modifiers={[swiftFont('uiSemiBold', 20), ink]}>{view.title}</Text>
+        <Text modifiers={[swiftFont('display', 20), ink]}>{view.title}</Text>
         {view.detail ? <Text modifiers={[swiftFont('ui', 14), ink]}>{view.detail}</Text> : null}
       </VStack>
       <ProgressView

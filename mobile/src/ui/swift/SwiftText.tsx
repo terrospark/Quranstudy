@@ -17,7 +17,7 @@ export function SwiftSectionLabel({ children }: { children: string }) {
 
 export function SwiftEditorialHeading({ children }: { children: string }) {
   const j = useJariya();
-  return <Text modifiers={[swiftFont('uiSemiBold', scale.heading), foregroundStyle(j.ink)]}>{children}</Text>;
+  return <Text modifiers={[swiftFont('display', scale.heading), foregroundStyle(j.ink)]}>{children}</Text>;
 }
 
 export function SwiftNumberMark({ n, size = 28 }: { n: number; size?: number }) {

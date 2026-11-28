@@ -199,7 +199,7 @@ describe('shared UI components', () => {
     mockDark = false;
   });
 
-  it('headings are system semibold at the shared size; section labels are sentence case', async () => {
+  it('headings use the heading face at the shared size; section labels are sentence case', async () => {
     const { EditorialHeading, SectionLabel } = require('../EditorialText') as typeof import('../EditorialText');
     await render(
       <>
@@ -207,7 +207,7 @@ describe('shared UI components', () => {
         <SectionLabel>Continue</SectionLabel>
       </>,
     );
-    expect(flat(screen.getByText('Read'))).toMatchObject({ fontFamily: 'InstrumentSans-SemiBold', fontWeight: undefined, fontSize: scale.heading });
+    expect(flat(screen.getByText('Read'))).toMatchObject({ fontFamily: 'BricolageGrotesque-Bold', fontWeight: undefined, fontSize: scale.heading });
     expect(flat(screen.getByText('Continue'))).toMatchObject({
       fontFamily: 'InstrumentSans-Medium',
       fontWeight: undefined,

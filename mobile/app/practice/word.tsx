@@ -213,7 +213,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     padding: 8,
   },
-  statValue: { fontFamily: 'Inter-SemiBold', fontSize: 18, textAlign: 'center' },
+  statValue: { fontFamily: 'Fraunces-SemiBold', fontSize: 18, textAlign: 'center' },
   statLabel: { fontFamily: 'Inter-Regular', fontSize: 12, textAlign: 'center' },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   primaryButton: {

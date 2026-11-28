@@ -330,7 +330,7 @@ export function ItemBody({ v }: { v: QuestionView }) {
 
 const styles = StyleSheet.create({
   body: { gap: 16 },
-  prompt: { fontFamily: 'Inter-SemiBold', fontSize: 22, lineHeight: 29 },
+  prompt: { fontFamily: 'Fraunces-SemiBold', fontSize: 22, lineHeight: 29 },
   sentenceCard: { paddingHorizontal: 18, paddingVertical: 14, gap: 8 },
   sentenceRow: { width: '100%', flexDirection: 'row-reverse', flexWrap: 'wrap', columnGap: 8, alignItems: 'stretch' },
   sentenceWord: { fontFamily: 'AmiriQuran', writingDirection: 'rtl', textAlign: 'right' },

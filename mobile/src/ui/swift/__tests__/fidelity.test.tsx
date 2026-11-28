@@ -159,14 +159,14 @@ describe('what the native views need', () => {
     expect(pad.params[0]).toEqual(expect.objectContaining({ horizontal: shape.cardPaddingCompact, vertical: shape.cardPaddingCompact }));
   });
 
-  it('headings are system semibold at the shared size; section labels keep their case', async () => {
+  it('headings use the heading face at the shared size; section labels keep their case', async () => {
     await render(
       <>
         <SwiftEditorialHeading>Mixed practice</SwiftEditorialHeading>
         <SwiftSectionLabel>Lessons</SwiftSectionLabel>
       </>,
     );
-    expect(mods(screen.getByText('Mixed practice'))).toContainEqual(swiftFont('uiSemiBold', scale.heading));
+    expect(mods(screen.getByText('Mixed practice'))).toContainEqual(swiftFont('display', scale.heading));
     expect(mods(screen.getByText('Lessons'))).toContainEqual(swiftFont('uiMedium', 13));
   });
 

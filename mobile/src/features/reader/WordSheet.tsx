@@ -211,7 +211,7 @@ const styles = StyleSheet.create({
   hero: { padding: 20, gap: 8, borderRadius: 24, alignItems: 'center' },
   word: { textAlign: 'center', writingDirection: 'rtl' },
   transliteration: { fontFamily: 'Inter-Regular', fontStyle: 'italic', fontSize: 16, textAlign: 'center' },
-  translation: { fontFamily: 'Inter-SemiBold', fontSize: 20, textAlign: 'center' },
+  translation: { fontFamily: 'Fraunces-SemiBold', fontSize: 20, textAlign: 'center' },
   location: { textAlign: 'center' },
   actions: { padding: 16, gap: 10, borderRadius: 20 },
   sectionTitle: { fontFamily: 'Fraunces-SemiBold', fontSize: 18 },

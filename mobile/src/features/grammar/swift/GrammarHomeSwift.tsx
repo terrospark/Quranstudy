@@ -130,7 +130,7 @@ function MixedCard() {
           <Image systemName="sparkles" size={18} color={j.accent} />
         </ZStack>
         <VStack alignment="leading" spacing={2} modifiers={[frame({ maxWidth: Infinity, alignment: 'leading' })]}>
-          <Text modifiers={[swiftFont('uiSemiBold', 20), foregroundStyle(j.ink)]}>{copy.grammarMixedTitle}</Text>
+          <Text modifiers={[swiftFont('display', 20), foregroundStyle(j.ink)]}>{copy.grammarMixedTitle}</Text>
           <Text modifiers={[swiftFont('ui', 14), foregroundStyle(j.soft)]}>{copy.grammarMixedBody}</Text>
         </VStack>
         <Image systemName="chevron.right" size={15} color={j.muted} />
@@ -192,7 +192,7 @@ function GrammarTopicsSwift({ view }: { view: ReturnType<typeof useGrammarHome> 
             modifiers={tappable('Ayah Grammar Playground', () => router.push('/practice/playground'))}
           >
             <VStack alignment="leading" spacing={2} modifiers={[frame({ maxWidth: Infinity, alignment: 'leading' })]}>
-              <Text modifiers={[swiftFont('uiSemiBold', 20), foregroundStyle(j.ink)]}>Ayah Grammar Playground</Text>
+              <Text modifiers={[swiftFont('display', 20), foregroundStyle(j.ink)]}>Ayah Grammar Playground</Text>
               <Text modifiers={[swiftFont('ui', 14), foregroundStyle(j.soft)]}>
                 Pick any Surah &amp; Ayah for a free-play Nahw quiz
               </Text>
