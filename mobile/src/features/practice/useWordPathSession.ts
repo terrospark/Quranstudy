@@ -17,9 +17,6 @@ export const WORD_PATH_STAGES = [50, 150, 300, 500] as const;
 export type WordPathStageCount = (typeof WORD_PATH_STAGES)[number];
 export type WordPathMode = 'path' | 'review';
 
-export function stageLabel(count: WordPathStageCount) {
-  return `First ${count}`;
-}
 
 function chapterFromLocation(location: string) {
   const chapter = Number(location.split(':')[0]);

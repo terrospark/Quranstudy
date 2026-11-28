@@ -43,6 +43,6 @@ export function useAllWords() {
     loadMore: () => {
       if (words.hasNextPage && !words.isFetchingNextPage) void words.fetchNextPage();
     },
-    back: () => (router.canGoBack() ? router.back() : router.replace('/memorize')),
+    back: () => (router.canGoBack() ? router.back() : router.replace('/learn')),
   };
 }

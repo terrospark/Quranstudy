@@ -96,7 +96,7 @@ describe('WordsBySurahSwift', () => {
     expect(router.back).toHaveBeenCalled();
     (router.canGoBack as jest.Mock).mockReturnValue(false);
     await fireEvent.press(screen.getByRole('button', { name: 'Back' }));
-    expect(router.replace).toHaveBeenCalledWith('/memorize');
+    expect(router.replace).toHaveBeenCalledWith('/learn');
   });
 });
 

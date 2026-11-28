@@ -78,15 +78,15 @@ describe('WordsBySurah', () => {
 
   it('the custom steppers clamp from, to and the surah number', async () => {
     await render(wrap(<WordsBySurah />));
-    await fireEvent.press(screen.getByRole('button', { name: 'Increase surah' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Increase amount, Surah' }));
     expect(screen.getByRole('button', { name: 'Start practice' }).props.accessibilityState).toMatchObject({ disabled: false });
     await fireEvent.press(screen.getByRole('button', { name: 'Start practice' }));
     expect(router.push).toHaveBeenCalledWith('/practice/length?mode=meaning&chapter=2&from=1&to=1');
 
     // From cannot exceed versesCount (7 for Al-Fatihah); To cannot go below From.
-    await fireEvent.press(screen.getByRole('button', { name: 'Decrease surah' }));
-    for (let i = 0; i < 10; i++) await fireEvent.press(screen.getByRole('button', { name: 'Increase from ayah' }));
-    for (let i = 0; i < 10; i++) await fireEvent.press(screen.getByRole('button', { name: 'Decrease to ayah' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Decrease amount, Surah' }));
+    for (let i = 0; i < 10; i++) await fireEvent.press(screen.getByRole('button', { name: 'Increase amount, From ayah' }));
+    for (let i = 0; i < 10; i++) await fireEvent.press(screen.getByRole('button', { name: 'Decrease amount, To ayah' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Start practice' }));
     expect(router.push).toHaveBeenLastCalledWith('/practice/length?mode=meaning&chapter=1&from=7&to=7');
   });
@@ -95,7 +95,7 @@ describe('WordsBySurah', () => {
     (router.canGoBack as jest.Mock).mockReturnValue(false);
     await render(wrap(<WordsBySurah />));
     await fireEvent.press(screen.getByRole('button', { name: 'Back' }));
-    expect(router.replace).toHaveBeenCalledWith('/memorize');
+    expect(router.replace).toHaveBeenCalledWith('/learn');
   });
 });
 

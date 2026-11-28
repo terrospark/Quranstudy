@@ -38,7 +38,7 @@ function Stepper({
       <View style={styles.stepperControls}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`Decrease ${label.toLowerCase()}`}
+          accessibilityLabel={`${copy.decreaseAmount}, ${label}`}
           accessibilityState={{ disabled: value <= min }}
           onPress={() => step(-1)}
           style={styles.stepperButton}
@@ -50,7 +50,7 @@ function Stepper({
         </Text>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`Increase ${label.toLowerCase()}`}
+          accessibilityLabel={`${copy.increaseAmount}, ${label}`}
           accessibilityState={{ disabled: value >= max }}
           onPress={() => step(1)}
           style={styles.stepperButton}

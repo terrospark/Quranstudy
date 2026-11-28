@@ -29,14 +29,19 @@ import {
   swiftFont,
 } from '../../../ui/swift';
 import { wordText } from '../../reader/script';
-import { stageLabel, useWordPathSession, WORD_PATH_STAGES } from '../useWordPathSession';
+import { useWordPathSession, WORD_PATH_STAGES } from '../useWordPathSession';
 
 const RATINGS: readonly { value: WordRating; label: string }[] = [
-  { value: 'again', label: 'Again' },
-  { value: 'hard', label: 'Hard' },
-  { value: 'good', label: 'Good' },
-  { value: 'easy', label: 'Easy' },
+  { value: 'again', label: copy.wordRateAgain },
+  { value: 'hard', label: copy.wordRateHard },
+  { value: 'good', label: copy.wordRateGood },
+  { value: 'easy', label: copy.wordRateEasy },
 ];
+
+function leave() {
+  if (router.canGoBack()) router.back();
+  else router.replace('/learn');
+}
 
 const stripMarkup = (value: string) =>
   value
@@ -60,7 +65,7 @@ export function WordPathSwift() {
           hitArea
           systemImage="chevron.left"
           label={copy.readerBack}
-          onPress={() => router.back()}
+          onPress={leave}
         />
       }
       middle={
@@ -69,13 +74,13 @@ export function WordPathSwift() {
     >
       <HStack spacing={8}>
         <SwiftButton
-          label="Word path"
+          label={copy.wordPathTitle}
           variant={session.mode === 'path' ? 'filled' : 'outlined'}
           fill={false}
           onPress={() => session.selectMode('path')}
         />
         <SwiftButton
-          label={session.remainingDue > 0 ? `Review due · ${session.remainingDue}` : 'Review due'}
+          label={session.remainingDue > 0 ? copy.wordPathReviewCount(session.remainingDue) : copy.wordPathReview}
           variant={session.mode === 'review' ? 'filled' : 'outlined'}
           fill={false}
           onPress={() => session.selectMode('review')}
@@ -103,12 +108,12 @@ function PathContent({
   const j = useJariya();
   return (
     <>
-      <Text modifiers={[swiftFont('ui', 14), foregroundStyle(j.soft)]}>{copy.wordPathSubtitle}</Text>
+      <Text modifiers={[swiftFont('ui', 14), foregroundStyle(j.soft)]}>{copy.wordPathIntro}</Text>
       <Text modifiers={[swiftFont('uiSemiBold', 14), foregroundStyle(j.accent)]}>
-        {`${session.newWordsRemainingToday} new words left today`}
+        {copy.wordPathNewLeft(session.newWordsRemainingToday)}
       </Text>
       <SwiftStepper
-        label="New words per day"
+        label={copy.wordPathPerDay}
         value={session.newWordsPerDay}
         min={0}
         max={50}
@@ -116,12 +121,12 @@ function PathContent({
       />
       {session.settingError ? (
         <Text modifiers={[swiftFont('ui', 14), foregroundStyle(j.error)]}>
-          Couldn’t update your daily word limit.
+          {copy.wordPathLimitError}
         </Text>
       ) : null}
       {session.newWordsRemainingToday === 0 ? (
         <Text modifiers={[swiftFont('ui', 14), foregroundStyle(j.soft)]}>
-          Daily limit reached. Change the limit above or continue tomorrow.
+          {copy.wordPathLimitReached}
         </Text>
       ) : null}
       <HStack spacing={8}>
@@ -131,7 +136,7 @@ function PathContent({
           return (
             <StageButton
               key={count}
-              label={`${stageLabel(count)} · ${status ? `${Math.round(status.coverage * 100)}%` : '—'}${locked ? ' · Locked' : ''}`}
+              label={`${copy.wordPathStage(count)} · ${status ? `${Math.round(status.coverage * 100)}%` : '—'}${locked ? ` · ${copy.wordPathLocked}` : ''}`}
               selected={session.stage === count}
               disabled={locked}
               onPress={() => session.selectStage(count)}
@@ -140,11 +145,11 @@ function PathContent({
         })}
       </HStack>
       {session.activeStageStatus?.completed ? (
-        <Text modifiers={[swiftFont('ui', 14), foregroundStyle(j.accent)]}>This stage is complete.</Text>
+        <Text modifiers={[swiftFont('ui', 14), foregroundStyle(j.accent)]}>{copy.wordPathStageDone}</Text>
       ) : null}
       {!session.activeStageStatus?.unlocked && session.activeStageStatus ? (
         <Text modifiers={[swiftFont('ui', 14), foregroundStyle(j.soft)]}>
-          Teach every word in the previous stage to unlock this one.
+          {copy.wordPathStageLocked}
         </Text>
       ) : null}
 
@@ -163,7 +168,7 @@ function PathContent({
             translation={translation}
             verseKey={item.verseKey}
           />
-          {session.versesLoading ? <SwiftLoading label="Loading" /> : null}
+          {session.versesLoading ? <SwiftLoading label={copy.grammarLoading} /> : null}
           {session.versesError ? (
             <SwiftError
               error={session.versesError}
@@ -173,7 +178,7 @@ function PathContent({
           ) : null}
           {session.word?.audioUrl ? (
             <SwiftButton
-              label="Play example word"
+              label={copy.wordPathPlayLabel}
               variant="tinted"
               systemImage="play.fill"
               onPress={() => void usePlayer.getState().playWord(session.word!.audioUrl!)}
@@ -183,7 +188,7 @@ function PathContent({
             <VStack alignment="leading" spacing={5}>
               <Text
                 modifiers={[swiftFont('uiMedium', 13), foregroundStyle(j.soft)]}
-              >{`Related forms · ${session.rootLetters}`}</Text>
+              >{copy.wordPathRelated(session.rootLetters)}</Text>
               {session.root?.forms
                 .filter((form) => form.lemma && form.lemma !== item.lemma)
                 .slice(0, 6)
@@ -195,13 +200,13 @@ function PathContent({
                     </Text>
                   </HStack>
                 ))}
-              {session.rootLoading ? <SwiftLoading label="Loading" /> : null}
+              {session.rootLoading ? <SwiftLoading label={copy.grammarLoading} /> : null}
             </VStack>
           ) : null}
           {session.startError ? (
             <Text modifiers={[swiftFont('ui', 14), foregroundStyle(j.error)]}>
               {session.startErrorCode === 'new_word_daily_cap_reached'
-                ? 'Daily limit reached. Try again tomorrow or change the limit above.'
+                ? copy.wordPathLimitTryLater
                 : copy.errorPractice}
             </Text>
           ) : null}
@@ -209,9 +214,9 @@ function PathContent({
             label={
               session.startSuccess
                 ? item.state === 'mastered'
-                  ? 'Known'
-                  : 'In your word path'
-                : 'Start learning this word'
+                  ? copy.lessonKnown
+                  : copy.wordPathInPath
+                : copy.wordPathStart
             }
             variant={session.startSuccess ? 'outlined' : 'filled'}
             disabled={
@@ -227,16 +232,16 @@ function PathContent({
 
       <Text
         modifiers={[swiftFont('display', 19), foregroundStyle(j.ink)]}
-      >{`${stageLabel(session.stage)} · ${session.pathTotal} words`}</Text>
+      >{copy.wordPathListTitle(session.stage, session.pathTotal)}</Text>
       {session.pathError ? (
         <SwiftError error={session.pathError} message={copy.errorPractice} onRetry={session.retryPath} />
       ) : null}
-      {session.pathLoading ? <SwiftLoading label="Loading" /> : null}
+      {session.pathLoading ? <SwiftLoading label={copy.grammarLoading} /> : null}
       {!session.pathLoading && !session.pathError && session.items.length === 0 ? (
         <Text modifiers={[swiftFont('ui', 15), foregroundStyle(j.soft)]}>
           {session.activeStageStatus?.unlocked
-            ? 'No words are available in this stage yet.'
-            : 'Complete the previous stage to unlock these words.'}
+            ? copy.wordPathNoWords
+            : copy.wordPathNoWordsLocked}
         </Text>
       ) : null}
       {session.items.map((word, index) => {
@@ -271,7 +276,7 @@ function PathContent({
                       foregroundStyle(word.state === 'mastered' ? j.accent : j.soft),
                     ]}
                   >
-                    {word.state === 'mastered' ? 'Known' : 'Learning'}
+                    {word.state === 'mastered' ? copy.lessonKnown : copy.filterLearning}
                   </Text>
                 ) : null}
               </HStack>
@@ -280,7 +285,7 @@ function PathContent({
         );
       })}
       {session.hasMore ? (
-        <SwiftButton label="Load more words" variant="tinted" onPress={session.loadMore} />
+        <SwiftButton label={copy.wordPathLoadMore} variant="tinted" onPress={session.loadMore} />
       ) : null}
     </>
   );
@@ -298,13 +303,13 @@ function ReviewContent({
   const j = useJariya();
   if (session.dueError)
     return <SwiftError error={session.dueError} message={copy.errorPractice} onRetry={session.retryDue} />;
-  if (session.dueLoading) return <SwiftLoading label="Loading" />;
+  if (session.dueLoading) return <SwiftLoading label={copy.grammarLoading} />;
   if (!item) {
     return (
       <SwiftCard>
-        <Text modifiers={[swiftFont('display', 20), foregroundStyle(j.ink)]}>All caught up</Text>
+        <Text modifiers={[swiftFont('display', 20), foregroundStyle(j.ink)]}>{copy.wordPathCaughtUp}</Text>
         <Text modifiers={[swiftFont('ui', 15), foregroundStyle(j.soft)]}>
-          No word reviews are due right now.
+          {copy.wordPathNothingDue}
         </Text>
       </SwiftCard>
     );
@@ -313,7 +318,7 @@ function ReviewContent({
     <SwiftCard>
       <Text
         modifiers={[swiftFont('uiMedium', 13), foregroundStyle(j.muted)]}
-      >{`${session.remainingDue} due`}</Text>
+      >{copy.dueCount(session.remainingDue)}</Text>
       <ArabicText text={item.lemma} size={32} />
       {session.revealed ? (
         <>
@@ -326,7 +331,7 @@ function ReviewContent({
           />
           {session.word?.audioUrl ? (
             <SwiftButton
-              label="Play example word"
+              label={copy.wordPathPlayLabel}
               variant="tinted"
               systemImage="play.fill"
               onPress={() => void usePlayer.getState().playWord(session.word!.audioUrl!)}
@@ -334,19 +339,19 @@ function ReviewContent({
           ) : null}
         </>
       ) : (
-        <SwiftButton label="Reveal meaning" variant="tinted" onPress={session.reveal} />
+        <SwiftButton label={copy.wordPathReveal} variant="tinted" onPress={session.reveal} />
       )}
-      {session.versesLoading && session.revealed ? <SwiftLoading label="Loading" /> : null}
+      {session.versesLoading && session.revealed ? <SwiftLoading label={copy.grammarLoading} /> : null}
       {session.versesError && session.revealed ? (
         <SwiftError error={session.versesError} message={copy.errorVerses} onRetry={session.retryVerses} />
       ) : null}
       {session.saveError ? (
         <>
           <Text modifiers={[swiftFont('uiMedium', 14), foregroundStyle(j.error)]}>
-            Couldn’t save this review. Your word has not advanced.
+            {copy.wordPathSaveError}
           </Text>
           <SwiftButton
-            label="Retry save"
+            label={copy.wordPathRetrySave}
             variant="tinted"
             disabled={session.reviewPending}
             onPress={session.retryRate}

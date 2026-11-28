@@ -399,6 +399,91 @@ export const copy = Object.freeze({
     return t("quizNotQuite");
   },
   quizRightAnswer: (answer: string) => t("quizRightAnswer", { answer }),
+  get wordPathIntro() {
+    return t("wordPathIntro");
+  },
+  wordPathNewLeft: (n: number) => t("wordPathNewLeft", { n }),
+  get wordPathPerDay() {
+    return t("wordPathPerDay");
+  },
+  get wordPathPerDayLess() {
+    return t("wordPathPerDayLess");
+  },
+  get wordPathPerDayMore() {
+    return t("wordPathPerDayMore");
+  },
+  get wordPathLimitError() {
+    return t("wordPathLimitError");
+  },
+  get wordPathLimitReached() {
+    return t("wordPathLimitReached");
+  },
+  get wordPathLimitTryLater() {
+    return t("wordPathLimitTryLater");
+  },
+  wordPathStage: (n: number) => t("wordPathStage", { n }),
+  get wordPathLocked() {
+    return t("wordPathLocked");
+  },
+  get wordPathStageDone() {
+    return t("wordPathStageDone");
+  },
+  get wordPathStageLocked() {
+    return t("wordPathStageLocked");
+  },
+  wordPathRank: (n: number) => t("wordPathRank", { n }),
+  wordPathSurahs: (n: number) => t("wordPathSurahs", { n }),
+  get wordPathPlayLabel() {
+    return t("wordPathPlayLabel");
+  },
+  get wordPathPlay() {
+    return t("wordPathPlay");
+  },
+  wordPathRelated: (root: string) => t("wordPathRelated", { root }),
+  get wordPathInPath() {
+    return t("wordPathInPath");
+  },
+  get wordPathStart() {
+    return t("wordPathStart");
+  },
+  wordPathListTitle: (stage: number, total: number) => t("wordPathListTitle", { stage, total }),
+  get wordPathNoWords() {
+    return t("wordPathNoWords");
+  },
+  get wordPathNoWordsLocked() {
+    return t("wordPathNoWordsLocked");
+  },
+  get wordPathLoadMore() {
+    return t("wordPathLoadMore");
+  },
+  get wordPathCaughtUp() {
+    return t("wordPathCaughtUp");
+  },
+  get wordPathNothingDue() {
+    return t("wordPathNothingDue");
+  },
+  get wordPathReveal() {
+    return t("wordPathReveal");
+  },
+  get wordPathSaveError() {
+    return t("wordPathSaveError");
+  },
+  get wordPathRetrySave() {
+    return t("wordPathRetrySave");
+  },
+  wordPathReviewCount: (n: number) => t("wordPathReviewCount", { n }),
+  get wordRateAgain() {
+    return t("wordRateAgain");
+  },
+  get wordRateHard() {
+    return t("wordRateHard");
+  },
+  get wordRateGood() {
+    return t("wordRateGood");
+  },
+  get wordRateEasy() {
+    return t("wordRateEasy");
+  },
   stageNumber: (n: number) => t("stageNumber", { n }),
   stageProgress: (done: number, total: number) => t("stageProgress", { done, total }),
   get stageDone() {

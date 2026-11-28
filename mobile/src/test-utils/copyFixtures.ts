@@ -1148,4 +1148,11 @@ export const args: Args = {
   lessonListen: [['Al-Fātiḥah 1:2']],
   lessonRootOccurs: [[1], [43]],
   quizRightAnswer: [['book']],
+  wordPathNewLeft: [[1], [4]],
+  wordPathStage: [[50]],
+  wordPathRank: [[3]],
+  wordPathSurahs: [[1], [85]],
+  wordPathRelated: [['ر ح م']],
+  wordPathListTitle: [[50, 1], [150, 150]],
+  wordPathReviewCount: [[5]],
 };
