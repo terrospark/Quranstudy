@@ -1,5 +1,14 @@
-import { Text, VStack } from '@expo/ui/swift-ui';
-import { accessibilityAddTraits, foregroundStyle, frame, multilineTextAlignment } from '@expo/ui/swift-ui/modifiers';
+import { Button, HStack, Image, Text, VStack } from '@expo/ui/swift-ui';
+import {
+  accessibilityAddTraits,
+  accessibilityLabel,
+  background,
+  cornerRadius,
+  foregroundStyle,
+  frame,
+  multilineTextAlignment,
+  padding,
+} from '@expo/ui/swift-ui/modifiers';
 import { View } from 'react-native';
 import { copy } from '../../../copy';
 import { useJariya } from '../../../theme/theme';
@@ -39,20 +48,50 @@ export function ReciteCardSwift({ view, passage, onReview }: ReciteCardProps) {
               <ReciteWords words={view.words} />
             </View>
           </SwiftRNHostView>
-          <Text modifiers={[swiftFont('uiSemiBold', 16), foregroundStyle(j.ink)]}>{status.title}</Text>
-          <Text modifiers={[swiftFont('ui', 14), foregroundStyle(j.soft)]}>{status.sub}</Text>
-          {view.complete ? (
-            <SwiftButton label={copy.reciteStartAgain} onPress={view.restart} />
-          ) : (
-            <>
-              <SwiftButton
-                label={view.listening ? copy.reciteStop : copy.reciteStart}
-                systemImage={view.listening ? 'stop.fill' : 'mic.fill'}
+          <HStack
+            spacing={12}
+            modifiers={[
+              padding({ top: 12, bottom: 12, leading: 14, trailing: 14 }),
+              frame({ maxWidth: Infinity, alignment: 'leading' }),
+              background(j.tintFill),
+              cornerRadius(30),
+            ]}
+          >
+            {view.complete ? null : (
+              <Button
                 onPress={view.toggle}
-              />
-              <SwiftButton label={copy.reciteShowWord} variant="tinted" onPress={view.peek} />
-            </>
-          )}
+                modifiers={[accessibilityLabel(view.listening ? copy.reciteStop : copy.reciteStart)]}
+              >
+                <Image
+                  systemName={view.listening ? 'stop.fill' : 'mic.fill'}
+                  size={24}
+                  color={view.listening ? j.ink : j.buttonInk}
+                  modifiers={[frame({ width: 60, height: 60 }), background(view.listening ? j.gold : j.buttonFill), cornerRadius(30)]}
+                />
+              </Button>
+            )}
+            <VStack alignment="leading" spacing={4} modifiers={[frame({ maxWidth: Infinity, alignment: 'leading' })]}>
+              <Text modifiers={[swiftFont('uiSemiBold', 15), foregroundStyle(j.ink)]}>{status.title}</Text>
+              <Text modifiers={[swiftFont('ui', 13), foregroundStyle(j.soft)]}>{status.sub}</Text>
+            </VStack>
+            <Button
+              onPress={view.complete ? view.restart : view.peek}
+              modifiers={[accessibilityLabel(view.complete ? copy.reciteStartAgain : copy.reciteShowWord)]}
+            >
+              <Text
+                modifiers={[
+                  swiftFont('uiSemiBold', 14),
+                  foregroundStyle(j.tintInk),
+                  padding({ leading: 14, trailing: 14 }),
+                  frame({ minHeight: 48 }),
+                  background(j.card),
+                  cornerRadius(24),
+                ]}
+              >
+                {view.complete ? copy.reciteStartAgain : copy.reciteShowWord}
+              </Text>
+            </Button>
+          </HStack>
           <Text modifiers={[swiftFont('ui', 13), foregroundStyle(j.soft), multilineTextAlignment('center'), frame({ maxWidth: Infinity })]}>
             {copy.recitePrivacy}
           </Text>

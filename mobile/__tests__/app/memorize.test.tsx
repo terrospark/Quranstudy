@@ -177,6 +177,23 @@ describe('Memorize tab', () => {
     expect(screen.queryByTestId('quran-sky')).toBeNull();
   });
 
+  it('puts the two rows above the passage, as the prototype does', async () => {
+    await render(inSafeArea(<Memorize />));
+    // Tree order is reading order: everything before the recite card is drawn above it.
+    const order: string[] = [];
+    const walk = (n: unknown): void => {
+      if (Array.isArray(n)) return n.forEach(walk);
+      if (!n || typeof n !== 'object') return;
+      const node = n as { props?: { testID?: string; accessibilityLabel?: string }; children?: unknown[] | null };
+      if (node.props?.testID === 'recite-card') order.push('recite');
+      if (node.props?.accessibilityLabel?.startsWith(copy.yourMemorizing)) order.push('rows');
+      (node.children ?? []).forEach(walk);
+    };
+    walk(screen.toJSON());
+    expect(order.indexOf('rows')).toBeGreaterThan(-1);
+    expect(order.indexOf('rows')).toBeLessThan(order.indexOf('recite'));
+  });
+
   it('opens Your memorizing and Review from the rows', async () => {
     await render(inSafeArea(<Memorize />));
     await fireEvent.press(screen.getByRole('button', { name: `${copy.yourMemorizing}, ${copy.memorizeRowSubtitle}` }));

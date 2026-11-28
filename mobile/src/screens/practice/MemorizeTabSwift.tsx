@@ -68,9 +68,9 @@ export function MemorizeTabSwift() {
   }
   return frame(
     <>
-      {inMvp('recite') ? <ReciteSection /> : null}
       <TabRow icon="star" title={copy.yourMemorizing} subtitle={copy.memorizeRowSubtitle} onPress={openMemorizing} />
       <TabRow icon="sparkle" title={copy.reviewAndStrengthen} onPress={openReview} />
+      {inMvp('recite') ? <ReciteSection /> : null}
     </>,
   );
 }

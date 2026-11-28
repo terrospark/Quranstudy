@@ -96,6 +96,12 @@ describe.each([
     expect(screen.queryByText(texts[3]!)).toBeNull();
   });
 
+  it('puts each ayah in its own card, numbered, as the prototype draws the passage', async () => {
+    await open(view(fresh));
+    expect(screen.getByTestId('recite-ayah-1')).toBeTruthy();
+    expect(screen.getByTestId('recite-ayah-number-1', { includeHiddenElements: true })).toBeTruthy();
+  });
+
   it('gives Arabic its line height', async () => {
     await open(view(['said', 'said', 'current', 'hidden']));
     const arabic = styles().filter((s) => s.fontFamily === 'AmiriQuran');
@@ -192,6 +198,12 @@ describe.each([
 });
 
 describe('Recite card (native) sizes', () => {
+  it('draws the microphone as a 60-point circle', async () => {
+    await show(<ReciteCard view={view(fresh)} passage={passage} onReview={jest.fn()} />);
+    const style = StyleSheet.flatten(screen.getByRole('button', { name: copy.reciteStart }).props.style);
+    expect(style).toMatchObject({ width: 60, height: 60, borderRadius: 30 });
+  });
+
   it('keeps every button at 48 points or more', async () => {
     await show(<ReciteCard view={view(fresh)} passage={passage} onReview={jest.fn()} />);
     for (const name of [copy.reciteStart, copy.reciteShowWord]) {

@@ -63,11 +63,11 @@ export function MemorizeTabNative() {
   }
   return frame(
     <>
-      {inMvp('recite') ? <ReciteSection /> : null}
       <Card style={styles.rows}>
         <Row icon="star" label={copy.yourMemorizing} subtitle={copy.memorizeRowSubtitle} onPress={openMemorizing} />
         <Row icon="sparkle" label={copy.reviewAndStrengthen} onPress={openReview} last />
       </Card>
+      {inMvp('recite') ? <ReciteSection /> : null}
     </>,
   );
 }
