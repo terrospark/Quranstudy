@@ -1,7 +1,8 @@
-import { HStack, Text, VStack } from '@expo/ui/swift-ui';
+import { HStack, RNHostView, Text, VStack } from '@expo/ui/swift-ui';
 import { foregroundStyle, font } from '@expo/ui/swift-ui/modifiers';
 import type { Chapter } from '../../api/types';
 import { copy } from '../../copy';
+import { HeroBackdrop } from '../../features/today/HeroBackdrop';
 import { heroColours } from '../../features/today/heroColours';
 import { useJariya } from '../../theme/theme';
 import { SwiftCard, swiftFont } from '../../ui/swift';
@@ -19,11 +20,18 @@ export function ContinueSwift({ items, onOpen }: { items: ContinueItem[]; onOpen
   const hero = heroColours(j);
   const line = copy.continueFromVerse(item.verse);
   return (
-    <SwiftCard tint={hero.fill} onPress={() => onOpen(item)} label={`${line}, ${item.chapter.nameSimple}`} testID="continue-card">
+    <SwiftCard tint={hero.fill} onPress={() => onOpen(item)} label={`${line}, ${item.chapter.nameSimple}`}
+      testID="continue-card"
+      backdrop={
+        <RNHostView>
+          <HeroBackdrop ink={hero.ink} metal={j.gold} />
+        </RNHostView>
+      }
+    >
       <HStack spacing={14} alignment="center">
         <VStack alignment="leading" spacing={2}>
           <Text modifiers={[swiftFont('ui', 13), foregroundStyle(hero.ink)]}>{line}</Text>
-          <Text modifiers={[swiftFont('display', 19), foregroundStyle(hero.ink)]}>{item.chapter.nameSimple}</Text>
+          <Text modifiers={[swiftFont('display', 18), foregroundStyle(hero.ink)]}>{item.chapter.nameSimple}</Text>
         </VStack>
         <Text modifiers={[font({ family: 'AmiriQuran-Regular', size: 24 }), foregroundStyle(hero.ink)]}>{item.chapter.nameArabic}</Text>
       </HStack>

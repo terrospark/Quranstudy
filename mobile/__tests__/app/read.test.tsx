@@ -126,7 +126,8 @@ it('shows real recent reads and opens the saved reading position', async () => {
   expect(screen.queryByText(/Recent pages/)).toBeNull();
   expect(screen.queryByTestId('recent-page-pill')).toBeNull();
   const card = screen.getByRole('button', { name: `${copy.continueFromVerse(4)}, Al-Baqarah` });
-  expect(StyleSheet.flatten(card.props.style)).toMatchObject({ borderRadius: 24 });
+  expect(StyleSheet.flatten(card.props.style)).toMatchObject({ borderRadius: 22 });
+  expect(screen.getByTestId('hero-backdrop', { includeHiddenElements: true })).toBeTruthy();
   await fireEvent.press(card);
   expect(router.push).toHaveBeenCalledWith('/reader/2?verse=4');
 });

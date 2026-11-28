@@ -5,6 +5,7 @@ import { copy } from '../../copy';
 import { useJariya } from '../../theme/theme';
 import { MAX_FONT_SCALE, type as typeTokens } from '../../theme/type';
 import { arabicLineHeight } from '../../theme/arabicLine';
+import { HeroBackdrop } from '../today/HeroBackdrop';
 import { heroColours } from '../today/heroColours';
 
 export type RecentNativeItem = { chapter: Chapter; verse: number; when: string };
@@ -33,6 +34,7 @@ export function ContinueNative({
       onPress={() => onOpen(item)}
       style={[styles.continueCard, { backgroundColor: hero.fill }]}
     >
+      <HeroBackdrop ink={hero.ink} metal={j.gold} />
       <View style={styles.continueText}>
         <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.continueLine, { color: hero.ink }]}>{line}</Text>
         <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.continueName, { color: hero.ink }]}>{item.chapter.nameSimple}</Text>
@@ -49,9 +51,9 @@ export function ContinueNative({
 }
 
 const styles = StyleSheet.create({
-  continueCard: { borderRadius: 24, padding: 16, minHeight: 72, flexDirection: 'row', alignItems: 'center', gap: 14 },
+  continueCard: { borderRadius: 22, padding: 14, minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: 12, overflow: 'hidden' },
   continueText: { flex: 1, minWidth: 0, gap: 2 },
   continueLine: { fontFamily: 'Inter-Regular', fontSize: 13, opacity: 0.9 },
-  continueName: { fontFamily: typeTokens.display, fontSize: 19 },
+  continueName: { fontFamily: typeTokens.display, fontSize: 18 },
   continueArabic: { fontFamily: 'AmiriQuran', fontSize: 24, writingDirection: 'rtl' },
 });
