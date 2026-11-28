@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import { Dimensions } from 'react-native';
 import { router } from 'expo-router';
 import type { ReactElement } from 'react';
@@ -132,7 +132,7 @@ describe('GrammarHome', () => {
     // The Playground is left out of the MVP.
     expect(screen.queryByText('Ayah Grammar Playground')).toBeNull();
 
-    await press(screen.getByRole('button', { name: /^Topic t2/ }));
+    await press(screen.getByRole('button', { name: /^2, Topic t2/ }));
     expect(router.push).toHaveBeenCalledWith('/practice/grammar-topic?id=t2');
     await press(screen.getByTestId('grammar-mixed'));
     expect(router.push).toHaveBeenCalledWith('/practice/grammar-drill?mixed=1');
@@ -160,6 +160,45 @@ describe('GrammarHome', () => {
   });
 });
 
+describe('GrammarHome as its own screen', () => {
+  it('has a title, a counted subtitle and a way back to Learn', async () => {
+    await act(async () => {
+      render(wrap(<GrammarHome />));
+    });
+    expect(screen.getByText(copy.grammarHomeTitle)).toBeTruthy();
+    expect(screen.getByText(copy.grammarHomeSub(3))).toBeTruthy();
+    (router.canGoBack as jest.Mock).mockReturnValue(false);
+    await act(async () => {
+      fireEvent.press(screen.getByRole('button', { name: copy.readerBack }));
+    });
+    expect(router.replace).toHaveBeenCalledWith('/learn');
+    (router.canGoBack as jest.Mock).mockReturnValue(true);
+    await act(async () => {
+      fireEvent.press(screen.getByRole('button', { name: copy.readerBack }));
+    });
+    expect(router.back).toHaveBeenCalledTimes(1);
+  });
+
+  it('numbers the topics in the order they are taught, across both levels', async () => {
+    await act(async () => {
+      render(wrap(<GrammarHome />));
+    });
+    expect(within(screen.getByTestId('grammar-topic-t1')).getByText('1')).toBeTruthy();
+    expect(within(screen.getByTestId('grammar-topic-t2')).getByText('2')).toBeTruthy();
+    expect(within(screen.getByTestId('grammar-topic-t3')).getByText('3')).toBeTruthy();
+  });
+
+  it('keeps the title and the way back, with no count, while topics load or fail', async () => {
+    (useGrammarCatalog as jest.Mock).mockReturnValue({ data: undefined, error: new Error('x'), refetch: jest.fn() });
+    await act(async () => {
+      render(wrap(<GrammarHome />));
+    });
+    expect(screen.getByText(copy.grammarHomeTitle)).toBeTruthy();
+    expect(screen.getByRole('button', { name: copy.readerBack })).toBeTruthy();
+    expect(screen.queryByText(/topic/)).toBeNull();
+  });
+});
+
 describe('GrammarTopicScreen', () => {
   it('shows the term, the rule card and practises the topic', async () => {
     const onPractise = jest.fn();
@@ -168,6 +207,8 @@ describe('GrammarTopicScreen', () => {
     });
     expect(screen.getByText('Topic t1')).toBeTruthy();
     expect(screen.getByText('Rule of t1')).toBeTruthy();
+    expect(screen.getByText(copy.grammarRuleTitle)).toBeTruthy();
+    expect(screen.getByText(copy.grammarExamples)).toBeTruthy();
     expect(screen.getByText('a book')).toBeTruthy();
     await press(screen.getByRole('button', { name: copy.grammarPractise }));
     expect(onPractise).toHaveBeenCalledWith('t1');

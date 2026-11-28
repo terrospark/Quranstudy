@@ -332,6 +332,10 @@ export const copy = Object.freeze({
     return t("learnGrammarTile");
   },
   learnGrammarTileSub: (n: number) => t("learnGrammarTileSub", { n }),
+  get grammarHomeTitle() {
+    return t("grammarHomeTitle");
+  },
+  grammarHomeSub: (n: number) => t("grammarHomeSub", { n }),
   stageNumber: (n: number) => t("stageNumber", { n }),
   stageProgress: (done: number, total: number) => t("stageProgress", { done, total }),
   get stageDone() {

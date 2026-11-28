@@ -380,6 +380,13 @@
       "n": {}
     }
   },
+  "grammarHomeTitle": "Grammar",
+  "grammarHomeSub": "{n, plural, one {# topic} other {# topics}}, one small rule at a time",
+  "@grammarHomeSub": {
+    "placeholders": {
+      "n": {}
+    }
+  },
   "stageNumber": "Stage {n}",
   "@stageNumber": {
     "placeholders": {

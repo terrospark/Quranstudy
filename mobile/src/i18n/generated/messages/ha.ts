@@ -143,6 +143,8 @@ const messages: Record<string, string> = {
   "learnWordsTileSub": "Atisaye cikin sauri",
   "learnGrammarTile": "Nahawu",
   "learnGrammarTileSub": "{n, plural, one {Maudu'i #} other {Maudu'ai #}}",
+  "grammarHomeTitle": "Nahawu",
+  "grammarHomeSub": "{n, plural, one {Maudu'i #} other {Maudu'ai #}}, ƙaramar ƙa'ida ɗaya a kowane lokaci",
   "stageNumber": "Mataki na {n}",
   "stageProgress": "{done} cikin {total}",
   "stageDone": "An kammala matakin",

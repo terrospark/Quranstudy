@@ -15,7 +15,8 @@ import {
 import { useGrammarHome } from '../useGrammarScreens';
 import { copy } from '../../../copy';
 import { useJariya } from '../../../theme/theme';
-import { SwiftCard, SwiftLoading, SwiftRNHostView, swiftFont, tappable } from '../../../ui/swift';
+import { SwiftCard, SwiftIconButton, SwiftLoading, SwiftPage, SwiftRNHostView, swiftFont, tappable } from '../../../ui/swift';
+import { leaveGrammar } from '../GrammarHome';
 import { EightPointStar } from '../EightPointStar';
 import type { TopicRow } from '../topics';
 import { HostedArabic, SwiftMessage } from './shared';
@@ -43,11 +44,12 @@ function NextPill() {
 }
 
 /** One topic: Arabic term over the English title, a slim progress bar, and its Next pill or star. */
-function TopicRowSwift({ row }: { row: TopicRow }) {
+function TopicRowSwift({ row, number }: { row: TopicRow; number: number }) {
   const j = useJariya();
   const { topic, total, mastered, isNext, complete } = row;
   const masteredLine = total > 0 ? copy.grammarMastered(mastered, total) : null;
   const label = [
+    String(number),
     topic.title,
     topic.transliteration,
     masteredLine,
@@ -72,6 +74,7 @@ function TopicRowSwift({ row }: { row: TopicRow }) {
     >
       <HostedArabic text={topic.arabicTerm} size={22} align="right" passThrough />
       <HStack spacing={10} alignment="center">
+        <Text modifiers={[swiftFont('uiSemiBold', 14), foregroundStyle(j.goldText)]}>{String(number)}</Text>
         <Text modifiers={[swiftFont('uiMedium', 16), foregroundStyle(j.ink), frame({ maxWidth: Infinity, alignment: 'leading' })]}>
           {topic.title}
         </Text>
@@ -98,7 +101,7 @@ function TopicRowSwift({ row }: { row: TopicRow }) {
   );
 }
 
-function Section({ title, rows }: { title: string; rows: TopicRow[] }) {
+function Section({ title, rows, offset }: { title: string; rows: TopicRow[]; offset: number }) {
   const j = useJariya();
   if (rows.length === 0) return null;
   return (
@@ -106,8 +109,8 @@ function Section({ title, rows }: { title: string; rows: TopicRow[] }) {
       <Text modifiers={[swiftFont('uiSemiBold', 13), foregroundStyle(j.accent), accessibilityAddTraits(['isHeader'])]}>
         {title}
       </Text>
-      {rows.map((row) => (
-        <TopicRowSwift key={row.topic.id} row={row} />
+      {rows.map((row, i) => (
+        <TopicRowSwift key={row.topic.id} row={row} number={offset + i + 1} />
       ))}
     </VStack>
   );
@@ -137,13 +140,33 @@ function MixedCard() {
 }
 
 /**
- * The Grammar side of the Practice tab in SwiftUI: a section PracticeSwift renders inside its own
- * screen (not a route). Mixed practice once a topic has been started, then the Beginner and
- * Intermediate topics.
+ * Grammar home in SwiftUI (`/practice/grammar`): the title with the number of topics, mixed
+ * practice once a topic has been started, then the topics numbered in teaching order.
  */
 export function GrammarHomeSwift() {
   const j = useJariya();
   const view = useGrammarHome();
+  const count = view.status === 'ready' ? view.rows.beginner.length + view.rows.intermediate.length : 0;
+  return (
+    <SwiftPage
+      testID="grammar-home-swift"
+      leading={<SwiftIconButton hitArea systemImage="chevron.left" label={copy.readerBack} onPress={leaveGrammar} />}
+    >
+      <VStack alignment="leading" spacing={4} modifiers={[frame({ maxWidth: Infinity, alignment: 'leading' })]}>
+        <Text modifiers={[swiftFont('display', 30), foregroundStyle(j.ink), accessibilityAddTraits(['isHeader'])]}>
+          {copy.grammarHomeTitle}
+        </Text>
+        {count > 0 ? (
+          <Text modifiers={[swiftFont('uiMedium', 15), foregroundStyle(j.soft)]}>{copy.grammarHomeSub(count)}</Text>
+        ) : null}
+      </VStack>
+      <GrammarTopicsSwift view={view} />
+    </SwiftPage>
+  );
+}
+
+function GrammarTopicsSwift({ view }: { view: ReturnType<typeof useGrammarHome> }) {
+  const j = useJariya();
 
   if (view.status === 'error') {
     return <SwiftMessage text={copy.grammarLoadError} action={copy.grammarRetry} onAction={view.retry} />;
@@ -159,7 +182,7 @@ export function GrammarHomeSwift() {
   const { rows } = view;
   const anyStarted = [...rows.beginner, ...rows.intermediate].some((r) => r.started);
   return (
-    <VStack testID="grammar-home-swift" alignment="leading" spacing={20} modifiers={[frame({ maxWidth: Infinity, alignment: 'leading' })]}>
+    <VStack alignment="leading" spacing={20} modifiers={[frame({ maxWidth: Infinity, alignment: 'leading' })]}>
       {anyStarted ? <MixedCard /> : null}
       {inMvp('playground') ? (
         <SwiftCard>
@@ -178,8 +201,8 @@ export function GrammarHomeSwift() {
           </HStack>
         </SwiftCard>
       ) : null}
-      <Section title={copy.grammarBeginner} rows={rows.beginner} />
-      <Section title={copy.grammarIntermediate} rows={rows.intermediate} />
+      <Section title={copy.grammarBeginner} rows={rows.beginner} offset={0} />
+      <Section title={copy.grammarIntermediate} rows={rows.intermediate} offset={rows.beginner.length} />
     </VStack>
   );
 }

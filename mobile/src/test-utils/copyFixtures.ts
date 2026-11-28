@@ -1131,6 +1131,7 @@ export const args: Args = {
   ],
   learnIntro: [[1, 1], [4, 11]],
   learnGrammarTileSub: [[1], [13]],
+  grammarHomeSub: [[1], [13]],
   stageNumber: [[1], [4]],
   stageProgress: [[0, 1], [2, 3]],
   lessonMinutes: [[1], [4]],

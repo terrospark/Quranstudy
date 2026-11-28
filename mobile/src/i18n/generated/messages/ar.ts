@@ -143,6 +143,8 @@ const messages: Record<string, string> = {
   "learnWordsTileSub": "تدريب سريع",
   "learnGrammarTile": "النحو",
   "learnGrammarTileSub": "{n, plural, one {موضوع واحد} two {موضوعان} few {# مواضيع} many {# موضوعًا} other {# موضوع}}",
+  "grammarHomeTitle": "النحو",
+  "grammarHomeSub": "{n, plural, one {موضوع واحد} two {موضوعان} few {# مواضيع} many {# موضوعًا} other {# موضوع}}، قاعدة صغيرة في كل مرة",
   "stageNumber": "المرحلة {n}",
   "stageProgress": "{done} من {total}",
   "stageDone": "اكتملت المرحلة",
