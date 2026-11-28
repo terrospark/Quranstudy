@@ -129,7 +129,10 @@ describe('FreeroamPage', () => {
       const onVersePress = jest.fn();
       await render(wrap(<FreeroamPage {...props} onVersePress={onVersePress} zoom={1.6} />));
       await fireEvent.press(screen.getByTestId('freeroam-word-2:3:2'));
-      expect(onVersePress).toHaveBeenCalledWith('2:3', expect.any(Number));
+      // With the band of the ayah's reflowed lines, so the card can clear all of them.
+      expect(onVersePress).toHaveBeenCalledWith('2:3', expect.any(Number), { top: expect.any(Number), bottom: expect.any(Number) });
+      const band = onVersePress.mock.calls[0][2];
+      expect(band.bottom - band.top).toBeGreaterThan(0);
     });
 
     it('lights every word of the selected ayah and no other when reflowed', async () => {

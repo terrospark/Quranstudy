@@ -60,6 +60,7 @@ import {
 } from './mushafEditions';
 import { useReaderSettings, type HighlightStyle, type Script } from './readerSettings';
 import { useBookmarks } from '../../state/bookmarks';
+import { ayahBand, type AyahPress } from './freeroam/ayahBand';
 
 interface MushafPagerProps {
   chapter: number;
@@ -693,9 +694,18 @@ export const MushafPageLines = memo(function MushafPageLines({
   ayahs: ReturnType<typeof useMushafHighlights.getState>['ayahs'];
   toggleAyah: (verseKey: string) => void;
   /** Freeroam: a tap on any word selects its ayah instead of opening the word sheet. */
-  onAyahPress?: (verseKey: string) => void;
+  onAyahPress?: AyahPress;
 }) {
   const fit = useMushafLayout()?.pageFit(page.pageNumber) ?? null;
+  // One stable handler per line, each adding the band of the tapped ayah's lines (when the fit is known).
+  const pitch = fit ? fit.lineBox + (fit.leading ?? 0) : null;
+  const lineHandlers = useMemo(() => {
+    if (!onAyahPress) return null;
+    const keys = page.lines.map((line) => line.verseKeys);
+    return page.lines.map((_, i) => (verseKey: string, pageY?: number) =>
+      onAyahPress(verseKey, pageY, pageY === undefined || pitch === null ? undefined : ayahBand(keys, i, verseKey, pitch, pageY)),
+    );
+  }, [onAyahPress, page.lines, pitch]);
   // Subscribe once per page and scope `activeWordKey` strictly to the line holding the active
   // verse so the other 14 lines skip re-rendering on every recitation word tick.
   const activeWordKey = usePlayer((s) => (s.verseKey !== null && s.word !== null ? `${s.verseKey}:${s.word}` : null));
@@ -703,7 +713,7 @@ export const MushafPageLines = memo(function MushafPageLines({
 
   return (
     <View style={[styles.lines, { gap: fit?.leading ?? 0, paddingHorizontal: horizontalPad }]}>
-      {page.lines.map((line) => {
+      {page.lines.map((line, lineIndex) => {
         const startsSurah = lineStartsSurah(line);
         const surahId = startingSurahIdOf(line, chapter);
         const surahMeta = byChapter.get(surahId);
@@ -733,7 +743,7 @@ export const MushafPageLines = memo(function MushafPageLines({
               marks={words}
               ayahMarks={ayahs}
               onMarkerPress={toggleAyah}
-              onAyahPress={onAyahPress}
+              onAyahPress={lineHandlers?.[lineIndex]}
               medallionColor={style.medallion}
               activeWordKey={lineActiveWordKey}
               mushafStyle={style}

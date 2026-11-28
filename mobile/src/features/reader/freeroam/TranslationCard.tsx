@@ -23,11 +23,14 @@ import { Icon } from '../../../ui/icons';
 import { translationForDisplay } from '../VerseTile';
 import { getMushafStyle } from '../mushafStyles';
 import { useReaderSettings } from '../readerSettings';
+import type { AyahBand } from './ayahBand';
 import type { ChromePalette } from './chromePalette';
 import { useShareAyah } from './useFreeroamBarActions';
 
 /** Where the card was opened: the screen y of the tap and the page's scroll then. */
 export interface CardAnchor {
+  /** Every line of the ayah, in the same screen terms as y; without it a band of SPOTLIGHT_BAND around y. */
+  band?: AyahBand;
   y: number;
   scroll: number;
 }
@@ -51,7 +54,7 @@ interface Props {
 export const SPOTLIGHT_BAND = 132;
 /** The card's tallest, as a share of the screen; a long Translation scrolls inside it. */
 export const CARD_MAX_SHARE = 0.4;
-const GAP = 22;
+const GAP = 10;
 const SWIPE_CLOSE = 60;
 
 const arabicDigits = (n: number) => String(n).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[Number(d)]);
@@ -69,17 +72,22 @@ export function useCardTranslation(verseKey: string) {
   };
 }
 
+/** The clear band of an anchor: its ayah's lines, else a fixed band around the tap. */
+export function bandOf(anchor: CardAnchor): AyahBand {
+  return anchor.band ?? { top: anchor.y - SPOTLIGHT_BAND / 2, bottom: anchor.y + SPOTLIGHT_BAND / 2 };
+}
+
 /** Spotlight: the page dimmed above and below the ayah's band, riding with the page. */
 function Spotlight({ anchor, scrollY, isDark }: { anchor: CardAnchor; scrollY: SharedValue<number>; isDark: boolean }) {
-  const half = SPOTLIGHT_BAND / 2;
-  const top = useAnimatedStyle(() => ({ height: Math.max(0, anchor.y - half - (scrollY.value - anchor.scroll)) }));
-  const bottom = useAnimatedStyle(() => ({ top: Math.max(0, anchor.y + half - (scrollY.value - anchor.scroll)) }));
+  const { top: bandTop, bottom: bandBottom } = bandOf(anchor);
+  const top = useAnimatedStyle(() => ({ height: Math.max(0, bandTop - (scrollY.value - anchor.scroll)) }));
+  const bottom = useAnimatedStyle(() => ({ top: Math.max(0, bandBottom - (scrollY.value - anchor.scroll)) }));
   // Paper fades toward itself and night toward black, so the dimmed Arabic stays legible but quiet.
   const veil = isDark ? 'rgba(0,0,0,0.54)' : 'rgba(250,247,238,0.68)';
   return (
     <Animated.View testID="translation-spotlight" entering={FadeIn.duration(320)} exiting={FadeOut.duration(200)} pointerEvents="none" style={StyleSheet.absoluteFill}>
-      <Animated.View style={[styles.veilTop, { backgroundColor: veil }, top]} />
-      <Animated.View style={[styles.veilBottom, { backgroundColor: veil }, bottom]} />
+      <Animated.View testID="translation-veil-above" style={[styles.veilTop, { backgroundColor: veil }, top]} />
+      <Animated.View testID="translation-veil-below" style={[styles.veilBottom, { backgroundColor: veil }, bottom]} />
     </Animated.View>
   );
 }
@@ -95,15 +103,15 @@ export function TranslationCard({ verseKey, anchor, scrollY, headerBottom, barTo
   const verse = Number(verseKey.split(':')[1]);
 
   // Under the ayah when it fits above the bar, else over it; docked under the header with no anchor.
-  const y0 = anchor?.y ?? 0;
+  // The card clears the ayah's whole band: under its last line when it fits above the bar, else over its first.
+  const band = anchor ? bandOf(anchor) : { top: 0, bottom: 0 };
   // Which side is chosen where the ayah sits on screen when the card opens (or moves to a new ayah).
-  const screenY = useMemo(() => (anchor ? anchor.y - (scrollY.get() - anchor.scroll) : 0), [anchor, scrollY]);
-  const below = !anchor || screenY + GAP + (cardHeight || maxHeight) < barTop;
+  const screenBottom = useMemo(() => (anchor ? bandOf(anchor).bottom - (scrollY.get() - anchor.scroll) : 0), [anchor, scrollY]);
+  const below = !anchor || screenBottom + GAP + (cardHeight || maxHeight) < barTop;
   const shift = useDerivedValue(() => (anchor ? scrollY.value - anchor.scroll : 0));
   const ride = useAnimatedStyle(() => {
     if (!anchor) return { transform: [{ translateY: headerBottom + 12 }] };
-    const y = y0 - shift.value;
-    return { transform: [{ translateY: below ? y + GAP : y - GAP - cardHeight }] };
+    return { transform: [{ translateY: below ? band.bottom - shift.value + GAP : band.top - shift.value - GAP - cardHeight }] };
   });
   const fade = useAnimatedStyle(() => ({ opacity: withTiming(hidden ? 0 : 1, { duration: reduceMotion ? 0 : 160 }) }), [hidden]);
 

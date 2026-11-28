@@ -20,6 +20,7 @@ import { useRecitedAyah } from './freeroam/useRecitedAyah';
 import { useTimedAutoScroll } from './freeroam/useTimedAutoScroll';
 import { ReturnPill } from './freeroam/ReturnPill';
 import { chromePalette } from './freeroam/chromePalette';
+import type { AyahBand } from './freeroam/ayahBand';
 import { TranslationCard, type CardAnchor } from './freeroam/TranslationCard';
 import { INDOPAK_16_EDITION, MADANI_EDITION, convertPage, mushafEdition, pageForLocation, type MushafEditionId } from './mushafEditions';
 import { getMushafStyle } from './mushafStyles';
@@ -116,10 +117,10 @@ export function FreeroamReader({
   // Tapping an ayah selects it, lighting the whole ayah; tapping it again, or another, moves on.
   // An open card follows the tap to the new ayah.
   const handleVersePress = useCallback(
-    (verseKey: string, pageY?: number) => {
+    (verseKey: string, pageY?: number, band?: AyahBand) => {
       void haptics.select();
       setTapped((previous) => (previous?.verseKey === verseKey ? null : { verseKey, page: position.page }));
-      setCardAnchor(pageY === undefined ? null : { y: pageY, scroll: offsetRef.current });
+      setCardAnchor(pageY === undefined ? null : { y: pageY, band, scroll: offsetRef.current });
     },
     [position.page],
   );

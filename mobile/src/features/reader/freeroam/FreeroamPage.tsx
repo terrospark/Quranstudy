@@ -1,4 +1,4 @@
-import { Fragment, memo, useMemo } from 'react';
+import { Fragment, memo, useCallback, useMemo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { useA11y } from '../../../ui/a11y';
@@ -23,6 +23,7 @@ import { parseTajweed, tajweedColour } from '../tajweed';
 import { PageDivider } from './PageDivider';
 import { reflowTokens, tokenAdvance } from './reflow';
 import { isFixedPage, isOverview, printedPageHeight, reflowFontSize } from './zoom';
+import { ayahBand, type AyahPress } from './ayahBand';
 
 /** The fixed page is set on a block this many times as tall as it is wide. Tunable. */
 const FIXED_PAGE_ASPECT = 1.5;
@@ -45,8 +46,8 @@ export interface FreeroamPageProps {
   /** The Recited ayah, glowing in the Glow colour; it wins over the selection. */
   playingVerseKey: string | null;
   startingVerseKey: string | null;
-  /** The ayah tapped, and the screen y of the tap, so a card can open beside it. */
-  onVersePress: (verseKey: string, pageY?: number) => void;
+  /** The ayah tapped, the screen y of the tap, and the band of its lines, so a card can open beside it. */
+  onVersePress: AyahPress;
   /** A tap on the paper between and around the words, which selects nothing. */
   onBlankPress?: () => void;
   /** The ayah the reader tapped, highlighted whole. */
@@ -286,6 +287,14 @@ function ReflowedPage({
       })),
     [page, face.family, fontSize, columnWidth, tajweed],
   );
+  // Every reflowed line's ayahs, top to bottom, so a tap knows how far its ayah runs.
+  const lineKeys = useMemo(() => segments.flatMap((s) => s.lines.map((line) => line.map((t) => t.verseKey))), [segments]);
+  const pitch = fontSize * REFLOW_LINE_RATIO + StyleSheet.hairlineWidth;
+  const onWordPress = useCallback(
+    (verseKey: string, pageY: number | undefined, line: number) =>
+      onVersePress(verseKey, pageY, pageY === undefined ? undefined : ayahBand(lineKeys, line, verseKey, pitch, pageY)),
+    [onVersePress, lineKeys, pitch],
+  );
   let lineIndex = 0;
   return (
     <View testID={`freeroam-reflow-${page.pageNumber}`} style={{ paddingHorizontal: REFLOW_SIDE_PAD }}>
@@ -345,7 +354,8 @@ function ReflowedPage({
                         // Lines run right to left: the earlier word is on the right, the later on the left.
                         bridgeRight={joins(line[index - 1]) ? gap / 2 : 0}
                         bridgeLeft={joins(line[index + 1]) ? gap / 2 : 0}
-                        onPress={onVersePress}
+                        line={key}
+                        onPress={onWordPress}
                       />
                     );
                   })}
@@ -372,6 +382,7 @@ const ReflowWord = memo(function ReflowWord({
   recited,
   bridgeRight,
   bridgeLeft,
+  line,
   onPress,
 }: {
   token: MushafToken;
@@ -388,7 +399,9 @@ const ReflowWord = memo(function ReflowWord({
   /** How far the highlight reaches across the gap to a neighbour of the same ayah. */
   bridgeRight: number;
   bridgeLeft: number;
-  onPress: (verseKey: string, pageY?: number) => void;
+  /** The word's line on the page, counted from the top. */
+  line: number;
+  onPress: (verseKey: string, pageY: number | undefined, line: number) => void;
 }) {
   const drawn = drawnToken(token, tajweed, family);
   const segments =
@@ -397,7 +410,7 @@ const ReflowWord = memo(function ReflowWord({
   return (
     <Pressable
       testID={`freeroam-word-${token.key}`}
-      onPress={(e) => onPress(token.verseKey, e.nativeEvent.pageY)}
+      onPress={(e) => onPress(token.verseKey, e.nativeEvent.pageY, line)}
       style={[
         styles.word,
         (playing || selected) && {

@@ -2,12 +2,13 @@ import { router } from 'expo-router';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import type { ReactElement } from 'react';
+import { StyleSheet } from 'react-native';
 import { makeMutable } from 'react-native-reanimated';
 import { useChapters, useVerses } from '../../../../api/queries';
 import { shareAyahCard } from '../../AyahShareCard';
 import { getMushafStyle } from '../../mushafStyles';
 import { chromePalette } from '../chromePalette';
-import { TranslationCard } from '../TranslationCard';
+import { SPOTLIGHT_BAND, TranslationCard, bandOf } from '../TranslationCard';
 
 jest.mock('@react-native-async-storage/async-storage', () =>
   // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -67,6 +68,14 @@ describe('TranslationCard', () => {
     expect(screen.getByTestId('translation-spotlight')).toBeTruthy();
     await rerender(card({ anchor: null }));
     expect(screen.queryByTestId('translation-spotlight')).toBeNull();
+  });
+
+  it('clears every line of a long ayah, not just the band around the tap', async () => {
+    await render(card({ anchor: { y: 300, scroll: 0, band: { top: 180, bottom: 460 } } }));
+    expect(bandOf({ y: 300, scroll: 0, band: { top: 180, bottom: 460 } })).toEqual({ top: 180, bottom: 460 });
+    expect(bandOf({ y: 300, scroll: 0 })).toEqual({ top: 300 - SPOTLIGHT_BAND / 2, bottom: 300 + SPOTLIGHT_BAND / 2 });
+    expect(StyleSheet.flatten(screen.getByTestId('translation-veil-above').props.style).height).toBe(180);
+    expect(StyleSheet.flatten(screen.getByTestId('translation-veil-below').props.style).top).toBe(460);
   });
 
   it('closes from its close button', async () => {
