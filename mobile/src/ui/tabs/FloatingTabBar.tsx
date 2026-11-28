@@ -11,8 +11,9 @@ import { useLayout } from '../primitives/useLayout';
 import { TAB_ITEMS, FLOATING_BAR_GAP, FLOATING_BAR_HEIGHT } from './tabItems';
 import { MAX_FONT_SCALE } from '../../theme/type';
 
-const ICON = 26;
-const INDICATOR_HEIGHT = FLOATING_BAR_HEIGHT - 8;
+const ICON = 22;
+const PAD = 8;
+const INDICATOR_HEIGHT = FLOATING_BAR_HEIGHT - 2 * PAD;
 /**
  * The bar keeps one height, because screens and the now-playing pill are placed against it. So the
  * label grows only as far as fits under the icon; larger text settings are served by the icon,
@@ -59,7 +60,7 @@ export function FloatingTabBar({ state, emitter, navigateToTab, insets }: Bottom
         <Glass kind="chrome" strength="bar" radius={FLOATING_BAR_HEIGHT / 2} testID="floating-tab-pill" style={styles.pill}>
           {TAB_ITEMS.map((t) => {
             const selected = t.name === current;
-            const color = selected ? j.tabActiveInk : j.muted;
+            const color = selected ? j.tabActiveInk : j.ink;
             return (
               <Pressable
                 key={t.name}
@@ -92,9 +93,9 @@ export function FloatingTabBar({ state, emitter, navigateToTab, insets }: Bottom
 const styles = StyleSheet.create({
   root: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
   row: { width: '100%', flexDirection: 'row', alignItems: 'center', gap: 8 },
-  pill: { flex: 1, height: FLOATING_BAR_HEIGHT, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 4 },
-  tab: { flex: 1, minWidth: 0, minHeight: INDICATOR_HEIGHT, alignItems: 'center', justifyContent: 'center', gap: 2, paddingVertical: 4, paddingHorizontal: 2 },
+  pill: { flex: 1, height: FLOATING_BAR_HEIGHT, flexDirection: 'row', alignItems: 'center', paddingHorizontal: PAD },
+  tab: { flex: 1, minWidth: 0, minHeight: INDICATOR_HEIGHT, alignItems: 'center', justifyContent: 'center', gap: 3, paddingVertical: 4, paddingHorizontal: 2 },
   // start/end, so nothing on the capsule is pinned to a physical side.
   indicator: { position: 'absolute', top: 0, bottom: 0, start: 0, end: 0, borderRadius: INDICATOR_HEIGHT / 2 },
-  label: { fontFamily: font.uiMedium, fontSize: 11, alignSelf: 'stretch', textAlign: 'center' },
+  label: { fontFamily: font.uiSemiBold, fontSize: 11, alignSelf: 'stretch', textAlign: 'center' },
 });

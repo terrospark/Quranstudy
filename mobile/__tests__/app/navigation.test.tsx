@@ -188,8 +188,8 @@ describe('four-tab navigation', () => {
     await until(() => screen.getByText('Search for a word, phrase, or surah name.'));
     expect(screen).toHavePathname('/search');
     expect(rootStack(r)).toEqual(['(tabs)']);
-    // The floating bar draws over this screen too, so its last result must clear it: 36 + 56 + 12.
-    expect(StyleSheet.flatten(screen.getByTestId('search-scroll').props.contentContainerStyle).paddingBottom).toBe(104);
+    // The floating bar draws over this screen too, so its last result must clear it: 36 + 68 + 12.
+    expect(StyleSheet.flatten(screen.getByTestId('search-scroll').props.contentContainerStyle).paddingBottom).toBe(116);
   });
 
   it('the /search deep link still opens Search on a tablet, though it has no tab', async () => {

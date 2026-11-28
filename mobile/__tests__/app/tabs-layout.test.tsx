@@ -112,8 +112,8 @@ it("shows four tabs and hides Journey and Search", async () => {
       md: "school",
     },
     {
-      sf: { default: "sparkles", selected: "sparkles" },
-      md: "auto_awesome",
+      sf: { default: "mic", selected: "mic.fill" },
+      md: "mic",
     },
   ]);
   // Nothing is playing, so the tabs stay put while the page scrolls.

@@ -90,8 +90,8 @@ describe('FloatingTabBar', () => {
     for (const t of TAB_ITEMS) {
       const label = screen.getByText(t.label);
       const size = StyleSheet.flatten(label.props.style).fontSize * label.props.maxFontSizeMultiplier;
-      // icon 26 + gap 2 + one line of label (1.3 line box) + 8 padding
-      expect(26 + 2 + Math.ceil(size * 1.3) + 8).toBeLessThanOrEqual(FLOATING_BAR_HEIGHT);
+      // icon 22 + gap 3 + one line of label (1.3 line box) + 8 padding, inside the 52 capsule
+      expect(22 + 3 + Math.ceil(size * 1.3) + 8).toBeLessThanOrEqual(52);
     }
   });
 
@@ -151,13 +151,14 @@ describe('FloatingTabBar', () => {
       const root = screen.getByTestId('floating-tab-bar');
       expect(StyleSheet.flatten(root.props.style).bottom).toBe(insets.bottom + FLOATING_BAR_GAP);
       expect(StyleSheet.flatten(screen.getByTestId('floating-tab-pill').props.style).height).toBe(FLOATING_BAR_HEIGHT);
-      // Like the phone's bar: the selected tab sits on a tabActive capsule in tabActiveInk (4.5:1);
-      // unselected labels are muted (3:1 as UI) on the solid glass surface.
+      // As the prototype: the selected tab sits on a tabActive capsule in tabActiveInk, and the
+      // others are in ink, both at 4.5:1, labels semibold.
       expect(contrast(j.tabActiveInk, j.tabActive)).toBeGreaterThanOrEqual(4.5);
-      expect(contrast(j.muted, j.surface)).toBeGreaterThanOrEqual(3);
+      expect(contrast(j.ink, j.surface)).toBeGreaterThanOrEqual(4.5);
       const selected = screen.getByText('Today');
       expect(StyleSheet.flatten(selected.props.style).color).toBe(j.tabActiveInk);
-      expect(StyleSheet.flatten(screen.getByText('Read').props.style).color).toBe(j.muted);
+      expect(StyleSheet.flatten(screen.getByText('Read').props.style).color).toBe(j.ink);
+      expect(StyleSheet.flatten(screen.getByText('Read').props.style).fontFamily).toMatch(/SemiBold/);
       const indicators = screen.getAllByTestId('tab-indicator');
       expect(indicators).toHaveLength(1);
       expect(StyleSheet.flatten(indicators[0].props.style).backgroundColor).toBe(j.tabActive);
@@ -168,11 +169,22 @@ describe('FloatingTabBar', () => {
   it('lays the tabs out like the phone bar: equal widths', async () => {
     await render(bar(props(0)));
     for (const t of screen.getAllByRole('tab')) expect(StyleSheet.flatten(t.props.style).flex).toBe(1);
-    expect(FLOATING_BAR_HEIGHT).toBe(56);
+    // The prototype's bar: 68 high, tabs on 52-high capsules with 8 either side.
+    expect(FLOATING_BAR_HEIGHT).toBe(68);
+    expect(StyleSheet.flatten(screen.getByTestId('floating-tab-pill').props.style).paddingHorizontal).toBe(8);
+    expect(StyleSheet.flatten(screen.getByTestId('tab-indicator').props.style).borderRadius).toBe(26);
     // Spans the window inside the page margin, as the phone bar spans the phone.
     const row = StyleSheet.flatten(screen.getByTestId('floating-tab-row').props.style);
     expect(row.width).toBe('100%');
     expect(row.maxWidth).toBeUndefined();
+  });
+
+  it('draws Memorize with a microphone, since it opens on reciting aloud', async () => {
+    const memorize = TAB_ITEMS.find((t) => t.name === 'memorize')!;
+    expect(memorize.icon).toBe('mic');
+    expect(memorize.sf).toBe('mic');
+    expect(memorize.sfSelected).toBe('mic.fill');
+    expect(memorize.md).toBe('mic');
   });
 
   it('falls back to the SVG icons off iOS', async () => {

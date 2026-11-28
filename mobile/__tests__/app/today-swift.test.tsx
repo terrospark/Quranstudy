@@ -367,10 +367,10 @@ describe('Today in SwiftUI', () => {
       // useTabContentInset() is 0 on an iOS 26 phone (the system insets its own bar); insets.bottom 0 in this harness.
       expect(screen.getByTestId('swift-bottom-clearance').props.minLength).toBe(16);
       await screen.unmount();
-      // Without the system's glass bar Jariya's floating bar (56 + 12) sits over the content.
+      // Without the system's glass bar Jariya's floating bar (68 + 12) sits over the content.
       glass.mockReturnValue(false);
       await render(ui);
-      expect(screen.getByTestId('swift-bottom-clearance').props.minLength).toBe(84);
+      expect(screen.getByTestId('swift-bottom-clearance').props.minLength).toBe(96);
     } finally {
       glass.mockReturnValue(false);
     }

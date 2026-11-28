@@ -22,11 +22,12 @@ export const TAB_ITEMS: readonly TabItem[] = [
   { name: 'today', get label() { return copy.tabToday; }, sf: 'sun.max', sfSelected: 'sun.max.fill', md: 'light_mode', icon: 'sun' },
   { name: 'read', get label() { return copy.tabRead; }, sf: 'book', sfSelected: 'book.fill', md: 'menu_book', icon: 'book' },
   { name: 'learn', get label() { return copy.tabLearn; }, sf: 'graduationcap', sfSelected: 'graduationcap.fill', md: 'school', icon: 'language' },
-  { name: 'memorize', get label() { return copy.tabMemorize; }, sf: 'sparkles', sfSelected: 'sparkles', md: 'auto_awesome', icon: 'sparkle' },
+  { name: 'memorize', get label() { return copy.tabMemorize; }, sf: 'mic', sfSelected: 'mic.fill', md: 'mic', icon: 'mic' },
 ];
 
 /** Routes that stay in the tab navigator, so links to them still open, but have no tab. */
 export const HIDDEN_TABS: readonly ('journey' | 'search')[] = ['journey', 'search'];
 
-export const FLOATING_BAR_HEIGHT = 56;
+/** The prototype's bar: 68 high, so each tab gets a 52-high capsule with 8 around it. */
+export const FLOATING_BAR_HEIGHT = 68;
 export const FLOATING_BAR_GAP = 12;
