@@ -194,7 +194,7 @@ export const useReciters = () =>
   useQuery<Reciter[]>({
     // Bump the catalog key when adding sources so an already-open app cannot keep
     // rendering a cached QF-only list forever. Refresh the combined catalog daily.
-    queryKey: ['reciters', 'catalog-v5'],
+    queryKey: ['reciters', 'catalog-v6'],
     staleTime: 24 * 60 * 60 * 1000,
     queryFn: async () => {
       const ayahReciters = list(await api('/v1/content/reciters?language=en'), 'recitations').map(parseReciter);

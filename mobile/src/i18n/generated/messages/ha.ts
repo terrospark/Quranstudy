@@ -810,7 +810,7 @@ const messages: Record<string, string> = {
   "reciterGroupAlQuranCloud": "AlQuranCloud",
   "reciterGroupMp3Quran": "mp3quran.net",
   "mp3QuranRecitation": "Cikakkiyar sura · mp3quran.net",
-  "reciterRights": "Haƙƙin karatun na makaranta ne; AlQuranCloud da mp3quran.net na iya cire su idan an buƙata.",
+  "reciterRights": "Haƙƙin karatun na makaranta ne; AlQuranCloud da mp3quran.net na iya cire su idan an buƙata. Lokutan kalmomi na karatun mp3quran.net: quran-word-align na Voltaro Studio (CC-BY 4.0).",
   "play": "Kunna",
   "pause": "Dakata",
   "currentlyOn": "Yanzu a: Sura {surah}",

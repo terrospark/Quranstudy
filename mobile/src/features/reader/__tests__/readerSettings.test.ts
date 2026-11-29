@@ -139,17 +139,17 @@ describe('reciter kind setting', () => {
     const current = useReaderSettings.getState();
     expect(mergeReaderSettings({ reciterId: 7 }, current).reciterSource).toBe('qf');
     const external = mergeReaderSettings(
-      { reciterId: 'ar.abdullahbasfar', reciterSource: 'alquranCloud', layout: 'mushaf' },
+      { reciterId: 'ar.muhammadjibreel', reciterSource: 'alquranCloud', layout: 'mushaf' },
       current,
     );
     expect(external).toMatchObject({
-      reciterId: 'ar.abdullahbasfar',
+      reciterId: 'ar.muhammadjibreel',
       reciterKind: 'ayah',
       reciterSource: 'alquranCloud',
     });
-    current.setReciter('ar.abdullahbasfar', 'ayah', 'alquranCloud');
+    current.setReciter('ar.muhammadjibreel', 'ayah', 'alquranCloud');
     expect(useReaderSettings.getState()).toMatchObject({
-      reciterId: 'ar.abdullahbasfar',
+      reciterId: 'ar.muhammadjibreel',
       reciterKind: 'ayah',
       reciterSource: 'alquranCloud',
     });
@@ -158,8 +158,8 @@ describe('reciter kind setting', () => {
   it('falls back to Mishari al-Afasy when the saved reciter is no longer offered', () => {
     const dropped = mergeReaderSettings({ reciterId: 'ar.parhizgar', reciterKind: 'ayah', reciterSource: 'alquranCloud' }, useReaderSettings.getState());
     expect([dropped.reciterId, dropped.reciterKind, dropped.reciterSource]).toEqual([7, 'ayah', 'qf']);
-    const kept = mergeReaderSettings({ reciterId: 30, reciterKind: 'chapter', reciterSource: 'mp3quran', layout: 'mushaf' }, useReaderSettings.getState());
-    expect([kept.reciterId, kept.reciterKind, kept.reciterSource]).toEqual([30, 'chapter', 'mp3quran']);
+    const kept = mergeReaderSettings({ reciterId: 81, reciterKind: 'chapter', reciterSource: 'mp3quran', layout: 'mushaf' }, useReaderSettings.getState());
+    expect([kept.reciterId, kept.reciterKind, kept.reciterSource]).toEqual([81, 'chapter', 'mp3quran']);
   });
 });
 
@@ -178,21 +178,30 @@ describe('one reciter per reading mode', () => {
   it('remembers the Mushaf pick separately from the Word by word one', () => {
     const s = useReaderSettings.getState();
     s.setLayout('mushaf');
-    useReaderSettings.getState().setReciter(30, 'chapter', 'mp3quran');
+    useReaderSettings.getState().setReciter(155, 'chapter', 'qf');
     useReaderSettings.getState().setLayout('wordByWord');
     expect(useReaderSettings.getState()).toMatchObject({ reciterId: 7, reciterSource: 'qf' });
     useReaderSettings.getState().setLayout('freeroam');
-    expect(useReaderSettings.getState()).toMatchObject({ reciterId: 30, reciterKind: 'chapter', reciterSource: 'mp3quran' });
+    expect(useReaderSettings.getState()).toMatchObject({ reciterId: 155, reciterKind: 'chapter', reciterSource: 'qf' });
   });
 
   it('upgrades a single saved reciter: kept for reading, Afasy for Word by word when it lacks word timings', () => {
     const current = useReaderSettings.getState();
-    const merged = mergeReaderSettings({ reciterId: 30, reciterKind: 'chapter', reciterSource: 'mp3quran', layout: 'wordByWord' }, current);
-    expect(merged.readingReciter).toEqual({ id: 30, kind: 'chapter', source: 'mp3quran' });
+    const merged = mergeReaderSettings({ reciterId: 155, reciterKind: 'chapter', reciterSource: 'qf', layout: 'wordByWord' }, current);
+    expect(merged.readingReciter).toEqual({ id: 155, kind: 'chapter', source: 'qf' });
     expect(merged.wordReciter).toEqual({ id: 7, kind: 'ayah', source: 'qf' });
     expect([merged.reciterId, merged.reciterSource]).toEqual([7, 'qf']);
-    const reading = mergeReaderSettings({ reciterId: 30, reciterKind: 'chapter', reciterSource: 'mp3quran', layout: 'mushaf' }, current);
-    expect([reading.reciterId, reading.reciterSource]).toEqual([30, 'mp3quran']);
+    const reading = mergeReaderSettings({ reciterId: 155, reciterKind: 'chapter', reciterSource: 'qf', layout: 'mushaf' }, current);
+    expect([reading.reciterId, reading.reciterSource]).toEqual([155, 'qf']);
+  });
+
+  it('moves a saved reciter to its word-timed recording, so it now works in Word by word too', () => {
+    const current = useReaderSettings.getState();
+    const merged = mergeReaderSettings({ reciterId: 30, reciterKind: 'chapter', reciterSource: 'mp3quran', layout: 'wordByWord' }, current);
+    expect(merged.wordReciter).toEqual({ id: 13, kind: 'chapter', source: 'qf' });
+    expect(merged.readingReciter).toEqual({ id: 13, kind: 'chapter', source: 'qf' });
+    const cloud = mergeReaderSettings({ reciterId: 'ar.hudhaify', reciterKind: 'ayah', reciterSource: 'alquranCloud', layout: 'mushaf' }, current);
+    expect([cloud.reciterId, cloud.reciterKind, cloud.reciterSource]).toEqual([74, 'chapter', 'mp3quran']);
   });
 
   it('keeps ayah highlighting on by default and remembers turning it off', () => {

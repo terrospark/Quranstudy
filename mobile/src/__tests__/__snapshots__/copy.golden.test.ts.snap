@@ -1086,7 +1086,7 @@ exports[`copy output is unchanged 1`] = `
   "reciterGroupMp3Quran": "mp3quran.net",
   "reciterGroupQf": "Quran.com",
   "reciterNoMatch(["Sudais"])": "No reciter matches “Sudais”. Try part of the name.",
-  "reciterRights": "Recitations remain copyrighted by their reciters; AlQuranCloud and mp3quran.net may remove them on request.",
+  "reciterRights": "Recitations remain copyrighted by their reciters; AlQuranCloud and mp3quran.net may remove them on request. Word timings for mp3quran.net recordings: quran-word-align by Voltaro Studio (CC-BY 4.0).",
   "reciterSearch": "Search reciters",
   "reciterSubtitle": "Choose whose recitation you hear",
   "reciterUntimed": "No highlighting",

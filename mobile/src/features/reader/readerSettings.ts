@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { isPopularReciter, LEGACY_QF_CHAPTER_IDS, reciterTiming } from './popularReciters';
+import { isPopularReciter, currentReciterKey, reciterTiming } from './popularReciters';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import type { ReciterId, ReciterKind, ReciterSource } from '../../api/types';
@@ -153,10 +153,9 @@ function validReciter(raw: unknown, layout: ReaderLayout): ReciterRef {
   const r = (raw ?? {}) as Partial<ReciterRef>;
   const kind: ReciterKind = r.kind === 'chapter' ? 'chapter' : 'ayah';
   const source: ReciterSource = r.source === 'alquranCloud' || r.source === 'mp3quran' ? r.source : 'qf';
-  const id = kind === 'chapter' && source === 'qf' && typeof r.id === 'number' ? (LEGACY_QF_CHAPTER_IDS.get(r.id) ?? r.id) : r.id;
-  if ((typeof id === 'number' || typeof id === 'string') && isPopularReciter(id, kind, source)) {
-    const ref = { id, kind, source };
-    if (reciterFitsLayout(ref, layout)) return ref;
+  if (typeof r.id === 'number' || typeof r.id === 'string') {
+    const ref = currentReciterKey({ id: r.id, kind, source });
+    if (isPopularReciter(ref.id, ref.kind, ref.source) && reciterFitsLayout(ref, layout)) return ref;
   }
   return AFASY;
 }

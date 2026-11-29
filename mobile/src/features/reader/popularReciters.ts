@@ -1,25 +1,20 @@
 import type { Reciter, ReciterId, ReciterKind, ReciterSource } from '../../api/types';
 
 /**
- * The reciters the picker offers: widely followed voices only, each once. Every Quran.com
- * ayah reciter stays (they are the best-known and carry word timings). The other sources add only
+ * The reciters the picker offers: widely followed voices only, each once, and from whichever
+ * source has word timings for them. Every Quran.com ayah reciter stays. The other sources add only
  * well-known reciters that Quran.com does not already have, so no name appears twice.
  */
 
-/** Quran.com full-surah recordings worth offering: Yasser ad-Dossari, Hady Toure and Noreen Siddiq. */
-export const POPULAR_QF_CHAPTER: ReadonlySet<number> = new Set([174, 172, 155]);
-
-/** The Quran.com full-surah recordings that come with word timings. */
-const WORD_TIMED_QF_CHAPTER: ReadonlySet<number> = new Set([174, 172]);
-
-/** Full-surah recordings the app's server holds ayah timings for (the rest play without highlighting). */
-const AYAH_TIMED_QF_CHAPTER: ReadonlySet<number> = new Set([155]);
-
 /**
- * Yasser ad-Dossari's number before the app's server moved to the Quran Foundation API, where he is
- * 174 (97 there is not found). A pick saved under the old number carries over.
+ * Quran.com full-surah recordings worth offering, each a reciter its ayah list lacks: Abdullah Ali
+ * Jabir, Ahmed al-Ajmy, Bandar Baleela, Khalifah Al Tunaiji, Maher al-Muaiqly, Saad al-Ghamdi,
+ * Abdullah Abu Sharida, Ahmed Tahoun, Yasser ad-Dossari, Hady Toure and Noreen Siddiq.
  */
-export const LEGACY_QF_CHAPTER_IDS: ReadonlyMap<number, number> = new Map([[97, 174]]);
+export const POPULAR_QF_CHAPTER: ReadonlySet<number> = new Set([158, 19, 160, 161, 159, 13, 175, 176, 174, 172, 155]);
+
+/** Full-surah recordings the app's server holds ayah timings for; the other Quran.com ones have word timings. */
+const AYAH_TIMED_QF_CHAPTER: ReadonlySet<number> = new Set([155]);
 
 /**
  * Full-surah recordings that the chapter-reciter list leaves out but that the same
@@ -31,33 +26,53 @@ export const UNLISTED_QF_CHAPTER: readonly Reciter[] = [
   { id: 155, name: 'Noreen Siddiq', style: 'ad-Duri', kind: 'chapter', source: 'qf' },
 ];
 
-/** AlQuranCloud ayah editions. */
-export const POPULAR_ALQURAN_CLOUD: ReadonlySet<string> = new Set([
-  'ar.abdullahbasfar',
-  'ar.ahmedajamy',
-  'ar.hudhaify',
-  'ar.mahermuaiqly',
-  'ar.muhammadayyoub',
-  'ar.muhammadjibreel',
-]);
+/** AlQuranCloud ayah editions: the one well-known reciter no word-timed source has. */
+export const POPULAR_ALQURAN_CLOUD: ReadonlySet<string> = new Set(['ar.muhammadjibreel']);
 
-/** mp3quran.net read ids, with the spelling the picker shows (theirs is inconsistent). */
+/**
+ * mp3quran.net read ids, with the spelling the picker shows (theirs is inconsistent). The app's
+ * server adds word timings to every one of these, so all of them work in Word by word.
+ */
 export const POPULAR_MP3QURAN: ReadonlyMap<number, string> = new Map([
-  [30, 'Saad al-Ghamdi'],
   [81, 'Fares Abbad'],
   [86, 'Nasser al-Qatami'],
   [12, 'Idris Abkar'],
   [20, 'Khalid al-Jalil'],
   [62, 'Abdullah al-Juhany'],
-  [217, 'Bandar Baleela'],
   [46, 'Salah Bukhatir'],
   [288, 'Mustafa Ismail'],
   [59, 'Abdullah al-Matrood'],
   [67, 'Abdulmohsen al-Qasim'],
   [43, 'Salah al-Budair'],
-  [76, 'Ali Jaber'],
   [122, 'Mahmoud Ali al-Banna'],
+  [60, 'Abdullah Basfar'],
+  [74, 'Ali al-Hudhaify'],
+  [109, 'Muhammad Ayyub'],
 ]);
+
+type ReciterKey = { id: ReciterId; kind: ReciterKind; source: ReciterSource };
+
+/**
+ * Reciters that moved to a recording with word timings (and Yasser ad-Dossari's number before the
+ * app's server moved to the Quran Foundation API). A pick saved under the old entry carries over.
+ */
+const MOVED_RECITERS: readonly (readonly [ReciterKey, ReciterKey])[] = [
+  [{ id: 97, kind: 'chapter', source: 'qf' }, { id: 174, kind: 'chapter', source: 'qf' }],
+  [{ id: 30, kind: 'chapter', source: 'mp3quran' }, { id: 13, kind: 'chapter', source: 'qf' }],
+  [{ id: 217, kind: 'chapter', source: 'mp3quran' }, { id: 160, kind: 'chapter', source: 'qf' }],
+  [{ id: 76, kind: 'chapter', source: 'mp3quran' }, { id: 158, kind: 'chapter', source: 'qf' }],
+  [{ id: 'ar.ahmedajamy', kind: 'ayah', source: 'alquranCloud' }, { id: 19, kind: 'chapter', source: 'qf' }],
+  [{ id: 'ar.mahermuaiqly', kind: 'ayah', source: 'alquranCloud' }, { id: 159, kind: 'chapter', source: 'qf' }],
+  [{ id: 'ar.abdullahbasfar', kind: 'ayah', source: 'alquranCloud' }, { id: 60, kind: 'chapter', source: 'mp3quran' }],
+  [{ id: 'ar.hudhaify', kind: 'ayah', source: 'alquranCloud' }, { id: 74, kind: 'chapter', source: 'mp3quran' }],
+  [{ id: 'ar.muhammadayyoub', kind: 'ayah', source: 'alquranCloud' }, { id: 109, kind: 'chapter', source: 'mp3quran' }],
+];
+
+/** Where a saved reciter lives now: its replacement if it moved, otherwise itself. */
+export function currentReciterKey(saved: ReciterKey): ReciterKey {
+  const moved = MOVED_RECITERS.find(([from]) => from.id === saved.id && from.kind === saved.kind && from.source === saved.source);
+  return moved ? moved[1] : saved;
+}
 
 /** Whether a saved or listed reciter is still one the picker offers. */
 export function isPopularReciter(id: ReciterId, kind: ReciterKind, source: ReciterSource): boolean {
@@ -74,9 +89,10 @@ export function isPopularReciter(id: ReciterId, kind: ReciterKind, source: Recit
 export type ReciterTiming = 'word' | 'ayah' | 'none';
 
 export function reciterTiming(id: ReciterId, kind: ReciterKind, source: ReciterSource): ReciterTiming {
+  if (source === 'mp3quran') return 'word';
   if (source !== 'qf') return 'ayah';
   if (kind === 'ayah') return 'word';
   if (typeof id !== 'number') return 'none';
-  if (WORD_TIMED_QF_CHAPTER.has(id)) return 'word';
-  return AYAH_TIMED_QF_CHAPTER.has(id) ? 'ayah' : 'none';
+  if (AYAH_TIMED_QF_CHAPTER.has(id)) return 'ayah';
+  return POPULAR_QF_CHAPTER.has(id) ? 'word' : 'none';
 }

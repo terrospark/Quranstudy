@@ -113,13 +113,13 @@ describe('useReciters', () => {
       if (path === '/v1/content/alquran-cloud/reciters') {
         return {
           reciters: [
-            { id: 'ar.abdullahbasfar', name: 'Abdullah Basfar' },
+            { id: 'ar.muhammadjibreel', name: 'Muhammad Jibreel' },
             { id: 'ar.mahermuaiqly', name: 'Maher Al Muaiqly' },
           ],
         };
       }
       if (path === '/v1/content/mp3quran/reciters') {
-        return { reciters: [{ id: 30, name: 'Saad Al Ghamdi', arabic_name: 'سعد الغامدي', style: 'Murattal' }, { id: 999, name: 'Little-known reciter', style: null }] };
+        return { reciters: [{ id: 81, name: 'Fares Abbad', arabic_name: 'فارس عباد', style: 'Murattal' }, { id: 30, name: 'Saad Al Ghamdi', arabic_name: 'سعد الغامدي', style: 'Murattal' }, { id: 999, name: 'Little-known reciter', style: null }] };
       }
       throw new Error(`Unexpected API request: ${path}`);
     });
@@ -130,13 +130,13 @@ describe('useReciters', () => {
     expect(result.current.data?.map(({ id, kind, source }) => [id, kind, source])).toEqual([
       [7, 'ayah', 'qf'],
       [174, 'chapter', 'qf'],
+      [161, 'chapter', 'qf'],
       [172, 'chapter', 'qf'],
       [155, 'chapter', 'qf'],
-      ['ar.abdullahbasfar', 'ayah', 'alquranCloud'],
-      ['ar.mahermuaiqly', 'ayah', 'alquranCloud'],
-      [30, 'chapter', 'mp3quran'],
+      ['ar.muhammadjibreel', 'ayah', 'alquranCloud'],
+      [81, 'chapter', 'mp3quran'],
     ]);
-    expect(qc.getQueryData(['reciters', 'catalog-v5'])).toEqual(result.current.data);
+    expect(qc.getQueryData(['reciters', 'catalog-v6'])).toEqual(result.current.data);
   });
 
   it('keeps the other catalogs when mp3quran.net is unavailable', async () => {

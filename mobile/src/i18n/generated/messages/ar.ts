@@ -810,7 +810,7 @@ const messages: Record<string, string> = {
   "reciterGroupAlQuranCloud": "AlQuranCloud",
   "reciterGroupMp3Quran": "mp3quran.net",
   "mp3QuranRecitation": "سورة كاملة · mp3quran.net",
-  "reciterRights": "حقوق التلاوات محفوظة لقرّائها، وقد يزيلها AlQuranCloud وmp3quran.net عند الطلب.",
+  "reciterRights": "حقوق التلاوات محفوظة لقرّائها، وقد يزيلها AlQuranCloud وmp3quran.net عند الطلب. توقيت الكلمات لتسجيلات mp3quran.net: ‏quran-word-align من Voltaro Studio (CC-BY 4.0).",
   "play": "تشغيل",
   "pause": "إيقاف مؤقت",
   "currentlyOn": "الآن: سورة {surah}",

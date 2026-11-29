@@ -349,6 +349,64 @@ describe('content routes', () => {
     });
   });
 
+  /** mp3quran.net with read 81 (a recording the word-timing dataset covers) and that dataset's file. */
+  const wordUpstream = (words: () => Response) => (req: { url: string }) => {
+    const url = req.url;
+    if (url === 'https://www.mp3quran.net/api/v3/ayat_timing/reads') {
+      return json([{ id: 81, name: 'فارس', rewaya: 'حفص عن عاصم', folder_url: 'https://cdn.mp3quran.net/audio/fares/r81/', soar_count: 114 }]);
+    }
+    if (url.startsWith('https://www.mp3quran.net/api/v3/reciters')) return json({ reciters: [] });
+    if (url === 'https://www.mp3quran.net/api/v3/ayat_timing?surah=1&read=81') {
+      return json([
+        { ayah: 1, start_time: 2000, end_time: 5000 },
+        { ayah: 2, start_time: 5000, end_time: 9000 },
+        { ayah: 3, start_time: 9000, end_time: 12000 },
+      ]);
+    }
+    if (url.startsWith('https://huggingface.co/')) return words();
+    return json({});
+  };
+
+  it('adds word timings to an mp3quran.net surah, skipping an ayah whose words fall outside it', async () => {
+    const { fake } = await setup(
+      wordUpstream(() =>
+        json({
+          '1': [[1, 2100, 2900, 0.9], [2, 2900, 3600, 0.8], ['x', 1, 2, 0.5], [3, 3600, 3500, 0.9]],
+          '2': [[1, 5100, 6000, 0.9], [2, 20000, 21000, 0.9]],
+          '999': [[1, 0, 10, 1]],
+        }),
+      ),
+    );
+    const response = await app.inject('/v1/content/mp3quran/reciters/81/chapters/1');
+    expect(response.statusCode).toBe(200);
+    expect(response.json().audio_file.timestamps).toEqual([
+      { verse_key: '1:1', timestamp_from: 2000, timestamp_to: 5000, segments: [[1, 2100, 2900], [2, 2900, 3600]] },
+      { verse_key: '1:2', timestamp_from: 5000, timestamp_to: 9000, segments: [] },
+      { verse_key: '1:3', timestamp_from: 9000, timestamp_to: 12000, segments: [] },
+    ]);
+    const wordCalls = fake.calls.filter((call) => call.url.startsWith('https://huggingface.co/'));
+    expect(wordCalls.map((call) => call.url)).toEqual([
+      'https://huggingface.co/datasets/voltarostudio/quran-word-timings-mp3quran/resolve/b86d2237f78c6b1b798f56c46e18041a37270ec0/timings/fares-abbad/001.json',
+    ]);
+  });
+
+  it('still serves an mp3quran.net surah with ayah timings when its word timings are unavailable', async () => {
+    await setup(wordUpstream(() => new Response('down', { status: 503 })));
+    const response = await app.inject('/v1/content/mp3quran/reciters/81/chapters/1');
+    expect(response.statusCode).toBe(200);
+    expect(response.json().audio_file.timestamps).toEqual([
+      { verse_key: '1:1', timestamp_from: 2000, timestamp_to: 5000, segments: [] },
+      { verse_key: '1:2', timestamp_from: 5000, timestamp_to: 9000, segments: [] },
+      { verse_key: '1:3', timestamp_from: 9000, timestamp_to: 12000, segments: [] },
+    ]);
+  });
+
+  it('does not look up word timings for a recording the dataset is not used for', async () => {
+    const { fake } = await setup(mp3Upstream);
+    await app.inject('/v1/content/mp3quran/reciters/5/chapters/1');
+    expect(fake.calls.some((call) => call.url.startsWith('https://huggingface.co/'))).toBe(false);
+  });
+
   it.each([
     ['/v1/content/mp3quran/reciters/6/chapters/1', 404],
     ['/v1/content/mp3quran/reciters/8/chapters/1', 404],

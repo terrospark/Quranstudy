@@ -92,6 +92,53 @@ const LOCAL_CHAPTER_TIMINGS: ReadonlyMap<number, ChapterTimings> = new Map(
 const MP3QURAN_AUDIO_HOST = 'cdn.mp3quran.net';
 /** Hafs from Asim, murattal and mujawwad: the reading the app's text and ayah numbers follow. */
 const MP3QURAN_HAFS: ReadonlySet<string> = new Set(['حفص عن عاصم', 'المصحف المجود']);
+
+/**
+ * Word timings for mp3quran.net recordings, from the open quran-word-align dataset by Voltaro Studio
+ * (CC-BY 4.0), pinned to one revision so the data cannot change under the app. Keyed by mp3quran
+ * read id; the value is the dataset's folder for that recording. Its words are numbered like
+ * Quran.com's, and a repeated phrase repeats its numbers, as Quran.com's segments do.
+ */
+const WORD_TIMINGS_BASE =
+  'https://huggingface.co/datasets/voltarostudio/quran-word-timings-mp3quran/resolve/b86d2237f78c6b1b798f56c46e18041a37270ec0/timings';
+const MP3QURAN_WORD_TIMINGS: ReadonlyMap<number, string> = new Map([
+  [81, 'fares-abbad'],
+  [86, 'qatami'],
+  [12, 'abkar'],
+  [20, 'jaleel'],
+  [62, 'juhani'],
+  [46, 'bukhatir'],
+  [288, 'mustafa-ismail-mujawwad'],
+  [59, 'abdullah-matrood'],
+  [67, 'abdulmohsen-qasim'],
+  [43, 'salah-budair'],
+  [122, 'mahmoud-banna-mujawwad'],
+  [60, 'basfar'],
+  [109, 'ayyub'],
+  [74, 'ali-hudhaifi'],
+]);
+
+type WordSegment = [number, number, number];
+
+/** One surah's word timings from the dataset, per ayah number; anything malformed is dropped. */
+function parseWordTimings(body: unknown): Map<number, WordSegment[]> {
+  const out = new Map<number, WordSegment[]>();
+  if (!body || typeof body !== 'object' || Array.isArray(body)) return out;
+  for (const [key, rows] of Object.entries(body as Record<string, unknown>)) {
+    const ayah = Number(key);
+    if (!Number.isInteger(ayah) || ayah < 1 || ayah > 286 || !Array.isArray(rows)) continue;
+    const segments: WordSegment[] = [];
+    for (const row of rows) {
+      if (!Array.isArray(row)) continue;
+      const [word, from, to] = row.map(Number);
+      if (!Number.isInteger(word) || word! < 1 || word! > 200) continue;
+      if (!Number.isFinite(from) || !Number.isFinite(to) || from! < 0 || to! <= from!) continue;
+      segments.push([word!, Math.round(from!), Math.round(to!)]);
+    }
+    if (segments.length > 0) out.set(ayah, segments);
+  }
+  return out;
+}
 interface Mp3QuranRead {
   id: number;
   name: string;
@@ -313,6 +360,27 @@ export async function contentRoutes(app: FastifyInstance, deps: ContentRouteDeps
     return new Map(result.value.map((r) => [r.id, r]));
   }
 
+  /** A recording's word timings for one surah, or none when it has none or the dataset is unreachable. */
+  async function mp3QuranWordTimings(id: number, chapter: number): Promise<Map<number, WordSegment[]>> {
+    const folder = MP3QURAN_WORD_TIMINGS.get(id);
+    if (!folder) return new Map();
+    try {
+      const result = await cache.getOrLoad(`mp3quran:words:${id}:${chapter}`, async () => {
+        const response = await externalFetch(`${WORD_TIMINGS_BASE}/${folder}/${String(chapter).padStart(3, '0')}.json`, {
+          headers: { accept: 'application/json' },
+          signal: AbortSignal.timeout(10_000),
+        });
+        if (!response.ok) throw new Error(`word timings returned ${response.status}`);
+        const parsed = parseWordTimings(await response.json());
+        if (parsed.size === 0) throw new Error('No word timings');
+        return [...parsed.entries()];
+      });
+      return new Map(result.value);
+    } catch {
+      return new Map();
+    }
+  }
+
   async function cachedMp3Quran(reply: FastifyReply, load: () => Promise<unknown>) {
     try {
       const value = await load();
@@ -361,10 +429,17 @@ export async function contentRoutes(app: FastifyInstance, deps: ContentRouteDeps
         if (timestamps.length === 0) throw new Error('No mp3quran timings');
         return timestamps;
       });
+      // Word timings are an extra: without them the surah still plays and follows ayah by ayah.
+      const words = await mp3QuranWordTimings(id, chapter);
       return {
         audio_file: {
           audio_url: new URL(`${String(chapter).padStart(3, '0')}.mp3`, read.folder).toString(),
-          timestamps: timing.value,
+          timestamps: timing.value.map((t) => {
+            const segments = words.get(Number(t.verse_key.split(':')[1]));
+            // Words placed outside their own ayah would light up while another ayah is recited.
+            const fits = segments?.every(([, from, to]) => from >= t.timestamp_from - 500 && to <= t.timestamp_to + 500);
+            return segments && fits ? { ...t, segments } : t;
+          }),
         },
       };
     });
