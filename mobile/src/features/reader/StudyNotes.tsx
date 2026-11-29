@@ -11,7 +11,7 @@ export function ThreadHint({ color }: { color?: string }) {
   if (seen) return null;
   return (
     <View style={styles.hint}>
-      <Text style={[styles.text, { color: color ?? j.soft }]}>{copy.rootThreadIntro}</Text>
+      <Text style={[styles.text, { color: color ?? j.soft }]}>{copy.studyHint}</Text>
     </View>
   );
 }

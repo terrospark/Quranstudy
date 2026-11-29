@@ -14,17 +14,21 @@ export interface WordGeometry {
   translitLine: number;
   glossFont: number;
   glossLine: number;
-  glossLines: 2;
+  glossLines: number;
   cellHeight: number;
   glossMaxWidth: number;
 }
 
-const ARABIC_BASE = 27;
-const GLOSS_FONT = 12.5;
-const GLOSS_LINE = 16;
-const GLOSS_LINES = 2;
-const CELL_PADDING = 8;
-const GLOSS_MAX_WIDTH = 110;
+// Sized for someone still learning the letters: Arabic large enough to see every vowel mark,
+// and room for a meaning to run to three lines rather than being cut off.
+const ARABIC_BASE = 30;
+const GLOSS_FONT = 14;
+const GLOSS_LINE = 19;
+const GLOSS_LINES = 3;
+const TRANSLIT_FONT = 13;
+const TRANSLIT_LINE = 18;
+const CELL_PADDING = 10;
+const GLOSS_MAX_WIDTH = 112;
 /** The system text size counts up to this; beyond it the reader's own control takes over. */
 export const SYSTEM_SCALE_CAP = MAX_FONT_SCALE;
 
@@ -57,8 +61,8 @@ export function wordGeometry(
   const face = arabicFace(script);
   const arabicFont = ARABIC_BASE * fontScale * sys * face.sizeFactor;
   const arabicLine = arabicFont * face.lineRatio;
-  const translitFont = 11 * sys * tScale;
-  const translitLine = 15 * sys * tScale;
+  const translitFont = TRANSLIT_FONT * sys * tScale;
+  const translitLine = TRANSLIT_LINE * sys * tScale;
   const glossFont = GLOSS_FONT * sys * tScale;
   const glossLine = GLOSS_LINE * sys * tScale;
   return {

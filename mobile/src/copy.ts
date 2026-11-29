@@ -723,9 +723,21 @@ export const copy = Object.freeze({
   get noRoot() {
     return t("noRoot");
   },
-  get rootThreadIntro() {
-    return t("rootThreadIntro");
+  get studyHint() {
+    return t("studyHint");
   },
+  ayahLabel: (n: number) => t("ayahLabel", { n }),
+  get wordMore() {
+    return t("wordMore");
+  },
+  wordMoreLabel: (word: string) => t("wordMoreLabel", { word }),
+  get wordTapAgain() {
+    return t("wordTapAgain");
+  },
+  get wordFocusClose() {
+    return t("wordFocusClose");
+  },
+  knownSummary: (n: number, total: number) => t("knownSummary", { n, total }),
   get rootThreadHint() {
     return t("rootThreadHint");
   },

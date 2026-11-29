@@ -18,7 +18,7 @@ import { useReaderSettings, type HighlightStyle, type Script } from './readerSet
 import { threadTint, useRootThread, useThreadedLocations } from './rootThread';
 import type { TafsirReadingStyle } from '../../theme/readingStyles';
 import { readingStyleColors } from '../../theme/readingStyles';
-import { blend, withAlpha } from '../../theme/contrast';
+import { blend, contrast, withAlpha } from '../../theme/contrast';
 import { arabicFace, wordText } from './script';
 import { nastaliqText } from './MushafLines';
 import { parseTajweed, tajweedColour } from './tajweed';
@@ -73,6 +73,8 @@ interface WordCellProps {
   pronounceOnTap: boolean;
   textColor: string;
   mutedColor: string;
+  /** How the word sounds is set in the page's accent, so the eye learns where to look for it. */
+  soundColor: string;
   tajweed: boolean;
   readerStyle: TafsirReadingStyle;
   readerBackground: string;
@@ -88,10 +90,11 @@ interface WordCellProps {
  * Memoised with stable props: a recitation tick changes `active` on two cells (the word that stops
  * and the one that starts), and only those two re-render, not every word of a long ayah.
  */
-const WordCell = memo(function WordCell({ word, verseKey, script, active, g, fadeMs, hl, showGloss, showTransliteration, recallMode, pronounceOnTap, textColor, mutedColor, tajweed, readerStyle, readerBackground, highlightStyle, known, threaded, mark }: WordCellProps) {
+const WordCell = memo(function WordCell({ word, verseKey, script, active, g, fadeMs, hl, showGloss, showTransliteration, recallMode, pronounceOnTap, textColor, mutedColor, soundColor, tajweed, readerStyle, readerBackground, highlightStyle, known, threaded, mark }: WordCellProps) {
   const j = useJariya();
   // Only a lit word asks whether it is the touched one, so a touch that lights nothing re-renders no cell.
   const threadOrigin = useRootThread((s) => threaded && s.loc === word.location);
+  const opened = useRootThread((s) => s.loc === word.location);
   const voiceSelected = useVoiceWordSelection((state) => state.location === word.location);
   const highlighted = active || voiceSelected;
   const face = arabicFace(script);
@@ -140,8 +143,13 @@ const WordCell = memo(function WordCell({ word, verseKey, script, active, g, fad
       return;
     }
     if (word.audioUrl) void usePlayer.getState().playWord(word.audioUrl);
+    // The first tap plays the word and opens it below the ayah; a tap on the open word goes deeper.
+    if (useRootThread.getState().loc === word.location) {
+      router.push(`/reader/word?loc=${word.location}`);
+      return;
+    }
+    void haptics.tick();
     useRootThread.getState().touch(word.location);
-    router.push(`/reader/word?loc=${word.location}`);
   };
   const onLongPress = () => {
     if (pronounceOnTap) {
@@ -156,18 +164,15 @@ const WordCell = memo(function WordCell({ word, verseKey, script, active, g, fad
     : threaded
       ? threadTint(j, readerBackground, threadOrigin)
       : known
-        ? 'rgba(16, 163, 107, 0.06)'
+        ? 'rgba(16, 163, 107, 0.08)'
         : hl.clear;
-  const cellBorder = known
-    ? 'rgba(16, 163, 107, 0.32)'
-    : withAlpha(mutedColor, 0.14);
 
   return (
     <Pressable
       ref={cell as never}
       accessibilityRole="button"
       accessibilityLabel={`${word.transliteration.text}: ${maskGloss ? 'Tap to reveal meaning' : word.translation.text}${known ? `, ${copy.knownWord}` : ''}`}
-      accessibilityHint={threaded && !threadOrigin ? copy.rootThreadHint : undefined}
+      accessibilityHint={opened && !recallMode && !pronounceOnTap ? copy.wordTapAgain : threaded && !threadOrigin ? copy.rootThreadHint : undefined}
       unstable_pressDelay={60}
       onPress={(event) => { event.stopPropagation(); onPress(); }}
       onLongPress={(event) => { event.stopPropagation(); onLongPress(); }}
@@ -179,12 +184,7 @@ const WordCell = memo(function WordCell({ word, verseKey, script, active, g, fad
       {/* A plain view: a colour transition on every word made scrolling stutter. */}
       <View
         testID={`word-${word.location}`}
-        style={[
-          styles.word,
-          (showGloss || known) && styles.wordWithGloss,
-          (showGloss || known) && { borderColor: cellBorder },
-          { height: g.cellHeight, backgroundColor: cellBg },
-        ]}
+        style={[styles.word, { height: g.cellHeight, backgroundColor: cellBg }]}
       >
         <Text
           accessibilityLanguage="ar"
@@ -221,7 +221,7 @@ const WordCell = memo(function WordCell({ word, verseKey, script, active, g, fad
             numberOfLines={1}
             style={[
               styles.translit,
-              { maxWidth: g.glossMaxWidth, fontSize: g.translitFont, lineHeight: g.translitLine, height: g.translitLine, color: highlighted ? hl.accent : mutedColor },
+              { maxWidth: g.glossMaxWidth, fontSize: g.translitFont, lineHeight: g.translitLine, height: g.translitLine, color: highlighted ? hl.accent : soundColor },
             ]}
           >
             {word.transliteration.text}
@@ -412,6 +412,7 @@ export const VerseTile = memo(function VerseTile({
         pronounceOnTap={pronounceOnTap}
         textColor={wordTextColor}
         mutedColor={glossMutedColor}
+        soundColor={readerColors.accent}
         tajweed={tajweed}
         readerStyle={readerStyle}
         readerBackground={readerColors.background}
@@ -470,8 +471,12 @@ export const VerseTile = memo(function VerseTile({
           <View style={[styles.ayahHeader, { borderBottomColor: withAlpha(wordTextColor, 0.08) }]}>
             <View style={styles.ayahHeaderLeft}>
               <View style={[styles.verseKeyPill, { backgroundColor: withAlpha(hl.accent, 0.12) }]}>
-                <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.verseKeyText, { color: active ? hl.accent : wordTextColor }]}>
-                  {verse.verseKey}
+                <Text
+                  maxFontSizeMultiplier={MAX_FONT_SCALE}
+                  accessibilityLabel={verse.verseKey}
+                  style={[styles.verseKeyText, { color: active ? hl.accent : wordTextColor }]}
+                >
+                  {copy.ayahLabel(verse.verseNumber)}
                 </Text>
               </View>
               {hifzMemoStatus !== 'new' && (
@@ -498,7 +503,7 @@ export const VerseTile = memo(function VerseTile({
                       { color: hifzMemoStatus === 'memorized' ? '#10A36B' : '#D4A017' },
                     ]}
                   >
-                    {hifzMemoStatus === 'memorized' ? 'Memorized ✓' : 'Learning'}
+                    {copy.hifzStageChip(hifzMemoStatus)}
                   </Text>
                 </Pressable>
               )}
@@ -590,6 +595,16 @@ export const VerseTile = memo(function VerseTile({
             )}
           </View>
         </View>
+          <WordFocus
+            verseKey={verse.verseKey}
+            words={words}
+            script={script}
+            textColor={wordTextColor}
+            mutedColor={glossMutedColor}
+            accent={readerColors.accent}
+            fontScale={fontScale}
+            translationScale={translationScale}
+          />
           {showTranslation && (
             <AyahStudy
               verseKey={verse.verseKey}
@@ -609,6 +624,89 @@ export const VerseTile = memo(function VerseTile({
 
 const NO_KNOWN_LOCATIONS: ReadonlySet<string> = new Set();
 const EMPTY_MUSHAF_MAP: ReadonlyMap<string, MushafHighlightColour> = new Map();
+
+/**
+ * The word the learner tapped, opened under its ayah: the word large, how it sounds, and what it
+ * means, with the way into its root and grammar. One word is open at a time across the reader.
+ */
+function WordFocus({ verseKey, words, script, textColor, mutedColor, accent, fontScale, translationScale }: {
+  verseKey: string;
+  words: Word[];
+  script: Script;
+  textColor: string;
+  mutedColor: string;
+  accent: string;
+  fontScale: number;
+  translationScale: number;
+}) {
+  const loc = useRootThread((s) => (s.loc?.startsWith(`${verseKey}:`) ? s.loc : null));
+  const word = loc ? words.find((w) => w.location === loc) : undefined;
+  if (!word) return null;
+  const face = arabicFace(script);
+  const arabic = script === 'indopak' ? nastaliqText(wordText(word, script)) : wordText(word, script);
+  const arabicSize = 40 * Math.min(Math.max(fontScale, 0.85), 1.4) * face.sizeFactor;
+  const t = Math.min(Math.max(translationScale, 0.75), 1.6);
+  const sound = word.transliteration?.text;
+  const meaning = word.translation?.text;
+  return (
+    <View testID={`word-focus-${verseKey}`} accessibilityLiveRegion="polite" style={[styles.focus, { backgroundColor: withAlpha(accent, 0.07) }]}>
+      <View style={styles.focusText}>
+        {!!meaning && (
+          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.focusMeaning, { color: textColor, fontSize: 20 * t, lineHeight: 26 * t }]}>
+            {meaning}
+          </Text>
+        )}
+        {!!sound && (
+          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.focusSound, { color: accent, fontSize: 15 * t, lineHeight: 21 * t }]}>
+            {sound}
+          </Text>
+        )}
+        <View style={styles.focusActions}>
+          {!!word.audioUrl && (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={copy.wordPathPlay}
+              hitSlop={8}
+              onPress={() => void usePlayer.getState().playWord(word.audioUrl!)}
+              style={[styles.focusButton, { borderColor: withAlpha(accent, 0.35) }]}
+            >
+              <Icon name="sound" size={18} color={accent} />
+            </Pressable>
+          )}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={copy.wordMoreLabel(sound || arabic)}
+            onPress={() => router.push(`/reader/word?loc=${word.location}`)}
+            style={[styles.focusMore, { backgroundColor: accent }]}
+          >
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.focusMoreText, { color: readableOn(accent) }]}>{copy.wordMore}</Text>
+          </Pressable>
+        </View>
+      </View>
+      <Text
+        allowFontScaling={false}
+        accessibilityLanguage="ar"
+        style={{ fontFamily: face.family, fontSize: arabicSize, lineHeight: arabicSize * face.lineRatio, color: textColor, writingDirection: 'rtl' }}
+      >
+        {arabic}
+      </Text>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={copy.wordFocusClose}
+        hitSlop={10}
+        onPress={() => useRootThread.getState().clear()}
+        style={styles.focusClose}
+      >
+        <Icon name="close" size={16} color={mutedColor} />
+      </Pressable>
+    </View>
+  );
+}
+
+/** White or ink, whichever reads on the accent. */
+function readableOn(bg: string): string {
+  return contrast('#FFFFFF', bg) >= 4.5 ? '#FFFFFF' : '#141A33';
+}
 
 function KnownWordLocations({
   verseKey,
@@ -633,7 +731,7 @@ function KnownWordLocations({
           <View style={styles.knownSummaryPill}>
             <View style={styles.knownSummaryDot} />
             <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.knownSummaryText}>
-              {`${locations.size}/${totalWords} known`}
+              {copy.knownSummary(locations.size, totalWords)}
             </Text>
           </View>
         </View>
@@ -698,11 +796,21 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  wrap: { flexDirection: 'row-reverse', flexWrap: 'wrap', alignItems: 'center', columnGap: 10, rowGap: 10 },
+  // Words sit apart as open columns: the gap between them is what groups each word with its sound and meaning.
+  wrap: { flexDirection: 'row-reverse', flexWrap: 'wrap', alignItems: 'flex-start', columnGap: 14, rowGap: 18 },
+  focus: { flexDirection: 'row', alignItems: 'center', gap: 16, borderRadius: 16, paddingVertical: 14, paddingLeft: 16, paddingRight: 36 },
+  focusText: { flex: 1, gap: 4 },
+  focusMeaning: { fontFamily: 'Inter-SemiBold' },
+  focusSound: { fontFamily: 'Inter-Medium', fontStyle: 'italic' },
+  focusActions: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 8 },
+  focusButton: { width: 40, height: 40, borderRadius: 20, borderWidth: StyleSheet.hairlineWidth * 2, alignItems: 'center', justifyContent: 'center' },
+  focusMore: { minHeight: 40, paddingHorizontal: 18, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
+  focusMoreText: { fontFamily: 'Inter-SemiBold', fontSize: 15 },
+  focusClose: { position: 'absolute', top: 8, right: 8, width: 28, height: 28, alignItems: 'center', justifyContent: 'center' },
   markedWord: { borderRadius: 12 },
   wordPressed: { opacity: 0.72, transform: [{ scale: 0.97 }] },
   markedBand: { borderWidth: 1 },
-  word: { minWidth: 48, borderRadius: 12, paddingHorizontal: 6, paddingBottom: 4, alignItems: 'center' },
+  word: { minWidth: 52, borderRadius: 14, paddingHorizontal: 8, paddingBottom: 4, alignItems: 'center' },
   wordWithGloss: { borderWidth: StyleSheet.hairlineWidth },
   knownDot: { position: 'absolute', top: 3, right: 3, width: 5, height: 5, borderRadius: 3, backgroundColor: '#718b78' },
   arabic: { fontFamily: 'AmiriQuran', writingDirection: 'rtl', textAlign: 'center' },

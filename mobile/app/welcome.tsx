@@ -45,6 +45,8 @@ export default function Welcome() {
     if (audience) useWelcome.getState().complete(audience, level);
     else useWelcome.getState().skip();
     if (layout) useReaderSettings.getState().setLayout(layout);
+    // Someone still learning the letters needs to see how each word sounds from the first page.
+    if (level === 'beginner') useReaderSettings.getState().setShowTransliteration(true);
     router.replace('/today');
     if (href !== '/today') router.push(href as never);
   };

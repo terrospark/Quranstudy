@@ -165,13 +165,16 @@ describe('a playback tick in a long ayah', () => {
 });
 
 describe('a word tap', () => {
-  it('opens the sheet and plays the word without re-rendering the ayah', async () => {
+  it('plays and opens the word without re-rendering the ayah, then opens the sheet', async () => {
     usePlayer.setState({ chapter: null, verseKey: null, word: null, playing: false });
     await render(wrap(<ReaderScreen chapter={2} />));
     (wordText as jest.Mock).mockClear();
     await fireEvent.press(screen.getByText('w2:2:5'));
-    expect(router.push).toHaveBeenCalledWith('/reader/word?loc=2:2:5');
     expect(actions.playWord).toHaveBeenCalledWith('https://audio/2:2:5.mp3');
-    expect(cellRenders()).toBe(0);
+    expect(screen.getByTestId('word-focus-2:2')).toBeTruthy();
+    // Only the tapped cell (now marked as opened) and its panel draw Arabic; the rest stay as they were.
+    expect(cellRenders()).toBe(2);
+    await fireEvent.press(screen.getByTestId('word-2:2:5'));
+    expect(router.push).toHaveBeenCalledWith('/reader/word?loc=2:2:5');
   });
 });

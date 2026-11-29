@@ -58,14 +58,14 @@ describe('root threads', () => {
     await render(tile());
     const resting = bg('1:5:2');
     await fireEvent.press(cell(1));
-    expect(router.push).toHaveBeenCalledWith('/reader/word?loc=1:5:1');
+    expect(router.push).not.toHaveBeenCalled();
     expect(bg('1:5:1')).not.toBe(resting);
     expect(bg('1:5:3')).not.toBe(resting);
     expect(bg('1:5:2')).toBe(resting);
     expect(screen.getByLabelText('w3: gloss 3').props.accessibilityHint).toBe(copy.rootThreadHint);
     expect(screen.getByLabelText('w2: gloss 2').props.accessibilityHint).toBeUndefined();
-    // The touched word is the origin, not a relative of itself.
-    expect(screen.getByLabelText('w1: gloss 1').props.accessibilityHint).toBeUndefined();
+    // The touched word is the origin, not a relative of itself: its hint says a second tap opens more.
+    expect(screen.getByLabelText('w1: gloss 1').props.accessibilityHint).toBe(copy.wordTapAgain);
     expect(bg('1:5:1')).not.toBe(bg('1:5:3'));
   });
 
@@ -85,21 +85,32 @@ describe('root threads', () => {
     await render(tile());
     const resting = bg('1:5:2');
     await fireEvent.press(cell(1));
-    expect(router.push).toHaveBeenCalledWith('/reader/word?loc=1:5:1');
     expect(bg('1:5:1')).toBe(resting);
     expect(bg('1:5:3')).toBe(resting);
     expect(screen.queryByRole('alert')).toBeNull();
     expect(screen.queryByText(copy.retry)).toBeNull();
   });
 
-  it('touching the same word again clears the thread', async () => {
+  it('touching the open word again opens its word sheet; closing the word clears the thread', async () => {
     await render(tile());
     const resting = bg('1:5:2');
     await fireEvent.press(cell(1));
     expect(useRootThread.getState().loc).toBe('1:5:1');
+    expect(screen.getByTestId('word-focus-1:5')).toBeTruthy();
     await fireEvent.press(cell(1));
+    expect(router.push).toHaveBeenCalledWith('/reader/word?loc=1:5:1');
+    expect(useRootThread.getState().loc).toBe('1:5:1');
+    await fireEvent.press(screen.getByRole('button', { name: copy.wordFocusClose }));
     expect(useRootThread.getState().loc).toBeNull();
+    expect(screen.queryByTestId('word-focus-1:5')).toBeNull();
     expect(bg('1:5:3')).toBe(resting);
+  });
+
+  it('the open word offers More, which opens its word sheet', async () => {
+    await render(tile());
+    await fireEvent.press(cell(2));
+    await fireEvent.press(screen.getByRole('button', { name: copy.wordMoreLabel('w2') }));
+    expect(router.push).toHaveBeenCalledWith('/reader/word?loc=1:5:2');
   });
 
   it('touching another word moves the thread, and the first touch retires the hint', async () => {

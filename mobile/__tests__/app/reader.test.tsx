@@ -108,7 +108,9 @@ it('opens a surah with its basmala heading and remembers it', async () => {
 
 it('opens the word sheet route with the word from the cached verses', async () => {
   await renderRouter(routes, { initialUrl: '/reader/2' });
-  await fireEvent.press(await until(() => screen.getByText('ذَٰلِكَ')));
+  // The first tap plays the word and opens it in place; the second opens its sheet.
+  await fireEvent.press(await until(() => screen.getByTestId('word-2:2:1')));
+  await fireEvent.press(screen.getByTestId('word-2:2:1'));
   expect(await until(() => screen.getByText('tr-That'))).toBeTruthy();
   // The word file is named from the word's location, whatever QF's audio_url says.
   expect(wordEngine.load).toHaveBeenCalledWith('https://audio/wbw/002_002_001.mp3');

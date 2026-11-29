@@ -63,7 +63,7 @@ describe('word cell geometry (the iPhone overlap fix)', () => {
       expect(screen.getByText('بِسْمِ').props.accessibilityLanguage).toBe('ar');
       const g = wordGeometry(1, 1.3);
       expect(StyleSheet.flatten(screen.getByTestId('word-1:1:1').props.style).height).toBeCloseTo(g.cellHeight);
-      expect(StyleSheet.flatten(screen.getByText('In (the) name').props.style).fontSize).toBeCloseTo(12.5 * 1.3);
+      expect(StyleSheet.flatten(screen.getByText('In (the) name').props.style).fontSize).toBeCloseTo(14 * 1.3);
     } finally {
       spy.mockRestore();
     }
@@ -79,13 +79,13 @@ describe('word cell geometry (the iPhone overlap fix)', () => {
     expect(screen.getByText('بِسْمِ').props.numberOfLines).toBe(1);
   });
 
-  it('the gloss holds two lines and does not follow Dynamic Type', async () => {
+  it('the gloss holds three lines and does not follow Dynamic Type', async () => {
     await render(<VerseTile verse={verse} fontScale={1} showTranslation={false} dailyPortion="none" fadeMs={0} onMarkDone={noop} />);
     const gloss = screen.getByText('In (the) name');
-    expect(gloss.props.numberOfLines).toBe(2);
+    expect(gloss.props.numberOfLines).toBe(3);
     expect(gloss.props.maxFontSizeMultiplier).toBe(1);
     const g = wordGeometry(1, PixelRatio.getFontScale());
-    expect(StyleSheet.flatten(gloss.props.style).height).toBeCloseTo(g.glossLine * 2);
+    expect(StyleSheet.flatten(gloss.props.style).height).toBeCloseTo(g.glossLine * 3);
   });
 
   it('hides the gloss and removes its reserved height when word meanings are off', async () => {

@@ -378,10 +378,13 @@ describe('reader screen', () => {
     expect(useReaderPosition.getState().lastReaderPath).toBe('/reader/1');
   });
 
-  it('plays the word and opens the word sheet when a word is pressed', async () => {
+  it('plays a pressed word and opens it under its ayah; pressing it again opens the word sheet', async () => {
     await render(wrap(<ReaderScreen chapter={1} />));
     await fireEvent.press(screen.getByText('ٱللَّهِ'));
     expect(actions.playWord).toHaveBeenCalledWith('https://audio/1:1:2.mp3');
+    expect(router.push).not.toHaveBeenCalled();
+    expect(screen.getByTestId('word-focus-1:1')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('word-1:1:2'));
     expect(router.push).toHaveBeenCalledWith('/reader/word?loc=1:1:2');
   });
 
@@ -867,20 +870,20 @@ describe('distraction-free reader chrome', () => {
     await act(async () => { await Promise.resolve(); });
     await fireEvent.press(screen.getByTestId('word-1:1:1'));
     expect(screen.getByTestId('reader-header-chrome').props.pointerEvents).toBe('box-none');
-    expect(router.push).toHaveBeenCalledWith('/reader/word?loc=1:1:1');
+    expect(screen.getByTestId('word-focus-1:1')).toBeTruthy();
   });
 
   it('the hint shows above the first ayah until a word is touched, then never again', async () => {
     useReaderSettings.setState({ threadHintSeen: false });
     await render(wrap(<ReaderScreen chapter={1} />));
     await act(async () => { await Promise.resolve(); });
-    expect(screen.getByText(copy.rootThreadIntro)).toBeTruthy();
+    expect(screen.getByText(copy.studyHint)).toBeTruthy();
     await fireEvent.press(screen.getByTestId('word-1:1:1'));
-    expect(screen.queryByText(copy.rootThreadIntro)).toBeNull();
+    expect(screen.queryByText(copy.studyHint)).toBeNull();
     expect(useReaderSettings.getState().threadHintSeen).toBe(true);
     await screen.unmount();
     await render(wrap(<ReaderScreen chapter={1} />));
-    expect(screen.queryByText(copy.rootThreadIntro)).toBeNull();
+    expect(screen.queryByText(copy.studyHint)).toBeNull();
   });
 
   it('the credit names the translation the API returned, with footnote markup stripped', async () => {
@@ -910,13 +913,13 @@ describe('distraction-free reader chrome', () => {
     useReaderSettings.setState({ threadHintSeen: false, layout: 'mushaf' });
     (useVersesByPage as jest.Mock).mockImplementation(pagesFrom(verses));
     await render(wrap(<ReaderScreen chapter={1} />));
-    expect(screen.queryByText(copy.rootThreadIntro)).toBeNull();
+    expect(screen.queryByText(copy.studyHint)).toBeNull();
     expect(screen.queryByText(copy.creditWordsAndRoots, { exact: false })).toBeNull();
     await screen.unmount();
     useReaderSettings.setState({ layout: 'freeroam' });
     (useVersesByPage as jest.Mock).mockImplementation(onEveryPage(verses, 1));
     await render(wrap(<ReaderScreen chapter={1} />));
-    expect(screen.queryByText(copy.rootThreadIntro)).toBeNull();
+    expect(screen.queryByText(copy.studyHint)).toBeNull();
     expect(screen.queryByText(copy.creditWordsAndRoots, { exact: false })).toBeNull();
   });
 
