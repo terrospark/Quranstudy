@@ -6,7 +6,10 @@ import { useCelebration, useLearner } from './learner';
 import { usePlayback } from './playback';
 import { usePlayRange } from './playRange';
 import { useReaderPosition } from './readerPosition';
+import { GUEST_OWNER, switchPersonalScope } from './personalScope';
 import { useBookmarks } from './bookmarks';
+import { useUserHighlights } from '../features/reader/userHighlights';
+import { useMushafHighlights } from '../features/reader/mushafHighlights';
 import { useChildDevice } from './childDevice';
 import { useSleepTimer } from '../audio/sleepTimer';
 import { clearQuranLockLocal } from '../features/quranLock/clearLocal';
@@ -30,6 +33,13 @@ export function resetSignedOutState(opts: { accountDeleted?: boolean } = {}): vo
   usePlayRange.getState().reset();
   useDailySession.getState().clear();
   useReaderPosition.setState({ lastReaderPath: null, lastReaderPaths: {} });
-  useBookmarks.getState().clear();
+  if (opts.accountDeleted) {
+    // A deleted account takes its marks with it; anyone else's on the phone stay.
+    useBookmarks.getState().clear();
+    useUserHighlights.setState(useUserHighlights.getInitialState(), true);
+    useMushafHighlights.getState().clear();
+  }
+  // Bookmarks and highlights stay saved for the person who signed out; the phone shows the guest's.
+  void switchPersonalScope(GUEST_OWNER);
   useChildDevice.getState().set(null);
 }

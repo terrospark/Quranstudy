@@ -8,6 +8,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { queryClient } from '../src/api/queryClient';
 import { useQuranLockSync } from '../src/features/quranLock/useQuranLockSync';
 import { useOutboxDrain } from '../src/sync/useOutboxDrain';
+import { usePersonalScope } from '../src/state/usePersonalScope';
 import { introShown, markIntroShown } from '../src/state/intro';
 import { useIsChildDevice } from '../src/state/childDevice';
 import { useSession } from '../src/state/session';
@@ -45,6 +46,7 @@ function Gate() {
   // Drain durably-queued offline writes when the app resumes. No UI badge yet —
   // the count is available here if one is wanted later.
   useOutboxDrain(!!session);
+  usePersonalScope(!!session, loading);
   // On a child's phone, keep the Quran Lock config in step with the server.
   useQuranLockSync();
   // Every screen re-reads `copy` when the Interface Language changes: the Stack remounts.
