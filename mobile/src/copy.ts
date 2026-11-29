@@ -1290,23 +1290,10 @@ export const copy = Object.freeze({
   get reciterCurrent() {
     return t("reciterCurrent");
   },
-  get reciterGroupQf() {
-    return t("reciterGroupQf");
-  },
-  get reciterGroupAlQuranCloud() {
-    return t("reciterGroupAlQuranCloud");
-  },
-  get reciterGroupMp3Quran() {
-    return t("reciterGroupMp3Quran");
-  },
-  get mp3QuranRecitation() {
-    return t("mp3QuranRecitation");
-  },
   get reciterRights() {
     return t("reciterRights");
   },
   reciterNoMatch: (query: string) => t("reciterNoMatch", { query }),
-  reciterCount: (n: number) => t("reciterCount", { n }),
   get readTitle() {
     return t("readTitle");
   },
@@ -2043,17 +2030,20 @@ export const copy = Object.freeze({
   get reciterUntimed() {
     return t("reciterUntimed");
   },
+  get reciterTimedWords() {
+    return t("reciterTimedWords");
+  },
+  get reciterTimedAyahs() {
+    return t("reciterTimedAyahs");
+  },
+  get reciterStyleStandard() {
+    return t("reciterStyleStandard");
+  },
   get followRecitation() {
     return t("followRecitation");
   },
   get followRecitationHint() {
     return t("followRecitationHint");
-  },
-  get fullSurahAudio() {
-    return t("fullSurahAudio");
-  },
-  get alQuranCloudRecitation() {
-    return t("alQuranCloudRecitation");
   },
   get alQuranCloudRights() {
     return t("alQuranCloudRights");

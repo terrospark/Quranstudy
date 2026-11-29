@@ -1,5 +1,5 @@
 import type { Reciter } from '../../../api/types';
-import { currentReciter, foldForSearch, groupReciters, reciterDetail } from '../reciterCatalog';
+import { currentReciter, foldForSearch, groupPeople, styleLabel } from '../reciterCatalog';
 
 const r = (id: Reciter['id'], name: string, source: Reciter['source'], kind: Reciter['kind'] = 'ayah', style: string | null = null): Reciter => ({
   id, name, source, kind, style,
@@ -8,10 +8,10 @@ const all = [
   r(5, 'Ahmad Al-Ajmy', 'mp3quran', 'chapter', 'Murattal'),
   r(7, 'Mishari Rashid al-Afasy', 'qf'),
   r('ar.abdullahbasfar', 'Abdullah Basfar', 'alquranCloud'),
-  r(97, 'Yasser ad-Dussary', 'qf', 'chapter', 'Murattal'),
-  r(12, 'سعود الشُّرَيم', 'mp3quran', 'chapter'),
+  r(9, 'Mohamed Siddiq al-Minshawi', 'qf', 'ayah', 'Murattal'),
+  r(8, 'Mohamed Siddiq al-Minshawi', 'qf', 'ayah', 'Mujawwad'),
+  r(77, 'سعود الشُّرَيم', 'mp3quran', 'chapter'),
 ];
-const labels = { alQuranCloud: 'AlQuran Cloud', mp3Quran: 'mp3quran.net', fullSurah: 'Full surah' };
 
 describe('foldForSearch', () => {
   it('drops case, accents, Arabic vowels, hamza seats and apostrophes', () => {
@@ -21,21 +21,28 @@ describe('foldForSearch', () => {
   });
 });
 
-describe('groupReciters', () => {
-  it('groups every reciter by source in a fixed order when there is no query', () => {
-    const groups = groupReciters(all, '');
-    expect(groups.map((g) => [g.source, g.reciters.length])).toEqual([['qf', 2], ['alquranCloud', 1], ['mp3quran', 2]]);
+describe('groupPeople', () => {
+  it('lists each person once, in alphabetical order, with all their recordings', () => {
+    const people = groupPeople(all, '');
+    expect(people.map((p) => [p.name, p.recordings.length])).toEqual([
+      ['Abdullah Basfar', 1],
+      ['Ahmad Al-Ajmy', 1],
+      ['Mishari Rashid al-Afasy', 1],
+      ['Mohamed Siddiq al-Minshawi', 2],
+      ['سعود الشُّرَيم', 1],
+    ]);
   });
 
-  it('matches every word of the query in the name or style, ignoring vowels', () => {
-    expect(groupReciters(all, 'murattal').flatMap((g) => g.reciters.map((x) => x.id))).toEqual([97, 5]);
-    expect(groupReciters(all, 'rashid afasy').flatMap((g) => g.reciters.map((x) => x.id))).toEqual([7]);
-    expect(groupReciters(all, 'الشريم').flatMap((g) => g.reciters.map((x) => x.id))).toEqual([12]);
+  it('carries the Arabic name of a known reciter', () => {
+    expect(groupPeople(all, 'minshawi')[0].arabic).toBe('محمد صديق المنشاوي');
   });
 
-  it('drops groups with no match, and returns nothing for a query no one matches', () => {
-    expect(groupReciters(all, 'basfar').map((g) => g.source)).toEqual(['alquranCloud']);
-    expect(groupReciters(all, 'zzz')).toEqual([]);
+  it('matches every word of the query in the name, the Arabic name or the style, ignoring vowels', () => {
+    expect(groupPeople(all, 'mujawwad').map((p) => p.name)).toEqual(['Mohamed Siddiq al-Minshawi']);
+    expect(groupPeople(all, 'rashid afasy').map((p) => p.name)).toEqual(['Mishari Rashid al-Afasy']);
+    expect(groupPeople(all, 'الشريم').map((p) => p.name)).toEqual(['سعود الشُّرَيم']);
+    expect(groupPeople(all, 'العفاسي').map((p) => p.name)).toEqual(['Mishari Rashid al-Afasy']);
+    expect(groupPeople(all, 'zzz')).toEqual([]);
   });
 });
 
@@ -46,11 +53,13 @@ describe('currentReciter', () => {
   });
 });
 
-describe('reciterDetail', () => {
-  it('names the style and where whole-surah or outside audio comes from', () => {
-    expect(reciterDetail(all[0], labels)).toBe('Murattal · mp3quran.net');
-    expect(reciterDetail(all[2], labels)).toBe('AlQuran Cloud');
-    expect(reciterDetail(all[3], labels)).toBe('Murattal · Full surah');
-    expect(reciterDetail(all[1], labels)).toBeNull();
+describe('styleLabel', () => {
+  it('names murattal, mujawwad and teaching recordings plainly, and keeps any other style', () => {
+    expect(styleLabel('Almusshaf Al Mojawwad')).toBe('Mujawwad');
+    expect(styleLabel('Murattal')).toBe('Murattal');
+    expect(styleLabel('Muallim')).toBe('Muallim');
+    expect(styleLabel(' Streaming ')).toBe('Streaming');
+    expect(styleLabel(null)).toBeNull();
+    expect(styleLabel('')).toBeNull();
   });
 });

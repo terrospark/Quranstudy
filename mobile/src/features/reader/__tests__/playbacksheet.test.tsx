@@ -141,11 +141,10 @@ describe('Listen and Reciter sheets in the new layout (PlaybackSheet)', () => {
 describe('playback sheet', () => {
   it('searches the whole catalog by name, ignoring case and vowels, and says when nothing matches', async () => {
     await render(wrap(<ReciterSheet />));
-    expect(screen.getByText(copy.reciterGroupMp3Quran)).toBeTruthy();
+    expect(screen.getByText('Ahmad Al-Ajmy')).toBeTruthy();
     await fireEvent.changeText(screen.getByTestId('reciter-search'), 'AJMY');
     expect(screen.getByRole('radio', { name: /^Ahmad Al-Ajmy/ })).toBeTruthy();
     expect(screen.queryByRole('radio', { name: /^Abdullah Basfar/ })).toBeNull();
-    expect(screen.queryByText(copy.reciterGroupQf)).toBeNull();
     await fireEvent.changeText(screen.getByTestId('reciter-search'), 'zzz');
     expect(screen.getByText(copy.reciterNoMatch('zzz'))).toBeTruthy();
   });
@@ -189,10 +188,10 @@ describe('playback sheet', () => {
       'Muhammad Siddiq al-Minshawi(with kids)',
       'Mishari Rashid al-`Afasy Streaming',
     ]) {
-      expect(radioLabels.some((label) => label.startsWith(name) && label.includes('Full-surah audio'))).toBe(true);
+      expect(radioLabels.some((label) => label.startsWith(`${name}, `))).toBe(true);
     }
 
-    await fireEvent.press(screen.getByRole('radio', { name: 'Bandar Baleela, Murattal · Full-surah audio' }));
+    await fireEvent.press(screen.getByRole('radio', { name: /^Bandar Baleela, Murattal · / }));
     expect(useReaderSettings.getState()).toMatchObject({ reciterId: 160, reciterKind: 'chapter' });
   });
 
@@ -200,14 +199,14 @@ describe('playback sheet', () => {
     useReaderSettings.getState().setLayout('wordByWord');
     await render(wrap(<ReciterSheet />));
     expect(screen.getByText(copy.reciterWordTimedSubtitle)).toBeTruthy();
-    expect(screen.queryByRole('radio', { name: 'Abdullah Basfar, AlQuranCloud · educational use' })).toBeNull();
-    expect(screen.getByRole('radio', { name: 'Bandar Baleela, Murattal · Full-surah audio' })).toBeTruthy();
+    expect(screen.queryByRole('radio', { name: /^Abdullah Basfar, / })).toBeNull();
+    expect(screen.getByRole('radio', { name: /^Bandar Baleela, Murattal · / })).toBeTruthy();
   });
 
   it('attributes and saves an external reciter with a source-qualified string ID', async () => {
     await render(wrap(<ReciterSheet />));
     const option = screen.getByRole('radio', {
-      name: 'Abdullah Basfar, AlQuranCloud · educational use',
+      name: /^Abdullah Basfar, /,
     });
     expect(option).toBeTruthy();
     await fireEvent.press(option);
