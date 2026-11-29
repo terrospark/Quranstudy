@@ -81,7 +81,7 @@ function Gate() {
         <Stack.Screen name="account/privacy" />
         <Stack.Screen name="account/about" />
         <Stack.Screen name="account/whats-new" />
-        {/* No swipe-back: it fights the Mushaf's horizontal page turns. The header's Back/Close still work. */}
+        {/* Swipe-back is set by the screen itself: on, except in the Mushaf, where it fights the page turns. */}
         <Stack.Screen name="reader/[chapter]" options={{ gestureEnabled: false }} />
         <Stack.Screen name="reader/word" options={{ ...sheet, sheetAllowedDetents: [0.75, 1] }} />
         <Stack.Screen name="reader/ayah" options={{ ...sheet, sheetAllowedDetents: [0.85, 1] }} />
