@@ -60,8 +60,8 @@ const recitation: AyahAudio[] = pages.map((_, i) => ({ verseKey: `7:${i + 1}`, u
 const reciters = [
   { id: 7, name: 'Mishari Alafasy', style: null, kind: 'ayah' as const, source: 'qf' as const },
   { id: 2, name: 'AbdulBaset AbdulSamad', style: 'Murattal', kind: 'ayah' as const, source: 'qf' as const },
-  { id: 174, name: 'Yasser ad-Dussary', style: 'Murattal', kind: 'chapter' as const, source: 'qf' as const },
-  { id: 161, name: 'Khalifah Al Tunaiji', style: 'Murattal', kind: 'chapter' as const, source: 'qf' as const },
+  { id: 160, name: 'Bandar Baleela', style: 'Murattal', kind: 'chapter' as const, source: 'qf' as const },
+  { id: 159, name: 'Maher al-Muaiqly', style: 'Murattal', kind: 'chapter' as const, source: 'qf' as const },
   { id: 168, name: 'Muhammad Siddiq al-Minshawi(with kids)', style: 'Kids repeat', kind: 'chapter' as const, source: 'qf' as const },
   { id: 173, name: 'Mishari Rashid al-`Afasy Streaming', style: 'Murattal', kind: 'chapter' as const, source: 'qf' as const },
   { id: 'ar.abdullahbasfar', name: 'Abdullah Basfar', style: null, kind: 'ayah' as const, source: 'alquranCloud' as const },
@@ -232,10 +232,10 @@ describe('reciter sheet in SwiftUI', () => {
 
   it('labels full-surah recordings and saves the chapter kind', async () => {
     await render(wrap(<ReciterSheetSwift />));
-    const yasser = screen.getByRole('button', { name: 'Yasser ad-Dussary, Murattal · Full-surah audio' });
-    expect(yasser).toBeTruthy();
-    await fireEvent.press(yasser);
-    expect(useReaderSettings.getState()).toMatchObject({ reciterId: 174, reciterKind: 'chapter' });
+    const bandar = screen.getByRole('button', { name: 'Bandar Baleela, Murattal · Full-surah audio' });
+    expect(bandar).toBeTruthy();
+    await fireEvent.press(bandar);
+    expect(useReaderSettings.getState()).toMatchObject({ reciterId: 160, reciterKind: 'chapter' });
   });
 
   it('attributes and persists the external source with its string ID', async () => {

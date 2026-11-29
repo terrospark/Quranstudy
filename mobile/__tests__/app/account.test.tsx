@@ -298,7 +298,7 @@ it('shows the privacy policy heading and the credits', async () => {
 
 it('shows About & credits', async () => {
   await renderRouter(routes, { initialUrl: '/account/about' });
-  expect(await until(() => screen.getByText('Quran Foundation Content APIs.', { exact: false }))).toBeTruthy();
+  expect(await until(() => screen.getByText('through its Content APIs.', { exact: false }))).toBeTruthy();
   expect(screen.getByText('Fonts')).toBeTruthy();
 });
 

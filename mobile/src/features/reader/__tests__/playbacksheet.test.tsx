@@ -62,8 +62,8 @@ const recitation: AyahAudio[] = pages.map((_, i) => ({ verseKey: `7:${i + 1}`, u
 const reciters = [
   { id: 7, name: 'Mishari Alafasy', style: null, kind: 'ayah' as const, source: 'qf' as const },
   { id: 2, name: 'AbdulBaset AbdulSamad', style: 'Murattal', kind: 'ayah' as const, source: 'qf' as const },
-  { id: 174, name: 'Yasser ad-Dussary', style: 'Murattal', kind: 'chapter' as const, source: 'qf' as const },
-  { id: 161, name: 'Khalifah Al Tunaiji', style: 'Murattal', kind: 'chapter' as const, source: 'qf' as const },
+  { id: 160, name: 'Bandar Baleela', style: 'Murattal', kind: 'chapter' as const, source: 'qf' as const },
+  { id: 159, name: 'Maher al-Muaiqly', style: 'Murattal', kind: 'chapter' as const, source: 'qf' as const },
   { id: 168, name: 'Muhammad Siddiq al-Minshawi(with kids)', style: 'Kids repeat', kind: 'chapter' as const, source: 'qf' as const },
   { id: 173, name: 'Mishari Rashid al-`Afasy Streaming', style: 'Murattal', kind: 'chapter' as const, source: 'qf' as const },
   { id: 'ar.abdullahbasfar', name: 'Abdullah Basfar', style: null, kind: 'ayah' as const, source: 'alquranCloud' as const },
@@ -184,16 +184,16 @@ describe('playback sheet', () => {
     await render(wrap(<ReciterSheet />));
     const radioLabels = screen.getAllByRole('radio').map((radio) => radio.props.accessibilityLabel as string);
     for (const name of [
-      'Yasser ad-Dussary',
-      'Khalifah Al Tunaiji',
+      'Bandar Baleela',
+      'Maher al-Muaiqly',
       'Muhammad Siddiq al-Minshawi(with kids)',
       'Mishari Rashid al-`Afasy Streaming',
     ]) {
       expect(radioLabels.some((label) => label.startsWith(name) && label.includes('Full-surah audio'))).toBe(true);
     }
 
-    await fireEvent.press(screen.getByRole('radio', { name: 'Yasser ad-Dussary, Murattal · Full-surah audio' }));
-    expect(useReaderSettings.getState()).toMatchObject({ reciterId: 174, reciterKind: 'chapter' });
+    await fireEvent.press(screen.getByRole('radio', { name: 'Bandar Baleela, Murattal · Full-surah audio' }));
+    expect(useReaderSettings.getState()).toMatchObject({ reciterId: 160, reciterKind: 'chapter' });
   });
 
   it('offers only word-timed reciters in Word by word, and keeps that pick apart from the Mushaf one', async () => {
@@ -201,7 +201,7 @@ describe('playback sheet', () => {
     await render(wrap(<ReciterSheet />));
     expect(screen.getByText(copy.reciterWordTimedSubtitle)).toBeTruthy();
     expect(screen.queryByRole('radio', { name: 'Abdullah Basfar, AlQuranCloud · educational use' })).toBeNull();
-    expect(screen.getByRole('radio', { name: 'Yasser ad-Dussary, Murattal · Full-surah audio' })).toBeTruthy();
+    expect(screen.getByRole('radio', { name: 'Bandar Baleela, Murattal · Full-surah audio' })).toBeTruthy();
   });
 
   it('attributes and saves an external reciter with a source-qualified string ID', async () => {
