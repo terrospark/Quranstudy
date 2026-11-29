@@ -27,7 +27,7 @@ import { useTips } from '../../../state/tips';
 import { AyahActions } from '../AyahActions';
 import { verseHighlight } from '../highlight';
 import { ReaderScreen } from '../ReaderScreen';
-import { uthmanicHafsText } from '../MushafLines';
+import { groupMushafLines, MushafLine, uthmanicHafsText } from '../MushafLines';
 import { OfflineMushafSheet } from '../OfflineMushafSheet';
 import { ReaderSettingsSheet } from '../ReaderSettingsSheet';
 import { ReciterSheet } from '../ReciterSheet';
@@ -360,8 +360,36 @@ describe('Mushaf layout and glow highlight', () => {
     expect(bg('word-1:1:1')).toBe(withAlpha(hl.accent, 0));
     const style = StyleSheet.flatten(screen.getByText('بِسْمِ').props.style);
     expect(style.color).toBe(hl.accent);
-    expect(style.textShadowColor).toBe(withAlpha(hl.accent, 0.6));
-    expect(style.textShadowRadius).toBe(9);
+    expect(style.textShadowColor).toBe(withAlpha(hl.accent, 0.8));
+    expect(style.textShadowRadius).toBe(10);
+    // The halo has room past the glyphs, and the word does not move for it.
+    expect(style.paddingHorizontal).toBe(15);
+    expect(style.marginHorizontal).toBe(-15);
+    // The next word of the playing ayah is ready to fade in: ink now, with a see-through halo.
+    const next = StyleSheet.flatten(screen.getByText('ٱللَّهِ').props.style);
+    expect(next.color).not.toBe(hl.accent);
+    expect(next.textShadowColor).toBe(withAlpha(hl.accent, 0));
+  });
+});
+
+describe('Mushaf glow', () => {
+  it('lights the recited ayah\'s letters in Glow, since the Mushaf follows ayah by ayah', async () => {
+    usePlayer.setState({ chapter: 1, verseKey: '1:1', word: 1, playing: true, phase: 'ayah' } as never);
+    const lines = groupMushafLines(verses).filter((item) => item.type === 'line');
+    await render(wrap(
+      <>
+        {lines.map((line) => (
+          <MushafLine key={line.key} item={line} fontScale={1} script="uthmani" tajweed={false} readerStyle="classic" highlightStyle="glow" fadeMs={120} startingVerseKey={null} />
+        ))}
+      </>,
+    ));
+    const lit = StyleSheet.flatten(screen.getByText('بِسْمِ').props.style);
+    expect(lit.textShadowRadius).toBe(10);
+    expect(lit.textShadowColor).not.toMatch(/,0\)$/);
+    expect(lit.paddingHorizontal).toBeGreaterThanOrEqual(15);
+    // The next ayah is ready to fade in but not lit yet.
+    const next = StyleSheet.flatten(screen.getByText('ٱلْحَمْدُ').props.style);
+    expect(next.textShadowColor).toMatch(/,0\)$/);
   });
 });
 

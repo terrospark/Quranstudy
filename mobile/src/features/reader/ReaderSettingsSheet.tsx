@@ -12,6 +12,7 @@ import {
   TAFSIR_READING_STYLES,
 } from '../../theme/readingStyles';
 import { glowColourFor, readableOn, GLOW_HEX, verseHighlight } from './highlight';
+import { glowInkBox, glowInkPad } from './glowText';
 import { useMushafHighlights } from './mushafHighlights';
 import { getMushafStyle } from './mushafStyles';
 import { tajweedColour, type TajweedRule } from './tajweed';
@@ -308,6 +309,8 @@ export function ReaderSettingsSheet() {
                       lineHeight: Math.round(fontSize * Math.min(2.2, Math.max(1.55, previewFace.lineRatio))),
                       color: wordColor,
                     },
+                    // Room for the halo on every glow word, so the lit one shows a soft edge, not a cut.
+                    highlightStyle === 'glow' ? glowInkBox(glowInkPad(previewHl.glow)) : undefined,
                     isHighlighted && highlightStyle === 'glow' ? previewHl.glow : undefined,
                   ]}
                 >

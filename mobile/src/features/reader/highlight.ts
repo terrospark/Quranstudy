@@ -49,7 +49,7 @@ export function verseHighlight(
     band: withAlpha(chosen, highlightStyle === 'glow' ? (t.highContrast ? 0.08 : 0.045) : (t.highContrast ? 0.15 : 0.09)),
     clear: withAlpha(chosen, 0),
     accent: chosen,
-    glow: { color: chosen, textShadowColor: withAlpha(chosen, t.highContrast ? 0.82 : 0.6), textShadowRadius: t.highContrast ? 12 : 9, textShadowOffset: { width: 0, height: 0 } },
+    glow: { color: chosen, textShadowColor: withAlpha(chosen, t.highContrast ? 0.95 : 0.8), textShadowRadius: t.highContrast ? 12 : 10, textShadowOffset: { width: 0, height: 0 } },
   };
 }
 
@@ -65,11 +65,11 @@ export function wordFadeMs(fadeMs: number): number {
 }
 
 /**
- * The letter glow eases in and out while the recitation plays. It is slower than the pill on
- * purpose: the pill tracks the word, the glow is the after-image that lingers and fades.
- * Reduce Motion (fadeMs 0) stays 0.
+ * The letter glow eases in and out while the recitation plays. It used to linger for 280 ms as an
+ * after-image, but with words as short as 200 ms the glow trailed a word or two behind the voice;
+ * now it is only a little slower than the pill. Reduce Motion (fadeMs 0) stays 0.
  */
-export const GLOW_FADE_MS = 280;
+export const GLOW_FADE_MS = 150;
 export function glowFadeMs(fadeMs: number): number {
   return fadeMs === 0 ? 0 : GLOW_FADE_MS;
 }

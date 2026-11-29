@@ -1,5 +1,5 @@
 import { createContext, memo, useCallback, useContext, useEffect, useMemo, useRef, useSyncExternalStore, type PropsWithChildren } from 'react';
-import { PixelRatio, Platform, Pressable, StyleSheet, Text, View, type TextStyle } from 'react-native';
+import { PixelRatio, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { AccessibleText } from '../../ui/AccessibleText';
 import Animated from 'react-native-reanimated';
 import { router } from 'expo-router';
@@ -24,7 +24,10 @@ import {
 import { QCF_INK_OVERHANG_EM } from './qcfInkOverhang';
 import { wordGeometry } from './geometry';
 import { parseTajweed, tajweedColour } from './tajweed';
-import { GLOW_HEX, glowFadeMs, markStyle, verseHighlight, wordFadeMs, type MarkColour } from './highlight';
+import { GLOW_HEX, markStyle, verseHighlight, wordFadeMs, type MarkColour } from './highlight';
+import { AnimatedGlowText, glowInkPad, glowTextStyle, nearRecited } from './glowText';
+import { useFollowsRecitation } from './useFollowsRecitation';
+import { usePlayer } from '../../audio/player';
 import { getMushafStyle, type MushafStyle } from './mushafStyles';
 import { getWidthCalibrationVersion, mushafWidth, subscribeWidthCalibration } from './mushafWidths';
 import { MUSHAF_HIGHLIGHT_COLOURS, type MushafHighlightColour } from './mushafHighlights';
@@ -443,6 +446,12 @@ export const MushafLine = memo(function MushafLine({
     [markStylesProp, j, readerStyle],
   );
   const markStyles = markStylesProp ?? fallbackMarkStyles!;
+  // Glow lights the recited ayah's letters (the Mushaf follows ayah by ayah). Each line asks only
+  // about its own ayahs, so the rest of the page does not re-render as the recitation moves.
+  const glowMode = highlightStyle === 'glow';
+  const follows = useFollowsRecitation();
+  const nearKey = usePlayer((s) => (glowMode && s.verseKey && item.verseKeys.some((k) => nearRecited(k, s.verseKey)) ? s.verseKey : null));
+  const litKey = usePlayer((s) => (glowMode && follows && s.playing && s.phase !== 'bismillah' && s.verseKey && item.verseKeys.includes(s.verseKey) ? s.verseKey : null));
 
   const geometry = wordGeometry(fontScale, PixelRatio.getFontScale(), script, false);
   const layout = useContext(MushafLayoutContext);
@@ -497,6 +506,8 @@ export const MushafLine = memo(function MushafLine({
             onAyahPress={onAyahPress}
             medallionColor={medallionColor}
             active={!token.marker && activeWordKey === token.key}
+            glowLit={!token.marker && (litKey === token.verseKey || activeWordKey === token.key)}
+            live={!token.marker && nearRecited(token.verseKey, nearKey)}
           />
         );
       })}
@@ -529,6 +540,8 @@ const MushafWord = memo(function MushafWord({
   onAyahPress,
   medallionColor,
   active,
+  glowLit = false,
+  live = false,
 }: {
   token: MushafToken;
   family: string;
@@ -555,6 +568,10 @@ const MushafWord = memo(function MushafWord({
   onAyahPress?: (verseKey: string, pageY?: number) => void;
   medallionColor?: string;
   active: boolean;
+  /** Glow mode: this word's letters are lit (its ayah is being recited). */
+  glowLit?: boolean;
+  /** Glow mode: its ayah is the recited one or a neighbour, so the glow fades rather than snaps. */
+  live?: boolean;
 }) {
   const measurable = useRef<Measurable>(null);
   useEffect(() => {
@@ -599,12 +616,12 @@ const MushafWord = memo(function MushafWord({
   const tint = highlight ? withAlpha(GLOW_HEX[highlight], preview ? 0.34 : 0.22) : undefined;
   const surfaceBg = tint ?? mark?.backgroundColor ?? (active && highlightStyle === 'box' ? box : startingVerse ? startingBand : 'transparent');
   const effectiveReaderBg = surfaceBg !== 'transparent' ? blend(surfaceBg, readerBackground) : readerBackground;
-  const segmentGlowTint = active
+  const segmentGlowTint = active || glowLit
     ? accent
     : highlight
       ? GLOW_HEX[highlight]
       : accent;
-  const segmentGlowMix = active ? 0.36 : highlight ? 0.32 : 0.18;
+  const segmentGlowMix = active || glowLit ? 0.36 : highlight ? 0.32 : 0.18;
   // Ayah end markers always use UthmanicHafs when not in QCF mode so every script gets an ornate medallion.
   const resolvedFontFamily = useQcf ? qcfFamily! : (token.marker ? 'UthmanicHafs' : family);
 
@@ -619,7 +636,16 @@ const MushafWord = memo(function MushafWord({
     marginTop: -padY.top,
     marginBottom: -padY.bottom,
   };
-  const isLit = Boolean(active || startingVerse || highlight || mark || preview);
+  const glowMode = highlightStyle === 'glow' && !token.marker;
+  if (glowMode && (live || glowLit)) {
+    // The halo needs room past the glyphs, more than the ink overhang alone.
+    const pad = glowInkPad(glow);
+    inkBox.paddingHorizontal = Math.max(inkBox.paddingHorizontal, pad);
+    inkBox.marginHorizontal = -inkBox.paddingHorizontal;
+  }
+  // Live words keep one surface type, so lighting and unlighting never remount the text mid-fade.
+  const isLit = Boolean(active || startingVerse || highlight || mark || preview || (glowMode && live));
+  const WordText = glowMode && live ? AnimatedGlowText : Text;
   const Surface = isLit ? WordSurface : View;
 
   return (
@@ -648,26 +674,16 @@ const MushafWord = memo(function MushafWord({
             : styles.tokenSurfaceIdle
         }
       >
-        <Text
+        <WordText
           accessibilityLanguage="ar"
           // Every line on a page uses the same measured page font size. Never ellipsize Quranic words.
           allowFontScaling={false}
           style={
-            active && highlightStyle === 'glow'
+            glowMode && (live || glowLit)
               ? [
                   styles.arabic,
-                  {
-                    fontFamily: resolvedFontFamily,
-                    fontSize,
-                    lineHeight,
-                    ...inkBox,
-                    color: token.marker ? (medallionColor ?? ink) : accent,
-                  },
-                  ...(Platform.OS === 'ios' ? [{
-                    transitionProperty: 'color, textShadowColor, textShadowRadius',
-                    transitionDuration: glowFadeMs(fadeMs),
-                  } as TextStyle & { transitionProperty: string }] : []),
-                  glow,
+                  { fontFamily: resolvedFontFamily, fontSize, lineHeight, ...inkBox },
+                  glowTextStyle(glow, { lit: glowLit, live, ink, fadeMs }),
                 ]
               : [
                   styles.arabic,
@@ -704,7 +720,7 @@ const MushafWord = memo(function MushafWord({
                 );
               })
             : formattedText}
-        </Text>
+        </WordText>
       </Surface>
     </Pressable>
   );

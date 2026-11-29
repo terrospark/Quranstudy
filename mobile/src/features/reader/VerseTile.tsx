@@ -23,6 +23,7 @@ import { arabicFace, wordText } from './script';
 import { nastaliqText } from './MushafLines';
 import { parseTajweed, tajweedColour } from './tajweed';
 import { markStyle, verseHighlight } from './highlight';
+import { AnimatedGlowText, glowInkBox, glowInkPad, glowTextStyle, nearRecited } from './glowText';
 import { useUserHighlights } from './userHighlights';
 import { useVoiceWordSelection } from './voiceWordSelection';
 import { MUSHAF_HIGHLIGHT_COLOURS, useMushafHighlights, type MushafHighlightColour } from './mushafHighlights';
@@ -63,6 +64,8 @@ interface WordCellProps {
   verseKey: string;
   script: Script;
   active: boolean;
+  /** The word's ayah is playing: its letters keep a fading glow ready. */
+  live: boolean;
   /** One per ayah (and the same object across renders), so a tick re-renders only the words it changes. */
   g: WordGeometry;
   fadeMs: number;
@@ -90,13 +93,16 @@ interface WordCellProps {
  * Memoised with stable props: a recitation tick changes `active` on two cells (the word that stops
  * and the one that starts), and only those two re-render, not every word of a long ayah.
  */
-const WordCell = memo(function WordCell({ word, verseKey, script, active, g, fadeMs, hl, showGloss, showTransliteration, recallMode, pronounceOnTap, textColor, mutedColor, soundColor, tajweed, readerStyle, readerBackground, highlightStyle, known, threaded, mark }: WordCellProps) {
+const WordCell = memo(function WordCell({ word, verseKey, script, active, live, g, fadeMs, hl, showGloss, showTransliteration, recallMode, pronounceOnTap, textColor, mutedColor, soundColor, tajweed, readerStyle, readerBackground, highlightStyle, known, threaded, mark }: WordCellProps) {
   const j = useJariya();
   // Only a lit word asks whether it is the touched one, so a touch that lights nothing re-renders no cell.
   const threadOrigin = useRootThread((s) => threaded && s.loc === word.location);
   const opened = useRootThread((s) => s.loc === word.location);
   const voiceSelected = useVoiceWordSelection((state) => state.location === word.location);
   const highlighted = active || voiceSelected;
+  // Glow letters need room for the halo; words of the playing ayah stay Animated so it fades.
+  const glowing = highlightStyle === 'glow';
+  const ArabicText = glowing && live ? AnimatedGlowText : Text;
   const face = arabicFace(script);
   const segments = useMemo(
     () => (tajweed && (script === 'uthmani' || script === 'naskh') && word.textTajweed ? parseTajweed(word.textTajweed) : null),
@@ -186,12 +192,16 @@ const WordCell = memo(function WordCell({ word, verseKey, script, active, g, fad
         testID={`word-${word.location}`}
         style={[styles.word, { height: g.cellHeight, backgroundColor: cellBg }]}
       >
-        <Text
+        <ArabicText
           accessibilityLanguage="ar"
           // Font size and cell height are computed together in wordGeometry.
           allowFontScaling={false}
           numberOfLines={1}
-          style={[styles.arabic, { fontFamily: face.family, fontSize: g.arabicFont, lineHeight: g.arabicLine, height: g.arabicLine, color: highlighted && highlightStyle === 'glow' ? hl.glow.color : textColor }, highlighted && highlightStyle === 'glow' ? hl.glow : undefined]}
+          style={[
+            styles.arabic,
+            { fontFamily: face.family, fontSize: g.arabicFont, lineHeight: g.arabicLine, height: g.arabicLine },
+            glowing ? [glowInkBox(glowInkPad(hl.glow)), glowTextStyle(hl.glow, { lit: highlighted, live, ink: textColor, fadeMs })] : { color: textColor },
+          ]}
         >
           {segments
             ? segments.map((segment, i) => {
@@ -214,7 +224,7 @@ const WordCell = memo(function WordCell({ word, verseKey, script, active, g, fad
                 );
               })
             : (script === 'indopak' ? nastaliqText(wordText(word, script)) : wordText(word, script))}
-        </Text>
+        </ArabicText>
         {showTransliteration && word.transliteration.text !== '' && (
           <Text
             maxFontSizeMultiplier={1}
@@ -388,6 +398,8 @@ export const VerseTile = memo(function VerseTile({
     [fontScale, systemScale, script, showWordMeanings, translationScale, showTransliteration],
   );
   const words = useMemo(() => verse.words.filter((w) => w.charType === 'word'), [verse.words]);
+  // In glow mode, the words of the recited ayah and its neighbours stay ready to fade in and out.
+  const glowLive = usePlayer((s) => highlightStyle === 'glow' && nearRecited(verse.verseKey, s.verseKey));
   const threadedLocations = useThreadedLocations(verse.verseKey);
   const renderWords = (knownLocations: ReadonlySet<string>) => words.map((w) => {
     const mushafCol = mushafWordColours.get(w.location);
@@ -403,6 +415,7 @@ export const VerseTile = memo(function VerseTile({
         verseKey={verse.verseKey}
         script={script}
         active={w.position === word}
+        live={glowLive}
         g={g}
         fadeMs={fadeMs}
         hl={hl}

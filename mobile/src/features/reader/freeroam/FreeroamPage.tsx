@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { useA11y } from '../../../ui/a11y';
 import { AccessibleText as Text } from '../../../ui/AccessibleText';
+import { glowInkBox, glowInkPad } from '../glowText';
 import { useChapters, useVersesByPage } from '../../../api/queries';
 import type { Chapter } from '../../../api/types';
 import { useJariya } from '../../../theme/theme';
@@ -430,7 +431,7 @@ const ReflowWord = memo(function ReflowWord({
       <Text
         accessibilityLanguage="ar"
         allowFontScaling={false}
-        style={[styles.arabic, { fontFamily: drawn.family, fontSize, lineHeight: fontSize * REFLOW_LINE_RATIO, color }, playing && recited.glow ? { textShadowColor: recited.glow.textShadowColor, textShadowRadius: recited.glow.textShadowRadius, textShadowOffset: recited.glow.textShadowOffset } : null]}
+        style={[styles.arabic, { fontFamily: drawn.family, fontSize, lineHeight: fontSize * REFLOW_LINE_RATIO, color }, recited.glow ? glowInkBox(glowInkPad(recited.glow)) : null, playing && recited.glow ? (token.marker ? { textShadowColor: recited.glow.textShadowColor, textShadowRadius: recited.glow.textShadowRadius, textShadowOffset: recited.glow.textShadowOffset } : recited.glow) : null]}
       >
         {segments
           ? segments.map((segment, index) => (
