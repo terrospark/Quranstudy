@@ -308,7 +308,7 @@ describe('content routes', () => {
         ],
       });
     }
-    if (url === 'https://www.mp3quran.net/api/v3/ayat_timing?surah=1&read=5') {
+    if (url === 'https://www.mp3quran.net/api/v3/ayat_timing?surah=1&read=5' || url === 'https://www.mp3quran.net/api/v3/ayat_timing?surah=1&read=9') {
       return json([
         { ayah: 0, start_time: 0, end_time: 2000 },
         { ayah: 1, start_time: 2000, end_time: 5000 },
@@ -367,7 +367,7 @@ describe('content routes', () => {
     return json({});
   };
 
-  it('adds word timings to an mp3quran.net surah, skipping an ayah whose words fall outside it', async () => {
+  it('adds word timings to an mp3quran.net surah, dropping a word that falls in the next ayah', async () => {
     const { fake } = await setup(
       wordUpstream(() =>
         json({
@@ -380,13 +380,83 @@ describe('content routes', () => {
     const response = await app.inject('/v1/content/mp3quran/reciters/81/chapters/1');
     expect(response.statusCode).toBe(200);
     expect(response.json().audio_file.timestamps).toEqual([
-      { verse_key: '1:1', timestamp_from: 2000, timestamp_to: 5000, segments: [[1, 2100, 2900], [2, 2900, 3600]] },
-      { verse_key: '1:2', timestamp_from: 5000, timestamp_to: 9000, segments: [] },
+      { verse_key: '1:1', timestamp_from: 2100, timestamp_to: 3600, segments: [[1, 2100, 2900], [2, 2900, 3600]] },
+      // Ayah 3 has no words, so it keeps its listed timing and ayah 2 cannot run into it.
+      { verse_key: '1:2', timestamp_from: 5100, timestamp_to: 9000, segments: [[1, 5100, 6000]] },
       { verse_key: '1:3', timestamp_from: 9000, timestamp_to: 12000, segments: [] },
     ]);
     const wordCalls = fake.calls.filter((call) => call.url.startsWith('https://huggingface.co/'));
     expect(wordCalls.map((call) => call.url)).toEqual([
       'https://huggingface.co/datasets/voltarostudio/quran-word-timings-mp3quran/resolve/b86d2237f78c6b1b798f56c46e18041a37270ec0/timings/fares-abbad/001.json',
+    ]);
+  });
+
+  it('takes each ayah\'s start and end from its words when every ayah has them', async () => {
+    await setup(
+      wordUpstream(() =>
+        json({
+          '1': [[1, 2400, 3000, 0.9], [2, 3000, 4200, 0.9]],
+          // mp3quran.net puts this ayah at 5000; the recitation starts it a second and a half later.
+          '2': [[1, 6500, 7400, 0.9], [2, 7400, 9300, 0.9]],
+          '3': [[1, 9200, 10000, 0.9], [2, 10000, 11500, 0.9]],
+        }),
+      ),
+    );
+    const response = await app.inject('/v1/content/mp3quran/reciters/81/chapters/1');
+    expect(response.json().audio_file.timestamps).toEqual([
+      { verse_key: '1:1', timestamp_from: 2400, timestamp_to: 4200, segments: [[1, 2400, 3000], [2, 3000, 4200]] },
+      // It ends where the next ayah begins, not at its last word, when the two overlap.
+      { verse_key: '1:2', timestamp_from: 6500, timestamp_to: 9200, segments: [[1, 6500, 7400], [2, 7400, 9200]] },
+      { verse_key: '1:3', timestamp_from: 9200, timestamp_to: 11500, segments: [[1, 9200, 10000], [2, 10000, 11500]] },
+    ]);
+  });
+
+  it('adds an ayah mp3quran.net left out when the word timings have it', async () => {
+    await setup(
+      wordUpstream(() =>
+        json({
+          '1': [[1, 2400, 4200, 0.9]],
+          '2': [[1, 6500, 9000, 0.9]],
+          '3': [[1, 9200, 11500, 0.9]],
+          '4': [[1, 12100, 15000, 0.9]],
+        }),
+      ),
+    );
+    const response = await app.inject('/v1/content/mp3quran/reciters/81/chapters/1');
+    expect(response.json().audio_file.timestamps.map((t: { verse_key: string; timestamp_from: number; timestamp_to: number }) => [t.verse_key, t.timestamp_from, t.timestamp_to])).toEqual([
+      ['1:1', 2400, 4200],
+      ['1:2', 6500, 9000],
+      ['1:3', 9200, 11500],
+      ['1:4', 12100, 15000],
+    ]);
+  });
+
+  it('ends the last ayah with its last word, not where mp3quran.net says', async () => {
+    await setup(wordUpstream(() => json({ '1': [[1, 2400, 4200, 0.9]], '2': [[1, 6500, 9000, 0.9]], '3': [[1, 9200, 10500, 0.9]] })));
+    const response = await app.inject('/v1/content/mp3quran/reciters/81/chapters/1');
+    const last = response.json().audio_file.timestamps[2];
+    expect([last.timestamp_from, last.timestamp_to]).toEqual([9200, 10500]);
+  });
+
+  it('repairs one ayah placed out of order and keeps the rest of the surah word-timed', async () => {
+    await setup(
+      wordUpstream(() =>
+        json({
+          '1': [[1, 2400, 4200, 0.9]],
+          '2': [[1, 6500, 7000, 0.9], [2, 7000, 9800, 0.9]],
+          '3': [[1, 5000, 6000, 0.9]],
+          '4': [[1, 9200, 11500, 0.9]],
+        }),
+      ),
+    );
+    const response = await app.inject('/v1/content/mp3quran/reciters/81/chapters/1');
+    expect(response.json().audio_file.timestamps).toEqual([
+      { verse_key: '1:1', timestamp_from: 2400, timestamp_to: 4200, segments: [[1, 2400, 4200]] },
+      // Its second word ran past the start of the next trusted ayah, so it is cut there.
+      { verse_key: '1:2', timestamp_from: 6500, timestamp_to: 9200, segments: [[1, 6500, 7000], [2, 7000, 9200]] },
+      // Placed before the ayah it follows: no words, and no room left, so it passes in an instant.
+      { verse_key: '1:3', timestamp_from: 9200, timestamp_to: 9201, segments: [] },
+      { verse_key: '1:4', timestamp_from: 9201, timestamp_to: 11500, segments: [[1, 9201, 11500]] },
     ]);
   });
 
@@ -401,9 +471,34 @@ describe('content routes', () => {
     ]);
   });
 
+  it('keeps the listed timing of an ayah the word timings leave out', async () => {
+    await setup(wordUpstream(() => json({ '1': [[1, 2200, 3000, 0.9], [2, 3000, 5400, 0.9]], '3': [[1, 9300, 11000, 0.9]] })));
+    const response = await app.inject('/v1/content/mp3quran/reciters/81/chapters/1');
+    expect(response.json().audio_file.timestamps).toEqual([
+      // Ayah 1's last word is cut where the wordless ayah 2 is listed to begin.
+      { verse_key: '1:1', timestamp_from: 2200, timestamp_to: 5000, segments: [[1, 2200, 3000], [2, 3000, 5000]] },
+      { verse_key: '1:2', timestamp_from: 5000, timestamp_to: 9000, segments: [] },
+      { verse_key: '1:3', timestamp_from: 9300, timestamp_to: 11000, segments: [[1, 9300, 11000]] },
+    ]);
+  });
+
+  it('starts the first ayah after the opening basmala when its first word is stretched back over it', async () => {
+    await setup(wordUpstream(() => json({
+      '1': [[1, 300, 4000, 0.9], [2, 4000, 5000, 0.9]],
+      '2': [[1, 5000, 9000, 0.9]],
+      '3': [[1, 9000, 11500, 0.9]],
+    })));
+    const response = await app.inject('/v1/content/mp3quran/reciters/81/chapters/1');
+    // mp3quran.net lists ayah 1 from 2000, inside the first word, so the ayah and that word start there.
+    expect(response.json().audio_file.timestamps[0]).toEqual({
+      verse_key: '1:1', timestamp_from: 2000, timestamp_to: 5000, segments: [[1, 2000, 4000], [2, 4000, 5000]],
+    });
+  });
+
   it('does not look up word timings for a recording the dataset is not used for', async () => {
     const { fake } = await setup(mp3Upstream);
-    await app.inject('/v1/content/mp3quran/reciters/5/chapters/1');
+    const response = await app.inject('/v1/content/mp3quran/reciters/9/chapters/1');
+    expect(response.statusCode).toBe(200);
     expect(fake.calls.some((call) => call.url.startsWith('https://huggingface.co/'))).toBe(false);
   });
 

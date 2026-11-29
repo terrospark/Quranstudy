@@ -30,7 +30,7 @@ export interface AudioEngine {
   hideFromLockScreen(): void;
 }
 
-const STATUS_INTERVAL_MS = 100;
+export const STATUS_INTERVAL_MS = 100;
 let modeSet = false;
 
 /** The only code that touches expo-audio. */

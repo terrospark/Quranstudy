@@ -7,11 +7,17 @@ import type { Reciter, ReciterId, ReciterKind, ReciterSource } from '../../api/t
  */
 
 /**
- * Quran.com full-surah recordings worth offering, each a reciter its ayah list lacks: Abdullah Ali
- * Jabir, Ahmed al-Ajmy, Bandar Baleela, Khalifah Al Tunaiji, Maher al-Muaiqly, Saad al-Ghamdi,
- * Abdullah Abu Sharida, Ahmed Tahoun, Yasser ad-Dossari, Hady Toure and Noreen Siddiq.
+ * Quran.com full-surah recordings worth offering, each a reciter its ayah list lacks:
+ * Bandar Baleela, Maher al-Muaiqly, Saad al-Ghamdi, Abdullah Abu Sharida, Ahmed Tahoun,
+ * Hady Toure and Noreen Siddiq.
  */
-export const POPULAR_QF_CHAPTER: ReadonlySet<number> = new Set([158, 19, 160, 161, 159, 13, 175, 176, 174, 172, 155]);
+export const POPULAR_QF_CHAPTER: ReadonlySet<number> = new Set([160, 159, 13, 175, 176, 172, 155]);
+
+/**
+ * Quran.com ayah reciters left out because their word timings are missing: Sudais has none, and
+ * AbdulBaset's Mujawwad has none from surah 39 on. Both are offered from mp3quran.net instead.
+ */
+export const HIDDEN_QF_AYAH: ReadonlySet<number> = new Set([1, 3]);
 
 /** Full-surah recordings the app's server holds ayah timings for; the other Quran.com ones have word timings. */
 const AYAH_TIMED_QF_CHAPTER: ReadonlySet<number> = new Set([155]);
@@ -48,20 +54,34 @@ export const POPULAR_MP3QURAN: ReadonlyMap<number, string> = new Map([
   [60, 'Abdullah Basfar'],
   [74, 'Ali al-Hudhaify'],
   [109, 'Muhammad Ayyub'],
+  // Quran.com's own recordings of these have timings that do not fit the audio in places (Ali
+  // Jabir's belong to another reciter; the others run past the end of some surahs) or lack word
+  // timings, so these are used.
+  [76, 'Ali Jaber'],
+  [92, 'Yasser ad-Dossari'],
+  [24, 'Khalifah Al Tunaiji'],
+  [5, 'Ahmed al-Ajmy'],
+  [54, 'Abdur-Rahman as-Sudais'],
+  [51, 'AbdulBaset AbdulSamad'],
 ]);
 
 type ReciterKey = { id: ReciterId; kind: ReciterKind; source: ReciterSource };
 
 /**
- * Reciters that moved to a recording with word timings (and Yasser ad-Dossari's number before the
- * app's server moved to the Quran Foundation API). A pick saved under the old entry carries over.
+ * Reciters that moved to a recording whose word timings fit it (and Yasser ad-Dossari's number
+ * before the app's server moved to the Quran Foundation API). A pick saved under the old entry carries over.
  */
 const MOVED_RECITERS: readonly (readonly [ReciterKey, ReciterKey])[] = [
-  [{ id: 97, kind: 'chapter', source: 'qf' }, { id: 174, kind: 'chapter', source: 'qf' }],
+  [{ id: 97, kind: 'chapter', source: 'qf' }, { id: 92, kind: 'chapter', source: 'mp3quran' }],
+  [{ id: 174, kind: 'chapter', source: 'qf' }, { id: 92, kind: 'chapter', source: 'mp3quran' }],
+  [{ id: 161, kind: 'chapter', source: 'qf' }, { id: 24, kind: 'chapter', source: 'mp3quran' }],
+  [{ id: 19, kind: 'chapter', source: 'qf' }, { id: 5, kind: 'chapter', source: 'mp3quran' }],
+  [{ id: 3, kind: 'ayah', source: 'qf' }, { id: 54, kind: 'chapter', source: 'mp3quran' }],
+  [{ id: 1, kind: 'ayah', source: 'qf' }, { id: 51, kind: 'chapter', source: 'mp3quran' }],
   [{ id: 30, kind: 'chapter', source: 'mp3quran' }, { id: 13, kind: 'chapter', source: 'qf' }],
   [{ id: 217, kind: 'chapter', source: 'mp3quran' }, { id: 160, kind: 'chapter', source: 'qf' }],
-  [{ id: 76, kind: 'chapter', source: 'mp3quran' }, { id: 158, kind: 'chapter', source: 'qf' }],
-  [{ id: 'ar.ahmedajamy', kind: 'ayah', source: 'alquranCloud' }, { id: 19, kind: 'chapter', source: 'qf' }],
+  [{ id: 158, kind: 'chapter', source: 'qf' }, { id: 76, kind: 'chapter', source: 'mp3quran' }],
+  [{ id: 'ar.ahmedajamy', kind: 'ayah', source: 'alquranCloud' }, { id: 5, kind: 'chapter', source: 'mp3quran' }],
   [{ id: 'ar.mahermuaiqly', kind: 'ayah', source: 'alquranCloud' }, { id: 159, kind: 'chapter', source: 'qf' }],
   [{ id: 'ar.abdullahbasfar', kind: 'ayah', source: 'alquranCloud' }, { id: 60, kind: 'chapter', source: 'mp3quran' }],
   [{ id: 'ar.hudhaify', kind: 'ayah', source: 'alquranCloud' }, { id: 74, kind: 'chapter', source: 'mp3quran' }],
@@ -79,7 +99,7 @@ export function isPopularReciter(id: ReciterId, kind: ReciterKind, source: Recit
   if (source === 'alquranCloud') return typeof id === 'string' && POPULAR_ALQURAN_CLOUD.has(id);
   if (source === 'mp3quran') return typeof id === 'number' && POPULAR_MP3QURAN.has(id);
   if (kind === 'chapter') return typeof id === 'number' && POPULAR_QF_CHAPTER.has(id);
-  return true;
+  return !(typeof id === 'number' && HIDDEN_QF_AYAH.has(id));
 }
 
 /**

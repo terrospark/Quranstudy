@@ -952,15 +952,87 @@ describe('chapter-file recitation intervals', () => {
     expect(usePlayer.getState().word).toBe(1);
     expect(useAudioClock.getState()).toMatchObject({ positionMs: 300, durationMs: 1000 });
 
+    // The breath between two ayat is played through: the first stays lit until the second begins.
+    const pausesBefore = main.pauseCalls;
+    main.emit({ positionMs: 2000 });
+    await flush();
+    expect(usePlayer.getState().verseKey).toBe('2:1');
+    main.emit({ positionMs: 2200 });
+    await flush();
+    expect(usePlayer.getState()).toMatchObject({ verseKey: '2:2', playing: true });
+    expect(main.loads).toEqual(['https://audio.example/surah-2.mp3']);
+    expect(main.seeks).toEqual([1000]);
+    expect(main.pauseCalls).toBe(pausesBefore);
+
+    main.emit({ positionMs: 3000 });
+    expect(usePlayer.getState()).toMatchObject({ chapter: 2, verseKey: null, playing: false });
+  });
+
+  it('lights the next ayah and its first word in the same report, a moment ahead of a late one', async () => {
+    const flowing: AyahAudio[] = [
+      { ...chapterAyahs[0], startMs: 1000, endMs: 2000 },
+      { ...chapterAyahs[1], startMs: 2000, endMs: 3000, segments: [{ position: 1, startMs: 2000, endMs: 2600 }] },
+    ];
+    await usePlayer.getState().playChapter(2, flowing);
+    main.emit({ positionMs: 1000 });
+    // Reports come every 100 ms; one landing just short of the boundary would otherwise be 100 ms late.
+    main.emit({ positionMs: 1960 });
+    expect(usePlayer.getState()).toMatchObject({ verseKey: '2:2', word: 1 });
+    expect(main.seeks).toEqual([1000]);
+  });
+
+  it('does not look ahead while paused', async () => {
+    const flowing: AyahAudio[] = [
+      { ...chapterAyahs[0], startMs: 1000, endMs: 2000 },
+      { ...chapterAyahs[1], startMs: 2000, endMs: 3000 },
+    ];
+    await usePlayer.getState().playChapter(2, flowing);
+    main.emit({ positionMs: 1000 });
+    main.emit({ positionMs: 1960, playing: false });
+    expect(usePlayer.getState().verseKey).toBe('2:1');
+  });
+
+  it('catches up in one report when the audio is already several ayat on', async () => {
+    const many: AyahAudio[] = [1, 2, 3, 4].map((n) => ({
+      verseKey: `2:${n}`,
+      url: 'https://audio.example/surah-2.mp3',
+      startMs: n * 1000,
+      endMs: n * 1000 + 900,
+      segments: [{ position: 1, startMs: n * 1000 + 100, endMs: n * 1000 + 800 }],
+    }));
+    await usePlayer.getState().playChapter(2, many);
+    main.emit({ positionMs: 1000 });
+    main.emit({ positionMs: 3400 });
+    expect(usePlayer.getState()).toMatchObject({ verseKey: '2:3', word: 1, playing: true });
+    expect(usePlayer.getState().cursor).toMatchObject({ index: 2 });
+    expect(main.seeks).toEqual([1000]);
+  });
+
+  it('seeks rather than plays on when the next ayah starts far from where this one ends', async () => {
+    const apart: AyahAudio[] = [
+      { ...chapterAyahs[0], startMs: 1000, endMs: 2000 },
+      { ...chapterAyahs[1], startMs: 40_000, endMs: 41_000 },
+    ];
+    await usePlayer.getState().playChapter(2, apart);
+    main.emit({ positionMs: 1000 });
+    // No early handover either: the ayah plays to its own end before the seek.
+    main.emit({ positionMs: 1960 });
+    expect(usePlayer.getState().verseKey).toBe('2:1');
     main.emit({ positionMs: 2000 });
     await flush();
     expect(usePlayer.getState().verseKey).toBe('2:2');
-    expect(main.loads).toEqual(['https://audio.example/surah-2.mp3']);
-    expect(main.seeks).toEqual([1000, 2200]);
+    expect(main.seeks).toEqual([1000, 40_000]);
+  });
 
+  it('starts a tapped ayah at its own beginning and follows on from there', async () => {
+    await usePlayer.getState().playChapter(2, chapterAyahs, '2:2');
+    expect(usePlayer.getState().verseKey).toBe('2:2');
+    expect(main.seeks).toEqual([2200]);
+    // A stale report from before the seek must not move the highlight.
+    main.emit({ positionMs: 1100 });
+    expect(usePlayer.getState().verseKey).toBe('2:2');
     main.emit({ positionMs: 2200 });
-    main.emit({ positionMs: 3000 });
-    expect(usePlayer.getState()).toMatchObject({ chapter: 2, verseKey: null, playing: false });
+    expect(usePlayer.getState()).toMatchObject({ verseKey: '2:2', playing: true });
   });
 
   it('keeps playing straight into the next ayah when the file runs on without a gap', async () => {

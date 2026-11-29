@@ -228,6 +228,11 @@ export function parseAyahAudio(json: unknown): AyahAudio {
   return { verseKey: str(j.verse_key), url: str(j.url), segments: parseSegments(j.segments) };
 }
 
+/** How far upstream ayah and word times may disagree before one of them is treated as wrong. */
+const TIMING_SLACK_MS = 500;
+/** No ayah is recited faster than this; a shorter stretch is leftover space, not an ayah. */
+const MIN_AYAH_MS = 1000;
+
 /** Converts QF's one-file-per-chapter timestamps into the player's per-ayah interval model. */
 export function parseChapterAudio(json: unknown): AyahAudio[] {
   const audioFile = obj(obj(json).audio_file);
@@ -240,13 +245,40 @@ export function parseChapterAudio(json: unknown): AyahAudio[] {
     const chapter = int(audioFile.chapter_id, -1);
     return chapter >= 1 && chapter <= 114 ? [{ verseKey: `${chapter}:1`, url, segments: [] }] : [];
   }
-  return timestamps.flatMap((timestamp) => {
+  const out: AyahAudio[] = [];
+  for (const timestamp of timestamps) {
     const verseKey = str(timestamp.verse_key);
-    const startMs = int(timestamp.timestamp_from, -1);
-    const endMs = int(timestamp.timestamp_to, -1);
-    if (!/^\d{1,3}:\d{1,3}$/.test(verseKey) || startMs < 0 || endMs <= startMs) return [];
-    return [{ verseKey, url, startMs, endMs, segments: parseSegments(timestamp.segments) }];
-  });
+    let startMs = int(timestamp.timestamp_from, -1);
+    let endMs = int(timestamp.timestamp_to, -1);
+    if (!/^\d{1,3}:\d{1,3}$/.test(verseKey) || startMs < 0 || endMs <= startMs) continue;
+    let segments = parseSegments(timestamp.segments).filter((segment) => segment.endMs > segment.startMs);
+
+    // A few upstream entries repeat the previous ayah's times. Its words, when they come after that
+    // ayah, say where it really is; otherwise it gets what is left, or is skipped if nothing is.
+    const previousEnd = out[out.length - 1]?.endMs ?? 0;
+    if (startMs < previousEnd - TIMING_SLACK_MS) {
+      const first = segments[0];
+      if (first && segments.every((segment) => segment.startMs >= previousEnd - TIMING_SLACK_MS)) {
+        startMs = first.startMs;
+        endMs = Math.max(...segments.map((segment) => segment.endMs));
+      } else {
+        startMs = previousEnd;
+        segments = [];
+      }
+      if (endMs - startMs < MIN_AYAH_MS) continue;
+    }
+
+    // A word belongs to its own ayah's stretch: one reaching back before it is trimmed, one wholly
+    // outside is dropped (the ayah still lights as a whole).
+    const from = startMs;
+    const to = endMs;
+    const words = segments.flatMap((segment) => {
+      if (segment.endMs <= from || segment.startMs >= to + TIMING_SLACK_MS) return [];
+      return [segment.startMs < from - TIMING_SLACK_MS ? { ...segment, startMs: from } : segment];
+    });
+    out.push({ verseKey, url, startMs, endMs, segments: words });
+  }
+  return out;
 }
 
 const UNITS: readonly DailyPortionUnit[] = ['ayahs', 'pages', 'minutes'];

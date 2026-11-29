@@ -116,9 +116,112 @@ const MP3QURAN_WORD_TIMINGS: ReadonlyMap<number, string> = new Map([
   [60, 'basfar'],
   [109, 'ayyub'],
   [74, 'ali-hudhaifi'],
+  [76, 'ali-jaber'],
+  [92, 'yasser-dosari'],
+  [24, 'khalifa-tunaiji'],
+  [5, 'ajmi'],
+  [54, 'sudais'],
+  [51, 'abdulbasit-abdulsamad-mujawwad'],
 ]);
 
 type WordSegment = [number, number, number];
+
+type AyahTimestamp = { verse_key: string; timestamp_from: number; timestamp_to: number; segments: WordSegment[] };
+
+/** Indexes of the longest strictly increasing run of `values`, the earliest such run on a tie. */
+function longestIncreasing(values: readonly number[]): Set<number> {
+  const length = values.map(() => 1);
+  const before = values.map(() => -1);
+  let best = values.length > 0 ? 0 : -1;
+  for (let i = 0; i < values.length; i += 1) {
+    for (let j = 0; j < i; j += 1) {
+      if (values[j]! < values[i]! && length[j]! + 1 > length[i]!) {
+        length[i] = length[j]! + 1;
+        before[i] = j;
+      }
+    }
+    if (length[i]! > length[best]!) best = i;
+  }
+  const out = new Set<number>();
+  for (let i = best; i >= 0; i = before[i]!) out.add(i);
+  return out;
+}
+
+/** A first word is taken to be stretched over the opening when it starts this long before the listed ayah. */
+const OPENING_SLACK_MS = 1000;
+
+/**
+ * Where a surah's first ayah starts. The word timings often stretch its first word back over the
+ * basmala recited before it, so the ayah would light up while the basmala is still being read. When
+ * the listed start falls inside that first word, the ayah starts there instead.
+ */
+function afterOpening(segments: readonly WordSegment[], listedFrom: number | undefined): number {
+  const first = segments.reduce((a, b) => (b[1] < a[1] ? b : a));
+  if (listedFrom === undefined || listedFrom <= first[1] + OPENING_SLACK_MS || listedFrom >= first[2]) return first[1];
+  return listedFrom;
+}
+
+/**
+ * Joins a surah's ayah timings with its word timings. The two come from different measurements of
+ * the same recording and do not always agree, and where they disagree it is the ayah timings that
+ * are off: they can end an ayah before its last word does, squeeze a surah's opening ayat into a
+ * few seconds, leave the last ayah out, or run past the end of the recording. So each ayah that
+ * has words is bounded by them, and an ayah without words keeps its listed timing. Only when an
+ * ayah is in neither do the ayah timings stand as they are, each keeping the words that sit inside
+ * it, because a word outside it would light up while another ayah is recited.
+ */
+function withWordTimings(chapter: number, ayat: readonly AyahTimestamp[], words: ReadonlyMap<number, WordSegment[]>): AyahTimestamp[] {
+  // mp3quran.net leaves the last ayah out of some surahs and the words leave an ayah out of others,
+  // so the surah runs to whichever goes further, and every ayah must be in at least one of the two.
+  const listed = new Map(ayat.map((t) => [Number(t.verse_key.split(':')[1]), t]));
+  const last = Math.max(0, ...listed.keys(), ...words.keys());
+  const spans: ({ from: number; to: number; segments: WordSegment[] } | undefined)[] = [];
+  for (let ayah = 1; ayah <= last; ayah += 1) {
+    const segments = words.get(ayah);
+    spans.push(segments && { from: Math.min(...segments.map((w) => w[1])), to: Math.max(...segments.map((w) => w[2])), segments });
+  }
+  const covered = words.size > 0 && spans.every((span, i) => span !== undefined || listed.has(i + 1));
+  if (covered) {
+    // A few surahs have an ayah placed out of order (the reciter went back, or the alignment slipped).
+    // The longest run of ayat whose starts keep increasing is trusted; an ayah outside it loses its
+    // words and takes whatever room is left between its neighbours.
+    const timed = spans.flatMap((span, i) => (span ? [i] : []));
+    const run = longestIncreasing(timed.map((i) => spans[i]!.from));
+    const trusted = new Set(timed.filter((_, at) => run.has(at)));
+    let previousEnd = 0;
+    return spans.map((span, i) => {
+      // Where the following ayah starts: by its words, or by the list when it has none.
+      let next: number | undefined;
+      for (let j = i + 1; j < spans.length && next === undefined; j += 1) {
+        if (trusted.has(j)) next = spans[j]!.from;
+        else if (!spans[j]) next = listed.get(j + 1)?.timestamp_from;
+      }
+      const verse_key = `${chapter}:${i + 1}`;
+      if (span && trusted.has(i)) {
+        // An ayah ends with its last word, or where the next begins if that comes first. The last ayah
+        // ends with its last word too: mp3quran.net's own end can lie past the end of the recording.
+        const from = i === 0 ? afterOpening(span.segments, listed.get(1)?.timestamp_from) : Math.max(span.from, previousEnd);
+        const to = Math.max(from + 1, Math.min(span.to, next ?? span.to));
+        const segments = span.segments
+          .filter((w) => w[1] < to && w[2] > from)
+          .map((w): WordSegment => [w[0], Math.max(w[1], from), Math.min(w[2], to)]);
+        previousEnd = to;
+        return { verse_key, timestamp_from: from, timestamp_to: to, segments };
+      }
+      // No usable words: the listed ayah timing, kept between its neighbours.
+      const own = span ? undefined : listed.get(i + 1);
+      const from = Math.max(previousEnd, Math.min(own?.timestamp_from ?? previousEnd, (next ?? Infinity) - 1));
+      const to = Math.max(from + 1, Math.min(own?.timestamp_to ?? Infinity, next ?? own?.timestamp_to ?? span?.to ?? from + 1));
+      previousEnd = to;
+      return { verse_key, timestamp_from: from, timestamp_to: to, segments: [] };
+    });
+  }
+  return ayat.map((t) => {
+    const segments = words.get(Number(t.verse_key.split(':')[1]));
+    const fits = segments?.every(([, from, to]) => from >= t.timestamp_from - 500 && to <= t.timestamp_to + 500);
+    return segments && fits ? { ...t, segments } : t;
+  });
+}
 
 /** One surah's word timings from the dataset, per ayah number; anything malformed is dropped. */
 function parseWordTimings(body: unknown): Map<number, WordSegment[]> {
@@ -434,12 +537,7 @@ export async function contentRoutes(app: FastifyInstance, deps: ContentRouteDeps
       return {
         audio_file: {
           audio_url: new URL(`${String(chapter).padStart(3, '0')}.mp3`, read.folder).toString(),
-          timestamps: timing.value.map((t) => {
-            const segments = words.get(Number(t.verse_key.split(':')[1]));
-            // Words placed outside their own ayah would light up while another ayah is recited.
-            const fits = segments?.every(([, from, to]) => from >= t.timestamp_from - 500 && to <= t.timestamp_to + 500);
-            return segments && fits ? { ...t, segments } : t;
-          }),
+          timestamps: withWordTimings(chapter, timing.value, words),
         },
       };
     });

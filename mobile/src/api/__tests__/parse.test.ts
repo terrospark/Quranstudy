@@ -99,6 +99,47 @@ describe('chapter recitation parsing', () => {
       { verseKey: '2:1', url: 'https://x/002.mp3', segments: [] },
     ]);
   });
+
+  it('repairs an ayah that repeats the previous ayah\'s times, and skips one left with no room', () => {
+    const audio = parseChapterAudio({
+      audio_file: {
+        audio_url: 'https://x/013.mp3',
+        timestamps: [
+          { verse_key: '13:1', timestamp_from: 0, timestamp_to: 35210, segments: [[1, 0, 5940], [2, 5940, 33805]] },
+          { verse_key: '13:2', timestamp_from: 0, timestamp_to: 35210, segments: [[1, 35210, 36130], [2, 36130, 63395]] },
+          { verse_key: '13:3', timestamp_from: 35210, timestamp_to: 63761, segments: [[1, 35210, 36375]] },
+          { verse_key: '13:4', timestamp_from: 63762, timestamp_to: 101995, segments: [[1, 63762, 70000]] },
+        ],
+      },
+    });
+    expect(audio.map((a) => [a.verseKey, a.startMs, a.endMs])).toEqual([
+      ['13:1', 0, 35210],
+      ['13:2', 35210, 63395],
+      ['13:4', 63762, 101995],
+    ]);
+    // Every ayah starts after the one before it, so playback never jumps backwards.
+    audio.slice(1).forEach((a, i) => expect(a.startMs!).toBeGreaterThanOrEqual(audio[i]!.endMs! - 500));
+  });
+
+  it('trims a word that reaches back before its ayah and drops zero-length and stray words', () => {
+    const [ayah] = parseChapterAudio({
+      audio_file: {
+        audio_url: 'https://x/012.mp3',
+        timestamps: [
+          {
+            verse_key: '12:53',
+            timestamp_from: 1034790,
+            timestamp_to: 1058930,
+            segments: [[1, 1020230, 1037752], [2, 1037752, 1037752], [3, 1038695, 1040050], [4, 2000000, 2000500], [5, 1040050]],
+          },
+        ],
+      },
+    });
+    expect(ayah!.segments).toEqual([
+      { position: 1, startMs: 1034790, endMs: 1037752 },
+      { position: 3, startMs: 1038695, endMs: 1040050 },
+    ]);
+  });
 });
 
 describe('parseDailyPortion', () => {

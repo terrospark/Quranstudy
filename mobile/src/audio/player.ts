@@ -10,7 +10,7 @@ import { usePlayback, type PlaybackPrefs } from '../state/playback';
 import type { PlayBounds, PlayRange } from '../state/playRange';
 import { isReaderMounted, useReaderPosition } from '../state/readerPosition';
 import { publishClock, resetClock } from './clock';
-import { createExpoEngine, type AudioEngine, type EngineStatus } from './engine';
+import { createExpoEngine, STATUS_INTERVAL_MS, type AudioEngine, type EngineStatus } from './engine';
 import { nextCursor, type Cursor } from './plan';
 import { bismillahCached, bismillahFor } from './bismillah';
 import { translationUrl } from './translation';
@@ -358,21 +358,50 @@ async function startAyah(i: number, kind: 'recitation' | 'translation' | 'bismil
   }
 }
 
-/** Largest gap (either way) between one ayah's end and the next one's start that still counts as one stream. */
-const CONTIGUOUS_MS = 100;
+/** Longest silence between two ayat of one file that is simply played through. */
+const MAX_FLOW_GAP_MS = 10_000;
+/** How far the next ayah's start may sit before this one's end and still be the same stream. */
+const MAX_FLOW_OVERLAP_MS = 500;
 
 /**
- * True when ayah `to` follows ayah `from` in the same chapter file with no gap to skip: the audio can
- * simply keep playing. Pausing and seeking there instead replays the last moments of the ayah (the
- * status tick lands past its end), adds a gap while the stream rebuffers, and leaves the highlight
- * behind the voice.
+ * True when ayah `to` follows ayah `from` in the same chapter file: the audio can simply keep playing.
+ * Most recordings leave a breath of silence between ayat, so a gap is the normal case. Pausing and
+ * seeking there instead replays the last moments of the ayah (the status tick lands past its end),
+ * adds a gap while the stream rebuffers, and leaves the highlight behind the voice.
  */
 function flowsInto(from: number, to: number): boolean {
   const a = ayahs[from];
   const b = ayahs[to];
   if (!a || !b || to !== from + 1 || a.url !== b.url) return false;
   if (a.endMs === undefined || b.startMs === undefined || activeSourceUrl === null) return false;
-  return Math.abs(b.startMs - a.endMs) <= CONTIGUOUS_MS;
+  const gap = b.startMs - a.endMs;
+  return gap >= -MAX_FLOW_OVERLAP_MS && gap <= MAX_FLOW_GAP_MS && b.startMs > (a.startMs ?? 0);
+}
+
+/**
+ * The status reports where the audio was, and the next report is a full interval away, so a change
+ * is otherwise seen up to an interval late. Looking half an interval ahead centres the highlight on the voice.
+ */
+function lookAheadMs(s: EngineStatus): number {
+  return s.playing ? (STATUS_INTERVAL_MS / 2) * currentPrefs().rate : 0;
+}
+
+/**
+ * Where the playing ayah gives way, in the file's own time. When the next step is simply the next
+ * ayah of the same file, that is the moment the next ayah starts, so this one stays lit through the
+ * silence after it and the highlight moves with the voice. Otherwise it is this ayah's own end.
+ */
+function ayahHandover(): { atMs: number; flows: boolean } | null {
+  const current = ayahs[index];
+  if (current?.endMs === undefined) return null;
+  const { range, cursor } = usePlayer.getState();
+  const prefs = currentPrefs();
+  const own = { atMs: current.endMs, flows: false };
+  if (!range || !cursor) return own;
+  if (prefs.translationAudio && cursor.ayahRep >= prefs.repeatAyah && translationUrl(current.verseKey)) return own;
+  const next = nextCursor(cursor, range, prefs);
+  if (next === 'end' || !flowsInto(index, next.index)) return own;
+  return { atMs: ayahs[next.index].startMs ?? current.endMs, flows: true };
 }
 
 /** Moves the highlight to the next ayah of the playing chapter file without touching the audio. */
@@ -425,12 +454,11 @@ function onChapterStatus(s: EngineStatus): void {
     synced = true;
     clearSyncTimer();
   }
-  const currentAyah = ayahs[index];
   const phase = usePlayer.getState().phase;
+  const handover = phase === 'recitation' ? ayahHandover() : null;
+  // Only a handover that keeps playing may be taken early; one that seeks would clip the ayah's last moment.
   const intervalFinished =
-    phase === 'recitation' &&
-    currentAyah.endMs !== undefined &&
-    s.positionMs >= currentAyah.endMs;
+    handover !== null && s.positionMs + (handover.flows ? lookAheadMs(s) : 0) >= handover.atMs;
   if (s.didJustFinish || intervalFinished) {
     clearOutsidePause();
     const { range, cursor } = usePlayer.getState();
@@ -453,8 +481,12 @@ function onChapterStatus(s: EngineStatus): void {
     if (next !== 'end') {
       usePlayer.setState({ cursor: next });
       if (next.index === index && loaded && !wasTranslation) void rewindAyah();
-      else if (intervalFinished && !wasTranslation && flowsInto(index, next.index)) continueInto(next.index, s.positionMs);
-      else void startAyah(next.index);
+      else if (intervalFinished && !wasTranslation && flowsInto(index, next.index)) {
+        continueInto(next.index, s.positionMs);
+        // Same report, new ayah: light its word at once, and step again if the audio is already past it
+        // (a very short ayah, or a jump made from the lock screen).
+        onChapterStatus({ ...s, didJustFinish: false });
+      } else void startAyah(next.index);
     } else {
       const finishedChapter = usePlayer.getState().chapter;
       const finishedWholeSurah = range?.first === 0 && range?.last === ayahs.length - 1;
@@ -503,11 +535,12 @@ function onChapterStatus(s: EngineStatus): void {
   const intervalEnd = displayAyah.endMs;
   const isChapterInterval =
     phase === 'recitation' && intervalStart !== undefined && intervalEnd !== undefined;
-  const displayPosition = isChapterInterval ? Math.max(0, s.positionMs - intervalStart) : s.positionMs;
+  // Held at the ayah's length through the breath after it, so the pill never reads past the end.
+  const displayPosition = isChapterInterval ? Math.min(intervalEnd - intervalStart, Math.max(0, s.positionMs - intervalStart)) : s.positionMs;
   const displayDuration = isChapterInterval ? intervalEnd - intervalStart : s.durationMs ?? 0;
   publishClock(displayPosition, displayDuration);
   // The English reading and the Bismillah have no word timings of this ayah: it stays lit, no single word does.
-  const word = usePlayer.getState().phase === 'recitation' ? wordAt(ayahs[index].segments, s.positionMs) : null;
+  const word = usePlayer.getState().phase === 'recitation' ? wordAt(ayahs[index].segments, s.positionMs + lookAheadMs(s)) : null;
   if (word !== usePlayer.getState().word) usePlayer.setState({ word });
 }
 

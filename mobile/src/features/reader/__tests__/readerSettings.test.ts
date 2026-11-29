@@ -128,11 +128,12 @@ describe('reciter kind setting', () => {
     const current = useReaderSettings.getState();
     expect(mergeReaderSettings({ reciterId: 97 }, current).reciterKind).toBe('ayah');
     expect(mergeReaderSettings({ reciterId: 97, reciterKind: 'chapter' }, current)).toMatchObject({
-      reciterId: 174,
+      reciterId: 92,
       reciterKind: 'chapter',
+      reciterSource: 'mp3quran',
     });
-    current.setReciter(174, 'chapter');
-    expect(useReaderSettings.getState()).toMatchObject({ reciterId: 174, reciterKind: 'chapter' });
+    current.setReciter(172, 'chapter');
+    expect(useReaderSettings.getState()).toMatchObject({ reciterId: 172, reciterKind: 'chapter' });
   });
 
   it('migrates old reciters to QF and persists AlQuranCloud string identifiers separately', () => {

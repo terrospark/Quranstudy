@@ -97,13 +97,13 @@ describe('useReciters', () => {
   it('keeps only the popular reciters from every source', async () => {
     apiMock.mockImplementation(async (path: string) => {
       if (path === '/v1/content/reciters?language=en') {
-        return { recitations: [{ id: 7, reciter_name: 'Mishari Rashid al-Afasy', style: null }] };
+        return { recitations: [{ id: 7, reciter_name: 'Mishari Rashid al-Afasy', style: null }, { id: 3, reciter_name: 'Abdur-Rahman as-Sudais', style: null }] };
       }
       if (path === '/v1/content/chapter-reciters?language=en') {
         return {
           reciters: [
             { id: 174, name: 'Yasser ad-Dussary', style: { name: 'Murattal' } },
-            { id: 161, name: 'Khalifah Al Tunaiji', style: { name: 'Murattal' } },
+            { id: 160, name: 'Bandar Baleela', style: { name: 'Murattal' } },
             { id: 168, name: 'Muhammad Siddiq al-Minshawi', style: { name: 'with kids' } },
             { id: 173, name: 'Mishari Rashid al-Afasy', style: { name: 'Streaming' } },
             { id: 1, name: 'Already available as ayah audio', style: { name: 'Murattal' } },
@@ -129,20 +129,19 @@ describe('useReciters', () => {
 
     expect(result.current.data?.map(({ id, kind, source }) => [id, kind, source])).toEqual([
       [7, 'ayah', 'qf'],
-      [174, 'chapter', 'qf'],
-      [161, 'chapter', 'qf'],
+      [160, 'chapter', 'qf'],
       [172, 'chapter', 'qf'],
       [155, 'chapter', 'qf'],
       ['ar.muhammadjibreel', 'ayah', 'alquranCloud'],
       [81, 'chapter', 'mp3quran'],
     ]);
-    expect(qc.getQueryData(['reciters', 'catalog-v6'])).toEqual(result.current.data);
+    expect(qc.getQueryData(['reciters', 'catalog-v8'])).toEqual(result.current.data);
   });
 
   it('keeps the other catalogs when mp3quran.net is unavailable', async () => {
     apiMock.mockImplementation(async (path: string) => {
       if (path === '/v1/content/reciters?language=en') {
-        return { recitations: [{ id: 7, reciter_name: 'Mishari Rashid al-Afasy', style: null }] };
+        return { recitations: [{ id: 7, reciter_name: 'Mishari Rashid al-Afasy', style: null }, { id: 3, reciter_name: 'Abdur-Rahman as-Sudais', style: null }] };
       }
       if (path === '/v1/content/mp3quran/reciters') throw new Error('mp3quran down');
       return { reciters: [] };
@@ -155,7 +154,7 @@ describe('useReciters', () => {
   it('keeps the ayah catalog available when chapter-reciter metadata fails', async () => {
     apiMock.mockImplementation(async (path: string) => {
       if (path === '/v1/content/reciters?language=en') {
-        return { recitations: [{ id: 7, reciter_name: 'Mishari Rashid al-Afasy', style: null }] };
+        return { recitations: [{ id: 7, reciter_name: 'Mishari Rashid al-Afasy', style: null }, { id: 3, reciter_name: 'Abdur-Rahman as-Sudais', style: null }] };
       }
       throw new Error(`Unavailable: ${path}`);
     });
