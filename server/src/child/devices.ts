@@ -54,7 +54,7 @@ export async function revokeDevices(
 
 /** Routes a child device may call. The learner in the path must be the device's own learner. */
 const LEARNER_AREAS =
-  /^\/v1\/learners\/([0-9a-f-]{36})\/(daily-portion|hifz|reading|plans|vocab|habits|reviews|profile|lessons|word-path|settings|quran-lock)(\/.*)?$/i;
+  /^\/v1\/learners\/([0-9a-f-]{36})\/(daily-portion|hifz|reading|plans|vocab|habits|reviews|profile|lessons|quran-lessons|grammar|word-path|settings|quran-lock)(\/.*)?$/i;
 const OPEN_PATHS = new Set(['/v1/me', '/v1/algorithm-version', '/v1/lessons']);
 
 export function childMayCall(method: string, path: string, learnerId: string): boolean {
