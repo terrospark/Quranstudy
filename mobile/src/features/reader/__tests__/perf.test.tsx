@@ -131,7 +131,7 @@ beforeEach(() => {
 
 describe('a playback tick in a long ayah', () => {
   it('re-renders only the word that stops and the word that starts', async () => {
-    await render(<VerseTile verse={verses[0]} fontScale={1} showTranslation dailyPortion="none" fadeMs={600} onMarkDone={noop} />);
+    await render(<VerseTile verse={verses[0]} dailyPortion="none" fadeMs={600} onMarkDone={noop} />);
     expect(cellRenders()).toBe(LONG);
     (wordText as jest.Mock).mockClear();
     await tick({ word: 2 });

@@ -35,7 +35,7 @@ const word = (position: number) => ({
   location: `1:5:${position}`,
 });
 const verse = { verseKey: '1:5', verseNumber: 5, words: [word(1), word(2), word(3)], translations: [] } as unknown as Verse;
-const tile = () => <VerseTile verse={verse} fontScale={1} showTranslation={false} dailyPortion="none" fadeMs={0} onMarkDone={() => undefined} />;
+const tile = () => <VerseTile verse={verse} dailyPortion="none" fadeMs={0} onMarkDone={() => undefined} />;
 const bg = (loc: string) => StyleSheet.flatten(screen.getByTestId(`word-${loc}`).props.style).backgroundColor;
 const cell = (n: number) => screen.getByLabelText(`w${n}: gloss ${n}`);
 
@@ -48,7 +48,7 @@ const AYAH = [
 beforeEach(() => {
   jest.clearAllMocks();
   useRootThread.setState({ loc: null });
-  useReaderSettings.setState({ recallMode: false, pronounceOnTap: false, threadHintSeen: false, readerStyle: 'classic' });
+  useReaderSettings.setState({ fontScale: 1, showTranslation: false, recallMode: false, pronounceOnTap: false, threadHintSeen: false, readerStyle: 'classic' });
   (useWordRoot as jest.Mock).mockImplementation((loc: string) => ({ data: loc ? { location: loc, root: { letters: 'ع و ن' } } : undefined }));
   (useAyahRoots as jest.Mock).mockImplementation((_k: string, enabled = true) => ({ data: enabled ? AYAH : undefined }));
 });
@@ -126,7 +126,7 @@ describe('root threads', () => {
 
   it('recall mode and pronounce-on-tap do not start a thread', async () => {
     useReaderSettings.setState({ pronounceOnTap: true });
-    await render(<VerseTile verse={verse} fontScale={1} showTranslation={false} dailyPortion="none" fadeMs={0} onMarkDone={() => undefined} pronounceOnTap />);
+    await render(<VerseTile verse={verse} dailyPortion="none" fadeMs={0} onMarkDone={() => undefined} />);
     await fireEvent.press(cell(1));
     expect(useRootThread.getState().loc).toBeNull();
     expect(router.push).not.toHaveBeenCalled();

@@ -302,7 +302,7 @@ describe('follow-along highlight', () => {
         <>
           {verses.map((v) => (
             <Profiler key={v.verseKey} id={v.verseKey} onRender={count}>
-              <VerseTile verse={v} fontScale={1} showTranslation dailyPortion="none" fadeMs={600} onMarkDone={noop} />
+              <VerseTile verse={v} dailyPortion="none" fadeMs={600} onMarkDone={noop} />
             </Profiler>
           ))}
         </>,
@@ -345,14 +345,12 @@ describe('Mushaf layout and glow highlight', () => {
 
   it('renders Glow without a word pill and lights the active glyph in the page accent', async () => {
     usePlayer.setState({ chapter: 1, verseKey: '1:1', word: 1, playing: true });
+    useReaderSettings.setState({ highlightStyle: 'glow' });
     await render(wrap(
       <VerseTile
         verse={verses[0]!}
-        fontScale={1}
-        showTranslation
         dailyPortion="none"
         fadeMs={120}
-        highlightStyle="glow"
         onMarkDone={noop}
       />,
     ));

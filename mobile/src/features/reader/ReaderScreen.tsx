@@ -155,7 +155,6 @@ export function ReaderScreen({ chapter, initialVerse, initialPage, initialPrint 
   const recallMode = useReaderSettings((s) => s.recallMode);
   const pronounceOnTap = useReaderSettings((s) => s.pronounceOnTap);
   const tajweed = useReaderSettings((s) => s.tajweed);
-  const translationScale = useReaderSettings((s) => s.translationScale);
   const translationId = useReaderSettings((s) => s.translationId);
   const reciterId = useReaderSettings((s) => s.reciterId);
   const readerStyle = useReaderSettings((s) => s.readerStyle);
@@ -493,17 +492,6 @@ export function ReaderScreen({ chapter, initialVerse, initialPage, initialPrint 
           : <MushafPageFooter pageNumber={item.pageNumber} />
         : <VerseTile
             verse={item}
-            fontScale={fontScale}
-            script={script}
-            showTranslation={showTranslation}
-            showWordMeanings={showWordMeanings}
-            showTransliteration={showTransliteration}
-            recallMode={recallMode}
-            pronounceOnTap={pronounceOnTap}
-            tajweed={tajweed}
-            translationScale={translationScale}
-            readerStyle={readerStyle}
-            highlightStyle={highlightStyle}
             dailyPortion={dailyPortionMark(item.verseKey)}
             fadeMs={fadeMs}
             onMarkDone={onMarkDone}
@@ -512,7 +500,7 @@ export function ReaderScreen({ chapter, initialVerse, initialPage, initialPrint 
             knownLemmas={knownLemmas}
           />
     ),
-    [layout, meta, chapter, showBismillah, fontScale, script, readerStyle, readerColors.text, showTranslation, showWordMeanings, showTransliteration, recallMode, pronounceOnTap, tajweed, translationScale, highlightStyle, dailyPortionMark, fadeMs, highlightedStartingVerseKey, onMarkDone, onPlayAyah, learnerId, knownLemmas],
+    [layout, meta, chapter, showBismillah, fontScale, script, readerStyle, readerColors.text, tajweed, highlightStyle, dailyPortionMark, fadeMs, highlightedStartingVerseKey, onMarkDone, onPlayAyah, learnerId, knownLemmas],
   );
 
   const studyQuickBar = useMemo(() => {

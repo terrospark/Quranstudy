@@ -22,7 +22,7 @@ export type HighlightStyle = 'box' | 'glow';
 export const GLOW_COLOURS = ['accent', 'gold', 'emerald', 'sky', 'rose', 'violet'] as const;
 export type GlowColour = (typeof GLOW_COLOURS)[number];
 
-interface ReaderSettings {
+export interface ReaderSettings {
   fontScale: number;
   script: Script;
   showTranslation: boolean;

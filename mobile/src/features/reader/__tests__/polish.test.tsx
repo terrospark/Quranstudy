@@ -452,7 +452,7 @@ describe('repeat ring', () => {
 
   it('shows no ring without repeats, and fills it directly under Reduce Motion', async () => {
     usePlayer.setState({ chapter: 1, verseKey: '1:1', playing: true, cursor: { index: 0, ayahRep: 1, rangeRep: 1 } });
-    await render(wrap(<VerseTile verse={verses[0]} fontScale={1} showTranslation dailyPortion="none" fadeMs={0} onMarkDone={noop} learnerId="L1" />));
+    await render(wrap(<VerseTile verse={verses[0]} dailyPortion="none" fadeMs={0} onMarkDone={noop} learnerId="L1" />));
     expect(screen.queryByTestId('repeat-ring-1:1')).toBeNull();
     expect(screen.queryByText(/ of /)).toBeNull();
 
@@ -479,7 +479,7 @@ describe('repeat ring', () => {
         <>
           {verses.map((v) => (
             <Profiler key={v.verseKey} id={v.verseKey} onRender={count}>
-              <VerseTile verse={v} fontScale={1} showTranslation dailyPortion="none" fadeMs={600} onMarkDone={noop} learnerId="L1" />
+              <VerseTile verse={v} dailyPortion="none" fadeMs={600} onMarkDone={noop} learnerId="L1" />
             </Profiler>
           ))}
         </>,

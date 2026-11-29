@@ -13,14 +13,13 @@ import { usePlayback } from '../../state/playback';
 import { useJariya } from '../../theme/theme';
 import { measureAndReport, type Measurable } from './follow';
 import { wordGeometry, type WordGeometry } from './geometry';
-import type { HighlightStyle, Script } from './readerSettings';
+import type { Script } from './readerSettings';
 import { threadTint, useRootThread, useThreadedLocations } from './rootThread';
-import type { TafsirReadingStyle } from '../../theme/readingStyles';
-import { readingStyleColors } from '../../theme/readingStyles';
 import { contrast, withAlpha } from '../../theme/contrast';
 import { arabicFace, wordText } from './script';
 import { nastaliqText } from './MushafLines';
 import { parseTajweed, tajweedColour } from './tajweed';
+import { useReaderAppearance, useReaderInks } from './appearance';
 import { markStyle } from './highlight';
 import { tajweedGround, tileWordBackground, useWordPalette, type Highlight } from './wordPaint';
 import { AnimatedGlowText, glowInkBox, glowInkPad, glowTextStyle } from './glowText';
@@ -62,7 +61,6 @@ const fadeStyle = (backgroundColor: string, fadeMs: number) => ({
 interface WordCellProps {
   word: Word;
   verseKey: string;
-  script: Script;
   active: boolean;
   /** The word's ayah is playing: its letters keep a fading glow ready. */
   live: boolean;
@@ -70,18 +68,6 @@ interface WordCellProps {
   g: WordGeometry;
   fadeMs: number;
   hl: Highlight;
-  showGloss: boolean;
-  showTransliteration: boolean;
-  recallMode: boolean;
-  pronounceOnTap: boolean;
-  textColor: string;
-  mutedColor: string;
-  /** How the word sounds is set in the page's accent, so the eye learns where to look for it. */
-  soundColor: string;
-  tajweed: boolean;
-  readerStyle: TafsirReadingStyle;
-  readerBackground: string;
-  highlightStyle: HighlightStyle;
   /** Set when the reader marked this word by hand: the glass-glow look. */
   mark?: ReturnType<typeof markStyle>['word'];
   known: boolean;
@@ -93,7 +79,10 @@ interface WordCellProps {
  * Memoised with stable props: a recitation tick changes `active` on two cells (the word that stops
  * and the one that starts), and only those two re-render, not every word of a long ayah.
  */
-const WordCell = memo(function WordCell({ word, verseKey, script, active, live, g, fadeMs, hl, showGloss, showTransliteration, recallMode, pronounceOnTap, textColor, mutedColor, soundColor, tajweed, readerStyle, readerBackground, highlightStyle, known, threaded, mark }: WordCellProps) {
+const WordCell = memo(function WordCell({ word, verseKey, active, live, g, fadeMs, hl, known, threaded, mark }: WordCellProps) {
+  // Settings and inks come from the reader itself, so the props above are only what tells one word from another.
+  const { script, tajweed, readerStyle, highlightStyle, showWordMeanings: showGloss, showTransliteration, recallMode, pronounceOnTap } = useReaderAppearance();
+  const { text: textColor, muted: mutedColor, accent: soundColor, background: readerBackground } = useReaderInks();
   const j = useJariya();
   // Only a lit word asks whether it is the touched one, so a touch that lights nothing re-renders no cell.
   const threadOrigin = useRootThread((s) => threaded && s.loc === word.location);
@@ -293,17 +282,6 @@ function RepeatRing({ verseKey, fraction, track, color }: { verseKey: string; fr
 
 interface VerseTileProps {
   verse: Verse;
-  fontScale: number;
-  /** The Arabic script; Uthmani when not given. */
-  script?: Script;
-  showTranslation: boolean;
-  showWordMeanings?: boolean;
-  showTransliteration?: boolean;
-  recallMode?: boolean;
-  pronounceOnTap?: boolean;
-  tajweed?: boolean;
-  translationScale?: number;
-  readerStyle?: TafsirReadingStyle;
   dailyPortion: DailyPortionMark;
   /** HIGHLIGHT_MS, or 0 under Reduce Motion. */
   fadeMs: number;
@@ -311,39 +289,32 @@ interface VerseTileProps {
   onMarkDone: (verseKey: string) => void;
   /** Whose repeat setting the ring counts against. */
   learnerId?: string | null;
-  highlightStyle?: HighlightStyle;
   /** Mastered lemmas for the visible chapter; omitted outside the Reader. */
   knownLemmas?: ReadonlySet<string>;
   /** One-tap play/pause from this ayah. */
   onPlayAyah?: (verseKey: string) => void;
-  /** One-tap 5x loop from this ayah. */
 }
 
 /** One ayah: a right-to-left wrap of word cells, the ayah ring and the translation. */
 export const VerseTile = memo(function VerseTile({
   verse,
-  fontScale,
-  script = 'uthmani',
-  showTranslation,
-  showWordMeanings = true,
-  showTransliteration = false,
-  recallMode = false,
-  pronounceOnTap = false,
-  tajweed = false,
-  translationScale = 1,
-  readerStyle = 'classic',
   dailyPortion,
   fadeMs,
   onMarkDone,
   learnerId = null,
-  highlightStyle = 'box',
   knownLemmas,
   onPlayAyah,
 }: VerseTileProps) {
+  // The tile reads the Learner's reader settings itself; callers pass only what identifies the ayah.
+  const {
+    fontScale, translationScale, script, readerStyle, highlightStyle,
+    showTranslation, showWordMeanings, showTransliteration,
+  } = useReaderAppearance();
   const j = useJariya();
-  const readerColors = readingStyleColors(readerStyle, j);
-  const wordTextColor = readerStyle === 'classic' ? j.ink : readerColors.text;
-  const glossMutedColor = readerStyle === 'classic' ? j.soft : readerColors.text;
+  const inks = useReaderInks();
+  const readerColors = inks;
+  const wordTextColor = inks.text;
+  const glossMutedColor = inks.muted;
   // Stable across renders, so the memoised word cells keep the same props.
   const { hl, mark, markStyles } = useWordPalette('tile', readerStyle, highlightStyle);
   // A primitive, so only tiles whose own marks change re-render.
@@ -401,23 +372,11 @@ export const VerseTile = memo(function VerseTile({
         key={w.location}
         word={w}
         verseKey={verse.verseKey}
-        script={script}
         active={w.position === word}
         live={glowLive}
         g={g}
         fadeMs={fadeMs}
         hl={hl}
-        showGloss={showWordMeanings}
-        showTransliteration={showTransliteration}
-        recallMode={recallMode}
-        pronounceOnTap={pronounceOnTap}
-        textColor={wordTextColor}
-        mutedColor={glossMutedColor}
-        soundColor={readerColors.accent}
-        tajweed={tajweed}
-        readerStyle={readerStyle}
-        readerBackground={readerColors.background}
-        highlightStyle={highlightStyle}
         known={knownLocations.has(w.location)}
         threaded={threadedLocations.has(w.location)}
         mark={wordMark}

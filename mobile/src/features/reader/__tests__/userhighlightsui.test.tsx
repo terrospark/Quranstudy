@@ -9,6 +9,7 @@ import { AyahActions } from '../AyahActions';
 import { VerseTile } from '../VerseTile';
 import { WordSheet } from '../WordSheet';
 import { useUserHighlights } from '../userHighlights';
+import { READER_VISUAL_DEFAULTS, useReaderSettings } from '../readerSettings';
 
 jest.mock('expo-router', () => ({ router: { push: jest.fn(), back: jest.fn() } }));
 jest.mock('../../../haptics', () => ({ haptics: { tick: jest.fn(), select: jest.fn() } }));
@@ -96,6 +97,8 @@ beforeEach(() => {
   (useDailyPortion as jest.Mock).mockReturnValue({ data: undefined });
 });
 
+beforeEach(() => useReaderSettings.setState({ ...READER_VISUAL_DEFAULTS, showTranslation: false }));
+
 describe('user highlight controls', () => {
   it('toggles the ayah highlight from AyahActions', async () => {
     await render(wrap(<AyahActions verseKey="1:1" />));
@@ -158,8 +161,6 @@ describe('user highlight controls', () => {
     await render(
       <VerseTile
         verse={verse}
-        fontScale={1}
-        showTranslation={false}
         dailyPortion="none"
         fadeMs={0}
         onMarkDone={noop}
