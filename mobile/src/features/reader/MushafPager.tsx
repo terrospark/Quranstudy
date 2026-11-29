@@ -16,11 +16,10 @@ import type { Chapter, Verse } from '../../api/types';
 import { prefetchAdjacentPages, useChapters, useVersesByPage, versesByPageQuery } from '../../api/queries';
 import { queryClient } from '../../api/queryClient';
 import { haptics } from '../../haptics';
-import { useJariya } from '../../theme/theme';
 import type { TafsirReadingStyle } from '../../theme/readingStyles';
 import { wordGeometry, snapMushafTypeScale } from './geometry';
-import { markStyle, verseHighlight } from './highlight';
 import { useFollowedVerseKey, useRecitedVerseKey } from './recitation';
+import { useWordPalette, type Highlight } from './wordPaint';
 import {
   chapterIdOf,
   groupMushafPages,
@@ -44,7 +43,7 @@ import {
   mushafPageColumn,
   type MushafPageFit,
 } from './mushafLayout';
-import { MUSHAF_HIGHLIGHT_COLOURS, useMushafHighlights } from './mushafHighlights';
+import { useMushafHighlights } from './mushafHighlights';
 import { getMushafStyle } from './mushafStyles';
 import { prefetchQcfFonts, useQcfPageFont } from './qcfFont';
 import { mushafFace } from './script';
@@ -466,9 +465,7 @@ export const MushafPageView = memo(function MushafPageView({
   compact = false,
   twoUp = false,
 }: PageViewProps) {
-  const j = useJariya();
   const style = getMushafStyle(useReaderSettings((s) => s.mushafStyle));
-  const glowColour = useReaderSettings((s) => s.glowColour);
   const words = useMushafHighlights((state) => state.words);
   const ayahs = useMushafHighlights((state) => state.ayahs);
   const toggleAyah = useMushafHighlights((state) => state.toggleAyah);
@@ -477,11 +474,7 @@ export const MushafPageView = memo(function MushafPageView({
   const qcfFamily = useQcfPageFont(page.pageNumber, script === 'uthmani' && !tajweed);
 
   // Precompute per-page highlight palette and mark tints ONCE instead of 15x in each MushafLine.
-  const hl = useMemo(() => verseHighlight(j, 'classic', highlightStyle, glowColour), [j, highlightStyle, glowColour]);
-  const markStyles = useMemo(
-    () => Object.fromEntries(MUSHAF_HIGHLIGHT_COLOURS.map((c) => [c, markStyle(j, readerStyle, c).word])) as MushafMarkStyles,
-    [j, readerStyle],
-  );
+  const { hl, markStyles } = useWordPalette('page', readerStyle, highlightStyle);
 
   const byChapter = useMemo(() => {
     const map = new Map<number, Chapter>();
@@ -679,7 +672,7 @@ export const MushafPageLines = memo(function MushafPageLines({
   chapter: number;
   byChapter: Map<number, Chapter>;
   style: ReturnType<typeof getMushafStyle>;
-  hl: ReturnType<typeof verseHighlight>;
+  hl: Highlight;
   markStyles: MushafMarkStyles;
   showBismillah: boolean;
   fontScale: number;

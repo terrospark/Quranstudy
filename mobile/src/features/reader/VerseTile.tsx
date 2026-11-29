@@ -13,20 +13,21 @@ import { usePlayback } from '../../state/playback';
 import { useJariya } from '../../theme/theme';
 import { measureAndReport, type Measurable } from './follow';
 import { wordGeometry, type WordGeometry } from './geometry';
-import { useReaderSettings, type HighlightStyle, type Script } from './readerSettings';
+import type { HighlightStyle, Script } from './readerSettings';
 import { threadTint, useRootThread, useThreadedLocations } from './rootThread';
 import type { TafsirReadingStyle } from '../../theme/readingStyles';
 import { readingStyleColors } from '../../theme/readingStyles';
-import { blend, contrast, withAlpha } from '../../theme/contrast';
+import { contrast, withAlpha } from '../../theme/contrast';
 import { arabicFace, wordText } from './script';
 import { nastaliqText } from './MushafLines';
 import { parseTajweed, tajweedColour } from './tajweed';
-import { markStyle, verseHighlight } from './highlight';
+import { markStyle } from './highlight';
+import { tajweedGround, tileWordBackground, useWordPalette, type Highlight } from './wordPaint';
 import { AnimatedGlowText, glowInkBox, glowInkPad, glowTextStyle } from './glowText';
 import { useAyahPosition, useIsNearPosition } from './recitation';
 import { useUserHighlights } from './userHighlights';
 import { useVoiceWordSelection } from './voiceWordSelection';
-import { MUSHAF_HIGHLIGHT_COLOURS, useMushafHighlights, type MushafHighlightColour } from './mushafHighlights';
+import { useMushafHighlights, type MushafHighlightColour } from './mushafHighlights';
 import { useBookmarks } from '../../state/bookmarks';
 import { Icon } from '../../ui/icons';
 import { useEasedProgress } from '../../ui/ProgressLine';
@@ -57,7 +58,6 @@ const fadeStyle = (backgroundColor: string, fadeMs: number) => ({
   transitionDuration: fadeMs,
 });
 
-type Highlight = ReturnType<typeof verseHighlight>;
 
 interface WordCellProps {
   word: Word;
@@ -165,13 +165,11 @@ const WordCell = memo(function WordCell({ word, verseKey, script, active, live, 
     router.push(`/reader/ayah?key=${verseKey}`);
   };
   const maskGloss = recallMode && !revealed;
-  const cellBg = highlighted || tappedPulse
-    ? hl.word
-    : threaded
-      ? threadTint(j, readerBackground, threadOrigin)
-      : known
-        ? 'rgba(16, 163, 107, 0.08)'
-        : hl.clear;
+  const cellBg = tileWordBackground(hl, {
+    lit: highlighted || tappedPulse,
+    threadTint: threaded ? threadTint(j, readerBackground, threadOrigin) : null,
+    known,
+  });
   // Each word sits in its own outlined box; a known word's outline is green.
   const cellBorder = known ? 'rgba(16, 163, 107, 0.32)' : withAlpha(mutedColor, 0.22);
 
@@ -207,12 +205,11 @@ const WordCell = memo(function WordCell({ word, verseKey, script, active, live, 
         >
           {segments
             ? segments.map((segment, i) => {
-                const effectiveBg = highlighted
-                  ? blend(hl.word, readerBackground)
-                  : mark?.backgroundColor
-                    ? blend(mark.backgroundColor, readerBackground)
-                    : readerBackground;
-                const glowMix = highlighted ? 0.36 : mark ? 0.3 : 0.18;
+                const { background: effectiveBg, mix: glowMix } = tajweedGround(readerBackground, {
+                  fill: highlighted ? hl.word : mark?.backgroundColor,
+                  lit: highlighted,
+                  marked: Boolean(mark),
+                });
                 return (
                   <Text
                     key={`${i}-${segment.text}`}
@@ -348,9 +345,7 @@ export const VerseTile = memo(function VerseTile({
   const wordTextColor = readerStyle === 'classic' ? j.ink : readerColors.text;
   const glossMutedColor = readerStyle === 'classic' ? j.soft : readerColors.text;
   // Stable across renders, so the memoised word cells keep the same props.
-  const glowColour = useReaderSettings((s) => s.glowColour);
-  const hl = useMemo(() => verseHighlight(j, readerStyle, highlightStyle, glowColour), [j, readerStyle, highlightStyle, glowColour]);
-  const mark = useMemo(() => markStyle(j, readerStyle, glowColour), [j, readerStyle, glowColour]);
+  const { hl, mark, markStyles } = useWordPalette('tile', readerStyle, highlightStyle);
   // A primitive, so only tiles whose own marks change re-render.
   const markedKey = useUserHighlights((s) => s.words.filter((l) => l.startsWith(`${verse.verseKey}:`)).join(','));
   const markedWords = useMemo(
@@ -376,16 +371,7 @@ export const VerseTile = memo(function VerseTile({
     }
     return map;
   }, [mushafWordsKey]);
-  const mushafWordMarks = useMemo(
-    () =>
-      (mushafWordsKey
-        ? (Object.fromEntries(MUSHAF_HIGHLIGHT_COLOURS.map((c) => [c, markStyle(j, readerStyle, c).word])) as Record<
-            MushafHighlightColour,
-            ReturnType<typeof markStyle>['word']
-          >)
-        : null),
-    [j, mushafWordsKey, readerStyle],
-  );
+  const mushafWordMarks = mushafWordsKey ? markStyles : null;
   const userAyahMarked = useUserHighlights((s) => s.ayahs.includes(verse.verseKey));
   const mushafAyahColour = useMushafHighlights((s) => s.ayahs[verse.verseKey]);
   const hifzMemoStatus = useBookmarks((s) => s.memos[verse.verseKey] ?? 'new');

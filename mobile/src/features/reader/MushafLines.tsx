@@ -4,9 +4,8 @@ import { AccessibleText } from '../../ui/AccessibleText';
 import Animated from 'react-native-reanimated';
 import { router } from 'expo-router';
 import type { Verse, Word } from '../../api/types';
-import { useJariya } from '../../theme/theme';
 import { type TafsirReadingStyle } from '../../theme/readingStyles';
-import { blend, withAlpha } from '../../theme/contrast';
+import { withAlpha } from '../../theme/contrast';
 import { arabicFace, wordText } from './script';
 import { mushafEdition } from './mushafEditions';
 import {
@@ -24,12 +23,12 @@ import {
 import { QCF_INK_OVERHANG_EM } from './qcfInkOverhang';
 import { wordGeometry } from './geometry';
 import { parseTajweed, tajweedColour } from './tajweed';
-import { GLOW_HEX, markStyle, verseHighlight, wordFadeMs, type MarkColour } from './highlight';
+import { GLOW_HEX, markStyle, wordFadeMs, type MarkColour } from './highlight';
 import { AnimatedGlowText, glowInkPad, glowTextStyle, nearRecited } from './glowText';
 import { usePositionNear, useRecitedAmong } from './recitation';
+import { pageWordBackground, tajweedGround, useWordPalette, type Highlight, type WordMarkStyles } from './wordPaint';
 import { getMushafStyle, type MushafStyle } from './mushafStyles';
 import { getWidthCalibrationVersion, mushafWidth, subscribeWidthCalibration } from './mushafWidths';
-import { MUSHAF_HIGHLIGHT_COLOURS, type MushafHighlightColour } from './mushafHighlights';
 import { useReaderSettings, type HighlightStyle, type Script } from './readerSettings';
 import { measureAndReport, type Measurable } from './follow';
 import { markTipSeen } from '../../state/tips';
@@ -43,7 +42,7 @@ import { markTipSeen } from '../../state/tips';
  */
 const WordSurface = Platform.OS === 'ios' ? Animated.View : View;
 
-export type MushafMarkStyles = Record<MushafHighlightColour, ReturnType<typeof markStyle>['word']>;
+export type MushafMarkStyles = WordMarkStyles;
 
 export interface MushafToken {
   key: string;
@@ -406,7 +405,7 @@ interface MushafLineProps {
   /** Precomputed per-page Mushaf style (avoids 15x store subscriptions per page). */
   mushafStyle?: MushafStyle;
   /** Precomputed per-page highlight palette. */
-  hl?: ReturnType<typeof verseHighlight>;
+  hl?: Highlight;
   /** Precomputed per-page mark tint styles. */
   markStyles?: MushafMarkStyles;
 }
@@ -431,20 +430,12 @@ export const MushafLine = memo(function MushafLine({
   hl: hlProp,
   markStyles: markStylesProp,
 }: MushafLineProps) {
-  const j = useJariya();
   const storedMushafStyle = useReaderSettings((s) => (mushafStyleProp ? undefined : s.mushafStyle));
-  const storedGlowColour = useReaderSettings((s) => (hlProp ? undefined : s.glowColour));
   const mushafStyle = mushafStyleProp ?? getMushafStyle(storedMushafStyle);
-  const fallbackHl = useMemo(
-    () => (hlProp ? null : verseHighlight(j, 'classic', highlightStyle, storedGlowColour ?? 'accent')),
-    [hlProp, j, highlightStyle, storedGlowColour],
-  );
-  const hl = hlProp ?? fallbackHl!;
-  const fallbackMarkStyles = useMemo(
-    () => (markStylesProp ? null : Object.fromEntries(MUSHAF_HIGHLIGHT_COLOURS.map((c) => [c, markStyle(j, readerStyle, c).word])) as MushafMarkStyles),
-    [markStylesProp, j, readerStyle],
-  );
-  const markStyles = markStylesProp ?? fallbackMarkStyles!;
+  // A page hands its palette down so fifteen lines share one; a line on its own works out the same one.
+  const palette = useWordPalette('page', readerStyle, highlightStyle);
+  const hl = hlProp ?? palette.hl;
+  const markStyles = markStylesProp ?? palette.markStyles;
   // Glow lights the recited ayah's letters (the Mushaf follows ayah by ayah). Each line asks only
   // about its own ayahs, so the rest of the page does not re-render as the recitation moves.
   const glowMode = highlightStyle === 'glow';
@@ -486,9 +477,7 @@ export const MushafLine = memo(function MushafLine({
             fontSize={fontSize}
             lineHeight={lineHeight}
             ink={mushafStyle.ink}
-            accent={hl.accent}
-            glow={hl.glow}
-            box={hl.word}
+            hl={hl}
             tajweed={tajweed}
             readerStyle="classic"
             readerBackground={mushafStyle.page}
@@ -496,7 +485,6 @@ export const MushafLine = memo(function MushafLine({
             fadeMs={fadeMs}
             startingVerse={token.verseKey === startingVerseKey}
             mark={colour ? markStyles[colour] : undefined}
-            startingBand={hl.band}
             highlight={colour}
             preview={preview?.has(token.word.location) ?? false}
             verseKey={token.verseKey}
@@ -520,9 +508,7 @@ const MushafWord = memo(function MushafWord({
   fontSize,
   lineHeight,
   ink,
-  accent,
-  glow,
-  box,
+  hl,
   tajweed,
   readerStyle,
   readerBackground,
@@ -530,7 +516,6 @@ const MushafWord = memo(function MushafWord({
   fadeMs,
   startingVerse,
   mark,
-  startingBand,
   highlight,
   preview,
   verseKey,
@@ -547,9 +532,8 @@ const MushafWord = memo(function MushafWord({
   fontSize: number;
   lineHeight: number;
   ink: string;
-  accent: string;
-  glow: ReturnType<typeof verseHighlight>['glow'];
-  box: string;
+  /** The page's follow-along colours; one object per page, so it never breaks the memo. */
+  hl: Highlight;
   tajweed: boolean;
   readerStyle: TafsirReadingStyle;
   readerBackground: string;
@@ -557,7 +541,6 @@ const MushafWord = memo(function MushafWord({
   fadeMs: number;
   startingVerse: boolean;
   mark?: ReturnType<typeof markStyle>['word'];
-  startingBand: string;
   highlight?: MarkColour;
   preview?: boolean;
   verseKey: string;
@@ -611,15 +594,15 @@ const MushafWord = memo(function MushafWord({
     if (!token.marker) router.push(`/reader/ayah?key=${token.verseKey}`);
   }, [token.marker, token.verseKey]);
 
-  const tint = highlight ? withAlpha(GLOW_HEX[highlight], preview ? 0.34 : 0.22) : undefined;
-  const surfaceBg = tint ?? mark?.backgroundColor ?? (active && highlightStyle === 'box' ? box : startingVerse ? startingBand : 'transparent');
-  const effectiveReaderBg = surfaceBg !== 'transparent' ? blend(surfaceBg, readerBackground) : readerBackground;
-  const segmentGlowTint = active || glowLit
-    ? accent
-    : highlight
-      ? GLOW_HEX[highlight]
-      : accent;
-  const segmentGlowMix = active || glowLit ? 0.36 : highlight ? 0.32 : 0.18;
+  const surfaceBg = pageWordBackground(hl, highlightStyle, { highlight, preview, mark, active, startingVerse });
+  const lit = active || glowLit;
+  const { background: effectiveReaderBg, mix: segmentGlowMix } = tajweedGround(readerBackground, {
+    fill: surfaceBg,
+    lit,
+    marked: Boolean(highlight),
+    markMix: 0.32,
+  });
+  const segmentGlowTint = !lit && highlight ? GLOW_HEX[highlight] : hl.accent;
   // Ayah end markers always use UthmanicHafs when not in QCF mode so every script gets an ornate medallion.
   const resolvedFontFamily = useQcf ? qcfFamily! : (token.marker ? 'UthmanicHafs' : family);
 
@@ -637,7 +620,7 @@ const MushafWord = memo(function MushafWord({
   const glowMode = highlightStyle === 'glow' && !token.marker;
   if (glowMode && (live || glowLit)) {
     // The halo needs room past the glyphs, more than the ink overhang alone.
-    const pad = glowInkPad(glow);
+    const pad = glowInkPad(hl.glow);
     inkBox.paddingHorizontal = Math.max(inkBox.paddingHorizontal, pad);
     inkBox.marginHorizontal = -inkBox.paddingHorizontal;
   }
@@ -681,7 +664,7 @@ const MushafWord = memo(function MushafWord({
               ? [
                   styles.arabic,
                   { fontFamily: resolvedFontFamily, fontSize, lineHeight, ...inkBox },
-                  glowTextStyle(glow, { lit: glowLit, live, ink, fadeMs }),
+                  glowTextStyle(hl.glow, { lit: glowLit, live, ink, fadeMs }),
                 ]
               : [
                   styles.arabic,

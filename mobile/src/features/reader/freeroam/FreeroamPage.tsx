@@ -6,15 +6,15 @@ import { AccessibleText as Text } from '../../../ui/AccessibleText';
 import { glowInkBox, glowInkPad } from '../glowText';
 import { useChapters, useVersesByPage } from '../../../api/queries';
 import type { Chapter } from '../../../api/types';
-import { useJariya } from '../../../theme/theme';
 import type { TafsirReadingStyle } from '../../../theme/readingStyles';
-import { GLOW_HEX, markStyle, verseHighlight } from '../highlight';
+import { GLOW_HEX } from '../highlight';
 import { useSaidWord } from '../recitation';
+import { haloStyle, litAyahs, recitedMark, recitedPaint, useWordPalette, type Highlight, type RecitedPaint } from '../wordPaint';
 import { withAlpha } from '../../../theme/contrast';
 import { MushafPageLayoutProvider, drawnToken, isMushafLineCentered, type MushafMarkStyles, type MushafToken } from '../MushafLines';
 import { MushafPageLines, MushafSurahPanel, emptyPage } from '../MushafPager';
 import { mushafEdition } from '../mushafEditions';
-import { MUSHAF_HIGHLIGHT_COLOURS, useMushafHighlights } from '../mushafHighlights';
+import { useMushafHighlights } from '../mushafHighlights';
 import { mushafPageColumn } from '../mushafLayout';
 import { groupMushafPages, lineStartsSurah, type MushafPage } from '../mushafPages';
 import { getMushafStyle } from '../mushafStyles';
@@ -64,7 +64,6 @@ export interface FreeroamPageProps {
  */
 export const FreeroamPage = memo(function FreeroamPage(props: FreeroamPageProps) {
   const { pageNumber, zoom, width, script, tajweed, fontScale = 1, selectedVerseKey = null } = props;
-  const j = useJariya();
   const style = getMushafStyle(useReaderSettings((s) => s.mushafStyle));
   const glowColour = useReaderSettings((s) => s.glowColour);
   const words = useMushafHighlights((state) => state.words);
@@ -84,11 +83,7 @@ export const FreeroamPage = memo(function FreeroamPage(props: FreeroamPageProps)
     chapters?.forEach((entry) => map.set(entry.id, entry));
     return map;
   }, [chapters]);
-  const hl = useMemo(() => verseHighlight(j, 'classic', props.highlightStyle, glowColour), [j, props.highlightStyle, glowColour]);
-  const markStyles = useMemo(
-    () => Object.fromEntries(MUSHAF_HIGHLIGHT_COLOURS.map((c) => [c, markStyle(j, props.readerStyle, c).word])) as MushafMarkStyles,
-    [j, props.readerStyle],
-  );
+  const { hl, markStyles } = useWordPalette('page', props.readerStyle, props.highlightStyle);
   const qcfFamily = useQcfPageFont(pageNumber, fixed && script === 'uthmani' && !tajweed);
 
   const loading = Boolean(query.isLoading && page.lines.length === 0);
@@ -147,22 +142,12 @@ function PageSkeleton({ height, lines, colour }: { height: number; lines: number
   );
 }
 
-/** The highlighter colour the Recited ayah is washed in on the printed page: the Glow colour, gold for the style's accent. */
-const recitedMark = (glow: ReturnType<typeof useReaderSettings.getState>['glowColour']): Exclude<typeof glow, 'accent'> =>
-  glow === 'accent' ? 'gold' : glow;
-
-/** The saved marks, then the selection over them, then the Recited ayah over everything. */
-function litAyahs<C extends string>(saved: Readonly<Record<string, C>>, selected: string | null, selectedColour: C, recited: string | null, recitedColour: C) {
-  if (!selected && !recited) return saved;
-  return { ...saved, ...(selected ? { [selected]: selectedColour } : {}), ...(recited ? { [recited]: recitedColour } : {}) };
-}
-
 type FixedProps = FreeroamPageProps & {
   fontScale: number;
   page: MushafPage;
   byChapter: Map<number, Chapter>;
   style: ReturnType<typeof getMushafStyle>;
-  hl: ReturnType<typeof verseHighlight>;
+  hl: Highlight;
   markStyles: MushafMarkStyles;
   qcfFamily: string | null;
   words: ReturnType<typeof useMushafHighlights.getState>['words'];
@@ -270,14 +255,11 @@ function ReflowedPage({
   page: MushafPage;
   byChapter: Map<number, Chapter>;
   style: ReturnType<typeof getMushafStyle>;
-  hl: ReturnType<typeof verseHighlight>;
+  hl: Highlight;
   selectionTint: string;
 }) {
   // The Recited ayah wears the reader's Glow setting: a filled box, or a soft band with glowing letters.
-  const recited = useMemo(
-    () => ({ background: highlightStyle === 'box' ? hl.word : withAlpha(hl.accent, 0.14), glow: highlightStyle === 'glow' ? hl.glow : null, accent: hl.accent }),
-    [highlightStyle, hl],
-  );
+  const recited = useMemo(() => recitedPaint(hl, highlightStyle), [highlightStyle, hl]);
   const face = mushafFace(script);
   const fontSize = reflowFontSize(zoom, REFLOW_BASE_FONT);
   const columnWidth = width - 2 * REFLOW_SIDE_PAD;
@@ -397,7 +379,7 @@ const ReflowWord = memo(function ReflowWord({
   selected: boolean;
   selectionTint: string;
   /** How the Recited ayah is lit: its wash, and the letter glow when the Glow setting is 'glow'. */
-  recited: { background: string; glow: ReturnType<typeof verseHighlight>['glow'] | null; accent: string };
+  recited: RecitedPaint;
   /** How far the highlight reaches across the gap to a neighbour of the same ayah. */
   bridgeRight: number;
   bridgeLeft: number;
@@ -444,7 +426,7 @@ const ReflowWord = memo(function ReflowWord({
       <Text
         accessibilityLanguage="ar"
         allowFontScaling={false}
-        style={[styles.arabic, { fontFamily: drawn.family, fontSize, lineHeight: fontSize * REFLOW_LINE_RATIO, color }, recited.glow ? glowInkBox(glowInkPad(recited.glow)) : null, glowing && recited.glow ? { textShadowColor: recited.glow.textShadowColor, textShadowRadius: recited.glow.textShadowRadius, textShadowOffset: recited.glow.textShadowOffset } : null]}
+        style={[styles.arabic, { fontFamily: drawn.family, fontSize, lineHeight: fontSize * REFLOW_LINE_RATIO, color }, recited.glow ? glowInkBox(glowInkPad(recited.glow)) : null, glowing && recited.glow ? haloStyle(recited.glow) : null]}
       >
         {segments
           ? segments.map((segment, index) => (
