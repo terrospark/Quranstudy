@@ -4,7 +4,6 @@ import { PixelRatio, Pressable, StyleSheet, View } from 'react-native';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import Animated, { useAnimatedProps } from 'react-native-reanimated';
 import Svg, { Circle } from 'react-native-svg';
-import { useShallow } from 'zustand/react/shallow';
 import type { Verse, Word } from '../../api/types';
 import { useAyahRoots } from '../../api/roots';
 import { usePlayer } from '../../audio/player';
@@ -23,7 +22,8 @@ import { arabicFace, wordText } from './script';
 import { nastaliqText } from './MushafLines';
 import { parseTajweed, tajweedColour } from './tajweed';
 import { markStyle, verseHighlight } from './highlight';
-import { AnimatedGlowText, glowInkBox, glowInkPad, glowTextStyle, nearRecited } from './glowText';
+import { AnimatedGlowText, glowInkBox, glowInkPad, glowTextStyle } from './glowText';
+import { useAyahPosition, useIsNearPosition } from './recitation';
 import { useUserHighlights } from './userHighlights';
 import { useVoiceWordSelection } from './voiceWordSelection';
 import { MUSHAF_HIGHLIGHT_COLOURS, useMushafHighlights, type MushafHighlightColour } from './mushafHighlights';
@@ -401,7 +401,7 @@ export const VerseTile = memo(function VerseTile({
   );
   const words = useMemo(() => verse.words.filter((w) => w.charType === 'word'), [verse.words]);
   // In glow mode, the words of the recited ayah and its neighbours stay ready to fade in and out.
-  const glowLive = usePlayer((s) => highlightStyle === 'glow' && nearRecited(verse.verseKey, s.verseKey));
+  const glowLive = useIsNearPosition(verse.verseKey, highlightStyle === 'glow');
   const threadedLocations = useThreadedLocations(verse.verseKey);
   const renderWords = (knownLocations: ReadonlySet<string>) => words.map((w) => {
     const mushafCol = mushafWordColours.get(w.location);
@@ -443,17 +443,7 @@ export const VerseTile = memo(function VerseTile({
     [verse.translations],
   );
   // Only this ayah's slice of the player, so a word change re-renders the playing tile alone.
-  const { active, activePlaying, word, ayahRep } = usePlayer(
-    useShallow((s) => {
-      const mine = s.verseKey === verse.verseKey;
-      return {
-        active: mine,
-        activePlaying: mine && s.playing,
-        word: mine ? s.word : null,
-        ayahRep: mine && s.cursor ? s.cursor.ayahRep : 0,
-      };
-    }),
-  );
+  const { here: active, playing: activePlaying, word, ayahRep } = useAyahPosition(verse.verseKey);
   // Primitive and 1 for every tile but the playing one, so a prefs change re-renders that tile alone.
   const repeatAyah = usePlayback((s) => (active ? s.prefsFor(learnerId).repeatAyah : 1));
   const repeating = active && repeatAyah > 1 && ayahRep > 0;

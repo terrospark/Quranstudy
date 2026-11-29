@@ -9,7 +9,7 @@ import type { Chapter } from '../../../api/types';
 import { useJariya } from '../../../theme/theme';
 import type { TafsirReadingStyle } from '../../../theme/readingStyles';
 import { GLOW_HEX, markStyle, verseHighlight } from '../highlight';
-import { usePlayer } from '../../../audio/player';
+import { useSaidWord } from '../recitation';
 import { withAlpha } from '../../../theme/contrast';
 import { MushafPageLayoutProvider, drawnToken, isMushafLineCentered, type MushafMarkStyles, type MushafToken } from '../MushafLines';
 import { MushafPageLines, MushafSurahPanel, emptyPage } from '../MushafPager';
@@ -410,7 +410,7 @@ const ReflowWord = memo(function ReflowWord({
     !token.marker && tajweed && token.word.textTajweed ? parseTajweed(token.word.textTajweed) : null;
   // With a word-timed reciter, the word being said is picked out inside the lit ayah, as in Study.
   // Only the playing ayah's words subscribe to the word, so the rest of the page never re-renders.
-  const ayahWord = usePlayer((s) => (playing && !token.marker && s.verseKey === token.verseKey ? s.word : null));
+  const ayahWord = useSaidWord(token.verseKey, playing && !token.marker);
   const sayingWord = ayahWord !== null && ayahWord === token.word.position;
   // Without word timing the whole ayah glows; with it, only the word being said does.
   const glowing = playing && !!recited.glow && (ayahWord === null || sayingWord);

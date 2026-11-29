@@ -15,13 +15,12 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Chapter, Verse } from '../../api/types';
 import { prefetchAdjacentPages, useChapters, useVersesByPage, versesByPageQuery } from '../../api/queries';
 import { queryClient } from '../../api/queryClient';
-import { usePlayer } from '../../audio/player';
 import { haptics } from '../../haptics';
 import { useJariya } from '../../theme/theme';
 import type { TafsirReadingStyle } from '../../theme/readingStyles';
 import { wordGeometry, snapMushafTypeScale } from './geometry';
 import { markStyle, verseHighlight } from './highlight';
-import { useFollowsRecitation } from './useFollowsRecitation';
+import { useFollowedVerseKey, useRecitedVerseKey } from './recitation';
 import {
   chapterIdOf,
   groupMushafPages,
@@ -243,8 +242,7 @@ export const MushafPager = forwardRef<MushafPagerHandle, MushafPagerProps>(funct
     warmNeighbours(currentPageRef.current);
   }, [edition.id, initialPage, onPageChange, spreadIndex, warmNeighbours]);
 
-  const follows = useFollowsRecitation();
-  const playingVerse = usePlayer((state) => (follows && state.playing && state.verseKey ? state.verseKey : null));
+  const playingVerse = useFollowedVerseKey();
 
   const maxLines = edition.gridLines;
 
@@ -710,8 +708,7 @@ export const MushafPageLines = memo(function MushafPageLines({
   }, [onAyahPress, page.lines, pitch]);
   // The Mushaf follows the recitation ayah by ayah (word by word is the Word by word layout's).
   // Only the lines holding the recited ayah get it, so the others skip re-rendering as it moves.
-  const follows = useFollowsRecitation();
-  const recitedVerse = usePlayer((s) => (follows && s.playing && s.phase !== 'bismillah' ? s.verseKey : null));
+  const recitedVerse = useRecitedVerseKey();
 
   return (
     <View style={[styles.lines, { gap: fit?.leading ?? 0, paddingHorizontal: horizontalPad }]}>

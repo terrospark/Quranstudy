@@ -153,3 +153,7 @@ _Avoid_: Translation popup, translation toggle, overlay
 **Recited ayah**:
 The ayah the reciter is reading aloud right now. It glows, and the page follows it unless the Learner has just scrolled.
 _Avoid_: Playing verse, active ayah
+
+**Recitation position**:
+The ayah the player is on, whether it is sounding or paused. Word by word keeps it marked while paused, so the Learner sees where play resumes; it becomes the Recited ayah only while it is being read aloud.
+_Avoid_: Current verse, cursor ayah

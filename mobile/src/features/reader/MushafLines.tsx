@@ -26,8 +26,7 @@ import { wordGeometry } from './geometry';
 import { parseTajweed, tajweedColour } from './tajweed';
 import { GLOW_HEX, markStyle, verseHighlight, wordFadeMs, type MarkColour } from './highlight';
 import { AnimatedGlowText, glowInkPad, glowTextStyle, nearRecited } from './glowText';
-import { useFollowsRecitation } from './useFollowsRecitation';
-import { usePlayer } from '../../audio/player';
+import { usePositionNear, useRecitedAmong } from './recitation';
 import { getMushafStyle, type MushafStyle } from './mushafStyles';
 import { getWidthCalibrationVersion, mushafWidth, subscribeWidthCalibration } from './mushafWidths';
 import { MUSHAF_HIGHLIGHT_COLOURS, type MushafHighlightColour } from './mushafHighlights';
@@ -449,9 +448,8 @@ export const MushafLine = memo(function MushafLine({
   // Glow lights the recited ayah's letters (the Mushaf follows ayah by ayah). Each line asks only
   // about its own ayahs, so the rest of the page does not re-render as the recitation moves.
   const glowMode = highlightStyle === 'glow';
-  const follows = useFollowsRecitation();
-  const nearKey = usePlayer((s) => (glowMode && s.verseKey && item.verseKeys.some((k) => nearRecited(k, s.verseKey)) ? s.verseKey : null));
-  const litKey = usePlayer((s) => (glowMode && follows && s.playing && s.phase !== 'bismillah' && s.verseKey && item.verseKeys.includes(s.verseKey) ? s.verseKey : null));
+  const nearKey = usePositionNear(item.verseKeys, glowMode);
+  const litKey = useRecitedAmong(item.verseKeys, glowMode);
 
   const geometry = wordGeometry(fontScale, PixelRatio.getFontScale(), script, false);
   const layout = useContext(MushafLayoutContext);
