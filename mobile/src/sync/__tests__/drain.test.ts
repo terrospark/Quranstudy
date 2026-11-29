@@ -1,6 +1,7 @@
 import { describe, expect, it, jest, beforeEach } from '@jest/globals';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { drainOutbox } from '../drain';
+import { AppState } from 'react-native';
+import { drainOutbox, startDrainOnActive } from '../drain';
 import { allWrites, enqueue } from '../outbox';
 
 const mockApi = jest.fn<(path: string, init?: unknown) => Promise<unknown>>();
@@ -95,3 +96,67 @@ describe('drainOutbox', () => {
     expect((await allWrites(USER))[0]).toMatchObject({ status: 'pending', attemptCount: 1 });
   });
 });
+
+describe('keeping the outbox moving', () => {
+  beforeEach(async () => {
+    await AsyncStorage.clear();
+    mockApi.mockReset();
+    // The app is open and in front.
+    Object.defineProperty(AppState, 'currentState', { value: 'active', configurable: true });
+  });
+
+  it('sends a write queued while a drain is already running', async () => {
+    await enqueue(USER, write('r1'));
+    let release!: () => void;
+    mockApi.mockImplementationOnce(() => new Promise((resolve) => { release = () => resolve({ ok: true }); }));
+    mockApi.mockResolvedValue({ ok: true });
+
+    const first = drainOutbox(USER);
+    await waitUntil(() => mockApi.mock.calls.length === 1);
+    await enqueue(USER, write('r2'));
+    const second = drainOutbox(USER);
+    release();
+
+    expect((await first).sent).toBe(2);
+    expect((await second).sent).toBe(2);
+    expect(mockApi).toHaveBeenCalledTimes(2);
+    expect(await allWrites(USER)).toEqual([]);
+  });
+
+  it('drains a newly queued save at once, without waiting for the app to reopen', async () => {
+    mockApi.mockResolvedValue({ ok: true });
+    const stop = startDrainOnActive(USER);
+    await enqueue(USER, write('r1'));
+    await waitUntil(() => mockApi.mock.calls.length === 1);
+    await waitUntil(async () => (await allWrites(USER)).length === 0);
+    stop();
+  });
+
+  it('tries an offline save again when its retry falls due', async () => {
+    jest.useFakeTimers({ doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'] });
+    try {
+      mockApi.mockRejectedValueOnce(new ApiError(0, 'offline', 'offline'));
+      mockApi.mockResolvedValue({ ok: true });
+      const stop = startDrainOnActive(USER);
+      await enqueue(USER, write('r1'));
+      await waitUntil(async () => (await allWrites(USER))[0]?.attemptCount === 1);
+      expect(mockApi).toHaveBeenCalledTimes(1);
+      await flush();
+      jest.advanceTimersByTime(5 * 60_000);
+      await waitUntil(async () => (await allWrites(USER)).length === 0);
+      expect(mockApi).toHaveBeenCalledTimes(2);
+      stop();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+});
+
+const flush = () => new Promise<void>((resolve) => setImmediate(resolve));
+async function waitUntil(check: () => boolean | Promise<boolean>): Promise<void> {
+  for (let i = 0; i < 200; i += 1) {
+    if (await check()) return;
+    await flush();
+  }
+  throw new Error('condition never became true');
+}

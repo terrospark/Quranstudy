@@ -7,7 +7,9 @@ import {
   markFailed,
   markInflight,
   markRetry,
+  nextAttemptTime,
   recoverInflight,
+  subscribeOutbox,
   type QueuedWrite,
 } from './outbox';
 
@@ -24,41 +26,66 @@ export interface DrainResult {
   remaining: number;
 }
 
-let draining = false;
+let draining: Promise<DrainResult> | null = null;
+let again = false;
 
+/**
+ * Send what is due. A call made while a drain is running does not start a second one, but it is
+ * not dropped either: the running drain goes round once more, so a write queued mid-drain is sent.
+ */
 export async function drainOutbox(userId: string): Promise<DrainResult> {
-  const result: DrainResult = { sent: 0, failed: 0, pausedForAuth: false, remaining: 0 };
-  if (draining || !userId) return result;
-  draining = true;
+  if (!userId) return { sent: 0, failed: 0, pausedForAuth: false, remaining: 0 };
+  if (draining) {
+    again = true;
+    return draining;
+  }
+  draining = (async () => {
+    const total: DrainResult = { sent: 0, failed: 0, pausedForAuth: false, remaining: 0 };
+    do {
+      again = false;
+      const round = await drainOnce(userId);
+      total.sent += round.sent;
+      total.failed += round.failed;
+      total.pausedForAuth = round.pausedForAuth;
+      total.remaining = round.remaining;
+    } while (again && !total.pausedForAuth);
+    return total;
+  })();
   try {
-    await recoverInflight(userId);
-    let queue = await dueWrites(userId);
-    for (const write of queue) {
-      await markInflight(userId, write.requestId);
-      try {
-        await send(write);
-        await markDone(userId, write.requestId);
-        result.sent += 1;
-        invalidateFor(write);
-      } catch (error) {
-        if (isPermanentAuth(error)) {
-          await markRetry(userId, write.requestId, 'auth');
-          result.pausedForAuth = true;
-          break; // never keep sending under a rejected/expired token
-        }
-        if (isRetryable(error)) {
-          await markRetry(userId, write.requestId, describe(error));
-        } else {
-          await markFailed(userId, write.requestId, describe(error));
-          result.failed += 1;
-        }
+    return await draining;
+  } finally {
+    draining = null;
+    again = false;
+  }
+}
+
+async function drainOnce(userId: string): Promise<DrainResult> {
+  const result: DrainResult = { sent: 0, failed: 0, pausedForAuth: false, remaining: 0 };
+  await recoverInflight(userId);
+  const queue = await dueWrites(userId);
+  for (const write of queue) {
+    await markInflight(userId, write.requestId);
+    try {
+      await send(write);
+      await markDone(userId, write.requestId);
+      result.sent += 1;
+      invalidateFor(write);
+    } catch (error) {
+      if (isPermanentAuth(error)) {
+        await markRetry(userId, write.requestId, 'auth');
+        result.pausedForAuth = true;
+        break; // never keep sending under a rejected/expired token
+      }
+      if (isRetryable(error)) {
+        await markRetry(userId, write.requestId, describe(error));
+      } else {
+        await markFailed(userId, write.requestId, describe(error));
+        result.failed += 1;
       }
     }
-    result.remaining = (await dueWrites(userId)).length;
-    return result;
-  } finally {
-    draining = false;
   }
+  result.remaining = (await dueWrites(userId)).length;
+  return result;
 }
 
 async function send(write: QueuedWrite): Promise<void> {
@@ -94,14 +121,54 @@ function invalidateFor(write: QueuedWrite): void {
   ]);
 }
 
-/** Wire a background drain trigger. Returns an unsubscribe function. */
+/** The longest wait before a waiting write is tried again while the app is open. */
+const MAX_RETRY_WAIT_MS = 5 * 60_000;
+
+/**
+ * Keep the outbox moving while the app is open: drain on start and on returning to the
+ * foreground, as soon as a new write is queued, and again when the earliest retry falls due.
+ * Before, a save that failed offline waited until the app was next reopened. Returns an
+ * unsubscribe function.
+ */
 export function startDrainOnActive(userId: string | null): () => void {
+  if (!userId) return () => undefined;
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  let stopped = false;
+  const clear = () => {
+    if (timer) clearTimeout(timer);
+    timer = null;
+  };
+  const schedule = async () => {
+    const at = await nextAttemptTime(userId);
+    if (stopped) return;
+    clear();
+    if (at === null || AppState.currentState !== 'active') return;
+    timer = setTimeout(run, Math.min(MAX_RETRY_WAIT_MS, Math.max(1_000, at - Date.now())));
+  };
   const run = () => {
-    if (userId && AppState.currentState === 'active') void drainOutbox(userId);
+    if (stopped || AppState.currentState !== 'active') return;
+    clear();
+    void drainOutbox(userId).then((result) => {
+      // An expired sign-in waits for the next foreground or new save, not a timer.
+      if (!result.pausedForAuth) void schedule();
+    });
   };
   run();
   const sub = AppState.addEventListener('change', (state: AppStateStatus) => {
     if (state === 'active') run();
+    else clear();
   });
-  return () => sub.remove();
+  const unsub = subscribeOutbox(userId, () => {
+    // Only a newly queued write starts a drain; the drain's own edits do not.
+    void nextAttemptTime(userId).then((at) => {
+      if (stopped || at === null) return;
+      if (at <= Date.now()) run();
+    });
+  });
+  return () => {
+    stopped = true;
+    clear();
+    sub.remove();
+    unsub();
+  };
 }

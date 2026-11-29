@@ -114,3 +114,29 @@ describe('outbox core', () => {
     expect(await dueWrites(USER)).toEqual([]);
   });
 });
+
+describe('concurrent changes to one queue', () => {
+  beforeEach(async () => {
+    await AsyncStorage.clear();
+  });
+
+  it('keeps every write queued at the same moment', async () => {
+    await Promise.all(['a', 'b', 'c', 'd'].map((id) => enqueue(USER, write(id))));
+    expect((await allWrites(USER)).map((w) => w.requestId).sort()).toEqual(['a', 'b', 'c', 'd']);
+  });
+
+  it('does not lose a write queued while another is being removed', async () => {
+    await enqueue(USER, write('sent'));
+    await Promise.all([markDone(USER, 'sent'), enqueue(USER, write('new'))]);
+    expect((await allWrites(USER)).map((w) => w.requestId)).toEqual(['new']);
+  });
+
+  it('records two failures at once without one undoing the other', async () => {
+    await enqueue(USER, write('a'));
+    await enqueue(USER, write('b'));
+    await Promise.all([markRetry(USER, 'a', 'offline'), markFailed(USER, 'b', '400 bad')]);
+    const queue = await allWrites(USER);
+    expect(queue.find((w) => w.requestId === 'a')?.attemptCount).toBe(1);
+    expect(queue.find((w) => w.requestId === 'b')?.status).toBe('failed');
+  });
+});

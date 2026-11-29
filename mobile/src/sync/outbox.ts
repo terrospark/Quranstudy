@@ -82,6 +82,28 @@ async function writeQueue(userId: string, queue: QueuedWrite[]): Promise<void> {
   emit(userId);
 }
 
+
+/**
+ * Each change reads the whole queue, edits it and writes it back. Two changes running together
+ * (a save queued while another is being sent, two saves failing at once) would each write their
+ * own copy and the later one would erase the other's edit, losing a save. Changes to one
+ * account's queue therefore run one after another.
+ */
+const chains = new Map<string, Promise<unknown>>();
+function update<T>(userId: string, change: (queue: QueuedWrite[]) => { queue: QueuedWrite[] | null; result: T }): Promise<T> {
+  const run = (chains.get(userId) ?? Promise.resolve()).then(async () => {
+    const { queue, result } = change(await readQueue(userId));
+    if (queue) await writeQueue(userId, queue);
+    return result;
+  });
+  const settled = run.catch(() => undefined);
+  chains.set(userId, settled);
+  void settled.then(() => {
+    if (chains.get(userId) === settled) chains.delete(userId);
+  });
+  return run;
+}
+
 /**
  * Add a write to the queue. A write with a requestId already present is a no-op
  * (dedupe on double taps / re-enqueue). Returns the queue length for that account.
@@ -90,17 +112,17 @@ export async function enqueue(
   userId: string,
   write: Omit<QueuedWrite, 'createdAt' | 'attemptCount' | 'nextAttemptAt' | 'status'>,
 ): Promise<number> {
-  const queue = await readQueue(userId);
-  if (queue.some((w) => w.requestId === write.requestId)) return queue.length;
-  queue.push({
-    ...write,
-    createdAt: nowIso(),
-    attemptCount: 0,
-    nextAttemptAt: nowIso(),
-    status: 'pending',
+  return update(userId, (queue) => {
+    if (queue.some((w) => w.requestId === write.requestId)) return { queue: null, result: queue.length };
+    queue.push({
+      ...write,
+      createdAt: nowIso(),
+      attemptCount: 0,
+      nextAttemptAt: nowIso(),
+      status: 'pending',
+    });
+    return { queue, result: queue.length };
   });
-  await writeQueue(userId, queue);
-  return queue.length;
 }
 
 /** Writes ready to send now: pending, not yet due for retry. FIFO by creation. */
@@ -113,18 +135,15 @@ export async function dueWrites(userId: string): Promise<QueuedWrite[]> {
 }
 
 export async function markInflight(userId: string, requestId: string): Promise<void> {
-  const queue = await readQueue(userId);
-  const next = queue.map((w) => (w.requestId === requestId ? { ...w, status: 'inflight' as const } : w));
-  await writeQueue(userId, next);
+  await update(userId, (queue) => ({
+    queue: queue.map((w) => (w.requestId === requestId ? { ...w, status: 'inflight' as const } : w)),
+    result: undefined,
+  }));
 }
 
 /** Permanently remove a write after the server accepted it (fresh or replay). */
 export async function markDone(userId: string, requestId: string): Promise<void> {
-  const queue = await readQueue(userId);
-  await writeQueue(
-    userId,
-    queue.filter((w) => w.requestId !== requestId),
-  );
+  await update(userId, (queue) => ({ queue: queue.filter((w) => w.requestId !== requestId), result: undefined }));
 }
 
 /** Retryable failure: bump attempt count and schedule the next try. */
@@ -133,35 +152,42 @@ export async function markRetry(
   requestId: string,
   error: string,
 ): Promise<void> {
-  const queue = await readQueue(userId);
-  const next = queue.map((w) => {
-    if (w.requestId !== requestId) return w;
-    const attemptCount = w.attemptCount + 1;
-    return {
-      ...w,
-      status: 'pending' as const,
-      attemptCount,
-      nextAttemptAt: new Date(Date.now() + backoffDelay(attemptCount)).toISOString(),
-      lastError: error,
-    };
-  });
-  await writeQueue(userId, next);
+  await update(userId, (queue) => ({
+    queue: queue.map((w) => {
+      if (w.requestId !== requestId) return w;
+      const attemptCount = w.attemptCount + 1;
+      return {
+        ...w,
+        status: 'pending' as const,
+        attemptCount,
+        nextAttemptAt: new Date(Date.now() + backoffDelay(attemptCount)).toISOString(),
+        lastError: error,
+      };
+    }),
+    result: undefined,
+  }));
 }
 
 /** Permanent failure (4xx): stop retrying, keep the item for the user to see. */
 export async function markFailed(userId: string, requestId: string, error: string): Promise<void> {
-  const queue = await readQueue(userId);
-  const next = queue.map((w) =>
-    w.requestId === requestId ? { ...w, status: 'failed' as const, lastError: error } : w,
-  );
-  await writeQueue(userId, next);
+  await update(userId, (queue) => ({
+    queue: queue.map((w) => (w.requestId === requestId ? { ...w, status: 'failed' as const, lastError: error } : w)),
+    result: undefined,
+  }));
 }
 
 /** Recover writes left `inflight` by a crash: they are safe to retry (server dedupes). */
 export async function recoverInflight(userId: string): Promise<void> {
-  const queue = await readQueue(userId);
-  const next = queue.map((w) => (w.status === 'inflight' ? { ...w, status: 'pending' as const } : w));
-  await writeQueue(userId, next);
+  await update(userId, (queue) => ({
+    queue: queue.map((w) => (w.status === 'inflight' ? { ...w, status: 'pending' as const } : w)),
+    result: undefined,
+  }));
+}
+
+/** When the next waiting write may be tried (ms since epoch), or null when nothing is waiting. */
+export async function nextAttemptTime(userId: string): Promise<number | null> {
+  const times = (await readQueue(userId)).filter((w) => w.status === 'pending').map((w) => Date.parse(w.nextAttemptAt));
+  return times.length ? Math.min(...times) : null;
 }
 
 export async function allWrites(userId: string): Promise<QueuedWrite[]> {
@@ -174,6 +200,7 @@ export async function pendingCount(userId: string): Promise<number> {
 
 /** Privacy: wipe one account's queue, or every queue (account deletion / full reset). */
 export async function wipeUser(userId: string): Promise<void> {
+  await update(userId, () => ({ queue: null, result: undefined }));
   await AsyncStorage.removeItem(keyFor(userId));
   emit(userId);
 }
