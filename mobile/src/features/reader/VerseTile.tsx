@@ -172,6 +172,8 @@ const WordCell = memo(function WordCell({ word, verseKey, script, active, live, 
       : known
         ? 'rgba(16, 163, 107, 0.08)'
         : hl.clear;
+  // Each word sits in its own outlined box; a known word's outline is green.
+  const cellBorder = known ? 'rgba(16, 163, 107, 0.32)' : withAlpha(mutedColor, 0.22);
 
   return (
     <Pressable
@@ -190,7 +192,7 @@ const WordCell = memo(function WordCell({ word, verseKey, script, active, live, 
       {/* A plain view: a colour transition on every word made scrolling stutter. */}
       <View
         testID={`word-${word.location}`}
-        style={[styles.word, { height: g.cellHeight, backgroundColor: cellBg }]}
+        style={[styles.word, { height: g.cellHeight, backgroundColor: cellBg, borderColor: cellBorder }]}
       >
         <ArabicText
           accessibilityLanguage="ar"
@@ -809,8 +811,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  // Words sit apart as open columns: the gap between them is what groups each word with its sound and meaning.
-  wrap: { flexDirection: 'row-reverse', flexWrap: 'wrap', alignItems: 'flex-start', columnGap: 14, rowGap: 18 },
+  // Each word's box holds its sound and meaning together, so the boxes can sit closer than open columns.
+  wrap: { flexDirection: 'row-reverse', flexWrap: 'wrap', alignItems: 'flex-start', columnGap: 10, rowGap: 12 },
   focus: { flexDirection: 'row', alignItems: 'center', gap: 16, borderRadius: 16, paddingVertical: 14, paddingLeft: 16, paddingRight: 36 },
   focusText: { flex: 1, gap: 4 },
   focusMeaning: { fontFamily: 'Inter-SemiBold' },
@@ -823,8 +825,7 @@ const styles = StyleSheet.create({
   markedWord: { borderRadius: 12 },
   wordPressed: { opacity: 0.72, transform: [{ scale: 0.97 }] },
   markedBand: { borderWidth: 1 },
-  word: { minWidth: 52, borderRadius: 14, paddingHorizontal: 8, paddingBottom: 4, alignItems: 'center' },
-  wordWithGloss: { borderWidth: StyleSheet.hairlineWidth },
+  word: { minWidth: 52, borderRadius: 14, borderWidth: StyleSheet.hairlineWidth * 2, paddingHorizontal: 8, paddingBottom: 4, alignItems: 'center' },
   knownDot: { position: 'absolute', top: 3, right: 3, width: 5, height: 5, borderRadius: 3, backgroundColor: '#718b78' },
   arabic: { fontFamily: 'AmiriQuran', writingDirection: 'rtl', textAlign: 'center' },
   translit: { fontFamily: 'Inter-Medium', fontStyle: 'italic', textAlign: 'center', opacity: 0.88 },

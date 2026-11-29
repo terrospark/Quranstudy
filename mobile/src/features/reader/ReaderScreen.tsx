@@ -16,6 +16,9 @@ import { HIGHLIGHT_MS } from '../../theme/motion';
 import { withAlpha } from '../../theme/contrast';
 import { useJariya } from '../../theme/theme';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
+import { GestureDetector } from 'react-native-gesture-handler';
+import Reanimated, { FadeIn, FadeOut } from 'react-native-reanimated';
+import { usePinchTextSize } from './usePinchTextSize';
 import { readingStyleColors, type TafsirReadingStyle } from '../../theme/readingStyles';
 import { useKeepAwake } from 'expo-keep-awake';
 import { useA11y } from '../../ui/a11y';
@@ -141,6 +144,9 @@ export function ReaderScreen({ chapter, initialVerse, initialPage, initialPrint 
   const [headerMotion] = useState(() => new Animated.Value(0));
   const [toolbarMotion] = useState(() => new Animated.Value(0));
   const fontScale = useReaderSettings((s) => s.fontScale);
+  const setFontScale = useReaderSettings((s) => s.setFontScale);
+  // Word by word: pinch to size the text, to any percent.
+  const pinch = usePinchTextSize(fontScale, setFontScale);
   const script = useReaderSettings((s) => s.script);
   const showTranslation = useReaderSettings((s) => s.showTranslation);
   const showWordMeanings = useReaderSettings((s) => s.showWordMeanings);
@@ -695,7 +701,7 @@ export function ReaderScreen({ chapter, initialVerse, initialPage, initialPrint 
       </View>
     );
   } else {
-    body = (
+    const wordList = (
       <FlashList
         ref={list}
         testID="reader-list"
@@ -724,6 +730,24 @@ export function ReaderScreen({ chapter, initialVerse, initialPage, initialPrint 
         ListHeaderComponent={surahHeader}
         ListFooterComponent={surahFooter}
       />
+    );
+    const preview = <Reanimated.View style={[styles.readerBody, pinch.previewStyle]}>{wordList}</Reanimated.View>;
+    body = (
+      <>
+        {pinch.gesture ? <GestureDetector gesture={pinch.gesture}>{preview}</GestureDetector> : preview}
+        {pinch.readout !== null && (
+          <View pointerEvents="none" style={[styles.sizeReadoutWrap, { top: top + 8 }]}>
+            <Reanimated.View
+              entering={FadeIn.duration(140)}
+              exiting={FadeOut.duration(260)}
+              testID="reader-size-readout"
+              style={[styles.sizeReadout, { backgroundColor: j.surface, borderColor: j.outline, shadowColor: j.ink }]}
+            >
+              <Text style={[styles.sizeReadoutText, { color: j.ink }]}>{`${Math.round(pinch.readout * 100)}%`}</Text>
+            </Reanimated.View>
+          </View>
+        )}
+      </>
     );
   }
 
@@ -842,6 +866,20 @@ function readerBackground(style: TafsirReadingStyle, classicBackground: string, 
 const styles = StyleSheet.create({
   root: { flex: 1 },
   readerBody: { flex: 1 },
+  sizeReadoutWrap: { position: 'absolute', left: 0, right: 0, alignItems: 'center', zIndex: 3 },
+  sizeReadout: {
+    minWidth: 76,
+    alignItems: 'center',
+    paddingHorizontal: 16,
+    paddingVertical: 7,
+    borderRadius: 18,
+    borderWidth: StyleSheet.hairlineWidth,
+    shadowOpacity: 0.12,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 3 },
+    elevation: 3,
+  },
+  sizeReadoutText: { fontSize: 15, fontWeight: '600', fontVariant: ['tabular-nums'] },
   headerChrome: { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 2 },
   loading: { paddingHorizontal: 20 },
   // The player sits on the toolbar. Folded, both shrink to round buttons at the right edge.

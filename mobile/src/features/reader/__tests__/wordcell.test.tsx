@@ -37,6 +37,18 @@ const verse = { verseKey: '1:1', verseNumber: 1, words: [word(1)], translations:
 const noop = () => undefined;
 
 describe('word cell geometry (the iPhone overlap fix)', () => {
+  it('puts every word in its own outlined box, with a green outline on known words', async () => {
+    await render(
+      <VerseTile verse={{ ...verse, words: [word(1), { ...word(2), textUthmani: 'ٱللَّهِ', location: '1:1:2' }] } as unknown as Verse} fontScale={1} showTranslation={false} dailyPortion="none" fadeMs={0} onMarkDone={noop} knownLemmas={new Set(['بِسْمِ'])} />,
+    );
+    const known = StyleSheet.flatten(screen.getByTestId('word-1:1:1').props.style);
+    const plain = StyleSheet.flatten(screen.getByTestId('word-1:1:2').props.style);
+    expect(plain.borderWidth).toBeGreaterThan(0);
+    expect(plain.borderColor).toBeTruthy();
+    expect(known.borderWidth).toBeGreaterThan(0);
+    expect(known.borderColor).toBe('rgba(16, 163, 107, 0.32)');
+  });
+
   it('marks known words accessibly without changing word-cell geometry', async () => {
     await render(
       <VerseTile
