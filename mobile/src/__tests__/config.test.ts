@@ -10,9 +10,9 @@ describe('config', () => {
     delete process.env.EXPO_PUBLIC_WEB_URL;
     jest.isolateModules(() => {
       const { config } = jest.requireActual<typeof import('../config')>('../config');
-      expect(config.apiBaseUrl).toBe('http://192.168.68.164:3001');
-      expect(config.supabaseUrl).toBe('http://192.168.68.164:54321');
-      expect(config.webUrl).toBe('http://192.168.68.164:8081');
+      expect(config.apiBaseUrl).toBe('http://192.168.68.120:3000');
+      expect(config.supabaseUrl).toBe('http://192.168.68.120:54321');
+      expect(config.webUrl).toBe('http://192.168.68.120:8081');
     });
   });
 
