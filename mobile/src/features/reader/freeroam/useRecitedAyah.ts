@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useVersesByPage } from '../../../api/queries';
 import { useRecitedVerseKey } from '../recitation';
-import { FOLLOW_PAUSE_MS } from '../useAutoScroll';
+import { useFollowPause } from '../followPause';
 import { mushafEdition, pageForLocation } from '../mushafEditions';
 import { groupMushafPages } from '../mushafPages';
 import type { Script } from '../readerSettings';
@@ -43,10 +43,8 @@ export function useRecitedAyah({ script, listRef, offsetRef, viewTop, viewBottom
   const [chapter, verse] = recited ? recited.split(':').map(Number) : [0, 0];
   const page = recited ? pageForLocation(edition, chapter, verse) : 0;
   const { data } = useVersesByPage(page || 1, undefined, edition);
-  const lastDrag = useRef(0);
-  const noteUserDrag = useCallback(() => {
-    lastDrag.current = Date.now();
-  }, []);
+  const pause = useFollowPause();
+  const noteUserDrag = pause.note;
   /** Which way the Recited ayah lies when it is off screen, for the Return pill. */
   const [away, setAway] = useState<'up' | 'down' | null>(null);
 
@@ -108,7 +106,9 @@ export function useRecitedAyah({ script, listRef, offsetRef, viewTop, viewBottom
 
   useEffect(() => {
     if (!recited || !page) return;
-    if (Date.now() - lastDrag.current < FOLLOW_PAUSE_MS) {
+    if (pause.paused()) {
+      // The page stays where the Learner left it; this only notes which way the Recited ayah went.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       checkInView();
       return;
     }
@@ -118,14 +118,14 @@ export function useRecitedAyah({ script, listRef, offsetRef, viewTop, viewBottom
     // Already comfortably in view: leave the page still.
     if (top !== null && top >= shownTop && top <= shownBottom - (viewBottom - viewTop) * 0.25) return;
     scrollToRecited();
-  }, [recited, page, recitedTop, scrollToRecited, checkInView, offsetRef, viewTop, viewBottom]);
+  }, [recited, page, recitedTop, scrollToRecited, checkInView, offsetRef, viewTop, viewBottom, pause]);
 
   /** The Return pill: go back to the Recited ayah and let the page follow it again. */
   const returnToRecited = useCallback(() => {
-    lastDrag.current = 0;
+    pause.clear();
     setAway(null);
     scrollToRecited();
-  }, [scrollToRecited]);
+  }, [scrollToRecited, pause]);
 
   // With nothing being recited there is nothing to return to, whatever the last check said.
   return { recitedVerseKey: recited, noteUserDrag, away: recited ? away : null, checkInView, returnToRecited, recitedMiddle };

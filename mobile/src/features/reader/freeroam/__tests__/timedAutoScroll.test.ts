@@ -1,5 +1,5 @@
 import { act, renderHook } from '@testing-library/react-native';
-import { FOLLOW_PAUSE_MS } from '../../useAutoScroll';
+import { FOLLOW_PAUSE_MS } from '../../followPause';
 import { paceToPxPerSec, remainingLabel, useTimedAutoScroll, MIN_MINUTES_PER_JUZ, DEFAULT_MINUTES_PER_JUZ } from '../useTimedAutoScroll';
 
 jest.mock('@react-native-async-storage/async-storage', () =>

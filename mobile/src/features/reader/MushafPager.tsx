@@ -18,6 +18,7 @@ import { queryClient } from '../../api/queryClient';
 import { haptics } from '../../haptics';
 import type { TafsirReadingStyle } from '../../theme/readingStyles';
 import { wordGeometry, snapMushafTypeScale } from './geometry';
+import { useFollowPause } from './followPause';
 import { useFollowedVerseKey, useRecitedVerseKey } from './recitation';
 import { useWordPalette, type Highlight } from './wordPaint';
 import {
@@ -260,9 +261,11 @@ export const MushafPager = forwardRef<MushafPagerHandle, MushafPagerProps>(funct
     return snapMushafTypeScale(fontScale * Math.max(verticalFit, 0.55));
   }, [blockHeight, fontScale, maxLines, script]);
 
-  // Turn to the page the recitation reaches, unless the reader is already there.
+  // Turn to the page the recitation reaches, unless the reader is already there or just turned
+  // a page by hand: the next ayah after the pause brings the book back.
+  const pause = useFollowPause();
   useEffect(() => {
-    if (!playingVerse) return;
+    if (!playingVerse || pause.paused()) return;
     let page = pageOfVerse.get(playingVerse) ?? registeredPages.current.get(playingVerse);
     if (!page) {
       const current = twoUp ? indexRef.current * 2 + 1 : indexRef.current + 1;
@@ -284,7 +287,7 @@ export const MushafPager = forwardRef<MushafPagerHandle, MushafPagerProps>(funct
     warmNeighbours(page);
     listRef.current?.scrollToIndex({ index: target, animated: true });
     void haptics.tick();
-  }, [edition, onPageChange, pageCount, pageOfVerse, playingVerse, spreadIndex, translationId, twoUp, warmNeighbours]);
+  }, [edition, onPageChange, pageCount, pageOfVerse, playingVerse, spreadIndex, translationId, twoUp, warmNeighbours, pause]);
 
   const onMomentumScrollEnd = useCallback(
     (event: NativeSyntheticEvent<NativeScrollEvent>) => {
@@ -385,6 +388,7 @@ export const MushafPager = forwardRef<MushafPagerHandle, MushafPagerProps>(funct
         maxToRenderPerBatch={1}
         windowSize={3}
         removeClippedSubviews={Platform.OS === 'android'}
+        onScrollBeginDrag={pause.note}
         onMomentumScrollEnd={onMomentumScrollEnd}
         showsHorizontalScrollIndicator={false}
         renderItem={renderItem}

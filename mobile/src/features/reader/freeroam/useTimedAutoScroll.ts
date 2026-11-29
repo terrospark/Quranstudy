@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
-import { FOLLOW_PAUSE_MS } from '../useAutoScroll';
+import { useFollowPause } from '../followPause';
 
 export const DEFAULT_MINUTES_PER_JUZ = 30;
 export const MIN_MINUTES_PER_JUZ = 5;
@@ -41,7 +41,7 @@ type Scroller = { scrollToOffset: (params: { offset: number; animated?: boolean 
 export function useTimedAutoScroll(listRef: RefObject<Scroller | null>, { pxPerJuz, offsetRef, remainingPx, reduceMotion }: Options) {
   const [running, setRunning] = useState(false);
   const [minutesPerJuz, setMinutes] = useState(DEFAULT_MINUTES_PER_JUZ);
-  const lastDrag = useRef(0);
+  const pause = useFollowPause();
   const pxPerSec = paceToPxPerSec(minutesPerJuz, pxPerJuz);
   const paceRef = useRef(pxPerSec);
 
@@ -57,7 +57,7 @@ export function useTimedAutoScroll(listRef: RefObject<Scroller | null>, { pxPerJ
     const tickMs = reduceMotion ? STEP_TICK_MS : GLIDE_TICK_MS;
     const timer = setInterval(() => {
       const now = Date.now();
-      if (lastDrag.current > 0 && now - lastDrag.current < FOLLOW_PAUSE_MS) {
+      if (pause.paused()) {
         resync = true;
         last = now;
         return;
@@ -71,15 +71,13 @@ export function useTimedAutoScroll(listRef: RefObject<Scroller | null>, { pxPerJ
       listRef.current?.scrollToOffset({ offset: position, animated: false });
     }, tickMs);
     return () => clearInterval(timer);
-  }, [running, reduceMotion, listRef, offsetRef]);
+  }, [running, reduceMotion, listRef, offsetRef, pause]);
 
   const start = useCallback(() => setRunning(true), []);
   const stop = useCallback(() => setRunning(false), []);
   const faster = useCallback(() => setMinutes((m) => Math.max(MIN_MINUTES_PER_JUZ, m - PACE_STEP)), []);
   const slower = useCallback(() => setMinutes((m) => Math.min(MAX_MINUTES_PER_JUZ, m + PACE_STEP)), []);
-  const noteUserDrag = useCallback(() => {
-    lastDrag.current = Date.now();
-  }, []);
+  const noteUserDrag = pause.note;
 
   return {
     running,

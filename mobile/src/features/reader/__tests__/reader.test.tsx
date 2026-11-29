@@ -17,6 +17,7 @@ import { copy } from '../../../copy';
 import type { AyahAudio, Chapter, Verse, Word, DailyPortionState } from '../../../api/types';
 import { usePlayer } from '../../../audio/player';
 import { haptics } from '../../../haptics';
+import { FOLLOW_PAUSE_MS } from '../followPause';
 import { useReaderPosition } from '../../../state/readerPosition';
 import { palette } from '../../../theme/palettes';
 import { useThemeSettings } from '../../../theme/settings';
@@ -645,6 +646,45 @@ describe('leaving the reader', () => {
     // Opening at the ayah on page 4 turns the book to page 4.
     await render(wrap(<ReaderScreen chapter={2} initialVerse={3} />));
     expect(within(screen.getByTestId('mushaf-page-footer-4')).getByText('4')).toBeTruthy();
+  });
+
+  it('turns the Mushaf page with the recitation, but not just after the Learner turned one by hand', async () => {
+    useReaderSettings.setState({ layout: 'mushaf' });
+    const pagedVerses = baqarahVerses.slice(0, 3).map((item, index) => {
+      const pageNumber = index < 2 ? 3 : 4;
+      const lineNumber = index < 2 ? index + 1 : 1;
+      return { ...item, pageNumber, words: item.words.map((w) => ({ ...w, pageNumber, lineNumber })) };
+    });
+    const onPage4 = pagedVerses[2].verseKey;
+    (useChapters as jest.Mock).mockReturnValue({ data: [baqarah], isLoading: false, error: null });
+    (useVerses as jest.Mock).mockReturnValue({ data: pagedVerses, isLoading: false, error: null, refetch: jest.fn() });
+    (useVersesByPage as jest.Mock).mockImplementation(pagesFrom(pagedVerses));
+    const now = jest.spyOn(Date, 'now').mockReturnValue(1_000_000);
+    try {
+      await render(wrap(<ReaderScreen chapter={2} />));
+      (haptics.tick as jest.Mock).mockClear();
+
+      // The Learner turns a page themselves: the recitation reaching page 4 leaves the book alone.
+      await act(async () => {
+        fireEvent(screen.getByTestId('mushaf-pager'), 'scrollBeginDrag');
+      });
+      await act(async () => {
+        usePlayer.setState({ chapter: 2, verseKey: onPage4, word: null, playing: true, phase: 'recitation' });
+      });
+      expect(haptics.tick).not.toHaveBeenCalled();
+
+      // Once the pause has passed, the next ayah brings the book along again.
+      now.mockReturnValue(1_000_000 + FOLLOW_PAUSE_MS + 1);
+      await act(async () => {
+        usePlayer.setState({ verseKey: pagedVerses[0].verseKey });
+      });
+      await act(async () => {
+        usePlayer.setState({ verseKey: onPage4 });
+      });
+      expect(haptics.tick).toHaveBeenCalledTimes(1);
+    } finally {
+      now.mockRestore();
+    }
   });
 
   it('highlights only the ayah the reader opened at', async () => {

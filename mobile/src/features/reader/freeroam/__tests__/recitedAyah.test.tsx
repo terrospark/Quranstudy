@@ -1,7 +1,7 @@
 import { act, renderHook } from '@testing-library/react-native';
 import { useVersesByPage } from '../../../../api/queries';
 import { usePlayer } from '../../../../audio/player';
-import { FOLLOW_PAUSE_MS } from '../../useAutoScroll';
+import { FOLLOW_PAUSE_MS } from '../../followPause';
 import { pageForLocation, mushafEdition } from '../../mushafEditions';
 import { lineFraction, useRecitedAyah, type RecitedFollowList } from '../useRecitedAyah';
 
