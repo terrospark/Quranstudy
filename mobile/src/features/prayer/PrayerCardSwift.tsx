@@ -6,7 +6,6 @@ import { haptics } from '../../haptics';
 import { useJariya } from '../../theme/theme';
 import { SwiftCard, swiftFont, tappable } from '../../ui/swift';
 import { usePrayerData } from './usePrayerData';
-import { usePrayerNotificationSync } from './usePrayerNotificationSync';
 import { formatPrayerTime, METHOD_SPECS, PRAYER_NAMES, type PrayerName } from './times';
 import { prayerTileColours } from './colours';
 import { usePrayerSettings } from './settings';
@@ -18,7 +17,6 @@ export function PrayerCardSwift() {
   const prayer = usePrayerData();
   const settings = usePrayerSettings();
   const colours = prayerTileColours(settings.colours, j);
-  usePrayerNotificationSync();
   const methodSpec = prayer.methodSpec ?? METHOD_SPECS[settings.method] ?? METHOD_SPECS.mwl;
   const sunnah = prayer.sunnah;
   const asrLabel = settings.asrSchool === 'hanafi' ? 'Hanafi' : 'Standard';

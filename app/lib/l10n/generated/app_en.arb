@@ -1377,6 +1377,25 @@
       "minutes": {}
     }
   },
+  "prayerNotificationTitle": "{prayer} prayer",
+  "@prayerNotificationTitle": {
+    "placeholders": {
+      "prayer": {}
+    }
+  },
+  "prayerNotificationSoon": "{prayer} begins in {minutes} minutes.",
+  "@prayerNotificationSoon": {
+    "placeholders": {
+      "minutes": {},
+      "prayer": {}
+    }
+  },
+  "prayerNotificationNow": "It is time for {prayer}.",
+  "@prayerNotificationNow": {
+    "placeholders": {
+      "prayer": {}
+    }
+  },
   "prayerMethodMwl": "Muslim World League",
   "prayerMethodIsna": "ISNA",
   "prayerMethodUmmAlQura": "Umm al-Qura",

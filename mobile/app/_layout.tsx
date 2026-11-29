@@ -17,6 +17,7 @@ import { useAppearanceSync } from '../src/theme/appearanceSync';
 import { fonts } from '../src/theme/fonts';
 import { useLanguageCode } from '../src/i18n/store';
 import { useStartupDirection } from '../src/i18n/direction';
+import { usePrayerNotificationSync } from '../src/features/prayer/usePrayerNotificationSync';
 
 function useAppStateFocus() {
   useEffect(() => {
@@ -151,6 +152,7 @@ export default function RootLayout() {
   const [loaded, error] = useFonts(fonts);
   useAppStateFocus();
   useAppearanceSync();
+  usePrayerNotificationSync();
   // Cold start only: the in-memory flag outlives a remount of the root.
   const [introDone, setIntroDone] = useState(introShown);
   const finishIntro = useCallback(() => {

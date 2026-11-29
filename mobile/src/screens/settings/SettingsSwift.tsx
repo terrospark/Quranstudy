@@ -23,7 +23,6 @@ import { PRAYER_CITIES, cityById } from '../../features/prayer/cities';
 import { usePrayerLocation } from '../../features/prayer/location';
 import { METHOD_SPECS, PRAYER_NAMES, type CalculationMethodId, type PrayerName } from '../../features/prayer/times';
 import { HIJRI_ADJUSTMENTS, NOTIFICATION_ADVANCES, usePrayerSettings } from '../../features/prayer/settings';
-import { usePrayerNotificationSync } from '../../features/prayer/usePrayerNotificationSync';
 import { PrayerColoursSwift } from '../../features/settings/swift/PrayerColoursSwift';
 import { shareJariya } from '../../features/settings/share';
 import { formatCompact, formatPercent } from '../../format';
@@ -96,7 +95,6 @@ function PrayerSettingsSwift() {
   const j = useJariya();
   const settings = usePrayerSettings();
   const { status, request } = usePrayerLocation();
-  usePrayerNotificationSync();
   const city = cityById(settings.cityId);
   const methodLabels: Record<CalculationMethodId, string> = {
     mwl: copy.prayerMethodMwl,

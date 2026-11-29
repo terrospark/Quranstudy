@@ -25,7 +25,6 @@ import {
   type PrayerName,
 } from '../prayer/times';
 import { HIJRI_ADJUSTMENTS, NOTIFICATION_ADVANCES, usePrayerSettings } from '../prayer/settings';
-import { usePrayerNotificationSync } from '../prayer/usePrayerNotificationSync';
 import { PrayerColoursSettings } from './PrayerColoursSettings';
 
 const ASR_OPTIONS = [
@@ -102,7 +101,6 @@ export function PrayerSettingsPanel() {
   const settings = usePrayerSettings();
   const { status, request } = usePrayerLocation();
   const [cityPicker, setCityPicker] = useState(false);
-  usePrayerNotificationSync();
   const city = cityById(settings.cityId);
 
   return (

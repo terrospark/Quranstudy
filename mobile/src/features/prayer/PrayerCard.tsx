@@ -8,7 +8,6 @@ import { type as typeTokens } from '../../theme/type';
 import { Icon } from '../../ui/icons';
 import { Card } from '../../ui/primitives/Card';
 import { usePrayerData } from './usePrayerData';
-import { usePrayerNotificationSync } from './usePrayerNotificationSync';
 import { formatPrayerTime, METHOD_SPECS, PRAYER_NAMES, type PrayerName } from './times';
 import { prayerTileColours } from './colours';
 import { usePrayerSettings } from './settings';
@@ -19,7 +18,6 @@ export function PrayerCard() {
   const prayer = usePrayerData();
   const settings = usePrayerSettings();
   const colours = prayerTileColours(settings.colours, j);
-  usePrayerNotificationSync();
   const methodSpec = prayer.methodSpec ?? METHOD_SPECS[settings.method] ?? METHOD_SPECS.mwl;
   const sunnah = prayer.sunnah;
   const asrLabel = settings.asrSchool === 'hanafi' ? 'Hanafi' : 'Standard';

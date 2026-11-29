@@ -1,4 +1,5 @@
 import * as Notifications from 'expo-notifications';
+import { t } from '../../i18n/store';
 import { cityById } from './cities';
 import { buildPrayerSchedule } from './schedule';
 import type { PrayerSettings } from './settings';
@@ -37,16 +38,23 @@ async function applyPrayerNotificationSchedule(settings: PrayerSettings, current
     city,
     advanceMinutes: settings.advanceMinutes,
     enabledPrayers: settings.enabledPrayers,
+    // The same options the prayer card uses, so an alert fires at the time the app shows.
+    highLatitudeRule: settings.highLatitudeRule ?? 'auto',
+    hijriAdjustment: settings.hijriAdjustment,
+    adjustments: settings.adjustments,
   });
-  await Promise.all(schedule.map(({ prayer, fireAt }) =>
-    Notifications.scheduleNotificationAsync({
+  await Promise.all(schedule.map(({ prayer, fireAt }) => {
+    const name = t(`prayer${prayer}`);
+    return Notifications.scheduleNotificationAsync({
       content: {
-        title: `${prayer} prayer`,
-        body: settings.advanceMinutes > 0 ? `${prayer} begins in ${settings.advanceMinutes} minutes.` : `It is time for ${prayer}.`,
+        title: t('prayerNotificationTitle', { prayer: name }),
+        body: settings.advanceMinutes > 0
+          ? t('prayerNotificationSoon', { prayer: name, minutes: settings.advanceMinutes })
+          : t('prayerNotificationNow', { prayer: name }),
         sound: 'default',
         data: { prayer, prayerTimes: true },
       },
       trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: fireAt },
-    }),
-  ));
+    });
+  }));
 }

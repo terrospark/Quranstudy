@@ -255,6 +255,37 @@ describe('prayer schedule and preferences', () => {
     jest.useRealTimers();
   });
 
+  it('schedules alerts with the same minute adjustments the prayer card shows', async () => {
+    jest.useFakeTimers().setSystemTime(new Date('2025-05-01T00:00:00.000Z'));
+    const base = {
+      method: 'mwl',
+      asrSchool: 'standard',
+      cityId: 'london',
+      useDeviceLocation: false,
+      notificationsEnabled: true,
+      enabledPrayers: { Fajr: true, Dhuhr: false, Asr: false, Maghrib: false, Isha: false },
+      advanceMinutes: 0,
+      setNotificationsEnabled: jest.fn(),
+    } as unknown as PrayerSettings;
+    const firstAlert = async (settings: PrayerSettings) => {
+      (Notifications.scheduleNotificationAsync as jest.Mock).mockClear();
+      await reschedulePrayerNotifications(settings, null);
+      const dates = (Notifications.scheduleNotificationAsync as jest.Mock).mock.calls
+        .map(([request]) => (request.trigger.date as Date).getTime());
+      return Math.min(...dates);
+    };
+    const plain = await firstAlert(base);
+    const adjusted = await firstAlert({
+      ...base,
+      adjustments: { Fajr: 7, Dhuhr: 0, Asr: 0, Maghrib: 0, Isha: 0 },
+    } as PrayerSettings);
+    expect(adjusted - plain).toBe(7 * 60_000);
+    expect(Notifications.scheduleNotificationAsync).toHaveBeenCalledWith(expect.objectContaining({
+      content: expect.objectContaining({ title: 'Fajr prayer', body: 'It is time for Fajr.' }),
+    }));
+    jest.useRealTimers();
+  });
+
   it('turns the short way round and measures the distance to the Kaaba', () => {
     expect(signedTurn(350, 10)).toBe(20);
     expect(signedTurn(10, 350)).toBe(-20);
