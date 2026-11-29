@@ -4,9 +4,13 @@ import { pickSiblings, properNames } from '../../src/roots/routes.js';
 describe('pickSiblings', () => {
   const row = (lemma: string | null, gloss: string | null) => ({ lemma, gloss });
 
-  it('gives the two most frequent other words of the root, skipping the word itself', () => {
+  it('gives the four most frequent other words of the root, skipping the word itself', () => {
     const rows = [
+      row('z', 'rare'),
       row('a', 'one'),
+      row('a', 'one'),
+      row('d', 'four'),
+      row('d', 'four'),
       row('b', 'two'),
       row('b', 'two'),
       row('c', 'three'),
@@ -19,7 +23,9 @@ describe('pickSiblings', () => {
     ];
     expect(pickSiblings(rows, 'self')).toEqual([
       { lemma: 'c', meaning: 'three' },
+      { lemma: 'a', meaning: 'one' },
       { lemma: 'b', meaning: 'two' },
+      { lemma: 'd', meaning: 'four' },
     ]);
   });
 
