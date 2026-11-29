@@ -1,4 +1,5 @@
 import { router } from 'expo-router';
+import { openAyahWords, openWord } from '../reader/ayahActions';
 import { memo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
@@ -142,7 +143,7 @@ function InlineRoots({
           accessibilityRole="link"
           onPress={(event) => {
             event.stopPropagation();
-            router.push(`/reader/ayah-words?key=${verseKey}` as never);
+            openAyahWords(verseKey);
           }}
           hitSlop={6}
         >
@@ -176,7 +177,7 @@ function InlineRoots({
                 accessibilityLabel={`Root ${letters}${gloss ? `, ${gloss}` : ''}`}
                 onPress={(event) => {
                   event.stopPropagation();
-                  router.push(`/reader/word?loc=${item.location}` as never);
+                  openWord(item.location);
                 }}
                 style={[styles.rootCard, { backgroundColor: cardBg, borderColor }]}
               >
@@ -340,7 +341,7 @@ function InlineRoots({
                   accessibilityLabel={`${displayArabic} ${gloss}`.trim()}
                   onPress={(event) => {
                     event.stopPropagation();
-                    router.push(`/reader/word?loc=${item.location}` as never);
+                    openWord(item.location);
                   }}
                   style={[styles.particleChip, { backgroundColor: withAlpha(textColor, 0.05), borderColor }]}
                 >

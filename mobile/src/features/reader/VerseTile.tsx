@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { openAyah, openWord } from './ayahActions';
 import { memo, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { PixelRatio, Pressable, StyleSheet, View } from 'react-native';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
@@ -140,7 +140,7 @@ const WordCell = memo(function WordCell({ word, verseKey, active, live, g, fadeM
     if (word.audioUrl) void usePlayer.getState().playWord(word.audioUrl);
     // The first tap plays the word and opens it below the ayah; a tap on the open word goes deeper.
     if (useRootThread.getState().loc === word.location) {
-      router.push(`/reader/word?loc=${word.location}`);
+      openWord(word.location);
       return;
     }
     void haptics.tick();
@@ -148,10 +148,10 @@ const WordCell = memo(function WordCell({ word, verseKey, active, live, g, fadeM
   };
   const onLongPress = () => {
     if (pronounceOnTap) {
-      router.push(`/reader/word?loc=${word.location}`);
+      openWord(word.location);
       return;
     }
-    router.push(`/reader/ayah?key=${verseKey}`);
+    openAyah(verseKey);
   };
   const maskGloss = recallMode && !revealed;
   const cellBg = tileWordBackground(hl, {
@@ -436,7 +436,7 @@ export const VerseTile = memo(function VerseTile({
                   accessibilityLabel={hifzMemoStatus === 'memorized' ? 'Memorized ayah' : 'Learning ayah'}
                   onPress={(event) => {
                     event.stopPropagation();
-                    router.push(`/reader/ayah?key=${verse.verseKey}`);
+                    openAyah(verse.verseKey);
                   }}
                   style={[
                     styles.hifzStatusBadge,
@@ -481,7 +481,7 @@ export const VerseTile = memo(function VerseTile({
                 accessibilityLabel={`More actions for ayah ${verse.verseKey}`}
                 onPress={(event) => {
                   event.stopPropagation();
-                  router.push(`/reader/ayah?key=${verse.verseKey}`);
+                  openAyah(verse.verseKey);
                 }}
                 hitSlop={6}
                 style={[styles.quickActionHit, { backgroundColor: withAlpha(wordTextColor, 0.05) }]}
@@ -500,7 +500,7 @@ export const VerseTile = memo(function VerseTile({
               testID={`ring-${verse.verseKey}`}
               accessibilityRole="button"
               accessibilityLabel={`Ayah ${verse.verseNumber}, actions`}
-              onPress={(event) => { event.stopPropagation(); router.push(`/reader/ayah?key=${verse.verseKey}`); }}
+              onPress={(event) => { event.stopPropagation(); openAyah(verse.verseKey); }}
               style={styles.ringHit}
             >
               <View testID={`ring-view-${verse.verseKey}`} style={[styles.ring, repeating ? styles.ringBare : { borderColor: ringColor }]}>
@@ -626,7 +626,7 @@ function WordFocus({ verseKey, words, script, textColor, mutedColor, accent, fon
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={copy.wordMoreLabel(sound || arabic)}
-            onPress={() => router.push(`/reader/word?loc=${word.location}`)}
+            onPress={() => openWord(word.location)}
             style={[styles.focusMore, { backgroundColor: accent }]}
           >
             <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.focusMoreText, { color: readableOn(accent) }]}>{copy.wordMore}</Text>

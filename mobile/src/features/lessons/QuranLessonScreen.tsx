@@ -1,4 +1,5 @@
 import { router } from 'expo-router';
+import { playOrToggleAyah } from '../reader/ayahActions';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { copy } from '../../copy';
@@ -34,12 +35,7 @@ function PlayLessonAyahButton({ chapter, verseKey, label }: { chapter: number; v
       accessibilityRole="button"
       accessibilityLabel={playing ? copy.lessonPause : copy.lessonListen(label)}
       onPress={() => {
-        const player = usePlayer.getState();
-        if (player.chapter === chapter && player.verseKey === verseKey) {
-          player.toggle();
-          return;
-        }
-        void player.playChapter(chapter, ayahs, verseKey, {
+        playOrToggleAyah(chapter, ayahs, verseKey, {
           range: 'ayah',
           prefs: { repeatAyah: 1, repeatRange: 1, rate: 1, translationAudio: false },
           meta,

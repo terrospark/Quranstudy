@@ -1,8 +1,8 @@
 import { createContext, memo, useCallback, useContext, useEffect, useMemo, useRef, useSyncExternalStore, type PropsWithChildren } from 'react';
+import { openAyah, openWord } from './ayahActions';
 import { PixelRatio, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { AccessibleText } from '../../ui/AccessibleText';
 import Animated from 'react-native-reanimated';
-import { router } from 'expo-router';
 import type { Verse, Word } from '../../api/types';
 import { type TafsirReadingStyle } from '../../theme/readingStyles';
 import { withAlpha } from '../../theme/contrast';
@@ -586,12 +586,12 @@ const MushafWord = memo(function MushafWord({
       return;
     }
     markTipSeen('reader');
-    router.push(`/reader/word?loc=${token.word.location}`);
+    openWord(token.word.location);
   }, [onAyahPress, onMarkerPress, token.marker, token.word.location, verseKey]);
 
   const handleLongPress = useCallback((event: { stopPropagation: () => void }) => {
     event.stopPropagation();
-    if (!token.marker) router.push(`/reader/ayah?key=${token.verseKey}`);
+    if (!token.marker) openAyah(token.verseKey);
   }, [token.marker, token.verseKey]);
 
   const surfaceBg = pageWordBackground(hl, highlightStyle, { highlight, preview, mark, active, startingVerse });

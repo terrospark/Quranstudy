@@ -1,9 +1,9 @@
 import { router } from 'expo-router';
+import { openAyahWords, playFromAyah } from './ayahActions';
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, Share, StyleSheet, View } from 'react-native';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { useActiveLearnerId, useChapters, useMarkDone, useRecitation, useDailyPortion } from '../../api/queries';
-import { usePlayer } from '../../audio/player';
 import { copy } from '../../copy';
 import { haptics } from '../../haptics';
 import { useBookmarks, type AyahMemoConfidence, type AyahMemoStatus } from '../../state/bookmarks';
@@ -113,7 +113,7 @@ export function AyahActions({ verseKey }: { verseKey: string }) {
     if (!ayahs) return;
     void haptics.tick();
     router.back();
-    void usePlayer.getState().playChapter(chapter, ayahs, verseKey, { meta });
+    playFromAyah(chapter, ayahs, verseKey, { meta });
   };
   const mark = () => {
     markDone.mutate(verseKey);
@@ -154,7 +154,7 @@ export function AyahActions({ verseKey }: { verseKey: string }) {
     if (!ayahs) return;
     void haptics.tick();
     router.back();
-    void usePlayer.getState().playChapter(chapter, ayahs, verseKey, {
+    playFromAyah(chapter, ayahs, verseKey, {
       range: 'ayah',
       prefs: { repeatAyah: LOOP_COUNT, repeatRange: 1, rate: 1, translationAudio: false },
       meta,
@@ -420,7 +420,7 @@ export function AyahActions({ verseKey }: { verseKey: string }) {
       <Glass style={styles.card}>
         <Item icon="bookmark" label={ayahHighlighted ? copy.removeHighlight : copy.highlightAyah} onPress={toggleHighlight} />
         {ayahs ? <Item icon="play" label={copy.playFromHere} onPress={playFromHere} /> : null}
-        <Item icon="list" label={copy.wordsAndRoots} chevron onPress={() => router.push(`/reader/ayah-words?key=${verseKey}`)} />
+        <Item icon="list" label={copy.wordsAndRoots} chevron onPress={() => openAyahWords(verseKey)} />
         {inMvp('playground') ? (
           <Item
             icon="sparkle"

@@ -1,4 +1,5 @@
 import { Button, HStack, Image, Spacer, Text, VStack } from '@expo/ui/swift-ui';
+import { playOrToggleAyah } from '../../reader/ayahActions';
 import {
   accessibilityAddTraits,
   accessibilityLabel,
@@ -38,12 +39,7 @@ function SwiftPlayAyahButton({ chapter, verseKey, label }: { chapter: number; ve
       variant="tinted"
       fill={false}
       onPress={() => {
-        const player = usePlayer.getState();
-        if (player.chapter === chapter && player.verseKey === verseKey) {
-          player.toggle();
-          return;
-        }
-        void player.playChapter(chapter, ayahs, verseKey, {
+        playOrToggleAyah(chapter, ayahs, verseKey, {
           range: 'ayah',
           prefs: { repeatAyah: 1, repeatRange: 1, rate: 1, translationAudio: false },
           meta,

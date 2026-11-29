@@ -1,4 +1,5 @@
 import { router, useFocusEffect } from 'expo-router';
+import { playOrToggleAyah } from './ayahActions';
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps } from 'react';
 import { FlashList, type ListRenderItem } from '@shopify/flash-list';
 import { AccessibilityInfo, Animated, AppState, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
@@ -203,15 +204,7 @@ export function ReaderScreen({ chapter, initialVerse, initialPage, initialPrint 
   );
   const onPlayAyah = useCallback(
     (verseKey: string) => {
-      const player = usePlayer.getState();
-      if (player.chapter === chapter && player.verseKey === verseKey) {
-        void haptics.tick();
-        player.toggle();
-        return;
-      }
-      if (!recitation) return;
-      void haptics.tick();
-      void player.playChapter(chapter, recitation, verseKey, { meta: nowPlayingMeta });
+      if (playOrToggleAyah(chapter, recitation, verseKey, { meta: nowPlayingMeta })) void haptics.tick();
     },
     [chapter, recitation, nowPlayingMeta],
   );

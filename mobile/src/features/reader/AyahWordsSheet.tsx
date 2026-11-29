@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { openWord } from './ayahActions';
 import { useMemo } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
@@ -75,7 +75,7 @@ function WordRow({ word, info }: { word: Word; info: WordRoot | null | undefined
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={`${text}: ${word.translation.text}${root && root !== '—' ? `, root ${root}` : ''}`}
-      onPress={() => router.push(`/reader/word?loc=${word.location}`)}
+      onPress={() => openWord(word.location)}
       style={[sheet.row, styles.row, { borderColor: j.outline, backgroundColor: j.surface }]}
     >
       <Text accessibilityLanguage="ar" style={[styles.arabic, { color: j.ink, fontFamily: face.family, fontSize: wordFontSize, lineHeight: wordFontSize * face.lineRatio }]}>
