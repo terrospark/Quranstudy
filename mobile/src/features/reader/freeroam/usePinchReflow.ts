@@ -1,5 +1,5 @@
 /* eslint-disable react-hooks/immutability -- Reanimated shared values are written through `.value` by design. */
-import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer } from 'react';
 import type { LayoutChangeEvent } from 'react-native';
 import { Gesture } from 'react-native-gesture-handler';
 import {
@@ -11,8 +11,7 @@ import {
   withSpring,
   withTiming,
 } from 'react-native-reanimated';
-import { useA11y } from '../../../ui/a11y';
-import { haptics } from '../../../haptics';
+import { PINCH_RELEASE_SPRING as RELEASE_SPRING, usePinchReadout } from '../pinchReadout';
 import { ZOOM, clampZoom, isFixedPage, rubberBand, snapZoom } from './zoom';
 
 export interface ZoomState {
@@ -43,7 +42,6 @@ export function previewScaleFor(reduceMotion: boolean, target: number, committed
   return reduceMotion ? 1 : target / committed;
 }
 
-const RELEASE_SPRING = { damping: 22, stiffness: 340, mass: 0.7 } as const;
 const DOUBLE_TAP_MS = 190;
 
 /** Zoom to the nearest 5%, so the readout changes a few times a second, not every frame. */
@@ -70,15 +68,12 @@ const zoneOf = (zoom: number) => {
  * text reflows crisp at the new size, settling in with a small spring.
  */
 export function usePinchReflow() {
-  const { reduceMotion } = useA11y();
+  const { readout: liveZoom, show: showReadout, linger: lingerReadout, tick: crossing, reduce } = usePinchReadout(ZOOM.hudLingerMs);
   const [state, dispatch] = useReducer(zoomReducer, { zoom: 1, showFixedLabel: false });
-  const [liveZoom, setLiveZoom] = useState<number | null>(null);
-  const [held, setHeld] = useState(false);
   const committed = useSharedValue(1);
   const previewScale = useSharedValue(1);
   // While pinching the old text dims to a ghost; the reflowed text then fades in sharp over it.
   const ghost = useSharedValue(1);
-  const reduce = useSharedValue(reduceMotion);
   // The pinch pins the point the fingers started on: `origin` is where they began, `drift` how far the
   // fingers have moved since, and `centre` the middle of the view the scale is taken about.
   const originX = useSharedValue(0);
@@ -90,10 +85,6 @@ export function usePinchReflow() {
   const startScale = useSharedValue(1);
   const zone = useSharedValue(1);
   const lastReadout = useSharedValue(0);
-
-  useEffect(() => {
-    reduce.value = reduceMotion;
-  }, [reduce, reduceMotion]);
 
   // A new committed zoom reflows the text at its real size, so the preview transform must drop to
   // identity in the very same commit; a layout effect keeps the two from ever painting apart.
@@ -113,24 +104,11 @@ export function usePinchReflow() {
     return () => clearTimeout(timer);
   }, [state.showFixedLabel]);
 
-  // The readout stays up while the fingers are down, then lingers a moment and goes.
-  useEffect(() => {
-    if (held || liveZoom === null) return;
-    const timer = setTimeout(() => setLiveZoom(null), ZOOM.hudLingerMs);
-    return () => clearTimeout(timer);
-  }, [held, liveZoom]);
-
-  const showReadout = useCallback((zoom: number) => {
-    setHeld(true);
-    setLiveZoom(zoom);
-  }, []);
-  const lingerReadout = useCallback(() => setHeld(false), []);
-  const crossing = useCallback(() => void haptics.select(), []);
   const commit = useCallback((zoom: number) => dispatch({ type: 'commit', zoom }), []);
   const doubleTap = useCallback(() => {
-    void haptics.select();
+    crossing();
     dispatch({ type: 'doubleTap' });
-  }, []);
+  }, [crossing]);
   const reset = useCallback(() => dispatch({ type: 'reset' }), []);
 
   const onLayout = useCallback(

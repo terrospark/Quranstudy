@@ -1,9 +1,8 @@
 /* eslint-disable react-hooks/immutability -- Reanimated shared values are written through `.value` by design. */
-import { useCallback, useEffect, useLayoutEffect, useMemo, useState } from 'react';
+import { useCallback, useLayoutEffect, useMemo } from 'react';
 import { Gesture } from 'react-native-gesture-handler';
 import { runOnJS, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
-import { haptics } from '../../haptics';
-import { useA11y } from '../../ui/a11y';
+import { PINCH_RELEASE_SPRING as RELEASE_SPRING, usePinchReadout } from './pinchReadout';
 import { FONT_SCALE_MAX, FONT_SCALE_MIN } from './readerSettings';
 
 /** The text size a pinch lands on: any whole percent between the smallest and largest sizes. */
@@ -13,7 +12,6 @@ export function pinchedTextSize(start: number, pinch: number): number {
   return Math.round(next * 100) / 100;
 }
 
-const RELEASE_SPRING = { damping: 22, stiffness: 340, mass: 0.7 } as const;
 const READOUT_LINGER_MS = 650;
 
 /**
@@ -22,18 +20,11 @@ const READOUT_LINGER_MS = 650;
  * words lay out again at it. `readout` is the size to show while it changes, or null.
  */
 export function usePinchTextSize(fontScale: number, setFontScale: (scale: number) => void) {
-  const { reduceMotion } = useA11y();
-  const [readout, setReadout] = useState<number | null>(null);
-  const [held, setHeld] = useState(false);
+  const { readout, show, linger, tick: edge, reduce } = usePinchReadout(READOUT_LINGER_MS);
   const committed = useSharedValue(fontScale);
   const previewScale = useSharedValue(1);
-  const reduce = useSharedValue(reduceMotion);
   const lastReadout = useSharedValue(0);
   const lastEdge = useSharedValue(false);
-
-  useEffect(() => {
-    reduce.value = reduceMotion;
-  }, [reduce, reduceMotion]);
 
   // The new size lays the words out for real, so the preview drops to identity in the same commit.
   useLayoutEffect(() => {
@@ -41,18 +32,6 @@ export function usePinchTextSize(fontScale: number, setFontScale: (scale: number
     previewScale.value = 1;
   }, [fontScale, committed, previewScale]);
 
-  useEffect(() => {
-    if (held || readout === null) return;
-    const timer = setTimeout(() => setReadout(null), READOUT_LINGER_MS);
-    return () => clearTimeout(timer);
-  }, [held, readout]);
-
-  const show = useCallback((size: number) => {
-    setHeld(true);
-    setReadout(size);
-  }, []);
-  const linger = useCallback(() => setHeld(false), []);
-  const edge = useCallback(() => void haptics.select(), []);
   const commit = useCallback((size: number) => setFontScale(size), [setFontScale]);
 
   const hasGestureBuilder = typeof Gesture?.Pinch === 'function';
