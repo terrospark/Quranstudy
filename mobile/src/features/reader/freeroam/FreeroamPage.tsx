@@ -9,6 +9,7 @@ import type { Chapter } from '../../../api/types';
 import { useJariya } from '../../../theme/theme';
 import type { TafsirReadingStyle } from '../../../theme/readingStyles';
 import { GLOW_HEX, markStyle, verseHighlight } from '../highlight';
+import { usePlayer } from '../../../audio/player';
 import { withAlpha } from '../../../theme/contrast';
 import { MushafPageLayoutProvider, drawnToken, isMushafLineCentered, type MushafMarkStyles, type MushafToken } from '../MushafLines';
 import { MushafPageLines, MushafSurahPanel, emptyPage } from '../MushafPager';
@@ -274,7 +275,7 @@ function ReflowedPage({
 }) {
   // The Recited ayah wears the reader's Glow setting: a filled box, or a soft band with glowing letters.
   const recited = useMemo(
-    () => ({ background: highlightStyle === 'box' ? hl.word : withAlpha(hl.accent, 0.14), glow: highlightStyle === 'glow' ? hl.glow : null }),
+    () => ({ background: highlightStyle === 'box' ? hl.word : withAlpha(hl.accent, 0.14), glow: highlightStyle === 'glow' ? hl.glow : null, accent: hl.accent }),
     [highlightStyle, hl],
   );
   const face = mushafFace(script);
@@ -396,7 +397,7 @@ const ReflowWord = memo(function ReflowWord({
   selected: boolean;
   selectionTint: string;
   /** How the Recited ayah is lit: its wash, and the letter glow when the Glow setting is 'glow'. */
-  recited: { background: string; glow: ReturnType<typeof verseHighlight>['glow'] | null };
+  recited: { background: string; glow: ReturnType<typeof verseHighlight>['glow'] | null; accent: string };
   /** How far the highlight reaches across the gap to a neighbour of the same ayah. */
   bridgeRight: number;
   bridgeLeft: number;
@@ -407,7 +408,19 @@ const ReflowWord = memo(function ReflowWord({
   const drawn = drawnToken(token, tajweed, family);
   const segments =
     !token.marker && tajweed && token.word.textTajweed ? parseTajweed(token.word.textTajweed) : null;
-  const color = token.marker ? style.medallion : style.ink;
+  // With a word-timed reciter, the word being said is picked out inside the lit ayah, as in Study.
+  // Only the playing ayah's words subscribe to the word, so the rest of the page never re-renders.
+  const ayahWord = usePlayer((s) => (playing && !token.marker && s.verseKey === token.verseKey ? s.word : null));
+  const sayingWord = ayahWord !== null && ayahWord === token.word.position;
+  // Without word timing the whole ayah glows; with it, only the word being said does.
+  const glowing = playing && !!recited.glow && (ayahWord === null || sayingWord);
+  const color = token.marker
+    ? style.medallion
+    : sayingWord
+      ? recited.accent
+      : glowing && recited.glow
+        ? recited.glow.color
+        : style.ink;
   return (
     <Pressable
       testID={`freeroam-word-${token.key}`}
@@ -431,7 +444,7 @@ const ReflowWord = memo(function ReflowWord({
       <Text
         accessibilityLanguage="ar"
         allowFontScaling={false}
-        style={[styles.arabic, { fontFamily: drawn.family, fontSize, lineHeight: fontSize * REFLOW_LINE_RATIO, color }, recited.glow ? glowInkBox(glowInkPad(recited.glow)) : null, playing && recited.glow ? (token.marker ? { textShadowColor: recited.glow.textShadowColor, textShadowRadius: recited.glow.textShadowRadius, textShadowOffset: recited.glow.textShadowOffset } : recited.glow) : null]}
+        style={[styles.arabic, { fontFamily: drawn.family, fontSize, lineHeight: fontSize * REFLOW_LINE_RATIO, color }, recited.glow ? glowInkBox(glowInkPad(recited.glow)) : null, glowing && recited.glow ? { textShadowColor: recited.glow.textShadowColor, textShadowRadius: recited.glow.textShadowRadius, textShadowOffset: recited.glow.textShadowOffset } : null]}
       >
         {segments
           ? segments.map((segment, index) => (

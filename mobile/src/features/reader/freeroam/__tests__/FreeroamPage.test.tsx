@@ -5,6 +5,7 @@ import type { ReactElement } from 'react';
 import { useChapters, useVersesByPage } from '../../../../api/queries';
 import type { Chapter, Verse, Word } from '../../../../api/types';
 import { FreeroamPage } from '../FreeroamPage';
+import { usePlayer } from '../../../../audio/player';
 
 jest.mock('expo-router', () => ({
   router: { push: jest.fn(), back: jest.fn(), replace: jest.fn(), canGoBack: jest.fn(() => false) },
@@ -178,6 +179,21 @@ describe('FreeroamPage', () => {
       await render(wrap(<FreeroamPage {...props} highlightStyle="box" playingVerseKey="2:3" zoom={1.6} />));
       expect(word('freeroam-word-2:3:2').backgroundColor).toBeTruthy();
       expect(letters('freeroam-word-2:3:2').textShadowRadius).toBeFalsy();
+    });
+
+    it('picks out the word being said when the reciter is timed word by word', async () => {
+      usePlayer.setState({ verseKey: '2:3', word: 2 });
+      try {
+        await render(wrap(<FreeroamPage {...props} playingVerseKey="2:3" zoom={1.6} />));
+        // The whole ayah keeps its soft band...
+        expect(word('freeroam-word-2:3:1').backgroundColor).toBe(word('freeroam-word-2:3:2').backgroundColor);
+        // ...and only the word being said glows.
+        expect(letters('freeroam-word-2:3:2').textShadowRadius).toBeGreaterThan(0);
+        expect(letters('freeroam-word-2:3:1').textShadowRadius).toBeFalsy();
+        expect(letters('freeroam-word-2:3:2').color).not.toBe(letters('freeroam-word-2:3:1').color);
+      } finally {
+        usePlayer.setState({ verseKey: null, word: null });
+      }
     });
 
     it('lights on the fixed page too', async () => {
