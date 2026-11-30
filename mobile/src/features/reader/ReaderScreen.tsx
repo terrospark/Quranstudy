@@ -2,9 +2,9 @@ import { router, useFocusEffect } from 'expo-router';
 import { playOrToggleAyah } from './ayahActions';
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps } from 'react';
 import { FlashList, type ListRenderItem } from '@shopify/flash-list';
-import { AccessibilityInfo, Animated, AppState, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { AccessibilityInfo, Animated, AppState, Easing, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaInsetsContext, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useActiveLearnerId, useChapters, useMarkDone, useRecitation, useVerses, useVersesByPage, useDailyPortion } from '../../api/queries';
 import { useKnownWords } from '../../api/vocab';
 import type { Verse } from '../../api/types';
@@ -109,6 +109,9 @@ function close() {
   else router.replace('/read');
 }
 
+/** Room for the bar's drop shadow, so the slide carries that off the screen too. */
+const HEADER_SHADOW = 48;
+
 export function ReaderScreen({ chapter, initialVerse, initialPage, initialPrint }: Props) {
   const j = useJariya();
   const insets = useSafeAreaInsets();
@@ -166,6 +169,16 @@ export function ReaderScreen({ chapter, initialVerse, initialPage, initialPrint 
   // hidden-by-default Mushaf left no tappable controls at all. Tapping the page still hides
   // it for immersive reading (see toggleChrome), but that is now an explicit user choice.
   const chromeHidden = chromeOverride ?? false;
+  // The recitation starting tucks the top bar away by itself, so nothing sits over the text while it
+  // plays. It is kept apart from `chromeHidden` because the Mushaf's page controls must stay up.
+  const [playTucked, setPlayTucked] = useState(false);
+  const headerHidden = chromeHidden || playTucked;
+  // The bar slides up by its whole height: a blurred bar keeps showing through a fade alone, so a
+  // shorter slide leaves its lower edge (the mode switch) on screen.
+  const [headerMeasured, setHeaderMeasured] = useState(0);
+  // Once it has slid away the bar is taken off the screen altogether: system glass ignores a
+  // fade on the view around it, so a merely transparent bar can leave its glass showing.
+  const [headerGone, setHeaderGone] = useState(false);
   const highlightStyle = useReaderSettings((s) => s.highlightStyle);
   const readerColors = readingStyleColors(readerStyle, j);
   const mushafStyle = getMushafStyle(useReaderSettings((s) => s.mushafStyle));
@@ -230,9 +243,13 @@ export function ReaderScreen({ chapter, initialVerse, initialPage, initialPrint 
 
   // During a guided session a bar sits under the header, so the text starts below both.
   const sessionBar = useSessionBarVisible('read');
-  const headerBottom = insets.top + HEADER_HEIGHT + modeSwitchHeight + (sessionBar ? SESSION_BAR_HEIGHT : 0);
+  // The settled inset, not the live one: hiding the status bar shrinks the live inset (iPad), which
+  // would shift the text and resize the bar in the middle of its slide.
+  const headerBottom = stableInsets.top + HEADER_HEIGHT + modeSwitchHeight + (sessionBar ? SESSION_BAR_HEIGHT : 0);
   // Printed page frame clears the 2-line top header bar (surah name + "Page N, Juz' N") so
   // the top bar never overlaps the page's Juz'/Surah strip or top ayahs.
+  const headerInsets = useMemo(() => ({ ...insets, top: stableInsets.top }), [insets, stableInsets.top]);
+  const headerSlide = Math.max(headerMeasured, stableInsets.top + HEADER_HEIGHT + modeSwitchHeight) + HEADER_SHADOW;
   const mushafTop = stableInsets.top + HEADER_HEIGHT + modeSwitchHeight + (sessionBar ? SESSION_BAR_HEIGHT : 0) + 16;
   const mushafBottom = stableInsets.bottom + 4;
   const keys = useMemo(() => verses.data?.map((v) => v.verseKey), [verses.data]);
@@ -260,42 +277,60 @@ export function ReaderScreen({ chapter, initialVerse, initialPage, initialPrint 
   // The controls fold away while the recitation plays and while the reader scrolls the text down,
   // and return on pause, on the way up, and on a tap.
   const playing = usePlayer((s) => s.chapter === chapter && s.playing);
+  // A tapped word interrupts the recitation for a second; the bars stay as they are through it.
+  const reciting = usePlayer((s) => s.chapter === chapter && (s.playing || s.interlude));
   const playingVerseKey = usePlayer((s) => (s.chapter === chapter && s.playing ? s.verseKey : null));
   const anyPlayback = usePlayer((s) => s.playing);
   const playbackControlsNeeded = usePlayer((s) => s.chapter !== null && (s.verseKey !== null || s.loading || s.playing));
-  const revealChrome = useCallback(() => setChromeOverride(false), []);
-  const bar = useCollapsingBar(playing || isMushafMode, revealChrome);
+  const revealChrome = useCallback(() => {
+    setChromeOverride(false);
+    setPlayTucked(false);
+  }, []);
+  // Playback starting or stopping sets the top bar once; a tap or a scroll then overrides it.
+  const [wasReciting, setWasReciting] = useState(reciting);
+  if (wasReciting !== reciting) {
+    setWasReciting(reciting);
+    setPlayTucked(reciting && !screenReaderEnabled);
+  }
+  const bar = useCollapsingBar(reciting || isMushafMode, revealChrome);
   useEffect(() => {
     let alive = true;
     void AccessibilityInfo.isScreenReaderEnabled().then((enabled) => {
       if (alive) {
         setScreenReaderEnabled(enabled);
-        if (enabled) setChromeOverride(false);
+        if (enabled) revealChrome();
       }
     });
     const subscription = AccessibilityInfo.addEventListener('screenReaderChanged', (enabled) => {
       setScreenReaderEnabled(enabled);
-      if (enabled) setChromeOverride(false);
+      if (enabled) revealChrome();
     });
     return () => {
       alive = false;
       subscription.remove();
     };
-  }, []);
+  }, [revealChrome]);
   useEffect(() => {
-    const toValue = chromeHidden ? 1 : 0;
+    const toValue = headerHidden ? 1 : 0;
     if (reduceMotion) {
       headerMotion.setValue(toValue);
       toolbarMotion.setValue(toValue);
       return;
     }
+    // Leaving is quick and gathers speed; coming back is a little longer and settles gently.
+    const motion = headerHidden
+      ? { duration: 240, easing: Easing.bezier(0.4, 0, 0.9, 0.4) }
+      : { duration: 320, easing: Easing.bezier(0.16, 1, 0.3, 1) };
     const animations = [
-      Animated.timing(headerMotion, { toValue, duration: 180, useNativeDriver: true }),
-      Animated.timing(toolbarMotion, { toValue, duration: 180, useNativeDriver: true }),
+      Animated.timing(headerMotion, { toValue, ...motion, useNativeDriver: true }),
+      Animated.timing(toolbarMotion, { toValue, ...motion, useNativeDriver: true }),
     ];
-    Animated.parallel(animations).start();
+    Animated.parallel(animations).start(({ finished }) => {
+      // Cleared again once the bar is back, so the next hide slides before it is removed.
+      setHeaderGone(finished && headerHidden);
+    });
     return () => animations.forEach((animation) => animation.stop());
-  }, [chromeHidden, reduceMotion, headerMotion, toolbarMotion]);
+  }, [headerHidden, reduceMotion, headerMotion, toolbarMotion]);
   useFocusEffect(useCallback(() => {
     setChromeOverride(null);
     return () => setChromeOverride(null);
@@ -308,14 +343,14 @@ export function ReaderScreen({ chapter, initialVerse, initialPage, initialPrint 
   }, [followPause, barBeginDrag, screenReaderEnabled]);
   const expandAll = useCallback(() => {
     barExpand();
-    setChromeOverride(false);
-  }, [barExpand]);
+    revealChrome();
+  }, [barExpand, revealChrome]);
   // Scrolling back up (or reaching the top) brings the bars back.
   const barCollapsed = bar.collapsed;
   const [prevBarCollapsed, setPrevBarCollapsed] = useState(barCollapsed);
   if (barCollapsed !== prevBarCollapsed) {
     setPrevBarCollapsed(barCollapsed);
-    if (!barCollapsed) setChromeOverride(false);
+    if (!barCollapsed) revealChrome();
   }
   const { onScrollEndDrag: followEndDrag, onMomentumScrollEnd: followMomentumEnd } = follow;
   const { onScrollEndDrag: barEndDrag, onMomentumScrollEnd: barMomentumEnd } = bar;
@@ -609,7 +644,11 @@ export function ReaderScreen({ chapter, initialVerse, initialPage, initialPrint 
     );
   }, [chapter, meta, prevChapterMeta, nextChapterMeta, readerStyle, readerColors.text, j.outline, j.ink, j.soft, j.buttonFill, j.buttonInk, creditName]);
 
-  const toggleChrome = useCallback(() => setChromeOverride((hidden) => !(hidden ?? false)), []);
+  const toggleChrome = useCallback(() => {
+    // A top bar tucked by the recitation comes back on the first tap, with everything else.
+    if (playTucked) return revealChrome();
+    setChromeOverride((hidden) => !(hidden ?? false));
+  }, [playTucked, revealChrome]);
   const handleMushafJump = useCallback((page: number) => pagerRef.current?.goToPage(page), []);
   // The Mushaf page keeps the SAME geometry whether the chrome is shown or hidden — only the
   // chrome fades. This is what keeps every page static when the widget disappears.
@@ -736,7 +775,7 @@ export function ReaderScreen({ chapter, initialVerse, initialPage, initialPrint 
     <View testID="reader-root" style={[styles.root, { backgroundColor: isMushafMode ? mushafStyle.page : readerBackground(readerStyle, j.bg, readerColors.background) }]}>
       {keepScreenOn && <KeepReaderScreenAwake />}
       <StatusBar
-        hidden={chromeHidden}
+        hidden={headerHidden}
         style={isMushafMode ? (mushafStyle.isDark ? 'light' : 'dark') : undefined}
         animated={!reduceMotion}
       />
@@ -752,24 +791,36 @@ export function ReaderScreen({ chapter, initialVerse, initialPage, initialPrint 
       {layout !== 'freeroam' && (
       <Animated.View
         testID="reader-header-chrome"
-        pointerEvents={chromeHidden ? 'none' : 'box-none'}
-        style={swift
-          ? styles.headerChrome
-          : [styles.headerChrome, { opacity: headerMotion.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }), transform: [{ translateY: headerMotion.interpolate({ inputRange: [0, 1], outputRange: [0, -72] }) }] }]}
+        onLayout={(e) => {
+          const height = Math.ceil(e.nativeEvent.layout.height);
+          if (height > 0) setHeaderMeasured(height);
+        }}
+        pointerEvents={headerHidden ? 'none' : 'box-none'}
+        // On iOS the buttons spring away natively, but the glass panel behind them is this view's
+        // to move: it slides off with them (no fade, which system glass ignores) and is then removed.
+        style={[
+          styles.headerChrome,
+          !swift && { opacity: headerMotion.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }) },
+          { transform: [{ translateY: headerMotion.interpolate({ inputRange: [0, 1], outputRange: [0, -headerSlide] }) }] },
+          headerHidden && (headerGone || reduceMotion) && styles.gone,
+        ]}
       >
-        <Header
-          chapter={chapter}
-          meta={meta}
-          onClose={close}
-          onTafsir={openTafsir}
-          portion={inChapter.length > 0 && portion ? `${portion.done.length}/${portion.total}` : undefined}
-          mushafSubtitle={mushafSubtitle}
-          {...(swift ? { revealed: !chromeHidden } : {})}
-        />
+        {/* The bar keeps the settled inset, so it does not change height as the status bar goes and returns. */}
+        <SafeAreaInsetsContext.Provider value={headerInsets}>
+          <Header
+            chapter={chapter}
+            meta={meta}
+            onClose={close}
+            onTafsir={openTafsir}
+            portion={inChapter.length > 0 && portion ? `${portion.done.length}/${portion.total}` : undefined}
+            mushafSubtitle={mushafSubtitle}
+            {...(swift ? { revealed: !headerHidden } : {})}
+          />
+        </SafeAreaInsetsContext.Provider>
       </Animated.View>
       )}
       {sessionBar && layout !== 'freeroam' && (
-        <View style={[styles.sessionBar, { top: insets.top + HEADER_HEIGHT + modeSwitchHeight }]}>
+        <View style={[styles.sessionBar, { top: stableInsets.top + HEADER_HEIGHT + modeSwitchHeight }]}>
           <SessionBar step="read" />
         </View>
       )}
@@ -861,6 +912,7 @@ const styles = StyleSheet.create({
     elevation: 3,
   },
   sizeReadoutText: { fontSize: 15, fontWeight: '600', fontVariant: ['tabular-nums'] },
+  gone: { display: 'none' },
   headerChrome: { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 2 },
   loading: { paddingHorizontal: 20 },
   // The player sits on the toolbar. Folded, both shrink to round buttons at the right edge.

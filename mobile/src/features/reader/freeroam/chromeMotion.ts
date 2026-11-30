@@ -62,5 +62,11 @@ export function useAdaptiveChrome() {
     setCompact(false);
   }, []);
 
-  return { compact, onOffset, reveal };
+  /** Tucks the chrome without a scroll: the recitation starting clears the page by itself. */
+  const tuck = useCallback(() => {
+    machine.current = { ...machine.current, compact: true, anchor: machine.current.offset, direction: 0 };
+    setCompact(true);
+  }, []);
+
+  return { compact, onOffset, reveal, tuck };
 }

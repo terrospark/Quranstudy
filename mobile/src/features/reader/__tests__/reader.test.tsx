@@ -1,5 +1,5 @@
 import { Profiler, type ReactElement } from 'react';
-import { AccessibilityInfo, AppState, StyleSheet, type AppStateStatus } from 'react-native';
+import { AccessibilityInfo, Animated, AppState, StyleSheet, type AppStateStatus } from 'react-native';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
@@ -242,7 +242,7 @@ beforeEach(async () => {
   });
   useReaderPosition.setState({ lastReaderPath: null, lastReaderPaths: {} });
   useTips.setState({ seen: [] });
-  usePlayer.setState({ chapter: null, verseKey: null, word: null, playing: false, loading: false, ...actions });
+  usePlayer.setState({ chapter: null, verseKey: null, word: null, playing: false, loading: false, interlude: false, ...actions });
   (useActiveLearnerId as jest.Mock).mockReturnValue('l1');
   (useChapters as jest.Mock).mockReturnValue({ data: [fatihah], isLoading: false, error: null, refetch: jest.fn() });
   (useVerses as jest.Mock).mockReturnValue({ data: verses, isLoading: false, error: null, refetch: jest.fn() });
@@ -924,18 +924,73 @@ describe('distraction-free reader chrome', () => {
   it('hides the header as soon as scrolling starts, and ignores a page tap', async () => {
     await render(wrap(<ReaderScreen chapter={1} />));
     await act(async () => { await Promise.resolve(); });
-    const header = () => screen.getByTestId('reader-header-chrome');
+    const header = () => screen.getByTestId('reader-header-chrome', { includeHiddenElements: true });
     const list = () => (FlashList as unknown as jest.Mock).mock.calls.at(-1)![0];
     expect(header().props.pointerEvents).toBe('box-none');
     await act(async () => list().onScrollBeginDrag());
     expect(header().props.pointerEvents).toBe('none');
   });
 
+  it('tucks the whole top bar away when the recitation starts, and brings it back when it pauses', async () => {
+    jest.spyOn(AccessibilityInfo, 'isScreenReaderEnabled').mockResolvedValue(false);
+    await render(wrap(<ReaderScreen chapter={1} />));
+    await act(async () => { await Promise.resolve(); });
+    const header = () => screen.getByTestId('reader-header-chrome', { includeHiddenElements: true });
+    expect(header().props.pointerEvents).toBe('box-none');
+    await act(async () => usePlayer.setState({ chapter: 1, verseKey: '1:1', playing: true }));
+    expect(header().props.pointerEvents).toBe('none');
+    await act(async () => usePlayer.setState({ playing: false }));
+    expect(header().props.pointerEvents).toBe('box-none');
+  });
+
+  it('slides the top bar up by its whole height, mode switch included, so none of it is left showing', async () => {
+    mockSwift = false;
+    const interpolate = jest.spyOn(Animated.Value.prototype, 'interpolate');
+    await render(wrap(<ReaderScreen chapter={1} />));
+    await act(async () => screen.getByTestId('reader-header-chrome', { includeHiddenElements: true }).props.onLayout({ nativeEvent: { layout: { height: 160 } } }));
+    const slides = interpolate.mock.calls
+      .map(([config]) => config.outputRange[1])
+      .filter((to): to is number => typeof to === 'number' && to < 0);
+    expect(slides.at(-1)).toBeLessThanOrEqual(-160);
+    mockSwift = true;
+  });
+
+  it('moves the glass panel off with the native buttons on iOS, so no empty bar is left behind', async () => {
+    const interpolate = jest.spyOn(Animated.Value.prototype, 'interpolate');
+    await render(wrap(<ReaderScreen chapter={1} />));
+    expect(screen.getAllByTestId('chrome-bar').length).toBeGreaterThan(0);
+    const slides = interpolate.mock.calls
+      .map(([config]) => config.outputRange[1])
+      .filter((to): to is number => typeof to === 'number' && to < 0);
+    expect(slides.at(-1)).toBeLessThanOrEqual(-(44 + 52));
+  });
+
+  it('keeps the top bar away while a tapped word interrupts the recitation', async () => {
+    jest.spyOn(AccessibilityInfo, 'isScreenReaderEnabled').mockResolvedValue(false);
+    await render(wrap(<ReaderScreen chapter={1} />));
+    await act(async () => { await Promise.resolve(); });
+    const header = () => screen.getByTestId('reader-header-chrome', { includeHiddenElements: true });
+    await act(async () => usePlayer.setState({ chapter: 1, verseKey: '1:1', playing: true }));
+    await act(async () => usePlayer.setState({ playing: false, interlude: true }));
+    expect(header().props.pointerEvents).toBe('none');
+    await act(async () => usePlayer.setState({ playing: true, interlude: false }));
+    expect(header().props.pointerEvents).toBe('none');
+  });
+
+  it('leaves the top bar up when the recitation starts under a screen reader', async () => {
+    jest.spyOn(AccessibilityInfo, 'isScreenReaderEnabled').mockResolvedValue(true);
+    jest.spyOn(AccessibilityInfo, 'addEventListener').mockReturnValue({ remove: jest.fn() } as never);
+    await render(wrap(<ReaderScreen chapter={1} />));
+    await act(async () => { await Promise.resolve(); });
+    await act(async () => usePlayer.setState({ chapter: 1, verseKey: '1:1', playing: true }));
+    expect(screen.getByTestId('reader-header-chrome', { includeHiddenElements: true }).props.pointerEvents).toBe('box-none');
+  });
+
   it('does not toggle chrome when a word is tapped', async () => {
     await render(wrap(<ReaderScreen chapter={1} />));
     await act(async () => { await Promise.resolve(); });
     await fireEvent.press(screen.getByTestId('word-1:1:1'));
-    expect(screen.getByTestId('reader-header-chrome').props.pointerEvents).toBe('box-none');
+    expect(screen.getByTestId('reader-header-chrome', { includeHiddenElements: true }).props.pointerEvents).toBe('box-none');
     expect(screen.getByTestId('word-focus-1:1')).toBeTruthy();
   });
 
@@ -1008,7 +1063,7 @@ describe('distraction-free reader chrome', () => {
     await render(wrap(<ReaderScreen chapter={1} />));
     await act(async () => { await Promise.resolve(); });
     await fireEvent.press(screen.getByRole('button', { name: 'Dismiss tip' }));
-    expect(screen.getByTestId('reader-header-chrome').props.pointerEvents).toBe('box-none');
+    expect(screen.getByTestId('reader-header-chrome', { includeHiddenElements: true }).props.pointerEvents).toBe('box-none');
     expect(useTips.getState().seen).toContain('reader');
   });
 
@@ -1018,14 +1073,14 @@ describe('distraction-free reader chrome', () => {
     await render(wrap(<ReaderScreen chapter={1} />));
     await act(async () => { await Promise.resolve(); });
     await fireEvent.press(screen.getByTestId('reader-page-background'));
-    expect(screen.getByTestId('reader-header-chrome').props.pointerEvents).toBe('box-none');
+    expect(screen.getByTestId('reader-header-chrome', { includeHiddenElements: true }).props.pointerEvents).toBe('box-none');
   });
 
   it('restores header chrome when scrolling back up or returning to the top after a short drag', async () => {
     jest.spyOn(AccessibilityInfo, 'isScreenReaderEnabled').mockResolvedValue(false);
     await render(wrap(<ReaderScreen chapter={1} />));
     await act(async () => { await Promise.resolve(); });
-    const header = () => screen.getByTestId('reader-header-chrome');
+    const header = () => screen.getByTestId('reader-header-chrome', { includeHiddenElements: true });
     const list = () => (FlashList as unknown as jest.Mock).mock.calls.at(-1)![0];
 
     // Start dragging and make a tiny downward nudge (< 24px so bar.collapsed never flipped to true)

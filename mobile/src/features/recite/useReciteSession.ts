@@ -164,7 +164,8 @@ export function useReciteSession(passage: RecitePassage | null, active = true): 
         if (event.error === 'language-not-supported' || event.error === 'service-not-allowed') setSupport('unavailable');
       }),
     ];
-    return () => subs.forEach((sub) => sub.remove());
+    // Expo Go has only a stand-in for the speech module, whose addListener returns nothing.
+    return () => subs.forEach((sub) => sub?.remove());
   }, [speech, show, setListen]);
 
   // Leaving the app lets go of the microphone. Coming back from Settings or the system's

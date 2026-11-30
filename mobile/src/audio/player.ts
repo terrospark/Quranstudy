@@ -39,6 +39,8 @@ interface PlayerState {
   phase: 'recitation' | 'translation' | 'bismillah';
   playing: boolean;
   loading: boolean;
+  /** A tapped word is sounding over a recitation that resumes after it: not playing, but not a pause either. */
+  interlude: boolean;
   /** Indexes into the chapter's ayahs that the recitation covers, inclusive. */
   range: { first: number; last: number } | null;
   /** The ayah playing and which repeat of it, and of the range, this is. */
@@ -76,6 +78,7 @@ const IDLE = {
   phase: 'recitation' as const,
   playing: false,
   loading: false,
+  interlude: false,
   range: null,
   cursor: null,
 };
@@ -99,6 +102,11 @@ let token = 0;
 let loaded = false;
 /** Set while a word plays over a chapter that was playing. */
 let resumeAfterWord = false;
+/** Keeps `interlude` in the store in step, so the screen can tell a word's interruption from a pause. */
+function setResumeAfterWord(next: boolean): void {
+  resumeAfterWord = next;
+  if (usePlayer.getState().interlude !== next) usePlayer.setState({ interlude: next });
+}
 /**
  * False from the moment an ayah is loaded until a status reports a position near the start.
  * Until then statuses may still belong to the previous source (stale position or finish).
@@ -245,7 +253,7 @@ export function setEngine(chapter: AudioEngine, word?: AudioEngine): void {
   failed = false;
   wordFailed = false;
   clearSyncTimer();
-  resumeAfterWord = false;
+  setResumeAfterWord(false);
   prefsOverride = null;
   nowPlaying = null;
   commanded = false;
@@ -294,7 +302,7 @@ function fail(): void {
   token += 1;
   loaded = false;
   activeSourceUrl = null;
-  resumeAfterWord = false;
+  setResumeAfterWord(false);
   enginePause();
   chapterEngine?.hideFromLockScreen();
   usePlayer.setState({ playing: false, loading: false, word: null });
@@ -584,7 +592,7 @@ function followOutside(playing: boolean): void {
     clearOutsidePause();
     if (!usePlayer.getState().playing && loaded) {
       commanded = true;
-      resumeAfterWord = false;
+      setResumeAfterWord(false);
       usePlayer.setState({ playing: true });
     }
     return;
@@ -595,14 +603,14 @@ function followOutside(playing: boolean): void {
     outsidePauseTimer = null;
     if (mine !== token || !confirmed || !usePlayer.getState().playing) return;
     commanded = false;
-    resumeAfterWord = false;
+    setResumeAfterWord(false);
     usePlayer.setState({ playing: false });
   }, OUTSIDE_PAUSE_GRACE_MS);
 }
 
 function resumeChapterAfterWord(): void {
   if (!resumeAfterWord) return;
-  resumeAfterWord = false;
+  setResumeAfterWord(false);
   if (!chapterEngine) return;
   enginePlay();
   usePlayer.setState({ playing: true });
@@ -629,7 +637,7 @@ export const usePlayer = create<PlayerState>()((set, get) => ({
     // otherwise cancel this very play on the first Play after launch.
     chapterAudio();
     ensureAppStateListener();
-    resumeAfterWord = false;
+    setResumeAfterWord(false);
     prefsOverride = opts?.prefs ?? null;
     if (opts?.meta) {
       nowPlaying = { chapter, surahName: opts.meta.surahName ?? null, reciterName: opts.meta.reciterName ?? null };
@@ -701,7 +709,7 @@ export const usePlayer = create<PlayerState>()((set, get) => ({
     resetClock();
     failed = false;
     clearSyncTimer();
-    resumeAfterWord = false;
+    setResumeAfterWord(false);
     loaded = false;
     activeSourceUrl = null;
     prefsOverride = null;
@@ -716,7 +724,7 @@ export const usePlayer = create<PlayerState>()((set, get) => ({
 
   pause() {
     // A word clip playing over the chapter must not bring it back when it ends.
-    resumeAfterWord = false;
+    setResumeAfterWord(false);
     if (get().loading) {
       token += 1;
       clearSyncTimer();
@@ -742,9 +750,10 @@ export const usePlayer = create<PlayerState>()((set, get) => ({
     const wasPlaying = get().playing;
     if (wasPlaying) {
       enginePause();
+      // Marked first, so nothing sees the recitation as paused before it is known to be an interlude.
+      setResumeAfterWord(true);
       set({ playing: false });
     }
-    resumeAfterWord = resumeAfterWord || wasPlaying;
     wordFailed = false;
     const mine = token;
     const engine = wordAudio();
@@ -754,7 +763,7 @@ export const usePlayer = create<PlayerState>()((set, get) => ({
       engine.play();
     } catch {
       if (mine !== token) return;
-      resumeAfterWord = false;
+      setResumeAfterWord(false);
       if (wasPlaying) {
         enginePlay();
         set({ playing: true });

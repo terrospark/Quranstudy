@@ -1,4 +1,6 @@
-import { CHROME, initialChrome, stepChrome, type ChromeScroll } from '../chromeMotion';
+import { act, renderHook } from '@testing-library/react-native';
+
+import { CHROME, initialChrome, stepChrome, useAdaptiveChrome, type ChromeScroll } from '../chromeMotion';
 
 const scrollTo = (state: ChromeScroll, ...offsets: number[]) => offsets.reduce(stepChrome, state);
 
@@ -45,5 +47,24 @@ describe('stepChrome', () => {
 
   it('ignores the bounce above the top', () => {
     expect(scrollTo(initialChrome, 300, 200, 0, -40).compact).toBe(false);
+  });
+});
+
+describe('useAdaptiveChrome', () => {
+  it('tucks without a scroll, and a pull back up from there opens it again', async () => {
+    const { result } = await renderHook(() => useAdaptiveChrome());
+    await act(async () => result.current.onOffset(5000));
+    expect(result.current.compact).toBe(false);
+    await act(async () => result.current.tuck());
+    expect(result.current.compact).toBe(true);
+    await act(async () => result.current.onOffset(5000 - CHROME.showAfter));
+    expect(result.current.compact).toBe(false);
+  });
+
+  it('opens again on reveal after a tuck', async () => {
+    const { result } = await renderHook(() => useAdaptiveChrome());
+    await act(async () => result.current.tuck());
+    await act(async () => result.current.reveal());
+    expect(result.current.compact).toBe(false);
   });
 });

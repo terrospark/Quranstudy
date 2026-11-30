@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { usePlayer } from '../../audio/player';
 import { StyleSheet, View, useWindowDimensions, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { FlashList, type ListRenderItem, type ViewToken } from '@shopify/flash-list';
 import { GestureDetector } from 'react-native-gesture-handler';
@@ -134,7 +135,13 @@ export function FreeroamReader({
   }
   const [contentHeight, setContentHeight] = useState(0);
   // Reading on down tucks the header and bar away; pulling up, or reaching the top, brings them back.
-  const { compact, onOffset, reveal } = useAdaptiveChrome();
+  const { compact, onOffset, reveal, tuck } = useAdaptiveChrome();
+  // The recitation starting tucks the header and bar; pausing or ending brings them back.
+  const playing = usePlayer((s) => s.playing || s.interlude);
+  useEffect(() => {
+    if (playing) tuck();
+    else reveal();
+  }, [playing, tuck, reveal]);
   const { onViewableChange } = position;
   const modeSwitchHeight = useModeSwitchHeight();
   // The glass bar and the switch capsule under it have fixed sizes, so the line under them is exact;
