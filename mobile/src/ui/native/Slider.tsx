@@ -1,9 +1,11 @@
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, View } from 'react-native';
+import { AccessibleText as Text } from '../AccessibleText';
 import { Host, Slider as SwiftSlider } from '@expo/ui/swift-ui';
 import { accessibilityLabel, accessibilityValue, tint } from '@expo/ui/swift-ui/modifiers';
 import { haptics } from '../../haptics';
 import { useJariya } from '../../theme/theme';
 import { type as font } from '../../theme/type';
+import { MAX_FONT_SCALE } from '../../theme/type';
 
 type Props = {
   label: string;
@@ -59,9 +61,9 @@ export function Slider(props: Props) {
         onPress={() => nudge(-1)}
         style={styles.button}
       >
-        <Text maxFontSizeMultiplier={1.3} style={[styles.glyph, { color: j.ink }]}>−</Text>
+        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.glyph, { color: j.ink }]}>−</Text>
       </Pressable>
-      <Text maxFontSizeMultiplier={1.3} style={[styles.value, { color: j.ink }]}>
+      <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.value, { color: j.ink }]}>
         {spoken}
       </Text>
       <Pressable
@@ -71,7 +73,7 @@ export function Slider(props: Props) {
         onPress={() => nudge(1)}
         style={styles.button}
       >
-        <Text maxFontSizeMultiplier={1.3} style={[styles.glyph, { color: j.ink }]}>+</Text>
+        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.glyph, { color: j.ink }]}>+</Text>
       </Pressable>
     </View>
   );

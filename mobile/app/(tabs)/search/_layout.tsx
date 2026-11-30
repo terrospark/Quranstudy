@@ -1,6 +1,5 @@
 import { Stack } from 'expo-router';
 import { useJariya } from '../../../src/theme/theme';
-import { type as font } from '../../../src/theme/type';
 
 /** The Search tab's own stack: a large system title with a search field under it. */
 export default function SearchLayout() {
@@ -12,8 +11,8 @@ export default function SearchLayout() {
         headerTransparent: true,
         headerBlurEffect: 'regular',
         headerTintColor: j.ink,
-        headerLargeTitleStyle: { fontFamily: font.display, color: j.ink },
-        headerTitleStyle: { fontFamily: font.uiSemiBold, color: j.ink },
+        headerLargeTitleStyle: { fontWeight: '700', color: j.ink },
+        headerTitleStyle: { fontWeight: '600', color: j.ink },
         contentStyle: { backgroundColor: j.bg },
       }}
     />

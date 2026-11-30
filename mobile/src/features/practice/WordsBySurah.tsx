@@ -1,14 +1,16 @@
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { ChapterRead } from '../../api/types';
 import { copy } from '../../copy';
 import { relativeDay } from '../read/relativeDay';
 import { useJariya } from '../../theme/theme';
-import { Card } from '../../ui/sand/Card';
-import { Column } from '../../ui/sand/Column';
-import { SandButton } from '../../ui/sand/SandButton';
-import { StarBadge } from '../../ui/sand/StarBadge';
+import { Card } from '../../ui/primitives/Card';
+import { Column } from '../../ui/primitives/Column';
+import { ActionButton } from '../../ui/primitives/ActionButton';
+import { NumberMark } from '../../ui/primitives/NumberMark';
 import { useWordsBySurah } from './useWordsBySurah';
+import { MAX_FONT_SCALE } from '../../theme/type';
 
 function Stepper({
   label,
@@ -30,25 +32,25 @@ function Stepper({
   };
   return (
     <View style={styles.stepperRow}>
-      <Text maxFontSizeMultiplier={1.3} style={[styles.stepperLabel, { color: j.ink }]}>
+      <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.stepperLabel, { color: j.ink }]}>
         {label}
       </Text>
       <View style={styles.stepperControls}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`Decrease ${label.toLowerCase()}`}
+          accessibilityLabel={`${copy.decreaseAmount}, ${label}`}
           accessibilityState={{ disabled: value <= min }}
           onPress={() => step(-1)}
           style={styles.stepperButton}
         >
           <Text style={[styles.stepperGlyph, { color: j.ink }]}>−</Text>
         </Pressable>
-        <Text maxFontSizeMultiplier={1.3} style={[styles.stepperValue, { color: j.ink }]}>
+        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.stepperValue, { color: j.ink }]}>
           {value}
         </Text>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`Increase ${label.toLowerCase()}`}
+          accessibilityLabel={`${copy.increaseAmount}, ${label}`}
           accessibilityState={{ disabled: value >= max }}
           onPress={() => step(1)}
           style={styles.stepperButton}
@@ -71,12 +73,12 @@ function RecentCard({ read, name, selected, onPress }: { read: ChapterRead; name
       style={[styles.recentCard, selected && { borderColor: j.accent, borderWidth: 2 }]}
     >
       <Card style={styles.recentCardInner}>
-        <StarBadge n={read.chapter} size={34} />
+        <NumberMark n={read.chapter} size={34} />
         <View style={styles.recentText}>
-          <Text maxFontSizeMultiplier={1.3} style={[styles.recentTitle, { color: j.ink }]}>
+          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.recentTitle, { color: j.ink }]}>
             {name}
           </Text>
-          <Text maxFontSizeMultiplier={1.3} style={[styles.recentSubtitle, { color: j.soft }]}>
+          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.recentSubtitle, { color: j.soft }]}>
             {`${copy.versesRange(1, read.lastVerse)} · ${relativeDay(read.lastDate)}`}
           </Text>
         </View>
@@ -101,16 +103,16 @@ export function WordsBySurah() {
       </View>
       <ScrollView contentContainerStyle={styles.body}>
         <Column wide style={styles.stack}>
-          <Text accessibilityRole="header" maxFontSizeMultiplier={1.3} style={[styles.title, { color: j.ink }]}>
+          <Text accessibilityRole="header" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.title, { color: j.ink }]}>
             {copy.wordsBySurah}
           </Text>
-          <Text maxFontSizeMultiplier={1.3} style={[styles.intro, { color: j.soft }]}>
+          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.intro, { color: j.soft }]}>
             {copy.wordsBySurahIntro}
           </Text>
 
           {w.recents.length > 0 && (
             <>
-              <Text maxFontSizeMultiplier={1.3} style={[styles.sectionLabel, { color: j.soft }]}>
+              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.sectionLabel, { color: j.soft }]}>
                 {copy.recentReadingsLabel}
               </Text>
               {w.recents.map((r) => (
@@ -119,7 +121,7 @@ export function WordsBySurah() {
             </>
           )}
 
-          <Text maxFontSizeMultiplier={1.3} style={[styles.sectionLabel, { color: j.soft }]}>
+          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.sectionLabel, { color: j.soft }]}>
             {copy.customRangeLabel}
           </Text>
           <Card style={styles.customCard}>
@@ -130,7 +132,7 @@ export function WordsBySurah() {
         </Column>
       </ScrollView>
       <View style={[styles.footer, { paddingBottom: insets.bottom + 16 }]}>
-        <SandButton label={copy.startPractice} variant={w.canStart ? 'filled' : 'outline'} disabled={!w.canStart} onPress={w.start} />
+        <ActionButton label={copy.startPractice} variant={w.canStart ? 'filled' : 'outline'} disabled={!w.canStart} onPress={w.start} />
       </View>
     </View>
   );
@@ -143,13 +145,13 @@ const styles = StyleSheet.create({
   backText: { fontFamily: 'Inter-SemiBold', fontSize: 16 },
   body: { paddingBottom: 24 },
   stack: { gap: 14, paddingTop: 4 },
-  title: { fontFamily: 'Sora-SemiBold', fontSize: 24 },
+  title: { fontFamily: 'Fraunces-SemiBold', fontSize: 24 },
   intro: { fontFamily: 'Inter-Regular', fontSize: 15, lineHeight: 21 },
-  sectionLabel: { fontFamily: 'Inter-Medium', fontSize: 13, letterSpacing: 0.4, textTransform: 'uppercase', marginTop: 8 },
+  sectionLabel: { fontFamily: 'Inter-Medium', fontSize: 13, letterSpacing: 0.4, marginTop: 8 },
   recentCard: { borderRadius: 24, borderWidth: 2, borderColor: 'transparent' },
   recentCardInner: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 14 },
   recentText: { flex: 1 },
-  recentTitle: { fontFamily: 'Sora-SemiBold', fontSize: 16 },
+  recentTitle: { fontFamily: 'Fraunces-SemiBold', fontSize: 16 },
   recentSubtitle: { fontFamily: 'Inter-Regular', fontSize: 13, marginTop: 2 },
   customCard: { padding: 8, gap: 4 },
   stepperRow: { minHeight: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 12 },

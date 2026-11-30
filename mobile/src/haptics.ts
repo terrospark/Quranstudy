@@ -1,4 +1,5 @@
 import * as Haptics from 'expo-haptics';
+import { useThemeSettings } from './theme/settings';
 
 const THROTTLE_MS = 120;
 
@@ -8,6 +9,7 @@ const last: Partial<Record<Kind, number>> = {};
 
 /** Runs `fire` unless the same kind fired less than 120 ms ago. */
 async function gated(kind: Kind, fire: () => Promise<void>): Promise<void> {
+  if (!useThemeSettings.getState().haptics) return;
   const now = Date.now();
   const prev = last[kind];
   if (prev !== undefined && now - prev < THROTTLE_MS) return;

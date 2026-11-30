@@ -58,4 +58,16 @@ describe('MapSheet', () => {
     await fireEvent.press(screen.getByText('Juz 3'));
     expect(router.replace).toHaveBeenCalledWith('/reader/4?verse=5');
   });
+
+  it('displays saved bookmarks with one-tap jump and removal', async () => {
+    const { useBookmarks } = require('../../../state/bookmarks');
+    useBookmarks.getState().clear();
+    useBookmarks.getState().toggleBookmark(2, 255, 42);
+    await render(<MapSheet />);
+    expect(screen.getByTestId('saved-bookmarks-section')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Saved bookmark Al-Baqarah · Ayah 255' }));
+    expect(router.replace).toHaveBeenCalledWith('/reader/2?page=42&verse=255');
+    await fireEvent.press(screen.getByRole('button', { name: 'Remove bookmark 2:255' }));
+    expect(useBookmarks.getState().items).toHaveLength(0);
+  });
 });

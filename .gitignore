@@ -22,6 +22,7 @@ supabase/.temp
 
 # Local agent workspaces
 .superpowers/
+.claude/
 
 # Expo app
 mobile/.env
@@ -35,3 +36,4 @@ quranic-corpus-morphology*
 
 # Dependencies and test caches
 node_modules/
+server/data/mushaf/

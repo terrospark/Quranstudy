@@ -41,13 +41,13 @@ What the SDK confirms (to re-check against the docs):
 ```
 ┌──────────────────────────── Flutter app (/app) ────────────────────────────┐
 │ go_router · Riverpod · flutter_secure_storage · just_audio · local notifs  │
-│ Features: reader · audio · words · wird · hifz · qaida · child mode · info │
+│ Features: reader · audio · words · daily portion · hifz · qaida · child mode · info │
 └───────────────┬───────────────────────────────────────────┬────────────────┘
                 │ HTTPS, Supabase JWT                        │ Supabase Auth only
                 ▼                                            ▼   (sign-up/in, email)
 ┌──────────── Jariya API (/server, Fastify + TS) ─────┐   ┌──────── Supabase ────────┐
 │ /v1/content/*  → QF proxy (token cache, LRU cache)  │   │ Auth (email+password)     │
-│ /v1/me, /v1/learners/*, /v1/wird/*, /v1/hifz/* ...  │──▶│ Postgres + RLS everywhere │
+│ /v1/me, /v1/learners/*, /v1/daily-portion/*, /v1/hifz/* ...  │──▶│ Postgres + RLS everywhere │
 │   user JWT forwarded → RLS applies                  │   └───────────────────────────┘
 │ /v1/consent/*, account deletion → service role      │
 └───────────────┬─────────────────────────────────────┘
@@ -59,7 +59,7 @@ What the SDK confirms (to re-check against the docs):
 Main decisions:
 
 1. **The app never calls Quran Foundation with credentials.** All content goes through `/v1/content/*`. The QF client secret, the Supabase service-role key and the email provider key exist only on the server.
-2. **User data also goes through the API, not straight from the app to Supabase.** The server forwards the user's Supabase JWT, so Postgres RLS still decides who sees what. The service-role key is used only for consent confirmation and account deletion. This gives one versioned API surface, so the AI tutor, Wird Lock and donations can be added later without app-side DB coupling. The app uses `supabase_flutter` only for Auth. (Q4)
+2. **User data also goes through the API, not straight from the app to Supabase.** The server forwards the user's Supabase JWT, so Postgres RLS still decides who sees what. The service-role key is used only for consent confirmation and account deletion. This gives one versioned API surface, so the AI tutor, Daily Portion Lock and donations can be added later without app-side DB coupling. The app uses `supabase_flutter` only for Auth. (Q4)
 3. **Caching, at most 7 days anywhere:**
    - Server: in-memory LRU keyed on the normalized upstream URL + params. TTL defaults to 24 h and is capped in code at 7 days (`CONTENT_CACHE_TTL_SECONDS`, with startup validation and a unit test). Redis can replace this later behind the same interface.
    - Server → app: `Cache-Control: public, max-age=<remaining TTL ≤ 604800>`.
@@ -67,7 +67,7 @@ Main decisions:
    - QF access token: cached in memory until `expires_in − 60 s`. A single in-flight refresh is shared by all requests, and a token rejected with 401 is fetched again once.
 4. **Quran text is passed through unmodified.** No normalization, trimming of diacritics or re-encoding. A server test asserts byte-equality between upstream and proxied text fields. Translations come only from QF translation resources. No machine translation anywhere in the codebase (enforced in review and noted in CONTRIBUTING).
 5. **Audio:** QF's API returns audio file URLs on QF's public audio CDN. Playback streams those URLs with no credentials. See Q3 (proxying audio vs. streaming from the CDN).
-6. **Seams for later features:** `ContentRepository` (app) and `ContentProvider` (server) interfaces leave room for Content Sync offline storage. A `features/tutor` module slot with a server route namespace `/v1/tutor/*` (not implemented) is reserved for the Quran MCP tutor. A `features/wird_lock` slot sits behind a platform-channel interface. A `SupportService` abstraction lets in-app donations be added later. Feature flags live in a single `FeatureFlags` provider.
+6. **Seams for later features:** `ContentRepository` (app) and `ContentProvider` (server) interfaces leave room for Content Sync offline storage. A `features/tutor` module slot with a server route namespace `/v1/tutor/*` (not implemented) is reserved for the Quran MCP tutor. A `features/daily_portion_lock` slot sits behind a platform-channel interface. A `SupportService` abstraction lets in-app donations be added later. Feature flags live in a single `FeatureFlags` provider.
 
 ### Mobile stack
 Flutter (stable), Riverpod (`flutter_riverpod` + codegen), go_router, `just_audio` (repeat, range loop, speed 0.5–1.0×), `flutter_local_notifications` (on-device reminders, no push service, no FCM), `flutter_secure_storage`, `dio` + cache interceptor, `very_good_analysis` lints. **No analytics, crash-reporting or ad SDKs.** (Crash reporting can be added later only if self-hosted, and only with your approval.)
@@ -134,7 +134,7 @@ learner_settings (
   reader_mode text default 'verse' check (reader_mode in ('verse','mushaf'))
 )
 
-wird_settings (
+daily_portion_settings (
   learner_id uuid pk fk learners on delete cascade,
   unit text check (unit in ('ayahs','pages','minutes')),
   amount int check (amount between 1 and 604),
@@ -143,13 +143,13 @@ wird_settings (
   start_position text null            -- e.g. '2:1' or 'p:22'
 )
 
-wird_days (                            -- one row per learner per local date with activity
+daily_portion_days (                            -- one row per learner per local date with activity
   learner_id uuid fk learners on delete cascade,
   local_date date, amount_done int not null default 0, completed boolean not null default false,
   primary key (learner_id, local_date)
 )
 
-streaks (                              -- derived, recomputed from wird_days on write
+streaks (                              -- derived, recomputed from daily_portion_days on write
   learner_id uuid pk fk learners on delete cascade,
   current_length int, longest_length int,
   last_completed_date date null, grace_used_on date null
@@ -222,10 +222,10 @@ The server sets the word fields it needs (Uthmani text, translation, translitera
 - `GET/POST /v1/learners`, `PATCH/DELETE /v1/learners/:id`
 - `GET/PUT /v1/learners/:id/settings`
 
-**Wird and streaks**
-- `GET/PUT /v1/learners/:id/wird` (settings)
-- `POST /v1/learners/:id/wird/log` `{local_date, amount}` → updates `wird_days`, recomputes streak, returns streak
-- `GET /v1/learners/:id/wird/history?from=&to=`
+**Daily Portion and streaks**
+- `GET/PUT /v1/learners/:id/daily-portion` (settings)
+- `POST /v1/learners/:id/daily-portion/log` `{local_date, amount}` → updates `daily_portion_days`, recomputes streak, returns streak
+- `GET /v1/learners/:id/daily-portion/history?from=&to=`
 
 **Memorization**
 - `GET /v1/learners/:id/hifz?chapter=|juz=` → statuses
@@ -253,12 +253,12 @@ The server sets the word fields it needs (Uthmani text, translation, translitera
 
 ## 4. App structure and screens
 
-- **Onboarding:** welcome (waqf statement) → age group → *if under 18*: "Ask a parent to set this up" handoff → parent sign-up/sign-in → consent email sent → after confirmation, create child profile (nickname, age band, level, goal) → *if 18+*: sign-up → level → goal → wird suggestion.
+- **Onboarding:** welcome (waqf statement) → age group → *if under 18*: "Ask a parent to set this up" handoff → parent sign-up/sign-in → consent email sent → after confirmation, create child profile (nickname, age band, level, goal) → *if 18+*: sign-up → level → goal → daily portion suggestion.
 - **Profile switcher:** a parent account picks a learner. Switching *out of* a child profile into the parent area needs a parent gate (a simple arithmetic or hold-to-confirm gate, not a password, as in Apple Kids guidance).
 - **Reader:** surah list / juz list → verse view (Arabic + chosen translation, per-ayah actions) ⇄ Mushaf page view (swipe through pages, RTL page order). Settings sheet: translation, font size, reciter.
 - **Audio:** play ayah / surah, repeat one ayah N× or ∞, loop range A–B, speed 0.5×–1.0×, highlight the current ayah.
 - **Word-by-word:** tap a word → bottom sheet with Arabic, transliteration, meaning and a play-word button (word `audio_url`).
-- **Wird:** set portion and reminder time, today's progress, calendar heatmap, streak with grace indicator. Gentle notification copy (no guilt messaging).
+- **Daily Portion:** set portion and reminder time, today's progress, calendar heatmap, streak with grace indicator. Gentle notification copy (no guilt messaging).
 - **Hifz:** per-surah grid of ayah chips (new / learning / memorized), due-today revision, progress rings by surah and juz.
 - **Qaida:** lessons → letters, sounds (harakat), joining. Each item = glyph + placeholder audio slot + practice tap. Content comes from `lessons.json` placeholders that you will replace.
 - **Child mode:** large buttons, icon-first navigation (Listen · Learn letters · My stars). Audio plays automatically. Stars and badges. No text input beyond what's needed, no links out, no social or chat features. Support/Settings/Privacy stay behind the parent gate.
@@ -293,7 +293,7 @@ The server sets the word fields it needs (Uthmani text, translation, translitera
 | **M2** | QF OAuth client (via `@quranjs/api` if it fits, otherwise a thin fetch client following the docs), token cache, LRU cache with 7-day cap, all `/v1/content/*` routes, rate limit, Supabase JWT auth guard, full tests with a mocked upstream | `curl localhost:3000/v1/content/chapters`, `npm test` |
 | **M3** | Reader (surah/juz lists, verse view, Mushaf page view), translation picker, fonts bundled, audio player (reciter, repeat, range, speed), word-by-word sheet | Read and listen in the app against the local server |
 | **M4** | Supabase schema + RLS + policy tests, onboarding flow, sign-up/in, parent account, consent email flow, child profiles, profile switcher + parent gate, delete/export | Create a parent, confirm consent, add 2 children |
-| **M5** | Wird settings + local reminders + logging + forgiving streaks; memorization tracker + revision schedule + surah/juz progress | Set a wird, log days, mark ayahs, see due reviews |
+| **M5** | Daily Portion settings + local reminders + logging + forgiving streaks; memorization tracker + revision schedule + surah/juz progress | Set a dailyPortion, log days, mark ayahs, see due reviews |
 | **M6** | Qaida lesson shell (letters/sounds/joining, placeholder JSON + audio slots), stars/badges, child mode UI | Switch to a child profile and complete a lesson |
 | **M7** | Support Jariya, Settings, About & Credits, Privacy policy screen + `docs/PRIVACY.md` draft, store-readiness pass (permissions audit, no tracking, Data Safety / Privacy Nutrition label notes) | Full app walkthrough |
 
@@ -323,7 +323,7 @@ Amiri Quran for Quran text only) built on a shared widget kit in `app/lib/core/n
 
 **Shipped**
 - Four-tab navigation: **Today · Read · Memorize · Family**.
-- **Today:** time-of-day greeting band, the day's wird portion with a reading estimate, streak,
+- **Today:** time-of-day greeting band, the day's daily portion with a reading estimate, streak,
   and "Try again" fallback when Quran Foundation content is unreachable.
 - **Reader:** ayah-focus reading with a pill bar and per-ayah **done taps** that advance the
   saved reading position; word grid follows the text-size setting.
@@ -331,7 +331,7 @@ Amiri Quran for Quran text only) built on a shared widget kit in `app/lib/core/n
   next to the review list.
 - **Family:** parent view of every profile, with each learner's progress.
 - **Child home:** letter of the day, letter path and stars, with large child-mode targets.
-- **Server:** saved reading position, the wird *done* route (day-boundary safe, idempotent key),
+- **Server:** saved reading position, the daily portion *done* route (day-boundary safe, idempotent key),
   and reflections. Quran text is still never stored server-side.
 - Remaining screens (onboarding, profiles, consent, settings, support, about, lessons,
   memorize lists, child Listen / Stars) restyled with the kit; no copy or behaviour changes.
@@ -342,5 +342,6 @@ Amiri Quran for Quran text only) built on a shared widget kit in `app/lib/core/n
 - **B2 Word anatomy:** roots and lemmas shipped (imported from the Quranic Arabic Corpus, see
   `supabase/migrations/20261110000001_word_roots.sql`); finer word parts (prefixes, suffixes) are
   still open.
-- **B3 Wird Lock:** locking other apps until the wird is done.
+- **B3 Quran Lock:** built for Android (opt-in per Learner, Parent controls, tamper reports), but not hardened against bypass: a determined child can still revoke the permission, force-stop the app or uninstall it, and bypass prevention is deferred. The native Android code has not yet been compiled or tested on a device. iOS is not started: it is a separate later plan and needs the Apple Family Controls entitlement. Design and rationale: `docs/adr/0001-quran-lock-enforcement.md`; Android spikes: `docs/quran-lock-android-spikes.md`.
+- **B3b Quran Lock strict mode (Android, later):** optional setup where Jariya is device owner on a new phone, so the OS enforces the block (`setPackagesSuspended`). Needs a Play-policy check and a provisioning guide first. Not built until the standard Android lock ships.
 - **B4 Letter tracing and in-reader search.**

@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
-import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, View } from 'react-native';
+import { AccessibleText as Text } from '../../src/ui/AccessibleText';
 import { supabase } from '../../src/api/supabase';
 import { copy } from '../../src/copy';
 import { AccountSection } from '../../src/features/account/AccountSection';

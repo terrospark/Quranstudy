@@ -3,11 +3,15 @@ import { fireEvent, render, screen, within } from '@testing-library/react-native
 import { Text as RNText } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { palette } from '../../../theme/palettes';
+import { shape } from '../../../theme/shape';
 import { SwiftButton } from '../SwiftButton';
 import { SwiftCard } from '../SwiftCard';
 import { SwiftIconButton } from '../SwiftIconButton';
 import { ProfileToolbarButton, SwiftScreen } from '../SwiftScreen';
+import { SwiftEditorialHeading, SwiftSectionLabel } from '../SwiftText';
 import { ringModifiers } from '../ring';
+import { swiftFont } from '../type';
+import { scale } from '../../../theme/type';
 import { tappable } from '../tappable';
 
 // Things the real @expo/ui does that a plain-view mock would hide (found in the final review).
@@ -43,7 +47,7 @@ describe('what the native views need', () => {
   it('paints the Sand page colour natively, edge to edge, or a wash such as the Today sky', async () => {
     await render(wrap(<SwiftScreen title="T"><RNText>x</RNText></SwiftScreen>));
     const bg = mods(screen.getByTestId('swift-scroll')).find((m) => m.$type === 'background')!;
-    expect(bg.params[0]).toBe(palette('sand', false).bg);
+    expect(bg.params[0]).toBe(palette('lapis', false).bg);
     expect(bg.params[1]).toEqual({ ignoresSafeAreaEdges: 'all' });
     await screen.unmount();
     const sky: ShapeStyle = { type: 'radialGradient', colors: ['#111', '#000'], center: { x: 0.5, y: 0 }, startRadius: 0, endRadius: 420 };
@@ -68,11 +72,20 @@ describe('what the native views need', () => {
     expect(screen.queryByTestId('swift-toolbar-content')).toBeNull();
   });
 
-  it('a glass card has a 24 pt corner radius (the native default is square)', async () => {
+  it('content fades softly under the bars instead of showing through them', async () => {
+    await render(wrap(<SwiftScreen title="T"><RNText>x</RNText></SwiftScreen>));
+    expect(mods(screen.getByTestId('swift-scroll')).find((m) => m.$type === 'scrollEdgeEffectStyle')?.params).toEqual(['soft', 'all']);
+  });
+
+  it('a card has the shared radius and padding, a hairline border and no glass effect', async () => {
     await render(<SwiftCard testID="card"><RNText>x</RNText></SwiftCard>);
-    const glass = mods(screen.getByTestId('card')).find((m) => m.$type === 'glassEffect');
-    expect(glass).toBeTruthy();
-    expect(glass!.params[0]).toEqual(expect.objectContaining({ shape: 'roundedRectangle', cornerRadius: 24 }));
+    const card = mods(screen.getByTestId('card'));
+    expect(card.find((m) => m.$type === 'cornerRadius')?.params[0]).toBe(shape.cardRadius);
+    expect(card.find((m) => m.$type === 'padding')?.params[0]).toEqual({ horizontal: shape.cardPadding, vertical: shape.cardPadding });
+    expect(card.find((m) => m.$type === 'strokeBorder')?.params[0]).toEqual(
+      expect.objectContaining({ style: { lineWidth: 1 }, shape: 'roundedRectangle', cornerRadius: shape.cardRadius }),
+    );
+    expect(card.some((m) => m.$type === 'glassEffect')).toBe(false);
   });
 
   it('an icon button draws its symbol as a child (the native button ignores systemImage without a label)', async () => {
@@ -103,6 +116,36 @@ describe('what the native views need', () => {
     expect(mods(screen.getByTestId('swift-button-label')).find((m) => m.$type === 'frame')).toBeUndefined();
   });
 
+  it('SwiftButton is prominent, tinted or plain, all in the accent', async () => {
+    const j = palette('lapis', false);
+    const style = (name: string) => {
+      const m = mods(screen.getByRole('button', { name }));
+      return { style: m.find((x) => x.$type === 'buttonStyle')!.params[0], tint: m.find((x) => x.$type === 'tint')!.params[0] };
+    };
+    await render(
+      <>
+        <SwiftButton label="Main" onPress={jest.fn()} />
+        <SwiftButton label="Second" variant="tinted" onPress={jest.fn()} />
+        <SwiftButton label="Old" variant="outlined" onPress={jest.fn()} />
+        <SwiftButton label="Skip" variant="plain" onPress={jest.fn()} />
+      </>,
+    );
+    expect(style('Main')).toEqual({ style: 'borderedProminent', tint: j.buttonFill });
+    expect(style('Second')).toEqual({ style: 'bordered', tint: j.accent });
+    expect(style('Old')).toEqual({ style: 'bordered', tint: j.accent });
+    expect(style('Skip')).toEqual({ style: 'borderless', tint: j.accent });
+  });
+
+  it('a button that does not fill the width keeps its label on one line, so "Stage 1" never breaks mid-word', async () => {
+    await render(<SwiftButton label="Stage 1" variant="tinted" fill={false} onPress={jest.fn()} />);
+    const label = mods(screen.getByText('Stage 1'));
+    expect(label.find((m) => m.$type === 'fixedSize')?.params[0]).toEqual({ horizontal: true, vertical: false });
+    expect(label.find((m) => m.$type === 'lineLimit')?.params[0]).toBe(1);
+    await screen.unmount();
+    await render(<SwiftButton label="Start today's portion" onPress={jest.fn()} />);
+    expect(mods(screen.getByText("Start today's portion")).find((m) => m.$type === 'fixedSize')).toBeUndefined();
+  });
+
   it('a hugging card sizes to its content, so a tile in a horizontal scroll never truncates its number', async () => {
     await render(<SwiftCard testID="tile" compact hug><RNText>x</RNText></SwiftCard>);
     const m = mods(screen.getByTestId('tile'));
@@ -110,10 +153,21 @@ describe('what the native views need', () => {
     expect(m.some((x) => x.$type === 'frame' && (x.params[0] as { maxWidth?: number }).maxWidth === Infinity)).toBe(false);
   });
 
-  it('a compact card uses 14 pt padding for the stats tiles', async () => {
+  it('a compact card uses the tighter shared padding for the stats tiles', async () => {
     await render(<SwiftCard testID="tile" compact><RNText>x</RNText></SwiftCard>);
     const pad = mods(screen.getByTestId('tile')).find((m) => m.$type === 'padding')!;
-    expect(pad.params[0]).toEqual(expect.objectContaining({ horizontal: 14, vertical: 14 }));
+    expect(pad.params[0]).toEqual(expect.objectContaining({ horizontal: shape.cardPaddingCompact, vertical: shape.cardPaddingCompact }));
+  });
+
+  it('headings use the heading face at the shared size; section labels keep their case', async () => {
+    await render(
+      <>
+        <SwiftEditorialHeading>Mixed practice</SwiftEditorialHeading>
+        <SwiftSectionLabel>Lessons</SwiftSectionLabel>
+      </>,
+    );
+    expect(mods(screen.getByText('Mixed practice'))).toContainEqual(swiftFont('display', scale.heading));
+    expect(mods(screen.getByText('Lessons'))).toContainEqual(swiftFont('uiMedium', 13));
   });
 
   it('ring modifiers shrink the native gauge visually before the frame clamps its layout', () => {

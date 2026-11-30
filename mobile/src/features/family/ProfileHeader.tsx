@@ -1,9 +1,11 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { AccessibleText as Text } from '../../ui/AccessibleText';
 import Svg, { Path } from 'react-native-svg';
 import { LEVEL_LABELS, type Level } from '../../api/family';
 import type { AgeBand } from '../../api/types';
 import { withAlpha } from '../../theme/contrast';
 import { useJariya } from '../../theme/theme';
+import { MAX_FONT_SCALE } from '../../theme/type';
 
 export const AGE_LABELS: Record<AgeBand, string> = { under_13: 'Under 13', '13_17': '13 to 17', '18_plus': 'Adult' };
 
@@ -26,7 +28,7 @@ export function ProfileHeader({ name, ageBand, level, onEdit }: Props) {
         importantForAccessibility="no-hide-descendants"
         style={[styles.avatar, { borderColor: j.accent, backgroundColor: withAlpha(j.accent, 0.14) }]}
       >
-        <Text maxFontSizeMultiplier={1.3} style={[styles.initial, { color: j.ink }]}>
+        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.initial, { color: j.ink }]}>
           {initialOf(name)}
         </Text>
       </View>
@@ -53,9 +55,9 @@ export function ProfileHeader({ name, ageBand, level, onEdit }: Props) {
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   avatar: { width: 64, height: 64, borderRadius: 32, borderWidth: 3, alignItems: 'center', justifyContent: 'center' },
-  initial: { fontFamily: 'Sora-SemiBold', fontSize: 26 },
+  initial: { fontFamily: 'Fraunces-SemiBold', fontSize: 26 },
   text: { flex: 1, gap: 2 },
-  name: { fontFamily: 'Sora-SemiBold', fontSize: 28 },
+  name: { fontFamily: 'Fraunces-SemiBold', fontSize: 28 },
   sub: { fontFamily: 'Inter-Regular', fontSize: 14, lineHeight: 20 },
   edit: { width: 44, height: 44, borderRadius: 22, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
 });

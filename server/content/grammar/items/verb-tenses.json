@@ -1,0 +1,189 @@
+[
+  {
+    "id": "verb-tenses.01",
+    "topic": "verb-tenses",
+    "type": "multiple_choice",
+    "prompt": "What kind of verb is this?",
+    "arabic": "ذَهَبَ",
+    "options": ["past (al-māḍī)", "present (al-muḍāri')", "command (al-amr)"],
+    "answer": 0,
+    "explanation": "ذَهَبَ (he went) is a finished action, so it is a past verb.",
+    "source": {
+      "kind": "invented"
+    }
+  },
+  {
+    "id": "verb-tenses.02",
+    "topic": "verb-tenses",
+    "type": "multiple_choice",
+    "prompt": "What kind of verb is this?",
+    "arabic": "يَلْعَبُ",
+    "options": ["past (al-māḍī)", "present (al-muḍāri')", "command (al-amr)"],
+    "answer": 1,
+    "explanation": "يَلْعَبُ starts with the prefix يَـ, so it is a present verb: he plays, or he is playing.",
+    "source": {
+      "kind": "invented"
+    }
+  },
+  {
+    "id": "verb-tenses.03",
+    "topic": "verb-tenses",
+    "type": "multiple_choice",
+    "prompt": "What kind of verb is this?",
+    "arabic": "اِجْلِسْ",
+    "options": ["past (al-māḍī)", "present (al-muḍāri')", "command (al-amr)"],
+    "answer": 2,
+    "explanation": "اِجْلِسْ (sit!) tells someone to act, so it is a command verb.",
+    "source": {
+      "kind": "invented"
+    }
+  },
+  {
+    "id": "verb-tenses.04",
+    "topic": "verb-tenses",
+    "type": "multiple_choice",
+    "prompt": "When does the action happen?",
+    "arabic": "سَيُسَافِرُ أَبِي غَدًا",
+    "options": ["later (future)", "already (past)", "never"],
+    "answer": 0,
+    "explanation": "The سَـ before يُسَافِرُ means it will happen later: My father will travel tomorrow.",
+    "source": {
+      "kind": "invented"
+    }
+  },
+  {
+    "id": "verb-tenses.05",
+    "topic": "verb-tenses",
+    "type": "tap_word",
+    "prompt": "Tap the present verb.",
+    "words": ["الْأَوْلَادُ", "يَلْعَبُونَ", "فِي", "الْحَدِيقَةِ"],
+    "answer": 1,
+    "explanation": "يَلْعَبُونَ starts with the prefix يَـ: The boys are playing in the garden.",
+    "source": {
+      "kind": "invented"
+    }
+  },
+  {
+    "id": "verb-tenses.06",
+    "topic": "verb-tenses",
+    "type": "tap_word",
+    "prompt": "Tap the command verb.",
+    "words": ["يَا", "سَارَةُ", "اِفْتَحِي", "النَّافِذَةَ"],
+    "answer": 2,
+    "explanation": "اِفْتَحِي (open!) tells Sara to act, so it is a command; it ends in ـِي because Sara is a girl.",
+    "source": {
+      "kind": "invented"
+    }
+  },
+  {
+    "id": "verb-tenses.07",
+    "topic": "verb-tenses",
+    "type": "choose_ending",
+    "prompt": "Choose the verb that fits the time.",
+    "arabic": "أَمْسِ ____ الْوَلَدُ قِصَّةً",
+    "options": ["قَرَأَ", "يَقْرَأُ", "سَيَقْرَأُ"],
+    "answer": 0,
+    "explanation": "أَمْسِ (yesterday) shows a finished action, so the verb is past: قَرَأَ (read).",
+    "source": {
+      "kind": "invented"
+    }
+  },
+  {
+    "id": "verb-tenses.08",
+    "topic": "verb-tenses",
+    "type": "choose_ending",
+    "prompt": "Choose the verb that fits the time.",
+    "arabic": "غَدًا ____ الْأُسْرَةُ إِلَى الْبَحْرِ",
+    "options": ["سَتَذْهَبُ", "ذَهَبَتْ"],
+    "answer": 0,
+    "explanation": "غَدًا (tomorrow) is later, so we put سَـ before the present verb: سَتَذْهَبُ (will go).",
+    "source": {
+      "kind": "invented"
+    }
+  },
+  {
+    "id": "verb-tenses.09",
+    "topic": "verb-tenses",
+    "type": "choose_ending",
+    "prompt": "Choose the present verb (al-muḍāri').",
+    "arabic": "____ الطَّالِبُ سُورَةً",
+    "options": ["يَحْفَظُ", "حَفِظَ", "اِحْفَظْ"],
+    "answer": 0,
+    "explanation": "يَحْفَظُ starts with the prefix يَـ, so it is the present verb: The student is memorising a surah.",
+    "source": {
+      "kind": "invented"
+    }
+  },
+  {
+    "id": "verb-tenses.10",
+    "topic": "verb-tenses",
+    "type": "find_root",
+    "prompt": "Find the three root letters of this word.",
+    "word": "سَيَشْرَبُ",
+    "options": ["شرب", "سيش", "يشر"],
+    "answer": 0,
+    "explanation": "Take away سَـ (will) and the prefix يَـ: the root is ش ر ب (drinking).",
+    "source": {
+      "kind": "invented"
+    }
+  },
+  {
+    "id": "verb-tenses.11",
+    "topic": "verb-tenses",
+    "type": "multiple_choice",
+    "prompt": "What kind of verb is نَعْبُدُ?",
+    "arabic": "إِيَّاكَ نَعْبُدُ",
+    "options": ["past (al-māḍī)", "present (al-muḍāri')", "command (al-amr)"],
+    "answer": 1,
+    "explanation": "نَعْبُدُ starts with the prefix نَـ (we), so it is a present verb: You alone we worship.",
+    "source": {
+      "kind": "quran",
+      "chapter": 1,
+      "verse": 5
+    }
+  },
+  {
+    "id": "verb-tenses.12",
+    "topic": "verb-tenses",
+    "type": "multiple_choice",
+    "prompt": "Which word is a command verb?",
+    "arabic": "ٱقْرَأْ بِٱسْمِ رَبِّكَ ٱلَّذِى خَلَقَ",
+    "options": ["ٱقْرَأْ", "خَلَقَ", "رَبِّكَ"],
+    "answer": 0,
+    "explanation": "ٱقْرَأْ (read!) tells someone to act, so it is a command; خَلَقَ (He created) is past.",
+    "source": {
+      "kind": "quran",
+      "chapter": 96,
+      "verse": 1
+    }
+  },
+  {
+    "id": "verb-tenses.13",
+    "topic": "verb-tenses",
+    "type": "multiple_choice",
+    "prompt": "What does the سَـ at the start of سَنُقْرِئُكَ show?",
+    "arabic": "سَنُقْرِئُكَ فَلَا تَنسَىٰٓ",
+    "options": ["It will happen later", "It already happened", "It is a command"],
+    "answer": 0,
+    "explanation": "سَـ before a present verb means will: We will make you recite.",
+    "source": {
+      "kind": "quran",
+      "chapter": 87,
+      "verse": 6
+    }
+  },
+  {
+    "id": "verb-tenses.14",
+    "topic": "verb-tenses",
+    "type": "tap_word",
+    "prompt": "Tap the past verb.",
+    "words": ["خَلَقَ", "ٱلْإِنسَـٰنَ", "مِنْ", "عَلَقٍ"],
+    "answer": 0,
+    "explanation": "خَلَقَ (He created) is a finished action, so it is a past verb.",
+    "source": {
+      "kind": "quran",
+      "chapter": 96,
+      "verse": 2
+    }
+  }
+]

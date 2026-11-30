@@ -74,7 +74,11 @@ describe('useLogReadingTime', () => {
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(apiMock).toHaveBeenCalledWith('/v1/learners/L1/reading/time', {
       method: 'POST',
-      body: { date: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/), seconds: 90 },
+      body: {
+        date: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
+        seconds: 90,
+        request_id: expect.stringMatching(/^[0-9a-f-]{36}$/i),
+      },
     });
     expect(qc.getQueryState(['reading-stats', 'L1'])?.isInvalidated).toBe(true);
   });

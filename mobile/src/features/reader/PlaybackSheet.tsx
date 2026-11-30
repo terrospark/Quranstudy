@@ -1,4 +1,5 @@
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { router } from 'expo-router';
 import { copy } from '../../copy';
 import { haptics } from '../../haptics';
@@ -7,7 +8,18 @@ import { Chips } from '../../ui/Chips';
 import { Icon } from '../../ui/icons';
 import { Slider } from '../../ui/native/Slider';
 import { sheet } from './sheetStyles';
-import { RANGES, RATES, REPEAT_AYAH, REPEAT_RANGE, usePlaybackSheet } from './usePlaybackSheet';
+import {
+  AUTO_ADVANCE,
+  RANGES,
+  RATES,
+  REPEAT_AYAH,
+  REPEAT_RANGE,
+  SLEEP_TIMER_OPTIONS,
+  TRANSLATION_AUDIO,
+  usePlaybackSheet,
+} from './usePlaybackSheet';
+import { TRANSLATION_CREDIT_URL } from '../../audio/translation';
+import { MAX_FONT_SCALE } from '../../theme/type';
 
 /** A labelled number with a minus and a plus, clamped to `min..max`. */
 function Stepper({ label, value, min, max, onChange }: { label: string; value: number; min: number; max: number; onChange: (v: number) => void }) {
@@ -21,11 +33,11 @@ function Stepper({ label, value, min, max, onChange }: { label: string; value: n
   };
   return (
     <View accessible accessibilityRole="adjustable" accessibilityLabel={label} accessibilityValue={{ text: String(value) }} style={styles.stepper}>
-      <Text maxFontSizeMultiplier={1.3} style={[sheet.rowText, { color: j.ink }]}>{label}</Text>
+      <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[sheet.rowText, { color: j.ink }]}>{label}</Text>
       <Pressable accessibilityRole="button" accessibilityLabel={`Decrease ${lower}`} accessibilityState={{ disabled: value <= min }} onPress={() => step(-1)} style={styles.step}>
         <Text style={[styles.glyph, { color: j.ink }]}>−</Text>
       </Pressable>
-      <Text maxFontSizeMultiplier={1.3} style={[styles.number, { color: j.ink }]}>{value}</Text>
+      <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.number, { color: j.ink }]}>{value}</Text>
       <Pressable accessibilityRole="button" accessibilityLabel={`Increase ${lower}`} accessibilityState={{ disabled: value >= max }} onPress={() => step(1)} style={styles.step}>
         <Text style={[styles.glyph, { color: j.ink }]}>+</Text>
       </Pressable>
@@ -35,13 +47,35 @@ function Stepper({ label, value, min, max, onChange }: { label: string; value: n
 
 export function PlaybackSheet() {
   const j = useJariya();
-  const { positionLine, reciterName, range, chooseRange, count, bounds, setFrom, setTo, canSetRate, prefs, choosePrefs, primaryLabel: label, primaryDisabled, press } =
-    usePlaybackSheet();
+  const {
+    positionLine,
+    surahName,
+    reciterName,
+    range,
+    chooseRange,
+    count,
+    bounds,
+    setFrom,
+    setTo,
+    canSetRate,
+    prefs,
+    choosePrefs,
+    sleepTimer,
+    sleepRemaining,
+    setSleepTimer,
+    primaryLabel: label,
+    primaryDisabled,
+    press,
+  } = usePlaybackSheet();
 
   return (
     <ScrollView contentContainerStyle={sheet.body}>
+      <Text accessibilityRole="header" style={[sheet.heading, { color: j.ink }]}>
+        {copy.listen}
+      </Text>
+      {surahName && <Text style={[sheet.subtitle, { color: j.soft }]}>{copy.listenSubtitle(surahName)}</Text>}
       {positionLine && (
-        <Text maxFontSizeMultiplier={1.3} style={[styles.position, { color: j.soft }]}>
+        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.position, { color: j.soft }]}>
           {positionLine}
         </Text>
       )}
@@ -52,7 +86,7 @@ export function PlaybackSheet() {
         style={[sheet.row, styles.reciter, { borderColor: j.outline }]}
       >
         <Text style={[sheet.rowText, { color: j.muted, flex: 0 }]}>{copy.reciter}</Text>
-        <Text numberOfLines={1} style={[sheet.rowText, { color: j.ink, textAlign: 'right' }]}>{reciterName}</Text>
+        <Text numberOfLines={2} style={[sheet.rowText, { color: j.ink, textAlign: 'right', flexShrink: 1 }]}>{reciterName}</Text>
         <Icon name="chevron" color={j.soft} size={18} />
       </Pressable>
 
@@ -95,6 +129,37 @@ export function PlaybackSheet() {
       <Chips label={copy.repeatEachAyah} options={REPEAT_AYAH} value={prefs.repeatAyah} onChange={(repeatAyah) => choosePrefs({ repeatAyah })} />
       <Chips label={copy.repeatTheRange} options={REPEAT_RANGE} value={prefs.repeatRange} onChange={(repeatRange) => choosePrefs({ repeatRange })} />
 
+      <Chips
+        label={copy.translationAudio}
+        options={TRANSLATION_AUDIO}
+        value={prefs.translationAudio ? 'on' : 'off'}
+        onChange={(v) => choosePrefs({ translationAudio: v === 'on' })}
+      />
+      {prefs.translationAudio && (
+        <Pressable accessibilityRole="link" onPress={() => void Linking.openURL(TRANSLATION_CREDIT_URL)} style={styles.credit}>
+          <Text style={[styles.creditText, { color: j.muted }]}>{copy.translationAudioCredit}</Text>
+        </Pressable>
+      )}
+
+      <Chips
+        label={copy.autoAdvanceSurah}
+        options={AUTO_ADVANCE}
+        value={prefs.autoAdvance ? 'on' : 'off'}
+        onChange={(v) => choosePrefs({ autoAdvance: v === 'on' })}
+      />
+
+      <Chips
+        label={copy.sleepTimer}
+        options={SLEEP_TIMER_OPTIONS}
+        value={sleepTimer}
+        onChange={setSleepTimer}
+      />
+      {sleepRemaining !== null && (
+        <Text testID="sleep-timer-countdown" style={[styles.creditText, { color: j.accent }]}>
+          {`Pausing recitation in ${sleepRemaining} min`}
+        </Text>
+      )}
+
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={label}
@@ -113,6 +178,8 @@ const styles = StyleSheet.create({
   position: { fontFamily: 'Inter-Regular', fontSize: 14 },
   reciter: { borderWidth: 1, borderRadius: 16, paddingHorizontal: 16 },
   custom: { gap: 4 },
+  credit: { minHeight: 44, justifyContent: 'center' },
+  creditText: { fontFamily: 'Inter-Regular', fontSize: 12, lineHeight: 17 },
   stepper: { minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 8 },
   step: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   glyph: { fontFamily: 'Inter-Medium', fontSize: 24 },

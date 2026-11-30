@@ -1,6 +1,8 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { AccessibleText as Text } from './AccessibleText';
 import { haptics } from '../haptics';
 import { useJariya } from '../theme/theme';
+import { MAX_FONT_SCALE } from '../theme/type';
 
 interface Props<T extends string> {
   label: string;
@@ -40,7 +42,7 @@ export function Segmented<T extends string>({ label, hideLabel, options, value, 
               style={[styles.segment, grid && styles.segmentGrid, selected && { backgroundColor: j.buttonFill }]}
             >
               <Text
-                maxFontSizeMultiplier={1.3}
+                maxFontSizeMultiplier={MAX_FONT_SCALE}
                 style={[styles.text, { color: selected ? j.buttonInk : j.ink }]}
               >
                 {o.label}

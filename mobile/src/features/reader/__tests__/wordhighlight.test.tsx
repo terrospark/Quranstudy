@@ -7,6 +7,7 @@ import { HIGHLIGHT_MS } from '../../../theme/motion';
 import { wordText } from '../script';
 import { wordFadeMs } from '../highlight';
 import { VerseTile } from '../VerseTile';
+import { READER_VISUAL_DEFAULTS, useReaderSettings } from '../readerSettings';
 
 jest.mock('../follow', () => ({ ...jest.requireActual('../follow'), measureAndReport: jest.fn() }));
 // Each word cell draws its Arabic through `wordText` once per render, so its calls count cell renders.
@@ -15,6 +16,7 @@ jest.mock('../script', () => {
   return { ...actual, wordText: jest.fn(actual.wordText) };
 });
 jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
+jest.mock('../../../api/roots', () => ({ useAyahRoots: () => ({ data: [] }), useWordRoot: () => ({ data: undefined }) }));
 jest.mock('../../../audio/player', () => {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const { create } = require('zustand');
@@ -76,6 +78,8 @@ const bg = (testID: string) => StyleSheet.flatten(screen.getByTestId(testID).pro
 
 afterEach(() => setPlayer({ verseKey: null, word: null }));
 
+beforeEach(() => useReaderSettings.setState({ ...READER_VISUAL_DEFAULTS, showTranslation: false }));
+
 describe('recitation timings line up with word positions across waqf signs (real data)', () => {
   it.each([
     ['2:2', ALAFASY_2_2, 7],
@@ -87,7 +91,7 @@ describe('recitation timings line up with word positions across waqf signs (real
   });
 
   it('2:2: after the waqf on رَيْبَ, the tile highlights فِيهِ then هُدًۭى, never a neighbour', async () => {
-    await render(<VerseTile verse={verse2_2} fontScale={1} showTranslation={false} wird="none" fadeMs={0} onMarkDone={noop} />);
+    await render(<VerseTile verse={verse2_2} dailyPortion="none" fadeMs={0} onMarkDone={noop} />);
     const s = segs(ALAFASY_2_2);
     const hl = bg('word-2:2:1').backgroundColor; // resting colour
     await setPlayer({ verseKey: '2:2', word: wordAt(s, 3000) });
@@ -114,7 +118,7 @@ describe('the word pill keeps up with the recitation', () => {
 
 describe('re-render cost of a word change', () => {
   it('moving from one word to the next re-renders those two word cells only', async () => {
-    await render(<VerseTile verse={verse2_2} fontScale={1} showTranslation={false} wird="none" fadeMs={0} onMarkDone={noop} />);
+    await render(<VerseTile verse={verse2_2} dailyPortion="none" fadeMs={0} onMarkDone={noop} />);
     await setPlayer({ verseKey: '2:2', word: 1 });
     jest.mocked(wordText).mockClear();
     await setPlayer({ verseKey: '2:2', word: 2 });

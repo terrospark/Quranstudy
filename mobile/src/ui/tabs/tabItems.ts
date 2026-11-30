@@ -8,7 +8,7 @@ type MaterialIcon = Extract<MaterialIconProps['md'], string>;
 
 /** One tab, as both bars draw it: the native bar on phones, the tablet bar on iPad. */
 export interface TabItem {
-  name: 'today' | 'read' | 'memorize' | 'settings';
+  name: 'today' | 'read' | 'learn' | 'memorize';
   label: string;
   sf: SFSymbol;
   sfSelected: SFSymbol;
@@ -19,14 +19,15 @@ export interface TabItem {
 }
 
 export const TAB_ITEMS: readonly TabItem[] = [
-  { name: 'today', label: 'Today', sf: 'sun.max', sfSelected: 'sun.max.fill', md: 'light_mode', icon: 'sun' },
-  { name: 'read', label: 'Read', sf: 'book', sfSelected: 'book.fill', md: 'menu_book', icon: 'book' },
-  { name: 'memorize', label: 'Practice', sf: 'dumbbell', sfSelected: 'dumbbell.fill', md: 'fitness_center', icon: 'dumbbell' },
-  { name: 'settings', label: 'Settings', sf: 'gearshape', sfSelected: 'gearshape.fill', md: 'settings', icon: 'gear' },
+  { name: 'today', get label() { return copy.tabToday; }, sf: 'sun.max', sfSelected: 'sun.max.fill', md: 'light_mode', icon: 'sun' },
+  { name: 'read', get label() { return copy.tabRead; }, sf: 'book', sfSelected: 'book.fill', md: 'menu_book', icon: 'book' },
+  { name: 'learn', get label() { return copy.tabLearn; }, sf: 'graduationcap', sfSelected: 'graduationcap.fill', md: 'school', icon: 'language' },
+  { name: 'memorize', get label() { return copy.tabMemorize; }, sf: 'mic', sfSelected: 'mic.fill', md: 'mic', icon: 'mic' },
 ];
 
-export const SEARCH_TAB = { name: 'search', label: copy.search, sf: 'magnifyingglass', md: 'search', icon: 'search' } as const;
+/** Routes that stay in the tab navigator, so links to them still open, but have no tab. */
+export const HIDDEN_TABS: readonly ('journey' | 'search')[] = ['journey', 'search'];
 
-/** The tablet bar's height (the phone bar's, so the two match) and its gap above the bottom safe area. */
-export const TABLET_BAR_HEIGHT = 56;
-export const TABLET_BAR_GAP = 12;
+/** The prototype's bar: 68 high, so each tab gets a 52-high capsule with 8 around it. */
+export const FLOATING_BAR_HEIGHT = 68;
+export const FLOATING_BAR_GAP = 12;

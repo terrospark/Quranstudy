@@ -3,13 +3,30 @@
     "name": "Jariya",
     "slug": "jariya",
     "version": "1.0.0",
-    "orientation": "portrait",
+    "orientation": "default",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "requireFullScreen": false,
+      "infoPlist": {
+        "NSLocationWhenInUseUsageDescription": "Jariya uses your location to calculate local prayer times and the direction of the Qibla.",
+        "UISupportedInterfaceOrientations": [
+          "UIInterfaceOrientationPortrait",
+          "UIInterfaceOrientationPortraitUpsideDown",
+          "UIInterfaceOrientationLandscapeLeft",
+          "UIInterfaceOrientationLandscapeRight"
+        ],
+        "UISupportedInterfaceOrientations~ipad": [
+          "UIInterfaceOrientationPortrait",
+          "UIInterfaceOrientationPortraitUpsideDown",
+          "UIInterfaceOrientationLandscapeLeft",
+          "UIInterfaceOrientationLandscapeRight"
+        ]
+      }
     },
     "android": {
+      "package": "org.alameenfoundation.jariya",
       "adaptiveIcon": {
         "backgroundColor": "#121212",
         "foregroundImage": "./assets/adaptive-icon.png",
@@ -32,6 +49,23 @@
       ],
       "expo-secure-store",
       [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "Jariya uses the microphone only while you speak a voice command or recite aloud. Nothing is recorded or sent.",
+          "speechRecognitionPermission": "Jariya uses on-device speech recognition for voice commands and to follow your recitation.",
+          "androidSpeechServicePackages": [
+            "com.google.android.googlequicksearchbox"
+          ]
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Jariya uses the camera only to scan the code on your parent's phone.",
+          "recordAudioAndroid": false
+        }
+      ],
+      [
         "expo-splash-screen",
         {
           "image": "./assets/splash-light.png",
@@ -45,7 +79,12 @@
         }
       ],
       "expo-sharing",
-      "expo-asset"
+      "expo-asset",
+      "expo-location",
+      "expo-notifications",
+      "expo-background-task",
+      "./plugins/withQuranLock.js",
+      "expo-localization"
     ],
     "scheme": "jariya",
     "experiments": {

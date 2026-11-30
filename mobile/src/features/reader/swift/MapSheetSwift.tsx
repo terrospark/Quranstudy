@@ -1,17 +1,22 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Divider, HStack, LazyVStack, Picker, Spacer, Text, VStack } from '@expo/ui/swift-ui';
+import { Divider, HStack, LazyVStack, Picker, Spacer, Text, TextField, VStack } from '@expo/ui/swift-ui';
 import { accessibilityAddTraits, foregroundStyle, frame, pickerStyle, tag } from '@expo/ui/swift-ui/modifiers';
 import { useChapters, useJuzs } from '../../../api/queries';
 import { haptics } from '../../../haptics';
 import { usePlayRange } from '../../../state/playRange';
 import { useJariya } from '../../../theme/theme';
+import { copy } from '../../../copy';
 import { SwiftError, SwiftLoading, SwiftSheet, swiftFont, tappable } from '../../../ui/swift';
 import { juzStart } from '../JuzList';
+import { pageDeepLink } from '../PageJump';
+import { mushafEdition } from '../mushafEditions';
+import { useReaderSettings } from '../readerSettings';
 
 const TABS = [
   { value: 'surah', label: 'Surah' },
   { value: 'juz', label: 'Juz' },
+  { value: 'page', label: 'Page' },
 ] as const;
 type Tab = (typeof TABS)[number]['value'];
 
@@ -42,25 +47,47 @@ function Row({ label, title, subtitle, selected, onPress }: { label: string; tit
   );
 }
 
-/** Surah or juz, over the matching list, in SwiftUI; a row moves the reader there. */
+/** Surah, juz or printed page, in SwiftUI; a row moves the reader there. */
 export function MapSheetSwift() {
   const [tab, setTab] = useState<Tab>('surah');
+  const [pageText, setPageText] = useState('');
+  const j = useJariya();
   const open = usePlayRange((s) => s.chapter);
   const chapters = useChapters();
   const juzs = useJuzs();
   const source = tab === 'surah' ? chapters : juzs;
+  const edition = mushafEdition(useReaderSettings((s) => s.script));
+  const page = Number(pageText);
+  const pageValid = Number.isInteger(page) && page >= 1 && page <= edition.pageCount;
+  const openPage = () => {
+    if (pageValid) go(pageDeepLink(chapters.data, edition, page));
+  };
 
   return (
     <SwiftSheet testID="map-sheet-swift">
-      <Picker label="Surah or Juz" selection={tab} onSelectionChange={(v) => setTab(v as Tab)} modifiers={[pickerStyle('segmented')]}>
+      <Picker label="Surah, Juz or Page" selection={tab} onSelectionChange={(v) => setTab(v as Tab)} modifiers={[pickerStyle('segmented')]}>
         {TABS.map((t) => (
           <Text key={t.value} modifiers={[tag(t.value), swiftFont('uiMedium', 15)]}>
             {t.label}
           </Text>
         ))}
       </Picker>
-      {source.error ? (
-        <SwiftError error={source.error} onRetry={() => void source.refetch()} />
+      {tab === 'page' ? (
+        <VStack alignment="leading" spacing={12}>
+          <TextField
+            placeholder={`Page 1–${edition.pageCount}`}
+            maxLength={3}
+            onTextChange={(text) => setPageText(text.replace(/\D/g, ''))}
+          />
+          <HStack
+            spacing={8}
+            modifiers={[frame({ minHeight: 44 }), ...tappable('Go to page', openPage)]}
+          >
+            <Text modifiers={[swiftFont('uiSemiBold', 16), foregroundStyle(pageValid ? j.accent : j.muted)]}>Go to page</Text>
+          </HStack>
+        </VStack>
+      ) : source.error ? (
+        <SwiftError error={source.error} message={tab === 'surah' ? copy.errorSurah : copy.errorJuz} onRetry={() => void source.refetch()} />
       ) : !source.data ? (
         <SwiftLoading label="Loading" />
       ) : tab === 'surah' ? (

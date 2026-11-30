@@ -6,8 +6,10 @@ import { haptics } from '../../haptics';
 import { useCelebration, useLearner } from '../../state/learner';
 import { api } from '../client';
 import { useFamilyWeek } from '../family';
-import { localDate, useActiveLearnerId, useMarkDone } from '../queries';
-import type { WirdState } from '../types';
+import { unlockForToday } from '../../features/quranLock/sync';
+import { dateInTimeZone } from '../dates';
+import { doneDate, localDate, useActiveLearnerId, useDailyPortion, useMarkDone, useReciters } from '../queries';
+import type { DailyPortionState } from '../types';
 
 jest.mock('../client', () => {
   class ApiError extends Error {
@@ -24,6 +26,7 @@ jest.mock('../client', () => {
 jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
 jest.mock('../../haptics', () => ({ haptics: { warn: jest.fn() } }));
 jest.mock('../supabase', () => ({}));
+jest.mock('../../features/quranLock/sync', () => ({ unlockForToday: jest.fn() }));
 jest.mock('@react-native-async-storage/async-storage', () => ({
   getItem: jest.fn(async () => null),
   setItem: jest.fn(async () => undefined),
@@ -90,7 +93,84 @@ describe('useActiveLearnerId', () => {
   });
 });
 
-function wird(remaining: number, done: string[], completed = false): WirdState {
+describe('useReciters', () => {
+  it('keeps only the popular reciters from every source', async () => {
+    apiMock.mockImplementation(async (path: string) => {
+      if (path === '/v1/content/reciters?language=en') {
+        return { recitations: [{ id: 7, reciter_name: 'Mishari Rashid al-Afasy', style: null }, { id: 3, reciter_name: 'Abdur-Rahman as-Sudais', style: null }] };
+      }
+      if (path === '/v1/content/chapter-reciters?language=en') {
+        return {
+          reciters: [
+            { id: 174, name: 'Yasser ad-Dussary', style: { name: 'Murattal' } },
+            { id: 160, name: 'Bandar Baleela', style: { name: 'Murattal' } },
+            { id: 168, name: 'Muhammad Siddiq al-Minshawi', style: { name: 'with kids' } },
+            { id: 173, name: 'Mishari Rashid al-Afasy', style: { name: 'Streaming' } },
+            { id: 1, name: 'Already available as ayah audio', style: { name: 'Murattal' } },
+          ],
+        };
+      }
+      if (path === '/v1/content/alquran-cloud/reciters') {
+        return {
+          reciters: [
+            { id: 'ar.muhammadjibreel', name: 'Muhammad Jibreel' },
+            { id: 'ar.mahermuaiqly', name: 'Maher Al Muaiqly' },
+          ],
+        };
+      }
+      if (path === '/v1/content/mp3quran/reciters') {
+        return { reciters: [{ id: 81, name: 'Fares Abbad', arabic_name: 'فارس عباد', style: 'Murattal' }, { id: 30, name: 'Saad Al Ghamdi', arabic_name: 'سعد الغامدي', style: 'Murattal' }, { id: 999, name: 'Little-known reciter', style: null }] };
+      }
+      throw new Error(`Unexpected API request: ${path}`);
+    });
+
+    const { result } = await renderHook(() => useReciters(), { wrapper });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+
+    expect(result.current.data?.map(({ id, kind, source }) => [id, kind, source])).toEqual([
+      [7, 'ayah', 'qf'],
+      [160, 'chapter', 'qf'],
+      [172, 'chapter', 'qf'],
+      [155, 'chapter', 'qf'],
+      ['ar.muhammadjibreel', 'ayah', 'alquranCloud'],
+      [81, 'chapter', 'mp3quran'],
+    ]);
+    expect(qc.getQueryData(['reciters', 'catalog-v8'])).toEqual(result.current.data);
+  });
+
+  it('keeps the other catalogs when mp3quran.net is unavailable', async () => {
+    apiMock.mockImplementation(async (path: string) => {
+      if (path === '/v1/content/reciters?language=en') {
+        return { recitations: [{ id: 7, reciter_name: 'Mishari Rashid al-Afasy', style: null }, { id: 3, reciter_name: 'Abdur-Rahman as-Sudais', style: null }] };
+      }
+      if (path === '/v1/content/mp3quran/reciters') throw new Error('mp3quran down');
+      return { reciters: [] };
+    });
+    const { result } = await renderHook(() => useReciters(), { wrapper });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(result.current.data?.map(({ id }) => id)).toEqual([7, 172, 155]);
+  });
+
+  it('keeps the ayah catalog available when chapter-reciter metadata fails', async () => {
+    apiMock.mockImplementation(async (path: string) => {
+      if (path === '/v1/content/reciters?language=en') {
+        return { recitations: [{ id: 7, reciter_name: 'Mishari Rashid al-Afasy', style: null }, { id: 3, reciter_name: 'Abdur-Rahman as-Sudais', style: null }] };
+      }
+      throw new Error(`Unavailable: ${path}`);
+    });
+
+    const { result } = await renderHook(() => useReciters(), { wrapper });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    // Hady Toure is added by id, so he stays offered even without the chapter-reciter list.
+    expect(result.current.data?.map(({ id, kind, source }) => [id, kind, source])).toEqual([
+      [7, 'ayah', 'qf'],
+      [172, 'chapter', 'qf'],
+      [155, 'chapter', 'qf'],
+    ]);
+  });
+});
+
+function dailyPortion(remaining: number, done: string[], completed = false): DailyPortionState {
   return {
     settings: null,
     today: { date: '', amountDone: 0, completed },
@@ -99,14 +179,114 @@ function wird(remaining: number, done: string[], completed = false): WirdState {
     portionError: null,
   };
 }
-const wirdJson = (remaining: number, done: string[], completed = remaining === 0) => ({
+const dailyPortionJson = (remaining: number, done: string[], completed = remaining === 0) => ({
   today: { date: localDate(), amount_done: done.length, completed },
   portion: { from: '1:1', to: '1:2', keys: ['1:1', '1:2'], total: 2, done, remaining },
 });
 
+describe('done date time zone', () => {
+  // 2026-11-23 23:30 UTC: already the 24th in Lagos (UTC+1), still the 23rd in Honolulu (UTC-10).
+  const instant = new Date('2026-11-23T23:30:00Z');
+
+  it('formats the date in the given zone and falls back for a bad or missing zone', () => {
+    expect(dateInTimeZone('Africa/Lagos', instant)).toBe('2026-11-24');
+    expect(dateInTimeZone('Pacific/Honolulu', instant)).toBe('2026-11-23');
+    expect(dateInTimeZone('Not/AZone', instant)).toBe(localDate(instant));
+    expect(dateInTimeZone(null, instant)).toBe(localDate(instant));
+  });
+
+  it('uses the stored daily-portion zone, not the device zone', () => {
+    qc.setQueryData(['daily-portion', 'a'], {
+      ...dailyPortion(2, []),
+      settings: { unit: 'ayahs', amount: 2, reminderTime: null, timezone: 'Africa/Lagos' },
+    });
+    qc.setQueryData(['daily-portion', 'b'], {
+      ...dailyPortion(2, []),
+      settings: { unit: 'ayahs', amount: 2, reminderTime: null, timezone: 'Pacific/Honolulu' },
+    });
+    expect(doneDate(qc, 'a', instant)).toBe('2026-11-24');
+    expect(doneDate(qc, 'b', instant)).toBe('2026-11-23');
+  });
+
+  it('falls back to the device date with no cached settings or an invalid zone', () => {
+    expect(doneDate(qc, 'none', instant)).toBe(localDate(instant));
+    qc.setQueryData(['daily-portion', 'a'], dailyPortion(2, []));
+    expect(doneDate(qc, 'a', instant)).toBe(localDate(instant));
+    qc.setQueryData(['daily-portion', 'bad'], {
+      ...dailyPortion(2, []),
+      settings: { unit: 'ayahs', amount: 2, reminderTime: null, timezone: 'Not/AZone' },
+    });
+    expect(doneDate(qc, 'bad', instant)).toBe(localDate(instant));
+  });
+
+  it('asks for today without a client date, so the server uses the stored zone like the done tap', async () => {
+    apiMock.mockResolvedValue(dailyPortionJson(2, []));
+    const { result } = await renderHook(() => useDailyPortion('a'), { wrapper });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(apiMock.mock.calls[0][0]).toBe('/v1/learners/a/daily-portion');
+  });
+
+  it('sends the stored-zone date in the done request body', async () => {
+    jest.useFakeTimers({ doNotFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'setImmediate', 'nextTick', 'queueMicrotask'] });
+    jest.setSystemTime(instant);
+    try {
+      qc.setQueryData(['daily-portion', 'a'], {
+        ...dailyPortion(2, []),
+        settings: { unit: 'ayahs', amount: 2, reminderTime: null, timezone: 'Africa/Lagos' },
+      });
+      apiMock.mockResolvedValue(dailyPortionJson(1, ['1:1']));
+      const { result } = await renderHook(() => useMarkDone('a'), { wrapper });
+      await act(async () => {
+        result.current.mutate('1:1');
+      });
+      await waitFor(() => expect(apiMock).toHaveBeenCalledTimes(1));
+      expect(apiMock.mock.calls[0][1].body.date).toBe('2026-11-24');
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+});
+
+describe('useMarkDone quran lock', () => {
+  it('unlocks locally once the last ayah of today is marked', async () => {
+    qc.setQueryData(['daily-portion', 'a'], dailyPortion(1, ['1:1']));
+    apiMock.mockResolvedValue(dailyPortionJson(0, ['1:1', '1:2']));
+    const { result } = await renderHook(() => useMarkDone('a'), { wrapper });
+    await act(async () => {
+      result.current.mutate('1:2');
+    });
+    await waitFor(() => expect(unlockForToday).toHaveBeenCalledTimes(1));
+    expect((unlockForToday as jest.Mock).mock.calls[0][1]).toBe('a');
+  });
+
+  it('does not unlock while ayahs remain', async () => {
+    qc.setQueryData(['daily-portion', 'a'], dailyPortion(2, []));
+    apiMock.mockResolvedValue(dailyPortionJson(1, ['1:1']));
+    const { result } = await renderHook(() => useMarkDone('a'), { wrapper });
+    await act(async () => {
+      result.current.mutate('1:1');
+    });
+    await waitFor(() => expect(apiMock).toHaveBeenCalledTimes(1));
+    expect(unlockForToday).not.toHaveBeenCalled();
+  });
+
+  it('does not break marking done when the unlock throws', async () => {
+    qc.setQueryData(['daily-portion', 'a'], dailyPortion(1, ['1:1']));
+    (unlockForToday as jest.Mock).mockImplementation(() => {
+      throw new Error('native boom');
+    });
+    apiMock.mockResolvedValue(dailyPortionJson(0, ['1:1', '1:2']));
+    const { result } = await renderHook(() => useMarkDone('a'), { wrapper });
+    await act(async () => {
+      result.current.mutate('1:2');
+    });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+  });
+});
+
 describe('useMarkDone', () => {
   it('updates optimistically, then rolls back and warns on error', async () => {
-    qc.setQueryData(['wird', 'a'], wird(2, []));
+    qc.setQueryData(['daily-portion', 'a'], dailyPortion(2, []));
     let reject: (e: Error) => void = () => {};
     apiMock.mockReturnValue(new Promise((_, r) => (reject = r)));
     const { result } = await renderHook(() => useMarkDone('a'), { wrapper });
@@ -115,28 +295,28 @@ describe('useMarkDone', () => {
       result.current.mutate('1:1');
     });
     await waitFor(() =>
-      expect(qc.getQueryData<WirdState>(['wird', 'a'])?.portion).toMatchObject({ done: ['1:1'], remaining: 1 }),
+      expect(qc.getQueryData<DailyPortionState>(['daily-portion', 'a'])?.portion).toMatchObject({ done: ['1:1'], remaining: 1 }),
     );
     await act(async () => {
       reject(new Error('boom'));
     });
     await waitFor(() => expect(result.current.isError).toBe(true));
 
-    expect(qc.getQueryData<WirdState>(['wird', 'a'])?.portion).toMatchObject({ done: [], remaining: 2 });
+    expect(qc.getQueryData<DailyPortionState>(['daily-portion', 'a'])?.portion).toMatchObject({ done: [], remaining: 2 });
     expect(haptics.warn).toHaveBeenCalledTimes(1);
     expect(router.push).not.toHaveBeenCalled();
     expect(useCelebration.getState().shown).toEqual({});
   });
 
   it('opens /done once when the goal is crossed', async () => {
-    qc.setQueryData(['wird', 'a'], wird(1, ['1:1']));
-    apiMock.mockResolvedValue(wirdJson(0, ['1:1', '1:2']));
+    qc.setQueryData(['daily-portion', 'a'], dailyPortion(1, ['1:1']));
+    apiMock.mockResolvedValue(dailyPortionJson(0, ['1:1', '1:2']));
     const { result } = await renderHook(() => useMarkDone('a'), { wrapper });
     await act(async () => {
       result.current.mutate('1:2');
     });
     await waitFor(() => expect(router.push).toHaveBeenCalledWith('/done'));
-    expect(apiMock.mock.calls[0][0]).toBe('/v1/learners/a/wird/done');
+    expect(apiMock.mock.calls[0][0]).toBe('/v1/learners/a/daily-portion/done');
     expect(useCelebration.getState().shown).toEqual({ a: localDate() });
     // A second mark-done after the goal was already met does not reopen it.
     await act(async () => {
@@ -148,8 +328,8 @@ describe('useMarkDone', () => {
 
   it('does not open /done when the day was already shown for this learner', async () => {
     useCelebration.setState({ shown: { a: localDate() } });
-    qc.setQueryData(['wird', 'a'], wird(1, ['1:1']));
-    apiMock.mockResolvedValue(wirdJson(0, ['1:1', '1:2']));
+    qc.setQueryData(['daily-portion', 'a'], dailyPortion(1, ['1:1']));
+    apiMock.mockResolvedValue(dailyPortionJson(0, ['1:1', '1:2']));
     const { result } = await renderHook(() => useMarkDone('a'), { wrapper });
     await act(async () => {
       result.current.mutate('1:2');
@@ -174,7 +354,7 @@ describe('useMarkDone', () => {
   });
 
   it('two mark-dones in flight at once open /done exactly once', async () => {
-    qc.setQueryData(['wird', 'a'], wird(2, []));
+    qc.setQueryData(['daily-portion', 'a'], dailyPortion(2, []));
     const resolvers: ((v: unknown) => void)[] = [];
     apiMock.mockImplementation(() => new Promise((r) => resolvers.push(r)));
     const { result } = await renderHook(() => useMarkDone('a'), { wrapper });
@@ -184,8 +364,8 @@ describe('useMarkDone', () => {
     });
     await waitFor(() => expect(resolvers).toHaveLength(2));
     await act(async () => {
-      resolvers[0](wirdJson(0, ['1:1', '1:2']));
-      resolvers[1](wirdJson(0, ['1:1', '1:2']));
+      resolvers[0](dailyPortionJson(0, ['1:1', '1:2']));
+      resolvers[1](dailyPortionJson(0, ['1:1', '1:2']));
     });
     await waitFor(() => expect(useCelebration.getState().shown).toEqual({ a: localDate() }));
     expect(router.push).toHaveBeenCalledTimes(1);
@@ -193,8 +373,8 @@ describe('useMarkDone', () => {
   });
 
   it('a failure after a prior success never pushes', async () => {
-    qc.setQueryData(['wird', 'a'], wird(1, ['1:1']));
-    apiMock.mockResolvedValueOnce(wirdJson(0, ['1:1', '1:2']));
+    qc.setQueryData(['daily-portion', 'a'], dailyPortion(1, ['1:1']));
+    apiMock.mockResolvedValueOnce(dailyPortionJson(0, ['1:1', '1:2']));
     const { result } = await renderHook(() => useMarkDone('a'), { wrapper });
     await act(async () => {
       result.current.mutate('1:2');
@@ -209,7 +389,7 @@ describe('useMarkDone', () => {
   });
 
   it('a cold cache never counts as "not completed"', async () => {
-    apiMock.mockResolvedValue(wirdJson(0, ['1:1', '1:2']));
+    apiMock.mockResolvedValue(dailyPortionJson(0, ['1:1', '1:2']));
     const { result } = await renderHook(() => useMarkDone('a'), { wrapper });
     await act(async () => {
       result.current.mutate('1:2');
@@ -220,7 +400,7 @@ describe('useMarkDone', () => {
   });
 
   it('does not open /done once the session was cleared (sign-out)', async () => {
-    qc.setQueryData(['wird', 'a'], wird(1, ['1:1']));
+    qc.setQueryData(['daily-portion', 'a'], dailyPortion(1, ['1:1']));
     let resolve: (v: unknown) => void = () => {};
     apiMock.mockReturnValue(new Promise((r) => (resolve = r)));
     const { result } = await renderHook(() => useMarkDone('a'), { wrapper });
@@ -230,14 +410,14 @@ describe('useMarkDone', () => {
     await waitFor(() => expect(apiMock).toHaveBeenCalled());
     await act(async () => {
       qc.clear();
-      resolve(wirdJson(0, ['1:1', '1:2']));
+      resolve(dailyPortionJson(0, ['1:1', '1:2']));
     });
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(router.push).not.toHaveBeenCalled();
   });
 
   it('opens /done for a goal in pages, which has no portion', async () => {
-    qc.setQueryData(['wird', 'a'], { ...wird(0, []), portion: null });
+    qc.setQueryData(['daily-portion', 'a'], { ...dailyPortion(0, []), portion: null });
     apiMock.mockResolvedValue({ today: { date: localDate(), amount_done: 3, completed: true } });
     const { result } = await renderHook(() => useMarkDone('a'), { wrapper });
     await act(async () => {
@@ -247,12 +427,12 @@ describe('useMarkDone', () => {
   });
 
   it('a mark-done invalidates history and the week line updates', async () => {
-    qc.setQueryData(['wird', 'a'], wird(1, ['1:1']));
+    qc.setQueryData(['daily-portion', 'a'], dailyPortion(1, ['1:1']));
     let amount = 1;
     apiMock.mockImplementation(async (path: string) =>
-      path.includes('/wird/history')
+      path.includes('/daily-portion/history')
         ? { days: [{ date: localDate(), amount_done: amount, completed: false }] }
-        : wirdJson(0, ['1:1', '1:2']),
+        : dailyPortionJson(0, ['1:1', '1:2']),
     );
     const { result } = await renderHook(
       () => ({ week: useFamilyWeek(['a']), mark: useMarkDone('a') }),
@@ -264,13 +444,13 @@ describe('useMarkDone', () => {
       result.current.mark.mutate('1:2');
     });
     await waitFor(() => expect(result.current.week.data).toEqual({ a: 2 }));
-    const historyCalls = apiMock.mock.calls.filter(([p]) => String(p).includes('/wird/history'));
+    const historyCalls = apiMock.mock.calls.filter(([p]) => String(p).includes('/daily-portion/history'));
     expect(historyCalls).toHaveLength(2);
   });
 
   it('does not celebrate when remaining was already 0', async () => {
-    qc.setQueryData(['wird', 'a'], wird(0, ['1:1', '1:2'], true));
-    apiMock.mockResolvedValue(wirdJson(0, ['1:1', '1:2']));
+    qc.setQueryData(['daily-portion', 'a'], dailyPortion(0, ['1:1', '1:2'], true));
+    apiMock.mockResolvedValue(dailyPortionJson(0, ['1:1', '1:2']));
     const { result } = await renderHook(() => useMarkDone('a'), { wrapper });
     await act(async () => {
       result.current.mutate('1:2');

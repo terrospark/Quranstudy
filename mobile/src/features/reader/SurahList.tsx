@@ -1,19 +1,22 @@
 import { router } from 'expo-router';
 import { memo } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { useChapters } from '../../api/queries';
 import type { Chapter } from '../../api/types';
 import { haptics } from '../../haptics';
 import { useJariya } from '../../theme/theme';
 import { ErrorCard } from '../../ui/ErrorCard';
 import { ShimmerList } from '../../ui/Shimmer';
+import { MAX_FONT_SCALE } from '../../theme/type';
+import { copy } from '../../copy';
 
 /** A 34 pt ring holding a surah or juz number. */
 export function NumberRing({ n }: { n: number }) {
   const j = useJariya();
   return (
     <View style={[styles.ring, { borderColor: j.muted }]}>
-      <Text maxFontSizeMultiplier={1.3} style={[styles.ringText, { color: j.soft }]}>
+      <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.ringText, { color: j.soft }]}>
         {n}
       </Text>
     </View>
@@ -39,14 +42,14 @@ const SurahRow = memo(function SurahRow({ c, selected, onOpen }: { c: Chapter; s
     >
       <NumberRing n={c.id} />
       <View style={styles.names}>
-        <Text numberOfLines={1} style={[styles.title, { color: j.ink }]}>
+        <Text numberOfLines={2} style={[styles.title, { color: j.ink }]}>
           {c.nameSimple}
         </Text>
-        <Text numberOfLines={1} style={[styles.subtitle, { color: j.muted }]}>
+        <Text numberOfLines={2} style={[styles.subtitle, { color: j.muted }]}>
           {`${c.translatedName} · ${c.versesCount} ayahs`}
         </Text>
       </View>
-      <Text style={[styles.arabic, { color: j.ink }]}>{c.nameArabic}</Text>
+      <Text accessibilityLanguage="ar" style={[styles.arabic, { color: j.ink }]}>{c.nameArabic}</Text>
     </Pressable>
   );
 });
@@ -54,7 +57,7 @@ const SurahRow = memo(function SurahRow({ c, selected, onOpen }: { c: Chapter; s
 /** `onOpen` defaults to pushing the reader; `selected` marks one surah's row (the map sheet). */
 export function SurahList({ onOpen = openReader, selected = null }: { onOpen?: OpenReader; selected?: number | null } = {}) {
   const { data, isLoading, error, refetch } = useChapters();
-  if (error) return <ErrorCard error={error} onRetry={() => void refetch()} />;
+  if (error) return <ErrorCard error={error} message={copy.errorSurah} onRetry={() => void refetch()} />;
   if (isLoading || !data) {
     return (
       <View style={styles.loading}>

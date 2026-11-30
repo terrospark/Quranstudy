@@ -16,7 +16,7 @@
 - Colours and fonts come only from `useJariya()` tokens and `src/theme/type.ts`; never a literal colour.
 - Contrast ≥ 4.5:1 for text and ≥ 3:1 for UI, in light and dark, for every palette family.
 - No spinners; Quran text never animates; every screen keeps its retry card; Reduce Motion is respected; glass (either path) is off when `useGlassOn()` is false.
-- Copy lives in `mobile/src/copy.ts` and never says "wird".
+- Copy lives in `mobile/src/copy.ts` and never says "daily portion".
 - In `mobile/`, never run `prettier --write` on existing files. New files use single quotes like their neighbours.
 - Tests: RNTL v14 — `await render(...)`, `await fireEvent...`; `src/test-utils/waitFor.ts` (`until`) for async.
 - Test command for a task: `cd mobile && npx jest <paths>`; the whole-suite gate is `npx jest`, `npx tsc --noEmit`, `npx eslint src app __tests__` (0 errors; two known `import/no-duplicates` warnings in `__tests__/app/today.test.tsx`).

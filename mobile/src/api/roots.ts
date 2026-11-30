@@ -121,14 +121,26 @@ function parseRootInfo(v: unknown): RootInfo | null {
   };
 }
 
+function parseSiblings(v: unknown): RelatedWord[] {
+  if (!Array.isArray(v)) return [];
+  return v
+    .filter(isObj)
+    .filter((s) => typeof s.lemma === 'string' && s.lemma !== '' && typeof s.meaning === 'string')
+    .map((s) => ({ lemma: s.lemma as string, meaning: s.meaning as string }));
+}
+
 export function parseWordRoot(v: unknown): WordRoot {
   const o = obj(v);
+  const meanings = strings(o.meanings);
+  const siblings = parseSiblings(o.siblings);
   return {
     location: str(o.location),
     root: parseRootInfo(o.root),
     lemma: strOrNull(o.lemma),
     formLabel: str(o.formLabel, 'word'),
     gloss: strOrNull(o.gloss),
+    ...(meanings.length > 0 ? { meanings } : {}),
+    ...(siblings.length > 0 ? { siblings } : {}),
   };
 }
 
@@ -337,14 +349,15 @@ export const useRootOfTheDay = (chapter: number | null, date: string, enabled = 
   });
 
 /** Query options for one ayah's words, shared by the hook and by `useQueries` over several ayat. */
-export const ayahRootsQuery = (verseKey: string) => ({
+export const ayahRootsQuery = (verseKey: string, enabled = true) => ({
   queryKey: ['roots', 'ayah', verseKey],
   staleTime: Infinity,
-  enabled: verseKey !== '',
+  enabled: verseKey !== '' && enabled,
   retry,
   queryFn: async ({ signal }: { signal: AbortSignal }): Promise<WordRoot[]> =>
     parseAyahRoots(await api(`/v1/roots/ayah/${verseKey}`, { signal })),
 });
 
 /** All the words of an ayah in one request (the words-and-roots sheet would otherwise ask per word). */
-export const useAyahRoots = (verseKey: string) => useQuery<WordRoot[]>(ayahRootsQuery(verseKey));
+export const useAyahRoots = (verseKey: string, enabled = true) =>
+  useQuery<WordRoot[]>(ayahRootsQuery(verseKey, enabled));

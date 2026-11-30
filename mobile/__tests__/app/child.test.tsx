@@ -11,17 +11,21 @@ import Remove from '../../app/family/remove';
 import SurahPick from '../../app/family/surah-pick';
 import Target from '../../app/family/target';
 import { ApiError } from '../../src/api/client';
-import { localDate, useActiveLearnerId, useChapters, useMe, useWird } from '../../src/api/queries';
+import { localDate, useActiveLearnerId, useChapters, useMe, useDailyPortion } from '../../src/api/queries';
 import type { Me } from '../../src/api/types';
 import { usePlayer } from '../../src/audio/player';
+import { config } from '../../src/config';
 import { haptics } from '../../src/haptics';
 import { useLearner } from '../../src/state/learner';
+import { useReaderPosition } from '../../src/state/readerPosition';
 import { palette } from '../../src/theme/palettes';
 import { useThemeSettings } from '../../src/theme/settings';
 import { waitFor } from '../../src/test-utils/waitFor';
 
 const mockApi = jest.fn();
 let mockParams: { id?: string; field?: string } = { id: 'l2' };
+import { copy } from '../../src/copy';
+import { useInterfaceLanguage } from '../../src/i18n/store';
 jest.mock('expo-router', () => ({
   router: {
     push: jest.fn(),
@@ -42,7 +46,7 @@ jest.mock('../../src/api/queries', () => ({
   useActiveLearnerId: jest.fn(),
   useChapters: jest.fn(),
   useMe: jest.fn(),
-  useWird: jest.fn(),
+  useDailyPortion: jest.fn(),
 }));
 jest.mock('../../src/api/supabase', () => ({}));
 jest.mock('../../src/haptics', () => ({
@@ -94,12 +98,13 @@ const JUZ_30 = {
 };
 let targetResponse: unknown;
 
-const wirdWith = (settings: typeof SETTINGS | null) =>
+const dailyPortionWith = (settings: typeof SETTINGS | null) =>
   query({
     data: { settings, streak: { current: 3, longest: 8, graceAvailable: false, graceUsedOn: null } },
   });
 
 beforeEach(() => {
+  config.quranLockEnabled = false;
   jest.clearAllMocks();
   // These tests pin Noor colours; Sand is the default since the redesign.
   useThemeSettings.setState({ family: 'noor' });
@@ -111,14 +116,15 @@ beforeEach(() => {
   (useChapters as jest.Mock).mockReturnValue(
     query({ data: [{ id: 67, nameSimple: 'Al-Mulk' }, { id: 114, nameSimple: 'An-Nas' }] }),
   );
-  (useWird as jest.Mock).mockReturnValue(wirdWith(SETTINGS));
+  (useDailyPortion as jest.Mock).mockReturnValue(dailyPortionWith(SETTINGS));
   mockApi.mockImplementation(async (path: string, opts?: { method?: string }) => {
-    if (path.includes('/wird/history')) return { days: [{ date: localDate(), completed: true }] };
+    if (path.includes('/daily-portion/history')) return { days: [{ date: localDate(), completed: true }] };
     if (path.endsWith('/hifz/summary')) return { chapters: [{ chapter: 78, memorized: 86, learning: 2 }] };
     if (path.endsWith('/hifz/target') && !opts?.method) return targetResponse;
     return {};
   });
   useLearner.setState({ learnerId: null });
+  useReaderPosition.setState({ lastReaderPath: null });
 });
 
 const writes = (method?: string) =>
@@ -141,7 +147,7 @@ describe('Child page', () => {
     // The setting cards open their sheets.
     await press(/^Main goal/);
     expect(router.push).toHaveBeenCalledWith({ pathname: '/family/goal', params: { id: 'l2' } });
-    await press(/^Daily goal/);
+    await press(/^Daily Portion/);
     expect(router.push).toHaveBeenCalledWith({ pathname: '/family/daily-goal', params: { id: 'l2' } });
     await press(/^Memorization target/);
     expect(router.push).toHaveBeenCalledWith({ pathname: '/family/target', params: { id: 'l2' } });
@@ -158,17 +164,17 @@ describe('Child page', () => {
   });
 
   it.each([
-    ['daily goal', '/wird', 'Daily goal'],
+    ['daily goal', '/daily-portion', 'Daily Portion'],
     ['target', '/hifz/target', 'Memorization target'],
     ['memorized summary', '/hifz/summary', null],
   ] as const)('shows an ErrorCard with retry when the %s fails', async (_what, failing, card) => {
     const refetch = jest.fn().mockResolvedValue(undefined);
-    if (failing === '/wird') {
-      (useWird as jest.Mock).mockReturnValue({ ...query({ error: new Error('Network down') }), refetch });
+    if (failing === '/daily-portion') {
+      (useDailyPortion as jest.Mock).mockReturnValue({ ...query({ error: new Error('Network down') }), refetch });
     } else {
       mockApi.mockImplementation(async (path: string) => {
         if (path.endsWith(failing)) throw new ApiError(500, 'server', 'Network down');
-        if (path.includes('/wird/history')) return { days: [] };
+        if (path.includes('/daily-portion/history')) return { days: [] };
         if (path.endsWith('/hifz/summary')) return { chapters: [{ chapter: 78, memorized: 86, learning: 2 }] };
         return { target: null };
       });
@@ -179,7 +185,7 @@ describe('Child page', () => {
     if (card) expect(screen.getByRole('button', { name: `${card}: Couldn't load` })).toBeTruthy();
     const apiCalls = mockApi.mock.calls.length;
     await press('Try again');
-    if (failing === '/wird') expect(refetch).toHaveBeenCalled();
+    if (failing === '/daily-portion') expect(refetch).toHaveBeenCalled();
     else await waitFor(() => expect(mockApi.mock.calls.slice(apiCalls).some(([p]) => String(p).endsWith(failing))).toBe(true));
   });
 
@@ -213,7 +219,7 @@ describe('Child page', () => {
     await render(wrap(<Child />));
     for (const label of ['Starting out', 'Reading slowly', 'Reading fluently', 'Memorizing']) {
       const text = screen.getByText(label);
-      expect(text.props.numberOfLines).toBeUndefined();
+      expect(text.props.numberOfLines).toBe(2);
     }
   });
 
@@ -238,6 +244,25 @@ describe('Child page', () => {
     expect(router.push).toHaveBeenCalledWith({ pathname: '/family/remove', params: { id: 'l2' } });
   });
 
+  it('a child profile has no Quran Lock row while the feature flag is off', async () => {
+    await render(wrap(<Child />));
+    expect(screen.queryByRole('button', { name: /^Quran Lock/ })).toBeNull();
+  });
+
+  it('a child profile has no Quran Lock row, which is left out of the MVP even where the server enables it', async () => {
+    config.quranLockEnabled = true;
+    await render(wrap(<Child />));
+    expect(screen.getByRole('button', { name: /^Main goal/ })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /^Quran Lock/ })).toBeNull();
+  });
+
+  it('the adult own profile has no Quran Lock row', async () => {
+    mockParams = { id: 'l1' };
+    await render(wrap(<Child />));
+    expect(screen.getByRole('button', { name: /^Main goal/ })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /^Quran Lock/ })).toBeNull();
+  });
+
   it('own profile has no Remove', async () => {
     mockParams = { id: 'l1' };
     await render(wrap(<Child />));
@@ -260,7 +285,7 @@ describe('Child page', () => {
     await render(wrap(<Child />));
     await act(async () => {});
     expect(mockApi.mock.calls.filter(([path]) => String(path).includes('zzz'))).toEqual([]);
-    expect((useWird as jest.Mock).mock.calls.every(([id]) => id === null)).toBe(true);
+    expect((useDailyPortion as jest.Mock).mock.calls.every(([id]) => id === null)).toBe(true);
   });
 
   it('shows an error card with retry when /me fails', async () => {
@@ -317,19 +342,19 @@ describe('Daily goal sheet', () => {
     await fireEvent.press(screen.getByRole('radio', { name: 'Pages' }));
     await waitFor(() => expect(writes('PUT')).toHaveLength(1));
     expect(writes('PUT')[0]).toEqual([
-      '/v1/learners/l2/wird',
+      '/v1/learners/l2/daily-portion',
       { method: 'PUT', body: { unit: 'pages', amount: 5, reminder_time: '06:00', timezone: 'Asia/Dubai' } },
     ]);
     // Repeated stepper taps are debounced into one request.
     await press('Increase amount');
     await press('Increase amount');
-    expect(screen.getByText('7 pages a day')).toBeTruthy();
+    expect(screen.getByLabelText('7 pages a day')).toBeTruthy();
     await waitFor(() => expect(writes('PUT')).toHaveLength(2), 120);
     expect(writes('PUT')[1][1].body).toEqual({ unit: 'pages', amount: 7, reminder_time: '06:00', timezone: 'Asia/Dubai' });
   });
 
   it('uses the device timezone when there are no settings yet', async () => {
-    (useWird as jest.Mock).mockReturnValue(wirdWith(null));
+    (useDailyPortion as jest.Mock).mockReturnValue(dailyPortionWith(null));
     const spy = jest
       .spyOn(Intl, 'DateTimeFormat')
       .mockImplementation(() => ({ resolvedOptions: () => ({ timeZone: 'Asia/Karachi' }) }) as Intl.DateTimeFormat);
@@ -338,6 +363,33 @@ describe('Daily goal sheet', () => {
     await waitFor(() => expect(writes('PUT')).toHaveLength(1));
     expect(writes('PUT')[0][1].body).toEqual({ unit: 'minutes', amount: 5, reminder_time: null, timezone: 'Asia/Karachi' });
     spy.mockRestore();
+  });
+
+  it('starts the portion from where the Learner is reading', async () => {
+    useReaderPosition.setState({ lastReaderPath: '/reader/67?verse=12' });
+    await render(wrap(<DailyGoal />));
+    expect(screen.getByText('Start from')).toBeTruthy();
+    await press("Where I'm reading");
+    await waitFor(() => expect(writes('PUT')).toHaveLength(1));
+    expect(writes('PUT')[0][1].body).toEqual({
+      unit: 'ayahs', amount: 5, reminder_time: '06:00', timezone: 'Asia/Dubai', start_position: '67:12',
+    });
+  });
+
+  it('starts the portion from a chosen surah', async () => {
+    await render(wrap(<DailyGoal />));
+    expect(screen.queryByRole('radio', { name: /An-Nas/ })).toBeNull();
+    await press('Choose a surah');
+    await fireEvent.press(screen.getByRole('radio', { name: /An-Nas/ }));
+    await waitFor(() => expect(writes('PUT')).toHaveLength(1));
+    expect(writes('PUT')[0][1].body.start_position).toBe('114:1');
+    expect(screen.queryByRole('radio', { name: /An-Nas/ })).toBeNull();
+  });
+
+  it('offers no start for a portion counted in minutes', async () => {
+    (useDailyPortion as jest.Mock).mockReturnValue(dailyPortionWith({ ...SETTINGS, unit: 'minutes' }));
+    await render(wrap(<DailyGoal />));
+    expect(screen.queryByText('Start from')).toBeNull();
   });
 
   it('flushes a pending stepper change when the sheet closes', async () => {
@@ -461,18 +513,18 @@ describe('Target sheet', () => {
       opts?.method === 'PUT' ? JUZ_30 : { target: null },
     );
     await render(wrap(<Target />));
-    await waitFor(() => expect(screen.getByLabelText('Juz (1–30)')).toBeTruthy());
+    await waitFor(() => expect(screen.getByLabelText(copy.targetJuzField)).toBeTruthy());
     noSaveButton();
-    await fireEvent.changeText(field('Juz (1–30)'), '30');
-    await fireEvent(field('Juz (1–30)'), 'endEditing');
+    await fireEvent.changeText(field(copy.targetJuzField), '30');
+    await fireEvent(field(copy.targetJuzField), 'endEditing');
     await waitFor(() => expect(writes('PUT')).toHaveLength(1));
     expect(writes('PUT')[0]).toEqual(['/v1/learners/l2/hifz/target', { method: 'PUT', body: { scope: 'juz', juz: 30 } }]);
     expect(haptics.select).toHaveBeenCalled();
   });
 
   it.each([
-    ['juz', 'Juz (1–30)', '12', { scope: 'juz', juz: 12 }],
-    ['pace', 'New ayat a week (optional)', '7', { scope: 'juz', juz: 30, weekly_pace: 7 }],
+    ['juz', copy.targetJuzField, '12', { scope: 'juz', juz: 12 }],
+    ['pace', copy.targetPace, '7', { scope: 'juz', juz: 30, weekly_pace: 7 }],
   ] as const)('saves a typed %s when the sheet closes before editing ends', async (_f, label, typed, body) => {
     targetResponse = JUZ_30;
     const view = await render(wrap(<Target />));
@@ -486,8 +538,8 @@ describe('Target sheet', () => {
 
   it('does not save an invalid typed juz when the sheet closes', async () => {
     const view = await render(wrap(<Target />));
-    await waitFor(() => expect(screen.getByLabelText('Juz (1–30)')).toBeTruthy());
-    await fireEvent.changeText(field('Juz (1–30)'), '40');
+    await waitFor(() => expect(screen.getByLabelText(copy.targetJuzField)).toBeTruthy());
+    await fireEvent.changeText(field(copy.targetJuzField), '40');
     await view.unmount();
     await act(async () => {});
     expect(writes()).toHaveLength(0);
@@ -501,24 +553,24 @@ describe('Target sheet', () => {
       </>
     );
     const view = await render(wrap(both()));
-    await waitFor(() => expect(screen.getByRole('radio', { name: 'Surahs' })).toBeTruthy());
-    await fireEvent.press(screen.getByRole('radio', { name: 'Surahs' }));
+    await waitFor(() => expect(screen.getByRole('radio', { name: copy.targetKindSurahs })).toBeTruthy());
+    await fireEvent.press(screen.getByRole('radio', { name: copy.targetKindSurahs }));
     expect(writes()).toHaveLength(0);
 
-    await press('From surah: not chosen');
+    await press(copy.targetSurahChoice(copy.targetFromSurah, copy.targetNotChosen));
     expect(router.push).toHaveBeenLastCalledWith({ pathname: '/family/surah-pick', params: { id: 'l2', field: 'from' } });
     mockParams = { id: 'l2', field: 'from' };
     await view.rerender(wrap(both()));
     await fireEvent.press(screen.getByRole('radio', { name: '114 · An-Nas' }));
     expect(router.back).toHaveBeenCalled();
-    await waitFor(() => expect(screen.getByRole('button', { name: 'From surah: 114 · An-Nas' })).toBeTruthy());
+    await waitFor(() => expect(screen.getByRole('button', { name: copy.targetSurahChoice(copy.targetFromSurah, '114 · An-Nas') })).toBeTruthy());
 
-    await press('To surah: not chosen');
+    await press(copy.targetSurahChoice(copy.targetToSurah, copy.targetNotChosen));
     expect(router.push).toHaveBeenLastCalledWith({ pathname: '/family/surah-pick', params: { id: 'l2', field: 'to' } });
     mockParams = { id: 'l2', field: 'to' };
     await view.rerender(wrap(both()));
     await fireEvent.press(screen.getByRole('radio', { name: '67 · Al-Mulk' }));
-    await waitFor(() => expect(screen.getByText('The first surah must come before the last')).toBeTruthy());
+    await waitFor(() => expect(screen.getByText(copy.targetErrOrder)).toBeTruthy());
     expect(writes()).toHaveLength(0);
 
     mockParams = { id: 'l2', field: 'from' };
@@ -530,7 +582,7 @@ describe('Target sheet', () => {
       '/v1/learners/l2/hifz/target',
       { method: 'PUT', body: { scope: 'surahs', from_chapter: 67, to_chapter: 67 } },
     ]);
-    expect(screen.queryByText('The first surah must come before the last')).toBeNull();
+    expect(screen.queryByText(copy.targetErrOrder)).toBeNull();
   });
 
   it('starts the pickers from the current range', async () => {
@@ -539,8 +591,8 @@ describe('Target sheet', () => {
       progress: { total: 100, memorized: 3, this_week: 0, pace_status: null },
     };
     await render(wrap(<Target />));
-    await waitFor(() => expect(screen.getByRole('button', { name: 'From surah: 67 · Al-Mulk' })).toBeTruthy());
-    expect(screen.getByRole('button', { name: 'To surah: 114 · An-Nas' })).toBeTruthy();
+    await waitFor(() => expect(screen.getByRole('button', { name: copy.targetSurahChoice(copy.targetFromSurah, '67 · Al-Mulk') })).toBeTruthy());
+    expect(screen.getByRole('button', { name: copy.targetSurahChoice(copy.targetToSurah, '114 · An-Nas') })).toBeTruthy();
   });
 
   it('shows a server 400 inline', async () => {
@@ -549,18 +601,46 @@ describe('Target sheet', () => {
       return { target: null };
     });
     await render(wrap(<Target />));
-    await waitFor(() => expect(screen.getByLabelText('Juz (1–30)')).toBeTruthy());
-    await fireEvent.changeText(field('Juz (1–30)'), '5');
-    await fireEvent(field('Juz (1–30)'), 'endEditing');
+    await waitFor(() => expect(screen.getByLabelText(copy.targetJuzField)).toBeTruthy());
+    await fireEvent.changeText(field(copy.targetJuzField), '5');
+    await fireEvent(field(copy.targetJuzField), 'endEditing');
     await waitFor(() => expect(screen.getByText('Invalid target')).toBeTruthy());
     expect(haptics.warn).toHaveBeenCalled();
+  });
+
+  it('names the sheet, its two kinds and its fields', async () => {
+    await render(wrap(<Target />));
+    await waitFor(() => expect(screen.getByRole('header', { name: copy.targetSheetTitle })).toBeTruthy());
+    expect(screen.getByRole('radio', { name: copy.targetKindJuz })).toBeTruthy();
+    expect(screen.getByText(copy.targetPaceHint)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: copy.clearTarget })).toBeNull();
+    await fireEvent.press(screen.getByRole('radio', { name: copy.targetKindSurahs }));
+    expect(screen.getByText(copy.targetFromSurah)).toBeTruthy();
+    expect(screen.getByText(copy.targetToSurah)).toBeTruthy();
+    expect(screen.getAllByText(copy.chooseSurah)).toHaveLength(2);
+  });
+
+  it('has no English left in Hausa, including the reason a target cannot be saved', async () => {
+    useInterfaceLanguage.setState({ account: 'ha' });
+    try {
+      targetResponse = JUZ_30;
+      await render(wrap(<Target />));
+      await waitFor(() => expect(screen.getByLabelText(copy.targetJuzField)).toBeTruthy());
+      await fireEvent.changeText(field(copy.targetJuzField), '40');
+      await fireEvent(field(copy.targetJuzField), 'endEditing');
+      await waitFor(() => expect(screen.getByText(copy.targetErrJuz)).toBeTruthy());
+      expect(screen.queryByText(/Memorization target|New ayat|Leave empty|Clear target|Choose a juz|Loading/)).toBeNull();
+      expect(writes('PUT')).toHaveLength(0);
+    } finally {
+      useInterfaceLanguage.setState({ account: null });
+    }
   });
 
   it('clears an existing target with DELETE', async () => {
     targetResponse = JUZ_30;
     await render(wrap(<Target />));
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Clear target' })).toBeTruthy());
-    await press('Clear target');
+    await waitFor(() => expect(screen.getByRole('button', { name: copy.clearTarget })).toBeTruthy());
+    await press(copy.clearTarget);
     await waitFor(() => expect(router.back).toHaveBeenCalled());
     expect(writes('DELETE')[0][0]).toBe('/v1/learners/l2/hifz/target');
   });

@@ -1,0 +1,189 @@
+[
+  {
+    "id": "number.01",
+    "topic": "number",
+    "type": "multiple_choice",
+    "prompt": "How many pens does قَلَمَانِ mean?",
+    "arabic": "قَلَمَانِ",
+    "options": ["One (singular)", "Two (dual)", "Three or more (plural)"],
+    "answer": 1,
+    "explanation": "قَلَمَانِ ends in ـانِ, so it is dual (muthanna): two pens.",
+    "source": {
+      "kind": "invented"
+    }
+  },
+  {
+    "id": "number.02",
+    "topic": "number",
+    "type": "multiple_choice",
+    "prompt": "How many people does مُسْلِمُونَ mean?",
+    "arabic": "مُسْلِمُونَ",
+    "options": ["One (singular)", "Two (dual)", "Three or more (plural)"],
+    "answer": 2,
+    "explanation": "مُسْلِمُونَ ends in ـُونَ, so it is plural (jam'): three or more Muslims.",
+    "source": {
+      "kind": "invented"
+    }
+  },
+  {
+    "id": "number.03",
+    "topic": "number",
+    "type": "multiple_choice",
+    "prompt": "Which word is dual?",
+    "options": ["بَيْتَانِ", "بُيُوتٌ", "بَيْتٌ"],
+    "answer": 0,
+    "explanation": "بَيْتَانِ ends in ـانِ, so it means exactly two houses.",
+    "source": {
+      "kind": "invented"
+    }
+  },
+  {
+    "id": "number.04",
+    "topic": "number",
+    "type": "multiple_choice",
+    "prompt": "What is the plural of وَلَدٌ (a boy)?",
+    "options": ["أَوْلَادٌ", "وَلَدَانِ", "وَلَدُونَ"],
+    "answer": 0,
+    "explanation": "أَوْلَادٌ is a broken plural: the shape of وَلَدٌ changes to make it plural.",
+    "source": {
+      "kind": "invented"
+    }
+  },
+  {
+    "id": "number.05",
+    "topic": "number",
+    "type": "choose_ending",
+    "prompt": "Choose the word that means 'two students'.",
+    "arabic": "فِي الْفَصْلِ ____",
+    "options": ["طَالِبَانِ", "طَالِبٌ", "طُلَّابٌ"],
+    "answer": 0,
+    "explanation": "Adding ـانِ makes a dual, so two students is طَالِبَانِ.",
+    "source": {
+      "kind": "invented"
+    }
+  },
+  {
+    "id": "number.06",
+    "topic": "number",
+    "type": "choose_ending",
+    "prompt": "Choose the word that means 'the female teachers' (three or more).",
+    "arabic": "جَاءَتِ ____",
+    "options": ["الْمُعَلِّمَةُ", "الْمُعَلِّمَاتُ", "الْمُعَلِّمَتَانِ"],
+    "answer": 1,
+    "explanation": "Changing ـة to ـَات makes a feminine plural, so it is الْمُعَلِّمَاتُ.",
+    "source": {
+      "kind": "invented"
+    }
+  },
+  {
+    "id": "number.07",
+    "topic": "number",
+    "type": "tap_word",
+    "prompt": "Tap the word that means exactly two.",
+    "words": ["رَأَيْتُ", "عُصْفُورَيْنِ", "عَلَى", "الشَّجَرَةِ"],
+    "answer": 1,
+    "explanation": "عُصْفُورَيْنِ ends in ـَيْنِ, so it is dual: two sparrows.",
+    "source": {
+      "kind": "invented"
+    }
+  },
+  {
+    "id": "number.08",
+    "topic": "number",
+    "type": "tap_word",
+    "prompt": "Tap the plural noun.",
+    "words": ["الْأَطْفَالُ", "فِي", "الْحَدِيقَةِ"],
+    "answer": 0,
+    "explanation": "الْأَطْفَالُ (the children) is the broken plural of طِفْلٌ (a child).",
+    "source": {
+      "kind": "invented"
+    }
+  },
+  {
+    "id": "number.09",
+    "topic": "number",
+    "type": "tap_word",
+    "prompt": "Tap the word that means exactly two.",
+    "words": ["أَلَمْ", "نَجْعَل", "لَّهُۥ", "عَيْنَيْنِ"],
+    "answer": 3,
+    "explanation": "عَيْنَيْنِ ends in ـَيْنِ, so it is dual: two eyes.",
+    "source": {
+      "kind": "quran",
+      "chapter": 90,
+      "verse": 8
+    }
+  },
+  {
+    "id": "number.10",
+    "topic": "number",
+    "type": "multiple_choice",
+    "prompt": "How many ways does ٱلنَّجْدَيْنِ (ways) refer to?",
+    "arabic": "وَهَدَيْنَـٰهُ ٱلنَّجْدَيْنِ",
+    "options": ["One (singular)", "Two (dual)", "Three or more (plural)"],
+    "answer": 1,
+    "explanation": "ٱلنَّجْدَيْنِ ends in ـَيْنِ, so it is dual: the two ways.",
+    "source": {
+      "kind": "quran",
+      "chapter": 90,
+      "verse": 10
+    }
+  },
+  {
+    "id": "number.11",
+    "topic": "number",
+    "type": "multiple_choice",
+    "prompt": "ٱلْجِبَالَ (the mountains) is the plural of جَبَلٌ. What kind of plural is it?",
+    "arabic": "وَٱلْجِبَالَ أَوْتَادًا",
+    "options": [
+      "A broken plural (the shape changes)",
+      "A plural that adds ـُونَ",
+      "A plural that adds ـَاتٌ"
+    ],
+    "answer": 0,
+    "explanation": "جَبَلٌ changes its shape inside to become جِبَالٌ, so it is a broken plural.",
+    "source": {
+      "kind": "quran",
+      "chapter": 78,
+      "verse": 7
+    }
+  },
+  {
+    "id": "number.12",
+    "topic": "number",
+    "type": "tap_word",
+    "prompt": "Tap the word that means exactly two.",
+    "words": ["وَلِسَانًا", "وَشَفَتَيْنِ"],
+    "answer": 1,
+    "explanation": "شَفَتَيْنِ ends in ـَيْنِ, so it is dual: two lips; لِسَانًا (a tongue) is just one.",
+    "source": {
+      "kind": "quran",
+      "chapter": 90,
+      "verse": 9
+    }
+  },
+  {
+    "id": "number.13",
+    "topic": "number",
+    "type": "build_sentence",
+    "prompt": "Start with الْوَلَدَانِ.",
+    "english": "The two boys are in the masjid.",
+    "tokens": ["الْوَلَدَانِ", "فِي", "الْمَسْجِدِ"],
+    "explanation": "الْوَلَدَانِ ends in ـانِ, so it means the two boys.",
+    "source": {
+      "kind": "invented"
+    }
+  },
+  {
+    "id": "number.14",
+    "topic": "number",
+    "type": "find_root",
+    "prompt": "Find the three root letters of this word.",
+    "word": "دُرُوسٌ",
+    "options": ["درس", "سدر", "دسر"],
+    "answer": 0,
+    "explanation": "دُرُوسٌ is the broken plural of دَرْسٌ (a lesson); a broken plural keeps the same root: د ر س.",
+    "source": {
+      "kind": "invented"
+    }
+  }
+]

@@ -1,4 +1,4 @@
-import type { WirdPortion } from '../../../api/types';
+import type { DailyPortionSlice } from '../../../api/types';
 import { currentStep, isFinished, useDailySession } from '../../../state/dailySession';
 import { resetSignedOutState } from '../../../state/reset';
 import { buildSteps, readStart, routeFor } from '../steps';
@@ -74,7 +74,7 @@ describe('daily session store', () => {
   });
 });
 
-const portion = (keys: string[], done: string[]): WirdPortion => ({
+const portion = (keys: string[], done: string[]): DailyPortionSlice => ({
   from: keys[0]!,
   to: keys[keys.length - 1]!,
   keys,

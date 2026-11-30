@@ -13,7 +13,9 @@ export function createFakeFetch(handler: Handler) {
   const fetchFn = async (input: string | URL | Request, init?: RequestInit) => {
     const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
     const headers: Record<string, string> = {};
-    new Headers(init?.headers).forEach((v, k) => (headers[k] = v));
+    const requestHeaders = new Headers(input instanceof Request ? input.headers : undefined);
+    new Headers(init?.headers).forEach((v, k) => requestHeaders.set(k, v));
+    requestHeaders.forEach((v, k) => (headers[k] = v));
     const req: RecordedRequest = {
       url,
       method: init?.method ?? 'GET',

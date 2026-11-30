@@ -1,6 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { copy } from '../copy';
 import { useReaderSettings } from '../features/reader/readerSettings';
 import { haptics } from '../haptics';
+import { createRequestId, writeOrQueue } from '../sync/queue';
 import { ApiError, api } from './client';
 import { parseVerse } from './parse';
 import { LIVE_STALE_MS, localDate } from './queries';
@@ -94,15 +96,14 @@ export function parseTargetState(json: unknown): TargetState {
   };
 }
 
-/** 'Juz 30', 'Al-Mulk – An-Nas', or 'Surah 67 – Surah 114' while names are not loaded. */
+/** 'Juz 30', 'Surah Al-Mulk', 'Al-Mulk to An-Nas', or surah numbers while names are not loaded. */
 export function targetLabel(t: Target, chapters: Chapter[]): string {
-  if (t.scope === 'juz') return `Juz ${t.juz ?? 0}`;
+  if (t.scope === 'juz') return copy.targetJuz(t.juz ?? 0);
   const name = (id: number | null) => chapters.find((c) => c.id === id)?.nameSimple;
   const from = name(t.fromChapter);
   const to = name(t.toChapter);
-  return from && to
-    ? `${from} – ${to}`
-    : `Surah ${t.fromChapter ?? 0} – Surah ${t.toChapter ?? 0}`;
+  if (!from || !to) return copy.targetSurahs(copy.surahNumber(t.fromChapter ?? 0), copy.surahNumber(t.toChapter ?? 0));
+  return t.fromChapter === t.toChapter ? copy.targetSurah(from) : copy.targetSurahs(from, to);
 }
 
 const listKey = (id: string | null) => ['hifz', id];
@@ -227,10 +228,14 @@ export function useReview(learnerId: string | null) {
   return useMutation({
     mutationFn: async ({ verseKey, good }: { verseKey: string; good: boolean }) => {
       if (!learnerId) throw noLearner();
-      await api(`/v1/learners/${learnerId}/hifz/${verseKey}/review`, {
-        method: 'POST',
-        body: { result: good ? 'good' : 'hard', date: localDate() },
-      });
+      const requestId = createRequestId();
+      const path = `/v1/learners/${learnerId}/hifz/${verseKey}/review`;
+      const body = { result: good ? 'good' : 'hard', date: localDate(), request_id: requestId };
+      await writeOrQueue(
+        { type: 'hifz_review', path, method: 'POST', body, learnerId, requestId },
+        () => api(path, { method: 'POST', body }),
+        null, // the due list refreshes on reconnect; no local state to fabricate
+      );
     },
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: dueKey(learnerId) });

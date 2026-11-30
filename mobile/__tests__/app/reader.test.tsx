@@ -108,7 +108,9 @@ it('opens a surah with its basmala heading and remembers it', async () => {
 
 it('opens the word sheet route with the word from the cached verses', async () => {
   await renderRouter(routes, { initialUrl: '/reader/2' });
-  await fireEvent.press(await until(() => screen.getByText('ذَٰلِكَ')));
+  // The first tap plays the word and opens it in place; the second opens its sheet.
+  await fireEvent.press(await until(() => screen.getByTestId('word-2:2:1')));
+  await fireEvent.press(screen.getByTestId('word-2:2:1'));
   expect(await until(() => screen.getByText('tr-That'))).toBeTruthy();
   // The word file is named from the word's location, whatever QF's audio_url says.
   expect(wordEngine.load).toHaveBeenCalledWith('https://audio/wbw/002_002_001.mp3');
@@ -118,7 +120,8 @@ it('opens the word sheet route with the word from the cached verses', async () =
 it('opens the ayah actions route from the ring', async () => {
   await renderRouter(routes, { initialUrl: '/reader/2' });
   await fireEvent.press(await until(() => screen.getByRole('button', { name: 'Ayah 1, actions' })));
-  expect(await until(() => screen.getByText('Ayah 2:1'))).toBeTruthy();
+  expect(await until(() => screen.getByText('What you can do with this ayah'))).toBeTruthy();
+  expect(screen.getByText(/· Ayah 1$/)).toBeTruthy();
   expect(screen.getByText('Play from here')).toBeTruthy();
 });
 

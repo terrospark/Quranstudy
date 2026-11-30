@@ -1,0 +1,159 @@
+# Jariya
+
+A free Quran-learning app by Alameen Foundation. Adults hold accounts; the people learning are Learners, including children managed by a parent.
+
+## Language
+
+**Account**:
+The adult (18+ attested) who signs in. Owns one or more Learners.
+_Avoid_: User, profile
+
+**Learner**:
+A person learning the Quran, whether the adult themselves (`self`) or a child added by a parent. A child Learner has no email; they sign in on a Child Device with a username and Child PIN.
+_Avoid_: Student, kid, child account
+
+**Learner card**:
+The top of the Progress tab: the active Learner's name, level and goal, the date they started (Gregorian and Hijri), the current Hijri month and their streak. Tapping it edits the Learner (not on a Child Device).
+_Avoid_: Profile card, user card
+
+**Khatmah**:
+One complete reading of the Quran, from Al-Fatiha to An-Nas. Shown as the Khatmah ring: 30 segments, one per juz, filled from the ayat read in each surah, with a star on each completed juz. Progress is private; milestones say "May Allah accept it", never points or ranks.
+_Avoid_: Khatm, completion score
+
+**Parent**:
+The Account holder who manages one or more child Learners and gave parental consent for them.
+_Avoid_: Guardian, admin
+
+**Daily Portion**:
+A Learner's Quran portion for the day, marked done once per Learner-day. Reading the portion is what completes it; Review, the root word and reflection are optional extras offered afterwards (ADR 0006). The server decides whether it is done. Code and API names use `daily_portion` (routes: `/daily-portion`).
+The amount is either a free amount (ayat, pages or minutes a day) or worked out from a Khatmah Target.
+Learners see the words "Daily Portion" in every client.
+_Avoid_: assignment, daily goal, session (for the portion itself)
+
+**Khatmah Target**:
+An optional date by which a Learner means to finish a Khatmah. It sets the Daily Portion's amount in ayat or pages, never minutes. Missing days moves the expected finish date later; it never raises the amount by itself.
+_Avoid_: deadline, plan
+
+**Hifz**:
+Memorizing ayat by heart, tracked per ayah for each Learner. The interface calls it "Memorize". It is a different activity from Practice; the two share one Review queue.
+_Avoid_: Practice (that is words and grammar)
+
+**Practice**:
+Studying the meaning and language of the Quran through drills on words and Grammar Items. It is not memorization of ayat.
+_Avoid_: Memorize, hifz
+
+**Review**:
+The one queue of due items for a Learner, drawn from both Hifz and Practice and scheduled by the server. A Learner sees one due count.
+_Avoid_: Revision, flashcards, a separate grammar or hifz review
+
+**Bookmark**:
+An ayah a Learner chose to save. A Learner has many, can group them, and they follow the Learner across devices. Saving a Bookmark never moves the Reading Position.
+_Avoid_: Save point, last read
+
+**Reading Position**:
+Where a Learner last stopped reading. It updates on its own as the Learner reads and is not a Bookmark.
+_Avoid_: Bookmark, last page
+
+**Interface Language**:
+The language of the app's own words: buttons, menus, messages. Each Learner has one; it starts as the Account's choice. Chosen during onboarding and changeable in Settings. It never changes the Quran text and is separate from the Translation.
+_Avoid_: App language, locale, translation
+
+**Translation**:
+A rendering of the Quran's meaning in another language, from Quran Foundation, shown with the Arabic. Picking an Interface Language suggests the matching Translation when one exists; the Learner can still choose any.
+_Avoid_: Interface Language, tafsir (that is commentary)
+
+**Quran Lock**:
+An opt-in, off-by-default feature that blocks other apps on a Child Device until the Learner's Daily Portion for the day is done. The lock follows the Learner's `daily_portion_settings.timezone`: that timezone decides which day it is and when the Lock Start Time falls.
+_Avoid_: app blocker, screen lock, parental lock
+
+**Child Device**:
+A phone signed in as one child Learner through a one-time QR pairing from the Parent. A Parent can revoke it, which takes effect at once.
+_Avoid_: Kid's phone, client device
+
+**Pairing**:
+The one-time QR token a Parent generates to sign a Child Device in as a Learner.
+_Avoid_: Invite, link code, Pairing Code
+
+**Parent PIN**:
+The 6-digit code, one per Account, that only the Parent knows and that gates Parent-only settings on a Child Device.
+_Avoid_: Parent password, parent gate
+
+**Child PIN**:
+The 6-digit code a child Learner uses with their username to sign in. It is separate from the Parent PIN.
+_Avoid_: Child password
+
+**Lock Start Time**:
+The Parent-set time of day, in the Learner's timezone, when a Quran Lock begins for that day.
+_Avoid_: Curfew, schedule
+
+**Allowlist**:
+The apps that stay usable during a Quran Lock: Jariya, phone, emergency calling and essential system settings, plus any the Parent adds.
+_Avoid_: Whitelist, exceptions
+
+**Parent Override**:
+A time-bounded, logged unlock of a Quran Lock granted by a Parent from their own phone.
+_Avoid_: Bypass, emergency unlock
+
+**Fail-open**:
+When a Child Device has not checked in for 24 hours (`FAIL_OPEN_AFTER_MS` in `server/src/quranLock/state.ts`), the server marks its Quran Lock stale and the phone stops locking. The Parent sees a stale notice in the Family tab.
+_Avoid_: Auto-unlock, timeout
+
+**Tamper report**:
+A report from a Child Device that a Quran Lock safeguard was turned off: `usage_access_revoked`, `overlay_revoked` or `service_stopped`. It is shown in the Family tab. The Parent can also opt in to an email (off by default), sent at most once per 24 hours per Learner.
+_Avoid_: Violation, breach alert
+
+**Grammar Topic**:
+One Arabic grammar concept a Learner practises, such as idafa or inna and its sisters. Each belongs to a level (Beginner or Intermediate) and has one Rule Card.
+_Avoid_: Lesson, chapter, unit
+
+**Rule Card**:
+The short refresher for a Grammar Topic: a few plain lines and two examples, shown before a Grammar Drill and behind the hint button.
+_Avoid_: Lesson, explanation page
+
+**Grammar Item**:
+One question in the grammar bank, with a fixed answer and an explanation. Each has a stable ID and is scheduled for Review like a word. A Grammar Item taken from the Quran carries its surah:ayah reference.
+_Avoid_: Question, exercise, card
+
+**Grammar Drill**:
+One run of up to 10 Grammar Items, from one Grammar Topic or mixed across a level.
+_Avoid_: Session (that is the Daily Session), quiz, test
+
+**Grammar mastery**:
+How far along a Learner is with a Grammar Topic, labelled New, Learning or Mastered like vocabulary and read from the Learner's Review state for its Grammar Items.
+_Avoid_: Score, level
+
+**Reading Layout**:
+How the reader presents the Quran: word-by-word, Mushaf or Freeroam. The Learner picks one in reader settings.
+_Avoid_: Reading mode, view
+
+**Mushaf layout**:
+The fixed printed page of 15 lines, with the same line breaks as the printed Mushaf. It is the Mushaf Reading Layout, and Freeroam falls back to it at minimum zoom.
+_Avoid_: Page view
+
+**Freeroam**:
+The Reading Layout that scrolls the whole Quran continuously by printed page, with a divider between pages. Pinching reflows the text to a larger or smaller size, and zooming out far enough returns to the Mushaf layout.
+_Avoid_: Pyramid, free scroll
+
+**Mushaf style**:
+The colour scheme of the printed page: Madinah Green, Cyan & Rose, Warm Parchment or Madinah Night. It colours the paper, ink, banners, medallions and the reader's bars, and one choice applies to both the Mushaf layout and Freeroam.
+_Avoid_: Theme, skin
+
+**Ayah in view**:
+The first ayah fully visible below the header. The header names its surah and page, and Play starts from it when no ayah is selected.
+_Avoid_: Current verse, top verse
+
+**Selected ayah**:
+The ayah the Learner last tapped, lit whole until tapped again. Play, Bookmarks, Share and Translation act on it in place of the Ayah in view.
+_Avoid_: Tapped verse, marked ayah
+
+**Translation card**:
+In Freeroam, the Translation of one ayah, the Selected ayah or else the Ayah in view, floating over the page beside it, so the Arabic never moves. While recitation plays it follows the Recited ayah. It is opened from the bar's Translation button, carries Share, and is forgotten when the Learner leaves Freeroam; it does not turn on the Translation shown under every ayah in word-by-word.
+_Avoid_: Translation popup, translation toggle, overlay
+
+**Recited ayah**:
+The ayah the reciter is reading aloud right now. It glows, and the page follows it unless the Learner has just scrolled.
+_Avoid_: Playing verse, active ayah
+
+**Recitation position**:
+The ayah the player is on, whether it is sounding or paused. Word by word keeps it marked while paused, so the Learner sees where play resumes; it becomes the Recited ayah only while it is being read aloud.
+_Avoid_: Current verse, cursor ayah

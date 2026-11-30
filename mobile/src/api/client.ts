@@ -1,6 +1,7 @@
 import { config } from '../config';
 import { ApiError, GENERIC_MESSAGE, OFFLINE_MESSAGE } from './errors';
 import { supabase } from './supabase';
+import { useAuth } from '../state/auth';
 import { resetSignedOutState } from '../state/reset';
 
 export { ApiError };
@@ -50,8 +51,8 @@ async function readJson(res: Response): Promise<unknown> {
   }
 }
 
-async function failure(res: Response): Promise<ApiError> {
-  const body = await readJson(res);
+async function failure(res: Response, read?: unknown): Promise<ApiError> {
+  const body = read !== undefined ? read : await readJson(res);
   const j = typeof body === 'object' && body !== null ? (body as Record<string, unknown>) : {};
   // Server shape is { error: { code, message } }; flat { error, message } is a fallback.
   const nested = typeof j.error === 'object' && j.error !== null ? (j.error as Record<string, unknown>) : null;
@@ -76,6 +77,8 @@ function refreshRejected(error: { status?: number; name?: string; message?: stri
 }
 
 async function signOutAndThrow(): Promise<never> {
+  // A guest has no session to end; keep their local reading data.
+  if (useAuth.getState().state === 'out') throw new ApiError(401, 'unauthorized', 'Please sign in to use this.');
   try {
     await supabase.auth.signOut();
   } finally {
@@ -90,6 +93,10 @@ export async function api<T>(path: string, init: ApiInit = {}): Promise<T> {
   let res = await send(path, init, sentToken);
 
   if (res.status === 401) {
+    // A wrong parent PIN on a child's phone is also a 401, but the session is fine: show the error.
+    const body = await readJson(res);
+    const err = await failure(res, body ?? {});
+    if (err.code === 'wrong_pin') throw err;
     let token: string | null = null;
     // Another request may already have refreshed while this one was in flight.
     const current = (await supabase.auth.getSession()).data.session?.access_token ?? null;

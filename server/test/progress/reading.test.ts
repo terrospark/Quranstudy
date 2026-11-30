@@ -84,9 +84,9 @@ describe.skipIf(!TEST_DATABASE_URL)('reading stats and time (Postgres + RLS)', (
 
   it('counts distinct ayat read, points at 10 per letter, and per-surah reads', async () => {
     const id = await newLearner();
-    expect((await call(id, 'PUT', '/wird', { unit: 'ayahs', amount: 5 })).statusCode).toBe(200);
+    expect((await call(id, 'PUT', '/daily-portion', { unit: 'ayahs', amount: 5 })).statusCode).toBe(200);
     for (const k of ['1:1', '1:2', '1:2']) {
-      expect((await call(id, 'POST', '/wird/done', { verse_key: k, date: D1 })).statusCode).toBe(
+      expect((await call(id, 'POST', '/daily-portion/done', { verse_key: k, date: D1 })).statusCode).toBe(
         200,
       );
     }
@@ -120,7 +120,7 @@ describe.skipIf(!TEST_DATABASE_URL)('reading stats and time (Postgres + RLS)', (
     await t.db.asService(async (q) => {
       for (const k of ['1:1', '2:1', '3:1']) {
         await q.query(
-          'insert into wird_ayah_done (learner_id, local_date, verse_key) values ($1, $2, $3)',
+          'insert into daily_portion_ayah_done (learner_id, local_date, verse_key) values ($1, $2, $3)',
           [id, D1, k],
         );
       }

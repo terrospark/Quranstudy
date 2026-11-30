@@ -16,7 +16,7 @@ void main() {
     for (final label in ['Today', 'Read', 'Memorize', 'Family']) {
       expect(find.text(label), findsWidgets);
     }
-    for (final label in ['Wird', 'Hifz', 'Learn', 'More', 'Words']) {
+    for (final label in ['Daily Portion', 'Hifz', 'Learn', 'More', 'Words']) {
       expect(find.text(label), findsNothing);
     }
     expect(find.text('Al-Fatihah'), findsOneWidget);

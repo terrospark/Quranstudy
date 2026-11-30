@@ -145,33 +145,34 @@ describe.skipIf(!TEST_DATABASE_URL)('vocabulary progress (Postgres + RLS)', () =
     expect((await get(`/v1/learners/${learner}/vocab/quiz?mode=nonsense`)).statusCode).toBe(400);
   });
 
-  it('three right answers master a word; only for this learner', async () => {
+  it('maps legacy correct answers to Good without bypassing FSRS mastery; only for this learner', async () => {
     const url = `/v1/learners/${learner}/vocab/answer`;
     let last: Awaited<ReturnType<typeof post>> | undefined;
     for (let i = 0; i < 3; i++)
       last = await post(url, { lemma: 'رَحْمَة', correct: true, date: '2026-11-12' });
     expect(last!.statusCode).toBe(200);
-    expect(last!.json()).toEqual({
+    expect(last!.json()).toMatchObject({
       lemma: 'رَحْمَة',
-      state: 'mastered',
+      state: 'learning',
       streak: 3,
-      due_on: '2026-11-19',
+      due_on: '2026-11-15',
+      reps: 3,
     });
     const mine = (await get(`/v1/learners/${learner}/vocab/summary`)).json();
-    expect(mine.mastered).toBe(1);
+    expect(mine.mastered).toBe(0);
     expect(mine.remaining).toBe(mine.total - 1);
     // Coverage is the share of every Qur'an word occurrence taken by the learner's words:
-    // "mercy" occurs twice. Nothing is in the learning state yet, so that share is still zero.
+    // "mercy" occurs twice and is still learning under FSRS.
     const totalWords = (
       await t.db.asService((q) => q.query('select count(*)::int as n from quran_words'))
     ).rows[0].n as number;
-    expect(mine.coverage.mastered).toBeCloseTo(2 / totalWords, 10);
-    expect(mine.coverage.learning).toBe(0);
+    expect(mine.coverage.mastered).toBe(0);
+    expect(mine.coverage.learning).toBeCloseTo(2 / totalWords, 10);
     const theirs = (await get(`/v1/learners/${other}/vocab/summary`, USER_B)).json();
     expect(theirs.mastered).toBe(0);
   });
 
-  it('a wrong answer drops the word back to learning and it counts as due tomorrow', async () => {
+  it('a wrong answer maps to Again and remains due on the review date', async () => {
     const res = await post(`/v1/learners/${learner}/vocab/answer`, {
       lemma: 'كِتَاب',
       correct: true,
@@ -181,15 +182,19 @@ describe.skipIf(!TEST_DATABASE_URL)('vocabulary progress (Postgres + RLS)', () =
       lemma: 'كِتَاب',
       correct: false,
     });
-    expect(wrong.json()).toMatchObject({ state: 'learning', streak: 0, due_on: '2026-11-13' });
+    expect(wrong.json()).toMatchObject({
+      state: 'learning',
+      streak: 0,
+      due_on: '2026-11-12',
+    });
     const s = (await get(`/v1/learners/${learner}/vocab/summary`)).json();
-    expect(s.learning).toBe(1);
-    expect(s.due).toBe(0);
-    // The word now being learned ("book", one occurrence) counts toward learning coverage.
+    expect(s.learning).toBe(2);
+    expect(s.due).toBe(1);
+    // Both the earlier "mercy" and this "book" card count toward learning coverage.
     const totalWords = (
       await t.db.asService((q) => q.query('select count(*)::int as n from quran_words'))
     ).rows[0].n as number;
-    expect(s.coverage.learning).toBeCloseTo(1 / totalWords, 10);
+    expect(s.coverage.learning).toBeCloseTo(3 / totalWords, 10);
   });
 
   it('a review quiz puts due words first, then learning, then new', async () => {
@@ -219,12 +224,12 @@ describe.skipIf(!TEST_DATABASE_URL)('vocabulary progress (Postgres + RLS)', () =
   });
 
   it('lists words by state, search and chapter, with an alphabetical cursor', async () => {
-    const mastered = (await get(`/v1/learners/${learner}/vocab/words?state=mastered&sort=alpha`)).json();
-    expect(mastered.total).toBe(1);
-    expect(mastered.words[0]).toMatchObject({
+    const learning = (await get(`/v1/learners/${learner}/vocab/words?state=learning&sort=alpha`)).json();
+    expect(learning.total).toBe(2);
+    expect(learning.words.find((word: { lemma: string }) => word.lemma === 'رَحْمَة')).toMatchObject({
       lemma: 'رَحْمَة',
       gloss: 'mercy',
-      state: 'mastered',
+      state: 'learning',
       streak: 3,
       example: '2:2:1',
       occurrences: 2,
@@ -294,7 +299,7 @@ describe.skipIf(!TEST_DATABASE_URL)('vocabulary progress (Postgres + RLS)', () =
       lemma: 'آمَنَ',
       state: 'learning',
       streak: 1,
-      due_on: '2026-11-14',
+      due_on: '2026-11-13',
       example: '2:3:1',
     });
     expect((await post(`${url}/start`, { example: '2:3:1' }, USER_B)).statusCode).toBe(404);

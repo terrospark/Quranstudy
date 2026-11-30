@@ -10,7 +10,7 @@ See [`docs/PLAN.md`](docs/PLAN.md) for the architecture, data model, API and mil
 | Path | What |
 |---|---|
 | `app/` | Flutter app (iOS + Android), Riverpod, go_router |
-| `mobile/` | Expo (React Native) app for iOS + Android — the client with word explanations |
+| `mobile/` | Expo (React Native) app for iOS + Android — the active client for word study, voice navigation and recitation |
 | `server/` | Jariya API: Node 22 + TypeScript + Fastify. Holds **all** secrets. |
 | `supabase/` | Postgres migrations, row-level-security policies and pgTAP tests |
 | `docs/` | Plan, privacy policy draft, credits |
@@ -49,7 +49,8 @@ flutter test
 
 The Android emulator reaches your computer at `10.0.2.2`. The iOS simulator uses `localhost`.
 
-The Expo app in `mobile/` is the other client (word explanations live there). Its setup is in
+The Expo app in `mobile/` is the active client for word/root study, reader voice commands and
+expanded reciter choices. Its setup is in
 [`mobile/README.md`](mobile/README.md); in short:
 
 ```bash
@@ -67,7 +68,7 @@ npm start                 # Expo dev server on port 8082
 | Quran reader (**Read** tab): verse-by-verse and Mushaf page views, translations, RTL Uthmani text | `app/lib/features/reader`, `server/src/content` |
 | Recitation: reciter choice, repeat an ayah or range, loop, slow playback | `app/lib/features/audio` |
 | Word-by-word: tap a word for meaning, transliteration and audio | `app/lib/features/reader/ui/word_sheet.dart` |
-| **Today** tab: daily wird with gentle on-device reminders and forgiving streaks | `app/lib/features/wird`, `server/src/progress` |
+| **Today** tab: daily portion with gentle on-device reminders and forgiving streaks | `app/lib/features/daily_portion`, `server/src/progress` |
 | **Memorize** tab: Quran sky, memorization tracker with revision schedule, progress by surah and juz | `app/lib/features/hifz`, `server/src/progress` |
 | Qaida lessons (placeholder content, audio slots) | `server/content/qaida.json`, `app/lib/features/lessons` |
 | **Family** tab and child mode (audio first, stars and badges, parent gate) | `app/lib/features/kids` |
@@ -93,9 +94,13 @@ npm start                 # Expo dev server on port 8082
 
 ## Rules we never break
 
-- **Quran content** (text, translations, audio, word-by-word) comes only from the Quran
-  Foundation Content APIs, through our server. The app never holds QF credentials.
-- Cache Quran content for **at most 7 days**. Never bundle a Quran database in the app.
+- **Quran text, translations and word-by-word content** come only from the Quran Foundation
+  Content APIs through our server. The app never holds QF credentials. For recitation audio,
+  use QF or the separately attributed AlQuranCloud educational-use catalog through our server.
+- Cache Quran content for **at most 7 days**. Never bundle a Quran database in the app. Follow
+  each audio provider’s caching and attribution terms; AlQuranCloud recordings remain copyrighted
+  by their reciters, and removal requests must be honored. Obtain permission before using this
+  catalog in a commercial offering.
 - **Never modify Quran text.** Never machine-translate anything Quranic.
 - **No ad, analytics or tracking SDKs.** Collect the minimum: child profiles store only a
   nickname, age band and progress.

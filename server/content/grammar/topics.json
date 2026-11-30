@@ -1,0 +1,231 @@
+{
+  "version": 1,
+  "topics": [
+    {
+      "id": "word-types",
+      "level": "beginner",
+      "order": 1,
+      "title": "Types of Words",
+      "arabicTerm": "أَقْسَامُ الْكَلِمَةِ",
+      "transliteration": "aqsām al-kalima",
+      "rule": "Every Arabic word is one of three kinds. A noun (اسْمٌ, ism) names a person, place, thing or idea, like boy or mosque. A verb (فِعْلٌ, fi'l) tells an action and when it happened, like went or wrote. A particle (حَرْفٌ, harf) is a small word that only makes sense with other words, like in, from or to.",
+      "examples": [
+        {
+          "arabic": "ذَهَبَ الْوَلَدُ إِلَى الْمَسْجِدِ",
+          "english": "The boy went to the mosque. (went is a verb; boy and mosque are nouns; to is a particle)"
+        },
+        {
+          "arabic": "قَرَأَتِ الْبِنْتُ فِي الْبَيْتِ",
+          "english": "The girl read in the house. (read is a verb; girl and house are nouns; in is a particle)"
+        }
+      ]
+    },
+    {
+      "id": "definite-indefinite",
+      "level": "beginner",
+      "order": 2,
+      "title": "Definite and Indefinite",
+      "arabicTerm": "الْمَعْرِفَةُ وَالنَّكِرَةُ",
+      "transliteration": "al-ma'rifa wa-n-nakira",
+      "rule": "A noun is indefinite (نَكِرَةٌ) when it means any one thing, like a book. It ends with tanwin, a doubled short vowel that sounds like -un, -an or -in. Put الْ (al) at the front and the noun becomes definite (مَعْرِفَةٌ), like the book. A definite noun drops its tanwin and takes a single short vowel instead.",
+      "examples": [
+        { "arabic": "رَجُلٌ", "english": "a man (indefinite: ends with tanwin)" },
+        { "arabic": "الرَّجُلُ", "english": "the man (definite: starts with al, no tanwin)" }
+      ]
+    },
+    {
+      "id": "gender",
+      "level": "beginner",
+      "order": 3,
+      "title": "Masculine and Feminine",
+      "arabicTerm": "الْمُذَكَّرُ وَالْمُؤَنَّثُ",
+      "transliteration": "al-mudhakkar wa-l-mu'annath",
+      "rule": "Every Arabic noun is either masculine or feminine. Most feminine words end with ـة (taa marbuta), which sounds like a short -a. To make a feminine word from a masculine one, you usually add ـة at the end. A few feminine words do not end with ـة, such as أُمٌّ (mother). Words that describe a noun must match its gender.",
+      "examples": [
+        { "arabic": "طَالِبٌ", "english": "a male student (masculine)" },
+        { "arabic": "طَالِبَةٌ", "english": "a female student (feminine: ends with ـة)" }
+      ]
+    },
+    {
+      "id": "number",
+      "level": "beginner",
+      "order": 4,
+      "title": "Singular, Dual and Plural",
+      "arabicTerm": "الْمُفْرَدُ وَالْمُثَنَّى وَالْجَمْعُ",
+      "transliteration": "al-mufrad wa-l-muthanna wa-l-jam'",
+      "rule": "Arabic has three numbers. Singular means one. Dual means exactly two, and it adds ـانِ (-āni) to the noun, or ـَيْنِ (-ayni) in some positions. Plural means three or more. Some plurals add letters, like ـُونَ (-ūna) for men or ـَاتٌ (-ātun) for women. Others, called broken plurals, change the shape of the word inside, like كِتَابٌ (book) becoming كُتُبٌ (books).",
+      "examples": [
+        { "arabic": "كِتَابَانِ", "english": "two books (dual: adds ـانِ)" },
+        { "arabic": "كُتُبٌ", "english": "books (a broken plural of كِتَابٌ)" }
+      ]
+    },
+    {
+      "id": "cases",
+      "level": "beginner",
+      "order": 5,
+      "title": "Cases",
+      "arabicTerm": "الْإِعْرَابُ",
+      "transliteration": "al-i'rāb",
+      "rule": "The last vowel of a noun shows its job in the sentence. This is called case. Marfū' (raised) ends in a damma, ـُ, and is used for the doer or the main subject. Mansūb (put forward) ends in a fatha, ـَ, and is used for the thing that receives the action. Majrūr (pulled down) ends in a kasra, ـِ, and is used after a preposition, like مِنَ الْمُعَلِّمِ (from the teacher), and for the second noun in a possession phrase.",
+      "examples": [
+        {
+          "arabic": "جَاءَ الْمُعَلِّمُ",
+          "english": "The teacher came. (the doer ends in a damma: marfū')"
+        },
+        {
+          "arabic": "رَأَيْتُ الْمُعَلِّمَ",
+          "english": "I saw the teacher. (the thing seen ends in a fatha: mansūb)"
+        }
+      ]
+    },
+    {
+      "id": "prepositions",
+      "level": "beginner",
+      "order": 6,
+      "title": "Prepositions",
+      "arabicTerm": "حُرُوفُ الْجَرِّ",
+      "transliteration": "hurūf al-jarr",
+      "rule": "A preposition is a little word that links a noun to the rest of the sentence. Common ones are مِنْ (from), إِلَى (to), فِي (in), عَلَى (on), عَنْ (about or away from), بِ (with or by) and لِ (for or belonging to). The noun right after a preposition is always majrūr, so it ends in a kasra or in tanwin kasra (-in).",
+      "examples": [
+        {
+          "arabic": "الْكِتَابُ فِي الْبَيْتِ",
+          "english": "The book is in the house. (after فِي, the word ends in a kasra)"
+        },
+        {
+          "arabic": "خَرَجَ الْوَلَدُ مِنَ الْمَسْجِدِ",
+          "english": "The boy came out of the mosque. (after مِنْ, the word ends in a kasra)"
+        }
+      ]
+    },
+    {
+      "id": "nominal-sentence",
+      "level": "beginner",
+      "order": 7,
+      "title": "The Nominal Sentence",
+      "arabicTerm": "الْجُمْلَةُ الِاسْمِيَّةُ",
+      "transliteration": "al-jumla al-ismiyya",
+      "rule": "A nominal sentence starts with a noun. It has two parts. The first is the mubtada' (الْمُبْتَدَأُ), the thing we are talking about. The second is the khabar (الْخَبَرُ), the news about it. Both end in a damma (they are marfū'). Arabic does not need a word for is or are here, so the two parts just sit side by side.",
+      "examples": [
+        {
+          "arabic": "الْمَسْجِدُ قَرِيبٌ",
+          "english": "The mosque is near. (mubtada' = الْمَسْجِدُ, khabar = قَرِيبٌ)"
+        },
+        {
+          "arabic": "الطَّالِبُ مُجْتَهِدٌ",
+          "english": "The student is hardworking. (mubtada' = الطَّالِبُ, khabar = مُجْتَهِدٌ)"
+        }
+      ]
+    },
+    {
+      "id": "verbal-sentence",
+      "level": "intermediate",
+      "order": 8,
+      "title": "The Verbal Sentence",
+      "arabicTerm": "الْجُمْلَةُ الْفِعْلِيَّةُ",
+      "transliteration": "al-jumla al-fi'liyya",
+      "rule": "A verbal sentence starts with a verb. The verb is followed by the fā'il (الْفَاعِلُ), the one who does the action, which is marfū' and ends in a damma. If the action lands on something, that thing comes next as the maf'ūl bihi (الْمَفْعُولُ بِهِ), the object, which is mansūb and ends in a fatha. The order is verb, doer, then object.",
+      "examples": [
+        {
+          "arabic": "كَتَبَ الطَّالِبُ الدَّرْسَ",
+          "english": "The student wrote the lesson. (verb = كَتَبَ, doer = الطَّالِبُ, object = الدَّرْسَ)"
+        },
+        {
+          "arabic": "فَتَحَ الْوَلَدُ الْبَابَ",
+          "english": "The boy opened the door. (verb = فَتَحَ, doer = الْوَلَدُ, object = الْبَابَ)"
+        }
+      ]
+    },
+    {
+      "id": "idafa",
+      "level": "intermediate",
+      "order": 9,
+      "title": "Possession Phrase (Idafa)",
+      "arabicTerm": "الْإِضَافَةُ",
+      "transliteration": "al-iḍāfa",
+      "rule": "An idafa joins two nouns to show that one belongs to the other, like the student's book. The first noun is the mudāf (الْمُضَافُ), the owned thing. It never takes الْ and never takes tanwin. The second noun is the mudāf ilayhi (الْمُضَافُ إِلَيْهِ), the owner, and it is always majrūr, so it ends in a kasra. The first noun takes its case from its job in the sentence.",
+      "examples": [
+        {
+          "arabic": "كِتَابُ الطَّالِبِ",
+          "english": "the student's book (كِتَابُ is the mudāf; الطَّالِبِ is the mudāf ilayhi)"
+        },
+        {
+          "arabic": "بَابُ الْبَيْتِ",
+          "english": "the door of the house (بَابُ is the mudāf; الْبَيْتِ is the mudāf ilayhi)"
+        }
+      ]
+    },
+    {
+      "id": "naat",
+      "level": "intermediate",
+      "order": 10,
+      "title": "Adjectives",
+      "arabicTerm": "النَّعْتُ",
+      "transliteration": "an-na't",
+      "rule": "An adjective (نَعْتٌ, also called صِفَةٌ) describes a noun. It comes after the noun, not before it. It must match the noun in four ways: gender (masculine or feminine), number (one, two or many), case (the ending vowel), and whether it is definite or indefinite. So if the noun has الْ, the adjective gets الْ too.",
+      "examples": [
+        {
+          "arabic": "رَجُلٌ كَبِيرٌ",
+          "english": "a big man (both masculine, singular, marfū' and indefinite)"
+        },
+        {
+          "arabic": "الْبِنْتُ الصَّغِيرَةُ",
+          "english": "the small girl (both feminine, singular, marfū' and definite)"
+        }
+      ]
+    },
+    {
+      "id": "verb-tenses",
+      "level": "intermediate",
+      "order": 11,
+      "title": "Verb Tenses",
+      "arabicTerm": "أَزْمِنَةُ الْفِعْلِ",
+      "transliteration": "azminat al-fi'l",
+      "rule": "An Arabic verb shows when something happens. The past verb (الْمَاضِي, al-māḍī) is a finished action, like كَتَبَ (he wrote). The present verb (الْمُضَارِعُ, al-muḍāri') is an action happening now or often. It starts with a prefix letter such as يَـ, like يَكْتُبُ (he writes). Put سَـ before it to say it will happen later, like سَيَكْتُبُ (he will write). The command verb (الْأَمْرُ, al-amr) tells someone to act, like اُكْتُبْ (write!).",
+      "examples": [
+        { "arabic": "كَتَبَ الْوَلَدُ", "english": "The boy wrote. (past)" },
+        {
+          "arabic": "يَكْتُبُ الْوَلَدُ",
+          "english": "The boy writes. / The boy is writing. (present)"
+        }
+      ]
+    },
+    {
+      "id": "inna-sisters",
+      "level": "intermediate",
+      "order": 12,
+      "title": "Inna and Its Sisters",
+      "arabicTerm": "إِنَّ وَأَخَوَاتُهَا",
+      "transliteration": "inna wa-akhawātuhā",
+      "rule": "Inna is a small word that can come in front of a nominal sentence. It means indeed, and it changes the endings. The first part of the sentence, now called the ism of inna, becomes mansūb and ends in a fatha. The second part, the khabar of inna, stays marfū' and ends in a damma. Its sisters work the same way: أَنَّ (that), كَأَنَّ (as if), لَكِنَّ (but), لَيْتَ (if only) and لَعَلَّ (perhaps).",
+      "examples": [
+        {
+          "arabic": "إِنَّ الْعِلْمَ نُورٌ",
+          "english": "Indeed, knowledge is a light. (الْعِلْمَ is mansūb; نُورٌ stays marfū')"
+        },
+        {
+          "arabic": "إِنَّ اللَّهَ غَفُورٌ",
+          "english": "Indeed, Allah is Forgiving. (اللَّهَ is mansūb; غَفُورٌ stays marfū')"
+        }
+      ]
+    },
+    {
+      "id": "kana-sisters",
+      "level": "intermediate",
+      "order": 13,
+      "title": "Kana and Its Sisters",
+      "arabicTerm": "كَانَ وَأَخَوَاتُهَا",
+      "transliteration": "kāna wa-akhawātuhā",
+      "rule": "Kāna is a verb that can come in front of a nominal sentence. It means was, and it also changes the endings, in the opposite way to inna. The first part, now called the ism of kāna, stays marfū' and ends in a damma. The second part, the khabar of kāna, becomes mansūb and ends in a fatha. Its sisters work the same way: أَصْبَحَ (became in the morning), أَمْسَى (became in the evening), ظَلَّ (stayed), صَارَ (became) and لَيْسَ (is not).",
+      "examples": [
+        {
+          "arabic": "كَانَ الْجَوُّ بَارِدًا",
+          "english": "The weather was cold. (الْجَوُّ stays marfū'; بَارِدًا becomes mansūb)"
+        },
+        {
+          "arabic": "لَيْسَ الْبَابُ مَفْتُوحًا",
+          "english": "The door is not open. (الْبَابُ stays marfū'; مَفْتُوحًا becomes mansūb)"
+        }
+      ]
+    }
+  ]
+}

@@ -1,7 +1,8 @@
 import { FlashList, type ListRenderItem } from '@shopify/flash-list';
 import { router } from 'expo-router';
 import { useCallback, useMemo } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { isRootsUnavailable, useLemmaOccurrences, type LemmaOccurrence } from '../../api/roots';
 import { useChapters } from '../../api/queries';
@@ -10,6 +11,7 @@ import { useJariya } from '../../theme/theme';
 import { ErrorCard } from '../../ui/ErrorCard';
 import { Shimmer } from '../../ui/Shimmer';
 import { WordStudyRow } from './WordStudyRow';
+import { EmptyState } from '../../ui/EmptyState';
 
 type Item =
   | { kind: 'header'; key: string; chapter: number; count: number }
@@ -59,18 +61,18 @@ export function WordStudyScreen({ lemma }: { lemma: string }) {
 
   const header = (
     <View style={styles.title}>
-      <Text accessibilityRole="header" style={[styles.lemma, { color: j.ink }]}>{lemma}</Text>
+      <Text accessibilityRole="header" accessibilityLanguage="ar" style={[styles.lemma, { color: j.ink }]}>{lemma}</Text>
       {total > 0 && <Text style={[styles.counts, { color: j.muted }]}>{copy.wordOccurrencesLabel(total)}</Text>}
     </View>
   );
 
   let body;
   if (q.data && items.length === 0) {
-    body = <Text style={[styles.note, { color: j.soft }]}>{copy.wordStudyEmpty}</Text>;
+    body = <EmptyState title={copy.emptyWordStudyTitle} message={copy.emptyWordStudyMessage} />;
   } else if (q.error && isRootsUnavailable(q.error)) {
     body = <Text style={[styles.note, { color: j.soft }]}>{copy.rootsUnavailable}</Text>;
   } else if (q.error && !q.data) {
-    body = <ErrorCard error={q.error} onRetry={() => void q.refetch()} />;
+    body = <ErrorCard error={q.error} message={copy.errorWord} onRetry={() => void q.refetch()} />;
   } else if (!q.data) {
     body = <Shimmer width="100%" height={160} radius={16} />;
   }
@@ -114,5 +116,5 @@ const styles = StyleSheet.create({
   lemma: { fontFamily: 'AmiriQuran', fontSize: 52, lineHeight: 96, textAlign: 'center', writingDirection: 'rtl' },
   counts: { fontFamily: 'Inter-Regular', fontSize: 15, textAlign: 'center' },
   note: { fontFamily: 'Inter-Regular', fontSize: 16, lineHeight: 24 },
-  surah: { fontFamily: 'Sora-SemiBold', fontSize: 16, paddingHorizontal: 20, paddingTop: 18, paddingBottom: 6 },
+  surah: { fontFamily: 'Fraunces-SemiBold', fontSize: 17, paddingHorizontal: 20, paddingTop: 18, paddingBottom: 6 },
 });

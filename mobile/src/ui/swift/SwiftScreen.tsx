@@ -14,6 +14,7 @@ import {
   padding,
   refreshable,
   scrollContentBackground,
+  scrollEdgeEffectStyle,
 } from '@expo/ui/swift-ui/modifiers';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { ShapeStyle } from '@expo/ui/swift-ui/modifiers';
@@ -21,18 +22,22 @@ import { useActiveLearnerId, useMe } from '../../api/queries';
 import { useJariya } from '../../theme/theme';
 import { liquidGlassAvailable } from '../native/liquidGlass';
 import { useTabContentInset } from '../NowPlaying';
-import { useLayout } from '../sand/useLayout';
+import { useLayout } from '../primitives/useLayout';
 import { swiftFont } from './type';
 
 type Props = {
   title: string;
   /** Trailing toolbar content, e.g. the profile button. */
   trailing?: ReactNode;
+  /** Leading toolbar content, e.g. a Back button on a screen pushed above the tabs. */
+  leading?: ReactNode;
   onRefresh?: () => Promise<void>;
-  /** The page fill behind the content (a colour or gradient, edge to edge); the Sand page colour by default. */
+  /** The page fill behind the content (a colour or gradient, edge to edge); the paper colour by default. */
   wash?: ShapeStyle;
   /** 'narrow' centres a 608 pt column on a tablet (Settings, Memorize); 'wide' fills the width. */
   column?: 'wide' | 'narrow';
+  /** Pushed above the tabs (Settings, /hifz): there is no tab bar or pill to clear. */
+  pushed?: boolean;
   testID?: string;
   children: ReactNode;
 };
@@ -41,11 +46,12 @@ type Props = {
  * One SwiftUI host per tab screen (spec §4.6): a navigation stack with the native large title and
  * toolbar over a scroll view of content, with room at the bottom for the tab bar and the pill.
  */
-export function SwiftScreen({ title, trailing, onRefresh, wash, column = 'wide', testID, children }: Props) {
+export function SwiftScreen({ title, trailing, leading, onRefresh, wash, column = 'wide', pushed = false, testID, children }: Props) {
   const j = useJariya();
   const { margin, columnWidth } = useLayout();
   const insets = useSafeAreaInsets();
-  const bottomClearance = useTabContentInset() + insets.bottom + 16;
+  const tabInset = useTabContentInset();
+  const bottomClearance = (pushed ? 0 : tabInset) + insets.bottom + 16;
   return (
     <View style={{ flex: 1, backgroundColor: j.bg }}>
       <Host style={{ flex: 1 }} useViewportSizeMeasurement colorScheme={j.dark ? 'dark' : 'light'} seedColor={j.accent} testID={testID}>
@@ -57,6 +63,8 @@ export function SwiftScreen({ title, trailing, onRefresh, wash, column = 'wide',
                 navigationTitle(title),
                 navigationBarTitleDisplayMode('large'),
                 scrollContentBackground('hidden'),
+                // iOS 26: content blurs and fades under the title and tab bars, so glass stays legible.
+                scrollEdgeEffectStyle('soft', 'all'),
                 // The navigation stack paints the system background; the page colour goes on top of it.
                 background(wash ?? j.bg, { ignoresSafeAreaEdges: 'all' }),
                 ...(onRefresh ? [refreshable(onRefresh)] : []),
@@ -69,7 +77,10 @@ export function SwiftScreen({ title, trailing, onRefresh, wash, column = 'wide',
                 modifiers={[
                   padding({ horizontal: margin, top: 4 }),
                   ...(column === 'narrow'
-                    ? [frame({ maxWidth: columnWidth + 2 * margin }), frame({ maxWidth: Infinity, alignment: 'center' })]
+                    ? [
+                        frame({ maxWidth: columnWidth + 2 * margin }),
+                        frame({ maxWidth: Infinity, alignment: 'center' }),
+                      ]
                     : []),
                 ]}
               >
@@ -77,9 +88,10 @@ export function SwiftScreen({ title, trailing, onRefresh, wash, column = 'wide',
                 <Spacer testID="swift-bottom-clearance" minLength={bottomClearance} />
               </VStack>
             </ScrollView>
-            {trailing ? (
+            {trailing || leading ? (
               <Toolbar.Content>
-                <ToolbarItem placement="topBarTrailing">{trailing}</ToolbarItem>
+                {leading ? <ToolbarItem placement="topBarLeading">{leading}</ToolbarItem> : null}
+                {trailing ? <ToolbarItem placement="topBarTrailing">{trailing}</ToolbarItem> : null}
               </Toolbar.Content>
             ) : null}
           </Toolbar>

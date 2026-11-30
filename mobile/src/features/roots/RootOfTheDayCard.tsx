@@ -1,15 +1,13 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { copy } from '../../copy';
+import { withAlpha } from '../../theme/contrast';
 import { useJariya } from '../../theme/theme';
-import { Glass } from '../../ui/Glass';
+import { Card } from '../../ui/primitives/Card';
 import { Shimmer } from '../../ui/Shimmer';
-import { useRootOfTheDayCard } from './useRootOfTheDayCard';
+import { chapterOfPath, useRootOfTheDayCard } from './useRootOfTheDayCard';
 
-/** The surah of the saved reading place, or null when there is none. */
-export function chapterOfPath(path: string | null): number | null {
-  const m = /^\/reader\/(\d{1,3})(?:\D|$)/.exec(path ?? '');
-  return m ? Number(m[1]) : null;
-}
+export { chapterOfPath };
 
 /**
  * One root a day, picked by the server from the surah being read. The card is a teaser, so any
@@ -29,34 +27,59 @@ export function RootOfTheDayCard() {
   }
   const { letters, meaning, words } = card;
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={card.a11yLabel} onPress={card.open} style={styles.pad}>
-      <Glass kind="card" radius={24} style={styles.card}>
-        <Text style={[styles.label, { color: j.soft }]}>{copy.rootOfTheDay}</Text>
-        <Text style={[styles.letters, { color: j.ink }]}>{letters}</Text>
+    <Pressable
+      testID="root-of-the-day"
+      accessibilityRole="button"
+      accessibilityLabel={card.a11yLabel}
+      onPress={card.open}
+      style={({ pressed }) => [styles.pad, pressed && styles.pressed]}
+    >
+      <Card style={styles.card}>
+        <View style={styles.headerRow}>
+          <Text style={[styles.label, { color: j.ink }]}>{copy.rootOfTheDay}</Text>
+          <Text style={[styles.explore, { color: j.accent }]}>{copy.explore}</Text>
+        </View>
+        <View
+          style={[
+            styles.medallion,
+            { backgroundColor: withAlpha(j.accent, 0.08), borderColor: withAlpha(j.accent, 0.22) },
+          ]}
+        >
+          <Text accessibilityLanguage="ar" style={[styles.letters, { color: j.ink }]}>{letters}</Text>
+        </View>
         {meaning !== '' && <Text style={[styles.meaning, { color: j.ink }]}>{meaning}</Text>}
-        {words !== '' && <Text style={[styles.words, { color: j.muted }]}>{words}</Text>}
-      </Glass>
+        {words !== '' && <Text accessibilityLanguage="ar" style={[styles.words, { color: j.muted }]}>{words}</Text>}
+      </Card>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
   pad: { paddingHorizontal: 20 },
-  card: { padding: 20, gap: 6 },
+  pressed: { opacity: 0.9, transform: [{ scale: 0.99 }] },
+  card: { padding: 20, gap: 10 },
+  headerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   label: {
-    fontFamily: 'Inter-Medium',
-    fontSize: 13,
-    letterSpacing: 0.4,
-    textTransform: 'uppercase',
+    fontFamily: 'Fraunces-SemiBold',
+    fontSize: 18,
+  },
+  explore: { fontFamily: 'Inter-SemiBold', fontSize: 13 },
+  medallion: {
+    alignSelf: 'center',
+    paddingHorizontal: 28,
+    paddingVertical: 4,
+    borderRadius: 18,
+    borderWidth: 1,
+    marginVertical: 2,
   },
   letters: {
     fontFamily: 'AmiriQuran',
     fontSize: 40,
-    lineHeight: 80,
+    lineHeight: 76,
     textAlign: 'center',
     writingDirection: 'rtl',
   },
-  meaning: { fontFamily: 'Sora-SemiBold', fontSize: 18, textAlign: 'center' },
+  meaning: { fontFamily: 'Fraunces-SemiBold', fontSize: 20, textAlign: 'center' },
   words: {
     fontFamily: 'Inter-Regular',
     fontSize: 14,

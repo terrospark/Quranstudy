@@ -11,7 +11,9 @@
 
 ## Every time you want to run the app
 
-1. Start the API server (port 3001) and local Supabase (port 54321). Both must be running.
+1. Start the updated API server (port 3001) and local Supabase (port 54321). Both must be running.
+   The expanded reciter list is served by the server routes, so an older server will only show
+   the existing Quran Foundation reciters.
 2. In this folder, run: `npm start`
 3. A QR code appears in the terminal. Open the iPhone **Camera** app and scan it.
    Tap the banner to open the app in Expo Go.
@@ -41,15 +43,15 @@ in `server/.env` (`PUBLIC_BASE_URL`), then restart the API and `npm start`.
 - **Memorize:** a Quran sky with a star for each surah, which grows brighter as you memorize it. You can set a target (a juz or a range of surahs, with an optional weekly pace) and tap a surah to mark its ayat as learning or memorized.
 - **Review session:** reviews one ayah at a time. Recite it from memory, reveal the text, play the recitation if you want to check, then answer "I struggled" or "I remembered". A summary shows at the end.
 - **Family:** a card for each profile. Tap a card to switch to that profile, or add a child (this needs parental consent by email).
-- **Child page:** move a child along the learning path, and set their main goal, daily wird and memorization target. It also shows the last 14 days and their streaks. You can rename or remove a child here.
+- **Child page:** move a child along the learning path, and set their main goal, daily portion and memorization target. It also shows the last 14 days and their streaks. You can rename or remove a child here.
 - **Mini player:** recitation keeps playing when you close the reader. A pill above the tab bar shows the surah and ayah, with play/pause and stop. Tap it to go back to the reader.
-- **Word explanations:** in the reader, open a word's sheet and tap "Explain this word" to get a short note on the root, the form and a couple of related words. The note is written by a language model on the server and is shown while it is written, so the first words arrive after about 10 s and the finished note after 20–25 s. A word that somebody already asked about comes back at once. It needs `LLM_BASE_URL` in `server/.env` (see [`../docs/self-hosting-llm.md`](../docs/self-hosting-llm.md)); without it the sheet says the feature is not set up. It is capped at 30 new notes per account per day and is hidden in child mode.
+- **Word study:** in the reader, open a word's sheet to see its meaning, root and grammatical details from the Quranic Arabic Corpus. The review build does not include AI-generated word explanations.
 - **Account (in Settings):** download your data, withdraw parental consent, delete your account, and read Privacy and About & credits.
 
 ## What's new in stage 2.5
 
 - **The family flow (Today):** every person on the account is a stream that fills as they read toward their daily goal, and all the streams join into one family flow. Tap a name on a stream to switch to that person. Below it: your progress ring, where to continue, and the week as seven water drops.
-- **Daily goal and streaks:** "wird" is now called your **daily goal**. Your streak counts the days you met it ("12 days flowing"). A rest day keeps your streak.
+- **Daily goal and streaks:** "daily portion" is now called your **daily goal**. Your streak counts the days you met it ("12 days flowing"). A rest day keeps your streak.
 - **Your stream joined the family flow:** when you reach your daily goal, a short celebration shows how many ayat you read, your streak, and who in the family is still reading. It shows once a day per person.
 - **Child page:** a header with three numbers at a glance, the learning path as stepping stones, and four cards (main goal, daily goal, memorization target, rest days). Changes save as you make them; there are no Save buttons.
 - **Settings:** grouped rows with icons. Buttons you can't use yet are outlined with grey text instead of faded.
@@ -114,7 +116,16 @@ Controls are hybrid: the system draws them where it has one, Jariya keeps its ow
 - `src/ui/Glass.tsx`: chrome glass is `expo-glass-effect` on iOS 26 and the blur elsewhere; both are off under Reduce Transparency, Reduce Motion or **Settings → Reduce glass**.
 - Tests: `jest.setup.ts` mocks the native packages with plain views that keep roles, labels and selection, so route tests find the controls as before.
 
-All of this is included in Expo Go; nothing needs a development build.
+Most screens can still run in Expo Go, including reciter selection and audio playback. **Reader
+voice commands require a native development build** because speech recognition uses the phone's
+native speech service; in Expo Go that action explains the limitation without blocking the reader.
+After installing dependencies, create a development build with `npx expo run:ios` or
+`npx expo run:android`, then use `npx expo start --dev-client`. Expo Go cannot provide speech
+recognition.
+
+Voice audio is not saved by Jariya. Recognition may use the device's configured speech service.
+Quran search uses the selected Quran Foundation translation through the app server; the server's
+Quran Foundation credentials must have the separate `search` permission enabled.
 
 ### iPad (phase 1c)
 
@@ -184,7 +195,7 @@ On iOS the tab screens are SwiftUI, drawn by `@expo/ui/swift-ui` inside Expo Go:
 
 ## Script style (Reader settings)
 
-- **Reader settings → Script** switches every Arabic word in the reader, the word sheet and the ayah-words sheet between **Uthmani** (the default, Amiri Quran) and **IndoPak** (the South Asian style, Noto Nastaliq Urdu). The choice is saved on the device.
+- **Reader settings → Script** switches every Arabic word in the reader, the word sheet and the ayah-words sheet between **Uthmani** (the default, Amiri Quran), **Naskh** (Uthmani text in Scheherazade New), **Modern spelling** (Imlaei text in Scheherazade New), and **IndoPak** (the South Asian style, Noto Nastaliq Urdu). The choice is saved on the device.
 - The server asks Quran Foundation for the IndoPak spelling of every word (`text_indopak`) along with the Uthmani one, so switching needs no extra request. A word without an IndoPak spelling shows its Uthmani one.
 - Nastaliq glyphs are taller, so each script has its own font size and line height; the reader's fixed word-cell heights follow (`src/features/reader/script.ts`). The font is one entry there, so it can be swapped for a plainer face.
 - Only the reader's Arabic changes. The review card, root pages and Today's reflection keep the Uthmani text.

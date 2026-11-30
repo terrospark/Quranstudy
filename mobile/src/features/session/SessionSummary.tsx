@@ -1,13 +1,14 @@
 import { router } from 'expo-router';
 import { useEffect, useRef } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { localDate } from '../../api/dates';
-import { useActiveLearnerId, useWird } from '../../api/queries';
+import { useActiveLearnerId, useDailyPortion } from '../../api/queries';
 import { copy } from '../../copy';
 import { useDailySession } from '../../state/dailySession';
 import { useJariya } from '../../theme/theme';
-import { Glass } from '../../ui/Glass';
+import { Card } from '../../ui/primitives/Card';
 import { sheet } from '../reader/sheetStyles';
 
 /** What the session covered, one line per step. Reached when the goal's celebration is not due. */
@@ -16,7 +17,7 @@ export function SessionSummary() {
   const insets = useSafeAreaInsets();
   const learnerId = useActiveLearnerId();
   const session = useDailySession((s) => (learnerId ? s.byLearner[learnerId] : undefined));
-  const portion = useWird(learnerId).data?.portion ?? null;
+  const portion = useDailyPortion(learnerId).data?.portion ?? null;
   const valid = session && session.date === localDate() ? session : null;
 
   // No session today (a stale link): nothing to summarise, so go back to Today.
@@ -30,7 +31,7 @@ export function SessionSummary() {
       <Text accessibilityRole="header" style={[sheet.heading, styles.title, { color: j.ink }]}>
         {copy.sessionDone}
       </Text>
-      <Glass kind="card" radius={24} style={styles.card}>
+      <Card testID="session-summary-card" style={styles.card}>
         {(valid?.steps ?? [])
           .filter((s) => s.state !== 'todo')
           .map((s) => (
@@ -40,7 +41,7 @@ export function SessionSummary() {
                 : copy.summaryStep(copy.stepLabel[s.kind], s.state as 'done' | 'skipped')}
             </Text>
           ))}
-      </Glass>
+      </Card>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={copy.sessionDoneButton}

@@ -53,10 +53,10 @@ describe('WordsBySurahSwift', () => {
   it('Start is disabled until a recent card is chosen, then opens the length sheet with that range', async () => {
     await render(wrap(<WordsBySurahSwift />));
     expect(screen.getByRole('button', { name: 'Start practice' }).props.accessibilityState).toMatchObject({ disabled: true });
-    const card = screen.getByRole('button', { name: /^Al-Fatihah, Verses 1-7/ });
+    const card = screen.getByRole('button', { name: /^Al-Fatihah, Ayat 1–7/ });
     expect(selected(card)).toBe(false);
     await fireEvent.press(card);
-    expect(selected(screen.getByRole('button', { name: /^Al-Fatihah, Verses 1-7/ }))).toBe(true);
+    expect(selected(screen.getByRole('button', { name: /^Al-Fatihah, Ayat 1–7/ }))).toBe(true);
     expect(screen.getByRole('button', { name: 'Start practice' }).props.accessibilityState).toMatchObject({ disabled: false });
     await fireEvent.press(screen.getByRole('button', { name: 'Start practice' }));
     expect(router.push).toHaveBeenCalledWith('/practice/length?mode=meaning&chapter=1&from=1&to=7');
@@ -96,7 +96,7 @@ describe('WordsBySurahSwift', () => {
     expect(router.back).toHaveBeenCalled();
     (router.canGoBack as jest.Mock).mockReturnValue(false);
     await fireEvent.press(screen.getByRole('button', { name: 'Back' }));
-    expect(router.replace).toHaveBeenCalledWith('/memorize');
+    expect(router.replace).toHaveBeenCalledWith('/learn');
   });
 });
 

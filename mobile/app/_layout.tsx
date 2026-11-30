@@ -1,3 +1,4 @@
+import '../src/i18n/polyfills';
 import { QueryClientProvider, focusManager } from '@tanstack/react-query';
 import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
@@ -5,12 +6,19 @@ import { useCallback, useEffect, useState } from 'react';
 import { AppState, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { queryClient } from '../src/api/queryClient';
+import { useQuranLockSync } from '../src/features/quranLock/useQuranLockSync';
+import { useOutboxDrain } from '../src/sync/useOutboxDrain';
+import { usePersonalScope } from '../src/state/usePersonalScope';
 import { introShown, markIntroShown } from '../src/state/intro';
+import { useIsChildDevice } from '../src/state/childDevice';
 import { useSession } from '../src/state/session';
 import { JeemIntro } from '../src/ui/brand/JeemIntro';
 import { ThemeStatusBar, useJariya } from '../src/theme/theme';
 import { useAppearanceSync } from '../src/theme/appearanceSync';
 import { fonts } from '../src/theme/fonts';
+import { useLanguageCode } from '../src/i18n/store';
+import { useStartupDirection } from '../src/i18n/direction';
+import { usePrayerNotificationSync } from '../src/features/prayer/usePrayerNotificationSync';
 
 function useAppStateFocus() {
   useEffect(() => {
@@ -19,23 +27,36 @@ function useAppStateFocus() {
   }, []);
 }
 
-const sheet = {
-  presentation: 'formSheet' as const,
-  sheetAllowedDetents: [0.5, 1],
-  sheetGrabberVisible: true,
-};
-
 /**
- * Signed-in and signed-out routes are separate protected groups, so signing out
- * drops every signed-in screen from the history instead of stacking Sign in on top.
+ * Reading, listening and browsing are open to guests. Only the account screens (Family, Practice,
+ * the daily session, profile) sit behind the session guard, so signing out drops them from the
+ * history and leaves the person on the tabs as a guest.
  */
 function Gate() {
   const j = useJariya();
+  const sheet = {
+    presentation: 'formSheet' as const,
+    sheetAllowedDetents: [0.5, 1],
+    sheetGrabberVisible: true,
+    contentStyle: { backgroundColor: j.card },
+  };
   const { session, loading } = useSession();
-  if (loading) return <View style={{ flex: 1, backgroundColor: j.bg }} />;
+  // A child's phone has no account settings, family, sign-up or practice set-up.
+  const isChild = useIsChildDevice();
+  // Drain durably-queued offline writes when the app resumes. No UI badge yet —
+  // the count is available here if one is wanted later.
+  useOutboxDrain(!!session);
+  usePersonalScope(!!session, loading);
+  // On a child's phone, keep the Quran Lock config in step with the server.
+  useQuranLockSync();
+  // Every screen re-reads `copy` when the Interface Language changes: the Stack remounts.
+  const language = useLanguageCode();
+  const languageReady = useStartupDirection();
+  if (loading || !languageReady) return <View style={{ flex: 1, backgroundColor: j.bg }} />;
   return (
     <View style={{ flex: 1, backgroundColor: j.bg }}>
       <Stack
+        key={language}
         screenOptions={{
           headerShown: false,
           presentation: 'card',
@@ -43,23 +64,49 @@ function Gate() {
           contentStyle: { backgroundColor: j.bg },
         }}
       >
+        {/* Guests read, listen and browse: these screens never need an account. */}
+        <Stack.Screen name="index" />
+        <Stack.Screen name="language" options={{ gestureEnabled: false, animation: 'fade' }} />
+        <Stack.Screen name="welcome" options={{ gestureEnabled: false, animation: 'fade' }} />
+        <Stack.Screen name="(tabs)" />
+        <Stack.Protected guard={!isChild}>
+          <Stack.Screen name="settings" />
+          <Stack.Screen name="customize" />
+        </Stack.Protected>
+        <Stack.Screen name="child-join" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="child-menu" options={{ ...sheet, sheetAllowedDetents: [0.5, 1] }} />
+        <Stack.Screen name="quran-lock" />
+        <Stack.Screen name="sign-in" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="setup" options={{ gestureEnabled: false, animation: 'fade' }} />
+        <Stack.Screen name="account/privacy" />
+        <Stack.Screen name="account/about" />
+        <Stack.Screen name="account/whats-new" />
+        {/* Swipe-back is set by the screen itself: on, except in the Mushaf, where it fights the page turns. */}
+        <Stack.Screen name="reader/[chapter]" options={{ gestureEnabled: false }} />
+        <Stack.Screen name="reader/word" options={{ ...sheet, sheetAllowedDetents: [0.75, 1] }} />
+        <Stack.Screen name="reader/ayah" options={{ ...sheet, sheetAllowedDetents: [0.85, 1] }} />
+        <Stack.Screen name="reader/ayah-words" options={{ ...sheet, sheetAllowedDetents: [0.75, 1] }} />
+        <Stack.Screen name="reader/settings" options={{ ...sheet, sheetAllowedDetents: [0.75, 1] }} />
+        <Stack.Screen name="reader/playback" options={{ ...sheet, sheetAllowedDetents: [0.75, 1] }} />
+        <Stack.Screen name="reader/reciter" options={sheet} />
+        <Stack.Screen name="reader/info" options={sheet} />
+        <Stack.Screen name="reader/map" options={{ ...sheet, sheetAllowedDetents: [0.75, 1] }} />
+        <Stack.Screen name="reader/tafsir" options={{ ...sheet, sheetAllowedDetents: [0.75, 1] }} />
+        <Stack.Screen name="reader/tajweed" options={{ ...sheet, sheetAllowedDetents: [0.75, 1] }} />
+        <Stack.Screen name="mushaf-style" options={{ ...sheet, sheetAllowedDetents: [0.75, 1] }} />
+        <Stack.Screen name="offline-mushaf" options={{ ...sheet, sheetAllowedDetents: [0.75, 1] }} />
+        <Stack.Screen name="prayer/qibla" />
+        <Stack.Screen name="root/[letters]" />
+        {/* Guests can try Lesson 1 and free-play Ayah Grammar Playground before signing up. */}
+        <Stack.Screen name="practice/lesson" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
+        <Stack.Screen name="practice/playground" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
         <Stack.Protected guard={!!session}>
-          <Stack.Screen name="index" />
-          <Stack.Screen name="(tabs)" />
-          <Stack.Screen name="account/privacy" />
-          <Stack.Screen name="account/about" />
+          {/* Dev-only QHVLE algorithm test harness — never reachable in a release build. */}
+          {__DEV__ ? <Stack.Screen name="algorithm-lab" /> : null}
+        </Stack.Protected>
+        {/* Account and family screens: never on a child's phone. */}
+        <Stack.Protected guard={!!session && !isChild}>
           <Stack.Screen name="account/profile" />
-          <Stack.Screen name="account/whats-new" />
-          <Stack.Screen name="reader/[chapter]" />
-          <Stack.Screen name="reader/word" options={sheet} />
-          <Stack.Screen name="reader/ayah" options={sheet} />
-          <Stack.Screen name="reader/ayah-words" options={{ ...sheet, sheetAllowedDetents: [0.75, 1] }} />
-          <Stack.Screen name="reader/settings" options={sheet} />
-          <Stack.Screen name="reader/playback" options={{ ...sheet, sheetAllowedDetents: [0.75, 1] }} />
-          <Stack.Screen name="reader/reciter" options={sheet} />
-          <Stack.Screen name="reader/info" options={sheet} />
-          <Stack.Screen name="reader/map" options={{ ...sheet, sheetAllowedDetents: [0.75, 1] }} />
-          <Stack.Screen name="reader/tafsir" options={{ ...sheet, sheetAllowedDetents: [0.75, 1] }} />
           <Stack.Screen name="family/index" />
           <Stack.Screen name="family/add" options={{ ...sheet, sheetAllowedDetents: [0.75, 1] }} />
           <Stack.Screen name="family/target" options={{ ...sheet, sheetAllowedDetents: [0.75, 1] }} />
@@ -69,26 +116,34 @@ function Gate() {
           <Stack.Screen name="family/name" options={sheet} />
           <Stack.Screen name="family/remove" options={sheet} />
           <Stack.Screen name="family/[id]" />
-          <Stack.Screen name="root/[letters]" />
+          <Stack.Screen name="family/devices" />
+          <Stack.Screen name="family/quran-lock" />
+        </Stack.Protected>
+        <Stack.Protected guard={!!session}>
           <Stack.Screen name="words/study" />
           {/* The guided daily session's steps (reading and reviewing use their own screens). */}
           <Stack.Screen name="session/root" />
           <Stack.Screen name="session/reflect" />
           <Stack.Screen name="session/summary" />
+          <Stack.Screen name="hifz" />
+          <Stack.Screen name="memorize/index" />
           <Stack.Screen name="memorize/surah/[id]" />
           {/* No swipe-down: closing mid-session asks first. */}
           <Stack.Screen name="review" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
           {/* A vocabulary quiz; the in-quiz Close button leaves (spec §6.5). */}
           <Stack.Screen name="practice/quiz" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
+          <Stack.Screen name="practice/vocabulary" />
           <Stack.Screen name="practice/surah" />
           <Stack.Screen name="practice/length" options={{ ...sheet, sheetAllowedDetents: [0.4, 1] }} />
           <Stack.Screen name="practice/words" />
+          <Stack.Screen name="practice/word-path" />
           <Stack.Screen name="practice/word" options={{ ...sheet, sheetAllowedDetents: [0.75, 1] }} />
+          <Stack.Screen name="practice/grammar" />
+          <Stack.Screen name="practice/grammar-topic" />
+          {/* A grammar drill; every answer saves as it goes, and the in-drill close button leaves. */}
+          <Stack.Screen name="practice/grammar-drill" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
           {/* Opens once a day when the goal is met; no swipe-down, the buttons close it. */}
           <Stack.Screen name="done" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
-        </Stack.Protected>
-        <Stack.Protected guard={!session}>
-          <Stack.Screen name="sign-in" />
         </Stack.Protected>
       </Stack>
     </View>
@@ -99,6 +154,7 @@ export default function RootLayout() {
   const [loaded, error] = useFonts(fonts);
   useAppStateFocus();
   useAppearanceSync();
+  usePrayerNotificationSync();
   // Cold start only: the in-memory flag outlives a remount of the root.
   const [introDone, setIntroDone] = useState(introShown);
   const finishIntro = useCallback(() => {

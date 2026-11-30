@@ -1,6 +1,7 @@
+<!-- Keep in sync with app/assets/legal/privacy_policy.md (the app shows that file). -->
 # Jariya privacy policy
 
-DRAFT: placeholder text for Alameen Foundation to finalise with legal advice. Version 2026-11-draft.
+DRAFT: placeholder text for Alameen Foundation to finalise with legal advice. Version 2026-11-quran-lock.
 
 ## The short version
 - Jariya is a waqf: free forever, no ads, no paywalls.
@@ -34,11 +35,17 @@ Under the Nigeria Data Protection Act 2023, a parent or guardian must give conse
 ## How we use your data
 Only to provide the app: to save progress, show streaks and reviews, and keep your profiles in sync between devices. We do not use it for advertising or profiling.
 
-## Quran content
-Quran text, translations and recitations come from Quran Foundation. The app asks our server for content; our server asks Quran Foundation. Your personal data is not sent to Quran Foundation.
-
-## Word explanations
-When you tap "Explain this word", our server writes a short note from reference data about that word (its lemma, root, part of speech, meanings, counts and related words). The language model that drafts it runs on our own infrastructure: nothing about you — no account, learner, reading or child data — is used, and none of it is sent to any third party. Explanations are saved and shared with everyone who asks about the same word. To limit use, we count how many new explanations each account creates per day (30 per day, UTC). If you report an explanation, we store your account id and which explanation you reported. This feature is hidden in child mode.
+## Quran content and recitation audio
+Quran text, translations and word-by-word content come from Quran Foundation. Additional
+recitations are provided for educational use by AlQuranCloud/Islamic Network, with attribution in
+the reciter picker. Jariya's server requests their reciter catalog and audio URLs; when you play
+one of those recordings, your device downloads the audio from their CDN and keeps it in the app's
+temporary cache for reuse. Their API receives Jariya's server request data, and their CDN can
+receive your device IP address and ordinary audio request data. Jariya does not send them your
+account, learner profile or progress data. The operating system may clear cached audio at any time.
+Their
+[terms](https://alquran.cloud/terms-and-conditions) apply; recordings remain copyrighted by their
+reciters.
 
 ## Where your data is stored
 [Hosting provider and region to be added, with any cross-border transfer safeguards.]
@@ -51,6 +58,18 @@ You can, at any time and inside the app:
 - download a copy of your data (Settings → Download my data)
 - delete a child profile, withdraw parental consent (this deletes all child profiles), or delete your whole account
 You may also contact us at [contact email] or complain to the Nigeria Data Protection Commission.
+
+## Quran Lock (optional, Android)
+Quran Lock is off unless a parent turns it on for a child's phone. When it is on, we store:
+- whether it is on or off
+- the time of day the lock starts
+- the apps the parent keeps open during the lock
+- which phone it is turned on for
+- when that phone last checked in
+- the times a parent let the child in early
+- which permission was turned off, if one was (so the parent can be told)
+
+We never store which apps are used or opened, for how long, or anything done in them. The phone checks on the device which app is in front so it knows when to show the Jariya screen, and that is not recorded or sent to us. If a parent chooses email alerts, we send at most one email a day to the parent's account address.
 
 ## Reminders
 Daily goal reminders are scheduled on your phone. No push notification service is used.

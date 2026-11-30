@@ -8,18 +8,18 @@ import 'package:jariya/core/retry.dart';
 import 'package:jariya/features/account/data/auth_service.dart';
 import 'package:jariya/features/account/domain/account_models.dart';
 import 'package:jariya/features/hifz/domain/hifz_models.dart';
-import 'package:jariya/features/today/domain/wird_estimate.dart';
+import 'package:jariya/features/today/domain/daily_portion_estimate.dart';
 import 'package:jariya/features/today/ui/today_screen.dart';
-import 'package:jariya/features/wird/domain/wird_models.dart';
+import 'package:jariya/features/daily_portion/domain/daily_portion_models.dart';
 
 import 'helpers/fakes.dart';
 import 'helpers/test_app.dart';
 
-class _ErrorWirdRepository extends FakeWirdRepository {
+class _ErrorDailyPortionRepository extends FakeDailyPortionRepository {
   @override
-  Future<WirdState> load(String learnerId, String date) async {
+  Future<DailyPortionState> load(String learnerId, String date) async {
     final s = await super.load(learnerId, date);
-    return WirdState(
+    return DailyPortionState(
       settings: s.settings,
       today: s.today,
       streak: s.streak,
@@ -34,15 +34,15 @@ class _FailingReflection extends FakeReflectionRepository {
 }
 
 void main() {
-  FakeWirdRepository wirdWith({
-    WirdUnit unit = WirdUnit.ayahs,
+  FakeDailyPortionRepository dailyPortionWith({
+    DailyPortionUnit unit = DailyPortionUnit.ayahs,
     List<String>? keys = const ['1:1', '1:2', '1:3', '1:4', '1:5'],
-  }) => FakeWirdRepository()
-    ..settings = WirdSettings(unit: unit, amount: 5)
+  }) => FakeDailyPortionRepository()
+    ..settings = DailyPortionSettings(unit: unit, amount: 5)
     ..portionKeys = keys;
 
   Future<List<Override>> overrides({
-    FakeWirdRepository? wird,
+    FakeDailyPortionRepository? dailyPortion,
     FakeAccountRepository? accounts,
     FakeHifzRepository? hifz,
     FakeReflectionRepository? reflection,
@@ -54,7 +54,7 @@ void main() {
         user: const AuthUser(id: 'u1', email: 'a@example.org'),
       ),
       accounts: accounts ?? adultWithProfile(),
-      wird: wird ?? wirdWith(),
+      dailyPortion: dailyPortion ?? dailyPortionWith(),
       hifz: hifz,
       reflection: reflection,
       now: now,
@@ -74,7 +74,7 @@ void main() {
           builder: (_, s) =>
               Text('reader ${s.pathParameters['id']} verse ${s.uri.queryParameters['verse']}'),
         ),
-        GoRoute(path: '/wird', builder: (_, _) => const Text('wird screen')),
+        GoRoute(path: '/daily-portion', builder: (_, _) => const Text('daily portion screen')),
         GoRoute(path: '/learn', builder: (_, _) => const Text('learn screen')),
         GoRoute(path: '/memorize', builder: (_, _) => const Text('memorize screen')),
         GoRoute(path: '/onboarding', builder: (_, _) => const Text('onboarding screen')),
@@ -92,10 +92,10 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('wird card shows the passage, estimate and opens the reader', (tester) async {
+  testWidgets('daily portion card shows the passage, estimate and opens the reader', (tester) async {
     await pumpToday(tester, await overrides());
     expect(find.text('Assalamu alaikum'), findsOneWidget);
-    expect(find.text("TODAY'S WIRD"), findsOneWidget);
+    expect(find.text("TODAY'S DAILY_PORTION"), findsOneWidget);
     expect(find.text('Al-Fatihah 1:1–5'), findsOneWidget);
     expect(find.text('5 ayat left · about 1 minute'), findsOneWidget);
     await tester.tap(find.text('Continue reading'));
@@ -103,21 +103,21 @@ void main() {
     expect(find.text('reader 1 verse 1'), findsOneWidget);
   });
 
-  testWidgets('wird card has an edit action that opens the wird screen', (tester) async {
+  testWidgets('daily portion card has an edit action that opens the daily portion screen', (tester) async {
     await pumpToday(tester, await overrides());
-    final edit = find.byTooltip('Edit daily wird');
+    final edit = find.byTooltip('Edit daily portion');
     expect(edit, findsOneWidget);
     final size = tester.getSize(edit);
     expect(size.width, greaterThanOrEqualTo(44));
     expect(size.height, greaterThanOrEqualTo(44));
     await tester.tap(edit);
     await tester.pumpAndSettle();
-    expect(find.text('wird screen'), findsOneWidget);
+    expect(find.text('daily portion screen'), findsOneWidget);
   });
 
   testWidgets('continue reading goes to the first undone ayah', (tester) async {
-    final wird = wirdWith()..doneKeys.addAll(['1:1', '1:2']);
-    await pumpToday(tester, await overrides(wird: wird));
+    final dailyPortion = dailyPortionWith()..doneKeys.addAll(['1:1', '1:2']);
+    await pumpToday(tester, await overrides(dailyPortion: dailyPortion));
     expect(find.text('3 ayat left · about 1 minute'), findsOneWidget);
     await tester.tap(find.text('Continue reading'));
     await tester.pumpAndSettle();
@@ -125,22 +125,22 @@ void main() {
   });
 
   testWidgets('a finished portion shows the done state', (tester) async {
-    final wird = wirdWith()..doneKeys.addAll(['1:1', '1:2', '1:3', '1:4', '1:5']);
-    await pumpToday(tester, await overrides(wird: wird));
-    expect(find.text("Today's wird is done"), findsOneWidget);
+    final dailyPortion = dailyPortionWith()..doneKeys.addAll(['1:1', '1:2', '1:3', '1:4', '1:5']);
+    await pumpToday(tester, await overrides(dailyPortion: dailyPortion));
+    expect(find.text("Today's daily portion is done"), findsOneWidget);
     expect(find.text('Read more'), findsOneWidget);
     expect(find.text('Continue reading'), findsNothing);
   });
 
   testWidgets('passage title across surahs', (tester) async {
-    final wird = wirdWith(keys: ['1:7', '112:1']);
-    await pumpToday(tester, await overrides(wird: wird));
+    final dailyPortion = dailyPortionWith(keys: ['1:7', '112:1']);
+    await pumpToday(tester, await overrides(dailyPortion: dailyPortion));
     expect(find.text('Al-Fatihah 1:7 – Al-Ikhlas 112:1'), findsOneWidget);
   });
 
   testWidgets('streak card', (tester) async {
-    final wird = wirdWith()..days['2026-11-07'] = 5;
-    await pumpToday(tester, await overrides(wird: wird));
+    final dailyPortion = dailyPortionWith()..days['2026-11-07'] = 5;
+    await pumpToday(tester, await overrides(dailyPortion: dailyPortion));
     expect(find.text('1-day streak'), findsOneWidget);
     expect(find.text('One grace day left this week.'), findsOneWidget);
   });
@@ -149,8 +149,8 @@ void main() {
     tester,
   ) async {
     final handle = tester.ensureSemantics();
-    final wird = wirdWith()..days['2026-11-07'] = 5;
-    await pumpToday(tester, await overrides(wird: wird));
+    final dailyPortion = dailyPortionWith()..days['2026-11-07'] = 5;
+    await pumpToday(tester, await overrides(dailyPortion: dailyPortion));
     final labels = find
         .bySemanticsLabel(RegExp('1-day streak'))
         .evaluate()
@@ -174,15 +174,15 @@ void main() {
   testWidgets('a failing reflection hides only that card', (tester) async {
     await pumpToday(tester, await overrides(reflection: _FailingReflection()));
     expect(find.text('REFLECTION OF THE DAY'), findsNothing);
-    expect(find.text("TODAY'S WIRD"), findsOneWidget);
+    expect(find.text("TODAY'S DAILY_PORTION"), findsOneWidget);
   });
 
   testWidgets('portion error shows the count view with Try again', (tester) async {
     await pumpToday(
       tester,
       await overrides(
-        wird: _ErrorWirdRepository()
-          ..settings = const WirdSettings(unit: WirdUnit.ayahs, amount: 5),
+        dailyPortion: _ErrorDailyPortionRepository()
+          ..settings = const DailyPortionSettings(unit: DailyPortionUnit.ayahs, amount: 5),
       ),
     );
     expect(find.text('0/5'), findsOneWidget);
@@ -191,8 +191,8 @@ void main() {
   });
 
   testWidgets('minutes unit shows the count ring and log buttons', (tester) async {
-    final wird = wirdWith(unit: WirdUnit.minutes, keys: null);
-    await pumpToday(tester, await overrides(wird: wird));
+    final dailyPortion = dailyPortionWith(unit: DailyPortionUnit.minutes, keys: null);
+    await pumpToday(tester, await overrides(dailyPortion: dailyPortion));
     expect(find.text('0/5'), findsOneWidget);
     expect(find.text('Try again'), findsNothing);
     await tester.tap(find.text('+5'));
@@ -200,12 +200,12 @@ void main() {
     expect(find.text('5/5'), findsOneWidget);
   });
 
-  testWidgets('no wird set offers to set one', (tester) async {
-    await pumpToday(tester, await overrides(wird: FakeWirdRepository()));
-    expect(find.text('Set a daily wird'), findsOneWidget);
-    await tester.tap(find.text('Set a daily wird'));
+  testWidgets('no daily portion set offers to set one', (tester) async {
+    await pumpToday(tester, await overrides(dailyPortion: FakeDailyPortionRepository()));
+    expect(find.text('Set a daily portion'), findsOneWidget);
+    await tester.tap(find.text('Set a daily portion'));
     await tester.pumpAndSettle();
-    expect(find.text('wird screen'), findsOneWidget);
+    expect(find.text('daily portion screen'), findsOneWidget);
   });
 
   testWidgets('memorize card shows progress and due count', (tester) async {

@@ -24,11 +24,11 @@ const options = [
 beforeEach(() => jest.mocked(haptics.select).mockClear());
 
 describe('SwiftSheet', () => {
-  it('hosts its children in a scroll view painted with the page colour, edge to edge', async () => {
+  it('hosts its children in a scroll view painted with raised paper, edge to edge', async () => {
     await render(<SwiftSheet testID="sheet"><RNText>inside</RNText></SwiftSheet>);
     expect(screen.getByText('inside')).toBeTruthy();
     const bg = mods(screen.getByTestId('swift-sheet-scroll')).find((m) => m.$type === 'background')!;
-    expect(bg.params[0]).toBe(palette('sand', false).bg);
+    expect(bg.params[0]).toBe(palette('lapis', false).card);
     expect(bg.params[1]).toEqual({ ignoresSafeAreaEdges: 'all' });
   });
 });

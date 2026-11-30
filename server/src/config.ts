@@ -16,6 +16,7 @@ const envSchema = z.object({
   QF_CLIENT_SECRET: z.preprocess(emptyToUndefined, z.string().optional()),
   QF_OAUTH_BASE_URL: z.url().default('https://oauth2.quran.foundation'),
   QF_CONTENT_BASE_URL: z.url().default('https://apis.quran.foundation/content/api/v4'),
+  QF_SEARCH_BASE_URL: z.url().default('https://apis.quran.foundation/search'),
   /** legacy = request the `content` scope; granular = request content.*.read scopes. */
   QF_SCOPE_MODE: z.enum(['legacy', 'granular']).default('legacy'),
   CONTENT_CACHE_TTL_SECONDS: z.coerce
@@ -25,8 +26,6 @@ const envSchema = z.object({
     .max(MAX_CONTENT_CACHE_TTL_SECONDS, 'Cache TTL may not exceed 7 days (QF Developer Terms)')
     .default(24 * 60 * 60),
   CONTENT_CACHE_MAX_ENTRIES: z.coerce.number().int().positive().default(5000),
-
-
   // Supabase (Auth) + Postgres
   /** Direct Postgres connection string (Supabase: Project Settings → Database). */
   DATABASE_URL: z.preprocess(emptyToUndefined, z.string().optional()),
@@ -40,7 +39,7 @@ const envSchema = z.object({
   PUBLIC_BASE_URL: z.url().default('http://localhost:3000'),
   SMTP_URL: z.preprocess(emptyToUndefined, z.string().optional()),
   EMAIL_FROM: z.string().default('Jariya <no-reply@example.org>'),
-  PRIVACY_POLICY_VERSION: z.string().default('2026-11-draft'),
+  PRIVACY_POLICY_VERSION: z.string().default('2026-11-quran-lock'),
 
   RATE_LIMIT_PER_MINUTE: z.coerce.number().int().positive().default(120),
 });

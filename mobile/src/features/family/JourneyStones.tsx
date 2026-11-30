@@ -1,9 +1,11 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { AccessibleText as Text } from '../../ui/AccessibleText';
 import Svg, { Path } from 'react-native-svg';
 import { LEVEL_LABELS, type Level } from '../../api/family';
 import { withAlpha } from '../../theme/contrast';
 import { useJariya } from '../../theme/theme';
 import { Icon } from '../../ui/icons';
+import { MAX_FONT_SCALE } from '../../theme/type';
 
 const STAGES = Object.keys(LEVEL_LABELS) as Level[];
 const RIVER_H = 92;
@@ -65,16 +67,17 @@ export function JourneyStones({ initial, level, disabled, onPick }: Props) {
                 {state === 'done' && <Icon name="check" color={j.bg} size={18} />}
                 {current && (
                   <View style={[styles.core, { backgroundColor: j.accent }]}>
-                    <Text maxFontSizeMultiplier={1.3} style={[styles.initial, { color: j.bg }]}>
+                    <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.initial, { color: j.bg }]}>
                       {initial}
                     </Text>
                   </View>
                 )}
               </View>
             </View>
-            {/* Five narrow columns: capped so the largest sizes do not split words mid-letter. */}
+            {/* Five narrow columns: allow stage names to wrap as Dynamic Type grows. */}
             <Text
-              maxFontSizeMultiplier={2}
+              maxFontSizeMultiplier={MAX_FONT_SCALE}
+              numberOfLines={2}
               style={[
                 styles.label,
                 current
@@ -107,6 +110,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   core: { width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center' },
-  initial: { fontFamily: 'Sora-SemiBold', fontSize: 17 },
-  label: { textAlign: 'center', fontSize: 12, lineHeight: 16 },
+  initial: { fontFamily: 'Inter-SemiBold', fontSize: 17 },
+  label: { textAlign: 'center', fontSize: 12 },
 });

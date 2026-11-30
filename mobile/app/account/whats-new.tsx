@@ -1,12 +1,14 @@
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { AccessibleText as Text } from '../../src/ui/AccessibleText';
 import { copy } from '../../src/copy';
 import { WHATS_NEW } from '../../src/features/account/whatsNew';
 import { useJariya } from '../../src/theme/theme';
 import { type as font } from '../../src/theme/type';
 import { LargeTitle } from '../../src/ui/LargeTitle';
-import { Card } from '../../src/ui/sand/Card';
-import { Column } from '../../src/ui/sand/Column';
+import { Card } from '../../src/ui/primitives/Card';
+import { Column } from '../../src/ui/primitives/Column';
+import { MAX_FONT_SCALE } from '../../src/theme/type';
 
 export default function WhatsNew() {
   const j = useJariya();
@@ -22,16 +24,16 @@ export default function WhatsNew() {
       <Column wide style={styles.stack}>
         {WHATS_NEW.map((section) => (
           <Card key={section.title} style={styles.card}>
-            <Text accessibilityRole="header" maxFontSizeMultiplier={1.3} style={[styles.title, { color: j.ink }]}>
+            <Text accessibilityRole="header" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.title, { color: j.ink }]}>
               {section.title}
             </Text>
             <View style={styles.items}>
               {section.items.map((item) => (
                 <View key={item} style={styles.item}>
-                  <Text maxFontSizeMultiplier={1.3} style={[styles.bullet, { color: j.goldText }]}>
+                  <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.bullet, { color: j.goldText }]}>
                     •
                   </Text>
-                  <Text maxFontSizeMultiplier={1.3} style={[styles.text, { color: j.ink }]}>
+                  <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.text, { color: j.ink }]}>
                     {item}
                   </Text>
                 </View>

@@ -7,7 +7,7 @@ import RootStep from '../../app/session/root';
 import Summary from '../../app/session/summary';
 import { ApiError } from '../../src/api/errors';
 import { localDate } from '../../src/api/dates';
-import { useActiveLearnerId, useChapters, useReflection, useVerses, useWird } from '../../src/api/queries';
+import { useActiveLearnerId, useChapters, useReflection, useVerses, useDailyPortion } from '../../src/api/queries';
 import { useWordRoot } from '../../src/api/roots';
 import { copy } from '../../src/copy';
 import { verseHighlight } from '../../src/features/reader/highlight';
@@ -20,7 +20,7 @@ import { useThemeSettings } from '../../src/theme/settings';
 jest.mock('expo-router', () => ({ router: { replace: jest.fn(), push: jest.fn(), back: jest.fn(), dismissTo: jest.fn() } }));
 jest.mock('../../src/api/queries', () => ({
   useActiveLearnerId: jest.fn(),
-  useWird: jest.fn(),
+  useDailyPortion: jest.fn(),
   useReflection: jest.fn(),
   useVerses: jest.fn(),
   useChapters: jest.fn(),
@@ -59,7 +59,7 @@ beforeEach(() => {
   useThemeSettings.setState({ family: 'noor' });
   useDailySession.setState({ byLearner: {} });
   (useActiveLearnerId as jest.Mock).mockReturnValue('l1');
-  (useWird as jest.Mock).mockReturnValue({ ...ok, data: { today: { completed: false }, portion } });
+  (useDailyPortion as jest.Mock).mockReturnValue({ ...ok, data: { today: { completed: false }, portion } });
   (useSessionRoot as jest.Mock).mockReturnValue({ location: '67:1:2', verseKey: '67:1', isPending: false, unavailable: false });
   (useWordRoot as jest.Mock).mockReturnValue({
     ...ok,
@@ -152,6 +152,7 @@ describe('reflect step', () => {
   it('shows the reflection with its reference, and Next finishes the session', async () => {
     start(['reflect']);
     await render(wrap(<Reflect />));
+    expect(screen.getByTestId('session-reflection-card')).toBeTruthy();
     expect(screen.getByText('ٱللَّهُ لَآ إِلَٰهَ إِلَّا هُوَ')).toBeTruthy();
     expect(screen.getByText(/Al-Baqarah 2:255/)).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: copy.finish }));
@@ -164,7 +165,7 @@ describe('reflect step', () => {
     (useReflection as jest.Mock).mockReturnValue({ isPending: false, data: undefined, error: new ApiError(0, 'offline', 'Offline'), refetch });
     start(['reflect']);
     await render(wrap(<Reflect />));
-    expect(screen.getByText('Offline')).toBeTruthy();
+    expect(screen.getByText(copy.errorReflection)).toBeTruthy();
     await fireEvent.press(screen.getByText('Try again'));
     expect(refetch).toHaveBeenCalled();
     await fireEvent.press(screen.getByRole('button', { name: copy.skip }));
@@ -195,6 +196,7 @@ describe('summary', () => {
     s.complete('l1', 'reflect');
     await render(wrap(<Summary />));
     expect(screen.getByText(copy.sessionDone)).toBeTruthy();
+    expect(screen.getByTestId('session-summary-card')).toBeTruthy();
     expect(screen.getByText('Read 3 ayat')).toBeTruthy();
     expect(screen.getByText('Review: skipped')).toBeTruthy();
     expect(screen.getByText('Root of the day: done')).toBeTruthy();

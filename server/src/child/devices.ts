@@ -1,0 +1,114 @@
+import type { FastifyReply, FastifyRequest } from 'fastify';
+import type { AuthAdmin } from '../account/routes.js';
+import type { Db } from '../db/db.js';
+
+/** Set on requests that come from a signed-in child device (see childGuard). */
+export interface ChildPrincipal {
+  deviceId: string;
+  learnerId: string;
+}
+
+declare module 'fastify' {
+  interface FastifyRequest {
+    child: ChildPrincipal | null;
+  }
+}
+
+export const MAX_DEVICES_PER_CHILD = 3;
+export const PAIRING_TTL_MINUTES = 10;
+export const MAX_FAILED_TRIES = 5;
+export const LOCK_MINUTES = 15;
+
+/**
+ * Marks matching devices revoked (takes effect on their next request) and removes their hidden
+ * login users, best effort. Scope: every device of an account, or of one learner.
+ */
+export async function revokeDevices(
+  db: Db,
+  authAdmin: AuthAdmin,
+  scope: { accountId?: string; learnerId?: string; deviceId?: string },
+  now: Date,
+): Promise<number> {
+  const rows = await db.asService(async (q) => {
+    const { rows } = await q.query<{ id: string; auth_user_id: string }>(
+      `update child_devices set revoked_at = $4
+        where revoked_at is null
+          and ($1::uuid is null or parent_account_id = $1)
+          and ($2::uuid is null or learner_id = $2)
+          and ($3::uuid is null or id = $3)
+        returning id, auth_user_id`,
+      [scope.accountId ?? null, scope.learnerId ?? null, scope.deviceId ?? null, now],
+    );
+    // A revoked phone can no longer be the Quran Lock device.
+    if (rows.length > 0) {
+      await q.query(
+        'update quran_lock_settings set device_id = null, updated_at = $2 where device_id = any($1::uuid[])',
+        [rows.map((r) => r.id), now],
+      );
+    }
+    return rows;
+  });
+  await Promise.allSettled(rows.map((r) => authAdmin.deleteUser(r.auth_user_id)));
+  return rows.length;
+}
+
+/** Routes a child device may call. The learner in the path must be the device's own learner. */
+const LEARNER_AREAS =
+  /^\/v1\/learners\/([0-9a-f-]{36})\/(daily-portion|hifz|reading|plans|vocab|habits|reviews|profile|lessons|quran-lessons|grammar|word-path|settings|quran-lock)(\/.*)?$/i;
+const OPEN_PATHS = new Set(['/v1/me', '/v1/algorithm-version', '/v1/lessons']);
+
+export function childMayCall(method: string, path: string, learnerId: string): boolean {
+  if (method === 'POST' && path === '/v1/child/sign-out') return true;
+  if (method === 'GET' && OPEN_PATHS.has(path)) return true;
+  const m = LEARNER_AREAS.exec(path);
+  return !!m && m[1]!.toLowerCase() === learnerId.toLowerCase();
+}
+
+const unauthorized = (reply: FastifyReply, message: string) =>
+  reply.status(401).send({ error: { code: 'unauthorized', message } });
+
+/**
+ * preHandler for the signed-in scope. A normal account passes through. A child device user is
+ * looked up (revoked or unknown devices get 401, so "Sign out" is instant), acts as its parent's
+ * account for the existing progress routes, and may only reach the allow-listed routes for its
+ * own learner.
+ */
+export function childGuard(db: Db, now: () => Date) {
+  return async (req: FastifyRequest, reply: FastifyReply) => {
+    req.child = null;
+    if (!req.user) return;
+    const device = await db.asService(async (q) => {
+      const { rows } = await q.query<{
+        id: string;
+        learner_id: string | null;
+        parent_account_id: string | null;
+        revoked_at: Date | null;
+        last_seen_at: Date | null;
+      }>(
+        `select id, learner_id, parent_account_id, revoked_at, last_seen_at
+           from child_devices where auth_user_id = $1`,
+        [req.user!.id],
+      );
+      return rows[0] ?? null;
+    });
+    if (!device) return; // an ordinary account
+    if (device.revoked_at || !device.learner_id || !device.parent_account_id)
+      return unauthorized(reply, 'This device was signed out');
+
+    const path = req.url.split('?')[0]!;
+    if (!childMayCall(req.method, path, device.learner_id)) {
+      return reply.status(403).send({
+        error: { code: 'forbidden', message: 'This is not available on a child profile' },
+      });
+    }
+    req.child = { deviceId: device.id, learnerId: device.learner_id };
+    req.user = { id: device.parent_account_id, email: null };
+
+    const t = now();
+    if (!device.last_seen_at || t.getTime() - device.last_seen_at.getTime() > 5 * 60_000) {
+      await db.asService((q) =>
+        q.query('update child_devices set last_seen_at = $2 where id = $1', [device.id, t]),
+      );
+    }
+  };
+}

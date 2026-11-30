@@ -59,7 +59,7 @@ export function lessonBadges(catalog: LessonCatalog, completed: ReadonlySet<stri
   return badges;
 }
 
-/** Badge keys earned from a wird streak. */
+/** Badge keys earned from a daily portion streak. */
 export function streakBadges(current: number): string[] {
   return [3, 7, 30, 100].filter((n) => current >= n).map((n) => `streak_${n}`);
 }

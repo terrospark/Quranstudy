@@ -1,4 +1,5 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { useJariya } from '../../theme/theme';
 import { parseMarkdown } from './markdown';
 
@@ -39,8 +40,8 @@ export function Markdown({ source }: { source: string }) {
 
 const styles = StyleSheet.create({
   wrap: { gap: 8 },
-  h1: { fontFamily: 'Sora-SemiBold', fontSize: 22, lineHeight: 30 },
-  h2: { fontFamily: 'Sora-SemiBold', fontSize: 17, lineHeight: 24, marginTop: 12 },
+  h1: { fontFamily: 'Fraunces-SemiBold', fontSize: 22, lineHeight: 30 },
+  h2: { fontFamily: 'Fraunces-SemiBold', fontSize: 18, lineHeight: 25, marginTop: 12 },
   body: { fontFamily: 'Inter-Regular', fontSize: 15, lineHeight: 22 },
   li: { flexDirection: 'row', gap: 8, paddingLeft: 8 },
   liText: { flex: 1 },

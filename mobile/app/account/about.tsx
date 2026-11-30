@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { AccessibleText as Text } from '../../src/ui/AccessibleText';
 import { CREDITS_MD } from '../../src/features/account/content';
 import { Markdown } from '../../src/features/account/Markdown';
 import { useJariya } from '../../src/theme/theme';

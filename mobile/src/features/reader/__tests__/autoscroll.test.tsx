@@ -215,3 +215,41 @@ describe('polish', () => {
     expect(scrollToOffset).toHaveBeenCalled();
   });
 });
+
+describe('opening the reader at the ayah that is already playing', () => {
+  // The list opens at that ayah by itself. A second, animated scroll to the same ayah while the
+  // list is still measuring its rows left the word tiles drawn over one another.
+  it('leaves the opening position to the list and holds word-following while it settles', async () => {
+    usePlayer.setState({ verseKey: '1:3', playing: true });
+    scrollToIndex.mockReset();
+    scrollToOffset.mockReset();
+    await renderHook(() => {
+      const h = useAutoScroll<unknown>(1, keys, 52, 100, undefined, 2);
+      h.list.current = fakeList;
+      return h;
+    });
+    expect(scrollToIndex).not.toHaveBeenCalled();
+    await act(async () => reportRow({ y: 700, height: 60 }));
+    expect(scrollToOffset).not.toHaveBeenCalled();
+  });
+
+  it('follows as usual once the recitation moves to the next ayah', async () => {
+    usePlayer.setState({ verseKey: '1:2', playing: true });
+    scrollToIndex.mockReset();
+    const hook = await renderHook(() => useAutoScroll<unknown>(1, keys, 52, 100, undefined, 1));
+    hook.result.current.list.current = fakeList;
+    await act(async () => usePlayer.setState({ verseKey: '1:3' }));
+    expect(scrollToIndex).toHaveBeenCalledWith({ index: 2, viewPosition: 0, viewOffset: -AYAH_AT, animated: true });
+  });
+
+  it('still scrolls when the reader opened somewhere else', async () => {
+    usePlayer.setState({ verseKey: '1:3', playing: true });
+    scrollToIndex.mockReset();
+    await renderHook(() => {
+      const h = useAutoScroll<unknown>(1, keys, 52, 100, undefined, 0);
+      h.list.current = fakeList;
+      return h;
+    });
+    expect(scrollToIndex).toHaveBeenCalledWith({ index: 2, viewPosition: 0, viewOffset: -AYAH_AT, animated: true });
+  });
+});

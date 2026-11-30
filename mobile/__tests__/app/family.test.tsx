@@ -4,7 +4,7 @@ import { router } from 'expo-router';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import Family from '../../app/family/index';
 import { useTarget } from '../../src/api/hifz';
-import { useActiveLearnerId, useChapters, useMe, useWird } from '../../src/api/queries';
+import { useActiveLearnerId, useChapters, useMe, useDailyPortion } from '../../src/api/queries';
 import type { Me } from '../../src/api/types';
 import { usePlayer } from '../../src/audio/player';
 import { haptics } from '../../src/haptics';
@@ -18,7 +18,7 @@ jest.mock('../../src/api/queries', () => ({
   useActiveLearnerId: jest.fn(),
   useChapters: jest.fn(),
   useMe: jest.fn(),
-  useWird: jest.fn(),
+  useDailyPortion: jest.fn(),
 }));
 jest.mock('../../src/api/hifz', () => ({
   ...jest.requireActual('../../src/api/hifz'),
@@ -71,7 +71,7 @@ beforeEach(() => {
   (useMe as jest.Mock).mockReturnValue(query({ data: me }));
   (useActiveLearnerId as jest.Mock).mockReturnValue('l1');
   (useChapters as jest.Mock).mockReturnValue(query({ data: [] }));
-  (useWird as jest.Mock).mockImplementation((id: string) =>
+  (useDailyPortion as jest.Mock).mockImplementation((id: string) =>
     query({ data: { streak: { current: id === 'l1' ? 5 : 2, longest: 9, graceAvailable: false, graceUsedOn: null } } }),
   );
   (useTarget as jest.Mock).mockImplementation((id: string) =>
@@ -99,7 +99,7 @@ describe('Family tab', () => {
     expect(screen.getByText('5 days flowing')).toBeTruthy();
     expect(screen.getByText('2 days flowing')).toBeTruthy();
     expect(screen.getByText('Juz 30 · 3 / 564 ayat')).toBeTruthy();
-    expect(screen.getByText('Coming in the next update')).toBeTruthy();
+    expect(screen.getByText('Quranic Arabic Lessons')).toBeTruthy();
   });
 
   it('switches the learner and stops a playing player', async () => {
@@ -119,7 +119,21 @@ describe('Family tab', () => {
 
   it('opens the add sheet', async () => {
     await render(wrap(<Family />));
-    await fireEvent.press(screen.getByRole('button', { name: 'Add a child' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Add family profile' }));
+    expect(router.push).toHaveBeenCalledWith('/family/add');
+  });
+
+  it('offers no way to add a family profile to an account without a child', async () => {
+    (useMe as jest.Mock).mockReturnValue(query({ data: { ...me, learners: [me.learners[0]] } }));
+    await render(wrap(<Family />));
+    expect(screen.getByText('Aisha')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Add family profile' })).toBeNull();
+  });
+
+  it('lets an account with no profile at all add its first one', async () => {
+    (useMe as jest.Mock).mockReturnValue(query({ data: { account: { ...me.account, role: 'parent' }, learners: [] } }));
+    await render(wrap(<Family />));
+    await fireEvent.press(screen.getByRole('button', { name: 'Add family profile' }));
     expect(router.push).toHaveBeenCalledWith('/family/add');
   });
 

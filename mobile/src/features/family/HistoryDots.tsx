@@ -1,11 +1,12 @@
-import { StyleSheet, Text, View } from 'react-native';
-import type { WirdDay } from '../../api/family';
+import { StyleSheet, View } from 'react-native';
+import { AccessibleText as Text } from '../../ui/AccessibleText';
+import type { DailyPortionDay } from '../../api/family';
 import { copy } from '../../copy';
 import { useJariya } from '../../theme/theme';
 import { Drops } from '../river/WeekDrops';
 
 interface Props {
-  days: WirdDay[];
+  days: DailyPortionDay[];
   current: number | null;
   longest: number | null;
 }

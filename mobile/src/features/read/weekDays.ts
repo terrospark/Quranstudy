@@ -1,5 +1,5 @@
 import { localDate } from '../../api/dates';
-import type { WirdDay } from '../../api/family';
+import type { DailyPortionDay } from '../../api/family';
 
 export type WeekDay = { date: string; status: 'done' | 'today' | 'rest' | 'missed'; letter: string; name: string };
 
@@ -9,7 +9,7 @@ const shift = (iso: string, n: number) => {
 };
 
 /** The last seven days ending today, oldest first, as the stats strip's week circles. */
-export function weekDays(history: WirdDay[] | undefined, today = localDate()): WeekDay[] {
+export function weekDays(history: DailyPortionDay[] | undefined, today = localDate()): WeekDay[] {
   const byDate = new Map((history ?? []).map((d) => [d.date, d.status]));
   return Array.from({ length: 7 }, (_, i) => {
     const d = shift(today, i - 6);

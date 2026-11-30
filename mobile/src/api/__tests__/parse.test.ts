@@ -1,10 +1,14 @@
 import {
   parseAyahAudio,
+  parseChapterAudio,
+  parseChapterReciter,
+  parseAlQuranCloudReciter,
+  parseMp3QuranReciter,
   parseHifzSummary,
   parseMe,
   parseVerse,
   parseVersePage,
-  parseWird,
+  parseDailyPortion,
   parseWord,
 } from '../parse';
 
@@ -24,17 +28,131 @@ describe('parseAyahAudio', () => {
   });
 });
 
-describe('parseWird', () => {
+describe('chapter recitation parsing', () => {
+  it('parses chapter-reciter resources with their nested style label', () => {
+    expect(
+      parseChapterReciter({
+        id: 97,
+        name: 'Yasser ad-Dussary',
+        style: { name: 'Murattal' },
+      }),
+    ).toEqual({
+      id: 97,
+      name: 'Yasser ad-Dussary',
+      style: 'Murattal',
+      kind: 'chapter',
+      source: 'qf',
+    });
+  });
+
+  it('parses an AlQuranCloud audio edition as a source-qualified string ID', () => {
+    expect(parseAlQuranCloudReciter({ id: 'ar.abdullahbasfar', name: 'Abdullah Basfar' })).toEqual({
+      id: 'ar.abdullahbasfar',
+      name: 'Abdullah Basfar',
+      style: null,
+      kind: 'ayah',
+      source: 'alquranCloud',
+    });
+  });
+
+  it('parses an mp3quran.net read as a whole-surah reciter, falling back to the Arabic name', () => {
+    expect(parseMp3QuranReciter({ id: 5, name: 'Ahmad Al-Ajmy', arabic_name: 'أحمد العجمي', style: 'Murattal' })).toEqual({
+      id: 5, name: 'Ahmad Al-Ajmy', style: 'Murattal', kind: 'chapter', source: 'mp3quran',
+    });
+    expect(parseMp3QuranReciter({ id: 9, name: '', arabic_name: 'أحمد العجمي' })).toMatchObject({ name: 'أحمد العجمي', style: null });
+  });
+
+  it('maps one chapter audio URL to valid per-ayah absolute intervals', () => {
+    const audio = parseChapterAudio({
+      audio_file: {
+        audio_url: 'https://audio.example/surah-2.mp3',
+        timestamps: [
+          { verse_key: '2:1', timestamp_from: 1200, timestamp_to: 3400, segments: [[1, 1300, 1900]] },
+          { verse_key: '2:2', timestamp_from: 3500, timestamp_to: 5600, segments: [[1, 3510, 4000]] },
+          { verse_key: 'bad', timestamp_from: 0, timestamp_to: 100, segments: [] },
+          { verse_key: '2:3', timestamp_from: 700, timestamp_to: 600, segments: [] },
+        ],
+      },
+    });
+    expect(audio).toEqual([
+      {
+        verseKey: '2:1',
+        url: 'https://audio.example/surah-2.mp3',
+        startMs: 1200,
+        endMs: 3400,
+        segments: [{ position: 1, startMs: 1300, endMs: 1900 }],
+      },
+      {
+        verseKey: '2:2',
+        url: 'https://audio.example/surah-2.mp3',
+        startMs: 3500,
+        endMs: 5600,
+        segments: [{ position: 1, startMs: 3510, endMs: 4000 }],
+      },
+    ]);
+  });
+
+  it('rejects relative chapter-audio URLs', () => {
+    expect(parseChapterAudio({ audio_file: { audio_url: '/surah.mp3', timestamps: [] } })).toEqual([]);
+    // An untimed recording plays as one stretch for the whole surah.
+    expect(parseChapterAudio({ audio_file: { chapter_id: 2, audio_url: 'https://x/002.mp3', timestamps: [] } })).toEqual([
+      { verseKey: '2:1', url: 'https://x/002.mp3', segments: [] },
+    ]);
+  });
+
+  it('repairs an ayah that repeats the previous ayah\'s times, and skips one left with no room', () => {
+    const audio = parseChapterAudio({
+      audio_file: {
+        audio_url: 'https://x/013.mp3',
+        timestamps: [
+          { verse_key: '13:1', timestamp_from: 0, timestamp_to: 35210, segments: [[1, 0, 5940], [2, 5940, 33805]] },
+          { verse_key: '13:2', timestamp_from: 0, timestamp_to: 35210, segments: [[1, 35210, 36130], [2, 36130, 63395]] },
+          { verse_key: '13:3', timestamp_from: 35210, timestamp_to: 63761, segments: [[1, 35210, 36375]] },
+          { verse_key: '13:4', timestamp_from: 63762, timestamp_to: 101995, segments: [[1, 63762, 70000]] },
+        ],
+      },
+    });
+    expect(audio.map((a) => [a.verseKey, a.startMs, a.endMs])).toEqual([
+      ['13:1', 0, 35210],
+      ['13:2', 35210, 63395],
+      ['13:4', 63762, 101995],
+    ]);
+    // Every ayah starts after the one before it, so playback never jumps backwards.
+    audio.slice(1).forEach((a, i) => expect(a.startMs!).toBeGreaterThanOrEqual(audio[i]!.endMs! - 500));
+  });
+
+  it('trims a word that reaches back before its ayah and drops zero-length and stray words', () => {
+    const [ayah] = parseChapterAudio({
+      audio_file: {
+        audio_url: 'https://x/012.mp3',
+        timestamps: [
+          {
+            verse_key: '12:53',
+            timestamp_from: 1034790,
+            timestamp_to: 1058930,
+            segments: [[1, 1020230, 1037752], [2, 1037752, 1037752], [3, 1038695, 1040050], [4, 2000000, 2000500], [5, 1040050]],
+          },
+        ],
+      },
+    });
+    expect(ayah!.segments).toEqual([
+      { position: 1, startMs: 1034790, endMs: 1037752 },
+      { position: 3, startMs: 1038695, endMs: 1040050 },
+    ]);
+  });
+});
+
+describe('parseDailyPortion', () => {
   it('defaults an empty payload', () => {
-    const w = parseWird({});
+    const w = parseDailyPortion({});
     expect(w.portion).toBeNull();
     expect(w.settings).toBeNull();
     expect(w.streak).toEqual({ current: 0, longest: 0, graceAvailable: true, graceUsedOn: null });
-    expect(parseWird('junk').portion).toBeNull();
+    expect(parseDailyPortion('junk').portion).toBeNull();
   });
 
   it('parses a portion', () => {
-    const w = parseWird({
+    const w = parseDailyPortion({
       settings: { unit: 'pages', amount: 2 },
       portion: { from: '1:1', to: '1:3', keys: ['1:1', '1:2', '1:3'], total: 3, done: ['1:1'], remaining: 2 },
       portion_error: 'content_unavailable',
@@ -104,6 +222,22 @@ describe('parseVerse', () => {
     expect(w.audioUrl).toBe('https://verses.quran.com/wbw/036_052_007.mp3');
   });
 
+  it('preserves QCF V2 glyph code and v2_page byte-for-byte without touching textUthmani', () => {
+    const w = parseWord({
+      position: 1,
+      char_type_name: 'word',
+      text_uthmani: 'بِسْمِ',
+      code_v2: 'ﱁ',
+      v2_page: 1,
+      page_number: 1,
+      line_number: 2,
+      location: '1:1:1',
+    });
+    expect(w.textUthmani).toBe('بِسْمِ');
+    expect(w.codeV2).toBe('ﱁ');
+    expect(w.v2Page).toBe(1);
+  });
+
   it('parses pagination with defaults', () => {
     const p = parseVersePage({ verses: [fixture], pagination: { current_page: 1, next_page: 2, total_pages: 3 } });
     expect(p.verses).toHaveLength(1);
@@ -143,15 +277,48 @@ describe('parseHifzSummary', () => {
 });
 
 describe('parseWord script text', () => {
-  it('keeps the IndoPak spelling beside the Uthmani one', () => {
-    const w = parseWord({ position: 1, char_type_name: 'word', text_uthmani: 'بِسْمِ', text_indopak: 'بِسۡمِ', location: '1:1:1' });
+  it('keeps the script spellings beside the Uthmani one', () => {
+    const w = parseWord({ position: 1, char_type_name: 'word', text_uthmani: 'بِسْمِ', text_uthmani_tajweed: '<rule class=ham_wasl>ٱ</rule>للَّهِ', text_imlaei: 'بِسْمِ', text_indopak: 'بِسۡمِ', location: '1:1:1' });
     expect(w.textUthmani).toBe('بِسْمِ');
+    expect(w.textImlaei).toBe('بِسْمِ');
     expect(w.textIndopak).toBe('بِسۡمِ');
+    expect(w.textTajweed).toBe('<rule class=ham_wasl>ٱ</rule>للَّهِ');
   });
 
-  it('falls back to the Uthmani spelling when there is no IndoPak text', () => {
+  it('falls back to the Uthmani spelling when a script text is absent', () => {
+    expect(parseWord({ position: 1, text_uthmani: 'بِسْمِ' }).textImlaei).toBe('بِسْمِ');
     expect(parseWord({ position: 1, text_uthmani: 'بِسْمِ' }).textIndopak).toBe('بِسْمِ');
+    expect(parseWord({}).textImlaei).toBe('');
     expect(parseWord({}).textIndopak).toBe('');
   });
-});
 
+  // quran.com web puts these four words one line too early (2:181:5 on 14, 8:6:10 on 11,
+  // 29:33:11 on 5, 36:52:10 on 12). Measured against the QCF V2 page fonts that makes the line
+  // 17.1–18.2em wide while the next one is 13.3–14.1em; on the following line both are 15.5–15.8em,
+  // a full printed line. The authenticated feed already has them on the following line.
+  it('keeps the feed line number for the four words quran.com web places one line too early', () => {
+    const feed = [
+      ['2:181:5', 15],
+      ['8:6:10', 12],
+      ['29:33:11', 6],
+      ['36:52:10', 13],
+    ] as const;
+    for (const [location, line] of feed) {
+      expect(parseWord({ location, line_number: line }).lineNumber).toBe(line);
+    }
+  });
+
+  it('moves the 84:21:7 verse-end marker onto the line of the word it closes', () => {
+    // Both quran.com feeds can put it on line 13 although 84:21:6 is on 14 (reading order runs backwards).
+    expect(parseWord({ location: '84:21:7', line_number: 13 }).lineNumber).toBe(14);
+    expect(parseWord({ location: '84:21:7', line_number: 14 }).lineNumber).toBe(14);
+  });
+
+  it('leaves the feed line alone on another print, where the Madani correction does not apply', () => {
+    expect(parseWord({ location: '84:21:7', line_number: 13 }, false).lineNumber).toBe(13);
+  });
+
+  it('keeps the feed line number for every other word', () => {
+    expect(parseWord({ location: '1:1:1', line_number: 2 }).lineNumber).toBe(2);
+  });
+});

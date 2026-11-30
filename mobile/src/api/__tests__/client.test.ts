@@ -58,6 +58,21 @@ describe('api()', () => {
     expect(resetSignedOutState).toHaveBeenCalledTimes(1);
   });
 
+  it('a wrong parent PIN (401 wrong_pin) is an error to show, not a lost session', async () => {
+    fetchMock.mockResolvedValue(
+      reply(401, { error: { code: 'wrong_pin', message: 'Wrong parent PIN' } }),
+    );
+    await expect(api('/v1/learners/l1/quran-lock', { method: 'PUT', body: {} })).rejects.toMatchObject({
+      status: 401,
+      code: 'wrong_pin',
+      message: 'Wrong parent PIN',
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(auth.refreshSession).not.toHaveBeenCalled();
+    expect(auth.signOut).not.toHaveBeenCalled();
+    expect(resetSignedOutState).not.toHaveBeenCalled();
+  });
+
   it('signs out once when the refresh token is rejected (400)', async () => {
     auth.refreshSession.mockResolvedValue({
       data: { session: null },

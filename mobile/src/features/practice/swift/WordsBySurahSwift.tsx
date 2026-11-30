@@ -1,7 +1,7 @@
 import { HStack, Spacer, Text, VStack } from '@expo/ui/swift-ui';
 import { accessibilityAddTraits, foregroundStyle } from '@expo/ui/swift-ui/modifiers';
 import { copy } from '../../../copy';
-import { StarBadgeSwift } from '../../../screens/read/ContinueSwift';
+import { SwiftNumberMark } from '../../../ui/swift';
 import { useJariya } from '../../../theme/theme';
 import { SwiftButton, SwiftCard, SwiftIconButton, SwiftPage, SwiftStepper, swiftFont } from '../../../ui/swift';
 import { relativeDay } from '../../read/relativeDay';
@@ -29,7 +29,7 @@ export function WordsBySurahSwift() {
             return (
               <SwiftCard key={r.read.chapter} compact selected={r.selected} onPress={r.choose} label={`${r.name}, ${line}`}>
                 <HStack spacing={14} alignment="center">
-                  <StarBadgeSwift n={r.read.chapter} size={34} />
+                  <SwiftNumberMark n={r.read.chapter} />
                   <VStack alignment="leading" spacing={2}>
                     <Text modifiers={[swiftFont('uiSemiBold', 16), foregroundStyle(j.ink)]}>{r.name}</Text>
                     <Text modifiers={[swiftFont('ui', 13), foregroundStyle(j.soft)]}>{line}</Text>

@@ -17,7 +17,7 @@
 - Contrast ≥ 4.5:1 for text and ≥ 3:1 for UI, in light and dark, for every palette family (`noor`, `nightGold`, `sand`).
 - No spinners; Quran text never animates, blurs or glows; every screen keeps its retry card; Reduce Motion is respected.
 - Glass (either path) is off when `useGlassOn()` is false.
-- Copy lives in `mobile/src/copy.ts` and never says "wird".
+- Copy lives in `mobile/src/copy.ts` and never says "daily portion".
 - In `mobile/`, never run `prettier --write` on existing files.
 - Navigation: `router.dismissTo('/(tabs)/today')` rather than `replace`; moved files keep their URLs (`/search` must still resolve).
 - Tests: RNTL v14 — `await render(...)`, `await fireEvent...`; `src/test-utils/waitFor.ts` (`until`) for async; `localDate()` not a hard-coded date.

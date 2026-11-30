@@ -7,7 +7,7 @@ import { useJariya } from '../../theme/theme';
 import { SwiftCard, swiftFont } from '../../ui/swift';
 
 interface RowProps {
-  icon: 'book' | 'mic.fill' | 'sparkles' | 'magnifyingglass';
+  icon: 'book' | 'mic.fill' | 'magnifyingglass' | 'star';
   title: string;
   subtitle?: string;
   onPress: () => void;
@@ -18,7 +18,7 @@ function PracticeRow({ icon, title, subtitle, onPress }: RowProps) {
   return (
     <SwiftCard onPress={onPress} label={subtitle ? `${title}, ${subtitle}` : title}>
       <HStack spacing={14} alignment="center">
-        <Image systemName={icon} size={20} color={j.tealGraphic} />
+        <Image systemName={icon} size={20} color={j.ink} />
         <VStack alignment="leading" spacing={2}>
           <Text modifiers={[swiftFont('uiSemiBold', 16), foregroundStyle(j.ink)]}>{title}</Text>
           {subtitle ? <Text modifiers={[swiftFont('ui', 13), foregroundStyle(j.soft)]}>{subtitle}</Text> : null}
@@ -35,10 +35,11 @@ interface Props {
   onAudio: () => void;
   onReview: () => void;
   onWordsBySurah: () => void;
+  onWordPath: () => void;
 }
 
-/** The Words card, then Audio questions / Review and strengthen / Words by surah (spec §6.5). */
-export function PracticeListSwift({ summary, dueCount, onWords, onAudio, onReview, onWordsBySurah }: Props) {
+/** The Words card, then the same four ways to practise as the React Native rows: Word path, Words by surah, Audio questions, Review. */
+export function PracticeListSwift({ summary, dueCount, onWords, onAudio, onReview, onWordsBySurah, onWordPath }: Props) {
   const j = useJariya();
   const mastered = summary?.coverage.mastered ?? 0;
   const learning = summary?.coverage.learning ?? 0;
@@ -57,9 +58,9 @@ export function PracticeListSwift({ summary, dueCount, onWords, onAudio, onRevie
         label={wordsLine ? `${copy.wordsCardTitle}, ${wordsLine}` : copy.wordsCardTitle}
       >
         <HStack spacing={14} alignment="center">
-          <Image systemName="book" size={20} color={j.tealGraphic} />
+          <Image systemName="book" size={20} color={j.ink} />
           <VStack alignment="leading" spacing={4}>
-            <Text modifiers={[swiftFont('uiSemiBold', 16), foregroundStyle(j.ink)]}>{copy.wordsCardTitle}</Text>
+            <Text modifiers={[swiftFont('uiSemiBold', 18), foregroundStyle(j.ink)]}>{copy.wordsCardTitle}</Text>
             {wordsLine ? <Text modifiers={[swiftFont('ui', 13), foregroundStyle(j.soft)]}>{wordsLine}</Text> : null}
             {summary ? (
               <RNHostView matchContents>
@@ -67,10 +68,11 @@ export function PracticeListSwift({ summary, dueCount, onWords, onAudio, onRevie
                   accessible
                   accessibilityRole="progressbar"
                   accessibilityLabel={copy.wordsCoverageBarLabel(masteredWidth, learningWidth, newWidth)}
-                  style={{ width: 260, height: 8, flexDirection: 'row', overflow: 'hidden', borderRadius: 4 }}
+                  accessibilityValue={{ min: 0, max: summary.total, now: summary.mastered + summary.learning }}
+                  style={{ width: 260, height: 4, flexDirection: 'row', overflow: 'hidden', borderRadius: 2 }}
                 >
-                  <View style={{ width: `${masteredWidth * 100}%`, backgroundColor: j.teal }} />
-                  <View style={{ width: `${learningWidth * 100}%`, backgroundColor: j.gold }} />
+                  <View style={{ width: `${masteredWidth * 100}%`, backgroundColor: j.accent }} />
+                  <View style={{ width: `${learningWidth * 100}%`, backgroundColor: j.soft }} />
                   <View style={{ width: `${newWidth * 100}%`, backgroundColor: j.outline }} />
                 </View>
               </RNHostView>
@@ -78,10 +80,20 @@ export function PracticeListSwift({ summary, dueCount, onWords, onAudio, onRevie
           </VStack>
         </HStack>
       </SwiftCard>
-      <Text modifiers={[swiftFont('uiMedium', 14), foregroundStyle(j.soft)]}>{copy.practiceSectionLabel}</Text>
-      <PracticeRow icon="mic.fill" title={copy.audioQuestions} onPress={onAudio} />
-      <PracticeRow icon="sparkles" title={copy.reviewAndStrengthen} subtitle={dueCount > 0 ? copy.dueCount(dueCount) : undefined} onPress={onReview} />
-      <PracticeRow icon="magnifyingglass" title={copy.wordsBySurah} onPress={onWordsBySurah} />
+      <Text modifiers={[swiftFont('uiMedium', 13), foregroundStyle(j.soft)]}>{copy.practiceSectionLabel}</Text>
+      <HStack spacing={10}>
+        <PracticeRow icon="book" title={copy.wordPathTitle} subtitle={copy.wordPathSubtitle} onPress={onWordPath} />
+        <PracticeRow icon="magnifyingglass" title={copy.wordsBySurah} onPress={onWordsBySurah} />
+      </HStack>
+      <HStack spacing={10}>
+        <PracticeRow icon="mic.fill" title={copy.audioQuestions} onPress={onAudio} />
+        <PracticeRow
+          icon="star"
+          title={copy.reviewAndStrengthen}
+          subtitle={dueCount > 0 ? copy.dueCount(dueCount) : undefined}
+          onPress={onReview}
+        />
+      </HStack>
     </VStack>
   );
 }

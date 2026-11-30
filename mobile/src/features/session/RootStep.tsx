@@ -1,9 +1,10 @@
 import { router } from 'expo-router';
 import { useEffect, useRef } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { localDate } from '../../api/dates';
-import { useActiveLearnerId, useWird } from '../../api/queries';
+import { useActiveLearnerId, useDailyPortion } from '../../api/queries';
 import { useWordRoot } from '../../api/roots';
 import { copy } from '../../copy';
 import { useDailySession } from '../../state/dailySession';
@@ -23,23 +24,23 @@ export function RootStep() {
   useStepGuard('root');
   const active = useSessionBarVisible('root');
   const learnerId = useActiveLearnerId();
-  const wird = useWird(learnerId);
-  const root = useSessionRoot(wird.data?.portion ?? null);
+  const dailyPortion = useDailyPortion(learnerId);
+  const root = useSessionRoot(dailyPortion.data?.portion ?? null);
   const word = useWordRoot(root.location ?? '');
 
   // No root to show (not imported, a lookup failed, or no word qualified): skip without a word of error.
-  const stuck = !wird.isPending && (root.unavailable || (!!root.location && !!word.error));
+  const stuck = !dailyPortion.isPending && (root.unavailable || (!!root.location && !!word.error));
   const left = useRef(false);
   useEffect(() => {
     if (!stuck || !active || !learnerId || left.current) return;
     left.current = true;
     useDailySession.getState().complete(learnerId, 'root');
-    goNext(learnerId, localDate(), { readRoute: '/reader/1', goalMet: !!wird.data?.today.completed });
-  }, [stuck, active, learnerId, wird.data]);
+    goNext(learnerId, localDate(), { readRoute: '/reader/1', goalMet: !!dailyPortion.data?.today.completed });
+  }, [stuck, active, learnerId, dailyPortion.data]);
 
   const info = word.data?.root ?? null;
   let body;
-  if (wird.isPending || root.isPending || !root.location || word.isPending || !info) {
+  if (dailyPortion.isPending || root.isPending || !root.location || word.isPending || !info) {
     body = <Shimmer width="100%" height={220} radius={20} />;
   } else {
     body = (
@@ -47,7 +48,7 @@ export function RootStep() {
         <View style={[styles.card, { borderColor: j.outline }]}>
           <RootAyahRow location={root.location} verseKey={root.verseKey ?? ''} />
         </View>
-        <Text style={[styles.letters, { color: j.ink }]}>{info.letters.split('').join(' ')}</Text>
+        <Text accessibilityLanguage="ar" style={[styles.letters, { color: j.ink }]}>{info.letters.split('').join(' ')}</Text>
         {info.meaning.length > 0 && (
           <Text style={[sheet.rowText, { color: j.ink }]}>{copy.rootMeaning(info.meaning)}</Text>
         )}

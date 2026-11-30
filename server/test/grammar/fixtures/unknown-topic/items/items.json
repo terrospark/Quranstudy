@@ -1,0 +1,14 @@
+[
+  {
+    "id": "nope.01",
+    "topic": "nope",
+    "prompt": "Pick one.",
+    "explanation": "Because.",
+    "source": {
+      "kind": "invented"
+    },
+    "type": "multiple_choice",
+    "options": ["a", "b", "c"],
+    "answer": 1
+  }
+]

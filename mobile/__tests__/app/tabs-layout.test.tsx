@@ -8,7 +8,7 @@ import {
   type ReactNode,
 } from "react";
 import { isLiquidGlassAvailable } from "expo-glass-effect";
-import { Text } from "react-native";
+import { Platform, Text } from "react-native";
 import { useReaderSettings } from "../../src/features/reader/readerSettings";
 import { usePlayer } from "../../src/audio/player";
 import { NowPlayingAccessory } from "../../src/ui/NowPlaying";
@@ -16,7 +16,6 @@ import TabsLayout from "../../app/(tabs)/_layout";
 import SearchLayout from "../../app/(tabs)/search/_layout";
 import { palette } from "../../src/theme/palettes";
 import { useThemeSettings } from "../../src/theme/settings";
-import { type as font } from "../../src/theme/type";
 
 jest.mock("@react-native-async-storage/async-storage", () =>
   // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -26,6 +25,7 @@ jest.mock("@react-native-async-storage/async-storage", () =>
 jest.mock("../../src/api/queries", () => ({
   useChapters: () => ({ data: undefined }),
   useRecitation: () => ({ data: undefined }),
+  useMe: () => ({ data: undefined }),
 }));
 
 let mockWidth = 390;
@@ -50,8 +50,9 @@ const routes = {
   "(tabs)/_layout": TabsLayout,
   "(tabs)/today": () => <Text>Today screen</Text>,
   "(tabs)/read": () => <Text>Read screen</Text>,
+  "(tabs)/learn": () => <Text>Learn screen</Text>,
+  "(tabs)/journey": () => <Text>Journey screen</Text>,
   "(tabs)/memorize": () => <Text>Memorize screen</Text>,
-  "(tabs)/settings": () => <Text>Settings screen</Text>,
   "(tabs)/search/_layout": SearchLayout,
   "(tabs)/search/index": () => <Text>Search screen</Text>,
 };
@@ -75,57 +76,117 @@ const part = (trigger: El, type: unknown) =>
 beforeEach(() => {
   seen.length = 0;
   mockWidth = 390;
-  (isLiquidGlassAvailable as jest.Mock).mockReturnValue(false);
+  Platform.OS = "ios";
+  // An iPhone on iOS 26, where the system draws the bar; each case below says when it is not.
+  (isLiquidGlassAvailable as jest.Mock).mockReturnValue(true);
   usePlayer.setState({ chapter: null, verseKey: null });
   useThemeSettings.setState({
-    family: "sand",
+    family: "paper",
     appearance: "light",
     reduceGlass: false,
   });
 });
 
-it("draws the system tab bar with five triggers and a search role", async () => {
+it("shows four tabs and hides Journey and Search", async () => {
   await renderRouter(routes, { initialUrl: "/today" });
   const { props, triggers } = await tabs();
-  expect(triggers.map((t) => t.props.name)).toEqual([
+  const shown = triggers.filter((t) => !t.props.hidden);
+  expect(shown.map((t) => t.props.name)).toEqual([
     "today",
     "read",
+    "learn",
     "memorize",
-    "settings",
-    "search",
   ]);
-  expect(triggers[4].props.role).toBe("search");
   expect(
-    triggers
-      .slice(0, 4)
-      .map((t) => part(t, NativeTabs.Trigger.Label)?.props.children),
-  ).toEqual(["Today", "Read", "Practice", "Settings"]);
-  const icons = triggers.map((t) => part(t, NativeTabs.Trigger.Icon)?.props);
-  expect(icons.slice(0, 4)).toEqual([
+    triggers.filter((t) => t.props.hidden).map((t) => t.props.name),
+  ).toEqual(["journey", "search"]);
+  expect(triggers.some((t) => t.props.role === "search")).toBe(false);
+  expect(
+    shown.map((t) => part(t, NativeTabs.Trigger.Label)?.props.children),
+  ).toEqual(["Today", "Read", "Learn", "Memorize"]);
+  expect(shown.map((t) => part(t, NativeTabs.Trigger.Icon)?.props)).toEqual([
     { sf: { default: "sun.max", selected: "sun.max.fill" }, md: "light_mode" },
     { sf: { default: "book", selected: "book.fill" }, md: "menu_book" },
     {
-      sf: { default: "dumbbell", selected: "dumbbell.fill" },
-      md: "fitness_center",
+      sf: { default: "graduationcap", selected: "graduationcap.fill" },
+      md: "school",
     },
     {
-      sf: { default: "gearshape", selected: "gearshape.fill" },
-      md: "settings",
+      sf: { default: "mic", selected: "mic.fill" },
+      md: "mic",
     },
   ]);
-  // Search keeps iOS's own glyph (no sf) but needs a Material icon and a label on Android.
-  expect(icons[4]).toEqual({ md: "search" });
-  expect(part(triggers[4], NativeTabs.Trigger.Label)?.props.children).toBe("Search");
+  // Nothing is playing, so the tabs stay put while the page scrolls.
+  expect(props.minimizeBehavior).toBe("never");
+});
+
+it("uses the system bar on iOS with Liquid Glass", async () => {
+  await renderRouter(routes, { initialUrl: "/today" });
+  expect(seen.length).toBeGreaterThan(0);
+  expect(screen.queryByTestId("floating-tab-bar")).toBeNull();
+});
+
+it("uses the floating bar on an Android phone", async () => {
+  Platform.OS = "android";
+  await renderRouter(routes, { initialUrl: "/today" });
+  expect(screen.getByTestId("floating-tab-bar")).toBeTruthy();
+  expect(seen).toHaveLength(0);
+  await fireEvent.press(screen.getByRole("tab", { name: "Memorize" }));
+  expect(screen.getByText("Memorize screen")).toBeTruthy();
+  expect(screen).toHavePathname("/memorize");
+});
+
+it("uses the floating bar on an iPhone without Liquid Glass", async () => {
+  (isLiquidGlassAvailable as jest.Mock).mockReturnValue(false);
+  await renderRouter(routes, { initialUrl: "/today" });
+  expect(screen.getByTestId("floating-tab-bar")).toBeTruthy();
+  expect(seen).toHaveLength(0);
+});
+
+it("uses the floating bar, solid, when glass is reduced on iOS 26", async () => {
+  useThemeSettings.setState({ reduceGlass: true });
+  await renderRouter(routes, { initialUrl: "/today" });
+  expect(screen.getByTestId("floating-tab-bar")).toBeTruthy();
+  expect(seen).toHaveLength(0);
+});
+
+it.each([
+  ["/journey", "Journey screen"],
+  ["/search", "Search screen"],
+])("an Android phone still opens %s from a link, though it has no tab", async (url, text) => {
+  Platform.OS = "android";
+  await renderRouter(routes, { initialUrl: url });
+  expect(await screen.findByText(text)).toBeTruthy();
+});
+
+it.each(["/journey", "/search"])("the system bar opens Today for a link to %s, without crashing", async (url) => {
+  await renderRouter(routes, { initialUrl: url });
+  expect(await screen.findByText("Today screen")).toBeTruthy();
+});
+
+it.each([
+  ["/journey", "Journey screen"],
+  ["/search", "Search screen"],
+])("a tablet still opens %s from a link, though it has no tab", async (url, text) => {
+  mockWidth = 1194;
+  await renderRouter(routes, { initialUrl: url });
+  expect(await screen.findByText(text)).toBeTruthy();
+});
+
+it("lets the tab bar shrink on scroll only while audio is playing", async () => {
+  usePlayer.setState({ chapter: 2, verseKey: "2:5" });
+  await renderRouter(routes, { initialUrl: "/today" });
+  const { props } = await tabs();
   expect(props.minimizeBehavior).toBe("onScrollDown");
 });
 
 it("takes its colours from the tokens, in both palettes", async () => {
-  const light = palette("sand", false);
+  const light = palette("paper", false);
   await renderRouter(routes, { initialUrl: "/today" });
   let { props } = await tabs();
   expect(props.tintColor).toBe(light.ink);
   expect(props.labelStyle).toEqual({
-    fontFamily: font.uiMedium,
+    fontWeight: "500",
     color: light.ink,
   });
   expect(props.indicatorColor).toBe(light.tabActive);
@@ -143,7 +204,7 @@ it("takes its colours from the tokens, in both palettes", async () => {
   expect(dark.ink).not.toBe(light.ink);
   expect(props.tintColor).toBe(dark.ink);
   expect(props.labelStyle).toEqual({
-    fontFamily: font.uiMedium,
+    fontWeight: "500",
     color: dark.ink,
   });
 });
@@ -152,9 +213,9 @@ const accessory = (props: { children?: ReactNode }) =>
   kids(props.children).find((c) => c.type === NativeTabs.BottomAccessory);
 
 it("mounts the now-playing accessory inside NativeTabs.BottomAccessory when Liquid Glass is available", async () => {
-  (isLiquidGlassAvailable as jest.Mock).mockReturnValue(true);
   usePlayer.setState({ chapter: 2, verseKey: "2:5" });
   await renderRouter(routes, { initialUrl: "/today" });
+  expect(screen.queryByTestId("now-playing")).toBeNull();
   const { props } = await tabs();
   const bottom = accessory(props);
   expect(bottom).toBeDefined();
@@ -164,11 +225,12 @@ it("mounts the now-playing accessory inside NativeTabs.BottomAccessory when Liqu
   );
 });
 
-it("falls back to the floating pill without Liquid Glass", async () => {
+it("floats the now-playing pill above the floating bar without Liquid Glass", async () => {
+  (isLiquidGlassAvailable as jest.Mock).mockReturnValue(false);
   usePlayer.setState({ chapter: 2, verseKey: "2:5" });
   await renderRouter(routes, { initialUrl: "/today" });
-  const { props } = await tabs();
-  expect(accessory(props)).toBeUndefined();
+  expect(seen).toHaveLength(0);
+  expect(screen.getByTestId("floating-tab-bar")).toBeTruthy();
   expect(screen.getByTestId("now-playing")).toBeTruthy();
 });
 
@@ -183,15 +245,18 @@ describe("on a tablet", () => {
   it("renders the JS tabs with the tablet bar instead of NativeTabs", async () => {
     mockWidth = 1194;
     await renderRouter(routes, { initialUrl: "/today" });
-    expect(screen.getByTestId("tablet-tab-bar")).toBeTruthy();
+    expect(screen.getByTestId("floating-tab-bar")).toBeTruthy();
     expect(seen).toHaveLength(0);
     expect(screen.getByText("Today screen")).toBeTruthy();
     await fireEvent.press(screen.getByRole("tab", { name: "Read" }));
     expect(screen.getByText("Read screen")).toBeTruthy();
     expect(screen).toHavePathname("/read");
-    await fireEvent.press(screen.getByRole("tab", { name: "Search" }));
-    expect(screen.getByText("Search screen")).toBeTruthy();
-    expect(screen).toHavePathname("/search");
+    await fireEvent.press(screen.getByRole("tab", { name: "Learn" }));
+    expect(screen.getByText("Learn screen")).toBeTruthy();
+    expect(screen).toHavePathname("/learn");
+    expect(
+      screen.getAllByRole("tab").map((t) => t.props.accessibilityLabel),
+    ).toEqual(["Today", "Read", "Learn", "Memorize"]);
   });
 
   it("floats the now-playing pill above the tablet bar, with or without Liquid Glass", async () => {
@@ -205,11 +270,11 @@ describe("on a tablet", () => {
   it("keeps the current tab when the width crosses the tablet breakpoint", async () => {
     mockWidth = 1194;
     await renderRouter(routes, { initialUrl: "/read" });
-    expect(screen.getByTestId("tablet-tab-bar")).toBeTruthy();
+    expect(screen.getByTestId("floating-tab-bar")).toBeTruthy();
     mockWidth = 390;
     // A theme change re-renders the layout, as a rotation or Split View would.
     await act(async () => useThemeSettings.setState({ appearance: "dark" }));
-    expect(screen.queryByTestId("tablet-tab-bar")).toBeNull();
+    expect(screen.queryByTestId("floating-tab-bar")).toBeNull();
     expect(seen.length).toBeGreaterThan(0);
     expect(screen.getByText("Read screen")).toBeTruthy();
     expect(screen).toHavePathname("/read");

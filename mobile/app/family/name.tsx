@@ -1,4 +1,4 @@
-import { TextInput } from 'react-native';
+import { AccessibleTextInput as TextInput } from '../../src/ui/AccessibleTextInput';
 import { useUpdateLearner } from '../../src/api/family';
 import type { Learner } from '../../src/api/types';
 import { ProfileSheet, SheetError } from '../../src/features/family/ProfileSheet';

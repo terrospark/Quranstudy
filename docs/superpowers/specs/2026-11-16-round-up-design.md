@@ -5,21 +5,18 @@ ends and the next features before deploying. Three independent work packages (A,
 different files so they can be built in parallel.
 
 ## A. Tafsir languages and glossary (mobile/src/features/tafsir, server/src/content/tafsir.ts)
-1. **Language choice** in the Tafsir reading-controls panel: English (default) · العربية · اردو.
-   Persisted in the tafsir reading store. Each language keeps the Simple / Moderate / Detailed
+1. **Language choice** in the Tafsir reading-controls panel: English (default) · العربية.
+   Persisted in the tafsir reading store. Both languages keep the Simple / Moderate / Detailed
    levels, mapped to Quran Foundation tafsir resources:
    - Arabic: Simple = 16 Tafsir Muyassar, Moderate = 91 Tafsir al-Sa'di, Detailed = 14 Ibn Kathir.
-   - Urdu: look up the ids with GET /resources/tafsirs (server env, scope content.tafsirs.read);
-     prefer Simple = a short Urdu tafsir if one exists, Moderate = Ma'arif al-Qur'an (Urdu),
-     Detailed = Ibn Kathir (Urdu). If no short Urdu one exists, offer only Moderate and Detailed
-     and hide Simple for Urdu.
-   - Server: `GET /v1/content/tafsir/:level/:key?lang=en|ar|ur` (default en, unknown → 400).
+   - Urdu tafsir was removed; Quran Foundation has no Hausa tafsir. Reader translations are a
+     separate feature and include Hausa (resource 115).
+   - Server: `GET /v1/content/tafsir/:level/:key?lang=en|ar` (default en, unknown → 400).
      Cache key includes the language. The source title comes back as today.
-   - Arabic and Urdu bodies render right-to-left: Arabic in the Quran-quote font only for Quran
+   - Arabic bodies render right-to-left: Arabic in the Quran-quote font only for Quran
      quotes and a readable Arabic text font for the commentary (use the existing Arabic UI font in
-     mobile/src/theme; if none, AmiriQuran for both); Urdu in Noto Nastaliq Urdu (already bundled
-     for IndoPak, see docs/CREDITS.md). Listen speaks with language 'ar' / 'ur' when the language
-     is not English. The Arabic-quotes switch only applies to English.
+     mobile/src/theme; if none, AmiriQuran for both). Listen speaks with language 'ar' when the
+     language is not English. The Arabic-quotes switch only applies to English.
    - The Translation | Tafsir tab under each ayah follows the chosen language.
 2. **Glossary**: tap a key Islamic term in English tafsir text to see a one-line definition in a
    small popover. A static list in `mobile/src/features/tafsir/glossary.ts` of about 40 common

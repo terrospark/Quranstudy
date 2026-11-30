@@ -3,16 +3,22 @@ import { create } from 'zustand';
 
 import { pickDefaultLearner } from '../api/parse';
 import { queryClient } from '../api/queryClient';
-import type { AyahAudio, Me } from '../api/types';
+import type { AyahAudio, Chapter, Me } from '../api/types';
 import { haptics } from '../haptics';
 import { useLearner } from '../state/learner';
 import { usePlayback, type PlaybackPrefs } from '../state/playback';
 import type { PlayBounds, PlayRange } from '../state/playRange';
 import { isReaderMounted, useReaderPosition } from '../state/readerPosition';
 import { publishClock, resetClock } from './clock';
-import { createExpoEngine, type AudioEngine, type EngineStatus } from './engine';
+import { createExpoEngine, STATUS_INTERVAL_MS, type AudioEngine, type EngineStatus } from './engine';
 import { nextCursor, type Cursor } from './plan';
+import { bismillahCached, bismillahFor } from './bismillah';
+import { translationUrl } from './translation';
 import { wordAt } from './wordTiming';
+import { cacheAlQuranCloudAudio } from './alQuranCloudCache';
+import { useSleepTimer } from './sleepTimer';
+import { useReaderSettings } from '../features/reader/readerSettings';
+import { recitationQuery } from '../api/recitationQuery';
 
 export type { PlayBounds, PlayRange };
 
@@ -26,8 +32,15 @@ interface PlayerState {
   chapter: number | null;
   verseKey: string | null;
   word: number | null;
+  /**
+   * 'translation' while the English reading of the ayah plays, after its recitation, and
+   * 'bismillah' while the recited basmala plays before the first ayah of a surah.
+   */
+  phase: 'recitation' | 'translation' | 'bismillah';
   playing: boolean;
   loading: boolean;
+  /** A tapped word is sounding over a recitation that resumes after it: not playing, but not a pause either. */
+  interlude: boolean;
   /** Indexes into the chapter's ayahs that the recitation covers, inclusive. */
   range: { first: number; last: number } | null;
   /** The ayah playing and which repeat of it, and of the range, this is. */
@@ -62,8 +75,10 @@ const IDLE = {
   chapter: null,
   verseKey: null,
   word: null,
+  phase: 'recitation' as const,
   playing: false,
   loading: false,
+  interlude: false,
   range: null,
   cursor: null,
 };
@@ -74,6 +89,12 @@ let unsubscribe: (() => void)[] = [];
 let appStateSub: { remove: () => void } | null = null;
 
 let ayahs: AyahAudio[] = [];
+/** Currently loaded source; chapter recordings reuse one URL across all verse intervals. */
+let activeSourceUrl: string | null = null;
+/** The reciter's basmala file for the open chapter, or null (Al-Fatihah, At-Tawbah, none found). */
+let bismillahUrl: string | null = null;
+/** Set while the ayah that follows the basmala starts, so it does not start the basmala again. */
+let bismillahDone = false;
 let index = -1;
 /** Bumped by every playChapter, stop and ayah load; a load that finds a newer token drops out. */
 let token = 0;
@@ -81,11 +102,17 @@ let token = 0;
 let loaded = false;
 /** Set while a word plays over a chapter that was playing. */
 let resumeAfterWord = false;
+/** Keeps `interlude` in the store in step, so the screen can tell a word's interruption from a pause. */
+function setResumeAfterWord(next: boolean): void {
+  resumeAfterWord = next;
+  if (usePlayer.getState().interlude !== next) usePlayer.setState({ interlude: next });
+}
 /**
  * False from the moment an ayah is loaded until a status reports a position near the start.
  * Until then statuses may still belong to the previous source (stale position or finish).
  */
 let synced = false;
+let syncTargetMs = 0;
 const SYNC_WINDOW_MS = 500;
 /** If nothing synced this long after play(), the next status is trusted anyway. */
 const SYNC_TIMEOUT_MS = 1000;
@@ -202,12 +229,12 @@ export function rangeBounds(kind: PlayRange, start: number, count: number, extra
 
 /** Puts `<surah> · Ayah <n>` and the reciter on the lock screen for the current ayah. */
 function showLockScreen(): void {
-  const { chapter, verseKey } = usePlayer.getState();
+  const { chapter, verseKey, phase } = usePlayer.getState();
   if (chapter === null || verseKey === null || !chapterEngine) return;
   const names = nowPlaying?.chapter === chapter ? nowPlaying : null;
   chapterEngine.showOnLockScreen({
     title: `${names?.surahName || `Surah ${chapter}`} · Ayah ${verseKey.split(':')[1]}`,
-    artist: names?.reciterName || 'Jariya',
+    artist: phase === 'translation' ? 'English translation' : phase === 'bismillah' ? 'Bismillah' : names?.reciterName || 'Jariya',
   });
 }
 
@@ -219,13 +246,14 @@ export function setEngine(chapter: AudioEngine, word?: AudioEngine): void {
   unsubscribe = [chapter.onStatus(onChapterStatus)];
   if (word) unsubscribe.push(word.onStatus(onWordStatus));
   ayahs = [];
+  activeSourceUrl = null;
   index = -1;
   loaded = false;
   synced = false;
   failed = false;
   wordFailed = false;
   clearSyncTimer();
-  resumeAfterWord = false;
+  setResumeAfterWord(false);
   prefsOverride = null;
   nowPlaying = null;
   commanded = false;
@@ -273,25 +301,55 @@ function fail(): void {
   clearSyncTimer();
   token += 1;
   loaded = false;
-  resumeAfterWord = false;
+  activeSourceUrl = null;
+  setResumeAfterWord(false);
   enginePause();
   chapterEngine?.hideFromLockScreen();
   usePlayer.setState({ playing: false, loading: false, word: null });
   void haptics.warn();
 }
 
-async function startAyah(i: number): Promise<void> {
+async function startAyah(i: number, kind: 'recitation' | 'translation' | 'bismillah' = 'recitation'): Promise<void> {
   const mine = ++token;
   resetClock();
   const ayah = ayahs[i];
+  // A surah (but Al-Fatihah and At-Tawbah) opens with the recited basmala, once per pass.
+  if (kind === 'recitation' && !bismillahDone && i === 0 && bismillahUrl && usePlayer.getState().cursor?.rangeRep === 1 && ayah.verseKey.endsWith(':1')) {
+    kind = 'bismillah';
+  }
+  const sourceUrl =
+    kind === 'translation'
+      ? (translationUrl(ayah.verseKey) as string)
+      : kind === 'bismillah'
+        ? (bismillahUrl as string)
+        : ayah.url;
+  const startMs = kind === 'recitation' ? ayah.startMs ?? 0 : 0;
+  bismillahDone = false;
   index = i;
   synced = false;
+  syncTargetMs = startMs;
   failed = false;
   clearSyncTimer();
-  usePlayer.setState({ verseKey: ayah.verseKey, word: null, loading: true });
+  usePlayer.setState({ verseKey: ayah.verseKey, word: null, phase: kind, loading: true });
   try {
+    const reciterSource = useReaderSettings.getState().reciterSource;
+    const playbackUrl =
+      kind === 'recitation' && reciterSource === 'alquranCloud'
+        ? await cacheAlQuranCloudAudio(sourceUrl)
+        : sourceUrl;
+    if (mine !== token) return;
+    const reuseChapterSource =
+      kind === 'recitation' && ayah.startMs !== undefined && activeSourceUrl === playbackUrl;
     const engine = chapterAudio();
-    await engine.load(ayah.url);
+    if (reuseChapterSource) {
+      enginePause();
+      await engine.seekTo(startMs);
+    } else {
+      await engine.load(playbackUrl);
+      if (mine !== token) return;
+      activeSourceUrl = playbackUrl;
+      if (kind === 'recitation' && ayah.startMs !== undefined) await engine.seekTo(startMs);
+    }
     // A pause while loading bumps the token, so it is never overridden here.
     if (mine !== token) return;
     applyRate();
@@ -308,6 +366,64 @@ async function startAyah(i: number): Promise<void> {
   }
 }
 
+/** Longest silence between two ayat of one file that is simply played through. */
+const MAX_FLOW_GAP_MS = 10_000;
+/** How far the next ayah's start may sit before this one's end and still be the same stream. */
+const MAX_FLOW_OVERLAP_MS = 500;
+
+/**
+ * True when ayah `to` follows ayah `from` in the same chapter file: the audio can simply keep playing.
+ * Most recordings leave a breath of silence between ayat, so a gap is the normal case. Pausing and
+ * seeking there instead replays the last moments of the ayah (the status tick lands past its end),
+ * adds a gap while the stream rebuffers, and leaves the highlight behind the voice.
+ */
+function flowsInto(from: number, to: number): boolean {
+  const a = ayahs[from];
+  const b = ayahs[to];
+  if (!a || !b || to !== from + 1 || a.url !== b.url) return false;
+  if (a.endMs === undefined || b.startMs === undefined || activeSourceUrl === null) return false;
+  const gap = b.startMs - a.endMs;
+  return gap >= -MAX_FLOW_OVERLAP_MS && gap <= MAX_FLOW_GAP_MS && b.startMs > (a.startMs ?? 0);
+}
+
+/**
+ * The status reports where the audio was, and the next report is a full interval away, so a change
+ * is otherwise seen up to an interval late. Looking half an interval ahead centres the highlight on the voice.
+ */
+function lookAheadMs(s: EngineStatus): number {
+  return s.playing ? (STATUS_INTERVAL_MS / 2) * currentPrefs().rate : 0;
+}
+
+/**
+ * Where the playing ayah gives way, in the file's own time. When the next step is simply the next
+ * ayah of the same file, that is the moment the next ayah starts, so this one stays lit through the
+ * silence after it and the highlight moves with the voice. Otherwise it is this ayah's own end.
+ */
+function ayahHandover(): { atMs: number; flows: boolean } | null {
+  const current = ayahs[index];
+  if (current?.endMs === undefined) return null;
+  const { range, cursor } = usePlayer.getState();
+  const prefs = currentPrefs();
+  const own = { atMs: current.endMs, flows: false };
+  if (!range || !cursor) return own;
+  if (prefs.translationAudio && cursor.ayahRep >= prefs.repeatAyah && translationUrl(current.verseKey)) return own;
+  const next = nextCursor(cursor, range, prefs);
+  if (next === 'end' || !flowsInto(index, next.index)) return own;
+  return { atMs: ayahs[next.index].startMs ?? current.endMs, flows: true };
+}
+
+/** Moves the highlight to the next ayah of the playing chapter file without touching the audio. */
+function continueInto(i: number, positionMs: number): void {
+  token += 1;
+  index = i;
+  synced = true;
+  syncTargetMs = positionMs;
+  failed = false;
+  clearSyncTimer();
+  resetClock();
+  usePlayer.setState({ verseKey: ayahs[i].verseKey, word: null, phase: 'recitation' });
+}
+
 /** Plays the loaded ayah again from its start, without reloading the source. */
 async function rewindAyah(): Promise<void> {
   const mine = ++token;
@@ -317,7 +433,7 @@ async function rewindAyah(): Promise<void> {
   usePlayer.setState({ word: null });
   try {
     const engine = chapterAudio();
-    await engine.seekTo(0);
+    await engine.seekTo(ayahs[index]?.startMs ?? 0);
     if (mine !== token) return;
     // Paused (or a word clip started) during the seek: stay paused at the start; toggle resumes.
     if (!usePlayer.getState().playing) return;
@@ -342,22 +458,54 @@ function onChapterStatus(s: EngineStatus): void {
   }
   if (failed) return;
   if (!synced) {
-    if (s.didJustFinish || s.positionMs > SYNC_WINDOW_MS) return;
+    if (s.didJustFinish || Math.abs(s.positionMs - syncTargetMs) > SYNC_WINDOW_MS) return;
     synced = true;
     clearSyncTimer();
   }
-  if (s.didJustFinish) {
+  const phase = usePlayer.getState().phase;
+  const handover = phase === 'recitation' ? ayahHandover() : null;
+  // Only a handover that keeps playing may be taken early; one that seeks would clip the ayah's last moment.
+  const intervalFinished =
+    handover !== null && s.positionMs + (handover.flows ? lookAheadMs(s) : 0) >= handover.atMs;
+  if (s.didJustFinish || intervalFinished) {
     clearOutsidePause();
     const { range, cursor } = usePlayer.getState();
+    // After the last recitation of an ayah, its English reading plays before the next step.
+    const prefs = currentPrefs();
+    if (phase === 'bismillah') {
+      // The basmala is done; the ayah itself follows without another basmala.
+      usePlayer.setState({ phase: 'recitation' });
+      bismillahDone = true;
+      void startAyah(index);
+      return;
+    }
+    if (phase === 'recitation' && prefs.translationAudio && cursor && cursor.ayahRep >= prefs.repeatAyah && translationUrl(ayahs[index].verseKey)) {
+      void startAyah(index, 'translation');
+      return;
+    }
+    const wasTranslation = phase === 'translation';
+    if (wasTranslation) usePlayer.setState({ phase: 'recitation' });
     const next = range && cursor ? nextCursor(cursor, range, currentPrefs()) : 'end';
     if (next !== 'end') {
       usePlayer.setState({ cursor: next });
-      if (next.index === index && loaded) void rewindAyah();
-      else void startAyah(next.index);
+      if (next.index === index && loaded && !wasTranslation) void rewindAyah();
+      else if (intervalFinished && !wasTranslation && flowsInto(index, next.index)) {
+        continueInto(next.index, s.positionMs);
+        // Same report, new ayah: light its word at once, and step again if the audio is already past it
+        // (a very short ayah, or a jump made from the lock screen).
+        onChapterStatus({ ...s, didJustFinish: false });
+      } else void startAyah(next.index);
     } else {
+      const finishedChapter = usePlayer.getState().chapter;
+      const finishedWholeSurah = range?.first === 0 && range?.last === ayahs.length - 1;
+      const sleepOption = useSleepTimer.getState().option;
+      if (sleepOption === 'surah') {
+        useSleepTimer.getState().clear();
+      }
       token += 1;
       clearSyncTimer();
       loaded = false;
+      activeSourceUrl = null;
       // The engine stopped by itself at the end; nothing to confirm.
       commanded = false;
       confirmed = true;
@@ -365,12 +513,42 @@ function onChapterStatus(s: EngineStatus): void {
       chapterEngine?.hideFromLockScreen();
       resetClock();
       usePlayer.setState({ playing: false, verseKey: null, word: null, cursor: null });
+
+      if (sleepOption !== 'surah' && prefs.autoAdvance && finishedWholeSurah && finishedChapter !== null && finishedChapter >= 1 && finishedChapter < 114) {
+        const nextChapter = finishedChapter + 1;
+        const reciterId = useReaderSettings.getState().reciterId;
+        const reciterKind = useReaderSettings.getState().reciterKind;
+        const reciterSource = useReaderSettings.getState().reciterSource;
+        const chapters = queryClient.getQueryData<Chapter[]>(['chapters']);
+        const nextSurahName = chapters?.find((c) => c.id === nextChapter)?.nameSimple ?? `Surah ${nextChapter}`;
+        const prevReciterName = nowPlaying?.reciterName ?? null;
+        void queryClient
+          .fetchQuery(recitationQuery(reciterId, nextChapter, reciterKind, reciterSource))
+          .then((nextAyahs) => {
+            if (nextAyahs && nextAyahs.length > 0 && !usePlayer.getState().playing) {
+              void usePlayer.getState().playChapter(nextChapter, nextAyahs, undefined, {
+                range: 'surah',
+                meta: { surahName: nextSurahName, reciterName: prevReciterName },
+              });
+            }
+          })
+          .catch(() => undefined);
+      }
     }
     return;
   }
   followEnginePlaying(s);
-  publishClock(s.positionMs, s.durationMs ?? 0);
-  const word = wordAt(ayahs[index].segments, s.positionMs);
+  const displayAyah = ayahs[index];
+  const intervalStart = displayAyah.startMs;
+  const intervalEnd = displayAyah.endMs;
+  const isChapterInterval =
+    phase === 'recitation' && intervalStart !== undefined && intervalEnd !== undefined;
+  // Held at the ayah's length through the breath after it, so the pill never reads past the end.
+  const displayPosition = isChapterInterval ? Math.min(intervalEnd - intervalStart, Math.max(0, s.positionMs - intervalStart)) : s.positionMs;
+  const displayDuration = isChapterInterval ? intervalEnd - intervalStart : s.durationMs ?? 0;
+  publishClock(displayPosition, displayDuration);
+  // The English reading and the Bismillah have no word timings of this ayah: it stays lit, no single word does.
+  const word = usePlayer.getState().phase === 'recitation' ? wordAt(ayahs[index].segments, s.positionMs + lookAheadMs(s)) : null;
   if (word !== usePlayer.getState().word) usePlayer.setState({ word });
 }
 
@@ -414,7 +592,7 @@ function followOutside(playing: boolean): void {
     clearOutsidePause();
     if (!usePlayer.getState().playing && loaded) {
       commanded = true;
-      resumeAfterWord = false;
+      setResumeAfterWord(false);
       usePlayer.setState({ playing: true });
     }
     return;
@@ -425,14 +603,14 @@ function followOutside(playing: boolean): void {
     outsidePauseTimer = null;
     if (mine !== token || !confirmed || !usePlayer.getState().playing) return;
     commanded = false;
-    resumeAfterWord = false;
+    setResumeAfterWord(false);
     usePlayer.setState({ playing: false });
   }, OUTSIDE_PAUSE_GRACE_MS);
 }
 
 function resumeChapterAfterWord(): void {
   if (!resumeAfterWord) return;
-  resumeAfterWord = false;
+  setResumeAfterWord(false);
   if (!chapterEngine) return;
   enginePlay();
   usePlayer.setState({ playing: true });
@@ -459,24 +637,33 @@ export const usePlayer = create<PlayerState>()((set, get) => ({
     // otherwise cancel this very play on the first Play after launch.
     chapterAudio();
     ensureAppStateListener();
-    resumeAfterWord = false;
+    setResumeAfterWord(false);
     prefsOverride = opts?.prefs ?? null;
     if (opts?.meta) {
       nowPlaying = { chapter, surahName: opts.meta.surahName ?? null, reciterName: opts.meta.reciterName ?? null };
     } else if (nowPlaying?.chapter !== chapter) {
       nowPlaying = null;
     }
+    const t = token + 1;
     const found = fromKey ? list.findIndex((a) => a.verseKey === fromKey) : 0;
     let start = Math.max(found, 0);
     token += 1;
     if (list.length === 0) {
       ayahs = [];
+      activeSourceUrl = null;
       index = -1;
       loaded = false;
       set({ ...IDLE, chapter });
       return;
     }
     ayahs = list;
+    const cached = bismillahCached(chapter);
+    if (cached !== undefined) {
+      bismillahUrl = cached;
+    } else {
+      bismillahUrl = await bismillahFor(chapter);
+      if (t !== token) return;
+    }
     const kind = opts?.range ?? (fromKey ? 'from' : 'surah');
     const range = rangeBounds(kind, start, list.length, opts?.bounds);
     // A page or custom range starts at its first ayah unless the caller named one inside it
@@ -522,8 +709,9 @@ export const usePlayer = create<PlayerState>()((set, get) => ({
     resetClock();
     failed = false;
     clearSyncTimer();
-    resumeAfterWord = false;
+    setResumeAfterWord(false);
     loaded = false;
+    activeSourceUrl = null;
     prefsOverride = null;
     nowPlaying = null;
     ayahs = [];
@@ -536,7 +724,7 @@ export const usePlayer = create<PlayerState>()((set, get) => ({
 
   pause() {
     // A word clip playing over the chapter must not bring it back when it ends.
-    resumeAfterWord = false;
+    setResumeAfterWord(false);
     if (get().loading) {
       token += 1;
       clearSyncTimer();
@@ -562,9 +750,10 @@ export const usePlayer = create<PlayerState>()((set, get) => ({
     const wasPlaying = get().playing;
     if (wasPlaying) {
       enginePause();
+      // Marked first, so nothing sees the recitation as paused before it is known to be an interlude.
+      setResumeAfterWord(true);
       set({ playing: false });
     }
-    resumeAfterWord = resumeAfterWord || wasPlaying;
     wordFailed = false;
     const mine = token;
     const engine = wordAudio();
@@ -574,7 +763,7 @@ export const usePlayer = create<PlayerState>()((set, get) => ({
       engine.play();
     } catch {
       if (mine !== token) return;
-      resumeAfterWord = false;
+      setResumeAfterWord(false);
       if (wasPlaying) {
         enginePlay();
         set({ playing: true });

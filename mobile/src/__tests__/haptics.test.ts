@@ -1,5 +1,6 @@
 import * as Haptics from 'expo-haptics';
 import { haptics } from '../haptics';
+import { useThemeSettings } from '../theme/settings';
 
 jest.mock('expo-haptics', () => ({
   selectionAsync: jest.fn(() => Promise.resolve()),
@@ -8,6 +9,9 @@ jest.mock('expo-haptics', () => ({
   ImpactFeedbackStyle: { Light: 'light', Medium: 'medium', Soft: 'soft', Rigid: 'rigid' },
   NotificationFeedbackType: { Warning: 'warning' },
 }));
+jest.mock('@react-native-async-storage/async-storage', () =>
+  require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
+);
 
 let clock = 0;
 
@@ -19,10 +23,12 @@ describe('haptics', () => {
     jest.clearAllMocks();
   });
   afterEach(() => jest.useRealTimers());
+  afterEach(() => useThemeSettings.setState({ haptics: true }));
 
   const gap = () => jest.advanceTimersByTime(1000);
 
   it('maps each method to its API once', async () => {
+    useThemeSettings.setState({ haptics: true });
     await haptics.select();
     expect(Haptics.selectionAsync).toHaveBeenCalledTimes(1);
     gap();
@@ -38,6 +44,17 @@ describe('haptics', () => {
     await haptics.warn();
     expect(Haptics.notificationAsync).toHaveBeenCalledWith('warning');
     expect(Haptics.impactAsync).toHaveBeenCalledTimes(3);
+  });
+
+  it('does not call expo-haptics when the setting is off', async () => {
+    useThemeSettings.setState({ haptics: false });
+    await haptics.select();
+    await haptics.tick();
+    await haptics.complete();
+    expect(Haptics.selectionAsync).not.toHaveBeenCalled();
+    expect(Haptics.impactAsync).not.toHaveBeenCalled();
+    expect(Haptics.notificationAsync).not.toHaveBeenCalled();
+    useThemeSettings.setState({ haptics: true });
   });
 
   it('complete fires Medium then Light after 120 ms', async () => {

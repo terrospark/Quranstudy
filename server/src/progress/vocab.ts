@@ -3,9 +3,11 @@ import { z } from 'zod';
 import type { Db, Queryable } from '../db/db.js';
 import { currentUser, parseInput } from '../http.js';
 import { isValidDate } from './dates.js';
-import { applyWordAnswer, type WordState } from './ladder.js';
+import type { WordState } from './ladder.js';
+import { reviewWord } from './wordReview.js';
+import { calculateNewWordLimit, type WorkloadConfig } from './workload.js';
 
-/** What the vocabulary routes borrow from the wird routes. */
+/** What the vocabulary routes borrow from the daily portion routes. */
 export interface VocabRouteDeps {
   db: Db;
   ownLearner(q: Queryable, id: string): Promise<void>;
@@ -242,28 +244,39 @@ export async function vocabRoutes(
           lemma: z.string().min(1).max(64),
           correct: z.boolean(),
           date: localDate.optional(),
+          request_id: z.uuid().optional(),
         })
         .strict(),
       req.body,
     );
     const today = resolveToday(b.date, undefined);
     const word = (await allLemmas()).find((l) => l.lemma === b.lemma);
-    if (!word) throw app.httpErrors.notFound('This word is not in the vocabulary');
+    const pathWord = word
+      ? null
+      : await db.asService((q) =>
+          q.query<{ example: string }>(
+            `select location as example from quran_words
+              where lemma = $1 and gloss is not null
+              order by chapter, verse, position limit 1`,
+            [b.lemma],
+          ),
+        );
+    const example = word?.example ?? pathWord?.rows[0]?.example;
+    if (!example) throw app.httpErrors.notFound('This word is not in the vocabulary');
     return db.asUser(user.id, async (q) => {
       await ownLearner(q, p.id);
-      const { rows } = await q.query<{ streak: number }>(
-        'select streak from word_progress where learner_id = $1 and lemma = $2',
-        [p.id, b.lemma],
-      );
-      const s = applyWordAnswer(rows[0] ?? null, b.correct, today);
-      await q.query(
-        `insert into word_progress (learner_id, lemma, state, due_on, streak, example, updated_at)
-         values ($1, $2, $3, $4, $5, $6, now())
-         on conflict (learner_id, lemma) do update
-           set state = $3, due_on = $4, streak = $5, updated_at = now()`,
-        [p.id, b.lemma, s.state, s.due_on, s.streak, word.example],
-      );
-      return { lemma: b.lemma, ...s };
+      const review = await reviewWord({
+        queryable: q,
+        learnerId: p.id,
+        lemma: b.lemma,
+        example,
+        rating: b.correct ? 'good' : 'again',
+        today,
+        ...(b.request_id ? { requestId: b.request_id } : {}),
+      });
+      if (!review) throw app.httpErrors.internalServerError();
+      const { item_type: _itemType, key: _key, rating: _rating, ...result } = review;
+      return result;
     });
   });
 
@@ -275,7 +288,15 @@ export async function vocabRoutes(
       req.params,
     );
     const word = (await allLemmas()).find((l) => l.lemma === p.lemma);
-    if (!word) throw app.httpErrors.notFound('This word is not in the vocabulary');
+    const pathWord = word
+      ? null
+      : await db.asService((q) =>
+          q.query<{ lemma: string }>(
+            `select lemma from quran_words where lemma = $1 and gloss is not null limit 1`,
+            [p.lemma],
+          ),
+        );
+    if (!word && !pathWord?.rows[0]) throw app.httpErrors.notFound('This word is not in the vocabulary');
     return db.asUser(user.id, async (q) => {
       await ownLearner(q, p.id);
       const { rows } = await q.query<{
@@ -317,7 +338,15 @@ export async function vocabRoutes(
       req.body,
     );
     const word = (await allLemmas()).find((l) => l.lemma === p.lemma);
-    if (!word) throw app.httpErrors.notFound('This word is not in the vocabulary');
+    const pathWord = word
+      ? null
+      : await db.asService((q) =>
+          q.query<{ lemma: string }>(
+            `select lemma from quran_words where lemma = $1 and gloss is not null limit 1`,
+            [p.lemma],
+          ),
+        );
+    if (!word && !pathWord?.rows[0]) throw app.httpErrors.notFound('This word is not in the vocabulary');
     // The learner must be the caller's before anything else is looked at.
     await db.asUser(user.id, (q) => ownLearner(q, p.id));
     const validExample = await db.asService(async (q) => {
@@ -331,9 +360,58 @@ export async function vocabRoutes(
     const today = resolveToday(b.date, undefined);
     return db.asUser(user.id, async (q) => {
       await ownLearner(q, p.id);
+      // Serialize new starts for this learner/day so concurrent requests cannot exceed the cap.
+      await q.query(`select pg_advisory_xact_lock(hashtextextended($1, 0))`, [
+        `word-start:${p.id}:${today}`,
+      ]);
+      const { rows: existing } = await q.query<{
+        state: WordState;
+        streak: number;
+        due_on: string;
+        example: string | null;
+      }>(
+        `select state, streak, to_char(due_on, 'YYYY-MM-DD') as due_on, example
+           from word_progress where learner_id = $1 and lemma = $2`,
+        [p.id, p.lemma],
+      );
+      if (existing[0]) return { lemma: p.lemma, ...existing[0] };
+
+      const { rows: settingsRows } = await q.query<{ new_words_per_day: number; max_vocab_reviews: number; max_new_words: number; min_new_words: number }>(
+        `select coalesce(new_words_per_day, 10)::int as new_words_per_day,
+                coalesce(max_vocab_reviews, 30)::int as max_vocab_reviews,
+                coalesce(max_new_words, 10)::int as max_new_words,
+                coalesce(min_new_words, 0)::int as min_new_words
+           from learner_settings where learner_id = $1`,
+        [p.id],
+      );
+      const s0 = settingsRows[0];
+      const config: WorkloadConfig = {
+        newWordsPerDay: s0?.new_words_per_day ?? 10,
+        maxVocabularyReviews: s0?.max_vocab_reviews ?? 30,
+        maxNewWords: s0?.max_new_words ?? 10,
+        minNewWords: s0?.min_new_words ?? 0,
+      };
+      // The due-review backlog reduces the new-word allowance (spec :329-345).
+      const { rows: dueRows } = await q.query<{ n: number }>(
+        `select count(*)::int as n from word_progress
+          where learner_id = $1 and due_on <= $2::date`,
+        [p.id, today],
+      );
+      const cap = calculateNewWordLimit(dueRows[0]?.n ?? 0, config.newWordsPerDay, config);
+      const { rows: countRows } = await q.query<{ started_today: number }>(
+        `select count(*)::int as started_today from word_progress
+          where learner_id = $1 and started_on = $2::date`,
+        [p.id, today],
+      );
+      if ((countRows[0]?.started_today ?? 0) >= cap) {
+        throw Object.assign(
+          app.httpErrors.tooManyRequests(`Daily limit reached (${cap} new words). Try again tomorrow.`),
+          { errorCode: 'new_word_daily_cap_reached' },
+        );
+      }
       await q.query(
-        `insert into word_progress (learner_id, lemma, state, due_on, streak, example, updated_at)
-         values ($1, $2, 'learning', $3::date, 0, $4, now())
+        `insert into word_progress (learner_id, lemma, state, due_on, streak, example, started_on, updated_at)
+         values ($1, $2, 'learning', $3::date, 0, $4, $3::date, now())
          on conflict (learner_id, lemma) do nothing`,
         [p.id, p.lemma, today, b.example],
       );

@@ -1,13 +1,15 @@
 import { router, type Href } from 'expo-router';
 import { Children, type ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { AccessibleText as Text } from './AccessibleText';
 import { RippleLoader } from './ripple/RippleLoader';
 import { useJariya } from '../theme/theme';
 import { type as font } from '../theme/type';
-import { Card } from './sand/Card';
+import { Card } from './primitives/Card';
 import { SfSymbol } from './native/Symbol';
+import { MAX_FONT_SCALE } from '../theme/type';
 
-/** A titled Sand card of rows with a short hairline between them (the metrics of `sand/Row`). */
+/** A titled paper card of rows with a short hairline between them. */
 export function SettingsGroup({ title, children }: { title: string; children: ReactNode }) {
   const j = useJariya();
   const rows = Children.toArray(children);
@@ -47,11 +49,11 @@ export function SettingsRow({ icon, label, hint, onPress, href, trailing, tone =
     <>
       <View style={styles.icon}>{icon}</View>
       <View style={styles.text}>
-        <Text maxFontSizeMultiplier={1.3} style={[styles.label, { color: tone === 'danger' ? j.error : j.ink }]}>
+        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.label, { color: tone === 'danger' ? j.error : j.ink }]}>
           {label}
         </Text>
         {hint && (
-          <Text maxFontSizeMultiplier={1.3} style={[styles.hint, { color: j.muted }]}>
+          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.hint, { color: j.muted }]}>
             {hint}
           </Text>
         )}
@@ -60,7 +62,7 @@ export function SettingsRow({ icon, label, hint, onPress, href, trailing, tone =
       {trailing}
       {!trailing && action && (
         <View testID="settings-chevron">
-          <SfSymbol name="chevron" color={j.gold} size={18} />
+          <SfSymbol name="chevron" color={j.ink} size={18} />
         </View>
       )}
     </>
@@ -83,7 +85,7 @@ export function SettingsRow({ icon, label, hint, onPress, href, trailing, tone =
 
 const styles = StyleSheet.create({
   group: { gap: 8 },
-  title: { fontFamily: font.uiMedium, fontSize: 14, marginHorizontal: 24 },
+  title: { fontFamily: font.uiMedium, fontSize: 13, marginHorizontal: 24 },
   card: { marginHorizontal: 20 },
   separator: { height: StyleSheet.hairlineWidth, marginLeft: 54 },
   row: { minHeight: 56, paddingHorizontal: 16, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 14 },

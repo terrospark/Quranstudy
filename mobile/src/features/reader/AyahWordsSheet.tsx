@@ -1,11 +1,15 @@
-import { router } from 'expo-router';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { openWord } from './ayahActions';
+import { useMemo } from 'react';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { AccessibleText as Text } from '../../ui/AccessibleText';
 import type { Word } from '../../api/types';
 import { useAyahRoots, type WordRoot } from '../../api/roots';
 import { copy } from '../../copy';
 import { useJariya } from '../../theme/theme';
 import { useReaderSettings } from './readerSettings';
 import { arabicFace, wordText } from './script';
+import { nastaliqText } from './MushafLines';
+import { parseTajweed, tajweedColour } from './tajweed';
 import { ErrorCard } from '../../ui/ErrorCard';
 import { Shimmer } from '../../ui/Shimmer';
 import { sheet } from './sheetStyles';
@@ -26,7 +30,7 @@ export function AyahWordsSheet({ verseKey }: { verseKey: string }) {
       <WordRow key={w.location} word={w} info={roots ? (byLocation.get(w.location) ?? null) : undefined} />
     ));
   } else if (error) {
-    body = <ErrorCard error={error} onRetry={refetch} />;
+    body = <ErrorCard error={error} message={copy.errorAyah} onRetry={refetch} />;
   } else if (settled) {
     body = <Text style={[sheet.rowText, { color: j.soft }]}>This ayah couldn’t be found</Text>;
   } else {
@@ -48,28 +52,87 @@ export function AyahWordsSheet({ verseKey }: { verseKey: string }) {
 function WordRow({ word, info }: { word: Word; info: WordRoot | null | undefined }) {
   const j = useJariya();
   const script = useReaderSettings((s) => s.script);
+  const tajweed = useReaderSettings((s) => s.tajweed);
+  const readerStyle = useReaderSettings((s) => s.readerStyle);
+  const fontScale = useReaderSettings((s) => s.fontScale) ?? 1;
+  const translationScale = useReaderSettings((s) => s.translationScale) ?? 1;
   const face = arabicFace(script);
-  const text = wordText(word, script);
+  const rawText = wordText(word, script);
+  const text = script === 'indopak' ? nastaliqText(rawText) : rawText;
+  const segments = useMemo(
+    () => (tajweed && (script === 'uthmani' || script === 'naskh') && word.textTajweed ? parseTajweed(word.textTajweed) : null),
+    [tajweed, script, word.textTajweed],
+  );
   // Nothing while loading, and nothing when roots are unavailable or failed: the word row still works.
   const root = info === undefined ? '' : info?.root ? info.root.letters.split('').join(' ') : '—';
+  const rootMeanings = Array.isArray(info?.root?.meaning) ? info!.root!.meaning : [];
+  const occurrences = typeof info?.root?.occurrences === 'number' && info.root.occurrences > 0 ? info.root.occurrences : null;
+  const formBadge = info?.formLabel && info.formLabel !== 'word'
+    ? info.formLabel.charAt(0).toUpperCase() + info.formLabel.slice(1)
+    : null;
+  const wordFontSize = 28 * face.sizeFactor * fontScale;
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={`${text}: ${word.translation.text}${root && root !== '—' ? `, root ${root}` : ''}`}
-      onPress={() => router.push(`/reader/word?loc=${word.location}`)}
-      style={[sheet.row, styles.row]}
+      onPress={() => openWord(word.location)}
+      style={[sheet.row, styles.row, { borderColor: j.outline, backgroundColor: j.surface }]}
     >
-      <Text style={[styles.arabic, { color: j.ink, fontFamily: face.family, fontSize: 28 * face.sizeFactor, lineHeight: 28 * face.sizeFactor * face.lineRatio }]}>{text}</Text>
+      <Text accessibilityLanguage="ar" style={[styles.arabic, { color: j.ink, fontFamily: face.family, fontSize: wordFontSize, lineHeight: wordFontSize * face.lineRatio }]}>
+        {segments
+          ? segments.map((segment, i) => (
+              <Text key={`${i}-${segment.text}`} accessibilityLanguage="ar" style={segment.rule ? { color: tajweedColour(segment.rule, readerStyle, j.bg) } : undefined}>
+                {segment.text}
+              </Text>
+            ))
+          : text}
+      </Text>
       <View style={styles.meaning}>
-        <Text style={[sheet.rowText, { color: j.ink }]}>{word.translation.text}</Text>
+        <Text style={[sheet.rowText, { color: j.ink, fontSize: 16 * translationScale, fontFamily: 'Inter-SemiBold' }]}>
+          {word.translation.text}
+        </Text>
+        {word.transliteration.text !== '' && (
+          <Text style={[styles.translit, { color: j.muted, fontSize: 12.5 * translationScale }]}>
+            {word.transliteration.text}
+          </Text>
+        )}
+        {(formBadge || info?.lemma || rootMeanings.length > 0 || occurrences !== null) && (
+          <View style={styles.metaRow}>
+            {formBadge && (
+              <View style={[styles.badge, { backgroundColor: j.goldFaint, borderColor: j.outline }]}>
+                <Text style={[styles.badgeText, { color: j.soft }]}>{formBadge}</Text>
+              </View>
+            )}
+            {info?.lemma && (
+              <View style={[styles.badge, { backgroundColor: j.goldFaint, borderColor: j.outline }]}>
+                <Text style={[styles.badgeText, { color: j.muted }]}>{`Lemma: ${info.lemma}`}</Text>
+              </View>
+            )}
+            {occurrences !== null && (
+              <Text style={[styles.freqText, { color: j.muted }]}>{`${occurrences}× in Qur’an`}</Text>
+            )}
+          </View>
+        )}
+        {rootMeanings.length > 0 && (
+          <Text numberOfLines={1} style={[styles.rootMeaningLine, { color: j.soft }]}>
+            {`Root: ${rootMeanings.slice(0, 3).join(', ')}`}
+          </Text>
+        )}
       </View>
-      <Text style={[styles.root, { color: j.muted }]}>{root}</Text>
+      <View style={[styles.rootPill, root && root !== '—' ? { backgroundColor: j.goldFaint, borderColor: j.outline } : null]}>
+        <Text style={[styles.root, { color: root && root !== '—' ? j.goldText : j.muted }]}>{root}</Text>
+      </View>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  row: { paddingVertical: 4 },
+  row: {
+    paddingVertical: 10,
+    paddingHorizontal: 14,
+    borderRadius: 16,
+    borderWidth: StyleSheet.hairlineWidth,
+  },
   arabic: {
     fontFamily: 'AmiriQuran',
     fontSize: 28,
@@ -77,13 +140,33 @@ const styles = StyleSheet.create({
     writingDirection: 'rtl',
     minWidth: 72,
   },
-  meaning: { flex: 1 },
+  meaning: { flex: 1, gap: 3 },
+  translit: { fontFamily: 'Inter-Regular', fontStyle: 'italic' },
+  metaRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6, marginTop: 2 },
+  badge: {
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderRadius: 6,
+    borderWidth: StyleSheet.hairlineWidth,
+  },
+  badgeText: { fontFamily: 'Inter-Medium', fontSize: 11 },
+  freqText: { fontFamily: 'Inter-Regular', fontSize: 11 },
+  rootMeaningLine: { fontFamily: 'Inter-Regular', fontSize: 12, marginTop: 1 },
+  rootPill: {
+    borderRadius: 12,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: 'transparent',
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   root: {
     fontFamily: 'AmiriQuran',
     fontSize: 22,
-    lineHeight: 44,
+    lineHeight: 38,
     writingDirection: 'rtl',
-    minWidth: 48,
-    textAlign: 'right',
+    minWidth: 44,
+    textAlign: 'center',
   },
 });

@@ -1,6 +1,8 @@
 import { FlashList } from '@shopify/flash-list';
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { AccessibleTextInput as TextInput } from '../../ui/AccessibleTextInput';
+import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { VocabWord, WordsFilter } from '../../api/vocab';
 import { copy } from '../../copy';
@@ -8,26 +10,32 @@ import { useJariya } from '../../theme/theme';
 import { ErrorCard } from '../../ui/ErrorCard';
 import { Chips } from '../../ui/Chips';
 import { Segmented } from '../../ui/Segmented';
-import { SandButton } from '../../ui/sand/SandButton';
+import { ActionButton } from '../../ui/primitives/ActionButton';
 import { useAllWords } from './useAllWords';
+import { MAX_FONT_SCALE } from '../../theme/type';
+import { EmptyState } from '../../ui/EmptyState';
+import { Tip } from '../../ui/Tip';
+import { usePlayer } from '../../audio/player';
+import { markTipSeen } from '../../state/tips';
+import { withSessionLength } from '../settings/studyPrefs';
 
 
 const FILTERS: readonly { value: WordsFilter['state']; label: string }[] = [
-  { value: 'all', label: copy.filterAll },
-  { value: 'new', label: copy.filterNew },
-  { value: 'learning', label: copy.filterLearning },
-  { value: 'mastered', label: copy.filterMastered },
+  { value: 'all', get label() { return copy.filterAll; } },
+  { value: 'new', get label() { return copy.filterNew; } },
+  { value: 'learning', get label() { return copy.filterLearning; } },
+  { value: 'mastered', get label() { return copy.filterMastered; } },
 ];
 const POSITIONS: readonly { value: NonNullable<WordsFilter['pos']>; label: string }[] = [
-  { value: 'all', label: copy.filterAll },
-  { value: 'N', label: copy.wordsPosNouns },
-  { value: 'V', label: copy.wordsPosVerbs },
-  { value: 'ADJ', label: copy.wordsPosAdjectives },
-  { value: 'PN', label: copy.wordsPosNames },
+  { value: 'all', get label() { return copy.filterAll; } },
+  { value: 'N', get label() { return copy.wordsPosNouns; } },
+  { value: 'V', get label() { return copy.wordsPosVerbs; } },
+  { value: 'ADJ', get label() { return copy.wordsPosAdjectives; } },
+  { value: 'PN', get label() { return copy.wordsPosNames; } },
 ];
 const SORTS: readonly { value: NonNullable<WordsFilter['sort']>; label: string }[] = [
-  { value: 'frequency', label: copy.wordsSortFrequency },
-  { value: 'alpha', label: copy.wordsSortAlpha },
+  { value: 'frequency', get label() { return copy.wordsSortFrequency; } },
+  { value: 'alpha', get label() { return copy.wordsSortAlpha; } },
 ];
 
 function stateLabel(state: VocabWord['state']): string {
@@ -44,18 +52,18 @@ function WordRow({ word, onPress }: { word: VocabWord; onPress: () => void }) {
       style={[styles.row, { borderBottomColor: j.cardBorder }]}
     >
       <View style={styles.wordText}>
-        <Text maxFontSizeMultiplier={1.3} style={[styles.lemma, { color: j.ink }]}>
+        <Text accessibilityLanguage="ar" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.lemma, { color: j.ink }]}>
           {word.lemma}
         </Text>
-        <Text maxFontSizeMultiplier={1.3} style={[styles.gloss, { color: j.soft }]}>
+        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.gloss, { color: j.soft }]}>
           {word.gloss}
         </Text>
-        <Text maxFontSizeMultiplier={1.3} style={[styles.occurrences, { color: j.muted }]}>
+        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.occurrences, { color: j.muted }]}>
           {copy.wordOccurrences(word.occurrences)}
         </Text>
       </View>
       <View style={[styles.chip, { borderColor: j.outline }]}>
-        <Text maxFontSizeMultiplier={1.3} style={[styles.chipText, { color: j.soft }]}>
+        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.chipText, { color: j.soft }]}>
           {stateLabel(word.state)}
         </Text>
       </View>
@@ -68,6 +76,12 @@ export function AllWords() {
   const j = useJariya();
   const insets = useSafeAreaInsets();
   const w = useAllWords();
+  const playing = usePlayer((state) => state.playing);
+  const clearFilter = () => {
+    w.setQuery('');
+    w.setFilter('all');
+    w.setPos('all');
+  };
 
   return (
     <View style={[styles.screen, { backgroundColor: j.bg, paddingTop: insets.top }]}>
@@ -75,17 +89,18 @@ export function AllWords() {
         <Pressable accessibilityRole="button" accessibilityLabel={copy.readerBack} onPress={w.back} style={styles.back}>
           <Text style={[styles.backText, { color: j.accent }]}>‹ {copy.readerBack}</Text>
         </Pressable>
-        <Text accessibilityRole="header" maxFontSizeMultiplier={1.3} style={[styles.title, { color: j.ink }]}>
+        <Text accessibilityRole="header" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.title, { color: j.ink }]}>
           {copy.allWordsTitle}
         </Text>
         <View style={styles.back} />
       </View>
+      <View style={styles.tip}><Tip id="practice" hidden={playing} /></View>
       <View style={styles.toolbar}>
         <View style={styles.buttonSlot}>
-          <SandButton label={copy.customPractice} variant="outline" onPress={() => router.push('/practice/surah')} />
+          <ActionButton label={copy.customPractice} variant="tinted" onPress={() => router.push('/practice/surah')} />
         </View>
         <View style={styles.buttonSlot}>
-          <SandButton label={copy.quickPractice} variant="filled" tone="teal" onPress={() => router.push('/practice/length?mode=meaning')} />
+          <ActionButton label={copy.quickPractice} variant="filled" onPress={() => router.push(withSessionLength('/practice/length?mode=meaning') as never)} />
         </View>
       </View>
       <TextInput
@@ -105,23 +120,33 @@ export function AllWords() {
       <View style={styles.sortWrap}>
         <Segmented label={copy.wordsSortLabel} hideLabel options={SORTS} value={w.sort} onChange={w.setSort} />
       </View>
-      <Text maxFontSizeMultiplier={1.3} style={[styles.count, { color: j.soft }]}>
+      <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.count, { color: j.soft }]}>
         {copy.wordsCount(w.total)}
       </Text>
       {w.topShare !== undefined && (
-        <Text accessibilityRole="text" maxFontSizeMultiplier={1.3} style={[styles.insight, { color: j.soft }]}>
+        <Text accessibilityRole="text" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.insight, { color: j.soft }]}>
           {copy.topWordsInsight(w.topShare)}
         </Text>
       )}
       {w.error ? (
-        <ErrorCard error={w.error} onRetry={w.retry} />
+        <ErrorCard error={w.error} message={copy.errorPractice} onRetry={w.retry} />
+      ) : !w.isLoading && w.words.length === 0 && w.total === 0 ? (
+        <EmptyState
+          title={copy.emptyWordsTitle}
+          message={copy.emptyWordsMessage}
+          actionLabel={copy.clearFilter}
+          onAction={clearFilter}
+        />
       ) : (
         <FlashList
           testID="all-words-list"
           data={w.words}
           keyExtractor={(x) => x.lemma}
-          renderItem={({ item }) => (
-            <WordRow word={item} onPress={() => router.push(`/practice/word?lemma=${encodeURIComponent(item.lemma)}`)} />
+            renderItem={({ item }) => (
+              <WordRow word={item} onPress={() => {
+                markTipSeen('practice');
+                router.push(`/practice/word?lemma=${encodeURIComponent(item.lemma)}`);
+              }} />
           )}
           onEndReached={w.loadMore}
           contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
@@ -134,9 +159,10 @@ export function AllWords() {
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   header: { minHeight: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 12 },
+  tip: { paddingHorizontal: 20, paddingTop: 4 },
   back: { minHeight: 44, minWidth: 64, justifyContent: 'center' },
   backText: { fontFamily: 'Inter-SemiBold', fontSize: 16 },
-  title: { fontFamily: 'Sora-SemiBold', fontSize: 18 },
+  title: { fontFamily: 'Fraunces-SemiBold', fontSize: 18 },
   toolbar: { flexDirection: 'row', gap: 12, paddingHorizontal: 20, paddingTop: 4 },
   buttonSlot: { flex: 1 },
   search: { minHeight: 44, borderWidth: 1, borderRadius: 22, paddingHorizontal: 16, marginHorizontal: 20, marginTop: 14, fontFamily: 'Inter-Regular', fontSize: 16 },

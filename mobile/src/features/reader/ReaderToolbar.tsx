@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
+import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { copy } from '../../copy';
 import { useJariya } from '../../theme/theme';
 import { ErrorCard } from '../../ui/ErrorCard';
@@ -8,6 +9,7 @@ import { Icon, type IconName } from '../../ui/icons';
 import { useBookmark } from './readerChrome';
 import { useReaderSettings } from './readerSettings';
 import { usePlayAction } from './usePlayAction';
+import { inMvp } from '../mvp';
 
 interface Props {
   chapter: number;
@@ -18,7 +20,7 @@ interface Props {
   onExpand?: () => void;
 }
 
-/** The reader's floating toolbar: translation, search, the playback sheet, bookmark and settings. */
+/** The reader's floating toolbar: translation, search (when it is in the MVP), the playback sheet, bookmark and settings. */
 export function ReaderToolbar({ chapter, visibleVerse, collapsed, onExpand }: Props) {
   const j = useJariya();
   const showTranslation = useReaderSettings((s) => s.showTranslation);
@@ -32,7 +34,7 @@ export function ReaderToolbar({ chapter, visibleVerse, collapsed, onExpand }: Pr
       {/* A failed audio fetch says why and offers a retry; Play stays disabled meanwhile. */}
       {error && !mine && !collapsed && (
         <View style={styles.error}>
-          <ErrorCard error={error} onRetry={retry} />
+          <ErrorCard error={error} message={copy.errorAudio} onRetry={retry} />
         </View>
       )}
       {collapsed ? (
@@ -47,31 +49,40 @@ export function ReaderToolbar({ chapter, visibleVerse, collapsed, onExpand }: Pr
       <Glass kind="chrome" strength="bar" radius={30} style={styles.bar}>
         <Item
           icon="layout"
-          label={showTranslation ? 'Hide translation' : 'Show translation'}
+          label={showTranslation ? copy.hideTranslation : copy.showTranslation}
+          caption={copy.readerTranslation}
           color={j.soft}
           onPress={() => setShowTranslation(!showTranslation)}
         />
-        <Item icon="search" label="Search" color={j.soft} onPress={() => router.navigate('/search')} />
+        {inMvp('search') ? (
+          <Item icon="search" label={copy.search} caption={copy.search} color={j.soft} onPress={() => router.navigate('/search')} />
+        ) : null}
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Playback options"
+          accessibilityLabel={copy.listen}
           onPress={() => router.push('/reader/playback')}
           style={[styles.centre, { backgroundColor: j.buttonFill }]}
         >
-          <Icon name="sound" color={j.buttonInk} />
+          <Icon name="sound" color={j.buttonInk} size={20} />
+          <Text allowFontScaling={false} style={[styles.centreCaption, { color: j.buttonInk }]}>
+            {copy.listen}
+          </Text>
         </Pressable>
-        <Item icon="bookmark" label="Bookmark" color={j.soft} onPress={bookmark} />
-        <Item icon="settings" label="Reader settings" color={j.soft} onPress={() => router.push('/reader/settings')} />
+        <Item icon="bookmark" label={copy.readerBookmark} caption={copy.bookmarkSave} color={j.soft} onPress={bookmark} />
+        <Item icon="settings" label={copy.readerSettings} caption={copy.readerSettingsShort} color={j.soft} onPress={() => router.push('/reader/settings')} />
       </Glass>
       )}
     </View>
   );
 }
 
-function Item({ icon, label, color, onPress }: { icon: IconName; label: string; color: string; onPress: () => void }) {
+function Item({ icon, label, caption, color, onPress }: { icon: IconName; label: string; caption: string; color: string; onPress: () => void }) {
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={styles.item}>
-      <Icon name={icon} color={color} />
+      <Icon name={icon} color={color} size={19} />
+      <Text allowFontScaling={false} numberOfLines={1} style={[styles.caption, { color }]}>
+        {caption}
+      </Text>
     </Pressable>
   );
 }
@@ -79,10 +90,12 @@ function Item({ icon, label, color, onPress }: { icon: IconName; label: string; 
 const styles = StyleSheet.create({
   anchor: { alignItems: 'center', gap: 10 },
   error: { alignSelf: 'stretch' },
-  bar: { flexDirection: 'row', alignItems: 'center', gap: 6, padding: 6 },
-  item: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
+  bar: { flexDirection: 'row', alignItems: 'center', gap: 4, padding: 6 },
+  item: { minWidth: 50, height: 48, alignItems: 'center', justifyContent: 'center', gap: 2, paddingHorizontal: 2 },
+  caption: { fontFamily: 'Inter-Medium', fontSize: 10, lineHeight: 12 },
   collapsed: { width: 52, height: 52 },
   collapsedButton: { width: 52, height: 52, alignItems: 'center', justifyContent: 'center' },
   up: { transform: [{ rotate: '-90deg' }] },
-  centre: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center' },
+  centre: { width: 54, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', gap: 1 },
+  centreCaption: { fontFamily: 'Inter-SemiBold', fontSize: 9.5, lineHeight: 11 },
 });

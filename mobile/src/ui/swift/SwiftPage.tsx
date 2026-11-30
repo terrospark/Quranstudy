@@ -1,10 +1,10 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Host, HStack, ScrollView, Spacer, VStack } from '@expo/ui/swift-ui';
-import { background, frame, padding, scrollContentBackground } from '@expo/ui/swift-ui/modifiers';
+import { background, frame, padding, scrollContentBackground, scrollEdgeEffectStyle } from '@expo/ui/swift-ui/modifiers';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useJariya } from '../../theme/theme';
-import { useLayout } from '../sand/useLayout';
+import { useLayout } from '../primitives/useLayout';
 
 type Props = {
   /** Left of the top row, e.g. a back button. */
@@ -19,6 +19,8 @@ type Props = {
   column?: 'wide' | 'narrow';
   /** False draws the body without a scroll view, for a screen whose content is its own list. */
   scroll?: boolean;
+  /** Each new value gives the body a fresh scroll view, so it opens at the top (a new question). */
+  scrollKey?: string | number;
   testID?: string;
   children: ReactNode;
 };
@@ -32,11 +34,12 @@ const SLOT = 64;
  * optional pinned footer. The React Native wrapper insets the host by the status bar and the home
  * indicator, so the SwiftUI side adds no safe-area padding of its own.
  */
-export function SwiftPage({ leading, middle, trailing, footer, column = 'narrow', scroll = true, testID, children }: Props) {
+export function SwiftPage({ leading, middle, trailing, footer, column = 'narrow', scroll = true, scrollKey, testID, children }: Props) {
   const j = useJariya();
-  const { margin, columnWidth } = useLayout();
+  const { margin, columnWidth, width } = useLayout();
   const insets = useSafeAreaInsets();
   const wash = background(j.bg, { ignoresSafeAreaEdges: 'all' });
+  const maxContentWidth = column === 'narrow' ? columnWidth + 2 * margin : width;
   const content = (
     <VStack
       testID="swift-page-content"
@@ -44,9 +47,8 @@ export function SwiftPage({ leading, middle, trailing, footer, column = 'narrow'
       spacing={16}
       modifiers={[
         padding({ horizontal: margin, top: 4, bottom: 24 }),
-        ...(column === 'narrow'
-          ? [frame({ maxWidth: columnWidth + 2 * margin }), frame({ maxWidth: Infinity, alignment: 'center' })]
-          : []),
+        frame({ maxWidth: maxContentWidth }),
+        ...(column === 'narrow' ? [frame({ maxWidth: Infinity, alignment: 'center' })] : []),
       ]}
     >
       {children}
@@ -64,7 +66,7 @@ export function SwiftPage({ leading, middle, trailing, footer, column = 'narrow'
             <HStack modifiers={[frame({ minWidth: SLOT, alignment: 'trailing' })]}>{trailing}</HStack>
           </HStack>
           {scroll ? (
-            <ScrollView testID="swift-page-scroll" modifiers={[scrollContentBackground('hidden'), wash]}>
+            <ScrollView key={scrollKey} testID="swift-page-scroll" modifiers={[scrollContentBackground('hidden'), scrollEdgeEffectStyle('soft', 'all'), wash]}>
               {content}
             </ScrollView>
           ) : (

@@ -13,9 +13,9 @@ import 'package:jariya/features/lessons/domain/lesson_models.dart';
 import 'package:jariya/features/reader/data/content_repository.dart';
 import 'package:jariya/features/reader/domain/models.dart';
 import 'package:jariya/features/today/data/reflection_repository.dart';
-import 'package:jariya/features/wird/data/reminders.dart';
-import 'package:jariya/features/wird/data/wird_repository.dart';
-import 'package:jariya/features/wird/domain/wird_models.dart';
+import 'package:jariya/features/daily_portion/data/reminders.dart';
+import 'package:jariya/features/daily_portion/data/daily_portion_repository.dart';
+import 'package:jariya/features/daily_portion/domain/daily_portion_models.dart';
 
 class FakeAudioEngine implements AudioEngine {
   final loaded = <String>[];
@@ -306,8 +306,8 @@ class AuthUserFixture {
   AuthUser get user => const AuthUser(id: 'u1', email: 'adult@example.org');
 }
 
-class FakeWirdRepository implements WirdRepository {
-  WirdSettings? settings;
+class FakeDailyPortionRepository implements DailyPortionRepository {
+  DailyPortionSettings? settings;
   final days = <String, int>{};
 
   /// Today's portion keys (null = no portion). `done` is tracked in [doneKeys].
@@ -325,17 +325,17 @@ class FakeWirdRepository implements WirdRepository {
     ...portionCompletedDays,
   };
 
-  WirdState _state(String date) {
+  DailyPortionState _state(String date) {
     final done = days[date] ?? 0;
     final completed = settings != null && _completedDays.contains(date);
     final completedDays = _completedDays.length;
-    return WirdState(
+    return DailyPortionState(
       settings: settings,
-      today: WirdToday(date: date, amountDone: done, completed: completed),
+      today: DailyPortionToday(date: date, amountDone: done, completed: completed),
       streak: StreakInfo(current: completedDays, longest: completedDays, graceAvailable: true),
       portion: portionKeys == null
           ? null
-          : WirdPortion(
+          : DailyPortionSlice(
               from: portionKeys!.first,
               to: portionKeys!.last,
               keys: portionKeys!,
@@ -347,7 +347,7 @@ class FakeWirdRepository implements WirdRepository {
   }
 
   @override
-  Future<WirdState> markDone(String learnerId, String date, String verseKey) async {
+  Future<DailyPortionState> markDone(String learnerId, String date, String verseKey) async {
     final err = failNext;
     if (err != null) {
       failNext = null;
@@ -360,17 +360,17 @@ class FakeWirdRepository implements WirdRepository {
   }
 
   @override
-  Future<WirdState> load(String learnerId, String date) async => _state(date);
+  Future<DailyPortionState> load(String learnerId, String date) async => _state(date);
 
   @override
-  Future<WirdSettings> save(String learnerId, WirdSettings s) async => settings = s;
+  Future<DailyPortionSettings> save(String learnerId, DailyPortionSettings s) async => settings = s;
 
   /// Like the API, the log response carries no portion.
   @override
-  Future<WirdState> log(String learnerId, String date, int amount, WirdSettings s) async {
+  Future<DailyPortionState> log(String learnerId, String date, int amount, DailyPortionSettings s) async {
     days[date] = ((days[date] ?? 0) + amount).clamp(0, 10000);
     final full = _state(date);
-    return WirdState(settings: s, today: full.today, streak: full.streak);
+    return DailyPortionState(settings: s, today: full.today, streak: full.streak);
   }
 
   int historyCalls = 0;

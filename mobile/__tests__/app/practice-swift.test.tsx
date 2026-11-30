@@ -1,12 +1,13 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { router, useIsFocused } from 'expo-router';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import Learn from '../../app/(tabs)/learn';
 import Memorize from '../../app/(tabs)/memorize';
 import { useHifzDue, useTarget, type AyahProgress, type TargetState } from '../../src/api/hifz';
 import { useActiveLearnerId, useChapters, useHifzSummary, useJuzs, useMe } from '../../src/api/queries';
 import { useVocabSummary } from '../../src/api/vocab';
+import { useQuranLessonProgress, useQuranLessons } from '../../src/api/quranLessons';
 import type { Chapter, HifzSummary, Me } from '../../src/api/types';
-import { starLayout } from '../../src/features/memorize/sky';
 import { copy } from '../../src/copy';
 
 jest.mock('expo-router', () => ({
@@ -30,7 +31,20 @@ jest.mock('../../src/api/vocab', () => ({
   ...jest.requireActual('../../src/api/vocab'),
   useVocabSummary: jest.fn(),
 }));
+jest.mock('../../src/api/quranLessons', () => ({
+  useQuranLessons: jest.fn(() => ({ data: { stages: [], lessons: [] }, isLoading: false, error: null })),
+  useQuranLessonProgress: jest.fn(() => ({ data: { completedIds: [] }, isLoading: false, error: null })),
+  useUnlockedAyahs: jest.fn(() => ({ data: { unlockedAyahs: [], surahComprehension: [] }, isLoading: false, error: null })),
+}));
+jest.mock('../../src/api/grammar', () => ({
+  ...jest.requireActual('../../src/api/grammar'),
+  useGrammarCatalog: jest.fn(() => ({ data: undefined })),
+}));
 jest.mock('../../src/api/supabase', () => ({}));
+jest.mock('../../src/features/recite/useRecitePassage', () => ({
+  useRecitePassage: () => ({ status: 'loading', passage: null, retry: jest.fn() }),
+}));
+jest.mock('../../src/features/recite/useReciteSession', () => ({ useReciteSession: jest.fn() }));
 jest.mock('@react-native-async-storage/async-storage', () =>
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
@@ -119,111 +133,97 @@ const refreshHandler = () => {
   return mods.find((m) => m.$type === 'refreshable')!.params[0] as () => Promise<void>;
 };
 
-describe('Practice in SwiftUI', () => {
-  it('shows the vocabulary header, the practice rows, and the Memorize section', async () => {
+describe('Learn in SwiftUI', () => {
+  it('the Memorize tab is its own SwiftUI screen, without a Back button', async () => {
     await render(inSafeArea(<Memorize />));
-    expect(screen.getByText('4.70%')).toBeTruthy();
-    await fireEvent.press(screen.getByRole('button', { name: 'Custom practice' }));
-    expect(router.push).toHaveBeenCalledWith('/practice/surah');
-    await fireEvent.press(screen.getByRole('button', { name: 'Quick practice' }));
-    expect(router.push).toHaveBeenCalledWith('/practice/length?mode=meaning');
-    await fireEvent.press(screen.getByRole('button', { name: 'Words by surah' }));
-    expect(router.push).toHaveBeenCalledWith('/practice/surah');
-    expect(screen.getByText('Memorize')).toBeTruthy();
+    expect(screen.getByTestId('memorize-tab-swift')).toBeTruthy();
+    expect(screen.queryByTestId('memorize-swift')).toBeNull();
+    expect(screen.queryByTestId('learn-swift')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Back' })).toBeNull();
   });
 
-  it('is a SwiftUI screen with the native title and the memorized gauge', async () => {
-    await render(inSafeArea(<Memorize />));
-    expect(screen.getByTestId('practice-swift')).toBeTruthy();
-    const mods = (screen.getByTestId('swift-scroll').props.modifiers ?? []) as Mod[];
-    expect(mods).toEqual(expect.arrayContaining([expect.objectContaining({ $type: 'navigationTitle', params: ['Practice'] })]));
-    const gauge = screen.getByRole('progressbar', { name: '12 of 6,236 ayat memorized' });
-    expect(gauge.props.accessibilityValue.now).toBe(12);
-    expect(within(gauge).getByText('12')).toBeTruthy();
+  const vocabOf = (over: object) => ({
+    mastered: 47, learning: 10, remaining: 943, total: 1000, due: 3, coverage: { mastered: 0.4, learning: 0.2 }, ...over,
+  });
+  const course = {
+    version: 1,
+    stages: [{ stage: 1, title: 'Foundations', description: '', coverageLabel: '25%' }],
+    lessons: [
+      { id: 'stage1-lesson-1', stage: 1, order: 1, title: 'Bismillah', arabicTitle: '', subtitle: '', estimatedMinutes: 3 },
+      { id: 'stage1-lesson-2', stage: 1, order: 2, title: 'Praise', arabicTitle: '', subtitle: '', estimatedMinutes: 4 },
+    ],
+  };
+
+  beforeEach(() => {
+    (useQuranLessons as jest.Mock).mockReturnValue(query({ data: course }));
+    (useQuranLessonProgress as jest.Mock).mockReturnValue(query({ data: { completedIds: [] } }));
   });
 
-  it('mounts the sky on the tab’s first focus, not before', async () => {
-    (useIsFocused as jest.Mock).mockReturnValue(false);
-    const { rerender } = await render(inSafeArea(<Memorize />));
-    expect(screen.queryByTestId('quran-sky')).toBeNull();
-    (useIsFocused as jest.Mock).mockReturnValue(true);
-    await rerender(inSafeArea(<Memorize />));
-    expect(screen.getByTestId('quran-sky')).toBeTruthy();
+  it('shows the lesson path and the two tiles, and none of the old practice rows', async () => {
+    await render(inSafeArea(<Learn />));
+    expect(screen.getByTestId('learn-swift')).toBeTruthy();
+    expect(screen.getByText(copy.learnIntro(1, 2))).toBeTruthy();
+    expect(screen.getByText('Foundations')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: new RegExp(`^${copy.learnWordsTile}`) }));
+    expect(router.push).toHaveBeenLastCalledWith('/practice/vocabulary');
+    await fireEvent.press(screen.getByRole('button', { name: new RegExp(`^${copy.learnGrammarTile}`) }));
+    expect(router.push).toHaveBeenLastCalledWith('/practice/grammar');
+    // Word practice lives on the Words screen now; memorization has its own tab.
+    expect(screen.queryByRole('button', { name: new RegExp(copy.wordPathTitle) })).toBeNull();
+    expect(screen.queryByRole('button', { name: new RegExp(copy.memorizeSectionLabel) })).toBeNull();
+    expect(screen.queryByText(/Today's practice/)).toBeNull();
   });
 
-  it('shows the counts, the target line and starts a review', async () => {
-    await render(inSafeArea(<Memorize />));
-    expect(screen.getByLabelText('Memorized: 12 ayat')).toBeTruthy();
-    expect(screen.getByLabelText('Learning: 4 ayat')).toBeTruthy();
-    expect(screen.getByLabelText('Due today: 2 ayat')).toBeTruthy();
-    expect(screen.getByText('Juz 30 · 3 / 564 ayat · On pace')).toBeTruthy();
-    await fireEvent.press(screen.getByRole('button', { name: 'Start review (2 due)' }));
-    expect(router.push).toHaveBeenCalledWith('/review');
+  it('offers reviews only when words are due', async () => {
+    const first = await render(inSafeArea(<Learn />));
+    await fireEvent.press(
+      screen.getByRole('button', { name: `${copy.reviewAndStrengthen}, ${copy.dueCount(3)}` }),
+    );
+    expect(router.push).toHaveBeenCalledWith('/practice/length?mode=review');
+    await first.unmount();
+    (useVocabSummary as jest.Mock).mockReturnValue(query({ data: vocabOf({ due: 0 }) }));
+    await render(inSafeArea(<Learn />));
+    expect(screen.queryByTestId('reviews-due')).toBeNull();
   });
 
-  it('disables the review button when nothing is due', async () => {
-    (useHifzDue as jest.Mock).mockReturnValue(query({ data: [] }));
-    await render(inSafeArea(<Memorize />));
-    const button = screen.getByRole('button', { name: 'Nothing to review today' });
-    expect(button.props.accessibilityState).toMatchObject({ disabled: true });
-    await fireEvent.press(button);
-    expect(router.push).not.toHaveBeenCalled();
+  it('starts the next lesson from the learner’s progress', async () => {
+    (useQuranLessonProgress as jest.Mock).mockReturnValue(query({ data: { completedIds: ['stage1-lesson-1'] } }));
+    await render(inSafeArea(<Learn />));
+    expect(screen.getByText(copy.lessonNext)).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: copy.startLesson }));
+    expect(router.push).toHaveBeenCalledWith('/practice/lesson?id=stage1-lesson-2');
   });
 
-  it('offers to set a target when there is none', async () => {
-    (useTarget as jest.Mock).mockReturnValue(query({ data: { target: null, progress: null } }));
-    await render(inSafeArea(<Memorize />));
-    await fireEvent.press(screen.getByRole('button', { name: 'Set a memorization target' }));
-    expect(router.push).toHaveBeenCalledWith('/family/l1');
+  it('keeps the path when the vocabulary summary fails, with no reviews row', async () => {
+    (useVocabSummary as jest.Mock).mockReturnValue(query({ error: new Error('Vocab unavailable') }));
+    await render(inSafeArea(<Learn />));
+    expect(screen.getByRole('button', { name: copy.startLesson })).toBeTruthy();
+    expect(screen.queryByTestId('reviews-due')).toBeNull();
+    expect(screen.queryByText('Vocab unavailable')).toBeNull();
   });
 
-  it('opens a surah from its star', async () => {
-    await render(inSafeArea(<Memorize />));
-    const sky = screen.getByTestId('quran-sky');
-    await act(async () => fireEvent(sky, 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 350, height: 350 } } }));
-    const s = starLayout()[66];
-    await fireEvent.press(sky, { nativeEvent: { locationX: s.x * 350, locationY: s.y * 350 } });
-    expect(router.push).toHaveBeenCalledWith('/memorize/surah/67');
+  it('shows a loading view while the lessons load, with the tiles already usable', async () => {
+    (useQuranLessons as jest.Mock).mockReturnValue(query());
+    await render(inSafeArea(<Learn />));
+    expect(screen.getAllByRole('progressbar', { name: copy.grammarLoading }).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByRole('button', { name: new RegExp(`^${copy.learnWordsTile}`) })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: copy.startLesson })).toBeNull();
   });
 
-  it('keeps the rest of the screen when the summary, the due list or the target fails', async () => {
-    (useHifzSummary as jest.Mock).mockReturnValue(query({ error: new Error('Summary unavailable') }));
-    await render(inSafeArea(<Memorize />));
-    expect(screen.getByText('Summary unavailable')).toBeTruthy();
-    expect(screen.getByLabelText('Due today: 2 ayat')).toBeTruthy();
-    expect(screen.getByTestId('quran-sky')).toBeTruthy();
-    expect(screen.getAllByRole('button', { name: copy.retry })).toHaveLength(1);
-    await screen.unmount();
-    (useHifzSummary as jest.Mock).mockReturnValue(query({ data: summary }));
-    const t = query({ error: new Error('Target unavailable') });
-    (useTarget as jest.Mock).mockReturnValue(t);
-    await render(inSafeArea(<Memorize />));
-    expect(screen.getByText('Target unavailable')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Start review (2 due)' })).toBeTruthy();
+  it('says so and retries when the lessons fail', async () => {
+    const lessons = { ...query({ error: new Error('Offline') }), isError: true };
+    (useQuranLessons as jest.Mock).mockReturnValue(lessons);
+    await render(inSafeArea(<Learn />));
+    expect(screen.getByText(copy.learnNoLessons)).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: copy.retry }));
-    expect(t.refetch).toHaveBeenCalled();
-    await screen.unmount();
-    (useTarget as jest.Mock).mockReturnValue(query({ data: target }));
-    (useHifzDue as jest.Mock).mockReturnValue(query({ error: new Error('Due unavailable') }));
-    await render(inSafeArea(<Memorize />));
-    expect(screen.getByText('Due unavailable')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: /Start review/ })).toBeNull();
+    expect(lessons.refetch).toHaveBeenCalled();
   });
 
-  it('shows loading views, not a blank screen, while data loads', async () => {
-    (useHifzSummary as jest.Mock).mockReturnValue(query());
-    (useHifzDue as jest.Mock).mockReturnValue(query());
-    (useTarget as jest.Mock).mockReturnValue(query());
-    await render(inSafeArea(<Memorize />));
-    expect(screen.getAllByRole('progressbar', { name: 'Loading' }).length).toBeGreaterThanOrEqual(3);
-    expect(screen.getByTestId('quran-sky')).toBeTruthy();
-  });
-
-  it('shows one Try again when the profiles fail, and no learner hint', async () => {
+  it('shows one Try again when the profiles fail', async () => {
     const m = query({ error: new Error('Offline') });
     (useMe as jest.Mock).mockReturnValue(m);
     (useActiveLearnerId as jest.Mock).mockReturnValue(null);
-    await render(inSafeArea(<Memorize />));
+    await render(inSafeArea(<Learn />));
     expect(screen.getByText('Offline')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: copy.retry }));
     expect(m.refetch).toHaveBeenCalled();
@@ -231,22 +231,18 @@ describe('Practice in SwiftUI', () => {
 
   it('asks to add a profile when there is no learner', async () => {
     (useActiveLearnerId as jest.Mock).mockReturnValue(null);
-    await render(inSafeArea(<Memorize />));
-    expect(screen.getByText('Add a profile in Family to track memorization.')).toBeTruthy();
+    await render(inSafeArea(<Learn />));
+    expect(screen.getByText(copy.learnAddProfile)).toBeTruthy();
   });
 
-  it('pull to refresh refetches the learner data and resolves even when one refetch rejects', async () => {
-    const s = query({ data: summary });
-    s.refetch.mockRejectedValue(new Error('offline'));
-    const d = query({ data: [] });
-    const t = query({ data: target });
-    (useHifzSummary as jest.Mock).mockReturnValue(s);
-    (useHifzDue as jest.Mock).mockReturnValue(d);
-    (useTarget as jest.Mock).mockReturnValue(t);
-    await render(inSafeArea(<Memorize />));
+  it('pull to refresh refetches vocabulary and resolves even when it rejects', async () => {
+    const v = query({ data: vocabOf({}) });
+    v.refetch.mockRejectedValue(new Error('offline'));
+    (useVocabSummary as jest.Mock).mockReturnValue(v);
+    await render(inSafeArea(<Learn />));
     await act(async () => {
       await expect(refreshHandler()()).resolves.toBeUndefined();
     });
-    for (const q of [s, d, t]) expect(q.refetch).toHaveBeenCalled();
+    expect(v.refetch).toHaveBeenCalled();
   });
 });

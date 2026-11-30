@@ -12,7 +12,7 @@ import 'package:jariya/core/jariya/tab_bar.dart';
 import 'package:jariya/core/retry.dart';
 import 'package:jariya/features/account/data/auth_service.dart';
 import 'package:jariya/features/home/home_shell.dart';
-import 'package:jariya/features/wird/ui/wird_screen.dart';
+import 'package:jariya/features/daily_portion/ui/daily_portion_screen.dart';
 
 import '../helpers/fakes.dart';
 import '../helpers/test_app.dart';
@@ -134,12 +134,12 @@ void main() {
     handle.dispose();
   });
 
-  testWidgets('wird setup sheet stays reachable on a small phone at 1.6x text', (tester) async {
+  testWidgets('daily portion setup sheet stays reachable on a small phone at 1.6x text', (tester) async {
     tester.platformDispatcher.textScaleFactorTestValue = 1.6;
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     await _pumpApp(tester, const Size(375, 667));
     final context = tester.element(find.byType(HomeShell));
-    unawaited(showWirdSetup(context, null));
+    unawaited(showDailyPortionSetup(context, null));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     await tester.scrollUntilVisible(
@@ -185,9 +185,9 @@ void main() {
       expect(tester.getBottomLeft(find.byKey(const ValueKey('safe'))).dy, 844 - 34);
     });
 
-    testWidgets('wird setup Save clears the home indicator', (tester) async {
+    testWidgets('daily portion setup Save clears the home indicator', (tester) async {
       await pumpWithInset(tester);
-      unawaited(showWirdSetup(tester.element(find.byType(HomeShell)), null));
+      unawaited(showDailyPortionSetup(tester.element(find.byType(HomeShell)), null));
       await tester.pumpAndSettle();
       await tester.scrollUntilVisible(
         find.text('Save'),

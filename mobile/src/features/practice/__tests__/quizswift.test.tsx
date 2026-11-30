@@ -1,9 +1,11 @@
 import type { ReactElement } from 'react';
 import { fireEvent, render, screen, within } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useActiveLearnerId, useVerses } from '../../../api/queries';
 import { useAnswerWord, useQuizQuestions, type QuizQuestion } from '../../../api/vocab';
 import { usePlayer } from '../../../audio/player';
+import { copy } from '../../../copy';
 import { haptics } from '../../../haptics';
 import { palette } from '../../../theme/palettes';
 import { waitFor } from '../../../test-utils/waitFor';
@@ -29,7 +31,7 @@ const mod = (el: { props: { modifiers?: Mod[] } }, type: string) => mods(el).fin
 const frame = { x: 0, y: 0, width: 390, height: 844 };
 const insets = { top: 0, bottom: 0, left: 0, right: 0 };
 const wrap = (el: ReactElement) => <SafeAreaProvider initialMetrics={{ frame, insets }}>{el}</SafeAreaProvider>;
-const j = palette('sand', false);
+const j = palette('lapis', false);
 
 const pause = jest.fn();
 const playWord = jest.fn();
@@ -69,10 +71,13 @@ describe('QuizSwift', () => {
 
   it('draws an Arabic prompt in Amiri Quran, and an English one in Crimson Pro in word mode', async () => {
     await render(ui());
-    expect(mod(screen.getByText('كِتَاب'), 'font')).toMatchObject({ family: 'AmiriQuran' });
+    const arabicPrompt = screen.getByText('كِتَاب');
+    expect(arabicPrompt.props.accessibilityLanguage).toBe('ar');
+    expect(StyleSheet.flatten(arabicPrompt.props.style).fontFamily).toBe('AmiriQuran');
     await screen.unmount();
     await render(ui({ mode: 'word' }));
-    expect(mod(screen.getByText('كِتَاب'), 'font')).toMatchObject({ family: 'CrimsonPro-Regular' });
+    // The serif has no Arabic, so an Arabic prompt in word mode falls back to the system font.
+    expect(mod(screen.getByText('كِتَاب'), 'font')).not.toHaveProperty('family');
   });
 
   it('a correct tap sends the answer once, shows Next, and locks every option', async () => {
@@ -111,6 +116,45 @@ describe('QuizSwift', () => {
     expect(find('light', 'accessibilityValue')).toBe('Incorrect');
     expect(find('book', 'accessibilityValue')).toBe('Correct');
     expect(find('mercy', 'accessibilityValue')).toBeUndefined();
+  });
+
+  it('after a wrong pick each option carries a sign, not colour alone', async () => {
+    await render(ui());
+    const inside = (o: string) => within(screen.getByRole('button', { name: o }));
+    expect(inside('book').queryByTestId('symbol-checkmark')).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'light' }));
+    expect(inside('book').getByTestId('symbol-checkmark')).toBeTruthy();
+    expect(inside('light').getByTestId('symbol-xmark')).toBeTruthy();
+    expect(inside('mercy').queryByTestId('symbol-checkmark')).toBeNull();
+    expect(inside('mercy').queryByTestId('symbol-xmark')).toBeNull();
+  });
+
+  it('the Arabic prompt matches the other quiz: 36 pt on a line 2.25 times its size, capped like the rest', async () => {
+    await render(ui());
+    const node = screen.getByText('كِتَاب');
+    const arabic = StyleSheet.flatten(node.props.style);
+    expect(arabic.fontSize).toBe(36);
+    expect(arabic.lineHeight / arabic.fontSize).toBeGreaterThanOrEqual(2.25);
+    expect(node.props.maxFontSizeMultiplier).toBeDefined();
+  });
+
+  it('shows where you are as a bar as well as words', async () => {
+    await render(ui());
+    const bar = screen.getByRole('progressbar', { name: copy.grammarProgress(1, 2) });
+    expect(bar.props.testID).toBe('quiz-progress');
+    expect(bar.props.accessibilityValue.now).toBe(0.5);
+  });
+
+  it('a wrong tap says "Not quite" and names the right answer; a right tap says so', async () => {
+    await render(ui());
+    expect(screen.queryByText(copy.quizNotQuite)).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'light' }));
+    expect(screen.getByText(copy.quizNotQuite)).toBeTruthy();
+    expect(screen.getByText(copy.quizRightAnswer('book'))).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: copy.quizNext }));
+    await fireEvent.press(screen.getByRole('button', { name: 'light' }));
+    expect(screen.getByText(copy.grammarRight)).toBeTruthy();
+    expect(screen.queryByText(copy.quizNotQuite)).toBeNull();
   });
 
   it('the score on the summary is a heading', async () => {
@@ -195,12 +239,12 @@ describe('QuizSwift', () => {
     (useActiveLearnerId as jest.Mock).mockReturnValue('L1');
     (useQuizQuestions as jest.Mock).mockReturnValue(result());
     await render(ui());
-    expect(screen.getByRole('progressbar', { name: 'Loading' })).toBeTruthy();
+    expect(screen.getByRole('progressbar', { name: copy.grammarLoading })).toBeTruthy();
     await screen.unmount();
     const refetch = jest.fn();
     (useQuizQuestions as jest.Mock).mockReturnValue(result({ error: new Error('Not enough different words here for a quiz'), refetch }));
     await render(ui());
-    expect(screen.getByText('Not enough different words here for a quiz')).toBeTruthy();
+    expect(screen.getByText(copy.errorPractice)).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
     expect(refetch).toHaveBeenCalled();
     await screen.unmount();

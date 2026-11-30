@@ -1,19 +1,27 @@
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { router } from 'expo-router';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { useActiveLearnerId } from '../../api/queries';
 import { useWordGrammar } from '../../api/roots';
-import { useStartWord, useVocabWord } from '../../api/vocab';
+import { useKnownWords, useStartWord, useVocabWord } from '../../api/vocab';
 import { usePlayer } from '../../audio/player';
 import { copy } from '../../copy';
 import { useJariya } from '../../theme/theme';
 import { useReaderSettings } from './readerSettings';
 import { arabicFace, wordText } from './script';
+import { nastaliqText } from './MushafLines';
+import { parseTajweed, tajweedColour } from './tajweed';
 import { ErrorCard } from '../../ui/ErrorCard';
 import { Shimmer } from '../../ui/Shimmer';
 import { Icon } from '../../ui/icons';
+import { Glass } from '../../ui/Glass';
 import { WordRootSection } from '../roots/WordRootSection';
 import { WordGrammarLine, WordLemmaSection } from '../roots/WordGrammarSection';
 import { sheet } from './sheetStyles';
 import { useVerse } from './useVerse';
+import { useUserHighlights } from './userHighlights';
+import { useMushafHighlights } from './mushafHighlights';
+import { inMvp } from '../mvp';
 
 /** Adds the tapped word to practice (never resets a word already being learned). */
 function AddToPractice({ loc }: { loc: string }) {
@@ -49,47 +57,142 @@ function AddToPractice({ loc }: { loc: string }) {
 /** Word study for the word at `loc` ("chapter:verse:position"). */
 export function WordSheet({ loc }: { loc: string }) {
   const j = useJariya();
+  const userWordHighlighted = useUserHighlights((s) => s.words.includes(loc));
+  const mushafWordHighlighted = useMushafHighlights((s) => Boolean(s.words[loc]));
+  const wordHighlighted = userWordHighlighted || mushafWordHighlighted;
+  const toggleWord = useUserHighlights((s) => s.toggleWord);
+  const handleToggleWord = () => {
+    toggleWord(loc);
+    const mh = useMushafHighlights.getState();
+    if (mh.words[loc]) mh.erase([loc]);
+    else mh.paint([loc]);
+  };
   const [c = '', v = '', p = ''] = loc.split(':');
   const verseKey = `${c}:${v}`;
   const { verse, settled, error, refetch } = useVerse(verseKey);
+  const learnerId = useActiveLearnerId();
+  const knownWords = useKnownWords(learnerId, Number(c));
+  const grammar = useWordGrammar(loc);
   const word = verse?.words.find((w) => w.location === loc);
+  const isKnown = !!grammar.data?.lemma && !!knownWords.data?.lemmas.includes(grammar.data.lemma);
   const script = useReaderSettings((s) => s.script);
+  const tajweed = useReaderSettings((s) => s.tajweed);
+  const readerStyle = useReaderSettings((s) => s.readerStyle);
+  const fontScale = useReaderSettings((s) => s.fontScale) ?? 1;
+  const translationScale = useReaderSettings((s) => s.translationScale) ?? 1;
   const face = arabicFace(script);
+  const segments = tajweed && (script === 'uthmani' || script === 'naskh') && word?.textTajweed
+    ? parseTajweed(word.textTajweed)
+    : null;
 
   let body;
   if (word) {
+    const heroFont = 40 * face.sizeFactor * fontScale;
     body = (
       <>
-        <Text style={{ fontFamily: face.family, fontSize: 48 * face.sizeFactor, lineHeight: 48 * face.sizeFactor * face.lineRatio, textAlign: 'center', writingDirection: 'rtl', color: j.ink }}>
-          {wordText(word, script)}
-        </Text>
-        <View style={{ gap: 4 }}>
+        <Glass testID="word-sheet-hero" style={styles.hero}>
+          <Text style={[styles.translation, { color: j.ink, fontSize: 20 * translationScale }]}>
+            {word.translation.text}
+          </Text>
           {word.transliteration.text !== '' && (
-            <Text style={{ fontFamily: 'Inter-Regular', fontStyle: 'italic', fontSize: 16, color: j.muted }}>
+            <Text style={[styles.transliteration, { color: j.muted, fontSize: 16 * translationScale }]}>
               {word.transliteration.text}
             </Text>
           )}
-          <Text style={[sheet.heading, { color: j.ink }]}>{word.translation.text}</Text>
-        </View>
-        <WordGrammarLine location={loc} />
-        {word.audioUrl && (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Play"
-            onPress={() => word.audioUrl && void usePlayer.getState().playWord(word.audioUrl)}
-            style={[sheet.button, { backgroundColor: j.buttonFill, alignSelf: 'flex-start' }]}
+          <Text
+            accessibilityRole="header"
+            accessibilityLanguage="ar"
+            style={[
+              styles.word,
+              {
+                fontFamily: face.family,
+                fontSize: heroFont,
+                lineHeight: heroFont * Math.max(face.lineRatio, 2.25),
+                color: j.accent,
+              },
+            ]}
           >
-            <Icon name="sound" color={j.buttonInk} size={20} />
-            <Text style={[sheet.buttonText, { color: j.buttonInk }]}>Play</Text>
-          </Pressable>
-        )}
-        <AddToPractice loc={loc} />
+            {segments
+              ? segments.map((segment, i) => (
+                  <Text
+                    key={`${i}-${segment.text}`}
+                    accessibilityLanguage="ar"
+                    style={segment.rule ? { color: tajweedColour(segment.rule, readerStyle, j.bg) } : undefined}
+                  >
+                    {segment.text}
+                  </Text>
+                ))
+              : (script === 'indopak' ? nastaliqText(wordText(word, script)) : wordText(word, script))}
+          </Text>
+          <Text style={[sheet.label, styles.location, { color: j.muted }]}>{`Word ${p} · Ayah ${verseKey}`}</Text>
+          {isKnown ? (
+            <Text
+              accessibilityLabel={copy.knownWord}
+              style={{ alignSelf: 'flex-start', color: j.accent, fontFamily: 'Inter-Medium', fontSize: 12 }}
+            >
+              {copy.knownWord}
+            </Text>
+          ) : null}
+        </Glass>
+        <WordGrammarLine location={loc} quiet />
         <WordRootSection location={loc} />
-        <WordLemmaSection location={loc} />
+        <Glass testID="word-actions-card" style={styles.actions}>
+          <Text accessibilityRole="header" style={[styles.sectionTitle, { color: j.ink }]}>
+            {copy.wordActionsTitle}
+          </Text>
+          <View style={styles.quickActionRow}>
+            {word.audioUrl && (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Play"
+                onPress={() => word.audioUrl && void usePlayer.getState().playWord(word.audioUrl)}
+                style={[sheet.button, styles.compactBtn, { backgroundColor: j.buttonFill }]}
+              >
+                <Icon name="sound" color={j.buttonInk} size={18} />
+                <Text style={[sheet.buttonText, styles.compactBtnText, { color: j.buttonInk }]}>Play</Text>
+              </Pressable>
+            )}
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={wordHighlighted ? copy.removeHighlight : copy.highlightWord}
+              onPress={handleToggleWord}
+              style={[sheet.button, styles.compactBtn, { borderWidth: 1, borderColor: j.outline, backgroundColor: j.surface }]}
+            >
+              <Icon name="bookmark" color={j.ink} size={18} />
+              <Text style={[sheet.buttonText, styles.compactBtnText, { color: j.ink }]}>
+                {wordHighlighted ? copy.removeHighlight : copy.highlightWord}
+              </Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={copy.readerTafsir}
+              onPress={() => router.push(`/reader/tafsir?key=${verseKey}` as never)}
+              style={[sheet.button, styles.compactBtn, { borderWidth: 1, borderColor: j.outline, backgroundColor: j.surface }]}
+            >
+              <Icon name="tafsir" color={j.ink} size={18} />
+              <Text style={[sheet.buttonText, styles.compactBtnText, { color: j.ink }]}>{copy.tafsir}</Text>
+            </Pressable>
+          </View>
+          <View style={styles.quickActionRow}>
+            <AddToPractice loc={loc} />
+            {inMvp('playground') ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Practice this Ayah in Playground"
+                onPress={() => router.push(`/practice/playground?chapter=${c}&verse=${v}&start=quiz` as never)}
+                style={[sheet.button, styles.compactBtn, { borderWidth: 1, borderColor: j.goldBadge, backgroundColor: j.goldFaint }]}
+              >
+                <Icon name="sparkle" color={j.goldText} size={18} />
+                <Text style={[sheet.buttonText, styles.compactBtnText, { color: j.ink }]}>Playground Quiz</Text>
+              </Pressable>
+            ) : null}
+          </View>
+        </Glass>
+        <WordLemmaSection location={loc} quiet variant="cards" />
       </>
     );
   } else if (error) {
-    body = <ErrorCard error={error} onRetry={refetch} />;
+    body = <ErrorCard error={error} message={copy.errorWord} onRetry={refetch} />;
   } else if (settled) {
     body = <Text style={[sheet.rowText, { color: j.soft }]}>This word couldn’t be found</Text>;
   } else {
@@ -97,9 +200,22 @@ export function WordSheet({ loc }: { loc: string }) {
   }
 
   return (
-    <ScrollView contentContainerStyle={sheet.body}>
-      {word && <Text style={[sheet.label, { color: j.muted }]}>{`Word ${p} · Ayah ${verseKey}`}</Text>}
+    <ScrollView contentContainerStyle={styles.content}>
       {body}
     </ScrollView>
   );
 }
+
+const styles = StyleSheet.create({
+  content: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 24, gap: 16 },
+  hero: { padding: 20, gap: 8, borderRadius: 24, alignItems: 'center' },
+  word: { textAlign: 'center', writingDirection: 'rtl' },
+  transliteration: { fontFamily: 'Inter-Regular', fontStyle: 'italic', fontSize: 16, textAlign: 'center' },
+  translation: { fontFamily: 'Fraunces-SemiBold', fontSize: 20, textAlign: 'center' },
+  location: { textAlign: 'center' },
+  actions: { padding: 16, gap: 10, borderRadius: 20 },
+  sectionTitle: { fontFamily: 'Fraunces-SemiBold', fontSize: 18 },
+  quickActionRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  compactBtn: { paddingHorizontal: 14, minHeight: 44 },
+  compactBtnText: { fontSize: 14.5 },
+});

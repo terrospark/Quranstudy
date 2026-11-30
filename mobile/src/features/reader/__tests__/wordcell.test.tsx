@@ -1,13 +1,18 @@
-import { PixelRatio, StyleSheet } from 'react-native';
+import { PixelRatio, StyleSheet, Text } from 'react-native';
 import { act, render, screen } from '@testing-library/react-native';
 import type { Verse } from '../../../api/types';
 import { usePlayer } from '../../../audio/player';
 import { measureAndReport } from '../follow';
 import { wordGeometry } from '../geometry';
 import { VerseTile } from '../VerseTile';
+import { READER_VISUAL_DEFAULTS, useReaderSettings } from '../readerSettings';
 
 jest.mock('../follow', () => ({ ...jest.requireActual('../follow'), measureAndReport: jest.fn() }));
 jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
+jest.mock('../../../api/roots', () => ({
+  useAyahRoots: jest.fn(() => ({ data: [{ location: '1:1:1', lemma: 'بِسْمِ' }] })),
+  useWordRoot: () => ({ data: undefined }),
+}));
 jest.mock('../../../audio/player', () => {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const { create } = require('zustand');
@@ -32,21 +37,54 @@ const word = (position: number) => ({
 const verse = { verseKey: '1:1', verseNumber: 1, words: [word(1)], translations: [] } as unknown as Verse;
 const noop = () => undefined;
 
+beforeEach(() => useReaderSettings.setState({ ...READER_VISUAL_DEFAULTS, showTranslation: false }));
+
 describe('word cell geometry (the iPhone overlap fix)', () => {
+  it('puts every word in its own outlined box, with a green outline on known words', async () => {
+    await render(
+      <VerseTile verse={{ ...verse, words: [word(1), { ...word(2), textUthmani: 'ٱللَّهِ', location: '1:1:2' }] } as unknown as Verse} dailyPortion="none" fadeMs={0} onMarkDone={noop} knownLemmas={new Set(['بِسْمِ'])} />,
+    );
+    const known = StyleSheet.flatten(screen.getByTestId('word-1:1:1').props.style);
+    const plain = StyleSheet.flatten(screen.getByTestId('word-1:1:2').props.style);
+    expect(plain.borderWidth).toBeGreaterThan(0);
+    expect(plain.borderColor).toBeTruthy();
+    expect(known.borderWidth).toBeGreaterThan(0);
+    expect(known.borderColor).toBe('rgba(16, 163, 107, 0.32)');
+  });
+
+  it('marks known words accessibly without changing word-cell geometry', async () => {
+    await render(
+      <VerseTile
+        verse={verse}
+        dailyPortion="none"
+        fadeMs={0}
+        onMarkDone={noop}
+        knownLemmas={new Set(['بِسْمِ'])}
+      />,
+    );
+    const arabic = screen.getByText('بِسْمِ');
+    expect(screen.getByLabelText('bismi: In (the) name, Known word')).toBeTruthy();
+    expect(StyleSheet.flatten(screen.getByTestId('word-1:1:1').props.style).height).toBeCloseTo(
+      wordGeometry(1, PixelRatio.getFontScale()).cellHeight,
+    );
+  });
+
   it('a larger system text size enlarges the cell by the same explicit numbers', async () => {
     const spy = jest.spyOn(PixelRatio, 'getFontScale').mockReturnValue(1.3);
     try {
-      await render(<VerseTile verse={verse} fontScale={1} showTranslation={false} wird="none" fadeMs={0} onMarkDone={noop} />);
+      await render(<VerseTile verse={verse} dailyPortion="none" fadeMs={0} onMarkDone={noop} />);
+      expect(screen.getByText('بِسْمِ').props.accessibilityLanguage).toBe('ar');
       const g = wordGeometry(1, 1.3);
       expect(StyleSheet.flatten(screen.getByTestId('word-1:1:1').props.style).height).toBeCloseTo(g.cellHeight);
-      expect(StyleSheet.flatten(screen.getByText('In (the) name').props.style).fontSize).toBeCloseTo(12.5 * 1.3);
+      expect(StyleSheet.flatten(screen.getByText('In (the) name').props.style).fontSize).toBeCloseTo(14 * 1.3);
     } finally {
       spy.mockRestore();
     }
   });
 
   it.each([0.85, 1, 1.6])('has an explicit height at text size %s', async (scale) => {
-    await render(<VerseTile verse={verse} fontScale={scale} showTranslation={false} wird="none" fadeMs={0} onMarkDone={noop} />);
+    useReaderSettings.setState({ fontScale: scale });
+    await render(<VerseTile verse={verse} dailyPortion="none" fadeMs={0} onMarkDone={noop} />);
     const g = wordGeometry(scale, PixelRatio.getFontScale());
     expect(StyleSheet.flatten(screen.getByTestId('word-1:1:1').props.style).height).toBeCloseTo(g.cellHeight);
     const arabic = StyleSheet.flatten(screen.getByText('بِسْمِ').props.style);
@@ -55,13 +93,21 @@ describe('word cell geometry (the iPhone overlap fix)', () => {
     expect(screen.getByText('بِسْمِ').props.numberOfLines).toBe(1);
   });
 
-  it('the gloss holds two lines and does not follow Dynamic Type', async () => {
-    await render(<VerseTile verse={verse} fontScale={1} showTranslation={false} wird="none" fadeMs={0} onMarkDone={noop} />);
+  it('the gloss holds three lines and does not follow Dynamic Type', async () => {
+    await render(<VerseTile verse={verse} dailyPortion="none" fadeMs={0} onMarkDone={noop} />);
     const gloss = screen.getByText('In (the) name');
-    expect(gloss.props.numberOfLines).toBe(2);
+    expect(gloss.props.numberOfLines).toBe(3);
     expect(gloss.props.maxFontSizeMultiplier).toBe(1);
     const g = wordGeometry(1, PixelRatio.getFontScale());
-    expect(StyleSheet.flatten(gloss.props.style).height).toBeCloseTo(g.glossLine * 2);
+    expect(StyleSheet.flatten(gloss.props.style).height).toBeCloseTo(g.glossLine * 3);
+  });
+
+  it('hides the gloss and removes its reserved height when word meanings are off', async () => {
+    useReaderSettings.setState({ showWordMeanings: false });
+    await render(<VerseTile verse={verse} dailyPortion="none" fadeMs={0} onMarkDone={noop} />);
+    expect(screen.queryByText('In (the) name')).toBeNull();
+    const cell = StyleSheet.flatten(screen.getByTestId('word-1:1:1').props.style);
+    expect(cell.height).toBeCloseTo(wordGeometry(1, PixelRatio.getFontScale(), 'uthmani', false).cellHeight);
   });
 });
 
@@ -73,7 +119,7 @@ describe('the recited word reports where it is', () => {
   afterEach(() => setPlayer({ verseKey: null, word: null }));
 
   it('each time the recitation reaches a word, that word is measured once', async () => {
-    await render(<VerseTile verse={two} fontScale={1} showTranslation={false} wird="none" fadeMs={0} onMarkDone={noop} />);
+    await render(<VerseTile verse={two} dailyPortion="none" fadeMs={0} onMarkDone={noop} />);
     expect(measureAndReport).not.toHaveBeenCalled();
     await setPlayer({ verseKey: '1:1', word: 1 });
     expect(measureAndReport).toHaveBeenCalledTimes(1);
@@ -82,7 +128,7 @@ describe('the recited word reports where it is', () => {
   });
 
   it('words of an ayah that is not playing are never measured', async () => {
-    await render(<VerseTile verse={two} fontScale={1} showTranslation={false} wird="none" fadeMs={0} onMarkDone={noop} />);
+    await render(<VerseTile verse={two} dailyPortion="none" fadeMs={0} onMarkDone={noop} />);
     await setPlayer({ verseKey: '1:2', word: 1 });
     expect(measureAndReport).not.toHaveBeenCalled();
   });
@@ -90,13 +136,14 @@ describe('the recited word reports where it is', () => {
 
 describe('the Arabic script a word cell draws', () => {
   it('Uthmani by default, in Amiri Quran', async () => {
-    await render(<VerseTile verse={verse} fontScale={1} showTranslation={false} wird="none" fadeMs={0} onMarkDone={noop} />);
+    await render(<VerseTile verse={verse} dailyPortion="none" fadeMs={0} onMarkDone={noop} />);
     const style = StyleSheet.flatten(screen.getByText('بِسْمِ').props.style);
     expect(style.fontFamily).toBe('AmiriQuran');
   });
 
   it('IndoPak shows the IndoPak spelling in the Nastaliq face, with its own cell height', async () => {
-    await render(<VerseTile verse={verse} fontScale={1} script="indopak" showTranslation={false} wird="none" fadeMs={0} onMarkDone={noop} />);
+    useReaderSettings.setState({ script: 'indopak' });
+    await render(<VerseTile verse={verse} dailyPortion="none" fadeMs={0} onMarkDone={noop} />);
     expect(screen.queryByText('بِسْمِ')).toBeNull();
     const style = StyleSheet.flatten(screen.getByText('بِسۡمِ').props.style);
     expect(style.fontFamily).toBe('NotoNastaliqUrdu');
@@ -104,5 +151,31 @@ describe('the Arabic script a word cell draws', () => {
     expect(style.height).toBeCloseTo(g.arabicLine);
     expect(StyleSheet.flatten(screen.getByTestId('word-1:1:1').props.style).height).toBeCloseTo(g.cellHeight);
   });
-});
 
+  it('renders Tajweed runs as coloured nested Text only when enabled', async () => {
+    const tajweedVerse = {
+      ...verse,
+      words: [{ ...word(1), textTajweed: '<rule class=ham_wasl>ٱ</rule>للَّهِ' }],
+    } as unknown as Verse;
+    useReaderSettings.setState({ tajweed: true });
+    await render(<VerseTile verse={tajweedVerse} dailyPortion="none" fadeMs={0} onMarkDone={noop} />);
+    const marked = screen.getByText('ٱ');
+    expect(marked.parent?.type).toBe('Text');
+    expect(StyleSheet.flatten(marked.props.style).color).toBeTruthy();
+    expect(screen.getByText('للَّهِ')).toBeTruthy();
+  });
+
+  it.each([
+    { tajweed: false, script: 'uthmani' as const },
+    { tajweed: true, script: 'indopak' as const },
+  ])('keeps plain script text when Tajweed is off or script is unsupported', async ({ tajweed, script }) => {
+    const tajweedVerse = {
+      ...verse,
+      words: [{ ...word(1), textIndopak: 'بِسۡمِ', textTajweed: '<rule class=ham_wasl>ٱ</rule>للَّهِ' }],
+    } as unknown as Verse;
+    useReaderSettings.setState({ tajweed, script });
+    await render(<VerseTile verse={tajweedVerse} dailyPortion="none" fadeMs={0} onMarkDone={noop} />);
+    expect(screen.getByText(script === 'indopak' ? 'بِسۡمِ' : 'بِسْمِ')).toBeTruthy();
+    expect(screen.queryByText('ٱ')).toBeNull();
+  });
+});

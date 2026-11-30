@@ -1,8 +1,10 @@
+import { copy } from '../../copy';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { useActiveLearnerId, useChapters } from '../../api/queries';
 import { recentReads, useReadingStats } from '../../api/reading';
 import type { ChapterRead } from '../../api/types';
+import { withSessionLength } from '../settings/studyPrefs';
 
 export interface Choice {
   chapter: number;
@@ -40,7 +42,7 @@ export function useWordsBySurah() {
 
   const recents: RecentReading[] = recentReads(stats.data, 5).map((r) => ({
     read: r,
-    name: chapters.data?.find((c) => c.id === r.chapter)?.nameSimple ?? `Surah ${r.chapter}`,
+    name: chapters.data?.find((c) => c.id === r.chapter)?.nameSimple ?? copy.surahNumber(r.chapter),
     selected: chosen?.chapter === r.chapter && chosen.from === 1 && chosen.to === r.lastVerse,
     choose: () => {
       setChosen({ chapter: r.chapter, from: 1, to: r.lastVerse });
@@ -64,8 +66,8 @@ export function useWordsBySurah() {
     chosen,
     canStart: chosen !== null,
     start: () => {
-      if (chosen) router.push(`/practice/length?mode=meaning&chapter=${chosen.chapter}&from=${chosen.from}&to=${chosen.to}` as never);
+      if (chosen) router.push(withSessionLength(`/practice/length?mode=meaning&chapter=${chosen.chapter}&from=${chosen.from}&to=${chosen.to}`) as never);
     },
-    back: () => (router.canGoBack() ? router.back() : router.replace('/memorize')),
+    back: () => (router.canGoBack() ? router.back() : router.replace('/learn')),
   };
 }

@@ -168,7 +168,7 @@ void main() {
     });
 
     testWidgets('section_label', (tester) async {
-      await _pump(tester, const SectionLabel('Today’s wird'));
+      await _pump(tester, const SectionLabel('Today’s daily portion'));
       await _golden(tester, 'section_label');
     });
 

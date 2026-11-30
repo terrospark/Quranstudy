@@ -6,7 +6,7 @@ import type { ReactElement } from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
-import { useActiveLearnerId, useChapters, useMarkDone, useRecitation, useReciters, useVerses, useWird } from '../../../api/queries';
+import { useActiveLearnerId, useChapters, useMarkDone, useRecitation, useReciters, useVerses, useDailyPortion } from '../../../api/queries';
 import type { Chapter, Verse, Word } from '../../../api/types';
 import { usePlayer } from '../../../audio/player';
 import { useThemeSettings } from '../../../theme/settings';
@@ -15,6 +15,7 @@ import { ReaderScreen } from '../ReaderScreen';
 import { wordText } from '../script';
 import { VerseTile } from '../VerseTile';
 
+jest.mock('../../river/useStartPortionHere', () => ({ useStartPortionHere: () => null }));
 jest.mock('../script', () => {
   const actual = jest.requireActual('../script');
   return { ...actual, wordText: jest.fn(actual.wordText) };
@@ -22,6 +23,7 @@ jest.mock('../script', () => {
 jest.mock('../../../ui/swift/available', () => ({ swiftUIScreens: () => false }));
 jest.mock('expo-router', () => ({
   router: { push: jest.fn(), back: jest.fn(), replace: jest.fn(), canGoBack: jest.fn(() => false) },
+  useFocusEffect: (callback: () => void | (() => void)) => require('react').useEffect(callback, [callback]),
 }));
 jest.mock('../../../haptics', () => ({ haptics: { select: jest.fn(), tick: jest.fn(), warn: jest.fn() } }));
 jest.mock('../../../api/reading', () => ({
@@ -31,11 +33,20 @@ jest.mock('../../../api/reading', () => ({
 jest.mock('../../../api/queries', () => ({
   useActiveLearnerId: jest.fn(),
   useChapters: jest.fn(),
+  useJuzs: jest.fn(() => ({ data: [] })),
   useMarkDone: jest.fn(),
   useRecitation: jest.fn(),
   useReciters: jest.fn(),
   useVerses: jest.fn(),
-  useWird: jest.fn(),
+  useVersesByPage: jest.fn(() => ({ data: undefined })),
+  useDailyPortion: jest.fn(),
+}));
+jest.mock('../../../api/vocab', () => ({
+  useKnownWords: () => ({ data: { lemmas: [] } }),
+}));
+jest.mock('../../../api/roots', () => ({
+  useAyahRoots: () => ({ data: [] }),
+  useWordRoot: () => ({ data: undefined }),
 }));
 jest.mock('../../../ui/a11y', () => ({
   useA11y: () => ({ reduceMotion: false, reduceTransparency: false }),
@@ -53,6 +64,7 @@ const word = (key: string, position: number): Word => ({
   position,
   charType: 'word',
   textUthmani: `w${key}:${position}`,
+  textImlaei: `w${key}:${position}`,
   textIndopak: `w${key}:${position}`,
   translation: { text: `g${position}`, languageName: 'english' },
   transliteration: { text: `t${position}`, languageName: 'english' },
@@ -106,12 +118,12 @@ const noop = () => undefined;
 beforeEach(() => {
   jest.clearAllMocks();
   useThemeSettings.setState({ family: 'noor', appearance: 'light', reduceGlass: false });
-  useReaderSettings.setState({ fontScale: 1, showTranslation: true, reciterId: 7, translationId: 20 });
+  useReaderSettings.setState({ fontScale: 1, showTranslation: true, reciterId: 7, reciterKind: 'ayah', translationId: 20 });
   usePlayer.setState({ chapter: 2, verseKey: '2:1', word: 1, playing: true, loading: false, cursor: null, ...actions });
   (useActiveLearnerId as jest.Mock).mockReturnValue('l1');
   (useChapters as jest.Mock).mockReturnValue({ data: [baqarah], isLoading: false, error: null, refetch: jest.fn() });
   (useVerses as jest.Mock).mockReturnValue({ data: verses, isLoading: false, error: null, refetch: jest.fn() });
-  (useWird as jest.Mock).mockReturnValue({ data: undefined });
+  (useDailyPortion as jest.Mock).mockReturnValue({ data: undefined });
   (useMarkDone as jest.Mock).mockReturnValue({ mutate: jest.fn() });
   (useRecitation as jest.Mock).mockReturnValue({ data: [] });
   (useReciters as jest.Mock).mockReturnValue({ data: [], isLoading: false, error: null, refetch: jest.fn() });
@@ -119,7 +131,7 @@ beforeEach(() => {
 
 describe('a playback tick in a long ayah', () => {
   it('re-renders only the word that stops and the word that starts', async () => {
-    await render(<VerseTile verse={verses[0]} fontScale={1} showTranslation wird="none" fadeMs={600} onMarkDone={noop} />);
+    await render(<VerseTile verse={verses[0]} dailyPortion="none" fadeMs={600} onMarkDone={noop} />);
     expect(cellRenders()).toBe(LONG);
     (wordText as jest.Mock).mockClear();
     await tick({ word: 2 });
@@ -153,13 +165,16 @@ describe('a playback tick in a long ayah', () => {
 });
 
 describe('a word tap', () => {
-  it('opens the sheet and plays the word without re-rendering the ayah', async () => {
+  it('plays and opens the word without re-rendering the ayah, then opens the sheet', async () => {
     usePlayer.setState({ chapter: null, verseKey: null, word: null, playing: false });
     await render(wrap(<ReaderScreen chapter={2} />));
     (wordText as jest.Mock).mockClear();
     await fireEvent.press(screen.getByText('w2:2:5'));
-    expect(router.push).toHaveBeenCalledWith('/reader/word?loc=2:2:5');
     expect(actions.playWord).toHaveBeenCalledWith('https://audio/2:2:5.mp3');
-    expect(cellRenders()).toBe(0);
+    expect(screen.getByTestId('word-focus-2:2')).toBeTruthy();
+    // Only the tapped cell (now marked as opened) and its panel draw Arabic; the rest stay as they were.
+    expect(cellRenders()).toBe(2);
+    await fireEvent.press(screen.getByTestId('word-2:2:5'));
+    expect(router.push).toHaveBeenCalledWith('/reader/word?loc=2:2:5');
   });
 });

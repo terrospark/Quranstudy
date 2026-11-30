@@ -1,0 +1,188 @@
+[
+  {
+    "id": "inna-sisters.01",
+    "topic": "inna-sisters",
+    "type": "choose_ending",
+    "prompt": "Choose the correct ism of inna.",
+    "arabic": "إِنَّ ____ وَاسِعٌ",
+    "options": ["الْمَسْجِدَ", "الْمَسْجِدُ", "الْمَسْجِدِ"],
+    "answer": 0,
+    "explanation": "Indeed, the masjid is spacious: the ism of inna is mansūb, so it is الْمَسْجِدَ.",
+    "source": {
+      "kind": "invented"
+    }
+  },
+  {
+    "id": "inna-sisters.02",
+    "topic": "inna-sisters",
+    "type": "choose_ending",
+    "prompt": "Choose the correct khabar of inna.",
+    "arabic": "إِنَّ الصِّدْقَ ____",
+    "options": ["جَمِيلٌ", "جَمِيلًا", "جَمِيلٍ"],
+    "answer": 0,
+    "explanation": "Indeed, honesty is beautiful: the khabar of inna stays marfū', so it is جَمِيلٌ.",
+    "source": {
+      "kind": "invented"
+    }
+  },
+  {
+    "id": "inna-sisters.03",
+    "topic": "inna-sisters",
+    "type": "choose_ending",
+    "prompt": "Choose the correct ism of لَعَلَّ.",
+    "arabic": "لَعَلَّ ____ قَادِمٌ",
+    "options": ["الْمَطَرَ", "الْمَطَرُ", "الْمَطَرِ"],
+    "answer": 0,
+    "explanation": "Perhaps the rain is coming: لَعَلَّ works like inna, so its ism الْمَطَرَ is mansūb.",
+    "source": {
+      "kind": "invented"
+    }
+  },
+  {
+    "id": "inna-sisters.04",
+    "topic": "inna-sisters",
+    "type": "choose_ending",
+    "prompt": "Choose the correct khabar of كَأَنَّ.",
+    "arabic": "كَأَنَّ الْقَمَرَ ____",
+    "options": ["مِصْبَاحٌ", "مِصْبَاحًا", "مِصْبَاحٍ"],
+    "answer": 0,
+    "explanation": "It is as if the moon were a lamp: the khabar of كَأَنَّ stays marfū', so it is مِصْبَاحٌ.",
+    "source": {
+      "kind": "invented"
+    }
+  },
+  {
+    "id": "inna-sisters.05",
+    "topic": "inna-sisters",
+    "type": "tap_word",
+    "prompt": "Tap the ism of inna.",
+    "words": ["إِنَّ", "الْبَحْرَ", "عَمِيقٌ"],
+    "answer": 1,
+    "explanation": "Indeed, the sea is deep: الْبَحْرَ is what the sentence is about, so it is the ism of inna and ends in a fatha.",
+    "source": {
+      "kind": "invented"
+    }
+  },
+  {
+    "id": "inna-sisters.06",
+    "topic": "inna-sisters",
+    "type": "tap_word",
+    "prompt": "Tap the khabar of inna.",
+    "words": ["إِنَّ", "الصَّلَاةَ", "رَاحَةٌ"],
+    "answer": 2,
+    "explanation": "Indeed, prayer is a comfort: رَاحَةٌ is the khabar of inna, so it stays marfū'.",
+    "source": {
+      "kind": "invented"
+    }
+  },
+  {
+    "id": "inna-sisters.07",
+    "topic": "inna-sisters",
+    "type": "multiple_choice",
+    "prompt": "Which sentence is correct?",
+    "options": ["إِنَّ الْجَوَّ لَطِيفٌ", "إِنَّ الْجَوُّ لَطِيفٌ", "إِنَّ الْجَوَّ لَطِيفًا"],
+    "answer": 0,
+    "explanation": "Indeed, the weather is pleasant: الْجَوَّ (ism of inna) is mansūb and لَطِيفٌ (khabar) is marfū'.",
+    "source": {
+      "kind": "invented"
+    }
+  },
+  {
+    "id": "inna-sisters.08",
+    "topic": "inna-sisters",
+    "type": "multiple_choice",
+    "prompt": "What does لَيْتَ mean here?",
+    "arabic": "لَيْتَ الْعُطْلَةَ طَوِيلَةٌ",
+    "options": ["if only", "indeed", "but"],
+    "answer": 0,
+    "explanation": "If only the holiday were long: لَيْتَ works like inna, so الْعُطْلَةَ is mansūb and طَوِيلَةٌ is marfū'.",
+    "source": {
+      "kind": "invented"
+    }
+  },
+  {
+    "id": "inna-sisters.09",
+    "topic": "inna-sisters",
+    "type": "build_sentence",
+    "prompt": "Put the words in the right order.",
+    "english": "Indeed, the sun is bright.",
+    "tokens": ["إِنَّ", "الشَّمْسَ", "سَاطِعَةٌ"],
+    "explanation": "إِنَّ comes first, then its ism الشَّمْسَ (mansūb), then its khabar سَاطِعَةٌ (marfū').",
+    "source": {
+      "kind": "invented"
+    }
+  },
+  {
+    "id": "inna-sisters.10",
+    "topic": "inna-sisters",
+    "type": "build_sentence",
+    "prompt": "Start with الْبَيْتُ.",
+    "english": "The house is small, but the garden is big.",
+    "tokens": ["الْبَيْتُ", "صَغِيرٌ", "لَكِنَّ", "الْحَدِيقَةَ", "كَبِيرَةٌ"],
+    "explanation": "After لَكِنَّ (but), الْحَدِيقَةَ becomes mansūb; before it, الْبَيْتُ stays marfū'.",
+    "source": {
+      "kind": "invented"
+    }
+  },
+  {
+    "id": "inna-sisters.11",
+    "topic": "inna-sisters",
+    "type": "tap_word",
+    "prompt": "Tap the ism of inna.",
+    "words": ["إِنَّ", "ٱلْإِنسَـٰنَ", "لَفِى", "خُسْرٍ"],
+    "answer": 1,
+    "explanation": "ٱلْإِنسَـٰنَ (the human being) is the subject that إِنَّ was put in front of, so it is the ism of inna and is mansūb with a fatha.",
+    "source": {
+      "kind": "quran",
+      "chapter": 103,
+      "verse": 2
+    }
+  },
+  {
+    "id": "inna-sisters.12",
+    "topic": "inna-sisters",
+    "type": "tap_word",
+    "prompt": "Tap the khabar of inna.",
+    "words": ["إِنَّ", "بَطْشَ", "رَبِّكَ", "لَشَدِيدٌ"],
+    "answer": 3,
+    "explanation": "بَطْشَ (the grip) is the ism of inna and رَبِّكَ is its mudāf ilayhi; لَشَدِيدٌ (is severe) is the khabar, marfū'. Its لَـ only adds emphasis.",
+    "source": {
+      "kind": "quran",
+      "chapter": 85,
+      "verse": 12
+    }
+  },
+  {
+    "id": "inna-sisters.13",
+    "topic": "inna-sisters",
+    "type": "multiple_choice",
+    "prompt": "Why does رَبَّكَ end in a fatha?",
+    "arabic": "إِنَّ رَبَّكَ لَبِٱلْمِرْصَادِ",
+    "options": [
+      "It is the ism of inna, so it is mansūb",
+      "It is the khabar of inna",
+      "It is the fā'il"
+    ],
+    "answer": 0,
+    "explanation": "رَبَّكَ (your Lord) is the One the sentence is about, so it is the ism of inna and is mansūb.",
+    "source": {
+      "kind": "quran",
+      "chapter": 89,
+      "verse": 14
+    }
+  },
+  {
+    "id": "inna-sisters.14",
+    "topic": "inna-sisters",
+    "type": "tap_word",
+    "prompt": "Tap the ism of أَنَّ.",
+    "words": ["أَلَمْ", "يَعْلَم", "بِأَنَّ", "ٱللَّهَ", "يَرَىٰ"],
+    "answer": 3,
+    "explanation": "أَنَّ (that) is a sister of inna; ٱللَّهَ is the One the sentence after it is about, so it is the ism of أَنَّ and is mansūb.",
+    "source": {
+      "kind": "quran",
+      "chapter": 96,
+      "verse": 14
+    }
+  }
+]

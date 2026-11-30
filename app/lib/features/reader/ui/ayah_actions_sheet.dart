@@ -10,12 +10,12 @@ import 'package:jariya/features/audio/domain/audio_controller.dart';
 import 'package:jariya/features/hifz/domain/hifz_models.dart';
 import 'package:jariya/features/hifz/domain/hifz_state.dart';
 import 'package:jariya/features/reader/domain/models.dart';
-import 'package:jariya/features/wird/domain/wird_controller.dart';
+import 'package:jariya/features/daily_portion/domain/daily_portion_controller.dart';
 
 Future<void> showAyahActions(BuildContext context, Verse verse) =>
     showJariyaSheet<void>(context, builder: (_) => AyahActionsSheet(verse: verse));
 
-/// What can be done with one ayah: play, repeat, memorization, wird.
+/// What can be done with one ayah: play, repeat, memorization, daily portion.
 class AyahActionsSheet extends ConsumerWidget {
   const AyahActionsSheet({required this.verse, super.key});
 
@@ -25,7 +25,7 @@ class AyahActionsSheet extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     // null = not part of today's portion; otherwise whether it is done.
     final done = ref.watch(
-      wirdControllerProvider.select((a) {
+      dailyPortionControllerProvider.select((a) {
         final p = a.value?.portion;
         return p != null && p.contains(verse.verseKey) ? p.isDone(verse.verseKey) : null;
       }),
@@ -111,11 +111,11 @@ Future<void> _setStatus(BuildContext context, WidgetRef ref, Verse verse, AyahSt
   }
 }
 
-/// Marks [verseKey] done in today's wird; a failure shows a snackbar.
+/// Marks [verseKey] done in today's daily portion; a failure shows a snackbar.
 Future<void> markAyahDone(BuildContext context, WidgetRef ref, String verseKey) async {
   final messenger = ScaffoldMessenger.of(context);
   try {
-    await ref.read(wirdControllerProvider.notifier).markDone(verseKey);
+    await ref.read(dailyPortionControllerProvider.notifier).markDone(verseKey);
   } on Object {
     messenger.showSnackBar(const SnackBar(content: Text('Could not save. Try again.')));
   }

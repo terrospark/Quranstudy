@@ -16,7 +16,9 @@ import { AudioPillSwift } from '../swift/AudioPillSwift';
 import { ReaderHeaderSwift } from '../swift/ReaderHeaderSwift';
 import { ReaderToolbarSwift } from '../swift/ReaderToolbarSwift';
 import { useReaderSettings } from '../readerSettings';
+import { copy } from '../../../copy';
 
+jest.mock('../../river/useStartPortionHere', () => ({ useStartPortionHere: () => null }));
 jest.mock('expo-router', () => ({ router: { push: jest.fn(), back: jest.fn(), replace: jest.fn(), navigate: jest.fn() } }));
 jest.mock('../../../haptics', () => ({ haptics: { select: jest.fn(), tick: jest.fn(), warn: jest.fn() } }));
 jest.mock('../../../api/queries', () => ({
@@ -65,13 +67,13 @@ beforeEach(() => {
   usePlayRange.getState().reset();
   usePlayRange.getState().enterChapter(7);
   useAudioClock.setState({ positionMs: 0, durationMs: 0 });
-  useReaderSettings.setState({ reciterId: 7, translationId: 20, fontScale: 1.3, showTranslation: true });
+  useReaderSettings.setState({ reciterId: 7, reciterKind: 'ayah', translationId: 20, fontScale: 1.3, showTranslation: true });
   [router.push, router.back, router.replace, router.navigate, haptics.tick].forEach((f) => (f as jest.Mock).mockClear());
   (useActiveLearnerId as jest.Mock).mockReturnValue('L1');
   (useChapters as jest.Mock).mockReturnValue({ data: [araf], isLoading: false, error: null, refetch: jest.fn() });
   (useVerses as jest.Mock).mockReturnValue({ data: verses, isLoading: false, error: null, refetch: jest.fn() });
   (useRecitation as jest.Mock).mockReturnValue({ data: recitation, error: null, refetch: jest.fn() });
-  (useReciters as jest.Mock).mockReturnValue({ data: [{ id: 7, name: 'Mishari Alafasy', style: null }], isLoading: false, error: null, refetch: jest.fn() });
+  (useReciters as jest.Mock).mockReturnValue({ data: [{ id: 7, name: 'Mishari Alafasy', style: null, kind: 'ayah', source: 'qf' }], isLoading: false, error: null, refetch: jest.fn() });
   stats(1234);
 });
 
@@ -84,26 +86,46 @@ describe('ReaderHeaderSwift', () => {
     <ReaderHeaderSwift chapter={7} meta={araf} onClose={jest.fn()} {...extra} />
   );
 
-  it('has back, the surah chip, map, more and close, in a SwiftUI host', async () => {
+  it('has back, the surah chip and more, in a SwiftUI host', async () => {
     await render(wrap(header({ portion: '2/5' })));
     expect(screen.getByTestId('swiftui-host')).toBeTruthy();
-    expect(labels()).toEqual(['Back', "Al-A'raf, playback", 'Surah and juz map', 'More', 'Close']);
+    expect(labels()).toEqual(['Back', "Al-A'raf, surah and juz map", 'More']);
     expect(screen.getByText('2/5')).toBeTruthy();
+  });
+
+  it('reveals and hides with a native SwiftUI spring, not a React Native animation', async () => {
+    const mods = () => (screen.getByTestId('chrome-bar').props.modifiers as Mod[]);
+    await render(wrap(header({ revealed: false })));
+    expect(mods().some((m) => m.$type === 'opacity' && m.params[0] === 0)).toBe(true);
+    expect(mods().some((m) => m.$type === 'offset' && (m.params[0] as { y: number }).y === -24)).toBe(true);
+    expect(mods().some((m) => m.$type === 'animation' && (m.params[0] as { kind: string }).kind === 'snappy')).toBe(true);
+    await screen.unmount();
+    await render(wrap(header({ revealed: true })));
+    expect(mods().some((m) => m.$type === 'opacity' && m.params[0] === 1)).toBe(true);
+  });
+
+  it('carries the reading mode switch under the bar, and drops it while the chrome is hidden', async () => {
+    await render(wrap(header({ revealed: true })));
+    expect(screen.getByTestId('reading-mode-switch')).toBeTruthy();
+    expect(screen.getAllByRole('radio')).toHaveLength(3);
+    await screen.unmount();
+    await render(wrap(header({ revealed: false })));
+    expect(screen.queryByTestId('reading-mode-switch')).toBeNull();
+    expect(screen.queryAllByRole('radio')).toHaveLength(0);
   });
 
   it('each button does what its React Native twin does', async () => {
     const onClose = jest.fn();
     await render(wrap(header({ onClose })));
-    await fireEvent.press(screen.getByRole('button', { name: "Al-A'raf, playback" }));
-    expect(router.push).toHaveBeenLastCalledWith('/reader/playback');
-    await fireEvent.press(screen.getByRole('button', { name: 'Surah and juz map' }));
+    await fireEvent.press(screen.getByRole('button', { name: "Al-A'raf, surah and juz map" }));
     expect(router.push).toHaveBeenLastCalledWith('/reader/map');
+    expect(screen.queryByRole('button', { name: 'Surah and juz map' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Close' })).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: 'Back' }));
-    await fireEvent.press(screen.getByRole('button', { name: 'Close' }));
-    expect(onClose).toHaveBeenCalledTimes(2);
+    expect(onClose).toHaveBeenCalledTimes(1);
     const sheet = jest.spyOn(ActionSheetIOS, 'showActionSheetWithOptions').mockImplementation(() => undefined);
     await fireEvent.press(screen.getByRole('button', { name: 'More' }));
-    expect(sheet.mock.calls[0][0].options).toEqual(['Playback', 'Reader settings', 'Hide translation', 'Cancel']);
+    expect(sheet.mock.calls[0][0].options).toEqual(['Listen', 'Reader settings', 'Hide translation', 'Cancel']);
     sheet.mockRestore();
   });
 
@@ -111,7 +133,7 @@ describe('ReaderHeaderSwift', () => {
     (useChapters as jest.Mock).mockReturnValue({ data: [araf, { ...araf, id: 2, nameSimple: 'Al-Baqarah' }], isLoading: false, error: null, refetch: jest.fn() });
     usePlayer.setState({ chapter: 2, verseKey: '2:1', playing: true });
     await render(wrap(header()));
-    expect(screen.getByRole('button', { name: 'Al-Baqarah, playback' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Al-Baqarah, surah and juz map' })).toBeTruthy();
   });
 
   it('the tafsir button opens the tafsir for the ayah in view', async () => {
@@ -145,11 +167,7 @@ describe('AudioPillSwift', () => {
     expect(screen.getByRole('button', { name: 'Pause' })).toBeTruthy();
   });
 
-  it('shows the points in short form, and hides them when there are none', async () => {
-    await render(wrap(<AudioPillSwift chapter={7} visibleVerse={() => null} />));
-    expect(screen.getByText('1.2k')).toBeTruthy();
-    await screen.unmount();
-    stats(null);
+  it('never displays gamified points on the SwiftUI audio pill', async () => {
     await render(wrap(<AudioPillSwift chapter={7} visibleVerse={() => null} />));
     expect(screen.queryByText('1.2k')).toBeNull();
   });
@@ -176,9 +194,9 @@ describe('AudioPillSwift', () => {
 });
 
 describe('ReaderToolbarSwift', () => {
-  it('has the translation switch, search, playback, bookmark and settings in that order', async () => {
+  it('has the translation switch, playback, bookmark and settings in that order, and no search', async () => {
     await render(wrap(<ReaderToolbarSwift chapter={7} visibleVerse={() => null} />));
-    expect(labels()).toEqual(['Hide translation', 'Search', 'Playback options', 'Bookmark', 'Reader settings']);
+    expect(labels()).toEqual(['Hide translation', copy.listen, 'Bookmark', 'Reader settings']);
   });
 
   it('each button acts as the React Native toolbar does', async () => {
@@ -187,9 +205,7 @@ describe('ReaderToolbarSwift', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Hide translation' }));
     expect(useReaderSettings.getState().showTranslation).toBe(false);
     expect(screen.getByRole('button', { name: 'Show translation' })).toBeTruthy();
-    await fireEvent.press(screen.getByRole('button', { name: 'Search' }));
-    expect(router.navigate).toHaveBeenCalledWith('/search');
-    await fireEvent.press(screen.getByRole('button', { name: 'Playback options' }));
+    await fireEvent.press(screen.getByRole('button', { name: copy.listen }));
     expect(router.push).toHaveBeenLastCalledWith('/reader/playback');
     await fireEvent.press(screen.getByRole('button', { name: 'Bookmark' }));
     expect(useReaderPosition.getState().lastReaderPath).toBe('/reader/7?verse=3');
@@ -202,7 +218,7 @@ describe('ReaderToolbarSwift', () => {
     const refetch = jest.fn();
     (useRecitation as jest.Mock).mockReturnValue({ data: undefined, error: new Error('Audio unavailable'), refetch });
     await render(wrap(<ReaderToolbarSwift chapter={7} visibleVerse={() => null} />));
-    expect(screen.getByText('Audio unavailable')).toBeTruthy();
+    expect(screen.getByText(copy.errorAudio)).toBeTruthy();
     await fireEvent.press(screen.getByText('Try again'));
     expect(refetch).toHaveBeenCalled();
   });

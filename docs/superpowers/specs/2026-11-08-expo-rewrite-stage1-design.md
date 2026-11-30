@@ -61,7 +61,7 @@ app/                      expo-router routes
   settings.tsx            full screen
 src/theme/                palettes.ts, theme.ts (useJariya), contrast.ts, motion.ts
 src/ui/                   Glass, TabBar, LargeTitle, Sheet, RippleStreak, RippleLoader, JeemMark, Shimmer
-src/api/                  client.ts (fetch + auth header + errors), content.ts, wird.ts, me.ts, types.ts
+src/api/                  client.ts (fetch + auth header + errors), content.ts, dailyPortion.ts, me.ts, types.ts
 src/audio/                player.ts, wordTiming.ts
 src/features/today/  src/features/reader/
 src/haptics.ts  src/config.ts
@@ -106,7 +106,7 @@ Each folder has one job. Screens use features, features use `api/`, `audio/` and
 **Today**
 - Sky gradient from the band tint.
 - Header: small time-of-day label and the learner's name.
-- Wird card:
+- Daily Portion card:
   - السَّلَامُ عَلَيْكُمْ at the top (Noto Kufi Arabic);
   - the portion title on one line, ellipsized, never broken mid-name;
   - the progress ring;
@@ -116,7 +116,7 @@ Each folder has one job. Screens use features, features use `api/`, `audio/` and
 - Memorize summary card (read-only in stage 1, from `/v1/learners/:id/hifz/summary`).
 - Reflection of the day (`/v1/reflection`).
 - Pull to refresh uses `RippleRefresh`.
-- Finishing the wird plays the Ripple celebration once when Today is next visible, with `haptics.complete`.
+- Finishing the daily portion plays the Ripple celebration once when Today is next visible, with `haptics.complete`.
 
 **Read list**
 - Large title "Read the Quran".
@@ -135,7 +135,7 @@ Each folder has one job. Screens use features, features use `api/`, `audio/` and
     unless Reduce Motion is on.
   - Auto-scroll keeps the playing ayah in view, pausing for 4 s after the user scrolls.
 - Tap a word: it plays the word audio and opens the word sheet (gloss and transliteration).
-- Tap the ayah number: actions sheet (play from here, mark done for wird ayahs, `haptics.tick`).
+- Tap the ayah number: actions sheet (play from here, mark done for daily portion ayahs, `haptics.tick`).
 - Pill bar: play/pause, bookmark, settings, layout.
 - Settings sheet: text size, translation on/off, reciter.
 
@@ -144,9 +144,9 @@ Each folder has one job. Screens use features, features use `api/`, `audio/` and
 ## 7. Data and audio
 
 - **API types:** written in `src/api/types.ts` to match the server's JSON (chapters, verses with words and translations,
-  recitation timings, wird portion and streak, me/learners, reflection, hifz summary).
+  recitation timings, daily portion and streak, me/learners, reflection, hifz summary).
 - **Endpoints used:** `/v1/me`, `/v1/content/chapters`, `/v1/content/juzs`, `/v1/content/chapters/:c/verses`,
-  `/v1/content/recitations/:r/chapters/:c`, `/v1/content/reciters`, `/v1/learners/:id/wird` (+ `/done`, `/log`),
+  `/v1/content/recitations/:r/chapters/:c`, `/v1/content/reciters`, `/v1/learners/:id/daily-portion` (+ `/done`, `/log`),
   `/v1/learners/:id/hifz/summary`, `/v1/reflection`.
 - **Word timing:** `wordAt(segments, positionMs)` is ported from Flutter's `word_timing.dart` and unit-tested with
   the same cases.

@@ -1,4 +1,5 @@
 import { router } from 'expo-router';
+import { View } from 'react-native';
 import { Button, Divider, HStack, LazyVStack, Picker, ProgressView, Text, TextField, VStack } from '@expo/ui/swift-ui';
 import {
   accessibilityAddTraits,
@@ -7,7 +8,6 @@ import {
   background,
   buttonStyle,
   cornerRadius,
-  font,
   foregroundStyle,
   frame,
   onAppear,
@@ -20,26 +20,32 @@ import {
 import type { VocabWord, WordsFilter } from '../../../api/vocab';
 import { copy } from '../../../copy';
 import { useJariya } from '../../../theme/theme';
-import { SwiftButton, SwiftError, SwiftIconButton, SwiftPage, swiftFont } from '../../../ui/swift';
+import { AccessibleText } from '../../../ui/AccessibleText';
+import { SwiftButton, SwiftError, SwiftIconButton, SwiftPage, SwiftRNHostView, swiftFont } from '../../../ui/swift';
 import { SwiftChips } from '../../../ui/swift/SwiftChips';
 import { useAllWords } from '../useAllWords';
+import { EmptyState } from '../../../ui/EmptyState';
+import { Tip } from '../../../ui/Tip';
+import { usePlayer } from '../../../audio/player';
+import { markTipSeen } from '../../../state/tips';
+import { withSessionLength } from '../../settings/studyPrefs';
 
 const FILTERS: readonly { value: WordsFilter['state']; label: string }[] = [
-  { value: 'all', label: copy.filterAll },
-  { value: 'new', label: copy.filterNew },
-  { value: 'learning', label: copy.filterLearning },
-  { value: 'mastered', label: copy.filterMastered },
+  { value: 'all', get label() { return copy.filterAll; } },
+  { value: 'new', get label() { return copy.filterNew; } },
+  { value: 'learning', get label() { return copy.filterLearning; } },
+  { value: 'mastered', get label() { return copy.filterMastered; } },
 ];
 const POSITIONS: readonly { value: NonNullable<WordsFilter['pos']>; label: string }[] = [
-  { value: 'all', label: copy.filterAll },
-  { value: 'N', label: copy.wordsPosNouns },
-  { value: 'V', label: copy.wordsPosVerbs },
-  { value: 'ADJ', label: copy.wordsPosAdjectives },
-  { value: 'PN', label: copy.wordsPosNames },
+  { value: 'all', get label() { return copy.filterAll; } },
+  { value: 'N', get label() { return copy.wordsPosNouns; } },
+  { value: 'V', get label() { return copy.wordsPosVerbs; } },
+  { value: 'ADJ', get label() { return copy.wordsPosAdjectives; } },
+  { value: 'PN', get label() { return copy.wordsPosNames; } },
 ];
 const SORTS: readonly { value: NonNullable<WordsFilter['sort']>; label: string }[] = [
-  { value: 'frequency', label: copy.wordsSortFrequency },
-  { value: 'alpha', label: copy.wordsSortAlpha },
+  { value: 'frequency', get label() { return copy.wordsSortFrequency; } },
+  { value: 'alpha', get label() { return copy.wordsSortAlpha; } },
 ];
 
 const stateLabel = (state: VocabWord['state']) =>
@@ -49,15 +55,22 @@ const stateLabel = (state: VocabWord['state']) =>
 export function AllWordsSwift() {
   const j = useJariya();
   const w = useAllWords();
+  const playing = usePlayer((state) => state.playing);
+  const clearFilter = () => {
+    w.setQuery('');
+    w.setFilter('all');
+    w.setPos('all');
+  };
   return (
     <SwiftPage
       testID="all-words-swift"
       leading={<SwiftIconButton hitArea systemImage="chevron.left" label={copy.readerBack} onPress={w.back} />}
       middle={<Text modifiers={[swiftFont('display', 18), foregroundStyle(j.ink), accessibilityAddTraits(['isHeader'])]}>{copy.allWordsTitle}</Text>}
     >
+      <SwiftRNHostView><View style={{ width: '100%', paddingHorizontal: 8 }}><Tip id="practice" hidden={playing} /></View></SwiftRNHostView>
       <HStack spacing={12}>
-        <SwiftButton label={copy.customPractice} variant="outlined" fill={false} onPress={() => router.push('/practice/surah')} />
-        <SwiftButton label={copy.quickPractice} variant="filled" fill={false} onPress={() => router.push('/practice/length?mode=meaning')} />
+        <SwiftButton label={copy.customPractice} variant="tinted" fill={false} onPress={() => router.push('/practice/surah')} />
+        <SwiftButton label={copy.quickPractice} variant="filled" fill={false} onPress={() => router.push(withSessionLength('/practice/length?mode=meaning') as never)} />
       </HStack>
       <TextField
         placeholder={copy.searchWords}
@@ -78,14 +91,23 @@ export function AllWordsSwift() {
         <Text modifiers={[swiftFont('ui', 13), foregroundStyle(j.soft)]}>{copy.topWordsInsight(w.topShare)}</Text>
       ) : null}
       {w.error ? (
-        <SwiftError error={w.error} onRetry={w.retry} />
+        <SwiftError error={w.error} message={copy.errorPractice} onRetry={w.retry} />
+      ) : !w.isLoading && w.words.length === 0 && w.total === 0 ? (
+        <SwiftRNHostView>
+          <View style={{ width: '100%' }}>
+            <EmptyState title={copy.emptyWordsTitle} message={copy.emptyWordsMessage} actionLabel={copy.clearFilter} onAction={clearFilter} />
+          </View>
+        </SwiftRNHostView>
       ) : (
         <LazyVStack alignment="leading" spacing={0}>
           <LazyVStack.ForEach data={w.words} keyExtractor={(x) => x.lemma}>
             {({ item }) => (
               <VStack alignment="leading" spacing={0}>
                 <Button
-                  onPress={() => router.push(`/practice/word?lemma=${encodeURIComponent(item.lemma)}`)}
+                  onPress={() => {
+                    markTipSeen('practice');
+                    router.push(`/practice/word?lemma=${encodeURIComponent(item.lemma)}`);
+                  }}
                   modifiers={[
                     buttonStyle('plain'),
                     accessibilityLabel(`${item.lemma}, ${item.gloss}, ${stateLabel(item.state)}, ${copy.wordOccurrencesLabel(item.occurrences)}`),
@@ -93,11 +115,13 @@ export function AllWordsSwift() {
                 >
                   <HStack spacing={12} alignment="center" modifiers={[frame({ minHeight: 72 })]}>
                     <VStack alignment="leading" spacing={0}>
-                      <Text modifiers={[font({ family: 'AmiriQuran', size: 20 }), foregroundStyle(j.ink)]}>{item.lemma}</Text>
+                      <SwiftRNHostView>
+                        <AccessibleText accessibilityLanguage="ar" style={{ fontFamily: 'AmiriQuran', fontSize: 20, color: j.ink, writingDirection: 'rtl' }}>{item.lemma}</AccessibleText>
+                      </SwiftRNHostView>
                       <Text modifiers={[swiftFont('ui', 15), foregroundStyle(j.soft)]}>{item.gloss}</Text>
                       <Text modifiers={[swiftFont('uiMedium', 12), foregroundStyle(j.muted)]}>{copy.wordOccurrences(item.occurrences)}</Text>
                     </VStack>
-                    <Text modifiers={[swiftFont('uiMedium', 12), foregroundStyle(j.soft), padding({ horizontal: 8, vertical: 3 }), background(j.sand), cornerRadius(10)]}>
+                    <Text modifiers={[swiftFont('uiMedium', 12), foregroundStyle(j.soft), padding({ horizontal: 8, vertical: 3 }), background(j.track), cornerRadius(10)]}>
                       {stateLabel(item.state)}
                     </Text>
                   </HStack>

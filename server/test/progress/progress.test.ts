@@ -12,7 +12,7 @@ const fakeMeta: QuranMeta = {
   pageOf: async () => 1,
 };
 
-describe.skipIf(!TEST_DATABASE_URL)('wird, streaks and memorization (Postgres + RLS)', () => {
+describe.skipIf(!TEST_DATABASE_URL)('dailyPortion, streaks and memorization (Postgres + RLS)', () => {
   let t: Awaited<ReturnType<typeof createTestDb>>;
   let app: FastifyInstance;
   let learnerId: string;
@@ -63,12 +63,12 @@ describe.skipIf(!TEST_DATABASE_URL)('wird, streaks and memorization (Postgres + 
       ...(payload ? { payload } : {}),
     });
 
-  it('requires a wird before logging', async () => {
-    expect((await call('POST', '/wird/log', { amount: 5 })).statusCode).toBe(409);
+  it('requires a daily portion before logging', async () => {
+    expect((await call('POST', '/daily-portion/log', { amount: 5 })).statusCode).toBe(409);
   });
 
-  it('saves wird settings', async () => {
-    const res = await call('PUT', '/wird', {
+  it('saves daily portion settings', async () => {
+    const res = await call('PUT', '/daily-portion', {
       unit: 'ayahs',
       amount: 10,
       reminder_time: '05:30',
@@ -81,30 +81,30 @@ describe.skipIf(!TEST_DATABASE_URL)('wird, streaks and memorization (Postgres + 
       reminder_time: '05:30',
     });
     expect(
-      (await call('PUT', '/wird', { unit: 'ayahs', amount: 10, timezone: 'Mars/Base' })).statusCode,
+      (await call('PUT', '/daily-portion', { unit: 'ayahs', amount: 10, timezone: 'Mars/Base' })).statusCode,
     ).toBe(400);
   });
 
   it('logs progress, completes the day and builds a forgiving streak', async () => {
-    let res = await call('POST', '/wird/log', { date: '2026-11-05', amount: 10 });
+    let res = await call('POST', '/daily-portion/log', { date: '2026-11-05', amount: 10 });
     expect(res.json().today).toMatchObject({ amount_done: 10, completed: true });
     // 2026-11-06 missed (forgiven)
-    res = await call('POST', '/wird/log', { date: '2026-11-07', amount: 4 });
+    res = await call('POST', '/daily-portion/log', { date: '2026-11-07', amount: 4 });
     expect(res.json().today).toMatchObject({ amount_done: 4, completed: false });
-    res = await call('POST', '/wird/log', { date: '2026-11-07', amount: 6 });
+    res = await call('POST', '/daily-portion/log', { date: '2026-11-07', amount: 6 });
     expect(res.json().today).toMatchObject({ amount_done: 10, completed: true });
     expect(res.json().streak).toMatchObject({ current: 2, graceUsedOn: '2026-11-06' });
 
-    const wird = (await call('GET', '/wird?date=2026-11-07')).json();
-    expect(wird.today.completed).toBe(true);
-    expect(wird.streak.current).toBe(2);
+    const dailyPortion = (await call('GET', '/daily-portion?date=2026-11-07')).json();
+    expect(dailyPortion.today.completed).toBe(true);
+    expect(dailyPortion.streak.current).toBe(2);
 
-    const hist = (await call('GET', '/wird/history?from=2026-11-01&to=2026-11-07')).json();
+    const hist = (await call('GET', '/daily-portion/history?from=2026-11-01&to=2026-11-07')).json();
     expect(hist.days.map((d: { date: string }) => d.date)).toEqual(['2026-11-05', '2026-11-07']);
   });
 
   it('rejects dates far from today', async () => {
-    expect((await call('POST', '/wird/log', { date: '2026-10-01', amount: 1 })).statusCode).toBe(
+    expect((await call('POST', '/daily-portion/log', { date: '2026-10-01', amount: 1 })).statusCode).toBe(
       400,
     );
   });
@@ -256,7 +256,7 @@ describe.skipIf(!TEST_DATABASE_URL)('wird, streaks and memorization (Postgres + 
   });
 
   it("another user cannot read or change this learner's progress", async () => {
-    expect((await call('GET', '/wird', undefined, USER_B)).statusCode).toBe(404);
+    expect((await call('GET', '/daily-portion', undefined, USER_B)).statusCode).toBe(404);
     expect((await call('GET', '/hifz/summary', undefined, USER_B)).statusCode).toBe(404);
     const res = await call(
       'POST',

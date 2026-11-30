@@ -1,13 +1,26 @@
 import type { ReactNode } from 'react';
-import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Platform, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { BlurView } from 'expo-blur';
 import { GlassView } from 'expo-glass-effect';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
+import { withAlpha } from '../theme/contrast';
+import { useLook } from '../theme/look';
+import type { GlassLevel } from '../theme/settings';
 import { useJariya } from '../theme/theme';
 import { useGlassOn } from './a11y';
 import { useLiquidGlass } from './native/liquidGlass';
 
 const INTENSITY = { bar: 60, card: 55, sheet: 80 } as const;
+
+/** Blur for a strength at the user's Glass level: Immersive frosts deeper, up to the 100 cap. */
+export function blurIntensity(strength: keyof typeof INTENSITY, glass: GlassLevel): number {
+  return glass === 'immersive' ? Math.min(100, Math.round(INTENSITY[strength] * 1.3)) : INTENSITY[strength];
+}
+/**
+ * A little of the page shows through. No lower: at 0.96 Night & Gold dark drops the inactive tab
+ * label under 4.5:1 over a white backdrop; 0.97 passes in every theme (glass.test.tsx).
+ */
+export const ANDROID_CHROME_ALPHA = 0.97;
 
 interface GlassProps {
   /**
@@ -43,7 +56,18 @@ export function Glass({ kind = 'card', ...props }: GlassProps) {
 
 type Rest = Omit<GlassProps, 'kind'>;
 
+/** Content cards are flat: glass belongs to the bars that float over content, not to content. */
 function SolidCard({ radius = 20, style, children, testID }: Rest) {
+  const j = useJariya();
+  return (
+    <View testID={testID} style={[{ borderRadius: radius, borderWidth: 1, borderColor: j.cardBorder, backgroundColor: j.card }, style]}>
+      {children}
+    </View>
+  );
+}
+
+/** Where glass is off or unsupported, a floating bar keeps its edge and shadow on a solid surface. */
+function SolidChrome({ radius = 20, style, children, testID }: Rest) {
   const j = useJariya();
   const frame = useFrame(radius);
   return (
@@ -56,11 +80,23 @@ function SolidCard({ radius = 20, style, children, testID }: Rest) {
 function ChromeGlass({ strength = 'card', radius = 20, style, children, testID }: Rest) {
   const j = useJariya();
   const glassOn = useGlassOn();
+  const glass = useLook('glass');
   const liquid = useLiquidGlass();
   const tint = j.dark ? 'systemChromeMaterialDark' : 'systemChromeMaterialLight';
   const frame = useFrame(radius);
 
-  if (!glassOn) return <SolidCard radius={radius} style={style} testID={testID}>{children}</SolidCard>;
+  if (!glassOn) return <SolidChrome radius={radius} style={style} testID={testID}>{children}</SolidChrome>;
+
+  // A live BlurView re-samples the backdrop every frame and is very expensive on Android,
+  // especially over scrolling Mushaf text. There the bar is a translucent card with the same
+  // edge and shadow, and no blur; iOS keeps its glass.
+  if (Platform.OS !== 'ios') {
+    return (
+      <View testID={testID} style={[frame, { backgroundColor: withAlpha(j.card, ANDROID_CHROME_ALPHA) }, style]}>
+        {children}
+      </View>
+    );
+  }
 
   if (liquid) {
     return (
@@ -84,7 +120,7 @@ function ChromeGlass({ strength = 'card', radius = 20, style, children, testID }
           key={tint}
           testID={testID ? `${testID}-blur` : undefined}
           tint={tint}
-          intensity={INTENSITY[strength]}
+          intensity={blurIntensity(strength, glass)}
           style={StyleSheet.absoluteFill}
         />
         <Svg style={StyleSheet.absoluteFill} width="100%" height="100%" pointerEvents="none">

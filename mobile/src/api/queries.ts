@@ -1,24 +1,34 @@
-import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueries, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
+import { HIDDEN_QF_AYAH, POPULAR_ALQURAN_CLOUD, POPULAR_MP3QURAN, POPULAR_QF_CHAPTER, UNLISTED_QF_CHAPTER } from '../features/reader/popularReciters';
 import { router } from 'expo-router';
 import { haptics } from '../haptics';
+import { useAuth } from '../state/auth';
 import { useCelebration, useLearner } from '../state/learner';
+import { createRequestId, writeOrQueue } from '../sync/queue';
 import { ApiError, api } from './client';
+import { queryClient } from './queryClient';
 import {
-  parseAyahAudio,
   parseChapter,
   parseHifzSummary,
   parseJuz,
   parseMe,
-  parsePagination,
   parseReciter,
+  parseChapterReciter,
+  parseAlQuranCloudReciter,
+  parseMp3QuranReciter,
   parseReflection,
   pickDefaultLearner,
+  parseVerse,
   parseVersePage,
-  parseWird,
+  parseDailyPortion,
 } from './parse';
-import type { AyahAudio, Chapter, HifzSummary, Juz, Me, Reciter, Reflection, Verse, WirdState } from './types';
+import type { AyahAudio, Chapter, HifzSummary, Juz, Me, QuranSearchResponse, Reciter, ReciterId, ReciterKind, ReciterSource, Reflection, Verse, DailyPortionState } from './types';
 
-import { localDate } from './dates';
+import { dateInTimeZone, localDate } from './dates';
+import { recitationQuery } from './recitationQuery';
+import { readCachedPageVerses, writeCachedPageVerses } from '../features/reader/qcfFont';
+import { MADANI_EDITION, type MushafEdition } from '../features/reader/mushafEditions';
+import { unlockForToday } from '../features/quranLock/sync';
 
 type Json = Record<string, unknown>;
 const list = (body: unknown, key: string): unknown[] => {
@@ -29,6 +39,15 @@ const list = (body: unknown, key: string): unknown[] => {
 export { localDate };
 
 /**
+ * The learner's "today" as the server's Quran Lock sees it: the date in the
+ * daily-portion settings time zone cached for this learner, else the device date.
+ */
+export function doneDate(qc: QueryClient, learnerId: string | null, now: Date = new Date()): string {
+  const tz = qc.getQueryData<DailyPortionState>(['daily-portion', learnerId])?.settings?.timezone;
+  return dateInTimeZone(tz, now);
+}
+
+/**
  * How long learner data counts as fresh. Mutations invalidate what they change,
  * so this only stops refetches on every mount and tab switch.
  */
@@ -37,6 +56,8 @@ export const LIVE_STALE_MS = 60_000;
 export const useMe = () =>
   useQuery<Me>({
     queryKey: ['me'],
+    // Guests have no profile to load; 'unknown' still fetches so tests and cold starts behave as before.
+    enabled: useAuth((s) => s.state !== 'out'),
     staleTime: LIVE_STALE_MS,
     queryFn: async () => parseMe(await api('/v1/me')),
   });
@@ -68,7 +89,7 @@ export const useVerses = (chapter: number, translationId = 20) =>
     staleTime: Infinity,
     // A malformed key gives chapter 0; never ask the API for it.
     enabled: chapter > 0,
-    queryFn: async ({ signal }) => {
+    queryFn: async ({ signal }: { signal: AbortSignal }) => {
       const verses: Verse[] = [];
       let page: number | null = 1;
       while (page !== null) {
@@ -86,47 +107,163 @@ export const useVerses = (chapter: number, translationId = 20) =>
     },
   });
 
-export const useReciters = () =>
-  useQuery<Reciter[]>({
-    queryKey: ['reciters'],
-    staleTime: Infinity,
-    queryFn: async () =>
-      list(await api('/v1/content/reciters?language=en'), 'recitations').map(parseReciter),
-  });
-
-export const useRecitation = (reciterId: number, chapter: number) =>
-  useQuery<AyahAudio[]>({
-    queryKey: ['recitation', reciterId, chapter],
+export const useVerseByKey = (key: string, translationId = 20) =>
+  useQuery<Verse>({
+    queryKey: ['verse-by-key', key, translationId],
+    enabled: /^\d{1,3}:\d{1,3}$/.test(key) && translationId > 0,
     staleTime: Infinity,
     queryFn: async ({ signal }) => {
-      const files: AyahAudio[] = [];
-      let page: number | null = 1;
-      while (page !== null) {
-        const body: unknown = await api(
-          `/v1/content/recitations/${reciterId}/chapters/${chapter}?page=${page}&per_page=50`,
-          { signal },
-        );
-        files.push(...list(body, 'audio_files').map(parseAyahAudio));
-        const next: number | null = parsePagination((body as Json | null)?.pagination).nextPage;
-        page = next !== null && next > page ? next : null;
-      }
-      return files;
+      const response = await api<{ verse: unknown }>(
+        `/v1/content/verses/${key}?language=en&translations=${translationId}`,
+        { signal },
+      );
+      return parseVerse(response.verse);
     },
   });
 
-const wirdQuery = (learnerId: string | null) => ({
-  queryKey: ['wird', learnerId],
+export const useQuranSearch = (query: string, translationId = 20, page = 1) => {
+  const normalized = query.trim();
+  return useQuery<QuranSearchResponse>({
+    queryKey: ['quran-search', normalized, translationId, page],
+    enabled: normalized.length > 0 && normalized.length <= 200,
+    staleTime: 60_000,
+    queryFn: async ({ signal }) => {
+      const params = new URLSearchParams({
+        q: normalized,
+        translation_id: String(translationId),
+        page: String(page),
+      });
+      return api(`/v1/search?${params.toString()}`, { signal });
+    },
+  });
+};
+
+/**
+ * Page-local data for the book pager; page responses may cross surah boundaries. `edition` picks the
+ * printed Mushaf: the Madani print (the API default) or the 16-line IndoPak print, whose page and
+ * line numbers are its own. Its pages are cached under their own key and file.
+ */
+export const versesByPageQuery = (pageNumber: number, translationId = 20, edition: MushafEdition = MADANI_EDITION) => ({
+    queryKey: edition.apiMushaf === null
+      ? ['verses-by-page', pageNumber, translationId]
+      : ['verses-by-page', pageNumber, translationId, edition.id],
+    enabled: pageNumber >= 1 && pageNumber <= edition.pageCount,
+    staleTime: Infinity,
+    gcTime: 1000 * 60 * 30,
+    queryFn: async ({ signal }: { signal: AbortSignal }) => {
+      const mushafParam = edition.apiMushaf === null ? '' : `&mushaf=${edition.apiMushaf}`;
+      const madaniLines = edition.apiMushaf === null;
+      try {
+        const verses: Verse[] = [];
+        let page: number | null = 1;
+        while (page !== null) {
+          const result = parseVersePage(
+            await api(
+              `/v1/content/pages/${pageNumber}/verses?language=en&translations=${translationId}${mushafParam}&page=${page}&per_page=50`,
+              { signal },
+            ),
+            madaniLines,
+          );
+          verses.push(...result.verses);
+          const next = result.pagination.nextPage;
+          page = next !== null && next > page ? next : null;
+        }
+        writeCachedPageVerses(pageNumber, translationId, verses, edition.apiMushaf);
+        return verses;
+      } catch (err) {
+        const cached = await readCachedPageVerses<Verse>(pageNumber, translationId, edition.apiMushaf);
+        if (cached && cached.length > 0) return cached;
+        throw err;
+      }
+    },
+  });
+
+export const useVersesByPage = (pageNumber: number, translationId = 20, edition: MushafEdition = MADANI_EDITION) =>
+  useQuery<Verse[]>(versesByPageQuery(pageNumber, translationId, edition));
+
+export function prefetchAdjacentPages(centerPage: number, translationId = 20, edition: MushafEdition = MADANI_EDITION): void {
+  const pages = [centerPage + 1, centerPage - 1, centerPage + 2];
+  for (const page of pages) {
+    if (page >= 1 && page <= edition.pageCount) {
+      void queryClient.prefetchQuery(versesByPageQuery(page, translationId, edition)).catch(() => undefined);
+    }
+  }
+}
+
+export const useReciters = () =>
+  useQuery<Reciter[]>({
+    // Bump the catalog key when adding sources so an already-open app cannot keep
+    // rendering a cached QF-only list forever. Refresh the combined catalog daily.
+    queryKey: ['reciters', 'catalog-v8'],
+    staleTime: 24 * 60 * 60 * 1000,
+    queryFn: async () => {
+      const ayahReciters = list(await api('/v1/content/reciters?language=en'), 'recitations')
+        .map(parseReciter)
+        .filter((r) => !(typeof r.id === 'number' && HIDDEN_QF_AYAH.has(r.id)));
+      let reciters = ayahReciters;
+      try {
+        const chapterReciters = list(await api('/v1/content/chapter-reciters?language=en'), 'reciters')
+          .map(parseChapterReciter)
+          .filter(
+            (reciter) =>
+              reciter.source === 'qf' &&
+              typeof reciter.id === 'number' &&
+              POPULAR_QF_CHAPTER.has(reciter.id),
+          );
+        reciters = [...reciters, ...chapterReciters];
+      } catch {
+        // Keep the existing ayah-by-ayah list usable if chapter-audio metadata is unavailable.
+      }
+      const unlisted = UNLISTED_QF_CHAPTER.filter(
+        (u) => !reciters.some((r) => r.source === 'qf' && r.kind === 'chapter' && r.id === u.id),
+      );
+      reciters = [...reciters, ...unlisted];
+      try {
+        const externalReciters = list(
+          await api('/v1/content/alquran-cloud/reciters'),
+          'reciters',
+        ).map(parseAlQuranCloudReciter).filter((r) => typeof r.id === 'string' && POPULAR_ALQURAN_CLOUD.has(r.id));
+        reciters = [...reciters, ...externalReciters];
+      } catch {
+        // External catalog outages should not hide the QF-approved choices.
+      }
+      try {
+        const mp3QuranReciters = list(await api('/v1/content/mp3quran/reciters'), 'reciters')
+          .map(parseMp3QuranReciter)
+          .flatMap((r) => {
+            const name = typeof r.id === 'number' ? POPULAR_MP3QURAN.get(r.id) : undefined;
+            return name ? [{ ...r, name }] : [];
+          });
+        reciters = [...reciters, ...mp3QuranReciters];
+      } catch {
+        // mp3quran.net is optional too; its outage leaves the other catalogs in place.
+      }
+      return reciters;
+    },
+  });
+
+export const useRecitation = (
+  reciterId: ReciterId,
+  chapter: number,
+  kind: ReciterKind = 'ayah',
+  source: ReciterSource = 'qf',
+) => useQuery<AyahAudio[]>(recitationQuery(reciterId, chapter, kind, source));
+
+const dailyPortionQuery = (learnerId: string | null) => ({
+  queryKey: ['daily-portion', learnerId],
   staleTime: LIVE_STALE_MS,
   enabled: !!learnerId,
-  queryFn: async ({ signal }: { signal: AbortSignal }): Promise<WirdState> =>
-    parseWird(await api(`/v1/learners/${learnerId}/wird?date=${localDate()}`, { signal })),
+  queryFn: async ({ signal }: { signal: AbortSignal }): Promise<DailyPortionState> =>
+    // No `date`: the server resolves "today" in the stored time zone, the same day the Quran Lock
+    // and doneDate() use, so the Today screen and the done tap always agree.
+    parseDailyPortion(await api(`/v1/learners/${learnerId}/daily-portion`, { signal })),
 });
 
-export const useWird = (learnerId: string | null) => useQuery<WirdState>(wirdQuery(learnerId));
+export const useDailyPortion = (learnerId: string | null) => useQuery<DailyPortionState>(dailyPortionQuery(learnerId));
 
-/** `useWird` for each learner, sharing its cache; one result per id, in order. */
-export const useWirds = (learnerIds: string[]) =>
-  useQueries({ queries: learnerIds.map((id) => wirdQuery(id)) });
+/** `useDailyPortion` for each learner, sharing its cache; one result per id, in order. */
+export const useDailyPortions = (learnerIds: string[]) =>
+  useQueries({ queries: learnerIds.map((id) => dailyPortionQuery(id)) });
 
 export const useHifzSummary = (learnerId: string | null) =>
   useQuery<HifzSummary>({
@@ -158,22 +295,30 @@ export function useActiveLearnerId(): string | null {
 /** Marks one ayah of today's portion as read, updating the cache optimistically. */
 export function useMarkDone(learnerId: string | null) {
   const qc = useQueryClient();
-  const key = ['wird', learnerId];
+  const key = ['daily-portion', learnerId];
   return useMutation({
     mutationFn: async (verseKey: string) => {
       if (!learnerId) throw new ApiError(0, 'no_learner', 'Choose a learner first.');
-      return parseWird(
-        await api(`/v1/learners/${learnerId}/wird/done`, {
-          method: 'POST',
-          body: { verse_key: verseKey, date: localDate() },
-        }),
+      // The server's Quran Lock decides the day in daily_portion_settings.timezone, which
+      // can differ from the device zone (travel, clock zone). Send the date in that zone.
+      const date = doneDate(qc, learnerId);
+      const requestId = createRequestId();
+      const path = `/v1/learners/${learnerId}/daily-portion/done`;
+      const body = { verse_key: verseKey, date, request_id: requestId };
+      const { result } = await writeOrQueue(
+        { type: 'daily_portion_done', path, method: 'POST', body, learnerId, requestId },
+        async () => parseDailyPortion(await api(path, { method: 'POST', body })),
+        // Offline fallback: nothing to parse optimistically; useMarkDone's onMutate
+        // already patched the local daily portion cache, so this value is not applied.
+        undefined as unknown as ReturnType<typeof parseDailyPortion>,
       );
+      return result;
     },
     onMutate: async (verseKey: string) => {
       await qc.cancelQueries({ queryKey: key });
-      const previous = qc.getQueryData<WirdState>(key);
+      const previous = qc.getQueryData<DailyPortionState>(key);
       if (previous?.portion && !previous.portion.done.includes(verseKey)) {
-        qc.setQueryData<WirdState>(key, {
+        qc.setQueryData<DailyPortionState>(key, {
           ...previous,
           portion: {
             ...previous.portion,
@@ -181,6 +326,16 @@ export function useMarkDone(learnerId: string | null) {
             remaining: Math.max(0, previous.portion.remaining - 1),
           },
         });
+        // Goal met on this tap: lift Quran Lock locally right away. The done write is
+        // in the outbox, so the server reconciles on the next check-in. Must never
+        // throw into the mutation, and is a no-op when no lock is active here.
+        if (qc.getQueryData<DailyPortionState>(key)?.portion?.remaining === 0) {
+          try {
+            void Promise.resolve(unlockForToday(Date.now, learnerId ?? undefined)).catch(() => {});
+          } catch {
+            // ignore
+          }
+        }
       }
       return { previous };
     },
@@ -189,16 +344,18 @@ export function useMarkDone(learnerId: string | null) {
       void haptics.warn();
     },
     onSuccess: (state, _key, ctx) => {
+      // Queued offline: onMutate already patched the cache; there is no server state yet.
+      if (!state) return;
       // Still cached means the session lives (sign-out clears the cache); a cold cache never celebrates.
       const live = ctx?.previous !== undefined && qc.getQueryData(key) !== undefined;
       qc.setQueryData(key, state);
       // Prefix match: refreshes the 7-day (Today) and 14-day (Family) history alike.
-      void qc.invalidateQueries({ queryKey: ['wird-history', learnerId] });
+      void qc.invalidateQueries({ queryKey: ['daily-portion-history', learnerId] });
       void qc.invalidateQueries({ queryKey: ['reading-stats', learnerId] });
       // The goal flipped to met on this tap: open "session complete", once per learner per day.
       if (live && learnerId && ctx.previous?.today.completed !== true && state.today.completed) {
         const celebration = useCelebration.getState();
-        const date = localDate();
+        const date = doneDate(qc, learnerId);
         if (celebration.shouldShow(learnerId, date)) {
           celebration.markShown(learnerId, date);
           router.push('/done');

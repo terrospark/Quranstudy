@@ -4,7 +4,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { ApiError } from '../../../api/errors';
 import { useLemma, useWordGrammar, useWordRoot } from '../../../api/roots';
-import { useStartWord, useVocabWord } from '../../../api/vocab';
+import { useKnownWords, useStartWord, useVocabWord } from '../../../api/vocab';
 import { copy } from '../../../copy';
 import { WordSheet } from '../WordSheet';
 
@@ -38,7 +38,11 @@ jest.mock('../../../api/roots', () => ({
   isRootsUnavailable: (e: { code?: string } | null) => e?.code === 'roots_unavailable',
 }));
 jest.mock('../../../api/queries', () => ({ useActiveLearnerId: () => 'L1' }));
-jest.mock('../../../api/vocab', () => ({ useVocabWord: jest.fn(), useStartWord: jest.fn() }));
+jest.mock('../../../api/vocab', () => ({
+  useKnownWords: jest.fn(() => ({ data: { lemmas: [] } })),
+  useVocabWord: jest.fn(),
+  useStartWord: jest.fn(),
+}));
 jest.mock('../../../ui/a11y', () => ({
   useA11y: () => ({ reduceMotion: false, reduceTransparency: false }),
   useGlassOn: () => true,
@@ -72,6 +76,7 @@ const ROOT = {
 
 beforeEach(() => {
   jest.clearAllMocks();
+  (useKnownWords as jest.Mock).mockReturnValue({ data: { lemmas: [] } });
   (useWordGrammar as jest.Mock).mockReturnValue({
     data: { location: '1:2:1', lemma: 'حَمْد', pos: 'noun', line: 'Noun · masculine singular · nominative' },
     error: null,
@@ -93,10 +98,27 @@ describe('word sheet root section', () => {
     mockRoot({ data: ROOT, error: null, isPending: false, refetch: jest.fn() });
     await render(wrap(<WordSheet loc="1:2:1" />));
     expect(useWordRoot).toHaveBeenCalledWith('1:2:1');
+    expect(screen.getByTestId('word-root-card')).toBeTruthy();
     expect(screen.getByText('ح م د')).toBeTruthy();
     expect(screen.getByText(copy.rootMeaning(['praise', 'praised']))).toBeTruthy();
     expect(screen.getByText(copy.thisWord('noun'))).toBeTruthy();
-    expect(screen.getByText('Appears 68 times in 16 forms')).toBeTruthy();
+    expect(screen.getByText(copy.countTimes(68))).toBeTruthy();
+  });
+
+  it('offers no Playground quiz, which is left out of the MVP', async () => {
+    mockRoot({ data: ROOT, error: null, isPending: false, refetch: jest.fn() });
+    await render(wrap(<WordSheet loc="1:2:1" />));
+    expect(screen.queryByRole('button', { name: 'Practice this Ayah in Playground' })).toBeNull();
+  });
+
+  it('shows grammar as one line and keeps ayah rows below the same-word section', async () => {
+    mockRoot({ data: ROOT, error: null, isPending: false, refetch: jest.fn() });
+    await render(wrap(<WordSheet loc="1:2:1" />));
+    expect(screen.getByText('Noun · masculine singular · nominative')).toBeTruthy();
+    expect(screen.queryByTestId('word-grammar-card')).toBeNull();
+    expect(screen.getByTestId('word-lemma-section')).toBeTruthy();
+    expect(screen.getByText('Same word (lemma)')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Ayah 1:2 · word 1' })).toBeTruthy();
   });
 
   it('shows what the word means and two related words, from the corpus', async () => {
@@ -118,6 +140,14 @@ describe('word sheet root section', () => {
     expect(screen.getByText(copy.relatedWords)).toBeTruthy();
     expect(screen.getByLabelText('حَمِيد, praiseworthy')).toBeTruthy();
     expect(screen.getByLabelText('حَامِدُون, those who praise')).toBeTruthy();
+  });
+
+  it('marks a mastered lemma as known', async () => {
+    (useKnownWords as jest.Mock).mockReturnValue({ data: { lemmas: ['حَمْد'] } });
+    mockRoot({ data: ROOT, error: null, isPending: false, refetch: jest.fn() });
+    await render(wrap(<WordSheet loc="1:2:1" />));
+    expect(useKnownWords).toHaveBeenCalledWith('L1', 1);
+    expect(screen.getByText(copy.knownWord)).toBeTruthy();
   });
 
   it('leaves out related words when there are none', async () => {
@@ -194,7 +224,7 @@ describe('word sheet root section', () => {
   it('See all opens the root page with the letters URL-encoded', async () => {
     mockRoot({ data: ROOT, error: null, isPending: false, refetch: jest.fn() });
     await render(wrap(<WordSheet loc="1:2:1" />));
-    await fireEvent.press(screen.getByRole('button', { name: copy.seeAll }));
+    await fireEvent.press(screen.getByRole('button', { name: copy.seeRootWords(68) }));
     expect(router.push).toHaveBeenCalledWith(`/root/${encodeURIComponent('حمد')}`);
   });
 
@@ -207,22 +237,37 @@ describe('word sheet root section', () => {
     });
     await render(wrap(<WordSheet loc="1:2:1" />));
     expect(screen.getByText(copy.noRoot)).toBeTruthy();
-    expect(screen.queryByText(copy.seeAll)).toBeNull();
+    expect(screen.queryByTestId('word-root-card')).toBeNull();
+    expect(screen.queryByRole('button', { name: /from this root/ })).toBeNull();
   });
 
-  it('a root error shows a retry while the word stays', async () => {
-    const refetch = jest.fn();
+  it('keeps the word visible without empty grammar or lemma cards when corpus data is absent', async () => {
+    (useWordGrammar as jest.Mock).mockReturnValue({
+      data: { location: '1:2:1', lemma: null, pos: null, line: '' },
+      error: null,
+      isPending: false,
+      refetch: jest.fn(),
+    });
+    mockRoot({ data: { ...ROOT, root: null }, error: null, isPending: false, refetch: jest.fn() });
+    await render(wrap(<WordSheet loc="1:2:1" />));
+    expect(screen.getByText('All praises')).toBeTruthy();
+    expect(screen.queryByTestId('word-grammar-card')).toBeNull();
+    expect(screen.queryByTestId('word-lemma-section')).toBeNull();
+    expect(screen.queryByTestId('word-root-card')).toBeNull();
+  });
+
+  it('a root error shows one calm line, no error card, while the word stays', async () => {
     mockRoot({
       data: undefined,
       error: new ApiError(0, 'offline', 'Offline'),
       isPending: false,
-      refetch,
+      refetch: jest.fn(),
     });
     await render(wrap(<WordSheet loc="1:2:1" />));
     expect(screen.getByText('All praises')).toBeTruthy();
-    expect(screen.getByText('Offline')).toBeTruthy();
-    await fireEvent.press(screen.getByText('Try again'));
-    expect(refetch).toHaveBeenCalled();
+    expect(screen.getByText(copy.rootsUnavailable)).toBeTruthy();
+    expect(screen.queryByText(copy.errorWord)).toBeNull();
+    expect(screen.queryByText('Try again')).toBeNull();
   });
 
   it('hides the whole section when roots are not available yet', async () => {
@@ -236,7 +281,7 @@ describe('word sheet root section', () => {
     expect(screen.getByText('All praises')).toBeTruthy();
     expect(screen.queryByText(copy.noRoot)).toBeNull();
     expect(screen.queryByText('Try again')).toBeNull();
-    expect(screen.queryByText(copy.seeAll)).toBeNull();
+    expect(screen.queryByRole('button', { name: /from this root/ })).toBeNull();
   });
 
   it('while loading there is no root text yet', async () => {
@@ -248,7 +293,7 @@ describe('word sheet root section', () => {
     });
     await render(wrap(<WordSheet loc="1:2:1" />));
     expect(screen.getByText('All praises')).toBeTruthy();
-    expect(screen.queryByText(copy.seeAll)).toBeNull();
+    expect(screen.queryByRole('button', { name: /from this root/ })).toBeNull();
   });
 
   it('See all N opens the word study page with the lemma URL-encoded', async () => {

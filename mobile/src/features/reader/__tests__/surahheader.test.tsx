@@ -8,6 +8,7 @@ import { SurahHeader } from '../SurahHeader';
 import { SurahInfoSheet } from '../SurahInfoSheet';
 
 jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
+jest.mock('../../river/useStartPortionHere', () => ({ useStartPortionHere: () => null }));
 jest.mock('../../../api/queries', () => ({ useChapters: jest.fn() }));
 jest.mock('@react-native-async-storage/async-storage', () =>
   // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -31,10 +32,13 @@ describe('SurahHeader', () => {
   it('shows the Arabic name, the info button and the basmala', async () => {
     await render(<SurahHeader chapter={araf} chapterId={7} showBismillah fontScale={1} />);
     expect(screen.getByText('الأعراف')).toBeTruthy();
-    expect(screen.getByRole('header', { name: "Al-A'raf" })).toBeTruthy();
+    const heading = screen.getByRole('header', { name: 'الأعراف' });
+    expect(heading.props.accessibilityLanguage).toBe('ar');
     expect(screen.getByText('بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Surah information' }));
     expect(router.push).toHaveBeenCalledWith('/reader/info?chapter=7');
+    await fireEvent.press(screen.getByRole('button', { name: "Al-A'raf, switch surah" }));
+    expect(router.push).toHaveBeenCalledWith('/reader/map');
   });
 
   it('leaves the basmala out when the surah has none above it', async () => {
@@ -63,7 +67,7 @@ describe('SurahInfoSheet', () => {
     await render(<SurahInfoSheet chapterId={7} />);
     expect(screen.getByText("Al-A'raf")).toBeTruthy();
     expect(screen.getByText('The Heights')).toBeTruthy();
-    expect(screen.getByText('206 verses')).toBeTruthy();
+    expect(screen.getByText('206 ayat')).toBeTruthy();
     expect(screen.getByText('Makkah')).toBeTruthy();
   });
 });

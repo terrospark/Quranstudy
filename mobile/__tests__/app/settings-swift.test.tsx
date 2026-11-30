@@ -2,11 +2,13 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import { Share } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import Settings from '../../app/(tabs)/settings';
+import Settings from '../../app/settings';
 import { useActiveLearnerId, useMe } from '../../src/api/queries';
 import { useReadingStats } from '../../src/api/reading';
 import { copy } from '../../src/copy';
+import { usePrayerSettings } from '../../src/features/prayer/settings';
 import { useThemeSettings } from '../../src/theme/settings';
+import Constants from 'expo-constants';
 
 jest.mock('expo-router', () => ({ router: { push: jest.fn(), navigate: jest.fn() } }));
 jest.mock('../../src/haptics', () => ({ haptics: { select: jest.fn(), warn: jest.fn() } }));
@@ -30,7 +32,17 @@ let share: jest.SpyInstance;
 
 beforeEach(() => {
   jest.clearAllMocks();
-  useThemeSettings.setState({ family: 'sand', appearance: 'system', reduceGlass: false });
+  useThemeSettings.setState({ family: 'paper', appearance: 'system', reduceGlass: false });
+  usePrayerSettings.setState({
+    method: 'mwl',
+    asrSchool: 'standard',
+    cityId: 'london',
+    useDeviceLocation: true,
+    hijriAdjustment: 0,
+    notificationsEnabled: false,
+    enabledPrayers: { Fajr: true, Dhuhr: true, Asr: true, Maghrib: true, Isha: true },
+    advanceMinutes: 0,
+  });
   (useMe as jest.Mock).mockReturnValue({ data: { learners: [{ id: 'l1', displayName: 'Aisha' }] } });
   (useActiveLearnerId as jest.Mock).mockReturnValue('l1');
   (useReadingStats as jest.Mock).mockReturnValue({ data: { ayatRead: 748, points: 1230, seconds: 0, chapters: [] } });
@@ -38,26 +50,33 @@ beforeEach(() => {
 });
 
 describe('Settings in SwiftUI', () => {
-  it('is a SwiftUI screen titled Settings with the share banner and the four groups', async () => {
+  it('is a SwiftUI screen titled Settings with the six groups and no share banner', async () => {
     await render(ui);
     expect(screen.getByTestId('settings-swift')).toBeTruthy();
     const mods = (screen.getByTestId('swift-scroll').props.modifiers ?? []) as Mod[];
     expect(mods).toEqual(expect.arrayContaining([expect.objectContaining({ $type: 'navigationTitle', params: ['Settings'] })]));
-    expect(screen.getByText(copy.shareBannerTitle)).toBeTruthy();
-    for (const t of [copy.settingsReading, copy.settingsCommunity, copy.settingsAboutGroup, copy.settingsProfileGroup]) {
+    expect(screen.queryByTestId('share-banner')).toBeNull();
+    for (const t of [
+      copy.settingsPrayerTimes,
+      copy.settingsPrayerNotifications,
+      copy.settingsReading,
+      copy.settingsAppearance,
+      copy.settingsCommunity,
+      copy.settingsAboutGroup,
+      copy.settingsProfileGroup,
+    ]) {
       expect(screen.getAllByText(t).length).toBeGreaterThanOrEqual(1);
     }
   });
 
-  it('Share (banner and row) opens the share sheet, and a dismissed sheet is not an error', async () => {
+  it('the Share row opens the share sheet, and a dismissed sheet is not an error', async () => {
     await render(ui);
-    await fireEvent.press(screen.getByRole('button', { name: copy.shareButton }));
     await fireEvent.press(screen.getByRole('button', { name: copy.settingsShare }));
-    expect(share).toHaveBeenCalledTimes(2);
+    expect(share).toHaveBeenCalledTimes(1);
     expect(share).toHaveBeenCalledWith({ message: copy.shareMessage });
     share.mockRejectedValue(new Error('dismissed'));
-    await fireEvent.press(screen.getByRole('button', { name: copy.shareButton }));
-    expect(screen.getByText(copy.shareBannerTitle)).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: copy.settingsShare }));
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 
   it('real rows open their screens', async () => {
@@ -68,6 +87,7 @@ describe('Settings in SwiftUI', () => {
     };
     await open(copy.settingsReader, '/reader/settings');
     await open(copy.settingsDailyGoal, { pathname: '/family/daily-goal', params: { id: 'l1' } });
+    await open(copy.settingsLanguage, '/language?from=settings');
     await open(copy.settingsWhatsNew, '/account/whats-new');
     await open(copy.settingsPrivacy, '/account/privacy');
     await open(copy.settingsAcknowledgements, '/account/about');
@@ -75,17 +95,39 @@ describe('Settings in SwiftUI', () => {
     await open(copy.settingsFamily, '/family', 'navigate');
   });
 
-  it('coming-soon rows are not buttons and read "…, Coming soon"', async () => {
+  it('shows the app language and version, and omits unsupported rows', async () => {
     await render(ui);
-    for (const label of [copy.settingsNotifications, copy.settingsDownloads, copy.settingsLanguage, copy.settingsFeedback, copy.settingsContact, copy.settingsRate, copy.settingsTerms]) {
-      expect(screen.queryByRole('button', { name: new RegExp(`^${label}`) })).toBeNull();
-      expect(screen.getByLabelText(new RegExp(`^${label}, .*${copy.comingSoon}$`))).toBeTruthy();
+    expect(screen.getByText('English')).toBeTruthy();
+    expect(screen.getByText(copy.settingsAppVersionValue(Constants.expoConfig?.version ?? '—'))).toBeTruthy();
+    for (const label of [
+      copy.settingsNotifications,
+      copy.settingsDownloads,
+      copy.settingsFeedback,
+      copy.settingsContact,
+      copy.settingsRate,
+      copy.settingsTerms,
+    ]) {
+      expect(screen.queryByText(label)).toBeNull();
     }
+  });
+
+  it('native prayer controls update the shared prayer settings store', async () => {
+    await render(ui);
+    expect(screen.getAllByText(copy.prayerCalculationMethod)).toHaveLength(1);
+    await fireEvent.press(screen.getByRole('radio', { name: copy.prayerMethodIsna }));
+    expect(usePrayerSettings.getState().method).toBe('isna');
+    await fireEvent.press(screen.getByRole('radio', { name: copy.prayerAsrHanafi }));
+    expect(usePrayerSettings.getState().asrSchool).toBe('hanafi');
+    await fireEvent.press(screen.getByRole('radio', { name: copy.prayerHijriMinusOne }));
+    expect(usePrayerSettings.getState().hijriAdjustment).toBe(-1);
+    await fireEvent(screen.getByRole('switch', { name: copy.prayerReminder }), 'valueChange', true);
+    expect(usePrayerSettings.getState().notificationsEnabled).toBe(true);
+    expect(screen.getByRole('switch', { name: copy.prayerReminderAccessibilityLabel(copy.prayerFajr) })).toBeTruthy();
   });
 
   it('Reading counter and Qur’an completion show the live numbers and open Read', async () => {
     await render(ui);
-    await fireEvent.press(screen.getByRole('button', { name: `${copy.settingsCounter}, 1.2k${copy.pointsSuffix}` }));
+    await fireEvent.press(screen.getByRole('button', { name: `${copy.settingsCounter}, 748${copy.ayatSuffix}` }));
     expect(router.navigate).toHaveBeenLastCalledWith('/read');
     expect(screen.getByRole('button', { name: `${copy.settingsCompletion}, 12% · ${copy.ofAyat(748, 6236)}` })).toBeTruthy();
   });
@@ -96,13 +138,9 @@ describe('Settings in SwiftUI', () => {
     expect(screen.queryByRole('button', { name: copy.settingsDailyGoal })).toBeNull();
   });
 
-  it('Theme and Mode pickers change the settings; Reduce glass toggles', async () => {
+  it('the Customise row opens the Customise screen', async () => {
     await render(ui);
-    await fireEvent.press(screen.getByRole('radio', { name: 'Night & Gold' }));
-    expect(useThemeSettings.getState().family).toBe('nightGold');
-    await fireEvent.press(screen.getByRole('radio', { name: 'Dark' }));
-    expect(useThemeSettings.getState().appearance).toBe('dark');
-    await fireEvent(screen.getByLabelText(copy.settingsReduceGlass), 'valueChange', true);
-    expect(useThemeSettings.getState().reduceGlass).toBe(true);
+    await fireEvent.press(screen.getByRole('button', { name: `${copy.customizeTitle}, ${copy.customizeHint}` }));
+    expect(router.push).toHaveBeenCalledWith('/customize');
   });
 });

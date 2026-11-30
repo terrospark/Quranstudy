@@ -1,6 +1,6 @@
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
-import type { WirdDay } from '../../api/family';
+import type { DailyPortionDay } from '../../api/family';
 import { copy } from '../../copy';
 import { useJariya } from '../../theme/theme';
 
@@ -11,7 +11,7 @@ const DROP = 'M9 1.5 C9 1.5 2 9.8 2 14 A7 7 0 0 0 16 14 C16 9.8 9 1.5 9 1.5 Z';
 type Kind = 'full' | 'rest' | 'missed' | 'open';
 
 /** Today (the last day) is open until it is done; earlier days are done, a rest (grace) day, or missed. */
-const kindOf = (d: WirdDay, isToday: boolean): Kind =>
+const kindOf = (d: DailyPortionDay, isToday: boolean): Kind =>
   d.status === 'done' ? 'full' : isToday ? 'open' : d.status === 'grace' ? 'rest' : 'missed';
 
 /**
@@ -19,7 +19,7 @@ const kindOf = (d: WirdDay, isToday: boolean): Kind =>
  * dashed for today still open, faint for a missed day. Read out as one `label`.
  */
 interface DropsProps {
-  days: WirdDay[];
+  days: DailyPortionDay[];
   label: (done: number, open: boolean) => string;
   style?: StyleProp<ViewStyle>;
 }
@@ -47,7 +47,7 @@ export function Drops({ days, label, style }: DropsProps) {
 }
 
 /** A week as water drops. */
-export function WeekDrops({ days }: { days: WirdDay[] }) {
+export function WeekDrops({ days }: { days: DailyPortionDay[] }) {
   return <Drops days={days} label={(done, open) => copy.weekDrops(done, days.length, open)} />;
 }
 

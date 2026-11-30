@@ -1,11 +1,12 @@
-import { AccessibilityInfo, AppState, StyleSheet, Text } from 'react-native';
+import { AccessibilityInfo, AppState, Platform, StyleSheet, Text } from 'react-native';
 import { render, screen, act, waitFor } from '@testing-library/react-native';
 import { cancelAnimation, withRepeat } from 'react-native-reanimated';
 import { isLiquidGlassAvailable } from 'expo-glass-effect';
-import { Glass } from '../Glass';
+import { ANDROID_CHROME_ALPHA, Glass } from '../Glass';
 import { resetA11yForTests } from '../a11y';
 import { Shimmer, ShimmerList } from '../Shimmer';
-import { palette } from '../../theme/palettes';
+import { palette, type Family } from '../../theme/palettes';
+import { blend, contrast, withAlpha } from '../../theme/contrast';
 import { useThemeSettings } from '../../theme/settings';
 
 jest.mock('react-native-reanimated', () => {
@@ -51,7 +52,10 @@ beforeEach(async () => {
     useThemeSettings.setState({ family: 'noor', appearance: 'dark', reduceGlass: false });
   });
 });
-afterEach(() => jest.restoreAllMocks());
+afterEach(() => {
+  jest.restoreAllMocks();
+  Platform.OS = 'ios';
+});
 
 describe('Glass', () => {
   it('card kind paints a solid surface without blur', async () => {
@@ -74,6 +78,51 @@ describe('Glass', () => {
     );
     expect(screen.getByTestId('g-blur')).toBeTruthy();
     expect(screen.getByTestId('g')).toBeTruthy();
+  });
+
+  it('paints a translucent card surface for chrome on Android', async () => {
+    Platform.OS = 'android';
+    await render(
+      <Glass testID="g" kind="chrome" strength="bar">
+        <Text>hi</Text>
+      </Glass>,
+    );
+    const j = palette('noor', true);
+    // No live blur on Android: it re-samples the backdrop every frame.
+    expect(screen.queryByTestId('g-blur')).toBeNull();
+    const s = StyleSheet.flatten(screen.getByTestId('g').props.style);
+    expect(s.backgroundColor).toBe(withAlpha(j.card, ANDROID_CHROME_ALPHA));
+    expect(s.borderColor).toBe(j.glassEdge);
+  });
+
+  it('keeps tab labels readable on Android chrome over any backdrop, in every theme', () => {
+    for (const family of ['lapis', 'noor', 'nightGold', 'paper'] as Family[]) {
+      for (const dark of [false, true]) {
+        for (const highContrast of [false, true]) {
+          const j = palette(family, dark, highContrast);
+          for (const backdrop of ['#000000', '#FFFFFF']) {
+            const chrome = blend(withAlpha(j.card, ANDROID_CHROME_ALPHA), backdrop);
+            const where = `${family} ${dark ? 'dark' : 'light'}${highContrast ? ' high contrast' : ''} over ${backdrop}`;
+            expect([where, contrast(j.muted, chrome) >= 4.5]).toEqual([where, true]);
+            expect([where, contrast(j.tabActiveInk, blend(j.tabActive, chrome)) >= 4.5]).toEqual([where, true]);
+          }
+        }
+      }
+    }
+  });
+
+  it('paints a solid surface when glass is reduced', async () => {
+    await act(async () => {
+      useThemeSettings.setState({ reduceGlass: true });
+    });
+    const j = palette('noor', true);
+    for (const os of ['android', 'ios'] as const) {
+      Platform.OS = os;
+      await render(<Glass testID="g" kind="chrome" strength="bar" />);
+      expect(screen.queryByTestId('g-blur')).toBeNull();
+      expect(StyleSheet.flatten(screen.getByTestId('g').props.style).backgroundColor).toBe(j.surface);
+      await screen.unmount();
+    }
   });
 
   it('falls back to a plain surface when reduceGlass is set', async () => {
@@ -114,17 +163,15 @@ describe('Glass', () => {
     }
   });
 
-  it('gives a card the same edge, radius and shadow as chrome', async () => {
+  it('draws a card as the flat app card: card colours, hairline, no shadow', async () => {
     await act(async () => {
       useThemeSettings.setState({ appearance: 'light' });
     });
     await render(<Glass testID="g" radius={14} />);
     const style = StyleSheet.flatten(screen.getByTestId('g').props.style);
     const light = palette('noor', false);
-    expect(style).toMatchObject({ borderRadius: 14, borderWidth: 1, borderColor: light.glassEdge });
-    expect(style.boxShadow).toEqual([
-      { offsetX: 0, offsetY: 8, blurRadius: 26, color: light.glassShadow?.color },
-    ]);
+    expect(style).toMatchObject({ borderRadius: 14, borderWidth: 1, borderColor: light.cardBorder, backgroundColor: light.card });
+    expect(style.boxShadow).toBeUndefined();
   });
 
   it('remounts the blur when the theme switches, so iOS picks up the new material', async () => {

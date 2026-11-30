@@ -16,7 +16,7 @@ import 'package:jariya/features/hifz/domain/sky.dart';
 import 'package:jariya/features/hifz/ui/quran_sky.dart';
 import 'package:jariya/features/reader/data/reader_providers.dart';
 import 'package:jariya/features/reader/domain/models.dart';
-import 'package:jariya/features/wird/domain/wird_controller.dart';
+import 'package:jariya/features/daily_portion/domain/daily_portion_controller.dart';
 
 /// The Memorize tab: every surah as a star, lit by how well it is memorized.
 class MemorizeScreen extends ConsumerStatefulWidget {

@@ -1,0 +1,186 @@
+[
+  {
+    "id": "gender.01",
+    "topic": "gender",
+    "type": "multiple_choice",
+    "prompt": "Is this word masculine or feminine?",
+    "arabic": "مُعَلِّمَةٌ",
+    "options": ["Masculine (mudhakkar)", "Feminine (mu'annath)"],
+    "answer": 1,
+    "explanation": "مُعَلِّمَةٌ ends with ـة, so it is feminine (mu'annath): a female teacher.",
+    "source": {
+      "kind": "invented"
+    }
+  },
+  {
+    "id": "gender.02",
+    "topic": "gender",
+    "type": "multiple_choice",
+    "prompt": "Is this word masculine or feminine?",
+    "arabic": "بَابٌ",
+    "options": ["Masculine (mudhakkar)", "Feminine (mu'annath)"],
+    "answer": 0,
+    "explanation": "بَابٌ (a door) has no ـة, so it is masculine (mudhakkar).",
+    "source": {
+      "kind": "invented"
+    }
+  },
+  {
+    "id": "gender.03",
+    "topic": "gender",
+    "type": "multiple_choice",
+    "prompt": "Which word is feminine even though it has no ـة?",
+    "options": ["شَمْسٌ", "قَمَرٌ", "بَابٌ", "قَلَمٌ"],
+    "answer": 0,
+    "explanation": "شَمْسٌ (sun) is feminine even though it does not end with ـة.",
+    "source": {
+      "kind": "invented"
+    }
+  },
+  {
+    "id": "gender.04",
+    "topic": "gender",
+    "type": "choose_ending",
+    "prompt": "Choose the describing word that matches.",
+    "arabic": "الْبِنْتُ ____",
+    "options": ["طَوِيلٌ", "طَوِيلَةٌ"],
+    "answer": 1,
+    "explanation": "الْبِنْتُ (the girl) is feminine, so the describing word must be feminine too: طَوِيلَةٌ.",
+    "source": {
+      "kind": "invented"
+    }
+  },
+  {
+    "id": "gender.05",
+    "topic": "gender",
+    "type": "choose_ending",
+    "prompt": "Choose the describing word that matches.",
+    "arabic": "الْوَلَدُ ____",
+    "options": ["سَعِيدٌ", "سَعِيدَةٌ"],
+    "answer": 0,
+    "explanation": "الْوَلَدُ (the boy) is masculine, so the describing word must be masculine too: سَعِيدٌ.",
+    "source": {
+      "kind": "invented"
+    }
+  },
+  {
+    "id": "gender.06",
+    "topic": "gender",
+    "type": "choose_ending",
+    "prompt": "Choose the right word for 'this'.",
+    "arabic": "____ مَدْرَسَةٌ",
+    "options": ["هَٰذَا", "هَٰذِهِ"],
+    "answer": 1,
+    "explanation": "مَدْرَسَةٌ (a school) is feminine, so we point to it with the feminine هَٰذِهِ.",
+    "source": {
+      "kind": "invented"
+    }
+  },
+  {
+    "id": "gender.07",
+    "topic": "gender",
+    "type": "tap_word",
+    "prompt": "Tap the feminine noun.",
+    "words": ["جَلَسَ", "الْأَبُ", "فِي", "الْغُرْفَةِ"],
+    "answer": 3,
+    "explanation": "الْغُرْفَةِ (the room) ends with ـة, so it is feminine (mu'annath).",
+    "source": {
+      "kind": "invented"
+    }
+  },
+  {
+    "id": "gender.08",
+    "topic": "gender",
+    "type": "tap_word",
+    "prompt": "Tap the masculine noun.",
+    "words": ["الْحَقِيبَةُ", "عَلَى", "الْكُرْسِيِّ"],
+    "answer": 2,
+    "explanation": "الْكُرْسِيِّ (the chair) has no ـة, so it is masculine (mudhakkar).",
+    "source": {
+      "kind": "invented"
+    }
+  },
+  {
+    "id": "gender.09",
+    "topic": "gender",
+    "type": "tap_word",
+    "prompt": "Tap the word that ends with ـة.",
+    "words": ["فِيهَا", "عَيْنٌ", "جَارِيَةٌ"],
+    "answer": 2,
+    "explanation": "جَارِيَةٌ (flowing) ends with ـة because it describes عَيْنٌ (a spring), which is feminine.",
+    "source": {
+      "kind": "quran",
+      "chapter": 88,
+      "verse": 12
+    }
+  },
+  {
+    "id": "gender.10",
+    "topic": "gender",
+    "type": "multiple_choice",
+    "prompt": "Is the word لَيْلَةُ (night) masculine or feminine?",
+    "arabic": "لَيْلَةُ ٱلْقَدْرِ خَيْرٌ مِّنْ أَلْفِ شَهْرٍ",
+    "options": ["Masculine (mudhakkar)", "Feminine (mu'annath)"],
+    "answer": 1,
+    "explanation": "لَيْلَةُ ends with ـة, so it is feminine (mu'annath).",
+    "source": {
+      "kind": "quran",
+      "chapter": 97,
+      "verse": 3
+    }
+  },
+  {
+    "id": "gender.11",
+    "topic": "gender",
+    "type": "multiple_choice",
+    "prompt": "Is ٱلسَّمَآءُ (the sky) masculine or feminine? Look at the ending of the verb.",
+    "arabic": "إِذَا ٱلسَّمَآءُ ٱنفَطَرَتْ",
+    "options": ["Masculine (mudhakkar)", "Feminine (mu'annath)"],
+    "answer": 1,
+    "explanation": "ٱلسَّمَآءُ is feminine without ـة; the verb ٱنفَطَرَتْ ends in ت to match it.",
+    "source": {
+      "kind": "quran",
+      "chapter": 82,
+      "verse": 1
+    }
+  },
+  {
+    "id": "gender.12",
+    "topic": "gender",
+    "type": "tap_word",
+    "prompt": "Tap the feminine noun that has no ـة.",
+    "words": ["إِذَا", "زُلْزِلَتِ", "ٱلْأَرْضُ", "زِلْزَالَهَا"],
+    "answer": 2,
+    "explanation": "ٱلْأَرْضُ (the earth) is feminine without ـة; the verb زُلْزِلَتِ has a ت to match it.",
+    "source": {
+      "kind": "quran",
+      "chapter": 99,
+      "verse": 1
+    }
+  },
+  {
+    "id": "gender.13",
+    "topic": "gender",
+    "type": "build_sentence",
+    "prompt": "Start with السَّيَّارَةُ.",
+    "english": "The big car is new.",
+    "tokens": ["السَّيَّارَةُ", "الْكَبِيرَةُ", "جَدِيدَةٌ"],
+    "explanation": "السَّيَّارَةُ is feminine, so both words that describe it end with ـة.",
+    "source": {
+      "kind": "invented"
+    }
+  },
+  {
+    "id": "gender.14",
+    "topic": "gender",
+    "type": "find_root",
+    "prompt": "Find the three root letters of this word.",
+    "word": "مُعَلِّمَةٌ",
+    "options": ["علم", "لمع", "عمل"],
+    "answer": 0,
+    "explanation": "Take away the extra مُـ at the start and ـة at the end; the shadda on ل just doubles it, so the root is ع ل م (knowing).",
+    "source": {
+      "kind": "invented"
+    }
+  }
+]

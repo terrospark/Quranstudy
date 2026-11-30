@@ -3,14 +3,15 @@ import { z } from 'zod';
 import type { Db, Queryable } from '../db/db.js';
 import { currentUser, parseInput } from '../http.js';
 import { isValidDate } from './dates.js';
+import { withReplay } from './replay.js';
 import type { QuranMeta } from './quranMeta.js';
 
-/** What the reading routes borrow from the wird routes, so both resolve days and owners alike. */
+/** What the reading routes borrow from the daily portion routes, so both resolve days and owners alike. */
 export interface ReadingRouteDeps {
   db: Db;
   meta: QuranMeta | null;
   ownLearner(q: Queryable, id: string): Promise<void>;
-  /** The learner's wird time zone, if a wird is set. */
+  /** The learner's daily portion time zone, if a daily portion is set. */
   timezone(q: Queryable, id: string): Promise<string | undefined>;
   resolveToday(clientDate: string | undefined, tz: string | undefined): string;
 }
@@ -24,7 +25,7 @@ const LETTER_CONCURRENCY = 6;
 type ChapterRow = { chapter: number; read: number; last_verse: number; last_date: string };
 
 /**
- * GET /learners/:id/reading/stats — ayat read (distinct wird done taps), points (10 per Arabic
+ * GET /learners/:id/reading/stats — ayat read (distinct daily portion done taps), points (10 per Arabic
  * letter of each ayah read; null when the content API is unavailable), seconds in the reader,
  * and per-surah reads. POST /learners/:id/reading/time — adds foreground seconds to a day.
  */
@@ -35,7 +36,7 @@ export async function readingRoutes(app: FastifyInstance, deps: ReadingRouteDeps
   async function readVerses(q: Queryable, id: string): Promise<Map<number, number[]>> {
     const { rows } = await q.query<{ chapter: number; verse: number }>(
       `select distinct split_part(verse_key, ':', 1)::int as chapter, split_part(verse_key, ':', 2)::int as verse
-         from wird_ayah_done where learner_id = $1`,
+         from daily_portion_ayah_done where learner_id = $1`,
       [id],
     );
     const byChapter = new Map<number, number[]>();
@@ -76,7 +77,7 @@ export async function readingRoutes(app: FastifyInstance, deps: ReadingRouteDeps
                 count(distinct verse_key)::int as read,
                 max(split_part(verse_key, ':', 2)::int) as last_verse,
                 to_char(max(local_date), 'YYYY-MM-DD') as last_date
-           from wird_ayah_done where learner_id = $1
+           from daily_portion_ayah_done where learner_id = $1
           group by 1 order by max(local_date) desc, 1`,
         [id],
       );
@@ -99,19 +100,36 @@ export async function readingRoutes(app: FastifyInstance, deps: ReadingRouteDeps
     const { id } = parseInput(app, learnerParams, req.params);
     const b = parseInput(
       app,
-      z.object({ date: localDate.optional(), seconds: z.number().int().min(1).max(3600) }).strict(),
+      z
+        .object({
+          date: localDate.optional(),
+          seconds: z.number().int().min(1).max(3600),
+          request_id: z.uuid().optional(),
+        })
+        .strict(),
       req.body,
     );
     return db.asUser(user.id, async (q) => {
       await deps.ownLearner(q, id);
-      const today = deps.resolveToday(b.date, await deps.timezone(q, id));
-      const { rows } = await q.query<{ seconds: number }>(
-        `insert into reading_time (learner_id, local_date, seconds) values ($1, $2, $3)
-         on conflict (learner_id, local_date) do update set seconds = reading_time.seconds + $3
-         returning seconds`,
-        [id, today, b.seconds],
-      );
-      return { date: today, seconds: rows[0]!.seconds };
+      // A buffered /reading/time replay must not add the same seconds twice. The
+      // replay ledger stores the exact response and short-circuits the additive write.
+      const { value } = await withReplay({
+        q,
+        learnerId: id,
+        requestId: b.request_id,
+        endpoint: 'reading-time',
+        mutate: async () => {
+          const today = deps.resolveToday(b.date, await deps.timezone(q, id));
+          const { rows } = await q.query<{ seconds: number }>(
+            `insert into reading_time (learner_id, local_date, seconds) values ($1, $2, $3)
+             on conflict (learner_id, local_date) do update set seconds = reading_time.seconds + $3
+             returning seconds`,
+            [id, today, b.seconds],
+          );
+          return { date: today, seconds: rows[0]!.seconds };
+        },
+      });
+      return value;
     });
   });
 }

@@ -2,13 +2,18 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
-export type PlaybackPrefs = { repeatAyah: 1 | 2 | 3 | 5; repeatRange: 1 | 2 | 3; /** 0.5 to 2 in steps of 0.25. */ rate: number };
+export type PlaybackPrefs = { repeatAyah: 1 | 2 | 3 | 5; repeatRange: 1 | 2 | 3; /** 0.5 to 2 in steps of 0.25. */ rate: number;
+  /** Speak the English translation after each ayah's last recitation. */
+  translationAudio: boolean;
+  /** Continue automatically to the next surah when a full-surah recitation finishes. */
+  autoAdvance?: boolean;
+};
 
 /** A saved speed that is not one of the steps (or not a number) plays at normal speed. */
 const validRate = (r: unknown): number =>
   typeof r === 'number' && Number.isFinite(r) && r >= 0.5 && r <= 2 && Number.isInteger(r * 4) ? r : 1;
 
-export const DEFAULT_PREFS: Readonly<PlaybackPrefs> = Object.freeze({ repeatAyah: 1, repeatRange: 1, rate: 1 });
+export const DEFAULT_PREFS: Readonly<PlaybackPrefs> = Object.freeze({ repeatAyah: 1, repeatRange: 1, rate: 1, translationAudio: false, autoAdvance: false });
 
 interface PlaybackState {
   /** Per learner id. */
@@ -34,7 +39,7 @@ export const usePlayback = create<PlaybackState>()(
       merge: (persisted, current) => {
         const saved = (persisted as { prefs?: Record<string, PlaybackPrefs> } | undefined)?.prefs ?? {};
         const prefs: Record<string, PlaybackPrefs> = {};
-        for (const [id, p] of Object.entries(saved)) prefs[id] = { ...DEFAULT_PREFS, ...p, rate: validRate(p?.rate) };
+        for (const [id, p] of Object.entries(saved)) prefs[id] = { ...DEFAULT_PREFS, ...p, rate: validRate(p?.rate), translationAudio: p?.translationAudio === true, autoAdvance: p?.autoAdvance === true };
         return { ...current, prefs };
       },
     },

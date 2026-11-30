@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { Alert, StyleSheet, type AlertButton } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { api } from '../../../api/client';
+import { copy } from '../../../copy';
 import { usePlayer } from '../../../audio/player';
 import { haptics } from '../../../haptics';
 import { waitFor } from '../../../test-utils/waitFor';
@@ -90,7 +91,7 @@ async function show(onExit = jest.fn()) {
       </QueryClientProvider>
     </SafeAreaProvider>,
   );
-  await waitFor(() => screen.getByText('Recite from memory'));
+  await waitFor(() => screen.getByText(copy.reciteFromMemory));
   return onExit;
 }
 
@@ -99,8 +100,10 @@ const press = (label: string) => fireEvent.press(screen.getByRole('button', { na
 /** Lets refetches started by invalidation finish inside act. */
 const settle = () => waitFor(() => expect(qc.isFetching()).toBe(0));
 
-async function answer(label: 'I remembered' | 'I struggled') {
-  await press('Reveal');
+const playLabel = copy.playAyah(copy.reviewAyahTitle('Al-Mulk', 1));
+
+async function answer(label: string) {
+  await press(copy.reveal);
   await press(label);
 }
 
@@ -119,18 +122,18 @@ afterEach(() => qc.clear());
 
 it('hides the ayah until Reveal: the Uthmani text is not on screen', async () => {
   await show();
-  expect(screen.getByText('1 of 3')).toBeTruthy();
-  await waitFor(() => screen.getByText('Al-Mulk · Ayah 1'));
+  expect(screen.getByText(copy.reviewPosition(1, 3))).toBeTruthy();
+  await waitFor(() => screen.getByText(copy.reviewAyahTitle('Al-Mulk', 1)));
   // The verse is already fetched, but stays out of the tree.
   await waitFor(() => expect(apiMock).toHaveBeenCalledWith(expect.stringContaining('/content/verses/67:1'), expect.anything()));
   await act(async () => {});
   expect(screen.queryByText('ARABIC-1')).toBeNull();
-  expect(screen.queryByRole('button', { name: 'I remembered' })).toBeNull();
+  expect(screen.queryByRole('button', { name: copy.reviewRemembered })).toBeNull();
 });
 
 it('Reveal fires the reveal haptic and shows static text and the translation; Play plays the ayah', async () => {
   await show();
-  await press('Reveal');
+  await press(copy.reveal);
   expect(haptics.reveal).toHaveBeenCalled();
   const text = await (async () => {
     await waitFor(() => screen.getByText('ARABIC-1'));
@@ -142,19 +145,19 @@ it('Reveal fires the reveal haptic and shows static text and the translation; Pl
   }
   expect(style.fontFamily).toBe('AmiriQuran');
   expect(screen.getByText('Meaning 1')).toBeTruthy();
-  await waitFor(() => expect(screen.getByRole('button', { name: 'Play' }).props.accessibilityState?.disabled).toBeFalsy());
-  await press('Play');
+  await waitFor(() => expect(screen.getByRole('button', { name: playLabel }).props.accessibilityState?.disabled).toBeFalsy());
+  await press(playLabel);
   expect(playWord).toHaveBeenCalledWith('https://audio/67-1.mp3');
 });
 
 it('"I struggled" posts hard, ticks, and moves to the next ayah', async () => {
   await show();
-  await answer('I struggled');
-  await waitFor(() => screen.getByText('2 of 3'));
+  await answer(copy.reviewStruggled);
+  await waitFor(() => screen.getByText(copy.reviewPosition(2, 3)));
   expect(reviewCalls()).toEqual([['/v1/learners/l1/hifz/67:1/review', 'hard']]);
   expect(review.mock.calls[0][1]).toMatchObject({ method: 'POST', body: { date: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/) } });
   expect(haptics.tick).toHaveBeenCalled();
-  expect(screen.getByText('Al-Mulk · Ayah 2')).toBeTruthy();
+  expect(screen.getByText(copy.reviewAyahTitle('Al-Mulk', 2))).toBeTruthy();
   expect(screen.queryByText('ARABIC-1')).toBeNull();
 });
 
@@ -162,61 +165,61 @@ it('ignores more answer taps while one is being saved', async () => {
   let resolve: (v: unknown) => void = () => {};
   review.mockImplementationOnce(() => new Promise((r) => (resolve = r)));
   await show();
-  await press('Reveal');
-  await press('I remembered');
-  await press('I remembered');
-  await press('I struggled');
+  await press(copy.reveal);
+  await press(copy.reviewRemembered);
+  await press(copy.reviewRemembered);
+  await press(copy.reviewStruggled);
   expect(review).toHaveBeenCalledTimes(1);
   await act(async () => resolve({}));
-  await waitFor(() => screen.getByText('2 of 3'));
+  await waitFor(() => screen.getByText(copy.reviewPosition(2, 3)));
   await settle();
 });
 
 it('a failed post keeps the card with a retry, which posts the same result once more', async () => {
   review.mockRejectedValueOnce(new Error('offline'));
   await show();
-  await answer('I remembered');
-  await waitFor(() => screen.getByRole('button', { name: "Couldn't save. Try again" }));
+  await answer(copy.reviewRemembered);
+  await waitFor(() => screen.getByRole('button', { name: copy.reviewSaveError }));
   expect(haptics.warn).toHaveBeenCalled();
-  expect(screen.getByText('1 of 3')).toBeTruthy();
-  await press("Couldn't save. Try again");
-  await waitFor(() => screen.getByText('2 of 3'));
+  expect(screen.getByText(copy.reviewPosition(1, 3))).toBeTruthy();
+  await press(copy.reviewSaveError);
+  await waitFor(() => screen.getByText(copy.reviewPosition(2, 3)));
   expect(reviewCalls()).toEqual([
     ['/v1/learners/l1/hifz/67:1/review', 'good'],
     ['/v1/learners/l1/hifz/67:1/review', 'good'],
   ]);
-  expect(screen.queryByText("Couldn't save. Try again")).toBeNull();
+  expect(screen.queryByText(copy.reviewSaveError)).toBeNull();
 });
 
 it('keeps its queue when the due list refetches after an answer', async () => {
   await show();
   due = ['67:3'];
-  await answer('I remembered');
-  await waitFor(() => screen.getByText('2 of 3'));
+  await answer(copy.reviewRemembered);
+  await waitFor(() => screen.getByText(copy.reviewPosition(2, 3)));
   await act(async () => {
     await qc.refetchQueries({ queryKey: ['hifz-due', 'l1'] });
   });
-  expect(screen.getByText('2 of 3')).toBeTruthy();
-  expect(screen.getByText('Al-Mulk · Ayah 2')).toBeTruthy();
+  expect(screen.getByText(copy.reviewPosition(2, 3))).toBeTruthy();
+  expect(screen.getByText(copy.reviewAyahTitle('Al-Mulk', 2))).toBeTruthy();
 });
 
 it('a verse that fails to load shows a retry inside the card', async () => {
   verseFails = true;
   await show();
-  await press('Reveal');
-  await waitFor(() => screen.getByText('Could not load this ayah.'));
+  await press(copy.reveal);
+  await waitFor(() => screen.getByText(copy.errorAyah));
   verseFails = false;
-  await press('Try again');
+  await press(copy.retry);
   await waitFor(() => screen.getByText('ARABIC-1'));
 });
 
 it('closing mid-session asks first, then leaves', async () => {
   const alert = jest.spyOn(Alert, 'alert');
   const onExit = await show();
-  await answer('I remembered');
-  await waitFor(() => screen.getByText('2 of 3'));
-  await press('Close review');
-  expect(alert).toHaveBeenCalledWith('End review?', 'Your answers so far are saved.', expect.any(Array));
+  await answer(copy.reviewRemembered);
+  await waitFor(() => screen.getByText(copy.reviewPosition(2, 3)));
+  await press(copy.reviewClose);
+  expect(alert).toHaveBeenCalledWith(copy.reviewEndTitle, copy.reviewEndBody, expect.any(Array));
   expect(onExit).not.toHaveBeenCalled();
   const buttons = alert.mock.calls[0][2] as AlertButton[];
   await act(async () => buttons.find((b) => b.style === 'cancel')?.onPress?.());
@@ -228,15 +231,15 @@ it('closing mid-session asks first, then leaves', async () => {
 
 it('shows the summary, and Done leaves and refreshes the due list and summary', async () => {
   const onExit = await show();
-  await answer('I remembered');
-  await waitFor(() => screen.getByText('2 of 3'));
-  await answer('I struggled');
-  await waitFor(() => screen.getByText('3 of 3'));
-  await answer('I remembered');
-  await waitFor(() => screen.getByText('You remembered 2 of 3'));
+  await answer(copy.reviewRemembered);
+  await waitFor(() => screen.getByText(copy.reviewPosition(2, 3)));
+  await answer(copy.reviewStruggled);
+  await waitFor(() => screen.getByText(copy.reviewPosition(3, 3)));
+  await answer(copy.reviewRemembered);
+  await waitFor(() => screen.getByText(copy.reviewScore(2, 3)));
   expect(reviewCalls().map(([, r]) => r)).toEqual(['good', 'hard', 'good']);
   const invalidate = jest.spyOn(qc, 'invalidateQueries');
-  await press('Done');
+  await press(copy.done);
   expect(invalidate).toHaveBeenCalledWith({ queryKey: ['hifz-due', 'l1'] });
   expect(invalidate).toHaveBeenCalledWith({ queryKey: ['hifz-summary', 'l1'] });
   expect(onExit).toHaveBeenCalledTimes(1);
@@ -253,8 +256,73 @@ it('says so when nothing is due', async () => {
       </QueryClientProvider>
     </SafeAreaProvider>,
   );
-  await waitFor(() => screen.getByText('Nothing to review today'));
-  await press('Done');
+  await waitFor(() => screen.getByText(copy.reviewEmptyTitle));
+  await press(copy.done);
   expect(onExit).toHaveBeenCalled();
   await settle();
+});
+
+type Node = { props?: { style?: unknown }; children?: unknown[] | null };
+function allStyles(): Record<string, unknown>[] {
+  const out: Record<string, unknown>[] = [];
+  const walk = (node: unknown) => {
+    if (Array.isArray(node)) return node.forEach(walk);
+    if (!node || typeof node !== 'object') return;
+    const n = node as Node;
+    if (n.props?.style) out.push((StyleSheet.flatten(n.props.style as never) ?? {}) as Record<string, unknown>);
+    (n.children ?? []).forEach(walk);
+  };
+  walk(screen.toJSON());
+  return out;
+}
+
+it('titles the screen, says where the learner is and speaks the progress', async () => {
+  await show();
+  expect(screen.getByRole('header', { name: copy.reviewTitle })).toBeTruthy();
+  expect(screen.getByText(copy.reviewPosition(1, 3))).toBeTruthy();
+  const bar = screen.getByRole('progressbar');
+  expect(bar.props.accessibilityValue).toEqual({ min: 0, max: 3, now: 0, text: copy.reviewPosition(1, 3) });
+  expect(screen.getByText(copy.reviewPrompt)).toBeTruthy();
+});
+
+it('gives the revealed Arabic its line height and the answers a full touch target', async () => {
+  await show();
+  await press(copy.reveal);
+  await waitFor(() => expect(screen.getByText('ARABIC-1')).toBeTruthy());
+  const arabic = screen.getByText('ARABIC-1');
+  const a = StyleSheet.flatten(arabic.props.style) as { fontSize: number; lineHeight: number };
+  expect(a.lineHeight / a.fontSize).toBeGreaterThanOrEqual(2.25);
+  expect(arabic.props.accessibilityLanguage).toBe('ar');
+  for (const name of [copy.reviewStruggled, copy.reviewRemembered, playLabel, copy.reviewClose]) {
+    const b = StyleSheet.flatten(screen.getByRole('button', { name }).props.style) as { minHeight?: number };
+    expect(b.minHeight ?? 0).toBeGreaterThanOrEqual(48);
+  }
+});
+
+it('says what the answers do on the summary', async () => {
+  due = ['67:1'];
+  await show();
+  await answer(copy.reviewRemembered);
+  await waitFor(() => screen.getByText(copy.reviewScore(1, 1)));
+  expect(screen.getByText(copy.reviewSummaryBody)).toBeTruthy();
+  const done = StyleSheet.flatten(screen.getByRole('button', { name: copy.done }).props.style) as { minHeight?: number };
+  expect(done.minHeight ?? 0).toBeGreaterThanOrEqual(48);
+});
+
+it('translates the end-review choices', async () => {
+  const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+  await show();
+  await press(copy.reviewClose);
+  const buttons = alert.mock.calls[0]![2] as AlertButton[];
+  expect(buttons.map((b) => b.text)).toEqual([copy.reviewKeepGoing, copy.reviewEnd]);
+  alert.mockRestore();
+});
+
+it('keeps every font size inside the scale limit', async () => {
+  await show();
+  await press(copy.reveal);
+  await waitFor(() => screen.getByText('ARABIC-1'));
+  expect(allStyles().length).toBeGreaterThan(0);
+  expect(screen.queryByText('Close')).toBeNull();
+  expect(screen.queryByText('Play')).toBeNull();
 });

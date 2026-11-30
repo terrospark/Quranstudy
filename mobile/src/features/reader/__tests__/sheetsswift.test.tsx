@@ -10,6 +10,7 @@ import { usePlayback } from '../../../state/playback';
 import { usePlayRange } from '../../../state/playRange';
 import { PlaybackSheetSwift } from '../swift/PlaybackSheetSwift';
 import { ReciterSheetSwift } from '../swift/ReciterSheetSwift';
+import { copy } from '../../../copy';
 import { useReaderSettings } from '../readerSettings';
 
 jest.mock('expo-router', () => ({ router: { push: jest.fn(), back: jest.fn() } }));
@@ -57,8 +58,14 @@ const pages = [151, 151, 152, 152, 152, 153];
 const verses = pages.map((pageNumber, i) => ({ verseKey: `7:${i + 1}`, verseNumber: i + 1, pageNumber, words: [], translations: [] }) as unknown as Verse);
 const recitation: AyahAudio[] = pages.map((_, i) => ({ verseKey: `7:${i + 1}`, url: `u${i + 1}`, segments: [] }));
 const reciters = [
-  { id: 7, name: 'Mishari Alafasy', style: null },
-  { id: 2, name: 'AbdulBaset AbdulSamad', style: 'Murattal' },
+  { id: 7, name: 'Mishari Alafasy', style: null, kind: 'ayah' as const, source: 'qf' as const },
+  { id: 2, name: 'AbdulBaset AbdulSamad', style: 'Murattal', kind: 'ayah' as const, source: 'qf' as const },
+  { id: 160, name: 'Bandar Baleela', style: 'Murattal', kind: 'chapter' as const, source: 'qf' as const },
+  { id: 159, name: 'Maher al-Muaiqly', style: 'Murattal', kind: 'chapter' as const, source: 'qf' as const },
+  { id: 168, name: 'Muhammad Siddiq al-Minshawi(with kids)', style: 'Kids repeat', kind: 'chapter' as const, source: 'qf' as const },
+  { id: 173, name: 'Mishari Rashid al-`Afasy Streaming', style: 'Murattal', kind: 'chapter' as const, source: 'qf' as const },
+  { id: 'ar.abdullahbasfar', name: 'Abdullah Basfar', style: null, kind: 'ayah' as const, source: 'alquranCloud' as const },
+  { id: 5, name: 'Ahmad Al-Ajmy', style: 'Murattal', kind: 'chapter' as const, source: 'mp3quran' as const },
 ];
 
 const frame = { x: 0, y: 0, width: 390, height: 844 };
@@ -71,7 +78,7 @@ beforeEach(() => {
   usePlayRange.getState().reset();
   usePlayRange.getState().enterChapter(7);
   usePlayback.setState({ prefs: {} });
-  useReaderSettings.setState({ reciterId: 7, translationId: 20, fontScale: 1, showTranslation: true });
+  useReaderSettings.setState({ layout: 'mushaf', reciterId: 7, reciterKind: 'ayah', reciterSource: 'qf', translationId: 20, fontScale: 1, showTranslation: true });
   (router.push as jest.Mock).mockClear();
   (useActiveLearnerId as jest.Mock).mockReturnValue('L1');
   (useChapters as jest.Mock).mockReturnValue({ data: [chapter], isLoading: false, error: null, refetch: jest.fn() });
@@ -86,12 +93,45 @@ const chip = (label: string, name: string) => within(chips(label)).getByRole('bu
 const selected = (el: { props: { modifiers?: { $type: string; params: unknown[] }[] } }) =>
   (el.props.modifiers ?? []).some((m) => m.$type === 'accessibilityAddTraits' && (m.params[0] as string[]).includes('isSelected'));
 
+const inOrder = (labels: string[]) => {
+  const tree = JSON.stringify(screen.toJSON());
+  const at = labels.map((l) => tree.indexOf(JSON.stringify(l)));
+  expect(at.every((i) => i >= 0)).toBe(true);
+  expect([...at].sort((a, b) => a - b)).toEqual(at);
+};
+
+describe('Listen and Reciter sheets in the new layout (PlaybackSheetSwift)', () => {
+  it('the sheet is titled Listen with the surah subtitle', async () => {
+    await render(wrap(<PlaybackSheetSwift />));
+    expect(screen.getByText(copy.listen)).toBeTruthy();
+    expect(screen.getByText(copy.listenSubtitle("Al-A'raf"))).toBeTruthy();
+  });
+
+  it('the subtitle is left out when the surah is not known', async () => {
+    (useChapters as jest.Mock).mockReturnValue({ data: undefined });
+    await render(wrap(<PlaybackSheetSwift />));
+    expect(screen.getByText(copy.listen)).toBeTruthy();
+    expect(screen.queryByText(copy.listenSubtitle("Al-A'raf"))).toBeNull();
+  });
+
+  it('order: Reciter, Play, Playback speed, Repeat each ayah, Repeat the range, English translation audio, When surah finishes, Sleep timer', async () => {
+    await render(wrap(<PlaybackSheetSwift />));
+    inOrder([copy.listen, 'Reciter, Mishari Alafasy', copy.playRange, copy.playbackSpeed, copy.repeatEachAyah, copy.repeatTheRange, copy.translationAudio, copy.autoAdvanceSurah, copy.sleepTimer]);
+  });
+
+  it('the reciter sheet has the title Reciter and its subtitle from copy', async () => {
+    await render(wrap(<ReciterSheetSwift />));
+    expect(screen.getByText(copy.reciter)).toBeTruthy();
+    expect(screen.getByText(copy.reciterSubtitle)).toBeTruthy();
+  });
+});
+
 describe('playback sheet in SwiftUI', () => {
   it('names where the recitation is, with its page', async () => {
     await act(async () => usePlayer.getState().playChapter(7, recitation, '7:4'));
     await render(wrap(<PlaybackSheetSwift />));
     expect(screen.getByTestId('swift-sheet-scroll')).toBeTruthy();
-    expect(screen.getByText("Currently on: Surah Al-A'raf verse 4 | Page 152")).toBeTruthy();
+    expect(screen.getByText("Currently on: Surah Al-A'raf, ayah 4 · Page 152")).toBeTruthy();
   });
 
   it('the reciter row shows the saved reciter and opens the list', async () => {
@@ -157,13 +197,58 @@ describe('playback sheet in SwiftUI', () => {
 });
 
 describe('reciter sheet in SwiftUI', () => {
+  it('searches the whole catalog by name, ignoring case and vowels, and says when nothing matches', async () => {
+    await render(wrap(<ReciterSheetSwift />));
+    expect(screen.getByText('Ahmad Al-Ajmy')).toBeTruthy();
+    await fireEvent.changeText(screen.getByTestId('reciter-search-swift'), 'AJMY');
+    expect(screen.getByRole('button', { name: /^Ahmad Al-Ajmy/ })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /^Abdullah Basfar/ })).toBeNull();
+    await fireEvent.changeText(screen.getByTestId('reciter-search-swift'), 'zzz');
+    expect(screen.getByText(copy.reciterNoMatch('zzz'))).toBeTruthy();
+  });
+
+  it('saves an mp3quran.net reciter as whole-surah audio from that source', async () => {
+    await render(wrap(<ReciterSheetSwift />));
+    await fireEvent.press(screen.getByRole('button', { name: /^Ahmad Al-Ajmy, Murattal · / }));
+    expect(useReaderSettings.getState()).toMatchObject({ reciterId: 5, reciterKind: 'chapter', reciterSource: 'mp3quran' });
+  });
+
+  it('keeps the saved reciter in view above the long list until a search starts', async () => {
+    await render(wrap(<ReciterSheetSwift />));
+    expect(screen.getByLabelText(`${copy.reciterCurrent}, Mishari Alafasy`)).toBeTruthy();
+    await fireEvent.changeText(screen.getByTestId('reciter-search-swift'), 'basfar');
+    expect(screen.queryByLabelText(`${copy.reciterCurrent}, Mishari Alafasy`)).toBeNull();
+  });
+
   it('marks the saved reciter; choosing another stops playback and saves it', async () => {
     await act(async () => usePlayer.getState().playChapter(7, recitation));
     await render(wrap(<ReciterSheetSwift />));
-    expect(selected(screen.getByRole('button', { name: 'Mishari Alafasy' }))).toBe(true);
-    await fireEvent.press(screen.getByRole('button', { name: 'AbdulBaset AbdulSamad, Murattal' }));
+    expect(selected(screen.getByRole('button', { name: /^Mishari Alafasy, / }))).toBe(true);
+    await fireEvent.press(screen.getByRole('button', { name: /^AbdulBaset AbdulSamad, Murattal/ }));
     expect(useReaderSettings.getState().reciterId).toBe(2);
     expect(usePlayer.getState().verseKey).toBeNull();
+  });
+
+  it('labels full-surah recordings and saves the chapter kind', async () => {
+    await render(wrap(<ReciterSheetSwift />));
+    const bandar = screen.getByRole('button', { name: /^Bandar Baleela, Murattal · / });
+    expect(bandar).toBeTruthy();
+    await fireEvent.press(bandar);
+    expect(useReaderSettings.getState()).toMatchObject({ reciterId: 160, reciterKind: 'chapter' });
+  });
+
+  it('attributes and persists the external source with its string ID', async () => {
+    await render(wrap(<ReciterSheetSwift />));
+    const option = screen.getByRole('button', {
+      name: /^Abdullah Basfar, /,
+    });
+    expect(option).toBeTruthy();
+    await fireEvent.press(option);
+    expect(useReaderSettings.getState()).toMatchObject({
+      reciterId: 'ar.abdullahbasfar',
+      reciterSource: 'alquranCloud',
+    });
+    expect(screen.getByText(/Recitations remain copyrighted/)).toBeTruthy();
   });
 
   it('shows a loading view, then an error with retry', async () => {

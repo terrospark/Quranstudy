@@ -1,13 +1,17 @@
 import { router, useNavigation } from 'expo-router';
 import { useEffect } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { AccessibleText as Text } from '../src/ui/AccessibleText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useWirdHistory } from '../src/api/family';
-import { useActiveLearnerId, useChapters, useMe, useWirds } from '../src/api/queries';
+import { useDailyPortionHistory } from '../src/api/family';
+import { useActiveLearnerId, useChapters, useMe, useDailyPortions } from '../src/api/queries';
 import { copy } from '../src/copy';
 import { MAX_RINGS, Ripples } from '../src/features/river/Ripples';
 import { ReadingTotals } from '../src/features/read/ReadingTotals';
 import { WeekDrops } from '../src/features/river/WeekDrops';
+import { GoFurtherList } from '../src/features/session/GoFurtherList';
+import { useGoFurther } from '../src/features/session/useGoFurther';
+import { useTodayCards } from '../src/features/today/useTodayCards';
 import { haptics } from '../src/haptics';
 import { ErrorCard } from '../src/ui/ErrorCard';
 import { Shimmer } from '../src/ui/Shimmer';
@@ -16,28 +20,30 @@ import { useJariya } from '../src/theme/theme';
 
 const WEEK = 7;
 
-/** Session complete: the learner's stream has joined the family river. */
+/** Today's portion is read: what was read, the streak, and what else is on offer today. */
 export default function Done() {
   const j = useJariya();
   const insets = useSafeAreaInsets();
   const me = useMe();
   const activeId = useActiveLearnerId();
   const learners = me.data?.learners ?? [];
-  const wirds = useWirds(learners.map((l) => l.id));
-  const history = useWirdHistory(activeId, WEEK);
+  const dailyPortions = useDailyPortions(learners.map((l) => l.id));
+  const history = useDailyPortionHistory(activeId, WEEK);
   const chapters = useChapters();
   const lastReaderPath = useReaderPosition((s) => s.lastReaderPath);
   const navigation = useNavigation();
+  const further = useGoFurther(activeId);
   useEffect(() => {
     void haptics.success();
   }, []);
 
-  const activeWird = activeId ? wirds[learners.findIndex((l) => l.id === activeId)] : undefined;
-  const state = activeWird?.data;
-  const failure = me.data ? (activeWird?.error ?? null) : me.error;
+  const activeDailyPortion = activeId ? dailyPortions[learners.findIndex((l) => l.id === activeId)] : undefined;
+  const state = activeDailyPortion?.data;
+  const { lesson } = useTodayCards(activeId, state);
+  const failure = me.data ? (activeDailyPortion?.error ?? null) : me.error;
   const retry = () => {
     if (!me.data) void me.refetch();
-    wirds.forEach((w) => void w.refetch());
+    dailyPortions.forEach((w) => void w.refetch());
   };
   const keepReading = () => {
     const routes = navigation.getState()?.routes ?? [];
@@ -60,9 +66,9 @@ export default function Done() {
   const portion = state?.portion ?? null;
   const readToday = unit === 'ayahs' && portion ? portion.done.length : (state?.today.amountDone ?? 0);
 
-  const pending = learners.filter((_, i) => wirds[i]?.data?.today.completed !== true);
+  const pending = learners.filter((_, i) => dailyPortions[i]?.data?.today.completed !== true);
   const family =
-    learners.length < 2 || !wirds.every((w) => w.data)
+    learners.length < 2 || !dailyPortions.every((w) => w.data)
       ? null
       : pending.length === 0
         ? copy.allStreamsFlowed(learners.length)
@@ -98,18 +104,31 @@ export default function Done() {
           <Ripples count={Math.min(readToday, MAX_RINGS)} />
           <View style={styles.head}>
             <Text accessibilityRole="header" style={[styles.title, { color: j.ink }]}>
-              {copy.flowedIntoRiver(readToday, unit)}
+              {copy.portionReadToday(readToday, unit)}
             </Text>
             {read && <Text style={[styles.sub, { color: j.soft }]}>{read}</Text>}
           </View>
           <View style={[styles.card, { backgroundColor: j.surface, borderColor: j.outline }]}>
+            <Text style={[styles.longest, { color: j.soft }]}>{copy.statThisWeek}</Text>
             <View style={styles.cardRow}>
-              <Text style={[styles.streak, { color: j.ink }]}>{copy.streakDays(state.streak.current)}</Text>
+              <Text style={[styles.streak, { color: j.ink }]}>
+                {state.streak.current === 1 ? copy.firstDay : copy.streakDays(state.streak.current)}
+              </Text>
               <Text style={[styles.longest, { color: j.soft }]}>{copy.longest(state.streak.longest)}</Text>
             </View>
             {history.data && <WeekDrops days={history.data} />}
           </View>
           <ReadingTotals learnerId={activeId} />
+          <GoFurtherList
+            steps={further?.steps ?? []}
+            lesson={lesson}
+            onStep={(kind) => further?.open(kind)}
+            onLesson={() => {
+              if (!lesson) return;
+              router.dismiss();
+              router.push(`/practice/lesson?id=${lesson.id}`);
+            }}
+          />
           {family && (
             <View style={[styles.family, { borderColor: j.outline }]}>
               <Text style={[styles.familyText, { color: j.ink }]}>{family}</Text>
@@ -149,7 +168,7 @@ const styles = StyleSheet.create({
   loading: { alignSelf: 'stretch' },
   head: { alignItems: 'center', gap: 8 },
   title: {
-    fontFamily: 'Sora-SemiBold',
+    fontFamily: 'Fraunces-SemiBold',
     fontSize: 28,
     lineHeight: 34,
     textAlign: 'center',

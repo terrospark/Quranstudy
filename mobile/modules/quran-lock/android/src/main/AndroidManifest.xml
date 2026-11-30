@@ -1,0 +1,8 @@
+<!--
+  Intentionally empty. The app-level entries (permissions, the specialUse
+  LockService, BootReceiver and <queries>) are added by
+  mobile/plugins/withQuranLock.js so they live in exactly one place.
+-->
+<manifest>
+
+</manifest>

@@ -9,13 +9,13 @@ export function SwiftLoading({ label }: { label: string }) {
 }
 
 /** A failure as the system's unavailable-content view, with the same message ErrorCard shows. */
-export function SwiftError({ error, onRetry }: { error: Error; onRetry: () => void }) {
+export function SwiftError({ error, onRetry, message }: { error: Error; onRetry: () => void; message?: string }) {
   return (
     <ContentUnavailableView
       title={copy.errorTitle}
       systemImage="exclamationmark.triangle"
-      description={error.message}
-      actions={<SwiftButton label={copy.retry} variant="outlined" onPress={onRetry} />}
+      description={message ?? error.message}
+      actions={<SwiftButton label={copy.retry} variant="tinted" onPress={onRetry} />}
     />
   );
 }

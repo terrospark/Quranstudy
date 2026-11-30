@@ -21,11 +21,11 @@ import type {
   VersePage,
   VerseTranslation,
   Word,
-  WirdPortion,
-  WirdSettings,
-  WirdState,
-  WirdToday,
-  WirdUnit,
+  DailyPortionSlice,
+  DailyPortionSettings,
+  DailyPortionState,
+  DailyPortionToday,
+  DailyPortionUnit,
   WordSegment,
   WordText,
 } from './types';
@@ -91,19 +91,39 @@ function wordAudioUrl(url: string | null, location: string): string | null {
   return origin ? `${origin}/wbw/${file}.mp3` : url;
 }
 
-export function parseWord(json: unknown): Word {
+// One verse-end marker is on the wrong line in the quran.com feeds: 84:21:6 is on line 14 of page
+// 589 but its closing marker 84:21:7 is on line 13, which runs the reading order backwards and
+// makes line 13 16.5em wide (a full printed line is ~15.6em). Put it on the line of the word it closes.
+//
+// Do not "align" 2:181:5, 8:6:10, 29:33:11 or 36:52:10 with quran.com web: web has each one line too
+// early (lines 14/11/5/12), which stretches that line to 17.1–18.2em and leaves the next at
+// 13.3–14.1em. The authenticated feed already has them where the page fonts need them (15/12/6/13).
+const V2_LINE_OVERRIDES: Record<string, number> = {
+  '84:21:7': 14,
+};
+
+/**
+ * `madaniLines` (default) applies the Madani page-font line fixes above. Pass false for any other
+ * printed layout (the IndoPak print), whose `line_number` already belongs to that print.
+ */
+export function parseWord(json: unknown, madaniLines = true): Word {
   const j = obj(json);
+  const location = str(j.location);
   return {
     position: int(j.position),
     charType: str(j.char_type_name),
     textUthmani: str(j.text_uthmani ?? j.text),
+    ...(typeof j.text_uthmani_tajweed === 'string' ? { textTajweed: j.text_uthmani_tajweed } : {}),
+    textImlaei: str(j.text_imlaei ?? j.text_uthmani ?? j.text),
     textIndopak: str(j.text_indopak ?? j.text_uthmani ?? j.text),
+    ...(typeof j.code_v2 === 'string' && j.code_v2.length > 0 ? { codeV2: j.code_v2 } : {}),
+    ...(j.v2_page != null ? { v2Page: int(j.v2_page) } : {}),
     translation: parseWordText(j.translation),
     transliteration: parseWordText(j.transliteration),
     audioUrl: wordAudioUrl(strOrNull(j.audio_url), str(j.location)),
     pageNumber: int(j.page_number),
-    lineNumber: int(j.line_number),
-    location: str(j.location),
+    lineNumber: (madaniLines ? V2_LINE_OVERRIDES[location] : undefined) ?? int(j.line_number),
+    location,
   };
 }
 
@@ -112,7 +132,7 @@ function parseTranslation(json: unknown): VerseTranslation {
   return { resourceId: int(j.resource_id), text: str(j.text), resourceName: str(j.resource_name) };
 }
 
-export function parseVerse(json: unknown): Verse {
+export function parseVerse(json: unknown, madaniLines = true): Verse {
   const j = obj(json);
   return {
     id: int(j.id),
@@ -121,7 +141,8 @@ export function parseVerse(json: unknown): Verse {
     textUthmani: str(j.text_uthmani),
     pageNumber: int(j.page_number),
     juzNumber: int(j.juz_number),
-    words: objs(j.words).map(parseWord),
+    hizbNumber: int(j.hizb_number),
+    words: objs(j.words).map((word) => parseWord(word, madaniLines)),
     translations: objs(j.translations).map(parseTranslation),
   };
 }
@@ -135,14 +156,53 @@ export function parsePagination(json: unknown): Pagination {
   };
 }
 
-export function parseVersePage(json: unknown): VersePage {
+export function parseVersePage(json: unknown, madaniLines = true): VersePage {
   const j = obj(json);
-  return { verses: objs(j.verses).map(parseVerse), pagination: parsePagination(j.pagination) };
+  return {
+    verses: objs(j.verses).map((verse) => parseVerse(verse, madaniLines)),
+    pagination: parsePagination(j.pagination),
+  };
 }
 
 export function parseReciter(json: unknown): Reciter {
   const j = obj(json);
-  return { id: int(j.id), name: str(j.reciter_name), style: strOrNull(j.style) };
+  return {
+    id: int(j.id),
+    name: str(j.reciter_name),
+    style: strOrNull(j.style),
+    kind: 'ayah',
+    source: 'qf',
+  };
+}
+
+export function parseChapterReciter(json: unknown): Reciter {
+  const j = obj(json);
+  const style = obj(j.style);
+  return {
+    id: int(j.id),
+    name: str(j.name) || str(j.reciter_name),
+    style: strOrNull(style.name) ?? strOrNull(j.style),
+    kind: 'chapter',
+    source: 'qf',
+  };
+}
+
+/** A timed Hafs recitation from mp3quran.net: one file per surah, with ayah timings. */
+export function parseMp3QuranReciter(json: unknown): Reciter {
+  const j = obj(json);
+  return { id: int(j.id), name: str(j.name) || str(j.arabic_name), style: strOrNull(j.style), kind: 'chapter', source: 'mp3quran' };
+}
+
+export function parseAlQuranCloudReciter(json: unknown): Reciter {
+  const j = obj(json);
+  const id = str(j.id) || str(j.identifier);
+  return {
+    id,
+    name: str(j.name) || str(j.englishName) || id,
+    style: strOrNull(j.style),
+    kind: 'ayah',
+    source: 'alquranCloud',
+  };
 }
 
 /** Keeps only well-formed `[position, startMs, endMs]` integer tuples. */
@@ -168,9 +228,62 @@ export function parseAyahAudio(json: unknown): AyahAudio {
   return { verseKey: str(j.verse_key), url: str(j.url), segments: parseSegments(j.segments) };
 }
 
-const UNITS: readonly WirdUnit[] = ['ayahs', 'pages', 'minutes'];
+/** How far upstream ayah and word times may disagree before one of them is treated as wrong. */
+const TIMING_SLACK_MS = 500;
+/** No ayah is recited faster than this; a shorter stretch is leftover space, not an ayah. */
+const MIN_AYAH_MS = 1000;
 
-export function parseWirdSettings(json: unknown): WirdSettings {
+/** Converts QF's one-file-per-chapter timestamps into the player's per-ayah interval model. */
+export function parseChapterAudio(json: unknown): AyahAudio[] {
+  const audioFile = obj(obj(json).audio_file);
+  const url = str(audioFile.audio_url);
+  if (!/^https?:\/\//.test(url)) return [];
+
+  const timestamps = objs(audioFile.timestamps);
+  // An untimed recording still plays: one entry for the whole surah, with no ayah intervals.
+  if (timestamps.length === 0) {
+    const chapter = int(audioFile.chapter_id, -1);
+    return chapter >= 1 && chapter <= 114 ? [{ verseKey: `${chapter}:1`, url, segments: [] }] : [];
+  }
+  const out: AyahAudio[] = [];
+  for (const timestamp of timestamps) {
+    const verseKey = str(timestamp.verse_key);
+    let startMs = int(timestamp.timestamp_from, -1);
+    let endMs = int(timestamp.timestamp_to, -1);
+    if (!/^\d{1,3}:\d{1,3}$/.test(verseKey) || startMs < 0 || endMs <= startMs) continue;
+    let segments = parseSegments(timestamp.segments).filter((segment) => segment.endMs > segment.startMs);
+
+    // A few upstream entries repeat the previous ayah's times. Its words, when they come after that
+    // ayah, say where it really is; otherwise it gets what is left, or is skipped if nothing is.
+    const previousEnd = out[out.length - 1]?.endMs ?? 0;
+    if (startMs < previousEnd - TIMING_SLACK_MS) {
+      const first = segments[0];
+      if (first && segments.every((segment) => segment.startMs >= previousEnd - TIMING_SLACK_MS)) {
+        startMs = first.startMs;
+        endMs = Math.max(...segments.map((segment) => segment.endMs));
+      } else {
+        startMs = previousEnd;
+        segments = [];
+      }
+      if (endMs - startMs < MIN_AYAH_MS) continue;
+    }
+
+    // A word belongs to its own ayah's stretch: one reaching back before it is trimmed, one wholly
+    // outside is dropped (the ayah still lights as a whole).
+    const from = startMs;
+    const to = endMs;
+    const words = segments.flatMap((segment) => {
+      if (segment.endMs <= from || segment.startMs >= to + TIMING_SLACK_MS) return [];
+      return [segment.startMs < from - TIMING_SLACK_MS ? { ...segment, startMs: from } : segment];
+    });
+    out.push({ verseKey, url, startMs, endMs, segments: words });
+  }
+  return out;
+}
+
+const UNITS: readonly DailyPortionUnit[] = ['ayahs', 'pages', 'minutes'];
+
+export function parseDailyPortionSettings(json: unknown): DailyPortionSettings {
   const j = obj(json);
   return {
     unit: oneOf(j.unit, UNITS, 'ayahs'),
@@ -180,7 +293,7 @@ export function parseWirdSettings(json: unknown): WirdSettings {
   };
 }
 
-export function parseWirdToday(json: unknown): WirdToday {
+export function parseDailyPortionToday(json: unknown): DailyPortionToday {
   const j = obj(json);
   return { date: str(j.date), amountDone: int(j.amount_done), completed: j.completed === true };
 }
@@ -195,7 +308,7 @@ export function parseStreak(json: unknown): Streak {
   };
 }
 
-export function parseWirdPortion(json: unknown): WirdPortion {
+export function parseDailyPortionSlice(json: unknown): DailyPortionSlice {
   const j = obj(json);
   return {
     from: str(j.from),
@@ -207,13 +320,13 @@ export function parseWirdPortion(json: unknown): WirdPortion {
   };
 }
 
-export function parseWird(json: unknown): WirdState {
+export function parseDailyPortion(json: unknown): DailyPortionState {
   const j = obj(json);
   return {
-    settings: isObj(j.settings) ? parseWirdSettings(j.settings) : null,
-    today: parseWirdToday(j.today),
+    settings: isObj(j.settings) ? parseDailyPortionSettings(j.settings) : null,
+    today: parseDailyPortionToday(j.today),
     streak: parseStreak(j.streak),
-    portion: isObj(j.portion) ? parseWirdPortion(j.portion) : null,
+    portion: isObj(j.portion) ? parseDailyPortionSlice(j.portion) : null,
     portionError: strOrNull(j.portion_error),
   };
 }

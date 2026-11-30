@@ -1,37 +1,60 @@
-import { Tabs } from 'expo-router';
+import { Redirect, Tabs } from 'expo-router';
 import { NativeTabs } from 'expo-router/native-tabs';
-import { View } from 'react-native';
+import { Platform, View } from 'react-native';
+import { useMe } from '../../src/api/queries';
+import { useSignedIn } from '../../src/state/auth';
 import { useReaderSettings } from '../../src/features/reader/readerSettings';
 import { usePlayer } from '../../src/audio/player';
 import { useJariya } from '../../src/theme/theme';
-import { type as font } from '../../src/theme/type';
-import { liquidGlassAvailable } from '../../src/ui/native/liquidGlass';
+import { useLiquidGlass } from '../../src/ui/native/liquidGlass';
 import { NowPlaying, NowPlayingAccessory } from '../../src/ui/NowPlaying';
-import { useLayout } from '../../src/ui/sand/useLayout';
-import { SEARCH_TAB, TAB_ITEMS } from '../../src/ui/tabs/tabItems';
-import { TabletTabBar } from '../../src/ui/tabs/TabletTabBar';
+import { useLayout } from '../../src/ui/primitives/useLayout';
+import { HIDDEN_TABS, TAB_ITEMS } from '../../src/ui/tabs/tabItems';
+import { FloatingTabBar } from '../../src/ui/tabs/FloatingTabBar';
 
 /**
- * The tab shell. Phones get the system's bar (Liquid Glass on iOS 26, Material on Android).
- * Tablets get Jariya's bottom bar: iPadOS 18+ puts the system one at the top of the window.
+ * Nothing on the server yet: no Learner, and no parent Account (a parent may have no child yet).
+ * A child device has no Account but does have its Learner, so it never lands here.
+ */
+function needsProfile(me: { account: { role: string } | null; learners: unknown[] }): boolean {
+  return me.learners.length === 0 && me.account?.role !== 'parent';
+}
+
+/**
+ * The tab shell. An iPhone with Liquid Glass (iOS 26, glass not reduced) gets the system's bar.
+ * Everything else gets Jariya's floating bar: Android, older iOS, glass reduced, and tablets
+ * (iPadOS 18+ puts the system bar at the top of the window).
  */
 export default function TabsLayout() {
   const j = useJariya();
   const reciterId = useReaderSettings((s) => s.reciterId);
   const { isTablet } = useLayout();
-  // Liquid Glass: the system accessory above the tab bar; otherwise a floating pill.
-  const glass = liquidGlassAvailable();
+  // Liquid Glass: the system bar, with the player as its accessory; otherwise Jariya's bar and a floating pill.
+  const glass = useLiquidGlass();
+  const native = Platform.OS === 'ios' && glass && !isTablet;
   const playing = usePlayer((s) => s.chapter != null);
+  const signedIn = useSignedIn();
+  const me = useMe();
 
-  if (isTablet) {
+  // Signed in but nothing on the server yet: the first sign-in still has to create the profile.
+  if (signedIn && me.data && needsProfile(me.data)) return <Redirect href="/setup" />;
+
+  if (!native) {
     return (
       <View style={{ flex: 1 }}>
         <Tabs
-          tabBar={(props) => <TabletTabBar {...props} />}
+          tabBar={(props) => <FloatingTabBar {...props} />}
           screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: j.bg } }}
         >
-          {[...TAB_ITEMS, SEARCH_TAB].map((t) => (
+          {TAB_ITEMS.map((t) => (
             <Tabs.Screen key={t.name} name={t.name} options={{ title: t.label }} />
+          ))}
+          {/*
+            Journey and Search are left out of the MVP. They stay routes here, and the bar draws only
+            TAB_ITEMS, so a link still opens them. (`href: null` would drop the route, as `hidden` does below.)
+          */}
+          {HIDDEN_TABS.map((n) => (
+            <Tabs.Screen key={n} name={n} />
           ))}
         </Tabs>
         <NowPlaying reciterId={reciterId} />
@@ -42,9 +65,10 @@ export default function TabsLayout() {
   return (
     <View style={{ flex: 1 }}>
       <NativeTabs
-        minimizeBehavior='onScrollDown'
+        // The tabs stay put while reading a page; they only shrink to make room for the player.
+        minimizeBehavior={playing ? 'onScrollDown' : 'never'}
         tintColor={j.ink}
-        labelStyle={{ fontFamily: font.uiMedium, color: j.ink }}
+        labelStyle={{ fontWeight: '500', color: j.ink }}
         indicatorColor={j.tabActive}
         backgroundColor={j.card}
         iconColor={{ default: j.muted, selected: j.ink }}
@@ -55,18 +79,16 @@ export default function TabsLayout() {
             <NativeTabs.Trigger.Label>{t.label}</NativeTabs.Trigger.Label>
           </NativeTabs.Trigger>
         ))}
-        <NativeTabs.Trigger name={SEARCH_TAB.name} role='search'>
-          {/* No sf: iOS keeps the role's own glyph; Android needs both of these. */}
-          <NativeTabs.Trigger.Icon md={SEARCH_TAB.md} />
-          <NativeTabs.Trigger.Label>{SEARCH_TAB.label}</NativeTabs.Trigger.Label>
-        </NativeTabs.Trigger>
-        {glass && playing && (
+        {/* Left out of the MVP. The system bar drops a hidden route, so a link to one opens Today. */}
+        {HIDDEN_TABS.map((n) => (
+          <NativeTabs.Trigger key={n} name={n} hidden />
+        ))}
+        {playing && (
           <NativeTabs.BottomAccessory>
             <NowPlayingAccessory reciterId={reciterId} />
           </NativeTabs.BottomAccessory>
         )}
       </NativeTabs>
-      {!glass && <NowPlaying reciterId={reciterId} />}
     </View>
   );
 }

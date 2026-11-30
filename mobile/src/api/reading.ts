@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ApiError, api } from './client';
 import { parseReadingStats } from './parse';
 import { LIVE_STALE_MS, localDate } from './queries';
+import { createRequestId, writeOrQueue } from '../sync/queue';
 import type { ChapterRead, ReadingStats } from './types';
 
 export const useReadingStats = (learnerId: string | null) =>
@@ -18,7 +19,16 @@ export function useLogReadingTime(learnerId: string | null) {
   return useMutation({
     mutationFn: async (seconds: number) => {
       if (!learnerId) throw new ApiError(0, 'no_learner', 'Choose a learner first.');
-      return api(`/v1/learners/${learnerId}/reading/time`, { method: 'POST', body: { date: localDate(), seconds } });
+      const date = localDate();
+      const requestId = createRequestId();
+      const path = `/v1/learners/${learnerId}/reading/time`;
+      const body = { date, seconds, request_id: requestId };
+      const { result } = await writeOrQueue(
+        { type: 'reading_time', path, method: 'POST', body, learnerId, requestId },
+        () => api(path, { method: 'POST', body }),
+        { date, seconds },
+      );
+      return result;
     },
     onSuccess: () => void qc.invalidateQueries({ queryKey: ['reading-stats', learnerId] }),
   });

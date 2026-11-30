@@ -1,0 +1,272 @@
+import React from 'react';
+import { StyleSheet } from 'react-native';
+import { fireEvent, render, screen } from '@testing-library/react-native';
+import * as Font from 'expo-font';
+import {
+  __resetQcfFontsForTests,
+  ensureQcfFont,
+  getQcfFontStatus,
+  prefetchQcfFonts,
+  qcfFontFamily,
+  qcfFontUrl,
+} from '../qcfFont';
+import {
+  fitQcfPageBox,
+  QCF_LINE_RATIO,
+  QCF_OPENING_LINE_EM,
+  QCF_REGULAR_LINE_EM,
+  QCF_WIDE_PAGE_EM,
+} from '../mushafLayout';
+import { getMushafStyle, MUSHAF_STYLE_IDS } from '../mushafStyles';
+import { SurahBanner } from '../SurahBanner';
+
+jest.mock('expo-font', () => ({
+  isLoaded: jest.fn(() => false),
+  loadAsync: jest.fn(async () => undefined),
+}));
+
+jest.mock('expo-file-system', () => {
+  const created = new Set<string>();
+  const fileContents = new Map<string, string>();
+  return {
+    Paths: { cache: '/tmp/test-cache' },
+    Directory: class {
+      exists = false;
+      uri: string;
+      constructor(...parts: string[]) {
+        this.uri = parts.join('/');
+        this.exists = created.has(this.uri);
+      }
+      create() {
+        created.add(this.uri);
+        this.exists = true;
+      }
+    },
+    File: class {
+      exists = false;
+      size = 0;
+      modificationTime = 0;
+      uri: string;
+      constructor(dir: { uri: string }, name: string) {
+        this.uri = `${dir.uri}/${name}`;
+        this.exists = fileContents.has(this.uri);
+      }
+      write(content: string) {
+        fileContents.set(this.uri, content);
+        this.exists = true;
+      }
+      async text() {
+        return fileContents.get(this.uri) ?? '';
+      }
+      static downloadFileAsync: jest.Mock = jest.fn(async (_url: string, target: { uri: string }) => ({ uri: target.uri }));
+    },
+  };
+});
+
+beforeEach(() => {
+  __resetQcfFontsForTests();
+  jest.clearAllMocks();
+});
+
+describe('QCF V2 page font loader', () => {
+  it('formats font family names and Quran Foundation CDN URLs cleanly', () => {
+    expect(qcfFontFamily(1)).toBe('QCF2P001');
+    expect(qcfFontFamily(42)).toBe('QCF2P042');
+    expect(qcfFontFamily(604)).toBe('QCF2P604');
+    expect(qcfFontUrl(3)).toBe('https://verses.quran.foundation/fonts/quran/hafs/v2/ttf/p3.ttf');
+  });
+
+  it('rejects out-of-range page numbers without touching the network', async () => {
+    expect(await ensureQcfFont(0)).toBe(false);
+    expect(await ensureQcfFont(605)).toBe(false);
+    expect(Font.loadAsync).not.toHaveBeenCalled();
+  });
+
+  it('deduplicates concurrent loads for the same page and marks status loaded', async () => {
+    const [a, b] = await Promise.all([ensureQcfFont(3), ensureQcfFont(3)]);
+    expect(a).toBe(true);
+    expect(b).toBe(true);
+    expect(Font.loadAsync).toHaveBeenCalledTimes(1);
+    expect(Font.loadAsync).toHaveBeenCalledWith({ QCF2P003: '/tmp/test-cache/qcf-v2/p3.ttf' });
+    expect(getQcfFontStatus(3)).toBe('loaded');
+  });
+
+  it('recovers cleanly when font loading fails so fallback UthmanicHafs stays active', async () => {
+    (Font.loadAsync as jest.Mock).mockRejectedValueOnce(new Error('offline'));
+    expect(await ensureQcfFont(7)).toBe(false);
+    expect(getQcfFontStatus(7)).toBe('error');
+  });
+
+  it('prefetches current page and immediate neighbours within 1..604 bounds', async () => {
+    prefetchQcfFonts(1);
+    await Promise.resolve();
+    await Promise.resolve();
+    const loadedFamilies = (Font.loadAsync as jest.Mock).mock.calls.map(([map]) => Object.keys(map)[0]);
+    expect(loadedFamilies.sort()).toEqual(['QCF2P001', 'QCF2P002', 'QCF2P003']);
+  });
+});
+
+describe('fitQcfPageBox', () => {
+  it('sizes a 15-line regular page to the 16.05em measure without overflowing width or height', () => {
+    const lines = Array.from({ length: 15 }, (_, i) => ({ key: `line-3:${i + 1}`, words: 9 }));
+    const fit = fitQcfPageBox({
+      pageNumber: 3,
+      lines,
+      availableWidth: 340,
+      availableHeight: 680,
+      maxFontSize: 32,
+    });
+    expect(fit.fontSize).toBeCloseTo((340 * 0.98) / QCF_REGULAR_LINE_EM, 4);
+    expect(fit.lineBox).toBeCloseTo(fit.fontSize * QCF_LINE_RATIO, 4);
+    expect(fit.blockHeight).toBeLessThanOrEqual(680.5);
+    expect(fit.lines.every((l) => l.align === 'justify' && l.gap === 0 && l.scaleX === 1)).toBe(true);
+  });
+
+  it('keeps the widest printed line inside the 98% column on the pages with a line wider than 16.05em', () => {
+    // Measured from the page fonts: p72 line 10, p254 line 7 and p575 line 12 are wider than a
+    // typical full line, so a 16.05em measure would push them to 99.9% of the column and beyond.
+    for (const [pageNumber, widestEm] of Object.entries(QCF_WIDE_PAGE_EM) as [string, number][]) {
+      const lines = Array.from({ length: 15 }, (_, i) => ({ key: `line-${pageNumber}:${i + 1}`, words: 9 }));
+      const fit = fitQcfPageBox({
+        pageNumber: Number(pageNumber),
+        lines,
+        availableWidth: 340,
+        availableHeight: 680,
+        maxFontSize: 32,
+      });
+      expect(widestEm).toBeGreaterThan(QCF_REGULAR_LINE_EM);
+      expect(widestEm * fit.fontSize).toBeLessThanOrEqual(340 * 0.98 + 1e-6);
+      expect(fit.widest).toBeCloseTo(widestEm * fit.fontSize, 4);
+    }
+    // A page without a wide line keeps the shared measure, so the font size does not jump between pages.
+    const plain = fitQcfPageBox({ pageNumber: 3, lines: [{ key: 'a', words: 9 }], availableWidth: 340, maxFontSize: 32 });
+    expect(plain.fontSize).toBeCloseTo((340 * 0.98) / QCF_REGULAR_LINE_EM, 4);
+  });
+
+  it('uses the 12.4em measure and centred lines for opening pages 1 and 2', () => {
+    const lines = Array.from({ length: 7 }, (_, i) => ({ key: `line-1:${i + 2}`, words: 5, centered: true }));
+    const fit = fitQcfPageBox({
+      pageNumber: 1,
+      lines,
+      headers: 1,
+      availableWidth: 340,
+      availableHeight: 640,
+      maxFontSize: 32,
+    });
+    expect(fit.fontSize).toBeCloseTo((340 * 0.98) / QCF_OPENING_LINE_EM, 4);
+    expect(fit.lines.every((l) => l.align === 'center')).toBe(true);
+  });
+
+  it('fits surah-heavy page 603 (3 headers + 9 lines) inside the vertical block', () => {
+    const lines = Array.from({ length: 9 }, (_, i) => ({ key: `line-603:${i + 1}`, words: 9, centered: i === 5 || i === 8 }));
+    const fit = fitQcfPageBox({
+      pageNumber: 603,
+      lines,
+      headers: 3,
+      availableWidth: 340,
+      availableHeight: 620,
+      maxFontSize: 32,
+    });
+    expect(fit.blockHeight).toBeLessThanOrEqual(620.5);
+    expect(fit.lines[5]?.align).toBe('center');
+    expect(fit.lines[6]?.align).toBe('justify');
+  });
+});
+
+describe('Mushaf themes', () => {
+  it('provides light, floral, warm parchment, and glare-free night themes', () => {
+    expect(MUSHAF_STYLE_IDS).toEqual(['green', 'cyan', 'warm', 'night']);
+    expect(getMushafStyle('night').isDark).toBe(true);
+    expect(getMushafStyle('night').page).toBe('#15171A');
+    expect(getMushafStyle('night').ink).toBe('#EDE9E1');
+    expect(getMushafStyle('warm').isDark).toBe(false);
+  });
+
+  it.each(MUSHAF_STYLE_IDS)('renders SurahBanner in %s style with centered UthmanicHafs calligraphy', async (styleId) => {
+    const style = getMushafStyle(styleId);
+    await render(React.createElement(SurahBanner, { name: 'سُورَةُ البقرة ', height: 38, style }));
+    const title = screen.getByText('سُورَةُ البقرة');
+    const textStyle = StyleSheet.flatten(title.props.style);
+    expect(textStyle.fontFamily).toBe('UthmanicHafs');
+    expect(textStyle.textAlign).toBe('center');
+    expect(textStyle.color).toBe(style.bannerNameInk);
+  });
+
+  it.each([
+    'سُورَةُ ق',
+    'سُورَةُ طه',
+    'سُورَةُ الفاتحة',
+    'سُورَةُ آل عمران',
+    'سُورَةُ الممتحنة',
+    'سُورَةُ المنافقون',
+  ])('scales SurahBanner calligraphy cleanly for %s without clipping', async (name) => {
+    const style = getMushafStyle('green');
+    await render(React.createElement(SurahBanner, { name, height: 38, style }));
+    const title = screen.getByText(name);
+    const textStyle = StyleSheet.flatten(title.props.style);
+    expect(textStyle.fontSize).toBeGreaterThanOrEqual(11.5);
+    expect(textStyle.lineHeight).toBeLessThanOrEqual(38);
+  });
+});
+
+describe('Offline Mushaf Pack Downloader', () => {
+  it('defines contiguous 30-Juz page ranges spanning all 604 pages', () => {
+    const { JUZ_PAGE_RANGES, pagesForJuz, juzForPage } = require('../qcfFont');
+    expect(JUZ_PAGE_RANGES).toHaveLength(30);
+    expect(JUZ_PAGE_RANGES[0].startPage).toBe(1);
+    expect(JUZ_PAGE_RANGES[29].endPage).toBe(604);
+
+    // Verify continuity: each Juz starts immediately after the previous one
+    for (let i = 1; i < 30; i++) {
+      expect(JUZ_PAGE_RANGES[i].startPage).toBe(JUZ_PAGE_RANGES[i - 1].endPage + 1);
+    }
+
+    expect(pagesForJuz(1)).toHaveLength(21);
+    expect(pagesForJuz(1)[0]).toBe(1);
+    expect(pagesForJuz(1)[20]).toBe(21);
+
+    expect(juzForPage(1)).toBe(1);
+    expect(juzForPage(22)).toBe(2);
+    expect(juzForPage(604)).toBe(30);
+  });
+
+  it('downloads an entire Juz font pack and reports completion', async () => {
+    const { downloadJuzFonts, isQcfJuzCached, getOfflineMushafStats } = require('../qcfFont');
+    const ok = await downloadJuzFonts(1);
+    expect(ok).toBe(true);
+    expect(isQcfJuzCached(1)).toBe(true);
+    const stats = getOfflineMushafStats();
+    expect(stats.downloadedCount).toBeGreaterThanOrEqual(21);
+  });
+
+  it('returns referentially stable snapshots from getOfflineMushafStats for useSyncExternalStore', async () => {
+    const { getOfflineMushafStats, downloadJuzFonts } = require('../qcfFont');
+    const first = getOfflineMushafStats();
+    const second = getOfflineMushafStats();
+    expect(Object.is(first, second)).toBe(true);
+
+    await downloadJuzFonts(1);
+    const afterDownload = getOfflineMushafStats();
+    const afterDownloadSecond = getOfflineMushafStats();
+    expect(Object.is(afterDownload, afterDownloadSecond)).toBe(true);
+    expect(afterDownload.downloadedCount).toBe(21);
+  });
+
+  it('persists and reads back cached page verse JSON for offline Mushaf reading', async () => {
+    const { writeCachedPageVerses, readCachedPageVerses } = require('../qcfFont');
+    const sample = [{ id: 1, verseKey: '1:1', pageNumber: 1 }];
+    writeCachedPageVerses(1, 20, sample);
+    const restored = await readCachedPageVerses(1, 20);
+    expect(restored).toEqual(sample);
+  });
+
+  it('turns SurahBanner into a smart surah selection chip when onPress is provided', async () => {
+    const onPress = jest.fn();
+    const style = getMushafStyle('green');
+    await render(React.createElement(SurahBanner, { name: 'سُورَةُ الفاتحة', height: 38, style, onPress }));
+    const chip = screen.getByRole('button', { name: 'Surah سُورَةُ الفاتحة, switch surah' });
+    expect(chip).toBeTruthy();
+    await fireEvent.press(chip);
+    expect(onPress).toHaveBeenCalledTimes(1);
+  });
+});

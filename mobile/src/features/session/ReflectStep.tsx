@@ -1,12 +1,15 @@
 import { useEffect, useRef } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
+import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { localDate } from '../../api/dates';
-import { useActiveLearnerId, useWird } from '../../api/queries';
+import { copy } from '../../copy';
+import { useActiveLearnerId, useDailyPortion } from '../../api/queries';
 import { useDailySession } from '../../state/dailySession';
 import { useJariya } from '../../theme/theme';
 import { ErrorCard } from '../../ui/ErrorCard';
 import { Shimmer } from '../../ui/Shimmer';
+import { Card } from '../../ui/primitives/Card';
 import { sheet } from '../reader/sheetStyles';
 import { useReflectionText } from '../today/useReflectionText';
 import { goNext } from './navigate';
@@ -20,7 +23,7 @@ export function ReflectStep() {
   useStepGuard('reflect');
   const active = useSessionBarVisible('reflect');
   const learnerId = useActiveLearnerId();
-  const wird = useWird(learnerId);
+  const dailyPortion = useDailyPortion(learnerId);
   const reflection = useReflectionText();
 
   // Nothing to reflect on today: finish this step quietly.
@@ -29,24 +32,24 @@ export function ReflectStep() {
     if (reflection.status !== 'empty' || !active || !learnerId || left.current) return;
     left.current = true;
     useDailySession.getState().complete(learnerId, 'reflect');
-    goNext(learnerId, localDate(), { readRoute: '/reader/1', goalMet: !!wird.data?.today.completed });
-  }, [reflection.status, active, learnerId, wird.data]);
+    goNext(learnerId, localDate(), { readRoute: '/reader/1', goalMet: !!dailyPortion.data?.today.completed });
+  }, [reflection.status, active, learnerId, dailyPortion.data]);
 
   let body;
   if (reflection.status === 'error') {
-    body = <ErrorCard error={reflection.error} onRetry={reflection.retry} />;
+    body = <ErrorCard error={reflection.error} message={copy.errorReflection} onRetry={reflection.retry} />;
   } else if (reflection.status === 'ready') {
     body = (
-      <>
-        <Text style={[styles.arabic, { color: j.ink }]}>{reflection.arabic}</Text>
+      <Card testID="session-reflection-card" style={styles.reflectionCard}>
+        <Text accessibilityLanguage="ar" style={[styles.arabic, { color: j.ink }]}>{reflection.arabic}</Text>
         {reflection.translation.length > 0 && (
           <Text style={[styles.translation, { color: j.ink }]}>{`“${reflection.translation}”`}</Text>
         )}
         <Text style={[styles.credit, { color: j.muted }]}>{reflection.credit}</Text>
-      </>
+      </Card>
     );
   } else {
-    body = <Shimmer width="100%" height={220} radius={20} />;
+    body = <Shimmer width="100%" height={220} radius={14} />;
   }
 
   return (
@@ -65,7 +68,8 @@ export function ReflectStep() {
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   body: { padding: 20, gap: 16 },
+  reflectionCard: { padding: 20, gap: 16 },
   arabic: { fontFamily: 'AmiriQuran', fontSize: 32, lineHeight: 68, textAlign: 'center', writingDirection: 'rtl' },
-  translation: { fontFamily: 'Inter-Regular', fontSize: 17, lineHeight: 26 },
+  translation: { fontFamily: 'CrimsonPro-Regular', fontSize: 18, lineHeight: 26 },
   credit: { fontFamily: 'Inter-Regular', fontSize: 14, lineHeight: 20 },
 });

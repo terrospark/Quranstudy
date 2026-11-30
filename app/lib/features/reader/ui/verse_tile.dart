@@ -10,7 +10,7 @@ import 'package:jariya/features/reader/domain/models.dart';
 import 'package:jariya/features/reader/domain/reader_settings.dart';
 import 'package:jariya/features/reader/ui/ayah_actions_sheet.dart';
 import 'package:jariya/features/reader/ui/word_sheet.dart';
-import 'package:jariya/features/wird/domain/wird_controller.dart';
+import 'package:jariya/features/daily_portion/domain/daily_portion_controller.dart';
 
 const _wordMaxWidth = 110.0;
 const _wordRadius = 12.0;
@@ -126,7 +126,7 @@ class VerseTile extends ConsumerWidget {
 }
 
 /// Ringed circle holding the ayah number; opens the ayah actions sheet.
-/// Ayahs in today's wird also show a check beside it.
+/// Ayahs in today's daily portion also show a check beside it.
 class _AyahMarker extends ConsumerWidget {
   const _AyahMarker({required this.verse, required this.playing, required this.fade});
 
@@ -138,7 +138,7 @@ class _AyahMarker extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     // null = not part of today's portion; otherwise whether it is done.
     final done = ref.watch(
-      wirdControllerProvider.select((a) {
+      dailyPortionControllerProvider.select((a) {
         final p = a.value?.portion;
         return p != null && p.contains(verse.verseKey) ? p.isDone(verse.verseKey) : null;
       }),

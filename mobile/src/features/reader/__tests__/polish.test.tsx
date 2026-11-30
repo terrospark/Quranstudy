@@ -10,7 +10,7 @@ import {
   useRecitation,
   useReciters,
   useVerses,
-  useWird,
+  useDailyPortion,
 } from '../../../api/queries';
 import { queryClient } from '../../../api/queryClient';
 import type { AyahAudio, Chapter, Me, Verse, Word } from '../../../api/types';
@@ -29,12 +29,14 @@ import { useReaderSettings } from '../readerSettings';
 import { VerseTile } from '../VerseTile';
 import { waitFor } from '../../../test-utils/waitFor';
 
+jest.mock('../../river/useStartPortionHere', () => ({ useStartPortionHere: () => null }));
 jest.mock('react-native-reanimated', () => {
   const actual = jest.requireActual('react-native-reanimated');
   return { __esModule: true, ...actual, default: actual.default, withTiming: jest.fn(actual.withTiming) };
 });
 jest.mock('expo-router', () => ({
   router: { push: jest.fn(), back: jest.fn(), replace: jest.fn(), canGoBack: jest.fn(() => false) },
+  useFocusEffect: (callback: () => void | (() => void)) => require('react').useEffect(callback, [callback]),
 }));
 jest.mock('../../../haptics', () => ({
   haptics: { select: jest.fn(), tick: jest.fn(), warn: jest.fn() },
@@ -47,11 +49,23 @@ jest.mock('../../../api/reading', () => ({
 jest.mock('../../../api/queries', () => ({
   useActiveLearnerId: jest.fn(),
   useChapters: jest.fn(),
+  useJuzs: jest.fn(() => ({ data: [] })),
   useMarkDone: jest.fn(),
   useRecitation: jest.fn(),
   useReciters: jest.fn(),
   useVerses: jest.fn(),
-  useWird: jest.fn(),
+  useVersesByPage: jest.fn(() => ({ data: undefined })),
+  useDailyPortion: jest.fn(),
+}));
+jest.mock('../../../api/vocab', () => ({
+  useKnownWords: () => ({ data: { lemmas: [] } }),
+}));
+jest.mock('../../../api/roots', () => ({
+  useAyahRoots: () => ({ data: [] }),
+  useWordRoot: () => ({ data: undefined, error: null, isPending: true, refetch: jest.fn() }),
+  useWordGrammar: () => ({ data: undefined, error: null, isPending: true, refetch: jest.fn() }),
+  useLemma: () => ({ data: undefined, error: null, isPending: true, refetch: jest.fn() }),
+  isRootsUnavailable: () => false,
 }));
 jest.mock('../../../ui/a11y', () => ({
   useA11y: jest.fn(() => ({ reduceMotion: false, reduceTransparency: false })),
@@ -97,6 +111,7 @@ const word = (key: string, position: number, text: string, gloss: string, charTy
   position,
   charType,
   textUthmani: text,
+  textImlaei: text,
   textIndopak: text,
   translation: { text: gloss, languageName: 'english' },
   transliteration: { text: `tr-${gloss}`, languageName: 'english' },
@@ -174,15 +189,15 @@ beforeEach(() => {
   // The sheet is opened from the reader of chapter 1.
   usePlayRange.getState().enterChapter(1);
   useThemeSettings.setState({ family: 'noor', appearance: 'light', reduceGlass: false });
-  useReaderSettings.setState({ fontScale: 1, showTranslation: true, reciterId: 7, translationId: 20 });
+  useReaderSettings.setState({ fontScale: 1, showTranslation: true, reciterId: 7, reciterKind: 'ayah', translationId: 20 });
   (useActiveLearnerId as jest.Mock).mockReturnValue('L1');
   (useChapters as jest.Mock).mockReturnValue({ data: [fatihah], isLoading: false, error: null, refetch: jest.fn() });
   (useVerses as jest.Mock).mockReturnValue({ data: verses, isLoading: false, error: null, refetch: jest.fn() });
-  (useWird as jest.Mock).mockReturnValue({ data: undefined });
+  (useDailyPortion as jest.Mock).mockReturnValue({ data: undefined });
   (useMarkDone as jest.Mock).mockReturnValue({ mutate: jest.fn() });
   (useRecitation as jest.Mock).mockReturnValue({ data: recitation, error: null, refetch: jest.fn() });
   (useReciters as jest.Mock).mockReturnValue({
-    data: [{ id: 7, name: 'Mishari Rashid al-`Afasy', style: null }],
+    data: [{ id: 7, name: 'Mishari Rashid al-`Afasy', style: null, kind: 'ayah', source: 'qf' }],
     isLoading: false,
     error: null,
     refetch: jest.fn(),
@@ -324,6 +339,8 @@ describe('playback quick choices', () => {
     const { router } = jest.requireMock('expo-router') as { router: { push: jest.Mock } };
     router.push.mockClear();
     await render(wrap(<AyahActions verseKey="1:2" />));
+    // The Playground is left out of the MVP.
+    expect(screen.queryByText('Practice Ayah in Playground')).toBeNull();
     await fireEvent.press(screen.getByText('Tafsir'));
     expect(router.push).toHaveBeenCalledWith('/reader/tafsir?key=1:2');
   });
@@ -435,7 +452,7 @@ describe('repeat ring', () => {
 
   it('shows no ring without repeats, and fills it directly under Reduce Motion', async () => {
     usePlayer.setState({ chapter: 1, verseKey: '1:1', playing: true, cursor: { index: 0, ayahRep: 1, rangeRep: 1 } });
-    await render(wrap(<VerseTile verse={verses[0]} fontScale={1} showTranslation wird="none" fadeMs={0} onMarkDone={noop} learnerId="L1" />));
+    await render(wrap(<VerseTile verse={verses[0]} dailyPortion="none" fadeMs={0} onMarkDone={noop} learnerId="L1" />));
     expect(screen.queryByTestId('repeat-ring-1:1')).toBeNull();
     expect(screen.queryByText(/ of /)).toBeNull();
 
@@ -462,7 +479,7 @@ describe('repeat ring', () => {
         <>
           {verses.map((v) => (
             <Profiler key={v.verseKey} id={v.verseKey} onRender={count}>
-              <VerseTile verse={v} fontScale={1} showTranslation wird="none" fadeMs={600} onMarkDone={noop} learnerId="L1" />
+              <VerseTile verse={v} dailyPortion="none" fadeMs={600} onMarkDone={noop} learnerId="L1" />
             </Profiler>
           ))}
         </>,

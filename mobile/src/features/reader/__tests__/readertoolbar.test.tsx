@@ -11,8 +11,12 @@ import { haptics } from '../../../haptics';
 import { useReaderPosition } from '../../../state/readerPosition';
 import { ReaderToolbar } from '../ReaderToolbar';
 import { useReaderSettings } from '../readerSettings';
+import { copy } from '../../../copy';
+import { ReaderHeader } from '../ReaderHeader';
+import { readerMenuItems } from '../readerMenu';
 
 jest.mock('expo-router', () => ({ router: { push: jest.fn(), navigate: jest.fn() } }));
+jest.mock('../../river/useStartPortionHere', () => ({ useStartPortionHere: () => null }));
 jest.mock('../../../haptics', () => ({ haptics: { select: jest.fn(), tick: jest.fn(), warn: jest.fn() } }));
 jest.mock('../../../api/queries', () => ({
   useActiveLearnerId: jest.fn(),
@@ -50,7 +54,7 @@ const wrap = (el: ReactElement) => (
 beforeEach(() => {
   setEngine(stub(), stub());
   usePlayer.setState({ chapter: null, verseKey: null, playing: false, loading: false, range: null, cursor: null });
-  useReaderSettings.setState({ reciterId: 7, translationId: 20, fontScale: 1, showTranslation: true });
+  useReaderSettings.setState({ reciterId: 7, reciterKind: 'ayah', translationId: 20, fontScale: 1, showTranslation: true });
   useReaderPosition.setState({ lastReaderPath: '/reader/1' });
   [router.push, router.navigate, haptics.tick].forEach((f) => (f as jest.Mock).mockClear());
   (useActiveLearnerId as jest.Mock).mockReturnValue('L1');
@@ -61,12 +65,11 @@ beforeEach(() => {
 });
 
 describe('ReaderToolbar', () => {
-  it('has the translation switch, search, playback, bookmark and settings in that order', async () => {
+  it('has the translation switch, playback, bookmark and settings in that order, and no search', async () => {
     await render(wrap(<ReaderToolbar chapter={7} visibleVerse={() => null} />));
     expect(screen.getAllByRole('button').map((b) => b.props.accessibilityLabel)).toEqual([
       'Hide translation',
-      'Search',
-      'Playback options',
+      copy.listen,
       'Bookmark',
       'Reader settings',
     ]);
@@ -83,11 +86,9 @@ describe('ReaderToolbar', () => {
     expect(screen.getByRole('button', { name: 'Show translation' })).toBeTruthy();
   });
 
-  it('search opens the search tab, the centre button the playback sheet, settings the settings sheet', async () => {
+  it('the centre button opens the playback sheet, settings the settings sheet', async () => {
     await render(wrap(<ReaderToolbar chapter={7} visibleVerse={() => null} />));
-    await fireEvent.press(screen.getByRole('button', { name: 'Search' }));
-    expect(router.navigate).toHaveBeenCalledWith('/search');
-    await fireEvent.press(screen.getByRole('button', { name: 'Playback options' }));
+    await fireEvent.press(screen.getByRole('button', { name: copy.listen }));
     expect(router.push).toHaveBeenLastCalledWith('/reader/playback');
     await fireEvent.press(screen.getByRole('button', { name: 'Reader settings' }));
     expect(router.push).toHaveBeenLastCalledWith('/reader/settings');
@@ -118,5 +119,76 @@ describe('ReaderToolbar', () => {
     expect(StyleSheet.flatten(screen.getByRole('button').props.style)).toMatchObject({ width: 52, height: 52 });
     await fireEvent.press(screen.getByRole('button', { name: 'Show toolbar' }));
     expect(onExpand).toHaveBeenCalled();
+  });
+});
+
+describe('translated reader controls', () => {
+  it("the toolbar's centre button reads Listen and opens /reader/playback", async () => {
+    await render(wrap(<ReaderToolbar chapter={7} visibleVerse={() => null} />));
+    expect(screen.getByText(copy.listen)).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: copy.listen }));
+    expect(router.push).toHaveBeenCalledWith('/reader/playback');
+  });
+
+  it('no hard-coded English labels remain in the toolbar', async () => {
+    await render(wrap(<ReaderToolbar chapter={7} visibleVerse={() => null} />));
+    expect(screen.getAllByRole('button').map((b) => b.props.accessibilityLabel)).toEqual([
+      copy.hideTranslation,
+      copy.listen,
+      copy.readerBookmark,
+      copy.readerSettings,
+    ]);
+    for (const caption of [copy.readerTranslation, copy.listen, copy.bookmarkSave, copy.readerSettingsShort]) {
+      expect(screen.getAllByText(caption).length).toBeGreaterThan(0);
+    }
+    expect(screen.queryByText('English')).toBeNull();
+    expect(screen.queryByText('Audio')).toBeNull();
+  });
+});
+
+describe('Meanings toggle in the header', () => {
+  const araf = { id: 7, nameSimple: "Al-A'raf", nameArabic: 'الأعراف', versesCount: 206 } as never;
+  const head = (extra = {}) => render(wrap(<ReaderHeader chapter={7} meta={araf} onClose={jest.fn()} {...extra} />));
+  beforeEach(() => useReaderSettings.setState({ layout: 'wordByWord', showWordMeanings: true }));
+  afterEach(() => jest.restoreAllMocks());
+
+  it('the header has a Meanings toggle whose checked state follows showWordMeanings, in Study only', async () => {
+    await head();
+    const toggle = screen.getByRole('switch', { name: copy.readerMeanings });
+    expect(toggle.props.accessibilityState.checked).toBe(true);
+    expect(StyleSheet.flatten(toggle.props.style).minHeight).toBeGreaterThanOrEqual(44);
+    await screen.unmount();
+    useReaderSettings.setState({ showWordMeanings: false });
+    await head();
+    expect(screen.getByRole('switch', { name: copy.readerMeanings }).props.accessibilityState.checked).toBe(false);
+    await screen.unmount();
+    useReaderSettings.setState({ layout: 'mushaf' });
+    await head();
+    expect(screen.queryByRole('switch', { name: copy.readerMeanings })).toBeNull();
+  });
+
+  it('pressing it flips the setting', async () => {
+    await head();
+    await fireEvent.press(screen.getByRole('switch', { name: copy.readerMeanings }));
+    expect(useReaderSettings.getState().showWordMeanings).toBe(false);
+  });
+
+  it('at 320 pt the tafsir button stays and Meanings moves into the More menu', async () => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    jest.spyOn(require('react-native'), 'useWindowDimensions').mockReturnValue({ width: 320, height: 640, scale: 2, fontScale: 1 });
+    await head({ onTafsir: jest.fn() });
+    expect(screen.queryByRole('switch', { name: copy.readerMeanings })).toBeNull();
+    expect(screen.getByRole('button', { name: copy.readerTafsir })).toBeTruthy();
+    const set = jest.fn();
+    const items = readerMenuItems({ translation: { shown: true, set: jest.fn() }, push: jest.fn(), meanings: { shown: true, set } });
+    const item = items.find((i) => i.title === copy.readerHideMeanings)!;
+    item.run();
+    expect(set).toHaveBeenCalledWith(false);
+    expect(readerMenuItems({ translation: { shown: true, set: jest.fn() }, push: jest.fn(), meanings: { shown: false, set } }).some((i) => i.title === copy.readerShowMeanings)).toBe(true);
+  });
+
+  it("the portion chip's spoken label comes from copy", async () => {
+    await head({ portion: '2/5' });
+    expect(screen.getByLabelText(copy.readerPortionProgress(2, 5))).toBeTruthy();
   });
 });

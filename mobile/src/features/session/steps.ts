@@ -1,4 +1,4 @@
-import type { WirdPortion } from '../../api/types';
+import type { DailyPortionSlice } from '../../api/types';
 import type { StepKind } from '../../state/dailySession';
 
 /** The steps for today, in order; a step with nothing to do is left out. */
@@ -11,7 +11,7 @@ export function buildSteps(ctx: { dueCount: number; rootsAvailable: boolean }): 
 }
 
 /** Where reading starts: the first open ayah of the portion, else the Continue position, else Al-Fatiha. */
-export function readStart(portion: WirdPortion | null, lastReaderPath: string | null): string {
+export function readStart(portion: DailyPortionSlice | null, lastReaderPath: string | null): string {
   if (portion && portion.keys.length > 0) {
     const key = portion.keys.find((k) => !portion.done.includes(k)) ?? portion.keys[0]!;
     const [chapter, verse] = key.split(':');

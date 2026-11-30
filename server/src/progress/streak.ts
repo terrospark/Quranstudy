@@ -18,7 +18,7 @@ export interface Streak {
  * but two missed days in a row do. After a forgiven day, another one is only forgiven after
  * GRACE_COOLDOWN_DAYS completed days. Today is never counted as missed: the day is not over.
  *
- * @param completedDates local calendar dates ('YYYY-MM-DD') on which the wird was completed
+ * @param completedDates local calendar dates ('YYYY-MM-DD') on which the daily portion was completed
  * @param today the learner's local date
  */
 export function computeStreak(completedDates: readonly string[], today: string): Streak {

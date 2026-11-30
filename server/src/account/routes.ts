@@ -4,10 +4,20 @@ import { z } from 'zod';
 import type { Db } from '../db/db.js';
 import type { Mailer } from '../email/mailer.js';
 import { currentUser, parseInput } from '../http.js';
+import { revokeDevices } from '../child/devices.js';
+
+export interface DeviceSession {
+  userId: string;
+  accessToken: string;
+  refreshToken: string;
+  expiresIn: number;
+}
 
 export interface AuthAdmin {
   /** Deletes the user's login (Supabase Auth). */
   deleteUser(userId: string): Promise<void>;
+  /** Creates a hidden login (no email, random password) for a child device and signs it in. */
+  createDeviceSession(): Promise<DeviceSession>;
 }
 
 export interface AccountRouteDeps {
@@ -95,6 +105,11 @@ const settingsBody = z
     playback_rate: z.number().min(0.5).max(1.5).optional(),
     font_scale: z.number().min(0.8).max(2).optional(),
     reader_mode: z.enum(['verse', 'mushaf']).optional(),
+    new_words_per_day: z.number().int().min(0).max(50).optional(),
+    max_vocab_reviews: z.number().int().min(0).max(200).optional(),
+    max_new_words: z.number().int().min(0).max(50).optional(),
+    min_new_words: z.number().int().min(0).max(50).optional(),
+    daily_study_minutes: z.number().int().min(0).max(480).nullable().optional(),
   })
   .strict();
 
@@ -128,22 +143,37 @@ export async function accountRoutes(app: FastifyInstance, deps: AccountRouteDeps
 
   app.get('/me', async (req) => {
     const user = currentUser(req);
-    const [account, learners, consent] = await Promise.all([
-      db.asUser(user.id, async (q) => {
-        const { rows } = await q.query(
-          'select id, display_name, locale, role, created_at from accounts where id = $1',
-          [user.id],
-        );
-        return rows[0] ?? null;
-      }),
-      db.asUser(user.id, async (q) => {
-        const { rows } = await q.query(
-          `select ${LEARNER_COLUMNS} from learners order by kind desc, created_at`,
-        );
+    if (req.child) {
+      // A child device sees only its own profile: no account, email or other learners.
+      const own = req.child.learnerId;
+      const learners = await db.asUser(user.id, async (q) => {
+        const { rows } = await q.query(`select ${LEARNER_COLUMNS} from learners where id = $1`, [own]);
         return rows;
-      }),
-      consentStatus(user.id),
-    ]);
+      });
+      return { account: null, learners, consent: { status: 'confirmed' }, email: null, child: true };
+    }
+    const { account, learners, consent } = await db.asUser(user.id, async (q) => {
+      const accountRes = await q.query(
+        'select id, display_name, locale, role, created_at from accounts where id = $1',
+        [user.id],
+      );
+      const learnersRes = await q.query(
+        `select ${LEARNER_COLUMNS} from learners order by kind desc, created_at`,
+      );
+      const consentRes = await q.query<{
+        confirmed_at: Date | null;
+        revoked_at: Date | null;
+        expires_at: Date;
+      }>(
+        'select confirmed_at, revoked_at, expires_at from parental_consents where account_id = $1',
+        [user.id],
+      );
+      return {
+        account: accountRes.rows[0] ?? null,
+        learners: learnersRes.rows,
+        consent: deriveConsentStatus(consentRes.rows, now()),
+      };
+    });
     return { account, learners, consent: { status: consent }, email: user.email };
   });
 
@@ -166,6 +196,7 @@ export async function accountRoutes(app: FastifyInstance, deps: AccountRouteDeps
 
   app.delete('/me', async (req, reply) => {
     const user = currentUser(req);
+    await revokeDevices(db, deps.authAdmin, { accountId: user.id }, now());
     await db.asService(async (q) => {
       await q.query('delete from accounts where id = $1', [user.id]);
     });
@@ -185,9 +216,9 @@ export async function accountRoutes(app: FastifyInstance, deps: AccountRouteDeps
         ),
         learners: await one('select * from learners'),
         learner_settings: await one('select * from learner_settings'),
-        wird_settings: await one('select * from wird_settings'),
-        wird_days: await one('select * from wird_days order by local_date'),
-        wird_ayah_done: await one('select * from wird_ayah_done order by local_date'),
+        daily_portion_settings: await one('select * from daily_portion_settings'),
+        daily_portion_days: await one('select * from daily_portion_days order by local_date'),
+        daily_portion_ayah_done: await one('select * from daily_portion_ayah_done order by local_date'),
         reading_time: await one('select * from reading_time order by local_date'),
         streaks: await one('select * from streaks'),
         ayah_progress: await one('select * from ayah_progress'),
@@ -266,6 +297,7 @@ export async function accountRoutes(app: FastifyInstance, deps: AccountRouteDeps
 
   app.post('/consent/revoke', async (req) => {
     const user = currentUser(req);
+    await revokeDevices(db, deps.authAdmin, { accountId: user.id }, now());
     await db.asService(async (q) => {
       // The database trigger deletes all child profiles and their progress.
       await q.query(
@@ -346,6 +378,7 @@ export async function accountRoutes(app: FastifyInstance, deps: AccountRouteDeps
   app.delete('/learners/:id', async (req, reply) => {
     const user = currentUser(req);
     const { id } = parseInput(app, learnerParams, req.params);
+    await revokeDevices(db, deps.authAdmin, { accountId: user.id, learnerId: id }, now());
     const deleted = await db.asUser(user.id, async (q) => {
       const { rowCount } = await q.query('delete from learners where id = $1', [id]);
       return rowCount === 1;
@@ -359,7 +392,12 @@ export async function accountRoutes(app: FastifyInstance, deps: AccountRouteDeps
     const { id } = parseInput(app, learnerParams, req.params);
     const settings = await db.asUser(user.id, async (q) => {
       const { rows } = await q.query(
-        `select translation_id, reciter_id, playback_rate::float, font_scale::float, reader_mode
+        `select translation_id, reciter_id, playback_rate::float, font_scale::float, reader_mode,
+                coalesce(new_words_per_day, 10)::int as new_words_per_day,
+                coalesce(max_vocab_reviews, 30)::int as max_vocab_reviews,
+                coalesce(max_new_words, 10)::int as max_new_words,
+                coalesce(min_new_words, 0)::int as min_new_words,
+                daily_study_minutes
            from learner_settings where learner_id = $1`,
         [id],
       );
@@ -374,16 +412,25 @@ export async function accountRoutes(app: FastifyInstance, deps: AccountRouteDeps
     const b = parseInput(app, settingsBody, req.body);
     const settings = await db.asUser(user.id, async (q) => {
       const { rows } = await q.query(
-        `insert into learner_settings (learner_id, translation_id, reciter_id, playback_rate, font_scale, reader_mode)
-         values ($1, $2, $3, coalesce($4, 1.0), coalesce($5, 1.0), coalesce($6, 'verse'))
+        `insert into learner_settings
+           (learner_id, translation_id, reciter_id, playback_rate, font_scale, reader_mode, new_words_per_day,
+            max_vocab_reviews, max_new_words, min_new_words, daily_study_minutes)
+         values ($1, $2, $3, coalesce($4, 1.0), coalesce($5, 1.0), coalesce($6, 'verse'), coalesce($7, 10),
+                 coalesce($8, 30), coalesce($9, 10), coalesce($10, 0), $11)
          on conflict (learner_id) do update set
            translation_id = coalesce($2, learner_settings.translation_id),
            reciter_id = coalesce($3, learner_settings.reciter_id),
            playback_rate = coalesce($4, learner_settings.playback_rate),
            font_scale = coalesce($5, learner_settings.font_scale),
            reader_mode = coalesce($6, learner_settings.reader_mode),
+           new_words_per_day = coalesce($7, learner_settings.new_words_per_day),
+           max_vocab_reviews = coalesce($8, learner_settings.max_vocab_reviews),
+           max_new_words = coalesce($9, learner_settings.max_new_words),
+           min_new_words = coalesce($10, learner_settings.min_new_words),
+           daily_study_minutes = case when $11 is null then learner_settings.daily_study_minutes else $11 end,
            updated_at = now()
-         returning translation_id, reciter_id, playback_rate::float, font_scale::float, reader_mode`,
+         returning translation_id, reciter_id, playback_rate::float, font_scale::float, reader_mode,
+                   new_words_per_day, max_vocab_reviews, max_new_words, min_new_words, daily_study_minutes`,
         [
           id,
           b.translation_id ?? null,
@@ -391,6 +438,11 @@ export async function accountRoutes(app: FastifyInstance, deps: AccountRouteDeps
           b.playback_rate ?? null,
           b.font_scale ?? null,
           b.reader_mode ?? null,
+          b.new_words_per_day ?? null,
+          b.max_vocab_reviews ?? null,
+          b.max_new_words ?? null,
+          b.min_new_words ?? null,
+          b.daily_study_minutes ?? null,
         ],
       );
       return rows[0];

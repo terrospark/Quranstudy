@@ -1,6 +1,7 @@
 import { useLocalSearchParams } from 'expo-router';
 import type { ReactNode } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
+import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { useMe } from '../../api/queries';
 import type { Learner } from '../../api/types';
 import { copy } from '../../copy';

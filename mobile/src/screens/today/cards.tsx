@@ -1,30 +1,11 @@
 import { HStack, RNHostView, Spacer, Text } from '@expo/ui/swift-ui';
 import { foregroundStyle } from '@expo/ui/swift-ui/modifiers';
-import { Text as RNText } from 'react-native';
-import type { WirdDay } from '../../api/family';
+import { AccessibleText as RNText } from '../../ui/AccessibleText';
 import { copy } from '../../copy';
-import { WeekDrops } from '../../features/river/WeekDrops';
 import { useRootOfTheDayCard } from '../../features/roots/useRootOfTheDayCard';
-import { useMemorizeSummary } from '../../features/today/useMemorizeSummary';
 import { useReflectionText } from '../../features/today/useReflectionText';
 import { useJariya } from '../../theme/theme';
 import { SwiftCard, SwiftError, SwiftLoading, swiftFont } from '../../ui/swift';
-
-/** "The family flowed N ayat this week" beside the week's drops. */
-export function WeekLineSwift({ days, weekAyat }: { days: WirdDay[]; weekAyat: number | null }) {
-  const j = useJariya();
-  return (
-    <HStack spacing={10} alignment="center">
-      {weekAyat !== null ? (
-        <Text modifiers={[swiftFont('ui', 14), foregroundStyle(j.soft)]}>{copy.familyWeek(weekAyat)}</Text>
-      ) : null}
-      <Spacer />
-      <RNHostView matchContents>
-        <WeekDrops days={days} />
-      </RNHostView>
-    </HStack>
-  );
-}
 
 export function RootOfTheDaySwift() {
   const j = useJariya();
@@ -33,26 +14,18 @@ export function RootOfTheDaySwift() {
   if (card.status === 'loading') return <SwiftLoading label="Loading" />;
   return (
     <SwiftCard onPress={card.open} label={card.a11yLabel} testID="root-of-the-day">
-      <Text modifiers={[swiftFont('uiSemiBold', 12), foregroundStyle(j.soft)]}>{copy.rootOfTheDay}</Text>
-      <Text modifiers={[swiftFont('display', 28), foregroundStyle(j.ink)]}>{card.letters}</Text>
-      {card.meaning !== '' ? <Text modifiers={[swiftFont('ui', 16), foregroundStyle(j.ink)]}>{card.meaning}</Text> : null}
+      <HStack spacing={8} alignment="center">
+        <Text modifiers={[swiftFont('display', 18), foregroundStyle(j.ink)]}>{copy.rootOfTheDay}</Text>
+        <Spacer />
+        <Text modifiers={[swiftFont('uiSemiBold', 13), foregroundStyle(j.accent)]}>{copy.explore}</Text>
+      </HStack>
+      <RNHostView matchContents>
+        <RNText accessibilityLanguage="ar" style={{ fontFamily: 'NotoKufiArabic-SemiBold', fontSize: 30, color: j.ink, textAlign: 'center', writingDirection: 'rtl' }}>
+          {card.letters}
+        </RNText>
+      </RNHostView>
+      {card.meaning !== '' ? <Text modifiers={[swiftFont('display', 20), foregroundStyle(j.ink)]}>{card.meaning}</Text> : null}
       {card.words !== '' ? <Text modifiers={[swiftFont('ui', 14), foregroundStyle(j.muted)]}>{card.words}</Text> : null}
-    </SwiftCard>
-  );
-}
-
-export function MemorizeSwift() {
-  const j = useJariya();
-  const card = useMemorizeSummary();
-  if (card.status === 'hidden') return null;
-  if (card.status === 'loading') return <SwiftLoading label="Loading" />;
-  if (card.status === 'error') return <SwiftError error={card.error} onRetry={card.retry} />;
-  const { juz, memorized, total } = card;
-  return (
-    <SwiftCard testID="memorize-card">
-      <Text modifiers={[swiftFont('uiSemiBold', 12), foregroundStyle(j.accent)]}>Memorize</Text>
-      <Text modifiers={[swiftFont('display', 28), foregroundStyle(j.ink)]}>{total > 0 ? `${memorized} / ${total}` : `${memorized}`}</Text>
-      <Text modifiers={[swiftFont('ui', 14), foregroundStyle(j.soft)]}>{`Juz ${juz}`}</Text>
     </SwiftCard>
   );
 }
@@ -66,14 +39,18 @@ export function ReflectionSwift() {
   const { arabic, translation, credit } = reflection;
   return (
     <SwiftCard testID="reflection-card">
-      <Text modifiers={[swiftFont('uiSemiBold', 12), foregroundStyle(j.soft)]}>Reflection of the day</Text>
+      <HStack spacing={8} alignment="center">
+        <Text modifiers={[swiftFont('display', 18), foregroundStyle(j.ink)]}>Reflection of the day</Text>
+        <Spacer />
+        <Text modifiers={[swiftFont('uiSemiBold', 11), foregroundStyle(j.accent)]}>QUR’AN</Text>
+      </HStack>
       <RNHostView matchContents={{ vertical: true }}>
-        <RNText style={{ fontFamily: 'AmiriQuran', fontSize: 26, lineHeight: 52, textAlign: 'center', writingDirection: 'rtl', color: j.ink }}>
+        <RNText accessibilityLanguage="ar" style={{ fontFamily: 'AmiriQuran', fontSize: 26, lineHeight: 52, textAlign: 'center', writingDirection: 'rtl', color: j.ink }}>
           {arabic}
         </RNText>
       </RNHostView>
-      {translation.length > 0 ? <Text modifiers={[swiftFont('reading', 16), foregroundStyle(j.ink)]}>{`“${translation}”`}</Text> : null}
-      <Text modifiers={[swiftFont('ui', 13), foregroundStyle(j.muted)]}>{credit}</Text>
+      {translation.length > 0 ? <Text modifiers={[swiftFont('reading', 18, translation), foregroundStyle(j.ink)]}>{`“${translation}”`}</Text> : null}
+      <Text modifiers={[swiftFont('uiMedium', 12.5), foregroundStyle(j.muted)]}>{credit}</Text>
     </SwiftCard>
   );
 }

@@ -12,7 +12,7 @@ import { waitFor } from '../../src/test-utils/waitFor';
 
 jest.mock('../../src/api/queries', () => ({
   useActiveLearnerId: () => 'l1',
-  useWird: () => ({ data: { today: { completed: false }, portion: null } }),
+  useDailyPortion: () => ({ data: { today: { completed: false }, portion: null } }),
 }));
 jest.mock('../../src/ui/a11y', () => ({
   useA11y: () => ({ reduceMotion: true, reduceTransparency: false }),

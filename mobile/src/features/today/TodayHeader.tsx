@@ -1,23 +1,29 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { copy } from '../../copy';
-import type { DayBand } from '../../theme/palettes';
+import { useLanguageCode } from '../../i18n/store';
 import { useJariya } from '../../theme/theme';
-import { bandLine } from './bands';
-
+import { MAX_FONT_SCALE, scale } from '../../theme/type';
+import { usePrayerData } from '../prayer/usePrayerData';
+import { dateLine } from './dateLine';
 
 interface Props {
-  band: DayBand;
   date: Date;
+  name?: string;
 }
 
-/** The time of day and the river's title; the profile button sits beside it in the title row. */
-export function TodayHeader({ band, date }: Props) {
+/** The top of Today: the date, Gregorian and Hijri, then the greeting as the screen's title. */
+export function TodayHeader({ date, name }: Props) {
   const j = useJariya();
+  const locale = useLanguageCode();
+  const { hijri } = usePrayerData();
   return (
     <View style={styles.root}>
-      <Text style={[styles.band, { color: j.soft }]}>{bandLine(band, date)}</Text>
-      <Text accessibilityRole="header" style={[styles.title, { color: j.ink }]}>
-        {copy.riverTitle[band]}
+      <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.date, { color: j.muted }]}>
+        {dateLine(date, hijri?.formatted ?? null, locale)}
+      </Text>
+      <Text accessibilityRole="header" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.title, { color: j.ink }]}>
+        {copy.greeting(name ?? '')}
       </Text>
     </View>
   );
@@ -25,6 +31,6 @@ export function TodayHeader({ band, date }: Props) {
 
 const styles = StyleSheet.create({
   root: { gap: 4, paddingRight: 12 },
-  band: { fontFamily: 'Inter-Medium', fontSize: 13, letterSpacing: 0.3 },
-  title: { fontFamily: 'Sora-SemiBold', fontSize: 30, lineHeight: 36 },
+  date: { fontFamily: 'Inter-Medium', fontSize: scale.small, lineHeight: 20 },
+  title: { fontFamily: 'Fraunces-SemiBold', fontSize: scale.title, lineHeight: 34 },
 });

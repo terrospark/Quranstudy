@@ -1,10 +1,11 @@
 import { act, fireEvent, screen } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import { renderRouter, type RenderRouterResult } from 'expo-router/testing-library';
-import { Text } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
+import { useWelcome } from '../../src/state/welcome';
 import RootLayout from '../../app/_layout';
 import TabsLayout from '../../app/(tabs)/_layout';
-import Settings from '../../app/(tabs)/settings';
+import Settings from '../../app/settings';
 import Family from '../../app/family/index';
 import Remove from '../../app/family/remove';
 import Index from '../../app/index';
@@ -19,6 +20,11 @@ import { supabase } from '../../src/api/supabase';
 import { ProfileButton } from '../../src/ui/ProfileButton';
 import { waitFor } from '../../src/test-utils/waitFor';
 
+let mockWidth = 390;
+jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
+  __esModule: true,
+  default: () => ({ width: mockWidth, height: 844, scale: 2, fontScale: 1 }),
+}));
 jest.mock('expo-font', () => ({
   ...jest.requireActual('expo-font'),
   useFonts: () => [true, null],
@@ -65,9 +71,10 @@ const routes = {
   ),
   '(tabs)/read': () => <Text>Read screen</Text>,
   '(tabs)/memorize': () => <Text>Memorize screen</Text>,
-  '(tabs)/settings': Settings,
+  'settings': Settings,
   '(tabs)/search/_layout': SearchLayout,
   '(tabs)/search/index': SearchTab,
+  'reader/[chapter]': () => <Text>Reader screen</Text>,
   'family/index': Family,
   'family/[id]': () => <Text>Profile screen</Text>,
   'family/remove': Remove,
@@ -96,6 +103,8 @@ const rootStack = (r: RenderRouterResult) => {
 };
 
 beforeEach(() => {
+  mockWidth = 390;
+  useWelcome.setState({ done: true });
   jest.clearAllMocks();
   queryClient.clear();
   auth.getSession.mockResolvedValue({ data: { session: { access_token: 't' } } });
@@ -106,28 +115,32 @@ beforeEach(() => {
 });
 
 describe('four-tab navigation', () => {
-  it('/settings opens the Settings tab and /family opens Family as a stack screen with Back', async () => {
+  it('/settings opens Settings as a stack screen above the tabs and /family opens Family above it, each with Back', async () => {
     const r = await renderRouter(routes, { initialUrl: '/today' });
     await until(() => screen.getByText('Today screen'));
 
-    // The profile button switches to the Settings tab, without a second tabs navigator.
+    // The profile button pushes Settings above the tabs, without a second tabs navigator.
     await fireEvent.press(await until(() => screen.getByRole('button', { name: 'Profile and settings' })));
     await until(() => screen.getByRole('button', { name: 'Profile, Your account and data' }));
     expect(screen).toHavePathname('/settings');
-    expect(rootStack(r)).toEqual(['(tabs)']);
-    expect(stackNames(r)).toContain('settings');
-    // A tab root has no Back or Done.
-    expect(screen.queryByRole('button', { name: 'Back' })).toBeNull();
+    expect(rootStack(r)).toEqual(['(tabs)', 'settings']);
+    expect(screen.getByRole('button', { name: 'Back' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Done' })).toBeNull();
 
     await act(async () => router.push('/family'));
-    await until(() => screen.getByText('Add a child'));
-    expect(screen).toHavePathname('/family');
-    expect(rootStack(r)).toEqual(['(tabs)', 'family/index']);
+    await until(() => expect(screen).toHavePathname('/family'));
+    // Omar has no child, so nothing here offers to add a family profile.
+    expect(screen.queryByText('Add family profile')).toBeNull();
+    expect(rootStack(r)).toEqual(['(tabs)', 'settings', 'family/index']);
 
     await fireEvent.press(screen.getByRole('button', { name: 'Back' }));
     await until(() => screen.getByRole('button', { name: 'Profile, Your account and data' }));
     expect(screen).toHavePathname('/settings');
+    expect(rootStack(r)).toEqual(['(tabs)', 'settings']);
+
+    // Back from Settings returns to the tab it was opened from.
+    await fireEvent.press(screen.getByRole('button', { name: 'Back' }));
+    await until(() => screen.getByText('Today screen'));
     expect(rootStack(r)).toEqual(['(tabs)']);
   });
 
@@ -138,37 +151,100 @@ describe('four-tab navigation', () => {
     expect(rootStack(r)).toEqual(['(tabs)']);
   });
 
-  it('all of them are unreachable when signed out', async () => {
+  it('signed-in screens stay unreachable for a guest', async () => {
     auth.getSession.mockResolvedValue({ data: { session: null } });
-    for (const url of ['/settings', '/family', '/memorize', '/search']) {
+    for (const url of ['/family', '/memorize']) {
       const r = await renderRouter(routes, { initialUrl: url });
-      await until(() => screen.getByRole('button', { name: 'Sign in' }));
-      expect(screen).toHavePathname('/sign-in');
+      await until(() => expect(stackNames(r)).toContain('(tabs)'));
       const names = stackNames(r);
-      for (const hidden of ['(tabs)', 'settings', 'memorize', 'family/index', 'search']) {
+      for (const hidden of ['family/index']) {
         expect(names).not.toContain(hidden);
       }
-      expect(screen.queryByText('Memorize screen')).toBeNull();
-      expect(screen.queryByText('Add a child')).toBeNull();
+      expect(screen.queryByText('Add family profile')).toBeNull();
     }
   });
 
   it('Settings has a Family row that opens /family', async () => {
     const r = await renderRouter(routes, { initialUrl: '/settings' });
     await fireEvent.press(await until(() => screen.getByRole('button', { name: 'Family' })));
-    await until(() => screen.getByText('Add a child'));
-    expect(screen).toHavePathname('/family');
-    expect(rootStack(r)).toEqual(['(tabs)', 'family/index']);
+    await until(() => expect(screen).toHavePathname('/family'));
+    expect(rootStack(r)).toEqual(['settings', 'family/index']);
   });
 
-  it('the /search deep link opens the Search tab', async () => {
+  it('the /search deep link lands on Today under the system tab bar, where Search is left out of the MVP', async () => {
+    const glass = jest.requireMock('expo-glass-effect').isLiquidGlassAvailable as jest.Mock;
+    glass.mockReturnValue(true);
+    try {
+      await renderRouter(routes, { initialUrl: '/search' });
+      await until(() => screen.getByText('Today screen'));
+      expect(screen.queryByText('Search for a word, phrase, or surah name.')).toBeNull();
+    } finally {
+      glass.mockReturnValue(false);
+    }
+  });
+
+  it('the /search deep link still opens Search on a phone with the floating bar, though it has no tab', async () => {
     const r = await renderRouter(routes, { initialUrl: '/search' });
-    await until(() => screen.getByText('Coming in the next update'));
+    await until(() => screen.getByText('Search for a word, phrase, or surah name.'));
+    expect(screen).toHavePathname('/search');
+    expect(rootStack(r)).toEqual(['(tabs)']);
+    // The floating bar draws over this screen too, so its last result must clear it: 36 + 68 + 12.
+    expect(StyleSheet.flatten(screen.getByTestId('search-scroll').props.contentContainerStyle).paddingBottom).toBe(116);
+  });
+
+  it('the /search deep link still opens Search on a tablet, though it has no tab', async () => {
+    mockWidth = 1194;
+    const r = await renderRouter(routes, { initialUrl: '/search' });
+    await until(() => screen.getByText('Search for a word, phrase, or surah name.'));
     expect(screen).toHavePathname('/search');
     expect(rootStack(r)).toEqual(['(tabs)']);
   });
 
-  it('opening Settings from the avatar on Read leaves a single tab shell', async () => {
+  it('shows the selected QF translation with Arabic and navigates without playback', async () => {
+    const arabic = 'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ';
+    const translation = 'In the name of Allah, the Most Compassionate, Most Merciful.';
+    (api as jest.Mock).mockImplementation(async (path: string) => {
+      if (path.startsWith('/v1/content/chapters')) return { chapters: [] };
+      if (path.startsWith('/v1/search?')) {
+        return {
+          pagination: { currentPage: 1, nextPage: null, perPage: 30, totalPages: 1, totalRecords: 1 },
+          result: { verses: [{ resultType: 'ayah', key: '1:1', name: arabic, isArabic: true }] },
+        };
+      }
+      if (path.startsWith('/v1/content/verses/1:1')) {
+        return {
+          verse: {
+            id: 1,
+            verse_key: '1:1',
+            verse_number: 1,
+            text_uthmani: arabic,
+            page_number: 1,
+            juz_number: 1,
+            hizb_number: 1,
+            words: [],
+            translations: [{ resource_id: 20, text: translation }],
+          },
+        };
+      }
+      return { learners: [{ id: 'l1', kind: 'self', displayName: 'Omar', ageBand: '18_plus', level: 'reads_fluently' }] };
+    });
+    usePlayer.setState({ chapter: 0, playing: false });
+    mockWidth = 1194; // Search has no tab; a tablet's tab bar still opens it from a link.
+
+    await renderRouter(routes, { initialUrl: '/search?q=mercy' });
+    await until(() => screen.getByText(translation));
+    expect(screen.getByText(arabic)).toBeTruthy();
+    expect(api).toHaveBeenCalledWith(
+      '/v1/content/verses/1:1?language=en&translations=20',
+      expect.objectContaining({ signal: expect.anything() }),
+    );
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Rank 1, Surah 1, ayah 1' }));
+    expect(screen).toHavePathname('/reader/1');
+    expect(usePlayer.getState().playing).toBe(false);
+  });
+
+  it('opening Settings from the avatar on Surahs leaves a single tab shell', async () => {
     const r = await renderRouter(
       { ...routes, '(tabs)/today': () => <Text>Today screen</Text>, '(tabs)/read': () => <ProfileButton /> },
       { initialUrl: '/read' },
@@ -176,7 +252,7 @@ describe('four-tab navigation', () => {
     await fireEvent.press(await until(() => screen.getByRole('button', { name: 'Profile and settings' })));
     await until(() => screen.getByRole('button', { name: 'Profile, Your account and data' }));
     expect(screen).toHavePathname('/settings');
-    expect(rootStack(r)).toEqual(['(tabs)']);
+    expect(rootStack(r)).toEqual(['(tabs)', 'settings']);
     expect(stackNames(r).filter((n) => n === '(tabs)')).toHaveLength(1);
   });
 });
@@ -217,16 +293,16 @@ describe('removing a child', () => {
   it('opened from Family, it closes the sheet and the profile and lands on Family', async () => {
     const r = await renderRouter(routes, { initialUrl: '/settings' });
     await act(async () => router.push('/family'));
-    await until(() => screen.getByText('Add a child'));
+    await until(() => screen.getByText('Add family profile'));
     await removeYusuf();
-    await waitFor(() => expect(rootStack(r)).toEqual(['(tabs)', 'family/index']));
+    await waitFor(() => expect(rootStack(r)).toEqual(['settings', 'family/index']));
     expect(screen).toHavePathname('/family');
     expect(stackNames(r)).not.toContain('family/[id]');
 
     // Back leaves Family for the Settings tab it came from, not the removed profile.
     expect(router.canGoBack()).toBe(true);
     await act(async () => router.back());
-    await waitFor(() => expect(rootStack(r)).toEqual(['(tabs)']));
+    await waitFor(() => expect(rootStack(r)).toEqual(['settings']));
     expect(screen).toHavePathname('/settings');
   });
 

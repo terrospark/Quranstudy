@@ -1,11 +1,20 @@
 import { router } from 'expo-router';
 import { HStack, Image, Slider, Spacer, Text } from '@expo/ui/swift-ui';
-import { accessibilityLabel, accessibilityValue, foregroundStyle, lineLimit, tint } from '@expo/ui/swift-ui/modifiers';
+import { accessibilityAddTraits, accessibilityLabel, accessibilityValue, foregroundStyle, lineLimit, tint } from '@expo/ui/swift-ui/modifiers';
 import { copy } from '../../../copy';
 import { useJariya } from '../../../theme/theme';
 import { snapToStep } from '../../../ui/native/Slider';
 import { SwiftButton, SwiftCard, SwiftChips, SwiftSheet, SwiftStepper, swiftFont } from '../../../ui/swift';
-import { RANGES, RATES, REPEAT_AYAH, REPEAT_RANGE, usePlaybackSheet } from '../usePlaybackSheet';
+import {
+  AUTO_ADVANCE,
+  RANGES,
+  RATES,
+  REPEAT_AYAH,
+  REPEAT_RANGE,
+  SLEEP_TIMER_OPTIONS,
+  TRANSLATION_AUDIO,
+  usePlaybackSheet,
+} from '../usePlaybackSheet';
 
 const SPEED = { min: 0.5, max: 2, step: 0.25 };
 
@@ -15,6 +24,8 @@ export function PlaybackSheetSwift() {
   const s = usePlaybackSheet();
   return (
     <SwiftSheet testID="playback-sheet-swift">
+      <Text modifiers={[swiftFont('display', 22), foregroundStyle(j.ink), accessibilityAddTraits(['isHeader'])]}>{copy.listen}</Text>
+      {s.surahName ? <Text modifiers={[swiftFont('ui', 14), foregroundStyle(j.soft)]}>{copy.listenSubtitle(s.surahName)}</Text> : null}
       {s.positionLine ? <Text modifiers={[swiftFont('ui', 14), foregroundStyle(j.soft)]}>{s.positionLine}</Text> : null}
 
       <SwiftCard compact onPress={() => router.push('/reader/reciter')} label={`${copy.reciter}, ${s.reciterName}`}>
@@ -54,6 +65,30 @@ export function PlaybackSheetSwift() {
 
       <SwiftChips label={copy.repeatEachAyah} options={REPEAT_AYAH} value={s.prefs.repeatAyah} onChange={(repeatAyah) => s.choosePrefs({ repeatAyah })} />
       <SwiftChips label={copy.repeatTheRange} options={REPEAT_RANGE} value={s.prefs.repeatRange} onChange={(repeatRange) => s.choosePrefs({ repeatRange })} />
+
+      <SwiftChips
+        label={copy.translationAudio}
+        options={TRANSLATION_AUDIO}
+        value={s.prefs.translationAudio ? 'on' : 'off'}
+        onChange={(v) => s.choosePrefs({ translationAudio: v === 'on' })}
+      />
+      {s.prefs.translationAudio ? (
+        <Text modifiers={[swiftFont('ui', 12), foregroundStyle(j.muted)]}>{copy.translationAudioCredit}</Text>
+      ) : null}
+
+      <SwiftChips
+        label={copy.autoAdvanceSurah}
+        options={AUTO_ADVANCE}
+        value={s.prefs.autoAdvance ? 'on' : 'off'}
+        onChange={(v) => s.choosePrefs({ autoAdvance: v === 'on' })}
+      />
+
+      <SwiftChips
+        label={copy.sleepTimer}
+        options={SLEEP_TIMER_OPTIONS}
+        value={s.sleepTimer}
+        onChange={s.setSleepTimer}
+      />
 
       <SwiftButton label={s.primaryLabel} disabled={s.primaryDisabled} onPress={s.press} />
     </SwiftSheet>

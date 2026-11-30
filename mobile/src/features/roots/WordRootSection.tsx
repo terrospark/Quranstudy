@@ -1,9 +1,9 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { router } from 'expo-router';
 import { isRootsUnavailable, useWordRoot } from '../../api/roots';
 import { copy } from '../../copy';
 import { useJariya } from '../../theme/theme';
-import { ErrorCard } from '../../ui/ErrorCard';
 import { Shimmer } from '../../ui/Shimmer';
 import { sheet } from '../reader/sheetStyles';
 
@@ -13,65 +13,90 @@ import { sheet } from '../reader/sheetStyles';
  */
 export function WordRootSection({ location }: { location: string }) {
   const j = useJariya();
-  const { data, error, isPending, refetch } = useWordRoot(location);
+  const { data, error, isPending } = useWordRoot(location);
 
   // Before the server has the data there is simply no Root section: nothing to retry.
   if (error && isRootsUnavailable(error)) return null;
-  if (error) return <ErrorCard error={error} onRetry={() => void refetch()} />;
+  // Offline or any other failure: the sheet keeps its meaning and actions, and says so in one calm line.
+  if (error) return <Text style={[sheet.rowText, { color: j.soft }]}>{copy.rootsUnavailable}</Text>;
   if (isPending || !data) return <Shimmer width="100%" height={96} radius={16} />;
   if (!data.root) return <Text style={[sheet.rowText, { color: j.soft }]}>{copy.noRoot}</Text>;
 
-  const { letters, meaning, occurrences, forms } = data.root;
+  const { letters, meaning, occurrences } = data.root;
   const meanings = data.meanings ?? [];
   const siblings = data.siblings ?? [];
   return (
-    <View style={styles.section}>
-      <Text style={[sheet.label, { color: j.muted }]}>Root</Text>
-      <Text style={[styles.letters, { color: j.ink }]}>{letters.split('').join(' ')}</Text>
+    <View testID="word-root-card" style={[styles.card, { backgroundColor: j.goldFaint }]}>
+      <View style={styles.rootRow}>
+        <Text style={[sheet.rowText, styles.count, { color: j.ink }]}>{copy.countTimes(occurrences)}</Text>
+        <Text accessibilityLanguage="ar" style={[styles.letters, { color: j.ink }]}>{letters.split('').join(' ')}</Text>
+      </View>
       {meaning.length > 0 && (
         <Text style={[sheet.rowText, { color: j.ink }]}>{copy.rootMeaning(meaning)}</Text>
       )}
-      <Text style={[sheet.rowText, { color: j.muted }]}>
+      <Text style={[sheet.rowText, { color: j.ink }]}>
         {meanings.length > 0 ? copy.thisWordMeans(data.formLabel, meanings) : copy.thisWord(data.formLabel)}
       </Text>
       {siblings.length > 0 && (
         <View style={styles.related}>
-          <Text accessibilityRole="header" style={[sheet.label, { color: j.muted }]}>
-            {copy.relatedWords}
-          </Text>
-          {siblings.map((s) => (
-            <View key={s.lemma} style={styles.relatedRow} accessible accessibilityLabel={`${s.lemma}, ${s.meaning}`}>
-              <Text style={[styles.relatedArabic, { color: j.ink }]}>{s.lemma}</Text>
-              <Text style={[sheet.rowText, styles.relatedMeaning, { color: j.ink }]}>{s.meaning}</Text>
-            </View>
-          ))}
+          <View style={styles.shajarahHeader}>
+            <Text accessibilityRole="header" style={[styles.sectionTitle, { color: j.ink }]}>
+              {copy.relatedWords}
+            </Text>
+            <Text style={[styles.shajarahBadge, { color: j.accent }]}>
+              {`Root Family (Shajarah)`}
+            </Text>
+          </View>
+          <View style={styles.siblingGrid}>
+            {siblings.map((s) => (
+              <View
+                key={s.lemma}
+                style={[styles.siblingCard, { borderColor: j.outline, backgroundColor: j.surface }]}
+                accessible
+                accessibilityLabel={`${s.lemma}, ${s.meaning}`}
+              >
+                <Text accessibilityLanguage="ar" style={[styles.relatedArabic, { color: j.ink }]}>
+                  {s.lemma}
+                </Text>
+                <Text style={[sheet.rowText, styles.relatedMeaning, { color: j.ink }]}>
+                  {s.meaning}
+                </Text>
+              </View>
+            ))}
+          </View>
         </View>
       )}
-      <Text style={[sheet.rowText, { color: j.muted }]}>{copy.appearsTimes(occurrences, forms)}</Text>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={copy.seeAll}
+        accessibilityLabel={copy.seeRootWords(occurrences)}
         onPress={() => router.push(`/root/${encodeURIComponent(letters)}`)}
-        style={[sheet.button, styles.seeAll, { borderColor: j.outline }]}
+        style={[styles.seeAll, { backgroundColor: j.buttonFill }]}
       >
-        <Text style={[sheet.buttonText, { color: j.ink }]}>{copy.seeAll}</Text>
+        <Text style={[sheet.buttonText, styles.seeAllText, { color: j.buttonInk }]}>{copy.seeRootWords(occurrences)}</Text>
       </Pressable>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  section: { gap: 8 },
+  sectionTitle: { fontFamily: 'Fraunces-SemiBold', fontSize: 18 },
+  card: { padding: 16, gap: 8, borderRadius: 20 },
+  rootRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  count: { flexShrink: 1 },
   letters: {
     fontFamily: 'AmiriQuran',
     fontSize: 40,
     lineHeight: 80,
-    textAlign: 'center',
     writingDirection: 'rtl',
   },
-  seeAll: { alignSelf: 'flex-start', borderWidth: 1.5 },
-  related: { gap: 4 },
+  seeAll: { minHeight: 50, borderRadius: 25, paddingHorizontal: 20, paddingVertical: 8, alignItems: 'center', justifyContent: 'center' },
+  seeAllText: { textAlign: 'center' },
+  related: { gap: 8, marginTop: 4 },
+  shajarahHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  shajarahBadge: { fontFamily: 'Inter-SemiBold', fontSize: 12 },
+  siblingGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  siblingCard: { flexBasis: '47%', flexGrow: 1, borderWidth: 1, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 8, gap: 2 },
   relatedRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  relatedArabic: { fontFamily: 'AmiriQuran', fontSize: 22, lineHeight: 44, writingDirection: 'rtl' },
+  relatedArabic: { fontFamily: 'AmiriQuran', fontSize: 22, lineHeight: 40, writingDirection: 'rtl' },
   relatedMeaning: { flex: 1 },
 });

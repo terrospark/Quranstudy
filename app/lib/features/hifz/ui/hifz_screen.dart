@@ -17,7 +17,7 @@ import 'package:jariya/features/hifz/domain/hifz_state.dart';
 import 'package:jariya/features/reader/data/content_repository.dart';
 import 'package:jariya/features/reader/data/reader_providers.dart';
 import 'package:jariya/features/reader/domain/models.dart';
-import 'package:jariya/features/wird/domain/wird_controller.dart';
+import 'package:jariya/features/daily_portion/domain/daily_portion_controller.dart';
 
 class HifzScreen extends ConsumerWidget {
   const HifzScreen({this.initialTab, super.key});

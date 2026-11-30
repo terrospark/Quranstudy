@@ -1,8 +1,11 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { AccessibleText as Text } from '../../ui/AccessibleText';
 import type { QuizQuestion } from '../../api/vocab';
 import { copy } from '../../copy';
 import { useJariya } from '../../theme/theme';
+import { arabicLineHeight } from '../../theme/arabicLine';
 import { Icon } from '../../ui/icons';
+import { MAX_FONT_SCALE } from '../../theme/type';
 
 interface Props {
   question: QuizQuestion;
@@ -32,7 +35,8 @@ export function QuizCard({ question, picked, onPick, arabicPrompt, audioUrl, onP
         </Pressable>
       ) : (
         <Text
-          maxFontSizeMultiplier={1.3}
+          accessibilityLanguage={arabicPrompt ? 'ar' : undefined}
+          maxFontSizeMultiplier={MAX_FONT_SCALE}
           style={[
             arabicPrompt ? styles.arabicPrompt : styles.wordPrompt,
             { color: j.ink, writingDirection: arabicPrompt ? 'rtl' : 'ltr' },
@@ -58,33 +62,59 @@ export function QuizCard({ question, picked, onPick, arabicPrompt, audioUrl, onP
               ink = j.error;
             }
           }
+          const mark = picked === null ? null : isAnswer ? 'right' : selected ? 'wrong' : null;
           return (
             <Pressable
               key={option}
               accessibilityRole="button"
               accessibilityLabel={option}
               accessibilityState={{ selected, disabled: picked !== null }}
+              accessibilityValue={mark ? { text: mark === 'right' ? copy.quizCorrect : copy.quizIncorrect } : undefined}
               disabled={picked !== null}
               onPress={() => onPick(i)}
               style={[styles.option, { backgroundColor: bg, borderColor: border }]}
             >
-              <Text maxFontSizeMultiplier={1.3} style={[styles.optionText, { color: ink }]}>
+              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.optionText, { color: ink }]}>
                 {option}
               </Text>
+              {/* The mark, not the colour alone, says which option was right and which was picked. */}
+              {mark ? (
+                <View testID={`quiz-mark-${mark}`} style={styles.mark}>
+                  <Icon name={mark === 'right' ? 'check' : 'close'} color={ink} size={18} />
+                </View>
+              ) : null}
             </Pressable>
           );
         })}
       </View>
+      {picked === null ? null : picked === question.answer ? (
+        <Text accessibilityLiveRegion="polite" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.verdict, { color: j.ink }]}>
+          {copy.grammarRight}
+        </Text>
+      ) : (
+        <View accessibilityLiveRegion="polite" style={styles.feedback}>
+          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.verdict, { color: j.ink }]}>
+            {copy.quizNotQuite}
+          </Text>
+          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.rightAnswer, { color: j.soft }]}>
+            {copy.quizRightAnswer(question.options[question.answer] ?? '')}
+          </Text>
+        </View>
+      )}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   card: { gap: 20, alignItems: 'center', paddingVertical: 8 },
-  arabicPrompt: { fontFamily: 'AmiriQuran', fontSize: 34, textAlign: 'center' },
+  arabicPrompt: { fontFamily: 'AmiriQuran', fontSize: 36, lineHeight: arabicLineHeight(36), textAlign: 'center' },
   wordPrompt: { fontFamily: 'CrimsonPro-Regular', fontSize: 24, textAlign: 'center' },
   playButton: { width: 64, height: 64, borderRadius: 32, alignItems: 'center', justifyContent: 'center' },
   options: { alignSelf: 'stretch', gap: 12 },
-  option: { minHeight: 52, borderRadius: 16, borderWidth: 1.5, justifyContent: 'center', paddingHorizontal: 16 },
+  option: { minHeight: 52, borderRadius: 16, borderWidth: 1.5, justifyContent: 'center', paddingHorizontal: 40, paddingVertical: 10 },
   optionText: { fontFamily: 'Inter-SemiBold', fontSize: 17, textAlign: 'center' },
+  mark: { position: 'absolute', end: 14, top: 0, bottom: 0, justifyContent: 'center' },
+  feedback: { alignSelf: 'stretch', gap: 4 },
+  verdict: { fontFamily: 'Inter-SemiBold', fontSize: 17, lineHeight: 24, textAlign: 'center' },
+  rightAnswer: { fontFamily: 'Inter-Regular', fontSize: 15, lineHeight: 22, textAlign: 'center' },
 });

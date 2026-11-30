@@ -1,13 +1,14 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { AccessibleText as Text } from '../../ui/AccessibleText';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { localDate } from '../../api/dates';
-import { useActiveLearnerId, useWird } from '../../api/queries';
+import { useActiveLearnerId, useDailyPortion } from '../../api/queries';
 import { copy } from '../../copy';
 import { currentStep, useDailySession, type StepKind } from '../../state/dailySession';
 import { useJariya } from '../../theme/theme';
 import { useA11y } from '../../ui/a11y';
-import { Glass } from '../../ui/Glass';
 import { goNext } from './navigate';
+import { MAX_FONT_SCALE } from '../../theme/type';
 
 /** The bar has a fixed height (its text does not scale past 1.2x) so screens can reserve room for it. */
 export const SESSION_BAR_HEIGHT = 64;
@@ -28,13 +29,13 @@ function useBarState(step: StepKind): BarState | null {
   const learnerId = useActiveLearnerId();
   const date = localDate();
   const session = useDailySession((s) => (learnerId ? s.byLearner[learnerId] : undefined));
-  const wird = useWird(learnerId).data;
+  const dailyPortion = useDailyPortion(learnerId).data;
 
   if (!learnerId || !session || session.date !== date) return null;
   const cur = currentStep(session);
   if (!cur || cur.kind !== step) return null;
 
-  const portion = wird?.portion ?? null;
+  const portion = dailyPortion?.portion ?? null;
   const later = session.steps.slice(cur.index + 1).find((s) => s.state === 'todo');
   return {
     learnerId,
@@ -44,9 +45,9 @@ function useBarState(step: StepKind): BarState | null {
     readProgress: step === 'read' && portion ? { done: portion.done.length, total: portion.total } : null,
     // Reading is done when today's portion is complete (with no goal, up to the reader). The review
     // moves on by finishing. The root and reflect steps are read at the person's own pace.
-    ready: step === 'read' ? wird !== undefined && (!portion || portion.remaining === 0) : step !== 'review',
+    ready: step === 'read' ? dailyPortion !== undefined && (!portion || portion.remaining === 0) : step !== 'review',
     nextText: later ? copy.nextStep(copy.stepLabel[later.kind]) : copy.finish,
-    goalMet: !!wird?.today.completed,
+    goalMet: !!dailyPortion?.today.completed,
   };
 }
 
@@ -68,19 +69,19 @@ export function SessionBar({ step }: { step: StepKind }) {
   };
 
   return (
-    <Glass kind="chrome" strength="bar" radius={0} style={styles.bar}>
+    <View style={[styles.bar, { backgroundColor: j.card, borderTopColor: j.cardBorder }]}>
       <View style={styles.text}>
-        <Text maxFontSizeMultiplier={1.2} numberOfLines={1} style={[styles.step, { color: j.ink }]}>
+        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} numberOfLines={2} style={[styles.step, { color: j.ink }]}>
           {copy.sessionStep(bar.index + 1, bar.total, copy.stepLabel[step])}
         </Text>
         {bar.readProgress && (
-          <Text maxFontSizeMultiplier={1.2} numberOfLines={1} style={[styles.sub, { color: j.muted }]}>
+          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} numberOfLines={2} style={[styles.sub, { color: j.muted }]}>
             {copy.readCount(bar.readProgress.done, bar.readProgress.total)}
           </Text>
         )}
       </View>
       <Pressable accessibilityRole="button" accessibilityLabel={copy.skip} onPress={() => move('skipped')} style={styles.skip}>
-        <Text maxFontSizeMultiplier={1.2} style={[styles.skipText, { color: j.soft }]}>
+        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.skipText, { color: j.soft }]}>
           {copy.skip}
         </Text>
       </Pressable>
@@ -92,24 +93,24 @@ export function SessionBar({ step }: { step: StepKind }) {
             onPress={() => move('done')}
             style={[styles.next, { backgroundColor: j.buttonFill }]}
           >
-            <Text maxFontSizeMultiplier={1.2} numberOfLines={1} style={[styles.nextText, { color: j.buttonInk }]}>
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} numberOfLines={2} style={[styles.nextText, { color: j.buttonInk }]}>
               {bar.nextText}
             </Text>
           </Pressable>
         </Animated.View>
       )}
-    </Glass>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   bar: {
-    height: SESSION_BAR_HEIGHT,
+    minHeight: SESSION_BAR_HEIGHT,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
     paddingHorizontal: 16,
-    borderTopWidth: 0,
+    borderTopWidth: StyleSheet.hairlineWidth,
     borderLeftWidth: 0,
     borderRightWidth: 0,
   },

@@ -1,12 +1,16 @@
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { Pressable, StyleSheet } from 'react-native';
+import { AccessibleText as Text } from './AccessibleText';
 import { useActiveLearnerId, useMe } from '../api/queries';
+import { useIsChildDevice } from '../state/childDevice';
 import { useJariya } from '../theme/theme';
 import { Glass } from './Glass';
+import { MAX_FONT_SCALE } from '../theme/type';
 
 /** Glass circle with the active learner's initial; opens Settings. */
 export function ProfileButton() {
   const j = useJariya();
+  const child = useIsChildDevice();
   const { data: me } = useMe();
   const id = useActiveLearnerId();
   const name = me?.learners.find((l) => l.id === id)?.displayName ?? '';
@@ -14,12 +18,12 @@ export function ProfileButton() {
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel="Profile and settings"
-      onPress={() => router.navigate('/settings')}
+      accessibilityLabel={child ? 'My profile' : 'Profile and settings'}
+      onPress={() => router.navigate(child ? '/child-menu' : '/settings')}
       hitSlop={4}
     >
       <Glass strength="bar" radius={22} style={styles.circle}>
-        <Text maxFontSizeMultiplier={1.3} style={[styles.initial, { color: j.ink }]}>
+        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.initial, { color: j.ink }]}>
           {initial}
         </Text>
       </Glass>

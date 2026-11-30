@@ -10,9 +10,9 @@ import {
   useConsent,
   useRemoveLearner,
   useRequestConsent,
-  useSetWird,
+  useSetDailyPortion,
   useUpdateLearner,
-  useWirdHistory,
+  useDailyPortionHistory,
 } from '../family';
 import { localDate } from '../queries';
 import { supabase } from '../supabase';
@@ -82,7 +82,7 @@ describe('useConsent', () => {
   });
 });
 
-describe('useWirdHistory', () => {
+describe('useDailyPortionHistory', () => {
   it('fills gaps to 14 days, oldest first, marking missing days missed', async () => {
     fetchMock.mockResolvedValue(
       reply(200, {
@@ -93,7 +93,7 @@ describe('useWirdHistory', () => {
         ],
       }),
     );
-    const { result } = await renderHook(() => useWirdHistory('l1'), { wrapper });
+    const { result } = await renderHook(() => useDailyPortionHistory('l1'), { wrapper });
     await waitFor(() => expect(result.current.data).toBeDefined());
     const days = result.current.data!;
     expect(days).toHaveLength(14);
@@ -103,28 +103,28 @@ describe('useWirdHistory', () => {
     expect(days[8]).toEqual({ date: daysAgo(5), status: 'done' });
     expect(days[1].status).toBe('missed');
     const paths = fetchMock.mock.calls.map(([u]) => String(u).replace(/^https?:\/\/[^/]+/, ''));
-    expect(paths).toContain(`/v1/learners/l1/wird/history?from=${daysAgo(13)}&to=${daysAgo(0)}`);
+    expect(paths).toContain(`/v1/learners/l1/daily-portion/history?from=${daysAgo(13)}&to=${daysAgo(0)}`);
   });
 
-  it('turns a missed day into grace when the wird loads later, without refetching history', async () => {
-    const wirdBody = (graceUsedOn: string | null) => ({
+  it('turns a missed day into grace when the daily portion loads later, without refetching history', async () => {
+    const dailyPortionBody = (graceUsedOn: string | null) => ({
       settings: null,
       today: { date: daysAgo(0), amount_done: 0, completed: false },
       streak: { current: 0, longest: 0, graceAvailable: false, graceUsedOn },
     });
-    let releaseWird: () => void = () => undefined;
-    const wirdGate = new Promise<void>((r) => (releaseWird = r));
+    let releaseDailyPortion: () => void = () => undefined;
+    const dailyPortionGate = new Promise<void>((r) => (releaseDailyPortion = r));
     fetchMock.mockImplementation(async (url: string) => {
-      if (url.includes('/wird/history')) return reply(200, { days: [] });
-      await wirdGate;
-      return reply(200, wirdBody(daysAgo(2)));
+      if (url.includes('/daily-portion/history')) return reply(200, { days: [] });
+      await dailyPortionGate;
+      return reply(200, dailyPortionBody(daysAgo(2)));
     });
-    const { result } = await renderHook(() => useWirdHistory('l1'), { wrapper });
+    const { result } = await renderHook(() => useDailyPortionHistory('l1'), { wrapper });
     await waitFor(() => expect(result.current.data).toBeDefined());
     expect(result.current.data![11].status).toBe('missed');
-    releaseWird();
+    releaseDailyPortion();
     await waitFor(() => expect(result.current.data![11].status).toBe('grace'));
-    const historyCalls = fetchMock.mock.calls.filter(([u]) => String(u).includes('/wird/history'));
+    const historyCalls = fetchMock.mock.calls.filter(([u]) => String(u).includes('/daily-portion/history'));
     expect(historyCalls).toHaveLength(1);
   });
 });
@@ -207,19 +207,19 @@ describe('mutations', () => {
   });
 
   it('useRemoveLearner DELETEs and removes (not refetches) that learner caches', async () => {
-    qc.setQueryData(['wird', 'c1'], 1);
+    qc.setQueryData(['daily-portion', 'c1'], 1);
     qc.setQueryData(['hifz-target', 'c1'], 1);
-    qc.setQueryData(['wird', 'other'], 1);
+    qc.setQueryData(['daily-portion', 'other'], 1);
     const inv = jest.spyOn(qc, 'invalidateQueries');
     fetchMock.mockResolvedValue({ status: 204, ok: true, json: async () => { throw new Error('empty'); } });
     const { result } = await renderHook(() => useRemoveLearner('c1'), { wrapper });
     await act(async () => {
       await result.current.mutateAsync();
     });
-    expect(qc.getQueryData(['wird', 'c1'])).toBeUndefined();
+    expect(qc.getQueryData(['daily-portion', 'c1'])).toBeUndefined();
     expect(qc.getQueryData(['hifz-target', 'c1'])).toBeUndefined();
-    expect(qc.getQueryData(['wird', 'other'])).toBe(1);
-    expect(inv).not.toHaveBeenCalledWith({ queryKey: ['wird', 'c1'] });
+    expect(qc.getQueryData(['daily-portion', 'other'])).toBe(1);
+    expect(inv).not.toHaveBeenCalledWith({ queryKey: ['daily-portion', 'c1'] });
     expect(inv).toHaveBeenCalledWith({ queryKey: ['me'] });
   });
 
@@ -232,10 +232,10 @@ describe('mutations', () => {
     expect(call()).toMatchObject({ path: '/v1/learners/c1', method: 'DELETE' });
   });
 
-  it('useSetWird PUTs the wird body and refreshes the wird', async () => {
+  it('useSetDailyPortion PUTs the daily portion body and refreshes the daily portion', async () => {
     fetchMock.mockResolvedValue(reply(200, { settings: {} }));
     const spy = jest.spyOn(qc, 'invalidateQueries');
-    const { result } = await renderHook(() => useSetWird('l1'), { wrapper });
+    const { result } = await renderHook(() => useSetDailyPortion('l1'), { wrapper });
     await act(async () => {
       await result.current.mutateAsync({
         unit: 'pages',
@@ -245,10 +245,10 @@ describe('mutations', () => {
       });
     });
     expect(call()).toEqual({
-      path: '/v1/learners/l1/wird',
+      path: '/v1/learners/l1/daily-portion',
       method: 'PUT',
       body: { unit: 'pages', amount: 2, reminder_time: '06:30', timezone: 'Africa/Lagos' },
     });
-    expect(spy).toHaveBeenCalledWith({ queryKey: ['wird', 'l1'] });
+    expect(spy).toHaveBeenCalledWith({ queryKey: ['daily-portion', 'l1'] });
   });
 });

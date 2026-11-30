@@ -1,0 +1,645 @@
+import { memo } from 'react';
+import { Pressable, Share, StyleSheet, View } from 'react-native';
+import Svg, { Circle, Path, Polygon, Rect } from 'react-native-svg';
+import { AccessibleText as Text } from '../../ui/AccessibleText';
+import { haptics } from '../../haptics';
+import { type as font } from '../../theme/type';
+import { Icon } from '../../ui/icons';
+import { uthmanicHafsText } from './MushafLines';
+import { getMushafStyle, MUSHAF_STYLE_IDS, type MushafStyle, type MushafStyleId } from './mushafStyles';
+import { SurahBanner } from './SurahBanner';
+
+export interface AyahShareCardProps {
+  verseKey: string;
+  verseNumber: number;
+  arabicText: string;
+  englishText: string;
+  surahNameSimple: string;
+  surahNameArabic?: string;
+  revelationPlace?: string;
+  juzNumber?: number;
+  pageNumber?: number;
+  styleId: MushafStyleId;
+  onChangeStyleId?: (id: MushafStyleId) => void;
+}
+
+function arabicIndic(n: number): string {
+  return String(n).replace(/\d/g, (d) => String.fromCharCode(0x0660 + Number(d)));
+}
+
+function escapeXml(str: string): string {
+  return str
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&apos;');
+}
+
+function wrapLines(text: string, maxChars: number): string[] {
+  const words = text.trim().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return [];
+  const lines: string[] = [];
+  let current = words[0]!;
+  for (let i = 1; i < words.length; i++) {
+    const word = words[i]!;
+    if ((current + ' ' + word).length <= maxChars) {
+      current += ' ' + word;
+    } else {
+      lines.push(current);
+      current = word;
+    }
+  }
+  lines.push(current);
+  return lines;
+}
+
+/**
+ * Generates a standalone 1080×1350 high-resolution illuminated SVG poster matching the active
+ * Mushaf style so the card can also be exported as a vector file via `expo-sharing`.
+ */
+export function buildAyahShareSvg({
+  verseKey,
+  verseNumber,
+  arabicText,
+  englishText,
+  surahNameSimple,
+  surahNameArabic,
+  juzNumber,
+  pageNumber,
+  style,
+}: {
+  verseKey: string;
+  verseNumber: number;
+  arabicText: string;
+  englishText: string;
+  surahNameSimple: string;
+  surahNameArabic?: string;
+  juzNumber?: number;
+  pageNumber?: number;
+  style: MushafStyle;
+}): string {
+  const gold = style.bannerGold ?? style.bannerAccent;
+  const arLines = wrapLines(`${arabicText} ﴿${arabicIndic(verseNumber)}﴾`, 38).slice(0, 6);
+  const enLines = wrapLines(englishText ? `“${englishText}”` : '', 52).slice(0, 6);
+  const totalHeight = 1350;
+  const arStartY = 470 - Math.max(0, (arLines.length - 2) * 34);
+  const enStartY = arStartY + arLines.length * 86 + 110;
+  const metaBadge = [
+    `Surah ${surahNameSimple} (${verseKey})`,
+    juzNumber ? `Juz' ${juzNumber}` : '',
+    pageNumber ? `Page ${pageNumber}` : '',
+  ]
+    .filter(Boolean)
+    .join(' · ');
+
+  return [
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 ${totalHeight}" width="1080" height="${totalHeight}">`,
+    `<rect width="1080" height="${totalHeight}" rx="48" fill="${style.page}"/>`,
+    `<rect x="44" y="44" width="992" height="${totalHeight - 88}" rx="34" fill="none" stroke="${style.bannerFrame}" stroke-width="4"/>`,
+    `<rect x="60" y="60" width="960" height="${totalHeight - 120}" rx="26" fill="none" stroke="${gold}" stroke-width="1.8" stroke-opacity="0.65"/>`,
+    `<rect x="180" y="130" width="720" height="92" rx="46" fill="${style.bannerBand}" stroke="${style.bannerFrame}" stroke-width="3"/>`,
+    `<text x="540" y="190" text-anchor="middle" fill="${style.bannerNameInk}" font-size="42" font-weight="bold" direction="rtl">${escapeXml(
+      surahNameArabic ? `سُورَةُ ${surahNameArabic}` : surahNameSimple,
+    )}</text>`,
+    ...arLines.map(
+      (line, idx) =>
+        `<text x="540" y="${arStartY + idx * 86}" text-anchor="middle" fill="${style.ink}" font-size="52" direction="rtl">${escapeXml(line)}</text>`,
+    ),
+    `<line x1="360" y1="${enStartY - 64}" x2="720" y2="${enStartY - 64}" stroke="${gold}" stroke-width="2" stroke-opacity="0.5"/>`,
+    `<circle cx="540" cy="${enStartY - 64}" r="7" fill="${gold}"/>`,
+    ...enLines.map(
+      (line, idx) =>
+        `<text x="540" y="${enStartY + idx * 54}" text-anchor="middle" fill="${style.ink}" fill-opacity="0.88" font-size="34">${escapeXml(line)}</text>`,
+    ),
+    `<text x="540" y="${totalHeight - 150}" text-anchor="middle" fill="${style.bannerFrame}" font-size="28" font-weight="600">${escapeXml(metaBadge)}</text>`,
+    `<text x="540" y="${totalHeight - 104}" text-anchor="middle" fill="${style.muted}" font-size="22" letter-spacing="4">JARIYA · QUR&apos;AN STUDY</text>`,
+    `</svg>`,
+  ].join('\n');
+}
+
+/**
+ * Shares the formatted ayah card payload via the native OS share sheet, and writes the
+ * illuminated SVG card into the cache directory when available.
+ */
+export async function shareAyahCard(props: {
+  verseKey: string;
+  verseNumber: number;
+  arabicText: string;
+  englishText: string;
+  surahNameSimple: string;
+  surahNameArabic?: string;
+  juzNumber?: number;
+  pageNumber?: number;
+  styleId: MushafStyleId;
+}): Promise<void> {
+  void haptics.tick();
+  const style = getMushafStyle(props.styleId);
+  const titleHeader = props.surahNameArabic
+    ? `سُورَةُ ${props.surahNameArabic} · Surah ${props.surahNameSimple} (${props.verseKey})`
+    : `${props.surahNameSimple} (${props.verseKey})`;
+  const footerMeta = [
+    props.juzNumber ? `Juz' ${props.juzNumber}` : '',
+    props.pageNumber ? `Page ${props.pageNumber}` : '',
+    'Jariya Qur’an',
+  ]
+    .filter(Boolean)
+    .join(' · ');
+
+  const formattedArabic = props.arabicText
+    ? `${props.arabicText} ﴿${arabicIndic(props.verseNumber)}﴾`
+    : '';
+  const formattedEnglish = props.englishText ? `“${props.englishText}”` : '';
+
+  const message = [
+    formattedArabic,
+    formattedEnglish,
+    `— ${titleHeader}`,
+    footerMeta,
+  ]
+    .filter(Boolean)
+    .join('\n\n');
+
+  let fileUri: string | undefined;
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const fs = require('expo-file-system') as {
+      Directory?: new (...u: unknown[]) => { exists: boolean; create: (o?: object) => void };
+      File?: new (...u: unknown[]) => { uri: string; write?: (s: string) => void };
+      Paths?: { cache?: unknown };
+    };
+    if (fs?.Directory && fs?.File && fs?.Paths?.cache) {
+      const dir = new fs.Directory(fs.Paths.cache, 'share-cards');
+      if (!dir.exists) dir.create({ intermediates: true, idempotent: true });
+      const safeKey = props.verseKey.replace(/[^0-9A-Za-z_-]/g, '_');
+      const file = new fs.File(dir, `jariya-ayah-${safeKey}-${props.styleId}.svg`);
+      if (typeof file.write === 'function') {
+        file.write(
+          buildAyahShareSvg({
+            ...props,
+            style,
+          }),
+        );
+        fileUri = file.uri;
+      }
+    }
+  } catch {
+    // Non-fatal in unit test or web environments without native cache directory.
+  }
+
+  try {
+    await Share.share(
+      fileUri
+        ? { title: titleHeader, message, url: fileUri }
+        : { title: titleHeader, message },
+    );
+  } catch {
+    // User dismissed share sheet.
+  }
+}
+
+/**
+ * Illuminated Madinah Mushaf Share Card Template:
+ * Renders a manuscript-framed card preview right inside `AyahActions`, with 4 live selectable
+ * Mushaf palettes (Madinah Green, Cyan & Rose, Warm Parchment, Madinah Night), authentic
+ * `SurahBanner`, `UthmanicHafs` calligraphy + ornate ayah medallion, Rub el Hizb divider,
+ * English translation, and Jariya Waqf seal.
+ */
+export const AyahShareCard = memo(function AyahShareCard({
+  verseKey,
+  verseNumber,
+  arabicText,
+  englishText,
+  surahNameSimple,
+  surahNameArabic,
+  revelationPlace,
+  juzNumber,
+  pageNumber,
+  styleId,
+  onChangeStyleId,
+}: AyahShareCardProps) {
+  const s = getMushafStyle(styleId);
+  const gold = s.bannerGold ?? (s.id === 'green' ? '#C59B27' : s.id === 'warm' ? '#B58932' : s.bannerAccent);
+  const hafsArabic = uthmanicHafsText(arabicText, false);
+  const hafsMarker = uthmanicHafsText(`۝${arabicIndic(verseNumber)}`, true);
+  const bannerTitle = surahNameArabic ? `سُورَةُ ${surahNameArabic}` : `Surah ${surahNameSimple}`;
+
+  const arabicFontSize = arabicText.length > 220
+    ? 20
+    : arabicText.length > 120
+      ? 23
+      : 26;
+  const arabicLineHeight = Math.round(arabicFontSize * 1.85);
+
+  const metaPills = [
+    `${surahNameSimple} ${verseKey}`,
+    juzNumber && juzNumber > 0 ? `Juz' ${juzNumber}` : null,
+    pageNumber && pageNumber > 0 ? `Page ${pageNumber}` : null,
+    revelationPlace ? (revelationPlace === 'madinah' ? 'Madani' : 'Makki') : null,
+  ].filter(Boolean) as string[];
+
+  return (
+    <View testID="ayah-share-template" style={styles.wrapper}>
+      {/* Illuminated Manuscript Frame */}
+      <View
+        testID={`ayah-share-card-${styleId}`}
+        style={[
+          styles.outerCard,
+          {
+            backgroundColor: s.page,
+            borderColor: s.bannerFrame,
+          },
+          s.isDark ? styles.shadowDark : styles.shadowLight,
+        ]}
+      >
+        {/* Inner Double-Ruled Filigree Frame */}
+        <View
+          style={[
+            styles.innerFrame,
+            {
+              borderColor: `${gold}88`,
+            },
+          ]}
+        >
+          {/* 4 Illuminated Corner Khatam Rosettes */}
+          <CornerOrnament position="tl" primary={s.bannerFrame} gold={gold} />
+          <CornerOrnament position="tr" primary={s.bannerFrame} gold={gold} />
+          <CornerOrnament position="bl" primary={s.bannerFrame} gold={gold} />
+          <CornerOrnament position="br" primary={s.bannerFrame} gold={gold} />
+
+          {/* Top Illuminated Surah Banner */}
+          <View style={styles.bannerWrap}>
+            <SurahBanner name={bannerTitle} height={38} style={s} />
+          </View>
+
+          {/* Arabic Ayah Calligraphy + Ornate Medallion */}
+          <View style={styles.arabicSection}>
+            <Text
+              testID="ayah-share-arabic"
+              accessibilityLanguage="ar"
+              allowFontScaling={false}
+              style={[
+                styles.arabicText,
+                {
+                  color: s.ink,
+                  fontSize: arabicFontSize,
+                  lineHeight: arabicLineHeight,
+                },
+              ]}
+            >
+              {hafsArabic}
+              {' '}
+              <Text
+                accessibilityLanguage="ar"
+                allowFontScaling={false}
+                style={{
+                  fontFamily: 'UthmanicHafs',
+                  fontSize: arabicFontSize,
+                  color: s.medallion,
+                }}
+              >
+                {hafsMarker}
+              </Text>
+            </Text>
+          </View>
+
+          {/* Rub el Hizb 8-Pointed Star Divider */}
+          {englishText !== '' && (
+            <View style={styles.dividerRow}>
+              <View style={[styles.dividerLine, { backgroundColor: `${gold}55` }]} />
+              <Svg width={18} height={18} viewBox="0 0 24 24">
+                <Rect x={5.5} y={5.5} width={13} height={13} stroke={s.bannerFrame} strokeWidth={1.3} fill={s.bannerCartouche} />
+                <Polygon points="12,3 21,12 12,21 3,12" stroke={gold} strokeWidth={1.3} fill="none" />
+                <Circle cx={12} cy={12} r={2.4} fill={s.medallion} />
+              </Svg>
+              <View style={[styles.dividerLine, { backgroundColor: `${gold}55` }]} />
+            </View>
+          )}
+
+          {/* Editorial English Translation */}
+          {englishText !== '' && (
+            <Text
+              testID="ayah-share-translation"
+              style={[
+                styles.translationText,
+                {
+                  color: s.ink,
+                },
+              ]}
+            >
+              {`“${englishText}”`}
+            </Text>
+          )}
+
+          {/* Metadata Citation & Jariya Seal Footer */}
+          <View style={[styles.footer, { borderTopColor: `${s.rule}30` }]}>
+            <View style={styles.metaRow}>
+              {metaPills.map((pillText, idx) => (
+                <View
+                  key={pillText}
+                  style={[
+                    styles.metaBadge,
+                    {
+                      backgroundColor: idx === 0 ? s.bannerBand : 'transparent',
+                      borderColor: idx === 0 ? `${s.bannerFrame}66` : `${s.rule}44`,
+                    },
+                  ]}
+                >
+                  <Text
+                    allowFontScaling={false}
+                    style={[
+                      styles.metaBadgeText,
+                      { color: idx === 0 ? s.bannerNameInk : s.muted },
+                    ]}
+                  >
+                    {pillText}
+                  </Text>
+                </View>
+              ))}
+            </View>
+
+            <View style={styles.brandSeal}>
+              <View style={[styles.brandDot, { backgroundColor: gold }]} />
+              <Text allowFontScaling={false} style={[styles.brandText, { color: s.muted }]}>
+                JARIYA
+              </Text>
+            </View>
+          </View>
+        </View>
+      </View>
+
+      {/* Theme Swatch Selector Bar */}
+      {onChangeStyleId && (
+        <View
+          accessibilityRole="radiogroup"
+          accessibilityLabel="Share card theme"
+          style={styles.themeBar}
+        >
+          {MUSHAF_STYLE_IDS.map((id) => {
+            const theme = getMushafStyle(id);
+            const active = id === styleId;
+            return (
+              <Pressable
+                key={id}
+                testID={`share-card-theme-${id}`}
+                accessibilityRole="radio"
+                accessibilityLabel={`${theme.name} share card`}
+                accessibilityState={{ selected: active }}
+                onPress={() => {
+                  void haptics.select();
+                  onChangeStyleId(id);
+                }}
+                style={[
+                  styles.themeChip,
+                  {
+                    backgroundColor: theme.page,
+                    borderColor: active ? theme.bannerFrame : `${theme.rule}55`,
+                    borderWidth: active ? 1.8 : 1,
+                  },
+                ]}
+              >
+                <View style={[styles.themeSwatchDot, { backgroundColor: theme.bannerFrame }]} />
+                <Text
+                  allowFontScaling={false}
+                  numberOfLines={1}
+                  style={[
+                    styles.themeChipLabel,
+                    {
+                      color: theme.ink,
+                      fontFamily: active ? font.uiSemiBold : font.uiMedium,
+                    },
+                  ]}
+                >
+                  {theme.name.replace('Madinah ', '')}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      )}
+    </View>
+  );
+});
+
+function CornerOrnament({
+  position,
+  primary,
+  gold,
+}: {
+  position: 'tl' | 'tr' | 'bl' | 'br';
+  primary: string;
+  gold: string;
+}) {
+  const posStyle =
+    position === 'tl'
+      ? styles.cornerTL
+      : position === 'tr'
+        ? styles.cornerTR
+        : position === 'bl'
+          ? styles.cornerBL
+          : styles.cornerBR;
+  const rotation =
+    position === 'tl'
+      ? '0deg'
+      : position === 'tr'
+        ? '90deg'
+        : position === 'br'
+          ? '180deg'
+          : '270deg';
+
+  return (
+    <View pointerEvents="none" style={[styles.cornerOrnament, posStyle, { transform: [{ rotate: rotation }] }]}>
+      <Svg width={20} height={20} viewBox="0 0 20 20">
+        <Path d="M1 19 L1 4 Q1 1 4 1 L19 1" stroke={primary} strokeWidth={1.6} fill="none" strokeLinecap="round" />
+        <Path d="M4.5 15 L4.5 6 Q4.5 4.5 6 4.5 L15 4.5" stroke={gold} strokeWidth={1} fill="none" strokeLinecap="round" />
+        <Circle cx={4.5} cy={4.5} r={1.8} fill={gold} />
+      </Svg>
+    </View>
+  );
+}
+
+export function ShareCardButton({
+  label,
+  styleId,
+  onPress,
+}: {
+  label: string;
+  styleId: MushafStyleId;
+  onPress: () => void;
+}) {
+  const s = getMushafStyle(styleId);
+  return (
+    <Pressable
+      testID="share-ayah-card-cta"
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={onPress}
+      style={[
+        styles.shareCta,
+        {
+          backgroundColor: s.play,
+        },
+      ]}
+    >
+      <Icon name="share" color={s.playInk} size={17} />
+      <Text style={[styles.shareCtaText, { color: s.playInk }]}>{label}</Text>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  wrapper: {
+    gap: 10,
+  },
+  outerCard: {
+    borderRadius: 22,
+    borderWidth: 1.8,
+    padding: 5,
+    overflow: 'hidden',
+  },
+  shadowLight: {
+    shadowColor: '#000',
+    shadowOpacity: 0.09,
+    shadowRadius: 16,
+    shadowOffset: { width: 0, height: 6 },
+    elevation: 4,
+  },
+  shadowDark: {
+    shadowColor: '#000',
+    shadowOpacity: 0.4,
+    shadowRadius: 18,
+    shadowOffset: { width: 0, height: 7 },
+    elevation: 6,
+  },
+  innerFrame: {
+    borderRadius: 17,
+    borderWidth: 1,
+    paddingHorizontal: 16,
+    paddingTop: 14,
+    paddingBottom: 12,
+    gap: 12,
+    position: 'relative',
+  },
+  cornerOrnament: {
+    position: 'absolute',
+    width: 20,
+    height: 20,
+    zIndex: 2,
+  },
+  cornerTL: { top: 4, left: 4 },
+  cornerTR: { top: 4, right: 4 },
+  cornerBL: { bottom: 4, left: 4 },
+  cornerBR: { bottom: 4, right: 4 },
+  bannerWrap: {
+    marginHorizontal: 4,
+  },
+  arabicSection: {
+    paddingHorizontal: 6,
+    paddingVertical: 4,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  arabicText: {
+    fontFamily: 'UthmanicHafs',
+    textAlign: 'center',
+    writingDirection: 'rtl',
+  },
+  dividerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 10,
+    paddingHorizontal: 24,
+  },
+  dividerLine: {
+    flex: 1,
+    height: 1,
+  },
+  translationText: {
+    fontFamily: font.reading,
+    fontSize: 15,
+    lineHeight: 22.5,
+    textAlign: 'center',
+    paddingHorizontal: 8,
+    opacity: 0.92,
+  },
+  footer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    borderTopWidth: StyleSheet.hairlineWidth,
+    paddingTop: 10,
+    marginTop: 2,
+    gap: 8,
+  },
+  metaRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: 5,
+    flex: 1,
+  },
+  metaBadge: {
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 999,
+    borderWidth: StyleSheet.hairlineWidth,
+  },
+  metaBadgeText: {
+    fontFamily: font.uiSemiBold,
+    fontSize: 10.5,
+    letterSpacing: 0.2,
+  },
+  brandSeal: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+  brandDot: {
+    width: 5,
+    height: 5,
+    borderRadius: 2.5,
+  },
+  brandText: {
+    fontFamily: font.uiSemiBold,
+    fontSize: 10,
+    letterSpacing: 1.4,
+  },
+  themeBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 6,
+  },
+  themeChip: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 5,
+    height: 32,
+    borderRadius: 16,
+    paddingHorizontal: 8,
+  },
+  themeSwatchDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+  },
+  themeChipLabel: {
+    fontSize: 11,
+  },
+  shareCta: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    height: 46,
+    borderRadius: 15,
+    paddingHorizontal: 16,
+  },
+  shareCtaText: {
+    fontFamily: font.uiSemiBold,
+    fontSize: 14.5,
+  },
+});

@@ -1,6 +1,7 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ApiError, api } from './client';
 import { LIVE_STALE_MS, localDate } from './queries';
+import { writeOrQueue } from '../sync/queue';
 
 // Vocabulary practice (spec §6.5, §8). Parsers never throw: a missing field falls back to a default.
 
@@ -68,7 +69,15 @@ export interface WordsFilter {
   sort?: 'frequency' | 'alpha';
 }
 
-export const VOCAB_KEYS = { summary: 'vocab-summary', quiz: 'vocab-quiz', words: 'vocab-words', word: 'vocab-word' } as const;
+export const VOCAB_KEYS = {
+  summary: 'vocab-summary',
+  quiz: 'vocab-quiz',
+  words: 'vocab-words',
+  word: 'vocab-word',
+  path: 'word-path',
+  due: 'vocab-due',
+  known: 'vocab-known',
+} as const;
 
 type Json = Record<string, unknown>;
 const isObj = (v: unknown): v is Json => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -145,6 +154,164 @@ export interface VocabWordState {
   example: string | null;
 }
 
+export interface WordPathStage {
+  count: number;
+  coverage: number;
+  unlocked: boolean;
+  completed: boolean;
+}
+
+export interface WordPathItem {
+  lemma: string;
+  root: string | null;
+  pos: string;
+  gloss: string;
+  occurrences: number;
+  surahSpread: number;
+  example: string;
+  verseKey: string;
+  state: WordState;
+  dueOn: string | null;
+  groupKey: string;
+}
+
+export interface WordPathPage {
+  stage: number;
+  newWordsPerDay: number;
+  remainingToday: number;
+  stages: WordPathStage[];
+  total: number;
+  stageTotal: number;
+  next: number | null;
+  items: WordPathItem[];
+}
+
+export type WordRating = 'again' | 'hard' | 'good' | 'easy';
+
+export interface VocabDueItem {
+  itemType: 'word';
+  key: string;
+  lemma: string;
+  gloss: string;
+  example: string;
+  dueOn: string;
+  stability: number | null;
+  difficulty: number | null;
+  nextIntervals: Record<WordRating, string>;
+}
+
+export interface VocabDuePage {
+  date: string;
+  due: VocabDueItem[];
+}
+
+export interface WordReviewResult {
+  itemType: 'word';
+  key: string;
+  rating: WordRating;
+  state: Exclude<WordState, 'new'>;
+  stability: number;
+  difficulty: number;
+  dueOn: string;
+  lastReviewedAt: string;
+  scheduledDays: number;
+  reps: number;
+  lapses: number;
+}
+
+export interface KnownWords {
+  chapter: number | null;
+  lemmas: string[];
+}
+
+const RATINGS: readonly WordRating[] = ['again', 'hard', 'good', 'easy'];
+
+export function parseWordPath(json: unknown): WordPathPage {
+  const j = obj(json);
+  return {
+    stage: int(j.stage),
+    newWordsPerDay: Math.min(50, Math.max(0, int(j.new_words_per_day, 10))),
+    remainingToday: Math.min(50, Math.max(0, int(j.remaining_today, 10))),
+    stages: (Array.isArray(j.stages) ? j.stages : []).filter(isObj).map((s) => ({
+      count: int(s.count),
+      coverage: fraction(s.coverage),
+      unlocked: s.unlocked === true,
+      completed: s.completed === true,
+    })),
+    total: int(j.total),
+    stageTotal: int(j.stage_total),
+    next: typeof j.next === 'number' && Number.isFinite(j.next) ? Math.max(0, Math.trunc(j.next)) : null,
+    items: (Array.isArray(j.items) ? j.items : [])
+      .filter(isObj)
+      .filter((item) => str(item.lemma) !== '')
+      .map((item) => ({
+        lemma: str(item.lemma),
+        root: typeof item.root === 'string' ? item.root : null,
+        pos: str(item.pos),
+        gloss: str(item.gloss),
+        occurrences: int(item.occurrences),
+        surahSpread: int(item.surah_spread),
+        example: str(item.example),
+        verseKey: str(item.verse_key),
+        state: state(item.state),
+        dueOn: typeof item.due_on === 'string' ? item.due_on : null,
+        groupKey: str(item.group_key),
+      })),
+  };
+}
+
+export function parseVocabDue(json: unknown): VocabDuePage {
+  const j = obj(json);
+  return {
+    date: str(j.date),
+    due: (Array.isArray(j.due) ? j.due : [])
+      .filter(isObj)
+      .filter((item) => item.item_type === undefined || item.item_type === 'word')
+      .filter((item) => str(item.lemma) !== '')
+      .map((item) => ({
+        itemType: 'word',
+        key: str(item.key) || str(item.lemma),
+        lemma: str(item.lemma),
+        gloss: str(item.gloss),
+        example: str(item.example),
+        dueOn: str(item.due_on),
+        stability: typeof item.stability === 'number' && Number.isFinite(item.stability) ? item.stability : null,
+        difficulty: typeof item.difficulty === 'number' && Number.isFinite(item.difficulty) ? item.difficulty : null,
+        nextIntervals: {
+          again: str(isObj(item.nextIntervals) ? item.nextIntervals.again : undefined),
+          hard: str(isObj(item.nextIntervals) ? item.nextIntervals.hard : undefined),
+          good: str(isObj(item.nextIntervals) ? item.nextIntervals.good : undefined),
+          easy: str(isObj(item.nextIntervals) ? item.nextIntervals.easy : undefined),
+        },
+      })),
+  };
+}
+
+export function parseWordReview(json: unknown): WordReviewResult {
+  const j = obj(json);
+  return {
+    itemType: 'word',
+    key: str(j.key) || str(j.lemma),
+    rating: RATINGS.find((value) => value === j.rating) ?? 'good',
+    state: j.state === 'mastered' ? 'mastered' : 'learning',
+    stability: typeof j.stability === 'number' && Number.isFinite(j.stability) ? j.stability : 0,
+    difficulty: typeof j.difficulty === 'number' && Number.isFinite(j.difficulty) ? j.difficulty : 0,
+    dueOn: str(j.due_on),
+    lastReviewedAt: str(j.last_reviewed_at),
+    scheduledDays: int(j.scheduled_days),
+    reps: int(j.reps),
+    lapses: int(j.lapses),
+  };
+}
+
+export function parseKnownWords(json: unknown): KnownWords {
+  const j = obj(json);
+  return {
+    chapter: typeof j.chapter === 'number' && Number.isFinite(j.chapter) ? int(j.chapter) : null,
+    lemmas: Array.isArray(j.lemmas) ? j.lemmas.filter((lemma): lemma is string => typeof lemma === 'string') : [],
+  };
+}
+
 export function parseVocabWord(json: unknown): VocabWordState {
   const j = obj(json);
   return {
@@ -204,9 +371,20 @@ export function useAnswerWord(learnerId: string | null) {
   return useMutation({
     mutationFn: async (input: { lemma: string; correct: boolean }): Promise<AnswerResult> => {
       if (!learnerId) throw new ApiError(0, 'no_learner', 'Choose a learner first.');
-      const j = obj(
-        await api(`/v1/learners/${learnerId}/vocab/answer`, { method: 'POST', body: { ...input, date: localDate() } }),
+      const date = localDate();
+      const requestId = createReviewRequestId();
+      const path = `/v1/learners/${learnerId}/vocab/answer`;
+      const body = { ...input, date, request_id: requestId };
+      const { result: j, queued } = await writeOrQueue<Record<string, unknown>>(
+        { type: 'vocab_answer', path, method: 'POST', body, learnerId, requestId },
+        () => api(path, { method: 'POST', body }),
+        { lemma: input.lemma },
       );
+      // A queued answer is treated as correct-for-now locally; the server corrects
+      // the real schedule when it replays with the same request_id.
+      if (queued) {
+        return { lemma: input.lemma, state: input.correct ? 'mastered' : 'learning', streak: input.correct ? 1 : 0, dueOn: date };
+      }
       return { lemma: str(j.lemma), state: state(j.state), streak: int(j.streak), dueOn: typeof j.due_on === 'string' ? j.due_on : null };
     },
     onSuccess: () => {
@@ -242,16 +420,117 @@ export const useVocabWord = (learnerId: string | null, lemma: string) =>
       parseVocabWord(await api(`/v1/learners/${learnerId}/vocab/words/${encodeURIComponent(lemma)}`, { signal })),
   });
 
+/** A ranked, server-ordered stage; cursor is the next numeric offset from the response. */
+export const useWordPath = (learnerId: string | null, stage: number, limit = 50) =>
+  useInfiniteQuery<
+    WordPathPage,
+    Error,
+    { pages: WordPathPage[]; pageParams: unknown[] },
+    unknown[],
+    number
+  >({
+    queryKey: [VOCAB_KEYS.path, learnerId, stage, limit, localDate()],
+    staleTime: LIVE_STALE_MS,
+    enabled: !!learnerId,
+    initialPageParam: 0,
+    getNextPageParam: (last) => last.next ?? undefined,
+    queryFn: async ({ pageParam, signal }) =>
+      parseWordPath(
+        await api(
+          `/v1/learners/${learnerId}/word-path?${qs({ stage, cursor: pageParam, limit, date: localDate() })}`,
+          { signal },
+        ),
+      ),
+  });
+
+export function useSetNewWordsPerDay(learnerId: string | null) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (newWordsPerDay: number) => {
+      if (!learnerId) throw new ApiError(0, 'no_learner', 'Choose a learner first.');
+      const j = obj(
+        await api(`/v1/learners/${learnerId}/settings`, {
+          method: 'PUT',
+          body: { new_words_per_day: newWordsPerDay },
+        }),
+      );
+      return Math.min(50, Math.max(0, int(obj(j.settings).new_words_per_day, newWordsPerDay)));
+    },
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: [VOCAB_KEYS.path, learnerId] });
+    },
+  });
+}
+
+export const useVocabDue = (learnerId: string | null, date?: string, limit = 50) => {
+  const requestedDate = date ?? localDate();
+  return useQuery<VocabDuePage>({
+    queryKey: [VOCAB_KEYS.due, learnerId, requestedDate, limit],
+    staleTime: LIVE_STALE_MS,
+    enabled: !!learnerId,
+    queryFn: async ({ signal }) =>
+      parseVocabDue(
+        await api(`/v1/learners/${learnerId}/vocab/due?${qs({ date: requestedDate, limit })}`, { signal }),
+      ),
+  });
+};
+
+/** Mastered lemmas that actually occur in one Reader chapter. */
+export const useKnownWords = (learnerId: string | null, chapter: number) =>
+  useQuery<KnownWords>({
+    queryKey: [VOCAB_KEYS.known, learnerId, chapter],
+    staleTime: LIVE_STALE_MS,
+    enabled: !!learnerId && chapter > 0,
+    queryFn: async ({ signal }) =>
+      parseKnownWords(await api(`/v1/learners/${learnerId}/vocab/known?chapter=${chapter}`, { signal })),
+  });
+
+/** UUID v4 for review idempotency; Hermes versions without randomUUID use a UUID-shaped fallback. */
+export function createReviewRequestId(): string {
+  const cryptoApi = globalThis.crypto as Crypto | undefined;
+  if (cryptoApi?.randomUUID) return cryptoApi.randomUUID();
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (char) => {
+    const random = Math.floor(Math.random() * 16);
+    return (char === 'x' ? random : (random & 0x3) | 0x8).toString(16);
+  });
+}
+
+export function useReviewWord(learnerId: string | null) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: { lemma: string; rating: WordRating; requestId: string; date?: string }) => {
+      if (!learnerId) throw new ApiError(0, 'no_learner', 'Choose a learner first.');
+      const date = input.date ?? localDate();
+      const path = `/v1/learners/${learnerId}/vocab/words/${encodeURIComponent(input.lemma)}/review`;
+      const body = { rating: input.rating, date, request_id: input.requestId };
+      const { result: j } = await writeOrQueue<Record<string, unknown>>(
+        { type: 'vocab_word_review', path, method: 'POST', body, learnerId, requestId: input.requestId },
+        () => api(path, { method: 'POST', body }),
+        {},
+      );
+      return parseWordReview(j);
+    },
+    onSuccess: (_result, input) => {
+      void qc.invalidateQueries({ queryKey: [VOCAB_KEYS.due, learnerId] });
+      void qc.invalidateQueries({ queryKey: [VOCAB_KEYS.summary, learnerId] });
+      void qc.invalidateQueries({ queryKey: [VOCAB_KEYS.words, learnerId] });
+      void qc.invalidateQueries({ queryKey: [VOCAB_KEYS.word, learnerId, input.lemma] });
+      void qc.invalidateQueries({ queryKey: [VOCAB_KEYS.path, learnerId] });
+      void qc.invalidateQueries({ queryKey: [VOCAB_KEYS.known, learnerId] });
+    },
+  });
+}
+
 /** Adds a word to practice from the place the learner tapped it; never resets an existing word. */
 export function useStartWord(learnerId: string | null) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (input: { lemma: string; example: string }): Promise<VocabWordState> => {
+    mutationFn: async (input: { lemma: string; example: string; date?: string }): Promise<VocabWordState> => {
       if (!learnerId) throw new ApiError(0, 'no_learner', 'Choose a learner first.');
       return parseVocabWord(
         await api(`/v1/learners/${learnerId}/vocab/words/${encodeURIComponent(input.lemma)}/start`, {
           method: 'POST',
-          body: { example: input.example, date: localDate() },
+          body: { example: input.example, date: input.date ?? localDate() },
         }),
       );
     },
@@ -259,6 +538,8 @@ export function useStartWord(learnerId: string | null) {
       void qc.invalidateQueries({ queryKey: [VOCAB_KEYS.summary, learnerId] });
       void qc.invalidateQueries({ queryKey: [VOCAB_KEYS.words, learnerId] });
       void qc.invalidateQueries({ queryKey: [VOCAB_KEYS.word, learnerId, input.lemma] });
+      void qc.invalidateQueries({ queryKey: [VOCAB_KEYS.path, learnerId] });
+      void qc.invalidateQueries({ queryKey: [VOCAB_KEYS.due, learnerId] });
     },
   });
 }

@@ -5,6 +5,7 @@ import { chapterAyahs, usePlayer, type PlayBounds, type PlayRange, type RangeExt
 import { copy } from '../../copy';
 import { usePlayback, type PlaybackPrefs } from '../../state/playback';
 import { usePlayRange, visibleVerseNow } from '../../state/playRange';
+import { useSleepTimer, type SleepTimerOption } from '../../audio/sleepTimer';
 import { pageRangeOf } from './pageRange';
 import { useReaderSettings } from './readerSettings';
 import { usePlayAction } from './usePlayAction';
@@ -12,15 +13,30 @@ import { usePlayAction } from './usePlayAction';
 // The playback sheet's choices and actions, shared by its React Native and SwiftUI versions.
 
 export const RANGES: { value: PlayRange; label: string }[] = [
-  { value: 'ayah', label: copy.playThisAyah },
-  { value: 'from', label: copy.playFromAyah },
-  { value: 'page', label: copy.playThisPage },
-  { value: 'surah', label: copy.playWholeSurah },
-  { value: 'custom', label: copy.playCustom },
+  { value: 'ayah', get label() { return copy.playThisAyah; } },
+  { value: 'from', get label() { return copy.playFromAyah; } },
+  { value: 'page', get label() { return copy.playThisPage; } },
+  { value: 'surah', get label() { return copy.playWholeSurah; } },
+  { value: 'custom', get label() { return copy.playCustom; } },
 ];
-const times = <T extends number>(values: T[]) => values.map((value) => ({ value, label: copy.times(value) }));
+const times = <T extends number>(values: T[]) => values.map((value) => ({ value, get label() { return copy.times(value); } }));
 export const REPEAT_AYAH = times<PlaybackPrefs['repeatAyah']>([1, 2, 3, 5]);
 export const REPEAT_RANGE = times<PlaybackPrefs['repeatRange']>([1, 2, 3]);
+export const TRANSLATION_AUDIO = [
+  { value: 'off', get label() { return copy.translationAudioOff; } },
+  { value: 'on', get label() { return copy.translationAudioOn; } },
+] as const;
+export const AUTO_ADVANCE = [
+  { value: 'off', get label() { return copy.autoAdvanceOff; } },
+  { value: 'on', get label() { return copy.autoAdvanceOn; } },
+] as const;
+export const SLEEP_TIMER_OPTIONS: { value: SleepTimerOption; label: string }[] = [
+  { value: 'off', get label() { return copy.sleepTimerOff; } },
+  { value: 15, label: '15 min' },
+  { value: 30, label: '30 min' },
+  { value: 60, label: '60 min' },
+  { value: 'surah', get label() { return copy.sleepTimerEndSurah; } },
+];
 export const RATES = times([0.5, 0.75, 1, 1.25, 1.5, 2]);
 
 /**
@@ -67,6 +83,9 @@ function restart(range: PlayRange, bounds: RangeExtra) {
 export function usePlaybackSheet() {
   const learnerId = useActiveLearnerId();
   const prefs = usePlayback((s) => s.prefsFor(learnerId));
+  const sleepTimer = useSleepTimer((s) => s.option);
+  const sleepRemaining = useSleepTimer((s) => s.remainingMinutes);
+  const setSleepTimer = useSleepTimer((s) => s.setOption);
   const canSetRate = usePlayer((s) => s.canSetRate);
   const playingKey = usePlayer((s) => s.verseKey);
   const playingChapter = usePlayer((s) => s.chapter);
@@ -78,8 +97,13 @@ export function usePlaybackSheet() {
   const range = chosen ?? initial;
 
   const reciterId = useReaderSettings((s) => s.reciterId);
+  const reciterKind = useReaderSettings((s) => s.reciterKind);
+  const reciterSource = useReaderSettings((s) => s.reciterSource);
   const translationId = useReaderSettings((s) => s.translationId);
-  const reciterName = useReciters().data?.find((r) => r.id === reciterId)?.name ?? '';
+  const reciterName =
+    useReciters().data?.find(
+      (r) => r.id === reciterId && r.kind === reciterKind && r.source === reciterSource,
+    )?.name ?? '';
   const chapter = useChapters().data?.find((c) => c.id === readerChapter);
   const verses = useVerses(readerChapter ?? 0, translationId).data;
   const action = usePlayAction(readerChapter ?? 0, visibleVerseNow);
@@ -120,6 +144,8 @@ export function usePlaybackSheet() {
 
   return {
     /** "Currently on: Surah … verse N | Page P", or null without the surah's data. */
+    /** The open surah's name, once the surah list has loaded. */
+    surahName: chapter?.nameSimple ?? null,
     positionLine: chapter ? copy.currentlyOn(chapter.nameSimple, playing?.verseNumber, playing?.pageNumber) : null,
     reciterName,
     range,
@@ -132,6 +158,9 @@ export function usePlaybackSheet() {
     canSetRate,
     prefs,
     choosePrefs,
+    sleepTimer,
+    sleepRemaining,
+    setSleepTimer,
     primaryLabel: label,
     primaryDisabled: action.disabled,
     press,

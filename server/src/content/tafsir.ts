@@ -2,7 +2,7 @@ import { sanitizeTafsirHtml } from './tafsirHtml.js';
 
 export const TAFSIR_LEVELS = ['simple', 'moderate', 'detailed'] as const;
 export type TafsirLevel = (typeof TAFSIR_LEVELS)[number];
-export const TAFSIR_LANGUAGES = ['en', 'ar', 'ur'] as const;
+export const TAFSIR_LANGUAGES = ['en', 'ar'] as const;
 export type TafsirLanguage = (typeof TAFSIR_LANGUAGES)[number];
 
 /** Quran Foundation tafsir resource ids by language and depth. */
@@ -16,11 +16,6 @@ export const TAFSIR_RESOURCES: Record<TafsirLanguage, Record<TafsirLevel, number
     simple: 16, // Tafsir Muyassar
     moderate: 91, // Tafsir al-Sa'di
     detailed: 14, // Tafsir Ibn Kathir
-  },
-  ur: {
-    simple: 818, // Tazkir ul Quran
-    moderate: 1119, // Tadabbur-e-Quran (no Urdu Ma'arif al-Qur'an in the QF catalog)
-    detailed: 160, // Tafsir Ibn Kathir
   },
 };
 

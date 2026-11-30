@@ -1,13 +1,7 @@
 import { useCallback, useRef, useState, type ReactElement, type ReactNode, type RefObject } from 'react';
 import {
-  Platform,
-  Pressable,
-  type ScrollViewInstance,
-  StyleSheet,
-  Text,
-  View,
-  type RefreshControlProps,
-} from 'react-native';
+  Platform, Pressable, type ScrollViewInstance, StyleSheet, View, type RefreshControlProps } from 'react-native';
+import { AccessibleText as Text } from './AccessibleText';
 import Animated, {
   useAnimatedScrollHandler,
   useAnimatedStyle,
@@ -21,6 +15,7 @@ import { FADE_MS } from '../theme/motion';
 import { useJariya } from '../theme/theme';
 import { Glass } from './Glass';
 import { RippleLoader } from './ripple/RippleLoader';
+import { MAX_FONT_SCALE } from '../theme/type';
 
 const COLLAPSE_Y = 52;
 const BAR_HEIGHT = 44;
@@ -118,7 +113,7 @@ export function LargeTitle({
         onScroll={handleScroll}
         scrollEventThrottle={16}
         refreshControl={refreshControl}
-        contentContainerStyle={{ paddingTop: insets.top - systemTop + 8, paddingBottom: bottomInset + 24 }}
+        contentContainerStyle={{ paddingTop: insets.top - systemTop + (Platform.OS === 'web' ? 68 : 8), paddingBottom: bottomInset + 24 }}
       >
         {top !== undefined && (
           <View
@@ -148,8 +143,8 @@ export function LargeTitle({
               style={styles.titlePress}
             >
               <Text
-                maxFontSizeMultiplier={1.3}
-                numberOfLines={1}
+                maxFontSizeMultiplier={MAX_FONT_SCALE}
+                numberOfLines={2}
                 style={[styles.large, { color: j.ink, opacity: collapsed ? 0 : 1 }]}
               >
                 {title}
@@ -190,10 +185,10 @@ export function LargeTitle({
             strength="bar"
             radius={0}
             testID="collapsed-title"
-            style={{ height: insets.top + BAR_HEIGHT, paddingTop: insets.top }}
+             style={{ minHeight: insets.top + BAR_HEIGHT, paddingTop: insets.top }}
           >
             <Pressable accessibilityRole="header" onPress={toTop} style={styles.barPress}>
-              <Text maxFontSizeMultiplier={1.3} numberOfLines={1} style={[styles.small, { color: j.ink }]}>
+              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} numberOfLines={2} style={[styles.small, { color: j.ink }]}>
                 {title}
               </Text>
             </Pressable>
@@ -222,11 +217,11 @@ const styles = StyleSheet.create({
   },
   top: { paddingHorizontal: 20, alignItems: 'flex-start' },
   titlePress: { flex: 1, justifyContent: 'center' },
-  large: { fontFamily: 'Sora-SemiBold', fontSize: 34 },
+  large: { fontFamily: 'Fraunces-SemiBold', fontSize: 34 },
   loader: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
   bar: { position: 'absolute', top: 0, left: 0, right: 0 },
   barPress: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  small: { fontFamily: 'Sora-SemiBold', fontSize: 17 },
+  small: { fontFamily: 'Fraunces-SemiBold', fontSize: 18 },
   pinned: { paddingHorizontal: 20, paddingVertical: 8 },
   pinnedCollapsed: { position: 'absolute', left: 0, right: 0 },
 });

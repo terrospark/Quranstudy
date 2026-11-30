@@ -1,7 +1,9 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { copy } from '../../copy';
 import { useJariya } from '../../theme/theme';
-import { SandButton } from '../../ui/sand/SandButton';
+import { ActionButton } from '../../ui/primitives/ActionButton';
+import { MAX_FONT_SCALE } from '../../theme/type';
 
 interface Props {
   correct: number;
@@ -17,20 +19,20 @@ export function QuizSummary({ correct, total, masteredCount, onDone, onPracticeA
   const j = useJariya();
   return (
     <View style={styles.wrap}>
-      <Text accessibilityRole="header" maxFontSizeMultiplier={1.3} style={[styles.headline, { color: j.ink }]}>
+      <Text accessibilityRole="header" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.headline, { color: j.ink }]}>
         {copy.quizScoreLine(correct, total)}
       </Text>
       {masteredCount > 0 && (
-        <Text maxFontSizeMultiplier={1.3} style={[styles.mastered, { color: j.tealInk }]}>
+        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.mastered, { color: j.tealInk }]}>
           {copy.quizMasteredLine(masteredCount)}
         </Text>
       )}
       <View style={styles.buttons}>
         <View style={styles.slot}>
-          <SandButton label={copy.quizDone} variant="outline" onPress={onDone} />
+          <ActionButton label={copy.quizDone} variant="tinted" onPress={onDone} />
         </View>
         <View style={styles.slot}>
-          <SandButton label={copy.quizPracticeAgain} variant="filled" tone="teal" onPress={onPracticeAgain} />
+          <ActionButton label={copy.quizPracticeAgain} variant="filled" onPress={onPracticeAgain} />
         </View>
       </View>
     </View>
@@ -39,7 +41,7 @@ export function QuizSummary({ correct, total, masteredCount, onDone, onPracticeA
 
 const styles = StyleSheet.create({
   wrap: { gap: 16, alignItems: 'center', paddingVertical: 32, paddingHorizontal: 20 },
-  headline: { fontFamily: 'Sora-SemiBold', fontSize: 26, textAlign: 'center' },
+  headline: { fontFamily: 'Fraunces-SemiBold', fontSize: 26, textAlign: 'center' },
   mastered: { fontFamily: 'Inter-SemiBold', fontSize: 17 },
   buttons: { flexDirection: 'row', gap: 12, alignSelf: 'stretch', marginTop: 12 },
   slot: { flex: 1 },

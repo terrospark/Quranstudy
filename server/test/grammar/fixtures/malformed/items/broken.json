@@ -1,0 +1,22 @@
+[
+  {
+    "id": "cases.01",
+    "topic": "cases",
+    "type": "multiple_choice",
+    "prompt": "Pick one.",
+    "options": ["a", "b"],
+    "answer": 1,
+    "explanation": "Because.",
+    "source": { "kind": "invented" }
+  },
+  {
+    "id": "cases.02",
+    "topic": "cases",
+    "type": "multiple_choice",
+    "prompt": "Pick one.",
+    "options": ["a", "b"],
+    "answer": 5,
+    "explanation": "Because.",
+    "source": { "kind": "invented" }
+  }
+]

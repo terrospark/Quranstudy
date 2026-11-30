@@ -1,10 +1,14 @@
 import { useMemo } from 'react';
-import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { nextStatus, useHifz, useSetAyahStatus, type AyahStatus } from '../../api/hifz';
 import type { Juz } from '../../api/types';
+import { copy } from '../../copy';
 import { haptics } from '../../haptics';
+import { Icon } from '../../ui/icons';
 import { withAlpha } from '../../theme/contrast';
 import { useJariya } from '../../theme/theme';
+import { MAX_FONT_SCALE } from '../../theme/type';
 import { ErrorCard } from '../../ui/ErrorCard';
 import { Shimmer } from '../../ui/Shimmer';
 
@@ -50,10 +54,10 @@ export function SurahGrid({ learnerId, chapter, versesCount, juzOf }: Props) {
     return m;
   }, [hifz.data, chapter]);
 
-  if (hifz.error) return <ErrorCard error={hifz.error} onRetry={() => void hifz.refetch()} />;
+  if (hifz.error) return <ErrorCard error={hifz.error} message={copy.errorMemorize} onRetry={() => void hifz.refetch()} />;
   if (!hifz.data) {
     return (
-      <View accessible accessibilityLabel="Loading" accessibilityRole="progressbar" style={styles.pad}>
+      <View accessible accessibilityLabel={copy.grammarLoading} accessibilityRole="progressbar" style={styles.pad}>
         <Shimmer width="100%" height={240} radius={14} />
       </View>
     );
@@ -100,8 +104,8 @@ export function SurahGrid({ learnerId, chapter, versesCount, juzOf }: Props) {
               <Pressable
                 key={verse}
                 accessibilityRole="button"
-                accessibilityLabel={`Ayah ${verse}: ${status}`}
-                accessibilityHint={`Marks it ${nextStatus(status)}`}
+                accessibilityLabel={copy.ayahCell(verse, copy.hifzStatus(status))}
+                accessibilityHint={copy.ayahCellHint(copy.hifzStatus(nextStatus(status)))}
                 onPress={() => tap(verse, status)}
                 style={({ pressed }) => [
                   styles.cell,
@@ -109,9 +113,19 @@ export function SurahGrid({ learnerId, chapter, versesCount, juzOf }: Props) {
                   { width: size, height: size, opacity: pressed ? 0.75 : 1 },
                 ]}
               >
-                <Text maxFontSizeMultiplier={2} style={[styles.number, { color: text }]}>
+                <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.number, { color: text }]}>
                   {verse}
                 </Text>
+                {/* A sign as well as the fill, so the state does not rest on colour. */}
+                {status === 'new' ? null : (
+                  <View testID={`ayah-mark-${status}`} style={styles.mark}>
+                    {status === 'memorized' ? (
+                      <Icon name="check" color={text} size={12} />
+                    ) : (
+                      <View style={[styles.dot, { borderColor: text }]} />
+                    )}
+                  </View>
+                )}
               </Pressable>
             );
           })}
@@ -127,4 +141,6 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: GAP },
   cell: { borderRadius: 14, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   number: { fontFamily: 'Inter-SemiBold', fontSize: 16 },
+  mark: { position: 'absolute', top: 5, right: 5 },
+  dot: { width: 8, height: 8, borderRadius: 4, borderWidth: 1.5 },
 });

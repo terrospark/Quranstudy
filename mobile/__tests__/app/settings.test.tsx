@@ -3,13 +3,14 @@ import { waitFor } from '../../src/test-utils/waitFor';
 import { renderRouter, type RenderRouterResult } from 'expo-router/testing-library';
 import { supabase } from '../../src/api/supabase';
 import { api } from '../../src/api/client';
+import { useWelcome } from '../../src/state/welcome';
 import RootLayout from '../../app/_layout';
 import Index from '../../app/index';
 import SignIn from '../../app/sign-in';
 import TabsLayout from '../../app/(tabs)/_layout';
 import Today from '../../app/(tabs)/today';
 import Family from '../../app/family/index';
-import Settings from '../../app/(tabs)/settings';
+import Settings from '../../app/settings';
 import Profile from '../../app/account/profile';
 import { useThemeSettings } from '../../src/theme/settings';
 import { Alert, type AlertButton } from 'react-native';
@@ -69,11 +70,12 @@ const routes = {
   '(tabs)/read': () => null,
   '(tabs)/memorize': () => null,
   'family/index': Family,
-  '(tabs)/settings': Settings,
+  'settings': Settings,
   'account/profile': Profile,
 };
 
 beforeEach(() => {
+  useWelcome.setState({ done: true });
   jest.clearAllMocks();
   useThemeSettings.setState({ family: 'noor', appearance: 'system', reduceGlass: false });
   auth.getSession.mockResolvedValue({ data: { session: { access_token: 't' } } });
@@ -105,22 +107,6 @@ it('Sign out and the account tools live on the Profile screen', async () => {
   expect(await until(() => screen.getByText('Sign out'))).toBeTruthy();
   expect(screen.getByRole('button', { name: 'Download my data' })).toBeTruthy();
   expect(screen.getByRole('button', { name: 'Delete my account' })).toBeTruthy();
-});
-
-it('switches theme, appearance and reduce glass', async () => {
-  await renderRouter(routes, { initialUrl: '/settings' });
-  await fireEvent.press(await until(() => screen.getByText('Night & Gold')));
-  expect(useThemeSettings.getState().family).toBe('nightGold');
-  await fireEvent.press(screen.getByText('Dark'));
-  expect(useThemeSettings.getState().appearance).toBe('dark');
-  await fireEvent(screen.getByRole('switch', { name: 'Reduce glass effects' }), 'valueChange', true);
-  expect(useThemeSettings.getState().reduceGlass).toBe(true);
-});
-
-it('the theme control is a SwiftUI segmented control on iOS', async () => {
-  await renderRouter(routes, { initialUrl: '/settings' });
-  await until(() => screen.getByText('Night & Gold'));
-  expect(screen.getAllByTestId('swiftui-host').length).toBeGreaterThanOrEqual(1);
 });
 
 /** Opens Profile from Settings, presses Sign out and confirms in the alert. */
@@ -171,12 +157,9 @@ it('leaves no signed-in screen behind after signing out from Today → Settings'
   const router = await renderRouter(routes, { initialUrl: '/today' });
   await fireEvent.press(await until(() => screen.getByRole('button', { name: 'Profile and settings' })));
   await confirmSignOut();
-  expect(await until(() => screen.getByRole('button', { name: 'Sign in' }))).toBeTruthy();
-  expect(screen).toHavePathname('/sign-in');
-  const names = routeNames(router);
-  expect(names).toContain('sign-in');
-  for (const gone of ['(tabs)', 'today', 'settings', 'account/profile', 'index']) expect(names).not.toContain(gone);
-  expect(screen.queryByText('Today')).toBeNull();
+  // Signing out leaves the account screens and drops the user back in as a guest.
+  await until(() => expect(routeNames(router)).not.toContain('account/profile'));
+  expect(routeNames(router)).not.toContain('family/index');
 });
 
 it('clears the cache, player and per-user state on sign-out', async () => {
@@ -193,8 +176,16 @@ it('clears the cache, player and per-user state on sign-out', async () => {
   });
   await fireEvent.press(screen.getByRole('button', { name: 'Profile and settings' }));
   await confirmSignOut();
-  await until(() => screen.getByRole('button', { name: 'Sign in' }));
-  expect(queryClient.getQueryCache().getAll()).toHaveLength(0);
+  // The guest Today stays mounted and refetches public content; nothing of the old user may remain.
+  // 'quran-lessons' is the course outline, the same for everyone; a learner's progress in it is keyed apart.
+  const PUBLIC = ['chapters', 'verses', 'reflection', 'roots', 'quran-lessons'];
+  await until(() => {
+    const kept = queryClient
+      .getQueryCache()
+      .getAll()
+      .filter((q) => q.state.data !== undefined && !PUBLIC.includes(String(q.queryKey[0])));
+    expect(kept).toHaveLength(0);
+  });
   expect(stop).toHaveBeenCalled();
   expect(useLearner.getState().learnerId).toBeNull();
   expect(useCelebration.getState().shown).toEqual({});

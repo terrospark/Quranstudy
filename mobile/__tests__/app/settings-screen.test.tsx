@@ -1,11 +1,12 @@
 import { fireEvent, screen } from '@testing-library/react-native';
 import { renderRouter } from 'expo-router/testing-library';
-import { Appearance, Share, Text } from 'react-native';
+import { Appearance, Share, StyleSheet, Text } from 'react-native';
 import { waitFor } from '../../src/test-utils/waitFor';
 import { api } from '../../src/api/client';
 import { queryClient } from '../../src/api/queryClient';
 import { supabase } from '../../src/api/supabase';
 import { copy } from '../../src/copy';
+import Constants from 'expo-constants';
 import { contrast } from '../../src/theme/contrast';
 import { palette } from '../../src/theme/palettes';
 import { useThemeSettings } from '../../src/theme/settings';
@@ -13,7 +14,8 @@ import RootLayout from '../../app/_layout';
 import Index from '../../app/index';
 import SignIn from '../../app/sign-in';
 import TabsLayout from '../../app/(tabs)/_layout';
-import Settings from '../../app/(tabs)/settings';
+import Settings from '../../app/settings';
+import Customize from '../../app/customize';
 
 jest.mock('../../src/ui/swift/available', () => ({ swiftUIScreens: () => false }));
 jest.mock('expo-font', () => ({ ...jest.requireActual('expo-font'), useFonts: () => [true, null] }));
@@ -48,7 +50,8 @@ const routes = {
   '(tabs)/today': () => null,
   '(tabs)/read': () => null,
   '(tabs)/memorize': () => null,
-  '(tabs)/settings': Settings,
+  'settings': Settings,
+  'customize': Customize,
   'account/profile': () => <Text>Profile screen</Text>,
   'account/whats-new': () => <Text>{"What's new screen"}</Text>,
   'account/privacy': () => <Text>Privacy screen</Text>,
@@ -60,19 +63,26 @@ const routes = {
 
 const ROWS: string[] = [
   copy.settingsReader, copy.settingsDailyGoal, copy.settingsCounter, copy.settingsCompletion,
-  copy.settingsNotifications, copy.settingsDownloads, copy.settingsLanguage,
-  copy.settingsTheme, copy.settingsMode, copy.settingsReduceGlass,
-  copy.settingsFeedback, copy.settingsContact,
-  copy.settingsRate, copy.settingsShare, copy.settingsWhatsNew, copy.settingsPrivacy, copy.settingsTerms, copy.settingsAcknowledgements,
+  copy.settingsLanguage, copy.customizeTitle, copy.settingsResetTips,
+  copy.settingsShare,
+  copy.settingsAppVersion, copy.settingsWhatsNew, copy.settingsPrivacy, copy.settingsAcknowledgements,
   copy.settingsProfile, copy.settingsFamily,
 ];
-const SECTIONS: string[] = [copy.settingsReading, copy.settingsCommunity, copy.settingsAboutGroup, copy.settingsProfileGroup];
+const SECTIONS: string[] = [
+  copy.settingsPrayerTimes,
+  copy.settingsPrayerNotifications,
+  copy.settingsReading,
+  copy.settingsAppearance,
+  copy.settingsCommunity,
+  copy.settingsAboutGroup,
+  copy.settingsProfileGroup,
+];
 
 let share: jest.SpyInstance;
 beforeEach(() => {
   jest.clearAllMocks();
   queryClient.clear();
-  useThemeSettings.setState({ family: 'sand', appearance: 'system', reduceGlass: false });
+  useThemeSettings.setState({ family: 'paper', appearance: 'system', reduceGlass: false });
   auth.getSession.mockResolvedValue({ data: { session: { access_token: 't' } } });
   auth.onAuthStateChange.mockReturnValue({ data: { subscription: { unsubscribe: jest.fn() } } });
   (api as jest.Mock).mockResolvedValue({ learners: [{ id: 'l1', kind: 'self', nickname: 'Omar', ageBand: '18_plus' }] });
@@ -85,47 +95,58 @@ const texts = () =>
   screen.getAllByText(/.+/).map((e) => (Array.isArray(e.props.children) ? e.props.children.join('') : String(e.props.children)));
 
 describe('Settings tab', () => {
-  it('shows the banner, the four groups and every row in order', async () => {
+  it('leaves no gap for the tab bar, because Settings is pushed above the tabs', async () => {
     await renderRouter(routes, { initialUrl: '/settings' });
-    await until(() => screen.getByTestId('share-banner'));
-    expect(screen.getByText(copy.shareBannerTitle)).toBeTruthy();
-    expect(screen.getByText(copy.shareBannerBody)).toBeTruthy();
+    const scroll = await until(() => screen.getByTestId('large-title-scroll'));
+    expect(StyleSheet.flatten(scroll.props.contentContainerStyle).paddingBottom).toBe(24);
+  });
+
+  it('shows the settings groups and every row in order without a share banner', async () => {
+    await renderRouter(routes, { initialUrl: '/settings' });
+    expect(screen.queryByTestId('share-banner')).toBeNull();
     const all = texts();
     const seen = all.filter((t) => ROWS.includes(t) || SECTIONS.includes(t));
     const expected = [
-      copy.settingsReading, ...ROWS.slice(0, 10),
-      copy.settingsCommunity, ...ROWS.slice(10, 12),
-      copy.settingsAboutGroup, ...ROWS.slice(12, 18),
-      copy.settingsProfileGroup, ...ROWS.slice(18),
+      copy.settingsProfileGroup, ...ROWS.slice(12),
+      copy.settingsReading, ...ROWS.slice(0, 5),
+      copy.settingsAppearance, ...ROWS.slice(5, 7),
+      copy.settingsPrayerTimes, copy.settingsPrayerNotifications,
+      copy.settingsCommunity, ...ROWS.slice(7, 8),
+      copy.settingsAboutGroup, ...ROWS.slice(8, 12),
     ];
     expect(seen).toEqual(expected);
-    expect(screen.getByText(`${copy.settingsLanguageHint} · ${copy.comingSoon}`)).toBeTruthy();
+    expect(screen.getByText('English')).toBeTruthy();
+    expect(screen.getByText(copy.settingsAppVersionValue(Constants.expoConfig?.version ?? '—'))).toBeTruthy();
     expect(screen.getByText(copy.settingsReaderHint)).toBeTruthy();
+    expect(screen.getAllByText(copy.prayerCalculationMethod)).toHaveLength(1);
   });
 
-  it('Share in the banner and the Share app row open the share sheet with the copy', async () => {
+  it('the Share app row opens the share sheet with the copy', async () => {
     await renderRouter(routes, { initialUrl: '/settings' });
-    await fireEvent.press(await until(() => screen.getByRole('button', { name: copy.shareButton })));
-    await fireEvent.press(screen.getByRole('button', { name: copy.settingsShare }));
-    await until(() => expect(share).toHaveBeenCalledTimes(2));
+    await fireEvent.press(await until(() => screen.getByRole('button', { name: copy.settingsShare })));
+    await until(() => expect(share).toHaveBeenCalledTimes(1));
     expect(share).toHaveBeenCalledWith({ message: copy.shareMessage });
   });
 
   it('a dismissed or failed share sheet is not an error', async () => {
     share.mockRejectedValue(new Error('dismissed'));
     await renderRouter(routes, { initialUrl: '/settings' });
-    await fireEvent.press(await until(() => screen.getByRole('button', { name: copy.shareButton })));
+    await fireEvent.press(await until(() => screen.getByRole('button', { name: copy.settingsShare })));
     await until(() => expect(share).toHaveBeenCalled());
     expect(screen.queryByRole('alert')).toBeNull();
-    expect(screen.getByTestId('share-banner')).toBeTruthy();
   });
 
-  it('coming-soon rows are not buttons and read "…, Coming soon"', async () => {
+  it('omits settings rows that do not have a supported action', async () => {
     await renderRouter(routes, { initialUrl: '/settings' });
-    await until(() => screen.getByTestId('share-banner'));
-    for (const label of [copy.settingsNotifications, copy.settingsDownloads, copy.settingsLanguage, copy.settingsFeedback, copy.settingsContact, copy.settingsRate, copy.settingsTerms]) {
-      expect(screen.queryByRole('button', { name: new RegExp(`^${label}`) })).toBeNull();
-      expect(screen.getByLabelText(new RegExp(`^${label}, .*${copy.comingSoon}$`))).toBeTruthy();
+    for (const label of [
+      copy.settingsNotifications,
+      copy.settingsDownloads,
+      copy.settingsFeedback,
+      copy.settingsContact,
+      copy.settingsRate,
+      copy.settingsTerms,
+    ]) {
+      expect(screen.queryByText(label)).toBeNull();
     }
   });
 
@@ -136,7 +157,7 @@ describe('Settings tab', () => {
         : { learners: [{ id: 'l1', kind: 'self', nickname: 'Omar', ageBand: '18_plus' }] },
     );
     await renderRouter(routes, { initialUrl: '/settings' });
-    const counter = await until(() => screen.getByRole('button', { name: `${copy.settingsCounter}, 1.2k${copy.pointsSuffix}` }));
+    const counter = await until(() => screen.getByRole('button', { name: `${copy.settingsCounter}, 748${copy.ayatSuffix}` }));
     expect(screen.getByRole('button', { name: `${copy.settingsCompletion}, 12% · ${copy.ofAyat(748, 6236)}` })).toBeTruthy();
     await fireEvent.press(counter);
     expect(screen).toHavePathname('/read');
@@ -153,7 +174,6 @@ describe('Settings tab', () => {
   it('Daily reading goal is inert without an active learner', async () => {
     (api as jest.Mock).mockResolvedValue({ learners: [] });
     await renderRouter(routes, { initialUrl: '/settings' });
-    await until(() => screen.getByTestId('share-banner'));
     await until(() => expect(api).toHaveBeenCalled());
     expect(screen.getByText(copy.settingsDailyGoal)).toBeTruthy();
     expect(screen.queryByRole('button', { name: copy.settingsDailyGoal })).toBeNull();
@@ -176,17 +196,20 @@ describe('Settings tab', () => {
     });
   }
 
-  it('Appearance → Dark pushes the scheme to UIKit', async () => {
+  it('Customise → Dark → Apply pushes the scheme to UIKit', async () => {
     const scheme = jest.spyOn(Appearance, 'setColorScheme').mockImplementation(() => {});
     await renderRouter(routes, { initialUrl: '/settings' });
+    await fireEvent.press(await until(() => screen.getByRole('button', { name: `${copy.customizeTitle}, ${copy.customizeHint}` })));
     await fireEvent.press(await until(() => screen.getByText('Dark')));
+    expect(useThemeSettings.getState().appearance).not.toBe('dark');
+    await fireEvent.press(screen.getByRole('button', { name: copy.customizeApply }));
     expect(useThemeSettings.getState().appearance).toBe('dark');
     await until(() => expect(scheme).toHaveBeenLastCalledWith('dark'));
   });
 
-  it('keeps the row and section text readable in both Sand modes', () => {
+  it('keeps the row and section text readable in both Paper modes', () => {
     for (const dark of [false, true]) {
-      const j = palette('sand', dark);
+      const j = palette('paper', dark);
       expect(contrast(j.ink, j.card)).toBeGreaterThanOrEqual(4.5);
       expect(contrast(j.muted, j.card)).toBeGreaterThanOrEqual(4.5);
       expect(contrast(j.soft, j.bg)).toBeGreaterThanOrEqual(4.5);

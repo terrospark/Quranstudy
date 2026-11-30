@@ -2,7 +2,6 @@ import { AccessibilityInfo, Platform, StyleSheet } from 'react-native';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { SegmentedControl } from '../SegmentedControl';
 import { haptics } from '../../../haptics';
-import { type as font } from '../../../theme/type';
 
 jest.mock('../../../haptics', () => ({ haptics: { select: jest.fn(() => Promise.resolve()) } }));
 jest.mock('@react-native-async-storage/async-storage', () =>
@@ -49,7 +48,7 @@ describe('SegmentedControl', () => {
     const text = screen.getByText('Beta');
     expect(text.props.modifiers).toContainEqual({
       $type: 'font',
-      params: [{ family: font.uiMedium, textStyle: 'body' }],
+      params: [{ weight: 'medium', textStyle: 'body' }],
     });
   });
 
@@ -65,7 +64,7 @@ describe('SegmentedControl', () => {
     expect(screen.getByTestId('swiftui-picker').props.accessibilityLabel).toBe('Mode');
   });
 
-  it('Android renders the SegmentedPill for three options with 44 pt targets', async () => {
+  it('Android renders the ChoicePill for three options with 44 pt targets', async () => {
     setOS('android');
     await render(<SegmentedControl options={three} value="a" onChange={jest.fn()} label="Mode" />);
     expect(screen.getByTestId('segmented-pill')).toBeTruthy();

@@ -1,6 +1,8 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { useJariya } from '../../theme/theme';
 import { Glass } from '../../ui/Glass';
+import { MAX_FONT_SCALE } from '../../theme/type';
 
 export interface Stat {
   figure: string;
@@ -16,7 +18,7 @@ export function StatTiles({ stats }: { stats: Stat[] }) {
         return (
           <Glass key={label} radius={16} style={styles.tile}>
             <View testID="stat-tile" accessible accessibilityLabel={`${figure} ${label}`} style={styles.inner}>
-              <Text maxFontSizeMultiplier={1.3} style={[styles.figure, { color: j.ink }]}>
+              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.figure, { color: j.ink }]}>
                 {figure}
               </Text>
               <Text style={[styles.label, { color: j.soft }]}>{label}</Text>
@@ -32,6 +34,6 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: 8 },
   tile: { flex: 1 },
   inner: { padding: 12, gap: 2 },
-  figure: { fontFamily: 'Sora-SemiBold', fontSize: 22, fontVariant: ['tabular-nums'] },
+  figure: { fontFamily: 'Fraunces-SemiBold', fontSize: 22, fontVariant: ['tabular-nums'] },
   label: { fontFamily: 'Inter-Regular', fontSize: 12, lineHeight: 16 },
 });

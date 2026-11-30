@@ -1,0 +1,10 @@
+KFGQPC Uthmanic Hafs (UthmanicHafs1Ver18.ttf)
+Copyright (2010) King Fahd Glorious Quran Printing Complex (KFGQPC), Madinah.
+
+The font is the Uthmanic Hafs face the Complex publishes for displaying the
+Madinah-mushaf text, and it is distributed freely for that purpose. This copy
+was obtained from quran.com:
+https://quran.com/fonts/quran/hafs/uthmanic_hafs/UthmanicHafs1Ver18.ttf
+
+Jariya uses it only to draw Quranic text. It is not modified, sold, or
+redistributed as a font product.

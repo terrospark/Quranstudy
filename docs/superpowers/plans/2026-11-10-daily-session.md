@@ -26,7 +26,7 @@
 
 **Copy**
 - All copy lives in `mobile/src/copy.ts`.
-- No copy says "wird".
+- No copy says "daily portion".
 
 **Formatting**
 - Never run `prettier --write` on existing files in `mobile/`.
@@ -69,7 +69,7 @@
   - `isFinished(s: Session): boolean`
 - Produces, in `steps.ts`:
   - `buildSteps(ctx: { dueCount: number; rootsAvailable: boolean }): StepKind[]`. Its order is read, review, root, reflect; `review` is left out when `dueCount === 0`, and `root` is left out when `!rootsAvailable`.
-  - `readStart(portion: WirdPortion | null, lastReaderPath: string | null): string`. It returns a reader route:
+  - `readStart(portion: DailyPortionSlice | null, lastReaderPath: string | null): string`. It returns a reader route:
     - with a portion, `/reader/C?verse=V` for the first key not in `done`, or for `keys[0]` when everything is done;
     - otherwise `lastReaderPath`;
     - otherwise `/reader/1`.
@@ -101,7 +101,7 @@
 - Consumes: `WordRoot` and `useAyahRoots` from `src/api/roots.ts`.
 - Produces:
   - `pickRootWord(words: WordRoot[], min = 3): WordRoot | null`. It returns the word whose `root.occurrences` is highest, among those with `occurrences >= min`. On a tie it takes the first in the given order. With no candidate it returns null.
-  - `useSessionRoot(portion: WirdPortion | null): { word: WordRoot | null; verseKey: string | null; isPending: boolean; unavailable: boolean }`.
+  - `useSessionRoot(portion: DailyPortionSlice | null): { word: WordRoot | null; verseKey: string | null; isPending: boolean; unavailable: boolean }`.
     - It runs `useAyahRoots` on the first up to 10 keys of `portion.keys`, using `useQueries` with the same keys and query function as `useAyahRoots`. It flattens the results in key order and picks a word.
     - `unavailable` is true when every query errored, or when there is no candidate.
     - Without a portion, it uses `useRootOfTheDay(chapterOfPath(lastReaderPath), localDate())`. That gives the first word's location, with `verseKey` taken from the location.
@@ -125,7 +125,7 @@
 - Test: `mobile/src/features/session/__tests__/sessionbar.test.tsx`
 
 **Interfaces:**
-- Consumes: Task 1, plus `useActiveLearnerId`, `useWird`, `useHifzDue`, `localDate` and `useCelebration`.
+- Consumes: Task 1, plus `useActiveLearnerId`, `useDailyPortion`, `useHifzDue`, `localDate` and `useCelebration`.
 - Produces:
   - `goNext(learnerId: string, date: string, ctx: { readRoute: string; goalMet: boolean }): void`.
     - It replaces the current screen with `routeFor(currentStep.kind)`.
@@ -217,7 +217,7 @@
 - Test: `mobile/__tests__/app/today.test.tsx`, extended. Add mocks for any new hooks to the existing mock blocks.
 
 **Interfaces:**
-- Consumes: Tasks 1 to 3, `useHifzDue`, `useWirds` (or `useWird` for the active learner), `useRootOfTheDay`, `isRootsUnavailable` and `useReaderPosition`.
+- Consumes: Tasks 1 to 3, `useHifzDue`, `useDailyPortions` (or `useDailyPortion` for the active learner), `useRootOfTheDay`, `isRootsUnavailable` and `useReaderPosition`.
 - Copy:
   - `copy.startSession` is `"Start today's session"`;
   - `copy.continueSession(i, n)` gives `Continue session · step ${i} of ${n}`;

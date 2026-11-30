@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { router } from 'expo-router';
-import { Text as RNText } from 'react-native';
+import { PixelRatio, Text as RNText } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { font } from '@expo/ui/swift-ui/modifiers';
 import { copy } from '../../../copy';
@@ -34,8 +34,16 @@ describe('swift foundation', () => {
     expect(swiftUIScreens()).toBe(true);
   });
 
-  it('swiftFont maps a type token to a custom font modifier with its size', () => {
-    expect(swiftFont('display', 22)).toEqual(font({ family: 'Fraunces-SemiBold', size: 22 }));
+  it('swiftFont maps a UI type token to its bundled English face at its size', () => {
+    jest.spyOn(PixelRatio, 'getFontScale').mockReturnValue(1);
+    expect(swiftFont('display', 22)).toEqual(font({ family: 'BricolageGrotesque-Bold', size: 22 }));
+    jest.restoreAllMocks();
+  });
+
+  it('scales SwiftUI text to the shared 200% Dynamic Type cap', () => {
+    jest.spyOn(PixelRatio, 'getFontScale').mockReturnValue(3);
+    expect(swiftFont('ui', 16)).toEqual(font({ family: 'InstrumentSans-Regular', size: 32 }));
+    jest.restoreAllMocks();
   });
 
   it('SwiftScreen draws a large native title, the trailing toolbar, the children and the bottom clearance', async () => {
@@ -60,6 +68,18 @@ describe('swift foundation', () => {
     expect(router.navigate).toHaveBeenCalledWith('/settings');
     // 76 (tab bar + pill) + 34 (home indicator) + 16
     expect(screen.getByTestId('swift-bottom-clearance').props.minLength).toBe(126);
+  });
+
+  it('SwiftScreen pushed above the tabs clears only the home indicator', async () => {
+    await render(
+      wrap(
+        <SwiftScreen title="Settings" pushed testID="screen">
+          <RNText>body</RNText>
+        </SwiftScreen>,
+      ),
+    );
+    // 34 (home indicator) + 16, without the 76 a tab screen leaves for the bar and pill
+    expect(screen.getByTestId('swift-bottom-clearance').props.minLength).toBe(50);
   });
 
   it('SwiftScreen refresh handler reaches the scroll view', async () => {

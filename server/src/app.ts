@@ -1,3 +1,6 @@
+import { childGuard } from './child/devices.js';
+import { quranLockRoutes } from './quranLock/routes.js';
+import { childDeviceRoutes, childParentRoutes } from './child/routes.js';
 import Fastify, { type FastifyInstance } from 'fastify';
 import sensible from '@fastify/sensible';
 import rateLimit from '@fastify/rate-limit';
@@ -15,14 +18,22 @@ import { publicReflectionRoutes } from './reflections/routes.js';
 import { rootsRoutes, rootsUnavailableRoutes } from './roots/routes.js';
 import type { Db } from './db/db.js';
 import { lessonProgressRoutes, publicLessonRoutes } from './lessons/routes.js';
+import { searchRoutes, type SearchRouteDeps } from './search/routes.js';
+import { loadGrammarBank, type GrammarBank, type GrammarItem } from './grammar/bank.js';
+import { createCorpusItemSource } from './grammar/corpusItems.js';
+import { createGrammarCatalog, grammarPublicRoutes } from './grammar/routes.js';
+import { loadQuranLessons } from './quranLessons/curriculum.js';
+import { quranLessonsLearnerRoutes, quranLessonsPublicRoutes } from './quranLessons/routes.js';
 
 export interface AppDeps {
   config: Config;
   /** Quran Foundation content proxy. null = credentials not configured. */
   content?: ContentRouteDeps | null;
+  /** Quran Foundation exact search proxy. null = credentials not configured. */
+  search?: SearchRouteDeps | null;
   /** User data API. null = database/auth not configured. */
   userData?: (AccountRouteDeps & { verifyToken: TokenVerifier }) | null;
-  /** Quran structure for wird portions; defaults to one backed by `content`. */
+  /** Quran structure for daily portions; defaults to one backed by `content`. */
   meta?: QuranMeta | null;
   /** Qaida lesson catalog; defaults to server/content/qaida.json. */
   catalog?: LessonCatalog;
@@ -30,6 +41,10 @@ export interface AppDeps {
   reflections?: Reflections;
   /** Word roots (imported from the Quranic Arabic Corpus). null = no database. */
   roots?: { db: Db } | null;
+  /** Hand-authored Grammar Practice bank; defaults to server/content/grammar/. */
+  grammarBank?: GrammarBank;
+  /** Source of corpus-generated Grammar Items; defaults to one backed by the roots/user database. */
+  grammarCorpus?: { get(): Promise<GrammarItem[]> };
 }
 
 export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
@@ -46,11 +61,27 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   });
 
   await app.register(sensible);
-  // Public cached reads (Quran content and roots) have their own, larger bucket: one screen can
-  // make dozens of them, and they must not lock the user out of saving progress.
+  app.addHook('onRequest', async (req, reply) => {
+    const origin = req.headers.origin;
+    if (origin) {
+      void reply.header('access-control-allow-origin', origin);
+      void reply.header('vary', 'Origin');
+    } else {
+      void reply.header('access-control-allow-origin', '*');
+    }
+    void reply.header('access-control-allow-methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
+    void reply.header('access-control-allow-headers', 'Authorization, Content-Type, Accept');
+    if (req.method === 'OPTIONS') {
+      return reply.status(204).send();
+    }
+  });
+  // Public reads (Quran content, search and roots) have their own, larger bucket: one screen can
+  // make several requests, and they must not lock the user out of saving progress.
   const isCachedRead = (req: { method: string; url: string }) =>
     req.method === 'GET' &&
-    (req.url.startsWith('/v1/content/') || req.url.startsWith('/v1/roots/'));
+    (req.url.startsWith('/v1/content/') ||
+      req.url.startsWith('/v1/search') ||
+      req.url.startsWith('/v1/roots/'));
   await app.register(rateLimit, {
     max: config.RATE_LIMIT_PER_MINUTE,
     timeWindow: '1 minute',
@@ -68,22 +99,30 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     415: 'unsupported_media_type',
     429: 'too_many_requests',
   };
-  app.setErrorHandler((err: { statusCode?: number; message: string }, req, reply) => {
-    const pgErr = pgErrorStatus(err);
-    if (pgErr) {
-      return reply.status(pgErr.status).send({
-        error: { code: pgErr.code, message: pgErr.status === 403 ? 'Not allowed' : 'Invalid data' },
+  app.setErrorHandler(
+    (err: { statusCode?: number; message: string; errorCode?: string }, req, reply) => {
+      const pgErr = pgErrorStatus(err);
+      if (pgErr) {
+        return reply.status(pgErr.status).send({
+          error: {
+            code: pgErr.code,
+            message: pgErr.status === 403 ? 'Not allowed' : 'Invalid data',
+          },
+        });
+      }
+      const status = err.statusCode && err.statusCode >= 400 ? err.statusCode : 500;
+      if (status >= 500) req.log.error({ err }, 'request failed');
+      return reply.status(status).send({
+        error: {
+          code:
+            err.errorCode ??
+            codeForStatus[status] ??
+            (status >= 500 ? 'internal_error' : 'bad_request'),
+          message: status >= 500 ? 'Something went wrong' : err.message,
+        },
       });
-    }
-    const status = err.statusCode && err.statusCode >= 400 ? err.statusCode : 500;
-    if (status >= 500) req.log.error({ err }, 'request failed');
-    return reply.status(status).send({
-      error: {
-        code: codeForStatus[status] ?? (status >= 500 ? 'internal_error' : 'bad_request'),
-        message: status >= 500 ? 'Something went wrong' : err.message,
-      },
-    });
-  });
+    },
+  );
 
   app.get('/health', async () => ({ status: 'ok' }));
 
@@ -104,6 +143,14 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     { prefix: '/v1/content' },
   );
 
+  await app.register(
+    async (scope) => {
+      await scope.register(rateLimit, cachedReadLimit);
+      await searchRoutes(scope, deps.search);
+    },
+    { prefix: '/v1/search' },
+  );
+
   const roots = deps.roots;
   await app.register(
     async (scope) => {
@@ -117,6 +164,16 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   const catalog = deps.catalog ?? loadCatalog();
   await app.register(async (scope) => publicLessonRoutes(scope, catalog), { prefix: '/v1' });
 
+  const corpusDb = deps.userData?.db ?? deps.roots?.db;
+  const grammar = createGrammarCatalog(
+    deps.grammarBank ?? loadGrammarBank(),
+    deps.grammarCorpus ??
+      (corpusDb ? createCorpusItemSource(corpusDb, app.log) : { get: async () => [] }),
+  );
+  await app.register(async (scope) => grammarPublicRoutes(scope, grammar, corpusDb ?? undefined), { prefix: '/v1' });
+  const quranLessons = loadQuranLessons();
+  await app.register(async (scope) => quranLessonsPublicRoutes(scope, quranLessons), { prefix: '/v1' });
+
   const reflections = deps.reflections ?? loadReflections();
   await app.register(async (scope) => publicReflectionRoutes(scope, reflections), {
     prefix: '/v1',
@@ -126,25 +183,36 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   if (userData) {
     await app.register(async (scope) => consentConfirmRoute(scope, userData), { prefix: '/v1' });
     await app.register(
+      async (scope) =>
+        childDeviceRoutes(scope, {
+          db: userData.db,
+          authAdmin: userData.authAdmin,
+          now: userData.now,
+          signedIn: false,
+        }),
+      { prefix: '/v1' },
+    );
+    await app.register(
       async (scope) => {
         requireAuth(scope, userData.verifyToken);
+        scope.decorateRequest('child', null);
+        scope.addHook('preHandler', childGuard(userData.db, userData.now ?? (() => new Date())));
+        await childParentRoutes(scope, userData);
+        await childDeviceRoutes(scope, { ...userData, signedIn: true });
         await accountRoutes(scope, userData);
+        await quranLockRoutes(scope, userData);
         await progressRoutes(scope, {
           ...userData,
           meta: deps.meta ?? (content ? createQuranMeta(content) : null),
+          grammar,
         });
         await lessonProgressRoutes(scope, { db: userData.db, catalog });
+        await quranLessonsLearnerRoutes(scope, { db: userData.db, curriculum: quranLessons, grammar });
       },
       { prefix: '/v1' },
     );
   } else {
-    for (const path of [
-      '/v1/me',
-      '/v1/me/*',
-      '/v1/learners',
-      '/v1/learners/*',
-      '/v1/consent/*',
-    ]) {
+    for (const path of ['/v1/me', '/v1/me/*', '/v1/learners', '/v1/learners/*', '/v1/consent/*']) {
       app.all(path, async (_req, reply) =>
         reply.status(503).send({
           error: { code: 'accounts_not_configured', message: 'Accounts are not configured' },

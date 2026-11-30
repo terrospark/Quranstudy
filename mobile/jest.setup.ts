@@ -41,6 +41,7 @@ jest.mock('@expo/ui/swift-ui', () => {
           testID: props.testID,
           accessibilityLabel: label,
           accessible: label ? true : undefined,
+          accessibilityElementsHidden: mod(props, 'accessibilityHidden')?.params?.[0] === true ? true : undefined,
           modifiers: props.modifiers,
           minLength: props.minLength,
           alignment: props.alignment,
@@ -213,6 +214,7 @@ jest.mock('@expo/ui/swift-ui', () => {
     VStack: view('VStack'),
     HStack: view('HStack'),
     ZStack: view('ZStack'),
+    Background: Object.assign(view('Background'), { Content: view('Background.Content') }),
     ScrollView: view('ScrollView'),
     Spacer: view('Spacer'),
     Section: view('Section'),
@@ -239,6 +241,11 @@ jest.mock('@expo/ui/swift-ui/modifiers', () => {
       get: (target, name) => {
         if (name === 'tag') return (value: unknown) => ({ $type: 'tag', value });
         if (name === 'shapes') return { rectangle: () => ({ $type: 'rectangle' }), roundedRectangle: (p: unknown) => ({ $type: 'roundedRectangle', p }) };
+        // Animation factories return an opaque descriptor consumed by the `animation` modifier.
+        if (name === 'Animation') {
+          const factory = (kind: string) => (params?: unknown) => ({ $type: 'animationPreset', kind, params });
+          return { spring: factory('spring'), snappy: factory('snappy'), smooth: factory('smooth'), easeInOut: factory('easeInOut'), default: { $type: 'animationPreset', kind: 'default' } };
+        }
         if (typeof name !== 'string' || name in target) return Reflect.get(target, name);
         return modifier(name);
       },
@@ -277,3 +284,65 @@ jest.mock('expo-glass-effect', () => {
     isLiquidGlassAvailable: jest.fn(() => false),
   };
 });
+
+jest.mock('expo-notifications', () => ({
+  SchedulableTriggerInputTypes: { DATE: 'date' },
+  getAllScheduledNotificationsAsync: jest.fn().mockResolvedValue([]),
+  cancelScheduledNotificationAsync: jest.fn().mockResolvedValue(undefined),
+  getPermissionsAsync: jest.fn().mockResolvedValue({ granted: true }),
+  requestPermissionsAsync: jest.fn().mockResolvedValue({ granted: true }),
+  scheduleNotificationAsync: jest.fn().mockResolvedValue('scheduled-id'),
+}));
+
+jest.mock('expo-speech-recognition', () => ({
+  ExpoSpeechRecognitionModule: {
+    abort: jest.fn(),
+    requestPermissionsAsync: jest.fn().mockResolvedValue({ granted: true }),
+    start: jest.fn(),
+    stop: jest.fn(),
+  },
+  useSpeechRecognitionEvent: jest.fn(),
+}));
+
+// The player looks up the reciter's basmala before a surah starts; tests do not play it unless they say so.
+jest.mock('./src/audio/bismillah', () => ({
+  bismillahCached: () => null,
+  bismillahFor: async () => null,
+}));
+
+jest.mock('react-native-gesture-handler', () => {
+  const React = jest.requireActual('react');
+  const { View } = jest.requireActual('react-native');
+  const makeGesture = () => {
+    const proxy: Record<string, any> = new Proxy(
+      {},
+      {
+        get(_target, prop) {
+          if (prop === 'then' || prop === Symbol.toPrimitive) return undefined;
+          return () => proxy;
+        },
+      },
+    );
+    return proxy;
+  };
+  return {
+    GestureHandlerRootView: ({ children, ...props }: { children?: React.ReactNode }) =>
+      React.createElement(View, props, children),
+    GestureDetector: ({ children }: { children?: React.ReactNode }) =>
+      React.createElement(React.Fragment, null, children),
+    Gesture: {
+      Pinch: makeGesture,
+      Pan: makeGesture,
+      Tap: makeGesture,
+      Simultaneous: (..._args: unknown[]) => makeGesture(),
+      Race: (..._args: unknown[]) => makeGesture(),
+      Exclusive: (..._args: unknown[]) => makeGesture(),
+    },
+  };
+});
+
+// Stores persisted with zustand (e.g. the Interface Language) load through `copy`, so every
+// test needs AsyncStorage. Tests that mock it themselves still win.
+jest.mock('@react-native-async-storage/async-storage', () =>
+  jest.requireActual('@react-native-async-storage/async-storage/jest/async-storage-mock'),
+);

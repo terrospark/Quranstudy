@@ -6,9 +6,11 @@ import { usePlayRange } from '../../../state/playRange';
 import { MapSheetSwift } from '../swift/MapSheetSwift';
 import { SurahInfoSheetSwift } from '../swift/SurahInfoSheetSwift';
 
+import { useStartPortionHere } from '../../river/useStartPortionHere';
 jest.mock('expo-router', () => ({ router: { push: jest.fn(), back: jest.fn(), replace: jest.fn() } }));
 jest.mock('../../../haptics', () => ({ haptics: { select: jest.fn() } }));
 jest.mock('../../../api/queries', () => ({ useChapters: jest.fn(), useJuzs: jest.fn() }));
+jest.mock('../../river/useStartPortionHere', () => ({ useStartPortionHere: jest.fn(() => null) }));
 jest.mock('@react-native-async-storage/async-storage', () =>
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
@@ -79,7 +81,16 @@ describe('MapSheetSwift', () => {
 describe('SurahInfoSheetSwift', () => {
   it('shows the names, the verse count and where it was revealed', async () => {
     await render(<SurahInfoSheetSwift chapterId={2} />);
-    for (const t of ['Al-Baqarah', 'T', 'س', '3 verses', 'Makkah']) expect(screen.getByText(t)).toBeTruthy();
+    for (const t of ['Al-Baqarah', 'T', 'س', '3 ayat', 'Makkah']) expect(screen.getByText(t)).toBeTruthy();
+  });
+
+  it('offers to start the Daily Portion at this surah', async () => {
+    const start = jest.fn();
+    (useStartPortionHere as jest.Mock).mockReturnValue({ label: 'Start my Daily Portion here', done: false, start });
+    await render(<SurahInfoSheetSwift chapterId={2} />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Start my Daily Portion here' }));
+    expect(start).toHaveBeenCalledTimes(1);
+    (useStartPortionHere as jest.Mock).mockReturnValue(null);
   });
 
   it('is empty for a surah it does not know', async () => {

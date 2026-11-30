@@ -40,7 +40,7 @@ beforeEach(() => {
   failing = false;
   refetch.mockClear();
   (useChapters as jest.Mock).mockReturnValue({
-    data: Object.entries(counts).map(([id, n]) => ({ id: Number(id), versesCount: n })),
+    data: Object.entries(counts).map(([id, n]) => ({ id: Number(id), versesCount: n, nameSimple: `Surah ${id}`, nameArabic: 'سورة', translatedName: '' })),
   });
   (useTafsir as jest.Mock).mockImplementation((level: string, key: string) =>
     failing
@@ -62,20 +62,39 @@ describe('step', () => {
 });
 
 describe('TafsirSheet', () => {
+  it('reads an Arabic tafsir when its book is chosen', async () => {
+    await render(<TafsirSheet verseKey="2:3" level="simple" />);
+    await fireEvent.press(screen.getByTestId('tafsir-book-ar-moderate'));
+    expect(useTafsir).toHaveBeenLastCalledWith('moderate', '2:3', true, 'ar');
+  });
+
+  it('jumps to another surah and ayah from the picker', async () => {
+    await render(<TafsirSheet verseKey="2:3" level="simple" />);
+    expect(screen.getByText('Surah 2 · 2:2–5', { includeHiddenElements: true })).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('tafsir-choose-ayah'));
+    await fireEvent.changeText(screen.getByLabelText('Find a surah'), '3');
+    expect(screen.queryByLabelText('1. Surah 1')).toBeNull();
+    await fireEvent.press(screen.getByLabelText('3. Surah 3'));
+    await fireEvent.press(screen.getByLabelText('Ayah 7'));
+    expect(useTafsir).toHaveBeenLastCalledWith('simple', '3:7', true, expect.any(String));
+    expect(screen.getByText('Ayah 3:7')).toBeTruthy();
+  });
+
   it('shows the source, the covered range and the passage with Arabic', async () => {
     await render(<TafsirSheet verseKey="2:3" level="simple" />);
     expect(screen.getByText('Tafsir')).toBeTruthy();
-    expect(screen.getByText('Tazkirul Quran')).toBeTruthy();
-    expect(screen.getByText('Ayahs 2:2–5')).toBeTruthy();
+    // Named once on its book card and once over the passage.
+    expect(screen.getAllByText('Tazkirul Quran')).toHaveLength(2);
+    expect(screen.getByText('Ayat 2:2–5')).toBeTruthy();
     expect(screen.getByText('simple on 2:3')).toBeTruthy();
     expect(screen.getByText('الَّذِينَ يُؤْمِنُونَ')).toBeTruthy();
   });
 
-  it('changes depth with the segmented control', async () => {
+  it('changes the tafsir book with its card', async () => {
     await render(<TafsirSheet verseKey="2:3" level="simple" />);
-    await fireEvent.press(screen.getByRole('radio', { name: 'Detailed' }));
+    await fireEvent.press(screen.getByTestId('tafsir-book-en-detailed'));
     expect(useTafsir).toHaveBeenLastCalledWith('detailed', '2:3', true, 'en');
-    expect(screen.getByText('Ibn Kathir (Abridged)')).toBeTruthy();
+    expect(screen.getAllByText('Ibn Kathir (Abridged)')).toHaveLength(2);
     expect(screen.getByText('Ayah 2:3')).toBeTruthy();
   });
 
@@ -84,7 +103,7 @@ describe('TafsirSheet', () => {
     usePlayer.setState({ playing: false });
     await render(<TafsirSheet verseKey="2:3" level="simple" />);
     await fireEvent.press(screen.getByLabelText('Listen'));
-    await fireEvent.press(screen.getByRole('radio', { name: 'Detailed' }));
+    await fireEvent.press(screen.getByTestId('tafsir-book-en-detailed'));
     expect(Speech.stop).toHaveBeenCalled();
   });
 
@@ -106,7 +125,7 @@ describe('TafsirSheet', () => {
     await fireEvent.press(screen.getByLabelText('Next ayah'));
     expect(screen.getByText('Ayah 2:6')).toBeTruthy();
     await fireEvent.press(screen.getByLabelText('Previous ayah'));
-    expect(screen.getByText('Ayahs 2:2–5')).toBeTruthy();
+    expect(screen.getByText('Ayat 2:2–5')).toBeTruthy();
     await fireEvent.press(screen.getByLabelText('Previous ayah'));
     expect(screen.getByText('Ayah 2:1')).toBeTruthy();
   });
@@ -114,7 +133,7 @@ describe('TafsirSheet', () => {
   it('offers a calm retry when the content service is down', async () => {
     failing = true;
     await render(<TafsirSheet verseKey="2:3" level="moderate" />);
-    expect(screen.getByText('Quran content is temporarily unavailable')).toBeTruthy();
+    expect(screen.getByText("Couldn't load the tafsir. Check your connection.")).toBeTruthy();
     await fireEvent.press(screen.getByText('Try again'));
     expect(refetch).toHaveBeenCalled();
   });
@@ -153,16 +172,25 @@ describe('TafsirSheet', () => {
     expect(screen.getByRole('radio', { name: 'Paper' })).toBeTruthy();
     expect(screen.getByRole('radio', { name: 'English' })).toBeTruthy();
     expect(screen.getByRole('radio', { name: 'العربية' })).toBeTruthy();
-    expect(screen.getByRole('radio', { name: 'اردو' })).toBeTruthy();
   });
 
   it('fetches the selected language and speaks with its language code', async () => {
     (Speech.speak as jest.Mock).mockClear();
     await render(<TafsirSheet verseKey="2:3" level="simple" />);
     await fireEvent.press(screen.getByLabelText('Reading controls'));
-    await fireEvent.press(screen.getByRole('radio', { name: 'اردو' }));
-    expect(useTafsir).toHaveBeenLastCalledWith('simple', '2:3', true, 'ur');
+    await fireEvent.press(screen.getByRole('radio', { name: 'العربية' }));
+    expect(useTafsir).toHaveBeenLastCalledWith('simple', '2:3', true, 'ar');
     await fireEvent.press(screen.getByLabelText('Listen'));
-    expect(Speech.speak).toHaveBeenCalledWith('simple on 2:3', expect.objectContaining({ language: 'ur' }));
+    expect(Speech.speak).toHaveBeenCalledWith('simple on 2:3', expect.objectContaining({ language: 'ar' }));
+  });
+
+  it('toggles full screen mode on and off without losing the current passage', async () => {
+    await render(<TafsirSheet verseKey="2:3" level="simple" />);
+    expect(screen.queryByTestId('tafsir-fullscreen-modal')).toBeNull();
+    await fireEvent.press(screen.getByLabelText('Full screen'));
+    expect(screen.getByTestId('tafsir-fullscreen-modal')).toBeTruthy();
+    expect(screen.getByText('simple on 2:3')).toBeTruthy();
+    await fireEvent.press(screen.getByLabelText('Exit full screen'));
+    expect(screen.queryByTestId('tafsir-fullscreen-modal')).toBeNull();
   });
 });

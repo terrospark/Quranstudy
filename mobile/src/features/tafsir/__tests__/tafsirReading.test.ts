@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useTafsirReading } from '../../../state/tafsirReading';
+import { mergeTafsirReading, useTafsirReading } from '../../../state/tafsirReading';
 import { chunkTafsirBlocks, readingTime, tafsirBlocks } from '../tafsirBlocks';
 
 jest.mock('@react-native-async-storage/async-storage', () =>
@@ -17,13 +17,18 @@ describe('tafsir reading preferences', () => {
     expect(useTafsirReading.getState()).toMatchObject({ size: 1, style: 'classic', showArabic: true, language: 'en' });
     useTafsirReading.getState().setStyle('easy');
     useTafsirReading.getState().setShowArabic(false);
-    useTafsirReading.getState().setLanguage('ur');
+    useTafsirReading.getState().setLanguage('ar');
     useTafsirReading.getState().setSize(1.3);
     await new Promise((resolve) => setTimeout(resolve, 0));
     const saved = await AsyncStorage.getItem('jariya.tafsir-reading');
     expect(saved).toContain('"style":"easy"');
     expect(saved).toContain('"showArabic":false');
-    expect(saved).toContain('"language":"ur"');
+    expect(saved).toContain('"language":"ar"');
+  });
+
+  it('falls back to English when an old saved Urdu language is loaded', () => {
+    const current = useTafsirReading.getState();
+    expect(mergeTafsirReading({ language: 'ur' }, current).language).toBe('en');
   });
 
   it('clamps size to the supported range and keeps one-decimal steps', () => {

@@ -1,0 +1,907 @@
+import { router } from 'expo-router';
+import { Fragment, forwardRef, memo, useCallback, useEffect, useImperativeHandle, useMemo, useRef } from 'react';
+import {
+  FlatList,
+  PixelRatio,
+  Platform,
+  StyleSheet,
+  View,
+  useWindowDimensions,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
+} from 'react-native';
+import { AccessibleText as Text } from '../../ui/AccessibleText';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import type { Chapter, Verse } from '../../api/types';
+import { prefetchAdjacentPages, useChapters, useVersesByPage, versesByPageQuery } from '../../api/queries';
+import { queryClient } from '../../api/queryClient';
+import { haptics } from '../../haptics';
+import type { TafsirReadingStyle } from '../../theme/readingStyles';
+import { wordGeometry, snapMushafTypeScale } from './geometry';
+import { useFollowPause } from './followPause';
+import { useFollowedVerseKey, useRecitedVerseKey } from './recitation';
+import { useWordPalette, type Highlight } from './wordPaint';
+import {
+  chapterIdOf,
+  groupMushafPages,
+  lineStartsSurah,
+  type MushafPage,
+} from './mushafPages';
+import {
+  MushafLine,
+  MushafPageFooter,
+  MushafPageLayoutProvider,
+  useMushafLayout,
+  uthmanicHafsText,
+  type MushafMarkStyles,
+} from './MushafLines';
+import { MushafWidthCalibrator } from './MushafWidthCalibrator';
+import { SurahBanner } from './SurahBanner';
+import {
+  MUSHAF_CHROME,
+  MUSHAF_CHROME_MAX_FONT_SCALE,
+  mushafChromeHeight,
+  mushafPageColumn,
+  type MushafPageFit,
+} from './mushafLayout';
+import { useMushafHighlights } from './mushafHighlights';
+import { getMushafStyle } from './mushafStyles';
+import { prefetchQcfFonts, useQcfPageFont } from './qcfFont';
+import { mushafFace } from './script';
+import {
+  INDOPAK_16_EDITION,
+  MADANI_EDITION,
+  convertPage,
+  mushafEdition,
+  pageForLocation,
+  pageForVerseKey,
+  type MushafEdition,
+  type MushafEditionId,
+} from './mushafEditions';
+import { useReaderSettings, type HighlightStyle, type Script } from './readerSettings';
+import { useBookmarks } from '../../state/bookmarks';
+import { ayahBand, type AyahPress } from './freeroam/ayahBand';
+
+interface MushafPagerProps {
+  chapter: number;
+  meta: Chapter | undefined;
+  /** The opened chapter's verses, for following the recitation and initialVerse resolution. */
+  verses: readonly Verse[];
+  initialVerse?: number;
+  /** Printed page to open at; takes precedence over the verse's own page. */
+  initialPage?: number;
+  /** The printed Mushaf `initialPage` is numbered in; absent means the Madani print. */
+  initialPrint?: MushafEditionId;
+  /** Called with the printed page the reader turns to. */
+  onPageChange?: (page: number) => void;
+  fontScale: number;
+  script: Script;
+  tajweed: boolean;
+  readerStyle: TafsirReadingStyle;
+  highlightStyle: HighlightStyle;
+  fadeMs: number;
+  showBismillah: boolean;
+  startingVerseKey: string | null;
+  translationId?: number;
+  /** Space above the page (safe-area top). */
+  top: number;
+  /** Space below the page (safe-area bottom). */
+  bottom: number;
+}
+
+/** Opens a printed page in the book. */
+export interface MushafPagerHandle {
+  goToPage: (page: number) => void;
+}
+
+/** The Madinah Mushaf has 604 printed pages; page numbers are fixed, not computed. */
+export const MUSHAF_PAGE_COUNT = MADANI_EDITION.pageCount;
+const pageNumbersFor = (edition: MushafEdition) => Array.from({ length: edition.pageCount }, (_, index) => index + 1);
+/** Two-up spreads: each item is a spread number holding pages 2n-1 and 2n. */
+const spreadsFor = (edition: MushafEdition) => Array.from({ length: Math.ceil(edition.pageCount / 2) }, (_, index) => index + 1);
+const PAGES_BY_EDITION = new Map<MushafEditionId, { pages: number[]; spreads: number[] }>(
+  [MADANI_EDITION, INDOPAK_16_EDITION].map((edition) => [edition.id, { pages: pageNumbersFor(edition), spreads: spreadsFor(edition) }]),
+);
+export const PAGE_NUMBERS = PAGES_BY_EDITION.get('madani')!.pages;
+/** A tablet or desktop window shows the book open at two pages; phones in landscape stay single-page. */
+export const TWO_UP_MIN_WIDTH = 700;
+export const TWO_UP_MIN_HEIGHT = 520;
+const SKELETON_ROWS = Array.from({ length: 13 }, (_, i) => i);
+
+export function emptyPage(pageNumber: number): MushafPage {
+  return { pageNumber, juzNumber: 0, hizbNumber: 0, lines: [], verseKeys: [], chapterIds: [], firstVerseNumber: 0 };
+}
+
+/**
+ * The Mushaf as a book: one printed page per screen, swiped smoothly to advance.
+ * Pages and KFGQPC QCF V2 page fonts are prefetched ahead of swipes so every page turn feels
+ * instant and tactile.
+ */
+export const MushafPager = forwardRef<MushafPagerHandle, MushafPagerProps>(function MushafPager(props, ref) {
+  const {
+    chapter,
+    meta,
+    verses,
+    initialVerse,
+    initialPage: requestedPage,
+    initialPrint,
+    onPageChange,
+    script,
+    fontScale,
+    tajweed,
+    showBismillah,
+    translationId = 20,
+    top,
+    bottom,
+    ...rest
+  } = props;
+  const { width, height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const chapters = useChapters()?.data;
+  // Each script is read from its own printed Mushaf: IndoPak has its own 16-line, 548-page print.
+  // Page numbers inside the pager (and reported by onPageChange) are that print's; links and
+  // bookmarks outside the reader always carry Madani page numbers.
+  const edition = mushafEdition(script);
+  const { pages: pageNumbers, spreads } = PAGES_BY_EDITION.get(edition.id)!;
+  const pageCount = edition.pageCount;
+  const pageOfVerse = useMemo(
+    () => new Map(verses.map((verse) => [
+      verse.verseKey,
+      edition.id === 'madani' ? verse.pageNumber : pageForVerseKey(edition, verse.verseKey),
+    ])),
+    [edition, verses],
+  );
+  const initialPage = useMemo(() => {
+    if (requestedPage && requestedPage >= 1) {
+      const from = initialPrint === 'indopak16' ? INDOPAK_16_EDITION : MADANI_EDITION;
+      return convertPage(from, edition, requestedPage);
+    }
+    if (initialVerse) {
+      const match = verses.find((verse) => verse.verseNumber === initialVerse);
+      if (match) return pageOfVerse.get(match.verseKey) ?? 1;
+      if (edition.id !== 'madani') return pageForLocation(edition, chapter, initialVerse);
+    }
+    if (edition.id !== 'madani') return edition.chapterStartPages[chapter - 1] ?? 1;
+    return meta?.firstPage ?? 1;
+  }, [chapter, edition, initialPrint, initialVerse, meta?.firstPage, pageOfVerse, requestedPage, verses]);
+  const isLandscape = width > height;
+  const twoUp = isLandscape && width >= TWO_UP_MIN_WIDTH && height >= TWO_UP_MIN_HEIGHT;
+  const isCompactLandscape = isLandscape && height < 500;
+  const pageWidth = twoUp ? Math.floor(width / 2) : width;
+  // On phones rotated to landscape, keep single-page text clear of the camera notch / Dynamic Island.
+  const horizontalInset = twoUp ? 0 : Math.max(insets.left, insets.right);
+  const spreadIndex = useCallback(
+    (page: number) => Math.max(0, Math.min((twoUp ? spreads.length : pageCount) - 1, twoUp ? Math.floor((page - 1) / 2) : page - 1)),
+    [pageCount, spreads.length, twoUp],
+  );
+  const currentPageRef = useRef(initialPage);
+  // Switching to or from IndoPak keeps the reader on the same words: the open page is mapped to the
+  // page of the new print that starts with the same word. Done during render so the remounted list
+  // opens at the mapped page.
+  const editionRef = useRef(edition);
+  if (editionRef.current.id !== edition.id) {
+    currentPageRef.current = convertPage(editionRef.current, edition, currentPageRef.current);
+    editionRef.current = edition;
+  }
+  const initialIndex = spreadIndex(currentPageRef.current);
+  const indexRef = useRef(initialIndex);
+  const listRef = useRef<FlatList<number>>(null);
+  const prevGeometryRef = useRef({ width, twoUp });
+
+  const warmNeighbours = useCallback(
+    (page: number) => {
+      if (typeof prefetchAdjacentPages === 'function') prefetchAdjacentPages(page, translationId, edition);
+      if (script === 'uthmani' && !tajweed) prefetchQcfFonts(page);
+    },
+    [edition, script, tajweed, translationId],
+  );
+
+  const jumpToPage = useCallback(
+    (page: number) => {
+      const clampedPage = Math.max(1, Math.min(pageCount, page));
+      const target = spreadIndex(clampedPage);
+      currentPageRef.current = clampedPage;
+      indexRef.current = target;
+      onPageChange?.(clampedPage);
+      warmNeighbours(clampedPage);
+      listRef.current?.scrollToIndex({ index: target, animated: true });
+    },
+    [onPageChange, pageCount, spreadIndex, warmNeighbours],
+  );
+  useImperativeHandle(ref, () => ({ goToPage: jumpToPage }), [jumpToPage]);
+
+  // Keep the open printed page anchored when the device rotates or resizes (iPad Split View / Stage Manager).
+  useEffect(() => {
+    const prev = prevGeometryRef.current;
+    if (prev.width === width && prev.twoUp === twoUp) return;
+    prevGeometryRef.current = { width, twoUp };
+    const target = spreadIndex(currentPageRef.current);
+    indexRef.current = target;
+    listRef.current?.scrollToOffset({ offset: target * width, animated: false });
+  }, [spreadIndex, twoUp, width]);
+
+  const registeredPages = useRef(new Map<string, number>());
+  const onRegisterVerses = useCallback((pageNum: number, loaded: readonly Verse[]) => {
+    for (const v of loaded) {
+      registeredPages.current.set(v.verseKey, pageNum);
+    }
+  }, []);
+
+  // Report the page we opened at and immediately prefetch adjacent pages & QCF V2 fonts. After a
+  // switch to or from IndoPak, report the mapped page instead of jumping back to the opening page.
+  const reportedEditionRef = useRef(edition.id);
+  useEffect(() => {
+    if (reportedEditionRef.current !== edition.id) {
+      reportedEditionRef.current = edition.id;
+      registeredPages.current.clear();
+    } else {
+      currentPageRef.current = initialPage;
+    }
+    indexRef.current = spreadIndex(currentPageRef.current);
+    onPageChange?.(currentPageRef.current);
+    warmNeighbours(currentPageRef.current);
+  }, [edition.id, initialPage, onPageChange, spreadIndex, warmNeighbours]);
+
+  const playingVerse = useFollowedVerseKey();
+
+  const maxLines = edition.gridLines;
+
+  // Full-bleed page height minus only the slim page chrome and footer bar (compact in phone landscape).
+  const chromeAllowance = mushafChromeHeight(isCompactLandscape);
+  const blockHeight = useMemo(
+    () => Math.max(0, height - top - bottom - chromeAllowance),
+    [bottom, chromeAllowance, height, top],
+  );
+
+  const pageFontScale = useMemo(() => {
+    const geometry = wordGeometry(1, PixelRatio.getFontScale(), script, false);
+    const face = mushafFace(script);
+    const lineHeight = geometry.arabicFont * face.lineRatio;
+    const verticalFit = Math.min(1, blockHeight / Math.max(1, maxLines * lineHeight));
+    return snapMushafTypeScale(fontScale * Math.max(verticalFit, 0.55));
+  }, [blockHeight, fontScale, maxLines, script]);
+
+  // Turn to the page the recitation reaches, unless the reader is already there or just turned
+  // a page by hand: the next ayah after the pause brings the book back.
+  const pause = useFollowPause();
+  useEffect(() => {
+    if (!playingVerse || pause.paused()) return;
+    let page = pageOfVerse.get(playingVerse) ?? registeredPages.current.get(playingVerse);
+    if (!page) {
+      const current = twoUp ? indexRef.current * 2 + 1 : indexRef.current + 1;
+      const candidates = [current, current + 1, current + 2, current - 1];
+      for (const p of candidates) {
+        if (p < 1 || p > pageCount) continue;
+        const cached = queryClient.getQueryData<Verse[]>(versesByPageQuery(p, translationId, edition).queryKey);
+        if (cached?.some((v) => v.verseKey === playingVerse)) {
+          page = p;
+          break;
+        }
+      }
+    }
+    if (!page) return;
+    const target = spreadIndex(page);
+    if (target === indexRef.current) return;
+    indexRef.current = target;
+    onPageChange?.(page);
+    warmNeighbours(page);
+    listRef.current?.scrollToIndex({ index: target, animated: true });
+    void haptics.tick();
+  }, [edition, onPageChange, pageCount, pageOfVerse, playingVerse, spreadIndex, translationId, twoUp, warmNeighbours, pause]);
+
+  const onMomentumScrollEnd = useCallback(
+    (event: NativeSyntheticEvent<NativeScrollEvent>) => {
+      const next = Math.round(event.nativeEvent.contentOffset.x / width);
+      const clamped = Math.max(0, Math.min(spreadIndex(pageCount), next));
+      if (clamped !== indexRef.current) {
+        void haptics.tick();
+      }
+      indexRef.current = clamped;
+      const settledPage = twoUp ? clamped * 2 + 1 : clamped + 1;
+      currentPageRef.current = settledPage;
+      onPageChange?.(settledPage);
+      warmNeighbours(settledPage);
+    },
+    [onPageChange, pageCount, spreadIndex, twoUp, warmNeighbours, width],
+  );
+
+  // A stable renderItem keeps FlatList from remounting every page on each parent render.
+  const {
+    readerStyle, highlightStyle, fadeMs, startingVerseKey,
+  } = rest as PageSlotProps;
+  const renderItem = useCallback(
+    ({ item }: { item: number }) => {
+      const slot = (pageNumber: number) => (
+        <MushafPageSlot
+          pageNumber={pageNumber}
+          translationId={translationId}
+          onRegisterVerses={onRegisterVerses}
+          width={pageWidth}
+          horizontalInset={horizontalInset}
+          chapter={chapter}
+          chapters={chapters}
+          meta={meta}
+          fontScale={pageFontScale}
+          script={script}
+          tajweed={tajweed}
+          showBismillah={showBismillah}
+          top={top}
+          bottom={bottom}
+          blockHeight={blockHeight}
+          compact={isCompactLandscape}
+          twoUp={twoUp}
+          readerStyle={readerStyle}
+          highlightStyle={highlightStyle}
+          fadeMs={fadeMs}
+          startingVerseKey={startingVerseKey}
+        />
+      );
+      return twoUp ? (
+        // Book order: the odd page sits on the right, as in an open printed Mushaf.
+        <View style={[styles.spread, { width }]}>
+          {slot(item * 2 - 1)}
+          {slot(item * 2)}
+        </View>
+      ) : slot(item);
+    },
+    [blockHeight, bottom, chapter, chapters, fadeMs, highlightStyle, horizontalInset, isCompactLandscape, meta, onRegisterVerses, pageFontScale,
+      pageWidth, readerStyle, script, showBismillah, startingVerseKey, tajweed, top,
+      translationId, twoUp, width],
+  );
+
+  // Desktop: the arrows turn pages. Arabic reads right to left, so left advances.
+  useEffect(() => {
+    if (Platform.OS !== 'web') return;
+    const win = globalThis as unknown as {
+      addEventListener?: (type: string, listener: (event: { key?: string; target?: { tagName?: string } }) => void) => void;
+      removeEventListener?: (type: string, listener: (event: { key?: string; target?: { tagName?: string } }) => void) => void;
+    };
+    if (!win.addEventListener) return;
+    const onKey = (event: { key?: string; target?: { tagName?: string } }) => {
+      if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+      if (event.target?.tagName && /^(INPUT|TEXTAREA|SELECT)$/.test(event.target.tagName)) return;
+      const delta = event.key === 'ArrowLeft' ? 1 : -1;
+      const next = Math.max(0, Math.min(spreadIndex(pageCount), indexRef.current + delta));
+      if (next === indexRef.current) return;
+      jumpToPage(twoUp ? next * 2 + 1 : next + 1);
+    };
+    win.addEventListener('keydown', onKey);
+    return () => win.removeEventListener?.('keydown', onKey);
+  }, [jumpToPage, pageCount, spreadIndex, twoUp]);
+
+  return (
+    <View style={styles.pagerRoot}>
+      <MushafWidthCalibrator family={mushafFace(script).family} />
+      <FlatList
+        key={`${edition.id}-${twoUp ? 'two-up' : 'one-up'}`}
+        ref={listRef}
+        testID="mushaf-pager"
+        style={styles.pager}
+        horizontal
+        pagingEnabled
+        decelerationRate="fast"
+        data={twoUp ? spreads : pageNumbers}
+        keyExtractor={(item) => String(item)}
+        getItemLayout={(_, index) => ({ length: width, offset: width * index, index })}
+        initialScrollIndex={initialIndex > 0 ? initialIndex : undefined}
+        initialNumToRender={1}
+        maxToRenderPerBatch={1}
+        windowSize={3}
+        removeClippedSubviews={Platform.OS === 'android'}
+        onScrollBeginDrag={pause.note}
+        onMomentumScrollEnd={onMomentumScrollEnd}
+        showsHorizontalScrollIndicator={false}
+        renderItem={renderItem}
+      />
+    </View>
+  );
+});
+
+interface PageSlotProps extends Omit<PageViewProps, 'page' | 'isLoading'> {
+  pageNumber: number;
+  translationId: number;
+  onRegisterVerses?: (pageNumber: number, verses: readonly Verse[]) => void;
+}
+
+/**
+ * One printed page, fetched by its number. The page's verses come from the page endpoint, so a
+ * page that ends one surah and opens the next is rendered whole.
+ */
+export const MushafPageSlot = memo(function MushafPageSlot({ pageNumber, translationId, script, onRegisterVerses, ...rest }: PageSlotProps) {
+  const query = useVersesByPage(pageNumber, translationId, mushafEdition(script));
+  useEffect(() => {
+    if (query.data && query.data.length > 0) {
+      onRegisterVerses?.(pageNumber, query.data);
+    }
+  }, [onRegisterVerses, pageNumber, query.data]);
+  const page = useMemo(() => {
+    const grouped = groupMushafPages(query.data ?? [], script);
+    return grouped.find((entry) => entry.pageNumber === pageNumber) ?? emptyPage(pageNumber);
+  }, [query.data, pageNumber, script]);
+  return <MushafPageView page={page} isLoading={Boolean(query.isLoading && page.lines.length === 0)} script={script} {...rest} />;
+});
+
+interface PageViewProps {
+  page: MushafPage;
+  isLoading?: boolean;
+  width: number;
+  horizontalInset?: number;
+  chapter: number;
+  chapters: Chapter[] | undefined;
+  meta: Chapter | undefined;
+  fontScale: number;
+  script: Script;
+  tajweed: boolean;
+  readerStyle: TafsirReadingStyle;
+  highlightStyle: HighlightStyle;
+  fadeMs: number;
+  showBismillah: boolean;
+  startingVerseKey: string | null;
+  top: number;
+  bottom: number;
+  /** Height of the text block; a short page is set on the same block as a full one. */
+  blockHeight: number;
+  /** Compact chrome heights when a phone is rotated to landscape. */
+  compact?: boolean;
+  /** Whether two pages are open side-by-side on a tablet/desktop spread. */
+  twoUp?: boolean;
+}
+
+export const MushafPageView = memo(function MushafPageView({
+  page,
+  isLoading = false,
+  width,
+  horizontalInset = 0,
+  chapter,
+  chapters,
+  meta,
+  fontScale,
+  script,
+  tajweed,
+  readerStyle,
+  highlightStyle,
+  fadeMs,
+  showBismillah,
+  startingVerseKey,
+  top,
+  bottom,
+  blockHeight,
+  compact = false,
+  twoUp = false,
+}: PageViewProps) {
+  const style = getMushafStyle(useReaderSettings((s) => s.mushafStyle));
+  const words = useMushafHighlights((state) => state.words);
+  const ayahs = useMushafHighlights((state) => state.ayahs);
+  const toggleAyah = useMushafHighlights((state) => state.toggleAyah);
+
+  // Request the KFGQPC QCF V2 page font when in Uthmani plain mode; falls back smoothly while loading.
+  const qcfFamily = useQcfPageFont(page.pageNumber, script === 'uthmani' && !tajweed);
+
+  // Precompute per-page highlight palette and mark tints ONCE instead of 15x in each MushafLine.
+  const { hl, markStyles } = useWordPalette('page', readerStyle, highlightStyle);
+
+  const byChapter = useMemo(() => {
+    const map = new Map<number, Chapter>();
+    chapters?.forEach((entry) => map.set(entry.id, entry));
+    if (meta) map.set(meta.id, meta);
+    return map;
+  }, [chapters, meta]);
+  const surahNames = page.chapterIds
+    .map((id) => byChapter.get(id)?.nameArabic ?? '')
+    .filter(Boolean)
+    .join(' · ');
+  const userFontScale = useReaderSettings((s) => s.fontScale);
+  const face = mushafFace(script);
+  // One centred text column for every page of this screen: wide screens get a book-width column
+  // instead of lines stretched across the glass, and the reader's Text Size narrows it, never loosens it.
+  const { containerWidth, horizontalPad } = mushafPageColumn({
+    pageWidth: width,
+    horizontalInset,
+    blockHeight,
+    lineRatio: face.lineRatio,
+    script,
+    userScale: userFontScale,
+    gridLines: mushafEdition(script).gridLines,
+  });
+  const headers = useMemo(() => page.lines.filter((line) => lineStartsSurah(line)).length, [page.lines]);
+  const isOddPage = page.pageNumber % 2 === 1;
+  // Saved pages carry Madani page numbers, so another print matches by ayah only.
+  const isMadaniPrint = mushafEdition(script).id === 'madani';
+  const isBookmarked = useBookmarks((s) =>
+    s.items.some((item) => (isMadaniPrint && item.pageNumber === page.pageNumber) || page.verseKeys.includes(item.verseKey)),
+  );
+
+  const pageBody = (
+    <View
+      testID={`mushaf-page-${page.pageNumber}`}
+        style={[
+          styles.page,
+          {
+            width,
+            paddingTop: top,
+            paddingBottom: bottom,
+            paddingHorizontal: horizontalInset,
+            backgroundColor: style.page,
+            ...(twoUp && isOddPage ? { borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: `${style.rule}55` } : {}),
+          },
+        ]}
+      >
+        {/* Tactile crimson/gold Mushaf bookmark ribbon hanging cleanly below the top header */}
+        {isBookmarked && (
+          <View
+            testID={`mushaf-bookmark-ribbon-${page.pageNumber}`}
+            pointerEvents="none"
+            style={[
+              styles.bookmarkRibbon,
+              { top },
+              isOddPage ? styles.bookmarkRibbonRight : styles.bookmarkRibbonLeft,
+            ]}
+          >
+            <View style={[styles.bookmarkRibbonBody, { backgroundColor: hl.accent }]} />
+            <View style={[styles.bookmarkRibbonTail, { borderTopColor: hl.accent }]} />
+          </View>
+        )}
+      {/* Tactile open-book inner spine shadow along the binding edge */}
+      <View
+        pointerEvents="none"
+        style={[
+          styles.spine,
+          isOddPage ? styles.spineLeft : styles.spineRight,
+          { backgroundColor: style.spine },
+        ]}
+      />
+      <View style={[styles.chrome, compact && styles.chromeCompact, { borderBottomColor: `${style.rule}44` }]}>
+        <Text
+          numberOfLines={1}
+          maxFontSizeMultiplier={MUSHAF_CHROME_MAX_FONT_SCALE}
+          style={[styles.chromeText, { color: style.muted }]}
+        >
+          {page.juzNumber > 0
+            ? `Juz' ${page.juzNumber}${page.hizbNumber && page.hizbNumber > 0 ? ` · Hizb ${page.hizbNumber}` : ''}`
+            : ''}
+        </Text>
+        <Text
+          testID="mushaf-page-surah"
+          accessibilityLanguage="ar"
+          numberOfLines={1}
+          maxFontSizeMultiplier={MUSHAF_CHROME_MAX_FONT_SCALE}
+          style={[styles.chromeSurah, compact && styles.chromeSurahCompact, { color: style.ink }]}
+        >
+          {surahNames}
+        </Text>
+      </View>
+      {isLoading ? (
+        <MushafPageSkeleton tint={style.muted} />
+      ) : (
+        <MushafPageLayoutProvider
+          fontScale={fontScale}
+          script={script}
+          tajweed={tajweed}
+          face={face}
+          qcfFamily={qcfFamily}
+          items={page.lines}
+          blockHeight={blockHeight}
+          headers={headers}
+          containerWidth={containerWidth}
+        >
+          <MushafPageLines
+            page={page}
+            chapter={chapter}
+            byChapter={byChapter}
+            style={style}
+            hl={hl}
+            markStyles={markStyles}
+            showBismillah={showBismillah}
+            fontScale={fontScale}
+            horizontalPad={horizontalPad}
+            script={script}
+            tajweed={tajweed}
+            readerStyle={readerStyle}
+            highlightStyle={highlightStyle}
+            fadeMs={fadeMs}
+            startingVerseKey={startingVerseKey}
+            words={words}
+            ayahs={ayahs}
+            toggleAyah={toggleAyah}
+          />
+        </MushafPageLayoutProvider>
+      )}
+      {/* Reserved strip in normal flow — never floats over the text, so the page number can
+          never sit on top of the last line, however many surah panels the page carries. */}
+      <View style={[styles.bottomBar, compact && styles.bottomBarCompact]}>
+        <MushafPageFooter pageNumber={page.pageNumber} compact={compact} />
+      </View>
+    </View>
+  );
+
+  return pageBody;
+});
+
+const MushafPageSkeleton = memo(function MushafPageSkeleton({ tint }: { tint: string }) {
+  return (
+    <View style={styles.skeletonWrap} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      {SKELETON_ROWS.map((row) => (
+        <View
+          key={row}
+          style={[
+            styles.skeletonBar,
+            {
+              backgroundColor: tint,
+              width: row === 0 || row === SKELETON_ROWS.length - 1 ? '76%' : '100%',
+            },
+          ]}
+        />
+      ))}
+    </View>
+  );
+});
+
+/**
+ * Finds the surah ID whose opening word (`c:1:1`) begins on `line`, or falls back to the line's
+ * first verse key. Ensures that even if a line ever shared tokens from two surahs, the banner
+ * always names the surah that actually starts on that line.
+ */
+function startingSurahIdOf(line: { tokens: readonly { marker: boolean; verseNumber: number; key: string; verseKey: string }[]; verseKeys: readonly string[] }, fallbackChapter: number): number {
+  const startToken = line.tokens.find((t) => !t.marker && t.verseNumber === 1 && t.key.endsWith(':1:1'));
+  if (startToken) return chapterIdOf(startToken.verseKey);
+  return chapterIdOf(line.verseKeys[0] ?? `${fallbackChapter}:1`);
+}
+
+/**
+ * The page's lines, set on the printed grid: the fit decides the size, the word gap and the
+ * leading, so every page carries the same block no matter how many lines it holds.
+ */
+export const MushafPageLines = memo(function MushafPageLines({
+  page,
+  chapter,
+  byChapter,
+  style,
+  hl,
+  markStyles,
+  showBismillah,
+  fontScale,
+  horizontalPad = 18,
+  script,
+  tajweed,
+  readerStyle,
+  highlightStyle,
+  fadeMs,
+  startingVerseKey,
+  words,
+  ayahs,
+  toggleAyah,
+  onAyahPress,
+}: {
+  page: MushafPage;
+  chapter: number;
+  byChapter: Map<number, Chapter>;
+  style: ReturnType<typeof getMushafStyle>;
+  hl: Highlight;
+  markStyles: MushafMarkStyles;
+  showBismillah: boolean;
+  fontScale: number;
+  horizontalPad?: number;
+  script: Script;
+  tajweed: boolean;
+  readerStyle: TafsirReadingStyle;
+  highlightStyle: HighlightStyle;
+  fadeMs: number;
+  startingVerseKey: string | null;
+  words: ReturnType<typeof useMushafHighlights.getState>['words'];
+  ayahs: ReturnType<typeof useMushafHighlights.getState>['ayahs'];
+  toggleAyah: (verseKey: string) => void;
+  /** Freeroam: a tap on any word selects its ayah instead of opening the word sheet. */
+  onAyahPress?: AyahPress;
+}) {
+  const fit = useMushafLayout()?.pageFit(page.pageNumber) ?? null;
+  // One stable handler per line, each adding the band of the tapped ayah's lines (when the fit is known).
+  const pitch = fit ? fit.lineBox + (fit.leading ?? 0) : null;
+  const lineHandlers = useMemo(() => {
+    if (!onAyahPress) return null;
+    const keys = page.lines.map((line) => line.verseKeys);
+    return page.lines.map((_, i) => (verseKey: string, pageY?: number) =>
+      onAyahPress(verseKey, pageY, pageY === undefined || pitch === null ? undefined : ayahBand(keys, i, verseKey, pitch, pageY)),
+    );
+  }, [onAyahPress, page.lines, pitch]);
+  // The Mushaf follows the recitation ayah by ayah (word by word is the Word by word layout's).
+  // Only the lines holding the recited ayah get it, so the others skip re-rendering as it moves.
+  const recitedVerse = useRecitedVerseKey();
+
+  return (
+    <View style={[styles.lines, { gap: fit?.leading ?? 0, paddingHorizontal: horizontalPad }]}>
+      {page.lines.map((line, lineIndex) => {
+        const startsSurah = lineStartsSurah(line);
+        const surahId = startingSurahIdOf(line, chapter);
+        const surahMeta = byChapter.get(surahId);
+        const lineBandKey = recitedVerse && line.verseKeys.includes(recitedVerse) ? recitedVerse : startingVerseKey;
+        return (
+          <Fragment key={line.key}>
+            {startsSurah && (
+              <MushafSurahPanel
+                chapter={surahMeta}
+                chapterId={surahId}
+                showBismillah={surahId !== 1 && surahId !== 9 && (surahMeta?.bismillahPre ?? showBismillah)}
+                fit={fit}
+                family={mushafFace(script).family}
+                script={script}
+                style={style}
+              />
+            )}
+            <MushafLine
+              item={line}
+              fontScale={fontScale}
+              script={script}
+              tajweed={tajweed}
+              readerStyle={readerStyle}
+              highlightStyle={highlightStyle}
+              fadeMs={fadeMs}
+              startingVerseKey={lineBandKey}
+              marks={words}
+              ayahMarks={ayahs}
+              onMarkerPress={toggleAyah}
+              onAyahPress={lineHandlers?.[lineIndex]}
+              medallionColor={style.medallion}
+              mushafStyle={style}
+              hl={hl}
+              markStyles={markStyles}
+            />
+          </Fragment>
+        );
+      })}
+    </View>
+  );
+});
+
+const MUSHAF_BISMILLAH = 'بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ';
+const MUSHAF_BISMILLAH_IMLAEI = 'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ';
+const MUSHAF_BISMILLAH_INDOPAK = 'بِسۡمِ اللّٰهِ الرَّحۡمٰنِ الرَّحِيۡمِ';
+/** The print writes the surah heading with the word "سورة", matching the reference Mushaf. */
+const SURAH_BANNER_PREFIX = 'سُورَةُ ';
+
+function bismillahForScript(script: Script, family: string): string {
+  if (script === 'indopak') return MUSHAF_BISMILLAH_INDOPAK;
+  if (script === 'imlaei') return MUSHAF_BISMILLAH_IMLAEI;
+  if (family === 'UthmanicHafs') return uthmanicHafsText(MUSHAF_BISMILLAH);
+  return MUSHAF_BISMILLAH;
+}
+
+/**
+ * A surah's panel on the printed page. It takes exactly the share of the grid the fit reserved
+ * for it, so the banner and the basmala can never push the page's lines past the page foot.
+ */
+export const MushafSurahPanel = memo(function MushafSurahPanel({
+  chapter,
+  chapterId,
+  showBismillah,
+  fit,
+  family,
+  script = 'uthmani',
+  style,
+}: {
+  chapter: Chapter | undefined;
+  chapterId: number;
+  showBismillah: boolean;
+  fit: MushafPageFit | null;
+  family: string;
+  script?: Script;
+  style: ReturnType<typeof getMushafStyle>;
+}) {
+  const lineBox = fit?.lineBox ?? 34;
+  const headerBox = fit?.headerBox ?? Math.round(lineBox * 2.65);
+  const fontSize = fit?.fontSize ?? 20;
+  // Keep banner + basmala strictly inside headerBox with breathing room so neither ever clips or overlaps the first ayah line.
+  const banner = showBismillah
+    ? Math.max(24, Math.min(Math.round(lineBox * 1.15), Math.round(headerBox * 0.48)))
+    : Math.max(26, Math.min(Math.round(lineBox * 1.24), Math.round(headerBox * 0.72)));
+  const basmalaLineHeight = Math.max(18, Math.min(Math.round(lineBox * 0.96), headerBox - banner - 2));
+  const basmalaFontSize = Math.min(fontSize * 1.02, 23, Math.round(basmalaLineHeight * 0.78));
+  return (
+    <View
+      testID="mushaf-chapter-header"
+      style={{
+        height: fit?.headerBox,
+        flexShrink: 0,
+        justifyContent: showBismillah ? 'space-evenly' : 'center',
+        overflow: 'hidden',
+        paddingVertical: 1,
+      }}
+    >
+      <SurahBanner
+        name={`${SURAH_BANNER_PREFIX}${chapter?.nameArabic ?? chapterId}`}
+        style={style}
+        height={banner}
+        revelationPlace={chapter?.revelationPlace}
+        versesCount={chapter?.versesCount}
+        onPress={() => {
+          void haptics.select();
+          router.push('/reader/map');
+        }}
+      />
+      {showBismillah && (
+        <Text
+          accessibilityLanguage="ar"
+          allowFontScaling={false}
+          numberOfLines={1}
+          style={{
+            fontFamily: family,
+            fontSize: basmalaFontSize,
+            lineHeight: basmalaLineHeight,
+            textAlign: 'center',
+            writingDirection: 'rtl',
+            color: style.ink,
+            includeFontPadding: false,
+          }}
+        >
+          {bismillahForScript(script, family)}
+        </Text>
+      )}
+    </View>
+  );
+});
+
+const styles = StyleSheet.create({
+  pagerRoot: { flex: 1, overflow: 'hidden' },
+  pager: { flex: 1 },
+  spread: { height: '100%', flexDirection: 'row-reverse' },
+  page: { height: '100%', overflow: 'hidden' },
+  spine: { position: 'absolute', top: 0, bottom: 0, width: 5, zIndex: 1 },
+  spineLeft: { left: 0 },
+  spineRight: { right: 0 },
+  bookmarkRibbon: {
+    position: 'absolute',
+    zIndex: 4,
+    alignItems: 'center',
+  },
+  bookmarkRibbonLeft: { left: 26 },
+  bookmarkRibbonRight: { right: 26 },
+  bookmarkRibbonBody: {
+    width: 14,
+    height: 28,
+    borderBottomLeftRadius: 3,
+    borderBottomRightRadius: 3,
+    opacity: 0.9,
+  },
+  bookmarkRibbonTail: {
+    width: 0,
+    height: 0,
+    borderLeftWidth: 7,
+    borderRightWidth: 7,
+    borderTopWidth: 6,
+    borderLeftColor: 'transparent',
+    borderRightColor: 'transparent',
+    opacity: 0.9,
+  },
+  chrome: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 18,
+    paddingBottom: 4,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    marginBottom: MUSHAF_CHROME.normal.headerGap,
+    height: MUSHAF_CHROME.normal.header,
+    overflow: 'hidden',
+  },
+  chromeCompact: {
+    paddingBottom: 2,
+    marginBottom: MUSHAF_CHROME.compact.headerGap,
+    height: MUSHAF_CHROME.compact.header,
+  },
+  chromeSurahCompact: { lineHeight: 17 },
+  chromeText: { fontSize: 11.5, fontFamily: 'Inter-Medium', letterSpacing: 0.2 },
+  chromeSurah: {
+    flex: 1,
+    minWidth: 0,
+    textAlign: 'right',
+    writingDirection: 'rtl',
+    paddingLeft: 12,
+    fontSize: 13.5,
+    lineHeight: 20,
+    fontFamily: 'NotoKufiArabic-SemiBold',
+  },
+  lines: { flex: 1, paddingHorizontal: 18, justifyContent: 'center', overflow: 'hidden' },
+  bottomBar: { height: MUSHAF_CHROME.normal.footer, justifyContent: 'center', overflow: 'hidden' },
+  bottomBarCompact: { height: MUSHAF_CHROME.compact.footer },
+  skeletonWrap: { flex: 1, paddingHorizontal: 22, justifyContent: 'space-evenly', alignItems: 'center' },
+  skeletonBar: { height: 14, borderRadius: 7, opacity: 0.14 },
+});

@@ -45,20 +45,23 @@ describe('copy', () => {
     expect(copy.streamToGo(6)).toBe('6 ayat until your stream joins');
     expect(copy.streamToGo(1)).toBe('1 ayah until your stream joins');
     expect(copy.longest(9)).toBe('Longest: 9');
-    expect(copy.dailyGoal).toBe('Daily goal');
+    expect(copy.dailyGoal).toBe('Daily Portion');
     expect(copy.restDay).toBe('A rest day keeps your streak');
-    expect(copy.noGoal).toBe('No daily goal yet');
-    expect(copy.setGoal).toBe('Set a daily goal');
+    expect(copy.noGoal).toBe('No Daily Portion yet');
+    expect(copy.setGoal).toBe('Set a Daily Portion');
     expect(copy.streamJoined).toBe('Your stream joined the family flow');
   });
 
-  it('no user-facing file says wird', () => {
+  // CONTEXT.md: Learners see "Daily Portion" in every client; "daily goal" is the avoided word.
+  // The legal text (features/account/content) is a synced copy of the published policy and is checked below.
+  it('no user-facing file says daily goal', () => {
     const root = path.resolve(__dirname, '../..');
     const bad: string[] = [];
     for (const dir of ['app', 'src']) {
       for (const f of files(path.join(root, dir))) {
         for (const s of rendered(fs.readFileSync(f, 'utf8'))) {
-          if (/\bwird\b/i.test(s)) bad.push(`${path.relative(root, f)}: ${s.trim()}`);
+          if (f.includes(path.join('features', 'account', 'content'))) continue;
+          if (/\bdaily( reading)? goal\b/i.test(s)) bad.push(`${path.relative(root, f)}: ${s.trim().slice(0, 80)}`);
         }
       }
     }
@@ -67,10 +70,10 @@ describe('copy', () => {
 });
 
 describe('legal text', () => {
-  it('the privacy policy and credits never say "wird"', () => {
+  it('the privacy policy and credits never say "daily portion"', () => {
     const { PRIVACY_MD, CREDITS_MD } = jest.requireActual('../features/account/content') as Record<string, string>;
     expect(PRIVACY_MD).toMatch(/daily goal/);
-    expect(`${PRIVACY_MD}\n${CREDITS_MD ?? ''}`).not.toMatch(/wird/i);
+    expect(`${PRIVACY_MD}\n${CREDITS_MD ?? ''}`).not.toMatch(/daily[ -]portion/i);
   });
 });
 

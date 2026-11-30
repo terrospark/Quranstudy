@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Turn Today into the family river, add the session-complete moment, rebuild the child profile and Settings, polish the reader and player, drop the word "wird", and make the app measurably smoother.
+**Goal:** Turn Today into the family river, add the session-complete moment, rebuild the child profile and Settings, polish the reader and player, drop the word "daily portion", and make the app measurably smoother.
 
 **Architecture:** The work happens in the Expo app in `mobile/`; the server does not change.
 - **Performance base:** glass kinds, UI-thread scroll, FlashList and query staleness land first, so the new screens are built on them.
@@ -22,7 +22,7 @@
 
 **Platform and dependencies**
 - Expo Go only: no native modules outside Expo Go's bundled set. A dependency is added only with `npx expo install`, and only if it is in `node_modules/expo/bundledNativeModules.json`. `babel-plugin-react-compiler` is the one dev-only exception.
-- The server is unchanged: route paths and field names keep "wird". Only user-facing copy changes.
+- The server is unchanged: route paths and field names keep "daily portion". Only user-facing copy changes.
 
 **Accessibility and visuals**
 - Contrast is 4.5:1 for text and 3:1 for UI and non-text, checked with `src/theme/contrast.ts` in all four palettes.
@@ -35,7 +35,7 @@
 
 **States and copy**
 - Every screen that loads data shows `ErrorCard` with a retry when there is no data and the request failed. Cached data takes precedence over the error.
-- User-facing copy never contains "wird" (any case). Copy the spec fixes lives in `src/copy.ts`.
+- User-facing copy never contains "daily portion" (any case). Copy the spec fixes lives in `src/copy.ts`.
 
 **Engineering rules**
 - Animations run on the UI thread through Reanimated shared values. No `setInterval`, and no JS-driven per-frame state.
@@ -62,14 +62,14 @@
 
 ---
 
-### Task 1: Copy: drop "wird", add `src/copy.ts`
+### Task 1: Copy: drop "daily portion", add `src/copy.ts`
 
 **Files:**
 - Create: `mobile/src/copy.ts`
-- Modify: every user-facing string containing "wird". From the survey:
+- Modify: every user-facing string containing "daily portion". From the survey:
   - `app/(tabs)/today.tsx`, `app/family/[id].tsx`;
-  - `src/features/today/{WirdCard,StreakCard,MemorizeCard}.tsx`;
-  - `src/features/family/{MemberCard,HistoryDots,WirdControl}.tsx`;
+  - `src/features/today/{DailyPortionCard,StreakCard,MemorizeCard}.tsx`;
+  - `src/features/family/{MemberCard,HistoryDots,DailyPortionControl}.tsx`;
   - `src/features/reader/{AyahActions,VerseTile,ReaderScreen}.tsx`.
 - Test: `mobile/src/__tests__/copy.test.ts`
 
@@ -83,26 +83,26 @@
   - `restDay: 'A rest day keeps your streak'`;
   - `noGoal: 'No daily goal yet'`;
   - `setGoal: 'Set a daily goal'`.
-- Later tasks import `copy`. Code identifiers (`useWird`, `WirdState`, file names) stay unchanged.
+- Later tasks import `copy`. Code identifiers (`useDailyPortion`, `DailyPortionState`, file names) stay unchanged.
 
 - [ ] **Step 1: Write the failing test** `copy.test.ts`:
   - `it('formats streak and goal copy')` asserts:
     - `copy.streakDays(1) === '1 day flowing'`;
     - `copy.streakDays(12) === '12 days flowing'`;
     - `copy.streamToGo(6) === '6 ayat until your stream joins'`.
-  - `it('no user-facing file says wird')`:
+  - `it('no user-facing file says daily portion')`:
     - reads every `.tsx` under `app/` and `src/` (not `__tests__`) through `jest.requireActual('fs')`;
     - extracts JSX text and string literals that are rendered: text between `>` and `<`, plus `accessibilityLabel=` and `title=` values;
-    - asserts none matches `/\bwird\b/i`.
-- [ ] **Step 2: Run** `npx jest src/__tests__/copy.test.ts`. Expected: FAIL (`copy` is missing and "wird" strings are found).
+    - asserts none matches `/\bdaily[ -]portion\b/i`.
+- [ ] **Step 2: Run** `npx jest src/__tests__/copy.test.ts`. Expected: FAIL (`copy` is missing and "daily portion" strings are found).
 - [ ] **Step 3: Implement** `src/copy.ts` and replace each user-facing string:
-  - "Daily wird" becomes "Daily goal";
+  - "Daily portion" becomes "Daily goal";
   - "N-day streak" becomes `copy.streakDays(n)`;
-  - "Wird done" becomes `copy.streamJoined`;
+  - "Daily Portion done" becomes `copy.streamJoined`;
   - grace copy becomes `copy.restDay`.
   - Update existing tests that asserted the old copy.
 - [ ] **Step 4: Run** `npx jest`, `npx tsc --noEmit` and `npx expo lint`. Expected: all green.
-- [ ] **Step 5: Commit** `feat(mobile): say daily goal and days flowing instead of wird`.
+- [ ] **Step 5: Commit** `feat(mobile): say daily goal and days flowing instead of daily portion`.
 
 ### Task 2: Performance base: glass kinds, UI-thread scroll, query staleness, intro
 
@@ -127,7 +127,7 @@
   - Its props are unchanged.
 - Query staleness:
   - `useChapters`, `useJuzs`, `useVerses`, `useVerseByKey`, `useReciters`, `useRecitation`: `staleTime: Infinity`;
-  - `useMe`, `useWird`, `useHifzSummary`, `useHifzDue`, `useTarget`, `useConsent`, `useWirdHistory`: `staleTime: 60_000`.
+  - `useMe`, `useDailyPortion`, `useHifzSummary`, `useHifzDue`, `useTarget`, `useConsent`, `useDailyPortionHistory`: `staleTime: 60_000`.
 
 - [ ] **Step 1: Write the failing tests:**
   - glass: `it('card kind paints a solid surface without blur')` asserts no `g-blur` and `backgroundColor === palette('noor', true).surface`. `it('chrome kind blurs')` asserts `g-blur` exists.
@@ -174,7 +174,7 @@
   - streams are capped at 5 when `count > 6`, with `overflow = count - 5`; otherwise `overflow = 0`;
   - `count === 1` gives one stream with `d` running from the top straight to `merge`;
   - height is fixed at 300; `merge = { x: width / 2, y: 250 }`.
-- `streamFill(w: WirdState | undefined): { fraction: number; done: number; goal: number; unit: WirdUnit } | null`:
+- `streamFill(w: DailyPortionState | undefined): { fraction: number; done: number; goal: number; unit: DailyPortionUnit } | null`:
   - returns null when `!w || !w.settings`;
   - for ayat with a portion: `done = portion.done.length`, `goal = portion.total`;
   - otherwise: `done = today.amountDone`, `goal = settings.amount`;
@@ -201,14 +201,14 @@
 
 **Files:**
 - Create: `mobile/src/features/river/{RiverView.tsx, YourStreamCard.tsx, WeekDrops.tsx}`
-- Modify: `mobile/app/(tabs)/today.tsx`, `mobile/src/features/today/TodayHeader.tsx`. Remove `WirdCard.tsx` and `StreakCard.tsx` once they are unused. Restyle `MemorizeCard` and `ReflectionCard` to use `Glass kind="card"`.
+- Modify: `mobile/app/(tabs)/today.tsx`, `mobile/src/features/today/TodayHeader.tsx`. Remove `DailyPortionCard.tsx` and `StreakCard.tsx` once they are unused. Restyle `MemorizeCard` and `ReflectionCard` to use `Glass kind="card"`.
 - Test: `mobile/src/features/river/__tests__/river.test.tsx`, `mobile/__tests__/app/today.test.tsx` (update)
 
 **Interfaces:**
 - Consumes:
   - from Task 4: `riverLayout` and `streamFill`;
   - from Task 1: `copy`;
-  - `useMe`, `useWird` (one per learner), `useActiveLearnerId`, `useLearner.setLearner`, `usePlayer.stop`, `dayBand`, `useA11y`, `useIsActive`, `haptics`.
+  - `useMe`, `useDailyPortion` (one per learner), `useActiveLearnerId`, `useLearner.setLearner`, `usePlayer.stop`, `dayBand`, `useA11y`, `useIsActive`, `haptics`.
 - `RiverView` props: `{ learners: { id: string; name: string; fill: ReturnType<typeof streamFill> }[]; activeId: string | null; onPick: (id: string) => void }`.
   - Label buttons are named `"${name}, ${done} of ${goal} ${unitLabel}"`, or `"${name}, ${copy.noGoal}"`.
   - The active learner is prefixed "You · ".
@@ -228,7 +228,7 @@
   - `it('shows "Your stream joined the river" when complete')`.
   - `it('never starts the flow loop under Reduce Motion or when the tab is not active')`. Spy on Reanimated `withRepeat` and assert it is not called. This covers Review Focus 4.
   - `it('header shows a retry when /me fails')`.
-  - `it('week drops: full for done, outlined for rest days, dashed for today open')`, using `useWirdHistory(activeId, 7)`.
+  - `it('week drops: full for done, outlined for rest days, dashed for today open')`, using `useDailyPortionHistory(activeId, 7)`.
 - [ ] **Step 2: Run** them. Expected: FAIL.
 - [ ] **Step 3: Implement.**
   - **Flow animation:** one shared value animates `strokeDashoffset` on the merged river with `withRepeat(withTiming(-48, { duration: 2400, easing: Easing.linear }), -1)`. It starts only when motion is on and `useIsActive()` is true, and is cancelled otherwise.
@@ -255,7 +255,7 @@
   - The `pending`, `mark` and `take` members are removed.
 - `useMarkDone` `onSuccess`: when the server state has `today.completed === true`, the previous cached state did not, and `shouldShow(learnerId, localDate())` is true, it calls `markShown` and then `router.push('/done')`.
   - `onError` and rollback never navigate.
-- `/done` reads the active learner's `useWird` and `useMe`.
+- `/done` reads the active learner's `useDailyPortion` and `useMe`.
   - Ring count is `min(ayatReadToday, 10)`, where `ayatReadToday = portion?.done.length ?? today.amountDone`.
   - Title: `${n} ayat flowed into the family river`, or `1 ayah flowed…`.
   - Family line:
@@ -288,11 +288,11 @@
 - Create:
   - `mobile/src/features/family/{ProfileHeader.tsx, StatTiles.tsx, JourneyStones.tsx, SettingCard.tsx}`;
   - `mobile/app/family/goal.tsx`, `mobile/app/family/daily-goal.tsx`, `mobile/app/family/name.tsx`, `mobile/app/family/remove.tsx` (formSheets, params `id`, detents `[0.5, 1]`).
-- Modify: `mobile/src/features/family/TargetForm.tsx` (surah picker), `HistoryDots.tsx` (water drops). Delete `PathStepper.tsx`, `GoalControl.tsx`, `WirdControl.tsx` and `RemoveChild.tsx` once unused; move their logic into the sheets.
+- Modify: `mobile/src/features/family/TargetForm.tsx` (surah picker), `HistoryDots.tsx` (water drops). Delete `PathStepper.tsx`, `GoalControl.tsx`, `DailyPortionControl.tsx` and `RemoveChild.tsx` once unused; move their logic into the sheets.
 - Test: `mobile/src/features/family/__tests__/profile.test.tsx`, `mobile/__tests__/app/child.test.tsx` (update)
 
 **Interfaces:**
-- Consumes `useUpdateLearner`, `useSetWird`, `useRemoveLearner`, `useWirdHistory`, `useTarget`, `useSaveTarget`, `useClearTarget`, `validateTarget`, `LEVEL_LABELS`, `GOAL_LABELS`, `copy`, and the `useHifzSummary` memorized count.
+- Consumes `useUpdateLearner`, `useSetDailyPortion`, `useRemoveLearner`, `useDailyPortionHistory`, `useTarget`, `useSaveTarget`, `useClearTarget`, `validateTarget`, `LEVEL_LABELS`, `GOAL_LABELS`, `copy`, and the `useHifzSummary` memorized count.
 - `SettingCard` props: `{ label: string; value: string; href: Href }`. It is a link styled as a card, with a `minHeight` of 72.
 - Cards and their sheets:
   - Main goal, opening `/family/goal?id=`;
@@ -310,7 +310,7 @@
   - `it('header, three stat tiles, target tile hidden without a target')`.
   - `it('tapping a later stone confirms "Move Yusuf to Reading fluently?" then PATCHes level; Cancel sends nothing')`.
   - `it('goal sheet saves on change with no Save button and rolls back on error with the message inline')`.
-  - `it('daily-goal sheet PUTs the same body as before on each change')`: assert the wird body, with the timezone preserved and the device zone as fallback.
+  - `it('daily-goal sheet PUTs the same body as before on each change')`: assert the daily portion body, with the timezone preserved and the device zone as fallback.
   - `it('surah picker sets from and to; inverted range shows the error and saves nothing')`.
   - `it('Remove is a quiet text button; the sheet requires the typed name (trimmed, case-sensitive)')`.
   - `it('own profile has no Remove')`.

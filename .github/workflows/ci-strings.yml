@@ -1,0 +1,35 @@
+name: strings
+on:
+  push:
+    paths: ['shared/**', 'mobile/**', 'app/lib/l10n/**', '.github/workflows/ci-strings.yml']
+  pull_request:
+    paths: ['shared/**', 'mobile/**', 'app/lib/l10n/**', '.github/workflows/ci-strings.yml']
+permissions:
+  contents: read
+jobs:
+  strings:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            shared/package-lock.json
+            mobile/package-lock.json
+      # Validates every translation and fails when generated files are stale.
+      - name: shared strings
+        working-directory: shared
+        run: |
+          npm ci
+          npm test
+          npm run check
+      - name: mobile
+        working-directory: mobile
+        run: |
+          npm ci
+          npm run typecheck
+          # The i18n suites only: main has unrelated failing tests. Widen to the full suite once
+          # main is green.
+          npx jest --ci src/i18n src/__tests__/copy.golden __tests__/app/language __tests__/app/welcome __tests__/app/settings

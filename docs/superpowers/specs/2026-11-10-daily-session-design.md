@@ -10,7 +10,7 @@ Every rule from the earlier specs still applies:
 - Quran text never animates, blurs or glows;
 - every screen has a retry card;
 - Reduce Motion is respected;
-- copy lives in `mobile/src/copy.ts` and never says "wird".
+- copy lives in `mobile/src/copy.ts` and never says "daily portion".
 
 In `mobile/`, never run `prettier --write` on existing files.
 

@@ -1,5 +1,6 @@
 export { swiftUIScreens } from './available';
 export { swiftFont, type SwiftFontToken } from './type';
+export { SwiftEditorialHeading, SwiftNumberMark, SwiftSectionLabel } from './SwiftText';
 export { SwiftScreen, ProfileToolbarButton } from './SwiftScreen';
 export { SwiftCard } from './SwiftCard';
 export { SwiftButton } from './SwiftButton';
@@ -10,4 +11,5 @@ export { ringModifiers } from './ring';
 export { SwiftSheet } from './SwiftSheet';
 export { SwiftChips } from './SwiftChips';
 export { SwiftPage } from './SwiftPage';
+export { SwiftRNHostView } from './SwiftRNHostView';
 export { SwiftStepper } from './SwiftStepper';

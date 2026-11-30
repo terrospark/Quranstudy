@@ -1,5 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { AccessibleText as Text } from '../../src/ui/AccessibleText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { copy } from '../../src/copy';
 import { QuizSession } from '../../src/features/practice/QuizSession';
@@ -10,7 +11,7 @@ import type { QuizMode } from '../../src/api/vocab';
 
 const MODES: readonly QuizMode[] = ['meaning', 'word', 'audio', 'review'];
 const toInt = (s: string | undefined) => (s && /^\d+$/.test(s) ? Number(s) : undefined);
-const close = () => (router.canGoBack() ? router.back() : router.replace('/memorize'));
+const close = () => (router.canGoBack() ? router.back() : router.replace('/learn'));
 
 function Nothing() {
   const j = useJariya();

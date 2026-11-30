@@ -2,8 +2,8 @@ import { StyleSheet, Text } from 'react-native';
 import { render, screen } from '@testing-library/react-native';
 import { SettingsGroup, SettingsRow } from '../SettingsGroup';
 import { destructiveButton } from '../destructive';
+import { shape } from '../../theme/shape';
 import { palette } from '../../theme/palettes';
-import { type as font } from '../../theme/type';
 
 jest.mock('@react-native-async-storage/async-storage', () =>
   // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -61,20 +61,25 @@ it('a pressable is not rendered for a row without an action', async () => {
   expect(screen.queryByRole('button')).toBeNull();
 });
 
-it('uses the Sand metrics: a 24-radius card, 56-high rows, the UI face, a short divider', async () => {
+it('uses shared paper metrics: the shared card shape, 56-high rows, the UI face, a short divider', async () => {
   await render(
     <SettingsGroup title="About">
       <SettingsRow icon={icon} label="Privacy policy" hint="What we keep" onPress={() => {}} />
       <SettingsRow icon={icon} label="Reduce glass" trailing={<Text>sw</Text>} />
     </SettingsGroup>,
   );
-  const j = palette('sand', false);
+  const j = palette('lapis', false);
   const card = StyleSheet.flatten(screen.getByTestId('settings-card').props.style);
-  expect(card).toMatchObject({ borderRadius: 24, borderWidth: 1, backgroundColor: j.card, borderColor: j.cardBorder });
+  expect(card).toMatchObject({ borderRadius: shape.cardRadius, borderWidth: StyleSheet.hairlineWidth, backgroundColor: j.card, borderColor: j.cardBorder });
   const row = screen.getByRole('button', { name: 'Privacy policy' });
   expect(StyleSheet.flatten(row.props.style).minHeight).toBe(56);
-  expect(StyleSheet.flatten(screen.getByText('Privacy policy').props.style)).toMatchObject({ fontFamily: font.ui, fontSize: 17 });
-  expect(StyleSheet.flatten(screen.getByText('What we keep').props.style)).toMatchObject({ fontFamily: font.ui, fontSize: 14, color: j.muted });
-  expect(StyleSheet.flatten(screen.getByText('About').props.style)).toMatchObject({ fontFamily: font.uiMedium, fontSize: 14 });
+  expect(StyleSheet.flatten(screen.getByText('Privacy policy').props.style)).toMatchObject({ fontFamily: 'InstrumentSans-Regular', fontWeight: undefined, fontSize: 17 });
+  expect(StyleSheet.flatten(screen.getByText('What we keep').props.style)).toMatchObject({ fontFamily: 'InstrumentSans-Regular', fontWeight: undefined, fontSize: 14, color: j.muted });
+  expect(StyleSheet.flatten(screen.getByText('About').props.style)).toMatchObject({
+    fontFamily: 'InstrumentSans-Medium',
+    fontWeight: undefined,
+    fontSize: 13,
+  });
+  expect(StyleSheet.flatten(screen.getByText('About').props.style).textTransform).toBeUndefined();
   expect(StyleSheet.flatten(screen.getByTestId('settings-separator').props.style).marginLeft).toBe(54);
 });

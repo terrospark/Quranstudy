@@ -1,6 +1,14 @@
-import { blend, withAlpha } from './contrast';
+import { blend, contrast, withAlpha } from './contrast';
+import { withAccent } from './accents';
 
-export type Family = 'noor' | 'nightGold' | 'sand';
+export type Family =
+  | 'lapis'
+  | 'pearl'
+  | 'aurora'
+  | 'solarEclipse'
+  | 'noor'
+  | 'nightGold'
+  | 'paper';
 export type Appearance = 'system' | 'light' | 'dark';
 export type DayBand = 'afterFajr' | 'midday' | 'maghrib' | 'night';
 
@@ -13,6 +21,7 @@ export interface GlassShadow {
 export interface Jariya {
   family: Family;
   dark: boolean;
+  highContrast: boolean;
   bg: string;
   ink: string;
   soft: string;
@@ -20,6 +29,10 @@ export interface Jariya {
   accent: string;
   buttonFill: string;
   buttonInk: string;
+  /** Fill of a secondary (tinted) button: the accent washed over the background. Opaque. */
+  tintFill: string;
+  /** Text on tintFill: the accent where it is readable there, else ink. */
+  tintInk: string;
   ringTrack: string;
   outline: string;
   glassTop: string;
@@ -39,7 +52,7 @@ export interface Jariya {
   goldText: string;
   goldBadge: string;
   goldFaint: string;
-  sand: string;
+  track: string;
   tabActive: string;
   /** Icon and label on the active tab capsule. */
   tabActiveInk: string;
@@ -71,7 +84,7 @@ type Extras = Pick<
   | 'goldText'
   | 'goldBadge'
   | 'goldFaint'
-  | 'sand'
+  | 'track'
   | 'tabActive'
   | 'tabActiveInk'
   | 'chipOn'
@@ -84,7 +97,7 @@ type Extras = Pick<
   | 'flameText'
   | 'washes'
 >;
-type Base = Omit<Jariya, 'outline' | 'surface' | keyof Extras>;
+type Base = Omit<Jariya, 'highContrast' | 'outline' | 'surface' | 'tintFill' | 'tintInk' | keyof Extras>;
 type FullBase = Base & Extras;
 
 const darkGlass = {
@@ -109,7 +122,7 @@ const noorDark: Base = {
   soft: '#C9D0D9',
   muted: '#9AA3AF',
   accent: '#9CC3FF',
-  buttonFill: '#F3F5F8',
+  buttonFill: '#9CC3FF',
   buttonInk: '#0A0C10',
   stream2: '#8FB4E8',
   stream3: '#C9A0DC',
@@ -126,9 +139,9 @@ const noorLight: Base = {
   ink: '#0D1117',
   soft: '#3A4350',
   muted: '#5B6573',
-  accent: '#2F6BD8',
-  buttonFill: '#0D1117',
-  buttonInk: '#F4F6F9',
+  accent: '#2559C4',
+  buttonFill: '#2559C4',
+  buttonInk: '#FFFFFF',
   stream2: '#2C7A6B',
   stream3: '#7A4E9A',
   ringTrack: 'rgba(13,17,23,0.08)',
@@ -163,9 +176,9 @@ const goldLight: Base = {
   ink: '#1B1A17',
   soft: '#3F3A31',
   muted: '#6D6455',
-  accent: '#845A0A',
-  buttonFill: '#1B1A17',
-  buttonInk: '#F7F1E6',
+  accent: '#7C5409',
+  buttonFill: '#7C5409',
+  buttonInk: '#FFFFFF',
   stream2: '#2C6E8F',
   stream3: '#7A4E9A',
   ringTrack: 'rgba(27,26,23,0.08)',
@@ -175,94 +188,373 @@ const goldLight: Base = {
   sky: { afterFajr: '#F3DDB3', midday: '#EFE9DD', maghrib: '#F2D2B0', night: '#DED9EC' },
 };
 
-const sandLight: FullBase = {
-  family: 'sand',
+const paperLight: FullBase = {
+  family: 'paper',
   dark: false,
-  bg: '#FCFBF9',
-  ink: '#48380F',
-  soft: '#695218',
-  muted: '#6F5F3A',
-  accent: '#8A6510',
-  buttonFill: '#4D2801',
-  buttonInk: '#FFFCF6',
-  stream2: '#0A7F84',
-  stream3: '#7A4E9A',
-  ringTrack: '#EBE2D5',
-  glassTop: 'rgba(255,255,255,0.95)',
-  glassBottom: 'rgba(255,255,255,0.7)',
-  glassEdge: '#E8E3DA',
-  glassHighlight: '#FFFFFF',
-  glassShadow: { color: 'rgba(72,56,15,0.08)', blur: 26, y: 8 },
+  bg: '#F5F2EA',
+  ink: '#14202D',
+  soft: '#4A5666',
+  muted: '#5C6878',
+  accent: '#2F5D8C',
+  buttonFill: '#2F5D8C',
+  buttonInk: '#FFFFFF',
+  stream2: '#1A6B4F',
+  stream3: '#7C5A18',
+  ringTrack: '#DCD6C8',
+  glassTop: '#FBF9F4',
+  glassBottom: '#FBF9F4',
+  glassEdge: '#DCD6C8',
+  glassHighlight: '#FBF9F4',
+  glassShadow: { color: 'rgba(20, 32, 45, 0.07)', blur: 18, y: 5 },
   error: '#B3261E',
-  sky: { afterFajr: '#FBF7EE', midday: '#FAF8F3', maghrib: '#FBF3EA', night: '#F6F3F1' },
-  card: '#FFFFFF',
-  cardBorder: '#E8E3DA',
-  sheet: '#F9F5EF',
-  gold: '#A97E19',
-  goldText: '#8A6510',
-  goldBadge: '#D9BE7E',
-  goldFaint: '#ECDEBE',
-  sand: '#EBE2D5',
-  tabActive: '#EBDDBD',
-  tabActiveInk: '#48380F',
-  chipOn: '#694F12',
-  teal: '#0A7F84',
-  tealGraphic: '#099BA0',
-  tealInk: '#12695E',
-  tealDeep: '#093A2F',
-  tealOutline: '#BAE4DF',
-  flame: '#F8A903',
-  flameText: '#8F5A00',
+  sky: { afterFajr: '#FBF9F4', midday: '#FBF9F4', maghrib: '#F7EBD7', night: '#EAE7DC' },
+  card: '#FBF9F4',
+  cardBorder: '#DCD6C8',
+  sheet: '#FBF9F4',
+  gold: '#9A701E',
+  goldText: '#7D5912',
+  goldBadge: '#D4AF63',
+  goldFaint: '#F2E9D3',
+  track: '#DCD6C8',
+  tabActive: '#2F5D8C',
+  tabActiveInk: '#FFFFFF',
+  chipOn: '#2F5D8C',
+  teal: '#145C43',
+  tealGraphic: '#1D7557',
+  tealInk: '#145C43',
+  tealDeep: '#14202D',
+  tealOutline: '#4A5666',
+  flame: '#9A701E',
+  flameText: '#7D5912',
   washes: {
-    practice: ['#FBFAF8', '#D8EEED', '#85CFD1'],
-    banner: ['#D3CFEA', '#F6DCCB', '#FEF9E8', '#DAD3E7'],
-    progress: ['#0DABB1', '#2CB295', '#48B87D'],
-    reflect: ['#CFEEE2', '#FEFDF3'],
+    practice: ['#F5F2EA', '#EFE9DA'],
+    banner: ['#FBF9F4', '#F7F0DF'],
+    progress: ['#145C43', '#1D7557'],
+    reflect: ['#FBF9F4', '#F9F4E8'],
   },
 };
 
-const sandDark: FullBase = {
-  family: 'sand',
+const paperDark: FullBase = {
+  family: 'paper',
   dark: true,
-  bg: '#14110B',
-  ink: '#F3E9D2',
-  soft: '#D8C9A3',
-  muted: '#B6A57C',
-  accent: '#E3BE5E',
-  buttonFill: '#E3BE5E',
-  buttonInk: '#14110B',
-  stream2: '#3CC4C9',
+  bg: '#0E141B',
+  ink: '#E9E4D8',
+  soft: '#A3AEBB',
+  muted: '#8E99A6',
+  accent: '#8DB8EA',
+  buttonFill: '#8DB8EA',
+  buttonInk: '#0E141B',
+  stream2: '#8DB8EA',
   stream3: '#C9A0DC',
-  ringTrack: '#2C2618',
-  glassEdge: '#302A1D',
-  ...darkGlass,
-  sky: { afterFajr: '#1A1710', midday: '#17140E', maghrib: '#1D160E', night: '#121019' },
-  card: '#1E1A12',
-  cardBorder: '#302A1D',
-  sheet: '#1A160E',
-  gold: '#C9A140',
-  goldText: '#E3BE5E',
-  goldBadge: '#6B5422',
-  goldFaint: '#2E2717',
-  sand: '#2C2618',
-  // Dark enough that its goldText ring is 3:1 on it (and on the pill); light ink sits on it.
-  tabActive: '#5C4A22',
-  tabActiveInk: '#F3E9D2',
-  chipOn: '#94700F',
-  teal: '#3CC4C9',
-  tealGraphic: '#2FB3B8',
-  tealInk: '#7EDAD6',
-  tealDeep: '#BFEDEA',
-  tealOutline: '#1F5557',
-  flame: '#F8A903',
-  flameText: '#F5B43C',
+  ringTrack: '#2A3441',
+  glassTop: '#161E27',
+  glassBottom: '#161E27',
+  glassEdge: '#2A3441',
+  glassHighlight: '#161E27',
+  glassShadow: null,
+  error: '#F28B82',
+  sky: { afterFajr: '#161E27', midday: '#161E27', maghrib: '#161E27', night: '#161E27' },
+  card: '#161E27',
+  cardBorder: '#2A3441',
+  sheet: '#161E27',
+  gold: '#E2BA64',
+  goldText: '#E8C97F',
+  goldBadge: '#9E7D38',
+  goldFaint: '#1E252D',
+  track: '#2A3441',
+  tabActive: '#8DB8EA',
+  tabActiveInk: '#0E141B',
+  chipOn: '#8DB8EA',
+  teal: '#52C093',
+  tealGraphic: '#52C093',
+  tealInk: '#7AD6B1',
+  tealDeep: '#E9E4D8',
+  tealOutline: '#A3AEBB',
+  flame: '#E2BA64',
+  flameText: '#E8C97F',
   washes: {
-    practice: ['#14110B', '#0C2C2E', '#0F4A4D'],
-    banner: ['#221E30', '#2C2019', '#231D11', '#261F2F'],
-    progress: ['#0DABB1', '#2CB295', '#48B87D'],
-    reflect: ['#0F2A22', '#1A170E'],
+    practice: ['#0E141B', '#141D26'],
+    banner: ['#161E27', '#1B2530'],
+    progress: ['#E2BA64', '#C69C43'],
+    reflect: ['#161E27', '#1B2530'],
   },
 };
+
+/** Lapis and lamp gold: the default. Gold is for marks and fills; text uses goldText. */
+const lapisLight: FullBase = {
+  family: 'lapis',
+  dark: false,
+  bg: '#F4F2EC',
+  ink: '#141A33',
+  soft: '#3D4460',
+  muted: '#565C76',
+  accent: '#23389A',
+  buttonFill: '#23389A',
+  buttonInk: '#FFFFFF',
+  stream2: '#23389A',
+  stream3: '#7A5610',
+  ringTrack: '#DDDEE7',
+  glassTop: '#FFFFFF',
+  glassBottom: '#FFFFFF',
+  glassEdge: '#DDDEE7',
+  glassHighlight: '#FFFFFF',
+  glassShadow: { color: 'rgba(20, 26, 51, 0.08)', blur: 26, y: 8 },
+  error: '#B3261E',
+  sky: { afterFajr: '#FFFFFF', midday: '#FFFFFF', maghrib: '#F7E9C4', night: '#E7EAF7' },
+  card: '#FFFFFF',
+  cardBorder: '#DDDEE7',
+  sheet: '#FFFFFF',
+  gold: '#C8922A',
+  goldText: '#7A5610',
+  goldBadge: '#C8922A',
+  goldFaint: '#F7E9C4',
+  track: '#DDDEE7',
+  tabActive: '#23389A',
+  tabActiveInk: '#FFFFFF',
+  chipOn: '#23389A',
+  teal: '#141E5C',
+  tealGraphic: '#23389A',
+  tealInk: '#141E5C',
+  tealDeep: '#141A33',
+  tealOutline: '#565C76',
+  flame: '#C8922A',
+  flameText: '#7A5610',
+  washes: {
+    practice: ['#F4F2EC', '#E7EAF7'],
+    banner: ['#FFFFFF', '#F7E9C4'],
+    progress: ['#141E5C', '#23389A'],
+    reflect: ['#FFFFFF', '#E7EAF7'],
+  },
+};
+
+const lapisDark: FullBase = {
+  family: 'lapis',
+  dark: true,
+  bg: '#0D1230',
+  ink: '#F1F2F8',
+  soft: '#D3D7E8',
+  muted: '#B3B8D1',
+  accent: '#9DAEFF',
+  buttonFill: '#9DAEFF',
+  buttonInk: '#0D1230',
+  stream2: '#9DAEFF',
+  stream3: '#E0B458',
+  ringTrack: '#2F3768',
+  glassTop: '#171D45',
+  glassBottom: '#171D45',
+  glassEdge: '#2F3768',
+  glassHighlight: '#171D45',
+  glassShadow: null,
+  error: '#F28B82',
+  sky: { afterFajr: '#171D45', midday: '#171D45', maghrib: '#171D45', night: '#171D45' },
+  card: '#171D45',
+  cardBorder: '#2F3768',
+  sheet: '#171D45',
+  gold: '#E0B458',
+  goldText: '#E0B458',
+  goldBadge: '#E0B458',
+  goldFaint: '#3A3114',
+  track: '#2F3768',
+  tabActive: '#9DAEFF',
+  tabActiveInk: '#0D1230',
+  chipOn: '#9DAEFF',
+  teal: '#C9D2FF',
+  tealGraphic: '#9DAEFF',
+  tealInk: '#C9D2FF',
+  tealDeep: '#F1F2F8',
+  tealOutline: '#B3B8D1',
+  flame: '#E0B458',
+  flameText: '#E0B458',
+  washes: {
+    practice: ['#0D1230', '#171D45'],
+    banner: ['#171D45', '#222A5C'],
+    progress: ['#222A5C', '#3F56C8'],
+    reflect: ['#171D45', '#222A5C'],
+  },
+};
+
+/**
+ * NOOR ambient-glass themes (2026-11-28 brief): no green or blue anywhere. Each theme names
+ * only its own colours; the rest is derived the same way for all of them.
+ */
+interface NoorSpec {
+  family: Family;
+  dark: boolean;
+  bg: string;
+  /** Raised surface: cards, sheets, glass. */
+  card: string;
+  border: string;
+  ink: string;
+  soft: string;
+  muted: string;
+  /** Action colour, readable as text on bg and card. */
+  accent: string;
+  buttonInk: string;
+  /** Decorative metal for marks and fills (not text). */
+  metal: string;
+  /** Metal dark or light enough to be text. */
+  metalText: string;
+  /** Supporting accent (lavender, silver, copper…), used for the third stream. */
+  support: string;
+  /** Faint wash of the metal, for badges and highlights. */
+  wash: string;
+}
+
+function noorTheme(s: NoorSpec): FullBase {
+  const glass = s.dark
+    ? { glassTop: s.card, glassBottom: s.card, glassHighlight: withAlpha(s.ink, 0.1), glassShadow: null, error: '#F28B82' }
+    : {
+        glassTop: s.card,
+        glassBottom: s.card,
+        glassHighlight: '#FFFFFF',
+        glassShadow: { color: withAlpha(s.ink, 0.08), blur: 28, y: 10 },
+        error: '#B3261E',
+      };
+  return {
+    family: s.family,
+    dark: s.dark,
+    bg: s.bg,
+    ink: s.ink,
+    soft: s.soft,
+    muted: s.muted,
+    accent: s.accent,
+    buttonFill: s.accent,
+    buttonInk: s.buttonInk,
+    stream2: s.accent,
+    stream3: s.support,
+    ringTrack: s.border,
+    glassEdge: s.border,
+    ...glass,
+    sky: { afterFajr: s.card, midday: s.card, maghrib: s.wash, night: s.card },
+    card: s.card,
+    cardBorder: s.border,
+    sheet: s.card,
+    gold: s.metal,
+    goldText: s.metalText,
+    goldBadge: s.metal,
+    goldFaint: s.wash,
+    track: s.border,
+    tabActive: s.accent,
+    tabActiveInk: s.buttonInk,
+    chipOn: s.accent,
+    teal: s.accent,
+    tealGraphic: s.accent,
+    tealInk: s.accent,
+    tealDeep: s.ink,
+    tealOutline: s.muted,
+    flame: s.metal,
+    flameText: s.metalText,
+    washes: {
+      practice: [s.bg, s.card],
+      banner: [s.card, s.wash],
+      // Today's hero sits on this, so both stops carry the same ink: obsidian in light, the metal wash in dark.
+      progress: s.dark ? [s.wash, s.border] : [s.ink, s.soft],
+      reflect: [s.card, s.bg],
+    },
+  };
+}
+
+/** Pearl & Obsidian: warm pearl, charcoal, champagne gold, muted lavender. Dark is Midnight Obsidian. */
+const pearlLight = noorTheme({
+  family: 'pearl',
+  dark: false,
+  bg: '#F6F2EA',
+  card: '#FFFDF8',
+  border: '#E4DCCD',
+  ink: '#1F1D1A',
+  soft: '#45403A',
+  muted: '#5F5950',
+  accent: '#765722',
+  buttonInk: '#FFFFFF',
+  metal: '#C5A266',
+  metalText: '#765722',
+  support: '#6E5F95',
+  wash: '#F3E8D2',
+});
+const pearlDark = noorTheme({
+  family: 'pearl',
+  dark: true,
+  bg: '#0B0B0D',
+  card: '#17171A',
+  border: '#2C2B30',
+  ink: '#F2EEE6',
+  soft: '#D0CABF',
+  muted: '#A49E93',
+  accent: '#E2C88F',
+  buttonInk: '#17130A',
+  metal: '#E2C88F',
+  metalText: '#E2C88F',
+  support: '#B8A9E0',
+  wash: '#2A2416',
+});
+
+/** Aurora: dark plum, muted violet and silver. */
+const auroraLight = noorTheme({
+  family: 'aurora',
+  dark: false,
+  bg: '#F4F0F6',
+  card: '#FFFFFF',
+  border: '#E3DAE9',
+  ink: '#221A29',
+  soft: '#4A3F55',
+  muted: '#645A6E',
+  accent: '#5B3E8C',
+  buttonInk: '#FFFFFF',
+  metal: '#9C93A8',
+  metalText: '#5D5468',
+  support: '#7A6E86',
+  wash: '#ECE3F3',
+});
+const auroraDark = noorTheme({
+  family: 'aurora',
+  dark: true,
+  bg: '#1A1220',
+  card: '#251A2D',
+  border: '#3B2D46',
+  ink: '#F3EEF6',
+  soft: '#D7CDDE',
+  muted: '#AFA4B8',
+  accent: '#C9B6F0',
+  buttonInk: '#1A1220',
+  metal: '#C8C6D2',
+  metalText: '#D2D0DA',
+  support: '#C8C6D2',
+  wash: '#33243E',
+});
+
+/** Solar Eclipse: dark charcoal, copper and warm gold. */
+const eclipseLight = noorTheme({
+  family: 'solarEclipse',
+  dark: false,
+  bg: '#F7F0E7',
+  card: '#FFFBF5',
+  border: '#E7D9C8',
+  ink: '#221A14',
+  soft: '#48392E',
+  muted: '#625245',
+  accent: '#93461A',
+  buttonInk: '#FFFFFF',
+  metal: '#D29A3A',
+  metalText: '#7C5310',
+  support: '#A0582E',
+  wash: '#F6E3C8',
+});
+const eclipseDark = noorTheme({
+  family: 'solarEclipse',
+  dark: true,
+  bg: '#141210',
+  card: '#201C19',
+  border: '#362F29',
+  ink: '#F4ECE2',
+  soft: '#D7CBBC',
+  muted: '#AEA191',
+  accent: '#E39A63',
+  buttonInk: '#141210',
+  metal: '#E6B85C',
+  metalText: '#E6B85C',
+  support: '#D38A5C',
+  wash: '#2F2416',
+});
 
 /** The Sand tokens for the older families, filled from what they already have. */
 function extrasFrom(base: Base, surface: string, outline: string): Extras {
@@ -274,7 +566,7 @@ function extrasFrom(base: Base, surface: string, outline: string): Extras {
     goldText: base.accent,
     goldBadge: withAlpha(base.accent, 0.35),
     goldFaint: withAlpha(base.accent, 0.15),
-    sand: base.ringTrack,
+    track: base.ringTrack,
     tabActive: withAlpha(base.accent, 0.18),
     tabActiveInk: base.ink,
     chipOn: base.buttonFill,
@@ -297,22 +589,49 @@ function extrasFrom(base: Base, surface: string, outline: string): Extras {
 const bases: Record<Family, { light: Base | FullBase; dark: Base | FullBase }> = {
   noor: { light: noorLight, dark: noorDark },
   nightGold: { light: goldLight, dark: goldDark },
-  sand: { light: sandLight, dark: sandDark },
+  paper: { light: paperLight, dark: paperDark },
+  lapis: { light: lapisLight, dark: lapisDark },
+  pearl: { light: pearlLight, dark: pearlDark },
+  aurora: { light: auroraLight, dark: auroraDark },
+  solarEclipse: { light: eclipseLight, dark: eclipseDark },
 };
 
 const isFull = (base: Base | FullBase): base is FullBase => 'washes' in base;
 
 const cache = new Map<string, Jariya>();
 
-export function palette(family: Family, dark: boolean): Jariya {
-  const key = `${family}:${dark}`;
+export function palette(family: Family, dark: boolean, highContrast = false, accent: string | null = null): Jariya {
+  const safeFamily: Family = bases[family] ? family : 'lapis';
+  const key = `${safeFamily}:${dark}:${highContrast}`;
+  if (accent) {
+    const accentKey = `${key}:${accent}`;
+    const tinted = cache.get(accentKey) ?? withAccent(palette(safeFamily, dark, highContrast), accent);
+    cache.set(accentKey, tinted);
+    return tinted;
+  }
   const hit = cache.get(key);
   if (hit) return hit;
-  const base = dark ? bases[family].dark : bases[family].light;
+  const pair = bases[safeFamily];
+  const base = dark ? pair.dark : pair.light;
   const outline = base.muted;
   const surface = blend(base.glassTop, base.bg);
   const full: FullBase = isFull(base) ? base : { ...base, ...extrasFrom(base, surface, outline) };
-  const built: Jariya = { ...full, outline, surface };
+  const tintFill = blend(withAlpha(full.accent, 0.14), full.bg);
+  const tintInk = contrast(full.accent, tintFill) >= 4.5 ? full.accent : full.ink;
+  const built: Jariya = highContrast
+    ? {
+        ...full,
+        tintFill,
+        tintInk,
+        highContrast,
+        muted: base.soft,
+        outline: base.ink,
+        cardBorder: withAlpha(base.ink, dark ? 0.48 : 0.32),
+        glassEdge: withAlpha(base.ink, dark ? 0.38 : 0.26),
+        ringTrack: withAlpha(base.ink, dark ? 0.3 : 0.2),
+        surface,
+      }
+    : { ...full, tintFill, tintInk, highContrast, outline, surface };
   cache.set(key, built);
   return built;
 }

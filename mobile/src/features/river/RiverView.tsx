@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { AccessibleText as Text } from '../../ui/AccessibleText';
 import Animated, { useAnimatedProps, useSharedValue, withTiming } from 'react-native-reanimated';
 import Svg, { G, Path } from 'react-native-svg';
 import { copy } from '../../copy';
@@ -10,6 +11,7 @@ import { useJariya } from '../../theme/theme';
 import { useA11y, useIsActive } from '../../ui/a11y';
 import type { StreamFill } from './fill';
 import { LABEL_TOP, LABEL_W, RIVER_HEIGHT, riverLayout } from './layout';
+import { MAX_FONT_SCALE } from '../../theme/type';
 
 const AnimatedG = Animated.createAnimatedComponent(G);
 
@@ -196,11 +198,11 @@ export function RiverView({ learners, activeId, onPick, width: widthProp }: Prop
                 },
               ]}
             >
-              <Text maxFontSizeMultiplier={1.3} style={[styles.name, { color: j.ink }]}>
+              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.name, { color: j.ink }]}>
                 {name}
               </Text>
               {line && (
-                <Text maxFontSizeMultiplier={1.3} style={[styles.detail, { color: isActive ? j.ink : j.soft }]}>
+                <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.detail, { color: isActive ? j.ink : j.soft }]}>
                   {line}
                 </Text>
               )}
@@ -223,7 +225,7 @@ export function RiverView({ learners, activeId, onPick, width: widthProp }: Prop
               },
             ]}
           >
-            <Text maxFontSizeMultiplier={1.3} style={[styles.name, { color: j.ink }]}>
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.name, { color: j.ink }]}>
               {`+${layout.overflow}`}
             </Text>
           </View>
