@@ -14,6 +14,12 @@ interface Step {
   result: 'good' | 'hard';
 }
 
+interface Run {
+  id: string | null;
+  steps: Step[] | null;
+  done: number;
+}
+
 /** The date part of a YYYY-MM-DD string or an ISO timestamp; reviewResultFor compares dates as strings. */
 const dateOnly = (v: string | null): string | null => (v ? (/^\d{4}-\d{2}-\d{2}/.exec(v)?.[0] ?? null) : null);
 
@@ -36,45 +42,50 @@ export function useSubmitTest(
 
   const [status, setStatus] = useState<SubmitView['status']>('idle');
   const [sent, setSent] = useState<SubmitView['sent']>({});
-  /** Identifies the test being sent; the same tallies keep the same id across rerenders. */
-  const testId = useRef<string | null>(null);
-  const plan = useRef<Step[] | null>(null);
-  const done = useRef(0);
+  /** The test being sent; the same tallies keep the same id across rerenders. */
+  const current = useRef<Run>({ id: null, steps: null, done: 0 });
   const running = useRef(false);
 
   const id = learnerId && tallies ? `${learnerId}|${tallies.map((t) => `${t.verseKey}:${gradeAyah(t)}`).join(',')}` : null;
   const ready = hifz.data !== undefined;
 
   const run = useCallback(async () => {
-    const steps = plan.current;
-    if (!steps || running.current) return;
-    const mine = testId.current;
+    if (running.current) return;
     running.current = true;
-    setStatus('saving');
     try {
-      while (done.current < steps.length) {
-        const step = steps[done.current];
-        await post.current({ verseKey: step.verseKey, good: step.result === 'good' });
-        done.current++;
-        if (testId.current === mine) setSent((s) => ({ ...s, [step.verseKey]: step.result }));
+      // One pass per test: a run stops as soon as the tallies change under it, and the loop then
+      // carries on with the new test (whose own start was refused while this one was running).
+      for (let mine = current.current; mine.steps; mine = current.current) {
+        const steps = mine.steps;
+        setStatus('saving');
+        try {
+          while (mine.done < steps.length && current.current === mine) {
+            const step = steps[mine.done];
+            await post.current({ verseKey: step.verseKey, good: step.result === 'good' });
+            mine.done++;
+            if (current.current === mine) setSent((s) => ({ ...s, [step.verseKey]: step.result }));
+          }
+          if (current.current === mine) setStatus('saved');
+        } catch {
+          if (current.current === mine) {
+            setStatus('failed');
+            return;
+          }
+        }
+        if (current.current === mine) return;
       }
-      if (testId.current === mine) setStatus('saved');
-    } catch {
-      if (testId.current === mine) setStatus('failed');
     } finally {
       running.current = false;
     }
   }, []);
 
   useEffect(() => {
-    if (id !== testId.current) {
-      testId.current = id;
-      plan.current = null;
-      done.current = 0;
+    if (id !== current.current.id) {
+      current.current = { id, steps: null, done: 0 };
       setSent({});
       setStatus('idle');
     }
-    if (!id || !tallies || !hifz.data || plan.current) return;
+    if (!id || !tallies || !hifz.data || current.current.steps) return;
     const byKey = new Map(hifz.data.map((a) => [a.verseKey, a]));
     const day = today ?? localDate();
     const steps: Step[] = [];
@@ -83,15 +94,21 @@ export function useSubmitTest(
       const result = reviewResultFor(gradeAyah(t), a?.status, dateOnly(a?.nextReviewOn ?? null), day);
       if (result) steps.push({ verseKey: t.verseKey, result });
     }
-    plan.current = steps;
+    current.current.steps = steps;
     void run();
     // `tallies` is covered by `id`; a new array with the same content must not restart anything.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id, ready, today, run]);
 
+  const refetch = hifz.refetch;
   const retry = useCallback(() => {
-    if (plan.current && !running.current) void run();
-  }, [run]);
+    // No plan means the Hifz list never arrived: ask for it again; the effect then plans and posts.
+    if (!current.current.steps) void refetch();
+    else void run();
+  }, [run, refetch]);
 
-  return { status, sent, retry };
+  // Without the Hifz list there is nothing to post, which the learner should be able to retry.
+  const view = status === 'idle' && id && hifz.isError ? 'failed' : status;
+
+  return { status: view, sent, retry };
 }

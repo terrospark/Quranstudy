@@ -22,6 +22,7 @@ const TODAY = '2026-12-04';
 type Row = { verse_key: string; status?: string; next_review_on: string | null };
 let rows: Row[];
 let hifzLoads: boolean;
+let hifzFails: boolean;
 let review: jest.Mock;
 let qc: QueryClient;
 
@@ -41,6 +42,7 @@ const posted = () =>
 function routes(path: string, opts?: { method?: string }) {
   if (path.includes('/review')) return review(path, opts);
   if (path.endsWith('/hifz')) {
+    if (hifzFails) return Promise.reject(new Error('offline'));
     return hifzLoads
       ? Promise.resolve({ ayahs: rows.map((r) => ({ chapter: 67, juz: 29, ...r })) })
       : new Promise(() => {});
@@ -61,6 +63,7 @@ beforeEach(() => {
   jest.clearAllMocks();
   rows = [];
   hifzLoads = true;
+  hifzFails = false;
   review = jest.fn().mockResolvedValue({});
   apiMock.mockReset();
   apiMock.mockImplementation(routes);
@@ -104,7 +107,7 @@ it('posts nothing for a Learning ayah, a New ayah or one missing from the list',
   expect(result.current.sent).toEqual({});
 });
 
-it('posts each ayah once even if rerendered', async () => {
+it('posts each ayah once even if rerendered with equal tallies', async () => {
   rows = [
     { verse_key: '67:1', status: 'memorized', next_review_on: TODAY },
     { verse_key: '67:2', status: 'memorized', next_review_on: TODAY },
@@ -185,4 +188,33 @@ it('does nothing until the test has tallies', async () => {
   await rerender({ t: [tally('67:1')] });
   await waitFor(() => expect(result.current.status).toBe('saved'));
   expect(posted()).toEqual([['67:1', 'good']]);
+});
+
+it('stops the old save when the tallies change, and posts the new test once', async () => {
+  rows = ['67:1', '67:2', '67:3'].map((k) => ({ verse_key: k, status: 'memorized', next_review_on: TODAY }));
+  let release!: () => void;
+  review.mockImplementationOnce(() => new Promise<void>((r) => (release = r)));
+  const { result, rerender } = await setup([tally('67:1'), tally('67:2')]);
+  await waitFor(() => expect(review).toHaveBeenCalledTimes(1));
+  await rerender({ t: [tally('67:3')] });
+  await act(async () => release());
+  await waitFor(() => expect(result.current.status).toBe('saved'));
+  await act(async () => {});
+  expect(posted()).toEqual([
+    ['67:1', 'good'],
+    ['67:3', 'good'],
+  ]);
+  expect(result.current.sent).toEqual({ '67:3': 'good' });
+});
+
+it('retry asks for the Hifz list again when it could not be loaded', async () => {
+  rows = [{ verse_key: '67:1', status: 'memorized', next_review_on: TODAY }];
+  hifzFails = true;
+  const { result } = await setup([tally('67:1', { missed: 1 })]);
+  await waitFor(() => expect(result.current.status).toBe('failed'));
+  expect(review).not.toHaveBeenCalled();
+  hifzFails = false;
+  await act(async () => result.current.retry());
+  await waitFor(() => expect(result.current.status).toBe('saved'));
+  expect(posted()).toEqual([['67:1', 'hard']]);
 });
