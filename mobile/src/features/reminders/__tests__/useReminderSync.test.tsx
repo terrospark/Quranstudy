@@ -6,6 +6,8 @@ import { useReminderDueCounts } from '../../../api/reminderDue';
 import { useActiveLearnerId, useDailyPortion, useMe } from '../../../api/queries';
 import { useAuth } from '../../../state/auth';
 import { useIsChildDevice } from '../../../state/childDevice';
+import { useInterfaceLanguage } from '../../../i18n/store';
+import * as prayerSchedule from '../../prayer/schedule';
 import { rescheduleReminders } from '../notifications';
 import { DEFAULT_REMINDERS, useReminderPrefs } from '../prefs';
 import { useReminderSync, useReminderTaps } from '../useReminderSync';
@@ -201,6 +203,33 @@ describe('useReminderSync', () => {
 
     const reviewOnly = () => useReminderPrefs.setState({
       byLearner: { L1: { ...DEFAULT_REMINDERS, review: { enabled: true, anchor: { kind: 'time', time: '20:00' } } } },
+    });
+
+    it('replans when the interface language changes, so the notification text follows it', async () => {
+      useInterfaceLanguage.setState({ account: 'en' });
+      await renderHook(() => useReminderSync());
+      expect(reschedule).toHaveBeenCalledTimes(1);
+      await act(async () => useInterfaceLanguage.setState({ account: 'ar' }));
+      expect(reschedule).toHaveBeenCalledTimes(2);
+      useInterfaceLanguage.setState({ account: null });
+    });
+
+    it('plans without prayer slots when working out prayer times throws', async () => {
+      jest.spyOn(prayerSchedule, 'prayerDays').mockImplementation(() => { throw new Error('bad date'); });
+      useReminderPrefs.setState({
+        byLearner: {
+          L1: {
+            portion: { enabled: true, anchor: { kind: 'prayer', prayer: 'Fajr', after: 15 } },
+            review: { enabled: true, anchor: { kind: 'time', time: '20:00' } },
+          },
+        },
+      });
+      (useReminderDueCounts as jest.Mock).mockReturnValue({ today: { total: 2, hifz: 0 }, tomorrow: { total: 2, hifz: 0 } });
+      await renderHook(() => useReminderSync());
+      expect(reschedule).toHaveBeenCalledTimes(1);
+      // The prayer-anchored portion reminders have nothing to anchor to; the set-time review ones still plan.
+      expect(plan().length).toBeGreaterThan(0);
+      expect(plan().every((r) => r.kind === 'review')).toBe(true);
     });
 
     it('plans a review-only schedule without waiting on the portion', async () => {

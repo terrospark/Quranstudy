@@ -6,6 +6,7 @@ import { useReminderDueCounts } from '../../api/reminderDue';
 import { useActiveLearnerId, useDailyPortion, useMe } from '../../api/queries';
 import { useAuth } from '../../state/auth';
 import { useIsChildDevice } from '../../state/childDevice';
+import { useLanguageCode } from '../../i18n/store';
 import { useCurrentPrayerLocation } from '../prayer/location';
 import { prayerDays, prayerScheduleSettings } from '../prayer/schedule';
 import { usePrayerSettings } from '../prayer/settings';
@@ -14,6 +15,16 @@ import { isReminderData } from './content';
 import { rescheduleReminders, type ReminderSchedule } from './notifications';
 import { PORTION_DAYS, planReminders } from './plan';
 import { remindersFor, useReminderPrefs } from './prefs';
+
+/** Prayer times for the planning window, or none if they cannot be worked out: the plan then has no prayer slots. */
+function safePrayerDays(settings: ReturnType<typeof prayerScheduleSettings>, now: Date) {
+  try {
+    return prayerDays(settings, now, PORTION_DAYS);
+  } catch (error) {
+    logFailure(error);
+    return [];
+  }
+}
 
 function logFailure(error: unknown) {
   if (__DEV__) console.warn('Could not update reminders', error);
@@ -33,6 +44,8 @@ export function useReminderSync() {
   const prefs = useReminderPrefs((s) => remindersFor(s, learnerId));
   const prayer = usePrayerSettings();
   const location = useCurrentPrayerLocation();
+  // The notification text is written in the interface language when planned, so a change replans.
+  const language = useLanguageCode();
   const anyOn = prefs.portion.enabled || prefs.review.enabled;
   const canRead = authState === 'in' && !isChildDevice && !!learnerId;
   const portion = useDailyPortion(canRead && prefs.portion.enabled ? learnerId : null);
@@ -67,6 +80,7 @@ export function useReminderSync() {
   const key = JSON.stringify([
     decision,
     decision === 'plan' ? [learnerId, prefs, scheduleSettings, portionDoneToday, hasPortion, due, reviewUnknown] : null,
+    language,
     foregrounds,
   ]);
   const latest = useRef({ decision, learnerId, prefs, scheduleSettings, portionDoneToday, hasPortion, due, reviewUnknown });
@@ -87,7 +101,7 @@ export function useReminderSync() {
         plan: planReminders({
           now,
           prefs,
-          prayerDays: prayerDays(cur.scheduleSettings, now, PORTION_DAYS),
+          prayerDays: safePrayerDays(cur.scheduleSettings, now),
           portionDoneToday: cur.portionDoneToday,
           hasPortion: cur.hasPortion,
           due: cur.due,
