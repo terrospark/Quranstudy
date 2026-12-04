@@ -388,7 +388,7 @@ ADR content, in the house format (frontmatter `status: accepted`, title, short b
 ## Open questions (defaults taken)
 
 1. **Word-by-word and mushaf resource ids.** [Default: English word-by-word translation and transliteration only; mushafs 1 and 7. Task 1's probe fills the ids. Other languages fall back to English word glosses, which is what the live API does today.]
-2. **Bundle all 604 QCF V2 fonts in the app binary?** They are about 360 KB each (≈215 MB total, sampled 2026-12-04). [Default: no. Fonts download from QF's CDN on demand or through "download whole Mushaf", and are then kept without expiry. This is "cached" under the same font clause and keeps the install small.]
+2. **Bundle all 604 QCF V2 fonts in the app binary?** They are about 360 KB each (≈215 MB total, sampled 2026-12-04). [Decided 2026-12-05 by the user: no. Fonts download from QF's CDN on demand or through "download whole Mushaf", and are then kept without expiry. This is "cached" under the same font clause and keeps the install small.]
 3. **Which recitation data to sync.** [Default: none. Audio and its timings stay on the live proxy with the ≤7-day cache; the audit says don't rehost audio.]
 4. **Tanzil text as a fallback** (audit recommendation 3). [Default: not in this plan; Content Sync makes it unnecessary for now.]
 5. **Where the scheduler runs.** [Default: inside the API process with an advisory lock; `npm run qf:sync` exists for an external cron if the host sleeps idle processes.]
