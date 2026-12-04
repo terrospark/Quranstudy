@@ -1,0 +1,150 @@
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { router } from 'expo-router';
+import { Alert } from 'react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import PlanScreen from '../../app/memorize/plan';
+import { localDate } from '../../src/api/dates';
+import { useActiveLearnerId, useChapters } from '../../src/api/queries';
+import type { Chapter } from '../../src/api/types';
+import { copy } from '../../src/copy';
+import { addDays, weekdayOf, type WeekdayPlan } from '../../src/features/methods/weekdayPlan';
+import { useWeekdayPlan } from '../../src/features/methods/weekdayPlanStore';
+import { readableDate } from '../../src/i18n/dates';
+
+jest.mock('expo-router', () => ({
+  router: { push: jest.fn(), replace: jest.fn(), back: jest.fn(), canGoBack: jest.fn(() => true) },
+}));
+jest.mock('../../src/api/queries', () => ({ useActiveLearnerId: jest.fn(), useChapters: jest.fn() }));
+jest.mock('@react-native-async-storage/async-storage', () =>
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
+);
+
+const frame = { x: 0, y: 0, width: 390, height: 844 };
+const insets = { top: 0, bottom: 0, left: 0, right: 0 };
+const chapter = (id: number, nameSimple: string, versesCount: number): Chapter => ({
+  id,
+  nameSimple,
+  nameArabic: '',
+  translatedName: '',
+  versesCount,
+  revelationPlace: 'makkah',
+  firstPage: 1,
+  bismillahPre: true,
+});
+
+const open = async () =>
+  render(
+    <SafeAreaProvider initialMetrics={{ frame, insets }}>
+      <PlanScreen />
+    </SafeAreaProvider>,
+  );
+const press = (name: string) => fireEvent.press(screen.getByRole('button', { name }));
+const day = (d: number) => fireEvent.press(screen.getByRole('checkbox', { name: copy.weekdayShort(d) }));
+const saveButton = () => screen.getByRole('button', { name: copy.planSave });
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  useWeekdayPlan.setState({ byLearner: {} });
+  (router.canGoBack as jest.Mock).mockReturnValue(true);
+  (useActiveLearnerId as jest.Mock).mockReturnValue('l1');
+  (useChapters as jest.Mock).mockReturnValue({
+    data: [chapter(1, 'Al-Fatihah', 7), chapter(67, 'Al-Mulk', 30)],
+    isLoading: false,
+  });
+});
+
+describe('weekday plan route', () => {
+  it('Save is disabled with no weekday', async () => {
+    await open();
+    expect(saveButton().props.accessibilityState?.disabled).toBe(true);
+    await fireEvent.press(saveButton());
+    expect(useWeekdayPlan.getState().byLearner.l1).toBeUndefined();
+    await day(1);
+    expect(saveButton().props.accessibilityState?.disabled).toBeFalsy();
+  });
+
+  it('the preview shows portions on the chosen days', async () => {
+    await open();
+    await day(1);
+    await day(4);
+    // Default plan: Al-Fatihah 1-7, three a day -> 1-3, 4-6, 7-7, on the next Mondays and Thursdays.
+    const today = localDate();
+    let d = today;
+    const expected: string[] = [];
+    while (expected.length < 3) {
+      if ([1, 4].includes(weekdayOf(d))) expected.push(d);
+      d = addDays(d, 1);
+    }
+    expect(screen.getByText(copy.planNextOn(readableDate(expected[0])))).toBeTruthy();
+    expect(screen.getByText(copy.planPortion('Al-Fatihah', 1, 3))).toBeTruthy();
+    expect(screen.getByText(copy.planPortion('Al-Fatihah', 4, 6))).toBeTruthy();
+    expect(screen.getByText(copy.planPortion('Al-Fatihah', 7, 7))).toBeTruthy();
+    expect(screen.getByText(copy.planPortionsLeft(3))).toBeTruthy();
+    // Dates are written for a person, never as raw YYYY-MM-DD.
+    expect(screen.getAllByText(readableDate(expected[1])).length).toBeGreaterThan(0);
+    expect(screen.queryByText(expected[0])).toBeNull();
+  });
+
+  it('keeps To within From and the surah, and does not cross surahs', async () => {
+    await open();
+    await press(`${copy.chooseSurah}, Al-Fatihah`);
+    await press('Al-Mulk');
+    // From 1, To 7 by default; raising From past To drags To along, and To stops at the surah's last ayah.
+    for (let i = 0; i < 40; i++) await fireEvent.press(screen.getByRole('button', { name: `${copy.increaseAmount}, ${copy.hifzTestTo}` }));
+    expect(screen.getByText(copy.planPortion('Al-Mulk', 1, 30))).toBeTruthy();
+    for (let i = 0; i < 40; i++) await fireEvent.press(screen.getByRole('button', { name: `${copy.increaseAmount}, ${copy.hifzTestFrom}` }));
+    expect(screen.getByText(copy.planPortion('Al-Mulk', 30, 30))).toBeTruthy();
+  });
+
+  it('saving stores the plan for the active learner', async () => {
+    await open();
+    await day(0);
+    await day(3);
+    await fireEvent.press(screen.getByRole('radio', { name: copy.methodKuttab }));
+    await press(copy.planSave);
+    const saved = useWeekdayPlan.getState().byLearner.l1?.plan;
+    expect(saved).toEqual({
+      chapter: 1,
+      from: 1,
+      to: 7,
+      weekdays: [0, 3],
+      perDay: 3,
+      startOn: localDate(),
+      method: 'kuttab',
+    });
+    expect(router.back).toHaveBeenCalled();
+  });
+
+  it('editing an existing plan prefills it', async () => {
+    const plan: WeekdayPlan = { chapter: 67, from: 5, to: 12, weekdays: [2, 5], perDay: 2, startOn: '2026-01-01', method: 'counter' };
+    useWeekdayPlan.getState().setPlan('l1', plan);
+    await open();
+    expect(screen.getByText(copy.planPortion('Al-Mulk', 5, 12))).toBeTruthy();
+    expect(screen.getByRole('checkbox', { name: copy.weekdayShort(2) }).props.accessibilityState.checked).toBe(true);
+    expect(screen.getByRole('checkbox', { name: copy.weekdayShort(1) }).props.accessibilityState.checked).toBe(false);
+    expect(screen.getByRole('radio', { name: copy.methodCounter }).props.accessibilityState.selected).toBe(true);
+    await press(copy.planSave);
+    expect(useWeekdayPlan.getState().byLearner.l1?.plan).toMatchObject({ ...plan, startOn: localDate() });
+  });
+
+  it('Remove clears it after confirming', async () => {
+    const plan: WeekdayPlan = { chapter: 1, from: 1, to: 7, weekdays: [1], perDay: 3, startOn: '2026-01-01', method: 'kuttab' };
+    useWeekdayPlan.getState().setPlan('l1', plan);
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    await open();
+    await press(copy.planRemove);
+    // Nothing is removed until the learner confirms.
+    expect(useWeekdayPlan.getState().byLearner.l1).toBeDefined();
+    const buttons = alert.mock.calls[0][2]!;
+    await act(async () => buttons.find((b) => b.style === 'destructive')!.onPress!());
+    expect(useWeekdayPlan.getState().byLearner.l1).toBeUndefined();
+    expect(router.back).toHaveBeenCalled();
+    alert.mockRestore();
+  });
+
+  it('offers no Remove for a new plan', async () => {
+    await open();
+    expect(screen.queryByRole('button', { name: copy.planRemove })).toBeNull();
+  });
+});

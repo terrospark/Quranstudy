@@ -128,6 +128,7 @@ function Gate() {
           <Stack.Screen name="hifz" />
           <Stack.Screen name="memorize/index" />
           <Stack.Screen name="memorize/surah/[id]" />
+          <Stack.Screen name="memorize/plan" />
           {/* No swipe-down: closing mid-session asks first. */}
           <Stack.Screen name="review" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
           {/* The X leaves; a swipe-down would drop a test in progress. */}

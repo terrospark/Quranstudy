@@ -26,7 +26,7 @@ export interface TestChoice {
 
 const clamp = (n: number, lo: number, hi: number) => Math.min(Math.max(n, lo), hi);
 
-function Stepper({ label, value, min, max, onChange }: { label: string; value: number; min: number; max: number; onChange: (n: number) => void }) {
+export function Stepper({ label, value, min, max, onChange }: { label: string; value: number; min: number; max: number; onChange: (n: number) => void }) {
   const j = useJariya();
   const step = (d: 1 | -1) => {
     const next = clamp(value + d, min, max);
