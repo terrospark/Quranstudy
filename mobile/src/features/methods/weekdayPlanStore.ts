@@ -4,7 +4,8 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
 import { localDate } from '../../api/dates';
-import { todaysPortion, type WeekdayPlan } from './weekdayPlan';
+import { METHOD_SIZE } from './methods';
+import { todaysPortion, type Weekday, type WeekdayPlan } from './weekdayPlan';
 
 interface PlanEntry {
   plan: WeekdayPlan;
@@ -23,6 +24,44 @@ interface PlanState {
   clearPlan: (learnerId: string) => void;
 }
 
+const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
+const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
+
+/** A saved entry rebuilt field by field, or null when it is not a usable plan. */
+function cleanEntry(raw: unknown): PlanEntry | null {
+  if (!isObject(raw) || !isObject(raw.plan)) return null;
+  const p = raw.plan;
+  if (!isNum(p.chapter) || !isNum(p.from) || !isNum(p.to) || !isNum(p.perDay)) return null;
+  if (typeof p.startOn !== 'string' || !Array.isArray(p.weekdays)) return null;
+  if (typeof p.method !== 'string' || !Object.prototype.hasOwnProperty.call(METHOD_SIZE, p.method)) return null;
+  const plan: WeekdayPlan = {
+    chapter: p.chapter,
+    from: p.from,
+    to: p.to,
+    perDay: p.perDay,
+    startOn: p.startOn,
+    method: p.method as WeekdayPlan['method'],
+    weekdays: p.weekdays.filter((d): d is Weekday => Number.isInteger(d) && d >= 0 && d <= 6),
+  };
+  const finished = Array.isArray(raw.finished)
+    ? raw.finished.filter((i): i is number => Number.isInteger(i) && i >= 0)
+    : [];
+  const entry: PlanEntry = { plan, finished };
+  if (typeof raw.lastFinishedOn === 'string') entry.lastFinishedOn = raw.lastFinishedOn;
+  return entry;
+}
+
+/** Drops anything in saved data that is not a usable entry, so damaged storage cannot crash the app. */
+export function cleanSavedPlans(saved: unknown): Record<string, PlanEntry> {
+  const raw = isObject(saved) && isObject(saved.byLearner) ? saved.byLearner : {};
+  const byLearner: Record<string, PlanEntry> = {};
+  for (const [id, value] of Object.entries(raw)) {
+    const entry = cleanEntry(value);
+    if (entry) byLearner[id] = entry;
+  }
+  return byLearner;
+}
+
 /** One weekday plan per learner; it survives a restart. */
 export const useWeekdayPlan = create<PlanState>()(
   persist(
@@ -33,7 +72,7 @@ export const useWeekdayPlan = create<PlanState>()(
       finishPortion: (learnerId, index) =>
         set((s) => {
           const entry = s.byLearner[learnerId];
-          if (!entry) return s;
+          if (!entry || !Number.isInteger(index) || index < 0) return s;
           const finished = entry.finished.includes(index) ? entry.finished : [...entry.finished, index];
           return { byLearner: { ...s.byLearner, [learnerId]: { ...entry, finished, lastFinishedOn: localDate() } } };
         }),
@@ -47,6 +86,7 @@ export const useWeekdayPlan = create<PlanState>()(
       name: 'jariya.weekdayPlan',
       storage: createJSONStorage(() => AsyncStorage),
       partialize: (s) => ({ byLearner: s.byLearner }),
+      merge: (persisted, current) => ({ ...current, byLearner: cleanSavedPlans(persisted) }),
     },
   ),
 );

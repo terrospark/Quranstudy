@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { act } from '@testing-library/react-native';
 
 import { localDate } from '../../../api/dates';
-import { portionKey, useMethodProgress } from '../methodProgress';
+import { cleanSavedProgress, portionKey, useMethodProgress } from '../methodProgress';
 
 const KEY = '1:1-1:3';
 
@@ -64,5 +64,42 @@ describe('method progress', () => {
       await useMethodProgress.persist.rehydrate();
     });
     expect(useMethodProgress.getState().resume('L', 'threeByThree', KEY)).toEqual({ step: 2, count: 3 });
+  });
+});
+
+describe('damaged saved data', () => {
+  const good = { method: 'kuttab', portionKey: KEY, step: 2, count: 3, updatedOn: '2026-03-01' };
+
+  it('keeps valid entries and drops garbage', () => {
+    const out = cleanSavedProgress({
+      byLearner: {
+        ok: good,
+        nullEntry: null,
+        badMethod: { ...good, method: 'nope' },
+        badStep: { ...good, step: -1 },
+        fractionalCount: { ...good, count: 1.5 },
+        noKey: { ...good, portionKey: 4 },
+        noDate: { ...good, updatedOn: undefined },
+        text: 'x',
+      },
+    });
+    expect(out).toEqual({ ok: good });
+  });
+
+  it.each([null, undefined, 'x', 5, [], {}, { byLearner: null }, { byLearner: [] }, { byLearner: 'x' }])(
+    'a non-usable byLearner (%p) becomes empty',
+    (saved) => {
+      expect(cleanSavedProgress(saved)).toEqual({});
+    },
+  );
+
+  it('rehydrating garbage leaves a working store', async () => {
+    await AsyncStorage.setItem('jariya.methods', JSON.stringify({ state: { byLearner: { L: 'oops' } }, version: 0 }));
+    await act(async () => {
+      await useMethodProgress.persist.rehydrate();
+    });
+    expect(useMethodProgress.getState().resume('L', 'kuttab', KEY)).toEqual({ step: 0, count: 0 });
+    useMethodProgress.getState().setCount('L', 'kuttab', KEY, 1, 1);
+    expect(useMethodProgress.getState().resume('L', 'kuttab', KEY)).toEqual({ step: 1, count: 1 });
   });
 });

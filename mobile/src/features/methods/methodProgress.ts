@@ -3,7 +3,7 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
 import { localDate } from '../../api/dates';
-import type { MethodId } from './methods';
+import { METHOD_SIZE, type MethodId } from './methods';
 
 export interface MethodProgress {
   method: MethodId;
@@ -25,6 +25,23 @@ interface MethodProgressState {
   resume: (learnerId: string, method: MethodId, portionKey: string) => { step: number; count: number };
   setCount: (learnerId: string, method: MethodId, portionKey: string, step: number, count: number) => void;
   finish: (learnerId: string) => void;
+}
+
+const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
+
+/** Keeps only saved entries of the right shape, so damaged storage cannot crash the app. */
+export function cleanSavedProgress(saved: unknown): Record<string, MethodProgress> {
+  const raw = isObject(saved) && isObject(saved.byLearner) ? saved.byLearner : {};
+  const byLearner: Record<string, MethodProgress> = {};
+  for (const [id, p] of Object.entries(raw)) {
+    if (!isObject(p)) continue;
+    const { method, portionKey: key, step, count, updatedOn } = p;
+    if (typeof method !== 'string' || !Object.prototype.hasOwnProperty.call(METHOD_SIZE, method)) continue;
+    if (typeof key !== 'string' || typeof updatedOn !== 'string') continue;
+    if (!Number.isInteger(step) || (step as number) < 0 || !Number.isInteger(count) || (count as number) < 0) continue;
+    byLearner[id] = { method: method as MethodId, portionKey: key, step: step as number, count: count as number, updatedOn };
+  }
+  return byLearner;
 }
 
 /** One in-progress method per learner; it survives a restart so a portion can be picked up again. */
@@ -50,6 +67,7 @@ export const useMethodProgress = create<MethodProgressState>()(
       name: 'jariya.methods',
       storage: createJSONStorage(() => AsyncStorage),
       partialize: (s) => ({ byLearner: s.byLearner }),
+      merge: (persisted, current) => ({ ...current, byLearner: cleanSavedProgress(persisted) }),
     },
   ),
 );
