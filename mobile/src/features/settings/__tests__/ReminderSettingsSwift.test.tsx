@@ -77,10 +77,26 @@ describe('ReminderSettingsSwift', () => {
     const m = model({}, [makeRow('portion', { enabled: true, whenValue: 'time', time: '07:30' }), makeRow('review')]);
     await render(<ReminderSettingsSwift />);
     expect(screen.getByText('07:30')).toBeTruthy();
-    await fireEvent.press(screen.getByLabelText(copy.reminderLater));
+    await fireEvent.press(screen.getByLabelText(`Daily Portion reminder, ${copy.reminderLater}`));
     expect(m.rows[0].later).toHaveBeenCalledTimes(1);
-    await fireEvent.press(screen.getByLabelText(copy.reminderEarlier));
+    await fireEvent.press(screen.getByLabelText(`Daily Portion reminder, ${copy.reminderEarlier}`));
     expect(m.rows[0].earlier).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows the "off by default" hint only while the switch is off', async () => {
+    model();
+    const { unmount } = await render(<ReminderSettingsSwift />);
+    expect(screen.getAllByText(copy.reminderHint)).toHaveLength(2);
+    await unmount();
+    model({}, [makeRow('portion', { enabled: true }), makeRow('review')]);
+    await render(<ReminderSettingsSwift />);
+    expect(screen.getAllByText(copy.reminderHint)).toHaveLength(1);
+  });
+
+  it('labels the loading state with the reminder-neutral key', async () => {
+    model({ available: 'loading', rows: [] });
+    await render(<ReminderSettingsSwift />);
+    expect(screen.getByLabelText(copy.readLoading)).toBeTruthy();
   });
 
   it('shows no time buttons for a prayer anchor', async () => {

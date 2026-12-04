@@ -1,3 +1,4 @@
+import { copy } from '../../../copy';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { ReminderSettingsPanel } from '../ReminderSettings';
 import { useReminderSettings, type ReminderRowModel } from '../../reminders/useReminderSettings';
@@ -89,7 +90,8 @@ describe('ReminderSettingsPanel', () => {
     await render(<ReminderSettingsPanel />);
     await fireEvent.press(screen.getByLabelText('When'));
     const current = screen.getByRole('radio', { name: '60 min after Isha' });
-    expect(current.props.accessibilityState).toMatchObject({ selected: true });
+    expect(current.props.accessibilityState).toMatchObject({ selected: true, checked: true });
+    expect(screen.getByRole('radio', { name: '15 min after Fajr' }).props.accessibilityState).toMatchObject({ selected: false, checked: false });
     await fireEvent.press(current);
     expect(portion.setWhen).not.toHaveBeenCalled();
     expect(screen.queryByRole('radio', { name: '60 min after Isha' })).toBeNull();
@@ -100,16 +102,34 @@ describe('ReminderSettingsPanel', () => {
     mocked.mockReturnValue(model({ rows: [portion, row('review')] }));
     await render(<ReminderSettingsPanel />);
     expect(screen.getByText('07:00')).toBeTruthy();
-    await fireEvent.press(screen.getByLabelText('15 minutes later'));
+    await fireEvent.press(screen.getByLabelText('Daily Portion reminder, 15 minutes later'));
     expect(portion.later).toHaveBeenCalledTimes(1);
-    await fireEvent.press(screen.getByLabelText('15 minutes earlier'));
+    await fireEvent.press(screen.getByLabelText('Daily Portion reminder, 15 minutes earlier'));
     expect(portion.earlier).toHaveBeenCalledTimes(1);
+  });
+
+  it('tells the two reminders\' step buttons apart', async () => {
+    const at = (kind: 'portion' | 'review') => row(kind, { enabled: true, whenValue: 'time', time: '07:00' });
+    mocked.mockReturnValue(model({ rows: [at('portion'), at('review')] }));
+    await render(<ReminderSettingsPanel />);
+    expect(screen.getByLabelText('Review reminder, 15 minutes earlier')).toBeTruthy();
+    expect(screen.getByLabelText('Daily Portion reminder, 15 minutes later')).toBeTruthy();
+  });
+
+  it('shows the "off by default" hint only while the switch is off', async () => {
+    mocked.mockReturnValue(model());
+    const { unmount } = await render(<ReminderSettingsPanel />);
+    expect(screen.getAllByText(copy.reminderHint)).toHaveLength(2);
+    await unmount();
+    mocked.mockReturnValue(model({ rows: [row('portion', { enabled: true }), row('review')] }));
+    await render(<ReminderSettingsPanel />);
+    expect(screen.getAllByText(copy.reminderHint)).toHaveLength(1);
   });
 
   it('has no time stepper for a prayer anchor', async () => {
     mocked.mockReturnValue(model({ rows: [row('portion', { enabled: true }), row('review')] }));
     await render(<ReminderSettingsPanel />);
-    expect(screen.queryByLabelText('15 minutes later')).toBeNull();
+    expect(screen.queryByLabelText(/15 minutes later/)).toBeNull();
   });
 
   it('shows the permission note and Open Settings when permission is off', async () => {

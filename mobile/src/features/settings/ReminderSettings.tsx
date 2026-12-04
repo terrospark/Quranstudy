@@ -45,7 +45,7 @@ function WhenPicker({ label, options, value, onChange }: {
                 <Pressable
                   accessibilityRole="radio"
                   accessibilityLabel={item.label}
-                  accessibilityState={{ selected }}
+                  accessibilityState={{ selected, checked: selected }}
                   onPress={() => {
                     if (!selected) {
                       void haptics.select();
@@ -88,11 +88,11 @@ function ReminderRow({ row }: { row: ReminderRowModel }) {
       <View style={styles.switchRow}>
         <View style={styles.switchText}>
           <Text style={[styles.rowLabel, { color: j.ink }]}>{row.label}</Text>
-          <Text style={[styles.rowHint, { color: j.muted }]}>{copy.reminderHint}</Text>
+          {row.enabled ? null : <Text style={[styles.rowHint, { color: j.muted }]}>{copy.reminderHint}</Text>}
         </View>
         <Switch
           accessibilityLabel={row.label}
-          accessibilityHint={copy.reminderHint}
+          accessibilityHint={row.enabled ? undefined : copy.reminderHint}
           value={row.enabled}
           onValueChange={(on) => { void row.toggle(on); }}
           trackColor={{ true: j.accent, false: j.ringTrack }}
@@ -103,9 +103,9 @@ function ReminderRow({ row }: { row: ReminderRowModel }) {
           <WhenPicker label={copy.reminderWhen} options={row.whenOptions} value={row.whenValue} onChange={row.setWhen} />
           {row.time ? (
             <View style={styles.timeRow}>
-              <StepButton label={copy.reminderEarlier} glyph="−" onPress={row.earlier} />
+              <StepButton label={`${row.label}, ${copy.reminderEarlier}`} glyph="−" onPress={row.earlier} />
               <Text style={[styles.time, { color: j.ink }]}>{row.time}</Text>
-              <StepButton label={copy.reminderLater} glyph="+" onPress={row.later} />
+              <StepButton label={`${row.label}, ${copy.reminderLater}`} glyph="+" onPress={row.later} />
             </View>
           ) : null}
         </View>

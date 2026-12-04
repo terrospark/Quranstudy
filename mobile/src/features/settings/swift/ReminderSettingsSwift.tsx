@@ -25,7 +25,7 @@ export function ReminderSettingsSwift() {
     return (
       <Group title={copy.settingsReminders}>
         <HStack modifiers={[frame({ minHeight: 56 })]}>
-          <SwiftLoading label={copy.grammarLoading} />
+          <SwiftLoading label={copy.readLoading} />
         </HStack>
       </Group>
     );
@@ -38,7 +38,7 @@ export function ReminderSettingsSwift() {
         key={row.kind}
         icon="bell"
         label={row.label}
-        subtitle={copy.reminderHint}
+        subtitle={row.enabled ? undefined : copy.reminderHint}
         last={last}
         trailing={
           <Toggle
@@ -83,8 +83,8 @@ export function ReminderSettingsSwift() {
         last={last}
         trailing={
           <HStack spacing={4} alignment="center">
-            <SwiftIconButton hitArea systemImage="minus" label={copy.reminderEarlier} onPress={row.earlier} />
-            <SwiftIconButton hitArea systemImage="plus" label={copy.reminderLater} onPress={row.later} />
+            <SwiftIconButton hitArea systemImage="minus" label={`${row.label}, ${copy.reminderEarlier}`} onPress={row.earlier} />
+            <SwiftIconButton hitArea systemImage="plus" label={`${row.label}, ${copy.reminderLater}`} onPress={row.later} />
           </HStack>
         }
       />
