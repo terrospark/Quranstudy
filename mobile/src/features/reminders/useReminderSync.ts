@@ -9,6 +9,7 @@ import { useIsChildDevice } from '../../state/childDevice';
 import { useCurrentPrayerLocation } from '../prayer/location';
 import { prayerDays, prayerScheduleSettings } from '../prayer/schedule';
 import { usePrayerSettings } from '../prayer/settings';
+import { isPortionDone } from '../river/fill';
 import { isReminderData } from './content';
 import { rescheduleReminders, type ReminderSchedule } from './notifications';
 import { PORTION_DAYS, planReminders } from './plan';
@@ -55,7 +56,8 @@ export function useReminderSync() {
   else if (prefs.portion.enabled && !portion.isSuccess) decision = 'skip';
   else decision = 'plan';
 
-  const portionDoneToday = portion.data ? portion.data.today.completed : null;
+  // The same check the Today card uses, so reading the portion offline drops today's reminder too.
+  const portionDoneToday = portion.data ? isPortionDone(portion.data) : null;
   const hasPortion = !!portion.data?.settings;
   const scheduleSettings = prayerScheduleSettings(prayer, location);
   // Only a change in what the plan is built from reschedules; a re-render with the same data does not.

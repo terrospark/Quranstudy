@@ -1,7 +1,7 @@
 import type { Chapter, DailyPortionSlice, DailyPortionState, DailyPortionUnit } from '../../api/types';
 import { copy } from '../../copy';
 import { chapterOf } from '../reader/useVerse';
-import { streamFill } from './fill';
+import { isPortionDone, streamFill } from './fill';
 
 /** A rough reading pace, with the translation: half a minute an ayah. */
 const SECONDS_PER_AYAH = 30;
@@ -60,7 +60,7 @@ export function portionCard(
   const { portion } = state;
   const range = portion && portion.keys.length > 0 ? rangeLabel(portion, chapters) : null;
 
-  if (state.today.completed || fill.fraction >= 1) {
+  if (isPortionDone(state)) {
     return { kind: 'done', detail: range, path: lastReaderPath ?? (portion ? continuePath(portion) : '/reader/1') };
   }
 

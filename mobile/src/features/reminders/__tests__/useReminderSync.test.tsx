@@ -98,6 +98,21 @@ describe('useReminderSync', () => {
     expect(plan().some(isToday)).toBe(false);
   });
 
+  it('plans no reminder today when the last ayah was read offline (completed not set yet)', async () => {
+    // useMarkDone's offline patch only moves portion.done / remaining; today.completed stays false.
+    portionQuery.mockReturnValue({
+      isSuccess: true,
+      data: {
+        settings: { id: 'S', unit: 'ayahs', amount: 3 },
+        today: { completed: false, amountDone: 0 },
+        portion: { total: 3, remaining: 0, done: ['1:1', '1:2', '1:3'], keys: ['1:1', '1:2', '1:3'] },
+      },
+    });
+    await renderHook(() => useReminderSync());
+    expect(plan().some(isToday)).toBe(false);
+    expect(plan().length).toBeGreaterThan(0);
+  });
+
   it('plans again, without today, when the portion goes from not done to done', async () => {
     const hook = await renderHook(() => useReminderSync());
     expect(plan().some(isToday)).toBe(true);
