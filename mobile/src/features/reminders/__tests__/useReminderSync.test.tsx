@@ -73,10 +73,29 @@ afterEach(() => {
 });
 
 describe('useReminderSync', () => {
-  it('clears reminders for a guest', async () => {
+  it('leaves the schedule alone when auth reads out (offline with an expired token reads out too)', async () => {
+    // A real sign-out clears the reminders in resetSignedOutState instead.
     authIs('out');
     await renderHook(() => useReminderSync());
-    expect(reschedule).toHaveBeenLastCalledWith(null);
+    expect(reschedule).not.toHaveBeenCalled();
+  });
+
+  it('leaves the schedule alone when the cached portion is from an earlier day', async () => {
+    // Read last night, app resumed this morning offline: yesterday's "completed" must not drop today's reminder.
+    portionQuery.mockReturnValue({
+      isSuccess: true,
+      data: { settings: { id: 'S' }, today: { date: '2026-12-03', completed: true } },
+    });
+    const hook = await renderHook(() => useReminderSync());
+    expect(reschedule).not.toHaveBeenCalled();
+    // The refetch brings today's state: plan, with today's reminder.
+    portionQuery.mockReturnValue({
+      isSuccess: true,
+      data: { settings: { id: 'S' }, today: { date: '2026-12-04', completed: false } },
+    });
+    await hook.rerender({});
+    expect(reschedule).toHaveBeenCalledTimes(1);
+    expect(plan().some(isToday)).toBe(true);
   });
 
   it('clears reminders on a child device', async () => {
@@ -179,13 +198,12 @@ describe('useReminderSync', () => {
       expect(reschedule).toHaveBeenLastCalledWith(null);
     });
 
-    it('clears on a signed-in to signed-out transition', async () => {
+    it('does not clear when auth goes from in to out (resetSignedOutState clears on a real sign-out)', async () => {
       const hook = await renderHook(() => useReminderSync());
       expect(reschedule).toHaveBeenCalledTimes(1);
       authIs('out');
       await hook.rerender({});
-      expect(reschedule).toHaveBeenCalledTimes(2);
-      expect(reschedule).toHaveBeenLastCalledWith(null);
+      expect(reschedule).toHaveBeenCalledTimes(1);
     });
 
     it('plans nothing while the portion is loading or errored, then plans once it has loaded', async () => {

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 import * as Notifications from 'expo-notifications';
 import { router } from 'expo-router';
+import { dateInTimeZone } from '../../api/dates';
 import { useReminderDueCounts } from '../../api/reminderDue';
 import { useActiveLearnerId, useDailyPortion, useMe } from '../../api/queries';
 import { useAuth } from '../../state/auth';
@@ -60,13 +61,18 @@ export function useReminderSync() {
 
   // 'unknown' is not 'off': while the session, the profile or the portion is still loading (or failed
   // to load) the schedule is left as it is. Reminders are cleared only when it is certain there should be none.
+  // 'out' is not proof of a sign-out either: offline with an expired token, or when the session is slow
+  // to load, auth reads 'out' too. A real sign-out cancels the reminders in resetSignedOutState.
+  // A cached portion from an earlier day (the app resumed after midnight, offline) says nothing about today.
+  const portionDay = portion.data?.today?.date;
+  const portionStale = !!portionDay && portionDay !== dateInTimeZone(portion.data?.settings?.timezone);
   let decision: 'skip' | 'clear' | 'plan';
-  if (authState === 'unknown') decision = 'skip';
-  else if (authState === 'out' || isChildDevice) decision = 'clear';
+  if (isChildDevice) decision = 'clear';
+  else if (authState !== 'in') decision = 'skip';
   // Prefs are per Learner, so until the profile is known `anyOn` only reflects the defaults.
   else if (!me.data) decision = 'skip';
   else if (!learnerId || !anyOn) decision = 'clear';
-  else if (prefs.portion.enabled && !portion.isSuccess) decision = 'skip';
+  else if (prefs.portion.enabled && (!portion.isSuccess || portionStale)) decision = 'skip';
   else decision = 'plan';
 
   // The same check the Today card uses, so reading the portion offline drops today's reminder too.
