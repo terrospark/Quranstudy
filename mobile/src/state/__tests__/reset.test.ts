@@ -65,7 +65,15 @@ describe('resetSignedOutState reminders', () => {
       throw new Error('boom');
     });
     expect(() => resetSignedOutState()).not.toThrow();
+  });
+
+  it('swallows an async cancel failure', async () => {
+    const onUnhandled = jest.fn();
+    process.on('unhandledRejection', onUnhandled);
     (rescheduleReminders as jest.Mock).mockRejectedValueOnce(new Error('async boom'));
-    expect(() => resetSignedOutState()).not.toThrow();
+    resetSignedOutState();
+    await new Promise<void>((r) => setTimeout(r, 0));
+    process.off('unhandledRejection', onUnhandled);
+    expect(onUnhandled).not.toHaveBeenCalled();
   });
 });

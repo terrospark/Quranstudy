@@ -45,6 +45,7 @@ const portionOn = {
 };
 const portionState = (completed: boolean) => ({
   isSuccess: true,
+  dataUpdatedAt: NOW.getTime(),
   data: { settings: { id: 'S' }, today: { completed } },
 });
 const authIs = (state: 'unknown' | 'in' | 'out') => (useAuth as unknown as jest.Mock).mockImplementation((sel: (s: unknown) => unknown) => sel({ state }));
@@ -80,22 +81,27 @@ describe('useReminderSync', () => {
     expect(reschedule).not.toHaveBeenCalled();
   });
 
-  it('leaves the schedule alone when the cached portion is from an earlier day', async () => {
+  it('keeps today\'s reminder when the cached portion was fetched on an earlier day', async () => {
     // Read last night, app resumed this morning offline: yesterday's "completed" must not drop today's reminder.
     portionQuery.mockReturnValue({
       isSuccess: true,
+      dataUpdatedAt: new Date(2026, 11, 3, 22, 0).getTime(),
       data: { settings: { id: 'S' }, today: { date: '2026-12-03', completed: true } },
     });
-    const hook = await renderHook(() => useReminderSync());
-    expect(reschedule).not.toHaveBeenCalled();
-    // The refetch brings today's state: plan, with today's reminder.
-    portionQuery.mockReturnValue({
-      isSuccess: true,
-      data: { settings: { id: 'S' }, today: { date: '2026-12-04', completed: false } },
-    });
-    await hook.rerender({});
+    await renderHook(() => useReminderSync());
     expect(reschedule).toHaveBeenCalledTimes(1);
     expect(plan().some(isToday)).toBe(true);
+  });
+
+  it('uses the portion settings time zone for both dates', async () => {
+    // 08:00 device time; fetched 07:00 the same device day. Even in a zone where the day differs, both sides agree.
+    portionQuery.mockReturnValue({
+      isSuccess: true,
+      dataUpdatedAt: new Date(2026, 11, 4, 7, 0).getTime(),
+      data: { settings: { id: 'S', timezone: 'Pacific/Kiritimati' }, today: { date: 'x', completed: true } },
+    });
+    await renderHook(() => useReminderSync());
+    expect(plan().some(isToday)).toBe(false);
   });
 
   it('clears reminders on a child device', async () => {
@@ -123,6 +129,7 @@ describe('useReminderSync', () => {
     // useMarkDone's offline patch only moves portion.done / remaining; today.completed stays false.
     portionQuery.mockReturnValue({
       isSuccess: true,
+  dataUpdatedAt: NOW.getTime(),
       data: {
         settings: { id: 'S', unit: 'ayahs', amount: 3 },
         today: { completed: false, amountDone: 0 },

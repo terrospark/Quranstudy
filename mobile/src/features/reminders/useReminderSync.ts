@@ -63,20 +63,21 @@ export function useReminderSync() {
   // to load) the schedule is left as it is. Reminders are cleared only when it is certain there should be none.
   // 'out' is not proof of a sign-out either: offline with an expired token, or when the session is slow
   // to load, auth reads 'out' too. A real sign-out cancels the reminders in resetSignedOutState.
-  // A cached portion from an earlier day (the app resumed after midnight, offline) says nothing about today.
-  const portionDay = portion.data?.today?.date;
-  const portionStale = !!portionDay && portionDay !== dateInTimeZone(portion.data?.settings?.timezone);
+  // A cached portion fetched on an earlier day (the app resumed after midnight, offline) says nothing
+  // about today: plan as if today's portion is not read yet. Both dates come from the device clock.
+  const tz = portion.data?.settings?.timezone;
+  const portionStale = !!portion.data && dateInTimeZone(tz, new Date(portion.dataUpdatedAt)) !== dateInTimeZone(tz);
   let decision: 'skip' | 'clear' | 'plan';
   if (isChildDevice) decision = 'clear';
   else if (authState !== 'in') decision = 'skip';
   // Prefs are per Learner, so until the profile is known `anyOn` only reflects the defaults.
   else if (!me.data) decision = 'skip';
   else if (!learnerId || !anyOn) decision = 'clear';
-  else if (prefs.portion.enabled && (!portion.isSuccess || portionStale)) decision = 'skip';
+  else if (prefs.portion.enabled && !portion.isSuccess) decision = 'skip';
   else decision = 'plan';
 
   // The same check the Today card uses, so reading the portion offline drops today's reminder too.
-  const portionDoneToday = portion.data ? isPortionDone(portion.data) : null;
+  const portionDoneToday = portion.data ? (portionStale ? false : isPortionDone(portion.data)) : null;
   const hasPortion = !!portion.data?.settings;
   // Unknown is not off for the due counts either: while either count is missing (loading, offline,
   // errored) the Review reminders already scheduled are kept, and only the portion is re-planned.
