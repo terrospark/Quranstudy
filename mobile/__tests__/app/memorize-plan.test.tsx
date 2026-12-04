@@ -9,7 +9,7 @@ import type { Chapter } from '../../src/api/types';
 import { copy } from '../../src/copy';
 import { addDays, weekdayOf, type WeekdayPlan } from '../../src/features/methods/weekdayPlan';
 import { useWeekdayPlan } from '../../src/features/methods/weekdayPlanStore';
-import { readableDate } from '../../src/i18n/dates';
+import { planDate } from '../../src/features/methods/planDate';
 
 jest.mock('expo-router', () => ({
   router: { push: jest.fn(), replace: jest.fn(), back: jest.fn(), canGoBack: jest.fn(() => true) },
@@ -76,13 +76,13 @@ describe('weekday plan route', () => {
       if ([1, 4].includes(weekdayOf(d))) expected.push(d);
       d = addDays(d, 1);
     }
-    expect(screen.getByText(copy.planNextOn(readableDate(expected[0])))).toBeTruthy();
+    expect(screen.getByText(copy.planNextOn(planDate(expected[0], 'en')))).toBeTruthy();
     expect(screen.getByText(copy.planPortion('Al-Fatihah', 1, 3))).toBeTruthy();
     expect(screen.getByText(copy.planPortion('Al-Fatihah', 4, 6))).toBeTruthy();
     expect(screen.getByText(copy.planPortion('Al-Fatihah', 7, 7))).toBeTruthy();
     expect(screen.getByText(copy.planPortionsLeft(3))).toBeTruthy();
     // Dates are written for a person, never as raw YYYY-MM-DD.
-    expect(screen.getAllByText(readableDate(expected[1])).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(planDate(expected[1], 'en')).length).toBeGreaterThan(0);
     expect(screen.queryByText(expected[0])).toBeNull();
   });
 

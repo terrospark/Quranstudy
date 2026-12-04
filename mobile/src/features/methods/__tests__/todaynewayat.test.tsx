@@ -6,7 +6,8 @@ import { useChapters } from '../../../api/queries';
 import { copy } from '../../../copy';
 import { inMvp } from '../../mvp';
 import { portionKey, useMethodProgress } from '../methodProgress';
-import { TodayNewAyat, planDate } from '../TodayNewAyat';
+import { planDate } from '../planDate';
+import { TodayNewAyat } from '../TodayNewAyat';
 import { weekdayOf, type WeekdayPlan } from '../weekdayPlan';
 import { useWeekdayPlan } from '../weekdayPlanStore';
 

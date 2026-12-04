@@ -10,6 +10,7 @@ import { Card } from '../../ui/primitives/Card';
 import { Row } from '../../ui/primitives/Row';
 import { inMvp } from '../mvp';
 import { portionKey, useMethodProgress } from './methodProgress';
+import { planDate } from './planDate';
 import { useTodaysPortion, useWeekdayPlan } from './weekdayPlanStore';
 
 export const METHOD_ROUTE = '/memorize/method';
@@ -21,19 +22,6 @@ export interface NewAyatRow {
   title: string;
   subtitle?: string;
   route?: string;
-}
-
-/** A saved YYYY-MM-DD as a weekday and day in the learner's language, never the raw date. */
-export function planDate(iso: string, locale: string): string {
-  const [y, m, d] = iso.split('-').map(Number);
-  const date = new Date(y, (m ?? 1) - 1, d ?? 1);
-  if (Number.isNaN(date.getTime())) return iso;
-  const options: Intl.DateTimeFormatOptions = { weekday: 'long', day: 'numeric', month: 'long' };
-  try {
-    return new Intl.DateTimeFormat(locale, options).format(date);
-  } catch {
-    return new Intl.DateTimeFormat('en', options).format(date);
-  }
 }
 
 /** Today's local date, taken again when the app comes back to the front so midnight does not leave it stale. */

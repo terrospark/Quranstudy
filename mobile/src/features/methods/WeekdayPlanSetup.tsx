@@ -4,7 +4,7 @@ import { localDate } from '../../api/dates';
 import { useChapters } from '../../api/queries';
 import { copy } from '../../copy';
 import { haptics } from '../../haptics';
-import { readableDate } from '../../i18n/dates';
+import { useLanguageCode } from '../../i18n/store';
 import { useJariya } from '../../theme/theme';
 import { MAX_FONT_SCALE } from '../../theme/type';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
@@ -14,6 +14,7 @@ import { Segmented } from '../../ui/Segmented';
 import { Stepper } from '../hifzTest/TestSetup';
 import { MAX_PASSAGE_AYAT } from '../recite/recitePassage';
 import { METHOD_SIZE, type MethodId } from './methods';
+import { planDate } from './planDate';
 import { planDates, splitIntoPortions, type Weekday, type WeekdayPlan } from './weekdayPlan';
 
 const WEEK: readonly Weekday[] = [0, 1, 2, 3, 4, 5, 6];
@@ -44,6 +45,7 @@ export function WeekdayPlanSetup({
 }) {
   const j = useJariya();
   const chapters = useChapters();
+  const locale = useLanguageCode();
   const [chapter, setChapter] = useState(initial?.chapter ?? DEFAULT_CHAPTER);
   const [rawFrom, setFrom] = useState(initial?.from ?? 1);
   const [rawTo, setTo] = useState(initial?.to ?? 7);
@@ -169,7 +171,7 @@ export function WeekdayPlanSetup({
       {dates.length > 0 ? (
         <Card style={styles.card}>
           <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.range, { color: j.ink }]}>
-            {copy.planNextOn(readableDate(dates[0]))}
+            {copy.planNextOn(planDate(dates[0], locale))}
           </Text>
           {dates.map((date, i) => {
             const keys = portions[i].verseKeys;
@@ -178,7 +180,7 @@ export function WeekdayPlanSetup({
             return (
               <View key={date} style={styles.previewRow}>
                 <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.rowText, { color: j.soft }]}>
-                  {readableDate(date)}
+                  {planDate(date, locale)}
                 </Text>
                 <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.rowText, { color: j.ink }]}>
                   {copy.planPortion(surahName, first, last)}
