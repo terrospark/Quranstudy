@@ -2,9 +2,13 @@ import * as Notifications from 'expo-notifications';
 import { ensureNotificationPermission } from '../../notifications/permission';
 import { reminderContent } from './content';
 import type { PlannedReminder } from './plan';
+import type { ReminderKind } from './prefs';
 
-/** null = clear ours and schedule nothing. */
-export type ReminderSchedule = { learnerId: string; plan: PlannedReminder[] } | null;
+/**
+ * null = clear ours and schedule nothing. `keep` names kinds that could not be planned this run
+ * (their inputs are unknown, not off): that Learner's pending reminders of those kinds stay as they are.
+ */
+export type ReminderSchedule = { learnerId: string; plan: PlannedReminder[]; keep?: ReminderKind[] } | null;
 
 let notificationUpdateQueue = Promise.resolve();
 
@@ -18,7 +22,12 @@ export function rescheduleReminders(next: ReminderSchedule): Promise<void> {
 async function applyReminderSchedule(next: ReminderSchedule): Promise<void> {
   const scheduled = await Notifications.getAllScheduledNotificationsAsync();
   await Promise.all(scheduled
-    .filter((notification) => notification.content.data?.jariyaReminder === true)
+    .filter((notification) => {
+      const data = notification.content.data;
+      if (data?.jariyaReminder !== true) return false;
+      const kept = !!next?.keep?.includes(data.kind as ReminderKind) && data.learnerId === next.learnerId;
+      return !kept;
+    })
     .map((notification) => Notifications.cancelScheduledNotificationAsync(notification.identifier)));
   if (!next || next.plan.length === 0) return;
   // Background sync never prompts; only turning a reminder on asks.

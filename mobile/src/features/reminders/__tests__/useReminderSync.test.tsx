@@ -199,14 +199,48 @@ describe('useReminderSync', () => {
       expect(plan().some(isToday)).toBe(true);
     });
 
+    const reviewOnly = () => useReminderPrefs.setState({
+      byLearner: { L1: { ...DEFAULT_REMINDERS, review: { enabled: true, anchor: { kind: 'time', time: '20:00' } } } },
+    });
+
     it('plans a review-only schedule without waiting on the portion', async () => {
-      useReminderPrefs.setState({
-        byLearner: { L1: { ...DEFAULT_REMINDERS, review: { enabled: true, anchor: { kind: 'time', time: '20:00' } } } },
-      });
+      reviewOnly();
       portionQuery.mockReturnValue({ isSuccess: false, isPending: true, data: undefined });
-      (useReminderDueCounts as jest.Mock).mockReturnValue({ today: { total: 3, hifz: 1 }, tomorrow: null });
+      (useReminderDueCounts as jest.Mock).mockReturnValue({ today: { total: 3, hifz: 1 }, tomorrow: { total: 0, hifz: 0 } });
       await renderHook(() => useReminderSync());
       expect(plan()).toEqual([expect.objectContaining({ kind: 'review', due: 3 })]);
+      expect(reschedule.mock.calls.at(-1)![0].keep).toBeUndefined();
+    });
+
+    it('leaves the review reminders as they are while their counts are unknown', async () => {
+      reviewOnly();
+      // Opening offline after midnight: the new day's counts are not cached and the fetch fails.
+      (useReminderDueCounts as jest.Mock).mockReturnValue(noDue);
+      await renderHook(() => useReminderSync());
+      expect(reschedule).toHaveBeenCalledTimes(1);
+      expect(reschedule.mock.calls[0][0]).toEqual({ learnerId: 'L1', plan: [], keep: ['review'] });
+    });
+
+    it('also keeps them when only one of the two counts is known', async () => {
+      reviewOnly();
+      (useReminderDueCounts as jest.Mock).mockReturnValue({ today: { total: 3, hifz: 1 }, tomorrow: null });
+      await renderHook(() => useReminderSync());
+      expect(reschedule.mock.calls[0][0]).toMatchObject({ plan: [], keep: ['review'] });
+    });
+
+    it('still plans the portion while the review counts are unknown', async () => {
+      useReminderPrefs.setState({
+        byLearner: { L1: { ...portionOn, review: { enabled: true, anchor: { kind: 'time', time: '20:00' } } } },
+      });
+      await renderHook(() => useReminderSync());
+      expect(plan().every((r) => r.kind === 'portion')).toBe(true);
+      expect(plan().length).toBeGreaterThan(0);
+      expect(reschedule.mock.calls[0][0].keep).toEqual(['review']);
+    });
+
+    it('does not keep the review reminders once the review reminder is off', async () => {
+      await renderHook(() => useReminderSync());
+      expect(reschedule.mock.calls[0][0].keep).toBeUndefined();
     });
   });
 });

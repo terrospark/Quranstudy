@@ -55,6 +55,19 @@ describe('rescheduleReminders', () => {
     expect(cancelOrder).toBeLessThan(scheduleOrder);
   });
 
+  it('leaves the kinds it is told to keep, for the same Learner, and replaces the rest', async () => {
+    mocked.getAllScheduledNotificationsAsync.mockResolvedValue([
+      { identifier: 'port', content: { data: { jariyaReminder: true, kind: 'portion', learnerId: 'L1' } } },
+      { identifier: 'rev', content: { data: { jariyaReminder: true, kind: 'review', learnerId: 'L1' } } },
+      { identifier: 'other', content: { data: { jariyaReminder: true, kind: 'review', learnerId: 'L2' } } },
+    ] as never);
+    await rescheduleReminders({ learnerId: 'L1', plan: [plan[0]], keep: ['review'] });
+    expect(mocked.cancelScheduledNotificationAsync).toHaveBeenCalledWith('port');
+    expect(mocked.cancelScheduledNotificationAsync).toHaveBeenCalledWith('other');
+    expect(mocked.cancelScheduledNotificationAsync).not.toHaveBeenCalledWith('rev');
+    expect(mocked.scheduleNotificationAsync).toHaveBeenCalledTimes(1);
+  });
+
   it('without permission cancels ours, schedules nothing and never prompts', async () => {
     mocked.getPermissionsAsync.mockResolvedValue({ granted: false, canAskAgain: true } as never);
     await rescheduleReminders({ learnerId: 'L1', plan });

@@ -59,16 +59,19 @@ export function useReminderSync() {
   // The same check the Today card uses, so reading the portion offline drops today's reminder too.
   const portionDoneToday = portion.data ? isPortionDone(portion.data) : null;
   const hasPortion = !!portion.data?.settings;
+  // Unknown is not off for the due counts either: while either count is missing (loading, offline,
+  // errored) the Review reminders already scheduled are kept, and only the portion is re-planned.
+  const reviewUnknown = prefs.review.enabled && (!due.today || !due.tomorrow);
   const scheduleSettings = prayerScheduleSettings(prayer, location);
   // Only a change in what the plan is built from reschedules; a re-render with the same data does not.
   const key = JSON.stringify([
     decision,
-    decision === 'plan' ? [learnerId, prefs, scheduleSettings, portionDoneToday, hasPortion, due] : null,
+    decision === 'plan' ? [learnerId, prefs, scheduleSettings, portionDoneToday, hasPortion, due, reviewUnknown] : null,
     foregrounds,
   ]);
-  const latest = useRef({ decision, learnerId, prefs, scheduleSettings, portionDoneToday, hasPortion, due });
+  const latest = useRef({ decision, learnerId, prefs, scheduleSettings, portionDoneToday, hasPortion, due, reviewUnknown });
   useEffect(() => {
-    latest.current = { decision, learnerId, prefs, scheduleSettings, portionDoneToday, hasPortion, due };
+    latest.current = { decision, learnerId, prefs, scheduleSettings, portionDoneToday, hasPortion, due, reviewUnknown };
   });
 
   useEffect(() => {
@@ -77,11 +80,13 @@ export function useReminderSync() {
     let next: ReminderSchedule = null;
     if (cur.decision === 'plan' && cur.learnerId) {
       const now = new Date();
+      const prefs = cur.reviewUnknown ? { ...cur.prefs, review: { ...cur.prefs.review, enabled: false } } : cur.prefs;
       next = {
         learnerId: cur.learnerId,
+        ...(cur.reviewUnknown ? { keep: ['review' as const] } : {}),
         plan: planReminders({
           now,
-          prefs: cur.prefs,
+          prefs,
           prayerDays: prayerDays(cur.scheduleSettings, now, PORTION_DAYS),
           portionDoneToday: cur.portionDoneToday,
           hasPortion: cur.hasPortion,
