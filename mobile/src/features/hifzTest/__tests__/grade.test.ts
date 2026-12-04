@@ -1,7 +1,7 @@
 import type { ReciteView } from '../../recite/useReciteSession';
 import type { RecitePassage } from '../../recite/useRecitePassage';
 import { initialTestState, testReducer, type TestAction, type TestState } from '../hifzTest';
-import { gradeAyah, reviewResultFor, talliesFromRecite, talliesFromTest } from '../grade';
+import { gradeAyah, mergeTallies, reviewResultFor, talliesFromRecite, talliesFromTest } from '../grade';
 
 const passage: RecitePassage = {
   chapter: 67,
@@ -126,5 +126,28 @@ describe('reviewResultFor', () => {
     expect(reviewResultFor('good', 'memorized', '2026-01-01', '2026-01-02')).toBe('good');
     expect(reviewResultFor('good', 'memorized', '2026-01-03', '2026-01-02')).toBeNull();
     expect(reviewResultFor('good', 'memorized', null, '2026-01-02')).toBeNull();
+  });
+});
+
+describe('mergeTallies', () => {
+  it('sums the fields of tallies for the same ayah and keeps first-seen order', () => {
+    const merged = mergeTallies([
+      { verseKey: '1:2', words: 1, missed: 0, hinted: 0 },
+      { verseKey: '1:3', words: 1, missed: 1, hinted: 0 },
+      { verseKey: '1:2', words: 3, missed: 1, hinted: 2 },
+    ]);
+    expect(merged).toEqual([
+      { verseKey: '1:2', words: 4, missed: 1, hinted: 2 },
+      { verseKey: '1:3', words: 1, missed: 1, hinted: 0 },
+    ]);
+  });
+
+  it('does not change its input', () => {
+    const input = [
+      { verseKey: '1:2', words: 1, missed: 0, hinted: 0 },
+      { verseKey: '1:2', words: 1, missed: 1, hinted: 0 },
+    ];
+    mergeTallies(input);
+    expect(input[0]).toEqual({ verseKey: '1:2', words: 1, missed: 0, hinted: 0 });
   });
 });

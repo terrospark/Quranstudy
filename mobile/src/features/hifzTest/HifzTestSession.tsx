@@ -162,7 +162,7 @@ function TestRun({ passage, unit, timed, timerMs, onDone }: TestRunProps) {
 }
 
 /** Recitation: the phone follows the learner; Help me is the session's peek. */
-function ReciteRun({ passage, onDone }: { passage: RecitePassage; onDone: HifzTestSessionProps['onDone'] }) {
+export function ReciteRun({ passage, onDone }: { passage: RecitePassage; onDone: HifzTestSessionProps['onDone'] }) {
   const j = useJariya();
   const view = useReciteSession(passage, useIsFocused());
   const finished = useRef(false);

@@ -1021,7 +1021,12 @@ const messages: Record<string, string> = {
   "hifzTestMissedWord": "{word}, missed",
   "hifzTestRange": "{surah} {from}–{to}",
   "hifzTestSeconds": "{n, plural, one {# second} other {# seconds}}",
-  "hifzQuizProgress": "Question {n} of {total}"
+  "hifzQuizProgress": "Question {n} of {total}",
+  "hifzQuizNone": "No quiz",
+  "hifzQuizTooShort": "This passage is too short for that quiz. Choose more ayat or a different quiz.",
+  "hifzQuizBack": "Back to setup",
+  "hifzQuizChoiceNextAyah": "Next ayah",
+  "hifzQuizChoiceFillBlank": "Fill the blank"
 };
 
 export default messages;

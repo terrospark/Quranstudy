@@ -1021,7 +1021,12 @@ const messages: Record<string, string> = {
   "hifzTestMissedWord": "{word}, an rasa",
   "hifzTestRange": "{surah} {from}–{to}",
   "hifzTestSeconds": "{n, plural, one {daƙiƙa #} other {daƙiƙa #}}",
-  "hifzQuizProgress": "Tambaya ta {n} cikin {total}"
+  "hifzQuizProgress": "Tambaya ta {n} cikin {total}",
+  "hifzQuizNone": "Babu tambayoyi",
+  "hifzQuizTooShort": "Wannan sashe ya yi gajarta ga wannan tambayoyin. Zaɓi ƙarin ayoyi ko wani tambayoyi daban.",
+  "hifzQuizBack": "Koma zuwa zaɓe",
+  "hifzQuizChoiceNextAyah": "Aya ta gaba",
+  "hifzQuizChoiceFillBlank": "Cika gurbin da ya ɓace"
 };
 
 export default messages;

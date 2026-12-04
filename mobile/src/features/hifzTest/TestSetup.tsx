@@ -85,6 +85,7 @@ export function TestSetup({ initial, reciteReady, onBegin }: { initial: TestChoi
   const [unit, setUnit] = useState<HideUnit>(initial.unit);
   const [rawReveal, setReveal] = useState<RevealMode>(initial.reveal);
   const [rawTimerMs, setTimerMs] = useState(initial.timerMs);
+  const [quiz, setQuiz] = useState<QuizChoice>(initial.quiz);
 
   // Derived, so a surah list that arrives late or a pressed stepper can never leave a bad range.
   const from = clamp(rawFrom, 1, count);
@@ -109,31 +110,45 @@ export function TestSetup({ initial, reciteReady, onBegin }: { initial: TestChoi
         <Stepper label={copy.hifzTestTo} value={to} min={from} max={Math.min(count, from + MAX_PASSAGE_AYAT - 1)} onChange={setTo} />
       </Card>
       <Segmented
-        label={copy.hifzTestRowSubtitle}
-        hideLabel
+        label={copy.hifzQuizKind}
         options={[
-          { value: 'word', label: copy.hifzTestHideWords },
-          { value: 'ayah', label: copy.hifzTestHideAyat },
+          { value: 'none', label: copy.hifzQuizNone },
+          { value: 'nextAyah', label: copy.hifzQuizChoiceNextAyah },
+          { value: 'fillBlank', label: copy.hifzQuizChoiceFillBlank },
         ]}
-        value={unit}
-        onChange={(next) => {
-          setUnit(next);
-          setTimerMs(TIMER_STEPS_MS[next][1]);
-        }}
+        value={quiz}
+        onChange={setQuiz}
       />
-      <Segmented label={copy.hifzTestShowNext} hideLabel options={revealOptions} value={reveal} onChange={setReveal} />
-      {reveal === 'timer' ? (
-        <Segmented
-          label={copy.hifzTestSpeed}
-          options={steps.map((ms) => ({ value: String(ms), label: copy.hifzTestSeconds(ms / 1000) }))}
-          value={String(timerMs)}
-          onChange={(v) => setTimerMs(Number(v))}
-        />
+      {quiz === 'none' ? (
+        <>
+          <Segmented
+            label={copy.hifzTestRowSubtitle}
+            hideLabel
+            options={[
+              { value: 'word', label: copy.hifzTestHideWords },
+              { value: 'ayah', label: copy.hifzTestHideAyat },
+            ]}
+            value={unit}
+            onChange={(next) => {
+              setUnit(next);
+              setTimerMs(TIMER_STEPS_MS[next][1]);
+            }}
+          />
+          <Segmented label={copy.hifzTestShowNext} hideLabel options={revealOptions} value={reveal} onChange={setReveal} />
+          {reveal === 'timer' ? (
+            <Segmented
+              label={copy.hifzTestSpeed}
+              options={steps.map((ms) => ({ value: String(ms), label: copy.hifzTestSeconds(ms / 1000) }))}
+              value={String(timerMs)}
+              onChange={(v) => setTimerMs(Number(v))}
+            />
+          ) : null}
+        </>
       ) : null}
       <ActionButton
         label={copy.hifzTestBegin}
         variant="filled"
-        onPress={() => onBegin({ range: { chapter, from, to }, unit, reveal, timerMs, quiz: initial.quiz })}
+        onPress={() => onBegin({ range: { chapter, from, to }, unit, reveal, timerMs, quiz })}
       />
     </View>
   );

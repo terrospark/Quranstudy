@@ -3,10 +3,11 @@ import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useHifz, useHifzDue, useSetAyahStatus } from '../src/api/hifz';
-import { useActiveLearnerId, useMe } from '../src/api/queries';
+import { useActiveLearnerId, useMe, useVerses } from '../src/api/queries';
 import { copy } from '../src/copy';
 import { useReciteReady, HifzTestSession } from '../src/features/hifzTest/HifzTestSession';
 import type { AyahTally } from '../src/features/hifzTest/grade';
+import { QuizSession } from '../src/features/hifzTest/QuizSession';
 import { TestSetup, type TestChoice } from '../src/features/hifzTest/TestSetup';
 import { TestSummary } from '../src/features/hifzTest/TestSummary';
 import { TIMER_STEPS_MS } from '../src/features/hifzTest/useRevealTimer';
@@ -97,6 +98,9 @@ export default function HifzTestRoute() {
 
   const chosen = step.name === 'run' ? step.choice : null;
   const found = useTestPassage(chosen ? chosen.range : null);
+  // A quiz draws wrong choices from the whole surah (same query the passage used, so no extra request).
+  const surah = useVerses(chosen && chosen.quiz !== 'none' ? chosen.range.chapter : 0);
+  const surahAyat = useMemo(() => (surah.data ?? []).map((v) => ({ verseKey: v.verseKey, text: v.textUthmani })), [surah.data]);
   // Mounted from the first screen to the last: the saving goes on while the summary is read.
   const submit = useSubmitTest(learnerId, step.name === 'summary' ? step.tallies : null);
 
@@ -134,6 +138,7 @@ export default function HifzTestRoute() {
       body = (
         <View style={styles.pad}>
           <TestSetup
+            key={picked.chapter}
             initial={{ range: picked, unit: 'word', reveal: 'tap', timerMs: TIMER_STEPS_MS.word[1], quiz: 'none' }}
             reciteReady={reciteReady}
             onBegin={(choice) => {
@@ -150,16 +155,29 @@ export default function HifzTestRoute() {
     } else if (!found.passage) {
       body = <Loading />;
     } else {
+      const quiz = step.choice.quiz;
       body = (
         <View style={styles.pad}>
-          <HifzTestSession
-            key={step.run}
-            passage={found.passage}
-            unit={step.choice.unit}
-            reveal={step.choice.reveal}
-            timerMs={step.choice.timerMs}
-            onDone={(tallies) => setStep({ name: 'summary', tallies })}
-          />
+          {quiz === 'none' ? (
+            <HifzTestSession
+              key={step.run}
+              passage={found.passage}
+              unit={step.choice.unit}
+              reveal={step.choice.reveal}
+              timerMs={step.choice.timerMs}
+              onDone={(tallies) => setStep({ name: 'summary', tallies })}
+            />
+          ) : (
+            <QuizSession
+              key={step.run}
+              passage={found.passage}
+              kind={quiz}
+              surahAyat={surahAyat}
+              reciteReady={reciteReady}
+              onBack={() => setStep({ name: 'setup' })}
+              onDone={(tallies) => setStep({ name: 'summary', tallies })}
+            />
+          )}
         </View>
       );
     }

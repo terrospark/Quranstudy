@@ -52,6 +52,20 @@ export function talliesFromRecite(view: Pick<ReciteView, 'words'>, passage: Reci
   return tally(rows);
 }
 
+/** One tally per ayah: tallies for the same ayah add up, in the order each ayah first appears. */
+export function mergeTallies(tallies: readonly AyahTally[]): AyahTally[] {
+  const byKey = new Map<string, AyahTally>();
+  for (const t of tallies) {
+    const have = byKey.get(t.verseKey);
+    if (have) {
+      have.words += t.words;
+      have.missed += t.missed;
+      have.hinted += t.hinted;
+    } else byKey.set(t.verseKey, { ...t });
+  }
+  return [...byKey.values()];
+}
+
 export function gradeAyah(t: AyahTally): HifzGrade {
   if (t.missed > 0) return 'again';
   if (t.hinted > 0) return 'hard';

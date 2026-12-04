@@ -1038,5 +1038,10 @@
   "hifzTestMissedWord": "{word}، فاتتك",
   "hifzTestRange": "{surah} {from}–{to}",
   "hifzTestSeconds": "{n, plural, zero {# ثانية} one {ثانية واحدة} two {ثانيتان} few {# ثوانٍ} many {# ثانية} other {# ثانية}}",
-  "hifzQuizProgress": "السؤال {n} من {total}"
+  "hifzQuizProgress": "السؤال {n} من {total}",
+  "hifzQuizNone": "بلا اختبار",
+  "hifzQuizTooShort": "هذا المقطع قصير جدًا لهذا الاختبار. اختر آيات أكثر أو اختبارًا آخر.",
+  "hifzQuizBack": "العودة إلى الإعداد",
+  "hifzQuizChoiceNextAyah": "الآية التالية",
+  "hifzQuizChoiceFillBlank": "أكمل الكلمة الناقصة"
 }

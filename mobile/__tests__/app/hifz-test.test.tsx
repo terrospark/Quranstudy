@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import HifzTestScreen from '../../app/hifz-test';
@@ -56,7 +56,7 @@ const verses = (chapter: number, n: number): Verse[] =>
       id: chapter * 1000 + num,
       verseKey: `${chapter}:${num}`,
       verseNumber: num,
-      textUthmani: '',
+      textUthmani: `${WORDS.map((w) => `${w}-${num}`).join(' ')}`,
       pageNumber: 1,
       juzNumber: 29,
       translations: [],
@@ -181,6 +181,11 @@ describe('Hifz test route: setup', () => {
   it('the recite option is absent when recitation is not ready', async () => {
     (reciteSupport as jest.Mock).mockResolvedValue('needs-download');
     await open();
+    // The support check is asynchronous: let it settle before asserting absence.
+    await waitFor(() => expect(reciteSupport).toHaveBeenCalled());
+    await act(async () => {
+      await Promise.resolve();
+    });
     expect(screen.getByText(copy.hifzTestRevealTap)).toBeTruthy();
     expect(screen.getByText(copy.hifzTestRevealTimer)).toBeTruthy();
     expect(screen.queryByText(copy.hifzTestRevealRecite)).toBeNull();
@@ -191,10 +196,37 @@ describe('Hifz test route: setup', () => {
     expect(await screen.findByText(copy.hifzTestRevealRecite)).toBeTruthy();
   });
 
-  it('shows no quiz choice yet', async () => {
+  it('offers the quiz choice, with no quiz by default', async () => {
     await open();
-    expect(screen.queryByText(copy.hifzQuizKind)).toBeNull();
-    expect(screen.queryByText(copy.hifzQuizNextAyah)).toBeNull();
+    expect(screen.getByText(copy.hifzQuizKind)).toBeTruthy();
+    expect(screen.getByText(copy.hifzQuizNone)).toBeTruthy();
+    expect(screen.getByText(copy.hifzQuizChoiceNextAyah)).toBeTruthy();
+    expect(screen.getByText(copy.hifzQuizChoiceFillBlank)).toBeTruthy();
+    // The word/ayah and reveal choices belong to the plain test.
+    expect(screen.getByText(copy.hifzTestRevealTap)).toBeTruthy();
+  });
+
+  it('choosing a quiz hides the reveal choices', async () => {
+    await open();
+    await fireEvent.press(screen.getByText(copy.hifzQuizChoiceNextAyah));
+    expect(screen.queryByText(copy.hifzTestRevealTap)).toBeNull();
+    expect(screen.queryByText(copy.hifzTestHideWords)).toBeNull();
+  });
+
+  it('a surah change cannot leave a stale range under the setup', async () => {
+    const { rerender } = await render(
+      <SafeAreaProvider initialMetrics={{ frame, insets }}>
+        <HifzTestScreen />
+      </SafeAreaProvider>,
+    );
+    expect(screen.getByText(copy.hifzTestRange('Al-Mulk', 1, 2))).toBeTruthy();
+    (useLocalSearchParams as jest.Mock).mockReturnValue({ chapter: '78', from: '3', to: '6' });
+    await rerender(
+      <SafeAreaProvider initialMetrics={{ frame, insets }}>
+        <HifzTestScreen />
+      </SafeAreaProvider>,
+    );
+    expect(screen.getByText(copy.hifzTestRange('An-Naba', 3, 6))).toBeTruthy();
   });
 
   it('closes from the header, falling to the Memorize tab when nothing is behind', async () => {
@@ -368,5 +400,87 @@ describe('Hifz test route: in Hausa', () => {
     } finally {
       useInterfaceLanguage.setState({ account: null });
     }
+  });
+});
+
+describe('Hifz test route: quizzes', () => {
+  const finish = async (kind: 'nextAyah' | 'fillBlank') => {
+    await fireEvent.press(screen.getByText(kind === 'nextAyah' ? copy.hifzQuizChoiceNextAyah : copy.hifzQuizChoiceFillBlank));
+    await press(copy.hifzTestBegin);
+  };
+  /** The answer options are the only buttons that carry an open (not disabled) state. */
+  const openOptions = () => screen.queryAllByRole('button').filter((b) => b.props.accessibilityState?.disabled === false);
+  /** Picks the first option of every question and moves on, until the summary shows. */
+  const answerAll = async () => {
+    for (let guard = 0; guard < 10 && !screen.queryByText(copy.hifzTestAllClear) && !screen.queryByText(copy.hifzTestLookAgain); guard++) {
+      await fireEvent.press(openOptions()[0]);
+      await press(screen.queryByRole('button', { name: copy.quizNext }) ? copy.quizNext : copy.done);
+    }
+  };
+
+  it('a next-ayah quiz runs, then shows the same summary', async () => {
+    (useLocalSearchParams as jest.Mock).mockReturnValue({ chapter: '67', from: '1', to: '3' });
+    await open();
+    await finish('nextAyah');
+    expect(screen.getByText(copy.hifzQuizNextAyah)).toBeTruthy();
+    expect(screen.getByText(copy.hifzQuizProgress(1, 3))).toBeTruthy();
+    // A quiz is not the reveal run.
+    expect(screen.queryByText(copy.hifzTestShowNext)).toBeNull();
+    await answerAll();
+    expect(screen.queryByText(copy.hifzQuizProgress(1, 3))).toBeNull();
+    expect(screen.getByRole('button', { name: copy.done })).toBeTruthy();
+    expect(screen.queryByText(copy.hifzTestAllClear) ?? screen.queryByText(copy.hifzTestLookAgain)).toBeTruthy();
+    expect(JSON.stringify(screen.toJSON())).not.toMatch(/%|\d+\s*\/\s*\d+/);
+  });
+
+  it('a fill-the-blank quiz draws the ayah with one word hidden', async () => {
+    (useLocalSearchParams as jest.Mock).mockReturnValue({ chapter: '67', from: '2', to: '3' });
+    await open();
+    await finish('fillBlank');
+    expect(screen.getByText(copy.hifzQuizFillBlank)).toBeTruthy();
+    expect(screen.getByText(copy.hifzQuizProgress(1, 2))).toBeTruthy();
+    expect(screen.getAllByLabelText(/./).length).toBeGreaterThan(0);
+    const hidden = screen.queryAllByLabelText(new RegExp(`^${copy.hifzTestHiddenWord(1).replace(/\d+$/, '')}\\d+$`));
+    expect(hidden).toHaveLength(1);
+  });
+
+  it('a result reaches the Review schedule once per ayah, only for what is due', async () => {
+    hifzList = [progress('67:1', 'memorized', '2000-01-01'), progress('67:2', 'memorized', '2000-01-01'), progress('67:3', 'memorized', '2099-01-01')];
+    (useLocalSearchParams as jest.Mock).mockReturnValue({ chapter: '67', from: '1', to: '3' });
+    await open();
+    await finish('nextAyah');
+    await answerAll();
+    await act(async () => {
+      await Promise.resolve();
+    });
+    const sent = review.mock.calls.map(([a]) => a.verseKey);
+    expect(new Set(sent).size).toBe(sent.length);
+    sent.forEach((k) => expect(['67:1', '67:2', '67:3']).toContain(k));
+    // 67:3 is not due, so a clean answer must never go as good.
+    expect(review.mock.calls.filter(([a]) => a.verseKey === '67:3' && a.good === true)).toHaveLength(0);
+  });
+
+  it('the last ayah of a surah has no next ayah: a short message and a way back, not an empty quiz', async () => {
+    (useLocalSearchParams as jest.Mock).mockReturnValue({ chapter: '1', from: '7', to: '7' });
+    await open();
+    await finish('nextAyah');
+    expect(screen.getByText(copy.hifzQuizTooShort)).toBeTruthy();
+    expect(screen.queryByText(copy.hifzQuizProgress(1, 0))).toBeNull();
+    await press(copy.hifzQuizBack);
+    expect(screen.getByRole('button', { name: copy.hifzTestBegin })).toBeTruthy();
+    expect(screen.getByText(copy.hifzTestRange('Al-Fatihah', 7, 7))).toBeTruthy();
+    // And the header still closes.
+    await press(copy.readerClose);
+    expect(router.back).toHaveBeenCalledTimes(1);
+  });
+
+  it('after going back, another quiz kind starts a new session', async () => {
+    (useLocalSearchParams as jest.Mock).mockReturnValue({ chapter: '1', from: '7', to: '7' });
+    await open();
+    await finish('nextAyah');
+    await press(copy.hifzQuizBack);
+    await finish('fillBlank');
+    expect(screen.getByText(copy.hifzQuizFillBlank)).toBeTruthy();
+    expect(screen.getByText(copy.hifzQuizProgress(1, 1))).toBeTruthy();
   });
 });

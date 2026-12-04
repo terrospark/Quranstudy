@@ -1,0 +1,212 @@
+import { useEffect, useReducer, useRef, useState } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { copy } from '../../copy';
+import { haptics } from '../../haptics';
+import { useJariya } from '../../theme/theme';
+import { MAX_FONT_SCALE } from '../../theme/type';
+import { arabicA11y } from '../../ui/a11y';
+import { AccessibleText as Text } from '../../ui/AccessibleText';
+import { Icon } from '../../ui/icons';
+import { ActionButton } from '../../ui/primitives/ActionButton';
+import { Card } from '../../ui/primitives/Card';
+import { initialQuizState, isAnswered, isLast, quizReducer } from '../practice/quiz';
+import type { RecitePassage } from '../recite/useRecitePassage';
+import { mergeTallies, type AyahTally } from './grade';
+import { HiddenWords } from './HiddenWords';
+import { ReciteRun } from './HifzTestSession';
+import { buildQuiz, seededRandom, type FillBlankQuestion, type HifzQuestion, type NextAyahQuestion, type Rand } from './hifzQuiz';
+import type { TestState } from './hifzTest';
+
+const MAX_QUESTIONS = 5;
+
+export interface QuizSessionProps {
+  passage: RecitePassage;
+  kind: 'nextAyah' | 'fillBlank';
+  /** Every ayah of the passage's surah, as the API sent it (`textUthmani`). */
+  surahAyat: { verseKey: string; text: string }[];
+  /** For a repeatable quiz; by default each run is drawn fresh. */
+  rand?: Rand;
+  reciteReady: boolean;
+  /** Called once after the last question, with at most one tally per ayah. */
+  onDone: (tallies: AyahTally[]) => void;
+  /** When the passage makes no question: a way back to choosing. */
+  onBack?: () => void;
+}
+
+const verseKeyOf = (q: HifzQuestion): string => (q.kind === 'nextAyah' ? q.options[q.answer].verseKey : q.verseKey);
+
+/** The prompt ayah as a TestState with only the blank hidden; once answered the word is shown. */
+function blankState(q: FillBlankQuestion, answered: boolean): TestState {
+  return {
+    words: q.words,
+    marks: q.words.map((_, i) => (i === q.blank && !answered ? 'hidden' : 'shown')),
+    cursor: q.blank,
+    unit: 'word',
+    help: q.words.map(() => 0),
+    complete: false,
+    startedAt: 0,
+  };
+}
+
+/** Every word but the blank is plain text, not a button to mark. */
+const plainWords = (q: FillBlankQuestion): ReadonlySet<number> => new Set(q.words.map((_, i) => i).filter((i) => i !== q.blank));
+
+function Option({ text, state, onPress }: { text: string; state: 'open' | 'right' | 'picked' | 'other'; onPress: () => void }) {
+  const j = useJariya();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ selected: state === 'picked' || state === 'right', disabled: state !== 'open' }}
+      accessibilityHint={state === 'right' ? copy.quizCorrect : undefined}
+      onPress={onPress}
+      style={[
+        styles.option,
+        { backgroundColor: j.card, borderColor: state === 'right' ? j.gold : j.outline, borderWidth: state === 'right' ? 2 : 1 },
+        state === 'picked' && { backgroundColor: j.tintFill },
+      ]}
+    >
+      <Text
+        {...arabicA11y}
+        maxFontSizeMultiplier={MAX_FONT_SCALE}
+        style={[styles.optionText, { color: state === 'other' ? j.muted : j.ink }]}
+      >
+        {text}
+      </Text>
+      {state === 'right' ? <Icon name="check" color={j.goldText} size={20} /> : null}
+    </Pressable>
+  );
+}
+
+/** The one-ayah passage for reciting the answer, or null when its words are not part of the passage. */
+function answerPassage(passage: RecitePassage, q: NextAyahQuestion): RecitePassage | null {
+  const ayah = passage.ayat.find((a) => a.verseKey === q.options[q.answer].verseKey);
+  return ayah ? { ...passage, from: ayah.number, to: ayah.number, ayat: [ayah] } : null;
+}
+
+/**
+ * A short quiz on the passage: for each question one attempt, a gentle line saying whether it was
+ * right (and the right choice marked when it was not), and a Next. The result is one tally per ayah
+ * the answer belongs to. Texts are shown exactly as the API sent them.
+ */
+export function QuizSession({ passage, kind, surahAyat, rand, reciteReady, onDone, onBack }: QuizSessionProps) {
+  const j = useJariya();
+  // Built once per run: the questions must not change under the learner.
+  const [questions] = useState(() =>
+    buildQuiz(kind, passage, surahAyat, Math.min(MAX_QUESTIONS, passage.ayat.length), rand ?? seededRandom(Math.floor(Math.random() * 2 ** 31))),
+  );
+  const [state, dispatch] = useReducer(quizReducer, questions.length, initialQuizState);
+  // The tally a recited answer earned, by question index (its words may have had help).
+  const recited = useRef(new Map<number, AyahTally>());
+  const [reciting, setReciting] = useState(false);
+  const finished = useRef(false);
+
+  useEffect(() => {
+    if (!state.done || finished.current) return;
+    finished.current = true;
+    void haptics.complete();
+    const tallies = questions.map((q, i): AyahTally => {
+      const done = recited.current.get(i);
+      if (done) return done;
+      return { verseKey: verseKeyOf(q), words: 1, missed: state.picked[i] === q.answer ? 0 : 1, hinted: 0 };
+    });
+    onDone(mergeTallies(tallies));
+  }, [state.done, state.picked, questions, onDone]);
+
+  if (questions.length === 0) {
+    return (
+      <View style={styles.stack}>
+        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.note, { color: j.ink }]}>
+          {copy.hifzQuizTooShort}
+        </Text>
+        {onBack ? <ActionButton label={copy.hifzQuizBack} variant="filled" onPress={onBack} /> : null}
+      </View>
+    );
+  }
+
+  const q = questions[Math.min(state.index, questions.length - 1)];
+  const answered = isAnswered(state);
+  const picked = state.picked[state.index];
+  const right = answered && picked === q.answer;
+  const one = q.kind === 'nextAyah' && reciteReady ? answerPassage(passage, q) : null;
+
+  const pick = (option: number) => {
+    if (answered) return;
+    void haptics.select();
+    dispatch({ type: 'pick', option });
+  };
+  const optionState = (i: number): 'open' | 'right' | 'picked' | 'other' => {
+    if (!answered) return 'open';
+    if (i === q.answer) return 'right';
+    return i === picked ? 'picked' : 'other';
+  };
+  const options = q.kind === 'nextAyah' ? q.options.map((o) => o.text) : q.options;
+
+  return (
+    <View style={styles.stack}>
+      <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.progress, { color: j.soft }]}>
+        {copy.hifzQuizProgress(state.index + 1, questions.length)}
+      </Text>
+      <Text accessibilityRole="header" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.heading, { color: j.ink }]}>
+        {q.kind === 'nextAyah' ? copy.hifzQuizNextAyah : copy.hifzQuizFillBlank}
+      </Text>
+      {q.kind === 'nextAyah' ? (
+        <Card style={styles.prompt}>
+          <Text {...arabicA11y} maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.promptText, { color: j.ink }]}>
+            {q.prompt.text}
+          </Text>
+        </Card>
+      ) : (
+        <HiddenWords state={blankState(q, answered)} untested={plainWords(q)} onPressWord={() => {}} pressHiddenToStart={false} />
+      )}
+      {reciting && one ? (
+        <View key={state.index} style={styles.stack}>
+          <ReciteRun
+            passage={one}
+            onDone={(tallies) => {
+              if (tallies[0]) recited.current.set(state.index, tallies[0]);
+              setReciting(false);
+              dispatch({ type: 'pick', option: q.answer });
+            }}
+          />
+          <ActionButton label={copy.cancel} variant="plain" onPress={() => setReciting(false)} />
+        </View>
+      ) : (
+        <View key={state.index} style={styles.stack}>
+          {options.map((text, i) => (
+            <Option key={`${i}:${text}`} text={text} state={optionState(i)} onPress={() => pick(i)} />
+          ))}
+          {one && !answered ? <ActionButton label={copy.hifzTestRevealRecite} variant="tinted" icon="mic" onPress={() => setReciting(true)} /> : null}
+        </View>
+      )}
+      {answered ? (
+        <View style={styles.stack}>
+          <View accessibilityLiveRegion="polite">
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.note, { color: j.ink }]}>
+              {right ? copy.quizCorrect : copy.quizNotQuite}
+            </Text>
+          </View>
+          <ActionButton
+            label={isLast(state) ? copy.done : copy.quizNext}
+            variant="filled"
+            onPress={() => {
+              void haptics.tick();
+              setReciting(false);
+              dispatch({ type: 'next' });
+            }}
+          />
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  stack: { gap: 12 },
+  progress: { fontFamily: 'Inter-Medium', fontSize: 14, lineHeight: 20 },
+  heading: { fontFamily: 'Inter-SemiBold', fontSize: 17, lineHeight: 24 },
+  note: { fontFamily: 'Inter-Regular', fontSize: 15, lineHeight: 22 },
+  prompt: { padding: 16 },
+  promptText: { fontFamily: 'AmiriQuran', fontSize: 26, lineHeight: 52, writingDirection: 'rtl', textAlign: 'right' },
+  option: { borderRadius: 18, paddingHorizontal: 16, paddingVertical: 12, minHeight: 56, flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  optionText: { flexShrink: 1, fontFamily: 'AmiriQuran', fontSize: 24, lineHeight: 44, writingDirection: 'rtl', textAlign: 'right' },
+});
