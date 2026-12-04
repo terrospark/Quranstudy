@@ -27,6 +27,9 @@ interface PlanState {
   clearPlan: (learnerId: string) => void;
 }
 
+/** Al-Baqarah, the longest surah. */
+const MAX_SURAH_AYAT = 286;
+
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 
@@ -35,6 +38,9 @@ function cleanEntry(raw: unknown): PlanEntry | null {
   if (!isObject(raw) || !isObject(raw.plan)) return null;
   const p = raw.plan;
   if (!isNum(p.chapter) || !isNum(p.from) || !isNum(p.to) || !isNum(p.perDay)) return null;
+  const whole = (n: number) => Number.isInteger(n);
+  if (![p.chapter, p.from, p.to, p.perDay].every(whole)) return null;
+  if (p.chapter < 1 || p.chapter > 114 || p.from < 1 || p.to < p.from || p.to > MAX_SURAH_AYAT || p.perDay < 1) return null;
   if (typeof p.startOn !== 'string' || !Array.isArray(p.weekdays)) return null;
   if (typeof p.method !== 'string' || !Object.prototype.hasOwnProperty.call(METHOD_SIZE, p.method)) return null;
   const plan: WeekdayPlan = {

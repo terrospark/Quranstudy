@@ -132,6 +132,27 @@ describe('damaged saved data', () => {
     expect(out.badFinished?.finished).toEqual([]);
   });
 
+  it.each([
+    ['chapter 0', { chapter: 0 }],
+    ['chapter 115', { chapter: 115 }],
+    ['fractional chapter', { chapter: 2.5 }],
+    ['from 0', { from: 0 }],
+    ['negative from', { from: -3 }],
+    ['to before from', { from: 5, to: 4 }],
+    ['to past the longest surah', { to: 287 }],
+    ['fractional to', { to: 9.5 }],
+    ['perDay 0', { perDay: 0 }],
+    ['fractional perDay', { perDay: 1.5 }],
+    ['huge perDay', { perDay: Infinity }],
+  ])('drops a plan with %s', (_name, over) => {
+    expect(cleanSavedPlans({ byLearner: { a: { plan: { ...plan, ...over }, finished: [] } } })).toEqual({});
+  });
+
+  it('keeps the edges of what is allowed', () => {
+    const edge = { ...plan, chapter: 114, from: 1, to: 286, perDay: 1 };
+    expect(Object.keys(cleanSavedPlans({ byLearner: { a: { plan: edge, finished: [] } } }))).toEqual(['a']);
+  });
+
   it.each([null, undefined, 'x', 5, [], {}, { byLearner: null }, { byLearner: [] }, { byLearner: 'x' }])(
     'a non-usable byLearner (%p) becomes empty',
     (saved) => {

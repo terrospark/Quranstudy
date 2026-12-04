@@ -78,6 +78,8 @@ describe('damaged saved data', () => {
         badMethod: { ...good, method: 'nope' },
         badStep: { ...good, step: -1 },
         fractionalCount: { ...good, count: 1.5 },
+        hugeStep: { ...good, step: 1e9 },
+        hugeCount: { ...good, count: 1e9 },
         noKey: { ...good, portionKey: 4 },
         noDate: { ...good, updatedOn: undefined },
         text: 'x',

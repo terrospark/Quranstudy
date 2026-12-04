@@ -27,6 +27,10 @@ interface MethodProgressState {
   finish: (learnerId: string) => void;
 }
 
+/** Generous bounds: no method has more steps or repeats than this, so a larger saved number is damage. */
+const MAX_SAVED_STEP = 100;
+const MAX_SAVED_COUNT = 1000;
+
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 
 /** Keeps only saved entries of the right shape, so damaged storage cannot crash the app. */
@@ -38,7 +42,8 @@ export function cleanSavedProgress(saved: unknown): Record<string, MethodProgres
     const { method, portionKey: key, step, count, updatedOn } = p;
     if (typeof method !== 'string' || !Object.prototype.hasOwnProperty.call(METHOD_SIZE, method)) continue;
     if (typeof key !== 'string' || typeof updatedOn !== 'string') continue;
-    if (!Number.isInteger(step) || (step as number) < 0 || !Number.isInteger(count) || (count as number) < 0) continue;
+    if (!Number.isInteger(step) || (step as number) < 0 || (step as number) > MAX_SAVED_STEP) continue;
+    if (!Number.isInteger(count) || (count as number) < 0 || (count as number) > MAX_SAVED_COUNT) continue;
     byLearner[id] = { method: method as MethodId, portionKey: key, step: step as number, count: count as number, updatedOn };
   }
   return byLearner;
