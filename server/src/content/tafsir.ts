@@ -37,10 +37,17 @@ const order = (k: string) => {
 };
 
 /** Shapes QF's `/tafsirs/{id}/by_ayah/{key}` response for the app. */
-export function toTafsir(body: unknown, level: TafsirLevel, verseKey: string, language: TafsirLanguage = 'en'): Tafsir {
+export function toTafsir(
+  body: unknown,
+  level: TafsirLevel,
+  verseKey: string,
+  language: TafsirLanguage = 'en',
+): Tafsir {
   const t = (body as { tafsir?: Record<string, unknown> } | null)?.tafsir ?? {};
   const verses = t.verses && typeof t.verses === 'object' ? Object.keys(t.verses) : [];
-  const covers = [...new Set([...verses.filter((k) => KEY.test(k)), verseKey])].sort((a, b) => order(a) - order(b));
+  const covers = [...new Set([...verses.filter((k) => KEY.test(k)), verseKey])].sort(
+    (a, b) => order(a) - order(b),
+  );
   return {
     level,
     resourceId: TAFSIR_RESOURCES[language][level],

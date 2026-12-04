@@ -32,11 +32,24 @@ describe.skipIf(!TEST_DATABASE_URL)('unified review queue (Postgres + RLS)', () 
       grammarCorpus: { get: async () => GENERATED },
     }));
     for (const u of [USER_A, USER_B]) {
-      await app.inject({ method: 'POST', url: '/v1/me', headers: auth(u), payload: { role: 'learner', adult_attested: true } });
+      await app.inject({
+        method: 'POST',
+        url: '/v1/me',
+        headers: auth(u),
+        payload: { role: 'learner', adult_attested: true },
+      });
     }
     const res = await app.inject({
-      method: 'POST', url: '/v1/learners', headers: auth(USER_A),
-      payload: { kind: 'self', nickname: 'Reader', age_band: '18_plus', level: 'memorizing', goal: 'memorize' },
+      method: 'POST',
+      url: '/v1/learners',
+      headers: auth(USER_A),
+      payload: {
+        kind: 'self',
+        nickname: 'Reader',
+        age_band: '18_plus',
+        level: 'memorizing',
+        goal: 'memorize',
+      },
     });
     learner = res.json().learner.id as string;
   });
@@ -46,7 +59,12 @@ describe.skipIf(!TEST_DATABASE_URL)('unified review queue (Postgres + RLS)', () 
   });
 
   const call = (id: string, method: 'GET' | 'POST', url: string, payload?: object, user = USER_A) =>
-    app.inject({ method, url: `/v1/learners/${id}${url}`, headers: auth(user), ...(payload ? { payload } : {}) });
+    app.inject({
+      method,
+      url: `/v1/learners/${id}${url}`,
+      headers: auth(user),
+      ...(payload ? { payload } : {}),
+    });
 
   it('merges word and vocabulary due items, oldest due first with a stable tie-break', async () => {
     await t.db.asService(async (q) => {
@@ -169,7 +187,9 @@ describe.skipIf(!TEST_DATABASE_URL)('unified review queue (Postgres + RLS)', () 
         },
       });
       const res = await spy.app.inject({
-        method: 'GET', url: `/v1/learners/${l}/reviews/due`, headers: auth(USER_A),
+        method: 'GET',
+        url: `/v1/learners/${l}/reviews/due`,
+        headers: auth(USER_A),
       });
       await spy.app.close();
       expect(res.statusCode).toBe(200);
@@ -198,7 +218,9 @@ describe.skipIf(!TEST_DATABASE_URL)('unified review queue (Postgres + RLS)', () 
       const l = await newLearner('Gone');
       await insertGrammar(l, 'gone.99', '2026-11-10');
       await insertGrammar(l, 'cases.02', '2026-11-11', 'cases');
-      const due = (await call(l, 'GET', '/reviews/due?include=grammar_item')).json().due as Array<{ key: string }>;
+      const due = (await call(l, 'GET', '/reviews/due?include=grammar_item')).json().due as Array<{
+        key: string;
+      }>;
       expect(due.map((d) => d.key)).toEqual(['cases.02']);
     });
 
@@ -215,11 +237,17 @@ describe.skipIf(!TEST_DATABASE_URL)('unified review queue (Postgres + RLS)', () 
       const broken = await buildUserDataApp(t.db, {
         now: () => clock,
         meta: null,
-        grammarCorpus: { get: async () => { throw new Error('corpus down'); } },
+        grammarCorpus: {
+          get: async () => {
+            throw new Error('corpus down');
+          },
+        },
       });
       // cases.01 is hand-authored, so catalog.get() itself throws via the corpus source
       const res = await broken.app.inject({
-        method: 'GET', url: `/v1/learners/${l}/reviews/due?include=grammar_item`, headers: auth(USER_A),
+        method: 'GET',
+        url: `/v1/learners/${l}/reviews/due?include=grammar_item`,
+        headers: auth(USER_A),
       });
       await broken.app.close();
       expect(res.statusCode).toBe(200);

@@ -67,7 +67,7 @@ describe('parseWordGrammar', () => {
     );
   });
 
-  it('names a verb\'s own subject ending apart from an object pronoun (2:3:2, 2:3:7)', () => {
+  it("names a verb's own subject ending apart from an object pronoun (2:3:2, 2:3:7)", () => {
     const yuminuna = [seg('STEM|POS:V|IMPF|(IV)|3MP'), seg('SUFFIX|PRON:3MP', 'PRON', 'uwna')];
     expect(parseWordGrammar(yuminuna).line).toBe(
       'Verb · Form IV · imperfect · 3rd person masculine plural · with suffix subject ending (they)',

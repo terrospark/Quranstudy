@@ -68,7 +68,10 @@ export async function reviewRoutes(app: FastifyInstance, deps: ReviewRouteDeps) 
     const qs = parseInput(
       app,
       z.object({
-        date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+        date: z
+          .string()
+          .regex(/^\d{4}-\d{2}-\d{2}$/)
+          .optional(),
         limit: z.coerce.number().int().min(1).max(100).default(50),
         // Comma-separated opt-ins, e.g. `include=grammar_item`. Unknown values are ignored.
         include: z.string().max(200).optional(),

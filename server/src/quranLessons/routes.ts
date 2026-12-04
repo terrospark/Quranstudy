@@ -23,45 +23,46 @@ export interface LessonImpact {
   itemsEnrolled: number;
 }
 
-const GOAL_SURAHS: { chapter: number; name: string; arabicName: string; fallbackTokens: number }[] = [
-  { chapter: 1, name: 'Al-Fātiḥah', arabicName: 'الفاتحة', fallbackTokens: 29 },
-  { chapter: 112, name: 'Al-Ikhlāṣ', arabicName: 'الإخلاص', fallbackTokens: 15 },
-  { chapter: 113, name: 'Al-Falaq', arabicName: 'الفلق', fallbackTokens: 23 },
-  { chapter: 114, name: 'An-Nās', arabicName: 'الناس', fallbackTokens: 20 },
-  { chapter: 67, name: 'Al-Mulk', arabicName: 'الملك', fallbackTokens: 333 },
-  { chapter: 18, name: 'Al-Kahf', arabicName: 'الكهف', fallbackTokens: 1583 },
-];
+const GOAL_SURAHS: { chapter: number; name: string; arabicName: string; fallbackTokens: number }[] =
+  [
+    { chapter: 1, name: 'Al-Fātiḥah', arabicName: 'الفاتحة', fallbackTokens: 29 },
+    { chapter: 112, name: 'Al-Ikhlāṣ', arabicName: 'الإخلاص', fallbackTokens: 15 },
+    { chapter: 113, name: 'Al-Falaq', arabicName: 'الفلق', fallbackTokens: 23 },
+    { chapter: 114, name: 'An-Nās', arabicName: 'الناس', fallbackTokens: 20 },
+    { chapter: 67, name: 'Al-Mulk', arabicName: 'الملك', fallbackTokens: 333 },
+    { chapter: 18, name: 'Al-Kahf', arabicName: 'الكهف', fallbackTokens: 1583 },
+  ];
 
 const FALLBACK_ROOT_OCCURRENCES: Record<string, number> = {
-  'سمو': 381,
-  'أله': 2851,
-  'ربب': 980,
-  'حمد': 68,
-  'علم': 854,
-  'وقي': 258,
-  'كتب': 319,
-  'ريب': 36,
-  'هدي': 316,
-  'قول': 1722,
-  'أحد': 85,
-  'عبد': 275,
-  'عون': 11,
-  'أمن': 879,
-  'أنس': 97,
-  'خسر': 65,
-  'ملك': 206,
-  'يوم': 405,
-  'دين': 101,
-  'صرط': 45,
-  'قوم': 660,
-  'رحم': 339,
-  'نزل': 293,
-  'ليل': 92,
-  'قدر': 132,
-  'عمل': 360,
-  'صلح': 180,
-  'عوذ': 17,
-  'فلق': 4,
+  سمو: 381,
+  أله: 2851,
+  ربب: 980,
+  حمد: 68,
+  علم: 854,
+  وقي: 258,
+  كتب: 319,
+  ريب: 36,
+  هدي: 316,
+  قول: 1722,
+  أحد: 85,
+  عبد: 275,
+  عون: 11,
+  أمن: 879,
+  أنس: 97,
+  خسر: 65,
+  ملك: 206,
+  يوم: 405,
+  دين: 101,
+  صرط: 45,
+  قوم: 660,
+  رحم: 339,
+  نزل: 293,
+  ليل: 92,
+  قدر: 132,
+  عمل: 360,
+  صلح: 180,
+  عوذ: 17,
+  فلق: 4,
 };
 
 function extractLessonRoots(lesson: QuranLesson): string[] {
@@ -150,7 +151,8 @@ async function computeSurahComprehension(
         const row = byChapter.get(s.chapter);
         const totalTokens = row?.total_tokens ?? s.fallbackTokens;
         const knownTokens = row?.known_tokens ?? 0;
-        const percent = totalTokens > 0 ? Math.min(100, Math.round((knownTokens / totalTokens) * 100)) : 0;
+        const percent =
+          totalTokens > 0 ? Math.min(100, Math.round((knownTokens / totalTokens) * 100)) : 0;
         return {
           chapter: s.chapter,
           name: s.name,
@@ -170,8 +172,12 @@ async function computeSurahComprehension(
     const chapterAyahs = completedLessons.flatMap((l) =>
       l.unlockedAyahs.filter((a) => a.chapter === s.chapter),
     );
-    const boost = chapterAyahs.length > 0 ? Math.max(...chapterAyahs.map((a) => a.knownPercent)) : 0;
-    const percent = Math.min(100, Math.max(boost, Math.round(maxCoverage * (s.chapter === 1 ? 1.15 : 0.85))));
+    const boost =
+      chapterAyahs.length > 0 ? Math.max(...chapterAyahs.map((a) => a.knownPercent)) : 0;
+    const percent = Math.min(
+      100,
+      Math.max(boost, Math.round(maxCoverage * (s.chapter === 1 ? 1.15 : 0.85))),
+    );
     const knownTokens = Math.round((percent / 100) * s.fallbackTokens);
     return {
       chapter: s.chapter,

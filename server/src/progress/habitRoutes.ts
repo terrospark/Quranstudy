@@ -140,7 +140,12 @@ export async function lastQualifyingDateAllTime(q: Queryable, id: string): Promi
 }
 
 /** Derive the weekly goal adjustment from the last 7 real days. */
-function weeklyAdjustment(days: HabitDay[], today: string, goal: GoalSettings, inactivityDays: number | null) {
+function weeklyAdjustment(
+  days: HabitDay[],
+  today: string,
+  goal: GoalSettings,
+  inactivityDays: number | null,
+) {
   const from = addDays(today, -6);
   const last7 = days.filter((d) => d.date >= from && d.date <= today);
   const qualifying = last7.filter((d) => d.ayahsRead > 0);
@@ -153,15 +158,18 @@ function weeklyAdjustment(days: HabitDay[], today: string, goal: GoalSettings, i
   // Use the all-time last activity so long absences (>28d) still engage recovery.
   metrics.inactivity_days = inactivityDays;
 
-  const result = adaptReadingGoal({
-    achievementsLast7,
-    currentAmount: goal.amount,
-    fixedGoal: goal.fixed_goal,
-    maxDailyTarget: goal.max_daily_target,
-    unit: goal.unit,
-    inactivityDays,
-    restDaysLast7,
-  }, rules);
+  const result = adaptReadingGoal(
+    {
+      achievementsLast7,
+      currentAmount: goal.amount,
+      fixedGoal: goal.fixed_goal,
+      maxDailyTarget: goal.max_daily_target,
+      unit: goal.unit,
+      inactivityDays,
+      restDaysLast7,
+    },
+    rules,
+  );
   return { result, metrics };
 }
 
@@ -338,12 +346,7 @@ export async function habitRoutes(app: FastifyInstance, deps: HabitRouteDeps) {
              max_daily_target = case when $3 then $4 else max_daily_target end,
              updated_at = now()
            where learner_id = $1`,
-          [
-            id,
-            b.fixed_goal ?? null,
-            b.max_daily_target !== undefined,
-            b.max_daily_target ?? null,
-          ],
+          [id, b.fixed_goal ?? null, b.max_daily_target !== undefined, b.max_daily_target ?? null],
         );
       }
 

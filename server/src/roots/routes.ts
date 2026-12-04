@@ -184,7 +184,8 @@ export async function rootsRoutes(app: FastifyInstance, deps: { db: Db }) {
         siblings,
       };
     });
-    if (!data) return reply.status(404).send({ error: { code: 'not_found', message: 'Not found' } });
+    if (!data)
+      return reply.status(404).send({ error: { code: 'not_found', message: 'Not found' } });
     return data;
   });
 
@@ -403,7 +404,8 @@ export async function rootsRoutes(app: FastifyInstance, deps: { db: Db }) {
       );
       return { r, words };
     });
-    if (!data) return reply.status(404).send({ error: { code: 'not_found', message: 'Not found' } });
+    if (!data)
+      return reply.status(404).send({ error: { code: 'not_found', message: 'Not found' } });
     const { r, words } = data;
     const groups = new Map<string, typeof words>();
     for (const w of words) {

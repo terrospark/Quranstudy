@@ -20,7 +20,10 @@ export function absoluteAudioUrl(url: string, base = QF_AUDIO_BASE_URL): string 
 export function wordAudioUrl(url: string, location: unknown): string {
   const m = typeof location === 'string' ? /^(\d{1,3}):(\d{1,3}):(\d{1,3})$/.exec(location) : null;
   if (!m) return url;
-  const file = m.slice(1, 4).map((n) => n.padStart(3, '0')).join('_');
+  const file = m
+    .slice(1, 4)
+    .map((n) => n.padStart(3, '0'))
+    .join('_');
   const named = /\d{3}_\d{3}_\d{3}\.mp3$/;
   if (named.test(url)) return url.replace(named, `${file}.mp3`);
   // Some words come with no file name at all (36:52:7 → "https://verses.quran.com/").

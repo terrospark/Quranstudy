@@ -1,11 +1,4 @@
-import {
-  createEmptyCard,
-  fsrs,
-  Rating,
-  State,
-  type Card,
-  type Grade,
-} from 'ts-fsrs';
+import { createEmptyCard, fsrs, Rating, State, type Card, type Grade } from 'ts-fsrs';
 
 import { getActiveAlgorithmConfig, schedulerVersionNumber } from './algorithmConfigStore.js';
 
@@ -141,19 +134,28 @@ export function scheduleWordReview(
 }
 
 /** Preview each rating from the same stored card state used by scheduleWordReview. */
-export function previewWordIntervals(previous: StoredWordCard | null, today: string): WordRatingIntervals {
+export function previewWordIntervals(
+  previous: StoredWordCard | null,
+  today: string,
+): WordRatingIntervals {
   const now = utcDate(today);
-  const schedules = fsrs().repeat(cardFromStored(previous ?? {
-    stability: null,
-    difficulty: null,
-    fsrs_state: null,
-    scheduled_days: null,
-    reps: 0,
-    lapses: 0,
-    last_reviewed_at: null,
-    last_reviewed_on: null,
-    due_on: null,
-  }, today), now);
+  const schedules = fsrs().repeat(
+    cardFromStored(
+      previous ?? {
+        stability: null,
+        difficulty: null,
+        fsrs_state: null,
+        scheduled_days: null,
+        reps: 0,
+        lapses: 0,
+        last_reviewed_at: null,
+        last_reviewed_on: null,
+        due_on: null,
+      },
+      today,
+    ),
+    now,
+  );
   const intervalLabel = (due: Date) => {
     const minutes = Math.max(1, Math.round((due.getTime() - now.getTime()) / 60_000));
     if (minutes < 60) return `${minutes}m`;

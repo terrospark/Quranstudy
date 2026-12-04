@@ -123,7 +123,8 @@ export function profileMetrics(input: ProfileMetricsInput): ProfileMetrics {
         : null,
     wordsIntroduced: input.wordsIntroduced,
     wordsRetained: input.wordsRetained,
-    recallAccuracy: input.totalReviews > 0 ? round(input.correctReviews / input.totalReviews) : null,
+    recallAccuracy:
+      input.totalReviews > 0 ? round(input.correctReviews / input.totalReviews) : null,
     reviewDays28: input.reviewDays28,
     contextualUnderstanding:
       context.length > 0 ? round(context.reduce((a, b) => a + b, 0) / context.length) : null,

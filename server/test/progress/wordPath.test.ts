@@ -5,11 +5,61 @@ import { auth, buildUserDataApp, USER_A, USER_B } from '../helpers/userDataApp.j
 import { rankPathLemmas } from '../../src/progress/wordPath.js';
 
 const rankingFixture = [
-  { lemma: 'b', gloss: 'b', pos: 'N', root: 'root-b', occurrences: 4, surahs: [1, 2], example: '1:1:1', chapter: 1, verse: 1 },
-  { lemma: 'a', gloss: 'a', pos: 'P', root: null, occurrences: 1, surahs: [1], example: '1:1:2', chapter: 1, verse: 1 },
-  { lemma: 'd', gloss: 'd', pos: 'N', root: 'root-a', occurrences: 2, surahs: [1, 2], example: '1:2:1', chapter: 1, verse: 2 },
-  { lemma: 'c', gloss: 'c', pos: 'PRON', root: null, occurrences: 1, surahs: [1], example: '1:2:2', chapter: 1, verse: 2 },
-  { lemma: 'e', gloss: 'e', pos: 'N', root: 'root-a', occurrences: 2, surahs: [1, 2], example: '1:3:1', chapter: 1, verse: 3 },
+  {
+    lemma: 'b',
+    gloss: 'b',
+    pos: 'N',
+    root: 'root-b',
+    occurrences: 4,
+    surahs: [1, 2],
+    example: '1:1:1',
+    chapter: 1,
+    verse: 1,
+  },
+  {
+    lemma: 'a',
+    gloss: 'a',
+    pos: 'P',
+    root: null,
+    occurrences: 1,
+    surahs: [1],
+    example: '1:1:2',
+    chapter: 1,
+    verse: 1,
+  },
+  {
+    lemma: 'd',
+    gloss: 'd',
+    pos: 'N',
+    root: 'root-a',
+    occurrences: 2,
+    surahs: [1, 2],
+    example: '1:2:1',
+    chapter: 1,
+    verse: 2,
+  },
+  {
+    lemma: 'c',
+    gloss: 'c',
+    pos: 'PRON',
+    root: null,
+    occurrences: 1,
+    surahs: [1],
+    example: '1:2:2',
+    chapter: 1,
+    verse: 2,
+  },
+  {
+    lemma: 'e',
+    gloss: 'e',
+    pos: 'N',
+    root: 'root-a',
+    occurrences: 2,
+    surahs: [1, 2],
+    example: '1:3:1',
+    chapter: 1,
+    verse: 3,
+  },
 ];
 
 describe('word path ranking', () => {
@@ -136,7 +186,10 @@ describe.skipIf(!TEST_DATABASE_URL)('word path API (Postgres + RLS)', () => {
     );
     expect(raced.map((response) => response.statusCode).sort()).toEqual([200, 429]);
     const winner = raced.findIndex((response) => response.statusCode === 200);
-    expect((await post(starts[winner]![0], { example: starts[winner]![1], date: '2026-11-17' })).statusCode).toBe(200);
+    expect(
+      (await post(starts[winner]![0], { example: starts[winner]![1], date: '2026-11-17' }))
+        .statusCode,
+    ).toBe(200);
     expect(raced.find((response) => response.statusCode === 429)?.json()).toMatchObject({
       error: { code: 'new_word_daily_cap_reached' },
     });
@@ -155,7 +208,9 @@ describe.skipIf(!TEST_DATABASE_URL)('word path API (Postgres + RLS)', () => {
       { example: '2:1:3', date: '2026-11-17' },
     );
     expect(capZero.statusCode).toBe(429);
-    expect((await get(`/v1/learners/${learner}/word-path?stage=50&date=2026-11-17`)).json()).toMatchObject({
+    expect(
+      (await get(`/v1/learners/${learner}/word-path?stage=50&date=2026-11-17`)).json(),
+    ).toMatchObject({
       new_words_per_day: 0,
       remaining_today: 0,
     });

@@ -31,7 +31,9 @@ describe('FSRS-6 word scheduler', () => {
     const ratings = ['again', 'hard', 'good', 'easy'] as const;
     const schedules = ratings.map((rating) => scheduleWordReview(null, rating, '2026-11-17'));
     expect(new Set(schedules.map((schedule) => schedule.stability)).size).toBe(4);
-    expect(new Set(schedules.map((schedule) => schedule.last_rating))).toEqual(new Set([1, 2, 3, 4]));
+    expect(new Set(schedules.map((schedule) => schedule.last_rating))).toEqual(
+      new Set([1, 2, 3, 4]),
+    );
     expect(schedules[3]).toMatchObject({ due_on: '2026-11-25', scheduled_days: 8 });
   });
 

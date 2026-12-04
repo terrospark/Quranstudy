@@ -81,8 +81,7 @@ export function daysBetween(from: string, to: string): number {
   return Math.round((b - a) / 86_400_000);
 }
 
-const pct = (n: number, total: number): number =>
-  total <= 0 ? 0 : Math.round((n / total) * 100);
+const pct = (n: number, total: number): number => (total <= 0 ? 0 : Math.round((n / total) * 100));
 
 /**
  * Rolling-window consistency and target-completion metrics (spec §4.3 :131-142).

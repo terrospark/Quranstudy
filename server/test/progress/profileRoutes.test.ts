@@ -13,10 +13,23 @@ describe.skipIf(!TEST_DATABASE_URL)('aggregate learner profile (Postgres + RLS)'
     t = await createTestDb();
     await createAuthUsers(t.url, [USER_A, USER_B]);
     ({ app } = await buildUserDataApp(t.db, { now: () => clock, meta: null }));
-    await app.inject({ method: 'POST', url: '/v1/me', headers: auth(USER_A), payload: { role: 'learner', adult_attested: true } });
+    await app.inject({
+      method: 'POST',
+      url: '/v1/me',
+      headers: auth(USER_A),
+      payload: { role: 'learner', adult_attested: true },
+    });
     const res = await app.inject({
-      method: 'POST', url: '/v1/learners', headers: auth(USER_A),
-      payload: { kind: 'self', nickname: 'Profile Reader', age_band: '18_plus', level: 'reads_fluently', goal: 'daily_reading' },
+      method: 'POST',
+      url: '/v1/learners',
+      headers: auth(USER_A),
+      payload: {
+        kind: 'self',
+        nickname: 'Profile Reader',
+        age_band: '18_plus',
+        level: 'reads_fluently',
+        goal: 'daily_reading',
+      },
     });
     learner = res.json().learner.id as string;
 
@@ -55,7 +68,11 @@ describe.skipIf(!TEST_DATABASE_URL)('aggregate learner profile (Postgres + RLS)'
       );
     });
     // Ensure a plan exists for today (read-only aggregate must find it).
-    await app.inject({ method: 'GET', url: `/v1/learners/${learner}/plans/today`, headers: auth(USER_A) });
+    await app.inject({
+      method: 'GET',
+      url: `/v1/learners/${learner}/plans/today`,
+      headers: auth(USER_A),
+    });
   });
   afterAll(async () => {
     await app?.close();
@@ -64,7 +81,9 @@ describe.skipIf(!TEST_DATABASE_URL)('aggregate learner profile (Postgres + RLS)'
 
   it('returns identity, all progress domains and §19 analytics in one call', async () => {
     const res = await app.inject({
-      method: 'GET', url: `/v1/learners/${learner}/profile`, headers: auth(USER_A),
+      method: 'GET',
+      url: `/v1/learners/${learner}/profile`,
+      headers: auth(USER_A),
     });
     expect(res.statusCode).toBe(200);
     const body = res.json();
@@ -98,14 +117,31 @@ describe.skipIf(!TEST_DATABASE_URL)('aggregate learner profile (Postgres + RLS)'
 
   it('shows null "not yet assessed" metrics for a learner with no data', async () => {
     // A second adult cannot be self in the same account (one self learner), so use USER_B.
-    await app.inject({ method: 'POST', url: '/v1/me', headers: auth(USER_B), payload: { role: 'learner', adult_attested: true } });
+    await app.inject({
+      method: 'POST',
+      url: '/v1/me',
+      headers: auth(USER_B),
+      payload: { role: 'learner', adult_attested: true },
+    });
     const fresh = await app.inject({
-      method: 'POST', url: '/v1/learners', headers: auth(USER_B),
-      payload: { kind: 'self', nickname: 'Empty', age_band: '18_plus', level: 'reads_slowly', goal: 'daily_reading' },
+      method: 'POST',
+      url: '/v1/learners',
+      headers: auth(USER_B),
+      payload: {
+        kind: 'self',
+        nickname: 'Empty',
+        age_band: '18_plus',
+        level: 'reads_slowly',
+        goal: 'daily_reading',
+      },
     });
     expect(fresh.statusCode).toBe(201);
     const id = fresh.json().learner.id as string;
-    const res = await app.inject({ method: 'GET', url: `/v1/learners/${id}/profile`, headers: auth(USER_B) });
+    const res = await app.inject({
+      method: 'GET',
+      url: `/v1/learners/${id}/profile`,
+      headers: auth(USER_B),
+    });
     expect(res.statusCode).toBe(200);
     const body = res.json();
     expect(body.reading.ayat_read).toBe(0);
@@ -116,7 +152,9 @@ describe.skipIf(!TEST_DATABASE_URL)('aggregate learner profile (Postgres + RLS)'
 
   it('isolates learners (USER_B cannot read USER_A profile)', async () => {
     const res = await app.inject({
-      method: 'GET', url: `/v1/learners/${learner}/profile`, headers: auth(USER_B),
+      method: 'GET',
+      url: `/v1/learners/${learner}/profile`,
+      headers: auth(USER_B),
     });
     expect(res.statusCode).toBe(404);
   });

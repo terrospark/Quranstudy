@@ -16,11 +16,13 @@ export interface SearchRouteDeps {
   cache: ContentCache;
 }
 
-const parseSearchQuery = z.object({
-  q: z.string().trim().min(1).max(200),
-  translation_id: z.coerce.number().int().positive().max(100000),
-  page: z.coerce.number().int().min(1).max(1000).default(1),
-}).strict();
+const parseSearchQuery = z
+  .object({
+    q: z.string().trim().min(1).max(200),
+    translation_id: z.coerce.number().int().positive().max(100000),
+    page: z.coerce.number().int().min(1).max(1000).default(1),
+  })
+  .strict();
 
 export async function searchRoutes(app: FastifyInstance, deps: SearchRouteDeps | null | undefined) {
   app.get('/', async (req, reply) => {

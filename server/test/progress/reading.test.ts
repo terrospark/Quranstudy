@@ -84,11 +84,13 @@ describe.skipIf(!TEST_DATABASE_URL)('reading stats and time (Postgres + RLS)', (
 
   it('counts distinct ayat read, points at 10 per letter, and per-surah reads', async () => {
     const id = await newLearner();
-    expect((await call(id, 'PUT', '/daily-portion', { unit: 'ayahs', amount: 5 })).statusCode).toBe(200);
+    expect((await call(id, 'PUT', '/daily-portion', { unit: 'ayahs', amount: 5 })).statusCode).toBe(
+      200,
+    );
     for (const k of ['1:1', '1:2', '1:2']) {
-      expect((await call(id, 'POST', '/daily-portion/done', { verse_key: k, date: D1 })).statusCode).toBe(
-        200,
-      );
+      expect(
+        (await call(id, 'POST', '/daily-portion/done', { verse_key: k, date: D1 })).statusCode,
+      ).toBe(200);
     }
     const res = await call(id, 'GET', '/reading/stats');
     expect(res.json()).toEqual({

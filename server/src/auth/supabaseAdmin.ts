@@ -39,7 +39,8 @@ export class SupabaseAuthAdmin implements AuthAdmin {
       headers,
       body: JSON.stringify({ email, password, email_confirm: true }),
     });
-    if (!created.ok) throw new Error(`Supabase admin createUser failed with HTTP ${created.status}`);
+    if (!created.ok)
+      throw new Error(`Supabase admin createUser failed with HTTP ${created.status}`);
     const user = (await created.json()) as { id: string };
     const signedIn = await this.fetchFn(`${base}/auth/v1/token?grant_type=password`, {
       method: 'POST',

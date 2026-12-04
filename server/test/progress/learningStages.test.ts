@@ -16,7 +16,12 @@ import {
 describe('stage definitions', () => {
   it('has the six spec stages in order', () => {
     expect([...LEARNING_STAGES]).toEqual([
-      'unseen', 'introduced', 'learning', 'developing', 'established', 'mastered',
+      'unseen',
+      'introduced',
+      'learning',
+      'developing',
+      'established',
+      'mastered',
     ]);
   });
 
@@ -91,23 +96,39 @@ describe('knowledge dimensions (spec :284-300)', () => {
   });
 
   it('exposure alone never counts as recall (spec :357-359)', () => {
-    expect(applyExposure('unseen', { revealed: false, independentlyRecalled: false })).toBe('exposed');
-    expect(applyExposure('unseen', { revealed: true, independentlyRecalled: false })).toBe('exposed');
-    expect(applyExposure('exposed', { revealed: true, independentlyRecalled: true })).toBe('recalled');
-    expect(applyExposure('unseen', { revealed: false, independentlyRecalled: true })).toBe('recognised');
+    expect(applyExposure('unseen', { revealed: false, independentlyRecalled: false })).toBe(
+      'exposed',
+    );
+    expect(applyExposure('unseen', { revealed: true, independentlyRecalled: false })).toBe(
+      'exposed',
+    );
+    expect(applyExposure('exposed', { revealed: true, independentlyRecalled: true })).toBe(
+      'recalled',
+    );
+    expect(applyExposure('unseen', { revealed: false, independentlyRecalled: true })).toBe(
+      'recognised',
+    );
   });
 });
 
 describe('selectNextWords (spec §5.3)', () => {
-  const word = (lemma: string, occurrences: number, extra: Partial<WordCandidate> = {}): WordCandidate => ({
-    lemma, occurrences, mastered: false, known: false, ...extra,
+  const word = (
+    lemma: string,
+    occurrences: number,
+    extra: Partial<WordCandidate> = {},
+  ): WordCandidate => ({
+    lemma,
+    occurrences,
+    mastered: false,
+    known: false,
+    ...extra,
   });
 
   it('sorts by verified occurrence count desc with lemma asc tie-break (:214)', () => {
-    const selected = selectNextWords(
-      [word('ب', 50), word('أ', 90), word('ت', 90)],
-      { dailyNewWordLimit: 3, today: '2026-11-19' },
-    );
+    const selected = selectNextWords([word('ب', 50), word('أ', 90), word('ت', 90)], {
+      dailyNewWordLimit: 3,
+      today: '2026-11-19',
+    });
     expect(selected.map((s) => s.lemma)).toEqual(['أ', 'ت', 'ب']);
   });
 

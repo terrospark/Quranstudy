@@ -14,11 +14,24 @@ describe.skipIf(!TEST_DATABASE_URL)('daily learning plans (Postgres + RLS)', () 
     await createAuthUsers(t.url, [USER_A, USER_B]);
     ({ app } = await buildUserDataApp(t.db, { now: () => clock, meta: null }));
     for (const u of [USER_A, USER_B]) {
-      await app.inject({ method: 'POST', url: '/v1/me', headers: auth(u), payload: { role: 'learner', adult_attested: true } });
+      await app.inject({
+        method: 'POST',
+        url: '/v1/me',
+        headers: auth(u),
+        payload: { role: 'learner', adult_attested: true },
+      });
     }
     const res = await app.inject({
-      method: 'POST', url: '/v1/learners', headers: auth(USER_A),
-      payload: { kind: 'self', nickname: 'Reader', age_band: '18_plus', level: 'memorizing', goal: 'memorize' },
+      method: 'POST',
+      url: '/v1/learners',
+      headers: auth(USER_A),
+      payload: {
+        kind: 'self',
+        nickname: 'Reader',
+        age_band: '18_plus',
+        level: 'memorizing',
+        goal: 'memorize',
+      },
     });
     learner = res.json().learner.id as string;
   });
@@ -28,7 +41,12 @@ describe.skipIf(!TEST_DATABASE_URL)('daily learning plans (Postgres + RLS)', () 
   });
 
   const call = (method: 'GET' | 'POST' | 'PATCH', url: string, payload?: object, user = USER_A) =>
-    app.inject({ method, url: `/v1/learners/${learner}${url}`, headers: auth(user), ...(payload ? { payload } : {}) });
+    app.inject({
+      method,
+      url: `/v1/learners/${learner}${url}`,
+      headers: auth(user),
+      ...(payload ? { payload } : {}),
+    });
 
   it('GET /plans/today generates a plan with activities and stamps the algorithm version', async () => {
     const res = await call('GET', '/plans/today');
@@ -45,8 +63,14 @@ describe.skipIf(!TEST_DATABASE_URL)('daily learning plans (Postgres + RLS)', () 
     const first = (await call('GET', '/plans/today')).json().plan;
     const second = (await call('GET', '/plans/today')).json().plan;
     expect(second.id).toBe(first.id);
-    const rows = await t.db.asService(async (q) =>
-      (await q.query('select count(*)::int as n from daily_learning_plans where learner_id = $1', [learner])).rows,
+    const rows = await t.db.asService(
+      async (q) =>
+        (
+          await q.query(
+            'select count(*)::int as n from daily_learning_plans where learner_id = $1',
+            [learner],
+          )
+        ).rows,
     );
     expect(rows[0]?.n).toBe(1);
   });
@@ -58,8 +82,13 @@ describe.skipIf(!TEST_DATABASE_URL)('daily learning plans (Postgres + RLS)', () 
     const forced = res.json().plan;
     expect(forced.id).toBe(first.id);
     // Same learner/day → same deterministic activity count after replacement (no duplicates).
-    const count = await t.db.asService(async (q) =>
-      (await q.query('select count(*)::int as n from plan_activities where plan_id = $1', [first.id])).rows,
+    const count = await t.db.asService(
+      async (q) =>
+        (
+          await q.query('select count(*)::int as n from plan_activities where plan_id = $1', [
+            first.id,
+          ])
+        ).rows,
     );
     expect(count[0]?.n).toBe(first.activities.length);
   });

@@ -12,7 +12,12 @@ import { currentUser, parseInput } from '../http.js';
 import { addDays, isValidDate, localToday } from './dates.js';
 import { withReplay } from './replay.js';
 import { getActiveAlgorithmConfig } from './algorithmConfigStore.js';
-import { loadGoal, loadHabitDays, lastQualifyingDateAllTime, type GoalSettings } from './habitRoutes.js';
+import {
+  loadGoal,
+  loadHabitDays,
+  lastQualifyingDateAllTime,
+  type GoalSettings,
+} from './habitRoutes.js';
 import { generateDailyPlan, type DailyPlan } from './dailyPlan.js';
 import type { WordCandidate } from './learningStages.js';
 import { selectContextualAyahs, type VerifiedAyahOccurrence } from './contextualAyahs.js';
@@ -119,57 +124,68 @@ async function generate(
 ): Promise<{ plan: PlanRow; activities: ActivityRow[] }> {
   const cfg = getActiveAlgorithmConfig();
   return deps.db.asUser(userId, async (q) => {
-      // Serialise generation for this learner/day INSIDE the write transaction so the
-      // advisory lock is held until commit (spec :1392 — transactions + idempotency).
-      await q.query(`select pg_advisory_xact_lock(hashtextextended($1, 0))`, [`plan:${learnerId}:${date}`]);
-      await deps.ownLearner(q, learnerId);
-      const existing = await loadPlan(q, learnerId, date);
-      if (existing && !force) return existing;
+    // Serialise generation for this learner/day INSIDE the write transaction so the
+    // advisory lock is held until commit (spec :1392 — transactions + idempotency).
+    await q.query(`select pg_advisory_xact_lock(hashtextextended($1, 0))`, [
+      `plan:${learnerId}:${date}`,
+    ]);
+    await deps.ownLearner(q, learnerId);
+    const existing = await loadPlan(q, learnerId, date);
+    if (existing && !force) return existing;
 
-      const goal: GoalSettings | null = await loadGoal(q, learnerId);
-      const effectiveGoal: GoalSettings = goal ?? {
-        unit: 'ayahs', amount: 1, fixed_goal: false, max_daily_target: null,
-        timezone: 'Africa/Lagos',
-      };
-      // §8.1 context inputs: learner level and current reading position (P2 #3), plus the
-      // stated study-time budget (P2 #2). The level softens the reading target for early
-      // readers; the position biases contextual ayah selection toward what they are reading.
-      const { rows: contextRows } = await q.query<{
-        level: string | null; position: string | null; daily_study_minutes: number | null;
-      }>(
-        `select l.level, w.position, s.daily_study_minutes
+    const goal: GoalSettings | null = await loadGoal(q, learnerId);
+    const effectiveGoal: GoalSettings = goal ?? {
+      unit: 'ayahs',
+      amount: 1,
+      fixed_goal: false,
+      max_daily_target: null,
+      timezone: 'Africa/Lagos',
+    };
+    // §8.1 context inputs: learner level and current reading position (P2 #3), plus the
+    // stated study-time budget (P2 #2). The level softens the reading target for early
+    // readers; the position biases contextual ayah selection toward what they are reading.
+    const { rows: contextRows } = await q.query<{
+      level: string | null;
+      position: string | null;
+      daily_study_minutes: number | null;
+    }>(
+      `select l.level, w.position, s.daily_study_minutes
            from learners l
            left join daily_portion_settings w on w.learner_id = l.id
            left join learner_settings s on s.learner_id = l.id
           where l.id = $1`,
-        [learnerId],
-      );
-      const context = contextRows[0];
-      const currentPosition = context?.position ?? null;
-      const evaluationWindowDays = cfg.habit.evaluation_window_days;
-      const habitDays = await loadHabitDays(q, learnerId, date, evaluationWindowDays);
-      const inactivityDays = daysSince(await lastQualifyingDateAllTime(q, learnerId), date);
+      [learnerId],
+    );
+    const context = contextRows[0];
+    const currentPosition = context?.position ?? null;
+    const evaluationWindowDays = cfg.habit.evaluation_window_days;
+    const habitDays = await loadHabitDays(q, learnerId, date, evaluationWindowDays);
+    const inactivityDays = daysSince(await lastQualifyingDateAllTime(q, learnerId), date);
 
-      // Due vocabulary from BOTH stores, oldest due first (review queue, :415-419).
-      // The two stores are not reconciled, so a lemma in both must count ONCE (cross-check P1):
-      // dedupe by lemma rather than `union all`, which inflated the count and the backlog bands.
-      const { rows: dueRows } = await q.query<{ n: number }>(
-        `select count(*)::int as n from (
+    // Due vocabulary from BOTH stores, oldest due first (review queue, :415-419).
+    // The two stores are not reconciled, so a lemma in both must count ONCE (cross-check P1):
+    // dedupe by lemma rather than `union all`, which inflated the count and the backlog bands.
+    const { rows: dueRows } = await q.query<{ n: number }>(
+      `select count(*)::int as n from (
            select lemma from word_progress where learner_id = $1 and due_on <= $2::date
            union
            select lemma from user_vocab_records where learner_id = $1 and next_review_at <= $2::date
          ) d`,
-        [learnerId, date],
-      );
-      const dueReviews = dueRows[0]?.n ?? 0;
+      [learnerId, date],
+    );
+    const dueReviews = dueRows[0]?.n ?? 0;
 
-      // Verified frequency candidates (:427-431). A lemma is `known` when it exists in
-      // either progress store; it is `due` only when its next-review/local date has arrived.
-      // These are INDEPENDENT: conflating them made selectNextWords' due-first branch dead.
-      const { rows: candidateRows } = await q.query<{
-        lemma: string; occurrences: number; last_seen: string | null; known: boolean; due: boolean;
-      }>(
-        `select v.lemma, v.occurrences::int,
+    // Verified frequency candidates (:427-431). A lemma is `known` when it exists in
+    // either progress store; it is `due` only when its next-review/local date has arrived.
+    // These are INDEPENDENT: conflating them made selectNextWords' due-first branch dead.
+    const { rows: candidateRows } = await q.query<{
+      lemma: string;
+      occurrences: number;
+      last_seen: string | null;
+      known: boolean;
+      due: boolean;
+    }>(
+      `select v.lemma, v.occurrences::int,
                 greatest(w.last_seen, r.last_seen)::text as last_seen,
                 (w.lemma is not null or r.lemma is not null) as known,
                 ((w.due_on is not null and w.due_on <= $2::date)
@@ -184,100 +200,103 @@ async function generate(
                from user_vocab_records where learner_id = $1 group by lemma
            ) r on r.lemma = v.lemma
           order by v.occurrences desc, v.lemma asc`,
-        [learnerId, date],
-      );
-      const newCandidates: WordCandidate[] = candidateRows.map((c) => ({
-        lemma: c.lemma,
-        occurrences: c.occurrences,
-        mastered: false,
-        known: c.known,
-        lastSeen: c.last_seen ?? undefined,
-        due: c.due,
-      }));
+      [learnerId, date],
+    );
+    const newCandidates: WordCandidate[] = candidateRows.map((c) => ({
+      lemma: c.lemma,
+      occurrences: c.occurrences,
+      mastered: false,
+      known: c.known,
+      lastSeen: c.last_seen ?? undefined,
+      due: c.due,
+    }));
 
-      // Contextual candidate ayahs from VERIFIED quran_words (no Arabic text stored).
-      // quran_words is service-read only, so use a separate service query for candidates.
-      const occurrences: VerifiedAyahOccurrence[] = cfg.personalisation.contextual_reinforcement
-        ? await deps.db.asService(async (sq) => {
-            const { rows } = await sq.query<{
-              chapter: number; verse: number; lemma: string; position: number;
-            }>(
-              `select chapter, verse, lemma, position
+    // Contextual candidate ayahs from VERIFIED quran_words (no Arabic text stored).
+    // quran_words is service-read only, so use a separate service query for candidates.
+    const occurrences: VerifiedAyahOccurrence[] = cfg.personalisation.contextual_reinforcement
+      ? await deps.db.asService(async (sq) => {
+          const { rows } = await sq.query<{
+            chapter: number;
+            verse: number;
+            lemma: string;
+            position: number;
+          }>(
+            `select chapter, verse, lemma, position
                  from quran_words
                 where lemma = any($1::text[])`,
-              [newCandidates.map((c) => c.lemma)],
-            );
-            return rows.map((r) => ({
-              verseKey: `${r.chapter}:${r.verse}`,
-              lemma: r.lemma,
-              position: r.position,
-            }));
-          })
-        : [];
+            [newCandidates.map((c) => c.lemma)],
+          );
+          return rows.map((r) => ({
+            verseKey: `${r.chapter}:${r.verse}`,
+            lemma: r.lemma,
+            position: r.position,
+          }));
+        })
+      : [];
 
-      // "Due for contextual reinforcement": encountered/recognised but not recalled,
-      // or low context score — policy, never a Quranic fact (:1230-1234 flag gates this).
-      const contextLemmas = new Set<string>();
-      if (cfg.personalisation.contextual_reinforcement) {
-        const { rows: ctx } = await q.query<{ lemma: string }>(
-          `select lemma from contextual_assessments
+    // "Due for contextual reinforcement": encountered/recognised but not recalled,
+    // or low context score — policy, never a Quranic fact (:1230-1234 flag gates this).
+    const contextLemmas = new Set<string>();
+    if (cfg.personalisation.contextual_reinforcement) {
+      const { rows: ctx } = await q.query<{ lemma: string }>(
+        `select lemma from contextual_assessments
             where learner_id = $1 and context_understanding in ('exposed', 'recognised')
             union
            select lemma from user_vocab_records
             where learner_id = $1 and context_score < 20`,
-          [learnerId],
-        );
-        ctx.forEach((r) => contextLemmas.add(r.lemma));
-      }
-      const recentLemmas = new Set(
-        candidateRows
-          .filter((c) => c.last_seen && c.last_seen >= addDays(date, -3))
-          .map((c) => c.lemma),
+        [learnerId],
       );
-      const studiedLemmas = new Set(candidateRows.filter((c) => c.last_seen).map((c) => c.lemma));
-      const rank = new Map(candidateRows.map((c, i) => [c.lemma, i + 1]));
-      const contextualAyahs = selectContextualAyahs(occurrences, {
-        dueLemmas: contextLemmas,
-        recentLemmas,
-        studiedLemmas,
-        frequencyRank: (l) => rank.get(l) ?? Number.MAX_SAFE_INTEGER,
-        limit: 10,
-        nearVerseKey: currentPosition,
-      });
+      ctx.forEach((r) => contextLemmas.add(r.lemma));
+    }
+    const recentLemmas = new Set(
+      candidateRows
+        .filter((c) => c.last_seen && c.last_seen >= addDays(date, -3))
+        .map((c) => c.lemma),
+    );
+    const studiedLemmas = new Set(candidateRows.filter((c) => c.last_seen).map((c) => c.lemma));
+    const rank = new Map(candidateRows.map((c, i) => [c.lemma, i + 1]));
+    const contextualAyahs = selectContextualAyahs(occurrences, {
+      dueLemmas: contextLemmas,
+      recentLemmas,
+      studiedLemmas,
+      frequencyRank: (l) => rank.get(l) ?? Number.MAX_SAFE_INTEGER,
+      limit: 10,
+      nearVerseKey: currentPosition,
+    });
 
-      const plan = generateDailyPlan({
-        date,
-        algorithmVersion: cfg.algorithm_version,
-        flags: cfg.personalisation,
-        habitDays,
-        habitRules: {
-          evaluationWindowDays: cfg.habit.evaluation_window_days,
-          goalAdjustmentDays: cfg.habit.goal_adjustment_days,
-          maximumIncreasePercent: cfg.habit.maximum_increase_percent,
-        },
-        goal: {
-          unit: effectiveGoal.unit,
-          amount: effectiveGoal.amount,
-          fixedGoal: effectiveGoal.fixed_goal,
-          maxDailyTarget: effectiveGoal.max_daily_target,
-        },
-        inactivityDays,
-        dueReviews,
-        preferredNewWords: cfg.vocabulary.default_new_words,
-        workload: {
-          newWordsPerDay: cfg.vocabulary.default_new_words,
-          maxNewWords: cfg.vocabulary.maximum_new_words,
-          maxVocabularyReviews: cfg.vocabulary.maximum_reviews,
-          minNewWords: 0,
-        },
-        newCandidates,
-        contextualAyahs,
-        availableStudyMinutes: context?.daily_study_minutes ?? null,
-        learningLevel: context?.level ?? null,
-      });
+    const plan = generateDailyPlan({
+      date,
+      algorithmVersion: cfg.algorithm_version,
+      flags: cfg.personalisation,
+      habitDays,
+      habitRules: {
+        evaluationWindowDays: cfg.habit.evaluation_window_days,
+        goalAdjustmentDays: cfg.habit.goal_adjustment_days,
+        maximumIncreasePercent: cfg.habit.maximum_increase_percent,
+      },
+      goal: {
+        unit: effectiveGoal.unit,
+        amount: effectiveGoal.amount,
+        fixedGoal: effectiveGoal.fixed_goal,
+        maxDailyTarget: effectiveGoal.max_daily_target,
+      },
+      inactivityDays,
+      dueReviews,
+      preferredNewWords: cfg.vocabulary.default_new_words,
+      workload: {
+        newWordsPerDay: cfg.vocabulary.default_new_words,
+        maxNewWords: cfg.vocabulary.maximum_new_words,
+        maxVocabularyReviews: cfg.vocabulary.maximum_reviews,
+        minNewWords: 0,
+      },
+      newCandidates,
+      contextualAyahs,
+      availableStudyMinutes: context?.daily_study_minutes ?? null,
+      learningLevel: context?.level ?? null,
+    });
 
-      const { rows: saved } = await q.query<PlanRow>(
-        `insert into daily_learning_plans
+    const { rows: saved } = await q.query<PlanRow>(
+      `insert into daily_learning_plans
            (learner_id, plan_date, reading_target, vocabulary_target, review_target,
             context_target, estimated_duration_minutes, algorithm_version)
          values ($1, $2::date, $3::jsonb, $4, $5, $6, $7, $8)
@@ -293,29 +312,38 @@ async function generate(
                    vocabulary_target, review_target, context_target,
                    estimated_duration_minutes, algorithm_version, plan_status,
                    created_at::text, updated_at::text`,
-        [
-          learnerId, date, JSON.stringify(plan.readingGoal), plan.newVocabulary.length,
-          plan.vocabularyReviews, plan.contextualPractice.length,
-          plan.estimatedDurationMinutes, plan.algorithmVersion,
-        ],
-      );
-      const planId = saved[0]!.id;
-      if (force) {
-        await q.query(`delete from plan_activities where plan_id = $1`, [planId]);
-      }
-      const { rows: activities } = await q.query<ActivityRow>(
-        `insert into plan_activities
+      [
+        learnerId,
+        date,
+        JSON.stringify(plan.readingGoal),
+        plan.newVocabulary.length,
+        plan.vocabularyReviews,
+        plan.contextualPractice.length,
+        plan.estimatedDurationMinutes,
+        plan.algorithmVersion,
+      ],
+    );
+    const planId = saved[0]!.id;
+    if (force) {
+      await q.query(`delete from plan_activities where plan_id = $1`, [planId]);
+    }
+    const { rows: activities } = await q.query<ActivityRow>(
+      `insert into plan_activities
            (learner_id, plan_id, activity_type, reference_id, activity_order)
          select $1, $2, x.type, x.ref, x.ord
            from json_to_recordset($3::json) as x(type text, ref text, ord int)
          on conflict (plan_id, activity_order) do update set
            activity_type = excluded.activity_type, reference_id = excluded.reference_id
          returning id::text, activity_type, reference_id, activity_order, status, completed_at::text`,
-        [learnerId, planId, JSON.stringify(
+      [
+        learnerId,
+        planId,
+        JSON.stringify(
           plan.activities.map((a) => ({ type: a.type, ref: a.referenceId, ord: a.order })),
-        )],
-      );
-      return { plan: saved[0]!, activities };
+        ),
+      ],
+    );
+    return { plan: saved[0]!, activities };
   });
 }
 
@@ -364,9 +392,14 @@ export async function planRoutes(app: FastifyInstance, deps: PlanRouteDeps) {
   app.post('/learners/:id/plans/generate', async (req) => {
     const user = currentUser(req);
     const { id } = parseInput(app, learnerParams, req.params);
-    const b = parseInput(app, z.object({
-      date: localDate.optional(), force: z.boolean().optional().default(false),
-    }), req.body ?? {});
+    const b = parseInput(
+      app,
+      z.object({
+        date: localDate.optional(),
+        force: z.boolean().optional().default(false),
+      }),
+      req.body ?? {},
+    );
     return db.asUser(user.id, async (q) => {
       await deps.ownLearner(q, id);
       const date = await planDate(deps, q, id, b.date);
@@ -378,10 +411,14 @@ export async function planRoutes(app: FastifyInstance, deps: PlanRouteDeps) {
   app.patch('/learners/:id/plans/activities/:activityId', async (req) => {
     const user = currentUser(req);
     const { id, activityId } = parseInput(app, activityParams, req.params);
-    const b = parseInput(app, z.object({
-      status: z.enum(['completed', 'skipped', 'pending']),
-      request_id: z.uuid().optional(),
-    }), req.body);
+    const b = parseInput(
+      app,
+      z.object({
+        status: z.enum(['completed', 'skipped', 'pending']),
+        request_id: z.uuid().optional(),
+      }),
+      req.body,
+    );
     await db.asUser(user.id, async (q) => {
       await deps.ownLearner(q, id);
       // A buffered replay must not re-stamp completed_at or re-run plan advancement.
@@ -412,9 +449,13 @@ export async function planRoutes(app: FastifyInstance, deps: PlanRouteDeps) {
   app.get('/learners/:id/plans/history', async (req) => {
     const user = currentUser(req);
     const { id } = parseInput(app, learnerParams, req.params);
-    const qs = parseInput(app, z.object({
-      limit: z.coerce.number().int().min(1).max(90).default(30),
-    }), req.query);
+    const qs = parseInput(
+      app,
+      z.object({
+        limit: z.coerce.number().int().min(1).max(90).default(30),
+      }),
+      req.query,
+    );
     return db.asUser(user.id, async (q) => {
       await deps.ownLearner(q, id);
       const { rows } = await q.query<PlanRow>(

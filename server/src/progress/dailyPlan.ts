@@ -16,11 +16,7 @@ import {
   type HabitMetrics,
   type HabitRules,
 } from './habit.js';
-import {
-  calculateNewWordLimit,
-  dueQueueCap,
-  type WorkloadConfig,
-} from './workload.js';
+import { calculateNewWordLimit, dueQueueCap, type WorkloadConfig } from './workload.js';
 import { selectNextWords, type WordCandidate } from './learningStages.js';
 import type { ContextualPractice } from './contextualAyahs.js';
 
@@ -34,7 +30,8 @@ export const TIME_POLICY = {
   minutesPerContextAyah: 1.5,
 } as const;
 
-export type PlanActivityType = 'reading' | 'vocabulary_review' | 'new_vocabulary' | 'context_practice';
+export type PlanActivityType =
+  'reading' | 'vocabulary_review' | 'new_vocabulary' | 'context_practice';
 
 export interface PlanActivityDraft {
   type: PlanActivityType;
@@ -100,9 +97,12 @@ const ceil = (n: number): number => Math.max(0, Math.ceil(n));
 
 function readingMinutes(unit: DailyPlanInput['goal']['unit'], target: number): number {
   switch (unit) {
-    case 'minutes': return target * TIME_POLICY.minutesPerReadingMinute;
-    case 'pages': return target * TIME_POLICY.minutesPerPageRead;
-    case 'ayahs': return target * TIME_POLICY.minutesPerAyahRead;
+    case 'minutes':
+      return target * TIME_POLICY.minutesPerReadingMinute;
+    case 'pages':
+      return target * TIME_POLICY.minutesPerPageRead;
+    case 'ayahs':
+      return target * TIME_POLICY.minutesPerAyahRead;
   }
 }
 
@@ -163,7 +163,10 @@ export function generateDailyPlan(input: DailyPlanInput): DailyPlan {
   let readingTarget = adjustment?.recommendedAmount ?? Math.max(1, Math.floor(goal.amount));
   // §8.1 "learning level": never overwhelm a reader who is still learning letters. This is
   // a documented safety cap, not a Quranic fact; adaptive goals and fixed goals still win.
-  if (!goal.fixedGoal && (input.learningLevel === 'cannot_read' || input.learningLevel === 'learning_letters')) {
+  if (
+    !goal.fixedGoal &&
+    (input.learningLevel === 'cannot_read' || input.learningLevel === 'learning_letters')
+  ) {
     readingTarget = Math.min(readingTarget, 1);
   }
   const readingGoal: DailyPlan['readingGoal'] = {
@@ -203,7 +206,10 @@ export function generateDailyPlan(input: DailyPlanInput): DailyPlan {
       return n;
     };
     newVocabulary.splice(take(TIME_POLICY.minutesPerNewWord, newVocabulary.length));
-    contextualPractice = contextualPractice.slice(0, take(TIME_POLICY.minutesPerContextAyah, contextualPractice.length));
+    contextualPractice = contextualPractice.slice(
+      0,
+      take(TIME_POLICY.minutesPerContextAyah, contextualPractice.length),
+    );
   }
 
   // Step 8 — construct the plan (:440-447). Emit only activities that carry real work
@@ -216,7 +222,11 @@ export function generateDailyPlan(input: DailyPlanInput): DailyPlan {
     activities.push({ type: 'vocabulary_review', referenceId: null, order: order++ });
   }
   if (newVocabulary.length > 0) {
-    activities.push({ type: 'new_vocabulary', referenceId: newVocabulary.join(','), order: order++ });
+    activities.push({
+      type: 'new_vocabulary',
+      referenceId: newVocabulary.join(','),
+      order: order++,
+    });
   }
   // One context activity per selected ayah, each carrying its real verse key (:804-805).
   for (const ayah of contextualPractice) {

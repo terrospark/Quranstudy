@@ -36,8 +36,12 @@ const learnerParams = z.object({ id: z.uuid() });
 const lemmaParam = z.object({ id: z.uuid(), lemma: z.string().min(1).max(100) });
 const location = z.string().regex(/^(\d{1,3}:\d{1,3}:\d{1,3})$/);
 const EXERCISES: ExerciseType[] = [
-  'arabic_to_meaning', 'meaning_to_arabic', 'listen_identify',
-  'word_in_ayah', 'fill_meaning', 'root_identification',
+  'arabic_to_meaning',
+  'meaning_to_arabic',
+  'listen_identify',
+  'word_in_ayah',
+  'fill_meaning',
+  'root_identification',
 ];
 
 type RecordRow = {
@@ -88,7 +92,12 @@ function storedCard(r: RecordRow): StoredWordCard {
 export async function vocabRecordsRoutes(app: FastifyInstance, deps: VocabRecordsRouteDeps) {
   const { db } = deps;
 
-  async function loadRecord(q: Queryable, learnerId: string, lemma: string, lock = false): Promise<RecordRow | null> {
+  async function loadRecord(
+    q: Queryable,
+    learnerId: string,
+    lemma: string,
+    lock = false,
+  ): Promise<RecordRow | null> {
     const { rows } = await q.query<RecordRow>(
       `select lemma, learning_state, example, recognition_score, meaning_score,
               context_score, retention_score, total_reviews, correct_reviews,
@@ -107,7 +116,10 @@ export async function vocabRecordsRoutes(app: FastifyInstance, deps: VocabRecord
     const { id } = parseInput(app, learnerParams, req.params);
     const query = parseInput(
       app,
-      z.object({ state: z.string().optional(), limit: z.coerce.number().int().min(1).max(200).default(50) }),
+      z.object({
+        state: z.string().optional(),
+        limit: z.coerce.number().int().min(1).max(200).default(50),
+      }),
       req.query,
     );
     return db.asUser(user.id, async (q) => {
@@ -128,7 +140,11 @@ export async function vocabRecordsRoutes(app: FastifyInstance, deps: VocabRecord
           limit $${params.length}`,
         params,
       );
-      return { records: rows, frequency_source: 'derived_unverified' as const, data_status: 'unverified' as const };
+      return {
+        records: rows,
+        frequency_source: 'derived_unverified' as const,
+        data_status: 'unverified' as const,
+      };
     });
   });
 
@@ -166,7 +182,12 @@ export async function vocabRecordsRoutes(app: FastifyInstance, deps: VocabRecord
            example = coalesce(excluded.example, user_vocab_records.example)`,
         [id, body.lemma, stage, body.example ?? null],
       );
-      return { lemma: body.lemma, learning_state: stage, replayed: false, data_status: 'unverified' as const };
+      return {
+        lemma: body.lemma,
+        learning_state: stage,
+        replayed: false,
+        data_status: 'unverified' as const,
+      };
     });
   });
 
@@ -176,13 +197,15 @@ export async function vocabRecordsRoutes(app: FastifyInstance, deps: VocabRecord
     const { id, lemma } = parseInput(app, lemmaParam, req.params);
     const body = parseInput(
       app,
-      z.object({
-        request_id: z.uuid(),
-        exercise_type: z.enum(EXERCISES as [ExerciseType, ...ExerciseType[]]),
-        correct: z.boolean(),
-        rating: z.enum(['again', 'hard', 'good', 'easy']).default('good'),
-        response_time_ms: z.number().int().min(0).optional(),
-      }).strict(),
+      z
+        .object({
+          request_id: z.uuid(),
+          exercise_type: z.enum(EXERCISES as [ExerciseType, ...ExerciseType[]]),
+          correct: z.boolean(),
+          rating: z.enum(['again', 'hard', 'good', 'easy']).default('good'),
+          response_time_ms: z.number().int().min(0).optional(),
+        })
+        .strict(),
       req.body,
     );
     return db.asUser(user.id, async (q) => {
@@ -199,21 +222,34 @@ export async function vocabRecordsRoutes(app: FastifyInstance, deps: VocabRecord
       const current = await loadRecord(q, id, lemma, true);
       if (!current) throw app.httpErrors.notFound('Introduce the lemma first');
       // Spec :253-254 — only the exercises unlocked for the current stage may be used.
-      if (!availableExercises(current.learning_state, current.correct_reviews).includes(body.exercise_type)) {
+      if (
+        !availableExercises(current.learning_state, current.correct_reviews).includes(
+          body.exercise_type,
+        )
+      ) {
         throw app.httpErrors.badRequest('This exercise is locked at the current learning stage');
       }
 
       // The backend computes the next review date with FSRS — never the client (:904-905).
       const outcome = applyReview({
-        rating: body.rating, exercise: body.exercise_type, previous: storedCard(current),
-        dimensions: dimensions(current), stage: current.learning_state,
-        correctReviews: current.correct_reviews, today: deps.resolveToday(undefined, undefined),
+        rating: body.rating,
+        exercise: body.exercise_type,
+        previous: storedCard(current),
+        dimensions: dimensions(current),
+        stage: current.learning_state,
+        correctReviews: current.correct_reviews,
+        today: deps.resolveToday(undefined, undefined),
       });
       const nextDims = outcome.dimensions;
       const nextStage = outcome.stage;
 
       if (replay.rows[0]) {
-        return { lemma, learning_state: replay.rows[0].learning_state, replayed: true, data_status: 'unverified' as const };
+        return {
+          lemma,
+          learning_state: replay.rows[0].learning_state,
+          replayed: true,
+          data_status: 'unverified' as const,
+        };
       }
 
       try {
@@ -221,13 +257,29 @@ export async function vocabRecordsRoutes(app: FastifyInstance, deps: VocabRecord
           `insert into vocab_exercise_events
              (learner_id, request_id, lemma, exercise_type, response_rating, is_correct, response_time_ms)
            values ($1, $2, $3, $4, $5, $6, $7)`,
-          [id, body.request_id, lemma, body.exercise_type, body.rating ?? null, body.correct, body.response_time_ms ?? null],
+          [
+            id,
+            body.request_id,
+            lemma,
+            body.exercise_type,
+            body.rating ?? null,
+            body.correct,
+            body.response_time_ms ?? null,
+          ],
         );
       } catch (e) {
         // Unique race: another request with this id committed first — replay its result.
-        const again = await q.query('select 1 from vocab_exercise_events where learner_id = $1 and request_id = $2 and lemma = $3', [id, body.request_id, lemma]);
+        const again = await q.query(
+          'select 1 from vocab_exercise_events where learner_id = $1 and request_id = $2 and lemma = $3',
+          [id, body.request_id, lemma],
+        );
         if (again.rowCount === 1) {
-          return { lemma, learning_state: current.learning_state, replayed: true, data_status: 'unverified' as const };
+          return {
+            lemma,
+            learning_state: current.learning_state,
+            replayed: true,
+            data_status: 'unverified' as const,
+          };
         }
         throw e;
       }
@@ -243,16 +295,36 @@ export async function vocabRecordsRoutes(app: FastifyInstance, deps: VocabRecord
            reps = $14, lapses = $15, last_rating = $16,
            scheduler_version = $17, next_review_at = $18::date
          where learner_id = $1 and lemma = $2`,
-        [id, lemma, nextStage, nextDims.recognition, nextDims.meaning, nextDims.context,
-         nextDims.retention, body.correct ? 1 : 0, today,
-         outcome.schedule.stability, outcome.schedule.difficulty, outcome.schedule.fsrs_state,
-         outcome.schedule.scheduled_days, outcome.schedule.reps, outcome.schedule.lapses,
-         outcome.schedule.last_rating, currentSchedulerVersion(), outcome.schedule.due_on],
+        [
+          id,
+          lemma,
+          nextStage,
+          nextDims.recognition,
+          nextDims.meaning,
+          nextDims.context,
+          nextDims.retention,
+          body.correct ? 1 : 0,
+          today,
+          outcome.schedule.stability,
+          outcome.schedule.difficulty,
+          outcome.schedule.fsrs_state,
+          outcome.schedule.scheduled_days,
+          outcome.schedule.reps,
+          outcome.schedule.lapses,
+          outcome.schedule.last_rating,
+          currentSchedulerVersion(),
+          outcome.schedule.due_on,
+        ],
       );
       return {
-        lemma, learning_state: nextStage, replayed: false, data_status: 'unverified' as const,
-        due_on: outcome.schedule.due_on, nextIntervals: previewWordIntervals(storedCard(current), today),
-        stability: outcome.schedule.stability, difficulty: outcome.schedule.difficulty,
+        lemma,
+        learning_state: nextStage,
+        replayed: false,
+        data_status: 'unverified' as const,
+        due_on: outcome.schedule.due_on,
+        nextIntervals: previewWordIntervals(storedCard(current), today),
+        stability: outcome.schedule.stability,
+        difficulty: outcome.schedule.difficulty,
         fsrs_state: outcome.schedule.fsrs_state,
       };
     });
@@ -264,12 +336,14 @@ export async function vocabRecordsRoutes(app: FastifyInstance, deps: VocabRecord
     const { id, lemma } = parseInput(app, lemmaParam, req.params);
     const body = parseInput(
       app,
-      z.object({
-        location: location.optional(),
-        revealed: z.boolean().default(false),
-        independently_recalled: z.boolean().default(false),
-        request_id: z.uuid().optional(),
-      }).strict(),
+      z
+        .object({
+          location: location.optional(),
+          revealed: z.boolean().default(false),
+          independently_recalled: z.boolean().default(false),
+          request_id: z.uuid().optional(),
+        })
+        .strict(),
       req.body,
     );
     return db.asUser(user.id, async (q) => {
@@ -281,7 +355,9 @@ export async function vocabRecordsRoutes(app: FastifyInstance, deps: VocabRecord
         requestId: body.request_id,
         endpoint: 'vocab-exposure',
         mutate: async () => {
-          const { rows } = await q.query<{ context_understanding: 'unseen' | 'exposed' | 'recognised' | 'recalled' }>(
+          const { rows } = await q.query<{
+            context_understanding: 'unseen' | 'exposed' | 'recognised' | 'recalled';
+          }>(
             `select context_understanding from contextual_assessments
               where learner_id = $1 and lemma = $2 and location is not distinct from $3`,
             [id, lemma, body.location ?? null],
@@ -303,7 +379,12 @@ export async function vocabRecordsRoutes(app: FastifyInstance, deps: VocabRecord
             [id, lemma, body.location ?? null, body.revealed, body.independently_recalled, next],
           );
           // An exposure never changes the learning stage or any dimension.
-          return { lemma, context_understanding: next, learning_state_unchanged: true, data_status: 'unverified' as const };
+          return {
+            lemma,
+            context_understanding: next,
+            learning_state_unchanged: true,
+            data_status: 'unverified' as const,
+          };
         },
       });
       return value;
@@ -330,7 +411,9 @@ export async function vocabRecordsRoutes(app: FastifyInstance, deps: VocabRecord
       return result.rows;
     });
     if (!rows[0]) {
-      throw app.httpErrors.serviceUnavailable('Verified vocabulary data is not available for this lemma');
+      throw app.httpErrors.serviceUnavailable(
+        'Verified vocabulary data is not available for this lemma',
+      );
     }
     return { ...rows[0], data_status: 'verified' as const };
   });

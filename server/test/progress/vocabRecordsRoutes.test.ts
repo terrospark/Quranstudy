@@ -18,7 +18,13 @@ describe.skipIf(!TEST_DATABASE_URL)('vocabulary records (Postgres + RLS)', () =>
       method: 'POST',
       url: '/v1/learners',
       headers: auth(user),
-      payload: { kind: 'self', nickname: 'Reader', age_band: '18_plus', level: 'memorizing', goal: 'memorize' },
+      payload: {
+        kind: 'self',
+        nickname: 'Reader',
+        age_band: '18_plus',
+        level: 'memorizing',
+        goal: 'memorize',
+      },
     });
     current = res.json().learner.id as string;
     return current;
@@ -29,7 +35,12 @@ describe.skipIf(!TEST_DATABASE_URL)('vocabulary records (Postgres + RLS)', () =>
     await createAuthUsers(t.url, [USER_A, USER_B]);
     ({ app } = await buildUserDataApp(t.db, { now: () => clock, meta: null }));
     for (const u of [USER_A, USER_B]) {
-      await app.inject({ method: 'POST', url: '/v1/me', headers: auth(u), payload: { role: 'learner', adult_attested: true } });
+      await app.inject({
+        method: 'POST',
+        url: '/v1/me',
+        headers: auth(u),
+        payload: { role: 'learner', adult_attested: true },
+      });
     }
   });
   afterAll(async () => {
@@ -59,7 +70,10 @@ describe.skipIf(!TEST_DATABASE_URL)('vocabulary records (Postgres + RLS)', () =>
     const id = await newLearner();
     await call(id, 'POST', '/vocab/records', { lemma: 'عِلْم' });
     const res = await call(id, 'POST', '/vocab/records/عِلْم/exercise', {
-      request_id: reqId(70), exercise_type: 'arabic_to_meaning', correct: true, rating: 'good',
+      request_id: reqId(70),
+      exercise_type: 'arabic_to_meaning',
+      correct: true,
+      rating: 'good',
     });
     expect(res.statusCode).toBe(200);
     const body = res.json();
@@ -85,7 +99,10 @@ describe.skipIf(!TEST_DATABASE_URL)('vocabulary records (Postgres + RLS)', () =>
 
   it('introduces a lemma and exposes the derived frequency source', async () => {
     const id = await newLearner();
-    const created = await call(id, 'POST', '/vocab/records', { lemma: 'رَحْمَة', example: '1:1:1' });
+    const created = await call(id, 'POST', '/vocab/records', {
+      lemma: 'رَحْمَة',
+      example: '1:1:1',
+    });
     expect(created.statusCode).toBe(200);
     expect(created.json().learning_state).toBe('introduced');
 
@@ -99,14 +116,20 @@ describe.skipIf(!TEST_DATABASE_URL)('vocabulary records (Postgres + RLS)', () =>
     const id = await newLearner();
     await call(id, 'POST', '/vocab/records', { lemma: 'عِلْم' });
     const first = await call(id, 'POST', '/vocab/records/عِلْم/exercise', {
-      request_id: reqId(1), exercise_type: 'arabic_to_meaning', correct: true, rating: 'good',
+      request_id: reqId(1),
+      exercise_type: 'arabic_to_meaning',
+      correct: true,
+      rating: 'good',
     });
     expect(first.statusCode).toBe(200);
     expect(first.json().learning_state).toBe('learning');
     expect(first.json().learning_state).not.toBe('mastered');
 
     const replay = await call(id, 'POST', '/vocab/records/عِلْم/exercise', {
-      request_id: reqId(1), exercise_type: 'arabic_to_meaning', correct: true, rating: 'good',
+      request_id: reqId(1),
+      exercise_type: 'arabic_to_meaning',
+      correct: true,
+      rating: 'good',
     });
     expect(replay.json().replayed).toBe(true);
 
@@ -114,12 +137,20 @@ describe.skipIf(!TEST_DATABASE_URL)('vocabulary records (Postgres + RLS)', () =>
     // first-wave meaning exercises with recognition/context/retention ones. The
     // second wave unlocks after two correct first-wave reviews.
     const mix: Record<number, string> = {
-      2: 'arabic_to_meaning', 3: 'listen_identify', 4: 'word_in_ayah',
-      5: 'fill_meaning', 6: 'listen_identify', 7: 'word_in_ayah', 8: 'fill_meaning',
+      2: 'arabic_to_meaning',
+      3: 'listen_identify',
+      4: 'word_in_ayah',
+      5: 'fill_meaning',
+      6: 'listen_identify',
+      7: 'word_in_ayah',
+      8: 'fill_meaning',
     };
     for (let i = 2; i <= STAGE_THRESHOLDS.mastered; i++) {
       const res = await call(id, 'POST', '/vocab/records/عِلْم/exercise', {
-        request_id: reqId(i), exercise_type: mix[i], correct: true, rating: 'good',
+        request_id: reqId(i),
+        exercise_type: mix[i],
+        correct: true,
+        rating: 'good',
       });
       expect(res.statusCode).toBe(200);
     }
@@ -131,7 +162,10 @@ describe.skipIf(!TEST_DATABASE_URL)('vocabulary records (Postgres + RLS)', () =>
     const id = await newLearner();
     await call(id, 'POST', '/vocab/records', { lemma: 'قَلْم' });
     const locked = await call(id, 'POST', '/vocab/records/قَلْم/exercise', {
-      request_id: reqId(90), exercise_type: 'root_identification', correct: true, rating: 'good',
+      request_id: reqId(90),
+      exercise_type: 'root_identification',
+      correct: true,
+      rating: 'good',
     });
     expect(locked.statusCode).toBe(400);
   });
@@ -140,7 +174,9 @@ describe.skipIf(!TEST_DATABASE_URL)('vocabulary records (Postgres + RLS)', () =>
     const id = await newLearner();
     await call(id, 'POST', '/vocab/records', { lemma: 'كِتَاب' });
     const exposure = await call(id, 'POST', '/vocab/records/كِتَاب/exposure', {
-      location: '2:2:1', revealed: false, independently_recalled: false,
+      location: '2:2:1',
+      revealed: false,
+      independently_recalled: false,
     });
     expect(exposure.json().context_understanding).toBe('exposed');
     expect(exposure.json().learning_state_unchanged).toBe(true);

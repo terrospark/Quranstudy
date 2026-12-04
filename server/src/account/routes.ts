@@ -147,10 +147,18 @@ export async function accountRoutes(app: FastifyInstance, deps: AccountRouteDeps
       // A child device sees only its own profile: no account, email or other learners.
       const own = req.child.learnerId;
       const learners = await db.asUser(user.id, async (q) => {
-        const { rows } = await q.query(`select ${LEARNER_COLUMNS} from learners where id = $1`, [own]);
+        const { rows } = await q.query(`select ${LEARNER_COLUMNS} from learners where id = $1`, [
+          own,
+        ]);
         return rows;
       });
-      return { account: null, learners, consent: { status: 'confirmed' }, email: null, child: true };
+      return {
+        account: null,
+        learners,
+        consent: { status: 'confirmed' },
+        email: null,
+        child: true,
+      };
     }
     const { account, learners, consent } = await db.asUser(user.id, async (q) => {
       const accountRes = await q.query(
@@ -218,7 +226,9 @@ export async function accountRoutes(app: FastifyInstance, deps: AccountRouteDeps
         learner_settings: await one('select * from learner_settings'),
         daily_portion_settings: await one('select * from daily_portion_settings'),
         daily_portion_days: await one('select * from daily_portion_days order by local_date'),
-        daily_portion_ayah_done: await one('select * from daily_portion_ayah_done order by local_date'),
+        daily_portion_ayah_done: await one(
+          'select * from daily_portion_ayah_done order by local_date',
+        ),
         reading_time: await one('select * from reading_time order by local_date'),
         streaks: await one('select * from streaks'),
         ayah_progress: await one('select * from ayah_progress'),

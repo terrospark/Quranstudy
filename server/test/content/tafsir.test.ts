@@ -9,7 +9,8 @@ const tafsirFixture = (id: number, verses: string[], text: string) => ({
   tafsir: {
     verses: Object.fromEntries(verses.map((k, i) => [k, { id: i + 1 }])),
     resource_id: id,
-    resource_name: id === 817 ? 'Tazkirul Quran' : id === 168 ? "Ma'arif al-Qur'an" : 'Ibn Kathir (Abridged)',
+    resource_name:
+      id === 817 ? 'Tazkirul Quran' : id === 168 ? "Ma'arif al-Qur'an" : 'Ibn Kathir (Abridged)',
     language_id: 38,
     slug: 'x',
     translated_name: { name: 'x', language_name: 'english' },
@@ -88,14 +89,15 @@ describe('GET /v1/content/tafsir/:level/:verseKey', () => {
     expect(res.json()).toMatchObject({ covers: ['1:1'], html: '' });
   });
 
-  it.each(['/v1/content/tafsir/easy/2:3', '/v1/content/tafsir/simple/2-3', '/v1/content/tafsir/simple/2:3?x=1'])(
-    'rejects %s with 400',
-    async (url) => {
-      const { upstream } = await setup(() => json({}));
-      expect((await app.inject(url)).statusCode).toBe(400);
-      expect(upstream()).toHaveLength(0);
-    },
-  );
+  it.each([
+    '/v1/content/tafsir/easy/2:3',
+    '/v1/content/tafsir/simple/2-3',
+    '/v1/content/tafsir/simple/2:3?x=1',
+  ])('rejects %s with 400', async (url) => {
+    const { upstream } = await setup(() => json({}));
+    expect((await app.inject(url)).statusCode).toBe(400);
+    expect(upstream()).toHaveLength(0);
+  });
 
   it('reports an upstream failure as 502', async () => {
     await setup(() => json({}, 500));

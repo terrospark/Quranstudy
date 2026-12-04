@@ -45,7 +45,8 @@ describe('quranLessons routes & Stage 1 curriculum', () => {
       .mockResolvedValueOnce({ rowCount: 1, rows: [{ lesson_id: 'quran:stage1-lesson-1' }] });
 
     const db = {
-      asUser: async (_uid: string, fn: (q: { query: typeof query }) => Promise<unknown>) => fn({ query }),
+      asUser: async (_uid: string, fn: (q: { query: typeof query }) => Promise<unknown>) =>
+        fn({ query }),
     };
 
     await quranLessonsLearnerRoutes(app, {
@@ -80,7 +81,8 @@ describe('quranLessons routes & Stage 1 curriculum', () => {
       .mockResolvedValueOnce({ rowCount: 1, rows: [{ '?column?': 1 }] })
       .mockResolvedValueOnce({ rowCount: 1, rows: [{ lesson_id: 'quran:stage1-lesson-1' }] });
     const db = {
-      asUser: async (_uid: string, fn: (q: { query: typeof query }) => Promise<unknown>) => fn({ query }),
+      asUser: async (_uid: string, fn: (q: { query: typeof query }) => Promise<unknown>) =>
+        fn({ query }),
     };
     await quranLessonsLearnerRoutes(app, { db: db as never, curriculum: loadQuranLessons() });
     const res = await app.inject({

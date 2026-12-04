@@ -11,13 +11,15 @@ export const STAGES_2_TO_4: QuranLessonStage[] = [
     stage: 3,
     title: 'Root Families & Verb Forms',
     coverageLabel: '~75% Quran coverage',
-    description: 'Triliteral root families, weak-letter mutations, and derived Forms II, IV, V, VIII, X.',
+    description:
+      'Triliteral root families, weak-letter mutations, and derived Forms II, IV, V, VIII, X.',
   },
   {
     stage: 4,
     title: 'Deep Comprehension',
     coverageLabel: '~85% Quran coverage',
-    description: 'Relative pronouns, conditionals, emphasis particles, and full-ayah reading up to top 450 lemmas.',
+    description:
+      'Relative pronouns, conditionals, emphasis particles, and full-ayah reading up to top 450 lemmas.',
   },
 ];
 
@@ -44,7 +46,8 @@ export const LESSONS_2_TO_4: QuranLesson[] = [
           { arabic: 'يَوْمِ', role: 'noun', gloss: 'Day' },
           { arabic: 'الدِّينِ', role: 'noun', gloss: 'the Judgment' },
         ],
-        grammarNote: 'Three nouns chained together form a nested iḍāfah; each owned noun takes the -i (genitive) ending.',
+        grammarNote:
+          'Three nouns chained together form a nested iḍāfah; each owned noun takes the -i (genitive) ending.',
       },
       {
         id: 's2-l1-t2',
@@ -56,7 +59,8 @@ export const LESSONS_2_TO_4: QuranLesson[] = [
           { arabic: 'كِتَابُ', role: 'noun', gloss: 'Book (no الـ)' },
           { arabic: 'اللَّهِ', role: 'noun', gloss: 'of Allah (-i)' },
         ],
-        grammarNote: 'The first noun in an iḍāfah never takes الـ (al-), yet becomes definite through the second noun.',
+        grammarNote:
+          'The first noun in an iḍāfah never takes الـ (al-), yet becomes definite through the second noun.',
       },
     ],
     practice: [
@@ -97,7 +101,9 @@ export const LESSONS_2_TO_4: QuranLesson[] = [
         { arabic: 'الدِّينِ', gloss: 'of Judgment', root: 'د ي ن', known: true },
       ],
     },
-    unlockedAyahs: [{ chapter: 1, verse: 4, verseKey: '1:4', caption: 'Al-Fātiḥah 1:4', knownPercent: 95 }],
+    unlockedAyahs: [
+      { chapter: 1, verse: 4, verseKey: '1:4', caption: 'Al-Fātiḥah 1:4', knownPercent: 95 },
+    ],
   },
   {
     id: 'stage2-lesson-2',
@@ -120,7 +126,8 @@ export const LESSONS_2_TO_4: QuranLesson[] = [
           { arabic: 'الصِّرَاطَ', role: 'noun', gloss: 'the path' },
           { arabic: 'الْمُسْتَقِيمَ', role: 'noun', gloss: 'the straight' },
         ],
-        grammarNote: 'An adjective (naʿt) follows its noun and matches it in definiteness (both have الـ) and case (-a).',
+        grammarNote:
+          'An adjective (naʿt) follows its noun and matches it in definiteness (both have الـ) and case (-a).',
       },
       {
         id: 's2-l2-t2',
@@ -150,7 +157,8 @@ export const LESSONS_2_TO_4: QuranLesson[] = [
         arabic: 'الصِّرَاطَ الْمُسْتَقِيمَ',
         options: ['Noun + matching adjective', 'It is an iḍāfah', 'It is a verb'],
         answer: 0,
-        explanation: 'An adjective (naʿt) matches its noun in definiteness (الـ), unlike an iḍāfah.',
+        explanation:
+          'An adjective (naʿt) matches its noun in definiteness (الـ), unlike an iḍāfah.',
       },
       {
         id: 's2-l2-p3',
@@ -173,7 +181,9 @@ export const LESSONS_2_TO_4: QuranLesson[] = [
         { arabic: 'الْمُسْتَقِيمَ', gloss: 'the straight', root: 'ق و م', known: true },
       ],
     },
-    unlockedAyahs: [{ chapter: 1, verse: 6, verseKey: '1:6', caption: 'Al-Fātiḥah 1:6', knownPercent: 95 }],
+    unlockedAyahs: [
+      { chapter: 1, verse: 6, verseKey: '1:6', caption: 'Al-Fātiḥah 1:6', knownPercent: 95 },
+    ],
   },
   {
     id: 'stage3-lesson-1',
@@ -203,7 +213,8 @@ export const LESSONS_2_TO_4: QuranLesson[] = [
           { arabic: 'الرَّحْمَٰنِ', role: 'noun', gloss: 'vast, all-encompassing mercy' },
           { arabic: 'الرَّحِيمِ', role: 'noun', gloss: 'constant, merciful care' },
         ],
-        grammarNote: 'Both names share the root ر ح م (mercy), differing in pattern (wazn) to express distinct shades of mercy.',
+        grammarNote:
+          'Both names share the root ر ح م (mercy), differing in pattern (wazn) to express distinct shades of mercy.',
       },
       {
         id: 's3-l1-t2',
@@ -222,7 +233,8 @@ export const LESSONS_2_TO_4: QuranLesson[] = [
           { arabic: 'عَلِمَ', role: 'verb', gloss: 'he knew' },
           { arabic: 'عَلِيمٌ', role: 'noun', gloss: 'All-Knowing' },
         ],
-        grammarNote: 'Recognizing the three root letters lets you decode an entire family of Quranic words at once.',
+        grammarNote:
+          'Recognizing the three root letters lets you decode an entire family of Quranic words at once.',
       },
     ],
     practice: [
@@ -246,7 +258,11 @@ export const LESSONS_2_TO_4: QuranLesson[] = [
         id: 's3-l1-p3',
         prompt: 'What does a shared Arabic root tell you?',
         arabic: 'ر ح م',
-        options: ['A shared core meaning across derived words', 'Only the tense', 'Only pluralization'],
+        options: [
+          'A shared core meaning across derived words',
+          'Only the tense',
+          'Only pluralization',
+        ],
         answer: 0,
         explanation: 'Words sharing a triliteral root share a core semantic field.',
       },
@@ -262,7 +278,9 @@ export const LESSONS_2_TO_4: QuranLesson[] = [
         { arabic: 'الرَّحِيمِ', gloss: 'The Especially Merciful', root: 'ر ح م', known: true },
       ],
     },
-    unlockedAyahs: [{ chapter: 1, verse: 3, verseKey: '1:3', caption: 'Al-Fātiḥah 1:3', knownPercent: 98 }],
+    unlockedAyahs: [
+      { chapter: 1, verse: 3, verseKey: '1:3', caption: 'Al-Fātiḥah 1:3', knownPercent: 98 },
+    ],
   },
   {
     id: 'stage3-lesson-2',
@@ -287,7 +305,8 @@ export const LESSONS_2_TO_4: QuranLesson[] = [
           { arabic: 'نَا', role: 'pronoun', gloss: 'We' },
           { arabic: 'ـهُ', role: 'pronoun', gloss: 'it' },
         ],
-        grammarNote: 'Form IV (أَفْعَلَ) turns "come down" (نَزَلَ) into causative "send down" (أَنزَلَ).',
+        grammarNote:
+          'Form IV (أَفْعَلَ) turns "come down" (نَزَلَ) into causative "send down" (أَنزَلَ).',
       },
       {
         id: 's3-l2-t2',
@@ -300,7 +319,8 @@ export const LESSONS_2_TO_4: QuranLesson[] = [
           { arabic: 'سْتَـ', role: 'particle', gloss: 'Form X (seeking)' },
           { arabic: 'عِينُ', role: 'verb', gloss: 'help (weak root ع و ن)' },
         ],
-        grammarNote: 'Form X (اِسْتَفْعَلَ) means "to seek/ask for": from ع و ن (help) → نَسْتَعِينُ (we ask for help).',
+        grammarNote:
+          'Form X (اِسْتَفْعَلَ) means "to seek/ask for": from ع و ن (help) → نَسْتَعِينُ (we ask for help).',
       },
     ],
     practice: [
@@ -310,7 +330,8 @@ export const LESSONS_2_TO_4: QuranLesson[] = [
         arabic: 'نَسْتَعِينُ',
         options: ['Seeking / asking for help', 'Repeated action', 'Passive'],
         answer: 0,
-        explanation: 'Form X (اِسْتَـ) carries the sense of seeking or asking for the root meaning.',
+        explanation:
+          'Form X (اِسْتَـ) carries the sense of seeking or asking for the root meaning.',
       },
       {
         id: 's3-l2-p2',
@@ -343,7 +364,9 @@ export const LESSONS_2_TO_4: QuranLesson[] = [
         { arabic: 'الْقَدْرِ', gloss: 'of Decree', root: 'ق د ر', known: false },
       ],
     },
-    unlockedAyahs: [{ chapter: 97, verse: 1, verseKey: '97:1', caption: 'Al-Qadr 97:1', knownPercent: 86 }],
+    unlockedAyahs: [
+      { chapter: 97, verse: 1, verseKey: '97:1', caption: 'Al-Qadr 97:1', knownPercent: 86 },
+    ],
   },
   {
     id: 'stage4-lesson-1',
@@ -365,7 +388,8 @@ export const LESSONS_2_TO_4: QuranLesson[] = [
           { arabic: 'الَّذِي', role: 'pronoun', gloss: 'the one who (singular)' },
           { arabic: 'الَّذِينَ', role: 'pronoun', gloss: 'those who (plural)' },
         ],
-        grammarNote: 'الَّذِينَ (alladhīna) appears >1,000 times, introducing relative clauses like "those who believe".',
+        grammarNote:
+          'الَّذِينَ (alladhīna) appears >1,000 times, introducing relative clauses like "those who believe".',
       },
       {
         id: 's4-l1-t2',
@@ -376,7 +400,8 @@ export const LESSONS_2_TO_4: QuranLesson[] = [
           { arabic: 'إِذَا', role: 'particle', gloss: 'when (future/general)' },
           { arabic: 'قَدْ', role: 'particle', gloss: 'certainly (with past verb)' },
         ],
-        grammarNote: 'إِذَا introduces conditional scenes ("When..."), while قَدْ before a past verb adds certainty.',
+        grammarNote:
+          'إِذَا introduces conditional scenes ("When..."), while قَدْ before a past verb adds certainty.',
       },
     ],
     practice: [
@@ -419,7 +444,9 @@ export const LESSONS_2_TO_4: QuranLesson[] = [
         { arabic: 'الصَّالِحَاتِ', gloss: 'righteous deeds', root: 'ص ل ح', known: false },
       ],
     },
-    unlockedAyahs: [{ chapter: 103, verse: 3, verseKey: '103:3', caption: 'Al-ʿAṣr 103:3', knownPercent: 86 }],
+    unlockedAyahs: [
+      { chapter: 103, verse: 3, verseKey: '103:3', caption: 'Al-ʿAṣr 103:3', knownPercent: 86 },
+    ],
   },
   {
     id: 'stage4-lesson-2',
@@ -442,7 +469,8 @@ export const LESSONS_2_TO_4: QuranLesson[] = [
           { arabic: 'قُلْ', role: 'verb', gloss: 'Say! (command)' },
           { arabic: 'أَعُوذُ', role: 'verb', gloss: 'I seek refuge' },
         ],
-        grammarNote: 'The prefix أَ on أَعُوذُ marks "I" (1st person singular present): "I seek refuge".',
+        grammarNote:
+          'The prefix أَ on أَعُوذُ marks "I" (1st person singular present): "I seek refuge".',
       },
       {
         id: 's4-l2-t2',
@@ -455,7 +483,8 @@ export const LESSONS_2_TO_4: QuranLesson[] = [
           { arabic: 'رَبِّ', role: 'noun', gloss: 'Lord' },
           { arabic: 'الْفَلَقِ', role: 'noun', gloss: 'of daybreak' },
         ],
-        grammarNote: 'Combines Stage 1 preposition بِـ + Stage 2 iḍāfah (رَبِّ الْفَلَقِ) in one phrase.',
+        grammarNote:
+          'Combines Stage 1 preposition بِـ + Stage 2 iḍāfah (رَبِّ الْفَلَقِ) in one phrase.',
       },
     ],
     practice: [
@@ -497,6 +526,8 @@ export const LESSONS_2_TO_4: QuranLesson[] = [
         { arabic: 'الْفَلَقِ', gloss: 'of daybreak', root: 'ف ل ق', known: false },
       ],
     },
-    unlockedAyahs: [{ chapter: 113, verse: 1, verseKey: '113:1', caption: 'Al-Falaq 113:1', knownPercent: 90 }],
+    unlockedAyahs: [
+      { chapter: 113, verse: 1, verseKey: '113:1', caption: 'Al-Falaq 113:1', knownPercent: 90 },
+    ],
   },
 ];

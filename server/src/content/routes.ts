@@ -78,7 +78,10 @@ const LOCAL_CHAPTER_AUDIO: ReadonlyMap<number, string> = new Map([
  * (github.com/quranstatic/noreen-siddiq-2) inside the whole-surah files; only the numbers are kept.
  */
 type ChapterTimings = Readonly<Record<string, readonly (readonly [number, number])[]>>;
-const chapterTimingsSchema = z.record(z.string(), z.array(z.tuple([z.number().int().min(0), z.number().int().min(1)])));
+const chapterTimingsSchema = z.record(
+  z.string(),
+  z.array(z.tuple([z.number().int().min(0), z.number().int().min(1)])),
+);
 
 /** Reads server/content/chapter-timings/<id>.json; a recording without the file plays untimed. */
 function loadChapterTimings(id: number): ChapterTimings {
@@ -126,7 +129,12 @@ const MP3QURAN_WORD_TIMINGS: ReadonlyMap<number, string> = new Map([
 
 type WordSegment = [number, number, number];
 
-type AyahTimestamp = { verse_key: string; timestamp_from: number; timestamp_to: number; segments: WordSegment[] };
+type AyahTimestamp = {
+  verse_key: string;
+  timestamp_from: number;
+  timestamp_to: number;
+  segments: WordSegment[];
+};
 
 /** Indexes of the longest strictly increasing run of `values`, the earliest such run on a tie. */
 function longestIncreasing(values: readonly number[]): Set<number> {
@@ -157,7 +165,12 @@ const OPENING_SLACK_MS = 1000;
  */
 function afterOpening(segments: readonly WordSegment[], listedFrom: number | undefined): number {
   const first = segments.reduce((a, b) => (b[1] < a[1] ? b : a));
-  if (listedFrom === undefined || listedFrom <= first[1] + OPENING_SLACK_MS || listedFrom >= first[2]) return first[1];
+  if (
+    listedFrom === undefined ||
+    listedFrom <= first[1] + OPENING_SLACK_MS ||
+    listedFrom >= first[2]
+  )
+    return first[1];
   return listedFrom;
 }
 
@@ -170,7 +183,11 @@ function afterOpening(segments: readonly WordSegment[], listedFrom: number | und
  * ayah is in neither do the ayah timings stand as they are, each keeping the words that sit inside
  * it, because a word outside it would light up while another ayah is recited.
  */
-function withWordTimings(chapter: number, ayat: readonly AyahTimestamp[], words: ReadonlyMap<number, WordSegment[]>): AyahTimestamp[] {
+function withWordTimings(
+  chapter: number,
+  ayat: readonly AyahTimestamp[],
+  words: ReadonlyMap<number, WordSegment[]>,
+): AyahTimestamp[] {
   // mp3quran.net leaves the last ayah out of some surahs and the words leave an ayah out of others,
   // so the surah runs to whichever goes further, and every ayah must be in at least one of the two.
   const listed = new Map(ayat.map((t) => [Number(t.verse_key.split(':')[1]), t]));
@@ -178,9 +195,16 @@ function withWordTimings(chapter: number, ayat: readonly AyahTimestamp[], words:
   const spans: ({ from: number; to: number; segments: WordSegment[] } | undefined)[] = [];
   for (let ayah = 1; ayah <= last; ayah += 1) {
     const segments = words.get(ayah);
-    spans.push(segments && { from: Math.min(...segments.map((w) => w[1])), to: Math.max(...segments.map((w) => w[2])), segments });
+    spans.push(
+      segments && {
+        from: Math.min(...segments.map((w) => w[1])),
+        to: Math.max(...segments.map((w) => w[2])),
+        segments,
+      },
+    );
   }
-  const covered = words.size > 0 && spans.every((span, i) => span !== undefined || listed.has(i + 1));
+  const covered =
+    words.size > 0 && spans.every((span, i) => span !== undefined || listed.has(i + 1));
   if (covered) {
     // A few surahs have an ayah placed out of order (the reciter went back, or the alignment slipped).
     // The longest run of ayat whose starts keep increasing is trusted; an ayah outside it loses its
@@ -200,7 +224,10 @@ function withWordTimings(chapter: number, ayat: readonly AyahTimestamp[], words:
       if (span && trusted.has(i)) {
         // An ayah ends with its last word, or where the next begins if that comes first. The last ayah
         // ends with its last word too: mp3quran.net's own end can lie past the end of the recording.
-        const from = i === 0 ? afterOpening(span.segments, listed.get(1)?.timestamp_from) : Math.max(span.from, previousEnd);
+        const from =
+          i === 0
+            ? afterOpening(span.segments, listed.get(1)?.timestamp_from)
+            : Math.max(span.from, previousEnd);
         const to = Math.max(from + 1, Math.min(span.to, next ?? span.to));
         const segments = span.segments
           .filter((w) => w[1] < to && w[2] > from)
@@ -210,15 +237,23 @@ function withWordTimings(chapter: number, ayat: readonly AyahTimestamp[], words:
       }
       // No usable words: the listed ayah timing, kept between its neighbours.
       const own = span ? undefined : listed.get(i + 1);
-      const from = Math.max(previousEnd, Math.min(own?.timestamp_from ?? previousEnd, (next ?? Infinity) - 1));
-      const to = Math.max(from + 1, Math.min(own?.timestamp_to ?? Infinity, next ?? own?.timestamp_to ?? span?.to ?? from + 1));
+      const from = Math.max(
+        previousEnd,
+        Math.min(own?.timestamp_from ?? previousEnd, (next ?? Infinity) - 1),
+      );
+      const to = Math.max(
+        from + 1,
+        Math.min(own?.timestamp_to ?? Infinity, next ?? own?.timestamp_to ?? span?.to ?? from + 1),
+      );
       previousEnd = to;
       return { verse_key, timestamp_from: from, timestamp_to: to, segments: [] };
     });
   }
   return ayat.map((t) => {
     const segments = words.get(Number(t.verse_key.split(':')[1]));
-    const fits = segments?.every(([, from, to]) => from >= t.timestamp_from - 500 && to <= t.timestamp_to + 500);
+    const fits = segments?.every(
+      ([, from, to]) => from >= t.timestamp_from - 500 && to <= t.timestamp_to + 500,
+    );
     return segments && fits ? { ...t, segments } : t;
   });
 }
@@ -255,7 +290,8 @@ const alQuranCloudEditionSet: ReadonlySet<string> = new Set(ALQURAN_CLOUD_EDITIO
 const VERSE_QUERY = {
   words: 'true',
   fields: 'text_uthmani,chapter_id',
-  word_fields: 'text_uthmani,text_uthmani_tajweed,text_imlaei,text_indopak,code_v2,v2_page,verse_key,location,line_number,page_number',
+  word_fields:
+    'text_uthmani,text_uthmani_tajweed,text_imlaei,text_indopak,code_v2,v2_page,verse_key,location,line_number,page_number',
   translation_fields: 'resource_name,language_name',
 } as const;
 
@@ -316,15 +352,12 @@ export async function contentRoutes(app: FastifyInstance, deps: ContentRouteDeps
     });
     if (!response.ok) throw new Error(`AlQuranCloud returned ${response.status}`);
     const payload = (await response.json()) as { code?: unknown; data?: unknown };
-    if (payload.code !== 200 || payload.data == null) throw new Error('Invalid AlQuranCloud response');
+    if (payload.code !== 200 || payload.data == null)
+      throw new Error('Invalid AlQuranCloud response');
     return payload.data;
   }
 
-  async function cachedExternal(
-    reply: FastifyReply,
-    key: string,
-    loader: () => Promise<unknown>,
-  ) {
+  async function cachedExternal(reply: FastifyReply, key: string, loader: () => Promise<unknown>) {
     try {
       const result = await cache.getOrLoad(`alquran-cloud:${key}`, loader);
       void reply.header('cache-control', `public, max-age=${result.remainingSeconds}`);
@@ -371,7 +404,9 @@ export async function contentRoutes(app: FastifyInstance, deps: ContentRouteDeps
     return cachedExternal(reply, `recitation:${edition}:${chapter}`, async () => {
       const data = await alQuranCloudData(`/surah/${chapter}/${encodeURIComponent(edition)}`);
       const ayahs =
-        typeof data === 'object' && data !== null && Array.isArray((data as { ayahs?: unknown }).ayahs)
+        typeof data === 'object' &&
+        data !== null &&
+        Array.isArray((data as { ayahs?: unknown }).ayahs)
           ? (data as { ayahs: unknown[] }).ayahs
           : [];
       const audioFiles = ayahs.flatMap((item) => {
@@ -428,13 +463,20 @@ export async function contentRoutes(app: FastifyInstance, deps: ContentRouteDeps
         for (const m of Array.isArray(reciter.moshaf) ? reciter.moshaf : []) {
           const moshaf = m as { id?: unknown; name?: unknown };
           if (typeof moshaf.id !== 'number' || typeof reciter.name !== 'string') continue;
-          const style = typeof moshaf.name === 'string' ? (moshaf.name.split(' - ')[1] ?? '').trim() : '';
+          const style =
+            typeof moshaf.name === 'string' ? (moshaf.name.split(' - ')[1] ?? '').trim() : '';
           moshafs.set(moshaf.id, { name: reciter.name.trim(), style });
         }
       }
       const reads: Mp3QuranRead[] = [];
       for (const t of Array.isArray(timed) ? timed : []) {
-        const read = t as { id?: unknown; name?: unknown; rewaya?: unknown; folder_url?: unknown; soar_count?: unknown };
+        const read = t as {
+          id?: unknown;
+          name?: unknown;
+          rewaya?: unknown;
+          folder_url?: unknown;
+          soar_count?: unknown;
+        };
         if (typeof read.id !== 'number' || typeof read.folder_url !== 'string') continue;
         if (typeof read.rewaya !== 'string' || !MP3QURAN_HAFS.has(read.rewaya.trim())) continue;
         if (read.soar_count !== 114) continue;
@@ -444,7 +486,12 @@ export async function contentRoutes(app: FastifyInstance, deps: ContentRouteDeps
         } catch {
           continue;
         }
-        if (folder.protocol !== 'https:' || folder.hostname !== MP3QURAN_AUDIO_HOST || !folder.pathname.endsWith('/')) continue;
+        if (
+          folder.protocol !== 'https:' ||
+          folder.hostname !== MP3QURAN_AUDIO_HOST ||
+          !folder.pathname.endsWith('/')
+        )
+          continue;
         const known = moshafs.get(read.id);
         const arabicName = typeof read.name === 'string' ? read.name.trim() : '';
         const mujawwad = read.rewaya.trim() === 'المصحف المجود';
@@ -464,15 +511,21 @@ export async function contentRoutes(app: FastifyInstance, deps: ContentRouteDeps
   }
 
   /** A recording's word timings for one surah, or none when it has none or the dataset is unreachable. */
-  async function mp3QuranWordTimings(id: number, chapter: number): Promise<Map<number, WordSegment[]>> {
+  async function mp3QuranWordTimings(
+    id: number,
+    chapter: number,
+  ): Promise<Map<number, WordSegment[]>> {
     const folder = MP3QURAN_WORD_TIMINGS.get(id);
     if (!folder) return new Map();
     try {
       const result = await cache.getOrLoad(`mp3quran:words:${id}:${chapter}`, async () => {
-        const response = await externalFetch(`${WORD_TIMINGS_BASE}/${folder}/${String(chapter).padStart(3, '0')}.json`, {
-          headers: { accept: 'application/json' },
-          signal: AbortSignal.timeout(10_000),
-        });
+        const response = await externalFetch(
+          `${WORD_TIMINGS_BASE}/${folder}/${String(chapter).padStart(3, '0')}.json`,
+          {
+            headers: { accept: 'application/json' },
+            signal: AbortSignal.timeout(10_000),
+          },
+        );
         if (!response.ok) throw new Error(`word timings returned ${response.status}`);
         const parsed = parseWordTimings(await response.json());
         if (parsed.size === 0) throw new Error('No word timings');
@@ -493,7 +546,10 @@ export async function contentRoutes(app: FastifyInstance, deps: ContentRouteDeps
       // A missing reciter is the caller's mistake, not the upstream's; let Fastify answer 404.
       if ((error as { statusCode?: number }).statusCode === 404) throw error;
       return reply.status(502).send({
-        error: { code: 'upstream_error', message: 'Additional recitations are temporarily unavailable' },
+        error: {
+          code: 'upstream_error',
+          message: 'Additional recitations are temporarily unavailable',
+        },
       });
     }
   }
@@ -527,7 +583,14 @@ export async function contentRoutes(app: FastifyInstance, deps: ContentRouteDeps
           const to = Number(r.end_time);
           if (!Number.isInteger(ayah) || ayah < 1 || ayah > 286) return [];
           if (!Number.isFinite(from) || !Number.isFinite(to) || from < 0 || to <= from) return [];
-          return [{ verse_key: `${chapter}:${ayah}`, timestamp_from: Math.round(from), timestamp_to: Math.round(to), segments: [] }];
+          return [
+            {
+              verse_key: `${chapter}:${ayah}`,
+              timestamp_from: Math.round(from),
+              timestamp_to: Math.round(to),
+              segments: [],
+            },
+          ];
         });
         if (timestamps.length === 0) throw new Error('No mp3quran timings');
         return timestamps;
@@ -574,7 +637,9 @@ export async function contentRoutes(app: FastifyInstance, deps: ContentRouteDeps
     );
     // Each printed Mushaf has its own page count: 548 pages for the 16-line IndoPak print.
     if (q.mushaf !== undefined && page > MUSHAF_PAGE_COUNTS[q.mushaf]) {
-      throw app.httpErrors.badRequest(`page must be at most ${MUSHAF_PAGE_COUNTS[q.mushaf]} for mushaf ${q.mushaf}`);
+      throw app.httpErrors.badRequest(
+        `page must be at most ${MUSHAF_PAGE_COUNTS[q.mushaf]} for mushaf ${q.mushaf}`,
+      );
     }
     return proxy(reply, `/verses/by_page/${page}`, {
       ...verseQuery(q),
@@ -654,14 +719,22 @@ export async function contentRoutes(app: FastifyInstance, deps: ContentRouteDeps
     const local = LOCAL_CHAPTER_AUDIO.get(Number(id));
     if (local) {
       // Same shape as Quran.com's chapter audio; ayah timings when we have them, none otherwise.
-      const timestamps = (LOCAL_CHAPTER_TIMINGS.get(Number(id))?.[String(chapter)] ?? []).map(([from, to], i) => ({
-        verse_key: `${chapter}:${i + 1}`,
-        timestamp_from: from,
-        timestamp_to: to,
-        segments: [],
-      }));
+      const timestamps = (LOCAL_CHAPTER_TIMINGS.get(Number(id))?.[String(chapter)] ?? []).map(
+        ([from, to], i) => ({
+          verse_key: `${chapter}:${i + 1}`,
+          timestamp_from: from,
+          timestamp_to: to,
+          segments: [],
+        }),
+      );
       void reply.header('cache-control', 'public, max-age=86400');
-      return { audio_file: { chapter_id: Number(chapter), audio_url: `${local}${String(chapter).padStart(3, '0')}.mp3`, timestamps } };
+      return {
+        audio_file: {
+          chapter_id: Number(chapter),
+          audio_url: `${local}${String(chapter).padStart(3, '0')}.mp3`,
+          timestamps,
+        },
+      };
     }
     return proxy(reply, `/chapter_recitations/${id}/${chapter}`, { segments: 'true' });
   });
@@ -674,7 +747,10 @@ export async function contentRoutes(app: FastifyInstance, deps: ContentRouteDeps
 
   // Tafsir at three depths in each supported language; only the selected resource is fetched.
   app.get('/tafsir/:level/:key', async (req, reply) => {
-    const { level, key } = parse(z.object({ level: z.enum(TAFSIR_LEVELS), key: verseKey }), req.params);
+    const { level, key } = parse(
+      z.object({ level: z.enum(TAFSIR_LEVELS), key: verseKey }),
+      req.params,
+    );
     const { lang } = parse(
       z.object({ lang: z.enum(TAFSIR_LANGUAGES).default('en') }).strict(),
       req.query,

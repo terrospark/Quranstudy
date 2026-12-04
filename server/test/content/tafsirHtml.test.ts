@@ -11,12 +11,16 @@ describe('sanitizeTafsirHtml', () => {
 
   it('keeps Arabic text and the lang and class of spans only', () => {
     expect(
-      sanitizeTafsirHtml('<p lang="en" style="x">a <span class="arabic qpc" lang="ar" style="color:red" onclick="x()">يُؤْمِنُونَ</span></p>'),
+      sanitizeTafsirHtml(
+        '<p lang="en" style="x">a <span class="arabic qpc" lang="ar" style="color:red" onclick="x()">يُؤْمِنُونَ</span></p>',
+      ),
     ).toBe('<p>a <span lang="ar" class="arabic qpc">يُؤْمِنُونَ</span></p>');
   });
 
   it('removes scripts, styles and their contents', () => {
-    expect(sanitizeTafsirHtml('<p>a<script>alert(1)</script>b<style>p{}</style>c</p>')).toBe('<p>abc</p>');
+    expect(sanitizeTafsirHtml('<p>a<script>alert(1)</script>b<style>p{}</style>c</p>')).toBe(
+      '<p>abc</p>',
+    );
     expect(sanitizeTafsirHtml('<p>a<SCRIPT type="x">alert("<p>")</SCRIPT>b</p>')).toBe('<p>ab</p>');
     expect(sanitizeTafsirHtml('<iframe src="x">hidden</iframe><p>ok</p>')).toBe('<p>ok</p>');
   });
@@ -24,19 +28,25 @@ describe('sanitizeTafsirHtml', () => {
   it('drops event handlers and links but keeps their text', () => {
     expect(sanitizeTafsirHtml('<p onclick="steal()">x</p>')).toBe('<p>x</p>');
     expect(sanitizeTafsirHtml('<a href="javascript:alert(1)">click</a>')).toBe('click');
-    expect(sanitizeTafsirHtml('<div><font color=red>text</font></div><img src=x onerror=alert(1)>')).toBe('text');
+    expect(
+      sanitizeTafsirHtml('<div><font color=red>text</font></div><img src=x onerror=alert(1)>'),
+    ).toBe('text');
   });
 
   it('never lets a class or lang value carry markup or script', () => {
-    expect(sanitizeTafsirHtml('<span class="a&quot; onclick=&quot;x" lang="javascript:alert(1)">t</span>')).toBe(
+    expect(
+      sanitizeTafsirHtml(
+        '<span class="a&quot; onclick=&quot;x" lang="javascript:alert(1)">t</span>',
+      ),
+    ).toBe('<span>t</span>');
+    expect(sanitizeTafsirHtml("<span class='\"><script>x</script>'>t</span>")).toBe(
       '<span>t</span>',
     );
-    expect(sanitizeTafsirHtml('<span class=\'"><script>x</script>\'>t</span>')).toBe('<span>t</span>');
   });
 
   it('escapes stray angle brackets and keeps entities as text', () => {
     expect(sanitizeTafsirHtml('<p>1 < 2 &amp; 3 > 2 &lt;b&gt; &#39;q&#39; &nbsp;</p>')).toBe(
-      '<p>1 &lt; 2 &amp; 3 &gt; 2 &lt;b&gt; \'q\'  </p>',
+      "<p>1 &lt; 2 &amp; 3 &gt; 2 &lt;b&gt; 'q'  </p>",
     );
   });
 

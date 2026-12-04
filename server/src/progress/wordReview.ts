@@ -1,6 +1,11 @@
 import type { Queryable } from '../db/db.js';
 import { findReviewReplay, lockReviewRequest } from './reviewRequest.js';
-import { currentSchedulerVersion, scheduleWordReview, type StoredWordCard, type WordRating } from './fsrs.js';
+import {
+  currentSchedulerVersion,
+  scheduleWordReview,
+  type StoredWordCard,
+  type WordRating,
+} from './fsrs.js';
 
 export type WordReviewResult = {
   item_type: 'word';
@@ -42,9 +47,7 @@ export async function reviewWord(options: ReviewWordOptions): Promise<WordReview
     if (replay) return replay;
   }
 
-  const currentResult = await q.query<
-    StoredWordCard & { streak: number; example: string | null }
-  >(
+  const currentResult = await q.query<StoredWordCard & { streak: number; example: string | null }>(
     `select stability, difficulty, fsrs_state, scheduled_days, reps, lapses,
             last_reviewed_at, to_char(last_reviewed_on, 'YYYY-MM-DD') as last_reviewed_on,
             to_char(due_on, 'YYYY-MM-DD') as due_on, streak, example

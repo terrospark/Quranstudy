@@ -79,7 +79,14 @@ function offsetAt(ms: number, timezone: string): number {
  * offset so it is right across DST changes; for a wall time that does not exist (spring-forward
  * gap) it returns the instant just after the gap.
  */
-function zonedToUtc(year: number, month: number, day: number, hour: number, minute: number, timezone: string): number {
+function zonedToUtc(
+  year: number,
+  month: number,
+  day: number,
+  hour: number,
+  minute: number,
+  timezone: string,
+): number {
   const naive = Date.UTC(year, month - 1, day, hour, minute, 0);
   let guess = naive - offsetAt(naive, timezone);
   for (let i = 0; i < 3; i++) {
@@ -109,11 +116,23 @@ export function computeLockState(i: LockInputs): LockState {
   // Next local midnight: roll the calendar date forward (Date.UTC normalises month ends), then
   // resolve 00:00 of that date in the zone.
   const next = new Date(Date.UTC(w.year, w.month - 1, w.day + 1));
-  const lockUntilMs = zonedToUtc(next.getUTCFullYear(), next.getUTCMonth() + 1, next.getUTCDate(), 0, 0, i.timezone);
+  const lockUntilMs = zonedToUtc(
+    next.getUTCFullYear(),
+    next.getUTCMonth() + 1,
+    next.getUTCDate(),
+    0,
+    0,
+    i.timezone,
+  );
 
   const overrideActive = i.overrideUntil !== null && nowMs < i.overrideUntil.getTime();
   const locked =
-    i.enabled && i.goalCompletable && !i.completedToday && !overrideActive && lockFromMs <= nowMs && nowMs < lockUntilMs;
+    i.enabled &&
+    i.goalCompletable &&
+    !i.completedToday &&
+    !overrideActive &&
+    lockFromMs <= nowMs &&
+    nowMs < lockUntilMs;
 
   return {
     locked,
