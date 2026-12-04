@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useHifz, useSetAyahStatus } from '../../api/hifz';
@@ -40,7 +40,29 @@ const ayahNumber = (key: string): number => Number(key.split(':')[1]);
  * One portion walked through a memorization method: its steps in order, the place saved after every
  * tap so it can be picked up again, then a Hifz test of the portion. Nothing here scores the learner.
  */
-export function MethodSession({ learnerId, method, chapter, verseKeys, planPortion, onClose }: MethodSessionProps) {
+export function MethodSession(props: MethodSessionProps) {
+  const hydrated = useProgressHydrated();
+  const empty = props.verseKeys.length === 0;
+  const { onClose } = props;
+  useEffect(() => {
+    if (empty) onClose();
+  }, [empty, onClose]);
+  if (empty) return null;
+  // The saved place is read once, so it must be the stored one, not the empty store before it loads.
+  if (!hydrated) return <Loading />;
+  return <Session {...props} />;
+}
+
+/** True once the saved method progress has been read from storage. */
+function useProgressHydrated(): boolean {
+  return useSyncExternalStore(
+    (notify) => useMethodProgress.persist.onFinishHydration(notify),
+    () => useMethodProgress.persist.hasHydrated(),
+    () => false,
+  );
+}
+
+function Session({ learnerId, method, chapter, verseKeys, planPortion, onClose }: MethodSessionProps) {
   const j = useJariya();
   const insets = useSafeAreaInsets();
   const keys = useMemo(() => verseKeys.slice(0, METHOD_SIZE[method]), [verseKeys, method]);
@@ -56,7 +78,9 @@ export function MethodSession({ learnerId, method, chapter, verseKeys, planPorti
   const [index, setIndex] = useState(saved.step);
   const [count, setCount] = useState(saved.count);
   const [tallies, setTallies] = useState<AyahTally[] | null>(null);
-  const [tapOnly, setTapOnly] = useState(false);
+  // How the test is taken; chosen before it starts and never changed after, so it cannot remount mid-test.
+  const [mode, setMode] = useState<'recite' | 'tap' | null>(null);
+  const finished = useRef(false);
   const [markFailed, setMarkFailed] = useState(false);
   const [addFailed, setAddFailed] = useState(false);
   const [added, setAdded] = useState(false);
@@ -92,12 +116,15 @@ export function MethodSession({ learnerId, method, chapter, verseKeys, planPorti
     setPhase('steps');
   };
 
-  const finish = () => {
+  // The portion counts as finished only once its test results are saved; until then the place is kept.
+  useEffect(() => {
+    if (phase !== 'done' || finished.current || submit.status !== 'saved') return;
     useMethodProgress.getState().finish(learnerId);
     if (planPortion !== undefined) useWeekdayPlan.getState().finishPortion(learnerId, planPortion);
     void haptics.complete();
-    setPhase('done');
-  };
+    finished.current = true;
+  }, [phase, submit.status, learnerId, planPortion]);
+  const saving = tallies !== null && submit.status === 'saving';
 
   const learningKeys = useMemo(
     () => new Set((progress.data ?? []).filter((a) => a.status === 'learning').map((a) => a.verseKey)),
@@ -119,6 +146,8 @@ export function MethodSession({ learnerId, method, chapter, verseKeys, planPorti
     const have = new Set((progress.data ?? []).filter((a) => a.status !== 'new').map((a) => a.verseKey));
     return keys.filter((k) => !have.has(k));
   }, [progress.data, keys]);
+  // Without the learner's list (loading, failed, offline) we cannot know what is already learned.
+  const canAdd = progress.data !== undefined && verses.data !== undefined;
   const addToMemorizing = () => {
     const juzOf = new Map((verses.data ?? []).map((v) => [v.verseKey, v.juzNumber]));
     // The server rejects juz outside 1-30; never post one we could not work out.
@@ -167,17 +196,20 @@ export function MethodSession({ learnerId, method, chapter, verseKeys, planPorti
     } else if (!found.passage) {
       body = <Loading />;
     } else {
-      const recite = reciteReady && !tapOnly;
+      const chosen = mode ?? (reciteReady ? 'recite' : 'tap');
       body = (
         <View style={styles.pad}>
           <Text style={[styles.stage, { color: j.ink }]}>{copy.methodTestStage}</Text>
-          {recite ? <ActionButton label={copy.hifzTestRevealTap} variant="plain" onPress={() => setTapOnly(true)} /> : null}
+          {mode === null && chosen === 'recite' ? (
+            <ActionButton label={copy.hifzTestRevealTap} variant="plain" onPress={() => setMode('tap')} />
+          ) : null}
           <HifzTestSession
-            key={recite ? 'recite' : 'tap'}
+            key={chosen}
             passage={found.passage}
             unit="word"
-            reveal={recite ? 'recite' : 'tap'}
+            reveal={chosen}
             onDone={(done) => {
+              setMode(chosen);
               setTallies(done);
               setPhase('summary');
             }}
@@ -194,21 +226,35 @@ export function MethodSession({ learnerId, method, chapter, verseKeys, planPorti
           learningKeys={learningKeys}
           onMarkMemorized={markMemorized}
           markFailed={markFailed}
-          onDone={finish}
+          onDone={() => setPhase('done')}
         />
       </View>
     );
   } else {
     body = (
       <View style={styles.pad}>
-        <Text accessibilityRole="header" style={[styles.stage, { color: j.ink }]}>
-          {copy.methodDone}
-        </Text>
-        {newKeys.length > 0 && !added ? (
+        {submit.status === 'saved' ? (
+          <Text accessibilityRole="header" style={[styles.stage, { color: j.ink }]}>
+            {copy.methodDone}
+          </Text>
+        ) : null}
+        {submit.status === 'failed' ? (
+          <>
+            <Text accessibilityLiveRegion="polite" style={[styles.note, { color: j.ink }]}>
+              {copy.hifzTestSaveFailed}
+            </Text>
+            <ActionButton label={copy.retry} variant="tinted" onPress={submit.retry} />
+          </>
+        ) : submit.status !== 'saved' ? (
+          <Text accessibilityLiveRegion="polite" style={[styles.note, { color: j.muted }]}>
+            {copy.hifzTestSaving}
+          </Text>
+        ) : null}
+        {submit.status === 'saved' && canAdd && newKeys.length > 0 && !added ? (
           <ActionButton label={copy.methodAddToMemorizing} variant="tinted" onPress={addToMemorizing} />
         ) : null}
         {addFailed ? <Text style={[styles.note, { color: j.muted }]}>{copy.errorMemorize}</Text> : null}
-        <ActionButton label={copy.done} variant="filled" onPress={onClose} />
+        <ActionButton label={copy.done} variant="filled" disabled={saving} onPress={onClose} />
       </View>
     );
   }
@@ -217,10 +263,17 @@ export function MethodSession({ learnerId, method, chapter, verseKeys, planPorti
   return (
     <View style={[styles.screen, { backgroundColor: j.bg, paddingTop: insets.top }]}>
       <View style={styles.header}>
-        <Pressable accessibilityRole="button" accessibilityLabel={copy.readerClose} onPress={onClose} style={styles.close}>
-          <Icon name="close" color={j.ink} size={22} />
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={copy.readerClose}
+          accessibilityState={{ disabled: saving }}
+          disabled={saving}
+          onPress={onClose}
+          style={styles.close}
+        >
+          <Icon name="close" color={saving ? j.muted : j.ink} size={22} />
         </Pressable>
-        <Text accessibilityRole="header" style={[styles.title, { color: j.ink }]}>
+        <Text accessibilityRole={running ? 'header' : undefined} style={[styles.title, { color: j.ink }]}>
           {running ? copy.methodStepOf(index + 1, steps.length) : ''}
         </Text>
         <View style={styles.close} />

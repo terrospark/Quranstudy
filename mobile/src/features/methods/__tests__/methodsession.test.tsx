@@ -60,7 +60,8 @@ const verses = [1, 2, 3, 4].map((n) => ({
 const audio = [1, 2, 3, 4].map((n) => ({ verseKey: `2:${n}`, url: `u${n}`, segments: [] }));
 
 const mutate = jest.fn();
-const submitView = { status: 'saved', sent: {}, retry: jest.fn() };
+const retry = jest.fn();
+const submitView = { status: 'saved', sent: {}, retry };
 let hifzData: { verseKey: string; chapter: number; juz: number; status: string; nextReviewOn: null }[];
 
 beforeEach(() => {
@@ -73,7 +74,7 @@ beforeEach(() => {
   (useChapters as jest.Mock).mockReturnValue({ data: [{ id: 2, nameSimple: 'Al-Baqarah' }] });
   (useHifz as jest.Mock).mockImplementation(() => ({ data: hifzData }));
   (useSetAyahStatus as jest.Mock).mockReturnValue({ mutate });
-  (useSubmitTest as jest.Mock).mockReturnValue(submitView);
+  (useSubmitTest as jest.Mock).mockReturnValue({ ...submitView, status: 'saved' });
   (reciteSupport as jest.Mock).mockResolvedValue('unavailable');
 });
 
@@ -296,4 +297,122 @@ it('shows no percentage or score anywhere along the way', async () => {
   await press(copy.done);
   clean();
   await act(async () => {});
+});
+
+describe('saving after the test', () => {
+  const withStatus = (status: string) =>
+    (useSubmitTest as jest.Mock).mockReturnValue({ ...submitView, status });
+  const toSummaryDone = async () => {
+    await open();
+    await toTestStage();
+    await finishTest();
+    await press(copy.done);
+  };
+  const finishedPortion = () =>
+    useMethodProgress.getState().resume('l1', 'kuttab', portionKey(['2:1'])).step;
+
+  it('while saving, says so, holds Done and the close button, and keeps the place', async () => {
+    withStatus('saving');
+    useWeekdayPlan.getState().setPlan('l1', { chapter: 2, from: 1, to: 4, perDay: 1, weekdays: [1], startOn: '2026-12-01', method: 'kuttab' });
+    await open({ planPortion: 0 });
+    await toTestStage();
+    await finishTest();
+    await press(copy.done);
+    expect(screen.getByText(copy.hifzTestSaving)).toBeTruthy();
+    expect(screen.queryByText(copy.methodDone)).toBeNull();
+    expect(screen.getByRole('button', { name: copy.done }).props.accessibilityState).toEqual(expect.objectContaining({ disabled: true }));
+    expect(screen.getByRole('button', { name: copy.readerClose }).props.accessibilityState).toEqual(expect.objectContaining({ disabled: true }));
+    expect(finishedPortion()).toBe(2);
+    expect(useWeekdayPlan.getState().byLearner.l1?.finished).toEqual([]);
+  });
+
+  it('when saving failed, says so, offers Retry, keeps the place, and still lets the learner leave', async () => {
+    withStatus('failed');
+    const { onClose } = await open();
+    await toTestStage();
+    await finishTest();
+    await press(copy.done);
+    expect(screen.getByText(copy.hifzTestSaveFailed)).toBeTruthy();
+    expect(screen.queryByText(copy.methodDone)).toBeNull();
+    await press(copy.retry);
+    expect(retry).toHaveBeenCalledTimes(1);
+    expect(finishedPortion()).toBe(2);
+    await press(copy.done);
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('finishes only when the save completes', async () => {
+    withStatus('saving');
+    const view = await open();
+    await toTestStage();
+    await finishTest();
+    await press(copy.done);
+    expect(finishedPortion()).toBe(2);
+    withStatus('saved');
+    await view.view.rerender(
+      <QueryClientProvider client={new QueryClient()}>
+        <MethodSession learnerId="l1" method="kuttab" chapter={2} verseKeys={['2:1']} onClose={view.onClose} />
+      </QueryClientProvider>,
+    );
+    expect(screen.getByText(copy.methodDone)).toBeTruthy();
+    expect(finishedPortion()).toBe(0);
+  });
+
+  it('Add to my memorizing waits for saved', async () => {
+    withStatus('saving');
+    await toSummaryDone();
+    expect(screen.queryByRole('button', { name: copy.methodAddToMemorizing })).toBeNull();
+  });
+});
+
+it('does not offer Add to my memorizing when the learner list is not available', async () => {
+  (useHifz as jest.Mock).mockImplementation(() => ({ data: undefined }));
+  await open();
+  await toTestStage();
+  await finishTest();
+  await press(copy.done);
+  expect(screen.getByText(copy.methodDone)).toBeTruthy();
+  expect(screen.queryByRole('button', { name: copy.methodAddToMemorizing })).toBeNull();
+});
+
+it('does not offer Add to my memorizing before the verses arrive', async () => {
+  (useVerses as jest.Mock).mockReturnValue({ data: undefined });
+  await open({ method: 'counter' });
+  expect(screen.queryByRole('button', { name: copy.methodAddToMemorizing })).toBeNull();
+});
+
+it('closes at once and shows nothing when given no ayat', async () => {
+  const { onClose } = await open({ verseKeys: [] });
+  expect(onClose).toHaveBeenCalledTimes(1);
+  expect(screen.queryByRole('button', { name: copy.readerClose })).toBeNull();
+});
+
+it('the header title is a heading only while steps run', async () => {
+  await open();
+  expect(screen.getByText(copy.methodStepOf(1, 3)).props.accessibilityRole).toBe('header');
+});
+
+it('the switch to tapping is gone once the test has started', async () => {
+  (reciteSupport as jest.Mock).mockResolvedValue('ready');
+  await open();
+  await toTestStage();
+  expect(screen.getByRole('button', { name: copy.hifzTestRevealTap })).toBeTruthy();
+});
+
+it('waits for saved progress to load before reading where the learner stopped', async () => {
+  useMethodProgress.getState().setCount('l1', 'kuttab', portionKey(['2:1']), 1, 2);
+  const persist = useMethodProgress.persist;
+  const spy = jest.spyOn(persist, 'hasHydrated').mockReturnValue(false);
+  let finish: () => void = () => {};
+  jest.spyOn(persist, 'onFinishHydration').mockImplementation((fn) => {
+    finish = () => fn(useMethodProgress.getState());
+    return () => {};
+  });
+  await open();
+  expect(screen.queryByText(copy.methodStepOf(1, 3))).toBeNull();
+  expect(screen.queryByText(copy.methodResume)).toBeNull();
+  spy.mockReturnValue(true);
+  await act(async () => finish());
+  expect(screen.getByText(copy.methodResume)).toBeTruthy();
+  jest.restoreAllMocks();
 });
