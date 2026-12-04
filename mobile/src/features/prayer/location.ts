@@ -1,10 +1,11 @@
 import * as Location from 'expo-location';
 import { useEffect } from 'react';
 import { create } from 'zustand';
-import { cityById, cityForTimeZone, DEFAULT_CITY_ID, PRAYER_CITIES, type PrayerCity } from './cities';
+import { PRAYER_CITIES, type PrayerCity } from './cities';
+import { resolvePrayerLocation, type PrayerLocation } from './resolveLocation';
 import { usePrayerSettings } from './settings';
 
-export type PrayerLocation = Pick<PrayerCity, 'latitude' | 'longitude' | 'elevation' | 'timeZone' | 'name'>;
+export type { PrayerLocation };
 
 /** Finds the closest offline city within `maxDegrees` (~350 km) of the given coordinates. */
 function nearestCity(latitude: number, longitude: number, maxDegrees = 3.2): PrayerCity | undefined {
@@ -45,21 +46,7 @@ export function useCurrentPrayerLocation() {
 }
 
 export function selectedPrayerLocation(current = useLocationState.getState().current): PrayerLocation {
-  const settings = usePrayerSettings.getState();
-  if (settings.useDeviceLocation && current) return current;
-  // If the user explicitly picked a city other than the default, honor their chosen city as the fallback.
-  if (settings.cityId && settings.cityId !== DEFAULT_CITY_ID) {
-    const chosen = cityById(settings.cityId);
-    return { ...chosen, name: chosen.name };
-  }
-  if (settings.useDeviceLocation) {
-    // No device fix yet (or permission declined): a city in the phone's own time zone is far closer
-    // than the London default, so the times are at least in the right part of the world.
-    const near = cityForTimeZone(Intl.DateTimeFormat().resolvedOptions().timeZone);
-    if (near) return { ...near, name: `${near.name} (approx.)` };
-  }
-  const city = cityById(settings.cityId || DEFAULT_CITY_ID);
-  return { ...city, name: city.name };
+  return resolvePrayerLocation(usePrayerSettings.getState(), current);
 }
 
 export async function requestPrayerLocation(): Promise<boolean> {

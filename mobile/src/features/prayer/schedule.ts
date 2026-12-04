@@ -10,6 +10,7 @@ import {
 } from './times';
 import type { PrayerSettings } from './settings';
 import type { PrayerLocation } from './location';
+import { resolvePrayerLocation } from './resolveLocation';
 
 export type PrayerScheduleSettings = {
   method: CalculationMethodId;
@@ -80,9 +81,9 @@ export function prayerScheduleSettings(
   settings: PrayerSettings,
   currentLocation: PrayerLocation | null,
 ): PrayerScheduleSettings {
-  const city = settings.useDeviceLocation && currentLocation
-    ? { ...currentLocation, id: 'current-location', country: '' }
-    : cityById(settings.cityId);
+  // The same place the prayer card shows, so alerts and reminders agree with it (a city in the
+  // device's time zone when there is no location fix, not the London default).
+  const city = { id: 'current-location', country: '', ...resolvePrayerLocation(settings, currentLocation) };
   return {
     method: settings.method,
     asrSchool: settings.asrSchool,

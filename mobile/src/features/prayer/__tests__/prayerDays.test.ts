@@ -54,4 +54,17 @@ describe('prayerScheduleSettings', () => {
     const result = prayerScheduleSettings({ ...stored, useDeviceLocation: false }, location);
     expect(result.city).toEqual(cityById(DEFAULT_CITY_ID));
   });
+
+  it('follows the time-zone city the prayer card uses when there is no device fix', () => {
+    const zone = jest
+      .spyOn(Intl, 'DateTimeFormat')
+      .mockImplementation(() => ({ resolvedOptions: () => ({ timeZone: 'Africa/Lagos' }) }) as Intl.DateTimeFormat);
+    try {
+      const result = prayerScheduleSettings(stored, null);
+      expect(result.city?.timeZone).toBe('Africa/Lagos');
+      expect(result.city?.id).not.toBe(DEFAULT_CITY_ID);
+    } finally {
+      zone.mockRestore();
+    }
+  });
 });
