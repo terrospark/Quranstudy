@@ -24,6 +24,7 @@ import { SectionLabel } from '../src/ui/primitives/EditorialText';
 import { GuestAccountCard } from '../src/features/guest/GuestCards';
 import { useIsGuest } from '../src/state/auth';
 import { PrayerSettingsPanel } from '../src/features/settings/PrayerSettings';
+import { ReminderSettingsPanel } from '../src/features/settings/ReminderSettings';
 
 // A stack screen above the tabs, opened from the profile button.
 const leave = () => (router.canGoBack() ? router.back() : router.replace('/today'));
@@ -101,6 +102,7 @@ export function SettingsNative() {
           <Row icon="gear" label={copy.settingsResetTips} subtitle={copy.settingsResetTipsHint} onPress={() => useTips.getState().reset()} last />
         </Section>
 
+        <ReminderSettingsPanel />
         <PrayerSettingsPanel />
 
         <Section title={copy.settingsCommunity}>
