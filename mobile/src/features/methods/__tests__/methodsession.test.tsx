@@ -233,6 +233,19 @@ it('finishing marks the plan portion finished', async () => {
   expect(useWeekdayPlan.getState().byLearner.l1?.lastFinishedOn).toBeTruthy();
 });
 
+it('does not mark a plan portion that is not the ayat just walked', async () => {
+  useWeekdayPlan.getState().setPlan('l1', { chapter: 2, from: 1, to: 4, perDay: 1, weekdays: [1], startOn: '2026-12-01', method: 'kuttab' });
+  // The link says portion 2 (ayah 3) but the run is on ayah 1; a bad index also finds no portion.
+  for (const planPortion of [2, 9]) {
+    const { view } = await open({ planPortion });
+    await toTestStage();
+    await finishTest();
+    await press(copy.done);
+    expect(useWeekdayPlan.getState().byLearner.l1?.finished).toEqual([]);
+    await view.unmount();
+  }
+});
+
 it('does not touch the plan when no plan portion is given', async () => {
   useWeekdayPlan.getState().setPlan('l1', {
     chapter: 2,
@@ -248,6 +261,31 @@ it('does not touch the plan when no plan portion is given', async () => {
   await finishTest();
   await press(copy.done);
   expect(useWeekdayPlan.getState().byLearner.l1?.finished).toEqual([]);
+});
+
+it('while saved progress has not loaded, still offers a way out', async () => {
+  const hydrated = jest.spyOn(useMethodProgress.persist, 'hasHydrated').mockReturnValue(false);
+  try {
+    const { onClose } = await open();
+    expect(screen.getByRole('progressbar')).toBeTruthy();
+    await press(copy.readerClose);
+    expect(onClose).toHaveBeenCalledTimes(1);
+  } finally {
+    hydrated.mockRestore();
+  }
+});
+
+it('a test begun by tapping stays that way if reciting becomes ready mid-test', async () => {
+  let ready: (v: string) => void = () => {};
+  (reciteSupport as jest.Mock).mockReturnValue(new Promise((r) => (ready = r)));
+  await open();
+  await toTestStage();
+  await press(copy.hifzTestShowNext);
+  await act(async () => ready('ready'));
+  // Not restarted and not switched: one more reveal finishes the two words, and tapping was never offered as a choice.
+  expect(screen.queryByRole('button', { name: copy.hifzTestRevealTap })).toBeNull();
+  await press(copy.hifzTestShowNext);
+  expect(screen.getByRole('button', { name: copy.done })).toBeTruthy();
 });
 
 describe('Add to my memorizing', () => {

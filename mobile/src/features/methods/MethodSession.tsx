@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useHifz, useSetAyahStatus } from '../../api/hifz';
@@ -8,6 +8,7 @@ import { haptics } from '../../haptics';
 import { useJariya } from '../../theme/theme';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { ErrorCard } from '../../ui/ErrorCard';
+import { useHydrated } from '../../state/useHydrated';
 import { Icon } from '../../ui/icons';
 import { ActionButton } from '../../ui/primitives/ActionButton';
 import type { AyahTally } from '../hifzTest/grade';
@@ -19,6 +20,7 @@ import { ListenStep } from './ListenStep';
 import { buildSteps, METHOD_SIZE, type MethodId } from './methods';
 import { portionKey, useMethodProgress } from './methodProgress';
 import { RepeatCounter } from './RepeatCounter';
+import { splitIntoPortions } from './weekdayPlan';
 import { useWeekdayPlan } from './weekdayPlanStore';
 
 interface MethodSessionProps {
@@ -41,7 +43,7 @@ const ayahNumber = (key: string): number => Number(key.split(':')[1]);
  * tap so it can be picked up again, then a Hifz test of the portion. Nothing here scores the learner.
  */
 export function MethodSession(props: MethodSessionProps) {
-  const hydrated = useProgressHydrated();
+  const hydrated = useHydrated(useMethodProgress);
   const empty = props.verseKeys.length === 0;
   const { onClose } = props;
   useEffect(() => {
@@ -49,16 +51,26 @@ export function MethodSession(props: MethodSessionProps) {
   }, [empty, onClose]);
   if (empty) return null;
   // The saved place is read once, so it must be the stored one, not the empty store before it loads.
-  if (!hydrated) return <Loading />;
+  // If the read never finishes the learner can still close the screen.
+  if (!hydrated) return <LoadingFrame onClose={onClose} />;
   return <Session {...props} />;
 }
 
-/** True once the saved method progress has been read from storage. */
-function useProgressHydrated(): boolean {
-  return useSyncExternalStore(
-    (notify) => useMethodProgress.persist.onFinishHydration(notify),
-    () => useMethodProgress.persist.hasHydrated(),
-    () => false,
+/** The spinner with a close button, for a screen with no swipe-back. */
+function LoadingFrame({ onClose }: { onClose: () => void }) {
+  const j = useJariya();
+  const insets = useSafeAreaInsets();
+  return (
+    <View style={[styles.screen, { backgroundColor: j.bg, paddingTop: insets.top }]}>
+      <View style={styles.header}>
+        <Pressable accessibilityRole="button" accessibilityLabel={copy.readerClose} onPress={onClose} style={styles.close}>
+          <Icon name="close" color={j.ink} size={22} />
+        </Pressable>
+        <View style={styles.title} />
+        <View style={styles.close} />
+      </View>
+      <Loading />
+    </View>
   );
 }
 
@@ -78,7 +90,7 @@ function Session({ learnerId, method, chapter, verseKeys, planPortion, onClose }
   const [index, setIndex] = useState(saved.step);
   const [count, setCount] = useState(saved.count);
   const [tallies, setTallies] = useState<AyahTally[] | null>(null);
-  // How the test is taken; chosen before it starts and never changed after, so it cannot remount mid-test.
+  // How the test is taken; latched once the passage shows and never changed after, so it cannot remount mid-test.
   const [mode, setMode] = useState<'recite' | 'tap' | null>(null);
   const finished = useRef(false);
   const [markFailed, setMarkFailed] = useState(false);
@@ -120,10 +132,18 @@ function Session({ learnerId, method, chapter, verseKeys, planPortion, onClose }
   useEffect(() => {
     if (phase !== 'done' || finished.current || submit.status !== 'saved') return;
     useMethodProgress.getState().finish(learnerId);
-    if (planPortion !== undefined) useWeekdayPlan.getState().finishPortion(learnerId, planPortion);
+    // The link's index is trusted only if that portion of the saved plan is the one just walked.
+    const plan = useWeekdayPlan.getState().byLearner[learnerId]?.plan;
+    const portion = plan && planPortion !== undefined ? splitIntoPortions(plan)[planPortion] : undefined;
+    if (portion && planPortion !== undefined && portionKey(portion.verseKeys) === key) {
+      useWeekdayPlan.getState().finishPortion(learnerId, planPortion);
+    }
     void haptics.complete();
     finished.current = true;
-  }, [phase, submit.status, learnerId, planPortion]);
+  }, [phase, submit.status, learnerId, planPortion, key]);
+  // The test's mode is latched when its passage first shows, so a late "ready" answer cannot restart a test begun by tapping.
+  const testPassage = phase === 'steps' && step?.kind === 'test' ? found.passage : undefined;
+  if (testPassage && mode === null) setMode(reciteReady ? 'recite' : 'tap');
   const saving = tallies !== null && submit.status === 'saving';
 
   const learningKeys = useMemo(
@@ -193,23 +213,21 @@ function Session({ learnerId, method, chapter, verseKeys, planPortion, onClose }
       );
     } else if (found.status === 'error') {
       body = <ErrorCard error={new Error(copy.errorMemorize)} message={copy.errorMemorize} onRetry={found.retry} />;
-    } else if (!found.passage) {
+    } else if (!found.passage || mode === null) {
       body = <Loading />;
     } else {
-      const chosen = mode ?? (reciteReady ? 'recite' : 'tap');
       body = (
         <View style={styles.pad}>
           <Text style={[styles.stage, { color: j.ink }]}>{copy.methodTestStage}</Text>
-          {mode === null && chosen === 'recite' ? (
+          {mode === 'recite' ? (
             <ActionButton label={copy.hifzTestRevealTap} variant="plain" onPress={() => setMode('tap')} />
           ) : null}
           <HifzTestSession
-            key={chosen}
+            key={mode}
             passage={found.passage}
             unit="word"
-            reveal={chosen}
+            reveal={mode}
             onDone={(done) => {
-              setMode(chosen);
               setTallies(done);
               setPhase('summary');
             }}
