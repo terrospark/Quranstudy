@@ -333,7 +333,7 @@ describe('Hifz test route: running and summary', () => {
     await open();
     await press(copy.hifzTestBegin);
     await runTap(4);
-    expect(review).toHaveBeenCalledWith({ verseKey: '67:1', good: true });
+    expect(review).toHaveBeenCalledWith({ verseKey: '67:1', good: true, requestId: expect.any(String) });
     expect(screen.getByText(copy.hifzTestSaving)).toBeTruthy();
     // Both ayat are sent, one after the other.
     await act(async () => release());
@@ -354,6 +354,8 @@ describe('Hifz test route: running and summary', () => {
     expect(await screen.findByText(copy.hifzTestSaveFailed)).toBeTruthy();
     await press(copy.retry);
     expect(review.mock.calls.map(([a]) => a.verseKey)).toEqual(['67:1', '67:1', '67:2']);
+    // The retry is the same review, not a second one.
+    expect(review.mock.calls[1][0].requestId).toBe(review.mock.calls[0][0].requestId);
   });
 
   it('keeps sending after the screen is left', async () => {

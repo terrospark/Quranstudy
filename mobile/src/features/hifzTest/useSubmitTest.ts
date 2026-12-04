@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { localDate } from '../../api/dates';
 import { useHifz, useReview } from '../../api/hifz';
+import { createRequestId } from '../../sync/queue';
 import { gradeAyah, reviewResultFor, type AyahTally } from './grade';
 
 export interface SubmitView {
@@ -12,6 +13,8 @@ export interface SubmitView {
 interface Step {
   verseKey: string;
   result: 'good' | 'hard';
+  /** Made when the test is planned and kept for every retry, so the server never counts an ayah twice. */
+  requestId: string;
 }
 
 interface Run {
@@ -61,7 +64,7 @@ export function useSubmitTest(
         try {
           while (mine.done < steps.length && current.current === mine) {
             const step = steps[mine.done];
-            await post.current({ verseKey: step.verseKey, good: step.result === 'good' });
+            await post.current({ verseKey: step.verseKey, good: step.result === 'good', requestId: step.requestId });
             mine.done++;
             if (current.current === mine) setSent((s) => ({ ...s, [step.verseKey]: step.result }));
           }
@@ -92,7 +95,7 @@ export function useSubmitTest(
     for (const t of tallies) {
       const a = byKey.get(t.verseKey);
       const result = reviewResultFor(gradeAyah(t), a?.status, dateOnly(a?.nextReviewOn ?? null), day);
-      if (result) steps.push({ verseKey: t.verseKey, result });
+      if (result) steps.push({ verseKey: t.verseKey, result, requestId: createRequestId() });
     }
     current.current.steps = steps;
     void run();

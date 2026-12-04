@@ -33,6 +33,7 @@ const tally = (verseKey: string, over: Partial<AyahTally> = {}): AyahTally => ({
   hinted: 0,
   ...over,
 });
+const requestIds = () => review.mock.calls.map(([path, opts]) => [path as string, (opts as { body: { request_id: string } }).body.request_id]);
 const posted = () =>
   review.mock.calls.map(([path, opts]) => [
     (path as string).replace(/^.*hifz\//, '').replace('/review', ''),
@@ -217,4 +218,17 @@ it('retry asks for the Hifz list again when it could not be loaded', async () =>
   await act(async () => result.current.retry());
   await waitFor(() => expect(result.current.status).toBe('saved'));
   expect(posted()).toEqual([['67:1', 'hard']]);
+});
+
+it('re-sends a failed ayah with the same request_id, and gives each ayah its own', async () => {
+  rows = ['67:1', '67:2', '67:3'].map((k) => ({ verse_key: k, status: 'memorized', next_review_on: TODAY }));
+  review.mockResolvedValueOnce({}).mockRejectedValueOnce(new Error('network'));
+  const { result } = await setup([tally('67:1'), tally('67:2'), tally('67:3')]);
+  await waitFor(() => expect(result.current.status).toBe('failed'));
+  await act(async () => result.current.retry());
+  await waitFor(() => expect(result.current.status).toBe('saved'));
+  const ids = requestIds();
+  expect(ids.map(([p]) => p.replace(/^.*hifz\//, '').replace('/review', ''))).toEqual(['67:1', '67:2', '67:2', '67:3']);
+  expect(ids[2][1]).toBe(ids[1][1]);
+  expect(new Set(ids.map(([, id]) => id)).size).toBe(3);
 });
