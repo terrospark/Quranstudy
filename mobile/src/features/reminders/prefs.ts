@@ -12,10 +12,10 @@ export type ReminderPref = { enabled: boolean; anchor: ReminderAnchor };
 export type LearnerReminders = Record<ReminderKind, ReminderPref>;
 
 /** Both reminders are off until the learner turns them on, as with prayer alerts. */
-export const DEFAULT_REMINDERS: LearnerReminders = {
-  portion: { enabled: false, anchor: { kind: 'prayer', prayer: 'Fajr', after: 15 } },
-  review: { enabled: false, anchor: { kind: 'prayer', prayer: 'Isha', after: 15 } },
-};
+export const DEFAULT_REMINDERS: LearnerReminders = Object.freeze({
+  portion: Object.freeze({ enabled: false, anchor: Object.freeze({ kind: 'prayer', prayer: 'Fajr', after: 15 } as const) }),
+  review: Object.freeze({ enabled: false, anchor: Object.freeze({ kind: 'prayer', prayer: 'Isha', after: 15 } as const) }),
+});
 
 export interface ReminderPrefsState {
   byLearner: Record<string, LearnerReminders>;

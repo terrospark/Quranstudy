@@ -67,3 +67,9 @@ it('shifts a time, wrapping at midnight', () => {
   expect(shiftTime('23:45', 15)).toBe('00:00');
   expect(shiftTime('00:00', -15)).toBe('23:45');
 });
+
+it('hands out defaults nobody can change', () => {
+  expect(Object.isFrozen(DEFAULT_REMINDERS)).toBe(true);
+  expect(Object.isFrozen(DEFAULT_REMINDERS.portion)).toBe(true);
+  expect(Object.isFrozen(DEFAULT_REMINDERS.portion.anchor)).toBe(true);
+});
