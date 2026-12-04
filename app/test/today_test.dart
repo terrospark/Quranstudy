@@ -97,7 +97,7 @@ void main() {
   ) async {
     await pumpToday(tester, await overrides());
     expect(find.text('Assalamu alaikum'), findsOneWidget);
-    expect(find.text("TODAY'S DAILY_PORTION"), findsOneWidget);
+    expect(find.text("TODAY'S DAILY PORTION"), findsOneWidget);
     expect(find.text('Al-Fatihah 1:1–5'), findsOneWidget);
     expect(find.text('5 ayat left · about 1 minute'), findsOneWidget);
     await tester.tap(find.text('Continue reading'));
@@ -178,7 +178,7 @@ void main() {
   testWidgets('a failing reflection hides only that card', (tester) async {
     await pumpToday(tester, await overrides(reflection: _FailingReflection()));
     expect(find.text('REFLECTION OF THE DAY'), findsNothing);
-    expect(find.text("TODAY'S DAILY_PORTION"), findsOneWidget);
+    expect(find.text("TODAY'S DAILY PORTION"), findsOneWidget);
   });
 
   testWidgets('portion error shows the count view with Try again', (tester) async {

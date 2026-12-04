@@ -311,7 +311,9 @@ describe.skipIf(!TEST_DATABASE_URL)('quran lock settings (Postgres)', () => {
   });
 
   it('enabling needs confirmed consent -> 403 consent_required', async () => {
-    await call('POST', '/v1/consent/revoke', parent, {});
+    // Revoking consent deletes child profiles (trigger), so the route would 404 before this guard.
+    // Remove the consent row directly instead: the child stays, consent is gone.
+    await pool.query('delete from parental_consents where account_id = $1', [USER_A.id]);
     const res = await call('PUT', lock(), parent, enableBody({ deviceId: devA.id }));
     expect(res.statusCode).toBe(403);
     expect(res.json().error.code).toBe('consent_required');

@@ -211,7 +211,9 @@ describe.skipIf(!TEST_DATABASE_URL)(
         const c = new pg.Client({ connectionString: t.url });
         await c.connect();
         await c.query(
-          "update ayah_progress set memorized_at = now() - interval '30 days' where verse_key = '114:1'",
+          // Relative to the app's fixed clock, not the database's real now().
+          "update ayah_progress set memorized_at = $1::timestamptz - interval '30 days' where verse_key = '114:1'",
+          [clock],
         );
         await c.end();
       };
