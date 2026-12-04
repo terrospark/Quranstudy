@@ -24,6 +24,7 @@ import { usePrayerLocation } from '../../features/prayer/location';
 import { METHOD_SPECS, PRAYER_NAMES, type CalculationMethodId, type PrayerName } from '../../features/prayer/times';
 import { HIJRI_ADJUSTMENTS, NOTIFICATION_ADVANCES, usePrayerSettings } from '../../features/prayer/settings';
 import { PrayerColoursSwift } from '../../features/settings/swift/PrayerColoursSwift';
+import { ReminderSettingsSwift } from '../../features/settings/swift/ReminderSettingsSwift';
 import { shareJariya } from '../../features/settings/share';
 import { formatCompact, formatPercent } from '../../format';
 import { useJariya } from '../../theme/theme';
@@ -344,6 +345,8 @@ export function SettingsSwift() {
         <SwiftRow icon="palette" label={copy.customizeTitle} subtitle={copy.customizeHint} onPress={() => router.push('/customize')} />
         <SwiftRow icon="gear" label={copy.settingsResetTips} subtitle={copy.settingsResetTipsHint} onPress={() => useTips.getState().reset()} last />
       </Group>
+
+      <ReminderSettingsSwift />
 
       <PrayerSettingsSwift />
 
