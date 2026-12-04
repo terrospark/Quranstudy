@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 import { copy } from '../../../copy';
@@ -123,6 +124,22 @@ describe('RepeatCounter', () => {
     await fireEvent.press(screen.getByLabelText(copy.methodPeek));
     expect(screen.getByText('AYAH-ONE-TEXT')).toBeTruthy();
     await view.rerender(<RepeatCounter step={step({ look: false })} count={1} {...props} />);
+    expect(screen.queryByText('AYAH-ONE-TEXT')).toBeNull();
+    expect(screen.getByLabelText(copy.methodPeek)).toBeTruthy();
+  });
+
+  it('stays covered after peek, tap, then undo back to the same count', async () => {
+    const onNext = jest.fn();
+    const Harness = () => {
+      const [n, setN] = useState(0);
+      return <RepeatCounter step={step({ look: false })} count={n} onCount={setN} onNext={onNext} verses={verses} />;
+    };
+    await render(<Harness />);
+    await fireEvent.press(screen.getByLabelText(copy.methodPeek));
+    expect(screen.getByText('AYAH-ONE-TEXT')).toBeTruthy();
+    await fireEvent.press(tapTarget());
+    expect(screen.queryByText('AYAH-ONE-TEXT')).toBeNull();
+    await fireEvent.press(screen.getByText(copy.methodUndo));
     expect(screen.queryByText('AYAH-ONE-TEXT')).toBeNull();
     expect(screen.getByLabelText(copy.methodPeek)).toBeTruthy();
   });

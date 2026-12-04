@@ -27,11 +27,14 @@ export function RepeatCounter({ step, count, onCount, onNext, verses }: RepeatCo
   const j = useJariya();
   const fontScale = useReaderSettings((s) => s.fontScale);
   // Peek is a plain toggle (a hold gesture is not usable with a screen reader). It covers
-  // again whenever the count or the step changes: the peek is remembered with the moment
-  // it was opened, so no effect is needed.
+  // again on every tap and undo, and when the step or the count prop changes.
+  const [peeking, setPeeking] = useState(false);
   const moment = `${step.kind}|${step.stage}|${step.look}|${step.repeats}|${step.verseKeys.join(',')}|${count}`;
-  const [peekedAt, setPeekedAt] = useState<string | null>(null);
-  const peeking = peekedAt === moment;
+  const [lastMoment, setLastMoment] = useState(moment);
+  if (lastMoment !== moment) {
+    setLastMoment(moment);
+    setPeeking(false);
+  }
 
   const target = step.repeats;
   const shown = Math.min(Math.max(count, 0), target);
@@ -43,6 +46,7 @@ export function RepeatCounter({ step, count, onCount, onNext, verses }: RepeatCo
 
   const tap = () => {
     if (atTarget) return;
+    setPeeking(false);
     const next = shown + 1;
     if (next >= target) void haptics.complete();
     else void haptics.tick();
@@ -50,6 +54,7 @@ export function RepeatCounter({ step, count, onCount, onNext, verses }: RepeatCo
   };
   const undo = () => {
     if (shown <= 0) return;
+    setPeeking(false);
     onCount(shown - 1);
   };
 
@@ -81,7 +86,7 @@ export function RepeatCounter({ step, count, onCount, onNext, verses }: RepeatCo
             accessibilityRole="button"
             accessibilityLabel={peeking ? copy.methodPeekHide : copy.methodPeek}
             accessibilityState={{ expanded: peeking }}
-            onPress={() => setPeekedAt(peeking ? null : moment)}
+            onPress={() => setPeeking(!peeking)}
             style={[styles.peek, { borderColor: j.outline }]}
           >
             <Text style={[styles.peekText, { color: j.soft }]}>{peeking ? copy.methodPeekHide : copy.methodPeek}</Text>
