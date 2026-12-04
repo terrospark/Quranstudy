@@ -1,8 +1,7 @@
 import * as Notifications from 'expo-notifications';
 import { t } from '../../i18n/store';
 import { ensureNotificationPermission } from '../../notifications/permission';
-import { cityById } from './cities';
-import { buildPrayerSchedule } from './schedule';
+import { buildPrayerSchedule, prayerScheduleSettings } from './schedule';
 import type { PrayerSettings } from './settings';
 import type { PrayerLocation } from './location';
 
@@ -28,21 +27,7 @@ async function applyPrayerNotificationSchedule(settings: PrayerSettings, current
     settings.setNotificationsEnabled(false);
     return;
   }
-  const city = settings.useDeviceLocation && currentLocation
-    ? { ...currentLocation, id: 'current-location', country: '' }
-    : cityById(settings.cityId);
-  const schedule = buildPrayerSchedule({
-    method: settings.method,
-    asrSchool: settings.asrSchool,
-    cityId: settings.cityId,
-    city,
-    advanceMinutes: settings.advanceMinutes,
-    enabledPrayers: settings.enabledPrayers,
-    // The same options the prayer card uses, so an alert fires at the time the app shows.
-    highLatitudeRule: settings.highLatitudeRule ?? 'auto',
-    hijriAdjustment: settings.hijriAdjustment,
-    adjustments: settings.adjustments,
-  });
+  const schedule = buildPrayerSchedule(prayerScheduleSettings(settings, currentLocation));
   await Promise.all(schedule.map(({ prayer, fireAt }) => {
     const name = t(`prayer${prayer}`);
     return Notifications.scheduleNotificationAsync({
