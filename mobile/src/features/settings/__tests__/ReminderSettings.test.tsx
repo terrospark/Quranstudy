@@ -8,6 +8,7 @@ const mocked = useReminderSettings as jest.MockedFunction<typeof useReminderSett
 
 const OPTIONS = [
   { value: 'Fajr:15', label: '15 min after Fajr' },
+  { value: 'Isha:60', label: '60 min after Isha' },
   { value: 'time', label: 'At a set time' },
 ];
 
@@ -50,12 +51,48 @@ describe('ReminderSettingsPanel', () => {
   it('hides the options while off and shows them while on', async () => {
     mocked.mockReturnValue(model());
     const { unmount } = await render(<ReminderSettingsPanel />);
-    expect(screen.queryByText('15 min after Fajr')).toBeNull();
+    expect(screen.queryByLabelText('When')).toBeNull();
     await unmount();
 
     mocked.mockReturnValue(model({ rows: [row('portion', { enabled: true }), row('review')] }));
     await render(<ReminderSettingsPanel />);
-    expect(screen.getAllByText('15 min after Fajr')).toHaveLength(1);
+    expect(screen.getAllByLabelText('When')).toHaveLength(1);
+  });
+
+  it('shows the current option on the row, including a non-first value', async () => {
+    mocked.mockReturnValue(model({ rows: [row('portion', { enabled: true, whenValue: 'Isha:60' }), row('review')] }));
+    await render(<ReminderSettingsPanel />);
+    expect(screen.getByText('60 min after Isha')).toBeTruthy();
+    expect(screen.queryByText('15 min after Fajr')).toBeNull();
+  });
+
+  it('shows "At a set time" on the row when the anchor is a time', async () => {
+    mocked.mockReturnValue(model({ rows: [row('portion', { enabled: true, whenValue: 'time', time: '07:00' }), row('review')] }));
+    await render(<ReminderSettingsPanel />);
+    expect(screen.getByText('At a set time')).toBeTruthy();
+  });
+
+  it('picking an option in the sheet calls setWhen and closes the sheet', async () => {
+    const portion = row('portion', { enabled: true });
+    mocked.mockReturnValue(model({ rows: [portion, row('review')] }));
+    await render(<ReminderSettingsPanel />);
+    expect(screen.queryByRole('radio', { name: '60 min after Isha' })).toBeNull();
+    await fireEvent.press(screen.getByLabelText('When'));
+    await fireEvent.press(screen.getByRole('radio', { name: '60 min after Isha' }));
+    expect(portion.setWhen).toHaveBeenCalledWith('Isha:60');
+    expect(screen.queryByRole('radio', { name: '60 min after Isha' })).toBeNull();
+  });
+
+  it('marks the current option selected and does not call setWhen when it is pressed again', async () => {
+    const portion = row('portion', { enabled: true, whenValue: 'Isha:60' });
+    mocked.mockReturnValue(model({ rows: [portion, row('review')] }));
+    await render(<ReminderSettingsPanel />);
+    await fireEvent.press(screen.getByLabelText('When'));
+    const current = screen.getByRole('radio', { name: '60 min after Isha' });
+    expect(current.props.accessibilityState).toMatchObject({ selected: true });
+    await fireEvent.press(current);
+    expect(portion.setWhen).not.toHaveBeenCalled();
+    expect(screen.queryByRole('radio', { name: '60 min after Isha' })).toBeNull();
   });
 
   it('shows the earlier/later buttons for a set time and calls them', async () => {

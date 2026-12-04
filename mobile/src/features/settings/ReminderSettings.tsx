@@ -1,54 +1,69 @@
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
+import { useState } from 'react';
+import { ActivityIndicator, FlatList, Modal, Pressable, StyleSheet, Switch, View } from 'react-native';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { copy } from '../../copy';
 import { useJariya } from '../../theme/theme';
-import { MAX_FONT_SCALE, type as font } from '../../theme/type';
-import { SettingsGroup } from '../../ui/SettingsGroup';
+import { type as font } from '../../theme/type';
+import { haptics } from '../../haptics';
+import { SfSymbol } from '../../ui/native/Symbol';
+import { SettingsGroup, SettingsRow } from '../../ui/SettingsGroup';
 import { useReminderSettings, type AnchorOption, type ReminderRowModel } from '../reminders/useReminderSettings';
 
 /**
- * The "when" choice has 16 options (5 prayers x 3 delays, plus a set time). A fixed-width segmented pill
- * would leave each segment about 20pt wide, so this is a scrolling row of 44pt radio chips instead.
+ * The "when" choice has 16 options (5 prayers x 3 delays, plus a set time), too many for a segmented pill or a chip
+ * row where the current choice can sit off-screen. A row shows the current choice; pressing it opens a sheet.
  */
-function WhenChoices({ label, options, value, onChange }: {
+function WhenPicker({ label, options, value, onChange }: {
   label: string;
   options: AnchorOption[];
   value: string;
   onChange: (value: string) => void;
 }) {
   const j = useJariya();
+  const [open, setOpen] = useState(false);
+  const current = options.find((o) => o.value === value);
+  const close = () => setOpen(false);
   return (
-    <ScrollView
-      horizontal
-      showsHorizontalScrollIndicator={false}
-      accessibilityRole="radiogroup"
-      accessibilityLabel={label}
-      contentContainerStyle={styles.chips}
-    >
-      {options.map((o) => {
-        const selected = o.value === value;
-        return (
-          <Pressable
-            key={o.value}
-            accessibilityRole="radio"
-            accessibilityLabel={o.label}
-            accessibilityState={{ selected }}
-            onPress={() => { if (!selected) onChange(o.value); }}
-            style={[
-              styles.chip,
-              { backgroundColor: selected ? j.buttonFill : j.track, borderColor: selected ? j.goldText : 'transparent' },
-            ]}
-          >
-            <Text
-              maxFontSizeMultiplier={MAX_FONT_SCALE}
-              style={[styles.chipText, { color: selected ? j.buttonInk : j.ink, fontFamily: selected ? font.uiSemiBold : font.uiMedium }]}
-            >
-              {o.label}
-            </Text>
-          </Pressable>
-        );
-      })}
-    </ScrollView>
+    <>
+      <SettingsRow icon={null} label={label} hint={current?.label} onPress={() => setOpen(true)} />
+      <Modal visible={open} animationType="slide" presentationStyle="pageSheet" onRequestClose={close}>
+        <View style={[styles.modal, { backgroundColor: j.bg }]}>
+          <View style={styles.modalHeader}>
+            <Text accessibilityRole="header" style={[styles.modalTitle, { color: j.ink }]}>{label}</Text>
+            <Pressable accessibilityRole="button" accessibilityLabel={copy.done} onPress={close} style={styles.done}>
+              <Text style={{ color: j.accent }}>{copy.done}</Text>
+            </Pressable>
+          </View>
+          <FlatList
+            data={options}
+            keyExtractor={(o) => o.value}
+            accessibilityRole="radiogroup"
+            accessibilityLabel={label}
+            renderItem={({ item }) => {
+              const selected = item.value === value;
+              return (
+                <Pressable
+                  accessibilityRole="radio"
+                  accessibilityLabel={item.label}
+                  accessibilityState={{ selected }}
+                  onPress={() => {
+                    if (!selected) {
+                      void haptics.select();
+                      onChange(item.value);
+                    }
+                    close();
+                  }}
+                  style={[styles.optionRow, { borderBottomColor: j.cardBorder }]}
+                >
+                  <Text style={{ color: j.ink, fontFamily: selected ? font.uiSemiBold : font.uiMedium }}>{item.label}</Text>
+                  {selected ? <SfSymbol name="check" color={j.accent} size={18} /> : null}
+                </Pressable>
+              );
+            }}
+          />
+        </View>
+      </Modal>
+    </>
   );
 }
 
@@ -85,8 +100,7 @@ function ReminderRow({ row }: { row: ReminderRowModel }) {
       </View>
       {row.enabled ? (
         <View style={styles.options}>
-          <Text style={[styles.controlLabel, { color: j.soft }]}>{copy.reminderWhen}</Text>
-          <WhenChoices label={copy.reminderWhen} options={row.whenOptions} value={row.whenValue} onChange={row.setWhen} />
+          <WhenPicker label={copy.reminderWhen} options={row.whenOptions} value={row.whenValue} onChange={row.setWhen} />
           {row.time ? (
             <View style={styles.timeRow}>
               <StepButton label={copy.reminderEarlier} glyph="−" onPress={row.earlier} />
@@ -147,12 +161,13 @@ const styles = StyleSheet.create({
   switchText: { flex: 1, gap: 2 },
   rowLabel: { fontFamily: 'Inter-Regular', fontSize: 16 },
   rowHint: { fontFamily: 'Inter-Regular', fontSize: 13, lineHeight: 18 },
-  controlLabel: { fontFamily: 'Inter-Medium', fontSize: 14 },
-  options: { gap: 8, paddingHorizontal: 16, paddingBottom: 12 },
-  chips: { gap: 8 },
-  chip: { minHeight: 44, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
-  chipText: { fontSize: 15 },
-  timeRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 20, paddingTop: 4 },
+  options: { paddingBottom: 12 },
+  modal: { flex: 1, paddingHorizontal: 20, paddingTop: 20 },
+  modalHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 },
+  modalTitle: { fontFamily: 'Fraunces-SemiBold', fontSize: 24 },
+  done: { minHeight: 44, justifyContent: 'center' },
+  optionRow: { minHeight: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderBottomWidth: StyleSheet.hairlineWidth },
+  timeRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 20, paddingTop: 4, paddingHorizontal: 16 },
   step: { minWidth: 44, minHeight: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   stepGlyph: { fontFamily: 'Inter-Medium', fontSize: 22 },
   time: { fontFamily: 'Inter-SemiBold', fontSize: 20, minWidth: 72, textAlign: 'center' },
