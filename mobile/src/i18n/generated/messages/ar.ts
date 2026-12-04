@@ -1042,6 +1042,8 @@ const messages: Record<string, string> = {
   "methodTapToCount": "انقر كلما انتهيت",
   "methodUndo": "تراجع",
   "methodNext": "التالي",
+  "methodPeek": "إلقاء نظرة",
+  "methodPeekHide": "أخفِها مجددًا",
   "methodResume": "تابع من حيث توقفت",
   "methodStartOver": "ابدأ من جديد",
   "methodTestStage": "اختبر نفسك",

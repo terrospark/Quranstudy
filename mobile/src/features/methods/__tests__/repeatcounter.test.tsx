@@ -96,15 +96,62 @@ describe('RepeatCounter', () => {
     expect(screen.queryByText(copy.methodRepeatMemory)).toBeNull();
   });
 
-  it('ayah text hidden when look is false, shown while peeking', async () => {
+  it('ayah text hidden when look is false, one press makes it readable and another hides it', async () => {
     await setup({ step: step({ look: false }) });
     expect(screen.queryByText('AYAH-ONE-TEXT')).toBeNull();
     expect(screen.getByText(copy.methodRepeatMemory)).toBeTruthy();
-    const peek = screen.getByLabelText(copy.reveal);
-    await fireEvent(peek, 'pressIn');
+    const peek = screen.getByLabelText(copy.methodPeek);
+    expect(peek.props.accessibilityState).toEqual({ expanded: false });
+    await fireEvent.press(peek);
     expect(screen.getByText('AYAH-ONE-TEXT')).toBeTruthy();
-    await fireEvent(peek, 'pressOut');
+    const cover = screen.getByLabelText(copy.methodPeekHide);
+    expect(cover.props.accessibilityState).toEqual({ expanded: true });
+    await fireEvent.press(cover);
     expect(screen.queryByText('AYAH-ONE-TEXT')).toBeNull();
+    expect(screen.getByLabelText(copy.methodPeek)).toBeTruthy();
+  });
+
+  it('the peek control is absent when look is true', async () => {
+    await setup({ step: step({ look: true }) });
+    expect(screen.queryByLabelText(copy.methodPeek)).toBeNull();
+    expect(screen.queryByLabelText(copy.methodPeekHide)).toBeNull();
+  });
+
+  it('covers again when the count changes', async () => {
+    const props = { onCount: jest.fn(), onNext: jest.fn(), verses };
+    const view = await render(<RepeatCounter step={step({ look: false })} count={0} {...props} />);
+    await fireEvent.press(screen.getByLabelText(copy.methodPeek));
+    expect(screen.getByText('AYAH-ONE-TEXT')).toBeTruthy();
+    await view.rerender(<RepeatCounter step={step({ look: false })} count={1} {...props} />);
+    expect(screen.queryByText('AYAH-ONE-TEXT')).toBeNull();
+    expect(screen.getByLabelText(copy.methodPeek)).toBeTruthy();
+  });
+
+  it('covers again when the step changes', async () => {
+    const props = { onCount: jest.fn(), onNext: jest.fn(), verses };
+    const view = await render(<RepeatCounter step={step({ look: false })} count={0} {...props} />);
+    await fireEvent.press(screen.getByLabelText(copy.methodPeek));
+    expect(screen.getByText('AYAH-ONE-TEXT')).toBeTruthy();
+    const other = step({ look: false, verseKeys: ['1:2'], stage: 'single:1:2' });
+    await view.rerender(<RepeatCounter step={other} count={0} {...props} />);
+    expect(screen.queryByText('AYAH-TWO-TEXT')).toBeNull();
+    expect(screen.getByLabelText(copy.methodPeek)).toBeTruthy();
+  });
+
+  it('the tap target is disabled for accessibility at the target only', async () => {
+    await setup({ count: 3 });
+    expect(tapTarget().props.accessibilityState).toEqual({ disabled: true });
+  });
+
+  it('the tap target is enabled below the target', async () => {
+    await setup({ count: 1 });
+    expect(tapTarget().props.accessibilityState).toEqual({ disabled: false });
+  });
+
+  it('the hint under the circle is hidden from screen readers', async () => {
+    await setup();
+    expect(screen.queryAllByLabelText(copy.methodTapToCount)).toHaveLength(1);
+    expect(screen.queryByText(copy.methodTapToCount)).toBeNull();
   });
 
   it('shows every ayah of a multi-ayah step, in order', async () => {

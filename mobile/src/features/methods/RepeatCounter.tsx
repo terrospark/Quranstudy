@@ -26,7 +26,12 @@ interface RepeatCounterProps {
 export function RepeatCounter({ step, count, onCount, onNext, verses }: RepeatCounterProps) {
   const j = useJariya();
   const fontScale = useReaderSettings((s) => s.fontScale);
-  const [peeking, setPeeking] = useState(false);
+  // Peek is a plain toggle (a hold gesture is not usable with a screen reader). It covers
+  // again whenever the count or the step changes: the peek is remembered with the moment
+  // it was opened, so no effect is needed.
+  const moment = `${step.kind}|${step.stage}|${step.look}|${step.repeats}|${step.verseKeys.join(',')}|${count}`;
+  const [peekedAt, setPeekedAt] = useState<string | null>(null);
+  const peeking = peekedAt === moment;
 
   const target = step.repeats;
   const shown = Math.min(Math.max(count, 0), target);
@@ -74,12 +79,12 @@ export function RepeatCounter({ step, count, onCount, onNext, verses }: RepeatCo
         {!step.look ? (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={copy.reveal}
-            onPressIn={() => setPeeking(true)}
-            onPressOut={() => setPeeking(false)}
+            accessibilityLabel={peeking ? copy.methodPeekHide : copy.methodPeek}
+            accessibilityState={{ expanded: peeking }}
+            onPress={() => setPeekedAt(peeking ? null : moment)}
             style={[styles.peek, { borderColor: j.outline }]}
           >
-            <Text style={[styles.peekText, { color: j.soft }]}>{copy.reveal}</Text>
+            <Text style={[styles.peekText, { color: j.soft }]}>{peeking ? copy.methodPeekHide : copy.methodPeek}</Text>
           </Pressable>
         ) : null}
       </Glass>
@@ -95,11 +100,22 @@ export function RepeatCounter({ step, count, onCount, onNext, verses }: RepeatCo
           { backgroundColor: atTarget ? j.surface : j.buttonFill, borderColor: j.accent },
         ]}
       >
-        <Text style={[styles.tapCount, { color: atTarget ? j.ink : j.buttonInk }]}>
+        <Text
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          maxFontSizeMultiplier={1.3}
+          style={[styles.tapCount, { color: atTarget ? j.ink : j.buttonInk }]}
+        >
           {copy.methodCount(shown, target)}
         </Text>
       </Pressable>
-      <Text style={[styles.hint, { color: j.soft }]}>{copy.methodTapToCount}</Text>
+      <Text
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+        style={[styles.hint, { color: j.soft }]}
+      >
+        {copy.methodTapToCount}
+      </Text>
 
       <View style={styles.actions}>
         <Pressable
@@ -160,7 +176,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  tapCount: { fontFamily: 'Fraunces-SemiBold', fontSize: 26 },
+  tapCount: { fontFamily: 'Fraunces-SemiBold', fontSize: 26, paddingHorizontal: 12, textAlign: 'center' },
   hint: { fontFamily: 'Inter-Regular', fontSize: 15, lineHeight: 22, textAlign: 'center' },
   actions: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', alignSelf: 'stretch' },
   undo: { minHeight: 48, paddingHorizontal: 16, justifyContent: 'center' },

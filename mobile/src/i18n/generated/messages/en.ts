@@ -1042,6 +1042,8 @@ const messages: Record<string, string> = {
   "methodTapToCount": "Tap each time you finish",
   "methodUndo": "Undo",
   "methodNext": "Next",
+  "methodPeek": "Peek",
+  "methodPeekHide": "Cover again",
   "methodResume": "Carry on where you stopped",
   "methodStartOver": "Start again",
   "methodTestStage": "Test yourself",

@@ -740,6 +740,8 @@ exports[`copy output is unchanged 1`] = `
   "methodKuttabAbout": "Five ayat: each three times, then joined one by one",
   "methodListen": "Listen",
   "methodNext": "Next",
+  "methodPeek": "Peek",
+  "methodPeekHide": "Cover again",
   "methodRepeatLooking": "Read it while looking",
   "methodRepeatMemory": "Say it without looking",
   "methodResume": "Carry on where you stopped",
