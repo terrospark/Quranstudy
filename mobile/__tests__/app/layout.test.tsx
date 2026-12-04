@@ -3,6 +3,7 @@ import { renderRouter } from 'expo-router/testing-library';
 
 import RootLayout from '../../app/_layout';
 
+jest.mock('../../src/features/reminders/useReminderSync', () => ({ useReminderSync: jest.fn(), useReminderTaps: jest.fn() }));
 jest.mock('@react-native-async-storage/async-storage', () =>
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   require('@react-native-async-storage/async-storage/jest/async-storage-mock'),

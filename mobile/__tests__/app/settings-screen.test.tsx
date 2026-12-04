@@ -17,6 +17,7 @@ import TabsLayout from '../../app/(tabs)/_layout';
 import Settings from '../../app/settings';
 import Customize from '../../app/customize';
 
+jest.mock('../../src/features/reminders/useReminderSync', () => ({ useReminderSync: jest.fn(), useReminderTaps: jest.fn() }));
 jest.mock('../../src/ui/swift/available', () => ({ swiftUIScreens: () => false }));
 jest.mock('expo-font', () => ({ ...jest.requireActual('expo-font'), useFonts: () => [true, null] }));
 jest.mock('@react-native-async-storage/async-storage', () =>

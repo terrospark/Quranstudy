@@ -21,6 +21,7 @@ import { ProfileButton } from '../../src/ui/ProfileButton';
 import { waitFor } from '../../src/test-utils/waitFor';
 
 let mockWidth = 390;
+jest.mock('../../src/features/reminders/useReminderSync', () => ({ useReminderSync: jest.fn(), useReminderTaps: jest.fn() }));
 jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
   __esModule: true,
   default: () => ({ width: mockWidth, height: 844, scale: 2, fontScale: 1 }),

@@ -7,6 +7,7 @@ import { resetIntroForTests } from '../../src/state/intro';
 import { resetA11yForTests } from '../../src/ui/a11y';
 import { waitFor } from '../../src/test-utils/waitFor';
 
+jest.mock('../../src/features/reminders/useReminderSync', () => ({ useReminderSync: jest.fn(), useReminderTaps: jest.fn() }));
 jest.mock('@react-native-async-storage/async-storage', () =>
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   require('@react-native-async-storage/async-storage/jest/async-storage-mock'),

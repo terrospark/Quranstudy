@@ -21,6 +21,7 @@ import { contrast } from '../../src/theme/contrast';
 import { palette } from '../../src/theme/palettes';
 import { useThemeSettings } from '../../src/theme/settings';
 
+jest.mock('../../src/features/reminders/useReminderSync', () => ({ useReminderSync: jest.fn(), useReminderTaps: jest.fn() }));
 jest.mock('expo-font', () => ({
   ...jest.requireActual('expo-font'),
   useFonts: () => [true, null],

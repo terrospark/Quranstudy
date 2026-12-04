@@ -14,6 +14,7 @@ import TabsLayout from '../../app/(tabs)/_layout';
 import Family from '../../app/family/index';
 import Reader from '../../app/reader/[chapter]';
 
+jest.mock('../../src/features/reminders/useReminderSync', () => ({ useReminderSync: jest.fn(), useReminderTaps: jest.fn() }));
 jest.mock('expo-font', () => ({
   ...jest.requireActual('expo-font'),
   useFonts: () => [true, null],

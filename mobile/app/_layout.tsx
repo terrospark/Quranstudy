@@ -19,6 +19,7 @@ import { fonts } from '../src/theme/fonts';
 import { useLanguageCode } from '../src/i18n/store';
 import { useStartupDirection } from '../src/i18n/direction';
 import { usePrayerNotificationSync } from '../src/features/prayer/usePrayerNotificationSync';
+import { useReminderSync, useReminderTaps } from '../src/features/reminders/useReminderSync';
 
 function useAppStateFocus() {
   useEffect(() => {
@@ -49,9 +50,13 @@ function Gate() {
   usePersonalScope(!!session, loading);
   // On a child's phone, keep the Quran Lock config in step with the server.
   useQuranLockSync();
+  // Daily Portion and Review reminders. Here, not beside the prayer sync, because they read queries and
+  // that sync sits above the QueryClientProvider. A tap that launched the app waits for the navigator.
+  useReminderSync();
+  const languageReady = useStartupDirection();
+  useReminderTaps(!loading && languageReady);
   // Every screen re-reads `copy` when the Interface Language changes: the Stack remounts.
   const language = useLanguageCode();
-  const languageReady = useStartupDirection();
   if (loading || !languageReady) return <View style={{ flex: 1, backgroundColor: j.bg }} />;
   return (
     <View style={{ flex: 1, backgroundColor: j.bg }}>

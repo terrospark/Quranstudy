@@ -12,6 +12,7 @@ import WordRoute from '../../app/reader/word';
 import { isReaderMounted, useReaderPosition } from '../../src/state/readerPosition';
 import { waitFor } from '../../src/test-utils/waitFor';
 
+jest.mock('../../src/features/reminders/useReminderSync', () => ({ useReminderSync: jest.fn(), useReminderTaps: jest.fn() }));
 jest.mock('expo-font', () => ({
   ...jest.requireActual('expo-font'),
   useFonts: () => [true, null],
