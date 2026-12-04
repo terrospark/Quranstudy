@@ -1,5 +1,5 @@
 import { MAX_PASSAGE_AYAT } from '../recite/recitePassage';
-import type { MethodId } from './methods';
+import { METHOD_SIZE, type MethodId } from './methods';
 
 /** 0 = Sunday. */
 export type Weekday = 0 | 1 | 2 | 3 | 4 | 5 | 6;
@@ -42,10 +42,11 @@ export function weekdayOf(date: string): Weekday {
   return new Date(parse(date)).getUTCDay() as Weekday;
 }
 
+/** A portion never holds more ayat than the method walks in one run (3x3: 3, Kuttab: 5, counter: 1). */
 export function splitIntoPortions(
-  plan: Pick<WeekdayPlan, 'chapter' | 'from' | 'to' | 'perDay'>,
+  plan: Pick<WeekdayPlan, 'chapter' | 'from' | 'to' | 'perDay' | 'method'>,
 ): PlanPortion[] {
-  const size = Math.min(MAX_PASSAGE_AYAT, Math.max(1, Math.floor(plan.perDay) || 1));
+  const size = Math.min(MAX_PASSAGE_AYAT, METHOD_SIZE[plan.method], Math.max(1, Math.floor(plan.perDay) || 1));
   const portions: PlanPortion[] = [];
   for (let start = plan.from; start <= plan.to; start += size) {
     const end = Math.min(start + size - 1, plan.to);

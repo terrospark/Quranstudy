@@ -71,6 +71,15 @@ describe("today's new ayat", () => {
     expect(screen.getByRole('button', { name: name(copy.planPortion('Al-Mulk', 1, 3), copy.methodResume) })).toBeTruthy();
   });
 
+  it('keeps a portion within the method size even if the plan asks for more', async () => {
+    useWeekdayPlan.getState().setPlan('l1', { ...plan, to: 20, perDay: 10, method: 'threeByThree' });
+    useMethodProgress.getState().setCount('l1', 'threeByThree', portionKey(['67:1', '67:2', '67:3']), 2, 1);
+    await render(<TodayNewAyat learnerId="l1" />);
+    // Three ayat (the method's size), not ten; the saved resume point is for those three.
+    await fireEvent.press(screen.getByRole('button', { name: name(copy.planPortion('Al-Mulk', 1, 3), copy.methodResume) }));
+    expect(router.push).toHaveBeenLastCalledWith('/memorize/method?chapter=67&from=1&to=3&method=threeByThree&portion=0');
+  });
+
   it('ignores progress saved for another portion or method', async () => {
     useWeekdayPlan.getState().setPlan('l1', plan);
     useMethodProgress.getState().setCount('l1', 'counter', portionKey(['67:1', '67:2', '67:3']), 2, 1);

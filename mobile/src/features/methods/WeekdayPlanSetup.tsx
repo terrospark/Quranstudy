@@ -13,7 +13,7 @@ import { Card } from '../../ui/primitives/Card';
 import { Segmented } from '../../ui/Segmented';
 import { Stepper } from '../hifzTest/TestSetup';
 import { MAX_PASSAGE_AYAT } from '../recite/recitePassage';
-import type { MethodId } from './methods';
+import { METHOD_SIZE, type MethodId } from './methods';
 import { planDates, splitIntoPortions, type Weekday, type WeekdayPlan } from './weekdayPlan';
 
 const WEEK: readonly Weekday[] = [0, 1, 2, 3, 4, 5, 6];
@@ -60,6 +60,10 @@ export function WeekdayPlanSetup({
   const from = clamp(rawFrom, 1, count);
   const to = clamp(rawTo, from, count);
 
+  // A portion is never bigger than the method's run, so the stepper stops there.
+  const perDayMax = Math.min(METHOD_SIZE[method], MAX_PASSAGE_AYAT);
+  const perDayShown = clamp(perDay, 1, perDayMax);
+
   const toggleDay = (d: Weekday) => {
     void haptics.select();
     setWeekdays((cur) => (cur.includes(d) ? cur.filter((x) => x !== d) : [...cur, d].sort((a, b) => a - b)));
@@ -72,7 +76,7 @@ export function WeekdayPlanSetup({
     setPicking(false);
   };
 
-  const draft = { chapter, from, to, perDay, weekdays, method };
+  const draft = { chapter, from, to, perDay: perDayShown, weekdays, method };
   const portions = splitIntoPortions(draft);
   const today = localDate();
   const dates = planDates(weekdays, today, Math.min(PREVIEW_ROWS, portions.length));
@@ -148,9 +152,11 @@ export function WeekdayPlanSetup({
         </View>
       </View>
 
-      <Card style={styles.card}>
-        <Stepper label={copy.planPerDay} value={perDay} min={1} max={MAX_PASSAGE_AYAT} onChange={setPerDay} />
-      </Card>
+      {perDayMax > 1 ? (
+        <Card style={styles.card}>
+          <Stepper label={copy.planPerDay} value={perDayShown} min={1} max={perDayMax} onChange={setPerDay} />
+        </Card>
+      ) : null}
 
       <Segmented
         label={copy.methodsTitle}

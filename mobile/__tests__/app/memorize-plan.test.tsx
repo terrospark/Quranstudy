@@ -116,8 +116,31 @@ describe('weekday plan route', () => {
     expect(router.back).toHaveBeenCalled();
   });
 
+  it('limits ayat a day to the method size, and hides it for counting', async () => {
+    await open();
+    await day(1);
+    const more = () => screen.getByRole('button', { name: `${copy.increaseAmount}, ${copy.planPerDay}` });
+    // Three by three is the default: 3 a day is its most.
+    expect(more().props.accessibilityState.disabled).toBe(true);
+    await fireEvent.press(screen.getByRole('radio', { name: copy.methodKuttab }));
+    await fireEvent.press(more());
+    await fireEvent.press(more());
+    await fireEvent.press(more());
+    await press(copy.planSave);
+    expect(useWeekdayPlan.getState().byLearner.l1?.plan.perDay).toBe(5);
+  });
+
+  it('saves one a day for counting and shows no ayat-a-day stepper', async () => {
+    await open();
+    await day(1);
+    await fireEvent.press(screen.getByRole('radio', { name: copy.methodCounter }));
+    expect(screen.queryByText(copy.planPerDay)).toBeNull();
+    await press(copy.planSave);
+    expect(useWeekdayPlan.getState().byLearner.l1?.plan).toMatchObject({ method: 'counter', perDay: 1 });
+  });
+
   it('editing an existing plan prefills it', async () => {
-    const plan: WeekdayPlan = { chapter: 67, from: 5, to: 12, weekdays: [2, 5], perDay: 2, startOn: '2026-01-01', method: 'counter' };
+    const plan: WeekdayPlan = { chapter: 67, from: 5, to: 12, weekdays: [2, 5], perDay: 1, startOn: '2026-01-01', method: 'counter' };
     useWeekdayPlan.getState().setPlan('l1', plan);
     await open();
     expect(screen.getByText(copy.planPortion('Al-Mulk', 5, 12))).toBeTruthy();

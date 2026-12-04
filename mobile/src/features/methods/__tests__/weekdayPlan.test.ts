@@ -25,9 +25,19 @@ it("splits 1–20 by 3 into 7 portions, last of 2", () => {
   expect(portions[6]).toEqual({ index: 6, verseKeys: ["2:19", "2:20"] });
 });
 
-it("clamps perDay to 1..10", () => {
-  expect(splitIntoPortions({ ...plan, perDay: 99 })).toHaveLength(2);
+it("clamps perDay to at least 1", () => {
   expect(splitIntoPortions({ ...plan, perDay: 0 })).toHaveLength(20);
+});
+
+it("never makes a portion larger than the method's size, whatever perDay says", () => {
+  const sizes = (method: WeekdayPlan["method"]) =>
+    splitIntoPortions({ ...plan, perDay: 10, method }).map((p) => p.verseKeys.length);
+  expect(sizes("counter")).toEqual(Array(20).fill(1));
+  expect(sizes("threeByThree")).toEqual([3, 3, 3, 3, 3, 3, 2]);
+  expect(sizes("kuttab")).toEqual([5, 5, 5, 5]);
+  expect(splitIntoPortions({ ...plan, perDay: 99, method: "kuttab" })).toHaveLength(4);
+  // A smaller perDay still wins.
+  expect(splitIntoPortions({ ...plan, perDay: 2, method: "kuttab" })[0].verseKeys).toHaveLength(2);
 });
 
 it("gives no portions for an empty or reversed range", () => {
