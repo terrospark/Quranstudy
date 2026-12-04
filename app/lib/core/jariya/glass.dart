@@ -192,8 +192,7 @@ class _GlassSurfaceState extends State<GlassSurface> with SingleTickerProviderSt
 
 /// Without a live blur, a glass stop becomes the glass laid over the page colour at
 /// 94% so content scrolling underneath only faintly shows through.
-Color _frosted(JariyaTheme t, Color stop) =>
-    Color.alphaBlend(stop, t.bg).withValues(alpha: 0.94);
+Color _frosted(JariyaTheme t, Color stop) => Color.alphaBlend(stop, t.bg).withValues(alpha: 0.94);
 
 /// The glass's inner top highlight: a [width] line along the top edge, inset by the
 /// 1 px border; the parent clip rounds its ends into the corners.

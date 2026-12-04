@@ -5,12 +5,12 @@ import 'package:jariya/core/jariya/jariya_theme.dart';
 import 'package:jariya/core/noor/tokens.dart';
 import 'package:jariya/core/theme/app_theme.dart';
 import 'package:jariya/features/audio/domain/audio_controller.dart';
+import 'package:jariya/features/daily_portion/domain/daily_portion_controller.dart';
 import 'package:jariya/features/reader/domain/display_text.dart';
 import 'package:jariya/features/reader/domain/models.dart';
 import 'package:jariya/features/reader/domain/reader_settings.dart';
 import 'package:jariya/features/reader/ui/ayah_actions_sheet.dart';
 import 'package:jariya/features/reader/ui/word_sheet.dart';
-import 'package:jariya/features/daily_portion/domain/daily_portion_controller.dart';
 
 const _wordMaxWidth = 110.0;
 const _wordRadius = 12.0;
@@ -18,10 +18,8 @@ const _wordRadius = 12.0;
 /// Follow-along highlight colours: a tinted pill on the current word and a
 /// softer band behind the current ayah, in the theme accent so they stay
 /// visible in light and dark. The Quran text itself keeps its ink colour.
-({Color word, Color band}) verseHighlight(JariyaTheme t) => (
-  word: t.accent.withValues(alpha: 0.26),
-  band: t.accent.withValues(alpha: 0.09),
-);
+({Color word, Color band}) verseHighlight(JariyaTheme t) =>
+    (word: t.accent.withValues(alpha: 0.26), band: t.accent.withValues(alpha: 0.09));
 
 /// Eastern Arabic-Indic digits for the ayah marker.
 String arabicIndic(int n) =>

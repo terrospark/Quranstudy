@@ -190,7 +190,9 @@ describe.skipIf(!TEST_DATABASE_URL)('daily portion and per-ayah done (Postgres +
     // An ayah daily portion leaves the position at 1:4, part-way through page 1.
     const id = await withDailyPortion('ayahs', 3);
     for (const k of ['1:1', '1:2', '1:3']) await done(id, k);
-    expect((await call(id, 'GET', `/daily-portion?date=${D1}`)).json().settings.position).toBe('1:4');
+    expect((await call(id, 'GET', `/daily-portion?date=${D1}`)).json().settings.position).toBe(
+      '1:4',
+    );
     // Switching to pages keeps the position; today's portion is the whole of page 1.
     await call(id, 'PUT', '/daily-portion', { unit: 'pages', amount: 1 });
     const day2 = (await call(id, 'GET', `/daily-portion?date=${D2}`)).json().portion;
@@ -249,8 +251,8 @@ describe.skipIf(!TEST_DATABASE_URL)('daily portion and per-ayah done (Postgres +
   it('other users get 404', async () => {
     const id = await withDailyPortion('ayahs', 5);
     expect((await call(id, 'GET', '/daily-portion', undefined, USER_B)).statusCode).toBe(404);
-    expect((await call(id, 'POST', '/daily-portion/done', { verse_key: '1:1' }, USER_B)).statusCode).toBe(
-      404,
-    );
+    expect(
+      (await call(id, 'POST', '/daily-portion/done', { verse_key: '1:1' }, USER_B)).statusCode,
+    ).toBe(404);
   });
 });

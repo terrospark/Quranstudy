@@ -17,7 +17,6 @@ describe('loadConfig', () => {
     expect(() => loadConfig({ CONTENT_CACHE_TTL_SECONDS: '604801' })).toThrow(/7 days/);
   });
 
-
   it('treats empty strings as unset', () => {
     const c = loadConfig({ QF_CLIENT_ID: '', SUPABASE_URL: '' });
     expect(c.QF_CLIENT_ID).toBeUndefined();

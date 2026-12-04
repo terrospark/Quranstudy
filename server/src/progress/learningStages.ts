@@ -48,7 +48,12 @@ export type Dimension = (typeof DIMENSIONS)[number];
 
 /** First wave: recognition + meaning recall. Second wave: audio/contextual/root. */
 const FIRST_WAVE: ExerciseType[] = ['arabic_to_meaning', 'meaning_to_arabic'];
-const SECOND_WAVE: ExerciseType[] = ['listen_identify', 'word_in_ayah', 'fill_meaning', 'root_identification'];
+const SECOND_WAVE: ExerciseType[] = [
+  'listen_identify',
+  'word_in_ayah',
+  'fill_meaning',
+  'root_identification',
+];
 
 /** Minimum correct reviews to reach each stage (policy thresholds, not Quranic data). */
 export const STAGE_THRESHOLDS: Record<Exclude<LearningStage, 'unseen'>, number> = {
@@ -114,7 +119,12 @@ export function introduce(prev: LearningStage): LearningStage {
 
 export type DimensionScores = Record<Dimension, number>;
 
-export const EMPTY_DIMENSIONS: DimensionScores = { recognition: 0, meaning: 0, context: 0, retention: 0 };
+export const EMPTY_DIMENSIONS: DimensionScores = {
+  recognition: 0,
+  meaning: 0,
+  context: 0,
+  retention: 0,
+};
 
 /** Which dimension an exercise primarily measures (spec §5.5, :238-251). */
 export function dimensionFor(exercise: ExerciseType): Dimension {
@@ -133,7 +143,11 @@ export function dimensionFor(exercise: ExerciseType): Dimension {
 }
 
 /** Apply a correct/incorrect answer to one dimension (bounded 0..100). */
-export function updateDimension(scores: DimensionScores, exercise: ExerciseType, correct: boolean): DimensionScores {
+export function updateDimension(
+  scores: DimensionScores,
+  exercise: ExerciseType,
+  correct: boolean,
+): DimensionScores {
   const dim = dimensionFor(exercise);
   const delta = correct ? 10 : -15;
   const next = Math.max(0, Math.min(100, scores[dim] + delta));
@@ -191,7 +205,10 @@ export interface SelectionOptions {
  * (:216-217 — "a word due for review always takes priority over introducing more new
  * vocabulary").
  */
-export function selectNextWords(candidates: WordCandidate[], opts: SelectionOptions): WordCandidate[] {
+export function selectNextWords(
+  candidates: WordCandidate[],
+  opts: SelectionOptions,
+): WordCandidate[] {
   const recentDays = opts.recentDays ?? 1;
   const cutoff = shiftDate(opts.today, -(recentDays - 1));
   const due = candidates.filter((c) => c.due && !c.mastered && !c.known).sort(byFrequency);

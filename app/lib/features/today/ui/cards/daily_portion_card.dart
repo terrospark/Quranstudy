@@ -2,11 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:jariya/core/noor/widgets.dart';
-import 'package:jariya/features/reader/data/reader_providers.dart';
-import 'package:jariya/features/today/domain/daily_portion_estimate.dart';
 import 'package:jariya/features/daily_portion/domain/continue_reading.dart';
 import 'package:jariya/features/daily_portion/domain/daily_portion_controller.dart';
 import 'package:jariya/features/daily_portion/domain/daily_portion_models.dart';
+import 'package:jariya/features/reader/data/reader_providers.dart';
+import 'package:jariya/features/today/domain/daily_portion_estimate.dart';
 
 /// Today's daily portion: the passage and a way into it, or a count when there is no passage.
 class DailyPortionCard extends ConsumerWidget {

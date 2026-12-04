@@ -11,8 +11,8 @@ import 'package:jariya/core/jariya/sheets.dart';
 import 'package:jariya/core/jariya/tab_bar.dart';
 import 'package:jariya/core/retry.dart';
 import 'package:jariya/features/account/data/auth_service.dart';
-import 'package:jariya/features/home/home_shell.dart';
 import 'package:jariya/features/daily_portion/ui/daily_portion_screen.dart';
+import 'package:jariya/features/home/home_shell.dart';
 
 import '../helpers/fakes.dart';
 import '../helpers/test_app.dart';
@@ -134,7 +134,9 @@ void main() {
     handle.dispose();
   });
 
-  testWidgets('daily portion setup sheet stays reachable on a small phone at 1.6x text', (tester) async {
+  testWidgets('daily portion setup sheet stays reachable on a small phone at 1.6x text', (
+    tester,
+  ) async {
     tester.platformDispatcher.textScaleFactorTestValue = 1.6;
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     await _pumpApp(tester, const Size(375, 667));

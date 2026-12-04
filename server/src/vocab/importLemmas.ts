@@ -28,7 +28,15 @@ export interface LemmaImportResult {
   crossCheckedWords: number;
 }
 
-type WordRow = { lemma: string; root: string | null; pos: string; gloss: string | null; chapter: number; verse: number; position: number };
+type WordRow = {
+  lemma: string;
+  root: string | null;
+  pos: string;
+  gloss: string | null;
+  chapter: number;
+  verse: number;
+  position: number;
+};
 type LemmaAgg = {
   lemma: string;
   arabicText: string;
@@ -186,10 +194,17 @@ export async function importLemmas(opts: {
           slice.map((e) => e.occurrences),
           slice.map((e) => e.surahCount),
           slice.map((e) => rankByLemma.get(e.lemma)!),
-          slice.map((e) => JSON.stringify({
-            lemma: e.lemma, root: e.root, pos: e.pos, surahs: e.surahCount,
-            allRoots: [...e.roots], allPoses: [...e.poses], allGlosses: [...e.glosses],
-          })),
+          slice.map((e) =>
+            JSON.stringify({
+              lemma: e.lemma,
+              root: e.root,
+              pos: e.pos,
+              surahs: e.surahCount,
+              allRoots: [...e.roots],
+              allPoses: [...e.poses],
+              allGlosses: [...e.glosses],
+            }),
+          ),
           slice.map(() => VOCAB_DATASET_SOURCE),
           slice.map(() => VOCAB_DATASET_VERSION),
           slice.map(() => 'verified'),

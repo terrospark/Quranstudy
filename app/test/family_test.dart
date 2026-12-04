@@ -7,9 +7,9 @@ import 'package:jariya/core/widgets/parent_gate.dart';
 import 'package:jariya/features/account/data/auth_service.dart';
 import 'package:jariya/features/account/domain/account_models.dart';
 import 'package:jariya/features/account/domain/account_state.dart';
-import 'package:jariya/features/lessons/domain/lesson_models.dart';
 import 'package:jariya/features/daily_portion/domain/daily_portion_controller.dart';
 import 'package:jariya/features/daily_portion/domain/daily_portion_models.dart';
+import 'package:jariya/features/lessons/domain/lesson_models.dart';
 
 import 'helpers/fakes.dart';
 import 'helpers/test_app.dart';
@@ -123,7 +123,9 @@ void main() {
     expect(find.text('Create a family account'), findsOneWidget);
   });
 
-  testWidgets("the active learner's streak updates after completing the daily portion", (tester) async {
+  testWidgets("the active learner's streak updates after completing the daily portion", (
+    tester,
+  ) async {
     final dailyPortion = FakeDailyPortionRepository()
       ..settings = const DailyPortionSettings(unit: DailyPortionUnit.ayahs, amount: 2)
       ..portionKeys = ['1:1', '1:2'];

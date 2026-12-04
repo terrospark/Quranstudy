@@ -71,16 +71,18 @@ export async function vocabRoutes(
 
   let lemmaDataPromise: Promise<{ lemmas: Lemma[]; totalOccurrences: number }> | undefined;
   const lemmaData = () =>
-    (lemmaDataPromise ??= db.asService(async (q) => {
-      const [lemmaResult, totalResult] = await Promise.all([
-        q.query<Lemma>(VOCAB_LEMMAS_SQL, [VOCAB_POS]),
-        q.query<{ total: number }>(QURAN_WORD_COUNT_SQL),
-      ]);
-      return { lemmas: lemmaResult.rows, totalOccurrences: totalResult.rows[0]?.total ?? 0 };
-    }).catch((err: unknown) => {
-      lemmaDataPromise = undefined; // do not cache a failure; retry on the next request
-      throw err;
-    }));
+    (lemmaDataPromise ??= db
+      .asService(async (q) => {
+        const [lemmaResult, totalResult] = await Promise.all([
+          q.query<Lemma>(VOCAB_LEMMAS_SQL, [VOCAB_POS]),
+          q.query<{ total: number }>(QURAN_WORD_COUNT_SQL),
+        ]);
+        return { lemmas: lemmaResult.rows, totalOccurrences: totalResult.rows[0]?.total ?? 0 };
+      })
+      .catch((err: unknown) => {
+        lemmaDataPromise = undefined; // do not cache a failure; retry on the next request
+        throw err;
+      }));
   const allLemmas = async () => (await lemmaData()).lemmas;
   const progressOf = async (q: Queryable, id: string) => {
     const { rows } = await q.query<Progress>(
@@ -296,7 +298,8 @@ export async function vocabRoutes(
             [p.lemma],
           ),
         );
-    if (!word && !pathWord?.rows[0]) throw app.httpErrors.notFound('This word is not in the vocabulary');
+    if (!word && !pathWord?.rows[0])
+      throw app.httpErrors.notFound('This word is not in the vocabulary');
     return db.asUser(user.id, async (q) => {
       await ownLearner(q, p.id);
       const { rows } = await q.query<{
@@ -346,7 +349,8 @@ export async function vocabRoutes(
             [p.lemma],
           ),
         );
-    if (!word && !pathWord?.rows[0]) throw app.httpErrors.notFound('This word is not in the vocabulary');
+    if (!word && !pathWord?.rows[0])
+      throw app.httpErrors.notFound('This word is not in the vocabulary');
     // The learner must be the caller's before anything else is looked at.
     await db.asUser(user.id, (q) => ownLearner(q, p.id));
     const validExample = await db.asService(async (q) => {
@@ -376,7 +380,12 @@ export async function vocabRoutes(
       );
       if (existing[0]) return { lemma: p.lemma, ...existing[0] };
 
-      const { rows: settingsRows } = await q.query<{ new_words_per_day: number; max_vocab_reviews: number; max_new_words: number; min_new_words: number }>(
+      const { rows: settingsRows } = await q.query<{
+        new_words_per_day: number;
+        max_vocab_reviews: number;
+        max_new_words: number;
+        min_new_words: number;
+      }>(
         `select coalesce(new_words_per_day, 10)::int as new_words_per_day,
                 coalesce(max_vocab_reviews, 30)::int as max_vocab_reviews,
                 coalesce(max_new_words, 10)::int as max_new_words,
@@ -405,7 +414,9 @@ export async function vocabRoutes(
       );
       if ((countRows[0]?.started_today ?? 0) >= cap) {
         throw Object.assign(
-          app.httpErrors.tooManyRequests(`Daily limit reached (${cap} new words). Try again tomorrow.`),
+          app.httpErrors.tooManyRequests(
+            `Daily limit reached (${cap} new words). Try again tomorrow.`,
+          ),
           { errorCode: 'new_word_daily_cap_reached' },
         );
       }
@@ -460,19 +471,17 @@ export async function vocabRoutes(
         );
         chapterLemmas = new Set(rows.map((r) => r.lemma));
       }
-      const all = lemmas
-        .filter((l) => {
-          const state = progress.get(l.lemma)?.state ?? 'new';
-          if (qs.state !== 'all' && state !== qs.state) return false;
-          if (qs.pos !== 'all' && l.pos !== qs.pos) return false;
-          if (chapterLemmas && !chapterLemmas.has(l.lemma)) return false;
-          if (needle && !l.gloss.toLowerCase().includes(needle) && !l.lemma.includes(needle))
-            return false;
-          return true;
-        });
+      const all = lemmas.filter((l) => {
+        const state = progress.get(l.lemma)?.state ?? 'new';
+        if (qs.state !== 'all' && state !== qs.state) return false;
+        if (qs.pos !== 'all' && l.pos !== qs.pos) return false;
+        if (chapterLemmas && !chapterLemmas.has(l.lemma)) return false;
+        if (needle && !l.gloss.toLowerCase().includes(needle) && !l.lemma.includes(needle))
+          return false;
+        return true;
+      });
       const byAlpha = (a: Lemma, b: Lemma) => a.lemma.localeCompare(b.lemma);
-      const byFrequency = (a: Lemma, b: Lemma) =>
-        b.occurrences - a.occurrences || byAlpha(a, b);
+      const byFrequency = (a: Lemma, b: Lemma) => b.occurrences - a.occurrences || byAlpha(a, b);
       const frequencyRanked = [...all].sort(byFrequency);
       const topShare =
         totalOccurrences > 0
@@ -480,7 +489,8 @@ export async function vocabRoutes(
             totalOccurrences
           : 0;
       const sorted = qs.sort === 'alpha' ? [...all].sort(byAlpha) : frequencyRanked;
-      const cursorFrequency = qs.sort === 'frequency' ? /^(\d+)\|(.*)$/.exec(qs.cursor ?? '') : null;
+      const cursorFrequency =
+        qs.sort === 'frequency' ? /^(\d+)\|(.*)$/.exec(qs.cursor ?? '') : null;
       const after = !qs.cursor
         ? sorted
         : qs.sort === 'alpha'

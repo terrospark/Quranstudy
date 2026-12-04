@@ -18,7 +18,13 @@ const result = {
     totalRecords: 1,
   },
   result: {
-    verses: [{ key: '2:255', name: 'اللَّهُ لَا إِلَٰهَ إِلَّا هُوَ', arabic: 'اللَّهُ لَا إِلَٰهَ إِلَّا هُوَ' }],
+    verses: [
+      {
+        key: '2:255',
+        name: 'اللَّهُ لَا إِلَٰهَ إِلَّا هُوَ',
+        arabic: 'اللَّهُ لَا إِلَٰهَ إِلَّا هُوَ',
+      },
+    ],
   },
 };
 
@@ -51,10 +57,15 @@ describe('Quran search routes', () => {
   });
 
   it('rejects blank, oversized, malformed, or unexpected query parameters', async () => {
-    app = await buildApp({ config: loadConfig({ NODE_ENV: 'test' }), search: deps(async () => result as never) });
+    app = await buildApp({
+      config: loadConfig({ NODE_ENV: 'test' }),
+      search: deps(async () => result as never),
+    });
 
     expect((await app.inject('/v1/search?q=%20&translation_id=20')).statusCode).toBe(400);
-    expect((await app.inject(`/v1/search?q=${'x'.repeat(201)}&translation_id=20`)).statusCode).toBe(400);
+    expect((await app.inject(`/v1/search?q=${'x'.repeat(201)}&translation_id=20`)).statusCode).toBe(
+      400,
+    );
     expect((await app.inject('/v1/search?q=mercy&translation_id=0')).statusCode).toBe(400);
     expect((await app.inject('/v1/search?q=mercy&translation_id=20&other=1')).statusCode).toBe(400);
   });
@@ -70,7 +81,9 @@ describe('Quran search routes', () => {
   it('does not expose upstream error details', async () => {
     app = await buildApp({
       config: loadConfig({ NODE_ENV: 'test' }),
-      search: deps(async () => { throw new Error('secret upstream details'); }),
+      search: deps(async () => {
+        throw new Error('secret upstream details');
+      }),
     });
 
     const response = await app.inject('/v1/search?q=mercy&translation_id=20');
@@ -86,7 +99,13 @@ describe('Quran search routes', () => {
       request.url.endsWith('/oauth2/token')
         ? json({ access_token: 'test-token', expires_in: 3600, token_type: 'Bearer' })
         : json({
-            pagination: { current_page: 1, next_page: null, per_page: 30, total_pages: 1, total_records: 0 },
+            pagination: {
+              current_page: 1,
+              next_page: null,
+              per_page: 30,
+              total_pages: 1,
+              total_records: 0,
+            },
             result: { navigation: [], verses: [] },
           }),
     );
@@ -118,7 +137,10 @@ describe('Quran search routes', () => {
   it('falls back to Quran.com v4 search when granular credentials lack the search scope', async () => {
     const fake = createFakeFetch((request) => {
       if (request.url.endsWith('/oauth2/token')) {
-        return json({ error: 'invalid_scope', error_description: 'The requested scope is invalid' }, 400);
+        return json(
+          { error: 'invalid_scope', error_description: 'The requested scope is invalid' },
+          400,
+        );
       }
       if (request.url.startsWith('https://api.quran.com/api/v4/search')) {
         return json({
@@ -131,7 +153,9 @@ describe('Quran search routes', () => {
               {
                 verse_key: '70:5',
                 text: 'فَٱصْبِرْ صَبْرًا جَمِيلًا',
-                translations: [{ resource_id: 20, text: 'So be patient with gracious <em>patience</em>.' }],
+                translations: [
+                  { resource_id: 20, text: 'So be patient with gracious <em>patience</em>.' },
+                ],
               },
             ],
           },

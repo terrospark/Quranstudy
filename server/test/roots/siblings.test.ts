@@ -30,7 +30,13 @@ describe('pickSiblings', () => {
   });
 
   it('passes over siblings with no meaning', () => {
-    const rows = [row('a', null), row('a', null), row('a', null), row('b', 'two'), row('c', 'three')];
+    const rows = [
+      row('a', null),
+      row('a', null),
+      row('a', null),
+      row('b', 'two'),
+      row('c', 'three'),
+    ];
     expect(pickSiblings(rows, 'x').map((s) => s.lemma)).toEqual(['b', 'c']);
   });
 

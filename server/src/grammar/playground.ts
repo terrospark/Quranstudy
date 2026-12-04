@@ -26,11 +26,7 @@ const CASE_LABEL: Record<'nominative' | 'accusative' | 'genitive', string> = {
   genitive: 'Jarr (Genitive)',
 };
 
-const ALL_CASES = [
-  'Rafʿ (Nominative)',
-  'Naṣb (Accusative)',
-  'Jarr (Genitive)',
-] as const;
+const ALL_CASES = ['Rafʿ (Nominative)', 'Naṣb (Accusative)', 'Jarr (Genitive)'] as const;
 
 const FALLBACK_ROOTS = ['ع ل م', 'ر ح م', 'ك ت ب', 'ق و ل', 'ه د ي'];
 const spacedRoot = (r: string) => Array.from(r.replace(/\s+/g, '')).join(' ');
@@ -49,7 +45,9 @@ export function buildPlaygroundQuestions(
   verse: number,
 ): PlaygroundQuestion[] {
   const questions: PlaygroundQuestion[] = [];
-  const verseRoots = [...new Set(rows.map((r) => (r.root ? spacedRoot(r.root) : null)).filter(Boolean))] as string[];
+  const verseRoots = [
+    ...new Set(rows.map((r) => (r.root ? spacedRoot(r.root) : null)).filter(Boolean)),
+  ] as string[];
 
   for (const row of rows) {
     if (questions.length >= 6) break;
@@ -88,7 +86,9 @@ export function buildPlaygroundQuestions(
 
     if (g.pos && questions.length < 6) {
       const posTitle = g.pos.charAt(0).toUpperCase() + g.pos.slice(1);
-      const pool = ['Noun', 'Verb', 'Preposition', 'Particle', 'Pronoun'].filter((p) => p !== posTitle);
+      const pool = ['Noun', 'Verb', 'Preposition', 'Particle', 'Pronoun'].filter(
+        (p) => p !== posTitle,
+      );
       const options = [posTitle, pool[0]!, pool[1]!];
       questions.push({
         id: `pg:${row.location}:pos`,

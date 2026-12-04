@@ -8,13 +8,13 @@ import 'package:jariya/core/retry.dart';
 import 'package:jariya/features/account/data/account_repository.dart';
 import 'package:jariya/features/account/data/auth_service.dart';
 import 'package:jariya/features/audio/domain/audio_controller.dart';
+import 'package:jariya/features/daily_portion/data/daily_portion_repository.dart';
+import 'package:jariya/features/daily_portion/data/reminders.dart';
+import 'package:jariya/features/daily_portion/domain/daily_portion_controller.dart';
 import 'package:jariya/features/hifz/data/hifz_repository.dart';
 import 'package:jariya/features/lessons/data/lesson_repository.dart';
 import 'package:jariya/features/reader/data/content_repository.dart';
 import 'package:jariya/features/today/data/reflection_repository.dart';
-import 'package:jariya/features/daily_portion/data/reminders.dart';
-import 'package:jariya/features/daily_portion/data/daily_portion_repository.dart';
-import 'package:jariya/features/daily_portion/domain/daily_portion_controller.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fakes.dart';

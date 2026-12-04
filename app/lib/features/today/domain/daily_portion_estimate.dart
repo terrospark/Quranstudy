@@ -1,7 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:jariya/features/daily_portion/domain/daily_portion_controller.dart';
 import 'package:jariya/features/reader/data/reader_providers.dart';
 import 'package:jariya/features/today/domain/reading_estimate.dart';
-import 'package:jariya/features/daily_portion/domain/daily_portion_controller.dart';
 
 /// 'about 1 minute' / 'about N minutes'.
 String estimateLabel(int minutes) => 'about $minutes ${minutes == 1 ? 'minute' : 'minutes'}';

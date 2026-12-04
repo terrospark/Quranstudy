@@ -2,10 +2,10 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jariya/core/dates.dart';
 import 'package:jariya/features/account/domain/account_state.dart';
-import 'package:jariya/features/family/domain/family_providers.dart';
-import 'package:jariya/features/daily_portion/data/reminders.dart';
 import 'package:jariya/features/daily_portion/data/daily_portion_repository.dart';
+import 'package:jariya/features/daily_portion/data/reminders.dart';
 import 'package:jariya/features/daily_portion/domain/daily_portion_models.dart';
+import 'package:jariya/features/family/domain/family_providers.dart';
 
 final clockProvider = Provider<Clock>((_) => DateTime.now);
 
@@ -70,7 +70,9 @@ class DailyPortionController extends AsyncNotifier<DailyPortionState?> {
     final id = _learnerId;
     final current = state.value;
     if (id == null || current?.settings == null) return;
-    final next = await ref.read(dailyPortionRepositoryProvider).log(id, _today, amount, current!.settings!);
+    final next = await ref
+        .read(dailyPortionRepositoryProvider)
+        .log(id, _today, amount, current!.settings!);
     // The log response has no portion; logging does not change it, so keep the one we have.
     state = AsyncData(
       DailyPortionState(
@@ -124,16 +126,17 @@ class DailyPortionController extends AsyncNotifier<DailyPortionState?> {
   }
 }
 
-final dailyPortionControllerProvider = AsyncNotifierProvider<DailyPortionController, DailyPortionState?>(
-  DailyPortionController.new,
-);
+final dailyPortionControllerProvider =
+    AsyncNotifierProvider<DailyPortionController, DailyPortionState?>(DailyPortionController.new);
 
 /// Completed days over the last 5 weeks, for the calendar strip.
 final dailyPortionHistoryProvider = FutureProvider<Map<String, bool>>((ref) async {
   final learner = ref.watch(activeLearnerProvider);
   // Refresh after logging or completing the day, not on every optimistic done tap.
   ref.watch(
-    dailyPortionControllerProvider.select((s) => (s.value?.today.amountDone, s.value?.today.completed)),
+    dailyPortionControllerProvider.select(
+      (s) => (s.value?.today.amountDone, s.value?.today.completed),
+    ),
   );
   if (learner == null) return {};
   final today = ref.read(clockProvider)();

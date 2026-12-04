@@ -2,11 +2,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jariya/core/dates.dart';
 import 'package:jariya/core/network/api_client.dart';
 import 'package:jariya/core/providers.dart';
+import 'package:jariya/features/daily_portion/domain/daily_portion_controller.dart';
 import 'package:jariya/features/reader/data/content_repository.dart';
 import 'package:jariya/features/reader/data/reader_providers.dart';
 import 'package:jariya/features/reader/domain/display_text.dart';
 import 'package:jariya/features/reader/domain/reader_settings.dart';
-import 'package:jariya/features/daily_portion/domain/daily_portion_controller.dart';
 
 abstract class ReflectionRepository {
   /// The few ayahs set for [date] (same surah, at most five).

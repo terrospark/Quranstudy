@@ -12,258 +12,266 @@ const fakeMeta: QuranMeta = {
   pageOf: async () => 1,
 };
 
-describe.skipIf(!TEST_DATABASE_URL)('dailyPortion, streaks and memorization (Postgres + RLS)', () => {
-  let t: Awaited<ReturnType<typeof createTestDb>>;
-  let app: FastifyInstance;
-  let learnerId: string;
-  // 2026-11-07 12:00 in Lagos (UTC+1)
-  const clock = new Date('2026-11-07T11:00:00Z');
+describe.skipIf(!TEST_DATABASE_URL)(
+  'dailyPortion, streaks and memorization (Postgres + RLS)',
+  () => {
+    let t: Awaited<ReturnType<typeof createTestDb>>;
+    let app: FastifyInstance;
+    let learnerId: string;
+    // 2026-11-07 12:00 in Lagos (UTC+1)
+    const clock = new Date('2026-11-07T11:00:00Z');
 
-  beforeAll(async () => {
-    t = await createTestDb();
-    await createAuthUsers(t.url, [USER_A, USER_B]);
-    ({ app } = await buildUserDataApp(t.db, { now: () => clock, meta: fakeMeta }));
-    for (const u of [USER_A, USER_B]) {
-      await app.inject({
+    beforeAll(async () => {
+      t = await createTestDb();
+      await createAuthUsers(t.url, [USER_A, USER_B]);
+      ({ app } = await buildUserDataApp(t.db, { now: () => clock, meta: fakeMeta }));
+      for (const u of [USER_A, USER_B]) {
+        await app.inject({
+          method: 'POST',
+          url: '/v1/me',
+          headers: auth(u),
+          payload: { role: 'learner', adult_attested: true },
+        });
+      }
+      const res = await app.inject({
         method: 'POST',
-        url: '/v1/me',
-        headers: auth(u),
-        payload: { role: 'learner', adult_attested: true },
+        url: '/v1/learners',
+        headers: auth(USER_A),
+        payload: {
+          kind: 'self',
+          nickname: 'Hafiz in training',
+          age_band: '18_plus',
+          level: 'memorizing',
+          goal: 'memorize',
+        },
       });
-    }
-    const res = await app.inject({
-      method: 'POST',
-      url: '/v1/learners',
-      headers: auth(USER_A),
-      payload: {
-        kind: 'self',
-        nickname: 'Hafiz in training',
-        age_band: '18_plus',
-        level: 'memorizing',
-        goal: 'memorize',
-      },
+      learnerId = res.json().learner.id;
     });
-    learnerId = res.json().learner.id;
-  });
-  afterAll(async () => {
-    await app?.close();
-    await t?.drop();
-  });
-
-  const call = (
-    method: 'GET' | 'PUT' | 'POST' | 'DELETE',
-    url: string,
-    payload?: object,
-    user = USER_A,
-  ) =>
-    app.inject({
-      method,
-      url: `/v1/learners/${learnerId}${url}`,
-      headers: auth(user),
-      ...(payload ? { payload } : {}),
+    afterAll(async () => {
+      await app?.close();
+      await t?.drop();
     });
 
-  it('requires a daily portion before logging', async () => {
-    expect((await call('POST', '/daily-portion/log', { amount: 5 })).statusCode).toBe(409);
-  });
-
-  it('saves daily portion settings', async () => {
-    const res = await call('PUT', '/daily-portion', {
-      unit: 'ayahs',
-      amount: 10,
-      reminder_time: '05:30',
-      timezone: 'Africa/Lagos',
-    });
-    expect(res.statusCode).toBe(200);
-    expect(res.json().settings).toMatchObject({
-      unit: 'ayahs',
-      amount: 10,
-      reminder_time: '05:30',
-    });
-    expect(
-      (await call('PUT', '/daily-portion', { unit: 'ayahs', amount: 10, timezone: 'Mars/Base' })).statusCode,
-    ).toBe(400);
-  });
-
-  it('logs progress, completes the day and builds a forgiving streak', async () => {
-    let res = await call('POST', '/daily-portion/log', { date: '2026-11-05', amount: 10 });
-    expect(res.json().today).toMatchObject({ amount_done: 10, completed: true });
-    // 2026-11-06 missed (forgiven)
-    res = await call('POST', '/daily-portion/log', { date: '2026-11-07', amount: 4 });
-    expect(res.json().today).toMatchObject({ amount_done: 4, completed: false });
-    res = await call('POST', '/daily-portion/log', { date: '2026-11-07', amount: 6 });
-    expect(res.json().today).toMatchObject({ amount_done: 10, completed: true });
-    expect(res.json().streak).toMatchObject({ current: 2, graceUsedOn: '2026-11-06' });
-
-    const dailyPortion = (await call('GET', '/daily-portion?date=2026-11-07')).json();
-    expect(dailyPortion.today.completed).toBe(true);
-    expect(dailyPortion.streak.current).toBe(2);
-
-    const hist = (await call('GET', '/daily-portion/history?from=2026-11-01&to=2026-11-07')).json();
-    expect(hist.days.map((d: { date: string }) => d.date)).toEqual(['2026-11-05', '2026-11-07']);
-  });
-
-  it('rejects dates far from today', async () => {
-    expect((await call('POST', '/daily-portion/log', { date: '2026-10-01', amount: 1 })).statusCode).toBe(
-      400,
-    );
-  });
-
-  it('marks ayahs and schedules memorized ones for review', async () => {
-    const res = await call('POST', '/hifz', {
-      status: 'memorized',
-      date: '2026-11-07',
-      items: [
-        { verse_key: '112:1', juz: 30 },
-        { verse_key: '112:2', juz: 30 },
-      ],
-    });
-    expect(res.json().updated).toBe(2);
-    await call('POST', '/hifz', {
-      status: 'learning',
-      date: '2026-11-07',
-      items: [{ verse_key: '112:3', juz: 30 }],
-    });
-    const list = (await call('GET', '/hifz?chapter=112')).json().ayahs;
-    expect(list).toHaveLength(3);
-
-    expect((await call('GET', '/hifz/due?date=2026-11-07')).json().due).toHaveLength(0);
-    const due = (await call('GET', '/hifz/due?date=2026-11-08')).json().due;
-    expect(due.map((d: { verse_key: string }) => d.verse_key)).toEqual(['112:1', '112:2']);
-  });
-
-  it('reviews move the next date out', async () => {
-    const res = await call('POST', '/hifz/112:1/review', { result: 'good', date: '2026-11-08' });
-    expect(res.json()).toMatchObject({ box: 2, next_review_on: '2026-11-11' });
-    const hard = await call('POST', '/hifz/112:3/review', { result: 'good', date: '2026-11-08' });
-    expect(hard.statusCode).toBe(404); // only memorized ayahs are reviewed
-  });
-
-  it('reports when an ayah was last reviewed', async () => {
-    const list = (await call('GET', '/hifz?chapter=112')).json().ayahs as {
-      verse_key: string;
-      last_reviewed_at: string | null;
-    }[];
-    const byKey = Object.fromEntries(list.map((a) => [a.verse_key, a.last_reviewed_at]));
-    expect(byKey['112:1']).toMatch(/^\d{4}-\d{2}-\d{2}T/);
-    expect(byKey['112:2']).toBeNull();
-  });
-
-  it('summarises progress by surah and juz', async () => {
-    const s = (await call('GET', '/hifz/summary')).json();
-    expect(s.chapters).toEqual([
-      {
-        chapter: 112,
-        learning: 1,
-        memorized: 2,
-        last_reviewed_at: expect.stringMatching(/^\d{4}-/),
-      },
-    ]);
-    expect(s.juzs).toEqual([{ juz: 30, learning: 1, memorized: 2 }]);
-  });
-
-  it('validates verse keys', async () => {
-    const res = await call('POST', '/hifz', {
-      status: 'learning',
-      items: [{ verse_key: '115:1', juz: 30 }],
-    });
-    expect(res.statusCode).toBe(400);
-  });
-
-  it('sets, reads and clears a memorization target', async () => {
-    expect((await call('GET', '/hifz/target')).json()).toEqual({ target: null });
-    const put = await call('PUT', '/hifz/target', { scope: 'juz', juz: 30, weekly_pace: 2 });
-    expect(put.statusCode).toBe(200);
-    const got = (await call('GET', '/hifz/target')).json();
-    expect(got.target).toEqual({
-      scope: 'juz',
-      juz: 30,
-      from_chapter: null,
-      to_chapter: null,
-      weekly_pace: 2,
-    });
-    // fake meta: juz 30 = surahs 78..114 at 5 ayat each
-    expect(got.progress).toEqual({
-      total: 185,
-      memorized: 2,
-      this_week: 2,
-      pace_status: 'on_pace',
-    });
-    expect((await call('DELETE', '/hifz/target')).statusCode).toBe(204);
-    expect((await call('GET', '/hifz/target')).json()).toEqual({ target: null });
-  });
-
-  describe('this_week counts only newly memorized ayat', () => {
-    const post = (status: string) =>
-      call('POST', '/hifz', {
-        status,
-        date: '2026-11-07',
-        items: [{ verse_key: '114:1', juz: 30 }],
+    const call = (
+      method: 'GET' | 'PUT' | 'POST' | 'DELETE',
+      url: string,
+      payload?: object,
+      user = USER_A,
+    ) =>
+      app.inject({
+        method,
+        url: `/v1/learners/${learnerId}${url}`,
+        headers: auth(user),
+        ...(payload ? { payload } : {}),
       });
-    const thisWeek = async () =>
-      (await call('GET', '/hifz/target')).json().progress.this_week as number;
-    const backdate = async () => {
-      const c = new pg.Client({ connectionString: t.url });
-      await c.connect();
-      await c.query(
-        "update ayah_progress set memorized_at = now() - interval '30 days' where verse_key = '114:1'",
-      );
-      await c.end();
-    };
 
-    it('ignores reviews and re-posts, counts a fresh memorization', async () => {
-      await call('PUT', '/hifz/target', {
-        scope: 'surahs',
-        from_chapter: 114,
-        to_chapter: 114,
-        weekly_pace: 1,
+    it('requires a daily portion before logging', async () => {
+      expect((await call('POST', '/daily-portion/log', { amount: 5 })).statusCode).toBe(409);
+    });
+
+    it('saves daily portion settings', async () => {
+      const res = await call('PUT', '/daily-portion', {
+        unit: 'ayahs',
+        amount: 10,
+        reminder_time: '05:30',
+        timezone: 'Africa/Lagos',
       });
-      await post('memorized');
-      expect(await thisWeek()).toBe(1);
-      await backdate();
-      expect(await thisWeek()).toBe(0);
+      expect(res.statusCode).toBe(200);
+      expect(res.json().settings).toMatchObject({
+        unit: 'ayahs',
+        amount: 10,
+        reminder_time: '05:30',
+      });
       expect(
-        (await call('POST', '/hifz/114:1/review', { result: 'good', date: '2026-11-08' }))
+        (await call('PUT', '/daily-portion', { unit: 'ayahs', amount: 10, timezone: 'Mars/Base' }))
           .statusCode,
-      ).toBe(200);
-      expect(await thisWeek()).toBe(0);
-      await post('memorized');
-      const g = (await call('GET', '/hifz/target')).json();
-      expect(g.progress).toMatchObject({ this_week: 0, pace_status: 'behind' });
-      await post('learning');
-      await post('memorized');
-      expect(await thisWeek()).toBe(1);
-      await call('DELETE', '/hifz/target');
+      ).toBe(400);
     });
-  });
 
-  it.each([
-    ['from after to', { scope: 'surahs', from_chapter: 80, to_chapter: 70 }],
-    ['juz 31', { scope: 'juz', juz: 31 }],
-    ['pace 0', { scope: 'juz', juz: 1, weekly_pace: 0 }],
-    ['chapters on a juz target', { scope: 'juz', juz: 1, from_chapter: 1 }],
-    ['unknown field', { scope: 'juz', juz: 1, extra: 1 }],
-  ])('rejects an invalid target: %s', async (_n, payload) => {
-    expect((await call('PUT', '/hifz/target', payload)).statusCode).toBe(400);
-  });
+    it('logs progress, completes the day and builds a forgiving streak', async () => {
+      let res = await call('POST', '/daily-portion/log', { date: '2026-11-05', amount: 10 });
+      expect(res.json().today).toMatchObject({ amount_done: 10, completed: true });
+      // 2026-11-06 missed (forgiven)
+      res = await call('POST', '/daily-portion/log', { date: '2026-11-07', amount: 4 });
+      expect(res.json().today).toMatchObject({ amount_done: 4, completed: false });
+      res = await call('POST', '/daily-portion/log', { date: '2026-11-07', amount: 6 });
+      expect(res.json().today).toMatchObject({ amount_done: 10, completed: true });
+      expect(res.json().streak).toMatchObject({ current: 2, graceUsedOn: '2026-11-06' });
 
-  it("another user cannot set or read this learner's target", async () => {
-    expect((await call('PUT', '/hifz/target', { scope: 'juz', juz: 1 }, USER_B)).statusCode).toBe(
-      404,
-    );
-    expect((await call('GET', '/hifz/target', undefined, USER_B)).statusCode).toBe(404);
-    expect((await call('DELETE', '/hifz/target', undefined, USER_B)).statusCode).toBe(404);
-  });
+      const dailyPortion = (await call('GET', '/daily-portion?date=2026-11-07')).json();
+      expect(dailyPortion.today.completed).toBe(true);
+      expect(dailyPortion.streak.current).toBe(2);
 
-  it("another user cannot read or change this learner's progress", async () => {
-    expect((await call('GET', '/daily-portion', undefined, USER_B)).statusCode).toBe(404);
-    expect((await call('GET', '/hifz/summary', undefined, USER_B)).statusCode).toBe(404);
-    const res = await call(
-      'POST',
-      '/hifz',
-      { status: 'new', items: [{ verse_key: '112:1', juz: 30 }] },
-      USER_B,
-    );
-    expect(res.statusCode).toBe(404);
-  });
-});
+      const hist = (
+        await call('GET', '/daily-portion/history?from=2026-11-01&to=2026-11-07')
+      ).json();
+      expect(hist.days.map((d: { date: string }) => d.date)).toEqual(['2026-11-05', '2026-11-07']);
+    });
+
+    it('rejects dates far from today', async () => {
+      expect(
+        (await call('POST', '/daily-portion/log', { date: '2026-10-01', amount: 1 })).statusCode,
+      ).toBe(400);
+    });
+
+    it('marks ayahs and schedules memorized ones for review', async () => {
+      const res = await call('POST', '/hifz', {
+        status: 'memorized',
+        date: '2026-11-07',
+        items: [
+          { verse_key: '112:1', juz: 30 },
+          { verse_key: '112:2', juz: 30 },
+        ],
+      });
+      expect(res.json().updated).toBe(2);
+      await call('POST', '/hifz', {
+        status: 'learning',
+        date: '2026-11-07',
+        items: [{ verse_key: '112:3', juz: 30 }],
+      });
+      const list = (await call('GET', '/hifz?chapter=112')).json().ayahs;
+      expect(list).toHaveLength(3);
+
+      expect((await call('GET', '/hifz/due?date=2026-11-07')).json().due).toHaveLength(0);
+      const due = (await call('GET', '/hifz/due?date=2026-11-08')).json().due;
+      expect(due.map((d: { verse_key: string }) => d.verse_key)).toEqual(['112:1', '112:2']);
+    });
+
+    it('reviews move the next date out', async () => {
+      const res = await call('POST', '/hifz/112:1/review', { result: 'good', date: '2026-11-08' });
+      expect(res.json()).toMatchObject({ box: 2, next_review_on: '2026-11-11' });
+      const hard = await call('POST', '/hifz/112:3/review', { result: 'good', date: '2026-11-08' });
+      expect(hard.statusCode).toBe(404); // only memorized ayahs are reviewed
+    });
+
+    it('reports when an ayah was last reviewed', async () => {
+      const list = (await call('GET', '/hifz?chapter=112')).json().ayahs as {
+        verse_key: string;
+        last_reviewed_at: string | null;
+      }[];
+      const byKey = Object.fromEntries(list.map((a) => [a.verse_key, a.last_reviewed_at]));
+      expect(byKey['112:1']).toMatch(/^\d{4}-\d{2}-\d{2}T/);
+      expect(byKey['112:2']).toBeNull();
+    });
+
+    it('summarises progress by surah and juz', async () => {
+      const s = (await call('GET', '/hifz/summary')).json();
+      expect(s.chapters).toEqual([
+        {
+          chapter: 112,
+          learning: 1,
+          memorized: 2,
+          last_reviewed_at: expect.stringMatching(/^\d{4}-/),
+        },
+      ]);
+      expect(s.juzs).toEqual([{ juz: 30, learning: 1, memorized: 2 }]);
+    });
+
+    it('validates verse keys', async () => {
+      const res = await call('POST', '/hifz', {
+        status: 'learning',
+        items: [{ verse_key: '115:1', juz: 30 }],
+      });
+      expect(res.statusCode).toBe(400);
+    });
+
+    it('sets, reads and clears a memorization target', async () => {
+      expect((await call('GET', '/hifz/target')).json()).toEqual({ target: null });
+      const put = await call('PUT', '/hifz/target', { scope: 'juz', juz: 30, weekly_pace: 2 });
+      expect(put.statusCode).toBe(200);
+      const got = (await call('GET', '/hifz/target')).json();
+      expect(got.target).toEqual({
+        scope: 'juz',
+        juz: 30,
+        from_chapter: null,
+        to_chapter: null,
+        weekly_pace: 2,
+      });
+      // fake meta: juz 30 = surahs 78..114 at 5 ayat each
+      expect(got.progress).toEqual({
+        total: 185,
+        memorized: 2,
+        this_week: 2,
+        pace_status: 'on_pace',
+      });
+      expect((await call('DELETE', '/hifz/target')).statusCode).toBe(204);
+      expect((await call('GET', '/hifz/target')).json()).toEqual({ target: null });
+    });
+
+    describe('this_week counts only newly memorized ayat', () => {
+      const post = (status: string) =>
+        call('POST', '/hifz', {
+          status,
+          date: '2026-11-07',
+          items: [{ verse_key: '114:1', juz: 30 }],
+        });
+      const thisWeek = async () =>
+        (await call('GET', '/hifz/target')).json().progress.this_week as number;
+      const backdate = async () => {
+        const c = new pg.Client({ connectionString: t.url });
+        await c.connect();
+        await c.query(
+          // Relative to the app's fixed clock, not the database's real now().
+          "update ayah_progress set memorized_at = $1::timestamptz - interval '30 days' where verse_key = '114:1'",
+          [clock],
+        );
+        await c.end();
+      };
+
+      it('ignores reviews and re-posts, counts a fresh memorization', async () => {
+        await call('PUT', '/hifz/target', {
+          scope: 'surahs',
+          from_chapter: 114,
+          to_chapter: 114,
+          weekly_pace: 1,
+        });
+        await post('memorized');
+        expect(await thisWeek()).toBe(1);
+        await backdate();
+        expect(await thisWeek()).toBe(0);
+        expect(
+          (await call('POST', '/hifz/114:1/review', { result: 'good', date: '2026-11-08' }))
+            .statusCode,
+        ).toBe(200);
+        expect(await thisWeek()).toBe(0);
+        await post('memorized');
+        const g = (await call('GET', '/hifz/target')).json();
+        expect(g.progress).toMatchObject({ this_week: 0, pace_status: 'behind' });
+        await post('learning');
+        await post('memorized');
+        expect(await thisWeek()).toBe(1);
+        await call('DELETE', '/hifz/target');
+      });
+    });
+
+    it.each([
+      ['from after to', { scope: 'surahs', from_chapter: 80, to_chapter: 70 }],
+      ['juz 31', { scope: 'juz', juz: 31 }],
+      ['pace 0', { scope: 'juz', juz: 1, weekly_pace: 0 }],
+      ['chapters on a juz target', { scope: 'juz', juz: 1, from_chapter: 1 }],
+      ['unknown field', { scope: 'juz', juz: 1, extra: 1 }],
+    ])('rejects an invalid target: %s', async (_n, payload) => {
+      expect((await call('PUT', '/hifz/target', payload)).statusCode).toBe(400);
+    });
+
+    it("another user cannot set or read this learner's target", async () => {
+      expect((await call('PUT', '/hifz/target', { scope: 'juz', juz: 1 }, USER_B)).statusCode).toBe(
+        404,
+      );
+      expect((await call('GET', '/hifz/target', undefined, USER_B)).statusCode).toBe(404);
+      expect((await call('DELETE', '/hifz/target', undefined, USER_B)).statusCode).toBe(404);
+    });
+
+    it("another user cannot read or change this learner's progress", async () => {
+      expect((await call('GET', '/daily-portion', undefined, USER_B)).statusCode).toBe(404);
+      expect((await call('GET', '/hifz/summary', undefined, USER_B)).statusCode).toBe(404);
+      const res = await call(
+        'POST',
+        '/hifz',
+        { status: 'new', items: [{ verse_key: '112:1', juz: 30 }] },
+        USER_B,
+      );
+      expect(res.statusCode).toBe(404);
+    });
+  },
+);

@@ -24,7 +24,13 @@ describe.skipIf(!TEST_DATABASE_URL)('offline replay idempotency (Postgres + RLS)
       method: 'POST',
       url: '/v1/learners',
       headers: auth(USER_A),
-      payload: { kind: 'self', nickname: 'Reader', age_band: '18_plus', level: 'memorizing', goal: 'memorize' },
+      payload: {
+        kind: 'self',
+        nickname: 'Reader',
+        age_band: '18_plus',
+        level: 'memorizing',
+        goal: 'memorize',
+      },
     });
     current = res.json().learner.id as string;
     return current;
@@ -46,13 +52,26 @@ describe.skipIf(!TEST_DATABASE_URL)('offline replay idempotency (Postgres + RLS)
     await t?.drop();
   });
 
-  const call = (id: string, method: 'GET' | 'PUT' | 'POST' | 'PATCH', url: string, payload?: object) =>
-    app.inject({ method, url: `/v1/learners/${id}${url}`, headers: auth(USER_A), ...(payload ? { payload } : {}) });
+  const call = (
+    id: string,
+    method: 'GET' | 'PUT' | 'POST' | 'PATCH',
+    url: string,
+    payload?: object,
+  ) =>
+    app.inject({
+      method,
+      url: `/v1/learners/${id}${url}`,
+      headers: auth(USER_A),
+      ...(payload ? { payload } : {}),
+    });
 
   const dbCount = async (table: string, where: string, params: unknown[]) => {
-    const { rows } = await t.db.asService((q) => q.query<{ n: number }>(
-      `select count(*)::int as n from public.${table} where ${where}`, params,
-    ));
+    const { rows } = await t.db.asService((q) =>
+      q.query<{ n: number }>(
+        `select count(*)::int as n from public.${table} where ${where}`,
+        params,
+      ),
+    );
     return rows[0]!.n;
   };
 
@@ -67,9 +86,12 @@ describe.skipIf(!TEST_DATABASE_URL)('offline replay idempotency (Postgres + RLS)
     expect(replay.statusCode).toBe(200);
     expect(replay.json()).toEqual(first.json()); // stored result, no second increment
 
-    const { rows } = await t.db.asService((q) => q.query<{ seconds: number }>(
-      `select seconds from reading_time where learner_id = $1 and local_date = $2`, [id, D],
-    ));
+    const { rows } = await t.db.asService((q) =>
+      q.query<{ seconds: number }>(
+        `select seconds from reading_time where learner_id = $1 and local_date = $2`,
+        [id, D],
+      ),
+    );
     expect(rows[0]!.seconds).toBe(60);
   });
 
@@ -83,19 +105,24 @@ describe.skipIf(!TEST_DATABASE_URL)('offline replay idempotency (Postgres + RLS)
     expect(replay.statusCode).toBe(200);
     expect(replay.json()).toEqual(first.json());
 
-    const { rows } = await t.db.asService((q) => q.query<{ amount_done: number }>(
-      `select amount_done from daily_portion_days where learner_id = $1 and local_date = $2`, [id, D],
-    ));
+    const { rows } = await t.db.asService((q) =>
+      q.query<{ amount_done: number }>(
+        `select amount_done from daily_portion_days where learner_id = $1 and local_date = $2`,
+        [id, D],
+      ),
+    );
     expect(rows[0]!.amount_done).toBe(5);
   });
 
   it('vocab exposure: replay does not increment exposure_count twice', async () => {
     const id = await newLearner();
     // Seed a quran_words row so the lemma is known (location is a validated pattern).
-    await t.db.asService((q) => q.query(
-      `insert into quran_words (location, chapter, verse, position, lemma, pos, form_label)
+    await t.db.asService((q) =>
+      q.query(
+        `insert into quran_words (location, chapter, verse, position, lemma, pos, form_label)
        values ('2:6:3', 2, 6, 3, 'ٱللَّه', 'N', 'noun') on conflict do nothing`,
-    ));
+      ),
+    );
     const req = { location: '2:6:3', revealed: false, request_id: rid(3) };
     const first = await call(id, 'POST', '/vocab/records/ٱللَّه/exposure', req);
     expect(first.statusCode).toBe(200);
@@ -103,21 +130,25 @@ describe.skipIf(!TEST_DATABASE_URL)('offline replay idempotency (Postgres + RLS)
     expect(replay.statusCode).toBe(200);
     expect(replay.json()).toEqual(first.json());
 
-    const { rows } = await t.db.asService((q) => q.query<{ exposure_count: number }>(
-      `select exposure_count from contextual_assessments where learner_id = $1 and lemma = $2 and location = $3`,
-      [id, 'ٱللَّه', '2:6:3'],
-    ));
+    const { rows } = await t.db.asService((q) =>
+      q.query<{ exposure_count: number }>(
+        `select exposure_count from contextual_assessments where learner_id = $1 and lemma = $2 and location = $3`,
+        [id, 'ٱللَّه', '2:6:3'],
+      ),
+    );
     expect(rows[0]!.exposure_count).toBe(1);
   });
 
   it('hifz review: replay does not advance the memorization box twice', async () => {
     const id = await newLearner();
     // Mark an ayah memorized directly.
-    await t.db.asService((q) => q.query(
-      `insert into ayah_progress (learner_id, verse_key, chapter, juz, status, box)
+    await t.db.asService((q) =>
+      q.query(
+        `insert into ayah_progress (learner_id, verse_key, chapter, juz, status, box)
        values ($1, '2:1', 2, 1, 'memorized', 0) on conflict (learner_id, verse_key) do update set status='memorized', box=0`,
-      [id],
-    ));
+        [id],
+      ),
+    );
     const req = { result: 'good', date: D, request_id: rid(4) };
     const first = await call(id, 'POST', '/hifz/2:1/review', req);
     expect(first.statusCode).toBe(200);
@@ -125,9 +156,12 @@ describe.skipIf(!TEST_DATABASE_URL)('offline replay idempotency (Postgres + RLS)
     expect(replay.statusCode).toBe(200);
     expect(replay.json()).toEqual(first.json());
 
-    const { rows } = await t.db.asService((q) => q.query<{ box: number }>(
-      `select box from ayah_progress where learner_id = $1 and verse_key = '2:1'`, [id],
-    ));
+    const { rows } = await t.db.asService((q) =>
+      q.query<{ box: number }>(
+        `select box from ayah_progress where learner_id = $1 and verse_key = '2:1'`,
+        [id],
+      ),
+    );
     // A single 'good' review advances exactly one box; a replay must not advance again.
     expect(rows[0]!.box).toBe(first.json().box);
   });
@@ -147,12 +181,17 @@ describe.skipIf(!TEST_DATABASE_URL)('offline replay idempotency (Postgres + RLS)
     expect(replay.statusCode).toBe(200);
     expect(replay.json()).toEqual(first.json());
 
-    const { rows } = await t.db.asService((q) => q.query<{ completed_at: string | null }>(
-      `select completed_at from plan_activities where id = $1`, [activity.id],
-    ));
+    const { rows } = await t.db.asService((q) =>
+      q.query<{ completed_at: string | null }>(
+        `select completed_at from plan_activities where id = $1`,
+        [activity.id],
+      ),
+    );
     expect(rows[0]!.completed_at).not.toBeNull();
     // One replay ledger row per endpoint/request.
-    expect(await dbCount('offline_replay_events', 'learner_id = $1', [id])).toBeGreaterThanOrEqual(1);
+    expect(await dbCount('offline_replay_events', 'learner_id = $1', [id])).toBeGreaterThanOrEqual(
+      1,
+    );
   });
 
   it('each distinct request_id is a distinct action (no cross-action suppression)', async () => {

@@ -170,9 +170,13 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     deps.grammarCorpus ??
       (corpusDb ? createCorpusItemSource(corpusDb, app.log) : { get: async () => [] }),
   );
-  await app.register(async (scope) => grammarPublicRoutes(scope, grammar, corpusDb ?? undefined), { prefix: '/v1' });
+  await app.register(async (scope) => grammarPublicRoutes(scope, grammar, corpusDb ?? undefined), {
+    prefix: '/v1',
+  });
   const quranLessons = loadQuranLessons();
-  await app.register(async (scope) => quranLessonsPublicRoutes(scope, quranLessons), { prefix: '/v1' });
+  await app.register(async (scope) => quranLessonsPublicRoutes(scope, quranLessons), {
+    prefix: '/v1',
+  });
 
   const reflections = deps.reflections ?? loadReflections();
   await app.register(async (scope) => publicReflectionRoutes(scope, reflections), {
@@ -207,7 +211,11 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
           grammar,
         });
         await lessonProgressRoutes(scope, { db: userData.db, catalog });
-        await quranLessonsLearnerRoutes(scope, { db: userData.db, curriculum: quranLessons, grammar });
+        await quranLessonsLearnerRoutes(scope, {
+          db: userData.db,
+          curriculum: quranLessons,
+          grammar,
+        });
       },
       { prefix: '/v1' },
     );

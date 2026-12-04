@@ -26,8 +26,18 @@ describe('buildPlaygroundQuestions', () => {
       2,
     );
     expect(questions.length).toBeGreaterThanOrEqual(4);
-    expect(questions.some((q) => q.prompt.includes('Nahw case') && q.options[q.answer] === 'Rafʿ (Nominative)')).toBe(true);
-    expect(questions.some((q) => q.prompt.includes('3-letter root') && q.options[q.answer] === 'ح م د')).toBe(true);
-    expect(questions.some((q) => q.prompt.includes('Nahw case') && q.options[q.answer] === 'Jarr (Genitive)')).toBe(true);
+    expect(
+      questions.some(
+        (q) => q.prompt.includes('Nahw case') && q.options[q.answer] === 'Rafʿ (Nominative)',
+      ),
+    ).toBe(true);
+    expect(
+      questions.some((q) => q.prompt.includes('3-letter root') && q.options[q.answer] === 'ح م د'),
+    ).toBe(true);
+    expect(
+      questions.some(
+        (q) => q.prompt.includes('Nahw case') && q.options[q.answer] === 'Jarr (Genitive)',
+      ),
+    ).toBe(true);
   });
 });

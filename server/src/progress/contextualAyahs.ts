@@ -88,8 +88,10 @@ export function selectContextualAyahs(
     const near = chapterOf(opts.nearVerseKey);
     return Math.abs(chapterOf(a.verseKey) - near) - Math.abs(chapterOf(b.verseKey) - near);
   };
-  const byMatches = (set: ReadonlySet<string>) => (a: Grouped, b: Grouped): number =>
-    matches(b, set) - matches(a, set) || proximity(a, b) || byKey(a, b);
+  const byMatches =
+    (set: ReadonlySet<string>) =>
+    (a: Grouped, b: Grouped): number =>
+      matches(b, set) - matches(a, set) || proximity(a, b) || byKey(a, b);
 
   // Tier 1 — due for contextual reinforcement.
   groups

@@ -17,7 +17,7 @@ const letters = z.string().regex(/^[ء-يٱ]{2,6}$/, 'must be 2 to 6 Arabic lett
 // The corpus uses a few Buckwalter orthography marks in converted lemma strings.
 const lemma = z
   .string()
-  .regex(/^[ء-يٱ\u064B-\u065F\u0670\[\]@.,]{1,80}$/, 'must be an Arabic lemma');
+  .regex(/^[\u064B-\u065F\u0670\u0621-\u064A\u0671[\]@.,]{1,80}$/, 'must be an Arabic lemma');
 
 /** Little words that only make the same meaning look different ("a reward", "their reward"). */
 const LEADING = new Set(
@@ -184,7 +184,8 @@ export async function rootsRoutes(app: FastifyInstance, deps: { db: Db }) {
         siblings,
       };
     });
-    if (!data) return reply.status(404).send({ error: { code: 'not_found', message: 'Not found' } });
+    if (!data)
+      return reply.status(404).send({ error: { code: 'not_found', message: 'Not found' } });
     return data;
   });
 
@@ -403,7 +404,8 @@ export async function rootsRoutes(app: FastifyInstance, deps: { db: Db }) {
       );
       return { r, words };
     });
-    if (!data) return reply.status(404).send({ error: { code: 'not_found', message: 'Not found' } });
+    if (!data)
+      return reply.status(404).send({ error: { code: 'not_found', message: 'Not found' } });
     const { r, words } = data;
     const groups = new Map<string, typeof words>();
     for (const w of words) {

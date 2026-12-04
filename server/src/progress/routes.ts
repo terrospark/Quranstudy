@@ -298,7 +298,11 @@ export async function progressRoutes(app: FastifyInstance, deps: ProgressRouteDe
     const b = parseInput(
       app,
       z
-        .object({ verse_key: verseKey, date: localDate.optional(), request_id: z.uuid().optional() })
+        .object({
+          verse_key: verseKey,
+          date: localDate.optional(),
+          request_id: z.uuid().optional(),
+        })
         .strict(),
       req.body,
     );
@@ -363,8 +367,11 @@ export async function progressRoutes(app: FastifyInstance, deps: ProgressRouteDe
           // position may sit mid-page, so compare the start of its page.
           const notAdvanced =
             allDone &&
-            (await portionStartFor(settings.position ?? settings.start_position, settings, meta!)) ===
-              dp.from;
+            (await portionStartFor(
+              settings.position ?? settings.start_position,
+              settings,
+              meta!,
+            )) === dp.from;
           if (notAdvanced) {
             const counts = await meta!.verseCounts();
             await q.query(
@@ -373,7 +380,10 @@ export async function progressRoutes(app: FastifyInstance, deps: ProgressRouteDe
             );
             settings.position = nextPosition(dp.to, counts);
           }
-          return { ...(await dailyPortionView(q, id, settings, today, streak)), new_badges: newBadges };
+          return {
+            ...(await dailyPortionView(q, id, settings, today, streak)),
+            new_badges: newBadges,
+          };
         },
       });
       return value;

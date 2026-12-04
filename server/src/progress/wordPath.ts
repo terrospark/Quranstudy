@@ -155,8 +155,7 @@ const PATH_CATALOG_SQL = `
     from examples e join lemma_stats s using (lemma)
    order by e.lemma`;
 
-const PATH_DENOMINATOR_SQL =
-  `select count(*)::int as total from quran_words where lemma is not null`;
+const PATH_DENOMINATOR_SQL = `select count(*)::int as total from quran_words where lemma is not null`;
 
 function coverageFor(lemmas: PathRow[], denominator: number): number {
   return denominator > 0
@@ -210,11 +209,13 @@ export async function wordPathRoutes(app: FastifyInstance, deps: WordPathRouteDe
     const glosses = new Map(catalogRows.map((row) => [row.lemma, row.gloss]));
     return db.asUser(user.id, async (q) => {
       await ownLearner(q, p.id);
-      const { rows } = await q.query<{
-        lemma: string;
-        example: string | null;
-        due_on: string;
-      } & StoredWordCard>(
+      const { rows } = await q.query<
+        {
+          lemma: string;
+          example: string | null;
+          due_on: string;
+        } & StoredWordCard
+      >(
         `select p.lemma, p.example, to_char(p.due_on, 'YYYY-MM-DD') as due_on,
                 p.stability, p.difficulty, p.fsrs_state, p.scheduled_days, p.reps, p.lapses,
                 p.last_reviewed_at, to_char(p.last_reviewed_on, 'YYYY-MM-DD') as last_reviewed_on
@@ -260,13 +261,15 @@ export async function wordPathRoutes(app: FastifyInstance, deps: WordPathRouteDe
       req.body,
     );
     const today = resolveToday(body.date, undefined);
-    const hasLemma = (await db.asService((q) =>
-      q.query<{ exists: boolean }>(
-        `select exists(select 1 from quran_words
+    const hasLemma = (
+      await db.asService((q) =>
+        q.query<{ exists: boolean }>(
+          `select exists(select 1 from quran_words
           where lemma = $1 and gloss is not null) as exists`,
-        [p.lemma],
-      ),
-    )).rows[0]?.exists;
+          [p.lemma],
+        ),
+      )
+    ).rows[0]?.exists;
     if (!hasLemma) throw app.httpErrors.notFound('This word is not in the path');
     return db.asUser(user.id, async (q) => {
       await ownLearner(q, p.id);
@@ -292,7 +295,9 @@ export async function wordPathRoutes(app: FastifyInstance, deps: WordPathRouteDe
     const qs = parseInput(
       app,
       z.object({
-        stage: z.coerce.number().refine((value) => STAGES.includes(value as (typeof STAGES)[number]))
+        stage: z.coerce
+          .number()
+          .refine((value) => STAGES.includes(value as (typeof STAGES)[number]))
           .default(50),
         cursor: z.coerce.number().int().min(0).optional(),
         limit: z.coerce.number().int().min(1).max(100).default(50),
@@ -305,7 +310,12 @@ export async function wordPathRoutes(app: FastifyInstance, deps: WordPathRouteDe
     const today = resolveToday(qs.date, undefined);
     return db.asUser(user.id, async (q) => {
       await ownLearner(q, p.id);
-      const { rows: settingsRows } = await q.query<{ new_words_per_day: number; max_vocab_reviews: number; max_new_words: number; min_new_words: number }>(
+      const { rows: settingsRows } = await q.query<{
+        new_words_per_day: number;
+        max_vocab_reviews: number;
+        max_new_words: number;
+        min_new_words: number;
+      }>(
         `select coalesce(new_words_per_day, 10)::int as new_words_per_day,
                 coalesce(max_vocab_reviews, 30)::int as max_vocab_reviews,
                 coalesce(max_new_words, 10)::int as max_new_words,
@@ -325,7 +335,11 @@ export async function wordPathRoutes(app: FastifyInstance, deps: WordPathRouteDe
           where learner_id = $1 and due_on <= $2::date`,
         [p.id, today],
       );
-      const newWordsPerDay = calculateNewWordLimit(dueRows[0]?.n ?? 0, config.newWordsPerDay, config);
+      const newWordsPerDay = calculateNewWordLimit(
+        dueRows[0]?.n ?? 0,
+        config.newWordsPerDay,
+        config,
+      );
       const { rows: startedRows } = await q.query<{ started_today: number }>(
         `select count(*)::int as started_today from word_progress
           where learner_id = $1 and started_on = $2::date`,
@@ -343,7 +357,8 @@ export async function wordPathRoutes(app: FastifyInstance, deps: WordPathRouteDe
         const items = rows.slice(0, count);
         const taught = items.every((item) => progress.has(item.lemma));
         const precedingTaught =
-          index === 0 || rows.slice(0, STAGES[index - 1]!).every((item) => progress.has(item.lemma));
+          index === 0 ||
+          rows.slice(0, STAGES[index - 1]!).every((item) => progress.has(item.lemma));
         return {
           count,
           coverage: coverageFor(items, denominator),
@@ -361,7 +376,10 @@ export async function wordPathRoutes(app: FastifyInstance, deps: WordPathRouteDe
         stages,
         total: rows.length,
         stage_total: rankedStage.length,
-        next: selected.unlocked && offset + page.length < rankedStage.length ? offset + page.length : null,
+        next:
+          selected.unlocked && offset + page.length < rankedStage.length
+            ? offset + page.length
+            : null,
         items: page.map((item) => {
           const pr = progress.get(item.lemma);
           const state = isMastered(pr) ? 'mastered' : pr ? 'learning' : 'new';

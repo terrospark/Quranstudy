@@ -9,13 +9,13 @@ import 'package:jariya/core/noor/widgets.dart';
 import 'package:jariya/features/account/data/auth_service.dart';
 import 'package:jariya/features/audio/domain/audio_controller.dart';
 import 'package:jariya/features/audio/domain/word_timing.dart';
+import 'package:jariya/features/daily_portion/domain/daily_portion_models.dart';
 import 'package:jariya/features/hifz/data/hifz_repository.dart';
 import 'package:jariya/features/reader/data/content_repository.dart';
 import 'package:jariya/features/reader/domain/models.dart';
 import 'package:jariya/features/reader/ui/reader_screen.dart';
 import 'package:jariya/features/reader/ui/verse_tile.dart';
 import 'package:jariya/features/reader/ui/word_sheet.dart';
-import 'package:jariya/features/daily_portion/domain/daily_portion_models.dart';
 
 import 'helpers/fakes.dart';
 import 'helpers/test_app.dart';

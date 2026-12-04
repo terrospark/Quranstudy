@@ -8,7 +8,12 @@ import {
   type HabitDay,
 } from '../../src/progress/habit.js';
 
-const day = (date: string, ayahsRead: number, targetMet = false, extra: Partial<HabitDay> = {}): HabitDay => ({
+const day = (
+  date: string,
+  ayahsRead: number,
+  targetMet = false,
+  extra: Partial<HabitDay> = {},
+): HabitDay => ({
   date,
   ayahsRead,
   seconds: ayahsRead * 30,
@@ -65,7 +70,10 @@ describe('calculateHabitMetrics', () => {
   });
 
   it('weekly_consistent is false with fewer than 3 target days', () => {
-    const m = calculateHabitMetrics([day('2026-11-17', 3, true), day('2026-11-18', 3, true)], today);
+    const m = calculateHabitMetrics(
+      [day('2026-11-17', 3, true), day('2026-11-18', 3, true)],
+      today,
+    );
     expect(m.weekly_consistent).toBe(false);
   });
 
@@ -148,8 +156,12 @@ describe('adaptReadingGoal', () => {
 
   it('never lets rest days inflate into an increase (spec 4.4)', () => {
     // Rest days may only block a reduction, never count as achievements for a raise.
-    expect(adaptReadingGoal({ ...base, achievementsLast7: 5, restDaysLast7: 1 }).adjustment).toBe('maintain');
-    expect(adaptReadingGoal({ ...base, achievementsLast7: 0, restDaysLast7: 7 }).adjustment).not.toBe('increase_5');
+    expect(adaptReadingGoal({ ...base, achievementsLast7: 5, restDaysLast7: 1 }).adjustment).toBe(
+      'maintain',
+    );
+    expect(
+      adaptReadingGoal({ ...base, achievementsLast7: 0, restDaysLast7: 7 }).adjustment,
+    ).not.toBe('increase_5');
   });
 
   it('prioritises long inactivity with a manageable restart', () => {
@@ -159,7 +171,9 @@ describe('adaptReadingGoal', () => {
   });
 
   it('never recommends an amount below 1', () => {
-    expect(adaptReadingGoal({ ...base, currentAmount: 1, achievementsLast7: 0 }).recommendedAmount).toBe(1);
+    expect(
+      adaptReadingGoal({ ...base, currentAmount: 1, achievementsLast7: 0 }).recommendedAmount,
+    ).toBe(1);
   });
 });
 

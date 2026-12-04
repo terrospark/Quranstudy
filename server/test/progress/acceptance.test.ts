@@ -102,8 +102,18 @@ describe.skipIf(!TEST_DATABASE_URL)('QHVLE §21 acceptance criteria (Postgres + 
     const id = await newLearner();
     await setGoal(id, 20);
     // Only two qualifying days in the last 7 -> weekly band "struggling_2_3".
-    await call(id, 'POST', '/reading/sessions', session('51111111-1111-4111-8111-111111111111', 20, D));
-    await call(id, 'POST', '/reading/sessions', session('52222222-2222-4222-8222-222222222222', 20, dayBefore(D, 1)));
+    await call(
+      id,
+      'POST',
+      '/reading/sessions',
+      session('51111111-1111-4111-8111-111111111111', 20, D),
+    );
+    await call(
+      id,
+      'POST',
+      '/reading/sessions',
+      session('52222222-2222-4222-8222-222222222222', 20, dayBefore(D, 1)),
+    );
 
     const recalc = (await call(id, 'POST', '/habits/recalculate')).json();
     expect(recalc.recommendation.adjustment).toBe('reduce_10');
@@ -142,13 +152,17 @@ describe.skipIf(!TEST_DATABASE_URL)('QHVLE §21 acceptance criteria (Postgres + 
     const lemma = 'ٱللَّه';
     const location = '2:6:3';
 
-    const first = await call(id, 'POST', `/vocab/records/${encodeURIComponent(lemma)}/exposure`, { location });
+    const first = await call(id, 'POST', `/vocab/records/${encodeURIComponent(lemma)}/exposure`, {
+      location,
+    });
     expect(first.statusCode).toBe(200);
     expect(first.json().context_understanding).toBe('exposed');
     expect(first.json().learning_state_unchanged).toBe(true);
 
     // A second bare encounter keeps the understanding but must count as another exposure.
-    const second = await call(id, 'POST', `/vocab/records/${encodeURIComponent(lemma)}/exposure`, { location });
+    const second = await call(id, 'POST', `/vocab/records/${encodeURIComponent(lemma)}/exposure`, {
+      location,
+    });
     expect(second.statusCode).toBe(200);
     expect(second.json().context_understanding).toBe('exposed');
 
@@ -163,7 +177,9 @@ describe.skipIf(!TEST_DATABASE_URL)('QHVLE §21 acceptance criteria (Postgres + 
     });
 
     // A different occurrence is tracked separately.
-    await call(id, 'POST', `/vocab/records/${encodeURIComponent(lemma)}/exposure`, { location: '2:7:1' });
+    await call(id, 'POST', `/vocab/records/${encodeURIComponent(lemma)}/exposure`, {
+      location: '2:7:1',
+    });
     await t.db.asService(async (q) => {
       const { rows } = await q.query<{ exposure_count: number }>(
         `select exposure_count from contextual_assessments

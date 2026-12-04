@@ -192,11 +192,22 @@ function nominalFeatures(features: string[]): {
 }
 
 const SUBJECT_NAMES: Record<string, string> = {
-  '1S': 'I', '1P': 'we',
-  '2MS': 'you', '2FS': 'you, feminine', '2D': 'you two', '2MD': 'you two', '2FD': 'you two',
-  '2MP': 'you, plural', '2FP': 'you, feminine plural',
-  '3MS': 'he', '3FS': 'she', '3D': 'they two', '3MD': 'they two', '3FD': 'they two',
-  '3MP': 'they', '3FP': 'they, feminine',
+  '1S': 'I',
+  '1P': 'we',
+  '2MS': 'you',
+  '2FS': 'you, feminine',
+  '2D': 'you two',
+  '2MD': 'you two',
+  '2FD': 'you two',
+  '2MP': 'you, plural',
+  '2FP': 'you, feminine plural',
+  '3MS': 'he',
+  '3FS': 'she',
+  '3D': 'they two',
+  '3MD': 'they two',
+  '3FD': 'they two',
+  '3MP': 'they',
+  '3FP': 'they, feminine',
 };
 
 /**

@@ -165,13 +165,18 @@ describe.skipIf(!TEST_DATABASE_URL)('habit engine + reading sessions (Postgres +
   it('does not delete or reset progress after a missed day (recovery only)', async () => {
     const id = await newLearner();
     await setGoal(id, 3);
-    await call(id, 'POST', '/reading/sessions', session('55555555-5555-4555-8555-555555555555', 3, '2026-11-10'));
+    await call(
+      id,
+      'POST',
+      '/reading/sessions',
+      session('55555555-5555-4555-8555-555555555555', 3, '2026-11-10'),
+    );
     const dash = (await call(id, 'GET', '/habits/dashboard?date=2026-11-19')).json();
     expect(dash.metrics.qualifying_days_28).toBe(1);
     expect(dash.recovery.mode).toBe('reassess'); // >7 days -> manageable restart, no deletion
   });
 
-  it('returns 404 for another user\'s learner (RLS)', async () => {
+  it("returns 404 for another user's learner (RLS)", async () => {
     const id = await newLearner();
     await setGoal(id, 3);
     const res = await call(id, 'GET', '/habits/dashboard', undefined, USER_B);

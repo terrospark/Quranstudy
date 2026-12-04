@@ -84,26 +84,59 @@ export function generateExercise(
       return mcq(lemma, distractors, random, type);
     case 'fill_meaning':
       if (!lemma.gloss) return null;
-      return { type, prompt: lemma.arabicText, answer: lemma.gloss, lemma: lemma.lemma, location: lemma.location };
+      return {
+        type,
+        prompt: lemma.arabicText,
+        answer: lemma.gloss,
+        lemma: lemma.lemma,
+        location: lemma.location,
+      };
     case 'root_identification':
       // A same root does NOT imply the same meaning (:1408); we only ever ask for
       // the verified root and stub when it is unknown.
       if (!lemma.root) {
-        return { type, prompt: lemma.arabicText, lemma: lemma.lemma, location: lemma.location, rootUnavailable: true };
+        return {
+          type,
+          prompt: lemma.arabicText,
+          lemma: lemma.lemma,
+          location: lemma.location,
+          rootUnavailable: true,
+        };
       }
-      return { type, prompt: lemma.arabicText, answer: lemma.root, lemma: lemma.lemma, location: lemma.location };
+      return {
+        type,
+        prompt: lemma.arabicText,
+        answer: lemma.root,
+        lemma: lemma.lemma,
+        location: lemma.location,
+      };
     case 'listen_identify':
       // No verified per-word audio exists; QF recitation is per-ayah only.
       return {
-        type, prompt: lemma.arabicText, lemma: lemma.lemma, location: lemma.location,
+        type,
+        prompt: lemma.arabicText,
+        lemma: lemma.lemma,
+        location: lemma.location,
         audioUnavailable: !lemma.audioUrl,
       };
     case 'word_in_ayah':
       // Require a verified ayah passage; never create an artificial example sentence (:367).
       if (!lemma.ayahText) {
-        return { type, prompt: lemma.arabicText, lemma: lemma.lemma, location: lemma.location, contextUnavailable: true };
+        return {
+          type,
+          prompt: lemma.arabicText,
+          lemma: lemma.lemma,
+          location: lemma.location,
+          contextUnavailable: true,
+        };
       }
-      return { type, prompt: lemma.ayahText, answer: lemma.gloss, lemma: lemma.lemma, location: lemma.location };
+      return {
+        type,
+        prompt: lemma.ayahText,
+        answer: lemma.gloss,
+        lemma: lemma.lemma,
+        location: lemma.location,
+      };
     default:
       return null;
   }

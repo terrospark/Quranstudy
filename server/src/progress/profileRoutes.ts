@@ -16,7 +16,12 @@ import { computeStreak } from './streak.js';
 import { juzOf } from './target.js';
 import { loadReflections, reflectionFor } from '../reflections/reflections.js';
 import { getActiveAlgorithmConfig } from './algorithmConfigStore.js';
-import { stageCounts, profileMetrics, type ProfileMetrics, type ProfileVocabulary } from './profile.js';
+import {
+  stageCounts,
+  profileMetrics,
+  type ProfileMetrics,
+  type ProfileVocabulary,
+} from './profile.js';
 
 /** Curated daily reflection references — static content, loaded once (no Quran text produced). */
 const REFLECTIONS = loadReflections();
@@ -30,7 +35,9 @@ export interface ProfileRouteDeps {
 }
 
 const learnerParams = z.object({ id: z.uuid() });
-const localDate = z.string().refine((s: string) => /^\d{4}-\d{2}-\d{2}$/.test(s), 'date must be YYYY-MM-DD');
+const localDate = z
+  .string()
+  .refine((s: string) => /^\d{4}-\d{2}-\d{2}$/.test(s), 'date must be YYYY-MM-DD');
 
 type IdentityRow = {
   id: string;
@@ -159,11 +166,15 @@ export async function profileRoutes(app: FastifyInstance, deps: ProfileRouteDeps
         [id],
       );
       const stages = stageCounts(vocabRows);
-      const avg = (key: 'recognition_score' | 'meaning_score' | 'context_score' | 'retention_score') => {
+      const avg = (
+        key: 'recognition_score' | 'meaning_score' | 'context_score' | 'retention_score',
+      ) => {
         const values = vocabRows
           .map((r) => Number(r[key]))
           .filter((n) => Number.isFinite(n) && n > 0);
-        return values.length ? Math.round((values.reduce((a, b) => a + b, 0) / values.length) * 1000) / 1000 : null;
+        return values.length
+          ? Math.round((values.reduce((a, b) => a + b, 0) / values.length) * 1000) / 1000
+          : null;
       };
       const { rows: legacyRows } = await q.query<{
         mastered: number;
@@ -184,8 +195,12 @@ export async function profileRoutes(app: FastifyInstance, deps: ProfileRouteDeps
       );
       const due = Math.max(legacyRows[0]?.due ?? 0, richDueRows[0]?.due ?? 0);
       const vocabulary: ProfileVocabulary = {
-        introduced: (stages.introduced ?? 0) + (stages.learning ?? 0) + (stages.developing ?? 0) +
-          (stages.established ?? 0) + (stages.mastered ?? 0),
+        introduced:
+          (stages.introduced ?? 0) +
+          (stages.learning ?? 0) +
+          (stages.developing ?? 0) +
+          (stages.established ?? 0) +
+          (stages.mastered ?? 0),
         learning: stages.learning ?? 0,
         establishedMastered: (stages.established ?? 0) + (stages.mastered ?? 0),
         total,
@@ -287,7 +302,9 @@ export async function profileRoutes(app: FastifyInstance, deps: ProfileRouteDeps
 
       // Hifz per-surah / per-juz breakdown and memorization target.
       const { rows: byChapter } = await q.query<{
-        chapter: number; learning: number; memorized: number;
+        chapter: number;
+        learning: number;
+        memorized: number;
       }>(
         `select chapter, count(*) filter (where status = 'learning')::int as learning,
                 count(*) filter (where status = 'memorized')::int as memorized
@@ -301,15 +318,21 @@ export async function profileRoutes(app: FastifyInstance, deps: ProfileRouteDeps
         [id],
       );
       const { rows: targetRows } = await q.query<{
-        scope: 'juz' | 'surahs'; juz: number | null; from_chapter: number | null;
-        to_chapter: number | null; weekly_pace: number | null;
+        scope: 'juz' | 'surahs';
+        juz: number | null;
+        from_chapter: number | null;
+        to_chapter: number | null;
+        weekly_pace: number | null;
       }>(
         `select scope, juz, from_chapter, to_chapter, weekly_pace
            from memorization_targets where learner_id = $1`,
         [id],
       );
       const targetRow = targetRows[0];
-      const { rows: memorizedRows } = await q.query<{ verse_key: string; memorized_at: string | null }>(
+      const { rows: memorizedRows } = await q.query<{
+        verse_key: string;
+        memorized_at: string | null;
+      }>(
         `select verse_key, memorized_at::text from ayah_progress
           where learner_id = $1 and status = 'memorized'`,
         [id],
@@ -324,7 +347,9 @@ export async function profileRoutes(app: FastifyInstance, deps: ProfileRouteDeps
         };
         const scoped = memorizedRows.filter((r) => inScope(r.verse_key));
         const weekAgo = Date.now() - 7 * 86_400_000;
-        const thisWeek = scoped.filter((r) => r.memorized_at && new Date(r.memorized_at).getTime() > weekAgo).length;
+        const thisWeek = scoped.filter(
+          (r) => r.memorized_at && new Date(r.memorized_at).getTime() > weekAgo,
+        ).length;
         target = {
           scope: targetRow.scope,
           juz: targetRow.juz,
@@ -333,7 +358,12 @@ export async function profileRoutes(app: FastifyInstance, deps: ProfileRouteDeps
           weeklyPace: targetRow.weekly_pace,
           memorizedInScope: scoped.length,
           thisWeek,
-          paceStatus: targetRow.weekly_pace == null ? null : thisWeek >= targetRow.weekly_pace ? 'on_pace' : 'behind',
+          paceStatus:
+            targetRow.weekly_pace == null
+              ? null
+              : thisWeek >= targetRow.weekly_pace
+                ? 'on_pace'
+                : 'behind',
         };
       }
 
@@ -349,7 +379,11 @@ export async function profileRoutes(app: FastifyInstance, deps: ProfileRouteDeps
 
       // Recent plan history (journey timeline).
       const { rows: planHistoryRows } = await q.query<{
-        id: string; date: string; status: string; total: number; completed: number;
+        id: string;
+        date: string;
+        status: string;
+        total: number;
+        completed: number;
       }>(
         `select p.id::text, p.plan_date::text as date, p.plan_status as status,
                 count(a.id)::int as total,
@@ -382,14 +416,22 @@ export async function profileRoutes(app: FastifyInstance, deps: ProfileRouteDeps
         todayPlan,
         analytics,
         algorithmVersion: getActiveAlgorithmConfig().algorithm_version,
-        streak: { current: streak.current, longest: streak.longest, lastCompleted: streak.lastCompleted, graceAvailable: streak.graceAvailable },
+        streak: {
+          current: streak.current,
+          longest: streak.longest,
+          lastCompleted: streak.lastCompleted,
+          graceAvailable: streak.graceAvailable,
+        },
         activity,
         hifzDetail: { chapters: byChapter, juzs: byJuz, target },
         badges: badgeRows.map((b) => ({ badgeKey: b.badge_key, awardedAt: b.awarded_at })),
         lessons: lessonRows.map((l) => ({ lessonId: l.lesson_id, stars: l.stars })),
         planHistory: planHistoryRows.map((p) => ({
-          id: p.id, date: p.date, status: p.status,
-          activitiesTotal: p.total, activitiesCompleted: p.completed,
+          id: p.id,
+          date: p.date,
+          status: p.status,
+          activitiesTotal: p.total,
+          activitiesCompleted: p.completed,
         })),
         reflection: reflectionFor(REFLECTIONS, today),
       };

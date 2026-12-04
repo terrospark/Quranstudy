@@ -40,9 +40,8 @@ if (config.DATABASE_URL && verifyToken && config.SUPABASE_URL && config.SUPABASE
 
 // Load the single active algorithm version (spec §22) before serving requests.
 if (db) {
-  const { loadActiveAlgorithmConfig, setActiveAlgorithmConfig } = await import(
-    './progress/algorithmConfigStore.js'
-  );
+  const { loadActiveAlgorithmConfig, setActiveAlgorithmConfig } =
+    await import('./progress/algorithmConfigStore.js');
   setActiveAlgorithmConfig(await db.asService((q) => loadActiveAlgorithmConfig(q)));
 }
 const app = await buildApp({ config, content, search, userData, roots: db ? { db } : null });

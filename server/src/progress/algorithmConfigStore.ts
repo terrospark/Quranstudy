@@ -34,7 +34,9 @@ export function setActiveAlgorithmConfig(config: AlgorithmConfig): void {
  * Read the active version. Falls back to the shipped defaults when no DB is configured,
  * the table has no active row, or the stored JSON is invalid.
  */
-export async function loadActiveAlgorithmConfig(q: Queryable | null | undefined): Promise<AlgorithmConfig> {
+export async function loadActiveAlgorithmConfig(
+  q: Queryable | null | undefined,
+): Promise<AlgorithmConfig> {
   if (!q) return DEFAULT_ALGORITHM_CONFIG;
   try {
     const { rows } = await q.query<{ version: string; config: unknown }>(
@@ -51,6 +53,8 @@ export async function loadActiveAlgorithmConfig(q: Queryable | null | undefined)
 /** Atomically activate one version and deactivate all others. Service role only. */
 export async function activateAlgorithmVersion(q: Queryable, version: string): Promise<void> {
   await q.query(`update public.algorithm_versions set is_active = false where is_active = true`);
-  await q.query(`update public.algorithm_versions set is_active = true where version = $1`, [version]);
+  await q.query(`update public.algorithm_versions set is_active = true where version = $1`, [
+    version,
+  ]);
   setActiveAlgorithmConfig(await loadActiveAlgorithmConfig(q));
 }

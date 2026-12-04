@@ -53,12 +53,18 @@ describe('computeLockState', () => {
   });
 
   it('locked again next local day at Lock Start Time even if yesterday completed', () => {
-    const day1 = computeLockState(inputs({ completedToday: true, now: lagos('2026-11-25T17:00:00') }));
+    const day1 = computeLockState(
+      inputs({ completedToday: true, now: lagos('2026-11-25T17:00:00') }),
+    );
     expect(day1.locked).toBe(false);
-    const justAfterMidnight = computeLockState(inputs({ completedToday: false, now: lagos('2026-11-26T00:00:00') }));
+    const justAfterMidnight = computeLockState(
+      inputs({ completedToday: false, now: lagos('2026-11-26T00:00:00') }),
+    );
     expect(justAfterMidnight.localDate).toBe('2026-11-26');
     expect(justAfterMidnight.locked).toBe(false); // before 16:00
-    const next = computeLockState(inputs({ completedToday: false, now: lagos('2026-11-26T16:00:00') }));
+    const next = computeLockState(
+      inputs({ completedToday: false, now: lagos('2026-11-26T16:00:00') }),
+    );
     expect(next.localDate).toBe('2026-11-26');
     expect(next.locked).toBe(true);
     expect(day1.localDate).toBe('2026-11-25');
@@ -122,7 +128,9 @@ describe('computeLockState', () => {
     expect(fall.locked).toBe(true);
     expect(fall.lockUntilMs).toBe(Date.parse('2026-11-02T05:00:00Z'));
     // US spring forward: Sun 2026-03-08, local day is 23h.
-    const spring = computeLockState(inputs({ timezone: NY, now: new Date('2026-03-08T21:00:00Z') }));
+    const spring = computeLockState(
+      inputs({ timezone: NY, now: new Date('2026-03-08T21:00:00Z') }),
+    );
     expect(spring.localDate).toBe('2026-03-08');
     expect(spring.lockFromMs).toBe(Date.parse('2026-03-08T20:00:00Z')); // 16:00 EDT
     expect(spring.lockUntilMs).toBe(Date.parse('2026-03-09T04:00:00Z')); // 00:00 EDT

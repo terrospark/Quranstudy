@@ -9,27 +9,66 @@
  */
 
 const ALLOWED = new Set([
-  'p', 'br', 'b', 'strong', 'i', 'em', 'h1', 'h2', 'h3', 'h4', 'span', 'sup', 'ol', 'ul', 'li', 'blockquote',
+  'p',
+  'br',
+  'b',
+  'strong',
+  'i',
+  'em',
+  'h1',
+  'h2',
+  'h3',
+  'h4',
+  'span',
+  'sup',
+  'ol',
+  'ul',
+  'li',
+  'blockquote',
 ]);
 const VOID = new Set(['br']);
 /** Elements whose whole content is dropped, not just the tag. */
 const DROP_WITH_CONTENT = new Set([
-  'script', 'style', 'iframe', 'object', 'embed', 'noscript', 'template', 'textarea', 'title', 'svg', 'math', 'select',
+  'script',
+  'style',
+  'iframe',
+  'object',
+  'embed',
+  'noscript',
+  'template',
+  'textarea',
+  'title',
+  'svg',
+  'math',
+  'select',
 ]);
 
-const NAMED: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
+const NAMED: Record<string, string> = {
+  amp: '&',
+  lt: '<',
+  gt: '>',
+  quot: '"',
+  apos: "'",
+  nbsp: ' ',
+};
 
 function decodeEntities(s: string): string {
   return s.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, body: string) => {
     if (body[0] === '#') {
-      const code = body[1] === 'x' || body[1] === 'X' ? parseInt(body.slice(2), 16) : parseInt(body.slice(1), 10);
-      return Number.isFinite(code) && code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : '';
+      const code =
+        body[1] === 'x' || body[1] === 'X'
+          ? parseInt(body.slice(2), 16)
+          : parseInt(body.slice(1), 10);
+      return Number.isFinite(code) && code > 0 && code <= 0x10ffff
+        ? String.fromCodePoint(code)
+        : '';
     }
     return NAMED[body.toLowerCase()] ?? m;
   });
 }
 
-const escapeText = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const escapeText = (s: string) =>
+  s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 const SAFE_ATTR = /^[a-z0-9 _-]{1,64}$/i;
 

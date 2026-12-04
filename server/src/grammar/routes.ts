@@ -35,7 +35,11 @@ export function createGrammarCatalog(
 }
 
 /** Public: the whole bank (topics, Rule Cards and items). No account needed. */
-export async function grammarPublicRoutes(app: FastifyInstance, catalog: GrammarCatalog, corpusDb?: Db) {
+export async function grammarPublicRoutes(
+  app: FastifyInstance,
+  catalog: GrammarCatalog,
+  corpusDb?: Db,
+) {
   app.get('/grammar', async (_req, reply) => {
     void reply.header('cache-control', 'public, max-age=3600');
     const { bank } = await catalog.get();
@@ -56,13 +60,15 @@ export async function grammarPublicRoutes(app: FastifyInstance, catalog: Grammar
       }),
       req.query,
     );
-    const rows = await corpusDb.asService((q) => q.query<PlaygroundWordRow>(
-      `select location, coalesce(lemma, gloss, pos) as arabic, root, lemma, gloss, segments
+    const rows = await corpusDb.asService((q) =>
+      q.query<PlaygroundWordRow>(
+        `select location, coalesce(lemma, gloss, pos) as arabic, root, lemma, gloss, segments
        from quran_words
        where chapter = $1 and verse = $2
        order by position asc`,
-      [chapter, verse],
-    ));
+        [chapter, verse],
+      ),
+    );
     return {
       chapter,
       verse,
