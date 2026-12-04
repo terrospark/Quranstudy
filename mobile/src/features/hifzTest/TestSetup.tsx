@@ -122,7 +122,7 @@ export function TestSetup({ initial, reciteReady, onBegin }: { initial: TestChoi
       {quiz === 'none' ? (
         <>
           <Segmented
-            label={copy.hifzTestRowSubtitle}
+            label={copy.hifzTestUnitLabel}
             hideLabel
             options={[
               { value: 'word', label: copy.hifzTestHideWords },
@@ -134,7 +134,7 @@ export function TestSetup({ initial, reciteReady, onBegin }: { initial: TestChoi
               setTimerMs(TIMER_STEPS_MS[next][1]);
             }}
           />
-          <Segmented label={copy.hifzTestShowNext} hideLabel options={revealOptions} value={reveal} onChange={setReveal} />
+          <Segmented label={copy.hifzTestRevealLabel} hideLabel options={revealOptions} value={reveal} onChange={setReveal} />
           {reveal === 'timer' ? (
             <Segmented
               label={copy.hifzTestSpeed}

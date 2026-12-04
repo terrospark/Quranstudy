@@ -88,6 +88,13 @@ describe('HiddenWords', () => {
     expect(screen.getByRole('button', { name: copy.hifzTestMissedWord(texts[1]) }).props.accessibilityState).toMatchObject({ selected: true });
   });
 
+  it('a revealed word that can be marked says double-tap marks or undoes a miss', async () => {
+    const s = testReducer(testReducer(fresh(), { type: 'reveal' }), { type: 'dontKnow' });
+    await show(s);
+    expect(screen.getByRole('button', { name: texts[0] }).props.accessibilityHint).toBe(copy.hifzTestToggleMissedHint);
+    expect(screen.getByRole('button', { name: copy.hifzTestMissedWord(texts[1]) }).props.accessibilityHint).toBe(copy.hifzTestToggleMissedHint);
+  });
+
   it('a hidden word pressed to start tells a screen reader it starts from there', async () => {
     await show(fresh(), jest.fn(), true);
     expect(screen.getByLabelText(copy.hifzTestHiddenWord(2)).props.accessibilityHint).toBe(copy.hifzTestStartHere);

@@ -206,6 +206,12 @@ describe('Hifz test route: setup', () => {
     expect(screen.getByText(copy.hifzTestRevealTap)).toBeTruthy();
   });
 
+  it('labels the hide-unit and reveal-mode pickers for a screen reader', async () => {
+    await open();
+    expect(screen.getByLabelText(copy.hifzTestUnitLabel)).toBeTruthy();
+    expect(screen.getByLabelText(copy.hifzTestRevealLabel)).toBeTruthy();
+  });
+
   it('choosing a quiz hides the reveal choices', async () => {
     await open();
     await fireEvent.press(screen.getByText(copy.hifzQuizChoiceNextAyah));
