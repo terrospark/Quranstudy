@@ -48,8 +48,9 @@ function blankState(q: FillBlankQuestion, answered: boolean): TestState {
   };
 }
 
-/** Every word but the blank is plain text, not a button to mark. */
-const plainWords = (q: FillBlankQuestion): ReadonlySet<number> => new Set(q.words.map((_, i) => i).filter((i) => i !== q.blank));
+/** Every word is plain text, not a button to mark; the blank too once it is answered and shown. */
+const plainWords = (q: FillBlankQuestion, answered: boolean): ReadonlySet<number> =>
+  new Set(q.words.map((_, i) => i).filter((i) => answered || i !== q.blank));
 
 function Option({ text, state, onPress }: { text: string; state: 'open' | 'right' | 'picked' | 'other'; onPress: () => void }) {
   const j = useJariya();
@@ -77,7 +78,7 @@ function Option({ text, state, onPress }: { text: string; state: 'open' | 'right
   );
 }
 
-/** The one-ayah passage for reciting the answer, or null when its words are not part of the passage. */
+/** The one-ayah passage for reciting the answer. buildQuiz only asks for answers inside the passage, so null never happens in practice. */
 function answerPassage(passage: RecitePassage, q: NextAyahQuestion): RecitePassage | null {
   const ayah = passage.ayat.find((a) => a.verseKey === q.options[q.answer].verseKey);
   return ayah ? { ...passage, from: ayah.number, to: ayah.number, ayat: [ayah] } : null;
@@ -156,7 +157,7 @@ export function QuizSession({ passage, kind, surahAyat, rand, reciteReady, onDon
           </Text>
         </Card>
       ) : (
-        <HiddenWords state={blankState(q, answered)} untested={plainWords(q)} onPressWord={() => {}} pressHiddenToStart={false} />
+        <HiddenWords state={blankState(q, answered)} untested={plainWords(q, answered)} onPressWord={() => {}} pressHiddenToStart={false} />
       )}
       {reciting && one ? (
         <View key={state.index} style={styles.stack}>

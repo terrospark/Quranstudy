@@ -67,7 +67,9 @@ beforeEach(() => {
 describe('QuizSession', () => {
   it('a right pick tallies the next ayah as known', async () => {
     const questions = expected('nextAyah');
-    expect(questions.length).toBe(3);
+    // Passage ayat 2-4: the prompts are 2 and 3, because the answer (next) ayah must be in the passage.
+    expect(questions.map((q) => tallyKey(q as NextAyahQuestion))).toEqual(expect.arrayContaining(['9:3']));
+    expect(questions).toHaveLength(2);
     const onDone = await open('nextAyah');
     for (const q of questions) {
       expect(screen.getByText((q as NextAyahQuestion).prompt.text)).toBeTruthy();
@@ -80,6 +82,9 @@ describe('QuizSession', () => {
     for (const q of questions) {
       expect(tallies).toContainEqual({ verseKey: tallyKey(q), words: 1, missed: 0, hinted: 0 });
     }
+    // Every tally stays inside the learner's passage, never the ayah before or after it.
+    const inside = new Set(passage.ayat.map((a) => a.verseKey));
+    tallies.forEach((t: { verseKey: string }) => expect(inside.has(t.verseKey)).toBe(true));
   });
 
   it('a wrong pick shows the right one and tallies a miss', async () => {
@@ -114,6 +119,9 @@ describe('QuizSession', () => {
     await press(q.options[q.answer]);
     expect(card.getByText(q.words[q.blank].text)).toBeTruthy();
     expect(card.queryByLabelText(copy.hifzTestHiddenWord(q.blank + 1))).toBeNull();
+    // The shown word is plain text, not a do-nothing button for screen readers.
+    expect(card.queryByRole('button', { name: q.words[q.blank].text })).toBeNull();
+    expect(card.queryAllByRole('button')).toHaveLength(0);
   });
 
   it('recite answer is offered only when recitation is ready, on the next ayah, and mounts the session only then', async () => {
@@ -124,16 +132,9 @@ describe('QuizSession', () => {
 
   it('with recitation ready, Recite aloud mounts the session for the answer ayah and a finished recitation counts as right', async () => {
     const questions = expected('nextAyah') as NextAyahQuestion[];
-    // Pick a question whose answer ayah is inside the passage.
     const onDone = await open('nextAyah', { reciteReady: true });
     expect(sessionMock).not.toHaveBeenCalled();
-    let i = 0;
-    for (; i < questions.length; i++) {
-      const answerKey = questions[i].options[questions[i].answer].verseKey;
-      if (passage.ayat.some((a) => a.verseKey === answerKey)) break;
-      await press(optionText(questions[i], questions[i].answer));
-      await press(copy.quizNext);
-    }
+    const i = 0;
     const q = questions[i];
     const key = q.options[q.answer].verseKey;
     sessionMock.mockReturnValue(
@@ -194,6 +195,14 @@ describe('QuizSession', () => {
     }
     const keys = onDone.mock.calls[0][0].map((t: { verseKey: string }) => t.verseKey);
     expect(new Set(keys).size).toBe(keys.length);
+  });
+
+  it('a one-ayah passage has no next-ayah question even mid-surah: short message, no tallies', async () => {
+    const one: RecitePassage = { ...passage, from: 3, to: 3, ayat: [passage.ayat[1]] };
+    const onDone = await open('nextAyah', { passage: one, onBack: jest.fn(), reciteReady: true });
+    expect(screen.getByText(copy.hifzQuizTooShort)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: copy.hifzTestRevealRecite })).toBeNull();
+    expect(onDone).not.toHaveBeenCalled();
   });
 
   it('a passage that cannot make a question shows a short message and a way back, never an empty quiz', async () => {

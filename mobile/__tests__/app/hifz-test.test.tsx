@@ -423,11 +423,11 @@ describe('Hifz test route: quizzes', () => {
     await open();
     await finish('nextAyah');
     expect(screen.getByText(copy.hifzQuizNextAyah)).toBeTruthy();
-    expect(screen.getByText(copy.hifzQuizProgress(1, 3))).toBeTruthy();
+    expect(screen.getByText(copy.hifzQuizProgress(1, 2))).toBeTruthy();
     // A quiz is not the reveal run.
     expect(screen.queryByText(copy.hifzTestShowNext)).toBeNull();
     await answerAll();
-    expect(screen.queryByText(copy.hifzQuizProgress(1, 3))).toBeNull();
+    expect(screen.queryByText(copy.hifzQuizProgress(1, 2))).toBeNull();
     expect(screen.getByRole('button', { name: copy.done })).toBeTruthy();
     expect(screen.queryByText(copy.hifzTestAllClear) ?? screen.queryByText(copy.hifzTestLookAgain)).toBeTruthy();
     expect(JSON.stringify(screen.toJSON())).not.toMatch(/%|\d+\s*\/\s*\d+/);
@@ -454,10 +454,23 @@ describe('Hifz test route: quizzes', () => {
       await Promise.resolve();
     });
     const sent = review.mock.calls.map(([a]) => a.verseKey);
+    // The answers are ayat 2 and 3 (prompts 1 and 2); 67:2 is memorized and due, so something was posted.
+    expect(sent.length).toBeGreaterThan(0);
+    expect(sent).toContain('67:2');
     expect(new Set(sent).size).toBe(sent.length);
-    sent.forEach((k) => expect(['67:1', '67:2', '67:3']).toContain(k));
+    // The quiz stays inside the chosen passage, and 67:1 (only ever a prompt) is never graded.
+    sent.forEach((k) => expect(['67:2', '67:3']).toContain(k));
     // 67:3 is not due, so a clean answer must never go as good.
     expect(review.mock.calls.filter(([a]) => a.verseKey === '67:3' && a.good === true)).toHaveLength(0);
+  });
+
+  it('a one-ayah passage mid-surah has no next-ayah question: the short message, nothing graded', async () => {
+    hifzList = [progress('67:2', 'memorized', '2000-01-01')];
+    (useLocalSearchParams as jest.Mock).mockReturnValue({ chapter: '67', from: '2', to: '2' });
+    await open();
+    await finish('nextAyah');
+    expect(screen.getByText(copy.hifzQuizTooShort)).toBeTruthy();
+    expect(review).not.toHaveBeenCalled();
   });
 
   it('the last ayah of a surah has no next ayah: a short message and a way back, not an empty quiz', async () => {

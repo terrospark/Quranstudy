@@ -191,6 +191,22 @@ describe('buildQuiz', () => {
     }
   });
 
+  it('next-ayah answers are always inside the passage; the last passage ayah is never a prompt', () => {
+    const keys = new Set(passage.ayat.map((a) => a.verseKey));
+    for (let seed = 1; seed <= 20; seed++) {
+      for (const q of buildQuiz('nextAyah', passage, surah, 99, seededRandom(seed))) {
+        if (q.kind !== 'nextAyah') throw new Error('kind');
+        expect(keys.has(q.options[q.answer].verseKey)).toBe(true);
+        expect(q.prompt.verseKey).not.toBe(passage.ayat[passage.ayat.length - 1].verseKey);
+      }
+    }
+  });
+
+  it('a one-ayah passage has no next-ayah question, even mid-surah', () => {
+    const one = passageOf([{ verseKey: '67:2', words: ['x'] }]);
+    expect(buildQuiz('nextAyah', one, surah, 5, seededRandom(1))).toEqual([]);
+  });
+
   it('next-ayah option texts equal the API strings', () => {
     for (const q of buildQuiz('nextAyah', passage, surah, 4, seededRandom(4))) {
       if (q.kind !== 'nextAyah') throw new Error('kind');

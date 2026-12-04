@@ -95,7 +95,20 @@ export function fillBlankQuestion(passage: RecitePassage, ayahIndex: number, ran
   return { kind: 'fillBlank', verseKey: ayah.verseKey, words, blank, options, answer: options.indexOf(answer) };
 }
 
-/** Questions for ayat in passage order, cycling from a seeded start; ayat that cannot make a question are skipped, so there may be fewer than `count`. */
+/** A next-ayah question for passage ayah `i`, only when the answer (the next ayah) is itself in the passage. */
+function nextAyahInPassage(
+  passage: RecitePassage,
+  surahAyat: readonly { verseKey: string; text: string }[],
+  i: number,
+  rand: Rand,
+): NextAyahQuestion | null {
+  const at = surahAyat.findIndex((a) => a.verseKey === passage.ayat[i].verseKey);
+  const next = surahAyat[at + 1];
+  if (at < 0 || !next || !passage.ayat.some((a) => a.verseKey === next.verseKey)) return null;
+  return nextAyahQuestion(surahAyat, at, rand);
+}
+
+/** Questions for ayat in passage order, cycling from a seeded start; ayat that cannot make a question (for next-ayah, one whose next ayah is outside the passage) are skipped, so there may be fewer than `count`. */
 export function buildQuiz(
   kind: 'nextAyah' | 'fillBlank',
   passage: RecitePassage,
@@ -109,14 +122,7 @@ export function buildQuiz(
   const quiz: HifzQuestion[] = [];
   for (let step = 0; step < n && quiz.length < count; step++) {
     const i = (start + step) % n;
-    const q =
-      kind === 'fillBlank'
-        ? fillBlankQuestion(passage, i, rand)
-        : nextAyahQuestion(
-            surahAyat,
-            surahAyat.findIndex((a) => a.verseKey === passage.ayat[i].verseKey),
-            rand,
-          );
+    const q = kind === 'fillBlank' ? fillBlankQuestion(passage, i, rand) : nextAyahInPassage(passage, surahAyat, i, rand);
     if (q) quiz.push(q);
   }
   return quiz;
