@@ -20,7 +20,6 @@ import { usePlayback } from '../../src/state/playback';
 import { useReaderPosition } from '../../src/state/readerPosition';
 import { queryClient } from '../../src/api/queryClient';
 
-jest.mock('../../src/features/reminders/useReminderSync', () => ({ useReminderSync: jest.fn(), useReminderTaps: jest.fn() }));
 jest.mock('../../src/ui/swift/available', () => ({ swiftUIScreens: () => false }));
 jest.mock('expo-font', () => ({
   ...jest.requireActual('expo-font'),

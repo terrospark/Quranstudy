@@ -3,8 +3,8 @@ import * as Notifications from 'expo-notifications';
 import { router } from 'expo-router';
 import { AppState } from 'react-native';
 import { useReminderDueCounts } from '../../../api/reminderDue';
-import { useActiveLearnerId, useDailyPortion } from '../../../api/queries';
-import { useIsGuest } from '../../../state/auth';
+import { useActiveLearnerId, useDailyPortion, useMe } from '../../../api/queries';
+import { useAuth } from '../../../state/auth';
 import { useIsChildDevice } from '../../../state/childDevice';
 import { rescheduleReminders } from '../notifications';
 import { DEFAULT_REMINDERS, useReminderPrefs } from '../prefs';
@@ -17,11 +17,15 @@ jest.mock('expo-notifications', () => ({
 }));
 jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
 jest.mock('../notifications', () => ({ rescheduleReminders: jest.fn() }));
-jest.mock('../../../api/queries', () => ({ useActiveLearnerId: jest.fn(), useDailyPortion: jest.fn() }));
+jest.mock('../../../api/queries', () => ({
+  useActiveLearnerId: jest.fn(),
+  useDailyPortion: jest.fn(),
+  useMe: jest.fn(),
+}));
 jest.mock('../../../api/reminderDue', () => ({ useReminderDueCounts: jest.fn() }));
 jest.mock('../../prayer/location', () => ({ useCurrentPrayerLocation: jest.fn(() => null) }));
 jest.mock('../../../state/childDevice', () => ({ useIsChildDevice: jest.fn() }));
-jest.mock('../../../state/auth', () => ({ useIsGuest: jest.fn() }));
+jest.mock('../../../state/auth', () => ({ useAuth: jest.fn() }));
 jest.mock('@react-native-async-storage/async-storage', () =>
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
@@ -37,7 +41,11 @@ const portionOn = {
   ...DEFAULT_REMINDERS,
   portion: { enabled: true, anchor: { kind: 'time' as const, time: '20:00' } },
 };
-const portionState = (completed: boolean) => ({ data: { settings: { id: 'S' }, today: { completed } } });
+const portionState = (completed: boolean) => ({
+  isSuccess: true,
+  data: { settings: { id: 'S' }, today: { completed } },
+});
+const authIs = (state: 'unknown' | 'in' | 'out') => (useAuth as unknown as jest.Mock).mockImplementation((sel: (s: unknown) => unknown) => sel({ state }));
 const noDue = { today: null, tomorrow: null };
 const plan = () => reschedule.mock.calls.at(-1)![0].plan as PlannedReminder[];
 const isToday = (r: PlannedReminder) => r.fireAt.toDateString() === NOW.toDateString();
@@ -49,18 +57,22 @@ beforeEach(() => {
     doNotFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'setImmediate', 'clearImmediate', 'nextTick', 'queueMicrotask'],
   });
   useReminderPrefs.setState({ byLearner: { L1: portionOn } });
-  (useIsGuest as jest.Mock).mockReturnValue(false);
+  authIs('in');
+  (useMe as jest.Mock).mockReturnValue({ data: { learners: [] } });
   (useIsChildDevice as jest.Mock).mockReturnValue(false);
   (useActiveLearnerId as jest.Mock).mockReturnValue('L1');
   portionQuery.mockReturnValue(portionState(false));
   (useReminderDueCounts as jest.Mock).mockReturnValue(noDue);
   reschedule.mockResolvedValue(undefined);
 });
-afterEach(() => jest.useRealTimers());
+afterEach(() => {
+  jest.useRealTimers();
+  jest.restoreAllMocks();
+});
 
 describe('useReminderSync', () => {
   it('clears reminders for a guest', async () => {
-    (useIsGuest as jest.Mock).mockReturnValue(true);
+    authIs('out');
     await renderHook(() => useReminderSync());
     expect(reschedule).toHaveBeenLastCalledWith(null);
   });
@@ -114,12 +126,73 @@ describe('useReminderSync', () => {
     expect(reschedule).toHaveBeenCalledTimes(2);
   });
 
-  it('swallows a rejected reschedule', async () => {
+  it('swallows a rejected reschedule and logs it', async () => {
     reschedule.mockRejectedValue(new Error('boom'));
     const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
     await renderHook(() => useReminderSync());
     await act(async () => undefined);
-    warn.mockRestore();
+    expect(reschedule).toHaveBeenCalled();
+    expect(warn).toHaveBeenCalledWith('Could not update reminders', expect.any(Error));
+  });
+
+  describe('unknown is not off', () => {
+    it('leaves the schedule alone while the session is unknown', async () => {
+      authIs('unknown');
+      await renderHook(() => useReminderSync());
+      expect(reschedule).not.toHaveBeenCalled();
+    });
+
+    it('leaves the schedule alone while me is pending', async () => {
+      (useMe as jest.Mock).mockReturnValue({ data: undefined, isPending: true });
+      (useActiveLearnerId as jest.Mock).mockReturnValue(null);
+      await renderHook(() => useReminderSync());
+      expect(reschedule).not.toHaveBeenCalled();
+    });
+
+    it('leaves the schedule alone when me errored', async () => {
+      (useMe as jest.Mock).mockReturnValue({ data: undefined, isError: true });
+      (useActiveLearnerId as jest.Mock).mockReturnValue(null);
+      await renderHook(() => useReminderSync());
+      expect(reschedule).not.toHaveBeenCalled();
+    });
+
+    it('clears when me has loaded with no learner', async () => {
+      (useActiveLearnerId as jest.Mock).mockReturnValue(null);
+      await renderHook(() => useReminderSync());
+      expect(reschedule).toHaveBeenLastCalledWith(null);
+    });
+
+    it('clears on a signed-in to signed-out transition', async () => {
+      const hook = await renderHook(() => useReminderSync());
+      expect(reschedule).toHaveBeenCalledTimes(1);
+      authIs('out');
+      await hook.rerender({});
+      expect(reschedule).toHaveBeenCalledTimes(2);
+      expect(reschedule).toHaveBeenLastCalledWith(null);
+    });
+
+    it('plans nothing while the portion is loading or errored, then plans once it has loaded', async () => {
+      portionQuery.mockReturnValue({ isSuccess: false, isPending: true, data: undefined });
+      const hook = await renderHook(() => useReminderSync());
+      expect(reschedule).not.toHaveBeenCalled();
+      portionQuery.mockReturnValue({ isSuccess: false, isError: true, data: undefined });
+      await hook.rerender({});
+      expect(reschedule).not.toHaveBeenCalled();
+      portionQuery.mockReturnValue(portionState(false));
+      await hook.rerender({});
+      expect(reschedule).toHaveBeenCalledTimes(1);
+      expect(plan().some(isToday)).toBe(true);
+    });
+
+    it('plans a review-only schedule without waiting on the portion', async () => {
+      useReminderPrefs.setState({
+        byLearner: { L1: { ...DEFAULT_REMINDERS, review: { enabled: true, anchor: { kind: 'time', time: '20:00' } } } },
+      });
+      portionQuery.mockReturnValue({ isSuccess: false, isPending: true, data: undefined });
+      (useReminderDueCounts as jest.Mock).mockReturnValue({ today: { total: 3, hifz: 1 }, tomorrow: null });
+      await renderHook(() => useReminderSync());
+      expect(plan()).toEqual([expect.objectContaining({ kind: 'review', due: 3 })]);
+    });
   });
 });
 
@@ -154,6 +227,18 @@ describe('useReminderTaps', () => {
     await renderHook(() => useReminderTaps());
     await act(async () => undefined);
     await act(async () => listener(response(reminder)));
+    expect(router.push).toHaveBeenCalledTimes(1);
+    expect(router.push).toHaveBeenCalledWith('/review');
+  });
+
+  it('holds a tap that arrives before ready and opens it once when ready', async () => {
+    const hook = await renderHook(({ ready }: { ready: boolean }) => useReminderTaps(ready), {
+      initialProps: { ready: false },
+    });
+    await act(async () => listener(response(reminder)));
+    expect(router.push).not.toHaveBeenCalled();
+    await hook.rerender({ ready: true });
+    await act(async () => undefined);
     expect(router.push).toHaveBeenCalledTimes(1);
     expect(router.push).toHaveBeenCalledWith('/review');
   });

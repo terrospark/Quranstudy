@@ -3,8 +3,8 @@ import { AppState } from 'react-native';
 import * as Notifications from 'expo-notifications';
 import { router } from 'expo-router';
 import { useReminderDueCounts } from '../../api/reminderDue';
-import { useActiveLearnerId, useDailyPortion } from '../../api/queries';
-import { useIsGuest } from '../../state/auth';
+import { useActiveLearnerId, useDailyPortion, useMe } from '../../api/queries';
+import { useAuth } from '../../state/auth';
 import { useIsChildDevice } from '../../state/childDevice';
 import { useCurrentPrayerLocation } from '../prayer/location';
 import { prayerDays, prayerScheduleSettings } from '../prayer/schedule';
@@ -26,14 +26,16 @@ function logFailure(error: unknown) {
  */
 export function useReminderSync() {
   const learnerId = useActiveLearnerId();
-  const isGuest = useIsGuest();
+  const me = useMe();
+  const authState = useAuth((s) => s.state);
   const isChildDevice = useIsChildDevice();
   const prefs = useReminderPrefs((s) => remindersFor(s, learnerId));
   const prayer = usePrayerSettings();
   const location = useCurrentPrayerLocation();
-  const eligible = !isGuest && !isChildDevice && !!learnerId && (prefs.portion.enabled || prefs.review.enabled);
-  const portion = useDailyPortion(eligible ? learnerId : null);
-  const due = useReminderDueCounts(learnerId, eligible && prefs.review.enabled);
+  const anyOn = prefs.portion.enabled || prefs.review.enabled;
+  const canRead = authState === 'in' && !isChildDevice && !!learnerId;
+  const portion = useDailyPortion(canRead && prefs.portion.enabled ? learnerId : null);
+  const due = useReminderDueCounts(learnerId, canRead && prefs.review.enabled);
   const [foregrounds, setForegrounds] = useState(0);
   useEffect(() => {
     const sub = AppState.addEventListener('change', (state) => {
@@ -42,28 +44,36 @@ export function useReminderSync() {
     return () => sub.remove();
   }, []);
 
+  // 'unknown' is not 'off': while the session, the profile or the portion is still loading (or failed
+  // to load) the schedule is left as it is. Reminders are cleared only when it is certain there should be none.
+  let decision: 'skip' | 'clear' | 'plan';
+  if (authState === 'unknown') decision = 'skip';
+  else if (authState === 'out' || isChildDevice) decision = 'clear';
+  // Prefs are per Learner, so until the profile is known `anyOn` only reflects the defaults.
+  else if (!me.data) decision = 'skip';
+  else if (!learnerId || !anyOn) decision = 'clear';
+  else if (prefs.portion.enabled && !portion.isSuccess) decision = 'skip';
+  else decision = 'plan';
+
   const portionDoneToday = portion.data ? portion.data.today.completed : null;
   const hasPortion = !!portion.data?.settings;
   const scheduleSettings = prayerScheduleSettings(prayer, location);
   // Only a change in what the plan is built from reschedules; a re-render with the same data does not.
   const key = JSON.stringify([
-    eligible ? learnerId : null,
-    prefs,
-    scheduleSettings,
-    portionDoneToday,
-    hasPortion,
-    due,
+    decision,
+    decision === 'plan' ? [learnerId, prefs, scheduleSettings, portionDoneToday, hasPortion, due] : null,
     foregrounds,
   ]);
-  const latest = useRef({ learnerId, eligible, prefs, scheduleSettings, portionDoneToday, hasPortion, due });
+  const latest = useRef({ decision, learnerId, prefs, scheduleSettings, portionDoneToday, hasPortion, due });
   useEffect(() => {
-    latest.current = { learnerId, eligible, prefs, scheduleSettings, portionDoneToday, hasPortion, due };
+    latest.current = { decision, learnerId, prefs, scheduleSettings, portionDoneToday, hasPortion, due };
   });
 
   useEffect(() => {
     const cur = latest.current;
+    if (cur.decision === 'skip') return;
     let next: ReminderSchedule = null;
-    if (cur.eligible && cur.learnerId) {
+    if (cur.decision === 'plan' && cur.learnerId) {
       const now = new Date();
       next = {
         learnerId: cur.learnerId,
@@ -87,23 +97,43 @@ export function useReminderSync() {
  */
 export function useReminderTaps(ready = true) {
   const handled = useRef<string | null>(null);
+  const readyRef = useRef(ready);
+  const pending = useRef<Notifications.NotificationResponse | null>(null);
+  const open = useRef((response: Notifications.NotificationResponse | null) => {
+    if (!response) return;
+    const { identifier, content } = response.notification.request;
+    if (!isReminderData(content.data)) return;
+    // Before the navigator is up a tap cannot be routed: keep it until `ready`.
+    if (!readyRef.current) {
+      pending.current = response;
+      return;
+    }
+    // The launching tap can arrive both ways; open it once.
+    const id = `${identifier}:${response.notification.date}`;
+    if (handled.current === id) return;
+    router.push(content.data.route);
+    handled.current = id;
+  });
+
   useEffect(() => {
+    const sub = Notifications.addNotificationResponseReceivedListener((r) => open.current(r));
+    return () => sub.remove();
+  }, []);
+
+  useEffect(() => {
+    readyRef.current = ready;
+    if (!ready) return;
     let cancelled = false;
-    const open = (response: Notifications.NotificationResponse | null) => {
-      if (cancelled || !response) return;
-      const { identifier, content } = response.notification.request;
-      if (!isReminderData(content.data)) return;
-      // The launching tap can arrive both ways; open it once.
-      const id = `${identifier}:${response.notification.date}`;
-      if (handled.current === id) return;
-      handled.current = id;
-      router.push(content.data.route);
-    };
-    const sub = Notifications.addNotificationResponseReceivedListener(open);
-    if (ready) Notifications.getLastNotificationResponseAsync().then(open).catch(logFailure);
+    const flushed = pending.current;
+    pending.current = null;
+    open.current(flushed);
+    Notifications.getLastNotificationResponseAsync()
+      .then((r) => {
+        if (!cancelled) open.current(r);
+      })
+      .catch(logFailure);
     return () => {
       cancelled = true;
-      sub.remove();
     };
   }, [ready]);
 }
