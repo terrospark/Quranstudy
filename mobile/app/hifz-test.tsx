@@ -1,11 +1,11 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useMemo, useState, type ReactNode } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useHifz, useHifzDue, useSetAyahStatus } from '../src/api/hifz';
 import { useActiveLearnerId, useMe, useVerses } from '../src/api/queries';
 import { copy } from '../src/copy';
-import { useReciteReady, HifzTestSession } from '../src/features/hifzTest/HifzTestSession';
+import { HifzTestSession, Loading, useReciteReady } from '../src/features/hifzTest/HifzTestSession';
 import type { AyahTally } from '../src/features/hifzTest/grade';
 import { QuizSession } from '../src/features/hifzTest/QuizSession';
 import { TestSetup, type TestChoice } from '../src/features/hifzTest/TestSetup';
@@ -51,15 +51,6 @@ function Frame({ onClose, children }: { onClose: () => void; children: ReactNode
         <View style={styles.close} />
       </View>
       <ScrollView contentContainerStyle={[styles.body, { paddingBottom: insets.bottom + 24 }]}>{children}</ScrollView>
-    </View>
-  );
-}
-
-function Loading() {
-  const j = useJariya();
-  return (
-    <View accessible accessibilityRole="progressbar" accessibilityLabel={copy.grammarLoading} style={styles.loading}>
-      <ActivityIndicator color={j.soft} />
     </View>
   );
 }
@@ -211,5 +202,4 @@ const styles = StyleSheet.create({
   title: { flex: 1, fontFamily: 'Inter-SemiBold', fontSize: 17, lineHeight: 24, textAlign: 'center' },
   body: { gap: 16, paddingTop: 8 },
   pad: { paddingHorizontal: 20 },
-  loading: { minHeight: 96, alignItems: 'center', justifyContent: 'center' },
 });

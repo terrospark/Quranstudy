@@ -999,7 +999,6 @@ const messages: Record<string, string> = {
   "hifzTestRevealRecite": "Karanta da babbar murya",
   "hifzTestShowNext": "Nuna na gaba",
   "hifzTestHint": "Taimake ni",
-  "hifzTestHearWord": "Saurari kalmar",
   "hifzTestDontKnow": "Ban sani ba",
   "hifzTestStartHere": "Fara daga nan",
   "hifzTestPause": "Dakata",

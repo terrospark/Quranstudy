@@ -34,8 +34,9 @@ export type ReciteSupportState = 'checking' | 'ready' | 'unavailable';
 
 /**
  * Whether reciting can be offered: the app includes it and the phone can follow Arabic on the
- * device. Asked once and only when `enabled`, so tap and timed tests never touch the speech
- * runtime. It moves from 'checking' to its answer a single time and then stays there.
+ * device. Asked once and only when `enabled`, so the tap and timed tests themselves never touch
+ * the speech runtime. The one place it does load is this check, once at setup, on eligible
+ * Android 13+ phones. It moves from 'checking' to its answer a single time and then stays there.
  */
 export function useReciteSupportState(enabled = true): ReciteSupportState {
   const eligible = enabled && inMvp('recite');
@@ -58,7 +59,8 @@ export function useReciteReady(enabled = true): boolean {
   return useReciteSupportState(enabled) === 'ready';
 }
 
-function Loading() {
+/** The small spinner shown while the passage or the support check is loading. */
+export function Loading() {
   const j = useJariya();
   return (
     <View accessible accessibilityRole="progressbar" accessibilityLabel={copy.grammarLoading} style={styles.loading}>

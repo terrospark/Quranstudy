@@ -535,7 +535,6 @@ exports[`copy output is unchanged 1`] = `
   "hifzTestBegin": "Begin",
   "hifzTestDontKnow": "I don't know it",
   "hifzTestFrom": "From ayah",
-  "hifzTestHearWord": "Hear the word",
   "hifzTestHiddenWord([4])": "Hidden word 4",
   "hifzTestHideAyat": "One ayah at a time",
   "hifzTestHideWords": "One word at a time",

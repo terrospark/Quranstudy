@@ -999,7 +999,6 @@ const messages: Record<string, string> = {
   "hifzTestRevealRecite": "اتلُ بصوت مسموع",
   "hifzTestShowNext": "أظهر التالي",
   "hifzTestHint": "ساعدني",
-  "hifzTestHearWord": "اسمع الكلمة",
   "hifzTestDontKnow": "لا أعرفها",
   "hifzTestStartHere": "ابدأ من هنا",
   "hifzTestPause": "إيقاف مؤقت",
