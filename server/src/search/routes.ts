@@ -1,4 +1,4 @@
-import type { FastifyInstance, FastifyReply } from 'fastify';
+import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import type { ContentCache } from '../cache/contentCache.js';
 import type { ServerClient } from '@quranjs/api/server';

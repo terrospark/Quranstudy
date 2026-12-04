@@ -216,7 +216,6 @@ export async function quranLessonsLearnerRoutes(
   deps: { db: Db; curriculum: QuranLessonCurriculum; grammar?: GrammarCatalog },
 ) {
   const { db, curriculum, grammar } = deps;
-  const lessonIds = new Set(curriculum.lessons.map((l) => l.id));
 
   app.get('/learners/:id/quran-lessons', async (req) => {
     const user = currentUser(req);
