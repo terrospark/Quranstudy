@@ -7,10 +7,10 @@ import 'package:jariya/core/jariya/palettes.dart';
 import 'package:jariya/core/retry.dart';
 import 'package:jariya/features/account/data/auth_service.dart';
 import 'package:jariya/features/account/domain/account_models.dart';
+import 'package:jariya/features/daily_portion/domain/daily_portion_models.dart';
 import 'package:jariya/features/hifz/domain/hifz_models.dart';
 import 'package:jariya/features/today/domain/daily_portion_estimate.dart';
 import 'package:jariya/features/today/ui/today_screen.dart';
-import 'package:jariya/features/daily_portion/domain/daily_portion_models.dart';
 
 import 'helpers/fakes.dart';
 import 'helpers/test_app.dart';
@@ -92,7 +92,9 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('daily portion card shows the passage, estimate and opens the reader', (tester) async {
+  testWidgets('daily portion card shows the passage, estimate and opens the reader', (
+    tester,
+  ) async {
     await pumpToday(tester, await overrides());
     expect(find.text('Assalamu alaikum'), findsOneWidget);
     expect(find.text("TODAY'S DAILY_PORTION"), findsOneWidget);
@@ -103,7 +105,9 @@ void main() {
     expect(find.text('reader 1 verse 1'), findsOneWidget);
   });
 
-  testWidgets('daily portion card has an edit action that opens the daily portion screen', (tester) async {
+  testWidgets('daily portion card has an edit action that opens the daily portion screen', (
+    tester,
+  ) async {
     await pumpToday(tester, await overrides());
     final edit = find.byTooltip('Edit daily portion');
     expect(edit, findsOneWidget);

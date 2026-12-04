@@ -8,12 +8,12 @@ import 'package:jariya/core/jariya/tab_bar.dart';
 import 'package:jariya/core/retry.dart';
 import 'package:jariya/features/account/data/auth_service.dart';
 import 'package:jariya/features/account/domain/account_models.dart';
+import 'package:jariya/features/daily_portion/domain/daily_portion_models.dart';
+import 'package:jariya/features/daily_portion/ui/daily_portion_screen.dart';
 import 'package:jariya/features/home/home_shell.dart';
 import 'package:jariya/features/lessons/ui/learn_screen.dart';
 import 'package:jariya/features/reader/ui/reader_screen.dart';
 import 'package:jariya/features/today/ui/cards/learn_card.dart';
-import 'package:jariya/features/daily_portion/domain/daily_portion_models.dart';
-import 'package:jariya/features/daily_portion/ui/daily_portion_screen.dart';
 
 import '../helpers/fakes.dart';
 import '../helpers/test_app.dart';
@@ -274,24 +274,25 @@ void main() {
     expect(selected(tester), 'Family');
   });
 
-  testWidgets('Today -> daily portion -> Continue reading -> reader Close returns to the daily portion', (
-    tester,
-  ) async {
-    await _pumpApp(tester);
-    await tester.tap(find.byTooltip('Edit daily portion'));
-    await tester.pumpAndSettle();
-    expect(find.byType(DailyPortionScreen), findsOneWidget);
-    await tester.tap(find.text('Continue reading'));
-    await tester.pumpAndSettle();
-    expect(find.byType(ReaderScreen), findsOneWidget);
-    await tester.tap(find.byTooltip('Close'));
-    await tester.pumpAndSettle();
-    expect(find.byType(ReaderScreen), findsNothing);
-    expect(find.byType(DailyPortionScreen), findsOneWidget);
-    await tester.tap(find.byType(BackButton));
-    await tester.pumpAndSettle();
-    expect(selected(tester), 'Today');
-  });
+  testWidgets(
+    'Today -> daily portion -> Continue reading -> reader Close returns to the daily portion',
+    (tester) async {
+      await _pumpApp(tester);
+      await tester.tap(find.byTooltip('Edit daily portion'));
+      await tester.pumpAndSettle();
+      expect(find.byType(DailyPortionScreen), findsOneWidget);
+      await tester.tap(find.text('Continue reading'));
+      await tester.pumpAndSettle();
+      expect(find.byType(ReaderScreen), findsOneWidget);
+      await tester.tap(find.byTooltip('Close'));
+      await tester.pumpAndSettle();
+      expect(find.byType(ReaderScreen), findsNothing);
+      expect(find.byType(DailyPortionScreen), findsOneWidget);
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      expect(selected(tester), 'Today');
+    },
+  );
 
   testWidgets('sidebar items are at least 44x44, collapsed and expanded', (tester) async {
     await _pumpApp(tester, size: const Size(820, 1180));

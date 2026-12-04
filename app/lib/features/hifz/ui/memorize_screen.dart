@@ -10,13 +10,13 @@ import 'package:jariya/core/widgets/async_view.dart';
 import 'package:jariya/core/widgets/needs_profile.dart';
 import 'package:jariya/features/account/domain/account_state.dart';
 import 'package:jariya/features/account/ui/profile_button.dart';
+import 'package:jariya/features/daily_portion/domain/daily_portion_controller.dart';
 import 'package:jariya/features/hifz/domain/hifz_models.dart';
 import 'package:jariya/features/hifz/domain/hifz_state.dart';
 import 'package:jariya/features/hifz/domain/sky.dart';
 import 'package:jariya/features/hifz/ui/quran_sky.dart';
 import 'package:jariya/features/reader/data/reader_providers.dart';
 import 'package:jariya/features/reader/domain/models.dart';
-import 'package:jariya/features/daily_portion/domain/daily_portion_controller.dart';
 
 /// The Memorize tab: every surah as a star, lit by how well it is memorized.
 class MemorizeScreen extends ConsumerStatefulWidget {

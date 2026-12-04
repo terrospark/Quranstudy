@@ -1,9 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:jariya/core/dates.dart';
-import 'package:jariya/features/lessons/data/lesson_repository.dart';
 import 'package:jariya/features/daily_portion/data/daily_portion_repository.dart';
 import 'package:jariya/features/daily_portion/domain/daily_portion_controller.dart';
+import 'package:jariya/features/lessons/data/lesson_repository.dart';
 
 /// Stars earned and current daily portion streak for one learner, keyed by learner id.
 /// Fails as a whole if either source fails, so one learner's error stays on their card.

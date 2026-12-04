@@ -6,7 +6,12 @@ import 'package:jariya/features/daily_portion/domain/daily_portion_models.dart';
 abstract class DailyPortionRepository {
   Future<DailyPortionState> load(String learnerId, String date);
   Future<DailyPortionSettings> save(String learnerId, DailyPortionSettings settings);
-  Future<DailyPortionState> log(String learnerId, String date, int amount, DailyPortionSettings settings);
+  Future<DailyPortionState> log(
+    String learnerId,
+    String date,
+    int amount,
+    DailyPortionSettings settings,
+  );
   Future<Map<String, bool>> history(String learnerId, String from, String to);
 
   /// Marks one ayah of today's portion as read.
@@ -21,7 +26,9 @@ class ApiDailyPortionRepository implements DailyPortionRepository {
 
   @override
   Future<DailyPortionState> load(String learnerId, String date) async {
-    final j = _m(await _api.request('GET', '/v1/learners/$learnerId/daily-portion', query: {'date': date}));
+    final j = _m(
+      await _api.request('GET', '/v1/learners/$learnerId/daily-portion', query: {'date': date}),
+    );
     return _state(j);
   }
 
@@ -38,15 +45,16 @@ class ApiDailyPortionRepository implements DailyPortionRepository {
   }
 
   @override
-  Future<DailyPortionState> markDone(String learnerId, String date, String verseKey) async => _state(
-    _m(
-      await _api.request(
-        'POST',
-        '/v1/learners/$learnerId/daily-portion/done',
-        body: {'verse_key': verseKey, 'date': date},
-      ),
-    ),
-  );
+  Future<DailyPortionState> markDone(String learnerId, String date, String verseKey) async =>
+      _state(
+        _m(
+          await _api.request(
+            'POST',
+            '/v1/learners/$learnerId/daily-portion/done',
+            body: {'verse_key': verseKey, 'date': date},
+          ),
+        ),
+      );
 
   @override
   Future<DailyPortionSettings> save(String learnerId, DailyPortionSettings settings) async {
@@ -57,7 +65,12 @@ class ApiDailyPortionRepository implements DailyPortionRepository {
   }
 
   @override
-  Future<DailyPortionState> log(String learnerId, String date, int amount, DailyPortionSettings settings) async {
+  Future<DailyPortionState> log(
+    String learnerId,
+    String date,
+    int amount,
+    DailyPortionSettings settings,
+  ) async {
     final j = _m(
       await _api.request(
         'POST',

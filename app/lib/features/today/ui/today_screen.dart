@@ -8,12 +8,12 @@ import 'package:jariya/core/noor/time_of_day.dart';
 import 'package:jariya/core/noor/widgets.dart';
 import 'package:jariya/features/account/domain/account_state.dart';
 import 'package:jariya/features/account/ui/profile_button.dart';
+import 'package:jariya/features/daily_portion/domain/daily_portion_controller.dart';
+import 'package:jariya/features/today/ui/cards/daily_portion_card.dart';
 import 'package:jariya/features/today/ui/cards/learn_card.dart';
 import 'package:jariya/features/today/ui/cards/memorize_card.dart';
 import 'package:jariya/features/today/ui/cards/reflection_card.dart';
 import 'package:jariya/features/today/ui/cards/streak_card.dart';
-import 'package:jariya/features/today/ui/cards/daily_portion_card.dart';
-import 'package:jariya/features/daily_portion/domain/daily_portion_controller.dart';
 
 /// The learner's start screen: greeting, today's daily portion, streak, memorization and a reflection.
 class TodayScreen extends ConsumerWidget {

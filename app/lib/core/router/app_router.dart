@@ -8,6 +8,7 @@ import 'package:jariya/core/jariya/shimmer.dart';
 import 'package:jariya/features/account/domain/account_state.dart';
 import 'package:jariya/features/account/ui/consent_panel.dart';
 import 'package:jariya/features/account/ui/profiles_screen.dart';
+import 'package:jariya/features/daily_portion/ui/daily_portion_screen.dart';
 import 'package:jariya/features/family/ui/family_screen.dart';
 import 'package:jariya/features/hifz/ui/hifz_screen.dart';
 import 'package:jariya/features/hifz/ui/memorize_screen.dart';
@@ -21,7 +22,6 @@ import 'package:jariya/features/onboarding/ui/onboarding_screen.dart';
 import 'package:jariya/features/reader/ui/reader_screen.dart';
 import 'package:jariya/features/reader/ui/surah_list_screen.dart';
 import 'package:jariya/features/today/ui/today_screen.dart';
-import 'package:jariya/features/daily_portion/ui/daily_portion_screen.dart';
 
 /// True once the opening has played, been skipped (reduced motion) or been passed
 /// by a cold start on another route. The app starts its low-end frame sample then.

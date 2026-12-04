@@ -103,7 +103,9 @@ void main() {
     expect(find.textContaining('Missing one day is forgiven'), findsOneWidget);
   });
 
-  testWidgets('without a profile the daily portion screen invites the user to create one', (tester) async {
+  testWidgets('without a profile the daily portion screen invites the user to create one', (
+    tester,
+  ) async {
     final overrides = await testOverrides();
     await tester.pumpWidget(wrap(const DailyPortionScreen(), overrides));
     await tester.pumpAndSettle();

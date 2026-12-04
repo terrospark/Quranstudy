@@ -6,6 +6,9 @@ import 'package:jariya/features/account/data/auth_service.dart';
 import 'package:jariya/features/account/domain/account_models.dart';
 import 'package:jariya/features/audio/data/audio_engine.dart';
 import 'package:jariya/features/audio/domain/word_timing.dart';
+import 'package:jariya/features/daily_portion/data/daily_portion_repository.dart';
+import 'package:jariya/features/daily_portion/data/reminders.dart';
+import 'package:jariya/features/daily_portion/domain/daily_portion_models.dart';
 import 'package:jariya/features/hifz/data/hifz_repository.dart';
 import 'package:jariya/features/hifz/domain/hifz_models.dart';
 import 'package:jariya/features/lessons/data/lesson_repository.dart';
@@ -13,9 +16,6 @@ import 'package:jariya/features/lessons/domain/lesson_models.dart';
 import 'package:jariya/features/reader/data/content_repository.dart';
 import 'package:jariya/features/reader/domain/models.dart';
 import 'package:jariya/features/today/data/reflection_repository.dart';
-import 'package:jariya/features/daily_portion/data/reminders.dart';
-import 'package:jariya/features/daily_portion/data/daily_portion_repository.dart';
-import 'package:jariya/features/daily_portion/domain/daily_portion_models.dart';
 
 class FakeAudioEngine implements AudioEngine {
   final loaded = <String>[];
@@ -367,7 +367,12 @@ class FakeDailyPortionRepository implements DailyPortionRepository {
 
   /// Like the API, the log response carries no portion.
   @override
-  Future<DailyPortionState> log(String learnerId, String date, int amount, DailyPortionSettings s) async {
+  Future<DailyPortionState> log(
+    String learnerId,
+    String date,
+    int amount,
+    DailyPortionSettings s,
+  ) async {
     days[date] = ((days[date] ?? 0) + amount).clamp(0, 10000);
     final full = _state(date);
     return DailyPortionState(settings: s, today: full.today, streak: full.streak);

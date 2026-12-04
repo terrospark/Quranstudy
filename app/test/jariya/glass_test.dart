@@ -123,7 +123,9 @@ void main() {
       expect(find.byKey(const ValueKey('glass-highlight')), findsNothing);
     });
 
-    testWidgets('without live blur (web): no BackdropFilter, a near-opaque frosted fill', (tester) async {
+    testWidgets('without live blur (web): no BackdropFilter, a near-opaque frosted fill', (
+      tester,
+    ) async {
       liveBlurSupported = false;
       addTearDown(() => liveBlurSupported = !kIsWeb);
       await _pumpSurface(tester);

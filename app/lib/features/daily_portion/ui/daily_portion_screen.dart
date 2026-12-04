@@ -304,7 +304,8 @@ class _DailyPortionSetupSheetState extends ConsumerState<DailyPortionSetupSheet>
           const SizedBox(height: 12),
           SegmentedButton<DailyPortionUnit>(
             segments: [
-              for (final u in DailyPortionUnit.values) ButtonSegment(value: u, label: Text(u.label)),
+              for (final u in DailyPortionUnit.values)
+                ButtonSegment(value: u, label: Text(u.label)),
             ],
             selected: {_unit},
             onSelectionChanged: (s) => setState(() {

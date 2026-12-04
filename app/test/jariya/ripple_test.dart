@@ -10,9 +10,9 @@ import 'package:jariya/core/jariya/palettes.dart';
 import 'package:jariya/core/jariya/ripple.dart';
 import 'package:jariya/core/retry.dart';
 import 'package:jariya/features/account/data/auth_service.dart';
-import 'package:jariya/features/today/ui/today_screen.dart';
 import 'package:jariya/features/daily_portion/domain/daily_portion_controller.dart';
 import 'package:jariya/features/daily_portion/domain/daily_portion_models.dart';
+import 'package:jariya/features/today/ui/today_screen.dart';
 
 import '../helpers/fakes.dart';
 import '../helpers/test_app.dart';

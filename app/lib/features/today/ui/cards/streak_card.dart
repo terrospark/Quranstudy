@@ -25,7 +25,8 @@ class _StreakCardState extends ConsumerState<StreakCard> {
   @override
   void initState() {
     super.initState();
-    _completions = ref.read(dailyPortionControllerProvider.notifier).completedToday..addListener(_maybe);
+    _completions = ref.read(dailyPortionControllerProvider.notifier).completedToday
+      ..addListener(_maybe);
   }
 
   // Runs when the route or branch visibility changes.

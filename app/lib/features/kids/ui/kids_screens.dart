@@ -10,13 +10,13 @@ import 'package:jariya/core/widgets/async_view.dart';
 import 'package:jariya/core/widgets/parent_gate.dart';
 import 'package:jariya/features/audio/domain/audio_controller.dart';
 import 'package:jariya/features/audio/ui/audio_bar.dart';
+import 'package:jariya/features/daily_portion/domain/daily_portion_controller.dart';
 import 'package:jariya/features/kids/domain/letter_path.dart';
 import 'package:jariya/features/kids/domain/listen_progress.dart';
 import 'package:jariya/features/lessons/data/lesson_repository.dart';
 import 'package:jariya/features/lessons/domain/lesson_models.dart';
 import 'package:jariya/features/reader/data/reader_providers.dart';
 import 'package:jariya/features/reader/domain/models.dart';
-import 'package:jariya/features/daily_portion/domain/daily_portion_controller.dart';
 
 /// Short surahs offered in child mode: Al-Fatihah and the last surahs of Juz 'Amma.
 const kidsSurahs = [1, 114, 113, 112, 111, 110, 109, 108, 107, 106, 105, 104, 103, 102, 101, 100];
