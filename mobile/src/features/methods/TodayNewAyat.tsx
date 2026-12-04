@@ -1,9 +1,11 @@
 import { router } from 'expo-router';
-import { StyleSheet } from 'react-native';
+import { useEffect, useState } from 'react';
+import { AppState, StyleSheet } from 'react-native';
 import { localDate } from '../../api/dates';
 import { useChapters } from '../../api/queries';
 import { copy } from '../../copy';
 import { useLanguageCode } from '../../i18n/store';
+import { useHydrated } from '../../state/useHydrated';
 import { Card } from '../../ui/primitives/Card';
 import { Row } from '../../ui/primitives/Row';
 import { inMvp } from '../mvp';
@@ -34,6 +36,18 @@ export function planDate(iso: string, locale: string): string {
   }
 }
 
+/** Today's local date, taken again when the app comes back to the front so midnight does not leave it stale. */
+function useToday(): string {
+  const [today, setToday] = useState(localDate);
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'active') setToday(localDate());
+    });
+    return () => sub.remove();
+  }, []);
+  return today;
+}
+
 /**
  * What the Memorize tab says about today's new ayat, as rows both tabs draw. Null when the
  * feature is off or there is no learner to plan for.
@@ -43,9 +57,12 @@ export function useTodayNewAyat(learnerId: string | null): NewAyatRow[] | null {
   const locale = useLanguageCode();
   const chapters = useChapters();
   const entry = useWeekdayPlan((s) => (learnerId ? s.byLearner[learnerId] : undefined));
-  const today = useTodaysPortion(learnerId);
+  const date = useToday();
+  const today = useTodaysPortion(learnerId, date);
+  const hydrated = useHydrated(useWeekdayPlan, useMethodProgress);
   const saved = useMethodProgress((s) => (learnerId ? s.byLearner[learnerId] : undefined));
-  if (!on || !learnerId) return null;
+  // Saved plans and progress load after the first render; until they have, say nothing rather than "no plan".
+  if (!on || !learnerId || !hydrated) return null;
 
   const plan = { key: 'plan', title: copy.planTitle, route: PLAN_ROUTE };
   if (!entry || !today) {
@@ -54,7 +71,7 @@ export function useTodayNewAyat(learnerId: string | null): NewAyatRow[] | null {
       { key: 'make', title: copy.planMake, route: PLAN_ROUTE },
     ];
   }
-  if (entry.lastFinishedOn === localDate()) return [{ key: 'done', title: copy.methodDone }, plan];
+  if (entry.lastFinishedOn === date) return [{ key: 'done', title: copy.methodDone }, plan];
   if (today.portion) {
     const keys = today.portion.verseKeys;
     const [chapter, from] = keys[0].split(':').map(Number);
@@ -76,7 +93,11 @@ export function useTodayNewAyat(learnerId: string | null): NewAyatRow[] | null {
   if (today.nextOn) {
     return [{ key: 'rest', title: copy.planRestDay, subtitle: copy.planNextOn(planDate(today.nextOn, locale)) }, plan];
   }
-  return [{ key: 'finished', title: copy.planFinished }, { key: 'make', title: copy.planMake, route: PLAN_ROUTE }];
+  if (today.left === 0) {
+    return [{ key: 'finished', title: copy.planFinished }, { key: 'make', title: copy.planMake, route: PLAN_ROUTE }];
+  }
+  // Ayat are left but no day is ahead (damaged saved plan): only the editor is useful.
+  return [plan];
 }
 
 /** Today's new ayat as rows of the Memorize tab's card. */

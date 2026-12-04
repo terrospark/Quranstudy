@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { router } from 'expo-router';
 
 import { localDate } from '../../../api/dates';
@@ -103,6 +103,29 @@ describe("today's new ayat", () => {
     expect(screen.getByText(copy.planFinished)).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: copy.planMake }));
     expect(router.push).toHaveBeenLastCalledWith('/memorize/plan');
+  });
+
+  it('with ayat left but no day ahead offers only the plan editor', async () => {
+    useWeekdayPlan.getState().setPlan('l1', { ...plan, weekdays: [] });
+    await render(<TodayNewAyat learnerId="l1" />);
+    expect(screen.getByRole('button', { name: copy.planTitle })).toBeTruthy();
+    expect(screen.queryByText(copy.planFinished)).toBeNull();
+    expect(screen.queryByText(copy.planRestDay)).toBeNull();
+  });
+
+  it('says nothing until saved plans and progress have loaded', async () => {
+    const spy = jest.spyOn(useWeekdayPlan.persist, 'hasHydrated').mockReturnValue(false);
+    let finish: () => void = () => {};
+    jest.spyOn(useWeekdayPlan.persist, 'onFinishHydration').mockImplementation((fn) => {
+      finish = () => fn(useWeekdayPlan.getState());
+      return () => {};
+    });
+    await render(<TodayNewAyat learnerId="l1" />);
+    expect(screen.queryByRole('button', { name: copy.methodsTitle })).toBeNull();
+    spy.mockReturnValue(true);
+    await act(async () => finish());
+    expect(screen.getByRole('button', { name: copy.methodsTitle })).toBeTruthy();
+    jest.restoreAllMocks();
   });
 
   it('renders nothing behind the flag or without a learner', async () => {
