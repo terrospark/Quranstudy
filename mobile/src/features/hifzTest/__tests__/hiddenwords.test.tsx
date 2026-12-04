@@ -1,3 +1,4 @@
+import { StyleSheet } from 'react-native';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { copy } from '../../../copy';
 import { HiddenWords } from '../HiddenWords';
@@ -78,5 +79,37 @@ describe('HiddenWords', () => {
     await show(fresh());
     expect(screen.getByTestId('hifz-test-ayah-1')).toBeTruthy();
     expect(screen.getByTestId('hifz-test-ayah-number-1', { includeHiddenElements: true })).toBeTruthy();
+  });
+
+  it('a revealed word that can be marked says whether it is marked missed', async () => {
+    const s = testReducer(testReducer(fresh(), { type: 'reveal' }), { type: 'dontKnow' });
+    await show(s);
+    expect(screen.getByRole('button', { name: texts[0] }).props.accessibilityState).toMatchObject({ selected: false });
+    expect(screen.getByRole('button', { name: copy.hifzTestMissedWord(texts[1]) }).props.accessibilityState).toMatchObject({ selected: true });
+  });
+
+  it('a hidden word pressed to start tells a screen reader it starts from there', async () => {
+    await show(fresh(), jest.fn(), true);
+    expect(screen.getByLabelText(copy.hifzTestHiddenWord(2)).props.accessibilityHint).toBe(copy.hifzTestStartHere);
+  });
+
+  it('in ayah unit every hidden word of the cursor ayah is outlined and the next ayah is not', async () => {
+    const two: RecitePassage = {
+      chapter: 1,
+      surahName: 'Al-Fatihah',
+      from: 1,
+      to: 2,
+      ayat: [
+        { verseKey: '1:1', number: 1, words: texts.slice(0, 2).map((text, i) => ({ text, key: `1:1:${i + 1}`, audioUrl: null })) },
+        { verseKey: '1:2', number: 2, words: texts.slice(2).map((text, i) => ({ text, key: `1:2:${i + 1}`, audioUrl: null })) },
+      ],
+    };
+    await show(initialTestState(two, 'ayah'));
+    const outlined = (n: number) => {
+      const flat = StyleSheet.flatten(screen.getByLabelText(copy.hifzTestHiddenWord(n)).props.style);
+      return flat?.borderWidth === 2;
+    };
+    expect([1, 2].map(outlined)).toEqual([true, true]);
+    expect([3, 4].map(outlined)).toEqual([false, false]);
   });
 });

@@ -68,6 +68,19 @@ describe('useRevealTimer', () => {
     expect(second).toHaveBeenCalledTimes(1);
   });
 
+  it('restarts the clock when resetKey changes', async () => {
+    const onTick = jest.fn();
+    const { rerender } = await renderHook((p: { k: number }) => useRevealTimer({ running: true, intervalMs: 1000, onTick, resetKey: p.k }), {
+      initialProps: { k: 0 },
+    });
+    await act(async () => jest.advanceTimersByTime(900));
+    await rerender({ k: 1 });
+    await act(async () => jest.advanceTimersByTime(900));
+    expect(onTick).not.toHaveBeenCalled();
+    await act(async () => jest.advanceTimersByTime(100));
+    expect(onTick).toHaveBeenCalledTimes(1);
+  });
+
   it('offers three steps per unit, defaulting to the middle one', () => {
     expect(TIMER_STEPS_MS.word).toEqual([2000, 3000, 5000]);
     expect(TIMER_STEPS_MS.ayah).toEqual([5000, 8000, 12000]);

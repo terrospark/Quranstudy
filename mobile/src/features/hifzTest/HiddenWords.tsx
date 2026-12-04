@@ -67,6 +67,7 @@ export function HiddenWords({ state, untested, onPressWord, pressHiddenToStart }
                     key={word.key}
                     accessibilityRole="button"
                     accessibilityLabel={copy.hifzTestHiddenWord(i + 1)}
+                    accessibilityHint={copy.hifzTestStartHere}
                     onPress={() => onPressWord(i)}
                   >
                     {box}
@@ -99,10 +100,10 @@ export function HiddenWords({ state, untested, onPressWord, pressHiddenToStart }
                   </Text>
                 </View>
               );
-              // Only revealed, tested words can be marked missed; faint and earlier-shown words are not buttons.
+              // Only revealed, tested words can be marked missed (selected = marked); faint and earlier-shown words are not buttons.
               if (faint || untested.has(i)) return <View key={word.key}>{content}</View>;
               return (
-                <Pressable key={word.key} accessibilityRole="button" onPress={() => onPressWord(i)}>
+                <Pressable key={word.key} accessibilityRole="button" accessibilityState={{ selected: missed }} onPress={() => onPressWord(i)}>
                   {content}
                 </Pressable>
               );
