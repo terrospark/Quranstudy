@@ -61,8 +61,8 @@ export function planDates(weekdays: readonly Weekday[], fromDate: string, count:
   if (weekdays.length === 0 || count <= 0) return [];
   const chosen = new Set<number>(weekdays);
   const dates: string[] = [];
-  // Any chosen weekday recurs within 7 days, so this ends after at most count * 7 steps.
-  for (let i = 0; dates.length < count; i += 1) {
+  // A valid weekday recurs within 7 days; the bound also stops bad saved data (weekday 7, a malformed date).
+  for (let i = 0; i < count * 7 + 7 && dates.length < count; i += 1) {
     const date = addDays(fromDate, i);
     if (chosen.has(weekdayOf(date))) dates.push(date);
   }
