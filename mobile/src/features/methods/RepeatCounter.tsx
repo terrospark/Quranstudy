@@ -7,6 +7,7 @@ import { haptics } from '../../haptics';
 import { arabicLineHeight } from '../../theme/arabicLine';
 import { useJariya } from '../../theme/theme';
 import { Glass } from '../../ui/Glass';
+import { Loading } from '../hifzTest/HifzTestSession';
 import { useReaderSettings } from '../reader/readerSettings';
 import type { MethodStep } from './methods';
 
@@ -16,6 +17,8 @@ interface RepeatCounterProps {
   onCount: (n: number) => void;
   onNext: () => void;
   verses: Verse[];
+  /** The ayat could not be loaded; a step that shows them says so instead of staying blank. */
+  failed?: boolean;
 }
 
 /**
@@ -23,7 +26,7 @@ interface RepeatCounterProps {
  * while reading (`look`) or covered when saying them from memory. The Quran text never
  * animates and is always the whole ayah as the API returned it.
  */
-export function RepeatCounter({ step, count, onCount, onNext, verses }: RepeatCounterProps) {
+export function RepeatCounter({ step, count, onCount, onNext, verses, failed }: RepeatCounterProps) {
   const j = useJariya();
   const fontScale = useReaderSettings((s) => s.fontScale);
   // Peek is a plain toggle (a hold gesture is not usable with a screen reader). It covers
@@ -61,7 +64,13 @@ export function RepeatCounter({ step, count, onCount, onNext, verses }: RepeatCo
   return (
     <View style={styles.wrap}>
       <Glass style={styles.card}>
-        {visible ? (
+        {visible && stepVerses.length === 0 ? (
+          failed ? (
+            <Text style={[styles.prompt, { color: j.ink }]}>{copy.errorMemorize}</Text>
+          ) : (
+            <Loading />
+          )
+        ) : visible ? (
           <View style={styles.verses}>
             {stepVerses.map((v) => (
               <Text

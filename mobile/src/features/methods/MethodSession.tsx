@@ -209,6 +209,7 @@ function Session({ learnerId, method, chapter, verseKeys, planPortion, onClose }
           onCount={tap}
           onNext={() => goTo(index + 1)}
           verses={(verses.data ?? []).filter((v) => step.verseKeys.includes(v.verseKey))}
+          failed={verses.isError}
         />
       );
     } else if (found.status === 'error') {

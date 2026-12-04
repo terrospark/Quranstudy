@@ -37,7 +37,7 @@ const step = (over: Partial<MethodStep> = {}): MethodStep => ({
   ...over,
 });
 
-async function setup(props: { step?: MethodStep; count?: number } = {}) {
+async function setup(props: { step?: MethodStep; count?: number; verses?: Verse[]; failed?: boolean } = {}) {
   const onCount = jest.fn();
   const onNext = jest.fn();
   await render(
@@ -46,7 +46,8 @@ async function setup(props: { step?: MethodStep; count?: number } = {}) {
       count={props.count ?? 0}
       onCount={onCount}
       onNext={onNext}
-      verses={verses}
+      verses={props.verses ?? verses}
+      failed={props.failed}
     />,
   );
   return { onCount, onNext };
@@ -57,6 +58,25 @@ const tapTarget = () => screen.getByLabelText(copy.methodTapToCount);
 beforeEach(() => jest.clearAllMocks());
 
 describe('RepeatCounter', () => {
+  it('while the ayat of a reading step have not loaded, shows a spinner, not a blank card', async () => {
+    await setup({ verses: [] });
+    expect(screen.getByRole('progressbar')).toBeTruthy();
+    // Counting is still possible.
+    expect(tapTarget()).toBeTruthy();
+  });
+
+  it('when the ayat failed to load, says so instead of staying blank', async () => {
+    await setup({ verses: [], failed: true });
+    expect(screen.getByText(copy.errorMemorize)).toBeTruthy();
+    expect(screen.queryByRole('progressbar')).toBeNull();
+  });
+
+  it('a covered step needs no ayat and shows no spinner', async () => {
+    await setup({ step: step({ look: false }), verses: [] });
+    expect(screen.queryByRole('progressbar')).toBeNull();
+    expect(screen.getByText(copy.methodRepeatMemory)).toBeTruthy();
+  });
+
   it('each tap calls onCount with count + 1', async () => {
     const { onCount } = await setup({ count: 1 });
     await fireEvent.press(tapTarget());
