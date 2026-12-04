@@ -121,7 +121,7 @@ const passage: RecitePassage = {
   surahName: 'Al-Fatihah',
   from: 1,
   to: 1,
-  ayat: [{ verseKey: '1:1', number: 1, words: [{ text: 'بِسْمِ', key: '1:1:1' }] }],
+  ayat: [{ verseKey: '1:1', number: 1, words: [{ text: 'بِسْمِ', key: '1:1:1', audioUrl: null }] }],
 };
 const reciteView: ReciteView = {
   support: 'ready',

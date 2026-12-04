@@ -22,7 +22,7 @@ const passage: RecitePassage = {
   surahName: 'Al-Fatihah',
   from: 1,
   to: 1,
-  ayat: [{ verseKey: '1:1', number: 1, words: texts.map((text, i) => ({ text, key: `1:1:${i + 1}` })) }],
+  ayat: [{ verseKey: '1:1', number: 1, words: texts.map((text, i) => ({ text, key: `1:1:${i + 1}`, audioUrl: null })) }],
 };
 const view = (states: ReciteWordState[], over: Partial<ReciteView> = {}): ReciteView => ({
   support: 'ready',

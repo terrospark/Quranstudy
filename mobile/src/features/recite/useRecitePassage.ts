@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { useHifz, useHifzDue } from '../../api/hifz';
 import { useActiveLearnerId, useChapters, useMe, useVerses } from '../../api/queries';
 import { copy } from '../../copy';
-import { pickPassage } from './recitePassage';
+import { passageFromVerses, pickPassage } from './recitePassage';
 
 export interface RecitePassage {
   chapter: number;
@@ -10,7 +10,7 @@ export interface RecitePassage {
   from: number;
   to: number;
   /** Each word's text is the API's own, untouched. */
-  ayat: { verseKey: string; number: number; words: { text: string; key: string }[] }[];
+  ayat: { verseKey: string; number: number; words: { text: string; key: string; audioUrl: string | null }[] }[];
 }
 
 export interface RecitePassageView {
@@ -41,18 +41,8 @@ export function useRecitePassage(): RecitePassageView {
 
   const passage = useMemo<RecitePassage | null>(() => {
     if (!range || !verses.data) return null;
-    const ayat = verses.data
-      .filter((v) => v.verseNumber >= range.from && v.verseNumber <= range.to)
-      .map((v) => ({
-        verseKey: v.verseKey,
-        number: v.verseNumber,
-        words: v.words
-          .filter((w) => w.charType === 'word')
-          .map((w) => ({ text: w.textUthmani, key: `${v.verseKey}:${w.position}` })),
-      }));
-    if (ayat.length !== range.to - range.from + 1) return null;
     const name = chapters.data?.find((c) => c.id === range.chapter)?.nameSimple;
-    return { ...range, surahName: name ?? copy.surahNumber(range.chapter), ayat };
+    return passageFromVerses(range, verses.data, name ?? copy.surahNumber(range.chapter));
   }, [range, verses.data, chapters.data]);
 
   const progressFailed = !!learnerId && progress.data === undefined && progress.isError;
