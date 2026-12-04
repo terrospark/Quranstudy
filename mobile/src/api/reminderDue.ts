@@ -18,13 +18,23 @@ export async function fetchDueCount(learnerId: string, date: string, signal?: Ab
     api<{ due?: unknown }>(`/v1/learners/${learnerId}/hifz/due?${new URLSearchParams({ date })}`, { signal }),
     api<unknown>(`/v1/learners/${learnerId}/reviews/due?${reviewParams}`, { signal }),
   ]);
-  const hifz = Array.isArray(hifzBody?.due) ? hifzBody.due.length : 0;
+  // A body without a `due` array is malformed: fail (the hook then reports null) rather than count it as 0.
+  if (!Array.isArray(hifzBody?.due)) throw new Error('Unexpected hifz due response');
+  const hifz = hifzBody.due.length;
   return { total: hifz + parseDueQueue(reviewsBody).length, hifz };
 }
 
-const tomorrowDate = () => localDate(new Date(Date.now() + 86_400_000));
+// Built from local calendar parts, so a 23- or 25-hour daylight-saving day cannot skip or repeat a date.
+const tomorrowDate = () => {
+  const n = new Date();
+  return localDate(new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1));
+};
 
-/** Today's and tomorrow's counts. Query keys start with 'hifz-due' and 'reviews-due' so existing invalidations refresh them. */
+/**
+ * Today's and tomorrow's counts. The one query is keyed under 'reviews-due', so anything that
+ * invalidates ['reviews-due', learnerId] refreshes it: the Hifz and word review mutations in
+ * api/hifz.ts and api/vocab.ts, ReviewSession on leave, and plan generation.
+ */
 export function useReminderDueCounts(
   learnerId: string | null,
   enabled: boolean,

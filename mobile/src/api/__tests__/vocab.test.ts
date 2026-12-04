@@ -286,6 +286,7 @@ describe('hooks', () => {
     expect(spy).toHaveBeenCalledWith({ queryKey: [VOCAB_KEYS.summary, 'L1'] });
     expect(spy).toHaveBeenCalledWith({ queryKey: [VOCAB_KEYS.words, 'L1'] });
     expect(spy).toHaveBeenCalledWith({ queryKey: [VOCAB_KEYS.word, 'L1', 'رَحْمَة'] });
+    expect(spy).toHaveBeenCalledWith({ queryKey: ['reviews-due', 'L1'] });
   });
 
   it('useVocabWords pages by cursor', async () => {
@@ -357,11 +358,12 @@ describe('hooks', () => {
       }),
     );
     expect(spy).toHaveBeenCalledWith({ queryKey: [VOCAB_KEYS.due, 'L1'] });
+    expect(spy).toHaveBeenCalledWith({ queryKey: ['reviews-due', 'L1'] });
 
     apiMock.mockRejectedValueOnce(new Error('offline'));
     await act(async () => {
       await expect(review.result.current.mutateAsync({ lemma: 'كتب', rating: 'again', requestId: 'retry-id' })).rejects.toThrow('offline');
     });
-    expect(spy).toHaveBeenCalledTimes(6);
+    expect(spy).toHaveBeenCalledTimes(7);
   });
 });

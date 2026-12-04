@@ -11,11 +11,12 @@ jest.mock('../client', () => ({ api: jest.fn() }));
 const apiMock = api as jest.Mock;
 const rows = (n: number) => Array.from({ length: n }, (_, i) => ({ lemma: `w${i}`, item_type: 'word', due_on: '2026-12-05' }));
 
-function route(opts: { hifz?: number; reviews?: number; failDate?: string } = {}) {
+function route(opts: { hifz?: number; reviews?: number; failDate?: string; byDate?: Record<string, [number, number]> } = {}) {
   apiMock.mockImplementation((path: string) => {
     if (opts.failDate && path.includes(`date=${opts.failDate}`)) return Promise.reject(new Error('boom'));
-    if (path.includes('/hifz/due')) return Promise.resolve({ due: rows(opts.hifz ?? 3) });
-    if (path.includes('/reviews/due')) return Promise.resolve({ due: rows(opts.reviews ?? 9) });
+    const per = Object.entries(opts.byDate ?? {}).find(([d]) => path.includes(`date=${d}`))?.[1];
+    if (path.includes('/hifz/due')) return Promise.resolve({ due: rows(per?.[0] ?? opts.hifz ?? 3) });
+    if (path.includes('/reviews/due')) return Promise.resolve({ due: rows(per?.[1] ?? opts.reviews ?? 9) });
     return Promise.reject(new Error(`unexpected ${path}`));
   });
 }
@@ -52,6 +53,15 @@ describe('fetchDueCount', () => {
   });
 });
 
+describe('malformed responses', () => {
+  it('rejects when the Hifz body has no due array, so the hook reports null and never a fake 0', async () => {
+    apiMock.mockImplementation((path: string) =>
+      Promise.resolve(path.includes('/hifz/due') ? { error: 'x' } : { due: rows(2) }),
+    );
+    await expect(fetchDueCount('L1', '2026-12-05')).rejects.toThrow();
+  });
+});
+
 describe('useReminderDueCounts', () => {
   it('makes no calls when disabled', async () => {
     route();
@@ -62,16 +72,18 @@ describe('useReminderDueCounts', () => {
   });
 
   it('returns counts for today and tomorrow', async () => {
-    route();
+    const today = localDate();
+    const tomorrow = localDate(new Date(new Date().getFullYear(), new Date().getMonth(), new Date().getDate() + 1));
+    route({ byDate: { [today]: [3, 9], [tomorrow]: [1, 4] } });
     const { result } = await renderHook(() => useReminderDueCounts('L1', true), { wrapper: wrapper() });
     await waitFor(() => expect(result.current.tomorrow).not.toBeNull());
     expect(result.current.today).toEqual({ total: 12, hifz: 3 });
-    const tomorrow = localDate(new Date(Date.now() + 86_400_000));
-    expect(apiMock.mock.calls.some((c) => (c[0] as string).includes(`date=${tomorrow}`))).toBe(true);
+    expect(result.current.tomorrow).toEqual({ total: 5, hifz: 1 });
   });
 
   it('returns null for a day whose request failed and never throws', async () => {
-    const tomorrow = localDate(new Date(Date.now() + 86_400_000));
+    const n = new Date();
+    const tomorrow = localDate(new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1));
     route({ failDate: tomorrow });
     const { result } = await renderHook(() => useReminderDueCounts('L1', true), { wrapper: wrapper() });
     await waitFor(() => expect(result.current.today).not.toBeNull());

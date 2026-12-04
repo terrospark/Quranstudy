@@ -219,6 +219,7 @@ export function useSetAyahStatus(learnerId: string | null) {
       void qc.invalidateQueries({ queryKey: summaryKey(learnerId) });
       void qc.invalidateQueries({ queryKey: targetKey(learnerId) });
       void qc.invalidateQueries({ queryKey: dueKey(learnerId) });
+      void qc.invalidateQueries({ queryKey: ['reviews-due', learnerId] });
     },
   });
 }
@@ -240,6 +241,7 @@ export function useReview(learnerId: string | null) {
     },
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: dueKey(learnerId) });
+      void qc.invalidateQueries({ queryKey: ['reviews-due', learnerId] });
       void qc.invalidateQueries({ queryKey: listKey(learnerId) });
       void qc.invalidateQueries({ queryKey: summaryKey(learnerId) });
     },
