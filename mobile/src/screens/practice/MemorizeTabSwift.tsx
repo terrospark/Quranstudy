@@ -2,9 +2,10 @@ import { HStack, Image, Text, VStack } from '@expo/ui/swift-ui';
 import { foregroundStyle } from '@expo/ui/swift-ui/modifiers';
 import { useActiveLearnerId, useMe } from '../../api/queries';
 import { copy } from '../../copy';
+import { useTodayNewAyat } from '../../features/methods/TodayNewAyat';
 import { inMvp } from '../../features/mvp';
 import { ReciteCardSwift } from '../../features/recite/swift/ReciteCardSwift';
-import { useIsFocused } from 'expo-router';
+import { router, useIsFocused } from 'expo-router';
 import { useRecitePassage } from '../../features/recite/useRecitePassage';
 import { useReciteSession } from '../../features/recite/useReciteSession';
 import { haptics } from '../../haptics';
@@ -28,7 +29,7 @@ function ReciteSection() {
   return <ReciteCardSwift view={view} passage={found.passage} onReview={openReview} />;
 }
 
-function TabRow({ icon, title, subtitle, onPress }: { icon: 'star' | 'sparkle' | 'scope'; title: string; subtitle?: string; onPress: () => void }) {
+function TabRow({ icon, title, subtitle, onPress }: { icon: 'star' | 'sparkle' | 'scope' | 'book'; title: string; subtitle?: string; onPress?: () => void }) {
   const j = useJariya();
   return (
     <SwiftCard onPress={onPress} label={subtitle ? `${title}, ${subtitle}` : title}>
@@ -48,6 +49,7 @@ export function MemorizeTabSwift() {
   const j = useJariya();
   const me = useMe();
   const learnerId = useActiveLearnerId();
+  const newAyat = useTodayNewAyat(learnerId);
   const refresh = async () => {
     haptics.refresh();
     await Promise.allSettled([me.refetch()]);
@@ -73,6 +75,15 @@ export function MemorizeTabSwift() {
       {inMvp('hifzTest') ? (
         <TabRow icon="scope" title={copy.hifzTestTitle} subtitle={copy.hifzTestRowSubtitle} onPress={openHifzTest} />
       ) : null}
+      {newAyat?.map((r) => (
+        <TabRow
+          key={r.key}
+          icon="book"
+          title={r.title}
+          subtitle={r.subtitle}
+          onPress={r.route ? () => router.push(r.route as never) : undefined}
+        />
+      ))}
       {inMvp('recite') ? <ReciteSection /> : null}
     </>,
   );

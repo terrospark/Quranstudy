@@ -185,6 +185,21 @@ describe('Memorize tab in SwiftUI', () => {
     expect(router.push).toHaveBeenLastCalledWith('/hifz-test');
   });
 
+  it('shows Learn new ayat and Make a plan, and opens them', async () => {
+    await render(inSafeArea(<MemorizeTabSwift />));
+    await fireEvent.press(screen.getByRole('button', { name: copy.methodsTitle }));
+    expect(router.push).toHaveBeenLastCalledWith('/memorize/method');
+    await fireEvent.press(screen.getByRole('button', { name: copy.planMake }));
+    expect(router.push).toHaveBeenLastCalledWith('/memorize/plan');
+  });
+
+  it('hides Learn new ayat when memorizationMethods is not in the MVP', async () => {
+    (inMvp as jest.Mock).mockImplementation((feature: string) => feature !== 'memorizationMethods');
+    await render(inSafeArea(<MemorizeTabSwift />));
+    expect(screen.queryByRole('button', { name: copy.methodsTitle })).toBeNull();
+    expect(screen.queryByRole('button', { name: copy.planMake })).toBeNull();
+  });
+
   it('hides the Test yourself row when hifzTest is not in the MVP', async () => {
     (inMvp as jest.Mock).mockImplementation((feature: string) => feature !== 'hifzTest');
     await render(inSafeArea(<MemorizeTabSwift />));

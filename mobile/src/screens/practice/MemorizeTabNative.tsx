@@ -2,6 +2,7 @@ import { router, useIsFocused } from 'expo-router';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { useActiveLearnerId, useMe } from '../../api/queries';
 import { copy } from '../../copy';
+import { TodayNewAyat } from '../../features/methods/TodayNewAyat';
 import { inMvp } from '../../features/mvp';
 import { ReciteCard } from '../../features/recite/ReciteCard';
 import { useRecitePassage } from '../../features/recite/useRecitePassage';
@@ -72,6 +73,7 @@ export function MemorizeTabNative() {
           <Row icon="target" label={copy.hifzTestTitle} subtitle={copy.hifzTestRowSubtitle} onPress={openHifzTest} last />
         ) : null}
       </Card>
+      <TodayNewAyat learnerId={learnerId} />
       {inMvp('recite') ? <ReciteSection /> : null}
     </>,
   );
