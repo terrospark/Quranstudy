@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AppState, Linking } from 'react-native';
 import * as Notifications from 'expo-notifications';
 import { useActiveLearnerId } from '../../api/queries';
 import { copy } from '../../copy';
+import { useLanguageCode } from '../../i18n/store';
 import { ensureNotificationPermission } from '../../notifications/permission';
 import { useIsGuest } from '../../state/auth';
 import { PRAYER_NAMES, type PrayerName } from '../prayer/times';
@@ -59,7 +60,7 @@ function parseWhen(value: string, seed: string): ReminderAnchor | null {
 }
 
 export function useReminderSettings(): {
-  available: 'guest' | 'ready';
+  available: 'guest' | 'loading' | 'ready';
   permissionOff: boolean;
   rows: ReminderRowModel[];
   openSystemSettings(): void;
@@ -69,11 +70,14 @@ export function useReminderSettings(): {
   const prefs = useReminderPrefs((s) => remindersFor(s, learnerId));
   const setEnabled = useReminderPrefs((s) => s.setEnabled);
   const setAnchor = useReminderPrefs((s) => s.setAnchor);
-  const [permissionOff, setPermissionOff] = useState(false);
+  const language = useLanguageCode();
+  // null until the first check answers. `deniedByToggle` is sticky: a denied request keeps the hint up
+  // (iOS re-checks on foreground right after its alert) until a later check finds permission granted.
+  const [granted, setGranted] = useState<boolean | null>(null);
+  const [deniedByToggle, setDeniedByToggle] = useState(false);
 
   const anyOn = KINDS.some((k) => prefs[k].enabled);
-  const anyOnRef = useRef(anyOn);
-  useEffect(() => { anyOnRef.current = anyOn; }, [anyOn]);
+  const permissionOff = deniedByToggle || (anyOn && granted === false);
 
   // Checks on mount and whenever the app comes back to the foreground (the person may have changed it in Settings).
   useEffect(() => {
@@ -81,7 +85,11 @@ export function useReminderSettings(): {
     let live = true;
     const check = () => {
       void Notifications.getPermissionsAsync()
-        .then((p) => { if (live) setPermissionOff(anyOnRef.current && !p.granted); })
+        .then((p) => {
+          if (!live) return;
+          setGranted(p.granted);
+          if (p.granted) setDeniedByToggle(false);
+        })
         .catch(() => {});
     };
     check();
@@ -91,19 +99,23 @@ export function useReminderSettings(): {
 
   const toggle = useCallback(async (kind: ReminderKind, on: boolean) => {
     if (!learnerId) return;
-    if (on && !(await ensureNotificationPermission({ ask: true }))) {
-      setPermissionOff(true);
-      return;
+    if (on) {
+      const ok = await ensureNotificationPermission({ ask: true });
+      setGranted(ok);
+      setDeniedByToggle(!ok);
+      if (!ok) return;
     }
-    if (on) setPermissionOff(false);
     setEnabled(learnerId, kind, on);
   }, [learnerId, setEnabled]);
 
   const openSystemSettings = useCallback(() => { void Linking.openSettings(); }, []);
 
-  if (guest) return { available: 'guest', permissionOff: false, rows: [], openSystemSettings };
+  // Recomputed only when the interface language changes, so the option objects stay referentially stable.
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- `copy` reads the language store, so `language` is the real dependency
+  const options = useMemo(() => whenOptions(), [language]);
 
-  const options = whenOptions();
+  if (guest) return { available: 'guest', permissionOff: false, rows: [], openSystemSettings };
+  if (!learnerId) return { available: 'loading', permissionOff: false, rows: [], openSystemSettings };
   const rows = KINDS.map((kind): ReminderRowModel => {
     const { enabled, anchor } = prefs[kind];
     const time = anchor.kind === 'time' ? anchor.time : null;

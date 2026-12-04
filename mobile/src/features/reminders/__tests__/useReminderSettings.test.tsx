@@ -1,10 +1,10 @@
 import { act, renderHook, waitFor } from '@testing-library/react-native';
 import * as Notifications from 'expo-notifications';
-import { Linking } from 'react-native';
+import { AppState, Linking } from 'react-native';
 import { useActiveLearnerId } from '../../../api/queries';
 import { resetPermissionForTests } from '../../../notifications/permission';
 import { useIsGuest } from '../../../state/auth';
-import { DEFAULT_REMINDERS, useReminderPrefs } from '../prefs';
+import { useReminderPrefs } from '../prefs';
 import { useReminderSettings } from '../useReminderSettings';
 
 jest.mock('expo-notifications', () => ({
@@ -21,8 +21,14 @@ jest.mock('@react-native-async-storage/async-storage', () =>
 const notifications = Notifications as jest.Mocked<typeof Notifications>;
 const stored = () => useReminderPrefs.getState().byLearner.L1;
 
+let appStateChange: (state: string) => void = () => {};
+
 beforeEach(() => {
   jest.clearAllMocks();
+  jest.spyOn(AppState, 'addEventListener').mockImplementation(((_: string, handler: (s: string) => void) => {
+    appStateChange = handler;
+    return { remove: jest.fn() };
+  }) as never);
   resetPermissionForTests();
   useReminderPrefs.setState({ byLearner: {} });
   (useIsGuest as jest.Mock).mockReturnValue(false);
@@ -45,6 +51,21 @@ describe('useReminderSettings', () => {
     const { result } = await renderHook(() => useReminderSettings());
     expect(result.current.available).toBe('guest');
     expect(result.current.rows).toEqual([]);
+  });
+
+  it('is loading, with no rows, while the learner id is unknown', async () => {
+    (useActiveLearnerId as jest.Mock).mockReturnValue(null);
+    const { result } = await renderHook(() => useReminderSettings());
+    expect(result.current.available).toBe('loading');
+    expect(result.current.rows).toEqual([]);
+  });
+
+  it('keeps the same option objects across renders', async () => {
+    const hook = await setup();
+    const first = row(hook, 'portion').whenOptions;
+    await hook.rerender({});
+    expect(row(hook, 'portion').whenOptions).toBe(first);
+    expect(row(hook, 'review').whenOptions).toBe(first);
   });
 
   it('lists a portion row and a review row, off by default', async () => {
@@ -77,7 +98,7 @@ describe('useReminderSettings', () => {
     notifications.requestPermissionsAsync.mockResolvedValue({ granted: false } as never);
     const hook = await setup();
     await act(() => row(hook, 'review').toggle(true));
-    expect(stored()?.review.enabled ?? false).toBe(false);
+    expect(stored()).toBeUndefined();
     expect(hook.result.current.permissionOff).toBe(true);
   });
 
@@ -104,6 +125,36 @@ describe('useReminderSettings', () => {
     useReminderPrefs.getState().setEnabled('L1', 'review', true);
     const hook = await setup();
     await waitFor(() => expect(hook.result.current.permissionOff).toBe(true));
+  });
+
+  it('keeps permissionOff after a denied request when the app foregrounds', async () => {
+    notifications.getPermissionsAsync.mockResolvedValue({ granted: false, canAskAgain: true } as never);
+    notifications.requestPermissionsAsync.mockResolvedValue({ granted: false } as never);
+    const hook = await setup();
+    await act(() => row(hook, 'review').toggle(true));
+    expect(hook.result.current.permissionOff).toBe(true);
+    await act(async () => { appStateChange('active'); });
+    expect(notifications.getPermissionsAsync).toHaveBeenCalledTimes(3);
+    expect(hook.result.current.permissionOff).toBe(true);
+  });
+
+  it('clears permissionOff when a later check finds permission granted', async () => {
+    notifications.getPermissionsAsync.mockResolvedValue({ granted: false, canAskAgain: true } as never);
+    notifications.requestPermissionsAsync.mockResolvedValue({ granted: false } as never);
+    const hook = await setup();
+    await act(() => row(hook, 'review').toggle(true));
+    expect(hook.result.current.permissionOff).toBe(true);
+    notifications.getPermissionsAsync.mockResolvedValue({ granted: true, canAskAgain: true } as never);
+    await act(async () => { appStateChange('active'); });
+    expect(hook.result.current.permissionOff).toBe(false);
+  });
+
+  it('follows prefs that hydrate after the first check', async () => {
+    notifications.getPermissionsAsync.mockResolvedValue({ granted: false, canAskAgain: false } as never);
+    const hook = await setup();
+    expect(hook.result.current.permissionOff).toBe(false);
+    await act(async () => { useReminderPrefs.getState().setEnabled('L1', 'portion', true); });
+    expect(hook.result.current.permissionOff).toBe(true);
   });
 
   it('setWhen stores a prayer anchor', async () => {
@@ -141,7 +192,6 @@ describe('useReminderSettings', () => {
     expect(row(hook, 'portion').time).toBeNull();
     await act(() => { row(hook, 'portion').later(); row(hook, 'portion').earlier(); });
     expect(stored()).toBeUndefined();
-    expect(DEFAULT_REMINDERS.portion.anchor.kind).toBe('prayer');
   });
 
   it('openSystemSettings opens the system settings', async () => {
