@@ -18,14 +18,63 @@ const plan: WeekdayPlan = {
 beforeEach(() => useWeekdayPlan.setState({ byLearner: {} }));
 
 describe('weekday plan store', () => {
-  it('setPlan stores and clears finished', () => {
-    const s = useWeekdayPlan.getState();
-    s.setPlan('L', plan);
-    s.finishPortion('L', 0);
-    expect(useWeekdayPlan.getState().byLearner.L?.finished).toEqual([0]);
-    useWeekdayPlan.getState().setPlan('L', { ...plan, perDay: 2 });
+  it('setPlan stores a first plan with nothing finished', () => {
+    useWeekdayPlan.getState().setPlan('L', plan);
+    expect(useWeekdayPlan.getState().byLearner.L).toEqual({ plan, finished: [] });
+  });
+
+  it('changing only the weekdays keeps what was finished and when', () => {
+    useWeekdayPlan.getState().setPlan('L', plan);
+    useWeekdayPlan.getState().finishPortion('L', 0);
+    useWeekdayPlan.getState().setPlan('L', { ...plan, weekdays: [1, 3] });
     const entry = useWeekdayPlan.getState().byLearner.L;
-    expect(entry?.plan.perDay).toBe(2);
+    expect(entry?.plan.weekdays).toEqual([1, 3]);
+    expect(entry?.finished).toEqual([0]);
+    expect(entry?.lastFinishedOn).toBe(localDate());
+  });
+
+  it('carries progress by ayat when ayat a day changes', () => {
+    // 2:1-9 by 3: portions 1-3, 4-6, 7-9; the first two are done.
+    useWeekdayPlan.getState().setPlan('L', plan);
+    useWeekdayPlan.getState().finishPortion('L', 0);
+    useWeekdayPlan.getState().finishPortion('L', 1);
+    // By 2: 1-2, 3-4, 5-6, 7-8, 9. Done ayat are 1-6, so the first three are done; 3-4 and 5-6 lie inside.
+    useWeekdayPlan.getState().setPlan('L', { ...plan, perDay: 2 });
+    expect(useWeekdayPlan.getState().byLearner.L?.finished).toEqual([0, 1, 2]);
+    // By 4: 1-4, 5-8, 9. Ayat 7-8 are not done, so only the first is.
+    useWeekdayPlan.getState().setPlan('L', { ...plan, perDay: 4 });
+    expect(useWeekdayPlan.getState().byLearner.L?.finished).toEqual([0]);
+  });
+
+  it('carries progress when only the method changes', () => {
+    useWeekdayPlan.getState().setPlan('L', plan);
+    useWeekdayPlan.getState().finishPortion('L', 0);
+    useWeekdayPlan.getState().setPlan('L', { ...plan, method: 'threeByThree' });
+    expect(useWeekdayPlan.getState().byLearner.L?.finished).toEqual([0]);
+  });
+
+  it('a range that no longer holds a done portion whole drops it', () => {
+    useWeekdayPlan.getState().setPlan('L', plan);
+    useWeekdayPlan.getState().finishPortion('L', 0);
+    // Ayat 1-3 were done; the new range 3-9 by 3 is 3-5, 6-8, 9: none lies wholly inside 1-3.
+    useWeekdayPlan.getState().setPlan('L', { ...plan, from: 3 });
+    expect(useWeekdayPlan.getState().byLearner.L?.finished).toEqual([]);
+    // Same chapter, so today's "done" stays.
+    expect(useWeekdayPlan.getState().byLearner.L?.lastFinishedOn).toBe(localDate());
+  });
+
+  it('a shorter range that still holds the done ayat keeps them', () => {
+    useWeekdayPlan.getState().setPlan('L', plan);
+    useWeekdayPlan.getState().finishPortion('L', 0);
+    useWeekdayPlan.getState().setPlan('L', { ...plan, to: 6 });
+    expect(useWeekdayPlan.getState().byLearner.L?.finished).toEqual([0]);
+  });
+
+  it('another surah starts over', () => {
+    useWeekdayPlan.getState().setPlan('L', plan);
+    useWeekdayPlan.getState().finishPortion('L', 0);
+    useWeekdayPlan.getState().setPlan('L', { ...plan, chapter: 3 });
+    const entry = useWeekdayPlan.getState().byLearner.L;
     expect(entry?.finished).toEqual([]);
     expect(entry?.lastFinishedOn).toBeUndefined();
   });
