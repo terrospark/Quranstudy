@@ -10,7 +10,7 @@ import { useReciteSession } from '../../features/recite/useReciteSession';
 import { haptics } from '../../haptics';
 import { useJariya } from '../../theme/theme';
 import { ProfileToolbarButton, SwiftCard, SwiftError, SwiftLoading, SwiftScreen, swiftFont } from '../../ui/swift';
-import { openMemorizing, openReview } from './MemorizeTabNative';
+import { openHifzTest, openMemorizing, openReview } from './MemorizeTabNative';
 
 function ReciteSection() {
   const found = useRecitePassage();
@@ -28,7 +28,7 @@ function ReciteSection() {
   return <ReciteCardSwift view={view} passage={found.passage} onReview={openReview} />;
 }
 
-function TabRow({ icon, title, subtitle, onPress }: { icon: 'star' | 'sparkle'; title: string; subtitle?: string; onPress: () => void }) {
+function TabRow({ icon, title, subtitle, onPress }: { icon: 'star' | 'sparkle' | 'scope'; title: string; subtitle?: string; onPress: () => void }) {
   const j = useJariya();
   return (
     <SwiftCard onPress={onPress} label={subtitle ? `${title}, ${subtitle}` : title}>
@@ -70,6 +70,9 @@ export function MemorizeTabSwift() {
     <>
       <TabRow icon="star" title={copy.yourMemorizing} subtitle={copy.memorizeRowSubtitle} onPress={openMemorizing} />
       <TabRow icon="sparkle" title={copy.reviewAndStrengthen} onPress={openReview} />
+      {inMvp('hifzTest') ? (
+        <TabRow icon="scope" title={copy.hifzTestTitle} subtitle={copy.hifzTestRowSubtitle} onPress={openHifzTest} />
+      ) : null}
       {inMvp('recite') ? <ReciteSection /> : null}
     </>,
   );

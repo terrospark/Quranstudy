@@ -179,6 +179,19 @@ describe('Memorize tab in SwiftUI', () => {
     expect(router.push).toHaveBeenLastCalledWith('/review');
   });
 
+  it('shows Test yourself and opens /hifz-test', async () => {
+    await render(inSafeArea(<MemorizeTabSwift />));
+    await fireEvent.press(screen.getByRole('button', { name: `${copy.hifzTestTitle}, ${copy.hifzTestRowSubtitle}` }));
+    expect(router.push).toHaveBeenLastCalledWith('/hifz-test');
+  });
+
+  it('hides the Test yourself row when hifzTest is not in the MVP', async () => {
+    (inMvp as jest.Mock).mockImplementation((feature: string) => feature !== 'hifzTest');
+    await render(inSafeArea(<MemorizeTabSwift />));
+    expect(screen.queryByRole('button', { name: `${copy.hifzTestTitle}, ${copy.hifzTestRowSubtitle}` })).toBeNull();
+    expect(screen.getByRole('button', { name: copy.reviewAndStrengthen })).toBeTruthy();
+  });
+
   it('waits while the passage loads and keeps the rows', async () => {
     (useRecitePassage as jest.Mock).mockReturnValue({ status: 'loading', passage: null, retry });
     await render(inSafeArea(<MemorizeTabSwift />));

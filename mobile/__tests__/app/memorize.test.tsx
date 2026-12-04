@@ -177,6 +177,19 @@ describe('Memorize tab', () => {
     expect(screen.queryByTestId('quran-sky')).toBeNull();
   });
 
+  it('shows Test yourself and opens /hifz-test', async () => {
+    await render(inSafeArea(<Memorize />));
+    await fireEvent.press(screen.getByRole('button', { name: `${copy.hifzTestTitle}, ${copy.hifzTestRowSubtitle}` }));
+    expect(router.push).toHaveBeenLastCalledWith('/hifz-test');
+  });
+
+  it('hides the Test yourself row when hifzTest is not in the MVP', async () => {
+    (inMvp as jest.Mock).mockImplementation((feature: string) => feature !== 'hifzTest');
+    await render(inSafeArea(<Memorize />));
+    expect(screen.queryByRole('button', { name: `${copy.hifzTestTitle}, ${copy.hifzTestRowSubtitle}` })).toBeNull();
+    expect(screen.getByRole('button', { name: copy.reviewAndStrengthen })).toBeTruthy();
+  });
+
   it('puts the two rows above the passage, as the prototype does', async () => {
     await render(inSafeArea(<Memorize />));
     // Tree order is reading order: everything before the recite card is drawn above it.
