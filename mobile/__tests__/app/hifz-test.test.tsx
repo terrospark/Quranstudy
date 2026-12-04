@@ -318,7 +318,25 @@ describe('Hifz test route: running and summary', () => {
     await press(copy.done);
     await press(copy.hifzTestMarkMemorized);
     expect(mark).toHaveBeenCalledTimes(1);
-    expect(mark).toHaveBeenCalledWith({ status: 'memorized', items: [{ verseKey: '67:1', juz: 29 }] });
+    expect(mark).toHaveBeenCalledWith({ status: 'memorized', items: [{ verseKey: '67:1', juz: 29 }] }, expect.any(Object));
+  });
+
+  it('Mark as memorized says it could not save, and brings the button back to try again', async () => {
+    mark.mockImplementationOnce((_vars, opts: { onError?: (e: Error) => void }) => opts.onError?.(new Error('offline')));
+    await open();
+    await press(copy.hifzTestBegin);
+    await press(copy.hifzTestShowNext);
+    await press(copy.hifzTestShowNext);
+    await press(copy.hifzTestDontKnow);
+    await press(copy.hifzTestShowNext);
+    await press(copy.done);
+    await press(copy.hifzTestMarkMemorized);
+    expect(await screen.findByText(copy.hifzTestSaveFailed)).toBeTruthy();
+    // The button is back; pressing it again tries again and clears the line.
+    await press(copy.hifzTestMarkMemorized);
+    expect(mark).toHaveBeenCalledTimes(2);
+    expect(screen.queryByText(copy.hifzTestSaveFailed)).toBeNull();
+    expect(screen.queryByRole('button', { name: copy.hifzTestMarkMemorized })).toBeNull();
   });
 
   it('offers no Mark as memorized for an ayah that is not Learning', async () => {

@@ -69,6 +69,7 @@ export default function HifzTestRoute() {
 
   const [step, setStep] = useState<Step>({ name: 'setup' });
   const [runs, setRuns] = useState(0);
+  const [markFailed, setMarkFailed] = useState(false);
 
   const asked = useMemo(
     () => rangeFromParams(params),
@@ -107,7 +108,9 @@ export default function HifzTestRoute() {
       const a = byKey.get(verseKey);
       return a ? [{ verseKey, juz: a.juz }] : [];
     });
-    if (items.length > 0) setStatus.mutate({ status: 'memorized', items });
+    if (items.length === 0) return;
+    setMarkFailed(false);
+    setStatus.mutate({ status: 'memorized', items }, { onError: () => setMarkFailed(true) });
   };
 
   let body: ReactNode;
@@ -180,6 +183,7 @@ export default function HifzTestRoute() {
           submit={submit}
           learningKeys={learningKeys}
           onMarkMemorized={markMemorized}
+          markFailed={markFailed}
           onDone={exit}
         />
       </View>

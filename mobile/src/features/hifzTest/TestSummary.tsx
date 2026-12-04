@@ -16,6 +16,8 @@ export interface TestSummaryProps {
   /** Ayat the learner has marked Learning; only these are offered "Mark as memorized". */
   learningKeys: ReadonlySet<string>;
   onMarkMemorized: (keys: string[]) => void;
+  /** Marking them memorized did not go through: say so, and offer the button again. */
+  markFailed?: boolean;
   onDone: () => void;
 }
 
@@ -23,7 +25,7 @@ export interface TestSummaryProps {
  * What to look at again, and nothing like a score: the ayat with a missed or helped word, how many
  * words were shown with help, and (for Learning ayat said cleanly) a way to mark them memorized.
  */
-export function TestSummary({ tallies, submit, learningKeys, onMarkMemorized, onDone }: TestSummaryProps) {
+export function TestSummary({ tallies, submit, learningKeys, onMarkMemorized, markFailed = false, onDone }: TestSummaryProps) {
   const j = useJariya();
   const chapters = useChapters();
   const [marked, setMarked] = useState(false);
@@ -75,7 +77,12 @@ export function TestSummary({ tallies, submit, learningKeys, onMarkMemorized, on
           <ActionButton label={copy.retry} variant="tinted" onPress={submit.retry} />
         </View>
       ) : null}
-      {memorizable.length > 0 && !marked ? (
+      {memorizable.length > 0 && markFailed ? (
+        <Text accessibilityLiveRegion="polite" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.line, { color: j.soft }]}>
+          {copy.hifzTestSaveFailed}
+        </Text>
+      ) : null}
+      {memorizable.length > 0 && (!marked || markFailed) ? (
         <ActionButton
           label={copy.hifzTestMarkMemorized}
           variant="tinted"
