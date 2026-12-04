@@ -218,6 +218,9 @@ const shaped = {
     t("prayerColourSlider", { slot, adjustment }),
   prayerReminderMinutes: (minutes: number) =>
     t("prayerReminderMinutes", { minutes }),
+  reminderAfterPrayer: (minutes: number, prayer: string) =>
+    t("reminderAfterPrayer", { minutes, prayer }),
+  reminderReviewBody: (n: number) => t("reminderReviewBody", { n }),
   tafsirPickAyah: (surah: string) => t("tafsirPickAyah", { surah }),
   tafsirAyah: (key: string) => t("tafsirAyah", { key }),
   tafsirAyahs: (range: string) => t("tafsirAyahs", { range }),

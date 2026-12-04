@@ -678,6 +678,8 @@ export const args: Args = {
     [12],
     [1234],
   ],
+  reminderAfterPrayer: [[0, 'Fajr'], [15, 'Isha']],
+  reminderReviewBody: [[1], [12]],
   tafsirPickAyah: [
     ["Al-Fatihah"],
   ],

@@ -1365,6 +1365,34 @@
     }
   },
   "prayerReminderTiming": "Reminder timing",
+  "settingsReminders": "Reminders",
+  "reminderPortion": "Daily Portion reminder",
+  "reminderReview": "Review reminder",
+  "reminderHint": "Off by default · scheduled on this device",
+  "reminderWhen": "When",
+  "reminderAtTime": "At a set time",
+  "reminderAfterPrayer": "{minutes, plural, =0 {At {prayer}} other {# min after {prayer}}}",
+  "@reminderAfterPrayer": {
+    "placeholders": {
+      "minutes": {},
+      "prayer": {}
+    }
+  },
+  "reminderEarlier": "15 minutes earlier",
+  "reminderLater": "15 minutes later",
+  "reminderPermissionOff": "Notifications are off for Jariya. You can turn them on in Settings.",
+  "reminderOpenSettings": "Open Settings",
+  "reminderGuest": "Sign in to get Daily Portion reminders",
+  "reminderPortionTitle": "Your Daily Portion",
+  "reminderPortionBody": "A few quiet minutes with the Quran, whenever suits you.",
+  "reminderPortionCatchUp": "Your place is saved. A few ayat whenever you're ready.",
+  "reminderReviewTitle": "Review",
+  "reminderReviewBody": "{n, plural, one {1 item is ready to review.} other {# items are ready to review.}}",
+  "@reminderReviewBody": {
+    "placeholders": {
+      "n": {}
+    }
+  },
   "prayerColours": "Colours",
   "prayerColourAccent": "Accent",
   "prayerColourHighlight": "Highlight",
