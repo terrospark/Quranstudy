@@ -512,6 +512,7 @@ export function useReviewWord(learnerId: string | null) {
     },
     onSuccess: (_result, input) => {
       void qc.invalidateQueries({ queryKey: [VOCAB_KEYS.due, learnerId] });
+      void qc.invalidateQueries({ queryKey: ['reviews-due', learnerId] });
       void qc.invalidateQueries({ queryKey: [VOCAB_KEYS.summary, learnerId] });
       void qc.invalidateQueries({ queryKey: [VOCAB_KEYS.words, learnerId] });
       void qc.invalidateQueries({ queryKey: [VOCAB_KEYS.word, learnerId, input.lemma] });
@@ -540,6 +541,7 @@ export function useStartWord(learnerId: string | null) {
       void qc.invalidateQueries({ queryKey: [VOCAB_KEYS.word, learnerId, input.lemma] });
       void qc.invalidateQueries({ queryKey: [VOCAB_KEYS.path, learnerId] });
       void qc.invalidateQueries({ queryKey: [VOCAB_KEYS.due, learnerId] });
+      void qc.invalidateQueries({ queryKey: ['reviews-due', learnerId] });
     },
   });
 }

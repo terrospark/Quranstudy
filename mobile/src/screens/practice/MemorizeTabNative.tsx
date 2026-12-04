@@ -2,6 +2,7 @@ import { router, useIsFocused } from 'expo-router';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { useActiveLearnerId, useMe } from '../../api/queries';
 import { copy } from '../../copy';
+import { TodayNewAyat } from '../../features/methods/TodayNewAyat';
 import { inMvp } from '../../features/mvp';
 import { ReciteCard } from '../../features/recite/ReciteCard';
 import { useRecitePassage } from '../../features/recite/useRecitePassage';
@@ -18,8 +19,10 @@ import { Row } from '../../ui/primitives/Row';
 /** Where the tab's two rows lead. /hifz is "Your memorizing"; /memorize is this tab's own address. */
 export const MEMORIZING_ROUTE = '/hifz';
 export const REVIEW_ROUTE = '/review';
+export const HIFZ_TEST_ROUTE = '/hifz-test';
 export const openMemorizing = () => router.push(MEMORIZING_ROUTE as never);
 export const openReview = () => router.push(REVIEW_ROUTE as never);
+export const openHifzTest = () => router.push(HIFZ_TEST_ROUTE as never);
 
 /** The recite card with its passage and session. Mounted only when reciting is part of the app. */
 function ReciteSection() {
@@ -65,8 +68,12 @@ export function MemorizeTabNative() {
     <>
       <Card style={styles.rows}>
         <Row icon="star" label={copy.yourMemorizing} subtitle={copy.memorizeRowSubtitle} onPress={openMemorizing} />
-        <Row icon="sparkle" label={copy.reviewAndStrengthen} onPress={openReview} last />
+        <Row icon="sparkle" label={copy.reviewAndStrengthen} onPress={openReview} last={!inMvp('hifzTest')} />
+        {inMvp('hifzTest') ? (
+          <Row icon="target" label={copy.hifzTestTitle} subtitle={copy.hifzTestRowSubtitle} onPress={openHifzTest} last />
+        ) : null}
       </Card>
+      <TodayNewAyat learnerId={learnerId} />
       {inMvp('recite') ? <ReciteSection /> : null}
     </>,
   );

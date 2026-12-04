@@ -1,0 +1,243 @@
+import { useIsFocused } from 'expo-router';
+import { useEffect, useReducer, useRef, useState } from 'react';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { usePlayer } from '../../audio/player';
+import { copy } from '../../copy';
+import { haptics } from '../../haptics';
+import { useJariya } from '../../theme/theme';
+import { MAX_FONT_SCALE } from '../../theme/type';
+import { AccessibleText as Text } from '../../ui/AccessibleText';
+import { ActionButton } from '../../ui/primitives/ActionButton';
+import { inMvp } from '../mvp';
+import { openPhoneSettings, reciteBlocked, ReciteWords, reciteStatus } from '../recite/ReciteCard';
+import { reciteSupport } from '../recite/reciteSupport';
+import type { RecitePassage } from '../recite/useRecitePassage';
+import { useReciteSession } from '../recite/useReciteSession';
+import { talliesFromRecite, talliesFromTest, type AyahTally } from './grade';
+import { HiddenWords } from './HiddenWords';
+import { initialTestState, testReducer, untested, type HideUnit, type TestAction } from './hifzTest';
+import { TIMER_STEPS_MS, useRevealTimer } from './useRevealTimer';
+
+export type RevealMode = 'tap' | 'timer' | 'recite';
+
+export interface HifzTestSessionProps {
+  passage: RecitePassage;
+  unit: HideUnit;
+  reveal: RevealMode;
+  /** Timed mode: ms between reveals. Defaults to the middle step for the unit. */
+  timerMs?: number;
+  /** Called once when the passage is complete, with tallies ready for grading. */
+  onDone: (tallies: AyahTally[]) => void;
+}
+
+export type ReciteSupportState = 'checking' | 'ready' | 'unavailable';
+
+/**
+ * Whether reciting can be offered: the app includes it and the phone can follow Arabic on the
+ * device. Asked once and only when `enabled`, so the tap and timed tests themselves never touch
+ * the speech runtime. The one place it does load is this check, once at setup, on eligible
+ * Android 13+ phones. It moves from 'checking' to its answer a single time and then stays there.
+ */
+export function useReciteSupportState(enabled = true): ReciteSupportState {
+  const eligible = enabled && inMvp('recite');
+  const [state, setState] = useState<ReciteSupportState>(eligible ? 'checking' : 'unavailable');
+  useEffect(() => {
+    if (!eligible) return;
+    let live = true;
+    void reciteSupport().then((answer) => {
+      if (live) setState(answer === 'ready' ? 'ready' : 'unavailable');
+    });
+    return () => {
+      live = false;
+    };
+  }, [eligible]);
+  return eligible ? state : 'unavailable';
+}
+
+/** inMvp('recite') && reciteSupport() === 'ready'; false while checking. */
+export function useReciteReady(enabled = true): boolean {
+  return useReciteSupportState(enabled) === 'ready';
+}
+
+/** The small spinner shown while the passage or the support check is loading. */
+export function Loading() {
+  const j = useJariya();
+  return (
+    <View accessible accessibilityRole="progressbar" accessibilityLabel={copy.grammarLoading} style={styles.loading}>
+      <ActivityIndicator color={j.soft} />
+    </View>
+  );
+}
+
+/**
+ * One Hifz test of a passage. For recitation the support check settles first (a brief loading
+ * state); the mode is then fixed for the whole test: recite if the phone is ready, otherwise tap.
+ * The recite child is the only place the speech session is created.
+ */
+export function HifzTestSession({ passage, unit, reveal, timerMs, onDone }: HifzTestSessionProps) {
+  const support = useReciteSupportState(reveal === 'recite');
+  if (reveal === 'recite') {
+    if (support === 'checking') return <Loading />;
+    if (support === 'ready') return <ReciteRun passage={passage} onDone={onDone} />;
+  }
+  return <TestRun passage={passage} unit={unit} timed={reveal === 'timer'} timerMs={timerMs} onDone={onDone} />;
+}
+
+type TestRunProps = { passage: RecitePassage; unit: HideUnit; timed: boolean; timerMs?: number; onDone: HifzTestSessionProps['onDone'] };
+
+/** Tap and timed tests: the passage is hidden and revealed by buttons or by the clock. */
+function TestRun({ passage, unit, timed, timerMs, onDone }: TestRunProps) {
+  const j = useJariya();
+  const [state, dispatch] = useReducer(testReducer, undefined, () => initialTestState(passage, unit));
+  const [playing, setPlaying] = useState(true);
+  // Bumped by anything the learner does that moves the test, so the clock starts a full step again.
+  const [resetKey, setResetKey] = useState(0);
+  const focused = useIsFocused();
+  const finished = useRef(false);
+  const lastCursor = useRef(state.cursor);
+
+  const manual = (action: TestAction) => {
+    dispatch(action);
+    setResetKey((k) => k + 1);
+  };
+
+  useRevealTimer({
+    running: timed && playing && focused && !state.complete,
+    intervalMs: timerMs ?? TIMER_STEPS_MS[unit][1],
+    onTick: () => dispatch({ type: 'reveal' }),
+    resetKey,
+  });
+
+  useEffect(() => {
+    if (state.cursor === lastCursor.current) return;
+    lastCursor.current = state.cursor;
+    void (state.complete ? haptics.complete() : haptics.tick());
+  }, [state.cursor, state.complete]);
+
+  const hint = () => {
+    const next = state.words[state.cursor];
+    // The first press shows the word faintly; a press after that also says it.
+    if (next && state.help[state.cursor] >= 1 && next.audioUrl) void usePlayer.getState().playWord(next.audioUrl);
+    manual({ type: 'hint' });
+  };
+  const pressWord = (index: number) => {
+    if (state.marks[index] === 'hidden') {
+      if (timed) manual({ type: 'startFrom', index });
+      return;
+    }
+    dispatch({ type: 'toggleMissed', index });
+  };
+  const finish = () => {
+    if (finished.current) return;
+    finished.current = true;
+    onDone(talliesFromTest(state));
+  };
+
+  return (
+    <View style={styles.run}>
+      <HiddenWords state={state} untested={untested(state)} onPressWord={pressWord} pressHiddenToStart={timed} />
+      {state.complete ? (
+        <View style={styles.controls}>
+          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.note, { color: j.soft }]}>
+            {copy.hifzTestMissedHint}
+          </Text>
+          <ActionButton label={copy.done} variant="filled" onPress={finish} />
+        </View>
+      ) : timed ? (
+        <View style={styles.controls}>
+          <ActionButton
+            label={playing ? copy.hifzTestPause : copy.hifzTestResume}
+            variant="filled"
+            icon={playing ? 'pause' : 'play'}
+            onPress={() => setPlaying((p) => !p)}
+          />
+        </View>
+      ) : (
+        <View style={styles.controls}>
+          <ActionButton label={copy.hifzTestShowNext} variant="filled" onPress={() => manual({ type: 'reveal' })} />
+          <ActionButton label={copy.hifzTestHint} variant="tinted" onPress={hint} />
+          <ActionButton label={copy.hifzTestDontKnow} variant="tinted" onPress={() => manual({ type: 'dontKnow' })} />
+        </View>
+      )}
+    </View>
+  );
+}
+
+/** Recitation: the phone follows the learner; Help me is the session's peek. */
+export function ReciteRun({ passage, onDone }: { passage: RecitePassage; onDone: HifzTestSessionProps['onDone'] }) {
+  const j = useJariya();
+  const view = useReciteSession(passage, useIsFocused());
+  const finished = useRef(false);
+  const complete = view.complete;
+  const words = view.words;
+
+  useEffect(() => {
+    if (!complete || finished.current) return;
+    finished.current = true;
+    void haptics.complete();
+    onDone(talliesFromRecite({ words }, passage));
+  }, [complete, words, passage, onDone]);
+
+  if (view.support === 'checking') return <Loading />;
+  const blocked = reciteBlocked(view.support);
+  const status = reciteStatus(view, passage.ayat.length);
+  return (
+    <View style={styles.run}>
+      <ReciteWords words={view.words} />
+      {blocked ? (
+        <View style={styles.controls}>
+          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.note, { color: j.ink }]}>
+            {blocked}
+          </Text>
+          {view.support === 'needs-download' ? (
+            <ActionButton label={copy.reciteDownload} variant="filled" icon="download" onPress={view.download} />
+          ) : null}
+          {view.support === 'denied' ? (
+            <ActionButton label={copy.reciteOpenSettings} variant="filled" icon="settings" onPress={openPhoneSettings} />
+          ) : null}
+        </View>
+      ) : (
+        <View style={styles.controls}>
+          <View accessibilityLiveRegion="polite" style={styles.status}>
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.statusTitle, { color: j.ink }]}>
+              {status.title}
+            </Text>
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.note, { color: j.soft }]}>
+              {status.sub}
+            </Text>
+          </View>
+          {view.complete ? null : (
+            <>
+              <ActionButton
+                label={view.listening ? copy.reciteStop : copy.reciteStart}
+                variant="filled"
+                icon={view.listening ? 'stop' : 'mic'}
+                onPress={view.toggle}
+              />
+              <ActionButton
+                label={copy.hifzTestHint}
+                variant="tinted"
+                onPress={() => {
+                  void haptics.tick();
+                  view.peek();
+                }}
+              />
+            </>
+          )}
+          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.note, { color: j.soft }]}>
+            {copy.recitePrivacy}
+          </Text>
+        </View>
+      )}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  run: { gap: 16 },
+  controls: { gap: 10 },
+  loading: { minHeight: 96, alignItems: 'center', justifyContent: 'center' },
+  status: { gap: 4 },
+  statusTitle: { fontFamily: 'Inter-SemiBold', fontSize: 15, lineHeight: 20 },
+  note: { fontFamily: 'Inter-Regular', fontSize: 14, lineHeight: 20 },
+});

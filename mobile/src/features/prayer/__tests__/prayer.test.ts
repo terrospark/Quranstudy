@@ -18,7 +18,7 @@ import { Coordinates } from 'adhan';
 import type { PrayerTimesByName } from '../times';
 import type { PrayerSettings } from '../settings';
 import * as Notifications from 'expo-notifications';
-import { reschedulePrayerNotifications } from '../notifications';
+import { reschedulePrayerNotifications, setPrayerNotificationsEnabled } from '../notifications';
 
 jest.mock('@react-native-async-storage/async-storage', () =>
   jest.requireActual('@react-native-async-storage/async-storage/jest/async-storage-mock'),
@@ -253,6 +253,26 @@ describe('prayer schedule and preferences', () => {
       trigger: expect.objectContaining({ type: 'date', date: expect.any(Date) }),
     }));
     jest.useRealTimers();
+  });
+
+  it('never prompts from a foreground re-sync, and switches alerts off quietly when permission is gone', async () => {
+    (Notifications.getPermissionsAsync as jest.Mock).mockResolvedValueOnce({ granted: false, canAskAgain: true });
+    (Notifications.requestPermissionsAsync as jest.Mock).mockClear();
+    const settings = { notificationsEnabled: true, setNotificationsEnabled: jest.fn() } as unknown as PrayerSettings;
+    await reschedulePrayerNotifications(settings, null);
+    expect(Notifications.requestPermissionsAsync).not.toHaveBeenCalled();
+    expect(settings.setNotificationsEnabled).toHaveBeenCalledWith(false);
+  });
+
+  it('asks for permission when the switch is turned on, and stays off if it is refused', async () => {
+    const settings = { setNotificationsEnabled: jest.fn() };
+    (Notifications.getPermissionsAsync as jest.Mock).mockResolvedValueOnce({ granted: false, canAskAgain: true });
+    (Notifications.requestPermissionsAsync as jest.Mock).mockResolvedValueOnce({ granted: false });
+    await setPrayerNotificationsEnabled(settings, true);
+    expect(Notifications.requestPermissionsAsync).toHaveBeenCalled();
+    expect(settings.setNotificationsEnabled).toHaveBeenLastCalledWith(false);
+    await setPrayerNotificationsEnabled(settings, true);
+    expect(settings.setNotificationsEnabled).toHaveBeenLastCalledWith(true);
   });
 
   it('schedules alerts with the same minute adjustments the prayer card shows', async () => {

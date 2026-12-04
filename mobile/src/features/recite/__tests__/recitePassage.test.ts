@@ -1,5 +1,6 @@
 import type { AyahProgress, AyahStatus } from '../../../api/hifz';
-import { MAX_PASSAGE_AYAT, pickPassage } from '../recitePassage';
+import type { Verse, Word } from '../../../api/types';
+import { MAX_PASSAGE_AYAT, passageFromVerses, pickPassage } from '../recitePassage';
 
 const ayah = (verseKey: string, status: AyahStatus): AyahProgress => ({
   verseKey,
@@ -47,4 +48,48 @@ it('offers Al-Fatihah when nothing is marked', () => {
 
 it('ignores a malformed due key', () => {
   expect(pickPassage(run(78, 1, 2, 'learning'), ['', 'x:y'])).toEqual({ chapter: 78, from: 1, to: 2 });
+});
+
+const w = (position: number, textUthmani: string, audioUrl: string | null, charType = 'word') =>
+  ({ position, charType, textUthmani, audioUrl }) as Word;
+const v = (verseKey: string, words: Word[]) =>
+  ({ verseKey, verseNumber: Number(verseKey.split(':')[1]), words }) as Verse;
+
+describe('passageFromVerses', () => {
+  it('keeps only words, in order, with their audio', () => {
+    const verses = [
+      v('1:1', [w(1, 'a', 'https://x/001_001_001.mp3'), w(2, 'b', null), w(3, '١', 'https://x/end.mp3', 'end')]),
+      v('1:2', [w(1, 'c', 'https://x/001_002_001.mp3'), w(2, '٢', null, 'end')]),
+      v('1:3', [w(1, 'd', null)]),
+    ];
+    expect(passageFromVerses({ chapter: 1, from: 1, to: 2 }, verses, 'Al-Fatihah')).toEqual({
+      chapter: 1,
+      surahName: 'Al-Fatihah',
+      from: 1,
+      to: 2,
+      ayat: [
+        {
+          verseKey: '1:1',
+          number: 1,
+          words: [
+            { text: 'a', key: '1:1:1', audioUrl: 'https://x/001_001_001.mp3' },
+            { text: 'b', key: '1:1:2', audioUrl: null },
+          ],
+        },
+        { verseKey: '1:2', number: 2, words: [{ text: 'c', key: '1:2:1', audioUrl: 'https://x/001_002_001.mp3' }] },
+      ],
+    });
+  });
+
+  it('returns null when an ayah in the range is missing', () => {
+    const verses = [v('1:1', [w(1, 'a', null)]), v('1:3', [w(1, 'c', null)])];
+    expect(passageFromVerses({ chapter: 1, from: 1, to: 3 }, verses, 'Al-Fatihah')).toBeNull();
+  });
+
+  it("text is the API's textUthmani byte for byte", () => {
+    const marked = 'ٱلۡحَمۡدُ'; // sukun-style marks (U+06E1)
+    expect(marked).toContain('\u06E1');
+    const out = passageFromVerses({ chapter: 1, from: 2, to: 2 }, [v('1:2', [w(1, marked, null)])], 'Al-Fatihah');
+    expect(out?.ayat[0].words[0].text === marked).toBe(true);
+  });
 });

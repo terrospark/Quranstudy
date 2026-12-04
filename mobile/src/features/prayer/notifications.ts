@@ -1,7 +1,7 @@
 import * as Notifications from 'expo-notifications';
 import { t } from '../../i18n/store';
-import { cityById } from './cities';
-import { buildPrayerSchedule } from './schedule';
+import { ensureNotificationPermission } from '../../notifications/permission';
+import { buildPrayerSchedule, prayerScheduleSettings } from './schedule';
 import type { PrayerSettings } from './settings';
 import type { PrayerLocation } from './location';
 
@@ -22,27 +22,14 @@ async function applyPrayerNotificationSchedule(settings: PrayerSettings, current
   if (!settings.notificationsEnabled) {
     return;
   }
-  let permission = await Notifications.getPermissionsAsync();
-  if (!permission.granted) permission = await Notifications.requestPermissionsAsync();
-  if (!permission.granted) {
+  // Never prompts here: this runs on every foreground. Asking happens when the person turns the
+  // switch on (setPrayerNotificationsEnabled); if permission has since been revoked, alerts go off quietly.
+  const granted = await ensureNotificationPermission({ ask: false });
+  if (!granted) {
     settings.setNotificationsEnabled(false);
     return;
   }
-  const city = settings.useDeviceLocation && currentLocation
-    ? { ...currentLocation, id: 'current-location', country: '' }
-    : cityById(settings.cityId);
-  const schedule = buildPrayerSchedule({
-    method: settings.method,
-    asrSchool: settings.asrSchool,
-    cityId: settings.cityId,
-    city,
-    advanceMinutes: settings.advanceMinutes,
-    enabledPrayers: settings.enabledPrayers,
-    // The same options the prayer card uses, so an alert fires at the time the app shows.
-    highLatitudeRule: settings.highLatitudeRule ?? 'auto',
-    hijriAdjustment: settings.hijriAdjustment,
-    adjustments: settings.adjustments,
-  });
+  const schedule = buildPrayerSchedule(prayerScheduleSettings(settings, currentLocation));
   await Promise.all(schedule.map(({ prayer, fireAt }) => {
     const name = t(`prayer${prayer}`);
     return Notifications.scheduleNotificationAsync({
@@ -57,4 +44,13 @@ async function applyPrayerNotificationSchedule(settings: PrayerSettings, current
       trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: fireAt },
     });
   }));
+}
+
+/** The prayer alerts switch: turning it on asks for notification permission, and stays off if refused. */
+export async function setPrayerNotificationsEnabled(settings: Pick<PrayerSettings, 'setNotificationsEnabled'>, on: boolean): Promise<void> {
+  if (on && !(await ensureNotificationPermission({ ask: true }))) {
+    settings.setNotificationsEnabled(false);
+    return;
+  }
+  settings.setNotificationsEnabled(on);
 }

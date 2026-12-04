@@ -39,9 +39,9 @@ const passage: RecitePassage = {
   from: 1,
   to: 3,
   ayat: [
-    { verseKey: '1:1', number: 1, words: [W.bismi, W.allah, W.rahman, W.rahim].map((text, i) => ({ text, key: `1:1:${i + 1}` })) },
-    { verseKey: '1:2', number: 2, words: [W.hamd, W.lillah].map((text, i) => ({ text, key: `1:2:${i + 1}` })) },
-    { verseKey: '1:3', number: 3, words: [W.rahman, W.rahim].map((text, i) => ({ text, key: `1:3:${i + 1}` })) },
+    { verseKey: '1:1', number: 1, words: [W.bismi, W.allah, W.rahman, W.rahim].map((text, i) => ({ text, key: `1:1:${i + 1}`, audioUrl: null })) },
+    { verseKey: '1:2', number: 2, words: [W.hamd, W.lillah].map((text, i) => ({ text, key: `1:2:${i + 1}`, audioUrl: null })) },
+    { verseKey: '1:3', number: 3, words: [W.rahman, W.rahim].map((text, i) => ({ text, key: `1:3:${i + 1}`, audioUrl: null })) },
   ],
 };
 
@@ -292,7 +292,7 @@ it('starts afresh when the passage changes', async () => {
   const { result, rerender } = await open();
   await act(async () => result.current.toggle());
   await hear('بسم الله');
-  const other: RecitePassage = { ...passage, chapter: 2, ayat: [{ verseKey: '2:1', number: 1, words: [{ text: 'الٓمٓ', key: '2:1:1' }] }] };
+  const other: RecitePassage = { ...passage, chapter: 2, ayat: [{ verseKey: '2:1', number: 1, words: [{ text: 'الٓمٓ', key: '2:1:1', audioUrl: null }] }] };
   await rerender({ p: other, active: true });
   expect(mod.abort).toHaveBeenCalled();
   expect(result.current).toMatchObject({ said: 0, total: 1, listening: false });

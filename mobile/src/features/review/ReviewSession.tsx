@@ -35,6 +35,7 @@ function useLeave(learnerId: string | null, onExit: () => void) {
   const qc = useQueryClient();
   return useCallback(() => {
     void qc.invalidateQueries({ queryKey: dueKey(learnerId) });
+    void qc.invalidateQueries({ queryKey: ['reviews-due', learnerId] });
     void qc.invalidateQueries({ queryKey: summaryKey(learnerId) });
     onExit();
   }, [qc, learnerId, onExit]);

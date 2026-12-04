@@ -49,6 +49,16 @@ describe('drainOutbox', () => {
     expect(await allWrites(USER)).toEqual([]);
   });
 
+  it('refreshes the daily portion and the due counts once a write is accepted', async () => {
+    const { queryClient } = jest.requireMock<{ queryClient: { invalidateQueries: jest.Mock } }>('../../api/queryClient');
+    queryClient.invalidateQueries.mockClear();
+    await enqueue(USER, write('r1'));
+    mockApi.mockResolvedValue({ ok: true });
+    await drainOutbox(USER);
+    const keys = queryClient.invalidateQueries.mock.calls.map((call) => (call[0] as { queryKey: unknown[] }).queryKey);
+    expect(keys).toEqual(expect.arrayContaining([['daily-portion', 'l1'], ['reviews-due', 'l1']]));
+  });
+
   it('always attaches the request_id to the body for idempotency', async () => {
     await enqueue(USER, { ...write('r1'), body: { ayahs_completed: 5 } });
     mockApi.mockResolvedValue({ ok: true });

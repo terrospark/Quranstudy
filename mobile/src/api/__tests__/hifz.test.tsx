@@ -167,6 +167,8 @@ describe('useSetAyahStatus', () => {
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     const keys = spy.mock.calls.map((c) => (c[0] as { queryKey: unknown[] }).queryKey);
     expect(keys).toEqual(expect.arrayContaining([['hifz-due', 'L']]));
+    // The reminder due counts live under reviews-due, so a tap refreshes them too.
+    expect(keys).toEqual(expect.arrayContaining([['reviews-due', 'L']]));
   });
 });
 
@@ -187,7 +189,22 @@ describe('useReview', () => {
       request_id: expect.stringMatching(/^[0-9a-f-]{36}$/i),
     });
     const keys = spy.mock.calls.map((c) => (c[0] as { queryKey: unknown[] }).queryKey[0]);
-    expect(keys).toEqual(expect.arrayContaining(['hifz-due', 'hifz-summary']));
+    expect(keys).toEqual(expect.arrayContaining(['hifz-due', 'hifz-summary', 'reviews-due']));
+  });
+
+  it('sends a request_id the caller supplies, and makes a fresh one otherwise', async () => {
+    apiMock.mockResolvedValue({});
+    const { result } = await renderHook(() => useReview('L'), { wrapper });
+    const id = '11111111-1111-4111-8111-111111111111';
+    await act(async () => {
+      await result.current.mutateAsync({ verseKey: '67:1', good: true, requestId: id });
+      await result.current.mutateAsync({ verseKey: '67:1', good: true, requestId: id });
+      await result.current.mutateAsync({ verseKey: '67:2', good: true });
+      await result.current.mutateAsync({ verseKey: '67:2', good: true });
+    });
+    const ids = apiMock.mock.calls.map((c) => c[1].body.request_id);
+    expect(ids.slice(0, 2)).toEqual([id, id]);
+    expect(ids[2]).not.toBe(ids[3]);
   });
 });
 

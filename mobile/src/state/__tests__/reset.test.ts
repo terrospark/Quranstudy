@@ -2,9 +2,11 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { quranLockNative } from '../../native/quranLock';
 import { resetSignedOutState } from '../reset';
 import { wipeAll } from '../../sync/outbox';
+import { rescheduleReminders } from '../../features/reminders/notifications';
 
 jest.mock('../../api/supabase', () => ({}));
 jest.mock('../../sync/outbox', () => ({ wipeAll: jest.fn(async () => undefined) }));
+jest.mock('../../features/reminders/notifications', () => ({ rescheduleReminders: jest.fn(async () => undefined) }));
 jest.mock('../../native/quranLock', () => ({
   quranLockNative: { clear: jest.fn(async () => undefined) },
 }));
@@ -48,5 +50,30 @@ describe('resetSignedOutState and unsynced writes', () => {
   it('wipes the queue when the account is deleted', () => {
     resetSignedOutState({ accountDeleted: true });
     expect(wipeAll).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('resetSignedOutState reminders', () => {
+  it('cancels the signed-out Learner\'s reminders', () => {
+    (rescheduleReminders as jest.Mock).mockClear();
+    resetSignedOutState();
+    expect(rescheduleReminders).toHaveBeenCalledWith(null);
+  });
+
+  it('never throws when cancelling fails', () => {
+    (rescheduleReminders as jest.Mock).mockImplementationOnce(() => {
+      throw new Error('boom');
+    });
+    expect(() => resetSignedOutState()).not.toThrow();
+  });
+
+  it('swallows an async cancel failure', async () => {
+    const onUnhandled = jest.fn();
+    process.on('unhandledRejection', onUnhandled);
+    (rescheduleReminders as jest.Mock).mockRejectedValueOnce(new Error('async boom'));
+    resetSignedOutState();
+    await new Promise<void>((r) => setTimeout(r, 0));
+    process.off('unhandledRejection', onUnhandled);
+    expect(onUnhandled).not.toHaveBeenCalled();
   });
 });

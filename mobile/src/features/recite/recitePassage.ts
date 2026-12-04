@@ -1,4 +1,6 @@
 import type { AyahProgress } from '../../api/hifz';
+import type { Verse } from '../../api/types';
+import type { RecitePassage } from './useRecitePassage';
 
 /** The most ayat one recitation asks for. A design choice, not data. */
 export const MAX_PASSAGE_AYAT = 10;
@@ -31,4 +33,22 @@ export function pickPassage(progress: readonly AyahProgress[], due: readonly str
   let to = start.verse;
   while (to - start.verse + 1 < MAX_PASSAGE_AYAT && known.has(`${start.chapter}:${to + 1}`)) to += 1;
   return { chapter: start.chapter, from: start.verse, to };
+}
+
+/**
+ * The words of the chosen ayat, each with its own audio. A word's text is the API's
+ * `textUthmani` untouched. Null when any ayah of the range is not among `verses`.
+ */
+export function passageFromVerses(range: PassageRange, verses: readonly Verse[], surahName: string): RecitePassage | null {
+  const ayat = verses
+    .filter((v) => v.verseNumber >= range.from && v.verseNumber <= range.to)
+    .map((v) => ({
+      verseKey: v.verseKey,
+      number: v.verseNumber,
+      words: v.words
+        .filter((w) => w.charType === 'word')
+        .map((w) => ({ text: w.textUthmani, key: `${v.verseKey}:${w.position}`, audioUrl: w.audioUrl })),
+    }));
+  if (ayat.length !== range.to - range.from + 1) return null;
+  return { ...range, surahName, ayat };
 }

@@ -46,6 +46,10 @@ _Avoid_: Memorize, hifz
 The one queue of due items for a Learner, drawn from both Hifz and Practice and scheduled by the server. A Learner sees one due count.
 _Avoid_: Revision, flashcards, a separate grammar or hifz review
 
+**Reminder**:
+A local notification, scheduled on the device and opt-in, for a Learner's Daily Portion or Review, at a set time or a few minutes after a chosen prayer. It is skipped when the portion is already read or nothing is due, and never speaks of missed days.
+_Avoid_: Nudge, alert (alerts are for prayer times), push notification
+
 **Bookmark**:
 An ayah a Learner chose to save. A Learner has many, can group them, and they follow the Learner across devices. Saving a Bookmark never moves the Reading Position.
 _Avoid_: Save point, last read

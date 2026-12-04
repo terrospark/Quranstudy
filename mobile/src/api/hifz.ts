@@ -219,6 +219,7 @@ export function useSetAyahStatus(learnerId: string | null) {
       void qc.invalidateQueries({ queryKey: summaryKey(learnerId) });
       void qc.invalidateQueries({ queryKey: targetKey(learnerId) });
       void qc.invalidateQueries({ queryKey: dueKey(learnerId) });
+      void qc.invalidateQueries({ queryKey: ['reviews-due', learnerId] });
     },
   });
 }
@@ -226,9 +227,10 @@ export function useSetAyahStatus(learnerId: string | null) {
 export function useReview(learnerId: string | null) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async ({ verseKey, good }: { verseKey: string; good: boolean }) => {
+    // `requestId` lets a caller that may send the same review again (a retry) keep one id for it,
+    // so the server counts it once; without it each call is a new review.
+    mutationFn: async ({ verseKey, good, requestId = createRequestId() }: { verseKey: string; good: boolean; requestId?: string }) => {
       if (!learnerId) throw noLearner();
-      const requestId = createRequestId();
       const path = `/v1/learners/${learnerId}/hifz/${verseKey}/review`;
       const body = { result: good ? 'good' : 'hard', date: localDate(), request_id: requestId };
       await writeOrQueue(
@@ -239,6 +241,7 @@ export function useReview(learnerId: string | null) {
     },
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: dueKey(learnerId) });
+      void qc.invalidateQueries({ queryKey: ['reviews-due', learnerId] });
       void qc.invalidateQueries({ queryKey: listKey(learnerId) });
       void qc.invalidateQueries({ queryKey: summaryKey(learnerId) });
     },

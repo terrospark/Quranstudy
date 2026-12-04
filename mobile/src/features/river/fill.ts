@@ -21,3 +21,12 @@ export function streamFill(w: DailyPortionState | undefined): StreamFill | null 
       : 0;
   return { fraction, done, goal, unit };
 }
+
+/**
+ * Whether today's portion counts as read: the server says so, or the (possibly offline-patched)
+ * local progress has reached the goal. The Today card and the reminders both use this.
+ */
+export function isPortionDone(w: DailyPortionState | undefined): boolean {
+  const fill = streamFill(w);
+  return !!fill && fill.fraction >= 1;
+}

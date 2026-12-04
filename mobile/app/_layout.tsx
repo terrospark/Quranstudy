@@ -19,6 +19,7 @@ import { fonts } from '../src/theme/fonts';
 import { useLanguageCode } from '../src/i18n/store';
 import { useStartupDirection } from '../src/i18n/direction';
 import { usePrayerNotificationSync } from '../src/features/prayer/usePrayerNotificationSync';
+import { useReminderSync, useReminderTaps } from '../src/features/reminders/useReminderSync';
 
 function useAppStateFocus() {
   useEffect(() => {
@@ -49,9 +50,13 @@ function Gate() {
   usePersonalScope(!!session, loading);
   // On a child's phone, keep the Quran Lock config in step with the server.
   useQuranLockSync();
+  // Daily Portion and Review reminders. Here, not beside the prayer sync, because they read queries and
+  // that sync sits above the QueryClientProvider. A tap that launched the app waits for the navigator.
+  useReminderSync();
+  const languageReady = useStartupDirection();
+  useReminderTaps(!loading && languageReady);
   // Every screen re-reads `copy` when the Interface Language changes: the Stack remounts.
   const language = useLanguageCode();
-  const languageReady = useStartupDirection();
   if (loading || !languageReady) return <View style={{ flex: 1, backgroundColor: j.bg }} />;
   return (
     <View style={{ flex: 1, backgroundColor: j.bg }}>
@@ -128,8 +133,13 @@ function Gate() {
           <Stack.Screen name="hifz" />
           <Stack.Screen name="memorize/index" />
           <Stack.Screen name="memorize/surah/[id]" />
+          <Stack.Screen name="memorize/plan" />
+          {/* The X leaves; a swipe-down would drop a session in progress. */}
+          <Stack.Screen name="memorize/method" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
           {/* No swipe-down: closing mid-session asks first. */}
           <Stack.Screen name="review" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
+          {/* The X leaves; a swipe-down would drop a test in progress. */}
+          <Stack.Screen name="hifz-test" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
           {/* A vocabulary quiz; the in-quiz Close button leaves (spec §6.5). */}
           <Stack.Screen name="practice/quiz" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
           <Stack.Screen name="practice/vocabulary" />
