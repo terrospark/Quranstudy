@@ -1,5 +1,6 @@
 import * as Notifications from 'expo-notifications';
 import { t } from '../../i18n/store';
+import { ensureNotificationPermission } from '../../notifications/permission';
 import { cityById } from './cities';
 import { buildPrayerSchedule } from './schedule';
 import type { PrayerSettings } from './settings';
@@ -22,9 +23,8 @@ async function applyPrayerNotificationSchedule(settings: PrayerSettings, current
   if (!settings.notificationsEnabled) {
     return;
   }
-  let permission = await Notifications.getPermissionsAsync();
-  if (!permission.granted) permission = await Notifications.requestPermissionsAsync();
-  if (!permission.granted) {
+  const granted = await ensureNotificationPermission({ ask: true });
+  if (!granted) {
     settings.setNotificationsEnabled(false);
     return;
   }
