@@ -86,4 +86,21 @@ describe('rescheduleReminders', () => {
     expect(mocked.cancelScheduledNotificationAsync).toHaveBeenCalledWith('s2');
     expect(live).toHaveLength(1);
   });
+
+  it('cancels the ones that registered when a schedule call rejects, then rejects', async () => {
+    mocked.scheduleNotificationAsync
+      .mockResolvedValueOnce('ok-1' as never)
+      .mockRejectedValueOnce(new Error('boom'));
+    await expect(rescheduleReminders({ learnerId: 'L1', plan })).rejects.toThrow('boom');
+    expect(mocked.cancelScheduledNotificationAsync).toHaveBeenCalledWith('ok-1');
+  });
+
+  it('still runs the next call after a failed one', async () => {
+    mocked.scheduleNotificationAsync.mockRejectedValueOnce(new Error('boom'));
+    const failed = rescheduleReminders({ learnerId: 'L1', plan });
+    const next = rescheduleReminders({ learnerId: 'L1', plan: [plan[0]] });
+    await expect(failed).rejects.toThrow('boom');
+    await expect(next).resolves.toBeUndefined();
+    expect(mocked.scheduleNotificationAsync).toHaveBeenCalledTimes(plan.length + 1);
+  });
 });

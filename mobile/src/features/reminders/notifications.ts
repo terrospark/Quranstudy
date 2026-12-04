@@ -24,8 +24,15 @@ async function applyReminderSchedule(next: ReminderSchedule): Promise<void> {
   // Background sync never prompts; only turning a reminder on asks.
   if (!(await ensureNotificationPermission({ ask: false }))) return;
   // iOS keeps at most 64 pending local notifications: reminders (<= 9) + prayer (<= 35) stay under it.
-  await Promise.all(next.plan.map((reminder) => Notifications.scheduleNotificationAsync({
+  const results = await Promise.allSettled(next.plan.map((reminder) => Notifications.scheduleNotificationAsync({
     content: reminderContent(reminder, next.learnerId),
     trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: reminder.fireAt },
   })));
+  const failed = results.find((r): r is PromiseRejectedResult => r.status === 'rejected');
+  if (!failed) return;
+  // Settle only when nothing is in flight, and undo what did register so the next run can't leave duplicates.
+  await Promise.allSettled(results.map((r) => (
+    r.status === 'fulfilled' ? Notifications.cancelScheduledNotificationAsync(r.value) : Promise.resolve()
+  )));
+  throw failed.reason;
 }
