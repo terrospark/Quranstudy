@@ -550,7 +550,7 @@ exports[`copy output is unchanged 1`] = `
   "hifzTestRevealTap": "Tap to show",
   "hifzTestRevealTimer": "Show by itself",
   "hifzTestRowSubtitle": "Hide the words and say them from memory",
-  "hifzTestSaveFailed": "Couldn't save. It will be sent when you are online.",
+  "hifzTestSaveFailed": "Couldn't save. Try again.",
   "hifzTestSaving": "Saving to your Review",
   "hifzTestSeconds([1])": "1 second",
   "hifzTestSeconds([2])": "2 seconds",

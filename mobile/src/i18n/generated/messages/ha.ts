@@ -1008,7 +1008,7 @@ const messages: Record<string, string> = {
   "hifzTestAllClear": "Ka faɗi kowace kalma ba tare da taimako ba.",
   "hifzTestMarkMemorized": "Yi alamar an haddace",
   "hifzTestSaving": "Ana adanawa a Bitarka",
-  "hifzTestSaveFailed": "Ba a iya adanawa ba. Za a aika idan ka shiga intanet.",
+  "hifzTestSaveFailed": "Ba a iya adanawa ba. Sake gwadawa.",
   "hifzQuizNextAyah": "Wace aya ce ta gaba?",
   "hifzQuizFillBlank": "Wace kalma ce ta ɓace?",
   "hifzQuizKind": "Tambayoyi",

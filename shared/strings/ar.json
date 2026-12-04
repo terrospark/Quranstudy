@@ -1025,7 +1025,7 @@
   "hifzTestAllClear": "قلت كل كلمة دون مساعدة.",
   "hifzTestMarkMemorized": "علّمها محفوظة",
   "hifzTestSaving": "جارٍ الحفظ في مراجعتك",
-  "hifzTestSaveFailed": "تعذّر الحفظ. سيُرسل عند اتصالك بالإنترنت.",
+  "hifzTestSaveFailed": "تعذّر الحفظ. حاول مرة أخرى.",
   "hifzQuizNextAyah": "أي آية تأتي بعد ذلك؟",
   "hifzQuizFillBlank": "أي كلمة ناقصة؟",
   "hifzQuizKind": "اختبار قصير",

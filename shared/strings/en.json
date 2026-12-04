@@ -1025,7 +1025,7 @@
   "hifzTestAllClear": "You said every word without help.",
   "hifzTestMarkMemorized": "Mark as memorized",
   "hifzTestSaving": "Saving to your Review",
-  "hifzTestSaveFailed": "Couldn't save. It will be sent when you are online.",
+  "hifzTestSaveFailed": "Couldn't save. Try again.",
   "hifzQuizNextAyah": "Which ayah comes next?",
   "hifzQuizFillBlank": "Which word is missing?",
   "hifzQuizKind": "Quiz",
