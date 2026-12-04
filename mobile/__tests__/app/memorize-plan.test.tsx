@@ -88,7 +88,7 @@ describe('weekday plan route', () => {
 
   it('keeps To within From and the surah, and does not cross surahs', async () => {
     await open();
-    await press(`${copy.chooseSurah}, Al-Fatihah`);
+    await press(`${copy.planSurah}, Al-Fatihah`);
     await press('Al-Mulk');
     // From 1, To 7 by default; raising From past To drags To along, and To stops at the surah's last ayah.
     for (let i = 0; i < 40; i++) await fireEvent.press(screen.getByRole('button', { name: `${copy.increaseAmount}, ${copy.hifzTestTo}` }));
@@ -164,6 +164,12 @@ describe('weekday plan route', () => {
     }
   });
 
+  it('labels the method picker and the surah button for a screen reader', async () => {
+    await open();
+    expect(screen.getByRole('button', { name: `${copy.planSurah}, Al-Fatihah` })).toBeTruthy();
+    expect(screen.getByLabelText(copy.planMethod)).toBeTruthy();
+  });
+
   it('Remove clears it after confirming', async () => {
     const plan: WeekdayPlan = { chapter: 1, from: 1, to: 7, weekdays: [1], perDay: 3, startOn: '2026-01-01', method: 'kuttab' };
     useWeekdayPlan.getState().setPlan('l1', plan);
@@ -172,6 +178,7 @@ describe('weekday plan route', () => {
     await press(copy.planRemove);
     // Nothing is removed until the learner confirms.
     expect(useWeekdayPlan.getState().byLearner.l1).toBeDefined();
+    expect(alert.mock.calls[0][1]).toBe(copy.planRemoveBody);
     const buttons = alert.mock.calls[0][2]!;
     await act(async () => buttons.find((b) => b.style === 'destructive')!.onPress!());
     expect(useWeekdayPlan.getState().byLearner.l1).toBeUndefined();

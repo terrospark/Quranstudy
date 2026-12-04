@@ -364,6 +364,17 @@ describe('saving after the test', () => {
     expect(useWeekdayPlan.getState().byLearner.l1?.finished).toEqual([]);
   });
 
+  it('while the save has not started (idle), says it will be saved later and does not hold Done', async () => {
+    withStatus('idle');
+    await open();
+    await toTestStage();
+    await finishTest();
+    await press(copy.done);
+    expect(screen.getByText(copy.methodSaveLater)).toBeTruthy();
+    expect(screen.queryByText(copy.hifzTestSaving)).toBeNull();
+    expect(screen.getByRole('button', { name: copy.done }).props.accessibilityState).not.toEqual(expect.objectContaining({ disabled: true }));
+  });
+
   it('when saving failed, says so, offers Retry, keeps the place, and still lets the learner leave', async () => {
     withStatus('failed');
     const { onClose } = await open();

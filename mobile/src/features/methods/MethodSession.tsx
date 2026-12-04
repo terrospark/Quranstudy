@@ -266,7 +266,7 @@ function Session({ learnerId, method, chapter, verseKeys, planPortion, onClose }
           </>
         ) : submit.status !== 'saved' ? (
           <Text accessibilityLiveRegion="polite" style={[styles.note, { color: j.muted }]}>
-            {copy.hifzTestSaving}
+            {submit.status === 'saving' ? copy.hifzTestSaving : copy.methodSaveLater}
           </Text>
         ) : null}
         {submit.status === 'saved' && canAdd && newKeys.length > 0 && !added ? (

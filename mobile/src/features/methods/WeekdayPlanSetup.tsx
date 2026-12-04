@@ -85,7 +85,7 @@ export function WeekdayPlanSetup({
   const canSave = weekdays.length > 0;
 
   const confirmRemove = () =>
-    Alert.alert(copy.planRemove, undefined, [
+    Alert.alert(copy.planRemove, copy.planRemoveBody, [
       { text: copy.cancel, style: 'cancel' },
       { text: copy.planRemove, style: 'destructive', onPress: onRemove },
     ]);
@@ -95,7 +95,7 @@ export function WeekdayPlanSetup({
       <Card style={styles.card}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`${copy.chooseSurah}, ${surahName}`}
+          accessibilityLabel={`${copy.planSurah}, ${surahName}`}
           accessibilityState={{ expanded: picking }}
           onPress={() => setPicking((p) => !p)}
           style={[styles.surahButton, { borderColor: j.outline, backgroundColor: j.surface }]}
@@ -161,7 +161,7 @@ export function WeekdayPlanSetup({
       ) : null}
 
       <Segmented
-        label={copy.methodsTitle}
+        label={copy.planMethod}
         hideLabel
         options={(Object.keys(METHOD_LABEL) as MethodId[]).map((m) => ({ value: m, label: METHOD_LABEL[m]() }))}
         value={method}
