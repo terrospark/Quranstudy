@@ -9,6 +9,7 @@ import { MethodPicker, portionKeys } from '../../src/features/methods/MethodPick
 import { MethodSession } from '../../src/features/methods/MethodSession';
 import { portionKey } from '../../src/features/methods/methodProgress';
 import { METHOD_SIZE, type MethodId } from '../../src/features/methods/methods';
+import { SurahStartChooser } from '../../src/features/methods/SurahStartChooser';
 import { inMvp } from '../../src/features/mvp';
 import { useJariya } from '../../src/theme/theme';
 import { AccessibleText as Text } from '../../src/ui/AccessibleText';
@@ -22,6 +23,12 @@ const wholeNumber = (v: Param, min: number): number | null => {
   const text = Array.isArray(v) ? v[0] : v;
   const n = text === undefined || text.trim() === '' ? NaN : Number(text);
   return Number.isInteger(n) && n >= min ? n : null;
+};
+
+/** True when the link says nothing about the surah (as the Memorize tab's "Learn new ayat" row does). */
+const isBlank = (v: Param): boolean => {
+  const text = Array.isArray(v) ? v[0] : v;
+  return text === undefined || text.trim() === '';
 };
 
 const methodFrom = (v: Param): MethodId | null => {
@@ -50,16 +57,19 @@ function Frame({ onClose, children }: { onClose: () => void; children: ReactNode
 
 /**
  * Learn new ayat: choose a method for the ayat from `from`, then walk them. With `method` in the link
- * the session opens straight away. Anything unusable in the link sends the learner back to Memorize.
+ * the session opens straight away. With no surah in the link the learner chooses the surah and first
+ * ayah here; a surah that is not 1-114 sends the learner back to Memorize.
  */
 export default function MemorizeMethodRoute() {
   const params = useLocalSearchParams<{ chapter?: string; from?: string; to?: string; method?: string; portion?: string }>();
   const learnerId = useActiveLearnerId();
   const [picked, setPicked] = useState<{ method: MethodId; verseKeys: string[] } | null>(null);
+  const [start, setStart] = useState({ chapter: 1, from: 1 });
 
+  const choosing = isBlank(params.chapter);
   const chapter = wholeNumber(params.chapter, 1);
-  const validChapter = chapter !== null && chapter <= 114 ? chapter : null;
-  const from = wholeNumber(params.from, 1) ?? 1;
+  const validChapter = choosing ? start.chapter : chapter !== null && chapter <= 114 ? chapter : null;
+  const from = choosing ? start.from : (wholeNumber(params.from, 1) ?? 1);
   const to = wholeNumber(params.to, 1);
   const method = methodFrom(params.method);
   const planPortion = wholeNumber(params.portion, 0) ?? undefined;
@@ -67,7 +77,7 @@ export default function MemorizeMethodRoute() {
   const count = verses.data?.length;
 
   const allowed = inMvp('memorizationMethods') && !!learnerId && validChapter !== null;
-  const pastEnd = count !== undefined && from > count;
+  const pastEnd = !choosing && count !== undefined && from > count;
   const leave = !allowed || pastEnd;
 
   const exit = useCallback(() => (router.canGoBack() ? router.back() : router.replace('/memorize')), []);
@@ -76,7 +86,8 @@ export default function MemorizeMethodRoute() {
   }, [leave]);
   if (leave || !learnerId || validChapter === null) return null;
 
-  if (!verses.data) {
+  // While choosing, the chooser stays on screen as the surah changes; the picker waits for the ayat.
+  if (!verses.data && !choosing) {
     return (
       <Frame onClose={exit}>
         {verses.isError ? (
@@ -88,7 +99,7 @@ export default function MemorizeMethodRoute() {
     );
   }
 
-  const session = picked ?? (method ? { method, verseKeys: portionKeys(verses.data, from, to, method) } : null);
+  const session = picked ?? (method && verses.data ? { method, verseKeys: portionKeys(verses.data, from, to, method) } : null);
   // The session draws its own header with the close button. It reads its props once, so another
   // learner, method or portion is a new session.
   if (session && session.verseKeys.length > 0) {
@@ -106,6 +117,9 @@ export default function MemorizeMethodRoute() {
   }
   return (
     <Frame onClose={exit}>
+      {choosing ? (
+        <SurahStartChooser chapter={start.chapter} from={start.from} onChange={(c, f) => setStart({ chapter: c, from: f })} />
+      ) : null}
       <MethodPicker chapter={validChapter} from={from} to={to} onPick={(m, verseKeys) => setPicked({ method: m, verseKeys })} />
     </Frame>
   );

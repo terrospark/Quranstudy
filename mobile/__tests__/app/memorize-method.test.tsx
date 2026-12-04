@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import MethodRoute from '../../app/memorize/method';
-import { useActiveLearnerId, useVerses } from '../../src/api/queries';
+import { useActiveLearnerId, useChapters, useVerses } from '../../src/api/queries';
 import type { Verse } from '../../src/api/types';
 import { copy } from '../../src/copy';
 import { useInterfaceLanguage } from '../../src/i18n/store';
@@ -18,6 +18,7 @@ jest.mock('expo-router', () => ({
 }));
 jest.mock('../../src/api/queries', () => ({
   useActiveLearnerId: jest.fn(),
+  useChapters: jest.fn(),
   useVerses: jest.fn(),
 }));
 jest.mock('../../src/features/mvp', () => ({ inMvp: jest.fn(() => true) }));
@@ -77,6 +78,13 @@ beforeEach(() => {
   (require('../../src/features/mvp').inMvp as jest.Mock).mockReturnValue(true);
   (router.canGoBack as jest.Mock).mockReturnValue(true);
   (useActiveLearnerId as jest.Mock).mockReturnValue('l1');
+  (useChapters as jest.Mock).mockReturnValue({
+    data: [
+      { id: 1, nameSimple: 'Al-Fatihah', versesCount: 7 },
+      { id: 2, nameSimple: 'Al-Baqarah', versesCount: 286 },
+      { id: 108, nameSimple: 'Al-Kawthar', versesCount: 3 },
+    ],
+  });
   (useVerses as jest.Mock).mockImplementation((c: number) => ({
     data: c === 2 ? verses(2, 286) : c === 108 ? verses(108, 3) : c === 1 ? verses(1, 7) : undefined,
     isLoading: false,
@@ -177,13 +185,41 @@ describe('method picker route', () => {
   });
 
   it('goes back to Memorize for a missing or bad surah, or a start past the end', async () => {
-    for (const p of [{}, { chapter: 'x' }, { chapter: '115', from: '1' }, { chapter: '1', from: '9' }]) {
+    for (const p of [{ chapter: 'x' }, { chapter: '0' }, { chapter: '115', from: '1' }, { chapter: '1', from: '9' }]) {
       (router.replace as jest.Mock).mockClear();
       params(p);
       const view = await open();
       expect(router.replace).toHaveBeenCalledWith('/memorize');
       await view.unmount();
     }
+  });
+
+  it('without a surah in the link, offers a chooser and goes nowhere', async () => {
+    params({});
+    await open();
+    expect(router.replace).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: `${copy.chooseSurah}, Al-Fatihah` })).toBeTruthy();
+    expect(screen.getByText(copy.methodKuttabAbout)).toBeTruthy();
+  });
+
+  it('chooser: pick a surah and a first ayah, then a method, and the session gets those ayat', async () => {
+    params({});
+    await open();
+    await press(`${copy.chooseSurah}, Al-Fatihah`);
+    await press('Al-Baqarah');
+    await press(`${copy.increaseAmount}, ${copy.hifzTestFrom}`);
+    await press(`${copy.increaseAmount}, ${copy.hifzTestFrom}`);
+    await press(copy.methodThreeByThree);
+    expect(sessionText()).toBe('session l1 threeByThree 2 2:3,2:4,2:5 portion=none');
+  });
+
+  it('chooser: changing the surah starts again from its first ayah', async () => {
+    params({});
+    await open();
+    await press(`${copy.chooseSurah}, Al-Fatihah`);
+    await press('Al-Kawthar');
+    await press(copy.methodKuttab);
+    expect(sessionText()).toBe('session l1 kuttab 108 108:1,108:2,108:3 portion=none');
   });
 
   it('goes back to Memorize with no learner', async () => {
