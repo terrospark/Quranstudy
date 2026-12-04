@@ -22,7 +22,9 @@ async function applyPrayerNotificationSchedule(settings: PrayerSettings, current
   if (!settings.notificationsEnabled) {
     return;
   }
-  const granted = await ensureNotificationPermission({ ask: true });
+  // Never prompts here: this runs on every foreground. Asking happens when the person turns the
+  // switch on (setPrayerNotificationsEnabled); if permission has since been revoked, alerts go off quietly.
+  const granted = await ensureNotificationPermission({ ask: false });
   if (!granted) {
     settings.setNotificationsEnabled(false);
     return;
@@ -42,4 +44,13 @@ async function applyPrayerNotificationSchedule(settings: PrayerSettings, current
       trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: fireAt },
     });
   }));
+}
+
+/** The prayer alerts switch: turning it on asks for notification permission, and stays off if refused. */
+export async function setPrayerNotificationsEnabled(settings: Pick<PrayerSettings, 'setNotificationsEnabled'>, on: boolean): Promise<void> {
+  if (on && !(await ensureNotificationPermission({ ask: true }))) {
+    settings.setNotificationsEnabled(false);
+    return;
+  }
+  settings.setNotificationsEnabled(on);
 }

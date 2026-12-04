@@ -20,6 +20,7 @@ import { TOTAL_AYAT } from '../../api/types';
 import { useLanguageName } from '../../i18n/store';
 import { copy } from '../../copy';
 import { PRAYER_CITIES, cityById } from '../../features/prayer/cities';
+import { setPrayerNotificationsEnabled } from '../../features/prayer/notifications';
 import { usePrayerLocation } from '../../features/prayer/location';
 import { METHOD_SPECS, PRAYER_NAMES, type CalculationMethodId, type PrayerName } from '../../features/prayer/times';
 import { HIJRI_ADJUSTMENTS, NOTIFICATION_ADVANCES, usePrayerSettings } from '../../features/prayer/settings';
@@ -232,7 +233,7 @@ function PrayerSettingsSwift() {
           trailing={
             <Toggle
               isOn={settings.notificationsEnabled}
-              onIsOnChange={settings.setNotificationsEnabled}
+              onIsOnChange={(on) => { void setPrayerNotificationsEnabled(settings, on); }}
               modifiers={[tint(j.accent), accessibilityLabel(copy.prayerReminder)]}
             />
           }

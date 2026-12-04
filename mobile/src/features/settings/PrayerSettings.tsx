@@ -9,6 +9,7 @@ import {
 } from 'react-native';
 import { AccessibleTextInput as TextInput } from '../../ui/AccessibleTextInput';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
+import { setPrayerNotificationsEnabled } from '../prayer/notifications';
 import { useJariya } from '../../theme/theme';
 import { Segmented } from '../../ui/Segmented';
 import { ChoicePill } from '../../ui/primitives/ChoicePill';
@@ -178,7 +179,7 @@ export function PrayerSettingsPanel() {
           <Switch
             accessibilityLabel="Prayer reminders"
             value={settings.notificationsEnabled}
-            onValueChange={settings.setNotificationsEnabled}
+            onValueChange={(on) => { void setPrayerNotificationsEnabled(settings, on); }}
             trackColor={{ true: j.accent, false: j.ringTrack }}
           />
         </View>
