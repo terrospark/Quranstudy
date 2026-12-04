@@ -6,7 +6,9 @@ import { useActiveLearnerId } from '../../src/api/queries';
 import { copy } from '../../src/copy';
 import { inMvp } from '../../src/features/mvp';
 import { WeekdayPlanSetup } from '../../src/features/methods/WeekdayPlanSetup';
+import { Loading } from '../../src/features/hifzTest/HifzTestSession';
 import { useWeekdayPlan } from '../../src/features/methods/weekdayPlanStore';
+import { useHydrated } from '../../src/state/useHydrated';
 import { useJariya } from '../../src/theme/theme';
 import { AccessibleText as Text } from '../../src/ui/AccessibleText';
 import { Icon } from '../../src/ui/icons';
@@ -17,6 +19,8 @@ export default function MemorizePlanRoute() {
   const insets = useSafeAreaInsets();
   const learnerId = useActiveLearnerId();
   const entry = useWeekdayPlan((s) => (learnerId ? s.byLearner[learnerId] : undefined));
+  // The saved plan is read before the editor opens: saving an editor opened on the empty store would replace it.
+  const hydrated = useHydrated(useWeekdayPlan);
   const allowed = inMvp('memorizationMethods') && !!learnerId;
 
   const exit = useCallback(() => (router.canGoBack() ? router.back() : router.replace('/memorize')), []);
@@ -36,21 +40,26 @@ export default function MemorizePlanRoute() {
         </Text>
         <View style={styles.close} />
       </View>
-      <ScrollView contentContainerStyle={[styles.body, { paddingBottom: insets.bottom + 24 }]}>
-        <View style={styles.pad}>
-          <WeekdayPlanSetup
-            initial={entry?.plan ?? null}
-            onSave={(plan) => {
-              useWeekdayPlan.getState().setPlan(learnerId, plan);
-              exit();
-            }}
-            onRemove={() => {
-              useWeekdayPlan.getState().clearPlan(learnerId);
-              exit();
-            }}
-          />
-        </View>
-      </ScrollView>
+      {!hydrated ? (
+        <Loading />
+      ) : (
+        <ScrollView contentContainerStyle={[styles.body, { paddingBottom: insets.bottom + 24 }]}>
+          <View style={styles.pad}>
+            <WeekdayPlanSetup
+              key={learnerId}
+              initial={entry?.plan ?? null}
+              onSave={(plan) => {
+                useWeekdayPlan.getState().setPlan(learnerId, plan);
+                exit();
+              }}
+              onRemove={() => {
+                useWeekdayPlan.getState().clearPlan(learnerId);
+                exit();
+              }}
+            />
+          </View>
+        </ScrollView>
+      )}
     </View>
   );
 }

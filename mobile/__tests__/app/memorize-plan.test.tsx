@@ -151,6 +151,19 @@ describe('weekday plan route', () => {
     expect(useWeekdayPlan.getState().byLearner.l1?.plan).toMatchObject({ ...plan, startOn: localDate() });
   });
 
+  it('waits for saved plans before showing the editor, with a way out', async () => {
+    const hydrated = jest.spyOn(useWeekdayPlan.persist, 'hasHydrated').mockReturnValue(false);
+    try {
+      await open();
+      expect(screen.getByRole('progressbar')).toBeTruthy();
+      expect(screen.queryByRole('button', { name: copy.planSave })).toBeNull();
+      await press(copy.readerClose);
+      expect(router.back).toHaveBeenCalled();
+    } finally {
+      hydrated.mockRestore();
+    }
+  });
+
   it('Remove clears it after confirming', async () => {
     const plan: WeekdayPlan = { chapter: 1, from: 1, to: 7, weekdays: [1], perDay: 3, startOn: '2026-01-01', method: 'kuttab' };
     useWeekdayPlan.getState().setPlan('l1', plan);
