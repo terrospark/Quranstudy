@@ -1,0 +1,299 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { useHifz, useSetAyahStatus } from '../../../api/hifz';
+import { useChapters, useRecitation, useVerses } from '../../../api/queries';
+import { copy } from '../../../copy';
+import { haptics } from '../../../haptics';
+import { reciteSupport } from '../../recite/reciteSupport';
+import { useSubmitTest } from '../../hifzTest/useSubmitTest';
+import { MethodSession } from '../MethodSession';
+import { portionKey, useMethodProgress } from '../methodProgress';
+import { useWeekdayPlan } from '../weekdayPlanStore';
+
+jest.mock('expo-router', () => ({ useIsFocused: jest.fn(() => true) }));
+jest.mock('../../../api/client', () => ({ api: jest.fn(), ApiError: class extends Error {} }));
+jest.mock('../../../api/supabase', () => ({}));
+jest.mock('../../../api/queries', () => ({
+  useRecitation: jest.fn(),
+  useVerses: jest.fn(),
+  useChapters: jest.fn(),
+  useActiveLearnerId: () => 'l1',
+}));
+jest.mock('../../../api/hifz', () => ({ useHifz: jest.fn(), useSetAyahStatus: jest.fn() }));
+jest.mock('../../hifzTest/useSubmitTest', () => ({ useSubmitTest: jest.fn() }));
+jest.mock('../../../audio/player', () => {
+  const playChapter = jest.fn();
+  const stop = jest.fn();
+  const playWord = jest.fn();
+  const usePlayer = Object.assign(jest.fn(), { getState: () => ({ playChapter, stop, playWord }) });
+  return { usePlayer };
+});
+jest.mock('react-native-safe-area-context', () => ({
+  useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
+}));
+jest.mock('../../../haptics', () => ({
+  haptics: { select: jest.fn(), tick: jest.fn(), complete: jest.fn(), warn: jest.fn() },
+}));
+jest.mock('../../../ui/a11y', () => ({
+  useA11y: () => ({ reduceMotion: false, reduceTransparency: false }),
+  useIsActive: () => true,
+  useGlassOn: () => false,
+}));
+jest.mock('../../reader/speechRecognitionRuntime', () => ({ loadSpeechRecognitionRuntime: jest.fn() }));
+jest.mock('../../recite/reciteSupport', () => ({ reciteSupport: jest.fn(), RECITE_LOCALE: 'ar-SA' }));
+jest.mock('@react-native-async-storage/async-storage', () =>
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
+);
+
+const SCORE_LIKE = /%|\d+\s*\/\s*\d+/;
+
+const word = (n: number, p: number) => ({ position: p, charType: 'word', textUthmani: `W${n}-${p}`, audioUrl: null });
+const verses = [1, 2, 3, 4].map((n) => ({
+  verseKey: `2:${n}`,
+  verseNumber: n,
+  textUthmani: `TEXT-${n}`,
+  juzNumber: 1,
+  words: [word(n, 1), word(n, 2)],
+  translations: [],
+}));
+const audio = [1, 2, 3, 4].map((n) => ({ verseKey: `2:${n}`, url: `u${n}`, segments: [] }));
+
+const mutate = jest.fn();
+const submitView = { status: 'saved', sent: {}, retry: jest.fn() };
+let hifzData: { verseKey: string; chapter: number; juz: number; status: string; nextReviewOn: null }[];
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  useMethodProgress.setState({ byLearner: {} });
+  useWeekdayPlan.setState({ byLearner: {} });
+  hifzData = [];
+  (useRecitation as jest.Mock).mockReturnValue({ data: audio });
+  (useVerses as jest.Mock).mockReturnValue({ data: verses });
+  (useChapters as jest.Mock).mockReturnValue({ data: [{ id: 2, nameSimple: 'Al-Baqarah' }] });
+  (useHifz as jest.Mock).mockImplementation(() => ({ data: hifzData }));
+  (useSetAyahStatus as jest.Mock).mockReturnValue({ mutate });
+  (useSubmitTest as jest.Mock).mockReturnValue(submitView);
+  (reciteSupport as jest.Mock).mockResolvedValue('unavailable');
+});
+
+type Props = Partial<React.ComponentProps<typeof MethodSession>>;
+const open = async (props: Props = {}) => {
+  const onClose = jest.fn();
+  const view = await render(
+    <QueryClientProvider client={new QueryClient()}>
+      <MethodSession learnerId="l1" method="kuttab" chapter={2} verseKeys={['2:1']} onClose={onClose} {...props} />
+    </QueryClientProvider>,
+  );
+  return { onClose, view };
+};
+const press = (name: string) => fireEvent.press(screen.getByRole('button', { name }));
+const stepOf = (n: number, total: number) => screen.getByText(copy.methodStepOf(n, total));
+const resumeOf = (keys: string[], method: 'kuttab' | 'counter' | 'threeByThree' = 'kuttab') =>
+  useMethodProgress.getState().resume('l1', method, portionKey(keys));
+
+/** Listen, then repeat three times, for the one ayah of the portion. */
+async function toTestStage() {
+  await press(copy.methodNext);
+  for (let i = 0; i < 3; i++) await press(copy.methodTapToCount);
+  await press(copy.methodNext);
+}
+/** Reveal both words of the one ayah, then finish the test. */
+async function finishTest() {
+  await press(copy.hifzTestShowNext);
+  await press(copy.hifzTestShowNext);
+  await press(copy.done);
+}
+
+it('walks listen → repeat → test for one ayah of a method with listening', async () => {
+  await open();
+  stepOf(1, 3);
+  expect(screen.getByText(copy.methodListen)).toBeTruthy();
+  expect(screen.getByText('TEXT-1')).toBeTruthy();
+  await press(copy.methodNext);
+
+  stepOf(2, 3);
+  await press(copy.methodTapToCount);
+  expect(screen.getByText(copy.methodCount(1, 3))).toBeTruthy();
+  await press(copy.methodTapToCount);
+  await press(copy.methodTapToCount);
+  await press(copy.methodNext);
+
+  stepOf(3, 3);
+  expect(screen.getByText(copy.methodTestStage)).toBeTruthy();
+  expect(screen.queryByText('W1-1')).toBeNull();
+  await press(copy.hifzTestShowNext);
+  expect(screen.getByText('W1-1')).toBeTruthy();
+});
+
+it('the counter method opens on its first counting step', async () => {
+  await open({ method: 'counter' });
+  stepOf(1, 5);
+  expect(screen.getByText(copy.methodCount(0, 6))).toBeTruthy();
+});
+
+it('saves count on each tap and resumes at the same step and count', async () => {
+  const first = await open();
+  await press(copy.methodNext);
+  await press(copy.methodTapToCount);
+  await press(copy.methodTapToCount);
+  expect(resumeOf(['2:1'])).toEqual({ step: 1, count: 2 });
+  await first.view.unmount();
+
+  await open();
+  expect(screen.getByText(copy.methodResume)).toBeTruthy();
+  expect(screen.getByText(copy.methodStartOver)).toBeTruthy();
+  await press(copy.methodResume);
+  stepOf(2, 3);
+  expect(screen.getByText(copy.methodCount(2, 3))).toBeTruthy();
+});
+
+it('does not ask when nothing was done yet, nor when the portion changed', async () => {
+  useMethodProgress.getState().setCount('l1', 'kuttab', portionKey(['2:2']), 1, 2);
+  await open();
+  expect(screen.queryByText(copy.methodResume)).toBeNull();
+  stepOf(1, 3);
+});
+
+it('Start again resets', async () => {
+  useMethodProgress.getState().setCount('l1', 'kuttab', portionKey(['2:1']), 1, 2);
+  await open();
+  await press(copy.methodStartOver);
+  stepOf(1, 3);
+  expect(resumeOf(['2:1'])).toEqual({ step: 0, count: 0 });
+});
+
+it('a saved step past the end of the steps starts from the top', async () => {
+  useMethodProgress.getState().setCount('l1', 'kuttab', portionKey(['2:1']), 40, 0);
+  await open();
+  stepOf(1, 3);
+});
+
+it('cuts a portion longer than the method to its size', async () => {
+  await open({ method: 'counter', verseKeys: ['2:1', '2:2', '2:3'] });
+  stepOf(1, 5);
+});
+
+it('test stage runs HifzTestSession on the portion and sends results via useSubmitTest', async () => {
+  await open();
+  await toTestStage();
+  expect(useSubmitTest).toHaveBeenLastCalledWith('l1', null);
+  await finishTest();
+  expect(screen.getByText(copy.hifzTestAllClear)).toBeTruthy();
+  expect(useSubmitTest).toHaveBeenLastCalledWith('l1', [{ verseKey: '2:1', words: 2, missed: 0, hinted: 0 }]);
+});
+
+it('offers tapping instead of reciting when the phone can recite', async () => {
+  (reciteSupport as jest.Mock).mockResolvedValue('ready');
+  await open();
+  await toTestStage();
+  await press(copy.hifzTestRevealTap);
+  expect(screen.getByRole('button', { name: copy.hifzTestShowNext })).toBeTruthy();
+});
+
+it('keeps submitting the tallies through the done screen', async () => {
+  await open();
+  await toTestStage();
+  await finishTest();
+  await press(copy.done);
+  expect(screen.getByText(copy.methodDone)).toBeTruthy();
+  expect(useSubmitTest).toHaveBeenLastCalledWith('l1', [expect.objectContaining({ verseKey: '2:1' })]);
+});
+
+it('finishing clears progress, says the ayat are done and buzzes once', async () => {
+  const { onClose } = await open();
+  await toTestStage();
+  expect(resumeOf(['2:1']).step).toBe(2);
+  await finishTest();
+  await press(copy.done);
+  expect(screen.getByText(copy.methodDone)).toBeTruthy();
+  expect(resumeOf(['2:1'])).toEqual({ step: 0, count: 0 });
+  expect(haptics.complete).toHaveBeenCalled();
+  await press(copy.done);
+  expect(onClose).toHaveBeenCalledTimes(1);
+});
+
+it('finishing marks the plan portion finished', async () => {
+  useWeekdayPlan.getState().setPlan('l1', {
+    chapter: 2,
+    from: 1,
+    to: 4,
+    perDay: 1,
+    weekdays: [1],
+    startOn: '2026-12-01',
+    method: 'kuttab',
+  });
+  await open({ planPortion: 0 });
+  await toTestStage();
+  expect(useWeekdayPlan.getState().byLearner.l1?.finished).toEqual([]);
+  await finishTest();
+  await press(copy.done);
+  expect(useWeekdayPlan.getState().byLearner.l1?.finished).toEqual([0]);
+  expect(useWeekdayPlan.getState().byLearner.l1?.lastFinishedOn).toBeTruthy();
+});
+
+it('does not touch the plan when no plan portion is given', async () => {
+  useWeekdayPlan.getState().setPlan('l1', {
+    chapter: 2,
+    from: 1,
+    to: 4,
+    perDay: 1,
+    weekdays: [1],
+    startOn: '2026-12-01',
+    method: 'kuttab',
+  });
+  await open();
+  await toTestStage();
+  await finishTest();
+  await press(copy.done);
+  expect(useWeekdayPlan.getState().byLearner.l1?.finished).toEqual([]);
+});
+
+describe('Add to my memorizing', () => {
+  // Two ayat of the kuttab: listen+repeat each, one chain, then the test (index 5).
+  const toDone = async () => {
+    useMethodProgress.getState().setCount('l1', 'kuttab', portionKey(['2:1', '2:2']), 5, 0);
+    await open({ verseKeys: ['2:1', '2:2'] });
+    await press(copy.methodResume);
+    await press(copy.hifzTestShowNext);
+    for (let i = 0; i < 3; i++) await press(copy.hifzTestShowNext);
+    await press(copy.done);
+    await press(copy.done);
+  };
+
+  it('sets only ayat with no status to Learning', async () => {
+    hifzData = [{ verseKey: '2:1', chapter: 2, juz: 1, status: 'memorized', nextReviewOn: null }];
+    await toDone();
+    await press(copy.methodAddToMemorizing);
+    expect(mutate).toHaveBeenCalledTimes(1);
+    expect(mutate.mock.calls[0][0]).toEqual({ status: 'learning', items: [{ verseKey: '2:2', juz: 1 }] });
+    expect(screen.queryByRole('button', { name: copy.methodAddToMemorizing })).toBeNull();
+  });
+
+  it('is not offered when every ayah already has a status', async () => {
+    hifzData = [
+      { verseKey: '2:1', chapter: 2, juz: 1, status: 'learning', nextReviewOn: null },
+      { verseKey: '2:2', chapter: 2, juz: 1, status: 'memorized', nextReviewOn: null },
+    ];
+    await toDone();
+    expect(screen.queryByRole('button', { name: copy.methodAddToMemorizing })).toBeNull();
+  });
+});
+
+it('shows no percentage or score anywhere along the way', async () => {
+  await open();
+  const clean = () => expect(screen.queryByText(SCORE_LIKE)).toBeNull();
+  clean();
+  await press(copy.methodNext);
+  await press(copy.methodTapToCount);
+  clean();
+  await press(copy.methodTapToCount);
+  await press(copy.methodTapToCount);
+  await press(copy.methodNext);
+  clean();
+  await finishTest();
+  clean();
+  await press(copy.done);
+  clean();
+  await act(async () => {});
+});
