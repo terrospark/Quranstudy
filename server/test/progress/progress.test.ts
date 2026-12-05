@@ -312,6 +312,38 @@ describe.skipIf(!TEST_DATABASE_URL)(
       });
     });
 
+    describe('GET /hifz/profile', () => {
+      const profile = (query: string, user = USER_A) =>
+        call('GET', `/hifz/profile?${query}`, undefined, user);
+
+      it('returns practice days, chapter strength and milestones', async () => {
+        const res = await profile('date=2026-11-09&from=2026-11-01&to=2026-11-30');
+        expect(res.statusCode).toBe(200);
+        const body = res.json();
+        const day9 = body.days.find((d: { date: string }) => d.date === '2026-11-09');
+        expect(day9.ayat).toBeGreaterThanOrEqual(4);
+        expect(body.days.every((d: { ayat: number }) => d.ayat > 0)).toBe(true);
+        expect(body.days_total).toBeGreaterThanOrEqual(1);
+        expect(body.since).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+        const ch113 = body.chapters.find((c: { chapter: number }) => c.chapter === 113);
+        expect(['firm', 'steady', 'revise']).toContain(ch113.strength);
+        expect(ch113.memorized).toBeGreaterThanOrEqual(3);
+        expect(body.milestones[0].key).toBe('first_surah');
+      });
+
+      it('rejects a range that runs backwards', async () => {
+        expect((await profile('from=2026-11-30&to=2026-11-01')).statusCode).toBe(400);
+      });
+
+      it('rejects a range longer than a month', async () => {
+        expect((await profile('from=2026-10-01&to=2026-11-10')).statusCode).toBe(400);
+      });
+
+      it("another user cannot read this learner's profile", async () => {
+        expect((await profile('from=2026-11-01&to=2026-11-30', USER_B)).statusCode).toBe(404);
+      });
+    });
+
     it("another user cannot read or change this learner's progress", async () => {
       expect((await call('GET', '/daily-portion', undefined, USER_B)).statusCode).toBe(404);
       expect((await call('GET', '/hifz/summary', undefined, USER_B)).statusCode).toBe(404);
