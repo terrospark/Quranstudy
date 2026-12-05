@@ -1,5 +1,5 @@
 import { blend, withAlpha } from "../../theme/contrast";
-import type { DayBand, Jariya } from "../../theme/palettes";
+import { palette, type DayBand, type Jariya } from "../../theme/palettes";
 import type { PrayerName } from "../prayer/times";
 
 /** Every colour the Memorize sky uses, taken from the learner's theme and accent. */
@@ -86,4 +86,14 @@ export function skyPalette(j: Jariya): SkyPalette {
     button: j.buttonFill,
     buttonInk: j.buttonInk,
   };
+}
+
+/**
+ * The colours the orbits themselves are drawn in. A light theme's sky is drawn as night, in the same
+ * family's dark palette and the learner's accent, so every ring and light shows as it does in dark
+ * mode while the rest of the page stays light.
+ */
+export function nightSky(j: Jariya, accent: string | null): SkyPalette {
+  if (j.dark) return skyPalette(j);
+  return skyPalette(palette(j.family, true, j.highContrast, accent));
 }

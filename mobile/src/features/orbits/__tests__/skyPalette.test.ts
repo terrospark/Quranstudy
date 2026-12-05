@@ -1,6 +1,6 @@
 import { blend, contrast, withAlpha } from '../../../theme/contrast';
 import { palette } from '../../../theme/palettes';
-import { skyPalette } from '../skyPalette';
+import { nightSky, skyPalette } from '../skyPalette';
 
 it('takes the button colour from the theme, so a chosen accent reaches Begin and Choose a plan', () => {
   const plain = palette('lapis', false);
@@ -37,4 +37,17 @@ it.each(lightFamilies)('draws rings, stars and lights you can see on a light pag
   expect(contrast(blend(withAlpha(sky.ring, sky.ringFloor), sky.base), sky.base)).toBeGreaterThanOrEqual(1.5);
   expect(sky.lightFloor).toBeGreaterThanOrEqual(0.6);
   expect(sky.starOpacity).toBeGreaterThanOrEqual(1.2);
+});
+
+it.each(lightFamilies)('gives a light theme a night sky to draw the orbits on (%s)', (family) => {
+  const light = palette(family, false);
+  const night = nightSky(light, null);
+  expect(night.dark).toBe(true);
+  expect(contrast(night.ink, night.base)).toBeGreaterThanOrEqual(7);
+  expect(nightSky(palette(family, true), null)).toEqual(skyPalette(palette(family, true)));
+});
+
+it('keeps the chosen accent in the night sky', () => {
+  const garnet = nightSky(palette('lapis', false, false, '#A23B52'), '#A23B52');
+  expect(garnet.button).toBe(palette('lapis', true, false, '#A23B52').buttonFill);
 });

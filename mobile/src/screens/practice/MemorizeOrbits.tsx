@@ -34,7 +34,11 @@ import {
 } from "../../features/orbits/model";
 import { OrbitsSky } from "../../features/orbits/OrbitsSky";
 import { SkyTint } from "../../features/orbits/SkyPage";
-import { skyPalette, type SkyPalette } from "../../features/orbits/skyPalette";
+import {
+  nightSky,
+  skyPalette,
+  type SkyPalette,
+} from "../../features/orbits/skyPalette";
 import { useSkyMotion } from "../../features/orbits/useSkyMotion";
 import { usePrayerData } from "../../features/prayer/usePrayerData";
 import { ReciteCard } from "../../features/recite/ReciteCard";
@@ -46,6 +50,8 @@ import { useTabContentInset } from "../../ui/NowPlaying";
 import { ProfileButton } from "../../ui/ProfileButton";
 import { Card } from "../../ui/primitives/Card";
 import { withAlpha } from "../../theme/contrast";
+import { accentHex } from "../../theme/accents";
+import { useLook } from "../../theme/look";
 import { useJariya } from "../../theme/theme";
 
 /** Where the tab leads. /hifz is "Your memorizing"; /memorize is this tab's own address. */
@@ -168,6 +174,9 @@ export function MemorizeOrbits() {
   const motion = useSkyMotion();
   const theme = useJariya();
   const sky = useMemo(() => skyPalette(theme), [theme]);
+  const accent = accentHex(useLook("accent"));
+  // The orbits are always drawn on a night sky; on a light page that sky sits in its own dark panel.
+  const night = useMemo(() => nightSky(theme, accent), [theme, accent]);
   const styles = useMemo(() => makeStyles(sky), [sky]);
   const today = localDate();
 
@@ -227,7 +236,11 @@ export function MemorizeOrbits() {
       : [copy.orbitsNew, portion?.title ?? restRow?.title ?? copy.methodDone];
 
   // Small enough that today's session and its button show above the tab bar without scrolling.
-  const skySize = Math.min(width - 16, 400, Math.round(height * 0.4));
+  const skySize = Math.min(
+    width - (sky.dark ? 16 : 36),
+    400,
+    Math.round(height * 0.4),
+  );
   const frame = (body: React.ReactNode) => (
     <View style={styles.root} testID="memorize-orbits">
       <SkyTint prayer={prayer.currentPrayer} height={height} sky={sky} />
@@ -274,12 +287,22 @@ export function MemorizeOrbits() {
         <Text style={styles.hello}>{hello}</Text>
         <Text style={styles.sub}>{sub}</Text>
       </View>
-      <View style={styles.skyWrap}>
+      <View
+        style={[styles.skyWrap, !sky.dark && styles.nightPanel]}
+        testID={sky.dark ? undefined : "orbits-night-panel"}
+      >
+        {sky.dark ? null : (
+          <SkyTint
+            prayer={prayer.currentPrayer}
+            height={skySize + 60}
+            sky={night}
+          />
+        )}
         <OrbitsSky
           model={model}
           size={skySize}
           motion={motion}
-          sky={sky}
+          sky={night}
           centreLabel={centreLabel}
           centreSub={centreSub}
           chapterName={chapterName}
@@ -420,6 +443,13 @@ const makeStyles = (sky: SkyPalette) =>
       marginTop: 6,
     },
     skyWrap: { alignItems: "center", marginTop: 8 },
+    nightPanel: {
+      marginHorizontal: 14,
+      paddingTop: 8,
+      paddingBottom: 8,
+      borderRadius: 32,
+      overflow: "hidden",
+    },
     panel: {
       marginHorizontal: 14,
       marginTop: 12,
