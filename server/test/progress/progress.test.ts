@@ -310,6 +310,27 @@ describe.skipIf(!TEST_DATABASE_URL)(
         });
         expect(rows).toHaveLength(0);
       });
+      it('still saves the status when the days table is missing', async () => {
+        const c = new pg.Client({ connectionString: t.url });
+        await c.connect();
+        await c.query('alter table hifz_days rename to hifz_days_away');
+        try {
+          const res = await call('POST', '/hifz', {
+            status: 'learning',
+            date: '2026-11-09',
+            items: [{ verse_key: '112:1', juz: 30 }],
+          });
+          expect(res.statusCode).toBe(200);
+          const { rows } = await c.query<{ status: string }>(
+            "select status from ayah_progress where learner_id = $1 and verse_key = '112:1'",
+            [learnerId],
+          );
+          expect(rows[0]?.status).toBe('learning');
+        } finally {
+          await c.query('alter table hifz_days_away rename to hifz_days');
+          await c.end();
+        }
+      });
     });
 
     describe('GET /hifz/profile', () => {

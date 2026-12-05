@@ -559,7 +559,7 @@ export async function progressRoutes(app: FastifyInstance, deps: ProgressRouteDe
           [id, item.verse_key, chapter, item.juz, b.status, schedule.box, schedule.next_review_on],
         );
       }
-      await addHifzDay(q, id, today, practised);
+      await addHifzDay(q, id, today, practised, (m) => req.log.warn(m));
       const newBadges =
         b.status === 'memorized' ? await awardBadges(q, id, ['first_memorized']) : [];
       return { updated: b.items.length, new_badges: newBadges };
@@ -620,7 +620,7 @@ export async function progressRoutes(app: FastifyInstance, deps: ProgressRouteDe
               where learner_id = $1 and verse_key = $2`,
             [p.id, p.verse, s.box, s.next_review_on],
           );
-          await addHifzDay(q, p.id, today, 1);
+          await addHifzDay(q, p.id, today, 1, (m) => req.log.warn(m));
           return { verse_key: p.verse, ...s };
         },
       });
