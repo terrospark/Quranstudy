@@ -2218,5 +2218,62 @@
     "placeholders": {
       "day": {}
     }
-  }
+  },
+  "orbitsSkyLabel": "Your memorization sky: {count, plural, one {# surah} other {# surahs}} held",
+  "@orbitsSkyLabel": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "orbitsTip": "{memorized} of {total} ayat · {state}",
+  "@orbitsTip": {
+    "placeholders": {
+      "memorized": {},
+      "state": {},
+      "total": {}
+    }
+  },
+  "orbitsFresh": "fresh",
+  "orbitsHolding": "holding",
+  "orbitsFading": "needs revision",
+  "orbitsDueToday": "due today",
+  "orbitsWelcome": "Your sky begins with one ayah",
+  "orbitsWelcomeSub": "Choose where to start, and each surah you hold will light up here.",
+  "orbitsDone": "That's today. Masha'Allah.",
+  "orbitsDoneSub": "Your sky is bright. Come back tomorrow, or revise a little more.",
+  "orbitsBack": "Welcome back",
+  "orbitsBackSub": "Nothing is lost. A few minutes of recent revision brings it back.",
+  "orbitsSalaam": "As-salamu alaykum",
+  "orbitsFriday": "Jumu'ah. A fresh week starts here.",
+  "orbitsNewMonth": "A new month. A fresh start.",
+  "orbitsNextLesson": "Today's new lesson: {lesson}",
+  "@orbitsNextLesson": {
+    "placeholders": {
+      "lesson": {}
+    }
+  },
+  "orbitsNextRevise": "Revision first, then your new lesson.",
+  "orbitsNextChoose": "Choose what to memorize next.",
+  "orbitsStepDone": "Done",
+  "orbitsSurah": "Surah {n}",
+  "@orbitsSurah": {
+    "placeholders": {
+      "n": {}
+    }
+  },
+  "orbitsRevise": "Revise",
+  "orbitsReviseDone": "Nothing left to revise today",
+  "orbitsReviseDue": "{n, plural, one {# ayah to revise} other {# ayat to revise}}",
+  "@orbitsReviseDue": {
+    "placeholders": {
+      "n": {}
+    }
+  },
+  "orbitsNew": "New lesson",
+  "orbitsChoose": "Choose a plan",
+  "orbitsCentreSub": "Today",
+  "orbitsSession": "Today's session",
+  "orbitsBegin": "Hold to begin",
+  "orbitsBeginHint": "Opens the next step of today's session",
+  "orbitsDoneNote": "Today's session is complete."
 }

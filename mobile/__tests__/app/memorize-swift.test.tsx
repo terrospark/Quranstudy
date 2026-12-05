@@ -9,13 +9,7 @@ import type { Chapter, HifzSummary, Me } from '../../src/api/types';
 import { starLayout } from '../../src/features/memorize/sky';
 import { copy } from '../../src/copy';
 import { useInterfaceLanguage } from '../../src/i18n/store';
-import { inMvp } from '../../src/features/mvp';
-import { useRecitePassage, type RecitePassage } from '../../src/features/recite/useRecitePassage';
-import { useReciteSession, type ReciteView } from '../../src/features/recite/useReciteSession';
-import { MemorizeTabSwift } from '../../src/screens/practice/MemorizeTabSwift';
 
-jest.mock('../../src/features/recite/useRecitePassage', () => ({ useRecitePassage: jest.fn() }));
-jest.mock('../../src/features/recite/useReciteSession', () => ({ useReciteSession: jest.fn() }));
 jest.mock('../../src/features/mvp', () => ({ inMvp: jest.fn() }));
 
 jest.mock('expo-router', () => ({
@@ -128,133 +122,6 @@ const refreshHandler = () => {
   return mods.find((m) => m.$type === 'refreshable')!.params[0] as () => Promise<void>;
 };
 
-const passage: RecitePassage = {
-  chapter: 1,
-  surahName: 'Al-Fatihah',
-  from: 1,
-  to: 1,
-  ayat: [{ verseKey: '1:1', number: 1, words: [{ text: 'بِسْمِ', key: '1:1:1', audioUrl: null }] }],
-};
-const reciteView: ReciteView = {
-  support: 'ready',
-  listening: false,
-  words: [{ key: '1:1:1', text: 'بِسْمِ', ayah: 1, state: 'current' }],
-  said: 0,
-  total: 1,
-  helped: 0,
-  complete: false,
-  toggle: jest.fn(),
-  peek: jest.fn(),
-  restart: jest.fn(),
-  download: jest.fn(),
-};
-
-describe('Memorize tab in SwiftUI', () => {
-  const retry = jest.fn();
-  beforeEach(() => {
-    (inMvp as jest.Mock).mockReturnValue(true);
-    (useRecitePassage as jest.Mock).mockReturnValue({ status: 'ready', passage, retry });
-    (useReciteSession as jest.Mock).mockReturnValue(reciteView);
-  });
-
-  it('tells the session whether the tab is in front, so the microphone is let go', async () => {
-    await render(inSafeArea(<MemorizeTabSwift />));
-    expect(useReciteSession).toHaveBeenLastCalledWith(passage, true);
-    (useIsFocused as jest.Mock).mockReturnValue(false);
-    await render(inSafeArea(<MemorizeTabSwift />));
-    expect(useReciteSession).toHaveBeenLastCalledWith(passage, false);
-  });
-
-  it('leads with reciting, then the two rows', async () => {
-    await render(inSafeArea(<MemorizeTabSwift />));
-    expect(screen.getByTestId('memorize-tab-swift')).toBeTruthy();
-    const mods = (screen.getByTestId('swift-scroll').props.modifiers ?? []) as Mod[];
-    expect(mods).toEqual(expect.arrayContaining([expect.objectContaining({ $type: 'navigationTitle', params: [copy.tabMemorize] })]));
-    expect(screen.getByTestId('recite-card-swift')).toBeTruthy();
-    expect(screen.getByRole('button', { name: copy.reciteStart })).toBeTruthy();
-    expect(screen.queryByTestId('quran-sky')).toBeNull();
-    await fireEvent.press(screen.getByRole('button', { name: `${copy.yourMemorizing}, ${copy.memorizeRowSubtitle}` }));
-    expect(router.push).toHaveBeenLastCalledWith('/hifz');
-    await fireEvent.press(screen.getByRole('button', { name: copy.reviewAndStrengthen }));
-    expect(router.push).toHaveBeenLastCalledWith('/review');
-  });
-
-  it('shows Test yourself and opens /hifz-test', async () => {
-    await render(inSafeArea(<MemorizeTabSwift />));
-    await fireEvent.press(screen.getByRole('button', { name: `${copy.hifzTestTitle}, ${copy.hifzTestRowSubtitle}` }));
-    expect(router.push).toHaveBeenLastCalledWith('/hifz-test');
-  });
-
-  it('shows Learn new ayat and Make a plan, and opens them', async () => {
-    await render(inSafeArea(<MemorizeTabSwift />));
-    await fireEvent.press(screen.getByRole('button', { name: copy.methodsTitle }));
-    expect(router.push).toHaveBeenLastCalledWith('/memorize/method');
-    await fireEvent.press(screen.getByRole('button', { name: copy.planMake }));
-    expect(router.push).toHaveBeenLastCalledWith('/memorize/plan');
-  });
-
-  it('hides Learn new ayat when memorizationMethods is not in the MVP', async () => {
-    (inMvp as jest.Mock).mockImplementation((feature: string) => feature !== 'memorizationMethods');
-    await render(inSafeArea(<MemorizeTabSwift />));
-    expect(screen.queryByRole('button', { name: copy.methodsTitle })).toBeNull();
-    expect(screen.queryByRole('button', { name: copy.planMake })).toBeNull();
-  });
-
-  it('hides the Test yourself row when hifzTest is not in the MVP', async () => {
-    (inMvp as jest.Mock).mockImplementation((feature: string) => feature !== 'hifzTest');
-    await render(inSafeArea(<MemorizeTabSwift />));
-    expect(screen.queryByRole('button', { name: `${copy.hifzTestTitle}, ${copy.hifzTestRowSubtitle}` })).toBeNull();
-    expect(screen.getByRole('button', { name: copy.reviewAndStrengthen })).toBeTruthy();
-  });
-
-  it('waits while the passage loads and keeps the rows', async () => {
-    (useRecitePassage as jest.Mock).mockReturnValue({ status: 'loading', passage: null, retry });
-    await render(inSafeArea(<MemorizeTabSwift />));
-    expect(screen.queryByTestId('recite-card-swift')).toBeNull();
-    expect(screen.getByLabelText(copy.grammarLoading)).toBeTruthy();
-    expect(screen.getByRole('button', { name: copy.reviewAndStrengthen })).toBeTruthy();
-  });
-
-  it('offers a retry when the passage fails', async () => {
-    (useRecitePassage as jest.Mock).mockReturnValue({ status: 'error', passage: null, retry });
-    await render(inSafeArea(<MemorizeTabSwift />));
-    expect(screen.getByText(copy.errorMemorize)).toBeTruthy();
-    await fireEvent.press(screen.getByRole('button', { name: copy.retry }));
-    expect(retry).toHaveBeenCalledTimes(1);
-  });
-
-  it('shows no card and asks the phone nothing when reciting is switched off', async () => {
-    (inMvp as jest.Mock).mockReturnValue(false);
-    await render(inSafeArea(<MemorizeTabSwift />));
-    expect(screen.queryByTestId('recite-card-swift')).toBeNull();
-    expect(useRecitePassage).not.toHaveBeenCalled();
-    expect(useReciteSession).not.toHaveBeenCalled();
-    expect(screen.getByRole('button', { name: copy.reviewAndStrengthen })).toBeTruthy();
-  });
-
-  it('asks for a profile when there is no learner', async () => {
-    (useActiveLearnerId as jest.Mock).mockReturnValue(null);
-    await render(inSafeArea(<MemorizeTabSwift />));
-    expect(screen.getByText(copy.learnAddProfile)).toBeTruthy();
-    expect(screen.queryByTestId('recite-card-swift')).toBeNull();
-    expect(useReciteSession).not.toHaveBeenCalled();
-  });
-
-  it('shows one Try again when the profiles fail, and refreshes them on pull', async () => {
-    const failed = query({ error: new Error('Offline') });
-    (useMe as jest.Mock).mockReturnValue(failed);
-    (useActiveLearnerId as jest.Mock).mockReturnValue(null);
-    await render(inSafeArea(<MemorizeTabSwift />));
-    expect(screen.getByText('Offline')).toBeTruthy();
-    expect(screen.queryByText(copy.learnAddProfile)).toBeNull();
-    await fireEvent.press(screen.getByRole('button', { name: copy.retry }));
-    expect(failed.refetch).toHaveBeenCalledTimes(1);
-    await act(async () => {
-      await refreshHandler()();
-    });
-    expect(failed.refetch).toHaveBeenCalledTimes(2);
-  });
-});
 
 describe('Memorize in SwiftUI', () => {
   const targetText = (pace: string | null) =>

@@ -132,6 +132,12 @@ const shaped = {
   planNextOn: (date: string) => t("planNextOn", { date }),
   planPortionsLeft: (n: number) => t("planPortionsLeft", { n }),
   weekdayShort: (day: number) => t("weekdayShort", { day }),
+  orbitsSkyLabel: (count: number) => t("orbitsSkyLabel", { count }),
+  orbitsTip: (memorized: number, total: number, state: string) =>
+    t("orbitsTip", { memorized, total, state }),
+  orbitsNextLesson: (lesson: string) => t("orbitsNextLesson", { lesson }),
+  orbitsSurah: (n: number) => t("orbitsSurah", { n }),
+  orbitsReviseDue: (n: number) => t("orbitsReviseDue", { n }),
   guestTryLesson: (title: string) => t("guestTryLesson", { title }),
   seeRootWords: (n: number) => t("seeRootWords", { n }),
   ayahLabel: (n: number) => t("ayahLabel", { n }),
