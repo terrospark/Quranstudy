@@ -32,6 +32,7 @@ import {
   type GreetingKind,
   type SessionStep,
 } from "../../features/orbits/model";
+import { JourneyCard } from "../../features/hifzProfile/JourneyCard";
 import { OrbitsSky } from "../../features/orbits/OrbitsSky";
 import { SkyTint } from "../../features/orbits/SkyPage";
 import {
@@ -55,7 +56,7 @@ import { accentHex } from "../../theme/accents";
 import { useLook } from "../../theme/look";
 import { useJariya } from "../../theme/theme";
 
-/** Where the tab leads. /hifz is "Your memorizing"; /memorize is this tab's own address. */
+/** Where the tab leads. /hifz is "Your journey"; /memorize is this tab's own address. */
 export const MEMORIZING_ROUTE = "/hifz";
 export const REVIEW_ROUTE = "/review";
 export const HIFZ_TEST_ROUTE = "/hifz-test";
@@ -301,6 +302,7 @@ export function MemorizeOrbits() {
           onCentre={onCentre}
         />
       </View>
+      <JourneyCard summary={summary.data} sky={sky} onPress={openMemorizing} />
       {summary.error && !summary.data ? (
         <ErrorCard
           error={summary.error}
@@ -346,11 +348,6 @@ export function MemorizeOrbits() {
         )}
       </View>
       <View style={styles.links}>
-        <Link
-          label={copy.yourMemorizing}
-          onPress={openMemorizing}
-          styles={styles}
-        />
         {inMvp("hifzTest") ? (
           <Link
             label={copy.hifzTestTitle}

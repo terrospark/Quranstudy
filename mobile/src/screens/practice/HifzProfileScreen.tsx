@@ -44,7 +44,7 @@ function todayIso(now: Date): string {
   return `${now.getFullYear()}-${p(now.getMonth() + 1)}-${p(now.getDate())}`;
 }
 
-/** Your memorizing: the learner's hifz as a profile, from the juz ring down to each surah. */
+/** Your journey: the learner's hifz as a profile, from the juz ring down to each surah. */
 export function HifzProfileScreen() {
   const sky = useSky();
   const me = useMe();
@@ -134,6 +134,8 @@ export function HifzProfileScreen() {
           const start = JUZ_STARTS[n - 1];
           if (start) router.push(`/memorize/surah/${start[0]}`);
         }}
+        chapters={list}
+        onOpenSurah={(id) => router.push(`/memorize/surah/${id}`)}
       />
       <Milestones items={p.milestones} />
       <MonthCalendar grid={grid} days={p.days} today={today} />

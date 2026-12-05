@@ -338,6 +338,8 @@ export const args: Args = {
   profileShelfSpine: [[29, 18, 99]],
   profileShelfCaption: [[29, 18, 99]],
   profileShelfToGo: [[0], [1], [2], [12], [28]],
+  profileShelfSurah: [["Al-Mulk", 12, 30]],
+  journeyCardSub: [[0], [1], [2], [12], [1234]],
   profileMilestonesNote: [[4, 12]],
   profileMilestoneName: [
     ["first_surah", 0],

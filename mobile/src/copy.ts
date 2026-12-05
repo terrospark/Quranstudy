@@ -195,6 +195,9 @@ const shaped = {
   profileShelfCaption: (n: number, have: number, total: number) =>
     t("profileShelfCaption", { n, have, total }),
   profileShelfToGo: (n: number) => t("profileShelfToGo", { n }),
+  profileShelfSurah: (name: string, have: number, total: number) =>
+    t("profileShelfSurah", { name, have, total }),
+  journeyCardSub: (n: number) => t("journeyCardSub", { n }),
   profileMilestonesNote: (n: number, total: number) =>
     t("profileMilestonesNote", { n, total }),
   profileMilestoneName: (key: string, n: number) =>

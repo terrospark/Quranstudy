@@ -220,7 +220,7 @@ export interface HifzSummary {
   juzs: Record<number, ProgressCount>;
 }
 
-/** Your memorizing page: practice days, strength per surah and milestones. */
+/** Your journey page: practice days, strength per surah and milestones. */
 export interface HifzProfile {
   /** First day of memorizing, YYYY-MM-DD. */
   since: string | null;

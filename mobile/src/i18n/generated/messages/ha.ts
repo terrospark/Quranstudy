@@ -282,7 +282,7 @@ const messages: Record<string, string> = {
   "skyCaption": "Tauraro ɗaya ga kowace surah. Surorin da aka haddace sun fi haske.",
   "skyStar": "{name}, an haddace ayoyi {memorized} daga {total}",
   "startReviewDue": "Fara bita ({n} lokacin bita)",
-  "yourMemorizing": "Haddarka",
+  "yourMemorizing": "Tafiyarka",
   "reciteBody": "Karanta da babbar murya, kowace kalma za ta bayyana yayin da kake faɗin ta.",
   "reciteReady": "A shirye idan ka shirya",
   "reciteTapMic": "Taɓa makirufo ka fara",
@@ -1156,6 +1156,12 @@ const messages: Record<string, string> = {
   "profileShelfSpine": "Juz {n}, ayoyi {have} cikin {total} an haddace",
   "profileShelfCaption": "Juz {n} · ayoyi {have} cikin {total} an haddace",
   "profileShelfToGo": "{n, plural, one {saura juz #} other {saura juz #}}",
+  "profileShelfSurahs": "Surorin wannan juz",
+  "profileShelfAll": "Dukkan surori 114",
+  "profileShelfThisJuz": "Wannan juz kawai",
+  "profileShelfSurah": "{name}, ayoyi {have} cikin {total} an haddace",
+  "journeyCardSub": "{n, plural, one {aya # an haddace} other {ayoyi # an haddace}}",
+  "journeyCardEmpty": "Kowace sura, da inda ka kai",
   "profileMilestones": "Nasarori",
   "profileMilestonesNote": "{n} cikin {total}",
   "profileMilestoneName": "{key, select, first_surah {Sura ta farko} al_fatihah {Al-Fatihah} ayat_100 {Ayoyi 100} al_mulk {Al-Mulk} juz_amma {Juz ʿAmma} ayat_1000 {Ayoyi 1,000} juz_tabarak {Juz Tabārak} hafiz {Dukan Alƙur'ani} other {Juz {n}}}",
@@ -1189,7 +1195,7 @@ const messages: Record<string, string> = {
   "profileSurahRow": "{n}. {name}",
   "profileReviseNow": "Yi bitar su yanzu",
   "profileShowAll": "Nuna duka {n}",
-  "skyEyebrowProfile": "Tafiyarka"
+  "skyEyebrowProfile": "Haddace"
 };
 
 export default messages;

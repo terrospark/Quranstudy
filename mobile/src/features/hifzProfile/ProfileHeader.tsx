@@ -116,7 +116,7 @@ function JuzRing({ shares }: { shares: JuzShare[] }) {
   );
 }
 
-/** The top of Your memorizing: initial in a ring of the 30 juz, name, since when, and a title once a juz is whole. */
+/** The top of Your journey: initial in a ring of the 30 juz, name, since when, and a title once a juz is whole. */
 export function ProfileHeader({
   name,
   since,

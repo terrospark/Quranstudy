@@ -98,7 +98,14 @@ describe("StatRow", () => {
 describe("MushafShelf", () => {
   it("names a juz on first tap and opens it on the second", async () => {
     const onOpenJuz = jest.fn();
-    await render(<MushafShelf summary={amma} onOpenJuz={onOpenJuz} />);
+    await render(
+      <MushafShelf
+        summary={amma}
+        onOpenJuz={onOpenJuz}
+        chapters={[]}
+        onOpenSurah={() => {}}
+      />,
+    );
     await fireEvent.press(screen.getByTestId("juz-29"));
     expect(onOpenJuz).not.toHaveBeenCalled();
     expect(allText()).toContain(
@@ -109,7 +116,14 @@ describe("MushafShelf", () => {
   });
 
   it("speaks each spine in ayat, not percent", async () => {
-    await render(<MushafShelf summary={amma} onOpenJuz={() => {}} />);
+    await render(
+      <MushafShelf
+        summary={amma}
+        onOpenJuz={() => {}}
+        chapters={[]}
+        onOpenSurah={() => {}}
+      />,
+    );
     expect(
       screen.getByLabelText(`Juz 29, 18 of ${JUZ_SIZES[28]} ayat memorized`),
     ).toBeTruthy();
@@ -119,5 +133,69 @@ describe("MushafShelf", () => {
       ),
     ).toBeTruthy();
     expect(screen.queryByText(/%/)).toBeNull();
+  });
+
+  const names = [
+    { id: 1, nameSimple: "Al-Fatihah" },
+    { id: 2, nameSimple: "Al-Baqarah" },
+    { id: 67, nameSimple: "Al-Mulk" },
+    { id: 78, nameSimple: "An-Naba" },
+    { id: 114, nameSimple: "An-Nas" },
+  ] as never;
+  const withSurahs = {
+    ...amma,
+    chapters: { 67: count(67, 12) },
+  } as HifzSummary;
+
+  it("lists the surahs of the juz you are working in, each opening its surah", async () => {
+    const onOpenSurah = jest.fn();
+    await render(
+      <MushafShelf
+        summary={withSurahs}
+        onOpenJuz={() => {}}
+        chapters={names}
+        onOpenSurah={onOpenSurah}
+      />,
+    );
+    // Juz 29 is the one in progress, so its surahs show first: Al-Mulk to Al-Mursalat.
+    expect(screen.getByTestId("shelf-surah-67")).toBeTruthy();
+    expect(screen.getByTestId("shelf-surah-77")).toBeTruthy();
+    expect(screen.queryByTestId("shelf-surah-78")).toBeNull();
+    expect(
+      screen.getByLabelText("Al-Mulk, 12 of 30 ayat memorized"),
+    ).toBeTruthy();
+    await fireEvent.press(screen.getByTestId("shelf-surah-67"));
+    expect(onOpenSurah).toHaveBeenCalledWith(67);
+  });
+
+  it("follows the juz you tap", async () => {
+    await render(
+      <MushafShelf
+        summary={withSurahs}
+        onOpenJuz={() => {}}
+        chapters={names}
+        onOpenSurah={() => {}}
+      />,
+    );
+    await fireEvent.press(screen.getByTestId("juz-1"));
+    expect(screen.getByTestId("shelf-surah-1")).toBeTruthy();
+    expect(screen.getByTestId("shelf-surah-2")).toBeTruthy();
+    expect(screen.queryByTestId("shelf-surah-3")).toBeNull();
+  });
+
+  it("opens out to all 114 surahs and back", async () => {
+    await render(
+      <MushafShelf
+        summary={withSurahs}
+        onOpenJuz={() => {}}
+        chapters={names}
+        onOpenSurah={() => {}}
+      />,
+    );
+    await fireEvent.press(screen.getByText("All 114 surahs"));
+    for (const id of [1, 2, 57, 114])
+      expect(screen.getByTestId(`shelf-surah-${id}`)).toBeTruthy();
+    await fireEvent.press(screen.getByText("Only this juz"));
+    expect(screen.queryByTestId("shelf-surah-1")).toBeNull();
   });
 });

@@ -282,7 +282,7 @@ const messages: Record<string, string> = {
   "skyCaption": "One star for each surah. Memorized surahs shine brightest.",
   "skyStar": "{name}, {memorized} of {total} ayat memorized",
   "startReviewDue": "Start review ({n} due)",
-  "yourMemorizing": "Your memorizing",
+  "yourMemorizing": "Your journey",
   "reciteBody": "Recite aloud and each word appears as you say it.",
   "reciteReady": "Ready when you are",
   "reciteTapMic": "Tap the microphone and begin",
@@ -1156,6 +1156,12 @@ const messages: Record<string, string> = {
   "profileShelfSpine": "Juz {n}, {have} of {total} ayat memorized",
   "profileShelfCaption": "Juz {n} · {have} of {total} ayat memorized",
   "profileShelfToGo": "{n, plural, one {# juz to go} other {# juz to go}}",
+  "profileShelfSurahs": "Surahs in this juz",
+  "profileShelfAll": "All 114 surahs",
+  "profileShelfThisJuz": "Only this juz",
+  "profileShelfSurah": "{name}, {have} of {total} ayat memorized",
+  "journeyCardSub": "{n, plural, one {# ayah memorized} other {# ayat memorized}}",
+  "journeyCardEmpty": "Every surah, and where you stand",
   "profileMilestones": "Milestones",
   "profileMilestonesNote": "{n} of {total}",
   "profileMilestoneName": "{key, select, first_surah {First surah} al_fatihah {Al-Fatihah} ayat_100 {100 ayat} al_mulk {Al-Mulk} juz_amma {Juz ʿAmma} ayat_1000 {1,000 ayat} juz_tabarak {Juz Tabārak} hafiz {The whole Quran} other {Juz {n}}}",
@@ -1189,7 +1195,7 @@ const messages: Record<string, string> = {
   "profileSurahRow": "{n}. {name}",
   "profileReviseNow": "Revise these now",
   "profileShowAll": "Show all {n}",
-  "skyEyebrowProfile": "Your journey"
+  "skyEyebrowProfile": "Memorize"
 };
 
 export default messages;

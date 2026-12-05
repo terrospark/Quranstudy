@@ -166,7 +166,7 @@ export const useHifzDue = (learnerId: string | null) =>
     },
   });
 
-/** Your memorizing for one month: practice days, strength and milestones. */
+/** Your journey for one month: practice days, strength and milestones. */
 export const useHifzProfile = (
   learnerId: string | null,
   month: MonthGrid | null,
