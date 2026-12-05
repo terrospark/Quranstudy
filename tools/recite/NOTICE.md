@@ -1,7 +1,9 @@
 # Notices
 
-The recitation engine bundles and uses third-party work. Keep this file next to the tooling and the licence
-and attribution of the model next to the model file.
+The recitation engine bundles and uses third-party work. This file covers the tooling. The model's own licence
+and attribution are written by `fetch_model.py` next to the model, in
+`mobile/modules/jariya-recite/ios/Resources/tajweed-v2-LICENSE.txt` and `tajweed-v2-NOTICE.md`
+(the licence text itself is vendored in `vendor/APACHE-2.0.txt`).
 
 ## Model (bundled in `mobile/modules/jariya-recite/ios/Resources/tajweed-v2-int8.onnx`)
 
