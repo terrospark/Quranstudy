@@ -65,7 +65,15 @@ export function juzSizes(verseCounts: number[]): number[] {
 const NAMED_CHAPTERS: Record<string, number> = { al_fatihah: 1, al_mulk: 67 };
 const NAMED_JUZ: Record<string, number> = { juz_amma: 30, juz_tabarak: 29 };
 const AYAT_COUNTS: Record<string, number> = { ayat_100: 100, ayat_1000: 1000 };
-const ORDER = ['first_surah', 'al_fatihah', 'ayat_100', 'al_mulk', 'juz_amma', 'ayat_1000', 'juz_tabarak'];
+const ORDER = [
+  'first_surah',
+  'al_fatihah',
+  'ayat_100',
+  'al_mulk',
+  'juz_amma',
+  'ayat_1000',
+  'juz_tabarak',
+];
 
 /** Group's milestone: earned (dated by its last ayah) once have reaches need. */
 function complete(key: string, dates: string[], need: number): Milestone {
