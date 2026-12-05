@@ -4,6 +4,7 @@ import type { Db, Queryable } from '../db/db.js';
 import { currentUser, parseInput } from '../http.js';
 import { addDays, isValidDate, localToday } from './dates.js';
 import { withReplay } from './replay.js';
+import { addHifzDay } from './hifzDays.js';
 import { applyReview, applyStatus } from './revision.js';
 import { readingRoutes } from './reading.js';
 import { habitRoutes } from './habitRoutes.js';
@@ -530,6 +531,17 @@ export async function progressRoutes(app: FastifyInstance, deps: ProgressRouteDe
     const schedule = applyStatus(b.status, today);
     return db.asUser(user.id, async (q) => {
       await ownLearner(q, id);
+      const keys = b.items.map((item) => item.verse_key);
+      const { rows: before } = await q.query<{ verse_key: string; status: string }>(
+        `select verse_key, status from ayah_progress where learner_id = $1 and verse_key = any($2::text[])`,
+        [id, keys],
+      );
+      const was = new Map(before.map((r) => [r.verse_key, r.status]));
+      // Only a change into learning or memorized is practice; re-posting or un-marking is not.
+      const practised =
+        b.status === 'learning' || b.status === 'memorized'
+          ? new Set(keys.filter((k) => was.get(k) !== b.status)).size
+          : 0;
       for (const item of b.items) {
         const chapter = Number(item.verse_key.split(':')[0]);
         await q.query(
@@ -546,6 +558,7 @@ export async function progressRoutes(app: FastifyInstance, deps: ProgressRouteDe
           [id, item.verse_key, chapter, item.juz, b.status, schedule.box, schedule.next_review_on],
         );
       }
+      await addHifzDay(q, id, today, practised);
       const newBadges =
         b.status === 'memorized' ? await awardBadges(q, id, ['first_memorized']) : [];
       return { updated: b.items.length, new_badges: newBadges };
@@ -606,6 +619,7 @@ export async function progressRoutes(app: FastifyInstance, deps: ProgressRouteDe
               where learner_id = $1 and verse_key = $2`,
             [p.id, p.verse, s.box, s.next_review_on],
           );
+          await addHifzDay(q, p.id, today, 1);
           return { verse_key: p.verse, ...s };
         },
       });

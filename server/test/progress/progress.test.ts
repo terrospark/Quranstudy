@@ -262,6 +262,56 @@ describe.skipIf(!TEST_DATABASE_URL)(
       expect((await call('DELETE', '/hifz/target', undefined, USER_B)).statusCode).toBe(404);
     });
 
+    // The app's clock is 2026-11-07; posted dates must be within two days of it.
+    describe('hifz_days counts practice once per ayah', () => {
+      const items = [1, 2, 3, 4].map((v) => ({ verse_key: `113:${v}`, juz: 30 }));
+      const ayatOn = async (day: string) => {
+        const c = new pg.Client({ connectionString: t.url });
+        await c.connect();
+        const { rows } = await c.query<{ ayat: number }>(
+          'select ayat from hifz_days where learner_id = $1 and day = $2',
+          [learnerId, day],
+        );
+        await c.end();
+        return rows[0]?.ayat ?? 0;
+      };
+
+      it('counts newly memorized ayat for the day', async () => {
+        await call('POST', '/hifz', { status: 'memorized', date: '2026-11-09', items });
+        expect(await ayatOn('2026-11-09')).toBe(4);
+      });
+
+      it('does not count a repeated post', async () => {
+        await call('POST', '/hifz', { status: 'memorized', date: '2026-11-09', items });
+        expect(await ayatOn('2026-11-09')).toBe(4);
+      });
+
+      it('does not count un-memorizing as practice', async () => {
+        await call('POST', '/hifz', { status: 'new', date: '2026-11-09', items: [items[0]] });
+        expect(await ayatOn('2026-11-09')).toBe(4);
+      });
+
+      it('counts a replayed review once', async () => {
+        const before = await ayatOn('2026-11-09');
+        const body = {
+          result: 'good',
+          date: '2026-11-09',
+          request_id: '6f1c2a3b-4d5e-4f60-8a7b-9c0d1e2f3a4b',
+        };
+        expect((await call('POST', '/hifz/113:2/review', body)).statusCode).toBe(200);
+        await call('POST', '/hifz/113:2/review', body);
+        expect((await ayatOn('2026-11-09')) - before).toBe(1);
+      });
+
+      it("another user cannot read this learner's days", async () => {
+        const rows = await t.db.asUser(USER_B.id, async (q) => {
+          const r = await q.query('select * from hifz_days where learner_id = $1', [learnerId]);
+          return r.rows;
+        });
+        expect(rows).toHaveLength(0);
+      });
+    });
+
     it("another user cannot read or change this learner's progress", async () => {
       expect((await call('GET', '/daily-portion', undefined, USER_B)).statusCode).toBe(404);
       expect((await call('GET', '/hifz/summary', undefined, USER_B)).statusCode).toBe(404);
