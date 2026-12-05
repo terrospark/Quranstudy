@@ -1,6 +1,13 @@
 import { useEffect, useState } from 'react';
 import { AccessibilityInfo, Pressable, StyleSheet, Text, View } from 'react-native';
-import Animated, { cancelAnimation, Easing, runOnJS, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, {
+  cancelAnimation,
+  Easing,
+  runOnJS,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from 'react-native-reanimated';
 import { haptics } from '../../haptics';
 
 const HOLD_MS = 700;
@@ -20,10 +27,25 @@ function useScreenReader(): boolean {
 }
 
 /**
- * The gold button. A short hold makes beginning a small, deliberate act; the fill runs on the UI
+ * The main button. A short hold makes beginning a small, deliberate act; the fill runs on the UI
  * thread. With a screen reader on it is a plain button, since holding is hard to do there.
  */
-export function HoldToBegin({ label, hint, onBegin, testID }: { label: string; hint?: string; onBegin: () => void; testID?: string }) {
+export function HoldToBegin({
+  label,
+  hint,
+  onBegin,
+  testID,
+  fill: colour,
+  ink,
+}: {
+  label: string;
+  hint?: string;
+  onBegin: () => void;
+  testID?: string;
+  /** Button colour and its text: the theme's button colours, so the learner's accent shows here. */
+  fill: string;
+  ink: string;
+}) {
   const reader = useScreenReader();
   const fill = useSharedValue(0);
   const fillStyle = useAnimatedStyle(() => ({ width: `${fill.value * 100}%` }));
@@ -54,10 +76,10 @@ export function HoldToBegin({ label, hint, onBegin, testID }: { label: string; h
         onPressOut={release}
         onPress={reader ? done : undefined}
         onAccessibilityTap={done}
-        style={styles.button}
+        style={[styles.button, { backgroundColor: colour, shadowColor: colour }]}
       >
-        <Animated.View style={[styles.fill, fillStyle]} />
-        <Text style={styles.label}>{label}</Text>
+        <Animated.View style={[styles.fill, { backgroundColor: ink }, fillStyle]} />
+        <Text style={[styles.label, { color: ink }]}>{label}</Text>
       </Pressable>
     </View>
   );
@@ -67,15 +89,13 @@ const styles = StyleSheet.create({
   button: {
     height: 56,
     borderRadius: 28,
-    backgroundColor: '#E2BC6E',
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
-    shadowColor: '#E8C277',
     shadowOpacity: 0.35,
     shadowRadius: 14,
     shadowOffset: { width: 0, height: 6 },
   },
-  fill: { position: 'absolute', left: 0, top: 0, bottom: 0, backgroundColor: 'rgba(255,255,255,0.45)' },
-  label: { color: '#1D1505', fontFamily: 'Inter-SemiBold', fontSize: 16.5 },
+  fill: { position: 'absolute', left: 0, top: 0, bottom: 0, opacity: 0.22 },
+  label: { fontFamily: 'Inter-SemiBold', fontSize: 16.5 },
 });
