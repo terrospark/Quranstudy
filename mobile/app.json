@@ -99,6 +99,12 @@
       "eas": {
         "projectId": "c5c8d1f5-d438-4e01-a504-a86d886a7d4a"
       }
+    },
+    "updates": {
+      "url": "https://u.expo.dev/c5c8d1f5-d438-4e01-a504-a86d886a7d4a"
+    },
+    "runtimeVersion": {
+      "policy": "fingerprint"
     }
   }
 }
