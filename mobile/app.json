@@ -24,7 +24,9 @@
           "UIInterfaceOrientationLandscapeLeft",
           "UIInterfaceOrientationLandscapeRight"
         ],
-        "ITSAppUsesNonExemptEncryption": false
+        "ITSAppUsesNonExemptEncryption": false,
+        "NSPhotoLibraryUsageDescription": "Jariya only uses your photo library if you choose to share or save an image from the app.",
+        "NSPhotoLibraryAddUsageDescription": "Jariya only saves to your photo library when you choose to save an image from the app."
       }
     },
     "android": {
