@@ -4,6 +4,8 @@ import type { Db, Queryable } from '../db/db.js';
 import { currentUser, parseInput } from '../http.js';
 import { addDays, isValidDate, localToday } from './dates.js';
 import { withReplay } from './replay.js';
+import { addHifzDay } from './hifzDays.js';
+import { chapterStrength, memorizingSince, milestones, type ProfileAyah } from './hifzProfile.js';
 import { applyReview, applyStatus } from './revision.js';
 import { readingRoutes } from './reading.js';
 import { habitRoutes } from './habitRoutes.js';
@@ -530,6 +532,17 @@ export async function progressRoutes(app: FastifyInstance, deps: ProgressRouteDe
     const schedule = applyStatus(b.status, today);
     return db.asUser(user.id, async (q) => {
       await ownLearner(q, id);
+      const keys = b.items.map((item) => item.verse_key);
+      const { rows: before } = await q.query<{ verse_key: string; status: string }>(
+        `select verse_key, status from ayah_progress where learner_id = $1 and verse_key = any($2::text[])`,
+        [id, keys],
+      );
+      const was = new Map(before.map((r) => [r.verse_key, r.status]));
+      // Only a change into learning or memorized is practice; re-posting or un-marking is not.
+      const practised =
+        b.status === 'learning' || b.status === 'memorized'
+          ? new Set(keys.filter((k) => was.get(k) !== b.status)).size
+          : 0;
       for (const item of b.items) {
         const chapter = Number(item.verse_key.split(':')[0]);
         await q.query(
@@ -546,6 +559,7 @@ export async function progressRoutes(app: FastifyInstance, deps: ProgressRouteDe
           [id, item.verse_key, chapter, item.juz, b.status, schedule.box, schedule.next_review_on],
         );
       }
+      await addHifzDay(q, id, today, practised, (m) => req.log.warn(m));
       const newBadges =
         b.status === 'memorized' ? await awardBadges(q, id, ['first_memorized']) : [];
       return { updated: b.items.length, new_badges: newBadges };
@@ -606,6 +620,7 @@ export async function progressRoutes(app: FastifyInstance, deps: ProgressRouteDe
               where learner_id = $1 and verse_key = $2`,
             [p.id, p.verse, s.box, s.next_review_on],
           );
+          await addHifzDay(q, p.id, today, 1, (m) => req.log.warn(m));
           return { verse_key: p.verse, ...s };
         },
       });
@@ -699,6 +714,80 @@ export async function progressRoutes(app: FastifyInstance, deps: ProgressRouteDe
       await q.query('delete from memorization_targets where learner_id = $1', [id]);
     });
     return reply.code(204).send();
+  });
+
+  const profileQuery = z
+    .object({ date: localDate.optional(), from: localDate, to: localDate })
+    .strict()
+    .refine((r) => r.from <= r.to && r.to <= addDays(r.from, 30), {
+      message: 'from must be on or before to, at most 31 days apart',
+    });
+
+  // Your memorizing: practice days in a month, strength per surah, and milestones.
+  app.get('/learners/:id/hifz/profile', async (req) => {
+    const user = currentUser(req);
+    const { id } = parseInput(app, learnerParams, req.params);
+    const r = parseInput(app, profileQuery, req.query);
+    const today = resolveToday(r.date, undefined);
+    return db.asUser(user.id, async (q) => {
+      await ownLearner(q, id);
+      if (!meta) throw app.httpErrors.serviceUnavailable('Quran data is not available');
+      const verseCounts = await meta.verseCounts();
+      const iso = (col: string) =>
+        `to_char(${col} at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"')`;
+      const { rows } = await q.query<ProfileAyah & { last_reviewed_at: string | null }>(
+        `select verse_key, chapter, status, box, to_char(next_review_on, 'YYYY-MM-DD') as next_review_on,
+                ${iso('memorized_at')} as memorized_at, ${iso('updated_at')} as updated_at,
+                ${iso('last_reviewed_at')} as last_reviewed_at
+           from ayah_progress
+          where learner_id = $1 and status in ('learning', 'memorized')`,
+        [id],
+      );
+      const days = await q.query<{ date: string; ayat: number }>(
+        `select to_char(day, 'YYYY-MM-DD') as date, ayat from hifz_days
+          where learner_id = $1 and day between $2 and $3 and ayat > 0
+          order by day`,
+        [id, r.from, r.to],
+      );
+      const total = await q.query<{ n: number }>(
+        `select count(*)::int as n from hifz_days where learner_id = $1 and ayat > 0`,
+        [id],
+      );
+
+      const strength = chapterStrength(rows, today);
+      const byChapter = new Map<
+        number,
+        { chapter: number; memorized: number; learning: number; last_reviewed_at: string | null }
+      >();
+      for (const row of rows) {
+        const c = byChapter.get(row.chapter) ?? {
+          chapter: row.chapter,
+          memorized: 0,
+          learning: 0,
+          last_reviewed_at: null,
+        };
+        if (row.status === 'memorized') c.memorized += 1;
+        else c.learning += 1;
+        if (
+          row.last_reviewed_at &&
+          (!c.last_reviewed_at || row.last_reviewed_at > c.last_reviewed_at)
+        ) {
+          c.last_reviewed_at = row.last_reviewed_at;
+        }
+        byChapter.set(row.chapter, c);
+      }
+      const chapters = [...byChapter.values()]
+        .sort((a, b) => a.chapter - b.chapter)
+        .map((c) => ({ ...c, strength: strength[c.chapter] ?? null }));
+
+      return {
+        since: memorizingSince(rows),
+        days_total: total.rows[0]?.n ?? 0,
+        days: days.rows,
+        chapters,
+        milestones: milestones(rows, verseCounts),
+      };
+    });
   });
 
   app.get('/learners/:id/hifz/summary', async (req) => {

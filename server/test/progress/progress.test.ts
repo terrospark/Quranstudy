@@ -262,6 +262,109 @@ describe.skipIf(!TEST_DATABASE_URL)(
       expect((await call('DELETE', '/hifz/target', undefined, USER_B)).statusCode).toBe(404);
     });
 
+    // The app's clock is 2026-11-07; posted dates must be within two days of it.
+    describe('hifz_days counts practice once per ayah', () => {
+      const items = [1, 2, 3, 4].map((v) => ({ verse_key: `113:${v}`, juz: 30 }));
+      const ayatOn = async (day: string) => {
+        const c = new pg.Client({ connectionString: t.url });
+        await c.connect();
+        const { rows } = await c.query<{ ayat: number }>(
+          'select ayat from hifz_days where learner_id = $1 and day = $2',
+          [learnerId, day],
+        );
+        await c.end();
+        return rows[0]?.ayat ?? 0;
+      };
+
+      it('counts newly memorized ayat for the day', async () => {
+        await call('POST', '/hifz', { status: 'memorized', date: '2026-11-09', items });
+        expect(await ayatOn('2026-11-09')).toBe(4);
+      });
+
+      it('does not count a repeated post', async () => {
+        await call('POST', '/hifz', { status: 'memorized', date: '2026-11-09', items });
+        expect(await ayatOn('2026-11-09')).toBe(4);
+      });
+
+      it('does not count un-memorizing as practice', async () => {
+        await call('POST', '/hifz', { status: 'new', date: '2026-11-09', items: [items[0]] });
+        expect(await ayatOn('2026-11-09')).toBe(4);
+      });
+
+      it('counts a replayed review once', async () => {
+        const before = await ayatOn('2026-11-09');
+        const body = {
+          result: 'good',
+          date: '2026-11-09',
+          request_id: '6f1c2a3b-4d5e-4f60-8a7b-9c0d1e2f3a4b',
+        };
+        expect((await call('POST', '/hifz/113:2/review', body)).statusCode).toBe(200);
+        await call('POST', '/hifz/113:2/review', body);
+        expect((await ayatOn('2026-11-09')) - before).toBe(1);
+      });
+
+      it("another user cannot read this learner's days", async () => {
+        const rows = await t.db.asUser(USER_B.id, async (q) => {
+          const r = await q.query('select * from hifz_days where learner_id = $1', [learnerId]);
+          return r.rows;
+        });
+        expect(rows).toHaveLength(0);
+      });
+      it('still saves the status when the days table is missing', async () => {
+        const c = new pg.Client({ connectionString: t.url });
+        await c.connect();
+        await c.query('alter table hifz_days rename to hifz_days_away');
+        try {
+          const res = await call('POST', '/hifz', {
+            status: 'learning',
+            date: '2026-11-09',
+            items: [{ verse_key: '112:1', juz: 30 }],
+          });
+          expect(res.statusCode).toBe(200);
+          const { rows } = await c.query<{ status: string }>(
+            "select status from ayah_progress where learner_id = $1 and verse_key = '112:1'",
+            [learnerId],
+          );
+          expect(rows[0]?.status).toBe('learning');
+        } finally {
+          await c.query('alter table hifz_days_away rename to hifz_days');
+          await c.end();
+        }
+      });
+    });
+
+    describe('GET /hifz/profile', () => {
+      const profile = (query: string, user = USER_A) =>
+        call('GET', `/hifz/profile?${query}`, undefined, user);
+
+      it('returns practice days, chapter strength and milestones', async () => {
+        const res = await profile('date=2026-11-09&from=2026-11-01&to=2026-11-30');
+        expect(res.statusCode).toBe(200);
+        const body = res.json();
+        const day9 = body.days.find((d: { date: string }) => d.date === '2026-11-09');
+        expect(day9.ayat).toBeGreaterThanOrEqual(4);
+        expect(body.days.every((d: { ayat: number }) => d.ayat > 0)).toBe(true);
+        expect(body.days_total).toBeGreaterThanOrEqual(1);
+        expect(body.since).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+        const ch113 = body.chapters.find((c: { chapter: number }) => c.chapter === 113);
+        expect(['firm', 'steady', 'revise']).toContain(ch113.strength);
+        expect(ch113.memorized).toBeGreaterThanOrEqual(3);
+        expect(body.milestones[0].key).toBe('first_surah');
+      });
+
+      it('rejects a range that runs backwards', async () => {
+        expect((await profile('from=2026-11-30&to=2026-11-01')).statusCode).toBe(400);
+      });
+
+      it('rejects a range longer than a month', async () => {
+        expect((await profile('from=2026-10-01&to=2026-11-10')).statusCode).toBe(400);
+      });
+
+      it("another user cannot read this learner's profile", async () => {
+        expect((await profile('from=2026-11-01&to=2026-11-30', USER_B)).statusCode).toBe(404);
+      });
+    });
+
     it("another user cannot read or change this learner's progress", async () => {
       expect((await call('GET', '/daily-portion', undefined, USER_B)).statusCode).toBe(404);
       expect((await call('GET', '/hifz/summary', undefined, USER_B)).statusCode).toBe(404);

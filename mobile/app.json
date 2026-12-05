@@ -7,6 +7,7 @@
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
     "ios": {
+      "bundleIdentifier": "org.alameenfoundation.jariya",
       "supportsTablet": true,
       "requireFullScreen": false,
       "infoPlist": {
@@ -22,7 +23,10 @@
           "UIInterfaceOrientationPortraitUpsideDown",
           "UIInterfaceOrientationLandscapeLeft",
           "UIInterfaceOrientationLandscapeRight"
-        ]
+        ],
+        "ITSAppUsesNonExemptEncryption": false,
+        "NSPhotoLibraryUsageDescription": "Jariya only uses your photo library if you choose to share or save an image from the app.",
+        "NSPhotoLibraryAddUsageDescription": "Jariya only saves to your photo library when you choose to save an image from the app."
       }
     },
     "android": {
@@ -89,6 +93,18 @@
     "scheme": "jariya",
     "experiments": {
       "reactCompiler": true
+    },
+    "owner": "tsparks-team",
+    "extra": {
+      "eas": {
+        "projectId": "c5c8d1f5-d438-4e01-a504-a86d886a7d4a"
+      }
+    },
+    "updates": {
+      "url": "https://u.expo.dev/c5c8d1f5-d438-4e01-a504-a86d886a7d4a"
+    },
+    "runtimeVersion": {
+      "policy": "fingerprint"
     }
   }
 }

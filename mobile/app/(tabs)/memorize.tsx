@@ -1,13 +1,11 @@
 import { copy } from '../../src/copy';
 import { GuestPractice } from '../../src/features/guest/GuestTabs';
-import { MemorizeTabNative } from '../../src/screens/practice/MemorizeTabNative';
-import { MemorizeTabSwift } from '../../src/screens/practice/MemorizeTabSwift';
+import { MemorizeOrbits } from '../../src/screens/practice/MemorizeOrbits';
 import { useIsGuest } from '../../src/state/auth';
-import { swiftUIScreens } from '../../src/ui/swift/available';
 
-/** Memorize tab: recite aloud, then progress and review one tap away. SwiftUI on iOS. */
+/** Memorize tab: the learner's hifz as a turning sky, and today's session in a teacher's order. */
 export default function Memorize() {
   const guest = useIsGuest();
   if (guest) return <GuestPractice title={copy.tabMemorize} />;
-  return swiftUIScreens() ? <MemorizeTabSwift /> : <MemorizeTabNative />;
+  return <MemorizeOrbits />;
 }

@@ -15,6 +15,7 @@ import { ErrorCard } from '../../ui/ErrorCard';
 import { Glass } from '../../ui/Glass';
 import { Shimmer } from '../../ui/Shimmer';
 import { useReaderSettings } from '../reader/readerSettings';
+import { useMemorizeReciter } from '../memorize/memorizeReciter';
 import { translationForDisplay } from '../reader/VerseTile';
 
 export const chapterOf = (key: string): number => Number(key.split(':')[0]) || 0;
@@ -38,9 +39,9 @@ export function ReviewCard({ verseKey, revealed, onReveal }: ReviewCardProps) {
   const title = copy.reviewAyahTitle(name, verseOf(verseKey));
   // Loaded while hidden, so Reveal shows the ayah at once.
   const verse = useVerseByKey(verseKey);
-  const reciterId = useReaderSettings((s) => s.reciterId);
-  const reciterKind = useReaderSettings((s) => s.reciterKind);
-  const reciterSource = useReaderSettings((s) => s.reciterSource);
+  const reciterId = useMemorizeReciter((s) => s.id);
+  const reciterKind = useMemorizeReciter((s) => s.kind);
+  const reciterSource = useMemorizeReciter((s) => s.source);
   const recitation = useRecitation(reciterId, chapter, reciterKind, reciterSource);
   const url = recitation.data?.find((a) => a.verseKey === verseKey)?.url || null;
 

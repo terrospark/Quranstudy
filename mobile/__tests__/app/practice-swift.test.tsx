@@ -16,6 +16,7 @@ jest.mock('expo-router', () => ({
   useIsFocused: jest.fn(() => true),
 }));
 jest.mock('../../src/api/queries', () => ({
+  useReciters: () => ({ data: [] }),
   useActiveLearnerId: jest.fn(),
   useChapters: jest.fn(),
   useHifzSummary: jest.fn(),
@@ -136,7 +137,7 @@ const refreshHandler = () => {
 describe('Learn in SwiftUI', () => {
   it('the Memorize tab is its own SwiftUI screen, without a Back button', async () => {
     await render(inSafeArea(<Memorize />));
-    expect(screen.getByTestId('memorize-tab-swift')).toBeTruthy();
+    expect(screen.getByTestId('memorize-orbits')).toBeTruthy();
     expect(screen.queryByTestId('memorize-swift')).toBeNull();
     expect(screen.queryByTestId('learn-swift')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Back' })).toBeNull();

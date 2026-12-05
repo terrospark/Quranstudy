@@ -42,18 +42,39 @@ export const shownRecording = (p: ReciterPerson, pick: Parameters<typeof isPicke
  * stops the old recitation.
  */
 export function ReciterSheet() {
-  const j = useJariya();
   const reciterId = useReaderSettings((s) => s.reciterId);
   const reciterKind = useReaderSettings((s) => s.reciterKind);
   const reciterSource = useReaderSettings((s) => s.reciterSource);
   const setReciter = useReaderSettings((s) => s.setReciter);
+  const layout = useReaderSettings((s) => s.layout);
+  return (
+    <ReciterPicker
+      pick={{ id: reciterId, kind: reciterKind, source: reciterSource }}
+      offer={(r) => reciterFitsLayout(r, layout)}
+      onPick={(r) => setReciter(r.id, r.kind, r.source)}
+      subtitle={layoutNeedsWordTimings(layout) ? copy.reciterWordTimedSubtitle : copy.reciterSubtitle}
+    />
+  );
+}
+
+/** The reciter list itself: which reciters it offers, the current pick and where a new pick goes come from the caller. */
+export function ReciterPicker({
+  pick,
+  offer,
+  onPick,
+  subtitle,
+}: {
+  pick: { id: Reciter['id']; kind: Reciter['kind']; source: ReciterSource };
+  offer: (r: Reciter) => boolean;
+  onPick: (r: Reciter) => void;
+  subtitle: string;
+}) {
+  const j = useJariya();
   const reciters = useReciters();
   const [query, setQuery] = useState('');
-  const layout = useReaderSettings((s) => s.layout);
-  const offered = useMemo(() => (reciters.data ?? []).filter((r) => reciterFitsLayout(r, layout)), [reciters.data, layout]);
+  const offered = useMemo(() => (reciters.data ?? []).filter(offer), [reciters.data, offer]);
   const people = useMemo(() => groupPeople(offered, query), [offered, query]);
-  const pick = { id: reciterId, kind: reciterKind, source: reciterSource };
-  const current = reciters.data ? currentReciter(reciters.data, reciterId, reciterKind, reciterSource) : null;
+  const current = reciters.data ? currentReciter(reciters.data, pick.id, pick.kind, pick.source) : null;
 
   const choose = (r: Reciter) => {
     if (isPicked(r, pick)) return;
@@ -61,7 +82,7 @@ export function ReciterSheet() {
     // The loaded audio belongs to the old reciter; play starts afresh with the new one.
     const player = usePlayer.getState();
     if (player.playing || player.verseKey !== null) player.stop();
-    setReciter(r.id, r.kind, r.source);
+    onPick(r);
   };
 
   return (
@@ -69,7 +90,7 @@ export function ReciterSheet() {
       <Text accessibilityRole="header" style={[sheet.heading, { color: j.ink }]}>
         {copy.reciter}
       </Text>
-      <Text style={[sheet.subtitle, { color: j.soft }]}>{layoutNeedsWordTimings(layout) ? copy.reciterWordTimedSubtitle : copy.reciterSubtitle}</Text>
+      <Text style={[sheet.subtitle, { color: j.soft }]}>{subtitle}</Text>
       <View style={{ backgroundColor: j.bg, paddingBottom: 4 }}>
         <TextInput
           testID="reciter-search"

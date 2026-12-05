@@ -1,7 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useMemo, useState, type ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { StyleSheet, View } from 'react-native';
 import { useHifz, useHifzDue, useSetAyahStatus } from '../src/api/hifz';
 import { useActiveLearnerId, useMe, useVerses } from '../src/api/queries';
 import { copy } from '../src/copy';
@@ -14,10 +13,8 @@ import { TIMER_STEPS_MS } from '../src/features/hifzTest/useRevealTimer';
 import { useSubmitTest } from '../src/features/hifzTest/useSubmitTest';
 import { clampRange, useTestPassage } from '../src/features/hifzTest/useTestPassage';
 import { MAX_PASSAGE_AYAT, pickPassage, type PassageRange } from '../src/features/recite/recitePassage';
-import { useJariya } from '../src/theme/theme';
-import { AccessibleText as Text } from '../src/ui/AccessibleText';
+import { SkyPage } from '../src/features/orbits/SkyPage';
 import { ErrorCard } from '../src/ui/ErrorCard';
-import { Icon } from '../src/ui/icons';
 
 const FIRST_SURAH = 1;
 const LAST_SURAH = 114;
@@ -34,25 +31,6 @@ function rangeFromParams(params: Record<string, string | string[] | undefined>):
   if (chapter === null || chapter < FIRST_SURAH || chapter > LAST_SURAH) return null;
   const from = wholeNumber(params.from) ?? 1;
   return clampRange({ chapter, from, to: wholeNumber(params.to) ?? from + MAX_PASSAGE_AYAT - 1 });
-}
-
-function Frame({ onClose, children }: { onClose: () => void; children: ReactNode }) {
-  const j = useJariya();
-  const insets = useSafeAreaInsets();
-  return (
-    <View style={[styles.screen, { backgroundColor: j.bg, paddingTop: insets.top }]}>
-      <View style={styles.header}>
-        <Pressable accessibilityRole="button" accessibilityLabel={copy.readerClose} onPress={onClose} style={styles.close}>
-          <Icon name="close" color={j.ink} size={22} />
-        </Pressable>
-        <Text accessibilityRole="header" style={[styles.title, { color: j.ink }]}>
-          {copy.hifzTestTitle}
-        </Text>
-        <View style={styles.close} />
-      </View>
-      <ScrollView contentContainerStyle={[styles.body, { paddingBottom: insets.bottom + 24 }]}>{children}</ScrollView>
-    </View>
-  );
 }
 
 type Step = { name: 'setup' } | { name: 'run'; choice: TestChoice; run: number } | { name: 'summary'; tallies: AyahTally[] };
@@ -130,18 +108,19 @@ export default function HifzTestRoute() {
       body = <Loading />;
     } else {
       body = (
-        <View style={styles.pad}>
-          <TestSetup
-            key={picked.chapter}
-            initial={{ range: picked, unit: 'word', reveal: 'tap', timerMs: TIMER_STEPS_MS.word[1], quiz: 'none' }}
-            reciteReady={reciteReady}
-            onBegin={(choice) => {
-              setRuns((n) => n + 1);
-              setStep({ name: 'run', choice, run: runs + 1 });
-            }}
-          />
-        </View>
+        <TestSetup
+          key={picked.chapter}
+          initial={{ range: picked, unit: 'word', reveal: 'tap', timerMs: TIMER_STEPS_MS.word[1], quiz: 'none' }}
+          reciteReady={reciteReady}
+          onClose={exit}
+          onBegin={(choice) => {
+            setRuns((n) => n + 1);
+            setStep({ name: 'run', choice, run: runs + 1 });
+          }}
+        />
       );
+      // The setup is its own sky page, with Begin docked at the bottom.
+      return body;
     }
   } else if (step.name === 'run') {
     if (found.status === 'error') {
@@ -190,20 +169,14 @@ export default function HifzTestRoute() {
     );
   }
 
-  return <Frame onClose={exit}>{body}</Frame>;
+  return (
+    <SkyPage eyebrow={copy.skyEyebrowTest} title={copy.hifzTestTitle} onClose={exit}>
+      {body}
+    </SkyPage>
+  );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1 },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 12,
-    minHeight: 52,
-  },
-  close: { minHeight: 48, minWidth: 48, alignItems: 'center', justifyContent: 'center' },
-  title: { flex: 1, fontFamily: 'Inter-SemiBold', fontSize: 17, lineHeight: 24, textAlign: 'center' },
-  body: { gap: 16, paddingTop: 8 },
-  pad: { paddingHorizontal: 20 },
+  // SkyPage already pads the sides; the sessions sit a little below the title.
+  pad: { paddingTop: 16 },
 });
