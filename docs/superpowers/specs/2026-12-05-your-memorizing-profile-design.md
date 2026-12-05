@@ -5,8 +5,8 @@ Date: 2026-12-05 · Branch: `feat/memorize-mosaic` · Approved mockup:
 
 ## Goal
 
-Replace the "Your memorizing" page (`mobile/app/memorize/index.tsx` →
-`MemorizeWorkspaceNative`) with a profile-style tracker in the same sky frame as the
+Replace the "Your memorizing" page (`MemorizeWorkspaceNative`, rendered by both
+`mobile/app/memorize/index.tsx` and `mobile/app/hifz.tsx`; the Memorize tab links to `/hifz`) with a profile-style tracker in the same sky frame as the
 Memorize tab, My weekday plan and Test yourself. It follows the learner's theme and accent in
 light and dark. No streak counts, no percentages, nothing taken away once earned.
 
@@ -29,8 +29,9 @@ light and dark. No streak counts, no percentages, nothing taken away once earned
    Caption: "<n> days with practice". Glow only in dark themes.
 7. **Strength**: memorized surahs in three bands with a 37-cell-style meter scaled to the
    count: Firm (every memorized ayah in box ≥ 4 and not overdue), Steady, Needs revising
-   (any ayah overdue or last marked hard → box 1). Names of the needs-revising surahs as
-   chips (max 6). Footer: the most recent Test yourself in words, if any.
+   (any memorized ayah with `next_review_on` before today). Names of the needs-revising
+   surahs as chips (max 6). No "last test" footer: Test yourself results are not stored
+   (they only move review boxes via `reviewResultFor`), so the mockup's line is dropped.
 8. **Your target**: the existing target as a winding path from the start month to the target,
    with "You" and one named waypoint; "Change" opens `/memorize/plan`. Without a target, the
    existing set-target card in the sky style.
@@ -41,6 +42,11 @@ light and dark. No streak counts, no percentages, nothing taken away once earned
 
 ## Data
 
+Identity (name, `createdAt`) comes from the existing learner record; there is no avatar
+image in the app, so the avatar is the name's initial. Juz sizes for the ring and shelf use
+`JUZ_SIZES` in `mobile/src/features/progress/quranIndex.ts`; the server uses `verseCounts()`
+with `juzOf` for complete-juz milestones.
+
 Existing, reused: `GET /learners/:id/hifz/summary` (per-chapter and per-juz counts,
 `last_reviewed_at`), `GET /learners/:id/hifz/target`, `ayah_progress` (`status`, `box`,
 `next_review_on`, `memorized_at`, `last_reviewed_at`), `badges`.
@@ -48,14 +54,23 @@ Existing, reused: `GET /learners/:id/hifz/summary` (per-chapter and per-juz coun
 New:
 - Table `hifz_days (learner_id, day date, ayat int, primary key (learner_id, day))`, RLS like
   `ayah_progress`. `POST /hifz` (status changes) and `POST /hifz/:verse/review` add to the
-  learner's local day. Backfilled once from `memorized_at` / `last_reviewed_at` dates.
-- `GET /learners/:id/hifz/profile?date=` returns `since`, `days_total`, `month` (the days of
+  learner's local day, counting only ayat whose status or box actually changed (the status
+  POST has no replay guard, so a resent request must not double-count). Backfilled once from `memorized_at` / `last_reviewed_at` dates.
+- `GET /learners/:id/hifz/profile?date=` returns `since` (earliest `memorized_at`, else
+  earliest `updated_at` of a learning ayah; approximate for ayat from before
+  `memorized_at` existed), `days_total`, `month` (the days of
   the current Hijri month with ayat counts; the client supplies Hijri boundaries as
   Gregorian `from`/`to`), `strength` (per memorized chapter: firm | steady | revise), and
   `milestones` (key, earned_at or progress) computed from `ayah_progress`.
 - Milestones: first_surah, al_fatihah, ayat_100, al_mulk, juz_amma (juz 30), ayat_1000,
   juz_tabarak (juz 29), then each further complete juz, hafiz (all 6236). Computed, not stored.
 - Titles: highest complete juz name, else none.
+
+## Hijri dates
+
+`hijriDate` uses `Intl` with `islamic-umalqura`, which has returned NaN on iPhone. The month
+calendar, "since" line and milestone dates must check for a valid result and fall back to the
+Gregorian month (calendar) or omit the date (labels). Covered by a test with a mocked bad Intl.
 
 ## Performance
 
@@ -70,6 +85,6 @@ layout for now.
 
 ## Testing
 
-Server: unit tests for strength banding, milestone computation, day accumulation and the
+Server: unit tests for strength banding (overdue → revise), milestone computation, day accumulation and the
 backfill; route test for `/hifz/profile`. Mobile: screen test for empty learner, learner in
 progress, tab switching, spine tap, revise button; copy fixtures for new strings.
