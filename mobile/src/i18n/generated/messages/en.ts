@@ -1141,7 +1141,21 @@ const messages: Record<string, string> = {
   "hifzTestModeBlank": "Fill the blank",
   "hifzTestVeilLifts": "The veil lifts",
   "hifzTestPromise": "Words you miss bring those ayat back to Review sooner. Nothing is counted against you.",
-  "hifzTestPassage": "Passage"
+  "hifzTestPassage": "Passage",
+  "profileJuzName": "{n, select, 30 {Juz ʿAmma} 29 {Juz Tabārak} other {Juz {n}}}",
+  "profileHafizOf": "Ḥāfiẓ of {juz}",
+  "profileJuzHeld": "{n} of 30 juz",
+  "profileSince": "Memorizing since {date}",
+  "profileEdit": "Edit profile",
+  "profileStatAyat": "Ayat",
+  "profileStatSurahs": "Surahs",
+  "profileStatJuz": "Juz",
+  "profileStatDays": "Days",
+  "profileShelf": "Your mushaf",
+  "profileShelfHint": "Tap a juz",
+  "profileShelfSpine": "Juz {n}, {have} of {total} ayat memorized",
+  "profileShelfCaption": "Juz {n} · {have} of {total} ayat memorized",
+  "profileShelfToGo": "{n, plural, one {# juz to go} other {# juz to go}}"
 };
 
 export default messages;

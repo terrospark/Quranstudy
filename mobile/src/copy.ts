@@ -1,5 +1,9 @@
 import { t } from "./i18n/store";
-import { plainKeys, type MessageKey, type PlainKey } from "./i18n/generated/catalog";
+import {
+  plainKeys,
+  type MessageKey,
+  type PlainKey,
+} from "./i18n/generated/catalog";
 
 type Unit = "ayahs" | "pages" | "minutes";
 
@@ -72,19 +76,25 @@ const shaped = {
   appearsTimes: (n: number, forms: number) => t("appearsTimes", { n, forms }),
   rootCounts: (n: number, forms: number) => t("rootCounts", { n, forms }),
   countTimes: (n: number) => t("countTimes", { n }),
-  rootWordsInAyat: (words: number, ayat: number) => t("rootWordsInAyat", { words, ayat }),
+  rootWordsInAyat: (words: number, ayat: number) =>
+    t("rootWordsInAyat", { words, ayat }),
   rootAcrossSpoken: (surahs: number) => t("rootAcrossSpoken", { surahs }),
   rootTheWords: (n: number) => t("rootTheWords", { n }),
-  learnIntro: (stages: number, lessons: number) => t("learnIntro", { stages, lessons }),
+  learnIntro: (stages: number, lessons: number) =>
+    t("learnIntro", { stages, lessons }),
   learnGrammarTileSub: (n: number) => t("learnGrammarTileSub", { n }),
   grammarHomeSub: (n: number) => t("grammarHomeSub", { n }),
-  lessonTeachStep: (n: number, total: number) => t("lessonTeachStep", { n, total }),
-  lessonPracticeStep: (n: number, total: number) => t("lessonPracticeStep", { n, total }),
+  lessonTeachStep: (n: number, total: number) =>
+    t("lessonTeachStep", { n, total }),
+  lessonPracticeStep: (n: number, total: number) =>
+    t("lessonPracticeStep", { n, total }),
   lessonReadBody: (ref: string) => t("lessonReadBody", { ref }),
   lessonRootOccurs: (n: number) => t("lessonRootOccurs", { n }),
   lessonListen: (ref: string) => t("lessonListen", { ref }),
-  lessonProgressLabel: (n: number, total: number) => t("lessonProgressLabel", { n, total }),
-  lessonCompletePlace: (n: number, total: number, stage: string) => t("lessonCompletePlace", { n, total, stage }),
+  lessonProgressLabel: (n: number, total: number) =>
+    t("lessonProgressLabel", { n, total }),
+  lessonCompletePlace: (n: number, total: number, stage: string) =>
+    t("lessonCompletePlace", { n, total, stage }),
   lessonAyatOpen: (n: number) => t("lessonAyatOpen", { n }),
   lessonItemsAdded: (n: number) => t("lessonItemsAdded", { n }),
   lessonOccurrences: (n: number) => t("lessonOccurrences", { n }),
@@ -95,40 +105,52 @@ const shaped = {
   wordPathRank: (n: number) => t("wordPathRank", { n }),
   wordPathSurahs: (n: number) => t("wordPathSurahs", { n }),
   wordPathRelated: (root: string) => t("wordPathRelated", { root }),
-  wordPathListTitle: (stage: number, total: number) => t("wordPathListTitle", { stage, total }),
+  wordPathListTitle: (stage: number, total: number) =>
+    t("wordPathListTitle", { stage, total }),
   wordPathReviewCount: (n: number) => t("wordPathReviewCount", { n }),
   stageNumber: (n: number) => t("stageNumber", { n }),
-  stageProgress: (done: number, total: number) => t("stageProgress", { done, total }),
-  stageProgressBar: (done: number, total: number) => t("stageProgressBar", { done, total }),
+  stageProgress: (done: number, total: number) =>
+    t("stageProgress", { done, total }),
+  stageProgressBar: (done: number, total: number) =>
+    t("stageProgressBar", { done, total }),
   lessonMinutes: (n: number) => t("lessonMinutes", { n }),
-  reviewPosition: (n: number, total: number) => t("reviewPosition", { n, total }),
-  reviewAyahTitle: (surah: string, n: number) => t("reviewAyahTitle", { surah, n }),
-  reviewScore: (good: number, total: number) => t("reviewScore", { good, total }),
+  reviewPosition: (n: number, total: number) =>
+    t("reviewPosition", { n, total }),
+  reviewAyahTitle: (surah: string, n: number) =>
+    t("reviewAyahTitle", { surah, n }),
+  reviewScore: (good: number, total: number) =>
+    t("reviewScore", { good, total }),
   playAyah: (ref: string) => t("playAyah", { ref }),
   ayahCell: (n: number, status: string) => t("ayahCell", { n, status }),
   ayahCellHint: (status: string) => t("ayahCellHint", { status }),
-  targetSurahChoice: (label: string, value: string) => t("targetSurahChoice", { label, value }),
+  targetSurahChoice: (label: string, value: string) =>
+    t("targetSurahChoice", { label, value }),
   targetJuz: (n: number) => t("targetJuz", { n }),
   targetSurah: (name: string) => t("targetSurah", { name }),
   targetSurahs: (from: string, to: string) => t("targetSurahs", { from, to }),
   targetBehind: (n: number) => t("targetBehind", { n }),
   targetProgress: (label: string) => t("targetProgress", { label }),
   tileAyat: (label: string, n: number) => t("tileAyat", { label, n }),
-  skyStar: (name: string, memorized: number, total: number) => t("skyStar", { name, memorized, total }),
+  skyStar: (name: string, memorized: number, total: number) =>
+    t("skyStar", { name, memorized, total }),
   startReviewDue: (n: number) => t("startReviewDue", { n }),
-  reciteProgress: (said: number, total: number) => t("reciteProgress", { said, total }),
+  reciteProgress: (said: number, total: number) =>
+    t("reciteProgress", { said, total }),
   reciteHelped: (n: number) => t("reciteHelped", { n }),
   reciteAllDone: (n: number) => t("reciteAllDone", { n }),
   reciteHiddenWord: (n: number) => t("reciteHiddenWord", { n }),
   reciteCurrentWord: (n: number) => t("reciteCurrentWord", { n }),
   hifzTestHiddenWord: (n: number) => t("hifzTestHiddenWord", { n }),
   hifzTestMissedWord: (word: string) => t("hifzTestMissedWord", { word }),
-  hifzTestRange: (surah: string, from: number, to: number) => t("hifzTestRange", { surah, from, to }),
+  hifzTestRange: (surah: string, from: number, to: number) =>
+    t("hifzTestRange", { surah, from, to }),
   hifzTestSeconds: (n: number) => t("hifzTestSeconds", { n }),
-  hifzQuizProgress: (n: number, total: number) => t("hifzQuizProgress", { n, total }),
+  hifzQuizProgress: (n: number, total: number) =>
+    t("hifzQuizProgress", { n, total }),
   methodCount: (n: number, total: number) => t("methodCount", { n, total }),
   methodStepOf: (n: number, total: number) => t("methodStepOf", { n, total }),
-  planPortion: (surah: string, from: number, to: number) => t("planPortion", { surah, from, to }),
+  planPortion: (surah: string, from: number, to: number) =>
+    t("planPortion", { surah, from, to }),
   planNextOn: (date: string) => t("planNextOn", { date }),
   planPortionsLeft: (n: number) => t("planPortionsLeft", { n }),
   weekdayShort: (day: number) => t("weekdayShort", { day }),
@@ -156,12 +178,28 @@ const shaped = {
     t("wordStudySurahHeader", { n, name, count }),
   ayahRef: (surah: string, n: number) => t("ayahRef", { surah, n }),
   surahNumber: (n: number) => t("surahNumber", { n }),
-  hifzSurahProgress: (surah: string, memorized: number, learning: number, total: number) => t("hifzSurahProgress", { surah, memorized, learning, total }),
-  hifzSurahProgressNoTotal: (memorized: number, learning: number) => t("hifzSurahProgressNoTotal", { memorized, learning }),
+  hifzSurahProgress: (
+    surah: string,
+    memorized: number,
+    learning: number,
+    total: number,
+  ) => t("hifzSurahProgress", { surah, memorized, learning, total }),
+  hifzSurahProgressNoTotal: (memorized: number, learning: number) =>
+    t("hifzSurahProgressNoTotal", { memorized, learning }),
+  profileJuzName: (n: number) => t("profileJuzName", { n }),
+  profileHafizOf: (juz: string) => t("profileHafizOf", { juz }),
+  profileJuzHeld: (n: number) => t("profileJuzHeld", { n }),
+  profileSince: (date: string) => t("profileSince", { date }),
+  profileShelfSpine: (n: number, have: number, total: number) =>
+    t("profileShelfSpine", { n, have, total }),
+  profileShelfCaption: (n: number, have: number, total: number) =>
+    t("profileShelfCaption", { n, have, total }),
+  profileShelfToGo: (n: number) => t("profileShelfToGo", { n }),
   hifzStatus: (stage: string) => t("hifzStatus", { stage }),
   hifzStageChip: (stage: string) => t("hifzStageChip", { stage }),
   hifzStageSpoken: (stage: string) => t("hifzStageSpoken", { stage }),
-  hifzRepetitions: (done: number, target: number) => t("hifzRepetitions", { done, target }),
+  hifzRepetitions: (done: number, target: number) =>
+    t("hifzRepetitions", { done, target }),
   hifzRepTarget: (n: number) => t("hifzRepTarget", { n }),
   hifzLoop: (n: number) => t("hifzLoop", { n }),
   hifzLoopSpoken: (n: number) => t("hifzLoopSpoken", { n }),
@@ -205,13 +243,17 @@ const shaped = {
   wordsReviewN: (n: number) => t("wordsReviewN", { n }),
   reciterNoMatch: (query: string) => t("reciterNoMatch", { query }),
   readJuzN: (n: number) => t("readJuzN", { n }),
-  readJuzProgress: (done: number, total: number) => t("readJuzProgress", { done, total }),
+  readJuzProgress: (done: number, total: number) =>
+    t("readJuzProgress", { done, total }),
   readJuzStart: (n: number) => t("readJuzStart", { n }),
-  readJuzStartsAt: (n: number, surah: string, key: string) => t("readJuzStartsAt", { n, surah, key }),
-  readJuzToggle: (n: number, open: boolean) => t("readJuzToggle", { n, open: String(open) }),
+  readJuzStartsAt: (n: number, surah: string, key: string) =>
+    t("readJuzStartsAt", { n, surah, key }),
+  readJuzToggle: (n: number, open: boolean) =>
+    t("readJuzToggle", { n, open: String(open) }),
   readPageN: (n: number) => t("readPageN", { n }),
   readOpenSurah: (name: string) => t("readOpenSurah", { name }),
-  readSurahRow: (n: number, name: string, detail: string, page: number) => t("readSurahRow", { n, name, detail, page }),
+  readSurahRow: (n: number, name: string, detail: string, page: number) =>
+    t("readSurahRow", { n, name, detail, page }),
   verseAt: (n: number) => t("verseAt", { n }),
   continueFromVerse: (n: number) => t("continueFromVerse", { n }),
   versesPlace: (n: number, place: string) => t("versesPlace", { n, place }),
@@ -239,8 +281,10 @@ const shaped = {
   tafsirTextSize: (percent: number) => t("tafsirTextSize", { percent }),
   tafsirMinutesRead: (minutes: number) => t("tafsirMinutesRead", { minutes }),
   tafsirExplainedWith: (key: string) => t("tafsirExplainedWith", { key }),
-  readerPortionProgress: (done: number, total: number) => t("readerPortionProgress", { done, total }),
-  translationCardLabel: (verseKey: string) => t("translationCardLabel", { verseKey }),
+  readerPortionProgress: (done: number, total: number) =>
+    t("readerPortionProgress", { done, total }),
+  translationCardLabel: (verseKey: string) =>
+    t("translationCardLabel", { verseKey }),
   freeroamPace: (minutes: number) => t("freeroamPace", { minutes }),
   freeroamRemaining: (fraction: string, time: string) =>
     t("freeroamRemaining", { fraction, time }),
@@ -387,7 +431,9 @@ const shaped = {
 
 type Shaped = typeof shaped;
 type Plain = { readonly [K in Exclude<PlainKey, keyof Shaped>]: string };
-const plain: ReadonlySet<string | symbol> = new Set(plainKeys.filter((k) => !(k in shaped)));
+const plain: ReadonlySet<string | symbol> = new Set(
+  plainKeys.filter((k) => !(k in shaped)),
+);
 
 /**
  * User-facing text. The words live in shared/strings/en.json (and its translations). A string that
@@ -395,12 +441,21 @@ const plain: ReadonlySet<string | symbol> = new Set(plainKeys.filter((k) => !(k 
  * and read `copy.itsKey`. Every read uses the current Interface Language, so read at render time.
  */
 export const copy = new Proxy(shaped, {
-  get: (target, key, receiver) => (plain.has(key) ? t(key as PlainKey) : Reflect.get(target, key, receiver)),
+  get: (target, key, receiver) =>
+    plain.has(key) ? t(key as PlainKey) : Reflect.get(target, key, receiver),
   has: (target, key) => plain.has(key) || key in target,
-  ownKeys: (target) => [...Reflect.ownKeys(target), ...(plain as ReadonlySet<string>)],
+  ownKeys: (target) => [
+    ...Reflect.ownKeys(target),
+    ...(plain as ReadonlySet<string>),
+  ],
   getOwnPropertyDescriptor: (target, key) =>
     plain.has(key)
-      ? { value: t(key as PlainKey), enumerable: true, configurable: true, writable: false }
+      ? {
+          value: t(key as PlainKey),
+          enumerable: true,
+          configurable: true,
+          writable: false,
+        }
       : Reflect.getOwnPropertyDescriptor(target, key),
   set: () => false,
   defineProperty: () => false,

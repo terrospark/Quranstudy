@@ -1141,7 +1141,21 @@ const messages: Record<string, string> = {
   "hifzTestModeBlank": "Cika gurbin",
   "hifzTestVeilLifts": "Labule yana ɗagawa",
   "hifzTestPromise": "Kalmomin da ka manta suna dawo da ayoyin cikin bita da wuri. Babu abin da ake ƙirgawa a kanka.",
-  "hifzTestPassage": "Sashe"
+  "hifzTestPassage": "Sashe",
+  "profileJuzName": "{n, select, 30 {Juz ʿAmma} 29 {Juz Tabārak} other {Juz {n}}}",
+  "profileHafizOf": "Ḥāfiẓ na {juz}",
+  "profileJuzHeld": "{n} cikin juz 30",
+  "profileSince": "Yana haddace tun {date}",
+  "profileEdit": "Gyara bayanai",
+  "profileStatAyat": "Ayoyi",
+  "profileStatSurahs": "Surori",
+  "profileStatJuz": "Juz",
+  "profileStatDays": "Kwanaki",
+  "profileShelf": "Mushafinka",
+  "profileShelfHint": "Taɓa juz",
+  "profileShelfSpine": "Juz {n}, ayoyi {have} cikin {total} an haddace",
+  "profileShelfCaption": "Juz {n} · ayoyi {have} cikin {total} an haddace",
+  "profileShelfToGo": "{n, plural, one {saura juz #} other {saura juz #}}"
 };
 
 export default messages;

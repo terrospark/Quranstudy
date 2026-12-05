@@ -1158,5 +1158,19 @@
   "hifzTestModeBlank": "املأ الفراغ",
   "hifzTestVeilLifts": "يُرفع الستار",
   "hifzTestPromise": "الكلمات التي تفوتك تعيد آياتها إلى المراجعة أسرع. لا شيء يُحسب عليك.",
-  "hifzTestPassage": "المقطع"
+  "hifzTestPassage": "المقطع",
+  "profileJuzName": "{n, select, 30 {جزء عمّ} 29 {جزء تبارك} other {الجزء {n}}}",
+  "profileHafizOf": "حافظ {juz}",
+  "profileJuzHeld": "{n} من 30 جزءًا",
+  "profileSince": "يحفظ منذ {date}",
+  "profileEdit": "تعديل الملف",
+  "profileStatAyat": "آيات",
+  "profileStatSurahs": "سور",
+  "profileStatJuz": "أجزاء",
+  "profileStatDays": "أيام",
+  "profileShelf": "مصحفك",
+  "profileShelfHint": "اضغط على جزء",
+  "profileShelfSpine": "الجزء {n}، {have} من {total} آية محفوظة",
+  "profileShelfCaption": "الجزء {n} · {have} من {total} آية محفوظة",
+  "profileShelfToGo": "{n, plural, zero {لم يبقَ شيء} one {بقي جزء واحد} two {بقي جزآن} few {بقيت # أجزاء} many {بقي # جزءًا} other {بقي # جزء}}"
 }

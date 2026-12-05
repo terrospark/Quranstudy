@@ -2333,5 +2333,58 @@
   "hifzTestModeBlank": "Fill the blank",
   "hifzTestVeilLifts": "The veil lifts",
   "hifzTestPromise": "Words you miss bring those ayat back to Review sooner. Nothing is counted against you.",
-  "hifzTestPassage": "Passage"
+  "hifzTestPassage": "Passage",
+  "profileJuzName": "{n, select, 30 {Juz ʿAmma} 29 {Juz Tabārak} other {Juz {n}}}",
+  "@profileJuzName": {
+    "placeholders": {
+      "n": {}
+    }
+  },
+  "profileHafizOf": "Ḥāfiẓ of {juz}",
+  "@profileHafizOf": {
+    "placeholders": {
+      "juz": {}
+    }
+  },
+  "profileJuzHeld": "{n} of 30 juz",
+  "@profileJuzHeld": {
+    "placeholders": {
+      "n": {}
+    }
+  },
+  "profileSince": "Memorizing since {date}",
+  "@profileSince": {
+    "placeholders": {
+      "date": {}
+    }
+  },
+  "profileEdit": "Edit profile",
+  "profileStatAyat": "Ayat",
+  "profileStatSurahs": "Surahs",
+  "profileStatJuz": "Juz",
+  "profileStatDays": "Days",
+  "profileShelf": "Your mushaf",
+  "profileShelfHint": "Tap a juz",
+  "profileShelfSpine": "Juz {n}, {have} of {total} ayat memorized",
+  "@profileShelfSpine": {
+    "placeholders": {
+      "have": {},
+      "n": {},
+      "total": {}
+    }
+  },
+  "profileShelfCaption": "Juz {n} · {have} of {total} ayat memorized",
+  "@profileShelfCaption": {
+    "placeholders": {
+      "have": {},
+      "n": {},
+      "total": {}
+    }
+  },
+  "profileShelfToGo": "{n, plural, one {# juz to go} other {# juz to go}}",
+  "@profileShelfToGo": {
+    "placeholders": {
+      "n": {}
+    }
+  }
 }
