@@ -68,6 +68,7 @@ const RingLights = memo(function RingLights({
             y={y}
             hue={b.gold ? sky.gold : sky.cool}
             arc={sky.goldSoft}
+            floor={sky.lightFloor}
           />
         );
       })}
@@ -81,8 +82,10 @@ function Light({
   y,
   hue,
   arc,
+  floor,
 }: {
   b: OrbitBody;
+  floor: number;
   x: number;
   y: number;
   hue: string;
@@ -102,7 +105,7 @@ function Light({
         cy={y}
         r={b.size}
         fill={hue}
-        opacity={0.35 + 0.65 * b.fresh}
+        opacity={floor + (1 - floor) * b.fresh}
       />
       {b.share > 0 && b.share < 1 ? (
         <Path
@@ -235,7 +238,7 @@ const Backdrop = memo(function Backdrop({
           cy={s.y}
           r={s.r}
           fill={sky.star}
-          opacity={s.o * sky.starOpacity}
+          opacity={Math.min(1, s.o * sky.starOpacity)}
         />
       ))}
       {ringRadii(size).map((r, i) => (
@@ -245,7 +248,8 @@ const Backdrop = memo(function Backdrop({
           cy={c}
           r={r}
           stroke={sky.ring}
-          strokeOpacity={1 - i * 0.15}
+          strokeOpacity={1 - i * sky.ringFade}
+          strokeWidth={sky.dark ? 1 : 1.25}
           strokeDasharray={i > 1 ? "2 5" : undefined}
           fill="none"
         />

@@ -16,8 +16,14 @@ export interface SkyPalette {
   /** Lights that are fading: the theme's accent. */
   cool: string;
   star: string;
+  /** Multiplies each star's own faint opacity (0.15–0.5); above 1 lifts them on light pages. */
   starOpacity: number;
   ring: string;
+  /** Opacity lost per ring going outwards, and what the outermost ring is left with. */
+  ringFade: number;
+  ringFloor: number;
+  /** Least opacity of a surah's light, however faded its memory. */
+  lightFloor: number;
   core: string;
   panel: string;
   panelEdge: string;
@@ -64,9 +70,13 @@ export function skyPalette(j: Jariya): SkyPalette {
     goldSoft: blend(withAlpha(j.dark ? "#FFFFFF" : bg, 0.45), gold),
     cool,
     star: j.dark ? "#FFFFFF" : cool,
-    starOpacity: j.dark ? 1 : 0.7,
-    // Light pages need stronger lines: thin rings vanish against cream.
-    ring: withAlpha(ink, j.dark ? 0.12 : 0.24),
+    starOpacity: j.dark ? 1 : 1.6,
+    // Light pages need much stronger marks: pale lines and lights vanish against cream.
+    // There the ring is a solid colour, so its fade (strokeOpacity) is all that thins it.
+    ring: j.dark ? withAlpha(ink, 0.12) : blend(withAlpha(ink, 0.42), base),
+    ringFade: j.dark ? 0.15 : 0.1,
+    ringFloor: 1 - 3 * (j.dark ? 0.15 : 0.1),
+    lightFloor: j.dark ? 0.35 : 0.6,
     core: j.dark ? "#FFF6DF" : blend(withAlpha("#FFFFFF", 0.55), gold),
     panel: withAlpha(card, j.dark ? 0.86 : 0.92),
     panelEdge: withAlpha(ink, j.dark ? 0.16 : 0.1),

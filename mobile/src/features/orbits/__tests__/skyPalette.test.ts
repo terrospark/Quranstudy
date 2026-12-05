@@ -1,4 +1,4 @@
-import { contrast } from '../../../theme/contrast';
+import { blend, contrast, withAlpha } from '../../../theme/contrast';
 import { palette } from '../../../theme/palettes';
 import { skyPalette } from '../skyPalette';
 
@@ -26,4 +26,15 @@ it.each(cases)('keeps the text readable on the page (%s, dark=%s)', (family, dar
   expect(contrast(sky.ink, sky.base)).toBeGreaterThanOrEqual(7);
   expect(contrast(sky.buttonInk, sky.button)).toBeGreaterThanOrEqual(4.5);
   for (const glow of Object.values(sky.glow)) expect(contrast(sky.ink, glow)).toBeGreaterThanOrEqual(4.5);
+});
+
+const lightFamilies = families.map((f) => [f] as const);
+
+it.each(lightFamilies)('draws rings, stars and lights you can see on a light page (%s)', (family) => {
+  const sky = skyPalette(palette(family, false));
+  expect(contrast(sky.ring, sky.base)).toBeGreaterThanOrEqual(2);
+  // The faintest ring (outermost, dashed) must still show.
+  expect(contrast(blend(withAlpha(sky.ring, sky.ringFloor), sky.base), sky.base)).toBeGreaterThanOrEqual(1.5);
+  expect(sky.lightFloor).toBeGreaterThanOrEqual(0.6);
+  expect(sky.starOpacity).toBeGreaterThanOrEqual(1.2);
 });
