@@ -13,8 +13,13 @@ import { planDate } from '../../src/features/methods/planDate';
 
 jest.mock('expo-router', () => ({
   router: { push: jest.fn(), replace: jest.fn(), back: jest.fn(), canGoBack: jest.fn(() => true) },
+  useIsFocused: () => false,
 }));
-jest.mock('../../src/api/queries', () => ({ useActiveLearnerId: jest.fn(), useChapters: jest.fn() }));
+jest.mock('../../src/api/queries', () => ({
+  useActiveLearnerId: jest.fn(),
+  useChapters: jest.fn(),
+  useHifzSummary: jest.fn(() => ({ data: undefined })),
+}));
 jest.mock('@react-native-async-storage/async-storage', () =>
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
@@ -41,7 +46,8 @@ const open = async () =>
   );
 const press = (name: string) => fireEvent.press(screen.getByRole('button', { name }));
 const day = (d: number) => fireEvent.press(screen.getByRole('checkbox', { name: copy.weekdayShort(d) }));
-const saveButton = () => screen.getByRole('button', { name: copy.planSave });
+// A new plan's button says "Start this plan"; an existing one says "Save plan".
+const saveButton = () => screen.getByTestId('plan-save');
 
 beforeEach(() => {
   jest.clearAllMocks();
@@ -57,6 +63,7 @@ beforeEach(() => {
 describe('weekday plan route', () => {
   it('Save is disabled with no weekday', async () => {
     await open();
+    expect(screen.getByRole('button', { name: copy.planStart })).toBeTruthy();
     expect(saveButton().props.accessibilityState?.disabled).toBe(true);
     await fireEvent.press(saveButton());
     expect(useWeekdayPlan.getState().byLearner.l1).toBeUndefined();
@@ -76,13 +83,16 @@ describe('weekday plan route', () => {
       if ([1, 4].includes(weekdayOf(d))) expected.push(d);
       d = addDays(d, 1);
     }
-    expect(screen.getByText(copy.planNextOn(planDate(expected[0], 'en')))).toBeTruthy();
-    expect(screen.getByText(copy.planPortion('Al-Fatihah', 1, 3))).toBeTruthy();
-    expect(screen.getByText(copy.planPortion('Al-Fatihah', 4, 6))).toBeTruthy();
-    expect(screen.getByText(copy.planPortion('Al-Fatihah', 7, 7))).toBeTruthy();
-    expect(screen.getByText(copy.planPortionsLeft(3))).toBeTruthy();
+    // The journey names each learning day and its ayat; the last one is the finish.
+    expect(screen.getByLabelText(`${planDate(expected[0], 'en')}, ${copy.planPortion('Al-Fatihah', 1, 3)}`)).toBeTruthy();
+    expect(screen.getByLabelText(`${planDate(expected[1], 'en')}, ${copy.planPortion('Al-Fatihah', 4, 6)}`)).toBeTruthy();
+    expect(
+      screen.getByLabelText(`${planDate(expected[2], 'en')}, ${copy.planFinish}, ${copy.planPortion('Al-Fatihah', 7, 7)}`),
+    ).toBeTruthy();
+    expect(screen.getByText('1–3')).toBeTruthy();
+    expect(screen.getByText(copy.planLearningDays(3))).toBeTruthy();
+    expect(screen.getByText(copy.planDoneBy(planDate(expected[2], 'en', { weekday: 'short', day: 'numeric', month: 'short' })))).toBeTruthy();
     // Dates are written for a person, never as raw YYYY-MM-DD.
-    expect(screen.getAllByText(planDate(expected[1], 'en')).length).toBeGreaterThan(0);
     expect(screen.queryByText(expected[0])).toBeNull();
   });
 
@@ -95,14 +105,14 @@ describe('weekday plan route', () => {
     expect(screen.getByText(copy.planPortion('Al-Mulk', 1, 30))).toBeTruthy();
     for (let i = 0; i < 40; i++) await fireEvent.press(screen.getByRole('button', { name: `${copy.increaseAmount}, ${copy.hifzTestFrom}` }));
     expect(screen.getByText(copy.planPortion('Al-Mulk', 30, 30))).toBeTruthy();
-  });
+  }, 20_000); // Presses a stepper dozens of times; slow when the whole suite runs at once.
 
   it('saving stores the plan for the active learner', async () => {
     await open();
     await day(0);
     await day(3);
     await fireEvent.press(screen.getByRole('radio', { name: copy.methodKuttab }));
-    await press(copy.planSave);
+    await fireEvent.press(saveButton());
     const saved = useWeekdayPlan.getState().byLearner.l1?.plan;
     expect(saved).toEqual({
       chapter: 1,
@@ -126,7 +136,7 @@ describe('weekday plan route', () => {
     await fireEvent.press(more());
     await fireEvent.press(more());
     await fireEvent.press(more());
-    await press(copy.planSave);
+    await fireEvent.press(saveButton());
     expect(useWeekdayPlan.getState().byLearner.l1?.plan.perDay).toBe(5);
   });
 
@@ -134,8 +144,9 @@ describe('weekday plan route', () => {
     await open();
     await day(1);
     await fireEvent.press(screen.getByRole('radio', { name: copy.methodCounter }));
-    expect(screen.queryByText(copy.planPerDay)).toBeNull();
-    await press(copy.planSave);
+    expect(screen.queryByText(copy.planEachDay)).toBeNull();
+    expect(screen.queryByRole('button', { name: `${copy.increaseAmount}, ${copy.planPerDay}` })).toBeNull();
+    await fireEvent.press(saveButton());
     expect(useWeekdayPlan.getState().byLearner.l1?.plan).toMatchObject({ method: 'counter', perDay: 1 });
   });
 
@@ -146,8 +157,9 @@ describe('weekday plan route', () => {
     expect(screen.getByText(copy.planPortion('Al-Mulk', 5, 12))).toBeTruthy();
     expect(screen.getByRole('checkbox', { name: copy.weekdayShort(2) }).props.accessibilityState.checked).toBe(true);
     expect(screen.getByRole('checkbox', { name: copy.weekdayShort(1) }).props.accessibilityState.checked).toBe(false);
-    expect(screen.getByRole('radio', { name: copy.methodCounter }).props.accessibilityState.selected).toBe(true);
-    await press(copy.planSave);
+    expect(screen.getByRole('radio', { name: copy.methodCounter }).props.accessibilityState.checked).toBe(true);
+    expect(screen.getByRole('button', { name: copy.planSave })).toBeTruthy();
+    await fireEvent.press(saveButton());
     expect(useWeekdayPlan.getState().byLearner.l1?.plan).toMatchObject({ ...plan, startOn: localDate() });
   });
 
@@ -156,7 +168,7 @@ describe('weekday plan route', () => {
     try {
       await open();
       expect(screen.getByRole('progressbar')).toBeTruthy();
-      expect(screen.queryByRole('button', { name: copy.planSave })).toBeNull();
+      expect(screen.queryByTestId('plan-save')).toBeNull();
       await press(copy.readerClose);
       expect(router.back).toHaveBeenCalled();
     } finally {

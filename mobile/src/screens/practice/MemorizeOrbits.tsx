@@ -2,7 +2,6 @@ import { router, useIsFocused } from 'expo-router';
 import { useCallback, useMemo } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { localDate } from '../../api/dates';
 import { useHifzDue } from '../../api/hifz';
 import { useActiveLearnerId, useChapters, useHifzSummary, useMe } from '../../api/queries';
@@ -19,9 +18,9 @@ import {
   type SessionStep,
 } from '../../features/orbits/model';
 import { OrbitsSky } from '../../features/orbits/OrbitsSky';
+import { SkyTint } from '../../features/orbits/SkyPage';
 import { skyPalette, type SkyPalette } from '../../features/orbits/skyPalette';
 import { useSkyMotion } from '../../features/orbits/useSkyMotion';
-import type { PrayerName } from '../../features/prayer/times';
 import { usePrayerData } from '../../features/prayer/usePrayerData';
 import { ReciteCard } from '../../features/recite/ReciteCard';
 import { useRecitePassage } from '../../features/recite/useRecitePassage';
@@ -42,24 +41,6 @@ const go = (route: string) => router.push(route as never);
 export const openMemorizing = () => go(MEMORIZING_ROUTE);
 export const openReview = () => go(REVIEW_ROUTE);
 export const openHifzTest = () => go(HIFZ_TEST_ROUTE);
-
-/** The page glows in the theme's colour for the current prayer period, fading to its background. */
-function SkyTint({ prayer, height, sky }: { prayer: PrayerName; height: number; sky: SkyPalette }) {
-  const inner = sky.glow[prayer] ?? sky.glow.Isha;
-  const outer = sky.base;
-  return (
-    <Svg style={StyleSheet.absoluteFill} height={height} pointerEvents="none">
-      <Defs>
-        <RadialGradient id="sky" cx="50%" cy="30%" rx="90%" ry="55%">
-          <Stop offset="0" stopColor={inner} />
-          <Stop offset="1" stopColor={outer} />
-        </RadialGradient>
-      </Defs>
-      <Rect x="0" y="0" width="100%" height="100%" fill={outer} />
-      <Rect x="0" y="0" width="100%" height={height} fill="url(#sky)" />
-    </Svg>
-  );
-}
 
 /** The recite card with its passage and session. Mounted only when reciting is part of the app. */
 function ReciteSection({ styles, sky }: { styles: Styles; sky: SkyPalette }) {

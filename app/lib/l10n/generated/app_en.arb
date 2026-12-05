@@ -2275,5 +2275,63 @@
   "orbitsSession": "Today's session",
   "orbitsBegin": "Hold to begin",
   "orbitsBeginHint": "Opens the next step of today's session",
-  "orbitsDoneNote": "Today's session is complete."
+  "orbitsDoneNote": "Today's session is complete.",
+  "skyEyebrowPlan": "Your rhythm",
+  "skyEyebrowTest": "Lift the veil",
+  "planDoneBy": "Done by {date}",
+  "@planDoneBy": {
+    "placeholders": {
+      "date": {}
+    }
+  },
+  "planPickDays": "Pick your days",
+  "planChangeSurah": "Change surah",
+  "planEachDay": "Each day",
+  "planNewAyat": "{n, plural, one {# new ayah} other {# new ayat}}",
+  "@planNewAyat": {
+    "placeholders": {
+      "n": {}
+    }
+  },
+  "planAboutMinutes": "{n, plural, one {about # min} other {about # min}}",
+  "@planAboutMinutes": {
+    "placeholders": {
+      "n": {}
+    }
+  },
+  "planHowYouLearn": "How you learn them",
+  "planJourney": "Your journey",
+  "planLearningDays": "{n, plural, one {# learning day} other {# learning days}}",
+  "@planLearningDays": {
+    "placeholders": {
+      "n": {}
+    }
+  },
+  "planRest": "Rest",
+  "planFinish": "Finish",
+  "planJourneyNote": "Moons show the Hijri date. Days off are rest, and Review is still there.",
+  "planStart": "Start this plan",
+  "hifzTestFading": "{surah} is fading",
+  "@hifzTestFading": {
+    "placeholders": {
+      "surah": {}
+    }
+  },
+  "hifzTestLastRevised": "{n, plural, one {Last revised # day ago} other {Last revised # days ago}}",
+  "@hifzTestLastRevised": {
+    "placeholders": {
+      "n": {}
+    }
+  },
+  "hifzTestRevisedToday": "Revised today",
+  "hifzTestNotRevised": "Not revised yet",
+  "hifzTestChange": "Change",
+  "hifzTestVeilLabel": "How should it be veiled?",
+  "hifzTestModeWords": "Word by word",
+  "hifzTestModeAyat": "Ayah by ayah",
+  "hifzTestModeNext": "What comes next?",
+  "hifzTestModeBlank": "Fill the blank",
+  "hifzTestVeilLifts": "The veil lifts",
+  "hifzTestPromise": "Words you miss bring those ayat back to Review sooner. Nothing is counted against you.",
+  "hifzTestPassage": "Passage"
 }

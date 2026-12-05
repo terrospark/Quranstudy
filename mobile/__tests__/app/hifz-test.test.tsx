@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { router, useLocalSearchParams } from 'expo-router';
+import { AccessibilityInfo } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import HifzTestScreen from '../../app/hifz-test';
 import { useHifz, useHifzDue, useReview, useSetAyahStatus, type AyahProgress, type AyahStatus } from '../../src/api/hifz';
@@ -19,6 +20,7 @@ jest.mock('../../src/api/queries', () => ({
   useChapters: jest.fn(),
   useMe: jest.fn(),
   useVerses: jest.fn(),
+  useHifzSummary: jest.fn(() => ({ data: undefined })),
 }));
 jest.mock('../../src/api/hifz', () => ({
   ...jest.requireActual('../../src/api/hifz'),
@@ -99,7 +101,29 @@ const open = async () => {
     </SafeAreaProvider>,
   );
 };
-const press = (name: string) => fireEvent.press(screen.getByRole('button', { name }));
+const press = async (name: string) => {
+  // Begin is a hold-to-begin button; with a screen reader on (mocked below) a tap begins.
+  if (name === copy.hifzTestBegin) {
+    await waitFor(() => expect(screen.getByTestId('test-begin')).toBeTruthy());
+    await act(async () => {
+      await Promise.resolve();
+    });
+    return fireEvent.press(screen.getByTestId('test-begin'));
+  }
+  return fireEvent.press(screen.getByRole('button', { name }));
+};
+/** Every piece of text on screen (not style or drawing props), for checks on what the learner reads. */
+const shownText = (): string => {
+  const walk = (n: unknown): string[] =>
+    typeof n === 'string'
+      ? [n]
+      : Array.isArray(n)
+        ? n.flatMap(walk)
+        : n && typeof n === 'object' && 'children' in n
+          ? walk((n as { children: unknown }).children)
+          : [];
+  return walk(screen.toJSON()).join(' ');
+};
 const wordAt = (ayah: number, w: number) => `${WORDS[w]}-${ayah}`;
 
 /** Taps "Show next" through every word of the passage, then Done on the session. */
@@ -110,6 +134,7 @@ const runTap = async (total: number) => {
 
 beforeEach(() => {
   jest.clearAllMocks();
+  jest.spyOn(AccessibilityInfo, 'isScreenReaderEnabled').mockResolvedValue(true);
   mark = jest.fn();
   review = jest.fn().mockResolvedValue(undefined);
   hifzList = [progress('67:1', 'learning'), progress('67:2', 'learning'), progress('67:3', 'new')];
@@ -134,16 +159,16 @@ describe('Hifz test route: setup', () => {
     await open();
     // First Learning ayah is 67:1, and the Learning ayat after it run on: 67:1-2.
     expect(screen.getByText(copy.hifzTestRange('Al-Mulk', 1, 2))).toBeTruthy();
-    // Nothing is fetched until the learner begins.
-    expect(useVerses).not.toHaveBeenCalledWith(67);
-    await press(copy.hifzTestBegin);
+    // The setup previews the passage's words, veiled.
     expect(useVerses).toHaveBeenCalledWith(67);
+    await press(copy.hifzTestBegin);
+    expect(screen.queryByTestId('test-begin')).toBeNull();
   });
 
   it('waits for the learner’s memorizing before choosing a passage', async () => {
     (useHifz as jest.Mock).mockReturnValue(query({ data: undefined, isLoading: true }));
     await open();
-    expect(screen.queryByRole('button', { name: copy.hifzTestBegin })).toBeNull();
+    expect(screen.queryByTestId('test-begin')).toBeNull();
     expect(screen.getByLabelText(copy.grammarLoading)).toBeTruthy();
     expect(screen.getByRole('button', { name: copy.readerClose })).toBeTruthy();
   });
@@ -196,27 +221,27 @@ describe('Hifz test route: setup', () => {
     expect(await screen.findByText(copy.hifzTestRevealRecite)).toBeTruthy();
   });
 
-  it('offers the quiz choice, with no quiz by default', async () => {
+  it('offers four ways to be tested, word by word by default', async () => {
     await open();
-    expect(screen.getByText(copy.hifzQuizKind)).toBeTruthy();
-    expect(screen.getByText(copy.hifzQuizNone)).toBeTruthy();
-    expect(screen.getByText(copy.hifzQuizChoiceNextAyah)).toBeTruthy();
-    expect(screen.getByText(copy.hifzQuizChoiceFillBlank)).toBeTruthy();
-    // The word/ayah and reveal choices belong to the plain test.
+    const mode = (name: string) => screen.getByRole('radio', { name });
+    expect(mode(copy.hifzTestModeWords).props.accessibilityState.checked).toBe(true);
+    expect(mode(copy.hifzTestModeAyat).props.accessibilityState.checked).toBe(false);
+    expect(mode(copy.hifzTestModeNext)).toBeTruthy();
+    expect(mode(copy.hifzTestModeBlank)).toBeTruthy();
+    // The reveal choices belong to the hide tests.
     expect(screen.getByText(copy.hifzTestRevealTap)).toBeTruthy();
   });
 
-  it('labels the hide-unit and reveal-mode pickers for a screen reader', async () => {
+  it('labels the mode and reveal pickers for a screen reader', async () => {
     await open();
-    expect(screen.getByLabelText(copy.hifzTestUnitLabel)).toBeTruthy();
-    expect(screen.getByLabelText(copy.hifzTestRevealLabel)).toBeTruthy();
+    expect(screen.getByLabelText(copy.hifzTestVeilLabel)).toBeTruthy();
+    expect(screen.getByLabelText(copy.hifzTestVeilLifts)).toBeTruthy();
   });
 
   it('choosing a quiz hides the reveal choices', async () => {
     await open();
-    await fireEvent.press(screen.getByText(copy.hifzQuizChoiceNextAyah));
+    await fireEvent.press(screen.getByRole('radio', { name: copy.hifzTestModeNext }));
     expect(screen.queryByText(copy.hifzTestRevealTap)).toBeNull();
-    expect(screen.queryByText(copy.hifzTestHideWords)).toBeNull();
   });
 
   it('a surah change cannot leave a stale range under the setup', async () => {
@@ -303,7 +328,7 @@ describe('Hifz test route: running and summary', () => {
     for (let i = 0; i < 2; i++) await press(copy.hifzTestShowNext);
     await press(copy.done);
     expect(screen.getByText(copy.hifzTestLookAgain)).toBeTruthy();
-    const all = JSON.stringify(screen.toJSON());
+    const all = shownText();
     expect(all).not.toMatch(/%|\d+\s*\/\s*\d+/);
   });
 
@@ -399,7 +424,7 @@ describe('Hifz test route: running and summary', () => {
 
   it('runs from the chosen speed and unit', async () => {
     await open();
-    await fireEvent.press(screen.getByRole('radio', { name: copy.hifzTestHideAyat }));
+    await fireEvent.press(screen.getByRole('radio', { name: copy.hifzTestModeAyat }));
     await press(copy.hifzTestBegin);
     // One ayah at a time: the first Show next reveals the whole first ayah.
     await press(copy.hifzTestShowNext);
@@ -431,7 +456,7 @@ describe('Hifz test route: in Hausa', () => {
 
 describe('Hifz test route: quizzes', () => {
   const finish = async (kind: 'nextAyah' | 'fillBlank') => {
-    await fireEvent.press(screen.getByText(kind === 'nextAyah' ? copy.hifzQuizChoiceNextAyah : copy.hifzQuizChoiceFillBlank));
+    await fireEvent.press(screen.getByRole('radio', { name: kind === 'nextAyah' ? copy.hifzTestModeNext : copy.hifzTestModeBlank }));
     await press(copy.hifzTestBegin);
   };
   /** The answer options are the only buttons that carry an open (not disabled) state. */
@@ -456,7 +481,7 @@ describe('Hifz test route: quizzes', () => {
     expect(screen.queryByText(copy.hifzQuizProgress(1, 2))).toBeNull();
     expect(screen.getByRole('button', { name: copy.done })).toBeTruthy();
     expect(screen.queryByText(copy.hifzTestAllClear) ?? screen.queryByText(copy.hifzTestLookAgain)).toBeTruthy();
-    expect(JSON.stringify(screen.toJSON())).not.toMatch(/%|\d+\s*\/\s*\d+/);
+    expect(shownText()).not.toMatch(/%|\d+\s*\/\s*\d+/);
   });
 
   it('a fill-the-blank quiz draws the ayah with one word hidden', async () => {
