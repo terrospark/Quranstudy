@@ -35,7 +35,8 @@ export async function reciteSupport(): Promise<ReciteSupport> {
   try {
     if (Platform.OS === 'ios') {
       const speech = loadSpeechRecognitionRuntime()?.ExpoSpeechRecognitionModule;
-      if (!speech?.isRecognitionAvailable()) return 'unavailable';
+      // Not isRecognitionAvailable(): it asks about the phone's own language, not Arabic.
+      if (!speech) return 'unavailable';
       return onDeviceLocale('ar', RECITE_LOCALE) ? 'ready' : 'unavailable';
     }
     if (Platform.OS !== 'android' || Number(Platform.Version) < ANDROID_WITH_INSTALLED_LANGUAGES) return 'unavailable';

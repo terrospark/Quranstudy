@@ -100,10 +100,12 @@ describe('on an iPhone', () => {
     await expect(reciteSupport()).resolves.toBe('unavailable');
   });
 
-  it('is unavailable when the phone has no speech recognition', async () => {
-    given(moduleWith({ isRecognitionAvailable: () => false }));
-    arabicOnDevice(true);
-    await expect(reciteSupport()).resolves.toBe('unavailable');
+  // The module's availability check asks about the iPad's own language (say English for
+  // Nigeria, which Apple cannot recognise), not Arabic, so it must not decide.
+  it('is ready even when the phone\'s own language has no recogniser', async () => {
+    given(moduleWith({ isRecognitionAvailable: () => false, supportsOnDeviceRecognition: () => false }));
+    arabicOnDevice('ar-SA');
+    await expect(reciteSupport()).resolves.toBe('ready');
   });
 
   it('is unavailable where the speech module is absent', async () => {
