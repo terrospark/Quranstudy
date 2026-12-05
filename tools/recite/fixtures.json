@@ -1,0 +1,316 @@
+{
+ "version": 1,
+ "defaults": {
+  "lead_s": 0.5,
+  "tail_s": 1.0,
+  "gap_s": 0.4
+ },
+ "parity": {
+  "ctc_window": {
+   "reciter": "Alafasy_128kbps",
+   "audio": "001002",
+   "cut": [
+    0.0,
+    3.0
+   ]
+  }
+ },
+ "cases": [
+  {
+   "case": "fatiha_alafasy",
+   "passage": {
+    "chapter": 1,
+    "from": 1,
+    "to": 7
+   },
+   "segments": [
+    {
+     "reciter": "Alafasy_128kbps",
+     "ayat": "1:1-7"
+    }
+   ],
+   "expect": {
+    "said": "all",
+    "retry": [],
+    "slips": []
+   }
+  },
+  {
+   "case": "fatiha_husary",
+   "passage": {
+    "chapter": 1,
+    "from": 1,
+    "to": 7
+   },
+   "segments": [
+    {
+     "reciter": "Husary_128kbps",
+     "ayat": "1:1-7"
+    }
+   ],
+   "expect": {
+    "said": "all",
+    "retry": [],
+    "slips": []
+   }
+  },
+  {
+   "case": "fatiha_minshawy",
+   "passage": {
+    "chapter": 1,
+    "from": 1,
+    "to": 7
+   },
+   "segments": [
+    {
+     "reciter": "Minshawy_Murattal_128kbps",
+     "ayat": "1:1-7"
+    }
+   ],
+   "expect": {
+    "said": "all",
+    "retry": [],
+    "slips": []
+   }
+  },
+  {
+   "case": "ikhlas_husary",
+   "passage": {
+    "chapter": 112,
+    "from": 1,
+    "to": 4
+   },
+   "preamble": [
+    "basmalah"
+   ],
+   "segments": [
+    {
+     "reciter": "Husary_128kbps",
+     "audio": "001001"
+    },
+    {
+     "reciter": "Husary_128kbps",
+     "ayat": "112:1-4"
+    }
+   ],
+   "expect": {
+    "said": "all",
+    "retry": [],
+    "slips": []
+   }
+  },
+  {
+   "case": "ikhlas_istiadha",
+   "passage": {
+    "chapter": 112,
+    "from": 1,
+    "to": 4
+   },
+   "preamble": [
+    "istiadha"
+   ],
+   "segments": [
+    {
+     "reciter": "Alafasy_128kbps",
+     "audio": "audhubillah"
+    },
+    {
+     "reciter": "Alafasy_128kbps",
+     "ayat": "112:1-4"
+    }
+   ],
+   "expect": {
+    "said": "all",
+    "retry": [],
+    "slips": []
+   }
+  },
+  {
+   "case": "skip_word",
+   "passage": {
+    "chapter": 1,
+    "from": 2,
+    "to": 2
+   },
+   "spoken": [
+    0,
+    2,
+    3
+   ],
+   "segments": [
+    {
+     "reciter": "Alafasy_128kbps",
+     "audio": "001002",
+     "cut": [
+      0,
+      0.93
+     ]
+    },
+    {
+     "reciter": "Alafasy_128kbps",
+     "audio": "001002",
+     "cut": [
+      1.86,
+      null
+     ],
+     "gap_s": 0.1
+    }
+   ],
+   "expect": {
+    "said": [
+     0
+    ],
+    "retry": [
+     1
+    ],
+    "slips": []
+   }
+  },
+  {
+   "case": "wrong_ayah",
+   "passage": {
+    "chapter": 114,
+    "from": 3,
+    "to": 3
+   },
+   "segments": [
+    {
+     "reciter": "Alafasy_128kbps",
+     "audio": "114002"
+    }
+   ],
+   "expect": {
+    "said": [],
+    "retry": [
+     0
+    ],
+    "slips": []
+   }
+  },
+  {
+   "case": "restart_two_back",
+   "passage": {
+    "chapter": 1,
+    "from": 2,
+    "to": 2
+   },
+   "spoken": [
+    0,
+    1,
+    2,
+    1,
+    2,
+    3
+   ],
+   "gap_s": 0.5,
+   "segments": [
+    {
+     "reciter": "Alafasy_128kbps",
+     "audio": "001002",
+     "cut": [
+      0,
+      2.42
+     ]
+    },
+    {
+     "reciter": "Alafasy_128kbps",
+     "audio": "001002",
+     "cut": [
+      0.93,
+      null
+     ]
+    }
+   ],
+   "expect": {
+    "said": "all",
+    "retry": [],
+    "slips": []
+   }
+  },
+  {
+   "case": "restart_ayah_start",
+   "passage": {
+    "chapter": 1,
+    "from": 6,
+    "to": 7
+   },
+   "spoken": [
+    0,
+    1,
+    2,
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "gap_s": 0.5,
+   "segments": [
+    {
+     "reciter": "Alafasy_128kbps",
+     "audio": "001006"
+    },
+    {
+     "reciter": "Alafasy_128kbps",
+     "audio": "001006"
+    },
+    {
+     "reciter": "Alafasy_128kbps",
+     "audio": "001007"
+    }
+   ],
+   "expect": {
+    "said": "all",
+    "retry": [],
+    "slips": []
+   }
+  },
+  {
+   "case": "waqf_mid_ayah",
+   "passage": {
+    "chapter": 2,
+    "from": 255,
+    "to": 255
+   },
+   "segments": [
+    {
+     "reciter": "Alafasy_128kbps",
+     "audio": "002255"
+    }
+   ],
+   "expect": {
+    "said": "all",
+    "retry": [],
+    "slips": []
+   }
+  },
+  {
+   "case": "noise_10db",
+   "passage": {
+    "chapter": 1,
+    "from": 1,
+    "to": 7
+   },
+   "noise_snr_db": 10,
+   "seed": 1,
+   "segments": [
+    {
+     "reciter": "Husary_128kbps",
+     "ayat": "1:1-7"
+    }
+   ],
+   "expect": {
+    "said": "all",
+    "retry": [],
+    "slips": []
+   }
+  }
+ ]
+}
