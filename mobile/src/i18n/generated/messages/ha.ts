@@ -1188,7 +1188,8 @@ const messages: Record<string, string> = {
   "profileSurahsEmpty": "Babu sura a nan tukuna.",
   "profileSurahRow": "{n}. {name}",
   "profileReviseNow": "Yi bitar su yanzu",
-  "profileShowAll": "Nuna duka {n}"
+  "profileShowAll": "Nuna duka {n}",
+  "skyEyebrowProfile": "Tafiyarka"
 };
 
 export default messages;

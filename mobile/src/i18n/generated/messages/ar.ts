@@ -1188,7 +1188,8 @@ const messages: Record<string, string> = {
   "profileSurahsEmpty": "لا سور هنا بعد.",
   "profileSurahRow": "{n}. {name}",
   "profileReviseNow": "راجعها الآن",
-  "profileShowAll": "عرض الكل ({n})"
+  "profileShowAll": "عرض الكل ({n})",
+  "skyEyebrowProfile": "رحلتك"
 };
 
 export default messages;

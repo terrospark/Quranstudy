@@ -1567,6 +1567,7 @@ exports[`copy output is unchanged 1`] = `
   "skip": "Skip",
   "skyCaption": "One star for each surah. Memorized surahs shine brightest.",
   "skyEyebrowPlan": "Your rhythm",
+  "skyEyebrowProfile": "Your journey",
   "skyEyebrowTest": "Lift the veil",
   "skyStar(["Al-Mulk",3,30])": "Al-Mulk, 3 of 30 ayat memorized",
   "sleepTimer": "Sleep timer",
