@@ -129,7 +129,8 @@ Removed: `mobile/src/features/recite/arabicMatch.ts` (+ test), `recognisesOnDevi
   `pad(x) -> np.ndarray`, `log_mel(x) -> np.ndarray [80, frames]` (even frames),
   `ctc_greedy(logprobs, phonemes) -> list[tuple[str, float, float]]` (symbol, p, seconds from
   window start), `run_window(session, samples, window_start_ms) -> dict` (the event shape of
-  Task 6).
+  Task 6), and constants `WINDOW_S = 3.0`, `HOP_MS = 250`, `MIN_WINDOW_S = 1.0`,
+  `SILENCE_RMS = 0.005` (Swift uses the same values).
 
 - [ ] **Step 1:** Set up `.scratch/recite-tools/venv` from `tools/recite/requirements.txt` (versions
   in Global Constraints, plus `pytest`, `requests`). Copy `imam.py` from
@@ -196,8 +197,8 @@ Removed: `mobile/src/features/recite/arabicMatch.ts` (+ test), `recognisesOnDevi
   are seconds, found once with a helper that prints decoded symbol times per word.
 - [ ] **Step 2: Write failing `tests/test_pipeline.py`**: `test_even_frames`
   (`log_mel` of 1.01 s has an even frame count), `test_ctc_times` (a hand-built logprob array with
-  runs at frames 25–27 and 60 gives two symbols at 110 ms and 810 ms − 400 ms padding offsets as
-  per Global Constraints), `test_stream_event_bounds` (every symbol's `tMs` lies within
+  symbol runs starting at frames 25 and 60 gives two symbols at 110 ms and 810 ms, i.e.
+  `(t + 0.5)·20 − 400`), `test_stream_event_bounds` (every symbol's `tMs` lies within
   `[windowStartMs, windowEndMs]`).
 - [ ] **Step 3:** Run `pytest tools/recite/tests/test_pipeline.py -q` → FAIL.
 - [ ] **Step 4: Implement `make_fixtures.py`**: simulate the phone exactly: feed audio in 250 ms
