@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 import { loadSpeechRecognitionRuntime } from '../reader/speechRecognitionRuntime';
 import { advance, heardWords, matchKey } from './arabicMatch';
+import { noteReciteError } from './reciteDiagnostics';
 import { RECITE_LOCALE, reciteLocale, reciteSupport } from './reciteSupport';
 import type { RecitePassage } from './useRecitePassage';
 
@@ -158,6 +159,7 @@ export function useReciteSession(passage: RecitePassage | null, active = true): 
       }),
       speech.addListener('error', (event) => {
         if (!mounted.current || event.error === 'aborted') return;
+        noteReciteError(event.error, event.message);
         flight.current.staleEnd = false;
         setListen(false);
         if (event.error === 'not-allowed') setSupport('denied');

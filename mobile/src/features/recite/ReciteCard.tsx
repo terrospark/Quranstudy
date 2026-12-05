@@ -7,6 +7,7 @@ import { Icon } from '../../ui/icons';
 import { arabicA11y } from '../../ui/a11y';
 import { ActionButton } from '../../ui/primitives/ActionButton';
 import { Card } from '../../ui/primitives/Card';
+import { reciteDiagnostics } from './reciteDiagnostics';
 import type { RecitePassage } from './useRecitePassage';
 import type { ReciteView } from './useReciteSession';
 
@@ -135,6 +136,11 @@ export function ReciteCard({ view, passage, onReview }: ReciteCardProps) {
           <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.status, { color: j.ink }]}>
             {blocked}
           </Text>
+          {view.support === 'unavailable' && reciteDiagnostics() ? (
+            <Text selectable testID="recite-diagnostics" style={[styles.diagnostics, { color: j.soft }]}>
+              {reciteDiagnostics()}
+            </Text>
+          ) : null}
           <View style={styles.buttons}>
             {view.support === 'needs-download' ? (
               <View style={styles.button}>
@@ -205,6 +211,7 @@ const styles = StyleSheet.create({
   sub: { fontFamily: 'Inter-Regular', fontSize: 13, lineHeight: 18 },
   privacy: { fontFamily: 'Inter-Regular', fontSize: 13, lineHeight: 18, textAlign: 'center' },
   blocked: { padding: 20, gap: 12 },
+  diagnostics: { fontSize: 11, lineHeight: 15 },
   loading: { minHeight: 96, alignItems: 'center', justifyContent: 'center' },
   ayat: { gap: 12 },
   ayahCard: { borderRadius: 24, borderWidth: 1, paddingTop: 10, paddingBottom: 14, paddingHorizontal: 12 },
