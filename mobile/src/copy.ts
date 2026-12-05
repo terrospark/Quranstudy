@@ -195,6 +195,28 @@ const shaped = {
   profileShelfCaption: (n: number, have: number, total: number) =>
     t("profileShelfCaption", { n, have, total }),
   profileShelfToGo: (n: number) => t("profileShelfToGo", { n }),
+  profileMilestonesNote: (n: number, total: number) =>
+    t("profileMilestonesNote", { n, total }),
+  profileMilestoneName: (key: string, n: number) =>
+    t("profileMilestoneName", { key, n }),
+  profileMilestoneHave: (have: number, need: number) =>
+    t("profileMilestoneHave", { have, need }),
+  profileMilestoneToGo: (n: number) => t("profileMilestoneToGo", { n }),
+  profileMilestoneSpoken: (name: string, state: string) =>
+    t("profileMilestoneSpoken", { name, state }),
+  profileMonthDays: (n: number) => t("profileMonthDays", { n }),
+  profileDaySpoken: (day: string, level: string) =>
+    t("profileDaySpoken", { day, level }),
+  profileSurahCount: (n: number) => t("profileSurahCount", { n }),
+  profileBandSpoken: (band: string, count: string) =>
+    t("profileBandSpoken", { band, count }),
+  profileMore: (n: number) => t("profileMore", { n }),
+  profileTabLearning: (n: number) => t("profileTabLearning", { n }),
+  profileTabMemorized: (n: number) => t("profileTabMemorized", { n }),
+  profileTabFading: (n: number) => t("profileTabFading", { n }),
+  profileSurahRow: (n: number, name: string) =>
+    t("profileSurahRow", { n, name }),
+  profileShowAll: (n: number) => t("profileShowAll", { n }),
   hifzStatus: (stage: string) => t("hifzStatus", { stage }),
   hifzStageChip: (stage: string) => t("hifzStageChip", { stage }),
   hifzStageSpoken: (stage: string) => t("hifzStageSpoken", { stage }),

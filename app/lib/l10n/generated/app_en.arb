@@ -2386,5 +2386,120 @@
     "placeholders": {
       "n": {}
     }
+  },
+  "profileMilestones": "Milestones",
+  "profileMilestonesNote": "{n} of {total}",
+  "@profileMilestonesNote": {
+    "placeholders": {
+      "n": {},
+      "total": {}
+    }
+  },
+  "profileMilestoneName": "{key, select, first_surah {First surah} al_fatihah {Al-Fatihah} ayat_100 {100 ayat} al_mulk {Al-Mulk} juz_amma {Juz ʿAmma} ayat_1000 {1,000 ayat} juz_tabarak {Juz Tabārak} hafiz {The whole Quran} other {Juz {n}}}",
+  "@profileMilestoneName": {
+    "placeholders": {
+      "key": {},
+      "n": {}
+    }
+  },
+  "profileMilestoneHave": "{have, number} of {need, number} ayat",
+  "@profileMilestoneHave": {
+    "placeholders": {
+      "have": {},
+      "need": {}
+    }
+  },
+  "profileMilestoneToGo": "{n, plural, one {# ayah to go} other {# ayat to go}}",
+  "@profileMilestoneToGo": {
+    "placeholders": {
+      "n": {}
+    }
+  },
+  "profileMilestoneEarned": "Earned",
+  "profileMilestoneSpoken": "{name}, {state}",
+  "@profileMilestoneSpoken": {
+    "placeholders": {
+      "name": {},
+      "state": {}
+    }
+  },
+  "profileMonthDays": "{n, plural, one {# day with practice} other {# days with practice}}",
+  "@profileMonthDays": {
+    "placeholders": {
+      "n": {}
+    }
+  },
+  "profileDayNone": "No practice",
+  "profileDayLittle": "A little",
+  "profileDayFull": "A full session",
+  "profileDaySpoken": "{day}, {level}",
+  "@profileDaySpoken": {
+    "placeholders": {
+      "day": {},
+      "level": {}
+    }
+  },
+  "profileCalendarEmpty": "Practise on any day and it lights up here.",
+  "profileStrength": "Strength",
+  "profileStrengthNote": "from your revision",
+  "profileFirm": "Firm",
+  "profileSteady": "Steady",
+  "profileRevise": "Needs revising",
+  "profileSurahCount": "{n, plural, one {# surah} other {# surahs}}",
+  "@profileSurahCount": {
+    "placeholders": {
+      "n": {}
+    }
+  },
+  "profileBandSpoken": "{band}, {count}",
+  "@profileBandSpoken": {
+    "placeholders": {
+      "band": {},
+      "count": {}
+    }
+  },
+  "profileMore": "+{n}",
+  "@profileMore": {
+    "placeholders": {
+      "n": {}
+    }
+  },
+  "profileStrengthEmpty": "Memorize a surah and its strength shows here.",
+  "profileTarget": "Your target",
+  "profileTargetChange": "Change",
+  "profileTargetYou": "You",
+  "profileSurahs": "Your surahs",
+  "profileTabLearning": "Learning · {n}",
+  "@profileTabLearning": {
+    "placeholders": {
+      "n": {}
+    }
+  },
+  "profileTabMemorized": "Memorized · {n}",
+  "@profileTabMemorized": {
+    "placeholders": {
+      "n": {}
+    }
+  },
+  "profileTabFading": "Fading · {n}",
+  "@profileTabFading": {
+    "placeholders": {
+      "n": {}
+    }
+  },
+  "profileSurahsEmpty": "No surahs here yet.",
+  "profileSurahRow": "{n}. {name}",
+  "@profileSurahRow": {
+    "placeholders": {
+      "n": {},
+      "name": {}
+    }
+  },
+  "profileReviseNow": "Revise these now",
+  "profileShowAll": "Show all {n}",
+  "@profileShowAll": {
+    "placeholders": {
+      "n": {}
+    }
   }
 }
