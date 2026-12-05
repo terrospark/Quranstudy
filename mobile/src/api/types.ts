@@ -92,8 +92,8 @@ export interface QuranSearchResponse {
   };
 }
 
-export type ReciterKind = 'ayah' | 'chapter';
-export type ReciterSource = 'qf' | 'alquranCloud' | 'mp3quran';
+export type ReciterKind = "ayah" | "chapter";
+export type ReciterSource = "qf" | "alquranCloud" | "mp3quran";
 export type ReciterId = number | string;
 
 export interface Reciter {
@@ -119,7 +119,7 @@ export interface AyahAudio {
   endMs?: number;
 }
 
-export type DailyPortionUnit = 'ayahs' | 'pages' | 'minutes';
+export type DailyPortionUnit = "ayahs" | "pages" | "minutes";
 
 export interface DailyPortionSettings {
   unit: DailyPortionUnit;
@@ -160,14 +160,15 @@ export interface DailyPortionState {
   portionError: string | null;
 }
 
-export type AgeBand = 'under_13' | '13_17' | '18_plus';
+export type AgeBand = "under_13" | "13_17" | "18_plus";
 export type ReadingLevel =
-  | 'cannot_read'
-  | 'learning_letters'
-  | 'reads_slowly'
-  | 'reads_fluently'
-  | 'memorizing';
-export type LearningGoal = 'learn_to_read' | 'understand' | 'memorize' | 'daily_reading';
+  | "cannot_read"
+  | "learning_letters"
+  | "reads_slowly"
+  | "reads_fluently"
+  | "memorizing";
+export type LearningGoal =
+  "learn_to_read" | "understand" | "memorize" | "daily_reading";
 
 export interface Learner {
   id: string;
@@ -189,7 +190,7 @@ export interface Account {
   displayName: string | null;
 }
 
-export type ConsentStatus = 'none' | 'pending' | 'confirmed' | 'revoked';
+export type ConsentStatus = "none" | "pending" | "confirmed" | "revoked";
 
 export interface Me {
   account: Account | null;
@@ -217,6 +218,29 @@ export interface HifzSummary {
   learning: number;
   chapters: Record<number, ProgressCount>;
   juzs: Record<number, ProgressCount>;
+}
+
+/** Your memorizing page: practice days, strength per surah and milestones. */
+export interface HifzProfile {
+  /** First day of memorizing, YYYY-MM-DD. */
+  since: string | null;
+  /** Days with any practice, ever. */
+  daysTotal: number;
+  /** Ayat practised per date in the requested month. */
+  days: Record<string, number>;
+  chapters: {
+    chapter: number;
+    strength: "firm" | "steady" | "revise" | null;
+    memorized: number;
+    learning: number;
+    lastReviewedAt: string | null;
+  }[];
+  milestones: {
+    key: string;
+    earnedAt: string | null;
+    have: number;
+    need: number;
+  }[];
 }
 
 /** One surah's reads: how many distinct ayat, the furthest ayah and the latest day. */
@@ -264,8 +288,10 @@ export interface HabitMetrics {
   weekly_consistent: boolean;
 }
 
-export type GoalAdjustment = 'increase_5' | 'maintain' | 'reduce_10' | 'restart' | 'none';
-export type RecoveryMode = 'none' | 'smaller_goal' | 'manageable_restart' | 'reassess';
+export type GoalAdjustment =
+  "increase_5" | "maintain" | "reduce_10" | "restart" | "none";
+export type RecoveryMode =
+  "none" | "smaller_goal" | "manageable_restart" | "reassess";
 
 export interface GoalRecommendation {
   adjustment: GoalAdjustment;
@@ -362,7 +388,12 @@ export interface ProfileVocabulary {
 }
 
 export interface ProfileHabit {
-  goal: { unit: string; amount: number; fixed: boolean; max_daily_target: number | null };
+  goal: {
+    unit: string;
+    amount: number;
+    fixed: boolean;
+    max_daily_target: number | null;
+  };
   consistency_28d: number;
   goal_completion_28d: number;
   qualifying_days_7: number;
@@ -411,13 +442,22 @@ export interface LearnerProfile {
     date: string;
     status: string;
     reading: unknown;
-    vocabulary: { dueReviews: number; newWords: number; contextExercises: number };
+    vocabulary: {
+      dueReviews: number;
+      newWords: number;
+      contextExercises: number;
+    };
     estimatedDurationMinutes: number | null;
   } | null;
   analytics: ProfileAnalytics;
   algorithmVersion: string;
   /** Forgiving streak — one missed day is pardoned, two break it. */
-  streak: { current: number; longest: number; lastCompleted: string | null; graceAvailable: boolean };
+  streak: {
+    current: number;
+    longest: number;
+    lastCompleted: string | null;
+    graceAvailable: boolean;
+  };
   /** 28-day activity window (one entry per day). */
   activity: ProfileActivityDay[];
   /** Hifz per-surah/juz breakdown + memorization target. */
@@ -425,19 +465,25 @@ export interface LearnerProfile {
     chapters: { chapter: number; learning: number; memorized: number }[];
     juzs: { juz: number; learning: number; memorized: number }[];
     target: {
-      scope: 'juz' | 'surahs' | null;
+      scope: "juz" | "surahs" | null;
       juz: number | null;
       fromChapter: number | null;
       toChapter: number | null;
       weeklyPace: number | null;
       memorizedInScope: number;
       thisWeek: number;
-      paceStatus: 'on_pace' | 'behind' | null;
+      paceStatus: "on_pace" | "behind" | null;
     } | null;
   };
   badges: { badgeKey: string; awardedAt: string }[];
   lessons: { lessonId: string; stars: number }[];
-  planHistory: { id: string; date: string; status: string; activitiesTotal: number; activitiesCompleted: number }[];
+  planHistory: {
+    id: string;
+    date: string;
+    status: string;
+    activitiesTotal: number;
+    activitiesCompleted: number;
+  }[];
   /** Curated daily reflection reference (verse key only, no Quran text). */
   reflection: { from: string; to: string };
 }
