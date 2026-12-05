@@ -34,6 +34,26 @@ export function recognisesOnDevice(locale: string): boolean {
   }
 }
 
+/**
+ * The first variant of `language` Apple can recognise on the device, `preferred` first,
+ * e.g. 'ar-AE' on an iPad that holds Arabic only for the Emirates. Null when there is none,
+ * or the build lacks the check (then only `preferred` is asked about).
+ */
+export function onDeviceLocale(language: string, preferred: string): string | null {
+  if (!hasJariyaUI()) return null;
+  try {
+    const find = requireOptionalNativeModule<{ onDeviceLocale?: (l: string, p: string) => string | null }>('JariyaUI')
+      ?.onDeviceLocale;
+    if (typeof find === 'function') {
+      const found = find(language, preferred);
+      return typeof found === 'string' && found.length > 0 ? found : null;
+    }
+    return recognisesOnDevice(preferred) ? preferred : null;
+  } catch {
+    return null;
+  }
+}
+
 export interface KhatmahRingNativeProps {
   juz: number[];
   size: number;

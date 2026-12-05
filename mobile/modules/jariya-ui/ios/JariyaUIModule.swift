@@ -12,6 +12,21 @@ public final class JariyaUIModule: Module {
       SFSpeechRecognizer(locale: Locale(identifier: locale))?.supportsOnDeviceRecognition ?? false
     }
 
+    // The first variant of this language (e.g. "ar") that Apple can recognise on the device,
+    // trying `preferred` first. An iPad may hold Arabic for another region than Saudi Arabia.
+    Function("onDeviceLocale") { (language: String, preferred: String) -> String? in
+      let variants = SFSpeechRecognizer.supportedLocales()
+        .filter { $0.identifier.lowercased().hasPrefix(language.lowercased()) }
+        .map { $0.identifier }
+        .sorted()
+      for id in [preferred] + variants {
+        if SFSpeechRecognizer(locale: Locale(identifier: id))?.supportsOnDeviceRecognition == true {
+          return id
+        }
+      }
+      return nil
+    }
+
     ExpoUIView(KhatmahRingView.self)
   }
 }

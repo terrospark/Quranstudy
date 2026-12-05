@@ -1,10 +1,10 @@
 import { Platform } from 'react-native';
 import { loadSpeechRecognitionRuntime } from '../../reader/speechRecognitionRuntime';
-import { recognisesOnDevice } from '../../../native/jariyaUI';
-import { RECITE_LOCALE, reciteSupport } from '../reciteSupport';
+import { onDeviceLocale } from '../../../native/jariyaUI';
+import { RECITE_LOCALE, reciteLocale, reciteSupport } from '../reciteSupport';
 
 jest.mock('../../reader/speechRecognitionRuntime', () => ({ loadSpeechRecognitionRuntime: jest.fn() }));
-jest.mock('../../../native/jariyaUI', () => ({ recognisesOnDevice: jest.fn() }));
+jest.mock('../../../native/jariyaUI', () => ({ onDeviceLocale: jest.fn() }));
 
 const moduleWith = (over: object = {}) => ({
   ExpoSpeechRecognitionModule: {
@@ -67,14 +67,31 @@ it('asks for a download on Android when Arabic is not installed', async () => {
 // The speech module's own on-device check asks about the phone's language, not Arabic, and
 // an iPhone lists every language as installed, so on iOS only Jariya's native check counts.
 describe('on an iPhone', () => {
-  const arabicOnDevice = (yes: boolean | ((l: string) => boolean)) =>
-    (recognisesOnDevice as jest.Mock).mockImplementation(typeof yes === 'function' ? yes : () => yes);
+  // Which Arabic Apple holds on the device: a locale, or null for none.
+  const arabicOnDevice = (held: string | null | boolean) =>
+    (onDeviceLocale as jest.Mock).mockImplementation((language: string, preferred: string) =>
+      language === 'ar' ? (held === true ? preferred : held === false ? null : held) : null);
   beforeEach(() => onPhone('ios', 26));
 
   it('is ready when Apple can recognise Arabic on the device', async () => {
     given(moduleWith({ supportsOnDeviceRecognition: () => false }));
-    arabicOnDevice((l) => l === 'ar-SA');
+    arabicOnDevice('ar-SA');
     await expect(reciteSupport()).resolves.toBe('ready');
+    expect(reciteLocale()).toBe('ar-SA');
+  });
+
+  it('is ready with Arabic for another region, and listens in that one', async () => {
+    given(moduleWith());
+    arabicOnDevice('ar-AE');
+    await expect(reciteSupport()).resolves.toBe('ready');
+    expect(reciteLocale()).toBe('ar-AE');
+  });
+
+  it('asks for Saudi Arabic first and only about Arabic', async () => {
+    given(moduleWith());
+    arabicOnDevice(true);
+    await reciteSupport();
+    expect(onDeviceLocale).toHaveBeenCalledWith('ar', RECITE_LOCALE);
   });
 
   it('is unavailable when Arabic would go to Apple\'s servers, even if the module says yes', async () => {
@@ -105,4 +122,9 @@ it('is unavailable on Android 12, which cannot say which languages it holds', as
 it('accepts any installed Arabic, whatever the country', async () => {
   given(moduleWith({ getSupportedLocales: async () => ({ locales: [], installedLocales: ['ar-EG'] }) }));
   await expect(reciteSupport()).resolves.toBe('ready');
+});
+
+it('listens in Saudi Arabic on Android', () => {
+  onPhone('android', 34);
+  expect(reciteLocale()).toBe(RECITE_LOCALE);
 });

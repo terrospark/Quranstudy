@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 import { loadSpeechRecognitionRuntime } from '../reader/speechRecognitionRuntime';
 import { advance, heardWords, matchKey } from './arabicMatch';
-import { RECITE_LOCALE, reciteSupport } from './reciteSupport';
+import { RECITE_LOCALE, reciteLocale, reciteSupport } from './reciteSupport';
 import type { RecitePassage } from './useRecitePassage';
 
 export type ReciteWordState = 'hidden' | 'current' | 'said' | 'helped';
@@ -217,7 +217,7 @@ export function useReciteSession(passage: RecitePassage | null, active = true): 
       s.phrase = 0;
       flight.current.started = true;
       speech.start({
-        lang: RECITE_LOCALE,
+        lang: reciteLocale(),
         interimResults: true,
         continuous: true,
         requiresOnDeviceRecognition: true,
