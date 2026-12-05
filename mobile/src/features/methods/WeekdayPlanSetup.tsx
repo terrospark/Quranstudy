@@ -7,8 +7,6 @@ import { haptics } from '../../haptics';
 import { useLanguageCode } from '../../i18n/store';
 import { MAX_FONT_SCALE } from '../../theme/type';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
-import { hijriDate } from '../prayer/hijri';
-import { usePrayerSettings } from '../prayer/settings';
 import {
   SKY_GUTTER,
   SkyButton,
@@ -23,7 +21,7 @@ import type { SkyPalette } from '../orbits/skyPalette';
 import { MAX_PASSAGE_AYAT } from '../recite/recitePassage';
 import { METHOD_SIZE, type MethodId } from './methods';
 import { planDate } from './planDate';
-import { FinishStar, MethodDemo, Moon, PaceBeads, useDemoTick, WeekDial } from './PlanVisuals';
+import { FinishStar, MethodDemo, Moon, moonAge, PaceBeads, useDemoTick, WeekDial } from './PlanVisuals';
 import { addDays, planDates, splitIntoPortions, type Weekday, type WeekdayPlan } from './weekdayPlan';
 
 const DEFAULT_CHAPTER = 1;
@@ -53,14 +51,14 @@ interface Night {
   date: string;
   /** The ayat learnt that day, or null on a rest day. */
   ayat: { from: number; to: number } | null;
-  hijriDay: number;
+  /** Days since the new moon, for drawing that night's moon. */
+  moonAge: number;
 }
 
-/** Every day from today to the plan's last learning day, with its ayat (or rest) and Hijri day. */
+/** Every day from today to the plan's last learning day, with its ayat (or rest) and the moon that night. */
 function journeyOf(
   draft: Omit<WeekdayPlan, 'startOn'>,
   today: string,
-  hijriAdjustment: number,
 ): { nights: Night[]; portionCount: number } {
   const portions = splitIntoPortions(draft);
   if (!draft.weekdays.length || !portions.length) return { nights: [], portionCount: portions.length };
@@ -70,11 +68,10 @@ function journeyOf(
   const nights: Night[] = [];
   for (let d = today; d <= last && nights.length < 400; d = addDays(d, 1)) {
     const p = byDate.get(d);
-    const [y, m, day] = d.split('-').map(Number);
     nights.push({
       date: d,
       ayat: p ? { from: ayahOf(p.verseKeys[0]), to: ayahOf(p.verseKeys[p.verseKeys.length - 1]) } : null,
-      hijriDay: hijriDate(new Date(y, m - 1, day, 12), hijriAdjustment, 'en').day,
+      moonAge: moonAge(d),
     });
   }
   return { nights, portionCount: portions.length };
@@ -101,7 +98,6 @@ export function WeekdayPlanSetup({
   const learnerId = useActiveLearnerId();
   const summary = useHifzSummary(learnerId);
   const locale = useLanguageCode();
-  const hijriAdjustment = usePrayerSettings((s) => s.hijriAdjustment);
   const [chapter, setChapter] = useState(initial?.chapter ?? DEFAULT_CHAPTER);
   const [rawFrom, setFrom] = useState(initial?.from ?? 1);
   const [rawTo, setTo] = useState(initial?.to ?? 7);
@@ -138,7 +134,7 @@ export function WeekdayPlanSetup({
   const today = localDate();
   const canSave = weekdays.length > 0;
 
-  const { nights, portionCount } = journeyOf(draft, today, hijriAdjustment);
+  const { nights, portionCount } = journeyOf(draft, today);
   const finish = nights[nights.length - 1];
   const shown = nights.length > JOURNEY_DAYS ? [...nights.slice(0, JOURNEY_DAYS - 1), finish] : nights;
 
@@ -350,7 +346,7 @@ export function WeekdayPlanSetup({
                   {planDate(n.date, locale, SHORT_DAY)}
                 </Text>
                 <View style={styles.moon}>
-                  {last ? <FinishStar sky={sky} /> : <Moon hijriDay={n.hijriDay} sky={sky} />}
+                  {last ? <FinishStar sky={sky} /> : <Moon age={n.moonAge} sky={sky} />}
                 </View>
                 <Text
                   style={[

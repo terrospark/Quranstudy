@@ -15,6 +15,8 @@ const WEEK: Weekday[] = [0, 1, 2, 3, 4, 5, 6];
 
 /** An SVG arc path, clockwise from angle a0 to a1 (radians, 0 = 3 o'clock). */
 export function arcPath(cx: number, cy: number, r: number, a0: number, a1: number): string {
+  // iOS crashes on NaN in a path, so a bad number draws nothing.
+  if (![cx, cy, r, a0, a1].every(Number.isFinite)) return 'M0 0';
   const x0 = cx + r * Math.cos(a0);
   const y0 = cy + r * Math.sin(a0);
   const x1 = cx + r * Math.cos(a1);
@@ -224,8 +226,22 @@ export function MethodDemo({ method, tick, sky }: { method: MethodId; tick: numb
 }
 
 /** Lit part of the moon for a Hijri day (1–30): a crescent waxing to full and waning back. */
-export function Moon({ hijriDay, sky, size = 24 }: { hijriDay: number; sky: SkyPalette; size?: number }) {
-  const phase = ((hijriDay - 1) % 30) / 29.5; // 0 new, 0.5 full
+const SYNODIC_DAYS = 29.530588853;
+/** A known new moon: 6 January 2000, 18:14 UTC. */
+const NEW_MOON_MS = Date.UTC(2000, 0, 6, 18, 14);
+
+/** Days since the last new moon (0 to 29.5) at noon UTC on a YYYY-MM-DD date. */
+export function moonAge(date: string): number {
+  const [y, m, d] = date.split('-').map(Number);
+  const days = (Date.UTC(y, m - 1, d, 12) - NEW_MOON_MS) / 86_400_000;
+  const age = ((days % SYNODIC_DAYS) + SYNODIC_DAYS) % SYNODIC_DAYS;
+  return Number.isFinite(age) ? age : 0;
+}
+
+/** The moon as it looks that night: its age in days since the new moon. */
+export function Moon({ age, sky, size = 24 }: { age: number; sky: SkyPalette; size?: number }) {
+  // A bad number must never reach the SVG path: the native parser crashes on NaN.
+  const phase = Number.isFinite(age) ? (((age % SYNODIC_DAYS) + SYNODIC_DAYS) % SYNODIC_DAYS) / SYNODIC_DAYS : 0.5;
   const k = Math.cos(phase * TAU);
   const waxing = phase < 0.5;
   const rx = Math.abs(k) * 11;

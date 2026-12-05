@@ -15,6 +15,8 @@ function ringRadii(size: number) {
 }
 
 function arcPath(cx: number, cy: number, r: number, share: number) {
+  // iOS crashes on NaN in a path, so a bad number draws nothing.
+  if (![cx, cy, r, share].every(Number.isFinite)) return 'M0 0';
   const a0 = -Math.PI / 2;
   const a1 = a0 + share * 2 * Math.PI;
   const large = share > 0.5 ? 1 : 0;
