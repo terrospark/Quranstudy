@@ -1,11 +1,20 @@
-import { memo, useMemo, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import Animated, { useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
-import Svg, { Circle, Defs, Path, RadialGradient, Stop } from 'react-native-svg';
-import { copy } from '../../copy';
-import { bodyAt, RING_COUNT, type OrbitBody, type OrbitsModel } from './model';
-import type { SkyPalette } from './skyPalette';
-import type { SkyMotion } from './useSkyMotion';
+import { memo, useMemo, useState } from "react";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import Animated, {
+  useAnimatedStyle,
+  type SharedValue,
+} from "react-native-reanimated";
+import Svg, {
+  Circle,
+  Defs,
+  Path,
+  RadialGradient,
+  Stop,
+} from "react-native-svg";
+import { copy } from "../../copy";
+import { bodyAt, RING_COUNT, type OrbitBody, type OrbitsModel } from "./model";
+import type { SkyPalette } from "./skyPalette";
+import type { SkyMotion } from "./useSkyMotion";
 
 /** Ring radii as a share of the sky's half-width. */
 const RING_SHARE = [0.32, 0.52, 0.7, 0.86];
@@ -16,7 +25,7 @@ function ringRadii(size: number) {
 
 function arcPath(cx: number, cy: number, r: number, share: number) {
   // iOS crashes on NaN in a path, so a bad number draws nothing.
-  if (![cx, cy, r, share].every(Number.isFinite)) return 'M0 0';
+  if (![cx, cy, r, share].every(Number.isFinite)) return "M0 0";
   const a0 = -Math.PI / 2;
   const a1 = a0 + share * 2 * Math.PI;
   const large = share > 0.5 ? 1 : 0;
@@ -51,19 +60,58 @@ const RingLights = memo(function RingLights({
       {bodies.map((b) => {
         const x = c + Math.cos(b.angle) * radius;
         const y = c + Math.sin(b.angle) * radius;
-        return <Light key={b.chapter} b={b} x={x} y={y} hue={b.gold ? sky.gold : sky.cool} arc={sky.goldSoft} />;
+        return (
+          <Light
+            key={b.chapter}
+            b={b}
+            x={x}
+            y={y}
+            hue={b.gold ? sky.gold : sky.cool}
+            arc={sky.goldSoft}
+          />
+        );
       })}
     </Svg>
   );
 });
 
-function Light({ b, x, y, hue, arc }: { b: OrbitBody; x: number; y: number; hue: string; arc: string }) {
+function Light({
+  b,
+  x,
+  y,
+  hue,
+  arc,
+}: {
+  b: OrbitBody;
+  x: number;
+  y: number;
+  hue: string;
+  arc: string;
+}) {
   return (
     <>
-      <Circle cx={x} cy={y} r={b.size * 4.2} fill={b.gold ? 'url(#gw)' : 'url(#gb)'} opacity={b.fresh} />
-      <Circle cx={x} cy={y} r={b.size} fill={hue} opacity={0.35 + 0.65 * b.fresh} />
+      <Circle
+        cx={x}
+        cy={y}
+        r={b.size * 4.2}
+        fill={b.gold ? "url(#gw)" : "url(#gb)"}
+        opacity={b.fresh}
+      />
+      <Circle
+        cx={x}
+        cy={y}
+        r={b.size}
+        fill={hue}
+        opacity={0.35 + 0.65 * b.fresh}
+      />
       {b.share > 0 && b.share < 1 ? (
-        <Path d={arcPath(x, y, b.size + 2.2, b.share)} stroke={arc} strokeWidth={1.4} fill="none" opacity={0.9} />
+        <Path
+          d={arcPath(x, y, b.size + 2.2, b.share)}
+          stroke={arc}
+          strokeWidth={1.4}
+          fill="none"
+          opacity={0.9}
+        />
       ) : null}
     </>
   );
@@ -85,7 +133,12 @@ const DueRings = memo(function DueRings({
   const due = bodies.filter((b) => b.due);
   if (!due.length) return null;
   return (
-    <Svg width={size} height={size} pointerEvents="none" style={StyleSheet.absoluteFill}>
+    <Svg
+      width={size}
+      height={size}
+      pointerEvents="none"
+      style={StyleSheet.absoluteFill}
+    >
       {due.map((b) => (
         <Circle
           key={b.chapter}
@@ -128,15 +181,29 @@ function Ring({
       shouldRasterizeIOS
     >
       <RingLights bodies={bodies} radius={radius} size={size} sky={sky} />
-      <Animated.View style={[StyleSheet.absoluteFill, glow]} pointerEvents="none">
-        <DueRings bodies={bodies} radius={radius} size={size} colour={sky.gold} />
+      <Animated.View
+        style={[StyleSheet.absoluteFill, glow]}
+        pointerEvents="none"
+      >
+        <DueRings
+          bodies={bodies}
+          radius={radius}
+          size={size}
+          colour={sky.gold}
+        />
       </Animated.View>
     </Animated.View>
   );
 }
 
 /** Ring paths and the faint background stars: static, drawn once per size. */
-const Backdrop = memo(function Backdrop({ size, sky }: { size: number; sky: SkyPalette }) {
+const Backdrop = memo(function Backdrop({
+  size,
+  sky,
+}: {
+  size: number;
+  sky: SkyPalette;
+}) {
   const c = size / 2;
   const stars = useMemo(
     () =>
@@ -155,9 +222,21 @@ const Backdrop = memo(function Backdrop({ size, sky }: { size: number; sky: SkyP
     [size],
   );
   return (
-    <Svg width={size} height={size} pointerEvents="none" style={StyleSheet.absoluteFill}>
+    <Svg
+      width={size}
+      height={size}
+      pointerEvents="none"
+      style={StyleSheet.absoluteFill}
+    >
       {stars.map((s, i) => (
-        <Circle key={i} cx={s.x} cy={s.y} r={s.r} fill={sky.star} opacity={s.o * sky.starOpacity} />
+        <Circle
+          key={i}
+          cx={s.x}
+          cy={s.y}
+          r={s.r}
+          fill={sky.star}
+          opacity={s.o * sky.starOpacity}
+        />
       ))}
       {ringRadii(size).map((r, i) => (
         <Circle
@@ -167,7 +246,7 @@ const Backdrop = memo(function Backdrop({ size, sky }: { size: number; sky: SkyP
           r={r}
           stroke={sky.ring}
           strokeOpacity={1 - i * 0.15}
-          strokeDasharray={i > 1 ? '2 5' : undefined}
+          strokeDasharray={i > 1 ? "2 5" : undefined}
           fill="none"
         />
       ))}
@@ -175,7 +254,15 @@ const Backdrop = memo(function Backdrop({ size, sky }: { size: number; sky: SkyP
   );
 });
 
-function Centre({ size, breath, sky }: { size: number; breath: SharedValue<number>; sky: SkyPalette }) {
+function Centre({
+  size,
+  breath,
+  sky,
+}: {
+  size: number;
+  breath: SharedValue<number>;
+  sky: SkyPalette;
+}) {
   const style = useAnimatedStyle(() => ({
     transform: [{ scale: breath.value }],
   }));
@@ -185,7 +272,7 @@ function Centre({ size, breath, sky }: { size: number; breath: SharedValue<numbe
       pointerEvents="none"
       style={[
         {
-          position: 'absolute',
+          position: "absolute",
           left: size / 2 - r,
           top: size / 2 - r,
           width: r * 2,
@@ -244,7 +331,9 @@ export const OrbitsSky = memo(function OrbitsSky({
   const radii = useMemo(() => ringRadii(size), [size]);
   const [tip, setTip] = useState<OrbitBody | null>(null);
 
-  const onPress = (e: { nativeEvent: { locationX: number; locationY: number } }) => {
+  const onPress = (e: {
+    nativeEvent: { locationX: number; locationY: number };
+  }) => {
     const x = e.nativeEvent.locationX - size / 2;
     const y = e.nativeEvent.locationY - size / 2;
     if (Math.hypot(x, y) < 26) {
@@ -281,15 +370,34 @@ export const OrbitsSky = memo(function OrbitsSky({
         ))}
         <Centre size={size} breath={motion.breath} sky={sky} />
       </Pressable>
-      <View style={[styles.centreText, { top: size / 2 + 50 }]} pointerEvents="none">
-        <Text style={[styles.centreLabel, { color: sky.ink }]} numberOfLines={1}>
-          {centreLabel}
-        </Text>
-        <Text style={[styles.centreSub, { color: sky.soft }]}>{centreSub.toUpperCase()}</Text>
+      <View
+        style={[styles.centreText, { top: size / 2 + 52 }]}
+        pointerEvents="none"
+      >
+        {/* A backing so the ring lines and passing lights never run through the words. */}
+        <View
+          style={[
+            styles.centrePill,
+            { backgroundColor: sky.panel, borderColor: sky.panelEdge },
+          ]}
+        >
+          <Text
+            style={[styles.centreLabel, { color: sky.ink }]}
+            numberOfLines={1}
+          >
+            {centreLabel}
+          </Text>
+          <Text style={[styles.centreSub, { color: sky.soft }]}>
+            {centreSub.toUpperCase()}
+          </Text>
+        </View>
       </View>
       {tip ? (
         <View
-          style={[styles.tip, { backgroundColor: sky.panel, borderColor: sky.panelEdge }]}
+          style={[
+            styles.tip,
+            { backgroundColor: sky.panel, borderColor: sky.panelEdge },
+          ]}
           accessibilityLiveRegion="polite"
           testID="orbits-tip"
         >
@@ -298,7 +406,7 @@ export const OrbitsSky = memo(function OrbitsSky({
           </Text>
           <Text style={[styles.tipBody, { color: sky.soft }]}>
             {copy.orbitsTip(tip.memorized, tip.total, freshWord(tip.fresh))}
-            {tip.due ? ` · ${copy.orbitsDueToday}` : ''}
+            {tip.due ? ` · ${copy.orbitsDueToday}` : ""}
           </Text>
         </View>
       ) : null}
@@ -307,16 +415,29 @@ export const OrbitsSky = memo(function OrbitsSky({
 });
 
 const styles = StyleSheet.create({
-  centreText: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
-  centreLabel: { fontFamily: 'Inter-SemiBold', fontSize: 13 },
+  centreText: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    alignItems: "center",
+    zIndex: 2,
+  },
+  centrePill: {
+    alignItems: "center",
+    paddingHorizontal: 14,
+    paddingVertical: 5,
+    borderRadius: 999,
+    borderWidth: StyleSheet.hairlineWidth,
+  },
+  centreLabel: { fontFamily: "Inter-SemiBold", fontSize: 13 },
   centreSub: {
-    fontFamily: 'Inter-Regular',
+    fontFamily: "Inter-Regular",
     fontSize: 11,
     letterSpacing: 1.2,
     marginTop: 2,
   },
   tip: {
-    position: 'absolute',
+    position: "absolute",
     left: 12,
     right: 12,
     bottom: 0,
@@ -325,6 +446,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     borderWidth: StyleSheet.hairlineWidth,
   },
-  tipTitle: { fontFamily: 'Inter-SemiBold', fontSize: 15 },
-  tipBody: { fontFamily: 'Inter-Regular', fontSize: 13, marginTop: 2 },
+  tipTitle: { fontFamily: "Inter-SemiBold", fontSize: 15 },
+  tipBody: { fontFamily: "Inter-Regular", fontSize: 13, marginTop: 2 },
 });

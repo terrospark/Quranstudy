@@ -1,14 +1,29 @@
-import { router, useIsFocused } from 'expo-router';
-import { useCallback, useMemo } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { localDate } from '../../api/dates';
-import { useHifzDue } from '../../api/hifz';
-import { useActiveLearnerId, useChapters, useHifzSummary, useMe } from '../../api/queries';
-import { copy } from '../../copy';
-import { PLAN_ROUTE, useTodayNewAyat } from '../../features/methods/TodayNewAyat';
-import { inMvp } from '../../features/mvp';
-import { HoldToBegin } from '../../features/orbits/HoldToBegin';
+import { router, useIsFocused } from "expo-router";
+import { useCallback, useMemo } from "react";
+import {
+  ActivityIndicator,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+} from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { localDate } from "../../api/dates";
+import { useHifzDue } from "../../api/hifz";
+import {
+  useActiveLearnerId,
+  useChapters,
+  useHifzSummary,
+  useMe,
+} from "../../api/queries";
+import { copy } from "../../copy";
+import {
+  PLAN_ROUTE,
+  useTodayNewAyat,
+} from "../../features/methods/TodayNewAyat";
+import { inMvp } from "../../features/mvp";
+import { HoldToBegin } from "../../features/orbits/HoldToBegin";
 import {
   buildOrbits,
   greetingKind,
@@ -16,27 +31,27 @@ import {
   sessionSteps,
   type GreetingKind,
   type SessionStep,
-} from '../../features/orbits/model';
-import { OrbitsSky } from '../../features/orbits/OrbitsSky';
-import { SkyTint } from '../../features/orbits/SkyPage';
-import { skyPalette, type SkyPalette } from '../../features/orbits/skyPalette';
-import { useSkyMotion } from '../../features/orbits/useSkyMotion';
-import { usePrayerData } from '../../features/prayer/usePrayerData';
-import { ReciteCard } from '../../features/recite/ReciteCard';
-import { useRecitePassage } from '../../features/recite/useRecitePassage';
-import { useReciteSession } from '../../features/recite/useReciteSession';
-import { AccessibleText as Text } from '../../ui/AccessibleText';
-import { ErrorCard } from '../../ui/ErrorCard';
-import { useTabContentInset } from '../../ui/NowPlaying';
-import { ProfileButton } from '../../ui/ProfileButton';
-import { Card } from '../../ui/primitives/Card';
-import { withAlpha } from '../../theme/contrast';
-import { useJariya } from '../../theme/theme';
+} from "../../features/orbits/model";
+import { OrbitsSky } from "../../features/orbits/OrbitsSky";
+import { SkyTint } from "../../features/orbits/SkyPage";
+import { skyPalette, type SkyPalette } from "../../features/orbits/skyPalette";
+import { useSkyMotion } from "../../features/orbits/useSkyMotion";
+import { usePrayerData } from "../../features/prayer/usePrayerData";
+import { ReciteCard } from "../../features/recite/ReciteCard";
+import { useRecitePassage } from "../../features/recite/useRecitePassage";
+import { useReciteSession } from "../../features/recite/useReciteSession";
+import { AccessibleText as Text } from "../../ui/AccessibleText";
+import { ErrorCard } from "../../ui/ErrorCard";
+import { useTabContentInset } from "../../ui/NowPlaying";
+import { ProfileButton } from "../../ui/ProfileButton";
+import { Card } from "../../ui/primitives/Card";
+import { withAlpha } from "../../theme/contrast";
+import { useJariya } from "../../theme/theme";
 
 /** Where the tab leads. /hifz is "Your memorizing"; /memorize is this tab's own address. */
-export const MEMORIZING_ROUTE = '/hifz';
-export const REVIEW_ROUTE = '/review';
-export const HIFZ_TEST_ROUTE = '/hifz-test';
+export const MEMORIZING_ROUTE = "/hifz";
+export const REVIEW_ROUTE = "/review";
+export const HIFZ_TEST_ROUTE = "/hifz-test";
 const go = (route: string) => router.push(route as never);
 export const openMemorizing = () => go(MEMORIZING_ROUTE);
 export const openReview = () => go(REVIEW_ROUTE);
@@ -46,32 +61,44 @@ export const openHifzTest = () => go(HIFZ_TEST_ROUTE);
 function ReciteSection({ styles, sky }: { styles: Styles; sky: SkyPalette }) {
   const found = useRecitePassage();
   const view = useReciteSession(found.passage, useIsFocused());
-  if (found.status === 'error') {
-    return <ErrorCard error={new Error(copy.errorMemorize)} onRetry={found.retry} message={copy.errorMemorize} />;
+  if (found.status === "error") {
+    return (
+      <ErrorCard
+        error={new Error(copy.errorMemorize)}
+        onRetry={found.retry}
+        message={copy.errorMemorize}
+      />
+    );
   }
   if (!found.passage) {
     return (
       <Card style={styles.loading}>
-        <View accessible accessibilityRole="progressbar" accessibilityLabel={copy.grammarLoading}>
+        <View
+          accessible
+          accessibilityRole="progressbar"
+          accessibilityLabel={copy.grammarLoading}
+        >
           <ActivityIndicator color={sky.soft} />
         </View>
       </Card>
     );
   }
-  return <ReciteCard view={view} passage={found.passage} onReview={openReview} />;
+  return (
+    <ReciteCard view={view} passage={found.passage} onReview={openReview} />
+  );
 }
 
 function greetingText(kind: GreetingKind, next: string): [string, string] {
   switch (kind) {
-    case 'empty':
+    case "empty":
       return [copy.orbitsWelcome, copy.orbitsWelcomeSub];
-    case 'done':
+    case "done":
       return [copy.orbitsDone, copy.orbitsDoneSub];
-    case 'back':
+    case "back":
       return [copy.orbitsBack, copy.orbitsBackSub];
-    case 'friday':
+    case "friday":
       return [copy.orbitsSalaam, copy.orbitsFriday];
-    case 'month':
+    case "month":
       return [copy.orbitsSalaam, copy.orbitsNewMonth];
     default:
       return [copy.orbitsSalaam, next];
@@ -91,21 +118,32 @@ function StepRow({
   last: boolean;
   styles: Styles;
 }) {
-  const dot = step.state === 'done' ? styles.dotDone : step.state === 'current' ? styles.dotCurrent : styles.dotLater;
+  const dot =
+    step.state === "done"
+      ? styles.dotDone
+      : step.state === "current"
+        ? styles.dotCurrent
+        : styles.dotLater;
   return (
     <Pressable
       style={styles.step}
       onPress={step.route ? () => go(step.route!) : undefined}
-      accessibilityRole={step.route ? 'button' : 'text'}
-      accessibilityLabel={`${title}. ${detail}. ${step.state === 'done' ? copy.orbitsStepDone : ''}`}
+      accessibilityRole={step.route ? "button" : "text"}
+      accessibilityLabel={`${title}. ${detail}. ${step.state === "done" ? copy.orbitsStepDone : ""}`}
       accessibilityState={{ disabled: !step.route }}
     >
       <View style={styles.rail}>
         <View style={[styles.dot, dot]} />
-        {!last ? <View style={[styles.line, step.state === 'done' && styles.lineDone]} /> : null}
+        {!last ? (
+          <View
+            style={[styles.line, step.state === "done" && styles.lineDone]}
+          />
+        ) : null}
       </View>
       <View style={styles.stepText}>
-        <Text style={[styles.stepTitle, step.state === 'done' && styles.dim]}>{title}</Text>
+        <Text style={[styles.stepTitle, step.state === "done" && styles.dim]}>
+          {title}
+        </Text>
         <Text style={styles.stepDetail}>{detail}</Text>
       </View>
     </Pressable>
@@ -134,28 +172,38 @@ export function MemorizeOrbits() {
   const today = localDate();
 
   const dueRows = due.data;
-  const dueChapters = useMemo(() => new Set((dueRows ?? []).map((r) => r.chapter)), [dueRows]);
+  const dueChapters = useMemo(
+    () => new Set((dueRows ?? []).map((r) => r.chapter)),
+    [dueRows],
+  );
   const chapterList = chapters.data;
   // Rebuilt only when data or the day changes, never on the prayer clock's ticks.
   const model = useMemo(
-    () => buildOrbits(summary.data?.chapters, dueChapters, chapterList, new Date()),
+    () =>
+      buildOrbits(summary.data?.chapters, dueChapters, chapterList, new Date()),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [summary.data, dueChapters, chapterList, today],
   );
   const chapterName = useCallback(
-    (id: number) => chapterList?.find((c) => c.id === id)?.nameSimple ?? copy.orbitsSurah(id),
+    (id: number) =>
+      chapterList?.find((c) => c.id === id)?.nameSimple ?? copy.orbitsSurah(id),
     [chapterList],
   );
 
-  const portion = newAyat?.find((r) => r.key === 'portion');
+  const portion = newAyat?.find((r) => r.key === "portion");
   const portionRoute = portion?.route ?? null;
   // The React Compiler memoises this on portionRoute, keeping the sky's props stable.
   const onCentre = () => go(portionRoute ?? PLAN_ROUTE);
   // A rest day in the plan counts as nothing new today, like a finished lesson.
-  const restRow = newAyat?.find((r) => r.key === 'done' || r.key === 'rest');
+  const restRow = newAyat?.find((r) => r.key === "done" || r.key === "rest");
   const newDone = !!restRow;
   const dueCount = dueRows?.length ?? 0;
-  const steps = sessionSteps(dueCount, portion?.route ?? null, newDone, REVIEW_ROUTE);
+  const steps = sessionSteps(
+    dueCount,
+    portion?.route ?? null,
+    newDone,
+    REVIEW_ROUTE,
+  );
   const next = nextStep(steps);
   // Done means the new lesson is finished too, not just that nothing was due.
   const todayDone = model.count > 0 && !next && (newDone || newAyat === null);
@@ -167,18 +215,19 @@ export function MemorizeOrbits() {
       : copy.orbitsNextChoose;
   const [hello, sub] = greetingText(kind, nextLine);
 
-  const dueNames = [...dueChapters].slice(0, 2).map(chapterName).join(' · ');
+  const dueNames = [...dueChapters].slice(0, 2).map(chapterName).join(" · ");
   const stepCopy = (s: SessionStep): [string, string] =>
-    s.kind === 'revise'
+    s.kind === "revise"
       ? [
           copy.orbitsRevise,
-          s.state === 'done'
+          s.state === "done"
             ? copy.orbitsReviseDone
-            : `${copy.orbitsReviseDue(dueCount)}${dueNames ? ` · ${dueNames}` : ''}`,
+            : `${copy.orbitsReviseDue(dueCount)}${dueNames ? ` · ${dueNames}` : ""}`,
         ]
       : [copy.orbitsNew, portion?.title ?? restRow?.title ?? copy.methodDone];
 
-  const skySize = Math.min(width - 16, 400);
+  // Small enough that today's session and its button show above the tab bar without scrolling.
+  const skySize = Math.min(width - 16, 400, Math.round(height * 0.4));
   const frame = (body: React.ReactNode) => (
     <View style={styles.root} testID="memorize-orbits">
       <SkyTint prayer={prayer.currentPrayer} height={height} sky={sky} />
@@ -203,7 +252,10 @@ export function MemorizeOrbits() {
     </View>
   );
 
-  if (!me.data && me.error) return frame(<ErrorCard error={me.error} onRetry={() => void me.refetch()} />);
+  if (!me.data && me.error)
+    return frame(
+      <ErrorCard error={me.error} onRetry={() => void me.refetch()} />,
+    );
   if (me.data && !learnerId) {
     return frame(
       <View style={styles.panel}>
@@ -235,10 +287,15 @@ export function MemorizeOrbits() {
         />
       </View>
       {summary.error && !summary.data ? (
-        <ErrorCard error={summary.error} onRetry={() => void summary.refetch()} />
+        <ErrorCard
+          error={summary.error}
+          onRetry={() => void summary.refetch()}
+        />
       ) : null}
       <View style={styles.panel} testID="orbits-session">
-        <Text style={styles.panelLabel}>{copy.orbitsSession.toUpperCase()}</Text>
+        <Text style={styles.panelLabel}>
+          {copy.orbitsSession.toUpperCase()}
+        </Text>
         {steps.map((s, i) => {
           const [title, detail] = stepCopy(s);
           return (
@@ -274,11 +331,27 @@ export function MemorizeOrbits() {
         )}
       </View>
       <View style={styles.links}>
-        <Link label={copy.yourMemorizing} onPress={openMemorizing} styles={styles} />
-        {inMvp('hifzTest') ? <Link label={copy.hifzTestTitle} onPress={openHifzTest} styles={styles} /> : null}
-        {newAyat ? <Link label={copy.planTitle} onPress={() => go(PLAN_ROUTE)} styles={styles} /> : null}
+        <Link
+          label={copy.yourMemorizing}
+          onPress={openMemorizing}
+          styles={styles}
+        />
+        {inMvp("hifzTest") ? (
+          <Link
+            label={copy.hifzTestTitle}
+            onPress={openHifzTest}
+            styles={styles}
+          />
+        ) : null}
+        {newAyat ? (
+          <Link
+            label={copy.planTitle}
+            onPress={() => go(PLAN_ROUTE)}
+            styles={styles}
+          />
+        ) : null}
       </View>
-      {inMvp('recite') ? (
+      {inMvp("recite") ? (
         <View style={styles.recite}>
           <ReciteSection styles={styles} sky={sky} />
         </View>
@@ -287,9 +360,22 @@ export function MemorizeOrbits() {
   );
 }
 
-function Link({ label, onPress, styles }: { label: string; onPress: () => void; styles: Styles }) {
+function Link({
+  label,
+  onPress,
+  styles,
+}: {
+  label: string;
+  onPress: () => void;
+  styles: Styles;
+}) {
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" style={styles.link} hitSlop={6}>
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      style={styles.link}
+      hitSlop={6}
+    >
       <Text style={styles.linkText}>{label}</Text>
     </Pressable>
   );
@@ -301,39 +387,39 @@ const makeStyles = (sky: SkyPalette) =>
   StyleSheet.create({
     root: { flex: 1, backgroundColor: sky.base },
     header: {
-      flexDirection: 'row',
-      justifyContent: 'space-between',
-      alignItems: 'flex-start',
+      flexDirection: "row",
+      justifyContent: "space-between",
+      alignItems: "flex-start",
       paddingHorizontal: 24,
     },
     eyebrow: {
       color: sky.soft,
-      fontFamily: 'Inter-SemiBold',
+      fontFamily: "Inter-SemiBold",
       fontSize: 15,
       letterSpacing: 2.5,
     },
     date: {
       color: sky.soft,
-      fontFamily: 'Inter-Regular',
+      fontFamily: "Inter-Regular",
       fontSize: 13,
       marginTop: 4,
     },
     greeting: { paddingHorizontal: 24, marginTop: 18 },
     hello: {
       color: sky.ink,
-      fontFamily: 'Inter-SemiBold',
+      fontFamily: "Inter-SemiBold",
       fontSize: 26,
       lineHeight: 32,
       letterSpacing: -0.4,
     },
     sub: {
       color: sky.soft,
-      fontFamily: 'Inter-Regular',
+      fontFamily: "Inter-Regular",
       fontSize: 14,
       lineHeight: 20,
       marginTop: 6,
     },
-    skyWrap: { alignItems: 'center', marginTop: 8 },
+    skyWrap: { alignItems: "center", marginTop: 8 },
     panel: {
       marginHorizontal: 14,
       marginTop: 12,
@@ -346,12 +432,12 @@ const makeStyles = (sky: SkyPalette) =>
     },
     panelLabel: {
       color: sky.soft,
-      fontFamily: 'Inter-SemiBold',
+      fontFamily: "Inter-SemiBold",
       fontSize: 11,
       letterSpacing: 1.6,
     },
-    step: { flexDirection: 'row', gap: 14, minHeight: 48 },
-    rail: { width: 14, alignItems: 'center', paddingTop: 4 },
+    step: { flexDirection: "row", gap: 14, minHeight: 48 },
+    rail: { width: 14, alignItems: "center", paddingTop: 4 },
     dot: { width: 14, height: 14, borderRadius: 7, borderWidth: 1.5 },
     dotDone: { backgroundColor: sky.gold, borderColor: sky.gold },
     dotCurrent: {
@@ -362,10 +448,10 @@ const makeStyles = (sky: SkyPalette) =>
     line: { flex: 1, width: 1.5, marginTop: 4, backgroundColor: sky.line },
     lineDone: { backgroundColor: sky.gold },
     stepText: { flex: 1, paddingBottom: 6 },
-    stepTitle: { color: sky.ink, fontFamily: 'Inter-SemiBold', fontSize: 16 },
+    stepTitle: { color: sky.ink, fontFamily: "Inter-SemiBold", fontSize: 16 },
     stepDetail: {
       color: sky.soft,
-      fontFamily: 'Inter-Regular',
+      fontFamily: "Inter-Regular",
       fontSize: 13.5,
       lineHeight: 19,
       marginTop: 2,
@@ -373,15 +459,15 @@ const makeStyles = (sky: SkyPalette) =>
     dim: { color: sky.soft },
     doneNote: {
       color: sky.goldSoft,
-      fontFamily: 'Inter-Regular',
+      fontFamily: "Inter-Regular",
       fontSize: 14,
-      textAlign: 'center',
+      textAlign: "center",
       paddingVertical: 6,
     },
     links: {
-      flexDirection: 'row',
-      flexWrap: 'wrap',
-      justifyContent: 'center',
+      flexDirection: "row",
+      flexWrap: "wrap",
+      justifyContent: "center",
       gap: 8,
       marginTop: 16,
       paddingHorizontal: 14,
@@ -394,12 +480,12 @@ const makeStyles = (sky: SkyPalette) =>
       borderColor: sky.chipEdge,
       backgroundColor: sky.chip,
     },
-    linkText: { color: sky.ink, fontFamily: 'Inter-Regular', fontSize: 13.5 },
+    linkText: { color: sky.ink, fontFamily: "Inter-Regular", fontSize: 13.5 },
     recite: { marginTop: 20 },
     loading: {
       marginHorizontal: 20,
       padding: 20,
       minHeight: 96,
-      justifyContent: 'center',
+      justifyContent: "center",
     },
   });

@@ -1,6 +1,6 @@
-import { blend, withAlpha } from '../../theme/contrast';
-import type { DayBand, Jariya } from '../../theme/palettes';
-import type { PrayerName } from '../prayer/times';
+import { blend, withAlpha } from "../../theme/contrast";
+import type { DayBand, Jariya } from "../../theme/palettes";
+import type { PrayerName } from "../prayer/times";
 
 /** Every colour the Memorize sky uses, taken from the learner's theme and accent. */
 export interface SkyPalette {
@@ -29,23 +29,24 @@ export interface SkyPalette {
 }
 
 const BAND: Record<PrayerName, DayBand> = {
-  Fajr: 'afterFajr',
-  Dhuhr: 'midday',
-  Asr: 'midday',
-  Maghrib: 'maghrib',
-  Isha: 'night',
+  Fajr: "afterFajr",
+  Dhuhr: "midday",
+  Asr: "midday",
+  Maghrib: "maghrib",
+  Isha: "night",
 };
 
 /** Colours from the theme are #RRGGBB except a few glass tokens; anything else falls back. */
-const solid = (c: string, fallback: string) => (/^#[0-9a-f]{6}$/i.test(c) ? c : fallback);
+const solid = (c: string, fallback: string) =>
+  /^#[0-9a-f]{6}$/i.test(c) ? c : fallback;
 
 export function skyPalette(j: Jariya): SkyPalette {
-  const bg = solid(j.bg, j.dark ? '#0D1230' : '#F5F2EA');
-  const ink = solid(j.ink, j.dark ? '#F1F2F8' : '#14202D');
-  const gold = solid(j.gold, j.dark ? '#E0B458' : '#9A701E');
+  const bg = solid(j.bg, j.dark ? "#0D1230" : "#F5F2EA");
+  const ink = solid(j.ink, j.dark ? "#F1F2F8" : "#14202D");
+  const gold = solid(j.gold, j.dark ? "#E0B458" : "#9A701E");
   const cool = solid(j.accent, ink);
   const card = solid(j.card, bg);
-  const base = j.dark ? blend(withAlpha('#000000', 0.45), bg) : bg;
+  const base = j.dark ? blend(withAlpha("#000000", 0.45), bg) : bg;
   const glow = Object.fromEntries(
     (Object.keys(BAND) as PrayerName[]).map((p) => {
       const tint = solid(j.sky[BAND[p]], bg);
@@ -60,12 +61,13 @@ export function skyPalette(j: Jariya): SkyPalette {
     ink,
     soft: solid(j.soft, ink),
     gold,
-    goldSoft: blend(withAlpha(j.dark ? '#FFFFFF' : bg, 0.45), gold),
+    goldSoft: blend(withAlpha(j.dark ? "#FFFFFF" : bg, 0.45), gold),
     cool,
-    star: j.dark ? '#FFFFFF' : cool,
-    starOpacity: j.dark ? 1 : 0.5,
-    ring: withAlpha(ink, j.dark ? 0.12 : 0.14),
-    core: j.dark ? '#FFF6DF' : blend(withAlpha('#FFFFFF', 0.55), gold),
+    star: j.dark ? "#FFFFFF" : cool,
+    starOpacity: j.dark ? 1 : 0.7,
+    // Light pages need stronger lines: thin rings vanish against cream.
+    ring: withAlpha(ink, j.dark ? 0.12 : 0.24),
+    core: j.dark ? "#FFF6DF" : blend(withAlpha("#FFFFFF", 0.55), gold),
     panel: withAlpha(card, j.dark ? 0.86 : 0.92),
     panelEdge: withAlpha(ink, j.dark ? 0.16 : 0.1),
     chip: withAlpha(ink, j.dark ? 0.06 : 0.04),
