@@ -14,6 +14,7 @@ jest.mock('expo-router', () => ({ useIsFocused: jest.fn(() => true) }));
 jest.mock('../../../api/client', () => ({ api: jest.fn(), ApiError: class extends Error {} }));
 jest.mock('../../../api/supabase', () => ({}));
 jest.mock('../../../api/queries', () => ({
+  useReciters: () => ({ data: [] }),
   useRecitation: jest.fn(),
   useVerses: jest.fn(),
   useChapters: jest.fn(),

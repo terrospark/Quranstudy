@@ -748,6 +748,8 @@ exports[`copy output is unchanged 1`] = `
   "memoLearningTap": "Memorize: Learning (tap for Memorized)",
   "memoMemorized": "Memorized ✓",
   "memoStart": "Memorize: Start learning",
+  "memorizeReciterChip(["Mishari Rashid al-\`Afasy"])": "Reciter: Mishari Rashid al-\`Afasy",
+  "memorizeReciterSubtitle": "For memorizing, only reciters whose every word is timed by Quran.com, so the highlight follows the voice exactly.",
   "memorizeRowSubtitle": "Progress, target and daily review",
   "memorizeSectionLabel": "Memorize",
   "methodAddToMemorizing": "Add to my memorizing",

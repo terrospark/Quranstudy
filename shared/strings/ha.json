@@ -726,6 +726,8 @@
   "listenSubtitle": "{surah}, kowace kalma tana haskakawa yayin da ake karanta ta",
   "reciterSubtitle": "Zaɓi mai karatun da za ka saurara",
   "reciterWordTimedSubtitle": "Kalma bayan kalma tana nuna masu karatun da aka daidaita da kowace kalma. Mushaf da Karatu cikin 'yanci suna nuna su duka.",
+  "memorizeReciterSubtitle": "Don haddace, sai masu karatun da Quran.com ya daidaita lokacin kowace kalmarsu, don haske ya bi muryar daidai.",
+  "memorizeReciterChip": "Mai karatu: {name}",
   "reciterUntimed": "Babu haskakawa",
   "reciterTimedWords": "Yana haskaka kowace kalma",
   "reciterTimedAyahs": "Yana haskaka kowace aya",

@@ -726,6 +726,8 @@
   "listenSubtitle": "{surah}, each word lights as it is recited",
   "reciterSubtitle": "Choose whose recitation you hear",
   "reciterWordTimedSubtitle": "Word by word lists the reciters timed to every word. Mushaf and Freeroam offer them all.",
+  "memorizeReciterSubtitle": "For memorizing, only reciters whose every word is timed by Quran.com, so the highlight follows the voice exactly.",
+  "memorizeReciterChip": "Reciter: {name}",
   "reciterUntimed": "No highlighting",
   "reciterTimedWords": "Highlights each word",
   "reciterTimedAyahs": "Highlights each ayah",

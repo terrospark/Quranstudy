@@ -9,6 +9,7 @@ import { ListenStep } from '../ListenStep';
 jest.mock('../../../api/client', () => ({ api: jest.fn(), ApiError: class extends Error {} }));
 jest.mock('../../../api/supabase', () => ({}));
 jest.mock('../../../api/queries', () => ({
+  useReciters: () => ({ data: [] }),
   useRecitation: jest.fn(),
   useVerses: jest.fn(),
   useActiveLearnerId: () => 'l1',
@@ -73,4 +74,16 @@ it('leaving the step stops the player', async () => {
   expect(stop).not.toHaveBeenCalled();
   await view.unmount();
   expect(stop).toHaveBeenCalled();
+});
+
+it("plays in the Memorize reciter, not the reader's, and offers to change it", async () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { useMemorizeReciter } = require('../../memorize/memorizeReciter');
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { useReaderSettings } = require('../../reader/readerSettings');
+  useReaderSettings.getState().setReciter(81, 'chapter', 'mp3quran');
+  useMemorizeReciter.getState().setReciter({ id: 13, kind: 'chapter', source: 'qf' });
+  await renderStep();
+  expect(useRecitation).toHaveBeenLastCalledWith(13, 2, 'chapter', 'qf');
+  expect(screen.getByTestId('memorize-reciter')).toBeTruthy();
 });

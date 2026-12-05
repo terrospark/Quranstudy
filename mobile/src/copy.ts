@@ -198,6 +198,7 @@ const shaped = {
   profileShelfSurah: (name: string, have: number, total: number) =>
     t("profileShelfSurah", { name, have, total }),
   journeyCardSub: (n: number) => t("journeyCardSub", { n }),
+  memorizeReciterChip: (name: string) => t("memorizeReciterChip", { name }),
   profileMilestonesNote: (n: number, total: number) =>
     t("profileMilestonesNote", { n, total }),
   profileMilestoneName: (key: string, n: number) =>

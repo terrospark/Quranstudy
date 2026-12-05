@@ -726,6 +726,8 @@
   "listenSubtitle": "{surah}، تُضاء كل كلمة عند تلاوتها",
   "reciterSubtitle": "اختر القارئ الذي تستمع إليه",
   "reciterWordTimedSubtitle": "يعرض وضع «كلمة بكلمة» القرّاء المضبوطين على كل كلمة، ويعرض «المصحف» و«قراءة حرّة» جميعهم.",
+  "memorizeReciterSubtitle": "للحفظ، القرّاء الذين ضبط Quran.com توقيت كل كلمة من تلاوتهم فقط، ليتبع التظليل الصوت بدقة.",
+  "memorizeReciterChip": "القارئ: {name}",
   "reciterUntimed": "دون تظليل",
   "reciterTimedWords": "تظليل كل كلمة",
   "reciterTimedAyahs": "تظليل كل آية",

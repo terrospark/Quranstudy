@@ -340,6 +340,7 @@ export const args: Args = {
   profileShelfToGo: [[0], [1], [2], [12], [28]],
   profileShelfSurah: [["Al-Mulk", 12, 30]],
   journeyCardSub: [[0], [1], [2], [12], [1234]],
+  memorizeReciterChip: [["Mishari Rashid al-`Afasy"]],
   profileMilestonesNote: [[4, 12]],
   profileMilestoneName: [
     ["first_surah", 0],

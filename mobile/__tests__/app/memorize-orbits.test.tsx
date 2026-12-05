@@ -34,6 +34,7 @@ jest.mock('expo-router', () => ({
   useIsFocused: jest.fn(() => true),
 }));
 jest.mock('../../src/api/queries', () => ({
+  useReciters: () => ({ data: [] }),
   useActiveLearnerId: jest.fn(),
   useChapters: jest.fn(),
   useHifzSummary: jest.fn(),

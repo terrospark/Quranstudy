@@ -33,6 +33,7 @@ import {
   type SessionStep,
 } from "../../features/orbits/model";
 import { JourneyCard } from "../../features/hifzProfile/JourneyCard";
+import { MemorizeReciterChip } from "../../features/memorize/MemorizeReciterChip";
 import { OrbitsSky } from "../../features/orbits/OrbitsSky";
 import { SkyTint } from "../../features/orbits/SkyPage";
 import {
@@ -326,6 +327,13 @@ export function MemorizeOrbits() {
             />
           );
         })}
+        <View style={styles.reciterRow}>
+          <MemorizeReciterChip
+            ink={sky.ink}
+            fill={sky.chip}
+            edge={sky.chipEdge}
+          />
+        </View>
         {next?.route ? (
           <HoldToBegin
             testID="orbits-begin"
@@ -494,6 +502,7 @@ const makeStyles = (sky: SkyPalette) =>
     },
     linkText: { color: sky.ink, fontFamily: "Inter-Regular", fontSize: 13.5 },
     recite: { marginTop: 20 },
+    reciterRow: { alignItems: "flex-start" },
     loading: {
       marginHorizontal: 20,
       padding: 20,
