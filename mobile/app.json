@@ -7,6 +7,7 @@
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
     "ios": {
+      "bundleIdentifier": "org.alameenfoundation.jariya",
       "supportsTablet": true,
       "requireFullScreen": false,
       "infoPlist": {
@@ -89,6 +90,12 @@
     "scheme": "jariya",
     "experiments": {
       "reactCompiler": true
+    },
+    "owner": "tsparks-team",
+    "extra": {
+      "eas": {
+        "projectId": "c5c8d1f5-d438-4e01-a504-a86d886a7d4a"
+      }
     }
   }
 }
