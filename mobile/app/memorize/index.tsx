@@ -1,8 +1,6 @@
-import { MemorizeSwift } from "../../src/screens/practice/MemorizeSwift";
-import { HifzProfileScreen } from "../../src/screens/practice/HifzProfileScreen";
-import { swiftUIScreens } from "../../src/ui/swift/available";
+import { HifzProfileScreen } from '../../src/screens/practice/HifzProfileScreen';
 
-/** Standalone Memorize screen: SwiftUI on iOS, React Native elsewhere. */
+/** Your memorizing: the hifz profile, the same on every platform. */
 export default function MemorizeIndex() {
-  return swiftUIScreens() ? <MemorizeSwift showBack /> : <HifzProfileScreen />;
+  return <HifzProfileScreen />;
 }

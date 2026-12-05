@@ -1,8 +1,6 @@
-import { MemorizeSwift } from "../src/screens/practice/MemorizeSwift";
-import { HifzProfileScreen } from "../src/screens/practice/HifzProfileScreen";
-import { swiftUIScreens } from "../src/ui/swift/available";
+import { HifzProfileScreen } from '../src/screens/practice/HifzProfileScreen';
 
-/** Dedicated Hifz memorization workspace (no collision with the Practice tab). */
+/** Your memorizing (the Memorize tab links here): the hifz profile on every platform. */
 export default function HifzRoute() {
-  return swiftUIScreens() ? <MemorizeSwift showBack /> : <HifzProfileScreen />;
+  return <HifzProfileScreen />;
 }

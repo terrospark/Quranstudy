@@ -1,8 +1,10 @@
-import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import { fireEvent, render, screen } from "@testing-library/react-native";
 import { router, useIsFocused, useLocalSearchParams } from "expo-router";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import Memorize from "../../app/(tabs)/memorize";
 import SurahPage from "../../app/memorize/surah/[id]";
+import MemorizeIndex from "../../app/memorize/index";
+import HifzRoute from "../../app/hifz";
 import { HifzProfileScreen } from "../../src/screens/practice/HifzProfileScreen";
 import {
   useHifz,
@@ -39,10 +41,10 @@ import {
 } from "../../src/features/recite/useReciteSession";
 import { useAuth } from "../../src/state/auth";
 import { useInterfaceLanguage } from "../../src/i18n/store";
-import { starLayout } from "../../src/features/memorize/sky";
 
+let mockSwiftUI = false;
 jest.mock("../../src/ui/swift/available", () => ({
-  swiftUIScreens: () => false,
+  swiftUIScreens: () => mockSwiftUI,
 }));
 jest.mock("expo-router", () => ({
   router: {
@@ -290,6 +292,19 @@ describe("Your memorizing", () => {
     expect(allText()).toContain("1 of 30 juz");
     expect(screen.getAllByTestId(/^day-/).length).toBeGreaterThan(27);
     expect(allText()).toContain("Memorized · 39");
+  });
+
+  it.each([
+    ["/hifz", HifzRoute],
+    ["/memorize", MemorizeIndex],
+  ])("opens the profile at %s on iOS too", async (_route, Route) => {
+    mockSwiftUI = true;
+    try {
+      await render(inSafeArea(<Route />));
+      expect(screen.getByTestId("hifz-profile")).toBeTruthy();
+    } finally {
+      mockSwiftUI = false;
+    }
   });
 
   it("greets a new learner without NaN", async () => {
