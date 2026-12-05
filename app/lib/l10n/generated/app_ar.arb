@@ -282,7 +282,7 @@
   "skyCaption": "نجمة لكل سورة. السور المحفوظة هي الأسطع.",
   "skyStar": "{name}، حُفظت {memorized} من {total} آية",
   "startReviewDue": "ابدأ المراجعة ({n} مستحقّة)",
-  "yourMemorizing": "حفظك",
+  "yourMemorizing": "رحلتك",
   "reciteBody": "اتلُ بصوت مسموع فتظهر كل كلمة عند نطقها.",
   "reciteReady": "جاهز متى شئت",
   "reciteTapMic": "اضغط على الميكروفون وابدأ",
@@ -1156,6 +1156,12 @@
   "profileShelfSpine": "الجزء {n}، {have} من {total} آية محفوظة",
   "profileShelfCaption": "الجزء {n} · {have} من {total} آية محفوظة",
   "profileShelfToGo": "{n, plural, zero {لم يبقَ شيء} one {بقي جزء واحد} two {بقي جزآن} few {بقيت # أجزاء} many {بقي # جزءًا} other {بقي # جزء}}",
+  "profileShelfSurahs": "سور هذا الجزء",
+  "profileShelfAll": "السور الـ114 كلها",
+  "profileShelfThisJuz": "هذا الجزء فقط",
+  "profileShelfSurah": "{name}، {have} من {total} آية محفوظة",
+  "journeyCardSub": "{n, plural, zero {لا آيات محفوظة} one {آية واحدة محفوظة} two {آيتان محفوظتان} few {# آيات محفوظة} many {# آية محفوظة} other {# آية محفوظة}}",
+  "journeyCardEmpty": "كل السور، وأين وصلت",
   "profileMilestones": "الإنجازات",
   "profileMilestonesNote": "{n} من {total}",
   "profileMilestoneName": "{key, select, first_surah {أول سورة} al_fatihah {الفاتحة} ayat_100 {100 آية} al_mulk {الملك} juz_amma {جزء عمّ} ayat_1000 {1000 آية} juz_tabarak {جزء تبارك} hafiz {القرآن كله} other {الجزء {n}}}",
@@ -1189,5 +1195,5 @@
   "profileSurahRow": "{n}. {name}",
   "profileReviseNow": "راجعها الآن",
   "profileShowAll": "عرض الكل ({n})",
-  "skyEyebrowProfile": "رحلتك"
+  "skyEyebrowProfile": "الحفظ"
 }

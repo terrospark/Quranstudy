@@ -762,7 +762,7 @@
       "n": {}
     }
   },
-  "yourMemorizing": "Your memorizing",
+  "yourMemorizing": "Your journey",
   "reciteBody": "Recite aloud and each word appears as you say it.",
   "reciteReady": "Ready when you are",
   "reciteTapMic": "Tap the microphone and begin",
@@ -2387,6 +2387,24 @@
       "n": {}
     }
   },
+  "profileShelfSurahs": "Surahs in this juz",
+  "profileShelfAll": "All 114 surahs",
+  "profileShelfThisJuz": "Only this juz",
+  "profileShelfSurah": "{name}, {have} of {total} ayat memorized",
+  "@profileShelfSurah": {
+    "placeholders": {
+      "have": {},
+      "name": {},
+      "total": {}
+    }
+  },
+  "journeyCardSub": "{n, plural, one {# ayah memorized} other {# ayat memorized}}",
+  "@journeyCardSub": {
+    "placeholders": {
+      "n": {}
+    }
+  },
+  "journeyCardEmpty": "Every surah, and where you stand",
   "profileMilestones": "Milestones",
   "profileMilestonesNote": "{n} of {total}",
   "@profileMilestonesNote": {
@@ -2502,5 +2520,5 @@
       "n": {}
     }
   },
-  "skyEyebrowProfile": "Your journey"
+  "skyEyebrowProfile": "Memorize"
 }
