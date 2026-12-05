@@ -97,3 +97,23 @@ export function nightSky(j: Jariya, accent: string | null): SkyPalette {
   if (j.dark) return skyPalette(j);
   return skyPalette(palette(j.family, true, j.highContrast, accent));
 }
+
+export interface DomeStop {
+  offset: number;
+  color: string;
+  opacity: number;
+}
+
+/**
+ * On a light page the orbits sit in a dusk dome: a circle of evening sky, deepest at its heart and
+ * fading into the page at its rim, so there is no hard edge.
+ */
+export function duskDome(night: SkyPalette, prayer: PrayerName): DomeStop[] {
+  const heart = night.glow[prayer] ?? night.glow.Isha;
+  return [
+    { offset: 0, color: heart, opacity: 0.97 },
+    { offset: 0.6, color: night.base, opacity: 0.92 },
+    { offset: 0.84, color: night.base, opacity: 0.4 },
+    { offset: 1, color: night.base, opacity: 0 },
+  ];
+}

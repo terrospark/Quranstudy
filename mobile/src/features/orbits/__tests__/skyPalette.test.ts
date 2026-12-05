@@ -1,6 +1,6 @@
 import { blend, contrast, withAlpha } from '../../../theme/contrast';
 import { palette } from '../../../theme/palettes';
-import { nightSky, skyPalette } from '../skyPalette';
+import { duskDome, nightSky, skyPalette } from '../skyPalette';
 
 it('takes the button colour from the theme, so a chosen accent reaches Begin and Choose a plan', () => {
   const plain = palette('lapis', false);
@@ -50,4 +50,14 @@ it.each(lightFamilies)('gives a light theme a night sky to draw the orbits on (%
 it('keeps the chosen accent in the night sky', () => {
   const garnet = nightSky(palette('lapis', false, false, '#A23B52'), '#A23B52');
   expect(garnet.button).toBe(palette('lapis', true, false, '#A23B52').buttonFill);
+});
+
+it('fades the dusk dome from night at its heart to nothing at its rim', () => {
+  const night = nightSky(palette('lapis', false), null);
+  const stops = duskDome(night, 'Isha');
+  expect(stops[0]).toMatchObject({ offset: 0, color: night.glow.Isha });
+  expect(stops[0].opacity).toBeGreaterThanOrEqual(0.9);
+  expect(stops.at(-1)).toMatchObject({ offset: 1, opacity: 0 });
+  // Dark enough under the inner rings that the night's own ink reads there.
+  expect(contrast(night.ink, night.glow.Isha)).toBeGreaterThanOrEqual(4.5);
 });

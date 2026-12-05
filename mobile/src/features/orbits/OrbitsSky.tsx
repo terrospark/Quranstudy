@@ -13,7 +13,7 @@ import Svg, {
 } from "react-native-svg";
 import { copy } from "../../copy";
 import { bodyAt, RING_COUNT, type OrbitBody, type OrbitsModel } from "./model";
-import type { SkyPalette } from "./skyPalette";
+import type { DomeStop, SkyPalette } from "./skyPalette";
 import type { SkyMotion } from "./useSkyMotion";
 
 /** Ring radii as a share of the sky's half-width. */
@@ -203,9 +203,11 @@ function Ring({
 const Backdrop = memo(function Backdrop({
   size,
   sky,
+  dome,
 }: {
   size: number;
   sky: SkyPalette;
+  dome?: DomeStop[];
 }) {
   const c = size / 2;
   const stars = useMemo(
@@ -224,6 +226,10 @@ const Backdrop = memo(function Backdrop({
       }),
     [size],
   );
+  // Inside a dome, stars stay under its dark part: white stars on the light page would read as dust.
+  const shown = dome
+    ? stars.filter((s) => Math.hypot(s.x - c, s.y - c) < c * 0.88)
+    : stars;
   return (
     <Svg
       width={size}
@@ -231,7 +237,24 @@ const Backdrop = memo(function Backdrop({
       pointerEvents="none"
       style={StyleSheet.absoluteFill}
     >
-      {stars.map((s, i) => (
+      {dome ? (
+        <>
+          <Defs>
+            <RadialGradient id="dome" cx="50%" cy="50%" r="50%">
+              {dome.map((d) => (
+                <Stop
+                  key={d.offset}
+                  offset={d.offset}
+                  stopColor={d.color}
+                  stopOpacity={d.opacity}
+                />
+              ))}
+            </RadialGradient>
+          </Defs>
+          <Circle cx={c} cy={c} r={c} fill="url(#dome)" testID="orbits-dome" />
+        </>
+      ) : null}
+      {shown.map((s, i) => (
         <Circle
           key={i}
           cx={s.x}
@@ -309,6 +332,8 @@ export interface OrbitsSkyProps {
   centreSub: string;
   chapterName: (id: number) => string;
   onCentre?: () => void;
+  /** A dusk dome to draw the sky in, for light pages. */
+  dome?: DomeStop[];
 }
 
 function freshWord(fresh: number) {
@@ -331,6 +356,7 @@ export const OrbitsSky = memo(function OrbitsSky({
   centreSub,
   chapterName,
   onCentre,
+  dome,
 }: OrbitsSkyProps) {
   const radii = useMemo(() => ringRadii(size), [size]);
   const [tip, setTip] = useState<OrbitBody | null>(null);
@@ -360,7 +386,7 @@ export const OrbitsSky = memo(function OrbitsSky({
         accessibilityLabel={copy.orbitsSkyLabel(model.count)}
         testID="orbits-sky"
       >
-        <Backdrop size={size} sky={sky} />
+        <Backdrop size={size} sky={sky} dome={dome} />
         {Array.from({ length: RING_COUNT }, (_, i) => (
           <Ring
             key={i}
