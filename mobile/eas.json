@@ -1,16 +1,31 @@
 {
-  "cli": { "version": ">= 12.0.0", "appVersionSource": "remote" },
+  "cli": {
+    "version": ">= 12.0.0",
+    "appVersionSource": "remote"
+  },
   "build": {
     "development": {
       "developmentClient": true,
       "distribution": "internal",
-      "android": { "buildType": "apk" }
+      "android": {
+        "buildType": "apk"
+      }
     },
     "preview": {
-      "distribution": "internal"
+      "distribution": "internal",
+      "env": {
+        "EXPO_PUBLIC_API_BASE_URL": "https://jariya-api.alameenfoundation.org",
+        "EXPO_PUBLIC_SUPABASE_URL": "https://xiyyzmnbejnxqpilsufq.supabase.co",
+        "EXPO_PUBLIC_SUPABASE_ANON_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InhpeXl6bW5iZWpueHFwaWxzdWZxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ3ODA5NDUsImV4cCI6MjExMDM1Njk0NX0.afUOF30EAKhnk7buTozJ-rmoCAkLUurNY5K5i1fHna4"
+      }
     },
     "production": {
-      "autoIncrement": true
+      "autoIncrement": true,
+      "env": {
+        "EXPO_PUBLIC_API_BASE_URL": "https://jariya-api.alameenfoundation.org",
+        "EXPO_PUBLIC_SUPABASE_URL": "https://xiyyzmnbejnxqpilsufq.supabase.co",
+        "EXPO_PUBLIC_SUPABASE_ANON_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InhpeXl6bW5iZWpueHFwaWxzdWZxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ3ODA5NDUsImV4cCI6MjExMDM1Njk0NX0.afUOF30EAKhnk7buTozJ-rmoCAkLUurNY5K5i1fHna4"
+      }
     }
   },
   "submit": {
