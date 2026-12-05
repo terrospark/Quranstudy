@@ -72,7 +72,8 @@
     "typecheck": "tsc --noEmit",
     "audit:font": "node scripts/audit-mushaf-font.mjs",
     "audit:lines": "../server/node_modules/.bin/tsx scripts/audit-mushaf-lines.ts",
-    "lint": "expo lint"
+    "lint": "expo lint",
+    "ota:production": "eas update --channel production --environment production"
   },
   "private": true,
   "jest": {
