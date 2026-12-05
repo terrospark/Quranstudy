@@ -1,8 +1,10 @@
 import { Platform } from 'react-native';
 import { loadSpeechRecognitionRuntime } from '../../reader/speechRecognitionRuntime';
+import { recognisesOnDevice } from '../../../native/jariyaUI';
 import { RECITE_LOCALE, reciteSupport } from '../reciteSupport';
 
 jest.mock('../../reader/speechRecognitionRuntime', () => ({ loadSpeechRecognitionRuntime: jest.fn() }));
+jest.mock('../../../native/jariyaUI', () => ({ recognisesOnDevice: jest.fn() }));
 
 const moduleWith = (over: object = {}) => ({
   ExpoSpeechRecognitionModule: {
@@ -62,12 +64,36 @@ it('asks for a download on Android when Arabic is not installed', async () => {
   await expect(reciteSupport()).resolves.toBe('needs-download');
 });
 
-// An iPhone reports every supported language as installed and checks on-device support for the
-// phone's own language, not Arabic, so it can never show that Arabic stays on the device.
-it('is unavailable on an iPhone even when it reports Arabic as installed', async () => {
-  onPhone('ios', 26);
-  given(moduleWith());
-  await expect(reciteSupport()).resolves.toBe('unavailable');
+// The speech module's own on-device check asks about the phone's language, not Arabic, and
+// an iPhone lists every language as installed, so on iOS only Jariya's native check counts.
+describe('on an iPhone', () => {
+  const arabicOnDevice = (yes: boolean | ((l: string) => boolean)) =>
+    (recognisesOnDevice as jest.Mock).mockImplementation(typeof yes === 'function' ? yes : () => yes);
+  beforeEach(() => onPhone('ios', 26));
+
+  it('is ready when Apple can recognise Arabic on the device', async () => {
+    given(moduleWith({ supportsOnDeviceRecognition: () => false }));
+    arabicOnDevice((l) => l === 'ar-SA');
+    await expect(reciteSupport()).resolves.toBe('ready');
+  });
+
+  it('is unavailable when Arabic would go to Apple\'s servers, even if the module says yes', async () => {
+    given(moduleWith());
+    arabicOnDevice(false);
+    await expect(reciteSupport()).resolves.toBe('unavailable');
+  });
+
+  it('is unavailable when the phone has no speech recognition', async () => {
+    given(moduleWith({ isRecognitionAvailable: () => false }));
+    arabicOnDevice(true);
+    await expect(reciteSupport()).resolves.toBe('unavailable');
+  });
+
+  it('is unavailable where the speech module is absent', async () => {
+    given(null);
+    arabicOnDevice(true);
+    await expect(reciteSupport()).resolves.toBe('unavailable');
+  });
 });
 
 it('is unavailable on Android 12, which cannot say which languages it holds', async () => {

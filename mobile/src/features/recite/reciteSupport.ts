@@ -1,4 +1,5 @@
 import { Platform } from 'react-native';
+import { recognisesOnDevice } from '../../native/jariyaUI';
 import { loadSpeechRecognitionRuntime } from '../reader/speechRecognitionRuntime';
 
 /** Arabic as the phone's recogniser names it. */
@@ -13,12 +14,17 @@ const ANDROID_WITH_INSTALLED_LANGUAGES = 33;
  * Whether this phone can follow Arabic recitation without sending audio anywhere. Anything
  * short of a clear yes keeps recognition off.
  *
- * Only Android 13 and later can give that yes. An iPhone reports every supported language as
- * installed, checks on-device support for the phone's own language rather than Arabic, and
- * quietly uses Apple's servers when Arabic is not on the device.
+ * Android 13 and later say which languages they hold. On an iPhone the speech module lists
+ * every language as installed and checks the phone's own language rather than Arabic, then
+ * quietly uses Apple's servers; so there only Jariya's native check for Arabic counts.
  */
 export async function reciteSupport(): Promise<ReciteSupport> {
   try {
+    if (Platform.OS === 'ios') {
+      const speech = loadSpeechRecognitionRuntime()?.ExpoSpeechRecognitionModule;
+      if (!speech?.isRecognitionAvailable()) return 'unavailable';
+      return recognisesOnDevice(RECITE_LOCALE) ? 'ready' : 'unavailable';
+    }
     if (Platform.OS !== 'android' || Number(Platform.Version) < ANDROID_WITH_INSTALLED_LANGUAGES) return 'unavailable';
     const speech = loadSpeechRecognitionRuntime()?.ExpoSpeechRecognitionModule;
     if (!speech) return 'unavailable';
