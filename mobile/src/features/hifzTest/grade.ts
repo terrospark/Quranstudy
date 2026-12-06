@@ -40,14 +40,17 @@ export function talliesFromTest(s: TestState): AyahTally[] {
   return tally(rows);
 }
 
-/** Recite: 'helped' is a hint; words still 'hidden' or 'current' were not said, so missed. */
+/**
+ * Recite: a word shown with help ('helped') or that slipped on the way (said right after an amber retry)
+ * is a hint, so the ayah grades hard. Words still 'hidden', 'current' or waiting to retry were not said, so missed.
+ */
 export function talliesFromRecite(view: Pick<ReciteView, 'words'>, passage: RecitePassage): AyahTally[] {
   const keyOf = new Map(passage.ayat.map((a) => [a.number, a.verseKey]));
   const rows = [];
   for (const w of view.words) {
     const verseKey = keyOf.get(w.ayah);
     if (!verseKey) continue;
-    rows.push({ verseKey, missed: w.state === 'hidden' || w.state === 'current' || w.state === 'retry', hinted: w.state === 'helped' });
+    rows.push({ verseKey, missed: w.state === 'hidden' || w.state === 'current' || w.state === 'retry', hinted: w.state === 'helped' || w.slipped });
   }
   return tally(rows);
 }

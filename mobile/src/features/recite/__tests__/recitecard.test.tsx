@@ -3,6 +3,7 @@ import { Linking, StyleSheet } from 'react-native';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { copy } from '../../../copy';
+import { contrast } from '../../../theme/contrast';
 import { ReciteCard } from '../ReciteCard';
 import { ReciteCardSwift } from '../swift/ReciteCardSwift';
 import type { RecitePassage } from '../useRecitePassage';
@@ -96,10 +97,38 @@ describe.each([
     expect(screen.queryByText(texts[3]!)).toBeNull();
   });
 
-  it('keeps a word to say again hidden, where the current word is', async () => {
+  it('a retry word shows amber with the try-again label', async () => {
     await open(view(['said', 'retry', 'hidden', 'hidden']));
-    expect(screen.getByLabelText(copy.reciteCurrentWord(2))).toBeTruthy();
+    const word = screen.getByLabelText(copy.reciteRetryWord(2));
+    expect(screen.queryByLabelText(copy.reciteCurrentWord(2))).toBeNull();
     expect(screen.queryByText(texts[1]!)).toBeNull();
+    const style = StyleSheet.flatten(word.props.style);
+    const card = StyleSheet.flatten(screen.getByTestId('recite-ayah-1').props.style).backgroundColor as string;
+    // Readable on the card, and dashed (the current word's outline is solid), so it is not colour alone.
+    expect(contrast(style.borderColor as string, card)).toBeGreaterThanOrEqual(3);
+    expect(style.borderStyle).toBe('dashed');
+  });
+
+  it('the summary lists slips beside the helped count', async () => {
+    await open(view(['said', 'helped', 'said', 'said'], { slips: 2, helped: 1, complete: true }));
+    expect(screen.getByText(copy.reciteHelped(1))).toBeTruthy();
+    expect(screen.getByText(copy.reciteSlips(2))).toBeTruthy();
+  });
+
+  it('says nothing about slips when there were none, or while listening', async () => {
+    await open(view(['said', 'said', 'said', 'said'], { complete: true }));
+    expect(screen.queryByText(copy.reciteSlips(0))).toBeNull();
+    expect(screen.queryByText(copy.reciteSlips(1))).toBeNull();
+    await screen.unmount();
+    await open(view(['said', 'said', 'current', 'hidden'], { slips: 1, listening: true }));
+    expect(screen.queryByText(copy.reciteSlips(1))).toBeNull();
+  });
+
+  it('no download button exists', async () => {
+    await open(view(fresh));
+    expect(screen.queryByRole('button', { name: /download/i })).toBeNull();
+    expect(Object.keys(copy)).not.toContain('reciteDownload');
+    expect(Object.keys(copy)).not.toContain('reciteNeedsDownload');
   });
 
   it('puts each ayah in its own card, numbered, as the prototype draws the passage', async () => {

@@ -204,6 +204,11 @@ export function ReciteRun({ passage, onDone }: { passage: RecitePassage; onDone:
             <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.note, { color: j.soft }]}>
               {status.sub}
             </Text>
+            {status.slips ? (
+              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.note, { color: j.soft }]}>
+                {status.slips}
+              </Text>
+            ) : null}
           </View>
           {view.complete ? null : (
             <>

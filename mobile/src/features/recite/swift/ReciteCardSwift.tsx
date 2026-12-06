@@ -70,6 +70,7 @@ export function ReciteCardSwift({ view, passage, onReview }: ReciteCardProps) {
             <VStack alignment="leading" spacing={4} modifiers={[frame({ maxWidth: Infinity, alignment: 'leading' })]}>
               <Text modifiers={[swiftFont('uiSemiBold', 15), foregroundStyle(j.ink)]}>{status.title}</Text>
               <Text modifiers={[swiftFont('ui', 13), foregroundStyle(j.soft)]}>{status.sub}</Text>
+              {status.slips ? <Text modifiers={[swiftFont('ui', 13), foregroundStyle(j.soft)]}>{status.slips}</Text> : null}
             </VStack>
             <Button
               onPress={view.complete ? view.restart : view.peek}

@@ -1,6 +1,8 @@
 import { ActivityIndicator, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { copy } from '../../copy';
 import { arabicLineHeight } from '../../theme/arabicLine';
+import { retryAmber } from '../../theme/accents';
+import { blend, withAlpha } from '../../theme/contrast';
 import { useJariya } from '../../theme/theme';
 import { MAX_FONT_SCALE, type as typeTokens } from '../../theme/type';
 import { Icon } from '../../ui/icons';
@@ -21,12 +23,14 @@ export function passageTitle(passage: RecitePassage): string {
 }
 
 /** The two lines under the words: where the learner is, then what that means. */
-export function reciteStatus(view: ReciteView, ayat: number): { title: string; sub: string } {
+export function reciteStatus(view: ReciteView, ayat: number): { title: string; sub: string; slips: string | null } {
   const help = view.helped > 0 ? copy.reciteHelped(view.helped) : copy.reciteNoHelp;
-  if (view.complete) return { title: copy.reciteAllDone(ayat), sub: help };
-  if (view.listening) return { title: copy.reciteListening, sub: copy.reciteProgress(view.said, view.total) };
-  if (view.said === 0) return { title: copy.reciteReady, sub: copy.reciteTapMic };
-  return { title: copy.reciteProgress(view.said, view.total), sub: help };
+  // Slips sit beside the helped count, and only when the learner is not mid-recitation.
+  const slips = view.slips > 0 ? copy.reciteSlips(view.slips) : null;
+  if (view.complete) return { title: copy.reciteAllDone(ayat), sub: help, slips };
+  if (view.listening) return { title: copy.reciteListening, sub: copy.reciteProgress(view.said, view.total), slips: null };
+  if (view.said === 0) return { title: copy.reciteReady, sub: copy.reciteTapMic, slips: null };
+  return { title: copy.reciteProgress(view.said, view.total), sub: help, slips };
 }
 
 /** Why the microphone is not offered, in words, or null when it is. */
@@ -63,9 +67,29 @@ export function ReciteWords({ words }: { words: ReciteView['words'] }) {
         >
           <View style={styles.words}>
             {a.words.map(({ word, i }) => {
-              // A word to retry stays hidden like the current one (its amber look is still to come).
-              if (word.state === 'hidden' || word.state === 'current' || word.state === 'retry') {
-                const current = word.state !== 'hidden';
+              // A word to say again stays hidden, in a dashed amber box, and is named as such.
+              if (word.state === 'retry') {
+                const amber = retryAmber(j);
+                return (
+                  <View
+                    key={word.key}
+                    accessible
+                    accessibilityLabel={copy.reciteRetryWord(i + 1)}
+                    style={[
+                      styles.blankBox,
+                      {
+                        height: height - 16,
+                        backgroundColor: blend(withAlpha(amber, 0.18), j.card),
+                        borderWidth: 2,
+                        borderStyle: 'dashed',
+                        borderColor: amber,
+                      },
+                    ]}
+                  />
+                );
+              }
+              if (word.state === 'hidden' || word.state === 'current') {
+                const current = word.state === 'current';
                 return (
                   <View
                     key={word.key}
@@ -171,6 +195,11 @@ export function ReciteCard({ view, passage, onReview }: ReciteCardProps) {
               <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.sub, { color: j.soft }]}>
                 {status.sub}
               </Text>
+              {status.slips ? (
+                <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.sub, { color: j.soft }]}>
+                  {status.slips}
+                </Text>
+              ) : null}
             </View>
             <Pressable
               accessibilityRole="button"

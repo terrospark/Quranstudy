@@ -91,9 +91,14 @@ describe('talliesFromRecite', () => {
     expect(talliesFromRecite(v, passage)).toEqual([{ verseKey: '67:1', words: 1, missed: 1, hinted: 0 }]);
   });
 
-  it('counts a word left waiting to be said again as missed', () => {
+  it('a retry word left unsaid is missed', () => {
     const v: Pick<ReciteView, 'words'> = { words: [{ key: 'a', text: 'a1', ayah: 1, state: 'retry', slipped: false }] };
     expect(talliesFromRecite(v, passage)).toEqual([{ verseKey: '67:1', words: 1, missed: 1, hinted: 0 }]);
+  });
+
+  it('a slipped word that was then said counts as hinted, not missed', () => {
+    const v: Pick<ReciteView, 'words'> = { words: [{ key: 'a', text: 'a1', ayah: 1, state: 'said', slipped: true }] };
+    expect(talliesFromRecite(v, passage)).toEqual([{ verseKey: '67:1', words: 1, missed: 0, hinted: 1 }]);
   });
 
   it('drops words of an ayah the passage does not have', () => {
@@ -108,6 +113,16 @@ describe('gradeAyah', () => {
   });
   it('a hint without a miss grades hard', () => {
     expect(gradeAyah({ verseKey: '1:1', words: 3, missed: 0, hinted: 1 })).toBe('hard');
+  });
+  it('a slipped word grades the ayah hard', () => {
+    const v: Pick<ReciteView, 'words'> = {
+      words: [
+        { key: 'a', text: 'a1', ayah: 1, state: 'said', slipped: true },
+        { key: 'b', text: 'a2', ayah: 1, state: 'said', slipped: false },
+      ],
+    };
+    const [tally] = talliesFromRecite(v, passage);
+    expect(gradeAyah(tally!)).toBe('hard');
   });
   it('no help grades good', () => {
     expect(gradeAyah({ verseKey: '1:1', words: 3, missed: 0, hinted: 0 })).toBe('good');

@@ -925,6 +925,8 @@ export const args: Args = {
   wordPathReviewCount: [[5]],
   reciteProgress: [[3, 29]],
   reciteHelped: [[1], [2]],
+  reciteSlips: [[1], [2]],
+  reciteRetryWord: [[4]],
   reciteAllDone: [[1], [7]],
   reciteHiddenWord: [[4]],
   reciteCurrentWord: [[4]],
