@@ -273,6 +273,71 @@ describe('HifzTestSession recite mode', () => {
     expect(onDone).toHaveBeenCalledTimes(1);
   });
 
+  describe('when recitation cannot run mid-test', () => {
+    const tapInstead = () => press(copy.hifzTestTapInstead);
+
+    it('offers a way to finish by tapping when the passage cannot be followed', async () => {
+      sessionMock.mockReturnValue(reciteView(['said', 'said'], { support: 'unavailable' }));
+      await open({ reveal: 'recite' });
+      await screen.findByText(copy.reciteUnavailable);
+      expect(screen.getByRole('button', { name: copy.hifzTestTapInstead })).toBeTruthy();
+    });
+
+    it('offers it beside Open Settings when the microphone is refused', async () => {
+      sessionMock.mockReturnValue(reciteView(['said', 'said'], { support: 'denied' }));
+      await open({ reveal: 'recite' });
+      await screen.findByText(copy.reciteDenied);
+      expect(screen.getByRole('button', { name: copy.reciteOpenSettings })).toBeTruthy();
+      expect(screen.getByRole('button', { name: copy.hifzTestTapInstead })).toBeTruthy();
+    });
+
+    it('tests only the ayat not yet recited, and keeps what was recited with its grading', async () => {
+      // Ayah 1 recited with one word shown with help; nothing of ayah 2 said yet.
+      sessionMock.mockReturnValue(reciteView(['said', 'helped', 'hidden', 'hidden'], { support: 'denied' }));
+      const onDone = await open({ reveal: 'recite' });
+      await tapInstead();
+      // The tap run shows the second ayah's words only.
+      await reveal();
+      expect(screen.getByText(texts[2])).toBeTruthy();
+      expect(screen.queryByText(texts[0])).toBeNull();
+      await reveal();
+      await press(copy.done);
+      expect(onDone).toHaveBeenCalledTimes(1);
+      expect(onDone).toHaveBeenCalledWith([
+        { verseKey: '1:1', words: 2, missed: 0, hinted: 1, shown: 1, slipped: 0 },
+        { verseKey: '1:2', words: 2, missed: 0, hinted: 0 },
+      ]);
+    });
+
+    it('grades a hint in the tap run as hinted, so the ayah is hard', async () => {
+      sessionMock.mockReturnValue(reciteView(['said', 'said', 'hidden', 'hidden'], { support: 'unavailable' }));
+      const onDone = await open({ reveal: 'recite' });
+      await tapInstead();
+      await press(copy.hifzTestHint);
+      await reveal();
+      await reveal();
+      await press(copy.done);
+      const tallies = onDone.mock.calls[0][0];
+      expect(tallies[1]).toEqual({ verseKey: '1:2', words: 2, missed: 0, hinted: 1 });
+    });
+
+    it('tests the whole passage by tapping when nothing was recited yet', async () => {
+      sessionMock.mockReturnValue(reciteView([], { support: 'unavailable' }));
+      const onDone = await open({ reveal: 'recite' });
+      await tapInstead();
+      for (let i = 0; i < 4; i++) await reveal();
+      await press(copy.done);
+      expect(onDone.mock.calls[0][0].map((t: { verseKey: string }) => t.verseKey)).toEqual(['1:1', '1:2']);
+    });
+
+    it('does not offer it while recitation works', async () => {
+      sessionMock.mockReturnValue(reciteView(['said', 'current']));
+      await open({ reveal: 'recite' });
+      await screen.findByText(texts[0]);
+      expect(screen.queryByRole('button', { name: copy.hifzTestTapInstead })).toBeNull();
+    });
+  });
+
   it('does not change mode after the test has started', async () => {
     supportMock.mockResolvedValue('unavailable');
     await open({ reveal: 'recite' });
