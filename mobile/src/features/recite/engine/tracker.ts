@@ -167,11 +167,10 @@ export function createTracker(
     return forms[word]!.some(({ text: f }) => minPrefixDistance(f, span) <= MATCH_MAX_RATIO * f.length);
   }
 
-  /** A cut-off span near enough to its node to hold (a word) or to drop quietly (an opener or restart). */
-  function closeBeginning(seg: WordSegment, ref: NodeRef, text: string): boolean {
-    const span = text.slice(seg.from, seg.to);
-    if (ref.kind !== 'word') return seg.cost <= MATCH_MAX_RATIO * span.length;
-    return wholeCost(ref.word, span) <= MATCH_MAX_RATIO * seg.size || halfSaid(ref.word, span);
+  /** A span near enough to the beginning of its node to hold (a word) or to drop quietly (an opener or restart). */
+  function closeBeginning(node: AlignNode, ref: NodeRef, span: string): boolean {
+    if (ref.kind === 'word') return wholeCost(ref.word, span) <= MATCH_MAX_RATIO * sizes[ref.word]! || halfSaid(ref.word, span);
+    return node.forms.some(({ text: f }) => minPrefixDistance(f, span) <= MATCH_MAX_RATIO * span.length);
   }
 
   /** Align the buffer once and act on every decided span, front first. Returns whether B moved. */
@@ -191,12 +190,18 @@ export function createTracker(
     const text = heard.slice(pos, pos + n).map((h) => h.s).join('');
     const { nodes, refs, reachesEnd } = chain();
     const tailCost = reachesEnd ? TAIL_COST : null;
-    const run = (openEnd: boolean) => align({ text, pauses, nodes, openEnd, junkCost: JUNK_COST, junkMax: JUNK_MAX, tailCost });
+    const run = (openEnd: boolean, m = n) =>
+      align({ text: text.slice(0, m), pauses: pauses.slice(0, m + 1), nodes, openEnd, junkCost: JUNK_COST, junkMax: JUNK_MAX, tailCost });
     let result = run(true);
-    // At silence, a front that is only the far-off beginning of a word, opener or restart is not being
-    // said: decide it as whole words, not hold it to glue onto what comes next (a lone word ahead = a skip).
+    // A front span that runs into the first pause (cut off there, or glued across it onto what follows)
+    // while what came before the pause is only the far-off beginning of its word, opener or restart:
+    // that speech is not being said. Decide it up to the pause as whole words (a lone word said ahead is
+    // a skip), the same on every push, so confirmation can land. A close beginning is still held.
     const front = result?.path.find((x) => x.kind !== 'skip');
-    if (silent && front?.kind === 'word' && front.partial && !closeBeginning(front, refs[front.node]!, text)) result = run(false) ?? result;
+    const p = pauses.findIndex((x, i) => i > 0 && x);
+    if (front?.kind === 'word' && p > front.from && (front.to > p || (front.to === p && front.partial))) {
+      if (!closeBeginning(nodes[front.node]!, refs[front.node]!, text.slice(front.from, p))) result = run(false, p) ?? result;
+    }
     if (!result) {
       // Nothing in reach explains B (speech longer than the window can hold). Rather than grade
       // it, drop it up to its first pause (or all of it once full): no word lights and none goes
@@ -216,7 +221,7 @@ export function createTracker(
         // Cut off before the silence: an opener or restart begun and dropped credits nothing; a
         // word is said only if it is in fact the whole word, a little garbled.
         const ref = refs[seg.node]!;
-        if (!silent || !closeBeginning(seg, ref, text)) break;
+        if (!silent || !closeBeginning(nodes[seg.node]!, ref, text.slice(seg.from, seg.to))) break;
         if (ref.kind !== 'word') {
           consumed = seg.to;
           continue;

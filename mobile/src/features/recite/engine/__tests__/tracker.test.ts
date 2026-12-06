@@ -245,6 +245,30 @@ describe('createTracker', () => {
     expect(end.retry).toBe(false);
   });
 
+  it.each([
+    [6, 600],
+    [6, 400],
+    [5, 400],
+  ])('a lone word %i said ahead, then going back after only %i ms: all said, one slip', (lone, gap) => {
+    const tracker = createTracker(FATIHA, null);
+    const mic = new Mic().sayWords(FATIHA, [0, 1, 2, 3]).pause(900).sayWords(FATIHA, [lone]).pause(gap);
+    const snaps = run(tracker, mic.sayWords(FATIHA, [4, 5, 6, 7]).pause(1500));
+    expect(ambers(snaps)).toBeGreaterThan(0);
+    const end = tracker.snapshot();
+    expect(end.states.slice(0, 8)).toEqual(saidAll(8));
+    expect(end.retry).toBe(false);
+    expect(end.slipped.slice(0, 8)).toEqual([false, false, false, false, true, false, false, false]);
+  });
+
+  it('a word cut off near its beginning before a short pause is held, never amber', () => {
+    const tracker = createTracker(FATIHA, null);
+    const mic = new Mic().sayWords(FATIHA, [0, 1, 2, 3]).say(FATIHA[4]!.mid.slice(0, 5)).pause(500);
+    const snaps = run(tracker, mic.sayWords(FATIHA, [4, 5]).pause(1500));
+    expect(ambers(snaps)).toBe(0);
+    expect(tracker.snapshot().states.slice(0, 6)).toEqual(saidAll(6));
+    expect(tracker.snapshot().slipped.slice(0, 6)).toEqual(Array(6).fill(false));
+  });
+
   it('a wrong last word still goes amber when "aameen" follows', () => {
     const tracker = createTracker(IKHLAS, null);
     run(tracker, new Mic().sayWords(IKHLAS, [0, 1, 2]).say('مَاالِكِ', 'ءَامِۦن').pause(3000));
