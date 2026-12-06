@@ -2,6 +2,7 @@ import { router } from "expo-router";
 import { useCallback, useMemo } from "react";
 import {
   ActivityIndicator,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -247,9 +248,12 @@ export function MemorizeOrbits() {
   const frame = (body: React.ReactNode) => (
     <View style={styles.root} testID="memorize-orbits">
       <SkyTint prayer={prayer.currentPrayer} height={height} sky={sky} />
+      {/* "automatic" lets iOS add the system tab bar's height at the bottom (useTabContentInset is 0 then) and
+          the status bar's at the top, which is why the top padding leaves it out on iOS. */}
       <ScrollView
+        contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={{
-          paddingTop: insets.top + 12,
+          paddingTop: (Platform.OS === "ios" ? 0 : insets.top) + 12,
           paddingBottom: bottom + 24,
         }}
         showsVerticalScrollIndicator={false}

@@ -1,9 +1,8 @@
-import { memo, useEffect } from 'react';
+import { memo, useEffect, type ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Animated, {
   cancelAnimation,
   Easing,
-  FadeIn,
   useAnimatedStyle,
   useSharedValue,
   withDelay,
@@ -68,14 +67,11 @@ function ReciteWordCellImpl(p: ReciteWordCellProps) {
       {p.state === 'correcting' ? <Rings color={p.accent} reduced={p.reduced} /> : null}
       {/* A hidden word keeps its glyph for the line's width, drawn clear; a said word is remounted so it inks in. */}
       {visible && !p.reduced && p.state !== null && !p.faint ? (
-        <Animated.Text
-          key="ink"
-          entering={FadeIn.duration(INK_MS).easing(Easing.out(Easing.cubic))}
-          style={[font, { color, opacity }]}
-          allowFontScaling={false}
-        >
-          {drawn}
-        </Animated.Text>
+        <InkIn key="ink">
+          <Text style={[font, { color, opacity }]} allowFontScaling={false}>
+            {drawn}
+          </Text>
+        </InkIn>
       ) : (
         <Text key="still" style={[font, { color: visible ? color : 'transparent', opacity }]} allowFontScaling={false}>
           {drawn}
@@ -90,6 +86,19 @@ function ReciteWordCellImpl(p: ReciteWordCellProps) {
 }
 
 export const ReciteWordCell = memo(ReciteWordCellImpl);
+
+/**
+ * A said word inks in. Driven by a shared value rather than a layout (`entering`) animation: on iOS those
+ * could leave said words at opacity 0 on the full-screen recite page.
+ */
+function InkIn({ children }: { children: ReactNode }) {
+  const o = useSharedValue(0);
+  useEffect(() => {
+    o.value = withTiming(1, { duration: INK_MS, easing: Easing.out(Easing.cubic) });
+  }, [o]);
+  const style = useAnimatedStyle(() => ({ opacity: o.value }));
+  return <Animated.View style={style}>{children}</Animated.View>;
+}
 
 /** The pen nib at the next word: a dot that breathes while it waits (still when motion is reduced). */
 function Nib({ color, reduced }: { color: string; reduced: boolean }) {
