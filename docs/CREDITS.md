@@ -50,7 +50,9 @@ Following your recitation uses the **tajweed-v2** speech model by Hisnlabs
 text and notice ship in the app (`mobile/modules/jariya-recite/ios/Resources/tajweed-v2-LICENSE.txt`
 and `tajweed-v2-NOTICE.md`). It builds on `tarteel-ai/whisper-base-ar-quran` (Apache-2.0) and
 `obadx/muaalem-model-v3_2` (MIT). The model runs with **ONNX Runtime** by Microsoft, MIT License
-(`mobile/modules/jariya-recite/ios/Resources/onnxruntime-LICENSE.txt`). The expected sounds of each
+(`mobile/modules/jariya-recite/ios/Resources/onnxruntime-LICENSE.txt`); the notices for the
+third-party code it contains (protobuf, abseil, ONNX, flatbuffers and others) ship with it
+(`onnxruntime-ThirdPartyNotices.txt`). The expected sounds of each
 word were made from the **Tanzil** Quran text (https://tanzil.net, Creative Commons Attribution
 3.0) using **quran-transcript** (MIT, with its bundled Tanzil text under CC BY 3.0; licence in
 `mobile/modules/jariya-recite/ios/Resources/quran-transcript-LICENSE.txt`), and the audio
