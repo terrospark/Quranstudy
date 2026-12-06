@@ -311,6 +311,9 @@ export function useReciteSession(passage: RecitePassage | null, active = true): 
     const sub = AppState.addEventListener('change', (state) => {
       const l = live.current;
       if (state !== 'active') {
+        // The phone may report its own 'interrupted' stop before this event arrives; leaving is the
+        // learner's doing, so no "listening stopped" note should be waiting when they come back.
+        setStopNote(null);
         if (state === 'background' || l.phase === 'starting' || l.phase === 'listening') {
           letGo();
           setListening(false);

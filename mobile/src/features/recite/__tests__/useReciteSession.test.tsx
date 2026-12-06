@@ -484,6 +484,15 @@ describe('stopNote', () => {
     expect(result.current).toMatchObject({ listening: false, stopNote: null });
   });
 
+  it('is cleared when the app leaves, even if the phone reported the stop first', async () => {
+    const { result } = await open();
+    await begin(result);
+    await interrupt('interrupted');
+    expect(result.current.stopNote).toBe('interrupted');
+    await act(async () => appStateListener?.('background'));
+    expect(result.current.stopNote).toBeNull();
+  });
+
   it('clears when the passage is started again', async () => {
     const { result } = await open();
     await begin(result);
