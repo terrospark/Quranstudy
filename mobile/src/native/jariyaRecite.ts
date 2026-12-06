@@ -134,14 +134,29 @@ export function onStopped(fn: (e: { reason: StoppedReason }) => void): Subscript
 export function addReciteBenchmarkMenuItem(): void {
   if (!__DEV__) return;
   const mod = native();
-  if (!mod?.benchmark) return;
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
-  const { DevSettings } = require('react-native') as typeof import('react-native');
-  DevSettings.addMenuItem('Recite: time the model', () => {
+  if (!mod?.benchmark) {
+    console.log(`[recite-bench] not offered: ${mod ? 'no benchmark in this build' : 'no listener in this build'}`);
+    return;
+  }
+  console.log('[recite-bench] ready: shake, then "Recite: time the model"');
+  const run = () => {
     console.log('[recite-bench] started (the first run downloads 82 MB)');
     mod.benchmark!().then(
       (report) => console.log(`[recite-bench]\n${report}`),
       (e: unknown) => console.log(`[recite-bench] failed: ${String(e)}`),
     );
-  });
+  };
+  const name = 'Recite: time the model';
+  // The dev client's own menu (shake) shows only items registered with expo-dev-menu; React Native's
+  // DevSettings item appears in the RN menu. Both are added so it shows in whichever opens.
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const devMenu = require('expo-dev-menu') as { registerDevMenuItems: (items: { name: string; callback: () => void }[]) => Promise<void> };
+    void devMenu.registerDevMenuItems([{ name, callback: run }]);
+  } catch {
+    // no dev client in this build
+  }
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { DevSettings } = require('react-native') as typeof import('react-native');
+  DevSettings.addMenuItem(name, run);
 }
