@@ -150,19 +150,21 @@ function Surface({
 }) {
   const modifiers = useMemo(
     () => [
-      frame({ maxWidth: Number.POSITIVE_INFINITY, maxHeight: Number.POSITIVE_INFINITY }),
+      // An exact height, like the reader's GlassHost: a flexible one is cut short wherever iOS's safe area
+      // reaches the host, which drew the dock's glass half height, above its content.
+      frame({ maxWidth: Number.POSITIVE_INFINITY, minHeight: height, maxHeight: height }),
       glassEffect({
         glass: { variant: 'regular', interactive: true, ...(tint ? { tint: withAlpha(tint, 0.35) } : {}) },
         shape: 'roundedRectangle',
         cornerRadius: radius,
       }),
     ],
-    [radius, tint],
+    [height, radius, tint],
   );
   if (liquid) {
     return (
       <View style={[{ height, borderRadius: radius }, style]}>
-        <Host colorScheme={scheme} style={StyleSheet.absoluteFill} pointerEvents="none" ignoreSafeArea="all">
+        <Host colorScheme={scheme} style={[styles.host, { height }]} pointerEvents="none" ignoreSafeArea="all">
           <HStack modifiers={modifiers}>{null}</HStack>
         </Host>
         {children}
@@ -266,6 +268,7 @@ function Star({
 }
 
 const styles = StyleSheet.create({
+  host: { position: 'absolute', top: 0, left: 0, right: 0 },
   top: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14 },
   round: { width: ROUND, alignItems: 'center', justifyContent: 'center' },
   status: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 14 },
