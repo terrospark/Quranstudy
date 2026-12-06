@@ -2,8 +2,9 @@
 // Each "Why" gives the reason for the value.
 
 /** A symbol is used once it is this far behind a window's end (the model no longer revises it).
- * Why: the brief's value; with it the fixtures' symbols never change after they are taken. */
-export const STABLE_LAG_MS = 300;
+ * Why: 200–300 keep every fixture green, 150 fails 8 cases. Was 300 (the brief's value); on an
+ * iPhone 11 Pro Max a word lit ~0.92 s after its end at 300, so the lowest passing value is used. */
+export const STABLE_LAG_MS = 200;
 
 /** A gap at least this long between two heard symbols is a pause (stop/start forms, strays).
  * Why: 300–400 all pass the fixtures; 500+ is too slow to give amber in the unit-test timings. */
