@@ -276,7 +276,7 @@ export function useReciteSession(passage: RecitePassage | null, active = true): 
           // Timing numbers only: never what was heard or which word.
           const ms = Math.round(e.emittedMs - next.lastSaidEndMs);
           l.latencies.push(ms);
-          console.log(`[recite] word latency ${ms} ms`);
+          console.log(`[recite] word latency ${ms} ms (decode lag ${Math.round(e.emittedMs - e.windowEndMs)} ms)`);
           if (l.latencies.length % LATENCY_BATCH === 0) {
             console.log(`[recite] word latency p90 ${p90(l.latencies.slice(-LATENCY_BATCH))} ms`);
           }
