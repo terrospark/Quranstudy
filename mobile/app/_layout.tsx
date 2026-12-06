@@ -1,5 +1,5 @@
 import '../src/i18n/polyfills';
-import '../src/ui/startupTiming';
+import { markStartup } from '../src/ui/startupTiming';
 import { focusManager } from '@tanstack/react-query';
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
 import { useFonts } from 'expo-font';
@@ -9,6 +9,7 @@ import { AppState, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { queryClient } from '../src/api/queryClient';
 import { dropPastDays, persistOptions } from '../src/api/persistCache';
+import { useWarmToday } from '../src/api/warmToday';
 import { useQuranLockSync } from '../src/features/quranLock/useQuranLockSync';
 import { useOutboxDrain } from '../src/sync/useOutboxDrain';
 import { usePersonalScope } from '../src/state/usePersonalScope';
@@ -28,7 +29,10 @@ import { addReciteBenchmarkMenuItem } from '../src/native/jariyaRecite';
 // Dev builds only: "Recite: time the model" in the dev menu.
 addReciteBenchmarkMenuItem();
 
-const restored = () => dropPastDays(queryClient);
+const restored = () => {
+  markStartup('saved answers restored');
+  dropPastDays(queryClient);
+};
 
 function useAppStateFocus() {
   useEffect(() => {
@@ -57,6 +61,8 @@ function Gate() {
   // the count is available here if one is wanted later.
   useOutboxDrain(!!session);
   usePersonalScope(!!session, loading);
+  // Today's data for the learner shown last time, asked for alongside /v1/me.
+  useWarmToday(!!session);
   // On a child's phone, keep the Quran Lock config in step with the server.
   useQuranLockSync();
   // Daily Portion and Review reminders. Here, not beside the prayer sync, because they read queries and
@@ -183,6 +189,7 @@ export default function RootLayout() {
     setIntroDone(true);
   }, []);
   if (!loaded && !error) return null;
+  markStartup('fonts loaded');
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       {/* The tabs' last answers are saved on the phone, so a cold start shows them at once. */}

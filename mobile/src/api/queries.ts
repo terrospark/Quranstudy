@@ -264,7 +264,7 @@ export const useRecitation = (
   source: ReciterSource = 'qf',
 ) => useQuery<AyahAudio[]>(recitationQuery(reciterId, chapter, kind, source));
 
-const dailyPortionQuery = (learnerId: string | null) => ({
+export const dailyPortionQuery = (learnerId: string | null) => ({
   queryKey: ['daily-portion', learnerId],
   staleTime: LIVE_STALE_MS,
   enabled: !!learnerId,

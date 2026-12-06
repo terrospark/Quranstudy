@@ -116,14 +116,16 @@ export function useQuranLessons() {
   });
 }
 
+export const quranLessonProgressQuery = (learnerId: string | null) => ({
+  queryKey: quranLessonProgressKey(learnerId),
+  enabled: Boolean(learnerId),
+  staleTime: LIVE_STALE_MS,
+  queryFn: ({ signal }: { signal: AbortSignal }) =>
+    api<{ completedIds: string[] }>(`/v1/learners/${learnerId}/quran-lessons`, { signal }),
+});
+
 export function useQuranLessonProgress(learnerId: string | null) {
-  return useQuery({
-    queryKey: quranLessonProgressKey(learnerId),
-    enabled: Boolean(learnerId),
-    staleTime: LIVE_STALE_MS,
-    queryFn: ({ signal }) =>
-      api<{ completedIds: string[] }>(`/v1/learners/${learnerId}/quran-lessons`, { signal }),
-  });
+  return useQuery(quranLessonProgressQuery(learnerId));
 }
 
 export function useUnlockedAyahs(learnerId: string | null) {

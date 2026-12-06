@@ -31,6 +31,7 @@ export function resetSignedOutState(opts: { accountDeleted?: boolean } = {}): vo
   usePlayer.getState().stop();
   useSleepTimer.getState().clear();
   useLearner.getState().setLearner(null);
+  useLearner.getState().rememberActive(null);
   useCelebration.setState({ shown: {} });
   usePlayback.setState({ prefs: {} });
   usePlayRange.getState().reset();

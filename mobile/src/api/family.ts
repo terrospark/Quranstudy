@@ -264,6 +264,9 @@ export function useDailyPortionHistory(learnerId: string | null, days = 14) {
 
 const WEEK = 7;
 
+/** The week Today's tiles count, the same query useFamilyWeek reads. */
+export const weekHistoryQuery = (learnerId: string | null) => historyQuery(learnerId, WEEK);
+
 /**
  * Each learner's amount read over the last 7 days, by id (in that learner's own unit).
  * Shares its cache with `useDailyPortionHistory(id, 7)`. `data` is undefined until every learner has loaded.
