@@ -220,6 +220,48 @@ describe('createTracker', () => {
     expect(snaps[snaps.length - 1]!.retry).toBe(false);
   });
 
+  it('a lone word said ahead, then the skipped word: amber, then all said with one slip', () => {
+    const tracker = createTracker(FATIHA, null);
+    const mic = new Mic().sayWords(FATIHA, [0, 1, 2, 3]).pause(900).sayWords(FATIHA, [5]).pause(1500);
+    const snaps = run(tracker, mic);
+    expect(ambers(snaps)).toBeGreaterThan(0);
+    expect(tracker.snapshot().cursor).toBe(4);
+    run(tracker, mic.sayWords(FATIHA, [4, 5, 6, 7]).pause(1500));
+    const end = tracker.snapshot();
+    expect(end.states.slice(0, 8)).toEqual(saidAll(8));
+    expect(end.retry).toBe(false);
+    expect(end.slipped.slice(0, 8)).toEqual([false, false, false, false, true, false, false, false]);
+  });
+
+  it('a lone word said ahead, then the skipped word alone, lights it', () => {
+    const tracker = createTracker(FATIHA, null);
+    const mic = new Mic().sayWords(FATIHA, [0, 1, 2, 3]).pause(900).sayWords(FATIHA, [6]).pause(1500);
+    run(tracker, mic.sayWords(FATIHA, [4]).pause(1500));
+    expect(tracker.snapshot().states[4]).toBe('said');
+    expect(tracker.snapshot().slipped[4]).toBe(true);
+    run(tracker, mic.sayWords(FATIHA, [5]).pause(1500));
+    const end = tracker.snapshot();
+    expect(end.states.slice(0, 6)).toEqual(saidAll(6));
+    expect(end.retry).toBe(false);
+  });
+
+  it('a wrong last word still goes amber when "aameen" follows', () => {
+    const tracker = createTracker(IKHLAS, null);
+    run(tracker, new Mic().sayWords(IKHLAS, [0, 1, 2]).say('مَاالِكِ', 'ءَامِۦن').pause(3000));
+    expect(tracker.snapshot().cursor).toBe(3);
+    expect(tracker.snapshot().retry).toBe(true);
+  });
+
+  it('a long wrong recitation still goes amber', () => {
+    const tracker = createTracker(IKHLAS, null);
+    const nas = ['قُل', 'ءَعُۥۥذُ', 'بِرَببِ', 'ننَااسِ', 'مَلِكِ', 'ننَااسِ', 'ءِلَااهِ', 'ننَااس'];
+    const mic = new Mic().sayWords(IKHLAS, [0, 1, 2]).say('مَاالِكِ');
+    for (let i = 0; i < 10; i++) mic.say(...nas.slice(0, 2));
+    run(tracker, mic.pause(3000));
+    expect(tracker.snapshot().cursor).toBe(3);
+    expect(tracker.snapshot().retry).toBe(true);
+  });
+
   it('ibtida two words back changes nothing', () => {
     const tracker = createTracker(FATIHA, null);
     const mic = new Mic().sayWords(FATIHA, [0, 1, 2, 3, 4]).pause(900);

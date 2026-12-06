@@ -106,6 +106,8 @@ export function createTracker(
 
   const heard: Heard[] = [];
   let pos = 0;
+  /** Symbols trimmed off the front of `heard`: `trimmed + pos` is an offset that survives a trim. */
+  let trimmed = 0;
   let committedTo = -Infinity;
 
   const states: TrackedState[] = words.map(() => 'pending');
@@ -165,6 +167,13 @@ export function createTracker(
     return forms[word]!.some(({ text: f }) => minPrefixDistance(f, span) <= MATCH_MAX_RATIO * f.length);
   }
 
+  /** A cut-off span near enough to its node to hold (a word) or to drop quietly (an opener or restart). */
+  function closeBeginning(seg: WordSegment, ref: NodeRef, text: string): boolean {
+    const span = text.slice(seg.from, seg.to);
+    if (ref.kind !== 'word') return seg.cost <= MATCH_MAX_RATIO * span.length;
+    return wholeCost(ref.word, span) <= MATCH_MAX_RATIO * seg.size || halfSaid(ref.word, span);
+  }
+
   /** Align the buffer once and act on every decided span, front first. Returns whether B moved. */
   function step(): boolean {
     if (ahead.has(cursor)) {
@@ -182,7 +191,12 @@ export function createTracker(
     const text = heard.slice(pos, pos + n).map((h) => h.s).join('');
     const { nodes, refs, reachesEnd } = chain();
     const tailCost = reachesEnd ? TAIL_COST : null;
-    const result = align({ text, pauses, nodes, openEnd: true, junkCost: JUNK_COST, junkMax: JUNK_MAX, tailCost });
+    const run = (openEnd: boolean) => align({ text, pauses, nodes, openEnd, junkCost: JUNK_COST, junkMax: JUNK_MAX, tailCost });
+    let result = run(true);
+    // At silence, a front that is only the far-off beginning of a word, opener or restart is not being
+    // said: decide it as whole words, not hold it to glue onto what comes next (a lone word ahead = a skip).
+    const front = result?.path.find((x) => x.kind !== 'skip');
+    if (silent && front?.kind === 'word' && front.partial && !closeBeginning(front, refs[front.node]!, text)) result = run(false) ?? result;
     if (!result) {
       // Nothing in reach explains B (speech longer than the window can hold). Rather than grade
       // it, drop it up to its first pause (or all of it once full): no word lights and none goes
@@ -199,12 +213,11 @@ export function createTracker(
       const seg = { ...path[s]! };
       if (seg.kind === 'skip') continue;
       if (seg.kind === 'word' && seg.partial) {
-        if (!silent) break;
         // Cut off before the silence: an opener or restart begun and dropped credits nothing; a
         // word is said only if it is in fact the whole word, a little garbled.
         const ref = refs[seg.node]!;
+        if (!silent || !closeBeginning(seg, ref, text)) break;
         if (ref.kind !== 'word') {
-          if (seg.cost > MATCH_MAX_RATIO * (seg.to - seg.from)) break;
           consumed = seg.to;
           continue;
         }
@@ -216,7 +229,7 @@ export function createTracker(
         // cursor word out to get here, it was not said: a mistake, once the speech has stopped.
         if (cursor < count) {
           if (!silent && !capped) break;
-          if (!retry && !confirmed(`garbled:${cursor}:${pos}`)) break;
+          if (!retry && !confirmed(`garbled:${cursor}:${trimmed + pos}`)) break;
         }
         consumed = seg.to;
         continue;
@@ -243,7 +256,7 @@ export function createTracker(
         continue;
       }
       // A mistake: the cursor word garbled past recognition, or skipped (a later word said instead).
-      if (!retry && !confirmed(`${ref.word === cursor ? 'garbled' : 'skip'}:${cursor}:${pos}:${ref.word}`)) break;
+      if (!retry && !confirmed(`${ref.word === cursor ? 'garbled' : 'skip'}:${cursor}:${trimmed + pos}:${ref.word}`)) break;
       if (ref.word > cursor && ratio <= GARBLE_MAX_RATIO) ahead.set(ref.word, endMs);
       consumed = seg.to;
     }
@@ -307,8 +320,10 @@ export function createTracker(
       pushes++;
       ingest(e);
       while (step());
+      if (cursor >= count) pos = heard.length; // the passage is done: what follows is not graded
       if (pos > TRIM_AT) {
         heard.splice(0, pos - 1);
+        trimmed += pos - 1;
         pos = 1;
       }
       return snapshot();
