@@ -128,6 +128,7 @@ function SurahGroupsSwift({
   // 114 rows of native views made in one go kept the tab blank for about a second. The first juz groups
   // (more than a screenful) come at once, the rest a few per frame below them.
   const shown = useGrowingCount(groups.length, 3, 3);
+  useStartupMark('Read: surah list built', groups.length > 0 && shown === groups.length);
   return (
     <LazyVStack alignment="leading" spacing={16}>
       {groups.slice(0, shown).map((group) => (
@@ -204,9 +205,10 @@ function JuzStartsSwift({ juzs, chapters }: { juzs: Juz[]; chapters: Chapter[] }
 export function ReadSwift() {
   const j = useJariya();
   const [tab, setTab] = useState<Tab>(() => useStudyPrefs.getState().readTab);
-  // Tabs mount at launch. The list is built when the tab is first opened, or earlier once the app has
-  // settled after start-up, so it is usually already there on the first tap.
-  const ready = useWhenSeenOrIdle(useFirstFocus(), 1500);
+  // Tabs mount at launch, after Today is on screen. The list is built when the tab is first opened, or as
+  // soon as the app is next idle, so it is already there on the first tap.
+  const ready = useWhenSeenOrIdle(useFirstFocus(), 300);
+  useStartupMark('Read: list building', ready);
   const activeId = useActiveLearnerId();
   const chapters = useChapters();
   const juzs = useJuzs();
