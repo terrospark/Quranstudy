@@ -927,6 +927,7 @@ export const args: Args = {
   reciteHelped: [[1], [2]],
   reciteSlips: [[1], [2]],
   reciteRetryWord: [[4]],
+  reciteCorrectWord: [[4]],
   reciteAllDone: [[1], [7]],
   reciteHiddenWord: [[4]],
   reciteCurrentWord: [[4]],

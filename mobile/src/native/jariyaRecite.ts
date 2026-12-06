@@ -19,7 +19,7 @@ import type { SymbolEvent } from '../features/recite/engine/types';
 
 export type MicPermission = 'granted' | 'denied' | 'undetermined';
 
-export type StoppedReason = 'interrupted' | 'audio' | 'model';
+export type StoppedReason = 'interrupted' | 'audio' | 'model' | 'quiet';
 
 export interface Subscription {
   remove(): void;
@@ -31,6 +31,8 @@ interface JariyaReciteNative {
   requestMic(): Promise<string>;
   start(): Promise<void>;
   stop(): void;
+  /** Builds from before the correction player lack it. */
+  playCorrection?(url: string): Promise<boolean>;
   loadReference(chapter: number): Promise<string>;
   /** Debug builds only: times the model on the CPU and with Core ML. */
   benchmark?(): Promise<string>;
@@ -107,6 +109,21 @@ export function stopListening(): void {
     native()?.stop();
   } catch {
     // Nothing to stop.
+  }
+}
+
+/**
+ * Plays a word's recitation to correct the learner while listening goes on: natively, on the listener's own audio
+ * session, with the microphone muted for its length so the reciter is not heard as the learner. Resolves false
+ * (never rejects) when it could not play or the build has no player.
+ */
+export async function playCorrection(url: string): Promise<boolean> {
+  const mod = native();
+  if (!mod?.playCorrection) return false;
+  try {
+    return await mod.playCorrection(url);
+  } catch {
+    return false;
   }
 }
 

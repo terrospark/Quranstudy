@@ -1,5 +1,6 @@
 import { align, type AlignForm, type AlignNode, type Segment } from './align';
 import {
+  CORRECT_AFTER_TRIES,
   AHEAD_CREDIT,
   COLLAPSED_SYMBOLS,
   GARBLE_MAX_RATIO,
@@ -31,6 +32,10 @@ export interface TrackerSnapshot {
   slipped: boolean[];
   /** Audio time the last said word ended, for latency. */
   lastSaidEndMs: number | null;
+  /** Wrong tries at the word at `cursor` (0 once it is said or helped). */
+  tries: number;
+  /** The reciter corrects the word at `cursor`: it is shown, and is counted as helped once said. */
+  correcting: boolean;
 }
 
 export interface Tracker {
@@ -120,6 +125,9 @@ export function createTracker(
   /** A mistake seen but not yet shown: which, and on which push it was last reached. */
   let pending: { key: string; seen: number; push: number } | null = null;
   let pushes = 0;
+  /** Wrong tries at the cursor word, and the audio time the last wrong attempt ended. */
+  let tries = 0;
+  let lastWrongEndMs = -Infinity;
 
   const gapBefore = (i: number) => heard[i]!.startMs - heard[i - 1]!.endMs;
 
@@ -235,6 +243,7 @@ export function createTracker(
         if (cursor < count) {
           if (!silent && !capped) break;
           if (!retry && !confirmed(`garbled:${cursor}:${trimmed + pos}`)) break;
+          wrong(seg.from, seg.to);
         }
         consumed = seg.to;
         continue;
@@ -262,6 +271,7 @@ export function createTracker(
       }
       // A mistake: the cursor word garbled past recognition, or skipped (a later word said instead).
       if (!retry && !confirmed(`${ref.word === cursor ? 'garbled' : 'skip'}:${cursor}:${trimmed + pos}:${ref.word}`)) break;
+      wrong(word.from, word.to);
       if (ref.word > cursor && ratio <= GARBLE_MAX_RATIO) ahead.set(ref.word, endMs);
       consumed = seg.to;
     }
@@ -280,9 +290,22 @@ export function createTracker(
     return true;
   }
 
+  /** A wrong attempt over heard[pos + from, pos + to): a new try unless it carries on from the last one. */
+  function wrong(from: number, to: number) {
+    if (to <= from) return;
+    if (heard[pos + from]!.startMs - lastWrongEndMs >= PAUSE_MS) tries++;
+    lastWrongEndMs = heard[pos + to - 1]!.endMs;
+  }
+
+  function clearTries() {
+    tries = 0;
+    lastWrongEndMs = -Infinity;
+  }
+
   /** The cursor word is said; the words already said ahead of it come along. */
   function said(endMs: number) {
-    states[cursor] = 'said';
+    states[cursor] = tries >= CORRECT_AFTER_TRIES ? 'helped' : 'said';
+    clearTries();
     slipped[cursor] = retry;
     lastSaidEndMs = endMs;
     cursor++;
@@ -301,6 +324,7 @@ export function createTracker(
       lastSaidEndMs = Math.max(lastSaidEndMs ?? 0, ahead.get(cursor)!);
       ahead.delete(cursor);
       cursor++;
+      clearTries();
     }
   }
 
@@ -317,7 +341,16 @@ export function createTracker(
   }
 
   function snapshot(): TrackerSnapshot {
-    return { cursor, states: [...states], retry: retry && cursor < count, slipped: [...slipped], lastSaidEndMs };
+    const live = cursor < count;
+    return {
+      cursor,
+      states: [...states],
+      retry: retry && live,
+      slipped: [...slipped],
+      lastSaidEndMs,
+      tries: live ? tries : 0,
+      correcting: live && tries >= CORRECT_AFTER_TRIES,
+    };
   }
 
   return {
@@ -343,6 +376,7 @@ export function createTracker(
       retry = false;
       ahead.clear();
       pending = null;
+      clearTries();
       return snapshot();
     },
     snapshot,

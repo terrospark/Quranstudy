@@ -17,6 +17,7 @@ jest.mock('../../../native/jariyaRecite', () => ({
   loadReference: jest.fn(),
   onSymbols: jest.fn(),
   onStopped: jest.fn(),
+  playCorrection: jest.fn(),
 }));
 jest.mock('../../../api/hifz', () => ({ useSetAyahStatus: jest.fn() }));
 jest.mock('@react-native-async-storage/async-storage', () => ({
@@ -271,6 +272,32 @@ it('a confirmed mistake shows the current word as retry', async () => {
   await hear(mic);
   expect(states(result).slice(3, 6)).toEqual(['said', 'retry', 'hidden']);
   expect(result.current.said).toBe(4);
+});
+
+it('after three wrong tries the reciter says the word once, and the learner says it next', async () => {
+  const withAudio: RecitePassage = {
+    ...passage,
+    ayat: passage.ayat.map((a) => ({ ...a, words: a.words.map((w) => ({ ...w, audioUrl: `https://audio.test/${w.key}.mp3` })) })),
+  };
+  native.playCorrection.mockResolvedValue(true);
+  const { result } = await open(withAudio);
+  await begin(result);
+  const mic = new Mic().say(...BASMALAH).pause();
+  for (let i = 0; i < 2; i++) mic.say(HAMD[2]!, HAMD[3]!).pause();
+  await hear(mic);
+  expect(states(result)[4]).toBe('retry');
+  expect(native.playCorrection).not.toHaveBeenCalled();
+  await hear(mic.say(HAMD[2]!, HAMD[3]!).pause());
+  expect(states(result)[4]).toBe('correcting');
+  expect(native.playCorrection).toHaveBeenCalledTimes(1);
+  expect(native.playCorrection).toHaveBeenCalledWith('https://audio.test/1:2:1.mp3');
+  // More wrong tries while it is being corrected do not play it again.
+  await hear(mic.say(HAMD[2]!, HAMD[3]!).pause());
+  expect(native.playCorrection).toHaveBeenCalledTimes(1);
+  // Said right after hearing it: the word counts as helped and the next one is current.
+  await hear(mic.say(HAMD[0]!).pause());
+  expect(states(result).slice(4, 6)).toEqual(['helped', 'current']);
+  expect(result.current.helped).toBe(1);
 });
 
 it('slips count words that went amber', async () => {

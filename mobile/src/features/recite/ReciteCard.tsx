@@ -94,7 +94,14 @@ export function reciteStatus(view: ReciteView, ayat: number): { title: string; s
   if (view.listening) return { title: copy.reciteListening, sub: copy.reciteProgress(view.said, view.total), slips: null };
   // Listening ended by itself, or never began: say so, and that one tap carries on.
   if (view.stopNote) {
-    const title = view.stopNote === 'interrupted' ? copy.reciteStopInterrupted : view.stopNote === 'start-failed' ? copy.reciteStartFailed : copy.reciteStopped;
+    const title =
+      view.stopNote === 'interrupted'
+        ? copy.reciteStopInterrupted
+        : view.stopNote === 'quiet'
+          ? copy.reciteStopQuiet
+          : view.stopNote === 'start-failed'
+            ? copy.reciteStartFailed
+            : copy.reciteStopped;
     return { title, sub: view.said === 0 ? copy.reciteTapMic : help, slips };
   }
   if (view.said === 0) return { title: copy.reciteReady, sub: copy.reciteTapMic, slips };
@@ -180,15 +187,28 @@ const AyahWords = memo(
                 />
               );
             }
-            const helped = word.state === 'helped';
+            // A word recited for the learner after three wrong tries: shown in gold, boxed, waiting to be said.
+            const correcting = word.state === 'correcting';
+            const helped = word.state === 'helped' || correcting;
             return (
               <View
                 key={word.key}
-                style={[styles.word, helped && { borderBottomWidth: 2, borderStyle: 'dotted', borderBottomColor: tones.goldText }]}
+                testID={correcting ? 'recite-correcting' : undefined}
+                style={[
+                  styles.word,
+                  helped && { borderBottomWidth: 2, borderStyle: 'dotted', borderBottomColor: tones.goldText },
+                  correcting && { borderWidth: 2, borderColor: tones.gold, borderRadius: 8, paddingHorizontal: 4 },
+                ]}
               >
                 <Text
                   {...arabicA11y}
-                  accessibilityLabel={helped ? `${word.text}, ${copy.reciteHelpedWord}` : undefined}
+                  accessibilityLabel={
+                    correcting
+                      ? `${word.text}, ${copy.reciteCorrectWord(i + 1)}`
+                      : helped
+                        ? `${word.text}, ${copy.reciteHelpedWord}`
+                        : undefined
+                  }
                   maxFontSizeMultiplier={MAX_FONT_SCALE}
                   style={[styles.arabic, { color: helped ? tones.goldText : tones.ink, lineHeight: height }]}
                 >

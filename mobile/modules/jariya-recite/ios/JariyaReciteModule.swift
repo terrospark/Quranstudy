@@ -58,6 +58,16 @@ public final class JariyaReciteModule: Module {
       }
     }.runOnQueue(listener.controlQueue)
 
+    // A reciter's recording of the word the learner keeps missing, played while listening with the microphone muted.
+    // Resolves true once it has played, false if it could not (never rejects).
+    AsyncFunction("playCorrection") { (url: String, promise: Promise) in
+      guard let parsed = URL(string: url), parsed.scheme == "https" else {
+        promise.resolve(false)
+        return
+      }
+      self.listener.playCorrection(parsed) { ok in promise.resolve(ok) }
+    }
+
     // Returns at once on the JS thread; the stop itself is queued behind any start still pending.
     Function("stop") {
       self.listener.stop()

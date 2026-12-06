@@ -31,5 +31,5 @@
 {"windowStartMs":5750,"windowEndMs":8250,"emittedMs":8250,"symbols":[{"s":"ء","p":0.249,"tMs":5760},{"s":"َ","p":0.421,"tMs":5780},{"s":"ِ","p":0.83,"tMs":5800},{"s":"ۦ","p":0.86,"tMs":5840},{"s":"ۦ","p":0.711,"tMs":6000},{"s":"ۦ","p":0.628,"tMs":6380},{"s":"م","p":0.956,"tMs":7540}]},
 {"windowStartMs":6000,"windowEndMs":8500,"emittedMs":8500,"symbols":[{"s":"ق","p":0.315,"tMs":6010},{"s":"ِ","p":0.795,"tMs":6030},{"s":"ۦ","p":0.974,"tMs":6110},{"s":"ۦ","p":0.834,"tMs":6250},{"s":"ۦ","p":0.509,"tMs":6350},{"s":"م","p":0.999,"tMs":7550}]},
 {"windowStartMs":6250,"windowEndMs":8750,"emittedMs":8750,"symbols":[{"s":"ِ","p":0.978,"tMs":6280},{"s":"ۦ","p":0.809,"tMs":6340},{"s":"م","p":0.871,"tMs":7560}]},
-{"windowStartMs":6500,"windowEndMs":9000,"emittedMs":9000,"symbols":[{"s":"ِ","p":0.97,"tMs":6530},{"s":"ۦ","p":0.956,"tMs":6590},{"s":"م","p":0.99,"tMs":7550}]}
+{"windowStartMs":6500,"windowEndMs":9000,"emittedMs":9000,"symbols":[{"s":"م","p":0.871,"tMs":7560}]}
 ],"expect":{"said":"all","retry":[],"slips":[]}}

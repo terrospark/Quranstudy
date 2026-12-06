@@ -76,6 +76,12 @@ final class ReciteModel {
   static let windowSamples = 40000       // WINDOW_S 2.5
   static let minWindowSamples = 16000    // MIN_WINDOW_S 1.0
   static let silenceRms = 0.005          // SILENCE_RMS
+  // The voice gate (pipeline.py VoiceGate): the model runs only while there is new voice to hear.
+  static let voiceFrameSamples = 320     // VOICE_FRAME_MS 20
+  static let voiceFloorFrames = 250      // VOICE_FLOOR_S 5.0, in frames
+  static let voiceRatio = 2.5            // VOICE_RATIO
+  static let voiceWarmupSamples = 16000  // VOICE_WARMUP_S 1.0
+  static let settleSamples = 9600        // SETTLE_MS 600
   static let expectedSymbols = 42
   private static let melBins = 80
   private static let melFreqs = 201      // nFFT / 2 + 1

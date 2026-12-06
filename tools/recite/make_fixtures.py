@@ -35,21 +35,35 @@ PARITY_SECONDS = 3.8          # a 3.0 s window plus 0.4 s of padding either side
 
 # ---- the phone, simulated ----------------------------------------------------------------------------------------
 
-def simulate_stream(session, samples):
-    """Feed `samples` in HOP_MS hops. Once MIN_WINDOW_S is buffered, run the model on the last <= WINDOW_S seconds
-    and keep the event, unless the window's RMS is below SILENCE_RMS (the phone skips those)."""
+def simulate_stream(session, samples, stats=None):
+    """Feed `samples` in HOP_MS hops. Once MIN_WINDOW_S is buffered, take the last <= WINDOW_S seconds; skip it if its
+    RMS is below SILENCE_RMS (the phone sends nothing), run the model if the voice gate says so, else carry the last
+    run's symbols onto it (as the phone does)."""
     samples = np.asarray(samples, np.float32)
     per_ms = pl.SAMPLE_RATE // 1000
     hop = pl.HOP_MS * per_ms
+    gate = pl.VoiceGate()
     events = []
+    last = None
+    runs = hops = 0
     for end in range(hop, len(samples) + 1, hop):
+        gate.scan(samples, end)
         if end < pl.MIN_WINDOW_S * pl.SAMPLE_RATE:
             continue
         start = max(0, end - int(pl.WINDOW_S * pl.SAMPLE_RATE))
         window = samples[start:end]
         if float(np.sqrt(np.mean(window.astype(np.float64) ** 2))) < pl.SILENCE_RMS:
             continue
-        events.append(pl.run_window(session, window, start // per_ms))
+        hops += 1
+        if last is None or gate.should_run(end):
+            last = pl.run_window(session, window, start // per_ms)
+            gate.ran(end)
+            runs += 1
+            events.append(last)
+        else:
+            events.append(pl.carry(last, start // per_ms, end // per_ms))
+    if stats is not None:
+        stats.append((runs, hops))
     return events
 
 
@@ -286,9 +300,12 @@ def main():
         write_parity(session, manifest['parity'])
     for case in cases:
         audio, _ = build_audio(case, manifest['defaults'])
-        events = simulate_stream(session, audio)
+        stats = []
+        events = simulate_stream(session, audio, stats)
         size = write_stream(case, events)
-        print(f"{case['case']}: {len(audio) / pl.SAMPLE_RATE:.1f} s audio, {len(events)} events, {size / 1024:.0f} KB")
+        runs, hops = stats[0]
+        print(f"{case['case']}: {len(audio) / pl.SAMPLE_RATE:.1f} s audio, {len(events)} events "
+              f"(model ran on {runs}, {100 * runs / max(1, hops):.0f}%), {size / 1024:.0f} KB")
         case_evidence(case, events)
 
 

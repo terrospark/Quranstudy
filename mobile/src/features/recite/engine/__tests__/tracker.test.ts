@@ -377,6 +377,8 @@ describe('createTracker', () => {
       retry: false,
       slipped: Array(9).fill(false),
       lastSaidEndMs: null,
+      tries: 0,
+      correcting: false,
     });
   });
 
@@ -393,6 +395,46 @@ describe('createTracker', () => {
     run(tracker, mic.sayWords(FATIHA, [1, 2]).pause(1500));
     expect(tracker.snapshot().states.slice(0, 3)).toEqual(['helped', 'said', 'said']);
     expect(tracker.snapshot().slipped.slice(0, 3)).toEqual([false, false, false]);
+  });
+
+  it('one wrong attempt is one try, however many wrong words it holds', () => {
+    const tracker = createTracker(FATIHA, null);
+    run(tracker, new Mic().say('مَاالِكِ', 'يَومِ').pause(1500));
+    expect(tracker.snapshot()).toMatchObject({ retry: true, tries: 1, correcting: false });
+  });
+
+  it('the reciter corrects after three wrong tries; the word said then counts as helped', () => {
+    const tracker = createTracker(FATIHA, null);
+    const mic = new Mic();
+    for (let i = 1; i <= 2; i++) {
+      run(tracker, mic.say('مَاالِكِ', 'يَومِ').pause(1500));
+      expect(tracker.snapshot()).toMatchObject({ tries: i, correcting: false });
+    }
+    run(tracker, mic.say('مَاالِكِ', 'يَومِ').pause(1500));
+    expect(tracker.snapshot()).toMatchObject({ cursor: 0, tries: 3, correcting: true, retry: true });
+    run(tracker, mic.sayWords(FATIHA, [0, 1]).pause(1500));
+    const end = tracker.snapshot();
+    expect(end.states.slice(0, 2)).toEqual(['helped', 'said']);
+    expect(end).toMatchObject({ cursor: 2, tries: 0, correcting: false, retry: false });
+  });
+
+  it('two wrong tries, then said right: said with a slip, no correction', () => {
+    const tracker = createTracker(FATIHA, null);
+    const mic = new Mic();
+    run(tracker, mic.say('مَاالِكِ', 'يَومِ').pause(1500));
+    run(tracker, mic.say('مَاالِكِ', 'يَومِ').pause(1500));
+    expect(tracker.snapshot()).toMatchObject({ tries: 2, correcting: false });
+    run(tracker, mic.sayWords(FATIHA, [0]).pause(1500));
+    const end = tracker.snapshot();
+    expect(end.states[0]).toBe('said');
+    expect(end.slipped[0]).toBe(true);
+    expect(end.tries).toBe(0);
+  });
+
+  it('help clears the tries', () => {
+    const tracker = createTracker(FATIHA, null);
+    run(tracker, new Mic().say('مَاالِكِ', 'يَومِ').pause(1500));
+    expect(tracker.help()).toMatchObject({ tries: 0, correcting: false });
   });
 
   it('symbols inside the stable lag are not used yet', () => {

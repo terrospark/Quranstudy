@@ -308,6 +308,8 @@
   "reciteStopped": "Sauraron ya tsaya. Taɓa makirufo don ci gaba.",
   "reciteStopInterrupted": "Sauraron ya dakata saboda wayar ta buƙaci makirufo. Taɓa makirufo don ci gaba.",
   "reciteStartFailed": "Makirufo bai fara ba. Taɓa makirufo don sake gwadawa.",
+  "reciteStopQuiet": "Sauraron ya tsaya bayan dogon shiru, don adana caji. Taɓa makirufo don ci gaba.",
+  "reciteCorrectWord": "Kalma ta {n}, an karanta maka: faɗe ta yanzu",
   "learnAddProfile": "Ƙara bayanin mai koyo don adana darussanka da ci gabanka.",
   "guestTryEyebrow": "Gwada kyauta · ba sai da asusu ba",
   "guestTryTitle": "Ɗanɗana Larabcin Alƙur'ani",

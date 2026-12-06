@@ -139,6 +139,7 @@ const shaped = {
   reciteHelped: (n: number) => t("reciteHelped", { n }),
   reciteSlips: (n: number) => t("reciteSlips", { n }),
   reciteRetryWord: (n: number) => t("reciteRetryWord", { n }),
+  reciteCorrectWord: (n: number) => t("reciteCorrectWord", { n }),
   reciteAllDone: (n: number) => t("reciteAllDone", { n }),
   reciteHiddenWord: (n: number) => t("reciteHiddenWord", { n }),
   reciteCurrentWord: (n: number) => t("reciteCurrentWord", { n }),

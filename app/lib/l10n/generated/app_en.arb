@@ -823,6 +823,13 @@
   "reciteStopped": "Listening stopped. Tap the mic to carry on.",
   "reciteStopInterrupted": "Listening paused because the phone needed the microphone. Tap the mic to carry on.",
   "reciteStartFailed": "The microphone didn't start. Tap the mic to try again.",
+  "reciteStopQuiet": "Listening stopped after a long quiet spell, to save battery. Tap the mic to carry on.",
+  "reciteCorrectWord": "Word {n}, said for you: say it now",
+  "@reciteCorrectWord": {
+    "placeholders": {
+      "n": {}
+    }
+  },
   "learnAddProfile": "Add a profile to keep your lessons and progress.",
   "guestTryEyebrow": "Try free · no account needed",
   "guestTryTitle": "Experience Quranic Arabic",

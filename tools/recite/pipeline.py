@@ -20,6 +20,14 @@ HOP_MS = 250          # the phone runs the model every hop once MIN_WINDOW_S is 
 MIN_WINDOW_S = 1.0    # shortest window worth decoding
 SILENCE_RMS = 0.005   # windows quieter than this are skipped
 
+# The voice gate (battery): the model runs only while there is voice, and until a window ends SETTLE_MS after the
+# last voice; other hops repeat the last run's symbols on the new window (what the model would say about silence).
+VOICE_FRAME_MS = 20     # loudness is measured per 20 ms frame
+VOICE_FLOOR_S = 5.0     # the room's noise floor: the quietest frame of the last 5 s
+VOICE_RATIO = 2.5       # a frame at least this far above the floor (and above SILENCE_RMS) is voice
+VOICE_WARMUP_S = 1.0    # until this much has been measured, every hop runs the model
+SETTLE_MS = 600         # keep running until a window ends this long after the last voice
+
 LEAD = int(SAMPLE_RATE * 0.4)  # zeros padded on each side of a window before the mel
 LEAD_MS = 400.0
 FRAME_MS = 20.0                # the model's frame: 50 per second
@@ -96,4 +104,49 @@ def run_window(session, samples, window_start_ms):
         'windowEndMs': end_ms,
         'emittedMs': end_ms,
         'symbols': [{'s': s, 'p': p, 'tMs': window_start_ms + ms} for s, p, ms in ctc_greedy(lp, phonemes())],
+    }
+
+
+class VoiceGate:
+    """Decides, per hop, whether the model must run (the Swift VoiceGate in ReciteListener.swift mirrors this)."""
+
+    def __init__(self):
+        self.frame = VOICE_FRAME_MS * SAMPLE_RATE // 1000
+        self.keep = int(VOICE_FLOOR_S * 1000 / VOICE_FRAME_MS)
+        self.recent = []          # frame RMS of the last VOICE_FLOOR_S
+        self.scanned = 0          # samples measured so far
+        self.last_voice_end = None
+        self.last_run_end = None
+
+    def scan(self, samples, total):
+        """Measure every whole frame in samples[self.scanned:total]."""
+        while self.scanned + self.frame <= total:
+            x = np.asarray(samples[self.scanned:self.scanned + self.frame], np.float64)
+            rms = float(np.sqrt(np.mean(x * x)))
+            self.recent.append(rms)
+            if len(self.recent) > self.keep:
+                self.recent.pop(0)
+            self.scanned += self.frame
+            if rms >= max(SILENCE_RMS, VOICE_RATIO * min(self.recent)):
+                self.last_voice_end = self.scanned
+
+    def should_run(self, end):
+        """Whether the window ending at sample `end` needs the model."""
+        if self.scanned < VOICE_WARMUP_S * SAMPLE_RATE or self.last_run_end is None:
+            return True
+        if self.last_voice_end is None:
+            return False
+        return self.last_voice_end + SETTLE_MS * SAMPLE_RATE // 1000 > self.last_run_end
+
+    def ran(self, end):
+        self.last_run_end = end
+
+
+def carry(last, window_start_ms, window_end_ms):
+    """The last run's symbols that are still inside the new window, on the new window (no model run)."""
+    return {
+        'windowStartMs': window_start_ms,
+        'windowEndMs': window_end_ms,
+        'emittedMs': window_end_ms,
+        'symbols': [x for x in last['symbols'] if x['tMs'] >= window_start_ms],
     }

@@ -1,4 +1,4 @@
-// The microphone side of the listener. AVAudioEngine's input (a sink node, ~10 ms buffers; a tap as fallback) is converted to 16 kHz mono Float32 into a 4 s ring
+// The microphone side of the listener. AVAudioEngine's input (a sink node, ~20 ms buffers; a tap as fallback) is converted to 16 kHz mono Float32 into a 4 s ring
 // buffer; every 250 ms a timer takes the last <= 2.5 s and, unless it is under 1 s or silent, runs it through the
 // model on a serial queue (a tick is skipped while the previous one is still running). Each window becomes one
 // SymbolEvent on a sample-count clock: ms of audio since listening started, as tools/recite/make_fixtures.py.
@@ -17,6 +17,7 @@ enum StopReason: String {
   case interrupted
   case audio
   case model
+  case quiet  // no voice for quietStopNs: listening ends by itself to save battery
 }
 
 /// The last 4 s of 16 kHz audio and the count of samples since listening started (the event clock).
@@ -167,6 +168,49 @@ private struct SavedAudioSession {
   let options: AVAudioSession.CategoryOptions
 }
 
+/// Whether a hop needs the model: pipeline.py VoiceGate, frame for frame. A 20 ms frame is voice when it is above
+/// SILENCE_RMS and VOICE_RATIO times the quietest frame of the last 5 s (the room's own noise). After the last voice,
+/// the model runs on until a window has ended SETTLE_MS later, so the words' ends are heard; then hops reuse the last
+/// run's symbols until there is new voice. Only workQueue touches it.
+private struct VoiceGate {
+  private var recent = [Double](repeating: 0, count: ReciteModel.voiceFloorFrames)
+  private var recentCount = 0
+  private var recentNext = 0
+  private(set) var scanned = 0
+  private(set) var lastVoiceEnd: Int?
+  private var lastRunEnd: Int?
+
+  /// Measures every whole frame in [scanned, end); `window` holds the samples [windowStart, end).
+  mutating func scan(_ window: UnsafePointer<Float>, windowStart: Int, end: Int) {
+    let frame = ReciteModel.voiceFrameSamples
+    if scanned < windowStart { scanned = windowStart }  // fell behind the ring (a long stall): measure what is left
+    while scanned + frame <= end {
+      var sum = 0.0
+      let base = window + (scanned - windowStart)
+      for i in 0..<frame {
+        let v = Double(base[i])
+        sum += v * v
+      }
+      let rms = (sum / Double(frame)).squareRoot()
+      recent[recentNext] = rms
+      recentNext = (recentNext + 1) % recent.count
+      recentCount = min(recentCount + 1, recent.count)
+      scanned += frame
+      var floor = Double.infinity
+      for i in 0..<recentCount { floor = min(floor, recent[i]) }
+      if rms >= max(ReciteModel.silenceRms, ReciteModel.voiceRatio * floor) { lastVoiceEnd = scanned }
+    }
+  }
+
+  func shouldRun() -> Bool {
+    guard scanned >= ReciteModel.voiceWarmupSamples, let lastRunEnd else { return true }
+    guard let lastVoiceEnd else { return false }
+    return lastVoiceEnd + ReciteModel.settleSamples > lastRunEnd
+  }
+
+  mutating func ran(end: Int) { lastRunEnd = end }
+}
+
 final class ReciteListener {
   /// Every analysed window, as a SymbolEvent dictionary.
   var onSymbols: (([String: Any]) -> Void)?
@@ -177,6 +221,12 @@ final class ReciteListener {
   private static let msPerSample = 1000.0 / Double(ReciteModel.sampleRate)
   /// No audio for this long while listening means the input died without telling us.
   private static let stallNs: UInt64 = 1_000_000_000
+  private static let zeros = [Float](repeating: 0, count: 4096)
+  /// After a correction finishes playing, the microphone stays muted this much longer (the room's echo).
+  private static let muteTailNs: UInt64 = 300_000_000
+
+  /// No voice for this long: listening stops by itself (StopReason.quiet), so a forgotten microphone does not run on.
+  private static let quietStopSamples = 30 * ReciteModel.sampleRate
 
   /// start() runs here (JariyaReciteModule puts its AsyncFunction on this queue), and so does every halt, so starts
   /// and stops happen strictly in call order and never on the JS thread.
@@ -190,6 +240,16 @@ final class ReciteListener {
   // Touched only on workQueue.
   private var model: ReciteModel?
   private var padded: [Float] = []
+  /// workQueue only. Reset with every session (`gateSession`), so a new session never reuses the last one's floor.
+  private var gate = VoiceGate()
+  /// Uptime (ns) before which captured audio is replaced by silence: a correction is playing. Read on the audio
+  /// thread without a lock (a stale read only mutes or unmutes one ~20 ms buffer late).
+  private var muteUntilNs: UInt64 = 0
+  /// Main queue only: the correction being played, kept alive until it ends.
+  private var correction: AVAudioPlayer?
+  private var gateSession = -1
+  /// The last model run's symbols on the event clock (ms), carried onto hops that skip the model.
+  private var lastSymbols: [(s: String, p: Double, tMs: Double)]?
 
   // Guarded by `state`.
   private var listening = false
@@ -295,8 +355,9 @@ final class ReciteListener {
     savedSession = SavedAudioSession(category: session.category, mode: session.mode, options: session.categoryOptions)
     do {
       try session.setCategory(.playAndRecord, mode: .default, options: [.defaultToSpeaker])
-      // Small hardware buffers so audio reaches the ring every ~10 ms rather than in 100 ms tap chunks. A hint only.
-      try? session.setPreferredIOBufferDuration(0.01)
+      // Small hardware buffers so audio reaches the ring every ~20 ms rather than in 100 ms tap chunks (20 rather than
+      // 10 ms halves the wake-ups for ~5 ms of latency). A hint only.
+      try? session.setPreferredIOBufferDuration(0.02)
       try session.setActive(true)
     } catch {
       halt(generation: nil)
@@ -342,6 +403,37 @@ final class ReciteListener {
 
   /// Any thread, returns at once (the JS thread calls it). The halt runs on controlQueue after any start already
   /// queued, which sees the pending stop and does not leave the microphone on.
+  /// Plays a word's recording (a reciter correcting the learner) through the listening audio session, with the
+  /// microphone muted for its length plus muteTailNs. `done(true)` once it has played, `done(false)` if it could not
+  /// (not listening, download or decode failed). Never throws.
+  func playCorrection(_ url: URL, _ done: @escaping (Bool) -> Void) {
+    let task = URLSession.shared.dataTask(with: url) { [weak self] data, response, _ in
+      let okStatus = (response as? HTTPURLResponse).map { (200..<300).contains($0.statusCode) } ?? true
+      DispatchQueue.main.async {
+        guard let self, let data, okStatus, self.isListening,
+              let player = try? AVAudioPlayer(data: data), player.duration > 0 else {
+          done(false)
+          return
+        }
+        self.correction?.stop()
+        self.correction = player
+        let lengthNs = UInt64(player.duration * 1e9)
+        self.muteUntilNs = DispatchTime.now().uptimeNanoseconds + lengthNs + Self.muteTailNs
+        guard player.play() else {
+          self.muteUntilNs = 0
+          self.correction = nil
+          done(false)
+          return
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + player.duration) { [weak self] in
+          if self?.correction === player { self?.correction = nil }
+          done(true)
+        }
+      }
+    }
+    task.resume()
+  }
+
   func stop() {
     state.lock()
     pendingStops += 1
@@ -387,6 +479,11 @@ final class ReciteListener {
     state.unlock()
 
     ring.reset(session: nil)
+    muteUntilNs = 0
+    DispatchQueue.main.async { [weak self] in
+      self?.correction?.stop()
+      self?.correction = nil
+    }
     timer?.cancel()
     timer = nil
     for o in observers { NotificationCenter.default.removeObserver(o) }
@@ -401,6 +498,8 @@ final class ReciteListener {
     ring.reset(session: nil)  // again, after the tap is gone
     workQueue.async {
       for i in 0..<self.padded.count { self.padded[i] = 0 }
+      self.gate = VoiceGate()
+      self.lastSymbols = nil
     }
 
     if let saved = savedSession {
@@ -436,7 +535,7 @@ final class ReciteListener {
     tapConverter = tap
     ring.reset(session: gen)
 
-    // A sink node gets every hardware buffer (~10 ms) as it is captured; a tap delivers 100 ms or more at a time,
+    // A sink node gets every hardware buffer (~20 ms) as it is captured; a tap delivers 100 ms or more at a time,
     // which made every word light up later. The tap stays as the fallback should the sink not start.
     let sink = AVAudioSinkNode { [weak self] timestamp, frameCount, bufferList -> OSStatus in
       guard let self, frameCount > 0,
@@ -506,8 +605,22 @@ final class ReciteListener {
   /// On the audio tap's thread: convert to 16 kHz mono and keep it in the ring, only while session `gen` listens.
   private func receive(_ buffer: AVAudioPCMBuffer, capturedNs: UInt64, converter: TapConverter, generation gen: Int) {
     guard buffer.frameLength > 0, isCurrent(gen) else { return }
+    let muted = capturedNs < muteUntilNs
     let ok = converter.convert(buffer) { samples, count in
-      ring.append(samples, count: count, capturedNs: capturedNs, session: gen)
+      if muted {
+        // The reciter is playing through the speaker: the ring gets silence, so the playback is never heard as the
+        // learner saying the word. The clock still moves on.
+        Self.zeros.withUnsafeBufferPointer { zeros in
+          var left = count
+          while left > 0 {
+            let n = min(left, zeros.count)
+            ring.append(zeros.baseAddress!, count: n, capturedNs: capturedNs, session: gen)
+            left -= n
+          }
+        }
+      } else {
+        ring.append(samples, count: count, capturedNs: capturedNs, session: gen)
+      }
     }
     if !ok { stopped(.audio, generation: gen) }
   }
@@ -563,9 +676,14 @@ final class ReciteListener {
     let tickStart = DispatchTime.now().uptimeNanoseconds
     #endif
     guard let model else { return }
+    if gateSession != gen {
+      gate = VoiceGate()
+      lastSymbols = nil
+      gateSession = gen
+    }
     let status = ring.status()
     let total = status.total
-    guard total >= ReciteModel.minWindowSamples else { return }
+    guard total > 0 else { return }
     let count = min(total, ReciteModel.windowSamples)
     let start = total - count
     let lead = ReciteModel.lead
@@ -577,12 +695,31 @@ final class ReciteListener {
     let copied = padded.withUnsafeMutableBufferPointer { ring.copy(start: start, count: count, into: $0.baseAddress! + lead) }
     guard copied else { return }
 
+    padded.withUnsafeBufferPointer { gate.scan($0.baseAddress! + lead, windowStart: start, end: total) }
+    if total - (gate.lastVoiceEnd ?? 0) > Self.quietStopSamples {
+      stopped(.quiet, generation: gen)
+      return
+    }
+    guard total >= ReciteModel.minWindowSamples else { return }
+
     var sum = 0.0
     for i in lead..<(lead + count) {
       let v = Double(padded[i])
       sum += v * v
     }
     guard (sum / Double(count)).squareRoot() >= ReciteModel.silenceRms else { return }
+
+    // Sample clock, as pipeline.py run_window: start // 16 ms, end = start + len / 16.
+    let windowStartMs = Double(start / (ReciteModel.sampleRate / 1000))
+    let windowEndMs = windowStartMs + Double(count) * Self.msPerSample
+
+    // No new voice since the last run had settled: that run's symbols still inside this window go out again, on this
+    // window (pipeline.py carry), so the tracker's stable bound moves on without the model.
+    if let last = lastSymbols, !gate.shouldRun() {
+      emit(gen, windowStartMs: windowStartMs, windowEndMs: windowEndMs,
+           symbols: last.filter { $0.tMs >= windowStartMs }.map { ["s": $0.s, "p": $0.p, "tMs": $0.tMs] as [String: Any] })
+      return
+    }
 
     let decoded: DecodedWindow
     do {
@@ -595,33 +732,36 @@ final class ReciteListener {
       return
     }
 
-    // Sample clock, as pipeline.py run_window: start // 16 ms, end = start + len / 16.
-    let windowStartMs = Double(start / (ReciteModel.sampleRate / 1000))
-    let windowEndMs = windowStartMs + Double(count) * Self.msPerSample
-    let symbols: [[String: Any]] = decoded.symbols.map {
-      ["s": $0.symbol, "p": Double($0.p), "tMs": windowStartMs + $0.ms]
-    }
-    // emittedMs: wall time since the same start, so emittedMs - windowEndMs is buffering plus decode lag.
-    // Both clocks start at the first captured sample, so the difference is the true capture-to-event lag.
-    guard isCurrent(gen) else { return }
-    let origin = ring.originNs()
-    let emittedMs = Double(DispatchTime.now().uptimeNanoseconds &- origin) / 1e6
+    gate.ran(end: total)
+    let run = decoded.symbols.map { (s: $0.symbol, p: Double($0.p), tMs: windowStartMs + $0.ms) }
+    lastSymbols = run
+    let emittedMs = emit(gen, windowStartMs: windowStartMs, windowEndMs: windowEndMs,
+                         symbols: run.map { ["s": $0.s, "p": $0.p, "tMs": $0.tMs] as [String: Any] })
+
+    #if DEBUG
+    let now = DispatchTime.now().uptimeNanoseconds
+    let tickMs = Double(now - tickStart) / 1e6
+    let sinceLastAudioMs = Double(now &- status.lastAppend) / 1e6
+    let behindMs = (emittedMs ?? windowEndMs) - windowEndMs
+    NSLog("[JariyaRecite] tick mel=%.1fms ort=%.1fms ctc=%.2fms total=%.1fms lastAudio=%.1fms behind=%.1fms samples=%ld",
+          decoded.melMs, decoded.ortMs, decoded.ctcMs, tickMs, sinceLastAudioMs, behindMs, count + 2 * lead)
+    #endif
+  }
+
+  /// Sends one SymbolEvent; returns its emittedMs, or nil when session `gen` has stopped meanwhile.
+  /// emittedMs: wall time since the first captured sample, the same origin as the sample clock, so
+  /// emittedMs - windowEndMs is the true capture-to-event lag.
+  @discardableResult
+  private func emit(_ gen: Int, windowStartMs: Double, windowEndMs: Double, symbols: [[String: Any]]) -> Double? {
+    guard isCurrent(gen) else { return nil }
+    let emittedMs = Double(DispatchTime.now().uptimeNanoseconds &- ring.originNs()) / 1e6
     onSymbols?([
       "windowStartMs": windowStartMs,
       "windowEndMs": windowEndMs,
       "emittedMs": emittedMs,
       "symbols": symbols,
     ])
-
-    #if DEBUG
-    let now = DispatchTime.now().uptimeNanoseconds
-    let tickMs = Double(now - tickStart) / 1e6
-    let sinceLastAudioMs = Double(now &- status.lastAppend) / 1e6
-    let behindMs = emittedMs - windowEndMs
-    NSLog("[JariyaRecite] tick mel=%.1fms ort=%.1fms ctc=%.2fms total=%.1fms lastAudio=%.1fms behind=%.1fms samples=%ld",
-          decoded.melMs, decoded.ortMs, decoded.ctcMs, tickMs, sinceLastAudioMs, behindMs, count + 2 * lead)
-    #endif
+    return emittedMs
   }
 
-  /// The event clock's origin while session `gen` is still listening; nil once it has stopped.
 }

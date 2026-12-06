@@ -98,6 +98,19 @@ describe.each([
     expect(screen.queryByText(texts[3]!)).toBeNull();
   });
 
+  it('a word being corrected is shown, boxed, and named as said for the learner', async () => {
+    await open(view(['said', 'correcting', 'hidden', 'hidden']));
+    expect(screen.getByLabelText(`${texts[1]}, ${copy.reciteCorrectWord(2)}`)).toBeTruthy();
+    expect(screen.getByText(texts[1]!)).toBeTruthy();
+    expect(StyleSheet.flatten(screen.getByTestId('recite-correcting').props.style).borderWidth).toBe(2);
+    expect(screen.queryByText(texts[2]!)).toBeNull();
+  });
+
+  it('a long quiet spell says listening stopped to save battery', async () => {
+    await open(view(['said', 'current', 'hidden', 'hidden'], { stopNote: 'quiet' }));
+    expect(screen.getByText(copy.reciteStopQuiet)).toBeTruthy();
+  });
+
   it('a retry word shows amber with the try-again label', async () => {
     await open(view(['said', 'retry', 'hidden', 'hidden']));
     const word = screen.getByLabelText(copy.reciteRetryWord(2));

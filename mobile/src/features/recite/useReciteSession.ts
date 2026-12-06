@@ -5,6 +5,7 @@ import {
   micPermission,
   onStopped,
   onSymbols,
+  playCorrection,
   requestMic,
   startListening,
   stopListening,
@@ -20,10 +21,13 @@ import type { RecitePassage } from './useRecitePassage';
  * app, headphones connecting), the audio or the model failed, or the start itself failed. The reason only, never
  * anything heard.
  */
-export type ReciteStopNote = 'interrupted' | 'audio' | 'model' | 'start-failed';
+export type ReciteStopNote = 'interrupted' | 'audio' | 'model' | 'quiet' | 'start-failed';
 
-/** `retry`: the word to say next went amber (a confirmed mistake or skip) and waits to be said right. */
-export type ReciteWordState = 'hidden' | 'current' | 'retry' | 'said' | 'helped';
+/**
+ * `retry`: the word to say next went amber (a confirmed mistake or skip) and waits to be said right.
+ * `correcting`: after CORRECT_AFTER_TRIES wrong tries the word is shown and recited for the learner, who says it next.
+ */
+export type ReciteWordState = 'hidden' | 'current' | 'retry' | 'correcting' | 'said' | 'helped';
 
 export interface ReciteView {
   support: 'checking' | 'ready' | 'unavailable' | 'denied';
@@ -124,6 +128,7 @@ function wordState(snap: TrackerSnapshot | null, i: number): ReciteWordState {
   const cursor = snap?.cursor ?? 0;
   if (i < cursor) return snap!.states[i] === 'helped' ? 'helped' : 'said';
   if (i > cursor) return 'hidden';
+  if (snap?.correcting) return 'correcting';
   return snap?.retry ? 'retry' : 'current';
 }
 
@@ -144,6 +149,8 @@ interface Live {
   /** The snapshot last shown. */
   shown: TrackerSnapshot | null;
   latencies: number[];
+  /** The word index whose correction has been played, so each word is recited for the learner once. */
+  corrected: number;
 }
 
 /**
@@ -193,8 +200,14 @@ export function useReciteSession(passage: RecitePassage | null, active = true): 
     lastEndMs: null,
     shown: null,
     latencies: [],
+    corrected: -1,
   });
   const passageRef = useRef(passage);
+  // Each word's recitation, by tracker index, for the correction after the third wrong try.
+  const audioUrls = useRef<(string | null)[]>([]);
+  useEffect(() => {
+    audioUrls.current = (passage?.ayat ?? []).flatMap((a) => a.words.map((w) => w.audioUrl));
+  }, [passage]);
 
   /** Lets go of the microphone at once; a start still on its way is stopped natively right after it. */
   const letGo = useCallback(() => {
@@ -216,6 +229,7 @@ export function useReciteSession(passage: RecitePassage | null, active = true): 
     l.offsetMs = 0;
     l.lastEndMs = null;
     l.latencies = [];
+    l.corrected = -1;
     show(l.tracker?.snapshot() ?? null);
   }, [show]);
 
@@ -281,7 +295,13 @@ export function useReciteSession(passage: RecitePassage | null, active = true): 
             console.log(`[recite] word latency p90 ${p90(l.latencies.slice(-LATENCY_BATCH))} ms`);
           }
         }
-        if (next.cursor !== before?.cursor || next.retry !== before.retry) show(next);
+        if (next.correcting && l.corrected !== next.cursor) {
+          // Third wrong try: the reciter says the word (the microphone is muted natively while it plays).
+          l.corrected = next.cursor;
+          const url = audioUrls.current[next.cursor];
+          if (url) void playCorrection(url);
+        }
+        if (next.cursor !== before?.cursor || next.retry !== before.retry || next.correcting !== before.correcting) show(next);
         else l.shown = next;
         if (next.cursor >= next.states.length) {
           letGo();

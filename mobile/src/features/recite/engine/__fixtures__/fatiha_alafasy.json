@@ -191,9 +191,9 @@
 {"windowStartMs":45750,"windowEndMs":48250,"emittedMs":48250,"symbols":[{"s":"ق","p":0.931,"tMs":45760},{"s":"ُ","p":1.0,"tMs":45780},{"s":"ل","p":1.0,"tMs":45980},{"s":"ِ","p":0.957,"tMs":46000},{"s":"ۦ","p":0.996,"tMs":46100},{"s":"ۦ","p":0.945,"tMs":46180},{"s":"ۦ","p":0.728,"tMs":46380},{"s":"ن","p":0.986,"tMs":48020}]},
 {"windowStartMs":46000,"windowEndMs":48500,"emittedMs":48500,"symbols":[{"s":"ِ","p":0.998,"tMs":46030},{"s":"ۦ","p":0.957,"tMs":46110},{"s":"ۦ","p":0.854,"tMs":46230},{"s":"ۦ","p":0.727,"tMs":46330},{"s":"ۦ","p":0.51,"tMs":46530},{"s":"م","p":0.509,"tMs":48030}]},
 {"windowStartMs":46250,"windowEndMs":48750,"emittedMs":48750,"symbols":[{"s":"ِ","p":0.997,"tMs":46280},{"s":"ۦ","p":0.573,"tMs":46320},{"s":"ۦ","p":0.829,"tMs":46460},{"s":"ۦ","p":0.707,"tMs":46580},{"s":"ۦ","p":0.587,"tMs":46740},{"s":"ن","p":0.949,"tMs":48020}]},
-{"windowStartMs":46500,"windowEndMs":49000,"emittedMs":49000,"symbols":[{"s":"ِ","p":0.999,"tMs":46530},{"s":"ۦ","p":0.609,"tMs":46590},{"s":"ۦ","p":0.906,"tMs":46730},{"s":"ۦ","p":0.526,"tMs":46810},{"s":"ن","p":0.924,"tMs":48030}]},
-{"windowStartMs":46750,"windowEndMs":49250,"emittedMs":49250,"symbols":[{"s":"ِ","p":0.999,"tMs":46780},{"s":"ۦ","p":0.968,"tMs":46840},{"s":"ۦ","p":0.65,"tMs":46960},{"s":"ۦ","p":0.577,"tMs":47060},{"s":"ن","p":0.886,"tMs":48020}]},
-{"windowStartMs":47000,"windowEndMs":49500,"emittedMs":49500,"symbols":[{"s":"ِ","p":0.996,"tMs":47030},{"s":"ۦ","p":0.778,"tMs":47090},{"s":"م","p":0.793,"tMs":48030}]},
-{"windowStartMs":47250,"windowEndMs":49750,"emittedMs":49750,"symbols":[{"s":"ِ","p":0.996,"tMs":47280},{"s":"ۦ","p":0.624,"tMs":47340}]},
-{"windowStartMs":47500,"windowEndMs":50000,"emittedMs":50000,"symbols":[{"s":"ِ","p":0.992,"tMs":47530},{"s":"ۦ","p":0.981,"tMs":47610},{"s":"ن","p":0.568,"tMs":48030}]}
+{"windowStartMs":46500,"windowEndMs":49000,"emittedMs":49000,"symbols":[{"s":"ۦ","p":0.707,"tMs":46580},{"s":"ۦ","p":0.587,"tMs":46740},{"s":"ن","p":0.949,"tMs":48020}]},
+{"windowStartMs":46750,"windowEndMs":49250,"emittedMs":49250,"symbols":[{"s":"ن","p":0.949,"tMs":48020}]},
+{"windowStartMs":47000,"windowEndMs":49500,"emittedMs":49500,"symbols":[{"s":"ن","p":0.949,"tMs":48020}]},
+{"windowStartMs":47250,"windowEndMs":49750,"emittedMs":49750,"symbols":[{"s":"ن","p":0.949,"tMs":48020}]},
+{"windowStartMs":47500,"windowEndMs":50000,"emittedMs":50000,"symbols":[{"s":"ن","p":0.949,"tMs":48020}]}
 ],"expect":{"said":"all","retry":[],"slips":[]}}

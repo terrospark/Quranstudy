@@ -50,6 +50,11 @@ export const IBTIDA_BACK = 12;
  * Why: the brief's value; one push alone may be a word still being said. */
 export const RETRY_CONFIRM_EVENTS = 2;
 
+/** Wrong tries at one word after which the reciter says it (the word is shown and its recording plays).
+ * A try is a wrong attempt begun at least PAUSE_MS after the previous one ended: one long stumble is one try.
+ * Why: the user's choice; gentle for new memorisation. The learner still says the word after hearing it. */
+export const CORRECT_AFTER_TRIES = 3;
+
 /**
  * Symbols whose repeats are collapsed to one on both sides before matching (approved rule R11):
  * the long-vowel/madd symbols and the short vowels.
