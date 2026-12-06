@@ -3,16 +3,19 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, ActivityIndicator, Platform, StyleSheet, Text, View, useWindowDimensions, type GestureResponderEvent } from 'react-native';
 import Animated, { FlipInYLeft } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useVersesByPage } from '../../api/queries';
+import { useQuery } from '@tanstack/react-query';
+import { versesByPageQuery } from '../../api/queries';
+import { queryClient } from '../../api/queryClient';
 import { copy } from '../../copy';
 import { getMushafStyle } from '../reader/mushafStyles';
-import { useQcfPageFont } from '../reader/qcfFont';
+import { ensureQcfFont, useQcfPageFont } from '../reader/qcfFont';
+import { ErrorCard } from '../../ui/ErrorCard';
 import { useReaderSettings } from '../reader/readerSettings';
 import { useA11y } from '../../ui/a11y';
 import { ActionButton } from '../../ui/primitives/ActionButton';
 import { ReciteControls, type DockAyah } from './controls/ReciteControls';
 import { RecitePage } from './page/RecitePage';
-import { recitePageModel } from './page/recitePageModel';
+import { passagePages, recitePageModel, type PageModel } from './page/recitePageModel';
 import { ReciteThread } from './page/ReciteThread';
 import { reciteBlocked, openPhoneSettings } from './ReciteWords';
 import { marksOf, replayDelays } from './reciteMarks';
@@ -58,53 +61,93 @@ export function ReciteScreen({ passage }: { passage: RecitePassage }) {
   const style = getMushafStyle(useReaderSettings((s) => s.mushafStyle));
   const accent = style.medallion;
 
-  // The page holding the word to say next (the last page once finished).
+  const blocked = reciteBlocked(view.support);
   const firstPage = passage.ayat[0]?.words[0]?.page ?? 1;
   const allWords = useMemo(() => passage.ayat.flatMap((a) => a.words), [passage]);
   const ayahStarts = useMemo(() => ayahStartsOf(passage), [passage]);
-  const page = allWords[Math.min(view.said, allWords.length - 1)]?.page ?? firstPage;
-  const { data: verses } = useVersesByPage(page);
-  const family = useQcfPageFont(page, true);
-  const model = useMemo(() => (verses ? recitePageModel(verses, page, passage) : null), [verses, page, passage]);
-
-  const marks = useMemo(() => marksOf(view.words), [view.words]);
-  const status = reciteStatusLine(view, view.words, marks);
-  const canPeek = canPeekAt(view, view.words);
-
-  // Peek: hold to see the next word faintly; letting go counts it as help.
-  const [peeking, setPeeking] = useState(false);
-  const onPeekIn = useCallback((_e: GestureResponderEvent) => setPeeking(true), []);
-  const { peek } = view;
-  const onPeekOut = useCallback(
-    (_e: GestureResponderEvent) => {
-      setPeeking(false);
-      peek();
-    },
-    [peek],
-  );
 
   // A thread mark points at its word on the page.
   const [pulse, setPulse] = useState<{ index: number; n: number } | null>(null);
   const onFocusMark = useCallback((index: number) => setPulse((p) => ({ index, n: (p?.n ?? 0) + 1 })), []);
 
-  // Replay: one timer chain; one cell redraws per step.
+  // Replay walks the words again; one timer chain, one cell redraws per step.
   const [replayAt, setReplayAt] = useState<number | null>(null);
+
+  // The page shown holds the word being replayed, else the mark just pressed, else the word to say next.
+  const at = replayAt ?? (view.complete ? pulse?.index : undefined) ?? view.said;
+  const page = allWords[Math.min(at, allWords.length - 1)]?.page ?? firstPage;
+
+  // Every page of the passage is fetched (and its font loaded) up front, so turning the page never waits.
+  useEffect(() => {
+    if (blocked) return;
+    for (const p of passagePages(passage)) {
+      void queryClient.prefetchQuery(versesByPageQuery(p)).catch(() => undefined);
+      void ensureQcfFont(p);
+    }
+  }, [passage, blocked]);
+  const verses = useQuery({ ...versesByPageQuery(page), enabled: !blocked });
+  const family = useQcfPageFont(page, !blocked);
+  const fresh = useMemo(() => (verses.data ? recitePageModel(verses.data, page, passage) : null), [verses.data, page, passage]);
+  // Until the next page is ready, the last one stays (no spinner mid-recitation).
+  const [kept, setKept] = useState<PageModel | null>(fresh);
+  if (fresh && fresh !== kept) setKept(fresh);
+  const model = fresh ?? kept;
+
+  const marks = useMemo(() => marksOf(view.words), [view.words]);
+  const status = reciteStatusLine(view, view.words, marks);
+  const canPeek = canPeekAt(view, view.words);
+
+  // Peek: hold to see the next word faintly; letting go counts it as help. A peek belongs to the word it
+  // started on: if the learner says that word mid-hold, the peek ends and nothing is counted.
+  const said = useRef(view.said);
+  useEffect(() => {
+    said.current = view.said;
+  }, [view.said]);
+  const peekFrom = useRef<number | null>(null);
+  const [peekAt, setPeekAt] = useState<number | null>(null);
+  const peeking = canPeek && peekAt === view.said;
+  const onPeekIn = useCallback((_e: GestureResponderEvent) => {
+    peekFrom.current = said.current;
+    setPeekAt(said.current);
+  }, []);
+  const { peek } = view;
+  const onPeekOut = useCallback(
+    (_e: GestureResponderEvent) => {
+      const from = peekFrom.current;
+      peekFrom.current = null;
+      setPeekAt(null);
+      if (from !== null && from === said.current) peek();
+    },
+    [peek],
+  );
+
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const stopReplay = useCallback(() => {
     if (timer.current) clearTimeout(timer.current);
     timer.current = null;
   }, []);
   useEffect(() => stopReplay, [stopReplay]);
+  // Leaving mid-replay ends it, so coming back shows the finished page and its Watch button.
+  const [wasFocused, setWasFocused] = useState(focused);
+  if (wasFocused !== focused) {
+    setWasFocused(focused);
+    if (!focused) setReplayAt(null);
+  }
   useEffect(() => {
     if (!focused) stopReplay();
   }, [focused, stopReplay]);
-  const { words } = view;
+  // The replay reads the words when it starts, so the Watch button keeps one identity per session.
+  const words = useRef(view.words);
+  useEffect(() => {
+    words.current = view.words;
+  }, [view.words]);
   const onWatch = useCallback(() => {
     stopReplay();
-    const delays = replayDelays(words);
+    const all = words.current;
+    const delays = replayDelays(all);
     const step = (i: number) => {
       setReplayAt(i);
-      if (i >= words.length) {
+      if (i >= all.length) {
         timer.current = null;
         setReplayAt(null);
         return;
@@ -112,7 +155,7 @@ export function ReciteScreen({ passage }: { passage: RecitePassage }) {
       timer.current = setTimeout(() => step(i + 1), delays[i]);
     };
     step(0);
-  }, [words, stopReplay]);
+  }, [stopReplay]);
   const shownWords = useMemo(() => (replayAt === null ? view.words : replayWords(view.words, replayAt)), [view.words, replayAt]);
 
   // Save today's result once, when the passage is finished.
@@ -124,31 +167,39 @@ export function ReciteScreen({ passage }: { passage: RecitePassage }) {
     save({ passageId: passageIdOf(passage), marks, total: view.total, ayahStarts });
   }, [view.complete, view.total, marks, passage, ayahStarts, save]);
 
-  // VoiceOver reads the live region on Android; on iOS the status is announced.
+  // On iOS the status is announced. While the microphone is open, only a stumble is spoken (anything more
+  // would talk over the recitation and be heard by the listener).
+  const stuck = view.words.some((w) => w.state === 'retry' || w.state === 'correcting');
+  const spoken = blocked ?? (view.listening && !stuck ? null : status);
   useEffect(() => {
-    if (Platform.OS === 'ios' && focused) AccessibilityInfo.announceForAccessibility(status);
-  }, [status, focused]);
+    if (Platform.OS === 'ios' && focused && spoken) AccessibilityInfo.announceForAccessibility(spoken);
+  }, [spoken, focused]);
 
   const { toggle, restart, complete } = view;
   const onStar = useCallback(() => {
     stopReplay();
     setReplayAt(null);
+    setPulse(null);
+    setPeekAt(null);
     if (complete) {
       saved.current = false;
       restart();
     } else toggle();
   }, [complete, restart, toggle, stopReplay]);
   const onClose = useCallback(() => router.back(), []);
+  const onReview = useCallback(() => router.replace('/review'), []);
   const onStyle = useCallback(() => router.push('/mushaf-style'), []);
 
+  // The ayah holding the next word (ayat.length once all are said): the dock changes only when it does.
+  const ayahAt = view.said >= view.total ? passage.ayat.length : ayahStarts.findLastIndex((s) => view.said >= s);
   const dock = useMemo(
     (): DockAyah[] =>
-      passage.ayat.map((a, i) => {
-        const start = ayahStarts[i]!;
-        const state = view.said >= start + a.words.length ? 'done' : view.said >= start ? 'current' : 'todo';
-        return { key: a.verseKey, label: arabicNumber(a.number), state };
-      }),
-    [passage, ayahStarts, view.said],
+      passage.ayat.map((a, i) => ({
+        key: a.verseKey,
+        label: arabicNumber(a.number),
+        state: i < ayahAt ? 'done' : i === ayahAt ? 'current' : 'todo',
+      })),
+    [passage, ayahAt],
   );
 
   const recitedText = useMemo(
@@ -162,20 +213,23 @@ export function ReciteScreen({ passage }: { passage: RecitePassage }) {
 
   const pageW = Math.min(winW - 20, 560);
   const pageH = winH - insets.top - insets.bottom - TOP_CHROME - BOTTOM_CHROME - (view.complete ? THREAD_HEIGHT : 0);
-  const blocked = reciteBlocked(view.support);
 
   return (
     <View testID="recite-screen" style={[styles.root, { backgroundColor: style.page }]}>
       <View style={{ height: insets.top + TOP_CHROME }} />
-      {view.support === 'checking' || !model ? (
-        <View accessible accessibilityRole="progressbar" accessibilityLabel={copy.grammarLoading} style={styles.center}>
-          <ActivityIndicator color={style.muted} />
-        </View>
-      ) : blocked ? (
+      {blocked ? (
         <View style={[styles.center, styles.blocked]}>
           <Text style={[styles.blockedText, { color: style.ink }]}>{blocked}</Text>
           {view.support === 'denied' ? <ActionButton label={copy.reciteOpenSettings} variant="filled" icon="settings" onPress={openPhoneSettings} /> : null}
-          <ActionButton label={copy.nextUpReviewCta} variant="tinted" onPress={onClose} />
+          <ActionButton label={copy.nextUpReviewCta} variant="tinted" onPress={onReview} />
+        </View>
+      ) : !model && verses.isError ? (
+        <View style={[styles.center, styles.blocked]}>
+          <ErrorCard error={verses.error} onRetry={() => void verses.refetch()} />
+        </View>
+      ) : view.support === 'checking' || !model ? (
+        <View accessible accessibilityRole="progressbar" accessibilityLabel={copy.grammarLoading} style={styles.center}>
+          <ActivityIndicator color={style.muted} />
         </View>
       ) : (
         <View style={styles.center}>
@@ -190,7 +244,7 @@ export function ReciteScreen({ passage }: { passage: RecitePassage }) {
               height={Math.max(pageH, 240)}
               tries={view.tries}
               peeking={peeking}
-              gild={replayAt === null}
+              gild
               pulse={pulse}
               header={passage.surahName}
               reduced={reduced}
@@ -219,6 +273,7 @@ export function ReciteScreen({ passage }: { passage: RecitePassage }) {
         listening={view.listening}
         finished={view.complete && replayAt === null}
         canPeek={canPeek && !blocked}
+        canStart={!blocked && model !== null}
         ayat={dock}
         ink={style.ink}
         accent={accent}

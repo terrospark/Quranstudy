@@ -413,6 +413,7 @@ export function useReciteSession(passage: RecitePassage | null, active = true): 
       if (l.gen === gen && l.phase !== 'listening') l.phase = 'idle';
     }
   }, [support, letGo]);
+  const toggleNow = useCallback(() => void toggle(), [toggle]);
 
   const peek = useCallback(() => {
     const t = live.current.tracker;
@@ -465,7 +466,7 @@ export function useReciteSession(passage: RecitePassage | null, active = true): 
     complete: total > 0 && said >= total,
     stopNote,
     tries: snap?.tries ?? 0,
-    toggle: () => void toggle(),
+    toggle: toggleNow,
     peek,
     restart,
   };

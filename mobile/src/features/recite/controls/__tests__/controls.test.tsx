@@ -12,6 +12,7 @@ const props = (over: Partial<ReciteControlsProps> = {}): ReciteControlsProps => 
   listening: true,
   finished: false,
   canPeek: false,
+  canStart: true,
   ayat: [
     { key: '2:8', label: '٨', state: 'done' },
     { key: '2:9', label: '٩', state: 'current' },

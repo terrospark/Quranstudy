@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { useVersesByPage } from '../../../api/queries';
+import { useQuery } from '@tanstack/react-query';
 import { copy } from '../../../copy';
 import { page3Passage, page3Verses } from '../../../test-utils/page3';
 import { REPLAY_MS } from '../reciteMarks';
@@ -9,9 +9,14 @@ import { ReciteScreen } from '../ReciteScreen';
 import { useRecitedToday } from '../recitedToday';
 import { useReciteSession, type ReciteView, type ReciteWordState } from '../useReciteSession';
 
-jest.mock('expo-router', () => ({ useIsFocused: jest.fn(() => true), router: { back: jest.fn(), push: jest.fn() } }));
-jest.mock('../../../api/queries', () => ({ useVersesByPage: jest.fn() }));
-jest.mock('../../reader/qcfFont', () => ({ useQcfPageFont: jest.fn(() => null) }));
+jest.mock('expo-router', () => ({
+  useIsFocused: jest.fn(() => true),
+  router: { back: jest.fn(), push: jest.fn(), replace: jest.fn() },
+}));
+jest.mock('@tanstack/react-query', () => ({ useQuery: jest.fn() }));
+jest.mock('../../../api/queries', () => ({ versesByPageQuery: (page: number) => ({ queryKey: ['verses', page] }) }));
+jest.mock('../../../api/queryClient', () => ({ queryClient: { prefetchQuery: jest.fn(() => Promise.resolve()) } }));
+jest.mock('../../reader/qcfFont', () => ({ useQcfPageFont: jest.fn(() => null), ensureQcfFont: jest.fn(() => Promise.resolve(true)) }));
 jest.mock('../useReciteSession', () => ({ useReciteSession: jest.fn() }));
 jest.mock('../../../haptics', () => ({ haptics: { select: jest.fn(), tick: jest.fn() } }));
 jest.mock('../../../ui/a11y', () => ({
@@ -58,7 +63,7 @@ const show = () =>
   );
 
 beforeEach(() => {
-  (useVersesByPage as jest.Mock).mockReturnValue({ data: page3Verses });
+  (useQuery as jest.Mock).mockReturnValue({ data: page3Verses, isError: false });
   useRecitedToday.setState({ last: null });
 });
 
@@ -131,4 +136,48 @@ it('when the microphone is denied, offers settings and review instead', async ()
   await show();
   expect(screen.getByRole('button', { name: copy.reciteOpenSettings })).toBeTruthy();
   expect(screen.queryByTestId('recite-page')).toBeNull();
+  // No star to tap when reciting is not possible; review opens the review screen.
+  expect(screen.queryByRole('button', { name: copy.reciteStart })).toBeNull();
+  await fireEvent.press(screen.getByRole('button', { name: copy.nextUpReviewCta }));
+  expect(router.replace).toHaveBeenCalledWith('/review');
+});
+
+it('when blocked, it shows the message even before the page has loaded', async () => {
+  (useQuery as jest.Mock).mockReturnValue({ data: undefined, isError: false });
+  (useReciteSession as jest.Mock).mockReturnValue(view(0, { support: 'unavailable' }));
+  await show();
+  expect(screen.queryByRole('progressbar')).toBeNull();
+  expect(screen.getByRole('button', { name: copy.nextUpReviewCta })).toBeTruthy();
+});
+
+it('keeps the last page on screen while the next page loads', async () => {
+  (useReciteSession as jest.Mock).mockReturnValue(view(3));
+  const r = await show();
+  expect(screen.getByTestId('recite-page')).toBeTruthy();
+  (useQuery as jest.Mock).mockReturnValue({ data: undefined, isError: false });
+  (useReciteSession as jest.Mock).mockReturnValue(view(4));
+  await r.rerender(
+    <SafeAreaProvider initialMetrics={metrics}>
+      <ReciteScreen passage={passage} />
+    </SafeAreaProvider>,
+  );
+  expect(screen.getByTestId('recite-page')).toBeTruthy();
+  expect(screen.queryByRole('progressbar')).toBeNull();
+});
+
+it('a peek held while the word is said is not counted, and stops showing', async () => {
+  const v = view(2, {}, 'retry');
+  (useReciteSession as jest.Mock).mockReturnValue(v);
+  const r = await show();
+  const peek = screen.getByRole('button', { name: copy.recitePeek });
+  await fireEvent(peek, 'pressIn');
+  const next = view(3, { peek: v.peek, toggle: v.toggle, restart: v.restart }, 'retry');
+  (useReciteSession as jest.Mock).mockReturnValue(next);
+  await r.rerender(
+    <SafeAreaProvider initialMetrics={metrics}>
+      <ReciteScreen passage={passage} />
+    </SafeAreaProvider>,
+  );
+  await fireEvent(screen.getByRole('button', { name: copy.recitePeek }), 'pressOut');
+  expect(v.peek).not.toHaveBeenCalled();
 });

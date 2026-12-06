@@ -1,13 +1,14 @@
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { copy } from '../src/copy';
 import { ReciteScreen } from '../src/features/recite/ReciteScreen';
+import { passageIdOf } from '../src/features/recite/recitedToday';
 import { useRecitePassage } from '../src/features/recite/useRecitePassage';
 import { ErrorCard } from '../src/ui/ErrorCard';
 
 /** Recite from memory, on the page. Opened from the Memorize tab's panel. */
 export default function ReciteRoute() {
   const { status, passage, retry } = useRecitePassage();
-  if (status === 'ready' && passage) return <ReciteScreen passage={passage} />;
+  if (status === 'ready' && passage) return <ReciteScreen key={passageIdOf(passage)} passage={passage} />;
   return (
     <View style={styles.center}>
       {status === 'error' ? (

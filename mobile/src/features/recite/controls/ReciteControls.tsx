@@ -33,6 +33,8 @@ export interface ReciteControlsProps {
   finished: boolean;
   /** Paused or stuck: peeking is allowed. */
   canPeek: boolean;
+  /** Reciting is possible here (not blocked): without it the dock and star are not shown. */
+  canStart: boolean;
   ayat: DockAyah[];
   ink: string;
   accent: string;
@@ -98,6 +100,7 @@ export const ReciteControls = memo(function ReciteControls(p: ReciteControlsProp
           </Animated.View>
         ) : null}
 
+        {p.canStart || p.finished ? (
         <Surface liquid={liquid} scheme={scheme} height={DOCK_H} radius={DOCK_H / 2} style={styles.dock}>
           {p.finished ? (
             <Pressable accessibilityRole="button" onPress={p.onWatch} style={styles.watch} testID="recite-watch">
@@ -120,6 +123,7 @@ export const ReciteControls = memo(function ReciteControls(p: ReciteControlsProp
             onPress={p.onStar}
           />
         </Surface>
+        ) : null}
       </View>
     </View>
   );

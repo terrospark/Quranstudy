@@ -68,6 +68,10 @@ export const openHifzTest = () => go(HIFZ_TEST_ROUTE);
 /** The recite panel with its passage. Mounted only when reciting is part of the app; the session lives on /recite. */
 function ReciteSection({ styles, sky }: { styles: Styles; sky: SkyPalette }) {
   const found = useRecitePassage();
+  const tones = useMemo(
+    () => ({ card: sky.panel, outline: sky.panelEdge, ink: sky.ink, soft: sky.soft, gold: sky.gold }),
+    [sky.panel, sky.panelEdge, sky.ink, sky.soft, sky.gold],
+  );
   if (found.status === "error") {
     return (
       <ErrorCard
@@ -90,18 +94,7 @@ function ReciteSection({ styles, sky }: { styles: Styles; sky: SkyPalette }) {
       </Card>
     );
   }
-  return (
-    <RecitePanel
-      passage={found.passage}
-      tones={{
-        card: sky.panel,
-        outline: sky.panelEdge,
-        ink: sky.ink,
-        soft: sky.soft,
-        gold: sky.gold,
-      }}
-    />
-  );
+  return <RecitePanel passage={found.passage} tones={tones} />;
 }
 
 function greetingText(kind: GreetingKind, next: string): [string, string] {
