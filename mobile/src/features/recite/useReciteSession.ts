@@ -58,6 +58,8 @@ export interface ReciteView {
   complete: boolean;
   /** Set when listening ended or could not begin by itself; cleared when the learner starts again. */
   stopNote: ReciteStopNote | null;
+  /** Wrong tries at the current word (deepens the smudge on the page). */
+  tries: number;
   toggle: () => void;
   peek: () => void;
   restart: () => void;
@@ -313,7 +315,7 @@ export function useReciteSession(passage: RecitePassage | null, active = true): 
           const url = audioUrls.current[next.cursor];
           if (url) void playCorrection(url);
         }
-        if (next.cursor !== before?.cursor || next.retry !== before.retry || next.correcting !== before.correcting) show(next);
+        if (next.cursor !== before?.cursor || next.retry !== before.retry || next.correcting !== before.correcting || next.tries !== before.tries) show(next);
         else l.shown = next;
         if (next.cursor >= next.states.length) {
           letGo();
@@ -462,6 +464,7 @@ export function useReciteSession(passage: RecitePassage | null, active = true): 
     slips: snap?.slipped.filter(Boolean).length ?? 0,
     complete: total > 0 && said >= total,
     stopNote,
+    tries: snap?.tries ?? 0,
     toggle: () => void toggle(),
     peek,
     restart,

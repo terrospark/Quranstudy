@@ -84,6 +84,7 @@ function RecitePageImpl(p: RecitePageProps) {
       accessible
       accessibilityRole="text"
       accessibilityLabel={p.accessibilityLabel}
+      testID="recite-page"
     >
       <View style={[styles.innerRule, { borderColor: rule }]} pointerEvents="none" />
       <Text style={[styles.header, { color: muted }]} allowFontScaling={false} numberOfLines={1}>

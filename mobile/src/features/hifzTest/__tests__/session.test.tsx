@@ -50,6 +50,7 @@ const reciteView = (states: ReciteWordState[], over: Partial<ReciteView> = {}): 
   slips: 0,
   complete: false,
   stopNote: null,
+  tries: 0,
   toggle: jest.fn(),
   peek: jest.fn(),
   restart: jest.fn(),
