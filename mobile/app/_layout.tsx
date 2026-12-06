@@ -1,11 +1,14 @@
 import '../src/i18n/polyfills';
-import { QueryClientProvider, focusManager } from '@tanstack/react-query';
+import '../src/ui/startupTiming';
+import { focusManager } from '@tanstack/react-query';
+import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
 import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { AppState, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { queryClient } from '../src/api/queryClient';
+import { dropPastDays, persistOptions } from '../src/api/persistCache';
 import { useQuranLockSync } from '../src/features/quranLock/useQuranLockSync';
 import { useOutboxDrain } from '../src/sync/useOutboxDrain';
 import { usePersonalScope } from '../src/state/usePersonalScope';
@@ -24,6 +27,8 @@ import { addReciteBenchmarkMenuItem } from '../src/native/jariyaRecite';
 
 // Dev builds only: "Recite: time the model" in the dev menu.
 addReciteBenchmarkMenuItem();
+
+const restored = () => dropPastDays(queryClient);
 
 function useAppStateFocus() {
   useEffect(() => {
@@ -180,11 +185,12 @@ export default function RootLayout() {
   if (!loaded && !error) return null;
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
-      <QueryClientProvider client={queryClient}>
+      {/* The tabs' last answers are saved on the phone, so a cold start shows them at once. */}
+      <PersistQueryClientProvider client={queryClient} persistOptions={persistOptions} onSuccess={restored}>
         <ThemeStatusBar />
         <Gate />
         {!introDone && <JeemIntro onDone={finishIntro} />}
-      </QueryClientProvider>
+      </PersistQueryClientProvider>
     </GestureHandlerRootView>
   );
 }

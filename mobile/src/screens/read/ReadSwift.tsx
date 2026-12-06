@@ -14,12 +14,13 @@ import { openReader } from '../../features/reader/SurahList';
 import { useReaderPosition } from '../../state/readerPosition';
 import { useThemeSettings } from '../../theme/settings';
 import { useJariya } from '../../theme/theme';
-import { ProfileToolbarButton, SwiftError, SwiftCard, SwiftIconButton, SwiftLoading, SwiftScreen, SwiftSectionLabel, ringModifiers, swiftFont, tappable } from '../../ui/swift';
+import { ProfileToolbarButton, SwiftCard, SwiftIconButton, SwiftLoading, SwiftScreen, SwiftSectionLabel, ringModifiers, swiftFont, tappable } from '../../ui/swift';
 import { useFirstFocus } from '../../ui/useFirstFocus';
 import { ContinueSwift } from './ContinueSwift';
 import { KhatmahCardSwift } from './KhatmahCardSwift';
 import { inMvp } from '../../features/mvp';
 import { useStudyPrefs } from '../../features/settings/studyPrefs';
+import { fetchedThisRun, useStartupMark } from '../../ui/startupTiming';
 
 type Tab = 'surah' | 'juz';
 /** Read when rendered, so the labels follow a language change. */
@@ -200,6 +201,8 @@ export function ReadSwift() {
   const activeId = useActiveLearnerId();
   const chapters = useChapters();
   const juzs = useJuzs();
+  useStartupMark('Read: surah list ready', !!chapters.data && !!juzs.data);
+  useStartupMark('Read: surah list from the server', fetchedThisRun(chapters.dataUpdatedAt));
   const showStats = useThemeSettings((t) => t.showStats);
   const stats = useReadingStats(activeId);
   const lastReaderPath = useReaderPosition((s) => s.lastReaderPath);
@@ -222,22 +225,11 @@ export function ReadSwift() {
     </HStack>
   );
 
-  const list = chapters.error ? (
-    <SwiftError error={chapters.error} onRetry={() => void chapters.refetch()} />
-  ) : !ready || !chapters.data ? (
+  // The surah and juz lists ship with the app: they are always there, even offline.
+  const list = !ready ? (
     <SwiftLoading label={copy.readLoading} />
   ) : tab === 'surah' ? (
-    juzs.error ? (
-      <SwiftError error={juzs.error} onRetry={() => void juzs.refetch()} />
-    ) : juzs.data ? (
-      <SurahGroupsSwift chapters={chapters.data} juzs={juzs.data} reads={reads} />
-    ) : (
-      <SwiftLoading label={copy.readLoading} />
-    )
-  ) : juzs.error ? (
-    <SwiftError error={juzs.error} onRetry={() => void juzs.refetch()} />
-  ) : !juzs.data ? (
-    <SwiftLoading label={copy.readLoading} />
+    <SurahGroupsSwift chapters={chapters.data} juzs={juzs.data} reads={reads} />
   ) : (
     <JuzStartsSwift juzs={juzs.data} chapters={chapters.data} />
   );

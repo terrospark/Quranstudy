@@ -26,6 +26,7 @@ import type { AyahAudio, Chapter, HifzSummary, Juz, Me, QuranSearchResponse, Rec
 
 import { dateInTimeZone, localDate } from './dates';
 import { recitationQuery } from './recitationQuery';
+import quranMeta from './quranMeta.json';
 import { readCachedPageVerses, writeCachedPageVerses } from '../features/reader/qcfFont';
 import { MADANI_EDITION, type MushafEdition } from '../features/reader/mushafEditions';
 import { unlockForToday } from '../features/quranLock/sync';
@@ -62,25 +63,39 @@ export const useMe = () =>
     queryFn: async () => parseMe(await api('/v1/me')),
   });
 
+export const parseChapters = (body: unknown): Chapter[] => list(body, 'chapters').map(parseChapter);
+
+export function parseJuzs(body: unknown): Juz[] {
+  // The API may list a juz more than once; keep the first of each number.
+  const seen = new Set<number>();
+  return list(body, 'juzs')
+    .map(parseJuz)
+    .filter((j) => !seen.has(j.number) && !!seen.add(j.number));
+}
+
+/**
+ * The surah and juz lists ship inside the app (src/api/quranMeta.json, from
+ * scripts/gen-quran-meta.mjs), so the Read tab never waits on the network. The shipped copy counts
+ * as old: the server's copy replaces it in the background, and then stays fresh for a week.
+ */
+const QURAN_META_STALE_MS = 7 * 24 * 60 * 60 * 1000;
+
 export const useChapters = () =>
   useQuery<Chapter[]>({
     queryKey: ['chapters'],
-    staleTime: Infinity,
-    queryFn: async () =>
-      list(await api('/v1/content/chapters?language=en'), 'chapters').map(parseChapter),
+    staleTime: QURAN_META_STALE_MS,
+    initialData: () => parseChapters(quranMeta),
+    initialDataUpdatedAt: 0,
+    queryFn: async () => parseChapters(await api('/v1/content/chapters?language=en')),
   });
 
 export const useJuzs = () =>
   useQuery<Juz[]>({
     queryKey: ['juzs'],
-    staleTime: Infinity,
-    queryFn: async () => {
-      // The API may list a juz more than once; keep the first of each number.
-      const seen = new Set<number>();
-      return list(await api('/v1/content/juzs'), 'juzs')
-        .map(parseJuz)
-        .filter((j) => !seen.has(j.number) && !!seen.add(j.number));
-    },
+    staleTime: QURAN_META_STALE_MS,
+    initialData: () => parseJuzs(quranMeta),
+    initialDataUpdatedAt: 0,
+    queryFn: async () => parseJuzs(await api('/v1/content/juzs')),
   });
 
 export const useVerses = (chapter: number, translationId = 20) =>

@@ -28,6 +28,7 @@ import { swiftUIScreens } from '../../src/ui/swift/available';
 import { GuestAccountCard, GuestNudgeCard } from '../../src/features/guest/GuestCards';
 import { useIsGuest } from '../../src/state/auth';
 import { PrayerCard } from '../../src/features/prayer/PrayerCard';
+import { fetchedThisRun, useStartupMark } from '../../src/ui/startupTiming';
 
 /** SwiftUI on iOS (spec §4.6); the React Native screen everywhere else. */
 export default function Today() {
@@ -50,6 +51,8 @@ export function TodayNative() {
 
   const activeDailyPortion = activeId ? dailyPortions[ids.indexOf(activeId)] : undefined;
   const cards = useTodayCards(activeId, activeDailyPortion?.data);
+  useStartupMark('Today: portion on screen', !!activeDailyPortion?.data);
+  useStartupMark('Today: portion from the server', fetchedThisRun(activeDailyPortion?.dataUpdatedAt));
   const meFailed = !me.data && !!me.error;
   const settled = dailyPortions.every((w) => w.data || w.error);
 

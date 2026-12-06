@@ -1,4 +1,5 @@
 import { queryClient } from '../api/queryClient';
+import { forgetSavedCache } from '../api/persistCache';
 import { wipeAll } from '../sync/outbox';
 import { usePlayer } from '../audio/player';
 import { useDailySession } from './dailySession';
@@ -23,6 +24,7 @@ import { rescheduleReminders } from '../features/reminders/notifications';
  */
 export function resetSignedOutState(opts: { accountDeleted?: boolean } = {}): void {
   queryClient.clear();
+  void forgetSavedCache().catch(() => {});
   if (opts.accountDeleted) void wipeAll();
   // Shared phone: the next person must not inherit a child's native lock.
   clearQuranLockLocal();

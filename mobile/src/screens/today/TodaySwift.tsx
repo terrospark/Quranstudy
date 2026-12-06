@@ -15,6 +15,7 @@ import { GuestPortionHeroSwift, PortionHeroSwift } from './PortionHeroSwift';
 import { GuestAccountCard, GuestNudgeCard } from '../../features/guest/GuestCards';
 import { useIsGuest } from '../../state/auth';
 import { PrayerCardSwift } from '../../features/prayer/PrayerCardSwift';
+import { fetchedThisRun, useStartupMark } from '../../ui/startupTiming';
 
 /** The Today tab as a SwiftUI screen (spec §4.6): the same data and rules as the React Native one. */
 export function TodaySwift() {
@@ -31,6 +32,8 @@ export function TodaySwift() {
 
   const activeDailyPortion = activeId ? dailyPortions[ids.indexOf(activeId)] : undefined;
   const cards = useTodayCards(activeId, activeDailyPortion?.data);
+  useStartupMark('Today: portion on screen', !!activeDailyPortion?.data);
+  useStartupMark('Today: portion from the server', fetchedThisRun(activeDailyPortion?.dataUpdatedAt));
   const meFailed = !me.data && !!me.error;
   const settled = dailyPortions.every((w) => w.data || w.error);
 

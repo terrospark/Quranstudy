@@ -19,8 +19,6 @@ import { useThemeSettings } from '../../src/theme/settings';
 import { useJariya } from '../../src/theme/theme';
 import { Glass } from '../../src/ui/Glass';
 import { Icon } from '../../src/ui/icons';
-import { ErrorCard } from '../../src/ui/ErrorCard';
-import { ShimmerList } from '../../src/ui/Shimmer';
 import { LargeTitle } from '../../src/ui/LargeTitle';
 import { useTabContentInset } from '../../src/ui/NowPlaying';
 import { OrnamentDivider } from '../../src/ui/OrnamentDivider';
@@ -32,6 +30,7 @@ import { haptics } from '../../src/haptics';
 import { useReaderPosition } from '../../src/state/readerPosition';
 import { MAX_FONT_SCALE } from '../../src/theme/type';
 import { useStudyPrefs } from '../../src/features/settings/studyPrefs';
+import { fetchedThisRun, useStartupMark } from '../../src/ui/startupTiming';
 
 
 /** SwiftUI on iOS (spec §4.6); the React Native screen everywhere else. */
@@ -81,6 +80,8 @@ export function ReadNative() {
   const activeId = useActiveLearnerId();
   const chapters = useChapters();
   const juzs = useJuzs();
+  useStartupMark('Read: surah list ready', !!chapters.data && !!juzs.data);
+  useStartupMark('Read: surah list from the server', fetchedThisRun(chapters.dataUpdatedAt));
   const showStats = useThemeSettings((t) => t.showStats);
   const stats = useReadingStats(activeId);
   const reads = useMemo(() => chapterReads(stats.data), [stats.data]);
@@ -109,24 +110,14 @@ export function ReadNative() {
       ? [{ chapter, verse: Math.min(read.lastVerse + 1, chapter.versesCount), when: relativeDay(read.lastDate) }]
       : [];
   });
-  const list =
-    !ready ? (
-      <View style={styles.pending} />
-    ) : tab === 'surah' ? (
-      chapters.error ? (
-        <ErrorCard error={chapters.error} message={copy.errorSurah} onRetry={() => void chapters.refetch()} />
-      ) : chapters.data && juzs.data ? (
-        <SurahGroups chapters={chapters.data} juzs={juzs.data} reads={reads} />
-      ) : (
-        <View style={styles.loading}><ShimmerList rows={10} /></View>
-      )
-    ) : juzs.error ? (
-      <ErrorCard error={juzs.error} message={copy.errorJuz} onRetry={() => void juzs.refetch()} />
-    ) : juzs.data && chapters.data ? (
-      <JuzStarts juzs={juzs.data} chapters={chapters.data} />
-    ) : (
-      <View style={styles.loading}><ShimmerList rows={10} /></View>
-    );
+  // The surah and juz lists ship with the app: they are always there, even offline.
+  const list = !ready ? (
+    <View style={styles.pending} />
+  ) : tab === 'surah' ? (
+    <SurahGroups chapters={chapters.data} juzs={juzs.data} reads={reads} />
+  ) : (
+    <JuzStarts juzs={juzs.data} chapters={chapters.data} />
+  );
 
   const beloved = (chapters.data?.length ?? 0) >= 67
     ? OFTEN_RECITED.map((id) => chapters.data?.find((c) => c.id === id)).filter((c): c is Chapter => Boolean(c))
@@ -350,7 +341,6 @@ function JuzStartSection({ juz, chapter, verse }: { juz: Juz; chapter: Chapter; 
 const styles = StyleSheet.create({
   switch: { padding: 3 },
   pending: { minHeight: 140 },
-  loading: { paddingTop: 8 },
   content: { gap: 18, paddingTop: 8 },
   switchRow: { flexDirection: 'row', gap: 3 },
   segment: { flex: 1, minHeight: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
