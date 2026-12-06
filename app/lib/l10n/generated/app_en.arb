@@ -830,6 +830,87 @@
       "n": {}
     }
   },
+  "recitePanelTitle": "Recite from memory",
+  "recitePanelBody": "{n, plural, one {# ayah you know. Say it aloud and the page fills in.} other {# ayat you know. Say them aloud and the page fills in.}}",
+  "@recitePanelBody": {
+    "placeholders": {
+      "n": {}
+    }
+  },
+  "recitePanelPlace": "{surah} {from} to {to}, page {page}",
+  "@recitePanelPlace": {
+    "placeholders": {
+      "from": {},
+      "page": {},
+      "surah": {},
+      "to": {}
+    }
+  },
+  "reciteOpenPage": "Open the page and recite",
+  "reciteListeningAyah": "Listening, ayah {n}",
+  "@reciteListeningAyah": {
+    "placeholders": {
+      "n": {}
+    }
+  },
+  "recitePaused": "Paused. Tap the star to carry on.",
+  "reciteTakeYourTime": "Take your time.",
+  "reciteJoining": "Joining ayah {from} to {to}. Take your time.",
+  "@reciteJoining": {
+    "placeholders": {
+      "from": {},
+      "to": {}
+    }
+  },
+  "reciteNotQuite": "Not quite. Say that word again.",
+  "reciteOnceMore": "Once more.",
+  "reciteListen": "Listen. The reciter is saying the word.",
+  "recitePeek": "Press and hold to peek",
+  "reciteWatch": "Watch your recitation",
+  "reciteDoneClean": "Recited from memory, with nothing missed.",
+  "reciteDoneCounts": "Recited. {pauses, plural, =0 {} one {# pause, } other {# pauses, }}{slips, plural, =0 {} one {# slip, } other {# slips, }}{peeks, plural, =0 {} one {# peek, } other {# peeks, }}{said, plural, =0 {no word said for you.} one {# word said for you.} other {# words said for you.}}",
+  "@reciteDoneCounts": {
+    "placeholders": {
+      "pauses": {},
+      "peeks": {},
+      "said": {},
+      "slips": {}
+    }
+  },
+  "reciteRecitedToday": "Recited today.",
+  "reciteMarkPause": "You paused before {word}",
+  "@reciteMarkPause": {
+    "placeholders": {
+      "word": {}
+    }
+  },
+  "reciteMarkSlip": "{word} needed a second try",
+  "@reciteMarkSlip": {
+    "placeholders": {
+      "word": {}
+    }
+  },
+  "reciteMarkPeek": "You peeked at {word}",
+  "@reciteMarkPeek": {
+    "placeholders": {
+      "word": {}
+    }
+  },
+  "reciteMarkSaidForYou": "{word} was said for you",
+  "@reciteMarkSaidForYou": {
+    "placeholders": {
+      "word": {}
+    }
+  },
+  "reciteStyle": "Mushaf style",
+  "reciteClose": "Close",
+  "recitePageLabel": "Mushaf page {page}. Recited so far: {text}",
+  "@recitePageLabel": {
+    "placeholders": {
+      "page": {},
+      "text": {}
+    }
+  },
   "learnAddProfile": "Add a profile to keep your lessons and progress.",
   "guestTryEyebrow": "Try free · no account needed",
   "guestTryTitle": "Experience Quranic Arabic",
