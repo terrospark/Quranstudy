@@ -5,7 +5,8 @@
 // Everything that would trap in the Core code (LogMel's and ctcGreedy's preconditions) is checked here first, so a
 // bad bundle or an unexpected model output fails softly (prepare resolves false / listening stops with 'model').
 import Foundation
-import onnxruntime_objc
+// ORT is reached through JROrtSession (Ort/JROrtSession.h, the C API underneath), which Swift sees as part of
+// this pod's own module.
 
 enum ReciteResources {
   /// The pod's resource bundle (JariyaRecite.bundle inside the app), or the app bundle as a fallback.
@@ -81,11 +82,10 @@ final class ReciteModel {
   private static let riwayaHafs: Int64 = 0
 
   let symbols: [String]
-  private let env: ORTEnv
-  private let session: ORTSession
+  private let session: JROrtSession
   private let logMel: LogMel
   private let outputName: String
-  private let riwaya: ORTValue?
+  private let riwaya: NSNumber?  // nil when the model has no riwaya input
 
   /// Loads and checks everything; throws on any mismatch rather than trapping later.
   init() throws {
@@ -112,24 +112,18 @@ final class ReciteModel {
     guard let modelURL = ReciteResources.url("tajweed-v2-int8", "onnx") else {
       throw ReciteFailure.model("tajweed-v2-int8.onnx is not in the bundle")
     }
-    env = try ORTEnv(loggingLevel: .warning)
-    let options = try ORTSessionOptions()
-    try options.setIntraOpNumThreads(1)
-    try options.setGraphOptimizationLevel(.all)
-    session = try ORTSession(env: env, modelPath: modelURL.path, sessionOptions: options)
-
-    let inputs = try session.inputNames()
-    guard inputs.contains("mel") else { throw ReciteFailure.model("the model has no 'mel' input") }
-    guard let output = try session.outputNames().first else { throw ReciteFailure.model("the model has no output") }
-    outputName = output
-    if inputs.contains("riwaya") {
-      let data = NSMutableData(length: MemoryLayout<Int64>.size)!
-      var hafs = Self.riwayaHafs
-      data.replaceBytes(in: NSRange(location: 0, length: data.length), withBytes: &hafs)
-      riwaya = try ORTValue(tensorData: data, elementType: .int64, shape: [1])
-    } else {
-      riwaya = nil
+    do {
+      // 1 intra-op thread, full graph optimisation, warnings-only logging (set in JROrtSession.m).
+      session = try JROrtSession(modelPath: modelURL.path, intraOpThreads: 1)
+    } catch {
+      throw ReciteFailure.model("the ORT session could not be created: \(error.localizedDescription)")
     }
+
+    let inputs = session.inputNames
+    guard inputs.contains("mel") else { throw ReciteFailure.model("the model has no 'mel' input") }
+    guard let output = session.outputNames.first else { throw ReciteFailure.model("the model has no output") }
+    outputName = output
+    riwaya = inputs.contains("riwaya") ? NSNumber(value: Self.riwayaHafs) : nil
 
     symbols = list
     logMel = LogMel(filters: filters)
@@ -150,16 +144,18 @@ final class ReciteModel {
       throw ReciteFailure.model("mel has \(mel.values.count) values for \(mel.frames) frames")
     }
 
-    let melData = mel.values.withUnsafeBufferPointer { NSMutableData(bytes: $0.baseAddress, length: $0.count * 4) }
-    var feeds: [String: ORTValue] = [
-      "mel": try ORTValue(tensorData: melData, elementType: .float,
-                          shape: [1, NSNumber(value: Self.melBins), NSNumber(value: mel.frames)])
-    ]
-    if let riwaya { feeds["riwaya"] = riwaya }
-    let outputs = try session.run(withInputs: feeds, outputNames: [outputName], runOptions: nil)
-    guard let out = outputs[outputName] else { throw ReciteFailure.model("no output") }
-    let shape = try out.tensorTypeAndShapeInfo().shape.map(\.intValue)
-    let bytes = try out.tensorData() as Data
+    let out: JROrtOutput
+    do {
+      // ORT reads the mel in place for the duration of the call.
+      out = try mel.values.withUnsafeBufferPointer { buffer in
+        try session.run(withMel: buffer.baseAddress!, bins: Int64(Self.melBins), frames: Int64(mel.frames),
+                        riwaya: riwaya, outputName: outputName)
+      }
+    } catch {
+      throw ReciteFailure.model("ORT run failed: \(error.localizedDescription)")
+    }
+    let shape = out.shape.map(\.intValue)
+    let bytes = out.data
     let t2 = DispatchTime.now().uptimeNanoseconds
 
     guard shape.count == 3, shape[0] == 1 else { throw ReciteFailure.model("output shape \(shape)") }
