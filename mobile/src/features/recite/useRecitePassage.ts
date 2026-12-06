@@ -10,7 +10,12 @@ export interface RecitePassage {
   from: number;
   to: number;
   /** Each word's text is the API's own, untouched. */
-  ayat: { verseKey: string; number: number; words: { text: string; key: string; audioUrl: string | null }[] }[];
+  /** `page`: the printed (QCF V2) page the word sits on; always set from the API (optional only for fixtures). */
+  ayat: {
+    verseKey: string;
+    number: number;
+    words: { text: string; key: string; audioUrl: string | null; page?: number }[];
+  }[];
 }
 
 export interface RecitePassageView {

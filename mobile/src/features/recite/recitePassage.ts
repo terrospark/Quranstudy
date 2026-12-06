@@ -47,7 +47,12 @@ export function passageFromVerses(range: PassageRange, verses: readonly Verse[],
       number: v.verseNumber,
       words: v.words
         .filter((w) => w.charType === 'word')
-        .map((w) => ({ text: w.textUthmani, key: `${v.verseKey}:${w.position}`, audioUrl: w.audioUrl })),
+        .map((w) => ({
+          text: w.textUthmani,
+          key: `${v.verseKey}:${w.position}`,
+          audioUrl: w.audioUrl,
+          page: w.v2Page ?? w.pageNumber,
+        })),
     }));
   if (ayat.length !== range.to - range.from + 1) return null;
   return { ...range, surahName, ayat };
