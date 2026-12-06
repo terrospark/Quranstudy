@@ -43,7 +43,7 @@ const reveal = () => press(copy.hifzTestShowNext);
 const reciteView = (states: ReciteWordState[], over: Partial<ReciteView> = {}): ReciteView => ({
   support: 'ready',
   listening: false,
-  words: passage.ayat.flatMap((a) => a.words).map((w, i) => ({ key: w.key, text: w.text, ayah: Number(w.key.split(':')[1]), state: states[i] ?? 'hidden', slipped: false })),
+  words: passage.ayat.flatMap((a) => a.words).map((w, i) => ({ key: w.key, text: w.text, ayah: Number(w.key.split(':')[1]), state: states[i] ?? 'hidden', slipped: false, paused: false, corrected: false })),
   said: states.filter((s) => s === 'said' || s === 'helped').length,
   total: 4,
   helped: states.filter((s) => s === 'helped').length,

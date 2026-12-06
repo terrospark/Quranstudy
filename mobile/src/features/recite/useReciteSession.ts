@@ -29,14 +29,26 @@ export type ReciteStopNote = 'interrupted' | 'audio' | 'model' | 'quiet' | 'star
  */
 export type ReciteWordState = 'hidden' | 'current' | 'retry' | 'correcting' | 'said' | 'helped';
 
+export interface ReciteWord {
+  key: string;
+  text: string;
+  ayah: number;
+  state: ReciteWordState;
+  slipped: boolean;
+  paused: boolean;
+  corrected: boolean;
+}
+
 export interface ReciteView {
   support: 'checking' | 'ready' | 'unavailable' | 'denied';
   listening: boolean;
   /**
    * `text` is the API's own; it is shown only once the word is said or helped. `slipped`: the word went amber
-   * before it was said.
+   * before it was said. `paused`: the learner stopped (KNOT_MS of audio) before it. `corrected`: the reciter said
+   * it for them (a helped word that is not `corrected` was peeked).
+   * Cells take these as plain values (not the object), so a cell whose word did not change does not redraw.
    */
-  words: { key: string; text: string; ayah: number; state: ReciteWordState; slipped: boolean }[];
+  words: ReciteWord[];
   /** Words showing, with or without help. */
   said: number;
   total: number;
@@ -425,7 +437,16 @@ export function useReciteSession(passage: RecitePassage | null, active = true): 
     [passage],
   );
   const words = useMemo(
-    () => flat.map((w, i) => ({ ...w, state: wordState(snap, i), slipped: snap?.slipped[i] ?? false })),
+    () =>
+      flat.map(
+        (w, i): ReciteWord => ({
+          ...w,
+          state: wordState(snap, i),
+          slipped: snap?.slipped[i] ?? false,
+          paused: snap?.pausedBefore[i] ?? false,
+          corrected: snap?.corrected[i] ?? false,
+        }),
+      ),
     [flat, snap],
   );
   const total = flat.length;

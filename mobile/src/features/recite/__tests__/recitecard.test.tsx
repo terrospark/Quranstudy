@@ -28,7 +28,7 @@ const passage: RecitePassage = {
 const view = (states: ReciteWordState[], over: Partial<ReciteView> = {}): ReciteView => ({
   support: 'ready',
   listening: false,
-  words: texts.map((text, i) => ({ key: `1:1:${i + 1}`, text, ayah: 1, state: states[i] ?? 'hidden', slipped: false })),
+  words: texts.map((text, i) => ({ key: `1:1:${i + 1}`, text, ayah: 1, state: states[i] ?? 'hidden', slipped: false, paused: false, corrected: false })),
   said: states.filter((s) => s === 'said' || s === 'helped').length,
   total: texts.length,
   helped: states.filter((s) => s === 'helped').length,
@@ -277,7 +277,7 @@ describe('Recite card (native) sizes', () => {
 });
 
 describe('ayahProgress', () => {
-  const w = (ayah: number, state: ReciteWordState) => ({ key: `${ayah}-${Math.random()}`, text: 'x', ayah, state, slipped: false });
+  const w = (ayah: number, state: ReciteWordState) => ({ key: `${ayah}-${Math.random()}`, text: 'x', ayah, state, slipped: false, paused: false, corrected: false });
 
   it('counts said and helped words per ayah, in passage order', () => {
     expect(

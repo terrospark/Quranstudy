@@ -35,9 +35,11 @@ Testing Library.
 3. **A light page renderer, not `MushafLine`.** `MushafLine`/`MushafWord` carry tajweed, marks, glow and highlight
    contexts the recitation does not use. `RecitePage` reuses only the fit maths (`mushafLayout.ts`) and the font
    loader (`qcfFont.ts`).
-4. **Stable word objects.** `useReciteSession` rebuilds every word object on each snapshot today. It will reuse the
-   previous object when a word's state did not change, so `memo` cells skip. Locked by a render-count test like
-   `features/reader/__tests__/perf.test.tsx`.
+4. **Cells take plain values.** `useReciteSession` rebuilds the word objects on each shown snapshot (cheap: about
+   50 small objects, and snapshots are shown only when the cursor, amber or correcting changes). Keeping old
+   objects would need a ref read during render, which the React Compiler lint forbids; instead `ReciteWordCell`
+   takes primitive props, so `memo` skips every cell whose word did not change. Locked by a render-count test
+   like `features/reader/__tests__/perf.test.tsx`.
 5. **Pauses in audio time.** Knots come from the tracker (gap between the previous word's end and this word's
    start in the audio), not from wall-clock gaps between snapshots, which carry the ~0.75 s detection latency.
 6. **No continuous animation on the tab.** The prototype's breathing thumbnail is dropped: a forever-loop on a
@@ -107,10 +109,11 @@ Testing Library.
 
 ## Task 2: Stable word objects and per-word data in the session
 
-**Files:** modify `mobile/src/features/recite/useReciteSession.ts`; test `mobile/src/features/recite/__tests__/useReciteSession.test.tsx`.
+**Files:** modify `mobile/src/features/recite/useReciteSession.ts`, `engine/tracker.ts`; tests beside them.
 
-- [ ] **Step 1: failing tests.** (a) After one word is said, every word object other than the said word and the
-  new current word is `===` the previous render's. (b) `words[i].paused` mirrors `pausedBefore`.
+- [x] Done differently (see decision 4): words carry `paused` and `corrected` (tracker `corrected[]`: said for
+  the learner after three tries, as opposed to a peek). (Original steps below kept for reference.)
+- [ ] **Step 1: failing tests.** `words[i].paused` mirrors `pausedBefore`; `corrected` set only by a correction.
 - [ ] **Step 2:** run → FAIL.
 - [ ] **Step 3: implement.** Add `paused: boolean` to the word type. Replace the `words` memo with a reducer
   that keeps a ref to the previous array and reuses an entry when `state`, `slipped` and `paused` are unchanged:

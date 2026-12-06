@@ -140,7 +140,7 @@ describe('QuizSession', () => {
     sessionMock.mockReturnValue(
       reciteView({
         complete: true,
-        words: wordsOf(Number(key.split(':')[1])).map((w, n) => ({ key: w.key, text: w.text, ayah: Number(key.split(':')[1]), state: n === 1 ? ('helped' as const) : ('said' as const), slipped: false })),
+        words: wordsOf(Number(key.split(':')[1])).map((w, n) => ({ key: w.key, text: w.text, ayah: Number(key.split(':')[1]), state: n === 1 ? ('helped' as const) : ('said' as const), slipped: false, paused: false, corrected: false })),
       }),
     );
     await press(copy.hifzTestRevealRecite);

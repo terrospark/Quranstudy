@@ -3,6 +3,7 @@ import { act, renderHook } from '@testing-library/react-native';
 import { AppState, Platform } from 'react-native';
 import { useSetAyahStatus } from '../../../api/hifz';
 import * as recite from '../../../native/jariyaRecite';
+import { KNOT_MS } from '../engine/constants';
 import type { HeardSymbol, SymbolEvent } from '../engine/types';
 import type { RecitePassage } from '../useRecitePassage';
 import { useReciteSession } from '../useReciteSession';
@@ -298,6 +299,15 @@ it('after three wrong tries the reciter says the word once, and the learner says
   await hear(mic.say(HAMD[0]!).pause());
   expect(states(result).slice(4, 6)).toEqual(['helped', 'current']);
   expect(result.current.helped).toBe(1);
+  // The reciter said it: marked so the page can show it apart from a peek.
+  expect(result.current.words.map((w) => w.corrected)).toEqual([false, false, false, false, true, false, false, false]);
+});
+
+it('notes a long pause before a word', async () => {
+  const { result } = await open();
+  await begin(result);
+  await hear(new Mic().say(...BASMALAH).pause(KNOT_MS + 500).say(HAMD[0]!).pause(800).say(HAMD[1]!).pause());
+  expect(result.current.words.map((w) => w.paused).slice(0, 6)).toEqual([false, false, false, false, true, false]);
 });
 
 it('slips count words that went amber', async () => {

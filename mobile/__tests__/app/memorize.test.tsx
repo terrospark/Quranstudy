@@ -190,7 +190,7 @@ const passage: RecitePassage = {
 const reciteView: ReciteView = {
   support: "ready",
   listening: false,
-  words: [{ key: "1:1:1", text: "بِسْمِ", ayah: 1, state: "current", slipped: false }],
+  words: [{ key: "1:1:1", text: "بِسْمِ", ayah: 1, state: "current", slipped: false, paused: false, corrected: false }],
   said: 0,
   total: 1,
   helped: 0,

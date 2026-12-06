@@ -391,6 +391,7 @@ describe('createTracker', () => {
       retry: false,
       slipped: Array(9).fill(false),
       pausedBefore: Array(9).fill(false),
+      corrected: Array(9).fill(false),
       lastSaidEndMs: null,
       tries: 0,
       correcting: false,

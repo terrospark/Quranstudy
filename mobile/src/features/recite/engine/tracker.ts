@@ -33,6 +33,8 @@ export interface TrackerSnapshot {
   slipped: boolean[];
   /** The learner was silent for KNOT_MS or more (audio time) before saying this word. */
   pausedBefore: boolean[];
+  /** Words the reciter said for the learner (after CORRECT_AFTER_TRIES wrong tries), as opposed to a peek. */
+  corrected: boolean[];
   /** Audio time the last said word ended, for latency. */
   lastSaidEndMs: number | null;
   /** Wrong tries at the word at `cursor` (0 once it is said or helped). */
@@ -121,6 +123,7 @@ export function createTracker(
   const states: TrackedState[] = words.map(() => 'pending');
   const slipped = words.map(() => false);
   const pausedBefore = words.map(() => false);
+  const corrected = words.map(() => false);
   let cursor = 0;
   let retry = false;
   let lastSaidEndMs: number | null = null;
@@ -309,7 +312,8 @@ export function createTracker(
   /** The cursor word is said; the words already said ahead of it come along. */
   function said(startMs: number, endMs: number) {
     pausedBefore[cursor] = lastSaidEndMs !== null && startMs - lastSaidEndMs >= KNOT_MS;
-    states[cursor] = tries >= CORRECT_AFTER_TRIES ? 'helped' : 'said';
+    corrected[cursor] = tries >= CORRECT_AFTER_TRIES;
+    states[cursor] = corrected[cursor] ? 'helped' : 'said';
     clearTries();
     slipped[cursor] = retry;
     lastSaidEndMs = endMs;
@@ -353,6 +357,7 @@ export function createTracker(
       retry: retry && live,
       slipped: [...slipped],
       pausedBefore: [...pausedBefore],
+      corrected: [...corrected],
       lastSaidEndMs,
       tries: live ? tries : 0,
       correcting: live && tries >= CORRECT_AFTER_TRIES,
@@ -376,6 +381,8 @@ export function createTracker(
       // What was heard so far belonged to the attempt the learner gave up on.
       pos = heard.length;
       if (cursor < count) {
+        // Peeked while the reciter was correcting it: it was still said for them.
+        corrected[cursor] = tries >= CORRECT_AFTER_TRIES;
         states[cursor] = 'helped';
         cursor++;
       }
