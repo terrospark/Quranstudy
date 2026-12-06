@@ -17,6 +17,7 @@ URL="https://api.nuget.org/v3-flatcontainer/microsoft.ml.onnxruntime/${VERSION}/
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 vendor="$here/vendor"
+partial="$vendor.partial"  # the new vendor/ is built here, then swapped in
 stamp="$vendor/onnxruntime.stamp"
 want="onnxruntime ${VERSION} ${SHA256}"
 header="onnxruntime.xcframework/ios-arm64/onnxruntime.framework/Headers/onnxruntime_c_api.h"
@@ -27,7 +28,8 @@ fi
 
 echo "[JariyaRecite] fetching ONNX Runtime ${VERSION} for iOS from NuGet (about 157 MB)"
 tmp="$(mktemp -d "${TMPDIR:-/tmp}/jariya-onnxruntime.XXXXXX")"
-trap 'rm -rf "$tmp"' EXIT
+# On any exit, including a failure half-way through unpacking: no download and no half-made framework is left.
+trap 'rm -rf "$tmp" "$partial"' EXIT
 
 curl -fsSL --proto '=https' --tlsv1.2 --retry 3 --retry-delay 5 -o "$tmp/ort.nupkg" "$URL"
 
@@ -44,7 +46,6 @@ fi
 unzip -q "$tmp/ort.nupkg" runtimes/ios/native/onnxruntime.xcframework.zip LICENSE ThirdPartyNotices.txt -d "$tmp/pkg"
 
 # Build the new vendor/ beside the old one, then swap, so an interrupted fetch never leaves a half-made framework.
-partial="$vendor.partial"
 rm -rf "$partial"
 mkdir -p "$partial"
 unzip -q "$tmp/pkg/runtimes/ios/native/onnxruntime.xcframework.zip" -d "$partial"

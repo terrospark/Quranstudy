@@ -41,4 +41,4 @@ yarn-error.*
 /android
 
 # ONNX Runtime for iOS, fetched from NuGet by modules/jariya-recite/ios/fetch-onnxruntime.sh during pod install
-modules/jariya-recite/ios/vendor/
+modules/jariya-recite/ios/vendor*/
