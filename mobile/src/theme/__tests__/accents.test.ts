@@ -62,10 +62,10 @@ it('applyLook saves the whole look and drops an unknown accent', () => {
   expect(useThemeSettings.getState()).toEqual(expect.objectContaining({ accent: null, glass: 'minimal', reduceGlass: true }));
 });
 
-it('draws the retry amber at 3:1 or more on the card, background and surface of every theme, light and dark', () => {
+it('draws the retry amber at 3:1 or more on the card, background and surface of every theme, light, dark and high contrast', () => {
   for (const family of FAMILIES) {
-    for (const dark of [false, true]) {
-      const j = palette(family, dark, false);
+    for (const [dark, highContrast] of [[false, false], [true, false], [false, true], [true, true]] as const) {
+      const j = palette(family, dark, highContrast);
       const amber = retryAmber(j);
       for (const bg of [j.card, j.bg, j.surface]) expect(contrast(amber, bg)).toBeGreaterThanOrEqual(3);
       // Still a warm amber, not the theme's own gold or accent.

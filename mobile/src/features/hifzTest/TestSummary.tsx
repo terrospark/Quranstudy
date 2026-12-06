@@ -23,7 +23,7 @@ export interface TestSummaryProps {
 
 /**
  * What to look at again, and nothing like a score: the ayat with a missed or helped word, how many
- * words were shown with help, and (for Learning ayat said cleanly) a way to mark them memorized.
+ * words were shown with help or needed a second try, and (for Learning ayat said cleanly) a way to mark them memorized.
  */
 export function TestSummary({ tallies, submit, learningKeys, onMarkMemorized, markFailed = false, onDone }: TestSummaryProps) {
   const j = useJariya();
@@ -37,7 +37,9 @@ export function TestSummary({ tallies, submit, learningKeys, onMarkMemorized, ma
   };
 
   const again = tallies.filter((t) => gradeAyah(t) !== 'good');
-  const helped = tallies.reduce((n, t) => n + t.hinted, 0);
+  // Recite tallies keep help and slips apart; every other flow has only `hinted`.
+  const helped = tallies.reduce((n, t) => n + (t.shown ?? t.hinted), 0);
+  const slips = tallies.reduce((n, t) => n + (t.slipped ?? 0), 0);
   const memorizable = tallies.filter((t) => gradeAyah(t) === 'good' && learningKeys.has(t.verseKey)).map((t) => t.verseKey);
 
   return (
@@ -59,7 +61,12 @@ export function TestSummary({ tallies, submit, learningKeys, onMarkMemorized, ma
           {copy.reciteHelped(helped)}
         </Text>
       ) : null}
-      {again.length === 0 && helped === 0 ? (
+      {slips > 0 ? (
+        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.line, { color: j.soft }]}>
+          {copy.reciteSlips(slips)}
+        </Text>
+      ) : null}
+      {again.length === 0 && helped === 0 && slips === 0 ? (
         <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.line, { color: j.ink }]}>
           {copy.hifzTestAllClear}
         </Text>

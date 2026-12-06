@@ -29,7 +29,7 @@ export function reciteStatus(view: ReciteView, ayat: number): { title: string; s
   const slips = view.slips > 0 ? copy.reciteSlips(view.slips) : null;
   if (view.complete) return { title: copy.reciteAllDone(ayat), sub: help, slips };
   if (view.listening) return { title: copy.reciteListening, sub: copy.reciteProgress(view.said, view.total), slips: null };
-  if (view.said === 0) return { title: copy.reciteReady, sub: copy.reciteTapMic, slips: null };
+  if (view.said === 0) return { title: copy.reciteReady, sub: copy.reciteTapMic, slips };
   return { title: copy.reciteProgress(view.said, view.total), sub: help, slips };
 }
 

@@ -124,6 +124,13 @@ describe.each([
     expect(screen.queryByText(copy.reciteSlips(1))).toBeNull();
   });
 
+  it('shows the slips line when the learner pauses after a slip on the first word', async () => {
+    // Nothing said yet, word 1 is amber: the status is still "Ready", and the slip is still counted.
+    await open(view(['retry', 'hidden', 'hidden', 'hidden'], { slips: 1 }));
+    expect(screen.getByLabelText(copy.reciteRetryWord(1))).toBeTruthy();
+    expect(screen.getByText(copy.reciteSlips(1))).toBeTruthy();
+  });
+
   it('no download button exists', async () => {
     await open(view(fresh));
     expect(screen.queryByRole('button', { name: /download/i })).toBeNull();

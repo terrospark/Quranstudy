@@ -150,7 +150,7 @@ describe('QuizSession', () => {
       if (k > i) await press(optionText(questions[k], questions[k].answer));
       await press(k === questions.length - 1 ? copy.done : copy.quizNext);
     }
-    expect(onDone.mock.calls[0][0]).toContainEqual({ verseKey: key, words: 3, missed: 0, hinted: 1 });
+    expect(onDone.mock.calls[0][0]).toContainEqual({ verseKey: key, words: 3, missed: 0, hinted: 1, shown: 1, slipped: 0 });
   });
 
   it('fill the blank never offers Recite aloud', async () => {

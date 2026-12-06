@@ -218,8 +218,8 @@ describe('HifzTestSession recite mode', () => {
     expect(sessionMock).toHaveBeenCalledWith(passage, true);
     expect(onDone).toHaveBeenCalledTimes(1);
     expect(onDone).toHaveBeenCalledWith([
-      { verseKey: '1:1', words: 2, missed: 0, hinted: 0 },
-      { verseKey: '1:2', words: 2, missed: 0, hinted: 1 },
+      { verseKey: '1:1', words: 2, missed: 0, hinted: 0, shown: 0, slipped: 0 },
+      { verseKey: '1:2', words: 2, missed: 0, hinted: 1, shown: 1, slipped: 0 },
     ]);
     expect(haptics.complete).toHaveBeenCalledTimes(1);
   });
