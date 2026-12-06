@@ -9,7 +9,7 @@ import { AppState, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { queryClient } from '../src/api/queryClient';
 import { dropPastDays, persistOptions } from '../src/api/persistCache';
-import { useWarmToday } from '../src/api/warmToday';
+import { batchTodayOnReturn, useWarmToday } from '../src/api/warmToday';
 import { useQuranLockSync } from '../src/features/quranLock/useQuranLockSync';
 import { useOutboxDrain } from '../src/sync/useOutboxDrain';
 import { usePersonalScope } from '../src/state/usePersonalScope';
@@ -36,7 +36,11 @@ const restored = () => {
 
 function useAppStateFocus() {
   useEffect(() => {
-    const sub = AppState.addEventListener('change', (s) => focusManager.setFocused(s === 'active'));
+    const sub = AppState.addEventListener('change', (s) => {
+      // Ask for Today's data in one batch first, so the refreshes the focus sets off share it.
+      if (s === 'active') batchTodayOnReturn(queryClient);
+      focusManager.setFocused(s === 'active');
+    });
     return () => sub.remove();
   }, []);
 }

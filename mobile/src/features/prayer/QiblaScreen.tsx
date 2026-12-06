@@ -40,7 +40,7 @@ export function QiblaScreen() {
       try {
         const permission = await Location.requestForegroundPermissionsAsync();
         if (!permission.granted) throw new Error('denied');
-        sub = await Location.watchHeadingAsync((h) => {
+        const watch = await Location.watchHeadingAsync((h) => {
           // trueHeading is tilt-compensated and corrected for magnetic declination; -1 means unknown.
           const raw = h.trueHeading >= 0 ? h.trueHeading : h.magHeading;
           if (!mounted || raw < 0) return;
@@ -49,10 +49,16 @@ export function QiblaScreen() {
           // Smooth along the shortest arc so the dial never whips round at 0/360.
           const target = prev === null ? next : prev + signedTurn(normalizeHeading(prev), next) * 0.4;
           unwrapped.current = target;
-          setHeading(normalizeHeading(target));
+          // The dial turns on the native driver; the screen itself re-renders only when the whole
+          // degree it shows (or the accuracy) changes, not on every sensor event.
+          setHeading(Math.round(normalizeHeading(target)) % 360);
           setAccuracy(h.accuracy);
           Animated.timing(spin, { toValue: -target, duration: 140, easing: Easing.linear, useNativeDriver: true }).start();
         });
+        // Leaving the screen while the permission prompt or the first reading was pending used to
+        // leave the compass running in the background.
+        if (!mounted) watch.remove();
+        else sub = watch;
       } catch {
         if (mounted) setFailed(true);
       }

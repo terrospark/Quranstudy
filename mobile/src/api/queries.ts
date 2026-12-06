@@ -330,6 +330,8 @@ export const useHifzSummary = (learnerId: string | null) => useQuery<HifzSummary
 export const useReflection = () =>
   useQuery<Reflection>({
     queryKey: ['reflection', localDate()],
+    // One reflection a day, and the key carries the day: no need to ask again on every return.
+    staleTime: Infinity,
     queryFn: async ({ signal }) =>
       parseReflection(await api(`/v1/reflection?date=${localDate()}`, { signal })),
   });

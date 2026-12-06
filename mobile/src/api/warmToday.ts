@@ -10,6 +10,7 @@ import {
   dailyPortionQuery,
   hifzSummaryPath,
   hifzSummaryQuery,
+  LIVE_STALE_MS,
   ME_PATH,
   useActiveLearnerId,
 } from './queries';
@@ -21,8 +22,8 @@ import { readingStatsPath, readingStatsQuery } from './reading';
  * passage, and the account, in one request: one round trip instead of eight (the server's limit). Each query then takes its answer from the batch (see `api()`); if the batch fails, or an older
  * server has no /v1/batch, each asks on its own as before.
  */
-export function warmToday(qc: QueryClient, learnerId: string): void {
-  const paths = [
+function todayPaths(learnerId: string): string[] {
+  return [
     ME_PATH,
     dailyPortionPath(learnerId),
     readingStatsPath(learnerId),
@@ -32,6 +33,10 @@ export function warmToday(qc: QueryClient, learnerId: string): void {
     hifzSummaryPath(learnerId),
     hifzListPath(learnerId),
   ];
+}
+
+function batchToday(learnerId: string): void {
+  const paths = todayPaths(learnerId);
   expectBatched(
     paths,
     api<{ results?: Record<string, BatchedAnswer> }>('/v1/batch', { method: 'POST', body: { paths } }).then(
@@ -39,6 +44,10 @@ export function warmToday(qc: QueryClient, learnerId: string): void {
       () => undefined,
     ),
   );
+}
+
+export function warmToday(qc: QueryClient, learnerId: string): void {
+  batchToday(learnerId);
   void qc.prefetchQuery(dailyPortionQuery(learnerId));
   void qc.prefetchQuery(readingStatsQuery(learnerId));
   void qc.prefetchQuery(weekHistoryQuery(learnerId));
@@ -46,6 +55,20 @@ export function warmToday(qc: QueryClient, learnerId: string): void {
   void qc.prefetchQuery(quranLessonProgressQuery(learnerId));
   void qc.prefetchQuery(hifzSummaryQuery(learnerId));
   void qc.prefetchQuery(hifzListQuery(learnerId));
+}
+
+/**
+ * Coming back to the app after a minute or more refreshes everything on screen at once. Called just
+ * before React Query is told the app is in front, so those refreshes take their answers from one
+ * batch instead of each making its own round trip. Does nothing when the data is still fresh (no
+ * refresh is coming) or no one is signed in.
+ */
+export function batchTodayOnReturn(qc: QueryClient): void {
+  const learnerId = useLearner.getState().lastActive;
+  if (!learnerId) return;
+  const updatedAt = qc.getQueryState(dailyPortionQuery(learnerId).queryKey)?.dataUpdatedAt ?? 0;
+  if (!updatedAt || Date.now() - updatedAt < LIVE_STALE_MS) return;
+  batchToday(learnerId);
 }
 
 /**
