@@ -1,4 +1,4 @@
-import { Fragment, memo, useCallback, useMemo } from 'react';
+import { Fragment, memo, useCallback, useDeferredValue, useMemo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { useA11y } from '../../../ui/a11y';
@@ -56,13 +56,20 @@ export interface FreeroamPageProps {
   selectedVerseKey?: string | null;
   fontScale?: number;
   fadeMs?: number;
+  /**
+   * On or next to the page being read. Such a page takes a new zoom at once; the others take it in
+   * a background render React can interrupt, so a pinch's release only waits for what is on screen.
+   */
+  urgent?: boolean;
 }
 
 /**
  * One printed page of the continuous scroll, followed by its divider. At minimum zoom it is the
  * fixed 15-line Mushaf page; zoomed in, the same words are broken into new lines to fit.
  */
-export const FreeroamPage = memo(function FreeroamPage(props: FreeroamPageProps) {
+export const FreeroamPage = memo(function FreeroamPage(incoming: FreeroamPageProps) {
+  const deferredZoom = useDeferredValue(incoming.zoom);
+  const props = incoming.urgent === false ? { ...incoming, zoom: deferredZoom } : incoming;
   const { pageNumber, zoom, width, script, tajweed, fontScale = 1, selectedVerseKey = null } = props;
   const style = getMushafStyle(useReaderSettings((s) => s.mushafStyle));
   const glowColour = useReaderSettings((s) => s.glowColour);
@@ -236,6 +243,40 @@ function segmentsOf(page: MushafPage): Segment[] {
   return out;
 }
 
+type ReflowedSegment = Segment & { lines: MushafToken[][] };
+
+/**
+ * A page's line breaks at each size it has been shown at, so pinching back to a recent zoom, or a
+ * recycled cell showing the page again, costs a lookup instead of re-measuring every word. Keyed on
+ * the page object, so a page whose words reload is measured afresh and the old entry is collected.
+ */
+const reflowCache = new WeakMap<MushafPage, Map<string, ReflowedSegment[]>>();
+/** Sizes kept per page; readers settle on a few, and each entry is only arrays of existing tokens. */
+const REFLOW_SIZES_KEPT = 6;
+
+export function reflowedSegments(page: MushafPage, family: string, fontSize: number, columnWidth: number, tajweed: boolean): ReflowedSegment[] {
+  let sizes = reflowCache.get(page);
+  if (!sizes) {
+    sizes = new Map();
+    reflowCache.set(page, sizes);
+  }
+  const key = `${family}|${fontSize}|${columnWidth}|${tajweed ? 1 : 0}`;
+  const hit = sizes.get(key);
+  if (hit) {
+    // Most recently used last, so the oldest size is the one to drop.
+    sizes.delete(key);
+    sizes.set(key, hit);
+    return hit;
+  }
+  const segments = segmentsOf(page).map((segment) => ({
+    ...segment,
+    lines: reflowTokens(segment.tokens, { family, fontSize, columnWidth, tajweed }),
+  }));
+  sizes.set(key, segments);
+  if (sizes.size > REFLOW_SIZES_KEPT) sizes.delete(sizes.keys().next().value as string);
+  return segments;
+}
+
 function ReflowedPage({
   page,
   byChapter,
@@ -264,11 +305,7 @@ function ReflowedPage({
   const fontSize = reflowFontSize(zoom, REFLOW_BASE_FONT);
   const columnWidth = width - 2 * REFLOW_SIDE_PAD;
   const segments = useMemo(
-    () =>
-      segmentsOf(page).map((segment) => ({
-        ...segment,
-        lines: reflowTokens(segment.tokens, { family: face.family, fontSize, columnWidth, tajweed }),
-      })),
+    () => reflowedSegments(page, face.family, fontSize, columnWidth, tajweed),
     [page, face.family, fontSize, columnWidth, tajweed],
   );
   // Every reflowed line's ayahs, top to bottom, so a tap knows how far its ayah runs.

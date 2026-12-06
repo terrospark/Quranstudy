@@ -71,6 +71,14 @@ export interface FreeroamReaderProps {
  * Freeroam: the whole Quran as one continuous scroll of printed pages, a page divider between each.
  * Pinch to zoom reflows the text; zoomed all the way out it is the fixed 15-line Mushaf page.
  */
+/** Frames to wait after a new zoom for the reflowed page under the fingers to be measured. */
+const PIN_FRAMES = 2;
+
+function afterFrames(count: number, run: () => void) {
+  if (count <= 0) run();
+  else requestAnimationFrame(() => afterFrames(count - 1, run));
+}
+
 export function FreeroamReader({
   chapter,
   initialVerse,
@@ -108,14 +116,50 @@ export function FreeroamReader({
 
   const position = useFreeroamPosition(startPage);
   const { reduceMotion } = useA11y();
-  const { zoom, hudZoom, gesture, previewStyle, onLayout } = usePinchReflow();
+  // Where the text under the fingers sat when a pinch let go: its page, and how far down that page.
+  const pinnedRef = useRef<{ index: number; fraction: number; fingerY: number } | null>(null);
+  const listRef = useRef<React.ComponentRef<typeof FlashList<number>>>(null);
+  const offsetRef = useRef(0);
+  const { zoom, pinching, hud, gesture, previewStyle, onLayout } = usePinchReflow({
+    onBeforeCommit: (pinnedY, fingerY) => {
+      pinnedRef.current = null;
+      const list = listRef.current;
+      if (!list || typeof list.getLayout !== 'function') return;
+      const y = offsetRef.current + pinnedY - (list.getFirstItemOffset?.() ?? 0);
+      let index = Math.max(0, list.getFirstVisibleIndex?.() ?? 0);
+      let layout = list.getLayout(index);
+      while (layout && y < layout.y && index > 0) layout = list.getLayout(--index);
+      for (let next = list.getLayout(index + 1); layout && next && y >= layout.y + layout.height; next = list.getLayout(index + 1)) {
+        index += 1;
+        layout = next;
+      }
+      if (!layout || layout.height <= 0) return;
+      pinnedRef.current = { index, fraction: Math.min(1, Math.max(0, (y - layout.y) / layout.height)), fingerY };
+    },
+    // Once the reflowed page under the fingers has been measured, scroll so the same place in it is
+    // back under them; the text stays a ghost until then, so the jump is never seen.
+    onCommitted: () => {
+      const pin = pinnedRef.current;
+      pinnedRef.current = null;
+      const list = listRef.current;
+      if (!pin || !list) return;
+      return new Promise<void>((resolve) => {
+        afterFrames(PIN_FRAMES, () => {
+          const layout = list.getLayout?.(pin.index);
+          if (layout && layout.height > 0) {
+            const y = (list.getFirstItemOffset?.() ?? 0) + layout.y + pin.fraction * layout.height;
+            list.scrollToOffset({ offset: Math.max(0, y - pin.fingerY), animated: false });
+          }
+          resolve();
+        });
+      });
+    },
+  });
   const [tapped, setTapped] = useState<{ verseKey: string; page: number } | null>(null);
   // The Translation card: open or not, and where its ayah was tapped. It is never persisted.
   const [cardOpen, setCardOpen] = useState(false);
   const [cardAnchor, setCardAnchor] = useState<CardAnchor | null>(null);
   const scrollY = useSharedValue(0);
-  const listRef = useRef<React.ComponentRef<typeof FlashList<number>>>(null);
-  const offsetRef = useRef(0);
   // Tapping an ayah selects it, lighting the whole ayah; tapping it again, or another, moves on.
   // An open card follows the tap to the new ayah.
   const handleVersePress = useCallback(
@@ -310,6 +354,7 @@ export function FreeroamReader({
       <FreeroamPage
         pageNumber={item}
         zoom={zoom}
+        urgent={Math.abs(item - position.page) <= 1}
         width={width}
         script={script}
         tajweed={tajweed}
@@ -323,7 +368,7 @@ export function FreeroamReader({
         fontScale={fontScale}
       />
     ),
-    [zoom, width, script, tajweed, readerStyle, highlightStyle, playingVerseKey, recitedPage, startingVerseKey, tapped, handleVersePress, closeCard, fontScale],
+    [zoom, position.page, width, script, tajweed, readerStyle, highlightStyle, playingVerseKey, recitedPage, startingVerseKey, tapped, handleVersePress, closeCard, fontScale],
   );
 
   const shownChapter = inViewChapter || chapter;
@@ -394,7 +439,7 @@ export function FreeroamReader({
           barTop={barTop}
           palette={palette}
           style={style}
-          hidden={hudZoom !== null}
+          hidden={pinching}
           onClose={closeCard}
         />
       )}
@@ -407,7 +452,7 @@ export function FreeroamReader({
           onPress={returnToRecited}
         />
       )}
-      <ZoomReadout zoom={hudZoom} gridLines={edition.gridLines} top={headerHeight + 12} style={style} />
+      <ZoomReadout hud={hud} gridLines={edition.gridLines} top={headerHeight + 12} style={style} />
     </View>
   );
 }
