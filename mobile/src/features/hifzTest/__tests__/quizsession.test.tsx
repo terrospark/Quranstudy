@@ -52,6 +52,7 @@ const reciteView = (over: Partial<ReciteView> = {}): ReciteView => ({
   helped: 0,
   slips: 0,
   complete: false,
+  stopNote: null,
   toggle: jest.fn(),
   peek: jest.fn(),
   restart: jest.fn(),

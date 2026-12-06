@@ -29,6 +29,11 @@ export function reciteStatus(view: ReciteView, ayat: number): { title: string; s
   const slips = view.slips > 0 ? copy.reciteSlips(view.slips) : null;
   if (view.complete) return { title: copy.reciteAllDone(ayat), sub: help, slips };
   if (view.listening) return { title: copy.reciteListening, sub: copy.reciteProgress(view.said, view.total), slips: null };
+  // Listening ended by itself, or never began: say so, and that one tap carries on.
+  if (view.stopNote) {
+    const title = view.stopNote === 'interrupted' ? copy.reciteStopInterrupted : view.stopNote === 'start-failed' ? copy.reciteStartFailed : copy.reciteStopped;
+    return { title, sub: view.said === 0 ? copy.reciteTapMic : help, slips };
+  }
   if (view.said === 0) return { title: copy.reciteReady, sub: copy.reciteTapMic, slips };
   return { title: copy.reciteProgress(view.said, view.total), sub: help, slips };
 }

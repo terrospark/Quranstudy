@@ -15,6 +15,13 @@ import type { ExpectedWord, Openers, SurahReference, SymbolEvent } from './engin
 import { reciteSupport } from './reciteSupport';
 import type { RecitePassage } from './useRecitePassage';
 
+/**
+ * Why listening is off when the learner did not turn it off: the phone took the microphone (a call, Siri, another
+ * app, headphones connecting), the audio or the model failed, or the start itself failed. The reason only, never
+ * anything heard.
+ */
+export type ReciteStopNote = 'interrupted' | 'audio' | 'model' | 'start-failed';
+
 /** `retry`: the word to say next went amber (a confirmed mistake or skip) and waits to be said right. */
 export type ReciteWordState = 'hidden' | 'current' | 'retry' | 'said' | 'helped';
 
@@ -33,6 +40,8 @@ export interface ReciteView {
   /** Words that went amber before they were said. */
   slips: number;
   complete: boolean;
+  /** Set when listening ended or could not begin by itself; cleared when the learner starts again. */
+  stopNote: ReciteStopNote | null;
   toggle: () => void;
   peek: () => void;
   restart: () => void;
@@ -153,6 +162,7 @@ export function useReciteSession(passage: RecitePassage | null, active = true): 
   const [prepared, setPrepared] = useState<'ready' | 'unavailable' | null>(null);
   const [snap, setSnap] = useState<TrackerSnapshot | null>(null);
   const [listening, setListening] = useState(false);
+  const [stopNote, setStopNote] = useState<ReciteStopNote | null>(null);
 
   // A new passage starts from nothing; a screen no longer in front is not listening.
   const [passageShown, setPassageShown] = useState(passageId);
@@ -161,11 +171,15 @@ export function useReciteSession(passage: RecitePassage | null, active = true): 
     setPrepared(null);
     setSnap(null);
     setListening(false);
+    setStopNote(null);
   }
   const [wasActive, setWasActive] = useState(active);
   if (wasActive !== active) {
     setWasActive(active);
-    if (!active) setListening(false);
+    if (!active) {
+      setListening(false);
+      setStopNote(null);
+    }
   }
 
   const live = useRef<Live>({
@@ -277,13 +291,14 @@ export function useReciteSession(passage: RecitePassage | null, active = true): 
       // An interruption, or the audio or model failing: listening has ended natively; one tap starts it again.
       // The notice carries no session, so one arriving while a start is on its way may belong to the last
       // session: stop natively too, so that start never leaves the microphone on with nothing following it.
-      onStopped(() => {
+      onStopped(({ reason }) => {
         const l = live.current;
         if (l.phase !== 'starting' && l.phase !== 'listening') return;
         if (l.phase === 'starting') stopListening();
         l.phase = 'idle';
         l.gen++;
         setListening(false);
+        setStopNote(reason);
       }),
     ];
     return () => subs.forEach((sub) => sub.remove());
@@ -335,6 +350,7 @@ export function useReciteSession(passage: RecitePassage | null, active = true): 
     if (at.cursor >= at.states.length) return;
     const gen = l.gen;
     l.phase = 'asking';
+    setStopNote(null);
     try {
       const permission = await micPermission();
       const granted = permission === 'granted' || (permission === 'undetermined' && (await requestMic()) === 'granted');
@@ -352,7 +368,10 @@ export function useReciteSession(passage: RecitePassage | null, active = true): 
       l.phase = 'listening';
       setListening(true);
     } catch {
-      if (l.gen === gen) setListening(false);
+      if (l.gen === gen) {
+        setListening(false);
+        setStopNote('start-failed');
+      }
     } finally {
       if (l.gen === gen && l.phase !== 'listening') l.phase = 'idle';
     }
@@ -374,6 +393,7 @@ export function useReciteSession(passage: RecitePassage | null, active = true): 
   const restart = useCallback(() => {
     letGo();
     setListening(false);
+    setStopNote(null);
     renew();
   }, [letGo, renew]);
 
@@ -397,6 +417,7 @@ export function useReciteSession(passage: RecitePassage | null, active = true): 
     helped: snap?.states.filter((s) => s === 'helped').length ?? 0,
     slips: snap?.slipped.filter(Boolean).length ?? 0,
     complete: total > 0 && said >= total,
+    stopNote,
     toggle: () => void toggle(),
     peek,
     restart,

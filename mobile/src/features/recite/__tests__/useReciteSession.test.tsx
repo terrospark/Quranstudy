@@ -448,6 +448,61 @@ it('is not listening when the start fails', async () => {
   expect(result.current).toMatchObject({ listening: false, support: 'ready' });
 });
 
+describe('stopNote', () => {
+  it('is null until something stops', async () => {
+    const { result } = await open();
+    expect(result.current.stopNote).toBeNull();
+    await begin(result);
+    expect(result.current.stopNote).toBeNull();
+  });
+
+  it.each(['interrupted', 'audio', 'model'] as const)('names a %s stop, and clears when listening starts again', async (reason) => {
+    const { result } = await open();
+    await begin(result);
+    await interrupt(reason);
+    expect(result.current).toMatchObject({ listening: false, stopNote: reason });
+    await begin(result);
+    expect(result.current).toMatchObject({ listening: true, stopNote: null });
+  });
+
+  it('says the start failed, and clears on the next try', async () => {
+    native.startListening.mockRejectedValueOnce(new Error('busy'));
+    const { result } = await open();
+    await begin(result);
+    expect(result.current).toMatchObject({ listening: false, support: 'ready', stopNote: 'start-failed' });
+    await begin(result);
+    expect(result.current).toMatchObject({ listening: true, stopNote: null });
+  });
+
+  it('is not set by the learner stopping, or by the app going to the background', async () => {
+    const { result } = await open();
+    await begin(result);
+    await begin(result);
+    expect(result.current.stopNote).toBeNull();
+    await begin(result);
+    await act(async () => appStateListener?.('background'));
+    expect(result.current).toMatchObject({ listening: false, stopNote: null });
+  });
+
+  it('clears when the passage is started again', async () => {
+    const { result } = await open();
+    await begin(result);
+    await interrupt('audio');
+    expect(result.current.stopNote).toBe('audio');
+    await act(async () => result.current.restart());
+    expect(result.current.stopNote).toBeNull();
+  });
+
+  it('clears for a new passage', async () => {
+    const { result, rerender } = await open();
+    await begin(result);
+    await interrupt('model');
+    await rerender({ p: { ...passage, to: 1, ayat: [passage.ayat[0]!] }, active: true });
+    await act(async () => {});
+    expect(result.current.stopNote).toBeNull();
+  });
+});
+
 it('starts once when the microphone button is pressed twice in a hurry', async () => {
   const { result } = await open();
   await act(async () => {

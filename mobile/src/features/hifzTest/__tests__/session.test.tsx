@@ -49,6 +49,7 @@ const reciteView = (states: ReciteWordState[], over: Partial<ReciteView> = {}): 
   helped: states.filter((s) => s === 'helped').length,
   slips: 0,
   complete: false,
+  stopNote: null,
   toggle: jest.fn(),
   peek: jest.fn(),
   restart: jest.fn(),
@@ -328,6 +329,12 @@ describe('HifzTestSession recite mode', () => {
       for (let i = 0; i < 4; i++) await reveal();
       await press(copy.done);
       expect(onDone.mock.calls[0][0].map((t: { verseKey: string }) => t.verseKey)).toEqual(['1:1', '1:2']);
+    });
+
+    it('says why listening stopped, in the recited test too', async () => {
+      sessionMock.mockReturnValue(reciteView(['said', 'current'], { stopNote: 'interrupted' }));
+      await open({ reveal: 'recite' });
+      await screen.findByText(copy.reciteStopInterrupted);
     });
 
     it('does not offer it while recitation works', async () => {

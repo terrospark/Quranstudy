@@ -34,6 +34,7 @@ const view = (states: ReciteWordState[], over: Partial<ReciteView> = {}): Recite
   helped: states.filter((s) => s === 'helped').length,
   slips: 0,
   complete: false,
+  stopNote: null,
   toggle: jest.fn(),
   peek: jest.fn(),
   restart: jest.fn(),
@@ -193,6 +194,23 @@ describe.each([
     expect(screen.queryByRole('button', { name: copy.reciteStart })).toBeNull();
     await press(copy.reciteStartAgain);
     expect(v.restart).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ['interrupted', copy.reciteStopInterrupted],
+    ['audio', copy.reciteStopped],
+    ['model', copy.reciteStopped],
+    ['start-failed', copy.reciteStartFailed],
+  ] as const)('says why listening stopped (%s) and how to carry on', async (stopNote, text) => {
+    await open(view(['said', 'current'], { stopNote }));
+    expect(screen.getByText(text)).toBeTruthy();
+    expect(screen.getByRole('button', { name: copy.reciteStart })).toBeTruthy();
+  });
+
+  it('says nothing about a stop while listening or once complete', async () => {
+    await open(view(['said', 'current'], { stopNote: 'audio', listening: true }));
+    expect(screen.queryByText(copy.reciteStopped)).toBeNull();
+    expect(screen.getByText(copy.reciteListening)).toBeTruthy();
   });
 
   it('tells the learner their voice stays on the phone whenever the microphone shows', async () => {
