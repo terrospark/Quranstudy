@@ -26,6 +26,8 @@ export function VoiceCommandSheet({ onClose, onCommand }: Props) {
   const [transcript, setTranscript] = useState('');
   const [message, setMessage] = useState('');
   const mountedRef = useRef(true);
+  // Checked once, up front, so the sheet never offers a microphone the phone cannot keep on-device.
+  const [onDevice] = useState(() => voiceCommandsOnDevice(speechRecognitionModule, Platform));
 
   useSpeechRecognitionEvent('result', (event) => {
     if (!mountedRef.current) return;
@@ -45,9 +47,13 @@ export function VoiceCommandSheet({ onClose, onCommand }: Props) {
   useSpeechRecognitionEvent('error', (event) => {
     if (!mountedRef.current || event.error === 'aborted') return;
     setListening(false);
-    setMessage(event.error === 'not-allowed'
-      ? 'Allow microphone and speech recognition access in device settings to use voice commands.'
-      : 'Speech recognition could not complete. Please try again.');
+    if (event.error === 'not-allowed') {
+      setMessage('Allow microphone and speech recognition access in device settings to use voice commands.');
+    } else if (event.error === 'language-not-supported') {
+      setMessage("This phone's offline English speech isn't installed. You can add it in the phone's speech settings.");
+    } else {
+      setMessage('Speech recognition could not complete. Please try again.');
+    }
   });
 
   useEffect(() => {
@@ -71,7 +77,7 @@ export function VoiceCommandSheet({ onClose, onCommand }: Props) {
     setMessage('');
     // The library quietly uses Apple's or Google's servers when the phone cannot recognise speech
     // itself, so voice commands stay off unless it can.
-    if (!voiceCommandsOnDevice(speechRecognitionModule, Platform)) {
+    if (!onDevice) {
       setMessage(notOnDeviceMessage);
       return;
     }
@@ -118,9 +124,11 @@ export function VoiceCommandSheet({ onClose, onCommand }: Props) {
           </Pressable>
         </View>
         <AccessibleText style={[styles.help, { color: j.soft }]}>
-          {speechRecognitionModule
-            ? 'Tap the microphone, speak in English, then pause. Your audio is not saved.'
-            : unavailableMessage}
+          {!speechRecognitionModule
+            ? unavailableMessage
+            : !onDevice
+              ? notOnDeviceMessage
+              : 'Tap the microphone, speak in English, then pause. Your audio is not saved.'}
         </AccessibleText>
         <View style={[styles.transcript, { backgroundColor: j.surface, borderColor: j.outline }]}>
           <AccessibleText accessibilityLiveRegion="polite" style={[styles.transcriptText, { color: j.ink }]}>
@@ -132,7 +140,7 @@ export function VoiceCommandSheet({ onClose, onCommand }: Props) {
             {message}
           </AccessibleText>
         )}
-        {speechRecognitionModule ? (
+        {speechRecognitionModule && onDevice ? (
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={listening ? 'Stop listening' : 'Start voice command'}
