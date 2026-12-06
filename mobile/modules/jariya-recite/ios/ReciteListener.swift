@@ -1,5 +1,5 @@
 // The microphone side of the listener. AVAudioEngine's input tap is converted to 16 kHz mono Float32 into a 4 s ring
-// buffer; every 250 ms a timer takes the last <= 3 s and, unless it is under 1 s or silent, runs it through the
+// buffer; every 250 ms a timer takes the last <= 2.5 s and, unless it is under 1 s or silent, runs it through the
 // model on a serial queue (a tick is skipped while the previous one is still running). Each window becomes one
 // SymbolEvent on a sample-count clock: ms of audio since listening started, as tools/recite/make_fixtures.py.
 //
@@ -518,7 +518,7 @@ final class ReciteListener {
     }
   }
 
-  /// On workQueue: take the newest <= 3 s and decode it, exactly as make_fixtures.py simulate_stream.
+  /// On workQueue: take the newest <= 2.5 s and decode it, exactly as make_fixtures.py simulate_stream.
   private func tick(generation gen: Int) {
     #if DEBUG
     let tickStart = DispatchTime.now().uptimeNanoseconds
@@ -531,7 +531,7 @@ final class ReciteListener {
     let start = total - count
     let lead = ReciteModel.lead
 
-    // The working buffer is [lead zeros | window | lead zeros]; it is reallocated only while the first 3 s fill.
+    // The working buffer is [lead zeros | window | lead zeros]; it is reallocated only while the first 2.5 s fill.
     if padded.count != count + 2 * lead {
       padded = [Float](repeating: 0, count: count + 2 * lead)
     }

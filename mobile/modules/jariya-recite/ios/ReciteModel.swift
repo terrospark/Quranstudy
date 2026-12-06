@@ -73,7 +73,7 @@ struct DecodedWindow {
 final class ReciteModel {
   static let sampleRate = 16000
   static let lead = 6400                 // 0.4 s of zeros either side of a window (pipeline.py LEAD)
-  static let windowSamples = 48000       // WINDOW_S 3.0
+  static let windowSamples = 40000       // WINDOW_S 2.5
   static let minWindowSamples = 16000    // MIN_WINDOW_S 1.0
   static let silenceRms = 0.005          // SILENCE_RMS
   static let expectedSymbols = 42
@@ -113,8 +113,8 @@ final class ReciteModel {
       throw ReciteFailure.model("tajweed-v2-int8.onnx is not in the bundle")
     }
     do {
-      // 1 intra-op thread, full graph optimisation, warnings-only logging (set in JROrtSession.m).
-      session = try JROrtSession(modelPath: modelURL.path, intraOpThreads: 1)
+      // 2 intra-op threads (halves the decode on a 2-performance-core iPhone), full graph optimisation, warnings-only logging (set in JROrtSession.m).
+      session = try JROrtSession(modelPath: modelURL.path, intraOpThreads: 2)
     } catch {
       throw ReciteFailure.model("the ORT session could not be created: \(error.localizedDescription)")
     }

@@ -15,7 +15,7 @@ RESOURCES = os.path.join(REPO, 'mobile', 'modules', 'jariya-recite', 'ios', 'Res
 MODEL_FILE = 'tajweed-v2-int8.onnx'
 
 SAMPLE_RATE = 16000
-WINDOW_S = 3.0        # longest window the phone feeds the model
+WINDOW_S = 2.5        # longest window the phone feeds the model
 HOP_MS = 250          # the phone runs the model every hop once MIN_WINDOW_S is buffered
 MIN_WINDOW_S = 1.0    # shortest window worth decoding
 SILENCE_RMS = 0.005   # windows quieter than this are skipped

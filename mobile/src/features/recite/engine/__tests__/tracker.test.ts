@@ -63,7 +63,7 @@ const WINDOW_MS = 3000;
 
 /**
  * A pretend listener: `say` lays symbols down 60 ms apart, `pause` leaves a gap, `events` returns
- * the model's results every 250 ms up to the current time, each holding the symbols of its last 3 s.
+ * the model's results every 250 ms up to the current time, each holding the symbols of its last 2.5 s.
  */
 class Mic {
   private t = 500;
