@@ -32,7 +32,6 @@ export function reciteStatus(view: ReciteView, ayat: number): { title: string; s
 /** Why the microphone is not offered, in words, or null when it is. */
 export function reciteBlocked(support: ReciteView['support']): string | null {
   if (support === 'unavailable') return copy.reciteUnavailable;
-  if (support === 'needs-download') return copy.reciteNeedsDownload;
   if (support === 'denied') return copy.reciteDenied;
   return null;
 }
@@ -64,8 +63,9 @@ export function ReciteWords({ words }: { words: ReciteView['words'] }) {
         >
           <View style={styles.words}>
             {a.words.map(({ word, i }) => {
-              if (word.state === 'hidden' || word.state === 'current') {
-                const current = word.state === 'current';
+              // A word to retry stays hidden like the current one (its amber look is still to come).
+              if (word.state === 'hidden' || word.state === 'current' || word.state === 'retry') {
+                const current = word.state !== 'hidden';
                 return (
                   <View
                     key={word.key}
@@ -136,11 +136,6 @@ export function ReciteCard({ view, passage, onReview }: ReciteCardProps) {
             {blocked}
           </Text>
           <View style={styles.buttons}>
-            {view.support === 'needs-download' ? (
-              <View style={styles.button}>
-                <ActionButton label={copy.reciteDownload} variant="filled" icon="download" onPress={view.download} />
-              </View>
-            ) : null}
             {view.support === 'denied' ? (
               <View style={styles.button}>
                 <ActionButton label={copy.reciteOpenSettings} variant="filled" icon="settings" onPress={openPhoneSettings} />

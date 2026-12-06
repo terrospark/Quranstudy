@@ -190,15 +190,15 @@ const passage: RecitePassage = {
 const reciteView: ReciteView = {
   support: "ready",
   listening: false,
-  words: [{ key: "1:1:1", text: "بِسْمِ", ayah: 1, state: "current" }],
+  words: [{ key: "1:1:1", text: "بِسْمِ", ayah: 1, state: "current", slipped: false }],
   said: 0,
   total: 1,
   helped: 0,
+  slips: 0,
   complete: false,
   toggle: jest.fn(),
   peek: jest.fn(),
   restart: jest.fn(),
-  download: jest.fn(),
 };
 
 beforeEach(() => {

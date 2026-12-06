@@ -27,15 +27,15 @@ const passage: RecitePassage = {
 const view = (states: ReciteWordState[], over: Partial<ReciteView> = {}): ReciteView => ({
   support: 'ready',
   listening: false,
-  words: texts.map((text, i) => ({ key: `1:1:${i + 1}`, text, ayah: 1, state: states[i] ?? 'hidden' })),
+  words: texts.map((text, i) => ({ key: `1:1:${i + 1}`, text, ayah: 1, state: states[i] ?? 'hidden', slipped: false })),
   said: states.filter((s) => s === 'said' || s === 'helped').length,
   total: texts.length,
   helped: states.filter((s) => s === 'helped').length,
+  slips: 0,
   complete: false,
   toggle: jest.fn(),
   peek: jest.fn(),
   restart: jest.fn(),
-  download: jest.fn(),
   ...over,
 });
 const fresh: ReciteWordState[] = ['current', 'hidden', 'hidden', 'hidden'];
@@ -94,6 +94,12 @@ describe.each([
     expect(screen.getByLabelText(`${texts[1]}, ${copy.reciteHelpedWord}`)).toBeTruthy();
     expect(screen.getByLabelText(copy.reciteCurrentWord(3))).toBeTruthy();
     expect(screen.queryByText(texts[3]!)).toBeNull();
+  });
+
+  it('keeps a word to say again hidden, where the current word is', async () => {
+    await open(view(['said', 'retry', 'hidden', 'hidden']));
+    expect(screen.getByLabelText(copy.reciteCurrentWord(2))).toBeTruthy();
+    expect(screen.queryByText(texts[1]!)).toBeNull();
   });
 
   it('puts each ayah in its own card, numbered, as the prototype draws the passage', async () => {
@@ -170,16 +176,6 @@ describe.each([
     expect(screen.queryByRole('button', { name: copy.reciteStart })).toBeNull();
     expect(screen.queryByText(copy.recitePrivacy)).toBeNull();
     expect(screen.queryByLabelText(copy.reciteCurrentWord(1))).toBeNull();
-    await press(copy.nextUpReviewCta);
-    expect(onReview).toHaveBeenCalledTimes(1);
-  });
-
-  it('offers the Arabic download where the phone needs it', async () => {
-    const { v, onReview } = await open(view(fresh, { support: 'needs-download' }));
-    expect(screen.getByText(copy.reciteNeedsDownload)).toBeTruthy();
-    expect(screen.queryByRole('button', { name: copy.reciteStart })).toBeNull();
-    await press(copy.reciteDownload);
-    expect(v.download).toHaveBeenCalledTimes(1);
     await press(copy.nextUpReviewCta);
     expect(onReview).toHaveBeenCalledTimes(1);
   });

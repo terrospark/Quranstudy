@@ -33,10 +33,10 @@ export interface HifzTestSessionProps {
 export type ReciteSupportState = 'checking' | 'ready' | 'unavailable';
 
 /**
- * Whether reciting can be offered: the app includes it and the phone can follow Arabic on the
- * device. Asked once and only when `enabled`, so the tap and timed tests themselves never touch
- * the speech runtime. The one place it does load is this check, once at setup, on eligible
- * Android 13+ phones. It moves from 'checking' to its answer a single time and then stays there.
+ * Whether reciting can be offered: the app includes it and this build's own listener loads its
+ * model (iOS only for now). Asked once and only when `enabled`, so the tap and timed tests
+ * themselves never load the model. It moves from 'checking' to its answer a single time and then
+ * stays there.
  */
 export function useReciteSupportState(enabled = true): ReciteSupportState {
   const eligible = enabled && inMvp('recite');
@@ -45,7 +45,7 @@ export function useReciteSupportState(enabled = true): ReciteSupportState {
     if (!eligible) return;
     let live = true;
     void reciteSupport().then((answer) => {
-      if (live) setState(answer === 'ready' ? 'ready' : 'unavailable');
+      if (live) setState(answer);
     });
     return () => {
       live = false;
@@ -189,9 +189,6 @@ export function ReciteRun({ passage, onDone }: { passage: RecitePassage; onDone:
           <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.note, { color: j.ink }]}>
             {blocked}
           </Text>
-          {view.support === 'needs-download' ? (
-            <ActionButton label={copy.reciteDownload} variant="filled" icon="download" onPress={view.download} />
-          ) : null}
           {view.support === 'denied' ? (
             <ActionButton label={copy.reciteOpenSettings} variant="filled" icon="settings" onPress={openPhoneSettings} />
           ) : null}

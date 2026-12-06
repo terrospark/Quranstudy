@@ -47,7 +47,7 @@ export function talliesFromRecite(view: Pick<ReciteView, 'words'>, passage: Reci
   for (const w of view.words) {
     const verseKey = keyOf.get(w.ayah);
     if (!verseKey) continue;
-    rows.push({ verseKey, missed: w.state === 'hidden' || w.state === 'current', hinted: w.state === 'helped' });
+    rows.push({ verseKey, missed: w.state === 'hidden' || w.state === 'current' || w.state === 'retry', hinted: w.state === 'helped' });
   }
   return tally(rows);
 }

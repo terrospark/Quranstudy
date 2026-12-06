@@ -72,10 +72,10 @@ describe('talliesFromTest', () => {
 describe('talliesFromRecite', () => {
   const view: Pick<ReciteView, 'words'> = {
     words: [
-      { key: 'a', text: 'a1', ayah: 1, state: 'said' },
-      { key: 'b', text: 'a2', ayah: 1, state: 'helped' },
-      { key: 'c', text: 'b1', ayah: 2, state: 'said' },
-      { key: 'd', text: 'b2', ayah: 2, state: 'hidden' },
+      { key: 'a', text: 'a1', ayah: 1, state: 'said', slipped: false },
+      { key: 'b', text: 'a2', ayah: 1, state: 'helped', slipped: false },
+      { key: 'c', text: 'b1', ayah: 2, state: 'said', slipped: false },
+      { key: 'd', text: 'b2', ayah: 2, state: 'hidden', slipped: false },
     ],
   };
 
@@ -87,12 +87,17 @@ describe('talliesFromRecite', () => {
   });
 
   it('counts the current word as missed too', () => {
-    const v: Pick<ReciteView, 'words'> = { words: [{ key: 'a', text: 'a1', ayah: 1, state: 'current' }] };
+    const v: Pick<ReciteView, 'words'> = { words: [{ key: 'a', text: 'a1', ayah: 1, state: 'current', slipped: false }] };
+    expect(talliesFromRecite(v, passage)).toEqual([{ verseKey: '67:1', words: 1, missed: 1, hinted: 0 }]);
+  });
+
+  it('counts a word left waiting to be said again as missed', () => {
+    const v: Pick<ReciteView, 'words'> = { words: [{ key: 'a', text: 'a1', ayah: 1, state: 'retry', slipped: false }] };
     expect(talliesFromRecite(v, passage)).toEqual([{ verseKey: '67:1', words: 1, missed: 1, hinted: 0 }]);
   });
 
   it('drops words of an ayah the passage does not have', () => {
-    const v: Pick<ReciteView, 'words'> = { words: [{ key: 'x', text: 'x', ayah: 9, state: 'said' }] };
+    const v: Pick<ReciteView, 'words'> = { words: [{ key: 'x', text: 'x', ayah: 9, state: 'said', slipped: false }] };
     expect(talliesFromRecite(v, passage)).toEqual([]);
   });
 });

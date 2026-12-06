@@ -33,9 +33,6 @@ export function ReciteCardSwift({ view, passage, onReview }: ReciteCardProps) {
       ) : blocked ? (
         <>
           <Text modifiers={[swiftFont('uiSemiBold', 16), foregroundStyle(j.ink)]}>{blocked}</Text>
-          {view.support === 'needs-download' ? (
-            <SwiftButton label={copy.reciteDownload} systemImage="arrow.down.circle" onPress={view.download} />
-          ) : null}
           {view.support === 'denied' ? (
             <SwiftButton label={copy.reciteOpenSettings} systemImage="gearshape" onPress={openPhoneSettings} />
           ) : null}

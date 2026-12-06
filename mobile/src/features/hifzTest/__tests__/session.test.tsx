@@ -3,7 +3,6 @@ import { useIsFocused } from 'expo-router';
 import { usePlayer } from '../../../audio/player';
 import { copy } from '../../../copy';
 import { haptics } from '../../../haptics';
-import { loadSpeechRecognitionRuntime } from '../../reader/speechRecognitionRuntime';
 import { reciteSupport } from '../../recite/reciteSupport';
 import type { RecitePassage } from '../../recite/useRecitePassage';
 import { useReciteSession, type ReciteView, type ReciteWordState } from '../../recite/useReciteSession';
@@ -12,8 +11,7 @@ import { HifzTestSession, type HifzTestSessionProps } from '../HifzTestSession';
 jest.mock('expo-router', () => ({ useIsFocused: jest.fn(() => true) }));
 jest.mock('../../../audio/player', () => ({ usePlayer: { getState: jest.fn() } }));
 jest.mock('../../../haptics', () => ({ haptics: { select: jest.fn(), tick: jest.fn(), complete: jest.fn() } }));
-jest.mock('../../reader/speechRecognitionRuntime', () => ({ loadSpeechRecognitionRuntime: jest.fn() }));
-jest.mock('../../recite/reciteSupport', () => ({ reciteSupport: jest.fn(), RECITE_LOCALE: 'ar-SA' }));
+jest.mock('../../recite/reciteSupport', () => ({ reciteSupport: jest.fn() }));
 jest.mock('../../recite/useReciteSession', () => ({ useReciteSession: jest.fn() }));
 
 const texts = ['بِسْمِ', 'ٱللَّهِ', 'ٱلرَّحْمَـٰنِ', 'ٱلرَّحِيمِ'];
@@ -45,15 +43,15 @@ const reveal = () => press(copy.hifzTestShowNext);
 const reciteView = (states: ReciteWordState[], over: Partial<ReciteView> = {}): ReciteView => ({
   support: 'ready',
   listening: false,
-  words: passage.ayat.flatMap((a) => a.words).map((w, i) => ({ key: w.key, text: w.text, ayah: Number(w.key.split(':')[1]), state: states[i] ?? 'hidden' })),
+  words: passage.ayat.flatMap((a) => a.words).map((w, i) => ({ key: w.key, text: w.text, ayah: Number(w.key.split(':')[1]), state: states[i] ?? 'hidden', slipped: false })),
   said: states.filter((s) => s === 'said' || s === 'helped').length,
   total: 4,
   helped: states.filter((s) => s === 'helped').length,
+  slips: 0,
   complete: false,
   toggle: jest.fn(),
   peek: jest.fn(),
   restart: jest.fn(),
-  download: jest.fn(),
   ...over,
 });
 
@@ -124,17 +122,15 @@ describe('HifzTestSession tap mode', () => {
     expect(playWord).not.toHaveBeenCalled();
   });
 
-  it('the speech runtime is not loaded in tap mode', async () => {
+  it('the recitation model is not loaded in tap mode', async () => {
     await open();
     await reveal();
-    expect(loadSpeechRecognitionRuntime).not.toHaveBeenCalled();
     expect(supportMock).not.toHaveBeenCalled();
     expect(sessionMock).not.toHaveBeenCalled();
   });
 
-  it('the speech runtime is not loaded in timer mode', async () => {
+  it('the recitation model is not loaded in timer mode', async () => {
     await open({ reveal: 'timer' });
-    expect(loadSpeechRecognitionRuntime).not.toHaveBeenCalled();
     expect(supportMock).not.toHaveBeenCalled();
     expect(sessionMock).not.toHaveBeenCalled();
   });
@@ -267,7 +263,7 @@ describe('HifzTestSession recite mode', () => {
     supportMock.mockReturnValue(new Promise((r) => (settle = r)));
     const onDone = await open({ reveal: 'recite' });
     expect(screen.getByLabelText(copy.grammarLoading)).toBeTruthy();
-    await act(async () => settle('needs-download'));
+    await act(async () => settle('unavailable'));
     expect(screen.queryByLabelText(copy.grammarLoading)).toBeNull();
     await reveal();
     expect(screen.getByText(texts[0])).toBeTruthy();

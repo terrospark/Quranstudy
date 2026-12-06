@@ -40,8 +40,7 @@ jest.mock('../../../ui/a11y', () => ({
   useIsActive: () => true,
   useGlassOn: () => false,
 }));
-jest.mock('../../reader/speechRecognitionRuntime', () => ({ loadSpeechRecognitionRuntime: jest.fn() }));
-jest.mock('../../recite/reciteSupport', () => ({ reciteSupport: jest.fn(), RECITE_LOCALE: 'ar-SA' }));
+jest.mock('../../recite/reciteSupport', () => ({ reciteSupport: jest.fn() }));
 jest.mock('@react-native-async-storage/async-storage', () =>
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   require('@react-native-async-storage/async-storage/jest/async-storage-mock'),

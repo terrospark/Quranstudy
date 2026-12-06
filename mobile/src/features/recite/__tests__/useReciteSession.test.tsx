@@ -2,11 +2,22 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { act, renderHook } from '@testing-library/react-native';
 import { AppState, Platform } from 'react-native';
 import { useSetAyahStatus } from '../../../api/hifz';
-import { loadSpeechRecognitionRuntime } from '../../reader/speechRecognitionRuntime';
+import * as recite from '../../../native/jariyaRecite';
+import type { HeardSymbol, SymbolEvent } from '../engine/types';
 import type { RecitePassage } from '../useRecitePassage';
 import { useReciteSession } from '../useReciteSession';
 
-jest.mock('../../reader/speechRecognitionRuntime', () => ({ loadSpeechRecognitionRuntime: jest.fn() }));
+jest.mock('../../../native/jariyaRecite', () => ({
+  hasReciteEngine: jest.fn(),
+  prepareRecite: jest.fn(),
+  micPermission: jest.fn(),
+  requestMic: jest.fn(),
+  startListening: jest.fn(),
+  stopListening: jest.fn(),
+  loadReference: jest.fn(),
+  onSymbols: jest.fn(),
+  onStopped: jest.fn(),
+}));
 jest.mock('../../../api/hifz', () => ({ useSetAyahStatus: jest.fn() }));
 jest.mock('@react-native-async-storage/async-storage', () => ({
   setItem: jest.fn(),
@@ -15,49 +26,106 @@ jest.mock('@react-native-async-storage/async-storage', () => ({
   multiSet: jest.fn(),
 }));
 
-const START_OPTIONS = {
-  lang: 'ar-SA',
-  interimResults: true,
-  continuous: true,
-  requiresOnDeviceRecognition: true,
-  addsPunctuation: false,
-  recordingOptions: { persist: false },
+const native = recite as unknown as Record<keyof typeof recite, jest.Mock>;
+
+// Al-Fatihah 1:1-1:2: the API's words (shown once said) and the reference's sounds (what the model hears).
+const TEXT = [
+  ['بِسْمِ', 'ٱللَّهِ', 'ٱلرَّحْمَـٰنِ', 'ٱلرَّحِيمِ'],
+  ['ٱلْحَمْدُ', 'لِلَّهِ', 'رَبِّ', 'ٱلْعَـٰلَمِينَ'],
+];
+const SOUNDS = [
+  [
+    ['بِسمِ', 'بِسم', null, null],
+    ['للَااهِ', 'للَااااه', 'ءَللَااهِ', null],
+    ['ررَحمَاانِ', 'ررَحمَاااان', 'ءَررَحمَاانِ', null],
+    ['ررَحِۦۦۦۦم', null, 'ءَررَحِۦۦۦۦم', null],
+  ],
+  [
+    ['ءَلحَمدُ', 'ءَلحَمدڇ', null, null],
+    ['لِللَااهِ', 'لِللَااااه', null, null],
+    ['رَببِ', 'رَببڇ', null, null],
+    ['لعَاالَمِۦۦۦۦن', null, 'ءَلعَاالَمِۦۦۦۦن', null],
+  ],
+];
+const mid = (ayah: number, word: number) => SOUNDS[ayah]![word]![0] as string;
+const BASMALAH = [0, 1, 2, 3].map((i) => mid(0, i));
+const HAMD = [0, 1, 2, 3].map((i) => mid(1, i));
+const OPENERS = {
+  v: 1,
+  openers: {
+    istiadha: ['ءَعُۥۥذُبِللََهِمِنَلشََيطَاانِلرََجِۦۦۦۦم'],
+    basmalah: ['بِسمِللَااهِررَحمَاانِررَحِۦۦۦۦم'],
+  },
 };
 
-// Al-Fatihah 1:1 and 1:3, where "the Entirely Merciful, the Especially Merciful" repeats.
-const W = {
-  bismi: 'بِسْمِ',
-  allah: 'ٱللَّهِ',
-  rahman: 'ٱلرَّحْمَـٰنِ',
-  rahim: 'ٱلرَّحِيمِ',
-  hamd: 'ٱلْحَمْدُ',
-  lillah: 'لِلَّهِ',
-};
 const passage: RecitePassage = {
   chapter: 1,
   surahName: 'Al-Fatihah',
   from: 1,
-  to: 3,
-  ayat: [
-    { verseKey: '1:1', number: 1, words: [W.bismi, W.allah, W.rahman, W.rahim].map((text, i) => ({ text, key: `1:1:${i + 1}`, audioUrl: null })) },
-    { verseKey: '1:2', number: 2, words: [W.hamd, W.lillah].map((text, i) => ({ text, key: `1:2:${i + 1}`, audioUrl: null })) },
-    { verseKey: '1:3', number: 3, words: [W.rahman, W.rahim].map((text, i) => ({ text, key: `1:3:${i + 1}`, audioUrl: null })) },
-  ],
+  to: 2,
+  ayat: TEXT.map((words, a) => ({
+    verseKey: `1:${a + 1}`,
+    number: a + 1,
+    words: words.map((text, i) => ({ text, key: `1:${a + 1}:${i + 1}`, audioUrl: null })),
+  })),
 };
 
-type Listener = (event: never) => void;
-let listeners: Record<string, Listener[]>;
-let mod: Record<string, jest.Mock>;
-let appStateListener: ((s: string) => void) | undefined;
-const fetchSpy = jest.fn();
-let logs: jest.SpyInstance[];
+/**
+ * A pretend listener, as in the tracker's tests: symbols 60 ms apart, a result every 250 ms holding the
+ * last 3 s. Its clock starts again at every session, as the native one does.
+ */
+class Mic {
+  private t = 500;
+  private nextEnd = 1000;
+  private heard: HeardSymbol[] = [];
 
-function emit(name: string, event: object = {}) {
-  return act(async () => {
-    for (const l of listeners[name] ?? []) l(event as never);
-  });
+  say(...forms: string[]): this {
+    for (const form of forms) {
+      for (const s of form) {
+        this.heard.push({ s, p: 1, tMs: this.t });
+        this.t += 60;
+      }
+    }
+    return this;
+  }
+
+  pause(ms = 1500): this {
+    this.t += ms;
+    return this;
+  }
+
+  events(): SymbolEvent[] {
+    const out: SymbolEvent[] = [];
+    while (this.nextEnd <= this.t) {
+      const windowEndMs = this.nextEnd;
+      const windowStartMs = Math.max(0, windowEndMs - 3000);
+      out.push({
+        windowStartMs,
+        windowEndMs,
+        emittedMs: windowEndMs + 120,
+        symbols: this.heard.filter((h) => h.tMs >= windowStartMs && h.tMs <= windowEndMs),
+      });
+      this.nextEnd += 250;
+    }
+    return out;
+  }
 }
-const hear = (transcript: string, isFinal = false) => emit('result', { isFinal, results: [{ transcript }] });
+
+let symbolListeners: ((e: SymbolEvent) => void)[];
+let stoppedListeners: ((e: { reason: string }) => void)[];
+let appStateListener: ((s: string) => void) | undefined;
+let logs: jest.SpyInstance[];
+const fetchSpy = jest.fn();
+
+/** Plays everything the mic has heard so far to the hook, as the native module would. */
+const hear = (mic: Mic) =>
+  act(async () => {
+    for (const e of mic.events()) for (const l of [...symbolListeners]) l(e);
+  });
+const interrupt = (reason = 'interrupted') =>
+  act(async () => {
+    for (const l of [...stoppedListeners]) l({ reason });
+  });
 
 async function open(p: RecitePassage | null = passage, active = true) {
   const hook = await renderHook(
@@ -67,271 +135,276 @@ async function open(p: RecitePassage | null = passage, active = true) {
   await act(async () => {});
   return hook;
 }
-const states = (r: { current: ReturnType<typeof useReciteSession> }) => r.current.words.map((w) => w.state);
+type Hook = { current: ReturnType<typeof useReciteSession> };
+const states = (r: Hook) => r.current.words.map((w) => w.state);
+const begin = (r: Hook) => act(async () => r.current.toggle());
 
 const os = Platform.OS;
-const version = Object.getOwnPropertyDescriptor(Platform, 'Version');
 beforeEach(() => {
   jest.clearAllMocks();
-  Platform.OS = 'android';
-  Object.defineProperty(Platform, 'Version', { configurable: true, get: () => 34 });
-  listeners = {};
-  mod = {
-    isRecognitionAvailable: jest.fn(() => true),
-    supportsOnDeviceRecognition: jest.fn(() => true),
-    getSupportedLocales: jest.fn(async () => ({ locales: ['ar-SA'], installedLocales: ['ar-SA'] })),
-    requestPermissionsAsync: jest.fn(async () => ({ granted: true })),
-    getPermissionsAsync: jest.fn(async () => ({ granted: true })),
-    androidTriggerOfflineModelDownload: jest.fn(async () => ({ status: 'download_success', message: '' })),
-    start: jest.fn(),
-    stop: jest.fn(),
-    abort: jest.fn(),
-    addListener: jest.fn((name: string, l: Listener) => {
-      (listeners[name] ??= []).push(l);
-      return { remove: () => { listeners[name] = listeners[name].filter((x) => x !== l); } };
-    }),
-  };
-  (loadSpeechRecognitionRuntime as jest.Mock).mockReturnValue({ ExpoSpeechRecognitionModule: mod });
+  Platform.OS = 'ios';
+  symbolListeners = [];
+  stoppedListeners = [];
+  native.hasReciteEngine.mockReturnValue(true);
+  native.prepareRecite.mockResolvedValue(true);
+  native.micPermission.mockResolvedValue('granted');
+  native.requestMic.mockResolvedValue('granted');
+  native.startListening.mockResolvedValue(undefined);
+  native.loadReference.mockImplementation(async (chapter: number) =>
+    JSON.stringify(chapter === 0 ? OPENERS : { v: 1, chapter, ayat: SOUNDS }),
+  );
+  native.onSymbols.mockImplementation((fn: (e: SymbolEvent) => void) => {
+    symbolListeners.push(fn);
+    return { remove: () => (symbolListeners = symbolListeners.filter((x) => x !== fn)) };
+  });
+  native.onStopped.mockImplementation((fn: (e: { reason: string }) => void) => {
+    stoppedListeners.push(fn);
+    return { remove: () => (stoppedListeners = stoppedListeners.filter((x) => x !== fn)) };
+  });
   appStateListener = undefined;
-  jest.spyOn(AppState, 'addEventListener').mockImplementation(((_: string, l: (s: string) => void) => {
-    appStateListener = l;
-    return { remove: jest.fn() };
-  }) as never);
+  jest.spyOn(AppState, 'addEventListener').mockImplementation((_type, l) => {
+    appStateListener = l as (s: string) => void;
+    return { remove: () => (appStateListener = undefined) } as never;
+  });
   global.fetch = fetchSpy as never;
   logs = (['log', 'info', 'warn', 'error', 'debug'] as const).map((k) => jest.spyOn(console, k).mockImplementation(() => {}));
 });
 afterEach(() => {
   jest.restoreAllMocks();
   Platform.OS = os;
-  if (version) Object.defineProperty(Platform, 'Version', version);
 });
 
-it('starts by checking the phone, then is ready with every word hidden but the first, which is current', async () => {
+it('ready when the engine loads', async () => {
   const { result } = await open();
   expect(result.current.support).toBe('ready');
-  expect(result.current).toMatchObject({ listening: false, said: 0, total: 8, helped: 0, complete: false });
-  expect(states(result)).toEqual(['current', 'hidden', 'hidden', 'hidden', 'hidden', 'hidden', 'hidden', 'hidden']);
-  expect(result.current.words[2]).toEqual({ key: '1:1:3', text: W.rahman, ayah: 1, state: 'hidden' });
-  expect(result.current.words[4].ayah).toBe(2);
+  expect(native.prepareRecite).toHaveBeenCalled();
+  expect(result.current).toMatchObject({ listening: false, said: 0, total: 8, helped: 0, slips: 0, complete: false });
+  expect(states(result)).toEqual(['current', ...Array(7).fill('hidden')]);
 });
 
-it('asks for permission, then starts with on-device recognition and nothing kept', async () => {
+it('is checking until the engine has answered', async () => {
+  native.prepareRecite.mockReturnValue(new Promise(() => {}));
   const { result } = await open();
-  await act(async () => result.current.toggle());
-  expect(mod.requestPermissionsAsync).toHaveBeenCalledTimes(1);
-  expect(mod.start).toHaveBeenCalledTimes(1);
-  expect(mod.start).toHaveBeenCalledWith(START_OPTIONS);
-  expect(result.current.listening).toBe(true);
+  expect(result.current.support).toBe('checking');
 });
 
-it('does not start when permission is refused, and says so', async () => {
-  mod.requestPermissionsAsync.mockResolvedValue({ granted: false });
+it('unavailable on Android', async () => {
+  Platform.OS = 'android';
   const { result } = await open();
-  await act(async () => result.current.toggle());
-  expect(mod.start).not.toHaveBeenCalled();
+  expect(result.current.support).toBe('unavailable');
+  expect(native.prepareRecite).not.toHaveBeenCalled();
+  await begin(result);
+  expect(native.micPermission).not.toHaveBeenCalled();
+  expect(native.startListening).not.toHaveBeenCalled();
+});
+
+it('unavailable when the model fails to load', async () => {
+  native.prepareRecite.mockResolvedValue(false);
+  const { result } = await open();
+  expect(result.current.support).toBe('unavailable');
+  await begin(result);
+  expect(native.startListening).not.toHaveBeenCalled();
+});
+
+it('unavailable when the passage does not match the reference', async () => {
+  // The API has a word the reference does not (as after a text update): follow nothing rather than the wrong words.
+  const changed: RecitePassage = {
+    ...passage,
+    ayat: [passage.ayat[0]!, { ...passage.ayat[1]!, words: passage.ayat[1]!.words.slice(0, 3) }],
+  };
+  const { result } = await open(changed);
+  expect(result.current.support).toBe('unavailable');
+  await begin(result);
+  expect(native.startListening).not.toHaveBeenCalled();
+});
+
+it('unavailable when a reference file cannot be read', async () => {
+  native.loadReference.mockRejectedValue(new Error('missing'));
+  const { result } = await open({ ...passage, chapter: 2, ayat: [{ ...passage.ayat[0]!, verseKey: '2:1' }] });
+  expect(result.current.support).toBe('unavailable');
+});
+
+it('denied when the microphone is refused', async () => {
+  native.micPermission.mockResolvedValue('undetermined');
+  native.requestMic.mockResolvedValue('denied');
+  const { result } = await open();
+  await begin(result);
+  expect(native.requestMic).toHaveBeenCalledTimes(1);
   expect(result.current).toMatchObject({ support: 'denied', listening: false });
+  expect(native.startListening).not.toHaveBeenCalled();
 });
 
-it('is ready again once the microphone is allowed in Settings', async () => {
-  mod.requestPermissionsAsync.mockResolvedValue({ granted: false });
+it('does not ask again once the microphone was refused, and is ready when it is allowed in Settings', async () => {
+  native.micPermission.mockResolvedValue('denied');
   const { result } = await open();
-  await act(async () => result.current.toggle());
+  await begin(result);
+  expect(native.requestMic).not.toHaveBeenCalled();
+  expect(result.current.support).toBe('denied');
+  native.micPermission.mockResolvedValue('granted');
   await act(async () => appStateListener?.('active'));
   expect(result.current.support).toBe('ready');
 });
 
-it.each([
-  ['the speech module is absent', () => (loadSpeechRecognitionRuntime as jest.Mock).mockReturnValue(null), 'unavailable'],
-  ['the phone has no on-device recognition', () => mod.supportsOnDeviceRecognition.mockReturnValue(false), 'unavailable'],
-  ['Arabic is not installed', () => mod.getSupportedLocales.mockResolvedValue({ locales: [], installedLocales: [] }), 'needs-download'],
-  ['the phone is an iPhone, which cannot show that Arabic stays on the device', () => { Platform.OS = 'ios'; }, 'unavailable'],
-])('never starts recognition when %s', async (_, arrange, support) => {
-  arrange();
+it('symbols turn words said', async () => {
   const { result } = await open();
-  expect(result.current.support).toBe(support);
-  await act(async () => result.current.toggle());
-  expect(mod.requestPermissionsAsync).not.toHaveBeenCalled();
-  expect(mod.start).not.toHaveBeenCalled();
+  await begin(result);
+  expect(native.startListening).toHaveBeenCalledTimes(1);
+  expect(result.current.listening).toBe(true);
+  const mic = new Mic().say(BASMALAH[0]!, BASMALAH[1]!).pause();
+  await hear(mic);
+  expect(states(result).slice(0, 3)).toEqual(['said', 'said', 'current']);
+  expect(result.current.words[0]).toMatchObject({ key: '1:1:1', text: TEXT[0]![0], ayah: 1, slipped: false });
+  expect(result.current).toMatchObject({ said: 2, helped: 0, slips: 0 });
 });
 
-it('does nothing without a passage', async () => {
-  const { result } = await open(null);
-  expect(result.current).toMatchObject({ total: 0, words: [], complete: false });
-  await act(async () => result.current.toggle());
-  expect(mod.start).not.toHaveBeenCalled();
-});
-
-it('shows each word as it is heard and moves the current word on', async () => {
+it('follows the basmalah as the first ayah when the passage starts at 1:1', async () => {
   const { result } = await open();
-  await act(async () => result.current.toggle());
-  await hear('بسم الله');
-  expect(states(result).slice(0, 4)).toEqual(['said', 'said', 'current', 'hidden']);
-  expect(result.current.said).toBe(2);
-  expect(result.current.words[0].text).toBe(W.bismi);
-});
-
-it('does not count a revised interim result twice', async () => {
-  const { result } = await open();
-  await act(async () => result.current.toggle());
-  await hear('بسم');
-  await hear('بسم الله');
-  await hear('بسم الله الرحمن');
-  expect(result.current.said).toBe(3);
-});
-
-it('keeps a word shown when the recogniser changes its mind', async () => {
-  const { result } = await open();
-  await act(async () => result.current.toggle());
-  await hear('بسم الله');
-  await hear('بسم');
-  expect(result.current.said).toBe(2);
-});
-
-it('carries on from where a finished phrase left off, whether or not the phone repeats it', async () => {
-  const { result } = await open();
-  await act(async () => result.current.toggle());
-  await hear('بسم الله الرحمن الرحيم', true);
+  await begin(result);
+  await hear(new Mic().say(...BASMALAH).pause());
   expect(result.current.said).toBe(4);
-  // Some phones send the whole session again; the earlier "الرحمن الرحيم" must not be heard as 1:3.
-  await hear('بسم الله الرحمن الرحيم الحمد');
-  expect(result.current.said).toBe(5);
-  await hear('بسم الله الرحمن الرحيم الحمد لله', true);
-  expect(result.current.said).toBe(6);
-  // Others start each phrase afresh.
-  await hear('الرحمن');
-  expect(result.current.said).toBe(7);
 });
 
-it('ignores words that are not the ones expected', async () => {
+it('a confirmed mistake shows the current word as retry', async () => {
   const { result } = await open();
-  await act(async () => result.current.toggle());
-  await hear('الحمد لله رب');
-  expect(result.current.said).toBe(0);
+  await begin(result);
+  const mic = new Mic().say(...BASMALAH).pause().say(HAMD[2]!, HAMD[3]!).pause();
+  await hear(mic);
+  expect(states(result).slice(3, 6)).toEqual(['said', 'retry', 'hidden']);
+  expect(result.current.said).toBe(4);
 });
 
-it('shows one word with help, counts it, and carries on listening from there', async () => {
+it('slips count words that went amber', async () => {
   const { result } = await open();
-  await act(async () => result.current.toggle());
-  await hear('بسم');
+  await begin(result);
+  const mic = new Mic().say(...BASMALAH).pause().say(HAMD[2]!, HAMD[3]!).pause();
+  await hear(mic);
+  await hear(mic.say(HAMD[0]!, HAMD[1]!).pause());
+  expect(states(result).slice(4, 7)).toEqual(['said', 'said', 'current']);
+  expect(result.current.words.map((w) => w.slipped)).toEqual([false, false, false, false, true, false, false, false]);
+  expect(result.current.slips).toBe(1);
+});
+
+it('peek shows the word as helped', async () => {
+  const { result } = await open();
+  await begin(result);
+  const mic = new Mic().say(BASMALAH[0]!).pause();
+  await hear(mic);
   await act(async () => result.current.peek());
-  expect(states(result).slice(0, 4)).toEqual(['said', 'helped', 'current', 'hidden']);
-  expect(result.current).toMatchObject({ said: 2, helped: 1 });
-  await hear('بسم الرحمن');
+  expect(states(result).slice(0, 3)).toEqual(['said', 'helped', 'current']);
+  expect(result.current).toMatchObject({ said: 2, helped: 1, listening: true });
+  // Listening carries on from the word after the helped one.
+  await hear(mic.say(BASMALAH[2]!).pause());
   expect(states(result).slice(0, 4)).toEqual(['said', 'helped', 'said', 'current']);
-  expect(result.current).toMatchObject({ said: 3, helped: 1 });
 });
 
 it('shows a word with help before listening has begun', async () => {
   const { result } = await open();
   await act(async () => result.current.peek());
   expect(states(result).slice(0, 2)).toEqual(['helped', 'current']);
-  expect(mod.start).not.toHaveBeenCalled();
+  expect(native.startListening).not.toHaveBeenCalled();
 });
 
-it('stops listening and is complete once the last word is heard', async () => {
+it('an interruption stops listening and keeps said words', async () => {
   const { result } = await open();
-  await act(async () => result.current.toggle());
-  await hear('بسم الله الرحمن الرحيم الحمد لله الرحمن الرحيم');
-  expect(result.current).toMatchObject({ said: 8, complete: true, listening: false });
-  expect(states(result).every((s) => s === 'said')).toBe(true);
-  expect(mod.stop).toHaveBeenCalledTimes(1);
-  await act(async () => result.current.peek());
-  expect(result.current.helped).toBe(0);
+  await begin(result);
+  await hear(new Mic().say(BASMALAH[0]!, BASMALAH[1]!).pause());
+  await interrupt('interrupted');
+  expect(result.current).toMatchObject({ listening: false, said: 2 });
+  expect(states(result).slice(0, 3)).toEqual(['said', 'said', 'current']);
+  // One tap carries on from the word reached, on a fresh native clock.
+  await begin(result);
+  expect(native.startListening).toHaveBeenCalledTimes(2);
+  expect(result.current.listening).toBe(true);
+  await hear(new Mic().say(BASMALAH[2]!, BASMALAH[3]!).pause());
+  expect(result.current.said).toBe(4);
+  expect(result.current.slips).toBe(0);
 });
 
-it('stops when the microphone button is pressed while listening', async () => {
+it('stops listening after an audio failure and starts again with one tap', async () => {
   const { result } = await open();
-  await act(async () => result.current.toggle());
-  await act(async () => result.current.toggle());
-  expect(mod.stop).toHaveBeenCalledTimes(1);
-  expect(mod.start).toHaveBeenCalledTimes(1);
-  await emit('end');
+  await begin(result);
+  await interrupt('audio');
   expect(result.current.listening).toBe(false);
+  await begin(result);
+  expect(result.current.listening).toBe(true);
 });
 
-it('stops listening on an error, and treats a refusal as denied', async () => {
+it('ignores symbols that arrive after it stopped listening', async () => {
   const { result } = await open();
-  await act(async () => result.current.toggle());
-  await emit('error', { error: 'no-speech', message: '' });
-  expect(result.current).toMatchObject({ listening: false, support: 'ready' });
-  await act(async () => result.current.toggle());
-  await emit('error', { error: 'not-allowed', message: '' });
-  expect(result.current).toMatchObject({ listening: false, support: 'denied' });
-});
-
-it('turns itself off when the phone says Arabic is not supported after all', async () => {
-  const { result } = await open();
-  await act(async () => result.current.toggle());
-  await emit('error', { error: 'language-not-supported', message: '' });
-  expect(result.current).toMatchObject({ listening: false, support: 'unavailable' });
-});
-
-it('is not listening when start throws', async () => {
-  mod.start.mockImplementation(() => { throw new Error('busy'); });
-  const { result } = await open();
-  await act(async () => result.current.toggle());
+  await begin(result);
+  await begin(result);
+  expect(native.stopListening).toHaveBeenCalledTimes(1);
   expect(result.current.listening).toBe(false);
+  await hear(new Mic().say(BASMALAH[0]!).pause());
+  expect(result.current.said).toBe(0);
 });
 
-it('starts again from nothing', async () => {
-  const { result } = await open();
-  await act(async () => result.current.toggle());
-  await hear('بسم الله');
-  await act(async () => result.current.peek());
-  await act(async () => result.current.restart());
-  expect(mod.abort).toHaveBeenCalled();
-  expect(result.current).toMatchObject({ said: 0, helped: 0, listening: false, complete: false });
-  expect(states(result)[0]).toBe('current');
-  // What was heard before the restart is forgotten.
-  await act(async () => result.current.toggle());
-  await hear('بسم');
-  expect(result.current.said).toBe(1);
-});
-
-it('starts afresh when the passage changes', async () => {
+it('stops listening when the screen goes inactive', async () => {
   const { result, rerender } = await open();
-  await act(async () => result.current.toggle());
-  await hear('بسم الله');
-  const other: RecitePassage = { ...passage, chapter: 2, ayat: [{ verseKey: '2:1', number: 1, words: [{ text: 'الٓمٓ', key: '2:1:1', audioUrl: null }] }] };
-  await rerender({ p: other, active: true });
-  expect(mod.abort).toHaveBeenCalled();
-  expect(result.current).toMatchObject({ said: 0, total: 1, listening: false });
+  await begin(result);
+  await hear(new Mic().say(BASMALAH[0]!).pause());
+  await rerender({ p: passage, active: false });
+  expect(native.stopListening).toHaveBeenCalledTimes(1);
+  expect(result.current).toMatchObject({ listening: false, said: 1 });
+  await begin(result);
+  expect(native.startListening).toHaveBeenCalledTimes(1);
 });
 
-it('lets go of the microphone when the screen closes', async () => {
-  const { result, unmount } = await open();
-  await act(async () => result.current.toggle());
-  await unmount();
-  expect(mod.abort).toHaveBeenCalled();
-  expect(Object.values(listeners).flat()).toHaveLength(0);
-});
-
-it('offers the system download where Arabic is missing on Android, then checks again', async () => {
-  const { Platform } = jest.requireActual('react-native');
-  const os = Platform.OS;
-  Platform.OS = 'android';
-  mod.getSupportedLocales.mockResolvedValueOnce({ locales: ['ar-SA'], installedLocales: [] });
+it.each(['background', 'inactive'])('stops listening when the app goes to %s', async (state) => {
   const { result } = await open();
-  expect(result.current.support).toBe('needs-download');
-  await act(async () => result.current.toggle());
-  expect(mod.start).not.toHaveBeenCalled();
-  await act(async () => result.current.download());
-  expect(mod.androidTriggerOfflineModelDownload).toHaveBeenCalledWith({ locale: 'ar-SA' });
-  expect(result.current.support).toBe('ready');
-  Platform.OS = os;
+  await begin(result);
+  await act(async () => appStateListener?.(state));
+  expect(native.stopListening).toHaveBeenCalledTimes(1);
+  expect(result.current.listening).toBe(false);
 });
 
-it('keeps what is heard on the phone: nothing stored, sent or logged, and no status changed', async () => {
+it('stops a start still on its way when the app goes to the background', async () => {
+  let started: () => void = () => {};
+  native.startListening.mockReturnValue(new Promise<void>((resolve) => (started = resolve)));
   const { result } = await open();
-  await act(async () => result.current.toggle());
-  await hear('بسم الله الرحمن', true);
-  await act(async () => result.current.peek());
-  await hear('الرحيم الحمد لله الرحمن الرحيم', true);
-  expect(result.current.complete).toBe(true);
-  for (const fn of Object.values(AsyncStorage)) expect(fn).not.toHaveBeenCalled();
-  expect(fetchSpy).not.toHaveBeenCalled();
-  for (const log of logs) expect(log).not.toHaveBeenCalled();
-  expect(useSetAyahStatus).not.toHaveBeenCalled();
+  await begin(result);
+  await act(async () => appStateListener?.('background'));
+  await act(async () => started());
+  expect(native.stopListening).toHaveBeenCalledTimes(1);
+  expect(result.current.listening).toBe(false);
+});
+
+it('keeps asking for the microphone while the permission prompt makes the app inactive', async () => {
+  let answer: (p: string) => void = () => {};
+  native.micPermission.mockResolvedValue('undetermined');
+  native.requestMic.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+  const { result } = await open();
+  await begin(result);
+  await act(async () => appStateListener?.('inactive'));
+  await act(async () => answer('granted'));
+  expect(native.startListening).toHaveBeenCalledTimes(1);
+  expect(result.current.listening).toBe(true);
+});
+
+it('does not start if the screen was left while the phone was asking for permission', async () => {
+  let answer: (p: string) => void = () => {};
+  native.micPermission.mockResolvedValue('undetermined');
+  native.requestMic.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+  const { result, rerender } = await open();
+  await begin(result);
+  await rerender({ p: passage, active: false });
+  await act(async () => answer('granted'));
+  expect(native.startListening).not.toHaveBeenCalled();
+  expect(result.current.listening).toBe(false);
+});
+
+it('does not start while the screen is not in front', async () => {
+  const { result } = await open(passage, false);
+  await begin(result);
+  expect(native.micPermission).not.toHaveBeenCalled();
+  expect(native.startListening).not.toHaveBeenCalled();
+});
+
+it('is not listening when the start fails', async () => {
+  native.startListening.mockRejectedValue(new Error('busy'));
+  const { result } = await open();
+  await begin(result);
+  expect(result.current).toMatchObject({ listening: false, support: 'ready' });
 });
 
 it('starts once when the microphone button is pressed twice in a hurry', async () => {
@@ -340,86 +413,86 @@ it('starts once when the microphone button is pressed twice in a hurry', async (
     result.current.toggle();
     result.current.toggle();
   });
-  expect(mod.requestPermissionsAsync).toHaveBeenCalledTimes(1);
-  expect(mod.start).toHaveBeenCalledTimes(1);
-  expect(mod.stop).not.toHaveBeenCalled();
+  expect(native.startListening).toHaveBeenCalledTimes(1);
   expect(result.current.listening).toBe(true);
 });
 
-it('is not fooled by the ending of a session it has already let go of', async () => {
+it('stops listening and is complete once the last word is heard', async () => {
   const { result } = await open();
-  await act(async () => result.current.toggle());
+  await begin(result);
+  await hear(new Mic().say(...BASMALAH).pause(500).say(...HAMD).pause());
+  expect(result.current).toMatchObject({ said: 8, complete: true, listening: false });
+  expect(states(result).every((s) => s === 'said')).toBe(true);
+  expect(native.stopListening).toHaveBeenCalledTimes(1);
+  await act(async () => result.current.peek());
+  expect(result.current.helped).toBe(0);
+});
+
+it('restart hides every word again', async () => {
+  const { result } = await open();
+  await begin(result);
+  await hear(new Mic().say(BASMALAH[0]!, BASMALAH[1]!).pause());
+  await act(async () => result.current.peek());
   await act(async () => result.current.restart());
-  await act(async () => result.current.toggle());
-  // The first session's ending arrives late, after the second has been asked to start.
-  await emit('end');
-  expect(result.current.listening).toBe(true);
-  await hear('بسم');
+  expect(native.stopListening).toHaveBeenCalledTimes(1);
+  expect(result.current).toMatchObject({ said: 0, helped: 0, slips: 0, listening: false, complete: false });
+  expect(states(result)).toEqual(['current', ...Array(7).fill('hidden')]);
+  // What was heard before the restart is forgotten: a new tracker follows from the first word.
+  await begin(result);
+  await hear(new Mic().say(BASMALAH[0]!).pause());
   expect(result.current.said).toBe(1);
-  await emit('start');
-  await emit('end');
-  expect(result.current.listening).toBe(false);
 });
 
-it('believes the next ending once a new session has begun, even if the old one never ended', async () => {
-  const { result } = await open();
-  await act(async () => result.current.toggle());
-  await act(async () => result.current.restart());
-  await act(async () => result.current.toggle());
-  await emit('start');
-  await emit('end');
-  expect(result.current.listening).toBe(false);
+it('starts afresh when the passage changes', async () => {
+  const { result, rerender } = await open();
+  await begin(result);
+  await hear(new Mic().say(BASMALAH[0]!, BASMALAH[1]!).pause());
+  const second: RecitePassage = { ...passage, from: 2, ayat: [passage.ayat[1]!] };
+  await rerender({ p: second, active: true });
+  await act(async () => {});
+  expect(native.stopListening).toHaveBeenCalledTimes(1);
+  expect(result.current).toMatchObject({ support: 'ready', said: 0, total: 4, listening: false });
+  expect(states(result)).toEqual(['current', 'hidden', 'hidden', 'hidden']);
 });
 
-it('lets go of the microphone on closing even when it believes it is not listening', async () => {
+it('loads each surah reference once', async () => {
+  const surah = { ...passage, chapter: 3, ayat: [{ ...passage.ayat[0]!, verseKey: '3:1' }] };
+  const first = await open(surah);
+  await first.unmount();
+  const second = await open(surah);
+  expect(second.result.current.support).toBe('ready');
+  expect(native.loadReference.mock.calls.filter(([c]) => c === 3)).toHaveLength(1);
+  await second.unmount();
+});
+
+it('lets go of the microphone when the screen closes', async () => {
   const { result, unmount } = await open();
-  await act(async () => result.current.toggle());
-  await emit('end');
-  expect(result.current.listening).toBe(false);
-  mod.abort.mockClear();
+  await begin(result);
   await unmount();
-  expect(mod.abort).toHaveBeenCalledTimes(1);
+  expect(native.stopListening).toHaveBeenCalledTimes(1);
+  expect(symbolListeners).toHaveLength(0);
+  expect(stoppedListeners).toHaveLength(0);
+  expect(appStateListener).toBeUndefined();
 });
 
 it('never touches the microphone on closing if reciting never began', async () => {
   const { unmount } = await open();
   await unmount();
-  expect(mod.abort).not.toHaveBeenCalled();
+  expect(native.stopListening).not.toHaveBeenCalled();
 });
 
-it('lets go of the microphone when the screen is no longer in front, and keeps the words shown', async () => {
-  const { result, rerender } = await open();
-  await act(async () => result.current.toggle());
-  await hear('بسم الله');
-  await rerender({ p: passage, active: false });
-  expect(mod.abort).toHaveBeenCalledTimes(1);
-  expect(result.current).toMatchObject({ listening: false, said: 2 });
-  await act(async () => result.current.toggle());
-  expect(mod.start).toHaveBeenCalledTimes(1);
-});
-
-it('does not start while the screen is not in front', async () => {
-  const { result } = await open(passage, false);
-  await act(async () => result.current.toggle());
-  expect(mod.requestPermissionsAsync).not.toHaveBeenCalled();
-  expect(mod.start).not.toHaveBeenCalled();
-});
-
-it.each(['background', 'inactive'])('lets go of the microphone when the app goes to %s', async (state) => {
+it('keeps what is heard on the phone: nothing stored, sent, or logged but timing numbers', async () => {
   const { result } = await open();
-  await act(async () => result.current.toggle());
-  await act(async () => appStateListener?.(state));
-  expect(mod.abort).toHaveBeenCalledTimes(1);
-  expect(result.current.listening).toBe(false);
-});
-
-it('does not start if the screen was left while the phone was asking for permission', async () => {
-  let allow: (p: { granted: boolean }) => void = () => {};
-  mod.requestPermissionsAsync.mockReturnValue(new Promise((resolve) => { allow = resolve; }));
-  const { result, rerender } = await open();
-  await act(async () => result.current.toggle());
-  await rerender({ p: passage, active: false });
-  await act(async () => allow({ granted: true }));
-  expect(mod.start).not.toHaveBeenCalled();
-  expect(result.current.listening).toBe(false);
+  await begin(result);
+  await hear(new Mic().say(...BASMALAH).pause(500).say(...HAMD).pause());
+  expect(AsyncStorage.setItem).not.toHaveBeenCalled();
+  expect(AsyncStorage.mergeItem).not.toHaveBeenCalled();
+  expect(AsyncStorage.multiSet).not.toHaveBeenCalled();
+  expect(fetchSpy).not.toHaveBeenCalled();
+  expect(useSetAyahStatus).not.toHaveBeenCalled();
+  const logged = logs.flatMap((spy) => spy.mock.calls.flat().map(String)).join('\n');
+  for (const s of [...TEXT.flat(), ...SOUNDS.flat().map((w) => w[0] as string)]) expect(logged).not.toContain(s);
+  expect(logged).not.toMatch(/[؀-ۿ]/);
+  // In development the time from a word's end to its highlight is logged, as a number only.
+  expect(logged).toMatch(/word latency -?\d+ ms/);
 });

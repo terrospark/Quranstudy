@@ -31,8 +31,7 @@ jest.mock('../../src/api/hifz', () => ({
 }));
 jest.mock('../../src/api/supabase', () => ({}));
 jest.mock('../../src/audio/player', () => ({ usePlayer: { getState: jest.fn() } }));
-jest.mock('../../src/features/reader/speechRecognitionRuntime', () => ({ loadSpeechRecognitionRuntime: jest.fn() }));
-jest.mock('../../src/features/recite/reciteSupport', () => ({ reciteSupport: jest.fn(), RECITE_LOCALE: 'ar-SA' }));
+jest.mock('../../src/features/recite/reciteSupport', () => ({ reciteSupport: jest.fn() }));
 jest.mock('@react-native-async-storage/async-storage', () =>
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
@@ -204,7 +203,7 @@ describe('Hifz test route: setup', () => {
   });
 
   it('the recite option is absent when recitation is not ready', async () => {
-    (reciteSupport as jest.Mock).mockResolvedValue('needs-download');
+    (reciteSupport as jest.Mock).mockResolvedValue('unavailable');
     await open();
     // The support check is asynchronous: let it settle before asserting absence.
     await waitFor(() => expect(reciteSupport).toHaveBeenCalled());
