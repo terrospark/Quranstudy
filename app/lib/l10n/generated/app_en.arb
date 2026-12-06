@@ -763,7 +763,6 @@
     }
   },
   "yourMemorizing": "Your journey",
-  "reciteBody": "Recite aloud and each word appears as you say it.",
   "reciteReady": "Ready when you are",
   "reciteTapMic": "Tap the microphone and begin",
   "reciteListening": "Listening",
@@ -789,8 +788,6 @@
   },
   "reciteStart": "Start reciting",
   "reciteStop": "Stop listening",
-  "reciteShowWord": "Show a word",
-  "reciteStartAgain": "Start again",
   "reciteHiddenWord": "Word {n}, hidden",
   "@reciteHiddenWord": {
     "placeholders": {
