@@ -1,0 +1,115 @@
+// Safe access to the local "JariyaRecite" module (modules/jariya-recite, iOS only): the on-device
+// recitation listener. The microphone feeds a bundled phoneme model natively; JS only ever receives
+// the decoded symbols (SymbolEvent), never audio.
+//
+// The module exists only in a dev or store build made after it was added. Everywhere else (Expo Go,
+// older builds, Android, jest) hasReciteEngine() is false and every call below degrades safely:
+// prepareRecite() resolves false, startListening() and loadReference() reject, the rest do nothing.
+import { requireOptionalNativeModule } from 'expo-modules-core';
+
+import type { SymbolEvent } from '../features/recite/engine/types';
+
+export type MicPermission = 'granted' | 'denied' | 'undetermined';
+
+export type StoppedReason = 'interrupted' | 'audio' | 'model';
+
+export interface Subscription {
+  remove(): void;
+}
+
+interface JariyaReciteNative {
+  prepare(): Promise<boolean>;
+  micPermission(): Promise<string>;
+  requestMic(): Promise<string>;
+  start(): Promise<void>;
+  stop(): void;
+  loadReference(chapter: number): Promise<string>;
+  addListener(event: 'onSymbols', fn: (e: SymbolEvent) => void): Subscription;
+  addListener(event: 'onStopped', fn: (e: { reason: StoppedReason }) => void): Subscription;
+}
+
+const noSubscription: Subscription = { remove() {} };
+
+function native(): JariyaReciteNative | null {
+  try {
+    return requireOptionalNativeModule<JariyaReciteNative>('JariyaRecite');
+  } catch {
+    return null;
+  }
+}
+
+function unavailable(): Error {
+  return new Error('The recitation listener is not in this build');
+}
+
+/** Whether this build has the native listener (an iOS build made after it was added). */
+export function hasReciteEngine(): boolean {
+  return native() != null;
+}
+
+/** Loads the model once (later calls are quick). False on any failure, or without the module. */
+export async function prepareRecite(): Promise<boolean> {
+  const mod = native();
+  if (!mod) return false;
+  try {
+    return (await mod.prepare()) === true;
+  } catch {
+    return false;
+  }
+}
+
+/** The microphone permission as it stands, without asking. */
+export async function micPermission(): Promise<MicPermission> {
+  const mod = native();
+  if (!mod) return 'denied';
+  try {
+    const p = await mod.micPermission();
+    return p === 'granted' || p === 'undetermined' ? p : 'denied';
+  } catch {
+    return 'denied';
+  }
+}
+
+/** Asks for the microphone (the system asks only the first time). */
+export async function requestMic(): Promise<'granted' | 'denied'> {
+  const mod = native();
+  if (!mod) return 'denied';
+  try {
+    return (await mod.requestMic()) === 'granted' ? 'granted' : 'denied';
+  } catch {
+    return 'denied';
+  }
+}
+
+/** Starts the microphone and the model. Rejects when either cannot start. */
+export async function startListening(): Promise<void> {
+  const mod = native();
+  if (!mod) throw unavailable();
+  await mod.start();
+}
+
+/** Stops listening; the audio held natively is wiped. Safe to call when not listening. */
+export function stopListening(): void {
+  try {
+    native()?.stop();
+  } catch {
+    // Nothing to stop.
+  }
+}
+
+/** A surah's bundled reference file as JSON text (chapter 0 = the openers). */
+export async function loadReference(chapter: number): Promise<string> {
+  const mod = native();
+  if (!mod) throw unavailable();
+  return mod.loadReference(chapter);
+}
+
+/** Every analysed window's symbols while listening. */
+export function onSymbols(fn: (e: SymbolEvent) => void): Subscription {
+  return native()?.addListener('onSymbols', fn) ?? noSubscription;
+}
+
+/** Listening stopped on its own: an interruption (call, Siri, another app), an audio failure or a model failure. */
+export function onStopped(fn: (e: { reason: StoppedReason }) => void): Subscription {
+  return native()?.addListener('onStopped', fn) ?? noSubscription;
+}

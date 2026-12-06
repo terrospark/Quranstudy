@@ -1,0 +1,70 @@
+import ExpoModulesCore
+
+/// Thrown to JS when listening cannot start (no model, no microphone permission, the audio would not start).
+final class ReciteStartException: GenericException<String> {
+  override var reason: String { "The recitation listener could not start: \(param)" }
+}
+
+/// Thrown to JS when a reference file cannot be read.
+final class ReciteReferenceException: GenericException<String> {
+  override var reason: String { "The recitation reference could not be read: \(param)" }
+}
+
+/// The on-device recitation listener (src/native/jariyaRecite.ts is its only caller). JS receives decoded symbols
+/// only; audio never leaves ReciteListener.
+public final class JariyaReciteModule: Module {
+  private let listener = ReciteListener()
+
+  public func definition() -> ModuleDefinition {
+    Name("JariyaRecite")
+
+    Events("onSymbols", "onStopped")
+
+    OnCreate {
+      self.listener.onSymbols = { [weak self] event in
+        self?.sendEvent("onSymbols", event)
+      }
+      self.listener.onStopped = { [weak self] reason in
+        self?.sendEvent("onStopped", ["reason": reason.rawValue])
+      }
+    }
+
+    OnDestroy {
+      self.listener.stop()
+    }
+
+    // Loads the model once; false on any failure.
+    AsyncFunction("prepare") { (promise: Promise) in
+      self.listener.prepare { ok in promise.resolve(ok) }
+    }
+
+    AsyncFunction("micPermission") { () -> String in
+      ReciteListener.micPermission()
+    }
+
+    AsyncFunction("requestMic") { (promise: Promise) in
+      ReciteListener.requestMic { granted in promise.resolve(granted ? "granted" : "denied") }
+    }
+
+    AsyncFunction("start") {
+      do {
+        try self.listener.start()
+      } catch {
+        throw ReciteStartException(String(describing: error))
+      }
+    }
+
+    Function("stop") {
+      self.listener.stop()
+    }
+
+    // A surah's reference file as JSON text (0 = the openers).
+    AsyncFunction("loadReference") { (chapter: Int) -> String in
+      do {
+        return try ReciteResources.reference(chapter: chapter)
+      } catch {
+        throw ReciteReferenceException(String(describing: error))
+      }
+    }
+  }
+}
