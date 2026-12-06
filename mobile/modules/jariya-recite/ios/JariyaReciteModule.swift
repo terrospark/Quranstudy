@@ -47,11 +47,14 @@ public final class JariyaReciteModule: Module {
     }
 
     // On the listener's serial control queue, not Expo's shared async queue, so it is ordered with every stop.
-    AsyncFunction("start") {
-      do {
-        try self.listener.start()
-      } catch {
-        throw ReciteStartException(String(describing: error))
+    // If Expo ever runs it inline (no async scheduler), the listener re-dispatches onto that queue itself.
+    AsyncFunction("start") { (promise: Promise) in
+      self.listener.start { error in
+        if let error {
+          promise.reject(ReciteStartException(String(describing: error)))
+        } else {
+          promise.resolve()
+        }
       }
     }.runOnQueue(listener.controlQueue)
 

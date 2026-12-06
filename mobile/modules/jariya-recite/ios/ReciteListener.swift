@@ -170,6 +170,8 @@ final class ReciteListener {
   /// start() runs here (JariyaReciteModule puts its AsyncFunction on this queue), and so does every halt, so starts
   /// and stops happen strictly in call order and never on the JS thread.
   let controlQueue = DispatchQueue(label: "org.alameenfoundation.jariya.recite.control", qos: .userInitiated)
+  /// Set on controlQueue only, so code can tell whether it is running there (without trapping when it is not).
+  private static let controlKey = DispatchSpecificKey<Bool>()
   private let workQueue = DispatchQueue(label: "org.alameenfoundation.jariya.recite.work", qos: .userInitiated)
   private let timerQueue = DispatchQueue(label: "org.alameenfoundation.jariya.recite.timer", qos: .userInitiated)
   private let state = NSLock()  // the fields below it; never held across slow work
@@ -196,6 +198,12 @@ final class ReciteListener {
   private let ring = SampleRing()
   private let outputFormat = AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: Double(ReciteModel.sampleRate),
                                            channels: 1, interleaved: false)!
+
+  init() {
+    controlQueue.setSpecific(key: Self.controlKey, value: true)
+  }
+
+  private var onControlQueue: Bool { DispatchQueue.getSpecific(key: Self.controlKey) == true }
 
   // MARK: - Model
 
@@ -245,11 +253,28 @@ final class ReciteListener {
 
   // MARK: - Start / stop
 
-  /// On controlQueue. Starts the microphone and the model; throws when either cannot start, and then nothing is left
-  /// running and the audio session is as it was. Returns quietly without listening when stop() was called after this
-  /// start was (its halt is queued behind this call).
-  func start() throws {
-    dispatchPrecondition(condition: .onQueue(controlQueue))
+  /// Starts the microphone and the model, then calls `done` with nil, or with the failure (and then nothing is left
+  /// running and the audio session is as it was). Calls `done` with nil without listening when stop() was called after
+  /// this start was (its halt is queued behind this call).
+  ///
+  /// Runs on controlQueue: JariyaReciteModule puts its AsyncFunction there. Expo runs an AsyncFunction inline instead
+  /// when the runtime has no async scheduler; then this re-dispatches onto controlQueue rather than trapping. Either
+  /// way the work is enqueued on the calling thread at call time, so it stays in call order with every stop().
+  func start(_ done: @escaping (Error?) -> Void) {
+    guard onControlQueue else {
+      controlQueue.async { self.start(done) }
+      return
+    }
+    do {
+      try startOnControlQueue()
+      done(nil)
+    } catch {
+      done(error)
+    }
+  }
+
+  /// On controlQueue (start(_:) makes sure of it).
+  private func startOnControlQueue() throws {
     if isListening || stopPending { return }
 
     guard workQueue.sync(execute: { loadModel() }) else { throw ReciteFailure.model("the model could not load") }
@@ -332,9 +357,14 @@ final class ReciteListener {
 
   /// On controlQueue. Stops everything and puts the audio session back; true if it was listening. With a generation,
   /// only if that session is still the current one.
+  /// Every caller is on controlQueue; should one ever not be, the halt is re-dispatched there (reporting false at once)
+  /// rather than trapping.
   @discardableResult
   private func halt(generation only: Int?) -> Bool {
-    dispatchPrecondition(condition: .onQueue(controlQueue))
+    guard onControlQueue else {
+      controlQueue.async { self.halt(generation: only) }
+      return false
+    }
     state.lock()
     if let only, only != generation {
       state.unlock()
