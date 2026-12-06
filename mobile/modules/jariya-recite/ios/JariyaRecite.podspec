@@ -41,6 +41,7 @@ Pod::Spec.new do |s|
   # are reached through the framework, not compiled as pod sources.
   s.source_files = '*.swift', 'Core/*.swift', 'Ort/*.{h,m}'
   s.public_header_files = 'Ort/JROrtSession.h'
-  # The model, its symbols, mel filters, licence/notice and the per-surah reference files.
-  s.resource_bundles = { 'JariyaRecite' => ['Resources/**/*'] }
+  # The model, its symbols, mel filters, licence/notice and the per-surah reference files. 'Resources/*' copies the
+  # reference/ folder as a folder; 'Resources/**/*' would also copy each of its files flat (every file twice).
+  s.resource_bundles = { 'JariyaRecite' => ['Resources/*'] }
 end

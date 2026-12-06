@@ -1,12 +1,12 @@
 import ExpoModulesCore
 
 /// Thrown to JS when listening cannot start (no model, no microphone permission, the audio would not start).
-final class ReciteStartException: GenericException<String> {
+final class ReciteStartException: GenericException<String>, @unchecked Sendable {
   override var reason: String { "The recitation listener could not start: \(param)" }
 }
 
 /// Thrown to JS when a reference file cannot be read.
-final class ReciteReferenceException: GenericException<String> {
+final class ReciteReferenceException: GenericException<String>, @unchecked Sendable {
   override var reason: String { "The recitation reference could not be read: \(param)" }
 }
 
