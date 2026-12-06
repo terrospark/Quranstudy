@@ -1,4 +1,4 @@
-import { router, useIsFocused } from "expo-router";
+import { router } from "expo-router";
 import { useCallback, useMemo } from "react";
 import {
   ActivityIndicator,
@@ -44,9 +44,8 @@ import {
 } from "../../features/orbits/skyPalette";
 import { useSkyMotion } from "../../features/orbits/useSkyMotion";
 import { usePrayerData } from "../../features/prayer/usePrayerData";
-import { ReciteCard } from "../../features/recite/ReciteCard";
+import { RecitePanel } from "../../features/recite/RecitePanel";
 import { useRecitePassage } from "../../features/recite/useRecitePassage";
-import { useReciteSession } from "../../features/recite/useReciteSession";
 import { AccessibleText as Text } from "../../ui/AccessibleText";
 import { ErrorCard } from "../../ui/ErrorCard";
 import { useTabContentInset } from "../../ui/NowPlaying";
@@ -66,10 +65,9 @@ export const openMemorizing = () => go(MEMORIZING_ROUTE);
 export const openReview = () => go(REVIEW_ROUTE);
 export const openHifzTest = () => go(HIFZ_TEST_ROUTE);
 
-/** The recite card with its passage and session. Mounted only when reciting is part of the app. */
+/** The recite panel with its passage. Mounted only when reciting is part of the app; the session lives on /recite. */
 function ReciteSection({ styles, sky }: { styles: Styles; sky: SkyPalette }) {
   const found = useRecitePassage();
-  const view = useReciteSession(found.passage, useIsFocused());
   if (found.status === "error") {
     return (
       <ErrorCard
@@ -93,19 +91,14 @@ function ReciteSection({ styles, sky }: { styles: Styles; sky: SkyPalette }) {
     );
   }
   return (
-    <ReciteCard
-      view={view}
+    <RecitePanel
       passage={found.passage}
-      onReview={openReview}
       tones={{
         card: sky.panel,
         outline: sky.panelEdge,
         ink: sky.ink,
         soft: sky.soft,
         gold: sky.gold,
-        tintFill: sky.chip,
-        buttonFill: sky.button,
-        buttonInk: sky.buttonInk,
       }}
     />
   );

@@ -14,7 +14,7 @@ import { ReciteControls, type DockAyah } from './controls/ReciteControls';
 import { RecitePage } from './page/RecitePage';
 import { recitePageModel } from './page/recitePageModel';
 import { ReciteThread } from './page/ReciteThread';
-import { reciteBlocked, openPhoneSettings } from './ReciteCard';
+import { reciteBlocked, openPhoneSettings } from './ReciteWords';
 import { marksOf, replayDelays } from './reciteMarks';
 import { canPeekAt, reciteStatusLine } from './reciteStatus';
 import { passageIdOf, useRecitedToday } from './recitedToday';

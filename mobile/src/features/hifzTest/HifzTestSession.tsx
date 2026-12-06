@@ -9,7 +9,7 @@ import { MAX_FONT_SCALE } from '../../theme/type';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { ActionButton } from '../../ui/primitives/ActionButton';
 import { inMvp } from '../mvp';
-import { openPhoneSettings, reciteBlocked, ReciteWords, reciteStatus } from '../recite/ReciteCard';
+import { openPhoneSettings, reciteBlocked, ReciteWords, reciteStatus } from '../recite/ReciteWords';
 import { reciteSupport } from '../recite/reciteSupport';
 import type { RecitePassage } from '../recite/useRecitePassage';
 import { useReciteSession, type ReciteView } from '../recite/useReciteSession';

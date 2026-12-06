@@ -1,26 +1,13 @@
 import { memo, useMemo } from 'react';
-import { ActivityIndicator, Linking, Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Linking, StyleSheet, Text, View } from 'react-native';
 import { copy } from '../../copy';
 import { arabicLineHeight } from '../../theme/arabicLine';
 import { retryAmber } from '../../theme/accents';
 import { blend, withAlpha } from '../../theme/contrast';
 import { useJariya } from '../../theme/theme';
-import { MAX_FONT_SCALE, type as typeTokens } from '../../theme/type';
-import { Icon } from '../../ui/icons';
+import { MAX_FONT_SCALE } from '../../theme/type';
 import { arabicA11y } from '../../ui/a11y';
-import { ActionButton } from '../../ui/primitives/ActionButton';
-import { Card } from '../../ui/primitives/Card';
-import type { RecitePassage } from './useRecitePassage';
 import type { ReciteView } from './useReciteSession';
-
-export type ReciteCardProps = {
-  view: ReciteView;
-  passage: RecitePassage;
-  onReview: () => void;
-  /** Colours to use in place of the theme's, so the card can sit on the Memorize sky. */
-  tones?: Partial<ReciteTones>;
-  style?: StyleProp<ViewStyle>;
-};
 
 /** The colours the recite words and controls are drawn in. */
 export interface ReciteTones {
@@ -62,29 +49,6 @@ export function useReciteTones(over?: Partial<ReciteTones>): ReciteTones {
   );
 }
 
-/** For each ayah of the passage in order: how many of its words are said, and how many it has. */
-export function ayahProgress(words: ReciteView['words']): { ayah: number; said: number; total: number }[] {
-  const out: { ayah: number; said: number; total: number }[] = [];
-  for (const w of words) {
-    let last = out[out.length - 1];
-    if (!last || last.ayah !== w.ayah) {
-      last = { ayah: w.ayah, said: 0, total: 0 };
-      out.push(last);
-    }
-    last.total += 1;
-    if (w.state === 'said' || w.state === 'helped') last.said += 1;
-  }
-  return out;
-}
-
-const WORD_SIZE = 28;
-
-/** "Al-Fatihah · 1–7": the surah's name and the ayah numbers, nothing else. */
-export function passageTitle(passage: RecitePassage): string {
-  const range = passage.to > passage.from ? `${passage.from}–${passage.to}` : `${passage.from}`;
-  return `${passage.surahName} · ${range}`;
-}
-
 /** The two lines under the words: where the learner is, then what that means. */
 export function reciteStatus(view: ReciteView, ayat: number): { title: string; sub: string; slips: string | null } {
   const help = view.helped > 0 ? copy.reciteHelped(view.helped) : copy.reciteNoHelp;
@@ -116,6 +80,8 @@ export function reciteBlocked(support: ReciteView['support']): string | null {
 }
 
 export const openPhoneSettings = () => void Linking.openSettings();
+
+const WORD_SIZE = 28;
 
 type ReciteWord = ReciteView['words'][number];
 
@@ -255,128 +221,7 @@ export function ReciteWords({ words, tones: over }: { words: ReciteView['words']
   );
 }
 
-/**
- * One short bar per ayah, filled as its words are recited, so the learner sees at a glance where
- * they are in a long passage. Drawn, not animated; the words below carry the detail.
- */
-export function AyahProgress({ words, tones }: { words: ReciteView['words']; tones: ReciteTones }) {
-  const rows = useMemo(() => ayahProgress(words), [words]);
-  if (rows.length < 2) return null;
-  return (
-    <View
-      testID="recite-ayah-progress"
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants"
-      style={styles.progress}
-    >
-      {rows.map((r) => (
-        <View key={r.ayah} style={[styles.progressTrack, { backgroundColor: tones.tintFill }]}>
-          <View
-            style={[
-              styles.progressFill,
-              { backgroundColor: tones.gold, width: `${Math.round((r.said / Math.max(1, r.total)) * 100)}%` },
-            ]}
-          />
-        </View>
-      ))}
-    </View>
-  );
-}
-
-/** Recite aloud: each word of the learner's passage appears as the phone hears it. */
-export function ReciteCard({ view, passage, onReview, tones: over, style }: ReciteCardProps) {
-  const tones = useReciteTones(over);
-  const blocked = reciteBlocked(view.support);
-  const status = reciteStatus(view, passage.ayat.length);
-  return (
-    <View style={[styles.card, style]} testID="recite-card">
-      <Text accessibilityRole="header" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.title, { color: tones.ink }]}>
-        {passageTitle(passage)}
-      </Text>
-      <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.body, { color: tones.soft }]}>
-        {copy.reciteBody}
-      </Text>
-      {view.support === 'checking' ? (
-        <View accessible accessibilityRole="progressbar" accessibilityLabel={copy.grammarLoading} style={styles.loading}>
-          <ActivityIndicator color={tones.soft} />
-        </View>
-      ) : blocked ? (
-        <Card style={[styles.blocked, over ? { backgroundColor: tones.card, borderColor: tones.outline } : null]}>
-          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.status, { color: tones.ink }]}>
-            {blocked}
-          </Text>
-          <View style={styles.buttons}>
-            {view.support === 'denied' ? (
-              <View style={styles.button}>
-                <ActionButton label={copy.reciteOpenSettings} variant="filled" icon="settings" onPress={openPhoneSettings} />
-              </View>
-            ) : null}
-            <View style={styles.button}>
-              <ActionButton label={copy.nextUpReviewCta} variant="tinted" onPress={onReview} />
-            </View>
-          </View>
-        </Card>
-      ) : (
-        <>
-          <AyahProgress words={view.words} tones={tones} />
-          <ReciteWords words={view.words} tones={tones} />
-          <View style={[styles.panel, { backgroundColor: tones.card, borderColor: tones.outline }]}>
-            {view.complete ? null : (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={view.listening ? copy.reciteStop : copy.reciteStart}
-                onPress={view.toggle}
-                style={({ pressed }) => [
-                  styles.mic,
-                  { backgroundColor: view.listening ? tones.gold : tones.buttonFill },
-                  pressed && styles.pressed,
-                ]}
-              >
-                <Icon name={view.listening ? 'stop' : 'mic'} size={26} color={view.listening ? tones.ink : tones.buttonInk} />
-              </Pressable>
-            )}
-            <View accessibilityLiveRegion="polite" style={styles.panelText}>
-              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.status, { color: tones.ink }]}>
-                {status.title}
-              </Text>
-              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.sub, { color: tones.soft }]}>
-                {status.sub}
-              </Text>
-              {status.slips ? (
-                <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.sub, { color: tones.soft }]}>
-                  {status.slips}
-                </Text>
-              ) : null}
-            </View>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={view.complete ? copy.reciteStartAgain : copy.reciteShowWord}
-              onPress={view.complete ? view.restart : view.peek}
-              style={({ pressed }) => [styles.side, { backgroundColor: tones.tintFill }, pressed && styles.pressed]}
-            >
-              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.sideText, { color: tones.tintInk }]}>
-                {view.complete ? copy.reciteStartAgain : copy.reciteShowWord}
-              </Text>
-            </Pressable>
-          </View>
-          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.privacy, { color: tones.soft }]}>
-            {copy.recitePrivacy}
-          </Text>
-        </>
-      )}
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
-  card: { marginHorizontal: 20, gap: 14 },
-  title: { fontFamily: typeTokens.display, fontSize: 20, lineHeight: 26 },
-  body: { fontFamily: 'Inter-Regular', fontSize: 15, lineHeight: 21 },
-  status: { fontFamily: 'Inter-SemiBold', fontSize: 15, lineHeight: 20 },
-  sub: { fontFamily: 'Inter-Regular', fontSize: 13, lineHeight: 18 },
-  privacy: { fontFamily: 'Inter-Regular', fontSize: 13, lineHeight: 18, textAlign: 'center' },
-  blocked: { padding: 20, gap: 12 },
-  loading: { minHeight: 96, alignItems: 'center', justifyContent: 'center' },
   ayat: { gap: 12 },
   ayahCard: { borderRadius: 24, borderWidth: 1, paddingTop: 10, paddingBottom: 14, paddingHorizontal: 12 },
   words: { flexDirection: 'row-reverse', flexWrap: 'wrap', alignItems: 'center', columnGap: 6, rowGap: 8 },
@@ -385,15 +230,4 @@ const styles = StyleSheet.create({
   blankBox: { width: 64, borderRadius: 14 },
   ayahNumber: { width: 30, height: 30, borderRadius: 15, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
   ayahNumberText: { fontFamily: 'Inter-SemiBold', fontSize: 13, lineHeight: 16 },
-  panel: { borderRadius: 30, borderWidth: 1, paddingVertical: 12, paddingHorizontal: 14, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 12 },
-  mic: { width: 60, height: 60, minHeight: 60, borderRadius: 30, alignItems: 'center', justifyContent: 'center' },
-  panelText: { flexGrow: 1, flexShrink: 1, flexBasis: 120, gap: 4 },
-  side: { minHeight: 48, paddingHorizontal: 16, borderRadius: 24, alignItems: 'center', justifyContent: 'center', flexGrow: 0 },
-  sideText: { fontFamily: 'Inter-SemiBold', fontSize: 14, lineHeight: 18, textAlign: 'center' },
-  buttons: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  button: { flexGrow: 1, flexBasis: 140 },
-  pressed: { opacity: 0.85 },
-  progress: { flexDirection: 'row-reverse', gap: 4 },
-  progressTrack: { flex: 1, height: 4, borderRadius: 2, overflow: 'hidden' },
-  progressFill: { height: 4, borderRadius: 2, alignSelf: 'flex-end' },
 });
