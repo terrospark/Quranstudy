@@ -37,12 +37,19 @@ const xOf = (i: number, n: number, width: number) => (n <= 1 ? width / 2 : width
 /** A gentle wave so the thread reads as thread, not a progress bar. */
 const yOf = (x: number, width: number) => MID + Math.sin((x / Math.max(width, 1)) * Math.PI * 3) * 3;
 
-const MARK_LABEL: Record<MarkKind, (word: string) => string> = {
-  pause: copy.reciteMarkPause,
-  slip: copy.reciteMarkSlip,
-  peek: copy.reciteMarkPeek,
-  saidForYou: copy.reciteMarkSaidForYou,
-};
+/** Read at render, so the labels follow a change of Interface Language. */
+function markLabel(kind: MarkKind, word: string): string {
+  switch (kind) {
+    case 'pause':
+      return copy.reciteMarkPause(word);
+    case 'slip':
+      return copy.reciteMarkSlip(word);
+    case 'peek':
+      return copy.reciteMarkPeek(word);
+    case 'saidForYou':
+      return copy.reciteMarkSaidForYou(word);
+  }
+}
 
 /**
  * The finished recitation as one thread across the passage: beads where each ayah starts, a knot where the learner
@@ -123,7 +130,7 @@ export const ReciteThread = memo(function ReciteThread(p: ReciteThreadProps) {
                 key={`hit-${m.kind}-${m.index}`}
                 testID={`recite-mark-${m.kind}-${m.index}`}
                 accessibilityRole="button"
-                accessibilityLabel={MARK_LABEL[m.kind](p.words[m.index]?.text ?? '')}
+                accessibilityLabel={markLabel(m.kind, p.words[m.index]?.text ?? '')}
                 onPress={() => onFocus(m.index)}
                 style={[styles.hit, { left: xOf(m.index, n, p.width) - HIT / 2 }]}
               />
