@@ -46,7 +46,8 @@ function useAppStateFocus() {
  * the daily session, profile) sit behind the session guard, so signing out drops them from the
  * history and leaves the person on the tabs as a guest.
  */
-function Gate() {
+/** `fontsReady`: screens wait for the fonts, so text never redraws in another face; the work behind them does not. */
+function Gate({ fontsReady }: { fontsReady: boolean }) {
   const j = useJariya();
   const sheet = {
     presentation: 'formSheet' as const,
@@ -72,7 +73,7 @@ function Gate() {
   useReminderTaps(!loading && languageReady);
   // Every screen re-reads `copy` when the Interface Language changes: the Stack remounts.
   const language = useLanguageCode();
-  if (loading || !languageReady) return <View style={{ flex: 1, backgroundColor: j.bg }} />;
+  if (loading || !languageReady || !fontsReady) return <View style={{ flex: 1, backgroundColor: j.bg }} />;
   return (
     <View style={{ flex: 1, backgroundColor: j.bg }}>
       <Stack
@@ -188,14 +189,18 @@ export default function RootLayout() {
     markIntroShown();
     setIntroDone(true);
   }, []);
-  if (!loaded && !error) return null;
-  markStartup('fonts loaded');
+  const fontsReady = loaded || !!error;
+  useEffect(() => {
+    if (fontsReady) markStartup('fonts loaded');
+  }, [fontsReady]);
+  // Not waiting for the fonts here: the sign-in check, the saved answers and Today's request start at
+  // once, alongside them. Gate holds the screens back until the fonts are in; the intro draws no text.
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       {/* The tabs' last answers are saved on the phone, so a cold start shows them at once. */}
       <PersistQueryClientProvider client={queryClient} persistOptions={persistOptions} onSuccess={restored}>
         <ThemeStatusBar />
-        <Gate />
+        <Gate fontsReady={fontsReady} />
         {!introDone && <JeemIntro onDone={finishIntro} />}
       </PersistQueryClientProvider>
     </GestureHandlerRootView>

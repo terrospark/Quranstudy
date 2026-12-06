@@ -18,7 +18,8 @@ describe('the surah and juz lists shipped with the app', () => {
   });
 
   it('are on screen at once, with the server still to answer', async () => {
-    const qc = new QueryClient();
+    // No garbage-collection timers, which would keep Jest open after the test.
+    const qc = new QueryClient({ defaultOptions: { queries: { gcTime: Infinity } } });
     const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={qc}>{children}</QueryClientProvider>;
     const chapters = await renderHook(() => useChapters(), { wrapper });
     const juzs = await renderHook(() => useJuzs(), { wrapper });

@@ -116,12 +116,14 @@ export function useQuranLessons() {
   });
 }
 
+export const quranLessonProgressPath = (learnerId: string) => `/v1/learners/${learnerId}/quran-lessons`;
+
 export const quranLessonProgressQuery = (learnerId: string | null) => ({
   queryKey: quranLessonProgressKey(learnerId),
   enabled: Boolean(learnerId),
   staleTime: LIVE_STALE_MS,
   queryFn: ({ signal }: { signal: AbortSignal }) =>
-    api<{ completedIds: string[] }>(`/v1/learners/${learnerId}/quran-lessons`, { signal }),
+    api<{ completedIds: string[] }>(quranLessonProgressPath(learnerId!), { signal }),
 });
 
 export function useQuranLessonProgress(learnerId: string | null) {

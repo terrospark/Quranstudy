@@ -1,17 +1,35 @@
 import { useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { useEffect, useRef } from 'react';
 import { useLearner } from '../state/learner';
-import { weekHistoryQuery } from './family';
-import { hifzDueQuery } from './hifz';
-import { dailyPortionQuery, useActiveLearnerId } from './queries';
-import { quranLessonProgressQuery } from './quranLessons';
-import { readingStatsQuery } from './reading';
+import { expectBatched, type BatchedAnswer } from './batched';
+import { api } from './client';
+import { weekHistoryPath, weekHistoryQuery } from './family';
+import { hifzDuePath, hifzDueQuery } from './hifz';
+import { dailyPortionPath, dailyPortionQuery, ME_PATH, useActiveLearnerId } from './queries';
+import { quranLessonProgressPath, quranLessonProgressQuery } from './quranLessons';
+import { readingStatsPath, readingStatsQuery } from './reading';
 
 /**
- * Asks for what Today shows about one learner, all at once. The same queries Today reads, so nothing is
- * fetched twice; fresh answers are not fetched again.
+ * Asks for what Today shows about one learner, and the account, in one request: one round trip instead
+ * of six. Each query then takes its answer from the batch (see `api()`); if the batch fails, or an older
+ * server has no /v1/batch, each asks on its own as before.
  */
 export function warmToday(qc: QueryClient, learnerId: string): void {
+  const paths = [
+    ME_PATH,
+    dailyPortionPath(learnerId),
+    readingStatsPath(learnerId),
+    weekHistoryPath(learnerId),
+    hifzDuePath(learnerId),
+    quranLessonProgressPath(learnerId),
+  ];
+  expectBatched(
+    paths,
+    api<{ results?: Record<string, BatchedAnswer> }>('/v1/batch', { method: 'POST', body: { paths } }).then(
+      (r) => r.results,
+      () => undefined,
+    ),
+  );
   void qc.prefetchQuery(dailyPortionQuery(learnerId));
   void qc.prefetchQuery(readingStatsQuery(learnerId));
   void qc.prefetchQuery(weekHistoryQuery(learnerId));

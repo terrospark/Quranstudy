@@ -150,17 +150,14 @@ export const useHifz = (learnerId: string | null) =>
     },
   });
 
+export const hifzDuePath = (learnerId: string) => `/v1/learners/${learnerId}/hifz/due?date=${localDate()}`;
+
 export const hifzDueQuery = (learnerId: string | null) => ({
     queryKey: dueKey(learnerId),
     staleTime: LIVE_STALE_MS,
     enabled: !!learnerId,
     queryFn: async ({ signal }: { signal: AbortSignal }): Promise<AyahProgress[]> => {
-      const body = await api<Json>(
-        `/v1/learners/${learnerId}/hifz/due?date=${localDate()}`,
-        {
-          signal,
-        },
-      );
+      const body = await api<Json>(hifzDuePath(learnerId!), { signal });
       return objs(body?.due).map(parseAyahProgress);
     },
   });

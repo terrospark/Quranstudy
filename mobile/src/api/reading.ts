@@ -5,12 +5,14 @@ import { LIVE_STALE_MS, localDate } from './queries';
 import { createRequestId, writeOrQueue } from '../sync/queue';
 import type { ChapterRead, ReadingStats } from './types';
 
+export const readingStatsPath = (learnerId: string) => `/v1/learners/${learnerId}/reading/stats`;
+
 export const readingStatsQuery = (learnerId: string | null) => ({
   queryKey: ['reading-stats', learnerId],
   staleTime: LIVE_STALE_MS,
   enabled: !!learnerId,
   queryFn: async ({ signal }: { signal: AbortSignal }): Promise<ReadingStats> =>
-    parseReadingStats(await api(`/v1/learners/${learnerId}/reading/stats`, { signal })),
+    parseReadingStats(await api(readingStatsPath(learnerId!), { signal })),
 });
 
 export const useReadingStats = (learnerId: string | null) => useQuery<ReadingStats>(readingStatsQuery(learnerId));

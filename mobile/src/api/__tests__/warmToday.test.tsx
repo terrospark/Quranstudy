@@ -10,11 +10,9 @@ jest.mock('../client', () => ({ ...jest.requireActual('../client'), api: jest.fn
 
 const paths = () => (api as jest.Mock).mock.calls.map(([p]) => String(p).split('?')[0]);
 
-const clients: QueryClient[] = [];
-
 function setup(signedIn: boolean) {
-  const qc = new QueryClient();
-  clients.push(qc);
+  // No garbage-collection timers: one left running after unmount keeps Jest open for five minutes.
+  const qc = new QueryClient({ defaultOptions: { queries: { gcTime: Infinity, retry: false } } });
   const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={qc}>{children}</QueryClientProvider>;
   return renderHook(({ s }: { s: boolean }) => useWarmToday(s), { wrapper, initialProps: { s: signedIn } });
 }
@@ -23,11 +21,6 @@ beforeEach(() => {
   jest.clearAllMocks();
   useLearner.setState({ learnerId: null, lastActive: null });
   useAuth.getState().set('in');
-});
-
-// Their garbage-collection timers would keep Jest running after the tests.
-afterEach(() => {
-  for (const qc of clients.splice(0)) qc.clear();
 });
 
 describe('useWarmToday', () => {
@@ -44,6 +37,22 @@ describe('useWarmToday', () => {
         '/v1/learners/L1/quran-lessons',
       ]),
     );
+  });
+
+  it('asks for the account and their day in one batch', async () => {
+    useLearner.setState({ lastActive: 'L1' });
+    await setup(true);
+    const batch = (api as jest.Mock).mock.calls.find(([p]) => p === '/v1/batch');
+    expect(batch?.[1]).toMatchObject({ method: 'POST' });
+    const sent = (batch?.[1].body.paths as string[]).map((p) => p.split('?')[0]);
+    expect(sent).toEqual([
+      '/v1/me',
+      '/v1/learners/L1/daily-portion',
+      '/v1/learners/L1/reading/stats',
+      '/v1/learners/L1/daily-portion/history',
+      '/v1/learners/L1/hifz/due',
+      '/v1/learners/L1/quran-lessons',
+    ]);
   });
 
   it('asks for nothing about a learner when signed out', async () => {

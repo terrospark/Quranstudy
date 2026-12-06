@@ -60,7 +60,7 @@ export const useMe = () =>
     // Guests have no profile to load; 'unknown' still fetches so tests and cold starts behave as before.
     enabled: useAuth((s) => s.state !== 'out'),
     staleTime: LIVE_STALE_MS,
-    queryFn: async () => parseMe(await api('/v1/me')),
+    queryFn: async () => parseMe(await api(ME_PATH)),
   });
 
 export const parseChapters = (body: unknown): Chapter[] => list(body, 'chapters').map(parseChapter);
@@ -264,6 +264,9 @@ export const useRecitation = (
   source: ReciterSource = 'qf',
 ) => useQuery<AyahAudio[]>(recitationQuery(reciterId, chapter, kind, source));
 
+export const ME_PATH = '/v1/me';
+export const dailyPortionPath = (learnerId: string) => `/v1/learners/${learnerId}/daily-portion`;
+
 export const dailyPortionQuery = (learnerId: string | null) => ({
   queryKey: ['daily-portion', learnerId],
   staleTime: LIVE_STALE_MS,
@@ -271,7 +274,7 @@ export const dailyPortionQuery = (learnerId: string | null) => ({
   queryFn: async ({ signal }: { signal: AbortSignal }): Promise<DailyPortionState> =>
     // No `date`: the server resolves "today" in the stored time zone, the same day the Quran Lock
     // and doneDate() use, so the Today screen and the done tap always agree.
-    parseDailyPortion(await api(`/v1/learners/${learnerId}/daily-portion`, { signal })),
+    parseDailyPortion(await api(dailyPortionPath(learnerId!), { signal })),
 });
 
 export const useDailyPortion = (learnerId: string | null) => useQuery<DailyPortionState>(dailyPortionQuery(learnerId));
