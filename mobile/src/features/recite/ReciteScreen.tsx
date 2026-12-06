@@ -1,4 +1,4 @@
-import { router, useIsFocused } from 'expo-router';
+import { router, useIsFocused, useNavigation, type NativeStackNavigationProp } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, ActivityIndicator, Platform, StyleSheet, Text, View, useWindowDimensions, type GestureResponderEvent } from 'react-native';
 import Animated, { FlipInYLeft } from 'react-native-reanimated';
@@ -54,6 +54,7 @@ function replayWords(words: readonly ReciteWord[], at: number): ReciteWord[] {
  */
 export function ReciteScreen({ passage }: { passage: RecitePassage }) {
   const focused = useIsFocused();
+  const opened = useOpened();
   const view = useReciteSession(passage, focused);
   const reduced = useA11y().reduceMotion;
   const insets = useSafeAreaInsets();
@@ -76,6 +77,9 @@ export function ReciteScreen({ passage }: { passage: RecitePassage }) {
   // The page shown holds the word being replayed, else the mark just pressed, else the word to say next.
   const at = replayAt ?? (view.complete ? pulse?.index : undefined) ?? view.said;
   const page = allWords[Math.min(at, allWords.length - 1)]?.page ?? firstPage;
+  // The page turns (flips) only once the learner has moved off the first page, never while the screen opens.
+  const [turned, setTurned] = useState(false);
+  if (!turned && page !== firstPage) setTurned(true);
 
   // Every page of the passage is fetched (and its font loaded) up front, so turning the page never waits.
   useEffect(() => {
@@ -233,7 +237,7 @@ export function ReciteScreen({ passage }: { passage: RecitePassage }) {
         </View>
       ) : (
         <View style={styles.center}>
-          <Animated.View key={page} entering={reduced ? undefined : FlipInYLeft.duration(600)}>
+          <Animated.View key={page} entering={reduced || !turned ? undefined : FlipInYLeft.duration(600)}>
             <RecitePage
               model={model}
               words={shownWords}
@@ -279,6 +283,7 @@ export function ReciteScreen({ passage }: { passage: RecitePassage }) {
         accent={accent}
         dark={style.isDark}
         reduced={reduced}
+        ready={opened}
         onClose={onClose}
         onStar={onStar}
         onStyle={onStyle}
@@ -288,6 +293,28 @@ export function ReciteScreen({ passage }: { passage: RecitePassage }) {
       />
     </View>
   );
+}
+
+/** Longest the open transition is waited for, should its end never be reported. */
+const OPEN_FALLBACK_MS = 700;
+
+/** True once the screen has finished sliding in. */
+function useOpened(): boolean {
+  const navigation = useNavigation<NativeStackNavigationProp<Record<string, object | undefined>>>();
+  const [opened, setOpened] = useState(false);
+  useEffect(() => {
+    if (opened) return;
+    const done = () => setOpened(true);
+    const timer = setTimeout(done, OPEN_FALLBACK_MS);
+    const off = navigation.addListener('transitionEnd', (e) => {
+      if (!e.data?.closing) done();
+    });
+    return () => {
+      clearTimeout(timer);
+      off();
+    };
+  }, [navigation, opened]);
+  return opened;
 }
 
 const styles = StyleSheet.create({

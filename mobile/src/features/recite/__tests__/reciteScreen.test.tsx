@@ -11,6 +11,8 @@ import { useReciteSession, type ReciteView, type ReciteWordState } from '../useR
 
 jest.mock('expo-router', () => ({
   useIsFocused: jest.fn(() => true),
+  // The screen has finished opening as soon as it listens.
+  useNavigation: () => ({ addListener: (_: string, cb: (e: { data: { closing: boolean } }) => void) => (cb({ data: { closing: false } }), () => {}) }),
   router: { back: jest.fn(), push: jest.fn(), replace: jest.fn() },
 }));
 jest.mock('@tanstack/react-query', () => ({ useQuery: jest.fn() }));

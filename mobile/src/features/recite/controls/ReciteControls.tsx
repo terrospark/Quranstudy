@@ -5,8 +5,6 @@ import { Pressable, StyleSheet, Text, View, type GestureResponderEvent } from 'r
 import Animated, {
   cancelAnimation,
   Easing,
-  FadeIn,
-  FadeOut,
   useAnimatedStyle,
   useSharedValue,
   withRepeat,
@@ -40,6 +38,11 @@ export interface ReciteControlsProps {
   accent: string;
   dark: boolean;
   reduced: boolean;
+  /**
+   * The screen has finished opening. Glass made while the screen is still sliding in draws at the wrong size
+   * and then jumps, so the controls appear once it has settled. Defaults to true.
+   */
+  ready?: boolean;
   onClose(): void;
   onStar(): void;
   onStyle(): void;
@@ -54,13 +57,14 @@ const STAR = 52;
 
 /**
  * The floating controls over the page. One layout in React Native for every platform; on iOS 26 with glass on,
- * each control sits on a SwiftUI Liquid Glass shape (the star's tinted with the style's accent), elsewhere on
+ * each control sits on a SwiftUI Liquid Glass shape (the star is a solid accent disc on the dock's glass), elsewhere on
  * the app's frosted chrome. The page under them is still, so the glass samples a still image.
  */
 export const ReciteControls = memo(function ReciteControls(p: ReciteControlsProps) {
   const insets = useSafeAreaInsets();
   const liquid = useLiquidGlass();
   const scheme = p.dark ? 'dark' : 'light';
+  if (p.ready === false) return null;
 
   return (
     <View pointerEvents="box-none" style={[StyleSheet.absoluteFill, { paddingTop: insets.top + 6 }]}>
@@ -86,7 +90,7 @@ export const ReciteControls = memo(function ReciteControls(p: ReciteControlsProp
       {/* Absolute children ignore the parent's padding, so the home-indicator inset is applied here. */}
       <View pointerEvents="box-none" style={[styles.bottom, { bottom: insets.bottom + 10 }]}>
         {p.canPeek && !p.finished ? (
-          <Animated.View entering={p.reduced ? undefined : FadeIn.duration(220)} exiting={p.reduced ? undefined : FadeOut.duration(160)}>
+          <View>
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={copy.recitePeek}
@@ -98,7 +102,7 @@ export const ReciteControls = memo(function ReciteControls(p: ReciteControlsProp
                 <Text style={[styles.peekText, { color: p.ink }]}>{copy.recitePeek}</Text>
               </Surface>
             </Pressable>
-          </Animated.View>
+          </View>
         ) : null}
 
         {p.canStart || p.finished ? (
@@ -118,8 +122,6 @@ export const ReciteControls = memo(function ReciteControls(p: ReciteControlsProp
             listening={p.listening}
             reduced={p.reduced}
             accent={p.accent}
-            liquid={liquid}
-            scheme={scheme}
             label={p.listening ? copy.pause : copy.reciteStart}
             onPress={p.onStar}
           />
@@ -225,16 +227,12 @@ function Star({
   listening,
   reduced,
   accent,
-  liquid,
-  scheme,
   label,
   onPress,
 }: {
   listening: boolean;
   reduced: boolean;
   accent: string;
-  liquid: boolean;
-  scheme: 'light' | 'dark';
   label: string;
   onPress(): void;
 }) {
@@ -258,11 +256,12 @@ function Star({
       hitSlop={6}
       testID="recite-star"
     >
-      <Surface liquid={liquid} scheme={scheme} height={STAR} radius={STAR / 2} tint={accent} style={styles.star}>
+      {/* A solid disc, not a second glass shape: glass laid over the dock's glass draws badly. */}
+      <View style={[styles.star, { backgroundColor: accent }]}>
         <Animated.View style={spin}>
-          <RubStar size={30} color={liquid ? '#fff' : accent} />
+          <RubStar size={30} color="#fff" />
         </Animated.View>
-      </Surface>
+      </View>
     </Pressable>
   );
 }
@@ -283,5 +282,5 @@ const styles = StyleSheet.create({
   markText: { fontSize: 12, fontWeight: '600' },
   watch: { flex: 1, height: DOCK_H, justifyContent: 'center' },
   watchText: { fontSize: 15, fontWeight: '600' },
-  star: { width: STAR, alignItems: 'center', justifyContent: 'center' },
+  star: { width: STAR, height: STAR, borderRadius: STAR / 2, alignItems: 'center', justifyContent: 'center' },
 });
