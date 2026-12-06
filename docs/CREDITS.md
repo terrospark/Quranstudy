@@ -51,8 +51,10 @@ text and notice ship in the app (`mobile/modules/jariya-recite/ios/Resources/taj
 and `tajweed-v2-NOTICE.md`). It builds on `tarteel-ai/whisper-base-ar-quran` (Apache-2.0) and
 `obadx/muaalem-model-v3_2` (MIT). The model runs with **ONNX Runtime** by Microsoft, MIT License
 (`mobile/modules/jariya-recite/ios/Resources/onnxruntime-LICENSE.txt`). The expected sounds of each
-word were made with **quran-transcript** (MIT), and the audio features use the filter bank from
-**faster-whisper** (MIT).
+word were made from the **Tanzil** Quran text (https://tanzil.net, Creative Commons Attribution
+3.0) using **quran-transcript** (MIT, with its bundled Tanzil text under CC BY 3.0; licence in
+`mobile/modules/jariya-recite/ios/Resources/quran-transcript-LICENSE.txt`), and the audio
+features use the filter bank from **faster-whisper** (MIT).
 
 ## Open-source software
 Flutter, Riverpod, go_router, just_audio, Dio, Fastify, Supabase and their contributors.

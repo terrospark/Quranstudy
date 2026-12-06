@@ -13,7 +13,7 @@ and attribution are written by `fetch_model.py` next to the model, in
   - Licence: Apache-2.0 (https://www.apache.org/licenses/LICENSE-2.0)
 - Base model: `tarteel-ai/whisper-base-ar-quran`, Apache-2.0
 - Teacher model: `obadx/muaalem-model-v3_2`, MIT
-- Phonetizer (reference sounds and `vendor/imam.py`): `quran-transcript` 0.7.1, MIT
+- Phonetizer (reference sounds and `vendor/imam.py`): `quran-transcript` 0.7.1, MIT, with its bundled Tanzil Quran text under CC BY 3.0
 
 ## Mel filters
 

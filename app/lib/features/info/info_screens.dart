@@ -160,8 +160,9 @@ class AboutCreditsScreen extends StatelessWidget {
             'Apache License 2.0, with its licence shipped in the app. It builds on '
             'tarteel-ai/whisper-base-ar-quran (Apache-2.0) and obadx/muaalem-model-v3_2 (MIT). '
             'It runs with ONNX Runtime by Microsoft, MIT License. The expected sounds of each '
-            'word were made with quran-transcript (MIT), and the audio features use the filter '
-            'bank from faster-whisper (MIT).',
+            'word were made from the Tanzil Quran text (tanzil.net, Creative Commons Attribution '
+            '3.0) using quran-transcript (MIT, with its bundled Tanzil text under CC BY 3.0), and '
+            'the audio features use the filter bank from faster-whisper (MIT).',
           ),
           const SizedBox(height: 20),
           NoorButton(

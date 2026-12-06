@@ -41,7 +41,7 @@ Built from:
 
 - Base model `tarteel-ai/whisper-base-ar-quran`: Apache-2.0
 - Teacher model `obadx/muaalem-model-v3_2`: MIT
-- Phonetizer `quran-transcript` {quran_transcript} (used to make the reference sounds): MIT
+- Phonetizer `quran-transcript` {quran_transcript} (used to make the reference sounds): MIT, bundling the Tanzil Quran text under CC BY 3.0 (licence in `quran-transcript-LICENSE.txt`)
 - Mel filters: `faster-whisper` 1.2.1 (`FeatureExtractor`): MIT
 '''
 
