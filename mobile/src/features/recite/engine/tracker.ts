@@ -8,6 +8,7 @@ import {
   IBTIDA_COST,
   JUNK_COST,
   JUNK_MAX,
+  KNOT_MS,
   MATCH_MAX_RATIO,
   NEXT_WORD_CONTEXT,
   PAUSE_MS,
@@ -30,6 +31,8 @@ export interface TrackerSnapshot {
   retry: boolean;
   /** Words that went amber before they were said. */
   slipped: boolean[];
+  /** The learner was silent for KNOT_MS or more (audio time) before saying this word. */
+  pausedBefore: boolean[];
   /** Audio time the last said word ended, for latency. */
   lastSaidEndMs: number | null;
   /** Wrong tries at the word at `cursor` (0 once it is said or helped). */
@@ -117,6 +120,7 @@ export function createTracker(
 
   const states: TrackedState[] = words.map(() => 'pending');
   const slipped = words.map(() => false);
+  const pausedBefore = words.map(() => false);
   let cursor = 0;
   let retry = false;
   let lastSaidEndMs: number | null = null;
@@ -265,7 +269,7 @@ export function createTracker(
       // Cut off before the silence: the beginning of the word, not a garbled whole one.
       if (later.length === 0 && ratio > MATCH_MAX_RATIO && halfSaid(ref.word, text.slice(word.from, word.to))) break;
       if (ref.word === cursor && ratio <= GARBLE_MAX_RATIO) {
-        said(endMs);
+        said(heard[pos + word.from]!.startMs, endMs);
         consumed = seg.to;
         continue;
       }
@@ -303,7 +307,8 @@ export function createTracker(
   }
 
   /** The cursor word is said; the words already said ahead of it come along. */
-  function said(endMs: number) {
+  function said(startMs: number, endMs: number) {
+    pausedBefore[cursor] = lastSaidEndMs !== null && startMs - lastSaidEndMs >= KNOT_MS;
     states[cursor] = tries >= CORRECT_AFTER_TRIES ? 'helped' : 'said';
     clearTries();
     slipped[cursor] = retry;
@@ -347,6 +352,7 @@ export function createTracker(
       states: [...states],
       retry: retry && live,
       slipped: [...slipped],
+      pausedBefore: [...pausedBefore],
       lastSaidEndMs,
       tries: live ? tries : 0,
       correcting: live && tries >= CORRECT_AFTER_TRIES,

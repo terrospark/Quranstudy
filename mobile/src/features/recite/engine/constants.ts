@@ -10,6 +10,13 @@ export const STABLE_LAG_MS = 200;
  * Why: 300–400 all pass the fixtures; 500+ is too slow to give amber in the unit-test timings. */
 export const PAUSE_MS = 350;
 
+/**
+ * Silence (audio time) before a word after which the page ties a knot in the thread: the learner stopped
+ * to remember it. Why: a breath between ayat is about 1 s; a search for the next word is longer.
+ * Tune on device.
+ */
+export const KNOT_MS = 2500;
+
 /** A word cut off by silence is "half said" (never amber, never said) while this close to a form's beginning.
  * Why: 0.2–0.35 all pass; 0.25 is the brief's match ratio, kept for a cut-off word. */
 export const MATCH_MAX_RATIO = 0.25;

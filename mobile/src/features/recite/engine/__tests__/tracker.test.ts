@@ -1,4 +1,4 @@
-import { STABLE_LAG_MS } from '../constants';
+import { KNOT_MS, STABLE_LAG_MS } from '../constants';
 import { createTracker, type Tracker, type TrackerSnapshot } from '../tracker';
 import type { ExpectedWord, HeardSymbol, Openers, SymbolEvent } from '../types';
 
@@ -137,6 +137,20 @@ describe('createTracker', () => {
     // Words light up while the recitation is still going, not only at the end.
     expect(snaps.some((s) => s.cursor > 0 && s.cursor < 9)).toBe(true);
     expect(end.lastSaidEndMs).not.toBeNull();
+  });
+
+  it('notes a long pause before a word, in audio time (pausedBefore)', () => {
+    const tracker = createTracker(FATIHA, null);
+    run(tracker, new Mic().sayWords(FATIHA, [0, 1]).pause(KNOT_MS + 400).sayWords(FATIHA, [2, 3]).pause(1500));
+    const end = tracker.snapshot();
+    expect(end.states.slice(0, 4)).toEqual(saidAll(4));
+    expect(end.pausedBefore.slice(0, 4)).toEqual([false, false, true, false]);
+  });
+
+  it('a short pause is not noted, and the first word never is (pausedBefore)', () => {
+    const tracker = createTracker(FATIHA, null);
+    run(tracker, new Mic().pause(KNOT_MS + 400).sayWords(FATIHA, [0]).pause(800).sayWords(FATIHA, [1, 2]).pause(1500));
+    expect(tracker.snapshot().pausedBefore.slice(0, 3)).toEqual([false, false, false]);
   });
 
   it('stop form at a pause is not a mistake', () => {
@@ -376,6 +390,7 @@ describe('createTracker', () => {
       states: Array(9).fill('pending'),
       retry: false,
       slipped: Array(9).fill(false),
+      pausedBefore: Array(9).fill(false),
       lastSaidEndMs: null,
       tries: 0,
       correcting: false,
