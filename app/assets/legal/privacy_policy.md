@@ -47,6 +47,12 @@ Their
 [terms](https://alquran.cloud/terms-and-conditions) apply; recordings remain copyrighted by their
 reciters.
 
+Whole-surah recitations from mp3quran.net work the same way: Jariya's server requests their
+reciter list and ayah timings, and when you play one of those recordings your device streams the
+audio from their CDN, which can receive your device IP address and ordinary audio request data.
+These recordings are not cached by the app. Jariya does not send mp3quran.net your account,
+learner profile or progress data.
+
 ## Reciting aloud
 While you recite, the sound from the microphone is checked by a speech model that runs inside the app. The sound stays in the phone's memory, only while the app is listening. It is never recorded, stored or sent anywhere, and Jariya never receives your voice or what was heard.
 
