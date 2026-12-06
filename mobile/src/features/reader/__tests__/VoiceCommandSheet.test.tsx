@@ -1,6 +1,12 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { ExpoSpeechRecognitionModule } from 'expo-speech-recognition';
 import { VoiceCommandSheet } from '../VoiceCommandSheet';
+import { voiceCommandsOnDevice } from '../voiceOnDevice';
+
+jest.mock('../voiceOnDevice', () => ({
+  VOICE_COMMAND_LANG: 'en-US',
+  voiceCommandsOnDevice: jest.fn(() => true),
+}));
 
 jest.mock('@react-native-async-storage/async-storage', () =>
   // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -15,6 +21,20 @@ const speechModule = ExpoSpeechRecognitionModule as unknown as {
 describe('VoiceCommandSheet', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    (voiceCommandsOnDevice as jest.Mock).mockReturnValue(true);
+  });
+
+  it('does not ask for permission or start when the phone cannot recognise speech itself', async () => {
+    (voiceCommandsOnDevice as jest.Mock).mockReturnValue(false);
+    await render(<VoiceCommandSheet onClose={jest.fn()} onCommand={() => null} />);
+
+    fireEvent.press(screen.getByRole('button', { name: 'Start voice command' }));
+
+    expect(
+      await screen.findByText("Voice commands need on-device speech recognition, which this device doesn't offer."),
+    ).toBeTruthy();
+    expect(speechModule.requestPermissionsAsync).not.toHaveBeenCalled();
+    expect(speechModule.start).not.toHaveBeenCalled();
   });
 
   it('uses English one-shot recognition without persisting audio', async () => {
@@ -27,6 +47,7 @@ describe('VoiceCommandSheet', () => {
         lang: 'en-US',
         interimResults: true,
         continuous: false,
+        requiresOnDeviceRecognition: true,
         recordingOptions: { persist: false },
       });
     });

@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { Modal, Pressable, StyleSheet, View } from 'react-native';
+import { Modal, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { useJariya } from '../../theme/theme';
 import { AccessibleText } from '../../ui/AccessibleText';
 import { Icon } from '../../ui/icons';
 import { loadSpeechRecognitionRuntime } from './speechRecognitionRuntime';
+import { VOICE_COMMAND_LANG, voiceCommandsOnDevice } from './voiceOnDevice';
 
 const speechRecognition = loadSpeechRecognitionRuntime();
 const useSpeechRecognitionEvent: NonNullable<ReturnType<typeof loadSpeechRecognitionRuntime>>['useSpeechRecognitionEvent'] =
@@ -11,6 +12,8 @@ const useSpeechRecognitionEvent: NonNullable<ReturnType<typeof loadSpeechRecogni
 const speechRecognitionModule = speechRecognition?.ExpoSpeechRecognitionModule;
 const unavailableMessage =
   'Voice commands require a development build. Reciter playback can still be tested in Expo Go.';
+
+const notOnDeviceMessage = "Voice commands need on-device speech recognition, which this device doesn't offer.";
 
 interface Props {
   onClose: () => void;
@@ -66,6 +69,14 @@ export function VoiceCommandSheet({ onClose, onCommand }: Props) {
     }
     setTranscript('');
     setMessage('');
+    // The library quietly uses Apple's or Google's servers when the phone cannot recognise speech
+    // itself, so voice commands stay off unless it can.
+    if (!voiceCommandsOnDevice(speechRecognitionModule, Platform)) {
+      setMessage(notOnDeviceMessage);
+      return;
+    }
+    // The speech-recogniser permission is kept (not microphone-only): the library says on-device
+    // recognition does not need it, but that cannot be checked off a device, and asking is harmless.
     const permission = await speechRecognitionModule.requestPermissionsAsync();
     if (!mountedRef.current) return;
     if (!permission.granted) {
@@ -74,9 +85,10 @@ export function VoiceCommandSheet({ onClose, onCommand }: Props) {
     }
     try {
       speechRecognitionModule.start({
-        lang: 'en-US',
+        lang: VOICE_COMMAND_LANG,
         interimResults: true,
         continuous: false,
+        requiresOnDeviceRecognition: true,
         recordingOptions: { persist: false },
       });
       setListening(true);

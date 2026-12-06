@@ -56,6 +56,9 @@ learner profile or progress data.
 ## Reciting aloud
 While you recite, the sound from the microphone is checked by a speech model that runs inside the app. The sound stays in the phone's memory, only while the app is listening. It is never recorded, stored or sent anywhere, and Jariya never receives your voice or what was heard.
 
+## Voice commands
+Voice commands use your phone's own speech recognition, on the device. Jariya asks the phone to keep it on the device, and offers voice commands only where the phone can do that. The sound is never recorded or sent to Jariya.
+
 ## Where your data is stored
 [Hosting provider and region to be added, with any cross-border transfer safeguards.]
 
