@@ -275,9 +275,12 @@ export function useReciteSession(passage: RecitePassage | null, active = true): 
         }
       }),
       // An interruption, or the audio or model failing: listening has ended natively; one tap starts it again.
+      // The notice carries no session, so one arriving while a start is on its way may belong to the last
+      // session: stop natively too, so that start never leaves the microphone on with nothing following it.
       onStopped(() => {
         const l = live.current;
         if (l.phase !== 'starting' && l.phase !== 'listening') return;
+        if (l.phase === 'starting') stopListening();
         l.phase = 'idle';
         l.gen++;
         setListening(false);
@@ -286,13 +289,14 @@ export function useReciteSession(passage: RecitePassage | null, active = true): 
     return () => subs.forEach((sub) => sub.remove());
   }, [letGo, show]);
 
-  // Leaving the app lets go of the microphone (the permission prompt also makes the app inactive, so asking is
-  // left alone). Coming back from Settings after a refusal: ask the phone again.
+  // Leaving the app lets go of the microphone. The permission prompt makes the app inactive, so only that is
+  // left alone while asking; going to the background always lets go, which also drops a pending ask.
+  // Coming back from Settings after a refusal: ask the phone again.
   useEffect(() => {
     const sub = AppState.addEventListener('change', (state) => {
       const l = live.current;
       if (state !== 'active') {
-        if (l.phase === 'starting' || l.phase === 'listening') {
+        if (state === 'background' || l.phase === 'starting' || l.phase === 'listening') {
           letGo();
           setListening(false);
         }
@@ -334,8 +338,8 @@ export function useReciteSession(passage: RecitePassage | null, active = true): 
     try {
       const permission = await micPermission();
       const granted = permission === 'granted' || (permission === 'undetermined' && (await requestMic()) === 'granted');
-      // The screen may have been left while the phone was asking.
-      if (!l.mounted || l.gen !== gen || !l.active) return;
+      // The screen, or the app, may have been left while the phone was asking.
+      if (!l.mounted || l.gen !== gen || !l.active || AppState.currentState === 'background') return;
       if (!granted) {
         setDenied(true);
         return;

@@ -381,6 +381,47 @@ it('keeps asking for the microphone while the permission prompt makes the app in
   expect(result.current.listening).toBe(true);
 });
 
+it('does not start if the app went to the background while the phone was asking for permission', async () => {
+  let answer: (p: string) => void = () => {};
+  native.micPermission.mockResolvedValue('undetermined');
+  native.requestMic.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+  const { result } = await open();
+  await begin(result);
+  await act(async () => appStateListener?.('background'));
+  await act(async () => answer('granted'));
+  expect(native.startListening).not.toHaveBeenCalled();
+  expect(result.current.listening).toBe(false);
+});
+
+it('does not start if the app is no longer in front once the permission is answered', async () => {
+  let answer: (p: string) => void = () => {};
+  native.micPermission.mockResolvedValue('undetermined');
+  native.requestMic.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+  const { result } = await open();
+  await begin(result);
+  const was = Object.getOwnPropertyDescriptor(AppState, 'currentState');
+  Object.defineProperty(AppState, 'currentState', { value: 'background', configurable: true, writable: true });
+  try {
+    await act(async () => answer('granted'));
+  } finally {
+    if (was) Object.defineProperty(AppState, 'currentState', was);
+    else delete (AppState as { currentState?: unknown }).currentState;
+  }
+  expect(native.startListening).not.toHaveBeenCalled();
+  expect(result.current.listening).toBe(false);
+});
+
+it('stops a start that a late stop notice overtook', async () => {
+  let started: () => void = () => {};
+  native.startListening.mockReturnValue(new Promise<void>((resolve) => (started = resolve)));
+  const { result } = await open();
+  await begin(result);
+  await interrupt();
+  await act(async () => started());
+  expect(native.stopListening).toHaveBeenCalledTimes(1);
+  expect(result.current.listening).toBe(false);
+});
+
 it('does not start if the screen was left while the phone was asking for permission', async () => {
   let answer: (p: string) => void = () => {};
   native.micPermission.mockResolvedValue('undetermined');
