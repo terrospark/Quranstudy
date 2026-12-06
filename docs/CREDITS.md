@@ -44,6 +44,16 @@ The data is used unmodified. The corpus builds on the verified Uthmani Quran tex
 - Planned: **KFGQPC Uthmanic Script HAFS** (King Fahd Glorious Quran Printing Complex),
   as distributed by Quran Foundation, credited to Quran Foundation once bundled.
 
+## Recitation model
+Following your recitation uses the **tajweed-v2** speech model by Hisnlabs
+(https://huggingface.co/Hisnlabs/tajweed-v2), licensed under the Apache License 2.0; its licence
+text and notice ship in the app (`mobile/modules/jariya-recite/ios/Resources/tajweed-v2-LICENSE.txt`
+and `tajweed-v2-NOTICE.md`). It builds on `tarteel-ai/whisper-base-ar-quran` (Apache-2.0) and
+`obadx/muaalem-model-v3_2` (MIT). The model runs with **ONNX Runtime** by Microsoft, MIT License
+(`mobile/modules/jariya-recite/ios/Resources/onnxruntime-LICENSE.txt`). The expected sounds of each
+word were made with **quran-transcript** (MIT), and the audio features use the filter bank from
+**faster-whisper** (MIT).
+
 ## Open-source software
 Flutter, Riverpod, go_router, just_audio, Dio, Fastify, Supabase and their contributors.
 Full licence texts are available in the app via Flutter's licence page.

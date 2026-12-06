@@ -19,21 +19,6 @@ export function hasJariyaUI(): boolean {
   return available;
 }
 
-/**
- * Whether Apple can recognise speech in this language on the phone itself, never on its
- * servers. False wherever the build lacks the check (Expo Go, builds before it, Android).
- */
-export function recognisesOnDevice(locale: string): boolean {
-  if (!hasJariyaUI()) return false;
-  try {
-    const check = requireOptionalNativeModule<{ recognisesOnDevice?: (l: string) => boolean }>('JariyaUI')
-      ?.recognisesOnDevice;
-    return typeof check === 'function' && check(locale) === true;
-  } catch {
-    return false;
-  }
-}
-
 export interface KhatmahRingNativeProps {
   juz: number[];
   size: number;

@@ -47,6 +47,9 @@ Their
 [terms](https://alquran.cloud/terms-and-conditions) apply; recordings remain copyrighted by their
 reciters.
 
+## Reciting aloud
+While you recite, the sound from the microphone is checked by a speech model that runs inside the app. The sound stays in the phone's memory, only while the app is listening. It is never recorded, stored or sent anywhere, and Jariya never receives your voice or what was heard.
+
 ## Where your data is stored
 [Hosting provider and region to be added, with any cross-border transfer safeguards.]
 

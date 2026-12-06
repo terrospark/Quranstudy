@@ -55,7 +55,7 @@
       [
         "expo-speech-recognition",
         {
-          "microphonePermission": "Jariya uses the microphone only while you speak a voice command or recite aloud. Nothing is recorded or sent.",
+          "microphonePermission": "Jariya uses the microphone only while you speak a voice command or recite aloud. Recitation is followed by a model inside the app. Nothing is recorded or sent.",
           "speechRecognitionPermission": "Jariya uses on-device speech recognition for voice commands and to follow your recitation.",
           "androidSpeechServicePackages": [
             "com.google.android.googlequicksearchbox"
