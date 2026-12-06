@@ -13,6 +13,8 @@ describe('childMayCall', () => {
       ['GET', `/v1/learners/${own}/quran-lessons/unlocked`],
       ['POST', `/v1/learners/${own}/quran-lessons/l1/complete`],
       ['GET', `/v1/learners/${own}/daily-portion`],
+      // A batch is let through; each path in it is checked on its own.
+      ['POST', '/v1/batch'],
     ] as const) {
       expect(childMayCall(method, path, own), `${method} ${path}`).toBe(true);
     }
