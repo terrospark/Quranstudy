@@ -84,8 +84,8 @@ final class ReciteModel {
   let symbols: [String]
   private let session: JROrtSession
   private let logMel: LogMel
-  private let outputName: String
-  private let riwaya: NSNumber?  // nil when the model has no riwaya input
+  private static let outputName = "logprobs"
+  private let riwaya = NSNumber(value: ReciteModel.riwayaHafs)
 
   /// Loads and checks everything; throws on any mismatch rather than trapping later.
   init() throws {
@@ -119,11 +119,15 @@ final class ReciteModel {
       throw ReciteFailure.model("the ORT session could not be created: \(error.localizedDescription)")
     }
 
-    let inputs = session.inputNames
-    guard inputs.contains("mel") else { throw ReciteFailure.model("the model has no 'mel' input") }
-    guard let output = session.outputNames.first else { throw ReciteFailure.model("the model has no output") }
-    outputName = output
-    riwaya = inputs.contains("riwaya") ? NSNumber(value: Self.riwayaHafs) : nil
+    // Exactly tajweed-v2's signature (as pipeline.py runs it): inputs mel and riwaya, output logprobs. Anything else
+    // is a different model, and prepare fails rather than guess.
+    let inputs = Set(session.inputNames)
+    guard inputs == Set(["mel", "riwaya"]) else {
+      throw ReciteFailure.model("the model inputs are \(session.inputNames), expected mel and riwaya")
+    }
+    guard session.outputNames.contains(Self.outputName) else {
+      throw ReciteFailure.model("the model outputs are \(session.outputNames), expected \(Self.outputName)")
+    }
 
     symbols = list
     logMel = LogMel(filters: filters)
@@ -149,7 +153,7 @@ final class ReciteModel {
       // ORT reads the mel in place for the duration of the call.
       out = try mel.values.withUnsafeBufferPointer { buffer in
         try session.run(withMel: buffer.baseAddress!, bins: Int64(Self.melBins), frames: Int64(mel.frames),
-                        riwaya: riwaya, outputName: outputName)
+                        riwaya: riwaya, outputName: Self.outputName)
       }
     } catch {
       throw ReciteFailure.model("ORT run failed: \(error.localizedDescription)")
