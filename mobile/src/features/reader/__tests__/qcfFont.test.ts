@@ -9,7 +9,9 @@ import {
   prefetchQcfFonts,
   qcfFontFamily,
   qcfFontUrl,
+  QCF_HOLD_MS,
   retryDelayMs,
+  useHoldForQcfFont,
   useQcfPageFont,
 } from '../qcfFont';
 import {
@@ -128,6 +130,40 @@ describe('QCF V2 page font loader', () => {
       jest.useRealTimers();
       (Font.loadAsync as jest.Mock).mockImplementation(async () => undefined);
     }
+  });
+
+  it('holds a page blank briefly while its saved font loads, so it draws once in its own face', async () => {
+    let finish: () => void = () => {};
+    (Font.loadAsync as jest.Mock).mockImplementationOnce(() => new Promise<void>((done) => { finish = done; }));
+    const hook = await renderHook(() => {
+      useQcfPageFont(21, true);
+      return useHoldForQcfFont(21, true);
+    });
+    expect(hook.result.current).toBe(true);
+    await act(async () => finish());
+    expect(getQcfFontStatus(21)).toBe('loaded');
+    expect(hook.result.current).toBe(false);
+  });
+
+  it('stops holding after a moment when the font is slow, and shows the stand-in face', async () => {
+    jest.useFakeTimers();
+    try {
+      (Font.loadAsync as jest.Mock).mockImplementationOnce(() => new Promise<void>(() => {}));
+      const hook = await renderHook(() => {
+        useQcfPageFont(22, true);
+        return useHoldForQcfFont(22, true);
+      });
+      expect(hook.result.current).toBe(true);
+      await act(async () => { jest.advanceTimersByTime(QCF_HOLD_MS + 10); });
+      expect(hook.result.current).toBe(false);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('never holds a page that does not use the page fonts', async () => {
+    const hook = await renderHook(() => useHoldForQcfFont(23, false));
+    expect(hook.result.current).toBe(false);
   });
 
   it('prefetches current page and immediate neighbours within 1..604 bounds', async () => {

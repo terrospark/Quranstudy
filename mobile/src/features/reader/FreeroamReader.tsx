@@ -19,6 +19,7 @@ import { usePinchReflow } from './freeroam/usePinchReflow';
 import { useOpenedSurah } from './freeroam/useOpenedSurah';
 import { useRecitedAyah } from './freeroam/useRecitedAyah';
 import { useTimedAutoScroll } from './freeroam/useTimedAutoScroll';
+import { recitedForPage, startPageOf } from './freeroam/recitedPage';
 import { ReturnPill } from './freeroam/ReturnPill';
 import { chromePalette } from './freeroam/chromePalette';
 import type { AyahBand } from './freeroam/ayahBand';
@@ -229,6 +230,10 @@ export function FreeroamReader({
   const inViewChapter = opened.chapter ?? position.chapter;
   const inViewVerse = opened.chapter ? 1 : position.verse;
   const playingVerseKey = recitedVerseKey;
+  // Only the page the Recited ayah starts on (and the next, in case the ayah runs over) is told
+  // about it. The other mounted pages keep the same props, so their memo holds and they do not
+  // re-render each time the recitation moves to the next ayah.
+  const recitedPage = useMemo(() => startPageOf(edition, playingVerseKey), [edition, playingVerseKey]);
   const onScrollBeginDrag = useCallback(() => {
     autoScroll.noteUserDrag();
     noteRecitedDrag();
@@ -310,7 +315,7 @@ export function FreeroamReader({
         tajweed={tajweed}
         readerStyle={readerStyle}
         highlightStyle={highlightStyle}
-        playingVerseKey={playingVerseKey}
+        playingVerseKey={recitedForPage(item, recitedPage, playingVerseKey)}
         startingVerseKey={startingVerseKey}
         selectedVerseKey={tapped?.verseKey ?? null}
         onVersePress={handleVersePress}
@@ -318,7 +323,7 @@ export function FreeroamReader({
         fontScale={fontScale}
       />
     ),
-    [zoom, width, script, tajweed, readerStyle, highlightStyle, playingVerseKey, startingVerseKey, tapped, handleVersePress, closeCard, fontScale],
+    [zoom, width, script, tajweed, readerStyle, highlightStyle, playingVerseKey, recitedPage, startingVerseKey, tapped, handleVersePress, closeCard, fontScale],
   );
 
   const shownChapter = inViewChapter || chapter;

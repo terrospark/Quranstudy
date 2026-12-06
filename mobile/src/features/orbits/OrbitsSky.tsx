@@ -176,26 +176,28 @@ function Ring({
     transform: [{ rotate: `${turn.value}rad` }],
   }));
   const glow = useAnimatedStyle(() => ({ opacity: 0.25 + 0.6 * pulse.value }));
+  const hasDue = bodies.some((b) => b.due);
+  // The lights only turn, so iOS can keep them as one cached bitmap. The pulsing due rings sit in
+  // their own turning layer: inside the cached one, their opacity change would throw the cache
+  // away and redraw the whole ring every frame.
   return (
-    <Animated.View
-      style={[StyleSheet.absoluteFill, spin]}
-      pointerEvents="none"
-      renderToHardwareTextureAndroid
-      shouldRasterizeIOS
-    >
-      <RingLights bodies={bodies} radius={radius} size={size} sky={sky} />
+    <>
       <Animated.View
-        style={[StyleSheet.absoluteFill, glow]}
+        style={[StyleSheet.absoluteFill, spin]}
         pointerEvents="none"
+        renderToHardwareTextureAndroid
+        shouldRasterizeIOS
       >
-        <DueRings
-          bodies={bodies}
-          radius={radius}
-          size={size}
-          colour={sky.gold}
-        />
+        <RingLights bodies={bodies} radius={radius} size={size} sky={sky} />
       </Animated.View>
-    </Animated.View>
+      {hasDue && (
+        <Animated.View style={[StyleSheet.absoluteFill, spin]} pointerEvents="none">
+          <Animated.View style={[StyleSheet.absoluteFill, glow]} pointerEvents="none">
+            <DueRings bodies={bodies} radius={radius} size={size} colour={sky.gold} />
+          </Animated.View>
+        </Animated.View>
+      )}
+    </>
   );
 }
 

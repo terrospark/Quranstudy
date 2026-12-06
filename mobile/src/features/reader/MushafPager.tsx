@@ -46,7 +46,7 @@ import {
 } from './mushafLayout';
 import { useMushafHighlights } from './mushafHighlights';
 import { getMushafStyle } from './mushafStyles';
-import { prefetchQcfFonts, useQcfPageFont } from './qcfFont';
+import { prefetchQcfFonts, useHoldForQcfFont, useQcfPageFont } from './qcfFont';
 import { mushafFace } from './script';
 import {
   INDOPAK_16_EDITION,
@@ -306,6 +306,15 @@ export const MushafPager = forwardRef<MushafPagerHandle, MushafPagerProps>(funct
     [onPageChange, pageCount, spreadIndex, twoUp, warmNeighbours, width],
   );
 
+  // As soon as a swipe starts, warm two pages either way, so a quick second swipe lands on a page
+  // that is already fetched and has its font, instead of waiting for the first swipe to settle.
+  const onScrollBeginDrag = useCallback(() => {
+    pause.note();
+    const current = currentPageRef.current;
+    warmNeighbours(Math.max(1, current - 1));
+    warmNeighbours(Math.min(pageCount, current + 1));
+  }, [pageCount, pause, warmNeighbours]);
+
   // A stable renderItem keeps FlatList from remounting every page on each parent render.
   const {
     readerStyle, highlightStyle, fadeMs, startingVerseKey,
@@ -386,10 +395,11 @@ export const MushafPager = forwardRef<MushafPagerHandle, MushafPagerProps>(funct
         getItemLayout={(_, index) => ({ length: width, offset: width * index, index })}
         initialScrollIndex={initialIndex > 0 ? initialIndex : undefined}
         initialNumToRender={1}
-        maxToRenderPerBatch={1}
-        windowSize={3}
+        maxToRenderPerBatch={2}
+        // Two pages mounted either side, so two quick swipes still land on a drawn page.
+        windowSize={5}
         removeClippedSubviews={Platform.OS === 'android'}
-        onScrollBeginDrag={pause.note}
+        onScrollBeginDrag={onScrollBeginDrag}
         onMomentumScrollEnd={onMomentumScrollEnd}
         showsHorizontalScrollIndicator={false}
         renderItem={renderItem}
@@ -477,6 +487,7 @@ export const MushafPageView = memo(function MushafPageView({
 
   // Request the KFGQPC QCF V2 page font when in Uthmani plain mode; falls back smoothly while loading.
   const qcfFamily = useQcfPageFont(page.pageNumber, script === 'uthmani' && !tajweed);
+  const holdForFont = useHoldForQcfFont(page.pageNumber, script === 'uthmani' && !tajweed);
 
   // Precompute per-page highlight palette and mark tints ONCE instead of 15x in each MushafLine.
   const { hl, markStyles } = useWordPalette('page', readerStyle, highlightStyle);
@@ -571,7 +582,7 @@ export const MushafPageView = memo(function MushafPageView({
           {surahNames}
         </Text>
       </View>
-      {isLoading ? (
+      {isLoading || holdForFont ? (
         <MushafPageSkeleton tint={style.muted} />
       ) : (
         <MushafPageLayoutProvider

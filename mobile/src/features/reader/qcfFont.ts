@@ -1,4 +1,4 @@
-import { useEffect, useSyncExternalStore } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Platform } from 'react-native';
 import * as Font from 'expo-font';
 
@@ -225,6 +225,31 @@ export function useQcfPageFont(pageNumber: number, enabled: boolean): string | n
   }, [enabled, pageNumber, status]);
 
   return enabled && status === 'loaded' ? qcfFontFamily(pageNumber) : null;
+}
+
+/** How long a page waits blank for its own font before drawing in the stand-in face. */
+export const QCF_HOLD_MS = 250;
+
+/**
+ * True for the first {@link QCF_HOLD_MS} of a page while its QCF font is still loading. A font
+ * already saved on the phone usually registers well inside that, so the page appears once in its
+ * own face instead of drawing in UthmanicHafs and then jumping when the real font lands. A font
+ * that has to be downloaded takes longer, and the stand-in face shows as before.
+ */
+export function useHoldForQcfFont(pageNumber: number, enabled: boolean): boolean {
+  const status = useSyncExternalStore(
+    (listener) => (enabled && isValidPage(pageNumber) ? subscribePage(pageNumber, listener) : () => {}),
+    () => (enabled ? getQcfFontStatus(pageNumber) : 'idle'),
+    () => 'idle',
+  );
+  const [expiredFor, setExpiredFor] = useState<number | null>(null);
+  const waiting = enabled && isValidPage(pageNumber) && (status === 'idle' || status === 'loading');
+  useEffect(() => {
+    if (!waiting) return;
+    const timer = setTimeout(() => setExpiredFor(pageNumber), QCF_HOLD_MS);
+    return () => clearTimeout(timer);
+  }, [pageNumber, waiting]);
+  return waiting && expiredFor !== pageNumber;
 }
 
 /** Clears in-memory font state; for unit tests only. */
