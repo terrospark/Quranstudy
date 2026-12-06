@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Divider, Gauge, HStack, Image, LazyVStack, Picker, Spacer, Text, VStack, ZStack } from '@expo/ui/swift-ui';
 import { background, clipShape, font, foregroundStyle, frame, lineLimit, padding, pickerStyle, tag } from '@expo/ui/swift-ui/modifiers';
 import { useVerseByKey } from '../../api/hifz';
@@ -16,6 +16,7 @@ import { useThemeSettings } from '../../theme/settings';
 import { useJariya } from '../../theme/theme';
 import { ProfileToolbarButton, SwiftCard, SwiftIconButton, SwiftLoading, SwiftScreen, SwiftSectionLabel, ringModifiers, swiftFont, tappable } from '../../ui/swift';
 import { useFirstFocus } from '../../ui/useFirstFocus';
+import { useGrowingCount, useWhenSeenOrIdle } from '../../ui/useGrowingCount';
 import { ContinueSwift } from './ContinueSwift';
 import { KhatmahCardSwift } from './KhatmahCardSwift';
 import { inMvp } from '../../features/mvp';
@@ -123,10 +124,13 @@ function SurahGroupsSwift({
   reads: ReturnType<typeof chapterReads>;
 }) {
   const [collapsed, setCollapsed] = useState<Set<number>>(() => new Set());
-  const groups = surahsByStartingJuz(chapters, juzs);
+  const groups = useMemo(() => surahsByStartingJuz(chapters, juzs), [chapters, juzs]);
+  // 114 rows of native views made in one go kept the tab blank for about a second. The first juz groups
+  // (more than a screenful) come at once, the rest a few per frame below them.
+  const shown = useGrowingCount(groups.length, 3, 3);
   return (
     <LazyVStack alignment="leading" spacing={16}>
-      {groups.map((group) => (
+      {groups.slice(0, shown).map((group) => (
         <SurahGroupSwift
           key={group.juz}
           juz={group.juz}
@@ -179,11 +183,14 @@ function JuzStartSwift({ juz, chapter, verse }: { juz: Juz; chapter: Chapter; ve
 }
 
 function JuzStartsSwift({ juzs, chapters }: { juzs: Juz[]; chapters: Chapter[] }) {
+  // Each juz start asks for its first verse: a few per frame, like the surah groups.
+  const shown = useGrowingCount(juzs.length, 6, 4);
   return (
     <LazyVStack alignment="leading" spacing={16}>
       {juzs
         .slice()
         .sort((a, b) => a.number - b.number)
+        .slice(0, shown)
         .flatMap((juz) => {
           const start = juzStart(juz);
           const chapter = start && chapters.find((item) => item.id === start.chapter);
@@ -197,7 +204,9 @@ function JuzStartsSwift({ juzs, chapters }: { juzs: Juz[]; chapters: Chapter[] }
 export function ReadSwift() {
   const j = useJariya();
   const [tab, setTab] = useState<Tab>(() => useStudyPrefs.getState().readTab);
-  const ready = useFirstFocus();
+  // Tabs mount at launch. The list is built when the tab is first opened, or earlier once the app has
+  // settled after start-up, so it is usually already there on the first tap.
+  const ready = useWhenSeenOrIdle(useFirstFocus(), 1500);
   const activeId = useActiveLearnerId();
   const chapters = useChapters();
   const juzs = useJuzs();
@@ -207,7 +216,7 @@ export function ReadSwift() {
   const stats = useReadingStats(activeId);
   const lastReaderPath = useReaderPosition((s) => s.lastReaderPath);
 
-  const reads = chapterReads(stats.data);
+  const reads = useMemo(() => chapterReads(stats.data), [stats.data]);
   const recent = recentReads(stats.data)
     .map((r) => {
       const chapter = chapters.data?.find((c) => c.id === r.chapter);
