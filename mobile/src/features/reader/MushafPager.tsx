@@ -156,13 +156,14 @@ export const MushafPager = forwardRef<MushafPagerHandle, MushafPagerProps>(funct
       const from = initialPrint === 'indopak16' ? INDOPAK_16_EDITION : MADANI_EDITION;
       return convertPage(from, edition, requestedPage);
     }
+    // The page tables are bundled, so the opening page never waits on the surah's verses; when
+    // they are already here they agree with the tables.
     if (initialVerse) {
       const match = verses.find((verse) => verse.verseNumber === initialVerse);
-      if (match) return pageOfVerse.get(match.verseKey) ?? 1;
-      if (edition.id !== 'madani') return pageForLocation(edition, chapter, initialVerse);
+      return (match && pageOfVerse.get(match.verseKey)) || pageForLocation(edition, chapter, initialVerse);
     }
-    if (edition.id !== 'madani') return edition.chapterStartPages[chapter - 1] ?? 1;
-    return meta?.firstPage ?? 1;
+    if (edition.id === 'madani' && meta?.firstPage) return meta.firstPage;
+    return edition.chapterStartPages[chapter - 1] ?? 1;
   }, [chapter, edition, initialPrint, initialVerse, meta?.firstPage, pageOfVerse, requestedPage, verses]);
   const isLandscape = width > height;
   const twoUp = isLandscape && width >= TWO_UP_MIN_WIDTH && height >= TWO_UP_MIN_HEIGHT;

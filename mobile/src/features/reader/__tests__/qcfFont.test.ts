@@ -1,6 +1,6 @@
 import React from 'react';
 import { StyleSheet } from 'react-native';
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, renderHook, screen } from '@testing-library/react-native';
 import * as Font from 'expo-font';
 import {
   __resetQcfFontsForTests,
@@ -9,6 +9,8 @@ import {
   prefetchQcfFonts,
   qcfFontFamily,
   qcfFontUrl,
+  retryDelayMs,
+  useQcfPageFont,
 } from '../qcfFont';
 import {
   fitQcfPageBox,
@@ -95,6 +97,37 @@ describe('QCF V2 page font loader', () => {
     (Font.loadAsync as jest.Mock).mockRejectedValueOnce(new Error('offline'));
     expect(await ensureQcfFont(7)).toBe(false);
     expect(getQcfFontStatus(7)).toBe('error');
+  });
+
+  it('waits longer after each failed font load instead of retrying at once', async () => {
+    (Font.loadAsync as jest.Mock).mockRejectedValue(new Error('offline'));
+    expect(await ensureQcfFont(9)).toBe(false);
+    expect(retryDelayMs(9)).toBe(5_000);
+    expect(await ensureQcfFont(9)).toBe(false);
+    expect(retryDelayMs(9)).toBe(10_000);
+    for (let i = 0; i < 10; i += 1) await ensureQcfFont(9);
+    expect(retryDelayMs(9)).toBe(5 * 60_000);
+    (Font.loadAsync as jest.Mock).mockImplementation(async () => undefined);
+    expect(await ensureQcfFont(9)).toBe(true);
+    expect(retryDelayMs(9)).toBe(5_000);
+  });
+
+  it('does not hammer a failing page: the hook retries only after the pause', async () => {
+    jest.useFakeTimers();
+    try {
+      (Font.loadAsync as jest.Mock).mockRejectedValue(new Error('offline'));
+      await renderHook(() => useQcfPageFont(11, true));
+      await act(async () => {});
+      expect(getQcfFontStatus(11)).toBe('error');
+      const tries = (Font.loadAsync as jest.Mock).mock.calls.length;
+      await act(async () => { jest.advanceTimersByTime(4_000); });
+      expect((Font.loadAsync as jest.Mock).mock.calls.length).toBe(tries);
+      await act(async () => { jest.advanceTimersByTime(1_500); });
+      expect((Font.loadAsync as jest.Mock).mock.calls.length).toBe(tries + 1);
+    } finally {
+      jest.useRealTimers();
+      (Font.loadAsync as jest.Mock).mockImplementation(async () => undefined);
+    }
   });
 
   it('prefetches current page and immediate neighbours within 1..604 bounds', async () => {

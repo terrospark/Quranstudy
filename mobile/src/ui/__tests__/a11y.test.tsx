@@ -1,5 +1,5 @@
 import { Profiler } from 'react';
-import { AccessibilityInfo, PixelRatio, Platform, StyleSheet, Text } from 'react-native';
+import { AccessibilityInfo, AppState, PixelRatio, Platform, StyleSheet, Text } from 'react-native';
 import { act, render, screen } from '@testing-library/react-native';
 import { AccessibleText } from '../AccessibleText';
 import { hitSlopFor, resetA11yForTests, useAccessibilityPrefs, useA11y } from '../a11y';
@@ -79,6 +79,32 @@ describe('useA11y', () => {
     await act(async () => {});
     expect(AccessibilityInfo.addEventListener).toHaveBeenCalledTimes(2);
     expect(Object.keys(listeners).sort()).toEqual(['reduceMotionChanged', 'reduceTransparencyChanged']);
+  });
+
+  it('reads the system flags once for many mounts, and again when the app comes back', async () => {
+    let onAppState: ((state: string) => void) | undefined;
+    jest.spyOn(AppState, 'addEventListener').mockImplementation(((_: string, cb: (state: string) => void) => {
+      onAppState = cb;
+      return { remove: jest.fn() };
+    }) as never);
+    const reads = () => (AccessibilityInfo.isReduceMotionEnabled as jest.Mock).mock.calls.length;
+    await render(<Probe id={0} />);
+    await act(async () => {});
+    const afterFirst = reads();
+    await render(
+      <>
+        {Array.from({ length: 20 }, (_, i) => (
+          <Probe key={i} id={i} />
+        ))}
+        <PrefsProbe />
+      </>,
+    );
+    await act(async () => {});
+    expect(reads()).toBe(afterFirst);
+    await act(async () => { onAppState?.('background'); });
+    expect(reads()).toBe(afterFirst);
+    await act(async () => { onAppState?.('active'); });
+    expect(reads()).toBe(afterFirst + 1);
   });
 
   it('does not re-render a mounted component when the flags have not changed', async () => {

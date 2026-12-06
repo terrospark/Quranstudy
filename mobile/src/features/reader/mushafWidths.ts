@@ -1,7 +1,4 @@
 import { MUSHAF_MEASURE_SIZE } from './mushafLayout';
-import uthmaniWidths from '../../../assets/data/mushaf-widths-uthmanichafs.json';
-import scheherazadeWidths from '../../../assets/data/mushaf-widths-scheherazadenew.json';
-import nastaliqWidths from '../../../assets/data/mushaf-widths-notonastaliqurdu.json';
 
 /**
  * Advance widths for every string the printed Mushaf can draw, measured once at
@@ -18,11 +15,23 @@ import nastaliqWidths from '../../../assets/data/mushaf-widths-notonastaliqurdu.
 
 type WidthTable = Record<string, number>;
 
-const TABLES: Record<string, WidthTable> = {
-  UthmanicHafs: uthmaniWidths,
-  ScheherazadeNew: scheherazadeWidths,
-  NotoNastaliqUrdu: nastaliqWidths,
+// Each ~1 MB table loads only when its face is first drawn.
+const LOADERS: Record<string, () => WidthTable> = {
+  UthmanicHafs: () => require('../../../assets/data/mushaf-widths-uthmanichafs.json') as WidthTable,
+  ScheherazadeNew: () => require('../../../assets/data/mushaf-widths-scheherazadenew.json') as WidthTable,
+  NotoNastaliqUrdu: () => require('../../../assets/data/mushaf-widths-notonastaliqurdu.json') as WidthTable,
 };
+const loaded: Record<string, WidthTable> = {};
+
+/** The baked table for `family`, parsed on first use (Metro does not inline requires for us). */
+function table(family: string): WidthTable | undefined {
+  if (!(family in loaded)) {
+    const load = LOADERS[family];
+    if (!load) return undefined;
+    loaded[family] = load();
+  }
+  return loaded[family];
+}
 
 const scales: Record<string, number> = {};
 const listeners = new Set<() => void>();
@@ -48,7 +57,7 @@ export function nativeScale(family: string): number {
 
 /** Advance width of `text` at MUSHAF_MEASURE_SIZE in `family`. */
 export function mushafWidth(family: string, text: string): number {
-  const baked = TABLES[family]?.[text];
+  const baked = table(family)?.[text];
   if (baked !== undefined && baked > 0) return baked * nativeScale(family);
   // Data drift / an unseen string must never abandon the page fit. Approximate so the line still
   // renders (a few pt off on one word is invisible; a blank page is not).
@@ -57,7 +66,7 @@ export function mushafWidth(family: string, text: string): number {
 
 /** A spread of strings (including digit medallions) used to calibrate native vs baked shaping. */
 export function calibrationAnchors(family: string): string[] {
-  const keys = Object.keys(TABLES[family] ?? {});
+  const keys = Object.keys(table(family) ?? {});
   if (keys.length <= 12) return keys;
   const head = keys.slice(0, 8);
   const tail = keys.slice(-4);
@@ -69,11 +78,11 @@ export function calibrationAnchors(family: string): string[] {
  * this face's scale, so one odd measurement can't skew it. Ignored unless most anchors report.
  */
 export function calibrateFamily(family: string, samples: { text: string; width: number }[]): void {
-  const table = TABLES[family];
-  if (!table) return;
+  const widths = table(family);
+  if (!widths) return;
   const ratios = samples
     .map((sample) => {
-      const baked = table[sample.text];
+      const baked = widths[sample.text];
       return baked && sample.width > 0 ? sample.width / baked : null;
     })
     .filter((ratio): ratio is number => ratio !== null && ratio > 0.5 && ratio < 2)

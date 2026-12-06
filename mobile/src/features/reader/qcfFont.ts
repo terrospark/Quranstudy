@@ -37,6 +37,16 @@ function isValidPage(pageNumber: number): boolean {
 }
 
 const statuses = new Map<number, QcfFontStatus>();
+/** Failed attempts in a row per page, for backing off retries. */
+const failures = new Map<number, number>();
+const FIRST_RETRY_MS = 5_000;
+const MAX_RETRY_MS = 5 * 60_000;
+
+/** How long a page waits before its font is tried again: 5 s, 10 s, 20 s … up to 5 minutes. */
+export function retryDelayMs(pageNumber: number): number {
+  const failed = failures.get(pageNumber) ?? 1;
+  return Math.min(MAX_RETRY_MS, FIRST_RETRY_MS * 2 ** Math.max(0, failed - 1));
+}
 const inFlight = new Map<number, Promise<boolean>>();
 const listeners = new Map<number, Set<() => void>>();
 
@@ -161,9 +171,11 @@ export function ensureQcfFont(pageNumber: number): Promise<boolean> {
     try {
       const uri = Platform.OS === 'web' ? qcfFontUrl(pageNumber) : await resolveNativeFontUri(pageNumber);
       await Font.loadAsync({ [family]: uri });
+      failures.delete(pageNumber);
       setStatus(pageNumber, 'loaded');
       return true;
     } catch {
+      failures.set(pageNumber, (failures.get(pageNumber) ?? 0) + 1);
       setStatus(pageNumber, 'error');
       return false;
     } finally {
@@ -201,9 +213,15 @@ export function useQcfPageFont(pageNumber: number, enabled: boolean): string | n
 
   useEffect(() => {
     if (!enabled || !isValidPage(pageNumber)) return;
-    if (status === 'idle' || status === 'error') {
+    if (status === 'idle') {
       void ensureQcfFont(pageNumber);
+      return;
     }
+    if (status !== 'error') return;
+    // A failed page (usually offline) is tried again after a pause that doubles each time, not
+    // straight away: retrying at once loops loading → error → loading and burns the battery.
+    const timer = setTimeout(() => void ensureQcfFont(pageNumber), retryDelayMs(pageNumber));
+    return () => clearTimeout(timer);
   }, [enabled, pageNumber, status]);
 
   return enabled && status === 'loaded' ? qcfFontFamily(pageNumber) : null;
@@ -212,6 +230,7 @@ export function useQcfPageFont(pageNumber: number, enabled: boolean): string | n
 /** Clears in-memory font state; for unit tests only. */
 export function __resetQcfFontsForTests(): void {
   statuses.clear();
+  failures.clear();
   inFlight.clear();
   listeners.clear();
   cachedStats = null;

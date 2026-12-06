@@ -1,5 +1,5 @@
 import type { Verse } from '../../../api/types';
-import { isMushafLineCentered } from '../../reader/MushafLines';
+import { isMushafLineCentered } from '../../reader/mushafCentredLines';
 import type { RecitePassage } from '../useRecitePassage';
 
 /** One word (or ayah-end medallion) on the printed page. */

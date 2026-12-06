@@ -202,28 +202,26 @@ export const versesByPageQuery = (pageNumber: number, translationId = 20, editio
     queryFn: async ({ signal }: { signal: AbortSignal }) => {
       const mushafParam = edition.apiMushaf === null ? '' : `&mushaf=${edition.apiMushaf}`;
       const madaniLines = edition.apiMushaf === null;
-      try {
-        const verses: Verse[] = [];
-        let page: number | null = 1;
-        while (page !== null) {
-          const result = parseVersePage(
-            await api(
-              `/v1/content/pages/${pageNumber}/verses?language=en&translations=${translationId}${mushafParam}&page=${page}&per_page=50`,
-              { signal },
-            ),
-            madaniLines,
-          );
-          verses.push(...result.verses);
-          const next = result.pagination.nextPage;
-          page = next !== null && next > page ? next : null;
-        }
-        writeCachedPageVerses(pageNumber, translationId, verses, edition.apiMushaf);
-        return verses;
-      } catch (err) {
-        const cached = await readCachedPageVerses<Verse>(pageNumber, translationId, edition.apiMushaf);
-        if (cached && cached.length > 0) return cached;
-        throw err;
+      // A page saved on the phone in the last week opens straight away: the Quran text does not
+      // change, so there is no reason to wait on the network for it.
+      const saved = await readCachedPageVerses<Verse>(pageNumber, translationId, edition.apiMushaf);
+      if (saved && saved.length > 0) return saved;
+      const verses: Verse[] = [];
+      let page: number | null = 1;
+      while (page !== null) {
+        const result = parseVersePage(
+          await api(
+            `/v1/content/pages/${pageNumber}/verses?language=en&translations=${translationId}${mushafParam}&page=${page}&per_page=50`,
+            { signal },
+          ),
+          madaniLines,
+        );
+        verses.push(...result.verses);
+        const next = result.pagination.nextPage;
+        page = next !== null && next > page ? next : null;
       }
+      writeCachedPageVerses(pageNumber, translationId, verses, edition.apiMushaf);
+      return verses;
     },
   });
 

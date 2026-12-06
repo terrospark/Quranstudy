@@ -261,7 +261,12 @@ describe('Shimmer', () => {
   it('renders no sweep under Reduce Motion', async () => {
     await render(<Shimmer width={100} height={12} testID="s" />);
     expect(screen.getByTestId('s-sweep')).toBeTruthy();
-    mockA11y(true, false);
+    // The flags are read once per app; a later change arrives through the system listener.
+    const listener = jest
+      .mocked(AccessibilityInfo.addEventListener)
+      .mock.calls.find(([name]) => name === 'reduceMotionChanged')?.[1] as ((on: boolean) => void) | undefined;
+    expect(listener).toBeDefined();
+    await act(async () => listener?.(true));
     await screen.unmount();
     await render(<Shimmer width={100} height={12} testID="s" />);
     await waitFor(() => expect(screen.queryByTestId('s-sweep')).toBeNull());

@@ -58,8 +58,8 @@ const readOptional = (read: (() => Promise<boolean>) | undefined, set: (value: b
 };
 
 /**
- * Re-reads both flags and, once per app, installs the change listeners. Cheap to call on
- * every mount: two native reads and no re-render unless a flag actually changed.
+ * Re-reads the flags and, once per app, installs the change listeners. Four native reads; no
+ * re-render unless a flag actually changed.
  */
 export function refreshA11y(): void {
   void AccessibilityInfo.isReduceMotionEnabled().then(setFlag('reduceMotion'));
@@ -84,21 +84,37 @@ export function refreshA11y(): void {
   ];
 }
 
+let watching: { remove(): void } | null = null;
+
+/**
+ * Reads the flags once per app and again whenever the app comes back to the front. Hundreds of
+ * themed components call this as they mount; only the first does any native work.
+ */
+function watchA11y(): void {
+  if (watching) return;
+  refreshA11y();
+  watching = AppState.addEventListener('change', (state) => {
+    if (state === 'active') refreshA11y();
+  });
+}
+
 /** Drops the listeners and the cached flags, so a test can mock `AccessibilityInfo` afresh. */
 export function resetA11yForTests(): void {
   subscriptions?.forEach((s) => s.remove());
   subscriptions = null;
+  watching?.remove();
+  watching = null;
   useA11yStore.setState({ reduceMotion: false, reduceTransparency: false, boldText: false, increaseContrast: false });
 }
 
 export function useA11y(): Pick<A11yFlags, 'reduceMotion' | 'reduceTransparency'> {
-  useEffect(refreshA11y, []);
+  useEffect(watchA11y, []);
   return useA11yStore(useShallow((s) => ({ reduceMotion: s.reduceMotion, reduceTransparency: s.reduceTransparency })));
 }
 
 /** System text-weight and contrast preferences, shared by theme tokens and palette derivation. */
 export function useAccessibilityPrefs(): Pick<A11yFlags, 'boldText' | 'increaseContrast'> {
-  useEffect(refreshA11y, []);
+  useEffect(watchA11y, []);
   return useA11yStore(useShallow((s) => ({ boldText: s.boldText, increaseContrast: s.increaseContrast })));
 }
 

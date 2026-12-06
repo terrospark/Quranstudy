@@ -656,9 +656,9 @@ export function ReaderScreen({ chapter, initialVerse, initialPage, initialPrint 
   // In Mushaf / Freeroam mode, mount the pager IMMEDIATELY as soon as we know which printed page to open
   // (from `initialPage` or the cached chapter `firstPage`) — never block on fetching all 286
   // verses of a long surah before rendering page 1!
-  const canMountMushafImmediately = isMushafMode
-    && !verses.error
-    && (start.page != null || (meta?.firstPage != null && !start.verse));
+  // The opening page comes from the bundled page tables, so the Mushaf never waits on the
+  // surah's verses (they arrive later and only feed recitation following).
+  const canMountMushafImmediately = isMushafMode;
   let body;
   if (layout === 'freeroam') {
     // Page-driven: the continuous scroll never waits on (or fails with) the per-surah fetch.
@@ -684,13 +684,7 @@ export function ReaderScreen({ chapter, initialVerse, initialPage, initialPrint 
         }}
       />
     );
-  } else if (verses.error) {
-    body = (
-      <View style={{ paddingTop: top }}>
-        <ErrorCard error={verses.error} message={copy.errorVerses} onRetry={() => void verses.refetch()} />
-      </View>
-    );
-  } else if (canMountMushafImmediately || (isMushafMode && !verses.isLoading && verses.data)) {
+  } else if (canMountMushafImmediately) {
     body = (
       <MushafPager
         ref={pagerRef}
@@ -713,6 +707,12 @@ export function ReaderScreen({ chapter, initialVerse, initialPage, initialPrint 
         top={top}
         bottom={mushafBottom}
       />
+    );
+  } else if (verses.error) {
+    body = (
+      <View style={{ paddingTop: top }}>
+        <ErrorCard error={verses.error} message={copy.errorVerses} onRetry={() => void verses.refetch()} />
+      </View>
     );
   } else if (verses.isLoading || !verses.data) {
     body = (
