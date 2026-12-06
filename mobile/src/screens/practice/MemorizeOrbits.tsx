@@ -93,7 +93,21 @@ function ReciteSection({ styles, sky }: { styles: Styles; sky: SkyPalette }) {
     );
   }
   return (
-    <ReciteCard view={view} passage={found.passage} onReview={openReview} />
+    <ReciteCard
+      view={view}
+      passage={found.passage}
+      onReview={openReview}
+      tones={{
+        card: sky.panel,
+        outline: sky.panelEdge,
+        ink: sky.ink,
+        soft: sky.soft,
+        gold: sky.gold,
+        tintFill: sky.chip,
+        buttonFill: sky.button,
+        buttonInk: sky.buttonInk,
+      }}
+    />
   );
 }
 
@@ -355,6 +369,11 @@ export function MemorizeOrbits() {
           <Text style={styles.doneNote}>{copy.orbitsDoneNote}</Text>
         )}
       </View>
+      {inMvp("recite") ? (
+        <View style={styles.recite} testID="orbits-recite">
+          <ReciteSection styles={styles} sky={sky} />
+        </View>
+      ) : null}
       <View style={styles.links}>
         {inMvp("hifzTest") ? (
           <Link
@@ -371,11 +390,6 @@ export function MemorizeOrbits() {
           />
         ) : null}
       </View>
-      {inMvp("recite") ? (
-        <View style={styles.recite}>
-          <ReciteSection styles={styles} sky={sky} />
-        </View>
-      ) : null}
     </>,
   );
 }
@@ -501,7 +515,7 @@ const makeStyles = (sky: SkyPalette) =>
       backgroundColor: sky.chip,
     },
     linkText: { color: sky.ink, fontFamily: "Inter-Regular", fontSize: 13.5 },
-    recite: { marginTop: 20 },
+    recite: { marginTop: 16 },
     reciterRow: { alignItems: "flex-start" },
     loading: {
       marginHorizontal: 20,

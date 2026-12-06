@@ -4,7 +4,7 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { copy } from '../../../copy';
 import { contrast } from '../../../theme/contrast';
-import { ReciteCard } from '../ReciteCard';
+import { ReciteCard, ayahProgress } from '../ReciteCard';
 import { ReciteCardSwift } from '../swift/ReciteCardSwift';
 import type { RecitePassage } from '../useRecitePassage';
 import type { ReciteView, ReciteWordState } from '../useReciteSession';
@@ -260,5 +260,22 @@ describe('Recite card (native) sizes', () => {
       const style = StyleSheet.flatten(screen.getByRole('button', { name }).props.style);
       expect(style.minHeight).toBeGreaterThanOrEqual(48);
     }
+  });
+});
+
+describe('ayahProgress', () => {
+  const w = (ayah: number, state: ReciteWordState) => ({ key: `${ayah}-${Math.random()}`, text: 'x', ayah, state, slipped: false });
+
+  it('counts said and helped words per ayah, in passage order', () => {
+    expect(
+      ayahProgress([w(1, 'said'), w(1, 'helped'), w(1, 'current'), w(2, 'hidden'), w(2, 'hidden')]),
+    ).toEqual([
+      { ayah: 1, said: 2, total: 3 },
+      { ayah: 2, said: 0, total: 2 },
+    ]);
+  });
+
+  it('is empty for no words', () => {
+    expect(ayahProgress([])).toEqual([]);
   });
 });

@@ -206,3 +206,14 @@ it('offers one retry when profiles fail to load', async () => {
   await fireEvent.press(screen.getByRole('button', { name: copy.retry }));
   expect(m.refetch).toHaveBeenCalledTimes(1);
 });
+
+it('puts reciting from memory right after today’s session, before the other links', async () => {
+  await show();
+  const tree = JSON.stringify(screen.toJSON());
+  const session = tree.indexOf('"orbits-session"');
+  const recite = tree.indexOf('"orbits-recite"');
+  const links = tree.indexOf(copy.hifzTestTitle);
+  expect(session).toBeGreaterThan(-1);
+  expect(recite).toBeGreaterThan(session);
+  expect(links).toBeGreaterThan(recite);
+});

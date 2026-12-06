@@ -1,4 +1,5 @@
-import { ActivityIndicator, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { memo, useMemo } from 'react';
+import { ActivityIndicator, Linking, Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { copy } from '../../copy';
 import { arabicLineHeight } from '../../theme/arabicLine';
 import { retryAmber } from '../../theme/accents';
@@ -12,7 +13,69 @@ import { Card } from '../../ui/primitives/Card';
 import type { RecitePassage } from './useRecitePassage';
 import type { ReciteView } from './useReciteSession';
 
-export type ReciteCardProps = { view: ReciteView; passage: RecitePassage; onReview: () => void };
+export type ReciteCardProps = {
+  view: ReciteView;
+  passage: RecitePassage;
+  onReview: () => void;
+  /** Colours to use in place of the theme's, so the card can sit on the Memorize sky. */
+  tones?: Partial<ReciteTones>;
+  style?: StyleProp<ViewStyle>;
+};
+
+/** The colours the recite words and controls are drawn in. */
+export interface ReciteTones {
+  card: string;
+  outline: string;
+  ink: string;
+  soft: string;
+  gold: string;
+  goldText: string;
+  tintFill: string;
+  tintInk: string;
+  buttonFill: string;
+  buttonInk: string;
+  amber: string;
+}
+
+/** The theme's own recite colours, with any of `over` in their place. */
+export function useReciteTones(over?: Partial<ReciteTones>): ReciteTones {
+  const j = useJariya();
+  const amber = retryAmber(j);
+  return useMemo(
+    () => ({
+      card: j.card,
+      outline: j.outline,
+      ink: j.ink,
+      soft: j.soft,
+      gold: j.gold,
+      goldText: j.goldText,
+      tintFill: j.tintFill,
+      tintInk: j.tintInk,
+      buttonFill: j.buttonFill,
+      buttonInk: j.buttonInk,
+      amber,
+      ...over,
+    }),
+    // `over` is compared by its values so a fresh object each render costs nothing.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [j, amber, over && Object.values(over).join('|')],
+  );
+}
+
+/** For each ayah of the passage in order: how many of its words are said, and how many it has. */
+export function ayahProgress(words: ReciteView['words']): { ayah: number; said: number; total: number }[] {
+  const out: { ayah: number; said: number; total: number }[] = [];
+  for (const w of words) {
+    let last = out[out.length - 1];
+    if (!last || last.ayah !== w.ayah) {
+      last = { ayah: w.ayah, said: 0, total: 0 };
+      out.push(last);
+    }
+    last.total += 1;
+    if (w.state === 'said' || w.state === 'helped') last.said += 1;
+  }
+  return out;
+}
 
 const WORD_SIZE = 28;
 
@@ -47,95 +110,153 @@ export function reciteBlocked(support: ReciteView['support']): string | null {
 
 export const openPhoneSettings = () => void Linking.openSettings();
 
+type ReciteWord = ReciteView['words'][number];
+
+/** The words of one ayah, in the order said, with their index in the whole passage. */
+type AyahGroup = { ayah: number; words: { word: ReciteWord; i: number }[]; sig: string };
+
+function groupByAyah(words: ReciteView['words']): AyahGroup[] {
+  const ayat: AyahGroup[] = [];
+  words.forEach((word, i) => {
+    const last = ayat[ayat.length - 1];
+    const mark = `${word.key}:${word.state}${word.slipped ? '!' : ''};`;
+    if (last && last.ayah === word.ayah) {
+      last.words.push({ word, i });
+      last.sig += mark;
+    } else ayat.push({ ayah: word.ayah, words: [{ word, i }], sig: mark });
+  });
+  return ayat;
+}
+
+const sameTones = (a: ReciteTones, b: ReciteTones) =>
+  (Object.keys(a) as (keyof ReciteTones)[]).every((k) => a[k] === b[k]);
+
+/**
+ * One ayah's card. Recitation changes one word at a time, so a card whose words have not changed
+ * is not drawn again: only the ayah being recited does any work as words light up.
+ */
+const AyahWords = memo(
+  function AyahWords({ group, tones }: { group: AyahGroup; tones: ReciteTones }) {
+    const height = arabicLineHeight(WORD_SIZE);
+    return (
+      <View
+        testID={`recite-ayah-${group.ayah}`}
+        style={[styles.ayahCard, { backgroundColor: tones.card, borderColor: tones.outline }]}
+      >
+        <View style={styles.words}>
+          {group.words.map(({ word, i }) => {
+            // A word to say again stays hidden, in a dashed amber box, and is named as such.
+            if (word.state === 'retry') {
+              return (
+                <View
+                  key={word.key}
+                  accessible
+                  accessibilityLabel={copy.reciteRetryWord(i + 1)}
+                  style={[
+                    styles.blankBox,
+                    {
+                      height: height - 16,
+                      backgroundColor: blend(withAlpha(tones.amber, 0.18), solidCard(tones.card)),
+                      borderWidth: 2,
+                      borderStyle: 'dashed',
+                      borderColor: tones.amber,
+                    },
+                  ]}
+                />
+              );
+            }
+            if (word.state === 'hidden' || word.state === 'current') {
+              const current = word.state === 'current';
+              return (
+                <View
+                  key={word.key}
+                  accessible
+                  accessibilityLabel={current ? copy.reciteCurrentWord(i + 1) : copy.reciteHiddenWord(i + 1)}
+                  style={[
+                    styles.blankBox,
+                    { height: height - 16, backgroundColor: tones.tintFill },
+                    current && { borderWidth: 2, borderColor: tones.gold },
+                  ]}
+                />
+              );
+            }
+            const helped = word.state === 'helped';
+            return (
+              <View
+                key={word.key}
+                style={[styles.word, helped && { borderBottomWidth: 2, borderStyle: 'dotted', borderBottomColor: tones.goldText }]}
+              >
+                <Text
+                  {...arabicA11y}
+                  accessibilityLabel={helped ? `${word.text}, ${copy.reciteHelpedWord}` : undefined}
+                  maxFontSizeMultiplier={MAX_FONT_SCALE}
+                  style={[styles.arabic, { color: helped ? tones.goldText : tones.ink, lineHeight: height }]}
+                >
+                  {word.text}
+                </Text>
+              </View>
+            );
+          })}
+          <View
+            testID={`recite-ayah-number-${group.ayah}`}
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+            style={[styles.ayahNumber, { borderColor: tones.gold }]}
+          >
+            <Text maxFontSizeMultiplier={1.3} style={[styles.ayahNumberText, { color: tones.tintInk }]}>
+              {group.ayah}
+            </Text>
+          </View>
+        </View>
+      </View>
+    );
+  },
+  (a, b) => a.group.ayah === b.group.ayah && a.group.sig === b.group.sig && sameTones(a.tones, b.tones),
+);
+
+/** A card colour with any transparency dropped, so tints blended onto it stay opaque. */
+const solidCard = (c: string) => (c.length === 9 && c.startsWith('#') ? c.slice(0, 7) : c);
+
 /**
  * The passage as words and blanks, right to left, one card per ayah closed by its number in a
  * gold ring. A word that has not been said is a tinted box with no Arabic behind it; the next one
  * to say also has a gold outline, so the difference is shape as well as colour. Text is shown
  * exactly as the API sent it.
  */
-export function ReciteWords({ words }: { words: ReciteView['words'] }) {
-  const j = useJariya();
-  const height = arabicLineHeight(WORD_SIZE);
-  const ayat: { ayah: number; words: { word: ReciteView['words'][number]; i: number }[] }[] = [];
-  words.forEach((word, i) => {
-    const last = ayat[ayat.length - 1];
-    if (last && last.ayah === word.ayah) last.words.push({ word, i });
-    else ayat.push({ ayah: word.ayah, words: [{ word, i }] });
-  });
+export function ReciteWords({ words, tones: over }: { words: ReciteView['words']; tones?: Partial<ReciteTones> }) {
+  const tones = useReciteTones(over);
+  const ayat = useMemo(() => groupByAyah(words), [words]);
   return (
     <View style={styles.ayat}>
-      {ayat.map((a) => (
-        <View
-          key={a.ayah}
-          testID={`recite-ayah-${a.ayah}`}
-          style={[styles.ayahCard, { backgroundColor: j.card, borderColor: j.outline }]}
-        >
-          <View style={styles.words}>
-            {a.words.map(({ word, i }) => {
-              // A word to say again stays hidden, in a dashed amber box, and is named as such.
-              if (word.state === 'retry') {
-                const amber = retryAmber(j);
-                return (
-                  <View
-                    key={word.key}
-                    accessible
-                    accessibilityLabel={copy.reciteRetryWord(i + 1)}
-                    style={[
-                      styles.blankBox,
-                      {
-                        height: height - 16,
-                        backgroundColor: blend(withAlpha(amber, 0.18), j.card),
-                        borderWidth: 2,
-                        borderStyle: 'dashed',
-                        borderColor: amber,
-                      },
-                    ]}
-                  />
-                );
-              }
-              if (word.state === 'hidden' || word.state === 'current') {
-                const current = word.state === 'current';
-                return (
-                  <View
-                    key={word.key}
-                    accessible
-                    accessibilityLabel={current ? copy.reciteCurrentWord(i + 1) : copy.reciteHiddenWord(i + 1)}
-                    style={[
-                      styles.blankBox,
-                      { height: height - 16, backgroundColor: j.tintFill },
-                      current && { borderWidth: 2, borderColor: j.gold },
-                    ]}
-                  />
-                );
-              }
-              const helped = word.state === 'helped';
-              return (
-                <View
-                  key={word.key}
-                  style={[styles.word, helped && { borderBottomWidth: 2, borderStyle: 'dotted', borderBottomColor: j.goldText }]}
-                >
-                  <Text
-                    {...arabicA11y}
-                    accessibilityLabel={helped ? `${word.text}, ${copy.reciteHelpedWord}` : undefined}
-                    maxFontSizeMultiplier={MAX_FONT_SCALE}
-                    style={[styles.arabic, { color: helped ? j.goldText : j.ink, lineHeight: height }]}
-                  >
-                    {word.text}
-                  </Text>
-                </View>
-              );
-            })}
-            <View
-              testID={`recite-ayah-number-${a.ayah}`}
-              accessibilityElementsHidden
-              importantForAccessibility="no-hide-descendants"
-              style={[styles.ayahNumber, { borderColor: j.gold }]}
-            >
-              <Text maxFontSizeMultiplier={1.3} style={[styles.ayahNumberText, { color: j.tintInk }]}>
-                {a.ayah}
-              </Text>
-            </View>
-          </View>
+      {ayat.map((group) => (
+        <AyahWords key={group.ayah} group={group} tones={tones} />
+      ))}
+    </View>
+  );
+}
+
+/**
+ * One short bar per ayah, filled as its words are recited, so the learner sees at a glance where
+ * they are in a long passage. Drawn, not animated; the words below carry the detail.
+ */
+export function AyahProgress({ words, tones }: { words: ReciteView['words']; tones: ReciteTones }) {
+  const rows = useMemo(() => ayahProgress(words), [words]);
+  if (rows.length < 2) return null;
+  return (
+    <View
+      testID="recite-ayah-progress"
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      style={styles.progress}
+    >
+      {rows.map((r) => (
+        <View key={r.ayah} style={[styles.progressTrack, { backgroundColor: tones.tintFill }]}>
+          <View
+            style={[
+              styles.progressFill,
+              { backgroundColor: tones.gold, width: `${Math.round((r.said / Math.max(1, r.total)) * 100)}%` },
+            ]}
+          />
         </View>
       ))}
     </View>
@@ -143,25 +264,25 @@ export function ReciteWords({ words }: { words: ReciteView['words'] }) {
 }
 
 /** Recite aloud: each word of the learner's passage appears as the phone hears it. */
-export function ReciteCard({ view, passage, onReview }: ReciteCardProps) {
-  const j = useJariya();
+export function ReciteCard({ view, passage, onReview, tones: over, style }: ReciteCardProps) {
+  const tones = useReciteTones(over);
   const blocked = reciteBlocked(view.support);
   const status = reciteStatus(view, passage.ayat.length);
   return (
-    <View style={styles.card} testID="recite-card">
-      <Text accessibilityRole="header" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.title, { color: j.ink }]}>
+    <View style={[styles.card, style]} testID="recite-card">
+      <Text accessibilityRole="header" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.title, { color: tones.ink }]}>
         {passageTitle(passage)}
       </Text>
-      <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.body, { color: j.soft }]}>
+      <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.body, { color: tones.soft }]}>
         {copy.reciteBody}
       </Text>
       {view.support === 'checking' ? (
         <View accessible accessibilityRole="progressbar" accessibilityLabel={copy.grammarLoading} style={styles.loading}>
-          <ActivityIndicator color={j.soft} />
+          <ActivityIndicator color={tones.soft} />
         </View>
       ) : blocked ? (
-        <Card style={styles.blocked}>
-          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.status, { color: j.ink }]}>
+        <Card style={[styles.blocked, over ? { backgroundColor: tones.card, borderColor: tones.outline } : null]}>
+          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.status, { color: tones.ink }]}>
             {blocked}
           </Text>
           <View style={styles.buttons}>
@@ -177,8 +298,9 @@ export function ReciteCard({ view, passage, onReview }: ReciteCardProps) {
         </Card>
       ) : (
         <>
-          <ReciteWords words={view.words} />
-          <View style={[styles.panel, { backgroundColor: j.card, borderColor: j.outline }]}>
+          <AyahProgress words={view.words} tones={tones} />
+          <ReciteWords words={view.words} tones={tones} />
+          <View style={[styles.panel, { backgroundColor: tones.card, borderColor: tones.outline }]}>
             {view.complete ? null : (
               <Pressable
                 accessibilityRole="button"
@@ -186,22 +308,22 @@ export function ReciteCard({ view, passage, onReview }: ReciteCardProps) {
                 onPress={view.toggle}
                 style={({ pressed }) => [
                   styles.mic,
-                  { backgroundColor: view.listening ? j.gold : j.buttonFill },
+                  { backgroundColor: view.listening ? tones.gold : tones.buttonFill },
                   pressed && styles.pressed,
                 ]}
               >
-                <Icon name={view.listening ? 'stop' : 'mic'} size={26} color={view.listening ? j.ink : j.buttonInk} />
+                <Icon name={view.listening ? 'stop' : 'mic'} size={26} color={view.listening ? tones.ink : tones.buttonInk} />
               </Pressable>
             )}
             <View accessibilityLiveRegion="polite" style={styles.panelText}>
-              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.status, { color: j.ink }]}>
+              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.status, { color: tones.ink }]}>
                 {status.title}
               </Text>
-              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.sub, { color: j.soft }]}>
+              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.sub, { color: tones.soft }]}>
                 {status.sub}
               </Text>
               {status.slips ? (
-                <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.sub, { color: j.soft }]}>
+                <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.sub, { color: tones.soft }]}>
                   {status.slips}
                 </Text>
               ) : null}
@@ -210,14 +332,14 @@ export function ReciteCard({ view, passage, onReview }: ReciteCardProps) {
               accessibilityRole="button"
               accessibilityLabel={view.complete ? copy.reciteStartAgain : copy.reciteShowWord}
               onPress={view.complete ? view.restart : view.peek}
-              style={({ pressed }) => [styles.side, { backgroundColor: j.tintFill }, pressed && styles.pressed]}
+              style={({ pressed }) => [styles.side, { backgroundColor: tones.tintFill }, pressed && styles.pressed]}
             >
-              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.sideText, { color: j.tintInk }]}>
+              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.sideText, { color: tones.tintInk }]}>
                 {view.complete ? copy.reciteStartAgain : copy.reciteShowWord}
               </Text>
             </Pressable>
           </View>
-          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.privacy, { color: j.soft }]}>
+          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.privacy, { color: tones.soft }]}>
             {copy.recitePrivacy}
           </Text>
         </>
@@ -251,4 +373,7 @@ const styles = StyleSheet.create({
   buttons: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   button: { flexGrow: 1, flexBasis: 140 },
   pressed: { opacity: 0.85 },
+  progress: { flexDirection: 'row-reverse', gap: 4 },
+  progressTrack: { flex: 1, height: 4, borderRadius: 2, overflow: 'hidden' },
+  progressFill: { height: 4, borderRadius: 2, alignSelf: 'flex-end' },
 });
