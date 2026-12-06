@@ -75,7 +75,7 @@ it('a recited word is read out on the page; words not yet said are not', async (
   (useReciteSession as jest.Mock).mockReturnValue(view(2, { listening: true }));
   await show();
   const page = screen.getByTestId('recite-page');
-  expect(page.props.accessibilityLabel).toBe(`${flat[0]!.text} ${flat[1]!.text}`);
+  expect(page.props.accessibilityLabel).toBe(copy.recitePageLabel(3, `${flat[0]!.text} ${flat[1]!.text}`));
   expect(screen.getByText(copy.reciteListeningAyah(8))).toBeTruthy();
 });
 

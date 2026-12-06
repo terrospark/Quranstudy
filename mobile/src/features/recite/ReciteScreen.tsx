@@ -194,7 +194,7 @@ export function ReciteScreen({ passage }: { passage: RecitePassage }) {
               pulse={pulse}
               header={passage.surahName}
               reduced={reduced}
-              accessibilityLabel={recitedText || copy.recitePanelTitle}
+              accessibilityLabel={copy.recitePageLabel(page, recitedText)}
             />
           </Animated.View>
           {view.complete ? (
