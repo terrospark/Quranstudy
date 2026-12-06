@@ -50,6 +50,7 @@ import { useRecitePassage } from "../../features/recite/useRecitePassage";
 import { AccessibleText as Text } from "../../ui/AccessibleText";
 import { ErrorCard } from "../../ui/ErrorCard";
 import { useTabContentInset } from "../../ui/NowPlaying";
+import { useStartupMark } from "../../ui/startupTiming";
 import { ProfileButton } from "../../ui/ProfileButton";
 import { Card } from "../../ui/primitives/Card";
 import { withAlpha } from "../../theme/contrast";
@@ -69,6 +70,7 @@ export const openHifzTest = () => go(HIFZ_TEST_ROUTE);
 /** The recite panel with its passage. Mounted only when reciting is part of the app; the session lives on /recite. */
 function ReciteSection({ styles, sky }: { styles: Styles; sky: SkyPalette }) {
   const found = useRecitePassage();
+  useStartupMark("Memorize: recite passage ready", !!found.passage);
   const tones = useMemo(
     () => ({ card: sky.panel, outline: sky.panelEdge, ink: sky.ink, soft: sky.soft, gold: sky.gold }),
     [sky.panel, sky.panelEdge, sky.ink, sky.soft, sky.gold],
@@ -187,6 +189,7 @@ export function MemorizeOrbits() {
   );
   const styles = useMemo(() => makeStyles(sky), [sky]);
   const today = localDate();
+  useStartupMark("Memorize: sky ready", !!summary.data);
 
   const dueRows = due.data;
   const dueChapters = useMemo(

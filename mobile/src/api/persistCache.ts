@@ -19,6 +19,7 @@ const SAVED = new Set([
   'daily-portion-history',
   'reflection',
   'reading-stats',
+  'hifz',
   'hifz-due',
   'hifz-summary',
   'reviews-due',
@@ -26,6 +27,7 @@ const SAVED = new Set([
   'quran-lesson-progress',
   'quran-lesson-unlocked',
   'vocab-summary',
+  'verse-range',
 ]);
 
 export function isSaved(key: QueryKey): boolean {

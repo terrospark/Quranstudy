@@ -35,11 +35,13 @@ describe('useWarmToday', () => {
         '/v1/learners/L1/daily-portion/history',
         '/v1/learners/L1/hifz/due',
         '/v1/learners/L1/quran-lessons',
+        '/v1/learners/L1/hifz/summary',
+        '/v1/learners/L1/hifz',
       ]),
     );
   });
 
-  it('asks for the account and their day in one batch', async () => {
+  it('asks for the account, their day and their hifz in one batch', async () => {
     useLearner.setState({ lastActive: 'L1' });
     await setup(true);
     const batch = (api as jest.Mock).mock.calls.find(([p]) => p === '/v1/batch');
@@ -52,7 +54,10 @@ describe('useWarmToday', () => {
       '/v1/learners/L1/daily-portion/history',
       '/v1/learners/L1/hifz/due',
       '/v1/learners/L1/quran-lessons',
+      '/v1/learners/L1/hifz/summary',
+      '/v1/learners/L1/hifz',
     ]);
+    expect(sent.length).toBeLessThanOrEqual(8); // the server's MAX_BATCH
   });
 
   it('asks for nothing about a learner when signed out', async () => {

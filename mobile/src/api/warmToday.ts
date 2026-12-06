@@ -4,14 +4,21 @@ import { useLearner } from '../state/learner';
 import { expectBatched, type BatchedAnswer } from './batched';
 import { api } from './client';
 import { weekHistoryPath, weekHistoryQuery } from './family';
-import { hifzDuePath, hifzDueQuery } from './hifz';
-import { dailyPortionPath, dailyPortionQuery, ME_PATH, useActiveLearnerId } from './queries';
+import { hifzDuePath, hifzDueQuery, hifzListPath, hifzListQuery } from './hifz';
+import {
+  dailyPortionPath,
+  dailyPortionQuery,
+  hifzSummaryPath,
+  hifzSummaryQuery,
+  ME_PATH,
+  useActiveLearnerId,
+} from './queries';
 import { quranLessonProgressPath, quranLessonProgressQuery } from './quranLessons';
 import { readingStatsPath, readingStatsQuery } from './reading';
 
 /**
- * Asks for what Today shows about one learner, and the account, in one request: one round trip instead
- * of six. Each query then takes its answer from the batch (see `api()`); if the batch fails, or an older
+ * Asks for what Today shows about one learner, what Memorize needs before it can draw its sky and pick a
+ * passage, and the account, in one request: one round trip instead of eight (the server's limit). Each query then takes its answer from the batch (see `api()`); if the batch fails, or an older
  * server has no /v1/batch, each asks on its own as before.
  */
 export function warmToday(qc: QueryClient, learnerId: string): void {
@@ -22,6 +29,8 @@ export function warmToday(qc: QueryClient, learnerId: string): void {
     weekHistoryPath(learnerId),
     hifzDuePath(learnerId),
     quranLessonProgressPath(learnerId),
+    hifzSummaryPath(learnerId),
+    hifzListPath(learnerId),
   ];
   expectBatched(
     paths,
@@ -35,6 +44,8 @@ export function warmToday(qc: QueryClient, learnerId: string): void {
   void qc.prefetchQuery(weekHistoryQuery(learnerId));
   void qc.prefetchQuery(hifzDueQuery(learnerId));
   void qc.prefetchQuery(quranLessonProgressQuery(learnerId));
+  void qc.prefetchQuery(hifzSummaryQuery(learnerId));
+  void qc.prefetchQuery(hifzListQuery(learnerId));
 }
 
 /**

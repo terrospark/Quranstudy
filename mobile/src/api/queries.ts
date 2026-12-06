@@ -122,6 +122,40 @@ export const useVerses = (chapter: number, translationId = 20) =>
     },
   });
 
+/** The chapter endpoint's page size: page n holds ayat (n-1)*50+1 to n*50. */
+export const VERSES_PER_PAGE = 50;
+
+/** The pages of a chapter's verse list that hold ayat from..to. */
+export function versePagesFor(from: number, to: number): number[] {
+  const first = Math.ceil(from / VERSES_PER_PAGE);
+  const last = Math.ceil(to / VERSES_PER_PAGE);
+  return Array.from({ length: last - first + 1 }, (_, i) => first + i);
+}
+
+/**
+ * Ayat from..to of one surah, for a short passage: only the page or two that hold them, asked for
+ * together, instead of the whole surah one page after another. Small enough to keep on the phone.
+ */
+export const useVerseRange = (chapter: number, from: number, to: number, translationId = 20) =>
+  useQuery<Verse[]>({
+    queryKey: ['verse-range', chapter, from, to, translationId],
+    staleTime: Infinity,
+    enabled: chapter > 0 && from > 0 && to >= from,
+    queryFn: async ({ signal }: { signal: AbortSignal }) => {
+      const pages = await Promise.all(
+        versePagesFor(from, to).map(async (page) =>
+          parseVersePage(
+            await api(
+              `/v1/content/chapters/${chapter}/verses?language=en&translations=${translationId}&page=${page}&per_page=${VERSES_PER_PAGE}`,
+              { signal },
+            ),
+          ),
+        ),
+      );
+      return pages.flatMap((p) => p.verses).filter((v) => v.verseNumber >= from && v.verseNumber <= to);
+    },
+  });
+
 export const useVerseByKey = (key: string, translationId = 20) =>
   useQuery<Verse>({
     queryKey: ['verse-by-key', key, translationId],
@@ -283,14 +317,17 @@ export const useDailyPortion = (learnerId: string | null) => useQuery<DailyPorti
 export const useDailyPortions = (learnerIds: string[]) =>
   useQueries({ queries: learnerIds.map((id) => dailyPortionQuery(id)) });
 
-export const useHifzSummary = (learnerId: string | null) =>
-  useQuery<HifzSummary>({
-    queryKey: ['hifz-summary', learnerId],
-    staleTime: LIVE_STALE_MS,
-    enabled: !!learnerId,
-    queryFn: async ({ signal }) =>
-      parseHifzSummary(await api(`/v1/learners/${learnerId}/hifz/summary`, { signal })),
-  });
+export const hifzSummaryPath = (learnerId: string) => `/v1/learners/${learnerId}/hifz/summary`;
+
+export const hifzSummaryQuery = (learnerId: string | null) => ({
+  queryKey: ['hifz-summary', learnerId],
+  staleTime: LIVE_STALE_MS,
+  enabled: !!learnerId,
+  queryFn: async ({ signal }: { signal: AbortSignal }): Promise<HifzSummary> =>
+    parseHifzSummary(await api(hifzSummaryPath(learnerId!), { signal })),
+});
+
+export const useHifzSummary = (learnerId: string | null) => useQuery<HifzSummary>(hifzSummaryQuery(learnerId));
 
 export const useReflection = () =>
   useQuery<Reflection>({

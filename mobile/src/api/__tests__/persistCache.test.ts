@@ -19,7 +19,7 @@ beforeEach(async () => {
 
 describe('isSaved', () => {
   it('keeps what the tabs show at launch', () => {
-    for (const key of [['me'], ['chapters'], ['juzs'], ['daily-portion', 'L1'], ['reading-stats', 'L1'], ['roots', 'day', 2, '2026-12-06']]) {
+    for (const key of [['me'], ['chapters'], ['juzs'], ['daily-portion', 'L1'], ['reading-stats', 'L1'], ['hifz', 'L1'], ['hifz-summary', 'L1'], ['verse-range', 67, 2, 3, 20], ['roots', 'day', 2, '2026-12-06']]) {
       expect(isSaved(key)).toBe(true);
     }
   });

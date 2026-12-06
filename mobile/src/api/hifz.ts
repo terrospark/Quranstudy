@@ -138,17 +138,18 @@ export const profileKey = (id: string | null) => ["hifz-profile", id];
 const noLearner = () =>
   new ApiError(0, "no_learner", "Choose a learner first.");
 
-export const useHifz = (learnerId: string | null) =>
-  useQuery<AyahProgress[]>({
-    queryKey: listKey(learnerId),
-    enabled: !!learnerId,
-    queryFn: async ({ signal }) => {
-      const body = await api<Json>(`/v1/learners/${learnerId}/hifz`, {
-        signal,
-      });
-      return objs(body?.ayahs).map(parseAyahProgress);
-    },
-  });
+export const hifzListPath = (learnerId: string) => `/v1/learners/${learnerId}/hifz`;
+
+export const hifzListQuery = (learnerId: string | null) => ({
+  queryKey: listKey(learnerId),
+  enabled: !!learnerId,
+  queryFn: async ({ signal }: { signal: AbortSignal }): Promise<AyahProgress[]> => {
+    const body = await api<Json>(hifzListPath(learnerId!), { signal });
+    return objs(body?.ayahs).map(parseAyahProgress);
+  },
+});
+
+export const useHifz = (learnerId: string | null) => useQuery<AyahProgress[]>(hifzListQuery(learnerId));
 
 export const hifzDuePath = (learnerId: string) => `/v1/learners/${learnerId}/hifz/due?date=${localDate()}`;
 
