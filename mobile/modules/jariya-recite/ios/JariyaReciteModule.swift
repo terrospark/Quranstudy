@@ -46,14 +46,16 @@ public final class JariyaReciteModule: Module {
       ReciteListener.requestMic { granted in promise.resolve(granted ? "granted" : "denied") }
     }
 
+    // On the listener's serial control queue, not Expo's shared async queue, so it is ordered with every stop.
     AsyncFunction("start") {
       do {
         try self.listener.start()
       } catch {
         throw ReciteStartException(String(describing: error))
       }
-    }
+    }.runOnQueue(listener.controlQueue)
 
+    // Returns at once on the JS thread; the stop itself is queued behind any start still pending.
     Function("stop") {
       self.listener.stop()
     }

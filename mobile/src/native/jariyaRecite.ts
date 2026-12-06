@@ -5,6 +5,14 @@
 // The module exists only in a dev or store build made after it was added. Everywhere else (Expo Go,
 // older builds, Android, jest) hasReciteEngine() is false and every call below degrades safely:
 // prepareRecite() resolves false, startListening() and loadReference() reject, the rest do nothing.
+//
+// Caller contract:
+// - Check hasReciteEngine() before micPermission() / requestMic(): without the module they answer 'denied',
+//   which is not the user's real choice.
+// - Await prepareRecite() (and check it resolved true) before startListening(). Otherwise start has to load the
+//   model itself, which is slow, and a model failure reads as a start failure.
+// - stopListening() may be called at any time, even while startListening() is still pending: native start and stop
+//   run in call order, so a stop always wins over an earlier start (that start then resolves without listening).
 import { requireOptionalNativeModule } from 'expo-modules-core';
 
 import type { SymbolEvent } from '../features/recite/engine/types';
@@ -88,7 +96,10 @@ export async function startListening(): Promise<void> {
   await mod.start();
 }
 
-/** Stops listening; the audio held natively is wiped. Safe to call when not listening. */
+/**
+ * Stops listening; the audio held natively is wiped. Safe to call when not listening. Fire-and-forget: it returns at
+ * once, and natively runs after any startListening() still pending (which then does not start the microphone).
+ */
 export function stopListening(): void {
   try {
     native()?.stop();

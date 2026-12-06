@@ -3,10 +3,15 @@
 // model on a serial queue (a tick is skipped while the previous one is still running). Each window becomes one
 // SymbolEvent on a sample-count clock: ms of audio since listening started, as tools/recite/make_fixtures.py.
 //
+// Threads: start, stop and every self-stop run on one serial control queue, in call order, never on the JS thread.
+// Listening stops by itself on an interruption, a media-services reset, an engine configuration change, the app going
+// to the background, about 1 s without audio, or a model failure; the app's audio session is then put back as it was.
+//
 // Privacy: audio lives only in this process's memory and only while listening. Nothing is written, logged or sent;
 // JS receives symbols only. On stop the ring buffer and the working window are zeroed.
 import AVFoundation
 import Foundation
+import UIKit
 
 enum StopReason: String {
   case interrupted
@@ -21,20 +26,26 @@ private final class SampleRing {
   private var samples = [Float](repeating: 0, count: SampleRing.capacity)
   private var total = 0
   private var lastAppend: UInt64 = 0
+  private var session: Int?  // the generation allowed to append; nil while not listening
   private let lock = NSLock()
 
-  func reset() {
+  /// Wipes the audio and admits appends from `session` only (nil: from nobody).
+  func reset(session: Int?) {
     lock.lock()
     defer { lock.unlock() }
     for i in 0..<samples.count { samples[i] = 0 }
     total = 0
     lastAppend = 0
+    self.session = session
   }
 
-  func append(_ source: UnsafePointer<Float>, count: Int) {
+  /// Ignored unless `session` is the admitted one: checked under the same lock as reset, so a late tap callback can
+  /// never put audio back after a stop.
+  func append(_ source: UnsafePointer<Float>, count: Int, session: Int) {
     guard count > 0 else { return }
     lock.lock()
     defer { lock.unlock() }
+    guard self.session == session else { return }
     let cap = Self.capacity
     let skip = max(0, count - cap)  // only the newest `cap` samples can be kept
     var write = (total + skip) % cap
@@ -80,6 +91,71 @@ private final class SampleRing {
   }
 }
 
+/// One listening session's converter and staging buffer. The tap closure owns it, so a session never touches another
+/// session's converter; the lock serialises the tap thread against halt()'s reset.
+private final class TapConverter {
+  private let lock = NSLock()
+  private let converter: AVAudioConverter
+  private let outputFormat: AVAudioFormat
+  private var staging: AVAudioPCMBuffer?
+
+  init(converter: AVAudioConverter, outputFormat: AVAudioFormat) {
+    self.converter = converter
+    self.outputFormat = outputFormat
+  }
+
+  /// Converts `buffer` to 16 kHz mono and hands the samples to `sink`. False on a conversion error.
+  func convert(_ buffer: AVAudioPCMBuffer, into sink: (UnsafePointer<Float>, Int) -> Void) -> Bool {
+    lock.lock()
+    defer { lock.unlock() }
+    let ratio = outputFormat.sampleRate / buffer.format.sampleRate
+    let capacity = AVAudioFrameCount((Double(buffer.frameLength) * ratio).rounded(.up)) + 64
+    if staging == nil || staging!.frameCapacity < capacity {
+      staging = AVAudioPCMBuffer(pcmFormat: outputFormat, frameCapacity: capacity)
+    }
+    guard let out = staging else { return true }
+    out.frameLength = 0
+
+    var fed = false
+    var error: NSError?
+    let status = converter.convert(to: out, error: &error) { _, inputStatus in
+      if fed {
+        inputStatus.pointee = .noDataNow
+        return nil
+      }
+      fed = true
+      inputStatus.pointee = .haveData
+      return buffer
+    }
+    if status == .error { return false }
+    if let data = out.floatChannelData, out.frameLength > 0 {
+      sink(data[0], Int(out.frameLength))
+      // The converted copy is only a staging area: wipe it so audio stays in the ring alone.
+      data[0].update(repeating: 0, count: Int(out.frameLength))
+    }
+    return true
+  }
+
+  /// Drops the converter's internal state (it may hold a few ms of audio) and the staging buffer.
+  func reset() {
+    lock.lock()
+    defer { lock.unlock() }
+    converter.reset()
+    if let out = staging, let data = out.floatChannelData {
+      data[0].update(repeating: 0, count: Int(out.frameCapacity))
+    }
+    staging = nil
+  }
+}
+
+/// The audio session as the app had it before listening, put back afterwards (expo-audio sets its own mode only once
+/// per process, so a leftover .playAndRecord would keep later playback on the speaker instead of Bluetooth).
+private struct SavedAudioSession {
+  let category: AVAudioSession.Category
+  let mode: AVAudioSession.Mode
+  let options: AVAudioSession.CategoryOptions
+}
+
 final class ReciteListener {
   /// Every analysed window, as a SymbolEvent dictionary.
   var onSymbols: (([String: Any]) -> Void)?
@@ -88,11 +164,15 @@ final class ReciteListener {
 
   private static let hopMs = 250
   private static let msPerSample = 1000.0 / Double(ReciteModel.sampleRate)
+  /// No audio for this long while listening means the input died without telling us.
+  private static let stallNs: UInt64 = 1_000_000_000
 
+  /// start() runs here (JariyaReciteModule puts its AsyncFunction on this queue), and so does every halt, so starts
+  /// and stops happen strictly in call order and never on the JS thread.
+  let controlQueue = DispatchQueue(label: "org.alameenfoundation.jariya.recite.control", qos: .userInitiated)
   private let workQueue = DispatchQueue(label: "org.alameenfoundation.jariya.recite.work", qos: .userInitiated)
   private let timerQueue = DispatchQueue(label: "org.alameenfoundation.jariya.recite.timer", qos: .userInitiated)
-  private let control = NSLock()  // start / stop
-  private let state = NSLock()    // listening, generation, busy
+  private let state = NSLock()  // the fields below it; never held across slow work
 
   // Touched only on workQueue.
   private var model: ReciteModel?
@@ -101,18 +181,19 @@ final class ReciteListener {
   // Guarded by `state`.
   private var listening = false
   private var generation = 0
-  private var busy = false
+  private var busyGeneration: Int?  // the generation whose window is being decoded, if any
   private var clockOrigin: UInt64 = 0  // uptime just before the engine started: wall time 0 of the event clock
+  private var listeningSince: UInt64 = 0  // uptime when listening began (the stall watchdog's floor)
+  private var pendingStops = 0  // stop() calls whose halt has not run yet
 
-  // Guarded by `control`.
+  // Touched only on controlQueue.
   private var engine: AVAudioEngine?
   private var timer: DispatchSourceTimer?
   private var observers: [NSObjectProtocol] = []
+  private var tapConverter: TapConverter?
+  private var savedSession: SavedAudioSession?  // set while the audio session is ours
 
-  // The tap runs on one audio thread at a time.
   private let ring = SampleRing()
-  private var converter: AVAudioConverter?
-  private var converted: AVAudioPCMBuffer?
   private let outputFormat = AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: Double(ReciteModel.sampleRate),
                                            channels: 1, interleaved: false)!
 
@@ -164,25 +245,29 @@ final class ReciteListener {
 
   // MARK: - Start / stop
 
-  /// Starts the microphone and the model. Throws when either cannot start; nothing is left running then.
+  /// On controlQueue. Starts the microphone and the model; throws when either cannot start, and then nothing is left
+  /// running and the audio session is as it was. Returns quietly without listening when stop() was called after this
+  /// start was (its halt is queued behind this call).
   func start() throws {
-    control.lock()
-    defer { control.unlock() }
-    if isListening { return }
+    dispatchPrecondition(condition: .onQueue(controlQueue))
+    if isListening || stopPending { return }
 
     guard workQueue.sync(execute: { loadModel() }) else { throw ReciteFailure.model("the model could not load") }
     guard Self.micPermission() == "granted" else { throw ReciteFailure.permission }
+    if stopPending { return }
 
     let session = AVAudioSession.sharedInstance()
+    savedSession = SavedAudioSession(category: session.category, mode: session.mode, options: session.categoryOptions)
     do {
       try session.setCategory(.playAndRecord, mode: .default, options: [.defaultToSpeaker])
       try session.setActive(true)
     } catch {
+      halt(generation: nil)
       throw ReciteFailure.audio("the audio session would not start: \(error.localizedDescription)")
     }
 
     // A new generation before anything runs: callbacks from an earlier session (a late notification, a window
-    // still being decoded) carry an older number and are ignored.
+    // still being decoded, a late tap buffer) carry an older number and are ignored.
     state.lock()
     generation += 1
     let gen = generation
@@ -190,22 +275,27 @@ final class ReciteListener {
     state.unlock()
 
     let engine = AVAudioEngine()
+    self.engine = engine
+    // Observers first, so an interruption or reset that lands while the engine starts is not missed.
+    observe(engine: engine, generation: gen)
     do {
       try startEngine(engine, generation: gen)
     } catch {
-      engine.inputNode.removeTap(onBus: 0)
-      engine.stop()
-      try? session.setActive(false, options: .notifyOthersOnDeactivation)
+      halt(generation: nil)
       throw error
     }
-    self.engine = engine
+    if stopPending {
+      halt(generation: nil)
+      return
+    }
 
+    // An interruption or reset that arrived while the engine started has queued its halt(generation: gen) behind
+    // this call: it runs next and reports the stop to JS.
     state.lock()
     listening = true
-    busy = false
+    listeningSince = DispatchTime.now().uptimeNanoseconds
     state.unlock()
 
-    observe(engine: engine, generation: gen)
     let timer = DispatchSource.makeTimerSource(queue: timerQueue)
     timer.schedule(deadline: .now() + .milliseconds(Self.hopMs), repeating: .milliseconds(Self.hopMs),
                    leeway: .milliseconds(10))
@@ -214,9 +304,18 @@ final class ReciteListener {
     self.timer = timer
   }
 
-  /// Stops listening (safe when not listening) and wipes the audio held in memory.
+  /// Any thread, returns at once (the JS thread calls it). The halt runs on controlQueue after any start already
+  /// queued, which sees the pending stop and does not leave the microphone on.
   func stop() {
-    _ = halt(generation: nil)
+    state.lock()
+    pendingStops += 1
+    state.unlock()
+    controlQueue.async {
+      self.halt(generation: nil)
+      self.state.lock()
+      self.pendingStops -= 1
+      self.state.unlock()
+    }
   }
 
   var isListening: Bool {
@@ -225,11 +324,17 @@ final class ReciteListener {
     return listening
   }
 
-  /// Stops everything; true if it was listening. With a generation, only if that session is still the current one.
-  private func halt(generation only: Int?) -> Bool {
-    control.lock()
-    defer { control.unlock() }
+  private var stopPending: Bool {
+    state.lock()
+    defer { state.unlock() }
+    return pendingStops > 0
+  }
 
+  /// On controlQueue. Stops everything and puts the audio session back; true if it was listening. With a generation,
+  /// only if that session is still the current one.
+  @discardableResult
+  private func halt(generation only: Int?) -> Bool {
+    dispatchPrecondition(condition: .onQueue(controlQueue))
     state.lock()
     if let only, only != generation {
       state.unlock()
@@ -237,9 +342,10 @@ final class ReciteListener {
     }
     let wasListening = listening
     listening = false
-    generation += 1  // events from a window still being decoded are dropped
+    generation += 1  // events from a window still being decoded, and late tap buffers, are dropped
     state.unlock()
 
+    ring.reset(session: nil)
     timer?.cancel()
     timer = nil
     for o in observers { NotificationCenter.default.removeObserver(o) }
@@ -249,26 +355,32 @@ final class ReciteListener {
       engine.stop()
     }
     engine = nil
-
-    ring.reset()
+    tapConverter?.reset()
+    tapConverter = nil
+    ring.reset(session: nil)  // again, after the tap is gone
     workQueue.async {
       for i in 0..<self.padded.count { self.padded[i] = 0 }
     }
-    if wasListening {
-      try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+
+    if let saved = savedSession {
+      savedSession = nil
+      let session = AVAudioSession.sharedInstance()
+      try? session.setCategory(saved.category, mode: saved.mode, options: saved.options)
+      try? session.setActive(false, options: .notifyOthersOnDeactivation)
     }
     return wasListening
   }
 
-  /// Session `gen` stops by itself (interruption, audio failure, model failure); JS is told once. Always called
-  /// asynchronously, never from workQueue or under a lock, so it cannot wait on a start() that waits on workQueue.
+  /// Session `gen` stops by itself (interruption, backgrounding, stall, audio or model failure); JS is told once.
+  /// Asynchronous, so it is safe from any thread, including the tap, workQueue and notification callbacks.
   private func stopped(_ reason: StopReason, generation gen: Int) {
-    DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+    controlQueue.async { [weak self] in
       guard let self else { return }
       if self.halt(generation: gen) { self.onStopped?(reason) }
     }
   }
 
+  /// On controlQueue.
   private func startEngine(_ engine: AVAudioEngine, generation gen: Int) throws {
     let input = engine.inputNode
     let inputFormat = input.outputFormat(forBus: 0)
@@ -279,12 +391,12 @@ final class ReciteListener {
       throw ReciteFailure.audio("cannot convert \(inputFormat) to 16 kHz mono")
     }
     converter.downmix = true
-    self.converter = converter
-    converted = nil
-    ring.reset()
+    let tap = TapConverter(converter: converter, outputFormat: outputFormat)
+    tapConverter = tap
+    ring.reset(session: gen)
 
     input.installTap(onBus: 0, bufferSize: 4096, format: inputFormat) { [weak self] buffer, _ in
-      self?.receive(buffer, generation: gen)
+      self?.receive(buffer, converter: tap, generation: gen)
     }
     engine.prepare()
     do {
@@ -294,6 +406,7 @@ final class ReciteListener {
     }
   }
 
+  /// On controlQueue, before the engine starts.
   private func observe(engine: AVAudioEngine, generation gen: Int) {
     let center = NotificationCenter.default
     let session = AVAudioSession.sharedInstance()
@@ -312,42 +425,28 @@ final class ReciteListener {
       center.addObserver(forName: .AVAudioEngineConfigurationChange, object: engine, queue: nil) {
         [weak self] _ in self?.stopped(.audio, generation: gen)
       },
+      // The app has the audio background mode (for playback), so the microphone would otherwise keep running.
+      center.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: nil) {
+        [weak self] _ in self?.stopped(.interrupted, generation: gen)
+      },
     ]
   }
 
   // MARK: - Audio in
 
-  /// On the audio tap's thread: convert to 16 kHz mono and keep it in the ring.
-  private func receive(_ buffer: AVAudioPCMBuffer, generation gen: Int) {
-    guard let converter, buffer.frameLength > 0 else { return }
-    let ratio = outputFormat.sampleRate / buffer.format.sampleRate
-    let capacity = AVAudioFrameCount((Double(buffer.frameLength) * ratio).rounded(.up)) + 64
-    if converted == nil || converted!.frameCapacity < capacity {
-      converted = AVAudioPCMBuffer(pcmFormat: outputFormat, frameCapacity: capacity)
+  /// On the audio tap's thread: convert to 16 kHz mono and keep it in the ring, only while session `gen` listens.
+  private func receive(_ buffer: AVAudioPCMBuffer, converter: TapConverter, generation gen: Int) {
+    guard buffer.frameLength > 0, isCurrent(gen) else { return }
+    let ok = converter.convert(buffer) { samples, count in
+      ring.append(samples, count: count, session: gen)
     }
-    guard let out = converted else { return }
-    out.frameLength = 0
+    if !ok { stopped(.audio, generation: gen) }
+  }
 
-    var fed = false
-    var error: NSError?
-    let status = converter.convert(to: out, error: &error) { _, inputStatus in
-      if fed {
-        inputStatus.pointee = .noDataNow
-        return nil
-      }
-      fed = true
-      inputStatus.pointee = .haveData
-      return buffer
-    }
-    if status == .error {
-      stopped(.audio, generation: gen)
-      return
-    }
-    if let data = out.floatChannelData, out.frameLength > 0 {
-      ring.append(data[0], count: Int(out.frameLength))
-      // The converted copy is only a staging area: wipe it so audio stays in the ring alone.
-      data[0].update(repeating: 0, count: Int(out.frameLength))
-    }
+  private func isCurrent(_ gen: Int) -> Bool {
+    state.lock()
+    defer { state.unlock() }
+    return listening && generation == gen
   }
 
   // MARK: - Ticks
@@ -355,17 +454,36 @@ final class ReciteListener {
   /// On timerQueue, every 250 ms.
   private func fire(generation gen: Int) {
     state.lock()
-    guard listening, generation == gen, !busy else {
+    guard listening, generation == gen else {
       state.unlock()
-      return  // stopped, or the previous window is still being decoded: skip this tick
+      return  // stopped
     }
-    busy = true
+    let since = listeningSince
+    state.unlock()
+
+    // Stall watchdog: the input can die without a notification (the engine stops, buffers stop coming).
+    let lastAudio = max(ring.status().lastAppend, since)
+    let now = DispatchTime.now().uptimeNanoseconds
+    if now > lastAudio, now - lastAudio > Self.stallNs {
+      #if DEBUG
+      NSLog("[JariyaRecite] no audio for %.0f ms: stopping", Double(now - lastAudio) / 1e6)
+      #endif
+      stopped(.audio, generation: gen)
+      return
+    }
+
+    state.lock()
+    guard listening, generation == gen, busyGeneration == nil else {
+      state.unlock()
+      return  // stopped, or a window is still being decoded: skip this tick
+    }
+    busyGeneration = gen
     state.unlock()
 
     workQueue.async {
       self.tick(generation: gen)
       self.state.lock()
-      self.busy = false
+      if self.busyGeneration == gen { self.busyGeneration = nil }  // only this generation's tick clears its flag
       self.state.unlock()
     }
   }
