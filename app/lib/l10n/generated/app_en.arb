@@ -868,7 +868,7 @@
   "recitePeek": "Press and hold to peek",
   "reciteWatch": "Watch your recitation",
   "reciteDoneClean": "Recited from memory, with nothing missed.",
-  "reciteDoneCounts": "Recited. {pauses, plural, =0 {} one {# pause, } other {# pauses, }}{slips, plural, =0 {} one {# slip, } other {# slips, }}{peeks, plural, =0 {} one {# peek, } other {# peeks, }}{said, plural, =0 {no word said for you.} one {# word said for you.} other {# words said for you.}}",
+  "reciteDoneCounts": "Recited. {pauses, plural, =0 {} one {# pause, } other {# pauses, }}{slips, plural, =0 {} one {# slip, } other {# slips, }}{peeks, plural, =0 {} one {# peek, } other {# peeks, }}{said, plural, =0 {nothing said for you.} one {# word said for you.} other {# words said for you.}}",
   "@reciteDoneCounts": {
     "placeholders": {
       "pauses": {},

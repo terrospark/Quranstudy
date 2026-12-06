@@ -933,9 +933,9 @@ export const args: Args = {
   reciteListeningAyah: [[9]],
   reciteJoining: [[9, 10]],
   reciteDoneCounts: [
-    [0, 0, 0, 0],
     [2, 1, 2, 1],
-    [1, 0, 0, 3],
+    [1, 0, 0, 0],
+    [0, 0, 0, 3],
   ],
   reciteMarkPause: [["قَالُوٓا۟"]],
   reciteMarkSlip: [["قَالُوٓا۟"]],

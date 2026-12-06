@@ -140,6 +140,18 @@ const shaped = {
   reciteSlips: (n: number) => t("reciteSlips", { n }),
   reciteRetryWord: (n: number) => t("reciteRetryWord", { n }),
   reciteCorrectWord: (n: number) => t("reciteCorrectWord", { n }),
+  recitePanelBody: (n: number) => t("recitePanelBody", { n }),
+  recitePanelPlace: (surah: string, from: number, to: number, page: number) =>
+    t("recitePanelPlace", { surah, from, to, page }),
+  reciteListeningAyah: (n: number) => t("reciteListeningAyah", { n }),
+  reciteJoining: (from: number, to: number) => t("reciteJoining", { from, to }),
+  reciteDoneCounts: (pauses: number, slips: number, peeks: number, said: number) =>
+    t("reciteDoneCounts", { pauses, slips, peeks, said }),
+  reciteMarkPause: (word: string) => t("reciteMarkPause", { word }),
+  reciteMarkSlip: (word: string) => t("reciteMarkSlip", { word }),
+  reciteMarkPeek: (word: string) => t("reciteMarkPeek", { word }),
+  reciteMarkSaidForYou: (word: string) => t("reciteMarkSaidForYou", { word }),
+  recitePageLabel: (page: number, text: string) => t("recitePageLabel", { page, text }),
   reciteAllDone: (n: number) => t("reciteAllDone", { n }),
   reciteHiddenWord: (n: number) => t("reciteHiddenWord", { n }),
   reciteCurrentWord: (n: number) => t("reciteCurrentWord", { n }),
