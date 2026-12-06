@@ -81,3 +81,16 @@ Choosing your own passage, a random-ayah test, haptics, changing grading.
 
 - Passage crossing two pages: turn the page when the nib reaches the next page (proposed) vs. show both.
 - Pause threshold for knots (2.5 s to start) and whether to show knots inside the first word of an ayah join.
+
+## Addendum (2026-12-06): Memorize tab panel and Liquid Glass
+
+- **Memorize tab.** The recite card is replaced by a "Recite from memory" panel: a small still image of the
+  mushaf page (passage blank until recited today), the passage and page, and a star button. Pressing it opens the
+  recitation as its own full-screen page. Once recited, the panel shows today's thread and one line of counts.
+  The listening session runs only on the recitation screen, never while the learner browses the tab.
+- **Liquid Glass (iOS 26, glass on).** The recitation screen's floating controls (close, status, style button,
+  ayah dock, star, peek) are SwiftUI Liquid Glass; the star is tinted glass in the style's accent; the peek
+  capsule morphs out of the dock. On older iOS, with glass off, and on Android, the app's frosted fallback.
+- **Not glass:** the Memorize tab's panels stay solid. Glass is for controls that float over content; glass panels
+  inside a scrolling tab re-sample the background every frame and cost battery for no gain. (The prototype's
+  glass tab board shows glass panels; this is the one deliberate difference.)
