@@ -63,6 +63,17 @@ public final class JariyaReciteModule: Module {
       self.listener.stop()
     }
 
+    // Debug builds only: times the model on the CPU and with Core ML; resolves with a text report.
+    AsyncFunction("benchmark") { (promise: Promise) in
+      #if DEBUG
+      DispatchQueue.global(qos: .userInitiated).async {
+        do { promise.resolve(try ReciteBenchmark.run()) } catch { promise.resolve("failed: \(error)") }
+      }
+      #else
+      promise.resolve("only in debug builds")
+      #endif
+    }
+
     // A surah's reference file as JSON text (0 = the openers).
     AsyncFunction("loadReference") { (chapter: Int) -> String in
       do {

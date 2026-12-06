@@ -64,6 +64,13 @@ static BOOL JROrtOk(const OrtApi *api, OrtStatus *status, const char *what, NSEr
 - (nullable instancetype)initWithModelPath:(NSString *)modelPath
                             intraOpThreads:(int)intraOpThreads
                                      error:(NSError **)error {
+  return [self initWithModelPath:modelPath intraOpThreads:intraOpThreads coreMLUnits:nil error:error];
+}
+
+- (nullable instancetype)initWithModelPath:(NSString *)modelPath
+                            intraOpThreads:(int)intraOpThreads
+                               coreMLUnits:(nullable NSString *)coreMLUnits
+                                     error:(NSError **)error {
   self = [super init];
   if (self == nil) {
     return nil;
@@ -87,7 +94,16 @@ static BOOL JROrtOk(const OrtApi *api, OrtStatus *status, const char *what, NSEr
   }
   BOOL ok = JROrtOk(api, api->SetIntraOpNumThreads(options, intraOpThreads), "SetIntraOpNumThreads", error) &&
             JROrtOk(api, api->SetSessionGraphOptimizationLevel(options, ORT_ENABLE_ALL),
-                    "SetSessionGraphOptimizationLevel", error) &&
+                    "SetSessionGraphOptimizationLevel", error);
+  if (ok && coreMLUnits != nil) {
+    // Keys from coreml_provider_factory.h (kCoremlProviderOption_*). Dynamic input shapes are allowed: the window
+    // length varies while the first seconds fill.
+    const char *keys[] = {"ModelFormat", "MLComputeUnits", "RequireStaticInputShapes"};
+    const char *values[] = {"MLProgram", coreMLUnits.UTF8String, "0"};
+    ok = JROrtOk(api, api->SessionOptionsAppendExecutionProvider(options, "CoreML", keys, values, 3),
+                 "SessionOptionsAppendExecutionProvider(CoreML)", error);
+  }
+  ok = ok &&
             JROrtOk(api, api->CreateSession(_env, modelPath.fileSystemRepresentation, options, &_session),
                     "CreateSession", error);
   api->ReleaseSessionOptions(options);

@@ -32,6 +32,8 @@ interface JariyaReciteNative {
   start(): Promise<void>;
   stop(): void;
   loadReference(chapter: number): Promise<string>;
+  /** Debug builds only: times the model on the CPU and with Core ML. */
+  benchmark?(): Promise<string>;
   addListener(event: 'onSymbols', fn: (e: SymbolEvent) => void): Subscription;
   addListener(event: 'onStopped', fn: (e: { reason: StoppedReason }) => void): Subscription;
 }
@@ -123,4 +125,23 @@ export function onSymbols(fn: (e: SymbolEvent) => void): Subscription {
 /** Listening stopped on its own: an interruption (call, Siri, another app), an audio failure or a model failure. */
 export function onStopped(fn: (e: { reason: StoppedReason }) => void): Subscription {
   return native()?.addListener('onStopped', fn) ?? noSubscription;
+}
+
+/**
+ * __DEV__ only: a dev-menu item that times the model on this phone (CPU and Core ML) and logs the report to Metro.
+ * Timing numbers only; nothing is recorded or heard.
+ */
+export function addReciteBenchmarkMenuItem(): void {
+  if (!__DEV__) return;
+  const mod = native();
+  if (!mod?.benchmark) return;
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { DevSettings } = require('react-native') as typeof import('react-native');
+  DevSettings.addMenuItem('Recite: time the model', () => {
+    console.log('[recite-bench] started (the first run downloads 82 MB)');
+    mod.benchmark!().then(
+      (report) => console.log(`[recite-bench]\n${report}`),
+      (e: unknown) => console.log(`[recite-bench] failed: ${String(e)}`),
+    );
+  });
 }

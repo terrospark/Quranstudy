@@ -20,6 +20,10 @@ import { useLanguageCode } from '../src/i18n/store';
 import { useStartupDirection } from '../src/i18n/direction';
 import { usePrayerNotificationSync } from '../src/features/prayer/usePrayerNotificationSync';
 import { useReminderSync, useReminderTaps } from '../src/features/reminders/useReminderSync';
+import { addReciteBenchmarkMenuItem } from '../src/native/jariyaRecite';
+
+// Dev builds only: "Recite: time the model" in the dev menu.
+addReciteBenchmarkMenuItem();
 
 function useAppStateFocus() {
   useEffect(() => {

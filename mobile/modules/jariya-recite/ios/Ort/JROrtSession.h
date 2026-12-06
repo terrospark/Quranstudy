@@ -23,6 +23,14 @@ NS_ASSUME_NONNULL_BEGIN
 
 - (nullable instancetype)initWithModelPath:(NSString *)modelPath
                             intraOpThreads:(int)intraOpThreads
+                                     error:(NSError **)error;
+
+/// `coreMLUnits` nil: CPU only. Otherwise the Core ML execution provider (ML Program format) is added with this
+/// MLComputeUnits value ("MLComputeUnitsAll", "MLComputeUnitsCPUAndNeuralEngine", "MLComputeUnitsCPUAndGPU",
+/// "MLComputeUnitsCPUOnly"); nodes it cannot take stay on the CPU.
+- (nullable instancetype)initWithModelPath:(NSString *)modelPath
+                            intraOpThreads:(int)intraOpThreads
+                               coreMLUnits:(nullable NSString *)coreMLUnits
                                      error:(NSError **)error NS_DESIGNATED_INITIALIZER;
 - (instancetype)init NS_UNAVAILABLE;
 
