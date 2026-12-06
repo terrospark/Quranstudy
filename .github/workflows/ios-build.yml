@@ -33,6 +33,7 @@ jobs:
       PROFILE: ${{ inputs.profile || (contains(github.ref_name, '/prod-') && 'production') || 'development' }}
     steps:
       - name: Check the Expo token is set
+        working-directory: .
         run: |
           if [ -z "$EXPO_TOKEN" ]; then
             echo "::error::Add an Expo access token as the EXPO_TOKEN repository secret."
@@ -63,7 +64,7 @@ jobs:
         run: npx eas-cli submit --platform ios --profile production --path "$RUNNER_TEMP/jariya.ipa" --non-interactive
       - name: Keep the build for a week
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: jariya-${{ env.PROFILE }}-ipa
           path: ${{ runner.temp }}/jariya.ipa
