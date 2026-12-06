@@ -9,11 +9,24 @@ export function levenshtein(a: string, b: string): number {
  * Cost is |target| × maxLength, so callers bound `maxLength`. (Symbols are single UTF-16 units.)
  */
 export function prefixDistances(text: string, target: string, maxLength: number): Int32Array {
+  return distances(text, target, maxLength, false);
+}
+
+/**
+ * Like `prefixDistances`, but to the closest *beginning* of `target`:
+ * `out[L] = min over b of levenshtein(text.slice(0, L), target.slice(0, b))` (a word begun and dropped).
+ */
+export function prefixToPrefixDistances(text: string, target: string, maxLength: number): Int32Array {
+  return distances(text, target, maxLength, true);
+}
+
+function distances(text: string, target: string, maxLength: number, anyPrefix: boolean): Int32Array {
   const width = Math.min(maxLength, text.length);
   // row[L] = distance from target[0:j] to text[0:L], built one target symbol (j) at a time.
   let row = new Int32Array(width + 1);
   let next = new Int32Array(width + 1);
   for (let L = 0; L <= width; L++) row[L] = L;
+  const best = anyPrefix ? row.slice() : null;
   for (let j = 1; j <= target.length; j++) {
     next[0] = j;
     const symbol = target.charCodeAt(j - 1);
@@ -24,8 +37,9 @@ export function prefixDistances(text: string, target: string, maxLength: number)
       next[L] = substitute < del ? (substitute < ins ? substitute : ins) : del < ins ? del : ins;
     }
     [row, next] = [next, row];
+    if (best) for (let L = 0; L <= width; L++) if (row[L]! < best[L]!) best[L] = row[L]!;
   }
-  return row;
+  return best ?? row;
 }
 
 /** The smallest entry: the distance from `target` to the closest prefix of `text`. */

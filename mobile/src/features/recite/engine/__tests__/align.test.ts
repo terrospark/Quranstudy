@@ -15,11 +15,15 @@ function run(text: string, over: Partial<AlignInput> = {}, pauseAt: number[] = [
   return align({ text, pauses, nodes: words(), openEnd: false, junkCost: 1, junkMax: 2, ...over });
 }
 
-/** Segments as short strings: `0[قُل]`, `skip1`, `junk[م]`, `2~[ءَ]` (half said). */
+/** Segments as short strings: `0[قُل]`, `skip1`, `junk[م]`, `2~[ءَ]` (half said), `0^[قُ]` (begun, dropped), `tail[…]`. */
 function show(text: string, path: Segment[]): string[] {
-  return path.map((s) =>
-    s.kind === 'skip' ? `skip${s.node}` : s.kind === 'junk' ? `junk[${text.slice(s.from, s.to)}]` : `${s.node}${s.partial ? '~' : ''}[${text.slice(s.from, s.to)}]`,
-  );
+  return path.map((s) => {
+    if (s.kind === 'skip') return `skip${s.node}`;
+    const heard = text.slice(s.from, s.to);
+    if (s.kind === 'junk' || s.kind === 'tail') return `${s.kind}[${heard}]`;
+    if (s.kind === 'prefix') return `${s.node}^[${heard}]`;
+    return `${s.node}${s.partial ? '~' : ''}[${heard}]`;
+  });
 }
 
 describe('align', () => {
@@ -72,6 +76,21 @@ describe('align', () => {
     const result = align({ text, pauses: Array(text.length + 1).fill(false), nodes, openEnd: false, junkCost: 1, junkMax: 2 })!;
     expect(show(text, result.path)).toEqual(['1[هُوَ]', '2[ءَحَدڇ]']);
     expect(result.cost).toBe(1);
+  });
+
+  it('lets a node be begun, dropped at a pause, and said again', () => {
+    const nodes = [{ ...node('بِسمِللَااه', [], 0), skipCost: 0, prefixRatio: 0.25 }, ...words().map((w) => ({ ...w, entryCost: Infinity }))];
+    const text = 'بِسمِقُلهُوَءَحَدڇ';
+    const result = run(text, { nodes }, [5])!;
+    expect(show(text, result.path)).toEqual(['0^[بِسمِ]', 'skip0', '1[قُل]', '2[هُوَ]', '3[ءَحَدڇ]']);
+    // Without the pause the beginning is not dropped: it is a garbled word instead.
+    expect(show(text, run(text, { nodes })!.path)).not.toContain('0^[بِسمِ]');
+  });
+
+  it('leaves what follows the last node to the tail, only when allowed', () => {
+    const text = 'قُلهُوَءَحَدڇءَامِۦن';
+    expect(show(text, run(text, { tailCost: 0.5 })!.path)).toEqual(['0[قُل]', '1[هُوَ]', '2[ءَحَدڇ]', 'tail[ءَامِۦن]']);
+    expect(show(text, run(text)!.path).some((s) => s.startsWith('tail'))).toBe(false);
   });
 
   it('has nothing to align in an empty buffer', () => {

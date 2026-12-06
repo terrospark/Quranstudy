@@ -206,6 +206,20 @@ describe('createTracker', () => {
     expect(tracker.snapshot().cursor).toBe(6);
   });
 
+  it('a fourth word said ahead is credited too, never amber', () => {
+    const tracker = createTracker(FATIHA, null);
+    const mic = new Mic().sayWords(FATIHA, [0, 2, 3, 4, 5]).pause(900);
+    run(tracker, mic);
+    expect(tracker.snapshot().cursor).toBe(1);
+    const snaps = run(tracker, mic.sayWords(FATIHA, [1]).pause(1500));
+    const end = tracker.snapshot();
+    expect(end.states.slice(0, 7)).toEqual([...saidAll(6), 'pending']);
+    expect(end.cursor).toBe(6);
+    expect(end.retry).toBe(false);
+    expect(end.slipped.slice(0, 7)).toEqual([false, true, false, false, false, false, false]);
+    expect(snaps[snaps.length - 1]!.retry).toBe(false);
+  });
+
   it('ibtida two words back changes nothing', () => {
     const tracker = createTracker(FATIHA, null);
     const mic = new Mic().sayWords(FATIHA, [0, 1, 2, 3, 4]).pause(900);
@@ -240,6 +254,18 @@ describe('createTracker', () => {
     expect(ambers(snaps)).toBe(0);
   });
 
+  it.each([
+    ["half an isti'adha", OPENERS.istiadha[0]!.slice(0, 8)],
+    ['a few symbols of it', OPENERS.istiadha[0]!.slice(0, 4)],
+    ['"bismillah" alone', OPENERS.basmalah[0]!.slice(0, 10)],
+  ])('%s, then a pause and the passage: no amber, every word said', (_, begun) => {
+    const tracker = createTracker(IKHLAS, OPENERS);
+    const snaps = run(tracker, new Mic().say(begun).pause(900).sayWords(IKHLAS, [0, 1, 2, 3]).pause(1500));
+    expect(tracker.snapshot().states).toEqual(saidAll(4));
+    expect(tracker.snapshot().slipped).toEqual(Array(4).fill(false));
+    expect(ambers(snaps)).toBe(0);
+  });
+
   it('basmalah is tracked when the passage starts at 1:1', () => {
     const words = [...BASMALAH, ...FATIHA.slice(0, 4)];
     const tracker = createTracker(words, OPENERS, { firstIsBasmalah: true });
@@ -248,6 +274,20 @@ describe('createTracker', () => {
     expect(tracker.snapshot().states.slice(0, 4)).toEqual(saidAll(4));
     run(tracker, mic.sayWords(FATIHA, [0, 1, 2, 3]).pause(1500));
     expect(tracker.snapshot().states).toEqual(saidAll(8));
+  });
+
+  it.each([0, 400])('the last word lights when "aameen" follows %i ms after it', (gap) => {
+    const tracker = createTracker(FATIHA, null);
+    const snaps = run(tracker, new Mic().sayWords(FATIHA, [0, 1, 2, 3, 4, 5, 6, 7, 8]).pause(gap).say('ءَامِۦن').pause(1500));
+    expect(tracker.snapshot().states).toEqual(saidAll(9));
+    expect(ambers(snaps)).toBe(0);
+  });
+
+  it('reciting on past the end of the passage still lights the last word', () => {
+    const tracker = createTracker(IKHLAS, null);
+    const snaps = run(tracker, new Mic().sayWords(IKHLAS, [0, 1, 2, 3]).sayWords(FATIHA, [0, 1, 2, 3, 4]).pause(1500));
+    expect(tracker.snapshot().states).toEqual(saidAll(4));
+    expect(ambers(snaps)).toBe(0);
   });
 
   it('no amber from a trailing partial word', () => {

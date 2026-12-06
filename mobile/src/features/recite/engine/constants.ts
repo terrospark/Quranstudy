@@ -13,6 +13,25 @@ export const PAUSE_MS = 350;
  * Why: 0.2–0.35 all pass; 0.25 is the brief's match ratio, kept for a cut-off word. */
 export const MATCH_MAX_RATIO = 0.25;
 
+/**
+ * Symbols of the next word (or of speech after the passage) that decide a word with no pause after it.
+ * Why: the lowest that keeps every fixture green (0–3 all pass; 0 would mean no right context at
+ * all). Was max(2, half the next word). Word end (its last symbol) → highlight on a synthetic
+ * 60 ms/symbol stream (first 300 words of surah 2, 250 ms hops), mid-phrase: half the next word
+ * p50 660 / p90 820 ms; 2 → p50 550 / p90 640 ms; 1 → p50 490 / p90 580 ms. The floor is STABLE_LAG_MS + the 250 ms hop (≈ p90 525 ms even at zero
+ * context), so p90 ≤ 500 ms is out of reach without a shorter lag.
+ */
+export const NEXT_WORD_CONTEXT = 1;
+
+/**
+ * A clean whole word (edit share ≤ MATCH_MAX_RATIO) with nothing heard after it for this long is
+ * decided without waiting for a full pause (before, the end of a phrase waited PAUSE_MS of silence).
+ * Why: the lowest that keeps every fixture green: 0–150 change noise_10db (its garbled stretch
+ * gets credited differently), 200–300 pass. Words before a pause: p50 780 / p90 870 ms → p50 590 /
+ * p90 720 ms; all words p90 700 → 590 ms.
+ */
+export const WORD_END_MS = 200;
+
 /** How many words after the current one can be recognised as "skipped ahead to".
  * Why: the brief's value; a memoriser who skips more than three words is lost, not skipping. */
 export const SKIP_LOOKAHEAD = 3;
@@ -22,7 +41,8 @@ export const SKIP_LOOKAHEAD = 3;
 export const AHEAD_CREDIT = 3;
 
 /** How far back a restart (ibtida) is recognised.
- * Why: the brief's value; a restart from the start of a long ayah still lands. */
+ * Why: the brief's value; a restart goes a few words back, and 12 covers that with room to spare
+ * (it does not reach the start of a long ayah: 2:255 has 50 words). */
 export const IBTIDA_BACK = 12;
 
 /** Successive pushes that must reach the same mistake before amber shows.
@@ -38,7 +58,8 @@ export const RETRY_CONFIRM_EVENTS = 2;
 export const COLLAPSED_SYMBOLS = 'اۦۥَُِ';
 
 /** An aligned word counts as said up to this edit-distance share of its form; above it, amber.
- * Why: 0.5–0.6 pass; 0.4 turns Husary's and Alafasy's garbled onsets (ratio ~0.43) amber. */
+ * Why: 0.5–0.6 pass; 0.4 turns garbled onsets after a silence (ratio ~0.43) amber in
+ * fatiha_husary and waqf_mid_ayah, failing 10 tests. */
 export const GARBLE_MAX_RATIO = 0.5;
 
 /** Leaving a word out costs this share of its length in the alignment.

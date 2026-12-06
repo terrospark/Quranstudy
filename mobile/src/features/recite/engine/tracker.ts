@@ -8,11 +8,13 @@ import {
   JUNK_COST,
   JUNK_MAX,
   MATCH_MAX_RATIO,
+  NEXT_WORD_CONTEXT,
   PAUSE_MS,
   RETRY_CONFIRM_EVENTS,
   SKIP_COST_RATIO,
   SKIP_LOOKAHEAD,
   STABLE_LAG_MS,
+  WORD_END_MS,
 } from './constants';
 import { levenshtein, minPrefixDistance } from './levenshtein';
 import type { ExpectedWord, Openers, SymbolEvent } from './types';
@@ -64,10 +66,18 @@ const wordForms = (w: ExpectedWord) =>
     [w.start, 'start'],
   ]);
 
-/** Nodes after the cursor the alignment may reach (skips beyond SKIP_LOOKAHEAD need two more). */
+/**
+ * Words from the cursor the alignment sees: the cursor, SKIP_LOOKAHEAD words it may skip to, and one
+ * more as right context for the last of them. So the DP can in fact skip as far as cursor+4 (each
+ * skipped word costing SKIP_COST_RATIO of its length); that only happens when the speech fits nothing nearer.
+ */
 const WINDOW = SKIP_LOOKAHEAD + 2;
 /** Most heard symbols aligned at once; decisions commit from the front long before this. */
 const BUFFER_CAP = 120;
+/** Heard symbols before the commit point kept before trimming (one stays, for the gap before B). */
+const TRIM_AT = 512;
+/** Cost per symbol heard after the passage's last word: a stray run's rate (JUNK_COST over JUNK_MAX). */
+const TAIL_COST = JUNK_COST / JUNK_MAX;
 
 /** A heard symbol; a collapsed run keeps its first and last time. */
 interface Heard {
@@ -112,7 +122,7 @@ export function createTracker(
   const gapBefore = (i: number) => heard[i]!.startMs - heard[i - 1]!.endMs;
 
   /** Openers (before anything is said) or recent words (a restart), then the words from the cursor. */
-  function chain(): { nodes: AlignNode[]; refs: NodeRef[] } {
+  function chain(): { nodes: AlignNode[]; refs: NodeRef[]; reachesEnd: boolean } {
     const nodes: AlignNode[] = [];
     const refs: NodeRef[] = [];
     const wordNode = (j: number, entryCost: number, maxRatio: number): AlignNode => ({
@@ -120,25 +130,29 @@ export function createTracker(
       skipCost: SKIP_COST_RATIO * sizes[j]!,
       entryCost,
       maxRatio,
+      prefixRatio: 0,
     });
+    // Openers and restarts may also be begun and dropped at a pause, then said again or left out.
     if (cursor === 0 && states[0] === 'pending') {
       for (const f of openerForms) {
-        nodes.push({ forms: f, skipCost: 0, entryCost: 0, maxRatio: GARBLE_MAX_RATIO });
+        nodes.push({ forms: f, skipCost: 0, entryCost: 0, maxRatio: GARBLE_MAX_RATIO, prefixRatio: MATCH_MAX_RATIO });
         refs.push({ kind: 'opener' });
       }
     } else {
       for (let j = Math.max(0, cursor - IBTIDA_BACK); j < cursor; j++) {
-        nodes.push(wordNode(j, IBTIDA_COST, GARBLE_MAX_RATIO));
+        nodes.push({ ...wordNode(j, IBTIDA_COST, GARBLE_MAX_RATIO), prefixRatio: MATCH_MAX_RATIO });
         refs.push({ kind: 'replay', word: j });
       }
     }
-    for (let j = cursor, taken = 0; j < count && taken < WINDOW; j++) {
+    let j = cursor;
+    for (let taken = 0; j < count && taken < WINDOW; j++) {
       if (ahead.has(j)) continue;
       nodes.push(wordNode(j, j === cursor ? 0 : Infinity, Infinity));
       refs.push({ kind: 'word', word: j });
       taken++;
     }
-    return { nodes, refs };
+    while (j < count && ahead.has(j)) j++;
+    return { nodes, refs, reachesEnd: j >= count };
   }
 
   /** Edit distance from a heard span to the nearest of the word's forms. */
@@ -153,6 +167,10 @@ export function createTracker(
 
   /** Align the buffer once and act on every decided span, front first. Returns whether B moved. */
   function step(): boolean {
+    if (ahead.has(cursor)) {
+      creditAhead();
+      return true;
+    }
     const n = Math.min(heard.length - pos, BUFFER_CAP);
     if (n <= 0 || cursor >= count) return false;
     const capped = pos + n < heard.length;
@@ -162,9 +180,18 @@ export function createTracker(
       i === 0 ? pos === 0 || gapBefore(pos) >= PAUSE_MS : i === n ? silent : gapBefore(pos + i) >= PAUSE_MS,
     );
     const text = heard.slice(pos, pos + n).map((h) => h.s).join('');
-    const { nodes, refs } = chain();
-    const result = align({ text, pauses, nodes, openEnd: true, junkCost: JUNK_COST, junkMax: JUNK_MAX });
-    if (!result) return false;
+    const { nodes, refs, reachesEnd } = chain();
+    const tailCost = reachesEnd ? TAIL_COST : null;
+    const result = align({ text, pauses, nodes, openEnd: true, junkCost: JUNK_COST, junkMax: JUNK_MAX, tailCost });
+    if (!result) {
+      // Nothing in reach explains B (speech longer than the window can hold). Rather than grade
+      // it, drop it up to its first pause (or all of it once full): no word lights and none goes
+      // amber, and the next phrase is aligned afresh. A guess here could only be a false amber.
+      const cut = pauses.findIndex((p, i) => i > 0 && p);
+      const drop = cut > 0 ? cut : capped ? n : 0;
+      pos += drop;
+      return drop > 0;
+    }
 
     const path = result.path;
     let consumed = 0;
@@ -172,21 +199,38 @@ export function createTracker(
       const seg = { ...path[s]! };
       if (seg.kind === 'skip') continue;
       if (seg.kind === 'word' && seg.partial) {
-        // Cut off before the silence: said only if it is in fact the whole word, a little garbled.
-        if (!silent || refs[seg.node]!.kind !== 'word') break;
-        seg.cost = wholeCost((refs[seg.node] as { word: number }).word, text.slice(seg.from, seg.to));
+        if (!silent) break;
+        // Cut off before the silence: an opener or restart begun and dropped credits nothing; a
+        // word is said only if it is in fact the whole word, a little garbled.
+        const ref = refs[seg.node]!;
+        if (ref.kind !== 'word') {
+          if (seg.cost > MATCH_MAX_RATIO * (seg.to - seg.from)) break;
+          consumed = seg.to;
+          continue;
+        }
+        seg.cost = wholeCost(ref.word, text.slice(seg.from, seg.to));
         if (seg.cost > MATCH_MAX_RATIO * seg.size) break;
       }
-      // Decided only with right context: a pause after it, half the next word heard, or nothing
-      // but strays before the silence.
-      const later = path.slice(s + 1).filter((x): x is WordSegment => x.kind === 'word');
-      const nextRef = later[0] ? refs[later[0].node]! : undefined;
-      const need = nextRef && nextRef.kind !== 'opener' ? Math.max(2, Math.ceil(sizes[nextRef.word]! / 2)) : 2;
-      if (!pauses[seg.to] && !(later[0] && n - seg.to >= need) && !silent) break;
+      if (seg.kind === 'tail') {
+        // After the passage's last word: nothing to grade once it is said. If the path left the
+        // cursor word out to get here, it was not said: a mistake, once the speech has stopped.
+        if (cursor < count) {
+          if (!silent && !capped) break;
+          if (!retry && !confirmed(`garbled:${cursor}:${pos}`)) break;
+        }
+        consumed = seg.to;
+        continue;
+      }
+      // Decided only with right context: a pause after it, the next word begun (NEXT_WORD_CONTEXT
+      // symbols of it, or of what follows the passage), or nothing but strays before the silence.
+      const later = path.slice(s + 1).filter((x) => x.kind === 'word' || x.kind === 'tail');
       const endMs = heard[pos + seg.to - 1]!.endMs;
+      // ...or a clean whole word with nothing heard after it for WORD_END_MS (the end of a phrase).
+      const ended = seg.kind === 'word' && !later[0] && seg.cost <= MATCH_MAX_RATIO * seg.size && committedTo - endMs >= WORD_END_MS;
+      if (!pauses[seg.to] && !(later[0] && n - seg.to >= NEXT_WORD_CONTEXT) && !silent && !ended) break;
       const ref = seg.kind === 'word' ? refs[seg.node]! : null;
       if (!ref || ref.kind !== 'word') {
-        consumed = seg.to; // a stray run, an opener or a restart: nothing new to show
+        consumed = seg.to; // a stray run, an opener or a restart, begun or whole: nothing new to show
         continue;
       }
       const word = seg as WordSegment;
@@ -199,20 +243,23 @@ export function createTracker(
         continue;
       }
       // A mistake: the cursor word garbled past recognition, or skipped (a later word said instead).
-      if (!retry) {
-        const key = `${ref.word === cursor ? 'garbled' : 'skip'}:${cursor}:${pos}:${ref.word}`;
-        if (pending?.key !== key) pending = { key, seen: 1, push: pushes };
-        else if (pending.push === pushes - 1) pending = { key, seen: pending.seen + 1, push: pushes };
-        else if (pending.push !== pushes) pending = { key, seen: 1, push: pushes };
-        if (pending.seen < RETRY_CONFIRM_EVENTS) break;
-        pending = null;
-        retry = true;
-      }
+      if (!retry && !confirmed(`${ref.word === cursor ? 'garbled' : 'skip'}:${cursor}:${pos}:${ref.word}`)) break;
       if (ref.word > cursor && ratio <= GARBLE_MAX_RATIO) ahead.set(ref.word, endMs);
       consumed = seg.to;
     }
     pos += consumed;
     return consumed > 0;
+  }
+
+  /** A mistake must be reached on RETRY_CONFIRM_EVENTS successive pushes before amber shows. */
+  function confirmed(key: string): boolean {
+    if (pending?.key !== key) pending = { key, seen: 1, push: pushes };
+    else if (pending.push === pushes - 1) pending = { key, seen: pending.seen + 1, push: pushes };
+    else if (pending.push !== pushes) pending = { key, seen: 1, push: pushes };
+    if (pending.seen < RETRY_CONFIRM_EVENTS) return false;
+    pending = null;
+    retry = true;
+    return true;
   }
 
   /** The cursor word is said; the words already said ahead of it come along. */
@@ -221,14 +268,22 @@ export function createTracker(
     slipped[cursor] = retry;
     lastSaidEndMs = endMs;
     cursor++;
+    retry = false;
+    pending = null;
+    creditAhead();
+  }
+
+  /**
+   * Up to AHEAD_CREDIT words already said ahead light up. Any further ones stay in `ahead` and are
+   * credited on the next step: a word said right never goes amber.
+   */
+  function creditAhead() {
     for (let credited = 0; credited < AHEAD_CREDIT && ahead.has(cursor); credited++) {
       states[cursor] = 'said';
-      lastSaidEndMs = Math.max(lastSaidEndMs, ahead.get(cursor)!);
+      lastSaidEndMs = Math.max(lastSaidEndMs ?? 0, ahead.get(cursor)!);
+      ahead.delete(cursor);
       cursor++;
     }
-    retry = false;
-    ahead.clear();
-    pending = null;
   }
 
   function ingest(e: SymbolEvent) {
@@ -252,6 +307,10 @@ export function createTracker(
       pushes++;
       ingest(e);
       while (step());
+      if (pos > TRIM_AT) {
+        heard.splice(0, pos - 1);
+        pos = 1;
+      }
       return snapshot();
     },
     help() {
