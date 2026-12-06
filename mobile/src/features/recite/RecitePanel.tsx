@@ -105,7 +105,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  thumb: { marginTop: -30 },
+  thumb: { alignSelf: 'flex-start' },
   today: { marginTop: 12, gap: 6 },
   summary: { fontSize: 14, lineHeight: 20 },
 });

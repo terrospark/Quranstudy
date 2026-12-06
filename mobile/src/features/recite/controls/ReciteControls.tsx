@@ -63,7 +63,7 @@ export const ReciteControls = memo(function ReciteControls(p: ReciteControlsProp
   const scheme = p.dark ? 'dark' : 'light';
 
   return (
-    <View pointerEvents="box-none" style={[StyleSheet.absoluteFill, { paddingTop: insets.top + 6, paddingBottom: insets.bottom + 10 }]}>
+    <View pointerEvents="box-none" style={[StyleSheet.absoluteFill, { paddingTop: insets.top + 6 }]}>
       <View pointerEvents="box-none" style={styles.top}>
         <Round liquid={liquid} scheme={scheme} label={copy.reciteClose} onPress={p.onClose} testID="recite-close">
           <Icon name="close" color={p.ink} size={18} />
@@ -83,7 +83,8 @@ export const ReciteControls = memo(function ReciteControls(p: ReciteControlsProp
         </Round>
       </View>
 
-      <View pointerEvents="box-none" style={styles.bottom}>
+      {/* Absolute children ignore the parent's padding, so the home-indicator inset is applied here. */}
+      <View pointerEvents="box-none" style={[styles.bottom, { bottom: insets.bottom + 10 }]}>
         {p.canPeek && !p.finished ? (
           <Animated.View entering={p.reduced ? undefined : FadeIn.duration(220)} exiting={p.reduced ? undefined : FadeOut.duration(160)}>
             <Pressable
@@ -161,7 +162,7 @@ function Surface({
   if (liquid) {
     return (
       <View style={[{ height, borderRadius: radius }, style]}>
-        <Host colorScheme={scheme} style={StyleSheet.absoluteFill} pointerEvents="none">
+        <Host colorScheme={scheme} style={StyleSheet.absoluteFill} pointerEvents="none" ignoreSafeArea="all">
           <HStack modifiers={modifiers}>{null}</HStack>
         </Host>
         {children}
