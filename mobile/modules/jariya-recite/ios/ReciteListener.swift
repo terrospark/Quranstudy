@@ -1,4 +1,4 @@
-// The microphone side of the listener. AVAudioEngine's input tap is converted to 16 kHz mono Float32 into a 4 s ring
+// The microphone side of the listener. AVAudioEngine's input (a sink node, ~10 ms buffers; a tap as fallback) is converted to 16 kHz mono Float32 into a 4 s ring
 // buffer; every 250 ms a timer takes the last <= 2.5 s and, unless it is under 1 s or silent, runs it through the
 // model on a serial queue (a tick is skipped while the previous one is still running). Each window becomes one
 // SymbolEvent on a sample-count clock: ms of audio since listening started, as tools/recite/make_fixtures.py.
@@ -26,6 +26,7 @@ private final class SampleRing {
   private var samples = [Float](repeating: 0, count: SampleRing.capacity)
   private var total = 0
   private var lastAppend: UInt64 = 0
+  private var origin: UInt64 = 0  // uptime (ns) when the first kept sample was captured: time 0 of the event clock
   private var session: Int?  // the generation allowed to append; nil while not listening
   private let lock = NSLock()
 
@@ -36,16 +37,19 @@ private final class SampleRing {
     for i in 0..<samples.count { samples[i] = 0 }
     total = 0
     lastAppend = 0
+    origin = 0
     self.session = session
   }
 
   /// Ignored unless `session` is the admitted one: checked under the same lock as reset, so a late tap callback can
   /// never put audio back after a stop.
-  func append(_ source: UnsafePointer<Float>, count: Int, session: Int) {
+  /// `capturedNs`: uptime at which the first of these samples reached the microphone (from the buffer's host time).
+  func append(_ source: UnsafePointer<Float>, count: Int, capturedNs: UInt64, session: Int) {
     guard count > 0 else { return }
     lock.lock()
     defer { lock.unlock() }
     guard self.session == session else { return }
+    if total == 0 { origin = capturedNs }
     let cap = Self.capacity
     let skip = max(0, count - cap)  // only the newest `cap` samples can be kept
     var write = (total + skip) % cap
@@ -69,6 +73,13 @@ private final class SampleRing {
     lock.lock()
     defer { lock.unlock() }
     return (total, lastAppend)
+  }
+
+  /// Uptime (ns) when the first sample was captured; 0 before any audio.
+  func originNs() -> UInt64 {
+    lock.lock()
+    defer { lock.unlock() }
+    return origin
   }
 
   /// Copies the `count` samples that start at absolute sample `start` (they must still be in the ring) into `dest`.
@@ -184,7 +195,6 @@ final class ReciteListener {
   private var listening = false
   private var generation = 0
   private var busyGeneration: Int?  // the generation whose window is being decoded, if any
-  private var clockOrigin: UInt64 = 0  // uptime just before the engine started: wall time 0 of the event clock
   private var listeningSince: UInt64 = 0  // uptime when listening began (the stall watchdog's floor)
   private var pendingStops = 0  // stop() calls whose halt has not run yet
 
@@ -285,6 +295,8 @@ final class ReciteListener {
     savedSession = SavedAudioSession(category: session.category, mode: session.mode, options: session.categoryOptions)
     do {
       try session.setCategory(.playAndRecord, mode: .default, options: [.defaultToSpeaker])
+      // Small hardware buffers so audio reaches the ring every ~10 ms rather than in 100 ms tap chunks. A hint only.
+      try? session.setPreferredIOBufferDuration(0.01)
       try session.setActive(true)
     } catch {
       halt(generation: nil)
@@ -296,7 +308,6 @@ final class ReciteListener {
     state.lock()
     generation += 1
     let gen = generation
-    clockOrigin = DispatchTime.now().uptimeNanoseconds
     state.unlock()
 
     let engine = AVAudioEngine()
@@ -425,8 +436,30 @@ final class ReciteListener {
     tapConverter = tap
     ring.reset(session: gen)
 
-    input.installTap(onBus: 0, bufferSize: 4096, format: inputFormat) { [weak self] buffer, _ in
-      self?.receive(buffer, converter: tap, generation: gen)
+    // A sink node gets every hardware buffer (~10 ms) as it is captured; a tap delivers 100 ms or more at a time,
+    // which made every word light up later. The tap stays as the fallback should the sink not start.
+    let sink = AVAudioSinkNode { [weak self] timestamp, frameCount, bufferList -> OSStatus in
+      guard let self, frameCount > 0,
+            let buffer = AVAudioPCMBuffer(pcmFormat: inputFormat, bufferListNoCopy: bufferList, deallocator: nil)
+      else { return noErr }
+      buffer.frameLength = min(frameCount, buffer.frameCapacity)
+      self.receive(buffer, capturedNs: ReciteListener.capturedNs(timestamp.pointee), converter: tap, generation: gen)
+      return noErr
+    }
+    engine.attach(sink)
+    engine.connect(input, to: sink, format: inputFormat)
+    engine.prepare()
+    do {
+      try engine.start()
+      return
+    } catch {
+      NSLog("[JariyaRecite] sink node would not start (%@); using a tap", error.localizedDescription)
+      engine.stop()
+      engine.detach(sink)
+    }
+
+    input.installTap(onBus: 0, bufferSize: 4096, format: inputFormat) { [weak self] buffer, when in
+      self?.receive(buffer, capturedNs: ReciteListener.capturedNs(when.audioTimeStamp), converter: tap, generation: gen)
     }
     engine.prepare()
     do {
@@ -434,6 +467,12 @@ final class ReciteListener {
     } catch {
       throw ReciteFailure.audio("the audio engine would not start: \(error.localizedDescription)")
     }
+  }
+
+  /// The uptime (ns) of a buffer's first sample, from its host time; now when the buffer has none.
+  private static func capturedNs(_ ts: AudioTimeStamp) -> UInt64 {
+    guard ts.mFlags.contains(.hostTimeValid), ts.mHostTime != 0 else { return DispatchTime.now().uptimeNanoseconds }
+    return UInt64(AVAudioTime.seconds(forHostTime: ts.mHostTime) * 1e9)
   }
 
   /// On controlQueue, before the engine starts.
@@ -465,10 +504,10 @@ final class ReciteListener {
   // MARK: - Audio in
 
   /// On the audio tap's thread: convert to 16 kHz mono and keep it in the ring, only while session `gen` listens.
-  private func receive(_ buffer: AVAudioPCMBuffer, converter: TapConverter, generation gen: Int) {
+  private func receive(_ buffer: AVAudioPCMBuffer, capturedNs: UInt64, converter: TapConverter, generation gen: Int) {
     guard buffer.frameLength > 0, isCurrent(gen) else { return }
     let ok = converter.convert(buffer) { samples, count in
-      ring.append(samples, count: count, session: gen)
+      ring.append(samples, count: count, capturedNs: capturedNs, session: gen)
     }
     if !ok { stopped(.audio, generation: gen) }
   }
@@ -563,7 +602,9 @@ final class ReciteListener {
       ["s": $0.symbol, "p": Double($0.p), "tMs": windowStartMs + $0.ms]
     }
     // emittedMs: wall time since the same start, so emittedMs - windowEndMs is buffering plus decode lag.
-    guard let origin = currentOrigin(gen) else { return }
+    // Both clocks start at the first captured sample, so the difference is the true capture-to-event lag.
+    guard isCurrent(gen) else { return }
+    let origin = ring.originNs()
     let emittedMs = Double(DispatchTime.now().uptimeNanoseconds &- origin) / 1e6
     onSymbols?([
       "windowStartMs": windowStartMs,
@@ -583,9 +624,4 @@ final class ReciteListener {
   }
 
   /// The event clock's origin while session `gen` is still listening; nil once it has stopped.
-  private func currentOrigin(_ gen: Int) -> UInt64? {
-    state.lock()
-    defer { state.unlock() }
-    return listening && generation == gen ? clockOrigin : nil
-  }
 }
