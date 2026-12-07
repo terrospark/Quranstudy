@@ -882,6 +882,7 @@
     "violet": "Violet"
   },
   "tajweedLegendTitle": "Tajweed colour key",
+  "wordTajweed": "Tajweed in this word",
   "tajweedRuleNames": {
     "ham_wasl": "Hamzat al-wasl",
     "slnt": "Silent letter",

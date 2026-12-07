@@ -868,6 +868,7 @@ const messages: Record<string, string> = {
   "readerGlowColours.rose": "Ruwan hoda",
   "readerGlowColours.violet": "Shunayya",
   "tajweedLegendTitle": "Ma'anar launukan tajwidi",
+  "wordTajweed": "Tajwidi a wannan kalma",
   "tajweedRuleNames.ham_wasl": "Hamzatul wasl",
   "tajweedRuleNames.slnt": "Harafi maras furuci",
   "tajweedRuleNames.laam_shamsiyah": "Harafin rana",

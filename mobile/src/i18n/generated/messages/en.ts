@@ -868,6 +868,7 @@ const messages: Record<string, string> = {
   "readerGlowColours.rose": "Rose",
   "readerGlowColours.violet": "Violet",
   "tajweedLegendTitle": "Tajweed colour key",
+  "wordTajweed": "Tajweed in this word",
   "tajweedRuleNames.ham_wasl": "Hamzat al-wasl",
   "tajweedRuleNames.slnt": "Silent letter",
   "tajweedRuleNames.laam_shamsiyah": "Sun letter",

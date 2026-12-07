@@ -11,7 +11,7 @@ import { useJariya } from '../../theme/theme';
 import { useReaderSettings } from './readerSettings';
 import { arabicFace, wordText } from './script';
 import { nastaliqText } from './MushafLines';
-import { parseTajweed, tajweedColour } from './tajweed';
+import { parseTajweed, tajweedColour, TAJWEED_RULES, type TajweedRule } from './tajweed';
 import { ErrorCard } from '../../ui/ErrorCard';
 import { Shimmer } from '../../ui/Shimmer';
 import { Icon } from '../../ui/icons';
@@ -98,6 +98,9 @@ export function WordSheet({ loc }: { loc: string }) {
   const segments = tajweed && (script === 'uthmani' || script === 'naskh') && word?.textTajweed
     ? parseTajweed(word.textTajweed)
     : null;
+
+  // The rules marked in this word, each once, whether or not the colours are switched on.
+  const wordRules = rulesIn(word?.textTajweed);
 
   let body;
   if (word) {
@@ -195,6 +198,31 @@ export function WordSheet({ loc }: { loc: string }) {
             ))}
           </View>
         )}
+        {wordRules.length > 0 && (
+          <Glass testID="word-tajweed" style={styles.rules}>
+            <Text accessibilityRole="header" style={[sheet.label, { color: j.muted }]}>{copy.wordTajweed}</Text>
+            {wordRules.map((r) => (
+              <View key={r.rule} testID={`word-tajweed-${r.rule}`} style={styles.rule}>
+                <View accessibilityElementsHidden style={[styles.ruleDot, { backgroundColor: tajweedColour(r.rule, readerStyle, j.bg) }]} />
+                <View style={styles.ruleBody}>
+                  <Text style={{ color: j.ink, fontFamily: 'Inter-Medium', fontSize: 14 * translationScale }}>{r.name}</Text>
+                  <Text style={{ color: j.muted, fontSize: 13 * translationScale, lineHeight: 19 * translationScale }}>{r.description}</Text>
+                </View>
+              </View>
+            ))}
+            <Pressable
+              accessibilityRole="link"
+              accessibilityLabel={copy.tajweedLegendTitle}
+              onPress={() => {
+                void haptics.tick();
+                router.push('/reader/tajweed' as never);
+              }}
+              hitSlop={8}
+            >
+              <Text style={{ color: j.goldText, fontFamily: 'Inter-Medium', fontSize: 14 }}>{`${copy.tajweedLegendTitle} ›`}</Text>
+            </Pressable>
+          </Glass>
+        )}
         <WordGrammarLine location={loc} quiet />
         <WordRootSection location={loc} />
         <Glass testID="word-actions-card" style={styles.actions}>
@@ -267,7 +295,18 @@ export function WordSheet({ loc }: { loc: string }) {
   );
 }
 
+function rulesIn(markup: string | null | undefined) {
+  if (!markup) return [];
+  const seen = new Set<TajweedRule>();
+  for (const segment of parseTajweed(markup)) if (segment.rule) seen.add(segment.rule);
+  return TAJWEED_RULES.filter((r) => seen.has(r.rule));
+}
+
 const styles = StyleSheet.create({
+  rules: { padding: 16, gap: 12, borderRadius: 20 },
+  rule: { flexDirection: 'row', gap: 10, alignItems: 'flex-start' },
+  ruleDot: { width: 12, height: 12, borderRadius: 6, marginTop: 4 },
+  ruleBody: { flex: 1, gap: 2 },
   content: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 24, gap: 16 },
   hero: { padding: 20, gap: 8, borderRadius: 24, alignItems: 'center' },
   word: { textAlign: 'center', writingDirection: 'rtl' },

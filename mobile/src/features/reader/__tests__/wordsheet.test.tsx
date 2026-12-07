@@ -20,6 +20,7 @@ jest.mock('../useVerse', () => ({
           location: '1:2:1',
           position: 1,
           textUthmani: 'ٱلْحَمْدُ',
+          textTajweed: '<rule class=ham_wasl>ٱ</rule>لْحَمْ<rule class=qalaqah>دُ</rule>',
           audioUrl: null,
           transliteration: { text: 'al-ḥamdu' },
           translation: { text: 'All praises' },
@@ -101,6 +102,16 @@ describe('word sheet layout', () => {
     const at = ['All praises', 'al-ḥamdu', 'ٱلْحَمْدُ', 'Noun · masculine singular · nominative', 'ح م د', copy.wordActionsTitle].map((s) => tree.indexOf(s));
     expect(at.every((i) => i >= 0)).toBe(true);
     expect([...at].sort((a, b) => a - b)).toEqual(at);
+  });
+
+  it('names and explains each tajweed rule in the word, once', async () => {
+    const { copy } = require('../../../copy');
+    await render(<WordSheet loc="1:2:1" />);
+    expect(screen.getByText(copy.wordTajweed)).toBeTruthy();
+    expect(screen.getByTestId('word-tajweed-ham_wasl')).toBeTruthy();
+    expect(screen.getByText(copy.tajweedRuleNames.qalaqah)).toBeTruthy();
+    expect(screen.getByText(copy.tajweedRuleDescriptions.qalaqah)).toBeTruthy();
+    expect(screen.queryByTestId('word-tajweed-ghunnah')).toBeNull();
   });
 
   it('the root row shows the spaced letters and how many times the root appears', async () => {

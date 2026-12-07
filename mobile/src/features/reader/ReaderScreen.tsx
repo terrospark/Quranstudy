@@ -588,6 +588,20 @@ export function ReaderScreen({ chapter, initialVerse, initialPage, initialPrint 
             </Text>
           </Pressable>
         ))}
+        {canTajweed && tajweed ? (
+          <Pressable
+            testID="study-tajweed-key"
+            accessibilityRole="button"
+            accessibilityLabel={copy.tajweedLegendTitle}
+            onPress={() => {
+              void haptics.select();
+              router.push('/reader/tajweed' as never);
+            }}
+            style={[styles.studyChip, { backgroundColor: chipBg, borderColor: border }]}
+          >
+            <Text style={[styles.studyChipText, { color: chipInk }]}>{copy.tajweedLegendTitle}</Text>
+          </Pressable>
+        ) : null}
       </ScrollView>
     );
   }, [script, readerStyle, j.outline, j.surface, j.accent, j.ink, readerColors.text, showWordMeanings, showKnownWords, showTransliteration, tajweed, recallMode, pronounceOnTap]);
