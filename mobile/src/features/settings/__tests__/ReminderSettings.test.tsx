@@ -4,6 +4,10 @@ import { ReminderSettingsPanel } from '../ReminderSettings';
 import { useReminderSettings, type ReminderRowModel } from '../../reminders/useReminderSettings';
 
 jest.mock('../../reminders/useReminderSettings');
+jest.mock('@react-native-async-storage/async-storage', () =>
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
+);
 
 const mocked = useReminderSettings as jest.MockedFunction<typeof useReminderSettings>;
 
@@ -161,5 +165,14 @@ describe('ReminderSettingsPanel', () => {
     expect(screen.getByLabelText('Loading')).toBeTruthy();
     expect(screen.queryByRole('switch')).toBeNull();
     expect(screen.queryByText('Sign in to get Daily Portion reminders')).toBeNull();
+  });
+
+  it('can bring the first-open reminders pop-up back', async () => {
+    const { useWelcome } = require('../../../state/welcome');
+    useWelcome.setState({ remindersAsked: true });
+    mocked.mockReturnValue(model());
+    await render(<ReminderSettingsPanel />);
+    await fireEvent.press(screen.getByText(copy.firstRunAgain));
+    expect(useWelcome.getState().remindersAsked).toBe(false);
   });
 });

@@ -8,6 +8,7 @@ import { haptics } from '../../haptics';
 import { SfSymbol } from '../../ui/native/Symbol';
 import { SettingsGroup, SettingsRow } from '../../ui/SettingsGroup';
 import { useReminderSettings, type AnchorOption, type ReminderRowModel } from '../reminders/useReminderSettings';
+import { useWelcome } from '../../state/welcome';
 
 /**
  * The "when" choice has 16 options (5 prayers x 3 delays, plus a set time), too many for a segmented pill or a chip
@@ -114,6 +115,20 @@ function ReminderRow({ row }: { row: ReminderRowModel }) {
   );
 }
 
+/** Brings the first-open reminders pop-up back the next time Today is shown. */
+function ShowFirstRunAgain() {
+  return (
+    <SettingsRow
+      icon={null}
+      label={copy.firstRunAgain}
+      onPress={() => {
+        void haptics.tick();
+        useWelcome.getState().setRemindersAsked(false);
+      }}
+    />
+  );
+}
+
 export function ReminderSettingsPanel() {
   const j = useJariya();
   const { available, permissionOff, rows, openSystemSettings } = useReminderSettings();
@@ -133,6 +148,7 @@ export function ReminderSettingsPanel() {
         <View style={styles.message}>
           <Text style={[styles.rowHint, { color: j.muted }]}>{copy.reminderGuest}</Text>
         </View>
+        <ShowFirstRunAgain />
       </SettingsGroup>
     );
   }
@@ -152,6 +168,7 @@ export function ReminderSettingsPanel() {
           </Pressable>
         </View>
       ) : null}
+      <ShowFirstRunAgain />
     </SettingsGroup>
   );
 }

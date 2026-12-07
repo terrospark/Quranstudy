@@ -29,10 +29,16 @@ import { GuestAccountCard, GuestNudgeCard } from '../../src/features/guest/Guest
 import { useIsGuest } from '../../src/state/auth';
 import { PrayerCard } from '../../src/features/prayer/PrayerCard';
 import { fetchedThisRun, useStartupMark } from '../../src/ui/startupTiming';
+import { FirstRunReminders } from '../../src/features/reminders/FirstRunReminders';
 
 /** SwiftUI on iOS (spec §4.6); the React Native screen everywhere else. */
 export default function Today() {
-  return swiftUIScreens() ? <TodaySwift /> : <TodayNative />;
+  return (
+    <>
+      {swiftUIScreens() ? <TodaySwift /> : <TodayNative />}
+      <FirstRunReminders />
+    </>
+  );
 }
 
 export function TodayNative() {

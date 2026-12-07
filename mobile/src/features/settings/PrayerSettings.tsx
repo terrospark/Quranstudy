@@ -48,7 +48,7 @@ function Choice({ label, children }: { label: string; children: React.ReactNode 
   );
 }
 
-function CityPicker({ visible, onClose, onSelect }: { visible: boolean; onClose: () => void; onSelect: (id: string) => void }) {
+export function CityPicker({ visible, onClose, onSelect }: { visible: boolean; onClose: () => void; onSelect: (id: string) => void }) {
   const j = useJariya();
   const [query, setQuery] = useState('');
   const cities = useMemo(
