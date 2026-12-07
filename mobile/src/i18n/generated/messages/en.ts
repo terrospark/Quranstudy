@@ -1343,7 +1343,15 @@ const messages: Record<string, string> = {
   "voiceAllow": "Allow microphone and speech recognition access in device settings to use voice commands.",
   "voiceNoEnglish": "This phone's offline English speech isn't installed. You can add it in the phone's speech settings.",
   "voiceFailed": "Speech recognition could not complete. Please try again.",
-  "voiceStartFailed": "Speech recognition could not start. Please try again."
+  "voiceStartFailed": "Speech recognition could not start. Please try again.",
+  "listenClose": "Close Listen",
+  "listenBeadsHint": "One bead for each ayah. Tap a bead to jump to it.",
+  "listenPrevious": "Previous ayah",
+  "listenNext": "Next ayah",
+  "listenRepeatValue": "Each ayah {n} times",
+  "listenSpeedValue": "Speed {rate}",
+  "listenSleepLeft": "Pauses in {n} min",
+  "listenWaiting": "Getting the recitation ready"
 };
 
 export default messages;

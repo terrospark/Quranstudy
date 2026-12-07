@@ -60,7 +60,7 @@ export function ReaderToolbar({ chapter, visibleVerse, collapsed, onExpand }: Pr
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={copy.listen}
-          onPress={() => router.push('/reader/playback')}
+          onPress={() => router.push('/reader/listen')}
           style={[styles.centre, { backgroundColor: j.buttonFill }]}
         >
           <Icon name="sound" color={j.buttonInk} size={20} />

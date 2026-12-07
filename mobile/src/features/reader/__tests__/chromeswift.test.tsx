@@ -206,7 +206,7 @@ describe('ReaderToolbarSwift', () => {
     expect(useReaderSettings.getState().showTranslation).toBe(false);
     expect(screen.getByRole('button', { name: 'Show translation' })).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: copy.listen }));
-    expect(router.push).toHaveBeenLastCalledWith('/reader/playback');
+    expect(router.push).toHaveBeenLastCalledWith('/reader/listen');
     await fireEvent.press(screen.getByRole('button', { name: 'Bookmark' }));
     expect(useReaderPosition.getState().lastReaderPath).toBe('/reader/7?verse=3');
     expect(haptics.tick).toHaveBeenCalled();

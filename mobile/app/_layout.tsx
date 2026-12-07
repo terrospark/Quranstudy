@@ -114,6 +114,7 @@ function Gate({ fontsReady }: { fontsReady: boolean }) {
         <Stack.Screen name="reader/ayah" options={{ ...sheet, sheetAllowedDetents: [0.85, 1] }} />
         <Stack.Screen name="reader/ayah-words" options={{ ...sheet, sheetAllowedDetents: [0.75, 1] }} />
         <Stack.Screen name="reader/settings" options={{ ...sheet, sheetAllowedDetents: [0.75, 1] }} />
+        <Stack.Screen name="reader/listen" options={{ presentation: 'modal' }} />
         <Stack.Screen name="reader/playback" options={{ ...sheet, sheetAllowedDetents: [0.75, 1] }} />
         <Stack.Screen name="reader/reciter" options={sheet} />
         <Stack.Screen name="reader/info" options={sheet} />

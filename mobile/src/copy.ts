@@ -455,6 +455,9 @@ const shaped = {
         ? t("currentlyOnVersePage", { surah, verse, page })
         : t("currentlyOnVerse", { surah, verse }),
   times: (n: number) => t("times", { n }),
+  listenRepeatValue: (n: number) => t("listenRepeatValue", { n }),
+  listenSpeedValue: (rate: string) => t("listenSpeedValue", { rate }),
+  listenSleepLeft: (n: number) => t("listenSleepLeft", { n }),
   repeatOf: (rep: number, total: number) => t("repeatOf", { rep, total }),
   repeatRingLabel: (ayah: number, rep: number, total: number) =>
     t("repeatRingLabel", { ayah, rep, total }),

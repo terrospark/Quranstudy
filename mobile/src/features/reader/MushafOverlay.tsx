@@ -151,7 +151,7 @@ export const MushafOverlay = memo(function MushafOverlay({
             hint={playbackSub ?? 'Speed and repeat'}
             ink={style.ink}
             muted={style.muted}
-            onPress={choose(() => router.push('/reader/playback'))}
+            onPress={choose(() => router.push('/reader/listen'))}
           />
           <View style={styles.markerBlock}>
             <View style={styles.markerHead}>

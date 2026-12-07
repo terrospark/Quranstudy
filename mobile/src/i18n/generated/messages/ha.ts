@@ -1343,7 +1343,15 @@ const messages: Record<string, string> = {
   "voiceAllow": "Ba da izinin makirufo da gane magana a saitunan waya domin amfani da umarnin murya.",
   "voiceNoEnglish": "Ba a saka maganar Turanci ta offline a wannan wayar ba. Za ka iya ƙara ta a saitunan magana na wayar.",
   "voiceFailed": "Gane magana bai kammala ba. Sake gwadawa.",
-  "voiceStartFailed": "Gane magana bai fara ba. Sake gwadawa."
+  "voiceStartFailed": "Gane magana bai fara ba. Sake gwadawa.",
+  "listenClose": "Rufe Saurare",
+  "listenBeadsHint": "Ƙwaya ɗaya ga kowace aya. Taɓa ƙwaya don zuwa gare ta.",
+  "listenPrevious": "Ayar da ta gabata",
+  "listenNext": "Aya ta gaba",
+  "listenRepeatValue": "Kowace aya sau {n}",
+  "listenSpeedValue": "Sauri {rate}",
+  "listenSleepLeft": "Zai tsaya bayan minti {n}",
+  "listenWaiting": "Ana shirya karatun"
 };
 
 export default messages;

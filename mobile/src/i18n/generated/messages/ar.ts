@@ -1343,7 +1343,15 @@ const messages: Record<string, string> = {
   "voiceAllow": "اسمح بالوصول إلى الميكروفون والتعرّف على الكلام من إعدادات الجهاز لاستخدام الأوامر الصوتية.",
   "voiceNoEnglish": "حزمة الكلام الإنجليزية دون اتصال غير مثبّتة على هذا الهاتف. يمكنك إضافتها من إعدادات الكلام في الهاتف.",
   "voiceFailed": "تعذّر إكمال التعرّف على الكلام. حاول مرة أخرى.",
-  "voiceStartFailed": "تعذّر بدء التعرّف على الكلام. حاول مرة أخرى."
+  "voiceStartFailed": "تعذّر بدء التعرّف على الكلام. حاول مرة أخرى.",
+  "listenClose": "إغلاق الاستماع",
+  "listenBeadsHint": "خرزة لكل آية. اضغط على خرزة للانتقال إليها.",
+  "listenPrevious": "الآية السابقة",
+  "listenNext": "الآية التالية",
+  "listenRepeatValue": "كل آية {n} مرات",
+  "listenSpeedValue": "السرعة {rate}",
+  "listenSleepLeft": "يتوقف بعد {n} دقيقة",
+  "listenWaiting": "جارٍ تجهيز التلاوة"
 };
 
 export default messages;

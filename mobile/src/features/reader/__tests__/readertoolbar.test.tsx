@@ -89,7 +89,7 @@ describe('ReaderToolbar', () => {
   it('the centre button opens the playback sheet, settings the settings sheet', async () => {
     await render(wrap(<ReaderToolbar chapter={7} visibleVerse={() => null} />));
     await fireEvent.press(screen.getByRole('button', { name: copy.listen }));
-    expect(router.push).toHaveBeenLastCalledWith('/reader/playback');
+    expect(router.push).toHaveBeenLastCalledWith('/reader/listen');
     await fireEvent.press(screen.getByRole('button', { name: 'Reader settings' }));
     expect(router.push).toHaveBeenLastCalledWith('/reader/settings');
   });
@@ -123,11 +123,11 @@ describe('ReaderToolbar', () => {
 });
 
 describe('translated reader controls', () => {
-  it("the toolbar's centre button reads Listen and opens /reader/playback", async () => {
+  it("the toolbar's centre button reads Listen and opens /reader/listen", async () => {
     await render(wrap(<ReaderToolbar chapter={7} visibleVerse={() => null} />));
     expect(screen.getByText(copy.listen)).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: copy.listen }));
-    expect(router.push).toHaveBeenCalledWith('/reader/playback');
+    expect(router.push).toHaveBeenCalledWith('/reader/listen');
   });
 
   it('no hard-coded English labels remain in the toolbar', async () => {
