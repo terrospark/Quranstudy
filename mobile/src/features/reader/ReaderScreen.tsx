@@ -549,9 +549,9 @@ export function ReaderScreen({ chapter, initialVerse, initialPage, initialPrint 
     const activeBorder = withAlpha(j.accent, 0.45);
     const chipInk = readerStyle === 'classic' ? j.ink : readerColors.text;
     const chips: { key: string; label: string; active: boolean; disabled?: boolean; onPress: () => void }[] = [
-      { key: 'meanings', label: 'Meanings', active: showWordMeanings, onPress: () => settings.setShowWordMeanings(!showWordMeanings) },
+      { key: 'meanings', label: copy.wordLineMeaning, active: showWordMeanings, onPress: () => settings.setWordLine(showWordMeanings ? 'arabic' : 'meaning') },
       { key: 'known', label: 'Known Words', active: showKnownWords, onPress: () => settings.setShowKnownWords(!showKnownWords) },
-      { key: 'translit', label: 'Translit', active: showTransliteration, onPress: () => settings.setShowTransliteration(!showTransliteration) },
+      { key: 'translit', label: copy.wordLineTranslit, active: showTransliteration && !showWordMeanings, onPress: () => settings.setWordLine(showTransliteration && !showWordMeanings ? 'arabic' : 'translit') },
       { key: 'tajweed', label: 'Tajweed', active: canTajweed && tajweed, disabled: !canTajweed, onPress: () => settings.setTajweed(!tajweed) },
       { key: 'recall', label: 'Recall', active: recallMode, onPress: () => settings.setRecallMode(!recallMode) },
       { key: 'pronounce', label: 'Tap-to-Hear', active: pronounceOnTap, onPress: () => settings.setPronounceOnTap(!pronounceOnTap) },

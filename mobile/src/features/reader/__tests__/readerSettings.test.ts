@@ -222,4 +222,18 @@ describe('one reciter per reading mode', () => {
     }) as Record<string, unknown>;
     expect(kept).toMatchObject({ showTransliteration: true, showKnownWords: false, recallMode: true, pronounceOnTap: true, dimWhilePlaying: true });
   });
+
+  it('the word line is one choice of three, and meaning wins when an older save has both on', () => {
+    const { wordLineOf } = require('../readerSettings');
+    const set = useReaderSettings.getState().setWordLine;
+    set('translit');
+    expect(useReaderSettings.getState()).toMatchObject({ showWordMeanings: false, showTransliteration: true });
+    expect(wordLineOf(useReaderSettings.getState())).toBe('translit');
+    set('arabic');
+    expect(useReaderSettings.getState()).toMatchObject({ showWordMeanings: false, showTransliteration: false });
+    expect(wordLineOf(useReaderSettings.getState())).toBe('arabic');
+    set('meaning');
+    expect(wordLineOf(useReaderSettings.getState())).toBe('meaning');
+    expect(wordLineOf({ showWordMeanings: true, showTransliteration: true })).toBe('meaning');
+  });
 });

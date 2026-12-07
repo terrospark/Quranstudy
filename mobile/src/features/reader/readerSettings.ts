@@ -22,6 +22,14 @@ export type HighlightStyle = 'box' | 'glow';
 export const GLOW_COLOURS = ['accent', 'gold', 'emerald', 'sky', 'rose', 'violet'] as const;
 export type GlowColour = (typeof GLOW_COLOURS)[number];
 
+export type WordLine = 'meaning' | 'translit' | 'arabic';
+
+/** What sits under each word. Meaning wins if an older save has both lines on. */
+export function wordLineOf(s: { showWordMeanings: boolean; showTransliteration: boolean }): WordLine {
+  if (s.showWordMeanings) return 'meaning';
+  return s.showTransliteration ? 'translit' : 'arabic';
+}
+
 export interface ReaderSettings {
   fontScale: number;
   script: Script;
@@ -63,6 +71,8 @@ export interface ReaderSettings {
   setShowTranslation: (show: boolean) => void;
   setShowWordMeanings: (show: boolean) => void;
   setShowTransliteration: (show: boolean) => void;
+  /** One choice for the line under each word: its meaning, its sound, or nothing. */
+  setWordLine: (line: WordLine) => void;
   setShowKnownWords: (show: boolean) => void;
   setRecallMode: (enabled: boolean) => void;
   setPronounceOnTap: (enabled: boolean) => void;
@@ -244,6 +254,7 @@ export const useReaderSettings = create<ReaderSettings>()(
       setShowTranslation: (showTranslation) => set({ showTranslation }),
       setShowWordMeanings: (showWordMeanings) => set({ showWordMeanings }),
       setShowTransliteration: (showTransliteration) => set({ showTransliteration }),
+      setWordLine: (line) => set({ showWordMeanings: line === 'meaning', showTransliteration: line === 'translit' }),
       setShowKnownWords: (showKnownWords) => set({ showKnownWords }),
       setRecallMode: (recallMode) => set({ recallMode }),
       setPronounceOnTap: (pronounceOnTap) => set({ pronounceOnTap }),

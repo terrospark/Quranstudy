@@ -30,6 +30,7 @@ import {
   GLOW_COLOURS,
   hasCustomReaderVisualSettings,
   useReaderSettings,
+  wordLineOf,
 } from './readerSettings';
 import { READER_TRANSLATIONS } from './translations';
 import { sheet } from './sheetStyles';
@@ -104,8 +105,7 @@ export function ReaderSettingsSheet() {
     setTranslationScale,
     setScript,
     setShowTranslation,
-    setShowWordMeanings,
-    setShowTransliteration,
+    setWordLine,
     setTajweed,
     setReaderStyle,
     setTranslation,
@@ -656,8 +656,18 @@ export function ReaderSettingsSheet() {
         )}
         <View style={[styles.divider, { backgroundColor: j.glassEdge }]} />
         {switchRow(copy.showTranslation, showTranslation, setShowTranslation)}
-        {switchRow(copy.readerWordMeanings, showWordMeanings, setShowWordMeanings)}
-        {switchRow('Transliteration', showTransliteration, setShowTransliteration)}
+        <View style={[sheet.row, styles.wordLineRow, { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: j.glassEdge }]}>
+          <SegmentedControl
+            label={copy.wordLine}
+            options={[
+              { value: 'meaning', label: copy.wordLineMeaning },
+              { value: 'translit', label: copy.wordLineTranslit },
+              { value: 'arabic', label: copy.wordLineArabic },
+            ]}
+            value={wordLineOf({ showWordMeanings, showTransliteration })}
+            onChange={setWordLine}
+          />
+        </View>
         {switchRow(copy.dimWhilePlaying, dimWhilePlaying, setDimWhilePlaying, true)}
       </View>
 
@@ -846,6 +856,7 @@ function TranslationRow({
 }
 
 const styles = StyleSheet.create({
+  wordLineRow: { flexDirection: 'column', alignItems: 'stretch', paddingVertical: 10 },
   switchHint: { fontFamily: font.ui, fontSize: 13, lineHeight: 18, marginTop: -4, marginBottom: 8 },
   titleRow: {
     flexDirection: 'row',

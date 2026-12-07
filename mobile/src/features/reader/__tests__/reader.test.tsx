@@ -1158,8 +1158,10 @@ describe('reader settings sheet', () => {
     expect(useReaderSettings.getState().showTranslation).toBe(false);
     await fireEvent.press(screen.getByRole('button', { name: 'Larger translation text' }));
     expect(useReaderSettings.getState().translationScale).toBeCloseTo(1.1);
-    await fireEvent(screen.getByRole('switch', { name: 'Word meanings' }), 'valueChange', false);
-    expect(useReaderSettings.getState().showWordMeanings).toBe(false);
+    await fireEvent.press(screen.getByRole('radio', { name: copy.wordLineTranslit }));
+    expect(useReaderSettings.getState()).toMatchObject({ showWordMeanings: false, showTransliteration: true });
+    await fireEvent.press(screen.getByRole('radio', { name: copy.wordLineArabic }));
+    expect(useReaderSettings.getState()).toMatchObject({ showWordMeanings: false, showTransliteration: false });
   });
 
   it('selects a translation and page style from their radio rows', async () => {
