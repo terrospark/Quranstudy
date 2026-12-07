@@ -1,8 +1,13 @@
 import { describe, expect, it, vi } from 'vitest';
 import Fastify from 'fastify';
+import { z } from 'zod';
 import sensible from '@fastify/sensible';
 import { loadQuranLessons } from '../src/quranLessons/curriculum.js';
-import { quranLessonsLearnerRoutes, quranLessonsPublicRoutes } from '../src/quranLessons/routes.js';
+import {
+  lessonReviewRequestId,
+  quranLessonsLearnerRoutes,
+  quranLessonsPublicRoutes,
+} from '../src/quranLessons/routes.js';
 
 describe('quranLessons routes & Stage 1 curriculum', () => {
   it('GET /quran-lessons returns all 4 stages (11 lessons up to 85% coverage) with valid Teach, Practice, and Apply', async () => {
@@ -93,5 +98,18 @@ describe('quranLessons routes & Stage 1 curriculum', () => {
     expect(res.json().unlockedAyahs[0]).toMatchObject({ verseKey: '1:1', chapter: 1, verse: 1 });
     expect(res.json().surahComprehension).toHaveLength(6);
     expect(res.json().surahComprehension[0]).toMatchObject({ chapter: 1, name: 'Al-Fātiḥah' });
+  });
+
+  it('gives each lesson item a stable uuid for the review log, whose request_id column is a uuid', () => {
+    const a = lessonReviewRequestId('stage1-lesson-1', 'particle-bi');
+    expect(z.uuid().safeParse(a).success).toBe(true);
+    expect(lessonReviewRequestId('stage1-lesson-1', 'particle-bi')).toBe(a);
+    expect(lessonReviewRequestId('stage1-lesson-1', 'particle-li')).not.toBe(a);
+    expect(lessonReviewRequestId('stage1-lesson-2', 'particle-bi')).not.toBe(a);
+    for (const lesson of loadQuranLessons().lessons) {
+      for (const itemId of lesson.grammarItemIds) {
+        expect(z.uuid().safeParse(lessonReviewRequestId(lesson.id, itemId)).success).toBe(true);
+      }
+    }
   });
 });

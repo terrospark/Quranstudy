@@ -24,6 +24,7 @@ import { createCorpusItemSource } from './grammar/corpusItems.js';
 import { createGrammarCatalog, grammarPublicRoutes } from './grammar/routes.js';
 import { loadQuranLessons } from './quranLessons/curriculum.js';
 import { quranLessonsLearnerRoutes, quranLessonsPublicRoutes } from './quranLessons/routes.js';
+import { batchRoutes, internalKey } from './batch/routes.js';
 
 export interface AppDeps {
   config: Config;
@@ -49,6 +50,7 @@ export interface AppDeps {
 
 export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   const { config } = deps;
+  const internal = internalKey();
   const app = Fastify({
     logger:
       config.NODE_ENV === 'test'
@@ -56,7 +58,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
         : {
             level: config.LOG_LEVEL,
             // Never log request bodies, auth headers or query strings that could carry tokens.
-            redact: ['req.headers.authorization', 'req.headers.cookie'],
+            redact: ['req.headers.authorization', 'req.headers.cookie', 'req.headers["x-jariya-internal"]'],
           },
   });
 
@@ -85,7 +87,8 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   await app.register(rateLimit, {
     max: config.RATE_LIMIT_PER_MINUTE,
     timeWindow: '1 minute',
-    allowList: (req) => isCachedRead(req),
+    // A batch is counted once; the reads it makes for the caller are not counted again.
+    allowList: (req) => isCachedRead(req) || internal.isInternal(req),
   });
   const cachedReadLimit = { max: config.RATE_LIMIT_PER_MINUTE * 5, timeWindow: '1 minute' };
 
@@ -216,6 +219,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
           curriculum: quranLessons,
           grammar,
         });
+        await batchRoutes(scope, internal);
       },
       { prefix: '/v1' },
     );
