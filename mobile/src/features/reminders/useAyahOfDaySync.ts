@@ -24,6 +24,11 @@ export function useAyahOfDaySync() {
   const enabled = useAyahOfDay((s) => s.enabled);
   const isChildDevice = useIsChildDevice();
   const on = enabled && !isChildDevice;
+  const prayer = useAyahOfDay((s) => s.prayer);
+  const after = useAyahOfDay((s) => s.after);
+  const chosenDays = useAyahOfDay((s) => s.days);
+  const hideOnLock = useAyahOfDay((s) => s.hideOnLock);
+  const showRef = useAyahOfDay((s) => s.showRef);
   const chapter = chapterFromPath(useReaderPosition((s) => s.lastReaderPath));
   const translationId = useReaderSettings((s) => s.translationId);
   const verses = useVerses(on ? chapter : 0, translationId);
@@ -40,10 +45,11 @@ export function useAyahOfDaySync() {
   }, []);
 
   const ready = !!verses.data && !!surahName;
-  const key = JSON.stringify([on, ready, chapter, translationId, scheduleSettings, language, foregrounds]);
-  const latest = useRef({ on, ready, verses: verses.data, surahName, scheduleSettings });
+  const key = JSON.stringify([on, ready, chapter, translationId, scheduleSettings, language, foregrounds, prayer, after, chosenDays, hideOnLock, showRef]);
+  const options = { prayer, after, days: chosenDays, hideOnLock, showRef };
+  const latest = useRef({ on, ready, verses: verses.data, surahName, scheduleSettings, options });
   useEffect(() => {
-    latest.current = { on, ready, verses: verses.data, surahName, scheduleSettings };
+    latest.current = { on, ready, verses: verses.data, surahName, scheduleSettings, options };
   });
 
   useEffect(() => {
@@ -66,6 +72,7 @@ export function useAyahOfDaySync() {
       verses: cur.verses,
       surahName: cur.surahName,
       meaningOf: (v) => translationForDisplay(v.translations[0]?.text ?? ''),
+      options: cur.options,
     })).catch(logFailure);
   }, [key]);
 }

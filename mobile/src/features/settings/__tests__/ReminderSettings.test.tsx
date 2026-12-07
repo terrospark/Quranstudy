@@ -1,5 +1,5 @@
 import { copy } from '../../../copy';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { ReminderSettingsPanel } from '../ReminderSettings';
 import { useReminderSettings, type ReminderRowModel } from '../../reminders/useReminderSettings';
 
@@ -192,5 +192,24 @@ describe('ReminderSettingsPanel', () => {
     await fireEvent(toggle(), 'valueChange', true);
     await waitFor(() => expect(useAyahOfDay.getState().enabled).toBe(true));
     ask.mockRestore();
+  });
+
+  it('switched on, Ayah of the day offers the prayer, the delay, the days and lock-screen privacy', async () => {
+    const { useAyahOfDay, AYAH_OF_DAY_DEFAULTS } = require('../../reminders/ayahOfDay');
+    useAyahOfDay.setState({ ...AYAH_OF_DAY_DEFAULTS, enabled: false });
+    await render(<ReminderSettingsPanel />);
+    expect(screen.queryByTestId('ayah-of-day-options')).toBeNull();
+    await act(async () => useAyahOfDay.setState({ enabled: true }));
+    expect(screen.getByTestId('ayah-of-day-options')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('ayah-of-day-prayer-Maghrib'));
+    await fireEvent.press(screen.getByTestId('ayah-of-day-after-30'));
+    await fireEvent.press(screen.getByTestId('ayah-of-day-day-5'));
+    expect(useAyahOfDay.getState()).toMatchObject({ prayer: 'Maghrib', after: 30 });
+    expect(useAyahOfDay.getState().days[5]).toBe(false);
+    expect(screen.getByTestId('ayah-of-day-ref')).toBeTruthy();
+    await fireEvent(screen.getByTestId('ayah-of-day-hide'), 'valueChange', true);
+    expect(useAyahOfDay.getState().hideOnLock).toBe(true);
+    expect(screen.queryByTestId('ayah-of-day-ref')).toBeNull();
+    useAyahOfDay.setState({ ...AYAH_OF_DAY_DEFAULTS, enabled: false });
   });
 });

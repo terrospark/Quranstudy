@@ -9,7 +9,7 @@ import { SfSymbol } from '../../ui/native/Symbol';
 import { SettingsGroup, SettingsRow } from '../../ui/SettingsGroup';
 import { useReminderSettings, type AnchorOption, type ReminderRowModel } from '../reminders/useReminderSettings';
 import { useWelcome } from '../../state/welcome';
-import { useAyahOfDay } from '../reminders/ayahOfDay';
+import { AYAH_OF_DAY_AFTER, AYAH_OF_DAY_PRAYERS, useAyahOfDay } from '../reminders/ayahOfDay';
 import { ensureNotificationPermission } from '../../notifications/permission';
 
 /**
@@ -136,24 +136,93 @@ function AyahOfDayRow() {
   const j = useJariya();
   const enabled = useAyahOfDay((s) => s.enabled);
   const setEnabled = useAyahOfDay((s) => s.setEnabled);
+  const prayer = useAyahOfDay((s) => s.prayer);
+  const after = useAyahOfDay((s) => s.after);
+  const days = useAyahOfDay((s) => s.days);
+  const hideOnLock = useAyahOfDay((s) => s.hideOnLock);
+  const showRef = useAyahOfDay((s) => s.showRef);
+  const setOptions = useAyahOfDay((s) => s.setOptions);
+  const toggleDay = useAyahOfDay((s) => s.toggleDay);
   const onChange = async (next: boolean) => {
     void haptics.tick();
     if (next && !(await ensureNotificationPermission({ ask: true }))) return;
     setEnabled(next);
   };
+  const noDays = !days.some(Boolean);
+  const chip = (key: string, label: string, selected: boolean, onPress: () => void, role: 'radio' | 'checkbox') => (
+    <Pressable
+      key={key}
+      testID={`ayah-of-day-${key}`}
+      accessibilityRole={role}
+      accessibilityLabel={label}
+      accessibilityState={role === 'radio' ? { selected } : { checked: selected }}
+      onPress={() => {
+        void haptics.tick();
+        onPress();
+      }}
+      style={[styles.chip, { borderColor: selected ? j.accent : j.cardBorder, backgroundColor: selected ? `${j.accent}24` : 'transparent' }]}
+    >
+      <Text style={[styles.chipText, { color: selected ? j.accent : j.ink }]}>{label}</Text>
+    </Pressable>
+  );
   return (
-    <View style={styles.switchRow}>
-      <View style={styles.switchText}>
-        <Text style={[styles.rowLabel, { color: j.ink }]}>{copy.ayahOfDayTitle}</Text>
-        <Text style={[styles.rowHint, { color: j.muted }]}>{copy.ayahOfDayHint}</Text>
+    <>
+      <View style={styles.switchRow}>
+        <View style={styles.switchText}>
+          <Text style={[styles.rowLabel, { color: j.ink }]}>{copy.ayahOfDayTitle}</Text>
+          <Text style={[styles.rowHint, { color: j.muted }]}>
+            {enabled ? (noDays ? copy.ayahOfDayNoDays : copy.reminderAfterPrayer(after, copy[`prayer${prayer}` as const])) : copy.ayahOfDayHint}
+          </Text>
+        </View>
+        <Switch
+          testID="ayah-of-day-switch"
+          accessibilityLabel={copy.ayahOfDayTitle}
+          value={enabled}
+          onValueChange={(next) => void onChange(next)}
+        />
       </View>
-      <Switch
-        testID="ayah-of-day-switch"
-        accessibilityLabel={copy.ayahOfDayTitle}
-        value={enabled}
-        onValueChange={(next) => void onChange(next)}
-      />
-    </View>
+      {enabled ? (
+        <View testID="ayah-of-day-options" style={styles.ayahOptions}>
+          <Text style={[styles.rowHint, { color: j.muted }]}>{copy.ayahOfDayPrayer}</Text>
+          <View accessibilityRole="radiogroup" accessibilityLabel={copy.ayahOfDayPrayer} style={styles.chips}>
+            {AYAH_OF_DAY_PRAYERS.map((p) => chip(`prayer-${p}`, copy[`prayer${p}` as const], p === prayer, () => setOptions({ prayer: p }), 'radio'))}
+          </View>
+          <Text style={[styles.rowHint, { color: j.muted }]}>{copy.ayahOfDayAfter}</Text>
+          <View accessibilityRole="radiogroup" accessibilityLabel={copy.ayahOfDayAfter} style={styles.chips}>
+            {AYAH_OF_DAY_AFTER.map((m) => chip(`after-${m}`, m === 0 ? copy.ayahOfDayAtPrayer : copy.ayahOfDayMinutes(m), m === after, () => setOptions({ after: m }), 'radio'))}
+          </View>
+          <Text style={[styles.rowHint, { color: j.muted }]}>{copy.ayahOfDayDays}</Text>
+          <View style={styles.chips}>
+            {days.map((on, d) => chip(`day-${d}`, copy.weekdayShort(d), on, () => toggleDay(d), 'checkbox'))}
+          </View>
+          <View style={styles.optionSwitch}>
+            <View style={styles.switchText}>
+              <Text style={[styles.rowLabel, { color: j.ink }]}>{copy.ayahOfDayHide}</Text>
+              <Text style={[styles.rowHint, { color: j.muted }]}>{copy.ayahOfDayHideHint}</Text>
+            </View>
+            <Switch
+              testID="ayah-of-day-hide"
+              accessibilityLabel={copy.ayahOfDayHide}
+              value={hideOnLock}
+              onValueChange={(next) => setOptions({ hideOnLock: next })}
+            />
+          </View>
+          {hideOnLock ? null : (
+            <View style={styles.optionSwitch}>
+              <View style={styles.switchText}>
+                <Text style={[styles.rowLabel, { color: j.ink }]}>{copy.ayahOfDayShowRef}</Text>
+              </View>
+              <Switch
+                testID="ayah-of-day-ref"
+                accessibilityLabel={copy.ayahOfDayShowRef}
+                value={showRef}
+                onValueChange={(next) => setOptions({ showRef: next })}
+              />
+            </View>
+          )}
+        </View>
+      ) : null}
+    </>
   );
 }
 
@@ -220,6 +289,11 @@ const styles = StyleSheet.create({
   time: { fontFamily: 'Inter-SemiBold', fontSize: 20, minWidth: 72, textAlign: 'center' },
   message: { minHeight: 58, paddingHorizontal: 16, paddingVertical: 12, justifyContent: 'center' },
   note: { gap: 8, paddingHorizontal: 16, paddingVertical: 12 },
+  ayahOptions: { gap: 8, paddingHorizontal: 16, paddingBottom: 12 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  chip: { minHeight: 44, minWidth: 44, paddingHorizontal: 12, borderRadius: 22, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  chipText: { fontFamily: 'Inter-SemiBold', fontSize: 13 },
+  optionSwitch: { minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 14 },
   openSettings: { alignSelf: 'flex-start', minHeight: 44, paddingHorizontal: 16, borderWidth: 1, borderRadius: 999, justifyContent: 'center' },
   openSettingsText: { fontFamily: 'Inter-Medium', fontSize: 15 },
 });
