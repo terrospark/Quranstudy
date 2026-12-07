@@ -219,6 +219,38 @@ export function bannerPlace(revelationPlace: string | undefined): BannerPlace {
   return place === 'makkah' || place === 'madinah' ? place : null;
 }
 
+/**
+ * The small picture that says where a surah was revealed: a dome for Madinah, a cube with its
+ * band for Makkah. The same two shapes the Mushaf banner carries, for use beside text.
+ */
+export function PlaceMark({ place, color, band, size = 14 }: { place: BannerPlace; color: string; band: string; size?: number }) {
+  if (!place) return null;
+  return (
+    <Svg
+      testID={`place-mark-${place}`}
+      width={size}
+      height={size}
+      viewBox="-10 -12 20 22"
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+    >
+      {place === 'madinah' ? (
+        <>
+          <Path d="M-7 5.5C-7 -1 -3.5 -4 0 -6.5C3.5 -4 7 -1 7 5.5Z" fill={color} />
+          <Rect x={-8} y={6.5} width={16} height={2.2} rx={0.6} fill={color} />
+          <Path d="M0 -10.5v3.4" stroke={color} strokeWidth={1.2} strokeLinecap="round" />
+          <Circle cx={0} cy={-10.6} r={1.1} fill={color} />
+        </>
+      ) : (
+        <G transform="translate(0 -1)">
+          <Rect x={-7} y={-7.5} width={14} height={15} rx={1} fill={color} />
+          <Rect x={-7} y={-3.6} width={14} height={2.2} fill={band} />
+        </G>
+      )}
+    </Svg>
+  );
+}
+
 const DIAMONDS: readonly [number, number][] = [[42, 0.9], [56, 0.7], [70, 0.5], [84, 0.32]];
 const STAR_POINTS = Array.from({ length: 16 }, (_, k) => {
   const r = k % 2 === 0 ? 7.6 : 5.5;

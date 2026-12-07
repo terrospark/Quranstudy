@@ -41,6 +41,17 @@ describe('SurahHeader', () => {
     expect(router.push).toHaveBeenCalledWith('/reader/map');
   });
 
+  it('draws a cube beside a surah revealed in Makkah', async () => {
+    await render(<SurahHeader chapter={araf} chapterId={7} showBismillah fontScale={1} />);
+    expect(screen.getByTestId('place-mark-makkah', { includeHiddenElements: true })).toBeTruthy();
+    expect(screen.queryByTestId('place-mark-madinah', { includeHiddenElements: true })).toBeNull();
+  });
+
+  it('draws a dome beside a surah revealed in Madinah', async () => {
+    await render(<SurahHeader chapter={{ ...araf, revelationPlace: 'madinah' }} chapterId={7} showBismillah fontScale={1} />);
+    expect(screen.getByTestId('place-mark-madinah', { includeHiddenElements: true })).toBeTruthy();
+  });
+
   it('leaves the basmala out when the surah has none above it', async () => {
     await render(<SurahHeader chapter={araf} chapterId={7} showBismillah={false} fontScale={1} />);
     expect(screen.queryByText('بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ')).toBeNull();

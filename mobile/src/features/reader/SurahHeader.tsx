@@ -10,6 +10,7 @@ import { Icon } from '../../ui/icons';
 import { wordGeometry } from './geometry';
 import { arabicFace, mushafFace } from './script';
 import { getMushafStyle } from './mushafStyles';
+import { bannerPlace, PlaceMark } from './SurahBanner';
 import { useReaderSettings, type Script } from './readerSettings';
 import { MAX_FONT_SCALE } from '../../theme/type';
 
@@ -158,13 +159,16 @@ export function SurahHeader({ chapter, chapterId, showBismillah, fontScale, scri
                   >
                     {chapter.nameSimple}
                   </Text>
-                  <Text
-                    accessibilityElementsHidden
-                    numberOfLines={1}
-                    style={[styles.metaSubtitle, { color: j.muted }]}
-                  >
-                    {`${chapter.translatedName}${placeLabel ? ` · ${placeLabel}` : ''} · ${chapter.versesCount} Ayahs`}
-                  </Text>
+                  <View style={styles.metaRow}>
+                    <PlaceMark place={bannerPlace(chapter.revelationPlace)} color={accentColor} band={frameColor} />
+                    <Text
+                      accessibilityElementsHidden
+                      numberOfLines={1}
+                      style={[styles.metaSubtitle, { color: j.muted }]}
+                    >
+                      {`${chapter.translatedName}${placeLabel ? ` · ${placeLabel}` : ''} · ${chapter.versesCount} Ayahs`}
+                    </Text>
+                  </View>
                 </>
               )}
               {!readingMode && !compact && (
@@ -328,6 +332,7 @@ const styles = StyleSheet.create({
   compactName: { fontSize: 23, lineHeight: 33 },
   englishTitle: { fontFamily: 'Fraunces-SemiBold', fontSize: 16, lineHeight: 20, textAlign: 'center', marginTop: 1 },
   metaSubtitle: { fontFamily: 'Inter-Medium', fontSize: 12, letterSpacing: 0.2, textAlign: 'center' },
+  metaRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 },
   quickPillRow: {
     flexDirection: 'row',
     alignItems: 'center',
