@@ -5,6 +5,7 @@ import { useJariya } from '../../theme/theme';
 import { MAX_FONT_SCALE } from '../../theme/type';
 import { arabicA11y } from '../../ui/a11y';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
+import { quranLtr } from '../../ui/quranDirection';
 
 interface StepSource {
   phase: 'teach' | 'practice' | 'apply';
@@ -90,7 +91,7 @@ export function LessonAyahWords({
 const styles = StyleSheet.create({
   track: { height: 4, borderRadius: 2, overflow: 'hidden', marginHorizontal: 20, marginBottom: 8 },
   fill: { height: 4, borderRadius: 2 },
-  words: { flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8, justifyContent: 'center' },
+  words: { ...quranLtr, flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8, justifyContent: 'center' },
   word: { borderRadius: 12, paddingHorizontal: 12, paddingVertical: 4, minHeight: 48, minWidth: 48, alignItems: 'center', justifyContent: 'center' },
   wordArabic: { fontFamily: 'AmiriQuran', fontSize: 28, lineHeight: arabicLineHeight(28), writingDirection: 'rtl' },
 });

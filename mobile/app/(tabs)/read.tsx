@@ -239,7 +239,13 @@ function SurahGroups({ chapters, juzs, reads }: { chapters: Chapter[]; juzs: Juz
                   </Text>
                 ) : null}
               </View>
-              <Text style={[styles.chevron, { color: j.soft }]}>{isCollapsed ? '›' : '⌄'}</Text>
+              {isCollapsed ? (
+                <View style={styles.chevronIcon}>
+                  <Icon name="chevron" color={j.soft} size={16} />
+                </View>
+              ) : (
+                <Text style={[styles.chevron, { color: j.soft }]}>⌄</Text>
+              )}
             </Pressable>
             {!isCollapsed && (
               <Glass radius={24} style={styles.groupCard} testID={`surah-group-${group.juz}`}>
@@ -353,6 +359,7 @@ const styles = StyleSheet.create({
   groupProgress: { fontFamily: 'Inter-Medium', fontSize: 12.5 },
   groupTitle: { fontFamily: 'Inter-SemiBold', fontSize: 17 },
   chevron: { fontFamily: 'Inter-Medium', fontSize: 22, paddingHorizontal: 8 },
+  chevronIcon: { paddingHorizontal: 8 },
   groupCard: { overflow: 'hidden' },
   divider: { height: StyleSheet.hairlineWidth, marginStart: 72 },
   surahRow: { minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 12 },

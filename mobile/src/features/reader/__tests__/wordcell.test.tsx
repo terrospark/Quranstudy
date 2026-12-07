@@ -1,11 +1,18 @@
 import { PixelRatio, StyleSheet, Text } from 'react-native';
-import { act, render, screen } from '@testing-library/react-native';
+import { act, render, renderHook, screen, within } from '@testing-library/react-native';
+import { copy } from '../../../copy';
 import type { Verse } from '../../../api/types';
 import { usePlayer } from '../../../audio/player';
 import { measureAndReport } from '../follow';
 import { wordGeometry } from '../geometry';
 import { VerseTile } from '../VerseTile';
 import { READER_VISUAL_DEFAULTS, useReaderSettings } from '../readerSettings';
+import { blend, contrast, withAlpha } from '../../../theme/contrast';
+import { statusInk } from '../../../theme/status';
+import { useJariya } from '../../../theme/theme';
+import { useBookmarks } from '../../../state/bookmarks';
+import { TAFSIR_READING_STYLES, readingStyleColors } from '../../../theme/readingStyles';
+import { palette } from '../../../theme/palettes';
 
 jest.mock('../follow', () => ({ ...jest.requireActual('../follow'), measureAndReport: jest.fn() }));
 jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
@@ -23,6 +30,9 @@ jest.mock('@react-native-async-storage/async-storage', () =>
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
 );
+
+// The fill wordPaint.ts gives a known word's cell.
+const KNOWN_TINT = 'rgba(16, 163, 107, 0.08)';
 
 const word = (position: number) => ({
   position,
@@ -49,7 +59,23 @@ describe('word cell geometry (the iPhone overlap fix)', () => {
     expect(plain.borderWidth).toBeGreaterThan(0);
     expect(plain.borderColor).toBeTruthy();
     expect(known.borderWidth).toBeGreaterThan(0);
-    expect(known.borderColor).toBe('rgba(16, 163, 107, 0.32)');
+    expect(known.borderColor).toMatch(/^rgba\(\d+,\d+,\d+,0\.32\)$/);
+    expect(known.borderColor).not.toBe(plain.borderColor);
+  });
+
+  it.each(TAFSIR_READING_STYLES)('the known-word count reads on the %s page', async (readerStyle) => {
+    useReaderSettings.setState({ readerStyle });
+    await render(<VerseTile verse={verse} dailyPortion="none" fadeMs={0} onMarkDone={noop} knownLemmas={new Set(['بِسْمِ'])} />);
+    const page = readingStyleColors(readerStyle, palette('paper' as never, false)).background;
+    const count = screen.getByText(/known/i);
+    expect(contrast(StyleSheet.flatten(count.props.style).color as string, page)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('keeps the words right to left whatever the interface direction', async () => {
+    await render(<VerseTile verse={verse} dailyPortion="none" fadeMs={0} onMarkDone={noop} />);
+    let row = screen.getByTestId('word-1:1:1').parent;
+    while (row && StyleSheet.flatten(row.props.style)?.flexDirection !== 'row-reverse') row = row.parent;
+    expect(StyleSheet.flatten(row?.props.style)).toMatchObject({ direction: 'ltr', flexDirection: 'row-reverse' });
   });
 
   it('marks known words accessibly without changing word-cell geometry', async () => {
@@ -177,5 +203,40 @@ describe('the Arabic script a word cell draws', () => {
     await render(<VerseTile verse={tajweedVerse} dailyPortion="none" fadeMs={0} onMarkDone={noop} />);
     expect(screen.getByText(script === 'indopak' ? 'بِسۡمِ' : 'بِسْمِ')).toBeTruthy();
     expect(screen.queryByText('ٱ')).toBeNull();
+  });
+});
+
+describe('status colours as drawn', () => {
+  afterEach(() => useBookmarks.getState().clear());
+
+  it.each(TAFSIR_READING_STYLES.flatMap((s) => [[s, 'memorized'] as const, [s, 'learning'] as const]))(
+    'on the %s page the %s badge is the fixed status ink, not a theme ink',
+    async (readerStyle, status) => {
+      useReaderSettings.setState({ readerStyle });
+      useBookmarks.getState().setMemoStatus('1:1', status);
+      const j = (await renderHook(() => useJariya())).result.current;
+      const page = blend(readingStyleColors(readerStyle, j).background, j.bg);
+      const want = statusInk(status, page, 4.5, 0.14);
+      await render(<VerseTile verse={verse} dailyPortion="none" fadeMs={0} onMarkDone={noop} />);
+      const badge = screen.getByTestId('hifz-badge-1:1');
+      const drawn = StyleSheet.flatten(within(badge).getByText(copy.hifzStageChip(status)).props.style).color as string;
+      expect(drawn).toBe(want);
+      expect(StyleSheet.flatten(badge.props.style).backgroundColor).toBe(withAlpha(want, 0.14));
+      // goldText is left out: on the default theme it is the same amber as the ladder step, which is not a collapse.
+      expect([j.tealInk, j.accent, j.ink, j.muted]).not.toContain(drawn);
+      expect(drawn).not.toBe(statusInk(status === 'memorized' ? 'learning' : 'memorized', page, 4.5, 0.14));
+      expect(contrast(drawn, blend(withAlpha(drawn, 0.14), page))).toBeGreaterThanOrEqual(4.5);
+    },
+  );
+
+  it.each(TAFSIR_READING_STYLES)('on the %s page the known-word dot reads at 3:1 on its tinted cell', async (readerStyle) => {
+    useReaderSettings.setState({ readerStyle });
+    const j = (await renderHook(() => useJariya())).result.current;
+    const cell = blend(KNOWN_TINT, blend(readingStyleColors(readerStyle, j).background, j.bg));
+    await render(<VerseTile verse={verse} dailyPortion="none" fadeMs={0} onMarkDone={noop} knownLemmas={new Set(['بِسْمِ'])} />);
+    const dot = StyleSheet.flatten(screen.getByTestId('known-dot-1:1:1').props.style).backgroundColor as string;
+    expect(dot).toBe(statusInk('memorized', cell, 3));
+    expect([j.tealInk, j.tealGraphic, j.accent]).not.toContain(dot);
+    expect(contrast(dot, cell)).toBeGreaterThanOrEqual(3);
   });
 });

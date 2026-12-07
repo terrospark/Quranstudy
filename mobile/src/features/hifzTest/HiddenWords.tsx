@@ -4,6 +4,7 @@ import { arabicLineHeight } from '../../theme/arabicLine';
 import { useJariya } from '../../theme/theme';
 import { MAX_FONT_SCALE } from '../../theme/type';
 import { arabicA11y } from '../../ui/a11y';
+import { quranLtr } from '../../ui/quranDirection';
 import type { TestState } from './hifzTest';
 
 const WORD_SIZE = 28;
@@ -134,7 +135,7 @@ export function HiddenWords({ state, untested, onPressWord, pressHiddenToStart }
 const styles = StyleSheet.create({
   ayat: { gap: 12 },
   ayahCard: { borderRadius: 24, borderWidth: 1, paddingTop: 10, paddingBottom: 14, paddingHorizontal: 12 },
-  words: { flexDirection: 'row-reverse', flexWrap: 'wrap', alignItems: 'center', columnGap: 6, rowGap: 8 },
+  words: { ...quranLtr, flexDirection: 'row-reverse', flexWrap: 'wrap', alignItems: 'center', columnGap: 6, rowGap: 8 },
   word: { paddingHorizontal: 8 },
   arabic: { fontFamily: 'AmiriQuran', fontSize: WORD_SIZE, writingDirection: 'rtl', textAlign: 'center' },
   blankBox: { width: 64, borderRadius: 14 },

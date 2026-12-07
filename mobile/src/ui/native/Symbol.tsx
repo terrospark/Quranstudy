@@ -19,7 +19,8 @@ export const SF: Partial<Record<IconName, SFSymbol>> = {
   check: 'checkmark',
   bookmark: 'bookmark',
   settings: 'slider.horizontal.3',
-  chevron: 'chevron.right',
+  // forward/backward follow the interface direction; right/left never mirror.
+  chevron: 'chevron.forward',
   share: 'square.and.arrow.up',
   trash: 'trash',
   person: 'person',
@@ -44,7 +45,7 @@ export const SF: Partial<Record<IconName, SFSymbol>> = {
   target: 'scope',
   layout: 'rectangle.grid.1x2',
   sound: 'speaker.wave.2',
-  back: 'chevron.left',
+  back: 'chevron.backward',
   more: 'ellipsis',
   map: 'map',
   tafsir: 'text.book.closed',

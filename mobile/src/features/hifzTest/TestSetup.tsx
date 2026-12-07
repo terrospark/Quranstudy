@@ -19,6 +19,7 @@ import {
 } from '../orbits/SkyPage';
 import type { SkyPalette } from '../orbits/skyPalette';
 import { MAX_PASSAGE_AYAT, type PassageRange } from '../recite/recitePassage';
+import { quranLtr } from '../../ui/quranDirection';
 import type { HideUnit } from './hifzTest';
 import type { RevealMode } from './HifzTestSession';
 import { TIMER_STEPS_MS } from './useRevealTimer';
@@ -398,8 +399,8 @@ function ModeDemo({ mode, tick, sky }: { mode: Mode; tick: number | null; sky: S
 const GRID_GAP = 12;
 
 const demoStyles = StyleSheet.create({
-  box: { gap: 8, alignItems: 'flex-end' },
-  line: { flexDirection: 'row-reverse', gap: 5 },
+  box: { ...quranLtr, gap: 8, alignItems: 'flex-end' },
+  line: { ...quranLtr, flexDirection: 'row-reverse', gap: 5 },
   word: { height: 7, borderRadius: 4 },
   hidden: { opacity: 0.9 },
   shown: { opacity: 0.45 },
@@ -429,7 +430,7 @@ const makeStyles = (sky: SkyPalette) =>
     listArabic: { fontFamily: 'AmiriQuran', fontSize: 18, lineHeight: 30, color: sky.gold },
     page: { gap: 6, paddingVertical: 4 },
     pageEmpty: { height: 96 },
-    ayah: { flexDirection: 'row-reverse', flexWrap: 'wrap', alignItems: 'center', columnGap: 7, rowGap: 2 },
+    ayah: { ...quranLtr, flexDirection: 'row-reverse', flexWrap: 'wrap', alignItems: 'center', columnGap: 7, rowGap: 2 },
     word: { fontFamily: 'AmiriQuran', fontSize: 21, lineHeight: 40, color: sky.ink, writingDirection: 'rtl' },
     veil: { height: 22, borderRadius: 11, borderWidth: StyleSheet.hairlineWidth },
     ayahNo: { fontFamily: 'AmiriQuran', fontSize: 16, lineHeight: 40, color: sky.gold },

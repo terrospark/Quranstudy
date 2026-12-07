@@ -121,6 +121,17 @@ const shaped = {
   reviewScore: (good: number, total: number) =>
     t("reviewScore", { good, total }),
   playAyah: (ref: string) => t("playAyah", { ref }),
+  playAyahRef: (ref: string) => t("playAyahRef", { ref }),
+  pauseAyahRef: (ref: string) => t("pauseAyahRef", { ref }),
+  decreaseItem: (name: string) => t("decreaseItem", { name }),
+  increaseItem: (name: string) => t("increaseItem", { name }),
+  lemmaOccurrences: (n: number) => t("lemmaOccurrences", { n }),
+  wordLocation: (word: number | string, ayah: string) => t("wordLocation", { word, ayah }),
+  signInResendIn: (seconds: number) => t("signInResendIn", { seconds }),
+  signInCodeSent: (email: string) => t("signInCodeSent", { email }),
+  signInCodeResentUnverified: (email: string) => t("signInCodeResentUnverified", { email }),
+  signInCodeResent: (email: string) => t("signInCodeResent", { email }),
+  prayerLocationFallback: (city: string) => t("prayerLocationFallback", { city }),
   ayahCell: (n: number, status: string) => t("ayahCell", { n, status }),
   ayahCellHint: (status: string) => t("ayahCellHint", { status }),
   targetSurahChoice: (label: string, value: string) =>

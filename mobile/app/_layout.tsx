@@ -25,6 +25,7 @@ import { useStartupDirection } from '../src/i18n/direction';
 import { usePrayerNotificationSync } from '../src/features/prayer/usePrayerNotificationSync';
 import { useReminderSync, useReminderTaps } from '../src/features/reminders/useReminderSync';
 import { useAyahOfDaySync } from '../src/features/reminders/useAyahOfDaySync';
+import { DevLookCycler } from '../src/dev/LookCycler';
 import { addReciteBenchmarkMenuItem } from '../src/native/jariyaRecite';
 
 // Dev builds only: "Recite: time the model" in the dev menu.
@@ -206,9 +207,12 @@ export default function RootLayout() {
     <GestureHandlerRootView style={{ flex: 1 }}>
       {/* The tabs' last answers are saved on the phone, so a cold start shows them at once. */}
       <PersistQueryClientProvider client={queryClient} persistOptions={persistOptions} onSuccess={restored}>
-        <ThemeStatusBar />
-        <Gate fontsReady={fontsReady} />
-        {!introDone && <JeemIntro onDone={finishIntro} />}
+        {/* Development only: a three-finger tap draws the app in each theme. Does nothing in a release. */}
+        <DevLookCycler>
+          <ThemeStatusBar />
+          <Gate fontsReady={fontsReady} />
+          {!introDone && <JeemIntro onDone={finishIntro} />}
+        </DevLookCycler>
       </PersistQueryClientProvider>
     </GestureHandlerRootView>
   );

@@ -9,6 +9,7 @@ import {
 } from 'react-native';
 import { AccessibleTextInput as TextInput } from '../../ui/AccessibleTextInput';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
+import { copy } from '../../copy';
 import { setPrayerNotificationsEnabled } from '../prayer/notifications';
 import { useJariya } from '../../theme/theme';
 import { Segmented } from '../../ui/Segmented';
@@ -22,21 +23,53 @@ import {
   HIGH_LATITUDE_RULES,
   METHOD_SPECS,
   PRAYER_NAMES,
+  type CalculationMethodId,
   type HighLatitudeRuleId,
   type PrayerName,
 } from '../prayer/times';
 import { HIJRI_ADJUSTMENTS, NOTIFICATION_ADVANCES, usePrayerSettings } from '../prayer/settings';
 import { PrayerColoursSettings } from './PrayerColoursSettings';
 
-const ASR_OPTIONS = [
-  { value: 'standard', label: 'Standard' },
-  { value: 'hanafi', label: 'Hanafi' },
+// Option labels are built when the panel renders, so they follow the app language.
+const asrOptions = () => [
+  { value: 'standard', label: copy.prayerAsrStandard },
+  { value: 'hanafi', label: copy.prayerAsrHanafi },
 ] as const;
-const HIJRI_OPTIONS = HIJRI_ADJUSTMENTS.map((value) => ({
+const hijriOptions = () => HIJRI_ADJUSTMENTS.map((value) => ({
   value: String(value),
-  label: value > 0 ? '+1 day' : value < 0 ? '−1 day' : 'No adjustment',
+  label: value > 0 ? copy.prayerHijriPlusDay : value < 0 ? copy.prayerHijriMinusDay : copy.prayerHijriNone,
 }));
-const ADVANCE_OPTIONS = NOTIFICATION_ADVANCES.map((value) => ({ value: String(value), label: value === 0 ? 'At time' : `${value} min` }));
+const advanceOptions = () => NOTIFICATION_ADVANCES.map((value) => ({
+  value: String(value),
+  label: value === 0 ? copy.prayerReminderAtTime : copy.prayerReminderMinutes(value),
+}));
+const methodLabels = (): Record<CalculationMethodId, string> => ({
+  mwl: copy.prayerMethodMwl,
+  isna: copy.prayerMethodIsna,
+  'umm-al-qura': copy.prayerMethodUmmAlQura,
+  egyptian: copy.prayerMethodEgyptian,
+  karachi: copy.prayerMethodKarachi,
+  moonsighting: copy.prayerMethodMoonsighting,
+  dubai: copy.prayerMethodDubai,
+  qatar: copy.prayerMethodQatar,
+  kuwait: copy.prayerMethodKuwait,
+  singapore: copy.prayerMethodSingapore,
+  turkey: copy.prayerMethodTurkey,
+  tehran: copy.prayerMethodTehran,
+});
+const highLatitudeLabels = (): Record<HighLatitudeRuleId, string> => ({
+  auto: copy.prayerHighLatAuto,
+  'middle-of-the-night': copy.prayerHighLatMidNight,
+  'seventh-of-the-night': copy.prayerHighLatSeventh,
+  'twilight-angle': copy.prayerHighLatAngle,
+});
+const prayerLabels = (): Record<PrayerName, string> => ({
+  Fajr: copy.prayerFajr,
+  Dhuhr: copy.prayerDhuhr,
+  Asr: copy.prayerAsr,
+  Maghrib: copy.prayerMaghrib,
+  Isha: copy.prayerIsha,
+});
 
 function Choice({ label, children }: { label: string; children: React.ReactNode }) {
   const j = useJariya();
@@ -59,17 +92,17 @@ export function CityPicker({ visible, onClose, onSelect }: { visible: boolean; o
     <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
       <View style={[styles.modal, { backgroundColor: j.bg }]}>
         <View style={styles.modalHeader}>
-          <Text style={[styles.modalTitle, { color: j.ink }]}>Choose a city</Text>
-          <Pressable accessibilityRole="button" accessibilityLabel="Close city picker" onPress={onClose}>
-            <Text style={{ color: j.accent }}>Done</Text>
+          <Text style={[styles.modalTitle, { color: j.ink }]}>{copy.prayerChooseCity}</Text>
+          <Pressable accessibilityRole="button" accessibilityLabel={copy.prayerCityPickerClose} onPress={onClose}>
+            <Text style={{ color: j.accent }}>{copy.done}</Text>
           </Pressable>
         </View>
         <TextInput
           value={query}
           onChangeText={setQuery}
-          placeholder="Search cities"
+          placeholder={copy.prayerCitySearch}
           placeholderTextColor={j.muted}
-          accessibilityLabel="Search cities"
+          accessibilityLabel={copy.prayerCitySearch}
           style={[styles.search, { color: j.ink, borderColor: j.cardBorder, backgroundColor: j.card }]}
         />
         <FlatList
@@ -103,30 +136,33 @@ export function PrayerSettingsPanel() {
   const { status, request } = usePrayerLocation();
   const [cityPicker, setCityPicker] = useState(false);
   const city = cityById(settings.cityId);
+  const methods = methodLabels();
+  const highLatitude = highLatitudeLabels();
+  const prayers = prayerLabels();
 
   return (
     <View style={styles.stack}>
-      <SettingsGroup title="Prayer times">
+      <SettingsGroup title={copy.settingsPrayerTimes}>
         <SettingsRow
           icon={<SfSymbol name="map" color={j.ink} size={20} />}
-          label={settings.useDeviceLocation && status === 'available' ? 'Current location' : city.name}
+          label={settings.useDeviceLocation && status === 'available' ? copy.prayerCurrentLocationName : city.name}
           hint={settings.useDeviceLocation
-            ? (status === 'denied' || status === 'unavailable' ? `Location unavailable · using ${city.name}` : 'Using device location when available')
-            : `${city.country} · tap to choose another city`}
+            ? (status === 'denied' || status === 'unavailable' ? copy.prayerLocationFallback(city.name) : copy.prayerUsingDeviceLocation)
+            : copy.prayerCityHint(city.country)}
           onPress={() => setCityPicker(true)}
         />
         <SettingsRow
           icon={<SfSymbol name="sun" color={j.ink} size={20} />}
-          label="Use current location"
-          hint={status === 'denied' ? `Permission declined · using ${city.name}` : status === 'unavailable' ? `Could not get location · using ${city.name}` : status === 'loading' ? 'Finding your location…' : 'Location is used only for prayer calculations'}
+          label={copy.prayerCurrentLocation}
+          hint={status === 'denied' ? copy.prayerLocationDenied(city.name) : status === 'unavailable' ? copy.prayerLocationUnavailable(city.name) : status === 'loading' ? copy.prayerLocationLoading : copy.prayerCurrentLocationHint}
           onPress={() => {
             settings.setUseDeviceLocation(true);
             void request();
           }}
         />
         <Segmented
-          label="Calculation method"
-          options={CALCULATION_METHODS}
+          label={copy.prayerCalculationMethod}
+          options={CALCULATION_METHODS.map((m) => ({ value: m.value, label: methods[m.value] ?? m.label }))}
           value={settings.method}
           onChange={settings.setMethod}
         />
@@ -135,33 +171,33 @@ export function PrayerSettingsPanel() {
           return (
             <View testID="prayer-method-spec" style={styles.specBox}>
               <Text style={[styles.specText, { color: j.muted }]}>
-                {`Fajr ${spec.fajrAngle}° · Isha ${spec.ishaSpec}${spec.maghribSpec ? ` · Maghrib ${spec.maghribSpec}` : ''} · ${spec.region}`}
+                {`${prayers.Fajr} ${spec.fajrAngle}° · ${prayers.Isha} ${spec.ishaSpec}${spec.maghribSpec ? ` · ${prayers.Maghrib} ${spec.maghribSpec}` : ''} · ${spec.region}`}
               </Text>
             </View>
           );
         })()}
-        <Choice label="Asr calculation">
+        <Choice label={copy.prayerAsrCalculation}>
           <ChoicePill
-            label="Asr calculation"
-            options={ASR_OPTIONS}
+            label={copy.prayerAsrCalculation}
+            options={asrOptions()}
             value={settings.asrSchool}
             onChange={settings.setAsrSchool}
           />
         </Choice>
         {settings.setHighLatitudeRule ? (
-          <Choice label="High-latitude rule">
+          <Choice label={copy.prayerHighLatitude}>
             <ChoicePill
-              label="High-latitude rule"
-              options={HIGH_LATITUDE_RULES}
+              label={copy.prayerHighLatitude}
+              options={HIGH_LATITUDE_RULES.map((rule) => ({ value: rule.value, label: highLatitude[rule.value] ?? rule.label }))}
               value={settings.highLatitudeRule ?? 'auto'}
               onChange={(rule) => settings.setHighLatitudeRule?.(rule as HighLatitudeRuleId)}
             />
           </Choice>
         ) : null}
-        <Choice label="Hijri date adjustment">
+        <Choice label={copy.prayerHijriAdjustment}>
           <ChoicePill
-            label="Hijri date adjustment"
-            options={HIJRI_OPTIONS}
+            label={copy.prayerHijriAdjustment}
+            options={hijriOptions()}
             value={String(settings.hijriAdjustment)}
             onChange={(value) => settings.setHijriAdjustment(Number(value) as -1 | 0 | 1)}
           />
@@ -170,14 +206,14 @@ export function PrayerSettingsPanel() {
 
       <PrayerColoursSettings />
 
-      <SettingsGroup title="Prayer notifications">
+      <SettingsGroup title={copy.settingsPrayerNotifications}>
         <View style={styles.switchRow}>
           <View style={styles.switchText}>
-            <Text style={[styles.rowLabel, { color: j.ink }]}>Prayer reminders</Text>
-            <Text style={[styles.rowHint, { color: j.muted }]}>Off by default · scheduled on this device</Text>
+            <Text style={[styles.rowLabel, { color: j.ink }]}>{copy.prayerReminder}</Text>
+            <Text style={[styles.rowHint, { color: j.muted }]}>{copy.prayerReminderHint}</Text>
           </View>
           <Switch
-            accessibilityLabel="Prayer reminders"
+            accessibilityLabel={copy.prayerReminder}
             value={settings.notificationsEnabled}
             onValueChange={(on) => { void setPrayerNotificationsEnabled(settings, on); }}
             trackColor={{ true: j.accent, false: j.ringTrack }}
@@ -187,9 +223,9 @@ export function PrayerSettingsPanel() {
           <>
             {PRAYER_NAMES.map((prayer: PrayerName, index) => (
               <View key={prayer} style={styles.switchRow}>
-                <Text style={[styles.rowLabel, styles.switchText, { color: j.ink }]}>{prayer}</Text>
+                <Text style={[styles.rowLabel, styles.switchText, { color: j.ink }]}>{prayers[prayer]}</Text>
                 <Switch
-                  accessibilityLabel={`${prayer} reminder`}
+                  accessibilityLabel={copy.prayerReminderAccessibilityLabel(prayers[prayer])}
                   value={settings.enabledPrayers[prayer]}
                   onValueChange={(enabled) => settings.setPrayerEnabled(prayer, enabled)}
                   trackColor={{ true: j.accent, false: j.ringTrack }}
@@ -197,10 +233,10 @@ export function PrayerSettingsPanel() {
                 {index < PRAYER_NAMES.length - 1 ? <View style={[styles.separator, { backgroundColor: j.cardBorder }]} /> : null}
               </View>
             ))}
-            <Choice label="Reminder timing">
+            <Choice label={copy.prayerReminderTiming}>
               <ChoicePill
-                label="Reminder timing"
-                options={ADVANCE_OPTIONS}
+                label={copy.prayerReminderTiming}
+                options={advanceOptions()}
                 value={String(settings.advanceMinutes)}
                 onChange={(value) => settings.setAdvanceMinutes(Number(value) as typeof settings.advanceMinutes)}
               />

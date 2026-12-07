@@ -71,6 +71,8 @@ export function withAccent(j: Jariya, hex: string): Jariya {
     goldBadge: withAlpha(hex, 0.35),
     goldFaint: withAlpha(hex, 0.15),
     tabActive: withAlpha(hex, 0.18),
+    // The capsule is now a faint wash of the accent, so its label is the page ink (the base ink belongs to the theme's own solid capsule).
+    tabActiveInk: j.ink,
     teal: graphic,
     tealGraphic: graphic,
     tealInk: text,

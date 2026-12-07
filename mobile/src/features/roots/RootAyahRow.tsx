@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { copy } from '../../copy';
 import { useJariya } from '../../theme/theme';
+import { quranLtr } from '../../ui/quranDirection';
 import { Shimmer } from '../../ui/Shimmer';
 import { verseHighlight } from '../reader/highlight';
 import { useVerse } from '../reader/useVerse';
@@ -48,7 +49,7 @@ export const RootAyahRow = memo(function RootAyahRow({
       onPress={() => (failed ? void refetch() : router.push(`/reader/${chapter}?verse=${verseNumber}`))}
       style={[styles.row, { borderColor: j.outline }]}
     >
-      <View style={styles.refPill}>
+      <View style={[styles.refPill, { backgroundColor: j.track }]}>
         <Text style={[styles.key, { color: j.muted }]}>{verseKey}</Text>
       </View>
       {failed ? (
@@ -94,11 +95,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     borderRadius: 14,
     paddingHorizontal: 10,
-    backgroundColor: 'rgba(127,127,127,0.10)',
   },
   failed: { fontFamily: 'Inter-Regular', fontSize: 14 },
   key: { fontFamily: 'Inter-Medium', fontSize: 13 },
-  words: { flexDirection: 'row-reverse', flexWrap: 'wrap', columnGap: 8 },
+  words: { ...quranLtr, flexDirection: 'row-reverse', flexWrap: 'wrap', columnGap: 8 },
   word: {
     fontFamily: 'AmiriQuran',
     fontSize: 24,

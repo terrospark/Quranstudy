@@ -8,6 +8,7 @@ import { MAX_FONT_SCALE } from '../../theme/type';
 import { arabicA11y } from '../../ui/a11y';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { Icon } from '../../ui/icons';
+import { quranLtr } from '../../ui/quranDirection';
 import { Card } from '../../ui/primitives/Card';
 import { MixedText } from './MixedText';
 import { spacedRoot, type DrillView, type OptionMark } from './useGrammarDrill';
@@ -332,7 +333,7 @@ const styles = StyleSheet.create({
   body: { gap: 16 },
   prompt: { fontFamily: 'Fraunces-SemiBold', fontSize: 22, lineHeight: 29 },
   sentenceCard: { paddingHorizontal: 18, paddingVertical: 14, gap: 8 },
-  sentenceRow: { width: '100%', flexDirection: 'row-reverse', flexWrap: 'wrap', columnGap: 8, alignItems: 'stretch' },
+  sentenceRow: { ...quranLtr, width: '100%', flexDirection: 'row-reverse', flexWrap: 'wrap', columnGap: 8, alignItems: 'stretch' },
   sentenceWord: { fontFamily: 'AmiriQuran', writingDirection: 'rtl', textAlign: 'right' },
   blank: { flexDirection: 'row', alignItems: 'flex-end', gap: 4, paddingBottom: 14, minWidth: 64 },
   blankDash: { width: 8, height: 2, borderRadius: 1 },
@@ -363,7 +364,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     flex: 1,
   },
-  chipRow: { flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 10 },
+  chipRow: { ...quranLtr, flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 10 },
   chip: {
     minHeight: 52,
     minWidth: 52,
@@ -385,6 +386,7 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
     borderRadius: 16,
     padding: 8,
+    ...quranLtr,
     flexDirection: 'row-reverse',
     flexWrap: 'wrap',
     gap: 8,

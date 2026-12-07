@@ -16,6 +16,7 @@ import { Icon } from '../../../src/ui/icons';
 import { useTabContentInset } from '../../../src/ui/NowPlaying';
 import { OrnamentDivider } from '../../../src/ui/OrnamentDivider';
 import { Card } from '../../../src/ui/primitives/Card';
+import { quranLtr } from '../../../src/ui/quranDirection';
 
 const SUGGESTED_SEARCHES = ['Mercy', 'Patience', 'Light', 'Guidance', '2:255', '67:1'] as const;
 
@@ -265,7 +266,7 @@ const styles = StyleSheet.create({
   refPill: { borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
   rank: { fontFamily: font.uiSemiBold, fontSize: 12 },
   reference: { fontFamily: font.uiSemiBold, fontSize: 12.5 },
-  arabic: { fontFamily: 'AmiriQuran', fontSize: 26, lineHeight: 48, textAlign: 'right', writingDirection: 'rtl' },
+  arabic: { fontFamily: 'AmiriQuran', fontSize: 26, lineHeight: 48, textAlign: 'right', writingDirection: 'rtl', ...quranLtr },
   match: { fontFamily: font.reading, fontSize: 17, lineHeight: 25 },
   more: { minHeight: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', marginTop: 4 },
   moreText: { fontFamily: font.uiSemiBold, fontSize: 15 },

@@ -17,6 +17,7 @@ import { Shimmer } from '../../ui/Shimmer';
 import { useReaderSettings } from '../reader/readerSettings';
 import { useMemorizeReciter } from '../memorize/memorizeReciter';
 import { translationForDisplay } from '../reader/VerseTile';
+import { quranLtr } from '../../ui/quranDirection';
 
 export const chapterOf = (key: string): number => Number(key.split(':')[0]) || 0;
 const verseOf = (key: string): number => Number(key.split(':')[1]) || 0;
@@ -136,7 +137,7 @@ const styles = StyleSheet.create({
   loading: { gap: 12 },
   shortLine: { width: '70%' },
   revealed: { gap: 14 },
-  arabic: { fontFamily: 'AmiriQuran', writingDirection: 'rtl', textAlign: 'right' },
+  arabic: { fontFamily: 'AmiriQuran', writingDirection: 'rtl', textAlign: 'right', ...quranLtr },
   translation: { fontFamily: 'Inter-Regular', fontSize: 16, lineHeight: 24 },
   play: {
     minHeight: 48,

@@ -2,19 +2,20 @@ import { copy } from '../../copy';
 import type { Appearance, Family } from '../../theme/palettes';
 import type { GlassLevel } from '../../theme/settings';
 
+/** Labels are getters so they follow the app language at read time. */
 export const FAMILIES: readonly { value: Family; label: string }[] = [
-  { value: 'lapis', label: 'Lapis' },
-  { value: 'pearl', label: 'Pearl & Obsidian' },
-  { value: 'aurora', label: 'Aurora' },
-  { value: 'solarEclipse', label: 'Solar Eclipse' },
-  { value: 'noor', label: 'Noor' },
-  { value: 'nightGold', label: 'Night & Gold' },
-  { value: 'paper', label: 'Paper' },
+  { value: 'lapis', get label() { return copy.themeLapis; } },
+  { value: 'pearl', get label() { return copy.themePearl; } },
+  { value: 'aurora', get label() { return copy.themeAurora; } },
+  { value: 'solarEclipse', get label() { return copy.themeSolarEclipse; } },
+  { value: 'noor', get label() { return copy.themeNoor; } },
+  { value: 'nightGold', get label() { return copy.themeNightGold; } },
+  { value: 'paper', get label() { return copy.themePaper; } },
 ];
 export const APPEARANCES: readonly { value: Appearance; label: string }[] = [
-  { value: 'system', label: 'System' },
-  { value: 'light', label: 'Light' },
-  { value: 'dark', label: 'Dark' },
+  { value: 'system', get label() { return copy.appearanceSystem; } },
+  { value: 'light', get label() { return copy.appearanceLight; } },
+  { value: 'dark', get label() { return copy.appearanceDark; } },
 ];
 
 /** Glass levels with their labels, read at call time so they follow the app language. */

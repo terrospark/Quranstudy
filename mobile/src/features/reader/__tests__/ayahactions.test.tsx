@@ -1,8 +1,12 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
+import { fireEvent, render, renderHook, screen, within } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import { copy } from '../../../copy';
 import { inMvp } from '../../mvp';
 import { AyahActions } from '../AyahActions';
+import { blend, contrast, withAlpha } from '../../../theme/contrast';
+import { statusInk } from '../../../theme/status';
+import { useJariya } from '../../../theme/theme';
 
 jest.mock('expo-router', () => ({ router: { push: jest.fn(), back: jest.fn() } }));
 jest.mock('../../../haptics', () => ({ haptics: { tick: jest.fn(), select: jest.fn() } }));
@@ -210,8 +214,29 @@ describe('AyahActions', () => {
     const { useBookmarks } = require('../../../state/bookmarks');
     await render(<AyahActions verseKey="1:1" />);
     await fireEvent.press(screen.getByTestId('hifz-confidence-hard'));
+    expect(screen.getByTestId('hifz-confidence-hard').props.accessibilityState).toEqual({ selected: true });
+    expect(screen.getByTestId('hifz-confidence-easy').props.accessibilityState).toEqual({ selected: false });
     expect(useBookmarks.getState().getMemoDetail('1:1').confidence).toBe('hard');
     expect(screen.getByText(copy.hifzLast('hard'))).toBeTruthy();
     expect(screen.getByText(copy.hifzReviews(1, copy.hifzDueTomorrow))).toBeTruthy();
+  });
+});
+
+describe('the status pill colour', () => {
+  it.each(['memorized', 'learning'] as const)('%s is the fixed status ink on its own wash, not a theme ink', async (status) => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    require('../../../state/bookmarks').useBookmarks.getState().setMemoStatus('1:1', status);
+    const j = (await renderHook(() => useJariya())).result.current;
+    const grounds = [blend(j.sheet, j.bg), blend(j.card, j.bg)];
+    const want = statusInk(status, grounds, 4.5, 0.16);
+    await render(<AyahActions verseKey="1:1" />);
+    const pill = screen.getByTestId('hifz-status-pill');
+    const drawn = StyleSheet.flatten(within(pill).getByText(copy.hifzStatus(status)).props.style).color as string;
+    expect(drawn).toBe(want);
+    expect(StyleSheet.flatten(pill.props.style).backgroundColor).toBe(withAlpha(want, 0.14));
+    // goldText is left out: on the default theme it is the same amber as the ladder step, which is not a collapse.
+    expect([j.tealInk, j.accent]).not.toContain(drawn);
+    expect(drawn).not.toBe(statusInk(status === 'memorized' ? 'learning' : 'memorized', grounds, 4.5, 0.16));
+    for (const g of grounds) expect(contrast(drawn, blend(withAlpha(drawn, 0.14), g))).toBeGreaterThanOrEqual(4.5);
   });
 });

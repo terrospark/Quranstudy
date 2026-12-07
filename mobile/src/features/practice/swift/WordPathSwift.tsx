@@ -64,7 +64,7 @@ export function WordPathSwift() {
       leading={
         <SwiftIconButton
           hitArea
-          systemImage="chevron.left"
+          systemImage="chevron.backward"
           label={copy.readerBack}
           onPress={leave}
         />

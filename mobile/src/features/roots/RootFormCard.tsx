@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import type { RootForm } from '../../api/roots';
@@ -5,6 +6,7 @@ import { useActiveLearnerId } from '../../api/queries';
 import { ApiError } from '../../api/errors';
 import { useStartWord, useVocabWord } from '../../api/vocab';
 import { copy } from '../../copy';
+import { useIsGuest } from '../../state/auth';
 import { useJariya } from '../../theme/theme';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { Glass } from '../../ui/Glass';
@@ -25,6 +27,8 @@ export function RootFormCard({ form, onLayout }: Props) {
   const learnerId = useActiveLearnerId();
   const saved = useVocabWord(learnerId, form.lemma ?? '');
   const start = useStartWord(learnerId);
+  // A guest has no learner to save the word for: the button opens sign-in instead of sitting disabled.
+  const guest = useIsGuest();
 
   const ayahs = useMemo(() => {
     const byVerse = new Map<string, Set<string>>();
@@ -46,6 +50,7 @@ export function RootFormCard({ form, onLayout }: Props) {
   const shown = ayahs.slice(0, visibleCount);
   const remaining = Math.max(0, ayahs.length - shown.length);
   const fitsSinglePage = ayahs.length <= INITIAL_ROWS + ROWS_PER_PAGE;
+  const learnDisabled = guest ? false : !learnerId || !example || saved.isPending || start.isPending || state !== 'new';
 
   return (
     <View onLayout={(event) => onLayout(event.nativeEvent.layout.y)}>
@@ -69,11 +74,9 @@ export function RootFormCard({ form, onLayout }: Props) {
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={`Learn this word: ${label}`}
-              accessibilityState={{
-                disabled: !learnerId || !example || saved.isPending || start.isPending || state !== 'new',
-              }}
-              disabled={!learnerId || !example || saved.isPending || start.isPending || state !== 'new'}
-              onPress={() => start.mutate({ lemma: form.lemma!, example })}
+              accessibilityState={{ disabled: learnDisabled }}
+              disabled={learnDisabled}
+              onPress={() => (guest ? router.push('/sign-in') : start.mutate({ lemma: form.lemma!, example }))}
               style={[
                 styles.learnButton,
                 {
@@ -83,7 +86,7 @@ export function RootFormCard({ form, onLayout }: Props) {
               ]}
             >
               <Text style={[styles.learnButtonText, { color: state === 'new' ? j.buttonInk : j.muted }]}>
-                {saved.isPending ? 'Loading' : start.isPending ? 'Adding…' : label}
+                {guest ? label : saved.isPending ? 'Loading' : start.isPending ? 'Adding…' : label}
               </Text>
             </Pressable>
           </View>

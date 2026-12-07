@@ -9,7 +9,8 @@ import { copy } from '../../copy';
 import { haptics } from '../../haptics';
 import { useGuestNudges } from '../guest/guestNudges';
 import { useBookmarks, type AyahMemoConfidence, type AyahMemoStatus } from '../../state/bookmarks';
-import { withAlpha } from '../../theme/contrast';
+import { blend, withAlpha } from '../../theme/contrast';
+import { statusInk } from '../../theme/status';
 import { useJariya } from '../../theme/theme';
 import { type as font } from '../../theme/type';
 import { ErrorCard } from '../../ui/ErrorCard';
@@ -210,11 +211,14 @@ export function AyahActions({ verseKey }: { verseKey: string }) {
   };
 
   const repFraction = Math.min(1, memoDetail.repsCompleted / Math.max(1, memoDetail.repsTarget));
+  // Status is the same green and amber in every theme (never the accent), stepped only as far as it must to read on the sheet,
+  // on top of the wash of itself it is drawn on (up to 16%).
+  const statusGrounds = [blend(j.sheet, j.bg), blend(j.card, j.bg)];
   const statusAccent =
     memoStatus === 'memorized'
-      ? '#10A36B'
+      ? statusInk('memorized', statusGrounds, 4.5, 0.16)
       : memoStatus === 'learning'
-        ? '#D4A017'
+        ? statusInk('learning', statusGrounds, 4.5, 0.16)
         : j.accent;
 
   return (
@@ -253,7 +257,7 @@ export function AyahActions({ verseKey }: { verseKey: string }) {
               </Text>
             </View>
           </View>
-          <View style={[styles.statusPill, { backgroundColor: withAlpha(statusAccent, 0.14) }]}>
+          <View testID="hifz-status-pill" style={[styles.statusPill, { backgroundColor: withAlpha(statusAccent, 0.14) }]}>
             <Text style={[styles.statusPillText, { color: statusAccent }]}>
               {copy.hifzStatus(memoStatus)}
             </Text>
@@ -281,6 +285,7 @@ export function AyahActions({ verseKey }: { verseKey: string }) {
                 accessibilityRole="radio"
                 accessibilityLabel={copy.hifzStageSpoken(stage.id)}
                 accessibilityState={{ selected: active }}
+                hitSlop={{ top: 5, bottom: 5 }}
                 onPress={() => {
                   void haptics.select();
                   setMemoStatus(verseKey, stage.id);
@@ -325,6 +330,8 @@ export function AyahActions({ verseKey }: { verseKey: string }) {
                     testID={`hifz-rep-target-${target}`}
                     accessibilityRole="button"
                     accessibilityLabel={copy.hifzRepTarget(target)}
+                    accessibilityState={{ selected: active }}
+                    hitSlop={{ top: 11, bottom: 11 }}
                     onPress={() => {
                       void haptics.select();
                       setMemoRepsTarget(verseKey, target);
@@ -368,6 +375,7 @@ export function AyahActions({ verseKey }: { verseKey: string }) {
               testID="hifz-rep-decrement"
               accessibilityRole="button"
               accessibilityLabel={copy.hifzRepDecrease}
+              hitSlop={{ top: 4, bottom: 4 }}
               disabled={memoDetail.repsCompleted <= 0}
               onPress={() => {
                 void haptics.tick();
@@ -385,6 +393,7 @@ export function AyahActions({ verseKey }: { verseKey: string }) {
               testID="hifz-rep-increment"
               accessibilityRole="button"
               accessibilityLabel={copy.hifzRepLog}
+              hitSlop={{ top: 4, bottom: 4 }}
               onPress={() => {
                 void haptics.tick();
                 incrementMemoRep(verseKey, 1);
@@ -399,6 +408,7 @@ export function AyahActions({ verseKey }: { verseKey: string }) {
                 testID="hifz-loop-5x"
                 accessibilityRole="button"
                 accessibilityLabel={copy.hifzLoopSpoken(LOOP_COUNT)}
+                hitSlop={{ top: 4, bottom: 4 }}
                 onPress={loopThisAyah}
                 style={[styles.repLoopBtn, { backgroundColor: j.goldFaint, borderColor: j.glassEdge }]}
               >
@@ -436,6 +446,8 @@ export function AyahActions({ verseKey }: { verseKey: string }) {
                   testID={`hifz-confidence-${c.id}`}
                   accessibilityRole="button"
                   accessibilityLabel={copy.hifzRateSpoken(c.id)}
+                  accessibilityState={{ selected }}
+                  hitSlop={{ top: 6, bottom: 6 }}
                   onPress={() => {
                     void haptics.select();
                     recordMemoReview(verseKey, c.id);

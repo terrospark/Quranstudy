@@ -1,3 +1,4 @@
+import { I18nManager } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 
 export const ICON_NAMES = [
@@ -11,7 +12,13 @@ export const ICON_NAMES = [
 export type IconName = (typeof ICON_NAMES)[number];
 
 /** Line icons shared by the reader chrome, the mini player and sheets. */
-export function Icon({ name, color, size = 22 }: { name: IconName; color: string; size?: number }) {
+/**
+ * 'chevron' points onward and 'back' points back, so the two trade places in a right-to-left
+ * interface. Pass `mirror={false}` where the chevron is turned to point up or down.
+ */
+export function Icon({ name: asked, color, size = 22, mirror = true }: { name: IconName; color: string; size?: number; mirror?: boolean }) {
+  const swap = mirror && I18nManager.isRTL;
+  const name: IconName = swap && asked === 'chevron' ? 'back' : swap && asked === 'back' ? 'chevron' : asked;
   const p = { stroke: color, strokeWidth: 1.8, fill: 'none', strokeLinecap: 'round', strokeLinejoin: 'round' } as const;
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24">

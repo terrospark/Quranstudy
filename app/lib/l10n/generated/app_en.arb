@@ -2822,5 +2822,198 @@
   "shareTplZellige": "Zellige",
   "shareTplEditorial": "Editorial",
   "shareTplPlain": "Plain",
-  "shareTplInk": "Ink"
+  "shareTplInk": "Ink",
+  "welcomeAudienceMe": "Me",
+  "welcomeAudienceMeHint": "I want to read and learn",
+  "welcomeAudienceChild": "My child",
+  "welcomeAudienceChildHint": "I am setting this up for them",
+  "welcomeAudienceBoth": "Both of us",
+  "welcomeAudienceBothHint": "We will learn together",
+  "welcomeLevelBeginner": "I am learning the letters",
+  "welcomeLevelBeginnerHint": "Letters one at a time",
+  "welcomeLevelSome": "I can read slowly",
+  "welcomeLevelSomeHint": "With some help on longer words",
+  "welcomeLevelFluent": "I read comfortably",
+  "welcomeLevelFluentHint": "I just want the Mushaf",
+  "welcomeWhoTitle": "Who is this for?",
+  "welcomeWhoBody": "We will set up the first steps to suit you. You can change this later.",
+  "welcomeChildJoin": "My parent set this up for me",
+  "welcomeLevelTitle": "How well do you read Arabic?",
+  "welcomeLevelBody": "Choose the one that sounds most like you.",
+  "welcomeLevelBodyBoth": "Choose the one that sounds most like you. Your child can have their own later.",
+  "welcomeSkip": "Skip for now",
+  "firstStepChildTitle": "Let us set up your child",
+  "firstStepChildBody": "Create your free account, then add your child. They get their own gentle daily portion and you can follow their progress.",
+  "firstStepChildCta": "Create your account",
+  "firstStepLookAround": "Look around first",
+  "firstStepAddChildLater": "Add your child later from Settings",
+  "firstStepMushaf": "Open the Mushaf",
+  "firstStepMushafBody": "Read page by page, just like the printed Quran. Tap the page any time to show the controls.",
+  "firstStepSomeTitle": "Read Al-Fatihah with help",
+  "firstStepSomeBody": "Tap any word to hear it and see its meaning. Al-Fatihah is short, so it is a gentle place to begin.",
+  "firstStepSomeCta": "Start with Al-Fatihah",
+  "firstStepListenTitle": "Listen and follow along",
+  "firstStepListenBody": "Start with Al-Fatihah. Press play, and each word lights up as it is recited, with its meaning underneath.",
+  "firstStepListenCta": "Listen to Al-Fatihah",
+  "signIn": "Sign in",
+  "signInSubtitle": "Sign in to continue your Qur’an journey.",
+  "signInSubtitleSignUp": "Create a free account to track your reading, streaks and memorisation. Everything you have saved so far comes with you.",
+  "signInSubtitleVerify": "Enter the 6-digit code sent to your email to verify your account.",
+  "signInCodePlaceholder": "6-digit code",
+  "signInEmail": "Email",
+  "signInPassword": "Password",
+  "signInConfirmPassword": "Confirm password",
+  "signInVerifyLabel": "Verify code",
+  "signInCreateAccount": "Create account",
+  "signInVerifying": "Verifying…",
+  "signInCreating": "Creating account…",
+  "signInSigningIn": "Signing in…",
+  "signInVerifySubmit": "Verify & Sign in",
+  "signInResendIn": "Resend code in {seconds}s",
+  "@signInResendIn": {
+    "placeholders": {
+      "seconds": {}
+    }
+  },
+  "signInResend": "Resend 6-digit code",
+  "signInDifferentEmail": "Use a different email",
+  "signInBackToSignIn": "Back to Sign in",
+  "signInHaveAccount": "Already have an account? ",
+  "signInNewHere": "New to Jariya? ",
+  "signInNotNowGuest": "Not now, keep reading as a guest",
+  "signInErrCodeNeeded": "Enter the 6-digit verification code from your email.",
+  "signInErrMissing": "Please enter your email and password.",
+  "signInErrEmail": "Enter a valid email address.",
+  "signInErrPasswordShort": "Password must be at least 6 characters.",
+  "signInErrPasswordMismatch": "Passwords do not match.",
+  "signInErrExists": "An account with this email already exists. Sign in instead.",
+  "signInCodeSent": "We sent a 6-digit verification code to {email}.",
+  "@signInCodeSent": {
+    "placeholders": {
+      "email": {}
+    }
+  },
+  "signInCodeResentUnverified": "Let’s finish verifying your email. We sent a new 6-digit code to {email}.",
+  "@signInCodeResentUnverified": {
+    "placeholders": {
+      "email": {}
+    }
+  },
+  "signInCodeResent": "A new 6-digit code was sent to {email}.",
+  "@signInCodeResent": {
+    "placeholders": {
+      "email": {}
+    }
+  },
+  "signInErrCodeExpired": "That code is wrong or has expired. Tap “Resend” to get a new code.",
+  "signInErrRateLimit": "Too many emails were requested. Please wait a minute and try again.",
+  "signInErrWeakPassword": "Choose a stronger password (at least 6 characters).",
+  "signInErrEmailRejected": "That email address was not accepted. Check it and try again.",
+  "offlineMessage": "Can't reach Jariya. Check your Wi-Fi and try again.",
+  "privacyTitle": "Privacy",
+  "guestPreviewLine": "Track your reading, streaks and memorisation.",
+  "guestCta": "Create a free account",
+  "guestNudgeBookmarkTitle": "Keep your bookmarks safe",
+  "guestNudgeBookmarkBody": "A free account keeps your place and bookmarks if you change phones.",
+  "guestNudgeDaysTitle": "Enjoying your reading?",
+  "guestNudgeDaysBody": "A free account tracks your streak and progress. Everything you have saved so far comes with you.",
+  "guestBannerTitle": "You are using Jariya as a guest",
+  "guestBannerBody": "Track your reading, streaks and memorisation. Everything you have saved so far comes with you.",
+  "guestFreeBody": "It is free, and everything you have saved so far comes with you.",
+  "guestHaveAccount": "I already have an account",
+  "guestTryBodyPlayground": "Try your first interactive lesson or explore grammar on any ayah before creating a free account.",
+  "guestOpenPlayground": "Open Ayah Grammar Playground",
+  "guestPreviewLessons": "Quranic Arabic Lessons",
+  "guestPreviewReview": "Spaced Review",
+  "guestPreviewGrammar": "Nahw & Root Families",
+  "guestPreviewHifz": "Hifz Memorisation",
+  "guestPreviewStreak": "Reading streak",
+  "wordLocation": "Word {word} · Ayah {ayah}",
+  "@wordLocation": {
+    "placeholders": {
+      "ayah": {},
+      "word": {}
+    }
+  },
+  "appearanceSystem": "System",
+  "appearanceLight": "Light",
+  "appearanceDark": "Dark",
+  "themeLapis": "Lapis",
+  "themePearl": "Pearl & Obsidian",
+  "themeAurora": "Aurora",
+  "themeSolarEclipse": "Solar Eclipse",
+  "themeNoor": "Noor",
+  "themeNightGold": "Night & Gold",
+  "themePaper": "Paper",
+  "prayerHijriPlusDay": "+1 day",
+  "prayerHijriMinusDay": "−1 day",
+  "prayerHijriNone": "No adjustment",
+  "prayerCityPickerClose": "Close city picker",
+  "prayerCitySearch": "Search cities",
+  "prayerCurrentLocationName": "Current location",
+  "prayerLocationFallback": "Location unavailable · using {city}",
+  "@prayerLocationFallback": {
+    "placeholders": {
+      "city": {}
+    }
+  },
+  "prayerHighLatAuto": "Auto",
+  "prayerHighLatMidNight": "Mid Night",
+  "prayerHighLatSeventh": "1/7 Night",
+  "prayerHighLatAngle": "Angle",
+  "accountExportError": "Could not export your data.",
+  "accountWithdrawError": "Could not withdraw consent.",
+  "accountWithdrawTitle": "Withdraw consent?",
+  "accountWithdrawBody": "All child profiles and their progress will be deleted.",
+  "accountWithdrawConfirm": "Withdraw",
+  "accountDeleteError": "Could not delete your account.",
+  "accountDownload": "Download my data",
+  "accountWithdraw": "Withdraw parental consent",
+  "accountWithdrawHint": "Deletes all child profiles and their progress",
+  "accountDelete": "Delete my account",
+  "accountDeleteHint": "This permanently deletes your account, every profile and all progress. It cannot be undone. Type DELETE to confirm.",
+  "accountDeleteTypeLabel": "Type DELETE to confirm",
+  "accountDeleteEverything": "Delete everything",
+  "readerChipKnownWords": "Known Words",
+  "readerChipTajweed": "Tajweed",
+  "readerChipRecall": "Recall",
+  "readerChipTapToHear": "Tap-to-Hear",
+  "playAyahRef": "Play ayah {ref}",
+  "@playAyahRef": {
+    "placeholders": {
+      "ref": {}
+    }
+  },
+  "pauseAyahRef": "Pause ayah {ref}",
+  "@pauseAyahRef": {
+    "placeholders": {
+      "ref": {}
+    }
+  },
+  "decreaseItem": "Decrease {name}",
+  "@decreaseItem": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "increaseItem": "Increase {name}",
+  "@increaseItem": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "lemmaSameWord": "Same word (lemma)",
+  "lemmaOccurrences": "{n, plural, one {# occurrence} other {# occurrences}}",
+  "@lemmaOccurrences": {
+    "placeholders": {
+      "n": {}
+    }
+  },
+  "grammarVerbalNoun": "Verbal noun",
+  "grammarPrefix": "Prefix",
+  "grammarSuffix": "Suffix",
+  "grammarVerbParadigm": "Verb paradigm",
+  "grammarPerson": "Person",
+  "prayerChooseCity": "Choose a city",
+  "wordSheetNotFound": "This word couldn’t be found"
 }

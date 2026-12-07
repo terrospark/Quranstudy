@@ -58,7 +58,7 @@ export function LearnerCardSwift({ profile, today = new Date() }: { profile: Lea
             </Text>
           </VStack>
           <Spacer />
-          {edit ? <Image systemName="chevron.right" size={13} color={j.muted} /> : null}
+          {edit ? <Image systemName="chevron.forward" size={13} color={j.muted} /> : null}
         </HStack>
         {since ? <Text modifiers={[swiftFont('ui', 12), foregroundStyle(j.muted)]}>{since}</Text> : null}
         <HStack spacing={8} alignment="center">

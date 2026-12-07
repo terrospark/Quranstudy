@@ -37,6 +37,7 @@ import { sheet } from './sheetStyles';
 import { SegmentedControl } from '../../ui/native/SegmentedControl';
 import { hitSlopFor } from '../../ui/a11y';
 import { Icon } from '../../ui/icons';
+import { quranLtr } from '../../ui/quranDirection';
 
 const HIGHLIGHTS = [
   { value: 'box', get label() { return copy.readerHighlightBox; } },
@@ -909,6 +910,7 @@ const styles = StyleSheet.create({
     fontSize: 11.5,
   },
   previewWordsRow: {
+    ...quranLtr,
     flexDirection: 'row-reverse',
     alignItems: 'center',
     justifyContent: 'center',

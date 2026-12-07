@@ -28,7 +28,7 @@ function BackButton({ onPress }: { onPress: () => void }) {
   return (
     <Button onPress={onPress} modifiers={[accessibilityLabel(copy.readerBack)]}>
       <HStack spacing={4} alignment="center" modifiers={[frame({ minHeight: 44 }), padding({ horizontal: 8 })]}>
-        <Image systemName="chevron.left" size={17} color={j.accent} />
+        <Image systemName="chevron.backward" size={17} color={j.accent} />
         <Text modifiers={[swiftFont('uiSemiBold', 16), foregroundStyle(j.accent)]}>{copy.readerBack}</Text>
       </HStack>
     </Button>

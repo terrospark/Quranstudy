@@ -4,6 +4,7 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AccessibleText as Text } from '../src/ui/AccessibleText';
 import { EightPointStar } from '../src/features/grammar/EightPointStar';
+import { copy } from '../src/copy';
 import { haptics } from '../src/haptics';
 import { inMvp } from '../src/features/mvp';
 import { firstStep } from '../src/features/welcome/firstStep';
@@ -12,17 +13,18 @@ import { useSignedIn } from '../src/state/auth';
 import { useWelcome, type ArabicLevel, type Audience } from '../src/state/welcome';
 import { useJariya } from '../src/theme/theme';
 
-const AUDIENCES: { id: Audience; label: string; hint: string }[] = [
-  { id: 'me', label: 'Me', hint: 'I want to read and learn' },
-  { id: 'child', label: 'My child', hint: 'I am setting this up for them' },
-  { id: 'both', label: 'Both of us', hint: 'We will learn together' },
+/** Read at render time so the labels follow the app language. */
+const audiences = (): { id: Audience; label: string; hint: string }[] => [
+  { id: 'me', label: copy.welcomeAudienceMe, hint: copy.welcomeAudienceMeHint },
+  { id: 'child', label: copy.welcomeAudienceChild, hint: copy.welcomeAudienceChildHint },
+  { id: 'both', label: copy.welcomeAudienceBoth, hint: copy.welcomeAudienceBothHint },
 ];
 
 /** Three samples, from letters on their own to a whole ayah, so people choose by what they can read. */
-const LEVELS: { id: ArabicLevel; sample: string; label: string; hint: string }[] = [
-  { id: 'beginner', sample: 'ب  س  م', label: 'I am learning the letters', hint: 'Letters one at a time' },
-  { id: 'some', sample: 'بِسْمِ ٱللَّهِ', label: 'I can read slowly', hint: 'With some help on longer words' },
-  { id: 'fluent', sample: 'ٱلْحَمْدُ لِلَّهِ رَبِّ ٱلْعَـٰلَمِينَ', label: 'I read comfortably', hint: 'I just want the Mushaf' },
+const levels = (): { id: ArabicLevel; sample: string; label: string; hint: string }[] => [
+  { id: 'beginner', sample: 'ب  س  م', label: copy.welcomeLevelBeginner, hint: copy.welcomeLevelBeginnerHint },
+  { id: 'some', sample: 'بِسْمِ ٱللَّهِ', label: copy.welcomeLevelSome, hint: copy.welcomeLevelSomeHint },
+  { id: 'fluent', sample: 'ٱلْحَمْدُ لِلَّهِ رَبِّ ٱلْعَـٰلَمِينَ', label: copy.welcomeLevelFluent, hint: copy.welcomeLevelFluentHint },
 ];
 
 type Step = 'who' | 'level' | 'start';
@@ -85,33 +87,33 @@ export default function Welcome() {
         {step === 'who' && (
           <>
             <Text accessibilityRole="header" style={[styles.title, { color: j.ink }]}>
-              Who is this for?
+              {copy.welcomeWhoTitle}
             </Text>
-            <Text style={[styles.subtitle, { color: j.soft }]}>We will set up the first steps to suit you. You can change this later.</Text>
-            {AUDIENCES.map((a) => (
+            <Text style={[styles.subtitle, { color: j.soft }]}>{copy.welcomeWhoBody}</Text>
+            {audiences().map((a) => (
               <Choice key={a.id} label={a.label} hint={a.hint} onPress={() => pickAudience(a.id)} />
             ))}
           </>
         )}
         {step === 'who' && (
-          <Pressable accessibilityRole="button" accessibilityLabel="My parent set this up for me" onPress={() => router.push('/child-join')} style={styles.link}>
-            <Text style={[styles.linkText, { color: j.accent }]}>My parent set this up for me</Text>
+          <Pressable accessibilityRole="button" accessibilityLabel={copy.welcomeChildJoin} onPress={() => router.push('/child-join')} style={styles.link}>
+            <Text style={[styles.linkText, { color: j.accent }]}>{copy.welcomeChildJoin}</Text>
           </Pressable>
         )}
         {step === 'level' && (
           <>
             <Text accessibilityRole="header" style={[styles.title, { color: j.ink }]}>
-              How well do you read Arabic?
+              {copy.welcomeLevelTitle}
             </Text>
             <Text style={[styles.subtitle, { color: j.soft }]}>
-              {audience === 'both' ? 'Choose the one that sounds most like you. Your child can have their own later.' : 'Choose the one that sounds most like you.'}
+              {audience === 'both' ? copy.welcomeLevelBodyBoth : copy.welcomeLevelBody}
             </Text>
-            {LEVELS.map((l) => (
+            {levels().map((l) => (
               <Choice key={l.id} label={l.label} hint={l.hint} sample={l.sample} onPress={() => pickLevel(l.id)} />
             ))}
             {askWho && (
               <Pressable accessibilityRole="button" onPress={() => setStep('who')} style={styles.link}>
-                <Text style={[styles.linkText, { color: j.accent }]}>Back</Text>
+                <Text style={[styles.linkText, { color: j.accent }]}>{copy.readerBack}</Text>
               </Pressable>
             )}
           </>
@@ -131,14 +133,14 @@ export default function Welcome() {
               </Pressable>
             )}
             <Pressable accessibilityRole="button" onPress={() => setStep(audience === 'child' ? 'who' : 'level')} style={styles.link}>
-              <Text style={[styles.linkText, { color: j.soft }]}>Back</Text>
+              <Text style={[styles.linkText, { color: j.soft }]}>{copy.readerBack}</Text>
             </Pressable>
           </>
         )}
       </ScrollView>
       {step !== 'start' && (
-        <Pressable accessibilityRole="button" accessibilityLabel="Skip for now" onPress={skip} style={styles.link}>
-          <Text style={[styles.linkText, { color: j.soft }]}>Skip for now</Text>
+        <Pressable accessibilityRole="button" accessibilityLabel={copy.welcomeSkip} onPress={skip} style={styles.link}>
+          <Text style={[styles.linkText, { color: j.soft }]}>{copy.welcomeSkip}</Text>
         </Pressable>
       )}
     </View>

@@ -10,6 +10,7 @@ import { readingStyleColors } from '../../theme/readingStyles';
 import { tafsirBlocks, type Block, type Run } from './tafsirBlocks';
 import { splitGlossaryTerms, type GlossaryEntry } from './glossary';
 import type { TafsirLanguage } from '../../api/tafsir';
+import { quranLtr } from '../../ui/quranDirection';
 
 const QURAN = 'AmiriQuran';
 
@@ -96,6 +97,8 @@ export const TafsirText = memo(function TafsirText({
   const scaledSize = size * (style === 'easy' ? 1.08 : 1);
   const palette = stylePalette(style, j, scaledSize);
   const lineHeight = palette.lineHeight;
+  // The surface the words sit on: Paper and High contrast are always light and Night always dark; the rest follow the app.
+  const darkSurface = style === 'night' || (style !== 'paper' && style !== 'highContrast' && j.dark);
 
   const runStyle = (run: Run): TextStyle => {
     if (run.arabic) {
@@ -144,9 +147,9 @@ export const TafsirText = memo(function TafsirText({
           event.stopPropagation();
           setExpandedArabic((current) => new Set(current).add(id));
         }}
-        style={[styles.arabicChip, { backgroundColor: j.dark ? 'rgba(255,255,255,0.14)' : '#F2E8CE' }, inline && styles.inlineArabic]}
+        style={[styles.arabicChip, { backgroundColor: darkSurface ? 'rgba(255,255,255,0.14)' : '#F2E8CE' }, inline && styles.inlineArabic]}
       >
-          <Text style={[styles.chipText, { color: j.dark ? '#F1E6C8' : palette.heading }]}>{copy.tafsirArabicChip}</Text>
+          <Text style={[styles.chipText, { color: darkSurface ? '#F1E6C8' : palette.heading }]}>{copy.tafsirArabicChip}</Text>
       </Pressable>
     );
   };
@@ -254,10 +257,12 @@ export const TafsirText = memo(function TafsirText({
         content = text;
       }
     }
-    const isDarkSurface = style === 'night' || style === 'highContrast' || (style === 'classic' && j.dark);
+    // High contrast keeps the translucent wash it always had (on its white page).
+    const isDarkSurface = darkSurface || style === 'highContrast';
     return (
       <View
         key={blockIndex}
+        testID={`tafsir-block-wrap-${blockIndex}`}
         onLayout={(event: LayoutChangeEvent) => onBlockLayout?.(blockIndex, event.nativeEvent.layout.y)}
         style={[
           styles.block,
@@ -323,7 +328,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
   },
   highlighted: { backgroundColor: '#F4E4B8', paddingHorizontal: 8, paddingVertical: 4, marginHorizontal: -8 },
-  arabic: { fontFamily: QURAN, textAlign: 'right', writingDirection: 'rtl' },
+  arabic: { fontFamily: QURAN, textAlign: 'right', writingDirection: 'rtl', ...quranLtr },
   arabicChip: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start', paddingHorizontal: 12, borderRadius: 22, backgroundColor: '#F2E8CE' },
   inlineArabic: { marginHorizontal: 2 },
   expandedArabic: { minHeight: 44, justifyContent: 'center', paddingVertical: 4 },

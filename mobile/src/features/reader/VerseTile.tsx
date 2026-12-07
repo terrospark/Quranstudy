@@ -11,11 +11,13 @@ import { copy } from '../../copy';
 import { haptics } from '../../haptics';
 import { usePlayback } from '../../state/playback';
 import { useJariya } from '../../theme/theme';
+import type { Jariya } from '../../theme/palettes';
 import { measureAndReport, type Measurable } from './follow';
 import { wordGeometry, type WordGeometry } from './geometry';
 import { useReaderSettings, type Script } from './readerSettings';
 import { threadTint, useRootThread, useThreadedLocations } from './rootThread';
-import { contrast, withAlpha } from '../../theme/contrast';
+import { blend, contrast, withAlpha } from '../../theme/contrast';
+import { statusInk } from '../../theme/status';
 import { arabicFace, wordText } from './script';
 import { nastaliqText } from './MushafLines';
 import { parseTajweed, tajweedColour } from './tajweed';
@@ -33,6 +35,7 @@ import { useEasedProgress } from '../../ui/ProgressLine';
 import { AyahStudy } from '../tafsir/AyahStudy';
 import { MAX_FONT_SCALE } from '../../theme/type';
 import { markTipSeen } from '../../state/tips';
+import { quranLtr } from '../../ui/quranDirection';
 
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 const RING_SIZE = 30;
@@ -162,8 +165,10 @@ const WordCell = memo(function WordCell({ word, verseKey, active, live, g, fadeM
     threadTint: threaded ? threadTint(j, readerBackground, threadOrigin) : null,
     known,
   });
-  // Each word sits in its own outlined box; a known word's outline is green.
-  const cellBorder = known ? 'rgba(16, 163, 107, 0.32)' : withAlpha(mutedColor, 0.22);
+  // Each word sits in its own outlined box; a known word's outline is green. The dot is the 3:1 cue,
+  // so its green is chosen against the fill of this cell (known tint, root thread or the lit word).
+  const knownInk = known ? statusInk('memorized', cellGround(cellBg, blend(readerBackground, j.bg)), 3) : null;
+  const cellBorder = knownInk ? withAlpha(knownInk, 0.32) : withAlpha(mutedColor, 0.22);
 
   return (
     <Pressable
@@ -263,7 +268,7 @@ const WordCell = memo(function WordCell({ word, verseKey, active, live, g, fadeM
             </Text>
           )
         )}
-        {known ? <View pointerEvents="none" accessible={false} style={styles.knownDot} /> : null}
+        {knownInk ? <View testID={`known-dot-${word.location}`} pointerEvents="none" accessible={false} style={[styles.knownDot, { backgroundColor: knownInk }]} /> : null}
       </View>
     </Pressable>
   );
@@ -420,6 +425,15 @@ export const VerseTile = memo(function VerseTile({
   // the memoized WordCell subtree, while only attaching a CSS transition to the active tile.
   const bandDynamicStyle = active && fadeMs > 0 ? fadeStyle(hl.band, fadeMs) : { backgroundColor: active ? hl.band : hl.clear };
 
+  // The badge's green or amber, judged on its own 14% pill over the page, or over the band when the ayah is playing or marked.
+  const hifzPage = blend(inks.background, j.bg);
+  const hifzBadgeInk = statusInk(
+    hifzMemoStatus === 'memorized' ? 'memorized' : 'learning',
+    [hifzPage, ...(active ? [cellGround(hl.band, hifzPage)] : []), ...(ayahMarked ? [cellGround(ayahMarkBand.backgroundColor, hifzPage)] : [])],
+    4.5,
+    0.14,
+  );
+
   const dimmed = useIsDimmed(verse.verseKey, useReaderSettings((s) => s.dimWhilePlaying));
 
   return (
@@ -449,7 +463,7 @@ export const VerseTile = memo(function VerseTile({
                 <Pressable
                   testID={`hifz-badge-${verse.verseKey}`}
                   accessibilityRole="button"
-                  accessibilityLabel={hifzMemoStatus === 'memorized' ? 'Memorized ayah' : 'Learning ayah'}
+                  accessibilityLabel={copy.hifzStatus(hifzMemoStatus)}
                   onPress={(event) => {
                     event.stopPropagation();
                     openAyah(verse.verseKey);
@@ -457,8 +471,8 @@ export const VerseTile = memo(function VerseTile({
                   style={[
                     styles.hifzStatusBadge,
                     {
-                      backgroundColor: hifzMemoStatus === 'memorized' ? 'rgba(16, 163, 107, 0.14)' : 'rgba(212, 160, 23, 0.15)',
-                      borderColor: hifzMemoStatus === 'memorized' ? 'rgba(16, 163, 107, 0.35)' : 'rgba(212, 160, 23, 0.38)',
+                      backgroundColor: withAlpha(hifzBadgeInk, 0.14),
+                      borderColor: withAlpha(hifzBadgeInk, 0.35),
                     },
                   ]}
                 >
@@ -466,7 +480,7 @@ export const VerseTile = memo(function VerseTile({
                     maxFontSizeMultiplier={MAX_FONT_SCALE}
                     style={[
                       styles.hifzStatusBadgeText,
-                      { color: hifzMemoStatus === 'memorized' ? '#10A36B' : '#D4A017' },
+                      { color: hifzBadgeInk },
                     ]}
                   >
                     {copy.hifzStageChip(hifzMemoStatus)}
@@ -669,6 +683,11 @@ function WordFocus({ verseKey, words, script, textColor, mutedColor, accent, fon
   );
 }
 
+/** A translucent fill as it looks over the page; the page itself when there is no fill. */
+function cellGround(fill: string | null | undefined, page: string): string {
+  return fill && fill !== 'transparent' ? blend(fill, page) : page;
+}
+
 /** White or ink, whichever reads on the accent. */
 function readableOn(bg: string): string {
   return contrast('#FFFFFF', bg) >= 4.5 ? '#FFFFFF' : '#141A33';
@@ -686,6 +705,9 @@ function KnownWordLocations({
   render: (locations: ReadonlySet<string>) => ReactNode;
 }) {
   const roots = useAyahRoots(verseKey, knownLemmas.size > 0);
+  const j = useJariya();
+  // The known-words count: status green (never the accent), judged on its own 12% pill over the reading-style page.
+  const knownInk = statusInk('memorized', blend(useReaderInks().background, j.bg), 4.5, 0.12);
   const locations = useMemo(() => {
     const matched = (roots.data ?? []).filter((root) => root.lemma && knownLemmas.has(root.lemma));
     return matched.length > 0 ? new Set(matched.map((root) => root.location)) : NO_KNOWN_LOCATIONS;
@@ -694,9 +716,9 @@ function KnownWordLocations({
     <>
       {locations.size > 0 && (
         <View style={styles.knownSummaryWrap}>
-          <View style={styles.knownSummaryPill}>
-            <View style={styles.knownSummaryDot} />
-            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.knownSummaryText}>
+          <View style={[styles.knownSummaryPill, { backgroundColor: withAlpha(knownInk, 0.12) }]}>
+            <View style={[styles.knownSummaryDot, { backgroundColor: knownInk }]} />
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.knownSummaryText, { color: knownInk }]}>
               {copy.knownSummary(locations.size, totalWords)}
             </Text>
           </View>
@@ -764,7 +786,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   // Each word's box holds its sound and meaning together, so the boxes can sit closer than open columns.
-  wrap: { flexDirection: 'row-reverse', flexWrap: 'wrap', alignItems: 'flex-start', columnGap: 10, rowGap: 12 },
+  wrap: { ...quranLtr, flexDirection: 'row-reverse', flexWrap: 'wrap', alignItems: 'flex-start', columnGap: 10, rowGap: 12 },
   focus: { flexDirection: 'row', alignItems: 'center', gap: 16, borderRadius: 16, paddingVertical: 14, paddingLeft: 16, paddingRight: 36 },
   focusText: { flex: 1, gap: 4 },
   focusMeaning: { fontFamily: 'Inter-SemiBold' },
@@ -778,7 +800,7 @@ const styles = StyleSheet.create({
   wordPressed: { opacity: 0.72, transform: [{ scale: 0.97 }] },
   markedBand: { borderWidth: 1 },
   word: { minWidth: 52, borderRadius: 14, borderWidth: StyleSheet.hairlineWidth * 2, paddingHorizontal: 8, paddingBottom: 4, alignItems: 'center' },
-  knownDot: { position: 'absolute', top: 3, right: 3, width: 5, height: 5, borderRadius: 3, backgroundColor: '#718b78' },
+  knownDot: { position: 'absolute', top: 3, right: 3, width: 5, height: 5, borderRadius: 3 },
   arabic: { fontFamily: 'AmiriQuran', writingDirection: 'rtl', textAlign: 'center' },
   translit: { fontFamily: 'Inter-Medium', fontStyle: 'italic', textAlign: 'center', opacity: 0.88 },
   gloss: { fontFamily: 'Inter-Regular', textAlign: 'center' },
@@ -799,11 +821,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 2,
     borderRadius: 999,
-    backgroundColor: 'rgba(16, 163, 107, 0.12)',
   },
-  knownSummaryDot: { width: 5, height: 5, borderRadius: 2.5, backgroundColor: '#10A36B' },
-  knownSummaryText: { fontFamily: 'Inter-SemiBold', fontSize: 11, color: '#10A36B' },
-  marker: { flexDirection: 'row-reverse', alignItems: 'center' },
+  knownSummaryDot: { width: 5, height: 5, borderRadius: 2.5 },
+  knownSummaryText: { fontFamily: 'Inter-SemiBold', fontSize: 11 },
+  marker: { ...quranLtr, flexDirection: 'row-reverse', alignItems: 'center' },
   ringHit: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   ring: { width: 30, height: 30, borderRadius: 15, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   repeat: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 4 },

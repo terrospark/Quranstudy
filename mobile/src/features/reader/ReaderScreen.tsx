@@ -582,13 +582,13 @@ export function ReaderScreen({ chapter, initialVerse, initialPage, initialPrint 
     const chipInk = readerStyle === 'classic' ? j.ink : readerColors.text;
     const chips: { key: string; label: string; active: boolean; disabled?: boolean; onPress: () => void }[] = [
       { key: 'meanings', label: copy.wordLineMeaning, active: showWordMeanings, onPress: () => settings.setWordLine(showWordMeanings ? 'arabic' : 'meaning') },
-      { key: 'known', label: 'Known Words', active: showKnownWords, onPress: () => settings.setShowKnownWords(!showKnownWords) },
+      { key: 'known', label: copy.readerChipKnownWords, active: showKnownWords, onPress: () => settings.setShowKnownWords(!showKnownWords) },
       { key: 'translit', label: copy.wordLineTranslit, active: showTransliteration && !showWordMeanings, onPress: () => settings.setWordLine(showTransliteration && !showWordMeanings ? 'arabic' : 'translit') },
-      { key: 'tajweed', label: 'Tajweed', active: canTajweed && tajweed, disabled: !canTajweed, onPress: () => settings.setTajweed(!tajweed) },
+      { key: 'tajweed', label: copy.readerChipTajweed, active: canTajweed && tajweed, disabled: !canTajweed, onPress: () => settings.setTajweed(!tajweed) },
       { key: 'auto-scroll', label: copy.freeroamAutoScroll, active: autoRunning, disabled: anyPlayback, onPress: () => (autoRunning ? autoStop() : autoStart()) },
-      { key: 'recall', label: 'Recall', active: recallMode, onPress: () => settings.setRecallMode(!recallMode) },
+      { key: 'recall', label: copy.readerChipRecall, active: recallMode, onPress: () => settings.setRecallMode(!recallMode) },
       ...(recallMode ? [{ key: 'recall-arabic', label: `${copy.recallHides}: ${copy.recallHideArabic}`, active: recallHide === 'arabic', onPress: () => settings.setRecallHide(recallHide === 'arabic' ? 'meaning' : 'arabic') }] : []),
-      { key: 'pronounce', label: 'Tap-to-Hear', active: pronounceOnTap, onPress: () => settings.setPronounceOnTap(!pronounceOnTap) },
+      { key: 'pronounce', label: copy.readerChipTapToHear, active: pronounceOnTap, onPress: () => settings.setPronounceOnTap(!pronounceOnTap) },
     ];
     return (
       <ScrollView

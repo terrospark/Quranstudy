@@ -6,6 +6,7 @@ import { useJariya } from '../../theme/theme';
 import { MAX_FONT_SCALE, type as font } from '../../theme/type';
 import { getMushafStyle, MUSHAF_STYLE_IDS, type MushafStyleId } from './mushafStyles';
 import { useReaderSettings } from './readerSettings';
+import { quranLtr } from '../../ui/quranDirection';
 
 const SAMPLE_LINES = [
   'وَاتَّقُوا الَّذِي خَلَقَكُمْ',
@@ -143,7 +144,7 @@ const styles = StyleSheet.create({
   thumbBanner: { borderWidth: 1, borderRadius: 2, height: 18, alignItems: 'center', justifyContent: 'center' },
   thumbCartouche: { borderWidth: 1, borderRadius: 6, paddingHorizontal: 5 },
   thumbBasmala: { fontFamily: 'UthmanicHafs', fontSize: 9, textAlign: 'center', writingDirection: 'rtl' },
-  thumbLine: { flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'center', gap: 2 },
+  thumbLine: { ...quranLtr, flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'center', gap: 2 },
   thumbText: { fontFamily: 'UthmanicHafs', fontSize: 9, writingDirection: 'rtl' },
   thumbMedallion: { borderWidth: 1, borderRadius: 7, width: 13, height: 13, alignItems: 'center', justifyContent: 'center' },
 });

@@ -33,6 +33,7 @@ import { getWidthCalibrationVersion, mushafWidth, subscribeWidthCalibration } fr
 import { useReaderSettings, type HighlightStyle, type Script } from './readerSettings';
 import { measureAndReport, type Measurable } from './follow';
 import { markTipSeen } from '../../state/tips';
+import { quranLtr } from '../../ui/quranDirection';
 
 /**
  * Arabic words never use a Latin UI font, so `AccessibleText` (which subscribes to the Bold Text
@@ -730,6 +731,7 @@ export const MushafPageFooter = memo(function MushafPageFooter({
 
 const styles = StyleSheet.create({
   line: {
+    ...quranLtr,
     width: '100%',
     flexDirection: 'row-reverse',
     flexWrap: 'nowrap',

@@ -55,7 +55,7 @@ export function CustomizeSwift() {
       leading={
         <Button
           label="Back"
-          systemImage="chevron.left"
+          systemImage="chevron.backward"
           onPress={() => (router.canGoBack() ? router.back() : router.replace('/settings'))}
           modifiers={[accessibilityLabel('Back')]}
         />

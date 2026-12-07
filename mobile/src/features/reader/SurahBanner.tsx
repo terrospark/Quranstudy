@@ -4,6 +4,7 @@ import Svg, { Circle, G, Path, Polygon, Rect } from 'react-native-svg';
 import { withAlpha } from '../../theme/contrast';
 import { MAX_FONT_SCALE } from '../../theme/type';
 import { getMushafStyle, type MushafStyle } from './mushafStyles';
+import { quranLtr } from '../../ui/quranDirection';
 
 const CARTOUCHE_MAX_WIDTH = 224;
 const CARTOUCHE_PAD = 16;
@@ -316,6 +317,8 @@ const SidePanel = memo(function SidePanel({
 
 const styles = StyleSheet.create({
   outer: {
+    // The banner is drawn like the printed one: its two sides do not swap in a right-to-left interface.
+    ...quranLtr,
     borderWidth: 1.5,
     borderRadius: 5,
     marginHorizontal: 4,

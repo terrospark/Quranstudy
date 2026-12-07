@@ -1,0 +1,138 @@
+key	en	ar	ha
+welcomeAudienceMe	Me	أنا	Ni
+welcomeAudienceMeHint	I want to read and learn	أريد أن أقرأ وأتعلّم	Ina so in karanta in kuma koya
+welcomeAudienceChild	My child	طفلي	Yarona
+welcomeAudienceChildHint	I am setting this up for them	أُعدّ التطبيق له	Ina shirya masa wannan
+welcomeAudienceBoth	Both of us	كلانا	Mu biyun
+welcomeAudienceBothHint	We will learn together	سنتعلّم معًا	Za mu koya tare
+welcomeLevelBeginner	I am learning the letters	أتعلّم الحروف	Ina koyon haruffa
+welcomeLevelBeginnerHint	Letters one at a time	حرفًا حرفًا	Harafi ɗaya bayan ɗaya
+welcomeLevelSome	I can read slowly	أقرأ ببطء	Ina iya karatu a hankali
+welcomeLevelSomeHint	With some help on longer words	مع بعض المساعدة في الكلمات الطويلة	Da ɗan taimako a kan dogayen kalmomi
+welcomeLevelFluent	I read comfortably	أقرأ بسهولة	Ina karatu cikin sauƙi
+welcomeLevelFluentHint	I just want the Mushaf	أريد المصحف فقط	Mushaf kawai nake so
+welcomeWhoTitle	Who is this for?	لمن هذا التطبيق؟	Wane ne zai yi amfani da wannan?
+welcomeWhoBody	We will set up the first steps to suit you. You can change this later.	سنهيّئ الخطوات الأولى بما يناسبك. يمكنك تغيير ذلك لاحقًا.	Za mu tsara matakan farko yadda suka dace da kai. Za ka iya canza wannan daga baya.
+welcomeChildJoin	My parent set this up for me	أعدّه لي أحد والديّ	Iyayena ne suka shirya mini wannan
+welcomeLevelTitle	How well do you read Arabic?	ما مدى إتقانك لقراءة العربية؟	Yaya kake iya karatun Larabci?
+welcomeLevelBody	Choose the one that sounds most like you.	اختر ما يصفك أكثر.	Zaɓi wanda ya fi dacewa da kai.
+welcomeLevelBodyBoth	Choose the one that sounds most like you. Your child can have their own later.	اختر ما يصفك أكثر. يمكن لطفلك أن يختار مستواه لاحقًا.	Zaɓi wanda ya fi dacewa da kai. Yaronka zai iya samun nasa daga baya.
+welcomeSkip	Skip for now	تخطَّ الآن	Tsallake a yanzu
+firstStepChildTitle	Let us set up your child	لنُعِدّ حساب طفلك	Mu shirya wa yaronka
+firstStepChildBody	Create your free account, then add your child. They get their own gentle daily portion and you can follow their progress.	أنشئ حسابك المجاني ثم أضف طفلك. سيحصل على ورد يومي ميسّر خاص به، ويمكنك متابعة تقدّمه.	Buɗe asusunka kyauta, sannan ka ƙara yaronka. Zai sami nasa karatun yau da kullum mai sauƙi, kuma za ka iya bin ci gabansa.
+firstStepChildCta	Create your account	أنشئ حسابك	Buɗe asusunka
+firstStepLookAround	Look around first	تصفّح أولًا	Fara da dubawa
+firstStepAddChildLater	Add your child later from Settings	أضف طفلك لاحقًا من الإعدادات	Ƙara yaronka daga baya a Saituna
+firstStepMushaf	Open the Mushaf	افتح المصحف	Buɗe Mushaf
+firstStepMushafBody	Read page by page, just like the printed Quran. Tap the page any time to show the controls.	اقرأ صفحة صفحة كما في المصحف المطبوع. اضغط على الصفحة في أي وقت لإظهار أدوات التحكم.	Karanta shafi bayan shafi, kamar Alƙur'anin da aka buga. Taɓa shafin a kowane lokaci don nuna maɓallan sarrafawa.
+firstStepSomeTitle	Read Al-Fatihah with help	اقرأ الفاتحة مع المساعدة	Karanta Al-Fatihah da taimako
+firstStepSomeBody	Tap any word to hear it and see its meaning. Al-Fatihah is short, so it is a gentle place to begin.	اضغط على أي كلمة لتسمعها وترى معناها. الفاتحة قصيرة، فهي بداية ميسّرة.	Taɓa kowace kalma don ka ji ta ka kuma ga ma'anarta. Al-Fatihah gajera ce, don haka wuri ne mai sauƙi na farawa.
+firstStepSomeCta	Start with Al-Fatihah	ابدأ بالفاتحة	Fara da Al-Fatihah
+firstStepListenTitle	Listen and follow along	استمع وتابع	Saurara ka bi
+firstStepListenBody	Start with Al-Fatihah. Press play, and each word lights up as it is recited, with its meaning underneath.	ابدأ بالفاتحة. اضغط على التشغيل، فتُضاء كل كلمة عند تلاوتها ومعناها تحتها.	Fara da Al-Fatihah. Danna kunna, kowace kalma za ta haskaka yayin da ake karanta ta, da ma'anarta a ƙasa.
+firstStepListenCta	Listen to Al-Fatihah	استمع إلى الفاتحة	Saurari Al-Fatihah
+signIn	Sign in	تسجيل الدخول	Shiga
+signInSubtitle	Sign in to continue your Qur’an journey.	سجّل الدخول لتواصل رحلتك مع القرآن.	Shiga don ci gaba da tafiyarka ta Alƙur'ani.
+signInSubtitleSignUp	Create a free account to track your reading, streaks and memorisation. Everything you have saved so far comes with you.	أنشئ حسابًا مجانيًا لمتابعة قراءتك وسلاسلك وحفظك. كل ما سجّلته حتى الآن ينتقل معك.	Buɗe asusu kyauta don bin diddigin karatunka, jerin kwanakinka da haddarka. Duk abin da ka adana zuwa yanzu zai biyo ka.
+signInSubtitleVerify	Enter the 6-digit code sent to your email to verify your account.	أدخل الرمز المكوّن من 6 أرقام المرسل إلى بريدك الإلكتروني لتأكيد حسابك.	Shigar da lamba mai lambobi 6 da aka aika zuwa imel ɗinka don tabbatar da asusunka.
+signInCodePlaceholder	6-digit code	رمز من 6 أرقام	Lamba mai lambobi 6
+signInEmail	Email	البريد الإلكتروني	Imel
+signInPassword	Password	كلمة المرور	Kalmar sirri
+signInConfirmPassword	Confirm password	تأكيد كلمة المرور	Tabbatar da kalmar sirri
+signInVerifyLabel	Verify code	تأكيد الرمز	Tabbatar da lamba
+signInCreateAccount	Create account	إنشاء حساب	Buɗe asusu
+signInVerifying	Verifying…	جارٍ التأكيد…	Ana tabbatarwa…
+signInCreating	Creating account…	جارٍ إنشاء الحساب…	Ana buɗe asusu…
+signInSigningIn	Signing in…	جارٍ تسجيل الدخول…	Ana shiga…
+signInVerifySubmit	Verify & Sign in	تأكيد وتسجيل الدخول	Tabbatar ka shiga
+signInResendIn	Resend code in {seconds}s	إعادة إرسال الرمز بعد {seconds} ث	Sake aika lamba bayan daƙiƙa {seconds}
+signInResend	Resend 6-digit code	إعادة إرسال الرمز المكوّن من 6 أرقام	Sake aika lamba mai lambobi 6
+signInDifferentEmail	Use a different email	استخدم بريدًا إلكترونيًا آخر	Yi amfani da wani imel
+signInBackToSignIn	Back to Sign in	العودة إلى تسجيل الدخول	Koma zuwa shiga
+signInHaveAccount	Already have an account? 	لديك حساب بالفعل؟ 	Kana da asusu tuni? 
+signInNewHere	New to Jariya? 	جديد على جارية؟ 	Sabo ne a Jariya? 
+signInNotNowGuest	Not now, keep reading as a guest	ليس الآن، تابع القراءة كضيف	Ba yanzu ba, ci gaba da karatu a matsayin baƙo
+signInErrCodeNeeded	Enter the 6-digit verification code from your email.	أدخل رمز التأكيد المكوّن من 6 أرقام الذي وصلك بالبريد الإلكتروني.	Shigar da lambar tabbatarwa mai lambobi 6 da ke cikin imel ɗinka.
+signInErrMissing	Please enter your email and password.	يُرجى إدخال بريدك الإلكتروني وكلمة المرور.	Da fatan a shigar da imel da kalmar sirri.
+signInErrEmail	Enter a valid email address.	أدخل عنوان بريد إلكتروني صحيحًا.	Shigar da adireshin imel mai inganci.
+signInErrPasswordShort	Password must be at least 6 characters.	يجب ألّا تقل كلمة المرور عن 6 أحرف.	Dole kalmar sirri ta kasance aƙalla haruffa 6.
+signInErrPasswordMismatch	Passwords do not match.	كلمتا المرور غير متطابقتين.	Kalmomin sirri ba su dace da juna ba.
+signInErrExists	An account with this email already exists. Sign in instead.	يوجد حساب بهذا البريد الإلكتروني. سجّل الدخول بدلًا من ذلك.	Akwai asusu mai wannan imel tuni. Shiga maimakon haka.
+signInCodeSent	We sent a 6-digit verification code to {email}.	أرسلنا رمز تأكيد مكوّنًا من 6 أرقام إلى {email}.	Mun aika lambar tabbatarwa mai lambobi 6 zuwa {email}.
+signInCodeResentUnverified	Let’s finish verifying your email. We sent a new 6-digit code to {email}.	لنُكمل تأكيد بريدك الإلكتروني. أرسلنا رمزًا جديدًا مكوّنًا من 6 أرقام إلى {email}.	Mu kammala tabbatar da imel ɗinka. Mun aika sabuwar lamba mai lambobi 6 zuwa {email}.
+signInCodeResent	A new 6-digit code was sent to {email}.	أُرسل رمز جديد مكوّن من 6 أرقام إلى {email}.	An aika sabuwar lamba mai lambobi 6 zuwa {email}.
+signInErrCodeExpired	That code is wrong or has expired. Tap “Resend” to get a new code.	هذا الرمز غير صحيح أو انتهت صلاحيته. اضغط «إعادة إرسال» للحصول على رمز جديد.	Wannan lambar ba daidai ba ce ko kuma lokacinta ya ƙare. Taɓa “Sake aika” don samun sabuwar lamba.
+signInErrRateLimit	Too many emails were requested. Please wait a minute and try again.	طُلب عدد كبير من الرسائل. يُرجى الانتظار دقيقة ثم المحاولة مجددًا.	An nemi imel da yawa. Da fatan a jira minti ɗaya sannan a sake gwadawa.
+signInErrWeakPassword	Choose a stronger password (at least 6 characters).	اختر كلمة مرور أقوى (6 أحرف على الأقل).	Zaɓi kalmar sirri mai ƙarfi (aƙalla haruffa 6).
+signInErrEmailRejected	That email address was not accepted. Check it and try again.	لم يُقبل هذا البريد الإلكتروني. تحقّق منه وأعد المحاولة.	Ba a karɓi wannan adireshin imel ba. Duba shi ka sake gwadawa.
+offlineMessage	Can't reach Jariya. Check your Wi-Fi and try again.	تعذّر الاتصال بجارية. تحقّق من شبكة Wi-Fi وأعد المحاولة.	An kasa kaiwa ga Jariya. Duba Wi-Fi ɗinka ka sake gwadawa.
+privacyTitle	Privacy	الخصوصية	Sirri
+guestPreviewLine	Track your reading, streaks and memorisation.	تابع قراءتك وسلاسلك وحفظك.	Bi diddigin karatunka, jerin kwanakinka da haddarka.
+guestCta	Create a free account	أنشئ حسابًا مجانيًا	Buɗe asusu kyauta
+guestNudgeBookmarkTitle	Keep your bookmarks safe	احفظ علاماتك في أمان	Kiyaye alamominka
+guestNudgeBookmarkBody	A free account keeps your place and bookmarks if you change phones.	الحساب المجاني يحفظ موضعك وعلاماتك إذا غيّرت هاتفك.	Asusu na kyauta yana adana inda ka tsaya da alamominka idan ka canza waya.
+guestNudgeDaysTitle	Enjoying your reading?	هل تستمتع بقراءتك؟	Kana jin daɗin karatunka?
+guestNudgeDaysBody	A free account tracks your streak and progress. Everything you have saved so far comes with you.	الحساب المجاني يتابع سلسلتك وتقدّمك. كل ما سجّلته حتى الآن ينتقل معك.	Asusu na kyauta yana bin jerinka da ci gabanka. Duk abin da ka adana zuwa yanzu zai biyo ka.
+guestBannerTitle	You are using Jariya as a guest	أنت تستخدم جارية كضيف	Kana amfani da Jariya a matsayin baƙo
+guestBannerBody	Track your reading, streaks and memorisation. Everything you have saved so far comes with you.	تابع قراءتك وسلاسلك وحفظك. كل ما سجّلته حتى الآن ينتقل معك.	Bi diddigin karatunka, jerin kwanakinka da haddarka. Duk abin da ka adana zuwa yanzu zai biyo ka.
+guestFreeBody	It is free, and everything you have saved so far comes with you.	إنه مجاني، وكل ما سجّلته حتى الآن ينتقل معك.	Kyauta ne, kuma duk abin da ka adana zuwa yanzu zai biyo ka.
+guestHaveAccount	I already have an account	لديّ حساب بالفعل	Ina da asusu tuni
+guestTryBodyPlayground	Try your first interactive lesson or explore grammar on any ayah before creating a free account.	جرّب درسك التفاعلي الأول أو استكشف النحو في أي آية قبل إنشاء حساب مجاني.	Gwada darasinka na farko ko ka bincika nahawu a kowace aya kafin ka buɗe asusu kyauta.
+guestOpenPlayground	Open Ayah Grammar Playground	افتح ساحة نحو الآيات	Buɗe filin gwajin nahawun aya
+guestPreviewLessons	Quranic Arabic Lessons	دروس عربية القرآن	Darussan Larabcin Alƙur'ani
+guestPreviewReview	Spaced Review	مراجعة متباعدة	Bita mai tazara
+guestPreviewGrammar	Nahw & Root Families	النحو وأُسر الجذور	Nahawu da iyalan tushe
+guestPreviewHifz	Hifz Memorisation	الحفظ والاستظهار	Hifz da hadda
+guestPreviewStreak	Reading streak	سلسلة القراءة	Jerin karatu
+wordSheetNotFound	This word couldn’t be found	تعذّر العثور على هذه الكلمة	Ba a sami wannan kalma ba
+wordLocation	Word {word} · Ayah {ayah}	الكلمة {word} · الآية {ayah}	Kalma ta {word} · Aya ta {ayah}
+appearanceSystem	System	النظام	Na'ura
+appearanceLight	Light	فاتح	Haske
+appearanceDark	Dark	داكن	Duhu
+themeLapis	Lapis	لازورد	Lapis
+themePearl	Pearl & Obsidian	لؤلؤ وسبج	Lu'ulu'u da Obsidian
+themeAurora	Aurora	الشفق	Aurora
+themeSolarEclipse	Solar Eclipse	كسوف الشمس	Kusufin rana
+themeNoor	Noor	نور	Noor
+themeNightGold	Night & Gold	ليل وذهب	Dare da Zinare
+themePaper	Paper	ورق	Takarda
+prayerHijriPlusDay	+1 day	+1 يوم	+1 kwana
+prayerHijriMinusDay	−1 day	−1 يوم	−1 kwana
+prayerHijriNone	No adjustment	بلا تعديل	Babu gyara
+prayerChooseCity	Choose a city	اختر مدينة	Zaɓi gari
+prayerCityPickerClose	Close city picker	إغلاق قائمة المدن	Rufe jerin garuruwa
+prayerCitySearch	Search cities	ابحث عن مدينة	Nemi gari
+prayerCurrentLocationName	Current location	الموقع الحالي	Wurin da kake yanzu
+prayerLocationFallback	Location unavailable · using {city}	الموقع غير متاح · يُستخدم {city}	Babu wurin · ana amfani da {city}
+prayerHighLatAuto	Auto	تلقائي	Kai tsaye
+prayerHighLatMidNight	Mid Night	منتصف الليل	Tsakiyar dare
+prayerHighLatSeventh	1/7 Night	سُبع الليل	1/7 na dare
+prayerHighLatAngle	Angle	الزاوية	Kusurwa
+accountExportError	Could not export your data.	تعذّر تصدير بياناتك.	An kasa fitar da bayananka.
+accountWithdrawError	Could not withdraw consent.	تعذّر سحب الإذن.	An kasa janye izini.
+accountWithdrawTitle	Withdraw consent?	سحب الإذن؟	A janye izini?
+accountWithdrawBody	All child profiles and their progress will be deleted.	ستُحذف جميع ملفات الأطفال وتقدّمهم.	Za a goge dukkan bayanan yara da ci gabansu.
+accountWithdrawConfirm	Withdraw	سحب	Janye
+accountDeleteError	Could not delete your account.	تعذّر حذف حسابك.	An kasa goge asusunka.
+accountDownload	Download my data	تنزيل بياناتي	Sauke bayanana
+accountWithdraw	Withdraw parental consent	سحب إذن الوالدين	Janye izinin iyaye
+accountWithdrawHint	Deletes all child profiles and their progress	يحذف جميع ملفات الأطفال وتقدّمهم	Yana goge dukkan bayanan yara da ci gabansu
+accountDelete	Delete my account	حذف حسابي	Goge asusuna
+accountDeleteHint	This permanently deletes your account, every profile and all progress. It cannot be undone. Type DELETE to confirm.	سيُحذف حسابك وكل ملف شخصي وكل التقدّم نهائيًا. لا يمكن التراجع عن ذلك. اكتب DELETE للتأكيد.	Wannan zai goge asusunka, kowane bayanin mai amfani da dukkan ci gaba har abada. Ba za a iya mayar da shi ba. Rubuta DELETE don tabbatarwa.
+accountDeleteTypeLabel	Type DELETE to confirm	اكتب DELETE للتأكيد	Rubuta DELETE don tabbatarwa
+accountDeleteEverything	Delete everything	حذف كل شيء	Goge komai
+readerChipKnownWords	Known Words	الكلمات المعروفة	Sanannun kalmomi
+readerChipTajweed	Tajweed	التجويد	Tajwidi
+readerChipRecall	Recall	الاستذكار	Tunawa
+readerChipTapToHear	Tap-to-Hear	اضغط للاستماع	Taɓa don ji
+playAyahRef	Play ayah {ref}	تشغيل الآية {ref}	Kunna aya ta {ref}
+pauseAyahRef	Pause ayah {ref}	إيقاف الآية {ref} مؤقتًا	Dakatar da aya ta {ref}
+decreaseItem	Decrease {name}	تقليل {name}	Rage {name}
+increaseItem	Increase {name}	زيادة {name}	Ƙara {name}
+lemmaSameWord	Same word (lemma)	الكلمة نفسها (المادة المعجمية)	Kalma ɗaya (lemma)
+lemmaOccurrences	{n, plural, one {# occurrence} other {# occurrences}}	{n, plural, one {موضع واحد} two {موضعان} few {# مواضع} many {# موضعًا} other {# موضع}}	{n, plural, one {Wuri #} other {Wurare #}}
+grammarVerbalNoun	Verbal noun	مصدر	Sunan aiki
+grammarPrefix	Prefix	سابقة	Ɗafa-goshi
+grammarSuffix	Suffix	لاحقة	Ɗafa-ƙeya
+grammarVerbParadigm	Verb paradigm	تصريف الفعل	Tsarin aikatau
+grammarPerson	Person	الشخص	Mutum

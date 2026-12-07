@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { FlatList, I18nManager, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -19,6 +19,7 @@ import { useSaidWord } from './recitation';
 import { arabicFace, wordText } from './script';
 import { useNowPlayingMeta } from './useNowPlayingMeta';
 import { RANGES, RATES, REPEAT_AYAH, SLEEP_TIMER_OPTIONS, usePlaybackSheet } from './usePlaybackSheet';
+import { quranLtr } from '../../ui/quranDirection';
 
 const SPEEDS = RATES.map((r) => r.value);
 // A bead is a full 44pt touch target, however small its dot.
@@ -131,9 +132,17 @@ export function ListenScreen() {
   const count = verses?.length ?? 0;
 
   // Keep the current bead in view as the recitation moves on.
+  // Ayah 1 sits on the right, as on the page. A right-to-left layout already starts there; a
+  // left-to-right one lists the ayahs last to first (an inverted list paints nothing on iOS).
+  const reversed = !I18nManager.isRTL;
+  const beadData = useMemo(() => (reversed ? [...(verses ?? [])].reverse() : verses ?? []), [reversed, verses]);
+  const shown = useRef(false);
   useEffect(() => {
-    if (count > 0 && at < count) beads.current?.scrollToIndex({ index: at, viewPosition: 0.5, animated: true });
-  }, [at, count]);
+    if (count === 0 || at >= count) return;
+    // The first placement is a jump: a long surah would otherwise slide in from its last ayah.
+    beads.current?.scrollToIndex({ index: reversed ? count - 1 - at : at, viewPosition: 0.5, animated: shown.current });
+    shown.current = true;
+  }, [at, count, reversed]);
 
   const repeat = sheet.prefs.repeatAyah;
   const rate = sheet.prefs.rate;
@@ -226,17 +235,16 @@ export function ListenScreen() {
           ref={beads}
           testID="listen-beads"
           horizontal
-          // Ayah 1 sits on the right, as on the page. A right-to-left layout already starts there.
-          inverted={!I18nManager.isRTL}
-          data={verses ?? []}
+          data={beadData}
           keyExtractor={(v) => v.verseKey}
           showsHorizontalScrollIndicator={false}
           getItemLayout={(_, index) => ({ length: BEAD, offset: BEAD * index, index })}
           onScrollToIndexFailed={() => {}}
           initialNumToRender={24}
-          contentContainerStyle={styles.beads}
+          contentContainerStyle={[styles.beads, reversed && styles.beadsFromRight]}
           accessibilityLabel={copy.listenBeadsHint}
-          renderItem={({ item, index }) => {
+          renderItem={({ item, index: slot }) => {
+            const index = reversed ? count - 1 - slot : slot;
             const here = index === at;
             const inRange = !active || (index >= active.first && index <= active.last);
             const done = playingAt >= 0 && index < at && inRange;
@@ -316,11 +324,12 @@ const styles = StyleSheet.create({
   card: { flex: 1, borderRadius: 28, borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden' },
   stage: { flex: 1 },
   stageContent: { flexGrow: 1, justifyContent: 'center', padding: 20, gap: 14 },
-  words: { flexDirection: 'row-reverse', flexWrap: 'wrap', justifyContent: 'center', columnGap: 4 },
+  words: { ...quranLtr, flexDirection: 'row-reverse', flexWrap: 'wrap', justifyContent: 'center', columnGap: 4 },
   word: { paddingHorizontal: 6, borderRadius: 12 },
   meaning: { fontSize: 15, lineHeight: 22, textAlign: 'center' },
   thread: { position: 'absolute', left: 0, right: 0, top: 21, height: 1.5 },
   beads: { paddingHorizontal: 8 },
+  beadsFromRight: { flexGrow: 1, justifyContent: 'flex-end' },
   bead: { width: BEAD, height: 44, alignItems: 'center', justifyContent: 'center' },
   beadText: { fontSize: 11, fontWeight: '700' },
   hint: { fontSize: 12, textAlign: 'center', marginTop: 2 },

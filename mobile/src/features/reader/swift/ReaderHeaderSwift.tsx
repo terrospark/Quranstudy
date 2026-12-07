@@ -64,7 +64,7 @@ export function ReaderHeaderSwift({ chapter, meta, onClose, portion, onTafsir, o
       ]}
     >
       <ChromeHost height={HEADER_HEIGHT} width={width} radius={0} spacing={2} revealed={revealed} hiddenOffset={-24}>
-        <SwiftIconButton hitArea systemImage="chevron.left" label={copy.readerBack} color={ink} onPress={onClose} />
+        <SwiftIconButton hitArea systemImage="chevron.backward" label={copy.readerBack} color={ink} onPress={onClose} />
         {portion ? (
           <Text modifiers={[swiftFont('uiSemiBold', 12), foregroundStyle(ink), accessibilityLabel(portionLabel(portion))]}>
             {portion}

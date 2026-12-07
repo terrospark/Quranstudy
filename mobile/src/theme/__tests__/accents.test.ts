@@ -1,5 +1,5 @@
 import { ACCENTS, isAccentId, retryAmber, withAccent } from '../accents';
-import { contrast } from '../contrast';
+import { blend, contrast } from '../contrast';
 import { palette, type Family } from '../palettes';
 import { PRESETS, presetOf } from '../../features/settings/presets';
 
@@ -32,6 +32,35 @@ it('keeps text and buttons readable with every accent on every theme, light and 
         }
         expect(contrast(j.buttonInk, j.buttonFill)).toBeGreaterThanOrEqual(4.5);
         expect(contrast(j.tintInk, j.tintFill)).toBeGreaterThanOrEqual(4.5);
+      }
+    }
+  }
+});
+
+it('keeps the selected tab label readable on its capsule with every accent, theme and contrast setting', () => {
+  for (const family of FAMILIES) {
+    for (const dark of [false, true]) {
+      for (const highContrast of [false, true]) {
+        for (const { hex } of ACCENTS) {
+          const j = palette(family, dark, highContrast, hex);
+          // The capsule is translucent: it is seen over the page, the bar's surface or a card.
+          for (const under of [j.bg, j.surface, blend(j.card, j.bg)]) {
+            expect(contrast(j.tabActiveInk, blend(j.tabActive, under))).toBeGreaterThanOrEqual(4.5);
+          }
+        }
+      }
+    }
+  }
+});
+
+it('gives the row chevron (goldText) at least 3:1 as a graphic on every theme, with and without an accent', () => {
+  for (const family of FAMILIES) {
+    for (const dark of [false, true]) {
+      for (const hex of [null, ...ACCENTS.map((a) => a.hex)]) {
+        const j = palette(family, dark, false, hex);
+        for (const under of [j.bg, blend(j.card, j.bg)]) {
+          expect(contrast(j.goldText, under)).toBeGreaterThanOrEqual(3);
+        }
       }
     }
   }

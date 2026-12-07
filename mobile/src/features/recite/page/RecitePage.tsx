@@ -1,5 +1,6 @@
 import { memo, useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+import { quranLtr } from '../../../ui/quranDirection';
 import { fitQcfPageBox } from '../../reader/mushafLayout';
 import type { MushafStyle } from '../../reader/mushafStyles';
 import type { ReciteWord } from '../useReciteSession';
@@ -154,6 +155,6 @@ const styles = StyleSheet.create({
   innerRule: { position: 'absolute', top: 5, left: 5, right: 5, bottom: 5, borderWidth: StyleSheet.hairlineWidth, borderRadius: 3 },
   header: { textAlign: 'center', fontSize: 12, height: 22, lineHeight: 22 },
   block: { flex: 1, justifyContent: 'center' },
-  line: { flexDirection: 'row-reverse', alignItems: 'center' },
+  line: { ...quranLtr, flexDirection: 'row-reverse', alignItems: 'center' },
   folio: { textAlign: 'center', fontSize: 12, height: 22, lineHeight: 22 },
 });

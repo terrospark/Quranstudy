@@ -49,7 +49,7 @@ export function ReturnPill({ verseKey, direction, palette, bottom, onPress }: Pr
             style={[styles.pill, { backgroundColor: palette.strip, shadowColor: '#000' }]}
           >
             <View style={{ transform: [{ rotate: direction === 'up' ? '-90deg' : '90deg' }] }}>
-              <Icon name="chevron" size={14} color={palette.ink} />
+              <Icon name="chevron" mirror={false} size={14} color={palette.ink} />
             </View>
             <AccessibleText style={[styles.text, { color: palette.ink }]}>{label}</AccessibleText>
           </Pressable>

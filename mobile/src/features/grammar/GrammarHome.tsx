@@ -17,6 +17,7 @@ import { masteryOf, termColour, termFor } from './harakat';
 import type { TopicRow } from './topics';
 import { inMvp } from '../mvp';
 import { useStudyPrefs } from '../settings/studyPrefs';
+import { quranLtr } from '../../ui/quranDirection';
 
 /**
  * One topic: the English title and mastery line on the reading side, the Arabic term on the other.
@@ -219,7 +220,7 @@ const styles = StyleSheet.create({
   sectionTitle: { fontFamily: font.uiSemiBold, fontSize: 15, marginHorizontal: 4 },
   row: { minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 18, paddingVertical: 12 },
   rowText: { flex: 1, gap: 2 },
-  arabic: { fontFamily: 'AmiriQuran', fontSize: 28, lineHeight: 52, writingDirection: 'rtl', textAlign: 'right' },
+  arabic: { fontFamily: 'AmiriQuran', fontSize: 28, lineHeight: 52, writingDirection: 'rtl', textAlign: 'right', ...quranLtr },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   title: { fontFamily: font.uiMedium, fontSize: 16, lineHeight: 22, flex: 1 },
   mastered: { fontFamily: font.ui, fontSize: 13, lineHeight: 18, marginStart: 30 },

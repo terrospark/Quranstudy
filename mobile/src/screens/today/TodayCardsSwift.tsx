@@ -46,7 +46,7 @@ function RowContent({ symbol, tone, subtitle, title }: { symbol: SFSymbol; tone:
         <Text modifiers={[swiftFont('display', 16), foregroundStyle(j.ink)]}>{title}</Text>
       </VStack>
       <Spacer />
-      <Image systemName="chevron.right" size={15} color={j.muted} />
+      <Image systemName="chevron.forward" size={15} color={j.muted} />
     </HStack>
   );
 }

@@ -12,6 +12,7 @@ import { withAlpha } from '../../theme/contrast';
 import { sheet } from './sheetStyles';
 import { useReaderSettings } from './readerSettings';
 import { TAJWEED_RULES, parseTajweed, tajweedColour, type TajweedRule, type TajweedSegment } from './tajweed';
+import { quranLtr } from '../../ui/quranDirection';
 
 const EXAMPLES_SHOWN = 12;
 
@@ -165,7 +166,7 @@ const styles = StyleSheet.create({
     gap: 14,
   },
   count: { fontFamily: 'Inter-SemiBold', fontSize: 12, marginTop: 2 },
-  words: { flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8 },
+  words: { ...quranLtr, flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8 },
   word: { minHeight: 44, paddingHorizontal: 12, paddingVertical: 4, borderRadius: 12, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   wordText: { fontFamily: 'AmiriQuran', fontSize: 22, lineHeight: 38, textAlign: 'center' },
   wordRef: { fontFamily: 'Inter-Regular', fontSize: 11, opacity: 0.75 },

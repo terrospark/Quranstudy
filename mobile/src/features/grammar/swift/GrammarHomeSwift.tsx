@@ -110,7 +110,7 @@ function QuietRowSwift({ testID, icon, title, body, onPress }: { testID: string;
         <Text modifiers={[swiftFont('uiSemiBold', 16), foregroundStyle(j.ink)]}>{title}</Text>
         <Text modifiers={[swiftFont('ui', 13), foregroundStyle(j.soft)]}>{body}</Text>
       </VStack>
-      <Image systemName="chevron.right" size={14} color={j.muted} />
+      <Image systemName="chevron.forward" size={14} color={j.muted} />
     </HStack>
   );
 }
@@ -126,7 +126,7 @@ export function GrammarHomeSwift() {
   return (
     <SwiftPage
       testID="grammar-home-swift"
-      leading={<SwiftIconButton hitArea systemImage="chevron.left" label={copy.readerBack} onPress={leaveGrammar} />}
+      leading={<SwiftIconButton hitArea systemImage="chevron.backward" label={copy.readerBack} onPress={leaveGrammar} />}
     >
       <VStack alignment="leading" spacing={4} modifiers={[frame({ maxWidth: Infinity, alignment: 'leading' })]}>
         <Text modifiers={[swiftFont('display', 30), foregroundStyle(j.ink), accessibilityAddTraits(['isHeader'])]}>

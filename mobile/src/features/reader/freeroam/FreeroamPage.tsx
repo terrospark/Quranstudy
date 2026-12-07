@@ -26,6 +26,7 @@ import { PageDivider } from './PageDivider';
 import { reflowTokens, tokenAdvance } from './reflow';
 import { isFixedPage, isOverview, printedPageHeight, reflowFontSize } from './zoom';
 import { ayahBand, type AyahPress } from './ayahBand';
+import { quranLtr } from '../../../ui/quranDirection';
 
 /** The fixed page is set on a block this many times as tall as it is wide. Tunable. */
 const FIXED_PAGE_ASPECT = 1.5;
@@ -482,7 +483,7 @@ const ReflowWord = memo(function ReflowWord({
 
 const styles = StyleSheet.create({
   skeletonLine: { height: 7, borderRadius: 4, alignSelf: 'flex-end', opacity: 0.55 },
-  line: { width: '100%', flexDirection: 'row-reverse', alignItems: 'center', borderBottomWidth: StyleSheet.hairlineWidth },
+  line: { ...quranLtr, width: '100%', flexDirection: 'row-reverse', alignItems: 'center', borderBottomWidth: StyleSheet.hairlineWidth },
   word: { flexShrink: 0 },
   arabic: { textAlign: 'center', writingDirection: 'rtl', includeFontPadding: true },
 });

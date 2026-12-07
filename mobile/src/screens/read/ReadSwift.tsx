@@ -59,7 +59,7 @@ function SurahGroupSwift({
           </Text>
         ) : null}
         <Spacer />
-        <Image systemName={collapsed ? 'chevron.right' : 'chevron.down'} size={14} color={j.soft} />
+        <Image systemName={collapsed ? 'chevron.forward' : 'chevron.down'} size={14} color={j.soft} />
       </HStack>
       {!collapsed ? (
         <SwiftCard testID={`surah-group-${juz}`}>

@@ -14,6 +14,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { copy } from '../../../copy';
 import { Glass } from '../../../ui/Glass';
 import { Icon } from '../../../ui/icons';
+import { quranLtr } from '../../../ui/quranDirection';
 import { useLiquidGlass } from '../../../ui/native/liquidGlass';
 import { withAlpha } from '../../reader/freeroam/GlassHost';
 import { RubStar } from './RubStar';
@@ -277,7 +278,7 @@ const styles = StyleSheet.create({
   peek: { justifyContent: 'center', paddingHorizontal: 18 },
   peekText: { fontSize: 14, fontWeight: '500' },
   dock: { alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', paddingLeft: 16, paddingRight: 6 },
-  ayat: { flex: 1, flexDirection: 'row-reverse', alignItems: 'center', gap: 8 },
+  ayat: { ...quranLtr, flex: 1, flexDirection: 'row-reverse', alignItems: 'center', gap: 8 },
   mark: { width: 26, height: 26, borderRadius: 13, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
   markText: { fontSize: 12, fontWeight: '600' },
   watch: { flex: 1, height: DOCK_H, justifyContent: 'center' },

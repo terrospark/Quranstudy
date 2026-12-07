@@ -9,6 +9,7 @@ import { MAX_FONT_SCALE } from '../../theme/type';
 import { arabicA11y } from '../../ui/a11y';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { Icon } from '../../ui/icons';
+import { quranLtr } from '../../ui/quranDirection';
 import { ActionButton } from '../../ui/primitives/ActionButton';
 import { Card } from '../../ui/primitives/Card';
 import { Shimmer } from '../../ui/Shimmer';
@@ -420,7 +421,7 @@ const styles = StyleSheet.create({
   translit: { fontFamily: 'Inter-Medium', fontSize: 14 },
   meaning: { fontFamily: 'Fraunces-SemiBold', fontSize: 21 },
   smallLabel: { fontFamily: 'Inter-SemiBold', fontSize: 13 },
-  segmentRow: { flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 10 },
+  segmentRow: { ...quranLtr, flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 10 },
   segmentChip: { borderWidth: 1, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 8, alignItems: 'center', gap: 2, minWidth: 88 },
   segmentArabic: { fontFamily: 'AmiriQuran', fontSize: 24, lineHeight: arabicLineHeight(24), writingDirection: 'rtl' },
   segmentRole: { fontFamily: 'Inter-SemiBold', fontSize: 11 },

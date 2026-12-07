@@ -1,4 +1,5 @@
 import type { ReactElement } from 'react';
+import { FlatList, I18nManager, StyleSheet } from 'react-native';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
@@ -103,6 +104,38 @@ describe('Listen screen', () => {
     expect(screen.getByText('meaning 1')).toBeTruthy();
     for (let n = 1; n <= 6; n++) expect(screen.getByTestId(`listen-bead-${n}`)).toBeTruthy();
     expect(screen.getByTestId('listen-bead-1').props.accessibilityState.selected).toBe(true);
+  });
+
+  describe.each([[false, [6, 5, 4, 3, 2, 1], 2], [true, [1, 2, 3, 4, 5, 6], 3]])('bead strip, right-to-left interface: %s', (rtl, order, slotOfAyah4) => {
+    let jumps: jest.SpyInstance;
+    beforeEach(() => {
+      jest.replaceProperty(I18nManager, 'isRTL', rtl);
+      jumps = jest.spyOn(FlatList.prototype, 'scrollToIndex').mockImplementation(() => undefined);
+    });
+    afterEach(() => jest.restoreAllMocks());
+
+    it('lists the ayahs so ayah 1 is on the right, without an inverted list', async () => {
+      await render(wrap(<ListenScreen />));
+      const strip = screen.getByTestId('listen-beads');
+      expect(strip.props.inverted).toBeFalsy();
+      expect(strip.props.data.map((v: Verse) => v.verseNumber)).toEqual(order);
+    });
+
+    it('a bead still plays its own ayah and the strip follows it', async () => {
+      await render(wrap(<ListenScreen />));
+      expect(jumps).toHaveBeenLastCalledWith({ index: rtl ? 0 : 5, viewPosition: 0.5, animated: false });
+      await act(async () => {
+        fireEvent.press(screen.getByTestId('listen-bead-4'));
+      });
+      expect(usePlayer.getState().verseKey).toBe('7:4');
+      expect(screen.getByTestId('listen-bead-4').props.accessibilityState.selected).toBe(true);
+      expect(jumps).toHaveBeenLastCalledWith({ index: slotOfAyah4, viewPosition: 0.5, animated: true });
+    });
+
+    it('the words of the ayah stay right to left', async () => {
+      await render(wrap(<ListenScreen />));
+      expect(StyleSheet.flatten(screen.getByText('w1').parent!.parent!.props.style)).toMatchObject({ direction: 'ltr', flexDirection: 'row-reverse' });
+    });
   });
 
   it('a bead starts the recitation at its ayah and the stage follows', async () => {

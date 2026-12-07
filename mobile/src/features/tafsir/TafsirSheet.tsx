@@ -322,7 +322,7 @@ export function TafsirSheet({ verseKey, level: initialLevel }: { verseKey: strin
                   {`${chapterName} · ${range.text}`}
                 </Text>
                 <View style={styles.surahPickChevron}>
-                  <Icon name="chevron" size={12} color={accentInk} />
+                  <Icon name="chevron" mirror={false} size={12} color={accentInk} />
                 </View>
               </View>
             ) : null}
@@ -364,6 +364,7 @@ export function TafsirSheet({ verseKey, level: initialLevel }: { verseKey: strin
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={copy.tafsirReadingControls}
+              hitSlop={{ top: 2, bottom: 2 }}
               accessibilityState={{ expanded: showControls }}
               onPress={() => {
                 markTipSeen('tafsir');
@@ -381,6 +382,7 @@ export function TafsirSheet({ verseKey, level: initialLevel }: { verseKey: strin
             </Pressable>
             <Pressable
               testID="tafsir-fullscreen-button"
+              hitSlop={{ top: 2, bottom: 2 }}
               accessibilityRole="button"
               accessibilityLabel={fullScreen ? 'Exit full screen' : 'Full screen'}
               accessibilityState={{ expanded: fullScreen }}
@@ -404,6 +406,7 @@ export function TafsirSheet({ verseKey, level: initialLevel }: { verseKey: strin
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={speechStatus === 'speaking' ? copy.tafsirPauseListening : speechStatus === 'paused' ? copy.tafsirResumeListening : copy.tafsirListen}
+              hitSlop={{ top: 2, bottom: 2 }}
               onPress={listen}
               style={[styles.listenButton, { backgroundColor: accentFaint, borderColor: withAlpha(accentInk, 0.28) }]}
             >
@@ -416,6 +419,7 @@ export function TafsirSheet({ verseKey, level: initialLevel }: { verseKey: strin
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={copy.tafsirStopListening}
+                hitSlop={{ top: 2, bottom: 2 }}
                 onPress={stopSpeech}
                 style={[styles.actionButton, { borderColor: borderInk }]}
               >

@@ -23,7 +23,7 @@ export function WordsHomeSwift() {
   return (
     <SwiftPage
       testID="words-home-swift"
-      leading={<SwiftIconButton hitArea systemImage="chevron.left" label={copy.readerBack} onPress={leaveWords} />}
+      leading={<SwiftIconButton hitArea systemImage="chevron.backward" label={copy.readerBack} onPress={leaveWords} />}
     >
       <VStack alignment="leading" spacing={4}>
         <Text modifiers={[swiftFont('display', 30), foregroundStyle(j.ink), accessibilityAddTraits(['isHeader'])]}>

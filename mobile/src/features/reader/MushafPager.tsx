@@ -63,6 +63,7 @@ import {
 import { useReaderSettings, type HighlightStyle, type Script } from './readerSettings';
 import { useBookmarks } from '../../state/bookmarks';
 import { ayahBand, type AyahPress } from './freeroam/ayahBand';
+import { quranLtr } from '../../ui/quranDirection';
 
 interface MushafPagerProps {
   chapter: number;
@@ -886,8 +887,9 @@ export const MushafSurahPanel = memo(function MushafSurahPanel({
 const styles = StyleSheet.create({
   pagerRoot: { flex: 1, overflow: 'hidden' },
   pager: { flex: 1 },
-  spread: { height: '100%', flexDirection: 'row-reverse' },
-  page: { height: '100%', overflow: 'hidden' },
+  // A printed page keeps its sides in every interface language: spine, ribbon, header and the two-up order.
+  spread: { ...quranLtr, height: '100%', flexDirection: 'row-reverse' },
+  page: { ...quranLtr, height: '100%', overflow: 'hidden' },
   spine: { position: 'absolute', top: 0, bottom: 0, width: 5, zIndex: 1 },
   spineLeft: { left: 0 },
   spineRight: { right: 0 },

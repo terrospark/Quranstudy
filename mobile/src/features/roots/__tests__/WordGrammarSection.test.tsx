@@ -1,4 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
+import { router } from 'expo-router';
+import { useAuth } from '../../../state/auth';
 import { useLemma, useWordGrammar } from '../../../api/roots';
 import { WordGrammarLine, WordLemmaSection } from '../WordGrammarSection';
 
@@ -94,5 +96,32 @@ describe('WordGrammarSection', () => {
     expect(screen.getByRole('button', { name: 'Show more occurrences' })).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Show less' }));
     expect(screen.getAllByRole('button', { name: /^Ayah / })).toHaveLength(5);
+  });
+
+  describe('See all occurrences', () => {
+    beforeEach(() => {
+      (useLemma as jest.Mock).mockReturnValue({
+        data: { lemma: grammar.lemma, count: 2, occurrences: [{ location: '2:1:1', verseKey: '2:1' }], paradigm: null },
+        error: null,
+        isPending: false,
+        refetch: jest.fn(),
+      });
+    });
+    afterEach(() => useAuth.setState({ state: 'unknown' }));
+
+    it('opens the study list for someone signed in', async () => {
+      useAuth.setState({ state: 'in' });
+      await render(<WordLemmaSection location="1:1:1" />);
+      await fireEvent.press(screen.getByRole('button', { name: 'See all 2 occurrences' }));
+      expect(router.push).toHaveBeenCalledWith(`/words/study?lemma=${encodeURIComponent(grammar.lemma)}`);
+    });
+
+    it('opens sign-in for a guest: the study list is account-only and would bounce them to the first screen', async () => {
+      useAuth.setState({ state: 'out' });
+      await render(<WordLemmaSection location="1:1:1" />);
+      await fireEvent.press(screen.getByRole('button', { name: 'See all 2 occurrences' }));
+      expect(router.push).toHaveBeenCalledTimes(1);
+      expect(router.push).toHaveBeenCalledWith('/sign-in');
+    });
   });
 });

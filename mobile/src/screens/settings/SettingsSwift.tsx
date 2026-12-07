@@ -71,7 +71,7 @@ export function SwiftRow({ icon, label, subtitle, onPress, trailing, last }: Row
         </VStack>
         <Spacer />
         {trailing}
-        {onPress && !trailing ? <Image systemName="chevron.right" size={16} color={j.ink} /> : null}
+        {onPress && !trailing ? <Image systemName="chevron.forward" size={16} color={j.ink} /> : null}
       </HStack>
       {last ? null : <Divider modifiers={[padding({ leading: 38 })]} />}
     </VStack>
@@ -311,7 +311,7 @@ export function SettingsSwift() {
       leading={
         <Button
           label="Back"
-          systemImage="chevron.left"
+          systemImage="chevron.backward"
           onPress={() => (router.canGoBack() ? router.back() : router.replace('/today'))}
           modifiers={[accessibilityLabel('Back')]}
         />

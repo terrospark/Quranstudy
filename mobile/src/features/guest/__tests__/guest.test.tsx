@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { dueNudge, NUDGE_READING_DAYS, useGuestNudges } from '../guestNudges';
-import { GUEST_CTA, GUEST_PREVIEW_LINE, LockedPreview } from '../GuestCards';
+import { LockedPreview } from '../GuestCards';
 import { GuestPractice } from '../GuestTabs';
 import { router } from 'expo-router';
 import { useQuranLessons } from '../../../api/quranLessons';
@@ -25,8 +25,8 @@ beforeEach(() => useGuestNudges.setState(fresh));
 describe('LockedPreview', () => {
   it('explains what an account adds and offers one way in', async () => {
     await render(<LockedPreview rows={['Reading streak', 'Ayat read']} />);
-    expect(screen.getByText(GUEST_PREVIEW_LINE)).toBeTruthy();
-    expect(screen.getByRole('button', { name: GUEST_CTA })).toBeTruthy();
+    expect(screen.getByText(copy.guestPreviewLine)).toBeTruthy();
+    expect(screen.getByRole('button', { name: copy.guestCta })).toBeTruthy();
   });
 });
 

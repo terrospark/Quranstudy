@@ -10,6 +10,7 @@ import {
   type WordGrammar,
 } from '../../api/roots';
 import { copy } from '../../copy';
+import { useIsGuest } from '../../state/auth';
 import { useJariya } from '../../theme/theme';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { ErrorCard } from '../../ui/ErrorCard';
@@ -102,9 +103,9 @@ function grammarChips(grammar: WordGrammar): string[] {
     grammar.case ? (NAHW_CASE[grammar.case] ?? title(grammar.case)) : '',
     grammar.state ? (NAHW_STATE[grammar.state] ?? title(grammar.state)) : '',
     title(grammar.participle),
-    grammar.verbalNoun ? 'Verbal noun' : '',
-    ...(grammar.prefixes ?? []).map((prefix) => `Prefix · ${prefix}`),
-    ...(grammar.suffixes ?? []).map((suffix) => `Suffix · ${suffix}`),
+    grammar.verbalNoun ? copy.grammarVerbalNoun : '',
+    ...(grammar.prefixes ?? []).map((prefix) => `${copy.grammarPrefix} · ${prefix}`),
+    ...(grammar.suffixes ?? []).map((suffix) => `${copy.grammarSuffix} · ${suffix}`),
   ];
   return [...new Set(chips.filter(Boolean))];
 }
@@ -121,6 +122,8 @@ export function WordLemmaSection({
   quiet?: boolean;
 }) {
   const j = useJariya();
+  // The study list needs an account; a guest who pushed it would be sent to the app's first screen.
+  const guest = useIsGuest();
   const grammarQuery = useWordGrammar(location);
   const { data, error, isPending, refetch } = useLemma(grammarQuery.data?.lemma ?? '');
   const [selected, setSelected] = useState<{ label: string; occurrences: RootOccurrence[] } | null>(null);
@@ -148,15 +151,19 @@ export function WordLemmaSection({
             accessibilityRole="header"
             style={[variant === 'cards' ? styles.panelTitle : sheet.label, { color: variant === 'cards' ? j.ink : j.muted }]}
           >
-            Same word (lemma)
+            {copy.lemmaSameWord}
           </Text>
           <Text style={[sheet.rowText, { color: j.soft }]}>
-            {data.count} occurrence{data.count === 1 ? '' : 's'}
+            {copy.lemmaOccurrences(data.count)}
           </Text>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={copy.seeAllOccurrencesLabel(data.count)}
-            onPress={() => router.push(`/words/study?lemma=${encodeURIComponent(grammarQuery.data?.lemma ?? '')}`)}
+            onPress={() =>
+              guest
+                ? router.push('/sign-in')
+                : router.push(`/words/study?lemma=${encodeURIComponent(grammarQuery.data?.lemma ?? '')}`)
+            }
             style={styles.seeAllLink}
           >
             <Text style={[styles.seeAllText, { color: j.accent }]}>
@@ -269,12 +276,12 @@ function VerbParadigm({
         accessibilityRole="header"
         style={[variant === 'cards' ? styles.panelTitle : sheet.label, { color: variant === 'cards' ? j.ink : j.muted }]}
       >
-        Verb paradigm
+        {copy.grammarVerbParadigm}
       </Text>
       <ScrollView horizontal showsHorizontalScrollIndicator={false}>
         <View>
           <View style={styles.tableRow}>
-            <Text style={[styles.person, styles.columnLabel, { color: j.muted }]}>Person</Text>
+            <Text style={[styles.person, styles.columnLabel, { color: j.muted }]}>{copy.grammarPerson}</Text>
             {aspects.map((aspect) => (
               <Text key={aspect} style={[styles.headerCell, { color: j.muted }]}>
                 {aspect}

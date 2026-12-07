@@ -141,7 +141,7 @@ export function WordSheet({ loc }: { loc: string }) {
                 ))
               : (script === 'indopak' ? nastaliqText(wordText(word, script)) : wordText(word, script))}
           </Text>
-          <Text style={[sheet.label, styles.location, { color: j.muted }]}>{`Word ${p} · Ayah ${verseKey}`}</Text>
+          <Text style={[sheet.label, styles.location, { color: j.muted }]}>{copy.wordLocation(p, verseKey)}</Text>
           {isKnown ? (
             <Text
               accessibilityLabel={copy.knownWord}
@@ -233,12 +233,12 @@ export function WordSheet({ loc }: { loc: string }) {
             {word.audioUrl && (
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel="Play"
+                accessibilityLabel={copy.play}
                 onPress={() => word.audioUrl && void usePlayer.getState().playWord(word.audioUrl)}
                 style={[sheet.button, styles.compactBtn, { backgroundColor: j.buttonFill }]}
               >
                 <Icon name="sound" color={j.buttonInk} size={18} />
-                <Text style={[sheet.buttonText, styles.compactBtnText, { color: j.buttonInk }]}>Play</Text>
+                <Text style={[sheet.buttonText, styles.compactBtnText, { color: j.buttonInk }]}>{copy.play}</Text>
               </Pressable>
             )}
             <Pressable
@@ -283,7 +283,7 @@ export function WordSheet({ loc }: { loc: string }) {
   } else if (error) {
     body = <ErrorCard error={error} message={copy.errorWord} onRetry={refetch} />;
   } else if (settled) {
-    body = <Text style={[sheet.rowText, { color: j.soft }]}>This word couldn’t be found</Text>;
+    body = <Text style={[sheet.rowText, { color: j.soft }]}>{copy.wordSheetNotFound}</Text>;
   } else {
     body = <Shimmer width="100%" height={120} radius={16} />;
   }

@@ -5,8 +5,8 @@ import { AccessibleTextInput as TextInput } from '../src/ui/AccessibleTextInput'
 import { AccessibleText as Text } from '../src/ui/AccessibleText';
 import * as AppleAuthentication from 'expo-apple-authentication';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { OFFLINE_MESSAGE } from '../src/api/errors';
 import { supabase } from '../src/api/supabase';
+import { copy } from '../src/copy';
 import { appleSignInAvailable, signInWithApple } from '../src/features/auth/appleSignIn';
 import {
   authErrorMessage,
@@ -26,6 +26,23 @@ const SIGN_IN_TIMEOUT_MS = 15_000;
 const TIMED_OUT = Symbol('timed out');
 
 type AuthMode = 'signIn' | 'signUp' | 'verify';
+
+/**
+ * `authErrorMessage` answers in English. The messages it writes itself are shown in the app
+ * language; anything else is Supabase's own wording and is passed through unchanged.
+ */
+function localAuthError(error: Parameters<typeof authErrorMessage>[0]): string {
+  const english = authErrorMessage(error);
+  const known: Record<string, string> = {
+    'That code is wrong or has expired. Tap “Resend” to get a new code.': copy.signInErrCodeExpired,
+    'Too many emails were requested. Please wait a minute and try again.': copy.signInErrRateLimit,
+    'Choose a stronger password (at least 6 characters).': copy.signInErrWeakPassword,
+    'An account with this email already exists. Sign in instead.': copy.signInErrExists,
+    'That email address was not accepted. Check it and try again.': copy.signInErrEmailRejected,
+    'Something went wrong. Please try again.': copy.quranLockGeneric,
+  };
+  return known[english] ?? english;
+}
 
 function withTimeout<T>(promise: Promise<T>): Promise<T | typeof TIMED_OUT> {
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -71,7 +88,7 @@ export default function SignIn() {
     setError(null);
     setNotice(null);
     const result = await withTimeout(signInWithApple());
-    if (result === TIMED_OUT) setError(OFFLINE_MESSAGE);
+    if (result === TIMED_OUT) setError(copy.offlineMessage);
     else if (result.status === 'failed') setError(result.message);
     // Signed in: the auth listener closes this screen. Cancelled: say nothing.
     setBusy(false);
@@ -100,7 +117,7 @@ export default function SignIn() {
     if (mode === 'verify') {
       const token = otpCode.replace(/\D/g, '');
       if (token.length !== OTP_LENGTH) {
-        setError('Enter the 6-digit verification code from your email.');
+        setError(copy.signInErrCodeNeeded);
         return;
       }
       setBusy(true);
@@ -110,11 +127,11 @@ export default function SignIn() {
         const result = await withTimeout(
           supabase.auth.verifyOtp({ email: trimmedEmail, token, type: 'signup' }),
         );
-        if (result === TIMED_OUT) setError(OFFLINE_MESSAGE);
-        else if (result.error) setError(authErrorMessage(result.error));
+        if (result === TIMED_OUT) setError(copy.offlineMessage);
+        else if (result.error) setError(localAuthError(result.error));
         // On success, Supabase returns a session and the auth listener opens Today.
       } catch {
-        setError(OFFLINE_MESSAGE);
+        setError(copy.offlineMessage);
       } finally {
         setBusy(false);
       }
@@ -122,20 +139,20 @@ export default function SignIn() {
     }
 
     if (!trimmedEmail || !password) {
-      setError('Please enter your email and password.');
+      setError(copy.signInErrMissing);
       return;
     }
     if (!isValidEmail(trimmedEmail)) {
-      setError('Enter a valid email address.');
+      setError(copy.signInErrEmail);
       return;
     }
     if (mode === 'signUp') {
       if (password.length < 6) {
-        setError('Password must be at least 6 characters.');
+        setError(copy.signInErrPasswordShort);
         return;
       }
       if (password !== confirmPassword) {
-        setError('Passwords do not match.');
+        setError(copy.signInErrPasswordMismatch);
         return;
       }
     }
@@ -152,22 +169,22 @@ export default function SignIn() {
       const result = await withTimeout(authCall);
 
       if (result === TIMED_OUT) {
-        setError(OFFLINE_MESSAGE);
+        setError(copy.offlineMessage);
       } else if (result.error) {
         if (mode === 'signIn' && isEmailNotConfirmed(result.error)) {
           await sendCodeForUnverifiedAccount(trimmedEmail);
         } else {
-          setError(authErrorMessage(result.error));
+          setError(localAuthError(result.error));
         }
       } else if (mode === 'signUp' && result.data.user && result.data.user.identities?.length === 0) {
         // Supabase hides whether an address is registered: it answers success with no identities and
         // sends no code. Without this the user would wait on an email that never arrives.
-        setError('An account with this email already exists. Sign in instead.');
+        setError(copy.signInErrExists);
       } else if (mode === 'signUp' && !result.data.session) {
-        showCodeScreen(`We sent a 6-digit verification code to ${trimmedEmail}.`);
+        showCodeScreen(copy.signInCodeSent(trimmedEmail));
       }
     } catch {
-      setError(OFFLINE_MESSAGE);
+      setError(copy.offlineMessage);
     } finally {
       setBusy(false);
     }
@@ -185,9 +202,9 @@ export default function SignIn() {
   /** The account exists but never entered its code: send a new one and continue where they left off. */
   const sendCodeForUnverifiedAccount = async (address: string) => {
     const result = await withTimeout(supabase.auth.resend({ type: 'signup', email: address }));
-    if (result === TIMED_OUT) setError(OFFLINE_MESSAGE);
-    else if (result.error) setError(authErrorMessage(result.error));
-    else showCodeScreen(`Let’s finish verifying your email. We sent a new 6-digit code to ${address}.`);
+    if (result === TIMED_OUT) setError(copy.offlineMessage);
+    else if (result.error) setError(localAuthError(result.error));
+    else showCodeScreen(copy.signInCodeResentUnverified(address));
   };
 
   const resendCode = async () => {
@@ -198,14 +215,14 @@ export default function SignIn() {
     setNotice(null);
     try {
       const result = await withTimeout(supabase.auth.resend({ type: 'signup', email: trimmedEmail }));
-      if (result === TIMED_OUT) setError(OFFLINE_MESSAGE);
-      else if (result.error) setError(authErrorMessage(result.error));
+      if (result === TIMED_OUT) setError(copy.offlineMessage);
+      else if (result.error) setError(localAuthError(result.error));
       else {
-        setNotice(`A new 6-digit code was sent to ${trimmedEmail}.`);
+        setNotice(copy.signInCodeResent(trimmedEmail));
         setCooldown(RESEND_COOLDOWN_SECONDS);
       }
     } catch {
-      setError(OFFLINE_MESSAGE);
+      setError(copy.offlineMessage);
     } finally {
       setBusy(false);
     }
@@ -221,15 +238,15 @@ export default function SignIn() {
       </Text>
       <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.subtitle, { color: j.soft }]}>
         {isVerify
-          ? 'Enter the 6-digit code sent to your email to verify your account.'
+          ? copy.signInSubtitleVerify
           : isSignUp
-            ? 'Create a free account to track your reading, streaks and memorisation. Everything you have saved so far comes with you.'
-            : 'Sign in to continue your Qur’an journey.'}
+            ? copy.signInSubtitleSignUp
+            : copy.signInSubtitle}
       </Text>
 
       {isVerify ? (
         <TextInput
-          placeholder="6-digit code"
+          placeholder={copy.signInCodePlaceholder}
           placeholderTextColor={j.muted}
           keyboardType="number-pad"
           textContentType="oneTimeCode"
@@ -241,7 +258,7 @@ export default function SignIn() {
       ) : (
         <>
           <TextInput
-            placeholder="Email"
+            placeholder={copy.signInEmail}
             placeholderTextColor={j.muted}
             autoCapitalize="none"
             autoCorrect={false}
@@ -252,7 +269,7 @@ export default function SignIn() {
             style={field}
           />
           <TextInput
-            placeholder="Password"
+            placeholder={copy.signInPassword}
             placeholderTextColor={j.muted}
             secureTextEntry
             autoComplete={isSignUp ? 'new-password' : 'password'}
@@ -262,7 +279,7 @@ export default function SignIn() {
           />
           {isSignUp && (
             <TextInput
-              placeholder="Confirm password"
+              placeholder={copy.signInConfirmPassword}
               placeholderTextColor={j.muted}
               secureTextEntry
               autoComplete="new-password"
@@ -286,7 +303,7 @@ export default function SignIn() {
       )}
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={isVerify ? 'Verify code' : isSignUp ? 'Create account' : 'Sign in'}
+        accessibilityLabel={isVerify ? copy.signInVerifyLabel : isSignUp ? copy.signInCreateAccount : copy.signIn}
         disabled={busy}
         onPress={submit}
         style={[styles.button, { backgroundColor: j.buttonFill, opacity: busy ? 0.6 : 1 }]}
@@ -294,15 +311,15 @@ export default function SignIn() {
         <Text style={[styles.buttonText, { color: j.buttonInk }]}>
           {busy
             ? isVerify
-              ? 'Verifying…'
+              ? copy.signInVerifying
               : isSignUp
-                ? 'Creating account…'
-                : 'Signing in…'
+                ? copy.signInCreating
+                : copy.signInSigningIn
             : isVerify
-              ? 'Verify & Sign in'
+              ? copy.signInVerifySubmit
               : isSignUp
-                ? 'Create account'
-                : 'Sign in'}
+                ? copy.signInCreateAccount
+                : copy.signIn}
         </Text>
       </Pressable>
 
@@ -310,21 +327,21 @@ export default function SignIn() {
         <View style={styles.verifyLinks}>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={cooldown > 0 ? `Resend code in ${cooldown}s` : 'Resend 6-digit code'}
+            accessibilityLabel={cooldown > 0 ? copy.signInResendIn(cooldown) : copy.signInResend}
             accessibilityState={{ disabled: busy || cooldown > 0 }}
             disabled={busy || cooldown > 0}
             onPress={resendCode}
             style={styles.link}
           >
             <Text style={[styles.linkText, { color: cooldown > 0 ? j.muted : j.accent, fontFamily: 'Inter-SemiBold' }]}>
-              {cooldown > 0 ? `Resend code in ${cooldown}s` : 'Resend 6-digit code'}
+              {cooldown > 0 ? copy.signInResendIn(cooldown) : copy.signInResend}
             </Text>
           </Pressable>
           <Pressable accessibilityRole="button" onPress={() => switchMode('signUp')} style={styles.link}>
-            <Text style={[styles.linkText, { color: j.soft }]}>Use a different email</Text>
+            <Text style={[styles.linkText, { color: j.soft }]}>{copy.signInDifferentEmail}</Text>
           </Pressable>
           <Pressable accessibilityRole="button" onPress={() => switchMode('signIn')} style={styles.link}>
-            <Text style={[styles.linkText, { color: j.soft }]}>Back to Sign in</Text>
+            <Text style={[styles.linkText, { color: j.soft }]}>{copy.signInBackToSignIn}</Text>
           </Pressable>
         </View>
       ) : (
@@ -334,9 +351,9 @@ export default function SignIn() {
           style={styles.link}
         >
           <Text style={[styles.linkText, { color: j.soft }]}>
-            {isSignUp ? 'Already have an account? ' : 'New to Jariya? '}
+            {isSignUp ? copy.signInHaveAccount : copy.signInNewHere}
             <Text style={{ color: j.accent, fontFamily: 'Inter-SemiBold' }}>
-              {isSignUp ? 'Sign in' : 'Create account'}
+              {isSignUp ? copy.signIn : copy.signInCreateAccount}
             </Text>
           </Text>
         </Pressable>
@@ -363,15 +380,15 @@ export default function SignIn() {
       {inMvp('family') && (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="My parent set this up for me"
+          accessibilityLabel={copy.welcomeChildJoin}
           onPress={() => router.push('/child-join')}
           style={styles.link}
         >
-          <Text style={[styles.linkText, { color: j.accent }]}>My parent set this up for me</Text>
+          <Text style={[styles.linkText, { color: j.accent }]}>{copy.welcomeChildJoin}</Text>
         </Pressable>
       )}
-      <Pressable accessibilityRole="button" accessibilityLabel="Not now" onPress={leave} style={styles.link}>
-        <Text style={[styles.linkText, { color: j.muted }]}>Not now, keep reading as a guest</Text>
+      <Pressable accessibilityRole="button" accessibilityLabel={copy.firstRunNotNow} onPress={leave} style={styles.link}>
+        <Text style={[styles.linkText, { color: j.muted }]}>{copy.signInNotNowGuest}</Text>
       </Pressable>
     </View>
   );

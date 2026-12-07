@@ -33,7 +33,7 @@ export function GuestPractice({ title }: { title: string }) {
           <Text style={[styles.tryTitle, { color: j.ink }]}>{copy.guestTryTitle}</Text>
           <Text style={[styles.tryBody, { color: j.soft }]}>
             {inMvp('playground')
-              ? 'Try your first interactive lesson or explore grammar on any ayah before creating a free account.'
+              ? copy.guestTryBodyPlayground
               : copy.guestTryBody}
           </Text>
           <View style={styles.tryButtons}>
@@ -56,11 +56,11 @@ export function GuestPractice({ title }: { title: string }) {
             {inMvp('playground') ? (
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel="Open Ayah Grammar Playground"
+                accessibilityLabel={copy.guestOpenPlayground}
                 onPress={() => router.push('/practice/playground')}
                 style={[styles.secondaryBtn, { borderColor: j.outline, backgroundColor: j.surface }]}
               >
-                <Text style={[styles.secondaryBtnText, { color: j.ink }]}>Open Ayah Grammar Playground</Text>
+                <Text style={[styles.secondaryBtnText, { color: j.ink }]}>{copy.guestOpenPlayground}</Text>
               </Pressable>
             ) : null}
           </View>
@@ -68,7 +68,7 @@ export function GuestPractice({ title }: { title: string }) {
         <View style={styles.dividerWrap}>
           <OrnamentDivider />
         </View>
-        <LockedPreview rows={['Quranic Arabic Lessons', 'Spaced Review', 'Nahw & Root Families', 'Hifz Memorisation']} />
+        <LockedPreview rows={[copy.guestPreviewLessons, copy.guestPreviewReview, copy.guestPreviewGrammar, copy.guestPreviewHifz]} />
       </View>
     </LargeTitle>
   );
@@ -78,8 +78,8 @@ export function GuestPractice({ title }: { title: string }) {
 export function GuestProgress() {
   const inset = useTabContentInset();
   return (
-    <LargeTitle title="Progress" right={<ProfileButton />} bottomInset={inset}>
-      <LockedPreview rows={['Reading streak', 'Ayat read', 'This week', 'Memorisation']} />
+    <LargeTitle title={copy.journey} right={<ProfileButton />} bottomInset={inset}>
+      <LockedPreview rows={[copy.guestPreviewStreak, copy.statAyat, copy.statThisWeek, copy.journeyHifz]} />
     </LargeTitle>
   );
 }

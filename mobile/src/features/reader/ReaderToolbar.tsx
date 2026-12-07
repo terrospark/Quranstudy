@@ -41,7 +41,7 @@ export function ReaderToolbar({ chapter, visibleVerse, collapsed, onExpand }: Pr
         <Glass kind="chrome" strength="bar" radius={26} style={styles.collapsed}>
           <Pressable accessibilityRole="button" accessibilityLabel={copy.readerShowToolbar} onPress={onExpand} style={styles.collapsedButton}>
             <View style={styles.up}>
-              <Icon name="chevron" color={j.soft} />
+              <Icon name="chevron" mirror={false} color={j.soft} />
             </View>
           </Pressable>
         </Glass>

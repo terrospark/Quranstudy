@@ -16,6 +16,7 @@ import { arabicName } from './reciterNames';
 import { reciterTiming } from './popularReciters';
 import { sheet } from './sheetStyles';
 import type { Reciter, ReciterSource } from '../../api/types';
+import { quranLtr } from '../../ui/quranDirection';
 
 /** How closely the text follows this recording: by word, by ayah, or not at all. */
 export const timingOf = (r: Reciter) => {
@@ -236,7 +237,7 @@ const styles = StyleSheet.create({
   search: { minHeight: 44, borderWidth: 1, borderRadius: 22, paddingHorizontal: 16, fontFamily: 'Inter-Regular', fontSize: 16 },
   list: { gap: 16 },
   current: { borderRadius: 24, paddingHorizontal: 20, paddingTop: 16, paddingBottom: 18, gap: 2 },
-  arabicLarge: { fontFamily: 'AmiriQuran', fontSize: 34, lineHeight: 64, textAlign: 'right', writingDirection: 'rtl' },
+  arabicLarge: { fontFamily: 'AmiriQuran', fontSize: 34, lineHeight: 64, textAlign: 'right', writingDirection: 'rtl', ...quranLtr },
   currentName: { fontFamily: 'Inter-SemiBold', fontSize: 17 },
   currentNameAlone: { fontFamily: 'Inter-SemiBold', fontSize: 22, marginTop: 6 },
   dim: { opacity: 0.8 },
@@ -246,7 +247,7 @@ const styles = StyleSheet.create({
   markDot: { width: 8, height: 8, borderRadius: 4 },
   rowMain: { flex: 1, gap: 2 },
   name: { fontFamily: 'Inter-SemiBold', fontSize: 16 },
-  arabic: { fontFamily: 'AmiriQuran', fontSize: 21, lineHeight: 40, textAlign: 'right', writingDirection: 'rtl', maxWidth: '42%' },
+  arabic: { fontFamily: 'AmiriQuran', fontSize: 21, lineHeight: 40, textAlign: 'right', writingDirection: 'rtl', maxWidth: '42%', ...quranLtr },
   pills: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 },
   pill: { minHeight: 32, borderRadius: 16, borderWidth: 1, paddingHorizontal: 14, justifyContent: 'center' },
   pillText: { fontFamily: 'Inter-Medium', fontSize: 14 },
