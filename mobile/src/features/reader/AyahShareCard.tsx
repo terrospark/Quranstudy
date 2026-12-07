@@ -269,7 +269,7 @@ export const AyahShareCard = memo(function AyahShareCard({
 
           {/* Top Illuminated Surah Banner */}
           <View style={styles.bannerWrap}>
-            <SurahBanner name={bannerTitle} height={38} style={s} />
+            <SurahBanner name={bannerTitle} height={38} style={s} revelationPlace={revelationPlace} />
           </View>
 
           {/* Arabic Ayah Calligraphy + Ornate Medallion */}
