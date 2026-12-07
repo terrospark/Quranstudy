@@ -1,5 +1,5 @@
 import { copy } from '../../../copy';
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { ReminderSettingsPanel } from '../ReminderSettings';
 import { useReminderSettings, type ReminderRowModel } from '../../reminders/useReminderSettings';
 
@@ -151,12 +151,14 @@ describe('ReminderSettingsPanel', () => {
     expect(screen.queryByText('Open Settings')).toBeNull();
   });
 
-  it('shows only the sign-in line for a guest', async () => {
+  it('shows the sign-in line and no profile reminders for a guest', async () => {
     mocked.mockReturnValue(model({ available: 'guest', rows: [] }));
     await render(<ReminderSettingsPanel />);
     expect(screen.getByText('Sign in to get Daily Portion reminders')).toBeTruthy();
     expect(screen.queryByLabelText('Daily Portion reminder')).toBeNull();
-    expect(screen.queryByRole('switch')).toBeNull();
+    // The ayah of the day is kept on the device, so a guest can still switch it on.
+    expect(screen.getAllByRole('switch')).toHaveLength(1);
+    expect(screen.getByTestId('ayah-of-day-switch')).toBeTruthy();
   });
 
   it('shows a loading state, with no controls, while loading', async () => {
@@ -174,5 +176,21 @@ describe('ReminderSettingsPanel', () => {
     await render(<ReminderSettingsPanel />);
     await fireEvent.press(screen.getByText(copy.firstRunAgain));
     expect(useWelcome.getState().remindersAsked).toBe(false);
+  });
+
+  it('Ayah of the day is off until switched on, and stays off when notifications are refused', async () => {
+    const { useAyahOfDay } = require('../../reminders/ayahOfDay');
+    const permission = require('../../../notifications/permission');
+    useAyahOfDay.setState({ enabled: false });
+    const ask = jest.spyOn(permission, 'ensureNotificationPermission').mockResolvedValueOnce(false).mockResolvedValueOnce(true);
+    await render(<ReminderSettingsPanel />);
+    const toggle = () => screen.getByTestId('ayah-of-day-switch');
+    expect(toggle().props.value).toBe(false);
+    await fireEvent(toggle(), 'valueChange', true);
+    await waitFor(() => expect(ask).toHaveBeenCalledWith({ ask: true }));
+    expect(useAyahOfDay.getState().enabled).toBe(false);
+    await fireEvent(toggle(), 'valueChange', true);
+    await waitFor(() => expect(useAyahOfDay.getState().enabled).toBe(true));
+    ask.mockRestore();
   });
 });

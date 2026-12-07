@@ -9,6 +9,8 @@ import { SfSymbol } from '../../ui/native/Symbol';
 import { SettingsGroup, SettingsRow } from '../../ui/SettingsGroup';
 import { useReminderSettings, type AnchorOption, type ReminderRowModel } from '../reminders/useReminderSettings';
 import { useWelcome } from '../../state/welcome';
+import { useAyahOfDay } from '../reminders/ayahOfDay';
+import { ensureNotificationPermission } from '../../notifications/permission';
 
 /**
  * The "when" choice has 16 options (5 prayers x 3 delays, plus a set time), too many for a segmented pill or a chip
@@ -129,6 +131,32 @@ function ShowFirstRunAgain() {
   );
 }
 
+/** Ayah of the day: off until switched on here; switching it on is what asks iOS for notifications. */
+function AyahOfDayRow() {
+  const j = useJariya();
+  const enabled = useAyahOfDay((s) => s.enabled);
+  const setEnabled = useAyahOfDay((s) => s.setEnabled);
+  const onChange = async (next: boolean) => {
+    void haptics.tick();
+    if (next && !(await ensureNotificationPermission({ ask: true }))) return;
+    setEnabled(next);
+  };
+  return (
+    <View style={styles.switchRow}>
+      <View style={styles.switchText}>
+        <Text style={[styles.rowLabel, { color: j.ink }]}>{copy.ayahOfDayTitle}</Text>
+        <Text style={[styles.rowHint, { color: j.muted }]}>{copy.ayahOfDayHint}</Text>
+      </View>
+      <Switch
+        testID="ayah-of-day-switch"
+        accessibilityLabel={copy.ayahOfDayTitle}
+        value={enabled}
+        onValueChange={(next) => void onChange(next)}
+      />
+    </View>
+  );
+}
+
 export function ReminderSettingsPanel() {
   const j = useJariya();
   const { available, permissionOff, rows, openSystemSettings } = useReminderSettings();
@@ -148,7 +176,8 @@ export function ReminderSettingsPanel() {
         <View style={styles.message}>
           <Text style={[styles.rowHint, { color: j.muted }]}>{copy.reminderGuest}</Text>
         </View>
-        <ShowFirstRunAgain />
+        <AyahOfDayRow />
+      <ShowFirstRunAgain />
       </SettingsGroup>
     );
   }
@@ -168,6 +197,7 @@ export function ReminderSettingsPanel() {
           </Pressable>
         </View>
       ) : null}
+      <AyahOfDayRow />
       <ShowFirstRunAgain />
     </SettingsGroup>
   );

@@ -650,6 +650,8 @@ const messages: Record<string, string> = {
   "firstRunNoneNote": "You will see prayer times in the app, with no reminders.",
   "firstRunClose": "Done",
   "firstRunAgain": "Show the first-open pop-up again",
+  "ayahOfDayTitle": "Ayah of the day",
+  "ayahOfDayHint": "A short ayah from the surah you are reading, 15 minutes after Fajr",
   "reminderOpenSettings": "Open Settings",
   "reminderGuest": "Sign in to get Daily Portion reminders",
   "reminderPortionTitle": "Your Daily Portion",

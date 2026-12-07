@@ -650,6 +650,8 @@
   "firstRunNoneNote": "سترى أوقات الصلاة في التطبيق دون تذكيرات.",
   "firstRunClose": "تم",
   "firstRunAgain": "إظهار نافذة البداية مرة أخرى",
+  "ayahOfDayTitle": "آية اليوم",
+  "ayahOfDayHint": "آية قصيرة من السورة التي تقرؤها، بعد الفجر بـ 15 دقيقة",
   "reminderOpenSettings": "افتح الإعدادات",
   "reminderGuest": "سجّل الدخول لتصلك تذكيرات الورد اليومي",
   "reminderPortionTitle": "وردك اليومي",

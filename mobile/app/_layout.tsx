@@ -24,6 +24,7 @@ import { useLanguageCode } from '../src/i18n/store';
 import { useStartupDirection } from '../src/i18n/direction';
 import { usePrayerNotificationSync } from '../src/features/prayer/usePrayerNotificationSync';
 import { useReminderSync, useReminderTaps } from '../src/features/reminders/useReminderSync';
+import { useAyahOfDaySync } from '../src/features/reminders/useAyahOfDaySync';
 import { addReciteBenchmarkMenuItem } from '../src/native/jariyaRecite';
 
 // Dev builds only: "Recite: time the model" in the dev menu.
@@ -73,6 +74,7 @@ function Gate({ fontsReady }: { fontsReady: boolean }) {
   // Daily Portion and Review reminders. Here, not beside the prayer sync, because they read queries and
   // that sync sits above the QueryClientProvider. A tap that launched the app waits for the navigator.
   useReminderSync();
+  useAyahOfDaySync();
   const languageReady = useStartupDirection();
   useReminderTaps(!loading && languageReady);
   // Every screen re-reads `copy` when the Interface Language changes: the Stack remounts.
