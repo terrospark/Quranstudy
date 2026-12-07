@@ -25,7 +25,7 @@ import { wordGeometry } from './geometry';
 import { parseTajweed, tajweedColour } from './tajweed';
 import { GLOW_HEX, markStyle, wordFadeMs, type MarkColour } from './highlight';
 import { AnimatedGlowText, glowInkPad, glowTextStyle, nearRecited } from './glowText';
-import { usePositionNear, useRecitedAmong } from './recitation';
+import { useIsDimmed, usePositionNear, useRecitedAmong } from './recitation';
 import { pageWordBackground, tajweedGround, useWordPalette, type Highlight, type WordMarkStyles } from './wordPaint';
 import { getMushafStyle, type MushafStyle } from './mushafStyles';
 import { isMushafLineCentered } from './mushafCentredLines';
@@ -534,6 +534,8 @@ const MushafWord = memo(function MushafWord({
   useEffect(() => {
     if (active) measureAndReport(measurable);
   }, [active]);
+  // The reader's own choice: while one ayah is recited, the surah's other ayahs fade back.
+  const dimmed = useIsDimmed(verseKey, useReaderSettings((s) => s.dimWhilePlaying));
 
   const useQcf = Boolean(qcfFamily && token.codeV2);
   const segments = useMemo(
@@ -613,7 +615,7 @@ const MushafWord = memo(function MushafWord({
       accessibilityLabel={token.marker ? `Ayah ${token.verseNumber}` : `${token.word.transliteration.text}: ${token.word.translation.text}`}
       onPress={handlePress}
       onLongPress={handleLongPress}
-      style={token.marker ? styles.tokenMarker : styles.token}
+      style={dimmed ? (token.marker ? styles.tokenMarkerDim : styles.tokenDim) : token.marker ? styles.tokenMarker : styles.token}
     >
       <Surface
         testID={`mushaf-word-surface-${token.key}`}
@@ -735,9 +737,11 @@ const styles = StyleSheet.create({
     overflow: 'visible',
   },
   token: { flexShrink: 0 },
+  tokenDim: { flexShrink: 0, opacity: 0.38 },
   // An ayah medallion's ink can overhang into the neighbouring word's box; paint it on top so a
   // later (left-hand) word's surface never covers its edge.
   tokenMarker: { flexShrink: 0, zIndex: 1 },
+  tokenMarkerDim: { flexShrink: 0, zIndex: 1, opacity: 0.38 },
   tokenSurface: {},
   tokenSurfaceIdle: { backgroundColor: 'transparent', borderRadius: 8 },
   arabic: { textAlign: 'center', writingDirection: 'rtl', includeFontPadding: true },

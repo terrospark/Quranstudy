@@ -687,6 +687,22 @@ describe('leaving the reader', () => {
     }
   });
 
+  it('Mushaf view fades the other ayahs of the surah while one is recited, when the reader asks for it', async () => {
+    useReaderSettings.setState({ layout: 'mushaf', dimWhilePlaying: true });
+    (useVerses as jest.Mock).mockReturnValue({ data: baqarahVerses, isLoading: false, error: null, refetch: jest.fn() });
+    (useVersesByPage as jest.Mock).mockImplementation(pagesFrom(baqarahVerses));
+    await render(wrap(<ReaderScreen chapter={2} initialVerse={12} />));
+    const faded = (id: string) =>
+      StyleSheet.flatten(screen.getByTestId(id, { includeHiddenElements: true }).props.style).opacity === 0.38;
+    expect(faded('mushaf-word-2:11:1')).toBe(false);
+    await act(async () => usePlayer.setState({ playing: true, verseKey: '2:12' }));
+    expect(faded('mushaf-word-2:11:1')).toBe(true);
+    expect(faded('mushaf-word-2:12:1')).toBe(false);
+    await act(async () => usePlayer.setState({ playing: false }));
+    expect(faded('mushaf-word-2:11:1')).toBe(false);
+    useReaderSettings.setState({ dimWhilePlaying: false });
+  });
+
   it('highlights only the ayah the reader opened at', async () => {
     useReaderSettings.setState({ layout: 'mushaf' });
     (useVerses as jest.Mock).mockReturnValue({ data: baqarahVerses, isLoading: false, error: null, refetch: jest.fn() });
