@@ -718,6 +718,8 @@ const messages: Record<string, string> = {
   "playWholeSurah": "Dukan sura",
   "playThisPage": "Wannan shafi",
   "playCustom": "Zaɓaɓɓen iyaka",
+  "playToHizbEnd": "Zuwa ƙarshen wannan hizbi",
+  "playToJuzEnd": "Zuwa ƙarshen wannan juzu'i",
   "fromAyah": "Daga aya",
   "toAyah": "Zuwa aya",
   "playbackSpeed": "Saurin sauti",

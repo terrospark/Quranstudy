@@ -718,6 +718,8 @@ const messages: Record<string, string> = {
   "playWholeSurah": "السورة كاملة",
   "playThisPage": "هذه الصفحة",
   "playCustom": "نطاق مخصّص",
+  "playToHizbEnd": "إلى نهاية هذا الحزب",
+  "playToJuzEnd": "إلى نهاية هذا الجزء",
   "fromAyah": "من الآية",
   "toAyah": "إلى الآية",
   "playbackSpeed": "سرعة التشغيل",

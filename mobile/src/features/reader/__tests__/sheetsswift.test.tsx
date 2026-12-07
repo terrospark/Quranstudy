@@ -140,10 +140,10 @@ describe('playback sheet in SwiftUI', () => {
     expect(router.push).toHaveBeenCalledWith('/reader/reciter');
   });
 
-  it('offers the five ranges, the whole surah chosen at first', async () => {
+  it('offers the seven ranges, the whole surah chosen at first', async () => {
     await render(wrap(<PlaybackSheetSwift />));
     const names = within(chips('Play')).getAllByRole('button').map((b) => b.props.accessibilityLabel);
-    expect(names).toEqual(['This ayah', 'From this ayah', 'This page', 'Whole surah', 'Custom range']);
+    expect(names).toEqual(['This ayah', 'From this ayah', 'This page', 'To the end of this hizb', 'To the end of this juz', 'Whole surah', 'Custom range']);
     expect(selected(chip('Play', 'Whole surah'))).toBe(true);
   });
 

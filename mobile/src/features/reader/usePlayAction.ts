@@ -3,7 +3,7 @@ import { useShallow } from 'zustand/react/shallow';
 import { useRecitation, useVerses } from '../../api/queries';
 import { usePlayer, warmChapterStart, type RangeExtra } from '../../audio/player';
 import { usePlayRange, type PlayRange } from '../../state/playRange';
-import { pageRangeOf } from './pageRange';
+import { pageRangeOf, stopAtOf } from './pageRange';
 import { useReaderSettings } from './readerSettings';
 import { useNowPlayingMeta } from './useNowPlayingMeta';
 
@@ -58,6 +58,10 @@ export function usePlayAction(chapter: number, visibleVerse: () => number | null
     if (range === 'page' && verses) {
       const at = verses.findIndex((v) => v.verseNumber === (verse ?? 1));
       bounds.pageRange = pageRangeOf(verses, Math.max(at, 0)) ?? undefined;
+    }
+    if ((range === 'juz' || range === 'hizb') && verses) {
+      const at = verses.findIndex((v) => v.verseNumber === (verse ?? 1));
+      bounds.stopAt = stopAtOf(verses, Math.max(at, 0), range);
     }
     void player.playChapter(chapter, ayahs, verse ? `${chapter}:${verse}` : undefined, { range, bounds, meta });
   };

@@ -210,6 +210,8 @@ function enginePause(): void {
 export interface RangeExtra {
   pageRange?: PlayBounds;
   custom?: PlayBounds;
+  /** For a juz or hizb range: the index of the last ayah of that juz or hizb within this surah. */
+  stopAt?: number;
 }
 
 /**
@@ -221,6 +223,11 @@ export function rangeBounds(kind: PlayRange, start: number, count: number, extra
   const last = count - 1;
   if (kind === 'ayah') return { first: start, last: start };
   if (kind === 'surah') return { first: 0, last };
+  // To the end of the juz or hizb: play starts where the listener is and stops at the boundary.
+  if (kind === 'juz' || kind === 'hizb') {
+    const stop = extra?.stopAt;
+    return { first: start, last: stop === undefined ? last : Math.min(Math.max(stop, start), last) };
+  }
   const given = kind === 'page' ? extra?.pageRange : kind === 'custom' ? extra?.custom : undefined;
   if (!given) return { first: start, last };
   const clamp = (n: number) => Math.min(Math.max(n, 0), last);

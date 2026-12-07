@@ -218,10 +218,10 @@ describe('playback sheet', () => {
     expect(screen.getByText(/Recitations remain copyrighted/)).toBeTruthy();
   });
 
-  it('offers this ayah, from this ayah, this page, the whole surah and a custom range', async () => {
+  it('offers this ayah, from this ayah, this page, to the end of the hizb or juz, the whole surah and a custom range', async () => {
     await render(wrap(<PlaybackSheet />));
     const labels = within(group('Play')).getAllByRole('radio').map((o) => o.props.accessibilityLabel ?? within(o).getByText(/./).props.children);
-    expect(labels).toEqual(['This ayah', 'From this ayah', 'This page', 'Whole surah', 'Custom range']);
+    expect(labels).toEqual(['This ayah', 'From this ayah', 'This page', 'To the end of this hizb', 'To the end of this juz', 'Whole surah', 'Custom range']);
   });
 
   it('"This page" then Play plays only the ayahs of the page the recitation is on', async () => {
