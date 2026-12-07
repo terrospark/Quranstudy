@@ -1329,6 +1329,15 @@ describe('user-friendly reader controls', () => {
     }
   });
 
+  it('Auto Scroll starts from the study bar, shows its pace bar, and Stop ends it', async () => {
+    await render(wrap(<ReaderScreen chapter={1} />));
+    expect(screen.queryByTestId('auto-scroll-bar')).toBeNull();
+    await fireEvent.press(screen.getByRole('switch', { name: copy.freeroamAutoScroll }));
+    expect(screen.getByTestId('auto-scroll-bar')).toBeTruthy();
+    await fireEvent.press(screen.getByLabelText(copy.autoScrollStop));
+    expect(screen.queryByTestId('auto-scroll-bar')).toBeNull();
+  });
+
   it('Recall can cover the Arabic instead of the meaning, and a tap shows the word', async () => {
     useReaderSettings.setState({ recallMode: true, recallHide: 'meaning' });
     await render(wrap(<ReaderScreen chapter={1} />));

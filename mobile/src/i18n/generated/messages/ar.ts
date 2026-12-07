@@ -803,6 +803,7 @@ const messages: Record<string, string> = {
   "freeroamPlay": "تشغيل",
   "freeroamBookmarks": "العلامات",
   "freeroamAutoScroll": "تمرير تلقائي",
+  "autoScrollStop": "إيقاف التمرير التلقائي",
   "freeroamShare": "مشاركة",
   "freeroamTranslation": "الترجمة",
   "translationCardLabel": "ترجمة الآية {verseKey}",

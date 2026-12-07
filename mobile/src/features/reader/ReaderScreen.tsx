@@ -50,6 +50,7 @@ import { ReaderHeaderSwift } from './swift/ReaderHeaderSwift';
 import { ReaderToolbarSwift } from './swift/ReaderToolbarSwift';
 import { swiftUIScreens } from '../../ui/swift/available';
 import { useAutoScroll } from './useAutoScroll';
+import { useTimedAutoScroll } from './freeroam/useTimedAutoScroll';
 import { useCollapsingBar } from './useCollapsingBar';
 import { useReadingTimer } from './useReadingTimer';
 import { translationForDisplay, VerseTile, type DailyPortionMark } from './VerseTile';
@@ -67,6 +68,8 @@ const PILL_HEIGHT = 56;
 /** Height of the Freeroam bar before it has been measured: buttons, padding and the home indicator. */
 const FREEROAM_BAR_ESTIMATE = 84;
 /** Room under the text for the player (56), the toolbar (64), their gaps and the margin. */
+/** Words in the Quran (about 77,430) shared over 30 juz. */
+const WORDS_PER_JUZ = 2581;
 const BOTTOM_CLEARANCE = 56 + 8 + 64 + 16 + 24;
 const EMPTY_VERSES: readonly Verse[] = [];
 const EMPTY_LEMMAS: ReadonlySet<string> = new Set();
@@ -284,6 +287,21 @@ export function ReaderScreen({ chapter, initialVerse, initialPage, initialPrint 
   }, [start.verse, verses.data]);
   const follow = useAutoScroll<ReaderListItem>(chapter, keys, headerBottom, bottomInset, indexForKey, initialIndex);
   const { list, onScrollBeginDrag: followPause, onScroll: followScroll } = follow;
+  // Auto Scroll in the list: the same steady pace as Free roam. A juz is measured in words here
+  // (about 2,580), so the minutes-per-juz figure is close but not exact.
+  const scrollOffset = useRef(0);
+  const [contentHeight, setContentHeight] = useState(0);
+  const chapterWords = useMemo(
+    () => (verses.data ?? []).reduce((n, v) => n + v.words.filter((w) => w.charType !== 'end').length, 0),
+    [verses.data],
+  );
+  const autoScroll = useTimedAutoScroll(list as never, {
+    pxPerJuz: contentHeight > 0 && chapterWords > 0 ? (contentHeight * WORDS_PER_JUZ) / chapterWords : 24000,
+    offsetRef: scrollOffset,
+    remainingPx: 0,
+    reduceMotion,
+  });
+  const { running: autoRunning, start: autoStart, stop: autoStop, noteUserDrag: autoDrag } = autoScroll;
   // The controls fold away while the recitation plays and while the reader scrolls the text down,
   // and return on pause, on the way up, and on a tap.
   const playing = usePlayer((s) => s.chapter === chapter && s.playing);
@@ -349,8 +367,9 @@ export function ReaderScreen({ chapter, initialVerse, initialPage, initialPrint 
   const onScrollBeginDrag = useCallback(() => {
     followPause();
     barBeginDrag();
+    autoDrag();
     if (!screenReaderEnabled) setChromeOverride(true);
-  }, [followPause, barBeginDrag, screenReaderEnabled]);
+  }, [followPause, barBeginDrag, autoDrag, screenReaderEnabled]);
   const expandAll = useCallback(() => {
     barExpand();
     revealChrome();
@@ -379,9 +398,21 @@ export function ReaderScreen({ chapter, initialVerse, initialPage, initialPrint 
     (e) => {
       followScroll(e);
       barScroll(e);
+      const { contentOffset, contentSize, layoutMeasurement } = e.nativeEvent;
+      scrollOffset.current = contentOffset?.y ?? 0;
+      const total = contentSize?.height ?? 0;
+      if (total <= 0) return;
+      // The list measures ayahs as they scroll in, so the total drifts; only a real change is worth a render.
+      setContentHeight((previous) => (Math.abs(total - previous) > total * 0.02 ? total : previous));
+      // The end of the surah ends Auto Scroll.
+      if (autoRunning && scrollOffset.current + (layoutMeasurement?.height ?? 0) >= total - 2) autoStop();
     },
-    [followScroll, barScroll],
+    [followScroll, barScroll, autoRunning, autoStop],
   );
+  // The recitation moves the text itself, and the other layouts have no list to move.
+  useEffect(() => {
+    if (autoRunning && (anyPlayback || layout !== 'wordByWord')) autoStop();
+  }, [autoRunning, anyPlayback, layout, autoStop]);
 
   const startingVerseKey = layout === 'mushaf' && start.verse && initialIndex >= 0
     ? `${chapter}:${start.verse}`
@@ -554,6 +585,7 @@ export function ReaderScreen({ chapter, initialVerse, initialPage, initialPrint 
       { key: 'known', label: 'Known Words', active: showKnownWords, onPress: () => settings.setShowKnownWords(!showKnownWords) },
       { key: 'translit', label: copy.wordLineTranslit, active: showTransliteration && !showWordMeanings, onPress: () => settings.setWordLine(showTransliteration && !showWordMeanings ? 'arabic' : 'translit') },
       { key: 'tajweed', label: 'Tajweed', active: canTajweed && tajweed, disabled: !canTajweed, onPress: () => settings.setTajweed(!tajweed) },
+      { key: 'auto-scroll', label: copy.freeroamAutoScroll, active: autoRunning, disabled: anyPlayback, onPress: () => (autoRunning ? autoStop() : autoStart()) },
       { key: 'recall', label: 'Recall', active: recallMode, onPress: () => settings.setRecallMode(!recallMode) },
       ...(recallMode ? [{ key: 'recall-arabic', label: `${copy.recallHides}: ${copy.recallHideArabic}`, active: recallHide === 'arabic', onPress: () => settings.setRecallHide(recallHide === 'arabic' ? 'meaning' : 'arabic') }] : []),
       { key: 'pronounce', label: 'Tap-to-Hear', active: pronounceOnTap, onPress: () => settings.setPronounceOnTap(!pronounceOnTap) },
@@ -606,7 +638,7 @@ export function ReaderScreen({ chapter, initialVerse, initialPage, initialPrint 
         ) : null}
       </ScrollView>
     );
-  }, [script, readerStyle, j.outline, j.surface, j.accent, j.ink, readerColors.text, showWordMeanings, showKnownWords, showTransliteration, tajweed, recallMode, recallHide, pronounceOnTap]);
+  }, [script, readerStyle, j.outline, j.surface, j.accent, j.ink, readerColors.text, showWordMeanings, showKnownWords, showTransliteration, tajweed, recallMode, recallHide, autoRunning, autoStart, autoStop, anyPlayback, pronounceOnTap]);
 
   const surahHeader = useMemo(
     () => (
@@ -860,6 +892,31 @@ export function ReaderScreen({ chapter, initialVerse, initialPage, initialPrint 
           />
         </View>
       )}
+      {layout === 'wordByWord' && autoRunning && (
+        <View testID="auto-scroll-bar" style={[styles.returnPillWrap, { bottom: insets.bottom + (bar.collapsed ? 84 : 152) }]}>
+          <View style={[styles.returnPill, styles.autoBar, { backgroundColor: j.buttonFill, shadowColor: j.ink }]}>
+            <Pressable accessibilityRole="button" accessibilityLabel={copy.freeroamSlower} onPress={autoScroll.slower} hitSlop={10} style={styles.autoStep}>
+              <Text style={[styles.autoStepText, { color: j.buttonInk }]}>−</Text>
+            </Pressable>
+            <Text style={[styles.returnPillText, { color: j.buttonInk }]}>{copy.freeroamPace(autoScroll.minutesPerJuz)}</Text>
+            <Pressable accessibilityRole="button" accessibilityLabel={copy.freeroamFaster} onPress={autoScroll.faster} hitSlop={10} style={styles.autoStep}>
+              <Text style={[styles.autoStepText, { color: j.buttonInk }]}>+</Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={copy.autoScrollStop}
+              onPress={() => {
+                void haptics.select();
+                autoStop();
+              }}
+              hitSlop={10}
+              style={styles.autoStep}
+            >
+              <Text style={[styles.autoStepText, { color: j.buttonInk }]}>■</Text>
+            </Pressable>
+          </View>
+        </View>
+      )}
       {layout === 'wordByWord' && showReturnToPlaying && (
         <View style={[styles.returnPillWrap, { bottom: insets.bottom + (bar.collapsed ? 84 : 152) }]}>
           <Pressable
@@ -964,6 +1021,9 @@ const styles = StyleSheet.create({
     shadowRadius: 10,
     elevation: 4,
   },
+  autoBar: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 8, paddingVertical: 4 },
+  autoStep: { minWidth: 36, minHeight: 36, alignItems: 'center', justifyContent: 'center' },
+  autoStepText: { fontFamily: 'Inter-SemiBold', fontSize: 16 },
   returnPillText: {
     fontFamily: 'Inter-SemiBold',
     fontSize: 13,

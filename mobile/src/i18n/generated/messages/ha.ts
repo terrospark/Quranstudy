@@ -803,6 +803,7 @@ const messages: Record<string, string> = {
   "freeroamPlay": "Kunna",
   "freeroamBookmarks": "Alamomi",
   "freeroamAutoScroll": "Gungurawa kai tsaye",
+  "autoScrollStop": "Dakatar da gungurawa ta atomatik",
   "freeroamShare": "Raba",
   "freeroamTranslation": "Fassara",
   "translationCardLabel": "Fassarar aya {verseKey}",

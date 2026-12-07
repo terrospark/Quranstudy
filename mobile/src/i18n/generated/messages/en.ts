@@ -803,6 +803,7 @@ const messages: Record<string, string> = {
   "freeroamPlay": "Play",
   "freeroamBookmarks": "Bookmarks",
   "freeroamAutoScroll": "Auto Scroll",
+  "autoScrollStop": "Stop Auto Scroll",
   "freeroamShare": "Share",
   "freeroamTranslation": "Translation",
   "translationCardLabel": "Translation of ayah {verseKey}",
