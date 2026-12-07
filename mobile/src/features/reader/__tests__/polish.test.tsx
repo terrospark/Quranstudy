@@ -492,6 +492,30 @@ describe('repeat ring', () => {
     expect(renders['1:1']).toBe(before['1:1']);
     expect(renders['1:3']).toBe(before['1:3']);
   });
+
+  it('with "Dim other ayahs while playing" on, only the recited ayah stays at full strength', async () => {
+    const faded = (key: string) => StyleSheet.flatten(screen.getByTestId(`tile-${key}`).props.style).opacity === 0.38;
+    usePlayer.setState({ chapter: 1, verseKey: '1:2', playing: true, cursor: { index: 1, ayahRep: 1, rangeRep: 1 } });
+    await render(
+      wrap(
+        <>
+          {verses.map((v) => (
+            <VerseTile key={v.verseKey} verse={v} dailyPortion="none" fadeMs={0} onMarkDone={noop} learnerId="L1" />
+          ))}
+        </>,
+      ),
+    );
+    // Off by default: the page is left as it is.
+    expect(faded('1:1')).toBe(false);
+    await act(async () => useReaderSettings.setState({ dimWhilePlaying: true }));
+    expect(faded('1:1')).toBe(true);
+    expect(faded('1:2')).toBe(false);
+    expect(faded('1:3')).toBe(true);
+    // A pause brings the whole page back.
+    await act(async () => usePlayer.setState({ playing: false }));
+    expect(faded('1:1')).toBe(false);
+    useReaderSettings.setState({ dimWhilePlaying: false });
+  });
 });
 
 describe('progress line', () => {

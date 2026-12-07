@@ -354,6 +354,7 @@ const messages: Record<string, string> = {
   "copyAyah": "نسخ النص",
   "copiedAyah": "تم النسخ",
   "copyShareText": "مشاركة النص",
+  "dimWhilePlaying": "تعتيم الآيات الأخرى أثناء التلاوة",
   "shareAyah": "مشاركة كصورة",
   "markDone": "علّمها كمكتملة",
   "rootsTab": "الجذور",

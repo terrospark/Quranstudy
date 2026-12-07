@@ -31,6 +31,8 @@ export interface ReaderSettings {
   showKnownWords: boolean;
   recallMode: boolean;
   pronounceOnTap: boolean;
+  /** While a recitation plays, fade every ayah but the one being recited. */
+  dimWhilePlaying: boolean;
   /** The learner has touched a word once, so the reader no longer explains what touching does. */
   threadHintSeen: boolean;
   tajweed: boolean;
@@ -64,6 +66,7 @@ export interface ReaderSettings {
   setShowKnownWords: (show: boolean) => void;
   setRecallMode: (enabled: boolean) => void;
   setPronounceOnTap: (enabled: boolean) => void;
+  setDimWhilePlaying: (enabled: boolean) => void;
   setTajweed: (show: boolean) => void;
   setReaderStyle: (style: TafsirReadingStyle) => void;
   setKeepScreenOn: (keepScreenOn: boolean) => void;
@@ -87,6 +90,7 @@ export const READER_VISUAL_DEFAULTS = {
   showKnownWords: true,
   recallMode: false,
   pronounceOnTap: false,
+  dimWhilePlaying: false,
   threadHintSeen: false,
   tajweed: false,
   readerStyle: 'classic' as TafsirReadingStyle,
@@ -191,6 +195,7 @@ export function mergeReaderSettings(persisted: unknown, current: ReaderSettings)
     showKnownWords: typeof saved.showKnownWords === 'boolean' ? saved.showKnownWords : true,
     recallMode: typeof saved.recallMode === 'boolean' ? saved.recallMode : false,
     pronounceOnTap: typeof saved.pronounceOnTap === 'boolean' ? saved.pronounceOnTap : false,
+    dimWhilePlaying: saved.dimWhilePlaying === true,
     threadHintSeen: saved.threadHintSeen === true,
     tajweed: typeof saved.tajweed === 'boolean' ? saved.tajweed : false,
     translationScale: typeof saved.translationScale === 'number' ? clampTranslationScale(saved.translationScale) : 1,
@@ -216,6 +221,7 @@ export const useReaderSettings = create<ReaderSettings>()(
       showKnownWords: true,
       recallMode: false,
       pronounceOnTap: false,
+      dimWhilePlaying: false,
       threadHintSeen: false,
       tajweed: false,
       translationScale: 1,
@@ -241,6 +247,7 @@ export const useReaderSettings = create<ReaderSettings>()(
       setShowKnownWords: (showKnownWords) => set({ showKnownWords }),
       setRecallMode: (recallMode) => set({ recallMode }),
       setPronounceOnTap: (pronounceOnTap) => set({ pronounceOnTap }),
+      setDimWhilePlaying: (dimWhilePlaying) => set({ dimWhilePlaying }),
       setTajweed: (tajweed) => set({ tajweed }),
       setReaderStyle: (readerStyle) => set({ readerStyle }),
       setKeepScreenOn: (keepScreenOn) => set({ keepScreenOn }),
@@ -269,7 +276,7 @@ export const useReaderSettings = create<ReaderSettings>()(
     {
       name: 'jariya.reader',
       storage: createJSONStorage(() => AsyncStorage),
-      partialize: ({ fontScale, script, showTranslation, showWordMeanings, showTransliteration, showKnownWords, recallMode, pronounceOnTap, tajweed, translationScale, readerStyle, keepScreenOn, layout, highlightStyle, glowColour, reciterId, reciterKind, reciterSource, wordReciter, readingReciter, followRecitation, translationId, mushafStyle, threadHintSeen }) => ({
+      partialize: ({ fontScale, script, showTranslation, showWordMeanings, showTransliteration, showKnownWords, recallMode, pronounceOnTap, dimWhilePlaying, tajweed, translationScale, readerStyle, keepScreenOn, layout, highlightStyle, glowColour, reciterId, reciterKind, reciterSource, wordReciter, readingReciter, followRecitation, translationId, mushafStyle, threadHintSeen }) => ({
         fontScale,
         script,
         showTranslation,
@@ -278,6 +285,7 @@ export const useReaderSettings = create<ReaderSettings>()(
         showKnownWords,
         recallMode,
         pronounceOnTap,
+        dimWhilePlaying,
         tajweed,
         translationScale,
         readerStyle,

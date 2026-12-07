@@ -354,6 +354,7 @@ const messages: Record<string, string> = {
   "copyAyah": "Copy text",
   "copiedAyah": "Copied",
   "copyShareText": "Share text",
+  "dimWhilePlaying": "Dim other ayahs while playing",
   "shareAyah": "Share as picture",
   "markDone": "Mark done",
   "rootsTab": "Roots",

@@ -13,7 +13,7 @@ import { usePlayback } from '../../state/playback';
 import { useJariya } from '../../theme/theme';
 import { measureAndReport, type Measurable } from './follow';
 import { wordGeometry, type WordGeometry } from './geometry';
-import type { Script } from './readerSettings';
+import { useReaderSettings, type Script } from './readerSettings';
 import { threadTint, useRootThread, useThreadedLocations } from './rootThread';
 import { contrast, withAlpha } from '../../theme/contrast';
 import { arabicFace, wordText } from './script';
@@ -23,7 +23,7 @@ import { useReaderAppearance, useReaderInks } from './appearance';
 import { markStyle } from './highlight';
 import { tajweedGround, tileWordBackground, useWordPalette, type Highlight } from './wordPaint';
 import { AnimatedGlowText, glowInkBox, glowInkPad, glowTextStyle } from './glowText';
-import { useAyahPosition, useIsNearPosition } from './recitation';
+import { useAyahPosition, useIsDimmed, useIsNearPosition } from './recitation';
 import { useUserHighlights } from './userHighlights';
 import { useVoiceWordSelection } from './voiceWordSelection';
 import { useMushafHighlights, type MushafHighlightColour } from './mushafHighlights';
@@ -406,8 +406,10 @@ export const VerseTile = memo(function VerseTile({
   // the memoized WordCell subtree, while only attaching a CSS transition to the active tile.
   const bandDynamicStyle = active && fadeMs > 0 ? fadeStyle(hl.band, fadeMs) : { backgroundColor: active ? hl.band : hl.clear };
 
+  const dimmed = useIsDimmed(verse.verseKey, useReaderSettings((s) => s.dimWhilePlaying));
+
   return (
-    <View style={styles.tile}>
+    <View testID={`tile-${verse.verseKey}`} style={dimmed ? styles.tileDim : styles.tile}>
       <View style={[styles.cardShell, { borderColor: cardBorderColor }]}>
         <Animated.View
           testID={`band-${verse.verseKey}`}
@@ -693,6 +695,7 @@ function KnownWordLocations({
 
 const styles = StyleSheet.create({
   tile: { paddingHorizontal: 12, paddingVertical: 5 },
+  tileDim: { paddingHorizontal: 12, paddingVertical: 5, opacity: 0.38 },
   cardShell: {
     borderRadius: 20,
     borderWidth: 1,

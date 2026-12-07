@@ -218,7 +218,8 @@ describe('one reciter per reading mode', () => {
       showKnownWords: false,
       recallMode: true,
       pronounceOnTap: true,
+      dimWhilePlaying: true,
     }) as Record<string, unknown>;
-    expect(kept).toMatchObject({ showTransliteration: true, showKnownWords: false, recallMode: true, pronounceOnTap: true });
+    expect(kept).toMatchObject({ showTransliteration: true, showKnownWords: false, recallMode: true, pronounceOnTap: true, dimWhilePlaying: true });
   });
 });

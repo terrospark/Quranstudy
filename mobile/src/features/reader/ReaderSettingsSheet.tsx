@@ -88,6 +88,8 @@ export function ReaderSettingsSheet() {
     showTranslation,
     showWordMeanings,
     showTransliteration,
+    dimWhilePlaying,
+    setDimWhilePlaying,
     tajweed,
     readerStyle,
     translationId,
@@ -655,7 +657,8 @@ export function ReaderSettingsSheet() {
         <View style={[styles.divider, { backgroundColor: j.glassEdge }]} />
         {switchRow(copy.showTranslation, showTranslation, setShowTranslation)}
         {switchRow(copy.readerWordMeanings, showWordMeanings, setShowWordMeanings)}
-        {switchRow('Transliteration', showTransliteration, setShowTransliteration, true)}
+        {switchRow('Transliteration', showTransliteration, setShowTransliteration)}
+        {switchRow(copy.dimWhilePlaying, dimWhilePlaying, setDimWhilePlaying, true)}
       </View>
 
       {/* Script Selection */}
