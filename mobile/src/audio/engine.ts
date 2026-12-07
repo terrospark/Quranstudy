@@ -23,6 +23,11 @@ export interface AudioEngine {
   /** Playback speed (1 is normal). Throws where the platform cannot change it. */
   setRate(rate: number): void;
   onStatus(cb: (s: EngineStatus) => void): () => void;
+  /**
+   * Starts buffering a file this engine is about to be asked to load, without sound. Optional:
+   * an engine without it simply loads from cold. `large` marks a whole-surah file.
+   */
+  preload?(url: string, opts?: { large?: boolean }): void;
   release(): void;
   /** Makes this player the lock screen's, with play and pause only; later calls update the text. */
   showOnLockScreen(meta: LockScreenMeta): void;
@@ -32,6 +37,59 @@ export interface AudioEngine {
 
 export const STATUS_INTERVAL_MS = 100;
 let modeSet = false;
+
+type ExpoAudio = typeof import('expo-audio');
+
+/** How many files may be buffering ahead at once: what plays next, and one more (the basmala). */
+const MAX_WARM = 2;
+/** Remote files asked to buffer ahead and not loaded by a player yet, oldest first. */
+const warm: string[] = [];
+
+function expoAudio(): ExpoAudio | null {
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    return require('expo-audio') as ExpoAudio;
+  } catch {
+    return null;
+  }
+}
+
+/** Lets go of a warmed file (Android keeps the whole file in memory until told). */
+function unwarm(audio: ExpoAudio, url: string): void {
+  try {
+    void Promise.resolve(audio.clearPreloadedSource({ uri: url })).catch(() => undefined);
+  } catch {
+    // Nothing to free where the preload API is missing.
+  }
+}
+
+/**
+ * Starts buffering a remote file that is about to be played, so loading it then is not a cold
+ * start. It makes no sound and does not touch the audio session or any player. A no-op for a
+ * file already on the phone and where the installed app has no preload API. `large` marks a
+ * whole-surah file: Android's preload downloads the entire file into memory, so only iOS (which
+ * buffers a few seconds) warms those.
+ */
+export function warmAudio(url: string, opts?: { large?: boolean }): void {
+  if (!/^https?:\/\//.test(url) || warm.includes(url)) return;
+  // Loaded lazily, as in createExpoEngine.
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { Platform } = require('react-native') as typeof import('react-native');
+  if (opts?.large && Platform.OS !== 'ios') return;
+  const audio = expoAudio();
+  if (!audio || typeof audio.preload !== 'function') return;
+  warm.push(url);
+  while (warm.length > MAX_WARM) unwarm(audio, warm.shift() as string);
+  const forget = (): void => {
+    const at = warm.indexOf(url);
+    if (at >= 0) warm.splice(at, 1);
+  };
+  try {
+    void Promise.resolve(audio.preload({ uri: url })).catch(forget);
+  } catch {
+    forget();
+  }
+}
 
 /** The only code that touches expo-audio. */
 export function createExpoEngine(): AudioEngine {
@@ -49,12 +107,25 @@ export function createExpoEngine(): AudioEngine {
   }
   const player = audio.createAudioPlayer(null, { updateInterval: STATUS_INTERVAL_MS });
   let onLockScreen = false;
+  /** The warmed file this player holds now; freed when the player moves on. */
+  let warmed: string | null = null;
   return {
     async load(url) {
       // Pause before replacing, otherwise the previous source can replay.
       player.pause();
+      // A file warmed by warmAudio is picked up here by its URL.
       player.replace({ uri: url });
+      if (warmed !== null && warmed !== url) {
+        unwarm(audio, warmed);
+        warmed = null;
+      }
+      const at = warm.indexOf(url);
+      if (at >= 0) {
+        warm.splice(at, 1);
+        warmed = url;
+      }
     },
+    preload: warmAudio,
     play: () => player.play(),
     pause: () => player.pause(),
     seekTo: (ms) => player.seekTo(ms / 1000),
@@ -72,7 +143,11 @@ export function createExpoEngine(): AudioEngine {
       );
       return () => sub.remove();
     },
-    release: () => player.remove(),
+    release() {
+      if (warmed !== null) unwarm(audio, warmed);
+      warmed = null;
+      player.remove();
+    },
     showOnLockScreen(meta) {
       if (onLockScreen) {
         player.updateLockScreenMetadata(meta);

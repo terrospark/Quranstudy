@@ -1,5 +1,7 @@
+import { Platform } from 'react-native';
+
 import type { EngineStatus } from '../engine';
-import { createExpoEngine } from '../engine';
+import { createExpoEngine, warmAudio } from '../engine';
 
 const mockPlayer = {
   pause: jest.fn(),
@@ -15,9 +17,18 @@ const mockPlayer = {
 };
 const mockSetAudioMode = jest.fn(async () => undefined);
 
+const mockPreload = jest.fn(async (_source: { uri: string }) => undefined);
+const mockClearPreloaded = jest.fn(async (_source: { uri: string }) => undefined);
+let mockCanPreload = true;
+
 jest.mock('expo-audio', () => ({
   createAudioPlayer: jest.fn(() => mockPlayer),
   setAudioModeAsync: (...args: unknown[]) => mockSetAudioMode(...(args as [])),
+  // Absent in an app build older than the preload API.
+  get preload() {
+    return mockCanPreload ? mockPreload : undefined;
+  },
+  clearPreloadedSource: (source: { uri: string }) => mockClearPreloaded(source),
 }));
 
 beforeEach(() => {
@@ -77,5 +88,71 @@ describe('createExpoEngine', () => {
     listener({ ...base, isLoaded: false });
     expect(seen.map((s) => s.busy)).toEqual([false, true, true]);
     expect(seen[0]).toMatchObject({ positionMs: 1200, playing: false, error: null });
+  });
+});
+
+describe('warmAudio', () => {
+  const os = Platform.OS;
+  afterEach(() => {
+    mockCanPreload = true;
+    Platform.OS = os;
+  });
+
+  it('starts buffering a remote file, once', () => {
+    warmAudio('https://audio.example/w1.mp3');
+    warmAudio('https://audio.example/w1.mp3');
+    expect(mockPreload).toHaveBeenCalledTimes(1);
+    expect(mockPreload).toHaveBeenCalledWith({ uri: 'https://audio.example/w1.mp3' });
+  });
+
+  it('leaves a file on the phone alone', () => {
+    warmAudio('file:///cache/ayah.mp3');
+    expect(mockPreload).not.toHaveBeenCalled();
+  });
+
+  it('does nothing in an app build without the preload API', () => {
+    mockCanPreload = false;
+    expect(() => warmAudio('https://audio.example/w2.mp3')).not.toThrow();
+    expect(mockPreload).not.toHaveBeenCalled();
+  });
+
+  it('keeps at most two files warm, letting the oldest go', () => {
+    warmAudio('https://audio.example/k1.mp3');
+    warmAudio('https://audio.example/k2.mp3');
+    warmAudio('https://audio.example/k3.mp3');
+    expect(mockClearPreloaded).toHaveBeenCalledWith({ uri: 'https://audio.example/k1.mp3' });
+    expect(mockClearPreloaded).not.toHaveBeenCalledWith({ uri: 'https://audio.example/k2.mp3' });
+    expect(mockClearPreloaded).not.toHaveBeenCalledWith({ uri: 'https://audio.example/k3.mp3' });
+  });
+
+  it('frees a warmed file once the player has moved on from it', async () => {
+    const engine = createExpoEngine();
+    warmAudio('https://audio.example/m1.mp3');
+    await engine.load('https://audio.example/m1.mp3');
+    // Still the playing source: Android reads it from the warmed copy.
+    expect(mockClearPreloaded).not.toHaveBeenCalledWith({ uri: 'https://audio.example/m1.mp3' });
+    await engine.load('https://audio.example/m2.mp3');
+    expect(mockClearPreloaded).toHaveBeenCalledWith({ uri: 'https://audio.example/m1.mp3' });
+    // Used up, so it can be warmed again for a later pass.
+    warmAudio('https://audio.example/m1.mp3');
+    expect(mockPreload).toHaveBeenCalledTimes(2);
+  });
+
+  it('tries again after a failed warm-up', async () => {
+    mockPreload.mockRejectedValueOnce(new Error('offline'));
+    warmAudio('https://audio.example/f1.mp3');
+    await Promise.resolve();
+    await Promise.resolve();
+    warmAudio('https://audio.example/f1.mp3');
+    expect(mockPreload).toHaveBeenCalledTimes(2);
+  });
+
+  it('warms a whole-surah file on iOS only: Android would hold all of it in memory', () => {
+    Platform.OS = 'android';
+    warmAudio('https://audio.example/surah-a.mp3', { large: true });
+    expect(mockPreload).not.toHaveBeenCalled();
+    Platform.OS = 'ios';
+    warmAudio('https://audio.example/surah-a.mp3', { large: true });
+    expect(mockPreload).toHaveBeenCalledTimes(1);
   });
 });

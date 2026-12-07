@@ -244,12 +244,24 @@ export const useReciters = () =>
     queryKey: ['reciters', 'catalog-v8'],
     staleTime: 24 * 60 * 60 * 1000,
     queryFn: async () => {
-      const ayahReciters = list(await api('/v1/content/reciters?language=en'), 'recitations')
+      // All four catalogs are asked for together; each is still read in turn below, with the
+      // same rule as before: the first must answer, the others may fail on their own.
+      const optional = (path: string): Promise<unknown> => {
+        const request = api(path);
+        // Awaited later; until then a failure must not count as unhandled.
+        request.catch(() => undefined);
+        return request;
+      };
+      const ayahRequest = api('/v1/content/reciters?language=en');
+      const chapterRequest = optional('/v1/content/chapter-reciters?language=en');
+      const alQuranCloudRequest = optional('/v1/content/alquran-cloud/reciters');
+      const mp3QuranRequest = optional('/v1/content/mp3quran/reciters');
+      const ayahReciters = list(await ayahRequest, 'recitations')
         .map(parseReciter)
         .filter((r) => !(typeof r.id === 'number' && HIDDEN_QF_AYAH.has(r.id)));
       let reciters = ayahReciters;
       try {
-        const chapterReciters = list(await api('/v1/content/chapter-reciters?language=en'), 'reciters')
+        const chapterReciters = list(await chapterRequest, 'reciters')
           .map(parseChapterReciter)
           .filter(
             (reciter) =>
@@ -266,16 +278,13 @@ export const useReciters = () =>
       );
       reciters = [...reciters, ...unlisted];
       try {
-        const externalReciters = list(
-          await api('/v1/content/alquran-cloud/reciters'),
-          'reciters',
-        ).map(parseAlQuranCloudReciter).filter((r) => typeof r.id === 'string' && POPULAR_ALQURAN_CLOUD.has(r.id));
+        const externalReciters = list(await alQuranCloudRequest, 'reciters').map(parseAlQuranCloudReciter).filter((r) => typeof r.id === 'string' && POPULAR_ALQURAN_CLOUD.has(r.id));
         reciters = [...reciters, ...externalReciters];
       } catch {
         // External catalog outages should not hide the QF-approved choices.
       }
       try {
-        const mp3QuranReciters = list(await api('/v1/content/mp3quran/reciters'), 'reciters')
+        const mp3QuranReciters = list(await mp3QuranRequest, 'reciters')
           .map(parseMp3QuranReciter)
           .flatMap((r) => {
             const name = typeof r.id === 'number' ? POPULAR_MP3QURAN.get(r.id) : undefined;

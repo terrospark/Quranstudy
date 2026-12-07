@@ -13,6 +13,8 @@ import { usePlayer, setEngine } from '../player';
 
 jest.mock('../alQuranCloudCache', () => ({
   cacheAlQuranCloudAudio: jest.fn(async (url: string) => `file:///cache/${url.split('/').at(-1)}`),
+  // Nothing is on the phone unless a test says so.
+  cachedAlQuranCloudAudio: jest.fn(() => null),
 }));
 jest.mock('../../haptics', () => ({ haptics: { warn: jest.fn() } }));
 jest.mock('@react-native-async-storage/async-storage', () =>
@@ -22,8 +24,9 @@ jest.mock('@react-native-async-storage/async-storage', () =>
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const { haptics } = require('../../haptics') as { haptics: { warn: jest.Mock } };
 // eslint-disable-next-line @typescript-eslint/no-require-imports
-const { cacheAlQuranCloudAudio: mockCacheAlQuranCloudAudio } = require('../alQuranCloudCache') as {
+const { cacheAlQuranCloudAudio: mockCacheAlQuranCloudAudio, cachedAlQuranCloudAudio: mockCachedAlQuranCloudAudio } = require('../alQuranCloudCache') as {
   cacheAlQuranCloudAudio: jest.Mock;
+  cachedAlQuranCloudAudio: jest.Mock;
 };
 
 class FakeEngine implements AudioEngine {
@@ -138,6 +141,8 @@ beforeEach(() => {
   useReaderPosition.setState({ lastReaderPath: null });
   mockCacheAlQuranCloudAudio.mockReset();
   mockCacheAlQuranCloudAudio.mockImplementation(async (url: string) => `file:///cache/${url.split('/').at(-1)}`);
+  mockCachedAlQuranCloudAudio.mockReset();
+  mockCachedAlQuranCloudAudio.mockImplementation(() => null);
   setEngine(main, word);
 });
 
@@ -154,10 +159,54 @@ describe('usePlayer', () => {
     const url = 'https://cdn.islamic.network/quran/audio/192/ar.abdullahbasfar/1.mp3';
     useReaderSettings.getState().setReciter('ar.abdullahbasfar', 'ayah', 'alquranCloud');
 
+    mockCachedAlQuranCloudAudio.mockImplementation((u: string) => `file:///cache/${u.split('/').at(-1)}`);
+
     await usePlayer.getState().playChapter(1, [{ verseKey: '1:1', url, segments: [] }]);
 
-    expect(mockCacheAlQuranCloudAudio).toHaveBeenCalledWith(url);
+    expect(mockCachedAlQuranCloudAudio).toHaveBeenCalledWith(url);
     expect(main.loads).toEqual(['file:///cache/1.mp3']);
+    // Already on the phone: nothing is downloaded again.
+    expect(mockCacheAlQuranCloudAudio).not.toHaveBeenCalled();
+  });
+
+  it('plays an AlQuranCloud ayah from the network at once while its file is still being saved', async () => {
+    const url = 'https://cdn.islamic.network/quran/audio/192/ar.abdullahbasfar/1.mp3';
+    useReaderSettings.getState().setReciter('ar.abdullahbasfar', 'ayah', 'alquranCloud');
+    // The download never finishes during this test.
+    mockCacheAlQuranCloudAudio.mockImplementation(() => new Promise<string>(() => undefined));
+
+    await usePlayer.getState().playChapter(1, [{ verseKey: '1:1', url, segments: [] }]);
+
+    expect(main.loads).toEqual([url]);
+    expect(usePlayer.getState().playing).toBe(true);
+    expect(usePlayer.getState().loading).toBe(false);
+    expect(mockCacheAlQuranCloudAudio).toHaveBeenCalledWith(url);
+  });
+
+  it('still plays an AlQuranCloud ayah when saving its file fails', async () => {
+    const url = 'https://cdn.islamic.network/quran/audio/192/ar.abdullahbasfar/1.mp3';
+    useReaderSettings.getState().setReciter('ar.abdullahbasfar', 'ayah', 'alquranCloud');
+    mockCacheAlQuranCloudAudio.mockRejectedValue(new Error('disk full'));
+
+    await usePlayer.getState().playChapter(1, [{ verseKey: '1:1', url, segments: [] }]);
+    await flush();
+
+    expect(main.loads).toEqual([url]);
+    expect(usePlayer.getState().playing).toBe(true);
+    expect(haptics.warn).not.toHaveBeenCalled();
+  });
+
+  it('refuses an AlQuranCloud address outside the provider CDN', async () => {
+    useReaderSettings.getState().setReciter('ar.abdullahbasfar', 'ayah', 'alquranCloud');
+    mockCachedAlQuranCloudAudio.mockImplementation(() => {
+      throw new Error('Invalid AlQuranCloud audio URL');
+    });
+
+    await usePlayer.getState().playChapter(1, [{ verseKey: '1:1', url: 'https://example.com/1.mp3', segments: [] }]);
+
+    expect(main.loads).toEqual([]);
+    expect(usePlayer.getState().playing).toBe(false);
+    expect(haptics.warn).toHaveBeenCalled();
   });
 
   it('tracks the current word from status', async () => {

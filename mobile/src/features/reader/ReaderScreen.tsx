@@ -161,6 +161,8 @@ export function ReaderScreen({ chapter, initialVerse, initialPage, initialPrint 
   const tajweed = useReaderSettings((s) => s.tajweed);
   const translationId = useReaderSettings((s) => s.translationId);
   const reciterId = useReaderSettings((s) => s.reciterId);
+  const reciterKind = useReaderSettings((s) => s.reciterKind);
+  const reciterSource = useReaderSettings((s) => s.reciterSource);
   const readerStyle = useReaderSettings((s) => s.readerStyle);
   const keepScreenOn = useReaderSettings((s) => s.keepScreenOn);
   const layout = useReaderSettings((s) => s.layout);
@@ -195,7 +197,8 @@ export function ReaderScreen({ chapter, initialVerse, initialPage, initialPrint 
   const noMeta = !meta && !!chaptersError;
   const showBismillah = meta ? meta.bismillahPre : noMeta && chapter !== 1 && chapter !== 9;
   const verses = useVerses(chapter, translationId);
-  const recitation = useRecitation(reciterId, chapter).data;
+  // The same list Play uses (usePlayAction): a whole-surah or other-source reciter has its own.
+  const recitation = useRecitation(reciterId, chapter, reciterKind, reciterSource).data;
   const nowPlayingMeta = useNowPlayingMeta(chapter);
   const learnerId = useActiveLearnerId();
   const knownWords = useKnownWords(learnerId, chapter);

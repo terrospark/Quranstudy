@@ -1,6 +1,7 @@
+import { useEffect } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useRecitation, useVerses } from '../../api/queries';
-import { usePlayer, type RangeExtra } from '../../audio/player';
+import { usePlayer, warmChapterStart, type RangeExtra } from '../../audio/player';
 import { usePlayRange, type PlayRange } from '../../state/playRange';
 import { pageRangeOf } from './pageRange';
 import { useReaderSettings } from './readerSettings';
@@ -33,6 +34,12 @@ export function usePlayAction(chapter: number, visibleVerse: () => number | null
     }),
   );
   const total = ayahs?.length ?? 0;
+
+  // The list has arrived: get the first sound ready, so Play does not start from cold. Several
+  // controls share this hook; the warm-up itself runs once per list.
+  useEffect(() => {
+    if (ayahs && ayahs.length > 0) warmChapterStart(chapter, ayahs);
+  }, [chapter, ayahs]);
 
   const play = () => {
     const player = usePlayer.getState();

@@ -1,4 +1,4 @@
-import { cacheAlQuranCloudAudio } from '../alQuranCloudCache';
+import { cacheAlQuranCloudAudio, cachedAlQuranCloudAudio } from '../alQuranCloudCache';
 
 const mockDownloadFileAsync = jest.fn();
 const mockFiles = new Map<string, { exists: boolean; size: number; uri: string; delete: jest.Mock }>();
@@ -100,5 +100,42 @@ describe('AlQuranCloud local audio cache', () => {
 
     await expect(cacheAlQuranCloudAudio(url)).rejects.toThrow('network failed');
     expect([...mockFiles.values()][0]?.delete).toHaveBeenCalled();
+  });
+  it('knows without waiting whether an ayah file is already on the phone', async () => {
+    const url = 'https://cdn.islamic.network/quran/audio/128/ar.mahermuaiqly/4.mp3';
+    expect(cachedAlQuranCloudAudio(url)).toBeNull();
+    expect(mockDownloadFileAsync).not.toHaveBeenCalled();
+
+    const saved = await cacheAlQuranCloudAudio(url);
+    expect(cachedAlQuranCloudAudio(url)).toBe(saved);
+  });
+
+  it('does not offer a file that is still downloading', async () => {
+    let finish: (() => void) | undefined;
+    mockDownloadFileAsync.mockImplementationOnce(
+      (_url: string, destination: { exists: boolean; size: number }) =>
+        new Promise((resolve) => {
+          // Part of the file is on disk while the rest arrives.
+          destination.exists = true;
+          destination.size = 12;
+          finish = () => {
+            destination.size = 2048;
+            resolve(destination);
+          };
+        }),
+    );
+    const url = 'https://cdn.islamic.network/quran/audio/128/ar.mahermuaiqly/5.mp3';
+
+    const download = cacheAlQuranCloudAudio(url);
+    expect(cachedAlQuranCloudAudio(url)).toBeNull();
+    finish?.();
+    const saved = await download;
+    expect(cachedAlQuranCloudAudio(url)).toBe(saved);
+  });
+
+  it('refuses to look up a URL outside the AlQuranCloud audio CDN', () => {
+    expect(() => cachedAlQuranCloudAudio('https://example.com/quran/audio/1.mp3')).toThrow(
+      'Invalid AlQuranCloud audio URL',
+    );
   });
 });
