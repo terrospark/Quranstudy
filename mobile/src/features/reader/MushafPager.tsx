@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { Fragment, forwardRef, memo, useCallback, useEffect, useImperativeHandle, useMemo, useRef } from 'react';
 import {
+  Animated,
   FlatList,
   PixelRatio,
   Platform,
@@ -16,6 +17,7 @@ import type { Chapter, Verse } from '../../api/types';
 import { prefetchAdjacentPages, useChapters, useVersesByPage, versesByPageQuery } from '../../api/queries';
 import { queryClient } from '../../api/queryClient';
 import { haptics } from '../../haptics';
+import { useA11y } from '../../ui/a11y';
 import type { TafsirReadingStyle } from '../../theme/readingStyles';
 import { wordGeometry, snapMushafTypeScale } from './geometry';
 import { useFollowPause } from './followPause';
@@ -106,6 +108,8 @@ export const PAGE_NUMBERS = PAGES_BY_EDITION.get('madani')!.pages;
 /** A tablet or desktop window shows the book open at two pages; phones in landscape stay single-page. */
 export const TWO_UP_MIN_WIDTH = 700;
 export const TWO_UP_MIN_HEIGHT = 520;
+/** How long a page that had to wait for its font takes to ink in. */
+const PAGE_INK_IN_MS = 220;
 const SKELETON_ROWS = Array.from({ length: 13 }, (_, i) => i);
 
 export function emptyPage(pageNumber: number): MushafPage {
@@ -488,6 +492,22 @@ export const MushafPageView = memo(function MushafPageView({
   // Request the KFGQPC QCF V2 page font when in Uthmani plain mode; falls back smoothly while loading.
   const qcfFamily = useQcfPageFont(page.pageNumber, script === 'uthmani' && !tajweed);
   const holdForFont = useHoldForQcfFont(page.pageNumber, script === 'uthmani' && !tajweed);
+  const waiting = isLoading || holdForFont;
+  // A page that had to wait inks in instead of snapping on; one that was ready just appears.
+  const { reduceMotion } = useA11y();
+  const ink = useRef(new Animated.Value(1)).current;
+  const waited = useRef(false);
+  useEffect(() => {
+    if (waiting) {
+      waited.current = true;
+      return;
+    }
+    if (!waited.current) return;
+    waited.current = false;
+    if (reduceMotion) return;
+    ink.setValue(0);
+    Animated.timing(ink, { toValue: 1, duration: PAGE_INK_IN_MS, useNativeDriver: true }).start();
+  }, [waiting, reduceMotion, ink]);
 
   // Precompute per-page highlight palette and mark tints ONCE instead of 15x in each MushafLine.
   const { hl, markStyles } = useWordPalette('page', readerStyle, highlightStyle);
@@ -582,9 +602,10 @@ export const MushafPageView = memo(function MushafPageView({
           {surahNames}
         </Text>
       </View>
-      {isLoading || holdForFont ? (
+      {waiting ? (
         <MushafPageSkeleton tint={style.muted} />
       ) : (
+        <Animated.View testID="mushaf-page-ink" style={[styles.inkIn, { opacity: ink }]}>
         <MushafPageLayoutProvider
           fontScale={fontScale}
           script={script}
@@ -617,6 +638,7 @@ export const MushafPageView = memo(function MushafPageView({
             toggleAyah={toggleAyah}
           />
         </MushafPageLayoutProvider>
+        </Animated.View>
       )}
       {/* Reserved strip in normal flow — never floats over the text, so the page number can
           never sit on top of the last line, however many surah panels the page carries. */}
@@ -914,6 +936,7 @@ const styles = StyleSheet.create({
   lines: { flex: 1, paddingHorizontal: 18, justifyContent: 'center', overflow: 'hidden' },
   bottomBar: { height: MUSHAF_CHROME.normal.footer, justifyContent: 'center', overflow: 'hidden' },
   bottomBarCompact: { height: MUSHAF_CHROME.compact.footer },
+  inkIn: { flex: 1 },
   skeletonWrap: { flex: 1, paddingHorizontal: 22, justifyContent: 'space-evenly', alignItems: 'center' },
   skeletonBar: { height: 14, borderRadius: 7, opacity: 0.14 },
 });

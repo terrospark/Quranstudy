@@ -1,6 +1,7 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Platform } from 'react-native';
 import * as Font from 'expo-font';
+import { isIntactFont } from './fontIntegrity';
 
 /**
  * On-demand loader & 7-day disk cache for KFGQPC QCF V2 page fonts (`p1.ttf` .. `p604.ttf`).
@@ -112,6 +113,7 @@ interface FsModule {
       delete?: () => void;
       write?: (content: string) => void;
       text?: () => Promise<string>;
+      bytes?: () => Promise<Uint8Array>;
     };
     downloadFileAsync: (url: string, destination: unknown, options?: { idempotent?: boolean }) => Promise<{ uri: string }>;
   };
@@ -147,10 +149,25 @@ async function resolveNativeFontUri(pageNumber: number): Promise<string> {
     && (target.size ?? 0) > 1024
     && (modTimeMs === 0 || Date.now() - modTimeMs < QCF_CACHE_TTL_MS);
 
-  if (fresh) return target.uri;
+  // A saved copy is used only if it is still a whole font; a damaged one is thrown away and fetched again.
+  if (fresh && await isWholeFontFile(target)) return target.uri;
 
   const downloaded = await fs.File.downloadFileAsync(url, target, { idempotent: true });
+  if (!(await isWholeFontFile(new fs.File(dir, `p${pageNumber}.ttf`)))) {
+    try { target.delete?.(); } catch { /* nothing to remove */ }
+    throw new Error(`QCF page font ${pageNumber} failed its integrity check`);
+  }
   return downloaded.uri;
+}
+
+/** Reads the file back and verifies it; a platform that cannot hand over the bytes is trusted as before. */
+async function isWholeFontFile(file: { bytes?: () => Promise<Uint8Array> }): Promise<boolean> {
+  if (typeof file.bytes !== 'function') return true;
+  try {
+    return isIntactFont(await file.bytes());
+  } catch {
+    return false;
+  }
 }
 
 /**
@@ -227,14 +244,18 @@ export function useQcfPageFont(pageNumber: number, enabled: boolean): string | n
   return enabled && status === 'loaded' ? qcfFontFamily(pageNumber) : null;
 }
 
-/** How long a page waits blank for its own font before drawing in the stand-in face. */
-export const QCF_HOLD_MS = 250;
+/**
+ * The longest a page waits for its own font before drawing in the stand-in face. Long enough to
+ * cover a download on an ordinary connection, so the reader does not see the wrong face first and
+ * then watch the page jump; a download that fails ends the wait at once.
+ */
+export const QCF_HOLD_MS = 2500;
 
 /**
- * True for the first {@link QCF_HOLD_MS} of a page while its QCF font is still loading. A font
- * already saved on the phone usually registers well inside that, so the page appears once in its
- * own face instead of drawing in UthmanicHafs and then jumping when the real font lands. A font
- * that has to be downloaded takes longer, and the stand-in face shows as before.
+ * True for up to {@link QCF_HOLD_MS} of a page while its QCF font is still loading, so the page
+ * appears once in its own face instead of drawing in UthmanicHafs and then jumping when the real
+ * font lands. A saved font registers almost at once; only a slow or failed download ends in the
+ * stand-in face.
  */
 export function useHoldForQcfFont(pageNumber: number, enabled: boolean): boolean {
   const status = useSyncExternalStore(
